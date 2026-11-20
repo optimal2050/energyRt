@@ -6,9 +6,31 @@
 \alias{read}
 \title{Read a solved run's solution into a scenario}
 \usage{
-read_solution(object, run = NULL, ..., ondisk = !isInMemory(object))
+read_solution(
+  object,
+  run = NULL,
+  dir = NULL,
+  wait = FALSE,
+  save = FALSE,
+  restore_solver = NULL,
+  promote = FALSE,
+  cleanup = FALSE,
+  ...,
+  ondisk = !isInMemory(object)
+)
 
-\S4method{read}{scenario}(object, run = NULL, ..., ondisk = !isInMemory(object))
+\S4method{read}{scenario}(
+  object,
+  run = NULL,
+  dir = NULL,
+  wait = FALSE,
+  save = FALSE,
+  restore_solver = NULL,
+  promote = FALSE,
+  cleanup = FALSE,
+  ...,
+  ondisk = !isInMemory(object)
+)
 }
 \arguments{
 \item{object}{scenario object.}
@@ -17,6 +39,32 @@ read_solution(object, run = NULL, ..., ondisk = !isInMemory(object))
 run or \code{"<variant>/<solve>"} — see \code{\link[=scenario_runs]{scenario_runs()}}. The scenario's
 active run switches to it. Default \code{NULL} reads the active run (or, for
 a freshly loaded scenario, the manifest's \verb{default:} run).}
+
+\item{dir}{character, an external solver directory to read instead of
+resolving a run -- a solve that ran outside R, on a cluster or a rented
+GPU. \code{solver.dir} in \code{...} is the older spelling and \code{tmp.dir} the
+deprecated alias.}
+
+\item{wait}{\code{FALSE} (default) reads what is there now. \code{TRUE} blocks until
+the run's \verb{output/} is complete, which is what a detached solve
+(\code{wait = FALSE} on the solve) needs; a number waits that many seconds and
+then gives up. Needs \code{run} or \code{dir}, to know what to wait for.}
+
+\item{save}{logical. \code{TRUE} persists the solution with \code{\link[=save_scenario]{save_scenario()}},
+so it survives the session -- this is what \code{\link[=import_solution]{import_solution()}} did. A read
+that produced no variables refuses to save rather than writing an empty
+store over a run whose \verb{output/} is the only copy.}
+
+\item{restore_solver}{logical. Copy the solver identity recorded in the
+run's \code{solver.csv} onto the scenario. \code{NULL} (default) means "when
+saving", which is what makes an imported run reproducible.}
+
+\item{promote}{logical, make the read run the scenario's active solution
+(\code{\link[=promote_solution]{promote_solution()}}). Requires the store on disk, so it implies \code{save}.}
+
+\item{cleanup}{logical, drop the solver's raw \verb{output/} afterwards
+(\code{\link[=drop_solver_outputs]{drop_solver_outputs()}}). A clean-up failure warns and does not undo the
+import.}
 
 \item{...}{optional \code{solver.dir} (an external solver directory, replacing
 the run resolution; \code{tmp.dir} is the deprecated alias)}
@@ -79,7 +127,8 @@ scen <- read_solution(scen, run = "low/glpk")  # a variant's run
 }
 }
 \seealso{
-\code{\link[=import_solution]{import_solution()}} to read and save in one step;
+\code{save = TRUE} keeps the solution (\code{\link[=import_solution]{import_solution()}} is the
+deprecated spelling of that);
 \code{\link[=scenario_solutions]{scenario_solutions()}} to see what each run holds; \code{\link[=solve_scenario]{solve_scenario()}},
 \code{\link[=save_scenario]{save_scenario()}}.
 }

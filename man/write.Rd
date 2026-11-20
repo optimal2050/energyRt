@@ -45,5 +45,8 @@ write_script(scen, solver = solver_options$glpk, solver.dir = tempdir())
 }
 \seealso{
 \code{\link[=solve]{solve()}} to run the script, solve the scenario. \link{read_solution} to read model solution.
+
+Other write scenario:
+\code{\link[=write]{write()}}
 }
 \concept{write scenario}

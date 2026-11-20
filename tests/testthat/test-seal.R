@@ -181,6 +181,35 @@ test_that("pinned-version load in plain layout errors when superseded", {
                "updated in place")
 })
 
+test_that("the write stage answers to the outputs seal, not the inputs seal", {
+  # A write adds a run (runs/<label>/ plus its record), which is the OUTPUTS
+  # side. `seal_scenario()` seals inputs by default, and an inputs seal must
+  # leave new runs alone -- the same rule the next test states for solving.
+  sl_local()
+  unlink(sl_root("scenarios"), recursive = TRUE)
+  sc <- interpolate_model(sp_tech(c(50, 50, 50), optret = FALSE,
+                                  name = "slw"), name = "slw")
+  sc <- suppressMessages(save_scenario(sc, verbose = FALSE))
+
+  seal_scenario("slw", verbose = FALSE)                 # inputs only
+  w <- suppressWarnings(suppressMessages(
+    write_script(sc, solver = solver_options$glpk)))
+  expect_identical(scenario_run_info(w, w@misc$run)$status, "written")
+
+  # outputs sealed: the run this would add is refused, naming the way out
+  seal_scenario("slw", inputs = FALSE, outputs = TRUE, verbose = FALSE)
+  expect_error(
+    suppressWarnings(suppressMessages(
+      write_script(sc, solver = solver_options$glpk))),
+    "unseal_scenario")
+
+  unseal_scenario("slw", verbose = FALSE)
+  expect_s4_class(
+    suppressWarnings(suppressMessages(
+      write_script(sc, solver = solver_options$glpk))),
+    "scenario")
+})
+
 test_that("sealed inputs take new runs; scenarios built on them read the same tables", {
   skip_if_no_solver()
   sl_local()

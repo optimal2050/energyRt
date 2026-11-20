@@ -95,8 +95,9 @@ test_that("a run with no imported solution is refused", {
   pr_local()
   s <- pr_solved("pr_noimp")
   unlink(fp(.run_dir(s, "", "glpk"), "modOut"), recursive = TRUE)
+  # the hint names the live verb, not the deprecated import_solution()
   expect_error(promote_solution(s, run = "glpk", verbose = FALSE),
-               "import_solution")
+               "read_solution")
 })
 
 test_that("dropping the active run refuses while it is the only copy", {

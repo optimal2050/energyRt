@@ -45,17 +45,45 @@ write_sc <- function(x, solver.dir = NULL, solver = NULL, ...) {
   write_script(x, solver.dir, solver, ...)
 }
 
-# @method write scenario
-# @family write scenario
-# @rdname write
-# @name write
-#
-# @export
-# setMethod("write", signature(x = "scenario"), definition = write_script)
+#' Write a scenario's model, or anything else
+#'
+#' @description
+#' `write()` is [base::write()] promoted to an S4 generic so a scenario can be
+#' written with the bare stage verb -- the short form of [write_script()], and
+#' the spelling an object-first binding (R6, Python) uses with the receiver on
+#' the left. Everything that is not a scenario goes to `base::write()`
+#' unchanged.
+#'
+#' @details
+#' The generic carries `...` rather than `base::write()`'s own formals, because
+#' a scenario needs `solver` and `run`. A scenario has no `file`: the
+#' destination is the run (`run = "<label>"`) or an external directory
+#' (`solver.dir =`), so a `file` is refused rather than silently ignored.
+#'
+#' @param x a scenario, or any object `base::write()` accepts.
+#' @param ... for a scenario, arguments passed to [write_script()]; otherwise
+#'   passed to [base::write()].
+#' @return For a scenario, the scenario with its model written. Otherwise what
+#'   `base::write()` returns (invisibly `NULL`).
+#' @family write scenario
+#' @seealso [write_script()], the long name; [solve()] to run it.
+#' @name write
+#' @rdname write-generic
+#' @export
+setGeneric("write", function(x, ...) standardGeneric("write"),
+           useAsDefault = function(x, ...) base::write(x, ...))
 
-
-
-# write <- function(scen, ...) UseMethod("write")
+#' @rdname write-generic
+#' @export
+setMethod("write", signature(x = "scenario"), function(x, ...) {
+  dots <- list(...)
+  if ("file" %in% names(dots)) {
+    stop("write(<scenario>) takes no `file`: the destination is the run ",
+         "(`run = \"<label>\"`) or an external directory (`solver.dir =`).",
+         call. = FALSE)
+  }
+  write_script(x, ...)
+})
 
 
 

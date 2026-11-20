@@ -194,6 +194,26 @@
 #'   run or `"<variant>/<solve>"` — see [scenario_runs()]. The scenario's
 #'   active run switches to it. Default `NULL` reads the active run (or, for
 #'   a freshly loaded scenario, the manifest's `default:` run).
+#' @param dir character, an external solver directory to read instead of
+#'   resolving a run -- a solve that ran outside R, on a cluster or a rented
+#'   GPU. `solver.dir` in `...` is the older spelling and `tmp.dir` the
+#'   deprecated alias.
+#' @param wait `FALSE` (default) reads what is there now. `TRUE` blocks until
+#'   the run's `output/` is complete, which is what a detached solve
+#'   (`wait = FALSE` on the solve) needs; a number waits that many seconds and
+#'   then gives up. Needs `run` or `dir`, to know what to wait for.
+#' @param save logical. `TRUE` persists the solution with [save_scenario()],
+#'   so it survives the session -- this is what [import_solution()] did. A read
+#'   that produced no variables refuses to save rather than writing an empty
+#'   store over a run whose `output/` is the only copy.
+#' @param restore_solver logical. Copy the solver identity recorded in the
+#'   run's `solver.csv` onto the scenario. `NULL` (default) means "when
+#'   saving", which is what makes an imported run reproducible.
+#' @param promote logical, make the read run the scenario's active solution
+#'   ([promote_solution()]). Requires the store on disk, so it implies `save`.
+#' @param cleanup logical, drop the solver's raw `output/` afterwards
+#'   ([drop_solver_outputs()]). A clean-up failure warns and does not undo the
+#'   import.
 #' @param ... optional `solver.dir` (an external solver directory, replacing
 #'   the run resolution; `tmp.dir` is the deprecated alias)
 #' @param ondisk logical. `TRUE` writes each variable into the run's
@@ -213,7 +233,8 @@
 #' The function returns the scenario object with populated modOut slot
 #' from the solved model directory.
 #' @export
-#' @seealso [import_solution()] to read and save in one step;
+#' @seealso `save = TRUE` keeps the solution ([import_solution()] is the
+#'   deprecated spelling of that);
 #'   [scenario_solutions()] to see what each run holds; [solve_scenario()],
 #'   [save_scenario()].
 #'
@@ -224,7 +245,10 @@
 #' scen <- read_solution(scen, run = "low/glpk")  # a variant's run
 #' }
 
-read_solution <- function(object, run = NULL, ..., ondisk = !isInMemory(object)) {
+read_solution <- function(object, run = NULL, dir = NULL, wait = FALSE,
+                          save = FALSE, restore_solver = NULL,
+                          promote = FALSE, cleanup = FALSE, ...,
+                          ondisk = !isInMemory(object)) {
   scen <- object
   ## arguments
   # scen
@@ -237,6 +261,15 @@ read_solution <- function(object, run = NULL, ..., ondisk = !isInMemory(object))
   if (is.null(arg$readOutputFunction)) {
     arg$readOutputFunction <- data.table::fread
   }
+  if (!is.null(dir)) arg$solver.dir <- dir
+  # A detached solve returns before the solver has written anything, and a
+  # solve that ran outside R may not have started yet. Waiting happens BEFORE
+  # the busy guard below, which a finished output/ then satisfies.
+  if (!identical(wait, FALSE)) {
+    .read_wait_for_output(scen, run, arg$solver.dir, wait)
+  }
+  if (isTRUE(promote)) save <- TRUE   # promotion reads the saved store
+
   if (!is.null(run)) {
     # switch the active run: read this run's solver/output and remember it
     # A run still being written has no solution to read: output/ is partial,
@@ -312,6 +345,9 @@ read_solution <- function(object, run = NULL, ..., ondisk = !isInMemory(object))
       warning("Scenario '", scen@name, "': ", verdict,
               ". No solution was written to ", arg$solver.dir,
               call. = FALSE)
+      if (isTRUE(save) || isTRUE(cleanup)) {
+        .read_no_import_stop(run, arg$solver.dir)
+      }
       return(invisible(object))
     }
     # The run's own imported store, if it has one. A FALLBACK, never a
@@ -340,6 +376,9 @@ read_solution <- function(object, run = NULL, ..., ondisk = !isInMemory(object))
       stop(msg, call. = FALSE)
     }
     .say(msg)
+    if (isTRUE(save) || isTRUE(cleanup)) {
+      .read_no_import_stop(run, arg$solver.dir)
+    }
     return(invisible(object))
   }
   if (file.exists(paste(arg$solver.dir, "/output/variable_list2.csv", sep = ""))) {
@@ -762,7 +801,95 @@ read_solution <- function(object, run = NULL, ..., ondisk = !isInMemory(object))
     # solved. See `.run_record_read()` for why it is not a full record write.
     .run_record_read(scen, arg$solver.dir)
   }
+
+  # Keeping the solution is available on BOTH branches -- a recorded run and an
+  # external `dir` -- so a solve that ran outside R is read back and kept in
+  # one call.
+  # Restoring the solver identity does NOT depend on saving: it is what makes a
+  # read run reproducible, and a caller may want that without persisting
+  # anything -- which is what import_solution(restore_solver = TRUE,
+  # save = FALSE) meant. `NULL` means "when saving".
+  if (isTRUE(restore_solver %||% isTRUE(save))) {
+    sid <- tryCatch(.solver_identity(arg$solver.dir), error = function(e) NULL)
+    if (!is.null(sid)) {
+      for (k in names(sid)) scen@settings@solver[[k]] <- sid[[k]]
+      # regenerated by every backend; never carried between machines
+      scen@settings@solver$cmdline <- NULL
+    }
+  }
+
+  if (isTRUE(save) || isTRUE(cleanup)) {
+    # The guard. The early returns above hand back the ORIGINAL object when the
+    # dump cannot be read, so "no variables" is the signal that nothing was
+    # imported -- and saving then would write an empty store over a run whose
+    # `output/` is still the only copy.
+    nfilled <- sum(vapply(scen@modOut@variables, function(v) {
+      d <- tryCatch(get_data_slot(v), error = function(e) NULL)
+      !is.null(d) && nrow(d) > 0
+    }, logical(1)))
+    if (nfilled == 0L) .read_no_import_stop(run, arg$solver.dir)
+    if (isTRUE(save)) scen <- save_scenario(scen, verbose = FALSE)
+    lbl <- run %||% scen@misc$run
+    if (isTRUE(promote) && nzchar(lbl %||% "")) {
+      scen <- promote_solution(scen, run = lbl, save = TRUE,
+                               verbose = isTRUE(arg$verbose))
+    }
+    if (isTRUE(cleanup) && nzchar(lbl %||% "")) {
+      tryCatch(drop_solver_outputs(scen, runs = lbl, dry_run = FALSE,
+                                   verbose = isTRUE(arg$verbose)),
+               error = function(e) {
+                 warning("Read and saved, but the clean-up failed: ",
+                         conditionMessage(e), call. = FALSE)
+               })
+    }
+  }
   invisible(scen)
+}
+
+# `save`/`cleanup` asked for a solution to be KEPT, and there is none.
+# Refusing is the point: saving here would write an empty store over a run
+# whose `output/` is still the only copy. This is the rationale
+# import_solution() carried, applied on every path that produces no variables
+# -- including a solver verdict (infeasible, unbounded, a time limit), which is
+# an answer rather than a failure but is still nothing to save.
+.read_no_import_stop <- function(run, dir) {
+  stop("Nothing was read from ",
+       if (!is.null(run)) paste0("run '", run, "'") else paste0("'", dir, "'"),
+       ": no variables were produced, so the scenario was left untouched.
+",
+       "  scenario_solutions() shows what each run holds; the solver's ",
+       "output/ has not been modified.", call. = FALSE)
+}
+
+# Block until a run's solver has finished writing. `wait` is TRUE (no limit) or
+# a number of seconds. The probe is the reader's own completeness test, so a
+# detached solve and a solve that ran outside R are waited for identically.
+.read_wait_for_output <- function(scen, run, dir, wait) {
+  secs <- if (isTRUE(wait)) Inf else suppressWarnings(as.numeric(wait)[1])
+  if (is.na(secs) || secs <= 0) return(invisible(FALSE))
+  d <- if (!is.null(dir) && nzchar(dir[1])) {
+    dir[1]
+  } else if (!is.null(run)) {
+    id <- tryCatch(.parse_run_id(run, scen), error = function(e) NULL)
+    if (is.null(id)) NULL else .run_dir(scen, id$variant, id$solve)
+  } else {
+    NULL
+  }
+  if (is.null(d)) {
+    stop("`wait` needs to know what to wait for: name the `run`, or the ",
+         "`dir` a solve is writing into.", call. = FALSE)
+  }
+  t0 <- Sys.time()
+  repeat {
+    if (.run_output_complete(d)) return(invisible(TRUE))
+    el <- as.numeric(difftime(Sys.time(), t0, units = "secs"))
+    if (el >= secs) {
+      stop("Waited ", round(el), "s for the solver output in '", d,
+           "' and it is still incomplete (no output/variable_list.csv).",
+           call. = FALSE)
+    }
+    Sys.sleep(2)
+  }
 }
 #' @rdname read
 #' @method read scenario

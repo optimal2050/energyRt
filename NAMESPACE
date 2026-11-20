@@ -404,6 +404,7 @@ export(verify_aggregation)
 export(verify_checks)
 export(verify_solution)
 export(with_solver_log)
+export(write)
 export(write_sc)
 export(write_script)
 export(write_technology_xlsx)
@@ -466,6 +467,7 @@ exportMethods(show)
 exportMethods(solve)
 exportMethods(summary)
 exportMethods(update)
+exportMethods(write)
 importFrom(data.table,
   ":=",
   .BY,

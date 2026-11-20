@@ -457,6 +457,10 @@ continue. Upgrading from 0.50 is not a drop-in: see *Breaking changes*.
 
 ### Solving
 
+* `solve_scenario()` resumes a scenario that has already been written: the run is solved from the files on disk instead of writing them again. A fingerprint in `run.yml` -- the model's content hash, the shape interpolation produced and the solver's identity -- decides, and it fails safe: a changed model, or a run written before fingerprints existed, is rewritten rather than trusted.
+* The write stage records its run with `status: "written"`, so a written-but-unsolved directory is addressable by label. `scenario_run_info()` used to error on a label `scenario_runs()` had just listed.
+* `read_solution()` gained `dir =` (a solve that ran outside R), `wait =` (block until the solver's output is complete, which is what a detached run needs) and `save =`. Reading an external directory and keeping the result is now one call; it used to be impossible, because only `read_solution()` could reach the directory and only `import_solution()` could save.
+* `write()` writes a scenario's model -- the short form of `write_script()`, beside the existing `interpolate()`, `solve()` and `read()`. `base::write()` is unaffected.
 * Solve drivers: `solve_recursive()`, `solve_by_sample()`, `solve_by_region()`
   and `solve_guided()`.
 * First-order LP solvers (cuOpt, HiGHS PDLP), and `lang = "mm"`, which builds
@@ -668,6 +672,16 @@ continue. Upgrading from 0.50 is not a drop-in: see *Breaking changes*.
   the same region and timeslice (hourly matching, not unbundling).
 
 ## Breaking changes
+
+* **A completed solve closes its run record even when `wait = FALSE`.** The matrix backends (`mm`, `mmcloud`) and NEOS solve inside the R session and never consult `wait`, so their records read `status: "running"`, with no objective and no duration, for a solve that had finished. The record now closes when the solver's output is complete, which is what separates them from a genuinely detached run -- that one is still left `running` for its own process to close.
+
+* **`import_solution()` is deprecated.** `read_solution(object, run = , save = TRUE)` does the same and reads an external directory too (`dir = `). The old name warns once per session and will be removed before 1.0.
+
+* **A logical `run` is deprecated.** `run` is the run's label; `write_script()` is how to write without solving. The logical form warns once and still works.
+
+* **`solve(object, "NAME")` uses the name.** It was accepted by the `b = "character"` signature and then discarded, so the scenario came back named after the model.
+
+* **Writing into a scenario whose outputs are sealed is refused.** A write adds a run, which is the outputs side, so an outputs seal now stops it; an inputs-only seal still allows it. `write_script()` used to put its files in a sealed `runs/` tree silently.
 
 * **`levcost()`'s `supply` cost component is now `input`, and a process that consumes anything always reports one.** The old name claimed to know the commodity was a fuel. A free input used to be omitted rather than reported at zero -- `cost = 0` equals `pSupCost`'s default, so the row is pruned and no `vSupCost` cell remains to read back -- which made `levcost()` on a bare technology look like a complete cost. It is now a zero in the breakdown and in `cost_yearly`.
 

@@ -293,6 +293,21 @@ get_tmp_dir <- function(scen = NULL, arg = NULL) {
     arg$interpolate <- FALSE
   }
 
+  # `write = "auto"` -- what solve_scenario() passes -- means decide from the
+  # run record rather than from an argument: this is how solve() resumes a
+  # scenario that has already been written. The interpolate branch above has
+  # had its say first, because a freshly built problem must always be written.
+  if (identical(arg$write, "auto")) {
+    arg$write <- !.run_resumable(scen, arg)
+    if (!isTRUE(arg$write)) {
+      scen <- .restore_write_settings(scen, arg)
+      if (isTRUE(arg$verbose)) {
+        .say("Reusing the model already written in '",
+             arg$run.label %||% basename(arg$run.dir %||% ""), "'")
+      }
+    }
+  }
+
   # write
   if (is.null(arg$solver.dir) || length(arg$solver.dir) == 0) {
     stop("tmp.dir is not specified")
@@ -385,7 +400,13 @@ get_tmp_dir <- function(scen = NULL, arg = NULL) {
     scen <- revert_fold_artificial(scen)
   }
   record <- isTRUE(arg$run.record) && isTRUE(arg[["run"]])
-  if (record) .run_record_start(scen, arg)
+  if (record) {
+    .run_record_start(scen, arg)
+  } else if (isTRUE(arg$run.record) && isTRUE(arg$write)) {
+    # The write stage is a stage: record it so the directory is addressable by
+    # label and solve() can resume from it.
+    .run_record_start(scen, arg, status = "written")
+  }
   if (isTRUE(arg[["run"]])) {
     if (record) {
       # finalize the run record on error/interrupt before rethrowing, so a
@@ -408,11 +429,20 @@ get_tmp_dir <- function(scen = NULL, arg = NULL) {
   if (isTRUE(arg$read.solution) && isTRUE(arg[["run"]])) {
     scen <- read_solution(scen, solver.dir = arg$solver.dir, verbose = arg$verbose)
   }
-  # A detached solve is not finished when this returns: the record stays
-  # `running` and the process that owns it is the one that will close it, or
-  # the pid check will find it gone. Stamping "finished" here would mark
-  # a solve complete at the moment it was launched.
-  if (record && isTRUE(arg$wait)) {
+  # A truly detached solve is not finished when this returns: the record stays
+  # `running` for the process that owns it to close, or for the pid check to
+  # find it gone. Stamping "finished" here would mark a solve complete at the
+  # moment it was launched.
+  #
+  # The backends that cannot detach are the exception. `mm`, `mmcloud` and
+  # `neos` solve inside this session and never consult `wait` -- .call_solver()
+  # branches before the `system()` call that honours it -- so when this returns
+  # their solve HAS finished and the record must close. A complete output/ is
+  # what separates the two cases, the same test .run_busy_guard() uses to
+  # decide a detached run is collectable.
+  solve_done <- isTRUE(arg$wait) ||
+    (!is_empty(arg$run.dir) && .run_output_complete(arg$run.dir))
+  if (record && solve_done) {
     status <- if (!isTRUE(arg$read.solution)) {
       "finished" # solver ran; solution not read, so optimality is unknown
     } else if (isTRUE(scen@status$optimal)) {
@@ -596,6 +626,80 @@ get_tmp_dir <- function(scen = NULL, arg = NULL) {
   scen
 }
 
+# A cheap fingerprint of the PROBLEM a run was written from.
+#
+# `model_hash()` covers every declared value, so what the shape adds is the
+# interpolation settings -- sparse / fold / prune, the calendar, the horizon, a
+# geoscale cut -- which change the sets or the row counts rather than the model.
+# Row counts come from each parameter's saved dimension stamp where there is
+# one (`.ms_rows()`), so no parameter data is read and the whole thing is cheap
+# enough to compute on every write.
+.problem_fingerprint <- function(scen) {
+  mh <- tryCatch(scen@model@misc$hash %||% model_hash(scen@model),
+                 error = function(e) "")
+  P <- scen@modInp@parameters
+  nm <- sort(names(P))
+  rows <- vapply(nm, function(n) {
+    tryCatch(as.integer(.ms_rows(P[[n]])), error = function(e) NA_integer_)
+  }, integer(1))
+  # The backend is part of the identity too. A different preset usually lands
+  # in a different run (the label is the preset name), but the SAME preset with
+  # a different method or backend would otherwise resume onto files written for
+  # the other one. Only the stable identity fields are hashed -- never
+  # `cmdline`, which carries local paths, nor `code`, which is provenance.
+  sv <- scen@settings@solver
+  keep <- c("name", "lang", "solver", "method", "backend",
+            "import_format", "export_format")
+  rlang::hash(list(model = as.character(mh)[1],
+                   sets = scen@modInp@sets[sort(names(scen@modInp@sets))],
+                   rows = rows,
+                   solver = vapply(keep, function(k) {
+                     paste(as.character(sv[[k]] %||% ""), collapse = " ")
+                   }, character(1))))
+}
+
+# The write stage does not only emit files: every writer also sets
+# `settings@solver$cmdline` -- and for GAMS and the matrix route the exchange
+# formats -- which is what `.call_solver()` then runs. Resuming skips that, so
+# the configuration is restored from what the write itself persisted: the
+# identity from the run's own `solver.csv` (via .solver_identity(), the source
+# `import_solution(restore_solver=)` already trusts) and the command from
+# `run.yml`. `$code` is deliberately not restored -- it is provenance written
+# into solver.csv and nothing in the package consumes it (R/read.R:552).
+.restore_write_settings <- function(scen, arg) {
+  idn <- tryCatch(.solver_identity(arg$solver.dir), error = function(e) NULL)
+  for (k in names(idn)) {
+    if (is_empty(scen@settings@solver[[k]])) {
+      scen@settings@solver[[k]] <- idn[[k]]
+    }
+  }
+  rec <- tryCatch(yaml::read_yaml(fp(arg$run.dir, "run.yml")),
+                  error = function(e) NULL)
+  cl <- as.character(rec$cmdline %||% "")
+  if (length(cl) == 1L && nzchar(cl)) scen@settings@solver$cmdline <- cl
+  scen
+}
+
+# May `solve()` skip the write and run what is already in the run directory?
+#
+# Only for a run that was WRITTEN and not yet solved, and only when its
+# fingerprint still matches this problem. A mismatch, a missing fingerprint (a
+# run written before fingerprints were kept) or any other status all answer
+# FALSE, so the cost of not knowing is a wasted write rather than a solve of a
+# model the caller has since changed.
+.run_resumable <- function(scen, arg) {
+  rd <- arg$run.dir
+  if (is_empty(rd)) return(FALSE)
+  ry <- fp(rd, "run.yml")
+  if (!file.exists(ry)) return(FALSE)
+  rec <- tryCatch(yaml::read_yaml(ry), error = function(e) NULL)
+  if (is.null(rec)) return(FALSE)
+  if (!identical(as.character(rec$status %||% ""), "written")) return(FALSE)
+  want <- as.character(rec$fingerprint %||% "")
+  if (!nzchar(want)) return(FALSE)
+  identical(want, .problem_fingerprint(scen))
+}
+
 # Load on-disk parameter data back into the in-memory `@data` slots so the
 # `write_*` helpers (which read `@data` directly) see the full model. No-op for
 # an in-memory scenario. The parameter store on disk is left untouched.
@@ -652,7 +756,7 @@ get_tmp_dir <- function(scen = NULL, arg = NULL) {
 #' @param wait logical. `TRUE` (default) blocks until the solver exits.
 #'   `FALSE` launches it detached and returns at once, leaving the run record
 #'   at `status: "running"` for the solver's process to close; collect the
-#'   result later with [import_solution()] or [read_solution()]. Detached
+#'   result later with [read_solution()] (`save = TRUE` to keep it). Detached
 #'   solving works for the backends that launch a solver process -- GLPK,
 #'   GAMS, Pyomo and JuMP -- and is refused together with `read.solution =
 #'   TRUE`, `transient = TRUE` or an external `solver.dir`, none of which can
@@ -838,15 +942,30 @@ solve_scenario <- function(object, name = object@name, solver = NULL, solver.dir
   scen <- .finalize_interp(object)
   scen@name <- name
 
-  # The `write_*` helpers read each parameter's in-memory `@data` slot. For an
-  # on-disk scenario those slots are empty (data lives in the parameter store),
-  # so the model would be written out empty. Load the parameter data back into
-  # memory before writing.
-  scen <- .materialize_modInp(scen)
+  # The parameter data is NOT loaded into memory before writing. Every writer
+  # reads each parameter through get_data_slot(), which serves an on-disk store
+  # transparently -- `.sm_to_glpk()` (R/write_glpk.R) and the GAMS, Pyomo and
+  # JuMP equivalents all open with `obj@data <- get_data_slot(obj)` -- and the
+  # `mm` route hands multimod the store to stream as it builds the matrix,
+  # then sheds the tables. Materialising first changes no written byte and
+  # doubles the live scenario.
 
   arg <- list(...)
   arg$interpolate <- FALSE
-  arg$write <- TRUE
+  # "auto": write unless this run already holds this very problem, written and
+  # not yet solved. Resolved in .executeScenario(), once the run directory is
+  # known. An explicit `write` in `...` still wins.
+  if (is_empty(arg[["write"]])) arg$write <- "auto"
+  # `run` names the run. It used to double as a logical meaning
+  # run-or-only-write, which is what made "write without solving" and "name
+  # this run" one argument with two unrelated senses. The logical still works
+  # and warns; writing without solving is write_script()'s job.
+  if (is.logical(arg[["run"]])) {
+    .en_deprecate_once("solve_scenario_run_logical", paste0(
+      "`run` is the run's LABEL; a logical is deprecated. Pass ",
+      "`run = \"<label>\"` to name the run, and use `write_script()` to ",
+      "write without solving. The logical form will be removed before 1.0."))
+  }
   arg$force <- force
   if (!is.null(solver)) arg[["solver"]] <- solver
   if (!is.null(solver.dir)) arg$solver.dir <- solver.dir
@@ -859,7 +978,8 @@ solve_scenario <- function(object, name = object@name, solver = NULL, solver.dir
     if (isTRUE(arg$read.solution)) {
       stop("`read.solution = TRUE` cannot be honoured with `wait = FALSE`: ",
            "the solver has written nothing when this call returns. Collect ",
-           "the run later with import_solution(scenario, run).", call. = FALSE)
+           "the run later with read_solution(scenario, run, save = TRUE).",
+           call. = FALSE)
     }
     if (isTRUE(transient)) {
       stop("`transient = TRUE` deletes the solver directory when this call ",
@@ -917,8 +1037,17 @@ solve_scenario <- function(object, name = object@name, solver = NULL, solver.dir
 # implementations: they used to sit in R/legacy_api_shims.R, which is deleted
 # wholesale at the deprecation sunset -- taking these with it.
 
-.solve_model_method    <- function(a, b, ...) solve_model(a, ...)
-.solve_scenario_method <- function(a, b, ...) solve_scenario(a, ...)
+# `b` is the scenario NAME -- that is what the `b = "character"` signatures
+# below exist for. Both methods used to discard it, so `solve(mod, "RUNME")`
+# silently produced a scenario called whatever the model was called. Passing
+# `name =` as well as `b` is an error from R itself ("matched by multiple
+# actual arguments"), which is the right answer to asking twice.
+.solve_model_method <- function(a, b, ...) {
+  if (missing(b)) solve_model(a, ...) else solve_model(a, name = b, ...)
+}
+.solve_scenario_method <- function(a, b, ...) {
+  if (missing(b)) solve_scenario(a, ...) else solve_scenario(a, name = b, ...)
+}
 
 #' @rdname solve_model
 #' @export
