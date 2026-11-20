@@ -465,7 +465,7 @@ audit_coefficients <- function(x, solver.dir = NULL, ratio = 1e6,
     }
     d <- if (is.null(solver.dir)) tempfile("audit_") else solver.dir
     dir.create(d, recursive = TRUE, showWarnings = FALSE)
-    write_script(x, solver.dir = d, solver = list(name = "glpk", lang = "GLPK"))
+    write_model(x, solver.dir = d, solver = list(name = "glpk", lang = "GLPK"))
     .write_matrix_glpk(d)
   } else {
     stop("`x` must be a scenario, a run directory or an MPS file.",

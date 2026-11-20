@@ -12,7 +12,7 @@ write(x, ...)
 \arguments{
 \item{x}{a scenario, or any object \code{base::write()} accepts.}
 
-\item{...}{for a scenario, arguments passed to \code{\link[=write_script]{write_script()}}; otherwise
+\item{...}{for a scenario, arguments passed to \code{\link[=write_model]{write_model()}}; otherwise
 passed to \code{\link[base:write]{base::write()}}.}
 }
 \value{
@@ -21,7 +21,7 @@ For a scenario, the scenario with its model written. Otherwise what
 }
 \description{
 \code{write()} is \code{\link[base:write]{base::write()}} promoted to an S4 generic so a scenario can be
-written with the bare stage verb -- the short form of \code{\link[=write_script]{write_script()}}, and
+written with the bare stage verb -- the short form of \code{\link[=write_model]{write_model()}}, and
 the spelling an object-first binding (R6, Python) uses with the receiver on
 the left. Everything that is not a scenario goes to \code{base::write()}
 unchanged.
@@ -33,9 +33,9 @@ destination is the run (\code{run = "<label>"}) or an external directory
 (\verb{solver.dir =}), so a \code{file} is refused rather than silently ignored.
 }
 \seealso{
-\code{\link[=write_script]{write_script()}}, the long name; \code{\link[=solve]{solve()}} to run it.
+\code{\link[=write_model]{write_model()}}, the long name; \code{\link[=solve]{solve()}} to run it.
 
 Other write scenario:
-\code{\link[=write_script]{write_script()}}
+\code{\link[=write_model]{write_model()}}
 }
 \concept{write scenario}

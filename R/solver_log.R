@@ -31,7 +31,7 @@
 #' \dontrun{
 #' # barrier, with a followable log
 #' opt <- with_solver_log(solver_options$julia_highs_barrier)
-#' scen <- write_script(scen, solver = opt)
+#' scen <- write_model(scen, solver = opt)
 #' }
 #' @seealso `solver_options` (the shipped solver option sets)
 #' @family interpolation

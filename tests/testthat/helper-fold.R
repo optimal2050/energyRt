@@ -31,7 +31,7 @@ FOLD_ALL <- c("region", "timeslice", "year", "comm", "tech", "stg", "trade")
 # model source as written for `solver` (GLPK / JuMP / Pyomo / GAMS)
 written_source <- function(scen, solver) {
   d <- withr::local_tempdir(.local_envir = parent.frame())
-  write_script(scen, solver.dir = d, solver = solver)
+  write_model(scen, solver.dir = d, solver = solver)
   fs <- list.files(d, pattern = "[.](jl|mod|py|gms)$", recursive = TRUE,
                    full.names = TRUE)
   unlist(lapply(fs, readLines, warn = FALSE))

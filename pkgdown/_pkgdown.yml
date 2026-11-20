@@ -216,7 +216,8 @@ reference:
   - interpolate_model
   - setObjectiveWeights
   - solve_model
-  - write_script
+  - write_model
+  - write-generic
   - read_solution
   - read_sequence
   - with_solver_log

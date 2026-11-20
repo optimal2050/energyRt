@@ -171,7 +171,7 @@ test_that("the written aux-flow rows divide by nothing", {
   scen <- suppressMessages(suppressWarnings(
     interpolate_model(ax_build_c2a(), name = "axc_w", overwrite = TRUE)))
   d <- withr::local_tempdir()
-  write_script(scen, solver.dir = d, solver = solver_options$glpk)
+  write_model(scen, solver.dir = d, solver = solver_options$glpk)
   src <- readLines(file.path(d, "energyRt.mod"), warn = FALSE)
   rows <- grep("^s[.]t[.]  eq(TechAInp|TechAOut)", src, value = TRUE)
   expect_length(rows, 2L)

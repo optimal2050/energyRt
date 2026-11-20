@@ -110,7 +110,7 @@ test_that("a corridor inside one region disappears, a crossing one survives", {
 
 ag_objective <- function(mod, nm) {
   s <- interpolate_model(mod, name = nm)
-  s <- write_script(s, solver = solver_options$glpk)
+  s <- write_model(s, solver = solver_options$glpk)
   s <- read_solution(solve_scenario(s, wait = TRUE))
   getData(s, "vObjective", merge = TRUE)$value
 }

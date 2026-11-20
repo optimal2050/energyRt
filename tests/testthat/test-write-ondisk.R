@@ -1,4 +1,4 @@
-# @covers write_script get_data_slot .sm_to_glpk depth=I
+# @covers write_model get_data_slot .sm_to_glpk depth=I
 
 # An on-disk scenario's `@data` slots are empty by design (measured: 62 rows
 # across 6 parameters, against 1484 across 206 in memory) -- the tables live in
@@ -47,9 +47,9 @@ test_that("the write stage emits a full model for an on-disk scenario", {
   on.exit(unlink(c(d_mem, d_disk), recursive = TRUE), add = TRUE)
 
   suppressWarnings(suppressMessages(
-    write_script(mem, solver.dir = d_mem, solver = solver_options$glpk)))
+    write_model(mem, solver.dir = d_mem, solver = solver_options$glpk)))
   suppressWarnings(suppressMessages(
-    write_script(disk, solver.dir = d_disk, solver = solver_options$glpk)))
+    write_model(disk, solver.dir = d_disk, solver = solver_options$glpk)))
 
   f_mem  <- file.path(d_mem, "energyRt.dat")
   f_disk <- file.path(d_disk, "energyRt.dat")

@@ -1,4 +1,4 @@
-# @covers write_script .run_record_start .run_busy_guard scenario_run_info depth=I
+# @covers write_model .run_record_start .run_busy_guard scenario_run_info depth=I
 
 # The write stage lands its files in runs/<label>/ and sets @misc$run, but used
 # to leave no run.yml, because the record was gated on the RUN phase:
@@ -17,7 +17,7 @@ test_that("the write stage records a run that is addressable and idle", {
     interpolate_model(sp_tech(c(100, 100, 100), optret = FALSE, name = "WRR"),
                       name = "WRR", path = path)))
   w <- suppressWarnings(suppressMessages(
-    write_script(sc, solver = solver_options$glpk)))
+    write_model(sc, solver = solver_options$glpk)))
 
   lbl <- w@misc$run
   expect_true(nzchar(lbl))
@@ -56,7 +56,7 @@ test_that("solving into a written run replaces its record", {
     interpolate_model(sp_tech(c(100, 100, 100), optret = FALSE, name = "WRR2"),
                       name = "WRR2", path = path)))
   w <- suppressWarnings(suppressMessages(
-    write_script(sc, solver = solver_options$glpk)))
+    write_model(sc, solver = solver_options$glpk)))
   expect_identical(scenario_run_info(w, w@misc$run)$status, "written")
 
   # a `written` record is not a `running` one, so the solve neither refuses

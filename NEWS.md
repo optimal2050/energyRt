@@ -673,6 +673,8 @@ continue. Upgrading from 0.50 is not a drop-in: see *Breaking changes*.
 
 ## Breaking changes
 
+* **`write_script()` is now `write_model()`.** Named after the stage it performs and after the `.write_model_*()` backends it dispatches to, matching multimod's `write_gams()` / `write_mps()` family. `write_script()` warns once per session and forwards; `write_sc()`, an alias of an alias, is removed.
+
 * **A completed solve closes its run record even when `wait = FALSE`.** The matrix backends (`mm`, `mmcloud`) and NEOS solve inside the R session and never consult `wait`, so their records read `status: "running"`, with no objective and no duration, for a solve that had finished. The record now closes when the solver's output is complete, which is what separates them from a genuinely detached run -- that one is still left `running` for its own process to close.
 
 * **`import_solution()` is deprecated.** `read_solution(object, run = , save = TRUE)` does the same and reads an external directory too (`dir = `). The old name warns once per session and will be removed before 1.0.

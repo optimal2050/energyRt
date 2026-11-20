@@ -21,7 +21,7 @@ library(energyRt)
 **Key functions**
 
 - One-call workflow: `solve_model()` and `solver_options`.
-- Explicit stages: `interpolate_model()`, `write_script()`, `solve_scenario()`,
+- Explicit stages: `interpolate_model()`, `write_model()`, `solve_scenario()`,
   `read_solution()`.
 - Runs and diagnostics: `scenario_runs()`, `with_solver_log()`.
 :::
@@ -158,7 +158,7 @@ For backend-level diagnosis, keep the generated files and use the explicit
 write/run/read stages supported by that backend:
 
 ```{r explicit-backend}
-scen <- write_script(scen, solver = solver_options$glpk)
+scen <- write_model(scen, solver = solver_options$glpk)
 scen <- solve_scenario(scen, solver = solver_options$glpk, wait = TRUE)
 scen <- read_solution(scen)
 ```
@@ -174,7 +174,7 @@ numerical or installation problems:
 
 ```{r logs}
 logged_solver <- with_solver_log(solver_options$julia_highs, "highs.log")
-scen <- write_script(scen, solver = logged_solver)
+scen <- write_model(scen, solver = logged_solver)
 scen <- solve_scenario(scen, solver = logged_solver, wait = TRUE)
 ```
 

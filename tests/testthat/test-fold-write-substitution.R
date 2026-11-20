@@ -1,6 +1,6 @@
 # A folded scenario keeps its wildcards as NA; the generated model source must
 # index the artificial set member (ANYREGION) instead. That substitution used
-# to live in solve_scenario() only, so `write_script()` emitted a model whose
+# to live in solve_scenario() only, so `write_model()` emitted a model whose
 # every folded lookup missed and silently took the parameter default -- 0 for
 # costs and discount rates, Inf for the afs upper bound (which surfaces under
 # JuMP as `-Inf * vTechCap`, and under GLPK as a technology forced to zero).
@@ -19,7 +19,7 @@ test_that("the map outruns the folded parameter (the condition being guarded)", 
   expect_setequal(m$region, c("R1", "R2"))
 })
 
-test_that("write_script substitutes the artificial member on every backend", {
+test_that("write_model substitutes the artificial member on every backend", {
   scen <- interpolate_model(fold_model(), name = "f", fold = TRUE,
                             verbose = FALSE)
   for (sv in c("glpk", "julia_highs_barrier", "pyomo_highs_barrier")) {
@@ -57,7 +57,7 @@ test_that("a sparse folded scenario reaches the GAMS writer's density error", {
                             sparse = TRUE, verbose = FALSE)
   d <- withr::local_tempdir()
   expect_error(
-    write_script(scen, solver.dir = d, solver = solver_options$gams_gdx_cplex),
+    write_model(scen, solver.dir = d, solver = solver_options$gams_gdx_cplex),
     "requires a dense scenario"
   )
 })
@@ -80,7 +80,7 @@ test_that("a dense folded scenario writes GAMS with the member substituted", {
   scen <- interpolate_model(fold_model(), name = "gd", fold = TRUE,
                             sparse = FALSE, verbose = FALSE)
   d <- withr::local_tempdir()
-  write_script(scen, solver.dir = d, solver = solver_options$gams_csv_cplex)
+  write_model(scen, solver.dir = d, solver = solver_options$gams_csv_cplex)
   gms <- readLines(file.path(d, "energyRt.gms"), warn = FALSE)
   hits <- grep("'ANYREGION'", gms, fixed = TRUE)
   expect_gt(length(hits), 0L)
@@ -103,12 +103,12 @@ test_that("a dense folded scenario writes GAMS with the member substituted", {
 })
 
 # The artificial member belongs to the written files: the scenario handed back
-# by write_script() / solve_scenario() still carries the NA wildcard.
+# by write_model() / solve_scenario() still carries the NA wildcard.
 test_that("the written scenario keeps its NA wildcards", {
   scen <- interpolate_model(fold_model(), name = "w", fold = TRUE,
                             verbose = FALSE)
   d <- withr::local_tempdir()
-  out <- write_script(scen, solver.dir = d, solver = solver_options$glpk)
+  out <- write_model(scen, solver.dir = d, solver = solver_options$glpk)
   reg <- as.data.frame(get_data_slot(out@modInp@parameters$region))$region
   expect_false("ANYREGION" %in% reg)
   p <- as.data.frame(get_data_slot(out@modInp@parameters$pTechAfs))

@@ -4,6 +4,14 @@
 # Thin aliases for renamed functions: each warns once per session through
 # .en_deprecate_once() and forwards. Removed before 1.0.
 
+# Any renamed function: one warning per session, then forward.
+#' @noRd
+.en_renamed <- function(old, new) {
+  .en_deprecate_once(old, sprintf(
+    "`%s()` was renamed `%s()`; the old name will be removed before 1.0.",
+    old, new))
+}
+
 #' @noRd
 .gg_renamed <- function(old, new) {
   .en_deprecate_once(old, sprintf(
@@ -11,21 +19,35 @@
     old, new))
 }
 
-#' Deprecated plotting names
+#' Deprecated names
+#'
+#' Renamed functions, kept as thin aliases that warn once per session and
+#' forward. Removed before 1.0.
 #'
 #' The figure functions that return a ggplot object are named `gg_*`; the
-#' former `plot_*` names forward to them with a one-time warning.
-#' `plot_geoscale()` drew a model's geoscale and has no `gg_` successor in
-#' energyRt: call [geoscales::gg_geoscale()] on `getGeoscale(object)`
-#' instead, with `type = "map"`, `"stack"` or `"icicle"`.
+#' former `plot_*` names forward to them. `plot_geoscale()` drew a model's
+#' geoscale and has no `gg_` successor in energyRt: call
+#' [geoscales::gg_geoscale()] on `getGeoscale(object)` instead, with
+#' `type = "map"`, `"stack"` or `"icicle"`.
+#'
+#' `write_script()` is [write_model()], named after the stage it performs and
+#' after the `.write_model_*()` backends it dispatches to.
 #'
 #' @param object,... Passed to the renamed function.
 #' @param type,geoframe,view,direction,geoscale The former `plot_geoscale()`
 #'   arguments.
+#' @param solver.dir,solver The [write_model()] arguments.
 #' @return What the renamed function returns.
 #' @name energyRt-deprecated
 #' @keywords internal
 NULL
+
+#' @rdname energyRt-deprecated
+#' @export
+write_script <- function(object, solver.dir = NULL, solver = NULL, ...) {
+  .en_renamed("write_script", "write_model")
+  write_model(object, solver.dir = solver.dir, solver = solver, ...)
+}
 
 #' @rdname energyRt-deprecated
 #' @export

@@ -19,7 +19,7 @@ sr_write <- function(tag, stock = c(100, 100, 100)) {
     interpolate_model(sp_tech(stock, optret = FALSE, name = toupper(tag)),
                       name = toupper(tag), path = path)))
   w <- suppressWarnings(suppressMessages(
-    write_script(sc, solver = solver_options$glpk)))
+    write_model(sc, solver = solver_options$glpk)))
   list(scen = sc, written = w, run_dir = file.path(w@path, "runs", w@misc$run))
 }
 sr_mark <- function(run_dir) {

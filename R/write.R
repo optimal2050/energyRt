@@ -1,15 +1,34 @@
-#' Write scenario object as a Python, Julia, GAMS, or MathProg script with data files to a directory
+#' Write a scenario's model and data files for a solver
+#'
+#' @description
+#' Emits the model in the backend's own language -- a GAMS, MathProg, Pyomo or
+#' JuMP script with its data files, or an MPS matrix for `lang = "mm"` -- and
+#' does not solve it. This is the WRITE stage of interpolate -> write -> solve
+#' -> read; [write()] is its short form.
+#'
+#' @details
+#' The destination is the scenario's own run directory, named with
+#' `run = "<label>"`, or an external directory with `solver.dir`. A run written
+#' into the scenario is recorded with `status: "written"`, so [scenario_runs()]
+#' lists it and [solve_scenario()] runs it later without writing it again --
+#' provided the problem has not changed since.
+#'
+#' The parameter data is read through `get_data_slot()` by each backend's
+#' writer, so an on-disk scenario (`interpolate_model(ondisk = TRUE)`) is
+#' written from its store and the result does not depend on the storage mode.
 #'
 #' @param object scenario object, must be interpolated
-#' @param x scenario object, as `scen` (the `write_sc()` spelling).
 #' @param solver.dir character, an external directory to write into; default
-#'   (`NULL`) writes into the run's `solver/` directory under the scenario
+#'   (`NULL`) writes into the run's directory under the scenario
 #'   (`tmp.dir` is the deprecated alias).
 #' @param solver list of character with solver specification.
 #' @param ... additional solver parameters
+#' @return The scenario, with `@status$script` set and `@misc$run` naming the
+#'   run that was written.
 #' @family write scenario
-#' @rdname write
-#' @seealso [solve()] to run the script, solve the scenario. [read_solution] to read model solution.
+#' @rdname write_model
+#' @seealso [write()], the short form; [solve_scenario()] to run it;
+#'   [read_solution()] to read the solution back.
 #'
 #' @export
 #' @examples
@@ -23,15 +42,19 @@
 #'                  horizon = topia$modules$horizons$BY2025_50_by10,
 #'                  discount = 0.05)
 #' mod <- setGeoscale(mod, topia_elc$geoscale)
-#' scen <- interpolate_model(mod, name = "BASE")
+#' scen_BASE <- interpolate_model(mod, name = "BASE")
 #'
 #' # write the backend's model and data files without solving, to read them
 #' # or to run the solver by hand
-#' write_script(scen, solver = solver_options$glpk, solver.dir = tempdir())
+#' scen_BASE <- write_model(scen_BASE, solver = solver_options$glpk,
+#'                          run = "glpk")
+#'
+#' # ... solve it elsewhere, then read it back and keep it
+#' scen_BASE <- read_solution(scen_BASE, run = "glpk", save = TRUE)
 #' }
-write_script <- function(object, solver.dir = NULL, solver = NULL, ...) {
+write_model <- function(object, solver.dir = NULL, solver = NULL, ...) {
   if (!isTRUE(object@status$interpolated)) {
-    stop("Scenario must be interpolated before writing the script.")
+    stop("Scenario must be interpolated before writing the model.")
   }
   # deprecated aliases in `...` are mapped by .executeScenario itself
   .executeScenario(object,
@@ -39,17 +62,11 @@ write_script <- function(object, solver.dir = NULL, solver = NULL, ...) {
                    run = FALSE, write = TRUE, ...)
 }
 
-#' @export
-#' @rdname write
-write_sc <- function(x, solver.dir = NULL, solver = NULL, ...) {
-  write_script(x, solver.dir, solver, ...)
-}
-
 #' Write a scenario's model, or anything else
 #'
 #' @description
 #' `write()` is [base::write()] promoted to an S4 generic so a scenario can be
-#' written with the bare stage verb -- the short form of [write_script()], and
+#' written with the bare stage verb -- the short form of [write_model()], and
 #' the spelling an object-first binding (R6, Python) uses with the receiver on
 #' the left. Everything that is not a scenario goes to `base::write()`
 #' unchanged.
@@ -61,12 +78,12 @@ write_sc <- function(x, solver.dir = NULL, solver = NULL, ...) {
 #' (`solver.dir =`), so a `file` is refused rather than silently ignored.
 #'
 #' @param x a scenario, or any object `base::write()` accepts.
-#' @param ... for a scenario, arguments passed to [write_script()]; otherwise
+#' @param ... for a scenario, arguments passed to [write_model()]; otherwise
 #'   passed to [base::write()].
 #' @return For a scenario, the scenario with its model written. Otherwise what
 #'   `base::write()` returns (invisibly `NULL`).
 #' @family write scenario
-#' @seealso [write_script()], the long name; [solve()] to run it.
+#' @seealso [write_model()], the long name; [solve()] to run it.
 #' @name write
 #' @rdname write-generic
 #' @export
@@ -82,7 +99,7 @@ setMethod("write", signature(x = "scenario"), function(x, ...) {
          "(`run = \"<label>\"`) or an external directory (`solver.dir =`).",
          call. = FALSE)
   }
-  write_script(x, ...)
+  write_model(x, ...)
 })
 
 

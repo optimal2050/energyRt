@@ -33,7 +33,7 @@ output appears only when the process ends, and nothing is retained.
 \dontrun{
 # barrier, with a followable log
 opt <- with_solver_log(solver_options$julia_highs_barrier)
-scen <- write_script(scen, solver = opt)
+scen <- write_model(scen, solver = opt)
 }
 }
 \seealso{

@@ -2,14 +2,17 @@
 % Please edit documentation in R/deprecated.R
 \name{energyRt-deprecated}
 \alias{energyRt-deprecated}
+\alias{write_script}
 \alias{plot_map}
 \alias{plot_heatmap}
 \alias{plot_trade_map}
 \alias{plot_trade_network}
 \alias{plot_share_frontier}
 \alias{plot_geoscale}
-\title{Deprecated plotting names}
+\title{Deprecated names}
 \usage{
+write_script(object, solver.dir = NULL, solver = NULL, ...)
+
 plot_map(object, ...)
 
 plot_heatmap(object, ...)
@@ -33,6 +36,8 @@ plot_geoscale(
 \arguments{
 \item{object, ...}{Passed to the renamed function.}
 
+\item{solver.dir, solver}{The \code{\link[=write_model]{write_model()}} arguments.}
+
 \item{type, geoframe, view, direction, geoscale}{The former \code{plot_geoscale()}
 arguments.}
 }
@@ -40,10 +45,17 @@ arguments.}
 What the renamed function returns.
 }
 \description{
+Renamed functions, kept as thin aliases that warn once per session and
+forward. Removed before 1.0.
+}
+\details{
 The figure functions that return a ggplot object are named \verb{gg_*}; the
-former \verb{plot_*} names forward to them with a one-time warning.
-\code{plot_geoscale()} drew a model's geoscale and has no \code{gg_} successor in
-energyRt: call \code{\link[geoscales:gg_geoscale]{geoscales::gg_geoscale()}} on \code{getGeoscale(object)}
-instead, with \code{type = "map"}, \code{"stack"} or \code{"icicle"}.
+former \verb{plot_*} names forward to them. \code{plot_geoscale()} drew a model's
+geoscale and has no \code{gg_} successor in energyRt: call
+\code{\link[geoscales:gg_geoscale]{geoscales::gg_geoscale()}} on \code{getGeoscale(object)} instead, with
+\code{type = "map"}, \code{"stack"} or \code{"icicle"}.
+
+\code{write_script()} is \code{\link[=write_model]{write_model()}}, named after the stage it performs and
+after the \verb{.write_model_*()} backends it dispatches to.
 }
 \keyword{internal}

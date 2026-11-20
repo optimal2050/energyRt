@@ -34,7 +34,8 @@ removed <- c(
   tech_spec_code        = "process_spec_code",
   tech_spec_issues      = "process_spec_issues",
   read_techspec         = "read_process_spec",
-  write.sc              = "write_sc",
+  write.sc              = "write_model",
+  write_sc              = "write_model",
   make_scenario_dirname = "set_path_builder",
   get_data              = "getData",
   get_units             = "getUnits"

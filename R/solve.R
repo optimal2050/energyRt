@@ -316,13 +316,13 @@ get_tmp_dir <- function(scen = NULL, arg = NULL) {
     stop(paste(
       "tmp.dir does not exist:\n  ",
       arg$solver.dir, "\n  ",
-      "hint: run 'write_script' for the specified solver and 'tmp.dir'"
+      "hint: run 'write_model' for the specified solver and 'tmp.dir'"
       ))
   }
   if (arg$write) {
     # A folded scenario keeps its wildcards as NA in the value parameters; the
     # model source must index the artificial set member instead. Do it HERE, on
-    # the common write path, so every caller gets it -- `write_script()` reaches
+    # the common write path, so every caller gets it -- `write_model()` reaches
     # this function without passing through `solve_scenario()`, and writing a
     # folded scenario without the substitution emits a model whose every folded
     # lookup misses and silently takes the parameter default (0 for costs and
@@ -959,11 +959,11 @@ solve_scenario <- function(object, name = object@name, solver = NULL, solver.dir
   # `run` names the run. It used to double as a logical meaning
   # run-or-only-write, which is what made "write without solving" and "name
   # this run" one argument with two unrelated senses. The logical still works
-  # and warns; writing without solving is write_script()'s job.
+  # and warns; writing without solving is write_model()'s job.
   if (is.logical(arg[["run"]])) {
     .en_deprecate_once("solve_scenario_run_logical", paste0(
       "`run` is the run's LABEL; a logical is deprecated. Pass ",
-      "`run = \"<label>\"` to name the run, and use `write_script()` to ",
+      "`run = \"<label>\"` to name the run, and use `write_model()` to ",
       "write without solving. The logical form will be removed before 1.0."))
   }
   arg$force <- force
