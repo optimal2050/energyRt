@@ -27,18 +27,16 @@
 #'     zone is one contiguous block on that picture. The finest geoframe is
 #'     `province`, not `region`: energyRt uses `region` for a model's own
 #'     spatial dimension, so a geoframe of that name would make
-#'     `level = "region"` ambiguous. `province` is the atom key
-#'     (`geoscales::geoscale_key(gs)`), and the province names are in
+#'     `level = "region"` ambiguous. `province` is the leaf column
+#'     (`geoscales::geoscale_leaf_column(gs)`), and the province names are in
 #'     `geoscales::geoscale_labels(gs)`; zones and the nation have none.}
 #'   \item{weather}{solar / wind / hydro capacity factors for the two
 #'     calendars TOPIA runs on: a list with one table per calendar,
 #'     `topia$weather$s4_h24` and `topia$weather$d365_h24`. Columns `dataset`,
 #'     `resource` (`WSOL`/`WWIN`/`WHYD`), `region`, `cluster` (the resource
 #'     grade, `NA` where ungraded), `timeslice` and `wval` (capacity factor,
-#'     0-1). `timeslice` is bound to the table's calendar and `region` to the
-#'     hierarchy at `province` (`timescales::calendar_link()`), so a
-#'     conversion given another calendar stops instead of matching the
-#'     labels. `sample` carries the graded hourly series on `d365_h24` --
+#'     0-1). `timeslice` holds the labels of the table's calendar and `region`
+#'     the province codes. `sample` carries the graded hourly series on `d365_h24` --
 #'     wind in `HI`/`MD`/`LO`, solar in `FL`/`TH` -- and `simulated` the small
 #'     stand-in on `s4_h24`, whose `cluster` is `NA` throughout. A clustered
 #'     technology therefore has no weather rows on `s4_h24`.}
@@ -251,7 +249,7 @@
   if (is.null(ov)) energyRt::topia else ov
 }
 
-# One calendar's table of `topia$weather` / `topia$demand`, with the bound
+# One calendar's table of `topia$weather` / `topia$demand`, with the
 # `region` and `timeslice` columns as plain strings. `NULL` when the dataset
 # has no table for that calendar.
 .topia_table <- function(x, calendar) {
@@ -259,9 +257,17 @@
   if (is.null(v)) return(NULL)
   v <- as.data.frame(v)
   for (k in intersect(c("region", "timeslice"), names(v))) {
-    v[[k]] <- as.character(v[[k]])
+    v[[k]] <- .plain_codes(v[[k]])
   }
   v
+}
+
+# A code column as plain character. A column that carries a scale tag (a
+# typed vector of the scales packages) is read through its underlying
+# strings, so it needs no method of the package that made it.
+.plain_codes <- function(x) {
+  if (inherits(x, c("scale_member", "scale_unit"))) x <- unclass(x)
+  as.character(x)
 }
 
 # The calendars a named dataset is built for.
@@ -274,7 +280,7 @@
 .topia_geo_map <- function() {
   gs <- .topia_ds()$geoscales[[1L]]
   lt <- as.data.frame(geoscales::geoscale_leaftable(gs))
-  out <- data.frame(region = lt[[geoscales::geoscale_key(gs)]],
+  out <- data.frame(region = lt[[geoscales::geoscale_leaf_column(gs)]],
                     zone = lt$zone, nation = lt$nation,
                     stringsAsFactors = FALSE)
   out <- out[!is.na(out$region) & !duplicated(out$region), ]

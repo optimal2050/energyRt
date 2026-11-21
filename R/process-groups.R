@@ -308,13 +308,13 @@ get_process_groups <- function(x, regions = NULL) {
   lt <- as.data.frame(geoscales::geoscale_leaftable(gs))
   frames <- geoscales::geoscale_geoframes(gs)
   frames <- frames[seq_len(match(level, frames))]
-  key <- geoscales::geoscale_key(gs)
+  key <- geoscales::geoscale_leaf_column(gs)
   # the atoms enter as a frame named `region`, the model's word for them
   if (identical(key, "region")) frames <- setdiff(frames, "region")
   d <- lt[, frames, drop = FALSE]
   d$region <- as.character(lt[[key]])
   nestedscales::scale_from_leaftable(
-    d, frames = c(frames, "region"), key = "region", name = "cluster_regions")
+    d, frames = c(frames, "region"), leaf = "region", name = "cluster_regions")
 }
 
 # Features -> the long table nestedscales reads. Each feature is z-scored, so
@@ -781,7 +781,7 @@ model_clusters <- function(object) {
     sf::st_geometry(shp)[match(out[[fine]], as.character(shp[[fine]]))]
   }, error = function(e) NULL)
   geoscales::geoscale_from_leaftable(
-    out, geoframes = c(up, "cluster", fine), key = fine, geometry = g,
+    out, geoframes = c(up, "cluster", fine), leaf = fine, geometry = g,
     weights = if (length(wts)) wts else NULL,
     name = paste0(group, "_clusters"),
     desc = paste0("regions of ", group, " grouped into clusters at `", level,
@@ -1050,7 +1050,7 @@ model_clusters <- function(object) {
   fine <- geoscales::geoscale_geoframes(gs, finest = TRUE)
   lt <- as.data.frame(geoscales::geoscale_leaftable(gs))
   tgt <- as.character(lt[[level]])[
-    match(regs, as.character(lt[[geoscales::geoscale_key(gs)]]))]
+    match(regs, as.character(lt[[geoscales::geoscale_leaf_column(gs)]]))]
   rows <- list()
   per <- integer()
   notes <- character()

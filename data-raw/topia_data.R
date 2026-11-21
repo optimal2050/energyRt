@@ -112,10 +112,9 @@ message("topia_weather: ", nrow(topia_weather), " rows (",
         paste(levels(topia_weather$calendar), collapse = ", "), ")")
 message("topia_demand:  ", nrow(topia_demand), " rows")
 
-# One table per calendar. A column can be bound to one calendar only, and the
-# two sets share timeslice labels' vocabulary but not their calendar, so the
-# `calendar` column becomes the list's names. `timeslice` is bound to that
-# calendar and `region` to the hierarchy, at `province`.
+# One table per calendar: the two sets share the vocabulary of timeslice
+# labels but not their calendar, so the `calendar` column becomes the list's
+# names. `timeslice` and `region` are plain character columns.
 .per_calendar <- function(x) {
   cals <- levels(x$calendar)
   lapply(stats::setNames(nm = cals), function(nm) {
@@ -126,9 +125,7 @@ message("topia_demand:  ", nrow(topia_demand), " rows")
     v$region <- as.character(v$region)
     v$timeslice <- as.character(v$timeslice)
     rownames(v) <- NULL
-    v <- geoscales::bind_geoscale(v, topia_model_geoscale,
-                                  c(region = "province"))
-    timescales::bind_calendar(v, timescales::calendar(nm))
+    v
   })
 }
 topia_weather <- .per_calendar(topia_weather)
@@ -137,8 +134,8 @@ stopifnot(
   setequal(names(topia_weather), c("s4_h24", "d365_h24")),
   setequal(names(topia_demand), c("s4_h24", "d365_h24")),
   all(vapply(names(topia_weather), function(nm) {
-    ln <- timescales::calendar_link(topia_weather[[nm]])
-    identical(ln$scale[ln$column == "timeslice"], nm)
+    all(topia_weather[[nm]]$timeslice %in%
+          timescales::calendar_timeslices(timescales::calendar(nm)))
   }, logical(1)))
 )
 

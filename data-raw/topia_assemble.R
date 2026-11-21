@@ -88,12 +88,12 @@ stopifnot(
   all(vapply(topia$geoscales, inherits, logical(1), "geoscales::GeoScale")),
   is.list(topia$weather), all(vapply(topia$weather, is.data.frame, NA)),
   is.list(topia$demand), all(vapply(topia$demand, is.data.frame, NA)),
-  # each table is bound to the calendar the model of that name runs on
+  # each table's timeslices are those of the calendar the model of that
+  # name runs on
   all(vapply(names(topia$weather), function(nm) {
-    ln <- timescales::calendar_link(topia$weather[[nm]])
-    id <- timescales::calendar_id(.ts_calendar(topia$modules$calendars[[nm]]))
-    identical(sub("^.*@", "", ln$id[ln$column == "timeslice"]),
-              sub("^.*@", "", id))
+    tt <- topia$modules$calendars[[nm]]@timetable
+    setequal(unique(as.character(topia$weather[[nm]]$timeslice)),
+             as.character(tt$timeslice))
   }, logical(1))),
   is.data.frame(topia$stock), is.list(topia$modules)
 )

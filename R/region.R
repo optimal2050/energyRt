@@ -1053,12 +1053,12 @@ NULL
 #' is exact, and an intensive value is copied down and averaged back up.
 #' @noRd
 .agg_through_atoms <- function(df, gs, source, level, vals, rules) {
-  atoms <- as.data.frame(geoscales::recast_to_geoatoms(
+  atoms <- as.data.frame(geoscales::recast_to_geoleaves(
     df, gs, source = source, key = "region", values = vals, rule = rules,
     attach_weight = FALSE))
   if (!nrow(atoms)) return(atoms)
-  geoscales::recast_from_geoatoms(
-    atoms, gs, target = level, key = geoscales::geoscale_key(gs),
+  geoscales::recast_from_geoleaves(
+    atoms, gs, target = level, key = geoscales::geoscale_leaf_column(gs),
     values = vals, rule = rules, na_rm = TRUE, na_action = "drop")
 }
 
@@ -1263,7 +1263,7 @@ These values have no merged form. Declare one value for ",
     # is what makes a single-geoframe model recast exactly as before.
     wc <- if (identical(f, fine)) wcol else NULL
     o <- if (identical(f, fine))
-      geoscales::recast_from_geoatoms(
+      geoscales::recast_from_geoleaves(
         d, gs, target = level, key = "region", values = vals, rule = rules,
         data_weight = wc, na_rm = TRUE, na_action = "drop")
     else
@@ -1971,7 +1971,7 @@ aggregate_model_regions <- function(object, geoscale = NULL, level,
   # becomes part of the label and no value is touched.
   lt_par <- as.data.frame(geoscales::geoscale_leaftable(gs))
   par_of <- stats::setNames(as.character(lt_par[[level]]),
-                            as.character(lt_par[[geoscales::geoscale_key(gs)]]))
+                            as.character(lt_par[[geoscales::geoscale_leaf_column(gs)]]))
   wx_seed <- names(objs)[vapply(objs, function(o)
     methods::is(o, "weather"), logical(1))]
   wx_seed <- wx_seed[vapply(objs[wx_seed], function(o)
@@ -3632,7 +3632,7 @@ model_region_gaps <- function(mod) {
   gs <- tryCatch(mod@config@geoscale, error = function(e) NULL)
   if (!is.null(gs) && is_geoscale(gs)) {
     lt <- as.data.frame(geoscales::geoscale_leaftable(gs))
-    atom <- as.character(lt[[geoscales::geoscale_key(gs)]])
+    atom <- as.character(lt[[geoscales::geoscale_leaf_column(gs)]])
     for (w in geoscales::geoscale_weights(gs)) {
       if (!w %in% names(lt)) next
       x <- suppressWarnings(as.numeric(lt[[w]]))

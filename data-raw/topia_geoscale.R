@@ -157,7 +157,7 @@ topia_geoscales <- lapply(stats::setNames(nm = names(map)), function(nm) {
   gs <- geoscales::geoscale_from_leaftable(
     geo,
     geoframes = c("nation", "zone", "province"),
-    key = "province",
+    leaf = "province",
     weights = character(),
     name = paste0("topia_", nm),
     desc = paste0("TOPIA reference provinces (", nm,
@@ -203,7 +203,7 @@ for (nm in names(topia_geoscales)) {
 topia_model_geoscale <- geoscales::geoscale_from_leaftable(
   geo,
   geoframes = c("nation", "zone", "province"),
-  key = "province",
+  leaf = "province",
   weights = character(),
   name = "topia",
   desc = "TOPIA hierarchy (nation -> zone -> province), no geometry",
