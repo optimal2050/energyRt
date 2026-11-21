@@ -16,12 +16,14 @@
 # `.internal.selfref` external pointer and any `index`) so the same modeled
 # content always hashes the same, regardless of on-disk state or session
 # history.
+.S7_BOOKKEEPING <- c("S7_class", "_S7_class", "_S7_version")
+
 .strip_volatile <- function(x) {
   if (inherits(x, "S7_object")) {
     # the class object rides along as an attribute and carries closures and
     # environments that serialize differently in every session; the class
     # attribute names it, the properties are the content
-    attr(x, "S7_class") <- NULL
+    for (a in .S7_BOOKKEEPING) attr(x, a) <- NULL
     for (a in setdiff(names(attributes(x)), "class")) {
       attr(x, a) <- .strip_volatile(attr(x, a))
     }
@@ -1563,7 +1565,8 @@ dataset_hash <- function(x) {
 # Canonical form for hashing arbitrary payloads. Two normalizations, both
 # needed because serialization is sensitive to representation details that
 # are not content:
-# * an S7 object's `S7_class` attribute embeds the class definition
+# * an S7 object's class attribute (`S7_class`, or `_S7_class` with
+#   `_S7_version` from S7 1.0) embeds the class definition
 #   (functions, environments) whose serialization is NOT stable across
 #   serialize/unserialize round-trips — a Geoscale re-read from rds would
 #   hash differently every time; the class NAME identifies it, the
@@ -1571,9 +1574,9 @@ dataset_hash <- function(x) {
 # * a data.frame's attribute ORDER and row-name representation differ
 #   between a constructed table and one collected back from parquet.
 .dataset_canonical <- function(x) {
-  if (!is.null(attr(x, "S7_class"))) {
+  if (any(.S7_BOOKKEEPING %in% names(attributes(x)))) {
     at <- attributes(x)
-    at$S7_class <- NULL
+    at[.S7_BOOKKEEPING] <- NULL
     return(lapply(at[order(names(at))], .dataset_canonical))
   }
   if (is.data.frame(x)) {
