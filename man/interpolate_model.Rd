@@ -14,6 +14,7 @@ interpolate_model(
   base_year_scenario = base,
   base_year_capacity = c("fixed", "free"),
   base_year_relax = character(),
+  segment = NULL,
   desc = NULL,
   ondisk = FALSE,
   overwrite = FALSE,
@@ -72,14 +73,10 @@ projection built on a base takes that base's base-year solution for free.
 May also be a solved \link{scenario}, the list \code{\link[=solve_base_year]{solve_base_year()}} returns, a
 scenario name, or \code{"<scenario>/<run>"}.
 
-Supplying one also selects HOW the base year is handled. Given a solved
-base year, this LP must not re-optimise it: the horizon is split, the
-base year leaves the LP, and what that solve decided crosses as sunk
-stock. Given none (\code{NULL} or \code{FALSE}), the base year is solved HERE with
-the projection, in one LP, at its own period weight and with its capacity
-pinned by \code{base_year_capacity}. The argument is the switch because the
-two cannot be combined: a base year is either already optimised or
-optimised here.
+Which SEGMENT of the horizon becomes the LP is \code{segment}'s job. Left
+unset, the segment is inferred from this argument exactly as it always
+was: a source means this LP is the projection, none means the whole
+horizon in one LP.
 What crosses is only what that solve DECIDED — its new capacity, written
 as sunk \code{stock} at its true vintage. The model's own \verb{@stock} is left
 alone. With no source the projection still excludes the base year, and
@@ -96,6 +93,30 @@ year is supplied, since that solve has already decided its own capacity.}
 \code{base_year_capacity = "fixed"}. Where an observed fleet cannot serve an
 observed load, letting a named process correct the stock beats an
 infeasible solve; each name is a stated assumption and is reported.}
+
+\item{segment}{which part of a marked horizon becomes the LP, when the
+horizon marks a base year (see \code{\link[=newHorizon]{newHorizon()}}):
+\itemize{
+\item \code{"full"} -- every milestone in one LP. The base year is dispatched
+here at its own period weight, with capacity pinned by
+\code{base_year_capacity}.
+\item \code{"base_year"} -- the base year ALONE, as its own one-year problem.
+Capacity and retirement are pinned at the declared stock unless
+\code{base_year_capacity = "free"}: the year has already happened, so the
+LP may neither build in it nor retire from it. Carry the result to a
+projection with \verb{base_year_scenario =}.
+\item \code{"projection"} -- the milestones AFTER the base year. What the base
+year decided crosses as sunk stock when \code{base_year_scenario} names it.
+}
+
+\code{NULL} (the default) infers the segment from \code{base_year_scenario}: a
+source means \code{"projection"}, none means \code{"full"}, so a projection built
+on a \code{base} keeps working untouched. An explicit value that contradicts
+the source is refused rather than silently preferred.
+
+The horizon keeps every milestone in all three cases and records which
+part it solves, so a scenario can still say what the whole horizon was;
+only the LP narrows.}
 
 \item{desc}{character scenario description.}
 

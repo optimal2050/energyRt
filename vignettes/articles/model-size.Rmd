@@ -208,14 +208,15 @@ monthly <- recast_model_calendar(mod, topia$modules$calendars$m12_h24,
   makes this a reduction rather than an approximation.
 - **Used for** calibrated runs, where the base year is a measurement rather
   than a decision.
-- **Driven by** `newHorizon(base_year = )`, `solve_base_year()` and
+- **Driven by** `newHorizon(base_year = )`, `interpolate_model(segment = )` and
   `interpolate_model(base_year_scenario = )`.
 
 ```{r base-year}
 # the horizon `mod` already carries: 2025 given, then 2030/2040/2050 decided
 newHorizon(period = 2025:2055, intervals = c(1, 10, 10, 10), base_year = 2025)
 
-by  <- solve_base_year(mod, solver = solver_options$glpk)
+scen_BY <- interpolate_model(mod, name = "BY", segment = "base_year")
+scen_BY <- solve_scenario(scen_BY, solver = solver_options$glpk)
 prj <- interpolate_model(mod, name = "PROJECTION", base_year_scenario = by)
 ```
 

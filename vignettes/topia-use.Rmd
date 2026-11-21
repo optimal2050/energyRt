@@ -30,7 +30,7 @@ have_pal <- FALSE
 ::: {.callout-note}
 **Key functions**
 
-- Prepare and solve: `newModel()`, `setGeoscale()`, `solve_base_year()`,
+- Prepare and solve: `newModel()`, `setGeoscale()`, `interpolate_model(segment = )`,
   `interpolate_model()`, `solve_scenario()`.
 - Analyse: `getData()`, `autoplot()`, `levcost()`.
 - Publish: `report()`.
@@ -60,7 +60,7 @@ solver work.
 
 The horizon marks 2025 as its base year, so each scenario is **two** solves and
 not one: the base year on its own, then the projection that starts from it.
-`solve_base_year()` does the first, and `base_year_scenario =` hands its result
+`interpolate_model(segment = "base_year")` does the first, and `base_year_scenario =` hands its result
 to the second.
 
 # The TOPIA model
@@ -96,7 +96,7 @@ mod <- setGeoscale(mod, topia_elc$geoscale)
 
 ## The base year
 
-2025 is given, not chosen, so it is solved by itself. `solve_base_year()`
+2025 is given, not chosen, so it is solved by itself. `interpolate_model(segment = "base_year")`
 slices the base year out of the horizon, switches endogenous retirement off --
 an observed retirement is data -- and returns the solved scenario together
 with the ledger of what it decided.
@@ -106,7 +106,9 @@ already in the fleet. New capacity here means the input data understates the
 system, and capacity left idle means it overstates it.
 
 ```{r base-year}
-by <- solve_base_year(mod, name = "BY2025", verbose = FALSE)
+scen_BY2025 <- interpolate_model(mod, name = "BY2025",
+                                 segment = "base_year", verbose = FALSE)
+scen_BY2025 <- solve_scenario(scen_BY2025, verbose = FALSE)
 getData(by, "vObjective", merge = TRUE)   # the base year's own cost, MUSD
 
 # nothing should appear here

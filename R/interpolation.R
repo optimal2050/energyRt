@@ -161,18 +161,36 @@
 #'   May also be a solved [scenario], the list [solve_base_year()] returns, a
 #'   scenario name, or `"<scenario>/<run>"`.
 #'
-#'   Supplying one also selects HOW the base year is handled. Given a solved
-#'   base year, this LP must not re-optimise it: the horizon is split, the
-#'   base year leaves the LP, and what that solve decided crosses as sunk
-#'   stock. Given none (`NULL` or `FALSE`), the base year is solved HERE with
-#'   the projection, in one LP, at its own period weight and with its capacity
-#'   pinned by `base_year_capacity`. The argument is the switch because the
-#'   two cannot be combined: a base year is either already optimised or
-#'   optimised here.
+#'   Which SEGMENT of the horizon becomes the LP is `segment`'s job. Left
+#'   unset, the segment is inferred from this argument exactly as it always
+#'   was: a source means this LP is the projection, none means the whole
+#'   horizon in one LP.
 #'   What crosses is only what that solve DECIDED — its new capacity, written
 #'   as sunk `stock` at its true vintage. The model's own `@stock` is left
 #'   alone. With no source the projection still excludes the base year, and
 #'   starts from the model's declared `@stock`; a message says so.
+#' @param segment which part of a marked horizon becomes the LP, when the
+#'   horizon marks a base year (see [newHorizon()]):
+#'
+#'   * `"full"` -- every milestone in one LP. The base year is dispatched
+#'     here at its own period weight, with capacity pinned by
+#'     `base_year_capacity`.
+#'   * `"base_year"` -- the base year ALONE, as its own one-year problem.
+#'     Capacity and retirement are pinned at the declared stock unless
+#'     `base_year_capacity = "free"`: the year has already happened, so the
+#'     LP may neither build in it nor retire from it. Carry the result to a
+#'     projection with `base_year_scenario =`.
+#'   * `"projection"` -- the milestones AFTER the base year. What the base
+#'     year decided crosses as sunk stock when `base_year_scenario` names it.
+#'
+#'   `NULL` (the default) infers the segment from `base_year_scenario`: a
+#'   source means `"projection"`, none means `"full"`, so a projection built
+#'   on a `base` keeps working untouched. An explicit value that contradicts
+#'   the source is refused rather than silently preferred.
+#'
+#'   The horizon keeps every milestone in all three cases and records which
+#'   part it solves, so a scenario can still say what the whole horizon was;
+#'   only the LP narrows.
 #' @param .reuse internal: an interpolated scenario whose per-object tables
 #'   are reused for the objects it holds (set by `base`).
 #' @param check run [check_feasibility()] on the interpolated scenario and
@@ -213,6 +231,7 @@ interpolate_model <- function(object, name = NULL, ..., base = NULL,
                        base_year_scenario = base,
                        base_year_capacity = c("fixed", "free"),
                        base_year_relax = character(),
+                       segment = NULL,
                        desc = NULL, ondisk = FALSE, overwrite = FALSE,
                        fold = FALSE, sparse = TRUE, prune = TRUE,
                        storage_cycle = NULL,
@@ -227,6 +246,9 @@ interpolate_model <- function(object, name = NULL, ..., base = NULL,
                        check = FALSE,
                        verbose = isVerbose(), .reuse = NULL) {
   base_year_capacity <- match.arg(base_year_capacity)
+  if (!is.null(segment)) {
+    segment <- match.arg(segment, c("full", "base_year", "projection"))
+  }
   # which build arguments the caller set (read before any is reassigned)
   .given <- c(fold = !missing(fold), sparse = !missing(sparse),
               prune = !missing(prune), code = !missing(code), kvl = !missing(kvl),
@@ -732,30 +754,102 @@ interpolate_model <- function(object, name = NULL, ..., base = NULL,
   # calibrated fleet is normally written into `@stock` at build time, with no
   # ledger to carry. Said out loud, not assumed.
   .by_mark <- .base_year(scen@settings@horizon)
+  # Asking for a segment of a horizon that marks no base year is a mistake,
+  # not a no-op: there is only one segment, and silently ignoring the request
+  # would hide a missing `newHorizon(base_year = )`. "full" is exempt -- it
+  # IS the unmarked case.
+  if (!is.null(segment) && !identical(segment, "full") &&
+      is.null(.by_mark)) {
+    stop("`segment = \"", segment, "\"` needs the horizon to mark a base ",
+         "year: newHorizon(..., base_year = ). Without a mark the horizon ",
+         "has only one segment.", call. = FALSE)
+  }
   if (!is.null(.by_mark)) {
-    # Whether the base year is a SEPARATE problem or part of this one is
-    # decided by whether a solved base year was handed in. Supplying one says
-    # it has already been optimised, so this LP must not re-optimise it: the
-    # horizon is split and what that solve decided crosses as sunk stock.
-    # Supplying none says solve it here, with the projection, in one LP.
+    # A marked horizon describes three problems, and `segment` says which of
+    # them this LP is: the base year alone, the projection after it, or every
+    # milestone together. The three map onto `.lp_years()`'s own branches
+    # (`solve_part` "by" / "main" / unset), so this is a name for a mechanism
+    # that already exists rather than a second one.
     #
-    # The switch is the argument itself rather than a mode flag, because the
-    # two cannot be combined: a base year cannot be both already-solved and
-    # solved here.
-    # `FALSE` is the third answer: hands off. The caller has already decided
-    # the base year's treatment and split the horizon itself -- this is how
-    # solve_base_year() interpolates its own one-year problem, having pinned
-    # capacity before handing the model over. Nothing here may undo that.
-    .by_hands_off <- isFALSE(base_year_scenario)
-    .by_spec <- if (.by_hands_off) NULL else
-      base_year_scenario %||% .scen_by_link$scenario
-    .by_given <- !is.null(.by_spec) &&
-      !(is.character(.by_spec) &&
-          (!length(.by_spec) || !nzchar(.by_spec[1])))
+    # `base_year_scenario` is the SOURCE of a base year already optimised
+    # elsewhere, and nothing more. Left unset, `segment` is inferred from it
+    # exactly as it used to be -- a source means the projection, none means
+    # the whole horizon -- so every existing call, `base = ` included, keeps
+    # its meaning. `FALSE` still reads as "no source"; it used to mean "hands
+    # off, I split the horizon myself", which only solve_base_year() needed.
+    .by_nonempty <- function(x) {
+      !is.null(x) &&
+        !(is.character(x) && (!length(x) || !nzchar(x[1])))
+    }
+    # what the CALLER passed, as against what a scenario carries from an
+    # earlier build: the inference below reads both, the contradiction check
+    # only the former -- an inherited link is history, not a request
+    .by_arg <- if (isFALSE(base_year_scenario)) NULL else base_year_scenario
+    .by_spec <- .by_arg %||% .scen_by_link$scenario
+    .by_given <- .by_nonempty(.by_spec)
+    # `segment` names which part of the horizon becomes the LP; the source is
+    # only the source. Unset, the segment is inferred from the source exactly
+    # as it used to be, so `base = ` and every existing call keep their
+    # meaning. Given explicitly, a source that disagrees is a contradiction
+    # rather than a silent preference: a base year is either already
+    # optimised -- and then this LP is the projection -- or optimised here.
+    .seg <- segment %||% (if (.by_given) "projection" else "full")
+    if (.by_nonempty(.by_arg) && !identical(.seg, "projection")) {
+      stop("`segment = \"", .seg, "\"` and `base_year_scenario` contradict ",
+           "each other: a base year is either already optimised -- and then ",
+           "this LP is the projection -- or optimised here. Drop one.",
+           call. = FALSE)
+    }
 
-    if (.by_hands_off) {
+    if (identical(.seg, "base_year")) {
+      # BASE YEAR ALONE: its own one-year LP. The horizon keeps every
+      # milestone and records that this problem solves the marked year, so
+      # `.lp_years()` returns that year alone while reporting still sees the
+      # whole horizon. Splitting is idempotent -- a horizon already marked as
+      # one half returns NULL and is kept as it is.
+      .hh <- .by_split(scen@settings@horizon)
+      if (!is.null(.hh)) scen <- setHorizon(scen, .hh$by)
+      .hist <- if (is.null(.hh)) {
+        setdiff(as.integer(scen@settings@horizon@intervals$mid),
+                .lp_years(scen@settings@horizon))
+      } else {
+        .hh$history
+      }
+      .hist <- .hist[.hist < .by_mark]
+      # Capacity is DATA, and retirement follows it: both halves of "total
+      # capacity", or the LP shrinks an observed fleet instead of growing one.
+      if (identical(base_year_capacity, "fixed")) {
+        .obs <- as.integer(scen@settings@horizon@intervals$mid)
+        .obs <- .obs[.obs <= .by_mark]
+        object <- .by_freeze_retirement(object)
+        object <- .by_freeze_capacity(object, .by_mark,
+                                      relax = base_year_relax, years = .obs)
+        # the scenario's model must describe what was actually built
+        .model_given <- .by_freeze_retirement(.model_given)
+        .model_given <- .by_freeze_capacity(.model_given, .by_mark,
+                                            relax = base_year_relax,
+                                            years = .obs)
+        scen@model <- .model_given
+      }
+      scen@misc$base_year <- list(year = .by_mark, history = .hist,
+                                  mode = "base",
+                                  capacity = base_year_capacity,
+                                  relax = base_year_relax)
+      if (isTRUE(verbose)) {
+        .n <- attr(object, "n_capacity_frozen") %||% 0L
+        .r <- attr(object, "capacity_relaxed") %||% character()
+        .say("base year ", .by_mark, ": solved ALONE; ",
+             if (identical(base_year_capacity, "fixed")) {
+               paste0("total capacity and retirement pinned at stock for ",
+                      .n, " process(es)",
+                      if (length(.r)) {
+                        paste0("; left free: ", paste(.r, collapse = ", "))
+                      } else "")
+             } else "capacity free",
+             ". Carry it forward with `base_year_scenario =`.")
+      }
       .by_src <- NULL
-    } else if (!.by_given) {
+    } else if (identical(.seg, "full")) {
       # TOGETHER. No split: every milestone stays in the LP, so the base year
       # is dispatched here and carries its own period weight -- zero-weighting
       # it would leave its dispatch unpriced and therefore arbitrary, and that
@@ -804,7 +898,7 @@ interpolate_model <- function(object, name = NULL, ..., base = NULL,
                                   relax = base_year_relax)
       .by_src <- NULL
     } else {
-    # SEPARATE: the base year was optimised elsewhere.
+    # PROJECTION: the base year was optimised elsewhere, or not at all.
     # A horizon that is already split returns NULL -- the split is idempotent
     # -- which happens when a derived scenario inherits its base's settings.
     # It is already the projection half, so it is kept as it is.

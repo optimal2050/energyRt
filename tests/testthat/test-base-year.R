@@ -634,3 +634,107 @@ test_that("the split is idempotent for a horizon that arrives split", {
   expect_null(energyRt:::.by_split(hh$main))
   expect_identical(energyRt:::.lp_years(hh$main), c(2030L, 2040L))
 })
+
+
+# --- segment: which part of a marked horizon becomes the LP ----------------- #
+# `segment` replaces inferring the treatment from whether a base-year source
+# was passed. It maps onto .lp_years()'s three branches: "base_year" ->
+# solve_part "by", "projection" -> "main", "full" -> unset. Unset, it is
+# inferred exactly as before, so `base = ` keeps its meaning.
+
+test_that("segment selects the LP's years and records the mode", {
+  mod <- .by_model(newHorizon(intervals = .by_iv(), base_year = 2025,
+                              name = "h25"))
+
+  s_by <- suppressMessages(interpolate_model(mod, name = "seg_by",
+                                             segment = "base_year"))
+  expect_identical(sort(as.integer(s_by@modInp@sets$year)), 2025L)
+  expect_identical(s_by@misc$base_year$mode, "base")
+  # the horizon still describes every milestone it is about
+  expect_identical(sort(as.integer(s_by@settings@horizon@intervals$mid)),
+                   c(2020L, 2025L, 2030L, 2040L))
+  expect_identical(energyRt:::.solve_part(s_by@settings@horizon), "by")
+  expect_identical(s_by@misc$base_year$history, 2020L)
+
+  s_prj <- suppressMessages(interpolate_model(mod, name = "seg_prj",
+                                              segment = "projection"))
+  expect_identical(sort(as.integer(s_prj@modInp@sets$year)), c(2030L, 2040L))
+  expect_identical(s_prj@misc$base_year$mode, "separate")
+
+  s_full <- suppressMessages(interpolate_model(mod, name = "seg_full",
+                                               segment = "full"))
+  expect_identical(sort(as.integer(s_full@modInp@sets$year)),
+                   c(2020L, 2025L, 2030L, 2040L))
+  expect_identical(s_full@misc$base_year$mode, "together")
+})
+
+test_that("an unset segment is inferred from base_year_scenario, as before", {
+  mod <- .by_model(newHorizon(intervals = .by_iv(), base_year = 2025,
+                              name = "h25"))
+  # no source -> the whole horizon in one LP
+  s <- suppressMessages(interpolate_model(mod, name = "seg_inf_full"))
+  expect_identical(s@misc$base_year$mode, "together")
+
+  # a source -> this LP is the projection. The source is only resolved for
+  # the carry, so a ledger carrying no capacity still exercises the branch.
+  s2 <- suppressMessages(interpolate_model(
+    mod, name = "seg_inf_prj",
+    base_year_scenario = structure(list(newcap = NULL),
+                                   class = "carry_ledger")))
+  expect_identical(s2@misc$base_year$mode, "separate")
+  expect_identical(sort(as.integer(s2@modInp@sets$year)), c(2030L, 2040L))
+})
+
+test_that("segment and a base-year source may not contradict each other", {
+  mod <- .by_model(newHorizon(intervals = .by_iv(), base_year = 2025,
+                              name = "h25"))
+  expect_error(
+    suppressMessages(interpolate_model(mod, name = "seg_x", segment = "full",
+                                       base_year_scenario = "somewhere")),
+    "contradict")
+  expect_error(
+    suppressMessages(interpolate_model(mod, name = "seg_x2",
+                                       segment = "base_year",
+                                       base_year_scenario = "somewhere")),
+    "contradict")
+})
+
+test_that("a segment needs the horizon to mark a base year", {
+  mod <- .by_model(newHorizon(intervals = .by_iv(), name = "nomark"))
+  expect_error(
+    suppressMessages(interpolate_model(mod, name = "seg_nomark",
+                                       segment = "base_year")),
+    "mark a base year")
+  # an unmarked horizon is unaffected when nothing is asked for
+  expect_s4_class(suppressMessages(
+    interpolate_model(mod, name = "seg_nomark_ok")), "scenario")
+})
+
+test_that("segment = 'base_year' reaches the same answer as the old verb", {
+  skip_if_no_solver()
+  mod <- .by_model(newHorizon(intervals = .by_iv(), base_year = 2025,
+                              name = "h25"))
+  # `capacity = "free"` for the same reason the verb's own test gives: the
+  # default pins capacity at stock, leaving nothing to decide or carry
+  old <- suppressMessages(solve_base_year(
+    mod, name = "seg_old", solver = solver_options$glpk, verbose = FALSE,
+    capacity = "free"))
+
+  new <- suppressMessages(interpolate_model(
+    mod, name = "seg_new", segment = "base_year",
+    base_year_capacity = "free"))
+  new <- suppressMessages(solve_scenario(new, solver = solver_options$glpk))
+
+  expect_true(isTRUE(new@status$optimal))
+  expect_identical(sort(as.integer(new@modInp@sets$year)), 2025L)
+  expect_equal(new@modOut@variables$vObjective$value[1],
+               old$scenario@modOut@variables$vObjective$value[1],
+               tolerance = 1e-8)
+
+  # and the carry it feeds is the same: a scenario is accepted directly, so
+  # the four-field list is not needed for it
+  led_new <- solution_ledger(new, years = 2025L)
+  expect_s3_class(led_new, "carry_ledger")
+  expect_equal(as.data.frame(led_new$newcap),
+               as.data.frame(old$ledger$newcap), tolerance = 1e-8)
+})

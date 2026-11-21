@@ -365,7 +365,11 @@ NULL
 #' \dontrun{
 #' h <- newHorizon(intervals = iv, base_year = 2025, name = "h25")
 #' mod <- setHorizon(mod, h)
+#' # deprecated; the two stages below replace it
 #' by <- solve_base_year(mod, solver = solver_options$glpk)
+#'
+#' scen_BY <- interpolate_model(mod, name = "BY", segment = "base_year")
+#' scen_BY <- solve_scenario(scen_BY, solver = solver_options$glpk)
 #' by$ledger
 #' }
 solve_base_year <- function(object, name = NULL, solver = NULL,
@@ -375,6 +379,11 @@ solve_base_year <- function(object, name = NULL, solver = NULL,
                             variant = "by",
                             save = TRUE, ...,
                             verbose = isVerbose()) {
+  .en_deprecate_once("solve_base_year", paste0(
+    "`solve_base_year()` is deprecated: ",
+    "`interpolate_model(segment = \"base_year\")` then `solve_scenario()`, ",
+    "which returns a scenario instead of a four-field list. ",
+    "It will be removed before 1.0."))
   capacity <- match.arg(capacity)
   mod <- if (is(object, "scenario")) object@model else object
   if (!is(mod, "model")) {
@@ -382,56 +391,40 @@ solve_base_year <- function(object, name = NULL, solver = NULL,
          "got ", class(object)[1], ".", call. = FALSE)
   }
   horizon <- tryCatch(getHorizon(object), error = function(e) NULL)
-  hh <- .by_split(horizon)
-  if (is.null(hh)) {
+  by <- .base_year(horizon)
+  if (is.null(by)) {
     stop("This horizon marks no base year. Declare one with ",
          "newHorizon(..., base_year = ) before solving it separately.",
          call. = FALSE)
   }
-  by <- .base_year(horizon)
-  if (!isTRUE(optimize_retirement)) {
-    mod <- .by_freeze_retirement(mod)
-    nfz <- attr(mod, "n_frozen") %||% 0L
-    if (isTRUE(verbose) && nfz > 0L) {
-      .say("Base year: endogenous retirement switched off for ", nfz,
-              " process(es) (observed retirements are data, not decisions).")
-    }
-  }
-  if (identical(capacity, "fixed")) {
-    mod <- .by_freeze_capacity(mod, by, relax = relax)
-    ncf <- attr(mod, "n_capacity_frozen") %||% 0L
-    rlx <- attr(mod, "capacity_relaxed") %||% character()
-    if (isTRUE(verbose)) {
-      .say("Base year ", by, ": total capacity pinned at stock for ", ncf,
-           " process(es)", if (length(rlx)) paste0(
-             "; left free at the caller's discretion: ",
-             paste(rlx, collapse = ", ")) else "",
-           ". A shortfall is then priced by the model's own slack rather ",
-           "than reported as infeasible.")
-    }
+  # Retirement now follows capacity (RULED 2026-11-20): held stock whose
+  # retirement is optimised is a combination the interpolation route never
+  # offered, and the two were argued as a pair here and in the together
+  # branch. The non-default is refused rather than silently ignored.
+  if (isTRUE(optimize_retirement)) {
+    warning("`optimize_retirement = TRUE` is no longer supported: base-year ",
+            "retirement follows `capacity`, so a pinned fleet is pinned in ",
+            "both directions. Pass `capacity = \"free\"` to leave the base ",
+            "year open.", call. = FALSE)
   }
   nm <- name %||% paste0(mod@name, "_by")
   # `...` carries both interpolation and solver arguments; route them the way
   # solve_model() does, or interpolate_model() warns about every solver knob
   dots <- list(...)
   is_solve <- names(dots) %in% .by_solve_args()
-  # `base_year_scenario = FALSE`: the split and the capacity pin are already
-  # applied above, so interpolation must not apply its own defaults on top --
-  # its `base_year_capacity = "fixed"` would otherwise override
-  # `capacity = "free"` here and pin a base year the caller left open.
   scen <- suppressMessages(do.call(interpolate_model, c(
-    list(mod, name = nm, hh$by, base_year_scenario = FALSE),
+    list(mod, name = nm, segment = "base_year",
+         base_year_capacity = capacity, base_year_relax = relax),
     dots[!is_solve])))
-  # what this base year WAS built with, for the solve-time consistency check
-  scen@misc$base_year <- list(year = by, history = hh$history,
-                              mode = "base", capacity = capacity,
-                              relax = relax)
   sol <- do.call(solve_scenario, c(
     list(scen, solver = solver, variant = variant), dots[is_solve]))
   if (isTRUE(save) && isTRUE(sol@status$optimal)) {
     sol <- suppressMessages(save_scenario(sol, verbose = FALSE))
   }
-  list(scenario = sol, horizon = hh$by, base_year = by,
+  hh <- .by_split(horizon)
+  list(scenario = sol,
+       horizon = if (is.null(hh)) horizon else hh$by,
+       base_year = by,
        ledger = if (isTRUE(sol@status$optimal)) {
          solution_ledger(sol, years = by)
        } else {
