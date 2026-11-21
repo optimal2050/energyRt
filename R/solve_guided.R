@@ -217,7 +217,8 @@ guided_windows <- function(horizon, direction = c("backward", "forward"),
 #' @param direction `"backward"` (default) or `"forward"`, for the `pairs`
 #'   stage.
 #' @param solver a solver option list; the scenario's default when `NULL`.
-#' @param on_infeasible `"relax"` (default) retries a stage with progressively
+#' @param on_infeasible the ladder, not an error policy: `"relax"`
+#'   (default) retries a stage with progressively
 #'   looser guidance before giving up; `"stop"` fails immediately.
 #' @param keep_scenarios logical, keep each stage's scenario object in the
 #'   result.
@@ -248,6 +249,7 @@ guided_windows <- function(horizon, direction = c("backward", "forward"),
 #'                     solver = solver_options$glpk)
 #' sum(getData(res$final, "vObjective", merge = TRUE)$value)
 #' }
+#' @family solving
 solve_guided <- function(object, name = NULL, ...,
                          horizon = NULL,
                          stages = c("endpoint", "pairs", "final"),

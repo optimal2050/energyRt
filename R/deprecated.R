@@ -4,6 +4,14 @@
 # Thin aliases for renamed functions: each warns once per session through
 # .en_deprecate_once() and forwards. Removed before 1.0.
 
+# A renamed argument VALUE: one warning per session, then translate.
+#' @noRd
+.en_renamed_value <- function(where, old, new) {
+  .en_deprecate_once(paste0(where, "=", old), sprintf(
+    "`%s = \"%s\"` is now `\"%s\"`; the old value will be removed before 1.0.",
+    where, old, new))
+}
+
 # Any renamed function: one warning per session, then forward.
 #' @noRd
 .en_renamed <- function(old, new) {

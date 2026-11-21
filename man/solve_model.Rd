@@ -107,9 +107,8 @@ it (an already-interpolated scenario passed to it is solved as-is; an
 un-interpolated one is interpolated first). \code{solve_scenario()} solves a
 scenario that was already interpolated with \code{\link[=interpolate_model]{interpolate_model()}} and
 errors otherwise. Both reuse the write / run / read framework
-(\code{.executeScenario()}); all solver backends (GLPK/GMPL, GAMS, Pyomo, JuMP)
-work unchanged. The transitional names \code{solve_mod()} / \code{solve_scen()} are
-deprecated aliases.
+(\code{.executeScenario()}); all solver backends (GLPK/GMPL, GAMS, Pyomo, JuMP,
+and the \code{mm} matrix route) work unchanged.
 }
 \examples{
 \dontrun{
@@ -134,4 +133,14 @@ scen <- solve_scenario(scen, solver = solver_options$glpk)
 }
 \seealso{
 \code{\link[=interpolate_model]{interpolate_model()}}, \code{\link[=read_solution]{read_solution()}}
+
+Other solving:
+\code{\link[=read_solution]{read_solution()}},
+\code{\link[=solve_by_region]{solve_by_region()}},
+\code{\link[=solve_by_sample]{solve_by_sample()}},
+\code{\link[=solve_guided]{solve_guided()}},
+\code{\link[=solve_recursive]{solve_recursive()}},
+\code{\link[=with_solver_log]{with_solver_log()}},
+\code{\link[=write_model]{write_model()}}
 }
+\concept{solving}

@@ -75,7 +75,9 @@
 #' @param share,nsteps,price,spread passed to [boundary_window()] for
 #'   `trade = "auto"`.
 #' @param solver a solver option list; the scenario's default when `NULL`.
-#' @param on_error `"stop"` (default) or `"continue"` — with `"continue"` a
+#' @param on_error `"stop"` (default) or `"continue"`: whether a failed
+#'   unit raises. Shared with [solve_by_sample()] and [solve_recursive()]
+#'   — with `"continue"` a
 #'   region that fails to solve is recorded and the run carries on, so one bad
 #'   region does not lose the rest.
 #' @param keep_scenarios logical, keep each region's scenario object.
@@ -106,6 +108,7 @@
 #'                        solver = solver_options$glpk)
 #' res$summary
 #' }
+#' @family solving
 solve_by_region <- function(object, name = NULL, ...,
                             regions = NULL, group = NULL,
                             trade = c("none", "user", "auto"),

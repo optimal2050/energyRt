@@ -34,7 +34,7 @@
 #' scen <- write_model(scen, solver = opt)
 #' }
 #' @seealso `solver_options` (the shipped solver option sets)
-#' @family interpolation
+#' @family solving
 #' @export
 with_solver_log <- function(opts, file = "highs.log") {
   if (!is.list(opts) || is.null(opts$lang)) {

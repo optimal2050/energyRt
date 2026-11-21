@@ -156,8 +156,14 @@ horizon_windows <- function(horizon, step = 1L, overlap = 0L) {
 #'   or `"scenarios"` (one scenario folder per step).
 #' @param keep_scenarios logical, keep each step's solved scenario object in
 #'   the result (needed by `getData()` on the result).
-#' @param on_error `"stop"` (default) or `"return"` (return the partial
-#'   result with the failed step recorded).
+#' @param on_error `"stop"` (default) or `"continue"`: whether a failed
+#'   unit raises. With `"continue"` it warns, is recorded as failed, and the
+#'   driver carries on as far as it can -- which for a recursive sequence is
+#'   nowhere, since each step is built on the one before, so the partial
+#'   result is returned. The same argument on [solve_by_sample()] and
+#'   [solve_by_region()] skips the failed unit and solves the rest, their
+#'   units being independent. `"return"` is the former spelling of
+#'   `"continue"` here and is deprecated.
 #' @param verbose logical.
 #' @param overwrite logical; `FALSE` (default) refuses to run when a
 #'   variant of the same label already exists on disk with a different type
@@ -190,6 +196,7 @@ horizon_windows <- function(horizon, step = 1L, overlap = 0L) {
 #'                     solver = solver_options$glpk)
 #' recursive_objective(res, sdr = 0.05)
 #' }
+#' @family solving
 solve_recursive <- function(object, name = NULL, ...,
                          horizon = NULL, step = 1L, overlap = 0L,
                          carry = c("capacity", "budgets"),
@@ -197,12 +204,16 @@ solve_recursive <- function(object, name = NULL, ...,
                          store = c("variants", "scenarios"),
                          overwrite = FALSE,
                          keep_scenarios = TRUE,
-                         on_error = c("stop", "return"),
+                         on_error = c("stop", "continue", "return"),
                          verbose = isVerbose()) {
   .log_t0 <- Sys.time()
   stopifnot(is(object, "model"))
   store <- match.arg(store)
   on_error <- match.arg(on_error)
+  if (identical(on_error, "return")) {
+    .en_renamed_value("solve_recursive(on_error)", "return", "continue")
+    on_error <- "continue"
+  }
   name <- name %||% paste0(object@name, "_recursive")
   .assert_object_name(name, "name")
   horizon <- horizon %||% tryCatch(object@config@horizon, error = function(e) NULL)
@@ -303,7 +314,7 @@ solve_recursive <- function(object, name = NULL, ...,
         "  Hints: a declining capacity bound below the carried stock, or a ",
         "cumulative constraint applied within the window (see the warning ",
         "at start), can make a step infeasible. Inspect the step with ",
-        "solve_recursive(..., on_error = \"return\")$scenarios.")
+        "solve_recursive(..., on_error = \"continue\")$scenarios.")
       if (on_error == "stop") stop(msg, call. = FALSE)
       warning(msg, call. = FALSE)
       failed <- TRUE

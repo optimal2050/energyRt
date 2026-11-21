@@ -208,18 +208,19 @@ reference:
   - write_technology_xlsx
 
 # ------------------------------------------------------------------ solving -
-- title: Interpolating and solving
+- title: Interpolate, write, solve, read
   desc: >
-    The core pipeline. `solve_model()` does the whole sequence; the separate
-    verbs let a stage be inspected or re-run.
+    The core pipeline, in stage order. `solve_model()` runs the whole
+    sequence; the separate verbs let a stage be inspected, re-run, or handed
+    to a solver outside R and collected later.
   contents:
   - interpolate_model
-  - setObjectiveWeights
-  - solve_model
   - write_model
   - write-generic
+  - solve_model
   - read_solution
   - read_sequence
+  - setObjectiveWeights
   - with_solver_log
 
 - title: multimod
@@ -254,7 +255,7 @@ reference:
   - starts_with("neos")
   - get_neos_email
 
-- title: Solve drivers
+- title: Solve strategies
   desc: >
     Sequences of solves — recursive milestone-by-milestone, sampled calendars,
     decomposition, and guided target-seeking — with their primitives.

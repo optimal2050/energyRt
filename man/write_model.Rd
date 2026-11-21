@@ -66,5 +66,15 @@ scen_BASE <- read_solution(scen_BASE, run = "glpk", save = TRUE)
 
 Other write scenario:
 \code{\link[=write]{write()}}
+
+Other solving:
+\code{\link[=read_solution]{read_solution()}},
+\code{\link[=solve_by_region]{solve_by_region()}},
+\code{\link[=solve_by_sample]{solve_by_sample()}},
+\code{\link[=solve_guided]{solve_guided()}},
+\code{\link[=solve_model]{solve_model()}},
+\code{\link[=solve_recursive]{solve_recursive()}},
+\code{\link[=with_solver_log]{with_solver_log()}}
 }
+\concept{solving}
 \concept{write scenario}

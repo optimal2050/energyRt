@@ -366,7 +366,9 @@ sample_calendar <- function(cal, slices, counts = NULL, name = "sample") {
 #'   consensus plan cannot serve.
 #' @param ncap_stat `"mean"` (default) or `"median"`, the statistic the
 #'   consensus is taken with. Used only when `ncap_floor > 0`.
-#' @param on_error `"stop"` (default) or `"continue"` — with `"continue"` a
+#' @param on_error `"stop"` (default) or `"continue"`: whether a failed
+#'   unit raises. Shared with [solve_by_region()] and [solve_recursive()]
+#'   — with `"continue"` a
 #'   sample that fails to solve is recorded and the ensemble carries on.
 #' @param keep_scenarios logical, keep each sample's scenario object.
 #' @param verbose logical.
@@ -398,6 +400,7 @@ sample_calendar <- function(cal, slices, counts = NULL, name = "sample") {
 #' # the spread across samples is the estimate's uncertainty, not a partition
 #' sample_summary(res, "vTechCap", by = "tech")
 #' }
+#' @family solving
 solve_by_sample <- function(object, name = NULL, ...,
                             samples = NULL, level = NULL,
                             sample_size = NULL, n = NULL,

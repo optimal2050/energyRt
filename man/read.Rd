@@ -131,4 +131,14 @@ scen <- read_solution(scen, run = "low/glpk")  # a variant's run
 deprecated spelling of that);
 \code{\link[=scenario_solutions]{scenario_solutions()}} to see what each run holds; \code{\link[=solve_scenario]{solve_scenario()}},
 \code{\link[=save_scenario]{save_scenario()}}.
+
+Other solving:
+\code{\link[=solve_by_region]{solve_by_region()}},
+\code{\link[=solve_by_sample]{solve_by_sample()}},
+\code{\link[=solve_guided]{solve_guided()}},
+\code{\link[=solve_model]{solve_model()}},
+\code{\link[=solve_recursive]{solve_recursive()}},
+\code{\link[=with_solver_log]{with_solver_log()}},
+\code{\link[=write_model]{write_model()}}
 }
+\concept{solving}

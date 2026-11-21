@@ -52,6 +52,7 @@
 #' # ... solve it elsewhere, then read it back and keep it
 #' scen_BASE <- read_solution(scen_BASE, run = "glpk", save = TRUE)
 #' }
+#' @family solving
 write_model <- function(object, solver.dir = NULL, solver = NULL, ...) {
   if (!isTRUE(object@status$interpolated)) {
     stop("Scenario must be interpolated before writing the model.")

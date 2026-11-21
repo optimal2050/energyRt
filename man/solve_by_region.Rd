@@ -45,7 +45,9 @@ together instead of one at a time; overrides \code{regions}.}
 
 \item{solver}{a solver option list; the scenario's default when \code{NULL}.}
 
-\item{on_error}{\code{"stop"} (default) or \code{"continue"} — with \code{"continue"} a
+\item{on_error}{\code{"stop"} (default) or \code{"continue"}: whether a failed
+unit raises. Shared with \code{\link[=solve_by_sample]{solve_by_sample()}} and \code{\link[=solve_recursive]{solve_recursive()}}
+— with \code{"continue"} a
 region that fails to solve is recorded and the run carries on, so one bad
 region does not lose the rest.}
 
@@ -109,4 +111,14 @@ res$summary
 }
 \seealso{
 \code{\link[=subset_model_regions]{subset_model_regions()}}, \code{\link[=boundary_window]{boundary_window()}}, \code{\link[=solve_guided]{solve_guided()}}
+
+Other solving:
+\code{\link[=read_solution]{read_solution()}},
+\code{\link[=solve_by_sample]{solve_by_sample()}},
+\code{\link[=solve_guided]{solve_guided()}},
+\code{\link[=solve_model]{solve_model()}},
+\code{\link[=solve_recursive]{solve_recursive()}},
+\code{\link[=with_solver_log]{with_solver_log()}},
+\code{\link[=write_model]{write_model()}}
 }
+\concept{solving}

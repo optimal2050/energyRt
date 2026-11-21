@@ -39,9 +39,13 @@ scen <- write_model(scen, solver = opt)
 \seealso{
 \code{solver_options} (the shipped solver option sets)
 
-Other interpolation:
-\code{\link[=interpolate_model]{interpolate_model()}},
-\code{\link[=recast_model_calendar]{recast_model_calendar()}},
-\code{\link[=subset_model_regions]{subset_model_regions()}}
+Other solving:
+\code{\link[=read_solution]{read_solution()}},
+\code{\link[=solve_by_region]{solve_by_region()}},
+\code{\link[=solve_by_sample]{solve_by_sample()}},
+\code{\link[=solve_guided]{solve_guided()}},
+\code{\link[=solve_model]{solve_model()}},
+\code{\link[=solve_recursive]{solve_recursive()}},
+\code{\link[=write_model]{write_model()}}
 }
-\concept{interpolation}
+\concept{solving}

@@ -56,7 +56,9 @@ consensus plan cannot serve.}
 \item{ncap_stat}{\code{"mean"} (default) or \code{"median"}, the statistic the
 consensus is taken with. Used only when \code{ncap_floor > 0}.}
 
-\item{on_error}{\code{"stop"} (default) or \code{"continue"} — with \code{"continue"} a
+\item{on_error}{\code{"stop"} (default) or \code{"continue"}: whether a failed
+unit raises. Shared with \code{\link[=solve_by_region]{solve_by_region()}} and \code{\link[=solve_recursive]{solve_recursive()}}
+— with \code{"continue"} a
 sample that fails to solve is recorded and the ensemble carries on.}
 
 \item{overwrite}{logical; \code{FALSE} (default) refuses to run when a
@@ -112,4 +114,14 @@ sample_summary(res, "vTechCap", by = "tech")
 }
 \seealso{
 \code{\link[=calendar_samples]{calendar_samples()}}, \code{\link[=sample_summary]{sample_summary()}}, \code{\link[=solve_by_region]{solve_by_region()}}
+
+Other solving:
+\code{\link[=read_solution]{read_solution()}},
+\code{\link[=solve_by_region]{solve_by_region()}},
+\code{\link[=solve_guided]{solve_guided()}},
+\code{\link[=solve_model]{solve_model()}},
+\code{\link[=solve_recursive]{solve_recursive()}},
+\code{\link[=with_solver_log]{with_solver_log()}},
+\code{\link[=write_model]{write_model()}}
 }
+\concept{solving}

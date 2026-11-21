@@ -50,7 +50,8 @@ stage.}
 
 \item{solver}{a solver option list; the scenario's default when \code{NULL}.}
 
-\item{on_infeasible}{\code{"relax"} (default) retries a stage with progressively
+\item{on_infeasible}{the ladder, not an error policy: \code{"relax"}
+(default) retries a stage with progressively
 looser guidance before giving up; \code{"stop"} fails immediately.}
 
 \item{overwrite}{logical; \code{FALSE} (default) refuses to run when a
@@ -118,4 +119,14 @@ sum(getData(res$final, "vObjective", merge = TRUE)$value)
 }
 \seealso{
 \code{\link[=solve_recursive]{solve_recursive()}}, \code{\link[=apply_targets]{apply_targets()}}, \code{\link[=guided_gap]{guided_gap()}}
+
+Other solving:
+\code{\link[=read_solution]{read_solution()}},
+\code{\link[=solve_by_region]{solve_by_region()}},
+\code{\link[=solve_by_sample]{solve_by_sample()}},
+\code{\link[=solve_model]{solve_model()}},
+\code{\link[=solve_recursive]{solve_recursive()}},
+\code{\link[=with_solver_log]{with_solver_log()}},
+\code{\link[=write_model]{write_model()}}
 }
+\concept{solving}

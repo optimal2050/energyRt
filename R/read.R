@@ -244,6 +244,7 @@
 #' scen <- read_solution(scen)                    # the active run
 #' scen <- read_solution(scen, run = "low/glpk")  # a variant's run
 #' }
+#' @family solving
 
 read_solution <- function(object, run = NULL, dir = NULL, wait = FALSE,
                           save = FALSE, restore_solver = NULL,

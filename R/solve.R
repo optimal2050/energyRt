@@ -607,8 +607,7 @@ get_tmp_dir <- function(scen = NULL, arg = NULL) {
 # Solve model / scenario objects via the interpolate_model() mapping pipeline.
 # (Merged from the former solve_new.R.) solve_model()/solve_scenario() build
 # the interpolated scenario with interpolate_model() and reuse the
-# write/run/read framework above (.executeScenario()). The transitional names
-# solve_mod()/solve_scen() are deprecated aliases in legacy_api_shims.R.
+# write/run/read framework above (.executeScenario()).
 # =============================================================================#
 
 
@@ -730,9 +729,8 @@ get_tmp_dir <- function(scen = NULL, arg = NULL) {
 #' un-interpolated one is interpolated first). `solve_scenario()` solves a
 #' scenario that was already interpolated with [interpolate_model()] and
 #' errors otherwise. Both reuse the write / run / read framework
-#' (`.executeScenario()`); all solver backends (GLPK/GMPL, GAMS, Pyomo, JuMP)
-#' work unchanged. The transitional names `solve_mod()` / `solve_scen()` are
-#' deprecated aliases.
+#' (`.executeScenario()`); all solver backends (GLPK/GMPL, GAMS, Pyomo, JuMP,
+#' and the `mm` matrix route) work unchanged.
 #'
 #' @param object a model object (`solve_model()`) or an interpolated scenario
 #'   object (`solve_scenario()`).
@@ -812,6 +810,7 @@ get_tmp_dir <- function(scen = NULL, arg = NULL) {
 #' scen <- interpolate_model(mod, name = "BASE2")
 #' scen <- solve_scenario(scen, solver = solver_options$glpk)
 #' }
+#' @family solving
 solve_model <- function(object, name = NULL, solver = NULL,
                         ondisk = FALSE, fold = FALSE, ...) {
   if (inherits(object, "scenario")) {
@@ -877,11 +876,7 @@ solve_model <- function(object, name = NULL, solver = NULL,
   # `echo` is the pre-0.93 name of `verbose` and is listed so it reaches the
   # solver run, where `.resolve_verbose_arg()` accepts it with a warning
   # instead of it being taken for an interpolation argument.
-  solve_args <- c("solver.dir", "transient", "tmp.dir", "tmp.del", "force",
-                  "read.solution", "wait",
-                  "verbose", "echo", "run", "run.conflict", "n.threads",
-                  "invisible", "show.output.on.console", "open.folder")
-  is_solve <- names(dots) %in% solve_args
+  is_solve <- names(dots) %in% .by_solve_args()
   iarg <- dots[!is_solve]
   sarg <- dots[is_solve]
 

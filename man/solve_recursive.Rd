@@ -17,7 +17,7 @@ solve_recursive(
   store = c("variants", "scenarios"),
   overwrite = FALSE,
   keep_scenarios = TRUE,
-  on_error = c("stop", "return"),
+  on_error = c("stop", "continue", "return"),
   verbose = isVerbose()
 )
 }
@@ -50,8 +50,14 @@ or different parameters. \code{TRUE} skips that guard and writes into it.}
 \item{keep_scenarios}{logical, keep each step's solved scenario object in
 the result (needed by \code{getData()} on the result).}
 
-\item{on_error}{\code{"stop"} (default) or \code{"return"} (return the partial
-result with the failed step recorded).}
+\item{on_error}{\code{"stop"} (default) or \code{"continue"}: whether a failed
+unit raises. With \code{"continue"} it warns, is recorded as failed, and the
+driver carries on as far as it can -- which for a recursive sequence is
+nowhere, since each step is built on the one before, so the partial
+result is returned. The same argument on \code{\link[=solve_by_sample]{solve_by_sample()}} and
+\code{\link[=solve_by_region]{solve_by_region()}} skips the failed unit and solves the rest, their
+units being independent. \code{"return"} is the former spelling of
+\code{"continue"} here and is deprecated.}
 
 \item{verbose}{logical.}
 }
@@ -103,4 +109,14 @@ recursive_objective(res, sdr = 0.05)
 \seealso{
 \code{\link[=horizon_windows]{horizon_windows()}}, \code{\link[=solution_ledger]{solution_ledger()}}, \code{\link[=apply_ledger]{apply_ledger()}},
 \code{\link[=recursive_objective]{recursive_objective()}}
+
+Other solving:
+\code{\link[=read_solution]{read_solution()}},
+\code{\link[=solve_by_region]{solve_by_region()}},
+\code{\link[=solve_by_sample]{solve_by_sample()}},
+\code{\link[=solve_guided]{solve_guided()}},
+\code{\link[=solve_model]{solve_model()}},
+\code{\link[=with_solver_log]{with_solver_log()}},
+\code{\link[=write_model]{write_model()}}
 }
+\concept{solving}

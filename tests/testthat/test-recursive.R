@@ -170,7 +170,7 @@ test_that("stitching: each year exactly once, incl. with overlap", {
   expect_true(is.finite(recursive_objective(res)))
 })
 
-test_that("an infeasible step surfaces cleanly; on_error='return' keeps the partial", {
+test_that("an infeasible step surfaces cleanly; on_error='continue' keeps the partial", {
   skip_if_no_solver()
   yrs <- 2020:2022
   old_sp <- set_scenarios_path(my_scen_path("inf"))
@@ -191,10 +191,28 @@ test_that("an infeasible step surfaces cleanly; on_error='return' keeps the part
     suppressWarnings(solve_recursive(mod, name = "inf", verbose = FALSE)),
     "did not solve")
   res <- suppressWarnings(
-    solve_recursive(mod, name = "inf2", verbose = FALSE, on_error = "return"))
+    solve_recursive(mod, name = "inf2", verbose = FALSE,
+                    on_error = "continue"))
   expect_s3_class(res, "recursive")
   expect_true(res$failed)
   expect_identical(res$steps$status, c("solved", "failed"))
+
+  # `"return"` was this driver's spelling of the same choice: whether a failed
+  # unit raises. It differed from the other drivers' `"continue"` only by
+  # `break` instead of `next`, which the structure dictates (each step is
+  # built on the one before) rather than the caller. Still accepted, warning
+  # once, and reaching the same result.
+  energyRt:::.en_deprecate_reset()
+  seen <- character()
+  prev <- withCallingHandlers(
+    solve_recursive(mod, name = "inf3", verbose = FALSE, on_error = "return"),
+    warning = function(w) {
+      seen <<- c(seen, conditionMessage(w))
+      invokeRestart("muffleWarning")
+    })
+  expect_true(any(grepl("is now", seen, fixed = TRUE)))
+  expect_true(prev$failed)
+  expect_identical(prev$steps$status, res$steps$status)
 })
 
 test_that("intertemporal user constraints trigger the one loud warning", {
