@@ -459,6 +459,8 @@ continue. Upgrading from 0.50 is not a drop-in: see *Breaking changes*.
 
 * `solve_scenario()` resumes a scenario already written to a run, solving the files on disk instead of writing them again. A fingerprint in `run.yml` guards it: a changed model, or a run written before fingerprints existed, is rewritten.
 * The write stage records its run with `status: "written"`, so a written-but-unsolved directory is addressable by label and `scenario_run_info()` no longer errors on it.
+* `write_model(run = "<label>")` writes into that run. The label was silently dropped and the run named after the solver instead.
+* A write that is refused leaves nothing behind: the run directory is claimed before the solver files are written, not after. Sealed outputs, and a run another session is still solving, both refused with the files already on disk -- and the second had overwritten that run's model on its way to protecting it.
 * `read_solution()` gained `dir =` (a solve that ran outside R), `wait =` (block until the solver's output is complete) and `save =`. Reading an external directory and keeping the result is now one call.
 * `write()` writes a scenario's model, the short form of `write_model()`, beside the existing `interpolate()`, `solve()` and `read()`. `base::write()` is unaffected.
 * Solve drivers: `solve_recursive()`, `solve_by_sample()`, `solve_by_region()`

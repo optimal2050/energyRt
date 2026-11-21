@@ -120,10 +120,28 @@
 # resumes from. Without a record such a directory reported `status = "unknown"`
 # in scenario_runs() while scenario_run_info() errored on the very label it had
 # just listed.
-.run_record_start <- function(scen, arg, status = c("running", "written")) {
+.run_record_start <- function(scen, arg, status = c("running", "written"),
+                              prev = NULL) {
   status <- match.arg(status)
   run_dir <- arg$run.dir
   if (is_empty(run_dir)) return(invisible(NULL))
+  ry <- fp(run_dir, "run.yml")
+  # Claimed before the write phase by .executeScenario(); claim here too for
+  # any caller that writes a record without having written files first.
+  if (!isTRUE(attr(prev, "claimed"))) prev <- .run_record_claim(scen, arg)
+  .run_record_write(scen, arg, status, run_dir, ry, prev)
+}
+
+# May this run directory be claimed? Hoisted out of .run_record_start() so
+# .executeScenario() can ask BEFORE the write phase: both refusals below used
+# to arrive with the solver files already on disk, and the live-run one wrote
+# its matrix over another process's on the way to refusing it.
+#
+# Returns the `run.yml` it read (NULL when there is none), carrying
+# `attr(, "claimed")` so .run_record_start() does not parse it twice.
+.run_record_claim <- function(scen, arg) {
+  run_dir <- arg$run.dir
+  if (is_empty(run_dir)) return(structure(list(), claimed = TRUE))
   # sealed outputs accept no new recorded runs (see ?seal_scenario)
   .scenario_seal_guard(scen, "outputs")
   ry <- fp(run_dir, "run.yml")
@@ -163,6 +181,14 @@
       }
     }
   }
+  # `list()` rather than NULL: attributes cannot be set on NULL, and every
+  # read of `prev` below goes through `%||%`.
+  structure(prev %||% list(), claimed = TRUE)
+}
+
+# Write the record itself. Split from the claim above so the two can happen on
+# either side of the write phase.
+.run_record_write <- function(scen, arg, status, run_dir, ry, prev) {
   dir.create(run_dir, recursive = TRUE, showWarnings = FALSE)
   solver <- scen@settings@solver
   stamp <- .run_proc_stamp()

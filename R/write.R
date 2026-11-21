@@ -57,10 +57,27 @@ write_model <- function(object, solver.dir = NULL, solver = NULL, ...) {
   if (!isTRUE(object@status$interpolated)) {
     stop("Scenario must be interpolated before writing the model.")
   }
+  dots <- list(...)
+  # `run` names the run to write into, and this stage never solves -- so the
+  # label is forwarded as `run.label` while the run switch stays FALSE.
+  # Passing the caller's `run` on through `...` left TWO `run` entries in the
+  # argument list, of which `arg[["run"]]` takes the first (the FALSE below),
+  # so the label was silently dropped and the run was named after the solver.
+  if ("run" %in% names(dots)) {
+    rl <- dots[["run"]]
+    dots[["run"]] <- NULL
+    if (!is.character(rl) || length(rl) != 1L || !nzchar(rl)) {
+      stop("write_model(run = ) names the run to write into, as a single ",
+           "string; it does not solve. Pass `run = \"<label>\"`, or use ",
+           "solve_scenario() to run the solver.", call. = FALSE)
+    }
+    if (is_empty(dots[["run.label"]])) dots[["run.label"]] <- rl
+  }
   # deprecated aliases in `...` are mapped by .executeScenario itself
-  .executeScenario(object,
-                   solver.dir = solver.dir, solver = solver,
-                   run = FALSE, write = TRUE, ...)
+  do.call(.executeScenario,
+          c(list(object), dots,
+            list(solver.dir = solver.dir, solver = solver,
+                 run = FALSE, write = TRUE)))
 }
 
 #' Write a scenario's model, or anything else

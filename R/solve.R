@@ -308,6 +308,17 @@ get_tmp_dir <- function(scen = NULL, arg = NULL) {
     }
   }
 
+  # A record is due (the disjunction of the two branches that write one below):
+  # claim the run directory BEFORE the write phase. Both of the claim's
+  # refusals -- sealed outputs, and a run another process is still solving --
+  # used to fire after the files were on disk, so a refused write had already
+  # written, and the live-run refusal had already overwritten that run's matrix
+  # and `solver.csv` on its way to protecting it.
+  rec_prev <- NULL
+  if (isTRUE(arg$run.record) && (isTRUE(arg[["run"]]) || isTRUE(arg$write))) {
+    rec_prev <- .run_record_claim(scen, arg)
+  }
+
   # write
   if (is.null(arg$solver.dir) || length(arg$solver.dir) == 0) {
     stop("tmp.dir is not specified")
@@ -401,11 +412,11 @@ get_tmp_dir <- function(scen = NULL, arg = NULL) {
   }
   record <- isTRUE(arg$run.record) && isTRUE(arg[["run"]])
   if (record) {
-    .run_record_start(scen, arg)
+    .run_record_start(scen, arg, prev = rec_prev)
   } else if (isTRUE(arg$run.record) && isTRUE(arg$write)) {
     # The write stage is a stage: record it so the directory is addressable by
     # label and solve() can resume from it.
-    .run_record_start(scen, arg, status = "written")
+    .run_record_start(scen, arg, status = "written", prev = rec_prev)
   }
   if (isTRUE(arg[["run"]])) {
     if (record) {
