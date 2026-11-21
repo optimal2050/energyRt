@@ -7,6 +7,8 @@
 \alias{set_storage_compression}
 \alias{get_storage_compression_level}
 \alias{set_storage_compression_level}
+\alias{get_storage_dictionary}
+\alias{set_storage_dictionary}
 \title{On-disk table storage options}
 \usage{
 get_storage_format()
@@ -20,6 +22,10 @@ set_storage_compression(codec = c("zstd", "lz4", "uncompressed"))
 get_storage_compression_level()
 
 set_storage_compression_level(level = 15L)
+
+get_storage_dictionary()
+
+set_storage_dictionary(dictionary = TRUE)
 }
 \arguments{
 \item{format}{one of \code{"feather"}, \code{"parquet"}, \code{"csv"}.}

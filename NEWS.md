@@ -519,6 +519,10 @@ continue. Upgrading from 0.50 is not a drop-in: see *Breaking changes*.
 
 ### Results and project management
 
+* Stored tables carry their SET columns as Arrow dictionaries: integer codes plus one copy of each label, with the declared set as the levels so the codes agree across tables. Measured on a full-hourly 12-region model (9 largest tables, 22.8M rows): 21.5 MB against 200.5 MB, read 0.37 s against 2.79 s, and a merge of two 3.68M-row mappings 0.45 s against 0.69 s. On by default (`set_storage_dictionary(FALSE)` to turn it off), and only at the file boundary -- `obj2mem()` decodes, so nothing in memory holds a factor and the content hashes are unchanged.
+* `en_characters_to_factors()` / `en_factors_to_characters()` convert a table's set columns to and from dictionaries, for code that reads a store directly rather than through `getData()`.
+* `getData(stringsAsFactors = TRUE, process = TRUE)` gives the `process` column one level set covering every process of the problem, so results about different classes stack and join.
+
 * A project registry keyed on path, with a lifecycle (`seal_*()`,
   `mark_delete()`, ...); objects are reachable by name (`getScenario("base")`).
 * Runs and artifacts: `scenario_runs()`, `scenario_solutions()`,

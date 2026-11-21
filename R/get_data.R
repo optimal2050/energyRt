@@ -851,6 +851,18 @@ getData.scenario <- function(
             dat[[i]] <- .crs2fct(dat[[i]])
           }
         }
+        # `process` holds names from several classes (tech, stg, trade, ...),
+        # and the reason to ask for it as a factor is to stack or join results
+        # about different ones -- which needs ONE level set, not each frame's
+        # own. The levels are every process the problem declares.
+        if (!is.null(dat[["process"]])) {
+          .plv <- .process_levels(object[[1]])
+          if (length(.plv)) {
+            dat$process <- .crs2fct(as.character(dat$process),
+                                    levels = union(.plv,
+                                                   as.character(dat$process)))
+          }
+        }
       } else {
         for (i in 1:length(names(dat))) {
           if (is.factor(dat[[i]])) {
@@ -890,6 +902,14 @@ getData.scenario <- function(
           colnam <- names(ll[[i]])[sapply(ll[[i]], is.character)]
           for (j in colnam) {
             ll[[i]][[j]] <- .crs2fct(ll[[i]][[j]])
+          }
+          if (!is.null(ll[[i]][["process"]])) {
+            .plv <- .process_levels(object[[1]])
+            if (length(.plv)) {
+              ll[[i]]$process <- .crs2fct(
+                as.character(ll[[i]]$process),
+                levels = union(.plv, as.character(ll[[i]]$process)))
+            }
           }
         } else {
           colnam <- names(ll[[i]])[sapply(ll[[i]], is.factor)]

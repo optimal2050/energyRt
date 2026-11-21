@@ -328,12 +328,17 @@ save_scenario <- function(
       mi <- object@modInp
       object@modInp <- new("modInp") # keep the main walk off the modInp slot
     }
+    # One dictionary for the whole scenario: the sets are taken once, here, so
+    # the model store and the solution store encode their set columns the same
+    # way as the problem store (R/dictionary.R).
+    .sets <- .dict_sets(if (is.null(mi)) object@modInp else mi)
     object <- obj2disk(
       object,
       path = object@path,
       format = format,
       verbose = verbose,
-      min_rows = options::opt("ondisk_min_rows")
+      min_rows = options::opt("ondisk_min_rows"),
+      sets = .sets
     )
     if (!is.null(mi)) {
       object@modInp <- obj2disk(
@@ -353,7 +358,8 @@ save_scenario <- function(
                                    gsub("[\\/]+", "/", .mo_path))) {
         mo
       } else {
-        obj2disk(mo, path = .mo_path, format = format, verbose = verbose)
+        obj2disk(mo, path = .mo_path, format = format, verbose = verbose,
+                 sets = .sets)
       }
     }
     # swap file for the ACTIVE problem (variant.RData / problem.RData)
@@ -396,7 +402,8 @@ save_scenario <- function(
         object@modOut,
         path = modout_path,
         format = format,
-        verbose = verbose
+        verbose = verbose,
+        sets = .sets
       )
     }
     .write_problem_swap(object, object@modInp)
@@ -505,6 +512,7 @@ data2disk <- function(
     format = get_storage_format(),
     compression = get_storage_compression(),
     compression_level = get_storage_compression_level(),
+    sets = NULL,
     verbose = FALSE) {
   # saves certain type of data to disk, returns TRUE if saved, FALSE if not
   if (is.null(path)) path <- getObjPath(obj)
@@ -523,6 +531,14 @@ data2disk <- function(
     obj <- as.data.table(obj)
     obj_class <- class(obj)
     if (anyDuplicatedSets(obj)) obj <- rename_duplicated_sets(obj)
+    # Set columns as DICTIONARIES: integer codes plus one copy of each label,
+    # with the declared set as the levels so the codes agree across tables.
+    # The file boundary is the only place this happens -- obj2mem() converts
+    # back -- so no in-memory object holds a factor and the content hashes,
+    # which read a column's class, are untouched. See R/dictionary.R.
+    if (get_storage_dictionary() && !identical(format, "csv")) {
+      obj <- as.data.table(en_characters_to_factors(obj, sets, verbose = FALSE))
+    }
     dir.create(path, recursive = TRUE, showWarnings = FALSE)
     # Compression is spelled differently per format: parquet takes
     # `compression` + `compression_level`, feather/IPC takes a `codec` object.
@@ -566,7 +582,8 @@ obj2disk <- function(
     force_save = FALSE,
     verbose = FALSE,
     delay = 0,
-    min_rows = 0L) {
+    min_rows = 0L,
+    sets = NULL) {
   # `min_rows`: a table with fewer rows stays in the object (and so in its
   # .RData) instead of getting a file of its own. Writing one small file per
   # slot of every model object is what made saving a large model take half an
@@ -584,6 +601,11 @@ obj2disk <- function(
     }
   }
   isSaved <- FALSE
+  # The declared sets are the dictionary's levels. A modInp carries them, so it
+  # supplies its own and every table beneath it shares one encoding; any other
+  # object uses what its caller passed (save_scenario() hands the scenario's
+  # sets to the modOut and model stores for the same reason).
+  if (is.null(sets)) sets <- .dict_sets(obj)
   if (isS4(obj)) {
     cl <- class(obj)[1]
     obj <- set_ondisk_slots(obj)
@@ -596,7 +618,8 @@ obj2disk <- function(
           path = fp(path, s),
           format = format,
           verbose = verbose,
-          min_rows = min_rows
+          min_rows = min_rows,
+          sets = sets
         )
         if (isOnDisk(slot(obj, s))) isSaved <- TRUE
       } else if (inherits(slot(obj, s), "list")) {
@@ -633,7 +656,8 @@ obj2disk <- function(
               save_not_S4 = TRUE,
               format = format,
               verbose = verbose,
-              min_rows = min_rows
+              min_rows = min_rows,
+              sets = sets
             )
             changed <- TRUE
             if (isOnDisk(lst[[i]])) isSaved <- TRUE
@@ -648,6 +672,7 @@ obj2disk <- function(
                 obj = as.data.table(lst[[i]]),
                 path = fp(path, s, i),
                 format = format,
+                sets = sets,
                 verbose = verbose
               )
               if (xs) {
@@ -681,6 +706,7 @@ obj2disk <- function(
             obj = slot(obj, s),
             path = fp(path, s),
             format = format,
+            sets = sets,
             verbose = verbose
           )
           if (xs) {
@@ -696,7 +722,7 @@ obj2disk <- function(
     x <- data2disk(
       obj = obj,
       path = fp(path),
-      format = format, verbose = verbose
+      format = format, sets = sets, verbose = verbose
     )
     if (x) {
       isSaved <- TRUE
@@ -1553,12 +1579,17 @@ obj2mem <- function(object, verbose = isVerbose()) {
           if (object@misc$onDisk[[s]][[i]]$dim[1] == 0) next
           pth2 <- fp(pth, i)
           if(verbose) cat(pth2, "\n")
-          slot(object, s)[[i]] <- en_open_dataset(pth2) |> collect()}
+          # A dictionary column collects as a factor; the in-memory contract is
+          # character (and the content hashes read a column's class), so it is
+          # decoded here -- the mirror of data2disk()'s encode.
+          slot(object, s)[[i]] <- en_factors_to_characters(
+            en_open_dataset(pth2) |> collect())}
       }
     } else {
       if (object@misc$onDisk[[s]]$dim[1] == 0) next
       if(verbose) cat(pth, "\n")
-      slot(object, s) <- en_open_dataset(pth) |> collect()
+      slot(object, s) <- en_factors_to_characters(
+        en_open_dataset(pth) |> collect())
     }
   }
   object <- mark_inMemory(object)

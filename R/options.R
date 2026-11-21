@@ -255,6 +255,22 @@ options::define_option(
 )
 
 options::define_option(
+  "storage_dictionary",
+  desc = paste(
+    "Dictionary-encode a stored table's SET columns (write them as factors,",
+    "so Arrow stores integer codes plus one copy of each label). Only columns",
+    "named by a declared set are encoded, with the set itself as the levels,",
+    "so the codes mean the same thing in every table; a numeric set such as",
+    "`year` is left as it is. Conversion happens at the file boundary only --",
+    "`obj2mem()` converts back -- so no in-memory object holds factors and the",
+    "content hashes are unaffected. Measured on full-hourly TOPIA (9 tables,",
+    "22.8M rows): 21.5 MB against 200.5 MB, read 0.37 s against 2.79 s, and a",
+    "merge of two 3.68M-row mappings 0.45 s against 0.69 s."
+  ),
+  default = TRUE
+)
+
+options::define_option(
   "storage_compression",
   desc = "Storage compression codec: 'zstd', 'lz4', or 'uncompressed'.",
   default = "zstd"
@@ -1066,6 +1082,22 @@ get_storage_compression_level <- function() {
 #' @export
 set_storage_compression_level <- function(level = 15L) {
   options::opt_set("storage_compression_level", as.integer(level))
+}
+
+#' @family options
+#' @rdname storage_format
+#' @export
+get_storage_dictionary <- function() {
+  isTRUE(options::opt("storage_dictionary"))
+}
+
+#' @family options
+#' @rdname storage_format
+#' @export
+set_storage_dictionary <- function(dictionary = TRUE) {
+  stopifnot(is.logical(dictionary), length(dictionary) == 1L,
+            !is.na(dictionary))
+  options::opt_set("storage_dictionary", dictionary)
 }
 
 # Exchange format #############################################################

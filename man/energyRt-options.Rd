@@ -134,6 +134,12 @@ On-disk table storage format: 'feather' (IPC), 'parquet', or 'csv'; 'arrow' and 
 \item{envvar: }{ENERGYRT_STORAGE_FORMAT (evaluated if possible, raw string otherwise)}
 }}
 
+\item{storage_dictionary}{\describe{
+Dictionary-encode a stored table's SET columns (write them as factors, so Arrow stores integer codes plus one copy of each label). Only columns named by a declared set are encoded, with the set itself as the levels, so the codes mean the same thing in every table; a numeric set such as \code{year} is left as it is. Conversion happens at the file boundary only -- \code{obj2mem()} converts back -- so no in-memory object holds factors and the content hashes are unaffected. Measured on full-hourly TOPIA (9 tables, 22.8M rows): 21.5 MB against 200.5 MB, read 0.37 s against 2.79 s, and a merge of two 3.68M-row mappings 0.45 s against 0.69 s.\item{default: }{\preformatted{TRUE}}
+\item{option: }{energyRt.storage_dictionary}
+\item{envvar: }{ENERGYRT_STORAGE_DICTIONARY (evaluated if possible, raw string otherwise)}
+}}
+
 \item{storage_compression}{\describe{
 Storage compression codec: 'zstd', 'lz4', or 'uncompressed'.\item{default: }{\preformatted{"zstd"}}
 \item{option: }{energyRt.storage_compression}

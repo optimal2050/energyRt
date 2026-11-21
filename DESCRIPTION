@@ -109,6 +109,7 @@ Collate:
     'data2slots.R'
     'deprecated.R'
     'design.R'
+    'dictionary.R'
     'discount_rates.R'
     'draw.R'
     'drop_default_values.R'
