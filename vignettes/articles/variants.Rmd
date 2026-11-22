@@ -815,7 +815,7 @@ gs_two <- geoscale_from_leaftable(
     region = c("R1", "R2")
   ),
   geoframes = c("country", "region"),
-  key = "region",
+  leaf = "region",
   name = "two_level"
 )
 ```
