@@ -413,7 +413,7 @@ NULL
 
 #' The declared recast rule for one or more solution variables
 #'
-#' The results-side twin of [.get_recast_rule()]. Aggregation ONLY: a solution
+#' The results-side twin of `.get_recast_rule()`. Aggregation ONLY: a solution
 #' cannot be split into a finer calendar or geometry, so `axis = "down"` is an
 #' error rather than an inverse -- `.recast_rules()`'s bidirectional contract
 #' ("sum sums going up and splits by weight going down") does not hold here.

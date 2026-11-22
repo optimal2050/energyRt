@@ -1407,7 +1407,7 @@ These values have no merged form. Declare one value for ",
 #' needs the routes to disambiguate it, which is why they are tried first.
 #'
 #' A name encoding no endpoints keeps the generic label. The commodity is
-#' already part of [.agg_trade_key()], so corridors are not merged across
+#' already part of `.agg_trade_key()`, so corridors are not merged across
 #' commodities by it.
 #' @noRd
 .agg_trade_prefix <- function(obj) {

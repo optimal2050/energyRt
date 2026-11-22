@@ -217,7 +217,7 @@ reference:
   contents:
   - interpolate_model
   - write_model
-  - write-generic
+  - write
   - solve_model
   - read_solution
   - read_sequence
@@ -371,6 +371,7 @@ reference:
   - isInMemory
   - isOnDisk
   - obj2mem
+  - en_characters_to_factors
   - materialize_weather
 
 - title: Scenario runs and artifacts
@@ -442,6 +443,7 @@ reference:
   - set_option
   - set_path_builder
   - set_scenarios_path
+  - set_project_root
   - set_registry_file
   - set_log_file
   - set_progress_bar

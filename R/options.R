@@ -483,9 +483,18 @@ options::define_option(
   default = quote(file.path(tempdir(), "energyRt"))
 )
 
+#' Set or get the project root directory
+#'
+#' @param path character, directory a relative store path is rooted at.
+#'
+#' @return `get_project_root()` the path; `set_project_root()` the previous
+#'   value, invisibly.
+#'
 #' @family options
 #' @rdname project_root
 #' @export
+#' @examples
+#' get_project_root()
 get_project_root <- function() {
   # Evaluated here, not at load: baking `tempdir()` into the declaration would
   # freeze the installing session's temp directory.
