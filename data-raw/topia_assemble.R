@@ -91,9 +91,9 @@ stopifnot(
   # each table's timeslices are those of the calendar the model of that
   # name runs on
   all(vapply(names(topia$weather), function(nm) {
-    tt <- topia$modules$calendars[[nm]]@timetable
+    tf <- topia$modules$calendars[[nm]]@timeframes
     setequal(unique(as.character(topia$weather[[nm]]$timeslice)),
-             as.character(tt$timeslice))
+             as.character(tf[[length(tf)]]))
   }, logical(1))),
   is.data.frame(topia$stock), is.list(topia$modules)
 )

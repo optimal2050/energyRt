@@ -4120,19 +4120,31 @@ class:
         "ANNUAL" is the default (hardwired) top level of the calendar. All other levels
         are optional, and create nested sub-annual levels of time-timeslices.
         The minimum number of time-timeslices in a timeframe is two (except for the top level).
+    tokens:
+      type: list
+      description: >
+        Auto-calculated from the `timetable`
+        named list with the `timescales` token of each timeframe that has one, in
+        timeframe order, e.g. `list(MONTH = "m12", HOUR = "h24")`; the top level has
+        none. A token names the vocabulary the labels of a timeframe come from (`h24`
+        is `h00`..`h23`). A timeframe whose labels belong to no registered token has
+        no entry.
     timetable:
       type: data.frame
       description: >
-        Data frame with levels of timeframes in the named columns, and number of rows
-        equal to the total number of time-timeslices on the lowest level. Every timeframe
-        is a set of time-timeslices ("timeslices") - a named fragment of time with a year-share.
+        Data frame with one row per time-timeslice of the lowest level and one named
+        column per timeframe, coarsest first. Every timeframe is a set of
+        time-timeslices ("timeslices") - a named fragment of time with a year-share.
         Timeframes have nested structure where every timeslice serves as a parent for the
         lower level of time-timeslices (children).
-        The first column is the name of the time-timeslice, the rest of the columns are the
-        names of the timeframes. The values are the share of the year covered by the
-        time-timeslice. The sum of the shares in every timeframe should be equal to 1.
+        Each timeframe column holds the name of the timeslice the row belongs to at that
+        timeframe, the names listed in `timeframes` (`MONTH = "m01"`, `HOUR = "m01_h00"`);
+        the column of the lowest timeframe names the rows. `share` is the share of the
+        year covered by the row; the shares sum to `year_fraction`.
         `weight` is an optional column with the weight of the time-timeslice in the year,
-        used for sumpled/subset selection of the time-timeslices.
+        used for sampled/subset selection of the time-timeslices.
+        A table with the labels of each timeframe in its columns (`HOUR = "h00"`) and an
+        optional `timeslice` column is accepted on input and converted.
     year_fraction:
       type: numeric
       description: >
@@ -4177,7 +4189,8 @@ class:
       type: integer
       description: >
         Auto-calculated from the `timetable`
-        Number of time-timeslices in every timeframe.
+        Number of time-timeslices in every timeframe, equal to the lengths of
+        `timeframes` (288 hours for twelve months of 24 hours).
     timeslice_family:
       type: data.frame
       description: >

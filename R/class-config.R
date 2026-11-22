@@ -195,7 +195,9 @@ setMethod("setCalendar", signature(obj = "config"),
 # names the call that made it.
 #' @noRd
 .set_calendar_on <- function(obj, calendar = NULL, years = NULL, ...) {
-  cal <- if (methods::is(calendar, "calendar")) calendar else {
+  cal <- if (methods::is(calendar, "calendar")) {
+    .upgrade_calendar(calendar)
+  } else {
     if (!is.null(calendar)) {
       stop("`calendar` must be a calendar object (see `calendars`), or left ",
            "out to build one from the remaining arguments.", call. = FALSE)
@@ -290,8 +292,9 @@ setMethod("getHorizon", signature(obj = "config"), function(obj) obj@horizon)
 # timetable then validated against that stale structure. They are outputs, not
 # inputs; the calendar is replaced whole instead.
 .config_derived_calendar_slots <- c(
-  "timetable", "timeslice_share", "timeframe_rank", "timeslices_in_frame",
-  "timeslice_family", "timeslice_ancestry", "next_in_timeframe", "next_in_year")
+  "timetable", "tokens", "timeslice_share", "timeframe_rank",
+  "timeslices_in_frame", "timeslice_family", "timeslice_ancestry",
+  "next_in_timeframe", "next_in_year")
 
 
 #' @rdname newHorizon

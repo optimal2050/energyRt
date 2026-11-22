@@ -17,7 +17,7 @@ skip_if_not_installed("timescales")
 # A two-region hourly system: one dispatchable source, one demand with a shape,
 # and a fuel declared ANNUAL so there is a row that must NOT move.
 mk_hourly <- function(calendar = calendars$s4_h24, regions = c("R1", "R2")) {
-  slices <- as.character(calendar@timetable$timeslice)
+  slices <- as.character(calendar@timetable[[calendar@default_timeframe]])
   dem <- expand.grid(region = regions, year = 2025L, timeslice = slices,
                      stringsAsFactors = FALSE)
   # a shape that is NOT flat within a season, so a mean is not a copy
@@ -48,7 +48,7 @@ mk_hourly <- function(calendar = calendars$s4_h24, regions = c("R1", "R2")) {
 # whole year against four days.
 wtot <- function(d, val, calendar) {
   tt <- calendar@timetable
-  w <- stats::setNames(tt$share * tt$weight, as.character(tt$timeslice))
+  w <- stats::setNames(tt$share * tt$weight, as.character(tt[[calendar@default_timeframe]]))
   d <- d[as.character(d$timeslice) %in% names(w), , drop = FALSE]
   sum(d[[val]] * w[as.character(d$timeslice)], na.rm = TRUE)
 }
@@ -64,7 +64,7 @@ test_that("aggregating conserves the weighted annual total", {
                tolerance = 1e-10)
   # and the shape genuinely collapsed: 4 timeslices per region, not 96
   expect_equal(sort(unique(as.character(after$timeslice))),
-               sort(as.character(calendars$s4@timetable$timeslice)))
+               sort(as.character(calendars$s4@timetable$SEASON)))
   expect_lt(nrow(after), nrow(before))
 })
 
@@ -103,9 +103,9 @@ test_that("the recast model interpolates and solves", {
   # root every calendar carries
   tsl <- as.character(scen@modInp@sets$timeslice)
   expect_false(any(tsl %in% setdiff(
-    as.character(calendars$s4_h24@timetable$timeslice),
-    as.character(calendars$s4@timetable$timeslice))))
-  expect_true(all(as.character(calendars$s4@timetable$timeslice) %in% tsl))
+    as.character(calendars$s4_h24@timetable$HOUR),
+    as.character(calendars$s4@timetable$SEASON))))
+  expect_true(all(as.character(calendars$s4@timetable$SEASON) %in% tsl))
   td <- file.path(tempdir(), "rc_light")
   unlink(td, recursive = TRUE)
   on.exit(unlink(td, recursive = TRUE), add = TRUE)
@@ -118,7 +118,7 @@ test_that("the recast model interpolates and solves", {
 test_that("a flat profile survives a round trip", {
   # with no variation inside a season there is nothing for the mean to lose,
   # so coarsening and re-expanding returns the values it started from
-  slices <- as.character(calendars$s4_h24@timetable$timeslice)
+  slices <- as.character(calendars$s4_h24@timetable$HOUR)
   mod <- mk_hourly()
   dem <- getObject(mod, name = "DEM", drop = TRUE)@demand
   dem$demand <- 12

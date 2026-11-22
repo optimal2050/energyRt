@@ -16,7 +16,7 @@ cov_bs <- function(cal_name = "d365_h24", n = 3L, keep = NULL) {
   # so the annual and season-level calendars can be built here too
   dayc <- intersect(c("DAY", "YDAY", "MDAY"), names(tt))
   grp <- if (length(dayc)) as.character(tt[[dayc[1]]]) else
-    as.character(tt$timeslice)
+    as.character(tt[[cal@default_timeframe]])
   keys <- unique(grp)
   idx <- if (length(keys) >= n) as.integer(cut(seq_along(keys), n,
                                                labels = FALSE))
@@ -24,7 +24,7 @@ cov_bs <- function(cal_name = "d365_h24", n = 3L, keep = NULL) {
   blocks <- split(keys, idx)
   spec <- do.call(rbind, lapply(seq_along(blocks), function(i) {
     data.frame(sample = sprintf("s%02d", i),
-               timeslice = as.character(tt$timeslice)[grp %in% blocks[[i]]],
+               timeslice = as.character(tt[[cal@default_timeframe]])[grp %in% blocks[[i]]],
                count = 1L, stringsAsFactors = FALSE)
   }))
   if (!is.null(keep)) spec <- spec[spec$sample %in% keep, , drop = FALSE]

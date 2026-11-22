@@ -78,7 +78,7 @@ REP <- G / M                              # each representative day stands for 3
       tt2 <- tt1; tt2$share <- tt2$share * REP
       newCalendar(timetable = tt2, name = "aggagg", year_fraction = 1)
     })
-  d <- dem[dem$timeslice %in% as.character(cal@timetable$timeslice), ]
+  d <- dem[dem$timeslice %in% as.character(cal@timetable[[cal@default_timeframe]]), ]
   # a representative slice carries the energy of the REP days it stands for
   if (identical(kind, "aggregated")) d$demand <- d$demand * REP
   mod <- .agg_model(cal, d, storage)

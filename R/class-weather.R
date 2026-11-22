@@ -125,8 +125,8 @@ setMethod("initialize", "weather", function(.Object, ...) {
 #'   weather = data.frame(
 #'     region = "R1",
 #'     year = 2015, # 
-#'     timeslice = ttbl$timeslice,
-#'     wval = runif(length(ttbl$timeslice), 0., 1) # use your data
+#'     timeslice = ttbl$HOUR,
+#'     wval = runif(nrow(ttbl), 0., 1) # use your data
 #'   )
 #' )
 #' }

@@ -109,7 +109,7 @@ test_that("a block spanning the year's turn stays one block", {
 
 test_that("every level of a sampled calendar is rewritten on its own", {
   cal <- .sg_cal()
-  smp <- sample_calendar(cal, grep("^(AUT|SUM)", cal@timetable$timeslice,
+  smp <- sample_calendar(cal, grep("^(AUT|SUM)", cal@timetable[[cal@default_timeframe]],
                                    value = TRUE), name = "two")
   out <- energyRt:::.block_cyclic_next(as.data.frame(smp@next_in_year),
                                        .sg_pairs(cal, "next_in_year"))
@@ -251,7 +251,7 @@ test_that("a sample with no recorded source warns rather than guessing", {
 
 test_that("sample_calendar records the chronology it sampled", {
   cal <- .sg_cal()
-  smp <- sample_calendar(cal, grep("^(AUT|SUM)", cal@timetable$timeslice,
+  smp <- sample_calendar(cal, grep("^(AUT|SUM)", cal@timetable[[cal@default_timeframe]],
                                    value = TRUE), name = "two")
   expect_equal(smp@misc$sample_of$name, "sg_cal")
   expect_equal(.sg_pairs(cal, "next_in_year"),
@@ -260,9 +260,9 @@ test_that("sample_calendar records the chronology it sampled", {
   # a sample of a sample keeps the DEEPEST reference: the intermediate already
   # has gaps of its own, and judging against it would call them contiguous
   # (three seasons first, since a sample keeps >= 2 members at every level)
-  sm1 <- sample_calendar(cal, grep("^(AUT|SPR|SUM)", cal@timetable$timeslice,
+  sm1 <- sample_calendar(cal, grep("^(AUT|SPR|SUM)", cal@timetable[[cal@default_timeframe]],
                                    value = TRUE), name = "three")
-  sm2 <- sample_calendar(sm1, grep("^(AUT|SUM)", sm1@timetable$timeslice,
+  sm2 <- sample_calendar(sm1, grep("^(AUT|SUM)", sm1@timetable[[sm1@default_timeframe]],
                                    value = TRUE), name = "two_of_three")
   expect_equal(sm2@misc$sample_of$name, "sg_cal")
 })

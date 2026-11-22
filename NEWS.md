@@ -679,6 +679,18 @@ continue. Upgrading from 0.50 is not a drop-in: see *Breaking changes*.
 
 ## Breaking changes
 
+* **A calendar's timetable holds timeslice names.** Each timeframe column of `calendar@timetable` now holds the name of the row's timeslice at that timeframe, the names in `@timeframes` (`MONTH = "m01"`, `HOUR = "m01_h00"`), and the `timeslice` column is gone: the finest timeframe column names the rows. Code that read `cal@timetable$timeslice` reads the finest column, `cal@timetable[[cal@default_timeframe]]`, or `cal@timeframes`. `make_timetable()` returns this layout. `newCalendar()` still accepts a table of labels per timeframe (`HOUR = "h00"`), with or without a `timeslice` column, and converts it.
+
+* `calendar@timeslices_in_frame` counts the timeslices of each timeframe and equals `lengths(cal@timeframes)`: 288 hours for `m12_h24`, where it gave 24. Reports show the same counts.
+
+* `calendar` gains a `tokens` slot, the `timescales` token of each timeframe (`list(MONTH = "m12", HOUR = "h24")`), read off the labels when the calendar is built; `newCalendar(tokens = )` sets it, and a sample takes the tokens of its source. A timeframe whose labels belong to no token has no entry.
+
+* `upgrade_model_calendar()` brings a calendar saved by an earlier version, or the calendars of a model or scenario, to the current form; timeslice names, shares and every model set stay as they were. Saved calendars are upgraded when read (`load_model()`, `load_scenario()`) and where a calendar is passed in (`newModel()`, `setCalendar()`, `interpolate_model()`, sampling, plots). The content hash of an upgraded model differs from the one recorded when it was saved.
+
+* `calendar_samples(by = )` chooses what a member of `level` is: `"label"` (default, as before) draws the labels of the level wherever they occur, `"timeslice"` the timeslices of the level.
+
+* The shipped `calendars` are in the current form.
+
 * **`solve_recursive(on_error = "return")` is now `"continue"`**, the spelling `solve_by_sample()` and `solve_by_region()` already use: the choice is whether a failed unit raises, and the drivers differ only in how far they can carry on. The old value warns once and still works.
 
 * **Solver-run arguments renamed.** `tmp.dir` is `solver.dir` and `tmp.del` is `transient`, each warning once and forwarding; `tmp.path` and `tmp.name` are gone -- pass the whole directory as `solver.dir`.

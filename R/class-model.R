@@ -152,7 +152,7 @@ newModel <- function(name = "", desc = "", ...) {
     if (!inherits(arg$calendar, "calendar")) {
       stop('"calendar" argument must be an object of class "calendar"')
     }
-    obj@config@calendar <- arg$calendar
+    obj@config@calendar <- .upgrade_calendar(arg$calendar)
     arg$calendar <- NULL
   }
   ### @geoscale ####

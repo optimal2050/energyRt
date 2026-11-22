@@ -111,18 +111,20 @@ setMethod("getGeoscale", signature(obj = "scenario"), function(obj, ...) {
 
 #' @rdname setCalendar
 #' @export
-setMethod("getCalendar", signature(obj = "config"), function(obj) obj@calendar)
+setMethod("getCalendar", signature(obj = "config"), function(obj) {
+  .upgrade_calendar(obj@calendar)
+})
 
 #' @rdname setCalendar
 #' @export
 setMethod("getCalendar", signature(obj = "model"), function(obj) {
-  obj@config@calendar
+  .upgrade_calendar(obj@config@calendar)
 })
 
 #' @rdname setCalendar
 #' @export
 setMethod("getCalendar", signature(obj = "scenario"), function(obj) {
-  obj@settings@calendar
+  .upgrade_calendar(obj@settings@calendar)
 })
 
 # Diagnostics -----------------------------------------------------------------

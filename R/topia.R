@@ -496,7 +496,7 @@ topia_profiles <- function(regions,
 # Resolve a calendar argument: a `calendar` object, a shipped calendar's name,
 # or a timetable data.frame (built into a calendar on the fly).
 .shape_calendar <- function(calendar) {
-  if (methods::is(calendar, "calendar")) return(calendar)
+  if (methods::is(calendar, "calendar")) return(.upgrade_calendar(calendar))
   if (is.character(calendar) && length(calendar) == 1) {
     cal <- energyRt::calendars[[calendar]]
     if (is.null(cal)) {

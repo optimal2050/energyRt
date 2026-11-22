@@ -1119,7 +1119,8 @@ load_model <- function(name, hash = NULL, path = NULL, env = NULL,
   if (length(nm) != 1L || !is(get(nm, envir = e), "model")) {
     stop("'", fp(pdir, "mod.RData"), "' must contain exactly one model object")
   }
-  mod <- .model_rebase(get(nm, envir = e), pdir)
+  # calendars saved in an earlier form are upgraded as the model is read
+  mod <- .upgrade_calendars(.model_rebase(get(nm, envir = e), pdir))
   # loaded from a sealed version: its identity is that version's hash (the
   # stored copy may carry the save id of the save before sealing)
   if (!identical(gsub("[\\/]+", "/", pdir), gsub("[\\/]+", "/", path))) {

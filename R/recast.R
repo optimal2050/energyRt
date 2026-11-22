@@ -523,7 +523,8 @@ recast_model_calendar <- function(object, calendar, rules = NULL, year = NULL,
            ".", call. = FALSE)
     }
   }
-  src <- object@config@calendar
+  calendar <- .upgrade_calendar(calendar)
+  src <- .upgrade_calendar(object@config@calendar)
   if (!nrow(src@timetable)) {
     stop("the model carries no calendar to recast from.", call. = FALSE)
   }
@@ -536,13 +537,13 @@ recast_model_calendar <- function(object, calendar, rules = NULL, year = NULL,
          call. = FALSE)
   }
 
-  src_leaves <- as.character(src@timetable$timeslice)
+  src_leaves <- .calendar_leaves(src)
   tgt_tfs <- .calendar_timeframes(calendar)
   finest <- tgt_tfs[length(tgt_tfs)]
   n_src <- length(src_leaves)
   n_tgt <- nrow(calendar@timetable)
   if (identical(n_src, n_tgt) && setequal(src_leaves,
-                                          as.character(calendar@timetable$timeslice))) {
+                                          .calendar_leaves(calendar))) {
     .say("recast: the model already carries this calendar; nothing to do.")
     return(object)
   }
@@ -632,8 +633,7 @@ recast_model_calendar <- function(object, calendar, rules = NULL, year = NULL,
 # The timeframes of an energyRt calendar, coarsest first, ANNUAL dropped.
 #' @noRd
 .calendar_timeframes <- function(calendar) {
-  tfs <- setdiff(names(calendar@timetable),
-                 c("timeslice", "share", "weight", "ANNUAL"))
+  tfs <- setdiff(.calendar_frames(calendar), "ANNUAL")
   if (!length(tfs)) "ANNUAL" else tfs
 }
 

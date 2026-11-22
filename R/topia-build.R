@@ -388,14 +388,15 @@
 # A calendar by name, from TOPIA's own two or from the shipped catalogue.
 #' @noRd
 .tb_resolve_calendar <- function(x, ds) {
-  if (methods::is(x, "calendar")) return(x)
+  if (methods::is(x, "calendar")) return(.upgrade_calendar(x))
   if (is.list(x)) {
     stop("build_topia(calendar = ) does not take a per-milestone list yet. ",
          "Build the model and use `setCalendar(mod, cal, years = )`, which ",
          "is what that form would call.", call. = FALSE)
   }
   x <- as.character(x)[1]
-  cal <- ds$modules$calendars[[x]] %||% energyRt::calendars[[x]]
+  cal <- .upgrade_calendar(
+    ds$modules$calendars[[x]] %||% energyRt::calendars[[x]])
   if (is.null(cal)) {
     stop("build_topia(calendar = ): unknown calendar \"", x, "\". TOPIA ",
          "ships ", paste(names(ds$modules$calendars), collapse = ", "),
@@ -864,7 +865,7 @@ build_topia <- function(regions = NULL,
   }
 
   cal <- .tb_resolve_calendar(calendar, ds)
-  model_cal <- ds$modules$calendars[[kit$calendar]]
+  model_cal <- .upgrade_calendar(ds$modules$calendars[[kit$calendar]])
   hor <- if (methods::is(horizon, "horizon")) horizon else {
     h <- ds$modules$horizons[[as.character(horizon)[1]]]
     if (is.null(h)) {

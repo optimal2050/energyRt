@@ -265,7 +265,7 @@ test_that("faceting by month works from a calendar that has no MONTH column", {
   # calendar. Passing the calendar as an object and by name must agree -- the
   # object route used to ignore the request and draw a single panel.
   cal  <- calendars$d365_h24
-  prof <- data.frame(timeslice = cal@timetable$timeslice,
+  prof <- data.frame(timeslice = cal@timetable[[cal@default_timeframe]],
                      load = seq_len(nrow(cal@timetable)))
   for (cl in list(cal, "d365_h24")) {
     p <- gg_heatmap(prof, calendar = cl, value = "load", facet = "month")

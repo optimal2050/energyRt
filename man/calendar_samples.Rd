@@ -10,7 +10,8 @@ calendar_samples(
   sample_size = NULL,
   n = NULL,
   method = c("sequential", "random", "bootstrap"),
-  seed = NULL
+  seed = NULL,
+  by = c("label", "timeslice")
 )
 }
 \arguments{
@@ -26,6 +27,13 @@ non-ANNUAL level by default (e.g. \code{"SEASON"} for \code{s4_h24}).}
 \item{method}{one of \code{"sequential"}, \code{"random"}, \code{"bootstrap"}.}
 
 \item{seed}{optional integer seed for the random methods.}
+
+\item{by}{what counts as a member of \code{level} when its timeslices repeat
+under several parents. \code{"label"} (default) draws the labels of the level
+wherever they occur: \code{level = "HOUR"} on \code{m12_h24} draws among the 24
+hours of the day and keeps each drawn hour in every month. \code{"timeslice"}
+draws the timeslices of the level themselves, the 288 month-hours of that
+calendar. The two are the same for the coarsest level.}
 }
 \value{
 a \code{calendar_samples} data.frame with columns \code{sample}, \code{timeslice}

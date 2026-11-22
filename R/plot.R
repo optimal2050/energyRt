@@ -1696,9 +1696,10 @@ autoplot.constraint <- function(object, year = NULL, interpolate = TRUE, ...) {
 .heatmap_prep <- function(x, calendar, value, facet) {
   # --- 1. Normalise input to a data.frame with `timeslice` + `.val` -----------------
   if (methods::is(x, "calendar")) {
+    x   <- .upgrade_calendar(x)
     tt  <- as.data.frame(x@timetable)
     val <- if (!is.null(value) && value %in% names(tt)) tt[[value]] else tt$share
-    df  <- data.frame(timeslice = as.character(tt$timeslice), .val = as.numeric(val),
+    df  <- data.frame(timeslice = .calendar_leaves(x), .val = as.numeric(val),
                       stringsAsFactors = FALSE)
     if (is.null(calendar)) calendar <- x
   } else if (is.numeric(x) && !is.null(names(x))) {
@@ -1722,8 +1723,14 @@ autoplot.constraint <- function(object, year = NULL, interpolate = TRUE, ...) {
 
   # --- 2. Level columns (coarse -> fine) ---------------------------------------
   if (methods::is(calendar, "calendar")) {
-    tt  <- as.data.frame(calendar@timetable)
-    lev <- setdiff(names(tt), c("timeslice", "share", "weight", "ANNUAL"))
+    calendar <- .upgrade_calendar(calendar)
+    # the axes run over the labels of each level (hour of day, day of year),
+    # not over its timeslices, which repeat the parent in their names
+    lev <- setdiff(.calendar_frames(calendar), "ANNUAL")
+    tt  <- cbind(
+      data.frame(timeslice = .calendar_leaves(calendar),
+                 stringsAsFactors = FALSE),
+      .calendar_labels(calendar)[, lev, drop = FALSE])
     tt  <- tt[!duplicated(tt$timeslice), c("timeslice", lev), drop = FALSE]
     df  <- merge(df, tt, by = "timeslice", all.x = TRUE)
     levels_ord <- lev                              # timetable columns are coarse->fine
@@ -1820,7 +1827,7 @@ autoplot.constraint <- function(object, year = NULL, interpolate = TRUE, ...) {
 #' \dontrun{
 #' data("calendars", package = "energyRt")
 #' cal <- calendars$d365_h24
-#' prof <- data.frame(timeslice = cal@timetable$timeslice,
+#' prof <- data.frame(timeslice = cal@timeframes$HOUR,
 #'                    load  = runif(nrow(cal@timetable)))
 #' gg_heatmap(prof, calendar = cal, value = "load")
 #' gg_heatmap(prof, calendar = cal, value = "load", facet = "month")
@@ -2140,9 +2147,8 @@ autoplot.weather <- function(object, style = c("heatmap", "line", "area"),
 
 # Chronological timeslice levels of a calendar (timetable row order), or NULL.
 .calendar_slice_levels <- function(calendar) {
-  tt <- tryCatch(calendar@timetable, error = function(e) NULL)
-  if (is.data.frame(tt) && "timeslice" %in% names(tt))
-    unique(as.character(tt$timeslice)) else NULL
+  sl <- tryCatch(.calendar_leaves(calendar), error = function(e) NULL)
+  if (length(sl)) unique(sl) else NULL
 }
 
 # Row-per-series calendar heatmap: x = timeslices (calendar order when

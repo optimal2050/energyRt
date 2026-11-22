@@ -1283,9 +1283,11 @@ setMethod(
       rename(weight = value) |>
       filter(!is.na(parent))
 
+    # (timeframe, ancestor, finest timeslice) of every timetable row
     b <-
-      approxim$calendar@timetable |>
-      select(1:timeslice) |>
+      as.data.frame(approxim$calendar@timetable)[
+        , .calendar_frames(approxim$calendar), drop = FALSE] |>
+      mutate(timeslice = .calendar_leaves(approxim$calendar)) |>
       pivot_longer(cols = -timeslice, names_to = "timeframe",
                    values_to = "parent") |>
       as.data.table() |>

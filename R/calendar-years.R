@@ -143,6 +143,7 @@ NULL
 getYearCalendars <- function(x) {
   nm <- .year_calendar_names(x)
   if (is.null(nm)) return(NULL)
+  x <- .upgrade_calendars(x)
   h <- .calendar_host(x)
   reg <- .calendar_registry(x)
   out <- list()

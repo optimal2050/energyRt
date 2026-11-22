@@ -728,10 +728,10 @@ drop_scenario_run <- function(object, run, force = FALSE) {
   stopifnot(is.list(vdata), !is.null(vdata$modInp), !is.null(vdata$settings))
   # the stored settings may carry dataset refs (thinned geoscale) — a live
   # object never holds a stub
-  scen@settings <- .resolve_dataset_refs(
+  scen@settings <- .upgrade_calendars(.resolve_dataset_refs(
     .settings_restore(vdata$settings,
                       vdata$sourceCode_default %||% character(0)),
-    verbose = FALSE)
+    verbose = FALSE))
   scen@misc$variant <- if (nzchar(variant)) variant else NULL
   # NULL clears the key, which is correct switching from a spatial sample back
   # to the full-territory base.

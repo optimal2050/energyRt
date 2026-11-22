@@ -13,6 +13,7 @@ newCalendar(
   utc_offset_minutes = 0L,
   default_timeframe = NULL,
   misc = list(pTimesliceWeight = NULL),
+  tokens = NULL,
   ...
 )
 }
@@ -21,7 +22,7 @@ newCalendar(
 
 \item{desc}{character. Description of the calendar object, for own references.}
 
-\item{timetable}{data.frame. Data frame with levels of timeframes in the named columns, and number of rows equal to the total number of time-timeslices on the lowest level. Every timeframe is a set of time-timeslices ("timeslices") - a named fragment of time with a year-share. Timeframes have nested structure where every timeslice serves as a parent for the lower level of time-timeslices (children). The first column is the name of the time-timeslice, the rest of the columns are the names of the timeframes. The values are the share of the year covered by the time-timeslice. The sum of the shares in every timeframe should be equal to 1. \code{weight} is an optional column with the weight of the time-timeslice in the year, used for sumpled/subset selection of the time-timeslices.}
+\item{timetable}{data.frame. Data frame with one row per time-timeslice of the lowest level and one named column per timeframe, coarsest first. Every timeframe is a set of time-timeslices ("timeslices") - a named fragment of time with a year-share. Timeframes have nested structure where every timeslice serves as a parent for the lower level of time-timeslices (children). Each timeframe column holds the name of the timeslice the row belongs to at that timeframe, the names listed in \code{timeframes} (\code{MONTH = "m01"}, \code{HOUR = "m01_h00"}); the column of the lowest timeframe names the rows. \code{share} is the share of the year covered by the row; the shares sum to \code{year_fraction}. \code{weight} is an optional column with the weight of the time-timeslice in the year, used for sampled/subset selection of the time-timeslices. A table with the labels of each timeframe in its columns (\code{HOUR = "h00"}) and an optional \code{timeslice} column is accepted on input and converted.}
 
 \item{year_fraction}{numeric. The fraction of a year covered by the calendar, e.g. 1 for annual calendar (default), 0.5 for semi-annual, 0.25 for quarterly, etc. Currently must be specified manually for subset calendars to validate the sum of the shares.}
 
@@ -32,6 +33,12 @@ newCalendar(
 \item{default_timeframe}{character. The name of the default level of the time-timeslices used in the model. If not specified, the lowest level of the timeframes is used as the default timeframe.}
 
 \item{misc}{list. Any additional data or information to store in the object.}
+
+\item{tokens}{optional named list or character vector giving the
+\code{timescales} token of timeframes, e.g. \code{c(MONTH = "m12", HOUR = "h24")}.
+By default the token of each timeframe is read off its labels: the token
+whose vocabulary equals them, else the smallest one that contains them.
+Worth giving for a sample, whose labels fit several vocabularies.}
 
 \item{...}{ignored}
 }
@@ -51,14 +58,30 @@ A parent may have any number of children, so a level can be irregular
 (months of 28-31 days above the days of the year). Each timeslice is named
 by the shortest trailing part of its path of labels that is unique (a day
 numbered through the year keeps its own label under a month; an hour needs
-its day), and the lowest level keeps the \code{timeslice} column of the
-timetable when it names every row uniquely.
+its day).
+
+The \code{timetable} argument is accepted in two layouts, and the calendar
+stores the first:
+\itemize{
+\item timeslice names: each timeframe column holds the name of the timeslice of
+the row at that timeframe (\code{MONTH = "m01"}, \code{HOUR = "m01_h00"}), and the
+finest timeframe column names the rows. This is what \code{\link[=make_timetable]{make_timetable()}}
+returns and what \verb{@timetable} holds.
+\item labels: each timeframe column holds the label of the row inside its
+parent (\code{MONTH = "m01"}, \code{HOUR = "h00"}, repeated under every month), with
+an optional \code{timeslice} column naming the timeslices of the lowest level.
+The timeslice names are composed from the labels and the \code{timeslice}
+column is dropped.
+}
+
 \describe{
 \item{ANNUAL}{character, annual, the top level of timeframes}
 \item{TIMEFRAME2}{character, (optional) first subannual level of timeframes}
 \item{TIMEFRAME3}{character, (optional) second subannual level of timeframes}
 \item{...}{character, (optional) further subannual levels of timeframes}
-\item{timeslice}{character, name of the timeslices used in sets to refer to the lowest level of timeframes. If not specified, will be auto-created with the formula: \verb{\{TIMESLICE2\}_\{TIMESLICE3\}...}}
+\item{timeslice}{character, (optional, labels layout only) names of the timeslices of the lowest level of timeframes, used when they name every row uniquely. If not specified, they are composed with the formula: \verb{\{TIMESLICE2\}_\{TIMESLICE3\}...}}
+\item{share}{numeric, the share of the year the row covers}
+\item{weight}{numeric, (optional) the number of times the row recurs in the year, see \code{year_fraction}}
 }
 }
 \examples{

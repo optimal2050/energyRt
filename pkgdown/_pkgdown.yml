@@ -169,6 +169,7 @@ reference:
   - horizons
   - tsl_sets
   - make_timetable
+  - upgrade_model_calendar
   - recast_model_calendar
   - setCalendar
   - getYearCalendars

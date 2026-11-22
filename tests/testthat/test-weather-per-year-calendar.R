@@ -50,7 +50,7 @@ test_that("weather interpolates on a per-year calendar, and the series is trimme
   expect_setequal(by_year[[as.character(m$last)]], c("SUM", "WIN"))
   other <- setdiff(names(by_year), as.character(m$last))
   expect_setequal(by_year[[other[1]]],
-                  sort(as.character(m$cal@timetable$timeslice)))
+                  sort(as.character(m$cal@timetable[[m$cal@default_timeframe]])))
   expect_lt(wyc_rows(per, "pWeather"), wyc_rows(full, "pWeather"))
 })
 
@@ -61,7 +61,7 @@ test_that("mWeatherTimeslice is year-less, so it spans the model calendar", {
   per <- wyc_interp(m$per_year, "wyc_per2")
   d <- as.data.frame(energyRt:::.gds(per, "mWeatherTimeslice"))
   expect_setequal(sort(unique(as.character(d$timeslice))),
-                  sort(as.character(m$cal@timetable$timeslice)))
+                  sort(as.character(m$cal@timetable[[m$cal@default_timeframe]])))
   expect_false("year" %in% colnames(d))
   # oversized for the sampled year by exactly the slices it dropped
   expect_gt(length(unique(d$timeslice)), nrow(m$samp@timetable))

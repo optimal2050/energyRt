@@ -302,8 +302,7 @@ autoplot.by_sample <- function(object, type = c("coverage", "wall",
     # anything can be drawn along. Separate that from the other way it returns
     # NULL, a calendar timescales declined to build, because only one of the
     # two is the caller's mistake.
-    tfs <- setdiff(names(as.data.frame(object$calendar@timetable)),
-                   c("timeslice", "share", "weight"))
+    tfs <- .calendar_frames(object$calendar)
     stop(if (identical(tfs, "ANNUAL")) {
            paste0("This sequence's calendar is annual: it carries no ",
                   "timeframe below ANNUAL to draw coverage along.")
@@ -323,7 +322,7 @@ autoplot.by_sample <- function(object, type = c("coverage", "wall",
 # carries 365 days above 24 hours, so the finest frame is the smaller of the
 # two.
 .cov_plot_grid <- function(cv, cal) {
-  lt <- as.data.frame(timescales::calendar_leaftable(cal))
+  lt <- .ts_leaftable(cal)
   tfs <- intersect(timescales::calendar_timeframes(cal), names(lt))
   if (!length(tfs)) {
     stop("The calendar carries no timeframe to lay a grid out on.",
@@ -375,9 +374,12 @@ autoplot.by_sample <- function(object, type = c("coverage", "wall",
          "this calendar has: ", paste(tfs, collapse = ", "),
          ". Use type = 'coverage' instead.", call. = FALSE)
   }
+  # the day column is read as the installed timescales writes it, which is
+  # also how its wall layout names the day cells; only the leaf names need
+  # locating (a `timeslice` column, or the finest timeframe column)
   lt <- as.data.frame(timescales::calendar_leaftable(cal))
-  day_of <- as.character(lt[[day_tf]])[match(as.character(cv$key),
-                                             as.character(lt$timeslice))]
+  day_of <- as.character(lt[[day_tf]])[match(
+    as.character(cv$key), .timetable_leaves(lt, intersect(tfs, names(lt))))]
   cv_day <- cv
   cv_day$key <- day_of
   cv_day <- cv_day[!is.na(cv_day$key), , drop = FALSE]

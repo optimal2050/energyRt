@@ -1039,8 +1039,7 @@ getData.default <- function(object, ...) {
 .rollup_last_df <- function(df, calendar, tgt, same) {
   # the timetable is chronological, so its row order IS the order within a
   # target slice
-  ord <- match(as.character(df$timeslice),
-               as.character(calendar@timetable$timeslice))
+  ord <- match(as.character(df$timeslice), .calendar_leaves(calendar))
   ord[is.na(ord)] <- 0L
   grp <- setdiff(names(df), c("value", "timeslice"))
   d <- df

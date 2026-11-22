@@ -2066,7 +2066,7 @@ GREEN_H2 <- newConstraint(
   for.each = expand.grid(
     region = regions,
     year = c(2030, 2040, 2050),
-    timeslice = as.character(calendar@timetable$timeslice),
+    timeslice = calendar@timeframes$HOUR,
     stringsAsFactors = FALSE
   ),
   term1 = list(

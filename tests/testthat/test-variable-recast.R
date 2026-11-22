@@ -114,7 +114,7 @@ test_that("a quantity rolls up conserving the annual total", {
   rank <- cal@timeframe_rank
   season <- unname(rank[names(rank) == "SEASON"])
   skip_if(is.na(season) || !length(season))
-  sl <- as.data.frame(cal@timetable)$timeslice
+  sl <- cal@timetable[[cal@default_timeframe]]
   w <- stats::setNames(as.numeric(cal@timeslice_share$weight),
                        as.character(cal@timeslice_share$timeslice))
   q <- data.frame(name = "vTechOut", tech = "E", comm = "ELC", region = "R1",
@@ -131,7 +131,7 @@ test_that("a level takes its closing value and records the swing", {
   rank <- cal@timeframe_rank
   season <- unname(rank[names(rank) == "SEASON"])
   skip_if(is.na(season) || !length(season))
-  sl <- as.data.frame(cal@timetable)$timeslice
+  sl <- cal@timetable[[cal@default_timeframe]]
   lv <- data.frame(name = "vStorageLevel", stg = "BATT", comm = "ELC",
                    region = "R1", year = 2030L, timeslice = sl,
                    value = seq_along(sl), stringsAsFactors = FALSE)
@@ -210,7 +210,7 @@ test_that("a frame holding several variables is left alone", {
   rank <- cal@timeframe_rank
   season <- unname(rank[names(rank) == "SEASON"])
   skip_if(is.na(season) || !length(season))
-  sl <- as.data.frame(cal@timetable)$timeslice
+  sl <- cal@timetable[[cal@default_timeframe]]
   mixed <- rbind(
     data.frame(name = "vTechOut", region = "R1", year = 2030L,
                timeslice = sl, value = 1, stringsAsFactors = FALSE),

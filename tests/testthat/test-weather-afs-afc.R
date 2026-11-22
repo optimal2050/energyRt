@@ -16,7 +16,7 @@ ws_cal <- function(name) {
 
 ws_model <- function(name, tech, weather) {
   cal <- ws_cal(name)
-  hrs <- cal@timetable$timeslice
+  hrs <- cal@timetable[[cal@default_timeframe]]
   newModel(name = name, calendar = cal, region = "R1", horizon = newHorizon(2025), discount = 0,
            repo = newRepository(paste0("repo_", name), newCommodity("ELC", timeframe = "HOUR"), weather, tech,
              newTechnology("GAS", output = list(comm = "ELC"), region = "R1", cap2act = 1,

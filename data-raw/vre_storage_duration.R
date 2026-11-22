@@ -14,7 +14,7 @@
 pkgload::load_all(".", quiet = TRUE)
 
 cal <- calendars$d365_h24
-slices <- unique(cal@timetable$timeslice)
+slices <- cal@timeframes$HOUR
 stopifnot(setequal(slices, vre_cf$slice))
 
 # Demand is CONSTANT. The whole shape of the answer then comes from the

@@ -176,13 +176,15 @@ dir_size <- function(path, missing = c("error", "zero")) {
 #' @noRd
 .scen_file_read <- function(file) {
   if (!length(file) || !file.exists(file)) return(NULL)
+  # calendars saved in an earlier form are upgraded as the object is read
   if (grepl("[.]rds$", file, ignore.case = TRUE)) {
-    return(tryCatch(readRDS(file), error = function(e) NULL))
+    return(tryCatch(.upgrade_calendars(readRDS(file)),
+                    error = function(e) NULL))
   }
   e <- new.env(parent = emptyenv())
   nm <- tryCatch(load(file, envir = e), error = function(err) NULL)
   if (is.null(nm) || !length(nm)) return(NULL)
-  get(nm[1], envir = e)
+  .upgrade_calendars(get(nm[1], envir = e))
 }
 
 fp <- function(...) {

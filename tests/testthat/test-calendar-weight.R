@@ -63,7 +63,7 @@ test_that("a non-finite, zero or negative weight is refused", {
   # the message names the offending timeslice, not the row number
   tt <- cw_tt()
   tt$weight[3] <- 0
-  expect_error(energyRt:::.check_timetable(tt, year_fraction = 1), tt$timeslice[3])
+  expect_error(energyRt:::.check_timetable(tt, year_fraction = 1), tt$DAY[3])
 
   tt <- cw_tt()
   tt$weight <- as.character(tt$weight)

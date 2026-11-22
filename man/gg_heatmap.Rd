@@ -46,7 +46,7 @@ renewable profiles, prices, and other sub-annual series.
 \dontrun{
 data("calendars", package = "energyRt")
 cal <- calendars$d365_h24
-prof <- data.frame(timeslice = cal@timetable$timeslice,
+prof <- data.frame(timeslice = cal@timeframes$HOUR,
                    load  = runif(nrow(cal@timetable)))
 gg_heatmap(prof, calendar = cal, value = "load")
 gg_heatmap(prof, calendar = cal, value = "load", facet = "month")

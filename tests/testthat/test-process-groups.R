@@ -30,7 +30,7 @@ cr_model <- function(with_trade = TRUE) {
   names(shape)[names(shape) == "value"] <- "load"
   shape$load <- 0.6 + 0.8 * shape$load
   tt <- as.data.frame(cal@timetable)
-  shape$share <- tt$share[match(shape$timeslice, tt$timeslice)]
+  shape$share <- tt$share[match(shape$timeslice, tt[[cal@default_timeframe]])]
   shape$w <- shape$load * shape$share
   shape$w <- shape$w / sum(shape$w)
   lvl <- stats::setNames(c(90, 100, 110, 120), cr_regions)

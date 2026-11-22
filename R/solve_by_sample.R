@@ -68,6 +68,12 @@
 #' @param calendar a calendar object.
 #' @param level character, the level whose members are drawn; the coarsest
 #'   non-ANNUAL level by default (e.g. `"SEASON"` for `s4_h24`).
+#' @param by what counts as a member of `level` when its timeslices repeat
+#'   under several parents. `"label"` (default) draws the labels of the level
+#'   wherever they occur: `level = "HOUR"` on `m12_h24` draws among the 24
+#'   hours of the day and keeps each drawn hour in every month. `"timeslice"`
+#'   draws the timeslices of the level themselves, the 288 month-hours of that
+#'   calendar. The two are the same for the coarsest level.
 #' @param sample_size integer, members of `level` per sample.
 #' @param n integer, number of samples.
 #' @param method one of `"sequential"`, `"random"`, `"bootstrap"`.
@@ -91,9 +97,11 @@
 calendar_samples <- function(calendar, level = NULL, sample_size = NULL,
                              n = NULL,
                              method = c("sequential", "random", "bootstrap"),
-                             seed = NULL) {
+                             seed = NULL, by = c("label", "timeslice")) {
   stopifnot(is(calendar, "calendar"))
   method <- match.arg(method)
+  by <- match.arg(by)
+  calendar <- .upgrade_calendar(calendar)
   lv <- .cal_levels(calendar)
   if (!length(lv)) {
     stop("The calendar has no level below ANNUAL; nothing to sample.",
@@ -104,8 +112,15 @@ calendar_samples <- function(calendar, level = NULL, sample_size = NULL,
     stop("`level` must be one of: ", paste(lv, collapse = ", "), ".",
          call. = FALSE)
   }
-  tt <- as.data.frame(calendar@timetable)
-  members <- unique(as.character(tt[[level]]))   # calendar (row) order
+  # the member each timetable row belongs to: the label of the row at `level`
+  # (the same under every parent), or its timeslice at `level`
+  key <- if (by == "label") {
+    .calendar_labels(calendar, level)
+  } else {
+    as.character(calendar@timetable[[level]])
+  }
+  leaf <- .calendar_leaves(calendar)
+  members <- unique(key)   # calendar (row) order
   nm <- length(members)
   if (nm < 2L) {
     stop("Level '", level, "' has ", nm, " member(s); nothing to sample.",
@@ -166,28 +181,30 @@ calendar_samples <- function(calendar, level = NULL, sample_size = NULL,
   out <- list()
   for (i in seq_along(draws)) {
     tb <- table(draws[[i]])
-    rows <- tt[as.character(tt[[level]]) %in% names(tb), , drop = FALSE]
+    rows <- key %in% names(tb)
     out[[i]] <- data.frame(
       sample = sprintf("s%02d", i),
-      timeslice = as.character(rows$timeslice),
-      count = as.integer(tb[as.character(rows[[level]])]),
+      timeslice = leaf[rows],
+      count = as.integer(tb[key[rows]]),
       stringsAsFactors = FALSE)
   }
   res <- do.call(rbind, out)
   structure(res, class = c("calendar_samples", class(res)),
-            method = method, level = level, calendar = calendar@name)
+            method = method, level = level, by = by,
+            calendar = calendar@name)
 }
 
 # Normalise the three accepted `samples` forms to (sample, timeslice, count).
 .as_samples <- function(samples, calendar) {
   if (is(samples, "calendar")) {
+    samples <- .upgrade_calendar(samples)
     tt <- as.data.frame(samples@timetable)
     if (!"sample" %in% names(tt)) {
       stop("A calendar passed as `samples` must carry a `sample` column in ",
            "its @timetable flagging each timeslice's sample.", call. = FALSE)
     }
     samples <- data.frame(sample = as.character(tt$sample),
-                          timeslice = as.character(tt$timeslice),
+                          timeslice = .calendar_leaves(samples),
                           stringsAsFactors = FALSE)
     samples <- samples[!is.na(samples$sample) & nzchar(samples$sample), ,
                        drop = FALSE]
@@ -265,21 +282,25 @@ calendar_samples <- function(calendar, level = NULL, sample_size = NULL,
 #' # share is the parent's; weight annualises
 #' head(smp@timeslice_share, 3)
 sample_calendar <- function(cal, slices, counts = NULL, name = "sample") {
+  cal <- .upgrade_calendar(cal)
   tt <- data.table::as.data.table(cal@timetable)
-  keep <- as.character(tt$timeslice) %in% slices
+  leaf <- .calendar_leaves(cal)
+  keep <- leaf %in% slices
   if (!any(keep)) {
     stop("The sample selects no timeslice of the calendar.", call. = FALSE)
   }
   sub <- tt[keep, ]
   # a bootstrap repeat is a scaled share, not a repeated row
   if (!is.null(counts)) {
-    m <- counts[match(as.character(sub$timeslice), names(counts))]
+    m <- counts[match(leaf[keep], names(counts))]
     m[is.na(m)] <- 1L
     sub$share <- sub$share * as.numeric(m)
   }
-  # every non-ANNUAL level must keep >= 2 members
+  # every non-ANNUAL level must keep >= 2 members, counted by label: one hour
+  # kept under several days is still a single member of HOUR
+  lab <- .calendar_labels(cal)[keep, , drop = FALSE]
   for (lv in intersect(.cal_levels(cal), names(sub))) {
-    nmem <- length(unique(as.character(sub[[lv]])))
+    nmem <- length(unique(lab[[lv]]))
     if (nmem < 2L) {
       stop("A calendar sample must keep at least two members at every level; ",
            "level '", lv, "' has ", nmem, " in this sample.\n",
@@ -290,10 +311,11 @@ sample_calendar <- function(cal, slices, counts = NULL, name = "sample") {
     }
   }
   sub <- sub[, setdiff(names(sub), "weight"), with = FALSE]
+  # the sample's labels fit several vocabularies; its tokens are the source's
   x <- newCalendar(name = name, timetable = sub,
-                   year_fraction = sum(sub$share))
+                   year_fraction = sum(sub$share), tokens = cal@tokens)
   out <- .complete_calendar(x, year_fraction = x@year_fraction,
-                            ref = cal@timetable)
+                            ref = cal@timetable, tokens = cal@tokens)
   # The SOURCE's own chronology, kept so a gap this sample leaves can be
   # located later without reading a timeslice label: a link of the sample
   # crosses a gap exactly when the source does not declare it. Read by

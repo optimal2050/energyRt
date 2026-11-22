@@ -363,6 +363,8 @@ interpolate_model <- function(object, name = NULL, ..., base = NULL,
   object <- .upgrade_model_summands(object)
   # Same for storages serialized before the `inp2stg` slot.
   object <- .upgrade_model_storages(object)
+  # And for calendars saved with labels in the timetable and no `tokens`.
+  object <- .upgrade_calendars(object)
   # An object priced in another currency is a mistake no number in the output
   # reveals, so it stops here rather than being absorbed. Silent unless both
   # the model and the object declare one.
@@ -503,7 +505,7 @@ interpolate_model <- function(object, name = NULL, ..., base = NULL,
   if (sum(ii) > 1) {
     stop("Only one calendar object is allowed in the arguments")
   } else if (sum(ii) == 1) {
-    scen@settings@calendar <- args[[which(ii)]]
+    scen@settings@calendar <- .upgrade_calendar(args[[which(ii)]])
     args <- args[!ii]
   }
 
@@ -621,6 +623,9 @@ interpolate_model <- function(object, name = NULL, ..., base = NULL,
   # slices, a dropped level renames the leaves. `setCalendar(years =)` checks
   # the same thing at assignment; this catches a horizon or settings object
   # passed through `...`, and a model assembled by hand.
+  # Settings taken from a scenario or passed through `...` may carry calendars
+  # in an earlier form.
+  scen@settings <- .upgrade_calendars(scen@settings)
   .check_year_calendars(scen)
   # Folding the timeslice axis under a per-year calendar used to be refused,
   # on the reading that a whole-column fold assumes every year has the same
@@ -1336,7 +1341,7 @@ interpolate_model <- function(object, name = NULL, ..., base = NULL,
   # The grid the SCENARIO declares -- which a sampled calendar or a subset
   # geoscale narrows relative to the model.
   .pf_slices <- if (isTRUE(.prefilter)) {
-    tryCatch(as.character(scen@settings@calendar@timetable$timeslice),
+    tryCatch(.calendar_leaves(scen@settings@calendar),
              error = function(e) character(0))
   } else character(0)
   .pf_regions <- if (isTRUE(.prefilter)) {
@@ -3533,16 +3538,17 @@ validate_scenario_parameters <- function(object, fold = TRUE,
   # both derived from timetable ROW ORDER, so a scrambled order (hour-major
   # rows chain the same wall-clock hour across parent frames) stays
   # self-consistent between them. The truth is the timetable's own COLUMNS:
-  # every child's positional parent must be a label that appears in the
-  # child's own timetable row.
+  # every child's positional parent must appear in the child's own timetable
+  # row -- as the timeslice name the row holds for that timeframe, or, in a
+  # table that still holds labels, as a label or a composite of them.
   cal <- tryCatch(object@settings@calendar, error = function(e) NULL)
   fam <- if (is.null(cal)) NULL else
     tryCatch(as.data.frame(cal@timeslice_family), error = function(e) NULL)
   tt <- if (is.null(cal)) NULL else
     tryCatch(as.data.frame(cal@timetable), error = function(e) NULL)
-  if (!is.null(fam) && nrow(fam) > 0 && !is.null(tt) && nrow(tt) > 0 &&
-      "timeslice" %in% colnames(tt)) {
-    frame_cols <- setdiff(colnames(tt), c("timeslice", "share", "weight"))
+  if (!is.null(fam) && nrow(fam) > 0 && !is.null(tt) && nrow(tt) > 0) {
+    frame_cols <- .calendar_frames(cal)
+    leaf_ts <- .calendar_leaves(cal)
     # every label of the child's own row, plus the composite timeslice ids of
     # its ancestors (family parents at intermediate levels are composites)
     labels_of <- new.env(parent = emptyenv())
@@ -3551,7 +3557,7 @@ validate_scenario_parameters <- function(object, fold = TRUE,
       # composite prefixes: d060, d060_h00 style ancestors
       comp <- Reduce(function(a, b) paste(a, b, sep = "_"),
                      row_labels[-1], accumulate = TRUE)
-      assign(as.character(tt$timeslice[i]),
+      assign(leaf_ts[i],
              unique(c(row_labels, comp)), envir = labels_of)
     }
     child_ts <- as.character(fam$child)
@@ -5590,7 +5596,10 @@ setMethod("interpolate", signature(object = "scenario"),
     a <- args[[i]]
     if (nzchar(nms[i]) && !inherits(a, objish)) next
     # a calendar or a geoscale names a sample of the base's calendar or regions
-    if (inherits(a, "calendar")) { sample$calendar <- a; next }
+    if (inherits(a, "calendar")) {
+      sample$calendar <- .upgrade_calendar(a)
+      next
+    }
     if (inherits(a, "geoscales::GeoScale")) { sample$geoscale <- a; next }
     items <- if (inherits(a, "repository")) a@data else list(a)
     for (o in items) {

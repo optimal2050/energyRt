@@ -8,6 +8,23 @@
 Sub-annual time resolution is represented by nested, named
 time-frames and time-timeslices.
 }
+\details{
+The \code{timetable} has one row per timeslice of the finest timeframe and one
+column per timeframe. Each timeframe column holds the name of the timeslice
+the row belongs to at that timeframe, the same names as in \code{timeframes}:
+for months above hours a row reads \code{ANNUAL = "ANNUAL"}, \code{MONTH = "m01"},
+\code{HOUR = "m01_h00"}. The finest timeframe column names the rows, so there is
+no separate \code{timeslice} column. \code{share} and \code{weight} follow.
+
+The label of a timeslice inside its parent (\code{h00} for \code{m01_h00}) is not
+stored. It is the timeslice name without the leading part shared with the
+parent's name, and \code{tokens} records which \code{timescales} vocabulary the labels
+of a timeframe come from.
+
+A calendar saved by an earlier version, with labels in the timeframe columns
+and a \code{timeslice} column, is brought to this form by
+\code{\link[=upgrade_model_calendar]{upgrade_model_calendar()}}.
+}
 \section{Slots}{
 
 \describe{
@@ -17,13 +34,15 @@ time-frames and time-timeslices.
 
 \item{\code{timeframes}}{list. Named list of nested sub-annual levels with vectors of individual elements. The top level of the list is the highest level of the calendar, e.g., "ANNUAL". The lowest level is the smallest time-timeslice, e.g., "MONTH". "ANNUAL" is the default (hardwired) top level of the calendar. All other levels are optional, and create nested sub-annual levels of time-timeslices. The minimum number of time-timeslices in a timeframe is two (except for the top level).}
 
+\item{\code{tokens}}{list. Auto-calculated from the \code{timetable} named list with the \code{timescales} token of each timeframe that has one, in timeframe order, e.g. \code{list(MONTH = "m12", HOUR = "h24")}; the top level has none. A token names the vocabulary the labels of a timeframe come from (\code{h24} is \code{h00}..\code{h23}). A timeframe whose labels belong to no registered token has no entry.}
+
 \item{\code{year_fraction}}{numeric. The fraction of a year covered by the calendar, e.g. 1 for annual calendar (default), 0.5 for semi-annual, 0.25 for quarterly, etc. Currently must be specified manually for subset calendars to validate the sum of the shares.}
 
 \item{\code{year_start}}{list. \code{list(month = , day = )} giving the first day of the model year; defaults to January 1. A non-January anchor makes model year \code{y} span \verb{[year_start(y), year_start(y + 1))}, and \code{y} is the STARTING Gregorian year -- Indian "FY 2021-22" is model year 2021 -- which is the convention \code{timescales::calendar_build()} uses. The anchor is carried and reported only: it sets the default milestone labels (see \code{year_label()}) and does NOT yet drive timeslice-to-timestamp alignment or \code{year_fraction}.}
 
 \item{\code{utc_offset_minutes}}{integer. Constant offset of local time from UTC, in minutes; defaults to 0 (UTC). E.g. 330 for IST (UTC+5:30). Carried for provenance alongside \code{year_start}; Olson time zones and DST are not supported.}
 
-\item{\code{timetable}}{data.frame. Data frame with levels of timeframes in the named columns, and number of rows equal to the total number of time-timeslices on the lowest level. Every timeframe is a set of time-timeslices ("timeslices") - a named fragment of time with a year-share. Timeframes have nested structure where every timeslice serves as a parent for the lower level of time-timeslices (children). The first column is the name of the time-timeslice, the rest of the columns are the names of the timeframes. The values are the share of the year covered by the time-timeslice. The sum of the shares in every timeframe should be equal to 1. \code{weight} is an optional column with the weight of the time-timeslice in the year, used for sumpled/subset selection of the time-timeslices.}
+\item{\code{timetable}}{data.frame. Data frame with one row per time-timeslice of the lowest level and one named column per timeframe, coarsest first. Every timeframe is a set of time-timeslices ("timeslices") - a named fragment of time with a year-share. Timeframes have nested structure where every timeslice serves as a parent for the lower level of time-timeslices (children). Each timeframe column holds the name of the timeslice the row belongs to at that timeframe, the names listed in \code{timeframes} (\code{MONTH = "m01"}, \code{HOUR = "m01_h00"}); the column of the lowest timeframe names the rows. \code{share} is the share of the year covered by the row; the shares sum to \code{year_fraction}. \code{weight} is an optional column with the weight of the time-timeslice in the year, used for sampled/subset selection of the time-timeslices. A table with the labels of each timeframe in its columns (\code{HOUR = "h00"}) and an optional \code{timeslice} column is accepted on input and converted.}
 
 \item{\code{timeslice_share}}{data.frame. Auto-calculated from the \code{timetable} two column data.frame with timeslices from all levels with their individual share in a year. The first column is the name of the time-timeslice, the second column is the share of the year covered by the time-timeslice.}
 
@@ -31,7 +50,7 @@ time-frames and time-timeslices.
 
 \item{\code{timeframe_rank}}{character. Auto-calculated from the \code{timetable} and \code{timeframes} slots named character vector with ranks of the timeframes. The rank is used to determine the order of the timeframes in the calendar.}
 
-\item{\code{timeslices_in_frame}}{integer. Auto-calculated from the \code{timetable} Number of time-timeslices in every timeframe.}
+\item{\code{timeslices_in_frame}}{integer. Auto-calculated from the \code{timetable} Number of time-timeslices in every timeframe, equal to the lengths of \code{timeframes} (288 hours for twelve months of 24 hours).}
 
 \item{\code{timeslice_family}}{data.frame. Auto-calculated from the \code{timetable} data.frame mapping "parent" to "child" timeslices in two nearest timeframes in the nested hierarchy. The first column is the name of the parent time-timeslice, the second column is the name of the child time-timeslice.}
 

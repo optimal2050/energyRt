@@ -370,9 +370,12 @@ print.timeslice_walk <- function(x, ...) {
 #' An energyRt calendar as a timescales Calendar
 #'
 #' The timeslice conversions live in timescales and take a `Calendar`.
-#' `@timetable` already IS a timescales leaftable -- one row per finest
+#' `@timetable` has the shape of a timescales leaftable -- one row per finest
 #' timeslice, one column per timeframe, plus `share`/`weight` -- so the
-#' conversion is a relabelling, not a rebuild.
+#' conversion is a relabelling, not a rebuild. The table is handed over as
+#' labels per timeframe plus a `timeslice` column with the leaf names, the
+#' form `timescales::calendar_from_leaftable()` reads in every version, and
+#' the tokens go with it from `@tokens`.
 #'
 #' Building from the table rather than looking the name up in timescales'
 #' catalog matters: the sampled and subset calendars (`d365_h24_1dps`,
@@ -392,44 +395,110 @@ print.timeslice_walk <- function(x, ...) {
     return(tryCatch(timescales::calendar(calendar), error = function(e) NULL))
   }
   if (!methods::is(calendar, "calendar")) return(NULL)
-  tt <- as.data.frame(calendar@timetable)
-  tfs <- setdiff(names(tt), c("timeslice", "share", "weight", "ANNUAL"))
+  calendar <- .upgrade_calendar(calendar)
+  tfs <- setdiff(.calendar_frames(calendar), "ANNUAL")
   if (length(tfs) == 0L) return(NULL)
-  keep <- tt[, c(tfs, "timeslice", "share", "weight"), drop = FALSE]
+  tt <- as.data.frame(calendar@timetable)
+  keep <- .calendar_labels(calendar)[, tfs, drop = FALSE]
+  keep$timeslice <- .calendar_leaves(calendar)
+  keep$share <- tt$share
+  keep$weight <- tt$weight
+  tokens <- calendar@tokens[intersect(tfs, names(calendar@tokens))]
   # energyRt names timeframes freely -- `DAY` is common here and is timescales'
   # `YDAY`. Rename by what the labels ARE rather than by a synonym table, so a
-  # column named anything at all still lands on the right timeframe.
-  core <- vapply(tfs, function(f) .core_timeframe(unique(keep[[f]])),
-                 character(1))
+  # column named anything at all still lands on the right timeframe: the
+  # timeframe of the token the calendar records, or, for a timeframe with no
+  # recorded token, of the vocabulary its labels belong to.
+  core <- vapply(tfs, function(f) {
+    tf <- .token_timeframe(tokens[[f]])
+    if (is.na(tf)) .core_timeframe(keep[[f]]) else tf
+  }, character(1))
   named <- !is.na(core) & core != tfs & !core %in% tfs
   if (any(named)) {
     names(keep)[match(tfs[named], names(keep))] <- core[named]
+    if (length(tokens)) {
+      i <- match(names(tokens), tfs[named])
+      names(tokens)[!is.na(i)] <- core[named][i[!is.na(i)]]
+    }
     tfs[named] <- core[named]
   }
-  tryCatch(
-    timescales::calendar_from_leaftable(
-      keep, timeframes = tfs,
-      name = calendar@name,
-      year_fraction = calendar@year_fraction),
-    error = function(e) NULL)
+  args <- list(keep, timeframes = tfs, name = calendar@name,
+               year_fraction = calendar@year_fraction)
+  # the columns hold labels, whatever layout the installed timescales would
+  # assume by default
+  if ("layout" %in% names(formals(timescales::calendar_from_leaftable))) {
+    args$layout <- "bare"
+  }
+  if (length(tokens)) args$tokens <- unlist(tokens)
+  tryCatch(do.call(timescales::calendar_from_leaftable, args),
+           error = function(e) NULL)
 }
 
-#' The core timeframe a set of timeslice labels belongs to
+#' The leaftable of a timescales Calendar, as labels
+#'
+#' One row per leaf timeslice with the label of the row at each timeframe
+#' (`h00`, repeated under every day) and the leaf names in `timeslice`. A
+#' leaftable that already has a `timeslice` column is in that form; one
+#' without holds the timeslice names per timeframe, and the labels are
+#' derived from them.
+#' @noRd
+.ts_leaftable <- function(cal) {
+  lt <- as.data.frame(timescales::calendar_leaftable(cal))
+  if (!is.null(lt[["timeslice"]])) return(lt)
+  tfs <- intersect(timescales::calendar_timeframes(cal), names(lt))
+  if (!length(tfs)) return(lt)
+  tokens <- tryCatch(as.list(summary(cal)$tokens), error = function(e) list())
+  lab <- .timetable_labels(lt, tfs, tokens = tokens, top = FALSE)
+  lt$timeslice <- as.character(lt[[tfs[length(tfs)]]])
+  lt[tfs] <- lab
+  lt
+}
+
+#' The token a set of timeslice labels belongs to
 #'
 #' Asks the token registry which vocabulary contains them, preferring an exact
 #' match over the smallest superset. `NA` when none does.
 #' @noRd
-.core_timeframe <- function(labels) {
+.token_of_labels <- function(labels) {
   labels <- unique(labels[!is.na(labels)])
   if (!length(labels)) return(NA_character_)
   best <- NA_character_
   best_n <- Inf
-  for (tok in timescales::list_calendar_tokens()) {
-    e <- timescales::get_calendar_token(tok)
-    vocab <- e$expand()$label
-    if (!all(labels %in% vocab)) next
-    if (setequal(vocab, labels)) return(e$timeframe)
-    if (length(vocab) < best_n) { best <- e$timeframe; best_n <- length(vocab) }
+  toks <- tryCatch(timescales::list_calendar_tokens(),
+                   error = function(e) character())
+  for (tok in toks) {
+    vocab <- .token_vocabulary(tok)
+    if (is.null(vocab) || !all(labels %in% vocab)) next
+    if (setequal(vocab, labels)) return(tok)
+    if (length(vocab) < best_n) { best <- tok; best_n <- length(vocab) }
   }
   best
+}
+
+# The labels of a token; NULL for no token or one the registry does not have.
+#' @noRd
+.token_vocabulary <- function(token) {
+  if (is.null(token) || length(token) != 1L || is.na(token)) return(NULL)
+  tryCatch(as.character(
+    timescales::get_calendar_token(as.character(token))$expand()$label),
+    error = function(e) NULL)
+}
+
+# The timeframe a token belongs to; NA for no token or an unregistered one.
+#' @noRd
+.token_timeframe <- function(token) {
+  if (is.null(token) || length(token) != 1L || is.na(token)) {
+    return(NA_character_)
+  }
+  tryCatch(as.character(
+    timescales::get_calendar_token(as.character(token))$timeframe)[1],
+    error = function(e) NA_character_)
+}
+
+#' The core timeframe a set of timeslice labels belongs to
+#'
+#' The timeframe of the token `.token_of_labels()` finds. `NA` when none does.
+#' @noRd
+.core_timeframe <- function(labels) {
+  .token_timeframe(.token_of_labels(labels))
 }

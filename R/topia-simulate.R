@@ -204,13 +204,14 @@
 # several months and is averaged over them, weighted by their length.
 #' @noRd
 .sim_reduce <- function(z, cal) {
-  tt <- as.data.frame(cal@timetable)
+  cal <- .upgrade_calendar(cal)
+  tt <- .calendar_labels(cal)
   if (!"HOUR" %in% names(tt)) {
     stop("topia_simulate(): calendar \"", cal@name, "\" has no HOUR frame, ",
          "so an hourly shape cannot be placed on it.", call. = FALSE)
   }
   hour <- as.integer(sub("^h", "", as.character(tt$HOUR)))
-  ts <- as.character(tt$timeslice)
+  ts <- .calendar_leaves(cal)
   if ("YDAY" %in% names(tt)) {
     yday <- as.integer(sub("^d", "", as.character(tt$YDAY)))
     month <- as.integer(format(as.Date(yday - 1, origin = "2019-01-01"), "%m"))

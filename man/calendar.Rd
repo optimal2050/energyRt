@@ -18,7 +18,9 @@ make_timetable(
 \item{warn}{logical, if TRUE, warning will be issued if \code{ANNUAL} level does not exists in the given structure. The level will be auto-created to complete the time-structure.}
 }
 \value{
-an data.frame with the specified structure.
+A data.frame in the layout a calendar stores: one column per
+timeframe holding the timeslice names of that timeframe, then \code{share} and
+\code{weight}. The finest timeframe column names the rows.
 }
 \description{
 Create timetable of time-timeslices from given structure as a list

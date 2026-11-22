@@ -32,7 +32,8 @@ rebuild_calendar <- function(cal) {
     year_start    = energyRt:::.year_start(cal),
     utc_offset_minutes = energyRt:::.utc_offset(cal),
     name          = if (length(cal@name)) cal@name else "",
-    desc          = if (length(cal@desc)) cal@desc else ""
+    desc          = if (length(cal@desc)) cal@desc else "",
+    tokens        = energyRt:::.calendar_tokens(cal)
   )
 }
 
@@ -113,8 +114,11 @@ rm(.y, .n)
 # never a runtime dependency; it sits in Suggests purely to document the
 # relationship. The bridge follows the canonical contract (timescales
 # tests/testthat/test-regressions.R): leaftable + ANNUAL root, timeframes
-# coarsest-first, then `timeslice`, then `share` LAST; year_fraction = the
-# leaftable's surviving sum(share). Rows are reordered CHRONOLOGICALLY
+# coarsest-first, then `timeslice` where the leaftable has one, then `share`
+# LAST; year_fraction = the leaftable's surviving sum(share). The leaftable is
+# taken in whichever layout the installed timescales writes -- labels per
+# timeframe plus `timeslice`, or timeslice names per timeframe -- since
+# newCalendar() reads both and stores the second. Rows are reordered CHRONOLOGICALLY
 # (member order per timeframe, coarsest-major): the timescales leaftable is
 # vocabulary-ordered -- hour-major for two-level designs -- while energyRt's
 # `next_in_year` follows row order.
@@ -140,8 +144,11 @@ rm(.y, .n)
 if (requireNamespace("timescales", quietly = TRUE)) {
   .ts_ver <- as.character(utils::packageVersion("timescales"))
 
-  ts_bridge <- function(cal, name, desc = "") {
-    lv  <- timescales::calendar_leaftable(cal)
+  # `tokens`: the token of each timeframe, for a sample whose labels fit
+  # several vocabularies; by default those the timescales calendar records,
+  # and failing that the ones newCalendar() reads off the labels.
+  ts_bridge <- function(cal, name, desc = "", tokens = NULL) {
+    lv  <- as.data.frame(timescales::calendar_leaftable(cal))
     tfs <- timescales::calendar_timeframes(cal)
     ord <- do.call(order, lapply(tfs, function(tf) {
       match(as.character(lv[[tf]]),
@@ -202,8 +209,13 @@ if (requireNamespace("timescales", quietly = TRUE)) {
     lv$share <- lv$share / cyc
     lv$weight <- cyc / yf
     tt <- data.table::as.data.table(
-      lv[, c("ANNUAL", tfs, "timeslice", "share", "weight")]
+      lv[, intersect(c("ANNUAL", tfs, "timeslice", "share", "weight"),
+                     names(lv))]
     )
+    if (is.null(tokens)) {
+      tokens <- tryCatch(as.list(summary(cal)$tokens),
+                         error = function(e) NULL)
+    }
     smry <- summary(cal)
     ys <- smry$year_start
     if (is.null(ys)) ys <- list(month = 1L, day = 1L)
@@ -211,7 +223,8 @@ if (requireNamespace("timescales", quietly = TRUE)) {
     if (is.null(uo)) uo <- 0L
     newCalendar(name = name, desc = desc, timetable = tt,
                 year_fraction = sum(lv$share),
-                year_start = ys, utc_offset_minutes = uo)
+                year_start = ys, utc_offset_minutes = uo,
+                tokens = tokens[intersect(names(tokens), tfs)])
   }
 
   .ts_cat <- timescales::calendar_catalog()
@@ -244,7 +257,8 @@ if (requireNamespace("timescales", quietly = TRUE)) {
                                 "MONTH", c("m01", "m02", "m03")),
     name = "m12_subset_q1",
     desc = paste0("m12 sampled to Jan-Mar; year_fraction = 90/365 ",
-                  "(timescales ", .ts_ver, ")")
+                  "(timescales ", .ts_ver, ")"),
+    tokens = calendars[["m12"]]@tokens
   )
 
   calendars[["d365_h24_1dps"]] <- ts_bridge(
@@ -253,19 +267,19 @@ if (requireNamespace("timescales", quietly = TRUE)) {
     name = "d365_h24_1dps",
     desc = paste0("d365_h24 sampled to one day per season (d015/d105/",
                   "d196/d288); year_fraction = the four days' share ",
-                  "(timescales ", .ts_ver, ")")
+                  "(timescales ", .ts_ver, ")"),
+    tokens = calendars[["d365_h24"]]@tokens
   )
 
   # Non-collision pins for the SKIPPED catalog ids: the shipped d365 /
   # d365_h24 entries are label-identical to the timescales designs, so
   # importing them would change nothing but the desc.
   stopifnot(
-    setequal(calendars$d365@timetable$timeslice,
-             timescales::calendar_leaftable(
-               timescales::calendar("d365"))$timeslice),
-    setequal(calendars$d365_h24@timetable$timeslice,
-             timescales::calendar_leaftable(
-               timescales::calendar("d365_h24"))$timeslice)
+    setequal(calendars$d365@timeframes$YDAY,
+             timescales::calendar_timeslices(timescales::calendar("d365"))),
+    setequal(calendars$d365_h24@timeframes$HOUR,
+             timescales::calendar_timeslices(
+               timescales::calendar("d365_h24")))
   )
 } else {
   # NON-DESTRUCTIVE fallback, mirroring the IDEEA block: carry the
@@ -302,7 +316,8 @@ if (requireNamespace("timescales", quietly = TRUE)) {
     desc = paste0("d365_h24 sampled to one day per month (",
                   paste(.days_1dpm, collapse = "/"),
                   "); year_fraction = the twelve days' share (timescales ",
-                  as.character(utils::packageVersion("timescales")), ")")
+                  as.character(utils::packageVersion("timescales")), ")"),
+    tokens = calendars[["d365_h24"]]@tokens
   )
 }
 
@@ -312,11 +327,13 @@ if (requireNamespace("timescales", quietly = TRUE)) {
 # d365_h24, so data keyed on d365_h24 fits unchanged; a commodity can then
 # balance by month. The sampled twin keeps the twelve days of d365_h24_1dpm.
 if (!is.null(calendars[["d365_h24"]])) {
+  # the timetable holds timeslice names: YDAY is the day, HOUR the day's hour
+  # (`d001_h00`), which stays the name of the hour under the month as well
   .tt <- as.data.frame(calendars[["d365_h24"]]@timetable)
   .doy <- as.integer(sub("^d", "", .tt$YDAY))
   .tt$MONTH <- sprintf("m%02d", as.integer(format(
     as.Date(.doy - 1, origin = "2025-01-01"), "%m")))
-  .tt <- .tt[, c("ANNUAL", "MONTH", "YDAY", "HOUR", "timeslice", "share")]
+  .tt <- .tt[, c("ANNUAL", "MONTH", "YDAY", "HOUR", "share")]
   calendars[["m12_d365_h24"]] <- newCalendar(
     name = "m12_d365_h24",
     desc = paste0("d365_h24 with months (28-31 days) above the days of the ",
@@ -331,7 +348,8 @@ if (!is.null(calendars[["d365_h24"]])) {
       desc = paste0("m12_d365_h24 sampled to the days of d365_h24_1dpm (",
                     paste(.days, collapse = "/"), ")"),
       timetable = data.table::as.data.table(.st),
-      year_fraction = sum(.st$share)
+      year_fraction = sum(.st$share),
+      tokens = calendars[["m12_d365_h24"]]@tokens
     )
   }
 }

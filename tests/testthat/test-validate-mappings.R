@@ -30,7 +30,10 @@
   ))
   if (scramble) {
     d <- as.data.frame(tt)
-    tt <- data.table::as.data.table(d[order(d$PART, d$SEASON), ])
+    # part-major rows: order by the label of the part, which the PART column
+    # carries after its season (`WIN_p1`)
+    tt <- data.table::as.data.table(
+      d[order(sub("^.*_", "", d$PART), d$SEASON), ])
   }
   newCalendar(timetable = tt,
               name = if (scramble) "vm_scrambled" else "vm_chrono")

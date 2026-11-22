@@ -45,7 +45,8 @@ tg_model <- function(dem = 50, react = NA_real_) {
       newSupply("SUP", commodity = "ELC", unit = "PJ",
                 supply = data.frame(region = c("R01", "R03"), cost = 1)),
       newDemand("DEM", commodity = "ELC",
-                demand = data.frame(region = "R08", timeslice = tt$timeslice,
+                demand = data.frame(region = "R08",
+                                    timeslice = tt[[cal@default_timeframe]],
                                     demand = dem * sh)),
       tg_corridor("TRD_ELC_W1__C1", "R01", "R08", 100, 0.99, react),
       tg_corridor("TRD_ELC_W2__C1", "R03", "R08", 20, 0.90, react)))) |>

@@ -93,7 +93,7 @@ test_that("a shipped sampled calendar reproduces the full objective", {
   # retired. Monthly rather than hourly: the hourly pair no longer ships.
   mk <- function(cal) {
     tt <- as.data.frame(cal@timetable)
-    sl <- tt$timeslice
+    sl <- tt[[cal@default_timeframe]]
     newModel("caldata",
       repo = newRepository("r",
         newCommodity("COA", timeframe = "ANNUAL"),

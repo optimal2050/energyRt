@@ -20,18 +20,16 @@ provinces in different places, and each assigns the codes so that a
 zone is one contiguous block on that picture. The finest geoframe is
 \code{province}, not \code{region}: energyRt uses \code{region} for a model's own
 spatial dimension, so a geoframe of that name would make
-\code{level = "region"} ambiguous. \code{province} is the atom key
-(\code{geoscales::geoscale_key(gs)}), and the province names are in
+\code{level = "region"} ambiguous. \code{province} is the leaf column
+(\code{geoscales::geoscale_leaf_column(gs)}), and the province names are in
 \code{geoscales::geoscale_labels(gs)}; zones and the nation have none.}
 \item{weather}{solar / wind / hydro capacity factors for the two
 calendars TOPIA runs on: a list with one table per calendar,
 \code{topia$weather$s4_h24} and \code{topia$weather$d365_h24}. Columns \code{dataset},
 \code{resource} (\code{WSOL}/\code{WWIN}/\code{WHYD}), \code{region}, \code{cluster} (the resource
 grade, \code{NA} where ungraded), \code{timeslice} and \code{wval} (capacity factor,
-0-1). \code{timeslice} is bound to the table's calendar and \code{region} to the
-hierarchy at \code{province} (\code{timescales::calendar_link()}), so a
-conversion given another calendar stops instead of matching the
-labels. \code{sample} carries the graded hourly series on \code{d365_h24} --
+0-1). \code{timeslice} holds the labels of the table's calendar and \code{region}
+the province codes. \code{sample} carries the graded hourly series on \code{d365_h24} --
 wind in \code{HI}/\code{MD}/\code{LO}, solar in \code{FL}/\code{TH} -- and \code{simulated} the small
 stand-in on \code{s4_h24}, whose \code{cluster} is \code{NA} throughout. A clustered
 technology therefore has no weather rows on \code{s4_h24}.}

@@ -33,7 +33,7 @@ readme_solver <- solver_options$mm_highs_barrier
 # so the time axis cannot be coarsened, and the map panel draws the full
 # island. The solve takes a few minutes; this driver is run by hand.
 topia_electricity <- topia$modules$electricity
-topia_calendar <- topia$modules$calendars$s4_h24
+topia_calendar <- upgrade_model_calendar(topia$modules$calendars$s4_h24)
 topia_horizon <- topia$modules$horizons$BY2025_50_by10
 
 # Keep storage visible in this compact demonstration. A 1 GW existing battery
@@ -244,11 +244,12 @@ storage_level <- aggregate(
   FUN = sum
 )
 # Season and hour come from the calendar, not from the label text: the
-# timetable names the season of every timeslice, and tsl2hour() reads the
-# hour off the calendar rather than off the string.
+# timetable names the season of every timeslice (its HOUR column), and
+# tsl2hour() reads the hour off the calendar rather than off the string.
 storage_level <- merge(
   x = storage_level,
-  y = topia_calendar@timetable[, c("timeslice", "SEASON")],
+  y = data.frame(timeslice = topia_calendar@timetable$HOUR,
+                 SEASON = topia_calendar@timetable$SEASON),
   by = "timeslice"
 )
 storage_level$hour <- timescales::tsl2hour(

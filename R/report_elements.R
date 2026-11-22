@@ -485,10 +485,13 @@ NULL
 }
 
 #' @noRd
+# Timeslices per timeframe, counted off `@timeframes` so that a calendar saved
+# with the earlier per-label counts in `@timeslices_in_frame` reports the same.
 .calendar_frames_df <- function(cal) {
-  if (length(cal@timeslices_in_frame) == 0) return(NULL)
-  data.frame(timeframe = names(cal@timeslices_in_frame),
-             timeslices = as.integer(cal@timeslices_in_frame),
+  n <- .timeslices_in_frame(cal@timeframes)
+  if (length(n) == 0) return(NULL)
+  data.frame(timeframe = names(n),
+             timeslices = as.integer(n),
              stringsAsFactors = FALSE)
 }
 
@@ -512,7 +515,7 @@ NULL
       nrow(cl@timeslice_share), error = function(e) NA_integer_),
       integer(1))),
     timeframes = unname(vapply(yc, function(cl) tryCatch(
-      paste(names(cl@timeslices_in_frame), collapse = ", "),
+      paste(names(cl@timeframes), collapse = ", "),
       error = function(e) NA_character_), character(1))),
     source = ifelse(unname(nm) == dflt, "model", "own"),
     stringsAsFactors = FALSE)

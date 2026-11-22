@@ -13,7 +13,7 @@
 wx_model <- function(name, af_lo = NULL) {
   cal <- newCalendar(timetable = make_timetable(struct = list(ANNUAL = "ANNUAL", HOUR = sprintf("h%02d", 0:3))),
                      name = paste0("cal_", name))
-  hrs <- cal@timetable$timeslice
+  hrs <- cal@timetable[[cal@default_timeframe]]
   W <- newWeather("W1", timeframe = "HOUR", region = "R1",
                   weather = data.frame(region = "R1", timeslice = hrs, wval = c(0.2, 0.9, 0.5, 0.1)))
   WIND <- newTechnology("WIND", output = list(comm = "ELC"), region = "R1", cap2act = 1,
