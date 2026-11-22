@@ -139,7 +139,8 @@ test_that("the technology prototype carries the constructor's defaults", {
   sproto <- new("storage")
   sctor <- newStorage("CC_S", commodity = "CC_C")
   expect_equal(sproto@optimizeRetirement, sctor@optimizeRetirement)
-  expect_equal(sproto@fullYear, sctor@fullYear)
+  expect_equal(sproto@cycle, sctor@cycle)
+  expect_identical(sproto@cycle, "ANNUAL")
 })
 
 test_that("no scalar slot of technology or storage disagrees unnoticed", {

@@ -874,6 +874,12 @@ setMethod(
           class_col = "tech"
           # par_name = p$name,
         )
+        # a column declared in hours feeds a parameter that is a fraction of
+        # the year
+        if (p$name %in% .HOUR_DECLARED_PARAMS && NROW(dat) > 0 &&
+            !is.null(dat[["value"]])) {
+          dat[["value"]] <- .declared_to_param(p$name, dat[["value"]])
+        }
         scen <- update_parameter(scen, p$name, dat)
       }
     }

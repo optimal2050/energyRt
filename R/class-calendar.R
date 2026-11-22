@@ -12,36 +12,60 @@
 #' column per timeframe. Each timeframe column holds the name of the timeslice
 #' the row belongs to at that timeframe, the same names as in `timeframes`:
 #' for months above hours a row reads `ANNUAL = "ANNUAL"`, `MONTH = "m01"`,
-#' `DAYHOUR = "m01_h00"`. The finest timeframe column names the rows, so there is
-#' no separate `timeslice` column. `share` and `weight` follow.
+#' `HOUR = "m01_h00"`. The finest timeframe column names the rows, so there is
+#' no separate `timeslice` column. Three numbers follow:
+#'
+#' * `share`: the length of ONE UNIT of the timeslice's timeframe, as a
+#'   fraction of the year. For a timeslice counted in hours it is one hour,
+#'   1/8760; for a month, a season, a day it is that timeslice's own length.
+#' * `width`: how long the timeslice is on the time axis, in those units. 1
+#'   by default; any value above zero.
+#' * `weight`: how many times the timeslice repeats in the year, which is
+#'   also the multiplicity of a sample. 1 by default (1 / `year_fraction` for
+#'   a calendar that enumerates part of the year). Zero leaves the timeslice
+#'   out; a negative weight is refused.
+#'
+#' The hours a timeslice stands for are `share` x `width` x `weight` x 8760,
+#' and one step of the model is `share` x `width`: that product is what the
+#' model takes as the length of the timeslice (`pTimesliceShare`), with the
+#' weight beside it (`pTimesliceWeight`). Over the timeslices of positive
+#' weight `share` x `width` x `weight` sums to 1.
+#'
+#' `units` declares, per timeframe, the length of one unit in hours
+#' (`list(HOUR = 1)`). A timeframe that is listed is counted in those units:
+#' the share of each of its timeslices is the unit. A timeframe that is not
+#' listed is its own unit: the share is the length of the timeslice. A
+#' timeframe named `HOUR` is in hours whether it is listed or not, so the
+#' share of an `HOUR` timeslice is one hour of the year in every calendar;
+#' its width may be above 1.
+#'
+#' A full hourly calendar (`d365_h24`) holds every hour with weight 1. A
+#' sample of it (`d365_h24_1dps`) keeps real hours and scales them to the year
+#' with `weight`. An averaged calendar (`s4_h24`) holds the hours of an
+#' average day, each one hour with the days it stands for in `weight`.
+#' `s4_hp3` cuts the day into blocks of hours: `HOUR` timeslices with the
+#' share of one hour, the hours of a block in
+#' `width` and the days of the season in `weight`. The numbers do not tell an
+#' averaged calendar from a sample: a sample records the calendar it was drawn
+#' from in `misc$sample_of` (the `name` and `id` of the source, and the source
+#' `calendar` itself only when it is not one of the shipped [calendars]), or
+#' holds timeslices of zero weight. A calendar with neither covers the year
+#' and has no gaps.
 #'
 #' The label of a timeslice inside its parent (`h00` for `m01_h00`) is not
 #' stored. It is the timeslice name without the leading part shared with the
 #' parent's name, and `tokens` records which `timescales` vocabulary the labels
 #' of a timeframe come from.
 #'
-#' Hours of the day are held under one of two timeframe names. `HOUR` is a
-#' real hour, 1/8760 of the year: it exists in a full hourly calendar
-#' (`d365_h24`) and in a sample of one (`d365_h24_1dps`), where each kept hour
-#' keeps that share, `weight` says how many hours it stands for and
-#' `year_fraction` is below 1. `DAYHOUR` is the hour of a typical day, under a
-#' season, a month, a weekday or a week (`s4_h24`): a coarse timeframe whose
-#' members carry the share of the whole block of hours they stand for, with
-#' weight 1 and `year_fraction` 1. See [newCalendar()].
-#'
-#' A sampled calendar records the calendar it was drawn from in
-#' `misc$sample_of`: the `name` and `id` of the source, and the source `calendar`
-#' itself only when it is not one of the shipped [calendars].
-#'
-#' A calendar saved by an earlier version, with labels in the timeframe columns
-#' and a `timeslice` column, or with the hours of a typical day under `HOUR`,
-#' is brought to this form by [upgrade_model_calendar()].
+#' A calendar saved by an earlier version is brought to this form by
+#' [upgrade_model_calendar()].
 #'
 #' @md
 #' @slot name `r get_slot_doc("calendar", "name")`
 #' @slot desc `r get_slot_doc("calendar", "desc")`
 #' @slot timeframes `r get_slot_doc("calendar", "timeframes")`
 #' @slot tokens `r get_slot_doc("calendar", "tokens")`
+#' @slot units `r get_slot_doc("calendar", "units")`
 #' @slot year_fraction `r get_slot_doc("calendar", "year_fraction")`
 #' @slot year_start `r get_slot_doc("calendar", "year_start")`
 #' @slot utc_offset_minutes `r get_slot_doc("calendar", "utc_offset_minutes")`
@@ -65,6 +89,7 @@ setClass("calendar",
     desc = "character",
     timeframes = "list",
     tokens = "list",
+    units = "list",
     year_fraction = "numeric",
     year_start = "list",
     utc_offset_minutes = "integer",
@@ -84,6 +109,7 @@ setClass("calendar",
     desc = character(),
     timeframes = list(), # Timeslices set by level
     tokens = list(), # timescales token by timeframe
+    units = list(), # hours of one unit, by timeframe
     year_fraction = as.numeric(1),
     year_start = list(month = 1L, day = 1L),
     utc_offset_minutes = 0L,
@@ -133,8 +159,8 @@ setMethod("initialize", "calendar", function(.Object, ...) {
 #' @param year_fraction `r get_slot_doc("calendar", "year_fraction")`
 #'
 #' @return A data.frame in the layout a calendar stores: one column per
-#'   timeframe holding the timeslice names of that timeframe, then `share` and
-#'   `weight`. The finest timeframe column names the rows.
+#'   timeframe holding the timeslice names of that timeframe, then `share`,
+#'   `weight` and `width` (1). The finest timeframe column names the rows.
 #' @order 2
 #' @export
 #' @rdname calendar
@@ -200,12 +226,10 @@ make_timetable <- function(struct = list(ANNUAL = "ANNUAL"),
   x <- select(dtf, if_else(ncol(dtf) > 2, 2, 1):share, -share) |>
     tidyr::unite(timeslice)
   dtf <- mutate(dtf, timeslice = x$timeslice, .before = "share")
-  # the hours of a typical day are the timeframe DAYHOUR
-  dtf <- .name_hour_timeframe(dtf)$timetable
   .check_timetable(dtf, year_fraction = year_fraction) # check validity
   dtf <- dplyr::arrange(dtf, across(1:timeslice))
   dtf$weight <- 1./year_fraction
-  .timetable_nested(dtf)
+  .timetable_width(.timetable_nested(dtf))
 }
 
 
@@ -223,10 +247,13 @@ make_timetable <- function(struct = list(ANNUAL = "ANNUAL"),
 #' @param default_timeframe `r get_slot_doc("calendar", "default_timeframe")`
 #' @param misc `r get_slot_doc("calendar", "misc")`
 #' @param tokens optional named list or character vector giving the
-#'   `timescales` token of timeframes, e.g. `c(MONTH = "m12", DAYHOUR = "h24")`.
+#'   `timescales` token of timeframes, e.g. `c(MONTH = "m12", HOUR = "h24")`.
 #'   By default the token of each timeframe is read off its labels: the token
 #'   whose vocabulary equals them, else the smallest one that contains them.
 #'   Worth giving for a sample, whose labels fit several vocabularies.
+#' @param units optional named list or numeric vector: the length of one unit
+#'   of a timeframe in hours, e.g. `list(HOUR = 1, MONTH = 1)`. See the
+#'   section Units and HOUR.
 #' @param ... ignored
 #'
 #' @rdname newCalendar
@@ -250,42 +277,59 @@ make_timetable <- function(struct = list(ANNUAL = "ANNUAL"),
 #' The `timetable` argument is accepted in two layouts, and the calendar
 #' stores the first:
 #' * timeslice names: each timeframe column holds the name of the timeslice of
-#'   the row at that timeframe (`MONTH = "m01"`, `DAYHOUR = "m01_h00"`), and the
+#'   the row at that timeframe (`MONTH = "m01"`, `HOUR = "m01_h00"`), and the
 #'   finest timeframe column names the rows. This is what [make_timetable()]
 #'   returns and what `@timetable` holds.
 #' * labels: each timeframe column holds the label of the row inside its
-#'   parent (`MONTH = "m01"`, `DAYHOUR = "h00"`, repeated under every month), with
+#'   parent (`MONTH = "m01"`, `HOUR = "h00"`, repeated under every month), with
 #'   an optional `timeslice` column naming the timeslices of the lowest level.
 #'   The timeslice names are composed from the labels and the `timeslice`
 #'   column is dropped.
 #'
-#' @section HOUR and DAYHOUR:
-#' A timeframe named `HOUR` holds real hours: each member is one hour of the
-#' year, share 1/8760 (1/8784 in a year of 366 days). That is the case in a
-#' full hourly calendar, days of the year above 24 hours, and in a sample of
-#' one, built with [sample_calendar()] or with `year_fraction` below 1: a
-#' sampled hour keeps the share of one hour and `weight` annualises it.
+#' @section Share, width and weight:
+#' Three numbers describe a row of the timetable.
 #'
-#' The hours of a typical day, the 24 hours under a season, a month, a weekday
-#' or a week, are the timeframe `DAYHOUR`. Such a calendar is coarse: each
-#' member stands for that hour on every day of its parent, its share is that
-#' whole block of hours (the first hour of a 90-day winter holds 90/8760),
-#' every weight is 1 and the calendar covers the year. Per-timeslice data on
-#' it (demand, supply bounds) covers the block. Anything that carries state
-#' from one timeslice to the next steps a block at a time, so storage is not
-#' sized correctly on a `DAYHOUR` calendar and [interpolate_model()] warns
-#' when a model with storage or ramp limits is built on one; a sample of an
-#' hourly calendar serves that case.
+#' * `share`: the length of ONE UNIT of the timeslice's timeframe, as a
+#'   fraction of the year. For a timeslice counted in hours it is one hour,
+#'   1/8760; for a month, a season, a day it is that timeslice's own length.
+#' * `width`: how long the timeslice is on the time axis, in those units. 1
+#'   by default; any value above zero.
+#' * `weight`: how many times the timeslice repeats in the year, which is
+#'   also the multiplicity of a sample. 1 by default (1 / `year_fraction` for
+#'   a calendar that enumerates part of the year). Zero leaves the timeslice
+#'   out; a negative weight is refused.
 #'
-#' The name is stated as the name of the timeframe: the name of the list
-#' element in [make_timetable()] or of the timetable column,
-#' `make_timetable(list(SEASON = c("WIN", "SUM"), DAYHOUR = c("h00", "h12")))`.
-#' A timeframe named `HOUR` whose members are not real hours is renamed
-#' `DAYHOUR`, with a message, when its labels are those of an hourly token
-#' (`h00`..`h23`) or `tokens` gives it one; with any other labels it is
-#' refused, and takes the name `DAYHOUR` or a name that claims no length.
-#' Objects are declared at the timeframe the calendar holds:
-#' `newCommodity("ELC", timeframe = "DAYHOUR")` on a typical-day calendar.
+#' The hours a timeslice stands for are `share` x `width` x `weight` x 8760,
+#' and one step of the model is `share` x `width`: that product is what the
+#' model takes as the length of the timeslice (`pTimesliceShare`), with the
+#' weight beside it (`pTimesliceWeight`). Over the timeslices of positive
+#' weight `share` x `width` x `weight` sums to 1.
+#'
+#' A month is `share = 744/8760, width = 1`, or `share = 1/8760, width = 744`
+#' with `units = list(MONTH = 1)`: the two are the same timeslice for the
+#' model. When `weight` is absent it is 1 / `year_fraction`; declared weights
+#' that do not annualise are scaled, with a warning. A calendar whose
+#' timetable holds timeslices of zero weight is used as the sample that keeps
+#' the others (see [sample_calendar()]): data declared on the timeslices left
+#' out is accepted and ignored.
+#'
+#' @section Units and HOUR:
+#' `units` gives the length of one unit of a timeframe in hours. The share of
+#' every timeslice of a finest timeframe that is listed must be that unit; a
+#' share that is not is an error naming the timeslices. A timeframe named
+#' `HOUR` always has the unit of one hour: the share of each of its
+#' timeslices is one hour of the year, 1/8760 (1/8784 in a year of 366 days),
+#' in a full hourly calendar, in a sample of one and in an averaged calendar
+#' alike. Its width may be above 1: a block of hours is an `HOUR` timeslice
+#' several hours wide. The hours of an average day are declared with the
+#' one-hour share and the days they stand for in `weight`, a block of hours
+#' with its hours in `width` as well:
+#' `data.frame(SEASON = "WIN", HOUR = "h00", share = 1/8760, weight = 90)`,
+#' `data.frame(SEASON = "WIN", HOUR = "DAY", share = 1/8760, width = 11, weight = 90)`.
+#' [make_timetable()] divides the year among the timeslices it is given, so
+#' it does not build such a table; a timeframe named `HOUR` whose timeslices
+#' it would give a longer share is refused. An hour of the day is read off an
+#' `HOUR` timeslice only where it is 1 wide.
 #'
 #' \describe{
 #'   \item{ANNUAL}{character, annual, the top level of timeframes}
@@ -293,8 +337,9 @@ make_timetable <- function(struct = list(ANNUAL = "ANNUAL"),
 #'   \item{TIMEFRAME3}{character, (optional) second subannual level of timeframes}
 #'   \item{...}{character, (optional) further subannual levels of timeframes}
 #'   \item{timeslice}{character, (optional, labels layout only) names of the timeslices of the lowest level of timeframes, used when they name every row uniquely. If not specified, they are composed with the formula: `{TIMESLICE2}_{TIMESLICE3}...`}
-#'   \item{share}{numeric, the share of the year the row covers}
-#'   \item{weight}{numeric, (optional) the number of times the row recurs in the year, see `year_fraction`}
+#'   \item{share}{numeric, the length of one unit of the row's timeframe as a fraction of the year}
+#'   \item{weight}{numeric, (optional) the number of times the row repeats in the year; zero leaves it out}
+#'   \item{width}{numeric, (optional) the length of the row in units of its timeframe, 1 by default}
 #' }
 #'
 #' @order 1
@@ -314,12 +359,13 @@ newCalendar <- function(
       pTimesliceWeight = NULL
     ),
     tokens = NULL,
+    units = NULL,
     ...) {
   .new_calendar(name = name, desc = desc, timetable = timetable,
                 year_fraction = year_fraction, year_start = year_start,
                 utc_offset_minutes = utc_offset_minutes,
                 default_timeframe = default_timeframe, misc = misc,
-                tokens = tokens, ...)
+                tokens = tokens, units = units, ...)
 }
 
 # The body of newCalendar(). `hour_check = FALSE` is for a sample of a
@@ -329,20 +375,15 @@ newCalendar <- function(
                           year_start = list(month = 1L, day = 1L),
                           utc_offset_minutes = 0L, default_timeframe = NULL,
                           misc = list(pTimesliceWeight = NULL),
-                          tokens = NULL, hour_check = TRUE, ...) {
+                          tokens = NULL, hour_check = TRUE, units = NULL,
+                          ...) {
   if (is.data.frame(timetable)) {
     colnames(timetable) <- .rename_slice_compat(colnames(timetable),
                                                 "timetable")
-    if (isTRUE(hour_check)) {
-      # the hours of a typical day are the timeframe DAYHOUR
-      nh <- .name_hour_timeframe(timetable, tokens)
-      timetable <- nh$timetable
-      tokens <- nh$tokens
-    }
   }
   obj <- .init_calendar(timetable = timetable, year_fraction = year_fraction,
                         tokens = .check_tokens(tokens, timetable),
-                        hour_check = hour_check)
+                        hour_check = hour_check, units = units)
   arg <- list(...)
   arg$name <- name
   arg$desc <- desc
@@ -457,7 +498,19 @@ setMethod("print", "calendar", function(x, ...) {
     ))
     paste(y, collapse = ", ")
   })
-
+  un <- .calendar_units(x)
+  if (length(un)) {
+    cat("units: ", paste0(names(un), " = ", format(unlist(un)), " h",
+                          collapse = ", "), "\n", sep = "")
+  }
+  w <- x@timetable[["width"]]
+  if (is.numeric(w) && length(w) && any(abs(w - 1) > .WIDTH_TOL)) {
+    fr <- .calendar_frames(x)
+    u <- .timeframe_unit(un, fr[length(fr)])
+    cat("width: ", paste(unique(signif(range(w), 6)), collapse = " to "),
+        if (is.null(u)) " x share" else paste0(" x ", format(u), " h"),
+        "\n", sep = "")
+  }
 })
 
 
@@ -493,10 +546,176 @@ setMethod("print", "calendar", function(x, ...) {
 }
 
 # Columns of a timetable that are not timeframes.
-.TIMETABLE_RESERVED <- c("timeslice", "share", "weight", "year")
+.TIMETABLE_RESERVED <- c("timeslice", "share", "weight", "width", "year")
 
 # Timeframe columns of a timetable, coarsest first.
 .timetable_frames <- function(tt) setdiff(names(tt), .TIMETABLE_RESERVED)
+
+# Share, width, weight ####
+# One row of a timetable is a timeslice of the finest timeframe, and three
+# numbers describe it.
+#   share   the length of ONE UNIT of its timeframe, as a fraction of the
+#           year: one hour for a timeslice counted in hours, the timeslice's
+#           own length for a month, a season, a day.
+#   width   how long the timeslice is on the time axis, in those units.
+#   weight  how many times the timeslice repeats in the year, which is also
+#           the multiplicity of a sample; zero leaves the timeslice out.
+# The hours a timeslice stands for are share x width x weight x the hours of
+# the year, and one step of the model is share x width.
+.YEAR_HOURS <- 8760
+
+# The hours of the model year: the one place a year of another length would
+# state it. `cal` is the calendar asked about.
+.year_hours <- function(cal = NULL) .YEAR_HOURS
+
+# Relative tolerance of the comparisons of widths and units.
+.WIDTH_TOL <- 1e-9
+
+# Declared in hours ####
+# `rampup` / `rampdown` of `technology@af` are declared in hours: the time a
+# technology needs to go from zero to full output, and back. The model
+# parameters hold the same time as a fraction of the year, the scale of
+# `pTimesliceShare`, on which the ramp equations compare it with a step.
+.HOUR_DECLARED_PARAMS <- c("pTechRampUp", "pTechRampDown")
+
+# Values of a slot column on the scale of the parameter they feed: hours over
+# the hours of the year for the parameters above, unchanged for every other.
+# `Inf` and `NA` stay as they are.
+.declared_to_param <- function(pname, value, cal = NULL) {
+  if (!length(pname) || !pname[1L] %in% .HOUR_DECLARED_PARAMS) return(value)
+  value / .year_hours(cal)
+}
+
+# A timetable with the `width` column in place, after `weight`: the declared
+# widths, and 1 where the column is absent or a row holds NA.
+.timetable_width <- function(tt, frames = .timetable_frames(tt)) {
+  if (!is.data.frame(tt) || is.null(tt[["share"]])) return(tt)
+  w <- tt[["width"]]
+  if (is.null(w)) {
+    w <- rep(1, nrow(tt))
+  } else if (is.numeric(w)) {
+    w <- as.numeric(w)
+    w[is.na(w)] <- 1
+  }
+  nm <- setdiff(names(tt), "width")
+  i <- match("weight", nm)
+  ord <- append(nm, "width", after = if (is.na(i)) length(nm) else i)
+  if (data.table::is.data.table(tt)) {
+    tt <- data.table::copy(tt)
+    data.table::set(tt, j = "width", value = w)
+    return(tt[, ord, with = FALSE])
+  }
+  tt[["width"]] <- w
+  tt[, ord, drop = FALSE]
+}
+
+# The rule on `width`: numeric, finite and above zero. `sl` names the rows in
+# the message.
+.check_width <- function(width, sl = NULL) {
+  if (!is.numeric(width)) {
+    stop("The time-timeslices `width` column must be numeric, got ",
+         class(width)[1], call. = FALSE)
+  }
+  bad <- !is.finite(width) | width <= 0
+  if (any(bad)) {
+    i <- which(bad)[1L]
+    stop("timeslice `width` is the length of the timeslice in units of its ",
+         "timeframe: a finite number above zero. ", sum(bad),
+         " timeslice(s) break the rule, e.g. ",
+         if (is.null(sl)) paste("row", i) else paste0('"', sl[i], '"'),
+         ": width ", format(width[i]), ".", call. = FALSE)
+  }
+  invisible(TRUE)
+}
+
+# The step of every timetable row: share x width, the length of the
+# timeslice as a fraction of the year. A table without `width` has it at 1.
+.timetable_step <- function(tt) {
+  w <- tt[["width"]]
+  as.numeric(tt[["share"]]) * (if (is.numeric(w)) ifelse(is.na(w), 1, w) else 1)
+}
+
+# Units ####
+# `@units` declares, per timeframe, the length of one unit in hours
+# (`list(HOUR = 1)`). A timeframe that is listed is counted in
+# those units: the share of each of its timeslices is the unit and `width`
+# counts the units. A timeframe that is not listed is its own unit: the share
+# is the length of the timeslice. A timeframe named `HOUR` has the unit of
+# one hour whether it is listed or not.
+
+# `@units` of a calendar; empty for an object saved before the slot existed.
+.calendar_units <- function(cal) {
+  if (methods::.hasSlot(cal, "units")) cal@units else list()
+}
+
+# The `units` argument as a named list of hours, with `HOUR = 1` for a
+# timetable that has the timeframe.
+.check_units <- function(units, frames = character()) {
+  units <- if (is.null(units)) list() else as.list(units)
+  if (length(units)) {
+    ok <- !is.null(names(units)) && all(nzchar(names(units))) &&
+      !anyDuplicated(names(units)) &&
+      all(vapply(units, function(u) {
+        is.numeric(u) && length(u) == 1L && is.finite(u) && u > 0
+      }, logical(1)))
+    if (!ok) {
+      stop("`units` must be a named list or numeric vector with the length ",
+           "of one unit of a timeframe in hours, e.g. ",
+           "list(HOUR = 1, MONTH = 1).", call. = FALSE)
+    }
+    bad <- setdiff(names(units), frames)
+    if (length(frames) && length(bad)) {
+      stop("`units` names timeframe(s) the timetable does not have: ",
+           paste(bad, collapse = ", "), call. = FALSE)
+    }
+    units <- lapply(units, as.numeric)
+  }
+  if ("HOUR" %in% frames) {
+    if (!is.null(units[["HOUR"]]) &&
+        abs(units[["HOUR"]] - 1) > .WIDTH_TOL) {
+      stop("the unit of a timeframe named `HOUR` is one hour; `units` ",
+           "declares ", format(units[["HOUR"]]), ".", call. = FALSE)
+    }
+    units[["HOUR"]] <- 1
+  }
+  units[intersect(c(frames, names(units)), names(units))]
+}
+
+# The unit of a timeframe in hours, or NULL when it is its own unit.
+.timeframe_unit <- function(units, frame) {
+  if (identical(frame, "HOUR")) return(1)
+  u <- if (is.null(units)) NULL else as.list(units)[[frame]]
+  if (is.null(u)) NULL else as.numeric(u)
+}
+
+# The share of every row of a timetable whose finest timeframe is counted in
+# units must be that unit: `unit / (24 x D)` of the year, for one day count
+# `D` of `.YEAR_DAYS`. `sl` names the rows in the message.
+.check_unit_share <- function(tt, frames, units, sl = NULL) {
+  if (!length(frames)) return(invisible(TRUE))
+  f <- frames[length(frames)]
+  u <- .timeframe_unit(units, f)
+  if (is.null(u) || is.null(tt[["share"]])) return(invisible(TRUE))
+  sh <- suppressWarnings(as.numeric(tt[["share"]]))
+  if (.is_year_hour(sh / u)) return(invisible(TRUE))
+  bad <- is.na(sh) | abs(sh * .year_hours() / u - 1) > 1e-4
+  if (!any(bad)) bad[] <- TRUE
+  i <- which(bad)[1L]
+  stop("timeframe `", f, "` is counted in units of ", format(u),
+       " hour(s): the `share` of each of its timeslices is that unit, ",
+       format(u), "/", .year_hours(), " of the year, with the length of ",
+       "the timeslice in `width` and its repetition in `weight`. ", sum(bad),
+       " timeslice(s) differ, e.g. ",
+       if (is.null(sl)) paste("row", i) else paste0('"', sl[i], '"'),
+       " with a share of ", signif(sh[i] * .year_hours(), 6), " hours.",
+       if (identical(f, "HOUR")) {
+         paste0(" The share of an `HOUR` timeslice is always one hour: an ",
+                "hour of an average day is written with a one-hour share ",
+                "and the days it stands for in `weight`, a block of hours ",
+                "with a one-hour share, its hours in `width` and its days ",
+                "in `weight`.")
+       } else "", call. = FALSE)
+}
 
 # Timeframes of a calendar that its timetable carries, coarsest first.
 .calendar_frames <- function(cal) {
@@ -624,16 +843,40 @@ setMethod("print", "calendar", function(x, ...) {
 # labels one (labels per timeframe, optional `timeslice`). The level rules are
 # stated on the labels, which `.timetable_labels()` gives for either.
 #
-# A timeframe named `HOUR` must hold real hours (see "HOUR and DAYHOUR"
-# below); the test is on the shares alone, so a sample of an hourly calendar
-# passes whatever its weights. `hour_check = FALSE` is for a sample built from
-# a calendar that already passed: a draw with replacement scales the share of
-# a repeated hour.
-.check_timetable <- function(dtf, year_fraction = 1, hour_check = TRUE) {
+# A finest timeframe counted in units (see "Units" above; `HOUR` always is)
+# must hold one unit per share. The test is on the shares alone, so a sample
+# of an hourly calendar and an averaged calendar pass whatever their weights.
+# `hour_check = FALSE` leaves the test out.
+.check_timetable <- function(dtf, year_fraction = 1, hour_check = TRUE,
+                             units = NULL) {
   dtf <- as.data.frame(dtf)
-  w <- dtf[["weight"]] # checked after the shares, at the end
-  dtf <- dtf[, setdiff(names(dtf), "weight"), drop = FALSE]
+  w <- dtf[["weight"]]
+  wd <- dtf[["width"]]
+  dtf <- dtf[, setdiff(names(dtf), c("weight", "width")), drop = FALSE]
   sl <- .timetable_leaves(dtf, setdiff(names(dtf), c("timeslice", "share")))
+  # Both are absent on the `make_timetable()` path, which validates before
+  # filling them.
+  if (!is.null(wd)) .check_width(wd, sl)
+  if (!is.null(w)) {
+    if (!is.numeric(w)) {
+      stop("The time-timeslices `weight` column must be numeric, got ",
+           class(w)[1])
+    }
+    jj <- !is.finite(w) | w < 0
+    if (any(jj)) {
+      stop(paste('timeslice `weight` must be finite and not negative, check: "',
+        paste(sl[jj], collapse = '", "'), '"',
+        sep = ""
+      ))
+    }
+    if (!any(w > 0)) {
+      stop("every timeslice `weight` is zero: a zero weight leaves a ",
+           "timeslice out, and nothing is left.", call. = FALSE)
+    }
+  }
+  # the step of a row, and the rows that are in (a zero weight leaves one out)
+  step <- dtf$share * (if (is.null(wd)) 1 else wd)
+  on <- if (is.null(w)) rep(TRUE, nrow(dtf)) else w > 0
   dtf <- dtf[, setdiff(names(dtf), "timeslice"), drop = FALSE]
   if (ncol(dtf) < 2) {
     stop("time-timeslices data.table must have more than one columns")
@@ -671,16 +914,14 @@ setMethod("print", "calendar", function(x, ...) {
     ))
   }
   # Check sum == year_fraction
-  if (round(sum(dtf$share) - year_fraction, 7) != 0) {
+  if (round(sum(step[on]) - year_fraction, 7) != 0) {
     stop(
-      "Sum of timeslice shares must be equal to the given year_fraction = ",
-      year_fraction, ", check: ", sum(dtf$share)
+      "Sum of timeslice shares (share x width) must be equal to the given ",
+      "year_fraction = ", year_fraction, ", check: ", sum(step[on])
     )
   }
-  # HOUR is a real hour
-  if (isTRUE(hour_check) && .hour_is_not_real(dtf, names(lab))) {
-    .stop_hour_not_real(dtf, names(lab))
-  }
+  # a timeframe counted in units holds one unit per share; HOUR is an hour
+  if (isTRUE(hour_check)) .check_unit_share(dtf, names(lab), units, sl)
   # full year
   ll <- do.call(paste, c(unname(as.list(lab)), sep = "."))
   if (anyDuplicated(ll)) {
@@ -689,27 +930,14 @@ setMethod("print", "calendar", function(x, ...) {
       sep = ""
     ))
   }
-  # `weight` annualises a sample: `share * weight` sums to a full year whatever
-  # `year_fraction` is. A non-annualising sum only WARNS, naming the factor:
-  # `.complete_calendar()` normalises the weights it derives
-  # (`wh / sum(wh * sh)`), so the calendar is right either way and a declared
-  # weight is never discarded -- representative periods carry weights that
-  # cannot be derived from `share`. Zero, negative and non-finite ARE refused:
-  # they reach `@timeslice_share` as Inf / NaN.
-  # Absent on the `make_timetable()` path, which validates before filling it.
+  # `weight` annualises: `share * width * weight` sums to a full year over the
+  # rows that are in, whatever `year_fraction` is. A non-annualising sum only
+  # WARNS, naming the factor: `.complete_calendar()` normalises the weights it
+  # derives (`wh / sum(wh * sh)`), so the calendar is right either way and a
+  # declared weight is never discarded -- the days an average day stands for
+  # cannot be derived from `share`.
   if (!is.null(w)) {
-    if (!is.numeric(w)) {
-      stop("The time-timeslices `weight` column must be numeric, got ",
-           class(w)[1])
-    }
-    jj <- !is.finite(w) | w <= 0
-    if (any(jj)) {
-      stop(paste('timeslice `weight` must be finite and positive, check: "',
-        paste(sl[jj], collapse = '", "'), '"',
-        sep = ""
-      ))
-    }
-    sw <- sum(dtf$share * w)
+    sw <- sum(step * w)
     if (round(sw - 1, 7) != 0) {
       warning("Timeslice `share * weight` sums to ", signif(sw, 6),
               ", not 1: the declared weights are normalised (divided by ",
@@ -832,30 +1060,39 @@ setMethod("print", "calendar", function(x, ...) {
   as.data.table(dtf)
 }
 
-# HOUR and DAYHOUR ####
-# Both timeframes hold hours of the day. `HOUR` is a real hour, one dated hour
-# of the year: 1/8760 of a 365-day year. It exists in a full hourly calendar
-# and in a sample of one, where every kept hour keeps that share, `weight`
-# says how many hours it stands for and `year_fraction` is below 1. `DAYHOUR`
-# is the hour of a typical day: a member that stands for that hour on every
-# day of its parent (a season, a month, a weekday, a week), so its share is
-# the whole block of hours and its weight is 1. A calendar with `DAYHOUR` is a
-# coarse calendar that covers the year.
-.HOUR_TIMEFRAMES <- c("HOUR", "DAYHOUR")
+# HOUR ####
+# The unit of a timeframe named `HOUR` is one hour in every calendar: each of
+# its timeslices has the SHARE of one hour, 1/8760 of a 365-day year. Its
+# width may be above 1: a block of hours (`WIN_DAY`, 11 hours wide) is an
+# `HOUR` timeslice too. Single hours are those of width 1: in a full hourly
+# calendar, in a sample of one (the kept hours carry the multiplicity in
+# `weight`) and in an average-day calendar (each hour carries in `weight` the
+# days it stands for). The numbers do not tell a sample from an average day:
+# a sample is known by the source it records, or by rows of zero weight.
+.HOUR_TIMEFRAMES <- "HOUR"
+
+# Whether the timeframe `HOUR` of a calendar holds blocks of hours rather
+# than single hours: it is the finest timeframe and a timeslice is not 1
+# wide. An hour of the day can be read off a single hour only.
+.hour_blocks <- function(cal) {
+  fr <- .calendar_frames(cal)
+  if (!length(fr) || !identical(fr[length(fr)], "HOUR")) return(FALSE)
+  w <- cal@timetable[["width"]]
+  is.numeric(w) && any(abs(w - 1) > .WIDTH_TOL)
+}
 
 # Day counts a year of dated days can have.
 .YEAR_DAYS <- 360:366
 
-# The hour-of-day timeframe a set of timeframe names holds, `HOUR` first; NA
-# when it holds neither.
+# The hour-of-day timeframe a set of timeframe names holds; NA when it holds
+# none.
 .hour_timeframe <- function(frames) {
   hf <- intersect(.HOUR_TIMEFRAMES, frames)
   if (length(hf)) hf[1L] else NA_character_
 }
 
 # Whether shares are each one hour of a year: `1 / (24 * D)` for one day count
-# `D` of `.YEAR_DAYS`. Weights play no part, so a sample of an hourly calendar
-# passes on its shares alone.
+# `D` of `.YEAR_DAYS`.
 .is_year_hour <- function(share) {
   share <- suppressWarnings(as.numeric(share))
   if (!length(share) || anyNA(share) || any(share <= 0)) return(FALSE)
@@ -864,149 +1101,82 @@ setMethod("print", "calendar", function(x, ...) {
     round(d[1L]) %in% .YEAR_DAYS
 }
 
-# Shares of the members of one timeframe of a timetable, in row order. A member
-# is identified by its path of timeframe columns down to `timeframe`, which
-# holds for both layouts of a timetable.
-.frame_member_shares <- function(tt, frames, timeframe) {
-  tt <- as.data.frame(tt)
-  i <- match(timeframe, frames)
-  if (i == length(frames)) return(as.numeric(tt$share))
-  path <- do.call(paste, c(unname(lapply(frames[seq_len(i)], function(f) {
-    as.character(tt[[f]])
-  })), sep = "\r"))
-  as.numeric(rowsum(as.numeric(tt$share), path, reorder = FALSE))
+# A calendar with rows of zero weight as the sample that keeps the others,
+# which is what `sample_calendar()` gives: the same timeslices, weights scaled
+# to the year, and the calendar itself recorded as the source, so that its
+# own full set of rows locates the gaps. Any other calendar comes back as it
+# is.
+.without_zero_weight <- function(cal) {
+  if (!methods::is(cal, "calendar")) return(cal)
+  w <- cal@timetable[["weight"]]
+  if (!is.numeric(w) || !any(w == 0, na.rm = TRUE)) return(cal)
+  nm <- if (length(cal@name) == 1L && nzchar(cal@name)) cal@name else "sample"
+  sample_calendar(cal, .calendar_leaves(cal)[w > 0], name = nm)
 }
 
-# Whether a timetable holds a timeframe `HOUR` whose members are not real
-# hours.
-.hour_is_not_real <- function(tt, frames = .timetable_frames(tt)) {
-  "HOUR" %in% frames && !is.null(tt[["share"]]) &&
-    !.is_year_hour(.frame_member_shares(tt, frames, "HOUR"))
-}
-
-# The refusal of a timeframe `HOUR` that does not hold real hours.
-.stop_hour_not_real <- function(tt, frames) {
-  h <- range(.frame_member_shares(tt, frames, "HOUR")) * 8760
-  span <- if (diff(h) < 1e-6 * h[2L]) signif(h[1L], 6) else
-    paste(signif(h, 6), collapse = "-")
-  stop("timeframe `HOUR` must hold real hours, each 1/8760 of the year; ",
-       "here one member covers ", span, " hours. The hours of a typical ",
-       "day (under a season, a month, a weekday or a week) belong to a ",
-       "timeframe named `DAYHOUR`, whose members carry the share of the ",
-       "whole block of hours they stand for. Name the timeframe `DAYHOUR`, ",
-       "or give it another name that claims no length. A sample of an ",
-       "hourly calendar keeps `HOUR` at one hour, with `year_fraction` ",
-       "below 1.", call. = FALSE)
-}
-
-# A timetable whose timeframe `HOUR` holds the hours of a typical day gets the
-# timeframe renamed `DAYHOUR`, and `tokens` with it. That is the case when the
-# members are not real hours and their labels are those of an hourly token
-# (`h24`), or `tokens` assigns one to the timeframe. Anything else under the
-# name `HOUR` is left as it is, for `.check_timetable()` to refuse.
-.name_hour_timeframe <- function(tt, tokens = NULL) {
-  out <- list(timetable = tt, tokens = tokens)
-  if (!is.data.frame(tt)) return(out)
-  fr <- .timetable_frames(tt)
-  if ("DAYHOUR" %in% fr || !.hour_is_not_real(tt, fr)) return(out)
-  tok <- if (is.null(tokens)) NULL else as.list(tokens)[["HOUR"]]
-  hourly <- if (is.null(tok)) {
-    identical(.core_timeframe(
-      .timetable_labels(as.data.frame(tt), fr)[["HOUR"]]), "HOUR")
+# The calendars of a model or scenario (the main one and those assigned to
+# particular years) without their zero-weight timeslices.
+.drop_zero_weight <- function(x) {
+  h <- tryCatch(.calendar_host(x), error = function(e) NULL)
+  if (is.null(h)) return(x)
+  zero <- function(cl) {
+    methods::is(cl, "calendar") && is.numeric(cl@timetable[["weight"]]) &&
+      any(cl@timetable[["weight"]] == 0, na.rm = TRUE)
+  }
+  reg <- tryCatch(h@misc$calendars, error = function(e) NULL)
+  hit <- zero(h@calendar) ||
+    (is.list(reg) && any(vapply(reg, zero, logical(1))))
+  if (!hit) return(x)
+  h@calendar <- .without_zero_weight(h@calendar)
+  if (is.list(reg) && length(reg)) {
+    h@misc$calendars <- lapply(reg, .without_zero_weight)
+  }
+  if (methods::is(x, "model")) {
+    x@config <- h
+  } else if (methods::is(x, "scenario")) {
+    x@settings <- h
   } else {
-    identical(.token_timeframe(tok), "HOUR")
+    x <- h
   }
-  if (!hourly) return(out)
-  if (data.table::is.data.table(tt)) {
-    tt <- data.table::copy(tt)
-    data.table::setnames(tt, "HOUR", "DAYHOUR")
-  } else {
-    names(tt)[names(tt) == "HOUR"] <- "DAYHOUR"
-  }
-  if (!is.null(names(tokens))) {
-    names(tokens)[names(tokens) == "HOUR"] <- "DAYHOUR"
-  }
-  message("timeframe `HOUR` holds the hours of a typical day and is named ",
-          "`DAYHOUR`: its members are not single hours of the year.")
-  list(timetable = tt, tokens = tokens)
+  x
 }
 
-# Storage and ramps on a coarse hourly calendar ####
-# The storage level steps from one timeslice to the next, and a `DAYHOUR`
-# member is a block of hours (the same hour on every day of a season), so a
-# level chain on it moves a block at a time: a reservoir comes out larger by
-# about the number of days in the block, or is not built. Ramp allowances
-# scale the same way. Costs and annual totals are unaffected.
-
-# Names of the calendars of a scenario that hold a `DAYHOUR` timeframe: the
-# main calendar and those assigned to particular years.
-.dayhour_calendars <- function(scen) {
-  cals <- list()
-  h <- .calendar_host(scen)
-  mc <- if (is.null(h)) NULL else tryCatch(h@calendar, error = function(e) NULL)
-  if (methods::is(mc, "calendar")) cals <- list(mc)
-  yc <- tryCatch(getYearCalendars(scen), error = function(e) NULL)
-  if (length(yc)) cals <- c(cals, unname(yc))
-  nm <- vapply(cals, function(cl) {
-    if (!"DAYHOUR" %in% names(cl@timeframes)) return(NA_character_)
-    if (length(cl@name) == 1L && nzchar(cl@name)) cl@name else "<unnamed>"
-  }, character(1))
-  unique(nm[!is.na(nm)])
-}
-
-# Names of the model objects that carry state between timeslices: storages,
-# and technologies with a ramp limit.
-.state_objects <- function(scen) {
-  unlist(apply_to_scenario_data(
-    scen = scen, classes = c("storage", "technology"), as_list = TRUE,
-    func = function(obj) {
-      if (methods::is(obj, "storage")) return(list(obj@name))
-      af <- tryCatch(as.data.frame(obj@af), error = function(e) NULL)
-      ramp <- intersect(c("rampup", "rampdown"), names(af))
-      if (length(ramp) && any(!is.na(unlist(af[ramp], use.names = FALSE)))) {
-        return(list(obj@name))
-      }
-      NULL
-    }), use.names = FALSE)
-}
-
-# One warning when a model with storage or ramp limits is interpolated on a
-# calendar that holds `DAYHOUR`.
-.warn_dayhour_state <- function(scen) {
-  cals <- .dayhour_calendars(scen)
-  if (!length(cals)) return(invisible(NULL))
-  objs <- .state_objects(scen)
-  if (!length(objs)) return(invisible(NULL))
-  shown <- utils::head(objs, 4)
-  warning("calendar ", paste0("'", cals, "'", collapse = ", "),
-          " has the timeframe `DAYHOUR`, a coarse hourly timeframe: each ",
-          "of its timeslices is a block of hours (one hour of a typical ",
-          "day on every day it stands for), and per-timeslice data covers ",
-          "the block. Storage is not sized correctly on it, because the ",
-          "level steps a block of hours at a time, and ramp limits scale ",
-          "the same way (", paste(shown, collapse = ", "),
-          if (length(objs) > length(shown)) ", ..." else "", "). Hourly ",
-          "modelling with storage needs a sample of an hourly calendar: ",
-          "`sample_calendar()` on `calendars$d365_h24`, or the shipped ",
-          "`d365_h24_1dps` and `d365_h24_1dpm`.", call. = FALSE)
-  invisible(objs)
+# Whether a calendar leaves part of the year out: it records the calendar it
+# was drawn from, or holds rows of zero weight. A calendar with neither covers
+# the year, whatever its weights, and has no gaps.
+.calendar_has_gaps <- function(cal) {
+  src <- tryCatch(cal@misc$sample_of, error = function(e) NULL)
+  if (is.list(src) && length(src)) return(TRUE)
+  w <- tryCatch(cal@timetable[["weight"]], error = function(e) NULL)
+  is.numeric(w) && any(w == 0, na.rm = TRUE)
 }
 
 # internal function to populate all slots of `calendar` from given calendar@timetable
 .complete_calendar <- function(obj, year_fraction = 1, ref = NULL,
-                               tokens = NULL, hour_check = TRUE) {
+                               tokens = NULL, hour_check = TRUE,
+                               units = NULL) {
   if (nrow(obj@timetable) == 0) {
     warning('no timeslices desc, using default: "ANNUAL"')
     obj@timetable <- make_timetable()
   } else if (is.null(obj@timetable[["weight"]])) {
     obj@timetable <- mutate(
       obj@timetable,
-      weight = 1 / sum(obj@timetable$share)
+      weight = 1 / sum(.timetable_step(obj@timetable))
     )
+  }
+  obj@timetable <- .timetable_width(obj@timetable)
+  units <- .check_units(units, .timetable_frames(obj@timetable))
+  # A zero weight leaves a timeslice out: the year fraction is that of the
+  # rows that are in.
+  w0 <- obj@timetable[["weight"]]
+  if (is.numeric(w0) && any(w0 == 0, na.rm = TRUE) &&
+      any(w0 > 0, na.rm = TRUE)) {
+    year_fraction <- sum(.timetable_step(obj@timetable)[which(w0 > 0)])
   }
   # validate the timetable
   .check_timetable(obj@timetable, year_fraction = year_fraction,
-                   hour_check = hour_check)
+                   hour_check = hour_check, units = units)
+  obj@units <- units
 
   # timeframe_rank / levels
   fnames <- .timetable_frames(obj@timetable)
@@ -1029,12 +1199,15 @@ setMethod("print", "calendar", function(x, ...) {
   dtf <- obj@timetable
 
   # share of every timeslice in a year
+  # `@timeslice_share$share` is the STEP of a timeslice, share x width of its
+  # rows: what the model takes as the length of the timeslice.
   # Timeframe contract: the top (ANNUAL) slice is FULL-YEAR magnitude --
   # share = weight = 1 regardless of sampling -- while sub-annual slices
-  # keep their true duration shares (summing to year_fraction) and weight
-  # 1/year_fraction. Sums crossing into ANNUAL annualize via
-  # pTimesliceAgg = weight[child]/weight[parent] = 1/year_fraction; every
+  # keep their true duration (summing to year_fraction) and the weight that
+  # annualises it. Sums crossing into ANNUAL annualize via
+  # pTimesliceAgg = weight[child]/weight[parent]; every
   # sub-annual level keeps sum(share * weight) == 1.
+  step <- .timetable_step(dtf)
   shares <- list(data.table(timeslice = node[1, 1], share = 1, weight = 1))
   for (i in seq_len(nframes)[-1]) {
     # ROW-ORDER grouping: a bare tapply sorts groups alphabetically, which
@@ -1045,8 +1218,8 @@ setMethod("print", "calendar", function(x, ...) {
     timeslice_names <- factor(node[, i], levels = unique(node[, i]))
     # share-weighted mean of the rows' weights: a parent's weight must not
     # depend on how many children it has (months of 28-31 days)
-    sh <- tapply(dtf$share, timeslice_names, sum)
-    wh <- tapply(dtf$share * dtf$weight, timeslice_names, sum) / sh
+    sh <- tapply(step, timeslice_names, sum)
+    wh <- tapply(step * dtf$weight, timeslice_names, sum) / sh
     wh <- wh / sum(wh * sh)
     shares[[i]] <- data.table(timeslice = names(sh), share = as.numeric(sh),
                               weight = as.numeric(wh))
@@ -1217,7 +1390,7 @@ setMethod("print", "calendar", function(x, ...) {
 
 # initialize calendar object from given list ("struct") or "timetable"
 .init_calendar <- function(struct = NULL, timetable = NULL, year_fraction = 1,
-                           tokens = NULL, hour_check = TRUE) {
+                           tokens = NULL, hour_check = TRUE, units = NULL) {
   tsl <- new("calendar")
   if (is.null(timetable)) {
     if (is.null(struct)) {
@@ -1231,7 +1404,7 @@ setMethod("print", "calendar", function(x, ...) {
     tsl@timetable <- timetable
   }
   .complete_calendar(tsl, year_fraction = year_fraction, tokens = tokens,
-                     hour_check = hour_check)
+                     hour_check = hour_check, units = units)
 }
 
 # The `tokens` argument of newCalendar() as a named list, or NULL.
@@ -1243,7 +1416,7 @@ setMethod("print", "calendar", function(x, ...) {
                  !is.na(x), logical(1)))
   if (!ok) {
     stop("`tokens` must be a named list or character vector with one token ",
-         "per timeframe, e.g. c(MONTH = \"m12\", DAYHOUR = \"h24\").",
+         "per timeframe, e.g. c(MONTH = \"m12\", HOUR = \"h24\").",
          call. = FALSE)
   }
   if (is.data.frame(timetable)) {
@@ -1262,59 +1435,103 @@ setMethod("print", "calendar", function(x, ...) {
 }
 
 # Upgrade of calendars saved by earlier versions ####
-# A calendar is in the current form when it carries the `tokens` slot and its
-# timetable has no `timeslice` column.
+# A calendar is in the current form when it carries the `tokens` and `units`
+# slots and its timetable has `width` and no `timeslice` column. `typical`
+# also asks that it is not an average-day calendar in the form of blocks
+# (`.is_block_hour_form()`).
 .calendar_is_current <- function(x, typical = TRUE) {
-  methods::.hasSlot(x, "tokens") && is.null(x@timetable[["timeslice"]]) &&
-    !(isTRUE(typical) && .is_typical_hour_form(x))
+  .calendar_layout_is_current(x) && .calendar_has_width(x) &&
+    methods::.hasSlot(x, "units") &&
+    !(isTRUE(typical) && (.is_block_hour_form(x) || .is_hourtype_hours(x)))
+}
+
+# Whether a calendar holds blocks of hours counted in hours under a finest
+# timeframe named `HOURTYPE`: every share is one hour, the length is in
+# `width`. Such a timeframe is `HOUR`. One whose timeslices carry their own
+# length as the share is an ordinary timeframe and keeps its name.
+.is_hourtype_hours <- function(x) {
+  fr <- names(x@timeframes)
+  n <- length(fr)
+  if (n < 2L || fr[n] != "HOURTYPE" || "HOUR" %in% fr) return(FALSE)
+  tt <- x@timetable
+  !is.null(tt[["width"]]) && .is_year_hour(tt[["share"]])
+}
+
+# That calendar with the timeframe named `HOUR`; names, order and numbers of
+# the timeslices are kept.
+.hourtype_to_hour <- function(x) {
+  tt <- as.data.frame(x@timetable)
+  names(tt)[names(tt) == "HOURTYPE"] <- "HOUR"
+  tok <- x@tokens
+  names(tok)[names(tok) == "HOURTYPE"] <- "HOUR"
+  un <- .calendar_units(x)
+  un[["HOURTYPE"]] <- NULL
+  out <- methods::new("calendar")
+  out@timetable <- data.table::as.data.table(tt)
+  out <- suppressWarnings(.complete_calendar(
+    out, year_fraction = x@year_fraction, tokens = tok, units = un))
+  for (sl in c("name", "desc", "year_start", "utc_offset_minutes", "misc")) {
+    methods::slot(out, sl) <- methods::slot(x, sl)
+  }
+  out
+}
+
+.calendar_layout_is_current <- function(x) {
+  methods::.hasSlot(x, "tokens") && is.null(x@timetable[["timeslice"]])
+}
+
+# Whether the timetable carries `width`; an empty timetable has nothing to
+# carry.
+.calendar_has_width <- function(x) {
+  !NROW(x@timetable) || !is.null(x@timetable[["width"]])
 }
 
 # Timeframes of dated days.
 .DAY_TIMEFRAMES <- c("YDAY", "MDAY")
 
-# Whether a calendar holds the hours of a typical day in the earlier form: a
-# timeframe `HOUR` at one hour per member, the repetition in `weight`,
-# `year_fraction` below 1 and no recorded source. It is told from a sample of
-# an hourly calendar by the timeframes above `HOUR`: each carries a token
-# (season, month, weekday, week) and none of them is one of dated days. A
-# calendar with `HOUR` directly below the year, or below a timeframe of no
-# registered token, is not judged and stays as it is.
-.is_typical_hour_form <- function(x, tokens = .calendar_tokens(x)) {
+# Whether a calendar holds the hours of an average day as blocks, the form of
+# one earlier version: a finest timeframe `DAYHOUR` whose members carry the
+# share of all the hours they stand for, every weight 1, the year covered,
+# and no `width` column (a calendar built by this version has one, and its
+# timeframes are taken as they are named). It is told by the tokens too: an
+# hourly token under timeframes of registered tokens, none of dated days.
+.is_block_hour_form <- function(x, tokens = .calendar_tokens(x)) {
   fr <- names(x@timeframes)
   n <- length(fr)
-  if (n < 3L || fr[n] != "HOUR" || "DAYHOUR" %in% fr) return(FALSE)
-  yf <- x@year_fraction
-  if (length(yf) != 1L || !is.finite(yf) || yf >= 1 - 1e-9) return(FALSE)
-  if (!is.null(x@misc$sample_of)) return(FALSE)
+  if (n < 3L || fr[n] != "DAYHOUR" || "HOUR" %in% fr) return(FALSE)
   tt <- x@timetable
-  if (is.null(tt[["weight"]]) || !all(tt$weight > 1) ||
-      !.is_year_hour(tt$share)) {
+  if (!is.null(tt[["width"]])) return(FALSE)
+  yf <- x@year_fraction
+  if (length(yf) != 1L || !is.finite(yf) || abs(yf - 1) > 1e-9) return(FALSE)
+  if (!is.null(x@misc$sample_of)) return(FALSE)
+  if (!is.null(tt[["weight"]]) && !all(abs(tt$weight - 1) < 1e-9)) {
     return(FALSE)
   }
-  if (!identical(.token_timeframe(tokens[["HOUR"]]), "HOUR")) return(FALSE)
+  if (!identical(.token_timeframe(tokens[["DAYHOUR"]]), "HOUR")) return(FALSE)
   upper <- vapply(fr[-c(1L, n)], function(f) .token_timeframe(tokens[[f]]),
                   character(1))
   !anyNA(upper) && !any(upper %in% .DAY_TIMEFRAMES)
 }
 
-# A calendar in the earlier typical-day form as a coarse one: the timeframe
-# `HOUR` becomes `DAYHOUR`, each share becomes the block of hours the member
-# stands for (share x weight), every weight is 1 and the calendar covers the
-# year. Timeslice names and their order are kept, and with them the families
-# and the successor relations.
-.dayhour_calendar <- function(x, quiet = FALSE) {
+# A calendar in the block form as one of hours: the timeframe `DAYHOUR`
+# becomes `HOUR`, each share becomes one hour, the hours the member stood for
+# go to `weight` and the width is 1. Timeslice names and their order are
+# kept, and with them the families and the successor relations.
+.hour_calendar <- function(x, quiet = FALSE) {
   tt <- as.data.frame(x@timetable)
-  tt$share <- tt$share * tt$weight
-  tt$share <- tt$share / sum(tt$share)
-  tt$weight <- NULL
-  names(tt)[names(tt) == "HOUR"] <- "DAYHOUR"
+  hours <- tt$share / sum(tt$share) * .year_hours()
+  tt$share <- 1 / .year_hours()
+  tt$weight <- hours
+  tt$width <- 1
+  names(tt)[names(tt) == "DAYHOUR"] <- "HOUR"
   tok <- x@tokens
-  names(tok)[names(tok) == "HOUR"] <- "DAYHOUR"
+  names(tok)[names(tok) == "DAYHOUR"] <- "HOUR"
   out <- methods::new("calendar")
   out@timetable <- data.table::as.data.table(tt)
-  out <- .complete_calendar(out, year_fraction = 1, tokens = tok)
-  for (s in c("name", "desc", "year_start", "utc_offset_minutes", "misc")) {
-    methods::slot(out, s) <- methods::slot(x, s)
+  out <- .complete_calendar(out, year_fraction = nrow(tt) / .year_hours(),
+                            tokens = tok)
+  for (sl in c("name", "desc", "year_start", "utc_offset_minutes", "misc")) {
+    methods::slot(out, sl) <- methods::slot(x, sl)
   }
   if (!isTRUE(quiet)) {
     nm <- if (length(x@name) == 1L && nzchar(x@name)) {
@@ -1322,12 +1539,11 @@ setMethod("print", "calendar", function(x, ...) {
     } else {
       ""
     }
-    message("calendar", nm, ": the timeframe `HOUR` held the hours of a ",
-            "typical day and is now `DAYHOUR`, each timeslice with the ",
-            "share of the block of hours it stands for (weight 1, ",
-            "year_fraction 1). Per-timeslice data on this calendar covers ",
-            "the block, so a model built on the earlier form has to be ",
-            "rebuilt.")
+    message("calendar", nm, ": the timeframe `DAYHOUR` held the hours of an ",
+            "average day as blocks and is now `HOUR`, each timeslice one ",
+            "hour with the hours it stands for in `weight`. Per-timeslice ",
+            "data on this calendar is that of one hour, so a model built on ",
+            "the block form has to be rebuilt.")
   }
   out
 }
@@ -1359,24 +1575,29 @@ setMethod("print", "calendar", function(x, ...) {
 # One calendar in the current form. The tokens are read off the labels the old
 # timetable still holds before it is rewritten; every other slot is copied.
 #
-# Two conversions, in this order: the earlier layout to timeslice names per
-# timeframe, and the earlier typical-day form to the coarse `DAYHOUR` one
-# (`.dayhour_calendar()`). `typical = FALSE` leaves the second out: the
-# calendar of an interpolated scenario stays in the form its parameters were
-# built from. A sample that records no source is left without one.
+# Two conversions, in this order: the block form of an average day to hours
+# (`.hour_calendar()`), and the earlier layout, a missing `width` column or a
+# missing `units` slot to the current ones. `typical = FALSE` leaves the first
+# out: the calendar of an interpolated scenario stays in the form its
+# parameters were built from. A sample that records no source is left without
+# one.
 .upgrade_calendar <- function(x, typical = TRUE, quiet = FALSE) {
   if (!methods::is(x, "calendar") || .calendar_is_current(x, typical)) {
     return(x)
   }
-  x <- .upgrade_calendar_layout(x)
-  if (isTRUE(typical) && .is_typical_hour_form(x)) {
-    x <- .dayhour_calendar(x, quiet = quiet)
-  }
+  block <- isTRUE(typical) && .calendar_layout_is_current(x) &&
+    .is_block_hour_form(x)
+  x <- .upgrade_calendar_layout(x, width = !block)
+  if (block) x <- .hour_calendar(x, quiet = quiet)
+  if (isTRUE(typical) && .is_hourtype_hours(x)) x <- .hourtype_to_hour(x)
   x
 }
 
-.upgrade_calendar_layout <- function(x) {
+# `width = FALSE` leaves the column out, for a calendar `.hour_calendar()`
+# takes next.
+.upgrade_calendar_layout <- function(x, width = TRUE) {
   if (.calendar_is_current(x, typical = FALSE)) return(x)
+  layout <- .calendar_layout_is_current(x)
   out <- methods::new("calendar")
   for (s in methods::slotNames("calendar")) {
     if (!methods::.hasSlot(x, s)) next
@@ -1386,9 +1607,16 @@ setMethod("print", "calendar", function(x, ...) {
   tt <- x@timetable
   if (!is.data.frame(tt) || !nrow(tt)) return(out)
   frames <- .calendar_frames(x)
-  out@tokens <- .timetable_tokens(.timetable_labels(tt, frames))
-  node <- .calendar_nodes_from_slots(x, as.data.frame(tt), frames)
-  out@timetable <- .timetable_nested(tt, frames, node)
+  if (!layout) {
+    out@tokens <- .timetable_tokens(.timetable_labels(tt, frames))
+    node <- .calendar_nodes_from_slots(x, as.data.frame(tt), frames)
+    tt <- .timetable_nested(tt, frames, node)
+  }
+  # every timeslice is one unit wide; a timeframe named `HOUR` is in hours
+  out@timetable <- if (isTRUE(width)) .timetable_width(tt, frames) else tt
+  if (!methods::.hasSlot(x, "units")) {
+    out@units <- if ("HOUR" %in% frames) list(HOUR = 1) else list()
+  }
   if (length(out@timeframes)) {
     out@timeslices_in_frame <- .timeslices_in_frame(out@timeframes)
   }
@@ -1399,7 +1627,7 @@ setMethod("print", "calendar", function(x, ...) {
 # calendar and the per-year calendars of a config (or settings), those of a
 # model's config, and those of a scenario's settings and model. Anything else,
 # and an object whose calendars are current, comes back untouched. A scenario
-# keeps a typical-day calendar of the earlier form (`typical = FALSE`): its
+# keeps an average-day calendar in the block form (`typical = FALSE`): its
 # parameters were built from it.
 .upgrade_calendars <- function(x, typical = !methods::is(x, "scenario")) {
   if (methods::is(x, "calendar")) return(.upgrade_calendar(x, typical))
@@ -1460,33 +1688,37 @@ setMethod("print", "calendar", function(x, ...) {
 #' Bring a calendar to the current form
 #'
 #' @description
-#' Returns a [calendar][class-calendar] in the form the package works on. A
-#' calendar saved by an earlier version keeps the labels of each timeframe in
-#' its timetable (`DAYHOUR = "h00"`) and the names of the finest timeslices in a
-#' `timeslice` column. The current form holds the timeslice names of each
-#' timeframe in the timeframe columns (`DAYHOUR = "m01_h00"`), has no `timeslice`
-#' column, and records the `timescales` token of each timeframe in `tokens`.
+#' Returns a [calendar][class-calendar] in the form the package works on: the
+#' timeslice names of each timeframe in the timeframe columns of the
+#' timetable, no `timeslice` column, the columns `share`, `weight` and
+#' `width`, and the slots `tokens` and `units`.
 #'
-#' A calendar of typical days saved by an earlier version holds its hours
-#' under the timeframe `HOUR`, each at the share of one hour, with the
-#' repetition in `weight` and `year_fraction` below 1. It is converted to the
-#' coarse form: the timeframe becomes `DAYHOUR`, each share becomes the block
-#' of hours the member stands for (the old share times the old weight), every
-#' weight is 1 and `year_fraction` is 1. Timeslice names are kept. A message
-#' reports each conversion: per-timeslice data on the calendar now covers the
-#' block of hours, so a model built on the earlier form has to be rebuilt,
-#' with its objects declared at `timeframe = "DAYHOUR"`. Such a calendar is
-#' recognised by the tokens of its timeframes (an hourly token below a
-#' season, month, weekday or week token, with no dated days). A sample of an
-#' hourly calendar that records no source is left as it is, and so is the
-#' calendar of an interpolated scenario, whose parameters were built from it.
+#' * A calendar that keeps the labels of each timeframe in its timetable
+#'   (`HOUR = "h00"`) and the names of the finest timeslices in a `timeslice`
+#'   column gets the timeslice names in the timeframe columns.
+#' * A calendar without `width` gets the column, 1 for every timeslice, and a
+#'   calendar without `units` gets the slot, with `HOUR = 1` when it has the
+#'   timeframe `HOUR`.
+#' * A finest timeframe named `HOURTYPE` whose timeslices have the share of
+#'   one hour and their length in `width` is renamed `HOUR`. One whose
+#'   timeslices carry their own length as the share is an ordinary timeframe
+#'   and keeps its name.
+#' * A calendar that holds the hours of an average day as blocks (a finest
+#'   timeframe `DAYHOUR`, each share the hours the timeslice stands for,
+#'   weight 1, no `width` column) becomes one of hours: the timeframe is
+#'   `HOUR`, each share is one hour, the hours go to `weight` and the width is
+#'   1. Timeslice names are kept. A message reports the conversion:
+#'   per-timeslice data on the calendar is then that of one hour, so a model
+#'   built on the block form has to be rebuilt, with its objects declared at
+#'   `timeframe = "HOUR"`. The calendar of an interpolated scenario is left in
+#'   the form its parameters were built from.
 #'
 #' @details
 #' The tokens are recovered from the labels of the old timetable before it is
 #' rewritten; a timeframe whose labels belong to no registered token gets no
-#' entry. Apart from a typical-day calendar (above), the timeslice names,
-#' shares, weights and every other slot are kept, so a model gives the same
-#' sets and parameters on the upgraded calendar.
+#' entry. Apart from the block form (above), the timeslice names, shares,
+#' weights and every other slot are kept, so a model gives the same sets and
+#' parameters on the upgraded calendar.
 #' `timeslices_in_frame` is recounted and equals `lengths(timeframes)`.
 #'
 #' The upgrade is applied automatically where calendars enter the package:

@@ -211,14 +211,23 @@
 .sim_reduce <- function(z, cal) {
   cal <- .upgrade_calendar(cal)
   tt <- .calendar_labels(cal)
-  # the hour of the day, from HOUR or DAYHOUR, whichever the calendar holds
   hf <- .hour_timeframe(names(tt))
   if (is.na(hf)) {
-    stop("topia_simulate(): calendar \"", cal@name, "\" has no HOUR or ",
-         "DAYHOUR frame, so an hourly shape cannot be placed on it.",
+    stop("topia_simulate(): calendar \"", cal@name, "\" has no HOUR ",
+         "frame, so an hourly shape cannot be placed on it.",
          call. = FALSE)
   }
-  hour <- as.integer(sub("^h", "", as.character(tt[[hf]])))
+  if (.hour_blocks(cal)) {
+    stop("topia_simulate(): the timeframe HOUR of calendar \"", cal@name,
+         "\" holds blocks of hours, so an hourly shape cannot be placed on ",
+         "it.", call. = FALSE)
+  }
+  hour <- suppressWarnings(as.integer(sub("^h", "", as.character(tt[[hf]]))))
+  if (anyNA(hour)) {
+    stop("topia_simulate(): the timeslices of the timeframe HOUR of ",
+         "calendar \"", cal@name, "\" are not hours of the day.",
+         call. = FALSE)
+  }
   ts <- .calendar_leaves(cal)
   if ("YDAY" %in% names(tt)) {
     yday <- as.integer(sub("^d", "", as.character(tt$YDAY)))
@@ -266,7 +275,7 @@
 #'
 #' @param regions provinces to generate, defaulting to all of TOPIA's.
 #' @param calendar a calendar name, a calendar object, or a timetable
-#'   `data.frame`. It must carry an `HOUR` or a `DAYHOUR` frame and either
+#'   `data.frame`. It must carry an `HOUR` frame and either
 #'   `YDAY` or `SEASON` above it.
 #' @param clusters the roster to generate: a `data.frame` of `resource`,
 #'   `cluster` and `region`, or `NULL` to take the rosters the shipped weather

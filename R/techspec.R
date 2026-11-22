@@ -311,7 +311,7 @@
   technology = list(units = "asis", cap2act = "num", timeframe = "chr",
                     region = "chr", fullYear = "lgl",
                     optimizeRetirement = "lgl"),
-  storage    = list(commodity = "chr", region = "chr", fullYear = "lgl",
+  storage    = list(commodity = "chr", region = "chr", cycle = "chr",
                     optimizeRetirement = "lgl"),
   trade      = list(commodity = "chr", cap2act = "num",
                     optimizeRetirement = "lgl")
@@ -764,6 +764,14 @@ process_to_spec <- function(object, file = NULL) {
       if (is.data.frame(v) && nrow(v) > 0) {
         keep <- !vapply(v, function(x) all(is.na(x)), logical(1))
         if (any(keep)) spec$units <- as.list(v[1, keep, drop = FALSE])
+      }
+      next
+    }
+    if (k == "cycle") {
+      # only recorded when it departs from the constructor default
+      d <- ctor_forms[[k]]
+      if (length(v) == 1 && !is.na(v) && !identical(unname(v), d)) {
+        spec[[k]] <- unname(v)
       }
       next
     }

@@ -26,7 +26,7 @@ tw_scen <- function(name = "tw") {
   mod <- newModel(name, region = "R1", discount = 0, calendar = tw_cal(),
     horizon = newHorizon(2020),
     repo = newRepository("twr",
-      newCommodity("ELC", timeframe = "DAYHOUR"),
+      newCommodity("ELC", timeframe = "HOUR"),
       newSupply("SUP", commodity = "ELC", region = "R1",
                 supply = data.frame(region = "R1", cost = 5)),
       newDemand("DEM", commodity = "ELC", region = "R1",

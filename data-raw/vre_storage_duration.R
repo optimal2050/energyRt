@@ -70,7 +70,7 @@ STG_BTR <- newStorage(
   invcost = list(out.invcost = 20, stg.invcost = 1),
   seff = data.frame(inp.eff = 0.95, out.eff = 0.95),
   vintage = data.frame(olife = 15L),
-  fullYear = TRUE)
+  cycle = "ANNUAL")
 
 DEM_ELC <- newDemand(
   name = "DEM_ELC", desc = "Constant electricity demand",

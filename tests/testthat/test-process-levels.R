@@ -334,7 +334,7 @@ test_that("family process-levels: blockers detect each unsupported feature", {
 
   # ramp limits
   tr <- base
-  tr@af <- data.frame(rampup = 0.5)
+  tr@af <- data.frame(rampup = 0.5 * 8760)
   expect_match(paste(blk(tr), collapse = "|"), "ramp")
 
   # a slot present but all-NA in the guarded columns is NOT a blocker: every

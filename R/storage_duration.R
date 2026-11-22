@@ -125,7 +125,7 @@
 #'   longest. Must be `length(width) + 1`. Defaults to labels derived from
 #'   `width`, e.g. `"<12h"`, `"12h-1d"`, `"1d-1w"`, `"1w-30d"`, `">30d"`.
 #' @param cyclic how to pad the ends of the series before the rolling windows.
-#'   `NA` (default) takes it from each storage's `@fullYear`: a store whose cycle
+#'   `NA` (default) takes it from each storage's `@cycle`: a store whose cycle
 #'   closes over the year genuinely continues into itself, so the head and tail
 #'   are wrapped. `FALSE` repeats the edge values instead. `TRUE`/`FALSE` force
 #'   one choice for every storage.
@@ -140,7 +140,7 @@
 #'   Zero rows if the scenario has no storage level to decompose.
 #'
 #' @section Reading the result:
-#' A store cycling within its parent timeframe (`@fullYear = FALSE`) cannot hold
+#' A store cycling within its parent timeframe (`@cycle = "timeframe"`) cannot hold
 #' energy for longer than that cycle, so its long-duration bands come out at or
 #' near zero. That is a property of the model, not a failure of the split.
 #'
@@ -191,7 +191,8 @@ storage_duration <- function(object,
     apply_to_scenario_data(scen = object, classes = "storage", as_list = TRUE,
       func = function(x) {
         o <- list()
-        o[[x@name]] <- data.frame(stg = x@name, fullYear = isTRUE(x@fullYear),
+        o[[x@name]] <- data.frame(stg = x@name,
+                                  fullYear = .cycle_is_year(.storage_cycle(x)),
                                   stringsAsFactors = FALSE)
         o
       }),

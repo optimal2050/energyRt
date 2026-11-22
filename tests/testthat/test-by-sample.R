@@ -31,7 +31,7 @@ bs_mod <- function(name = "bs", demand = 2) {
   newModel(name, region = "R1", discount = 0, calendar = bs_cal(),
            horizon = newHorizon(2020),
            repo = newRepository("bsr",
-             newCommodity("ELC", timeframe = "DAYHOUR"),
+             newCommodity("ELC", timeframe = "HOUR"),
              newSupply("SUP", commodity = "ELC",
                        supply = data.frame(region = "R1", cost = 15)),
              newDemand("DEM", commodity = "ELC",
@@ -104,7 +104,7 @@ test_that("sample_calendar keeps two members and the chosen slices", {
       as.character(ok@timeframes[[length(ok@timeframes)]])]))
 })
 
-test_that("a bootstrap repeat becomes a scaled share", {
+test_that("a bootstrap repeat becomes a scaled weight", {
   cal <- bs_cal()
   leaf <- bs_leaf()
   two <- grep("^(WIN|SUM)_", leaf, value = TRUE)
@@ -112,8 +112,12 @@ test_that("a bootstrap repeat becomes a scaled share", {
   cnt[grepl("^WIN_", names(cnt))] <- 2L            # winter drawn twice
   c1 <- sample_calendar(cal, two, counts = cnt)
   base <- sample_calendar(cal, two)
-  # doubling winter raises the year fraction by winter's own share
-  expect_gt(c1@year_fraction, base@year_fraction)
+  # winter drawn twice weighs twice as much against summer; the timeslices
+  # enumerated are the same
+  expect_equal(c1@year_fraction, base@year_fraction)
+  r <- function(x) x@timetable$weight[1] / x@timetable$weight[25]
+  expect_equal(r(c1), 2 * r(base))
+  expect_equal(sum(c1@timetable$share * c1@timetable$weight), 1)
   expect_identical(length(as.character(
     c1@timeframes[[length(c1@timeframes)]])), 48L) # still 48 slices, not 72
 })
@@ -274,7 +278,7 @@ bs_mod_build <- function(name = "bsb") {
   newModel(name, region = "R1", discount = 0, calendar = bs_cal(),
            horizon = newHorizon(2020),
            repo = newRepository("bsbr",
-             newCommodity("ELC", timeframe = "DAYHOUR"),
+             newCommodity("ELC", timeframe = "HOUR"),
              newTechnology("GEN", output = list(comm = "ELC"), cap2act = 1,
                            invcost = data.frame(invcost = 100),
                            olife = list(olife = 30),

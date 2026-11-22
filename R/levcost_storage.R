@@ -32,7 +32,7 @@
 # timeslices: a calendar of two timeslices (CHG, DIS) with
 # `year_fraction = 1/cycles` gives the CHG/DIS slices `weight = cycles` and
 # `share * weight == 1`, so one modelled cycle IS a year (the top slice is
-# full-year magnitude, weight 1, and carries no flows here). `fullYear = FALSE`
+# full-year magnitude, weight 1, and carries no flows here). `cycle = "timeframe"`
 # closes the cycle inside the representative period. Note `year_fraction` must be passed to BOTH
 # `make_timetable()` and `newCalendar()` -- the latter validates the shares
 # against its own default of 1 and errors otherwise.
@@ -224,8 +224,9 @@
                      name = "levcost_cycle")
 
   # a store cannot close its cycle across a representative period that is not
-  # the whole year, so pin fullYear off whatever the object declared
-  object@fullYear <- FALSE
+  # the whole year, so the cycle is pinned to the parent timeframe whatever
+  # the object declared
+  object@cycle <- "timeframe"
   object@region   <- region
 
   big <- 1e6
@@ -527,12 +528,12 @@ levcost_storage_ <- function(
   if (length(price) == 1L) price <- rep(as.numeric(price), length(hor_years))
 
   # Both engines price ONE cycle and scale it by `cycles`, so a seasonal store
-  # -- `fullYear = TRUE`, cycling across the whole year rather than within its
+  # -- `cycle = "ANNUAL"`, cycling across the whole year rather than within its
   # parent timeframe -- is being asked a different question from the one it was
   # built to answer. `cycles` is then the user's declaration of how often it
   # actually cycles, which is the only sizing a single-process metric can have.
-  if (isTRUE(object@fullYear) && verbose)
-    message("levcost(): '", name, "' has fullYear = TRUE; LCOS prices one ",
+  if (.cycle_is_year(.storage_cycle(object)) && verbose)
+    message("levcost(): '", name, "' cycles over the year; LCOS prices one ",
             "cycle scaled by cycles = ", cycles, ", not the annual cycle.")
 
   ctx <- list(object = object, hor_years = hor_years, region = region,

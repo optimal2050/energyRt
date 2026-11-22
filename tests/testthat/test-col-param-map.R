@@ -214,9 +214,14 @@ test_that("the unit vocabulary is closed", {
   # `factor` is dimensionless and MAY EXCEED 1: a weather coefficient does,
   # since low temperature raising conductivity puts output above nameplate.
   # The two are not interchangeable and must not be collapsed.
+  # `hours` is the unit of the two ramp times of `technology@af` and of
+  # nothing else: no rate is per hour.
   literal <- sort(unique(u[!grepl("[{]", u)]))
-  expect_setequal(literal, c("1/year", "factor", "fraction", "year", "years"))
-  expect_false(any(u %in% c("hours", "1/hours")))
+  expect_setequal(literal, c("1/year", "factor", "fraction", "hours", "year",
+                             "years"))
+  expect_setequal(cp$column[!is.na(cp$unit) & cp$unit == "hours"],
+                  c("rampup", "rampdown"))
+  expect_false(any(u %in% "1/hours"))
 })
 
 test_that("fraction is bounded, factor is not, and rates are per year", {

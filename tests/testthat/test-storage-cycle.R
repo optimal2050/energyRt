@@ -2,14 +2,14 @@
 # Where a storage cycle closes, and whether it crosses a sampling gap.
 #
 # Two settings, one equation. `storage_cycle` overrides every object's own
-# `storage@fullYear` for one build -- the cycle closes over the year or at each
+# `storage@cycle` for one build -- the cycle closes over the year or at each
 # parent timeframe boundary. `bridge_storage_gaps` answers a different
 # question, and only on a SAMPLED calendar: a sample keeps blocks of the year
 # and drops the rest, so its successor relation chains blocks that are months
 # apart as if they were adjacent. `FALSE` (the default) closes each contiguous
 # block onto its own first timeslice instead.
 #
-# The two compose rather than conflict. `@fullYear` states the physics and
+# The two compose rather than conflict. `@cycle` states the physics and
 # holds in every milestone; the gap question is about where a year's calendar
 # stops supporting that claim, so a reservoir on a model with one hourly
 # milestone and one sampled one keeps its year cycle where the chronology is
@@ -129,7 +129,7 @@ test_that("every level of a sampled calendar is rewritten on its own", {
 # 2. storage_cycle: the override
 # --------------------------------------------------------------------------- #
 
-test_that("storage_cycle picks the relation, leaving @fullYear alone", {
+test_that("storage_cycle picks the relation, leaving @cycle alone", {
   mod <- .sg_model()
   tf <- interpolate_model(mod, name = "sgTF", storage_cycle = "timeframe",
                           overwrite = TRUE, verbose = FALSE)
@@ -144,12 +144,12 @@ test_that("storage_cycle picks the relation, leaving @fullYear alone", {
   # the year cycle crosses season boundaries
   expect_false(all(sub("_.*$", "", ryr$timeslice) ==
                      sub("_.*$", "", ryr$timeslicep)))
-  # `@fullYear` is TRUE by default, so "year" is what the objects already ask
+  # `@cycle` is "ANNUAL" by default, so "year" is what the objects already ask
   # for -- and the model itself is untouched by either call
   plain <- interpolate_model(mod, name = "sgPL", overwrite = TRUE,
                              verbose = FALSE)
   expect_equal(.sg_rel(plain, 2030), ryr)
-  expect_true(mod@data[[1]]@data$STG_ELC@fullYear)
+  expect_identical(mod@data[[1]]@data$STG_ELC@cycle, "ANNUAL")
 })
 
 test_that("storage_cycle refuses a value that is not a cycle", {
@@ -234,14 +234,21 @@ test_that("a full calendar keeps the year cycle", {
   expect_true(all(r$timeslice != r$timeslicep))
 })
 
-test_that("a sample with no recorded source warns rather than guessing", {
+test_that("a calendar with no recorded source and no zero weight has no gaps", {
+  # a sample is known by the source it records or by rows of zero weight;
+  # without either the calendar's own successor relations stand, silently
   mod <- tm_core()
   smp <- sample_calendar(getCalendar(mod), c("AUT", "SUM"), name = "half")
-  smp@misc$sample_of <- NULL     # as if sampled by hand
-  expect_warning(
+  smp@misc$sample_of <- NULL     # as if built by hand
+  w <- character()
+  withCallingHandlers(
     interpolate_model(mod, smp, name = "sgN", overwrite = TRUE,
                       verbose = FALSE),
-    "gaps cannot be located")
+    warning = function(c) {
+      w <<- c(w, conditionMessage(c))
+      invokeRestart("muffleWarning")
+    })
+  expect_false(any(grepl("gaps cannot be located", w)))
 })
 
 
@@ -288,4 +295,85 @@ test_that("both settings are recorded, and refuse to reuse a base", {
   # an existing base
   expect_true(all(c("storage_cycle", "bridge_storage_gaps") %in%
                     energyRt:::.base_full_args))
+})
+
+# --------------------------------------------------------------------------- #
+# 5. a cycle within any timeframe above the storage's own
+# --------------------------------------------------------------------------- #
+
+.sc3_cal <- function() {
+  newCalendar(name = "sc3", timetable = make_timetable(list(
+    MONTH = c("m1", "m2"), DAYX = c("a", "b"), PART = c("p1", "p2", "p3"))))
+}
+
+.sc3_prev <- function(cycle, storage_cycle = NULL) {
+  cal <- .sc3_cal()
+  leaf <- cal@timeframes$PART
+  mod <- newModel(
+    "sc3", calendar = cal, region = "R1", discount = 0,
+    horizon = newHorizon(2030),
+    repo = newRepository(
+      "sc3_repo",
+      newCommodity("ELC", timeframe = "PART"),
+      newSupply("SUP", commodity = "ELC",
+                supply = data.frame(region = "R1", cost = 1)),
+      newDemand("DEM", commodity = "ELC",
+                demand = data.frame(timeslice = leaf, demand = 1)),
+      newStorage("STG", commodity = "ELC", cycle = cycle,
+                 invcost = list(stg.invcost = 1), olife = list(olife = 10))))
+  scen <- suppressWarnings(suppressMessages(interpolate_model(
+    mod, name = "sc3", overwrite = TRUE, verbose = FALSE,
+    storage_cycle = storage_cycle)))
+  d <- as.data.frame(get_data_slot(scen@modInp@parameters$meqStorageLevel))
+  stats::setNames(as.character(d$timeslicep), as.character(d$timeslice))
+}
+
+test_that("a storage cycle closes within the timeframe it names", {
+  cal <- .sc3_cal()
+  fr <- names(cal@timeframes)
+  expect_identical(fr, c("ANNUAL", "MONTH", "DAYX", "PART"))
+  res <- energyRt:::.resolve_storage_cycle
+  expect_identical(res("ANNUAL", fr, "PART"), "ANNUAL")
+  expect_identical(res("year", fr, "PART"), "ANNUAL")
+  expect_identical(res("timeframe", fr, "PART"), "DAYX")
+  expect_identical(res("MONTH", fr, "PART"), "MONTH")
+  # a timeframe that is not above the storage's own
+  expect_error(res("PART", fr, "PART", "STG"), "not a timeframe above")
+  expect_error(res("WEEK", fr, "PART", "STG"), "not a timeframe above")
+
+  first <- "m1_a_p1"
+  # the year: the last timeslice of the year precedes the first
+  expect_identical(.sc3_prev("ANNUAL")[[first]], "m2_b_p3")
+  # the parent timeframe: every day is its own loop
+  expect_identical(.sc3_prev("timeframe")[[first]], "m1_a_p3")
+  expect_identical(.sc3_prev("DAYX")[[first]], "m1_a_p3")
+  # the month: its last timeslice precedes its first, and days are chained
+  mo <- .sc3_prev("MONTH")
+  expect_identical(mo[[first]], "m1_b_p3")
+  expect_identical(mo[["m1_b_p1"]], "m1_a_p3")
+  expect_identical(mo[["m2_a_p1"]], "m2_b_p3")
+  expect_length(mo, 12L)
+  # the override of one build takes a timeframe name too
+  expect_identical(.sc3_prev("ANNUAL", storage_cycle = "MONTH"), mo)
+  expect_error(.sc3_prev("PART"), "not a timeframe above")
+})
+
+test_that("newStorage(fullYear = ) is read as a cycle, with a message", {
+  expect_message(a <- newStorage("S1", commodity = "ELC", fullYear = FALSE),
+                 "deprecated")
+  expect_identical(a@cycle, "timeframe")
+  expect_message(b <- newStorage("S2", commodity = "ELC", fullYear = TRUE),
+                 "deprecated")
+  expect_identical(b@cycle, "ANNUAL")
+  expect_identical(newStorage("S3", commodity = "ELC")@cycle, "ANNUAL")
+  expect_error(newStorage("S4", commodity = "ELC", cycle = NA_character_),
+               "cycle")
+  # a storage saved with the logical slot is upgraded with its model
+  old <- newStorage("S5", commodity = "ELC")
+  attr(old, "cycle") <- NULL
+  attr(old, "fullYear") <- FALSE
+  expect_identical(energyRt:::.storage_cycle(old), "timeframe")
+  up <- energyRt:::.upgrade_storage_inp2stg(old)
+  expect_identical(up@cycle, "timeframe")
+  expect_null(attr(up, "fullYear", exact = TRUE))
 })

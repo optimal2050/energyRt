@@ -506,7 +506,11 @@ topia_profiles <- function(regions,
     return(cal)
   }
   if (is.data.frame(calendar)) {
-    return(newCalendar(timetable = data.table::as.data.table(calendar)))
+    tt <- data.table::as.data.table(calendar)
+    w <- tt[["weight"]]
+    on <- if (is.numeric(w)) w > 0 else rep(TRUE, nrow(tt))
+    return(newCalendar(timetable = tt,
+                       year_fraction = sum(.timetable_step(tt)[on])))
   }
   stop("`calendar` must be a calendar object, a shipped calendar name, ",
        "or a timetable data.frame.", call. = FALSE)

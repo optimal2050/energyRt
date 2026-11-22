@@ -71,7 +71,7 @@
 #'   `d365_h24`).
 #' @param by what counts as a member of `level` when its timeslices repeat
 #'   under several parents. `"label"` (default) draws the labels of the level
-#'   wherever they occur: `level = "DAYHOUR"` on `m12_h24` draws among the 24
+#'   wherever they occur: `level = "HOUR"` on `m12_h24` draws among the 24
 #'   hours of the day and keeps each drawn hour in every month. `"timeslice"`
 #'   draws the timeslices of the level themselves, the 288 month-hours of that
 #'   calendar. The two are the same for the coarsest level.
@@ -242,10 +242,12 @@ calendar_samples <- function(calendar, level = NULL, sample_size = NULL,
 #'
 #' @details
 #' A sample keeps the parent's timeslice NAMES, its timeframe levels and its
-#' `share` per slice. Only membership and `weight` change, so a model keyed on
-#' the parent's labels still matches, and `sum(share * weight)` is 1 per level
-#' as in any calendar. A sample of an hourly calendar keeps `HOUR` at one hour
-#' per timeslice, which is what storage and ramp limits need.
+#' `share` and `width` per slice. Only membership and `weight` change, so a
+#' model keyed on the parent's labels still matches, and `sum(share * weight)`
+#' is 1 per level as in any calendar. A sample of an hourly calendar keeps
+#' `HOUR` at one hour per timeslice; a sample of an average-day calendar
+#' keeps its averaged hours and their width. A repeated draw (`counts`)
+#' scales the share of a timeslice and leaves its width.
 #'
 #' The sample records its source in `misc$sample_of`: the `name` and `id` of
 #' the source, and the source `calendar` itself only when it is not one of the
@@ -306,13 +308,24 @@ sample_calendar <- function(cal, slices, counts = NULL, name = "sample") {
   if (!any(keep)) {
     stop("The sample selects no timeslice of the calendar.", call. = FALSE)
   }
+  # a timeslice of zero weight is left out of the source already
+  keep <- keep & as.numeric(tt$weight) > 0
+  if (!any(keep)) {
+    stop("The sample selects no timeslice of positive weight.", call. = FALSE)
+  }
   sub <- tt[keep, ]
-  # a bootstrap repeat is a scaled share, not a repeated row
+  # The weight of a kept timeslice is its weight in the source, times the
+  # draws of a bootstrap repeat, scaled so that the sample annualises:
+  # sum(share x width x weight) is 1. Equal weights give 1 / year_fraction.
+  w <- as.numeric(sub$weight)
   if (!is.null(counts)) {
     m <- counts[match(leaf[keep], names(counts))]
     m[is.na(m)] <- 1L
-    sub$share <- sub$share * as.numeric(m)
+    w <- w * as.numeric(m)
   }
+  step <- .timetable_step(sub)
+  w <- if (length(unique(w)) == 1L) rep(1 / sum(step), length(w)) else
+    w / sum(step * w)
   # every non-ANNUAL level must keep >= 2 members, counted by label: one hour
   # kept under several days is still a single member of HOUR
   lab <- .calendar_labels(cal)[keep, , drop = FALSE]
@@ -327,15 +340,15 @@ sample_calendar <- function(cal, slices, counts = NULL, name = "sample") {
            "model's data would silently stop matching.", call. = FALSE)
     }
   }
-  sub <- sub[, setdiff(names(sub), "weight"), with = FALSE]
-  # the sample's labels fit several vocabularies; its tokens are the source's
-  # the source already holds real hours at HOUR, and a repeat scales a share
+  sub$weight <- w
+  # the sample's labels fit several vocabularies; its tokens and units are
+  # the source's
   x <- .new_calendar(name = name, timetable = sub,
-                     year_fraction = sum(sub$share), tokens = cal@tokens,
-                     hour_check = FALSE)
+                     year_fraction = sum(step), tokens = cal@tokens,
+                     units = .calendar_units(cal))
   out <- .complete_calendar(x, year_fraction = x@year_fraction,
                             ref = cal@timetable, tokens = cal@tokens,
-                            hour_check = FALSE)
+                            units = .calendar_units(cal))
   # The record of the SOURCE calendar. Its successor relations are the
   # chronology a gap of this sample is located against, without reading a
   # timeslice label: a link of the sample crosses a gap exactly when the
@@ -348,7 +361,28 @@ sample_calendar <- function(cal, slices, counts = NULL, name = "sample") {
   out
 }
 
+# The part of the year the timeslices `slices` of a calendar stand for:
+# their share x width x weight, with the weights of the calendar scaled to
+# the year and `counts` the draws of a repeated timeslice. For a calendar of
+# weight 1 it is the `year_fraction` of the sample.
+.sample_coverage <- function(cal, slices, counts = NULL) {
+  tt <- as.data.frame(cal@timetable)
+  leaf <- .calendar_leaves(cal)
+  step <- .timetable_step(tt)
+  w <- as.numeric(tt$weight)
+  w <- w / sum(step * w)
+  keep <- leaf %in% slices
+  m <- rep(1, sum(keep))
+  if (!is.null(counts)) {
+    m <- as.numeric(counts[match(leaf[keep], names(counts))])
+    m[is.na(m)] <- 1
+  }
+  sum(step[keep] * w[keep] * m)
+}
+
 # Slots of a calendar that affect results. `name`, `desc` and `misc` do not.
+# `units` is left out: it says how `share` and `width` are to be read and
+# adds nothing to what the two already give the model.
 .CALENDAR_RESULT_SLOTS <- c(
   "timeframes", "tokens", "year_fraction", "year_start", "utc_offset_minutes",
   "timetable", "timeslice_share", "default_timeframe", "timeframe_rank",
@@ -635,8 +669,10 @@ solve_by_sample <- function(object, name = NULL, ...,
     } else {
       NA_real_
     }
+    # the part of the year the sample stands for in the model calendar
     yf <- if (ok) {
-      tryCatch(sol@settings@calendar@year_fraction, error = function(e) NA_real_)
+      tryCatch(.sample_coverage(cal, rows$timeslice, cnt),
+               error = function(e) NA_real_)
     } else {
       NA_real_
     }

@@ -8,17 +8,21 @@ test_that("every shipped calendar is internally consistent", {
   for (nm in names(calendars)) {
     x <- calendars[[nm]]
     expect_s4_class(x, "calendar")
-    expect_lt(abs(sum(x@timetable$share) - x@year_fraction), 1e-7)
+    # the year fraction is the part of the year the timeslices enumerate
+    expect_lt(abs(sum(x@timetable$share * x@timetable$width) -
+                    x@year_fraction), 1e-7)
     ss <- as.data.frame(x@timeslice_share)
     # timeframe contract: the top slice is full-year magnitude on every
-    # calendar, and the timetable annualises -- `Sum(share * weight) == 1`.
+    # calendar, and the timetable annualises --
+    # `Sum(share * width * weight) == 1`.
     expect_equal(ss$share[1], 1, tolerance = 1e-9,
                  label = paste0(nm, ": top share == 1"))
     expect_equal(ss$weight[1], 1, tolerance = 1e-9,
                  label = paste0(nm, ": top weight == 1"))
     expect_equal(sum(as.numeric(x@timetable$share) *
+                       as.numeric(x@timetable$width) *
                        as.numeric(x@timetable$weight)), 1, tolerance = 1e-9,
-                 label = paste0(nm, ": Sum(share * weight) == 1"))
+                 label = paste0(nm, ": Sum(share * width * weight) == 1"))
     expect_identical(x@name, nm)
   }
 })
@@ -26,16 +30,24 @@ test_that("every shipped calendar is internally consistent", {
 test_that("the timescales imports ship with their catalog shapes", {
   rows <- c(m12 = 12, m12a = 12, q4 = 4, s4 = 4, s4_h24 = 96,
             m12_h24 = 288, wd7_h24 = 168, w52_h24 = 1248)
-  # Every one covers the year. The h24 imports hold a typical day per season,
-  # month, weekday or week: coarse calendars whose timeslices carry the share
-  # of the block of hours they stand for (test-calendar-dayhour.R).
+  # The h24 imports hold an average day per season, month, weekday or week:
+  # each timeslice is one hour, with the days it stands for in `weight`
+  # (test-calendar-width.R). The others are their own units and cover the year.
   for (nm in names(rows)) {
     x <- calendars[[nm]]
     expect_false(is.null(x), label = paste0(nm, " present"))
     expect_equal(nrow(x@timetable), unname(rows[nm]),
                      label = paste0(nm, " row count"))
-    expect_equal(x@year_fraction, 1, label = paste0(nm, ": covers the year"))
-    expect_true(all(x@timetable$weight == 1), label = paste0(nm, ": weight 1"))
+    if (grepl("_h24$", nm)) {
+      expect_equal(x@year_fraction, unname(rows[nm]) / 8760,
+                   label = paste0(nm, ": hours enumerated"))
+      expect_true(all(x@timetable$weight > 7), label = paste0(nm, ": days"))
+      expect_null(x@misc$sample_of, label = paste0(nm, ": no source"))
+    } else {
+      expect_equal(x@year_fraction, 1, label = paste0(nm, ": covers the year"))
+      expect_true(all(x@timetable$weight == 1),
+                  label = paste0(nm, ": weight 1"))
+    }
   }
   # day-proportional shares, not equal splits
   s4 <- as.data.frame(calendars$s4@timetable)

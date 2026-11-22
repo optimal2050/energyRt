@@ -1,8 +1,10 @@
 # =========================================================================== #
-# storage@fullYear -- where the state-of-charge cycle closes.
+# storage@cycle -- where the state-of-charge cycle closes: "ANNUAL" (the
+# `fullYear = TRUE` of the helpers below) or the parent timeframe ("timeframe",
+# their `fullYear = FALSE`).
 #
 # `meqStorageLevel` pairs each storing timeslice with its PRECEDING one, and
-# which predecessor that is depends on @fullYear:
+# which predecessor that is depends on @cycle:
 #
 #   TRUE  (default)  the cycle spans the whole year. On a calendar of days over
 #                    hours the predecessor of `d2_h1` is `d1_h4`, and only the
@@ -58,7 +60,8 @@ fy_model <- function(fullYear = TRUE, name = "fy") {
       ),
       newStorage(
         "STG", commodity = "ELC", invcost = list(out.invcost = 1), duration = 1,
-        vintage = data.frame(olife = 30L), fullYear = fullYear
+        vintage = data.frame(olife = 30L),
+        cycle = if (fullYear) "ANNUAL" else "timeframe"
       ),
       newDemand("DEM_ELC", commodity = "ELC",
                 demand = data.frame(timeslice = fy_hours("d2"), demand = 10))

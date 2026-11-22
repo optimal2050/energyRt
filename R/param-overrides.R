@@ -232,7 +232,8 @@ NULL
       col <- k$column[[ov$key[i]]]
       bnd <- .override_bound(p, col)
       rule <- ov$interpolation[i]
-      dv <- ov$defVal[i]
+      # an object states the default of a column in the unit of the column
+      dv <- .declared_to_param(pn, ov$defVal[i])
       # the catalogue (and `config` before us) already say this
       if (!is.na(rule) &&
             identical(rule, .interp_rule_at(p@interpolation, bnd))) {

@@ -25,7 +25,7 @@
 #' @slot varom `r get_slot_doc("storage", "varom")`
 #' @slot target `r get_slot_doc("storage", "target")`
 #' @slot invcost `r get_slot_doc("storage", "invcost")`
-#' @slot fullYear `r get_slot_doc("storage", "fullYear")`
+#' @slot cycle `r get_slot_doc("storage", "cycle")`
 #' @slot duration `r get_slot_doc("storage", "duration")`
 #' @slot inp2out `r get_slot_doc("storage", "inp2out")`
 #' @slot inp2stg `r get_slot_doc("storage", "inp2stg")`
@@ -64,7 +64,7 @@ setClass("storage",
     varom = "data.frame", #
     target = "data.frame", # soft floors on the level, one row per tier
     invcost = "data.frame",
-    fullYear = "logical",
+    cycle = "character",
     duration = "data.frame", # energy-to-power ratio; varies by cluster (duration)
     inp2out = "data.frame",  # charge-to-discharge power ratio
     inp2stg = "data.frame",  # charge-to-storing capacity ratio (charging C-rate)
@@ -112,8 +112,8 @@ setClass("storage",
     ),
     # Energy added to the level ONCE PER CYCLE, at the first timeslice of the
     # cycle. There is deliberately NO `timeslice` column: the slice is derived
-    # from the calendar and `@fullYear`, which is what removes the wildcard trap
-    # the old per-timeslice `@charge` had. Which cycle depends on `@fullYear`:
+    # from the calendar and `@cycle`, which is what removes the wildcard trap
+    # the old per-timeslice `@charge` had. Which cycle depends on `@cycle`:
     # once a year when TRUE, once per parent timeframe when FALSE.
     # The three commodity ROLES -- the ONLY place a storage's commodities live.
     # There is no `@commodity` slot: `newStorage(commodity = )` is still accepted
@@ -443,7 +443,7 @@ setClass("storage",
       inp2stg.fx = numeric(),
       stringsAsFactors = FALSE
     ),
-    fullYear = TRUE,
+    cycle = "ANNUAL",
     geoframe = character(),
     region = character(),
     weather = data.frame(
@@ -601,7 +601,7 @@ setMethod("initialize", "storage", function(.Object, ...) {
 #
 # `@startLevel` keeps the additive behaviour but takes the slice out of the
 # user's hands: it is added ONCE PER CYCLE at the first timeslice of the cycle,
-# derived from the calendar and `@fullYear`. Dropping the `timeslice` column is
+# derived from the calendar and `@cycle`. Dropping the `timeslice` column is
 # what removes the wildcard trap -- there is no longer anything to leave unset.
 #
 # It is free to the model, by design and unavoidably: a store that ends a cycle
@@ -827,7 +827,88 @@ setMethod("initialize", "storage", function(.Object, ...) {
 }
 
 # Slots added to `storage` after objects of it were first serialized.
-.storage_late_slots <- c("inp2stg", "target")
+.storage_late_slots <- c("inp2stg", "target", "cycle")
+
+# Storage cycle ####
+# `@cycle` names the timeframe within which the level of a storage closes on
+# itself: `"ANNUAL"` for one cycle over the year, or any timeframe above the
+# storage's own. Two shorthands are resolved against the calendar: `"year"`,
+# the top timeframe, and `"timeframe"`, the parent of the storage's own
+# timeframe.
+.STORAGE_CYCLE_SHORTHANDS <- c("year", "timeframe")
+
+# The `cycle` argument of newStorage(), with the deprecated logical
+# `fullYear` read as `"ANNUAL"` (TRUE) or `"timeframe"` (FALSE).
+.storage_cycle_arg <- function(cycle, fullYear = NULL, name = "") {
+  if (!is.null(fullYear)) {
+    if (!is.logical(fullYear) || length(fullYear) != 1L || is.na(fullYear)) {
+      stop("newStorage(fullYear = ) must be TRUE or FALSE; it is deprecated, ",
+           "use `cycle`.", call. = FALSE)
+    }
+    cycle <- if (fullYear) "ANNUAL" else "timeframe"
+    message("newStorage('", name, "'): `fullYear` is deprecated, use ",
+            "`cycle = \"", cycle, "\"`.")
+  }
+  if (is.logical(cycle) && length(cycle) == 1L && !is.na(cycle)) {
+    cycle <- if (cycle) "ANNUAL" else "timeframe"
+  }
+  if (!is.character(cycle) || length(cycle) != 1L || is.na(cycle) ||
+      !nzchar(cycle)) {
+    stop("storage '", name, "': `cycle` is the name of one timeframe, e.g. ",
+         "\"ANNUAL\", or \"year\" / \"timeframe\".", call. = FALSE)
+  }
+  cycle
+}
+
+# The declared cycle of a storage; of one saved with the logical `fullYear`
+# slot, what that slot said.
+.storage_cycle <- function(obj) {
+  cy <- if (methods::.hasSlot(obj, "cycle")) obj@cycle else character()
+  if (length(cy) == 1L && !is.na(cy) && nzchar(cy)) return(as.character(cy))
+  fy <- attr(obj, "fullYear", exact = TRUE)
+  if (is.null(fy) || isTRUE(fy)) "ANNUAL" else "timeframe"
+}
+
+# Whether a declared cycle is the year-wide one. `top` is the top timeframe of
+# the calendar.
+.cycle_is_year <- function(cycle, top = "ANNUAL") {
+  cycle %in% c("year", "ANNUAL", top)
+}
+
+# The timeframe a declared cycle names for a storage whose own timeframe is
+# `own`, among the timeframes `frames` of the calendar (coarsest first). An
+# ancestor of `own` is valid; anything else is an error.
+.resolve_storage_cycle <- function(cycle, frames, own, name = "") {
+  i <- match(own, frames)
+  if (is.na(i)) return(frames[1L])
+  if (identical(cycle, "year")) return(frames[1L])
+  if (identical(cycle, "timeframe")) return(frames[max(1L, i - 1L)])
+  j <- match(cycle, frames)
+  if (is.na(j) || (j >= i && i > 1L)) {
+    stop("storage '", name, "': `cycle = \"", cycle, "\"` is not a ",
+         "timeframe above the storage's own (`", own, "`). The calendar ",
+         "has ", paste(frames, collapse = " > "), "; valid cycles here: ",
+         paste(c(frames[seq_len(max(1L, i - 1L))], "year", "timeframe"),
+               collapse = ", "), ".", call. = FALSE)
+  }
+  frames[min(j, max(1L, i - 1L))]
+}
+
+# The successor of every timeslice of the timeframe `own` when the cycle
+# closes within each member of the timeframe `within`: `timeslice` ->
+# `timeslicep`, the next one, the last of a member returning to its first.
+.cycle_successor <- function(cal, own, within) {
+  tt <- as.data.frame(cal@timetable)
+  if (!all(c(own, within) %in% names(tt))) return(NULL)
+  d <- unique(data.frame(g = as.character(tt[[within]]),
+                         s = as.character(tt[[own]]),
+                         stringsAsFactors = FALSE))
+  nx <- unlist(lapply(split(d$s, factor(d$g, unique(d$g))), function(v) {
+    c(v[-1L], v[1L])
+  }), use.names = FALSE)
+  data.frame(timeslice = d$s[order(match(d$g, unique(d$g)))],
+             timeslicep = nx, stringsAsFactors = FALSE)
+}
 
 # Bring a `storage` serialized before a late slot existed up to the current
 # class definition. Old objects lack the slot, so accessing it errors ("no
@@ -837,6 +918,12 @@ setMethod("initialize", "storage", function(.Object, ...) {
   if (!methods::is(s, "storage")) return(s)
   for (sl in setdiff(.storage_late_slots, names(attributes(s)))) {
     attr(s, sl) <- methods::slot(methods::new("storage"), sl)
+  }
+  # the logical `fullYear` slot of an earlier version
+  fy <- attr(s, "fullYear", exact = TRUE)
+  if (!is.null(fy)) {
+    attr(s, "cycle") <- if (isTRUE(fy)) "ANNUAL" else "timeframe"
+    attr(s, "fullYear") <- NULL
   }
   # old column spellings (`.storage_dotted_cols`)
   sls <- names(.storage_dotted_cols)
@@ -851,6 +938,7 @@ setMethod("initialize", "storage", function(.Object, ...) {
 # TRUE when a storage needs `.upgrade_storage_inp2stg()`.
 .storage_needs_upgrade <- function(s) {
   if (!all(.storage_late_slots %in% names(attributes(s)))) return(TRUE)
+  if (!is.null(attr(s, "fullYear", exact = TRUE))) return(TRUE)
   any(vapply(names(.storage_dotted_cols), function(sl) {
     any(names(attr(s, sl)) %in% names(.storage_dotted_cols[[sl]]))
   }, logical(1)))
@@ -1027,7 +1115,9 @@ setMethod("initialize", "storage", function(.Object, ...) {
 #' @param invcost `r get_slot_doc("storage", "invcost")`
 #' @param capacity `r get_slot_doc("storage", "capacity")`
 #' @param duration `r get_slot_doc("storage", "duration")`
-#' @param fullYear `r get_slot_doc("storage", "fullYear")`
+#' @param cycle `r get_slot_doc("storage", "cycle")`
+#' @param fullYear deprecated, use `cycle`: `TRUE` is `cycle = "ANNUAL"`,
+#'   `FALSE` is `cycle = "timeframe"`.
 #' @param weather `r get_slot_doc("storage", "weather")`
 #' @param optimizeRetirement `r get_slot_doc("storage", "optimizeRetirement")`
 #' @param misc `r get_slot_doc("storage", "misc")`
@@ -1099,7 +1189,7 @@ setMethod("initialize", "storage", function(.Object, ...) {
 #'     out.ret.fx = 0.9
 #'   ),
 #'   duration = 1,
-#'   fullYear = TRUE,
+#'   cycle = "ANNUAL",
 #'   weather = data.frame(
 #'     weather = "sunny",
 #'     stg.waf.lo = 0.9,
@@ -1138,12 +1228,13 @@ newStorage <- function(
     duration = NULL,
     inp2out = NULL,
     inp2stg = NULL,
-    fullYear = TRUE,
+    cycle = "ANNUAL",
     weather = data.frame(),
     optimizeRetirement = FALSE,
     units = data.frame(),
     misc = list(),
-    ...
+    ...,
+    fullYear = NULL
     ) {
   args <- list(
     desc = desc,
@@ -1172,7 +1263,7 @@ newStorage <- function(
     duration = duration,
     inp2out = inp2out,
     inp2stg = inp2stg,
-    fullYear = fullYear,
+    cycle = .storage_cycle_arg(cycle, fullYear, name),
     weather = weather,
     optimizeRetirement = optimizeRetirement,
     misc = misc,

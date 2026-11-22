@@ -32,7 +32,7 @@ topia_simulate(
 \item{regions}{provinces to generate, defaulting to all of TOPIA's.}
 
 \item{calendar}{a calendar name, a calendar object, or a timetable
-\code{data.frame}. It must carry an \code{HOUR} or a \code{DAYHOUR} frame and either
+\code{data.frame}. It must carry an \code{HOUR} frame and either
 \code{YDAY} or \code{SEASON} above it.}
 
 \item{clusters}{the roster to generate: a \code{data.frame} of \code{resource},

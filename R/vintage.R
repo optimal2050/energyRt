@@ -482,7 +482,12 @@ combine_vintages <- function(techs, vintages = NULL, name = NULL,
     .warn_differs("cap2act", !isTRUE(all.equal(tt@cap2act, first@cap2act)))
     .warn_differs("timeframe", !identical(tt@timeframe, first@timeframe))
     .warn_differs("region", !identical(tt@region, first@region))
-    .warn_differs("fullYear", !identical(tt@fullYear, first@fullYear))
+    if (methods::is(first, "storage")) {
+      .warn_differs("cycle",
+                    !identical(.storage_cycle(tt), .storage_cycle(first)))
+    } else {
+      .warn_differs("fullYear", !identical(tt@fullYear, first@fullYear))
+    }
   }
 
   # -- ports: union across vintages -------------------------------------------
@@ -594,7 +599,11 @@ combine_vintages <- function(techs, vintages = NULL, name = NULL,
     args$timeframe <- first@timeframe
   }
   if (length(first@region) > 0) args$region <- first@region
-  args$fullYear <- first@fullYear
+  if (methods::is(first, "storage")) {
+    args$cycle <- .storage_cycle(first)
+  } else {
+    args$fullYear <- first@fullYear
+  }
   if (isTRUE(first@optimizeRetirement)) args$optimizeRetirement <- TRUE
   for (sl in c("ceff", "geff", "aeff", "af", "afs", "weather",
                "invcost", "fixom", "varom", "capacity")) {
@@ -742,9 +751,9 @@ compute_stock_parameters <- function(scen) {
 # zero) fires once and only once per cycle.
 #
 # WHICH slice is the first depends on where the cycle closes, i.e. on
-# `storage@fullYear` -- the same branch `.build_meqStorageLevel()` takes:
-#   fullYear = TRUE   one cycle over the whole year  -> the first slice, once
-#   fullYear = FALSE  one cycle per parent timeframe -> the first child of each
+# `storage@cycle` -- the same branch `.build_meqStorageLevel()` takes:
+#   the year           one cycle over the whole year  -> the first slice, once
+#   another timeframe  one cycle per member of it     -> the first child of each
 #
 # `@startLevel` is ANNUAL, so each cycle receives its SHARE of it, not the whole
 # value: `startLevel * sum(share of that cycle's slices)`. A year-long cycle has
@@ -840,7 +849,9 @@ place_start_level <- function(scen) {
     func = function(obj) {
       out <- list()
       out[[obj@name]] <- data.frame(stg = obj@name,
-                                    fullYear = isTRUE(obj@fullYear),
+                                    fullYear = .cycle_is_year(
+                                      .storage_cycle(obj)),
+                                    cycle = .storage_cycle(obj),
                                     stringsAsFactors = FALSE)
       out
     })
@@ -865,7 +876,24 @@ place_start_level <- function(scen) {
     own <- if (is.null(stg_slices)) names(share) else unique(stg_slices[[stg]])
     if (is.null(own) || !length(own)) return(NULL)
     sh <- share[intersect(names(share), own)]   # keeps calendar order
-    cyc <- .cycle_first_slices(if (stg %in% fy_stg) succ_fy else succ_pf, sh)
+    succ <- if (stg %in% fy_stg) succ_fy else succ_pf
+    # a cycle within another timeframe above the storage's own
+    cy <- fy$cycle[match(stg, fy$stg)]
+    if (!stg %in% fy_stg && length(cy) == 1L && !is.na(cy) &&
+        !identical(cy, "timeframe")) {
+      cl <- scen@settings@calendar
+      fr <- names(cl@timeframes)
+      fo <- stats::setNames(rep(fr, lengths(cl@timeframes)),
+                            unlist(cl@timeframes, use.names = FALSE))
+      of <- unique(fo[names(sh)])
+      of <- of[which.max(match(of, fr))]
+      tf <- .resolve_storage_cycle(cy, fr, of, stg)
+      if (!identical(tf, fr[max(1L, match(of, fr) - 1L)])) {
+        succ <- if (identical(tf, fr[1L])) succ_fy else
+          .cycle_successor(cl, of, tf)
+      }
+    }
+    cyc <- .cycle_first_slices(succ, sh)
     if (!nrow(cyc)) return(NULL)
     g$timeslice <- NULL
     g <- unique(g)

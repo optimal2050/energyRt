@@ -158,12 +158,14 @@ the default, which equals the dropped value). One parameter is flagged
 today (\code{pWeather}). Superseded by \code{sparse}'s \verb{value =} form; retained for
 compatibility.}
 
-\item{storage_cycle}{\code{NULL}, \code{"year"} or \code{"timeframe"}; where every
-storage closes its cycle, overriding each object's own \code{storage@fullYear}
-for this build. \code{NULL} (default) honours the objects. \code{"year"} gives every
-storage the year-wide cycle, \code{"timeframe"} closes every cycle at its
-parent timeframe boundary. The objects themselves are not changed; the
-override is recorded in \code{scen@misc$storage}.}
+\item{storage_cycle}{\code{NULL}, or the name of a timeframe of the calendar,
+or \code{"year"} / \code{"timeframe"}; where every storage closes its cycle,
+overriding each object's own \code{storage@cycle} for this build. \code{NULL}
+(default) honours the objects. \code{"year"} gives every storage the
+year-wide cycle, \code{"timeframe"} closes every cycle at its parent
+timeframe boundary, and a timeframe name closes it within each member of
+that timeframe. The objects themselves are not changed; the override is
+recorded in \code{scen@misc$storage}.}
 
 \item{bridge_storage_gaps}{logical; may a storage level be carried across a
 gap a SAMPLED calendar leaves in the year? A sample's successor relation

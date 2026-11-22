@@ -8,21 +8,23 @@
 A named list of \code{calendar} objects:
 \describe{
 \item{annual}{Annual resolution (1 timeslice).}
-\item{s4_hp3}{Four seasons x three hour types \code{DAY/NIGHT/PEAK},
-day-proportional seasons and a uniform 12/8/4 split (12 timeslices).}
+\item{s4_hp3}{BLOCKS: four seasons x three blocks of hours
+\code{DAY/PEAK/NIGHT} at \code{HOUR}: \code{DAY} is h06 to h16 (11 hours wide),
+\code{PEAK} h17 to h20 (4), \code{NIGHT} h21 to h05 (9); weight 90 to 92 days
+(12 timeslices).}
 \item{m12, m12a}{Monthly resolution, day-proportional shares --
 \code{m01..m12} and \code{JAN..DEC} labels respectively (12 timeslices).}
 \item{q4}{Calendar quarters \code{Q1..Q4}, day-proportional (4 timeslices).}
 \item{s4}{Meteorological seasons \code{WIN/SPR/SUM/FAL} in calendar order,
 day-proportional 90/92/92/91 shares (4 timeslices).}
-\item{s4_h24}{COARSE: a typical day per season, seasons x 24 hours
-(96 timeslices) at the timeframe \code{DAYHOUR}.}
-\item{m12_h24}{COARSE: a typical day per month, months x 24 hours
-(288 timeslices) at \code{DAYHOUR}.}
-\item{wd7_h24}{COARSE: weekday (\code{MON..SUN}) x 24 hours (168 timeslices)
-at \code{DAYHOUR}.}
-\item{w52_h24}{COARSE: week (\code{w01..w52}) x 24 hours (1248 timeslices)
-at \code{DAYHOUR}.}
+\item{s4_h24}{AVERAGED: an average day per season, seasons x 24 hours
+(96 timeslices) at \code{HOUR}, weight 90 to 92 days.}
+\item{m12_h24}{AVERAGED: an average day per month, months x 24 hours
+(288 timeslices) at \code{HOUR}, weight 28 to 31 days.}
+\item{wd7_h24}{AVERAGED: weekday (\code{MON..SUN}) x 24 hours (168 timeslices)
+at \code{HOUR}, weight 52.14.}
+\item{w52_h24}{AVERAGED: week (\code{w01..w52}) x 24 hours (1248 timeslices)
+at \code{HOUR}, weight 7.02.}
 \item{d365}{Daily resolution, 365 days.}
 \item{d365_h24}{Full hourly year: 365 days x 24 hours (8760
 timeslices).}
@@ -64,21 +66,28 @@ Only GENERIC calendars are shipped. Calendars belonging to a particular
 model travel with it: the unit kits' symmetric calendars are
 \code{topia$modules$unit$calendars}.
 
-Hours of the day come under two timeframes. \code{HOUR} is a real hour, 1/8760
-of the year: \code{d365_h24}, \code{m12_d365_h24} and their samples hold it, a
-sample with the share of one hour per timeslice, the repetition in
-\code{weight} and \code{year_fraction} below 1. \code{DAYHOUR} is the hour of a typical
-day: the four \verb{*_h24} calendars under a season, a month, a weekday or a
-week are coarse calendars, each timeslice with the share of the block of
-hours it stands for, weight 1 and \code{year_fraction} 1. Per-timeslice data on
-them covers the block, and storage is not sized correctly there (the level
-steps a block of hours at a time): hourly modelling with storage uses
-\code{d365_h24} or a sample of it. See \code{\link[=newCalendar]{newCalendar()}}.
+Three numbers describe a timeslice: \code{share}, the length of one unit of its
+timeframe as a fraction of the year; \code{width}, its length in those units;
+and \code{weight}, how many times it repeats. \code{HOUR} is one hour of the year,
+1/8760, in every calendar. \code{d365_h24} and \code{m12_d365_h24} hold all of them
+with weight 1; their samples keep real hours and scale them to the year
+with \code{weight}, and record the calendar they were drawn from. The four
+\verb{*_h24} calendars under a season, a month, a weekday or a week are
+averaged calendars: each timeslice is one hour of an average day, with the
+days it stands for in \code{weight} and no source. \code{s4_hp3} cuts the day into
+blocks of hours, \code{HOUR} timeslices several hours wide: the hours of a block
+are in \code{width} and the days of the season in \code{weight}. Per-timeslice data is that of one step, \code{share} x
+\code{width}. See \code{\link[=newCalendar]{newCalendar()}}.
 }
 \examples{
 names(calendars)
 plot(calendars$s4_hp3)
-# a typical-day calendar is coarse; a sample of the hourly year is not
+# an averaged calendar and a sample both hold single hours; the sample records its source
+head(calendars$s4_h24@timetable, 2)
+calendars$d365_h24_1dps@misc$sample_of$name
+# blocks of hours: the unit is the hour, the length is in `width`
+head(calendars$s4_hp3@timetable, 3)
+calendars$s4_hp3@units
 names(calendars$s4_h24@timeframes)
 names(calendars$d365_h24_1dps@timeframes)
 calendars$d365_h24_1dps@misc$sample_of$name

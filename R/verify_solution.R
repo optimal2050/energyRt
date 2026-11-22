@@ -992,6 +992,8 @@ print.solution_verification <- function(x, detail = c("full", "issues"), ...) {
       if (!any(keep)) next
       tb <- data.table::as.data.table(d[keep, c(kcols, vc), drop = FALSE])
       data.table::setnames(tb, vc, ".exp")
+      # on the scale of the parameter the column feeds
+      tb[[".exp"]] <- .declared_to_param(info$param, tb[[".exp"]])
       # A slot may re-use the object's OWN set-dim name for the OTHER member
       # of a pair. `commodity@emis` names the emitted commodity `comm` while
       # pEmissionFactor keys it `comm = CO2, commp = COA`; `commodity@agg`

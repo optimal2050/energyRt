@@ -147,7 +147,7 @@ Everything a `storage` can carry, and where the rest of this article covers it.
 | `@name`, `@desc` | identity | above |
 | `@input`, `@output`, `@storage` | the three parts: commodity, unit, capacity, cost | above, and *Sizing the parts* |
 | `@duration`, `@inp2out` | ratios tying the parts together | *Sizing the parts* |
-| `@fullYear` | where the cycle closes | *`@fullYear`* |
+| `@cycle` | the timeframe within which the cycle closes | *`@cycle`* |
 | `@startLevel` | endowment at the start of a cycle | *`@startLevel`* |
 | `@seff` | storing / charging / discharging efficiency | *The three commodities*, *Losses* |
 | `@af` | availability of the level and of the two flows | *Availability* |
@@ -160,14 +160,16 @@ Everything a `storage` can carry, and where the rest of this article covers it.
 | `@optimizeRetirement` | let the model retire early | *Capacity, stock and retirement* |
 | `@misc` | anything else, untouched | — |
 
-# `@fullYear`: where the cycle closes
+# `@cycle`: where the cycle closes
 
-The single most consequential flag on a storage, and the easiest to get wrong.
+The single most consequential setting on a storage, and the easiest to get wrong. `cycle` names the timeframe within which the level closes on itself.
 
-- `fullYear = TRUE` (the default) — one cycle over the whole **year**. Energy
+- `cycle = "ANNUAL"` (the default) — one cycle over the whole **year**. Energy
   put in during April can come out in October.
-- `fullYear = FALSE` — one cycle **per parent timeframe**. On a day/hour
+- `cycle = "timeframe"` — one cycle **per parent timeframe**. On a day/hour
   calendar every day is an independent loop and nothing crosses midnight.
+- any timeframe above the storage's own, by name — on months above days above
+  hours, `cycle = "MONTH"` closes every month and `cycle = "YDAY"` every day.
 
 Cheap generation is unavailable on the second of two consecutive days, and all
 demand falls there, so the store is the only cheap way to serve it — and only
@@ -177,7 +179,7 @@ The two days are a *sample* of the hourly year: each timeslice is one real
 hour, and the sample records the calendar it was drawn from. That record is
 how the model knows the two days are adjacent. Days that are not — the twelve
 of the bundled `d365_h24_1dpm`, a month apart — are never chained: a level is
-not carried across the gap between them, whatever `@fullYear` says, unless
+not carried across the gap between them, whatever `@cycle` says, unless
 `interpolate_model(bridge_storage_gaps = TRUE)` asks for it.
 
 ```{r}
@@ -238,7 +240,7 @@ STG_YEAR <- newStorage(
   invcost   = list(out.invcost = 1),
   duration  = 1,                              # the reservoir: one hour of discharge
   vintage   = data.frame(olife = 30L),
-  fullYear  = TRUE
+  cycle     = "ANNUAL"
 )
 
 STG_DAY <- newStorage(
@@ -248,7 +250,7 @@ STG_DAY <- newStorage(
   invcost   = list(out.invcost = 1),
   duration  = 1,                              # the reservoir: one hour of discharge
   vintage   = data.frame(olife = 30L),
-  fullYear  = FALSE
+  cycle     = "timeframe"
 )
 
 DEM_ELC <- newDemand(
@@ -259,7 +261,7 @@ DEM_ELC <- newDemand(
 )
 ```
 
-The two stores are identical apart from `@fullYear`, so each gets its own
+The two stores are identical apart from `@cycle`, so each gets its own
 repository and model:
 
 ```{r}
@@ -304,7 +306,7 @@ With the cycle closed inside each day the store cannot help at all and the
 model falls back on the expensive plant. The flag is not a detail.
 
 ::: {.callout-warning}
-`@fullYear` was **inert** before energyRt v0.80 — every storage cycled within
+The cycle setting (then the logical `@fullYear`) was **inert** before energyRt v0.80 — every storage cycled within
 its parent timeframe whatever the flag said, which made multi-day and seasonal
 storage silently unrepresentable.
 :::
@@ -450,9 +452,7 @@ commodity is TWh against GW capacity rather than GWh, use `8.76`.
 `cap2act` only reads as "per hour" if a timeslice really is an hour, and that is
 a property of the **calendar**, not of the storage. Declare 24 timeslices as a
 whole year and each is 365 hours long, so `cap.fx = 7` quietly means 0.019 per
-hour. Such a calendar is a coarse one: its timeframe is `DAYHOUR`, the hour of
-a typical day, and the name `HOUR` is refused for it. A storage level on it
-steps 365 hours at a time, and `interpolate_model()` warns.
+hour. A timeframe named `HOUR` is refused for such a table: `HOUR` is one hour of the year in every calendar.
 
 The fix is not to adjust `cap2act` — that just renames the confusion. It is to
 say the calendar covers one day *out of* the year:
@@ -474,10 +474,9 @@ Each slice then has `share = 1/8760` — a real hour — and the timeslice `weig
 comes out as 365, so costs annualise as "this day, repeated all year". The
 bundled samples of the hourly year (`d365_h24_1dps`, `d365_h24_1dpm`) work the
 same way, and also record the calendar they were drawn from, so that a level
-is not carried between sampled days that are months apart. The bundled
-typical-day calendars (`s4_h24`, `m12_h24`) are coarse instead: their hourly
-timeframe is `DAYHOUR` and a leaf share is the whole block, 1/288 of the year
-or so, which is why storage is not modelled on them.
+is not carried between sampled days that are months apart.
+
+The bundled averaged calendars (`s4_h24`, `m12_h24`) are written the same way, an hour of 1/8760 with the days it stands for in `weight`, and record no source; see [Representative days: sampled or averaged](resolution.html#representative-days-sampled-or-averaged).
 :::
 
 ::: {.callout-warning}
@@ -866,7 +865,7 @@ STG_BTR_SOL <- newStorage(
   invcost   = list(out.invcost = 1),
   duration  = 1,                              # the reservoir: one hour of discharge
   vintage   = data.frame(olife = 30L),
-  fullYear  = TRUE
+  cycle     = "ANNUAL"
 )
 
 repo_sol <- newRepository(
@@ -964,7 +963,7 @@ STG_BTR_VRE <- newStorage(
   invcost   = list(out.invcost = 20, stg.invcost = 1),
   seff      = data.frame(inp.eff = 0.95, out.eff = 0.95),
   vintage   = data.frame(olife = 15L),
-  fullYear  = TRUE
+  cycle     = "ANNUAL"
 )
 
 DEM_VRE <- newDemand(
@@ -1008,7 +1007,7 @@ tapply(vre_storage_duration$value, vre_storage_duration$duration, sum)
 ```
 
 Those long bands are exactly what a coarse calendar cannot see. Reading them off
-a model with `@fullYear = FALSE`, or with timeslices longer than the cycle you
+a model with `@cycle = "timeframe"`, or with timeslices longer than the cycle you
 care about, would return near-zero — not because the storage is short-duration,
 but because the model was never able to say otherwise.
 
@@ -1026,6 +1025,6 @@ level.
 # See also
 
 - [Model dimensions](resolution.html) — calendars, timeslices, and what
-  `@fullYear` is relative to.
+  `@cycle` is relative to.
 - [Model bricks](model-bricks.html) — how `storage` sits beside `technology`,
   `supply` and `demand`.

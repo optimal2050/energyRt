@@ -926,10 +926,10 @@ class:
           description: Fixed availability factor, ignored if NA. This parameter overrides `af.lo` and `af.up`.
         rampup:
           type: numeric
-          description: Ramping-up time constraint RHS value, ignored if NA. Depends on the technology timeframe.
+          description: Time to ramp from zero to full output, in hours, ignored if NA. The activity rate may rise by capacity x (hours of one step) / `rampup` from one timeslice to the next.
         rampdown:
           type: numeric
-          description: Ramping-down time constraint RHS value, ignored if NA. Depends on the technology timeframe.
+          description: Time to ramp from full output to zero, in hours, ignored if NA. The activity rate may fall by capacity x (hours of one step) / `rampdown` from one timeslice to the next.
     afs:
       type: data.frame
       description: >
@@ -1569,10 +1569,10 @@ class:
       description: >
         Energy added to the storage level ONCE PER CYCLE, at the first timeslice
         of the cycle. There is deliberately no `timeslice` column: the slice is
-        derived from the calendar and `fullYear`, so it cannot be left unset and
+        derived from the calendar and `cycle`, so it cannot be left unset and
         broadcast to every timeslice the way the old `charge` slot could.
-        Which cycle depends on `fullYear`: once a year when TRUE, once per parent
-        timeframe when FALSE.
+        Which cycle depends on `cycle`: once a year for `"ANNUAL"`, once per member
+        of the named timeframe otherwise.
         The value is ANNUAL. When the cycle is shorter than a year each cycle
         receives its own SHARE of it -- 365 daily cycles get 1/365 each -- so the
         annual endowment is the same however the cycle closes. A calendar covering
@@ -1982,18 +1982,22 @@ class:
         stg.retcost:
           type: numeric
           description: "Cost of retiring the reservoir itself -- the energy the store can hold early."
-    fullYear:
-      type: logical
+    cycle:
+      type: character
       description: >
-        Controls where the charge/discharge cycle closes.
-        If TRUE (default), the storage operates across parent timeframes through the whole year:
-        the preceding time-timeslice of the first time-timeslice of a group is the last
+        The name of the timeframe within which the charge/discharge cycle closes on itself.
+        With `"ANNUAL"` (default) the storage operates across parent timeframes through the whole
+        year: the preceding time-timeslice of the first time-timeslice of a group is the last
         time-timeslice of the PREVIOUS group, and only the last time-timeslice of the year wraps
         round to the first. A battery on an hourly calendar nested under days can therefore carry
         energy from one day into the next, and seasonal storage is representable.
-        If FALSE, the cycle is closed within each parent timeframe: the preceding time-timeslice of
-        the first time-timeslice of a group is the LAST time-timeslice of the SAME group, so every
-        group is an independent loop with no energy carried between them.
+        With another timeframe above the storage's own, the cycle is closed within each member
+        of that timeframe: the preceding time-timeslice of its first time-timeslice is its LAST
+        one, so every member is an independent loop with no energy carried between them (hours
+        under days under months: `"YDAY"` closes every day, `"MONTH"` every month).
+        `"timeframe"` stands for the parent of the storage's own timeframe and `"year"` for the
+        top one. A timeframe that is not above the storage's own is an error when the model is
+        interpolated.
     geoframe:
       type: character
       description: >
@@ -4120,6 +4124,17 @@ class:
         "ANNUAL" is the default (hardwired) top level of the calendar. All other levels
         are optional, and create nested sub-annual levels of time-timeslices.
         The minimum number of time-timeslices in a timeframe is two (except for the top level).
+    units:
+      type: list
+      description: >
+        Named list with the length of one unit of a timeframe in hours, e.g.
+        `list(HOUR = 1)`; one optional entry per timeframe. A timeframe
+        that is listed is counted in those units: the `share` of each of its
+        time-timeslices is the unit and `width` counts the units. A timeframe that is
+        not listed is its own unit: the `share` is the length of the time-timeslice. A
+        timeframe named `HOUR` has the unit of one hour, listed or not: the share of
+        an `HOUR` time-timeslice is one hour and its width may be above 1. Only the unit
+        of the finest timeframe is read against the timetable.
     tokens:
       type: list
       description: >
@@ -4139,10 +4154,17 @@ class:
         lower level of time-timeslices (children).
         Each timeframe column holds the name of the timeslice the row belongs to at that
         timeframe, the names listed in `timeframes` (`MONTH = "m01"`, `HOUR = "m01_h00"`);
-        the column of the lowest timeframe names the rows. `share` is the share of the
-        year covered by the row; the shares sum to `year_fraction`.
-        `weight` is an optional column with the weight of the time-timeslice in the year,
-        used for sampled/subset selection of the time-timeslices.
+        the column of the lowest timeframe names the rows. Three numbers follow.
+        `share` is the length of one unit of the row's timeframe as a fraction of the
+        year: one hour for a time-timeslice counted in hours, the time-timeslice's own
+        length for a month, a season, a day.
+        `width` is how long the time-timeslice is on the time axis, in those units;
+        optional, 1 by default, any value above zero.
+        `weight` is how many times the time-timeslice repeats in the year, which is also
+        the multiplicity of a sample; optional, 1 by default (1 / `year_fraction` for a
+        calendar that enumerates part of the year); zero leaves the time-timeslice out.
+        The hours a row stands for are `share` x `width` x `weight` x 8760, and
+        `share` x `width` over the rows of positive weight sums to `year_fraction`.
         A table with the labels of each timeframe in its columns (`HOUR = "h00"`) and an
         optional `timeslice` column is accepted on input and converted.
     year_fraction:

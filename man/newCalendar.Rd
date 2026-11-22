@@ -14,6 +14,7 @@ newCalendar(
   default_timeframe = NULL,
   misc = list(pTimesliceWeight = NULL),
   tokens = NULL,
+  units = NULL,
   ...
 )
 }
@@ -22,7 +23,7 @@ newCalendar(
 
 \item{desc}{character. Description of the calendar object, for own references.}
 
-\item{timetable}{data.frame. Data frame with one row per time-timeslice of the lowest level and one named column per timeframe, coarsest first. Every timeframe is a set of time-timeslices ("timeslices") - a named fragment of time with a year-share. Timeframes have nested structure where every timeslice serves as a parent for the lower level of time-timeslices (children). Each timeframe column holds the name of the timeslice the row belongs to at that timeframe, the names listed in \code{timeframes} (\code{MONTH = "m01"}, \code{HOUR = "m01_h00"}); the column of the lowest timeframe names the rows. \code{share} is the share of the year covered by the row; the shares sum to \code{year_fraction}. \code{weight} is an optional column with the weight of the time-timeslice in the year, used for sampled/subset selection of the time-timeslices. A table with the labels of each timeframe in its columns (\code{HOUR = "h00"}) and an optional \code{timeslice} column is accepted on input and converted.}
+\item{timetable}{data.frame. Data frame with one row per time-timeslice of the lowest level and one named column per timeframe, coarsest first. Every timeframe is a set of time-timeslices ("timeslices") - a named fragment of time with a year-share. Timeframes have nested structure where every timeslice serves as a parent for the lower level of time-timeslices (children). Each timeframe column holds the name of the timeslice the row belongs to at that timeframe, the names listed in \code{timeframes} (\code{MONTH = "m01"}, \code{HOUR = "m01_h00"}); the column of the lowest timeframe names the rows. Three numbers follow. \code{share} is the length of one unit of the row's timeframe as a fraction of the year: one hour for a time-timeslice counted in hours, the time-timeslice's own length for a month, a season, a day. \code{width} is how long the time-timeslice is on the time axis, in those units; optional, 1 by default, any value above zero. \code{weight} is how many times the time-timeslice repeats in the year, which is also the multiplicity of a sample; optional, 1 by default (1 / \code{year_fraction} for a calendar that enumerates part of the year); zero leaves the time-timeslice out. The hours a row stands for are \code{share} x \code{width} x \code{weight} x 8760, and \code{share} x \code{width} over the rows of positive weight sums to \code{year_fraction}. A table with the labels of each timeframe in its columns (\code{HOUR = "h00"}) and an optional \code{timeslice} column is accepted on input and converted.}
 
 \item{year_fraction}{numeric. The fraction of a year covered by the calendar, e.g. 1 for annual calendar (default), 0.5 for semi-annual, 0.25 for quarterly, etc. Currently must be specified manually for subset calendars to validate the sum of the shares.}
 
@@ -35,10 +36,14 @@ newCalendar(
 \item{misc}{list. Any additional data or information to store in the object.}
 
 \item{tokens}{optional named list or character vector giving the
-\code{timescales} token of timeframes, e.g. \code{c(MONTH = "m12", DAYHOUR = "h24")}.
+\code{timescales} token of timeframes, e.g. \code{c(MONTH = "m12", HOUR = "h24")}.
 By default the token of each timeframe is read off its labels: the token
 whose vocabulary equals them, else the smallest one that contains them.
 Worth giving for a sample, whose labels fit several vocabularies.}
+
+\item{units}{optional named list or numeric vector: the length of one unit
+of a timeframe in hours, e.g. \code{list(HOUR = 1, MONTH = 1)}. See the
+section Units and HOUR.}
 
 \item{...}{ignored}
 }
@@ -64,44 +69,64 @@ The \code{timetable} argument is accepted in two layouts, and the calendar
 stores the first:
 \itemize{
 \item timeslice names: each timeframe column holds the name of the timeslice of
-the row at that timeframe (\code{MONTH = "m01"}, \code{DAYHOUR = "m01_h00"}), and the
+the row at that timeframe (\code{MONTH = "m01"}, \code{HOUR = "m01_h00"}), and the
 finest timeframe column names the rows. This is what \code{\link[=make_timetable]{make_timetable()}}
 returns and what \verb{@timetable} holds.
 \item labels: each timeframe column holds the label of the row inside its
-parent (\code{MONTH = "m01"}, \code{DAYHOUR = "h00"}, repeated under every month), with
+parent (\code{MONTH = "m01"}, \code{HOUR = "h00"}, repeated under every month), with
 an optional \code{timeslice} column naming the timeslices of the lowest level.
 The timeslice names are composed from the labels and the \code{timeslice}
 column is dropped.
 }
 }
-\section{HOUR and DAYHOUR}{
+\section{Share, width and weight}{
 
-A timeframe named \code{HOUR} holds real hours: each member is one hour of the
-year, share 1/8760 (1/8784 in a year of 366 days). That is the case in a
-full hourly calendar, days of the year above 24 hours, and in a sample of
-one, built with \code{\link[=sample_calendar]{sample_calendar()}} or with \code{year_fraction} below 1: a
-sampled hour keeps the share of one hour and \code{weight} annualises it.
+Three numbers describe a row of the timetable.
+\itemize{
+\item \code{share}: the length of ONE UNIT of the timeslice's timeframe, as a
+fraction of the year. For a timeslice counted in hours it is one hour,
+1/8760; for a month, a season, a day it is that timeslice's own length.
+\item \code{width}: how long the timeslice is on the time axis, in those units. 1
+by default; any value above zero.
+\item \code{weight}: how many times the timeslice repeats in the year, which is
+also the multiplicity of a sample. 1 by default (1 / \code{year_fraction} for
+a calendar that enumerates part of the year). Zero leaves the timeslice
+out; a negative weight is refused.
+}
 
-The hours of a typical day, the 24 hours under a season, a month, a weekday
-or a week, are the timeframe \code{DAYHOUR}. Such a calendar is coarse: each
-member stands for that hour on every day of its parent, its share is that
-whole block of hours (the first hour of a 90-day winter holds 90/8760),
-every weight is 1 and the calendar covers the year. Per-timeslice data on
-it (demand, supply bounds) covers the block. Anything that carries state
-from one timeslice to the next steps a block at a time, so storage is not
-sized correctly on a \code{DAYHOUR} calendar and \code{\link[=interpolate_model]{interpolate_model()}} warns
-when a model with storage or ramp limits is built on one; a sample of an
-hourly calendar serves that case.
+The hours a timeslice stands for are \code{share} x \code{width} x \code{weight} x 8760,
+and one step of the model is \code{share} x \code{width}: that product is what the
+model takes as the length of the timeslice (\code{pTimesliceShare}), with the
+weight beside it (\code{pTimesliceWeight}). Over the timeslices of positive
+weight \code{share} x \code{width} x \code{weight} sums to 1.
 
-The name is stated as the name of the timeframe: the name of the list
-element in \code{\link[=make_timetable]{make_timetable()}} or of the timetable column,
-\code{make_timetable(list(SEASON = c("WIN", "SUM"), DAYHOUR = c("h00", "h12")))}.
-A timeframe named \code{HOUR} whose members are not real hours is renamed
-\code{DAYHOUR}, with a message, when its labels are those of an hourly token
-(\code{h00}..\code{h23}) or \code{tokens} gives it one; with any other labels it is
-refused, and takes the name \code{DAYHOUR} or a name that claims no length.
-Objects are declared at the timeframe the calendar holds:
-\code{newCommodity("ELC", timeframe = "DAYHOUR")} on a typical-day calendar.
+A month is \verb{share = 744/8760, width = 1}, or \verb{share = 1/8760, width = 744}
+with \code{units = list(MONTH = 1)}: the two are the same timeslice for the
+model. When \code{weight} is absent it is 1 / \code{year_fraction}; declared weights
+that do not annualise are scaled, with a warning. A calendar whose
+timetable holds timeslices of zero weight is used as the sample that keeps
+the others (see \code{\link[=sample_calendar]{sample_calendar()}}): data declared on the timeslices left
+out is accepted and ignored.
+}
+
+\section{Units and HOUR}{
+
+\code{units} gives the length of one unit of a timeframe in hours. The share of
+every timeslice of a finest timeframe that is listed must be that unit; a
+share that is not is an error naming the timeslices. A timeframe named
+\code{HOUR} always has the unit of one hour: the share of each of its
+timeslices is one hour of the year, 1/8760 (1/8784 in a year of 366 days),
+in a full hourly calendar, in a sample of one and in an averaged calendar
+alike. Its width may be above 1: a block of hours is an \code{HOUR} timeslice
+several hours wide. The hours of an average day are declared with the
+one-hour share and the days they stand for in \code{weight}, a block of hours
+with its hours in \code{width} as well:
+\code{data.frame(SEASON = "WIN", HOUR = "h00", share = 1/8760, weight = 90)},
+\code{data.frame(SEASON = "WIN", HOUR = "DAY", share = 1/8760, width = 11, weight = 90)}.
+\code{\link[=make_timetable]{make_timetable()}} divides the year among the timeslices it is given, so
+it does not build such a table; a timeframe named \code{HOUR} whose timeslices
+it would give a longer share is refused. An hour of the day is read off an
+\code{HOUR} timeslice only where it is 1 wide.
 
 \describe{
 \item{ANNUAL}{character, annual, the top level of timeframes}
@@ -109,8 +134,9 @@ Objects are declared at the timeframe the calendar holds:
 \item{TIMEFRAME3}{character, (optional) second subannual level of timeframes}
 \item{...}{character, (optional) further subannual levels of timeframes}
 \item{timeslice}{character, (optional, labels layout only) names of the timeslices of the lowest level of timeframes, used when they name every row uniquely. If not specified, they are composed with the formula: \verb{\{TIMESLICE2\}_\{TIMESLICE3\}...}}
-\item{share}{numeric, the share of the year the row covers}
-\item{weight}{numeric, (optional) the number of times the row recurs in the year, see \code{year_fraction}}
+\item{share}{numeric, the length of one unit of the row's timeframe as a fraction of the year}
+\item{weight}{numeric, (optional) the number of times the row repeats in the year; zero leaves it out}
+\item{width}{numeric, (optional) the length of the row in units of its timeframe, 1 by default}
 }
 }
 

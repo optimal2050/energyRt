@@ -1755,9 +1755,10 @@ autoplot.constraint <- function(object, year = NULL, interpolate = TRUE, ...) {
     }
     tfs <- timescales::calendar_timeframes(cal)
     if ("YDAY"  %in% tfs) df$yday  <- timescales::tsl2yday(df$timeslice, cal)
-    # the hour of the day, from HOUR or DAYHOUR, whichever the calendar holds
+    # an hour of the day exists for single hours, not for blocks of hours
     if (any(.HOUR_TIMEFRAMES %in% tfs)) {
-      df$hour <- timescales::tsl2hour(df$timeslice, cal)
+      df$hour <- tryCatch(timescales::tsl2hour(df$timeslice, cal),
+                          error = function(e) NULL)
     }
     if ("MONTH" %in% tfs) df$month <- timescales::tsl2month(df$timeslice, cal)
     # Facet by month over a day-of-year format -> split yday into month + mday.

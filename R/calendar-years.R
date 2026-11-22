@@ -354,14 +354,14 @@ getYearCalendars <- function(x) {
   pick(methods::slot(mc, slot_nm))
 }
 
-# Whether any calendar in play covers less than a year, i.e. whether there are
-# gaps to locate at all.
+# Whether any calendar in play leaves part of the year out, i.e. whether there
+# are gaps to locate at all: a calendar that records a source, or holds rows
+# of zero weight (`.calendar_has_gaps()`). The numbers of a calendar do not
+# say it: an average-day calendar enumerates part of the year and has none.
 #' @noRd
 .any_sampled_calendar <- function(scen) {
   frac <- function(cal) {
-    v <- suppressWarnings(as.numeric(tryCatch(cal@year_fraction,
-                                              error = function(e) NA)))
-    length(v) && is.finite(v[1]) && v[1] < 1 - 1e-9
+    methods::is(cal, "calendar") && .calendar_has_gaps(cal)
   }
   yc <- getYearCalendars(scen)
   if (!is.null(yc) && any(vapply(yc, frac, logical(1)))) return(TRUE)

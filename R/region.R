@@ -2452,20 +2452,12 @@ get_weather <- function(object) {
     sprintf("  %s: %s", d$what[1],
             paste(sprintf("%s (in %s)", by_o, names(by_o)), collapse = "; "))
   }, character(1))
-  # an undeclared timeframe is answered with the ones the calendar holds; the
-  # hours of a typical day are DAYHOUR and are not read as HOUR
+  # an undeclared timeframe is answered with the ones the calendar holds
   tf_note <- ""
   bad_tf <- bad$name[bad$what == "timeframe"]
   if (length(bad_tf)) {
     tf_note <- paste0("\nThe calendar \"", cal@name, "\" has the timeframes: ",
                       paste(frames, collapse = ", "), ".")
-    if ("HOUR" %in% bad_tf && "DAYHOUR" %in% frames) {
-      tf_note <- paste0(
-        tf_note, " Its hours are the hours of a typical day, the timeframe ",
-        "`DAYHOUR`: objects on it are declared at `timeframe = \"DAYHOUR\"`. ",
-        "`HOUR` is a real hour, held by an hourly calendar or a sample of ",
-        "one.")
-    }
   }
   stop("The model references undeclared name(s):
 ", paste(lines, collapse = "

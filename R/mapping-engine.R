@@ -1406,28 +1406,56 @@ recipe_value <- function(scen, names, fmp) {
     snext_pf <- .block_cyclic_next(snext_pf, ref_pf)
   }
 
-  # Per-storage fullYear flag.
-  fy <- apply_to_scenario_data(
+  # Per-storage cycle: the timeframe within which the level closes on itself.
+  cyc <- apply_to_scenario_data(
     scen = scen, classes = "storage", as_list = TRUE,
     func = function(obj) {
       out <- list()
       out[[obj@name]] <- data.frame(stg = obj@name,
-                                    fullYear = isTRUE(obj@fullYear),
+                                    cycle = .storage_cycle(obj),
                                     stringsAsFactors = FALSE)
       out
     }
   )
-  fy <- if (length(fy) == 0) NULL else dplyr::bind_rows(fy)
-  fy_stg <- if (is.null(fy)) character(0) else fy$stg[fy$fullYear]
+  cyc <- if (length(cyc) == 0) NULL else dplyr::bind_rows(cyc)
+  all_stg <- unique(as.character(store$stg))
+  declared <- stats::setNames(rep("ANNUAL", length(all_stg)), all_stg)
+  if (!is.null(cyc)) {
+    k <- intersect(all_stg, cyc$stg)
+    declared[k] <- cyc$cycle[match(k, cyc$stg)]
+  }
 
   # `interpolate_model(storage_cycle = )` overrides every object's own
-  # `@fullYear` for this build. Read here rather than written onto the objects:
+  # `@cycle` for this build. Read here rather than written onto the objects:
   # the user's model is left as authored, and the override is recorded in
   # `scen@misc$storage` so a rebuild cycles the same way. `NULL` (no option
   # published) honours each object, which is the default.
   .sc <- getOption("energyRt.storage_cycle", NULL)
-  if (identical(.sc, "year")) fy_stg <- unique(as.character(store$stg))
-  if (identical(.sc, "timeframe")) fy_stg <- character(0)
+  if (!is.null(.sc)) declared[] <- as.character(.sc)
+
+  # The year-wide cycle and the cycle within the parent timeframe read the two
+  # successor maps of the calendar. A cycle within another timeframe above the
+  # storage's own gets its successors from the calendar's rows.
+  cal <- scen@settings@calendar
+  frames <- names(cal@timeframes)
+  frame_of <- stats::setNames(rep(frames, lengths(cal@timeframes)),
+                              unlist(cal@timeframes, use.names = FALSE))
+  own_of <- vapply(all_stg, function(st) {
+    f <- unique(frame_of[as.character(store$timeslice[store$stg == st])])
+    f <- f[!is.na(f)]
+    if (!length(f)) frames[length(frames)] else f[which.max(match(f, frames))]
+  }, character(1))
+  kind <- vapply(all_stg, function(st) {
+    cy <- declared[[st]]
+    if (.cycle_is_year(cy, frames[1L])) return("fy")
+    if (identical(cy, "timeframe")) return("pf")
+    tf <- .resolve_storage_cycle(cy, frames, own_of[[st]], st)
+    i <- match(own_of[[st]], frames)
+    if (identical(tf, frames[1L])) "fy" else
+      if (identical(tf, frames[max(1L, i - 1L)])) "pf" else tf
+  }, character(1))
+  fy_stg <- all_stg[kind == "fy"]
+  other_stg <- all_stg[!kind %in% c("fy", "pf")]
 
   # Fall back rather than drop. A storage missing from this map has NO balance equation,
   # which leaves its level unconstrained by history -- free energy, reported OPTIMAL. Losing
@@ -1435,14 +1463,15 @@ recipe_value <- function(scen, names, fmp) {
   if (length(fy_stg) > 0 && is.null(snext_fy)) {
     warning("mTimesliceFYearNext is empty; storage(s) ",
             paste(utils::head(fy_stg, 5), collapse = ", "),
-            " requested `fullYear = TRUE` but will cycle within the parent timeframe.",
+            " requested the year-wide cycle but will cycle within the parent timeframe.",
             call. = FALSE)
     fy_stg <- character(0)
   }
-  if (length(fy_stg) < length(unique(store$stg)) && is.null(snext_pf)) {
-    warning("mTimesliceNext is empty; storage(s) with `fullYear = FALSE` will cycle over ",
-            "the full year instead.", call. = FALSE)
-    fy_stg <- unique(store$stg)
+  if (length(fy_stg) + length(other_stg) < length(all_stg) &&
+      is.null(snext_pf)) {
+    warning("mTimesliceNext is empty; storage(s) cycling within the parent ",
+            "timeframe will cycle over the full year instead.", call. = FALSE)
+    fy_stg <- setdiff(all_stg, other_stg)
   }
 
   join_prev <- function(df, nextmap) {
@@ -1461,9 +1490,31 @@ recipe_value <- function(scen, names, fmp) {
   fy_part <- if (length(fy_stg) > 0) {
     join_prev(store[store$stg %in% fy_stg, , drop = FALSE], snext_fy)
   } else NULL
-  pf_part <- join_prev(store[!(store$stg %in% fy_stg), , drop = FALSE], snext_pf)
+  pf_part <- join_prev(store[!(store$stg %in% c(fy_stg, other_stg)), ,
+                             drop = FALSE], snext_pf)
+  other_part <- NULL
+  if (length(other_stg)) {
+    if (!is.null(.year_calendar_names(scen))) {
+      stop("storage(s) ", paste(utils::head(other_stg, 5), collapse = ", "),
+           ": a cycle within a timeframe other than the year or the parent ",
+           "timeframe is not available with calendars assigned to ",
+           "particular years.", call. = FALSE)
+    }
+    src <- if (isTRUE(options::opt("bridge_storage_gaps"))) NULL else
+      .calendar_source(cal)
+    other_part <- dplyr::bind_rows(lapply(other_stg, function(st) {
+      nx <- .cycle_successor(cal, own_of[[st]], kind[[st]])
+      if (!is.null(src)) {
+        rf <- .cycle_successor(src, own_of[[st]], kind[[st]])
+        if (!is.null(rf)) {
+          nx <- .block_cyclic_next(nx, paste(rf$timeslice, rf$timeslicep))
+        }
+      }
+      join_prev(store[store$stg == st, , drop = FALSE], nx)
+    }))
+  }
 
-  res <- dplyr::bind_rows(fy_part, pf_part)
+  res <- dplyr::bind_rows(fy_part, pf_part, other_part)
   if (is.null(res) || nrow(res) == 0) return(scen)
   df <- res |>
     dplyr::select(dplyr::any_of(p@dimSets)) |>

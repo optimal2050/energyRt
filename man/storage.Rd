@@ -31,12 +31,13 @@ newStorage(
   duration = NULL,
   inp2out = NULL,
   inp2stg = NULL,
-  fullYear = TRUE,
+  cycle = "ANNUAL",
   weather = data.frame(),
   optimizeRetirement = FALSE,
   units = data.frame(),
   misc = list(),
-  ...
+  ...,
+  fullYear = NULL
 )
 }
 \arguments{
@@ -95,7 +96,7 @@ Coarsening is a MODEL CHANGE, not a re-representation. The object's own constrai
 \item{unit}{character. Unit of \code{comm}. Descriptive only, carried for reporting and \code{convert()} and never reaching the solver. There is no \code{cap2act} on this side -- energy is energy at any resolution.}
 }}
 
-\item{startLevel}{data.frame. Energy added to the storage level ONCE PER CYCLE, at the first timeslice of the cycle. There is deliberately no \code{timeslice} column: the slice is derived from the calendar and \code{fullYear}, so it cannot be left unset and broadcast to every timeslice the way the old \code{charge} slot could. Which cycle depends on \code{fullYear}: once a year when TRUE, once per parent timeframe when FALSE. The value is ANNUAL. When the cycle is shorter than a year each cycle receives its own SHARE of it -- 365 daily cycles get 1/365 each -- so the annual endowment is the same however the cycle closes. A calendar covering part of a year endows that fraction, consistently. It is FREE to the model, by design and unavoidably -- a store that ends a cycle below where it started has consumed an endowment nobody paid for. Being additive, the level at the first timeslice is \code{startLevel} PLUS whatever carried over from the previous cycle, i.e. at least \code{startLevel} rather than exactly it; the model may end the cycle empty to make it exact. Renamed from \code{charge} (via \code{inflow}) in v0.80; both are still accepted with a warning, and any \code{timeslice} column they carried is dropped. NOTE hydro inflow does NOT belong here -- use a weather-driven \code{supply} (with \code{ava.up}, so spilling is free) feeding the storage.
+\item{startLevel}{data.frame. Energy added to the storage level ONCE PER CYCLE, at the first timeslice of the cycle. There is deliberately no \code{timeslice} column: the slice is derived from the calendar and \code{cycle}, so it cannot be left unset and broadcast to every timeslice the way the old \code{charge} slot could. Which cycle depends on \code{cycle}: once a year for \code{"ANNUAL"}, once per member of the named timeframe otherwise. The value is ANNUAL. When the cycle is shorter than a year each cycle receives its own SHARE of it -- 365 daily cycles get 1/365 each -- so the annual endowment is the same however the cycle closes. A calendar covering part of a year endows that fraction, consistently. It is FREE to the model, by design and unavoidably -- a store that ends a cycle below where it started has consumed an endowment nobody paid for. Being additive, the level at the first timeslice is \code{startLevel} PLUS whatever carried over from the previous cycle, i.e. at least \code{startLevel} rather than exactly it; the model may end the cycle empty to make it exact. Renamed from \code{charge} (via \code{inflow}) in v0.80; both are still accepted with a warning, and any \code{timeslice} column they carried is dropped. NOTE hydro inflow does NOT belong here -- use a weather-driven \code{supply} (with \code{ava.up}, so spilling is free) feeding the storage.
 
 \describe{
 \item{vintage}{character. Vintage label selecting the variant this row applies to, NA for every vintage. See the \code{vintage} slot.}
@@ -349,7 +350,7 @@ Coarsening is a MODEL CHANGE, not a re-representation. The object's own constrai
 \item{inp2stg.fx}{numeric. Fixed charging C-rate, 1/hours.}
 }}
 
-\item{fullYear}{logical. Controls where the charge/discharge cycle closes. If TRUE (default), the storage operates across parent timeframes through the whole year: the preceding time-timeslice of the first time-timeslice of a group is the last time-timeslice of the PREVIOUS group, and only the last time-timeslice of the year wraps round to the first. A battery on an hourly calendar nested under days can therefore carry energy from one day into the next, and seasonal storage is representable. If FALSE, the cycle is closed within each parent timeframe: the preceding time-timeslice of the first time-timeslice of a group is the LAST time-timeslice of the SAME group, so every group is an independent loop with no energy carried between them.}
+\item{cycle}{character. The name of the timeframe within which the charge/discharge cycle closes on itself. With \code{"ANNUAL"} (default) the storage operates across parent timeframes through the whole year: the preceding time-timeslice of the first time-timeslice of a group is the last time-timeslice of the PREVIOUS group, and only the last time-timeslice of the year wraps round to the first. A battery on an hourly calendar nested under days can therefore carry energy from one day into the next, and seasonal storage is representable. With another timeframe above the storage's own, the cycle is closed within each member of that timeframe: the preceding time-timeslice of its first time-timeslice is its LAST one, so every member is an independent loop with no energy carried between them (hours under days under months: \code{"YDAY"} closes every day, \code{"MONTH"} every month). \code{"timeframe"} stands for the parent of the storage's own timeframe and \code{"year"} for the top one. A timeframe that is not above the storage's own is an error when the model is interpolated.}
 
 \item{weather}{data.frame. Weather factors multipliers.
 \describe{
@@ -391,6 +392,9 @@ Coarsening is a MODEL CHANGE, not a re-representation. The object's own constrai
 \item{misc}{list. List of additional parameters that are not used in the model but can be used for reference or user-defined functions. For example, links to the source of the storage data, or other metadata.}
 
 \item{...}{further named slots of the class, set on the new object.}
+
+\item{fullYear}{deprecated, use \code{cycle}: \code{TRUE} is \code{cycle = "ANNUAL"},
+\code{FALSE} is \code{cycle = "timeframe"}.}
 }
 \value{
 storage object
@@ -471,7 +475,7 @@ STG1 <- newStorage(
     out.ret.fx = 0.9
   ),
   duration = 1,
-  fullYear = TRUE,
+  cycle = "ANNUAL",
   weather = data.frame(
     weather = "sunny",
     stg.waf.lo = 0.9,

@@ -25,7 +25,12 @@ test_that("complete = TRUE reports empty parameters with resolved tokens", {
   # af has no data at all, but its formula-known bounds are reported
   expect_true(all(c("af.lo", "af.up", "af.fx") %in%
                     u$parameter[u$slot == "af"]))
-  expect_equal(unique(u$unit[u$slot == "af"]), "fraction")
+  af <- u[u$slot == "af", ]
+  ramp <- af$parameter %in% c("rampup", "rampdown")
+  expect_equal(unique(af$unit[!ramp]), "fraction")
+  # ramp times are declared in hours
+  expect_equal(sum(ramp), 2L)
+  expect_equal(unique(af$unit[ramp]), "hours")
   # avarom is empty; its {acomm} resolves because CO2 is the only aux port
   expect_equal(u$unit[u$slot == "varom" & u$parameter == "avarom"],
                "MUSD/kt")

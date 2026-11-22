@@ -1,16 +1,17 @@
 # =========================================================================== #
-# AGGREGATED calendars and storage.
+# Fewer timeslices, by weight and by length, and storage.
 #
 # Two reductions share the word "fewer timeslices" and are not the same thing:
 #
-#   sampled     keep m of G days. Each surviving slice is still a real day's
-#               hour -- its `share` is unchanged -- and `weight` = 1/year_fraction
-#               annualises the costs. Covered by test-subset_slices.R, which
-#               shows the objective is reproduced exactly, storage included.
+#   by weight   keep m of G days, each standing for G/m of them. A surviving
+#               slice keeps its `share` (its length on the time axis) and the
+#               repetition goes to `weight`. This is how a sample AND an
+#               averaged day are written, and it reproduces the full model,
+#               storage included.
 #
-#   aggregated  keep m REPRESENTATIVE days, each standing for G/m real ones.
-#               `year_fraction` is 1 and the slice's `share` is scaled up, so a
-#               slice is G/m days long.
+#   by length   keep m days and scale the `share` of their slices up, with
+#               `year_fraction` 1: every slice is G/m times LONGER on the time
+#               axis (the same as a `width` of G/m).
 #
 # `pTimesliceWeight` never enters the commodity balance -- it appears only in
 # the cost and cumulative equations -- so the two reductions differ only in
@@ -18,20 +19,17 @@
 #
 #     vStorageOut[s] <= cap * cap2act * pTimesliceShare[s]
 #
-# eqStorageLevel then accumulates those flows, so under an aggregated calendar
-# one charge step moves G/m cycles' worth of energy and the reservoir has to
-# hold all of it. Everything WITHOUT inter-slice memory is unaffected, which is
-# why the no-storage control below is identical across all three calendars.
-#
-# The repetition factor is already derivable from the calendar -- it is
-# share[s] * 8760 / (canonical hours of the leaf frame), and equals 1 for every
-# chronological calendar including a sampled one.
+# eqStorageLevel then accumulates those flows, so a longer slice moves G/m
+# times the energy in one step and the reservoir has to hold all of it: that
+# is what a longer timeslice means, not a repetition. Everything WITHOUT
+# inter-slice memory is unaffected, which is why the no-storage control below
+# is identical across all three calendars.
 #
 # @covers vStorageStgCap vStorageLevel pTimesliceShare depth=S backend=glpk
 # =========================================================================== #
 
 G <- 6L; H <- 6L; M <- 2L                 # 6 days of 6 hours; keep 2
-REP <- G / M                              # each representative day stands for 3
+REP <- G / M                              # the factor of the reduction
 
 .agg_day <- paste0("d", seq_len(G))
 .agg_hour <- sprintf("h%02d", seq_len(H) - 1L)
@@ -79,10 +77,9 @@ REP <- G / M                              # each representative day stands for 3
       newCalendar(timetable = tt2, name = "aggagg", year_fraction = 1)
     })
   d <- dem[dem$timeslice %in% as.character(cal@timetable[[cal@default_timeframe]]), ]
-  # a representative slice carries the energy of the REP days it stands for
+  # a slice REP times longer carries REP times the energy
   if (identical(kind, "aggregated")) d$demand <- d$demand * REP
   mod <- .agg_model(cal, d, storage)
-  # the coarse-calendar storage warning is what the third test is about
   scen <- suppressWarnings(suppressMessages(interpolate_model(
     mod, paste0("AGGSTG_", kind, if (storage) "_S" else "_N"),
     ondisk = FALSE, overwrite = TRUE)))
@@ -115,24 +112,27 @@ test_that("a SAMPLED calendar reproduces the full model, storage included", {
   expect_equal(smp$pj,  full$pj,  tolerance = 1e-6)
 })
 
-test_that("an AGGREGATED calendar inflates the reservoir by the repetition factor", {
+test_that("timeslices REP times longer hold REP times the energy", {
   skip_if_no_solver()
-  # Current behaviour, pinned so the magnitude cannot drift unnoticed. This is
-  # the defect, not the intent: the level is expressed in REP cycles' units
-  # while the capacity it is compared against is not, so `vStorageStgCap` comes
-  # out REP times too large and the storage looks that much dearer.
+  # A step of the model is share x width. Scaling the share is a longer step,
+  # so `vStorageStgCap` comes out REP times larger; days that repeat are
+  # declared in `weight`, which is the SAMPLED case above.
   full <- .agg_case("full")
   agg  <- .agg_case("aggregated")
   expect_equal(agg$pj / full$pj, REP, tolerance = 1e-6)
   expect_gt(agg$obj, full$obj)
 })
 
-test_that("an AGGREGATED calendar reproduces the full model once cycles are applied", {
-  skip("pending: per-slice repetition factor (timescales) and the rep-scaled
-        capacity bound in eqStorageLevel's companions")
-  full <- .agg_case("full")
-  agg  <- .agg_case("aggregated")
-  expect_equal(agg$obj, full$obj, tolerance = 1e-6)
-  expect_equal(agg$gw,  full$gw,  tolerance = 1e-6)
-  expect_equal(agg$pj,  full$pj,  tolerance = 1e-6)
+test_that("the same length stated as a width gives the same model", {
+  skip_if_no_solver()
+  # share x REP and width = REP are one timeslice for the model
+  tt <- make_timetable(struct = list(ANNUAL = "ANNUAL", DAY = .agg_day,
+                                     DAYHOUR = .agg_hour))
+  tt1 <- tt[tt$DAY %in% .agg_day[seq_len(M)], ]
+  byshare <- tt1; byshare$share <- byshare$share * REP
+  bywidth <- tt1; bywidth$width <- REP
+  a <- newCalendar(timetable = byshare, name = "aggagg", year_fraction = 1)
+  b <- newCalendar(timetable = bywidth, name = "aggagg", year_fraction = 1)
+  expect_equal(as.data.frame(a@timeslice_share),
+               as.data.frame(b@timeslice_share))
 })

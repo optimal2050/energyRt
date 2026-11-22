@@ -27,6 +27,14 @@ continue. Upgrading from 0.50 is not a drop-in: see *Breaking changes*.
 
 ## New features
 
+* **Three numbers describe a timeslice of a calendar: `share`, `width` and `weight`.** `share` is the length of one unit of the timeslice's timeframe as a fraction of the year (one hour for a timeslice counted in hours, the timeslice's own length for a month, a season, a day); `width`, a new column of `@timetable`, is the length of the timeslice in those units (1 by default, any value above zero); `weight` is how many times it repeats in the year, also the multiplicity of a sample. The hours a timeslice stands for are `share` x `width` x `weight` x 8760, and the model takes `share` x `width` as the length of a timeslice (`pTimesliceShare`). A model on a calendar whose widths are all 1 is unchanged.
+
+* Calendars gain the slot `@units` and `newCalendar(units = )`: the length of one unit of a timeframe in hours, e.g. `list(HOUR = 1)`. A timeframe that is listed is counted in those units (the share of each of its timeslices is the unit); one that is not listed is its own unit. A month is `share = 744/8760, width = 1`, or `share = 1/8760, width = 744` with `units = list(MONTH = 1)`, and both write the same model.
+
+* A timeslice of zero `weight` is left out: a model interpolated on a calendar with such timeslices is built on the sample that keeps the others, as `sample_calendar()` gives it, with the gaps located from the calendar's own rows. Data declared on the timeslices left out is accepted and ignored.
+
+* `storage@cycle` names the timeframe within which the level of a storage closes on itself: `"ANNUAL"` (default), any timeframe above the storage's own, or the shorthands `"year"` and `"timeframe"` (the parent timeframe). `interpolate_model(storage_cycle = )` takes a timeframe name too.
+
 * `load_scenario()` gains `model =`: opens a saved scenario with the given model (an object, or a name in the model store) in place of the recorded one, without changing anything on disk.
 
 * `relink_scenario()` rewrites the model reference of a saved scenario -- manifest, scenario file, dependents and registry row -- without loading its data. Differences between the scenario and the new model are listed in a warning, or an error with `strict = TRUE`; `dry_run = TRUE` writes nothing.
@@ -45,7 +53,7 @@ continue. Upgrading from 0.50 is not a drop-in: see *Breaking changes*.
 
 * **The store lifecycle verbs take a folder path.** `seal_*()`, `unseal_*()` and `list_dependents()` now accept a stored entry's directory as well as its registered name or the object itself: the three forms `load_scenario()` takes. That reaches an entry outside the project's store, and a scenario whose name two folders answer to, which no `refresh_registry()` can disambiguate. The entry's name is read from its manifest, so the registry row stays keyed on the name and never on the path. A layout-2 scenario folder, which keeps no `scenario.yml` to hold the flag, now says so instead of reporting the scenario missing from its store.
 
-* `interpolate_model(storage_cycle = )` overrides every storage's own `@fullYear` for one build: `"year"` closes every cycle over the year, `"timeframe"` closes it at each parent timeframe boundary, `NULL` (default) honours the objects. The model is not changed; the override is recorded in `scen@misc$storage`.
+* `interpolate_model(storage_cycle = )` overrides every storage's own `@cycle` for one build: `"year"` closes every cycle over the year, `"timeframe"` closes it at each parent timeframe boundary, `NULL` (default) honours the objects. The model is not changed; the override is recorded in `scen@misc$storage`.
 
 * Storage level targets: `storage@target` sets soft floors on the level (`stg.af.target`, a share of storing capacity), each with a price per unit short (`stg.af.cost`). Tiers stack, so a deeper tier with its own price makes draining dearer the further it goes. Reported as `vStorageShort` / `vStorageShortCost`. `varom$stg.varom` may now be negative, a reward for holding a charged store.
 
@@ -684,17 +692,17 @@ continue. Upgrading from 0.50 is not a drop-in: see *Breaking changes*.
 
 ## Breaking changes
 
-* **`HOUR` is a real hour; the hour of a typical day is `DAYHOUR`.** A timeframe named `HOUR` holds hours of 1/8760 of the year each: in a full hourly calendar (`d365_h24`, `m12_d365_h24`) and in a sample of one (`d365_h24_1dps`, `d365_h24_1dpm`, `m12_d365_h24_1dpm`), where a kept hour keeps that share, `weight` annualises and `year_fraction` is below 1. The typical-day calendars `s4_h24`, `m12_h24`, `wd7_h24` and `w52_h24` are coarse calendars: their hourly timeframe is `DAYHOUR`, each timeslice carries the share of the block of hours it stands for, every weight is 1 and `year_fraction` is 1. Calendar and timeslice names are unchanged. On these four calendars only `pTimesliceShare`, `pTimesliceWeight`, `pTimesliceAgg` and `pYearFraction` differ from the earlier form, and per-timeslice data (demand, supply bounds) covers the block of hours.
+* **Ramp times are hours.** `rampup` and `rampdown` of `technology@af` were a fraction of the year and are now declared in hours: the time a technology needs to go from zero to full output, and back. Existing values must be multiplied by 8760 to keep their meaning.
 
-* Objects on a typical-day calendar are declared at `timeframe = "DAYHOUR"`. `"HOUR"` is not read as `DAYHOUR`: `interpolate_model()` refuses it, naming the calendar's timeframes.
+* **The share of an `HOUR` timeslice is one hour of the year in every calendar.** A timeframe named `HOUR` holds timeslices with a share of 1/8760 each, and `newCalendar()` and `make_timetable()` refuse one with a longer share; a block of hours is an `HOUR` timeslice several hours wide (one-hour share, hours in `width`, days in `weight`); the former warning about a representative `share` is gone. The averaged calendars `s4_h24`, `m12_h24`, `wd7_h24` and `w52_h24` hold the hours of an average day as single hours with the days they stand for in `weight`, as they did, and record no source. The timeframe `HOURTYPE` of `s4_hp3` is `HOUR`: each block has the share of one hour, its hours in a day in `width` and the days of the season in `weight`, in the order `DAY`, `PEAK`, `NIGHT`; objects on it are declared at `timeframe = "HOUR"`, and per-timeslice data on it is that of one block of one day, so models on it give other numbers than before.
 
-* Storage is not sized correctly on a `DAYHOUR` calendar: the level steps a block of hours at a time, so a reservoir comes out larger by about the number of days in the block, or is not built, and ramp limits scale the same way. `interpolate_model()` warns once when a model with storage or ramp-limited technologies is built on one. Hourly modelling with storage uses `d365_h24` or a sample of it.
+* The blocks of `s4_hp3` changed: hour 21 moved from `DAY` to `NIGHT`, so `DAY` is h06 to h16 (11 hours), `PEAK` h17 to h20 (4) and `NIGHT` h21 to h05 (9). Stored calendars are not converted.
 
-* `newCalendar()` and `make_timetable()` refuse a timeframe named `HOUR` whose members are not real hours. With labels of an hourly token (`h00`..`h23`) it is renamed `DAYHOUR`, with a message. The former warning about a representative `share` is gone.
+* **`storage@fullYear` is `storage@cycle`.** The logical slot is replaced by the name of a timeframe: `TRUE` is `"ANNUAL"`, `FALSE` is `"timeframe"`. `newStorage(fullYear = )` still works, with a message; saved storages are upgraded when their model is interpolated.
 
-* A sampled calendar records its source in `misc$sample_of`: the `name` and `id` of the source, and the source `calendar` itself only when it is not one of the shipped calendars (a calendar built by hand, or a shipped one changed in a way that affects results); it held the source's two successor tables. The shipped samples `m12_subset_q1`, `d365_h24_1dps`, `d365_h24_1dpm` and `m12_d365_h24_1dpm` now carry one, so a storage level on them is no longer carried between sampled days that are not adjacent: each day closes onto its own first hour, and results with storage on these calendars can move. `bridge_storage_gaps = TRUE` restores the chain. A sample that records the two tables keeps working.
+* A sampled calendar records its source in `misc$sample_of`: the `name` and `id` of the source, and the source `calendar` itself only when it is not one of the shipped calendars (a calendar built by hand, or a shipped one changed in a way that affects results); it held the source's two successor tables. The shipped samples `m12_subset_q1`, `d365_h24_1dps`, `d365_h24_1dpm` and `m12_d365_h24_1dpm` now carry one, so a storage level on them is no longer carried between sampled days that are not adjacent: each day closes onto its own first hour, and results with storage on these calendars can move. `bridge_storage_gaps = TRUE` restores the chain. A sample that records the two tables keeps working. A calendar that records no source and has no timeslice of zero weight has no gaps, whatever its weights: its own successor relations stand, and the warning that the gaps cannot be located is no longer raised for it.
 
-* `upgrade_model_calendar()` converts a stored typical-day calendar of the earlier form (hours under `HOUR`, the repetition in `weight`) to the coarse `DAYHOUR` form, with a message: a model built on the earlier form has to be rebuilt. The conversion is applied where calendars enter the package, except to the calendar of an interpolated scenario. A stored sample without a recorded source is left as it is.
+* `upgrade_model_calendar()` adds the `width` column and the `units` slot to calendars saved without them. A finest timeframe `HOURTYPE` whose timeslices are counted in hours (one-hour share, the length in `width`) is renamed `HOUR`; one whose timeslices carry their own length as the share keeps its name. A calendar that holds the hours of an average day as blocks under a timeframe `DAYHOUR` (written by a development version) is converted to single hours with the days in `weight`, with a message: a model built on it has to be rebuilt. The conversion is applied where calendars enter the package, except to the calendar of an interpolated scenario.
 
 * **`topia` runs on `d365_h24` and its sample `d365_h24_1dps`.** `topia$modules$calendars$s4_h24` is replaced by `d365_h24_1dps`, and `topia$weather` / `topia$demand` carry a `d365_h24_1dps` table in place of the `s4_h24` one: the measured hourly series on the sample's timeslices, with the wind grades and solar mountings. The `simulated` dataset is no longer shipped; `topia_simulate()` generates it for any calendar. `topia_profiles(calendar = )` accepts `"d365_h24_1dps"` (the default) and `"d365_h24"`, and `topia_simulate()` defaults to `"d365_h24_1dps"`.
 
@@ -1001,9 +1009,9 @@ continue. Upgrading from 0.50 is not a drop-in: see *Breaking changes*.
   names -- `s4_h24`, `m12_h24`, `wd7_h24`, `w52_h24` -- carried the repetition
   as a longer `share`, and `share` scales every per-timeslice bound. Storage
   built on them was oversized by that factor, while costs and annual totals
-  stayed right. These calendars are coarse by design, with their hours at the
-  timeframe `DAYHOUR`, and `interpolate_model()` warns when storage is
-  modelled on one (see *Breaking changes*).
+  stayed right. The repetition is a timeslice weight, so a model returns
+  the same capacities and objective on any of them, and a timeframe named
+  `HOUR` whose timeslices are longer than an hour is refused.
 
 * `commodity@emis$unit` and `@agg$unit` are **rates**, reported as declared.
   `getUnits()` divided both by the commodity's own unit, which was right for

@@ -48,22 +48,30 @@ test_that("a consistent weight passes, present or absent", {
   ttn <- cw_tt()
   ttn$share <- c(0.4, 0.3, 0.2, 0.1)
   ttn$weight <- c(0.5, 1, 1.5, 2)
+  ttn$width <- NULL # the widths of the equal shares do not fit the new ones
   expect_equal(sum(ttn$share * ttn$weight), 1, tolerance = 1e-9)
   expect_silent(energyRt:::.check_timetable(ttn, year_fraction = 1))
 })
 
-test_that("a non-finite, zero or negative weight is refused", {
-  for (bad in list(NA_real_, 0, -1, Inf)) {
+test_that("a non-finite or negative weight is refused; zero leaves a timeslice out", {
+  for (bad in list(NA_real_, -1, Inf)) {
     tt <- cw_tt()
     tt$weight[2] <- bad
     expect_error(energyRt:::.check_timetable(tt, year_fraction = 1),
-                 "finite and positive",
+                 "finite and not negative",
                  label = paste0("weight = ", bad))
   }
   # the message names the offending timeslice, not the row number
   tt <- cw_tt()
-  tt$weight[3] <- 0
+  tt$weight[3] <- -2
   expect_error(energyRt:::.check_timetable(tt, year_fraction = 1), tt$DAY[3])
+  # a zero weight is accepted: the year fraction is that of the other rows
+  tt <- cw_tt()
+  tt$weight[3] <- 0
+  z <- suppressWarnings(newCalendar(timetable = tt))
+  expect_equal(z@year_fraction, 0.75)
+  tt$weight <- 0
+  expect_error(newCalendar(timetable = tt), "zero")
 
   tt <- cw_tt()
   tt$weight <- as.character(tt$weight)
@@ -117,8 +125,8 @@ test_that("every shipped calendar satisfies the rule", {
   for (nm in names(calendars)) {
     tt <- calendars[[nm]]@timetable
     skip_if(is.null(tt[["weight"]]))
-    expect_equal(sum(tt$share * tt$weight), 1, tolerance = 1e-7,
-                 label = paste0(nm, ": sum(share * weight)"))
+    expect_equal(sum(tt$share * tt$width * tt$weight), 1, tolerance = 1e-7,
+                 label = paste0(nm, ": sum(share * width * weight)"))
     expect_silent(energyRt:::.check_timetable(
       tt, year_fraction = calendars[[nm]]@year_fraction))
   }

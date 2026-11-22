@@ -3,7 +3,7 @@
 #
 # Energy added to the level ONCE PER CYCLE, at the FIRST timeslice of the cycle.
 # There is no `timeslice` column: the slice is derived from the calendar and
-# `@fullYear`. That is the point -- the old `@charge` took a timeslice, and a row
+# `@cycle`. That is the point -- the old `@charge` took a timeslice, and a row
 # without one was broadcast by the NA wildcard to EVERY timeslice, which on an
 # hourly calendar is 8760 unpriced injections where one was meant.
 #
@@ -32,7 +32,8 @@ sl_model <- function(fullYear = TRUE, startLevel = 7, name = "sl") newModel(
                 timeslice = paste0(rep(c("d1", "d2"), each = 4), "_h", 1:4),
                 demand = 10)),
     newStorage("STG", commodity = "ELC", invcost = list(out.invcost = 1), duration = 1,
-               vintage = data.frame(olife = 30L), fullYear = fullYear,
+               vintage = data.frame(olife = 30L),
+               cycle = if (fullYear) "ANNUAL" else "timeframe",
                startLevel = data.frame(startLevel = startLevel))))
 
 sl_param <- function(fullYear) {

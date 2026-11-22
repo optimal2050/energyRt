@@ -31,10 +31,12 @@ on part of the calendar rather than all of it.
 }
 \details{
 A sample keeps the parent's timeslice NAMES, its timeframe levels and its
-\code{share} per slice. Only membership and \code{weight} change, so a model keyed on
-the parent's labels still matches, and \code{sum(share * weight)} is 1 per level
-as in any calendar. A sample of an hourly calendar keeps \code{HOUR} at one hour
-per timeslice, which is what storage and ramp limits need.
+\code{share} and \code{width} per slice. Only membership and \code{weight} change, so a
+model keyed on the parent's labels still matches, and \code{sum(share * weight)}
+is 1 per level as in any calendar. A sample of an hourly calendar keeps
+\code{HOUR} at one hour per timeslice; a sample of an average-day calendar
+keeps its averaged hours and their width. A repeated draw (\code{counts})
+scales the share of a timeslice and leaves its width.
 
 The sample records its source in \code{misc$sample_of}: the \code{name} and \code{id} of
 the source, and the source \code{calendar} itself only when it is not one of the

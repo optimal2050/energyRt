@@ -151,7 +151,12 @@ map_mSameRegion <- function(scen, fmp) {
   res <- apply_to_scenario_data(
     scen = scen, classes = cls, as_list = TRUE,
     func = function(x) {
-      if (!isTRUE(x@fullYear)) return(NULL)
+      fy <- if (methods::is(x, "storage")) {
+        .cycle_is_year(.storage_cycle(x))
+      } else {
+        isTRUE(x@fullYear)
+      }
+      if (!fy) return(NULL)
       o <- list(); o[[x@name]] <- stats::setNames(
         data.frame(x@name, stringsAsFactors = FALSE), key)
       o

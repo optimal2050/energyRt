@@ -88,8 +88,8 @@ count is the main dial between realism and model size:
 |---|---|---:|
 | `annual` | one annual timeslice | 1 |
 | `s4_hp3` | 4 seasons × day/night/peak | 12 |
-| `s4_h24` | a typical day per season, 24 hours | 96 |
-| `m12_h24` | a typical day per month, 24 hours | 288 |
+| `s4_h24` | an average day per season, 24 hours | 96 |
+| `m12_h24` | an average day per month, 24 hours | 288 |
 | `d365` | 365 days | 365 |
 | `d365_h24_1dps` | one day per season of the hourly year | 96 |
 | `d365_h24_1dpm` | one day per month of the hourly year | 288 |
@@ -98,56 +98,64 @@ count is the main dial between realism and model size:
 Model variables scale roughly linearly with timeslices — the 96-timeslice TOPIA
 case solves in seconds on GLPK, the 288-timeslice variant is noticeably heavier.
 
-### Real hours and typical days
+### Representative days: sampled or averaged
 
-Two of the designs above have 96 timeslices and mean different things. The
-name of the hourly timeframe tells them apart:
+A representative or typical day can be modelled in two ways: by sampling, which keeps real days of the year and leaves the rest out, or by averaging, which merges all the days of a season into one average day.
 
-* **`HOUR`** is a real hour, 1/8760 of the year. `d365_h24` holds all of them.
-  A *sample* of it, such as `d365_h24_1dps`, keeps four dated days: each
-  timeslice still has the share of one hour, `weight` says how many hours it
-  stands for (91.25), and `year_fraction` is the part of the year the sample
-  covers. The sample records the calendar it was drawn from.
-* **`DAYHOUR`** is the hour of a typical day. In `s4_h24` the timeslice
-  `WIN_h00` stands for the first hour of every winter day at once: its share
-  is that whole block of 90 hours, its weight is 1, and the calendar covers
-  the year. Per-timeslice data (demand, a supply bound) covers the block.
+Three numbers describe every timeslice of a calendar:
 
-Costs and annual totals come out the same way on both. What differs is
-anything that carries state from one timeslice to the next. A storage level
-on a `DAYHOUR` calendar steps a block of about ninety hours at a time, so the
-reservoir is sized about ninety times too large or is not built, and ramp
-limits scale the same way; `interpolate_model()` warns when a model with
-storage or ramp limits is built on such a calendar. Hourly modelling with
-storage uses the hourly year or a sample of it.
+* `share`: the length of one unit of the timeslice's timeframe, as a fraction of the year. For a timeslice counted in hours it is one hour, 1/8760; for a month, a season or a day it is that timeslice's own length.
+* `width`: how long the timeslice is on the time axis, in those units. 1 by default.
+* `weight`: how many times the timeslice repeats in the year, which is also the multiplicity of a sample. Zero leaves the timeslice out.
 
-```{r hour-dayhour}
-names(calendars$s4_h24@timeframes)
-names(calendars$d365_h24_1dps@timeframes)
-head(as.data.frame(calendars$s4_h24@timeslice_share), 6)
-tail(as.data.frame(calendars$d365_h24_1dps@timeslice_share), 2)
+The hours a timeslice stands for are `share` x `width` x `weight` x 8760, and one step of the model is `share` x `width`.
+
+```{r sampled-averaged}
+one_timeslice <- function(cal, timeslice) {
+  tt <- as.data.frame(cal@timetable)
+  row <- tt[tt[[cal@default_timeframe]] == timeslice, ]
+  data.frame(
+    calendar = cal@name, timeframe = cal@default_timeframe,
+    timeslice = timeslice, share_hours = row$share * 8760, width = row$width,
+    weight = row$weight, year_fraction = round(cal@year_fraction, 4)
+  )
+}
+rbind(
+  one_timeslice(calendars$d365_h24, "d015_h00"),
+  one_timeslice(calendars$d365_h24_1dps, "d015_h00"),
+  one_timeslice(calendars$s4_h24, "WIN_h00"),
+  one_timeslice(calendars$s4_hp3, "WIN_DAY")
+)
 calendars$d365_h24_1dps@misc$sample_of$name
+calendars$s4_h24@misc$sample_of
+calendars$s4_hp3@units
 ```
+
+* **Full** (`d365_h24`): every timeslice is one hour of the year, 1 wide, with weight 1.
+* **Sampled** (`d365_h24_1dps`): the timeslice is one real hour of a day that was kept. `weight` scales it to the year (91.25, the hours of the year over the 96 kept), and the sample records the calendar it was drawn from, which locates the days it left out: a storage level is not carried across them.
+* **Averaged** (`s4_h24`): `WIN_h00` is the first hour of the average winter day. It is one hour too, and its `weight` is the 90 days it stands for. The calendar records no source and has no gaps: its 96 hours are the whole year.
+* **Blocks** (`s4_hp3`) use width and weight together: `WIN_DAY` is an `HOUR` timeslice as well, with the share of one hour, but it is 11 hours wide and repeats on 90 days. The day is cut into `DAY` (h06 to h16), `PEAK` (h17 to h20, 4 hours) and `NIGHT` (h21 to h05, 9 hours), in that order.
+
+The numbers do not tell an averaged calendar from a sample. A sample is known by the source it records, or by timeslices of zero weight: setting the weight of a timeslice to zero leaves it out, as `sample_calendar()` does. `year_fraction` is the part of the year the timeslices of positive weight enumerate, the sum of `share` x `width`: 96/8760 for all three 96-hour designs.
+
+The share of an `HOUR` timeslice is one hour in every calendar; what tells a block from a single hour is its width. An hour of the day is read off single hours only. The storage level and the ramp limits move from one timeslice to the next by a step of `share` x `width`, one hour on `s4_h24` and eleven hours on `WIN_DAY`. A day cut into blocks therefore sizes the same store as the same day written hour by hour when the data are uniform inside each block, and the package tests solve both (`tests/testthat/test-calendar-width.R`). What a sampled and an averaged calendar do not share is the data: a sample keeps the weather and the demand of the days it kept, an average day those of the mean day.
 
 ## The `make_timetable()` grammar
 
 A calendar's structure is a **nested named list**: each element is a *level*
-(e.g. `SEASON`, `DAYHOUR`), holding its *timeslices*. Timeslice names must be
+(e.g. `SEASON`, `PART`), holding its *timeslices*. Timeslice names must be
 alphanumeric (they become set elements in the solver files). The simplest form
 lists timeslice names — the year is divided equally:
 
 ```{r tt-equal}
 tt <- make_timetable(list(
-  SEASON  = c("WIN", "SPR", "SUM", "FAL"),
-  DAYHOUR = paste0("h", formatC(0:23, width = 2, flag = "0"))
+  SEASON = c("WIN", "SPR", "SUM", "FAL"),
+  PART   = c("NIGHT", "DAY", "EVENING")
 ))
-head(tt)          # 4 x 24 = 96 leaf timeslices, equal shares
+head(tt)          # 4 x 3 = 12 leaf timeslices, equal shares
 ```
 
-The level is named `DAYHOUR` because its members are the hours of a typical
-day, each a quarter of a year divided by 24. The name `HOUR` is kept for real
-hours: a level of that name whose members are not single hours of the year is
-renamed `DAYHOUR` when its labels are `h00`..`h23`, and refused otherwise.
+`make_timetable()` divides the year among the timeslices it is given, so each is its own unit: `share` is its length, and `width` and `weight` are 1. It does not build hours. The share of a timeslice of a level named `HOUR` is one hour of the year, and a table that gives it a longer share is refused; the hours of an average day are written as a table with `share = 1/8760` and the days in `weight`, as in `calendars$s4_h24@timetable`, and a block of hours with its hours in `width` as well, as in `calendars$s4_hp3@timetable`.
 
 Unequal **shares** are given per timeslice; a nested `list(<share>, <LEVEL> = ...)`
 attaches child levels. TOPIA's 12-timeslice calendar makes peak hours short and
@@ -172,7 +180,7 @@ is the *first* argument — always pass the timetable by name (`timetable =`),
 or name `name`/`desc` so the timetable lands in the right slot:
 
 ```{r calendar}
-cal <- newCalendar(timetable = tt, name = "s4h24")
+cal <- newCalendar(timetable = tt, name = "s4p3")
 cal@name
 nrow(cal@timeslice_share)          # timeslices with their share of the year
 head(as.data.frame(cal@timeslice_share), 3)
@@ -333,10 +341,7 @@ ELC <- newCommodity("ELC", timeframe = "HOUR")    # balanced every timeslice
 COA <- newCommodity("COA", timeframe = "ANNUAL")  # balanced once a year
 ```
 
-The timeframe is one the model's calendar holds. On a typical-day calendar
-the hourly level is `DAYHOUR`, and a commodity declared at `HOUR` is refused
-at interpolation, with the calendar's timeframes named in the message:
-`newCommodity("ELC", timeframe = "DAYHOUR")` is the declaration there.
+The timeframe is one the model's calendar holds; a commodity declared at a timeframe the calendar does not have is refused at interpolation, with the calendar's timeframes named in the message. The averaged calendars hold their hours at `HOUR`, as the hourly year and its samples do.
 
 A process operates at the *finest* timeframe among its commodities (a gas
 plant producing hourly `ELC` is dispatched hourly), overridable via
@@ -417,7 +422,7 @@ only some child regions are sampled. The
 
 * Start coarse (`s4_hp3`, 12 timeslices) while the model structure
   is in flux — solves are instant.
-* Move to a typical day per season or month (`s4_h24`, 96, `m12_h24`, 288)
+* Move to an average day per season or month (`s4_h24`, 96, `m12_h24`, 288)
   once VRE profiles or peak pricing matter and nothing carries state between
   timeslices.
 * With storage or ramp limits, intra-day dynamics need real hours: a sample

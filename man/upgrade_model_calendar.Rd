@@ -16,33 +16,40 @@ An object of the class of \code{x} with its calendars in the current
 form; \code{x} itself when they already are.
 }
 \description{
-Returns a \link[=class-calendar]{calendar} in the form the package works on. A
-calendar saved by an earlier version keeps the labels of each timeframe in
-its timetable (\code{DAYHOUR = "h00"}) and the names of the finest timeslices in a
-\code{timeslice} column. The current form holds the timeslice names of each
-timeframe in the timeframe columns (\code{DAYHOUR = "m01_h00"}), has no \code{timeslice}
-column, and records the \code{timescales} token of each timeframe in \code{tokens}.
-
-A calendar of typical days saved by an earlier version holds its hours
-under the timeframe \code{HOUR}, each at the share of one hour, with the
-repetition in \code{weight} and \code{year_fraction} below 1. It is converted to the
-coarse form: the timeframe becomes \code{DAYHOUR}, each share becomes the block
-of hours the member stands for (the old share times the old weight), every
-weight is 1 and \code{year_fraction} is 1. Timeslice names are kept. A message
-reports each conversion: per-timeslice data on the calendar now covers the
-block of hours, so a model built on the earlier form has to be rebuilt,
-with its objects declared at \code{timeframe = "DAYHOUR"}. Such a calendar is
-recognised by the tokens of its timeframes (an hourly token below a
-season, month, weekday or week token, with no dated days). A sample of an
-hourly calendar that records no source is left as it is, and so is the
-calendar of an interpolated scenario, whose parameters were built from it.
+Returns a \link[=class-calendar]{calendar} in the form the package works on: the
+timeslice names of each timeframe in the timeframe columns of the
+timetable, no \code{timeslice} column, the columns \code{share}, \code{weight} and
+\code{width}, and the slots \code{tokens} and \code{units}.
+\itemize{
+\item A calendar that keeps the labels of each timeframe in its timetable
+(\code{HOUR = "h00"}) and the names of the finest timeslices in a \code{timeslice}
+column gets the timeslice names in the timeframe columns.
+\item A calendar without \code{width} gets the column, 1 for every timeslice, and a
+calendar without \code{units} gets the slot, with \code{HOUR = 1} when it has the
+timeframe \code{HOUR}.
+\item A finest timeframe named \code{HOURTYPE} whose timeslices have the share of
+one hour and their length in \code{width} is renamed \code{HOUR}. One whose
+timeslices carry their own length as the share is an ordinary timeframe
+and keeps its name.
+\item A calendar that holds the hours of an average day as blocks (a finest
+timeframe \code{DAYHOUR}, each share the hours the timeslice stands for,
+weight 1, no \code{width} column) becomes one of hours: the timeframe is
+\code{HOUR}, each share is one hour, the hours go to \code{weight} and the width is
+\enumerate{
+\item Timeslice names are kept. A message reports the conversion:
+per-timeslice data on the calendar is then that of one hour, so a model
+built on the block form has to be rebuilt, with its objects declared at
+\code{timeframe = "HOUR"}. The calendar of an interpolated scenario is left in
+the form its parameters were built from.
+}
+}
 }
 \details{
 The tokens are recovered from the labels of the old timetable before it is
 rewritten; a timeframe whose labels belong to no registered token gets no
-entry. Apart from a typical-day calendar (above), the timeslice names,
-shares, weights and every other slot are kept, so a model gives the same
-sets and parameters on the upgraded calendar.
+entry. Apart from the block form (above), the timeslice names, shares,
+weights and every other slot are kept, so a model gives the same sets and
+parameters on the upgraded calendar.
 \code{timeslices_in_frame} is recounted and equals \code{lengths(timeframes)}.
 
 The upgrade is applied automatically where calendars enter the package:

@@ -19,8 +19,8 @@ make_timetable(
 }
 \value{
 A data.frame in the layout a calendar stores: one column per
-timeframe holding the timeslice names of that timeframe, then \code{share} and
-\code{weight}. The finest timeframe column names the rows.
+timeframe holding the timeslice names of that timeframe, then \code{share},
+\code{weight} and \code{width} (1). The finest timeframe column names the rows.
 }
 \description{
 Create timetable of time-timeslices from given structure as a list

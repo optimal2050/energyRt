@@ -37,7 +37,7 @@ test_that("a sampled sweep reports every unit, without warning", {
   mod <- newModel("pg", region = "R1", discount = 0, calendar = cal,
                   horizon = newHorizon(2020),
                   repo = newRepository("pgr",
-                    newCommodity("ELC", timeframe = "DAYHOUR"),
+                    newCommodity("ELC", timeframe = "HOUR"),
                     newSupply("SUP", commodity = "ELC",
                               supply = data.frame(region = "R1", cost = 15)),
                     newDemand("DEM", commodity = "ELC",

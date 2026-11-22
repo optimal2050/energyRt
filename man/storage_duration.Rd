@@ -26,7 +26,7 @@ longest. Must be \code{length(width) + 1}. Defaults to labels derived from
 \code{width}, e.g. \code{"<12h"}, \code{"12h-1d"}, \code{"1d-1w"}, \code{"1w-30d"}, \code{">30d"}.}
 
 \item{cyclic}{how to pad the ends of the series before the rolling windows.
-\code{NA} (default) takes it from each storage's \verb{@fullYear}: a store whose cycle
+\code{NA} (default) takes it from each storage's \verb{@cycle}: a store whose cycle
 closes over the year genuinely continues into itself, so the head and tail
 are wrapped. \code{FALSE} repeats the edge values instead. \code{TRUE}/\code{FALSE} force
 one choice for every storage.}
@@ -52,7 +52,7 @@ chart directly.
 }
 \section{Reading the result}{
 
-A store cycling within its parent timeframe (\verb{@fullYear = FALSE}) cannot hold
+A store cycling within its parent timeframe (\verb{@cycle = "timeframe"}) cannot hold
 energy for longer than that cycle, so its long-duration bands come out at or
 near zero. That is a property of the model, not a failure of the split.
 }

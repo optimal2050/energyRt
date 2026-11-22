@@ -1403,7 +1403,7 @@ draw.storage <- function(object, ...) {
     logical(1))
   part_boxes <- parts[keep]
 
-  center_labels <- paste0("fullYear: ", isTRUE(object@fullYear))
+  center_labels <- paste0("cycle: ", .storage_cycle(object))
 
   # arrow_label ####
   arrow_labels <- c(com_txt$lab_txt, aux$lab_txt, wea$lab_txt)
@@ -1475,7 +1475,7 @@ draw.storage <- function(object, ...) {
 #'     out.invcost = c(1e3, 1.1e3), # discharger cost, MUSD/GW
 #'     stg.invcost = c(120, 130) # reservoir cost, MUSD/GWh (materialises stg)
 #'   ),
-#'   fullYear = TRUE, # full year storage cycle
+#'   cycle = "ANNUAL", # one storage cycle over the year
 #'   weather = data.frame(
 #'     weather = "AMBIENT_TEMP", # weather factor for capacity factor
 #'     stg.waf.up = 1 # affects upper boundary of capacity factor

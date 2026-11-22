@@ -643,6 +643,8 @@ pTechAf:
   class: technology
   slot: af
   colName: af
+# `rampup` / `rampdown` are declared in hours (the `unit` below is that of the
+# column); the two parameters hold hours over the hours of the year.
 pTechRampUp:
   name: pTechRampUp
   type: numpar
@@ -654,7 +656,7 @@ pTechRampUp:
   defVal: .inf
   interpolation: back.inter.forth
   recast: {space: copy, time: copy}
-  unit: "fraction"
+  unit: "hours"
   class: technology
   slot: af
   colName: rampup
@@ -669,7 +671,7 @@ pTechRampDown:
   defVal: .inf
   interpolation: back.inter.forth
   recast: {space: copy, time: copy}
-  unit: "fraction"
+  unit: "hours"
   class: technology
   slot: af
   colName: rampdown

@@ -322,19 +322,19 @@ test_that("logical flags round-trip against constructor defaults", {
     name = "SFLAG",
     commodity = "ELC",
     seff = data.frame(inp.eff = 0.9, out.eff = 0.9),
-    fullYear = FALSE
+    cycle = "timeframe"
   )
   spec <- process_to_spec(stg)
-  expect_identical(spec$fullYear, FALSE)
+  expect_identical(spec$cycle, "timeframe")
   expect_null(spec$optimizeRetirement) # default FALSE, not recorded
-  expect_false(process_from_spec(spec)@fullYear)
+  expect_identical(process_from_spec(spec)@cycle, "timeframe")
 
   # all-default objects: neither flag appears in the spec
   s0 <- process_to_spec(update(tech, optimizeRetirement = FALSE))
   expect_null(s0$optimizeRetirement)
   expect_null(s0$fullYear)
-  s1 <- process_to_spec(update(stg, fullYear = TRUE))
-  expect_null(s1$fullYear)
+  s1 <- process_to_spec(update(stg, cycle = "ANNUAL"))
+  expect_null(s1$cycle)
   expect_null(s1$optimizeRetirement)
 })
 

@@ -232,7 +232,8 @@ sa_extra_formals <- list(
   weather    = "unit",                             # folded into @units$wval
   technology = c("olife", "start", "end"),         # folded into @vintage
   trade      = c("olife", "start", "end"),         # folded into @vintage
-  storage    = c("commodity", "start", "end", "olife"),
+  # `fullYear` is the deprecated spelling of `cycle`
+  storage    = c("commodity", "start", "end", "olife", "fullYear"),
   constraint = "replace_zerros",                   # construction option
   horizon    = c("mid_is_end", "mid_is_start", "force_BY_interval_to_1_year"),
   scenario   = c("env_name", "registry", "replace")  # lifecycle options

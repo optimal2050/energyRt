@@ -160,8 +160,8 @@ newTechnology(
 \item{af.lo}{numeric. Lower bound on the availability factor, default is 0.}
 \item{af.up}{numeric. Upper bound on the availability factor, default is 1.}
 \item{af.fx}{numeric. Fixed availability factor, ignored if NA. This parameter overrides \code{af.lo} and \code{af.up}.}
-\item{rampup}{numeric. Ramping-up time constraint RHS value, ignored if NA. Depends on the technology timeframe.}
-\item{rampdown}{numeric. Ramping-down time constraint RHS value, ignored if NA. Depends on the technology timeframe.}
+\item{rampup}{numeric. Time to ramp from zero to full output, in hours, ignored if NA. The activity rate may rise by capacity x (hours of one step) / \code{rampup} from one timeslice to the next.}
+\item{rampdown}{numeric. Time to ramp from full output to zero, in hours, ignored if NA. The activity rate may fall by capacity x (hours of one step) / \code{rampdown} from one timeslice to the next.}
 }}
 
 \item{afs}{data.frame. Timeframe-level availability factor constraints, bounding activity summed over all child timeslices of the named timeslice relative to installed capacity. With \code{timeslice = "ANNUAL"} this is the annual capacity-factor bound, e.g. \code{afs.lo = 0.4} requires at least 40\% annual utilization. Unlike \code{af}, \code{afs} rows are not disaggregated to finer timeslices; they always constrain the sum over the given timeframe.

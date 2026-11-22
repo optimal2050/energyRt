@@ -56,12 +56,14 @@
 #'   the default, which equals the dropped value). One parameter is flagged
 #'   today (`pWeather`). Superseded by `sparse`'s `value =` form; retained for
 #'   compatibility.
-#' @param storage_cycle `NULL`, `"year"` or `"timeframe"`; where every
-#'   storage closes its cycle, overriding each object's own `storage@fullYear`
-#'   for this build. `NULL` (default) honours the objects. `"year"` gives every
-#'   storage the year-wide cycle, `"timeframe"` closes every cycle at its
-#'   parent timeframe boundary. The objects themselves are not changed; the
-#'   override is recorded in `scen@misc$storage`.
+#' @param storage_cycle `NULL`, or the name of a timeframe of the calendar,
+#'   or `"year"` / `"timeframe"`; where every storage closes its cycle,
+#'   overriding each object's own `storage@cycle` for this build. `NULL`
+#'   (default) honours the objects. `"year"` gives every storage the
+#'   year-wide cycle, `"timeframe"` closes every cycle at its parent
+#'   timeframe boundary, and a timeframe name closes it within each member of
+#'   that timeframe. The objects themselves are not changed; the override is
+#'   recorded in `scen@misc$storage`.
 #' @param bridge_storage_gaps logical; may a storage level be carried across a
 #'   gap a SAMPLED calendar leaves in the year? A sample's successor relation
 #'   chains its blocks in order, so without this the level moves a season's
@@ -284,7 +286,11 @@ interpolate_model <- function(object, name = NULL, ..., base = NULL,
   # the resolved setting is published as the option that builder reads, for
   # this call only.
   if (!is.null(storage_cycle)) {
-    storage_cycle <- match.arg(storage_cycle, c("year", "timeframe"))
+    if (!is.character(storage_cycle) || length(storage_cycle) != 1L ||
+        is.na(storage_cycle) || !nzchar(storage_cycle)) {
+      stop("`storage_cycle` is \"year\", \"timeframe\" or the name of a ",
+           "timeframe of the calendar.", call. = FALSE)
+    }
   }
   .sc_prev <- getOption("energyRt.storage_cycle")
   options(energyRt.storage_cycle = storage_cycle)
@@ -365,6 +371,9 @@ interpolate_model <- function(object, name = NULL, ..., base = NULL,
   object <- .upgrade_model_storages(object)
   # And for calendars saved with labels in the timetable and no `tokens`.
   object <- .upgrade_calendars(object)
+  # A timeslice of zero weight is left out: the model is built on the sample
+  # of the calendar that keeps the rest.
+  object <- .drop_zero_weight(object)
   # An object priced in another currency is a mistake no number in the output
   # reveals, so it stops here rather than being absorbed. Silent unless both
   # the model and the object declare one.
@@ -1078,6 +1087,8 @@ interpolate_model <- function(object, name = NULL, ..., base = NULL,
   # magnitude (share = 1). A serialized calendar built before this
   # contract carries share = year_fraction there and would reproduce the
   # sample-magnitude LP silently -- refuse it at the door.
+  # a calendar given to this call may hold rows of zero weight too
+  scen <- .drop_zero_weight(scen)
   {
     .cal <- scen@settings@calendar
     .yf <- .cal@year_fraction
@@ -1091,10 +1102,6 @@ interpolate_model <- function(object, name = NULL, ..., base = NULL,
            "Rebuild it with newCalendar() (or reload the shipped ",
            "`calendars` catalog) before interpolating.")
     }
-    # A coarse hourly calendar (timeframe DAYHOUR) under a model that carries
-    # state between timeslices: storage and ramp limits step a block of
-    # hours at a time there.
-    .warn_dayhour_state(scen)
   }
   scen@modInp@sets$timeslice <- scen@settings@calendar@timeslice_share$timeslice
 
@@ -1478,7 +1485,7 @@ interpolate_model <- function(object, name = NULL, ..., base = NULL,
   # storage@startLevel ####
   #   `@startLevel` has no timeslice column, so ob2mi leaves `timeslice = NA` --
   #   a wildcard that would inject at EVERY slice. Replace it with one explicit
-  #   row per cycle (first slice), honouring @fullYear and scaled by the cycle's
+  #   row per cycle (first slice), honouring @cycle and scaled by the cycle's
   #   share of the year.
   #   MUST run after the FILTER recipe: it needs `mvStorageLevel` to know which
   #   timeslices each storage actually operates on. The successor maps carry a

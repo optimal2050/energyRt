@@ -44,35 +44,39 @@
 #' model travel with it: the unit kits' symmetric calendars are
 #' `topia$modules$unit$calendars`.
 #'
-#' Hours of the day come under two timeframes. `HOUR` is a real hour, 1/8760
-#' of the year: `d365_h24`, `m12_d365_h24` and their samples hold it, a
-#' sample with the share of one hour per timeslice, the repetition in
-#' `weight` and `year_fraction` below 1. `DAYHOUR` is the hour of a typical
-#' day: the four `*_h24` calendars under a season, a month, a weekday or a
-#' week are coarse calendars, each timeslice with the share of the block of
-#' hours it stands for, weight 1 and `year_fraction` 1. Per-timeslice data on
-#' them covers the block, and storage is not sized correctly there (the level
-#' steps a block of hours at a time): hourly modelling with storage uses
-#' `d365_h24` or a sample of it. See [newCalendar()].
+#' Three numbers describe a timeslice: `share`, the length of one unit of its
+#' timeframe as a fraction of the year; `width`, its length in those units;
+#' and `weight`, how many times it repeats. `HOUR` is one hour of the year,
+#' 1/8760, in every calendar. `d365_h24` and `m12_d365_h24` hold all of them
+#' with weight 1; their samples keep real hours and scale them to the year
+#' with `weight`, and record the calendar they were drawn from. The four
+#' `*_h24` calendars under a season, a month, a weekday or a week are
+#' averaged calendars: each timeslice is one hour of an average day, with the
+#' days it stands for in `weight` and no source. `s4_hp3` cuts the day into
+#' blocks of hours, `HOUR` timeslices several hours wide: the hours of a block
+#' are in `width` and the days of the season in `weight`. Per-timeslice data is that of one step, `share` x
+#' `width`. See [newCalendar()].
 #'
 #' @format A named list of `calendar` objects:
 #' \describe{
 #'   \item{annual}{Annual resolution (1 timeslice).}
-#'   \item{s4_hp3}{Four seasons x three hour types `DAY/NIGHT/PEAK`,
-#'     day-proportional seasons and a uniform 12/8/4 split (12 timeslices).}
+#'   \item{s4_hp3}{BLOCKS: four seasons x three blocks of hours
+#'     `DAY/PEAK/NIGHT` at `HOUR`: `DAY` is h06 to h16 (11 hours wide),
+#'     `PEAK` h17 to h20 (4), `NIGHT` h21 to h05 (9); weight 90 to 92 days
+#'     (12 timeslices).}
 #'   \item{m12, m12a}{Monthly resolution, day-proportional shares --
 #'     `m01..m12` and `JAN..DEC` labels respectively (12 timeslices).}
 #'   \item{q4}{Calendar quarters `Q1..Q4`, day-proportional (4 timeslices).}
 #'   \item{s4}{Meteorological seasons `WIN/SPR/SUM/FAL` in calendar order,
 #'     day-proportional 90/92/92/91 shares (4 timeslices).}
-#'   \item{s4_h24}{COARSE: a typical day per season, seasons x 24 hours
-#'     (96 timeslices) at the timeframe `DAYHOUR`.}
-#'   \item{m12_h24}{COARSE: a typical day per month, months x 24 hours
-#'     (288 timeslices) at `DAYHOUR`.}
-#'   \item{wd7_h24}{COARSE: weekday (`MON..SUN`) x 24 hours (168 timeslices)
-#'     at `DAYHOUR`.}
-#'   \item{w52_h24}{COARSE: week (`w01..w52`) x 24 hours (1248 timeslices)
-#'     at `DAYHOUR`.}
+#'   \item{s4_h24}{AVERAGED: an average day per season, seasons x 24 hours
+#'     (96 timeslices) at `HOUR`, weight 90 to 92 days.}
+#'   \item{m12_h24}{AVERAGED: an average day per month, months x 24 hours
+#'     (288 timeslices) at `HOUR`, weight 28 to 31 days.}
+#'   \item{wd7_h24}{AVERAGED: weekday (`MON..SUN`) x 24 hours (168 timeslices)
+#'     at `HOUR`, weight 52.14.}
+#'   \item{w52_h24}{AVERAGED: week (`w01..w52`) x 24 hours (1248 timeslices)
+#'     at `HOUR`, weight 7.02.}
 #'   \item{d365}{Daily resolution, 365 days.}
 #'   \item{d365_h24}{Full hourly year: 365 days x 24 hours (8760
 #'     timeslices).}
@@ -104,7 +108,12 @@
 #' @examples
 #' names(calendars)
 #' plot(calendars$s4_hp3)
-#' # a typical-day calendar is coarse; a sample of the hourly year is not
+#' # an averaged calendar and a sample both hold single hours; the sample records its source
+#' head(calendars$s4_h24@timetable, 2)
+#' calendars$d365_h24_1dps@misc$sample_of$name
+#' # blocks of hours: the unit is the hour, the length is in `width`
+#' head(calendars$s4_hp3@timetable, 3)
+#' calendars$s4_hp3@units
 #' names(calendars$s4_h24@timeframes)
 #' names(calendars$d365_h24_1dps@timeframes)
 #' calendars$d365_h24_1dps@misc$sample_of$name
@@ -390,11 +399,12 @@ print.timeslice_walk <- function(x, ...) {
 #' `@timetable` has the shape of a timescales leaftable -- one row per finest
 #' timeslice, one column per timeframe holding the timeslice names of that
 #' timeframe, plus `share`/`weight` -- so the table is handed over as it is,
-#' and the tokens go with it from `@tokens`.
+#' and the tokens go with it from `@tokens`. `width` goes with it when the
+#' installed timescales reads the column; otherwise timescales applies its
+#' own default.
 #'
-#' Hours of the day keep the timeframe the calendar holds them under: `HOUR`
-#' (real hours) or `DAYHOUR` (the hours of a typical day). timescales reads
-#' the hour of the day from either.
+#' `share`, `weight` and `width` are handed over as they are, and so are the
+#' `units` when the installed timescales takes them.
 #'
 #' Building from the table rather than looking the name up in timescales'
 #' catalog matters: the sampled and subset calendars (`d365_h24_1dps`,
@@ -420,8 +430,11 @@ print.timeslice_walk <- function(x, ...) {
   tt <- as.data.frame(calendar@timetable)
   keep <- tt[, tfs, drop = FALSE]
   keep[] <- lapply(keep, as.character)
-  keep$share <- tt$share
+  width <- if (.ts_reads_width()) tt[["width"]] else NULL
+  # a timescales without `width` takes the length of a timeslice as its share
+  keep$share <- if (is.null(width)) .timetable_step(tt) else tt$share
   keep$weight <- tt$weight
+  units <- .calendar_units(calendar)
   labels <- .calendar_labels(calendar)
   tokens <- calendar@tokens[intersect(tfs, names(calendar@tokens))]
   # energyRt names timeframes freely -- `DAY` is common here and is timescales'
@@ -429,18 +442,19 @@ print.timeslice_walk <- function(x, ...) {
   # column named anything at all still lands on the right timeframe: the
   # timeframe of the token the calendar records, or, for a timeframe with no
   # recorded token, of the vocabulary its labels belong to.
-  # An hourly vocabulary is registered as `HOUR`; a timeframe that carries it
-  # is handed over as `HOUR` when its members are real hours and as `DAYHOUR`
-  # otherwise, which also covers a calendar stored with a typical day under
-  # `HOUR`.
+  # An hourly vocabulary is registered as `HOUR`. A timeframe of another name
+  # that carries it is handed over as `HOUR` only when its timeslices are
+  # single hours; otherwise it keeps its own name.
   core <- vapply(tfs, function(f) {
     tf <- .token_timeframe(tokens[[f]])
+    # `HOUR` goes as `HOUR`, unless its labels are those of a token the
+    # installed timescales registers under another timeframe (blocks of
+    # hours): then it goes under that name
+    if (f == "HOUR") return(if (is.na(tf)) f else tf)
     if (is.na(tf)) tf <- .core_timeframe(labels[[f]])
-    if (f == "DAYHOUR") return(f)
-    if (identical(tf, "HOUR") || f == "HOUR") {
-      real <- .is_year_hour(
-        .frame_member_shares(tt, .calendar_frames(calendar), f))
-      return(if (real) "HOUR" else "DAYHOUR")
+    if (identical(tf, "HOUR")) {
+      real <- f == tfs[length(tfs)] && .is_year_hour(tt$share)
+      return(if (real) "HOUR" else f)
     }
     tf
   }, character(1))
@@ -451,14 +465,53 @@ print.timeslice_walk <- function(x, ...) {
       i <- match(names(tokens), tfs[named])
       names(tokens)[!is.na(i)] <- core[named][i[!is.na(i)]]
     }
+    if (length(units)) {
+      i <- match(names(units), tfs[named])
+      names(units)[!is.na(i)] <- core[named][i[!is.na(i)]]
+    }
     tfs[named] <- core[named]
   }
+  # a timescales with `width` states the part of the year the timeslices
+  # stand for with their weights; without it, the part they enumerate
+  stands_for <- if (is.null(width)) {
+    calendar@year_fraction
+  } else {
+    sum(tt$share * width * tt$weight)
+  }
   args <- list(keep, timeframes = tfs, name = calendar@name,
-               year_fraction = calendar@year_fraction, layout = "nested")
+               year_fraction = stands_for, layout = "nested")
   if (length(tokens)) args$tokens <- unlist(tokens)
-  tryCatch(do.call(timescales::calendar_from_leaftable, args),
-           error = function(e) NULL)
+  # the unit of each timeframe, where the installed timescales takes it
+  if (length(units) && "units" %in%
+      names(formals(timescales::calendar_from_leaftable))) {
+    args$units <- unlist(units[intersect(names(units), tfs)])
+  }
+  build <- function(a) {
+    tryCatch(do.call(timescales::calendar_from_leaftable, a),
+             error = function(e) NULL)
+  }
+  if (!is.null(width)) {
+    with_width <- args
+    with_width[[1L]]$width <- width
+    out <- build(with_width)
+    if (!is.null(out)) return(out)
+  }
+  build(args)
 }
+
+# Whether the installed timescales carries `width` in its leaftables.
+.ts_reads_width <- local({
+  known <- NULL
+  function() {
+    if (is.null(known)) {
+      known <<- isTRUE(tryCatch(
+        "width" %in% names(timescales::calendar_leaftable(
+          timescales::calendar("m12"))),
+        error = function(e) FALSE))
+    }
+    known
+  }
+})
 
 #' The leaftable of a timescales Calendar, as labels
 #'

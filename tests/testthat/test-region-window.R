@@ -36,7 +36,7 @@ rw_leaf <- function() {
 rw_mod <- function(regs = c("R1", "R2", "R3"), route = FALSE, demand = 2,
                    name = "rw") {
   leaf <- rw_leaf()
-  ELC <- newCommodity("ELC", timeframe = "DAYHOUR")
+  ELC <- newCommodity("ELC", timeframe = "HOUR")
   objs <- list(ELC, newSupply("SUP", commodity = "ELC",
     supply = data.frame(region = regs,
                         cost = 10 + 5 * seq_along(regs))))
@@ -65,7 +65,8 @@ test_that("the pre-interpolation demand estimate is what the solver sees", {
   mod <- rw_mod(demand = 2)
   est <- .region_annual_demand(mod)
   expect_setequal(est$region, c("R1", "R2", "R3"))
-  expect_equal(sort(est$demand), rep(2 * 96, 3))   # 96 leaf slices
+  # 96 hours of the average days, each weighted by the days it stands for
+  expect_equal(sort(est$demand), rep(2 * 8760, 3))
 
   scen <- suppressMessages(suppressWarnings(
     interpolate_model(mod, name = "rw_dem", overwrite = TRUE)))
@@ -82,7 +83,7 @@ test_that("the pre-interpolation demand estimate is what the solver sees", {
 
 test_that(".region_demand_profile broadcasts an NA region across the sample", {
   leaf <- rw_leaf()
-  ELC <- newCommodity("ELC", timeframe = "DAYHOUR")
+  ELC <- newCommodity("ELC", timeframe = "HOUR")
   D <- newDemand("D", commodity = "ELC",
                  demand = data.frame(year = 2020L, timeslice = leaf,
                                      demand = 1))   # no region column
@@ -135,9 +136,12 @@ test_that("boundary_window sizes the bound at `share` of demand", {
   # R2 is the kept endpoint of R2->R3, so the window is an EXPORT: falling
   expect_lt(unique(bw$price_lo), unique(bw$price_hi))
 
-  # summing the per-timeslice bound over the year is `share` of annual demand
+  # the per-timeslice bound, weighted over the year, is `share` of annual
+  # demand
   ann <- .region_annual_demand(mod, "R2")$demand
-  expect_equal(sum(bw$cap.up), 0.1 * ann)
+  cal <- calendars$s4_h24@timetable
+  w <- cal$weight[match(as.character(bw$timeslice), cal$HOUR)]
+  expect_equal(sum(bw$cap.up * w), 0.1 * ann)
 })
 
 test_that("boundary_window refuses to invent a price", {

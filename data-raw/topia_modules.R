@@ -41,7 +41,7 @@ res_share_lever <- function(years, growth, annual_demand, nreg,
 # profiles are served at and the shipped model is built on, and its sample
 # `d365_h24_1dps` (one day per season), which the region kits use. Both hold
 # real hours at `HOUR`, where `ELC` is declared; a typical-day calendar
-# (`s4_h24`, timeframe `DAYHOUR`) is coarse and does not size storage.
+# (`s4_h24`) holds the average day of each season, not dated days.
 #
 # Every share is a power of 1/4, so weights are exactly 4 (and 16) and the unit
 # kits' objectives come out as small integers. No catalog entry can serve this:

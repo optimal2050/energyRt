@@ -14,12 +14,16 @@
 #
 # Ramp semantics (fixed 2026-08-24; previously the feature was silently inert
 # and the templates carried a squared cap2act and swapped Up/Down):
-#   rampup/rampdown live as columns of technology@af and are ramping TIMES:
-#   allowed rate change per consecutive-slice step (s -> next sp) is
+#   rampup/rampdown live as columns of technology@af and are ramping TIMES,
+#   declared in HOURS: the time to go from zero to full output. The model
+#   parameter is that time as a share of the year, ramp = hours / 8760, and
+#   the allowed rate change per consecutive-slice step (s -> next sp) is
 #     share[s] * cap2act * cap / ramp
+#   These cases keep the model of `ramp = 5` (and 7) by declaring 5 * 8760
+#   hours: the slices here are quarters of a year, not hours.
 #   eqTechRampUp bounds increases (act[sp]/share - act[s]/share),
 #   eqTechRampDown bounds decreases. Pairing is cyclic via mTimesliceNext.
-# Analytic case (rampup = 5, demand 5,10,15,20, af.up = 1):
+# Analytic case (rampup = 5 * 8760 hours, demand 5,10,15,20, af.up = 1):
 #   rates must climb to 80 in steps of at most 0.25*80/5 = 4, so the optimum
 #   overproduces early: rates 68,72,76,80 -> activity 17,18,19,20,
 #   objective = 2666.667 + 74 = 2740.667 (base 2716.667 + 24 smoothing fuel).
@@ -104,13 +108,13 @@ test_that("family tech-availability: afs.up bounds the annual energy", {
 })
 
 # ---- ramps: parameter and gate map reach the model -------------------------- #
-ta_build_ramp <- function(rampup = 5) {
+ta_build_ramp <- function(rampup = 5 * 8760) {
   ta_build(af = data.frame(af.up = 1, rampup = rampup),
            dem = c(5, 10, 15, 20))
 }
 
 # ta_build with a cap2act override (base helper pins cap2act = 1)
-ta_build_c2a <- function(rampup = 5, cap2act = 2) {
+ta_build_c2a <- function(rampup = 5 * 8760, cap2act = 2) {
   newModel("ta",
     repo = newRepository("ta_repo",
       newCommodity("COA", timeframe = "ANNUAL"),
@@ -139,7 +143,8 @@ ta_build_c2a <- function(rampup = 5, cap2act = 2) {
 # @covers pTechRampUp pTechRampDown depth=I backends=glpk
 test_that("family tech-availability: ramp columns reach modInp and the gate map", {
   scen <- suppressMessages(suppressWarnings(interpolate_model(
-    ta_build(af = data.frame(af.up = 1, rampup = 5, rampdown = 7)),
+    ta_build(af = data.frame(af.up = 1, rampup = 5 * 8760,
+                             rampdown = 7 * 8760)),
     name = "ta_ramp_i", overwrite = TRUE)))
   expect_equal(unique(ff_param(scen, "pTechRampUp")$value), 5)
   expect_equal(unique(ff_param(scen, "pTechRampDown")$value), 7)
@@ -152,7 +157,7 @@ test_that("family tech-availability: ramp columns reach modInp and the gate map"
 test_that("family tech-availability: a binding rampup forces analytic smoothing", {
   skip_if_no_solver()
   scen <- suppressMessages(suppressWarnings(interpolate_model(
-    ta_build_ramp(rampup = 5), name = "ta_ramp5", overwrite = TRUE)))
+    ta_build_ramp(rampup = 5 * 8760), name = "ta_ramp5", overwrite = TRUE)))
   scen <- .fork_solve(scen, solver_options$glpk)
   expect_true(verify_solution(scen)$ok)
   # allowed rate step = share * cap2act * cap / ramp = 0.25 * 80 / 5 = 4;
@@ -166,7 +171,8 @@ test_that("family tech-availability: a binding rampup forces analytic smoothing"
 test_that("family tech-availability: ramp allowance scales with cap2act ONCE", {
   skip_if_no_solver()
   scen <- suppressMessages(suppressWarnings(interpolate_model(
-    ta_build_c2a(rampup = 5, cap2act = 2), name = "ta_ramp_c2a", overwrite = TRUE)))
+    ta_build_c2a(rampup = 5 * 8760, cap2act = 2), name = "ta_ramp_c2a",
+    overwrite = TRUE)))
   scen <- .fork_solve(scen, solver_options$glpk)
   expect_true(verify_solution(scen)$ok)
   rates <- .ta_rates(scen)
@@ -186,7 +192,7 @@ test_that("family tech-availability: ramp objective agrees across backends", {
   for (backend in c("julia_highs", "pyomo_cbc")) {
     if (backend == "julia_highs") skip_if_no_julia_highs() else skip_if_no_pyomo()
     scen <- suppressMessages(suppressWarnings(interpolate_model(
-      ta_build_ramp(rampup = 5), name = paste0("ta_ramp_", backend),
+      ta_build_ramp(rampup = 5 * 8760), name = paste0("ta_ramp_", backend),
       overwrite = TRUE)))
     solver <- if (backend == "julia_highs") solver_options$julia_highs else
       solver_options$pyomo_cbc

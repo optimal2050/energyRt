@@ -97,7 +97,7 @@ test_that("calendar argument accepts a name, an object, or a timetable", {
 })
 
 test_that("unequal shares position the shape by cumulative share midpoints", {
-  # `s4_hp3` splits each season into unequal dayparts (12/8/4 hours), so
+  # `s4_hp3` splits each season into unequal dayparts (11/4/9 hours), so
   # positions must follow cumulative-share midpoints, not slice counts. It is a
   # catalogue calendar: TOPIA itself ships only `s4_h24` and `d365_h24`.
   p <- topia_profile("sine", calendar = energyRt::calendars$s4_hp3)

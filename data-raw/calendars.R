@@ -126,9 +126,9 @@ rm(.y, .n)
 #   HOUR     a real hour, 1/8760 of the year: `d365_h24`, and the samples of
 #            it below, where a kept hour keeps that share, `weight`
 #            annualises and `year_fraction` is the surviving sum of shares.
-#   DAYHOUR  the hour of a typical day (`s4_h24`, `m12_h24`, `wd7_h24`,
-#            `w52_h24`): a coarse calendar, each member with the share of the
-#            block of hours it stands for, weight 1, `year_fraction` 1.
+#            The hour of an average day (`s4_h24`, `m12_h24`, `wd7_h24`,
+#            `w52_h24`) is `HOUR` too: one hour, with the days it stands for
+#            in `weight`, and no source.
 #
 # In both `share` is taken from the catalog as it is and `weight` is
 # `1 / sum(share)`: 1 for a calendar that covers the year. A sample records
@@ -144,6 +144,8 @@ rm(.y, .n)
               # season x daypart
               "s4_hp3")
 .ts_samples <- c("m12_subset_q1", "d365_h24_1dps")
+.ts_average <- c("s4_h24", "m12_h24", "wd7_h24", "w52_h24")
+.ts_blocks <- "s4_hp3"
 
 if (requireNamespace("timescales", quietly = TRUE)) {
   .ts_ver <- as.character(utils::packageVersion("timescales"))
@@ -152,7 +154,11 @@ if (requireNamespace("timescales", quietly = TRUE)) {
   # several vocabularies; by default those the timescales calendar records,
   # and failing that the ones newCalendar() reads off the labels.
   # `source`: the energyRt calendar a sample was drawn from.
-  ts_bridge <- function(cal, name, desc = "", tokens = NULL, source = NULL) {
+  # `form`: "own" takes the catalog's rows as they are; "average" states an
+  # average day as single hours with the days in `weight`; "blocks" states
+  # blocks of hours in units of one hour, with `width` and `weight`.
+  ts_bridge <- function(cal, name, desc = "", tokens = NULL, source = NULL,
+                        form = "own") {
     lv  <- as.data.frame(timescales::calendar_leaftable(cal))
     tfs <- timescales::calendar_timeframes(cal)
     ord <- do.call(order, lapply(tfs, function(tf) {
@@ -160,21 +166,74 @@ if (requireNamespace("timescales", quietly = TRUE)) {
             timescales::calendar_timeslices(cal, tf))
     }))
     lv <- lv[ord, , drop = FALSE]
-    lv$ANNUAL <- "ANNUAL"
-    yf <- sum(lv$share)
-    if ("DAYHOUR" %in% tfs && is.null(source)) {
-      # a typical-day calendar covers the year
-      stopifnot(abs(yf - 1) < 1e-9)
-      yf <- 1
-    }
-    lv$weight <- 1 / yf
-    tt <- data.table::as.data.table(
-      lv[, c("ANNUAL", tfs, "share", "weight")]
-    )
     if (is.null(tokens)) {
       tokens <- tryCatch(as.list(summary(cal)$tokens),
                          error = function(e) NULL)
     }
+    lv$ANNUAL <- "ANNUAL"
+    units <- NULL
+    hours_tf <- intersect(c("HOUR", "DAYHOUR"), tfs)
+    fin <- tfs[length(tfs)]
+    # the hours each row stands for in the year, whichever way the catalog
+    # states them: as the share alone, or as share x width x weight
+    one <- function(v) if (is.null(v)) 1 else as.numeric(v)
+    total <- if (abs(sum(lv$share) - 1) < 1e-9 || !is.null(source)) {
+      lv$share * 8760
+    } else {
+      lv$share * one(lv[["width"]]) * one(lv[["weight"]]) * 8760
+    }
+    if (form == "average") {
+      # an hour of an average day: one hour, repeated on the days it stands
+      # for
+      stopifnot(length(hours_tf) == 1L, identical(fin, hours_tf),
+                is.null(source), abs(sum(total) - 8760) < 1e-6)
+      names(lv)[names(lv) == fin] <- "HOUR"
+      if (!is.null(tokens)) names(tokens)[names(tokens) == fin] <- "HOUR"
+      tfs[length(tfs)] <- "HOUR"
+      lv$share <- 1 / 8760
+      lv$width <- 1
+      lv$weight <- total
+      yf <- nrow(lv) / 8760
+      desc <- gsub("representative", "averaged",
+                   gsub("DAYHOUR", "HOUR", desc, fixed = TRUE), fixed = TRUE)
+    } else if (form == "blocks") {
+      # blocks of a day are the timeframe HOUR: the share is one hour,
+      # `width` the hours of the block in one day and `weight` the days of
+      # the parent. The day block is one piece, so the order within a day is
+      # DAY, PEAK, NIGHT.
+      stopifnot(is.null(source), length(tfs) == 2L,
+                abs(sum(total) - 8760) < 1e-6)
+      par <- as.character(lv[[tfs[1L]]])
+      days <- as.numeric(tapply(total, factor(par, unique(par)), sum))[
+        match(par, unique(par))] / 24
+      blk <- sub("^.*_", "", as.character(lv[[fin]]))
+      stopifnot(setequal(blk, c("DAY", "PEAK", "NIGHT")))
+      # The blocks: DAY h06..h16 (11 hours), PEAK h17..h20 (4), NIGHT
+      # h21..h05 (9). A catalog that still holds hour 21 in DAY (12 / 4 / 8)
+      # is brought to that; one that already gives 11 / 4 / 9 is taken as it
+      # is.
+      .hp_new <- c(DAY = 11, PEAK = 4, NIGHT = 9)
+      .hp_old <- c(DAY = 12, PEAK = 4, NIGHT = 8)
+      wd <- total / days
+      if (all(abs(wd - .hp_old[blk]) < 1e-6)) wd <- unname(.hp_new[blk])
+      stopifnot(all(abs(wd - .hp_new[blk]) < 1e-6))
+      lv$share <- 1 / 8760
+      lv$width <- wd
+      lv$weight <- days
+      lv <- lv[order(match(par, unique(par)),
+                     match(blk, c("DAY", "PEAK", "NIGHT"))), , drop = FALSE]
+      yf <- sum(lv$share * lv$width)
+      names(lv)[names(lv) == fin] <- "HOUR"
+      if (!is.null(tokens)) names(tokens)[names(tokens) == fin] <- "HOUR"
+      tfs[length(tfs)] <- "HOUR"
+      desc <- gsub(paste0("/", fin), "/HOUR", desc, fixed = TRUE)
+    } else {
+      yf <- sum(lv$share * one(lv[["width"]]))
+      lv$weight <- 1 / yf
+    }
+    tt <- data.table::as.data.table(
+      lv[, c("ANNUAL", tfs, "share", "weight", intersect("width", names(lv)))]
+    )
     smry <- summary(cal)
     ys <- smry$year_start
     if (is.null(ys)) ys <- list(month = 1L, day = 1L)
@@ -183,7 +242,8 @@ if (requireNamespace("timescales", quietly = TRUE)) {
     out <- newCalendar(name = name, desc = desc, timetable = tt,
                        year_fraction = yf,
                        year_start = ys, utc_offset_minutes = uo,
-                       tokens = tokens[intersect(names(tokens), tfs)])
+                       tokens = tokens[intersect(names(tokens), tfs)],
+                       units = units)
     if (!is.null(source)) {
       stopifnot(methods::is(source, "calendar"), yf < 1,
                 all(tt[[tfs[length(tfs)]]] %in%
@@ -201,8 +261,10 @@ if (requireNamespace("timescales", quietly = TRUE)) {
   }
 
   for (id in .ts_full) {
-    calendars[[id]] <- ts_bridge(timescales::calendar(id),
-                                 name = id, desc = ts_desc(id))
+    calendars[[id]] <- ts_bridge(
+      timescales::calendar(id), name = id, desc = ts_desc(id),
+      form = if (id %in% .ts_average) "average" else
+        if (id %in% .ts_blocks) "blocks" else "own")
   }
 
   # Sampled designs: timescales::filter_calendar keeps shares UNnormalized,
@@ -330,26 +392,50 @@ stopifnot(
 )
 invisible(lapply(calendars, validObject))
 
-# HOUR is a real hour and DAYHOUR a block of them; a sample records the name
-# of its source, a calendar of this list that covers the year and holds the
-# sample's timeslices
-.typical <- c("s4_h24", "m12_h24", "wd7_h24", "w52_h24")
+# The three numbers of every calendar: `HOUR` is one hour of the year, an
+# average-day calendar carries its days in `weight`, the blocks of hours of
+# `s4_hp3` are `HOUR` timeslices several hours wide, and everything else is
+# one unit wide. A sample
+# records the name of its source, a calendar of this list that holds the
+# sample's timeslices; an average-day calendar records none.
+.typical <- .ts_average
 stopifnot(
   all(vapply(calendars[.typical], function(x) {
-    identical(x@default_timeframe, "DAYHOUR") && x@year_fraction == 1 &&
-      all(x@timetable$weight == 1) && !"HOUR" %in% names(x@timeframes)
+    tt <- x@timetable
+    identical(x@default_timeframe, "HOUR") && is.null(x@misc$sample_of) &&
+      all(tt$width == 1) && all(tt$weight > 7) &&
+      isTRUE(all.equal(sum(tt$share * tt$weight), 1)) &&
+      isTRUE(all.equal(x@year_fraction, nrow(tt) / 8760)) &&
+      identical(x@units, list(HOUR = 1))
+  }, logical(1))),
+  identical(round(calendars$s4_hp3@timetable$width[1:3], 9), c(11, 4, 9)),
+  all(calendars$s4_hp3@timetable$weight %in% c(90, 91, 92)),
+  identical(calendars$s4_hp3@units, list(HOUR = 1)),
+  identical(names(calendars$s4_hp3@timeframes), c("ANNUAL", "SEASON", "HOUR")),
+  identical(sub("^.*_", "", calendars$s4_hp3@timetable$HOUR[1:3]),
+            c("DAY", "PEAK", "NIGHT")),
+  # every other calendar: timeslices one unit of their timeframe wide
+  all(vapply(calendars[setdiff(names(calendars), "s4_hp3")], function(x) {
+    all(x@timetable$width == 1)
   }, logical(1))),
   all(vapply(calendars, function(x) {
-    !"HOUR" %in% names(x@timeframes) ||
+    isTRUE(all.equal(sum(x@timetable$share * x@timetable$width *
+                           x@timetable$weight), 1))
+  }, logical(1))),
+  all(vapply(calendars, function(x) {
+    if (!"HOUR" %in% names(x@timeframes)) return(is.null(x@units[["HOUR"]]))
+    identical(x@units[["HOUR"]], 1) &&
       isTRUE(all.equal(range(x@timetable$share) * 8760, c(1, 1)))
   }, logical(1))),
   all(vapply(calendars, function(x) {
-    if (x@year_fraction > 1 - 1e-9) return(is.null(x@misc$sample_of))
+    if (is.null(x@misc$sample_of)) {
+      return(x@year_fraction > 1 - 1e-9 || x@name %in% c(.typical, "s4_hp3"))
+    }
     rec <- x@misc$sample_of
     src <- calendars[[rec$name]]
     identical(names(rec), c("name", "id")) && methods::is(src, "calendar") &&
       identical(rec$id, .calendar_id(src)) &&
-      src@year_fraction > 1 - 1e-9 &&
+      is.null(src@misc$sample_of) &&
       all(x@timetable[[x@default_timeframe]] %in%
             src@timetable[[src@default_timeframe]])
   }, logical(1)))
