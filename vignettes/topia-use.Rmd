@@ -47,8 +47,9 @@ library(ggplot2)
 have_sf  <- requireNamespace("sf", quietly = TRUE)        # maps need sf
 have_pal <- requireNamespace("energypal", quietly = TRUE) # palette + order
 set_scenarios_path(file.path(tempdir(), "topia"))
-set_default_solver(solver_options$glpk)   # set once, used by every solve
-set_default_solver(solver_options$julia_highs)             
+# GLPK is for small kits only: it cycles on the day-proportional shares a
+# sampled calendar carries. TOPIA needs a real LP solver.
+set_default_solver(solver_options$julia_highs)  # set once, used by every solve
 # get_default_solver()
 ```
 
@@ -92,6 +93,16 @@ mod <- newModel("TOPIA", data = topia_elc$repo,
                 region = topia_elc$regions,
                 horizon = horizon_BY2025_50_by10, discount = 0.05)
 mod <- setGeoscale(mod, topia_elc$geoscale)
+
+# ONE ZONE as the worked example. Z3 holds the nuclear fleet, the hydro
+# valley and a share of every other technology, so the whole mix is visible
+# in three provinces instead of twelve, and the scenarios below solve in
+# minutes rather than hours. A WHOLE zone is also the only legal cut here:
+# the fuels balance at the zone, so a subset that split one would be refused.
+# Drop these two lines to run the full twelve-region model.
+zone <- "Z3"
+mod  <- subset_model_regions(mod, region = zone)
+get_region(mod)
 ```
 
 ## The base year
@@ -133,7 +144,8 @@ getData(scen_BASE, "vObjective", merge = TRUE) # projection cost, MUSD
 
 The regions are wired west to east with bi-directional transmission links
 (`TBD_ELC_*`), and the fuels move zone to zone. `gg_trade_map()` draws that
-network over a map layout — pass any of `topia$geoscales`, here `honeycomb`:
+network over a map layout — it reads the full repository, so it shows the whole
+system even while the scenarios above solve one zone of it — pass any of `topia$geoscales`, here `honeycomb`:
 
 ```{r trade-map, eval = have_sf, fig.height = 4}
 gg_trade_map(topia_elc$repo, map = topia$geoscales$honeycomb)
@@ -280,11 +292,12 @@ c(attributed = round(sum(h2_colour$GWh)),
   drawn = round(sum(elc_use$value)))
 ```
 
-The national average hides the more instructive result. Attribution by region
+The zone average hides the more instructive result. Attribution by region
 shows the colour following whatever that region happens to generate: hydrogen
-made beside the hydro reservoirs is almost entirely green, hydrogen made in the
-coal regions is predominantly grey, and the region holding the nuclear fleet
-produces hydrogen that is substantially pink.
+made beside the hydro reservoirs is almost entirely green, while the province
+holding the nuclear fleet produces hydrogen that is substantially pink. Run the
+full twelve regions and the contrast widens, because the coal provinces of
+`Z4` make hydrogen that is predominantly grey.
 
 ```{r h2-colour-region, eval = have_pal}
 h2_region <- gen_h |>
