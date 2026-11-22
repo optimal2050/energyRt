@@ -109,10 +109,10 @@ system, and capacity left idle means it overstates it.
 scen_BY2025 <- interpolate_model(mod, name = "BY2025",
                                  segment = "base_year", verbose = FALSE)
 scen_BY2025 <- solve_scenario(scen_BY2025, verbose = FALSE)
-getData(by, "vObjective", merge = TRUE)   # the base year's own cost, MUSD
+getData(scen_BY2025, "vObjective", merge = TRUE)  # the base year's cost, MUSD
 
 # nothing should appear here
-new_by <- getData(by, "vTechNewCap", merge = TRUE)
+new_by <- getData(scen_BY2025, "vTechNewCap", merge = TRUE)
 new_by[new_by$value > 1e-6, ]
 ```
 
@@ -122,7 +122,8 @@ new_by[new_by$value > 1e-6, ]
 exogenous stock, and the solved years are 2030, 2040 and 2050.
 
 ```{r projection}
-scen_BASE <- interpolate_model(mod, name = "BASE", base_year_scenario = by,
+scen_BASE <- interpolate_model(mod, name = "BASE",
+                               base_year_scenario = scen_BY2025,
                                verbose = TRUE, check = TRUE)
 scen_BASE@modInp@sets$year                # 2030, 2040, 2050
 
@@ -327,26 +328,26 @@ autoplot(scen_BASE, "generation", timeslice = "^SUM_")
 # Scenarios: layering the levers
 
 Each scenario adds a pre-built lever to the base model. The pattern is always
-`interpolate_model(mod, name, LEVER, base_year_scenario = by)` then
+`interpolate_model(mod, name, LEVER, base_year_scenario = scen_BY2025)` then
 `solve_scenario()`. Every scenario starts from the same base year: 2025 is an
 observation, so a lever cannot change it.
 
 ```{r scenarios}
 # emissions cap
 scen_CO2CAP <- interpolate_model(mod, "CO2CAP", topia_elc$CO2_CAP,
-                                 base_year_scenario = by) |>
+                                 base_year_scenario = scen_BY2025) |>
   solve_scenario(verbose = FALSE)
 # carbon tax
 scen_CTAX <- interpolate_model(mod, "CARBONTAX", topia_elc$CT_CO2,
-                               base_year_scenario = by) |>
+                               base_year_scenario = scen_BY2025) |>
   solve_scenario(verbose = FALSE)
 # early fossil retirement
 scen_ERET <- interpolate_model(mod, "EARLY_RET", topia_elc$EARLY_RET,
-                               base_year_scenario = by) |>
+                               base_year_scenario = scen_BY2025) |>
   solve_scenario(verbose = FALSE)
 # renewable-backed hydrogen
 scen_GRN <- interpolate_model(mod, "GREEN_H2", topia_elc$GREEN_H2,
-                              base_year_scenario = by) |>
+                              base_year_scenario = scen_BY2025) |>
   solve_scenario(verbose = FALSE)
 ```
 
