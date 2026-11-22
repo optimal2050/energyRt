@@ -11,7 +11,8 @@ load_scenario(
   env = .scen,
   overwrite = FALSE,
   ignore_errors = FALSE,
-  verbose = isVerbose()
+  verbose = isVerbose(),
+  model = NULL
 )
 
 load_scenarios(names = NULL, run = NULL, env = NULL, verbose = isVerbose())
@@ -31,6 +32,15 @@ By default, the name is taken from the loaded scenario object.}
 This option is useful when some data is missing or corrupted.}
 
 \item{verbose}{logical.}
+
+\item{model}{\code{NULL} (default) or the model to open the scenario with: a
+model object, the name of a model in the model store (\code{"name"}, or
+\code{"name@hash8"} for one version), or a model store directory, as
+\code{\link[=load_model]{load_model()}} takes them. It replaces the recorded model in the returned
+object -- the referenced one, which is then not looked up, or the
+embedded copy -- and nothing on disk is changed. One message names both
+models when their identity differs. \code{\link[=relink_scenario]{relink_scenario()}} rewrites the
+saved reference instead.}
 
 \item{names}{character, scenario names to load; \code{NULL} (default) = every
 scenario in the registry.}
@@ -69,5 +79,13 @@ an empty table rather than an error.
 \examples{
 \dontrun{
 load_scenario("scenarios/base")
+
+# the model it references is gone from the store: open it with another
+scen <- load_scenario("scenarios/base", env = NULL, model = "BASE_MODEL")
 }
+}
+\seealso{
+\code{\link[=relink_scenario]{relink_scenario()}} to repair the model reference of a saved
+scenario, \code{\link[=check_scenario_models]{check_scenario_models()}} to list the references that no
+longer resolve.
 }

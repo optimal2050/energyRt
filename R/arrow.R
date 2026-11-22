@@ -1212,13 +1212,27 @@ mark_inMemory <- function(obj) {
 #' @param ignore_errors logical. Ignore load errors and continue execution.
 #' This option is useful when some data is missing or corrupted.
 #' @param verbose logical. Print messages.
+#' @param model `NULL` (default) or the model to open the scenario with: a
+#'   model object, the name of a model in the model store (`"name"`, or
+#'   `"name@hash8"` for one version), or a model store directory, as
+#'   [load_model()] takes them. It replaces the recorded model in the returned
+#'   object -- the referenced one, which is then not looked up, or the
+#'   embedded copy -- and nothing on disk is changed. One message names both
+#'   models when their identity differs. [relink_scenario()] rewrites the
+#'   saved reference instead.
 #'
 #' @return TRUE if scenario is loaded, FALSE if not.
+#' @seealso [relink_scenario()] to repair the model reference of a saved
+#'   scenario, [check_scenario_models()] to list the references that no
+#'   longer resolve.
 #' @export
 #'
 #' @examples
 #' \dontrun{
 #' load_scenario("scenarios/base")
+#'
+#' # the model it references is gone from the store: open it with another
+#' scen <- load_scenario("scenarios/base", env = NULL, model = "BASE_MODEL")
 #' }
 load_scenario <- function(
     path,
@@ -1226,7 +1240,8 @@ load_scenario <- function(
     env = .scen,
     overwrite = FALSE,
     ignore_errors = FALSE,
-    verbose = isVerbose()) {
+    verbose = isVerbose(),
+    model = NULL) {
   # A `path` that is not an existing file/directory is resolved as a
   # scenario NAME: registry first, then a scan of the scenarios store
   # (see .scenario_resolve).
@@ -1344,7 +1359,12 @@ load_scenario <- function(
 
   # resolve a model reference (scenario saved with embed_model ref)
   ref <- scen_obj@model@misc$model_ref
-  if (!is.null(ref)) {
+  # a model given by the caller is attached in place of the recorded one, so
+  # the reference is not resolved and the embedded copy is not rehydrated
+  model_given <- !is.null(model)
+  if (model_given) {
+    scen_obj <- .scenario_attach_model(scen_obj, model)
+  } else if (!is.null(ref)) {
     mod <- tryCatch(
       load_model(ref$name, hash = ref$hash, verbose = FALSE),
       error = function(e) NULL)
@@ -1374,8 +1394,9 @@ load_scenario <- function(
                   ref$name, "' @", substr(ref$hash %||% "", 1, 8),
                   "; the store now holds @", substr(cur_h %||% "", 1, 8),
                   " — loading the current version. Results may not ",
-                  "reproduce; re-save the scenario to adopt it, or seal_model() the ",
-                  "inputs of finished work.", call. = FALSE)
+                  "reproduce; relink_scenario() or re-saving the scenario ",
+                  "adopts it, or seal_model() the inputs of finished work.",
+                  call. = FALSE)
         }
       }
     }
@@ -1384,8 +1405,9 @@ load_scenario <- function(
         "Scenario '", scen_obj@name, "' references model '", ref$name, "@",
         substr(ref$hash %||% "", 1, 8), "' which is not in the registry or ",
         "the model store ('", get_models_path(), "').\n",
-        "  Run refresh_registry() to rescan, or re-save the scenario with ",
-        "embed_model = TRUE from a session that has the model."
+        "  Run refresh_registry() to rescan; load_scenario(model = ) opens ",
+        "the scenario with a chosen model, and relink_scenario() repairs ",
+        "the saved reference (check_scenario_models() lists the candidates)."
       )
       if (!ignore_errors) stop(msg)
       if (verbose) message(msg)
@@ -1407,7 +1429,7 @@ load_scenario <- function(
   resolve_ds <- function() {
     scen_obj@settings <<- .resolve_dataset_refs(scen_obj@settings,
                                                 verbose = verbose)
-    if (is.null(ref) && is(scen_obj@model, "model")) {
+    if (!model_given && is.null(ref) && is(scen_obj@model, "model")) {
       scen_obj@model@config <<- .resolve_dataset_refs(scen_obj@model@config,
                                                       verbose = verbose)
       for (rp in names(scen_obj@model@data)) {

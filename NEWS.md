@@ -27,6 +27,12 @@ continue. Upgrading from 0.50 is not a drop-in: see *Breaking changes*.
 
 ## New features
 
+* `load_scenario()` gains `model =`: opens a saved scenario with the given model (an object, or a name in the model store) in place of the recorded one, without changing anything on disk.
+
+* `relink_scenario()` rewrites the model reference of a saved scenario -- manifest, scenario file, dependents and registry row -- without loading its data. Differences between the scenario and the new model are listed in a warning, or an error with `strict = TRUE`; `dry_run = TRUE` writes nothing.
+
+* `check_scenario_models()` reports, from the manifests alone, whether the model each saved scenario references is still in the store: `ok`, `moved`, `name_only`, `missing` or `embedded`.
+
 * **`getData()` weights results by timeslice and by period length.** `apply_weights = TRUE` multiplies `value` by `pTimesliceWeight(year, timeslice)` -- how many times a slice occurs in its year, `1` on a full calendar, `1/year_fraction` on a sampled one, and `1` at the top (`ANNUAL`) slice always -- so a sampled scenario's per-slice results annualise, and applying the weights after `timeframe = "lowest"` multiplies by 1 instead of annualising twice. `apply_period_length = TRUE` multiplies by `pPeriodLen(year)`, the years a milestone stands for. `add_weights` / `add_period_length` attach the factor as a column (`weight`, `period_length`); `"auto"`, the default, attaches it when it was applied, so no existing result changes shape.
 
   What is multiplied is decided by the declared catalogue, not by the column being there: only a result declared `sum` on the time axis is weighted, and only a flow-like role is spread over a period. A level is a snapshot, a capacity is a stock and an input parameter is a rate, so none of them is scaled -- and whatever was left alone is named in a warning. The four arguments were accepted and silently ignored before.

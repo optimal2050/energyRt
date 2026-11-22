@@ -357,11 +357,13 @@ reference:
   - save_repository
   - save_scenario
   - load_scenario
+  - relink_scenario
   - seal_model
   - get_status
   - clear_run
   - list_versions
   - list_dependents
+  - check_scenario_models
   - model_hash
   - repository_hash
   - dataset_hash

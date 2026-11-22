@@ -1801,3 +1801,605 @@ upgrade_scenario_layout <- function(path, verbose = isVerbose()) {
     error = function(e) 0L)
   identical(as.integer(ans), 2L)
 }
+
+
+# ---------------------------------------------------------------------------
+# model references of saved scenarios: open with a chosen model, relink, check
+# ---------------------------------------------------------------------------
+#
+# A scenario saved by reference holds `{name, hash, source, path}` of a sealed
+# model version in two places that have to agree: the stub model inside the
+# scenario file (`misc$model_ref`, what load_scenario() resolves) and the
+# manifest's `model:` block (what the dependency graph and the registry read).
+# The sealed version lists the scenario among its `dependents`.
+
+# A `model` argument as an object: the object itself, or the stored model a
+# name ("name", "name@hash8") or a model store directory addresses. The hash
+# of "name@hash8" is passed on explicitly, so that version's payload is read.
+.model_arg_load <- function(model) {
+  if (is(model, "model")) return(model)
+  if (!is.character(model) || length(model) != 1L || is.na(model) ||
+      !nzchar(model)) {
+    stop("`model` must be a model object or the name of a model in the ",
+         "model store.", call. = FALSE)
+  }
+  nm <- model
+  hash <- NULL
+  if (!dir.exists(model) && grepl("@", model, fixed = TRUE)) {
+    parts <- strsplit(model, "@", fixed = TRUE)[[1]]
+    nm <- parts[1]
+    hash <- parts[2]
+  }
+  load_model(nm, hash = hash, verbose = FALSE)
+}
+
+# Attach `model` to a scenario read from disk, in place of the model it
+# records. The scenario's own repositories (saved with it) are carried over.
+# One message when the identity differs from the recorded one.
+.scenario_attach_model <- function(scen, model) {
+  mod <- .model_arg_load(model)
+  ref <- scen@model@misc$model_ref
+  if (!is.null(ref)) {
+    rec <- list(name = as.character(ref$name %||% ""),
+                hash = as.character(ref$hash %||% ""), how = "referenced")
+    own <- scen@model@data
+  } else {
+    mb <- tryCatch(yaml::read_yaml(fp(scen@path, "scenario.yml"))$model,
+                   error = function(e) NULL)
+    rec <- list(name = as.character(scen@model@name %||% ""),
+                hash = as.character(mb$hash %||% ""), how = "embedded")
+    added <- as.character(scen@misc$added %||% character())
+    own <- scen@model@data[intersect(added, names(scen@model@data))]
+  }
+  new_hash <- tryCatch(.model_identity(mod), error = function(e) "")
+  same <- identical(rec$name, mod@name) && nzchar(rec$hash) &&
+    nzchar(new_hash) && startsWith(new_hash, rec$hash)
+  if (!same) {
+    at <- function(h) if (nzchar(h)) paste0(" @", substr(h, 1, 8)) else ""
+    .say("Scenario '", scen@name, "' is opened with model '", mod@name, "'",
+         at(new_hash), " in place of the ", rec$how, " '", rec$name, "'",
+         at(rec$hash), ". The saved scenario is unchanged",
+         if (identical(rec$how, "referenced")) {
+           "; relink_scenario() rewrites its reference."
+         } else {
+           "."
+         })
+  }
+  for (r in own) {
+    if (is(r, "repository")) mod <- add(mod, r, overwrite = TRUE)
+  }
+  scen@model <- mod
+  # the identity a later save_scenario() references the model by
+  if (nzchar(new_hash)) {
+    scen@misc$model_id <- list(name = mod@name, hash = new_hash)
+  }
+  scen
+}
+
+# The sealed model version a reference can point at: list(name, hash, path),
+# `path` being the entry's folder. An object has to be in the store with its
+# exact content; a name addresses the entry's current version, "name@hash8"
+# one of its versions. Only a sealed version is referenced, as in
+# save_scenario(): an unsealed entry is rewritten by the next save_model().
+.relink_target <- function(model) {
+  if (is(model, "model")) {
+    nm <- model@name
+    hash <- .model_identity(model)
+    path <- tryCatch(.model_store_resolve(nm, hash), error = function(e) NULL)
+    mf <- if (!is.null(path)) .entry_manifest("model", path)
+    held <- !is.null(mf) &&
+      hash %in% c(as.character(mf$hash %||% ""), names(mf$versions %||% list()))
+    if (!held) {
+      stop("Model '", nm, "' (", substr(hash, 1, 8), ") is not in the model ",
+           "store ('", get_models_path(), "'), so a reference to it would ",
+           "not resolve. save_model() it first, then seal_model(\"", nm,
+           "\") the version to be referenced.", call. = FALSE)
+    }
+  } else {
+    if (!is.character(model) || length(model) != 1L || is.na(model) ||
+        !nzchar(model)) {
+      stop("`model` must be a model object or the name of a model in the ",
+           "model store.", call. = FALSE)
+    }
+    nm <- model
+    pin <- NULL
+    if (dir.exists(model) && file.exists(fp(model, "model.yml"))) {
+      path <- normalizePath(model, winslash = "/")
+    } else {
+      if (grepl("@", model, fixed = TRUE)) {
+        parts <- strsplit(model, "@", fixed = TRUE)[[1]]
+        nm <- parts[1]
+        pin <- parts[2]
+      }
+      path <- .model_store_resolve(nm, pin)
+    }
+    mf <- if (!is.null(path)) .entry_manifest("model", path)
+    if (is.null(mf)) {
+      stop("Model '", model, "' was not found in the model store ('",
+           get_models_path(), "'). save_model() and seal_model() it first, ",
+           "or run refresh_registry() to rescan.", call. = FALSE)
+    }
+    nm <- as.character(mf$name %||% nm)[1]
+    hash <- as.character(mf$hash %||% "")[1]
+    if (!is.null(pin)) {
+      all_h <- unique(c(names(mf$versions %||% list()), hash))
+      hit <- all_h[startsWith(all_h, pin)]
+      if (length(hit) != 1L) {
+        stop("Model '", nm, "' has ", length(hit), " versions matching @", pin,
+             "; list_versions(\"", nm, "\", type = \"model\") lists them.",
+             call. = FALSE)
+      }
+      hash <- hit
+    }
+  }
+  sealed <- hash %in% names(mf$versions %||% list()) ||
+    (isTRUE(mf$sealed) && identical(as.character(mf$hash %||% ""), hash))
+  if (!sealed) {
+    stop("Model '", nm, "' @", substr(hash, 1, 8), " is in the model store ",
+         "but not as a sealed version, and only a sealed version is ",
+         "referenced (an unsealed entry is rewritten by the next ",
+         "save_model()). seal_model(\"", nm, "\") first.", call. = FALSE)
+  }
+  if (is.null(.store_payload_dir(path, mf, "mod.RData", hash))) {
+    stop("Model '", nm, "' @", substr(hash, 1, 8), " is recorded in '", path,
+         "' but its files are missing.", call. = FALSE)
+  }
+  list(name = nm, hash = hash, path = gsub("[\\/]+", "/", path))
+}
+
+# Remove the record of `dep` (matched on type and path) from the dependents of
+# an entry's sealed versions: of the version `hash` names, or of every version
+# when `hash` is empty.
+.dependents_drop <- function(type, entry_path, hash, dep) {
+  mf_path <- fp(entry_path, .entry_kinds()[[type]]$manifest)
+  mf <- tryCatch(yaml::read_yaml(mf_path), error = function(e) NULL)
+  if (is.null(mf)) return(invisible(FALSE))
+  key <- .registry_path_key(.abs_store_path(dep$path))
+  hash <- as.character(hash %||% "")[1]
+  changed <- FALSE
+  for (h in names(mf$versions %||% list())) {
+    if (nzchar(hash) && !startsWith(h, hash)) next
+    deps <- mf$versions[[h]]$dependents %||% list()
+    same <- vapply(deps, function(d) {
+      identical(as.character(d$type), as.character(dep$type)) &&
+        identical(.registry_path_key(.abs_store_path(d$path)), key)
+    }, logical(1))
+    if (any(same)) {
+      mf$versions[[h]]$dependents <- if (all(same)) NULL else deps[!same]
+      changed <- TRUE
+    }
+  }
+  if (changed) yaml::write_yaml(mf, mf_path)
+  invisible(changed)
+}
+
+# Scenario sets and the class of model object each one lists.
+.relink_set_classes <- c(comm = "commodity", tech = "technology",
+                         stg = "storage", sup = "supply", dem = "demand",
+                         expp = "export", imp = "import", trade = "trade",
+                         weather = "weather")
+
+# What a saved scenario was computed on, read from its stub alone.
+.relink_scenario_print <- function(stub) {
+  st <- stub@settings
+  sets <- tryCatch(stub@modInp@sets, error = function(e) list())
+  years <- tryCatch(as.integer(st@horizon@intervals$mid),
+                    error = function(e) integer())
+  if (!length(years)) years <- as.integer(sets$year %||% integer())
+  objects <- lapply(names(.relink_set_classes), function(s) {
+    if (is.null(sets[[s]])) NULL else as.character(sets[[s]])
+  })
+  names(objects) <- unname(.relink_set_classes)
+  list(region = as.character(st@region),
+       year = years,
+       timeframe = as.character(names(st@calendar@timeframes)),
+       timeslice = unique(as.character(unlist(st@calendar@timeframes))),
+       objects = objects)
+}
+
+# The same of a model, with `own` the repositories a scenario adds to it.
+.relink_model_print <- function(mod, own = list()) {
+  objs <- list()
+  for (repo in c(mod@data, own)) {
+    if (!is(repo, "repository")) next
+    for (o in repo@data) {
+      if (!isS4(o) || !.hasSlot(o, "name")) next
+      cl <- class(o)[1]
+      objs[[cl]] <- c(objs[[cl]], as.character(o@name))
+    }
+  }
+  cf <- mod@config
+  list(region = as.character(cf@region),
+       year = tryCatch(as.integer(cf@horizon@intervals$mid),
+                       error = function(e) integer()),
+       timeframe = as.character(names(cf@calendar@timeframes)),
+       timeslice = unique(as.character(unlist(cf@calendar@timeframes))),
+       objects = objs)
+}
+
+# How a saved scenario differs from a model, one string per axis.
+#
+# Regions, milestone years, timeframes and timeslices: what the scenario uses
+# and the model lacks. A scenario may be interpolated on a sample of its
+# model's calendar, regions or horizon, so what the model has beyond the
+# scenario is not a difference.
+# Commodities and processes, by class, both ways. Interpolation derives
+# objects from the declared ones under names that start with the declared
+# name (vintages, clusters, tiers), so a name matches the name it starts with.
+# A scenario on a spatial sample drops the objects of the regions left out:
+# what only the model has is then not reported.
+.relink_differences <- function(stub, mod) {
+  s <- .relink_scenario_print(stub)
+  m <- .relink_model_print(mod, own = stub@model@data)
+  out <- character()
+  note <- function(label, lacking = character(), extra = character()) {
+    parts <- c(
+      if (length(lacking)) paste0("not in the model: ", .preview_chr(lacking)),
+      if (length(extra)) paste0("only in the model: ", .preview_chr(extra)))
+    if (length(parts)) {
+      out <<- c(out, paste0(label, " (", paste(parts, collapse = "; "), ")"))
+    }
+  }
+  axes <- c(region = "regions", year = "milestone years",
+            timeframe = "timeframes", timeslice = "timeslices")
+  for (a in names(axes)) {
+    if (!length(s[[a]]) || !length(m[[a]])) next
+    note(axes[[a]], lacking = setdiff(s[[a]], m[[a]]))
+  }
+  # does each of `x` start with one of `stems`
+  starts <- function(x, stems) {
+    vapply(x, function(v) any(startsWith(v, stems)), logical(1),
+           USE.NAMES = FALSE)
+  }
+  sampled <- !is.null(stub@misc$spatial)
+  for (cl in unname(.relink_set_classes)) {
+    sn <- s$objects[[cl]]
+    if (is.null(sn)) next
+    mn <- as.character(m$objects[[cl]] %||% character())
+    lacking <- sn[!starts(sn, mn)]
+    extra <- if (sampled) {
+      character()
+    } else {
+      mn[!vapply(mn, function(v) any(startsWith(sn, v)), logical(1),
+                 USE.NAMES = FALSE)]
+    }
+    note(cl, lacking = lacking, extra = extra)
+  }
+  out
+}
+
+#' Point a saved scenario at another model in the model store
+#'
+#' @description
+#' A scenario saved by reference records the name, hash and path of a sealed
+#' model version instead of a copy of the model (see [save_scenario()]).
+#' `relink_scenario()` rewrites that reference in the saved scenario, without
+#' reading its parameters or its solution: the repair for a reference that no
+#' longer resolves (the model was renamed, moved or deleted), and the way to
+#' adopt another version of the model.
+#'
+#' The saved scenario is first compared with the target model, as far as its
+#' stored description goes: the regions, milestone years, timeframes and
+#' timeslices the scenario uses have to exist in the model, and the names of
+#' its commodities and processes are compared with the model's objects (a
+#' derived name -- a vintage, a cluster, a tier -- counts as the object it
+#' starts with). Parameter values are not compared. The differences are
+#' listed in one warning, or in an error with `strict = TRUE`. A target that
+#' is the recorded version itself, by name and hash, is not compared.
+#'
+#' @details
+#' Rewritten: the `model:` entry of `scenario.yml`, the model reference and
+#' the recorded model identity inside the scenario file, the list of
+#' dependents of the two model versions (the scenario leaves the old one and
+#' joins the new one, see [list_dependents()]), and the scenario's registry
+#' row. Nothing else in the scenario folder is touched.
+#'
+#' Refused: a scenario whose inputs are sealed ([unseal_scenario()] first); a
+#' scenario that embeds its model, which has no reference to rewrite
+#' (`load_scenario(model = )` opens it with another model); a model that is
+#' not in the model store, or is there but not as a sealed version --
+#' [save_model()] and [seal_model()] it first.
+#'
+#' @param scenario the saved scenario: its registered name, the path of its
+#'   folder, or the scenario object -- the forms [load_scenario()] and
+#'   [seal_scenario()] take.
+#' @param model the model to reference: the name of a model in the model
+#'   store (`"name"` for its current version, `"name@hash8"` for one of its
+#'   versions), a model store directory, or a model object whose exact
+#'   content is in the store.
+#' @param strict logical; `TRUE` makes differences between the scenario and
+#'   the model an error, and nothing is rewritten.
+#' @param dry_run logical; `TRUE` reports what would change and writes
+#'   nothing.
+#' @param verbose logical.
+#' @return invisibly, a list: `scenario` (name) and `path`, the `old` and the
+#'   `new` reference (each `name`, `hash`, `source`, `path`), `differences`
+#'   (character, empty when none were found), `written` (the files rewritten,
+#'   or that would be with `dry_run`) and `dry_run`.
+#' @seealso [check_scenario_models()] lists the references that need repair;
+#'   `load_scenario(model = )` opens a scenario with a chosen model and
+#'   changes nothing on disk.
+#' @export
+#' @examples
+#' \dontrun{
+#' open_project(tempdir())
+#'
+#' repo <- newRepository("repo",
+#'   newCommodity("ELC", timeframe = "ANNUAL"),
+#'   newSupply("SUP", commodity = "ELC", supply = data.frame(cost = 1)),
+#'   newDemand("DEM", commodity = "ELC", demand = data.frame(demand = 1)))
+#' mod <- newModel("MOD_A", region = "R1", horizon = newHorizon(2030),
+#'                 repo = repo)
+#' save_model(mod)
+#' seal_model("MOD_A")
+#' scen <- interpolate_model(mod, name = "BASE")
+#' scen <- save_scenario(scen)          # references MOD_A
+#'
+#' # the same model, stored under another name
+#' mod@name <- "MOD_B"
+#' save_model(mod)
+#' seal_model("MOD_B")
+#'
+#' relink_scenario("BASE", "MOD_B", dry_run = TRUE)   # what would change
+#' relink_scenario("BASE", "MOD_B")
+#' list_dependents("MOD_B", type = "model")
+#' }
+relink_scenario <- function(scenario, model, strict = FALSE, dry_run = FALSE,
+                            verbose = isVerbose()) {
+  e <- .entry_resolve("scenario", scenario)
+  mf <- .entry_manifest("scenario", e$path)
+  name <- as.character(mf$name %||% e$name)[1]
+  scen_file <- .scen_file_find(e$path)
+  stub <- .scen_file_read(scen_file)
+  if (is.null(stub) || !is(stub, "scenario")) {
+    stop("Scenario file '", scen_file, "' could not be read.", call. = FALSE)
+  }
+  old <- stub@model@misc$model_ref
+  if (is.null(old)) {
+    stop("scenario '", name, "' embeds its model: there is no reference to ",
+         "relink. load_scenario(model = ) opens it with another model.",
+         call. = FALSE)
+  }
+  st <- .scenario_seal_state(mf)
+  if (isTRUE(st$inputs)) {
+    stop("scenario '", name, "' has its inputs sealed (since ", st$at,
+         "); unseal_scenario(\"", name, "\") to relink it.", call. = FALSE)
+  }
+  tg <- .relink_target(model)
+  new <- list(name = tg$name, hash = tg$hash, source = "ref",
+              path = .registry_rel_path(tg$path))
+  # the scenario's own repositories stay its own
+  if (length(old$added)) new$added <- old$added
+  old_hash <- as.character(old$hash %||% "")[1]
+  old_dir <- .abs_store_path(old$path)
+  if (!nzchar(old_dir) || !file.exists(fp(old_dir, "model.yml"))) {
+    old_dir <- tryCatch(.model_store_resolve(old$name, NULL),
+                        error = function(e) NULL) %||% ""
+  }
+  same_version <- identical(as.character(old$name), new$name) &&
+    nzchar(old_hash) && startsWith(new$hash, old_hash)
+  same_place <- identical(.registry_path_key(.abs_store_path(old$path)),
+                          .registry_path_key(tg$path))
+  h8 <- function(h) substr(as.character(h %||% "")[1], 1, 8)
+  ref_fields <- function(r) {
+    out <- lapply(c("name", "hash", "source", "path"),
+                  function(k) as.character(r[[k]] %||% "")[1])
+    names(out) <- c("name", "hash", "source", "path")
+    out
+  }
+  res <- list(scenario = name, path = e$path, old = ref_fields(old),
+              new = ref_fields(new), differences = character(),
+              written = character(), dry_run = isTRUE(dry_run))
+  agree <- identical(ref_fields(mf$model %||% list()), ref_fields(new))
+  if (same_version && same_place && agree) {
+    if (isTRUE(verbose)) {
+      .say("scenario '", name, "' already references model '", new$name,
+           "' @", h8(new$hash), " at '", new$path, "'; nothing to relink.")
+    }
+    return(invisible(res))
+  }
+  if (!same_version) {
+    mod <- load_model(tg$name, hash = tg$hash, path = tg$path, verbose = FALSE)
+    res$differences <- .relink_differences(stub, mod)
+    if (length(res$differences)) {
+      msg <- paste0("scenario '", name, "': results were computed on a model ",
+                    "that differs from '", new$name, "' @", h8(new$hash),
+                    " in: ", paste(res$differences, collapse = "; "), ".")
+      if (isTRUE(strict)) {
+        stop(msg, " Nothing was rewritten (strict = TRUE).", call. = FALSE)
+      }
+      warning(msg, call. = FALSE)
+    } else if (isTRUE(verbose)) {
+      .say("scenario '", name, "': no difference from model '", new$name,
+           "' @", h8(new$hash), " in regions, years, timeslices or object ",
+           "names (parameter values are not compared).")
+    }
+  }
+  dep <- list(type = "scenario", name = name,
+              path = .registry_rel_path(e$path), hash = "")
+  # the scenario leaves the old version's dependents unless the reference
+  # stays on that version of that entry
+  moves <- !(same_version && identical(.registry_path_key(old_dir),
+                                       .registry_path_key(tg$path)))
+  reg_file <- get_registry_file()
+  res$written <- c(
+    scen_file, fp(e$path, "scenario.yml"), fp(tg$path, "model.yml"),
+    if (moves && nzchar(old_dir)) fp(old_dir, "model.yml"),
+    if (file.exists(reg_file)) reg_file)
+  res$written <- unique(gsub("[\\/]+", "/", res$written))
+  what <- paste0("scenario '", name, "': model '", old$name, "' @",
+                 h8(old_hash), " -> '", new$name, "' @", h8(new$hash),
+                 " ('", new$path, "')")
+  if (isTRUE(dry_run)) {
+    if (isTRUE(verbose)) {
+      .say("Dry run -- nothing written. ", what, " would rewrite:\n  ",
+           paste(res$written, collapse = "\n  "))
+    }
+    return(invisible(res))
+  }
+  # the scenario file first: it is what load_scenario() resolves
+  stub@model@misc$model_ref <- new
+  stub@model@name <- new$name
+  if (!is.null(stub@misc$model_id)) {
+    stub@misc$model_id <- list(name = new$name, hash = new$hash)
+  }
+  if (grepl("[.]rds$", scen_file, ignore.case = TRUE)) {
+    saveRDS(stub, scen_file)
+  } else {
+    object <- stub
+    save(object, file = scen_file)
+  }
+  .entry_manifest_update("scenario", e$path,
+                         list(model = new, updated = .registry_now()))
+  if (moves && nzchar(old_dir)) {
+    .dependents_drop("model", old_dir, old_hash, dep)
+  }
+  .dependents_add("model", tg$path, new$hash, dep)
+  .registry_sync_entry("scenario", e$path, name)
+  if (isTRUE(verbose)) .say("Relinked ", what)
+  invisible(res)
+}
+
+# The entries of the model store: name, folder and manifest of each.
+.model_store_entries <- function(root = get_models_path()) {
+  out <- list()
+  if (!dir.exists(root)) return(out)
+  for (d in list.dirs(root, recursive = FALSE)) {
+    mf <- .entry_manifest("model", d)
+    if (is.null(mf)) next
+    out[[length(out) + 1L]] <- list(
+      name = as.character(mf$name %||% sub("@.*$", "", basename(d)))[1],
+      path = gsub("[\\/]+", "/", d), mf = mf)
+  }
+  out
+}
+
+#' Check the model references of saved scenarios
+#'
+#' @description
+#' Reads the manifest of every saved scenario and looks up the model it
+#' references in the model store: one row per scenario, with the state of its
+#' reference. No scenario and no model is loaded, and nothing is written
+#' (the registry is not refreshed).
+#'
+#' Status: `ok` -- the recorded version is where the reference says;
+#' `moved` -- that version is in the store at another path (the scenario
+#' loads; [relink_scenario()] updates the path); `name_only` -- the store has
+#' a model of that name but not the recorded version, so [load_scenario()]
+#' loads the current one with a warning; `missing` -- no model of that name,
+#' so the scenario does not load; `embedded` -- the scenario carries its own
+#' copy of the model and references nothing.
+#'
+#' @param path the scenarios store to scan (default [get_scenarios_path()]),
+#'   or the folders of the scenarios to check. A folder holding a
+#'   `scenario.yml` is a scenario; any other is scanned one level down.
+#' @param verbose logical; `TRUE` prints a summary of the statuses.
+#' @return a tibble: `scenario` (name), `path` (its folder), `model` and
+#'   `hash` (the recorded model name and 8 characters of its hash), `status`,
+#'   `current` (for `name_only`: 8 characters of the hash the store holds
+#'   under that name), `found` (for `moved`: where the version is) and
+#'   `candidates` (for `name_only` and `missing`: the stored versions to
+#'   relink to, as `name@hash8`, `"; "`-separated).
+#' @seealso [relink_scenario()], `load_scenario(model = )`,
+#'   [list_dependents()] for the same references read from the model's side.
+#' @export
+#' @examples
+#' \dontrun{
+#' open_project(tempdir())
+#'
+#' chk <- check_scenario_models()
+#' chk[chk$status %in% c("name_only", "missing"), ]
+#' }
+check_scenario_models <- function(path = get_scenarios_path(),
+                                  verbose = isVerbose()) {
+  cols <- tibble(scenario = character(0), path = character(0),
+                 model = character(0), hash = character(0),
+                 status = character(0), current = character(0),
+                 found = character(0), candidates = character(0))
+  dirs <- character()
+  for (p in as.character(path)) {
+    if (!dir.exists(p)) next
+    if (file.exists(fp(p, "scenario.yml"))) {
+      dirs <- c(dirs, p)
+    } else {
+      dd <- list.dirs(p, recursive = FALSE)
+      dd <- dd[!startsWith(basename(dd), ".")]
+      dirs <- c(dirs, dd[file.exists(fp(dd, "scenario.yml"))])
+    }
+  }
+  dirs <- unique(gsub("[\\/]+", "/", dirs))
+  entries <- .model_store_entries()
+  holds <- function(en, hash) {
+    !is.null(.store_payload_dir(en$path, en$mf, "mod.RData", hash))
+  }
+  # the versions of an entry whose files are there, as "name@hash8"
+  versions_of <- function(en) {
+    hs <- unique(c(as.character(en$mf$hash %||% ""),
+                   names(en$mf$versions %||% list())))
+    hs <- hs[nzchar(hs)]
+    hs <- hs[vapply(hs, function(h) holds(en, h), logical(1))]
+    if (length(hs)) paste0(en$name, "@", substr(hs, 1, 8)) else character()
+  }
+  rows <- list()
+  for (d in dirs) {
+    mf <- .entry_manifest("scenario", d)
+    if (is.null(mf)) next
+    mb <- mf$model
+    row <- list(scenario = as.character(mf$name %||% basename(d))[1], path = d,
+                model = as.character(mb$name %||% "")[1],
+                hash = substr(as.character(mb$hash %||% "")[1], 1, 8),
+                status = "embedded", current = NA_character_,
+                found = NA_character_, candidates = NA_character_)
+    if (is.list(mb) && identical(as.character(mb$source %||% ""), "ref")) {
+      nm <- row$model
+      full <- as.character(mb$hash %||% "")[1]
+      rec <- .abs_store_path(mb$path)
+      rec_mf <- if (nzchar(rec) && file.exists(fp(rec, "model.yml"))) {
+        .entry_manifest("model", rec)
+      }
+      at_rec <- !is.null(rec_mf) &&
+        identical(as.character(rec_mf$name %||% nm)[1], nm) &&
+        holds(list(path = rec, mf = rec_mf), full)
+      named <- Filter(function(en) identical(en$name, nm), entries)
+      having <- Filter(function(en) holds(en, full), named)
+      if (at_rec) {
+        row$status <- "ok"
+      } else if (length(having)) {
+        row$status <- "moved"
+        row$found <- having[[1]]$path
+      } else if (length(named)) {
+        row$status <- "name_only"
+        row$current <- substr(as.character(named[[1]]$mf$hash %||% "")[1], 1, 8)
+        row$candidates <- paste(unlist(lapply(named, versions_of)),
+                                collapse = "; ")
+      } else {
+        row$status <- "missing"
+        # the same name in another case, or the recorded content under
+        # another name
+        near <- Filter(function(en) {
+          identical(tolower(en$name), tolower(nm)) ||
+            (nzchar(full) && full %in% c(as.character(en$mf$hash %||% ""),
+                                         names(en$mf$versions %||% list())))
+        }, entries)
+        cand <- unlist(lapply(near, versions_of))
+        if (length(cand)) row$candidates <- paste(cand, collapse = "; ")
+      }
+    }
+    rows[[length(rows) + 1L]] <- as_tibble(row)
+  }
+  out <- if (length(rows)) bind_rows(rows) else cols
+  if (isTRUE(verbose)) {
+    tb <- table(factor(out$status, levels = c("ok", "moved", "name_only",
+                                              "missing", "embedded")))
+    .say(nrow(out), " scenario", if (nrow(out) == 1L) "" else "s", ": ",
+         paste(unname(tb), names(tb), collapse = ", "), ".")
+    broken <- sum(out$status %in% c("name_only", "missing"))
+    if (broken > 0L) {
+      .say("  ", broken, " reference", if (broken == 1L) "" else "s",
+           " no longer resolve", if (broken == 1L) "s" else "",
+           " to the recorded version: relink_scenario() repairs one, ",
+           "load_scenario(model = ) opens a scenario with a chosen model.")
+    }
+  }
+  out
+}
