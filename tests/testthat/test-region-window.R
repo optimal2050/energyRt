@@ -36,7 +36,7 @@ rw_leaf <- function() {
 rw_mod <- function(regs = c("R1", "R2", "R3"), route = FALSE, demand = 2,
                    name = "rw") {
   leaf <- rw_leaf()
-  ELC <- newCommodity("ELC", timeframe = "HOUR")
+  ELC <- newCommodity("ELC", timeframe = "DAYHOUR")
   objs <- list(ELC, newSupply("SUP", commodity = "ELC",
     supply = data.frame(region = regs,
                         cost = 10 + 5 * seq_along(regs))))
@@ -82,7 +82,7 @@ test_that("the pre-interpolation demand estimate is what the solver sees", {
 
 test_that(".region_demand_profile broadcasts an NA region across the sample", {
   leaf <- rw_leaf()
-  ELC <- newCommodity("ELC", timeframe = "HOUR")
+  ELC <- newCommodity("ELC", timeframe = "DAYHOUR")
   D <- newDemand("D", commodity = "ELC",
                  demand = data.frame(year = 2020L, timeslice = leaf,
                                      demand = 1))   # no region column

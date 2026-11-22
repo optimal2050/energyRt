@@ -56,9 +56,9 @@ article declares across three sections.}
 
 \item{clusters}{not built yet.}
 
-\item{weather, demand}{the name of a shipped dataset (\code{"sample"},
-\code{"simulated"}) or a \code{data.frame} shaped like the matching element of
-\code{\link[=topia_profiles]{topia_profiles()}} -- so the output of one is the input of the other. The
+\item{weather, demand}{the name of the shipped dataset (\code{"sample"}) or a
+\code{data.frame} shaped like the matching element of \code{\link[=topia_profiles]{topia_profiles()}} or
+\code{\link[=topia_simulate]{topia_simulate()}} -- so the output of one is the input of the other. The
 frames are written into the shipped objects, which keeps each series'
 name, units and timeframe. A weather frame must cover every
 \verb{(cluster, region)} pair the object's roster declares; a demand frame
@@ -113,10 +113,10 @@ A cheaper \code{calendar} re-keys the series and the demand curve onto it, and
 the \strong{annual energy is held fixed}: a sample is a cheaper view of the same
 year, not a smaller year, and two cases are only comparable if the demand
 they must meet is the same. Only a sample of the model calendar is
-accepted. The measured wind and solar grades exist on \code{d365_h24} alone, so
-a calendar with timeslice names of its own -- \code{s4_h24}, whose series are a
-simulated stand-in with no grades at all -- would leave every clustered
-technology with no weather row and running unbounded.
+accepted. The measured wind and solar grades exist on \code{d365_h24} and its
+samples alone, so a calendar with timeslice names of its own -- \code{s4_h24},
+a typical-day calendar no series is shipped for -- would leave every
+clustered technology with no weather row and running unbounded.
 
 The two levers that carry a spatial shape are narrowed with the model:
 \code{GREEN_H2}, whose \code{for.each} names every province, and \code{CO2_CAP}, whose cap

@@ -184,7 +184,7 @@ horizon_windows <- function(horizon, step = 1L, overlap = 0L) {
 #'
 #' topia_elc <- topia$modules$electricity
 #' mod <- newModel("TOPIA", data = topia_elc$repo,
-#'                 calendar = topia$modules$calendars$s4_h24,
+#'                 calendar = topia$modules$calendars$d365_h24_1dps,
 #'                 region = topia_elc$regions,
 #'                 horizon = topia$modules$horizons$BY2025_50_by10,
 #'                 discount = 0.05)
@@ -416,7 +416,7 @@ getData.recursive <- function(object, name = NULL, ..., merge = TRUE) {
 #'
 #' topia_elc <- topia$modules$electricity
 #' mod <- newModel("TOPIA", data = topia_elc$repo,
-#'                 calendar = topia$modules$calendars$s4_h24,
+#'                 calendar = topia$modules$calendars$d365_h24_1dps,
 #'                 region = topia_elc$regions,
 #'                 horizon = topia$modules$horizons$BY2025_50_by10,
 #'                 discount = 0.05)

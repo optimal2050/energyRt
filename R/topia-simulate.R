@@ -1,8 +1,8 @@
 # ============================================================================ #
 # topia_simulate() -- synthetic TOPIA weather and demand profiles.
 #
-# Deterministic and closed form. The shipped "simulated" dataset is one cached
-# run of this function; every other parameter set is reachable by argument.
+# Deterministic and closed form. No run of it is shipped: the dataset holds
+# the measured profiles alone, and this generator serves any calendar.
 #
 # Three mechanisms carry the spatial structure, none of them a scaled copy of
 # another, because scaling a shared shape does not decorrelate it:
@@ -121,8 +121,13 @@
 .sim_targets <- function(regions, measured = NULL) {
   if (is.null(measured)) {
     ds <- .topia_ds()
+    # the hourly year the model is built on; the table of a sampled calendar
+    # repeats some of its rows and is left out
+    full <- ds$modules$electricity$calendar
     pick <- function(x) {
-      v <- lapply(.topia_calendars(x, "sample"), function(nm)
+      cals <- .topia_calendars(x, "sample")
+      if (length(full) == 1L && full %in% cals) cals <- full
+      v <- lapply(cals, function(nm)
         .topia_pick(x, nm, "sample", "table"))
       if (length(v)) do.call(rbind, v) else data.frame()
     }
@@ -206,11 +211,14 @@
 .sim_reduce <- function(z, cal) {
   cal <- .upgrade_calendar(cal)
   tt <- .calendar_labels(cal)
-  if (!"HOUR" %in% names(tt)) {
-    stop("topia_simulate(): calendar \"", cal@name, "\" has no HOUR frame, ",
-         "so an hourly shape cannot be placed on it.", call. = FALSE)
+  # the hour of the day, from HOUR or DAYHOUR, whichever the calendar holds
+  hf <- .hour_timeframe(names(tt))
+  if (is.na(hf)) {
+    stop("topia_simulate(): calendar \"", cal@name, "\" has no HOUR or ",
+         "DAYHOUR frame, so an hourly shape cannot be placed on it.",
+         call. = FALSE)
   }
-  hour <- as.integer(sub("^h", "", as.character(tt$HOUR)))
+  hour <- as.integer(sub("^h", "", as.character(tt[[hf]])))
   ts <- .calendar_leaves(cal)
   if ("YDAY" %in% names(tt)) {
     yday <- as.integer(sub("^d", "", as.character(tt$YDAY)))
@@ -229,17 +237,16 @@
     return(data.frame(timeslice = ts, value = val, stringsAsFactors = FALSE))
   }
   stop("topia_simulate(): calendar \"", cal@name, "\" has neither a YDAY nor ",
-       "a SEASON frame between ANNUAL and HOUR.", call. = FALSE)
+       "a SEASON frame above its hours.", call. = FALSE)
 }
 
 #' Synthetic TOPIA profiles
 #'
 #' @description
 #' Generate TOPIA weather and demand profiles from a closed-form model of the
-#' map, at any resolution and for any cluster roster. The shipped `"simulated"`
-#' dataset ([topia]) is one cached run of this function, so
-#' `topia_simulate()` at its defaults reproduces it and every other parameter
-#' set is an alternative.
+#' map, at any resolution and for any cluster roster. The shipped dataset
+#' ([topia]) holds measured profiles; this generator is the alternative to
+#' them, deterministic at its defaults and reshaped by its arguments.
 #'
 #' The output is shaped like [topia_profiles()]'s, so either can be passed to
 #' `build_topia(weather = , demand = )`.
@@ -259,8 +266,8 @@
 #'
 #' @param regions provinces to generate, defaulting to all of TOPIA's.
 #' @param calendar a calendar name, a calendar object, or a timetable
-#'   `data.frame`. It must carry an `HOUR` frame and either `YDAY` or
-#'   `SEASON` above it.
+#'   `data.frame`. It must carry an `HOUR` or a `DAYHOUR` frame and either
+#'   `YDAY` or `SEASON` above it.
 #' @param clusters the roster to generate: a `data.frame` of `resource`,
 #'   `cluster` and `region`, or `NULL` to take the rosters the shipped weather
 #'   objects declare. `FALSE` generates one ungraded series per resource.
@@ -293,13 +300,13 @@
 #' @family topia
 #' @export
 #' @examples
-#' p <- topia_simulate(regions = c("R01", "R10"), calendar = "s4_h24")
+#' p <- topia_simulate(regions = c("R01", "R10"), calendar = "d365_h24_1dps")
 #' head(p$weather, 3)
 #'
 #' # an alternative: no seasonality in the wind
 #' p2 <- topia_simulate(regions = c("R01", "R10"), wind_season = rep(1, 12))
 topia_simulate <- function(regions = NULL,
-                           calendar = "s4_h24",
+                           calendar = "d365_h24_1dps",
                            clusters = NULL,
                            solar_season = .SIM_M_SOL,
                            wind_season = .SIM_M_WIN,

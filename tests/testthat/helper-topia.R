@@ -23,7 +23,7 @@ ut_golden_kits <- local({
   }
 })
 
-ut_build <- function(layout = "R3", calendar = "s4_h24", lever = NULL) {
+ut_build <- function(layout = "R3", calendar = "d365_h24_1dps", lever = NULL) {
   um <- ut_golden_kits()[[layout]]
   stopifnot(!is.null(um))
   mod <- newModel(paste0("UT_", layout),
@@ -44,28 +44,29 @@ ut_build <- function(layout = "R3", calendar = "s4_h24", lever = NULL) {
 }
 
 # The golden-suite entries: name -> builder args. Every layout kit targets
-# `s4_h24` (ELC lives at the HOUR level; coarser calendars lack it), so
-# all entries run on that calendar. R3 base ~seconds; the five levers run on
+# `d365_h24_1dps`, one day per season of the hourly year (ELC lives at the
+# HOUR level and the kits carry storage, which a typical-day calendar does not
+# size), so all entries run on that calendar. R3 base ~seconds; the five levers run on
 # the single-region R1 layout to keep the fast tier quick. The larger R7/R11
 # layouts live in the `topia_full` suite below (test-full-deep.R).
 # `NO_NEW_NUC` runs on R3: nuclear sits in C1 alone, so the R1 layout carries
 # no ENUC for the constraint to bind on.
 ut_entries <- function() list(
-  base_R1      = list(layout = "R1", calendar = "s4_h24"),
-  base_R3      = list(layout = "R3", calendar = "s4_h24"),
-  co2cap_R1    = list(layout = "R1", calendar = "s4_h24", lever = "CO2_CAP"),
-  ctco2_R1     = list(layout = "R1", calendar = "s4_h24", lever = "CT_CO2"),
-  resshare_R1  = list(layout = "R1", calendar = "s4_h24", lever = "RES_SHARE"),
-  nonewnuc_R3  = list(layout = "R3", calendar = "s4_h24", lever = "NO_NEW_NUC"),
-  earlyret_R1  = list(layout = "R1", calendar = "s4_h24", lever = "EARLY_RET")
+  base_R1      = list(layout = "R1", calendar = "d365_h24_1dps"),
+  base_R3      = list(layout = "R3", calendar = "d365_h24_1dps"),
+  co2cap_R1    = list(layout = "R1", calendar = "d365_h24_1dps", lever = "CO2_CAP"),
+  ctco2_R1     = list(layout = "R1", calendar = "d365_h24_1dps", lever = "CT_CO2"),
+  resshare_R1  = list(layout = "R1", calendar = "d365_h24_1dps", lever = "RES_SHARE"),
+  nonewnuc_R3  = list(layout = "R3", calendar = "d365_h24_1dps", lever = "NO_NEW_NUC"),
+  earlyret_R1  = list(layout = "R1", calendar = "d365_h24_1dps", lever = "EARLY_RET")
 )
 
 # Full-only entries: the two larger region layouts on the same calendar.
 # Kept out of `ut_entries()` so the fast/cross tiers stay quick; goldens are
 # frozen with make_goldens.R --suite=topia_full.
 ut_full_entries <- function() list(
-  base_R7  = list(layout = "R7", calendar = "s4_h24"),
-  base_R12 = list(layout = "R12", calendar = "s4_h24")
+  base_R7  = list(layout = "R7", calendar = "d365_h24_1dps"),
+  base_R12 = list(layout = "R12", calendar = "d365_h24_1dps")
 )
 
 # -- unit kits (topia$modules$unit): all-unit inputs, integer objectives ---- #

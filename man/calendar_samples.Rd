@@ -18,7 +18,8 @@ calendar_samples(
 \item{calendar}{a calendar object.}
 
 \item{level}{character, the level whose members are drawn; the coarsest
-non-ANNUAL level by default (e.g. \code{"SEASON"} for \code{s4_h24}).}
+non-ANNUAL level by default (e.g. \code{"SEASON"} for \code{s4_h24}, \code{"YDAY"} for
+\code{d365_h24}).}
 
 \item{sample_size}{integer, members of \code{level} per sample.}
 
@@ -30,7 +31,7 @@ non-ANNUAL level by default (e.g. \code{"SEASON"} for \code{s4_h24}).}
 
 \item{by}{what counts as a member of \code{level} when its timeslices repeat
 under several parents. \code{"label"} (default) draws the labels of the level
-wherever they occur: \code{level = "HOUR"} on \code{m12_h24} draws among the 24
+wherever they occur: \code{level = "DAYHOUR"} on \code{m12_h24} draws among the 24
 hours of the day and keeps each drawn hour in every month. \code{"timeslice"}
 draws the timeslices of the level themselves, the 288 month-hours of that
 calendar. The two are the same for the coarsest level.}
@@ -66,15 +67,15 @@ every non-ANNUAL level, so \code{sample_size} of 1 is refused for the coarsest
 level.
 }
 \examples{
-cal <- topia$modules$calendars$s4_h24
+cal <- topia$modules$calendars$d365_h24_1dps
 
 # two sequential blocks of timeslices, one row per (sample, timeslice)
 sam <- calendar_samples(cal, n = 2, seed = 1)
 sam
 head(as.data.frame(sam), 3)
 
-# two random samples of two seasons each, drawn without replacement
-calendar_samples(cal, level = "SEASON", sample_size = 2, n = 2,
+# two random samples of two days each, drawn without replacement
+calendar_samples(cal, level = "YDAY", sample_size = 2, n = 2,
                  method = "random", seed = 42)
 }
 \seealso{

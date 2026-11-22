@@ -67,10 +67,11 @@
 #'
 #' @param calendar a calendar object.
 #' @param level character, the level whose members are drawn; the coarsest
-#'   non-ANNUAL level by default (e.g. `"SEASON"` for `s4_h24`).
+#'   non-ANNUAL level by default (e.g. `"SEASON"` for `s4_h24`, `"YDAY"` for
+#'   `d365_h24`).
 #' @param by what counts as a member of `level` when its timeslices repeat
 #'   under several parents. `"label"` (default) draws the labels of the level
-#'   wherever they occur: `level = "HOUR"` on `m12_h24` draws among the 24
+#'   wherever they occur: `level = "DAYHOUR"` on `m12_h24` draws among the 24
 #'   hours of the day and keeps each drawn hour in every month. `"timeslice"`
 #'   draws the timeslices of the level themselves, the 288 month-hours of that
 #'   calendar. The two are the same for the coarsest level.
@@ -84,15 +85,15 @@
 #' @seealso [solve_by_sample()]
 #' @export
 #' @examples
-#' cal <- topia$modules$calendars$s4_h24
+#' cal <- topia$modules$calendars$d365_h24_1dps
 #'
 #' # two sequential blocks of timeslices, one row per (sample, timeslice)
 #' sam <- calendar_samples(cal, n = 2, seed = 1)
 #' sam
 #' head(as.data.frame(sam), 3)
 #'
-#' # two random samples of two seasons each, drawn without replacement
-#' calendar_samples(cal, level = "SEASON", sample_size = 2, n = 2,
+#' # two random samples of two days each, drawn without replacement
+#' calendar_samples(cal, level = "YDAY", sample_size = 2, n = 2,
 #'                  method = "random", seed = 42)
 calendar_samples <- function(calendar, level = NULL, sample_size = NULL,
                              n = NULL,
@@ -243,7 +244,17 @@ calendar_samples <- function(calendar, level = NULL, sample_size = NULL,
 #' A sample keeps the parent's timeslice NAMES, its timeframe levels and its
 #' `share` per slice. Only membership and `weight` change, so a model keyed on
 #' the parent's labels still matches, and `sum(share * weight)` is 1 per level
-#' as in any calendar.
+#' as in any calendar. A sample of an hourly calendar keeps `HOUR` at one hour
+#' per timeslice, which is what storage and ramp limits need.
+#'
+#' The sample records its source in `misc$sample_of`: the `name` and `id` of
+#' the source, and the source `calendar` itself only when it is not one of the
+#' shipped [calendars] (a calendar built by hand, or a shipped one that was
+#' changed in its timeframes, shares, weights or successor relations). A
+#' sample of a sample records the first source, the calendar that covers the
+#' year. [interpolate_model()] reads the source's chronology to find where
+#' the sample leaves a gap, so that a storage level is not carried across
+#' one.
 #'
 #' At least two members must survive at every level below the year. Dropping a
 #' level instead re-derives the leaf names -- `WIN_h00` becomes `h00` -- after
@@ -281,6 +292,12 @@ calendar_samples <- function(calendar, level = NULL, sample_size = NULL,
 #' smp@year_fraction
 #' # share is the parent's; weight annualises
 #' head(smp@timeslice_share, 3)
+#'
+#' # two days of the hourly year: each hour keeps the share of one hour
+#' hourly <- calendars$d365_h24
+#' days <- sample_calendar(hourly, grep("^d(015|196)_", hourly@timeframes$HOUR,
+#'                                      value = TRUE), name = "two_days")
+#' days@misc$sample_of$name
 sample_calendar <- function(cal, slices, counts = NULL, name = "sample") {
   cal <- .upgrade_calendar(cal)
   tt <- data.table::as.data.table(cal@timetable)
@@ -312,22 +329,98 @@ sample_calendar <- function(cal, slices, counts = NULL, name = "sample") {
   }
   sub <- sub[, setdiff(names(sub), "weight"), with = FALSE]
   # the sample's labels fit several vocabularies; its tokens are the source's
-  x <- newCalendar(name = name, timetable = sub,
-                   year_fraction = sum(sub$share), tokens = cal@tokens)
+  # the source already holds real hours at HOUR, and a repeat scales a share
+  x <- .new_calendar(name = name, timetable = sub,
+                     year_fraction = sum(sub$share), tokens = cal@tokens,
+                     hour_check = FALSE)
   out <- .complete_calendar(x, year_fraction = x@year_fraction,
-                            ref = cal@timetable, tokens = cal@tokens)
-  # The SOURCE's own chronology, kept so a gap this sample leaves can be
-  # located later without reading a timeslice label: a link of the sample
-  # crosses a gap exactly when the source does not declare it. Read by
+                            ref = cal@timetable, tokens = cal@tokens,
+                            hour_check = FALSE)
+  # The record of the SOURCE calendar. Its successor relations are the
+  # chronology a gap of this sample is located against, without reading a
+  # timeslice label: a link of the sample crosses a gap exactly when the
+  # source does not declare it. Read through `.calendar_source()` by
   # `.gap_ref_pairs()` for `interpolate_model(bridge_storage_gaps = FALSE)`.
-  # A sample of a sample carries the DEEPEST reference, not its immediate
+  # A sample of a sample carries the DEEPEST source, not its immediate
   # parent: the parent already has gaps of its own, and judging against it
   # would declare those links contiguous.
-  out@misc$sample_of <- cal@misc$sample_of %||% list(
-    name = as.character(cal@name),
-    next_in_year = as.data.frame(cal@next_in_year),
-    next_in_timeframe = as.data.frame(cal@next_in_timeframe))
+  out@misc$sample_of <- .sample_source(cal)
   out
+}
+
+# Slots of a calendar that affect results. `name`, `desc` and `misc` do not.
+.CALENDAR_RESULT_SLOTS <- c(
+  "timeframes", "tokens", "year_fraction", "year_start", "utc_offset_minutes",
+  "timetable", "timeslice_share", "default_timeframe", "timeframe_rank",
+  "timeslices_in_frame", "timeslice_family", "timeslice_ancestry",
+  "next_in_timeframe", "next_in_year")
+
+# Whether two calendars are the same in everything that affects results:
+# every slot of `.CALENDAR_RESULT_SLOTS` identical, tables compared as plain
+# data frames. The cheap slots come first, so two different calendars are
+# told apart without comparing their tables.
+.same_calendar <- function(a, b) {
+  if (!methods::is(a, "calendar") || !methods::is(b, "calendar")) {
+    return(FALSE)
+  }
+  plain <- function(v) if (is.data.frame(v)) as.data.frame(v) else v
+  for (s in .CALENDAR_RESULT_SLOTS) {
+    if (!methods::.hasSlot(a, s) || !methods::.hasSlot(b, s) ||
+        !identical(plain(methods::slot(a, s)), plain(methods::slot(b, s)))) {
+      return(FALSE)
+    }
+  }
+  TRUE
+}
+
+# The id of a calendar: a hash of the slots that affect results, tables as
+# plain data frames. Two calendars with one id are the same for a model.
+.calendar_id <- function(cal) {
+  plain <- function(v) if (is.data.frame(v)) as.data.frame(v) else v
+  rlang::hash(lapply(
+    stats::setNames(.CALENDAR_RESULT_SLOTS, .CALENDAR_RESULT_SLOTS),
+    function(s) plain(methods::slot(cal, s))))
+}
+
+# The shipped calendar of a name, or NULL.
+.shipped_calendar <- function(name) {
+  if (!is.character(name) || length(name) != 1L || is.na(name) ||
+      !nzchar(name)) {
+    return(NULL)
+  }
+  cal <- energyRt::calendars[[name]]
+  if (methods::is(cal, "calendar")) cal else NULL
+}
+
+# The record a sample of `cal` keeps of its source: the source `cal` itself
+# records when it is a sample, otherwise the name and id of `cal`, and `cal`
+# with them when it cannot be taken from the shipped calendars by that name.
+.sample_source <- function(cal) {
+  src <- cal@misc$sample_of
+  if (is.list(src) && length(src)) return(src)
+  nm <- as.character(cal@name)
+  rec <- list(name = nm, id = .calendar_id(cal))
+  if (!.same_calendar(cal, .shipped_calendar(nm))) rec$calendar <- cal
+  rec
+}
+
+# The source calendar a sample records, or NULL: the stored object when the
+# record holds one, otherwise the shipped calendar of the recorded name. NULL
+# for a calendar that records no source, for a name that is not shipped, and
+# for a shipped calendar whose id is not the recorded one (with a warning).
+.calendar_source <- function(cal) {
+  rec <- tryCatch(cal@misc$sample_of, error = function(e) NULL)
+  if (!is.list(rec) || !length(rec)) return(NULL)
+  if (methods::is(rec$calendar, "calendar")) return(rec$calendar)
+  src <- .shipped_calendar(rec$name)
+  if (!is.null(src) && is.character(rec$id) && length(rec$id) == 1L &&
+      !identical(rec$id, .calendar_id(src))) {
+    warning("Calendar '", cal@name, "' was sampled from '", rec$name,
+            "', which differs from the shipped calendar of that name; ",
+            "the source is not available.", call. = FALSE)
+    return(NULL)
+  }
+  src
 }
 
 # add/refresh driver metadata in a variant.yml written by save_scenario()
@@ -408,14 +501,14 @@ sample_calendar <- function(cal, slices, counts = NULL, name = "sample") {
 #'
 #' topia_elc <- topia$modules$electricity
 #' mod <- newModel("TOPIA", data = topia_elc$repo,
-#'                 calendar = topia$modules$calendars$s4_h24,
+#'                 calendar = topia$modules$calendars$d365_h24_1dps,
 #'                 region = topia_elc$regions,
 #'                 horizon = topia$modules$horizons$BY2025_50_by10,
 #'                 discount = 0.05)
 #' mod <- setGeoscale(mod, topia_elc$geoscale)
 #'
-#' # two random two-season samples of the calendar, each solved as a full year
-#' res <- solve_by_sample(mod, name = "BY_SAMPLE", level = "SEASON",
+#' # two random two-day samples of the calendar, each solved as a full year
+#' res <- solve_by_sample(mod, name = "BY_SAMPLE", level = "YDAY",
 #'                        sample_size = 2, n = 2, method = "random", seed = 1,
 #'                        solver = solver_options$glpk)
 #'
@@ -709,12 +802,12 @@ solve_by_sample <- function(object, name = NULL, ...,
 #'
 #' topia_elc <- topia$modules$electricity
 #' mod <- newModel("TOPIA", data = topia_elc$repo,
-#'                 calendar = topia$modules$calendars$s4_h24,
+#'                 calendar = topia$modules$calendars$d365_h24_1dps,
 #'                 region = topia_elc$regions,
 #'                 horizon = topia$modules$horizons$BY2025_50_by10,
 #'                 discount = 0.05)
 #' mod <- setGeoscale(mod, topia_elc$geoscale)
-#' res <- solve_by_sample(mod, name = "BY_SAMPLE", level = "SEASON",
+#' res <- solve_by_sample(mod, name = "BY_SAMPLE", level = "YDAY",
 #'                        sample_size = 2, n = 2, method = "random", seed = 1,
 #'                        solver = solver_options$glpk)
 #'

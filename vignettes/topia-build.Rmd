@@ -231,9 +231,9 @@ autoplot(horizon)
 selected region set and calendar.
 
 ```{r inputs}
-# `d365_h24` selects the MEASURED dataset: hourly 2025 series, with wind in
-# three site grades and solar in two mountings. The smaller calendars carry a
-# simulated stand-in instead, which has no grades.
+# `d365_h24` is the hourly year of the MEASURED dataset: hourly 2025 series,
+# with wind in three site grades and solar in two mountings. Its sample
+# `d365_h24_1dps` carries the same series on one day per season.
 prof <- topia_profiles(regions = regions, calendar = "d365_h24")
 head(prof$weather, 3)
 head(prof$demand, 3)

@@ -420,9 +420,9 @@
 #
 # Only a SAMPLE of the model calendar is accepted -- one whose timeslices are
 # a subset of its own. That is not a restriction invented here: the measured
-# wind and solar grades exist on `d365_h24` alone, and a calendar with its own
-# timeslice names (`s4_h24`, whose series are a simulated stand-in with no
-# grades at all) would leave every clustered technology with no weather row
+# wind and solar grades exist on `d365_h24` and its samples alone, and a
+# calendar with its own timeslice names (`s4_h24`, a typical-day calendar with
+# no series at all) would leave every clustered technology with no weather row
 # and running unbounded. Refusing is the point; the silent version of this is
 # a renewable fleet with no ceiling.
 #
@@ -692,10 +692,10 @@
 #' the **annual energy is held fixed**: a sample is a cheaper view of the same
 #' year, not a smaller year, and two cases are only comparable if the demand
 #' they must meet is the same. Only a sample of the model calendar is
-#' accepted. The measured wind and solar grades exist on `d365_h24` alone, so
-#' a calendar with timeslice names of its own -- `s4_h24`, whose series are a
-#' simulated stand-in with no grades at all -- would leave every clustered
-#' technology with no weather row and running unbounded.
+#' accepted. The measured wind and solar grades exist on `d365_h24` and its
+#' samples alone, so a calendar with timeslice names of its own -- `s4_h24`,
+#' a typical-day calendar no series is shipped for -- would leave every
+#' clustered technology with no weather row and running unbounded.
 #'
 #' The two levers that carry a spatial shape are narrowed with the model:
 #' `GREEN_H2`, whose `for.each` names every province, and `CO2_CAP`, whose cap
@@ -730,9 +730,9 @@
 #'   `d365_h24_1dpm` (301) and `d365_h24_1dps` (101) are. Anything else is
 #'   refused, naming the slices that do not match.
 #' @param horizon `"BY2025_50_by10"`, `"BY2025"`, or a `horizon` object.
-#' @param weather,demand the name of a shipped dataset (`"sample"`,
-#'   `"simulated"`) or a `data.frame` shaped like the matching element of
-#'   [topia_profiles()] -- so the output of one is the input of the other. The
+#' @param weather,demand the name of the shipped dataset (`"sample"`) or a
+#'   `data.frame` shaped like the matching element of [topia_profiles()] or
+#'   [topia_simulate()] -- so the output of one is the input of the other. The
 #'   frames are written into the shipped objects, which keeps each series'
 #'   name, units and timeframe. A weather frame must cover every
 #'   `(cluster, region)` pair the object's roster declares; a demand frame

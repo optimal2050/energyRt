@@ -75,14 +75,14 @@ test_that("typical-day sampling (intra-day shape + storage) reproduces full obje
   day  <- paste0("d", 1:G)
   hour <- sprintf("h%02d", 0:(H - 1))        # ZERO-PADDED -> correct mTimesliceNext order
   shape <- c(2, 2, 4, 8, 6, 3)[1:H]          # peaky hourly demand shape
-  tt <- make_timetable(struct = list(ANNUAL = "ANNUAL", DAY = day, HOUR = hour))
+  tt <- make_timetable(struct = list(ANNUAL = "ANNUAL", DAY = day, SLICE = hour))
   dem_df <- do.call(rbind, lapply(day, function(d)
     data.frame(region = "R1", timeslice = paste0(d, "_", hour), demand = shape)))
 
   mk <- function(cal) newModel("typday",
     repo = newRepository("r",
       newCommodity("COA", timeframe = "ANNUAL"),
-      newCommodity("ELC", timeframe = "HOUR"),
+      newCommodity("ELC", timeframe = "SLICE"),
       newSupply("SUP_COA", commodity = "COA",
                 supply = data.frame(region = "R1", cost = 5)),
       newTechnology("ECOA", input = list(comm = "COA"), output = list(comm = "ELC"),

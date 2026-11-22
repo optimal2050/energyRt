@@ -88,28 +88,66 @@ count is the main dial between realism and model size:
 |---|---|---:|
 | `annual` | one annual timeslice | 1 |
 | `s4_hp3` | 4 seasons × day/night/peak | 12 |
-| `s4_h24` | 4 seasons × 24 hours | 96 |
-| `m12_h24` | 12 months × 24 hours | 288 |
+| `s4_h24` | a typical day per season, 24 hours | 96 |
+| `m12_h24` | a typical day per month, 24 hours | 288 |
 | `d365` | 365 days | 365 |
+| `d365_h24_1dps` | one day per season of the hourly year | 96 |
+| `d365_h24_1dpm` | one day per month of the hourly year | 288 |
 | `d365_h24` | 365 days × 24 hours | 8,760 |
 
-Model variables scale roughly linearly with timeslices — the 96-timeslice TOPIA base
+Model variables scale roughly linearly with timeslices — the 96-timeslice TOPIA
 case solves in seconds on GLPK, the 288-timeslice variant is noticeably heavier.
+
+### Real hours and typical days
+
+Two of the designs above have 96 timeslices and mean different things. The
+name of the hourly timeframe tells them apart:
+
+* **`HOUR`** is a real hour, 1/8760 of the year. `d365_h24` holds all of them.
+  A *sample* of it, such as `d365_h24_1dps`, keeps four dated days: each
+  timeslice still has the share of one hour, `weight` says how many hours it
+  stands for (91.25), and `year_fraction` is the part of the year the sample
+  covers. The sample records the calendar it was drawn from.
+* **`DAYHOUR`** is the hour of a typical day. In `s4_h24` the timeslice
+  `WIN_h00` stands for the first hour of every winter day at once: its share
+  is that whole block of 90 hours, its weight is 1, and the calendar covers
+  the year. Per-timeslice data (demand, a supply bound) covers the block.
+
+Costs and annual totals come out the same way on both. What differs is
+anything that carries state from one timeslice to the next. A storage level
+on a `DAYHOUR` calendar steps a block of about ninety hours at a time, so the
+reservoir is sized about ninety times too large or is not built, and ramp
+limits scale the same way; `interpolate_model()` warns when a model with
+storage or ramp limits is built on such a calendar. Hourly modelling with
+storage uses the hourly year or a sample of it.
+
+```{r hour-dayhour}
+names(calendars$s4_h24@timeframes)
+names(calendars$d365_h24_1dps@timeframes)
+head(as.data.frame(calendars$s4_h24@timeslice_share), 6)
+tail(as.data.frame(calendars$d365_h24_1dps@timeslice_share), 2)
+calendars$d365_h24_1dps@misc$sample_of$name
+```
 
 ## The `make_timetable()` grammar
 
 A calendar's structure is a **nested named list**: each element is a *level*
-(e.g. `SEASON`, `HOUR`), holding its *timeslices*. Timeslice names must be
+(e.g. `SEASON`, `DAYHOUR`), holding its *timeslices*. Timeslice names must be
 alphanumeric (they become set elements in the solver files). The simplest form
 lists timeslice names — the year is divided equally:
 
 ```{r tt-equal}
 tt <- make_timetable(list(
-  SEASON = c("WIN", "SPR", "SUM", "FAL"),
-  HOUR   = paste0("h", formatC(0:23, width = 2, flag = "0"))
+  SEASON  = c("WIN", "SPR", "SUM", "FAL"),
+  DAYHOUR = paste0("h", formatC(0:23, width = 2, flag = "0"))
 ))
 head(tt)          # 4 x 24 = 96 leaf timeslices, equal shares
 ```
+
+The level is named `DAYHOUR` because its members are the hours of a typical
+day, each a quarter of a year divided by 24. The name `HOUR` is kept for real
+hours: a level of that name whose members are not single hours of the year is
+renamed `DAYHOUR` when its labels are `h00`..`h23`, and refused otherwise.
 
 Unequal **shares** are given per timeslice; a nested `list(<share>, <LEVEL> = ...)`
 attaches child levels. TOPIA's 12-timeslice calendar makes peak hours short and
@@ -118,10 +156,10 @@ winter nights long:
 ```{r tt-shares}
 tt12 <- make_timetable(list(
   SEASON = list(
-    WIN = list(1 / 4, HOUR = list(DAY =  9 / 24, NGT = 12 / 24, PK = 3 / 24)),
-    SPR = list(1 / 4, HOUR = list(DAY = 11 / 24, NGT = 11 / 24, PK = 2 / 24)),
-    SUM = list(1 / 4, HOUR = list(DAY = 12 / 24, NGT =  9 / 24, PK = 3 / 24)),
-    FAL = list(1 / 4, HOUR = list(DAY = 11 / 24, NGT = 11 / 24, PK = 2 / 24))
+    WIN = list(1 / 4, HOURTYPE = list(DAY =  9 / 24, NGT = 12 / 24, PK = 3 / 24)),
+    SPR = list(1 / 4, HOURTYPE = list(DAY = 11 / 24, NGT = 11 / 24, PK = 2 / 24)),
+    SUM = list(1 / 4, HOURTYPE = list(DAY = 12 / 24, NGT =  9 / 24, PK = 3 / 24)),
+    FAL = list(1 / 4, HOURTYPE = list(DAY = 11 / 24, NGT = 11 / 24, PK = 2 / 24))
   )
 ))
 head(tt12)
@@ -177,10 +215,14 @@ s4
 Four entries are **sampled** calendars: row subsets of a parent design
 whose `year_fraction < 1` is the surviving share of the year. They solve
 partial years natively — declared timeslices, weights, and storage
-cycles all follow the sample:
+cycles all follow the sample. Each records its source calendar, from which
+`interpolate_model()` reads where the sample leaves a gap: a storage level is
+not carried from one sampled day to the next unless they are adjacent in the
+year (`bridge_storage_gaps`):
 
 ```{r calendars-sampled}
 calendars$d365_h24_1dpm@year_fraction   # one day per month
+calendars$d365_h24_1dpm@misc$sample_of$name
 ```
 
 Pick one and pass it to `newModel(calendar = ...)`. A calendar has to hold
@@ -291,6 +333,11 @@ ELC <- newCommodity("ELC", timeframe = "HOUR")    # balanced every timeslice
 COA <- newCommodity("COA", timeframe = "ANNUAL")  # balanced once a year
 ```
 
+The timeframe is one the model's calendar holds. On a typical-day calendar
+the hourly level is `DAYHOUR`, and a commodity declared at `HOUR` is refused
+at interpolation, with the calendar's timeframes named in the message:
+`newCommodity("ELC", timeframe = "DAYHOUR")` is the declaration there.
+
 A process operates at the *finest* timeframe among its commodities (a gas
 plant producing hourly `ELC` is dispatched hourly), overridable via
 `newTechnology(timeframe = ...)` — see the
@@ -370,11 +417,14 @@ only some child regions are sampled. The
 
 * Start coarse (`s4_hp3`, 12 timeslices) while the model structure
   is in flux — solves are instant.
-* Move to hour-within-season (`s4_h24`, 96) once storage, VRE profiles
-  or peak pricing matter — intra-day dynamics need real hours.
-* Full-year hourly detail (`m12_h24`, 288, or `d365_h24`, 8,760) is for final
-  runs; check tractability with `model_size()` first, and consider a sample of
-  the hourly calendar (`d365_h24_1dpm`, 301) while iterating.
+* Move to a typical day per season or month (`s4_h24`, 96, `m12_h24`, 288)
+  once VRE profiles or peak pricing matter and nothing carries state between
+  timeslices.
+* With storage or ramp limits, intra-day dynamics need real hours: a sample
+  of the hourly calendar (`d365_h24_1dps`, 96 hourly timeslices, or
+  `d365_h24_1dpm`, 288).
+* Full-year hourly detail (`d365_h24`, 8,760) is for final runs; check
+  tractability with `model_size()` first, and iterate on a sample.
 * On a **multi-year** horizon, interpolate with `fold = TRUE`. A weather series
   that is the same in every milestone year is stored once instead of once per
   year, which is usually the single largest saving in an hourly model — on a

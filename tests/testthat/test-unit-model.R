@@ -60,7 +60,7 @@ test_that("TOPIA add-on modules land as clusters/vintages (R3)", {
   skip_if_no_fixtures()
   k3 <- ut_golden_kits()$R3
   mod <- newModel("R3mods", data = k3$repo,
-                  calendar = topia$modules$calendars$s4_h24,
+                  calendar = topia$modules$calendars$d365_h24_1dps,
                   region = k3$regions,
                   horizon = topia$modules$horizons$BY2025_50_by10,
                   discount = 0.05)

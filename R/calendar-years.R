@@ -338,8 +338,15 @@ getYearCalendars <- function(x) {
     paste(as.character(d$timeslice), as.character(d$timeslicep))
   }
   # The model calendar is itself a sample: its source is the finer reference,
-  # and the right one for a per-year sample taken from it too.
+  # and the right one for a per-year sample taken from it too. The relation
+  # is read from the source calendar the sample records (`.calendar_source()`:
+  # the stored object, or the shipped calendar of the recorded name); a sample
+  # made by an earlier version records the two relations as tables instead.
   p <- pick(tryCatch(mc@misc$sample_of[[slot_nm]], error = function(e) NULL))
+  if (is.null(p)) {
+    src <- .calendar_source(mc)
+    if (!is.null(src)) p <- pick(methods::slot(src, slot_nm))
+  }
   if (!is.null(p)) return(p)
   # Otherwise the model calendar is the reference, which only says anything
   # about years carrying a calendar of their own.

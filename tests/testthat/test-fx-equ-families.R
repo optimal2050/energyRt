@@ -8,14 +8,14 @@
 # =========================================================================== #
 
 fe_cal <- function(name) {
-  newCalendar(timetable = make_timetable(struct = list(ANNUAL = "ANNUAL", HOUR = c("h1", "h2"))),
+  newCalendar(timetable = make_timetable(struct = list(ANNUAL = "ANNUAL", DAYHOUR = c("h1", "h2"))),
               name = paste0("cal_", name))
 }
 
 fe_tech <- function(name) {
   newModel(name = name, region = "R1", horizon = newHorizon(2025), discount = 0, calendar = fe_cal(name),
     repo = newRepository(paste0("r_", name),
-      newCommodity("ELC", timeframe = "HOUR"),
+      newCommodity("ELC", timeframe = "DAYHOUR"),
       newTechnology("GT", output = list(comm = "ELC"), cap2act = 1,
                     capacity = data.frame(cap.fx = 10),                         # TechCap
                     afs = data.frame(timeslice = "ANNUAL", afs.fx = 0.5),       # TechAfs
@@ -27,7 +27,7 @@ fe_tech <- function(name) {
 fe_sup <- function(name) {
   newModel(name = name, region = "R1", horizon = newHorizon(2025), discount = 0, calendar = fe_cal(name),
     repo = newRepository(paste0("r_", name),
-      newCommodity("ELC", timeframe = "HOUR"),
+      newCommodity("ELC", timeframe = "DAYHOUR"),
       newSupply("SUP", commodity = "ELC", supply = data.frame(cost = 1, ava.fx = 2)),   # SupAva
       newImport("IMP", commodity = "ELC", import = data.frame(price = 100, imp.up = 1000)),
       newDemand("DEM", commodity = "ELC", demand = data.frame(timeslice = c("h1", "h2"), demand = 3))))

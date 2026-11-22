@@ -41,9 +41,19 @@
 #' template for [newCalendar()].
 #'
 #' Only GENERIC calendars are shipped. Calendars belonging to a particular
-#' model travel with it: the TOPIA teaching calendar is
-#' `topia$modules$calendars$s4_h24`, and the unit kits' symmetric
-#' calendars are `topia$modules$unit$calendars`.
+#' model travel with it: the unit kits' symmetric calendars are
+#' `topia$modules$unit$calendars`.
+#'
+#' Hours of the day come under two timeframes. `HOUR` is a real hour, 1/8760
+#' of the year: `d365_h24`, `m12_d365_h24` and their samples hold it, a
+#' sample with the share of one hour per timeslice, the repetition in
+#' `weight` and `year_fraction` below 1. `DAYHOUR` is the hour of a typical
+#' day: the four `*_h24` calendars under a season, a month, a weekday or a
+#' week are coarse calendars, each timeslice with the share of the block of
+#' hours it stands for, weight 1 and `year_fraction` 1. Per-timeslice data on
+#' them covers the block, and storage is not sized correctly there (the level
+#' steps a block of hours at a time): hourly modelling with storage uses
+#' `d365_h24` or a sample of it. See [newCalendar()].
 #'
 #' @format A named list of `calendar` objects:
 #' \describe{
@@ -55,12 +65,14 @@
 #'   \item{q4}{Calendar quarters `Q1..Q4`, day-proportional (4 timeslices).}
 #'   \item{s4}{Meteorological seasons `WIN/SPR/SUM/FAL` in calendar order,
 #'     day-proportional 90/92/92/91 shares (4 timeslices).}
-#'   \item{s4_h24}{Seasons x 24 hours (96 timeslices) -- the TOPIA base
-#'     calendar.}
-#'   \item{m12_h24}{Months x 24 hours (288 timeslices) -- the
-#'     higher-resolution TOPIA option.}
-#'   \item{wd7_h24}{Weekday (`MON..SUN`) x 24 hours (168 timeslices).}
-#'   \item{w52_h24}{Week (`w01..w52`) x 24 hours (1248 timeslices).}
+#'   \item{s4_h24}{COARSE: a typical day per season, seasons x 24 hours
+#'     (96 timeslices) at the timeframe `DAYHOUR`.}
+#'   \item{m12_h24}{COARSE: a typical day per month, months x 24 hours
+#'     (288 timeslices) at `DAYHOUR`.}
+#'   \item{wd7_h24}{COARSE: weekday (`MON..SUN`) x 24 hours (168 timeslices)
+#'     at `DAYHOUR`.}
+#'   \item{w52_h24}{COARSE: week (`w01..w52`) x 24 hours (1248 timeslices)
+#'     at `DAYHOUR`.}
 #'   \item{d365}{Daily resolution, 365 days.}
 #'   \item{d365_h24}{Full hourly year: 365 days x 24 hours (8760
 #'     timeslices).}
@@ -77,20 +89,25 @@
 #'   \item{m12_d365_h24_1dpm}{SAMPLED: `m12_d365_h24` on the twelve days
 #'     of `d365_h24_1dpm` (288 timeslices).}
 #' }
-#' The mainstream designs (`m12` .. `w52_h24` and the first three sampled
-#' entries) are generated from the `timescales` catalog at DATA-BUILD time
-#' only -- timescales is not a runtime dependency. Sampled calendars carry
-#' `year_fraction < 1` and solve partial years natively: their timetables
-#' are row subsets of the parent's (never rebuilt with
-#' [make_timetable()], which would renormalise the shares) with the
-#' surviving `sum(share)` passed as `year_fraction`. The hourly
-#' `d365_h24*` entries come from IDEEA. See `data-raw/calendars.R` for the
-#' generating script.
+#' The mainstream designs (`m12` .. `d365_h24` and the first three sampled
+#' entries) are generated from the `timescales` catalog at DATA-BUILD time.
+#' Sampled calendars carry `year_fraction < 1` and solve partial years
+#' natively: their timetables are row subsets of the parent's (never rebuilt
+#' with [make_timetable()], which would renormalise the shares) with the
+#' surviving `sum(share)` passed as `year_fraction`. Each records the
+#' calendar it was drawn from in `misc$sample_of`, by `name` and `id`: the source is
+#' one of the calendars shipped here, so it is not stored with the sample.
+#' The record is how a gap between sampled days is located for storage. See
+#' `data-raw/calendars.R` for the generating script.
 #'
 #' @seealso [newCalendar()], [make_timetable()], [horizons]
 #' @examples
 #' names(calendars)
 #' plot(calendars$s4_hp3)
+#' # a typical-day calendar is coarse; a sample of the hourly year is not
+#' names(calendars$s4_h24@timeframes)
+#' names(calendars$d365_h24_1dps@timeframes)
+#' calendars$d365_h24_1dps@misc$sample_of$name
 "calendars"
 
 #' Example planning horizons
@@ -371,11 +388,13 @@ print.timeslice_walk <- function(x, ...) {
 #'
 #' The timeslice conversions live in timescales and take a `Calendar`.
 #' `@timetable` has the shape of a timescales leaftable -- one row per finest
-#' timeslice, one column per timeframe, plus `share`/`weight` -- so the
-#' conversion is a relabelling, not a rebuild. The table is handed over as
-#' labels per timeframe plus a `timeslice` column with the leaf names, the
-#' form `timescales::calendar_from_leaftable()` reads in every version, and
-#' the tokens go with it from `@tokens`.
+#' timeslice, one column per timeframe holding the timeslice names of that
+#' timeframe, plus `share`/`weight` -- so the table is handed over as it is,
+#' and the tokens go with it from `@tokens`.
+#'
+#' Hours of the day keep the timeframe the calendar holds them under: `HOUR`
+#' (real hours) or `DAYHOUR` (the hours of a typical day). timescales reads
+#' the hour of the day from either.
 #'
 #' Building from the table rather than looking the name up in timescales'
 #' catalog matters: the sampled and subset calendars (`d365_h24_1dps`,
@@ -395,23 +414,35 @@ print.timeslice_walk <- function(x, ...) {
     return(tryCatch(timescales::calendar(calendar), error = function(e) NULL))
   }
   if (!methods::is(calendar, "calendar")) return(NULL)
-  calendar <- .upgrade_calendar(calendar)
+  calendar <- .upgrade_calendar(calendar, quiet = TRUE)
   tfs <- setdiff(.calendar_frames(calendar), "ANNUAL")
   if (length(tfs) == 0L) return(NULL)
   tt <- as.data.frame(calendar@timetable)
-  keep <- .calendar_labels(calendar)[, tfs, drop = FALSE]
-  keep$timeslice <- .calendar_leaves(calendar)
+  keep <- tt[, tfs, drop = FALSE]
+  keep[] <- lapply(keep, as.character)
   keep$share <- tt$share
   keep$weight <- tt$weight
+  labels <- .calendar_labels(calendar)
   tokens <- calendar@tokens[intersect(tfs, names(calendar@tokens))]
   # energyRt names timeframes freely -- `DAY` is common here and is timescales'
   # `YDAY`. Rename by what the labels ARE rather than by a synonym table, so a
   # column named anything at all still lands on the right timeframe: the
   # timeframe of the token the calendar records, or, for a timeframe with no
   # recorded token, of the vocabulary its labels belong to.
+  # An hourly vocabulary is registered as `HOUR`; a timeframe that carries it
+  # is handed over as `HOUR` when its members are real hours and as `DAYHOUR`
+  # otherwise, which also covers a calendar stored with a typical day under
+  # `HOUR`.
   core <- vapply(tfs, function(f) {
     tf <- .token_timeframe(tokens[[f]])
-    if (is.na(tf)) .core_timeframe(keep[[f]]) else tf
+    if (is.na(tf)) tf <- .core_timeframe(labels[[f]])
+    if (f == "DAYHOUR") return(f)
+    if (identical(tf, "HOUR") || f == "HOUR") {
+      real <- .is_year_hour(
+        .frame_member_shares(tt, .calendar_frames(calendar), f))
+      return(if (real) "HOUR" else "DAYHOUR")
+    }
+    tf
   }, character(1))
   named <- !is.na(core) & core != tfs & !core %in% tfs
   if (any(named)) {
@@ -423,12 +454,7 @@ print.timeslice_walk <- function(x, ...) {
     tfs[named] <- core[named]
   }
   args <- list(keep, timeframes = tfs, name = calendar@name,
-               year_fraction = calendar@year_fraction)
-  # the columns hold labels, whatever layout the installed timescales would
-  # assume by default
-  if ("layout" %in% names(formals(timescales::calendar_from_leaftable))) {
-    args$layout <- "bare"
-  }
+               year_fraction = calendar@year_fraction, layout = "nested")
   if (length(tokens)) args$tokens <- unlist(tokens)
   tryCatch(do.call(timescales::calendar_from_leaftable, args),
            error = function(e) NULL)
@@ -437,14 +463,12 @@ print.timeslice_walk <- function(x, ...) {
 #' The leaftable of a timescales Calendar, as labels
 #'
 #' One row per leaf timeslice with the label of the row at each timeframe
-#' (`h00`, repeated under every day) and the leaf names in `timeslice`. A
-#' leaftable that already has a `timeslice` column is in that form; one
-#' without holds the timeslice names per timeframe, and the labels are
+#' (`h00`, repeated under every day) and the leaf names in `timeslice`. The
+#' leaftable holds the timeslice names per timeframe, and the labels are
 #' derived from them.
 #' @noRd
 .ts_leaftable <- function(cal) {
   lt <- as.data.frame(timescales::calendar_leaftable(cal))
-  if (!is.null(lt[["timeslice"]])) return(lt)
   tfs <- intersect(timescales::calendar_timeframes(cal), names(lt))
   if (!length(tfs)) return(lt)
   tokens <- tryCatch(as.list(summary(cal)$tokens), error = function(e) list())

@@ -859,7 +859,7 @@ subset_model_regions <- function(object, region, boundary_prices = NULL,
 #' \dontrun{
 #' topia_elc <- topia$modules$electricity
 #' mod <- newModel("TOPIA", data = topia_elc$repo,
-#'                 calendar = topia$modules$calendars$s4_h24,
+#'                 calendar = topia$modules$calendars$d365_h24_1dps,
 #'                 region = topia_elc$regions,
 #'                 horizon = topia$modules$horizons$BY2025_50_by10)
 #' mod <- setGeoscale(mod, topia_elc$geoscale)
@@ -2159,7 +2159,7 @@ Aggregating between two non-atom levels needs a level-aware ",
 #' @examples
 #' topia_elc <- topia$modules$electricity
 #' mod <- newModel("TOPIA", data = topia_elc$repo,
-#'                 calendar = topia$modules$calendars$s4_h24,
+#'                 calendar = topia$modules$calendars$d365_h24_1dps,
 #'                 region = topia_elc$regions,
 #'                 horizon = topia$modules$horizons$BY2025_50_by10,
 #'                 discount = 0.05)
@@ -2452,12 +2452,28 @@ get_weather <- function(object) {
     sprintf("  %s: %s", d$what[1],
             paste(sprintf("%s (in %s)", by_o, names(by_o)), collapse = "; "))
   }, character(1))
+  # an undeclared timeframe is answered with the ones the calendar holds; the
+  # hours of a typical day are DAYHOUR and are not read as HOUR
+  tf_note <- ""
+  bad_tf <- bad$name[bad$what == "timeframe"]
+  if (length(bad_tf)) {
+    tf_note <- paste0("\nThe calendar \"", cal@name, "\" has the timeframes: ",
+                      paste(frames, collapse = ", "), ".")
+    if ("HOUR" %in% bad_tf && "DAYHOUR" %in% frames) {
+      tf_note <- paste0(
+        tf_note, " Its hours are the hours of a typical day, the timeframe ",
+        "`DAYHOUR`: objects on it are declared at `timeframe = \"DAYHOUR\"`. ",
+        "`HOUR` is a real hour, held by an hourly calendar or a sample of ",
+        "one.")
+    }
+  }
   stop("The model references undeclared name(s):
 ", paste(lines, collapse = "
 "),
        "
 Declare commodities with `newCommodity()` and add them to the model; ",
-       "timeslices and timeframes must be in the model's calendar.", call. = FALSE)
+       "timeslices and timeframes must be in the model's calendar.", tf_note,
+       call. = FALSE)
 }
 
 # Advisory: declared weathers that no object refers to.

@@ -11,10 +11,10 @@
 # =========================================================================== #
 
 wx_model <- function(name, af_lo = NULL) {
-  cal <- newCalendar(timetable = make_timetable(struct = list(ANNUAL = "ANNUAL", HOUR = sprintf("h%02d", 0:3))),
+  cal <- newCalendar(timetable = make_timetable(struct = list(ANNUAL = "ANNUAL", DAYHOUR = sprintf("h%02d", 0:3))),
                      name = paste0("cal_", name))
   hrs <- cal@timetable[[cal@default_timeframe]]
-  W <- newWeather("W1", timeframe = "HOUR", region = "R1",
+  W <- newWeather("W1", timeframe = "DAYHOUR", region = "R1",
                   weather = data.frame(region = "R1", timeslice = hrs, wval = c(0.2, 0.9, 0.5, 0.1)))
   WIND <- newTechnology("WIND", output = list(comm = "ELC"), region = "R1", cap2act = 1,
                         weather = data.frame(weather = "W1", waf.fx = 1),
@@ -26,7 +26,7 @@ wx_model <- function(name, af_lo = NULL) {
   DEM <- newDemand("DEM", commodity = "ELC", region = "R1",
                    demand = data.frame(region = "R1", timeslice = hrs, demand = 10))
   newModel(name = name, calendar = cal, region = "R1", horizon = newHorizon(2025), discount = 0,
-           repo = newRepository(paste0("repo_", name), newCommodity("ELC", timeframe = "HOUR"), W, WIND, GAS, DEM))
+           repo = newRepository(paste0("repo_", name), newCommodity("ELC", timeframe = "DAYHOUR"), W, WIND, GAS, DEM))
 }
 
 # hourly potential: 100 MW x weather x the slice's share (0.25)

@@ -14,7 +14,7 @@
 
 sl_cal <- function() newCalendar(
   timetable = make_timetable(
-    struct = list(ANNUAL = "ANNUAL", DAY = c("d1", "d2"), HOUR = paste0("h", 1:4))),
+    struct = list(ANNUAL = "ANNUAL", DAY = c("d1", "d2"), SLICE = paste0("h", 1:4))),
   name = "sl_cal")
 
 sl_model <- function(fullYear = TRUE, startLevel = 7, name = "sl") newModel(
@@ -22,7 +22,7 @@ sl_model <- function(fullYear = TRUE, startLevel = 7, name = "sl") newModel(
   calendar = sl_cal(),
   repo = newRepository("r",
     newCommodity("COA", timeframe = "ANNUAL"),
-    newCommodity("ELC", timeframe = "HOUR"),
+    newCommodity("ELC", timeframe = "SLICE"),
     newSupply("SUP", commodity = "COA", supply = data.frame(cost = 1)),
     newTechnology("E", input = list(comm = "COA"), output = list(comm = "ELC"),
                   invcost = data.frame(invcost = 100),

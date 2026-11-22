@@ -311,7 +311,7 @@ test_that("every backend applies the weight the same way", {
     name = name, region = c("R1", "R2"), horizon = sp_hor(),
     discount = 0, calendar = sp_cal(),
     repo = newRepository("ow_repo",
-      newCommodity("ELC", timeframe = "HOUR"),
+      newCommodity("ELC", timeframe = "SLICE"),
       newTrade("TRD", commodity = "ELC", cap2act = 1,
                routes = data.frame(src = "R1", dst = "R2"),
                capacity = data.frame(year = SP_YEARS, stock = c(100, 80, 0)),

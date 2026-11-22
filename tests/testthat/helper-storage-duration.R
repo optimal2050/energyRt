@@ -18,12 +18,11 @@ sd_solved_scenario <- function() {
   ND <- 21L
   days <- sprintf("d%03d", seq_len(ND))
   hrs <- sprintf("h%02d", 0:23)
-  cal <- newCalendar(
-    timetable = make_timetable(struct = list(
-      ANNUAL = "ANNUAL", DAY = days, HOUR = hrs)),
-    name = "sd_cal")
-
+  # the first 21 days of the hourly year: a sample, so each timeslice is one
+  # real hour and the store is sized in hours
   tsl <- as.vector(t(outer(days, hrs, paste, sep = "_")))
+  cal <- sample_calendar(calendars$d365_h24, tsl, name = "sd_cal")
+
   hour_of <- as.integer(sub(".*_h", "", tsl))
   day_of <- as.integer(sub("^d0*([0-9]+)_.*", "\\1", tsl))
   solar <- ifelse(hour_of >= 9 & hour_of <= 16, 1, 0)

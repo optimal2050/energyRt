@@ -166,8 +166,7 @@ TOPIA kits):
   the writer's density error).
 
 TOPIA specifics (`helper-topia.R`): every layout kit targets
-`topia_s4h24` — ELC lives at the HOUR level, so coarser calendars are
-incompatible with the shipped repos. Levers are objects added with `add()`;
+`d365_h24_1dps`, one day per season of the hourly year — ELC lives at the HOUR level and the kits carry storage, so a typical-day calendar (`s4_h24`, timeframe `DAYHOUR`) and the coarser calendars are incompatible with the shipped repos. Levers are objects added with `add()`;
 on the R1 layout only the carbon tax shifts the base objective — the other
 four levers are non-binding there and the goldens pin exactly that.
 

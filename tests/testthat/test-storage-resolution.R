@@ -30,14 +30,14 @@ HOURS_PER_YEAR <- 8760
 sr_rate_per_hour <- function(nslice, nm) {
   sl <- sprintf("t%04d", seq_len(nslice))
   cal <- newCalendar(
-    timetable = make_timetable(struct = list(ANNUAL = "ANNUAL", HOUR = sl)),
+    timetable = make_timetable(struct = list(ANNUAL = "ANNUAL", SLICE = sl)),
     name = nm)
   mod <- newModel(
     name = nm, region = "R1", horizon = newHorizon(2020), discount = 0,
     calendar = cal,
     repo = newRepository(paste0("r", nm),
-      newCommodity("A", timeframe = "HOUR"),
-      newCommodity("B", timeframe = "HOUR"),
+      newCommodity("A", timeframe = "SLICE"),
+      newCommodity("B", timeframe = "SLICE"),
       newSupply("SA", commodity = "A", supply = data.frame(cost = 1)),
       newStorage("S",
         input    = list(comm = "A"),
@@ -75,13 +75,13 @@ test_that("the ENERGY capacity is NOT rescaled by resolution", {
   lvl <- function(nslice, nm) {
     sl <- sprintf("t%04d", seq_len(nslice))
     cal <- newCalendar(timetable = make_timetable(struct = list(
-      ANNUAL = "ANNUAL", HOUR = sl)), name = nm)
+      ANNUAL = "ANNUAL", SLICE = sl)), name = nm)
     mod <- newModel(
       name = nm, region = "R1", horizon = newHorizon(2020), discount = 0,
       calendar = cal,
       repo = newRepository(paste0("r", nm),
-        newCommodity("A", timeframe = "HOUR"),
-        newCommodity("B", timeframe = "HOUR"),
+        newCommodity("A", timeframe = "SLICE"),
+        newCommodity("B", timeframe = "SLICE"),
         newSupply("SA", commodity = "A", supply = data.frame(cost = 1)),
         newStorage("S",
           input    = list(comm = "A"),
@@ -107,13 +107,13 @@ test_that("`duration` now reads as HOURS", {
   # `duration` has always claimed to be and, before this change, was not.
   sl <- sprintf("t%04d", seq_len(365L))
   cal <- newCalendar(timetable = make_timetable(struct = list(
-    ANNUAL = "ANNUAL", HOUR = sl)), name = "sr_dur")
+    ANNUAL = "ANNUAL", SLICE = sl)), name = "sr_dur")
   mod <- newModel(
     name = "sr_dur", region = "R1", horizon = newHorizon(2020), discount = 0,
     calendar = cal,
     repo = newRepository("rsr_dur",
-      newCommodity("A", timeframe = "HOUR"),
-      newCommodity("B", timeframe = "HOUR"),
+      newCommodity("A", timeframe = "SLICE"),
+      newCommodity("B", timeframe = "SLICE"),
       newSupply("SA", commodity = "A", supply = data.frame(cost = 1)),
       newStorage("S",
         input    = list(comm = "A"),

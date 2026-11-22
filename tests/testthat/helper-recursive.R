@@ -11,7 +11,7 @@
 
 my_cal <- function() newCalendar(
   timetable = make_timetable(
-    struct = list(ANNUAL = "ANNUAL", HOUR = sprintf("t%02d", 1:4))),
+    struct = list(ANNUAL = "ANNUAL", SLICE = sprintf("t%02d", 1:4))),
   name = "myc")
 
 MY_BACKSTOP_COST <- 1000
@@ -37,7 +37,7 @@ my_mod <- function(years = 2020:2022, olife = 50L, demand = 1,
     vintage = data.frame(olife = olife),
     optimizeRetirement = FALSE)
   objs <- list(
-    newCommodity("ELC", timeframe = "HOUR"),
+    newCommodity("ELC", timeframe = "SLICE"),
     TECH,
     newSupply("BACK", commodity = "ELC",
               supply = data.frame(cost = MY_BACKSTOP_COST)),
@@ -74,8 +74,8 @@ my_stg_mod <- function(years = 2020:2022, olife = 50L, name = "mys") {
                          intervals = rep(1L, length(years))),
     repo = newRepository(
       paste0(name, "r"),
-      newCommodity("SUN", timeframe = "HOUR"),
-      newCommodity("ELC", timeframe = "HOUR"),
+      newCommodity("SUN", timeframe = "SLICE"),
+      newCommodity("ELC", timeframe = "SLICE"),
       newSupply("SUP_SUN", commodity = "SUN",
                 supply = data.frame(timeslice = tsl,
                                     ava.up = c(2, 2, 0, 0), cost = 0)),
@@ -105,7 +105,7 @@ my_trd_mod <- function(years = 2020:2022, olife = 50L, name = "myt") {
                          intervals = rep(1L, length(years))),
     repo = newRepository(
       paste0(name, "r"),
-      newCommodity("ELC", timeframe = "HOUR"),
+      newCommodity("ELC", timeframe = "SLICE"),
       newTrade("TRD", commodity = "ELC", cap2act = 1,
                routes = data.frame(src = "R1", dst = "R2"),
                invcost = data.frame(invcost = 10),
@@ -143,7 +143,7 @@ my_vin_mod <- function(years = 2020:2022, name = "myv") {
                          intervals = rep(1L, length(years))),
     repo = newRepository(
       paste0(name, "r"),
-      newCommodity("ELC", timeframe = "HOUR"),
+      newCommodity("ELC", timeframe = "SLICE"),
       TECH,
       newSupply("BACK", commodity = "ELC",
                 supply = data.frame(cost = MY_BACKSTOP_COST)),

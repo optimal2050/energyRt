@@ -6,7 +6,7 @@
 \usage{
 topia_profiles(
   regions,
-  calendar = c("s4_h24", "d365_h24"),
+  calendar = c("d365_h24_1dps", "d365_h24"),
   dataset = NULL,
   source = c("saved", "ideea"),
   resources = c(WSOL = "WSOL", WWIN = "WWIN", WHYD = "WHYD"),
@@ -19,14 +19,13 @@ topia_profiles(
 map (\code{R01}--\code{R12}), a zone (\code{Z1}--\code{Z5}) or the nation (\code{TOPIA}). An
 unknown code is an error that lists what is known.}
 
-\item{calendar}{target resolution: \code{"s4_h24"} (4 seasons x 24 hours, 96
-timeslices, the default) or \code{"d365_h24"} (365 days x 24 hours, 9,126).
-These are the only two the shipped profiles are built for.}
+\item{calendar}{target resolution: \code{"d365_h24_1dps"} (one day per season
+of the hourly year, 96 hourly timeslices, the default) or \code{"d365_h24"}
+(365 days x 24 hours, 9,126). These are the only two the shipped
+profiles are built for.}
 
-\item{dataset}{\code{"simulated"} or \code{"sample"}. \code{NULL} (the default) picks the
-set built for \code{calendar} -- the sample for \code{"d365_h24"}, the simulated set
-otherwise. Naming a pair that was not built is an error saying what each
-set covers.}
+\item{dataset}{\code{"sample"}, the one shipped set; \code{NULL} (the default) is
+the same.}
 
 \item{source}{\code{"saved"} (packaged data, default) or \code{"ideea"} (re-aggregate
 from \code{IDEEA::ideea_modules} if installed). The IDEEA route yields one
@@ -53,20 +52,13 @@ Expand TOPIA's per-region profiles (\code{topia$weather}, \code{topia$demand},
 of three tidy data.frames.
 }
 \details{
-Two input datasets ship and the caller chooses between them:
-
-\describe{
-\item{\code{"simulated"}}{closed-form shapes on the small calendar \code{s4_h24}.
-Demonstration data: it carries a spatial gradient and a diurnal
-structure, and is not a resource estimate for anywhere. Its \code{cluster}
-is \code{NA} throughout, so it cannot serve a graded technology.}
-\item{\code{"sample"}}{a measured hourly set on \code{d365_h24}. Multi-day calm
+One input dataset ships, \code{"sample"}: a measured hourly set on \code{d365_h24},
+with wind in three site grades and solar in two mountings. Multi-day calm
 spells survive only at that resolution, so it is where flexibility has
-something to earn -- reducing the hourly series to a handful of typical
-days keeps about a quarter of the wind's variance and none of its calm
-spells, which is why the small calendars are served by the simulated set
-instead.}
-}
+something to earn. On the sampled calendar \code{d365_h24_1dps} (one day per
+season) the profiles are the hourly ones on the four sampled days: the
+grades are kept, the calm spells are not. Closed-form profiles for any
+calendar come from \code{\link[=topia_simulate]{topia_simulate()}}.
 
 A request for a coarser geoscale code -- a zone, or the nation -- averages
 its member regions, which is what a copperplate zone sees.
@@ -77,7 +69,7 @@ over any calendar and returns a single data.frame.
 }
 \examples{
 # weather, demand and stock for two provinces of the TOPIA map
-prof <- topia_profiles(c("R01", "R02"), calendar = "s4_h24")
+prof <- topia_profiles(c("R01", "R02"), calendar = "d365_h24_1dps")
 head(prof$weather, 3)
 }
 \seealso{

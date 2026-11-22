@@ -10,7 +10,7 @@
 # =========================================================================== #
 
 pa_scen <- local({
-  mod <- ut_build("R3", calendar = "s4_h24")
+  mod <- ut_build("R3", calendar = "d365_h24_1dps")
   suppressMessages(suppressWarnings(
     interpolate_model(mod, name = "pa_accessors", overwrite = TRUE)))
 })

@@ -28,7 +28,7 @@ tcr_model <- function(fx, name, geo = FALSE) {
     name = name, region = c("R1", "R2"), horizon = sp_hor(),
     discount = 0, calendar = sp_cal(),
     repo = newRepository("tcr_repo",
-      newCommodity("ELC", timeframe = "HOUR"),
+      newCommodity("ELC", timeframe = "SLICE"),
       newTrade("TRD", commodity = "ELC", cap2act = 1,
                routes = data.frame(src = "R1", dst = "R2"),
                capacity = data.frame(year = SP_YEARS, stock = c(100, 80, 0)),
@@ -193,7 +193,7 @@ tcr_wide_model <- function(inv, name) {
     discount = 0, calendar = sp_cal(),
     repo = newRepository(
       "tcr_wide_repo",
-      newCommodity(name = "ELC", unit = "GWh", timeframe = "HOUR"),
+      newCommodity(name = "ELC", unit = "GWh", timeframe = "SLICE"),
       newSupply(name = "S", commodity = "ELC", unit = "GWh",
                 supply = data.frame(region = "R1", cost = 1)),
       newTrade(name = "TR", commodity = "ELC",
@@ -250,7 +250,7 @@ test_that("the unregioned rate follows the endpoints, not the model size", {
     discount = 0, calendar = sp_cal(),
     repo = newRepository(
       "tcr_hub_repo",
-      newCommodity(name = "ELC", unit = "GWh", timeframe = "HOUR"),
+      newCommodity(name = "ELC", unit = "GWh", timeframe = "SLICE"),
       newSupply(name = "S", commodity = "ELC", unit = "GWh",
                 supply = data.frame(region = "R1", cost = 1)),
       newTrade(name = "TR", commodity = "ELC", routes = rt,

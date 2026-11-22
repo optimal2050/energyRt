@@ -18,7 +18,7 @@
 # =========================================================================== #
 
 sp_cal <- function() newCalendar(
-  timetable = make_timetable(struct = list(ANNUAL = "ANNUAL", HOUR = sprintf("t%02d", 1:4))),
+  timetable = make_timetable(struct = list(ANNUAL = "ANNUAL", SLICE = sprintf("t%02d", 1:4))),
   name = "spc")
 sp_hor <- function() newHorizon(2020:2022, intervals = c(1, 1, 1))
 SP_YEARS <- c(2020L, 2021L, 2022L)
@@ -45,7 +45,7 @@ sp_tech <- function(stock, ret = NULL, optret = TRUE, name = "sp") {
     name = name, region = "R1", horizon = sp_hor(), discount = 0,
     calendar = sp_cal(), optimizeRetirement = optret,
     repo = newRepository(
-      "spr", newCommodity("ELC", timeframe = "HOUR"), TECH,
+      "spr", newCommodity("ELC", timeframe = "SLICE"), TECH,
       # a costly backstop, so a shrinking fleet is never infeasible
       newSupply("BACK", commodity = "ELC", supply = data.frame(cost = 1000)),
       newDemand("DEM", commodity = "ELC", demand = data.frame(demand = 1))))
@@ -66,7 +66,7 @@ sp_storage <- function(stock, ret = NULL, optret = TRUE, name = "sps") {
     name = name, region = "R1", horizon = sp_hor(), discount = 0,
     calendar = sp_cal(), optimizeRetirement = optret,
     repo = newRepository(
-      "spr", newCommodity("ELC", timeframe = "HOUR"), STG,
+      "spr", newCommodity("ELC", timeframe = "SLICE"), STG,
       newSupply("SUP", commodity = "ELC", supply = data.frame(cost = 1)),
       newDemand("DEM", commodity = "ELC", demand = data.frame(demand = 1))))
 }
@@ -84,7 +84,7 @@ sp_trade <- function(stock, ret = NULL, optret = TRUE, name = "spt") {
     name = name, region = c("R1", "R2"), horizon = sp_hor(), discount = 0,
     calendar = sp_cal(), optimizeRetirement = optret,
     repo = newRepository(
-      "spr", newCommodity("ELC", timeframe = "HOUR"), TRD,
+      "spr", newCommodity("ELC", timeframe = "SLICE"), TRD,
       # PRICED by region rather than restricted to one. This shape was
       # originally forced by a defect in eqSupOutTot (a region-restricted supply
       # crashed Julia/Pyomo and leaked free supply on GLPK/GAMS); that is fixed

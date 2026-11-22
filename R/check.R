@@ -293,8 +293,9 @@ en_check_julia_pkgs <- function(pkgs = c("JuMP", "HiGHS", "Arrow")) {
 #         golden file and no per-backend tolerance. A dozen rows: inside any
 #         demo cap, so this level proves the chain (writer, data exchange,
 #         solver, reader) and nothing about capacity.
-#   full  the shipped electricity model on `s4_h24`, the calendar its data is
-#         built for: the size the suite's own fixtures run at, and above the
+#   full  the shipped electricity model on `d365_h24_1dps`, a sample of the
+#         calendar its data is built for: the size the suite's own fixtures
+#         run at, and above the
 #         classic 300x300 demo cap. Its objective is not hand-computable, so the
 #         level asserts agreement with GLPK on the same model -- the same parity
 #         the cross tier checks, at probe scale.
@@ -336,7 +337,7 @@ en_check_julia_pkgs <- function(pkgs = c("JuMP", "HiGHS", "Arrow")) {
   # was built against
   setGeoscale(
     newModel("EN_PROBE_FULL", data = topia_elc$repo,
-             calendar = topia$modules$calendars$s4_h24,
+             calendar = topia$modules$calendars$d365_h24_1dps,
              region   = topia_elc$regions,
              horizon  = topia$modules$horizons$BY2025, discount = 0),
     topia_elc$geoscale)

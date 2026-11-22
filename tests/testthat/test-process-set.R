@@ -131,7 +131,7 @@ test_that("a name shared across two process classes is still refused", {
       name = "psd", region = "R1", horizon = sp_hor(), calendar = sp_cal(),
       repo = newRepository(
         "r1",
-        newCommodity("ELC", timeframe = "HOUR"),
+        newCommodity("ELC", timeframe = "SLICE"),
         newTechnology("DUP", output = data.frame(comm = "ELC", unit = "GWh"),
                       cap2act = 1)
       )

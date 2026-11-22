@@ -124,7 +124,8 @@ setMethod("getCalendar", signature(obj = "model"), function(obj) {
 #' @rdname setCalendar
 #' @export
 setMethod("getCalendar", signature(obj = "scenario"), function(obj) {
-  .upgrade_calendar(obj@settings@calendar)
+  # the calendar the scenario's parameters were built from
+  .upgrade_calendar(obj@settings@calendar, typical = FALSE)
 })
 
 # Diagnostics -----------------------------------------------------------------

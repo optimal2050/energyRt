@@ -6,7 +6,7 @@
 \usage{
 topia_simulate(
   regions = NULL,
-  calendar = "s4_h24",
+  calendar = "d365_h24_1dps",
   clusters = NULL,
   solar_season = .SIM_M_SOL,
   wind_season = .SIM_M_WIN,
@@ -32,8 +32,8 @@ topia_simulate(
 \item{regions}{provinces to generate, defaulting to all of TOPIA's.}
 
 \item{calendar}{a calendar name, a calendar object, or a timetable
-\code{data.frame}. It must carry an \code{HOUR} frame and either \code{YDAY} or
-\code{SEASON} above it.}
+\code{data.frame}. It must carry an \code{HOUR} or a \code{DAYHOUR} frame and either
+\code{YDAY} or \code{SEASON} above it.}
 
 \item{clusters}{the roster to generate: a \code{data.frame} of \code{resource},
 \code{cluster} and \code{region}, or \code{NULL} to take the rosters the shipped weather
@@ -76,10 +76,9 @@ naming the generator and the parameters that differ from the defaults.
 }
 \description{
 Generate TOPIA weather and demand profiles from a closed-form model of the
-map, at any resolution and for any cluster roster. The shipped \code{"simulated"}
-dataset (\link{topia}) is one cached run of this function, so
-\code{topia_simulate()} at its defaults reproduces it and every other parameter
-set is an alternative.
+map, at any resolution and for any cluster roster. The shipped dataset
+(\link{topia}) holds measured profiles; this generator is the alternative to
+them, deterministic at its defaults and reshaped by its arguments.
 
 The output is shaped like \code{\link[=topia_profiles]{topia_profiles()}}'s, so either can be passed to
 \code{build_topia(weather = , demand = )}.
@@ -98,7 +97,7 @@ per resource with \code{cluster} \code{NA}, which no graded technology can use; 
 \code{build_topia(clusters = )}.
 }
 \examples{
-p <- topia_simulate(regions = c("R01", "R10"), calendar = "s4_h24")
+p <- topia_simulate(regions = c("R01", "R10"), calendar = "d365_h24_1dps")
 head(p$weather, 3)
 
 # an alternative: no seasonality in the wind

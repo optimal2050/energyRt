@@ -174,10 +174,13 @@ test_that("the series can be replaced by name or by frame", {
   }
   expect_equal(ann(o1), ann(o0))
 
-  # A set built for another calendar is refused naming that calendar, rather
-  # than silently leaving the shipped series in place.
-  expect_error(build_topia(weather = "simulated", quiet = TRUE), "s4_h24")
-  expect_error(build_topia(weather = "nope", quiet = TRUE), "simulated")
+  # A name that is not a shipped set is refused naming the one that is,
+  # rather than silently leaving the shipped series in place. The generated
+  # set is no longer shipped: `topia_simulate()` makes it.
+  expect_error(build_topia(weather = "simulated", quiet = TRUE),
+               "TOPIA ships \"sample\"", fixed = TRUE)
+  expect_error(build_topia(weather = "nope", quiet = TRUE), "sample")
+  expect_no_error(build_topia(weather = "sample", quiet = TRUE))
 
   # A frame whose timeslices are not the model's is refused naming the model's.
   bad <- topia_profiles(kit$regions, calendar = "d365_h24")$demand
@@ -378,9 +381,9 @@ test_that("the measured grades survive a sample", {
 })
 
 test_that("a calendar that is not a sample is refused, and says why", {
-  # `s4_h24` carries its OWN timeslice names and a simulated stand-in with no
-  # grades, so every clustered technology would lose its weather rows and run
-  # unbounded. That is the whole reason this is a refusal and not a warning.
+  # `s4_h24` carries its OWN timeslice names and no series, so every
+  # clustered technology would lose its weather rows and run unbounded. That
+  # is the whole reason this is a refusal and not a warning.
   expect_error(build_topia(calendar = "s4_h24", quiet = TRUE),
                "not a sample")
   expect_error(build_topia(calendar = "m12_h24", quiet = TRUE),
@@ -412,8 +415,12 @@ test_that("preset tiny is small enough to be worth having", {
 
 test_that("a frame on another calendar than the model's is refused", {
   # the timeslice labels of the other calendar are not the model's
-  expect_error(build_topia(demand = topia$demand$s4_h24, quiet = TRUE),
+  other <- topia_simulate(calendar = "s4_h24")$demand
+  expect_error(build_topia(demand = other, quiet = TRUE),
                "not in the model's calendar")
+  # so are the rows of the sampled calendar's table alone: they leave the
+  # other timeslices of the model's calendar without a value
+  expect_setequal(names(topia$demand), c("d365_h24_1dps", "d365_h24"))
   # the right calendar's table goes through as an ordinary frame
   d <- topia$demand$d365_h24
   d <- d[as.character(d$dataset) == "sample", c("region", "timeslice", "load")]

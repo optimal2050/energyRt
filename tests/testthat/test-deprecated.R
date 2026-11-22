@@ -88,13 +88,13 @@ test_that("the TOPIA satellite datasets are gone, their content is not", {
   expect_true(all(c("geoscales", "weather", "demand", "stock", "modules") %in%
                     names(topia)))
   # one table per calendar
-  expect_setequal(names(topia$weather), c("s4_h24", "d365_h24"))
-  expect_setequal(names(topia$demand), c("s4_h24", "d365_h24"))
+  expect_setequal(names(topia$weather), c("d365_h24_1dps", "d365_h24"))
+  expect_setequal(names(topia$demand), c("d365_h24_1dps", "d365_h24"))
   for (nm in names(topia$weather)) {
     expect_s3_class(topia$weather[[nm]], "data.frame")
     expect_s3_class(topia$demand[[nm]], "data.frame")
   }
   expect_s3_class(topia$stock, "data.frame")
   expect_type(topia$modules, "list")
-  expect_gt(nrow(topia$weather$s4_h24), 0L)
+  expect_gt(nrow(topia$weather$d365_h24_1dps), 0L)
 })

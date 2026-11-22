@@ -18,16 +18,31 @@ form; \code{x} itself when they already are.
 \description{
 Returns a \link[=class-calendar]{calendar} in the form the package works on. A
 calendar saved by an earlier version keeps the labels of each timeframe in
-its timetable (\code{HOUR = "h00"}) and the names of the finest timeslices in a
+its timetable (\code{DAYHOUR = "h00"}) and the names of the finest timeslices in a
 \code{timeslice} column. The current form holds the timeslice names of each
-timeframe in the timeframe columns (\code{HOUR = "m01_h00"}), has no \code{timeslice}
+timeframe in the timeframe columns (\code{DAYHOUR = "m01_h00"}), has no \code{timeslice}
 column, and records the \code{timescales} token of each timeframe in \code{tokens}.
+
+A calendar of typical days saved by an earlier version holds its hours
+under the timeframe \code{HOUR}, each at the share of one hour, with the
+repetition in \code{weight} and \code{year_fraction} below 1. It is converted to the
+coarse form: the timeframe becomes \code{DAYHOUR}, each share becomes the block
+of hours the member stands for (the old share times the old weight), every
+weight is 1 and \code{year_fraction} is 1. Timeslice names are kept. A message
+reports each conversion: per-timeslice data on the calendar now covers the
+block of hours, so a model built on the earlier form has to be rebuilt,
+with its objects declared at \code{timeframe = "DAYHOUR"}. Such a calendar is
+recognised by the tokens of its timeframes (an hourly token below a
+season, month, weekday or week token, with no dated days). A sample of an
+hourly calendar that records no source is left as it is, and so is the
+calendar of an interpolated scenario, whose parameters were built from it.
 }
 \details{
 The tokens are recovered from the labels of the old timetable before it is
 rewritten; a timeframe whose labels belong to no registered token gets no
-entry. The timeslice names, shares, weights and every other slot are kept,
-so a model gives the same sets and parameters on the upgraded calendar.
+entry. Apart from a typical-day calendar (above), the timeslice names,
+shares, weights and every other slot are kept, so a model gives the same
+sets and parameters on the upgraded calendar.
 \code{timeslices_in_frame} is recounted and equals \code{lengths(timeframes)}.
 
 The upgrade is applied automatically where calendars enter the package:
@@ -41,7 +56,7 @@ The content hash of a model or scenario covers its calendar, so
 was saved in the earlier form.
 }
 \examples{
-cal <- upgrade_model_calendar(topia$modules$calendars$s4_h24)
+cal <- upgrade_model_calendar(calendars$s4_h24)
 head(cal@timetable, 3)
 cal@tokens
 identical(upgrade_model_calendar(cal), cal)

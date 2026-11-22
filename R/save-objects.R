@@ -187,7 +187,7 @@ object_hash <- function(x) {
 #'
 #' topia_elc <- topia$modules$electricity
 #' mod <- newModel("TOPIA", data = topia_elc$repo,
-#'                 calendar = topia$modules$calendars$s4_h24,
+#'                 calendar = topia$modules$calendars$d365_h24_1dps,
 #'                 region = topia_elc$regions,
 #'                 horizon = topia$modules$horizons$BY2025_50_by10)
 #' mod <- setGeoscale(mod, topia_elc$geoscale)
@@ -1822,8 +1822,8 @@ dataset_hash <- function(x) {
 #' open_project(tempdir())
 #'
 #' # a table a model refers to, stored once and referenced by hash
-#' save_dataset(topia$weather$s4_h24, "topia_weather")
-#' dataset_hash(topia$weather$s4_h24)
+#' save_dataset(topia$weather$d365_h24_1dps, "topia_weather")
+#' dataset_hash(topia$weather$d365_h24_1dps)
 #' load_dataset("topia_weather")
 #'
 #' # or store the CALL that makes it -- `fun` is a namespaced name, and the

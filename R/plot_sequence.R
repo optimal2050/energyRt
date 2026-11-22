@@ -374,12 +374,12 @@ autoplot.by_sample <- function(object, type = c("coverage", "wall",
          "this calendar has: ", paste(tfs, collapse = ", "),
          ". Use type = 'coverage' instead.", call. = FALSE)
   }
-  # the day column is read as the installed timescales writes it, which is
-  # also how its wall layout names the day cells; only the leaf names need
-  # locating (a `timeslice` column, or the finest timeframe column)
+  # the day column holds the day of each row, which is also how the wall
+  # layout names the day cells; the finest timeframe column names the rows
   lt <- as.data.frame(timescales::calendar_leaftable(cal))
+  leaf_tf <- intersect(tfs, names(lt))
   day_of <- as.character(lt[[day_tf]])[match(
-    as.character(cv$key), .timetable_leaves(lt, intersect(tfs, names(lt))))]
+    as.character(cv$key), as.character(lt[[leaf_tf[length(leaf_tf)]]]))]
   cv_day <- cv
   cv_day$key <- day_of
   cv_day <- cv_day[!is.na(cv_day$key), , drop = FALSE]

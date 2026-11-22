@@ -341,7 +341,7 @@
 #' \donttest{
 #' topia_elc <- topia$modules$electricity
 #' mod  <- newModel("TOPIA", data = topia_elc$repo,
-#'                  calendar = topia$modules$calendars$s4_h24,
+#'                  calendar = topia$modules$calendars$d365_h24_1dps,
 #'                  region = topia_elc$regions,
 #'                  horizon = topia$modules$horizons$BY2025_50_by10,
 #'                  discount = 0.05)
@@ -728,10 +728,12 @@ drop_scenario_run <- function(object, run, force = FALSE) {
   stopifnot(is.list(vdata), !is.null(vdata$modInp), !is.null(vdata$settings))
   # the stored settings may carry dataset refs (thinned geoscale) — a live
   # object never holds a stub
+  # (a typical-day calendar of the earlier form stays as the stored
+  # parameters were built from it)
   scen@settings <- .upgrade_calendars(.resolve_dataset_refs(
     .settings_restore(vdata$settings,
                       vdata$sourceCode_default %||% character(0)),
-    verbose = FALSE))
+    verbose = FALSE), typical = FALSE)
   scen@misc$variant <- if (nzchar(variant)) variant else NULL
   # NULL clears the key, which is correct switching from a spatial sample back
   # to the full-territory base.

@@ -42,7 +42,7 @@ REP <- G / M                              # each representative day stands for 3
 .agg_model <- function(cal, dem_df, storage = TRUE) {
   objs <- list(
       newCommodity("COA", timeframe = "ANNUAL"),
-      newCommodity("ELC", timeframe = "HOUR"),
+      newCommodity("ELC", timeframe = "DAYHOUR"),
       newSupply("SUP_COA", commodity = "COA",
                 supply = data.frame(region = "R1", cost = 5)),
       newTechnology("ECOA", input = list(comm = "COA"), output = list(comm = "ELC"),
@@ -65,7 +65,7 @@ REP <- G / M                              # each representative day stands for 3
 # calendar differs between the three models
 .agg_case <- function(kind, storage = TRUE) {
   tt <- make_timetable(struct = list(ANNUAL = "ANNUAL", DAY = .agg_day,
-                                     HOUR = .agg_hour))
+                                     DAYHOUR = .agg_hour))
   dem <- do.call(rbind, lapply(.agg_day, function(d)
     data.frame(region = "R1", timeslice = paste0(d, "_", .agg_hour),
                demand = .agg_shape)))
@@ -82,9 +82,10 @@ REP <- G / M                              # each representative day stands for 3
   # a representative slice carries the energy of the REP days it stands for
   if (identical(kind, "aggregated")) d$demand <- d$demand * REP
   mod <- .agg_model(cal, d, storage)
-  scen <- suppressMessages(interpolate_model(
+  # the coarse-calendar storage warning is what the third test is about
+  scen <- suppressWarnings(suppressMessages(interpolate_model(
     mod, paste0("AGGSTG_", kind, if (storage) "_S" else "_N"),
-    ondisk = FALSE, overwrite = TRUE))
+    ondisk = FALSE, overwrite = TRUE)))
   scen <- suppressWarnings(suppressMessages(
     solve_scenario(scen, solver = solver_options$glpk)))
   get1 <- function(v) {

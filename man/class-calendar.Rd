@@ -13,7 +13,7 @@ The \code{timetable} has one row per timeslice of the finest timeframe and one
 column per timeframe. Each timeframe column holds the name of the timeslice
 the row belongs to at that timeframe, the same names as in \code{timeframes}:
 for months above hours a row reads \code{ANNUAL = "ANNUAL"}, \code{MONTH = "m01"},
-\code{HOUR = "m01_h00"}. The finest timeframe column names the rows, so there is
+\code{DAYHOUR = "m01_h00"}. The finest timeframe column names the rows, so there is
 no separate \code{timeslice} column. \code{share} and \code{weight} follow.
 
 The label of a timeslice inside its parent (\code{h00} for \code{m01_h00}) is not
@@ -21,9 +21,22 @@ stored. It is the timeslice name without the leading part shared with the
 parent's name, and \code{tokens} records which \code{timescales} vocabulary the labels
 of a timeframe come from.
 
+Hours of the day are held under one of two timeframe names. \code{HOUR} is a
+real hour, 1/8760 of the year: it exists in a full hourly calendar
+(\code{d365_h24}) and in a sample of one (\code{d365_h24_1dps}), where each kept hour
+keeps that share, \code{weight} says how many hours it stands for and
+\code{year_fraction} is below 1. \code{DAYHOUR} is the hour of a typical day, under a
+season, a month, a weekday or a week (\code{s4_h24}): a coarse timeframe whose
+members carry the share of the whole block of hours they stand for, with
+weight 1 and \code{year_fraction} 1. See \code{\link[=newCalendar]{newCalendar()}}.
+
+A sampled calendar records the calendar it was drawn from in
+\code{misc$sample_of}: the \code{name} and \code{id} of the source, and the source \code{calendar}
+itself only when it is not one of the shipped \link{calendars}.
+
 A calendar saved by an earlier version, with labels in the timeframe columns
-and a \code{timeslice} column, is brought to this form by
-\code{\link[=upgrade_model_calendar]{upgrade_model_calendar()}}.
+and a \code{timeslice} column, or with the hours of a typical day under \code{HOUR},
+is brought to this form by \code{\link[=upgrade_model_calendar]{upgrade_model_calendar()}}.
 }
 \section{Slots}{
 

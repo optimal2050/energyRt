@@ -4,7 +4,9 @@
 # timetable's rows; regular calendars come out as before.
 # =========================================================================== #
 
-# three months of 31, 28 and 31 days, two 12-hour slices a day
+# three months of 31, 28 and 31 days, two half-day slices a day. The ninety
+# days are given the whole year, so a slice is a block of hours and its
+# timeframe is DAYHOUR, not HOUR.
 .irr_timetable <- function() {
   days <- c(m01 = 31, m02 = 28, m03 = 31)
   mon <- rep(names(days), days)
@@ -13,9 +15,9 @@
     ANNUAL = "ANNUAL",
     MONTH = rep(mon, each = 2),
     YDAY = rep(yday, each = 2),
-    HOUR = rep(c("h00", "h12"), length(yday))
+    DAYHOUR = rep(c("h00", "h12"), length(yday))
   )
-  tt$timeslice <- paste(tt$YDAY, tt$HOUR, sep = "_")
+  tt$timeslice <- paste(tt$YDAY, tt$DAYHOUR, sep = "_")
   tt$share <- 1 / nrow(tt)
   tt
 }
@@ -23,11 +25,11 @@
 test_that("an irregular calendar has the right structure", {
   cal <- suppressMessages(newCalendar(name = "irr", timetable = .irr_timetable()))
   expect_identical(lengths(cal@timeframes),
-                   c(ANNUAL = 1L, MONTH = 3L, YDAY = 90L, HOUR = 180L))
+                   c(ANNUAL = 1L, MONTH = 3L, YDAY = 90L, DAYHOUR = 180L))
   # names: the shortest unique label; leaves keep the given timeslice names
   expect_identical(cal@timeframes$MONTH, c("m01", "m02", "m03"))
   expect_identical(cal@timeframes$YDAY[1:2], c("d001", "d002"))
-  expect_identical(cal@timeframes$HOUR[1:2], c("d001_h00", "d001_h12"))
+  expect_identical(cal@timeframes$DAYHOUR[1:2], c("d001_h00", "d001_h12"))
   # shares follow the days, weights do not depend on the number of children
   ss <- as.data.frame(cal@timeslice_share)
   sh <- setNames(ss$share, ss$timeslice)
@@ -38,7 +40,7 @@ test_that("an irregular calendar has the right structure", {
   expect_identical(as.vector(table(fam$parent[fam$child %in% cal@timeframes$YDAY])),
                    c(31L, 28L, 31L))
   anc <- as.data.frame(cal@timeslice_ancestry)
-  expect_equal(sum(anc$parent == "m02" & anc$child %in% cal@timeframes$HOUR), 56)
+  expect_equal(sum(anc$parent == "m02" & anc$child %in% cal@timeframes$DAYHOUR), 56)
   expect_equal(sum(anc$parent == "ANNUAL"), 3 + 90 + 180)
   # cycles close within each parent; the year runs through the months
   nx <- as.data.frame(cal@next_in_timeframe)
@@ -77,7 +79,7 @@ test_that("a ragged sample keeps the full calendar's names", {
   # an uneven pick across days and months
   pick <- c("d001_h00", "d001_h12", "d002_h12", "d032_h00", "d033_h12")
   sc <- sample_calendar(cal, pick)
-  expect_identical(sc@timeframes$HOUR, pick)
+  expect_identical(sc@timeframes$DAYHOUR, pick)
   expect_identical(sc@timeframes$YDAY, c("d001", "d002", "d032", "d033"))
   expect_identical(sc@timeframes$MONTH, c("m01", "m02"))
   fam <- as.data.frame(sc@timeslice_family)
@@ -87,12 +89,11 @@ test_that("a ragged sample keeps the full calendar's names", {
 test_that("a timetable out of time order is refused", {
   tt <- .irr_timetable()
   tt <- tt[c(2, 1, 3:nrow(tt)), ]
-  # accepted, not silent: the fixture's shares carry the repetition, so
-  # `.warn_representative_share()` fires. This block is about chronology.
+  # two rows of one day swapped keep every timeslice contiguous
   expect_no_error(suppressWarnings(suppressMessages(
     newCalendar(name = "ok", timetable = tt))))
   tt <- .irr_timetable()
-  tt <- tt[order(tt$HOUR, seq_len(nrow(tt))), ]
+  tt <- tt[order(tt$DAYHOUR, seq_len(nrow(tt))), ]
   expect_error(suppressMessages(newCalendar(name = "bad", timetable = tt)),
                "chronology")
 })
@@ -113,7 +114,7 @@ test_that("a monthly commodity balances over months of 28-31 days", {
     "IRR", region = "R1", calendar = cal, horizon = newHorizon(2025),
     repo = newRepository(
       "r",
-      newCommodity("ELC", timeframe = "HOUR"),
+      newCommodity("ELC", timeframe = "DAYHOUR"),
       newCommodity("GAS", timeframe = "ANNUAL"),
       newCommodity("WAT", timeframe = "MONTH"),
       newSupply("SUP_GAS", commodity = "GAS", supply = data.frame(cost = 30)),

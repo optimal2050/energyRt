@@ -2,7 +2,7 @@
 ## Build the packaged `topia_modules` -- a kit of energyRt building blocks and
 ## scenario levers for the TOPIA teaching model, mirroring the structure of
 ## IDEEA::ideea_modules. Region layouts (R1/R3/R7/R11) are assembled on the
-## base `s4_h24` calendar by the local `build_topia()` below (the same
+## sampled `d365_h24_1dps` calendar by the local `build_topia()` below (the same
 ## explicit steps the "TOPIA I: building the model" vignette walks through).
 ##
 ## Naming conventions (see the vignette's "Conventions" section):
@@ -37,11 +37,11 @@ res_share_lever <- function(years, growth, annual_demand, nreg,
 # energyRt ships GENERIC calendars only (data-raw/calendars.R); the symmetric
 # unit calendars below are TOPIA's and travel with the model.
 #
-# TOPIA runs on TWO calendars: `s4_h24`, which the kits and the shipped model
-# use, and `d365_h24`, which the measured sample profiles are served at. The
-# stylised `topia_seasons` was retired --
-# it had no HOUR level, and `ELC` is declared at `HOUR`, so nothing could run
-# on it -- and `m12_h24` left with it, hourly-capable but unused.
+# TOPIA runs on TWO calendars: `d365_h24`, the hourly year the measured
+# profiles are served at and the shipped model is built on, and its sample
+# `d365_h24_1dps` (one day per season), which the region kits use. Both hold
+# real hours at `HOUR`, where `ELC` is declared; a typical-day calendar
+# (`s4_h24`, timeframe `DAYHOUR`) is coarse and does not size storage.
 #
 # Every share is a power of 1/4, so weights are exactly 4 (and 16) and the unit
 # kits' objectives come out as small integers. No catalog entry can serve this:
@@ -131,7 +131,7 @@ topia_calendars <- c(calendars, unit_calendars)
                       R04.FL = 0.5)
 
 build_topia <- function(regions = .topia_regions[1:3],
-                         calendar = "s4_h24",
+                         calendar = "d365_h24_1dps",
                          annual_demand = 100,
                          years = c(2025, 2030, 2040, 2050),
                          demand_growth = c(1, 1.1, 1.3, 1.5)) {
@@ -276,10 +276,8 @@ build_topia <- function(regions = .topia_regions[1:3],
   # ---- demand ----
   # `demand` is the energy IN the slice, and a slice recurs `weight` times a
   # year, so the annual total is sum(demand * weight) -- not sum(demand).
-  # Normalising by sum(w) alone was right only while every shipped calendar
-  # had weight 1; a representative design (s4_h24, m12_h24) now carries the
-  # repetition there, and dividing by the unweighted sum would inflate the
-  # year by that factor.
+  # On a sampled calendar the weight carries the repetition, and dividing by
+  # the unweighted sum would inflate the year by that factor.
   share <- as.data.frame(cal@timeslice_share)[, c("timeslice", "share", "weight")]
   d0 <- merge(prof$demand, share, by = "timeslice"); d0$w <- d0$load * d0$share
   dem_rows <- do.call(rbind, lapply(seq_along(years), function(i) {
@@ -768,14 +766,15 @@ topia_modules <- list(
                "scenario levers (CO2_CAP, CT_CO2, EARLY_RET, GREEN_H2) --",
                "tangled from the TOPIA I vignette, which is its only authoring",
                "site. `build_topia()` cuts smaller cases out of it.",
-               "`$calendars` holds the two calendars it runs on and",
+               "`$calendars` holds the hourly calendar it runs on and a",
+               "sample of it (one day per season), and",
                "`$horizons` the two horizons; `$unit` holds the all-unit-input",
                "models with hand-checkable integer objectives. Mirrors",
                "IDEEA::ideea_modules."),
   # the two calendars TOPIA runs on, and nothing else: `d365_h24` because the
-  # measured weather is hourly and is served at no other resolution, `s4_h24`
-  # as the small simulated stand-in.
-  calendars = calendars[c("s4_h24", "d365_h24")],
+  # measured weather is hourly, and `d365_h24_1dps`, its sample of one day per
+  # season, as the small case. The sample records `d365_h24` as its source.
+  calendars = calendars[c("d365_h24_1dps", "d365_h24")],
   horizons  = list(BY2025_50_by10 = horizon_BY2025_50_by10,
                    BY2025         = horizon_BY2025),
   # Keyed `R<n>` for an n-region layout. `R12` covers the whole map; the
@@ -785,10 +784,10 @@ topia_modules <- list(
   # first `SW` region. (The kit KEYS stay `R<n>` -- they name a size, not a
   # region.)
   electricity = list(
-    R1  = build_topia(.topia_regions[1],     calendar = "s4_h24"),
-    R3  = build_topia(.topia_regions[1:3],   calendar = "s4_h24"),
-    R7  = build_topia(.topia_regions[1:7],   calendar = "s4_h24"),
-    R12 = build_topia(.topia_regions[1:12],  calendar = "s4_h24")
+    R1  = build_topia(.topia_regions[1],     calendar = "d365_h24_1dps"),
+    R3  = build_topia(.topia_regions[1:3],   calendar = "d365_h24_1dps"),
+    R7  = build_topia(.topia_regions[1:7],   calendar = "d365_h24_1dps"),
+    R12 = build_topia(.topia_regions[1:12],  calendar = "d365_h24_1dps")
   ),
   # Unit kits: `U<n>` layouts on the symmetric unit calendar; use with
   # `$horizons$BY2025` and `discount = 0` so the objective stays an integer.

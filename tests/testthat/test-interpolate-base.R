@@ -244,7 +244,7 @@ test_that("a bound declared per region and one for all regions both bind", {
     horizon = newHorizon(2020:2030, intervals = 5), calendar = calendars$s4_h24,
     repo = newRepository("r",
       newCommodity("COA", timeframe = "ANNUAL"),
-      newCommodity("ELC", timeframe = "HOUR"),
+      newCommodity("ELC", timeframe = "DAYHOUR"),
       newSupply("SUP_COA", commodity = "COA",
                 supply = data.frame(region = regions, cost = 5)),
       newTechnology("ECOA", input = list(comm = "COA"), output = list(comm = "ELC"),

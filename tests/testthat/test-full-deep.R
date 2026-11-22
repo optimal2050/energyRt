@@ -35,7 +35,7 @@ test_that("TOPIA R3 solves to the golden objective on julia/HiGHS", {
   skip_if_tier_below("full")
   skip_if_no_julia_highs()
   g <- skip_if_no_golden("topia", "base_R3")
-  mod <- ut_build(layout = "R3", calendar = "s4_h24")
+  mod <- ut_build(layout = "R3", calendar = "d365_h24_1dps")
   scen <- suppressMessages(suppressWarnings(
     solve_model(mod, name = "full_R3_julia",
                 solver = solver_options$julia_highs,

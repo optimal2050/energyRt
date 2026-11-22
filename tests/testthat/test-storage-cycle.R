@@ -254,9 +254,11 @@ test_that("sample_calendar records the chronology it sampled", {
   smp <- sample_calendar(cal, grep("^(AUT|SUM)", cal@timetable[[cal@default_timeframe]],
                                    value = TRUE), name = "two")
   expect_equal(smp@misc$sample_of$name, "sg_cal")
+  # the source calendar itself is kept, and its successor relation with it
+  src <- smp@misc$sample_of$calendar
+  expect_identical(src, cal)
   expect_equal(.sg_pairs(cal, "next_in_year"),
-               paste(smp@misc$sample_of$next_in_year$timeslice,
-                     smp@misc$sample_of$next_in_year$timeslicep))
+               paste(src@next_in_year$timeslice, src@next_in_year$timeslicep))
   # a sample of a sample keeps the DEEPEST reference: the intermediate already
   # has gaps of its own, and judging against it would call them contiguous
   # (three seasons first, since a sample keeps >= 2 members at every level)

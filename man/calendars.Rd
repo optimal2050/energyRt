@@ -15,12 +15,14 @@ day-proportional seasons and a uniform 12/8/4 split (12 timeslices).}
 \item{q4}{Calendar quarters \code{Q1..Q4}, day-proportional (4 timeslices).}
 \item{s4}{Meteorological seasons \code{WIN/SPR/SUM/FAL} in calendar order,
 day-proportional 90/92/92/91 shares (4 timeslices).}
-\item{s4_h24}{Seasons x 24 hours (96 timeslices) -- the TOPIA base
-calendar.}
-\item{m12_h24}{Months x 24 hours (288 timeslices) -- the
-higher-resolution TOPIA option.}
-\item{wd7_h24}{Weekday (\code{MON..SUN}) x 24 hours (168 timeslices).}
-\item{w52_h24}{Week (\code{w01..w52}) x 24 hours (1248 timeslices).}
+\item{s4_h24}{COARSE: a typical day per season, seasons x 24 hours
+(96 timeslices) at the timeframe \code{DAYHOUR}.}
+\item{m12_h24}{COARSE: a typical day per month, months x 24 hours
+(288 timeslices) at \code{DAYHOUR}.}
+\item{wd7_h24}{COARSE: weekday (\code{MON..SUN}) x 24 hours (168 timeslices)
+at \code{DAYHOUR}.}
+\item{w52_h24}{COARSE: week (\code{w01..w52}) x 24 hours (1248 timeslices)
+at \code{DAYHOUR}.}
 \item{d365}{Daily resolution, 365 days.}
 \item{d365_h24}{Full hourly year: 365 days x 24 hours (8760
 timeslices).}
@@ -37,15 +39,16 @@ commodity can balance by month.}
 \item{m12_d365_h24_1dpm}{SAMPLED: \code{m12_d365_h24} on the twelve days
 of \code{d365_h24_1dpm} (288 timeslices).}
 }
-The mainstream designs (\code{m12} .. \code{w52_h24} and the first three sampled
-entries) are generated from the \code{timescales} catalog at DATA-BUILD time
-only -- timescales is not a runtime dependency. Sampled calendars carry
-\code{year_fraction < 1} and solve partial years natively: their timetables
-are row subsets of the parent's (never rebuilt with
-\code{\link[=make_timetable]{make_timetable()}}, which would renormalise the shares) with the
-surviving \code{sum(share)} passed as \code{year_fraction}. The hourly
-\verb{d365_h24*} entries come from IDEEA. See \code{data-raw/calendars.R} for the
-generating script.
+The mainstream designs (\code{m12} .. \code{d365_h24} and the first three sampled
+entries) are generated from the \code{timescales} catalog at DATA-BUILD time.
+Sampled calendars carry \code{year_fraction < 1} and solve partial years
+natively: their timetables are row subsets of the parent's (never rebuilt
+with \code{\link[=make_timetable]{make_timetable()}}, which would renormalise the shares) with the
+surviving \code{sum(share)} passed as \code{year_fraction}. Each records the
+calendar it was drawn from in \code{misc$sample_of}, by \code{name} and \code{id}: the source is
+one of the calendars shipped here, so it is not stored with the sample.
+The record is how a gap between sampled days is located for storage. See
+\code{data-raw/calendars.R} for the generating script.
 }
 \usage{
 calendars
@@ -58,13 +61,27 @@ template for \code{\link[=newCalendar]{newCalendar()}}.
 }
 \details{
 Only GENERIC calendars are shipped. Calendars belonging to a particular
-model travel with it: the TOPIA teaching calendar is
-\code{topia$modules$calendars$s4_h24}, and the unit kits' symmetric
-calendars are \code{topia$modules$unit$calendars}.
+model travel with it: the unit kits' symmetric calendars are
+\code{topia$modules$unit$calendars}.
+
+Hours of the day come under two timeframes. \code{HOUR} is a real hour, 1/8760
+of the year: \code{d365_h24}, \code{m12_d365_h24} and their samples hold it, a
+sample with the share of one hour per timeslice, the repetition in
+\code{weight} and \code{year_fraction} below 1. \code{DAYHOUR} is the hour of a typical
+day: the four \verb{*_h24} calendars under a season, a month, a weekday or a
+week are coarse calendars, each timeslice with the share of the block of
+hours it stands for, weight 1 and \code{year_fraction} 1. Per-timeslice data on
+them covers the block, and storage is not sized correctly there (the level
+steps a block of hours at a time): hourly modelling with storage uses
+\code{d365_h24} or a sample of it. See \code{\link[=newCalendar]{newCalendar()}}.
 }
 \examples{
 names(calendars)
 plot(calendars$s4_hp3)
+# a typical-day calendar is coarse; a sample of the hourly year is not
+names(calendars$s4_h24@timeframes)
+names(calendars$d365_h24_1dps@timeframes)
+calendars$d365_h24_1dps@misc$sample_of$name
 }
 \seealso{
 \code{\link[=newCalendar]{newCalendar()}}, \code{\link[=make_timetable]{make_timetable()}}, \link{horizons}

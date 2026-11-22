@@ -10,7 +10,7 @@
 
 ws_cal <- function(name) {
   newCalendar(timetable = make_timetable(struct = list(ANNUAL = "ANNUAL", DAY = c("d1", "d2"),
-                                                       HOUR = sprintf("h%02d", 0:1))),
+                                                       DAYHOUR = sprintf("h%02d", 0:1))),
               name = paste0("cal_", name))
 }
 
@@ -18,7 +18,7 @@ ws_model <- function(name, tech, weather) {
   cal <- ws_cal(name)
   hrs <- cal@timetable[[cal@default_timeframe]]
   newModel(name = name, calendar = cal, region = "R1", horizon = newHorizon(2025), discount = 0,
-           repo = newRepository(paste0("repo_", name), newCommodity("ELC", timeframe = "HOUR"), weather, tech,
+           repo = newRepository(paste0("repo_", name), newCommodity("ELC", timeframe = "DAYHOUR"), weather, tech,
              newTechnology("GAS", output = list(comm = "ELC"), region = "R1", cap2act = 1,
                            capacity = data.frame(region = "R1", stock = 100, cap.up = 100),
                            varom = data.frame(region = "R1", varom = 50)),
@@ -26,7 +26,7 @@ ws_model <- function(name, tech, weather) {
                        demand = data.frame(region = "R1", timeslice = hrs, demand = 10))))
 }
 
-W_HOUR <- newWeather("WH", timeframe = "HOUR", region = "R1",
+W_HOUR <- newWeather("WH", timeframe = "DAYHOUR", region = "R1",
                      weather = data.frame(region = "R1", timeslice = c("d1_h00", "d1_h01", "d2_h00", "d2_h01"),
                                           wval = c(0.2, 0.9, 0.5, 0.1)))
 W_DAY <- newWeather("WD", timeframe = "DAY", region = "R1",

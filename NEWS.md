@@ -213,10 +213,9 @@ continue. Upgrading from 0.50 is not a drop-in: see *Breaking changes*.
   ```
 
   Only a sample is accepted -- one whose timeslices are a subset of the model
-  calendar's. `s4_h24` carries names of its own and a simulated stand-in with
-  no resource grades, so it would leave every clustered technology with no
-  weather row and running unbounded; it is refused, naming the slices that do
-  not match.
+  calendar's. `s4_h24` carries names of its own and no series, so it would
+  leave every clustered technology with no weather row and running unbounded;
+  it is refused, naming the slices that do not match.
 
   It authors nothing: every object it returns was declared in *TOPIA I*, which
   generates the shipped data files. With every argument at its default it
@@ -685,6 +684,20 @@ continue. Upgrading from 0.50 is not a drop-in: see *Breaking changes*.
 
 ## Breaking changes
 
+* **`HOUR` is a real hour; the hour of a typical day is `DAYHOUR`.** A timeframe named `HOUR` holds hours of 1/8760 of the year each: in a full hourly calendar (`d365_h24`, `m12_d365_h24`) and in a sample of one (`d365_h24_1dps`, `d365_h24_1dpm`, `m12_d365_h24_1dpm`), where a kept hour keeps that share, `weight` annualises and `year_fraction` is below 1. The typical-day calendars `s4_h24`, `m12_h24`, `wd7_h24` and `w52_h24` are coarse calendars: their hourly timeframe is `DAYHOUR`, each timeslice carries the share of the block of hours it stands for, every weight is 1 and `year_fraction` is 1. Calendar and timeslice names are unchanged. On these four calendars only `pTimesliceShare`, `pTimesliceWeight`, `pTimesliceAgg` and `pYearFraction` differ from the earlier form, and per-timeslice data (demand, supply bounds) covers the block of hours.
+
+* Objects on a typical-day calendar are declared at `timeframe = "DAYHOUR"`. `"HOUR"` is not read as `DAYHOUR`: `interpolate_model()` refuses it, naming the calendar's timeframes.
+
+* Storage is not sized correctly on a `DAYHOUR` calendar: the level steps a block of hours at a time, so a reservoir comes out larger by about the number of days in the block, or is not built, and ramp limits scale the same way. `interpolate_model()` warns once when a model with storage or ramp-limited technologies is built on one. Hourly modelling with storage uses `d365_h24` or a sample of it.
+
+* `newCalendar()` and `make_timetable()` refuse a timeframe named `HOUR` whose members are not real hours. With labels of an hourly token (`h00`..`h23`) it is renamed `DAYHOUR`, with a message. The former warning about a representative `share` is gone.
+
+* A sampled calendar records its source in `misc$sample_of`: the `name` and `id` of the source, and the source `calendar` itself only when it is not one of the shipped calendars (a calendar built by hand, or a shipped one changed in a way that affects results); it held the source's two successor tables. The shipped samples `m12_subset_q1`, `d365_h24_1dps`, `d365_h24_1dpm` and `m12_d365_h24_1dpm` now carry one, so a storage level on them is no longer carried between sampled days that are not adjacent: each day closes onto its own first hour, and results with storage on these calendars can move. `bridge_storage_gaps = TRUE` restores the chain. A sample that records the two tables keeps working.
+
+* `upgrade_model_calendar()` converts a stored typical-day calendar of the earlier form (hours under `HOUR`, the repetition in `weight`) to the coarse `DAYHOUR` form, with a message: a model built on the earlier form has to be rebuilt. The conversion is applied where calendars enter the package, except to the calendar of an interpolated scenario. A stored sample without a recorded source is left as it is.
+
+* **`topia` runs on `d365_h24` and its sample `d365_h24_1dps`.** `topia$modules$calendars$s4_h24` is replaced by `d365_h24_1dps`, and `topia$weather` / `topia$demand` carry a `d365_h24_1dps` table in place of the `s4_h24` one: the measured hourly series on the sample's timeslices, with the wind grades and solar mountings. The `simulated` dataset is no longer shipped; `topia_simulate()` generates it for any calendar. `topia_profiles(calendar = )` accepts `"d365_h24_1dps"` (the default) and `"d365_h24"`, and `topia_simulate()` defaults to `"d365_h24_1dps"`.
+
 * **A calendar's timetable holds timeslice names.** Each timeframe column of `calendar@timetable` now holds the name of the row's timeslice at that timeframe, the names in `@timeframes` (`MONTH = "m01"`, `HOUR = "m01_h00"`), and the `timeslice` column is gone: the finest timeframe column names the rows. Code that read `cal@timetable$timeslice` reads the finest column, `cal@timetable[[cal@default_timeframe]]`, or `cal@timeframes`. `make_timetable()` returns this layout. `newCalendar()` still accepts a table of labels per timeframe (`HOUR = "h00"`), with or without a `timeslice` column, and converts it.
 
 * `calendar@timeslices_in_frame` counts the timeslices of each timeframe and equals `lengths(cal@timeframes)`: 288 hours for `m12_h24`, where it gave 24. Reports show the same counts.
@@ -889,9 +902,8 @@ continue. Upgrading from 0.50 is not a drop-in: see *Breaking changes*.
 * **`topia`'s `EXP_H2` is bounded by a terminal.** It is declared in the five
   coastal provinces with an `exp.up` throughput each, where it was declared in
   all twelve at a bound high enough to be no bound at all.
-* `topia_profiles(calendar = )` accepts only `"s4_h24"` and `"d365_h24"`, the
-  two the shipped profiles are built for; `"m12_h24"` and `"topia_seasons"` are
-  removed.
+* `topia_profiles(calendar = )` accepts only the calendars the shipped
+  profiles are built for; `"m12_h24"` and `"topia_seasons"` are removed.
 
 ## Bug fixes
 
@@ -989,10 +1001,9 @@ continue. Upgrading from 0.50 is not a drop-in: see *Breaking changes*.
   names -- `s4_h24`, `m12_h24`, `wd7_h24`, `w52_h24` -- carried the repetition
   as a longer `share`, and `share` scales every per-timeslice bound. Storage
   built on them was oversized by that factor, while costs and annual totals
-  stayed right. The repetition is now a timeslice weight, so a model returns
-  the same capacities and objective on any of them. `newCalendar()` and
-  `interpolate_model()` warn when a leaf timeframe's timeslices are longer
-  than the unit it is named after.
+  stayed right. These calendars are coarse by design, with their hours at the
+  timeframe `DAYHOUR`, and `interpolate_model()` warns when storage is
+  modelled on one (see *Breaking changes*).
 
 * `commodity@emis$unit` and `@agg$unit` are **rates**, reported as declared.
   `getUnits()` divided both by the commodity's own unit, which was right for

@@ -49,7 +49,7 @@
 #' \donttest{
 #' topia_elc <- topia$modules$electricity
 #' mod  <- newModel("TOPIA", data = topia_elc$repo,
-#'                  calendar = topia$modules$calendars$s4_h24,
+#'                  calendar = topia$modules$calendars$d365_h24_1dps,
 #'                  region = topia_elc$regions,
 #'                  horizon = topia$modules$horizons$BY2025_50_by10,
 #'                  discount = 0.05)

@@ -33,6 +33,8 @@ rebuild_calendar <- function(cal) {
     utc_offset_minutes = energyRt:::.utc_offset(cal),
     name          = if (length(cal@name)) cal@name else "",
     desc          = if (length(cal@desc)) cal@desc else "",
+    # carries the source a sample records
+    misc          = cal@misc,
     tokens        = energyRt:::.calendar_tokens(cal)
   )
 }
@@ -110,34 +112,36 @@ for (.y in c(2020, 2030, 2040, 2050, 2060, 2070)) {
 rm(.y, .n)
 
 # ── 2b. Mainstream calendars imported from the timescales catalog ────────────
-# Built AT DATA-BUILD TIME only (data-raw/ is Rbuildignored), so timescales is
-# never a runtime dependency; it sits in Suggests purely to document the
-# relationship. The bridge follows the canonical contract (timescales
-# tests/testthat/test-regressions.R): leaftable + ANNUAL root, timeframes
-# coarsest-first, then `timeslice` where the leaftable has one, then `share`
-# LAST; year_fraction = the leaftable's surviving sum(share). The leaftable is
-# taken in whichever layout the installed timescales writes -- labels per
-# timeframe plus `timeslice`, or timeslice names per timeframe -- since
-# newCalendar() reads both and stores the second. Rows are reordered CHRONOLOGICALLY
-# (member order per timeframe, coarsest-major): the timescales leaftable is
-# vocabulary-ordered -- hour-major for two-level designs -- while energyRt's
-# `next_in_year` follows row order.
+# Built AT DATA-BUILD TIME from the timescales catalog. The bridge follows the
+# canonical contract (timescales tests/testthat/test-regressions.R): the
+# leaftable plus an ANNUAL root, timeframes coarsest-first, then `share` and
+# `weight`. The leaftable holds the timeslice names of each timeframe, which is
+# the layout newCalendar() stores. Rows are reordered CHRONOLOGICALLY (member
+# order per timeframe, coarsest-major), since energyRt's `next_in_year` follows
+# row order.
+#
+# Two kinds of hourly calendar come out of the catalog, told apart by the name
+# of their hourly timeframe:
+#
+#   HOUR     a real hour, 1/8760 of the year: `d365_h24`, and the samples of
+#            it below, where a kept hour keeps that share, `weight`
+#            annualises and `year_fraction` is the surviving sum of shares.
+#   DAYHOUR  the hour of a typical day (`s4_h24`, `m12_h24`, `wd7_h24`,
+#            `w52_h24`): a coarse calendar, each member with the share of the
+#            block of hours it stands for, weight 1, `year_fraction` 1.
+#
+# In both `share` is taken from the catalog as it is and `weight` is
+# `1 / sum(share)`: 1 for a calendar that covers the year. A sample records
+# the calendar it was drawn from in `@misc$sample_of`, by name: the source is
+# shipped in this list, so the object itself is not stored with the sample.
 #
 # Vocabulary note: seasons are WIN/SPR/SUM/FAL in calendar order, with
-# DAY-PROPORTIONAL shares (90/92/92/91 days) -- the TOPIA world was
-# unified onto this vocabulary in 2026-08 (the old equal-share
-# topia_s4h24/topia_m12h24/topia_annual entries are retired). The
-# catalog's d365/d365_h24 are NOT imported: their label sets and shares
-# are identical to the entries already shipped above (pinned by the
-# stopifnot at the end of this section).
+# DAY-PROPORTIONAL shares (90/92/92/91 days).
 
 .ts_full <- c("m12", "m12a", "q4", "s4", "s4_h24", "m12_h24",
               "wd7_h24", "w52_h24",
-              # were built locally until v0.90; the catalog entries are
-              # identical in labels, shares and sums (checked below)
               "d365", "d365_h24",
-              # season x daypart: the regular twin of the retired bespoke
-              # `season_dn` and `topia_seasons`
+              # season x daypart
               "s4_hp3")
 .ts_samples <- c("m12_subset_q1", "d365_h24_1dps")
 
@@ -147,7 +151,8 @@ if (requireNamespace("timescales", quietly = TRUE)) {
   # `tokens`: the token of each timeframe, for a sample whose labels fit
   # several vocabularies; by default those the timescales calendar records,
   # and failing that the ones newCalendar() reads off the labels.
-  ts_bridge <- function(cal, name, desc = "", tokens = NULL) {
+  # `source`: the energyRt calendar a sample was drawn from.
+  ts_bridge <- function(cal, name, desc = "", tokens = NULL, source = NULL) {
     lv  <- as.data.frame(timescales::calendar_leaftable(cal))
     tfs <- timescales::calendar_timeframes(cal)
     ord <- do.call(order, lapply(tfs, function(tf) {
@@ -156,61 +161,15 @@ if (requireNamespace("timescales", quietly = TRUE)) {
     }))
     lv <- lv[ord, , drop = FALSE]
     lv$ANNUAL <- "ANNUAL"
-
-    # A REPRESENTATIVE design carries a slice that stands for several of the
-    # unit its frame is named after: `s4_h24`'s `WIN_h00` is the 00:00 hour of
-    # 90 winter days, not one 90-hour block. timescales expresses that by
-    # inflating `share` (its `weight` is just `share * 8760`, the hours the
-    # slice accounts for), and `share` is also what every per-slice bound in
-    # the LP is scaled by -- so a 90-hour `share` makes the storage chain step
-    # 90 hours at a time and the reservoir comes out 90 times too large.
-    #
-    # Split the two facts `share` conflates. The repetition belongs in
-    # `weight`, which reaches only the cost and cumulative equations:
-    #
-    #   share  = duration of ONE piece / 8760      (a real hour, for HOUR)
-    #   weight = number of pieces / year_fraction  (annualises, as the class
-    #                                               contract requires)
-    #
-    # Chronological designs have one piece per slice and are untouched.
-    nominal <- c(YEAR = 8760, QUARTER = 2190, SEASON = 2190, MONTH = 730.5,
-                 WEEK = 168, MWEEK = 168, YDAY = 24, MDAY = 24,
-                 HOUR = 1, WHOUR = 1, MINUTE = 1 / 60, SECOND = 1 / 3600)
-    leaf <- tfs[length(tfs)]
     yf <- sum(lv$share)
-    cyc <- rep(1, nrow(lv))
-    # A TYPOLOGICAL leaf (HOURTYPE, DAYTYPE, WDAY) names a kind of period, not
-    # a stretch of calendar, so its members have no length the frame implies
-    # and the repetition cannot be read off `share`. timescales declares the
-    # unit they tile -- `hp3`'s three hour types make up a YDAY -- and the
-    # parent's span divided by that unit is how many times the pattern recurs:
-    # a 90-day winter holds 90 of them. Absent the declaration the frame is
-    # left alone rather than guessed at.
-    cyc_unit <- tryCatch(summary(cal)$cycle[[leaf]], error = function(e) NULL)
-    if (!is.null(cyc_unit) && cyc_unit %in% names(nominal)) {
-      grp <- if (length(tfs) > 1L) {
-        do.call(paste, c(lapply(tfs[-length(tfs)], function(f)
-          as.character(lv[[f]])), list(sep = "
-")))
-      } else rep("", nrow(lv))
-      span <- stats::ave(lv$share, grp, FUN = sum) * 8760
-      raw <- span / nominal[[cyc_unit]]
-      if (max(raw) >= 1.5) cyc <- raw
-    } else if (leaf %in% names(nominal)) {
-      # the slice's own duration, NOT normalised by year_fraction: a sampled
-      # design keeps a real hour's share and must score 1, not 1/year_fraction
-      raw <- lv$share * 8760 / nominal[[leaf]]
-      # Calendar units are not all equal: January is 744 h against a nominal
-      # 730.5, so a chronological MONTH leaf scores 0.92-1.02. Measured, every
-      # representative design in the catalog scores 6.9 or more, so anything
-      # below 1.5 is unit irregularity rather than repetition.
-      if (max(raw) >= 1.5) cyc <- raw
+    if ("DAYHOUR" %in% tfs && is.null(source)) {
+      # a typical-day calendar covers the year
+      stopifnot(abs(yf - 1) < 1e-9)
+      yf <- 1
     }
-    lv$share <- lv$share / cyc
-    lv$weight <- cyc / yf
+    lv$weight <- 1 / yf
     tt <- data.table::as.data.table(
-      lv[, intersect(c("ANNUAL", tfs, "timeslice", "share", "weight"),
-                     names(lv))]
+      lv[, c("ANNUAL", tfs, "share", "weight")]
     )
     if (is.null(tokens)) {
       tokens <- tryCatch(as.list(summary(cal)$tokens),
@@ -221,10 +180,18 @@ if (requireNamespace("timescales", quietly = TRUE)) {
     if (is.null(ys)) ys <- list(month = 1L, day = 1L)
     uo <- smry$utc_offset_minutes
     if (is.null(uo)) uo <- 0L
-    newCalendar(name = name, desc = desc, timetable = tt,
-                year_fraction = sum(lv$share),
-                year_start = ys, utc_offset_minutes = uo,
-                tokens = tokens[intersect(names(tokens), tfs)])
+    out <- newCalendar(name = name, desc = desc, timetable = tt,
+                       year_fraction = yf,
+                       year_start = ys, utc_offset_minutes = uo,
+                       tokens = tokens[intersect(names(tokens), tfs)])
+    if (!is.null(source)) {
+      stopifnot(methods::is(source, "calendar"), yf < 1,
+                all(tt[[tfs[length(tfs)]]] %in%
+                      source@timetable[[source@default_timeframe]]))
+      out@misc$sample_of <- list(name = source@name,
+                                 id = .calendar_id(source))
+    }
+    out
   }
 
   .ts_cat <- timescales::calendar_catalog()
@@ -246,19 +213,16 @@ if (requireNamespace("timescales", quietly = TRUE)) {
   # would carry the old entries forward.
   calendars[c("s4_h24_subset_2seasons", "m12_h24_subset_4months")] <- NULL
 
-  # `s4_h24_subset_2seasons` and `m12_h24_subset_4months` are NOT shipped:
-  # now that `s4_h24` and `m12_h24` are themselves representative days with
-  # the repetition in `weight`, a seasonal cut of one is a sample of a sample,
-  # and its weight is the product of two reductions -- exactly the conflation
-  # this release removes. `m12_subset_q1` stays: `m12` is chronological, so
-  # cutting it is a plain sample.
+  # `s4_h24_subset_2seasons` and `m12_h24_subset_4months` are NOT shipped.
+  # `m12_subset_q1` stays as the sample of a coarse calendar.
   calendars[["m12_subset_q1"]] <- ts_bridge(
     timescales::filter_calendar(timescales::calendar("m12"),
                                 "MONTH", c("m01", "m02", "m03")),
     name = "m12_subset_q1",
     desc = paste0("m12 sampled to Jan-Mar; year_fraction = 90/365 ",
                   "(timescales ", .ts_ver, ")"),
-    tokens = calendars[["m12"]]@tokens
+    tokens = calendars[["m12"]]@tokens,
+    source = calendars[["m12"]]
   )
 
   calendars[["d365_h24_1dps"]] <- ts_bridge(
@@ -268,7 +232,8 @@ if (requireNamespace("timescales", quietly = TRUE)) {
     desc = paste0("d365_h24 sampled to one day per season (d015/d105/",
                   "d196/d288); year_fraction = the four days' share ",
                   "(timescales ", .ts_ver, ")"),
-    tokens = calendars[["d365_h24"]]@tokens
+    tokens = calendars[["d365_h24"]]@tokens,
+    source = calendars[["d365_h24"]]
   )
 
   # Non-collision pins for the SKIPPED catalog ids: the shipped d365 /
@@ -317,7 +282,8 @@ if (requireNamespace("timescales", quietly = TRUE)) {
                   paste(.days_1dpm, collapse = "/"),
                   "); year_fraction = the twelve days' share (timescales ",
                   as.character(utils::packageVersion("timescales")), ")"),
-    tokens = calendars[["d365_h24"]]@tokens
+    tokens = calendars[["d365_h24"]]@tokens,
+    source = calendars[["d365_h24"]]
   )
 }
 
@@ -351,6 +317,8 @@ if (!is.null(calendars[["d365_h24"]])) {
       year_fraction = sum(.st$share),
       tokens = calendars[["m12_d365_h24"]]@tokens
     )
+    calendars[["m12_d365_h24_1dpm"]]@misc$sample_of <- list(
+      name = "m12_d365_h24", id = .calendar_id(calendars[["m12_d365_h24"]]))
   }
 }
 
@@ -361,6 +329,31 @@ stopifnot(
   all(vapply(horizons,  methods::is, logical(1), class2 = "horizon"))
 )
 invisible(lapply(calendars, validObject))
+
+# HOUR is a real hour and DAYHOUR a block of them; a sample records the name
+# of its source, a calendar of this list that covers the year and holds the
+# sample's timeslices
+.typical <- c("s4_h24", "m12_h24", "wd7_h24", "w52_h24")
+stopifnot(
+  all(vapply(calendars[.typical], function(x) {
+    identical(x@default_timeframe, "DAYHOUR") && x@year_fraction == 1 &&
+      all(x@timetable$weight == 1) && !"HOUR" %in% names(x@timeframes)
+  }, logical(1))),
+  all(vapply(calendars, function(x) {
+    !"HOUR" %in% names(x@timeframes) ||
+      isTRUE(all.equal(range(x@timetable$share) * 8760, c(1, 1)))
+  }, logical(1))),
+  all(vapply(calendars, function(x) {
+    if (x@year_fraction > 1 - 1e-9) return(is.null(x@misc$sample_of))
+    rec <- x@misc$sample_of
+    src <- calendars[[rec$name]]
+    identical(names(rec), c("name", "id")) && methods::is(src, "calendar") &&
+      identical(rec$id, .calendar_id(src)) &&
+      src@year_fraction > 1 - 1e-9 &&
+      all(x@timetable[[x@default_timeframe]] %in%
+            src@timetable[[src@default_timeframe]])
+  }, logical(1)))
+)
 invisible(lapply(horizons,  validObject))
 
 message("calendars: ", paste(names(calendars), collapse = ", "))

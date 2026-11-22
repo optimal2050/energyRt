@@ -213,7 +213,7 @@
 #' \donttest{
 #' topia_elc <- topia$modules$electricity
 #' mod <- newModel("TOPIA", data = topia_elc$repo,
-#'                 calendar = topia$modules$calendars$s4_h24,
+#'                 calendar = topia$modules$calendars$d365_h24_1dps,
 #'                 region = topia_elc$regions,
 #'                 horizon = topia$modules$horizons$BY2025_50_by10,
 #'                 discount = 0.05)
@@ -1091,12 +1091,10 @@ interpolate_model <- function(object, name = NULL, ..., base = NULL,
            "Rebuild it with newCalendar() (or reload the shipped ",
            "`calendars` catalog) before interpolating.")
     }
-    # Re-checked here, not only at construction: a calendar can be built in
-    # one session and interpolated in another, and the bias it carries is
-    # silent in every number except the ones that hold state across
-    # timeslices.
-    .warn_representative_share(.cal@timetable, name = .cal@name,
-                               where = "interpolate_model()")
+    # A coarse hourly calendar (timeframe DAYHOUR) under a model that carries
+    # state between timeslices: storage and ramp limits step a block of
+    # hours at a time there.
+    .warn_dayhour_state(scen)
   }
   scen@modInp@sets$timeslice <- scen@settings@calendar@timeslice_share$timeslice
 
@@ -2902,7 +2900,7 @@ interpolate_numpar <- function(
 #' \donttest{
 #' topia_elc <- topia$modules$electricity
 #' mod  <- newModel("TOPIA", data = topia_elc$repo,
-#'                  calendar = topia$modules$calendars$s4_h24,
+#'                  calendar = topia$modules$calendars$d365_h24_1dps,
 #'                  region = topia_elc$regions,
 #'                  horizon = topia$modules$horizons$BY2025_50_by10,
 #'                  discount = 0.05)
@@ -3048,7 +3046,7 @@ trim_parameters <- function(object, verbose = isVerbose(2)) {
 #' \donttest{
 #' topia_elc <- topia$modules$electricity
 #' mod  <- newModel("TOPIA", data = topia_elc$repo,
-#'                  calendar = topia$modules$calendars$s4_h24,
+#'                  calendar = topia$modules$calendars$d365_h24_1dps,
 #'                  region = topia_elc$regions,
 #'                  horizon = topia$modules$horizons$BY2025_50_by10,
 #'                  discount = 0.05)
@@ -3984,7 +3982,7 @@ map_comm_geoframe <- function(scen, comm = NULL) {
 #' \donttest{
 #' topia_elc <- topia$modules$electricity
 #' mod  <- newModel("TOPIA", data = topia_elc$repo,
-#'                  calendar = topia$modules$calendars$s4_h24,
+#'                  calendar = topia$modules$calendars$d365_h24_1dps,
 #'                  region = topia_elc$regions,
 #'                  horizon = topia$modules$horizons$BY2025_50_by10,
 #'                  discount = 0.05)
@@ -4183,7 +4181,7 @@ get_process_timeframe <- function(object, process = NULL,
 #' \donttest{
 #' topia_elc <- topia$modules$electricity
 #' mod  <- newModel("TOPIA", data = topia_elc$repo,
-#'                  calendar = topia$modules$calendars$s4_h24,
+#'                  calendar = topia$modules$calendars$d365_h24_1dps,
 #'                  region = topia_elc$regions,
 #'                  horizon = topia$modules$horizons$BY2025_50_by10,
 #'                  discount = 0.05)
@@ -4240,7 +4238,7 @@ get_process_class <- function(object, process = NULL, classes = NULL) {
 #' \donttest{
 #' topia_elc <- topia$modules$electricity
 #' mod  <- newModel("TOPIA", data = topia_elc$repo,
-#'                  calendar = topia$modules$calendars$s4_h24,
+#'                  calendar = topia$modules$calendars$d365_h24_1dps,
 #'                  region = topia_elc$regions,
 #'                  horizon = topia$modules$horizons$BY2025_50_by10,
 #'                  discount = 0.05)
@@ -4326,7 +4324,7 @@ get_process_inputs <- function(object, process = NULL, classes = NULL) {
 #' \donttest{
 #' topia_elc <- topia$modules$electricity
 #' mod  <- newModel("TOPIA", data = topia_elc$repo,
-#'                  calendar = topia$modules$calendars$s4_h24,
+#'                  calendar = topia$modules$calendars$d365_h24_1dps,
 #'                  region = topia_elc$regions,
 #'                  horizon = topia$modules$horizons$BY2025_50_by10,
 #'                  discount = 0.05)
@@ -4452,7 +4450,7 @@ get_process_outputs <- function(object, process = NULL, classes = NULL) {
 #' \donttest{
 #' topia_elc <- topia$modules$electricity
 #' mod  <- newModel("TOPIA", data = topia_elc$repo,
-#'                  calendar = topia$modules$calendars$s4_h24,
+#'                  calendar = topia$modules$calendars$d365_h24_1dps,
 #'                  region = topia_elc$regions,
 #'                  horizon = topia$modules$horizons$BY2025_50_by10,
 #'                  discount = 0.05)
@@ -4512,7 +4510,7 @@ get_process_aux <- function(object, process = NULL, classes = NULL) {
 #' \donttest{
 #' topia_elc <- topia$modules$electricity
 #' mod  <- newModel("TOPIA", data = topia_elc$repo,
-#'                  calendar = topia$modules$calendars$s4_h24,
+#'                  calendar = topia$modules$calendars$d365_h24_1dps,
 #'                  region = topia_elc$regions,
 #'                  horizon = topia$modules$horizons$BY2025_50_by10,
 #'                  discount = 0.05)
@@ -4556,7 +4554,7 @@ get_process_stored <- function(object, process = NULL, classes = NULL) {
 #' \donttest{
 #' topia_elc <- topia$modules$electricity
 #' mod  <- newModel("TOPIA", data = topia_elc$repo,
-#'                  calendar = topia$modules$calendars$s4_h24,
+#'                  calendar = topia$modules$calendars$d365_h24_1dps,
 #'                  region = topia_elc$regions,
 #'                  horizon = topia$modules$horizons$BY2025_50_by10,
 #'                  discount = 0.05)
@@ -4688,7 +4686,7 @@ nl2df <- named_list_to_df
 #' \donttest{
 #' topia_elc <- topia$modules$electricity
 #' mod  <- newModel("TOPIA", data = topia_elc$repo,
-#'                  calendar = topia$modules$calendars$s4_h24,
+#'                  calendar = topia$modules$calendars$d365_h24_1dps,
 #'                  region = topia_elc$regions,
 #'                  horizon = topia$modules$horizons$BY2025_50_by10,
 #'                  discount = 0.05)
@@ -4894,7 +4892,7 @@ get_process_region <- function(object, process = NULL, classes = NULL,
 #' \donttest{
 #' topia_elc <- topia$modules$electricity
 #' mod  <- newModel("TOPIA", data = topia_elc$repo,
-#'                  calendar = topia$modules$calendars$s4_h24,
+#'                  calendar = topia$modules$calendars$d365_h24_1dps,
 #'                  region = topia_elc$regions,
 #'                  horizon = topia$modules$horizons$BY2025_50_by10,
 #'                  discount = 0.05)

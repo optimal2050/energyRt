@@ -94,7 +94,7 @@ test_that("the TOPIA model interpolates with every rule verified against its tab
   pr_local_model()
   unlink(pr_root(), recursive = TRUE)
   scen <- withr::with_options(list(energyRt.map_rules = TRUE, energyRt.map_rules_verify = TRUE),
-    suppressMessages(suppressWarnings(interpolate_model(ut_build("R1", "s4_h24"), name = "mr_topia",
+    suppressMessages(suppressWarnings(interpolate_model(ut_build("R1", "d365_h24_1dps"), name = "mr_topia",
                                                         path = pr_root("scenarios", "mr_topia")))))
   expect_true(all(mr_maps %in% .rule_params(scen)))
   for (nm in mr_maps) expect_equal(nrow(scen@modInp@parameters[[nm]]@data), 0L, info = nm)
@@ -147,7 +147,7 @@ test_that("the availability-factor maps decided per cell equal the hourly build"
                   invcost = list(invcost = 3000), olife = list(olife = 40), cap2act = 1),
     newDemand("DEM", commodity = "ELC", demand = data.frame(timeslice = pr_slices, demand = 10)))
   cal <- newCalendar(timetable = make_timetable(struct = list(ANNUAL = "ANNUAL", SL = pr_slices)), name = "prc")
-  models <- list(topia = ut_build("R1", "s4_h24"),
+  models <- list(topia = ut_build("R1", "d365_h24_1dps"),
                  part = newModel("mrc", region = "R1", discount = 0, calendar = cal, horizon = newHorizon(2025), repo = repo))
   for (nm in names(models)) {
     cells <- withr::with_options(list(energyRt.map_rules = TRUE, energyRt.map_rules_verify = FALSE),

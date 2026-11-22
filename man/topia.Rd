@@ -25,14 +25,15 @@ spatial dimension, so a geoframe of that name would make
 \code{geoscales::geoscale_labels(gs)}; zones and the nation have none.}
 \item{weather}{solar / wind / hydro capacity factors for the two
 calendars TOPIA runs on: a list with one table per calendar,
-\code{topia$weather$s4_h24} and \code{topia$weather$d365_h24}. Columns \code{dataset},
-\code{resource} (\code{WSOL}/\code{WWIN}/\code{WHYD}), \code{region}, \code{cluster} (the resource
-grade, \code{NA} where ungraded), \code{timeslice} and \code{wval} (capacity factor,
-0-1). \code{timeslice} holds the labels of the table's calendar and \code{region}
-the province codes. \code{sample} carries the graded hourly series on \code{d365_h24} --
-wind in \code{HI}/\code{MD}/\code{LO}, solar in \code{FL}/\code{TH} -- and \code{simulated} the small
-stand-in on \code{s4_h24}, whose \code{cluster} is \code{NA} throughout. A clustered
-technology therefore has no weather rows on \code{s4_h24}.}
+\code{topia$weather$d365_h24} and \code{topia$weather$d365_h24_1dps}. Columns
+\code{dataset}, \code{resource} (\code{WSOL}/\code{WWIN}/\code{WHYD}), \code{region}, \code{cluster} (the
+resource grade, \code{NA} where ungraded), \code{timeslice} and \code{wval} (capacity
+factor, 0-1). \code{timeslice} holds the labels of the table's calendar and
+\code{region} the province codes. The one dataset, \code{sample}, is the measured
+graded hourly series on \code{d365_h24} -- wind in \code{HI}/\code{MD}/\code{LO}, solar in
+\code{FL}/\code{TH}. The \code{d365_h24_1dps} table holds the rows of the hourly one
+on the timeslices of that sample (one day per season), so it carries
+the same grades.}
 \item{demand}{relative electricity-load shapes by province and timeslice,
 one table per calendar as in \code{weather}. Columns \code{dataset}, \code{region},
 \code{timeslice} and \code{load} (relative, mean ~1); scale by a province's annual
@@ -70,11 +71,11 @@ the \code{topia-use} vignette).
 \describe{
 \item{info}{a description string.}
 \item{calendars}{the two calendars TOPIA runs on: \code{d365_h24} (365 days x
-24 hours, 9,126 timeslices), which is the only one carrying the measured
-graded weather, and \code{s4_h24} (4 seasons x 24 hours, 96), the small
-simulated stand-in. Samples of the hourly calendar --
-\code{d365_h24_1dpm} (301) and \code{d365_h24_1dps} (101) -- live in
-\link{calendars} and keep \code{d365_h24}'s timeslice names, so the measured
+24 hours, 9,126 timeslices), the hourly year of the measured graded
+weather, and \code{d365_h24_1dps} (101), its sample of one day per season,
+which records \code{d365_h24} as its source. Both hold real hours at the
+timeframe \code{HOUR}. Another sample, \code{d365_h24_1dpm} (301), lives in
+\link{calendars}; samples keep \code{d365_h24}'s timeslice names, so the measured
 grades survive being filtered onto them. The symmetric unit calendars
 (\code{unit_s4}, 4 equal seasons; \code{unit_s4h4}, 4x4) ship beside the unit
 kits under \verb{$unit$calendars}, not here.}
@@ -120,7 +121,7 @@ bridging) to 10. The arithmetic is written out in
 names(topia)
 names(topia$geoscales)
 names(topia$weather)
-head(topia$weather$s4_h24)
+head(topia$weather$d365_h24_1dps)
 topia$stock
 
 \dontrun{
@@ -130,7 +131,7 @@ plot_geoscale(gs, type = "map")
 
 um <- topia$modules$electricity
 mod <- newModel("TOPIA", data = um$repo,
-                calendar = topia$modules$calendars$s4_h24,
+                calendar = topia$modules$calendars$d365_h24_1dps,
                 region = um$regions,
                 horizon = topia$modules$horizons$BY2025_50_by10,
                 discount = 0.05)

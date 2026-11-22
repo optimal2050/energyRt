@@ -33,7 +33,17 @@ on part of the calendar rather than all of it.
 A sample keeps the parent's timeslice NAMES, its timeframe levels and its
 \code{share} per slice. Only membership and \code{weight} change, so a model keyed on
 the parent's labels still matches, and \code{sum(share * weight)} is 1 per level
-as in any calendar.
+as in any calendar. A sample of an hourly calendar keeps \code{HOUR} at one hour
+per timeslice, which is what storage and ramp limits need.
+
+The sample records its source in \code{misc$sample_of}: the \code{name} and \code{id} of
+the source, and the source \code{calendar} itself only when it is not one of the
+shipped \link{calendars} (a calendar built by hand, or a shipped one that was
+changed in its timeframes, shares, weights or successor relations). A
+sample of a sample records the first source, the calendar that covers the
+year. \code{\link[=interpolate_model]{interpolate_model()}} reads the source's chronology to find where
+the sample leaves a gap, so that a storage level is not carried across
+one.
 
 At least two members must survive at every level below the year. Dropping a
 level instead re-derives the leaf names -- \code{WIN_h00} becomes \code{h00} -- after
@@ -57,6 +67,12 @@ smp <- sample_calendar(cal, grep("^(WIN|SUM)", cal@timeslice_share$timeslice,
 smp@year_fraction
 # share is the parent's; weight annualises
 head(smp@timeslice_share, 3)
+
+# two days of the hourly year: each hour keeps the share of one hour
+hourly <- calendars$d365_h24
+days <- sample_calendar(hourly, grep("^d(015|196)_", hourly@timeframes$HOUR,
+                                     value = TRUE), name = "two_days")
+days@misc$sample_of$name
 }
 \seealso{
 \code{\link[=calendar_samples]{calendar_samples()}} to plan a set of draws,

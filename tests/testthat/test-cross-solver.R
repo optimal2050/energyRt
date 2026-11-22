@@ -85,7 +85,7 @@
   list(
     tm_core    = function() env$tm_core(),
     tm_weather = function() env$tm_weather(),
-    topia_R1  = function() ut_build("R1", "s4_h24"),
+    topia_R1  = function() ut_build("R1", "d365_h24_1dps"),
     # coarse-process parity, with and without groups/shares
     coarse_time  = function() .xs_coarse_time("ANNUAL", group = FALSE),
     coarse_group = function() .xs_coarse_time("ANNUAL", group = TRUE)

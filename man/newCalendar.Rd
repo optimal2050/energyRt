@@ -35,7 +35,7 @@ newCalendar(
 \item{misc}{list. Any additional data or information to store in the object.}
 
 \item{tokens}{optional named list or character vector giving the
-\code{timescales} token of timeframes, e.g. \code{c(MONTH = "m12", HOUR = "h24")}.
+\code{timescales} token of timeframes, e.g. \code{c(MONTH = "m12", DAYHOUR = "h24")}.
 By default the token of each timeframe is read off its labels: the token
 whose vocabulary equals them, else the smallest one that contains them.
 Worth giving for a sample, whose labels fit several vocabularies.}
@@ -64,15 +64,44 @@ The \code{timetable} argument is accepted in two layouts, and the calendar
 stores the first:
 \itemize{
 \item timeslice names: each timeframe column holds the name of the timeslice of
-the row at that timeframe (\code{MONTH = "m01"}, \code{HOUR = "m01_h00"}), and the
+the row at that timeframe (\code{MONTH = "m01"}, \code{DAYHOUR = "m01_h00"}), and the
 finest timeframe column names the rows. This is what \code{\link[=make_timetable]{make_timetable()}}
 returns and what \verb{@timetable} holds.
 \item labels: each timeframe column holds the label of the row inside its
-parent (\code{MONTH = "m01"}, \code{HOUR = "h00"}, repeated under every month), with
+parent (\code{MONTH = "m01"}, \code{DAYHOUR = "h00"}, repeated under every month), with
 an optional \code{timeslice} column naming the timeslices of the lowest level.
 The timeslice names are composed from the labels and the \code{timeslice}
 column is dropped.
 }
+}
+\section{HOUR and DAYHOUR}{
+
+A timeframe named \code{HOUR} holds real hours: each member is one hour of the
+year, share 1/8760 (1/8784 in a year of 366 days). That is the case in a
+full hourly calendar, days of the year above 24 hours, and in a sample of
+one, built with \code{\link[=sample_calendar]{sample_calendar()}} or with \code{year_fraction} below 1: a
+sampled hour keeps the share of one hour and \code{weight} annualises it.
+
+The hours of a typical day, the 24 hours under a season, a month, a weekday
+or a week, are the timeframe \code{DAYHOUR}. Such a calendar is coarse: each
+member stands for that hour on every day of its parent, its share is that
+whole block of hours (the first hour of a 90-day winter holds 90/8760),
+every weight is 1 and the calendar covers the year. Per-timeslice data on
+it (demand, supply bounds) covers the block. Anything that carries state
+from one timeslice to the next steps a block at a time, so storage is not
+sized correctly on a \code{DAYHOUR} calendar and \code{\link[=interpolate_model]{interpolate_model()}} warns
+when a model with storage or ramp limits is built on one; a sample of an
+hourly calendar serves that case.
+
+The name is stated as the name of the timeframe: the name of the list
+element in \code{\link[=make_timetable]{make_timetable()}} or of the timetable column,
+\code{make_timetable(list(SEASON = c("WIN", "SUM"), DAYHOUR = c("h00", "h12")))}.
+A timeframe named \code{HOUR} whose members are not real hours is renamed
+\code{DAYHOUR}, with a message, when its labels are those of an hourly token
+(\code{h00}..\code{h23}) or \code{tokens} gives it one; with any other labels it is
+refused, and takes the name \code{DAYHOUR} or a name that claims no length.
+Objects are declared at the timeframe the calendar holds:
+\code{newCommodity("ELC", timeframe = "DAYHOUR")} on a typical-day calendar.
 
 \describe{
 \item{ANNUAL}{character, annual, the top level of timeframes}
@@ -84,6 +113,7 @@ column is dropped.
 \item{weight}{numeric, (optional) the number of times the row recurs in the year, see \code{year_fraction}}
 }
 }
+
 \examples{
 newCalendar()
 }

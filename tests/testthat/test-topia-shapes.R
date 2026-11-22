@@ -24,7 +24,7 @@ test_that("step shape is the exact staircase on the unit calendar", {
 # models but breaks midpoint-exactness -- geometry tests get their own grid.
 .eq96 <- function() {
   make_timetable(list(SEASON = paste0("S", 1:4),
-                      HOUR = sprintf("H%02d", 1:24)))
+                      DAYHOUR = sprintf("H%02d", 1:24)))
 }
 
 test_that("sine/cosine sample slice midpoints; means are exact on equal shares", {

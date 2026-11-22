@@ -209,16 +209,16 @@ test_that("each seff coefficient is filed under its OWN role's commodity", {
   skip_if_no_solver()
   cal <- newCalendar(
     timetable = make_timetable(struct = list(
-      ANNUAL = "ANNUAL", HOUR = sprintf("h%02d", 0:5))),
+      ANNUAL = "ANNUAL", SLICE = sprintf("h%02d", 0:5))),
     name = "seff_cal")
   V <- data.frame(olife = 10L)
   mod <- newModel(
     name = "seff_roles", region = "R1", horizon = newHorizon(2020),
     discount = 0, calendar = cal,
     repo = newRepository("seff_repo",
-      newCommodity("ELC", timeframe = "HOUR"),
-      newCommodity("BAT", timeframe = "HOUR"),
-      newCommodity("KM",  timeframe = "HOUR"),
+      newCommodity("ELC", timeframe = "SLICE"),
+      newCommodity("BAT", timeframe = "SLICE"),
+      newCommodity("KM",  timeframe = "SLICE"),
       newSupply("GRID", commodity = "ELC", supply = data.frame(cost = 1)),
       newStorage("CAR",
         input    = list(comm = "ELC"),

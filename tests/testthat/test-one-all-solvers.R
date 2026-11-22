@@ -11,13 +11,13 @@ try(get_python_path(), silent = TRUE)
 h10 <- make_timetable(
   struct = list(
     ANNUAL = "ANNUAL",
-    HOUR = paste0("h", 0:9))
+    DAYHOUR = paste0("h", 0:9))
 )
 
 calendar_h10 <- newCalendar(timetable = h10, name = "h10")
 
-INP <- newCommodity("INP", timeframe = "HOUR")
-OUT <- newCommodity("OUT", timeframe = "HOUR")
+INP <- newCommodity("INP", timeframe = "DAYHOUR")
+OUT <- newCommodity("OUT", timeframe = "DAYHOUR")
 
 SUP_INP <- newSupply(
   name = "SUP_INP",

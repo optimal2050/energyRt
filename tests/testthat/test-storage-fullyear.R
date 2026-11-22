@@ -24,7 +24,7 @@
 fy_calendar <- function() {
   newCalendar(
     timetable = make_timetable(
-      struct = list(ANNUAL = "ANNUAL", DAY = c("d1", "d2"), HOUR = paste0("h", 1:4))
+      struct = list(ANNUAL = "ANNUAL", DAY = c("d1", "d2"), SLICE = paste0("h", 1:4))
     ),
     name = "fy_d2h4"
   )
@@ -43,7 +43,7 @@ fy_model <- function(fullYear = TRUE, name = "fy") {
     repo = newRepository(
       paste0("repo_", name),
       newCommodity("COA", timeframe = "ANNUAL"),
-      newCommodity("ELC", timeframe = "HOUR"),
+      newCommodity("ELC", timeframe = "SLICE"),
       newSupply("SUP_COA", commodity = "COA", supply = data.frame(cost = 1)),
       newTechnology(
         "ECHEAP", input = list(comm = "COA"), output = list(comm = "ELC"),

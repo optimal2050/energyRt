@@ -12,7 +12,7 @@
       m[[nm]] <- local({ f <- env[[nm]]; function() f() })
     }
   }
-  m$topia_R1 <- function() ut_build("R1", "s4_h24")
+  m$topia_R1 <- function() ut_build("R1", "d365_h24_1dps")
   m
 }
 

@@ -6,7 +6,13 @@
 # `fixtures/calendars-old-form.rds` holds four such objects as they were
 # shipped in `calendars`: a regular one (`m12_h24`), a typological leaf
 # (`s4_hp3`), a subset (`m12_subset_q1`) and an irregular sample
-# (`m12_d365_h24_1dpm`). The TOPIA dataset carries more of them.
+# (`m12_d365_h24_1dpm`).
+#
+# `m12_h24` there is also in the earlier typical-day form: its hours are the
+# timeframe `HOUR` at the share of one hour, with the repetition in `weight`
+# and `year_fraction` below 1. Its upgrade is two conversions, the layout and
+# then the coarse `DAYHOUR` form; the second is pinned in
+# test-calendar-dayhour.R. The stored samples carry no source and keep none.
 # =========================================================================== #
 
 cu_old <- function() {
@@ -65,21 +71,26 @@ test_that("the fixture and the TOPIA calendars are in the earlier form", {
 test_that("an upgraded calendar equals one built today, slot by slot", {
   old <- cu_old()
   for (nm in names(old)) {
-    up <- upgrade_model_calendar(old[[nm]])
+    up <- suppressMessages(upgrade_model_calendar(old[[nm]]))
     expect_s4_class(up, "calendar")
     expect_true(methods::validObject(up))
-    cu_expect_same(up, cu_fresh(old[[nm]]), nm)
+    # the typical-day calendar is also converted to the coarse form, which a
+    # rebuild from its old timetable is not
+    if (nm != "m12_h24") cu_expect_same(up, cu_fresh(old[[nm]]), nm)
     # and the shipped calendar of that name; a shipped sample records the
-    # tokens of the calendar it was drawn from, which labels cannot tell
+    # tokens of the calendar it was drawn from, which labels cannot tell, and
+    # its source, which a stored sample does not have. `desc` names the
+    # version of the catalog a calendar was built from.
     cu_expect_same(up, calendars[[nm]], paste0("shipped ", nm),
-                   skip = if (nm == "m12_d365_h24_1dpm") "tokens" else
-                     character())
+                   skip = c("desc", "misc",
+                            if (nm == "m12_d365_h24_1dpm") "tokens"))
+    expect_null(up@misc$sample_of, label = nm)
   }
 })
 
 test_that("the upgrade rewrites the timetable and nothing else", {
   old <- cu_old()
-  for (nm in names(old)) {
+  for (nm in setdiff(names(old), "m12_h24")) {
     o <- old[[nm]]
     up <- upgrade_model_calendar(o)
     to <- as.data.frame(o@timetable)
@@ -108,8 +119,14 @@ test_that("the upgrade rewrites the timetable and nothing else", {
     expect_identical(as.list(energyRt:::.calendar_labels(up)),
                      lapply(to[fr], as.character), label = nm)
   }
-  up <- upgrade_model_calendar(old$m12_h24)
-  expect_identical(up@tokens, list(MONTH = "m12", HOUR = "h24"))
+  # the typical-day calendar: the layout and the coarse form together
+  expect_message(up <- upgrade_model_calendar(old$m12_h24), "DAYHOUR")
+  to <- as.data.frame(old$m12_h24@timetable)
+  tu <- as.data.frame(up@timetable)
+  expect_identical(names(tu), c("ANNUAL", "MONTH", "DAYHOUR", "share", "weight"))
+  expect_identical(tu$DAYHOUR, as.character(to$timeslice))
+  expect_equal(tu$share, to$share * to$weight)
+  expect_identical(up@tokens, list(MONTH = "m12", DAYHOUR = "h24"))
   expect_identical(unname(up@timeslices_in_frame), c(1L, 12L, 288L))
   expect_identical(upgrade_model_calendar(old$s4_hp3)@tokens,
                    list(SEASON = "s4", HOURTYPE = "hp3"))
@@ -129,7 +146,9 @@ test_that("labels of no registered token leave the entry out", {
     name = "custom",
     timetable = make_timetable(list(SEASON = c("COLD", "WARM"),
                                     HOUR = sprintf("h%02d", 0:23)))))
-  expect_identical(cal@tokens, list(HOUR = "h24"))
+  # hours of the day under a season are the timeframe DAYHOUR
+  expect_identical(names(cal@timeframes), c("ANNUAL", "SEASON", "DAYHOUR"))
+  expect_identical(cal@tokens, list(DAYHOUR = "h24"))
   up <- upgrade_model_calendar(cu_as_old(cal))
   cu_expect_same(up, cal, "custom")
   # the round trip holds for shipped calendars of every shape
@@ -177,21 +196,21 @@ test_that("the TOPIA calendars are upgraded where they are taken out", {
     expect_false("timeslice" %in% names(up@timetable), label = nm)
   }
   # entry points: a model, a sample, the build
-  mod <- newModel("cu", calendar = topia$modules$calendars$s4_h24,
+  mod <- newModel("cu", calendar = topia$modules$calendars$d365_h24_1dps,
                   region = "R1", horizon = newHorizon(2030))
   expect_true(energyRt:::.calendar_is_current(mod@config@calendar))
   expect_true(energyRt:::.calendar_is_current(getCalendar(mod)))
   mod <- setCalendar(mod, topia$modules$unit$calendars$unit_s4h4)
   expect_true(energyRt:::.calendar_is_current(mod@config@calendar))
-  sam <- calendar_samples(topia$modules$calendars$s4_h24, n = 2)
-  expect_setequal(unique(sam$timeslice),
-                  topia$modules$calendars$s4_h24@timeframes$HOUR)
-  smp <- sample_calendar(topia$modules$calendars$s4_h24,
+  # a typical-day calendar: sampled by season, and the sample keeps DAYHOUR
+  sam <- calendar_samples(calendars$s4_h24, n = 2)
+  expect_setequal(unique(sam$timeslice), calendars$s4_h24@timeframes$DAYHOUR)
+  smp <- sample_calendar(calendars$s4_h24,
                          grep("^(WIN|SUM)",
-                              topia$modules$calendars$s4_h24@timeframes$HOUR,
+                              calendars$s4_h24@timeframes$DAYHOUR,
                               value = TRUE))
   expect_true(energyRt:::.calendar_is_current(smp))
-  expect_identical(smp@tokens, list(SEASON = "s4", HOUR = "h24"))
+  expect_identical(smp@tokens, list(SEASON = "s4", DAYHOUR = "h24"))
 })
 
 # a model that reads every level of `cal`
@@ -241,6 +260,9 @@ test_that("a model on an old-form calendar interpolates to the same inputs", {
   old <- cu_old()
   for (nm in c("m12_h24", "m12_d365_h24_1dpm")) {
     new_cal <- calendars[[nm]]
+    # the stored sample records no source, so the comparison is with the
+    # shipped sample without its own
+    new_cal@misc$sample_of <- NULL
     mod_new <- cu_model(new_cal)
     # as read from a file written by an earlier version: the old object sits
     # in the model untouched, and interpolation upgrades it
@@ -265,8 +287,8 @@ test_that("a model on an old-form calendar interpolates to the same inputs", {
     mod_arg <- cu_model(old[[nm]])
     expect_true(energyRt:::.calendar_is_current(mod_arg@config@calendar))
     cu_expect_same(mod_arg@config@calendar, mod_new@config@calendar, nm,
-                   skip = if (nm == "m12_d365_h24_1dpm") "tokens" else
-                     character())
+                   skip = c("desc",
+                            if (nm == "m12_d365_h24_1dpm") "tokens"))
   }
 })
 
@@ -290,10 +312,18 @@ test_that("calendars are upgraded as models and scenarios are read", {
   f <- tempfile(fileext = ".rds")
   on.exit(unlink(f), add = TRUE)
   saveRDS(scen, f)
+  # the layout is upgraded; the typical-day form stays, since the scenario's
+  # parameters were built from it
   back <- energyRt:::.scen_file_read(f)
-  expect_true(energyRt:::.calendar_is_current(back@settings@calendar))
-  expect_true(energyRt:::.calendar_is_current(back@model@config@calendar))
-  cu_expect_same(back@settings@calendar, calendars$m12_h24, "read")
+  expect_true(energyRt:::.calendar_is_current(back@settings@calendar,
+                                              typical = FALSE))
+  expect_true(energyRt:::.calendar_is_current(back@model@config@calendar,
+                                              typical = FALSE))
+  expect_identical(names(back@settings@calendar@timeframes),
+                   c("ANNUAL", "MONTH", "HOUR"))
+  expect_equal(back@settings@calendar@year_fraction, old@year_fraction)
+  expect_identical(names(getCalendar(back)@timeframes),
+                   c("ANNUAL", "MONTH", "HOUR"))
 
   # the model store
   root <- gsub("[\\/]+", "/", file.path(tempdir(), "calendar-upgrade-suite"))
@@ -315,36 +345,38 @@ test_that("calendars are upgraded as models and scenarios are read", {
   expect_true(cu_is_old(get(ls(e)[1], envir = e)@config@calendar))
   got <- suppressMessages(load_model("cu_read"))
   expect_true(energyRt:::.calendar_is_current(got@config@calendar))
-  cu_expect_same(got@config@calendar, calendars$m12_h24, "load_model")
+  cu_expect_same(got@config@calendar, calendars$m12_h24, "load_model",
+                 skip = "desc")
 })
 
 test_that("sampling a level draws its labels unless told otherwise", {
   cal <- calendars$m12_h24
   # by label: two hours of the day, kept in every month
-  s <- calendar_samples(cal, level = "HOUR", sample_size = 2, n = 3,
+  s <- calendar_samples(cal, level = "DAYHOUR", sample_size = 2, n = 3,
                         method = "random", seed = 3)
   expect_identical(attr(s, "by"), "label")
   one <- s[s$sample == "s01", ]
   expect_equal(nrow(one), 2L * 12L)
   expect_length(unique(sub("^.*_", "", one$timeslice)), 2L)
   # the old-form calendar gives the same draws
-  s_old <- calendar_samples(cu_old()$m12_h24, level = "HOUR", sample_size = 2,
-                            n = 3, method = "random", seed = 3)
+  s_old <- suppressMessages(
+    calendar_samples(cu_old()$m12_h24, level = "DAYHOUR", sample_size = 2,
+                     n = 3, method = "random", seed = 3))
   expect_identical(as.data.frame(s_old)[c("sample", "timeslice", "count")],
                    as.data.frame(s)[c("sample", "timeslice", "count")])
   # by timeslice: two month-hours
-  s2 <- calendar_samples(cal, level = "HOUR", sample_size = 2, n = 3,
+  s2 <- calendar_samples(cal, level = "DAYHOUR", sample_size = 2, n = 3,
                          method = "random", seed = 3, by = "timeslice")
   expect_equal(nrow(s2[s2$sample == "s01", ]), 2L)
-  expect_true(all(s2$timeslice %in% cal@timeframes$HOUR))
+  expect_true(all(s2$timeslice %in% cal@timeframes$DAYHOUR))
   # the coarsest level has one member per label either way
   a <- calendar_samples(cal, level = "MONTH", sample_size = 3)
   b <- calendar_samples(cal, level = "MONTH", sample_size = 3,
                         by = "timeslice")
   expect_identical(a$timeslice, b$timeslice)
-  # one hour kept under several months is still one member of HOUR
+  # one hour kept under several months is still one member of DAYHOUR
   expect_error(
-    sample_calendar(cal, grep("_h00$", cal@timeframes$HOUR, value = TRUE)),
+    sample_calendar(cal, grep("_h00$", cal@timeframes$DAYHOUR, value = TRUE)),
     "at least two members")
 })
 

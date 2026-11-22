@@ -116,7 +116,7 @@ test_that("the registry indexes datasets and refresh_registry rescans them", {
 
 test_that("functional dataset: snapshot identity, drift check, call-hash mode", {
   ds_local()
-  args <- list(regions = c("R01", "R03"), calendar = "s4_h24")
+  args <- list(regions = c("R01", "R03"), calendar = "d365_h24_1dps")
   info <- save_dataset(name = "utp", fun = "energyRt::topia_profiles",
                        args = args, verbose = FALSE)
   expect_identical(info$kind, "function")

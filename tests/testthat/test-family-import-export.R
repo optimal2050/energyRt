@@ -113,7 +113,7 @@ test_that("family import-export: import reserve lands in modInp", {
 test_that("family import-export: per-slice imp.fx/exp.fx with zero slices", {
   skip_if_no_solver()
   cal <- newCalendar(
-    timetable = make_timetable(struct = list(ANNUAL = "ANNUAL", HOUR = c("h1", "h2"))),
+    timetable = make_timetable(struct = list(ANNUAL = "ANNUAL", DAYHOUR = c("h1", "h2"))),
     name = "ie_cal2")
   mod <- newModel("ie2",
     repo = newRepository("ie2_repo",

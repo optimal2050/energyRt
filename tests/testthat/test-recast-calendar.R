@@ -25,7 +25,7 @@ mk_hourly <- function(calendar = calendars$s4_h24, regions = c("R1", "R2")) {
   repo <- newRepository(
     "rc",
     newCommodity("COA", timeframe = "ANNUAL"),
-    newCommodity("ELC", timeframe = "HOUR"),
+    newCommodity("ELC", timeframe = "DAYHOUR"),
     newSupply("SUP_COA", commodity = "COA",
               supply = data.frame(region = regions, cost = 5)),
     newTechnology("ECOA", input = list(comm = "COA"),
@@ -42,10 +42,9 @@ mk_hourly <- function(calendar = calendars$s4_h24, regions = c("R1", "R2")) {
 #
 # `share` is one OCCURRENCE's fraction of the year and `weight` is how many
 # times that occurrence stands in it, so `share * weight` is the annualiser and
-# sums to 1 on every calendar. `share` alone does not: it sums to 1 on `s4`
-# (four seasons, each occurring once) and to 4/365 on `s4_h24` (96 hours of
-# four representative days), so weighting the two sides by `share` compared a
-# whole year against four days.
+# sums to 1 on every calendar. `share` alone does so on a calendar that covers
+# the year (`s4`, and `s4_h24`, whose 96 timeslices are blocks of hours) and
+# not on a sample, whose shares sum to its `year_fraction`.
 wtot <- function(d, val, calendar) {
   tt <- calendar@timetable
   w <- stats::setNames(tt$share * tt$weight, as.character(tt[[calendar@default_timeframe]]))
@@ -85,7 +84,7 @@ test_that("rows above the source's leaf timeframe are untouched", {
 
 test_that("a dropped @timeframe falls back to the finest one that survives", {
   mod <- mk_hourly()
-  expect_identical(getObject(mod, name = "ELC", drop = TRUE)@timeframe, "HOUR")
+  expect_identical(getObject(mod, name = "ELC", drop = TRUE)@timeframe, "DAYHOUR")
   light <- suppressMessages(recast_model_calendar(mod, calendar = calendars$s4))
   expect_identical(getObject(light, name = "ELC", drop = TRUE)@timeframe,
                    "SEASON")
@@ -103,7 +102,7 @@ test_that("the recast model interpolates and solves", {
   # root every calendar carries
   tsl <- as.character(scen@modInp@sets$timeslice)
   expect_false(any(tsl %in% setdiff(
-    as.character(calendars$s4_h24@timetable$HOUR),
+    as.character(calendars$s4_h24@timetable$DAYHOUR),
     as.character(calendars$s4@timetable$SEASON))))
   expect_true(all(as.character(calendars$s4@timetable$SEASON) %in% tsl))
   td <- file.path(tempdir(), "rc_light")
@@ -118,13 +117,13 @@ test_that("the recast model interpolates and solves", {
 test_that("a flat profile survives a round trip", {
   # with no variation inside a season there is nothing for the mean to lose,
   # so coarsening and re-expanding returns the values it started from
-  slices <- as.character(calendars$s4_h24@timetable$HOUR)
+  slices <- as.character(calendars$s4_h24@timetable$DAYHOUR)
   mod <- mk_hourly()
   dem <- getObject(mod, name = "DEM", drop = TRUE)@demand
   dem$demand <- 12
   repo <- newRepository(
     "flat",
-    newCommodity("ELC", timeframe = "HOUR"),
+    newCommodity("ELC", timeframe = "DAYHOUR"),
     newDemand("DEM", commodity = "ELC", demand = dem)
   )
   m2 <- newModel("FLAT", data = repo, calendar = calendars$s4_h24,

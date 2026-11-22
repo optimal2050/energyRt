@@ -699,7 +699,7 @@ create_link_log_entry <- function(multimod_name, scenario_name, type, status,
 #' \dontrun{
 #' topia_elc <- topia$modules$electricity
 #' mod  <- newModel("TOPIA", data = topia_elc$repo,
-#'                  calendar = topia$modules$calendars$s4_h24,
+#'                  calendar = topia$modules$calendars$d365_h24_1dps,
 #'                  region = topia_elc$regions,
 #'                  horizon = topia$modules$horizons$BY2025_50_by10)
 #' mod <- setGeoscale(mod, topia_elc$geoscale)
@@ -1371,7 +1371,7 @@ print_import_summary <- function(import_log) {
 #' \dontrun{
 #' topia_elc <- topia$modules$electricity
 #' mod  <- newModel("TOPIA", data = topia_elc$repo,
-#'                  calendar = topia$modules$calendars$s4_h24,
+#'                  calendar = topia$modules$calendars$d365_h24_1dps,
 #'                  region = topia_elc$regions,
 #'                  horizon = topia$modules$horizons$BY2025_50_by10)
 #' mod <- setGeoscale(mod, topia_elc$geoscale)
@@ -1400,7 +1400,7 @@ multimod_import_log <- function(model) {
 #' \dontrun{
 #' topia_elc <- topia$modules$electricity
 #' mod  <- newModel("TOPIA", data = topia_elc$repo,
-#'                  calendar = topia$modules$calendars$s4_h24,
+#'                  calendar = topia$modules$calendars$d365_h24_1dps,
 #'                  region = topia_elc$regions,
 #'                  horizon = topia$modules$horizons$BY2025_50_by10)
 #' mod <- setGeoscale(mod, topia_elc$geoscale)

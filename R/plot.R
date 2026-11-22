@@ -1755,7 +1755,10 @@ autoplot.constraint <- function(object, year = NULL, interpolate = TRUE, ...) {
     }
     tfs <- timescales::calendar_timeframes(cal)
     if ("YDAY"  %in% tfs) df$yday  <- timescales::tsl2yday(df$timeslice, cal)
-    if ("HOUR"  %in% tfs) df$hour  <- timescales::tsl2hour(df$timeslice, cal)
+    # the hour of the day, from HOUR or DAYHOUR, whichever the calendar holds
+    if (any(.HOUR_TIMEFRAMES %in% tfs)) {
+      df$hour <- timescales::tsl2hour(df$timeslice, cal)
+    }
     if ("MONTH" %in% tfs) df$month <- timescales::tsl2month(df$timeslice, cal)
     # Facet by month over a day-of-year format -> split yday into month + mday.
     # MONTH is not a timeframe of such a calendar; the calendar derives it.
@@ -1917,8 +1920,8 @@ gg_heatmap <- function(object, calendar = NULL, value = NULL, facet = NULL,
 #' \dontrun{
 #' data("calendars", package = "energyRt")
 #' W <- getObject(topia$modules$electricity$repo, name = "WSOL", drop = TRUE)
-#' autoplot(W, calendar = calendars$s4_h24)                     # heatmap
-#' autoplot(W, style = "line", calendar = calendars$s4_h24)
+#' autoplot(W, calendar = calendars$d365_h24)                   # heatmap
+#' autoplot(W, style = "line", calendar = calendars$d365_h24)
 #' }
 plot_weather <- function(object, style = c("heatmap", "line", "area"),
                          calendar = NULL, palette = "D",

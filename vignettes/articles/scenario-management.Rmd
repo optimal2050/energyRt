@@ -67,7 +67,7 @@ A small model to work with — one region, one technology, three years:
 ```{r model}
 cal <- newCalendar(
   timetable = make_timetable(
-    struct = list(ANNUAL = "ANNUAL", HOUR = sprintf("t%02d", 1:4))),
+    struct = list(ANNUAL = "ANNUAL", DAYHOUR = sprintf("t%02d", 1:4))),
   name = "smc")
 
 make_mod <- function(stock) {
@@ -80,7 +80,7 @@ make_mod <- function(stock) {
     name = "SM", region = "R1", discount = 0, calendar = cal,
     horizon = newHorizon(2020:2022, intervals = c(1, 1, 1)),
     repo = newRepository(
-      "smr", newCommodity("ELC", timeframe = "HOUR"), TECH,
+      "smr", newCommodity("ELC", timeframe = "DAYHOUR"), TECH,
       newSupply("BACK", commodity = "ELC", supply = data.frame(cost = 1000)),
       newDemand("DEM", commodity = "ELC", demand = data.frame(demand = 1))))
 }

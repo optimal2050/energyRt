@@ -169,17 +169,32 @@ The single most consequential flag on a storage, and the easiest to get wrong.
 - `fullYear = FALSE` — one cycle **per parent timeframe**. On a day/hour
   calendar every day is an independent loop and nothing crosses midnight.
 
-Cheap generation is unavailable on the February day, and all demand falls
-there, so the store is the only cheap way to serve it — and only if energy may
-cross the boundary between the two days.
+Cheap generation is unavailable on the second of two consecutive days, and all
+demand falls there, so the store is the only cheap way to serve it — and only
+if energy may cross the midnight between the two days.
+
+The two days are a *sample* of the hourly year: each timeslice is one real
+hour, and the sample records the calendar it was drawn from. That record is
+how the model knows the two days are adjacent. Days that are not — the twelve
+of the bundled `d365_h24_1dpm`, a month apart — are never chained: a level is
+not carried across the gap between them, whatever `@fullYear` says, unless
+`interpolate_model(bridge_storage_gaps = TRUE)` asks for it.
 
 ```{r}
-# A bundled calendar: one representative day per month, 24 hours each. Its
-# timeslices are DATED (`d015_h00`), which the reporting tools below need.
+# Two consecutive days of the hourly year, 24 hours each
+hourly <- calendars$d365_h24
+cal2 <- sample_calendar(
+  hourly,
+  grep("^d(015|016)_", hourly@timeframes$HOUR, value = TRUE),
+  name = "two_days"
+)
+jan <- grep("^d015_", cal2@timeframes$HOUR, value = TRUE)   # the first day
+feb <- grep("^d016_", cal2@timeframes$HOUR, value = TRUE)   # the second day
+
+# A bundled calendar for the sections below: one day per month, 24 hours
+# each. Its timeslices are DATED (`d015_h00`), which the reporting tools need.
 cal <- calendars$d365_h24_1dpm
 slices <- cal@timeframes$HOUR
-jan <- grep("^d015_", slices, value = TRUE)     # the January day
-feb <- grep("^d046_", slices, value = TRUE)     # the February day
 
 COA <- newCommodity(
   name      = "COA",
@@ -197,11 +212,11 @@ SUP_COA <- newSupply(
 
 ECOA <- newTechnology(
   name    = "ECOA",
-  desc    = "Cheap coal plant, unavailable on the February day",
+  desc    = "Cheap coal plant, unavailable on the second day",
   input   = list(comm = "COA", unit = "MWh"),
   output  = list(comm = "ELC", unit = "MWh"),
   invcost = data.frame(invcost = 10),
-  af      = data.frame(timeslice = feb, af.up = 0),   # off in February
+  af      = data.frame(timeslice = feb, af.up = 0),   # off on the second day
   vintage = data.frame(olife = 30L),
   cap2act = 1
 )
@@ -238,7 +253,7 @@ STG_DAY <- newStorage(
 
 DEM_ELC <- newDemand(
   name      = "DEM_ELC",
-  desc      = "Electricity demand, February day only",
+  desc      = "Electricity demand, second day only",
   commodity = "ELC",
   demand    = data.frame(timeslice = feb, demand = 10)
 )
@@ -264,7 +279,7 @@ mod_year <- newModel(
   region   = "R1",
   horizon  = newHorizon(2020),
   discount = 0,
-  calendar = cal,
+  calendar = cal2,
   repo     = repo_year
 )
 
@@ -274,7 +289,7 @@ mod_day <- newModel(
   region   = "R1",
   horizon  = newHorizon(2020),
   discount = 0,
-  calendar = cal,
+  calendar = cal2,
   repo     = repo_day
 )
 
@@ -435,7 +450,9 @@ commodity is TWh against GW capacity rather than GWh, use `8.76`.
 `cap2act` only reads as "per hour" if a timeslice really is an hour, and that is
 a property of the **calendar**, not of the storage. Declare 24 timeslices as a
 whole year and each is 365 hours long, so `cap.fx = 7` quietly means 0.019 per
-hour.
+hour. Such a calendar is a coarse one: its timeframe is `DAYHOUR`, the hour of
+a typical day, and the name `HOUR` is refused for it. A storage level on it
+steps 365 hours at a time, and `interpolate_model()` warns.
 
 The fix is not to adjust `cap2act` — that just renames the confusion. It is to
 say the calendar covers one day *out of* the year:
@@ -455,8 +472,12 @@ cal <- newCalendar(
 
 Each slice then has `share = 1/8760` — a real hour — and the timeslice `weight`
 comes out as 365, so costs annualise as "this day, repeated all year". The
-bundled representative-day calendars work the same way, which is why their leaf
-share is 1/8760 rather than 1/288.
+bundled samples of the hourly year (`d365_h24_1dps`, `d365_h24_1dpm`) work the
+same way, and also record the calendar they were drawn from, so that a level
+is not carried between sampled days that are months apart. The bundled
+typical-day calendars (`s4_h24`, `m12_h24`) are coarse instead: their hourly
+timeframe is `DAYHOUR` and a leaf share is the whole block, 1/288 of the year
+or so, which is why storage is not modelled on them.
 :::
 
 ::: {.callout-warning}

@@ -489,7 +489,7 @@ NULL
 #' @export
 #' @examples
 #' mod <- newModel("TOPIA", data = topia$modules$electricity$repo,
-#'                 calendar = topia$modules$calendars$s4_h24,
+#'                 calendar = topia$modules$calendars$d365_h24_1dps,
 #'                 region = topia$modules$electricity$regions,
 #'                 horizon = topia$modules$horizons$BY2025,
 #'                 discount = 0.05)

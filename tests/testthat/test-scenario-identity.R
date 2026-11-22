@@ -51,7 +51,7 @@ si_model <- function(region) {
     name = paste0("CTRY_", region), region = region, horizon = sp_hor(),
     discount = 0, calendar = sp_cal(), optimizeRetirement = FALSE,
     repo = newRepository(
-      "spr", newCommodity("ELC", timeframe = "HOUR"), TECH,
+      "spr", newCommodity("ELC", timeframe = "SLICE"), TECH,
       newSupply("BACK", commodity = "ELC", supply = data.frame(cost = 1000)),
       newDemand("DEM", commodity = "ELC", demand = data.frame(demand = 1))))
 }

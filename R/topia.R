@@ -32,14 +32,15 @@
 #'     `geoscales::geoscale_labels(gs)`; zones and the nation have none.}
 #'   \item{weather}{solar / wind / hydro capacity factors for the two
 #'     calendars TOPIA runs on: a list with one table per calendar,
-#'     `topia$weather$s4_h24` and `topia$weather$d365_h24`. Columns `dataset`,
-#'     `resource` (`WSOL`/`WWIN`/`WHYD`), `region`, `cluster` (the resource
-#'     grade, `NA` where ungraded), `timeslice` and `wval` (capacity factor,
-#'     0-1). `timeslice` holds the labels of the table's calendar and `region`
-#'     the province codes. `sample` carries the graded hourly series on `d365_h24` --
-#'     wind in `HI`/`MD`/`LO`, solar in `FL`/`TH` -- and `simulated` the small
-#'     stand-in on `s4_h24`, whose `cluster` is `NA` throughout. A clustered
-#'     technology therefore has no weather rows on `s4_h24`.}
+#'     `topia$weather$d365_h24` and `topia$weather$d365_h24_1dps`. Columns
+#'     `dataset`, `resource` (`WSOL`/`WWIN`/`WHYD`), `region`, `cluster` (the
+#'     resource grade, `NA` where ungraded), `timeslice` and `wval` (capacity
+#'     factor, 0-1). `timeslice` holds the labels of the table's calendar and
+#'     `region` the province codes. The one dataset, `sample`, is the measured
+#'     graded hourly series on `d365_h24` -- wind in `HI`/`MD`/`LO`, solar in
+#'     `FL`/`TH`. The `d365_h24_1dps` table holds the rows of the hourly one
+#'     on the timeslices of that sample (one day per season), so it carries
+#'     the same grades.}
 #'   \item{demand}{relative electricity-load shapes by province and timeslice,
 #'     one table per calendar as in `weather`. Columns `dataset`, `region`,
 #'     `timeslice` and `load` (relative, mean ~1); scale by a province's annual
@@ -61,11 +62,11 @@
 #' \describe{
 #'   \item{info}{a description string.}
 #'   \item{calendars}{the two calendars TOPIA runs on: `d365_h24` (365 days x
-#'     24 hours, 9,126 timeslices), which is the only one carrying the measured
-#'     graded weather, and `s4_h24` (4 seasons x 24 hours, 96), the small
-#'     simulated stand-in. Samples of the hourly calendar --
-#'     `d365_h24_1dpm` (301) and `d365_h24_1dps` (101) -- live in
-#'     [calendars] and keep `d365_h24`'s timeslice names, so the measured
+#'     24 hours, 9,126 timeslices), the hourly year of the measured graded
+#'     weather, and `d365_h24_1dps` (101), its sample of one day per season,
+#'     which records `d365_h24` as its source. Both hold real hours at the
+#'     timeframe `HOUR`. Another sample, `d365_h24_1dpm` (301), lives in
+#'     [calendars]; samples keep `d365_h24`'s timeslice names, so the measured
 #'     grades survive being filtered onto them. The symmetric unit calendars
 #'     (`unit_s4`, 4 equal seasons; `unit_s4h4`, 4x4) ship beside the unit
 #'     kits under `$unit$calendars`, not here.}
@@ -113,7 +114,7 @@
 #' names(topia)
 #' names(topia$geoscales)
 #' names(topia$weather)
-#' head(topia$weather$s4_h24)
+#' head(topia$weather$d365_h24_1dps)
 #' topia$stock
 #'
 #' \dontrun{
@@ -123,7 +124,7 @@
 #'
 #' um <- topia$modules$electricity
 #' mod <- newModel("TOPIA", data = um$repo,
-#'                 calendar = topia$modules$calendars$s4_h24,
+#'                 calendar = topia$modules$calendars$d365_h24_1dps,
 #'                 region = um$regions,
 #'                 horizon = topia$modules$horizons$BY2025_50_by10,
 #'                 discount = 0.05)
@@ -157,15 +158,16 @@
 #
 # Two target resolutions carry saved profiles, and `topia_profiles()` offers
 # only those:
-#   "s4_h24"   -- 4 seasons x 24 hours (96 timeslices, the DEFAULT), "WIN_h00";
-#                 served by the `simulated` set, whose `cluster` is NA.
-#   "d365_h24" -- 365 days x 24 hours (9,126), "d001_h00"; served by the
-#                 `sample` set, which carries the resource grades.
-# The aggregation helpers below also know "m12_h24" and "topia_seasons",
-# because the `source = "ideea"` route reduces an hourly IDEEA series onto a
-# target calendar. Neither has saved profiles and "topia_seasons" has no
-# calendar object either (`calendars$s4_hp3` is its shape), so neither is
-# reachable through `topia_profiles()`.
+#   "d365_h24_1dps" -- one day per season of the hourly year (96 hourly
+#                      timeslices, the DEFAULT), "d015_h00";
+#   "d365_h24"      -- 365 days x 24 hours (9,126), "d001_h00".
+# Both are served by the measured `sample` set, which carries the resource
+# grades; the sampled table is the hourly one on the sample's timeslices.
+# The aggregation helpers below also know "s4_h24", "m12_h24" and
+# "topia_seasons", because the `source = "ideea"` route reduces an hourly
+# IDEEA series onto a target calendar. None has saved profiles and
+# "topia_seasons" has no calendar object either (`calendars$s4_hp3` is its
+# shape), so none is reachable through `topia_profiles()`.
 
 # ---- internal: map an IDEEA d365_h24 timeslice ("d001_h00") to a target timeslice -----
 .topia_season_of_month <- function(m) {
@@ -179,7 +181,10 @@
 # Vectorised (yday, hour) -> target timeslice name for a given calendar.
 .topia_timeslice_key <- function(yday, hour, calendar) {
   month <- as.integer(format(as.Date(yday - 1, origin = "2019-01-01"), "%m"))
-  if (calendar == "s4_h24") {
+  if (calendar %in% c("d365_h24", "d365_h24_1dps")) {
+    # the hourly year and its samples keep the hourly names
+    sprintf("d%03d_h%02d", yday, hour)
+  } else if (calendar == "s4_h24") {
     sprintf("%s_h%02d", .topia_season_of_month(month), hour)
   } else if (calendar == "m12_h24") {
     sprintf("m%02d_h%02d", month, hour)
@@ -237,7 +242,7 @@
   do.call(rbind, out)[, c("resource", "timeslice", "wval")]
 }
 
-.TOPIA_DATASETS <- c("simulated", "sample")
+.TOPIA_DATASETS <- "sample"
 
 # The kit's data, or the tables a rebuild is in the middle of making.
 # `data-raw/topia_modules.R` builds its repositories THROUGH topia_profiles(),
@@ -322,9 +327,7 @@
 }
 
 # Which dataset serves a calendar when the caller does not say?
-.topia_default_dataset <- function(calendar) {
-  if (identical(calendar, "d365_h24")) "sample" else "simulated"
-}
+.topia_default_dataset <- function(calendar) .TOPIA_DATASETS[1L]
 
 .topia_pick <- function(x, calendar, dataset, what) {
   v <- .topia_table(x, calendar)
@@ -332,8 +335,8 @@
   if (is.null(v) || nrow(v) == 0) {
     have <- .topia_calendars(x, dataset)
     stop("TOPIA's '", dataset, "' ", what, " is not built for calendar '",
-         calendar, "'. It covers: ", paste(have, collapse = ", "),
-         ". Pass `dataset =` to choose the other set.", call. = FALSE)
+         calendar, "'. It covers: ", paste(have, collapse = ", "), ".",
+         call. = FALSE)
   }
   v
 }
@@ -344,20 +347,13 @@
 #' `topia$stock`) to a set of regions for a chosen calendar, returning a list
 #' of three tidy data.frames.
 #'
-#' Two input datasets ship and the caller chooses between them:
-#'
-#' \describe{
-#'   \item{`"simulated"`}{closed-form shapes on the small calendar `s4_h24`.
-#'     Demonstration data: it carries a spatial gradient and a diurnal
-#'     structure, and is not a resource estimate for anywhere. Its `cluster`
-#'     is `NA` throughout, so it cannot serve a graded technology.}
-#'   \item{`"sample"`}{a measured hourly set on `d365_h24`. Multi-day calm
-#'     spells survive only at that resolution, so it is where flexibility has
-#'     something to earn -- reducing the hourly series to a handful of typical
-#'     days keeps about a quarter of the wind's variance and none of its calm
-#'     spells, which is why the small calendars are served by the simulated set
-#'     instead.}
-#' }
+#' One input dataset ships, `"sample"`: a measured hourly set on `d365_h24`,
+#' with wind in three site grades and solar in two mountings. Multi-day calm
+#' spells survive only at that resolution, so it is where flexibility has
+#' something to earn. On the sampled calendar `d365_h24_1dps` (one day per
+#' season) the profiles are the hourly ones on the four sampled days: the
+#' grades are kept, the calm spells are not. Closed-form profiles for any
+#' calendar come from [topia_simulate()].
 #'
 #' A request for a coarser geoscale code -- a zone, or the nation -- averages
 #' its member regions, which is what a copperplate zone sees.
@@ -369,13 +365,12 @@
 #' @param regions character vector of geoscale codes: a province of the TOPIA
 #'   map (`R01`--`R12`), a zone (`Z1`--`Z5`) or the nation (`TOPIA`). An
 #'   unknown code is an error that lists what is known.
-#' @param calendar target resolution: `"s4_h24"` (4 seasons x 24 hours, 96
-#'   timeslices, the default) or `"d365_h24"` (365 days x 24 hours, 9,126).
-#'   These are the only two the shipped profiles are built for.
-#' @param dataset `"simulated"` or `"sample"`. `NULL` (the default) picks the
-#'   set built for `calendar` -- the sample for `"d365_h24"`, the simulated set
-#'   otherwise. Naming a pair that was not built is an error saying what each
-#'   set covers.
+#' @param calendar target resolution: `"d365_h24_1dps"` (one day per season
+#'   of the hourly year, 96 hourly timeslices, the default) or `"d365_h24"`
+#'   (365 days x 24 hours, 9,126). These are the only two the shipped
+#'   profiles are built for.
+#' @param dataset `"sample"`, the one shipped set; `NULL` (the default) is
+#'   the same.
 #' @param source `"saved"` (packaged data, default) or `"ideea"` (re-aggregate
 #'   from `IDEEA::ideea_modules` if installed). The IDEEA route yields one
 #'   region-agnostic shape per resource and replicates it to every region.
@@ -396,10 +391,10 @@
 #' @export
 #' @examples
 #' # weather, demand and stock for two provinces of the TOPIA map
-#' prof <- topia_profiles(c("R01", "R02"), calendar = "s4_h24")
+#' prof <- topia_profiles(c("R01", "R02"), calendar = "d365_h24_1dps")
 #' head(prof$weather, 3)
 topia_profiles <- function(regions,
-                           calendar = c("s4_h24", "d365_h24"),
+                           calendar = c("d365_h24_1dps", "d365_h24"),
                            dataset = NULL,
                            source = c("saved", "ideea"),
                            resources = c(WSOL = "WSOL", WWIN = "WWIN",
@@ -423,6 +418,9 @@ topia_profiles <- function(regions,
 
   if (source == "ideea") {
     wx <- .topia_weather_from_ideea(calendar, resources, cluster)
+    # a sample of the hourly year keeps its own timeslices
+    wx <- wx[wx$timeslice %in% .tb_leaves(.shape_calendar(calendar)), ,
+             drop = FALSE]
     weather <- do.call(rbind, lapply(regions, function(r)
       cbind(region = r, wx, stringsAsFactors = FALSE, row.names = NULL)))
     weather$cluster <- NA_character_
