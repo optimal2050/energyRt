@@ -12,7 +12,8 @@ editor_options:
 
 ```{r, include = FALSE}
 # eval = FALSE: this vignette is frozen (code shown, not executed on build) --
-# it drives full GLPK solves and is validated out-of-band. Flip to TRUE to run.
+# it drives eight LP solves at two spatial scales (about twenty minutes on
+# HiGHS) and is validated out-of-band. Flip to TRUE to run it here.
 knitr::opts_chunk$set(
   collapse = TRUE, comment = "#>",
   echo = TRUE, eval = FALSE, message = FALSE, warning = FALSE,
@@ -73,57 +74,86 @@ build the blocks yourself following *TOPIA I: building the model*.)
 
 ```{r select}
 topia_elc <- topia$modules$electricity           # the model
-# A SAMPLED calendar: one day per month, every hour of it, drawn from the
-# model's own `d365_h24`. The kit's weather is measured on that calendar, so a
-# sample of its labels resolves against the same series while the LP shrinks
-# about thirty-fold -- which is what makes this vignette runnable. `s4_h24`
-# would not: its labels (`WIN_h00`) are not `d365_h24`'s (`d001_h00`), so
-# every weather row would be dropped and the renewables would run unbounded.
-calendar_sample <- calendars[["d365_h24_1dpm"]]
+# A SAMPLED calendar: one day per season, every hour of it, drawn from the
+# model's own `d365_h24` -- TOPIA ships it beside the hourly year, and the
+# weather tables carry the same measured series on its timeslices, so the LP
+# shrinks about ninety-fold while every grade survives. A sample records
+# where it came from (`@misc$sample_of`), which is what lets the storage
+# chain close its cycle per kept day instead of across the gaps.
+# A COARSE calendar would not do: `s4_h24`'s labels (`WIN_h00`) are not
+# `d365_h24`'s (`d001_h00`), so every weather row would be dropped and the
+# renewables would run unbounded.
+calendar_sample <- topia$modules$calendars$d365_h24_1dps
 horizon_BY2025_50_by10 <- topia$modules$horizons$BY2025_50_by10
 topia_elc$regions
 ```
 
 # Assembling and solving the base model
 
+This article works at two scales, and says which one every number comes from.
+The walkthrough below runs on **one zone**, so each step is quick to follow;
+the scenario section runs on **all twelve regions**, because the policy levers
+are declared for the whole country and are only correctly scaled there.
+
 ```{r base}
 set_progress_bar()
 mod <- newModel("TOPIA", data = topia_elc$repo,
                 calendar = calendar_sample,
                 region = topia_elc$regions,
-                horizon = horizon_BY2025_50_by10, discount = 0.05)
+                horizon = horizon_BY2025_50_by10, discount = 0.05,
+                # Early retirement is gated twice: a plant opts in with its
+                # own `optimizeRetirement = TRUE` (ECOA, EGAS and EBIO do),
+                # and the MODEL must switch the machinery on here, which is
+                # FALSE by default. Without it no retirement variable is
+                # built, so capacity can never fall below the declared stock
+                # path -- and `EARLY_RET` below, which is a ceiling beneath
+                # that path, would be infeasible at every value.
+                optimizeRetirement = TRUE)
 mod <- setGeoscale(mod, topia_elc$geoscale)
-
-# ONE ZONE as the worked example. Z3 holds the nuclear fleet, the hydro
-# valley and a share of every other technology, so the whole mix is visible
-# in three provinces instead of twelve, and the scenarios below solve in
-# minutes rather than hours. A WHOLE zone is also the only legal cut here:
-# the fuels balance at the zone, so a subset that split one would be refused.
-# Drop these two lines to run the full twelve-region model.
-zone <- "Z3"
-mod  <- subset_model_regions(mod, region = zone)
 get_region(mod)
+```
+
+## One zone, for the walkthrough
+
+`subset_model_regions()` keeps part of the map. Z4 holds the lignite basin,
+the country's only domestic coal supply (`SUP_COA` is declared at the zone),
+hydro at R07, the wind coast at R10 and two of the five hydrogen export
+ports -- so the whole chain is visible in four provinces instead of twelve.
+
+A WHOLE zone is the only legal cut here: the fuels balance at the zone, so a
+subset that split one would be refused, naming the offending declarations.
+And not every zone stands alone. The cut severs the `TBD_ELC_*` corridors,
+which leaves the zone to cover its own peak from a base-year fleet the base
+year holds fixed -- Z3 and Z5 cannot, and their base year comes back
+infeasible. That is a property of the system rather than a defect: those
+zones are net importers.
+
+```{r zone}
+zone  <- "Z4"
+mod_Z4 <- subset_model_regions(mod, region = zone)
+get_region(mod_Z4)
 ```
 
 ## The base year
 
 2025 is given, not chosen, so it is solved by itself. `interpolate_model(segment = "base_year")`
-slices the base year out of the horizon, switches endogenous retirement off --
-an observed retirement is data -- and returns the solved scenario together
-with the ledger of what it decided.
+slices the base year out of the horizon and switches endogenous retirement
+off -- an observed retirement is data, not a decision -- then returns a
+scenario to solve. That freeze is why the base-year cost is the same whether
+or not the model allows early retirement elsewhere.
 
 A well-stated base year builds nothing: every generator standing in 2025 is
 already in the fleet. New capacity here means the input data understates the
 system, and capacity left idle means it overstates it.
 
 ```{r base-year}
-scen_BY2025 <- interpolate_model(mod, name = "BY2025",
-                                 segment = "base_year", verbose = FALSE)
-scen_BY2025 <- solve_scenario(scen_BY2025, verbose = FALSE)
-getData(scen_BY2025, "vObjective", merge = TRUE)  # the base year's cost, MUSD
+scen_BY2025_Z4 <- interpolate_model(mod_Z4, name = "BY2025_Z4",
+                                    segment = "base_year", verbose = FALSE)
+scen_BY2025_Z4 <- solve_scenario(scen_BY2025_Z4, verbose = FALSE)
+getData(scen_BY2025_Z4, "vObjective", merge = TRUE)  # the zone's 2025 cost, MUSD
 
 # nothing should appear here
-new_by <- getData(scen_BY2025, "vTechNewCap", merge = TRUE)
+new_by <- getData(scen_BY2025_Z4, "vTechNewCap", merge = TRUE)
 new_by[new_by$value > 1e-6, ]
 ```
 
@@ -133,19 +163,20 @@ new_by[new_by$value > 1e-6, ]
 exogenous stock, and the solved years are 2030, 2040 and 2050.
 
 ```{r projection}
-scen_BASE <- interpolate_model(mod, name = "BASE",
-                               base_year_scenario = scen_BY2025,
-                               verbose = TRUE, check = TRUE)
-scen_BASE@modInp@sets$year                # 2030, 2040, 2050
+scen_BASE_Z4 <- interpolate_model(mod_Z4, name = "BASE_Z4",
+                                  base_year_scenario = scen_BY2025_Z4,
+                                  verbose = TRUE, check = TRUE)
+scen_BASE_Z4@modInp@sets$year             # 2030, 2040, 2050
 
-scen_BASE <- solve_scenario(scen_BASE, verbose = TRUE)
-getData(scen_BASE, "vObjective", merge = TRUE) # projection cost, MUSD
+scen_BASE_Z4 <- solve_scenario(scen_BASE_Z4, verbose = TRUE)
+getData(scen_BASE_Z4, "vObjective", merge = TRUE) # projection cost, MUSD
 ```
 
 The regions are wired west to east with bi-directional transmission links
-(`TBD_ELC_*`), and the fuels move zone to zone. `gg_trade_map()` draws that
-network over a map layout — it reads the full repository, so it shows the whole
-system even while the scenarios above solve one zone of it — pass any of `topia$geoscales`, here `honeycomb`:
+(`TBD_ELC_*`), and the fuels move zone to zone. `gg_trade_map()` reads the
+repository rather than a solution, so it draws the whole twelve-region network
+whatever scale the solve ran at. Pass any of `topia$geoscales`, here
+`honeycomb`:
 
 ```{r trade-map, eval = have_sf, fig.height = 4}
 gg_trade_map(topia_elc$repo, map = topia$geoscales$honeycomb)
@@ -177,10 +208,10 @@ through three doors: final demand (`vDemInp`), the electrolyser drawing power to
 make hydrogen (`vTechInp`), and storage charging (`vStorageInp`).
 
 ```{r balance, eval = have_pal, fig.height = 4.5}
-gen <- getData(scen_BASE, "vTechOut", comm = "ELC", merge = TRUE)
-elc_use <- getData(scen_BASE, "vTechInp", comm = "ELC", merge = TRUE)
-elc_dem <- getData(scen_BASE, "vDemInp", comm = "ELC", merge = TRUE)
-elc_sto <- getData(scen_BASE, "vStorageInp", comm = "ELC", merge = TRUE)
+gen <- getData(scen_BASE_Z4, "vTechOut", comm = "ELC", merge = TRUE)
+elc_use <- getData(scen_BASE_Z4, "vTechInp", comm = "ELC", merge = TRUE)
+elc_dem <- getData(scen_BASE_Z4, "vDemInp", comm = "ELC", merge = TRUE)
+elc_sto <- getData(scen_BASE_Z4, "vStorageInp", comm = "ELC", merge = TRUE)
 
 sources <- gen |>
   mutate(band = unname(carrier_of[stem(tech)])) |>
@@ -211,9 +242,11 @@ Generation runs well above final demand, and the chart says why: the
 electrolyser is a load, and a large one. Three further readings of the same
 figure are worth making explicit.
 
-* The **storage band is empty** -- the battery is never built. At a sampled
-  calendar the multi-day calm spells that make storage valuable are not present
-  to be found, and the model has cheaper ways to meet a peak.
+* **Storage appears from 2040 on**, charging 32 GWh in 2040 and 70 GWh in
+  2050 against nothing in 2030. Shifting electricity within the day starts to
+  earn its capital once the solar build is large enough -- and it does so even
+  on a sampled calendar, where the multi-day calm spells that most favour
+  storage are not present to be found.
 * **Trade does not appear as a consumer.** `vTradeIr` moves electricity between
   regions rather than out of the system, and no electricity is exported to the
   rest of the world, so at system level trade shows up only as the small
@@ -247,9 +280,9 @@ conceal whether it actually ran when the wind blew. `timeframe = "highest"`
 keeps the timeslice detail that `getData()` otherwise aggregates away.
 
 ```{r h2-colour, eval = have_pal, fig.height = 4.5}
-gen_h <- getData(scen_BASE, "vTechOut", comm = "ELC", merge = TRUE,
+gen_h <- getData(scen_BASE_Z4, "vTechOut", comm = "ELC", merge = TRUE,
                  timeframe = "highest")
-use_h <- getData(scen_BASE, "vTechInp", comm = "ELC", merge = TRUE,
+use_h <- getData(scen_BASE_Z4, "vTechInp", comm = "ELC", merge = TRUE,
                  timeframe = "highest")
 
 colour_of <- c(Solar = "GreenHydrogen", Wind = "GreenHydrogen",
@@ -283,9 +316,14 @@ ggplot(h2_colour, aes(factor(year), GWh, fill = colour)) +
   theme_bw()
 ```
 
-Most of the hydrogen is green, a third of it grey, and a small pink share comes
-from the nuclear fleet. The attributed total matches the electrolyser's recorded
-draw, which is the check that the attribution neither invents nor loses energy:
+Just under two thirds of the zone's hydrogen comes out green, a bit over a
+third grey, and 1% from biomass. **No pink appears, and not because the
+country has no nuclear plant** -- it has one, at R04. The attribution is made
+per region and hour, and no hydrogen port shares a province with the reactor:
+the electrolysers stand at R09 and R10, so nuclear can only colour hydrogen
+made beside it. That holds at twelve regions too. The attributed total matches
+the electrolyser's recorded draw, which is the check that the attribution
+neither invents nor loses energy:
 
 ```{r h2-check, eval = have_pal}
 c(attributed = round(sum(h2_colour$GWh)),
@@ -293,11 +331,11 @@ c(attributed = round(sum(h2_colour$GWh)),
 ```
 
 The zone average hides the more instructive result. Attribution by region
-shows the colour following whatever that region happens to generate: hydrogen
-made beside the hydro reservoirs is almost entirely green, while the province
-holding the nuclear fleet produces hydrogen that is substantially pink. Run the
-full twelve regions and the contrast widens, because the coal provinces of
-`Z4` make hydrogen that is predominantly grey.
+shows the colour following whatever that region happens to generate, and the
+zone's two ports could hardly differ more: on the wind coast at R10 the
+hydrogen is 87% green, while at R09, beside the lignite basin, it is about
+half grey. Same commodity, same convention, same hours -- the whole difference
+is which plants were running nearby.
 
 ```{r h2-colour-region, eval = have_pal}
 h2_region <- gen_h |>
@@ -329,18 +367,47 @@ None is more correct than the others; what matters is that the rule is stated
 alongside the number.
 
 The dispatch over a representative summer day -- generation stacked by
-technology, storage charging below zero, demand as the line
+technology, storage charging below zero, demand as the line. The sample keeps
+four days, named for their day of the year, so the summer one is `d196`
+(mid-July); `calendar_sample@timeframes$YDAY` lists all four.
 (`autoplot(scenario)` reads the solution via `getMix()`; note that `getData()`
 aggregates sub-annual values to ANNUAL by default -- pass
 `timeframe = "highest"` for timeslice-level data):
 
 ```{r storage}
-autoplot(scen_BASE, "generation", timeslice = "^SUM_")
+calendar_sample@timeframes$YDAY                 # d015, d105, d196, d288
+autoplot(scen_BASE_Z4, "generation", timeslice = "^d196")
 ```
 
 # Scenarios: layering the levers
 
-Each scenario adds a pre-built lever to the base model. The pattern is always
+**The scenarios run on all twelve regions, not on the zone.** The levers are
+declared for the country as a whole, and two of them carry no region index at
+all: `CO2_CAP`'s cap and `EARLY_RET`'s capacity ceilings are national totals
+(`rhs` is keyed by year, or by year and technology). Applied to a quarter of
+the system those numbers mean something different -- a national cap barely
+binds on one zone, and a national coal ceiling measured against one zone's
+fleet is infeasible. `GREEN_H2` has the opposite problem: its `for.each`
+names all twelve provinces, so on a subset it refuses outright, naming the
+regions the model does not declare. (`build_topia(regions = )` narrows that
+one; the two national rhs values would have to be rescaled by hand, which is
+a modelling decision rather than a mechanical one.)
+
+So the base year and the baseline projection are solved again at full scale,
+and every scenario below is compared against those.
+
+```{r full-base}
+scen_BY2025 <- interpolate_model(mod, name = "BY2025",
+                                 segment = "base_year", verbose = FALSE)
+scen_BY2025 <- solve_scenario(scen_BY2025, verbose = FALSE)
+
+scen_BASE <- interpolate_model(mod, name = "BASE",
+                               base_year_scenario = scen_BY2025, verbose = FALSE)
+scen_BASE <- solve_scenario(scen_BASE, verbose = FALSE)
+getData(scen_BASE, "vObjective", merge = TRUE)   # twelve-region baseline, MUSD
+```
+
+Each scenario adds a pre-built lever to that model. The pattern is always
 `interpolate_model(mod, name, LEVER, base_year_scenario = scen_BY2025)` then
 `solve_scenario()`. Every scenario starts from the same base year: 2025 is an
 observation, so a lever cannot change it.
@@ -370,15 +437,23 @@ model chooses *which* units to close first while the constraint sets the pace.
 The ceiling bites hardest on gas; the generation chart above shows what fills
 the gap.
 
-Whether the battery is built at all is worth reading as a result rather than
-assumed. The model carries several ways to meet a peak -- a legacy gas fleet
-alive to 2050, unlimited LNG above the domestic cap, transmission to a
-neighbour, and an electrolyser that can soak up surplus and sell the hydrogen
--- so shifting electricity in time has to beat all of them before it earns its
-capital. Check `vStorageOutCap` across the scenarios before concluding either
-way, and note that on a sampled calendar the multi-day calm spells that make
-storage valuable are not present to be found: the sample takes one day per
-month, so nothing in it lasts longer than a night.
+How much storage gets built is worth reading as a result rather than assumed.
+The model carries several ways to meet a peak -- a legacy gas fleet alive to
+2050, unlimited LNG above the domestic cap, transmission to a neighbour, and
+an electrolyser that can soak up surplus and sell the hydrogen -- so shifting
+electricity in time has to beat all of them before it earns its capital. It
+does, and the tighter the policy the more of it is built. Discharge capacity
+(`vStorageOutCap`, GW) across the twelve-region scenarios:
+
+| BASE | GREEN_H2 | CO2CAP | CARBONTAX | EARLY_RET |
+|---:|---:|---:|---:|---:|
+| 23.8 | 25.4 | 34.4 | 44.8 | 55.2 |
+
+`EARLY_RET` builds the most, which is what one would expect of the lever that
+takes the most firm capacity away. Read all of it with the calendar in mind:
+the sample keeps one day per season and the storage cycle closes within each
+of them, so nothing here lasts longer than a night, and the multi-day calm
+spells that most favour storage cannot appear at all.
 
 Compare the scenarios with `compare_scenarios()`: the overview carries every
 run's objective (with differences against the baseline), the value tables
@@ -483,8 +558,11 @@ autoplot(lc, type = "components")            # eac / fixom / varom / input, by y
 annualised-investment term `eac` is ~0 and the realized cost is **fixed O&M plus
 fuel**; a *newly built* plant would add its `eac` here. The cost per GWh also
 depends on how hard a plant is run: more output spreads the fixed costs, lowering
-the levelized cost. Priced across scenarios, `ENUC`'s LCOE tracks how much the
-existing fleet is dispatched as the policy mix changes:
+the levelized cost. Priced across the scenarios, though, `ENUC` comes out at
+0.023 MUSD/GWh in **every** one of them, and the flat number is itself the
+finding: nuclear is cheap firm capacity that no lever here displaces, so its
+costs and its output move together and the ratio does not budge. The levers
+rearrange the coal, gas and renewables around it:
 
 ```{r levcost-compare}
 sapply(scl, function(s) {

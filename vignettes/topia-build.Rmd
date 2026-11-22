@@ -193,8 +193,8 @@ timeslices. The measured resource grades below are hourly series, and the
 things this model is about -- a multi-day lull, a storage cycle, a corridor
 that saturates in one hour and idles in the next -- only exist at that
 resolution. Smaller calendars are cut from it when a case needs to be quick:
-`d365_h24_1dpm` keeps one day a month and weights it, which is the same year
-seen through 288 timeslices.
+`d365_h24_1dps` keeps one day a season and weights it, which is the same year
+seen through 96 timeslices.
 
 ```{r calendar, fig.height=3}
 calendar <- topia$modules$calendars$d365_h24
@@ -1993,6 +1993,13 @@ TOPIA <- newModel(
   calendar = calendar,
   horizon = horizon,
   discount = 0.05,
+  # Early retirement is gated TWICE: a process opts in with its own
+  # `optimizeRetirement = TRUE` (ECOA, EGAS and EBIO do, above), and the
+  # model must switch the machinery on here -- it is FALSE by default, and
+  # without it no retirement variable is built, so capacity can never fall
+  # below the declared stock path and any capacity ceiling below that path
+  # is infeasible.
+  optimizeRetirement = TRUE,
   data = repo
 ) |>
   setGeoscale(gs)
