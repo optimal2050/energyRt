@@ -48,8 +48,8 @@ library(ggplot2)
 have_sf  <- requireNamespace("sf", quietly = TRUE)        # maps need sf
 have_pal <- requireNamespace("energypal", quietly = TRUE) # palette + order
 set_scenarios_path(file.path(tempdir(), "topia"))
-# GLPK is for small kits only: it cycles on the day-proportional shares a
-# sampled calendar carries. TOPIA needs a real LP solver.
+# GLPK is for small kits only: on a model of this size it takes several times
+# longer than a real LP solver for the identical answer. TOPIA needs one.
 set_default_solver(solver_options$julia_highs)  # set once, used by every solve
 # get_default_solver()
 ```
@@ -80,9 +80,10 @@ topia_elc <- topia$modules$electricity           # the model
 # shrinks about ninety-fold while every grade survives. A sample records
 # where it came from (`@misc$sample_of`), which is what lets the storage
 # chain close its cycle per kept day instead of across the gaps.
-# A COARSE calendar would not do: `s4_h24`'s labels (`WIN_h00`) are not
-# `d365_h24`'s (`d001_h00`), so every weather row would be dropped and the
-# renewables would run unbounded.
+# An AVERAGED calendar would not do: `s4_h24` holds the hours of an average
+# day, with the days each stands for in its weight, and its labels (`WIN_h00`)
+# are not `d365_h24`'s (`d001_h00`), so every weather row would be dropped and
+# the renewables would run unbounded.
 calendar_sample <- topia$modules$calendars$d365_h24_1dps
 horizon_BY2025_50_by10 <- topia$modules$horizons$BY2025_50_by10
 topia_elc$regions

@@ -403,7 +403,7 @@ save_scenario <- function(
         path = modout_path,
         format = format,
         verbose = verbose,
-        sets = .sets
+        sets = .dict_sets(object@modInp)
       )
     }
     .write_problem_swap(object, object@modInp)
