@@ -1,0 +1,63 @@
+# Deprecated names
+
+Renamed functions, kept as thin aliases that warn once per session and
+forward. Removed before 1.0.
+
+## Usage
+
+``` r
+write_script(object, solver.dir = NULL, solver = NULL, ...)
+
+plot_map(object, ...)
+
+plot_heatmap(object, ...)
+
+plot_trade_map(object, ...)
+
+plot_trade_network(object, ...)
+
+plot_share_frontier(object, ...)
+
+plot_geoscale(
+  object,
+  type = c("map", "stack", "icicle"),
+  geoframe = NULL,
+  view = "cabinet",
+  direction = "down",
+  geoscale = NULL,
+  ...
+)
+```
+
+## Arguments
+
+- object, ...:
+
+  Passed to the renamed function.
+
+- solver.dir, solver:
+
+  The [`write_model()`](https://energyRt.org/reference/write_model.md)
+  arguments.
+
+- type, geoframe, view, direction, geoscale:
+
+  The former `plot_geoscale()` arguments.
+
+## Value
+
+What the renamed function returns.
+
+## Details
+
+The figure functions that return a ggplot object are named `gg_*`; the
+former `plot_*` names forward to them. `plot_geoscale()` drew a model's
+geoscale and has no `gg_` successor in energyRt: call
+[`geoscales::gg_geoscale()`](https://optimal2050.github.io/geoscales/r/reference/gg_geoscale.html)
+on `getGeoscale(object)` instead, with `type = "map"`, `"stack"` or
+`"icicle"`.
+
+`write_script()` is
+[`write_model()`](https://energyRt.org/reference/write_model.md), named
+after the stage it performs and after the `.write_model_*()` backends it
+dispatches to.
