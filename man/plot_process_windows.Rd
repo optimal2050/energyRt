@@ -8,9 +8,23 @@
 \usage{
 plot_process_windows(object, region = NULL, horizon = NULL)
 
-\method{autoplot}{model}(object, type = c("windows"), ...)
+\method{autoplot}{model}(
+  object,
+  type = c("windows", "objects"),
+  class = NULL,
+  comm = NULL,
+  by = "process",
+  ...
+)
 
-\method{autoplot}{repository}(object, type = c("windows"), ...)
+\method{autoplot}{repository}(
+  object,
+  type = c("windows", "objects"),
+  class = NULL,
+  comm = NULL,
+  by = "process",
+  ...
+)
 }
 \arguments{
 \item{object}{a \code{model} / \code{repository} object (autoplot methods).}
@@ -20,9 +34,17 @@ plot_process_windows(object, region = NULL, horizon = NULL)
 \item{horizon}{a \code{horizon} object used for defaults; taken from the model's
 config automatically (optional for a repository).}
 
-\item{type}{only \code{"windows"} currently.}
+\item{type}{\code{"windows"} for the investment and operating windows,
+\code{"objects"} for the declared objects over years
+(\code{\link[=plot_object_collection]{plot_object_collection()}}). Passing \code{class}, \code{comm} or \code{by} selects
+\code{"objects"}.}
 
-\item{...}{passed on to \code{\link[=plot_process_windows]{plot_process_windows()}}.}
+\item{class, comm, by}{passed on to \code{\link[=plot_object_collection]{plot_object_collection()}}: which object
+classes to keep, which commodities they must reference, and the column
+carrying the series key.}
+
+\item{...}{passed on to \code{\link[=plot_process_windows]{plot_process_windows()}} or
+\code{\link[=plot_object_collection]{plot_object_collection()}}.}
 }
 \value{
 A \code{ggplot} object.

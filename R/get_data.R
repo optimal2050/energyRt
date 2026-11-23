@@ -2271,10 +2271,14 @@ getObject.en_registry <- function(x, type = NULL, name = NULL, hash = NULL,
 )
 
 # Known set (index) dimensions -- everything else numeric is a "value" column.
+# `cluster` and `vintage` are declaration-side keys, not LP dimensions (they
+# resolve into `modInp@sets$variant`), so they are absent from `.dimSets`; they
+# belong here because a slot keyed by either loses that key otherwise.
 .known_set_dims <- c(
   "region", "regionp", "year", "yearp", "timeslice", "timeslicep", "comm", "commp",
   "acomm", "group", "tech", "techp", "stg", "sup", "dem", "trade", "expp",
-  "imp", "impp", "weather", "src", "dst", "process", "levy", "tier"
+  "imp", "impp", "weather", "src", "dst", "process", "levy", "tier",
+  "cluster", "vintage"
 )
 
 # Reverse map (memoised): "class\rslot\rcolName" -> list(rule, defVal,
@@ -2429,10 +2433,44 @@ getObject.en_registry <- function(x, type = NULL, name = NULL, hash = NULL,
 }
 
 # Core object extractor shared by all brick methods.
+# Resolve a `class =` selection. Validated against the classes a repository may
+# hold, so a misspelled name is refused rather than silently matching nothing;
+# a class that is legal but absent from this container simply selects nothing.
+# All-negative (`"-trade"`) is allowed, mixed signs are not.
+#' @noRd
+.gd_class_select <- function(class) {
+  if (is.null(class) || length(class) == 0) return(NULL)
+  .tb_select(class, newRepository()@permit, "class",
+             call = "getData", have = "a repository holds")
+}
+
+# Objects that reference a commodity on any side -- in, out, aux or stored --
+# plus a `commodity` object answering for its own name. `comm =` selects
+# objects with this, then filters rows wherever a `comm` column exists.
+#' @noRd
+.gd_comm_keep <- function(objs, comm, obj) {
+  refs <- tryCatch(get_process_comm(obj), error = function(e) list())
+  vapply(objs, function(o) {
+    nm <- tryCatch(o@name, error = function(e) NA_character_)
+    if (methods::is(o, "commodity")) return(!is.na(nm) && nm %in% comm)
+    if (is.na(nm)) return(FALSE)
+    any(refs[[nm]] %in% comm)
+  }, logical(1))
+}
+
 .getData_object <- function(obj, name = NULL, ..., merge = FALSE,
                             interpolate = FALSE, years = NULL, process = FALSE,
+                            class = NULL,
                             asTibble = TRUE, ignore.case = TRUE, verbose = FALSE) {
   cls <- class(obj)[1]
+  keep_cls <- .gd_class_select(class)
+  if (!is.null(keep_cls) && !cls %in% keep_cls) {
+    return(if (merge) {
+      if (asTibble) tibble::tibble() else data.frame()
+    } else {
+      list()
+    })
+  }
   dim_nm <- unname(.class_set_dim[cls])
   if (is.na(dim_nm)) dim_nm <- cls
   obj_name <- tryCatch(obj@name, error = function(e) NA_character_)
@@ -2497,9 +2535,28 @@ getObject.en_registry <- function(x, type = NULL, name = NULL, hash = NULL,
 # Container extractor: stack the requested slot(s) across all contained objects.
 .getData_container <- function(obj, name = NULL, ..., merge = FALSE,
                                interpolate = FALSE, years = NULL, process = FALSE,
+                               class = NULL,
                                asTibble = TRUE, ignore.case = TRUE, verbose = FALSE) {
-  objs <- tryCatch(getObjects(obj, class = c()), error = function(e) list())
+  # Resolved before the guard below, so a refused `class =` is not swallowed.
+  # One class per `getObjects()` call: `.getNames()` compares with `== cls`,
+  # which recycles against a vector instead of matching any of it.
+  keep_cls <- .gd_class_select(class)
+  objs <- tryCatch(
+    if (is.null(keep_cls)) {
+      getObjects(obj, class = c())
+    } else {
+      unlist(lapply(keep_cls, function(cl) getObjects(obj, class = cl)),
+             recursive = FALSE)
+    },
+    error = function(e) list()
+  )
   objs <- objs[!vapply(objs, is.null, logical(1))]
+  # `comm =` selects OBJECTS here; it stays in `...` so that it also filters
+  # rows of the slots that carry a `comm` column.
+  comm_sel <- list(...)[["comm"]]
+  if (length(objs) && !is.null(comm_sel)) {
+    objs <- objs[.gd_comm_keep(objs, as.character(comm_sel), obj)]
+  }
   if (length(objs) == 0) {
     return(if (merge) {
       if (asTibble) tibble::tibble() else data.frame()
@@ -2532,11 +2589,19 @@ getObject.en_registry <- function(x, type = NULL, name = NULL, hash = NULL,
 #' Model-object methods (\code{technology}, \code{commodity}, \code{storage},
 #' \code{supply}, \code{demand}, \code{trade}) return the object's raw input
 #' slot data. \code{model}/\code{repository} stack that across all contained
-#' objects. Use \code{name} to select slot(s) (e.g. \code{"invcost"}), \code{...}
+#' objects. Use \code{name} to select slot(s) (e.g. \code{"invcost"}),
+#' \code{class} to select object classes, \code{...}
 #' to filter (\code{region=}, \code{year=}, \code{comm=}, or \code{col_=}regex),
 #' \code{merge=TRUE} for one long tidy frame (\code{param}/\code{value}), and
 #' \code{interpolate=TRUE} to expand year-bearing slots over \code{years} (or the
 #' observed year range) with each parameter's default interpolation rule.
+#'
+#' On a \code{model}/\code{repository}, \code{comm=} selects the OBJECTS that
+#' reference the commodity on any side -- consumed, produced, auxiliary or
+#' stored, and a \code{commodity} object by its own name -- and then filters the
+#' rows of whichever selected slots carry a \code{comm} column. The regex form
+#' \code{comm_=} filters rows only. An emission factor is not a flow, so a
+#' commodity's emitted species does not select the commodity that emits it.
 #'
 #' @param interpolate if TRUE, expand year-bearing object slots over the target
 #'   years using each parameter's default interpolation rule (for quick
@@ -2544,6 +2609,10 @@ getObject.en_registry <- function(x, type = NULL, name = NULL, hash = NULL,
 #'   for object/model/repository methods.
 #' @param years integer vector of target milestone years for \code{interpolate}
 #'   (default: the yearly range observed in the data).
+#' @param class character vector of object classes to keep (e.g.
+#'   \code{"demand"}, \code{c("supply", "import")}), or all-negative to drop
+#'   them (\code{"-trade"}); \code{NULL} (default) keeps every class. An unknown
+#'   class name is refused. Only meaningful for object/model/repository methods.
 #' @rdname getData
 #' @method getData technology
 #' @export

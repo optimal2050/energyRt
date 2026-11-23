@@ -107,6 +107,7 @@ getData(object, ...)
   interpolate = FALSE,
   years = NULL,
   process = FALSE,
+  class = NULL,
   asTibble = TRUE,
   ignore.case = TRUE,
   verbose = FALSE
@@ -120,6 +121,7 @@ getData(object, ...)
   interpolate = FALSE,
   years = NULL,
   process = FALSE,
+  class = NULL,
   asTibble = TRUE,
   ignore.case = TRUE,
   verbose = FALSE
@@ -133,6 +135,7 @@ getData(object, ...)
   interpolate = FALSE,
   years = NULL,
   process = FALSE,
+  class = NULL,
   asTibble = TRUE,
   ignore.case = TRUE,
   verbose = FALSE
@@ -146,6 +149,7 @@ getData(object, ...)
   interpolate = FALSE,
   years = NULL,
   process = FALSE,
+  class = NULL,
   asTibble = TRUE,
   ignore.case = TRUE,
   verbose = FALSE
@@ -159,6 +163,7 @@ getData(object, ...)
   interpolate = FALSE,
   years = NULL,
   process = FALSE,
+  class = NULL,
   asTibble = TRUE,
   ignore.case = TRUE,
   verbose = FALSE
@@ -172,6 +177,7 @@ getData(object, ...)
   interpolate = FALSE,
   years = NULL,
   process = FALSE,
+  class = NULL,
   asTibble = TRUE,
   ignore.case = TRUE,
   verbose = FALSE
@@ -185,6 +191,7 @@ getData(object, ...)
   interpolate = FALSE,
   years = NULL,
   process = FALSE,
+  class = NULL,
   asTibble = TRUE,
   ignore.case = TRUE,
   verbose = FALSE
@@ -198,6 +205,7 @@ getData(object, ...)
   interpolate = FALSE,
   years = NULL,
   process = FALSE,
+  class = NULL,
   asTibble = TRUE,
   ignore.case = TRUE,
   verbose = FALSE
@@ -211,6 +219,7 @@ getData(object, ...)
   interpolate = FALSE,
   years = NULL,
   process = FALSE,
+  class = NULL,
   asTibble = TRUE,
   ignore.case = TRUE,
   verbose = FALSE
@@ -224,6 +233,7 @@ getData(object, ...)
   interpolate = FALSE,
   years = NULL,
   process = FALSE,
+  class = NULL,
   asTibble = TRUE,
   ignore.case = TRUE,
   verbose = FALSE
@@ -237,6 +247,7 @@ getData(object, ...)
   interpolate = FALSE,
   years = NULL,
   process = FALSE,
+  class = NULL,
   asTibble = TRUE,
   ignore.case = TRUE,
   verbose = FALSE
@@ -369,6 +380,11 @@ for object/model/repository methods.}
 
 \item{years}{integer vector of target milestone years for \code{interpolate}
 (default: the yearly range observed in the data).}
+
+\item{class}{character vector of object classes to keep (e.g.
+\code{"demand"}, \code{c("supply", "import")}), or all-negative to drop
+them (\code{"-trade"}); \code{NULL} (default) keeps every class. An unknown
+class name is refused. Only meaningful for object/model/repository methods.}
 }
 \description{
 Generic accessor. Dispatches on the object class:
@@ -385,11 +401,19 @@ contained objects.
 Model-object methods (\code{technology}, \code{commodity}, \code{storage},
 \code{supply}, \code{demand}, \code{trade}) return the object's raw input
 slot data. \code{model}/\code{repository} stack that across all contained
-objects. Use \code{name} to select slot(s) (e.g. \code{"invcost"}), \code{...}
+objects. Use \code{name} to select slot(s) (e.g. \code{"invcost"}),
+\code{class} to select object classes, \code{...}
 to filter (\code{region=}, \code{year=}, \code{comm=}, or \code{col_=}regex),
 \code{merge=TRUE} for one long tidy frame (\code{param}/\code{value}), and
 \code{interpolate=TRUE} to expand year-bearing slots over \code{years} (or the
 observed year range) with each parameter's default interpolation rule.
+
+On a \code{model}/\code{repository}, \code{comm=} selects the OBJECTS that
+reference the commodity on any side -- consumed, produced, auxiliary or
+stored, and a \code{commodity} object by its own name -- and then filters the
+rows of whichever selected slots carry a \code{comm} column. The regex form
+\code{comm_=} filters rows only. An emission factor is not a flow, so a
+commodity's emitted species does not select the commodity that emits it.
 }
 \examples{
 \dontrun{

@@ -252,20 +252,21 @@
 # A selection is either all positive or all negative; mixing them has no
 # meaning that is not ambiguous, so it is refused rather than guessed.
 #' @noRd
-.tb_select <- function(x, universe, arg, expand = identity) {
+.tb_select <- function(x, universe, arg, expand = identity,
+                       call = "build_topia", have = "TOPIA has") {
   if (is.null(x)) return(NULL)
   x <- as.character(x)
   neg <- startsWith(x, "-")
   if (any(neg) && !all(neg)) {
-    stop("build_topia(", arg, " = ): keep some or drop some, not both -- ",
+    stop(call, "(", arg, " = ): keep some or drop some, not both -- ",
          "got ", paste(x, collapse = ", "), ".", call. = FALSE)
   }
   bare <- sub("^-", "", x)
   named <- unique(unlist(lapply(bare, expand), use.names = FALSE))
   unknown <- setdiff(named, universe)
   if (length(unknown)) {
-    stop("build_topia(", arg, " = ): unknown ", arg, " ",
-         paste(unknown, collapse = ", "), ". TOPIA has: ",
+    stop(call, "(", arg, " = ): unknown ", arg, " ",
+         paste(unknown, collapse = ", "), ". ", have, ": ",
          paste(universe, collapse = ", "), ".", call. = FALSE)
   }
   if (all(neg)) setdiff(universe, named) else named

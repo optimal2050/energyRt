@@ -684,19 +684,55 @@ plot_process_windows <- function(object, region = NULL, horizon = NULL) {
   p
 }
 
+# `class`/`comm`/`by` belong to the object collection, so with `type` left at
+# its default they select it; naming `type = "windows"` alongside them is a
+# contradiction rather than a silent drop of the filters.
+#' @noRd
+.autoplot_container_type <- function(type, type_given, filters_given) {
+  type <- match.arg(type, c("windows", "objects"))
+  if (filters_given && type_given && identical(type, "windows")) {
+    stop("autoplot(type = \"windows\") draws process windows and reads none ",
+         "of `class`/`comm`/`by`. Drop `type =` to draw the object ",
+         "collection, or drop the filters.", call. = FALSE)
+  }
+  if (filters_given && !type_given) "objects" else type
+}
+
 #' @param object a `model` / `repository` object (autoplot methods).
-#' @param type only `"windows"` currently.
-#' @param ... passed on to [plot_process_windows()].
+#' @param type `"windows"` for the investment and operating windows,
+#'   `"objects"` for the declared objects over years
+#'   ([plot_object_collection()]). Passing `class`, `comm` or `by` selects
+#'   `"objects"`.
+#' @param class,comm,by passed on to [plot_object_collection()]: which object
+#'   classes to keep, which commodities they must reference, and the column
+#'   carrying the series key.
+#' @param ... passed on to [plot_process_windows()] or
+#'   [plot_object_collection()].
 #' @rdname plot_process_windows
 #' @exportS3Method ggplot2::autoplot
-autoplot.model <- function(object, type = c("windows"), ...) {
-  type <- match.arg(type)
+autoplot.model <- function(object, type = c("windows", "objects"),
+                           class = NULL, comm = NULL, by = "process", ...) {
+  type <- .autoplot_container_type(
+    type, !missing(type),
+    !is.null(class) || !is.null(comm) || !missing(by))
+  if (identical(type, "objects")) {
+    return(plot_object_collection(object, class = class, comm = comm,
+                                  by = by, ...))
+  }
   plot_process_windows(object, ...)
 }
 
 #' @rdname plot_process_windows
 #' @exportS3Method ggplot2::autoplot
-autoplot.repository <- function(object, type = c("windows"), ...) {
-  type <- match.arg(type)
+autoplot.repository <- function(object, type = c("windows", "objects"),
+                                class = NULL, comm = NULL, by = "process",
+                                ...) {
+  type <- .autoplot_container_type(
+    type, !missing(type),
+    !is.null(class) || !is.null(comm) || !missing(by))
+  if (identical(type, "objects")) {
+    return(plot_object_collection(object, class = class, comm = comm,
+                                  by = by, ...))
+  }
   plot_process_windows(object, ...)
 }

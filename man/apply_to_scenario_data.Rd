@@ -7,7 +7,7 @@
 apply_to_scenario_data(scen, func, ..., classes = NULL, as_list = TRUE)
 }
 \arguments{
-\item{scen}{scenario object}
+\item{scen}{a \code{scenario}, \code{model} or \code{repository}, or a single model object.}
 
 \item{func}{function to apply to every object of class \code{classes}
 in the scenario's model data}

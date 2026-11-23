@@ -2108,7 +2108,7 @@ collect_object_names <- function(
 
 #' Apply function to scenario data
 #'
-#' @param scen scenario object
+#' @param scen a `scenario`, `model` or `repository`, or a single model object.
 #' @param func function to apply to every object of class `classes`
 #' in the scenario's model data
 #' @param ... additional arguments passed to `func`.
@@ -2128,16 +2128,15 @@ apply_to_scenario_data <- function(
 
   # Collect per-object results and flatten ONCE: growing with `c(rs, rr)`
   # copies the accumulated list on every object (quadratic in object count).
+  objs <- .collect_model_objects(scen)
   chunks <- list()
   n <- 0L
-  for (i in seq(along = scen@model@data)) {
-    for (j in seq(along = scen@model@data[[i]]@data)) {
-      if (is.null(classes) || inherits(scen@model@data[[i]]@data[[j]], classes)) {
-        rr <- func(scen@model@data[[i]]@data[[j]], ...)
-        if (!is.null(rr)) {
-          n <- n + 1L
-          chunks[[n]] <- rr
-        }
+  for (o in objs) {
+    if (is.null(classes) || inherits(o, classes)) {
+      rr <- func(o, ...)
+      if (!is.null(rr)) {
+        n <- n + 1L
+        chunks[[n]] <- rr
       }
     }
   }
@@ -4602,8 +4601,15 @@ get_process_comm <- function(object, process = NULL, classes = NULL,
     arrange(name) |>
     as.data.table()
 
-  # coerce to list
-  split(dd$value, dd$name)
+  ll <- split(dd$value, dd$name)
+
+  if (!return_list) {
+    ll <- named_list_to_df(ll, col_names = c("process", "comm")) |>
+      unique() |>
+      arrange(process, comm)
+  }
+
+  return(ll)
 }
 
 #' Convert a named list of vectors to a data frame

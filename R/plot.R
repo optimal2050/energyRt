@@ -539,6 +539,168 @@ plot_process_year <- function(object, year = NULL, interpolate = TRUE,
   p
 }
 
+# =============================================================================#
+# Collection chart: several DECLARED objects in one figure.
+#
+# Same two `getData()` calls as `plot_process_year()` -- given data to points,
+# its interpolation to lines -- against a container instead of one object, so
+# the series key is the object rather than the parameter.
+# =============================================================================#
+
+# Declared unit per object, NA where the class declares none or several.
+#' @noRd
+.coll_units <- function(objs) {
+  vapply(objs, function(o) {
+    u <- tryCatch(getUnit(o), error = function(e) NA_character_)
+    if (length(u) == 1L && !is.na(u) && nzchar(u)) as.character(u) else NA_character_
+  }, character(1))
+}
+
+#' Plot several declared objects in one figure
+#'
+#' @description
+#' The collection twin of [plot_process_year()]: selects objects out of a
+#' `model`/`repository` with [getData()] and draws them together, the given
+#' data as points and its interpolation as lines. Facets are the parameter
+#' family (`cap.lo`/`cap.up` share the facet `cap`) with free y scales, and the
+#' series key is the object, so several declarations of one parameter can be
+#' compared.
+#'
+#' @param object a `model` or `repository`.
+#' @param class character vector of object classes to keep, or all-negative to
+#'   drop them (`"-trade"`); `NULL` keeps every class.
+#' @param comm character vector of commodities; keeps the objects that
+#'   reference any of them on any side, then filters rows that name a commodity.
+#' @param by name of the column carrying the series (colour) key. `"process"`
+#'   (the default) is the object itself; `"class"`, `"region"` and `"year"` are
+#'   the other useful ones.
+#' @param year integer vector, the interpolation grid; `NULL` uses the yearly
+#'   range of the declared data.
+#' @param interpolate if `FALSE`, draw the declared points only.
+#' @param name character vector of slot names to restrict to (e.g. `"capacity"`).
+#' @param region,palette passed through as a row filter / to the colour scale.
+#' @param ... further filters for [getData()] (`year=`, `timeslice=`, `col_=`regex).
+#'
+#' @returns a `ggplot` object, or `NULL` (invisibly) when nothing is selected.
+#' @keywords internal
+plot_object_collection <- function(object, class = NULL, comm = NULL,
+                                   by = "process", year = NULL,
+                                   interpolate = TRUE, name = NULL,
+                                   region = NULL, palette = "D", ...) {
+  check_package("ggplot2")
+  obj_name <- tryCatch(object@name, error = function(e) "")
+  if (!length(obj_name) || is.na(obj_name)) obj_name <- ""
+
+  gd <- function(itp, yrs) {
+    args <- list(object, merge = TRUE, process = TRUE, interpolate = itp,
+                 years = yrs, class = class, name = name, ...)
+    if (!is.null(comm)) args$comm <- comm
+    if (!is.null(region)) args$region <- region
+    do.call(getData, args)
+  }
+
+  raw <- gd(FALSE, NULL)
+  if (is.null(raw) || nrow(raw) == 0) {
+    .say("No declared data to plot for the selection.")
+    return(invisible(NULL))
+  }
+  if (!"year" %in% names(raw)) {
+    .say("No year-indexed data in the selection; nothing to draw against years.")
+    return(invisible(NULL))
+  }
+  if (!by %in% names(raw)) {
+    stop("plot_object_collection(by = ): '", by, "' is not a column of the ",
+         "selection. Available: ",
+         paste(intersect(names(raw), c(.known_set_dims, "class")),
+               collapse = ", "), ".", call. = FALSE)
+  }
+
+  # One facet per parameter family; the unit must be the same within a facet,
+  # or two scales would share one axis.
+  base_of <- function(p) sub("[.](lo|up|fx)$", "", p)
+  raw$base <- base_of(raw$param)
+  ids <- unique(as.character(raw[["process"]]))
+  all_objs <- tryCatch(getObjects(object, class = c()), error = function(e) list())
+  un <- .coll_units(all_objs[intersect(names(all_objs), ids)])
+  if (length(un)) {
+    bad <- Filter(function(u) length(u) > 1L,
+                  lapply(split(as.character(raw[["process"]]), raw$base),
+                         function(p) unique(stats::na.omit(unname(un[unique(p)])))))
+    if (length(bad)) {
+      stop("plot_object_collection(): the objects selected for '",
+           names(bad)[1], "' declare more than one unit (",
+           paste(bad[[1]], collapse = ", "),
+           "). Narrow the selection, or convert them to one unit.",
+           call. = FALSE)
+    }
+  }
+
+  year_target <- year
+  if (is.null(year_target)) {
+    obsy <- sort(unique(stats::na.omit(as.integer(raw$year))))
+    year_target <- if (length(obsy) >= 2) seq(min(obsy), max(obsy)) else obsy
+  }
+  itp <- if (isTRUE(interpolate) && length(year_target)) {
+    d <- gd(TRUE, year_target)
+    if (is.null(d) || nrow(d) == 0) NULL else {
+      d$base <- base_of(d$param); d
+    }
+  } else {
+    NULL
+  }
+
+  # Series splits the colour key by everything else that varies, so two
+  # declarations of one parameter do not join into one line.
+  grp_cols <- intersect(c(by, "param", "region", "timeslice", "cluster",
+                          "vintage"), names(raw))
+  mkg <- function(d) {
+    cols <- intersect(grp_cols, names(d))
+    if (nrow(d) == 0) character(0) else
+      do.call(paste, c(lapply(cols, function(k) as.character(d[[k]])), sep = " | "))
+  }
+  raw$series <- mkg(raw)
+  if (!is.null(itp)) itp$series <- mkg(itp)
+
+  # Past `.plot_max_keys` the scale becomes a colour bar, which maps a number.
+  lev <- sort(unique(as.character(raw[[by]])))
+  mkk <- function(x) if (length(lev) <= .plot_max_keys)
+    factor(as.character(x), levels = lev) else .key_index(x, lev)
+  raw$.key <- mkk(raw[[by]])
+  if (!is.null(itp)) itp$.key <- mkk(itp[[by]])
+
+  # Constant series (<= 1 distinct given year) -> flat reference line.
+  ny <- tapply(raw$year, raw$series, function(z) length(unique(stats::na.omit(z))))
+  cst <- raw[raw$series %in% names(ny)[ny <= 1], , drop = FALSE]
+
+  p <- ggplot2::ggplot()
+  if (!is.null(itp)) {
+    p <- p + ggplot2::geom_line(
+      data = itp, ggplot2::aes(.data$year, .data$value, colour = .data[[".key"]],
+                               group = .data$series), na.rm = TRUE)
+  }
+  if (nrow(cst) > 0) {
+    p <- p + ggplot2::geom_hline(
+      data = cst, ggplot2::aes(yintercept = .data$value, colour = .data[[".key"]]),
+      linetype = "dashed", linewidth = 0.4)
+  }
+  p <- p +
+    ggplot2::geom_point(
+      data = raw, ggplot2::aes(.data$year, .data$value, colour = .data[[".key"]]),
+      size = 2, na.rm = TRUE) +
+    ggplot2::facet_wrap(~ base, scales = "free_y") +
+    .key_scale(lev, palette, by, aes = "colour") +
+    ggplot2::labs(x = "year", y = NULL,
+                  title = if (nzchar(obj_name)) obj_name else NULL,
+                  subtitle = paste(length(lev), by, "series"),
+                  caption = paste(c("points: given data",
+                                    if (!is.null(itp)) "lines: interpolated"),
+                                  collapse = " · ")) +
+    theme_energyRt() +
+    ggplot2::theme(plot.title = ggplot2::element_text(face = "bold")) +
+    .legend_compact(length(lev))
+  p
+}
+
 #' Visualize a process object over years
 #'
 #' @description
@@ -1342,16 +1504,17 @@ plot_demand <- function(object, style = c("area", "line", "heatmap"),
   obj_name <- tryCatch(object@name, error = function(e) "")
   obj_desc <- tryCatch(object@desc, error = function(e) NULL)
   if (is_empty(obj_desc)) obj_desc <- NULL
-  raw <- as.data.frame(object@demand)
-  raw <- raw[!is.na(raw$demand), , drop = FALSE]
-  if (nrow(raw) == 0) {
+  # Given data through `getData()`, as every other per-class chart does; the
+  # melt returns it as `value`, and the rest of this function reads `demand`.
+  raw <- .obj_long_get(object, "demand", FALSE, NULL, ...)
+  if (is.null(raw) || nrow(raw) == 0) {
     .say("No demand data to plot for '", obj_name, "'.")
     return(invisible(NULL))
   }
+  raw$demand <- raw$value
   if (!"region" %in% names(raw)) raw$region <- "(all)"
   raw$region[is.na(raw$region)] <- "(all)"   # aggregate() drops NA groups
-  # Applied here, so every style honours it -- the area branch reaches
-  # `getData()` through `...`, the profile branches read `@demand` directly.
+  # Applied here, so every style honours it.
   raw <- .filter_region(raw, region, obj_name, "demand")
   if (nrow(raw) == 0) return(invisible(NULL))
 

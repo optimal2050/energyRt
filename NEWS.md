@@ -27,6 +27,18 @@ continue. Upgrading from 0.50 is not a drop-in: see *Breaking changes*.
 
 ## New features
 
+* **`autoplot()` on a `model` or `repository` draws its declared objects together**, with `type = "objects"`: the given data as points and its interpolation as lines, faceted by parameter family, one series per object. `class =` picks the object classes, `comm =` the commodities they must touch, and `by =` the column that carries the series key (`"process"`, the object itself, by default). Passing any of the three selects the chart, so `autoplot(repo, class = "demand", comm = "ELC")` compares every electricity demand in one figure; `type = "windows"` remains the default and is unchanged.
+
+* `getData()` gains `class =` on the object, `model` and `repository` methods: the classes to keep (`"demand"`, `c("supply", "import")`), or all-negative to drop them (`"-trade"`). An unknown class name is refused, and a legal one the container does not hold selects nothing.
+
+* On a `model` or `repository`, `comm =` selects the OBJECTS that reference a commodity on any side -- consumed, produced, auxiliary or stored, and a `commodity` by its own name -- and then filters the rows of the selected slots that name a commodity. Previously it could only filter rows, so a slot without a `comm` column (a capacity, a cost) passed every row and the selection was incoherent. An emission factor is not a flow, so a commodity's emitted species does not select the commodity that emits it; `comm_ =` still filters rows only.
+
+* `merge = TRUE` keeps `cluster` and `vintage` as index columns, so a clustered or vintaged declaration no longer loses its key.
+
+* `apply_to_scenario_data()` accepts a `model` or `repository`, not only a `scenario`, which makes `get_process_class()`, `get_process_comm()`, `get_process_inputs()`, `get_process_outputs()`, `get_process_aux()`, `get_process_stored()` and `get_process_region()` work on declarations.
+
+* `get_process_comm(return_list = FALSE)` returns the two-column `process`/`comm` frame it documents; it returned a list whatever the argument said.
+
 * **Three numbers describe a timeslice of a calendar: `share`, `width` and `weight`.** `share` is the length of one unit of the timeslice's timeframe as a fraction of the year (one hour for a timeslice counted in hours, the timeslice's own length for a month, a season, a day); `width`, a new column of `@timetable`, is the length of the timeslice in those units (1 by default, any value above zero); `weight` is how many times it repeats in the year, also the multiplicity of a sample. The hours a timeslice stands for are `share` x `width` x `weight` x 8760, and the model takes `share` x `width` as the length of a timeslice (`pTimesliceShare`). A model on a calendar whose widths are all 1 is unchanged.
 
 * Calendars gain the slot `@units` and `newCalendar(units = )`: the length of one unit of a timeframe in hours, e.g. `list(HOUR = 1)`. A timeframe that is listed is counted in those units (the share of each of its timeslices is the unit); one that is not listed is its own unit. A month is `share = 744/8760, width = 1`, or `share = 1/8760, width = 744` with `units = list(MONTH = 1)`, and both write the same model.
@@ -691,6 +703,8 @@ continue. Upgrading from 0.50 is not a drop-in: see *Breaking changes*.
   the same region and timeslice (hourly matching, not unbundling).
 
 ## Breaking changes
+
+* `getData(class = )` and `getData(comm = )` on a `model` or `repository` now select objects, where before `class =` reached the row filter -- which skips a column it cannot find, and the `class` column is added after that filter runs -- and so selected nothing at all. A call that passed either and silently received every object now receives the selection it asked for.
 
 * **Ramp times are hours.** `rampup` and `rampdown` of `technology@af` were a fraction of the year and are now declared in hours: the time a technology needs to go from zero to full output, and back. Existing values must be multiplied by 8760 to keep their meaning.
 
