@@ -432,7 +432,7 @@ scen_GRN <- interpolate_model(mod, "GREEN_H2", topia_elc$GREEN_H2,
   solve_scenario(verbose = FALSE)
 ```
 
-The third lever, `EARLY_RET`, puts a declining per-region ceiling on installed
+The third lever, `EARLY_RET`, puts a declining national ceiling on installed
 coal and gas capacity -- the plants carry `optimizeRetirement = TRUE`, so the
 model chooses *which* units to close first while the constraint sets the pace.
 The ceiling bites hardest on gas; the generation chart above shows what fills

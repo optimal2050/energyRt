@@ -2054,16 +2054,20 @@ EARLY_RET <- newConstraint(
     tech = rep(c("ECOA", "EGAS"), each = 3),
     year = rep(c(2030, 2040, 2050), times = 2),
     rhs = c(
-      12, 10, 8, # coal ceiling, GW per region
+      12, 10, 8, # coal ceiling, GW nationally
       7, 6, 5
-    ) # gas ceiling, GW per region
+    ) # gas ceiling, GW nationally
   ),
   defVal = Inf
 )
 ```
 
-`EARLY_RET` sets regional coal and gas capacity ceilings for 2030, 2040, and
-2050.
+`EARLY_RET` sets national coal and gas capacity ceilings for 2030, 2040 and
+2050. Neither `for.each` nor `rhs` carries a region, and `newConstraint()`
+collapses the region dimension when it interpolates the right-hand side, so
+each ceiling applies to the country's whole fleet rather than to each region
+-- unlike `CO2_CAP` above, whose `rhs` is multiplied by `length(regions)` to
+build a national budget out of a per-region figure.
 
 ```{r levers-green}
 GREEN_H2 <- newConstraint(
