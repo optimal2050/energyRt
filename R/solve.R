@@ -451,10 +451,18 @@ get_tmp_dir <- function(scen = NULL, arg = NULL) {
     .step_done(arg$verbose)
     # The one line a solve closes with: the verdict and the number that backs
     # it, which is the pair `.run_record_finish()` is about to write.
+    #
+    # `@modOut` is NULL on a scenario that never reached a solution (the slot's
+    # prototype), so the stage is read the way `.run_record_finish()` reads it:
+    # narration must not be the thing that fails a solve.
     if (isTRUE(arg$verbose)) {
       .obj <- .rec_objective(scen)
-      .say(if (isTRUE(scen@status$optimal)) "Optimal" else
-             paste0("NOT optimal (", scen@modOut@stage, ")"),
+      .stg <- tryCatch(
+        if (length(scen@modOut@stage)) scen@modOut@stage[1] else "",
+        error = function(e) "")
+      .say(if (isTRUE(scen@status$optimal)) "Optimal" else {
+             paste0("NOT optimal", if (nzchar(.stg)) paste0(" (", .stg, ")"))
+           },
            if (is.finite(.obj$value)) {
              paste0(", objective ", format(.obj$value, big.mark = ",",
                                            digits = 10))

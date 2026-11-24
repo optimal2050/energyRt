@@ -83,10 +83,13 @@ test_that("a payback off the milestone grid is reported, not silently rounded", 
   # Periods here are 1, 10, 10, 10, 9 years, so a 10-year payback from the 2020
   # vintage is charged over 1 + 10 = 11 years. Saying so is the whole point:
   # otherwise it looks like an exact recovery.
+  # `verbose = TRUE`: the advisory is a `.say()`, so it is level-1 narration,
+  # and a call that asks for silence now gets it. This read `verbose = FALSE`
+  # while the emitters still consulted the option alone.
   expect_message(
     interpolate_model(rt_model(
       invcost = data.frame(invcost = 1000, payback = 10),
-      name = "p7", discount = 0.05), name = "p7", fold = TRUE, verbose = FALSE),
+      name = "p7", discount = 0.05), name = "p7", fold = TRUE, verbose = TRUE),
     "does not land on a milestone boundary")
 })
 
