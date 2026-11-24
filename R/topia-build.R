@@ -1091,6 +1091,125 @@
   ob
 }
 
+# ---- pinning or freeing a storage ratio ------------------------------------ #
+#
+# `@duration` and `@inp2out` are the two ratios that decide a store's shape:
+# energy per unit of discharge power, and charger size per unit of discharge
+# power. They share one bound vocabulary -- `.fx` ties the ratio, `.lo`/`.up`
+# let the model choose within a range, the bare column is shorthand for `.fx`
+# -- so one implementation serves both.
+#
+# The trap these arguments exist to avoid: an EMPTY slot is not a free ratio.
+# It falls back to the parameter default of `[1, 1]`, which ties energy to
+# power at one unit and keeps the charger symmetric with the discharger. So
+# "free" has to be written as an open RANGE, not as a cleared slot, and a
+# one-sided bound is what opens the other side.
+#
+# The unit of `duration` is ENERGY PER POWER in the model's own units, which
+# is hours only where energy is GWh and power GW -- TOPIA's `cap2act` of 8760
+# makes that so, and a PJ model would want `hours * 0.0036` instead.
+#
+# The shipped model pins both: `STG_ELC` carries `duration.fx = 4` (a 4-hour
+# battery), `STG_H2` `duration.fx = 200`, and neither declares `inp2out`, so
+# both run symmetric.
+# Freeing a ratio only changes the answer where the side it sizes is priced --
+# `@storage$invcost`'s `stg.invcost` for the reservoir, the charging side for
+# `inp2out` -- otherwise the model has nothing to trade off and the LP is free
+# to pick any value in the range.
+
+# One spec entry per storage object: `4`, `c(0, 12)`, `"free"`, or a list
+# keyed by object with an optional "all".
+#' @noRd
+.tb_stg_spec <- function(x, ob, arg) {
+  if (is.null(x)) return(list())
+  stg <- names(Filter(function(o) methods::is(o, "storage"), ob))
+  ok <- function(v) {
+    if (is.character(v)) {
+      if (length(v) != 1L || !identical(v, "free")) {
+        stop("build_topia(", arg, " = ): the only word accepted is ",
+             "\"free\"; give a number to pin the ratio, or two for a range.",
+             call. = FALSE)
+      }
+      return("free")
+    }
+    if (!is.numeric(v) || !length(v) %in% c(1L, 2L) || anyNA(v) ||
+        any(v < 0)) {
+      stop("build_topia(", arg, " = ): give one non-negative number to pin ",
+           "the ratio, two for a range, or \"free\". Got: ", .tb_chars(v),
+           ".", call. = FALSE)
+    }
+    if (length(v) == 2L && v[1] > v[2]) {
+      stop("build_topia(", arg, " = ): the range is (lo, up) and ", v[1],
+           " > ", v[2], ".", call. = FALSE)
+    }
+    v
+  }
+  if (!is.list(x)) {
+    return(stats::setNames(rep(list(ok(x)), length(stg)), stg))
+  }
+  nms <- names(x)
+  if (!length(x) || is.null(nms) || any(!nzchar(nms))) {
+    stop("build_topia(", arg, " = ): every entry of a list must be named, ",
+         "by storage or \"all\".", call. = FALSE)
+  }
+  out <- list()
+  if ("all" %in% nms) {
+    out <- stats::setNames(rep(list(ok(x[["all"]])), length(stg)), stg)
+  }
+  for (g in setdiff(nms, "all")) {
+    if (!g %in% stg) {
+      stop("build_topia(", arg, " = ) names \"", g, "\", which is not a ",
+           "storage of this model. Storages here: ",
+           paste(stg, collapse = ", "), ".", call. = FALSE)
+    }
+    out[[g]] <- ok(x[[g]])
+  }
+  out
+}
+
+# The slot rewritten to one wildcard row carrying the asked-for bound. What
+# was declared is REPLACED: the argument exists to override it.
+#' @noRd
+.tb_stg_row <- function(d, col, v) {
+  cn <- colnames(d)
+  row <- stats::setNames(
+    vector("list", length(cn)), cn)
+  for (k in cn) row[[k]] <- if (k %in% c("vintage", "cluster", "region")) {
+    NA_character_
+  } else if (identical(k, "year")) NA_integer_ else NA_real_
+  row <- as.data.frame(row, stringsAsFactors = FALSE)
+  if (identical(v, "free")) {
+    # An open range, not an empty slot: empty means the default [1, 1].
+    row[[paste0(col, ".lo")]] <- 0
+  } else if (length(v) == 1L) {
+    row[[paste0(col, ".fx")]] <- v
+  } else {
+    row[[paste0(col, ".lo")]] <- v[1]
+    row[[paste0(col, ".up")]] <- v[2]
+  }
+  row[, cn, drop = FALSE]
+}
+
+# Every storage the spec names, its ratio pinned, ranged or freed.
+#' @noRd
+.tb_stg_bound <- function(ob, spec, sl, col, quiet) {
+  said <- character(0)
+  for (nm in names(spec)) {
+    o <- ob[[nm]]
+    d <- tryCatch(methods::slot(o, sl), error = function(e) NULL)
+    if (!is.data.frame(d)) next
+    methods::slot(o, sl) <- .tb_stg_row(d, col, spec[[nm]])
+    ob[[nm]] <- o
+    v <- spec[[nm]]
+    said <- c(said, paste0(nm, " ", if (identical(v, "free")) "free" else
+      paste(v, collapse = "-")))
+  }
+  if (!quiet && length(said)) {
+    message("  ", col, ": ", paste(said, collapse = ", "))
+  }
+  ob
+}
+
 #' TOPIA instances, cut from the shipped model
 #'
 #' @description
@@ -1194,6 +1313,16 @@
 #'   the hourly variables are indexed on a cohort's operating span, so
 #'   every live vintage carries its own activity per region, year and
 #'   timeslice.
+#' @param storage_duration,storage_inp2out the two ratios that decide a
+#'   store's shape: energy per unit of discharge power, and charger size
+#'   per unit of discharge power. `NULL` (the default) keeps what the
+#'   model declares -- the shipped stores pin `duration` and run
+#'   symmetric. A number pins the ratio (`.fx`), two numbers give it a
+#'   range for the model to choose within, and `"free"` unpins it. Each
+#'   takes a list keyed by storage with an optional `"all"` entry.
+#'   `"free"` writes an open range rather than clearing the slot: an
+#'   empty slot falls back to the parameter default of `[1, 1]`, which
+#'   pins the ratio instead of freeing it.
 #' @param levers `TRUE` for all four, `FALSE` for none, or names.
 #' @param as `"kit"` (the named list the dataset itself uses, so the two are
 #'   interchangeable), `"model"` (a ready [newModel()] with the geoscale set),
@@ -1226,6 +1355,8 @@ build_topia <- function(regions = NULL,
                         modules = NULL,
                         clusters = TRUE,
                         max_vintages = NULL,
+                        storage_duration = NULL,
+                        storage_inp2out = NULL,
                         demand = NULL,
                         weather = NULL,
                         levers = TRUE,
@@ -1322,6 +1453,14 @@ build_topia <- function(regions = NULL,
   }
   if (isFALSE(clusters)) {
     ob2 <- .tb_cl_drop(ob, quiet)
+    rewritten <- rewritten || !identical(ob2, ob)
+    ob <- ob2
+  }
+  for (.sp in list(list(storage_duration, "duration", "storage_duration"),
+                   list(storage_inp2out, "inp2out", "storage_inp2out"))) {
+    sp <- .tb_stg_spec(.sp[[1]], ob, .sp[[3]])
+    if (!length(sp)) next
+    ob2 <- .tb_stg_bound(ob, sp, .sp[[2]], .sp[[2]], quiet)
     rewritten <- rewritten || !identical(ob2, ob)
     ob <- ob2
   }

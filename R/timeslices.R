@@ -87,6 +87,11 @@
 #'   \item{d365_h24_1dps}{SAMPLED: one day per season at hourly
 #'     resolution (d015/d105/d196/d288, 96 timeslices,
 #'     `year_fraction` ~ 4/365).}
+#'   \item{d365_h24_3dpm}{SAMPLED: three days IN A ROW per month at hourly
+#'     resolution (the `1dpm` day plus the two that follow it, 864
+#'     timeslices, `year_fraction` ~ 36/365). The contiguous block is the
+#'     point: storage closes its cycle per block, so a store can carry
+#'     energy over 72 hours, which a one-day sample cannot represent.}
 #'   \item{m12_d365_h24}{IRREGULAR: `d365_h24` with months (28-31 days)
 #'     above the days of the year; same day and hour timeslices, so a
 #'     commodity can balance by month.}

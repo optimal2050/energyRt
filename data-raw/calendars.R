@@ -215,8 +215,15 @@ if (requireNamespace("timescales", quietly = TRUE)) {
       .hp_new <- c(DAY = 11, PEAK = 4, NIGHT = 9)
       .hp_old <- c(DAY = 12, PEAK = 4, NIGHT = 8)
       wd <- total / days
-      if (all(abs(wd - .hp_old[blk]) < 1e-6)) wd <- unname(.hp_new[blk])
-      stopifnot(all(abs(wd - .hp_new[blk]) < 1e-6))
+      # A block width is a COUNT of hours, so it is TAKEN from the intended
+      # widths rather than kept as the quotient: `total / days` lands on
+      # 3.9999999999999996 for PEAK and 8.9999999999999982 for NIGHT, and a
+      # width that is not exactly 4 fails every `==` and makes `unique()`
+      # report two values where there is one. A catalog that still holds hour
+      # 21 in DAY (12 / 4 / 8) is brought to 11 / 4 / 9 by the same step.
+      stopifnot(all(abs(wd - .hp_new[blk]) < 1e-6) ||
+                  all(abs(wd - .hp_old[blk]) < 1e-6))
+      wd <- unname(.hp_new[blk])
       lv$share <- 1 / 8760
       lv$width <- wd
       lv$weight <- days
@@ -343,6 +350,30 @@ if (requireNamespace("timescales", quietly = TRUE)) {
     desc = paste0("d365_h24 sampled to one day per month (",
                   paste(.days_1dpm, collapse = "/"),
                   "); year_fraction = the twelve days' share (timescales ",
+                  as.character(utils::packageVersion("timescales")), ")"),
+    tokens = calendars[["d365_h24"]]@tokens,
+    source = calendars[["d365_h24"]]
+  )
+}
+
+# ── 2c-bis. Three days in a row per month ─────────────────────────
+# 3dpm = three CONSECUTIVE days per month, the 1dpm day plus the two that
+# follow it. The block is what the sample is for: storage closes its cycle
+# per contiguous block (`interpolate_model()` locates the gaps from the
+# source calendar), so a three-day block lets a store carry energy over 72
+# hours, which a one-day sample cannot represent at all. 36 days, 864 hours.
+.days_3dpm <- as.vector(vapply(.days_1dpm, function(d) {
+  sprintf("d%03d", as.integer(sub("^d", "", d)) + 0:2)
+}, character(3)))
+if (requireNamespace("timescales", quietly = TRUE)) {
+  calendars[["d365_h24_3dpm"]] <- ts_bridge(
+    timescales::filter_calendar(timescales::calendar("d365_h24"),
+                                "YDAY", .days_3dpm),
+    name = "d365_h24_3dpm",
+    desc = paste0("d365_h24 sampled to three days in a row per month (",
+                  paste(utils::head(.days_3dpm, 3), collapse = "/"),
+                  ", ...); year_fraction = the thirty-six days' share ",
+                  "(timescales ",
                   as.character(utils::packageVersion("timescales")), ")"),
     tokens = calendars[["d365_h24"]]@tokens,
     source = calendars[["d365_h24"]]

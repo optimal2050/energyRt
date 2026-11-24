@@ -633,3 +633,74 @@ test_that("both simplifications compose and the model still interpolates", {
   # the fuel tiers do, because they are not weather clusters
   expect_true(any(grepl("_CL", scen@modInp@sets$sup)))
 })
+
+# ---- storage_duration / storage_inp2out ------------------------------------ #
+
+# Covers the R API: build_topia(storage_duration=), build_topia(storage_inp2out=)
+test_that("a storage ratio can be pinned, ranged or freed", {
+  skip_if_not_installed("geoscales")
+  # as shipped: both stores pin `duration`, neither declares `inp2out`
+  r0 <- topia$modules$electricity$repo
+  expect_equal(r0[["STG_ELC"]]@duration$duration.fx, 4)
+  expect_equal(r0[["STG_H2"]]@duration$duration.fx, 200)
+  expect_equal(nrow(r0[["STG_ELC"]]@inp2out), 0L)
+
+  # a number pins. The unit is energy per power in the MODEL's units:
+  # TOPIA's cap2act is 8760, so energy is GWh and power GW and the ratio is
+  # hours -- 6 is a six-hour store. A PJ model would want 6 * 0.0036.
+  k <- build_topia(storage_duration = 6, quiet = TRUE)
+  for (nm in c("STG_ELC", "STG_H2")) {
+    d <- k$repo[[nm]]@duration
+    expect_equal(nrow(d), 1L, info = nm)
+    expect_equal(d$duration.fx, 6, info = nm)
+    expect_true(is.na(d$duration.lo) && is.na(d$duration.up), info = nm)
+  }
+  # two numbers give a range
+  k <- build_topia(storage_duration = c(1, 10), quiet = TRUE)
+  d <- k$repo[["STG_ELC"]]@duration
+  expect_equal(c(d$duration.lo, d$duration.up), c(1, 10))
+  expect_true(is.na(d$duration.fx))
+})
+
+# Covers the R API: build_topia(storage_duration=)
+test_that("\"free\" writes an open range, not an empty slot", {
+  skip_if_not_installed("geoscales")
+  # The trap: an EMPTY slot falls back to the parameter default of [1, 1],
+  # which pins the ratio at one unit instead of freeing it. So "free" must
+  # leave a bound behind.
+  k <- build_topia(storage_duration = "free", storage_inp2out = "free",
+                   quiet = TRUE)
+  for (nm in c("STG_ELC", "STG_H2")) {
+    d <- k$repo[[nm]]@duration
+    expect_equal(nrow(d), 1L, info = nm)
+    expect_true(is.na(d$duration.fx), info = nm)
+    expect_equal(d$duration.lo, 0, info = nm)
+    i <- k$repo[[nm]]@inp2out
+    expect_equal(nrow(i), 1L, info = nm)
+    expect_true(is.na(i$inp2out.fx), info = nm)
+    expect_equal(i$inp2out.lo, 0, info = nm)
+  }
+})
+
+# Covers the R API: build_topia(storage_duration=), build_topia(storage_inp2out=)
+test_that("the storage ratios are keyed per store, and bad input is refused", {
+  skip_if_not_installed("geoscales")
+  k <- build_topia(storage_duration = list(STG_H2 = "free", all = 0.02),
+                   quiet = TRUE)
+  expect_equal(k$repo[["STG_ELC"]]@duration$duration.fx, 0.02)  # blanket
+  expect_true(is.na(k$repo[["STG_H2"]]@duration$duration.fx))   # named wins
+  # NULL is the identity
+  expect_identical(build_topia(storage_duration = NULL,
+                               storage_inp2out = NULL, quiet = TRUE),
+                   topia$modules$electricity)
+  expect_error(build_topia(storage_duration = -1, quiet = TRUE),
+               "non-negative")
+  expect_error(build_topia(storage_duration = "fixed", quiet = TRUE),
+               "only word accepted")
+  expect_error(build_topia(storage_duration = c(5, 1), quiet = TRUE),
+               "the range is")
+  expect_error(build_topia(storage_inp2out = list(NOPE = 1), quiet = TRUE),
+               "is not a")
+  expect_error(build_topia(storage_inp2out = list(1), quiet = TRUE),
+               "must be")
+})

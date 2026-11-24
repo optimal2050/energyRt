@@ -15,6 +15,8 @@ build_topia(
   modules = NULL,
   clusters = TRUE,
   max_vintages = NULL,
+  storage_duration = NULL,
+  storage_inp2out = NULL,
   demand = NULL,
   weather = NULL,
   levers = TRUE,
@@ -77,6 +79,17 @@ one un-vintaged member per process, which is where the saving is:
 the hourly variables are indexed on a cohort's operating span, so
 every live vintage carries its own activity per region, year and
 timeslice.}
+
+\item{storage_duration, storage_inp2out}{the two ratios that decide a
+store's shape: energy per unit of discharge power, and charger size
+per unit of discharge power. \code{NULL} (the default) keeps what the
+model declares -- the shipped stores pin \code{duration} and run
+symmetric. A number pins the ratio (\code{.fx}), two numbers give it a
+range for the model to choose within, and \code{"free"} unpins it. Each
+takes a list keyed by storage with an optional \code{"all"} entry.
+\code{"free"} writes an open range rather than clearing the slot: an
+empty slot falls back to the parameter default of \verb{[1, 1]}, which
+pins the ratio instead of freeing it.}
 
 \item{weather, demand}{the name of the shipped dataset (\code{"sample"}) or a
 \code{data.frame} shaped like the matching element of \code{\link[=topia_profiles]{topia_profiles()}} or
