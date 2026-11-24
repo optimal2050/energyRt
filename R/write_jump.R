@@ -41,12 +41,25 @@ get_julia_path <- function() {
   invisible(TRUE)
 }
 
+# An R logical as a Julia literal, for the flags substituted into the
+# generated script.
+#' @noRd
+.jl_bool <- function(x) if (isTRUE(x)) "true" else "false"
+
 .write_model_JuMP <- function(arg, scen) {
   # Arrow in and out unless the preset asks for the legacy RData bundle;
   # `exchange_format` supplies the default (R/exchange.R).
   scen@settings@solver <- .resolve_exchange_formats(scen@settings@solver)
   run_code <- scen@settings@sourceCode[["JuMP"]]
   run_codeout <- scen@settings@sourceCode[["JuMPOutput"]]
+  # The generated script narrates in two tiers and declares both flags open;
+  # resolve them from the level this call runs at. `verbose` is the phase lines
+  # (version, start, solver, objective), `verbose2` one line per equation as it
+  # is declared -- 190 of them, which is level-2 detail.
+  run_code <- sub("^verbose = true$",
+                  paste0("verbose = ", .jl_bool(isTRUE(arg$verbose))), run_code)
+  run_code <- sub("^verbose2 = true$",
+                  paste0("verbose2 = ", .jl_bool(isVerbose(2))), run_code)
   # For downsize (rename?)
   fdownsize <- names(scen@modInp@parameters)[
     sapply(scen@modInp@parameters, function(x) length(x@misc$rem_col) != 0)
@@ -168,6 +181,11 @@ get_julia_path <- function() {
       sep = "\n", file = zz_data_julia
     )
   }
+  # One `println` per parameter is ~200 lines of console on a real model, and
+  # the generated script has no flag of its own -- so the decision is made
+  # HERE, by not writing them below level 2. The trace is what level 2 is for:
+  # it is the only way to see which parameter a slow load is sitting on.
+  .say_par <- isVerbose(2)
   for (j in c("set", "map", "numpar", "bounds")) {
     for (i in names(scen@modInp@parameters)) {
       if (scen@modInp@parameters[[i]]@type == j) {
@@ -175,10 +193,12 @@ get_julia_path <- function() {
         cat(.toJuliaHead(scen@modInp@parameters[[i]]),
           sep = "\n", file = zz_data_julia
         )
-        cat(paste0('println("', i,
-                   ' done ", Dates.format(now(), "HH:MM:SS"))\n'),
-          file = zz_data_julia
-        )
+        if (.say_par) {
+          cat(paste0('println("', i,
+                     ' done ", Dates.format(now(), "HH:MM:SS"))\n'),
+            file = zz_data_julia
+          )
+        }
       }
     }
   }
@@ -195,13 +215,15 @@ get_julia_path <- function() {
         sep = "\n",
         file = zz_data_constr
       )
-      cat(
-        paste0(
-          'println("', eqt$equationDeclaration2Model,
-          ' done ", Dates.format(now(), "HH:MM:SS"))\n'
-        ),
-        file = zz_data_constr
-      )
+      if (.say_par) {
+        cat(
+          paste0(
+            'println("', eqt$equationDeclaration2Model,
+            ' done ", Dates.format(now(), "HH:MM:SS"))\n'
+          ),
+          file = zz_data_constr
+        )
+      }
     }
   }
   close(zz_data_constr)
@@ -210,11 +232,13 @@ get_julia_path <- function() {
     cat(.equation.from.gams.to.julia(scen@modInp@user_costs),
       sep = "\n", file = zz_data_costs
     )
-    cat(
-      paste0(
-        'println("Costs declaration done ", Dates.format(now(), "HH:MM:SS"))\n'),
-      file = zz_data_costs
-    )
+    if (.say_par) {
+      cat(
+        paste0(
+          'println("Costs declaration done ", Dates.format(now(), "HH:MM:SS"))\n'),
+        file = zz_data_costs
+      )
+    }
   }
   close(zz_data_costs)
   cat(run_code[-(1:nobj)], sep = "\n", file = zz_mod)

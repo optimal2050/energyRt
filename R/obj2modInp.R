@@ -1529,14 +1529,14 @@ force_cols_classes <- function(dtf) {
 }
 
 # Store of the chunks `d2p()` parks in bulk mode: one environment per parameter
-# object, keyed by `@misc$.pending_key`, inside `.interp_clock` (dropped at the
+# object, keyed by `@misc$.pending_key`, inside `.step_clock` (dropped at the
 # start of every interpolation). Appending to an environment copies nothing.
 .pending_store <- function() {
-  st <- .interp_clock$pending
+  st <- .step_clock$pending
   if (is.null(st)) {
     st <- new.env(parent = emptyenv())
     st$.n <- 0L
-    .interp_clock$pending <- st
+    .step_clock$pending <- st
   }
   st
 }
@@ -1559,7 +1559,7 @@ force_cols_classes <- function(dtf) {
 .pending_chunks <- function(obj) {
   old <- obj@misc[[".pending_chunks"]]
   key <- obj@misc[[".pending_key"]]
-  st <- .interp_clock$pending
+  st <- .step_clock$pending
   if (is.null(key) || is.null(st) || !exists(key, envir = st, inherits = FALSE)) {
     return(old)
   }
@@ -1569,7 +1569,7 @@ force_cols_classes <- function(dtf) {
 }
 .pending_drop <- function(obj) {
   key <- obj@misc[[".pending_key"]]
-  st <- .interp_clock$pending
+  st <- .step_clock$pending
   if (!is.null(key) && !is.null(st) && exists(key, envir = st, inherits = FALSE)) {
     rm(list = key, envir = st)
   }

@@ -371,7 +371,7 @@ populate_defvals <- function(model) {
       }
     }
 
-    .say("Populated default values for ", updated_count,
+    .say2("Populated default values for ", updated_count,
             " parameters from energyRt modInp")
   }
 
@@ -736,7 +736,7 @@ multimod_import_data <- function(model, scenario, inMemory = scenario@inMemory, 
          "answer without erroring.", call. = FALSE)
   }
 
-  .cat("Importing energyRt scenario data...\n")
+  .cat2("Importing energyRt scenario data...\n")
   
   # Initialize import log
   import_log <- list()
@@ -797,8 +797,15 @@ multimod_import_data <- function(model, scenario, inMemory = scenario@inMemory, 
     .cat("  Import log exported to:", log_file, "\n")
   }
   
-  # Print summary
-  print_import_summary(import_log)
+  # The full block is per-symbol accounting: level-2 detail. At level 1 the
+  # import reports itself in one line, like every other action. It used to
+  # print 15 lines on bare `cat()` for every write -- unsilenceable, and
+  # invisible to `suppressMessages()`, which does not reach stdout.
+  if (isVerbose(2)) {
+    print_import_summary(import_log)
+  } else {
+    .say(.import_summary_line(import_log))
+  }
 
   model
 }
@@ -909,7 +916,7 @@ link_scenario_data_with_log <- function(model, scenario, inMemory = FALSE) {
 #'
 #' @keywords internal
 populate_sets_with_log <- function(model, scenario) {
-  .cat("Populating sets from energyRt scenario...\n")
+  .cat2("Populating sets from energyRt scenario...\n")
   
   # Initialize set data storage and log
   set_members <- list()
@@ -1009,7 +1016,7 @@ populate_sets_with_log <- function(model, scenario) {
     )
   }
   
-  .cat("Populated", n_populated, "of", length(model$sets), "sets\n")
+  .cat2("Populated", n_populated, "of", length(model$sets), "sets\n")
   
   list(
     model = model,
@@ -1312,6 +1319,36 @@ find_unmatched_elements <- function(model, scenario, import_log) {
   invisible(sum(rows))
 }
 
+# The import in one line: what was linked, and how much of it carries data.
+# `reachable` is the figure that matters -- a model whose symbols are linked
+# but empty builds and solves to a plausible wrong answer.
+#' @noRd
+.import_summary_line <- function(import_log) {
+  n_of <- function(x, field = "status", want = "linked") {
+    if (is.null(x)) return(c(0L, 0L))
+    c(sum(vapply(x, function(e) identical(e[[field]], want), logical(1))),
+      length(x))
+  }
+  rows_of <- function(x) {
+    linked <- Filter(function(e) identical(e$status, "linked"), x %||% list())
+    if (!length(linked)) return(c(0, 0))
+    r <- vapply(linked, function(e) {
+      n <- e$n_rows
+      if (is.null(n) || is.na(n)) 0 else as.numeric(n)
+    }, numeric(1))
+    c(sum(r), sum(vapply(linked, function(e) isTRUE(e$resolvable), logical(1))))
+  }
+  st <- n_of(import_log$sets, "status", "populated")
+  pa <- n_of(import_log$parameters)
+  mp <- n_of(import_log$mappings)
+  pr <- rows_of(import_log$parameters)
+  mr <- rows_of(import_log$mappings)
+  paste0("imported ", pa[1], "/", pa[2], " parameters and ", mp[1], "/", mp[2],
+         " mappings into ", st[1], "/", st[2], " sets  (",
+         format(pr[1] + mr[1], big.mark = ","), " rows, ",
+         pr[2] + mr[2], " reachable)")
+}
+
 #' Print import summary
 #'
 #' @keywords internal
@@ -1350,11 +1387,11 @@ print_import_summary <- function(import_log) {
   if (!is.null(import_log$unmatched)) {
     um <- import_log$unmatched
     if (length(um$multimod_params_without_data) > 0) {
-      cat("\nWarning:", length(um$multimod_params_without_data), 
+      cat("\n", length(um$multimod_params_without_data), 
           "multimod parameters have no data\n")
     }
     if (length(um$scenario_params_unmatched) > 0) {
-      cat("Warning:", length(um$scenario_params_unmatched), 
+      cat(length(um$scenario_params_unmatched), 
           "scenario parameters not matched in multimod\n")
     }
   }

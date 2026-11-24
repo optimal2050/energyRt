@@ -24,6 +24,22 @@ normal use. Set the levels with \code{options(energyRt.verbose = )} /
 Both accept a level (\code{0}, \code{1}, \code{2}, ...) or a logical, which is read as
 \code{1}/\code{0}.
 }
+\details{
+The pipeline verbs — \code{interpolate_model()}, \code{write_model()},
+\code{solve_scenario()}, \code{read_solution()}, \code{save_scenario()} — take the same
+level as their \code{verbose} argument, and a call's level wins while it runs:
+\itemize{
+\item \code{0} (or \code{FALSE}) silent;
+\item \code{1} (or \code{TRUE}) one banner and one line per stage, each backend's own
+summary, the solver's verdict and objective;
+\item \code{2} per-object and per-parameter detail: the backend scripts' own
+narration (one line per parameter in Julia, per equation in Pyomo), the
+matrix build block by block, the import's per-symbol accounting.
+}
+
+A bare \code{TRUE} never lowers a level already set, so \code{solve_model(verbose = 2)}
+stays at 2 through the steps it drives.
+}
 \examples{
 isVerbose()
 isDebug(2)

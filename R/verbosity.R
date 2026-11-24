@@ -64,10 +64,67 @@
   invisible(NULL)
 }
 
+# Resolving a call's level ####################################################
+#
+# `verbose` is a LEVEL, and a call's level wins for its duration. The emitters
+# above read the option and take no argument, which is why the level is
+# published rather than threaded: see `.verbose_publish()`.
+#
+# What a value means:
+#
+#   a number    itself -- 0 silent, 1 actions, 2 per-object detail
+#   TRUE        at least 1, and NEVER LESS than what is already set. A
+#               composite verb hands `verbose` to the step it drives as a
+#               logical (`solve_model()` -> `interpolate_model()`,
+#               `.by_solve_args()`), so a bare TRUE must not demote an outer
+#               `verbose = 2` to 1 on the way down.
+#   FALSE       0
+#   NULL / NA   whatever is set; the caller expressed no opinion
+#' @noRd
+.verbose_level <- function(verbose,
+                           option = options::opt("verbose", env = "energyRt")) {
+  cur <- .as_report_level(option)
+  if (is.null(verbose) || length(verbose) != 1L || is.na(verbose)) return(cur)
+  if (is.logical(verbose)) return(if (isTRUE(verbose)) max(1, cur) else 0)
+  .as_report_level(verbose)
+}
+
+# Publish a call's level as the option the emitters read, and restore it when
+# the CALLER returns -- the borrow-and-restore shape `interpolate_model()`
+# already uses for `parent_levels`, `fx_equ` and the storage options, for the
+# same stated reason: there is no argument channel into the code that reads it.
+#
+# `on.exit()` registers on its own frame, so the restore is registered in the
+# caller's through `do.call(..., envir = )`. `after = FALSE` puts it first, so
+# the level is still in force while the caller's other exit handlers run.
+#
+# Returns the logical the internals thread onward: every `isTRUE(verbose)` and
+# `if (verbose)` gate in the package keeps receiving a logical, which a numeric
+# level would silently break (`isTRUE(1)` and `isTRUE(2)` are both FALSE).
+#' @noRd
+.verbose_publish <- function(verbose, envir = parent.frame()) {
+  lvl <- .verbose_level(verbose)
+  prev <- options::opt("verbose", env = "energyRt")
+  # multimod narrates per symbol ("  <set>: N members") behind its own
+  # `multimod.verbose`, which nothing here ever set -- so the matrix route
+  # printed its lines at every level. It is level-2 material, and borrowing the
+  # option for the call is the only channel into it; multimod needs no change,
+  # and an explicit `verbose =` at a `multimod::` call site still wins.
+  prev_mm <- getOption("multimod.verbose")
+  options(energyRt.verbose = lvl, multimod.verbose = lvl >= 2)
+  do.call(base::on.exit,
+          list(substitute(options(energyRt.verbose = .p, multimod.verbose = .m),
+                          list(.p = prev, .m = prev_mm)),
+               add = TRUE, after = FALSE),
+          envir = envir)
+  lvl >= 1
+}
+
 # The solve and read paths take their switch through `...`; `echo` was its
 # name before `verbose`.
 #' @noRd
-.resolve_verbose_arg <- function(arg, default = isVerbose()) {
+.resolve_verbose_arg <- function(arg, default = isVerbose(), publish = TRUE,
+                                 envir = parent.frame()) {
   if (!is.null(arg[["echo"]])) {
     if (is.null(arg[["verbose"]])) {
       warning("`echo` has been renamed `verbose`: pass `verbose = ` instead. ",
@@ -78,6 +135,11 @@
     arg[["echo"]] <- NULL
   }
   if (length(arg[["verbose"]]) == 0L) arg[["verbose"]] <- default
+  # The level reaches the emitters through the option, and `arg$verbose` stays
+  # the logical the rest of the pipeline tests.
+  if (isTRUE(publish)) {
+    arg[["verbose"]] <- .verbose_publish(arg[["verbose"]], envir = envir)
+  }
   arg
 }
 
@@ -105,4 +167,124 @@
 .alert_danger <- function(..., level = 1L, .envir = parent.frame()) {
   if (isVerbose(level)) cli::cli_alert_danger(..., .envir = .envir)
   invisible(NULL)
+}
+
+# Stage lines ##################################################################
+#
+# One pipeline step narrates itself as a sequence of stages:
+#
+#   > building maps: membership + closure          (while it runs)
+#   v building maps: membership + closure (2.4s)   (when it is done)
+#
+# On a dynamic TTY the open line is rewritten in place; elsewhere (logs, tests,
+# a non-interactive run) the two forms print as two lines. Moved here from the
+# interpolation pipeline, which is where the shape was settled: every step --
+# interpolate, write, solve, read -- reports in it, so the machinery belongs
+# beside the emitters rather than inside one of its callers.
+#
+# The stage table is recorded even when quiet: a slow stage can be attributed
+# after the fact, without re-running at a higher level.
+
+# Module clock so each stage reports its own elapsed time. The currently-running
+# stage is the last `>` (info) line with no matching `v` (done) line yet, so a
+# user always sees which stage is in progress -- important for the slow stages
+# (ob2mi, densify, the model-size summary) on large models.
+.step_clock <- new.env(parent = emptyenv())
+
+.step_fmt_secs <- function(s) {
+  if (is.na(s)) "" else if (s < 60) sprintf("%.1fs", s)
+  else if (s < 3600) sprintf("%dm %02ds", s %/% 60, round(s %% 60))
+  else sprintf("%dh %02dm", s %/% 3600, (s %% 3600) %/% 60)
+}
+
+# TRUE when we can rewrite the current terminal line in place (interactive TTY).
+# On a dynamic TTY the stage prints `> msg` with no newline and is completed in
+# place as `v msg (1.4s)`; otherwise (logs, tests, non-interactive) it falls back
+# to two separate lines.
+.step_dyn_tty <- function() {
+  tryCatch(isTRUE(cli::is_dynamic_tty()), error = function(e) interactive())
+}
+
+# Mark the currently-running stage (if any) as done, with elapsed time. On a
+# dynamic TTY this overwrites the open `> msg` line in place with `v msg (time)`.
+.step_done <- function(verbose = TRUE) {
+  if (is.null(.step_clock$msg)) return(invisible())
+  dt <- as.numeric(Sys.time() - .step_clock$t, units = "secs")
+
+  # Record before printing, so a non-verbose run still accounts for the stage.
+  # `peak_mb` is the PER-STAGE heap high-water mark (the mark is reset at each
+  # stage start in `.step`); `rss_mb` / `peak_rss_mb` are OS process
+  # memory (see `.en_rss` -- the peak is process-lifetime, a running maximum).
+  m1 <- tryCatch(.en_mem(), error = function(e) NULL)
+  .step_clock$stages <- c(.step_clock$stages %||% list(), list(list(
+    stage = .step_clock$msg,
+    secs = round(dt, 2),
+    mem_mb = if (is.null(m1)) NA_real_ else m1$mem_mb,
+    peak_mb = if (is.null(m1)) NA_real_ else m1$peak_mb,
+    d_mem_mb = if (is.null(m1) || is.null(.step_clock$m0)) NA_real_
+               else round(m1$mem_mb - .step_clock$m0$mem_mb, 1),
+    rss_mb = if (is.null(m1)) NA_real_ else m1$rss_mb,
+    peak_rss_mb = if (is.null(m1)) NA_real_ else m1$peak_rss_mb)))
+
+  if (!isTRUE(verbose)) {
+    .step_clock$open <- FALSE
+    .step_clock$msg <- NULL
+    return(invisible())
+  }
+  done <- paste0(.step_clock$msg, " ",
+                 cli::col_grey("(", .step_fmt_secs(dt), ")"))
+  if (isTRUE(.step_clock$open)) {
+    # rewrite the open `> msg` line: `\r` to column 0, then `v msg (time)`. The
+    # done text is always longer than `> msg`, so it fully overwrites it.
+    cat("\r", cli::col_green(cli::symbol$tick), " ", done, "\n", sep = "")
+  } else {
+    .alert_success(done, .envir = emptyenv())
+  }
+  .step_clock$open <- FALSE
+  .step_clock$msg <- NULL
+  invisible()
+}
+
+# One pipeline-stage line. Closes the previous stage (with its elapsed time),
+# then announces this one. `msg` is treated literally (no glue interpolation).
+#' @param oneline when TRUE (default) and on a dynamic TTY, the stage prints on a
+#'   single line completed in place. Set FALSE for stages that emit their own
+#'   output while running (e.g. a progressr bar), so that output gets a clean
+#'   line and the stage falls back to the two-line info/success form.
+#' @noRd
+.step <- function(verbose, msg, oneline = TRUE) {
+  .step_done(verbose)                 # close prior stage with its timing
+  .step_clock$t   <- Sys.time()
+  .step_clock$msg <- msg
+  # reset = TRUE re-arms the heap high-water mark, so this stage's closing
+  # probe reports the stage's OWN peak, not the session's.
+  .step_clock$m0  <- tryCatch(.en_mem(reset = TRUE), error = function(e) NULL)
+  if (!isTRUE(verbose)) {
+    .step_clock$open <- FALSE
+    return(invisible())
+  }
+  if (isTRUE(oneline) && .step_dyn_tty()) {
+    # open the line (no newline); .step_done() completes it in place
+    cat(cli::col_cyan(cli::symbol$info), " ", msg, sep = "")
+    utils::flush.console()
+    .step_clock$open <- TRUE
+  } else {
+    .alert_info(msg, .envir = emptyenv())
+    .step_clock$open <- FALSE
+  }
+  invisible()
+}
+
+# The banner every step opens with: the step's name and the choices it resolved.
+# `cli_dl` renders a definition list, which is what `interpolate_model()` has
+# always printed; `items` is a named character vector.
+#' @noRd
+.step_banner <- function(title, items = character(), verbose = TRUE) {
+  if (!isTRUE(verbose)) return(invisible())
+  .step_clock$msg  <- NULL
+  .step_clock$open <- FALSE
+  .step_clock$t    <- Sys.time()
+  cli::cli_h1(title)
+  if (length(items)) cli::cli_dl(items)
+  invisible()
 }

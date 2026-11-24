@@ -738,10 +738,8 @@ read_solution <- function(object, run = NULL, dir = NULL, wait = FALSE,
         d2v(scen@modOut@variables$vUserCosts, costs_tot)
     }
   }
-  if (arg$verbose) {
-    cat("Reading solution: ", round(proc.time()[3] -
-      read_result_time, 2), "s\n", sep = "")
-  }
+  .cat2("Reading solution: ", round(proc.time()[3] -
+      read_result_time, 2), "s\n")
   # `solved` had no writer at all (initialised FALSE at interpolation and never
   # updated), so it read FALSE even after an optimal solve. It now records that
   # the solve produced a readable optimal solution, alongside `optimal`.

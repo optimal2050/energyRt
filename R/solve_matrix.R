@@ -29,12 +29,10 @@
   r <- multimod::solve_mps(mps, sol_file = a$sol_file,
                            control = .mm_log_default(a$control,
                                                      arg$solver.dir, a$solver),
-                           require_optimal = FALSE, verbose = isTRUE(arg$verbose),
+                           require_optimal = FALSE, verbose = isVerbose(2),
                            solver = a$solver, where = a$where)
-  if (isTRUE(arg$verbose)) {
-    cat("  ", a$solver, " (", a$where, "): ", r$status_message, ", objective ",
-        format(r$objective, digits = 10), "\n", sep = "")
-  }
+  .cat2("  ", a$solver, " (", a$where, "): ", r$status_message,
+        ", objective ", format(r$objective, digits = 10), "\n")
   # every writer leaves index tables beside the matrix: multimod's place the
   # solution by position, Pyomo's and JuMP's carry each label and place it by name
   #
@@ -112,6 +110,7 @@
 #' @export
 mm_run <- function(dir = ".", verbose = TRUE, stream = TRUE) {
   .need_multimod("mm_run()")
+  verbose <- .verbose_publish(verbose)   # this call's level wins; see verbosity.R
   dir <- normalizePath(dir, winslash = "/", mustWork = TRUE)
   spec <- fp(dir, "solve.yml")
   if (!file.exists(spec)) {
@@ -484,7 +483,7 @@ mm_run <- function(dir = ".", verbose = TRUE, stream = TRUE) {
   if (!file.exists(sol)) {
     stop("lang = 'mm': no solution file to decode at ", sol, call. = FALSE)
   }
-  if (isTRUE(verbose)) .cat("Decoding solution ...\n")
+  .cat2("Decoding solution ...\n")
   # variables substituted at build time are written from their definitions
   # one at a time, never held together with the solved columns
   # a solve stopped at a limit is decoded as it stands; its status is the

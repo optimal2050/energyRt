@@ -1565,17 +1565,17 @@ recipe_value <- function(scen, names, fmp) {
   key <- "tech_group_maps"
   fp <- list(.interp_model_fp(scen),
              lapply(.tech_group_inputs, function(nm) scen@modInp@parameters[[nm]]))
-  hit <- .interp_clock$memo[[key]]
+  hit <- .step_clock$memo[[key]]
   if (is.null(hit) || !identical(hit$fp, fp) || !all(names %in% hit$left)) {
     # meqTechActSng recorded as its rule alone where the rule is exact: its
     # table (the output domain of the single-commodity technologies) is not
     # built
     sng_rule <- if (.rules_direct()) .meqTechActSng_rule(scen) else NULL
     tabs <- .tech_group_tables(scen, sng_rule = !is.null(sng_rule))
-    if (is.null(.interp_clock$memo)) .interp_clock$memo <- new.env(parent = emptyenv())
-    .interp_clock$memo[[key]] <- list(fp = fp, value = tabs, left = names(tabs),
+    if (is.null(.step_clock$memo)) .step_clock$memo <- new.env(parent = emptyenv())
+    .step_clock$memo[[key]] <- list(fp = fp, value = tabs, left = names(tabs),
                                       sng_rule = sng_rule)
-    hit <- .interp_clock$memo[[key]]
+    hit <- .step_clock$memo[[key]]
   }
   for (nm in names) {
     if (nm == "meqTechActSng" && !is.null(hit$sng_rule)) {
@@ -1590,9 +1590,9 @@ recipe_value <- function(scen, names, fmp) {
   if (length(left)) {
     hit$value[names] <- NULL
     hit$left <- left
-    .interp_clock$memo[[key]] <- hit
+    .step_clock$memo[[key]] <- hit
   } else {
-    rm(list = key, envir = .interp_clock$memo)
+    rm(list = key, envir = .step_clock$memo)
   }
   scen
 }

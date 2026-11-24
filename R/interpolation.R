@@ -262,6 +262,10 @@ interpolate_model <- function(object, name = NULL, ..., base = NULL,
               on_missing_input = !missing(on_missing_input))
   .log_t0 <- Sys.time()
   .interp_stages_reset()
+  # `verbose` is a level, and this call's level wins while it runs: the gated
+  # emitters read the option and take no argument. `verbose` itself becomes the
+  # logical the body tests.
+  verbose <- .verbose_publish(verbose)
   # data.table defaults to half the logical cores; interpolation is join-heavy
   # enough to use them all. `options(energyRt.threads = n)` overrides.
   .dt_prev <- data.table::setDTthreads(options::opt("threads"))
@@ -963,7 +967,7 @@ interpolate_model <- function(object, name = NULL, ..., base = NULL,
   # (the `.declaration_calendar()` mirror): under a spatial sample the
   # data legitimately still names the full region set; the parameter
   # filter removes the out-of-sample rows later.
-  .interp_step(verbose, "checking declarations")
+  .step(verbose, "checking declarations")
   .known_regions <- .declaration_regions(scen)
   .check_declared_regions(scen@model, .known_regions,
                           .declaration_geo_hierarchy(scen))
@@ -1060,7 +1064,7 @@ interpolate_model <- function(object, name = NULL, ..., base = NULL,
   # no overrides leaves every parameter exactly as it was.
   scen <- .collect_param_overrides(scen)
 
-  .interp_step(verbose, "collecting sets: object names")
+  .step(verbose, "collecting sets: object names")
   sets_from_settings <- c("region", "year", "timeslice") # from settings
 
   sets_from_model <- c(
@@ -1219,7 +1223,7 @@ interpolate_model <- function(object, name = NULL, ..., base = NULL,
   }
 
   ## process class
-  .interp_step(verbose, "collecting sets: process classes")
+  .step(verbose, "collecting sets: process classes")
   scen@modInp@sets$process_class <- get_process_class(scen)
 
   ## (keep for future use)
@@ -1227,12 +1231,12 @@ interpolate_model <- function(object, name = NULL, ..., base = NULL,
                                     col_names = c("process", "class")) |>
     arrange(class, process) |> as.data.table()
 
-  .interp_step(verbose, "collecting sets: timeframes")
+  .step(verbose, "collecting sets: timeframes")
   scen@modInp@sets[["comm_timeframe"]] <- map_comm_timeframe(scen)
   scen@modInp@sets[["process_timeframe"]] <-
     get_process_timeframe(scen, comm_timeframe = scen@modInp@sets$comm_timeframe)
 
-  .interp_step(verbose, "collecting sets: process inputs/outputs")
+  .step(verbose, "collecting sets: process inputs/outputs")
   scen@modInp@sets[["process_inputs"]] <- get_process_inputs(scen)
   scen@modInp@sets[["process_outputs"]] <- get_process_outputs(scen)
   scen@modInp@sets[["process_aux"]] <- get_process_aux(scen)
@@ -1244,7 +1248,7 @@ interpolate_model <- function(object, name = NULL, ..., base = NULL,
   # AOut) are built from these sets by R/mapping-builders.R via
   # build_mappings(recipes = "membership") below. Here we only populate the
   # `*_comm` sets that those map builders read.
-  .interp_step(verbose, "collecting sets: membership comm sets")
+  .step(verbose, "collecting sets: membership comm sets")
   scen@modInp@sets[["supply_comm"]] <- get_process_outputs(scen, classes = "supply")
   scen@modInp@sets[["import_comm"]] <- get_process_outputs(scen, classes = "import")
   scen@modInp@sets[["demand_comm"]] <- get_process_inputs(scen, classes = "demand")
@@ -1264,21 +1268,21 @@ interpolate_model <- function(object, name = NULL, ..., base = NULL,
 
   ## mProcessRegion ####
   # map processes to regions
-  .interp_step(verbose, "collecting sets: process regions")
+  .step(verbose, "collecting sets: process regions")
   scen@modInp@sets$process_region <- get_process_region(scen)
 
   # Build the membership maps then the mCommReg closure from the `*_comm` /
   # process sets above (R/mapping-builders.R, R/mapping-builders.R). The closure also
   # populates the primary/secondary/comm_region sets and validates commodity
   # reachability. Formerly built inline here.
-  .interp_step(verbose, "building maps: membership + closure")
+  .step(verbose, "building maps: membership + closure")
   scen <- build_mappings(scen, fmp = fmp, recipes = c("membership", "closure"))
   # on a base with the same closure, its maps keyed by a process are reused
   .b2 <- if (!is.null(.reuse)) .b2_start(scen, .reuse)
   if (!is.null(.b2)) scen@misc$base_maps <- "reused"
 
   # Investment and stock windows ####
-  .interp_step(verbose, "collecting sets: invest/stock windows")
+  .step(verbose, "collecting sets: invest/stock windows")
   scen@modInp@sets$process_invest_window <- get_process_invest_window(scen)
   scen@modInp@sets$process_invest_year <- get_process_invest_years(scen)
 
@@ -1298,7 +1302,7 @@ interpolate_model <- function(object, name = NULL, ..., base = NULL,
   #   calendar recipe (so any overlapping calendar maps are subsequently
   #   refreshed by the recipe) and before `interpolate_parameters()` (discount
   #   factors feed value interpolation).
-  .interp_step(verbose, "settings parameters (discount, period length, timeslice share)")
+  .step(verbose, "settings parameters (discount, period length, timeslice share)")
   scen <- .interp_settings_params(scen)
 
   #============================================================================#
@@ -1307,7 +1311,7 @@ interpolate_model <- function(object, name = NULL, ..., base = NULL,
   #   independent: calendar maps derive from settings, lifespan maps from the
   #   investment/stock windows computed above. (Membership and closure maps are
   #   still built inline above; they will be migrated to the engine later.)
-  .interp_step(verbose, "building maps: calendar + lifespan")
+  .step(verbose, "building maps: calendar + lifespan")
   scen <- build_mappings(scen, fmp = fmp,
                          recipes = c("calendar", "lifespan"))
 
@@ -1339,7 +1343,7 @@ interpolate_model <- function(object, name = NULL, ..., base = NULL,
   on.exit(options(energyRt.bulk_param_write = .bulk_prev), add = TRUE)
 
   .n_obj <- sum(vapply(scen@model@data, function(r) length(r@data), integer(1)))
-  .interp_step(verbose, paste0("ob2mi: interpolating ", .n_obj, " model objects"),
+  .step(verbose, paste0("ob2mi: interpolating ", .n_obj, " model objects"),
                oneline = FALSE)
   .prg <- if (.n_obj > 0) .progressor(steps = .n_obj) else NULL
   # The grid the SCENARIO declares -- which a sampled calendar or a subset
@@ -1352,10 +1356,10 @@ interpolate_model <- function(object, name = NULL, ..., base = NULL,
     tryCatch(as.character(scen@settings@region), error = function(e) character(0))
   } else character(0)
   if (isTRUE(.prefilter)) {
-    .interp_step(verbose, paste0("pre-filter: ", length(.pf_slices),
+    .step(verbose, paste0("pre-filter: ", length(.pf_slices),
                                  " timeslice(s), ", length(.pf_regions),
                                  " region(s) declared"))
-    .interp_step(verbose, paste0("ob2mi: interpolating ", .n_obj,
+    .step(verbose, paste0("ob2mi: interpolating ", .n_obj,
                                  " model objects"), oneline = FALSE)
   }
   # Built on a base (`.reuse`): the objects it holds are not re-read; their
@@ -1421,13 +1425,13 @@ interpolate_model <- function(object, name = NULL, ..., base = NULL,
   #============================================================================#
   # Interpolate parameters ####
   #
-  .interp_step(verbose, "interpolating parameters over milestone years")
+  .step(verbose, "interpolating parameters over milestone years")
   scen <- interpolate_parameters(scen, drop_default = drop_default)
 
   # Restrict interpolated value parameters to the scenario's declared calendar
   # timeslices (drops excess data for timeslices a sampled calendar does not declare;
   # required for GAMS correctness). Legacy interpolate_model did this by default.
-  .interp_step(verbose, "calendar-filter: restricting parameters to declared timeslices")
+  .step(verbose, "calendar-filter: restricting parameters to declared timeslices")
   scen <- .filter_params_by_declared_timeslices(scen, verbose)
   scen <- .filter_params_by_declared_regions(scen, verbose)
 
@@ -1437,7 +1441,7 @@ interpolate_model <- function(object, name = NULL, ..., base = NULL,
   #   after interpolation (reads pXInvcost / pDiscount / pXOlife) and before the
   #   value recipe (mTradeEac reads pTradeEac's value domain). The generic ob2mi
   #   slot loop leaves these equal to the raw invcost.
-  .interp_step(verbose, "computing equivalent annual costs (EAC)")
+  .step(verbose, "computing equivalent annual costs (EAC)")
   # a process at a coarse geoscale cell annuitises at its children's rate
   scen <- .extend_rate_to_coarse(scen, "pWacc")
   scen <- .extend_rate_to_coarse(scen, "pSdr")
@@ -1453,7 +1457,7 @@ interpolate_model <- function(object, name = NULL, ..., base = NULL,
   # Value-derived mapping parameters ####
   #   Built after interpolation because they project the (interpolated) cost /
   #   value parameters onto their lifespan windows.
-  .interp_step(verbose, "building maps: value")
+  .step(verbose, "building maps: value")
   scen <- if (is.null(.b2)) {
     build_mappings(scen, fmp = fmp, recipes = "value")
   } else {
@@ -1473,7 +1477,7 @@ interpolate_model <- function(object, name = NULL, ..., base = NULL,
   #   Built after value maps because they join the operation windows, the
   #   membership commodity maps, the per-object timeslice maps and the commodity-
   #   region closure (and reuse mSupSpan from the value recipe).
-  .interp_step(verbose, "building maps: filter")
+  .step(verbose, "building maps: filter")
   scen <- if (is.null(.b2)) {
     build_mappings(scen, fmp = fmp, recipes = "filter")
   } else {
@@ -1502,7 +1506,7 @@ interpolate_model <- function(object, name = NULL, ..., base = NULL,
   #   domains to the equations that reference them. Several constraint maps that
   #   share a derivation with a filter map are built during the filter recipe;
   #   the rest are reported pending until implemented.
-  .interp_step(verbose, "building maps: constraint")
+  .step(verbose, "building maps: constraint")
   # a builder may decide a map per cell and record only its rule where no later
   # step reads the table directly: the dense path and the fold read the maps
   # (R/mapping-builders.R, .tech_af_fx_maps)
@@ -1543,7 +1547,7 @@ interpolate_model <- function(object, name = NULL, ..., base = NULL,
   #   variable-column removal is multimod `trim`'s cascade, not done here. The
   #   `prune` argument is a global on/off over the per-parameter flags.
   if (isTRUE(prune)) {
-    .interp_step(verbose, "prune: dropping flagged default-valued rows")
+    .step(verbose, "prune: dropping flagged default-valued rows")
     scen <- drop_default_values(scen)
   }
 
@@ -1566,7 +1570,7 @@ interpolate_model <- function(object, name = NULL, ..., base = NULL,
     # pruned. The fold below collapses what densify materialised back to one
     # row per entity (reg5 electricity model: 481,008 -> 37,150 rows).
     scen <- unfold_parameters(scen, dims = .foldable_dims)
-    .interp_step(verbose, "densify: materialising defaults over the domain")
+    .step(verbose, "densify: materialising defaults over the domain")
     scen <- expand_default_values(scen)
     # Drop value-parameter rows outside the equation-domain maps (lifespan
     # window x membership). The maps are the minimal authority on the domain, so
@@ -1579,7 +1583,7 @@ interpolate_model <- function(object, name = NULL, ..., base = NULL,
     # exact rows folding saved (membership re-expansion under-counts entity dims).
     scen@misc$fold_dims <- fold_dims
     scen@misc$fold_rows_before <- .value_param_rows(scen)
-    .interp_step(verbose, paste0("fold: folding ", paste(fold_dims, collapse = ", ")))
+    .step(verbose, paste0("fold: folding ", paste(fold_dims, collapse = ", ")))
     scen <- fold_parameters(scen, dims = fold_dims)
     # Maps must ALWAYS materialise to explicit members on every foldable dim --
     # some maps carry NA wildcards (built mid-pipeline on region-folded params)
@@ -1609,7 +1613,7 @@ interpolate_model <- function(object, name = NULL, ..., base = NULL,
   #   materialised it onto its explicit regions (e.g. a supply priced at a
   #   nation through a region-less `supply` frame; before this ran post-unfold,
   #   the NAT cell was missed and the cost never reached the objective).
-  .interp_step(verbose, "building maps: cost aggregation")
+  .step(verbose, "building maps: cost aggregation")
   scen <- build_mappings(scen, fmp = fmp, recipes = "cost_agg")
 
   #   A cost declared at a coarse geoscale cell needs a discount factor there,
@@ -1734,7 +1738,7 @@ interpolate_model <- function(object, name = NULL, ..., base = NULL,
   # aborting by default; the folded pipeline permits wildcard NAs in trimmable
   # dimensions.
   if (isTRUE(validate)) {
-    .interp_step(verbose, "validating parameters", oneline = FALSE)
+    .step(verbose, "validating parameters", oneline = FALSE)
     # Permit fold wildcards (NA) only in the dimensions actually folded this run.
     validate_scenario_parameters(scen, fold = fold_dims, action = "warn")
   }
@@ -1742,7 +1746,7 @@ interpolate_model <- function(object, name = NULL, ..., base = NULL,
   .interp_footer(scen, verbose)
   # Per-stage rows first, then the summary. The breakdown is the point: a single
   # duration says an interpolation was slow, not WHICH part of it was.
-  .st <- tryCatch(.interp_stages(), error = function(e) NULL)
+  .st <- tryCatch(.step_stages(), error = function(e) NULL)
   if (!is.null(.st) && nrow(.st)) {
     for (i in seq_len(nrow(.st))) {
       .en_log("interpolate.stage", scen@name,
@@ -1825,7 +1829,7 @@ interpolate_model <- function(object, name = NULL, ..., base = NULL,
     }
   }
   if (length(cns) == 0L) return(scen)
-  .interp_step(verbose, paste0("compiling ", length(cns),
+  .step(verbose, paste0("compiling ", length(cns),
                                " user constraint(s) / cost term(s)"))
   # Build the engine's set-value/calendar context once and reuse it.
   approxim <- .constraint_approxim(scen)
@@ -4316,9 +4320,17 @@ get_process_inputs <- function(object, process = NULL, classes = NULL) {
   # interpolation -- so reporting unconditionally produced the same list nine
   # times over. There is no way to tell a deliberate weather-driven generator
   # from a forgotten `@input`, so this informs rather than warns.
+  # ... and the comment above understates it: the guard below only stopped the
+  # list being rebuilt, not re-reported. One `.say()` per distinct list per
+  # interpolation, keyed in the stage clock, which `.interp_stages_reset()`
+  # empties at the start of every run.
   if (isTRUE(isVerbose()) && length(.no_input_processes)) {
-    .say("Processes with no input commodity (output is bounded, not fuelled): ",
-            paste(sort(unique(.no_input_processes)), collapse = ", "))
+    .said <- paste(sort(unique(.no_input_processes)), collapse = ", ")
+    if (!identical(.step_clock$said_no_input, .said)) {
+      .step_clock$said_no_input <- .said
+      .say("Processes with no input commodity (output is bounded, not ",
+           "fuelled): ", .said)
+    }
   }
   if (!is.null(process)) ll <- ll[names(ll) %in% process]
   ll
@@ -5863,7 +5875,7 @@ setMethod("interpolate", signature(object = "scenario"),
   new_objs <- .base_additions(args)$objects
   levies <- Filter(function(o) inherits(o, c("tax", "subsidy")), new_objs)
   cns <- Filter(function(o) inherits(o, c("constraint", "costs")), new_objs)
-  .interp_step(verbose, paste0("base '", base@name, "': adding ",
+  .step(verbose, paste0("base '", base@name, "': adding ",
                                length(levies), " levies, ", length(cns),
                                " constraint(s) / cost term(s)"))
 
@@ -5982,22 +5994,22 @@ setMethod("interpolate", signature(object = "scenario"),
 .build_model <- function(object, prefix, verbose = FALSE) {
   # one ordinary object per (vintage, cluster) cell of every variant-capable
   # process; the link back to the base object is the provenance
-  .interp_step(verbose, "expanding vintage/cluster variants")
+  .step(verbose, "expanding vintage/cluster variants")
   tv <- expand_variants(object, prefix = prefix, verbose = verbose)
   object <- tv$model
   .assert_variants_expanded(object)
   # a commodity declaring `@cluster` becomes one commodity per tier, and the
   # references from clustered processes are repointed
-  .interp_step(verbose, "materializing commodity clusters")
+  .step(verbose, "materializing commodity clusters")
   object <- materialize_commodity_clusters(object, verbose = verbose,
                                            prefix = prefix)
   # one weather object per tier a process references; before the transforms,
   # so a transform derives from the tier's series
-  .interp_step(verbose, "materializing weather clusters")
+  .step(verbose, "materializing weather clusters")
   object <- materialize_weather_clusters(object, verbose = verbose,
                                          prefix = prefix)
   # one derived weather object per (weather, transform) link
-  .interp_step(verbose, "materializing weather transforms")
+  .step(verbose, "materializing weather transforms")
   object <- materialize_weather_transforms(object, verbose = verbose)
   object@misc$built <- TRUE
   list(model = object, provenance = tv$provenance)
@@ -6302,7 +6314,7 @@ setMethod("interpolate", signature(object = "scenario"),
 .interpolate_on_base <- function(base, name, args, validate, verbose,
                                  boundary_prices = NULL) {
   st <- base@status
-  .interp_step(verbose, paste0("base '", base@name, "': new objects or a ",
+  .step(verbose, paste0("base '", base@name, "': new objects or a ",
                                "sample; reusing its per-object tables"))
   # This re-enters interpolate_model(), where `base` is no longer in scope, so
   # `base_year_scenario` would default to NULL and the base year would be

@@ -204,7 +204,7 @@ add_user_constraints <- function(model, scenario, verbose = FALSE) {
     }
   }
 
-  cat("  User constraints added:", n_ok, "of", length(ucns),
+  .cat2("  User constraints added:", n_ok, "of", length(ucns),
       if (n_cost) "(+ user costs)" else "", "\n")
   if (length(failed)) {
     # A dropped constraint is a silently *relaxed* model, so this must not be

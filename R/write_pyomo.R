@@ -1,3 +1,8 @@
+# An R logical as a Python literal, for the flags substituted into the
+# generated script.
+#' @noRd
+.py_bool <- function(x) if (isTRUE(x)) "True" else "False"
+
 #' Set or get python installation path to be used to solve models
 #'
 #' @param path character path to the python installation. If NULL, the global operation path is used.
@@ -52,6 +57,16 @@ get_python_path <- function() {
   } else {
     run_code <- scen@settings@sourceCode[["PYOMOConcrete"]]
     run_codeout <- scen@settings@sourceCode[["PYOMOConcreteOutput"]]
+    # The generated script narrates in two tiers and declares both flags open;
+    # resolve them from the level this call is running at, the same `gsub` on
+    # `run_code` as `_DATA_FORMAT` below. `verbose` is the phase markers,
+    # `verbose2` one line per equation and variable as it is declared -- 116
+    # equations' worth, which is level-2 detail.
+    run_code <- sub("^verbose = True$",
+                    paste0("verbose = ", .py_bool(isTRUE(arg$verbose))),
+                    run_code)
+    run_code <- sub("^verbose2 = True$",
+                    paste0("verbose2 = ", .py_bool(isVerbose(2))), run_code)
     # For downsize
     fdownsize <- names(scen@modInp@parameters)[
       sapply(scen@modInp@parameters, function(x) length(x@misc$rem_col) != 0)

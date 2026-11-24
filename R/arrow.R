@@ -58,6 +58,7 @@ save_scenario <- function(
     clean_start = FALSE,
     write_log = TRUE,
     verbose = isVerbose()) {
+  verbose <- .verbose_publish(verbose)   # this call's level wins; see verbosity.R
   # On-disk STORAGE format. feather/IPC and parquet are both compressible and
   # both support lazy, filtered reads through open_dataset(); they trade off
   # differently -- parquet is smaller, feather reads faster. "arrow" and "ipc"

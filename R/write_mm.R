@@ -46,8 +46,12 @@
   sv0 <- scen@settings@solver
   op <- options(energyRt.mm_keep_wildcards = .mm_reads_wildcards(),
                 multimod.data_cache_gb = sv0$data_cache_gb %||% 32)
+  # multimod narrates the import and the matrix build per symbol and per block
+  # -- several hundred lines on a real model, and the trace that says WHICH
+  # block a slow build is in. Level-2 detail: level 1 gets this step's own line
+  # and the import's one-line summary.
   m <- multimod_from_energyRt(scen, inMemory = isTRUE(sv0$import_in_memory),
-                              verbose = isTRUE(arg$verbose))
+                              verbose = isVerbose(2))
   options(op)
 
   # The matrix is built block by block and streamed to the file, so the LP
@@ -68,7 +72,7 @@
   wargs <- list(m, fp(arg$solver.dir, "model.mps"),
                 index_dir = arg$solver.dir, format = "parquet",
                 stream = TRUE, presolve = isTRUE(sv$presolve %||% TRUE),
-                verbose = isTRUE(arg$verbose))
+                verbose = isVerbose(2))
   sub <- .mm_substitute(sv, m)
   if (!is.null(sub)) wargs$substitute <- sub
   do.call(multimod::write_mps, wargs)

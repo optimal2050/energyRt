@@ -357,9 +357,20 @@ get_tmp_dir <- function(scen = NULL, arg = NULL) {
       scen <- apply_fold_artificial(scen, backends = .blk_w)
     }
     dir.create(arg$solver.dir, recursive = TRUE, showWarnings = FALSE)
-    if (arg$verbose) cat("Solver directory: ", arg$solver.dir, "\n")
-    if (arg$verbose) cat("Writing files: ")
-    solver_solver_time <- proc.time()[3]
+    # The write step narrates like every other step: a banner naming what it
+    # resolved, then one stage line. The two `cat()`s this replaces printed
+    # "Writing files: " WITHOUT a newline, so a backend's own output landed
+    # glued to the end of it.
+    .step_banner(paste0("write_model: ", scen@name), c(
+      backend = paste0(scen@settings@solver$lang %||% "?",
+                       if (nzchar(scen@settings@solver$solver %||% "")) {
+                         paste0(" (", scen@settings@solver$solver, ")")
+                       }),
+      preset  = scen@settings@solver$name %||% "",
+      dir     = arg$solver.dir
+    ), verbose = arg$verbose)
+    .step(arg$verbose, paste0("writing ", scen@settings@solver$lang %||% "",
+                              " files"), oneline = FALSE)
     if (any(grep("^gams$", scen@settings@solver$lang, ignore.case = TRUE))) {
       scen <- .write_model_GAMS(arg, scen, trim = FALSE)
     } else if (any(grep("^(glpk|cbcb)$", scen@settings@solver$lang,
@@ -401,10 +412,7 @@ get_tmp_dir <- function(scen = NULL, arg = NULL) {
     # them apart. `.read_solver_meta()` still reads the old name.
     write.csv(tmp, file = fp(arg$solver.dir, "solver.csv"), row.names = FALSE)
 
-    if (arg$verbose) {
-      cat(round(proc.time()[3] - solver_solver_time, 2), "s\n", sep = "")
-      flush.console()
-    }
+    .step_done(arg$verbose)
     scen@status$script <- TRUE
     # The artificial member belongs to the WRITTEN files only: put the NA
     # wildcard back so the returned scenario reads, and re-writes, as folded.
@@ -438,7 +446,20 @@ get_tmp_dir <- function(scen = NULL, arg = NULL) {
     }
   }
   if (isTRUE(arg$read.solution) && isTRUE(arg[["run"]])) {
+    .step(arg$verbose, "reading the solution", oneline = FALSE)
     scen <- read_solution(scen, solver.dir = arg$solver.dir, verbose = arg$verbose)
+    .step_done(arg$verbose)
+    # The one line a solve closes with: the verdict and the number that backs
+    # it, which is the pair `.run_record_finish()` is about to write.
+    if (isTRUE(arg$verbose)) {
+      .obj <- .rec_objective(scen)
+      .say(if (isTRUE(scen@status$optimal)) "Optimal" else
+             paste0("NOT optimal (", scen@modOut@stage, ")"),
+           if (is.finite(.obj$value)) {
+             paste0(", objective ", format(.obj$value, big.mark = ",",
+                                           digits = 10))
+           })
+    }
   }
   # A truly detached solve is not finished when this returns: the record stays
   # `running` for the process that owns it to close, or for the pid check to
@@ -472,8 +493,12 @@ get_tmp_dir <- function(scen = NULL, arg = NULL) {
   if (!arg[["run"]]) {
     return()
   }
-  if (arg$verbose) cat("Starting ", scen@settings@solver$lang, "\n")
-  gams_run_time <- proc.time()[3]
+  # The solver's own output follows, so this stage takes the two-line form: a
+  # stage rewritten in place would be overwritten by the solver's first line.
+  .step(arg$verbose, paste0("solving with ",
+                            scen@settings@solver$solver %||%
+                              scen@settings@solver$lang %||% "the solver"),
+        oneline = FALSE)
 
   # Remote backend: submit to NEOS instead of running a local solver process.
   # The WRITE phase already produced the model in arg$solver.dir; .neos_call_solver
@@ -483,7 +508,7 @@ get_tmp_dir <- function(scen = NULL, arg = NULL) {
   if (identical(scen@settings@solver$backend, "neos")) {
     rs <- .neos_call_solver(arg, scen)
     if (rs != 0) stop(paste("NEOS solve error code", rs))
-    if (arg$verbose) cat("", round(proc.time()[3] - gams_run_time, 2), "s\n", sep = "")
+    .step_done(arg$verbose)
     return(invisible())
   }
 
@@ -501,7 +526,7 @@ get_tmp_dir <- function(scen = NULL, arg = NULL) {
       (isTRUE(arg$wait) || !nzchar(scen@settings@solver$cmdline %||% ""))) {
     rs <- .solve_matrix(arg, scen)
     if (rs != 0) stop(paste("Matrix solve error code", rs))
-    if (arg$verbose) cat("", round(proc.time()[3] - gams_run_time, 2), "s\n", sep = "")
+    .step_done(arg$verbose)
     return(invisible())
   }
 
@@ -545,7 +570,7 @@ get_tmp_dir <- function(scen = NULL, arg = NULL) {
     }
   )
   if (rs != 0) stop(paste("Solution error code", rs))
-  if (arg$verbose) cat("", round(proc.time()[3] - gams_run_time, 2), "s\n", sep = "")
+  .step_done(arg$verbose)
 }
 
 # Submit a written GAMS scenario to NEOS and stage the results for read_solution.

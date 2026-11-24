@@ -711,6 +711,21 @@ get_solver_path <- function(backend) {
 #' Both accept a level (`0`, `1`, `2`, ...) or a logical, which is read as
 #' `1`/`0`.
 #'
+#' @details
+#' The pipeline verbs — `interpolate_model()`, `write_model()`,
+#' `solve_scenario()`, `read_solution()`, `save_scenario()` — take the same
+#' level as their `verbose` argument, and a call's level wins while it runs:
+#'
+#' * `0` (or `FALSE`) silent;
+#' * `1` (or `TRUE`) one banner and one line per stage, each backend's own
+#'   summary, the solver's verdict and objective;
+#' * `2` per-object and per-parameter detail: the backend scripts' own
+#'   narration (one line per parameter in Julia, per equation in Pyomo), the
+#'   matrix build block by block, the import's per-symbol accounting.
+#'
+#' A bare `TRUE` never lowers a level already set, so `solve_model(verbose = 2)`
+#' stays at 2 through the steps it drives.
+#'
 #' @param level numeric, the level to test against.
 #'
 #' @return `TRUE` if the configured level is at or above `level`.

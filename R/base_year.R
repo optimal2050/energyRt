@@ -770,7 +770,7 @@ solve_base_year <- function(object, name = NULL, solver = NULL,
     return(scen)
   }
   if (isTRUE(verbose)) {
-    .interp_step(verbose, paste0(
+    .step(verbose, paste0(
       "base-year pin: ", length(unique(pinned)), " object(s) in ",
       paste(years, collapse = ", "),
       if (length(forced)) paste0("; forced build kept on ",

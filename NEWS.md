@@ -945,6 +945,10 @@ continue. Upgrading from 0.50 is not a drop-in: see *Breaking changes*.
 
 ## Bug fixes
 
+* `verbose` is a level on every pipeline verb, and a call's level wins while it runs: `0` silent, `1` one line per stage, `2` per-parameter detail. It used to be a logical that could not reach the gated emitters, so `verbose = FALSE` did not silence them and `verbose = 2` could not raise detail.
+
+* Write, solve and read narrate like interpolation — a banner and one timed stage line each — and the backends' own narration moved to level 2. A matrix solve printed 359 lines at level 1 and 15 that nothing could silence; it now prints 13, and none at level 0.
+
 * A run record never reads `status: solved` with no objective. A known objective is no longer overwritten with `NA` when the solve's own process recorded it, and a run that was optimal while its `vObjective` came back empty is recorded `unknown` — with a warning naming which reading was empty — rather than claiming a solution it cannot show.
 
 * `update()` refuses `period`, on a `horizon` and through a `config`, and names `newHorizon()` / `setHorizon()`. `intervals` is derived from it, and writing one slot at a time left the milestones naming years the new period did not contain. Rebuilding them would drop the `calendar` and `weight` columns `intervals` now carries, so the horizon is replaced whole instead.

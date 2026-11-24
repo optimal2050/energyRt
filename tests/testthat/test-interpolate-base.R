@@ -294,9 +294,13 @@ test_that("a region sample on a base equals the full interpolation, stubs and al
   cal_other <- newCalendar(timetable = make_timetable(
     struct = list(ANNUAL = "ANNUAL", SL = c("x1", "x2"))), name = "other")
   m2 <- character()
-  # the full run then fails on its own (the calendar does not fit the model)
+  # the full run then fails on its own (the calendar does not fit the model).
+  # `verbose = TRUE` because the fallback is announced through `.say()`, which
+  # is level-1 narration: a call that asks for silence now gets it, so asking
+  # for silence and then expecting the announcement cannot both hold. This read
+  # `verbose = FALSE` while the emitters still consulted the option alone.
   tryCatch(withCallingHandlers(
-    .ib_quiet_w(interpolate_model(m$mod, cal_other, name = "X", base = ref, verbose = FALSE)),
+    .ib_quiet_w(interpolate_model(m$mod, cal_other, name = "X", base = ref, verbose = TRUE)),
     message = function(e) { m2 <<- c(m2, conditionMessage(e)); invokeRestart("muffleMessage") }),
     error = function(e) NULL)
   expect_true(any(grepl("not a sample of the base", m2)))

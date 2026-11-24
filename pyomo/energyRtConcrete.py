@@ -3,9 +3,16 @@
 # https://energyRt.org
 
 verbose = True
+verbose2 = True
 import datetime, sys
 
-print("start time: " + str(datetime.datetime.now().strftime("%H:%M:%S")) + "\n")
+
+def say(*a, **k):
+    """Phase narration, gated by `verbose` (energyRt level >= 1)."""
+    if verbose:
+        print(*a, **k)
+
+say("start time: " + str(datetime.datetime.now().strftime("%H:%M:%S")) + "\n")
 flog = open("output/log.csv", "w")
 flog.write("parameter,value,time\n")
 flog.write(
@@ -102,7 +109,7 @@ def read_dict(name):
     return tbl.to_dict()["value"]
 
 
-print("loading model parameters...")
+say("loading model parameters...")
 ##### decl par #####
 sys.stdout.flush()
 
@@ -297,8 +304,8 @@ import os
 gc.freeze()
 gc.disable()
 
-print("Building Pyomo model")
-print(
+say("Building Pyomo model")
+say(
     "variables... "
     + str(datetime.datetime.now().strftime("%H:%M:%S"))
     + " ("
@@ -583,7 +590,7 @@ model.vTotalUserCosts = Var(
     doc="Total additional costs (set by user)",
 )
 exec(open("inc2.py").read())
-print(
+say(
     "equations... "
     + str(datetime.datetime.now().strftime("%H:%M:%S"))
     + " ("
@@ -591,7 +598,7 @@ print(
     + " s)"
 )
 # eqTechSng2Sng(tech, region, comm, commp, year, timeslice)$meqTechSng2Sng(tech, region, comm, commp, year, timeslice)
-if verbose:
+if verbose2:
     print("eqTechSng2Sng ", end="")
 sys.stdout.flush()
 model.eqTechSng2Sng = Constraint(
@@ -616,7 +623,7 @@ model.eqTechSng2Sng = Constraint(
     == (model.vTechOut[t, cp, r, y, s])
     / (pTechUse2cact.get((t, cp, r, y, s)) * pTechCact2cout.get((t, cp, r, y, s))),
 )
-if verbose:
+if verbose2:
     print(
         datetime.datetime.now().strftime("%H:%M:%S"),
         " (",
@@ -625,7 +632,7 @@ if verbose:
         sep="",
     )
 # eqTechGrp2Sng(tech, region, group, commp, year, timeslice)$meqTechGrp2Sng(tech, region, group, commp, year, timeslice)
-if verbose:
+if verbose2:
     print("eqTechGrp2Sng ", end="")
 sys.stdout.flush()
 model.eqTechGrp2Sng = Constraint(
@@ -653,7 +660,7 @@ model.eqTechGrp2Sng = Constraint(
     == (model.vTechOut[t, cp, r, y, s])
     / (pTechUse2cact.get((t, cp, r, y, s)) * pTechCact2cout.get((t, cp, r, y, s))),
 )
-if verbose:
+if verbose2:
     print(
         datetime.datetime.now().strftime("%H:%M:%S"),
         " (",
@@ -662,7 +669,7 @@ if verbose:
         sep="",
     )
 # eqTechSng2Grp(tech, region, comm, groupp, year, timeslice)$meqTechSng2Grp(tech, region, comm, groupp, year, timeslice)
-if verbose:
+if verbose2:
     print("eqTechSng2Grp ", end="")
 sys.stdout.flush()
 model.eqTechSng2Grp = Constraint(
@@ -697,7 +704,7 @@ model.eqTechSng2Grp = Constraint(
         for cp in mTechGroupComm_ix.get((t, gp), ())
     ),
 )
-if verbose:
+if verbose2:
     print(
         datetime.datetime.now().strftime("%H:%M:%S"),
         " (",
@@ -706,7 +713,7 @@ if verbose:
         sep="",
     )
 # eqTechGrp2Grp(tech, region, group, groupp, year, timeslice)$meqTechGrp2Grp(tech, region, group, groupp, year, timeslice)
-if verbose:
+if verbose2:
     print("eqTechGrp2Grp ", end="")
 sys.stdout.flush()
 model.eqTechGrp2Grp = Constraint(
@@ -746,7 +753,7 @@ model.eqTechGrp2Grp = Constraint(
         for cp in mTechGroupComm_ix.get((t, gp), ())
     ),
 )
-if verbose:
+if verbose2:
     print(
         datetime.datetime.now().strftime("%H:%M:%S"),
         " (",
@@ -755,7 +762,7 @@ if verbose:
         sep="",
     )
 # eqTechShareInpLo(tech, region, group, comm, year, timeslice)$meqTechShareInpLo(tech, region, group, comm, year, timeslice)
-if verbose:
+if verbose2:
     print("eqTechShareInpLo ", end="")
 sys.stdout.flush()
 model.eqTechShareInpLo = Constraint(
@@ -808,7 +815,7 @@ model.eqTechShareInpFx = Constraint(
         for cp in mTechGroupComm_ix.get((t, g), ())
     ),
 )
-if verbose:
+if verbose2:
     print(
         datetime.datetime.now().strftime("%H:%M:%S"),
         " (",
@@ -817,7 +824,7 @@ if verbose:
         sep="",
     )
 # eqTechShareInpUp(tech, region, group, comm, year, timeslice)$meqTechShareInpUp(tech, region, group, comm, year, timeslice)
-if verbose:
+if verbose2:
     print("eqTechShareInpUp ", end="")
 sys.stdout.flush()
 model.eqTechShareInpUp = Constraint(
@@ -845,7 +852,7 @@ model.eqTechShareInpUp = Constraint(
         for cp in mTechGroupComm_ix.get((t, g), ())
     ),
 )
-if verbose:
+if verbose2:
     print(
         datetime.datetime.now().strftime("%H:%M:%S"),
         " (",
@@ -854,7 +861,7 @@ if verbose:
         sep="",
     )
 # eqTechShareOutLo(tech, region, group, comm, year, timeslice)$meqTechShareOutLo(tech, region, group, comm, year, timeslice)
-if verbose:
+if verbose2:
     print("eqTechShareOutLo ", end="")
 sys.stdout.flush()
 model.eqTechShareOutLo = Constraint(
@@ -875,7 +882,7 @@ model.eqTechShareOutFx = Constraint(
         for cp in mTechGroupComm_ix.get((t, g), ())
     ),
 )
-if verbose:
+if verbose2:
     print(
         datetime.datetime.now().strftime("%H:%M:%S"),
         " (",
@@ -884,7 +891,7 @@ if verbose:
         sep="",
     )
 # eqTechShareOutUp(tech, region, group, comm, year, timeslice)$meqTechShareOutUp(tech, region, group, comm, year, timeslice)
-if verbose:
+if verbose2:
     print("eqTechShareOutUp ", end="")
 sys.stdout.flush()
 model.eqTechShareOutUp = Constraint(
@@ -896,7 +903,7 @@ model.eqTechShareOutUp = Constraint(
         for cp in mTechGroupComm_ix.get((t, g), ())
     ),
 )
-if verbose:
+if verbose2:
     print(
         datetime.datetime.now().strftime("%H:%M:%S"),
         " (",
@@ -907,7 +914,7 @@ if verbose:
 # eqTechAInp(tech, comm, region, year, timeslice)$mvTechAInp(tech, comm, region, year, timeslice)
 # aux flow at the AUX COMMODITY's slice s; capacity terms are per year x share,
 # flow terms are summed over the technology's own slices sp (self or children)
-if verbose:
+if verbose2:
     print("eqTechAInp ", end="")
 sys.stdout.flush()
 model.eqTechAInp = Constraint(
@@ -933,7 +940,7 @@ model.eqTechAInp = Constraint(
         for sp in mCommTimesliceOrParent_ix.get((c, s), ())
     ),
 )
-if verbose:
+if verbose2:
     print(
         datetime.datetime.now().strftime("%H:%M:%S"),
         " (",
@@ -944,7 +951,7 @@ if verbose:
 # eqTechAOut(tech, comm, region, year, timeslice)$mvTechAOut(tech, comm, region, year, timeslice)
 # aux flow at the AUX COMMODITY's slice s; capacity terms are per year x share,
 # flow terms are summed over the technology's own slices sp (self or children)
-if verbose:
+if verbose2:
     print("eqTechAOut ", end="")
 sys.stdout.flush()
 model.eqTechAOut = Constraint(
@@ -970,7 +977,7 @@ model.eqTechAOut = Constraint(
         for sp in mCommTimesliceOrParent_ix.get((c, s), ())
     ),
 )
-if verbose:
+if verbose2:
     print(
         datetime.datetime.now().strftime("%H:%M:%S"),
         " (",
@@ -979,7 +986,7 @@ if verbose:
         sep="",
     )
 # eqTechAfLo(tech, region, year, timeslice)$meqTechAfLo(tech, region, year, timeslice)
-if verbose:
+if verbose2:
     print("eqTechAfLo ", end="")
 sys.stdout.flush()
 model.eqTechAfLo = Constraint(
@@ -994,7 +1001,7 @@ model.eqTechAfLo = Constraint(
     )
     <= model.vTechAct[t, r, y, s],
 )
-if verbose:
+if verbose2:
     print(
         datetime.datetime.now().strftime("%H:%M:%S"),
         " (",
@@ -1003,7 +1010,7 @@ if verbose:
         sep="",
     )
 # eqTechAfUp(tech, region, year, timeslice)$meqTechAfUp(tech, region, year, timeslice)
-if verbose:
+if verbose2:
     print("eqTechAfUp ", end="")
 sys.stdout.flush()
 model.eqTechAfUp = Constraint(
@@ -1018,7 +1025,7 @@ model.eqTechAfUp = Constraint(
         for wth1 in mTechWeatherAfUp_ix.get(t, ())
     ),
 )
-if verbose:
+if verbose2:
     print(
         datetime.datetime.now().strftime("%H:%M:%S"),
         " (",
@@ -1027,7 +1034,7 @@ if verbose:
         sep="",
     )
 # eqTechAfFx(tech, region, year, timeslice)$meqTechAfFx(tech, region, year, timeslice)
-if verbose:
+if verbose2:
     print("eqTechAfFx ", end="")
 sys.stdout.flush()
 model.eqTechAfFx = Constraint(
@@ -1042,7 +1049,7 @@ model.eqTechAfFx = Constraint(
         for wth1 in mTechWeatherAfLo_ix.get(t, ())
     ),
 )
-if verbose:
+if verbose2:
     print(
         datetime.datetime.now().strftime("%H:%M:%S"),
         " (",
@@ -1051,7 +1058,7 @@ if verbose:
         sep="",
     )
 # eqTechAfsLo(tech, region, year, timeslice)$meqTechAfsLo(tech, region, year, timeslice)
-if verbose:
+if verbose2:
     print("eqTechAfsLo ", end="")
 sys.stdout.flush()
 model.eqTechAfsLo = Constraint(
@@ -1086,7 +1093,7 @@ model.eqTechAfsFx = Constraint(
         for sp in mTimesliceParentChildE_ix.get(s, ())
     ),
 )
-if verbose:
+if verbose2:
     print(
         datetime.datetime.now().strftime("%H:%M:%S"),
         " (",
@@ -1095,7 +1102,7 @@ if verbose:
         sep="",
     )
 # eqTechAfsUp(tech, region, year, timeslice)$meqTechAfsUp(tech, region, year, timeslice)
-if verbose:
+if verbose2:
     print("eqTechAfsUp ", end="")
 sys.stdout.flush()
 model.eqTechAfsUp = Constraint(
@@ -1114,7 +1121,7 @@ model.eqTechAfsUp = Constraint(
         for wth1 in mTechWeatherAfsUp_ix.get(t, ())
     ),
 )
-if verbose:
+if verbose2:
     print(
         datetime.datetime.now().strftime("%H:%M:%S"),
         " (",
@@ -1123,7 +1130,7 @@ if verbose:
         sep="",
     )
 # eqTechRampUp(tech, region, year, timeslice, timeslicep)$mTechRampUp(tech, region, year, timeslice, timeslicep)
-if verbose:
+if verbose2:
     print("eqTechRampUp ", end="")
 sys.stdout.flush()
 model.eqTechRampUp = Constraint(
@@ -1138,7 +1145,7 @@ model.eqTechRampUp = Constraint(
     )
     / (pTechRampUp.get((t, r, y, s))),
 )
-if verbose:
+if verbose2:
     print(
         datetime.datetime.now().strftime("%H:%M:%S"),
         " (",
@@ -1147,7 +1154,7 @@ if verbose:
         sep="",
     )
 # eqTechRampDown(tech, region, year, timeslice, timeslicep)$mTechRampDown(tech, region, year, timeslice, timeslicep)
-if verbose:
+if verbose2:
     print("eqTechRampDown ", end="")
 sys.stdout.flush()
 model.eqTechRampDown = Constraint(
@@ -1162,7 +1169,7 @@ model.eqTechRampDown = Constraint(
     )
     / (pTechRampDown.get((t, r, y, s))),
 )
-if verbose:
+if verbose2:
     print(
         datetime.datetime.now().strftime("%H:%M:%S"),
         " (",
@@ -1171,7 +1178,7 @@ if verbose:
         sep="",
     )
 # eqTechActSng(tech, comm, region, year, timeslice)$meqTechActSng(tech, comm, region, year, timeslice)
-if verbose:
+if verbose2:
     print("eqTechActSng ", end="")
 sys.stdout.flush()
 model.eqTechActSng = Constraint(
@@ -1179,7 +1186,7 @@ model.eqTechActSng = Constraint(
     rule=lambda model, t, c, r, y, s: model.vTechAct[t, r, y, s]
     == (model.vTechOut[t, c, r, y, s]) / (pTechCact2cout.get((t, c, r, y, s))),
 )
-if verbose:
+if verbose2:
     print(
         datetime.datetime.now().strftime("%H:%M:%S"),
         " (",
@@ -1188,7 +1195,7 @@ if verbose:
         sep="",
     )
 # eqTechActGrp(tech, group, region, year, timeslice)$meqTechActGrp(tech, group, region, year, timeslice)
-if verbose:
+if verbose2:
     print("eqTechActGrp ", end="")
 sys.stdout.flush()
 model.eqTechActGrp = Constraint(
@@ -1203,7 +1210,7 @@ model.eqTechActGrp = Constraint(
         for c in mTechGroupComm_ix.get((t, g), ())
     ),
 )
-if verbose:
+if verbose2:
     print(
         datetime.datetime.now().strftime("%H:%M:%S"),
         " (",
@@ -1212,7 +1219,7 @@ if verbose:
         sep="",
     )
 # eqTechAfcOutLo(tech, region, comm, year, timeslice)$meqTechAfcOutLo(tech, region, comm, year, timeslice)
-if verbose:
+if verbose2:
     print("eqTechAfcOutLo ", end="")
 sys.stdout.flush()
 model.eqTechAfcOutLo = Constraint(
@@ -1241,7 +1248,7 @@ model.eqTechAfcOutFx = Constraint(
     )
     == model.vTechOut[t, c, r, y, s],
 )
-if verbose:
+if verbose2:
     print(
         datetime.datetime.now().strftime("%H:%M:%S"),
         " (",
@@ -1250,7 +1257,7 @@ if verbose:
         sep="",
     )
 # eqTechAfcOutUp(tech, region, comm, year, timeslice)$meqTechAfcOutUp(tech, region, comm, year, timeslice)
-if verbose:
+if verbose2:
     print("eqTechAfcOutUp ", end="")
 sys.stdout.flush()
 model.eqTechAfcOutUp = Constraint(
@@ -1266,7 +1273,7 @@ model.eqTechAfcOutUp = Constraint(
         for wth1 in mTechWeatherAfcUp_ix.get((t, c), ())
     ),
 )
-if verbose:
+if verbose2:
     print(
         datetime.datetime.now().strftime("%H:%M:%S"),
         " (",
@@ -1275,7 +1282,7 @@ if verbose:
         sep="",
     )
 # eqTechAfcInpLo(tech, region, comm, year, timeslice)$meqTechAfcInpLo(tech, region, comm, year, timeslice)
-if verbose:
+if verbose2:
     print("eqTechAfcInpLo ", end="")
 sys.stdout.flush()
 model.eqTechAfcInpLo = Constraint(
@@ -1302,7 +1309,7 @@ model.eqTechAfcInpFx = Constraint(
     )
     == model.vTechInp[t, c, r, y, s],
 )
-if verbose:
+if verbose2:
     print(
         datetime.datetime.now().strftime("%H:%M:%S"),
         " (",
@@ -1311,7 +1318,7 @@ if verbose:
         sep="",
     )
 # eqTechAfcInpUp(tech, region, comm, year, timeslice)$meqTechAfcInpUp(tech, region, comm, year, timeslice)
-if verbose:
+if verbose2:
     print("eqTechAfcInpUp ", end="")
 sys.stdout.flush()
 model.eqTechAfcInpUp = Constraint(
@@ -1326,7 +1333,7 @@ model.eqTechAfcInpUp = Constraint(
         for wth1 in mTechWeatherAfcUp_ix.get((t, c), ())
     ),
 )
-if verbose:
+if verbose2:
     print(
         datetime.datetime.now().strftime("%H:%M:%S"),
         " (",
@@ -1335,7 +1342,7 @@ if verbose:
         sep="",
     )
 # eqTechCap(tech, region, year)$mTechSpan(tech, region, year)
-if verbose:
+if verbose2:
     print("eqTechCap ", end="")
 sys.stdout.flush()
 model.eqTechCap = Constraint(
@@ -1363,7 +1370,7 @@ model.eqTechCap = Constraint(
         )
     ),
 )
-if verbose:
+if verbose2:
     print(
         datetime.datetime.now().strftime("%H:%M:%S"),
         " (",
@@ -1372,7 +1379,7 @@ if verbose:
         sep="",
     )
 # eqTechCapLo(tech, region, year)$mTechCapLo(tech, region, year)
-if verbose:
+if verbose2:
     print("eqTechCapLo ", end="")
 sys.stdout.flush()
 model.eqTechCapLo = Constraint(
@@ -1383,7 +1390,7 @@ model.eqTechCapFx = Constraint(
     mTechCapFx,
     rule=lambda model, t, r, y: model.vTechCap[t, r, y] == pTechCapLo.get((t, r, y)),
 )
-if verbose:
+if verbose2:
     print(
         datetime.datetime.now().strftime("%H:%M:%S"),
         " (",
@@ -1392,14 +1399,14 @@ if verbose:
         sep="",
     )
 # eqTechCapUp(tech, region, year)$mTechCapUp(tech, region, year)
-if verbose:
+if verbose2:
     print("eqTechCapUp ", end="")
 sys.stdout.flush()
 model.eqTechCapUp = Constraint(
     mTechCapUp,
     rule=lambda model, t, r, y: model.vTechCap[t, r, y] <= pTechCapUp.get((t, r, y)),
 )
-if verbose:
+if verbose2:
     print(
         datetime.datetime.now().strftime("%H:%M:%S"),
         " (",
@@ -1408,7 +1415,7 @@ if verbose:
         sep="",
     )
 # eqTechNewCapLo(tech, region, year)$mTechNewCapLo(tech, region, year)
-if verbose:
+if verbose2:
     print("eqTechNewCapLo ", end="")
 sys.stdout.flush()
 model.eqTechNewCapLo = Constraint(
@@ -1421,7 +1428,7 @@ model.eqTechNewCapFx = Constraint(
     rule=lambda model, t, r, y: model.vTechNewCap[t, r, y]
     == pTechNewCapLo.get((t, r, y)) * pPeriodLen.get((y)),
 )
-if verbose:
+if verbose2:
     print(
         datetime.datetime.now().strftime("%H:%M:%S"),
         " (",
@@ -1430,7 +1437,7 @@ if verbose:
         sep="",
     )
 # eqTechNewCapUp(tech, region, year)$mTechNewCapUp(tech, region, year)
-if verbose:
+if verbose2:
     print("eqTechNewCapUp ", end="")
 sys.stdout.flush()
 model.eqTechNewCapUp = Constraint(
@@ -1438,7 +1445,7 @@ model.eqTechNewCapUp = Constraint(
     rule=lambda model, t, r, y: model.vTechNewCap[t, r, y]
     <= pTechNewCapUp.get((t, r, y)) * pPeriodLen.get((y)),
 )
-if verbose:
+if verbose2:
     print(
         datetime.datetime.now().strftime("%H:%M:%S"),
         " (",
@@ -1447,7 +1454,7 @@ if verbose:
         sep="",
     )
 # eqTechRetiredNewCap(tech, region, year)$meqTechRetiredNewCap(tech, region, year)
-if verbose:
+if verbose2:
     print("eqTechRetiredNewCap ", end="")
 sys.stdout.flush()
 model.eqTechRetiredNewCap = Constraint(
@@ -1458,7 +1465,7 @@ model.eqTechRetiredNewCap = Constraint(
     )
     <= model.vTechNewCap[t, r, y] * pPeriodLen.get((y)),
 )
-if verbose:
+if verbose2:
     print(
         datetime.datetime.now().strftime("%H:%M:%S"),
         " (",
@@ -1470,7 +1477,7 @@ if verbose:
 # thins whatever is ACTUALLY standing, so a declining schedule can never demand
 # more capacity than exists and can never block early retirement -- the defect
 # of the cumulative form this replaces.
-if verbose:
+if verbose2:
     print("eqTechStockCap ", end="")
 sys.stdout.flush()
 model.eqTechStockCap = Constraint(
@@ -1486,7 +1493,7 @@ model.eqTechStockCap = Constraint(
     - (model.vTechRetiredStock[t, r, y] if (t, r, y) in mvTechRetiredStock else 0)
     * pPeriodLen.get((y)),
 )
-if verbose:
+if verbose2:
     print(
         datetime.datetime.now().strftime("%H:%M:%S"),
         " (",
@@ -1495,7 +1502,7 @@ if verbose:
         sep="",
     )
 # eqTechStockPhaseOut -- what the schedule actually removed.
-if verbose:
+if verbose2:
     print("eqTechStockPhaseOut ", end="")
 sys.stdout.flush()
 model.eqTechStockPhaseOut = Constraint(
@@ -1508,7 +1515,7 @@ model.eqTechStockPhaseOut = Constraint(
         if ((yp, y) in mMilestoneNext and (t, r, yp) in mTechSpan)
     ),
 )
-if verbose:
+if verbose2:
     print(
         datetime.datetime.now().strftime("%H:%M:%S"),
         " (",
@@ -1517,7 +1524,7 @@ if verbose:
         sep="",
     )
 # eqTechRetUp(tech, region, year)$mTechRetUp(tech, region, year)
-if verbose:
+if verbose2:
     print("eqTechRetUp ", end="")
 sys.stdout.flush()
 model.eqTechRetUp = Constraint(
@@ -1531,7 +1538,7 @@ model.eqTechRetUp = Constraint(
     )
     <= pTechRetUp.get((t, r, y)) * pPeriodLen.get((y)),
 )
-if verbose:
+if verbose2:
     print(
         datetime.datetime.now().strftime("%H:%M:%S"),
         " (",
@@ -1540,7 +1547,7 @@ if verbose:
         sep="",
     )
 # eqTechRetLo(tech, region, year)$mTechRetLo(tech, region, year)
-if verbose:
+if verbose2:
     print("eqTechRetLo ", end="")
 sys.stdout.flush()
 model.eqTechRetLo = Constraint(
@@ -1565,7 +1572,7 @@ model.eqTechRetFx = Constraint(
     )
     == pTechRetLo.get((t, r, y)) * pPeriodLen.get((y)),
 )
-if verbose:
+if verbose2:
     print(
         datetime.datetime.now().strftime("%H:%M:%S"),
         " (",
@@ -1987,7 +1994,7 @@ model.eqStorageStockPhaseOut = Constraint(
     ),
 )
 # eqTechRetCost(tech, region, year)$mTechRetCost(tech, region, year)
-if verbose:
+if verbose2:
     print("eqTechRetCost ", end="")
 sys.stdout.flush()
 model.eqTechRetCost = Constraint(
@@ -2005,7 +2012,7 @@ model.eqTechRetCost = Constraint(
         for yp in mvTechRetiredNewCap_ix2_013.get((t, r, y), ())
     ),
 )
-if verbose:
+if verbose2:
     print(
         datetime.datetime.now().strftime("%H:%M:%S"),
         " (",
@@ -2014,7 +2021,7 @@ if verbose:
         sep="",
     )
 # eqTechEac(tech, region, year)$mTechSpan(tech, region, year)
-if verbose:
+if verbose2:
     print("eqTechEac ", end="")
 sys.stdout.flush()
 # [eac-fix] vintaged new-capacity form (pTechEac applies to NEW capacity only);
@@ -2062,7 +2069,7 @@ model.eqTechEac = Constraint(
         )
     ),
 )
-if verbose:
+if verbose2:
     print(
         datetime.datetime.now().strftime("%H:%M:%S"),
         " (",
@@ -2071,7 +2078,7 @@ if verbose:
         sep="",
     )
 # eqTechInv(tech, region, year)$mTechInv(tech, region, year)
-if verbose:
+if verbose2:
     print("eqTechInv ", end="")
 sys.stdout.flush()
 model.eqTechInv = Constraint(
@@ -2079,7 +2086,7 @@ model.eqTechInv = Constraint(
     rule=lambda model, t, r, y: model.vTechInv[t, r, y]
     == pTechInvcost.get((t, r, y)) * model.vTechNewCap[t, r, y],
 )
-if verbose:
+if verbose2:
     print(
         datetime.datetime.now().strftime("%H:%M:%S"),
         " (",
@@ -2088,7 +2095,7 @@ if verbose:
         sep="",
     )
 # eqTechFixom(tech, region, year)$mTechFixom(tech, region, year)
-if verbose:
+if verbose2:
     print("eqTechFixom ", end="")
 sys.stdout.flush()
 model.eqTechFixom = Constraint(
@@ -2096,7 +2103,7 @@ model.eqTechFixom = Constraint(
     rule=lambda model, t, r, y: model.vTechFixom[t, r, y]
     == pTechFixom.get((t, r, y)) * model.vTechCap[t, r, y],
 )
-if verbose:
+if verbose2:
     print(
         datetime.datetime.now().strftime("%H:%M:%S"),
         " (",
@@ -2105,7 +2112,7 @@ if verbose:
         sep="",
     )
 # eqTechVarom(tech, region, year)$mTechVarom(tech, region, year)
-if verbose:
+if verbose2:
     print("eqTechVarom ", end="")
 sys.stdout.flush()
 model.eqTechVarom = Constraint(
@@ -2155,7 +2162,7 @@ model.eqTechVarom = Constraint(
         for (c, s) in mvTechAInp_ix3.get((t, r, y), ())
     ),
 )
-if verbose:
+if verbose2:
     print(
         datetime.datetime.now().strftime("%H:%M:%S"),
         " (",
@@ -2164,7 +2171,7 @@ if verbose:
         sep="",
     )
 # eqSupAvaUp(sup, comm, region, year, timeslice)$mSupAvaUp(sup, comm, region, year, timeslice)
-if verbose:
+if verbose2:
     print("eqSupAvaUp ", end="")
 sys.stdout.flush()
 model.eqSupAvaUp = Constraint(
@@ -2176,7 +2183,7 @@ model.eqSupAvaUp = Constraint(
         for wth1 in mSupWeatherUp_ix.get(s1, ())
     ),
 )
-if verbose:
+if verbose2:
     print(
         datetime.datetime.now().strftime("%H:%M:%S"),
         " (",
@@ -2185,7 +2192,7 @@ if verbose:
         sep="",
     )
 # eqSupAvaLo(sup, comm, region, year, timeslice)$meqSupAvaLo(sup, comm, region, year, timeslice)
-if verbose:
+if verbose2:
     print("eqSupAvaLo ", end="")
 sys.stdout.flush()
 model.eqSupAvaLo = Constraint(
@@ -2206,7 +2213,7 @@ model.eqSupAvaFx = Constraint(
         for wth1 in mSupWeatherLo_ix.get(s1, ())
     ),
 )
-if verbose:
+if verbose2:
     print(
         datetime.datetime.now().strftime("%H:%M:%S"),
         " (",
@@ -2215,7 +2222,7 @@ if verbose:
         sep="",
     )
 # eqSupReserve(sup, comm, region)$mvSupReserve(sup, comm, region)
-if verbose:
+if verbose2:
     print("eqSupReserve ", end="")
 sys.stdout.flush()
 model.eqSupReserve = Constraint(
@@ -2227,7 +2234,7 @@ model.eqSupReserve = Constraint(
         for s in mSupAva_ix.get((s1, c, r, y), ())
     ),
 )
-if verbose:
+if verbose2:
     print(
         datetime.datetime.now().strftime("%H:%M:%S"),
         " (",
@@ -2236,7 +2243,7 @@ if verbose:
         sep="",
     )
 # eqSupReserveUp(sup, comm, region)$mSupReserveUp(sup, comm, region)
-if verbose:
+if verbose2:
     print("eqSupReserveUp ", end="")
 sys.stdout.flush()
 model.eqSupReserveUp = Constraint(
@@ -2244,7 +2251,7 @@ model.eqSupReserveUp = Constraint(
     rule=lambda model, s1, c, r: model.vSupReserve[s1, c, r]
     <= pSupReserveUp.get((s1, c, r)),
 )
-if verbose:
+if verbose2:
     print(
         datetime.datetime.now().strftime("%H:%M:%S"),
         " (",
@@ -2253,7 +2260,7 @@ if verbose:
         sep="",
     )
 # eqSupReserveLo(sup, comm, region)$meqSupReserveLo(sup, comm, region)
-if verbose:
+if verbose2:
     print("eqSupReserveLo ", end="")
 sys.stdout.flush()
 model.eqSupReserveLo = Constraint(
@@ -2266,7 +2273,7 @@ model.eqSupReserveFx = Constraint(
     rule=lambda model, s1, c, r: model.vSupReserve[s1, c, r]
     == pSupReserveLo.get((s1, c, r)),
 )
-if verbose:
+if verbose2:
     print(
         datetime.datetime.now().strftime("%H:%M:%S"),
         " (",
@@ -2275,7 +2282,7 @@ if verbose:
         sep="",
     )
 # eqSupCost(sup, region, year)$mvSupCost(sup, region, year)
-if verbose:
+if verbose2:
     print("eqSupCost ", end="")
 sys.stdout.flush()
 model.eqSupCost = Constraint(
@@ -2289,7 +2296,7 @@ model.eqSupCost = Constraint(
         for s in mSupAva_ix.get((s1, c, r, y), ())
     ),
 )
-if verbose:
+if verbose2:
     print(
         datetime.datetime.now().strftime("%H:%M:%S"),
         " (",
@@ -2298,7 +2305,7 @@ if verbose:
         sep="",
     )
 # eqDemInp(comm, region, year, timeslice)$mvDemInp(comm, region, year, timeslice)
-if verbose:
+if verbose2:
     print("eqDemInp ", end="")
 sys.stdout.flush()
 model.eqDemInp = Constraint(
@@ -2306,7 +2313,7 @@ model.eqDemInp = Constraint(
     rule=lambda model, c, r, y, s: model.vDemInp[c, r, y, s]
     == sum(pDemand.get((d, c, r, y, s)) for d in dem if (d, c) in mDemComm),
 )
-if verbose:
+if verbose2:
     print(
         datetime.datetime.now().strftime("%H:%M:%S"),
         " (",
@@ -2315,7 +2322,7 @@ if verbose:
         sep="",
     )
 # eqAggOutTot(comm, region, year, timeslice)$mAggOut(comm, region, year, timeslice)
-if verbose:
+if verbose2:
     print("eqAggOutTot ", end="")
 sys.stdout.flush()
 model.eqAggOutTot = Constraint(
@@ -2336,7 +2343,7 @@ model.eqAggOutTot = Constraint(
         for cp in mAggregateFactor_ix.get(c, ())
     ),
 )
-if verbose:
+if verbose2:
     print(
         datetime.datetime.now().strftime("%H:%M:%S"),
         " (",
@@ -2345,7 +2352,7 @@ if verbose:
         sep="",
     )
 # eqEmsFuelTot(comm, region, year, timeslice)$mEmsFuelTot(comm, region, year, timeslice)
-if verbose:
+if verbose2:
     print("eqEmsFuelTot ", end="")
 sys.stdout.flush()
 model.eqEmsFuelTot = Constraint(
@@ -2370,7 +2377,7 @@ model.eqEmsFuelTot = Constraint(
         if (pEmissionFactor.get((c, cp)) > 0)
     ),
 )
-if verbose:
+if verbose2:
     print(
         datetime.datetime.now().strftime("%H:%M:%S"),
         " (",
@@ -2382,7 +2389,7 @@ if verbose:
 # aux flow at the AUX COMMODITY's slice s: part capacities are per year x share,
 # level/charge/discharge summed over the storage's own slices sp; each flow
 # follows its OWN role's commodity set
-if verbose:
+if verbose2:
     print("eqStorageAInp ", end="")
 sys.stdout.flush()
 model.eqStorageAInp = Constraint(
@@ -2412,7 +2419,7 @@ model.eqStorageAInp = Constraint(
         for sp in mCommTimesliceOrParent_ix.get((c, s), ())
     ),
 )
-if verbose:
+if verbose2:
     print(
         datetime.datetime.now().strftime("%H:%M:%S"),
         " (",
@@ -2424,7 +2431,7 @@ if verbose:
 # aux flow at the AUX COMMODITY's slice s: part capacities are per year x share,
 # level/charge/discharge summed over the storage's own slices sp; each flow
 # follows its OWN role's commodity set
-if verbose:
+if verbose2:
     print("eqStorageAOut ", end="")
 sys.stdout.flush()
 model.eqStorageAOut = Constraint(
@@ -2454,7 +2461,7 @@ model.eqStorageAOut = Constraint(
         for sp in mCommTimesliceOrParent_ix.get((c, s), ())
     ),
 )
-if verbose:
+if verbose2:
     print(
         datetime.datetime.now().strftime("%H:%M:%S"),
         " (",
@@ -2463,7 +2470,7 @@ if verbose:
         sep="",
     )
 # eqStorageLevel(stg, comm, region, year, timeslicep, timeslice)$meqStorageLevel(stg, comm, region, year, timeslicep, timeslice)
-if verbose:
+if verbose2:
     print("eqStorageLevel ", end="")
 sys.stdout.flush()
 model.eqStorageLevel = Constraint(
@@ -2501,7 +2508,7 @@ model.eqStorageLevel = Constraint(
         for co in mvStorageOut_ix.get((st1, r, y, sp), ())
     ),
 )
-if verbose:
+if verbose2:
     print(
         datetime.datetime.now().strftime("%H:%M:%S"),
         " (",
@@ -2510,7 +2517,7 @@ if verbose:
         sep="",
     )
 # eqStorageAfLo(stg, comm, region, year, timeslice)$meqStorageAfLo(stg, comm, region, year, timeslice)
-if verbose:
+if verbose2:
     print("eqStorageAfLo ", end="")
 sys.stdout.flush()
 model.eqStorageAfLo = Constraint(
@@ -2533,7 +2540,7 @@ model.eqStorageAfFx = Constraint(
         for wth1 in mStorageWeatherAfLo_ix.get(st1, ())
     ),
 )
-if verbose:
+if verbose2:
     print(
         datetime.datetime.now().strftime("%H:%M:%S"),
         " (",
@@ -2542,7 +2549,7 @@ if verbose:
         sep="",
     )
 # eqStorageAfUp(stg, comm, region, year, timeslice)$meqStorageAfUp(stg, comm, region, year, timeslice)
-if verbose:
+if verbose2:
     print("eqStorageAfUp ", end="")
 sys.stdout.flush()
 model.eqStorageAfUp = Constraint(
@@ -2555,7 +2562,7 @@ model.eqStorageAfUp = Constraint(
         for wth1 in mStorageWeatherAfUp_ix.get(st1, ())
     ),
 )
-if verbose:
+if verbose2:
     print(
         datetime.datetime.now().strftime("%H:%M:%S"),
         " (",
@@ -2567,7 +2574,7 @@ if verbose:
 # Soft floor, one row per tier; each tier's shortfall is priced in
 # eqStorageShortCost, so the prices stack. Same capacity term as eqStorageAfLo,
 # no weather factor.
-if verbose:
+if verbose2:
     print("eqStorageTarget ", end="")
 sys.stdout.flush()
 model.eqStorageTarget = Constraint(
@@ -2577,7 +2584,7 @@ model.eqStorageTarget = Constraint(
     >= pStorageTarget.get((st1, tr, r, y, s))
     * model.vStorageStgCap[st1, r, y],
 )
-if verbose:
+if verbose2:
     print(
         datetime.datetime.now().strftime("%H:%M:%S"),
         " (",
@@ -2586,7 +2593,7 @@ if verbose:
         sep="",
     )
 # eqStorageOutLevel(stg, comm, region, year, timeslice)$mvStorageLevel(stg, comm, region, year, timeslice)
-if verbose:
+if verbose2:
     print("eqStorageOutLevel ", end="")
 sys.stdout.flush()
 model.eqStorageOutLevel = Constraint(
@@ -2598,7 +2605,7 @@ model.eqStorageOutLevel = Constraint(
     )
     <= model.vStorageLevel[st1, c, r, y, s],
 )
-if verbose:
+if verbose2:
     print(
         datetime.datetime.now().strftime("%H:%M:%S"),
         " (",
@@ -2607,7 +2614,7 @@ if verbose:
         sep="",
     )
 # eqStorageInpUp(stg, comm, region, year, timeslice)$meqStorageInpUp(stg, comm, region, year, timeslice)
-if verbose:
+if verbose2:
     print("eqStorageInpUp ", end="")
 sys.stdout.flush()
 model.eqStorageInpUp = Constraint(
@@ -2629,7 +2636,7 @@ model.eqStorageInpUp = Constraint(
         for wth1 in mStorageWeatherInpAfUp_ix.get(st1, ())
     ),
 )
-if verbose:
+if verbose2:
     print(
         datetime.datetime.now().strftime("%H:%M:%S"),
         " (",
@@ -2638,7 +2645,7 @@ if verbose:
         sep="",
     )
 # eqStorageInpLo(stg, comm, region, year, timeslice)$meqStorageInpLo(stg, comm, region, year, timeslice)
-if verbose:
+if verbose2:
     print("eqStorageInpLo ", end="")
 sys.stdout.flush()
 model.eqStorageInpLo = Constraint(
@@ -2679,7 +2686,7 @@ model.eqStorageInpFx = Constraint(
         for wth1 in mStorageWeatherInpAfLo_ix.get(st1, ())
     ),
 )
-if verbose:
+if verbose2:
     print(
         datetime.datetime.now().strftime("%H:%M:%S"),
         " (",
@@ -2688,7 +2695,7 @@ if verbose:
         sep="",
     )
 # eqStorageOutUp(stg, comm, region, year, timeslice)$meqStorageOutUp(stg, comm, region, year, timeslice)
-if verbose:
+if verbose2:
     print("eqStorageOutUp ", end="")
 sys.stdout.flush()
 model.eqStorageOutUp = Constraint(
@@ -2703,7 +2710,7 @@ model.eqStorageOutUp = Constraint(
         for wth1 in mStorageWeatherOutAfUp_ix.get(st1, ())
     ),
 )
-if verbose:
+if verbose2:
     print(
         datetime.datetime.now().strftime("%H:%M:%S"),
         " (",
@@ -2712,7 +2719,7 @@ if verbose:
         sep="",
     )
 # eqStorageOutLo(stg, comm, region, year, timeslice)$meqStorageOutLo(stg, comm, region, year, timeslice)
-if verbose:
+if verbose2:
     print("eqStorageOutLo ", end="")
 sys.stdout.flush()
 model.eqStorageOutLo = Constraint(
@@ -2739,7 +2746,7 @@ model.eqStorageOutFx = Constraint(
         for wth1 in mStorageWeatherOutAfLo_ix.get(st1, ())
     ),
 )
-if verbose:
+if verbose2:
     print(
         datetime.datetime.now().strftime("%H:%M:%S"),
         " (",
@@ -2748,7 +2755,7 @@ if verbose:
         sep="",
     )
 # eqStorageOutCap(stg, region, year)$mStorageSpan(stg, region, year)
-if verbose:
+if verbose2:
     print("eqStorageOutCap ", end="")
 sys.stdout.flush()
 model.eqStorageOutCap = Constraint(
@@ -2776,7 +2783,7 @@ model.eqStorageOutCap = Constraint(
         )
     ),
 )
-if verbose:
+if verbose2:
     print(
         datetime.datetime.now().strftime("%H:%M:%S"),
         " (",
@@ -2785,7 +2792,7 @@ if verbose:
         sep="",
     )
 # eqStorageOutCapLo(stg, region, year)$mStorageOutCapLo(stg, region, year)
-if verbose:
+if verbose2:
     print("eqStorageOutCapLo ", end="")
 sys.stdout.flush()
 # eqStorageInpCap -- the CHARGING side, rated independently of the discharger.
@@ -2957,7 +2964,7 @@ model.eqStorageOutCapFx = Constraint(
     rule=lambda model, st1, r, y: model.vStorageOutCap[st1, r, y]
     == pStorageOutCapLo.get((st1, r, y)),
 )
-if verbose:
+if verbose2:
     print(
         datetime.datetime.now().strftime("%H:%M:%S"),
         " (",
@@ -2966,7 +2973,7 @@ if verbose:
         sep="",
     )
 # eqStorageOutCapUp(stg, region, year)$mStorageOutCapUp(stg, region, year)
-if verbose:
+if verbose2:
     print("eqStorageOutCapUp ", end="")
 sys.stdout.flush()
 model.eqStorageOutCapUp = Constraint(
@@ -2974,7 +2981,7 @@ model.eqStorageOutCapUp = Constraint(
     rule=lambda model, st1, r, y: model.vStorageOutCap[st1, r, y]
     <= pStorageOutCapUp.get((st1, r, y)),
 )
-if verbose:
+if verbose2:
     print(
         datetime.datetime.now().strftime("%H:%M:%S"),
         " (",
@@ -2983,7 +2990,7 @@ if verbose:
         sep="",
     )
 # eqStorageOutNewCapLo(stg, region, year)$mStorageOutNewCapLo(stg, region, year)
-if verbose:
+if verbose2:
     print("eqStorageOutNewCapLo ", end="")
 sys.stdout.flush()
 model.eqStorageOutNewCapLo = Constraint(
@@ -2996,7 +3003,7 @@ model.eqStorageOutNewCapFx = Constraint(
     rule=lambda model, st1, r, y: model.vStorageOutNewCap[st1, r, y]
     == pStorageOutNewCapLo.get((st1, r, y)) * pPeriodLen.get((y)),
 )
-if verbose:
+if verbose2:
     print(
         datetime.datetime.now().strftime("%H:%M:%S"),
         " (",
@@ -3005,7 +3012,7 @@ if verbose:
         sep="",
     )
 # eqStorageOutNewCapUp(stg, region, year)$mStorageOutNewCapUp(stg, region, year)
-if verbose:
+if verbose2:
     print("eqStorageOutNewCapUp ", end="")
 sys.stdout.flush()
 model.eqStorageOutNewCapUp = Constraint(
@@ -3013,7 +3020,7 @@ model.eqStorageOutNewCapUp = Constraint(
     rule=lambda model, st1, r, y: model.vStorageOutNewCap[st1, r, y]
     <= pStorageOutNewCapUp.get((st1, r, y)) * pPeriodLen.get((y)),
 )
-if verbose:
+if verbose2:
     print(
         datetime.datetime.now().strftime("%H:%M:%S"),
         " (",
@@ -3022,7 +3029,7 @@ if verbose:
         sep="",
     )
 # eqStorageInv(stg, region, year)$mStorageNew(stg, region, year)
-if verbose:
+if verbose2:
     print("eqStorageInv ", end="")
 sys.stdout.flush()
 model.eqStorageInv = Constraint(
@@ -3042,7 +3049,7 @@ model.eqStorageInv = Constraint(
         else 0
     ),
 )
-if verbose:
+if verbose2:
     print(
         datetime.datetime.now().strftime("%H:%M:%S"),
         " (",
@@ -3051,7 +3058,7 @@ if verbose:
         sep="",
     )
 # eqStorageEac(stg, region, year)$mStorageEac(stg, region, year)
-if verbose:
+if verbose2:
     print("eqStorageEac ", end="")
 sys.stdout.flush()
 # [eac-fix] vintaged new-capacity form (pStorageOutEac applies to NEW capacity only).
@@ -3109,7 +3116,7 @@ model.eqStorageEac = Constraint(
         )
     ),
 )
-if verbose:
+if verbose2:
     print(
         datetime.datetime.now().strftime("%H:%M:%S"),
         " (",
@@ -3118,7 +3125,7 @@ if verbose:
         sep="",
     )
 # eqStorageFixom(stg, region, year)$mStorageFixom(stg, region, year)
-if verbose:
+if verbose2:
     print("eqStorageFixom ", end="")
 sys.stdout.flush()
 model.eqStorageFixom = Constraint(
@@ -3137,7 +3144,7 @@ model.eqStorageFixom = Constraint(
         else 0
     ),
 )
-if verbose:
+if verbose2:
     print(
         datetime.datetime.now().strftime("%H:%M:%S"),
         " (",
@@ -3146,7 +3153,7 @@ if verbose:
         sep="",
     )
 # eqStorageVarom(stg, region, year)$mStorageVarom(stg, region, year)
-if verbose:
+if verbose2:
     print("eqStorageVarom ", end="")
 sys.stdout.flush()
 model.eqStorageVarom = Constraint(
@@ -3197,7 +3204,7 @@ model.eqStorageVarom = Constraint(
         for c in mStorageStgComm_ix.get(st1, ())
     ),
 )
-if verbose:
+if verbose2:
     print(
         datetime.datetime.now().strftime("%H:%M:%S"),
         " (",
@@ -3206,7 +3213,7 @@ if verbose:
         sep="",
     )
 # eqStorageShortCost(stg, region, year)$mStorageShortCost(stg, region, year)
-if verbose:
+if verbose2:
     print("eqStorageShortCost ", end="")
 sys.stdout.flush()
 model.eqStorageShortCost = Constraint(
@@ -3223,7 +3230,7 @@ model.eqStorageShortCost = Constraint(
         for c in mStorageStgComm_ix.get(st1, ())
     ),
 )
-if verbose:
+if verbose2:
     print(
         datetime.datetime.now().strftime("%H:%M:%S"),
         " (",
@@ -3244,7 +3251,7 @@ for _t1, _s0, _d0 in mTradeRoutes:
     _routesByTrade.setdefault(_t1, []).append((_s0, _d0))
 
 # eqImportTot(comm, dst, year, timeslice)$mImport(comm, dst, year, timeslice)
-if verbose:
+if verbose2:
     print("eqImportTot ", end="")
 sys.stdout.flush()
 model.eqImportTot = Constraint(
@@ -3267,7 +3274,7 @@ model.eqImportTot = Constraint(
         for i in mImpComm_ix.get(c, ())
     ),
 )
-if verbose:
+if verbose2:
     print(
         datetime.datetime.now().strftime("%H:%M:%S"),
         " (",
@@ -3276,7 +3283,7 @@ if verbose:
         sep="",
     )
 # eqExportTot(comm, src, year, timeslice)$mExport(comm, src, year, timeslice)
-if verbose:
+if verbose2:
     print("eqExportTot ", end="")
 sys.stdout.flush()
 model.eqExportTot = Constraint(
@@ -3296,7 +3303,7 @@ model.eqExportTot = Constraint(
         for e in mExpComm_ix.get(c, ())
     ),
 )
-if verbose:
+if verbose2:
     print(
         datetime.datetime.now().strftime("%H:%M:%S"),
         " (",
@@ -3305,7 +3312,7 @@ if verbose:
         sep="",
     )
 # eqTradeFlowUp(trade, comm, src, dst, year, timeslice)$meqTradeFlowUp(trade, comm, src, dst, year, timeslice)
-if verbose:
+if verbose2:
     print("eqTradeFlowUp ", end="")
 sys.stdout.flush()
 model.eqTradeFlowUp = Constraint(
@@ -3313,7 +3320,7 @@ model.eqTradeFlowUp = Constraint(
     rule=lambda model, t1, c, src, dst, y, s: model.vTradeIr[t1, c, src, dst, y, s]
     <= pTradeIrUp.get((t1, src, dst, y, s)),
 )
-if verbose:
+if verbose2:
     print(
         datetime.datetime.now().strftime("%H:%M:%S"),
         " (",
@@ -3322,7 +3329,7 @@ if verbose:
         sep="",
     )
 # eqTradeFlowLo(trade, comm, src, dst, year, timeslice)$meqTradeFlowLo(trade, comm, src, dst, year, timeslice)
-if verbose:
+if verbose2:
     print("eqTradeFlowLo ", end="")
 sys.stdout.flush()
 model.eqTradeFlowLo = Constraint(
@@ -3335,7 +3342,7 @@ model.eqTradeFlowFx = Constraint(
     rule=lambda model, t1, c, src, dst, y, s: model.vTradeIr[t1, c, src, dst, y, s]
     == pTradeIrLo.get((t1, src, dst, y, s)),
 )
-if verbose:
+if verbose2:
     print(
         datetime.datetime.now().strftime("%H:%M:%S"),
         " (",
@@ -3347,7 +3354,7 @@ if verbose:
 # Relative flow bound: a fraction of the object's own capacity rather than an
 # absolute quantity, so one trade object carrying several routes can rate each
 # of them. Gated, hence empty unless `af` is declared.
-if verbose:
+if verbose2:
     print("eqTradeIrAfUp ", end="")
 sys.stdout.flush()
 model.eqTradeIrAfUp = Constraint(
@@ -3362,7 +3369,7 @@ model.eqTradeIrAfUp = Constraint(
         for wth1 in mTradeWeatherAfUp_ix.get((t1, src, dst), ())
     ),
 )
-if verbose:
+if verbose2:
     print(
         datetime.datetime.now().strftime("%H:%M:%S"),
         " (",
@@ -3374,7 +3381,7 @@ if verbose:
 # Relative flow bound: a fraction of the object's own capacity rather than an
 # absolute quantity, so one trade object carrying several routes can rate each
 # of them. Gated, hence empty unless `af` is declared.
-if verbose:
+if verbose2:
     print("eqTradeIrAfLo ", end="")
 sys.stdout.flush()
 model.eqTradeIrAfLo = Constraint(
@@ -3452,7 +3459,7 @@ model.eqTradeIrAfsFx = Constraint(
         for wth1 in mTradeWeatherAfsLo_ix.get((t1, src, dst), ())
     ),
 )
-if verbose:
+if verbose2:
     print(
         datetime.datetime.now().strftime("%H:%M:%S"),
         " (",
@@ -3461,7 +3468,7 @@ if verbose:
         sep="",
     )
 # eqImportIrCost(trade, region, year)$mImportIrCost(trade, region, year)
-if verbose:
+if verbose2:
     print("eqImportIrCost ", end="")
 sys.stdout.flush()
 model.eqImportIrCost = Constraint(
@@ -3488,7 +3495,7 @@ model.eqImportIrCost = Constraint(
         for src in mTradeRoutes_ix1_02.get((t1, r), ())
     ),
 )
-if verbose:
+if verbose2:
     print(
         datetime.datetime.now().strftime("%H:%M:%S"),
         " (",
@@ -3497,7 +3504,7 @@ if verbose:
         sep="",
     )
 # eqExportIrCost(trade, region, year)$mExportIrCost(trade, region, year)
-if verbose:
+if verbose2:
     print("eqExportIrCost ", end="")
 sys.stdout.flush()
 model.eqExportIrCost = Constraint(
@@ -3525,7 +3532,7 @@ model.eqExportIrCost = Constraint(
         for dst in mTradeRoutes_ix2_01.get((t1, r), ())
     ),
 )
-if verbose:
+if verbose2:
     print(
         datetime.datetime.now().strftime("%H:%M:%S"),
         " (",
@@ -3534,7 +3541,7 @@ if verbose:
         sep="",
     )
 # eqExportRowUp(expp, comm, region, year, timeslice)$mExportRowUp(expp, comm, region, year, timeslice)
-if verbose:
+if verbose2:
     print("eqExportRowUp ", end="")
 sys.stdout.flush()
 model.eqExportRowUp = Constraint(
@@ -3542,7 +3549,7 @@ model.eqExportRowUp = Constraint(
     rule=lambda model, e, c, r, y, s: model.vExportRow[e, c, r, y, s]
     <= pExportRowUp.get((e, r, y, s)),
 )
-if verbose:
+if verbose2:
     print(
         datetime.datetime.now().strftime("%H:%M:%S"),
         " (",
@@ -3551,7 +3558,7 @@ if verbose:
         sep="",
     )
 # eqExportRowLo(expp, comm, region, year, timeslice)$meqExportRowLo(expp, comm, region, year, timeslice)
-if verbose:
+if verbose2:
     print("eqExportRowLo ", end="")
 sys.stdout.flush()
 model.eqExportRowLo = Constraint(
@@ -3564,7 +3571,7 @@ model.eqExportRowFx = Constraint(
     rule=lambda model, e, c, r, y, s: model.vExportRow[e, c, r, y, s]
     == pExportRowLo.get((e, r, y, s)),
 )
-if verbose:
+if verbose2:
     print(
         datetime.datetime.now().strftime("%H:%M:%S"),
         " (",
@@ -3573,7 +3580,7 @@ if verbose:
         sep="",
     )
 # eqExportRowCum(expp, comm)$mExpComm(expp, comm)
-if verbose:
+if verbose2:
     print("eqExportRowCum ", end="")
 sys.stdout.flush()
 model.eqExportRowCum = Constraint(
@@ -3586,7 +3593,7 @@ model.eqExportRowCum = Constraint(
         for s in mExportRow_ix.get((e, c, r, y), ())
     ),
 )
-if verbose:
+if verbose2:
     print(
         datetime.datetime.now().strftime("%H:%M:%S"),
         " (",
@@ -3595,14 +3602,14 @@ if verbose:
         sep="",
     )
 # eqExportRowResUp(expp, comm)$mExportRowCumUp(expp, comm)
-if verbose:
+if verbose2:
     print("eqExportRowResUp ", end="")
 sys.stdout.flush()
 model.eqExportRowResUp = Constraint(
     mExportRowCumUp,
     rule=lambda model, e, c: model.vExportRowCum[e, c] <= pExportRowRes.get((e)),
 )
-if verbose:
+if verbose2:
     print(
         datetime.datetime.now().strftime("%H:%M:%S"),
         " (",
@@ -3611,7 +3618,7 @@ if verbose:
         sep="",
     )
 # eqExportRowCost(expp, region, year)$mExportRowCost(expp, region, year)
-if verbose:
+if verbose2:
     print("eqExportRowCost ", end="")
 sys.stdout.flush()
 model.eqExportRowCost = Constraint(
@@ -3625,7 +3632,7 @@ model.eqExportRowCost = Constraint(
         for s in mExportRow_ix.get((e, c, r, y), ())
     ),
 )
-if verbose:
+if verbose2:
     print(
         datetime.datetime.now().strftime("%H:%M:%S"),
         " (",
@@ -3634,7 +3641,7 @@ if verbose:
         sep="",
     )
 # eqImportRowUp(imp, comm, region, year, timeslice)$mImportRowUp(imp, comm, region, year, timeslice)
-if verbose:
+if verbose2:
     print("eqImportRowUp ", end="")
 sys.stdout.flush()
 model.eqImportRowUp = Constraint(
@@ -3642,7 +3649,7 @@ model.eqImportRowUp = Constraint(
     rule=lambda model, i, c, r, y, s: model.vImportRow[i, c, r, y, s]
     <= pImportRowUp.get((i, r, y, s)),
 )
-if verbose:
+if verbose2:
     print(
         datetime.datetime.now().strftime("%H:%M:%S"),
         " (",
@@ -3651,7 +3658,7 @@ if verbose:
         sep="",
     )
 # eqImportRowLo(imp, comm, region, year, timeslice)$meqImportRowLo(imp, comm, region, year, timeslice)
-if verbose:
+if verbose2:
     print("eqImportRowLo ", end="")
 sys.stdout.flush()
 model.eqImportRowLo = Constraint(
@@ -3664,7 +3671,7 @@ model.eqImportRowFx = Constraint(
     rule=lambda model, i, c, r, y, s: model.vImportRow[i, c, r, y, s]
     == pImportRowLo.get((i, r, y, s)),
 )
-if verbose:
+if verbose2:
     print(
         datetime.datetime.now().strftime("%H:%M:%S"),
         " (",
@@ -3673,7 +3680,7 @@ if verbose:
         sep="",
     )
 # eqImportRowCum(imp, comm)$mImpComm(imp, comm)
-if verbose:
+if verbose2:
     print("eqImportRowCum ", end="")
 sys.stdout.flush()
 model.eqImportRowCum = Constraint(
@@ -3686,7 +3693,7 @@ model.eqImportRowCum = Constraint(
         for s in mImportRow_ix.get((i, c, r, y), ())
     ),
 )
-if verbose:
+if verbose2:
     print(
         datetime.datetime.now().strftime("%H:%M:%S"),
         " (",
@@ -3695,14 +3702,14 @@ if verbose:
         sep="",
     )
 # eqImportRowResUp(imp, comm)$mImportRowCumUp(imp, comm)
-if verbose:
+if verbose2:
     print("eqImportRowResUp ", end="")
 sys.stdout.flush()
 model.eqImportRowResUp = Constraint(
     mImportRowCumUp,
     rule=lambda model, i, c: model.vImportRowCum[i, c] <= pImportRowRes.get((i)),
 )
-if verbose:
+if verbose2:
     print(
         datetime.datetime.now().strftime("%H:%M:%S"),
         " (",
@@ -3711,7 +3718,7 @@ if verbose:
         sep="",
     )
 # eqImportRowCost(imp, region, year)$mImportRowCost(imp, region, year)
-if verbose:
+if verbose2:
     print("eqImportRowCost ", end="")
 sys.stdout.flush()
 model.eqImportRowCost = Constraint(
@@ -3725,7 +3732,7 @@ model.eqImportRowCost = Constraint(
         for s in mImportRow_ix.get((i, c, r, y), ())
     ),
 )
-if verbose:
+if verbose2:
     print(
         datetime.datetime.now().strftime("%H:%M:%S"),
         " (",
@@ -3734,7 +3741,7 @@ if verbose:
         sep="",
     )
 # eqTradeCapFlow(trade, comm, year, timeslice)$meqTradeCapFlow(trade, comm, year, timeslice)
-if verbose:
+if verbose2:
     print("eqTradeCapFlow ", end="")
 sys.stdout.flush()
 model.eqTradeCapFlow = Constraint(
@@ -3748,7 +3755,7 @@ model.eqTradeCapFlow = Constraint(
         if (t1, c, src, dst, y, s) in mvTradeIr
     ),
 )
-if verbose:
+if verbose2:
     print(
         datetime.datetime.now().strftime("%H:%M:%S"),
         " (",
@@ -3757,7 +3764,7 @@ if verbose:
         sep="",
     )
 # eqTradeCap(trade, year)$mTradeSpan(trade, year)
-if verbose:
+if verbose2:
     print("eqTradeCap ", end="")
 sys.stdout.flush()
 model.eqTradeCap = Constraint(
@@ -3785,7 +3792,7 @@ model.eqTradeCap = Constraint(
         )
     ),
 )
-if verbose:
+if verbose2:
     print(
         datetime.datetime.now().strftime("%H:%M:%S"),
         " (",
@@ -3794,7 +3801,7 @@ if verbose:
         sep="",
     )
 # eqTradeCapLo(trade, year)$mTradeCapLo(trade, year)
-if verbose:
+if verbose2:
     print("eqTradeCapLo ", end="")
 sys.stdout.flush()
 model.eqTradeCapLo = Constraint(
@@ -3805,7 +3812,7 @@ model.eqTradeCapFx = Constraint(
     mTradeCapFx,
     rule=lambda model, t1, y: model.vTradeCap[t1, y] == pTradeCapLo.get((t1, y)),
 )
-if verbose:
+if verbose2:
     print(
         datetime.datetime.now().strftime("%H:%M:%S"),
         " (",
@@ -3814,14 +3821,14 @@ if verbose:
         sep="",
     )
 # eqTradeCapUp(trade, year)$mTradeCapUp(trade, year)
-if verbose:
+if verbose2:
     print("eqTradeCapUp ", end="")
 sys.stdout.flush()
 model.eqTradeCapUp = Constraint(
     mTradeCapUp,
     rule=lambda model, t1, y: model.vTradeCap[t1, y] <= pTradeCapUp.get((t1, y)),
 )
-if verbose:
+if verbose2:
     print(
         datetime.datetime.now().strftime("%H:%M:%S"),
         " (",
@@ -3830,7 +3837,7 @@ if verbose:
         sep="",
     )
 # eqTradeNewCapLo(trade, year)$mTradeNewCapLo(trade, year)
-if verbose:
+if verbose2:
     print("eqTradeNewCapLo ", end="")
 sys.stdout.flush()
 model.eqTradeNewCapLo = Constraint(
@@ -3843,7 +3850,7 @@ model.eqTradeNewCapFx = Constraint(
     rule=lambda model, t1, y: model.vTradeNewCap[t1, y] * pPeriodLen.get((y))
     == pTradeNewCapLo.get((t1, y)),
 )
-if verbose:
+if verbose2:
     print(
         datetime.datetime.now().strftime("%H:%M:%S"),
         " (",
@@ -3852,7 +3859,7 @@ if verbose:
         sep="",
     )
 # eqTradeNewCapUp(trade, year)$mTradeNewCapUp(trade, year)
-if verbose:
+if verbose2:
     print("eqTradeNewCapUp ", end="")
 sys.stdout.flush()
 model.eqTradeNewCapUp = Constraint(
@@ -3860,7 +3867,7 @@ model.eqTradeNewCapUp = Constraint(
     rule=lambda model, t1, y: model.vTradeNewCap[t1, y] * pPeriodLen.get((y))
     <= pTradeNewCapUp.get((t1, y)),
 )
-if verbose:
+if verbose2:
     print(
         datetime.datetime.now().strftime("%H:%M:%S"),
         " (",
@@ -3869,7 +3876,7 @@ if verbose:
         sep="",
     )
 # eqTradeInv(trade, region, year)$mTradeInv(trade, region, year)
-if verbose:
+if verbose2:
     print("eqTradeInv ", end="")
 sys.stdout.flush()
 model.eqTradeInv = Constraint(
@@ -3877,7 +3884,7 @@ model.eqTradeInv = Constraint(
     rule=lambda model, t1, r, y: model.vTradeInv[t1, r, y]
     == pTradeInvcost.get((t1, r, y)) * model.vTradeNewCap[t1, y],
 )
-if verbose:
+if verbose2:
     print(
         datetime.datetime.now().strftime("%H:%M:%S"),
         " (",
@@ -3886,7 +3893,7 @@ if verbose:
         sep="",
     )
 # eqTradeEac(trade, region, year)$mTradeEac(trade, region, year)
-if verbose:
+if verbose2:
     print("eqTradeEac ", end="")
 sys.stdout.flush()
 # [eac-fix] vintaged new-capacity form (pTradeEac applies to NEW capacity only);
@@ -3918,7 +3925,7 @@ model.eqTradeEac = Constraint(
         )
     ),
 )
-if verbose:
+if verbose2:
     print(
         datetime.datetime.now().strftime("%H:%M:%S"),
         " (",
@@ -3927,7 +3934,7 @@ if verbose:
         sep="",
     )
 # eqTradeFixom(trade, region, year)$mTradeFixom(trade, region, year)
-if verbose:
+if verbose2:
     print("eqTradeFixom ", end="")
 sys.stdout.flush()
 model.eqTradeFixom = Constraint(
@@ -3935,7 +3942,7 @@ model.eqTradeFixom = Constraint(
     rule=lambda model, t1, r, y: model.vTradeFixom[t1, r, y]
     == pTradeFixom.get((t1, r, y)) * model.vTradeCap[t1, y],
 )
-if verbose:
+if verbose2:
     print(
         datetime.datetime.now().strftime("%H:%M:%S"),
         " (",
@@ -3944,7 +3951,7 @@ if verbose:
         sep="",
     )
 # eqTradeIrAInp(trade, comm, region, year, timeslice)$mvTradeIrAInp(trade, comm, region, year, timeslice)
-if verbose:
+if verbose2:
     print("eqTradeIrAInp ", end="")
 sys.stdout.flush()
 model.eqTradeIrAInp = Constraint(
@@ -3969,7 +3976,7 @@ model.eqTradeIrAInp = Constraint(
         for src in mTradeIrCdst2Ainp_ix.get((t1, c, r, y, s), ())
     ),
 )
-if verbose:
+if verbose2:
     print(
         datetime.datetime.now().strftime("%H:%M:%S"),
         " (",
@@ -3978,7 +3985,7 @@ if verbose:
         sep="",
     )
 # eqTradeIrAOut(trade, comm, region, year, timeslice)$mvTradeIrAOut(trade, comm, region, year, timeslice)
-if verbose:
+if verbose2:
     print("eqTradeIrAOut ", end="")
 sys.stdout.flush()
 model.eqTradeIrAOut = Constraint(
@@ -4003,7 +4010,7 @@ model.eqTradeIrAOut = Constraint(
         for src in mTradeIrCdst2Aout_ix.get((t1, c, r, y, s), ())
     ),
 )
-if verbose:
+if verbose2:
     print(
         datetime.datetime.now().strftime("%H:%M:%S"),
         " (",
@@ -4012,7 +4019,7 @@ if verbose:
         sep="",
     )
 # eqTradeIrAInpTot(comm, region, year, timeslice)$mvTradeIrAInpTot(comm, region, year, timeslice)
-if verbose:
+if verbose2:
     print("eqTradeIrAInpTot ", end="")
 sys.stdout.flush()
 model.eqTradeIrAInpTot = Constraint(
@@ -4025,7 +4032,7 @@ model.eqTradeIrAInpTot = Constraint(
         if ((c, s, sp) in mCommTimesliceOrParent and (t1, c, r, y, sp) in mvTradeIrAInp)
     ),
 )
-if verbose:
+if verbose2:
     print(
         datetime.datetime.now().strftime("%H:%M:%S"),
         " (",
@@ -4034,7 +4041,7 @@ if verbose:
         sep="",
     )
 # eqTradeIrAOutTot(comm, region, year, timeslice)$mvTradeIrAOutTot(comm, region, year, timeslice)
-if verbose:
+if verbose2:
     print("eqTradeIrAOutTot ", end="")
 sys.stdout.flush()
 model.eqTradeIrAOutTot = Constraint(
@@ -4047,7 +4054,7 @@ model.eqTradeIrAOutTot = Constraint(
         if ((c, s, sp) in mCommTimesliceOrParent and (t1, c, r, y, sp) in mvTradeIrAOut)
     ),
 )
-if verbose:
+if verbose2:
     print(
         datetime.datetime.now().strftime("%H:%M:%S"),
         " (",
@@ -4056,13 +4063,13 @@ if verbose:
         sep="",
     )
 # eqBalLo(comm, region, year, timeslice)$meqBalLo(comm, region, year, timeslice)
-if verbose:
+if verbose2:
     print("eqBalLo ", end="")
 sys.stdout.flush()
 model.eqBalLo = Constraint(
     meqBalLo, rule=lambda model, c, r, y, s: model.vBalance[c, r, y, s] >= 0
 )
-if verbose:
+if verbose2:
     print(
         datetime.datetime.now().strftime("%H:%M:%S"),
         " (",
@@ -4071,13 +4078,13 @@ if verbose:
         sep="",
     )
 # eqBalUp(comm, region, year, timeslice)$meqBalUp(comm, region, year, timeslice)
-if verbose:
+if verbose2:
     print("eqBalUp ", end="")
 sys.stdout.flush()
 model.eqBalUp = Constraint(
     meqBalUp, rule=lambda model, c, r, y, s: model.vBalance[c, r, y, s] <= 0
 )
-if verbose:
+if verbose2:
     print(
         datetime.datetime.now().strftime("%H:%M:%S"),
         " (",
@@ -4086,13 +4093,13 @@ if verbose:
         sep="",
     )
 # eqBalFx(comm, region, year, timeslice)$meqBalFx(comm, region, year, timeslice)
-if verbose:
+if verbose2:
     print("eqBalFx ", end="")
 sys.stdout.flush()
 model.eqBalFx = Constraint(
     meqBalFx, rule=lambda model, c, r, y, s: model.vBalance[c, r, y, s] == 0
 )
-if verbose:
+if verbose2:
     print(
         datetime.datetime.now().strftime("%H:%M:%S"),
         " (",
@@ -4101,7 +4108,7 @@ if verbose:
         sep="",
     )
 # eqBal(comm, region, year, timeslice)$mvBalance(comm, region, year, timeslice)
-if verbose:
+if verbose2:
     print("eqBal ", end="")
 sys.stdout.flush()
 model.eqBal = Constraint(
@@ -4110,7 +4117,7 @@ model.eqBal = Constraint(
     == (model.vOutTot[c, r, y, s] if (c, r, y, s) in mvOutTot else 0)
     - (model.vInpTot[c, r, y, s] if (c, r, y, s) in mvInpTot else 0),
 )
-if verbose:
+if verbose2:
     print(
         datetime.datetime.now().strftime("%H:%M:%S"),
         " (",
@@ -4120,7 +4127,7 @@ if verbose:
     )
 # [agg-rewrite] eqBalanceRY/vBalanceRY retired (dead reporting)
 # eqOutTot(comm, region, year, timeslice)$mvOutTot(comm, region, year, timeslice)
-if verbose:
+if verbose2:
     print("eqOutTot ", end="")
 sys.stdout.flush()
 model.eqOutTot = Constraint(
@@ -4149,7 +4156,7 @@ model.eqOutTot = Constraint(
         if (c, rp, y, s) in mvOutTot and (c, s) in mCommTimeslice
     ),
 )
-if verbose:
+if verbose2:
     print(
         datetime.datetime.now().strftime("%H:%M:%S"),
         " (",
@@ -4161,7 +4168,7 @@ if verbose:
 # [agg-rewrite] eqOut2Lo removed: replaced by up-aggregation in eqOutTot
 # (vOut2Lo retired). Mirrors GLPK.
 # eqInpTot(comm, region, year, timeslice)$mvInpTot(comm, region, year, timeslice)
-if verbose:
+if verbose2:
     print("eqInpTot ", end="")
 sys.stdout.flush()
 model.eqInpTot = Constraint(
@@ -4188,7 +4195,7 @@ model.eqInpTot = Constraint(
         if (c, rp, y, s) in mvInpTot and (c, s) in mCommTimeslice
     ),
 )
-if verbose:
+if verbose2:
     print(
         datetime.datetime.now().strftime("%H:%M:%S"),
         " (",
@@ -4200,7 +4207,7 @@ if verbose:
 # [agg-rewrite] eqInp2Lo removed: replaced by up-aggregation in eqInpTot
 # (vInp2Lo retired). Mirrors GLPK.
 # eqSupOutTot(comm, region, year, timeslice)$mSupOutTot(comm, region, year, timeslice)
-if verbose:
+if verbose2:
     print("eqSupOutTot ", end="")
 sys.stdout.flush()
 # `vSupOut` is declared over `mSupAva`, which carries the REGION. Gating this
@@ -4216,7 +4223,7 @@ model.eqSupOutTot = Constraint(
         if ((s1, c) in mSupComm and (s1, c, r, y, s) in mSupAva)
     ),
 )
-if verbose:
+if verbose2:
     print(
         datetime.datetime.now().strftime("%H:%M:%S"),
         " (",
@@ -4225,7 +4232,7 @@ if verbose:
         sep="",
     )
 # eqTechInpTot(comm, region, year, timeslice)$mTechInpTot(comm, region, year, timeslice)
-if verbose:
+if verbose2:
     print("eqTechInpTot ", end="")
 sys.stdout.flush()
 model.eqTechInpTot = Constraint(
@@ -4256,7 +4263,7 @@ model.eqTechInpTot = Constraint(
         for t in mTechAInpCommAgg_ix.get(c, ())
     ),
 )
-if verbose:
+if verbose2:
     print(
         datetime.datetime.now().strftime("%H:%M:%S"),
         " (",
@@ -4265,7 +4272,7 @@ if verbose:
         sep="",
     )
 # eqTechOutTot(comm, region, year, timeslice)$mTechOutTot(comm, region, year, timeslice)
-if verbose:
+if verbose2:
     print("eqTechOutTot ", end="")
 sys.stdout.flush()
 model.eqTechOutTot = Constraint(
@@ -4296,7 +4303,7 @@ model.eqTechOutTot = Constraint(
         for t in mTechAOutCommAgg_ix.get(c, ())
     ),
 )
-if verbose:
+if verbose2:
     print(
         datetime.datetime.now().strftime("%H:%M:%S"),
         " (",
@@ -4306,7 +4313,7 @@ if verbose:
     )
 # [agg-rewrite] eqTechOutRY/vTechOutRY retired (dead reporting)
 # eqStorageInpTot(comm, region, year, timeslice)$mStorageInpTot(comm, region, year, timeslice)
-if verbose:
+if verbose2:
     print("eqStorageInpTot ", end="")
 sys.stdout.flush()
 model.eqStorageInpTot = Constraint(
@@ -4337,7 +4344,7 @@ model.eqStorageInpTot = Constraint(
         for st1 in mStorageAInpCommAgg_ix.get(c, ())
     ),
 )
-if verbose:
+if verbose2:
     print(
         datetime.datetime.now().strftime("%H:%M:%S"),
         " (",
@@ -4346,7 +4353,7 @@ if verbose:
         sep="",
     )
 # eqStorageOutTot(comm, region, year, timeslice)$mStorageOutTot(comm, region, year, timeslice)
-if verbose:
+if verbose2:
     print("eqStorageOutTot ", end="")
 sys.stdout.flush()
 model.eqStorageOutTot = Constraint(
@@ -4377,7 +4384,7 @@ model.eqStorageOutTot = Constraint(
         for st1 in mStorageAOutCommAgg_ix.get(c, ())
     ),
 )
-if verbose:
+if verbose2:
     print(
         datetime.datetime.now().strftime("%H:%M:%S"),
         " (",
@@ -4386,7 +4393,7 @@ if verbose:
         sep="",
     )
 # eqDummyImportCost(comm, region, year)$mDummyImportCost(comm, region, year)
-if verbose:
+if verbose2:
     print("eqDummyImportCost ", end="")
 sys.stdout.flush()
 model.eqDummyImportCost = Constraint(
@@ -4399,7 +4406,7 @@ model.eqDummyImportCost = Constraint(
         for s in mDummyImport_ix.get((c, r, y), ())
     ),
 )
-if verbose:
+if verbose2:
     print(
         datetime.datetime.now().strftime("%H:%M:%S"),
         " (",
@@ -4408,7 +4415,7 @@ if verbose:
         sep="",
     )
 # eqDummyExportCost(comm, region, year)$mDummyExportCost(comm, region, year)
-if verbose:
+if verbose2:
     print("eqDummyExportCost ", end="")
 sys.stdout.flush()
 model.eqDummyExportCost = Constraint(
@@ -4421,7 +4428,7 @@ model.eqDummyExportCost = Constraint(
         for s in mDummyExport_ix.get((c, r, y), ())
     ),
 )
-if verbose:
+if verbose2:
     print(
         datetime.datetime.now().strftime("%H:%M:%S"),
         " (",
@@ -4430,7 +4437,7 @@ if verbose:
         sep="",
     )
 # eqTaxCost(levy, region, year)$mTaxCost(levy, region, year)
-if verbose:
+if verbose2:
     print("eqTaxCost ", end="")
 sys.stdout.flush()
 model.eqTaxCost = Constraint(
@@ -4565,7 +4572,7 @@ model.eqTaxCost = Constraint(
         if ((st1, r, y) in mStorageOutNew and pTaxProcOutNcap.get((lv, st1, r, y)) != 0)
     ),
 )
-if verbose:
+if verbose2:
     print(
         datetime.datetime.now().strftime("%H:%M:%S"),
         " (",
@@ -4574,7 +4581,7 @@ if verbose:
         sep="",
     )
 # eqSubsCost(levy, region, year)$mSubCost(levy, region, year)
-if verbose:
+if verbose2:
     print("eqSubsCost ", end="")
 sys.stdout.flush()
 model.eqSubsCost = Constraint(
@@ -4709,7 +4716,7 @@ model.eqSubsCost = Constraint(
         if ((st1, r, y) in mStorageOutNew and pSubProcOutNcap.get((lv, st1, r, y)) != 0)
     ),
 )
-if verbose:
+if verbose2:
     print(
         datetime.datetime.now().strftime("%H:%M:%S"),
         " (",
@@ -4718,7 +4725,7 @@ if verbose:
         sep="",
     )
 # eqCost(region, year)$mvTotalCost(region, year)
-if verbose:
+if verbose2:
     print("eqCost ", end="")
 sys.stdout.flush()
 model.eqCost = Constraint(
@@ -4810,7 +4817,7 @@ model.eqCost = Constraint(
         for c in mDummyExportCost_ix.get((r, y), ())
     ),
 )
-if verbose:
+if verbose2:
     print(
         datetime.datetime.now().strftime("%H:%M:%S"),
         " (",
@@ -4819,7 +4826,7 @@ if verbose:
         sep="",
     )
 # eqObjective
-if verbose:
+if verbose2:
     print("eqObjective ", end="")
 sys.stdout.flush()
 model.eqObjective = Constraint(
@@ -4831,7 +4838,7 @@ model.eqObjective = Constraint(
         for y in mvTotalCost_ix.get(r, ())
     )
 )
-if verbose:
+if verbose2:
     print(
         datetime.datetime.now().strftime("%H:%M:%S"),
         " (",
@@ -4858,9 +4865,9 @@ except SystemExit as _exc:
     sys.stderr.flush()
     os._exit(_exc.code if isinstance(_exc.code, int) else 0)
 flog.write('"solver",,"' + str(datetime.datetime.now().strftime("%H:%M:%S")) + '"\n')
-print("solving... ")
+say("solving... ")
 slv = opt.solve(model, tee=True)
-print(
+say(
     "done "
     + str(datetime.datetime.now().strftime("%H:%M:%S"))
     + " ("
