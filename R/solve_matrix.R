@@ -35,9 +35,17 @@
   }
   # every writer leaves index tables beside the matrix: multimod's place the
   # solution by position, Pyomo's and JuMP's carry each label and place it by name
-  .mm_decode_solution(arg$solver.dir, r$sol_file,
-                      solver = if (identical(a$solver, "cuopt")) "cuopt" else "highs",
-                      verbose = isTRUE(arg$verbose))
+  #
+  # A verdict with no values -- infeasible, unbounded -- is an answer, and the
+  # solution file then carries a status and no primal section, which the
+  # decoder reads as a truncated file. The status is reported with the run.
+  if (.mm_has_values(r)) {
+    .mm_decode_solution(arg$solver.dir, r$sol_file,
+                        solver = if (identical(a$solver, "cuopt")) "cuopt" else "highs",
+                        verbose = isTRUE(arg$verbose))
+  } else if (isTRUE(arg$verbose)) {
+    .cat(paste0("  no solution to decode (", r$status_message, ")\n"))
+  }
   # the matrix is the largest file of a run and is not read again once the
   # solution is decoded; the solution file and the index tables stay, so the
   # decode can be repeated. `keep_mps` (or `cloud_reuse_matrix`) keeps it.
@@ -70,6 +78,96 @@
 # The preset as `multimod::solve_mps()` arguments. Pure, so the mapping can be
 # checked without a solver. Settings stored by earlier versions (`mm_engine`,
 # `backend = "mmcloud"`) map to the same solver and place.
+#' Solve a written matrix in its own process
+#'
+#' @description
+#' Solves the `model.mps` of a run directory and decodes it into `output/`,
+#' taking the solver, the machine and the control options from the `solve.yml`
+#' that the write phase leaves beside the matrix. This is what
+#' `solve_scenario(wait = FALSE)` launches with `Rscript`, and what to run by
+#' hand to solve a staged model out of band:
+#'
+#' ```
+#' Rscript --vanilla solve.R        # the driver written beside the matrix
+#' ```
+#'
+#' Nothing is carried over from the session that wrote the matrix -- the
+#' directory is the whole input -- so the solve does not sit on top of the
+#' build's heap. The process uses the INSTALLED energyRt, which need not be the
+#' one that wrote the matrix.
+#'
+#' @param dir the run directory, holding `model.mps` and `solve.yml`.
+#' @param verbose print the solver's progress and the decode.
+#'
+#' @returns the solver's status, invisibly.
+#' @seealso [write_model()] to produce the directory, [read_solution()] to
+#'   collect it.
+#' @family solving
+#' @export
+mm_run <- function(dir = ".", verbose = TRUE) {
+  .need_multimod("mm_run()")
+  dir <- normalizePath(dir, winslash = "/", mustWork = TRUE)
+  spec <- fp(dir, "solve.yml")
+  if (!file.exists(spec)) {
+    stop("mm_run(): no 'solve.yml' in ", dir, ". It is written beside the ",
+         "matrix by write_model(solver = <a matrix preset>).", call. = FALSE)
+  }
+  a <- yaml::read_yaml(spec)
+  mps <- fp(dir, "model.mps")
+  if (!file.exists(mps) && file.exists(paste0(mps, ".gz"))) {
+    mps <- paste0(mps, ".gz")
+  }
+  if (!file.exists(mps)) {
+    stop("mm_run(): no 'model.mps' in ", dir, ".", call. = FALSE)
+  }
+  r <- multimod::solve_mps(mps, sol_file = fp(dir, "model.sol"),
+                           control = a$control %||% list(),
+                           require_optimal = FALSE, verbose = isTRUE(verbose),
+                           solver = a$solver, where = a$where)
+  if (isTRUE(verbose)) {
+    .cat(paste0("  ", a$solver, " (", a$where, "): ", r$status_message,
+                ", objective ", format(r$objective, digits = 10), "\n"))
+  }
+  # A verdict with no values -- infeasible, unbounded -- is an answer, and the
+  # solution file then carries a status and no primal section, which the
+  # decoder reads as a truncated file.
+  if (.mm_has_values(r)) {
+    .mm_decode_solution(dir, r$sol_file,
+                        solver = if (identical(a$solver, "cuopt")) "cuopt" else
+                          "highs",
+                        verbose = isTRUE(verbose))
+  } else if (isTRUE(verbose)) {
+    .cat(paste0("  no solution to decode (", r$status_message, ")\n"))
+  }
+  invisible(r$status)
+}
+
+# The driver written beside the matrix. It must load the SAME energyRt the
+# session is running, or a detached solve silently uses whatever is installed:
+# an installed package has a `Meta/` directory, a source tree loaded with
+# `load_all()` does not.
+#' @noRd
+.mm_driver_lines <- function() {
+  path <- tryCatch(getNamespaceInfo("energyRt", "path"),
+                   error = function(e) NULL)
+  dev <- !is.null(path) && file.exists(fp(path, "DESCRIPTION")) &&
+    !dir.exists(fp(path, "Meta"))
+  c("# Written by energyRt: solves this directory's matrix and decodes it",
+    "# into output/. Run by hand with:  Rscript --vanilla solve.R",
+    if (dev) paste0("pkgload::load_all(\"", path, "\", quiet = TRUE)") else
+      "library(energyRt)",
+    "energyRt::mm_run(\".\", verbose = TRUE)")
+}
+
+# Whether a finished solve produced values to decode. A status naming a verdict
+# rather than a solution leaves the solution file without a primal section.
+#' @noRd
+.mm_has_values <- function(r) {
+  st <- paste(r$status_message %||% "", r$status %||% "")
+  !grepl("infeasible|unbounded|no solution|not solved|empty", st,
+         ignore.case = TRUE)
+}
+
 .mm_solve_args <- function(s, solver.dir, scen_name = "scenario") {
   legacy_remote <- identical(s$backend, "mmcloud")
   solver <- s$mm_solver %||% switch(s$mm_engine %||% "",

@@ -135,6 +135,7 @@ scen <- solve_scenario(scen, solver = solver_options$glpk)
 \code{\link[=interpolate_model]{interpolate_model()}}, \code{\link[=read_solution]{read_solution()}}
 
 Other solving:
+\code{\link[=mm_run]{mm_run()}},
 \code{\link[=read_solution]{read_solution()}},
 \code{\link[=solve_by_region]{solve_by_region()}},
 \code{\link[=solve_by_sample]{solve_by_sample()}},

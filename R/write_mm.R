@@ -83,9 +83,22 @@
   scen <- .shed_persisted_tables(scen)
   gc(FALSE)
 
-  # The matrix is solved by `.call_solver()`'s `mm` branch, in this process or
-  # on a rented GPU. There is no external command.
-  scen@settings@solver$cmdline <- ""
+  # The solve arguments and a driver beside the matrix, so the solve can run in
+  # a process of its own: `solve(wait = FALSE)` launches the driver through the
+  # same `system()` call every other backend uses, and the same file solves a
+  # staged model by hand. A rented machine is reached through mmcloud, which
+  # owns its own transport, so it keeps the in-process route.
+  a <- .mm_solve_args(sv, arg$solver.dir)
+  if (a$where %in% c("local", "wsl")) {
+    yaml::write_yaml(
+      list(solver = a$solver, where = a$where, control = a$control),
+      fp(arg$solver.dir, "solve.yml"))
+    writeLines(.mm_driver_lines(), fp(arg$solver.dir, "solve.R"))
+    scen@settings@solver$cmdline <- paste(
+      shQuote(fp(R.home("bin"), "Rscript")), "--vanilla solve.R")
+  } else {
+    scen@settings@solver$cmdline <- ""
+  }
   scen@settings@solver$code <- .mm_matrix_files()
   scen
 }

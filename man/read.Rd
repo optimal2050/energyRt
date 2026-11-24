@@ -133,6 +133,7 @@ deprecated spelling of that);
 \code{\link[=save_scenario]{save_scenario()}}.
 
 Other solving:
+\code{\link[=mm_run]{mm_run()}},
 \code{\link[=solve_by_region]{solve_by_region()}},
 \code{\link[=solve_by_sample]{solve_by_sample()}},
 \code{\link[=solve_guided]{solve_guided()}},

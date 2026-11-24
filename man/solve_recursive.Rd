@@ -111,6 +111,7 @@ recursive_objective(res, sdr = 0.05)
 \code{\link[=recursive_objective]{recursive_objective()}}
 
 Other solving:
+\code{\link[=mm_run]{mm_run()}},
 \code{\link[=read_solution]{read_solution()}},
 \code{\link[=solve_by_region]{solve_by_region()}},
 \code{\link[=solve_by_sample]{solve_by_sample()}},

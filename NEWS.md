@@ -27,6 +27,10 @@ continue. Upgrading from 0.50 is not a drop-in: see *Breaking changes*.
 
 ## New features
 
+* **The matrix backends solve in a process of their own.** The write phase leaves `solve.yml` (the solver, the machine and the control options) and a `solve.R` driver beside `model.mps`, so `solve_scenario(wait = FALSE)` launches the solve like every other backend -- it returns as soon as the matrix is written, `invisible = FALSE` gives the solver its own window, and the solve no longer sits on top of the build's heap. `wait = TRUE` still solves in this session, unchanged. `mm_run(dir)` is the driver as a function: it solves a written directory and decodes it into `output/`, which is also how to solve a staged model by hand (`Rscript --vanilla solve.R`). A rented machine is reached through mmcloud, which owns its own transport, and keeps the in-process route.
+
+* A matrix solve that returns a verdict rather than a solution -- infeasible, unbounded -- reports it instead of failing in the decoder. HiGHS writes a status and no primal values for such a model, which the reader took for a truncated file (`Solution file has no primal column values`).
+
 * **`autoplot()` on a `model` or `repository` draws its declared objects together**, with `type = "objects"`: the given data as points and its interpolation as lines, faceted by parameter family, one series per object. `class =` picks the object classes, `comm =` the commodities they must touch, and `by =` the column that carries the series key (`"process"`, the object itself, by default). Passing any of the three selects the chart, so `autoplot(repo, class = "demand", comm = "ELC")` compares every electricity demand in one figure; `type = "windows"` remains the default and is unchanged.
 
 * `getData()` gains `class =` on the object, `model` and `repository` methods: the classes to keep (`"demand"`, `c("supply", "import")`), or all-negative to drop them (`"-trade"`). An unknown class name is refused, and a legal one the container does not hold selects nothing.

@@ -492,7 +492,13 @@ get_tmp_dir <- function(scen = NULL, arg = NULL) {
   # by multimod::solve_mps(), in this process, on a local GPU or a rented one,
   # and decoded into tmp.dir/output/ so read_solution() is unchanged.
   # `backend = "mmcloud"` is how earlier versions stored a cloud preset.
-  if (isTRUE(scen@settings@solver$backend %in% c("mm", "mmcloud"))) {
+  # `wait = FALSE` cannot be honoured in this process, so a detached run falls
+  # through to the generic launch below and `solve.R` -- written beside the
+  # matrix -- does the solve and the decode in a process of its own. With no
+  # command (a rented machine) there is nothing to launch and the solve stays
+  # here whatever `wait` says.
+  if (isTRUE(scen@settings@solver$backend %in% c("mm", "mmcloud")) &&
+      (isTRUE(arg$wait) || !nzchar(scen@settings@solver$cmdline %||% ""))) {
     rs <- .solve_matrix(arg, scen)
     if (rs != 0) stop(paste("Matrix solve error code", rs))
     if (arg$verbose) cat("", round(proc.time()[3] - gams_run_time, 2), "s\n", sep = "")
