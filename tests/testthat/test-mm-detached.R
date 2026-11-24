@@ -166,15 +166,23 @@ test_that("wait = FALSE launches the driver and returns before it finishes", {
   d <- md_rundir(k$prj, "det")
   expect_true(file.exists(file.path(d, "solve.R")))
 
-  # the child is a separate process; give it room, and skip rather than fail if
-  # this machine is too loaded to finish it in time
+  # The child is a separate process; give it room, and skip rather than fail if
+  # this machine is too loaded to finish it in time.
+  #
+  # Wait on the RECORD, not on a file in output/: the decode writes those as it
+  # goes and the child closes the record last, so `vObjective.arrow` appears
+  # while the run is still `running` -- and the busy guard then refuses the read
+  # it was about to make, which is the guard doing its job.
+  done <- function() {
+    rec <- tryCatch(yaml::read_yaml(file.path(d, "run.yml")),
+                    error = function(e) list())
+    !identical(as.character(rec$status %||% "running"), "running")
+  }
   for (i in 1:120) {
-    if (file.exists(file.path(d, "output", "vObjective.arrow"))) break
+    if (done()) break
     Sys.sleep(0.5)
   }
-  if (!file.exists(file.path(d, "output", "vObjective.arrow"))) {
-    skip("the detached child had not finished within 60s")
-  }
+  if (!done()) skip("the detached child had not finished within 60s")
   got <- suppressWarnings(suppressMessages(read_solution(k$scen, run = "det")))
   expect_true(is.finite(as.numeric(getData(got, "vObjective", merge = TRUE)$value)))
 })

@@ -535,12 +535,19 @@ solve_base_year <- function(object, name = NULL, solver = NULL,
 
 # A scenario's own base-year run: the `by` variant, preferring a run whose
 # solution was read back ("solved") over one whose optimality is unrecorded.
+# `finished` (the solution was not read) and `unknown` (it was, and its
+# objective did not come back) are both of that second kind, and both stay
+# eligible: the caller reads the solution and tests `@status$optimal`, so the
+# verdict comes from the run's own log rather than from its record.
 #' @noRd
 .by_find_run <- function(scen) {
   rr <- tryCatch(scenario_runs(scen), error = function(e) NULL)
   if (is.null(rr) || !nrow(rr)) return(NULL)
-  hit <- rr[rr$variant == "by" & rr$status %in% c("solved", "finished"), ,
-            drop = FALSE]
+  # `unknown` is also what a run DIRECTORY with no record at all reports, and
+  # that one is not a run: a stored record always carries its start stamp.
+  keep <- rr$status %in% c("solved", "finished") |
+    (rr$status == "unknown" & nzchar(rr$started %||% ""))
+  hit <- rr[rr$variant == "by" & keep, , drop = FALSE]
   if (!nrow(hit)) return(NULL)
   hit <- hit[order(hit$status != "solved"), , drop = FALSE]
   as.character(hit$run[1])

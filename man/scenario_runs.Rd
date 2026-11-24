@@ -41,6 +41,14 @@ legacy \verb{script/<solver>/} directories from older layouts
 \item \code{drop_scenario_run()} deletes a run directory. The active run (the one
 currently loaded in the scenario object) is refused unless \code{force = TRUE}.
 }
+
+\code{status} is what the run last recorded: \code{written}, \code{running}, \code{solved},
+\code{finished} (the solver ran and the solution was not read back),
+\code{not-optimal}, \code{failed}, \code{interrupted}, \code{abandoned}. \code{solved} always carries
+an objective; a run that was optimal but whose objective did not come back
+is recorded \code{unknown} instead. \code{unknown} is also what a run \emph{directory}
+with no readable \code{run.yml} reports — those rows carry no \code{started},
+\code{duration_sec} or \code{updated}, which is how the two are told apart.
 }
 \examples{
 \donttest{

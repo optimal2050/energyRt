@@ -248,6 +248,69 @@
   invisible(ry)
 }
 
+# The objective a run record should carry, and why it is missing when it is.
+# Both writers that can record `solved` read it through here, so the record's
+# invariant -- `solved` only with a number to show for it -- is decided once.
+#
+# `why` is what makes a demoted record diagnosable: the readings that come back
+# empty are different faults (a solution holding no `vObjective` at all, one
+# holding it empty, a store that cannot be read), and a bare NA names none of
+# them.
+#' @noRd
+.rec_objective <- function(scen) {
+  tryCatch({
+    v <- get_variable(scen, "vObjective", data = TRUE)
+    if (is.null(v)) {
+      list(value = NA_real_,
+           why = "the solution carries no `vObjective` variable")
+    } else if (!is.data.frame(v) || !nrow(v) || !("value" %in% names(v))) {
+      list(value = NA_real_, why = "`vObjective` came back empty")
+    } else {
+      val <- suppressWarnings(as.numeric(v$value[1]))
+      if (is.finite(val)) {
+        list(value = val, why = "")
+      } else {
+        list(value = NA_real_, why = "`vObjective` holds no finite value")
+      }
+    }
+  }, error = function(e) list(
+    value = NA_real_,
+    why = paste0("reading `vObjective` failed (", conditionMessage(e), ")")))
+}
+
+# Apply that invariant to a record about to be written.
+#
+# A known objective is NEVER replaced by NA: the matrix route closes its own
+# record with the objective the solver reported (`.run_record_close()`), and an
+# unconditional overwrite here erased it.
+#
+# With no number -- neither freshly read nor already in the record -- `solved`
+# becomes `unknown`. Not `finished`: that means the solver ran and the solution
+# was deliberately not read, which is a choice, while this is ignorance. The
+# caller warns if it writes a demoted record, so a no-op rewrite does not
+# re-warn.
+#' @noRd
+.rec_claim_solved <- function(rec, status, obj) {
+  if (is.finite(obj$value)) {
+    rec$objective <- obj$value
+  } else if (!is.finite(suppressWarnings(as.numeric(rec$objective %||%
+                                                      NA_real_)))) {
+    rec$objective <- NA_real_
+  }
+  demoted <- identical(status, "solved") &&
+    !is.finite(suppressWarnings(as.numeric(rec$objective %||% NA_real_)))
+  if (demoted) status <- "unknown"
+  list(rec = rec, status = status, demoted = demoted)
+}
+
+#' @noRd
+.rec_demoted_warning <- function(scen_name, run_label, why) {
+  warning("Run '", run_label, "' of scenario '", scen_name,
+          "' is optimal but no objective came back: ", why,
+          ".\n  Recorded as `status: unknown`, not `solved`: a solved run ",
+          "must be able to show its objective.", call. = FALSE)
+}
+
 # Finalize the run record after the solve (or on failure/interrupt).
 .run_record_finish <- function(scen, arg, status) {
   run_dir <- arg$run.dir
@@ -270,13 +333,13 @@
   rec$stage <- tryCatch(
     if (length(scen@modOut@stage)) scen@modOut@stage[1] else "",
     error = function(e) "")
-  obj <- tryCatch({
-    v <- get_variable(scen, "vObjective", data = TRUE)
-    if (is.data.frame(v) && nrow(v) && "value" %in% names(v)) {
-      as.numeric(v$value[1])
-    } else NA_real_
-  }, error = function(e) NA_real_)
-  rec$objective <- obj
+  # `stage` stays whatever the solution said, so a demoted record reads
+  # `status: unknown` / `stage: solved`: the solver's verdict beside the fact
+  # that its value was not captured.
+  obj <- .rec_objective(scen)
+  cl <- .rec_claim_solved(rec, status, obj)
+  rec <- cl$rec
+  rec$status <- cl$status
   # resource footprint of the solve (R-heap now + high-water mark; see
   # .en_mem in R/log.R) and record bookkeeping
   m <- .en_mem()
@@ -284,6 +347,11 @@
   rec$peak_mb <- m$peak_mb
   rec$updated <- .registry_now()
   yaml::write_yaml(rec, ry)
+  # after the write, deliberately: a caller that catches warnings would
+  # otherwise unwind this function and leave the run unrecorded.
+  if (isTRUE(cl$demoted)) {
+    .rec_demoted_warning(scen@name, rec$label %||% basename(run_dir), obj$why)
+  }
   invisible(ry)
 }
 
@@ -374,21 +442,23 @@
   if (!file.exists(ry)) return(invisible(NULL))
   rec <- tryCatch(yaml::read_yaml(ry), error = function(e) NULL)
   if (is.null(rec)) return(invisible(NULL))
-  obj <- tryCatch({
-    v <- get_variable(scen, "vObjective", data = TRUE)
-    if (is.data.frame(v) && nrow(v) && "value" %in% names(v)) {
-      as.numeric(v$value[1])
-    } else NA_real_
-  }, error = function(e) NA_real_)
-  if (identical(rec$status, "solved") &&
-      isTRUE(all.equal(rec$objective, obj))) {
-    return(invisible(NULL)) # already current; do not churn `updated`
+  obj <- .rec_objective(scen)
+  cl <- .rec_claim_solved(rec, "solved", obj)
+  # Already current, in whichever reading applies; do not churn `updated` and
+  # do not warn a second time about the same demotion.
+  if (identical(rec$status, cl$status) &&
+      isTRUE(all.equal(rec$objective %||% NA_real_,
+                       cl$rec$objective %||% NA_real_))) {
+    return(invisible(NULL))
   }
-  rec$status <- "solved"
+  rec <- cl$rec
+  rec$status <- cl$status
   rec$stage <- "solved"
-  if (!is.na(obj)) rec$objective <- obj
   rec$updated <- .registry_now()
   yaml::write_yaml(rec, ry)
+  if (isTRUE(cl$demoted)) {   # after the write, as in `.run_record_finish()`
+    .rec_demoted_warning(scen@name, rec$label %||% basename(run_dir), obj$why)
+  }
   invisible(ry)
 }
 
@@ -407,6 +477,14 @@
 #' * `scenario_run_info()` returns one run's full `run.yml` record as a list.
 #' * `drop_scenario_run()` deletes a run directory. The active run (the one
 #'   currently loaded in the scenario object) is refused unless `force = TRUE`.
+#'
+#' `status` is what the run last recorded: `written`, `running`, `solved`,
+#' `finished` (the solver ran and the solution was not read back),
+#' `not-optimal`, `failed`, `interrupted`, `abandoned`. `solved` always carries
+#' an objective; a run that was optimal but whose objective did not come back
+#' is recorded `unknown` instead. `unknown` is also what a run *directory*
+#' with no readable `run.yml` reports — those rows carry no `started`,
+#' `duration_sec` or `updated`, which is how the two are told apart.
 #'
 #' @param object a scenario object with a non-empty `@path`.
 #' @param run character, run identifier: `"<solve>"` for a base-problem run
