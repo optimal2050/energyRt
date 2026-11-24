@@ -55,7 +55,14 @@ drop with a leading \code{-}: \code{commodities}, \code{supply}, \code{weather},
 \code{demand}. \code{modules = "-hydrogen"} strips in one word the chain the
 article declares across three sections.}
 
-\item{clusters}{not built yet.}
+\item{clusters}{\code{TRUE} (the default) keeps the measured grades as
+shipped. \code{FALSE} collapses every weather-driven cluster to one
+member per resource and region -- the wind grades and the solar
+types -- merging each column by its declared space rule, so the
+region keeps all its land and its series becomes the
+resource-weighted average of the grades it replaces. The fuel
+supply tiers are NOT touched: they are a cost curve rather than a
+resource class. A cluster count per family is not built yet.}
 
 \item{max_vintages}{a ceiling on the number of vintages each
 vintaged process keeps: one whole number, or a list keyed by

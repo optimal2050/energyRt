@@ -700,7 +700,7 @@
 # merge -- `technology@weather`'s `waf*` bounds have no declaration and no
 # per-vintage rows in the shipped model, so they are carried.
 #' @noRd
-.TB_VIN_KEYS <- c("vintage", "cluster", "region", "year", "timeslice",
+.TB_AX_KEYS <- c("vintage", "cluster", "region", "year", "timeslice",
                   "comm", "acomm", "weather", "unit", "transform", "group",
                   "tier", "src", "dst", "order")
 
@@ -806,17 +806,17 @@
   w
 }
 
-# One rule, one column, one group.
+# One rule, one column, one group. Shared by both variant axes.
 #' @noRd
-.tb_vin_apply <- function(x, rule, w, what) {
+.tb_ax_apply <- function(x, rule, w, what) {
   if (!is.numeric(x)) {
     u <- unique(x[!is.na(x)])
     if (length(u) > 1L) {
-      stop("build_topia(max_vintages = ): ", what, " merges cohorts that ",
+      stop("build_topia(): ", what, " merges members that ",
            "disagree (", paste(utils::head(as.character(u), 4),
                                collapse = ", "),
-           ") and is not numeric, so there is nothing to average. Cap fewer ",
-           "vintages.", call. = FALSE)
+           ") and is not numeric, so there is nothing to average.",
+           call. = FALSE)
     }
     return(if (length(u)) u[1] else x[1])
   }
@@ -837,16 +837,16 @@
     copy = {
       u <- unique(x[ok])
       if (length(u) > 1L) {
-        stop("build_topia(max_vintages = ): ", what, " is declared `copy` ",
-             "but the merged cohorts disagree (",
-             paste(signif(u, 6), collapse = ", "), "). A `copy` column has ",
-             "no merge arithmetic: cap fewer vintages, or equalise it in the ",
-             "model.", call. = FALSE)
+        stop("build_topia(): ", what, " is declared `copy` but the ",
+             "merged members disagree (",
+             paste(signif(u, 6), collapse = ", "), "). A `copy` column ",
+             "has no merge arithmetic: merge fewer members, or equalise ",
+             "it in the model.", call. = FALSE)
       }
       u[1]
     },
-    stop("build_topia(max_vintages = ): ", what, " is declared `", rule,
-         "`, which has no merge arithmetic along the vintage axis.",
+    stop("build_topia(): ", what, " is declared `", rule,
+         "`, which has no merge arithmetic along a variant axis.",
          call. = FALSE)
   )
 }
@@ -856,18 +856,17 @@
 # never carry two rows with one key -- which is what would break
 # interpolation.
 #' @noRd
-.tb_vin_slot <- function(d, cls, sl, map, w, nm) {
+.tb_ax_slot <- function(d, cls, sl, axis, map, wrow, nm) {
   cn <- names(d)
-  old <- as.character(d$vintage)
-  d$vintage <- ifelse(is.na(old), NA_character_, unname(map[old]))
-  keys <- intersect(.TB_VIN_KEYS, cn)
+  old <- as.character(d[[axis]])
+  d[[axis]] <- ifelse(is.na(old), NA_character_, unname(map[old]))
+  keys <- intersect(.TB_AX_KEYS, cn)
   vals <- setdiff(cn, keys)
   gid <- if (length(keys)) {
     do.call(paste, c(lapply(d[keys], as.character), list(sep = "|")))
   } else rep("1", nrow(d))
   if (!anyDuplicated(gid) || !length(vals)) return(d)
   rule <- .get_recast_rule(cls, sl, vals, axis = "space")
-  wrow <- ifelse(is.na(old), NA_real_, unname(w[old]))
   sp <- split(seq_len(nrow(d)), gid)
   out <- d[vapply(sp, function(i) i[1], integer(1)), , drop = FALSE]
   for (j in seq_along(sp)) {
@@ -878,13 +877,13 @@
       if (all(is.na(x))) next
       r <- rule[[v]]
       if (is.na(r)) {
-        stop("build_topia(max_vintages = ): ", nm, "@", sl, "$", v,
-             " has to merge ", length(i), " cohorts and carries no declared ",
+        stop("build_topia(): ", nm, "@", sl, "$", v,
+             " has to merge ", length(i), " members and carries no declared ",
              "recast rule, so there is no arithmetic for it. Declare one in ",
-             "data-raw/parameters.yml, or cap fewer vintages.",
+             "data-raw/parameters.yml, or merge fewer members.",
              call. = FALSE)
       }
-      out[[v]][j] <- .tb_vin_apply(x, r, wrow[i], paste0(nm, "@", sl, "$", v))
+      out[[v]][j] <- .tb_ax_apply(x, r, wrow[i], paste0(nm, "@", sl, "$", v))
     }
   }
   rownames(out) <- NULL
@@ -917,7 +916,7 @@
     if ("olife" %in% names(d)) {
       x <- d$olife[i]
       out$olife[j] <- if (all(is.na(x))) x[1] else {
-        round(.tb_vin_apply(x, "weighted_mean", unname(w[old[i]]),
+        round(.tb_ax_apply(x, "weighted_mean", unname(w[old[i]]),
                             "@vintage$olife"))
       }
     }
@@ -942,7 +941,10 @@
       if (!is.data.frame(d) || !nrow(d) || !"vintage" %in% names(d)) next
       methods::slot(o, sl) <- if (identical(sl, "vintage")) {
         .tb_vin_window(d, map, w)
-      } else .tb_vin_slot(d, cls, sl, map, w, nm)
+      } else {
+        .tb_ax_slot(d, cls, sl, "vintage", map,
+                    unname(w[as.character(d$vintage)]), nm)
+      }
     }
     ob[[nm]] <- o
     said <- c(said, paste0(nm, " ", length(labels), "->",
@@ -950,6 +952,141 @@
   }
   if (!quiet && length(said)) {
     message("  vintages capped: ", paste(said, collapse = ", "))
+  }
+  ob
+}
+
+# ---- dropping the weather clusters ----------------------------------------- #
+#
+# A cluster is a parallel sub-process -- a resource class, a fleet type -- with
+# its own series, ceiling and costs. Unlike a vintage it does not accumulate:
+# it is a fixed partition of each region, present in every year, so it
+# multiplies the hourly columns once and never grows. Collapsing it is
+# therefore worth about a third of what a vintage cap is worth, and is here
+# for the simplest-possible TOPIA rather than for speed alone.
+#
+# WHICH clusters, read off the model instead of named: a label that appears in
+# some `weather` object's roster. On the shipped model that is the wind grades
+# `HI`/`MD`/`LO` and the solar types `FL`/`TH`, reaching `LANDW`,
+# `RES_LANDW`, `WWIN`, `WSOL`, `EWIN` and `ESOL`.
+#
+# What it deliberately LEAVES: `SUP_COA` / `SUP_GAS` / `SUP_BIO`'s `S1`/`S2`
+# /`S3`. Those are a supply cost curve, not weather -- open cast, shallow
+# seam, deep seam, each with its own price -- and flattening them would
+# remove the fuel-price ladder the scenarios turn on while looking like a
+# simplification of the renewables.
+#
+# The arithmetic is the same declared space rule as the vintage cap, so
+# `RES_LANDW@supply$ava.up` sums (the region keeps all its land) while
+# `WWIN@weather$wval` and `EWIN@aeff$cap2ainp` average. The `@cluster` roster
+# is emptied rather than merged: an un-clustered object declares no roster at
+# all, which is what `ECOA` looks like.
+
+# The cluster labels any weather series is declared on.
+#' @noRd
+.tb_cl_weather_labels <- function(ob) {
+  out <- character(0)
+  for (o in ob) {
+    if (!methods::is(o, "weather")) next
+    for (sl in c("cluster", "weather")) {
+      d <- tryCatch(methods::slot(o, sl), error = function(e) NULL)
+      if (!is.data.frame(d) || !nrow(d) || !"cluster" %in% names(d)) next
+      out <- c(out, as.character(d$cluster))
+    }
+  }
+  unique(out[!is.na(out) & nzchar(out)])
+}
+
+# One weight per `(cluster, region)`: the potential or the fleet declared for
+# it anywhere in the model, which is what makes a merged series a
+# resource-weighted average rather than a plain mean of grades of very
+# unequal size. On the shipped model R01 carries 200 units of `HI` land and
+# 130 of `MD`, so its merged wind series is (200 HI + 130 MD) / 330.
+#' @noRd
+.tb_cl_weights <- function(ob) {
+  cell <- function(sl, cols) {
+    acc <- list()
+    for (o in ob) {
+      d <- tryCatch(methods::slot(o, sl), error = function(e) NULL)
+      if (!is.data.frame(d) || !nrow(d) || !"cluster" %in% names(d)) next
+      cc <- intersect(cols, names(d))
+      if (!length(cc)) next
+      rg <- if ("region" %in% names(d)) as.character(d$region) else
+        rep(NA_character_, nrow(d))
+      k <- paste(as.character(d$cluster), rg, sep = "|")
+      v <- suppressWarnings(as.numeric(d[[cc[1]]]))
+      ok <- !is.na(v) & is.finite(v) & v > 0
+      for (i in which(ok)) acc[[k[i]]] <- c(acc[[k[i]]], v[i])
+    }
+    # the mean, not the sum: a potential repeated over years is one potential
+    vapply(acc, mean, numeric(1))
+  }
+  pot <- cell("supply", c("ava.up", "ava.fx"))
+  # The fleet is only a fallback, and the two are never added: a land area and
+  # a capacity in GW are different quantities, and summing them made R01's
+  # merged wind series 0.962949 where its land weights give 0.962939.
+  flt <- cell("capacity", c("stock", "cap.up", "out.stock", "stg.stock"))
+  c(pot, flt[setdiff(names(flt), names(pot))])
+}
+
+# The weight of one row, from its own cluster and region: the cell's weight
+# when both are known, else the cluster's total across regions, else NA so
+# `.tb_ax_apply()` falls back to equal weights.
+#' @noRd
+.tb_cl_row_weight <- function(cl, rg, wt) {
+  if (!length(wt)) return(rep(NA_real_, length(cl)))
+  key <- paste(cl, rg, sep = "|")
+  w <- unname(wt[key])
+  nm <- names(wt)
+  pre <- sub("\\|.*$", "", nm)
+  for (i in which(is.na(w))) {
+    if (is.na(cl[i])) next
+    j <- pre == cl[i]
+    if (any(j)) w[i] <- sum(wt[j])
+  }
+  w
+}
+
+# Every weather-driven cluster collapsed to one member per resource and
+# region.
+#' @noRd
+.tb_cl_drop <- function(ob, quiet) {
+  labs <- .tb_cl_weather_labels(ob)
+  if (!length(labs)) return(ob)
+  wt <- .tb_cl_weights(ob)
+  said <- character(0)
+  for (nm in names(ob)) {
+    o <- ob[[nm]]
+    cls <- class(o)[1]
+    # every cluster this object declares; it is collapsed only when all of
+    # them are weather's, so a supply cost curve is never touched
+    own <- character(0)
+    for (sl in methods::slotNames(o)) {
+      d <- tryCatch(methods::slot(o, sl), error = function(e) NULL)
+      if (!is.data.frame(d) || !nrow(d) || !"cluster" %in% names(d)) next
+      own <- c(own, as.character(d$cluster))
+    }
+    own <- unique(own[!is.na(own) & nzchar(own)])
+    if (!length(own) || !all(own %in% labs)) next
+    map <- stats::setNames(rep(NA_character_, length(own)), own)
+    for (sl in methods::slotNames(o)) {
+      d <- tryCatch(methods::slot(o, sl), error = function(e) NULL)
+      if (!is.data.frame(d) || !nrow(d) || !"cluster" %in% names(d)) next
+      if (identical(sl, "cluster")) {
+        # the roster goes: one member per region is no partition at all
+        methods::slot(o, sl) <- d[0, , drop = FALSE]
+        next
+      }
+      rg <- if ("region" %in% names(d)) as.character(d$region) else
+        rep(NA_character_, nrow(d))
+      w <- .tb_cl_row_weight(as.character(d$cluster), rg, wt)
+      methods::slot(o, sl) <- .tb_ax_slot(d, cls, sl, "cluster", map, w, nm)
+    }
+    ob[[nm]] <- o
+    said <- c(said, paste0(nm, " ", length(own), "->1"))
+  }
+  if (!quiet && length(said)) {
+    message("  clusters dropped: ", paste(said, collapse = ", "))
   }
   ob
 }
@@ -1036,7 +1173,14 @@
 #'   `(cluster, region)` pair the object's roster declares; a demand frame
 #'   carrying `load` is a relative shape and is scaled to the annual energy
 #'   the shipped object holds, one carrying `demand` is taken as given.
-#' @param clusters not built yet.
+#' @param clusters `TRUE` (the default) keeps the measured grades as
+#'   shipped. `FALSE` collapses every weather-driven cluster to one
+#'   member per resource and region -- the wind grades and the solar
+#'   types -- merging each column by its declared space rule, so the
+#'   region keeps all its land and its series becomes the
+#'   resource-weighted average of the grades it replaces. The fuel
+#'   supply tiers are NOT touched: they are a cost curve rather than a
+#'   resource class. A cluster count per family is not built yet.
 #' @param max_vintages a ceiling on the number of vintages each
 #'   vintaged process keeps: one whole number, or a list keyed by
 #'   process with an optional `"all"` entry (`list(EWIN = 2, all = 1)`),
@@ -1123,8 +1267,9 @@ build_topia <- function(regions = NULL,
   # -- not built yet, refused rather than ignored ---------------------------
   .tb_todo(!identical(level, "province"), "level",
            "coarsening to zone or nation aggregates the source tables")
-  .tb_todo(!isTRUE(clusters), "clusters",
-           "re-grading the VRE clusters merges weather series")
+  .tb_todo(!is.logical(clusters), "clusters",
+           "a cluster count per family re-grades the measured series; ",
+           "`clusters = FALSE` collapses them to one member instead")
   .tb_todo(is.numeric(demand), "demand",
            "a multiplier rescales the year; a dataset name or a frame is ",
            "accepted instead")
@@ -1163,14 +1308,21 @@ build_topia <- function(regions = NULL,
     }
   }
 
-  # -- vintages -------------------------------------------------------------
-  # Before the space and time steps, and independent of both: a cap merges
-  # cohorts within one object and touches no other axis.
+  # -- variants: vintages and clusters --------------------------------------
+  # Before the space and time steps, and independent of both: a merge along
+  # either variant axis stays inside one object and touches no other axis.
+  # `rewritten` is what tells the identity path below that the shipped
+  # objects can no longer be handed back as they are.
   vin_spec <- .tb_vin_spec(max_vintages, ob)
-  revintaged <- FALSE
+  rewritten <- FALSE
   if (length(vin_spec)) {
     ob2 <- .tb_vin_cap(ob, vin_spec, quiet)
-    revintaged <- !identical(ob2, ob)
+    rewritten <- !identical(ob2, ob)
+    ob <- ob2
+  }
+  if (isFALSE(clusters)) {
+    ob2 <- .tb_cl_drop(ob, quiet)
+    rewritten <- rewritten || !identical(ob2, ob)
     ob <- ob2
   }
 
@@ -1214,12 +1366,12 @@ build_topia <- function(regions = NULL,
   }
 
   base_repo <- if (!length(gone) && !retimed && !reprofiled &&
-                   !revintaged) kit$repo else
+                   !rewritten) kit$repo else
     do.call(newRepository, c(list(name = "topia"), unname(ob[keep_n])))
 
   whole <- length(keep) == length(all_r)
   if (whole && identical(gs, kit$geoscale) && !length(gone) && !retimed &&
-      !reprofiled && !revintaged) {
+      !reprofiled && !rewritten) {
     # Nothing to cut: the shipped objects are returned as they are, which is
     # what makes the default an identity rather than a rebuild.
     repo <- kit$repo

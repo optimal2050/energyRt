@@ -151,7 +151,8 @@ test_that("an argument that is not built yet is refused, not ignored", {
   # The whole point: a case asking for one of these must fail rather than come
   # back shaped like the default and silently wrong.
   for (call in list(
-    function() build_topia(clusters = FALSE, quiet = TRUE),
+    # `clusters = FALSE` is built now; a cluster COUNT per family is not
+    function() build_topia(clusters = list(WWIN = 2), quiet = TRUE),
     function() build_topia(demand = 2, quiet = TRUE),
     function() build_topia(level = "zone", quiet = TRUE))) {
     expect_error(call(), "is not built yet")
@@ -546,4 +547,89 @@ test_that("a capped model interpolates and keeps the members it promises", {
   expect_false(any(grepl("_VIN", scen@modInp@sets$stg)))
   # the clusters are untouched by a vintage cap
   expect_true(any(grepl("_CL", scen@modInp@sets$tech)))
+})
+
+# ---- clusters = FALSE ------------------------------------------------------ #
+
+# Covers the R API: build_topia(clusters=)
+test_that("clusters = FALSE collapses the weather families and no others", {
+  skip_if_not_installed("geoscales")
+  r0 <- topia$modules$electricity$repo
+  r1 <- build_topia(clusters = FALSE, quiet = TRUE)$repo
+
+  # the weather-driven families: roster emptied, one member per region
+  for (nm in c("LANDW", "RES_LANDW", "WWIN", "WSOL", "EWIN", "ESOL")) {
+    expect_gt(nrow(r0[[nm]]@cluster), 0L, label = nm)
+    expect_equal(nrow(r1[[nm]]@cluster), 0L, info = nm)
+  }
+  expect_equal(nrow(r1[["RES_LANDW"]]@supply), 12L)   # one per province
+  expect_equal(nrow(r1[["WWIN"]]@weather), 12L * 8760L)
+
+  # the fuel supply tiers are a cost curve, not a resource class: untouched
+  for (nm in c("SUP_COA", "SUP_GAS", "SUP_BIO")) {
+    expect_equal(nrow(r1[[nm]]@cluster), nrow(r0[[nm]]@cluster), info = nm)
+    expect_equal(nrow(r1[[nm]]@supply), nrow(r0[[nm]]@supply), info = nm)
+  }
+})
+
+# Covers the R API: build_topia(clusters=)
+test_that("dropping clusters conserves the resource and the fleet", {
+  skip_if_not_installed("geoscales")
+  r0 <- topia$modules$electricity$repo
+  r1 <- build_topia(clusters = FALSE, quiet = TRUE)$repo
+  # `ava.up` is `sum`: a province keeps all of its land
+  expect_equal(sum(r1[["RES_LANDW"]]@supply$ava.up, na.rm = TRUE),
+               sum(r0[["RES_LANDW"]]@supply$ava.up, na.rm = TRUE))
+  # `stock` is `sum`: the 2025 fleet survives
+  for (nm in c("EWIN", "ESOL")) {
+    expect_equal(sum(r1[[nm]]@capacity$stock, na.rm = TRUE),
+                 sum(r0[[nm]]@capacity$stock, na.rm = TRUE), info = nm)
+  }
+})
+
+# Covers the R API: build_topia(clusters=)
+test_that("a merged series is weighted by the resource, not by grade count", {
+  skip_if_not_installed("geoscales")
+  r0 <- topia$modules$electricity$repo
+  r1 <- build_topia(clusters = FALSE, quiet = TRUE)$repo
+  ts <- "d001_h00"
+  w0 <- r0[["WWIN"]]@weather
+  x <- w0[as.character(w0$region) == "R01" &
+            as.character(w0$timeslice) == ts, ]
+  expect_gt(nrow(x), 1L)                      # R01 declares two grades
+  a <- r0[["RES_LANDW"]]@supply
+  a <- a[as.character(a$region) == "R01", ]
+  wt <- stats::setNames(a$ava.up, as.character(a$cluster))
+  wt <- wt[as.character(x$cluster)]
+  w1 <- r1[["WWIN"]]@weather
+  got <- w1$wval[as.character(w1$region) == "R01" &
+                   as.character(w1$timeslice) == ts]
+  expect_equal(length(got), 1L)
+  expect_equal(got, sum(x$wval * wt) / sum(wt))
+  # and NOT the plain mean of the grades, which is the easy mistake: the land
+  # areas behind them are very unequal
+  expect_false(isTRUE(all.equal(got, mean(x$wval))))
+})
+
+# Covers the R API: build_topia(clusters=)
+test_that("clusters = TRUE is the identity and a count is still refused", {
+  skip_if_not_installed("geoscales")
+  expect_identical(build_topia(clusters = TRUE, quiet = TRUE),
+                   topia$modules$electricity)
+  expect_error(build_topia(clusters = list(WWIN = 2), quiet = TRUE),
+               "not built yet")
+})
+
+# Covers the R API: build_topia(clusters=), build_topia(max_vintages=)
+test_that("both simplifications compose and the model still interpolates", {
+  skip_if_not_installed("geoscales")
+  skip_on_cran()
+  mod <- build_topia(regions = "Z4", calendar = "d365_h24_1dps",
+                     clusters = FALSE, max_vintages = 1, as = "model",
+                     quiet = TRUE)
+  scen <- suppressWarnings(interpolate_model(mod, name = "MIN", verbose = 0))
+  # neither variant suffix survives in the member names
+  expect_false(any(grepl("_VIN|_CL", scen@modInp@sets$tech)))
+  # the fuel tiers do, because they are not weather clusters
+  expect_true(any(grepl("_CL", scen@modInp@sets$sup)))
 })
