@@ -772,45 +772,6 @@ interpolate_slot <- function(
   x
 }
 
-# ---- from obj2modInp.R ----
-.add_ramp0 <- function(obj, name, tech, mact, approxim) {
-  if (any(!is.na(tech@af[[name]]))) {
-    pname <- paste0(
-      "p", c("technology" = "Tech", "storage" = "Storage")[class(tech)],
-      c("rampup" = "RampUp", "rampdown" = "RampDown", name)[name]
-    )
-    set_name <- c("technology" = "tech", "storage" = "stg")[class(tech)]
-    mname <- sub("^p", "m", pname)
-    rampup <- tech@af[!is.na(tech@af[[name]]), ]
-    approxim2 <- approxim
-    if (all(!is.na(rampup$timeslice))) {
-      approxim2$timeslice <- approxim2$timeslice[approxim2$timeslice %in% unique(rampup$timeslice)]
-    }
-    pTechRampUp <- .interp_numpar(
-      rampup, name,
-      obj@parameters[[pname]], approxim2, set_name, tech@name
-    )
-    # mTechRampUp <- pTechRampUp[, colnames(pTechRampUp) != "value", drop = FALSE]
-    mTechRampUp <- select(pTechRampUp, -value)
-    if (ncol(mTechRampUp) != ncol(get_data_slot(obj@parameters[[mname]]))) {
-      mTechRampUp <- merge0(mTechRampUp, mact)
-    }
-    # adding timeslicep (next) to the mapping
-
-    if (tech@fullYear) {
-      TimesliceNext <- get_data_slot(obj@parameters[["mTimesliceFYearNext"]])
-    } else {
-      TimesliceNext <- get_data_slot(obj@parameters[["mTimesliceNext"]])
-    }
-    mTechRampUp <- left_join(mTechRampUp, TimesliceNext, by = "timeslice") |>
-      select(all_of(obj@parameters[[mname]]@dimSets))
-
-    obj@parameters[[pname]] <- .dat2par(obj@parameters[[pname]], pTechRampUp)
-    obj@parameters[[mname]] <- .dat2par(obj@parameters[[mname]], mTechRampUp)
-  }
-  obj
-}
-
 .filter_data_in_slots <- function(obj, lst, coln) {
   # filter out
   # by INSTANCE, not by class definition: an object saved before a slot was

@@ -202,3 +202,36 @@ test_that("family tech-availability: ramp objective agrees across backends", {
                  label = paste0(backend, " ramp objective"))
   }
 })
+
+# ---- a ramp the model cannot step through is reported ---------------------- #
+# `rampup` at a coarse timeslice is stored and gates nothing: the technology
+# has no activity variable there and the timeslice has no successor at its own
+# level. Measured: it solves bit-identically to declaring no ramp.
+
+# @covers interpolate_model
+test_that("a ramp declared off the stepping level warns and stays inert", {
+  af_annual <- data.frame(af.up = 1, rampup = 5 * 8760,
+                          timeslice = "ANNUAL")
+  expect_warning(
+    scen <- interpolate_model(ta_build(af = af_annual, dem = c(5, 10, 15, 20)),
+                              name = "ta_ramp_annual", verbose = FALSE),
+    "does not step through")
+  P <- scen@modInp@parameters
+  # the parameter is there, the gate map is not
+  expect_gt(nrow(as.data.frame(get_data_slot(P[["pTechRampUp"]]))), 0L)
+  mr <- tryCatch(as.data.frame(get_data_slot(P[["mTechRampUp"]])),
+                 error = function(e) data.frame())
+  expect_equal(nrow(mr), 0L)
+})
+
+# @covers interpolate_model
+test_that("the canonical ramp declaration does not warn", {
+  # no `timeslice` column: the ramp applies at every timeslice, which is the
+  # form to use since the limit is a time in hours
+  expect_no_warning(
+    scen <- interpolate_model(ta_build_ramp(), name = "ta_ramp_ok",
+                              verbose = FALSE))
+  mr <- as.data.frame(get_data_slot(scen@modInp@parameters[["mTechRampUp"]]))
+  expect_equal(nrow(mr), length(ta_slices))
+  expect_false(any(is.na(mr$timeslicep)))
+})

@@ -202,6 +202,9 @@ continue. Upgrading from 0.50 is not a drop-in: see *Breaking changes*.
   merging the cohorts it drops by each column's declared space rule.
 * **`build_topia(clusters = FALSE)` drops the weather clusters**, collapsing
   each resource to one member per region and leaving the supply tiers alone.
+* **A ramp declared where the model does not step is reported.**
+  `interpolate_model()` warns when `rampup`/`rampdown` name a timeslice that
+  gates no equation, instead of storing a limit that does nothing.
 * **`build_topia(weather = , demand = )` replace the series.** Each takes the
   name of a shipped dataset or a `data.frame` shaped like the matching element
   of `topia_profiles()`, so the output of one is the input of the other. A

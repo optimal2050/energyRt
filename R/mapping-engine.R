@@ -1788,10 +1788,67 @@ recipe_value <- function(scen, names, fmp) {
 # activity domain, with the "next" timeslice (`timeslicep`) appended. The next-timeslice map
 # depends on whether a technology operates on the full-year cycle
 # (`mTimesliceFYearNext`) or the regular timeslice cycle (`mTimesliceNext`); `fullYear` is a
-# per-technology flag, so techs are split accordingly (mirrors the per-tech
-# legacy `.add_ramp0`).
+# per-technology flag, so techs are split accordingly.
 # --------------------------------------------------------------------------- #
 .ramp_maps <- c("mTechRampUp", "mTechRampDown")
+
+# A ramp declared where the model does not step is INERT, and silently so.
+#
+# A ramp limit becomes an equation only where its timeslice survives TWO
+# restrictions: the activity domain (`mvTechAct`), and the successor relation
+# that supplies `timeslicep`. A timeslice of a coarser timeframe passes
+# neither -- the technology has no activity variable at `ANNUAL`, and
+# `ANNUAL` has no successor at its own level -- so a `rampup` declared there
+# is stored as a parameter, gates nothing, and changes no result. Measured on
+# a four-slice fixture: `timeslice = "ANNUAL"` solved bit-identically to
+# declaring no ramp at all, while the same value with the column left out
+# bound and moved the objective.
+#
+# Leaving the `timeslice` column out is the form to use: the limit is a time
+# in hours and the equation already scales it by the step, so it needs no
+# per-timeslice declaration. Naming timeslices is for a machine whose ramp
+# genuinely differs across the year.
+#
+# Reported rather than refused: a model whose ramp is inert still solves, and
+# correctly -- it is the model without that ramp -- so stopping an existing
+# model mid-interpolation would cost more than it saves. This follows the
+# advisory a part that is neither priced nor bounded raises.
+#' @noRd
+.ramp_inert_warn <- function(src, res, map_name) {
+  if (!is.data.frame(src) || !nrow(src) ||
+      !all(c("tech", "timeslice") %in% names(src))) {
+    return(invisible(NULL))
+  }
+  # A NA timeslice is the wildcard "every timeslice", which is the correct
+  # declaration and never inert.
+  d <- src[!is.na(src$timeslice), c("tech", "timeslice"), drop = FALSE]
+  if (!nrow(d)) return(invisible(NULL))
+  got <- if (is.data.frame(res) && nrow(res) &&
+             all(c("tech", "timeslice") %in% names(res))) {
+    unique(paste(res$tech, res$timeslice))
+  } else character(0)
+  d <- unique(d)
+  d <- d[!paste(d$tech, d$timeslice) %in% got, , drop = FALSE]
+  if (!nrow(d)) return(invisible(NULL))
+  col <- if (grepl("Down$", map_name)) "rampdown" else "rampup"
+  by <- split(as.character(d$timeslice), as.character(d$tech))
+  shown <- utils::head(names(by), 3)
+  txt <- vapply(shown, function(k) {
+    paste0(k, ": ", paste(utils::head(by[[k]], 4), collapse = ", "),
+           if (length(by[[k]]) > 4) ", ..." else "")
+  }, character(1))
+  warning(length(by), " process(es) declare `", col, "` at timeslices the ",
+          "model does not step through (",
+          paste(txt, collapse = "; "),
+          if (length(by) > length(shown)) ", ..." else "",
+          "), so no ramp equation is written there and the limit does ",
+          "nothing. A ramp pairs a timeslice with its successor inside the ",
+          "activity domain, and a timeslice of a coarser timeframe has ",
+          "neither. Leave the `timeslice` column out of `@af` to ramp at ",
+          "every timeslice, or declare it on the timeslices the model steps ",
+          "through.", call. = FALSE)
+  invisible(NULL)
+}
 
 .build_ramp_maps <- function(scen, names, fmp) {
   gdf <- function(nm) {
@@ -1841,7 +1898,10 @@ recipe_value <- function(scen, names, fmp) {
       keep <- vapply(m, function(col) !all(is.na(col)), logical(1))
       m <- as.data.frame(merge0(mvTechAct, m[, keep, drop = FALSE]))
     }
-    if (nrow(m) == 0) return(.set_map(scen, map_name, NULL, fmp))
+    if (nrow(m) == 0) {
+      .ramp_inert_warn(src, NULL, map_name)
+      return(.set_map(scen, map_name, NULL, fmp))
+    }
     join_next <- function(df, nextmap) {
       if (is.null(nextmap) || nrow(df) == 0) return(NULL)
       # as in the storage balance: a sampled year ramps within its own cycle,
@@ -1860,8 +1920,14 @@ recipe_value <- function(scen, names, fmp) {
     no_part <- join_next(m[!(m$tech %in% fy_techs), , drop = FALSE], timesliceNext)
     res <- dplyr::bind_rows(fy_part, no_part)
     if (is.null(res) || nrow(res) == 0) {
+      .ramp_inert_warn(src, NULL, map_name)
       return(.set_map(scen, map_name, NULL, fmp))
     }
+    # a pair with no successor is dropped here, so judge the declaration
+    # against what actually gates
+    res <- res[!is.na(res$timeslicep), , drop = FALSE]
+    .ramp_inert_warn(src, res, map_name)
+    if (nrow(res) == 0) return(.set_map(scen, map_name, NULL, fmp))
     .set_map(scen, map_name,
              dplyr::distinct(dplyr::select(res, dplyr::any_of(p@dimSets))), fmp)
   }
