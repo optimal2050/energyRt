@@ -26,7 +26,9 @@
     on.exit(options(op), add = TRUE)
   }
 
-  r <- multimod::solve_mps(mps, sol_file = a$sol_file, control = a$control,
+  r <- multimod::solve_mps(mps, sol_file = a$sol_file,
+                           control = .mm_log_default(a$control,
+                                                     arg$solver.dir, a$solver),
                            require_optimal = FALSE, verbose = isTRUE(arg$verbose),
                            solver = a$solver, where = a$where)
   if (isTRUE(arg$verbose)) {
@@ -113,6 +115,10 @@ mm_run <- function(dir = ".", verbose = TRUE) {
          "matrix by write_model(solver = <a matrix preset>).", call. = FALSE)
   }
   a <- yaml::read_yaml(spec)
+  # Take ownership of the record before solving: the launcher's pid cannot
+  # answer whether THIS solve is alive, so a child that dies otherwise leaves
+  # the run unverifiable and blocked.
+  .run_record_own(dir)
   mps <- fp(dir, "model.mps")
   if (!file.exists(mps) && file.exists(paste0(mps, ".gz"))) {
     mps <- paste0(mps, ".gz")
@@ -121,7 +127,8 @@ mm_run <- function(dir = ".", verbose = TRUE) {
     stop("mm_run(): no 'model.mps' in ", dir, ".", call. = FALSE)
   }
   r <- multimod::solve_mps(mps, sol_file = fp(dir, "model.sol"),
-                           control = a$control %||% list(),
+                           control = .mm_log_default(a$control %||% list(),
+                                                     dir, a$solver),
                            require_optimal = FALSE, verbose = isTRUE(verbose),
                            solver = a$solver, where = a$where)
   if (isTRUE(verbose)) {
@@ -131,7 +138,8 @@ mm_run <- function(dir = ".", verbose = TRUE) {
   # A verdict with no values -- infeasible, unbounded -- is an answer, and the
   # solution file then carries a status and no primal section, which the
   # decoder reads as a truncated file.
-  if (.mm_has_values(r)) {
+  has <- .mm_has_values(r)
+  if (has) {
     .mm_decode_solution(dir, r$sol_file,
                         solver = if (identical(a$solver, "cuopt")) "cuopt" else
                           "highs",
@@ -139,7 +147,23 @@ mm_run <- function(dir = ".", verbose = TRUE) {
   } else if (isTRUE(verbose)) {
     .cat(paste0("  no solution to decode (", r$status_message, ")\n"))
   }
+  # The parent returned while this was running, so it cannot close the record:
+  # left open, the run reads as `running` for ever and carries no objective.
+  .run_record_close(dir, if (has) "finished" else "not-optimal", r$objective)
   invisible(r$status)
+}
+
+# HiGHS's own progress, which the `highs` package does not surface to the
+# console: sent to a file beside the matrix instead, so a long solve can be
+# followed while it runs and read afterwards. Defaulted at SOLVE time, not
+# written into `solve.yml`, so a run directory handed to another machine logs
+# where it actually is. A declared `log_file` wins, and cuOpt keeps its own
+# control vocabulary.
+#' @noRd
+.mm_log_default <- function(control, dir, solver) {
+  if (identical(solver, "cuopt") || is_empty(dir)) return(control)
+  if (is.null(control$log_file)) control$log_file <- fp(dir, "solver.log")
+  control
 }
 
 # The driver written beside the matrix. It must load the SAME energyRt the
@@ -154,8 +178,12 @@ mm_run <- function(dir = ".", verbose = TRUE) {
     !dir.exists(fp(path, "Meta"))
   c("# Written by energyRt: solves this directory's matrix and decodes it",
     "# into output/. Run by hand with:  Rscript --vanilla solve.R",
-    if (dev) paste0("pkgload::load_all(\"", path, "\", quiet = TRUE)") else
-      "library(energyRt)",
+    if (dev) {
+      paste0("suppressMessages(pkgload::load_all(\"", path,
+             "\", quiet = TRUE))")
+    } else {
+      "library(energyRt, warn.conflicts = FALSE)"
+    },
     "energyRt::mm_run(\".\", verbose = TRUE)")
 }
 

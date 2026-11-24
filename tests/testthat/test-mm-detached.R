@@ -57,7 +57,9 @@ test_that("the driver loads the energyRt the session is running", {
   ln <- .mm_driver_lines()
   expect_match(paste(ln, collapse = "\n"), "mm_run")
   # exactly one of the two load forms, never both
-  expect_equal(sum(grepl("^(library\\(energyRt\\)|pkgload::load_all)", ln)), 1L)
+  expect_equal(sum(grepl("library\\(energyRt|pkgload::load_all", ln)), 1L)
+  # and it is quiet: a solver window is not the place for conflict notes
+  expect_false(any(grepl("^library\\(energyRt\\)$", ln)))
 })
 
 test_that("mm_run() solves a written directory and decodes it", {
@@ -82,6 +84,24 @@ test_that("mm_run() solves a written directory and decodes it", {
                    verbose = FALSE)))
   expect_equal(obj, as.numeric(getData(ref, "vObjective", merge = TRUE)$value),
                tolerance = 1e-6)
+})
+
+test_that("mm_run() closes the run record the parent left open", {
+  skip_if_not_installed("multimod")
+  k <- md_scen("rec")
+  on.exit(options(k$opts), add = TRUE)
+  suppressWarnings(suppressMessages(
+    write_model(k$scen, solver = solver_options$mm_highs, run = "rec")))
+  d <- md_rundir(k$prj, "rec")
+  expect_true(file.exists(file.path(d, "run.yml")))
+
+  suppressMessages(mm_run(d, verbose = FALSE))
+  rec <- yaml::read_yaml(file.path(d, "run.yml"))
+  # left open, the run reads as `running` for ever and carries no objective
+  expect_false(identical(rec$status, "running"))
+  expect_true(nzchar(rec$finished %||% ""))
+  expect_true(is.finite(rec$objective %||% NA_real_))
+  expect_true(is.finite(rec$duration_sec %||% NA_real_))
 })
 
 test_that("a verdict with no values is reported, not decoded", {
@@ -157,4 +177,90 @@ test_that("wait = FALSE launches the driver and returns before it finishes", {
   }
   got <- suppressWarnings(suppressMessages(read_solution(k$scen, run = "det")))
   expect_true(is.finite(as.numeric(getData(got, "vObjective", merge = TRUE)$value)))
+})
+
+# -----------------------------------------------------------------------------
+# A stuck `running` record
+# -----------------------------------------------------------------------------
+# A detached run records the LAUNCHER's pid, so `.get_pid_state()` used to
+# answer `unknown` for every one of them and the busy guard refused for ever:
+# a killed child could only be freed with clear_run(). Two changes: the child
+# claims the record with its own pid, and `force = TRUE` claims one that cannot
+# be verified -- but never one whose process is alive.
+
+md_stale <- function(prj, run, owner = NULL, pid = 999999L,
+                     pid_started = "2026-01-01T00:00:00Z") {
+  ry <- file.path(md_rundir(prj, run), "run.yml")
+  rec <- yaml::read_yaml(ry)
+  rec$status <- "running"
+  rec$detached <- TRUE
+  rec$pid <- pid
+  rec$pid_started <- pid_started
+  rec$pid_owner <- owner
+  rec$hostname <- .run_host()
+  yaml::write_yaml(rec, ry)
+  ry
+}
+
+test_that("force claims a running record this session cannot verify", {
+  skip_if_not_installed("multimod")
+  k <- md_scen("fo")
+  on.exit(options(k$opts), add = TRUE)
+  sc <- suppressWarnings(suppressMessages(
+    write_model(k$scen, solver = solver_options$mm_highs, run = "r")))
+  md_stale(k$prj, "r")
+  expect_identical(.get_pid_state(yaml::read_yaml(
+    file.path(md_rundir(k$prj, "r"), "run.yml"))), "unknown")
+
+  # refused, and the message offers the way through
+  expect_error(
+    suppressMessages(write_model(sc, solver = solver_options$mm_highs, run = "r")),
+    "force = TRUE", fixed = TRUE)
+  # and force claims it, saying so once
+  expect_warning(
+    suppressMessages(write_model(sc, solver = solver_options$mm_highs,
+                                 run = "r", force = TRUE)),
+    "cannot verify")
+})
+
+test_that("force does not claim a run whose process is alive", {
+  skip_if_not_installed("multimod")
+  k <- md_scen("al")
+  on.exit(options(k$opts), add = TRUE)
+  sc <- suppressWarnings(suppressMessages(
+    write_model(k$scen, solver = solver_options$mm_highs, run = "r")))
+  # this very session, stamped as the solver: demonstrably alive
+  st <- .run_proc_stamp()
+  md_stale(k$prj, "r", owner = "solver", pid = st$pid,
+           pid_started = st$pid_started)
+  expect_identical(.get_pid_state(yaml::read_yaml(
+    file.path(md_rundir(k$prj, "r"), "run.yml"))), "alive")
+  expect_error(
+    suppressMessages(write_model(sc, solver = solver_options$mm_highs,
+                                 run = "r", force = TRUE)),
+    "will not overwrite", fixed = TRUE)
+})
+
+test_that("a solver-owned pid makes a detached run testable", {
+  skip_if_not_installed("multimod")
+  k <- md_scen("ow")
+  on.exit(options(k$opts), add = TRUE)
+  suppressWarnings(suppressMessages(
+    write_model(k$scen, solver = solver_options$mm_highs, run = "r")))
+  ry <- file.path(md_rundir(k$prj, "r"), "run.yml")
+
+  # the launcher's pid: unknown, whatever it says
+  md_stale(k$prj, "r")
+  expect_identical(.get_pid_state(yaml::read_yaml(ry)), "unknown")
+  # the solver's own, and gone: dead, so the run no longer blocks
+  md_stale(k$prj, "r", owner = "solver")
+  expect_identical(.get_pid_state(yaml::read_yaml(ry)), "dead")
+
+  # mm_run() is what stamps it
+  rec <- yaml::read_yaml(ry); rec$pid_owner <- NULL; rec$status <- "running"
+  yaml::write_yaml(rec, ry)
+  .run_record_own(md_rundir(k$prj, "r"))
+  rec <- yaml::read_yaml(ry)
+  expect_identical(rec$pid_owner, "solver")
+  expect_identical(rec$pid, Sys.getpid())
 })

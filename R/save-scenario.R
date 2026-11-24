@@ -157,22 +157,46 @@
       # two finished last would leave a record describing the other's files.
       # `unknown` refuses too -- see .get_pid_state().
       live <- .get_pid_state(prev)
+      # `force = TRUE` overrides a record that cannot be VERIFIED -- a detached
+      # run whose solver this session cannot see, one recorded on another
+      # machine, one written before pids were kept. It does not override a
+      # process known to be alive: that one is still writing this directory,
+      # and whichever of the two finished last would leave a record describing
+      # the other's files.
+      forced <- identical(live, "unknown") && isTRUE(arg$force)
+      if (forced) {
+        warning("Run '", basename(run_dir), "' has a 'running' record from ",
+                prev$hostname %||% "?", "/", prev$user %||% "?", " started ",
+                prev$started %||% "?", " that this session cannot verify; ",
+                "`force = TRUE` overwrites it.", call. = FALSE)
+        live <- "dead"
+      }
       if (live %in% c("alive", "unknown")) {
         why <- if (identical(live, "unknown")) {
           paste0("; ", .run_unknown_reason(prev))
         } else {
           ""
         }
+        how <- if (identical(live, "unknown")) {
+          paste0("
+  Solve into another run (`run = \"<label>\"`), wait for it, ",
+                 "pass `force = TRUE` to overwrite it, or clear_run() if you ",
+                 "know it is gone.")
+        } else {
+          paste0("
+  Its process is alive on this host (pid ", prev$pid %||% "?",
+                 "), so `force = TRUE` will not overwrite it. Solve into ",
+                 "another run (`run = \"<label>\"`) or wait for it.")
+        }
         stop("Run '", basename(run_dir), "' is still running on ",
              prev$hostname %||% "?", "/", prev$user %||% "?", ", started ",
              prev$started %||% "?", " (", .run_elapsed(prev), " ago)", why,
-             ".
-  Solve into another run (`run = \"<label>\"`), wait for ",
-             "it, or clear_run() if you know it is gone.", call. = FALSE)
+             ".", how, call. = FALSE)
       }
       fresh <- !is.na(started) &&
         difftime(Sys.time(), started, units = "hours") < 24
-      if (fresh) {
+      # `force` has just said the same thing, with the reason it applied
+      if (fresh && !forced) {
         warning("Run '", basename(run_dir), "' has a 'running' record from ",
                 prev$hostname %||% "?", "/", prev$user %||% "?",
                 " started ", prev$started,
@@ -255,6 +279,66 @@
   rec$objective <- obj
   # resource footprint of the solve (R-heap now + high-water mark; see
   # .en_mem in R/log.R) and record bookkeeping
+  m <- .en_mem()
+  rec$mem_mb <- m$mem_mb
+  rec$peak_mb <- m$peak_mb
+  rec$updated <- .registry_now()
+  yaml::write_yaml(rec, ry)
+  invisible(ry)
+}
+
+# Claim a run record for the process that is about to solve it. The launcher
+# recorded its OWN pid, which says nothing about a detached solver, so the
+# child stamps its own and marks the pid as the solver's: `.get_pid_state()`
+# then tests it like any other, and a child that is killed reads as `dead`
+# rather than blocking the run until someone clears it.
+#' @noRd
+.run_record_own <- function(dir) {
+  ry <- fp(dir, "run.yml")
+  if (!file.exists(ry)) ry <- fp(dirname(dir), "run.yml")
+  if (!file.exists(ry)) return(invisible(NULL))
+  rec <- tryCatch(yaml::read_yaml(ry), error = function(e) NULL)
+  if (is.null(rec)) return(invisible(NULL))
+  stamp <- .run_proc_stamp()
+  rec$pid <- stamp$pid
+  rec$pid_started <- stamp$pid_started
+  rec$pid_owner <- "solver"
+  rec$hostname <- .run_host()
+  rec$updated <- .registry_now()
+  yaml::write_yaml(rec, ry)
+  invisible(ry)
+}
+
+# Close the record of a run solved in ANOTHER process. `.run_record_finish()`
+# needs the scenario and the solve arguments, which a detached child does not
+# have: the status and the objective come from the solver instead, and the rest
+# of the record from disk. `status` follows the same vocabulary -- `finished`
+# for a solver that ran without the solution being read back, `not-optimal` for
+# a verdict that produced no values.
+#
+# The memory figures are the CHILD's, which is the footprint the solve actually
+# had -- the reason for solving in a process of its own.
+#' @noRd
+.run_record_close <- function(dir, status, objective = NA_real_) {
+  ry <- fp(dir, "run.yml")
+  # layout 3 keeps the matrix and the record in one directory; an older layout
+  # puts the solver files in a subdirectory of the run
+  if (!file.exists(ry)) ry <- fp(dirname(dir), "run.yml")
+  if (!file.exists(ry)) return(invisible(NULL))
+  rec <- tryCatch(yaml::read_yaml(ry), error = function(e) NULL)
+  if (is.null(rec)) return(invisible(NULL))
+  rec$finished <- .registry_now()
+  started <- tryCatch(
+    as.POSIXct(rec$started, format = "%Y-%m-%dT%H:%M:%S", tz = "UTC"),
+    error = function(e) NA)
+  if (!is.na(started)) {
+    rec$duration_sec <- round(as.numeric(
+      difftime(Sys.time(), started, units = "secs")), 1)
+  }
+  rec$status <- status
+  if (length(objective) == 1L && is.finite(objective)) {
+    rec$objective <- as.numeric(objective)
+  }
   m <- .en_mem()
   rec$mem_mb <- m$mem_mb
   rec$peak_mb <- m$peak_mb

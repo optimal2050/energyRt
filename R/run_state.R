@@ -66,8 +66,15 @@ NULL
   # A detached run records the pid of the session that LAUNCHED it, because
   # system(wait = FALSE) does not hand back the solver's pid. Testing that pid
   # would answer the wrong question -- the launcher can outlive the solve, or
-  # exit while it continues -- so a detached run is never judged by it.
-  if (isTRUE(rec$detached)) return("unknown")
+  # exit while it continues -- so a detached run is not judged by it.
+  #
+  # Unless the solver itself has claimed the record: a child that stamps its
+  # own pid (`pid_owner: solver`, see mm_run()) can be tested like any other,
+  # and a killed one then reads as `dead` instead of blocking the run for ever.
+  if (isTRUE(rec$detached) &&
+      !identical(as.character(rec$pid_owner %||% ""), "solver")) {
+    return("unknown")
+  }
   host <- as.character(rec$hostname %||% "")
   if (!nzchar(host) || !identical(host, .run_host())) return("unknown")
   pid <- suppressWarnings(as.integer(rec$pid %||% NA))

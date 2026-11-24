@@ -70,7 +70,12 @@ set, the solve runs there verbatim and records no run; the default
 \item{transient}{logical, use a throwaway timestamp directory deleted
 after the run (no run record).}
 
-\item{force}{logical, re-solve a scenario already solved to optimal.}
+\item{force}{logical, re-solve a scenario already solved to optimal; and
+claim a run whose \code{running} record this session cannot verify -- a
+detached solve it cannot see, a record from another machine, one written
+before process ids were kept. It does NOT claim a run whose process is
+alive on this host: that solver is still writing the directory, so solve
+into another run (\code{run = "<label>"}) or wait for it.}
 
 \item{kvl}{logical or \code{NULL}; what the caller expects of Kirchhoff's
 voltage law. It GUARDS rather than builds -- the cycle constraints are

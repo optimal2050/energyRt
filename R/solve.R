@@ -777,7 +777,12 @@ get_tmp_dir <- function(scen = NULL, arg = NULL) {
 #'   TRUE`, `transient = TRUE` or an external `solver.dir`, none of which can
 #'   be honoured once the call returns before the solve does.
 #' @param tmp.dir,tmp.del deprecated aliases of `solver.dir` / `transient`.
-#' @param force logical, re-solve a scenario already solved to optimal.
+#' @param force logical, re-solve a scenario already solved to optimal; and
+#'   claim a run whose `running` record this session cannot verify -- a
+#'   detached solve it cannot see, a record from another machine, one written
+#'   before process ids were kept. It does NOT claim a run whose process is
+#'   alive on this host: that solver is still writing the directory, so solve
+#'   into another run (`run = "<label>"`) or wait for it.
 #' @param variant character (`solve_scenario()` only): declare the scenario's
 #'   interpolated problem an OWN-PROBLEM VARIANT of this name. Its solves
 #'   land in `runs/<variant>/<solve>/`, and [save_scenario()] stores the
