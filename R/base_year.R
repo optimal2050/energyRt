@@ -184,114 +184,6 @@ NULL
     "show.output.on.console", "open.folder")
 }
 
-# Pin TOTAL capacity at the declared stock for the base year.
-#
-# The base year is a dispatch of an observed fleet: its capacity is data. But
-# `solve_base_year()` builds it as its own one-year problem, where investment
-# variables exist, so any process whose `ncap.up` is unset is free to be
-# built. Blocking investment alone is not enough either -- with retirement
-# free the total could still fall -- which is why this pairs with
-# `.by_freeze_retirement()`.
-#
-# Every investment bound in the base year goes to zero, across all three
-# capacity schemas: `ncap.*` on a technology or trade, and the prefixed
-# `out.*` / `inp.*` / `stg.*` forms on a storage, which a plain `ncap.up`
-# search misses. A process with no base-year row gets one.
-#
-# `relax` is the caller's discretion: where an observed fleet cannot serve an
-# observed load, letting a named process correct the stock is better than an
-# infeasible solve -- and each name is then a stated assumption.
-#' @noRd
-.by_freeze_capacity <- function(mod, base_year, relax = character(),
-                                years = NULL) {
-  # Every year at or before the mark is observed, so all of them are pinned,
-  # not the base year alone: with history in the LP an unpinned 2020 would be
-  # free to build its way out of the fleet being calibrated.
-  years <- sort(unique(as.integer(years %||% base_year)))
-  froze <- character(); skipped <- character()
-
-  one <- function(o) {
-    nm <- tryCatch(o@name, error = function(e) NA_character_)
-    if (!is.na(nm) && nm %in% relax) { skipped <<- c(skipped, nm); return(o) }
-    if (!methods::.hasSlot(o, "capacity")) return(o)
-    cp <- o@capacity
-    # all three schemas: `ncap.*` on a technology or trade, and the prefixed
-    # `out.`/`inp.`/`stg.` forms on a storage
-    up <- grep("ncap[.]up$", names(cp), value = TRUE)
-    force <- grep("ncap[.](lo|fx)$", names(cp), value = TRUE)
-    if (!length(up)) return(o)
-    vk <- intersect(c("vintage", "cluster", "region"), names(cp))
-    # A bound binds only the variants its key names. A row naming a vintage
-    # leaves every other vintage free, so the pin is written with the variant
-    # keys EMPTY, which is what expands it across the whole roster. An empty
-    # key is also the broader row, and the broader row wins, so a narrower
-    # bound that disagrees is overridden rather than fought.
-    key_blank <- function(d) {
-      if (!length(vk)) return(rep(TRUE, nrow(d)))
-      !Reduce(`|`, lapply(vk, function(k) !is.na(d[[k]])))
-    }
-    wrote <- FALSE
-    for (y in years) {
-      # Zero EVERY row at this year first, whatever variant it names. The
-      # blank-key row added below expands onto those same variants, and two
-      # rows that reach one variant with different values are a multiplied
-      # series, not a bound. Agreeing on zero costs nothing and removes the
-      # conflict; a narrower ceiling above zero has no meaning here anyway.
-      if (nrow(cp)) {
-        at_y <- !is.na(cp$year) & as.integer(cp$year) == y
-        if (any(at_y)) {
-          for (cl in up) cp[[cl]][at_y] <- 0
-          for (cl in force) cp[[cl]][at_y] <- NA
-          wrote <- TRUE
-        }
-      }
-      hit <- if (!nrow(cp)) logical(0) else
-        key_blank(cp) & !is.na(cp$year) & as.integer(cp$year) == y
-      if (any(hit)) {
-        # Set in place. Appending a second row on the same key is a duplicate
-        # and stops interpolation, and every trade already carries one.
-        i <- which(hit)
-      } else {
-        blank <- if (nrow(cp)) cp[NA_integer_, , drop = FALSE][1, , drop = FALSE]
-                 else cp[NA_integer_, , drop = FALSE][1, , drop = FALSE]
-        blank$year <- as.integer(y)
-        for (k in vk) blank[[k]] <- NA
-        cp <- rbind(cp, blank); rownames(cp) <- NULL
-        i <- nrow(cp)
-      }
-      for (cl in up) cp[[cl]][i] <- 0
-      # a forced build contradicts the pin, so it is lifted rather than left
-      # to collide with the zero ceiling
-      for (cl in force) cp[[cl]][i] <- NA
-      wrote <- TRUE
-    }
-    if (!wrote) return(o)
-    o@capacity <- cp
-    if (!is.na(nm)) froze <<- c(froze, nm)
-    o
-  }
-
-  for (nm in names(mod@data)) {
-    repo <- mod@data[[nm]]
-    if (!isS4(repo) || !methods::.hasSlot(repo, "data")) next
-    walk <- function(r) {
-      for (i in seq_along(r@data)) {
-        o <- r@data[[i]]
-        if (isS4(o) && methods::.hasSlot(o, "data") && is(o, "repository")) {
-          r@data[[i]] <- walk(o)
-        } else if (is(o, "technology") || is(o, "storage") || is(o, "trade")) {
-          r@data[[i]] <- one(o)
-        }
-      }
-      r
-    }
-    mod@data[[nm]] <- walk(repo)
-  }
-  # only what was actually written -- the count is evidence, not intent
-  attr(mod, "n_capacity_frozen") <- length(froze)
-  attr(mod, "capacity_relaxed") <- skipped
-  mod
-}
 
 .by_freeze_retirement <- function(mod) {
   objs <- tryCatch(.model_objects(mod), error = function(e) list())
@@ -725,4 +617,163 @@ solve_base_year <- function(object, name = NULL, solver = NULL,
   if (is.null(s)) return(FALSE)
   now <- tryCatch(.by_source(s, link$year), error = function(e) NULL)
   !is.null(now) && !identical(now$hash, link$hash)
+}
+
+# =========================================================================== #
+# The base-year capacity pin, as a CONSTRAINT
+#
+# `base_year_capacity = "fixed"` says the observed years' fleet is data, so
+# nothing may be built in them. That is NOT a bound: `ncap.up = 0` in a
+# capacity table is a statement about one year placed in a series, and
+# `pTechNewCap`'s upper bound interpolates `inter.forth`, which carries the
+# last declared value to the end of the horizon -- so the pin reaches every
+# later year as well. The forward carry is intentional for a declared ceiling;
+# the pin is what does not belong in the data.
+#
+# A constraint says the same thing in the years it names and nowhere else. It
+# writes no bound, so it cannot override a narrower declared ceiling the way a
+# blank-key row does, it leaves a forced build (`ncap.lo` / `ncap.fx`) intact,
+# and it leaves `scen@model` alone.
+#
+# New capacity is non-negative, so ONE summed row per pinned year drives every
+# term in it to zero.
+# =========================================================================== #
+
+# Which variable and which set dimension carry an object's new capacity.
+#' @noRd
+.by_pin_vars <- function() {
+  list(
+    list(cls = "technology", var = "vTechNewCap",       dim = "tech",
+         cols = "ncap"),
+    list(cls = "storage",    var = "vStorageInpNewCap", dim = "stg",
+         cols = "inp.ncap"),
+    list(cls = "storage",    var = "vStorageOutNewCap", dim = "stg",
+         cols = "out.ncap"),
+    list(cls = "storage",    var = "vStorageStgNewCap", dim = "stg",
+         cols = "stg.ncap"),
+    list(cls = "trade",      var = "vTradeNewCap",      dim = "trade",
+         cols = "ncap")
+  )
+}
+
+# Does this object FORCE a build in one of the pinned years? `ncap.lo` /
+# `ncap.fx` there is a calibration statement -- this much was built -- so the
+# pin steps aside for it rather than deleting it, which is what the data route
+# did (`for (cl in force) cp[[cl]][at_y] <- NA`).
+#' @noRd
+.by_pin_forced <- function(o, prefix, years) {
+  if (!methods::.hasSlot(o, "capacity")) return(FALSE)
+  cp <- o@capacity
+  if (!is.data.frame(cp) || !nrow(cp) || !"year" %in% names(cp)) return(FALSE)
+  force <- intersect(paste0(prefix, c(".lo", ".fx")), names(cp))
+  if (!length(force)) return(FALSE)
+  at <- !is.na(cp$year) & as.integer(cp$year) %in% as.integer(years)
+  if (!any(at)) return(FALSE)
+  any(vapply(force, function(cl) any(!is.na(cp[[cl]][at])), logical(1)))
+}
+
+# Object names a user constraint already governs through one of the
+# new-capacity variables. Compiled before this runs, so the pin can see them
+# and leave those objects to the constraint their author wrote.
+#' @noRd
+.by_pin_claimed <- function(scen, var, dim) {
+  out <- character()
+  for (i in seq_along(scen@model@data)) {
+    for (j in seq_along(scen@model@data[[i]]@data)) {
+      o <- scen@model@data[[i]]@data[[j]]
+      if (!methods::is(o, "constraint")) next
+      for (sn in methods::slotNames(o)) {
+        if (!grepl("^term", sn)) next
+        tm <- tryCatch(methods::slot(o, sn), error = function(e) NULL)
+        if (!methods::is(tm, "summand")) next
+        v <- tryCatch(as.character(tm@variable), error = function(e) "")
+        if (!identical(v, var)) next
+        for (sl in c("for.each", "for.sum")) {
+          d <- tryCatch(methods::slot(tm, sl), error = function(e) NULL)
+          if (is.list(d) && !is.null(d[[dim]])) {
+            out <- c(out, as.character(d[[dim]]))
+          } else if (is.data.frame(d) && dim %in% names(d)) {
+            out <- c(out, as.character(d[[dim]]))
+          }
+        }
+      }
+      fe <- tryCatch(o@for.each, error = function(e) NULL)
+      if (is.data.frame(fe) && dim %in% names(fe)) {
+        out <- c(out, as.character(fe[[dim]]))
+      }
+    }
+  }
+  unique(out[!is.na(out) & nzchar(out)])
+}
+
+# Build and compile the pin. Runs AFTER `.interp_user_constraints()`, so every
+# variable domain map exists and every user constraint is already compiled --
+# which is what lets `.by_pin_claimed()` see them.
+#' @noRd
+.by_pin_capacity <- function(scen, verbose = FALSE) {
+  spec <- tryCatch(scen@misc$base_year, error = function(e) NULL)
+  pin <- spec$pin
+  if (is.null(pin) || !length(pin$years)) return(scen)
+  years <- sort(unique(as.integer(pin$years)))
+  relax <- as.character(pin$relax %||% character())
+  regions <- as.character(scen@settings@region)
+  if (!length(regions)) return(scen)
+
+  terms <- list()
+  pinned <- character(); forced <- character(); claimed <- character()
+  for (v in .by_pin_vars()) {
+    nms <- character()
+    for (i in seq_along(scen@model@data)) {
+      for (j in seq_along(scen@model@data[[i]]@data)) {
+        o <- scen@model@data[[i]]@data[[j]]
+        if (!methods::is(o, v$cls)) next
+        nm <- tryCatch(o@name, error = function(e) NA_character_)
+        if (is.na(nm) || !nzchar(nm)) next
+        if (nm %in% relax) next
+        if (.by_pin_forced(o, v$cols, years)) {
+          forced <- c(forced, nm); next
+        }
+        nms <- c(nms, nm)
+      }
+    }
+    if (!length(nms)) next
+    own <- .by_pin_claimed(scen, v$var, v$dim)
+    if (length(own)) {
+      claimed <- c(claimed, intersect(nms, own))
+      nms <- setdiff(nms, own)
+    }
+    if (!length(nms)) next
+    fs <- list(regions); names(fs) <- "region"
+    fs[[v$dim]] <- unique(nms)
+    terms[[length(terms) + 1L]] <- list(variable = v$var, for.sum = fs)
+    pinned <- c(pinned, unique(nms))
+  }
+  if (!length(terms)) return(scen)
+
+  args <- list(name = "byCapacityPin",
+               desc = "base-year capacity pin: nothing is built in an observed year",
+               eq = "<=",
+               for.each = data.frame(year = years),
+               rhs = 0, defVal = 0)
+  for (i in seq_along(terms)) args[[paste0("term", i)]] <- terms[[i]]
+  cns <- tryCatch(do.call(newConstraint, args), error = function(e) NULL)
+  if (is.null(cns)) {
+    warning("the base-year capacity pin could not be built; capacity in ",
+            paste(years, collapse = ", "), " is NOT pinned.", call. = FALSE)
+    return(scen)
+  }
+  if (isTRUE(verbose)) {
+    .interp_step(verbose, paste0(
+      "base-year pin: ", length(unique(pinned)), " object(s) in ",
+      paste(years, collapse = ", "),
+      if (length(forced)) paste0("; forced build kept on ",
+                                 paste(sort(unique(forced)), collapse = ", ")) else "",
+      if (length(claimed)) paste0("; left to a user constraint: ",
+                                  paste(sort(unique(claimed)), collapse = ", ")) else ""))
+  }
+  scen <- ob2mi(scen, cns, list(approxim = .constraint_approxim(scen)))
+  scen@misc$base_year$pin <- utils::modifyList(
+    pin, list(objects = sort(unique(pinned)), forced = sort(unique(forced)),
+              claimed = sort(unique(claimed))))
+  scen
 }

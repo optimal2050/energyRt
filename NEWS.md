@@ -714,6 +714,12 @@ continue. Upgrading from 0.50 is not a drop-in: see *Breaking changes*.
 
 ## Breaking changes
 
+* **The base-year capacity pin is a constraint, not a bound.** `base_year_capacity = "fixed"` wrote `ncap.up = 0` into the capacity tables, and that bound carries forward, so a pin meant for the observed years banned investment in every later year as well. It is now one constraint over the observed years, and nothing is written to the capacity tables.
+
+* A forced build in an observed year (`ncap.lo` / `ncap.fx`) is kept and the pin steps aside for it, per variant; it was deleted before.
+
+* A declared `ncap.up` in an observed year is left alone. The pin wrote a blank-key zero, which is the broader row and overrode any narrower ceiling.
+
 * `getData(class = )` on a `model` or `repository` selects objects. It reached the row filter before, which skips a column it cannot find, so it selected nothing and the call looked like it had worked.
 
 * **Ramp times are hours.** `rampup` and `rampdown` of `technology@af` were a fraction of the year and are now declared in hours: the time a technology needs to go from zero to full output, and back. Existing values must be multiplied by 8760 to keep their meaning.

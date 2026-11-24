@@ -284,13 +284,19 @@ test_that("a marked horizon with no source is solved WITH the projection", {
   expect_identical(s@misc$base_year$capacity, "fixed")
 
   # Those years are OBSERVED, so their total capacity is data, not a
-  # decision: the upward bound is pinned at every year up to the mark. That
-  # is what keeps a past year from building its way out of the fleet being
-  # calibrated -- the price of leaving history in the LP.
-  up <- s@model@data$byrepo@data$NEW@capacity
-  pinned <- as.integer(up$year[!is.na(up$ncap.up) & up$ncap.up == 0])
+  # decision: nothing is built in any year up to the mark. That is what keeps
+  # a past year from building its way out of the fleet being calibrated --
+  # the price of leaving history in the LP.
+  #
+  # The pin is a CONSTRAINT over those years, not `ncap.up = 0` in the
+  # capacity tables: a bound there is a series, and `pTechNewCap`'s upper
+  # bound carries forward, which turned the pin into a permanent ban.
+  pinned <- as.integer(s@misc$base_year$pin$years)
   expect_true(all(c(2020L, 2025L) %in% pinned))
   expect_false(any(c(2030L, 2040L) %in% pinned))
+  # and the capacity tables are untouched
+  up <- s@model@data$byrepo@data$NEW@capacity
+  expect_false(any(!is.na(up$ncap.up) & up$ncap.up == 0))
 })
 
 
@@ -520,61 +526,58 @@ test_that("a carried ledger is narrowed to the model's regions", {
   as.data.frame(energyRt:::get_lazy_data(m, slot = "data"))
 }
 
-test_that("the pin binds every variant, not the one its row names", {
+test_that("the pin covers every variant, not the one a row names", {
   mod <- .by_vin_model()
-
-  # untouched: the shipped row leaves the 2025 vintage free
-  bare <- suppressMessages(interpolate_model(
-    mod, name = "by_vin_bare", base_year_capacity = "free"))
-  mb <- .by_ncap_up_map(bare)
-  expect_false("TV_VIN2025" %in% mb$tech)
-
-  # pinned: every variant in the roster is bounded at the base year
   pin <- suppressMessages(interpolate_model(mod, name = "by_vin_pin"))
-  mp <- .by_ncap_up_map(pin)
-  at25 <- mp[as.integer(mp$year) == 2025L, ]
-  expect_true(all(c("TV_VIN2020", "TV_VIN2025") %in% at25$tech))
-
-  # and the bound is zero for both, not merely present
-  v <- as.data.frame(energyRt:::get_lazy_data(
-    pin@modInp@parameters[["pTechNewCap"]], slot = "data"))
-  v <- v[as.integer(v$year) == 2025L & v$type == "up", ]
-  expect_setequal(v$tech, c("TV_VIN2020", "TV_VIN2025"))
-  expect_true(all(v$value == 0))
+  # The constraint names the objects it sums, so a vintage-keyed row cannot
+  # leave its siblings free the way a vintage-keyed BOUND did.
+  expect_true(all(c("TV_VIN2020", "TV_VIN2025") %in%
+                    pin@misc$base_year$pin$objects))
 })
 
 
-test_that("the pin overrides a narrower bound that disagrees", {
+test_that("the pin leaves a narrower declared bound alone", {
   mod <- .by_vin_model()
-  # a specific row that would otherwise allow a build
+  # a declared ceiling that would otherwise allow a build
   cp <- mod@data$vrepo@data$TV@capacity
   cp$ncap.up <- 999
   mod@data$vrepo@data$TV@capacity <- cp
 
   pin <- suppressMessages(interpolate_model(mod, name = "by_vin_ovr"))
+  # The pin writes no bound, so the author's own ceiling survives -- the data
+  # route wrote a blank-key zero, which is the BROADER row and overrode it.
   v <- as.data.frame(energyRt:::get_lazy_data(
     pin@modInp@parameters[["pTechNewCap"]], slot = "data"))
   v <- v[as.integer(v$year) == 2025L & v$type == "up", ]
-  expect_true(all(v$value == 0))
+  expect_true(all(v$value == 999))
+  # and the object is still pinned, by the constraint
+  expect_true(any(grepl("^TV", pin@misc$base_year$pin$objects)))
 })
 
 
-test_that("the pin does not duplicate a key it already occupies", {
+test_that("a forced build in an observed year is kept, not deleted", {
   mod <- .by_vin_model()
-  # an all-NA-variant row already at the base year: every trade has one, and
-  # a second row on the same key stops interpolation outright
+  # `ncap.fx` at the base year is a calibration statement -- this much was
+  # built -- so the pin steps aside for it. The data route set it to NA.
   cp <- mod@data$vrepo@data$TV@capacity
-  blank <- cp[NA_integer_, , drop = FALSE][1, , drop = FALSE]
-  blank$vintage <- NA_character_; blank$year <- 2025L; blank$ncap.up <- 7
-  cp <- rbind(cp, blank); rownames(cp) <- NULL
+  # the fixture ships `ncap.up = 0` on this row; a forced build replaces it,
+  # and keeping both would be a contradiction the bounds check refuses
+  cp$ncap.up <- NA_real_
+  cp$ncap.fx <- 3
   mod@data$vrepo@data$TV@capacity <- cp
 
-  expect_no_error(
-    pin <- suppressMessages(interpolate_model(mod, name = "by_vin_dup")))
+  pin <- suppressMessages(interpolate_model(mod, name = "by_vin_force"))
+  p <- pin@misc$base_year$pin
+  # The pin runs on the EXPANDED variants, and the forced row is keyed to the
+  # 2020 vintage -- so that one is excused and its sibling stays pinned. A
+  # forced build on one vintage does not free the others.
+  expect_true("TV_VIN2020" %in% p$forced)
+  expect_false("TV_VIN2020" %in% p$objects)
+  expect_true("TV_VIN2025" %in% p$objects)
+  # the declaration reaches the LP
   v <- as.data.frame(energyRt:::get_lazy_data(
     pin@modInp@parameters[["pTechNewCap"]], slot = "data"))
-  v <- v[as.integer(v$year) == 2025L & v$type == "up", ]
-  expect_true(all(v$value == 0))
+  expect_true(any(v$value == 3))
 })
 
 

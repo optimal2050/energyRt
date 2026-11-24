@@ -836,19 +836,19 @@ interpolate_model <- function(object, name = NULL, ..., base = NULL,
         .obs <- as.integer(scen@settings@horizon@intervals$mid)
         .obs <- .obs[.obs <= .by_mark]
         object <- .by_freeze_retirement(object)
-        object <- .by_freeze_capacity(object, .by_mark,
-                                      relax = base_year_relax, years = .obs)
-        # the scenario's model must describe what was actually built
         .model_given <- .by_freeze_retirement(.model_given)
-        .model_given <- .by_freeze_capacity(.model_given, .by_mark,
-                                            relax = base_year_relax,
-                                            years = .obs)
         scen@model <- .model_given
+        # Capacity is pinned by a constraint built after the user constraints,
+        # not by writing `ncap.up = 0` into the tables: see
+        # `.by_pin_capacity()`. Recorded here because this is where the
+        # observed years are known.
+        .pin <- list(years = .obs, relax = base_year_relax)
       }
       scen@misc$base_year <- list(year = .by_mark, history = .hist,
                                   mode = "base",
                                   capacity = base_year_capacity,
-                                  relax = base_year_relax)
+                                  relax = base_year_relax,
+                                  pin = if (exists(".pin", inherits = FALSE)) .pin)
       if (isTRUE(verbose)) {
         .n <- attr(object, "n_capacity_frozen") %||% 0L
         .r <- attr(object, "capacity_relaxed") %||% character()
@@ -881,23 +881,21 @@ interpolate_model <- function(object, name = NULL, ..., base = NULL,
         # retirement left endogenous the LP can still shrink an observed
         # fleet, which is the same error in the other direction.
         object <- .by_freeze_retirement(object)
-        object <- .by_freeze_capacity(object, .by_mark,
-                                      relax = base_year_relax, years = .obs)
         # the scenario's model must describe what was actually built, the way
         # the carry path rewrites it -- otherwise `scen@model` says the past
         # is free while the LP says it is pinned
         .model_given <- .by_freeze_retirement(.model_given)
-        .model_given <- .by_freeze_capacity(.model_given, .by_mark,
-                                            relax = base_year_relax,
-                                            years = .obs)
         scen@model <- .model_given
+        # Capacity is pinned by `.by_pin_capacity()`, after the user
+        # constraints; only the years and the relax list are decided here.
+        .pin <- list(years = .obs, relax = base_year_relax)
         if (isTRUE(verbose)) {
-          .n <- attr(object, "n_capacity_frozen") %||% 0L
-          .r <- attr(object, "capacity_relaxed") %||% character()
-          .say("base year ", .by_mark, ": solved WITH the projection; total ",
-               "capacity pinned at stock for ", .n, " process(es)",
-               if (length(.r)) paste0("; left free: ",
-                                      paste(.r, collapse = ", ")) else "",
+          .say("base year ", .by_mark, ": solved WITH the projection; ",
+               "retirement pinned, and nothing is built in ",
+               paste(.obs, collapse = ", "),
+               if (length(base_year_relax)) {
+                 paste0("; left free: ", paste(base_year_relax, collapse = ", "))
+               } else "",
                ". Pass `base_year_scenario =` to solve it separately instead.")
         }
       } else if (isTRUE(verbose)) {
@@ -909,7 +907,8 @@ interpolate_model <- function(object, name = NULL, ..., base = NULL,
       scen@misc$base_year <- list(year = .by_mark, history = integer(),
                                   mode = "together",
                                   capacity = base_year_capacity,
-                                  relax = base_year_relax)
+                                  relax = base_year_relax,
+                                  pin = if (exists(".pin", inherits = FALSE)) .pin)
       .by_src <- NULL
     } else {
     # PROJECTION: the base year was optimised elsewhere, or not at all.
@@ -1527,6 +1526,14 @@ interpolate_model <- function(object, name = NULL, ..., base = NULL,
   #   exist. Must run BEFORE the cost_agg recipe: mvTotalUserCosts is built
   #   from the mCosts* maps this step creates. See ob2mi("constraint"/"costs").
   scen <- .interp_user_constraints(scen, verbose)
+
+  #============================================================================#
+  # Base-year capacity pin ####
+  #   AFTER the user constraints, deliberately: the pin reads them, so an
+  #   object its author already governs through a new-capacity variable is
+  #   left to that constraint instead of being pinned twice. See
+  #   `.by_pin_capacity()` for why the pin is a constraint and not a bound.
+  scen <- .by_pin_capacity(scen, verbose)
 
   #============================================================================#
   # Prune parameters ####
