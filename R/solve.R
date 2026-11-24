@@ -357,6 +357,16 @@ get_tmp_dir <- function(scen = NULL, arg = NULL) {
       scen <- apply_fold_artificial(scen, backends = .blk_w)
     }
     dir.create(arg$solver.dir, recursive = TRUE, showWarnings = FALSE)
+    # `round = TRUE` strips values too small to be meant; `round = <digits>`
+    # also rounds. Applied to the scenario the writers are about to read, so a
+    # model already built can be cleaned without rebuilding it. Off by default:
+    # it changes values, and `validate_scenario_parameters()` reports what it
+    # finds rather than editing silently.
+    if (!is_empty(arg$round) && !identical(arg$round, FALSE)) {
+      scen <- round_scenario(
+        scen, digits = if (is.numeric(arg$round)) arg$round else NULL,
+        verbose = arg$verbose)
+    }
     # The write step narrates like every other step: a banner naming what it
     # resolved, then one stage line. The two `cat()`s this replaces printed
     # "Writing files: " WITHOUT a newline, so a backend's own output landed

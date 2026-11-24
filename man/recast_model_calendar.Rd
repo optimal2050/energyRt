@@ -83,6 +83,7 @@ head(dem@demand)
 \seealso{
 Other interpolation:
 \code{\link[=interpolate_model]{interpolate_model()}},
+\code{\link[=round_scenario]{round_scenario()}},
 \code{\link[=subset_model_regions]{subset_model_regions()}}
 }
 \concept{interpolation}

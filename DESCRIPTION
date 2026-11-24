@@ -1,8 +1,8 @@
 Package: energyRt
 Type: Package
 Title: Energy Systems Modeling Toolbox
-Version: 0.91.5.9011
-Date: 2026-11-23
+Version: 0.91.5.9012
+Date: 2026-11-24
 Authors@R: 
   c(person(given = "Oleg", 
           family = "Lugovoy", 
@@ -161,6 +161,7 @@ Collate:
     'report_cache.R'
     'report_elements.R'
     'report_helpers.R'
+    'round.R'
     'run_state.R'
     'save-objects.R'
     'save-params.R'

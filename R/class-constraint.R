@@ -315,10 +315,13 @@ setClass("summand",
 #' @param rhs a numeric value, list or data frame with sets and numeric values for each constraint.
 #' A single value (a number, a one-element list or a one-cell data frame) is
 #' the right-hand side of every row: it replaces `defVal`.
-#' Note: zero values will be replaced with `replace_zerros` to avoid dropping them by the interpolation algorithms.
+#' Zeros are kept: the constraint's parameters interpolate with every row
+#' explicit, so a zero right-hand side reaches the solver as `0`.
 #' @param defVal `r get_slot_doc("constraint", "defVal")`
 #' @param interpolation `r get_slot_doc("constraint", "interpolation")`
-#' @param replace_zerros numeric value to replace zero values in `rhs` and `defVal`. Default is `1e-20`.
+#' @param replace_zerros deprecated, `NULL`. Zeros no longer need replacing;
+#'   a value here substitutes it in `rhs` and in a zero `defVal` as before,
+#'   which also becomes the written parameter's default.
 #'
 #' @return Object of class `constraint`.
 #' @family class constraint policy
@@ -346,7 +349,7 @@ newConstraint <- function(
     rhs = data.frame(),
     defVal = NULL,
     interpolation = "inter",
-    replace_zerros = 1e-20
+    replace_zerros = NULL
     ) {
   obj <- new("constraint")
   if (length(eq) != 1 || !(eq %in% levels(obj@eq))) {
@@ -398,11 +401,25 @@ newConstraint <- function(
     }
     rhs <- as.data.frame(rhs, stringsAsFactors = FALSE)
   }
-  if (!is.null(replace_zerros) && any(rhs$rhs == 0)) {
-    rhs[rhs == 0] <- replace_zerros
-  }
-  if (!is.null(replace_zerros) && !is.na(defVal) && defVal == 0) {
-    defVal <- replace_zerros
+  # Zeros survive interpolation on their own: the constraint's own parameters
+  # interpolate with `all.val = TRUE`, so every `for.each` row keeps an
+  # explicit value whatever the default is (see `.getSetEquation()`). Passing
+  # `replace_zerros` still works and still substitutes, for a caller who needs
+  # the old numbers to compare against.
+  if (!is.null(replace_zerros)) {
+    # No `{}` in this message: `.en_deprecate_once()` hands it to `cli_warn()`,
+    # which interpolates braces in ITS OWN frame, where `replace_zerros` does
+    # not exist. The value is pasted in instead.
+    .en_deprecate_once("newConstraint=replace_zerros", paste0(
+      "`newConstraint(replace_zerros = )` is no longer needed and will be ",
+      "removed: zeros in `rhs` and a zero `defVal` are kept through ",
+      "interpolation. It substitutes ", format(replace_zerros), " as before, ",
+      "which also becomes the written parameter's DEFAULT -- so every row of ",
+      "the constraint reads that value rather than 0. Drop the argument."))
+    # `rhs[rhs == 0] <- x` assigned over the WHOLE table: a zero in any other
+    # column was replaced too, the fold's `0` year wildcard among them.
+    if (!is.null(rhs$rhs)) rhs$rhs[!is.na(rhs$rhs) & rhs$rhs == 0] <- replace_zerros
+    if (!is.na(defVal) && defVal == 0) defVal <- replace_zerros
   }
   # TYPE vs SET
   obj@rhs <- rhs
@@ -1243,7 +1260,21 @@ addSummand <- function(
       interpolation = stm@interpolation,
       colName = "rhs"
     )
-    yy <- .interp_numpar(stm@rhs, "rhs", xx, approxim2)
+    # `all.val = TRUE`: every `for.each` row keeps an explicit right-hand side.
+    #
+    # The generic drop removes rows equal to the parameter's default, which is
+    # value-neutral for an ordinary parameter -- the writers emit a `default`
+    # clause and the solver substitutes the same number. A constraint's rhs is
+    # the one parameter where that is not enough: with `defVal = 0` and a table
+    # of zeros EVERY row drops, `.interp_numpar()` returns NULL, and the
+    # `ncol(yy)` test below stops with "argument is of length zero".
+    #
+    # This is also what `newConstraint(replace_zerros = 1e-20)` was doing by
+    # accident: a non-zero finite default sets `all.val` inside
+    # `.interp_numpar()` (R/interpolation-support.R:389), so replacing the
+    # zeros kept the rows -- at the price of `default 1e-20` in the written
+    # model, on every row of the constraint, not just the declared zeros.
+    yy <- .interp_numpar(stm@rhs, "rhs", xx, approxim2, all.val = TRUE)
     n1 <- colnames(yy)[colnames(yy) != "value"]
     if (ncol(yy) == 1) {
       stopifnot(names(yy) == "value")
@@ -1360,8 +1391,10 @@ addSummand <- function(
         defVal = stm@lhs[[i]]@defVal,
         interpolation = stm@interpolation
       )
+      # as for the rhs above: a coefficient table of zeros must not collapse
       prec@parameters[[xx@name]] <-
-        .dat2par(xx, .interp_numpar(stm@lhs[[i]]@mult, "value", xx, approxim2))
+        .dat2par(xx, .interp_numpar(stm@lhs[[i]]@mult, "value", xx, approxim2,
+                                    all.val = TRUE))
       if (any(lhs.set2$lead.year) || any(lhs.set2$lag.year)) {
         yy <- .add_dropped_zeros(prec, xx@name)
         nn <- approxim$mileStoneForGrowth[as.character(yy$year)]

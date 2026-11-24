@@ -181,7 +181,10 @@ NULL
 .by_solve_args <- function() {
   c("solver.dir", "transient", "tmp.dir", "tmp.del", "force", "read.solution",
     "wait", "verbose", "echo", "run", "run.conflict", "n.threads", "invisible",
-    "show.output.on.console", "open.folder")
+    "show.output.on.console", "open.folder",
+    # a write-stage argument: without it here, `solve_model(round = )` is
+    # routed to `interpolate_model()`, which has no such argument
+    "round")
 }
 
 

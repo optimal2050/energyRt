@@ -522,14 +522,28 @@ audit_coefficients <- function(x, solver.dir = NULL, ratio = 1e6,
   decades$decade <- as.integer(as.character(decades$decade))
   names(decades)[2] <- "n"
 
+  # The right-hand side, which this used to skip: a tiny |rhs| is invisible in
+  # the coefficients and is exactly what `replace_zerros` left behind.
+  tol <- .tiny_value_tol()
+  rh <- m$rhs %||% data.frame(row = character(), value = numeric())
+  rhs <- NULL
+  if (nrow(rh)) {
+    rh$abs <- abs(rh$value)
+    rhs <- data.frame(n = nrow(rh), min_abs = min(rh$abs), max_abs = max(rh$abs),
+                      n_tiny = sum(rh$abs < tol))
+    rhs$tiny_rows <- paste(utils::head(rh$row[rh$abs < tol], 6), collapse = ", ")
+  }
+
   summary <- data.frame(
     rows = nrow(m$rows), cols = length(unique(e$col)), nnz = nrow(e),
     min_abs = min(e$abs), max_abs = max(e$abs),
     ratio_global = max(e$abs) / min(e$abs),
-    rows_wide = sum(by_row$ratio > ratio), ratio_threshold = ratio)
+    rows_wide = sum(by_row$ratio > ratio), ratio_threshold = ratio,
+    n_tiny = sum(e$abs < tol) + (if (is.null(rhs)) 0L else rhs$n_tiny),
+    tiny_threshold = tol)
 
   structure(list(summary = summary, families = families,
-                 variables = variables, decades = decades,
+                 variables = variables, decades = decades, rhs = rhs,
                  entries = if (isTRUE(keep)) e[, c("row", "col", "value")] else NULL,
                  source = mps),
             class = "coefficient_audit")
@@ -547,6 +561,17 @@ print.coefficient_audit <- function(x, n = 12L, ...) {
               s$ratio_threshold))
   cat("  per decade:",
       paste0("1e", x$decades$decade, ":", x$decades$n, collapse = "  "), "\n")
+  if (!is.null(x$rhs)) {
+    cat(sprintf("  rhs: %s entr%s, |rhs| in [%.3g, %.3g]\n",
+                format(x$rhs$n, big.mark = ","),
+                if (x$rhs$n == 1) "y" else "ies",
+                x$rhs$min_abs, x$rhs$max_abs))
+  }
+  if (s$n_tiny > 0) {
+    cat(sprintf(paste0("  %d value(s) below %.0e: too small to be meant -- ",
+                       "round(scenario) clears them\n"),
+                s$n_tiny, s$tiny_threshold))
+  }
   cat(sprintf("  equation families by widest row (top %d):\n", n))
   f <- utils::head(x$families, n)
   for (i in seq_len(nrow(f))) {
@@ -576,9 +601,14 @@ print.coefficient_audit <- function(x, n = 12L, ...) {
   out
 }
 
-# Free-MPS reader: ROWS (type, name) and the COLUMNS non-zeros (row, col,
-# value). RHS / RANGES / BOUNDS are not coefficients and are skipped. A
-# COLUMNS line carries one or two (row, value) pairs; MARKER lines none.
+# Free-MPS reader: ROWS (type, name), the COLUMNS non-zeros (row, col, value)
+# and the RHS entries (row, value). A COLUMNS or RHS line carries one or two
+# (row, value) pairs; MARKER lines none. RANGES / BOUNDS are still skipped.
+#
+# The RHS is read because a value too small to be meant shows up there and
+# nowhere else: `newConstraint(replace_zerros = 1e-20)` put 1e-20 into every
+# zero right-hand side, and an audit of the coefficients alone -- which is
+# what this was -- reported nothing at all.
 .read_free_mps <- function(path) {
   ln <- readLines(path, warn = FALSE)
   ln <- ln[!grepl("^[*]", ln) & nzchar(trimws(ln))]
@@ -604,5 +634,19 @@ print.coefficient_audit <- function(x, n = 12L, ...) {
   entries <- data.frame(row = c(r1, r2), col = c(col, col[two]),
                         value = c(v1, v2), stringsAsFactors = FALSE)
   entries <- entries[entries$value != 0, , drop = FALSE]
-  list(rows = rows, entries = entries)
+  # the same shape, one section along: `<RHSNAME> <row> <value> [<row> <value>]`
+  rhs_ln <- ln[sec_of == "RHS" & !hdr]
+  rhs <- data.frame(row = character(), value = numeric(),
+                    stringsAsFactors = FALSE)
+  if (length(rhs_ln)) {
+    rk <- strsplit(trimws(rhs_ln), "[[:space:]]+")
+    rn <- lengths(rk)
+    rhs <- data.frame(
+      row = c(vapply(rk, `[`, "", 2L), vapply(rk[rn >= 5L], `[`, "", 4L)),
+      value = as.numeric(c(vapply(rk, `[`, "", 3L),
+                           vapply(rk[rn >= 5L], `[`, "", 5L))),
+      stringsAsFactors = FALSE)
+    rhs <- rhs[!is.na(rhs$value) & rhs$value != 0, , drop = FALSE]
+  }
+  list(rows = rows, entries = entries, rhs = rhs)
 }

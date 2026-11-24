@@ -13,7 +13,7 @@ newConstraint(
   rhs = data.frame(),
   defVal = NULL,
   interpolation = "inter",
-  replace_zerros = 1e-20
+  replace_zerros = NULL
 )
 }
 \arguments{
@@ -40,13 +40,16 @@ as linear terms of mulipliers and variables.
 \item{rhs}{a numeric value, list or data frame with sets and numeric values for each constraint.
 A single value (a number, a one-element list or a one-cell data frame) is
 the right-hand side of every row: it replaces \code{defVal}.
-Note: zero values will be replaced with \code{replace_zerros} to avoid dropping them by the interpolation algorithms.}
+Zeros are kept: the constraint's parameters interpolate with every row
+explicit, so a zero right-hand side reaches the solver as \code{0}.}
 
 \item{defVal}{numeric. The default value for the rhs. It is recommended to set the default value for the rhs of every constraint to avoid unexpected behavior. If not specified, the default value is 0, and the warning is issued.}
 
 \item{interpolation}{character. Interpolation rule for the constraint. Recognized values, any combination of "back", "inter", "forth", e.g., "back.inter" or "forth.inter", indicating the direction of interpolation. The default value is "inter", meaning that the interpolation is done for years between the specified values. The "back" and "forth" values induce backward and forward interpolation of the \code{rhs} values, respectively.}
 
-\item{replace_zerros}{numeric value to replace zero values in \code{rhs} and \code{defVal}. Default is \code{1e-20}.}
+\item{replace_zerros}{deprecated, \code{NULL}. Zeros no longer need replacing;
+a value here substitutes it in \code{rhs} and in a zero \code{defVal} as before,
+which also becomes the written parameter's default.}
 }
 \value{
 Object of class \code{constraint}.

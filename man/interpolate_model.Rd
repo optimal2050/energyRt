@@ -301,6 +301,7 @@ model_size(interpolate_model(mod, name = "FOLDED", fold = TRUE))
 
 Other interpolation:
 \code{\link[=recast_model_calendar]{recast_model_calendar()}},
+\code{\link[=round_scenario]{round_scenario()}},
 \code{\link[=subset_model_regions]{subset_model_regions()}}
 }
 \concept{interpolation}

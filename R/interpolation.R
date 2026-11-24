@@ -3184,6 +3184,44 @@ validate_scenario_parameters <- function(object, fold = TRUE,
             severity = "structural")
       }
     }
+
+    # A value too small to be meant. `newConstraint(replace_zerros = 1e-20)`
+    # put one in every zero right-hand side, and nothing reported it: a tiny
+    # RIGHT-HAND SIDE is not a matrix coefficient, so `audit_coefficients()`
+    # skips it by design, and no other check looks at magnitudes.
+    #
+    # Advisory, not structural: a real coefficient can legitimately be small
+    # (a trace emission factor, a unit conversion), so this says what it found
+    # and leaves the build alone. `tol` is well below anything an energy model
+    # means -- `1e-12` of a GW or a Mt is not a quantity.
+    for (vc in intersect(val_cols, colnames(d))) {
+      v <- suppressWarnings(as.numeric(d[[vc]]))
+      tiny <- which(!is.na(v) & v != 0 & abs(v) < .tiny_value_tol())
+      if (length(tiny)) {
+        sm <- v[tiny][which.min(abs(v[tiny]))]
+        add(pn, "tiny_value",
+            paste0(length(tiny), " non-zero value(s) below ",
+                   format(.tiny_value_tol()), " (smallest ", format(sm, digits = 3),
+                   "); round(scenario) or write_model(round = TRUE) clears them"))
+      }
+    }
+  }
+
+  # A constraint with no `rhs` table carries its `defVal` as a LITERAL in the
+  # compiled equation and creates no `pCnsRhs*` parameter, so the scan above
+  # cannot see it. That is the shape the shipped TOPIA `GREEN_H2` lever uses,
+  # and it is where `newConstraint(replace_zerros = 1e-20)` is still visible in
+  # a model built before the default changed.
+  for (cn in names(object@modInp@user_constraints)) {
+    eqt <- object@modInp@user_constraints[[cn]]$equation
+    if (is.null(eqt) || !nzchar(eqt)) next
+    lit <- .tiny_literal_spans(eqt, .tiny_value_tol())
+    if (is.null(lit)) next
+    add(cn, "tiny_value",
+        paste0(length(lit$start), " literal(s) below ",
+               format(.tiny_value_tol()), " in the constraint equation (",
+               paste(utils::head(unique(lit$text), 3), collapse = ", "),
+               "); round(scenario) or write_model(round = TRUE) clears them"))
   }
 
   # Map <-> parameter coverage checks.
