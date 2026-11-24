@@ -191,9 +191,10 @@ findData <- function(object,
 #'   dimensions without parsing the variant names. These are TECHNOLOGY
 #'   variants — unrelated to the own-problem run variants under `runs/`, which
 #'   are selected by switching the scenario with [read_solution()].
-#'   Has no effect when the model
-#'   has no variants, so the returned shape is unchanged for such models. Set
-#'   `FALSE` to suppress the columns.
+#'   A column that says nothing about the rows returned is dropped, so a query
+#'   whose processes are not variants keeps its shape instead of carrying
+#'   all-`NA` columns; `class` comes along the same way. Has no effect when the
+#'   model has no variants. Set `FALSE` to skip the join altogether.
 #' @param drop.zeros logical, should rows containing zero values be filtered out.
 #' @param asTibble logical, if the data.frames should be converted into tibbles.
 #' @param newNames renaming sets, named character vector or list with new names as values, and old names as names - the input parameter to renameSets function. The operation is performed before merging the data (merge parameter).
@@ -1163,10 +1164,23 @@ getData.default <- function(object, ...) {
   if (length(col) == 0L) return(x)
   col <- col[1]
   if (any(c("base", "vintage", "cluster") %in% names(x))) return(x)
+  prov <- c("class", "base", "vintage", "cluster")
   tv <- tv |>
-    select(all_of(c("name", "class", "base", "vintage", "cluster"))) |>
+    select(all_of(c("name", prov))) |>
     rename("{col}" := "name")
-  left_join(x, tv, by = col)
+  out <- left_join(x, tv, by = col)
+  # A model's having variants does not mean these ROWS do: a query about an
+  # import or a plain technology matches nothing, and four all-NA columns say
+  # only that. Dropped together and only when NOTHING matched -- once one row
+  # is a variant the NAs are informative (a non-variant process reads NA
+  # beside its variant siblings), and a dimension the variants do not use is
+  # legitimately empty: a clustered technology with no vintage labels has an
+  # all-NA `vintage` and is still a variant.
+  if (all(vapply(prov, function(k)
+    !(k %in% names(out)) || all(is.na(out[[k]])), logical(1)))) {
+    out <- out[, setdiff(names(out), prov), drop = FALSE]
+  }
+  out
 }
 
 .aggregate_timeframe_df <- function(df, calendar, target_rank,

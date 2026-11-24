@@ -4,12 +4,17 @@
 \alias{mm_run}
 \title{Solve a written matrix in its own process}
 \usage{
-mm_run(dir = ".", verbose = TRUE)
+mm_run(dir = ".", verbose = TRUE, stream = TRUE)
 }
 \arguments{
 \item{dir}{the run directory, holding \code{model.mps} and \code{solve.yml}.}
 
-\item{verbose}{print the solver's progress and the decode.}
+\item{verbose}{print the stages and the solver's progress.}
+
+\item{stream}{solve in a process of its own and print the solver's log as it
+is written, which is the only live view of a HiGHS solve -- the \code{highs}
+package surfaces none of the solver's own output. \code{FALSE} solves in this
+process, leaving the log to be read afterwards (or followed by hand).}
 }
 \value{
 the solver's status, invisibly.

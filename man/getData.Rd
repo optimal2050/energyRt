@@ -343,9 +343,10 @@ vintaged / clustered technology can be grouped or rolled up by those
 dimensions without parsing the variant names. These are TECHNOLOGY
 variants — unrelated to the own-problem run variants under \verb{runs/}, which
 are selected by switching the scenario with \code{\link[=read_solution]{read_solution()}}.
-Has no effect when the model
-has no variants, so the returned shape is unchanged for such models. Set
-\code{FALSE} to suppress the columns.}
+A column that says nothing about the rows returned is dropped, so a query
+whose processes are not variants keeps its shape instead of carrying
+all-\code{NA} columns; \code{class} comes along the same way. Has no effect when the
+model has no variants. Set \code{FALSE} to skip the join altogether.}
 
 \item{run}{character, one or more runs to read (\code{"<solve>"} or
 \code{"<variant>/<solve>"}), or \code{"all"} for every run of each scenario. The

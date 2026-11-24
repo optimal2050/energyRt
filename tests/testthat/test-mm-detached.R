@@ -264,3 +264,48 @@ test_that("a solver-owned pid makes a detached run testable", {
   expect_identical(rec$pid_owner, "solver")
   expect_identical(rec$pid, Sys.getpid())
 })
+
+# -----------------------------------------------------------------------------
+# Streaming the solver's log
+# -----------------------------------------------------------------------------
+# HiGHS logs from C++ and the `highs` package surfaces none of it, so an
+# in-process solve shows nothing until it ends. `stream = TRUE` solves in a
+# child and prints the log as HiGHS writes it.
+
+test_that("stream = TRUE prints the solver's log and reaches the same answer", {
+  skip_if_not_installed("multimod")
+  skip_if_not_installed("ps")
+  k <- md_scen("st")
+  on.exit(options(k$opts), add = TRUE)
+  sc <- suppressWarnings(suppressMessages(
+    write_model(k$scen, solver = solver_options$mm_highs, run = "st")))
+  d <- md_rundir(k$prj, "st")
+
+  out <- utils::capture.output(suppressMessages(mm_run(d, verbose = TRUE)))
+  txt <- paste(out, collapse = "\n")
+  # HiGHS' own log, which only the child could have produced
+  expect_match(txt, "Presolv")
+  expect_match(txt, "Model status")
+  # and the staged frame around it
+  expect_match(txt, "Starting highs")
+  expect_match(txt, "Solved: Optimal")
+  expect_match(txt, "Decoded")
+
+  got <- suppressWarnings(suppressMessages(read_solution(sc, run = "st")))
+  expect_true(is.finite(as.numeric(getData(got, "vObjective", merge = TRUE)$value)))
+})
+
+test_that("stream = FALSE solves in this process", {
+  skip_if_not_installed("multimod")
+  k <- md_scen("ns")
+  on.exit(options(k$opts), add = TRUE)
+  suppressWarnings(suppressMessages(
+    write_model(k$scen, solver = solver_options$mm_highs, run = "ns")))
+  d <- md_rundir(k$prj, "ns")
+  st <- suppressMessages(mm_run(d, verbose = FALSE, stream = FALSE))
+  expect_match(st, "ptimal", ignore.case = TRUE)
+  # no child, so no result handoff was needed
+  expect_false(file.exists(file.path(d, "solve_result.rds")))
+  # the log is still written, to be read afterwards
+  expect_true(file.exists(file.path(d, "solver.log")))
+})

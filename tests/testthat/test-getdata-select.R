@@ -136,3 +136,38 @@ test_that("get_process_comm(return_list = FALSE) returns a two-column frame", {
   expect_true(all(c("ECOA") %in% df$process))
   expect_setequal(df$comm[df$process == "ECOA"], c("COA", "ELC"))
 })
+
+# -----------------------------------------------------------------------------
+# Variant provenance columns
+# -----------------------------------------------------------------------------
+# `variants = TRUE` joins `class`/`base`/`vintage`/`cluster` onto the result.
+# A model with variants used to put all four on EVERY result, so a query about
+# an import carried four all-NA columns. They are dropped together, and only
+# when nothing matched: once one row is a variant the NAs are informative, and
+# a dimension the variants do not use (a clustered technology with no vintage
+# labels) is legitimately empty.
+
+test_that("provenance columns are dropped only when nothing matched", {
+  prov <- c("class", "base", "vintage", "cluster")
+  tv <- data.frame(name = c("EWIN_CLa", "EWIN_CLb"), class = "technology",
+                   base = "EWIN", vintage = NA_character_,
+                   cluster = c("a", "b"), stringsAsFactors = FALSE)
+
+  # nothing matched -> all four go
+  x <- data.frame(imp = c("UNSERVED", "UNSERVED"), value = c(1, 2),
+                  stringsAsFactors = FALSE)
+  # the join keys on a process dimension; `imp` is one
+  out <- .attach_variants(x, tv)
+  expect_false(any(prov %in% names(out)))
+  expect_identical(names(out), names(x))
+
+  # one row matched -> all four stay, and the non-variant row reads NA
+  y <- data.frame(tech = c("EWIN_CLa", "ECOA"), value = c(1, 2),
+                  stringsAsFactors = FALSE)
+  out <- .attach_variants(y, tv)
+  expect_true(all(prov %in% names(out)))
+  expect_identical(out$base, c("EWIN", NA_character_))
+  # `vintage` is empty because these variants are clustered, not vintaged --
+  # that is not a reason to drop the set
+  expect_true(all(is.na(out$vintage)))
+})

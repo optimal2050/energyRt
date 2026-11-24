@@ -43,6 +43,8 @@ continue. Upgrading from 0.50 is not a drop-in: see *Breaking changes*.
 
 * `merge = TRUE` keeps `cluster` and `vintage` as index columns.
 
+* The variant provenance columns (`class`, `base`, `vintage`, `cluster`) are dropped when no row returned is a variant, so a query about an import no longer carries four all-`NA` columns. They stay as soon as one row matches, where the `NA`s say which processes are not variants.
+
 * `apply_to_scenario_data()` accepts a `model` or `repository`, so the `get_process_*()` accessors work on declarations.
 
 * `get_process_comm(return_list = FALSE)` returns the two-column frame it documents.

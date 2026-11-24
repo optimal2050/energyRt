@@ -99,14 +99,18 @@
 #' one that wrote the matrix.
 #'
 #' @param dir the run directory, holding `model.mps` and `solve.yml`.
-#' @param verbose print the solver's progress and the decode.
+#' @param verbose print the stages and the solver's progress.
+#' @param stream solve in a process of its own and print the solver's log as it
+#'   is written, which is the only live view of a HiGHS solve -- the `highs`
+#'   package surfaces none of the solver's own output. `FALSE` solves in this
+#'   process, leaving the log to be read afterwards (or followed by hand).
 #'
 #' @returns the solver's status, invisibly.
 #' @seealso [write_model()] to produce the directory, [read_solution()] to
 #'   collect it.
 #' @family solving
 #' @export
-mm_run <- function(dir = ".", verbose = TRUE) {
+mm_run <- function(dir = ".", verbose = TRUE, stream = TRUE) {
   .need_multimod("mm_run()")
   dir <- normalizePath(dir, winslash = "/", mustWork = TRUE)
   spec <- fp(dir, "solve.yml")
@@ -120,20 +124,54 @@ mm_run <- function(dir = ".", verbose = TRUE) {
   # the run unverifiable and blocked.
   .run_record_own(dir)
   mps <- fp(dir, "model.mps")
+  rule <- function() .cat(paste0(strrep("=", 70), "\n"))
+  if (isTRUE(verbose)) {
+    rule()
+    .cat(paste0("energyRt ", utils::packageVersion("energyRt"),
+                " | mm_run | ", a$solver, " (", a$where, ")\n"))
+    .cat(paste0(dir, "\n"))
+    rule()
+  }
   if (!file.exists(mps) && file.exists(paste0(mps, ".gz"))) {
     mps <- paste0(mps, ".gz")
   }
   if (!file.exists(mps)) {
     stop("mm_run(): no 'model.mps' in ", dir, ".", call. = FALSE)
   }
-  r <- multimod::solve_mps(mps, sol_file = fp(dir, "model.sol"),
-                           control = .mm_log_default(a$control %||% list(),
-                                                     dir, a$solver),
-                           require_optimal = FALSE, verbose = isTRUE(verbose),
-                           solver = a$solver, where = a$where)
+  ctl <- .mm_log_default(a$control %||% list(), dir, a$solver)
   if (isTRUE(verbose)) {
-    .cat(paste0("  ", a$solver, " (", a$where, "): ", r$status_message,
-                ", objective ", format(r$objective, digits = 10), "\n"))
+    .cat(paste0("Starting ", a$solver, " on ", basename(mps), " ...\n"))
+    # HiGHS logs from C++ and the `highs` package does not surface it, so the
+    # only live view of a long solve is the file it writes.
+    if (!is.null(ctl$log_file)) {
+      .cat(paste0("  progress: ", ctl$log_file, "  (tail -f to follow)\n"))
+    }
+  }
+  t0 <- Sys.time()
+  # Streamed when there is a log to stream and someone to read it; otherwise
+  # solved here. multimod reports the same verdict through `message()`, which
+  # is suppressed -- its engines send the solver's own output through `cat()`.
+  r <- NULL
+  if (isTRUE(stream) && isTRUE(verbose) && !is.null(ctl$log_file)) {
+    r <- .mm_solve_streamed(dir, ctl$log_file)
+  }
+  if (is.null(r)) {
+    r <- suppressMessages(
+      multimod::solve_mps(mps, sol_file = fp(dir, "model.sol"), control = ctl,
+                          require_optimal = FALSE, verbose = isTRUE(verbose),
+                          solver = a$solver, where = a$where))
+  }
+  if (!is.null(r$error)) {
+    stop("mm_run(): the solve failed -- ", r$error, call. = FALSE)
+  }
+  if (isTRUE(verbose)) {
+    rule()
+    .cat(paste0("Solved: ", r$status_message, ", objective ",
+                format(r$objective, digits = 10), " in ",
+                round(as.numeric(difftime(Sys.time(), t0, units = "secs")), 1),
+                " s\n"))
+    .cat(paste0("  solution: ", r$sol_file, "\n"))
+    rule()
   }
   # A verdict with no values -- infeasible, unbounded -- is an answer, and the
   # solution file then carries a status and no primal section, which the
@@ -144,8 +182,15 @@ mm_run <- function(dir = ".", verbose = TRUE) {
                         solver = if (identical(a$solver, "cuopt")) "cuopt" else
                           "highs",
                         verbose = isTRUE(verbose))
+    if (isTRUE(verbose)) {
+      .cat(paste0("Decoded ",
+                  length(list.files(fp(dir, "output"), pattern = "[.]arrow$")),
+                  " variables into output/\n"))
+      rule()
+    }
   } else if (isTRUE(verbose)) {
-    .cat(paste0("  no solution to decode (", r$status_message, ")\n"))
+    .cat(paste0("No solution to decode (", r$status_message, ")\n"))
+    rule()
   }
   # The parent returned while this was running, so it cannot close the record:
   # left open, the run reads as `running` for ever and carries no objective.
@@ -166,26 +211,101 @@ mm_run <- function(dir = ".", verbose = TRUE) {
   control
 }
 
-# The driver written beside the matrix. It must load the SAME energyRt the
-# session is running, or a detached solve silently uses whatever is installed:
-# an installed package has a `Meta/` directory, a source tree loaded with
-# `load_all()` does not.
+# How a fresh process loads the SAME energyRt this session is running. Without
+# it a child silently uses whatever is installed: an installed package has a
+# `Meta/` directory, a source tree loaded with `load_all()` does not.
 #' @noRd
-.mm_driver_lines <- function() {
+.mm_load_line <- function() {
   path <- tryCatch(getNamespaceInfo("energyRt", "path"),
                    error = function(e) NULL)
   dev <- !is.null(path) && file.exists(fp(path, "DESCRIPTION")) &&
     !dir.exists(fp(path, "Meta"))
+  if (dev) {
+    paste0("suppressMessages(pkgload::load_all(\"", path, "\", quiet = TRUE))")
+  } else {
+    "library(energyRt, warn.conflicts = FALSE)"
+  }
+}
+
+# The driver written beside the matrix.
+#' @noRd
+.mm_driver_lines <- function() {
   c("# Written by energyRt: solves this directory's matrix and decodes it",
     "# into output/. Run by hand with:  Rscript --vanilla solve.R",
-    if (dev) {
-      paste0("suppressMessages(pkgload::load_all(\"", path,
-             "\", quiet = TRUE))")
-    } else {
-      "library(energyRt, warn.conflicts = FALSE)"
-    },
+    .mm_load_line(),
     "energyRt::mm_run(\".\", verbose = TRUE)")
 }
+
+# The solve alone, for a process whose only job is to solve: the result goes to
+# a file so the caller can read it without capturing the child's output, and
+# the pid goes to another so the caller can tell a dead child from a slow one.
+#' @noRd
+.mm_solve_only <- function(dir) {
+  a <- yaml::read_yaml(fp(dir, "solve.yml"))
+  writeLines(as.character(Sys.getpid()), fp(dir, "solve.pid"))
+  mps <- fp(dir, "model.mps")
+  if (!file.exists(mps) && file.exists(paste0(mps, ".gz"))) {
+    mps <- paste0(mps, ".gz")
+  }
+  r <- tryCatch(
+    suppressMessages(multimod::solve_mps(
+      mps, sol_file = fp(dir, "model.sol"),
+      control = .mm_log_default(a$control %||% list(), dir, a$solver),
+      require_optimal = FALSE, verbose = TRUE,
+      solver = a$solver, where = a$where)),
+    error = function(e) list(error = conditionMessage(e)))
+  saveRDS(r, fp(dir, "solve_result.rds"))
+  invisible(r)
+}
+
+# Solve in a process of its own and print the solver's log as it is written.
+#
+# HiGHS logs from C++ and the `highs` package surfaces none of it, so the only
+# live view of an in-process solve is the file HiGHS writes. Reading it while
+# solving needs the solve somewhere else: a child does it, and this process
+# tails the log. Returns NULL if the child could not be started, so the caller
+# can fall back to solving here.
+#' @noRd
+.mm_solve_streamed <- function(dir, log_file, poll = 0.5) {
+  res <- fp(dir, "solve_result.rds")
+  pidf <- fp(dir, "solve.pid")
+  unlink(c(res, pidf, log_file))
+  scr <- fp(dir, "solve_only.R")
+  writeLines(c(.mm_load_line(),
+               paste0("energyRt:::.mm_solve_only(", .mm_quote(dir), ")")), scr)
+  started <- tryCatch(
+    system2(fp(R.home("bin"), "Rscript"), c("--vanilla", shQuote(scr)),
+            wait = FALSE, stdout = FALSE, stderr = FALSE),
+    error = function(e) NULL)
+  if (is.null(started)) return(NULL)
+  shown <- 0L
+  gone <- function() {
+    if (!file.exists(pidf)) return(FALSE)   # not started yet
+    pid <- suppressWarnings(as.integer(readLines(pidf, warn = FALSE)[1]))
+    if (is.na(pid) || !requireNamespace("ps", quietly = TRUE)) return(FALSE)
+    is.null(tryCatch(ps::ps_handle(pid), error = function(e) NULL))
+  }
+  repeat {
+    if (file.exists(log_file)) {
+      ln <- tryCatch(readLines(log_file, warn = FALSE), error = function(e) NULL)
+      if (length(ln) > shown) {
+        .cat(paste0(paste(ln[(shown + 1L):length(ln)], collapse = "\n"), "\n"))
+        shown <- length(ln)
+      }
+    }
+    if (file.exists(res)) break
+    if (gone()) {
+      # the child is gone without a result: let the caller report it
+      return(list(error = "the solving process ended without a result"))
+    }
+    Sys.sleep(poll)
+  }
+  readRDS(res)
+}
+
+# A path as an R literal, without relying on the shell's quoting rules.
+#' @noRd
+.mm_quote <- function(x) paste0("\"", gsub("\\\\", "/", x), "\"")
 
 # Whether a finished solve produced values to decode. A status naming a verdict
 # rather than a solution leaves the solution file without a primal section.
