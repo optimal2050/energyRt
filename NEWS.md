@@ -198,6 +198,8 @@ continue. Upgrading from 0.50 is not a drop-in: see *Breaking changes*.
   than another ceiling on one series. The returned frames carry a `dataset`
   attribute naming the generator and the parameters that differ from the
   defaults.
+* **`build_topia(max_vintages = )` caps the vintages a process keeps**,
+  merging the cohorts it drops by each column's declared space rule.
 * **`build_topia(weather = , demand = )` replace the series.** Each takes the
   name of a shipped dataset or a `data.frame` shaped like the matching element
   of `topia_profiles()`, so the output of one is the input of the other. A

@@ -14,6 +14,7 @@ build_topia(
   techs = NULL,
   modules = NULL,
   clusters = TRUE,
+  max_vintages = NULL,
   demand = NULL,
   weather = NULL,
   levers = TRUE,
@@ -55,6 +56,20 @@ drop with a leading \code{-}: \code{commodities}, \code{supply}, \code{weather},
 article declares across three sections.}
 
 \item{clusters}{not built yet.}
+
+\item{max_vintages}{a ceiling on the number of vintages each
+vintaged process keeps: one whole number, or a list keyed by
+process with an optional \code{"all"} entry (\code{list(EWIN = 2, all = 1)}),
+the key shape \code{\link[=aggregate_model_regions]{aggregate_model_regions()}}'s \code{max_clusters} uses.
+\code{NULL}, the default, keeps every vintage as shipped. The ordered
+vintages are split into that many contiguous blocks and merged
+within each, by the declared space recast rule of every column --
+capacities add up, costs and efficiencies average by capacity -- so
+a cap changes the model's numbers and not only its size. \code{1} leaves
+one un-vintaged member per process, which is where the saving is:
+the hourly variables are indexed on a cohort's operating span, so
+every live vintage carries its own activity per region, year and
+timeslice.}
 
 \item{weather, demand}{the name of the shipped dataset (\code{"sample"}) or a
 \code{data.frame} shaped like the matching element of \code{\link[=topia_profiles]{topia_profiles()}} or

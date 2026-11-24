@@ -657,6 +657,303 @@
   ob
 }
 
+# ---- capping the vintages -------------------------------------------------- #
+#
+# A vintage is a separately investable cohort that keeps its build year's
+# characteristics for its whole life. Disjoint INVESTMENT windows do not make
+# that cheap: the hourly variables are indexed on the OPERATING span, so every
+# cohort still alive in a year carries its own `vTechAct` / `vTechOut` per
+# region, year and timeslice. Measured on the shipped model at 101 slices,
+# EWIN's hourly rows run 1,632 / 3,264 / 3,264 / 4,896 over the four
+# milestones where one un-vintaged member would hold 1,632 throughout, and
+# collapsing every cohort takes the whole model's gating-map rows down by 22%.
+# That is what this buys. Clusters, a fixed partition present in every year,
+# are worth a third of it.
+#
+# The merge arithmetic is each column's declared SPACE recast rule
+# (`.get_recast_rule()`, generated from `data-raw/parameters.yml`). That is
+# the axis to read: on it a quantity is `sum` and a rate is `weighted_mean`,
+# which is what merging cohorts asks for, whereas the TIME axis declares
+# nothing as `sum` because a timeslice value is a rate. So `capacity` adds up,
+# `invcost` / `fixom` / `*eff` / `duration` average by capacity, and a `copy`
+# column must already agree.
+#
+# Two things the rule table cannot answer, decided here:
+#
+#   * the `@vintage` slot's own `start` / `end` / `olife` are declared `copy`,
+#     which can only refuse -- cohorts differ there by construction. Merging
+#     windows takes the UNION: `start` the earliest, `end` the latest (`NA`,
+#     meaning unbounded, wins over any year), `olife` the capacity-weighted
+#     mean, rounded.
+#   * `k > 1` splits the ordered vintages into `k` contiguous blocks and
+#     merges within each, labelling a block by its earliest year. Vintages are
+#     ordered in time, so blocks are the partition; there is nothing to
+#     cluster, which is why this needs no silhouette, unlike `max_clusters` in
+#     `aggregate_model_regions()`.
+#
+# `k = 1` relabels to `NA`, not to one named year: a single row labelled
+# "2030" still mints `ESOL_VIN2030_CLFL` at interpolation and saves nothing.
+# An un-vintaged member is one whose `@vintage` carries a single `NA` row.
+
+# Key columns are matched, not merged. Everything else must carry a declared
+# rule, and an undeclared column is refused only when it actually has to
+# merge -- `technology@weather`'s `waf*` bounds have no declaration and no
+# per-vintage rows in the shipped model, so they are carried.
+#' @noRd
+.TB_VIN_KEYS <- c("vintage", "cluster", "region", "year", "timeslice",
+                  "comm", "acomm", "weather", "unit", "transform", "group",
+                  "tier", "src", "dst", "order")
+
+# An object's `@vintage` rows that actually name a vintage.
+#' @noRd
+.tb_vin_table <- function(o) {
+  if (!"vintage" %in% methods::slotNames(o)) return(data.frame())
+  d <- tryCatch(methods::slot(o, "vintage"), error = function(e) NULL)
+  if (!is.data.frame(d) || !nrow(d) || !"vintage" %in% names(d)) {
+    return(data.frame())
+  }
+  d[!is.na(d$vintage), , drop = FALSE]
+}
+
+# `max_vintages = 2` or `list(EWIN = 2, all = 1)`, the key shape
+# `max_clusters` uses. Returns one cap per vintaged object, or an empty list
+# when nothing was asked.
+#' @noRd
+.tb_vin_spec <- function(max_vintages, ob) {
+  if (is.null(max_vintages)) return(list())
+  nvin <- vapply(ob, function(o) {
+    length(unique(as.character(.tb_vin_table(o)$vintage)))
+  }, integer(1))
+  vin <- names(nvin)[nvin > 1L]
+  mk <- function(v) {
+    if (!is.numeric(v) || length(v) != 1L || is.na(v) || v < 1 ||
+        v != round(v)) {
+      stop("build_topia(max_vintages = ): a cap must be one whole number ",
+           ">= 1, per process. Got: ", .tb_chars(v), ".", call. = FALSE)
+    }
+    as.integer(v)
+  }
+  if (!is.list(max_vintages)) {
+    return(stats::setNames(rep(list(mk(max_vintages)), length(vin)), vin))
+  }
+  nms <- names(max_vintages)
+  if (!length(max_vintages) || is.null(nms) || any(!nzchar(nms))) {
+    stop("build_topia(max_vintages = ): every entry of a list must be ",
+         "named, by process or \"all\".", call. = FALSE)
+  }
+  out <- list()
+  if ("all" %in% nms) {
+    out <- stats::setNames(rep(list(mk(max_vintages[["all"]])), length(vin)),
+                           vin)
+  }
+  for (g in setdiff(nms, "all")) {
+    if (!g %in% names(ob)) {
+      stop("build_topia(max_vintages = ) names \"", g, "\", which is not a ",
+           "process of this model.", call. = FALSE)
+    }
+    if (!g %in% vin) {
+      stop("build_topia(max_vintages = ) names \"", g, "\", which declares ",
+           "no vintages to cap. Vintaged here: ",
+           paste(vin, collapse = ", "), ".", call. = FALSE)
+    }
+    out[[g]] <- mk(max_vintages[[g]])
+  }
+  out
+}
+
+# Old label -> new label, from contiguous blocks of the ordered vintages.
+# NULL when the cap is not binding.
+#' @noRd
+.tb_vin_map <- function(labels, k) {
+  u <- unique(as.character(labels))
+  num <- suppressWarnings(as.numeric(u))
+  u <- if (anyNA(num)) sort(u) else u[order(num)]
+  if (k >= length(u)) return(NULL)
+  if (k == 1L) return(stats::setNames(rep(NA_character_, length(u)), u))
+  blk <- as.integer(cut(seq_along(u), breaks = k, labels = FALSE))
+  new <- vapply(blk, function(b) u[which(blk == b)[1]], character(1))
+  stats::setNames(new, u)
+}
+
+# One capacity-ish weight per vintage, for every `weighted_mean`. `NA` where
+# the cohort declares no fleet, which is the normal case for an INVESTABLE
+# vintage -- only a stock cohort carries capacity rows.
+#
+# That asymmetry is why a weight is used only when EVERY merged cohort has
+# one. Measured on the shipped model: `ESOL`'s 2015 cohort holds 12 GW of
+# stock while 2030 and 2045 hold none, so a capacity weight gave the merged
+# `invcost` the 2015 value of 650 -- the oldest and dearest cohort -- and
+# priced all new solar at it, discarding 450 and 350 entirely. A partial
+# weight is not an average. Where any cohort is unweighted they weigh the
+# same.
+#' @noRd
+.tb_vin_weights <- function(o, labels) {
+  w <- stats::setNames(rep(NA_real_, length(labels)), labels)
+  d <- tryCatch(methods::slot(o, "capacity"), error = function(e) NULL)
+  if (is.data.frame(d) && nrow(d) && "vintage" %in% names(d)) {
+    cc <- intersect(c("stock", "out.stock", "stg.stock", "cap.up",
+                      "out.cap.up", "stg.cap.up"), names(d))
+    for (v in labels) {
+      x <- d[!is.na(d$vintage) & as.character(d$vintage) == v, , drop = FALSE]
+      if (!nrow(x) || !length(cc)) next
+      for (c0 in cc) {
+        s <- suppressWarnings(sum(as.numeric(x[[c0]]), na.rm = TRUE))
+        if (is.finite(s) && s > 0) { w[[v]] <- s; break }
+      }
+    }
+  }
+  w[!is.na(w) & w <= 0] <- NA_real_
+  w
+}
+
+# One rule, one column, one group.
+#' @noRd
+.tb_vin_apply <- function(x, rule, w, what) {
+  if (!is.numeric(x)) {
+    u <- unique(x[!is.na(x)])
+    if (length(u) > 1L) {
+      stop("build_topia(max_vintages = ): ", what, " merges cohorts that ",
+           "disagree (", paste(utils::head(as.character(u), 4),
+                               collapse = ", "),
+           ") and is not numeric, so there is nothing to average. Cap fewer ",
+           "vintages.", call. = FALSE)
+    }
+    return(if (length(u)) u[1] else x[1])
+  }
+  ok <- !is.na(x)
+  if (!any(ok)) return(x[1])
+  switch(rule,
+    # A quantity declared for some cohorts and not others totals the declared
+    # ones: an undeclared stock is no stock. On a ceiling that is the tighter
+    # reading, and it is the one a cap should take.
+    sum = sum(x[ok]),
+    mean = mean(x[ok]),
+    weighted_mean = {
+      ww <- w[ok]
+      if (!length(ww) || anyNA(ww) || !is.finite(sum(ww)) || sum(ww) <= 0) {
+        mean(x[ok])
+      } else sum(x[ok] * ww) / sum(ww)
+    },
+    copy = {
+      u <- unique(x[ok])
+      if (length(u) > 1L) {
+        stop("build_topia(max_vintages = ): ", what, " is declared `copy` ",
+             "but the merged cohorts disagree (",
+             paste(signif(u, 6), collapse = ", "), "). A `copy` column has ",
+             "no merge arithmetic: cap fewer vintages, or equalise it in the ",
+             "model.", call. = FALSE)
+      }
+      u[1]
+    },
+    stop("build_topia(max_vintages = ): ", what, " is declared `", rule,
+         "`, which has no merge arithmetic along the vintage axis.",
+         call. = FALSE)
+  )
+}
+
+# One data slot, relabelled and merged. Rows already generic (`vintage` NA)
+# take part in the group-by rather than being set aside, so the result can
+# never carry two rows with one key -- which is what would break
+# interpolation.
+#' @noRd
+.tb_vin_slot <- function(d, cls, sl, map, w, nm) {
+  cn <- names(d)
+  old <- as.character(d$vintage)
+  d$vintage <- ifelse(is.na(old), NA_character_, unname(map[old]))
+  keys <- intersect(.TB_VIN_KEYS, cn)
+  vals <- setdiff(cn, keys)
+  gid <- if (length(keys)) {
+    do.call(paste, c(lapply(d[keys], as.character), list(sep = "|")))
+  } else rep("1", nrow(d))
+  if (!anyDuplicated(gid) || !length(vals)) return(d)
+  rule <- .get_recast_rule(cls, sl, vals, axis = "space")
+  wrow <- ifelse(is.na(old), NA_real_, unname(w[old]))
+  sp <- split(seq_len(nrow(d)), gid)
+  out <- d[vapply(sp, function(i) i[1], integer(1)), , drop = FALSE]
+  for (j in seq_along(sp)) {
+    i <- sp[[j]]
+    if (length(i) == 1L) next
+    for (v in vals) {
+      x <- d[[v]][i]
+      if (all(is.na(x))) next
+      r <- rule[[v]]
+      if (is.na(r)) {
+        stop("build_topia(max_vintages = ): ", nm, "@", sl, "$", v,
+             " has to merge ", length(i), " cohorts and carries no declared ",
+             "recast rule, so there is no arithmetic for it. Declare one in ",
+             "data-raw/parameters.yml, or cap fewer vintages.",
+             call. = FALSE)
+      }
+      out[[v]][j] <- .tb_vin_apply(x, r, wrow[i], paste0(nm, "@", sl, "$", v))
+    }
+  }
+  rownames(out) <- NULL
+  out
+}
+
+# The `@vintage` slot: the union of the windows it merges.
+#' @noRd
+.tb_vin_window <- function(d, map, w) {
+  old <- as.character(d$vintage)
+  d$vintage <- ifelse(is.na(old), NA_character_, unname(map[old]))
+  keys <- intersect(c("vintage", "cluster", "region"), names(d))
+  gid <- do.call(paste, c(lapply(d[keys], as.character), list(sep = "|")))
+  sp <- split(seq_len(nrow(d)), gid)
+  out <- d[vapply(sp, function(i) i[1], integer(1)), , drop = FALSE]
+  for (j in seq_along(sp)) {
+    i <- sp[[j]]
+    if (length(i) == 1L) next
+    # `NA` is unbounded, and unbounded wins at either end.
+    if ("start" %in% names(d)) {
+      out$start[j] <- if (anyNA(d$start[i])) d$start[NA_integer_][1] else {
+        min(d$start[i])
+      }
+    }
+    if ("end" %in% names(d)) {
+      out$end[j] <- if (anyNA(d$end[i])) d$end[NA_integer_][1] else {
+        max(d$end[i])
+      }
+    }
+    if ("olife" %in% names(d)) {
+      x <- d$olife[i]
+      out$olife[j] <- if (all(is.na(x))) x[1] else {
+        round(.tb_vin_apply(x, "weighted_mean", unname(w[old[i]]),
+                            "@vintage$olife"))
+      }
+    }
+  }
+  rownames(out) <- NULL
+  out
+}
+
+# The driver: every vintaged object the spec names, capped in place.
+#' @noRd
+.tb_vin_cap <- function(ob, spec, quiet) {
+  said <- character(0)
+  for (nm in names(spec)) {
+    o <- ob[[nm]]
+    cls <- class(o)[1]
+    labels <- unique(as.character(.tb_vin_table(o)$vintage))
+    map <- .tb_vin_map(labels, spec[[nm]])
+    if (is.null(map)) next
+    w <- .tb_vin_weights(o, labels)
+    for (sl in methods::slotNames(o)) {
+      d <- tryCatch(methods::slot(o, sl), error = function(e) NULL)
+      if (!is.data.frame(d) || !nrow(d) || !"vintage" %in% names(d)) next
+      methods::slot(o, sl) <- if (identical(sl, "vintage")) {
+        .tb_vin_window(d, map, w)
+      } else .tb_vin_slot(d, cls, sl, map, w, nm)
+    }
+    ob[[nm]] <- o
+    said <- c(said, paste0(nm, " ", length(labels), "->",
+                           length(unique(map))))
+  }
+  if (!quiet && length(said)) {
+    message("  vintages capped: ", paste(said, collapse = ", "))
+  }
+  ob
+}
+
 #' TOPIA instances, cut from the shipped model
 #'
 #' @description
@@ -740,6 +1037,19 @@
 #'   carrying `load` is a relative shape and is scaled to the annual energy
 #'   the shipped object holds, one carrying `demand` is taken as given.
 #' @param clusters not built yet.
+#' @param max_vintages a ceiling on the number of vintages each
+#'   vintaged process keeps: one whole number, or a list keyed by
+#'   process with an optional `"all"` entry (`list(EWIN = 2, all = 1)`),
+#'   the key shape [aggregate_model_regions()]'s `max_clusters` uses.
+#'   `NULL`, the default, keeps every vintage as shipped. The ordered
+#'   vintages are split into that many contiguous blocks and merged
+#'   within each, by the declared space recast rule of every column --
+#'   capacities add up, costs and efficiencies average by capacity -- so
+#'   a cap changes the model's numbers and not only its size. `1` leaves
+#'   one un-vintaged member per process, which is where the saving is:
+#'   the hourly variables are indexed on a cohort's operating span, so
+#'   every live vintage carries its own activity per region, year and
+#'   timeslice.
 #' @param levers `TRUE` for all four, `FALSE` for none, or names.
 #' @param as `"kit"` (the named list the dataset itself uses, so the two are
 #'   interchangeable), `"model"` (a ready [newModel()] with the geoscale set),
@@ -771,6 +1081,7 @@ build_topia <- function(regions = NULL,
                         techs = NULL,
                         modules = NULL,
                         clusters = TRUE,
+                        max_vintages = NULL,
                         demand = NULL,
                         weather = NULL,
                         levers = TRUE,
@@ -852,6 +1163,17 @@ build_topia <- function(regions = NULL,
     }
   }
 
+  # -- vintages -------------------------------------------------------------
+  # Before the space and time steps, and independent of both: a cap merges
+  # cohorts within one object and touches no other axis.
+  vin_spec <- .tb_vin_spec(max_vintages, ob)
+  revintaged <- FALSE
+  if (length(vin_spec)) {
+    ob2 <- .tb_vin_cap(ob, vin_spec, quiet)
+    revintaged <- !identical(ob2, ob)
+    ob <- ob2
+  }
+
   # -- space ----------------------------------------------------------------
   if (!layout %in% names(ds$geoscales)) {
     stop("build_topia(layout = ): unknown layout \"", layout, "\". TOPIA ",
@@ -891,12 +1213,13 @@ build_topia <- function(regions = NULL,
     if (!length(gone)) gone <- character(0)
   }
 
-  base_repo <- if (!length(gone) && !retimed && !reprofiled) kit$repo else
+  base_repo <- if (!length(gone) && !retimed && !reprofiled &&
+                   !revintaged) kit$repo else
     do.call(newRepository, c(list(name = "topia"), unname(ob[keep_n])))
 
   whole <- length(keep) == length(all_r)
   if (whole && identical(gs, kit$geoscale) && !length(gone) && !retimed &&
-      !reprofiled) {
+      !reprofiled && !revintaged) {
     # Nothing to cut: the shipped objects are returned as they are, which is
     # what makes the default an identity rather than a rebuild.
     repo <- kit$repo

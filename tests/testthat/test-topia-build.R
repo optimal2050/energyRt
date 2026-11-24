@@ -426,3 +426,124 @@ test_that("a frame on another calendar than the model's is refused", {
   d <- d[as.character(d$dataset) == "sample", c("region", "timeslice", "load")]
   expect_no_error(build_topia(demand = d, quiet = TRUE))
 })
+
+# ---- max_vintages ---------------------------------------------------------- #
+# The dimension is expensive because the hourly variables are indexed on a
+# cohort's OPERATING span, not on its investment window: disjoint windows stop
+# two cohorts being built in one year, not from running in the same year.
+
+# Covers the R API: build_topia(max_vintages=)
+test_that("max_vintages = 1 leaves one un-vintaged member per process", {
+  skip_if_not_installed("geoscales")
+  r0 <- topia$modules$electricity$repo
+  vin <- c("ESOL", "EWIN", "H2ELC", "STG_ELC")
+  # the shipped model: three cohorts each
+  for (nm in vin) expect_equal(nrow(r0[[nm]]@vintage), 3L, info = nm)
+
+  k <- build_topia(max_vintages = 1, quiet = TRUE)
+  for (nm in vin) {
+    v <- k$repo[[nm]]@vintage
+    expect_equal(nrow(v), 1L, info = nm)
+    # the label must be NA, not one of the three years: a single row labelled
+    # "2030" still mints ESOL_VIN2030_CLFL and saves nothing
+    expect_true(is.na(v$vintage[1]), info = nm)
+  }
+  # nothing else moved
+  expect_setequal(getNames(k$repo), getNames(r0))
+})
+
+# Covers the R API: build_topia(max_vintages=)
+test_that("a cap merges by the declared space rule of each column", {
+  skip_if_not_installed("geoscales")
+  r0 <- topia$modules$electricity$repo
+  k <- build_topia(max_vintages = 1, quiet = TRUE)
+
+  # `invcost` is weighted_mean, and no cohort of ESOL carries a fleet of its
+  # own except 2015 -- so the cohorts weigh the same and it is a plain mean.
+  # A capacity weight here would hand the merged cost to the 2015 cohort
+  # alone and price all new solar at 650.
+  i0 <- r0[["ESOL"]]@invcost
+  fl <- i0$invcost[as.character(i0$cluster) == "FL"]
+  expect_equal(k$repo[["ESOL"]]@invcost$invcost[
+    as.character(k$repo[["ESOL"]]@invcost$cluster) == "FL"],
+    mean(fl))
+  expect_equal(nrow(k$repo[["ESOL"]]@invcost), 2L) # one per cluster
+
+  # `capacity` is `sum`: the 2025 fleet must survive the merge exactly, or the
+  # base year stops reproducing it and starts building
+  stk <- function(o) sum(o@capacity$stock, na.rm = TRUE)
+  for (nm in c("ESOL", "EWIN")) {
+    expect_equal(stk(k$repo[[nm]]), stk(r0[[nm]]), info = nm)
+  }
+
+  # the windows are unioned, and `olife` averaged
+  v0 <- r0[["ESOL"]]@vintage
+  v1 <- k$repo[["ESOL"]]@vintage
+  expect_equal(v1$start[1], min(v0$start))
+  expect_equal(v1$end[1], max(v0$end))
+  expect_equal(v1$olife[1], round(mean(v0$olife)))
+})
+
+# Covers the R API: build_topia(max_vintages=)
+test_that("a cap above the count is a no-op, and NULL is the identity", {
+  skip_if_not_installed("geoscales")
+  expect_identical(build_topia(max_vintages = NULL, quiet = TRUE),
+                   topia$modules$electricity)
+  # three cohorts, capped at three or more: nothing to merge, so the shipped
+  # objects come back as they are
+  expect_identical(build_topia(max_vintages = 3, quiet = TRUE),
+                   topia$modules$electricity)
+  expect_identical(build_topia(max_vintages = 9, quiet = TRUE),
+                   topia$modules$electricity)
+})
+
+# Covers the R API: build_topia(max_vintages=)
+test_that("k > 1 splits the ordered vintages into contiguous blocks", {
+  skip_if_not_installed("geoscales")
+  k <- build_topia(max_vintages = 2, quiet = TRUE)
+  v <- k$repo[["H2ELC"]]@vintage
+  expect_equal(nrow(v), 2L)
+  # blocks are labelled by their earliest year, and chronology is kept
+  expect_equal(sort(as.character(v$vintage)), c("2030", "2050"))
+  # the first block merged 2030 and 2040, so its window opens at 2030 and the
+  # cost is their mean
+  i0 <- topia$modules$electricity$repo[["H2ELC"]]@invcost
+  got <- k$repo[["H2ELC"]]@invcost
+  expect_equal(got$invcost[as.character(got$vintage) == "2030"],
+               mean(i0$invcost[as.character(i0$vintage) %in%
+                                 c("2030", "2040")]))
+  # the block map is a pure relabelling of the vintage set
+  expect_null(energyRt:::.tb_vin_map(c("2030", "2040", "2050"), 3))
+  expect_equal(energyRt:::.tb_vin_map(c("2030", "2040", "2050"), 1),
+               stats::setNames(rep(NA_character_, 3),
+                               c("2030", "2040", "2050")))
+})
+
+# Covers the R API: build_topia(max_vintages=)
+test_that("the cap is keyed per process, and a bad key is refused", {
+  skip_if_not_installed("geoscales")
+  k <- build_topia(max_vintages = list(EWIN = 1, all = 2), quiet = TRUE)
+  expect_equal(nrow(k$repo[["EWIN"]]@vintage), 1L)   # named entry wins
+  expect_equal(nrow(k$repo[["ESOL"]]@vintage), 2L)   # the blanket
+  expect_error(build_topia(max_vintages = list(NOPE = 1), quiet = TRUE),
+               "not a process")
+  expect_error(build_topia(max_vintages = list(ECOA = 1), quiet = TRUE),
+               "declares no vintages")
+  expect_error(build_topia(max_vintages = 0, quiet = TRUE), "whole number")
+  expect_error(build_topia(max_vintages = 1.5, quiet = TRUE), "whole number")
+  expect_error(build_topia(max_vintages = list(2), quiet = TRUE), "be\n?\\s*named")
+})
+
+# Covers the R API: build_topia(max_vintages=)
+test_that("a capped model interpolates and keeps the members it promises", {
+  skip_if_not_installed("geoscales")
+  skip_on_cran()
+  mod <- build_topia(regions = "Z1", calendar = "d365_h24_1dps",
+                     max_vintages = 1, as = "model", quiet = TRUE)
+  scen <- suppressWarnings(interpolate_model(mod, name = "VIN1", verbose = 0))
+  # no member carries a vintage suffix any more, which is where the saving is
+  expect_false(any(grepl("_VIN", scen@modInp@sets$tech)))
+  expect_false(any(grepl("_VIN", scen@modInp@sets$stg)))
+  # the clusters are untouched by a vintage cap
+  expect_true(any(grepl("_CL", scen@modInp@sets$tech)))
+})
