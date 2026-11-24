@@ -7,17 +7,161 @@
 #   verbose2 -- one line per equation as it is declared (190 of them)
 verbose = true
 verbose2 = true
+en_project  = "_EN_PROJECT_"
+en_scenario = "_EN_SCENARIO_"
+en_sdir     = "_EN_SDIR_"
+en_run      = "_EN_RUN_"
+en_solver   = "_EN_SOLVER_"
+en_options  = "_EN_OPTIONS_"
+en_files    = "_EN_FILES_"
+en_n_par = _EN_N_PAR_
+en_n_var = _EN_N_VAR_
+en_n_eq = _EN_N_EQ_
 say(args...) = verbose && print(args...)
 sayln(args...) = verbose && println(args...)
-say2(args...) = verbose2 && print(args...)
 
-say(
-    "Julia v",
-    VERSION,
-    "
-",
-)
 using Dates
+
+using Printf
+using ProgressMeter
+
+# --------------------------------------------------------------------------- #
+# Narration. Three levels, resolved by energyRt's writer (R/write_jump.R):
+#
+#   verbose = false            silent
+#   verbose = true             the task block, one phase line each, progress bars
+#   verbose2 = true            one line per parameter / equation instead of a bar
+#
+# A JuMP build is minutes of silence otherwise, which reads as a hung process;
+# the bar is the only thing that distinguishes slow from stuck. The per-item
+# trace stays available at level 2, because the question it answers -- WHICH
+# equation is slow -- a bar cannot.
+# --------------------------------------------------------------------------- #
+en_t0 = time()
+en_times = Dict{String,Float64}()     # per item, for the closing summary
+en_stages = Vector{Tuple{String,Float64,Float64}}()   # name, secs, rss GB
+en_item = Ref("")
+en_item_t = Ref(0.0)
+en_prog = Ref{Any}(nothing)
+en_phase = Ref("")
+en_phase_t = Ref(0.0)
+en_open = Ref(false)
+
+en_rss_gb() = Sys.maxrss() / 2^30
+
+function en_task()
+    verbose || return nothing
+    println()
+    println("== julia: ", en_scenario, " / ", en_run, " ", "="^24)
+    for (k, v) in (("project", en_project), ("scenario", en_sdir),
+                   ("run", en_run), ("solver", en_solver),
+                   ("options", en_options), ("files", en_files))
+        isempty(v) || @printf("  %-9s %s\n", k, v)
+    end
+    @printf("  %-9s %s\n", "julia", string(VERSION))
+    @printf("  %-9s %s\n", "started", Dates.format(now(), "HH:MM:SS"))
+    println()
+    flush(stdout)
+    return nothing
+end
+
+# Close the running phase, then open `name`. `n` arms a progress bar; a phase
+# with no count (the variable block, the objective) is one line with its time.
+# `stream = true` for a phase whose own output follows (the solver writes
+# its log straight to the OS): the label takes a newline, because a line
+# left open would have the solver's first line land on it.
+function en_begin_phase(name::String; n::Int = 0, stream::Bool = false)
+    en_end_phase()
+    en_phase[] = name
+    en_phase_t[] = time()
+    if verbose && !verbose2 && n > 0
+        en_prog[] = Progress(n; desc = rpad("  " * name, 16), barlen = 22,
+                             showspeed = false)
+    else
+        en_prog[] = nothing
+        if verbose
+            # @printf needs a literal format string, so this is a branch
+            if stream
+                @printf("  %-14s\n", name)
+            else
+                @printf("  %-14s", name)
+            end
+            en_open[] = !stream
+            flush(stdout)
+        end
+    end
+    return nothing
+end
+
+function en_end_phase()
+    en_flush_item()
+    isempty(en_phase[]) && return nothing
+    dt = time() - en_phase_t[]
+    push!(en_stages, (en_phase[], dt, en_rss_gb()))
+    if en_prog[] !== nothing
+        finish!(en_prog[])
+        en_prog[] = nothing
+    elseif verbose
+        if en_open[]
+            @printf(" %7.2fs\n", dt)
+        else
+            @printf("  %-14s %7.2fs\n", en_phase[], dt)
+        end
+        flush(stdout)
+    end
+    en_phase[] = ""
+    return nothing
+end
+
+# One item (a parameter, an equation family). `en_begin` closes the previous
+# one, which is how a group of declarations sharing a timestamp still reports
+# each member: the same shape as the R side's stage lines.
+function en_begin(name::String)
+    en_flush_item()
+    en_item[] = name
+    en_item_t[] = time()
+    return nothing
+end
+
+function en_flush_item()
+    isempty(en_item[]) && return nothing
+    dt = time() - en_item_t[]
+    en_times[en_item[]] = get(en_times, en_item[], 0.0) + dt
+    if verbose2
+        @printf("  %-54s %7.2fs\n", en_item[], dt)
+    elseif en_prog[] !== nothing
+        next!(en_prog[])
+    end
+    en_item[] = ""
+    return nothing
+end
+
+# What the build spent its time and memory on. The top items are the point:
+# on a large model one equation family or one parameter is usually most of it.
+function en_summary(status = "", objective = nothing)
+    verbose || return nothing
+    en_end_phase()
+    println()
+    println("== summary ", "="^44)
+    for (nm, dt, rss) in en_stages
+        @printf("  %-22s %8.2fs   %6.2f GB\n", nm, dt, rss)
+    end
+    top = sort(collect(en_times), by = x -> -x[2])
+    n = min(5, length(top))
+    if n > 0
+        println("  slowest:")
+        for i in 1:n
+            @printf("    %-50s %7.2fs\n", top[i][1], top[i][2])
+        end
+    end
+    @printf("  %-22s %8.2fs   %6.2f GB peak\n", "total", time() - en_t0,
+            en_rss_gb())
+    isempty(status) || @printf("  %-22s %s\n", "status", status)
+    objective === nothing || @printf("  %-22s %s\n", "objective", objective)
+    println()
+    return nothing
+end
+
 include("inc1.jl")
 flog = open("output/log.csv", "w")
 println(flog, "parameter,value,time")
@@ -27,9 +171,10 @@ println(
     Dates.format(now(), "yyyy-mm-dd HH:MM:SS"),
     "\"",
 )
-sayln("start ", Dates.format(now(), "HH:MM:SS"))
 using JuMP
 println(flog, "\"load data\",,\"", Dates.format(now(), "yyyy-mm-dd HH:MM:SS"), "\"")
+en_task()
+en_begin_phase("parameters"; n = en_n_par)
 include("data.jl")
 include("inc2.jl")
 
@@ -193,105 +338,202 @@ mStorageWeatherOutAfLo_ix = _weather_index(mStorageWeatherOutAfLo);
 mStorageWeatherOutAfUp_ix = _weather_index(mStorageWeatherOutAfUp);
 
 model = Model();
+en_begin_phase("variables"; n = en_n_var)
+en_begin("vTechInv")
 @variable(model, vTechInv[mTechInv]);
+en_begin("vTechEac")
 @variable(model, vTechEac[mTechEac]);
+en_begin("vTechRetCost")
 @variable(model, vTechRetCost[mTechRetCost]);
+en_begin("vTechFixom")
 @variable(model, vTechFixom[mTechFixom]);
+en_begin("vTechVarom")
 @variable(model, vTechVarom[mTechVarom]);
+en_begin("vSupCost")
 @variable(model, vSupCost[mvSupCost]);
+en_begin("vEmsFuelTot")
 @variable(model, vEmsFuelTot[mEmsFuelTot]);
+en_begin("vBalance")
 @variable(model, vBalance[mvBalance]);
+en_begin("vTotalCost")
 @variable(model, vTotalCost[mvTotalCost]);
+en_begin("vObjective")
 @variable(model, vObjective);
+en_begin("vTaxCost")
 @variable(model, vTaxCost[mTaxCost]);
+en_begin("vSubsCost")
 @variable(model, vSubsCost[mSubCost]);
+en_begin("vAggOutTot")
 @variable(model, vAggOutTot[mAggOut]);
+en_begin("vDummyImportCost")
 @variable(model, vDummyImportCost[mDummyImportCost]);
+en_begin("vDummyExportCost")
 @variable(model, vDummyExportCost[mDummyExportCost]);
+en_begin("vStorageFixom")
 @variable(model, vStorageFixom[mStorageFixom]);
+en_begin("vStorageVarom")
 @variable(model, vStorageVarom[mStorageVarom]);
+en_begin("vStorageShortCost")
 @variable(model, vStorageShortCost[mStorageShortCost]);
+en_begin("vTradeEac")
 @variable(model, vTradeEac[mTradeEac]);
+en_begin("vTradeFixom")
 @variable(model, vTradeFixom[mTradeFixom]);
+en_begin("vImportIrCost")
 @variable(model, vImportIrCost[mImportIrCost]);
+en_begin("vExportIrCost")
 @variable(model, vExportIrCost[mExportIrCost]);
+en_begin("vImportRowCost")
 @variable(model, vImportRowCost[mImportRowCost]);
+en_begin("vExportRowCost")
 @variable(model, vExportRowCost[mExportRowCost]);
+en_begin("vTechNewCap")
 @variable(model, vTechNewCap[mTechNew] >= 0);
+en_begin("vTechStockCap")
 @variable(model, vTechStockCap[mTechSpan] >= 0);
+en_begin("vTechStockPhaseOut")
 @variable(model, vTechStockPhaseOut[mvTechPhaseOut] >= 0);
+en_begin("vTechRetiredStock")
 @variable(model, vTechRetiredStock[mvTechRetiredStock] >= 0);
+en_begin("vTechRetiredNewCap")
 @variable(model, vTechRetiredNewCap[mvTechRetiredNewCap] >= 0);
+en_begin("vTechPhaseOut")
 @variable(model, vTechPhaseOut[mvTechPhaseOut] >= 0);
+en_begin("vStoragePhaseOut")
 @variable(model, vStoragePhaseOut[mvStoragePhaseOut] >= 0);
+en_begin("vStorageStockPhaseOut")
 @variable(model, vStorageStockPhaseOut[mvStoragePhaseOut] >= 0);
+en_begin("vStorageOutStockCap")
 @variable(model, vStorageOutStockCap[mStorageOutCap] >= 0);
+en_begin("vStorageOutRetiredStock")
 @variable(model, vStorageOutRetiredStock[mvStorageRetiredStock] >= 0);
+en_begin("vStorageOutRetiredNewCap")
 @variable(model, vStorageOutRetiredNewCap[mvStorageRetiredNewCap] >= 0);
+en_begin("vStorageInpStockCap")
 @variable(model, vStorageInpStockCap[mStorageInpCap] >= 0);
+en_begin("vStorageInpRetiredStock")
 @variable(model, vStorageInpRetiredStock[mvStorageRetiredStock] >= 0);
+en_begin("vStorageInpRetiredNewCap")
 @variable(model, vStorageInpRetiredNewCap[mvStorageRetiredNewCap] >= 0);
+en_begin("vStorageStgStockCap")
 @variable(model, vStorageStgStockCap[mStorageStgCap] >= 0);
+en_begin("vStorageStgRetiredStock")
 @variable(model, vStorageStgRetiredStock[mvStorageRetiredStock] >= 0);
+en_begin("vStorageStgRetiredNewCap")
 @variable(model, vStorageStgRetiredNewCap[mvStorageRetiredNewCap] >= 0);
+en_begin("vStorageRetCost")
 @variable(model, vStorageRetCost[mStorageRetCost]);
+en_begin("vTradeStockCap")
 @variable(model, vTradeStockCap[mTradeSpan] >= 0);
+en_begin("vTradePhaseOut")
 @variable(model, vTradePhaseOut[mvTradePhaseOut] >= 0);
+en_begin("vTradeStockPhaseOut")
 @variable(model, vTradeStockPhaseOut[mvTradePhaseOut] >= 0);
+en_begin("vTradeRetiredStock")
 @variable(model, vTradeRetiredStock[mvTradeRetiredStock] >= 0);
+en_begin("vTradeRetiredNewCap")
 @variable(model, vTradeRetiredNewCap[mvTradeRetiredNewCap] >= 0);
+en_begin("vTradeRetCost")
 @variable(model, vTradeRetCost[mTradeRetCost]);
+en_begin("vTechCap")
 @variable(model, vTechCap[mTechSpan] >= 0);
+en_begin("vTechAct")
 @variable(model, vTechAct[mvTechAct] >= 0);
+en_begin("vTechInp")
 @variable(model, vTechInp[mvTechInp] >= 0);
+en_begin("vTechOut")
 @variable(model, vTechOut[mvTechOut] >= 0);
+en_begin("vTechAInp")
 @variable(model, vTechAInp[mvTechAInp] >= 0);
+en_begin("vTechAOut")
 @variable(model, vTechAOut[mvTechAOut] >= 0);
+en_begin("vSupOut")
 @variable(model, vSupOut[mSupAva] >= 0);
+en_begin("vSupReserve")
 @variable(model, vSupReserve[mvSupReserve] >= 0);
+en_begin("vDemInp")
 @variable(model, vDemInp[mvDemInp] >= 0);
+en_begin("vOutTot")
 @variable(model, vOutTot[mvOutTot] >= 0);
+en_begin("vInpTot")
 @variable(model, vInpTot[mvInpTot] >= 0);
 # [agg-rewrite] vInp2Lo/vOut2Lo retired (up-aggregation in eqInpTot/eqOutTot)
+en_begin("vSupOutTot")
 @variable(model, vSupOutTot[mSupOutTot] >= 0);
+en_begin("vTechInpTot")
 @variable(model, vTechInpTot[mTechInpTot] >= 0);
+en_begin("vTechOutTot")
 @variable(model, vTechOutTot[mTechOutTot] >= 0);
+en_begin("vStorageInpTot")
 @variable(model, vStorageInpTot[mStorageInpTot] >= 0);
+en_begin("vStorageOutTot")
 @variable(model, vStorageOutTot[mStorageOutTot] >= 0);
+en_begin("vStorageAInp")
 @variable(model, vStorageAInp[mvStorageAInp] >= 0);
+en_begin("vStorageAOut")
 @variable(model, vStorageAOut[mvStorageAOut] >= 0);
+en_begin("vDummyImport")
 @variable(model, vDummyImport[mDummyImport] >= 0);
+en_begin("vDummyExport")
 @variable(model, vDummyExport[mDummyExport] >= 0);
+en_begin("vStorageInp")
 @variable(model, vStorageInp[mvStorageInp] >= 0);
+en_begin("vStorageOut")
 @variable(model, vStorageOut[mvStorageOut] >= 0);
+en_begin("vStorageLevel")
 @variable(model, vStorageLevel[mvStorageLevel] >= 0);
+en_begin("vStorageShort")
 @variable(model, vStorageShort[meqStorageTarget] >= 0);
+en_begin("vStorageInv")
 @variable(model, vStorageInv[mStorageNew] >= 0);
+en_begin("vStorageEac")
 @variable(model, vStorageEac[mStorageEac] >= 0);
+en_begin("vStorageOutCap")
 @variable(model, vStorageOutCap[mStorageOutCap] >= 0);
+en_begin("vStorageStgCap")
 @variable(model, vStorageStgCap[mStorageStgCap] >= 0);
+en_begin("vStorageInpCap")
 @variable(model, vStorageInpCap[mStorageInpCap] >= 0);
+en_begin("vStorageInpNewCap")
 @variable(model, vStorageInpNewCap[mStorageInpNew] >= 0);
+en_begin("vStorageStgNewCap")
 @variable(model, vStorageStgNewCap[mStorageStgNew] >= 0);
+en_begin("vStorageOutNewCap")
 @variable(model, vStorageOutNewCap[mStorageOutNew] >= 0);
+en_begin("vImportTot")
 @variable(model, vImportTot[mImport] >= 0);
+en_begin("vExportTot")
 @variable(model, vExportTot[mExport] >= 0);
+en_begin("vTradeIr")
 @variable(model, vTradeIr[mvTradeIr] >= 0);
+en_begin("vTradeIrAInp")
 @variable(model, vTradeIrAInp[mvTradeIrAInp] >= 0);
+en_begin("vTradeIrAInpTot")
 @variable(model, vTradeIrAInpTot[mvTradeIrAInpTot] >= 0);
+en_begin("vTradeIrAOut")
 @variable(model, vTradeIrAOut[mvTradeIrAOut] >= 0);
+en_begin("vTradeIrAOutTot")
 @variable(model, vTradeIrAOutTot[mvTradeIrAOutTot] >= 0);
+en_begin("vExportRowCum")
 @variable(model, vExportRowCum[mExpComm] >= 0);
+en_begin("vExportRow")
 @variable(model, vExportRow[mExportRow] >= 0);
+en_begin("vImportRowCum")
 @variable(model, vImportRowCum[mImpComm] >= 0);
+en_begin("vImportRow")
 @variable(model, vImportRow[mImportRow] >= 0);
+en_begin("vTradeCap")
 @variable(model, vTradeCap[mTradeSpan] >= 0);
+en_begin("vTradeInv")
 @variable(model, vTradeInv[mTradeEac] >= 0);
+en_begin("vTradeNewCap")
 @variable(model, vTradeNewCap[mTradeNew] >= 0);
 # a user cost term may be NEGATIVE (a subsidy), and eqTotalUserCosts is an equality -- bounding this at 0 made such a model infeasible
+en_begin("vTotalUserCosts")
 @variable(model, vTotalUserCosts[mvTotalUserCosts]);
 # eqTechSng2Sng(tech, region, comm, commp, year, timeslice)$meqTechSng2Sng(tech, region, comm, commp, year, timeslice)
-say2("eqTechSng2Sng(tech, region, comm, commp, year, timeslice)...")
+en_begin_phase("constraints"; n = en_n_eq)
+en_begin("eqTechSng2Sng(tech, region, comm, commp, year, timeslice)")
 @constraint(
     model,
     [(t, r, c, cp, y, s) in meqTechSng2Sng],
@@ -348,14 +590,9 @@ say2("eqTechSng2Sng(tech, region, comm, commp, year, timeslice)...")
         )
     )
 );
-say2(
-    " ",
-    Dates.format(now(), "HH:MM:SS"),
-    "
-",
-)
+en_flush_item()
 # eqTechGrp2Sng(tech, region, group, commp, year, timeslice)$meqTechGrp2Sng(tech, region, group, commp, year, timeslice)
-say2("eqTechGrp2Sng(tech, region, group, commp, year, timeslice)...")
+en_begin("eqTechGrp2Sng(tech, region, group, commp, year, timeslice)")
 @constraint(
     model,
     [(t, r, g, cp, y, s) in meqTechGrp2Sng],
@@ -422,14 +659,9 @@ say2("eqTechGrp2Sng(tech, region, group, commp, year, timeslice)...")
         )
     )
 );
-say2(
-    " ",
-    Dates.format(now(), "HH:MM:SS"),
-    "
-",
-)
+en_flush_item()
 # eqTechSng2Grp(tech, region, comm, groupp, year, timeslice)$meqTechSng2Grp(tech, region, comm, groupp, year, timeslice)
-say2("eqTechSng2Grp(tech, region, comm, groupp, year, timeslice)...")
+en_begin("eqTechSng2Grp(tech, region, comm, groupp, year, timeslice)")
 @constraint(
     model,
     [(t, r, c, gp, y, s) in meqTechSng2Grp],
@@ -465,14 +697,9 @@ say2("eqTechSng2Grp(tech, region, comm, groupp, year, timeslice)...")
         ) for cp in get(mTechGroupComm_ix, (t, gp), ())
     )
 );
-say2(
-    " ",
-    Dates.format(now(), "HH:MM:SS"),
-    "
-",
-)
+en_flush_item()
 # eqTechGrp2Grp(tech, region, group, groupp, year, timeslice)$meqTechGrp2Grp(tech, region, group, groupp, year, timeslice)
-say2("eqTechGrp2Grp(tech, region, group, groupp, year, timeslice)...")
+en_begin("eqTechGrp2Grp(tech, region, group, groupp, year, timeslice)")
 @constraint(
     model,
     [(t, r, g, gp, y, s) in meqTechGrp2Grp],
@@ -548,14 +775,9 @@ say2("eqTechGrp2Grp(tech, region, group, groupp, year, timeslice)...")
         ) for cp in get(mTechGroupComm_ix, (t, gp), ())
     )
 );
-say2(
-    " ",
-    Dates.format(now(), "HH:MM:SS"),
-    "
-",
-)
+en_flush_item()
 # eqTechShareInpLo(tech, region, group, comm, year, timeslice)$meqTechShareInpLo(tech, region, group, comm, year, timeslice)
-say2("eqTechShareInpLo(tech, region, group, comm, year, timeslice)...")
+en_begin("eqTechShareInpLo(tech, region, group, comm, year, timeslice)")
 @constraint(
     model,
     [(t, r, g, c, y, s) in meqTechShareInpLo],
@@ -604,7 +826,7 @@ say2("eqTechShareInpLo(tech, region, group, comm, year, timeslice)...")
     ) for cp in get(mTechGroupComm_ix, (t, g), ())
     )
 );
-say2("eqTechShareInpFx(tech, region, group, comm, year, timeslice)...")
+en_begin("eqTechShareInpFx(tech, region, group, comm, year, timeslice)")
 @constraint(
     model,
     [(t, r, g, c, y, s) in meqTechShareInpFx],
@@ -653,14 +875,9 @@ say2("eqTechShareInpFx(tech, region, group, comm, year, timeslice)...")
     ) for cp in get(mTechGroupComm_ix, (t, g), ())
     )
 );
-say2(
-    " ",
-    Dates.format(now(), "HH:MM:SS"),
-    "
-",
-)
+en_flush_item()
 # eqTechShareInpUp(tech, region, group, comm, year, timeslice)$meqTechShareInpUp(tech, region, group, comm, year, timeslice)
-say2("eqTechShareInpUp(tech, region, group, comm, year, timeslice)...")
+en_begin("eqTechShareInpUp(tech, region, group, comm, year, timeslice)")
 @constraint(
     model,
     [(t, r, g, c, y, s) in meqTechShareInpUp],
@@ -709,14 +926,9 @@ say2("eqTechShareInpUp(tech, region, group, comm, year, timeslice)...")
     ) for cp in get(mTechGroupComm_ix, (t, g), ())
     )
 );
-say2(
-    " ",
-    Dates.format(now(), "HH:MM:SS"),
-    "
-",
-)
+en_flush_item()
 # eqTechShareOutLo(tech, region, group, comm, year, timeslice)$meqTechShareOutLo(tech, region, group, comm, year, timeslice)
-say2("eqTechShareOutLo(tech, region, group, comm, year, timeslice)...")
+en_begin("eqTechShareOutLo(tech, region, group, comm, year, timeslice)")
 @constraint(
     model,
     [(t, r, g, c, y, s) in meqTechShareOutLo],
@@ -737,7 +949,7 @@ say2("eqTechShareOutLo(tech, region, group, comm, year, timeslice)...")
         ) for cp in get(mTechGroupComm_ix, (t, g), ())
     )
 );
-say2("eqTechShareOutFx(tech, region, group, comm, year, timeslice)...")
+en_begin("eqTechShareOutFx(tech, region, group, comm, year, timeslice)")
 @constraint(
     model,
     [(t, r, g, c, y, s) in meqTechShareOutFx],
@@ -758,14 +970,9 @@ say2("eqTechShareOutFx(tech, region, group, comm, year, timeslice)...")
         ) for cp in get(mTechGroupComm_ix, (t, g), ())
     )
 );
-say2(
-    " ",
-    Dates.format(now(), "HH:MM:SS"),
-    "
-",
-)
+en_flush_item()
 # eqTechShareOutUp(tech, region, group, comm, year, timeslice)$meqTechShareOutUp(tech, region, group, comm, year, timeslice)
-say2("eqTechShareOutUp(tech, region, group, comm, year, timeslice)...")
+en_begin("eqTechShareOutUp(tech, region, group, comm, year, timeslice)")
 @constraint(
     model,
     [(t, r, g, c, y, s) in meqTechShareOutUp],
@@ -786,16 +993,11 @@ say2("eqTechShareOutUp(tech, region, group, comm, year, timeslice)...")
         ) for cp in get(mTechGroupComm_ix, (t, g), ())
     )
 );
-say2(
-    " ",
-    Dates.format(now(), "HH:MM:SS"),
-    "
-",
-)
+en_flush_item()
 # eqTechAInp(tech, comm, region, year, timeslice)$mvTechAInp(tech, comm, region, year, timeslice)
 # aux flow at the AUX COMMODITY's slice s; capacity terms are per year x share,
 # flow terms are summed over the technology's own slices sp (self or children)
-say2("eqTechAInp(tech, comm, region, year, timeslice)...")
+en_begin("eqTechAInp(tech, comm, region, year, timeslice)")
 @constraint(
     model,
     [(t, c, r, y, s) in meqTechAInp],
@@ -819,16 +1021,11 @@ say2("eqTechAInp(tech, comm, region, year, timeslice)...")
         init = 0
     )
 );
-say2(
-    " ",
-    Dates.format(now(), "HH:MM:SS"),
-    "
-",
-)
+en_flush_item()
 # eqTechAOut(tech, comm, region, year, timeslice)$mvTechAOut(tech, comm, region, year, timeslice)
 # aux flow at the AUX COMMODITY's slice s; capacity terms are per year x share,
 # flow terms are summed over the technology's own slices sp (self or children)
-say2("eqTechAOut(tech, comm, region, year, timeslice)...")
+en_begin("eqTechAOut(tech, comm, region, year, timeslice)")
 @constraint(
     model,
     [(t, c, r, y, s) in meqTechAOut],
@@ -852,14 +1049,9 @@ say2("eqTechAOut(tech, comm, region, year, timeslice)...")
         init = 0
     )
 );
-say2(
-    " ",
-    Dates.format(now(), "HH:MM:SS"),
-    "
-",
-)
+en_flush_item()
 # eqTechAfLo(tech, region, year, timeslice)$meqTechAfLo(tech, region, year, timeslice)
-say2("eqTechAfLo(tech, region, year, timeslice)...")
+en_begin("eqTechAfLo(tech, region, year, timeslice)")
 @constraint(
     model,
     [(t, r, y, s) in meqTechAfLo],
@@ -899,14 +1091,9 @@ say2("eqTechAfLo(tech, region, year, timeslice)...")
         ) for wth1 in get(mTechWeatherAfLo_ix, t, ())
     ; init = 1) <= vTechAct[(t, r, y, s)]
 );
-say2(
-    " ",
-    Dates.format(now(), "HH:MM:SS"),
-    "
-",
-)
+en_flush_item()
 # eqTechAfUp(tech, region, year, timeslice)$meqTechAfUp(tech, region, year, timeslice)
-say2("eqTechAfUp(tech, region, year, timeslice)...")
+en_begin("eqTechAfUp(tech, region, year, timeslice)")
 @constraint(
     model,
     [(t, r, y, s) in meqTechAfUp],
@@ -947,14 +1134,9 @@ say2("eqTechAfUp(tech, region, year, timeslice)...")
         ) for wth1 in get(mTechWeatherAfUp_ix, t, ())
     ; init = 1)
 );
-say2(
-    " ",
-    Dates.format(now(), "HH:MM:SS"),
-    "
-",
-)
+en_flush_item()
 # eqTechAfFx(tech, region, year, timeslice)$meqTechAfFx(tech, region, year, timeslice)
-say2("eqTechAfFx(tech, region, year, timeslice)...")
+en_begin("eqTechAfFx(tech, region, year, timeslice)")
 @constraint(
     model,
     [(t, r, y, s) in meqTechAfFx],
@@ -995,14 +1177,9 @@ say2("eqTechAfFx(tech, region, year, timeslice)...")
         ) for wth1 in get(mTechWeatherAfLo_ix, t, ())
     ; init = 1)
 );
-say2(
-    " ",
-    Dates.format(now(), "HH:MM:SS"),
-    "
-",
-)
+en_flush_item()
 # eqTechAfsLo(tech, region, year, timeslice)$meqTechAfsLo(tech, region, year, timeslice)
-say2("eqTechAfsLo(tech, region, year, timeslice)...")
+en_begin("eqTechAfsLo(tech, region, year, timeslice)")
 @constraint(
     model,
     [(t, r, y, s) in meqTechAfsLo],
@@ -1056,7 +1233,7 @@ say2("eqTechAfsLo(tech, region, year, timeslice)...")
         ) for sp in get(mTimesliceParentChildE_ix, s, ())
     )
 );
-say2("eqTechAfsFx(tech, region, year, timeslice)...")
+en_begin("eqTechAfsFx(tech, region, year, timeslice)")
 @constraint(
     model,
     [(t, r, y, s) in meqTechAfsFx],
@@ -1110,14 +1287,9 @@ say2("eqTechAfsFx(tech, region, year, timeslice)...")
         ) for sp in get(mTimesliceParentChildE_ix, s, ())
     )
 );
-say2(
-    " ",
-    Dates.format(now(), "HH:MM:SS"),
-    "
-",
-)
+en_flush_item()
 # eqTechAfsUp(tech, region, year, timeslice)$meqTechAfsUp(tech, region, year, timeslice)
-say2("eqTechAfsUp(tech, region, year, timeslice)...")
+en_begin("eqTechAfsUp(tech, region, year, timeslice)")
 @constraint(
     model,
     [(t, r, y, s) in meqTechAfsUp],
@@ -1172,14 +1344,9 @@ say2("eqTechAfsUp(tech, region, year, timeslice)...")
         ) for wth1 in get(mTechWeatherAfsUp_ix, t, ())
     ; init = 1)
 );
-say2(
-    " ",
-    Dates.format(now(), "HH:MM:SS"),
-    "
-",
-)
+en_flush_item()
 # eqTechRampUp(tech, region, year, timeslice, timeslicep)$mTechRampUp(tech, region, year, timeslice, timeslicep)
-say2("eqTechRampUp(tech, region, year, timeslice, timeslicep)...")
+en_begin("eqTechRampUp(tech, region, year, timeslice, timeslicep)")
 @constraint(
     model,
     [(t, r, y, s, sp) in mTechRampUp],
@@ -1220,14 +1387,9 @@ say2("eqTechRampUp(tech, region, year, timeslice, timeslicep)...")
         end
     ))
 );
-say2(
-    " ",
-    Dates.format(now(), "HH:MM:SS"),
-    "
-",
-)
+en_flush_item()
 # eqTechRampDown(tech, region, year, timeslice, timeslicep)$mTechRampDown(tech, region, year, timeslice, timeslicep)
-say2("eqTechRampDown(tech, region, year, timeslice, timeslicep)...")
+en_begin("eqTechRampDown(tech, region, year, timeslice, timeslicep)")
 @constraint(
     model,
     [(t, r, y, s, sp) in mTechRampDown],
@@ -1268,14 +1430,9 @@ say2("eqTechRampDown(tech, region, year, timeslice, timeslicep)...")
         end
     ))
 );
-say2(
-    " ",
-    Dates.format(now(), "HH:MM:SS"),
-    "
-",
-)
+en_flush_item()
 # eqTechActSng(tech, comm, region, year, timeslice)$meqTechActSng(tech, comm, region, year, timeslice)
-say2("eqTechActSng(tech, comm, region, year, timeslice)...")
+en_begin("eqTechActSng(tech, comm, region, year, timeslice)")
 @constraint(
     model,
     [(t, c, r, y, s) in meqTechActSng],
@@ -1288,14 +1445,9 @@ say2("eqTechActSng(tech, comm, region, year, timeslice)...")
         end
     ))
 );
-say2(
-    " ",
-    Dates.format(now(), "HH:MM:SS"),
-    "
-",
-)
+en_flush_item()
 # eqTechActGrp(tech, group, region, year, timeslice)$meqTechActGrp(tech, group, region, year, timeslice)
-say2("eqTechActGrp(tech, group, region, year, timeslice)...")
+en_begin("eqTechActGrp(tech, group, region, year, timeslice)")
 @constraint(
     model,
     [(t, g, r, y, s) in meqTechActGrp],
@@ -1317,14 +1469,9 @@ say2("eqTechActGrp(tech, group, region, year, timeslice)...")
         ) for c in get(mTechGroupComm_ix, (t, g), ())
     )
 );
-say2(
-    " ",
-    Dates.format(now(), "HH:MM:SS"),
-    "
-",
-)
+en_flush_item()
 # eqTechAfcOutLo(tech, region, comm, year, timeslice)$meqTechAfcOutLo(tech, region, comm, year, timeslice)
-say2("eqTechAfcOutLo(tech, region, comm, year, timeslice)...")
+en_begin("eqTechAfcOutLo(tech, region, comm, year, timeslice)")
 @constraint(
     model,
     [(t, r, c, y, s) in meqTechAfcOutLo],
@@ -1371,7 +1518,7 @@ say2("eqTechAfcOutLo(tech, region, comm, year, timeslice)...")
         ) for wth1 in get(mTechWeatherAfcLo_ix, (t, c), ())
     ; init = 1) <= vTechOut[(t, c, r, y, s)]
 );
-say2("eqTechAfcOutFx(tech, region, comm, year, timeslice)...")
+en_begin("eqTechAfcOutFx(tech, region, comm, year, timeslice)")
 @constraint(
     model,
     [(t, r, c, y, s) in meqTechAfcOutFx],
@@ -1418,14 +1565,9 @@ say2("eqTechAfcOutFx(tech, region, comm, year, timeslice)...")
         ) for wth1 in get(mTechWeatherAfcLo_ix, (t, c), ())
     ; init = 1) == vTechOut[(t, c, r, y, s)]
 );
-say2(
-    " ",
-    Dates.format(now(), "HH:MM:SS"),
-    "
-",
-)
+en_flush_item()
 # eqTechAfcOutUp(tech, region, comm, year, timeslice)$meqTechAfcOutUp(tech, region, comm, year, timeslice)
-say2("eqTechAfcOutUp(tech, region, comm, year, timeslice)...")
+en_begin("eqTechAfcOutUp(tech, region, comm, year, timeslice)")
 @constraint(
     model,
     [(t, r, c, y, s) in meqTechAfcOutUp],
@@ -1473,14 +1615,9 @@ say2("eqTechAfcOutUp(tech, region, comm, year, timeslice)...")
         ) for wth1 in get(mTechWeatherAfcUp_ix, (t, c), ())
     ; init = 1)
 );
-say2(
-    " ",
-    Dates.format(now(), "HH:MM:SS"),
-    "
-",
-)
+en_flush_item()
 # eqTechAfcInpLo(tech, region, comm, year, timeslice)$meqTechAfcInpLo(tech, region, comm, year, timeslice)
-say2("eqTechAfcInpLo(tech, region, comm, year, timeslice)...")
+en_begin("eqTechAfcInpLo(tech, region, comm, year, timeslice)")
 @constraint(
     model,
     [(t, r, c, y, s) in meqTechAfcInpLo],
@@ -1520,7 +1657,7 @@ say2("eqTechAfcInpLo(tech, region, comm, year, timeslice)...")
         ) for wth1 in get(mTechWeatherAfcLo_ix, (t, c), ())
     ; init = 1) <= vTechInp[(t, c, r, y, s)]
 );
-say2("eqTechAfcInpFx(tech, region, comm, year, timeslice)...")
+en_begin("eqTechAfcInpFx(tech, region, comm, year, timeslice)")
 @constraint(
     model,
     [(t, r, c, y, s) in meqTechAfcInpFx],
@@ -1560,14 +1697,9 @@ say2("eqTechAfcInpFx(tech, region, comm, year, timeslice)...")
         ) for wth1 in get(mTechWeatherAfcLo_ix, (t, c), ())
     ; init = 1) == vTechInp[(t, c, r, y, s)]
 );
-say2(
-    " ",
-    Dates.format(now(), "HH:MM:SS"),
-    "
-",
-)
+en_flush_item()
 # eqTechAfcInpUp(tech, region, comm, year, timeslice)$meqTechAfcInpUp(tech, region, comm, year, timeslice)
-say2("eqTechAfcInpUp(tech, region, comm, year, timeslice)...")
+en_begin("eqTechAfcInpUp(tech, region, comm, year, timeslice)")
 @constraint(
     model,
     [(t, r, c, y, s) in meqTechAfcInpUp],
@@ -1608,14 +1740,9 @@ say2("eqTechAfcInpUp(tech, region, comm, year, timeslice)...")
         ) for wth1 in get(mTechWeatherAfcUp_ix, (t, c), ())
     ; init = 1)
 );
-say2(
-    " ",
-    Dates.format(now(), "HH:MM:SS"),
-    "
-",
-)
+en_flush_item()
 # eqTechCap(tech, region, year)$mTechSpan(tech, region, year)
-say2("eqTechCap(tech, region, year)...")
+en_begin("eqTechCap(tech, region, year)")
 @constraint(
     model,
     [(t, r, y) in mTechSpan],
@@ -1651,14 +1778,9 @@ say2("eqTechCap(tech, region, year)...")
         )
     )
 );
-say2(
-    " ",
-    Dates.format(now(), "HH:MM:SS"),
-    "
-",
-)
+en_flush_item()
 # eqTechCapLo(tech, region, year)$mTechCapLo(tech, region, year)
-say2("eqTechCapLo(tech, region, year)...")
+en_begin("eqTechCapLo(tech, region, year)")
 @constraint(
     model,
     [(t, r, y) in mTechCapLo],
@@ -1670,7 +1792,7 @@ say2("eqTechCapLo(tech, region, year)...")
         end
     )
 );
-say2("eqTechCapFx(tech, region, year)...")
+en_begin("eqTechCapFx(tech, region, year)")
 @constraint(
     model,
     [(t, r, y) in mTechCapFx],
@@ -1682,14 +1804,9 @@ say2("eqTechCapFx(tech, region, year)...")
         end
     )
 );
-say2(
-    " ",
-    Dates.format(now(), "HH:MM:SS"),
-    "
-",
-)
+en_flush_item()
 # eqTechCapUp(tech, region, year)$mTechCapUp(tech, region, year)
-say2("eqTechCapUp(tech, region, year)...")
+en_begin("eqTechCapUp(tech, region, year)")
 @constraint(
     model,
     [(t, r, y) in mTechCapUp],
@@ -1701,14 +1818,9 @@ say2("eqTechCapUp(tech, region, year)...")
         end
     )
 );
-say2(
-    " ",
-    Dates.format(now(), "HH:MM:SS"),
-    "
-",
-)
+en_flush_item()
 # eqTechNewCapLo(tech, region, year)$mTechNewCapLo(tech, region, year)
-say2("eqTechNewCapLo(tech, region, year)...")
+en_begin("eqTechNewCapLo(tech, region, year)")
 @constraint(
     model,
     [(t, r, y) in mTechNewCapLo],
@@ -1727,7 +1839,7 @@ say2("eqTechNewCapLo(tech, region, year)...")
         end
     )
 );
-say2("eqTechNewCapFx(tech, region, year)...")
+en_begin("eqTechNewCapFx(tech, region, year)")
 @constraint(
     model,
     [(t, r, y) in mTechNewCapFx],
@@ -1746,14 +1858,9 @@ say2("eqTechNewCapFx(tech, region, year)...")
         end
     )
 );
-say2(
-    " ",
-    Dates.format(now(), "HH:MM:SS"),
-    "
-",
-)
+en_flush_item()
 # eqTechNewCapUp(tech, region, year)$mTechNewCapUp(tech, region, year)
-say2("eqTechNewCapUp(tech, region, year)...")
+en_begin("eqTechNewCapUp(tech, region, year)")
 @constraint(
     model,
     [(t, r, y) in mTechNewCapUp],
@@ -1772,14 +1879,9 @@ say2("eqTechNewCapUp(tech, region, year)...")
         end
     )
 );
-say2(
-    " ",
-    Dates.format(now(), "HH:MM:SS"),
-    "
-",
-)
+en_flush_item()
 # eqTechRetiredNewCap(tech, region, year)$meqTechRetiredNewCap(tech, region, year)
-say2("eqTechRetiredNewCap(tech, region, year)...")
+en_begin("eqTechRetiredNewCap(tech, region, year)")
 @constraint(
     model,
     [(t, r, y) in meqTechRetiredNewCap],
@@ -1799,16 +1901,11 @@ say2("eqTechRetiredNewCap(tech, region, year)...")
         end
     )
 );
-say2(
-    " ",
-    Dates.format(now(), "HH:MM:SS"),
-    "
-",
-)
+en_flush_item()
 # eqTechStockCap(tech, region, year)$mTechSpan(tech, region, year)
 # The legacy fleet as a recursive balance: pTechStockSurv thins whatever is
 # ACTUALLY standing, so a declining schedule can never block early retirement.
-say2("eqTechStockCap(tech, region, year)...")
+en_begin("eqTechStockCap(tech, region, year)")
 @constraint(
     model,
     [(t, r, y) in mTechSpan],
@@ -1820,10 +1917,9 @@ say2("eqTechStockCap(tech, region, year)...")
     (if (t, r, y) in mvTechRetiredStock; vTechRetiredStock[(t, r, y)]; else; 0; end) *
     (if haskey(pPeriodLen, (y)); pPeriodLen[(y)]; else; pPeriodLenDef; end)
 );
-say(" ", Dates.format(now(), "HH:MM:SS"), "
-")
+en_flush_item()
 # eqTechStockPhaseOut(tech, region, year)$mvTechPhaseOut(tech, region, year)
-say2("eqTechStockPhaseOut(tech, region, year)...")
+en_begin("eqTechStockPhaseOut(tech, region, year)")
 @constraint(
     model,
     [(t, r, y) in mvTechPhaseOut],
@@ -1832,10 +1928,9 @@ say2("eqTechStockPhaseOut(tech, region, year)...")
     sum(vTechStockCap[(t, r, yp)] for yp in year
         if ((yp, y) in mMilestoneNext && (t, r, yp) in mTechSpan))
 );
-say(" ", Dates.format(now(), "HH:MM:SS"), "
-")
+en_flush_item()
 # eqTechRetUp(tech, region, year)$mTechRetUp(tech, region, year)
-say2("eqTechRetUp(tech, region, year)...")
+en_begin("eqTechRetUp(tech, region, year)")
 @constraint(
     model,
     [(t, r, y) in mTechRetUp],
@@ -1862,14 +1957,9 @@ say2("eqTechRetUp(tech, region, year)...")
         end
     )
 );
-say2(
-    " ",
-    Dates.format(now(), "HH:MM:SS"),
-    "
-",
-)
+en_flush_item()
 # eqTechRetLo(tech, region, year)$mTechRetLo(tech, region, year)
-say2("eqTechRetLo(tech, region, year)...")
+en_begin("eqTechRetLo(tech, region, year)")
 @constraint(
     model,
     [(t, r, y) in mTechRetLo],
@@ -1896,7 +1986,7 @@ say2("eqTechRetLo(tech, region, year)...")
         end
     )
 );
-say2("eqTechRetFx(tech, region, year)...")
+en_begin("eqTechRetFx(tech, region, year)")
 @constraint(
     model,
     [(t, r, y) in mTechRetFx],
@@ -1923,14 +2013,9 @@ say2("eqTechRetFx(tech, region, year)...")
         end
     )
 );
-say2(
-    " ",
-    Dates.format(now(), "HH:MM:SS"),
-    "
-",
-)
+en_flush_item()
 # eqTechPhaseOut(t, region, year)
-say2("eqTechPhaseOut(...)...")
+en_begin("eqTechPhaseOut(...)")
 @constraint(
     model,
     [(t, r, y) in mvTechPhaseOut],
@@ -1967,14 +2052,9 @@ say2("eqTechPhaseOut(...)...")
         end
     ) + ((if haskey(pTechStockNew, (t, r, y)); pTechStockNew[(t, r, y)]; else; pTechStockNewDef; end) + (if y in mMilestoneFirst && haskey(pTechStock, (t, r, y)); pTechStock[(t, r, y)]; else; 0; end))
 );
-say2(
-    " ",
-    Dates.format(now(), "HH:MM:SS"),
-    "
-",
-)
+en_flush_item()
 # eqStoragePhaseOut(st1, region, year)
-say2("eqStoragePhaseOut(...)...")
+en_begin("eqStoragePhaseOut(...)")
 @constraint(
     model,
     [(st1, r, y) in mvStoragePhaseOut],
@@ -2012,13 +2092,8 @@ say2("eqStoragePhaseOut(...)...")
     ) + ((if haskey(pStorageStgStockNew, (st1, r, y)); pStorageStgStockNew[(st1, r, y)]; else; pStorageStgStockNewDef; end) + (if y in mMilestoneFirst && haskey(pStorageStgStock, (st1, r, y)); pStorageStgStock[(st1, r, y)]; else; 0; end))
 );
 # eqStorageStockPhaseOut -- what the schedule actually removed.
-say2(
-    " ",
-    Dates.format(now(), "HH:MM:SS"),
-    "
-",
-)
-say2("eqStorageStockPhaseOut...")
+en_flush_item()
+en_begin("eqStorageStockPhaseOut")
 @constraint(
     model,
     [(st1, r, y) in mvStoragePhaseOut],
@@ -2027,16 +2102,10 @@ say2("eqStorageStockPhaseOut...")
     sum(vStorageStgStockCap[(st1, r, yp)] for yp in year
         if ((yp, y) in mMilestoneNext && (st1, r, yp) in mStorageSpan))
 );
-say(" ", Dates.format(now(), "HH:MM:SS"), "
-")
-say2(
-    " ",
-    Dates.format(now(), "HH:MM:SS"),
-    "
-",
-)
+en_flush_item()
+en_flush_item()
 # eqStorageOutRetiredNewCap(stg, region, year)
-say2("eqStorageOutRetiredNewCap(stg, region, year)...")
+en_begin("eqStorageOutRetiredNewCap(stg, region, year)")
 @constraint(
     model,
     [(st1, r, y) in meqStorageRetiredNewCap],
@@ -2063,14 +2132,9 @@ say2("eqStorageOutRetiredNewCap(stg, region, year)...")
         end
     )
 );
-say2(
-    " ",
-    Dates.format(now(), "HH:MM:SS"),
-    "
-",
-)
+en_flush_item()
 # eqStorageOutStockCap -- the legacy fleet as a recursive balance.
-say2("eqStorageOutStockCap...")
+en_begin("eqStorageOutStockCap")
 @constraint(
     model,
     [(st1, r, y) in mStorageOutCap],
@@ -2081,10 +2145,9 @@ say2("eqStorageOutStockCap...")
     ((if haskey(pStorageOutStockNew, (st1, r, y)); pStorageOutStockNew[(st1, r, y)]; else; pStorageOutStockNewDef; end) + (if y in mMilestoneFirst && haskey(pStorageOutStock, (st1, r, y)); pStorageOutStock[(st1, r, y)]; else; 0; end)) -
     (if (st1, r, y) in mvStorageRetiredStock; vStorageOutRetiredStock[(st1, r, y)]; else; 0; end) * (if haskey(pPeriodLen, (y)); pPeriodLen[(y)]; else; pPeriodLenDef; end)
 );
-say(" ", Dates.format(now(), "HH:MM:SS"), "
-")
+en_flush_item()
 # eqStorageOutRetUp(stg, region, year)
-say2("eqStorageOutRetUp(stg, region, year)...")
+en_begin("eqStorageOutRetUp(stg, region, year)")
 @constraint(
     model,
     [(st1, r, y) in mStorageOutRetUp],
@@ -2111,14 +2174,9 @@ say2("eqStorageOutRetUp(stg, region, year)...")
         end
     )
 );
-say2(
-    " ",
-    Dates.format(now(), "HH:MM:SS"),
-    "
-",
-)
+en_flush_item()
 # eqStorageOutRetLo(stg, region, year)
-say2("eqStorageOutRetLo(stg, region, year)...")
+en_begin("eqStorageOutRetLo(stg, region, year)")
 @constraint(
     model,
     [(st1, r, y) in mStorageOutRetLo],
@@ -2145,7 +2203,7 @@ say2("eqStorageOutRetLo(stg, region, year)...")
         end
     )
 );
-say2("eqStorageOutRetFx(stg, region, year)...")
+en_begin("eqStorageOutRetFx(stg, region, year)")
 @constraint(
     model,
     [(st1, r, y) in mStorageOutRetFx],
@@ -2172,14 +2230,9 @@ say2("eqStorageOutRetFx(stg, region, year)...")
         end
     )
 );
-say2(
-    " ",
-    Dates.format(now(), "HH:MM:SS"),
-    "
-",
-)
+en_flush_item()
 # eqStorageInpRetiredNewCap(stg, region, year)
-say2("eqStorageInpRetiredNewCap(stg, region, year)...")
+en_begin("eqStorageInpRetiredNewCap(stg, region, year)")
 @constraint(
     model,
     [(st1, r, y) in meqStorageRetiredNewCap],
@@ -2206,14 +2259,9 @@ say2("eqStorageInpRetiredNewCap(stg, region, year)...")
         end
     )
 );
-say2(
-    " ",
-    Dates.format(now(), "HH:MM:SS"),
-    "
-",
-)
+en_flush_item()
 # eqStorageInpStockCap -- the legacy fleet as a recursive balance.
-say2("eqStorageInpStockCap...")
+en_begin("eqStorageInpStockCap")
 @constraint(
     model,
     [(st1, r, y) in mStorageInpCap],
@@ -2224,10 +2272,9 @@ say2("eqStorageInpStockCap...")
     ((if haskey(pStorageInpStockNew, (st1, r, y)); pStorageInpStockNew[(st1, r, y)]; else; pStorageInpStockNewDef; end) + (if y in mMilestoneFirst && haskey(pStorageInpStock, (st1, r, y)); pStorageInpStock[(st1, r, y)]; else; 0; end)) -
     (if (st1, r, y) in mvStorageRetiredStock; vStorageInpRetiredStock[(st1, r, y)]; else; 0; end) * (if haskey(pPeriodLen, (y)); pPeriodLen[(y)]; else; pPeriodLenDef; end)
 );
-say(" ", Dates.format(now(), "HH:MM:SS"), "
-")
+en_flush_item()
 # eqStorageInpRetUp(stg, region, year)
-say2("eqStorageInpRetUp(stg, region, year)...")
+en_begin("eqStorageInpRetUp(stg, region, year)")
 @constraint(
     model,
     [(st1, r, y) in mStorageInpRetUp],
@@ -2254,14 +2301,9 @@ say2("eqStorageInpRetUp(stg, region, year)...")
         end
     )
 );
-say2(
-    " ",
-    Dates.format(now(), "HH:MM:SS"),
-    "
-",
-)
+en_flush_item()
 # eqStorageInpRetLo(stg, region, year)
-say2("eqStorageInpRetLo(stg, region, year)...")
+en_begin("eqStorageInpRetLo(stg, region, year)")
 @constraint(
     model,
     [(st1, r, y) in mStorageInpRetLo],
@@ -2288,7 +2330,7 @@ say2("eqStorageInpRetLo(stg, region, year)...")
         end
     )
 );
-say2("eqStorageInpRetFx(stg, region, year)...")
+en_begin("eqStorageInpRetFx(stg, region, year)")
 @constraint(
     model,
     [(st1, r, y) in mStorageInpRetFx],
@@ -2315,14 +2357,9 @@ say2("eqStorageInpRetFx(stg, region, year)...")
         end
     )
 );
-say2(
-    " ",
-    Dates.format(now(), "HH:MM:SS"),
-    "
-",
-)
+en_flush_item()
 # eqStorageStgRetiredNewCap(stg, region, year)
-say2("eqStorageStgRetiredNewCap(stg, region, year)...")
+en_begin("eqStorageStgRetiredNewCap(stg, region, year)")
 @constraint(
     model,
     [(st1, r, y) in meqStorageRetiredNewCap],
@@ -2349,14 +2386,9 @@ say2("eqStorageStgRetiredNewCap(stg, region, year)...")
         end
     )
 );
-say2(
-    " ",
-    Dates.format(now(), "HH:MM:SS"),
-    "
-",
-)
+en_flush_item()
 # eqStorageStgStockCap -- the legacy fleet as a recursive balance.
-say2("eqStorageStgStockCap...")
+en_begin("eqStorageStgStockCap")
 @constraint(
     model,
     [(st1, r, y) in mStorageStgCap],
@@ -2367,10 +2399,9 @@ say2("eqStorageStgStockCap...")
     ((if haskey(pStorageStgStockNew, (st1, r, y)); pStorageStgStockNew[(st1, r, y)]; else; pStorageStgStockNewDef; end) + (if y in mMilestoneFirst && haskey(pStorageStgStock, (st1, r, y)); pStorageStgStock[(st1, r, y)]; else; 0; end)) -
     (if (st1, r, y) in mvStorageRetiredStock; vStorageStgRetiredStock[(st1, r, y)]; else; 0; end) * (if haskey(pPeriodLen, (y)); pPeriodLen[(y)]; else; pPeriodLenDef; end)
 );
-say(" ", Dates.format(now(), "HH:MM:SS"), "
-")
+en_flush_item()
 # eqStorageStgRetUp(stg, region, year)
-say2("eqStorageStgRetUp(stg, region, year)...")
+en_begin("eqStorageStgRetUp(stg, region, year)")
 @constraint(
     model,
     [(st1, r, y) in mStorageStgRetUp],
@@ -2397,14 +2428,9 @@ say2("eqStorageStgRetUp(stg, region, year)...")
         end
     )
 );
-say2(
-    " ",
-    Dates.format(now(), "HH:MM:SS"),
-    "
-",
-)
+en_flush_item()
 # eqStorageStgRetLo(stg, region, year)
-say2("eqStorageStgRetLo(stg, region, year)...")
+en_begin("eqStorageStgRetLo(stg, region, year)")
 @constraint(
     model,
     [(st1, r, y) in mStorageStgRetLo],
@@ -2431,7 +2457,7 @@ say2("eqStorageStgRetLo(stg, region, year)...")
         end
     )
 );
-say2("eqStorageStgRetFx(stg, region, year)...")
+en_begin("eqStorageStgRetFx(stg, region, year)")
 @constraint(
     model,
     [(st1, r, y) in mStorageStgRetFx],
@@ -2458,14 +2484,9 @@ say2("eqStorageStgRetFx(stg, region, year)...")
         end
     )
 );
-say2(
-    " ",
-    Dates.format(now(), "HH:MM:SS"),
-    "
-",
-)
+en_flush_item()
 # eqStorageRetCost(stg, region, year)
-say2("eqStorageRetCost(stg, region, year)...")
+en_begin("eqStorageRetCost(stg, region, year)")
 @constraint(
     model,
     [(st1, r, y) in mStorageRetCost],
@@ -2525,14 +2546,9 @@ say2("eqStorageRetCost(stg, region, year)...")
         )
     )
 );
-say2(
-    " ",
-    Dates.format(now(), "HH:MM:SS"),
-    "
-",
-)
+en_flush_item()
 # eqTradeRetiredNewCap(trade, year)
-say2("eqTradeRetiredNewCap(trade, year)...")
+en_begin("eqTradeRetiredNewCap(trade, year)")
 @constraint(
     model,
     [(t1, y) in meqTradeRetiredNewCap],
@@ -2559,14 +2575,9 @@ say2("eqTradeRetiredNewCap(trade, year)...")
         end
     )
 );
-say2(
-    " ",
-    Dates.format(now(), "HH:MM:SS"),
-    "
-",
-)
+en_flush_item()
 # eqTradeStockCap -- the legacy fleet as a recursive balance.
-say2("eqTradeStockCap...")
+en_begin("eqTradeStockCap")
 @constraint(
     model,
     [(t1, y) in mTradeSpan],
@@ -2578,13 +2589,8 @@ say2("eqTradeStockCap...")
     (if (t1, y) in mvTradeRetiredStock; vTradeRetiredStock[(t1, y)]; else; 0; end) * (if haskey(pPeriodLen, (y)); pPeriodLen[(y)]; else; pPeriodLenDef; end)
 );
 # eqTradePhaseOut -- end-of-life departure, read off the capacity balance.
-say2(
-    " ",
-    Dates.format(now(), "HH:MM:SS"),
-    "
-",
-)
-say2("eqTradePhaseOut...")
+en_flush_item()
+en_begin("eqTradePhaseOut")
 @constraint(
     model,
     [(t1, y) in mvTradePhaseOut],
@@ -2597,10 +2603,9 @@ say2("eqTradePhaseOut...")
          if (t1, yp, y) in mvTradeRetiredNewCap)) * (if haskey(pPeriodLen, (y)); pPeriodLen[(y)]; else; pPeriodLenDef; end) +
     ((if haskey(pTradeStockNew, (t1, y)); pTradeStockNew[(t1, y)]; else; pTradeStockNewDef; end) + (if y in mMilestoneFirst && haskey(pTradeStock, (t1, y)); pTradeStock[(t1, y)]; else; 0; end))
 );
-say(" ", Dates.format(now(), "HH:MM:SS"), "
-")
+en_flush_item()
 # eqTradeStockPhaseOut -- what the schedule actually removed.
-say2("eqTradeStockPhaseOut...")
+en_begin("eqTradeStockPhaseOut")
 @constraint(
     model,
     [(t1, y) in mvTradePhaseOut],
@@ -2609,12 +2614,10 @@ say2("eqTradeStockPhaseOut...")
     sum(vTradeStockCap[(t1, yp)] for yp in year
         if ((yp, y) in mMilestoneNext && (t1, yp) in mTradeSpan))
 );
-say(" ", Dates.format(now(), "HH:MM:SS"), "
-")
-say(" ", Dates.format(now(), "HH:MM:SS"), "
-")
+en_flush_item()
+en_flush_item()
 # eqTradeRetUp(trade, year)
-say2("eqTradeRetUp(trade, year)...")
+en_begin("eqTradeRetUp(trade, year)")
 @constraint(
     model,
     [(t1, y) in mTradeRetUp],
@@ -2641,14 +2644,9 @@ say2("eqTradeRetUp(trade, year)...")
         end
     )
 );
-say2(
-    " ",
-    Dates.format(now(), "HH:MM:SS"),
-    "
-",
-)
+en_flush_item()
 # eqTradeRetLo(trade, year)
-say2("eqTradeRetLo(trade, year)...")
+en_begin("eqTradeRetLo(trade, year)")
 @constraint(
     model,
     [(t1, y) in mTradeRetLo],
@@ -2675,7 +2673,7 @@ say2("eqTradeRetLo(trade, year)...")
         end
     )
 );
-say2("eqTradeRetFx(trade, year)...")
+en_begin("eqTradeRetFx(trade, year)")
 @constraint(
     model,
     [(t1, y) in mTradeRetFx],
@@ -2702,14 +2700,9 @@ say2("eqTradeRetFx(trade, year)...")
         end
     )
 );
-say2(
-    " ",
-    Dates.format(now(), "HH:MM:SS"),
-    "
-",
-)
+en_flush_item()
 # eqTradeRetCost(trade, region, year)
-say2("eqTradeRetCost(trade, region, year)...")
+en_begin("eqTradeRetCost(trade, region, year)")
 @constraint(
     model,
     [(t1, r, y) in mTradeRetCost],
@@ -2732,14 +2725,9 @@ say2("eqTradeRetCost(trade, region, year)...")
         )
     )
 );
-say2(
-    " ",
-    Dates.format(now(), "HH:MM:SS"),
-    "
-",
-)
+en_flush_item()
 # eqTechRetCost(tech, region, year)$mTechRetCost(tech, region, year)
-say2("eqTechRetCost(tech, region, year)...")
+en_begin("eqTechRetCost(tech, region, year)")
 @constraint(
     model,
     [(t, r, y) in mTechRetCost],
@@ -2772,14 +2760,9 @@ say2("eqTechRetCost(tech, region, year)...")
         ) for yp in get(mvTechRetiredNewCap_ix2_013, (t, r, y), ())
     )
 );
-say2(
-    " ",
-    Dates.format(now(), "HH:MM:SS"),
-    "
-",
-)
+en_flush_item()
 # eqTechEac(tech, region, year)$mTechSpan(tech, region, year)
-say2("eqTechEac(tech, region, year)...")
+en_begin("eqTechEac(tech, region, year)")
 # [eac-fix] vintaged new-capacity form (pTechEac applies to NEW capacity only)
 # vTechNewCap is an annual build rate; pPeriodLen[yp] converts it to the
 # vintage's standing capacity (the same accumulation as eqTechCap).
@@ -2852,14 +2835,9 @@ say2("eqTechEac(tech, region, year)...")
         init = 0
     )
 );
-say2(
-    " ",
-    Dates.format(now(), "HH:MM:SS"),
-    "
-",
-)
+en_flush_item()
 # eqTechInv(tech, region, year)$mTechInv(tech, region, year)
-say2("eqTechInv(tech, region, year)...")
+en_begin("eqTechInv(tech, region, year)")
 @constraint(
     model,
     [(t, r, y) in mTechInv],
@@ -2872,14 +2850,9 @@ say2("eqTechInv(tech, region, year)...")
         end
     ) * vTechNewCap[(t, r, y)]
 );
-say2(
-    " ",
-    Dates.format(now(), "HH:MM:SS"),
-    "
-",
-)
+en_flush_item()
 # eqTechFixom(tech, region, year)$mTechFixom(tech, region, year)
-say2("eqTechFixom(tech, region, year)...")
+en_begin("eqTechFixom(tech, region, year)")
 @constraint(
     model,
     [(t, r, y) in mTechFixom],
@@ -2891,14 +2864,9 @@ say2("eqTechFixom(tech, region, year)...")
         end
     ) * vTechCap[(t, r, y)]
 );
-say2(
-    " ",
-    Dates.format(now(), "HH:MM:SS"),
-    "
-",
-)
+en_flush_item()
 # eqTechVarom(tech, region, year)$mTechVarom(tech, region, year)
-say2("eqTechVarom(tech, region, year)...")
+en_begin("eqTechVarom(tech, region, year)")
 @constraint(
     model,
     [(t, r, y) in mTechVarom],
@@ -3005,14 +2973,9 @@ say2("eqTechVarom(tech, region, year)...")
         init = 0
     )
 );
-say2(
-    " ",
-    Dates.format(now(), "HH:MM:SS"),
-    "
-",
-)
+en_flush_item()
 # eqSupAvaUp(sup, comm, region, year, timeslice)$mSupAvaUp(sup, comm, region, year, timeslice)
-say2("eqSupAvaUp(sup, comm, region, year, timeslice)...")
+en_begin("eqSupAvaUp(sup, comm, region, year, timeslice)")
 @constraint(
     model,
     [(s1, c, r, y, s) in mSupAvaUp],
@@ -3037,14 +3000,9 @@ say2("eqSupAvaUp(sup, comm, region, year, timeslice)...")
         ) for wth1 in get(mSupWeatherUp_ix, s1, ())
     ; init = 1)
 );
-say2(
-    " ",
-    Dates.format(now(), "HH:MM:SS"),
-    "
-",
-)
+en_flush_item()
 # eqSupAvaLo(sup, comm, region, year, timeslice)$meqSupAvaLo(sup, comm, region, year, timeslice)
-say2("eqSupAvaLo(sup, comm, region, year, timeslice)...")
+en_begin("eqSupAvaLo(sup, comm, region, year, timeslice)")
 @constraint(
     model,
     [(s1, c, r, y, s) in meqSupAvaLo],
@@ -3069,7 +3027,7 @@ say2("eqSupAvaLo(sup, comm, region, year, timeslice)...")
         ) for wth1 in get(mSupWeatherLo_ix, s1, ())
     ; init = 1)
 );
-say2("eqSupAvaFx(sup, comm, region, year, timeslice)...")
+en_begin("eqSupAvaFx(sup, comm, region, year, timeslice)")
 @constraint(
     model,
     [(s1, c, r, y, s) in meqSupAvaFx],
@@ -3094,14 +3052,9 @@ say2("eqSupAvaFx(sup, comm, region, year, timeslice)...")
         ) for wth1 in get(mSupWeatherLo_ix, s1, ())
     ; init = 1)
 );
-say2(
-    " ",
-    Dates.format(now(), "HH:MM:SS"),
-    "
-",
-)
+en_flush_item()
 # eqSupReserve(sup, comm, region)$mvSupReserve(sup, comm, region)
-say2("eqSupReserve(sup, comm, region)...")
+en_begin("eqSupReserve(sup, comm, region)")
 @constraint(
     model,
     [(s1, c, r) in mvSupReserve],
@@ -3124,14 +3077,9 @@ say2("eqSupReserve(sup, comm, region)...")
         s in timeslice if (s1, c, r, y, s) in mSupAva
     )
 );
-say2(
-    " ",
-    Dates.format(now(), "HH:MM:SS"),
-    "
-",
-)
+en_flush_item()
 # eqSupReserveUp(sup, comm, region)$mSupReserveUp(sup, comm, region)
-say2("eqSupReserveUp(sup, comm, region)...")
+en_begin("eqSupReserveUp(sup, comm, region)")
 @constraint(
     model,
     [(s1, c, r) in mSupReserveUp],
@@ -3143,14 +3091,9 @@ say2("eqSupReserveUp(sup, comm, region)...")
         end
     )
 );
-say2(
-    " ",
-    Dates.format(now(), "HH:MM:SS"),
-    "
-",
-)
+en_flush_item()
 # eqSupReserveLo(sup, comm, region)$meqSupReserveLo(sup, comm, region)
-say2("eqSupReserveLo(sup, comm, region)...")
+en_begin("eqSupReserveLo(sup, comm, region)")
 @constraint(
     model,
     [(s1, c, r) in meqSupReserveLo],
@@ -3162,7 +3105,7 @@ say2("eqSupReserveLo(sup, comm, region)...")
         end
     )
 );
-say2("eqSupReserveFx(sup, comm, region)...")
+en_begin("eqSupReserveFx(sup, comm, region)")
 @constraint(
     model,
     [(s1, c, r) in meqSupReserveFx],
@@ -3174,14 +3117,9 @@ say2("eqSupReserveFx(sup, comm, region)...")
         end
     )
 );
-say2(
-    " ",
-    Dates.format(now(), "HH:MM:SS"),
-    "
-",
-)
+en_flush_item()
 # eqSupCost(sup, region, year)$mvSupCost(sup, region, year)
-say2("eqSupCost(sup, region, year)...")
+en_begin("eqSupCost(sup, region, year)")
 @constraint(
     model,
     [(s1, r, y) in mvSupCost],
@@ -3204,14 +3142,9 @@ say2("eqSupCost(sup, region, year)...")
         s in timeslice if (s1, c, r, y, s) in mSupAva
     )
 );
-say2(
-    " ",
-    Dates.format(now(), "HH:MM:SS"),
-    "
-",
-)
+en_flush_item()
 # eqDemInp(comm, region, year, timeslice)$mvDemInp(comm, region, year, timeslice)
-say2("eqDemInp(comm, region, year, timeslice)...")
+en_begin("eqDemInp(comm, region, year, timeslice)")
 @constraint(
     model,
     [(c, r, y, s) in mvDemInp],
@@ -3223,14 +3156,9 @@ say2("eqDemInp(comm, region, year, timeslice)...")
         end
     ) for d in get(mDemComm_ix, c, ()))
 );
-say2(
-    " ",
-    Dates.format(now(), "HH:MM:SS"),
-    "
-",
-)
+en_flush_item()
 # eqAggOutTot(comm, region, year, timeslice)$mAggOut(comm, region, year, timeslice)
-say2("eqAggOutTot(comm, region, year, timeslice)...")
+en_begin("eqAggOutTot(comm, region, year, timeslice)")
 @constraint(
     model,
     [(c, r, y, s) in mAggOut],
@@ -3262,14 +3190,9 @@ say2("eqAggOutTot(comm, region, year, timeslice)...")
         ) for cp in get(mAggregateFactor_ix, c, ())
     )
 );
-say2(
-    " ",
-    Dates.format(now(), "HH:MM:SS"),
-    "
-",
-)
+en_flush_item()
 # eqEmsFuelTot(comm, region, year, timeslice)$mEmsFuelTot(comm, region, year, timeslice)
-say2("eqEmsFuelTot(comm, region, year, timeslice)...")
+en_begin("eqEmsFuelTot(comm, region, year, timeslice)")
 @constraint(
     model,
     [(c, r, y, s) in mEmsFuelTot],
@@ -3311,17 +3234,12 @@ say2("eqEmsFuelTot(comm, region, year, timeslice)...")
         ) > 0)
     )
 );
-say2(
-    " ",
-    Dates.format(now(), "HH:MM:SS"),
-    "
-",
-)
+en_flush_item()
 # eqStorageAInp(stg, comm, region, year, timeslice)$mvStorageAInp(stg, comm, region, year, timeslice)
 # aux flow at the AUX COMMODITY's slice s: part capacities are per year x share,
 # level/charge/discharge summed over the storage's own slices sp; each flow
 # follows its OWN role's commodity set
-say2("eqStorageAInp(stg, comm, region, year, timeslice)...")
+en_begin("eqStorageAInp(stg, comm, region, year, timeslice)")
 @constraint(
     model,
     [(st1, c, r, y, s) in meqStorageAInp],
@@ -3349,17 +3267,12 @@ say2("eqStorageAInp(stg, comm, region, year, timeslice)...")
         init = 0
     )
 );
-say2(
-    " ",
-    Dates.format(now(), "HH:MM:SS"),
-    "
-",
-)
+en_flush_item()
 # eqStorageAOut(stg, comm, region, year, timeslice)$mvStorageAOut(stg, comm, region, year, timeslice)
 # aux flow at the AUX COMMODITY's slice s: part capacities are per year x share,
 # level/charge/discharge summed over the storage's own slices sp; each flow
 # follows its OWN role's commodity set
-say2("eqStorageAOut(stg, comm, region, year, timeslice)...")
+en_begin("eqStorageAOut(stg, comm, region, year, timeslice)")
 @constraint(
     model,
     [(st1, c, r, y, s) in meqStorageAOut],
@@ -3387,14 +3300,9 @@ say2("eqStorageAOut(stg, comm, region, year, timeslice)...")
         init = 0
     )
 );
-say2(
-    " ",
-    Dates.format(now(), "HH:MM:SS"),
-    "
-",
-)
+en_flush_item()
 # eqStorageLevel(stg, comm, region, year, timeslicep, timeslice)$meqStorageLevel(stg, comm, region, year, timeslicep, timeslice)
-say2("eqStorageLevel(stg, comm, region, year, timeslicep, timeslice)...")
+en_begin("eqStorageLevel(stg, comm, region, year, timeslicep, timeslice)")
 @constraint(
     model,
     [(st1, c, r, y, sp, s) in meqStorageLevel],
@@ -3474,14 +3382,9 @@ say2("eqStorageLevel(stg, comm, region, year, timeslicep, timeslice)...")
         init = 0
     )
 );
-say2(
-    " ",
-    Dates.format(now(), "HH:MM:SS"),
-    "
-",
-)
+en_flush_item()
 # eqStorageAfLo(stg, comm, region, year, timeslice)$meqStorageAfLo(stg, comm, region, year, timeslice)
-say2("eqStorageAfLo(stg, comm, region, year, timeslice)...")
+en_begin("eqStorageAfLo(stg, comm, region, year, timeslice)")
 @constraint(
     model,
     [(st1, c, r, y, s) in meqStorageAfLo],
@@ -3508,7 +3411,7 @@ say2("eqStorageAfLo(stg, comm, region, year, timeslice)...")
         ) for wth1 in get(mStorageWeatherAfLo_ix, st1, ())
     ; init = 1)
 );
-say2("eqStorageAfFx(stg, comm, region, year, timeslice)...")
+en_begin("eqStorageAfFx(stg, comm, region, year, timeslice)")
 @constraint(
     model,
     [(st1, c, r, y, s) in meqStorageAfFx],
@@ -3535,14 +3438,9 @@ say2("eqStorageAfFx(stg, comm, region, year, timeslice)...")
         ) for wth1 in get(mStorageWeatherAfLo_ix, st1, ())
     ; init = 1)
 );
-say2(
-    " ",
-    Dates.format(now(), "HH:MM:SS"),
-    "
-",
-)
+en_flush_item()
 # eqStorageAfUp(stg, comm, region, year, timeslice)$meqStorageAfUp(stg, comm, region, year, timeslice)
-say2("eqStorageAfUp(stg, comm, region, year, timeslice)...")
+en_begin("eqStorageAfUp(stg, comm, region, year, timeslice)")
 @constraint(
     model,
     [(st1, c, r, y, s) in meqStorageAfUp],
@@ -3569,17 +3467,12 @@ say2("eqStorageAfUp(stg, comm, region, year, timeslice)...")
         ) for wth1 in get(mStorageWeatherAfUp_ix, st1, ())
     ; init = 1)
 );
-say2(
-    " ",
-    Dates.format(now(), "HH:MM:SS"),
-    "
-",
-)
+en_flush_item()
 # eqStorageTarget(stg, tier, comm, region, year, timeslice)$meqStorageTarget(stg, tier, comm, region, year, timeslice)
 # Soft floor, one row per tier; each tier's shortfall is priced in
 # eqStorageShortCost, so the prices stack. Same capacity term as eqStorageAfLo,
 # no weather factor.
-say2("eqStorageTarget(stg, tier, comm, region, year, timeslice)...")
+en_begin("eqStorageTarget(stg, tier, comm, region, year, timeslice)")
 @constraint(
     model,
     [(st1, tr, c, r, y, s) in meqStorageTarget],
@@ -3593,14 +3486,9 @@ say2("eqStorageTarget(stg, tier, comm, region, year, timeslice)...")
     ) *
     vStorageStgCap[(st1, r, y)]
 );
-say2(
-    " ",
-    Dates.format(now(), "HH:MM:SS"),
-    "
-",
-)
+en_flush_item()
 # eqStorageOutLevel(stg, comm, region, year, timeslice)$mvStorageLevel(stg, comm, region, year, timeslice)
-say2("eqStorageOutLevel(stg, comm, region, year, timeslice)...")
+en_begin("eqStorageOutLevel(stg, comm, region, year, timeslice)")
 @constraint(
     model,
     [(st1, c, r, y, s) in mvStorageLevel],
@@ -3615,14 +3503,9 @@ say2("eqStorageOutLevel(stg, comm, region, year, timeslice)...")
         init = 0
     ) <= vStorageLevel[(st1, c, r, y, s)]
 );
-say2(
-    " ",
-    Dates.format(now(), "HH:MM:SS"),
-    "
-",
-)
+en_flush_item()
 # eqStorageInpUp(stg, comm, region, year, timeslice)$meqStorageInpUp(stg, comm, region, year, timeslice)
-say2("eqStorageInpUp(stg, comm, region, year, timeslice)...")
+en_begin("eqStorageInpUp(stg, comm, region, year, timeslice)")
 @constraint(
     model,
     [(st1, c, r, y, s) in meqStorageInpUp],
@@ -3678,14 +3561,9 @@ say2("eqStorageInpUp(stg, comm, region, year, timeslice)...")
         ) for wth1 in get(mStorageWeatherInpAfUp_ix, st1, ())
     ; init = 1)
 );
-say2(
-    " ",
-    Dates.format(now(), "HH:MM:SS"),
-    "
-",
-)
+en_flush_item()
 # eqStorageInpLo(stg, comm, region, year, timeslice)$meqStorageInpLo(stg, comm, region, year, timeslice)
-say2("eqStorageInpLo(stg, comm, region, year, timeslice)...")
+en_begin("eqStorageInpLo(stg, comm, region, year, timeslice)")
 @constraint(
     model,
     [(st1, c, r, y, s) in meqStorageInpLo],
@@ -3741,7 +3619,7 @@ say2("eqStorageInpLo(stg, comm, region, year, timeslice)...")
         ) for wth1 in get(mStorageWeatherInpAfLo_ix, st1, ())
     ; init = 1)
 );
-say2("eqStorageInpFx(stg, comm, region, year, timeslice)...")
+en_begin("eqStorageInpFx(stg, comm, region, year, timeslice)")
 @constraint(
     model,
     [(st1, c, r, y, s) in meqStorageInpFx],
@@ -3797,14 +3675,9 @@ say2("eqStorageInpFx(stg, comm, region, year, timeslice)...")
         ) for wth1 in get(mStorageWeatherInpAfLo_ix, st1, ())
     ; init = 1)
 );
-say2(
-    " ",
-    Dates.format(now(), "HH:MM:SS"),
-    "
-",
-)
+en_flush_item()
 # eqStorageOutUp(stg, comm, region, year, timeslice)$meqStorageOutUp(stg, comm, region, year, timeslice)
-say2("eqStorageOutUp(stg, comm, region, year, timeslice)...")
+en_begin("eqStorageOutUp(stg, comm, region, year, timeslice)")
 @constraint(
     model,
     [(st1, c, r, y, s) in meqStorageOutUp],
@@ -3845,14 +3718,9 @@ say2("eqStorageOutUp(stg, comm, region, year, timeslice)...")
         ) for wth1 in get(mStorageWeatherOutAfUp_ix, st1, ())
     ; init = 1)
 );
-say2(
-    " ",
-    Dates.format(now(), "HH:MM:SS"),
-    "
-",
-)
+en_flush_item()
 # eqStorageOutLo(stg, comm, region, year, timeslice)$meqStorageOutLo(stg, comm, region, year, timeslice)
-say2("eqStorageOutLo(stg, comm, region, year, timeslice)...")
+en_begin("eqStorageOutLo(stg, comm, region, year, timeslice)")
 @constraint(
     model,
     [(st1, c, r, y, s) in meqStorageOutLo],
@@ -3893,7 +3761,7 @@ say2("eqStorageOutLo(stg, comm, region, year, timeslice)...")
         ) for wth1 in get(mStorageWeatherOutAfLo_ix, st1, ())
     ; init = 1)
 );
-say2("eqStorageOutFx(stg, comm, region, year, timeslice)...")
+en_begin("eqStorageOutFx(stg, comm, region, year, timeslice)")
 @constraint(
     model,
     [(st1, c, r, y, s) in meqStorageOutFx],
@@ -3934,14 +3802,9 @@ say2("eqStorageOutFx(stg, comm, region, year, timeslice)...")
         ) for wth1 in get(mStorageWeatherOutAfLo_ix, st1, ())
     ; init = 1)
 );
-say2(
-    " ",
-    Dates.format(now(), "HH:MM:SS"),
-    "
-",
-)
+en_flush_item()
 # eqStorageOutCap(stg, region, year)$mStorageOutCap(stg, region, year)
-say2("eqStorageOutCap(stg, region, year)...")
+en_begin("eqStorageOutCap(stg, region, year)")
 @constraint(
     model,
     [(st1, r, y) in mStorageOutCap],
@@ -3979,15 +3842,10 @@ say2("eqStorageOutCap(stg, region, year)...")
         )
     )
 );
-say2(
-    " ",
-    Dates.format(now(), "HH:MM:SS"),
-    "
-",
-)
+en_flush_item()
 # eqStorageInpCap(stg, region, year)$mStorageInpCap(stg, region, year)
 # [2c] the CHARGING side, rated independently of the discharger.
-say2("eqStorageInpCap(stg, region, year)...")
+en_begin("eqStorageInpCap(stg, region, year)")
 @constraint(
     model,
     [(st1, r, y) in mStorageInpCap],
@@ -4023,13 +3881,8 @@ say2("eqStorageInpCap(stg, region, year)...")
         init = 0
     )
 );
-say2(
-    " ",
-    Dates.format(now(), "HH:MM:SS"),
-    "
-",
-)
-say2("eqStorageInpCapLo(stg, region, year)...")
+en_flush_item()
+en_begin("eqStorageInpCapLo(stg, region, year)")
 @constraint(model, [(st1, r, y) in mStorageInpCapLo],
     vStorageInpCap[(st1, r, y)] >= (
         if haskey(pStorageInpCapLo, (st1, r, y))
@@ -4038,7 +3891,7 @@ say2("eqStorageInpCapLo(stg, region, year)...")
             pStorageInpCapLoDef
         end
     ));
-say2("eqStorageInpCapFx(stg, region, year)...")
+en_begin("eqStorageInpCapFx(stg, region, year)")
 @constraint(model, [(st1, r, y) in mStorageInpCapFx],
     vStorageInpCap[(st1, r, y)] == (
         if haskey(pStorageInpCapLo, (st1, r, y))
@@ -4047,13 +3900,8 @@ say2("eqStorageInpCapFx(stg, region, year)...")
             pStorageInpCapLoDef
         end
     ));
-say2(
-    " ",
-    Dates.format(now(), "HH:MM:SS"),
-    "
-",
-)
-say2("eqStorageInpCapUp(stg, region, year)...")
+en_flush_item()
+en_begin("eqStorageInpCapUp(stg, region, year)")
 @constraint(model, [(st1, r, y) in mStorageInpCapUp],
     vStorageInpCap[(st1, r, y)] <= (
         if haskey(pStorageInpCapUp, (st1, r, y))
@@ -4062,13 +3910,8 @@ say2("eqStorageInpCapUp(stg, region, year)...")
             pStorageInpCapUpDef
         end
     ));
-say2(
-    " ",
-    Dates.format(now(), "HH:MM:SS"),
-    "
-",
-)
-say2("eqStorageInpNewCapLo(stg, region, year)...")
+en_flush_item()
+en_begin("eqStorageInpNewCapLo(stg, region, year)")
 @constraint(model, [(st1, r, y) in mStorageInpNewCapLo],
     vStorageInpNewCap[(st1, r, y)] >= (
         if haskey(pStorageInpNewCapLo, (st1, r, y))
@@ -4083,7 +3926,7 @@ say2("eqStorageInpNewCapLo(stg, region, year)...")
             pPeriodLenDef
         end
     ));
-say2("eqStorageInpNewCapFx(stg, region, year)...")
+en_begin("eqStorageInpNewCapFx(stg, region, year)")
 @constraint(model, [(st1, r, y) in mStorageInpNewCapFx],
     vStorageInpNewCap[(st1, r, y)] == (
         if haskey(pStorageInpNewCapLo, (st1, r, y))
@@ -4098,13 +3941,8 @@ say2("eqStorageInpNewCapFx(stg, region, year)...")
             pPeriodLenDef
         end
     ));
-say2(
-    " ",
-    Dates.format(now(), "HH:MM:SS"),
-    "
-",
-)
-say2("eqStorageInpNewCapUp(stg, region, year)...")
+en_flush_item()
+en_begin("eqStorageInpNewCapUp(stg, region, year)")
 @constraint(model, [(st1, r, y) in mStorageInpNewCapUp],
     vStorageInpNewCap[(st1, r, y)] <= (
         if haskey(pStorageInpNewCapUp, (st1, r, y))
@@ -4120,13 +3958,8 @@ say2("eqStorageInpNewCapUp(stg, region, year)...")
         end
     ));
 # The inp2out LINK: charging capacity per unit of discharging capacity.
-say2(
-    " ",
-    Dates.format(now(), "HH:MM:SS"),
-    "
-",
-)
-say2("eqStorageInp2outLo(stg, region, year)...")
+en_flush_item()
+en_begin("eqStorageInp2outLo(stg, region, year)")
 @constraint(model, [(st1, r, y) in mStorageInp2outLo],
     vStorageInpCap[(st1, r, y)] >= (
         if haskey(pStorageInp2outLo, (st1, r, y))
@@ -4135,7 +3968,7 @@ say2("eqStorageInp2outLo(stg, region, year)...")
             pStorageInp2outLoDef
         end
     ) * vStorageOutCap[(st1, r, y)]);
-say2("eqStorageInp2outFx(stg, region, year)...")
+en_begin("eqStorageInp2outFx(stg, region, year)")
 @constraint(model, [(st1, r, y) in mStorageInp2outFx],
     vStorageInpCap[(st1, r, y)] == (
         if haskey(pStorageInp2outLo, (st1, r, y))
@@ -4144,13 +3977,8 @@ say2("eqStorageInp2outFx(stg, region, year)...")
             pStorageInp2outLoDef
         end
     ) * vStorageOutCap[(st1, r, y)]);
-say2(
-    " ",
-    Dates.format(now(), "HH:MM:SS"),
-    "
-",
-)
-say2("eqStorageInp2outUp(stg, region, year)...")
+en_flush_item()
+en_begin("eqStorageInp2outUp(stg, region, year)")
 @constraint(model, [(st1, r, y) in mStorageInp2outUp],
     vStorageInpCap[(st1, r, y)] <= (
         if haskey(pStorageInp2outUp, (st1, r, y))
@@ -4162,13 +3990,8 @@ say2("eqStorageInp2outUp(stg, region, year)...")
 # The inp2stg LINK (charging C-rate, 1/h): charging capacity per unit of
 # storing (energy) capacity. No binding default -- the maps carry only rows
 # with a declared finite bound where both capacity variables exist.
-say2(
-    " ",
-    Dates.format(now(), "HH:MM:SS"),
-    "
-",
-)
-say2("eqStorageInp2stgLo(stg, region, year)...")
+en_flush_item()
+en_begin("eqStorageInp2stgLo(stg, region, year)")
 @constraint(model, [(st1, r, y) in mStorageInp2stgLo],
     vStorageInpCap[(st1, r, y)] >= (
         if haskey(pStorageInp2stgLo, (st1, r, y))
@@ -4177,7 +4000,7 @@ say2("eqStorageInp2stgLo(stg, region, year)...")
             pStorageInp2stgLoDef
         end
     ) * vStorageStgCap[(st1, r, y)]);
-say2("eqStorageInp2stgFx(stg, region, year)...")
+en_begin("eqStorageInp2stgFx(stg, region, year)")
 @constraint(model, [(st1, r, y) in mStorageInp2stgFx],
     vStorageInpCap[(st1, r, y)] == (
         if haskey(pStorageInp2stgLo, (st1, r, y))
@@ -4186,13 +4009,8 @@ say2("eqStorageInp2stgFx(stg, region, year)...")
             pStorageInp2stgLoDef
         end
     ) * vStorageStgCap[(st1, r, y)]);
-say2(
-    " ",
-    Dates.format(now(), "HH:MM:SS"),
-    "
-",
-)
-say2("eqStorageInp2stgUp(stg, region, year)...")
+en_flush_item()
+en_begin("eqStorageInp2stgUp(stg, region, year)")
 @constraint(model, [(st1, r, y) in mStorageInp2stgUp],
     vStorageInpCap[(st1, r, y)] <= (
         if haskey(pStorageInp2stgUp, (st1, r, y))
@@ -4204,13 +4022,8 @@ say2("eqStorageInp2stgUp(stg, region, year)...")
 # eqStorageStgCap(stg, region, year)$mStorageStgCap(stg, region, year)
 # [2c] the STORING side's own capacity, in ENERGY. Exists only where the storing
 # part carries data; elsewhere the af bounds inline duration * output capacity.
-say2(
-    " ",
-    Dates.format(now(), "HH:MM:SS"),
-    "
-",
-)
-say2("eqStorageStgCap(stg, region, year)...")
+en_flush_item()
+en_begin("eqStorageStgCap(stg, region, year)")
 @constraint(
     model,
     [(st1, r, y) in mStorageStgCap],
@@ -4247,13 +4060,8 @@ say2("eqStorageStgCap(stg, region, year)...")
     )
 );
 # eqStorageStgCapLo / Up
-say2(
-    " ",
-    Dates.format(now(), "HH:MM:SS"),
-    "
-",
-)
-say2("eqStorageStgCapLo(stg, region, year)...")
+en_flush_item()
+en_begin("eqStorageStgCapLo(stg, region, year)")
 @constraint(model, [(st1, r, y) in mStorageStgCapLo],
     vStorageStgCap[(st1, r, y)] >= (
         if haskey(pStorageStgCapLo, (st1, r, y))
@@ -4262,7 +4070,7 @@ say2("eqStorageStgCapLo(stg, region, year)...")
             pStorageStgCapLoDef
         end
     ));
-say2("eqStorageStgCapFx(stg, region, year)...")
+en_begin("eqStorageStgCapFx(stg, region, year)")
 @constraint(model, [(st1, r, y) in mStorageStgCapFx],
     vStorageStgCap[(st1, r, y)] == (
         if haskey(pStorageStgCapLo, (st1, r, y))
@@ -4271,13 +4079,8 @@ say2("eqStorageStgCapFx(stg, region, year)...")
             pStorageStgCapLoDef
         end
     ));
-say2(
-    " ",
-    Dates.format(now(), "HH:MM:SS"),
-    "
-",
-)
-say2("eqStorageStgCapUp(stg, region, year)...")
+en_flush_item()
+en_begin("eqStorageStgCapUp(stg, region, year)")
 @constraint(model, [(st1, r, y) in mStorageStgCapUp],
     vStorageStgCap[(st1, r, y)] <= (
         if haskey(pStorageStgCapUp, (st1, r, y))
@@ -4286,13 +4089,8 @@ say2("eqStorageStgCapUp(stg, region, year)...")
             pStorageStgCapUpDef
         end
     ));
-say2(
-    " ",
-    Dates.format(now(), "HH:MM:SS"),
-    "
-",
-)
-say2("eqStorageStgNewCapLo(stg, region, year)...")
+en_flush_item()
+en_begin("eqStorageStgNewCapLo(stg, region, year)")
 @constraint(model, [(st1, r, y) in mStorageStgNewCapLo],
     vStorageStgNewCap[(st1, r, y)] >= (
         if haskey(pStorageStgNewCapLo, (st1, r, y))
@@ -4307,7 +4105,7 @@ say2("eqStorageStgNewCapLo(stg, region, year)...")
             pPeriodLenDef
         end
     ));
-say2("eqStorageStgNewCapFx(stg, region, year)...")
+en_begin("eqStorageStgNewCapFx(stg, region, year)")
 @constraint(model, [(st1, r, y) in mStorageStgNewCapFx],
     vStorageStgNewCap[(st1, r, y)] == (
         if haskey(pStorageStgNewCapLo, (st1, r, y))
@@ -4322,13 +4120,8 @@ say2("eqStorageStgNewCapFx(stg, region, year)...")
             pPeriodLenDef
         end
     ));
-say2(
-    " ",
-    Dates.format(now(), "HH:MM:SS"),
-    "
-",
-)
-say2("eqStorageStgNewCapUp(stg, region, year)...")
+en_flush_item()
+en_begin("eqStorageStgNewCapUp(stg, region, year)")
 @constraint(model, [(st1, r, y) in mStorageStgNewCapUp],
     vStorageStgNewCap[(st1, r, y)] <= (
         if haskey(pStorageStgNewCapUp, (st1, r, y))
@@ -4344,13 +4137,8 @@ say2("eqStorageStgNewCapUp(stg, region, year)...")
         end
     ));
 # The duration LINK, in hours. `.fx` collapses these two onto each other.
-say2(
-    " ",
-    Dates.format(now(), "HH:MM:SS"),
-    "
-",
-)
-say2("eqStorageDurationLo(stg, region, year)...")
+en_flush_item()
+en_begin("eqStorageDurationLo(stg, region, year)")
 @constraint(model, [(st1, r, y) in mStorageDurationLo],
     vStorageStgCap[(st1, r, y)] >= (
         if haskey(pStorageDurationLo, (st1, r, y))
@@ -4359,7 +4147,7 @@ say2("eqStorageDurationLo(stg, region, year)...")
             pStorageDurationLoDef
         end
     ) * vStorageOutCap[(st1, r, y)]);
-say2("eqStorageDurationFx(stg, region, year)...")
+en_begin("eqStorageDurationFx(stg, region, year)")
 @constraint(model, [(st1, r, y) in mStorageDurationFx],
     vStorageStgCap[(st1, r, y)] == (
         if haskey(pStorageDurationLo, (st1, r, y))
@@ -4368,13 +4156,8 @@ say2("eqStorageDurationFx(stg, region, year)...")
             pStorageDurationLoDef
         end
     ) * vStorageOutCap[(st1, r, y)]);
-say2(
-    " ",
-    Dates.format(now(), "HH:MM:SS"),
-    "
-",
-)
-say2("eqStorageDurationUp(stg, region, year)...")
+en_flush_item()
+en_begin("eqStorageDurationUp(stg, region, year)")
 @constraint(model, [(st1, r, y) in mStorageDurationUp],
     vStorageStgCap[(st1, r, y)] <= (
         if haskey(pStorageDurationUp, (st1, r, y))
@@ -4384,13 +4167,8 @@ say2("eqStorageDurationUp(stg, region, year)...")
         end
     ) * vStorageOutCap[(st1, r, y)]);
 # eqStorageOutCapLo(stg, region, year)$mStorageOutCapLo(stg, region, year)
-say2(
-    " ",
-    Dates.format(now(), "HH:MM:SS"),
-    "
-",
-)
-say2("eqStorageOutCapLo(stg, region, year)...")
+en_flush_item()
+en_begin("eqStorageOutCapLo(stg, region, year)")
 @constraint(
     model,
     [(st1, r, y) in mStorageOutCapLo],
@@ -4402,7 +4180,7 @@ say2("eqStorageOutCapLo(stg, region, year)...")
         end
     )
 );
-say2("eqStorageOutCapFx(stg, region, year)...")
+en_begin("eqStorageOutCapFx(stg, region, year)")
 @constraint(
     model,
     [(st1, r, y) in mStorageOutCapFx],
@@ -4414,14 +4192,9 @@ say2("eqStorageOutCapFx(stg, region, year)...")
         end
     )
 );
-say2(
-    " ",
-    Dates.format(now(), "HH:MM:SS"),
-    "
-",
-)
+en_flush_item()
 # eqStorageOutCapUp(stg, region, year)$mStorageOutCapUp(stg, region, year)
-say2("eqStorageOutCapUp(stg, region, year)...")
+en_begin("eqStorageOutCapUp(stg, region, year)")
 @constraint(
     model,
     [(st1, r, y) in mStorageOutCapUp],
@@ -4433,14 +4206,9 @@ say2("eqStorageOutCapUp(stg, region, year)...")
         end
     )
 );
-say2(
-    " ",
-    Dates.format(now(), "HH:MM:SS"),
-    "
-",
-)
+en_flush_item()
 # eqStorageOutNewCapLo(stg, region, year)$mStorageOutNewCapLo(stg, region, year)
-say2("eqStorageOutNewCapLo(stg, region, year)...")
+en_begin("eqStorageOutNewCapLo(stg, region, year)")
 @constraint(
     model,
     [(st1, r, y) in mStorageOutNewCapLo],
@@ -4459,7 +4227,7 @@ say2("eqStorageOutNewCapLo(stg, region, year)...")
         end
     )
 );
-say2("eqStorageOutNewCapFx(stg, region, year)...")
+en_begin("eqStorageOutNewCapFx(stg, region, year)")
 @constraint(
     model,
     [(st1, r, y) in mStorageOutNewCapFx],
@@ -4478,14 +4246,9 @@ say2("eqStorageOutNewCapFx(stg, region, year)...")
         end
     )
 );
-say2(
-    " ",
-    Dates.format(now(), "HH:MM:SS"),
-    "
-",
-)
+en_flush_item()
 # eqStorageOutNewCapUp(stg, region, year)$mStorageOutNewCapUp(stg, region, year)
-say2("eqStorageOutNewCapUp(stg, region, year)...")
+en_begin("eqStorageOutNewCapUp(stg, region, year)")
 @constraint(
     model,
     [(st1, r, y) in mStorageOutNewCapUp],
@@ -4504,14 +4267,9 @@ say2("eqStorageOutNewCapUp(stg, region, year)...")
         end
     )
 );
-say2(
-    " ",
-    Dates.format(now(), "HH:MM:SS"),
-    "
-",
-)
+en_flush_item()
 # eqStorageInv(stg, region, year)$mStorageNew(stg, region, year)
-say2("eqStorageInv(stg, region, year)...")
+en_begin("eqStorageInv(stg, region, year)")
 @constraint(
     model,
     [(st1, r, y) in mStorageNew],
@@ -4556,14 +4314,9 @@ say2("eqStorageInv(stg, region, year)...")
         end
     )
 );
-say2(
-    " ",
-    Dates.format(now(), "HH:MM:SS"),
-    "
-",
-)
+en_flush_item()
 # eqStorageEac(stg, region, year)$mStorageEac(stg, region, year)
-say2("eqStorageEac(stg, region, year)...")
+en_begin("eqStorageEac(stg, region, year)")
 @constraint(
     model,
     [(st1, r, y) in mStorageEac],
@@ -4660,14 +4413,9 @@ say2("eqStorageEac(stg, region, year)...")
         init = 0
     )
 );
-say2(
-    " ",
-    Dates.format(now(), "HH:MM:SS"),
-    "
-",
-)
+en_flush_item()
 # eqStorageFixom(stg, region, year)$mStorageFixom(stg, region, year)
-say2("eqStorageFixom(stg, region, year)...")
+en_begin("eqStorageFixom(stg, region, year)")
 @constraint(
     model,
     [(st1, r, y) in mStorageFixom],
@@ -4710,14 +4458,9 @@ say2("eqStorageFixom(stg, region, year)...")
         end
     )
 );
-say2(
-    " ",
-    Dates.format(now(), "HH:MM:SS"),
-    "
-",
-)
+en_flush_item()
 # eqStorageVarom(stg, region, year)$mStorageVarom(stg, region, year)
-say2("eqStorageVarom(stg, region, year)...")
+en_begin("eqStorageVarom(stg, region, year)")
 @constraint(
     model,
     [(st1, r, y) in mStorageVarom],
@@ -4812,14 +4555,9 @@ say2("eqStorageVarom(stg, region, year)...")
         init = 0
     )
 );
-say2(
-    " ",
-    Dates.format(now(), "HH:MM:SS"),
-    "
-",
-)
+en_flush_item()
 # eqStorageShortCost(stg, region, year)$mStorageShortCost(stg, region, year)
-say2("eqStorageShortCost(stg, region, year)...")
+en_begin("eqStorageShortCost(stg, region, year)")
 @constraint(
     model,
     [(st1, r, y) in mStorageShortCost],
@@ -4846,12 +4584,7 @@ say2("eqStorageShortCost(stg, region, year)...")
         init = 0
     )
 );
-say2(
-    " ",
-    Dates.format(now(), "HH:MM:SS"),
-    "
-",
-)
+en_flush_item()
 # Route indexes keyed by endpoint. `mTradeRoutes` is sparse (one entry per
 # existing corridor), so mapping an endpoint to its routes lets eqImportTot and
 # eqExportTot below visit only routes that exist, instead of iterating
@@ -4867,7 +4600,7 @@ end
 _noRoutes = Tuple{Any,Any}[]
 
 # eqImportTot(comm, dst, year, timeslice)$mImport(comm, dst, year, timeslice)
-say2("eqImportTot(comm, dst, year, timeslice)...")
+en_begin("eqImportTot(comm, dst, year, timeslice)")
 @constraint(
     model,
     [(c, dst, y, s) in mImport],
@@ -4898,14 +4631,9 @@ say2("eqImportTot(comm, dst, year, timeslice)...")
         end
     ) for i in get(mImpComm_ix, c, ()))
 );
-say2(
-    " ",
-    Dates.format(now(), "HH:MM:SS"),
-    "
-",
-)
+en_flush_item()
 # eqExportTot(comm, src, year, timeslice)$mExport(comm, src, year, timeslice)
-say2("eqExportTot(comm, src, year, timeslice)...")
+en_begin("eqExportTot(comm, src, year, timeslice)")
 @constraint(
     model,
     [(c, src, y, s) in mExport],
@@ -4928,14 +4656,9 @@ say2("eqExportTot(comm, src, year, timeslice)...")
         end
     ) for e in get(mExpComm_ix, c, ()))
 );
-say2(
-    " ",
-    Dates.format(now(), "HH:MM:SS"),
-    "
-",
-)
+en_flush_item()
 # eqTradeFlowUp(trade, comm, src, dst, year, timeslice)$meqTradeFlowUp(trade, comm, src, dst, year, timeslice)
-say2("eqTradeFlowUp(trade, comm, src, dst, year, timeslice)...")
+en_begin("eqTradeFlowUp(trade, comm, src, dst, year, timeslice)")
 @constraint(
     model,
     [(t1, c, src, dst, y, s) in meqTradeFlowUp],
@@ -4947,14 +4670,9 @@ say2("eqTradeFlowUp(trade, comm, src, dst, year, timeslice)...")
         end
     )
 );
-say2(
-    " ",
-    Dates.format(now(), "HH:MM:SS"),
-    "
-",
-)
+en_flush_item()
 # eqTradeFlowLo(trade, comm, src, dst, year, timeslice)$meqTradeFlowLo(trade, comm, src, dst, year, timeslice)
-say2("eqTradeFlowLo(trade, comm, src, dst, year, timeslice)...")
+en_begin("eqTradeFlowLo(trade, comm, src, dst, year, timeslice)")
 @constraint(
     model,
     [(t1, c, src, dst, y, s) in meqTradeFlowLo],
@@ -4966,7 +4684,7 @@ say2("eqTradeFlowLo(trade, comm, src, dst, year, timeslice)...")
         end
     )
 );
-say2("eqTradeFlowFx(trade, comm, src, dst, year, timeslice)...")
+en_begin("eqTradeFlowFx(trade, comm, src, dst, year, timeslice)")
 @constraint(
     model,
     [(t1, c, src, dst, y, s) in meqTradeFlowFx],
@@ -4978,17 +4696,12 @@ say2("eqTradeFlowFx(trade, comm, src, dst, year, timeslice)...")
         end
     )
 );
-say2(
-    " ",
-    Dates.format(now(), "HH:MM:SS"),
-    "
-",
-)
+en_flush_item()
 # eqTradeIrAfUp(trade, comm, src, dst, year, timeslice)$meqTradeIrAfUp(trade, comm, src, dst, year, timeslice)
 # Relative flow bound: a fraction of the object's own capacity rather than an
 # absolute quantity, so one trade object carrying several routes can rate each
 # of them. Gated, hence empty unless `af` is declared.
-say2("eqTradeIrAfUp(trade, comm, src, dst, year, timeslice)...")
+en_begin("eqTradeIrAfUp(trade, comm, src, dst, year, timeslice)")
 @constraint(
     model,
     [(t1, c, src, dst, y, s) in meqTradeIrAfUp],
@@ -5028,17 +4741,12 @@ say2("eqTradeIrAfUp(trade, comm, src, dst, year, timeslice)...")
         ) for wth1 in get(mTradeWeatherAfUp_ix, (t1, src, dst), ())
     ; init = 1)
 );
-say2(
-    " ",
-    Dates.format(now(), "HH:MM:SS"),
-    "
-",
-)
+en_flush_item()
 # eqTradeIrAfLo(trade, comm, src, dst, year, timeslice)$meqTradeIrAfLo(trade, comm, src, dst, year, timeslice)
 # Relative flow bound: a fraction of the object's own capacity rather than an
 # absolute quantity, so one trade object carrying several routes can rate each
 # of them. Gated, hence empty unless `af` is declared.
-say2("eqTradeIrAfLo(trade, comm, src, dst, year, timeslice)...")
+en_begin("eqTradeIrAfLo(trade, comm, src, dst, year, timeslice)")
 @constraint(
     model,
     [(t1, c, src, dst, y, s) in meqTradeIrAfLo],
@@ -5078,7 +4786,7 @@ say2("eqTradeIrAfLo(trade, comm, src, dst, year, timeslice)...")
         ) for wth1 in get(mTradeWeatherAfLo_ix, (t1, src, dst), ())
     ; init = 1)
 );
-say2("eqTradeIrAfFx(trade, comm, src, dst, year, timeslice)...")
+en_begin("eqTradeIrAfFx(trade, comm, src, dst, year, timeslice)")
 @constraint(
     model,
     [(t1, c, src, dst, y, s) in meqTradeIrAfFx],
@@ -5118,7 +4826,7 @@ say2("eqTradeIrAfFx(trade, comm, src, dst, year, timeslice)...")
         ) for wth1 in get(mTradeWeatherAfLo_ix, (t1, src, dst), ())
     ; init = 1)
 );
-say2("eqTradeIrAfsUp(trade, src, dst, year, timeslice)...")
+en_begin("eqTradeIrAfsUp(trade, src, dst, year, timeslice)")
 @constraint(
     model,
     [(t1, src, dst, y, s) in meqTradeIrAfsUp],
@@ -5168,7 +4876,7 @@ say2("eqTradeIrAfsUp(trade, src, dst, year, timeslice)...")
         ) for wth1 in get(mTradeWeatherAfsUp_ix, (t1, src, dst), ())
     ; init = 1)
 );
-say2("eqTradeIrAfsLo(trade, src, dst, year, timeslice)...")
+en_begin("eqTradeIrAfsLo(trade, src, dst, year, timeslice)")
 @constraint(
     model,
     [(t1, src, dst, y, s) in meqTradeIrAfsLo],
@@ -5218,7 +4926,7 @@ say2("eqTradeIrAfsLo(trade, src, dst, year, timeslice)...")
         ) for wth1 in get(mTradeWeatherAfsLo_ix, (t1, src, dst), ())
     ; init = 1)
 );
-say2("eqTradeIrAfsFx(trade, src, dst, year, timeslice)...")
+en_begin("eqTradeIrAfsFx(trade, src, dst, year, timeslice)")
 @constraint(
     model,
     [(t1, src, dst, y, s) in meqTradeIrAfsFx],
@@ -5268,14 +4976,9 @@ say2("eqTradeIrAfsFx(trade, src, dst, year, timeslice)...")
         ) for wth1 in get(mTradeWeatherAfsLo_ix, (t1, src, dst), ())
     ; init = 1)
 );
-say2(
-    " ",
-    Dates.format(now(), "HH:MM:SS"),
-    "
-",
-)
+en_flush_item()
 # eqImportIrCost(trade, region, year)$mImportIrCost(trade, region, year)
-say2("eqImportIrCost(trade, region, year)...")
+en_begin("eqImportIrCost(trade, region, year)")
 @constraint(
     model,
     [(t1, r, y) in mImportIrCost],
@@ -5311,14 +5014,9 @@ say2("eqImportIrCost(trade, region, year)...")
         ) for src in get(mTradeRoutes_ix1_02, (t1, r), ())
     )
 );
-say2(
-    " ",
-    Dates.format(now(), "HH:MM:SS"),
-    "
-",
-)
+en_flush_item()
 # eqExportIrCost(trade, region, year)$mExportIrCost(trade, region, year)
-say2("eqExportIrCost(trade, region, year)...")
+en_begin("eqExportIrCost(trade, region, year)")
 @constraint(
     model,
     [(t1, r, y) in mExportIrCost],
@@ -5361,14 +5059,9 @@ say2("eqExportIrCost(trade, region, year)...")
         ) for dst in get(mTradeRoutes_ix2_01, (t1, r), ())
     )
 );
-say2(
-    " ",
-    Dates.format(now(), "HH:MM:SS"),
-    "
-",
-)
+en_flush_item()
 # eqExportRowUp(expp, comm, region, year, timeslice)$mExportRowUp(expp, comm, region, year, timeslice)
-say2("eqExportRowUp(expp, comm, region, year, timeslice)...")
+en_begin("eqExportRowUp(expp, comm, region, year, timeslice)")
 @constraint(
     model,
     [(e, c, r, y, s) in mExportRowUp],
@@ -5380,14 +5073,9 @@ say2("eqExportRowUp(expp, comm, region, year, timeslice)...")
         end
     )
 );
-say2(
-    " ",
-    Dates.format(now(), "HH:MM:SS"),
-    "
-",
-)
+en_flush_item()
 # eqExportRowLo(expp, comm, region, year, timeslice)$meqExportRowLo(expp, comm, region, year, timeslice)
-say2("eqExportRowLo(expp, comm, region, year, timeslice)...")
+en_begin("eqExportRowLo(expp, comm, region, year, timeslice)")
 @constraint(
     model,
     [(e, c, r, y, s) in meqExportRowLo],
@@ -5399,7 +5087,7 @@ say2("eqExportRowLo(expp, comm, region, year, timeslice)...")
         end
     )
 );
-say2("eqExportRowFx(expp, comm, region, year, timeslice)...")
+en_begin("eqExportRowFx(expp, comm, region, year, timeslice)")
 @constraint(
     model,
     [(e, c, r, y, s) in meqExportRowFx],
@@ -5411,14 +5099,9 @@ say2("eqExportRowFx(expp, comm, region, year, timeslice)...")
         end
     )
 );
-say2(
-    " ",
-    Dates.format(now(), "HH:MM:SS"),
-    "
-",
-)
+en_flush_item()
 # eqExportRowCum(expp, comm)$mExpComm(expp, comm)
-say2("eqExportRowCum(expp, comm)...")
+en_begin("eqExportRowCum(expp, comm)")
 @constraint(
     model,
     [(e, c) in mExpComm],
@@ -5441,14 +5124,9 @@ say2("eqExportRowCum(expp, comm)...")
         s in timeslice if (e, c, r, y, s) in mExportRow
     )
 );
-say2(
-    " ",
-    Dates.format(now(), "HH:MM:SS"),
-    "
-",
-)
+en_flush_item()
 # eqExportRowResUp(expp, comm)$mExportRowCumUp(expp, comm)
-say2("eqExportRowResUp(expp, comm)...")
+en_begin("eqExportRowResUp(expp, comm)")
 @constraint(
     model,
     [(e, c) in mExportRowCumUp],
@@ -5460,14 +5138,9 @@ say2("eqExportRowResUp(expp, comm)...")
         end
     )
 );
-say2(
-    " ",
-    Dates.format(now(), "HH:MM:SS"),
-    "
-",
-)
+en_flush_item()
 # eqExportRowCost(expp, region, year)$mExportRowCost(expp, region, year)
-say2("eqExportRowCost(expp, region, year)...")
+en_begin("eqExportRowCost(expp, region, year)")
 @constraint(
     model,
     [(e, r, y) in mExportRowCost],
@@ -5491,14 +5164,9 @@ say2("eqExportRowCost(expp, region, year)...")
         s in timeslice if (e, c, r, y, s) in mExportRow
     )
 );
-say2(
-    " ",
-    Dates.format(now(), "HH:MM:SS"),
-    "
-",
-)
+en_flush_item()
 # eqImportRowUp(imp, comm, region, year, timeslice)$mImportRowUp(imp, comm, region, year, timeslice)
-say2("eqImportRowUp(imp, comm, region, year, timeslice)...")
+en_begin("eqImportRowUp(imp, comm, region, year, timeslice)")
 @constraint(
     model,
     [(i, c, r, y, s) in mImportRowUp],
@@ -5510,14 +5178,9 @@ say2("eqImportRowUp(imp, comm, region, year, timeslice)...")
         end
     )
 );
-say2(
-    " ",
-    Dates.format(now(), "HH:MM:SS"),
-    "
-",
-)
+en_flush_item()
 # eqImportRowLo(imp, comm, region, year, timeslice)$meqImportRowLo(imp, comm, region, year, timeslice)
-say2("eqImportRowLo(imp, comm, region, year, timeslice)...")
+en_begin("eqImportRowLo(imp, comm, region, year, timeslice)")
 @constraint(
     model,
     [(i, c, r, y, s) in meqImportRowLo],
@@ -5529,7 +5192,7 @@ say2("eqImportRowLo(imp, comm, region, year, timeslice)...")
         end
     )
 );
-say2("eqImportRowFx(imp, comm, region, year, timeslice)...")
+en_begin("eqImportRowFx(imp, comm, region, year, timeslice)")
 @constraint(
     model,
     [(i, c, r, y, s) in meqImportRowFx],
@@ -5541,14 +5204,9 @@ say2("eqImportRowFx(imp, comm, region, year, timeslice)...")
         end
     )
 );
-say2(
-    " ",
-    Dates.format(now(), "HH:MM:SS"),
-    "
-",
-)
+en_flush_item()
 # eqImportRowCum(imp, comm)$mImpComm(imp, comm)
-say2("eqImportRowCum(imp, comm)...")
+en_begin("eqImportRowCum(imp, comm)")
 @constraint(
     model,
     [(i, c) in mImpComm],
@@ -5571,14 +5229,9 @@ say2("eqImportRowCum(imp, comm)...")
         s in timeslice if (i, c, r, y, s) in mImportRow
     )
 );
-say2(
-    " ",
-    Dates.format(now(), "HH:MM:SS"),
-    "
-",
-)
+en_flush_item()
 # eqImportRowResUp(imp, comm)$mImportRowCumUp(imp, comm)
-say2("eqImportRowResUp(imp, comm)...")
+en_begin("eqImportRowResUp(imp, comm)")
 @constraint(
     model,
     [(i, c) in mImportRowCumUp],
@@ -5590,14 +5243,9 @@ say2("eqImportRowResUp(imp, comm)...")
         end
     )
 );
-say2(
-    " ",
-    Dates.format(now(), "HH:MM:SS"),
-    "
-",
-)
+en_flush_item()
 # eqImportRowCost(imp, region, year)$mImportRowCost(imp, region, year)
-say2("eqImportRowCost(imp, region, year)...")
+en_begin("eqImportRowCost(imp, region, year)")
 @constraint(
     model,
     [(i, r, y) in mImportRowCost],
@@ -5620,14 +5268,9 @@ say2("eqImportRowCost(imp, region, year)...")
         s in timeslice if (i, c, r, y, s) in mImportRow
     )
 );
-say2(
-    " ",
-    Dates.format(now(), "HH:MM:SS"),
-    "
-",
-)
+en_flush_item()
 # eqTradeCapFlow(trade, comm, year, timeslice)$meqTradeCapFlow(trade, comm, year, timeslice)
-say2("eqTradeCapFlow(trade, comm, year, timeslice)...")
+en_begin("eqTradeCapFlow(trade, comm, year, timeslice)")
 @constraint(
     model,
     [(t1, c, y, s) in meqTradeCapFlow],
@@ -5652,14 +5295,9 @@ say2("eqTradeCapFlow(trade, comm, year, timeslice)...")
         init = 0
     )
 );
-say2(
-    " ",
-    Dates.format(now(), "HH:MM:SS"),
-    "
-",
-)
+en_flush_item()
 # eqTradeCap(trade, year)$mTradeSpan(trade, year)
-say2("eqTradeCap(trade, year)...")
+en_begin("eqTradeCap(trade, year)")
 @constraint(
     model,
     [(t1, y) in mTradeSpan],
@@ -5696,14 +5334,9 @@ say2("eqTradeCap(trade, year)...")
         )
     )
 );
-say2(
-    " ",
-    Dates.format(now(), "HH:MM:SS"),
-    "
-",
-)
+en_flush_item()
 # eqTradeCapLo(trade, year)$mTradeCapLo(trade, year)
-say2("eqTradeCapLo(trade, year)...")
+en_begin("eqTradeCapLo(trade, year)")
 @constraint(
     model,
     [(t1, y) in mTradeCapLo],
@@ -5715,7 +5348,7 @@ say2("eqTradeCapLo(trade, year)...")
         end
     )
 );
-say2("eqTradeCapFx(trade, year)...")
+en_begin("eqTradeCapFx(trade, year)")
 @constraint(
     model,
     [(t1, y) in mTradeCapFx],
@@ -5727,14 +5360,9 @@ say2("eqTradeCapFx(trade, year)...")
         end
     )
 );
-say2(
-    " ",
-    Dates.format(now(), "HH:MM:SS"),
-    "
-",
-)
+en_flush_item()
 # eqTradeCapUp(trade, year)$mTradeCapUp(trade, year)
-say2("eqTradeCapUp(trade, year)...")
+en_begin("eqTradeCapUp(trade, year)")
 @constraint(
     model,
     [(t1, y) in mTradeCapUp],
@@ -5746,14 +5374,9 @@ say2("eqTradeCapUp(trade, year)...")
         end
     )
 );
-say2(
-    " ",
-    Dates.format(now(), "HH:MM:SS"),
-    "
-",
-)
+en_flush_item()
 # eqTradeNewCapLo(trade, year)$mTradeNewCapLo(trade, year)
-say2("eqTradeNewCapLo(trade, year)...")
+en_begin("eqTradeNewCapLo(trade, year)")
 @constraint(
     model,
     [(t1, y) in mTradeNewCapLo],
@@ -5771,7 +5394,7 @@ say2("eqTradeNewCapLo(trade, year)...")
         end
     )
 );
-say2("eqTradeNewCapFx(trade, year)...")
+en_begin("eqTradeNewCapFx(trade, year)")
 @constraint(
     model,
     [(t1, y) in mTradeNewCapFx],
@@ -5789,14 +5412,9 @@ say2("eqTradeNewCapFx(trade, year)...")
         end
     )
 );
-say2(
-    " ",
-    Dates.format(now(), "HH:MM:SS"),
-    "
-",
-)
+en_flush_item()
 # eqTradeNewCapUp(trade, year)$mTradeNewCapUp(trade, year)
-say2("eqTradeNewCapUp(trade, year)...")
+en_begin("eqTradeNewCapUp(trade, year)")
 @constraint(
     model,
     [(t1, y) in mTradeNewCapUp],
@@ -5814,14 +5432,9 @@ say2("eqTradeNewCapUp(trade, year)...")
         end
     )
 );
-say2(
-    " ",
-    Dates.format(now(), "HH:MM:SS"),
-    "
-",
-)
+en_flush_item()
 # eqTradeInv(trade, region, year)$mTradeInv(trade, region, year)
-say2("eqTradeInv(trade, region, year)...")
+en_begin("eqTradeInv(trade, region, year)")
 @constraint(
     model,
     [(t1, r, y) in mTradeInv],
@@ -5834,14 +5447,9 @@ say2("eqTradeInv(trade, region, year)...")
         end
     ) * vTradeNewCap[(t1, y)]
 );
-say2(
-    " ",
-    Dates.format(now(), "HH:MM:SS"),
-    "
-",
-)
+en_flush_item()
 # eqTradeEac(trade, region, year)$mTradeEac(trade, region, year)
-say2("eqTradeEac(trade, region, year)...")
+en_begin("eqTradeEac(trade, region, year)")
 @constraint(
     model,
     [(t1, r, y) in mTradeEac],
@@ -5899,14 +5507,9 @@ say2("eqTradeEac(trade, region, year)...")
         init = 0
     )
 );
-say2(
-    " ",
-    Dates.format(now(), "HH:MM:SS"),
-    "
-",
-)
+en_flush_item()
 # eqTradeFixom(trade, region, year)$mTradeFixom(trade, region, year)
-say2("eqTradeFixom(trade, region, year)...")
+en_begin("eqTradeFixom(trade, region, year)")
 @constraint(
     model,
     [(t1, r, y) in mTradeFixom],
@@ -5919,14 +5522,9 @@ say2("eqTradeFixom(trade, region, year)...")
         end
     ) * vTradeCap[(t1, y)]
 );
-say2(
-    " ",
-    Dates.format(now(), "HH:MM:SS"),
-    "
-",
-)
+en_flush_item()
 # eqTradeIrAInp(trade, comm, region, year, timeslice)$mvTradeIrAInp(trade, comm, region, year, timeslice)
-say2("eqTradeIrAInp(trade, comm, region, year, timeslice)...")
+en_begin("eqTradeIrAInp(trade, comm, region, year, timeslice)")
 @constraint(
     model,
     [(t1, c, r, y, s) in mvTradeIrAInp],
@@ -5953,14 +5551,9 @@ say2("eqTradeIrAInp(trade, comm, region, year, timeslice)...")
         for src in get(mTradeIrCdst2Ainp_ix, (t1, c, r, y, s), ())
     )
 );
-say2(
-    " ",
-    Dates.format(now(), "HH:MM:SS"),
-    "
-",
-)
+en_flush_item()
 # eqTradeIrAOut(trade, comm, region, year, timeslice)$mvTradeIrAOut(trade, comm, region, year, timeslice)
-say2("eqTradeIrAOut(trade, comm, region, year, timeslice)...")
+en_begin("eqTradeIrAOut(trade, comm, region, year, timeslice)")
 @constraint(
     model,
     [(t1, c, r, y, s) in mvTradeIrAOut],
@@ -5987,14 +5580,9 @@ say2("eqTradeIrAOut(trade, comm, region, year, timeslice)...")
         for src in get(mTradeIrCdst2Aout_ix, (t1, c, r, y, s), ())
     )
 );
-say2(
-    " ",
-    Dates.format(now(), "HH:MM:SS"),
-    "
-",
-)
+en_flush_item()
 # eqTradeIrAInpTot(comm, region, year, timeslice)$mvTradeIrAInpTot(comm, region, year, timeslice)
-say2("eqTradeIrAInpTot(comm, region, year, timeslice)...")
+en_begin("eqTradeIrAInpTot(comm, region, year, timeslice)")
 @constraint(
     model,
     [(c, r, y, s) in mvTradeIrAInpTot],
@@ -6009,14 +5597,9 @@ say2("eqTradeIrAInpTot(comm, region, year, timeslice)...")
         ((c, s, sp) in mCommTimesliceOrParent && (t1, c, r, y, sp) in mvTradeIrAInp)
     )
 );
-say2(
-    " ",
-    Dates.format(now(), "HH:MM:SS"),
-    "
-",
-)
+en_flush_item()
 # eqTradeIrAOutTot(comm, region, year, timeslice)$mvTradeIrAOutTot(comm, region, year, timeslice)
-say2("eqTradeIrAOutTot(comm, region, year, timeslice)...")
+en_begin("eqTradeIrAOutTot(comm, region, year, timeslice)")
 @constraint(
     model,
     [(c, r, y, s) in mvTradeIrAOutTot],
@@ -6031,41 +5614,21 @@ say2("eqTradeIrAOutTot(comm, region, year, timeslice)...")
         ((c, s, sp) in mCommTimesliceOrParent && (t1, c, r, y, sp) in mvTradeIrAOut)
     )
 );
-say2(
-    " ",
-    Dates.format(now(), "HH:MM:SS"),
-    "
-",
-)
+en_flush_item()
 # eqBalLo(comm, region, year, timeslice)$meqBalLo(comm, region, year, timeslice)
-say2("eqBalLo(comm, region, year, timeslice)...")
+en_begin("eqBalLo(comm, region, year, timeslice)")
 @constraint(model, [(c, r, y, s) in meqBalLo], vBalance[(c, r, y, s)] >= 0);
-say2(
-    " ",
-    Dates.format(now(), "HH:MM:SS"),
-    "
-",
-)
+en_flush_item()
 # eqBalUp(comm, region, year, timeslice)$meqBalUp(comm, region, year, timeslice)
-say2("eqBalUp(comm, region, year, timeslice)...")
+en_begin("eqBalUp(comm, region, year, timeslice)")
 @constraint(model, [(c, r, y, s) in meqBalUp], vBalance[(c, r, y, s)] <= 0);
-say2(
-    " ",
-    Dates.format(now(), "HH:MM:SS"),
-    "
-",
-)
+en_flush_item()
 # eqBalFx(comm, region, year, timeslice)$meqBalFx(comm, region, year, timeslice)
-say2("eqBalFx(comm, region, year, timeslice)...")
+en_begin("eqBalFx(comm, region, year, timeslice)")
 @constraint(model, [(c, r, y, s) in meqBalFx], vBalance[(c, r, y, s)] == 0);
-say2(
-    " ",
-    Dates.format(now(), "HH:MM:SS"),
-    "
-",
-)
+en_flush_item()
 # eqBal(comm, region, year, timeslice)$mvBalance(comm, region, year, timeslice)
-say2("eqBal(comm, region, year, timeslice)...")
+en_begin("eqBal(comm, region, year, timeslice)")
 @constraint(
     model,
     [(c, r, y, s) in mvBalance],
@@ -6084,15 +5647,10 @@ say2("eqBal(comm, region, year, timeslice)...")
         end
     )
 );
-say2(
-    " ",
-    Dates.format(now(), "HH:MM:SS"),
-    "
-",
-)
+en_flush_item()
 # [agg-rewrite] eqBalanceRY/vBalanceRY retired (dead reporting: weighted timeslice-sum, unused)
 # eqOutTot(comm, region, year, timeslice)$mvOutTot(comm, region, year, timeslice)
-say2("eqOutTot(comm, region, year, timeslice)...")
+en_begin("eqOutTot(comm, region, year, timeslice)")
 @constraint(
     model,
     [(c, r, y, s) in mvOutTot],
@@ -6176,17 +5734,12 @@ say2("eqOutTot(comm, region, year, timeslice)...")
         init = 0
     )
 );
-say2(
-    " ",
-    Dates.format(now(), "HH:MM:SS"),
-    "
-",
-)
+en_flush_item()
 # [agg-rewrite] eqOutTotRY/vOutTotRY retired (dead reporting)
 # [agg-rewrite] eqOut2Lo removed: down-disaggregation of coarse output is
 # replaced by up-aggregation in eqOutTot (vOut2Lo retired). Mirrors GLPK.
 # eqInpTot(comm, region, year, timeslice)$mvInpTot(comm, region, year, timeslice)
-say2("eqInpTot(comm, region, year, timeslice)...")
+en_begin("eqInpTot(comm, region, year, timeslice)")
 @constraint(
     model,
     [(c, r, y, s) in mvInpTot],
@@ -6256,12 +5809,7 @@ say2("eqInpTot(comm, region, year, timeslice)...")
         init = 0
     )
 );
-say2(
-    " ",
-    Dates.format(now(), "HH:MM:SS"),
-    "
-",
-)
+en_flush_item()
 # [agg-rewrite] eqInpTotRY/vInpTotRY retired (dead reporting)
 # [agg-rewrite] eqInp2Lo removed: down-disaggregation of coarse input is
 # replaced by up-aggregation in eqInpTot (vInp2Lo retired). Mirrors GLPK.
@@ -6270,7 +5818,7 @@ say2(
 # domain: harmless in GLPK/GAMS (full-cube declarations, presolved away) and a
 # hard KeyError in Julia/Pyomo, which declare variables over their maps.
 # eqSupOutTot(comm, region, year, timeslice)$mSupOutTot(comm, region, year, timeslice)
-say2("eqSupOutTot(comm, region, year, timeslice)...")
+en_begin("eqSupOutTot(comm, region, year, timeslice)")
 @constraint(
     model,
     [(c, r, y, s) in mSupOutTot],
@@ -6278,14 +5826,9 @@ say2("eqSupOutTot(comm, region, year, timeslice)...")
     sum(vSupOut[(s1, c, r, y, s)] for s1 in sup
         if ((s1, c) in mSupComm && (s1, c, r, y, s) in mSupAva))
 );
-say2(
-    " ",
-    Dates.format(now(), "HH:MM:SS"),
-    "
-",
-)
+en_flush_item()
 # eqTechInpTot(comm, region, year, timeslice)$mTechInpTot(comm, region, year, timeslice)
-say2("eqTechInpTot(comm, region, year, timeslice)...")
+en_begin("eqTechInpTot(comm, region, year, timeslice)")
 @constraint(
     model,
     [(c, r, y, s) in mTechInpTot],
@@ -6343,14 +5886,9 @@ say2("eqTechInpTot(comm, region, year, timeslice)...")
         ) for t in get(mTechAInpCommAgg_ix, c, ())
     )
 );
-say2(
-    " ",
-    Dates.format(now(), "HH:MM:SS"),
-    "
-",
-)
+en_flush_item()
 # eqTechOutTot(comm, region, year, timeslice)$mTechOutTot(comm, region, year, timeslice)
-say2("eqTechOutTot(comm, region, year, timeslice)...")
+en_begin("eqTechOutTot(comm, region, year, timeslice)")
 @constraint(
     model,
     [(c, r, y, s) in mTechOutTot],
@@ -6408,15 +5946,10 @@ say2("eqTechOutTot(comm, region, year, timeslice)...")
         ) for t in get(mTechAOutCommAgg_ix, c, ())
     )
 );
-say2(
-    " ",
-    Dates.format(now(), "HH:MM:SS"),
-    "
-",
-)
+en_flush_item()
 # [agg-rewrite] eqTechOutRY/vTechOutRY retired (dead reporting)
 # eqStorageInpTot(comm, region, year, timeslice)$mStorageInpTot(comm, region, year, timeslice)
-say2("eqStorageInpTot(comm, region, year, timeslice)...")
+en_begin("eqStorageInpTot(comm, region, year, timeslice)")
 @constraint(
     model,
     [(c, r, y, s) in mStorageInpTot],
@@ -6474,14 +6007,9 @@ say2("eqStorageInpTot(comm, region, year, timeslice)...")
         ) for st1 in get(mStorageAInpCommAgg_ix, c, ())
     )
 );
-say2(
-    " ",
-    Dates.format(now(), "HH:MM:SS"),
-    "
-",
-)
+en_flush_item()
 # eqStorageOutTot(comm, region, year, timeslice)$mStorageOutTot(comm, region, year, timeslice)
-say2("eqStorageOutTot(comm, region, year, timeslice)...")
+en_begin("eqStorageOutTot(comm, region, year, timeslice)")
 @constraint(
     model,
     [(c, r, y, s) in mStorageOutTot],
@@ -6539,14 +6067,9 @@ say2("eqStorageOutTot(comm, region, year, timeslice)...")
         ) for st1 in get(mStorageAOutCommAgg_ix, c, ())
     )
 );
-say2(
-    " ",
-    Dates.format(now(), "HH:MM:SS"),
-    "
-",
-)
+en_flush_item()
 # eqDummyImportCost(comm, region, year)$mDummyImportCost(comm, region, year)
-say2("eqDummyImportCost(comm, region, year)...")
+en_begin("eqDummyImportCost(comm, region, year)")
 @constraint(
     model,
     [(c, r, y) in mDummyImportCost],
@@ -6574,14 +6097,9 @@ say2("eqDummyImportCost(comm, region, year)...")
         ) for s in get(mDummyImport_ix, (c, r, y), ())
     )
 );
-say2(
-    " ",
-    Dates.format(now(), "HH:MM:SS"),
-    "
-",
-)
+en_flush_item()
 # eqDummyExportCost(comm, region, year)$mDummyExportCost(comm, region, year)
-say2("eqDummyExportCost(comm, region, year)...")
+en_begin("eqDummyExportCost(comm, region, year)")
 @constraint(
     model,
     [(c, r, y) in mDummyExportCost],
@@ -6609,14 +6127,9 @@ say2("eqDummyExportCost(comm, region, year)...")
         ) for s in get(mDummyExport_ix, (c, r, y), ())
     )
 );
-say2(
-    " ",
-    Dates.format(now(), "HH:MM:SS"),
-    "
-",
-)
+en_flush_item()
 # eqTaxCost(levy, region, year)$mTaxCost(levy, region, year)
-say2("eqTaxCost(levy, region, year)...")
+en_begin("eqTaxCost(levy, region, year)")
 @constraint(
     model,
     [(lv, r, y) in mTaxCost],
@@ -6756,14 +6269,9 @@ say2("eqTaxCost(levy, region, year)...")
         st1 in stg if ((st1, r, y) in mStorageOutNew && (if haskey(pTaxProcOutNcap, (lv, st1, r, y)) pTaxProcOutNcap[(lv, st1, r, y)] else pTaxProcOutNcapDef end) != 0)
     )
 );
-say2(
-    " ",
-    Dates.format(now(), "HH:MM:SS"),
-    "
-",
-)
+en_flush_item()
 # eqSubsCost(levy, region, year)$mSubCost(levy, region, year)
-say2("eqSubsCost(levy, region, year)...")
+en_begin("eqSubsCost(levy, region, year)")
 @constraint(
     model,
     [(lv, r, y) in mSubCost],
@@ -6901,14 +6409,9 @@ say2("eqSubsCost(levy, region, year)...")
         st1 in stg if ((st1, r, y) in mStorageOutNew && (if haskey(pSubProcOutNcap, (lv, st1, r, y)) pSubProcOutNcap[(lv, st1, r, y)] else pSubProcOutNcapDef end) != 0)
     )
 );
-say2(
-    " ",
-    Dates.format(now(), "HH:MM:SS"),
-    "
-",
-)
+en_flush_item()
 # eqCost(region, year)$mvTotalCost(region, year)
-say2("eqCost(region, year)...")
+en_begin("eqCost(region, year)")
 @constraint(
     model,
     [(r, y) in mvTotalCost],
@@ -6974,14 +6477,9 @@ say2("eqCost(region, year)...")
     + sum((if (c,r,y) in mDummyImportCost; vDummyImportCost[(c,r,y)]; else 0; end;) for c in get(mDummyImportCost_ix, (r, y), ()))
     + sum((if (c,r,y) in mDummyExportCost; vDummyExportCost[(c,r,y)]; else 0; end;) for c in get(mDummyExportCost_ix, (r, y), ()))
 );
-say2(
-    " ",
-    Dates.format(now(), "HH:MM:SS"),
-    "
-",
-)
+en_flush_item()
 # eqObjective
-say2("eqObjective...")
+en_begin("eqObjective")
 @constraint(
     model,
     vObjective == sum(
@@ -7009,13 +6507,9 @@ say2("eqObjective...")
         ) for r in region for y in get(mvTotalCost_ix, r, ())
     )
 );
-say2(
-    " ",
-    Dates.format(now(), "HH:MM:SS"),
-    "
-",
-)
+en_flush_item()
 println(flog, "\"solver\",,\"", Dates.format(now(), "yyyy-mm-dd HH:MM:SS"), "\"")
+en_begin_phase("objective")
 @objective(model, Min, vObjective)
 include("inc_constraints.jl")
 include("inc_costs.jl")
@@ -7023,6 +6517,11 @@ include("inc_solver.jl")
 # using Cbc
 # set_optimizer(model, Cbc.Optimizer)
 include("inc3.jl")
+# The solver's own log is the thing to watch on a long solve, so it streams
+# at level 1; at level 0 nothing prints, which a solver left to its own
+# defaults would ignore.
+verbose || set_silent(model)
+en_begin_phase("solver"; stream = true)
 optimize!(model)
 hh = "-100"
 if termination_status(model) == MOI.OPTIMAL
@@ -7047,6 +6546,12 @@ println(
     Dates.format(now(), "yyyy-mm-dd HH:MM:SS"),
     "\"",
 )
+# The build's own account of itself: per-phase time and peak RSS, the
+# slowest items, and the verdict. `has_values` guards the objective the way
+# the output block below does -- a first-order or time-limited run can stop
+# with no primal solution at all.
+en_summary(string(termination_status(model)),
+           has_values(model) ? objective_value(model) : nothing)
 include("inc4.jl")
 println(flog, "\"export results\",,\"", Dates.format(now(), "yyyy-mm-dd HH:MM:SS"), "\"")
 

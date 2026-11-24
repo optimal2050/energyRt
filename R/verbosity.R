@@ -288,3 +288,62 @@
   if (length(items)) cli::cli_dl(items)
   invisible()
 }
+
+# What a run is, in parts short enough to read ##################################
+#
+# One absolute path to a run directory is 90-130 characters and wraps, which
+# makes the one thing a user needs to find -- the folder -- the hardest line to
+# read. The same path in three parts, each on its own line, is shorter than the
+# wrapped form and says which part is which:
+#
+#   project   C:/Users/.../topia
+#   scenario  scenarios/BASE-TOPIA12-d365_h24
+#   run       runs/mm_highs
+#
+# A run outside the project (an external or transient `solver.dir`) has no
+# relative form, so it keeps its absolute path under `dir`.
+#' @noRd
+.run_banner_items <- function(scen, arg) {
+  root <- tryCatch(get_project_root(), error = function(e) NULL)
+  spath <- tryCatch(scen@path, error = function(e) "")
+  rdir <- arg$solver.dir %||% ""
+  norm <- function(p) {
+    if (!length(p) || !nzchar(p)) return("")
+    gsub("\\\\", "/", normalizePath(p, winslash = "/", mustWork = FALSE))
+  }
+  under <- function(child, parent) {
+    if (!nzchar(child) || !nzchar(parent)) return(NA_character_)
+    if (!startsWith(child, paste0(parent, "/"))) return(NA_character_)
+    substring(child, nchar(parent) + 2L)
+  }
+  nroot <- norm(root %||% "")
+  nscen <- norm(spath)
+  nrun <- norm(rdir)
+  sc_rel <- under(nscen, nroot)
+  run_rel <- under(nrun, nscen)
+
+  sv <- scen@settings@solver
+  backend <- paste0(sv$lang %||% "?",
+                    if (nzchar(sv$solver %||% "")) paste0(" (", sv$solver, ")"))
+  if (nzchar(sv$name %||% "")) backend <- paste0(backend, "  preset ", sv$name)
+
+  # The files a reader goes looking for afterwards. Named, not resolved: they
+  # are written by the phase this banner opens, so most do not exist yet.
+  logs <- c("output/log.csv",
+            if (grepl("^(glpk|cbcb|mm|multimod)$", sv$lang %||% "",
+                      ignore.case = TRUE)) "solver.log",
+            if (grepl("^gams$", sv$lang %||% "", ignore.case = TRUE)) {
+              "energyRt.lst"
+            })
+
+  items <- c(
+    project  = if (nzchar(nroot)) nroot else NULL,
+    scenario = if (!is.na(sc_rel)) sc_rel else if (nzchar(nscen)) nscen,
+    run      = if (!is.na(run_rel)) run_rel else NULL,
+    dir      = if (is.na(run_rel) && nzchar(nrun)) nrun else NULL,
+    backend  = backend,
+    record   = if (isTRUE(arg$run.record)) "run.yml" else NULL,
+    logs     = paste(logs, collapse = ", ")
+  )
+  items[!vapply(items, function(x) is.null(x) || !nzchar(x), logical(1))]
+}

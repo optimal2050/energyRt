@@ -46,6 +46,50 @@ get_julia_path <- function() {
 #' @noRd
 .jl_bool <- function(x) if (isTRUE(x)) "true" else "false"
 
+# The task block substituted into the generated Julia: what is being solved,
+# where, with what, and which files to read afterwards. The paths are split
+# into project / scenario / run for the same reason the R banner splits them --
+# one absolute path to a run directory wraps and becomes the hardest line to
+# read.
+#
+# `_EN_N_EQ_` is the number of equation families the template declares, counted
+# from the template itself rather than guessed, so the progress bar's total is
+# right for whatever this version of the model emits. `_EN_N_PAR_` is filled in
+# later, once the data script has been written and the parameters counted.
+#' @noRd
+.jl_task_block <- function(run_code, arg, scen) {
+  it <- .run_banner_items(scen, arg)
+  # `.run_banner_items()` drops what it has nothing to say about, so a run in a
+  # transient or external directory carries no `run` entry at all -- `[[` on a
+  # missing name is an error, not an empty string.
+  item <- function(k) if (k %in% names(it)) as.character(it[[k]]) else ""
+  sv <- scen@settings@solver
+  opts <- c(if (nzchar(sv$solver %||% "")) sv$solver,
+            if (length(sv$inc3)) "attributes set (inc3)",
+            if (!is.null(sv$threads)) paste0("threads ", sv$threads))
+  sub1 <- function(code, key, value) {
+    sub(paste0("_EN_", key, "_"), gsub("\\\\", "/", as.character(value %||% "")),
+        code, fixed = TRUE)
+  }
+  run_code <- sub1(run_code, "PROJECT", item("project"))
+  run_code <- sub1(run_code, "SCENARIO", scen@name)
+  run_code <- sub1(run_code, "SDIR", item("scenario"))
+  run_code <- sub1(run_code, "RUN", if (nzchar(item("run"))) item("run") else item("dir"))
+  run_code <- sub1(run_code, "SOLVER", paste0("JuMP / ", sv$name %||% "?"))
+  run_code <- sub1(run_code, "OPTIONS", paste(opts, collapse = ", "))
+  run_code <- sub1(run_code, "FILES", item("logs"))
+  # The bar totals are counted from the template itself rather than guessed,
+  # so they are right for whatever this version of the model declares. The
+  # item names say which phase they belong to: variables are `v*`, equation
+  # families `eq*`.
+  items <- trimws(run_code)[startsWith(trimws(run_code), "en_begin(")]
+  n_var <- sum(startsWith(items, 'en_begin("v'))
+  n_eq <- sum(startsWith(items, 'en_begin("eq')) +
+    length(scen@modInp@user_constraints) + 1L   # + the user-cost block
+  run_code <- sub1(run_code, "N_VAR", n_var)
+  sub1(run_code, "N_EQ", n_eq)
+}
+
 .write_model_JuMP <- function(arg, scen) {
   # Arrow in and out unless the preset asks for the legacy RData bundle;
   # `exchange_format` supplies the default (R/exchange.R).
@@ -53,13 +97,17 @@ get_julia_path <- function() {
   run_code <- scen@settings@sourceCode[["JuMP"]]
   run_codeout <- scen@settings@sourceCode[["JuMPOutput"]]
   # The generated script narrates in two tiers and declares both flags open;
-  # resolve them from the level this call runs at. `verbose` is the phase lines
-  # (version, start, solver, objective), `verbose2` one line per equation as it
-  # is declared -- 190 of them, which is level-2 detail.
+  # resolve them from the level this call runs at. `verbose` is the task block,
+  # the phase lines and the progress bars; `verbose2` replaces the bars with one
+  # line per parameter and per equation -- 190 equations' worth, which is
+  # level-2 detail, and the only way to see WHICH declaration is slow.
   run_code <- sub("^verbose = true$",
                   paste0("verbose = ", .jl_bool(isTRUE(arg$verbose))), run_code)
   run_code <- sub("^verbose2 = true$",
                   paste0("verbose2 = ", .jl_bool(isVerbose(2))), run_code)
+  # The task the script prints before it starts: a solve is minutes of output
+  # and the first question afterwards is always which run produced it.
+  run_code <- .jl_task_block(run_code, arg, scen)
   # For downsize (rename?)
   fdownsize <- names(scen@modInp@parameters)[
     sapply(scen@modInp@parameters, function(x) length(x@misc$rem_col) != 0)
@@ -181,28 +229,29 @@ get_julia_path <- function() {
       sep = "\n", file = zz_data_julia
     )
   }
-  # One `println` per parameter is ~200 lines of console on a real model, and
-  # the generated script has no flag of its own -- so the decision is made
-  # HERE, by not writing them below level 2. The trace is what level 2 is for:
-  # it is the only way to see which parameter a slow load is sitting on.
-  .say_par <- isVerbose(2)
+  # Each parameter announces itself to the narration layer, which either ticks
+  # the progress bar (level 1) or prints the name with its own elapsed time
+  # (level 2). `en_begin()` closes the previous item, so the call goes BEFORE
+  # the block it times; the phase's last item is closed by `en_end_phase()`.
+  # This replaces an unconditional `println` per parameter -- ~200 lines of
+  # console on a real model, with no way to turn it off.
+  .n_par <- 0L
   for (j in c("set", "map", "numpar", "bounds")) {
     for (i in names(scen@modInp@parameters)) {
       if (scen@modInp@parameters[[i]]@type == j) {
+        .n_par <- .n_par + 1L
+        cat(paste0('en_begin("', i, '")\n'), file = zz_data_julia)
         # add here the line: sizehint!(PARAMETER, nrow(dt["PARAMETER"])
         cat(.toJuliaHead(scen@modInp@parameters[[i]]),
           sep = "\n", file = zz_data_julia
         )
-        if (.say_par) {
-          cat(paste0('println("', i,
-                     ' done ", Dates.format(now(), "HH:MM:SS"))\n'),
-            file = zz_data_julia
-          )
-        }
       }
     }
   }
   close(zz_data_julia)
+  # the parameters are counted while they are written, so the bar's total
+  # is what this scenario actually loads
+  run_code <- sub("_EN_N_PAR_", .n_par, run_code, fixed = TRUE)
   # Mod begin
   zz_mod <- file(fp(arg$solver.dir, "energyRt.jl"), "w")
   nobj <- grep("^[@]objective", run_code)[1] - 1
@@ -211,34 +260,21 @@ get_julia_path <- function() {
   if (length(scen@modInp@user_constraints) > 0) {
     for (i in seq_along(scen@modInp@user_constraints)) {
       eqt <- scen@modInp@user_constraints[[i]]
+      cat(paste0('en_begin("', eqt$equationDeclaration2Model, '")\n'),
+          file = zz_data_constr)
       cat(.equation.from.gams.to.julia(eqt$equation),
         sep = "\n",
         file = zz_data_constr
       )
-      if (.say_par) {
-        cat(
-          paste0(
-            'println("', eqt$equationDeclaration2Model,
-            ' done ", Dates.format(now(), "HH:MM:SS"))\n'
-          ),
-          file = zz_data_constr
-        )
-      }
     }
   }
   close(zz_data_constr)
   # Add costs
   {
+    cat('en_begin("user costs")\n', file = zz_data_costs)
     cat(.equation.from.gams.to.julia(scen@modInp@user_costs),
       sep = "\n", file = zz_data_costs
     )
-    if (.say_par) {
-      cat(
-        paste0(
-          'println("Costs declaration done ", Dates.format(now(), "HH:MM:SS"))\n'),
-        file = zz_data_costs
-      )
-    }
   }
   close(zz_data_costs)
   cat(run_code[-(1:nobj)], sep = "\n", file = zz_mod)

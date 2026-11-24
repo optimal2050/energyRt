@@ -945,6 +945,10 @@ continue. Upgrading from 0.50 is not a drop-in: see *Breaking changes*.
 
 ## Bug fixes
 
+* The JuMP backend narrates its build: a task block naming the project, scenario, run, solver and log files, a progress bar for the parameters, variables and constraints, the solver's own log, and a closing summary of per-phase time, peak memory and the slowest declarations. It used to print one unconditional line per parameter and equation and nothing else, so a minutes-long build looked like a hung process. Needs `ProgressMeter` (`en_install_julia_pkgs()`).
+
+* A run directory is reported as project / scenario / run on three lines instead of one absolute path that wraps, and the record and log file names are named with it.
+
 * `verbose` is a level on every pipeline verb, and a call's level wins while it runs: `0` silent, `1` one line per stage, `2` per-parameter detail. It used to be a logical that could not reach the gated emitters, so `verbose = FALSE` did not silence them and `verbose = 2` could not raise detail.
 
 * Write, solve and read narrate like interpolation — a banner and one timed stage line each — and the backends' own narration moved to level 2. A matrix solve printed 359 lines at level 1 and 15 that nothing could silence; it now prints 13, and none at level 0.

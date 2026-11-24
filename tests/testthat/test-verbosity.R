@@ -178,22 +178,32 @@ test_that("the Pyomo script's two tiers follow the level", {
   expect_identical(flags(2, "py2"), c("verbose = True", "verbose2 = True"))
 })
 
-test_that("the Julia script's two tiers follow the level, and so does the trace", {
+test_that("the Julia script's two tiers follow the level", {
   skip_on_cran()
   got <- function(lvl, run) {
     w <- vb_written("julia_highs", lvl, run)
     list(flags = grep("^verbose2? = ", w[["energyRt.jl"]], value = TRUE),
-         # one `println("<param> done ...")` per parameter, written by
-         # `.write_model_JuMP()` only at level 2
-         injected = sum(startsWith(w[["data.jl"]] %||% character(), 'println("p') &
-                          grepl(" done", w[["data.jl"]] %||% character(),
-                                fixed = TRUE)))
+         # every parameter announces itself to the narration layer, at every
+         # level: the flags above decide whether that becomes a bar tick or a
+         # printed line. (It used to be the WRITER that omitted the call below
+         # level 2, which left the bar no total to count against.)
+         hooks = sum(startsWith(w[["data.jl"]] %||% character(), 'en_begin("')),
+         totals = grep("^en_n_(par|var|eq) = ", w[["energyRt.jl"]],
+                       value = TRUE))
   }
   g1 <- got(TRUE, "jlt")
   expect_identical(g1$flags, c("verbose = true", "verbose2 = false"))
-  expect_equal(g1$injected, 0L)
-
   g2 <- got(2, "jl2")
   expect_identical(g2$flags, c("verbose = true", "verbose2 = true"))
-  expect_gt(g2$injected, 50L)
+
+  # the hooks are the same either way, and there are as many as there are
+  # parameters -- the bar's total is counted, not guessed
+  expect_gt(g1$hooks, 50L)
+  expect_equal(g1$hooks, g2$hooks)
+  n_par <- as.integer(sub(".*= ", "", grep("en_n_par", g1$totals, value = TRUE)))
+  expect_equal(n_par, g1$hooks)
+  # and the equation/variable totals are non-zero, read off the template
+  for (k in c("en_n_var", "en_n_eq")) {
+    expect_gt(as.integer(sub(".*= ", "", grep(k, g1$totals, value = TRUE))), 50L)
+  }
 })

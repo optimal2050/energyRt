@@ -1,6 +1,7 @@
 println("Julia Version: ", VERSION)
 using Dates
 using JuMP
+using ProgressMeter   # the build's progress bars
 model = Model();
 @variable(model, vObjective);
 # eqObjective

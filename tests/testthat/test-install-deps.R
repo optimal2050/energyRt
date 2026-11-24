@@ -83,7 +83,9 @@ test_that("the Julia default set matches the solvers the presets name", {
   # CPLEX is licensed and cuOpt is GPU-only, so both are opt-in (documented).
   expect_true(all(setdiff(need, c("CPLEX", "cuOpt")) %in% dflt))
   # And nothing in the default set should be unused by any preset or writer.
-  infra <- c("JuMP", "Arrow", "RData", "DataFrames")
+  # `ProgressMeter` is named by no preset: the generated script uses it for the
+  # build's progress bars (R/write_jump.R), so it belongs with the infra.
+  infra <- c("JuMP", "Arrow", "RData", "DataFrames", "ProgressMeter")
   expect_equal(setdiff(dflt, c(need, infra)), character(0))
 })
 

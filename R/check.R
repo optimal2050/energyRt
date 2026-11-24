@@ -163,7 +163,7 @@ en_check_julia <- function() {
   pr <- .en_probe("julia", "--version", get_julia_path())
   .en_status_row("Julia", required = FALSE, pr,
     note = if (!pr$found) "install via juliaup; then en_install_julia_pkgs()" else
-      "run en_check_julia_pkgs() to verify JuMP/HiGHS")
+      "run en_check_julia_pkgs() to verify JuMP/HiGHS/ProgressMeter")
 }
 
 #' @rdname en_check
@@ -255,7 +255,8 @@ en_check_gdx <- function() {
 #' @rdname en_check
 #' @param pkgs character vector of Julia package names to verify.
 #' @export
-en_check_julia_pkgs <- function(pkgs = c("JuMP", "HiGHS", "Arrow")) {
+en_check_julia_pkgs <- function(pkgs = c("JuMP", "HiGHS", "Arrow",
+                                         "ProgressMeter")) {
   jp <- .en_which("julia", get_julia_path())
   if (is.na(jp)) {
     return(.en_status_row("Julia packages", required = FALSE,

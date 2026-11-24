@@ -361,14 +361,8 @@ get_tmp_dir <- function(scen = NULL, arg = NULL) {
     # resolved, then one stage line. The two `cat()`s this replaces printed
     # "Writing files: " WITHOUT a newline, so a backend's own output landed
     # glued to the end of it.
-    .step_banner(paste0("write_model: ", scen@name), c(
-      backend = paste0(scen@settings@solver$lang %||% "?",
-                       if (nzchar(scen@settings@solver$solver %||% "")) {
-                         paste0(" (", scen@settings@solver$solver, ")")
-                       }),
-      preset  = scen@settings@solver$name %||% "",
-      dir     = arg$solver.dir
-    ), verbose = arg$verbose)
+    .step_banner(paste0("write_model: ", scen@name),
+                 .run_banner_items(scen, arg), verbose = arg$verbose)
     .step(arg$verbose, paste0("writing ", scen@settings@solver$lang %||% "",
                               " files"), oneline = FALSE)
     if (any(grep("^gams$", scen@settings@solver$lang, ignore.case = TRUE))) {

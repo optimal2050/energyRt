@@ -41,10 +41,12 @@ en_install_julia_pkgs <- function(pkgs = NULL, update = FALSE) {
     # GLPK and Cbc are the solvers behind `julia_highs*`, `julia_glpk` and
     # `julia_cbc`. `Arrow` reads the model data and writes the solution (the
     # default exchange); `RData` serves the `julia_highs_rdata` preset;
-    # `DataFrames` is used by the generated code. Neither `CSV` nor `SQLite` is
+    # `DataFrames` is used by the generated code; `ProgressMeter` draws the
+    # build's progress bars (R/write_jump.R writes the calls). Neither `CSV` nor `SQLite` is
     # used by the Julia path -- the generated code writes csv with plain
     # `println` and never opens a database.
-    pkgs <- c("JuMP", "HiGHS", "GLPK", "Cbc", "Arrow", "RData", "DataFrames")
+    pkgs <- c("JuMP", "HiGHS", "GLPK", "Cbc", "Arrow", "RData", "DataFrames",
+              "ProgressMeter")
   }
 
   # Locate the julia executable. `.en_which()` is the same resolver
