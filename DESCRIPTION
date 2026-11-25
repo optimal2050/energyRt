@@ -148,6 +148,7 @@ Collate:
     'read.R'
     'save-scenario.R'
     'portability.R'
+    'print-tables.R'
     'region.R'
     'process-groups.R'
     'process-levels.R'

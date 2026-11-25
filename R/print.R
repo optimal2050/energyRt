@@ -82,28 +82,6 @@ print.commodity <- function(x, ...) {
   invisible(x)
 }
 
-#' @method print demand
-#' @rdname print
-#' @export
-print.demand <- function(x, ...) {
-  # print demand
-  if_print_data_frame <- function(x, sl) {
-    if (nrow(slot(x, sl)) != 0) {
-      cat("\n", sl, "\n")
-      print(slot(x, sl))
-      cat("\n")
-    }
-  }
-  cat("Name: ", x@name, "\n")
-  if (length(x@desc) != 0 && x@desc != "") cat("desc: ", x@desc, "\n")
-  cat("Commodity: ", x@commodity, "\n")
-  g <- getClass("demand")
-  yy <- names(g@slots)[sapply(names(g@slots), function(y) {
-    g@slots[[y]] ==
-      "data.frame"
-  })]
-  for (i in yy) if_print_data_frame(x, i)
-}
 
 
 #------------------------------------------------------------------------------
@@ -199,51 +177,8 @@ print.scenario <- function(x, ...) {
 }
 
 #------------------------------------------------------------------------------
-#' @method print supply
-#' @rdname print
-#' @export
-print.supply <- function(x, ...) {
-  # print supply
-  if_print_data_frame <- function(x, sl) {
-    if (nrow(slot(x, sl)) != 0) {
-      cat("\n", sl, "\n")
-      print(slot(x, sl))
-      cat("\n")
-    }
-  }
-  cat("Name: ", x@name, "\n")
-  if (length(x@desc) != 0 && x@desc != "") cat("desc: ", x@desc, "\n")
-  cat("Commodity: ", x@commodity, "\n")
-  # `length()`, not `!is.null()`: the slot is typed "character", so the NULL
-  # test never fired and an object with no region printed `region: ""`.
-  if (length(x@region)) cat('region: "', paste(x@region, collapse = '", "'), '"\n', sep = "")
-  g <- getClass("supply")
-  yy <- names(g@slots)[sapply(names(g@slots), function(y) {
-    g@slots[[y]] ==
-      "data.frame"
-  })]
-  for (i in yy) if_print_data_frame(x, i)
-}
 
 #------------------------------------------------------------------------------
-#' @method print technology
-#' @rdname print
-#' @export
-print.technology <- function(x, ...) {
-  # print technology
-  if_print_data_frame <- function(x, sl) {
-    if (nrow(slot(x, sl)) != 0) {
-      cat("\n", sl, "\n")
-      print(slot(x, sl))
-      cat("\n")
-    }
-  }
-  cat("Name: ", x@name, "\n")
-  if (length(x@desc) != 0 && x@desc != "") cat("desc: ", x@desc, "\n")
-  if (x@cap2act != "") cat("cap2act: ", x@cap2act, "\n")
-  if (length(x@region)) cat('region: "', paste(x@region, collapse = '", "'), '"\n', sep = "")
-  for (i in .technology_data_frame()) if_print_data_frame(x, i)
-}
 
 #------------------------------------------------------------------------------
 #' @method print config

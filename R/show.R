@@ -124,22 +124,10 @@
   bits
 }
 
-#' A one-screen summary of what an object carries
-#'
-#' @description
-#' What the console prints for an energyRt object. It states which slots carry
-#' data, which columns inside them hold values, over which dimensions and in
-#' what range -- and never prints a row, so the output is bounded whatever the
-#' object's size.
-#'
-#' @details
-#' Use [print()] for the tables and `tree()` for the structure including empty
-#' slots.
-#'
-#' @param x the object.
-#' @return `x`, invisibly; called for the side effect.
+# The header both `show()` and `print()` open with: `<class> NAME -- desc`,
+# then the identity facts.
 #' @noRd
-.brief_show <- function(x) {
+.brief_header <- function(x) {
   cl <- class(x)[1]
   nm <- tryCatch(methods::slot(x, "name"), error = function(e) character(0))
   ds <- tryCatch(methods::slot(x, "desc"), error = function(e) character(0))
@@ -159,6 +147,26 @@
   cat(if (.brief_cli()) cli::style_bold(head1) else head1, "\n", sep = "")
   bits <- .brief_header_bits(x)
   if (length(bits)) cat("  ", paste(bits, collapse = " | "), "\n", sep = "")
+  invisible(NULL)
+}
+
+#' A one-screen summary of what an object carries
+#'
+#' @description
+#' What the console prints for an energyRt object. It states which slots carry
+#' data, which columns inside them hold values, over which dimensions and in
+#' what range -- and never prints a row, so the output is bounded whatever the
+#' object's size.
+#'
+#' @details
+#' Use [print()] for the tables and `tree()` for the structure including empty
+#' slots.
+#'
+#' @param x the object.
+#' @return `x`, invisibly; called for the side effect.
+#' @noRd
+.brief_show <- function(x) {
+  .brief_header(x)
 
   lines <- character(0)
   for (sl in methods::slotNames(x)) {
