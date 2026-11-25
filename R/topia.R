@@ -29,7 +29,9 @@
 #'     spatial dimension, so a geoframe of that name would make
 #'     `level = "region"` ambiguous. `province` is the leaf column
 #'     (`geoscales::geoscale_leaf_column(gs)`), and the province names are in
-#'     `geoscales::geoscale_labels(gs)`; zones and the nation have none.}
+#'     `geoscales::geoscale_labels(gs)` together with the zone names
+#'     (`Caldera`, `Capital`, `Highlands`, `Lowlands`, `Coastlands`); the
+#'     nation has none. A map draws them with `labels = TRUE`.}
 #'   \item{weather}{solar / wind / hydro capacity factors for the two
 #'     calendars TOPIA runs on: a list with one table per calendar,
 #'     `topia$weather$d365_h24` and `topia$weather$d365_h24_1dps`. Columns
@@ -91,11 +93,13 @@
 #'   The resources are CONCENTRATED, which is what drives trade: `COA` and
 #'   `GAS` are balanced per ZONE (`commodity@geoframe`) and traded between
 #'   zones on `TBD_COA_*` / `TBD_GAS_*` corridors, with finite `ava.up`
-#'   endowments -- coal cheap and plentiful in `WEST`, gas in `EAST` --
-#'   above which `IMP_COA` / `IMP_GAS` are the unbounded backstop.
-#'   Electricity is balanced and traded at the region level (`TBD_ELC_*`).
-#'   Reservoir hydro sits in `C4` (12 GW), `E1` (6) and `C1` (3), and the
-#'   single nuclear station in `C1`. Costs are USD (MUSD/GW, MUSD/PJ).}
+#'   endowments -- the only domestic coal is in `Z4` (Lowlands) and the only
+#'   domestic gas in `Z2` (Capital) -- above which `IMP_COA` / `IMP_GAS` are
+#'   the unbounded backstop. Electricity is balanced and traded at the
+#'   province level (`TBD_ELC_*`). Reservoir hydro sits in `R05` (12 GW) and
+#'   the run-of-river valley `R07` (6), the single nuclear station in `R04`,
+#'   and `EGEO`, a must-run geothermal field (`af.fx` 0.9) capped at 0.6 GW,
+#'   on the volcanic island `R01`. Costs are USD (MUSD/GW, MUSD/PJ).}
 #'   \item{unit}{the "unit model" kits (`U1`, `U3`): every input is 1 on the
 #'     symmetric `unit_s4` calendar, single-year `unit` horizon,
 #'     `discount = 0`, so each variant's objective is a small hand-checkable

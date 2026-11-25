@@ -25,7 +25,7 @@
 # NAMES. The codes `R01`-`R12` are the identifiers; the long names are labels
 # only, kept in the geoscale's label table for `province` (zones and the
 # nation have none), each naming the endowment the region carries in `topia_modules.R` (or
-# is meant to carry, for geothermal, biomass and offshore wind).
+# is meant to carry, for geothermal and offshore wind; biomass is carried).
 #
 # WHAT THIS FILE SHIPS. One `geoscales::GeoScale` per layout, in
 # `topia$geoscales`. Each carries the hierarchy AND that layout's polygons, so
@@ -61,16 +61,17 @@ library(sf)
 
 # Long names -- see "NAMES" above.
 .topia_names <- c(
-  R01 = "Geysia",    # remote, no wire: firm geothermal, pumped storage
+  R01 = "Geysia",    # remote island, no wire: gas and solar; the name is
+                     # the INTENDED geothermal, which nothing declares yet
   R02 = "Metropia",  # the hub: peaky load, lives on imports
   R03 = "Solaria",   # best solar
   R04 = "Nuclia",    # the nuclear fleet
   R05 = "Alpinia",   # reservoir hydro and pumped storage
-  R06 = "Coalia",    # largest coal fleet on the cheapest (Z3) coal
+  R06 = "Coalia",    # largest coal fleet; its coal is railed in from Z4
   R07 = "Torrentia", # run-of-river
-  R08 = "Shalia",    # the cheap Z4 gas
+  R08 = "Lignia",    # the lignite basin: Z4's coal, railed to Coalia
   R09 = "Silvania",  # land-rich
-  R10 = "Industria", # flattest load, cheap gas, standing wind
+  R10 = "Industria", # flattest load, standing wind; no gas fleet in Z4
   R11 = "Windia",    # onshore wind with land
   R12 = "Maritia"    # the coast's tip
 )[.topia_regions]
@@ -86,16 +87,40 @@ geo <- data.frame(
   stringsAsFactors = FALSE
 )
 
-geo_labels <- data.frame(
-  geoframe = "province",
-  region   = .topia_regions,
-  variant  = "name",
-  label    = unname(.topia_names[.topia_regions]),
-  stringsAsFactors = FALSE
+# Zone names. A different register from the provinces' invented `-ia` names,
+# so a legend cannot confuse the two levels, and none names a direction: the
+# compass zone names were retired in v1.1 and `layout` changes the geometry,
+# so a zone called "North" would be wrong on three of the four maps.
+.topia_zone_names <- c(
+  Z1 = "Caldera",     # the volcanic island: no wire, no domestic fuel
+  Z2 = "Capital",     # the hub and its solar south; the only domestic gas
+  Z3 = "Highlands",   # the nuclear fleet and the reservoirs
+  Z4 = "Lowlands",    # run-of-river, land-rich, flat load; the only domestic coal
+  Z5 = "Coastlands"   # the wind coast
+)
+
+geo_labels <- rbind(
+  data.frame(
+    geoframe = "province",
+    region   = .topia_regions,
+    variant  = "name",
+    label    = unname(.topia_names[.topia_regions]),
+    stringsAsFactors = FALSE
+  ),
+  data.frame(
+    geoframe = "zone",
+    region   = .topia_zones,
+    variant  = "name",
+    label    = unname(.topia_zone_names[.topia_zones]),
+    stringsAsFactors = FALSE
+  )
 )
 
 stopifnot(
   nrow(geo) == 12L, !anyDuplicated(geo$province), !anyNA(geo_labels$label),
+  nrow(geo_labels) == 12L + length(.topia_zones),
+  setequal(geo_labels$region[geo_labels$geoframe == "zone"], .topia_zones),
+  !anyDuplicated(geo_labels[, c("geoframe", "region", "variant")]),
   identical(geo$province, .topia_regions),
   identical(sort(unique(geo$zone)), sort(.topia_zones)),
   identical(as.integer(table(geo$zone)[.topia_zones]), c(1L, 2L, 3L, 4L, 2L))

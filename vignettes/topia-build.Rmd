@@ -1049,9 +1049,11 @@ autoplot(DEM_ELC, calendar = calendar, style = "heatmap",
 
 # Technologies
 
-The model includes seven electricity-generation technologies. `cap2act`
+The model includes eight electricity-generation technologies. `cap2act`
 converts GW of capacity to annual GWh; fuel-based technologies also convert PJ
-of input to GWh of output.
+of input to GWh of output. Seven are sized by the model where their costs and
+bounds allow; the eighth, geothermal, is must-run and capped at the size of
+its field.
 
 ## Coal
 
@@ -1476,6 +1478,50 @@ EHYD <- newTechnology(
 autoplot(EHYD, map = gs, style = "map")
 ```
 
+## Geothermal
+
+`EGEO` is the firm resource the island `R01` is named for. A geothermal field
+has no fuel and no weather, so its output is given rather than chosen:
+`af.fx = 0.9` makes it must-run at nine-tenths of its capacity in every hour.
+That is also why it carries a ceiling. Fuel-free baseload at this cost would
+otherwise be built without limit and would dominate the whole country, and a
+must-run plant larger than the island's minimum load (0.767 GW) would have
+nowhere to send its output. `cap.up` is therefore the size of the field, and
+the plant is investable from 2030 rather than standing in the 2025 fleet.
+
+```{r tech-geothermal}
+EGEO <- newTechnology(
+  name = "EGEO",
+  desc = "Geothermal plant",
+  units = data.frame(
+    capacity = "GW",
+    activity = "GWh",
+    costs = "MUSD"
+  ),
+  region = "R01",
+  output = list(
+    comm = "ELC",
+    unit = "GWh"),
+  af = data.frame(af.fx = 0.9),
+  cap2act = convert("GW*year", "GWh", 1),
+  invcost = list(
+    invcost = convert("USD/kW", "MUSD/GW", 4500)
+    ),
+  fixom = 110,
+  vintage = data.frame(
+    start = 2030L,
+    end = 2050L,
+    olife = 30L
+  ),
+  capacity = data.frame(
+    region = "R01",
+    year = c(2030, 2050),
+    cap.up = 0.6
+  )
+)
+draw(EGEO)
+```
+
 ## Solid fuels: biomass and waste
 
 `EBIO` is the one technology here that burns more than one thing. It is
@@ -1575,7 +1621,7 @@ draw(EBIO)
 
 repo_generators <- newRepository(
   name = "topia_generators",
-  ECOA, EGAS, ENUC, ESOL, EWIN, EHYD, EBIO
+  ECOA, EGAS, ENUC, ESOL, EWIN, EHYD, EBIO, EGEO
 )
 summary(repo_generators)
 ```
@@ -2086,7 +2132,7 @@ GREEN_H2 <- newConstraint(
   ),
   term2 = list(
     variable = "vTechOut",
-    for.sum = list(tech = c("ESOL", "EWIN", "EHYD"), comm = "ELC"),
+    for.sum = list(tech = c("ESOL", "EWIN", "EHYD", "EGEO"), comm = "ELC"),
     mult = -1
   ),
   rhs = 0,
@@ -2095,7 +2141,10 @@ GREEN_H2 <- newConstraint(
 ```
 
 `GREEN_H2` requires the electrolyser's electricity draw to stay within
-renewable generation in the same region and the same timeslice. It is an
+renewable generation in the same region and the same timeslice. The renewable
+set is `ESOL`, `EWIN`, `EHYD` and `EGEO`: geothermal counts, and being
+must-run it contributes the same amount in every hour, so on the island it
+raises the floor under which electrolysis is allowed rather than the peak. It is an
 *hourly matching* rule, of the kind used to certify renewable hydrogen, rather
 than a physical separation: the same renewable MWh may back both grid demand
 and electrolysis, because the model balances one pooled electricity commodity

@@ -22,7 +22,9 @@ zone is one contiguous block on that picture. The finest geoframe is
 spatial dimension, so a geoframe of that name would make
 \code{level = "region"} ambiguous. \code{province} is the leaf column
 (\code{geoscales::geoscale_leaf_column(gs)}), and the province names are in
-\code{geoscales::geoscale_labels(gs)}; zones and the nation have none.}
+\code{geoscales::geoscale_labels(gs)} together with the zone names
+(\code{Caldera}, \code{Capital}, \code{Highlands}, \code{Lowlands}, \code{Coastlands}); the
+nation has none. A map draws them with \code{labels = TRUE}.}
 \item{weather}{solar / wind / hydro capacity factors for the two
 calendars TOPIA runs on: a list with one table per calendar,
 \code{topia$weather$d365_h24} and \code{topia$weather$d365_h24_1dps}. Columns
@@ -100,11 +102,13 @@ from \code{\link[=subset_model_regions]{subset_model_regions()}}, not from a sav
 The resources are CONCENTRATED, which is what drives trade: \code{COA} and
 \code{GAS} are balanced per ZONE (\code{commodity@geoframe}) and traded between
 zones on \verb{TBD_COA_*} / \verb{TBD_GAS_*} corridors, with finite \code{ava.up}
-endowments -- coal cheap and plentiful in \code{WEST}, gas in \code{EAST} --
-above which \code{IMP_COA} / \code{IMP_GAS} are the unbounded backstop.
-Electricity is balanced and traded at the region level (\verb{TBD_ELC_*}).
-Reservoir hydro sits in \code{C4} (12 GW), \code{E1} (6) and \code{C1} (3), and the
-single nuclear station in \code{C1}. Costs are USD (MUSD/GW, MUSD/PJ).}
+endowments -- the only domestic coal is in \code{Z4} (Lowlands) and the only
+domestic gas in \code{Z2} (Capital) -- above which \code{IMP_COA} / \code{IMP_GAS} are
+the unbounded backstop. Electricity is balanced and traded at the
+province level (\verb{TBD_ELC_*}). Reservoir hydro sits in \code{R05} (12 GW) and
+the run-of-river valley \code{R07} (6), the single nuclear station in \code{R04},
+and \code{EGEO}, a must-run geothermal field (\code{af.fx} 0.9) capped at 0.6 GW,
+on the volcanic island \code{R01}. Costs are USD (MUSD/GW, MUSD/PJ).}
 \item{unit}{the "unit model" kits (\code{U1}, \code{U3}): every input is 1 on the
 symmetric \code{unit_s4} calendar, single-year \code{unit} horizon,
 \code{discount = 0}, so each variant's objective is a small hand-checkable

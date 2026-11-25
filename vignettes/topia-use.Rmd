@@ -65,6 +65,68 @@ not one: the base year on its own, then the projection that starts from it.
 `interpolate_model(segment = "base_year")` does the first, and `base_year_scenario =` hands its result
 to the second.
 
+# The smallest TOPIA
+
+Before the twelve-province model, the same four calls on the smallest case the
+dataset can produce. `build_topia()` cuts instances out of the shipped model --
+it authors nothing, so every object here was declared in *TOPIA I* -- and
+`preset = "tiny"` asks for one province, three technologies and a calendar of
+one day per season.
+
+```{r tiny}
+mod_tiny <- build_topia(preset = "tiny", as = "model")
+scen_tiny <- interpolate_model(mod_tiny, name = "TINY", verbose = FALSE)
+scen_tiny <- solve_scenario(scen_tiny, solver = solver_options$glpk,
+                            verbose = FALSE)
+getData(scen_tiny, "vObjective", merge = TRUE)   # total system cost, MUSD
+```
+
+GLPK is passed explicitly because a kit this size is the one case it suits;
+the default set above is for the models that follow.
+
+That is the whole workflow: build, interpolate, solve, read. Everything below
+is the same four calls on larger cases, with the levers and the reports added.
+
+## Asking for less
+
+Three arguments decide how big an instance is, and they are the ones to reach
+for when a model is slower than the question deserves.
+
+`calendar` is the largest lever: the hourly year is 9,126 timeslices, a sample
+of it around a hundred. `regions` takes province codes, a zone code or a
+count. The other two drop a *variant* dimension, and both change the model's
+numbers rather than only its size:
+
+```{r simplify}
+# one un-vintaged member per process instead of three build-year cohorts
+mod_1v <- build_topia(max_vintages = 1, as = "model")
+
+# one wind resource and one solar type per province, instead of HI/MD/LO and
+# FL/TH -- each province keeps all its land, and its series becomes the
+# resource-weighted average of the grades it replaces
+mod_1c <- build_topia(clusters = FALSE, as = "model")
+
+# both, on a sampled calendar and one zone
+mod_min <- build_topia(regions = "Z4", calendar = "d365_h24_1dps",
+                       max_vintages = 1, clusters = FALSE, as = "model")
+```
+
+Of the two, `max_vintages` is the one that buys time. A vintage is a cohort
+that keeps its build year's costs for life, and the hourly variables are
+indexed on a cohort's **operating** span, so every vintage still alive in a
+year carries its own activity in every region and timeslice -- the dimension
+grows towards the end of the horizon even though the investment windows do not
+overlap. A cluster is a fixed partition of each province, present in every
+year, so it multiplies the same variables once and never grows.
+
+Both have a modelling cost worth knowing before reaching for them. Dropping
+the vintages prices new plant at the average of the cohorts it merges, so a
+2050 build no longer gets 2050 costs. Dropping the clusters averages away the
+spread between resource classes, which on this model is nine-fold across wind
+grades and provinces -- and that spread is the reason the wind coast and the
+inland provinces build different systems. Neither touches the fuel supply
+tiers (`S1`/`S2`/`S3`), which are a cost curve rather than a resource class.
+
 # The TOPIA model
 
 `topia$modules$electricity` carries the model: a base repository `$repo`, the
@@ -149,8 +211,8 @@ system, and capacity left idle means it overstates it.
 
 ```{r base-year}
 scen_BY2025_Z4 <- interpolate_model(mod_Z4, name = "BY2025_Z4",
-                                    segment = "base_year", verbose = FALSE)
-scen_BY2025_Z4 <- solve_scenario(scen_BY2025_Z4, verbose = FALSE)
+                                    segment = "base_year", verbose = TRUE)
+scen_BY2025_Z4 <- solve_scenario(scen_BY2025_Z4, verbose = TRUE)
 getData(scen_BY2025_Z4, "vObjective", merge = TRUE)  # the zone's 2025 cost, MUSD
 
 # nothing should appear here
@@ -191,14 +253,16 @@ Generation is only one side of the account. The bands below are drawn from the
 `carriers` palette in **energypal**, which supplies the colours *and* the order:
 `merit_order` is a sequence the palette declares, so neither is invented here.
 TOPIA's own codes are mapped onto that vocabulary explicitly -- a fuzzy lookup
-mis-reads them, matching `NUC` to nothing and `EGAS` to enhanced geothermal.
+mis-reads them, matching `NUC` to nothing and `EGAS` to enhanced geothermal
+-- which `EGEO`, the real geothermal plant, would make worse rather than
+better.
 
 ```{r mix-setup, eval = have_pal}
 pal <- energypal::energypal("carriers", order = "merit_order",
                             include_groups = FALSE, include_subtypes = FALSE)
 
 carrier_of <- c(ESOL = "Solar", EWIN = "Wind", EHYD = "Hydro",
-                ENUC = "Nuclear", EBIO = "Bioenergy",
+                ENUC = "Nuclear", EBIO = "Bioenergy", EGEO = "Geothermal",
                 ECOA = "FossilCoal", EGAS = "FossilGas")
 
 stem <- function(x) sub("_(VIN|CL).*$", "", x)   # drop vintage/cluster suffixes
