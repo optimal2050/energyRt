@@ -137,6 +137,7 @@ Collate:
     'multimod-import.R'
     'neos.R'
     'obj2modInp.R'
+    'object-tree.R'
     'objective-weights.R'
     'operability.R'
     'param-overrides.R'
