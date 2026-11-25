@@ -125,10 +125,14 @@ mm_run <- function(dir = ".", verbose = TRUE, stream = TRUE) {
   mps <- fp(dir, "model.mps")
   rule <- function() .cat(paste0(strrep("=", 70), "\n"))
   if (isTRUE(verbose)) {
+    # The version is NOT repeated here: the attach message states it once a
+    # session and `run.yml` records it per run, so a third copy at the top
+    # of every solve was noise. The directory is split into its three parts
+    # -- a run path is long enough to wrap a terminal on its own.
     rule()
-    .cat(paste0("energyRt ", utils::packageVersion("energyRt"),
-                " | mm_run | ", a$solver, " (", a$where, ")\n"))
-    .cat(paste0(dir, "\n"))
+    .cat(paste0("mm_run | ", a$solver, " (", a$where, ")\n"))
+    parts <- .run_dir_parts(dir)
+    for (k in names(parts)) .cat(sprintf("  %-9s %s\n", k, parts[[k]]))
     rule()
   }
   if (!file.exists(mps) && file.exists(paste0(mps, ".gz"))) {

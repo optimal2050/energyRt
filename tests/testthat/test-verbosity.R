@@ -207,3 +207,36 @@ test_that("the Julia script's two tiers follow the level", {
     expect_gt(as.integer(sub(".*= ", "", grep(k, g1$totals, value = TRUE))), 50L)
   }
 })
+
+# ---- a run directory is reported in three parts ---------------------------- #
+# `mm_run()` is handed a directory and nothing else, so it cannot use
+# `.run_banner_items()`, which needs a scenario. A run path is long enough to
+# wrap a terminal, and the directory may belong to another project than the
+# session's -- the usual case for a detached solve.
+
+# @covers mm_run
+test_that("a run directory splits into project, scenario and run", {
+  p <- .run_dir_parts(paste0("C:/Users/x/Documents/R/IDEEA-dev/projects/",
+                             "electricity-pooled/scenarios/",
+                             "REF_r1-IDEEA_ELE_reg1-d365_h24-Y2025_2060/",
+                             "runs/mm_cuopt_wsl"))
+  expect_named(p, c("project", "scenario", "run"))
+  expect_equal(unname(p["run"]), "mm_cuopt_wsl")
+  expect_equal(unname(p["scenario"]),
+               "REF_r1-IDEEA_ELE_reg1-d365_h24-Y2025_2060")
+  expect_match(unname(p["project"]), "electricity-pooled$")
+  # backslashes are normalised, since this is a Windows path on the way in
+  b <- .run_dir_parts(paste0("D:", "\\", "proj", "\\", "scenarios", "\\",
+                             "S1", "\\", "runs", "\\", "glpk"))
+  expect_equal(unname(b["run"]), "glpk")
+})
+
+# @covers mm_run
+test_that("a path outside the layout is reported whole, not guessed at", {
+  p <- .run_dir_parts("D:/scratch/odd/place")
+  expect_named(p, "dir")
+  expect_equal(unname(p), "D:/scratch/odd/place")
+  # a scenarios/ with no runs/ is not the layout either
+  q <- .run_dir_parts("D:/proj/scenarios/S1")
+  expect_named(q, "dir")
+})

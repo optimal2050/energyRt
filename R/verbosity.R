@@ -303,6 +303,24 @@
 # A run outside the project (an external or transient `solver.dir`) has no
 # relative form, so it keeps its absolute path under `dir`.
 #' @noRd
+# The three parts of a run directory, from the PATH alone.
+#
+# `.run_banner_items()` needs a scenario; `mm_run()` is handed a directory and
+# nothing else -- and that directory may belong to another project than the
+# session's, which is the usual case for a detached solve. The layout is
+# `<project>/scenarios/<scenario>/runs/<run>`, so the split is on those two
+# fixed segments, and an unrecognised path is reported whole rather than
+# guessed at.
+#' @noRd
+.run_dir_parts <- function(dir) {
+  p <- gsub("\\\\", "/", as.character(dir)[1])
+  g <- regmatches(p, regexec("^(.*)/scenarios/([^/]+)/runs/(.+)$", p))[[1]]
+  if (length(g) == 4L) {
+    return(c(project = g[2], scenario = g[3], run = g[4]))
+  }
+  c(dir = p)
+}
+
 .run_banner_items <- function(scen, arg) {
   root <- tryCatch(get_project_root(), error = function(e) NULL)
   spath <- tryCatch(scen@path, error = function(e) "")
