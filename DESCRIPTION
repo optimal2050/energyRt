@@ -165,6 +165,7 @@ Collate:
     'run_state.R'
     'save-objects.R'
     'save-params.R'
+    'show.R'
     'solve_by_region.R'
     'solve_by_sample.R'
     'solve_guided.R'
