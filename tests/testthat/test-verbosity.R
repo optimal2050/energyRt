@@ -240,3 +240,37 @@ test_that("a path outside the layout is reported whole, not guessed at", {
   q <- .run_dir_parts("D:/proj/scenarios/S1")
   expect_named(q, "dir")
 })
+
+# ---- the progress bars ----------------------------------------------------- #
+# The item being loaded is named ON the bar, in a fixed-width label, with
+# `barlen` left unset so the bar fills whatever the terminal leaves after it.
+# That pair is what makes it work: an EXPLICIT barlen is reduced by any growth
+# in the label (ProgressMeter holds the total width constant), so a long name
+# squeezed the bar to nothing. The index signature is dropped --
+# `eqTechGrp2Sng(tech, region, group, commp, year, timeslice)` is 55
+# characters and says nothing a progress line needs.
+
+# @covers write_model
+test_that("the Julia bar names its item on the bar itself", {
+  skip_on_cran()
+  w <- vb_written("julia_highs", TRUE, "jlbar")
+  jl <- w[["energyRt.jl"]]
+  one <- paste(jl, collapse = "|")
+  # the label carries phase and item, through `desc`
+  expect_true(any(grepl("next!(en_prog[]; desc = en_fit(", jl, fixed = TRUE)))
+  expect_true(any(grepl("en_name(en_item[])", jl, fixed = TRUE)))
+  # the signature is cut at the bracket, and the field has a fixed width
+  expect_true(any(grepl("en_name(s::AbstractString) = first(split(s,", jl,
+                        fixed = TRUE)))
+  expect_match(one, "en_fit.*w::Int = 40")
+  # NO explicit barlen ARGUMENT: the bar fills the rest of the terminal.
+  # The word still appears in the comment that explains why.
+  expect_false(any(grepl("barlen =", jl, fixed = TRUE)))
+  # black and white
+  expect_true(any(grepl("color = :normal", jl, fixed = TRUE)))
+  expect_false(any(grepl(":cyan", jl, fixed = TRUE)))
+  # the name is not pushed onto a second line any more
+  expect_false(any(grepl("showvalues", jl, fixed = TRUE)))
+  # and a finished bar is followed by a blank line, so phases do not run on
+  expect_true(any(grepl("verbose && println()", jl, fixed = TRUE)))
+})

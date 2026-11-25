@@ -65,6 +65,15 @@ function en_task()
     return nothing
 end
 
+# One label field, fixed width. The name of an equation family carries its
+# whole index signature -- `eqTechGrp2Sng(tech, region, group, commp, year,
+# timeslice)` -- which says nothing a progress line needs, so it is cut at
+# the bracket; what is left is truncated only if it still does not fit.
+en_name(s::AbstractString) = first(split(s, "("))
+function en_fit(s::AbstractString, w::Int = 40)
+    length(s) <= w ? rpad(s, w) : string(first(s, w - 1), "…")
+end
+
 # Close the running phase, then open `name`. `n` arms a progress bar; a phase
 # with no count (the variable block, the objective) is one line with its time.
 # `stream = true` for a phase whose own output follows (the solver writes
@@ -75,8 +84,8 @@ function en_begin_phase(name::String; n::Int = 0, stream::Bool = false)
     en_phase[] = name
     en_phase_t[] = time()
     if verbose && !verbose2 && n > 0
-        en_prog[] = Progress(n; desc = rpad("  " * name, 16), barlen = 22,
-                             showspeed = false)
+        en_prog[] = Progress(n; desc = en_fit("  " * name),
+                             color = :normal, showspeed = false)
     else
         en_prog[] = nothing
         if verbose
@@ -101,6 +110,7 @@ function en_end_phase()
     if en_prog[] !== nothing
         finish!(en_prog[])
         en_prog[] = nothing
+        verbose && println()
     elseif verbose
         if en_open[]
             @printf(" %7.2fs\n", dt)
@@ -130,7 +140,12 @@ function en_flush_item()
     if verbose2
         @printf("  %-54s %7.2fs\n", en_item[], dt)
     elseif en_prog[] !== nothing
-        next!(en_prog[])
+        # What was just loaded, in the bar's own label. The field is a fixed
+        # width so the bar's left edge stays put, and `barlen` is left unset
+        # so the bar fills whatever the terminal leaves -- the combination
+        # that keeps a long name and a readable bar on one line.
+        next!(en_prog[]; desc = en_fit(string("  ", en_phase[], "  ",
+                                              en_name(en_item[]))))
     end
     en_item[] = ""
     return nothing
