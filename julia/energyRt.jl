@@ -14,6 +14,7 @@ en_run      = "_EN_RUN_"
 en_solver   = "_EN_SOLVER_"
 en_options  = "_EN_OPTIONS_"
 en_files    = "_EN_FILES_"
+en_version  = "_EN_VERSION_"
 en_n_par = _EN_N_PAR_
 en_n_var = _EN_N_VAR_
 en_n_eq = _EN_N_EQ_
@@ -49,15 +50,29 @@ en_open = Ref(false)
 
 en_rss_gb() = Sys.maxrss() / 2^30
 
+# Section rules, all ending in the same column: "== <label> ====...".
+function en_rule(label)
+    verbose || return nothing
+    # a section boundary closes whatever phase is still open: a phase with no
+    # bar leaves its label line open for its elapsed time, and a rule printed
+    # onto it reads "  objective     == solving ===".
+    en_end_phase()
+    println("== ", label, " ", "="^max(4, 70 - length(label)))
+    flush(stdout)
+    return nothing
+end
+
 function en_task()
     verbose || return nothing
     println()
-    println("== julia: ", en_scenario, " / ", en_run, " ", "="^24)
+    en_rule(string("julia: ", en_scenario, " / ", en_run))
     for (k, v) in (("project", en_project), ("scenario", en_sdir),
                    ("run", en_run), ("solver", en_solver),
                    ("options", en_options), ("files", en_files))
         isempty(v) || @printf("  %-9s %s\n", k, v)
     end
+    isempty(en_version) ||
+        @printf("  %-9s %s\n", "energyRt", en_version)
     @printf("  %-9s %s\n", "julia", string(VERSION))
     @printf("  %-9s %s\n", "started", Dates.format(now(), "HH:MM:SS"))
     println()
@@ -84,8 +99,13 @@ function en_begin_phase(name::String; n::Int = 0, stream::Bool = false)
     en_phase[] = name
     en_phase_t[] = time()
     if verbose && !verbose2 && n > 0
+        # `output = stdout`: ProgressMeter writes to stderr by default, and
+        # the rules and phase lines go to stdout -- two streams interleave,
+        # which put "== building the model ==" after the bars it heads.
         en_prog[] = Progress(n; desc = en_fit("  " * name),
-                             color = :normal, showspeed = false)
+                             barglyphs = BarGlyphs(" ━╸─ "),
+                             color = :normal, showspeed = false,
+                             output = stdout)
     else
         en_prog[] = nothing
         if verbose
@@ -110,7 +130,6 @@ function en_end_phase()
     if en_prog[] !== nothing
         finish!(en_prog[])
         en_prog[] = nothing
-        verbose && println()
     elseif verbose
         if en_open[]
             @printf(" %7.2fs\n", dt)
@@ -157,7 +176,7 @@ function en_summary(status = "", objective = nothing)
     verbose || return nothing
     en_end_phase()
     println()
-    println("== summary ", "="^44)
+    en_rule("summary")
     for (nm, dt, rss) in en_stages
         @printf("  %-22s %8.2fs   %6.2f GB\n", nm, dt, rss)
     end
@@ -189,6 +208,7 @@ println(
 using JuMP
 println(flog, "\"load data\",,\"", Dates.format(now(), "yyyy-mm-dd HH:MM:SS"), "\"")
 en_task()
+en_rule("building the model")
 en_begin_phase("parameters"; n = en_n_par)
 include("data.jl")
 include("inc2.jl")
@@ -6536,6 +6556,7 @@ include("inc3.jl")
 # at level 1; at level 0 nothing prints, which a solver left to its own
 # defaults would ignore.
 verbose || set_silent(model)
+en_rule("solving")
 en_begin_phase("solver"; stream = true)
 optimize!(model)
 hh = "-100"

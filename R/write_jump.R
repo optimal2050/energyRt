@@ -78,6 +78,8 @@ get_julia_path <- function() {
   run_code <- sub1(run_code, "SOLVER", paste0("JuMP / ", sv$name %||% "?"))
   run_code <- sub1(run_code, "OPTIONS", paste(opts, collapse = ", "))
   run_code <- sub1(run_code, "FILES", item("logs"))
+  run_code <- sub1(run_code, "VERSION",
+                   as.character(utils::packageVersion("energyRt")))
   # The bar totals are counted from the template itself rather than guessed,
   # so they are right for whatever this version of the model declares. The
   # item names say which phase they belong to: variables are `v*`, equation

@@ -271,6 +271,35 @@ test_that("the Julia bar names its item on the bar itself", {
   expect_false(any(grepl(":cyan", jl, fixed = TRUE)))
   # the name is not pushed onto a second line any more
   expect_false(any(grepl("showvalues", jl, fixed = TRUE)))
-  # and a finished bar is followed by a blank line, so phases do not run on
-  expect_true(any(grepl("verbose && println()", jl, fixed = TRUE)))
+  # the bar's glyphs: a filled run, a leading edge, an empty run, and no
+  # delimiters -- `BarGlyphs(" <fill><edge><empty> ")`
+  expect_true(any(grepl("barglyphs = BarGlyphs(", jl, fixed = TRUE)))
+  # the phases run on with no blank line between them
+  expect_false(any(grepl("verbose && println()", jl, fixed = TRUE)))
+})
+
+# @covers write_model
+test_that("the Julia preamble states the package version and the build", {
+  skip_on_cran()
+  jl <- vb_written("julia_highs", TRUE, "jlver")[["energyRt.jl"]]
+  one <- paste(jl, collapse = "|")
+  # the version is substituted at write time, not left as a placeholder
+  expect_false(any(grepl("_EN_VERSION_", jl, fixed = TRUE)))
+  expect_match(one, paste0('"energyRt", en_version'), fixed = TRUE)
+  expect_match(one, paste0('en_version  = "',
+                           as.character(utils::packageVersion("energyRt"))),
+               fixed = TRUE)
+  # the sections are ruled off, all from one helper so they end in the same
+  # column -- the banner, the build, the solve and the summary
+  for (r in c('en_rule(string("julia: "', 'en_rule("building the model")',
+              'en_rule("solving")', 'en_rule("summary")')) {
+    expect_true(any(grepl(r, jl, fixed = TRUE)), label = r)
+  }
+  # a rule closes any open phase, or it lands on that phase's label line
+  i <- grep("function en_rule(label)", jl, fixed = TRUE)
+  expect_length(i, 1L)
+  expect_true(any(grepl("en_end_phase()", jl[i:(i + 8)],
+                        fixed = TRUE)))
+  # the bars share the rules' stream, or the two interleave in a log
+  expect_true(any(grepl("output = stdout", jl, fixed = TRUE)))
 })
