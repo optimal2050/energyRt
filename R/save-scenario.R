@@ -531,7 +531,12 @@ scenario_runs <- function(object) {
       run = .run_id(rd$variant[i], rd$solve[i]),
       variant = rd$variant[i],
       solve = rd$solve[i],
-      status = rec$status %||% "unknown",
+      # DERIVED, not the record's own field: a detached run's record stays
+      # `running` until something reads it, and a crash never closes one at
+      # all (R/run_state.R).
+      status = .get_run_state(rec,
+                              has_solution = .run_has_solution(rec, rd$dir[i]),
+                              run_dir = rd$dir[i]),
       solver_name = rec$solver_name %||% "",
       lang = rec$lang %||% "",
       started = rec$started %||% "",
@@ -1121,18 +1126,15 @@ NULL
   out$output_mb <- round(dir_size(odir, missing = "zero") / 1024^2, 3)
 
   # solution status: `log.csv` records it as a numeric code, 1 == optimal --
-  # the same reading `read_solution()` makes when it sets `@stage`.
-  lg <- tryCatch(utils::read.csv(fp(odir, "log.csv"), stringsAsFactors = FALSE),
-                 error = function(e) NULL)
-  if (!is.null(lg) && all(c("parameter", "value") %in% names(lg))) {
-    v <- lg$value[lg$parameter == "solution status"]
-    out$solver_status <- if (!length(v)) {
-      "no status"
-    } else if (identical(as.character(v[1]), "1")) {
-      "optimal"
-    } else {
-      paste0("not optimal (", v[1], ")")
-    }
+  # the same reading `read_solution()` makes when it sets `@stage`, through the
+  # one parser in R/run_state.R.
+  v <- .run_log_status(run_dir)$status
+  out$solver_status <- if (all(is.na(v))) {
+    "no status"
+  } else if (identical(as.character(v[1]), "1")) {
+    "optimal"
+  } else {
+    paste0("not optimal (", v[1], ")")
   }
 
   # objective: one tiny file, whose extension follows the run's own
@@ -1234,8 +1236,12 @@ scenario_solutions <- function(object, peek = TRUE) {
     tibble(
       run = .run_id(rd$variant[i], rd$solve[i]),
       variant = rd$variant[i], solve = rd$solve[i],
-      status = as.character(rec$status %||% if (isTRUE(rd$has_record[i]))
-        "unknown" else "no-record"),
+      status = if (isTRUE(rd$has_record[i])) {
+        .get_run_state(rec, has_solution = .run_has_solution(rec, dir),
+                       run_dir = dir)
+      } else {
+        "no-record"
+      },
       solver_status = pk$solver_status,
       objective = obj, objective_src = src,
       solver_name = as.character(rec$solver_name %||% NA_character_),

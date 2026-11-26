@@ -10,7 +10,7 @@
 
 # Package-private mutable state. NOT user configuration -- see `R/options.R`
 # for that. Fields:
-#   gdxlib_loaded   logical, TRUE once `gdxtools::igdx()` has succeeded
+#   gdxlib_loaded   logical, TRUE once `gamstransfer` has been found
 #   deprecated      character, keys already warned about (see below)
 #   config_applied  named list, options taken from the configuration file at
 #                   load time, and which file each came from

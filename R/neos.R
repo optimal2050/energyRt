@@ -239,8 +239,10 @@ neos_get_template <- function(category, solver, inputMethod = "GAMS",
 #' @param model character. The GAMS model source (contents of a `.gms` file).
 #' @param email character. A valid email (required by NEOS).
 #' @param options,parameters character. GAMS options / double-dash parameters.
-#' @param gdx character. Base64-of-gzip of an *input* GDX file; emitted as
-#'   `<gdx><base64>...</base64></gdx>`. Empty for no input gdx.
+#' @param gdx character. Base64 of an *input* GDX file's own bytes (see
+#'   [neos_gdx_payload()]); emitted as `<gdx><base64>...</base64></gdx>`. NOT
+#'   gzipped: NEOS writes the decoded bytes straight to `in.gdx`. Empty for no
+#'   input gdx.
 #' @param wantgdx,wantlst,wantlog character. Non-empty to request GDX / listing /
 #'   log output back. Default requests GDX + listing.
 #' @param comments character. Free-text comment stored with the job.
@@ -295,6 +297,28 @@ neos_build_gams_xml <- function(model, email, options = "", parameters = "",
 #' @return a single character string: the fully inlined GAMS source.
 #' @family solver
 #' @keywords internal
+#' A GDX file as the `<gdx>` field wants it
+#'
+#' @description
+#' Base64 of the file's own bytes. NEOS decodes the base64 and writes the result
+#' straight to `in.gdx` in the job workspace -- it does not decompress -- so a
+#' gzipped payload arrives as gzip data and GAMS reports *"File not recognized
+#' as a GDX file"*. Measured against the live server 2026-11-26.
+#'
+#' Size is handled by the GDX itself, not by this function: `.write_gdx_list()`
+#' writes a COMPRESSED gdx (GAMS reads that transparently), which is what keeps
+#' an hourly model inside NEOS's ~16 MB job-input cap -- the same data inlined
+#' as GAMS text runs to hundreds of MB.
+#'
+#' @param path path to a `.gdx` file.
+#' @return A single base64 string.
+#' @family solver
+#' @keywords internal
+neos_gdx_payload <- function(path) {
+  .neos_need_base64()
+  base64enc::base64encode(readBin(path, "raw", n = file.size(path)))
+}
+
 neos_gams_inline <- function(main, base_dir = dirname(main), flatten = TRUE) {
   inc_re <- "^\\s*\\$(bat)?include\\s+\"?([^\"[:space:]]+)\"?"
   splice <- function(file) {
@@ -315,6 +339,18 @@ neos_gams_inline <- function(main, base_dir = dirname(main), flatten = TRUE) {
   if (isTRUE(flatten)) {
     src <- gsub("output/", "", src, fixed = TRUE)
     src <- gsub("input/",  "", src, fixed = TRUE)
+    # NEOS renames what it unpacks into the job workspace -- the model itself
+    # arrives as MODEL.gms -- so the `$gdxin data.gdx` the GDX writer emits
+    # cannot be assumed to resolve there. Resolve the name at COMPILE time
+    # instead of guessing it here: `data.gdx` is the default (a local GAMS run
+    # finds it beside the model), overridden by `in.gdx` when that is what the
+    # workspace holds. If neither exists `$gdxin` fails exactly as it does
+    # today, so nothing is hidden.
+    src <- gsub("$gdxin data.gdx",
+                paste("$setglobal ENGDX data.gdx",
+                      "$if exist in.gdx $setglobal ENGDX in.gdx",
+                      "$gdxin %ENGDX%", sep = "\n"),
+                src, fixed = TRUE)
   }
   src
 }

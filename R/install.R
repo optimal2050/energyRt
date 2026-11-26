@@ -181,15 +181,13 @@ en_install_deps <- function(julia = TRUE, python = TRUE, r = TRUE, recheck = TRU
   if (recheck) en_check_dependencies()
 
   if (r) {
-    # gdxtools is not on CRAN (GAMS GDX bridge); others are optional Suggests.
-    if (!requireNamespace("gdxtools", quietly = TRUE)) {
-      if (requireNamespace("pak", quietly = TRUE)) {
-        .say("Installing gdxtools (GDX bridge) ...")
-        try(pak::pkg_install("lolow/gdxtools"), silent = TRUE)
-      } else {
-        .alert_info(
-          "gdxtools missing; install pak then pak::pkg_install('lolow/gdxtools').")
-      }
+    # GDX I/O goes through `gamstransfer`, which is ON CRAN and self-contained --
+    # it ships its own GDX library, so neither GAMS nor a gdx shared library is
+    # needed. It replaced gdxtools/gdxrrw, which were off-CRAN and needed `pak`
+    # to install at all.
+    if (!requireNamespace("gamstransfer", quietly = TRUE)) {
+      .say("Installing gamstransfer (GDX I/O) ...")
+      try(utils::install.packages("gamstransfer"), silent = TRUE)
     }
     # The optional CRAN layer is read off Suggests rather than hard-coded, so it
     # cannot drift from DESCRIPTION the way a copied list does. Dev-only tools

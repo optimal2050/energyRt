@@ -122,13 +122,23 @@ NULL
 # The state a run is IN, as against the status its record last wrote. A
 # `running` record whose process is gone, having produced no solution, is a
 # crash -- the one state the record can never write for itself.
-.get_run_state <- function(rec, has_solution = FALSE) {
+.get_run_state <- function(rec, has_solution = FALSE, run_dir = NULL) {
   st <- as.character(rec$status %||% "unknown")
   if (!identical(st, "running")) return(st)
+  # The solver's own verdict, where the files can be reached. It only ever
+  # downgrades: a complete output whose log reports a non-optimal status is a
+  # failed run, not a finished one.
+  vd <- if (is.null(run_dir)) NA_character_ else
+    tryCatch(.run_output_verdict(run_dir), error = function(e) NA_character_)
+  stopped <- if (identical(vd, "failed")) "failed" else "finished"
   switch(.get_pid_state(rec),
          alive = "running",
-         unknown = "running",
-         dead = if (isTRUE(has_solution)) "finished" else "crashed")
+         # A detached run records the pid of the session that LAUNCHED it, so
+         # the solver cannot be judged by it -- but a complete output means the
+         # solver has stopped writing, which is the fact `.run_busy_guard()`
+         # already acts on when it calls such a run collectable.
+         unknown = if (isTRUE(has_solution)) stopped else "running",
+         dead = if (isTRUE(has_solution)) stopped else "crashed")
 }
 
 .run_elapsed <- function(rec) {
@@ -149,6 +159,52 @@ NULL
   file.exists(fp(.run_solver_dir(run_dir), "output", "variable_list.csv"))
 }
 
+# A run has a solution when its record carries an objective or the solver's
+# output is complete. The second half is the DETACHED case: the process that
+# would close the record is the R session, while the thing still running is
+# the solver, so the record can stay `running` after the solver has stopped.
+.run_has_solution <- function(rec, run_dir) {
+  if (!is.na(suppressWarnings(as.numeric(rec$objective %||% NA)))) return(TRUE)
+  isTRUE(tryCatch(.run_output_complete(run_dir), error = function(e) FALSE))
+}
+
+# The output directory of a run, as the readers construct it: the solver's own
+# `output/` when there is one, else the run's.
+.run_out_dir <- function(run_dir) {
+  sd <- tryCatch(.run_solver_dir(run_dir), error = function(e) NULL)
+  if (is.null(sd)) return(fp(run_dir, "output"))
+  .art_output_dir(sd, run_dir)
+}
+
+# The solution status a writer recorded in `output/log.csv`, and whether it
+# reached its closing `done` row. One small csv; no solution file is read.
+.run_log_status <- function(run_dir) {
+  out <- list(status = NA_character_, done = FALSE)
+  # existence first: `read.csv()` on a missing file WARNS before it errors, and
+  # an absent log is the ordinary case for a run that has not solved yet.
+  f <- fp(.run_out_dir(run_dir), "log.csv")
+  if (!file.exists(f)) return(out)
+  lg <- tryCatch(utils::read.csv(f, stringsAsFactors = FALSE),
+                 error = function(e) NULL)
+  if (is.null(lg) || !all(c("parameter", "value") %in% names(lg))) return(out)
+  v <- as.character(lg$value[lg$parameter == "solution status"])
+  if (length(v)) out$status <- v
+  out$done <- any(lg$parameter == "done")
+  out
+}
+
+# The solver's own verdict for a run: `"solved"`, `"failed"`, or NA when the
+# log says nothing either way. The reading of the status/done pair is
+# `read_solution()`'s own (R/read.R): optimal is a status of 1 throughout plus
+# a `done` row. Used to DOWNGRADE a derived state and never to raise one -- a
+# run the log calls non-optimal has not finished successfully, whatever its
+# record says.
+.run_output_verdict <- function(run_dir) {
+  lg <- .run_log_status(run_dir)
+  if (all(is.na(lg$status))) return(NA_character_)
+  if (all(lg$status == "1") && isTRUE(lg$done)) "solved" else "failed"
+}
+
 # The record of one run of a scenario, or NULL. Reads the yaml directly rather
 # than going through scenario_run_info(), which errors when the run is absent.
 .run_record_of <- function(scen, run) {
@@ -157,6 +213,36 @@ NULL
   ry <- fp(.run_dir(scen, id$variant, id$solve), "run.yml")
   if (!file.exists(ry)) return(NULL)
   tryCatch(yaml::read_yaml(ry), error = function(e) NULL)
+}
+
+# Write the truth into a record that still says `running` after its solver has
+# stopped. The readers DERIVE the state (see `.get_run_state()`), so nothing is
+# misled either way -- but a detached run's record is closed by the R session,
+# not by the solver, and a session that exited or a solve that failed leaves
+# `running` on disk for ever.
+#
+# Called from `.run_busy_guard()` and nowhere else, deliberately: a query must
+# not write, while the guard runs immediately before an operation that is about
+# to mutate the run anyway and has just established that the solver is done.
+# A run with no complete output is NOT settled here -- that is a crash, and
+# `clear_run()` is the explicit verb for it.
+.run_record_settle <- function(rec, run_dir) {
+  if (is.null(rec) ||
+      !identical(as.character(rec$status %||% ""), "running")) {
+    return(invisible(FALSE))
+  }
+  st <- .get_run_state(rec, has_solution = .run_has_solution(rec, run_dir),
+                       run_dir = run_dir)
+  if (identical(st, "running")) {
+    return(invisible(FALSE))
+  }
+  obj <- suppressWarnings(as.numeric(rec$objective %||% NA))
+  if (!is.finite(obj)) {
+    obj <- tryCatch(.peek_run_solution(run_dir)$objective,
+                    error = function(e) NA_real_)
+  }
+  .run_record_close(run_dir, st, obj)
+  invisible(TRUE)
 }
 
 # Refuse an operation that would disturb a run still in flight.
@@ -172,7 +258,10 @@ NULL
   id <- tryCatch(.parse_run_id(run, scen), error = function(e) NULL)
   if (!is.null(id) &&
       .run_output_complete(.run_dir(scen, id$variant, id$solve))) {
-    return(invisible(FALSE))   # the solver finished; this is collectable
+    # the solver finished; this is collectable. Close the record it left open
+    # before the caller acts on the run.
+    .run_record_settle(rec, .run_dir(scen, id$variant, id$solve))
+    return(invisible(FALSE))
   }
   live <- .get_pid_state(rec)
   if (!live %in% c("alive", "unknown")) return(invisible(FALSE))

@@ -137,7 +137,8 @@
 
   # external mode
   if (!is.null(arg[["solver.dir"]]) && length(arg[["solver.dir"]]) > 0) {
-    arg[["solver.dir"]] <- gsub("[\\/]+", "/", arg[["solver.dir"]])
+    arg[["solver.dir"]] <- .one_solver_dir(
+      gsub("[\\/]+", "/", arg[["solver.dir"]]), "`solver.dir`")
     return(arg)
   }
 
@@ -186,8 +187,28 @@
   arg$run.label <- label
   arg$run.variant <- variant
   arg$run.record <- TRUE
-  arg[["solver.dir"]] <- .run_solver_dir(run_dir)
+  arg[["solver.dir"]] <- .one_solver_dir(
+    .run_solver_dir(run_dir),
+    paste0("the run directory for variant '", variant, "' / label '",
+           paste(label, collapse = "', '"), "'"))
   arg
+}
+
+# One directory, or a refusal that names what produced more than one. A vector
+# here reaches `dir.exists()` and every path join downstream, where it surfaces
+# as a condition-length error or silently writes to the first element.
+.one_solver_dir <- function(x, what) {
+  if (length(x) == 1L && !is.na(x) && nzchar(x)) {
+    return(x)
+  }
+  stop("The solver directory resolved to ", length(x), " value(s) from ", what,
+       if (length(x) > 1L) {
+         paste0(": ", paste(utils::head(as.character(x), 3), collapse = ", "),
+                if (length(x) > 3L) ", ..." else "")
+       } else {
+         ""
+       },
+       ".\n  Pass one `solver.dir`, or one `run` label.", call. = FALSE)
 }
 
 # Deprecated former name of .resolve_solver_dir() (internal; kept because
@@ -323,7 +344,12 @@ get_tmp_dir <- function(scen = NULL, arg = NULL) {
   if (is.null(arg$solver.dir) || length(arg$solver.dir) == 0) {
     stop("tmp.dir is not specified")
   }
-  if (!isTRUE(arg$write) & !dir.exists(arg$solver.dir)) {
+  # `&&`, not `&`: this check only concerns the SKIP-the-write path, so with
+  # `write = TRUE` it must short-circuit rather than evaluate dir.exists()
+  # at all. With `&` a non-scalar solver.dir made the condition a vector
+  # and R stopped with "the condition has length > 1" on a call the check
+  # does not even apply to.
+  if (!isTRUE(arg$write) && !dir.exists(arg$solver.dir)) {
     stop(paste(
       "tmp.dir does not exist:\n  ",
       arg$solver.dir, "\n  ",
@@ -608,17 +634,32 @@ get_tmp_dir <- function(scen = NULL, arg = NULL) {
 
   # Inline model + text data into one self-contained .gms (flat NEOS workspace).
   model <- neos_gams_inline(gms, arg$solver.dir, flatten = TRUE)
-  if (nchar(model, type = "bytes") > 16777216L) {
-    stop(sprintf(paste0("NEOS job input is %.1f MB, over the ~16 MB cap. Reduce ",
-      "the model (sample the calendar / prune) before submitting."),
-      nchar(model, type = "bytes") / 1e6), call. = FALSE)
+
+  # With `export_format = "gdx"` the data is NOT in the inlined text: it sits in
+  # input/data.gdx, which travels in the job's own `<gdx>` field, gzipped. That
+  # is what makes an hourly model submittable at all -- the same data inlined as
+  # GAMS text is an order of magnitude larger than its GDX.
+  gdxf <- fp(arg$solver.dir, "input", "data.gdx")
+  gdx <- if (file.exists(gdxf)) neos_gdx_payload(gdxf) else ""
+  nb <- nchar(model, type = "bytes") + nchar(gdx, type = "bytes")
+  if (nb > 16777216L) {
+    stop(sprintf(paste0("NEOS job input is %.1f MB (model %.1f + gdx %.1f), ",
+      "over the ~16 MB cap. Write with `export_format = \"gdx\"` if the data ",
+      "is still inlined as text, else reduce the model (sample the calendar / ",
+      "prune) before submitting."),
+      nb / 1e6, nchar(model, type = "bytes") / 1e6,
+      nchar(gdx, type = "bytes") / 1e6), call. = FALSE)
+  }
+  if (arg$verbose && nzchar(gdx)) {
+    cat(sprintf("  input gdx: %.2f MB compressed\n",
+                nchar(gdx, type = "bytes") / 1e6))
   }
 
   xml <- neos_build_gams_xml(
     model = model, email = email,
     solver = s$neos_solver %||% s$solver %||% "CPLEX",
     category = s$neos_category %||% "milp",
-    gdx = "", wantgdx = "yes", wantlst = "yes",
+    gdx = gdx, wantgdx = "yes", wantlst = "yes",
     comments = paste0("energyRt ", scen@name))
 
   if (arg$verbose) cat("Submitting to NEOS ...\n")
@@ -646,11 +687,29 @@ get_tmp_dir <- function(scen = NULL, arg = NULL) {
   unlink(outdir, recursive = TRUE)
   dir.create(outdir, showWarnings = FALSE, recursive = TRUE)
   csvs <- list.files(ux, pattern = "\\.csv$", full.names = TRUE, recursive = TRUE)
-  if (!length(csvs)) {
+  if (length(csvs)) file.copy(csvs, outdir, overwrite = TRUE)
+
+  # Which artefact IS the solution depends on the exchange format. With
+  # `import_format` unset the template writes one csv per variable, and those
+  # are it. With `import_format = "gdx"` it `execute_unload`s the solution to
+  # output.gdx and writes only variable_list.csv / log.csv beside it
+  # (R/write_gams.R), so the gdx carries the values and the csvs are just the
+  # index -- and it is several times smaller than the per-variable csvs while
+  # also carrying the marginals. `read_solution()` opens
+  # <solver.dir>/output/output.gdx, which is where the flattened workspace's
+  # own output.gdx has to land.
+  if (grepl("gdx", as.character(s$import_format %||% ""), ignore.case = TRUE)) {
+    og <- list.files(ux, pattern = "^output\\.gdx$", full.names = TRUE,
+                     recursive = TRUE)
+    if (!length(og)) {
+      stop("NEOS job ", h$job, " returned no output.gdx (completion: ", cc,
+           "). See the .lst in ", ux, call. = FALSE)
+    }
+    file.copy(og[1], file.path(outdir, "output.gdx"), overwrite = TRUE)
+  } else if (!length(csvs)) {
     stop("NEOS job ", h$job, " returned no CSV output (completion: ", cc,
          "). See the .lst in ", ux, call. = FALSE)
   }
-  file.copy(csvs, outdir, overwrite = TRUE)
 
   if (identical(cc, "Normal")) 0L else 1L
 }

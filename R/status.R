@@ -49,11 +49,8 @@ NULL
   st <- vapply(ry, function(f) {
     r <- tryCatch(yaml::read_yaml(f), error = function(e) list())
     if (!length(r)) return("unknown")
-    # a solution exists if the record carries an objective OR the solver's
-    # output is complete -- the detached case, where nothing closed the record
-    has_sol <- !is.na(suppressWarnings(as.numeric(r$objective %||% NA))) ||
-      .run_output_complete(dirname(f))
-    .get_run_state(r, has_solution = has_sol)
+    d <- dirname(f)
+    .get_run_state(r, has_solution = .run_has_solution(r, d), run_dir = d)
   }, character(1), USE.NAMES = FALSE)
   c(runs = length(st), solved = sum(st == "solved"),
     running = sum(st == "running"), crashed = sum(st == "crashed"))

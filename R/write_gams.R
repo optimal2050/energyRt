@@ -57,50 +57,35 @@ get_gdxlib_path <- function() {
 # The "already loaded" latch is package-private state (`.en_state`), not a user
 # setting -- it used to live in a base R option (`en_gdxlib_loaded`), where it
 # showed up in `options()` alongside real configuration.
+# gdxtools >= 1.2.0 is a rewrite on GAMS Transfer (`gamstransfer`), which reads
+# and writes GDX in-process. gdxrrw is retired, and with it both `wgdx()`'s uels
+# structures and `igdx()`'s shared-library load -- so there is nothing to load
+# here, and `set_gdxlib_path()` is no longer a prerequisite for GDX I/O. The
+# latch is kept so the check costs one namespace lookup per session.
 .load_gdxlib <- function() {
   if (isTRUE(.en_state$gdxlib_loaded)) {
     return(invisible(TRUE))
   }
-  lb <- get_gdxlib_path()
-  if (is.null(lb)) {
-    lb <- get_gams_path()
-  }
-  if (!.gdx("igdx")(lb)) {
-    stop('Cannot load "gdx" library. Check "?set_gdxlib_path" to setup.')
+  if (!requireNamespace("gamstransfer", quietly = TRUE)) {
+    stop('"gamstransfer" has not been found. It is required for GDX ',
+         "input/output.",
+         '\n  To install: install.packages("gamstransfer")', call. = FALSE)
   }
   .en_state$gdxlib_loaded <- TRUE
   invisible(TRUE)
 }
 
-.check_load_gdxlib <- function() {
-  rw <- requireNamespace("gdxtools", quietly = TRUE)
-  if (!rw) {
-    stop('"gdxtools" package has not been found. ',
-         'It is required for reading "*.gdx" files.\n',
-         'To install: pak::pkg_install("lolow/gdxtools")'
-         )
-  }
-  .load_gdxlib()
-}
-
-# `gdxtools` is deliberately NOT a declared dependency: it is off-CRAN
-# (lolow/gdxtools), GAMS-only, and upstream pins hard. Reach its exports through
-# the namespace rather than `gdxtools::`, so `R CMD check` sees no `::` into an
-# undeclared package. Every caller below is gated by `.check_load_gdxtools()`,
-# which stops with an actionable message when the package is absent.
+# `gamstransfer` is deliberately NOT a declared dependency: GDX I/O is opt-in
+# (`solver$export_format`/`import_format` = "gdx"), it is GAMS-specific, and
+# every caller is gated by `.load_gdxlib()`, which stops with an actionable
+# message when the package is absent. Reach its exports through the namespace
+# rather than `gamstransfer::`, so `R CMD check` sees no `::` into an
+# undeclared package.
+#
+# gdxtools is gone with gdxrrw: since the port to GAMS Transfer nothing reads
+# or writes GDX through it.
 #' @noRd
-.gdx <- function(fn) getExportedValue("gdxtools", fn)
-
-.check_load_gdxtools <- function() {
-  xt <- rlang::is_installed("gdxtools")
-  if (!xt) {
-    stop('"gdxtools" package has not been found. ',
-         'It is required for reading "*.gdx" files.\n',
-         'To install: "https://github.com/lolow/gdxtools".')
-  }
-  xt <- requireNamespace("gdxtools", quietly = TRUE)
-  .load_gdxlib()
-}
+.gt <- function(fn) getExportedValue("gamstransfer", fn)
 
 
 # Internal functions to write GAMS model files
@@ -601,84 +586,14 @@ get_gdxlib_path <- function() {
   expp = "process", imp = "process", trade = "process"
 )
 
-.df2uels <- function(df, name = "x", value = "value", gdx_domains = NULL) {
-  # The function takes data.frame or character vector and returns
-  # named list for exporting to GDX-file using gdxrrw
-  if (!is.data.frame(df)) {
-    df <- data.frame(df)
-    colnames(df) <- name
-  }
-  domains <- names(df)
-  v <- domains != value
-  nr <- nrow(df)
-  nc <- sum(v)
-  if (all(v)) {
-    type <- "set"
-  } else {
-    type <- "parameter"
-  }
-  df2val <- function(dd) {
-    if (nrow(dd) > 0) {
-      for (j in domains[v]) {
-        dd[[j]] <- as.numeric(dd[[j]])
-      }
-      dd <- as.matrix(dd)
-    } else {
-      rr <- nr
-      if (type == "set") rr <- 1
-      dd <- matrix(1L, nrow = rr, ncol = length(v))
-    }
-    dd
-  }
-  # What the GDX symbol DECLARES as its domain. Defaults to the column names;
-  # the seven process children declare "process" instead, because the template
-  # restricts them (`tech(process)`) and `$loadm` rejects a domain mismatch.
-  decl <- if (is.null(gdx_domains)) domains[v] else gdx_domains
-  if (nr > 0) {
-    for (j in domains[v]) {
-      df[[j]] <- factor(df[[j]]) # add levels from sets!
-    }
-    uels <- list(
-      name = name,
-      type = type,
-      dim = nc,
-      domains = decl,
-      uels = lapply(domains[v], function(x) levels(df[[x]])),
-      val = df2val(df),
-      form = "sparse"
-    )
-  } else {
-    uels <- list(
-      name = name,
-      type = type,
-      dim = nc,
-      domains = decl,
-      uels = lapply(domains[v], function(x) "1"),
-      val = df2val(df), # matrix(nrow = 0, ncol = nc),
-      form = "sparse"
-    )
-  }
-  return(uels)
-}
-
 .write_gdx_list <- function(dat, gdxName = "data.gdx") {
-  # the function exports named list of sets and parameters to GDX file
-  .check_load_gdxtools()
+  # the function exports named list of sets and parameters to GDX file.
+  # Gated on `gamstransfer` alone, which is the only GDX dependency left:
+  # gdxtools and gdxrrw are both retired.
+  .load_gdxlib()
   .cat2(" data.gdx ")
   nms <- names(dat)
   max_length <- max(nchar(nms))
-  x <- list()
-  wipe <- ""
-  for (i in nms) {
-    .cat2(wipe, "(", i, ")", rep(" ", max_length - nchar(i) + 1), sep = "")
-    wipe <- paste0(rep("\b", max_length + 3), collapse = "")
-    .dom <- if (i %in% names(.gdx_parent_domain)) {
-      unname(.gdx_parent_domain[i])
-    } else {
-      NULL
-    }
-    x <- c(x, list(.df2uels(data.frame(dat[[i]]), i, gdx_domains = .dom)))
-  }
   # GAMS has no NA: an NA value would be written as a number and the solve
   # would use it silently. Nothing upstream should produce one (`.drop_na_value()`
   # strips them and the GAMS path requires a dense scenario), so this is a
@@ -692,7 +607,51 @@ get_gdxlib_path <- function() {
          ". GAMS has no NA -- these would be written as numbers.",
          call. = FALSE)
   }
-  .gdx("wgdx")(gdxName = gdxName, x, squeeze = FALSE)
+  # A symbol with no `value` column is a GAMS set: one dimension for a set,
+  # several for a map. Domains are declared from the column names -- by NAME,
+  # i.e. GAMS Transfer's "relaxed" form, which is what gdxrrw's `domains`
+  # field produced -- except the seven process children, which declare
+  # `process` (`.gdx_parent_domain`): the template restricts them
+  # (`tech(process)`) and `$loadm` refuses a domain mismatch.
+  as_df <- function(d, nm) {
+    if (is.data.frame(d)) return(as.data.frame(d))
+    d <- data.frame(d, stringsAsFactors = FALSE)
+    colnames(d) <- nm
+    d
+  }
+  is_set <- vapply(seq_along(dat), function(k) {
+    !"value" %in% names(as_df(dat[[k]], nms[k]))
+  }, logical(1))
+  # the parent sets first, so a child's declaration never names a symbol the
+  # container has not seen yet
+  .sets <- nms[is_set]
+  .parents <- unname(.gdx_parent_domain)
+  .order <- c(.sets[.sets %in% .parents], .sets[!.sets %in% .parents],
+              nms[!is_set])
+
+  m <- .gt("Container")$new()
+  wipe <- ""
+  for (i in .order) {
+    .cat2(wipe, "(", i, ")", rep(" ", max_length - nchar(i) + 1), sep = "")
+    wipe <- paste0(rep("\b", max_length + 3), collapse = "")
+    df <- as_df(dat[[i]], i)
+    dims <- setdiff(names(df), "value")
+    if ("value" %in% names(df)) {
+      m$addParameter(i, domain = dims, records = df)
+    } else {
+      dom <- if (i %in% names(.gdx_parent_domain)) {
+        unname(.gdx_parent_domain[i])
+      } else {
+        dims
+      }
+      m$addSet(i, domain = dom, records = df)
+    }
+  }
+  # Compressed: GDX compression is internal to the format and GAMS reads it
+  # transparently, so this costs a little CPU on write and is ~8x smaller on
+  # disk. It is also what keeps a hourly model inside NEOS's job-input cap,
+  # where the gdx travels base64-encoded (`neos_gdx_payload()`).
+  m$write(gdxName, compress = TRUE)
   .cat2(wipe, sep = "")
   .cat2(rep(" ", max_length + 3), sep = "")
   .cat2(rep(" ", max_length + 3), sep = "")

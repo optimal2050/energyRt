@@ -244,11 +244,18 @@ en_check_gams <- function() {
 
 #' @rdname en_check
 en_check_gdx <- function() {
-  ok <- requireNamespace("gdxtools", quietly = TRUE)
-  ver <- if (ok) as.character(utils::packageVersion("gdxtools")) else NA_character_
-  .en_status_row("gdxtools (GDX bridge)", required = FALSE,
+  # GAMS Transfer, GAMS's own R package: it ships its own GDX I/O, so GDX reads
+  # and writes need neither a GAMS install nor a gdx shared library. It
+  # replaced the off-CRAN gdxtools/gdxrrw pair.
+  ok <- requireNamespace("gamstransfer", quietly = TRUE)
+  ver <- if (ok) {
+    as.character(utils::packageVersion("gamstransfer"))
+  } else {
+    NA_character_
+  }
+  .en_status_row("gamstransfer (GDX I/O)", required = FALSE,
     list(found = ok, path = NA_character_, version = ver),
-    note = if (!ok) "for GAMS GDX I/O: pak::pkg_install('lolow/gdxtools')" else NA_character_)
+    note = if (!ok) "for GAMS GDX I/O: install.packages('gamstransfer')" else NA_character_)
 }
 
 # Verify Julia solver packages are installed (slow: starts a Julia session).

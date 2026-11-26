@@ -80,10 +80,28 @@ test_that("a detached solve leaves the run open for its own process to close", {
 
   rr <- scenario_runs(s)
   expect_identical(nrow(rr), 1L)
-  # the record must NOT be stamped: the solver was only just launched, and
-  # "finished" here would mark a solve complete at the moment it started
-  expect_identical(rr$status[1], "running")
+  # the RECORD must NOT be stamped: the solver was only just launched, and
+  # "finished" on disk would mark a solve complete at the moment it started.
+  rec <- ds_rec(s, rr$solve[1])
+  expect_identical(as.character(rec$status), "running")
+  expect_true(isTRUE(rec$detached))
+  expect_true(is.na(suppressWarnings(as.numeric(rec$objective %||% NA))))
   expect_true(is.na(rr$objective[1]))
+
+  # `scenario_runs()$status` is DERIVED, not that field (R/run_state.R): it
+  # reads `running` only while the solver is still writing. Racing it is what a
+  # first version of this did -- the fixture solves in well under a second, so
+  # the completion state could change between the two calls. Wait for the
+  # solver instead, then the derivation is deterministic: `finished`, while the
+  # record on disk is still `running` because nothing has stamped it.
+  vl <- fp(s@path, "runs", rr$solve[1], "output", "variable_list.csv")
+  for (i in 1:400) {
+    if (file.exists(vl)) break
+    Sys.sleep(0.05)
+  }
+  expect_true(file.exists(vl))
+  expect_identical(as.character(ds_rec(s, rr$solve[1])$status), "running")
+  expect_identical(scenario_runs(s)$status[1], "finished")
 })
 
 test_that("a detached solve returns the same answer, collected later", {

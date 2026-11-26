@@ -654,7 +654,14 @@ gams_cbc <- list(
   solver = "CBC"
 )
 
-## GAMS via NEOS (remote solve; text data, no local GAMS/gdx; needs NEOS_EMAIL)
+## GAMS via NEOS, data inlined as TEXT ######################################
+# Needs NOTHING locally -- no GAMS install, no GDX library -- because the
+# model and its data travel as one self-contained .gms and the solve happens
+# on NEOS. That is the whole appeal, and the limit: the text form of an
+# hourly model runs to hundreds of MB against NEOS's ~16 MB job-input cap, so
+# these are for SMALL models. The solution comes back as one csv per
+# variable, which `read_solution()` reads as it would a local run.
+# For a model that does not fit, see the `neos_gams_gdx_*` presets below.
 # backend = "neos" makes .call_solver submit the written GAMS model to NEOS and
 # fetch results instead of running gams locally. Data is sent as inlined TEXT
 # (no gdx), so no local GAMS install is required. neos_solver/neos_category pick
@@ -683,6 +690,38 @@ neos_gams_cplex_barrier$inc3 <- paste(
   "solutiontype 2",
   "$offecho",
   sep = "\n")
+
+## GAMS via NEOS, data and solution as GDX ##################################
+# GDX BOTH WAYS. Needs a local GDX library (`gdxtools` + `gamstransfer`); where
+# there is none, use the text presets above.
+#
+# Out: `export_format = "GDX"` puts the data in `input/data.gdx` -- written
+# compressed, a flag inside the GDX format and transparent to GAMS -- which
+# travels in the job's own `<gdx>` field as base64. Measured on an hourly
+# one-region IDEEA run: 173 MB of inlined text becomes a 13.96 MB gdx, 1.79 MB
+# compressed, 2.38 MB encoded, against a 0.26 MB model skeleton. That is what
+# puts an hourly model inside the ~16 MB cap at all.
+#
+# Back: `import_format = "GDX"` makes the template `execute_unload` the solution
+# to one output.gdx instead of a csv per variable (R/write_gams.R). On the same
+# run the csvs were 21 MB against 4.5 MB of gdx, and the gdx additionally
+# carries the equations and their marginals. `read_solution()` reads it from
+# `output/output.gdx` exactly as for a local GDX run.
+neos_gams_gdx_cplex <- neos_gams_cplex
+neos_gams_gdx_cplex$name <- "neos_gams_gdx_cplex"
+neos_gams_gdx_cplex$export_format <- "GDX"
+neos_gams_gdx_cplex$import_format <- "GDX"
+
+# CPLEX barrier without crossover, as `neos_gams_cplex_barrier` (see there).
+neos_gams_gdx_cplex_barrier <- neos_gams_cplex_barrier
+neos_gams_gdx_cplex_barrier$name <- "neos_gams_gdx_cplex_barrier"
+neos_gams_gdx_cplex_barrier$export_format <- "GDX"
+neos_gams_gdx_cplex_barrier$import_format <- "GDX"
+
+neos_gams_gdx_cbc <- neos_gams_cbc
+neos_gams_gdx_cbc$name <- "neos_gams_gdx_cbc"
+neos_gams_gdx_cbc$export_format <- "GDX"
+neos_gams_gdx_cbc$import_format <- "GDX"
 
 gams_gdx_cbc <- list(
   name = "gams_gdx_cbc",
@@ -846,7 +885,10 @@ solver_options <- list(
   # GAMS via NEOS (remote)
   neos_gams_cplex = neos_gams_cplex,
   neos_gams_cplex_barrier = neos_gams_cplex_barrier,
-  neos_gams_cbc = neos_gams_cbc
+  neos_gams_cbc = neos_gams_cbc,
+  neos_gams_gdx_cplex = neos_gams_gdx_cplex,
+  neos_gams_gdx_cplex_barrier = neos_gams_gdx_cplex_barrier,
+  neos_gams_gdx_cbc = neos_gams_gdx_cbc
 )
 
 usethis::use_data(solver_options, overwrite = TRUE)

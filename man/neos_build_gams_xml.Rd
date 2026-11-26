@@ -25,8 +25,10 @@ neos_build_gams_xml(
 
 \item{options, parameters}{character. GAMS options / double-dash parameters.}
 
-\item{gdx}{character. Base64-of-gzip of an \emph{input} GDX file; emitted as
-\verb{<gdx><base64>...</base64></gdx>}. Empty for no input gdx.}
+\item{gdx}{character. Base64 of an \emph{input} GDX file's own bytes (see
+\code{\link[=neos_gdx_payload]{neos_gdx_payload()}}); emitted as \verb{<gdx><base64>...</base64></gdx>}. NOT
+gzipped: NEOS writes the decoded bytes straight to \code{in.gdx}. Empty for no
+input gdx.}
 
 \item{wantgdx, wantlst, wantlog}{character. Non-empty to request GDX / listing /
 log output back. Default requests GDX + listing.}
@@ -52,7 +54,7 @@ Other solver:
 \code{\link[=get_neos_email]{get_neos_email()}},
 \code{\link{neos}},
 \code{\link[=neos_build_gams_text_job]{neos_build_gams_text_job()}},
-\code{\link[=neos_gams_inline]{neos_gams_inline()}},
+\code{\link[=neos_gdx_payload]{neos_gdx_payload()}},
 \code{\link{neos_job}},
 \code{\link[=set_solver_path]{set_solver_path()}}
 }

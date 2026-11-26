@@ -488,11 +488,32 @@ read_solution <- function(object, run = NULL, dir = NULL, wait = FALSE,
     invisible(NULL)
   }
   if (grepl("^gdx$", scen@settings@solver$import_format, ignore.case = TRUE)) {
-    .check_load_gdxtools()
-    # Read variables gdx
-    gd <- .gdx("gdx")(paste(arg$solver.dir, "/output/output.gdx", sep = ""))
+    .load_gdxlib()
+    # Read variables gdx. `execute_unload` writes the whole GAMS workspace, so a
+    # model variable arrives as a GAMS Variable -- dimensions plus
+    # level/marginal/lower/upper/scale -- and the LEVEL is the value. A
+    # Parameter already carries `value`. Either way what the loop below wants is
+    # the dimensions followed by one `value` column.
+    .gdx_container <- .gt("Container")$new(
+      fp(arg$solver.dir, "output", "output.gdx"))
+    .gdx_syms <- .gdx_container$listSymbols()
+    .gdx_records <- function(nm) {
+      if (!nm %in% .gdx_syms) return(NULL)
+      r <- as.data.frame(.gdx_container[nm]$records)
+      if (is.null(r) || !nrow(r)) return(NULL)
+      att <- c("level", "marginal", "lower", "upper", "scale")
+      if ("level" %in% names(r)) {
+        r <- r[, c(setdiff(names(r), att), "level"), drop = FALSE]
+        names(r)[ncol(r)] <- "value"
+      }
+      # dimensions come back as factors; the joins downstream key on character
+      for (j in setdiff(names(r), "value")) {
+        if (is.factor(r[[j]])) r[[j]] <- as.character(r[[j]])
+      }
+      r
+    }
     for (i in c(vrb_list, vrb_list2)) {
-      vr <- try(gd[i])
+      vr <- try(.gdx_records(i))
       if (inherits(vr, "try-error")) {
         .say(paste0("Error reading ", i, " from output.gdx"))
         next
