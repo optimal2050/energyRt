@@ -4,12 +4,18 @@
 \alias{trim_parameters}
 \title{Trim numeric/bounds parameters to the domain of the maps that index them}
 \usage{
-trim_parameters(object, verbose = isVerbose(2))
+trim_parameters(object, verbose = isVerbose(2), wipe_empty = TRUE)
 }
 \arguments{
 \item{object}{scenario.}
 
 \item{verbose}{logical; report per-parameter trim counts.}
+
+\item{wipe_empty}{logical; when every registered map of a parameter is
+EMPTY, \code{TRUE} (the default) clears the parameter -- an empty gating map
+means the equation is not generated, so the data is dead. \code{FALSE} leaves
+such a parameter untouched, which is what a sparse scenario needs: a
+value-derived map can be empty there while the dense build's is not.}
 }
 \value{
 scenario with trimmed parameter slots.

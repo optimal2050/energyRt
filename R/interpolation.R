@@ -2911,6 +2911,11 @@ interpolate_numpar <- function(
 #' was not built.
 #' @param object scenario.
 #' @param verbose logical; report per-parameter trim counts.
+#' @param wipe_empty logical; when every registered map of a parameter is
+#'   EMPTY, `TRUE` (the default) clears the parameter -- an empty gating map
+#'   means the equation is not generated, so the data is dead. `FALSE` leaves
+#'   such a parameter untouched, which is what a sparse scenario needs: a
+#'   value-derived map can be empty there while the dense build's is not.
 #' @returns scenario with trimmed parameter slots.
 #' @export
 #' @examples
@@ -2929,7 +2934,7 @@ interpolate_numpar <- function(
 #' model_size(scen)
 #' model_size(trim_parameters(scen))
 #' }
-trim_parameters <- function(object, verbose = isVerbose(2)) {
+trim_parameters <- function(object, verbose = isVerbose(2), wipe_empty = TRUE) {
   reg <- .param_value_maps()
   for (pn in names(reg)) {
     param <- object@modInp@parameters[[pn]]
@@ -2950,6 +2955,14 @@ trim_parameters <- function(object, verbose = isVerbose(2)) {
       # slot may carry no columns), restricted to the parameter's own id cols.
       key <- intersect(intersect(colnames(pdata), mpar@dimSets), param@dimSets)
       if (length(key) == 0) next
+      # An empty gating map means the equation is not generated, so on the DENSE
+      # path the parameter is dead data and wiping it is right. In SPARSE mode a
+      # value-derived map can be empty where the dense build's is not -- it was
+      # built from the dropped rows (`mTradeRetUp` from `pTradeRet`, see
+      # R/mapping-engine.R) -- and wiping would then remove rows the sparse
+      # model still reads. `wipe_empty = FALSE` is the conservative branch the
+      # write-time conversion takes; the dense path keeps the default.
+      if (nrow(md) == 0 && !isTRUE(wipe_empty)) next
       used_any <- TRUE
       if (nrow(md) == 0) {
         kept[[mp]] <- pdata[0, , drop = FALSE]

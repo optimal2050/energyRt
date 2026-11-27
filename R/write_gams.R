@@ -92,19 +92,30 @@ get_gdxlib_path <- function() {
 .write_model_GAMS <- function(arg, scen, trim = FALSE) {
   .write_inc_solver(scen, arg, "option lp = cplex;", ".gms", "cplex")
   if (is.null(scen@status$sparse)) stop("scen@status$sparse not found")
-  # GAMS needs a DENSE scenario: it has no native parameter default (an absent
-  # tuple reads as 0, so omitting non-zero-default rows would be silently wrong).
-  # Require an explicit dense build rather than transforming here at write time
-  # -- a write-time unfold/densify cannot faithfully reproduce the full
-  # `sparse = FALSE` interpolation (notably map wildcards such as `mTradeRetUp`,
-  # which the value-parameter densify does not touch). A dense build may be
-  # FOLDED: the wildcards are substituted by the artificial set member on the
-  # common write path (apply_fold_artificial, R/solve.R) before this runs.
+  # GAMS has no native parameter default -- an absent tuple reads as 0 -- so
+  # every non-zero default must carry a row wherever an equation reads it. A
+  # scenario built sparse is densified for that on the common write path
+  # (`.densify_for_gams()`, R/solve.R) and reverted after, so reaching here with
+  # `status$sparse` still TRUE means that step was skipped: an assertion for a
+  # future caller that bypasses `.executeScenario()`, not a user-facing refusal.
+  # A scenario may be FOLDED either way: the wildcards are substituted by the
+  # artificial set member (apply_fold_artificial, R/solve.R) before this runs.
   if (isTRUE(scen@status$sparse)) {
-    stop("GAMS export requires a dense scenario. Re-interpolate with ",
-         "interpolate_model(..., sparse = FALSE), then write to GAMS.")
+    stop("GAMS writer reached with a sparse scenario. The write path ",
+         "densifies one (`.densify_for_gams()`, R/solve.R); call ",
+         "write_model() or solve_scenario() rather than the writer directly.",
+         call. = FALSE)
   }
-  # A dense scenario is always written with the dense (full-set) GAMS form.
+  # The dense (full-set) GAMS form: every value the equations read is a row,
+  # materialised by `.densify_for_gams()` where the scenario was built sparse.
+  # Saying the default in GAMS instead -- `pX(dims)$gate = def;`, one line for a
+  # whole parameter -- was built and MEASURED 2026-11-26: on an hourly TOPIA
+  # write it moved the emitted data by 0.2%, in the wrong direction, because the
+  # parameters that carry a derivable gate are not the bulky ones. It also
+  # cannot reach the GDX route without shipping a companion set of explicit-zero
+  # keys per parameter ($loadm is compile-time, so the assignment would run last
+  # and clobber the loaded values, and GAMS drops zero-valued records). Dropped
+  # as a second mechanism earning nothing; the densify is the one path.
   .toGams <- function(x) .toGams0(x, FALSE)
   run_code <- scen@settings@sourceCode[["GAMS"]]
 
@@ -178,12 +189,12 @@ get_gdxlib_path <- function() {
   zz_data_gms <- file(fp(arg$solver.dir, "data.gms"), "w")
   .data_con <- function(type) if (type == "set") zz_sets_gms else zz_data_gms
   if (grepl("gdx", scen@settings@solver$export_format, ignore.case = TRUE)) {
-    if (isTRUE(scen@status$sparse)) {
-      # Should not happen: the sparse scenario is densified at the top of
-      # .write_model_GAMS. Defensive guard against a future code path.
-      stop('for export_format = "gdx", the scenario must be dense ',
-           '(rebuild with interpolate_model(..., sparse = FALSE))')
-    }
+    # No density guard here: both export formats are fed from the same
+    # `scen@modInp@parameters`, so the assertion at the top of this function
+    # covers the GDX route too and there is nothing format-specific left to
+    # check. (This guard's own comment used to claim the writer densified, a
+    # fossil of an earlier write-time conversion; it now really does, in
+    # `.executeScenario()`.)
     # Generate gdx
     .write_gdx_list(
       dat = .get_scen_data(scen),

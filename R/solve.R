@@ -375,6 +375,19 @@ get_tmp_dir <- function(scen = NULL, arg = NULL) {
     # the wildcards itself (`mm`); substituting here would desynchronise its
     # model text from its data. See `.fold_code_block()`.
     .blk_w <- .fold_code_block(scen@settings@solver$lang)
+    # GAMS has no parameter default, so a scenario built with the default
+    # `sparse = TRUE` has to carry a row wherever an equation reads a non-zero
+    # default. Materialise them here rather than refusing the write and making
+    # the user re-interpolate. BEFORE the fold substitution below: afterwards a
+    # folded lookup indexes the artificial literal, and defaults materialised at
+    # explicit members would be dead while the real gap stayed open. Reverted
+    # after the write (`:revert`), so the caller's scenario is unchanged.
+    if (identical(.blk_w, "GAMS") && isTRUE(scen@status$sparse)) {
+      .step(arg$verbose, "densify: materialising defaults for GAMS",
+            oneline = FALSE)
+      scen <- .densify_for_gams(scen, verbose = arg$verbose)
+      .step_done(arg$verbose)
+    }
     if (!is.na(.blk_w)) {
       if (.blk_w == "GAMS") {
         scen <- unfold_parameters(scen, dims = "year",
@@ -447,6 +460,12 @@ get_tmp_dir <- function(scen = NULL, arg = NULL) {
     # The artificial member belongs to the WRITTEN files only: put the NA
     # wildcard back so the returned scenario reads, and re-writes, as folded.
     scen <- revert_fold_artificial(scen)
+    # :revert -- and the materialised defaults belong to the written files only
+    # too. The scenario the caller gets back is the sparse one it handed in, so
+    # `status$sparse` stays true, a later write to another backend sees the
+    # sparse data, and `.problem_fingerprint()` below hashes the row counts a
+    # fresh interpolation would reproduce.
+    scen <- .revert_densify_for_gams(scen)
   }
   record <- isTRUE(arg$run.record) && isTRUE(arg[["run"]])
   if (record) {

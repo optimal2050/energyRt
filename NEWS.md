@@ -972,6 +972,8 @@ continue. Upgrading from 0.50 is not a drop-in: see *Breaking changes*.
 
 * GDX files are written compressed. GDX compression is a flag inside the format, so GAMS reads them unchanged; the file is several times smaller.
 
+* A scenario built with the default `sparse = TRUE` writes to GAMS. GAMS has no `default` clause, so the write path materialises each non-zero parameter default over the domain its equations read, and restores the scenario afterwards; the refusal that asked for a second interpolation with `sparse = FALSE` is gone.
+
 * `solver_options$neos_gams_gdx_cplex`, `neos_gams_gdx_cplex_barrier` and `neos_gams_gdx_cbc` solve on NEOS with the data sent as a compressed GDX rather than inlined as GAMS text. The text form of an hourly model runs to hundreds of megabytes against NEOS's ~16 MB job-input cap; the GDX fits. The `<gdx>` field carries the file's own bytes base64-encoded, not gzipped, and the name NEOS unpacks it under is resolved at GAMS compile time.
 
 * `verbose` is a level on every pipeline verb, and a call's level wins while it runs: `0` silent, `1` one line per stage, `2` per-parameter detail. It used to be a logical that could not reach the gated emitters, so `verbose = FALSE` did not silence them and `verbose = 2` could not raise detail.

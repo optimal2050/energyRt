@@ -49,17 +49,56 @@ test_that("folded and unfolded solve to the same objective", {
   expect_equal(obj(TRUE), obj(FALSE), tolerance = 1e-6)
 })
 
-# The GAMS writer requires a DENSE scenario -- that is about the missing native
-# default, not about folding -- so a sparse scenario, folded or not, is refused
-# on density grounds.
-test_that("a sparse folded scenario reaches the GAMS writer's density error", {
+# GAMS has no native parameter default, so every non-zero default must carry a
+# row where an equation reads it. That used to be a refusal -- "requires a dense
+# scenario" -- which cost the user the whole build. The write path now
+# materialises them instead (`.densify_for_gams()`, R/solve.R) and reverts
+# after, so a sparse scenario writes, folded or not, and the scenario handed in
+# comes back unchanged.
+test_that("a sparse folded scenario writes to GAMS and is handed back sparse", {
   scen <- interpolate_model(fold_model(), name = "g", fold = TRUE,
                             sparse = TRUE, verbose = FALSE)
   d <- withr::local_tempdir()
-  expect_error(
-    write_model(scen, solver.dir = d, solver = solver_options$gams_gdx_cplex),
-    "requires a dense scenario"
-  )
+  rows_before <- .value_param_rows(scen)
+
+  out <- write_model(scen, solver.dir = d,
+                     solver = solver_options$gams_gdx_cplex)
+
+  # the write happened
+  expect_true(file.exists(file.path(d, "energyRt.gms")))
+  expect_true(file.exists(file.path(d, "input", "data.gdx")))
+
+  # ... and neither the returned scenario nor the one passed in was densified:
+  # the conversion belongs to the written files only, like the artificial fold
+  # member beside it
+  for (s in list(out, scen)) {
+    expect_true(isTRUE(s@status$sparse))
+    expect_null(s@misc$gams_densify)
+    expect_identical(.value_param_rows(s), rows_before)
+  }
+})
+
+# The densify is what closes the gap, so assert the gap WAS there: a non-zero
+# default that the sparse build dropped has a row in the written gdx.
+test_that("the GAMS write materialises a default the sparse build dropped", {
+  skip_if_not_installed("gamstransfer")
+  scen <- interpolate_model(fold_model(), name = "gd", fold = FALSE,
+                            sparse = TRUE, verbose = FALSE)
+  d <- withr::local_tempdir()
+  write_model(scen, solver.dir = d, solver = solver_options$gams_gdx_cplex)
+
+  m <- getExportedValue("gamstransfer", "Container")$new(
+    file.path(d, "input", "data.gdx"))
+  syms <- m$listSymbols()
+  # pick any parameter with a finite non-zero default that the sparse scenario
+  # carries fewer rows of than the gdx does
+  filled <- vapply(syms, function(nm) {
+    p <- scen@modInp@parameters[[nm]]
+    if (is.null(p) || !any(is.finite(p@defVal) & p@defVal != 0)) return(FALSE)
+    sp <- nrow(as.data.frame(get_data_slot(p)))
+    inherits(m[nm], "Parameter") && m[nm]$numberRecords > sp
+  }, logical(1))
+  expect_true(any(filled))
 })
 
 # Densify materialises every default over the domain and the fold collapses
