@@ -12,6 +12,7 @@ solve_model(
   solver = NULL,
   ondisk = FALSE,
   fold = FALSE,
+  invisible = NULL,
   ...
 )
 
@@ -25,6 +26,7 @@ solve_scenario(
   kvl = NULL,
   variant = NULL,
   wait = TRUE,
+  invisible = NULL,
   ...,
   tmp.dir = NULL,
   tmp.del = NULL
@@ -43,6 +45,11 @@ scenario's own solver settings or \code{get_default_solver()} are used.}
 
 \item{ondisk, fold}{passed to \code{\link[=interpolate_model]{interpolate_model()}}. Defaults (\code{FALSE}/\code{FALSE}) keep
 parameters in memory and unfolded, matching the shape the writers expect.}
+
+\item{invisible}{logical; whether the launched solver gets a console of its
+own. \code{NULL} (the default) takes the solver preset's own \verb{$invisible}, and
+\code{TRUE} when it sets none. It is independent of \code{wait}: on Windows a
+detached solver's console is how the run is watched, so \verb{wait = FALSE, invisible = FALSE} is the combination that shows its progress.}
 
 \item{...}{for \code{solve_model()}, arguments are routed to
 \code{\link[=interpolate_model]{interpolate_model()}} (settings / calendar / horizon / model data) or to

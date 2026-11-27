@@ -135,11 +135,20 @@ test_that("wait = FALSE refuses what it cannot honour", {
                "cannot be tracked")
 })
 
-test_that("invisible no longer tracks wait", {
+test_that("invisible no longer tracks wait, and is an argument of its own", {
   ds_local("invis")
   s <- ds_solve(ds_scen("DSINV"), wait = TRUE)
   # it used to be forced to `wait`, tying "don't block" to "show the console"
   expect_true(isTRUE(s@settings@solver$invisible))
+
+  # declared, not reached through `...`: the console is the only way to watch
+  # a detached run, so it needs a name a caller can find
+  expect_true("invisible" %in% names(formals(solve_scenario)))
+  expect_true("invisible" %in% names(formals(solve_model)))
+
+  # an explicit value wins; unset keeps the chain (the preset, then TRUE)
+  s2 <- ds_solve(s, run = "shown", force = TRUE, invisible = FALSE)
+  expect_false(isTRUE(s2@settings@solver$invisible))
 })
 
 # --- stage 2: pid state ------------------------------------------------------ #

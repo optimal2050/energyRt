@@ -263,7 +263,7 @@ NULL
 #' # deprecated; the two stages below replace it
 #' by <- solve_base_year(mod, solver = solver_options$glpk)
 #'
-#' scen_BY <- interpolate_model(mod, name = "BY", segment = "base_year")
+#' scen_BY <- interpolate_model(mod, name = "BY", horizon_segment = "base_year")
 #' scen_BY <- solve_scenario(scen_BY, solver = solver_options$glpk)
 #' by$ledger
 #' }
@@ -276,7 +276,7 @@ solve_base_year <- function(object, name = NULL, solver = NULL,
                             verbose = isVerbose()) {
   .en_deprecate_once("solve_base_year", paste0(
     "`solve_base_year()` is deprecated: ",
-    "`interpolate_model(segment = \"base_year\")` then `solve_scenario()`, ",
+    "`interpolate_model(horizon_segment = \"base_year\")` then `solve_scenario()`, ",
     "which returns a scenario instead of a four-field list. ",
     "It will be removed before 1.0."))
   capacity <- match.arg(capacity)

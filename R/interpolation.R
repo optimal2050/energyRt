@@ -171,7 +171,7 @@
 #'   as sunk `stock` at its true vintage. The model's own `@stock` is left
 #'   alone. With no source the projection still excludes the base year, and
 #'   starts from the model's declared `@stock`; a message says so.
-#' @param segment which part of a marked horizon becomes the LP, when the
+#' @param horizon_segment which part of a marked horizon becomes the LP, when the
 #'   horizon marks a base year (see [newHorizon()]):
 #'
 #'   * `"full"` -- every milestone in one LP. The base year is dispatched
@@ -193,6 +193,8 @@
 #'   The horizon keeps every milestone in all three cases and records which
 #'   part it solves, so a scenario can still say what the whole horizon was;
 #'   only the LP narrows.
+#' @param segment the former spelling of `horizon_segment`, still accepted.
+#'   Naming both is refused unless they agree.
 #' @param .reuse internal: an interpolated scenario whose per-object tables
 #'   are reused for the objects it holds (set by `base`).
 #' @param check run [check_feasibility()] on the interpolated scenario and
@@ -233,7 +235,7 @@ interpolate_model <- function(object, name = NULL, ..., base = NULL,
                        base_year_scenario = base,
                        base_year_capacity = c("fixed", "free"),
                        base_year_relax = character(),
-                       segment = NULL,
+                       horizon_segment = NULL, segment = NULL,
                        desc = NULL, ondisk = FALSE, overwrite = FALSE,
                        fold = FALSE, sparse = TRUE, prune = TRUE,
                        storage_cycle = NULL,
@@ -248,6 +250,19 @@ interpolate_model <- function(object, name = NULL, ..., base = NULL,
                        check = FALSE,
                        verbose = isVerbose(), .reuse = NULL) {
   base_year_capacity <- match.arg(base_year_capacity)
+  # `segment` is the former spelling. Both are accepted for now and the rest of
+  # the function reads `segment`, so nothing below has to know there are two
+  # names. Disagreeing values are refused: either could be the one meant, and
+  # picking silently builds a different LP from the one asked for.
+  if (!is.null(horizon_segment)) {
+    if (!is.null(segment) && !identical(as.character(segment),
+                                        as.character(horizon_segment))) {
+      stop("`horizon_segment = \"", horizon_segment, "\"` and `segment = \"",
+           segment, "\"` disagree. `segment` is the former spelling of the ",
+           "same argument; pass one.", call. = FALSE)
+    }
+    segment <- horizon_segment
+  }
   if (!is.null(segment)) {
     segment <- match.arg(segment, c("full", "base_year", "projection"))
   }
@@ -778,7 +793,7 @@ interpolate_model <- function(object, name = NULL, ..., base = NULL,
   # IS the unmarked case.
   if (!is.null(segment) && !identical(segment, "full") &&
       is.null(.by_mark)) {
-    stop("`segment = \"", segment, "\"` needs the horizon to mark a base ",
+    stop("`horizon_segment = \"", segment, "\"` needs the horizon to mark a base ",
          "year: newHorizon(..., base_year = ). Without a mark the horizon ",
          "has only one segment.", call. = FALSE)
   }
@@ -813,7 +828,7 @@ interpolate_model <- function(object, name = NULL, ..., base = NULL,
     # optimised -- and then this LP is the projection -- or optimised here.
     .seg <- segment %||% (if (.by_given) "projection" else "full")
     if (.by_nonempty(.by_arg) && !identical(.seg, "projection")) {
-      stop("`segment = \"", .seg, "\"` and `base_year_scenario` contradict ",
+      stop("`horizon_segment = \"", .seg, "\"` and `base_year_scenario` contradict ",
            "each other: a base year is either already optimised -- and then ",
            "this LP is the projection -- or optimised here. Drop one.",
            call. = FALSE)

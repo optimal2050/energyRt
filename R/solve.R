@@ -983,6 +983,11 @@ get_tmp_dir <- function(scen = NULL, arg = NULL) {
 #'   GAMS, Pyomo and JuMP -- and is refused together with `read.solution =
 #'   TRUE`, `transient = TRUE` or an external `solver.dir`, none of which can
 #'   be honoured once the call returns before the solve does.
+#' @param invisible logical; whether the launched solver gets a console of its
+#'   own. `NULL` (the default) takes the solver preset's own `$invisible`, and
+#'   `TRUE` when it sets none. It is independent of `wait`: on Windows a
+#'   detached solver's console is how the run is watched, so `wait = FALSE,
+#'   invisible = FALSE` is the combination that shows its progress.
 #' @param tmp.dir,tmp.del deprecated aliases of `solver.dir` / `transient`.
 #' @param force logical, re-solve a scenario already solved to optimal; and
 #'   claim a run whose `running` record this session cannot verify -- a
@@ -1041,7 +1046,7 @@ get_tmp_dir <- function(scen = NULL, arg = NULL) {
 #' }
 #' @family solving
 solve_model <- function(object, name = NULL, solver = NULL,
-                        ondisk = FALSE, fold = FALSE, ...) {
+                        ondisk = FALSE, fold = FALSE, invisible = NULL, ...) {
   if (inherits(object, "scenario")) {
     # `...` carries both interpolation and solver arguments. Route them the
     # way solve_base_year() does, or an interpolation knob is handed to the
@@ -1092,8 +1097,9 @@ solve_model <- function(object, name = NULL, solver = NULL,
              "solve_model() on the model.", call. = FALSE)
       }
     }
-    return(do.call(solve_scenario, c(list(object = object, solver = solver),
-                                     .solve_args)))
+    return(do.call(solve_scenario,
+                   c(list(object = object, solver = solver,
+                          invisible = invisible), .solve_args)))
   }
   if (!inherits(object, "model")) {
     stop("`solve_model()` expects a model or scenario object. ",
@@ -1114,14 +1120,15 @@ solve_model <- function(object, name = NULL, solver = NULL,
     c(list(object = object, name = name, ondisk = ondisk, fold = fold), iarg)
   )
 
-  do.call(solve_scenario, c(list(object = scen, solver = solver), sarg))
+  do.call(solve_scenario,
+          c(list(object = scen, solver = solver, invisible = invisible), sarg))
 }
 
 #' @rdname solve_model
 #' @export
 solve_scenario <- function(object, name = object@name, solver = NULL, solver.dir = NULL,
                        transient = FALSE, force = FALSE, kvl = NULL,
-                       variant = NULL, wait = TRUE, ...,
+                       variant = NULL, wait = TRUE, invisible = NULL, ...,
                        tmp.dir = NULL, tmp.del = NULL) {
   if (!is.null(variant)) {
     # own-problem variant: the interpolated problem in `object` belongs to this
@@ -1195,6 +1202,12 @@ solve_scenario <- function(object, name = object@name, solver = NULL, solver.dir
   if (!is.null(solver.dir)) arg$solver.dir <- solver.dir
   arg$transient <- transient
   arg$wait <- wait
+  # `NULL` leaves the chain in `.executeScenario()` intact: this argument, then
+  # the preset's own `$invisible`, then TRUE. Declared rather than left to
+  # `...` because it is the only way to watch a detached solve, and `...` gave
+  # it no name to find. NB the formal shadows `base::invisible()` inside this
+  # function -- return values here are plain.
+  if (!is.null(invisible)) arg$invisible <- invisible
   # A detached solve returns before the solver has written anything, so the
   # three things that assume a finished directory are refused rather than
   # silently reinterpreted. Each is a different mistake and says so.

@@ -14,6 +14,7 @@ interpolate_model(
   base_year_scenario = base,
   base_year_capacity = c("fixed", "free"),
   base_year_relax = character(),
+  horizon_segment = NULL,
   segment = NULL,
   desc = NULL,
   ondisk = FALSE,
@@ -94,7 +95,7 @@ year is supplied, since that solve has already decided its own capacity.}
 observed load, letting a named process correct the stock beats an
 infeasible solve; each name is a stated assumption and is reported.}
 
-\item{segment}{which part of a marked horizon becomes the LP, when the
+\item{horizon_segment}{which part of a marked horizon becomes the LP, when the
 horizon marks a base year (see \code{\link[=newHorizon]{newHorizon()}}):
 \itemize{
 \item \code{"full"} -- every milestone in one LP. The base year is dispatched
@@ -117,6 +118,9 @@ the source is refused rather than silently preferred.
 The horizon keeps every milestone in all three cases and records which
 part it solves, so a scenario can still say what the whole horizon was;
 only the LP narrows.}
+
+\item{segment}{the former spelling of \code{horizon_segment}, still accepted.
+Naming both is refused unless they agree.}
 
 \item{desc}{character scenario description.}
 

@@ -702,6 +702,27 @@ test_that("segment and a base-year source may not contradict each other", {
     "contradict")
 })
 
+test_that("horizon_segment is the spelling, segment still works", {
+  mod <- .by_model(newHorizon(intervals = .by_iv(), base_year = 2025,
+                              name = "h25"))
+  a <- suppressMessages(interpolate_model(mod, name = "hs_a",
+                                          segment = "base_year"))
+  b <- suppressMessages(interpolate_model(mod, name = "hs_b",
+                                          horizon_segment = "base_year"))
+  expect_identical(b@modInp@sets$year, a@modInp@sets$year)
+  expect_identical(b@misc$base_year$mode, a@misc$base_year$mode)
+
+  # both named is no error while they agree; disagreeing is refused rather
+  # than resolved, since either could be the one meant
+  expect_s4_class(suppressMessages(interpolate_model(
+    mod, name = "hs_both", segment = "base_year",
+    horizon_segment = "base_year")), "scenario")
+  expect_error(
+    suppressMessages(interpolate_model(mod, name = "hs_x", segment = "full",
+                                       horizon_segment = "base_year")),
+    "disagree")
+})
+
 test_that("a segment needs the horizon to mark a base year", {
   mod <- .by_model(newHorizon(intervals = .by_iv(), name = "nomark"))
   expect_error(

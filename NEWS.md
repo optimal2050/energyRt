@@ -765,7 +765,11 @@ continue. Upgrading from 0.50 is not a drop-in: see *Breaking changes*.
 
 * **Solver-run arguments renamed.** `tmp.dir` is `solver.dir` and `tmp.del` is `transient`, each warning once and forwarding; `tmp.path` and `tmp.name` are gone -- pass the whole directory as `solver.dir`.
 
-* **`solve_base_year()` is deprecated**: `interpolate_model(segment = "base_year")` then `solve_scenario()`. `segment` is `"full"`, `"base_year"` or `"projection"`; left unset it is inferred from `base_year_scenario`, as before. Each stage returns a scenario rather than a four-field list.
+* `interpolate_model(horizon_segment = )` is the spelling of `segment`, which still works; naming both is refused unless they agree.
+
+* `solve_scenario()` and `solve_model()` declare `invisible =` rather than taking it through `...`.
+
+* **`solve_base_year()` is deprecated**: `interpolate_model(horizon_segment = "base_year")` then `solve_scenario()`. `horizon_segment` is `"full"`, `"base_year"` or `"projection"`; left unset it is inferred from `base_year_scenario`, as before. Each stage returns a scenario rather than a four-field list.
 
 * **Base-year retirement follows `base_year_capacity`.** `solve_base_year(optimize_retirement = TRUE)` warns; pass `base_year_capacity = "free"` to leave the base year open.
 
