@@ -970,6 +970,10 @@ continue. Upgrading from 0.50 is not a drop-in: see *Breaking changes*.
 
 * `export_format = "gdx"` works again. The GDX writer moved from gdxrrw's `wgdx()` to GAMS Transfer (`gamstransfer`), which gdxtools 1.2.0 is built on and which exports neither `wgdx()` nor a working `igdx()`. No GDX shared library is loaded any more, so `set_gdxlib_path()` is no longer a prerequisite for GDX input or output.
 
+* A solved variable with a repeated dimension keeps it. `vTechRetiredNewCap(tech, region, year, year)`, the other retirement variables and `vTradeIr` came back one dimension short, because the reader deduplicated the column names before counting them against the declaration.
+
+* A NEOS solve reports one status line, rewritten in place on a live console, rather than one line per poll.
+
 * GDX files are written compressed. GDX compression is a flag inside the format, so GAMS reads them unchanged; the file is several times smaller.
 
 * A scenario built with the default `sparse = TRUE` writes to GAMS. GAMS has no `default` clause, so the write path materialises each non-zero parameter default over the domain its equations read, and restores the scenario afterwards; the refusal that asked for a second interpolation with `sparse = FALSE` is gone.

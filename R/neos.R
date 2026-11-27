@@ -461,11 +461,33 @@ neos_get_output_file <- function(job, pw, fileName, timeout = 120) {
 #' @keywords internal
 neos_wait <- function(job, pw, poll = 5, max_wait = 600, verbose = isVerbose()) {
   waited <- 0
+  last <- ""
+  # One line, not one per poll. A queued-then-running job of a few minutes
+  # printed thirty identical `Running` lines and buried the rest of the solve
+  # log. On a dynamic console the elapsed time is rewritten in place; where the
+  # output is a file or a non-dynamic console (a detached run's log) rewriting
+  # would leave control characters, so only a CHANGE of status is reported.
+  say <- function(st, done = FALSE) {
+    if (!isTRUE(verbose)) return(invisible(NULL))
+    msg <- sprintf("  NEOS job %s: %s (%ds)", as.character(job), st, waited)
+    if (.step_dyn_tty()) {
+      cat("\r", msg, strrep(" ", 8), if (done) "\n" else "", sep = "")
+      utils::flush.console()
+    } else if (!identical(st, last) || done) {
+      message(msg)
+    }
+    last <<- st
+    invisible(NULL)
+  }
   repeat {
     st <- neos_job_status(job, pw)
-    if (verbose) message(sprintf("NEOS job %d: %s (%ds)", as.integer(job), st, waited))
-    if (identical(st, "Done")) return(invisible(st))
+    if (identical(st, "Done")) {
+      say(st, done = TRUE)
+      return(invisible(st))
+    }
+    say(st)
     if (waited >= max_wait) {
+      if (.step_dyn_tty() && isTRUE(verbose)) cat("\n")
       stop("NEOS wait timed out after ", max_wait, "s (last status: ", st, ")",
            call. = FALSE)
     }

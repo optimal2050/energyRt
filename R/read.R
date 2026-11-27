@@ -499,12 +499,27 @@ read_solution <- function(object, run = NULL, dir = NULL, wait = FALSE,
     .gdx_syms <- .gdx_container$listSymbols()
     .gdx_records <- function(nm) {
       if (!nm %in% .gdx_syms) return(NULL)
-      r <- as.data.frame(.gdx_container[nm]$records)
+      sym <- .gdx_container[nm]
+      r <- as.data.frame(sym$records)
       if (is.null(r) || !nrow(r)) return(NULL)
       att <- c("level", "marginal", "lower", "upper", "scale")
       if ("level" %in% names(r)) {
         r <- r[, c(setdiff(names(r), att), "level"), drop = FALSE]
         names(r)[ncol(r)] <- "value"
+      }
+      # Name the dimension columns from the symbol's DOMAIN, not from the record
+      # frame. GAMS Transfer disambiguates a repeated domain with a positional
+      # suffix -- `vTradeIr(trade,comm,region,region,year,timeslice)` arrives as
+      # `trade_1, comm_2, region_3, region_4, ...` -- which matches no set name,
+      # so the column's factor levels came back NULL and the dimension was lost
+      # (6 declared, 5 "returned"). `make.unique(sep = ".")` restores the
+      # `region` / `region.1` form the caller already normalises, and the domain
+      # is the authority on both the names and their order.
+      dom <- vapply(sym$domain,
+                    function(x) if (is.character(x)) x else x$name, character(1))
+      nd <- sum(names(r) != "value")
+      if (length(dom) == nd && !any(dom == "*")) {
+        names(r)[seq_len(nd)] <- make.unique(dom, sep = ".")
       }
       # dimensions come back as factors; the joins downstream key on character
       for (j in setdiff(names(r), "value")) {

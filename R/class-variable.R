@@ -199,14 +199,21 @@ newVariable <- function(name, dimSets = character(), colNames = NULL,
 d2v <- function(obj, data, path = NULL) {
   if (is.null(data)) return(obj)
   data <- as.data.frame(data)
-  nm <- setdiff(colnames(data), "value")
+  # POSITIONAL, and not through `setdiff()`: a variable with a repeated
+  # dimension arrives with repeated column names -- `vTechRetiredNewCap` is
+  # `(tech, region, year, year)` once the solver's disambiguating suffix is
+  # normalised away -- and `setdiff()` would collapse the two `year`s, making a
+  # complete 4-column table look like 3 and losing a dimension. `match()` had
+  # the same flaw: it maps every duplicate onto the first occurrence.
+  idx <- which(colnames(data) != "value")
+  nm <- colnames(data)[idx]
   if (length(nm) != length(obj@colNames)) {
     warning("Variable ", obj@name, ": solver returned ", length(nm),
             " dimension column(s) (", paste(nm, collapse = ", "),
             "), the model declares ", length(obj@colNames), " (",
             paste(obj@colNames, collapse = ", "), "). Stored as returned.")
   } else if (!identical(nm, obj@colNames)) {
-    colnames(data)[match(nm, colnames(data))] <- obj@colNames
+    colnames(data)[idx] <- obj@colNames
   }
   # A variable file the solver wrote with a header but no rows comes back with
   # an all-NA `value` column typed `logical` (csv sniffing / an empty Arrow
