@@ -209,6 +209,10 @@
 # dynamic TTY this overwrites the open `> msg` line in place with `v msg (time)`.
 .step_done <- function(verbose = TRUE) {
   if (is.null(.step_clock$msg)) return(invisible())
+  # The step that is open decides whether its tick prints: a caller's explicit
+  # `verbose` can silence it, but cannot make a step show a closing line whose
+  # opening line was suppressed by its own `level`.
+  verbose <- isTRUE(verbose) && isTRUE(.step_clock$shown %||% TRUE)
   dt <- as.numeric(Sys.time() - .step_clock$t, units = "secs")
 
   # Record before printing, so a non-verbose run still accounts for the stage.
@@ -252,17 +256,37 @@
 #'   output while running (e.g. a progressr bar), so that output gets a clean
 #'   line and the stage falls back to the two-line info/success form.
 #' @noRd
-.step <- function(verbose, msg, oneline = TRUE) {
-  .step_done(verbose)                 # close prior stage with its timing
+# A long list of names, short enough to read: the first few, the last, and the
+# total. Thirty-eight cluster names are three wrapped lines nobody reads, while
+# the head and the tail are what identify the family and the order.
+#' @noRd
+.brief_list <- function(x, n = 3L) {
+  x <- as.character(x)
+  if (length(x) <= n + 1L) {
+    return(paste(x, collapse = ", "))
+  }
+  paste0(paste(x[seq_len(n)], collapse = ", "), ", ..., ", x[length(x)],
+         " (", length(x), " total)")
+}
+
+# `level` is the verbosity at which the step SHOWS. The clock runs either way,
+# so a step hidden at level 1 still appears in the stage table. The step's own
+# visibility is remembered, because `.step_done()` must close the step that is
+# actually open: a level-2 step closing a level-1 one with its own flag would
+# leave the level-1 line opened and never ticked.
+.step <- function(verbose, msg, oneline = TRUE, level = 1L) {
+  .step_done()                        # close prior stage with its timing
   .step_clock$t   <- Sys.time()
   .step_clock$msg <- msg
   # reset = TRUE re-arms the heap high-water mark, so this stage's closing
   # probe reports the stage's OWN peak, not the session's.
   .step_clock$m0  <- tryCatch(.en_mem(reset = TRUE), error = function(e) NULL)
-  if (!isTRUE(verbose)) {
-    .step_clock$open <- FALSE
+  if (!isTRUE(verbose) || !isVerbose(level)) {
+    .step_clock$open  <- FALSE
+    .step_clock$shown <- FALSE
     return(invisible())
   }
+  .step_clock$shown <- TRUE
   if (isTRUE(oneline) && .step_dyn_tty()) {
     # open the line (no newline); .step_done() completes it in place
     cat(cli::col_cyan(cli::symbol$info), " ", msg, sep = "")

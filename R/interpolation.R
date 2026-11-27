@@ -1064,7 +1064,7 @@ interpolate_model <- function(object, name = NULL, ..., base = NULL,
   # no overrides leaves every parameter exactly as it was.
   scen <- .collect_param_overrides(scen)
 
-  .step(verbose, "collecting sets: object names")
+  .step(verbose, "collecting sets: object names", level = 2L)
   sets_from_settings <- c("region", "year", "timeslice") # from settings
 
   sets_from_model <- c(
@@ -1223,7 +1223,7 @@ interpolate_model <- function(object, name = NULL, ..., base = NULL,
   }
 
   ## process class
-  .step(verbose, "collecting sets: process classes")
+  .step(verbose, "collecting sets: process classes", level = 2L)
   scen@modInp@sets$process_class <- get_process_class(scen)
 
   ## (keep for future use)
@@ -1231,12 +1231,12 @@ interpolate_model <- function(object, name = NULL, ..., base = NULL,
                                     col_names = c("process", "class")) |>
     arrange(class, process) |> as.data.table()
 
-  .step(verbose, "collecting sets: timeframes")
+  .step(verbose, "collecting sets: timeframes", level = 2L)
   scen@modInp@sets[["comm_timeframe"]] <- map_comm_timeframe(scen)
   scen@modInp@sets[["process_timeframe"]] <-
     get_process_timeframe(scen, comm_timeframe = scen@modInp@sets$comm_timeframe)
 
-  .step(verbose, "collecting sets: process inputs/outputs")
+  .step(verbose, "collecting sets: process inputs/outputs", level = 2L)
   scen@modInp@sets[["process_inputs"]] <- get_process_inputs(scen)
   scen@modInp@sets[["process_outputs"]] <- get_process_outputs(scen)
   scen@modInp@sets[["process_aux"]] <- get_process_aux(scen)
@@ -1248,7 +1248,7 @@ interpolate_model <- function(object, name = NULL, ..., base = NULL,
   # AOut) are built from these sets by R/mapping-builders.R via
   # build_mappings(recipes = "membership") below. Here we only populate the
   # `*_comm` sets that those map builders read.
-  .step(verbose, "collecting sets: membership comm sets")
+  .step(verbose, "collecting sets: membership comm sets", level = 2L)
   scen@modInp@sets[["supply_comm"]] <- get_process_outputs(scen, classes = "supply")
   scen@modInp@sets[["import_comm"]] <- get_process_outputs(scen, classes = "import")
   scen@modInp@sets[["demand_comm"]] <- get_process_inputs(scen, classes = "demand")
@@ -1268,7 +1268,7 @@ interpolate_model <- function(object, name = NULL, ..., base = NULL,
 
   ## mProcessRegion ####
   # map processes to regions
-  .step(verbose, "collecting sets: process regions")
+  .step(verbose, "collecting sets: process regions", level = 2L)
   scen@modInp@sets$process_region <- get_process_region(scen)
 
   # Build the membership maps then the mCommReg closure from the `*_comm` /
@@ -1282,7 +1282,7 @@ interpolate_model <- function(object, name = NULL, ..., base = NULL,
   if (!is.null(.b2)) scen@misc$base_maps <- "reused"
 
   # Investment and stock windows ####
-  .step(verbose, "collecting sets: invest/stock windows")
+  .step(verbose, "collecting sets: invest/stock windows", level = 2L)
   scen@modInp@sets$process_invest_window <- get_process_invest_window(scen)
   scen@modInp@sets$process_invest_year <- get_process_invest_years(scen)
 
@@ -4379,8 +4379,11 @@ get_process_inputs <- function(object, process = NULL, classes = NULL) {
     .said <- paste(sort(unique(.no_input_processes)), collapse = ", ")
     if (!identical(.step_clock$said_no_input, .said)) {
       .step_clock$said_no_input <- .said
+      # `.said` stays the FULL list: it is the dedup key, and two different
+      # lists must not collapse to one because their first few names agree.
+      # Only what is printed is abbreviated.
       .say("Processes with no input commodity (output is bounded, not ",
-           "fuelled): ", .said)
+           "fuelled): ", .brief_list(sort(unique(.no_input_processes))))
     }
   }
   if (!is.null(process)) ll <- ll[names(ll) %in% process]

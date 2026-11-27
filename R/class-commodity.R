@@ -813,7 +813,7 @@ materialize_commodity_clusters <- function(mod, verbose = isVerbose(2),
   })
   if (verbose) {
     message("Materialized ", length(clones), " commodity cluster(s): ",
-            paste(names(pending), collapse = ", "),
+            .brief_list(names(pending)),
             if (length(unused)) {
               paste0("; skipped ", length(unused),
                      " no object references: ",

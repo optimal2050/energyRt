@@ -353,7 +353,18 @@ get_gdxlib_path <- function() {
   close(zz_constrains)
   close(zz_costs)
   .write_inc_files(arg, scen, ".gms")
-  if (is.null(scen@settings@solver$cmdline) || scen@settings@solver$cmdline == "") {
+  if (identical(scen@settings@solver$backend, "neos")) {
+    # The solve happens on NEOS, so there is no local gams to launch -- but
+    # there IS something to launch: a driver that submits, waits for the job and
+    # drops the result into `output/`. Giving it a `cmdline` is what lets
+    # `wait = FALSE` mean what it says, because `.executeScenario()` then runs
+    # it through the same `system(cmdline, wait = )` every other backend uses,
+    # in a process of its own. Without it the submission ran in the caller's
+    # process and blocked however long the NEOS queue took, whatever `wait`
+    # asked for.
+    scen <- .neos_write_driver(scen, arg)
+  } else if (is.null(scen@settings@solver$cmdline) ||
+             scen@settings@solver$cmdline == "") {
     fpath <- get_gams_path()
     if (is.null(fpath)) {
       scen@settings@solver$cmdline <- "gams energyRt.gms"

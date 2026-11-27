@@ -436,7 +436,7 @@ materialize_weather_transforms <- function(mod, verbose = isVerbose(2)) {
   })
   if (verbose) {
     message("Materialized ", length(clones), " weather transform(s): ",
-            paste(vapply(clones, slot, "", "name"), collapse = ", "))
+            .brief_list(vapply(clones, slot, "", "name")))
   }
   clones
 }
@@ -560,7 +560,7 @@ materialize_weather_clusters <- function(mod, verbose = isVerbose(2),
   })
   if (verbose) {
     message("Materialized ", length(clones), " weather cluster(s): ",
-            paste(names(pending), collapse = ", "))
+            .brief_list(names(pending)))
   }
   do.call(add, c(list(mod), unname(clones)))
 }

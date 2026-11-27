@@ -562,7 +562,13 @@ get_tmp_dir <- function(scen = NULL, arg = NULL) {
   # submits it, waits, and drops the returned solution CSVs into tmp.dir/output/
   # so read_solution() is unchanged. (Pyomo-on-NEOS is NOT here: it is an
   # ordinary local `python` run whose remoteness lives inside the generated .py.)
-  if (identical(scen@settings@solver$backend, "neos")) {
+  # `wait = FALSE` falls through to the generic launch below, where `neos.R` --
+  # written beside the model -- submits and waits for the job in a process of
+  # its own and closes the run record itself. With no command there is nothing
+  # to launch and the submission stays here whatever `wait` says, which is the
+  # same rule the matrix route follows.
+  if (identical(scen@settings@solver$backend, "neos") &&
+      (isTRUE(arg$wait) || !nzchar(scen@settings@solver$cmdline %||% ""))) {
     rs <- .neos_call_solver(arg, scen)
     if (rs != 0) stop(paste("NEOS solve error code", rs))
     .step_done(arg$verbose)
@@ -604,6 +610,11 @@ get_tmp_dir <- function(scen = NULL, arg = NULL) {
         rs <- system(paste(cmd, scen@settings@solver$cmdline), #' gams energyRt.gms', arg$gamsCompileParameter),
           invisible = arg$invisible, wait = arg$wait,
           # `verbose = FALSE` silences the solver's own console output too
+          # NB a DETACHED child keeps the caller's console on Windows whatever
+          # this says: measured 2026-11-26, neither `ignore.stdout`,
+          # `invisible` nor `show.output.on.console` suppresses a
+          # `wait = FALSE` child's output. A driver that should stay quiet has
+          # to be told so itself -- see `.neos_write_driver()`.
           ignore.stdout = !isTRUE(arg$verbose)
         )
       } else {
@@ -635,8 +646,7 @@ get_tmp_dir <- function(scen = NULL, arg = NULL) {
 # NEOS_EMAIL. Uses TEXT data (inlined `$include`s, no gdx) so no local GAMS/gdx
 # library is needed. Fields on the solver option: $neos_solver (NEOS solver name,
 # default $solver or CPLEX), $neos_category (default "milp"), $neos_max_wait.
-.neos_call_solver <- function(arg, scen) {
-  s <- scen@settings@solver
+.neos_run_dir <- function(dir, s, name = "", verbose = TRUE) {
   if (!identical(toupper(s$lang), "GAMS")) {
     stop("backend = 'neos' is currently supported only for GAMS solver options ",
          "(e.g. solver_options$neos_gams_cplex). For Python use ",
@@ -648,17 +658,17 @@ get_tmp_dir <- function(scen = NULL, arg = NULL) {
     stop("No NEOS email set. Use set_neos_email('you@example.com') or set the ",
          "NEOS_EMAIL environment variable.", call. = FALSE)
   }
-  gms <- file.path(arg$solver.dir, "energyRt.gms")
-  if (!file.exists(gms)) stop("NEOS: 'energyRt.gms' not found in ", arg$solver.dir)
+  gms <- file.path(dir, "energyRt.gms")
+  if (!file.exists(gms)) stop("NEOS: 'energyRt.gms' not found in ", dir)
 
   # Inline model + text data into one self-contained .gms (flat NEOS workspace).
-  model <- neos_gams_inline(gms, arg$solver.dir, flatten = TRUE)
+  model <- neos_gams_inline(gms, dir, flatten = TRUE)
 
   # With `export_format = "gdx"` the data is NOT in the inlined text: it sits in
   # input/data.gdx, which travels in the job's own `<gdx>` field, gzipped. That
   # is what makes an hourly model submittable at all -- the same data inlined as
   # GAMS text is an order of magnitude larger than its GDX.
-  gdxf <- fp(arg$solver.dir, "input", "data.gdx")
+  gdxf <- fp(dir, "input", "data.gdx")
   gdx <- if (file.exists(gdxf)) neos_gdx_payload(gdxf) else ""
   nb <- nchar(model, type = "bytes") + nchar(gdx, type = "bytes")
   if (nb > 16777216L) {
@@ -669,7 +679,7 @@ get_tmp_dir <- function(scen = NULL, arg = NULL) {
       nb / 1e6, nchar(model, type = "bytes") / 1e6,
       nchar(gdx, type = "bytes") / 1e6), call. = FALSE)
   }
-  if (arg$verbose && nzchar(gdx)) {
+  if (verbose && nzchar(gdx)) {
     cat(sprintf("  input gdx: %.2f MB compressed\n",
                 nchar(gdx, type = "bytes") / 1e6))
   }
@@ -679,30 +689,30 @@ get_tmp_dir <- function(scen = NULL, arg = NULL) {
     solver = s$neos_solver %||% s$solver %||% "CPLEX",
     category = s$neos_category %||% "milp",
     gdx = gdx, wantgdx = "yes", wantlst = "yes",
-    comments = paste0("energyRt ", scen@name))
+    comments = paste0("energyRt ", name))
 
-  if (arg$verbose) cat("Submitting to NEOS ...\n")
+  if (verbose) cat("Submitting to NEOS ...\n")
   h <- neos_submit_job(xml, timeout = 300)
-  if (arg$verbose) cat("  NEOS job ", h$job, "\n", sep = "")
+  if (verbose) cat("  NEOS job ", h$job, "\n", sep = "")
   neos_wait(h$job, h$password, poll = 5,
-            max_wait = s$neos_max_wait %||% 1800, verbose = isTRUE(arg$verbose))
+            max_wait = s$neos_max_wait %||% 1800, verbose = isTRUE(verbose))
   cc <- neos_completion_code(h$job, h$password)
-  if (arg$verbose) cat("  NEOS completion: ", cc, "\n", sep = "")
+  if (verbose) cat("  NEOS completion: ", cc, "\n", sep = "")
 
   # Fetch the returned workspace zip; copy its solution CSVs into tmp.dir/output/
   # (the model wrote them flat since we flattened `output/`), which is exactly
   # where read_solution() looks (variable_list.csv, log.csv, per-variable CSVs).
   zb <- neos_get_output_file(h$job, h$password, "solver-output.zip", timeout = 300)
-  zf <- file.path(arg$solver.dir, "neos-output.zip")
+  zf <- file.path(dir, "neos-output.zip")
   writeBin(zb, zf)
-  ux <- file.path(arg$solver.dir, "_neos_unzip")
+  ux <- file.path(dir, "_neos_unzip")
   unlink(ux, recursive = TRUE); dir.create(ux, showWarnings = FALSE)
   utils::unzip(zf, exdir = ux)
   # Clear `output/` first. `file.copy(overwrite = TRUE)` only replaces what the
   # NEW payload contains, so a per-variable CSV (or log.csv) from a PREVIOUS
   # solve of the same scenario survives and is read back as part of this one --
   # a stale mixture that looks like a complete solution.
-  outdir <- file.path(arg$solver.dir, "output")
+  outdir <- file.path(dir, "output")
   unlink(outdir, recursive = TRUE)
   dir.create(outdir, showWarnings = FALSE, recursive = TRUE)
   csvs <- list.files(ux, pattern = "\\.csv$", full.names = TRUE, recursive = TRUE)
@@ -731,6 +741,88 @@ get_tmp_dir <- function(scen = NULL, arg = NULL) {
   }
 
   if (identical(cc, "Normal")) 0L else 1L
+}
+
+# The in-process route: submit, wait for the job and collect the result in the
+# caller's own process. `.neos_run_dir()` needs no scenario -- only the run
+# directory and the solver spec -- which is what lets the same code run in a
+# detached child (`.neos_solve_only()`).
+#' @noRd
+.neos_call_solver <- function(arg, scen) {
+  .neos_run_dir(arg$solver.dir, scen@settings@solver, scen@name, arg$verbose)
+}
+
+# Beside the model: a spec the child can read, and a one-line driver to run.
+#
+# The email is deliberately NOT written here. It is personal data, and a run
+# directory gets copied, archived and sometimes committed; the child inherits
+# it through the environment instead, which `set_neos_email()` already
+# populates for exactly this reason (the Pyomo/NEOS shim reads it the same
+# way). `--vanilla` drops `.Renviron` and the profiles but keeps the inherited
+# process environment, so exporting it here is what reaches the child.
+#' @noRd
+.neos_write_driver <- function(scen, arg) {
+  s <- scen@settings@solver
+  email <- get_neos_email()
+  if (!is.null(email)) Sys.setenv(NEOS_EMAIL = email)
+  yaml::write_yaml(
+    list(lang = s$lang %||% "GAMS",
+         neos_solver = s$neos_solver %||% s$solver %||% "CPLEX",
+         neos_category = s$neos_category %||% "milp",
+         neos_max_wait = s$neos_max_wait %||% 1800,
+         import_format = s$import_format %||% "",
+         name = scen@name,
+         # Whether the child narrates. A detached child keeps the caller's
+         # console on Windows whatever `system()` is told (measured: neither
+         # `ignore.stdout`, `invisible` nor `show.output.on.console` suppresses
+         # a `wait = FALSE` child), so the only place this can be decided is
+         # inside the child. `invisible = TRUE` asks for no console of its own,
+         # which on a detached run means no output.
+         verbose = isTRUE(arg$verbose) && !isTRUE(arg$invisible)),
+    fp(arg$solver.dir, "neos.yml"))
+  # `.mm_load_line()` is not matrix-specific: it emits `pkgload::load_all()`
+  # for a dev tree and `library()` for an installed package, which is the
+  # difference between a child that can see `.neos_solve_only()` and one that
+  # cannot.
+  writeLines(
+    c(.mm_load_line(),
+      paste0("energyRt:::.neos_solve_only(",
+             deparse(gsub("[\\\\/]+", "/", arg$solver.dir)), ")")),
+    fp(arg$solver.dir, "neos.R"))
+  scen@settings@solver$cmdline <- paste(
+    shQuote(fp(R.home("bin"), "Rscript")), "--vanilla neos.R")
+  scen
+}
+
+# The child's whole job: submit, wait for NEOS, collect, and close the run
+# record the parent left open -- the record is the only channel back, since the
+# parent returned as soon as the launch succeeded. Mirrors `mm_run()`, which
+# does the same for a detached matrix solve.
+#' @noRd
+.neos_solve_only <- function(dir) {
+  a <- yaml::read_yaml(fp(dir, "neos.yml"))
+  writeLines(as.character(Sys.getpid()), fp(dir, "neos.pid"))
+  # Claim the record for THIS process. A detached run otherwise carries the
+  # launcher's pid, which says nothing about the job, so `.get_pid_state()`
+  # answers `unknown` and the busy guard blocks the run until someone clears
+  # it. With the child's own pid a killed child reads as `dead` instead.
+  .run_record_own(dir)
+  spec <- list(lang = a$lang, neos_solver = a$neos_solver,
+               neos_category = a$neos_category,
+               neos_max_wait = a$neos_max_wait,
+               import_format = a$import_format)
+  rs <- tryCatch(.neos_run_dir(dir, spec, a$name %||% "",
+                               verbose = isTRUE(a$verbose)),
+                 error = function(e) {
+                   message("NEOS: ", conditionMessage(e))
+                   1L
+                 })
+  # `finished`, not `solved`: the solver ran, but nothing has read the solution
+  # into a scenario, so optimality is not established here. `read_solution()`
+  # promotes it when it reads. An objective is not available without decoding,
+  # which is the reader's job.
+  .run_record_close(dir, if (identical(rs, 0L)) "finished" else "not-optimal")
+  invisible(rs)
 }
 
 # NEW version ####

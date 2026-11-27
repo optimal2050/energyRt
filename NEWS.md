@@ -29,6 +29,8 @@ continue. Upgrading from 0.50 is not a drop-in: see *Breaking changes*.
 
 * **The matrix backends solve in a process of their own.** The write phase leaves `solve.yml` and a `solve.R` driver beside `model.mps`, so `solve_scenario(wait = FALSE)` returns once the matrix is written and the solve no longer sits on the build's heap. `mm_run(dir)` is that driver as a function, and solves a staged model by hand; mmcloud keeps the in-process route.
 
+* **A NEOS solve detaches too.** `solve_scenario(wait = FALSE)` returns once the job is launched; a `neos.R` driver beside the model submits, waits on the queue, collects the result and closes the run record. `invisible = TRUE` keeps it quiet.
+
 * `force = TRUE` claims a run whose `running` record this session cannot verify -- a detached solve, a record from another machine -- with a warning, and refuses one whose process is alive. A detached matrix solve claims its record with its own pid, so a killed child no longer needs `clear_run()`.
 
 * HiGHS writes its progress to `solver.log` beside the matrix; the `highs` package does not surface the solver's console output.
@@ -971,6 +973,8 @@ continue. Upgrading from 0.50 is not a drop-in: see *Breaking changes*.
 * `export_format = "gdx"` works again. The GDX writer moved from gdxrrw's `wgdx()` to GAMS Transfer (`gamstransfer`), which gdxtools 1.2.0 is built on and which exports neither `wgdx()` nor a working `igdx()`. No GDX shared library is loaded any more, so `set_gdxlib_path()` is no longer a prerequisite for GDX input or output.
 
 * A solved variable with a repeated dimension keeps it. `vTechRetiredNewCap(tech, region, year, year)`, the other retirement variables and `vTradeIr` came back one dimension short, because the reader deduplicated the column names before counting them against the declaration.
+
+* Interpolation prints less at the default verbosity. The seven set-collection steps moved to `verbose = 2`, and a long list of materialised names is reported as its head, tail and total rather than in full.
 
 * A NEOS solve reports one status line, rewritten in place on a live console, rather than one line per poll.
 
