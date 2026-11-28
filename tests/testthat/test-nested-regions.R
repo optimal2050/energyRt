@@ -187,13 +187,15 @@ test_that("nr_equivalence: a coarse balance equals free transport", {
 
   # The same property on the other back-ends. Julia and Pyomo REFUSED a coarse
   # balance until the up-aggregation term over `mRegionFamily` was ported to
-  # their eqOutTot / eqInpTot, so this is what says the port is real rather than
-  # merely no longer erroring. GAMS is left out: it needs a dense scenario and a
-  # NEOS submission.
+  # their eqOutTot / eqInpTot, so this is what says the port is real rather
+  # than merely no longer erroring. GAMS is in it where it can solve: it is
+  # the template the others were ported FROM, and it no longer needs a build of
+  # its own. (`sparse = FALSE` below is for the coarse model, not for GAMS.)
   have <- function(f) { p <- tryCatch(f(), error = function(e) NULL)
                         !is.null(p) && nzchar(p) }
   engines <- c(if (have(get_julia_path))  "julia_highs",
-               if (have(get_python_path)) "pyomo_glpk")
+               if (have(get_python_path)) "pyomo_glpk",
+               if (backend_usable("gams")) "gams_gdx_cplex")
   for (eng in engines) {
     o <- function(mod, tag) {
       scen <- suppressMessages(suppressWarnings(

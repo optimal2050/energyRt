@@ -129,9 +129,8 @@
                          fold = TRUE)
 )
 
-.xs_solve <- function(build, tag, solver, dense = FALSE, fold = FALSE) {
-  args <- c(if (dense) list(sparse = FALSE) else list(),
-            if (fold) list(fold = TRUE) else list())
+.xs_solve <- function(build, tag, solver, fold = FALSE) {
+  args <- if (fold) list(fold = TRUE) else list()
   scen <- suppressMessages(suppressWarnings(do.call(interpolate_model,
     c(list(build(), name = tag, overwrite = TRUE), args))))
   suppressMessages(suppressWarnings(
@@ -173,9 +172,11 @@ for (model_nm in c("tm_core", "tm_weather", "topia_R1",
         expect_true(verify_solution(ref_scen)$ok,
                     label = paste0(mn, " glpk invariants"))
         ref <- capture_tracked_values(ref_scen)
+        # every backend now solves the SAME sparse problem the GLPK
+        # reference does -- GAMS included, which used to need its own dense
+        # re-interpolation and so was compared across two different builds.
         alt_scen <- .xs_solve(build, paste0("xs_", mn, "_", bk),
-                              eval(spec$solver), dense = identical(bk, "gams"),
-                              fold = isTRUE(spec$fold))
+                              eval(spec$solver), fold = isTRUE(spec$fold))
         expect_true(verify_solution(alt_scen)$ok,
                     label = paste0(mn, " ", bk, " invariants"))
         alt <- capture_tracked_values(alt_scen)

@@ -617,9 +617,9 @@ get_gdxlib_path <- function() {
   nms <- names(dat)
   max_length <- max(nchar(nms))
   # GAMS has no NA: an NA value would be written as a number and the solve
-  # would use it silently. Nothing upstream should produce one (`.drop_na_value()`
-  # strips them and the GAMS path requires a dense scenario), so this is a
-  # tripwire for an upstream defect, named by symbol.
+  # would use it silently. Nothing upstream should produce one
+  # (`.drop_na_value()` strips them, and the data reaching here is dense), so
+  # this is a tripwire for an upstream defect, named by symbol.
   .na_sym <- names(dat)[vapply(dat, function(d) {
     v <- if (is.data.frame(d)) d[["value"]] else d
     !is.null(v) && anyNA(v)

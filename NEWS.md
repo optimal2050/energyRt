@@ -29,7 +29,7 @@ continue. Upgrading from 0.50 is not a drop-in: see *Breaking changes*.
 
 * **The matrix backends solve in a process of their own.** The write phase leaves `solve.yml` and a `solve.R` driver beside `model.mps`, so `solve_scenario(wait = FALSE)` returns once the matrix is written and the solve no longer sits on the build's heap. `mm_run(dir)` is that driver as a function, and solves a staged model by hand; mmcloud keeps the in-process route.
 
-* **A NEOS solve detaches too.** `solve_scenario(wait = FALSE)` returns once the job is launched; a `neos.R` driver beside the model submits, waits on the queue, collects the result and closes the run record. `invisible = TRUE` keeps it quiet.
+* **A NEOS solve detaches too.** `solve_scenario(wait = FALSE)` returns once the job is launched, and a driver beside the model collects the result; `invisible = TRUE` keeps it quiet.
 
 * `force = TRUE` claims a run whose `running` record this session cannot verify -- a detached solve, a record from another machine -- with a warning, and refuses one whose process is alive. A detached matrix solve claims its record with its own pid, so a killed child no longer needs `clear_run()`.
 
@@ -972,21 +972,21 @@ continue. Upgrading from 0.50 is not a drop-in: see *Breaking changes*.
 
 * A run directory is reported as project / scenario / run on three lines instead of one absolute path that wraps, and the record and log file names are named with it.
 
-* A detached run whose solver has stopped is no longer reported as running. `scenario_runs()` and `scenario_solutions()` now derive the state the way `get_status()` does, and a run that produced no usable solution reads `failed` rather than `finished`.
+* A detached run whose solver has stopped is no longer reported as running, and one that produced no usable solution reads `failed` rather than `finished`.
 
-* `export_format = "gdx"` works again. The GDX writer moved from gdxrrw's `wgdx()` to GAMS Transfer (`gamstransfer`), which gdxtools 1.2.0 is built on and which exports neither `wgdx()` nor a working `igdx()`. No GDX shared library is loaded any more, so `set_gdxlib_path()` is no longer a prerequisite for GDX input or output.
+* `export_format = "gdx"` works again, through GAMS Transfer (`gamstransfer`). No shared library is loaded, so `set_gdxlib_path()` is no longer a prerequisite.
 
-* A solved variable with a repeated dimension keeps it. `vTechRetiredNewCap(tech, region, year, year)`, the other retirement variables and `vTradeIr` came back one dimension short, because the reader deduplicated the column names before counting them against the declaration.
+* A solved variable with a repeated dimension keeps it: the retirement variables and `vTradeIr` came back one dimension short.
 
-* Interpolation prints less at the default verbosity. The seven set-collection steps moved to `verbose = 2`, and a long list of materialised names is reported as its head, tail and total rather than in full.
+* Interpolation prints less at the default verbosity; `verbose = 2` restores the detail.
 
 * A NEOS solve reports one status line, rewritten in place on a live console, rather than one line per poll.
 
 * GDX files are written compressed. GDX compression is a flag inside the format, so GAMS reads them unchanged; the file is several times smaller.
 
-* A scenario built with the default `sparse = TRUE` writes to GAMS. GAMS has no `default` clause, so the write path materialises each non-zero parameter default over the domain its equations read, and restores the scenario afterwards; the refusal that asked for a second interpolation with `sparse = FALSE` is gone.
+* A scenario built with the default `sparse = TRUE` writes to GAMS; the refusal that asked for a second interpolation with `sparse = FALSE` is gone.
 
-* `solver_options$neos_gams_gdx_cplex`, `neos_gams_gdx_cplex_barrier` and `neos_gams_gdx_cbc` solve on NEOS with the data sent as a compressed GDX rather than inlined as GAMS text. The text form of an hourly model runs to hundreds of megabytes against NEOS's ~16 MB job-input cap; the GDX fits. The `<gdx>` field carries the file's own bytes base64-encoded, not gzipped, and the name NEOS unpacks it under is resolved at GAMS compile time.
+* `solver_options$neos_gams_gdx_cplex`, `neos_gams_gdx_cplex_barrier` and `neos_gams_gdx_cbc` send the data to NEOS as a compressed GDX instead of inlining it as GAMS text, which is what gets an hourly model under the job-input cap.
 
 * `verbose` is a level on every pipeline verb, and a call's level wins while it runs: `0` silent, `1` one line per stage, `2` per-parameter detail. It used to be a logical that could not reach the gated emitters, so `verbose = FALSE` did not silence them and `verbose = 2` could not raise detail.
 

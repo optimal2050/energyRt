@@ -133,6 +133,24 @@ skip_if_probe_failed <- function(backend, path = NULL) {
                         note))
 }
 
+# The non-skipping twin of the `skip_if_no_*()` guards, for a cell that sweeps
+# several backends at once: a `skip_if_no_gams()` there would throw the whole
+# cell away and lose the backends that ARE present. It asks the same three
+# questions -- tier, presence, probe verdict -- and returns an answer instead
+# of skipping. The probe half is what makes it honest on a machine where a
+# backend is installed but cannot solve (an expired GAMS licence terminates
+# before it reads the model, so `has_gams()` alone says yes and every cell
+# fails); without a verdict file it falls back to presence, as the skips do.
+backend_usable <- function(backend) {
+  if (.tier_levels[[en_test_tier()]] < .tier_levels[["cross"]]) return(FALSE)
+  present <- switch(backend,
+                    gams = has_gams(), julia = has_julia(),
+                    pyomo = has_python(), glpk = has_glpsol(), FALSE)
+  if (!present) return(FALSE)
+  v <- .probe_verdict()[[backend]]
+  is.null(v) || !isTRUE(v$probed) || isTRUE(v$ok)
+}
+
 skip_if_no_julia_highs <- function() {
   skip_if_tier_below("cross")
   if (!has_julia()) testthat::skip("julia not available (PATH or ~/.energyRt/config.yml)")

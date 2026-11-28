@@ -238,18 +238,22 @@ test_that("a solve cannot silently differ from what was asked for", {
 
 test_that("the back-ends agree on a KVL solve", {
   skip_if_no_solver()
-  # The cycle constraints are ordinary user constraints, so this also exercises
-  # the two-endpoint `for.sum` and the scalar `mult` on every emitter. GAMS
-  # needs a dense re-interpolation and a NEOS round trip; it is checked in the
-  # manual cross-back-end sweep, where it agrees to eight decimals.
+  # The cycle constraints are ordinary user constraints, so this also
+  # exercises the two-endpoint `for.sum` and the scalar `mult` on every
+  # emitter. GAMS joins where it can solve: it reads the same sparse
+  # scenario as the others now.
   scen <- kvl_scen("kv13", KVL_TRIANGLE(), TRUE)
-  got <- vapply(c("glpk", "julia_highs", "pyomo_glpk"), function(e) {
-    r <- try(suppressMessages(solve_scenario(scen, solver = solver_options[[e]])),
+  engines <- c("glpk", "julia_highs", "pyomo_glpk",
+               if (backend_usable("gams")) "gams_gdx_cplex")
+  got <- vapply(engines, function(e) {
+    r <- try(suppressMessages(solve_scenario(scen, solver = solver_options[[e]],
+                                             force = TRUE)),
              silent = TRUE)
     if (inherits(r, "try-error")) NA_real_
     else getData(r, "vObjective", merge = TRUE)$value[1]
   }, numeric(1))
-  expect_equal(unname(got), rep(10 + (10 * 0.4 / 0.7) * 0.02, 3))
+  expect_equal(unname(got), rep(10 + (10 * 0.4 / 0.7) * 0.02, length(engines)),
+               info = toString(engines))
 })
 
 # =========================================================================== #

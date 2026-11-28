@@ -123,8 +123,7 @@ test_that("ONE_julia_highs", {
 test_that("ONE_gams_gdx_cplex", {
   skip_if_no_gams()
   invisible({
-    # GAMS export requires a dense (sparse = FALSE) scenario
-    scen <- solve(mod_unit, solver = solver_options$gams_gdx_cplex, sparse = FALSE)
+    scen <- solve(mod_unit, solver = solver_options$gams_gdx_cplex)
   })
   vObj <- getData(scen, "vObjective", merge = TRUE)$value
   expect_equal(vObjective, vObj)

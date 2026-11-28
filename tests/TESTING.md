@@ -162,8 +162,11 @@ TOPIA kits):
 - **goldens captured** via a `make_goldens.R` suite entry (which enforces the
   invariants) and a test comparing with `expect_matches_golden()`;
 - **cross-solver cells declared or explicitly excluded** — an exclusion is an
-  asserted error or a documented skip, never silence (e.g. GAMS × sparse →
-  the writer's density error).
+  asserted error or a documented skip, never silence (e.g. a backend absent
+  from the machine → `skip_if_no_gams()` and its siblings, which cite the
+  failed probe rather than guessing). Every backend reads the same sparse
+  scenario: GAMS used to need a dense re-interpolation of its own, and a cell
+  comparing two different builds is not a cross-solver check.
 
 TOPIA specifics (`helper-topia.R`): every layout kit targets
 `d365_h24_1dps`, one day per season of the hourly year — ELC lives at the HOUR level and the kits carry storage, so a typical-day calendar (`s4_h24`, timeframe `DAYHOUR`) and the coarser calendars are incompatible with the shipped repos. Levers are objects added with `add()`;

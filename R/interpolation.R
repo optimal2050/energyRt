@@ -48,8 +48,11 @@
 #' @param sparse logical; the storage knob, and the user-facing switch between
 #'   `drop_default_values()` and `expand_default_values()`. `TRUE` drops
 #'   `value == defVal` rows; `FALSE` materialises the default over each
-#'   parameter's full domain (the form GAMS needs) and then trims rows no map
-#'   indexes. Folding applies to either.
+#'   parameter's full domain and then trims rows no map indexes. Folding
+#'   applies to either. GAMS reads the dense form -- it has no `default`
+#'   clause -- but needs no dense BUILD: the write path materialises what its
+#'   equations read and puts the scenario back, so the default is as good for
+#'   a GAMS run as for any other.
 #' @param prune logical; apply the per-parameter `misc$prune$value` filter via
 #'   `drop_default_values()` - rows whose interpolated value equals that
 #'   parameter's flagged value are dropped (lossless: an absent tuple reads as

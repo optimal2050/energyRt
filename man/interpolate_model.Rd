@@ -152,8 +152,11 @@ not fold.}
 \item{sparse}{logical; the storage knob, and the user-facing switch between
 \code{drop_default_values()} and \code{expand_default_values()}. \code{TRUE} drops
 \code{value == defVal} rows; \code{FALSE} materialises the default over each
-parameter's full domain (the form GAMS needs) and then trims rows no map
-indexes. Folding applies to either.}
+parameter's full domain and then trims rows no map indexes. Folding
+applies to either. GAMS reads the dense form -- it has no \code{default}
+clause -- but needs no dense BUILD: the write path materialises what its
+equations read and puts the scenario back, so the default is as good for
+a GAMS run as for any other.}
 
 \item{prune}{logical; apply the per-parameter \code{misc$prune$value} filter via
 \code{drop_default_values()} - rows whose interpolated value equals that

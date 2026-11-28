@@ -17,26 +17,25 @@
 }
 
 .fe_backends <- list(
-  glpk = list(solver = quote(solver_options$glpk), skip = quote(skip_if_no_solver()),
-              dense = FALSE),
+  glpk = list(solver = quote(solver_options$glpk), skip = quote(skip_if_no_solver())),
   julia_highs = list(solver = quote(solver_options$julia_highs),
-                     skip = quote(skip_if_no_julia_highs()), dense = FALSE),
+                     skip = quote(skip_if_no_julia_highs())),
   pyomo_cbc = list(solver = quote(solver_options$pyomo_cbc),
-                   skip = quote(skip_if_no_pyomo()), dense = FALSE),
+                   skip = quote(skip_if_no_pyomo())),
   gams = list(solver = quote(solver_options$gams_gdx_cplex),
-              skip = quote(skip_if_no_gams()), dense = TRUE),
+              skip = quote(skip_if_no_gams())),
   # The matrix route takes the folded parameters as they are: `.fold_code_block()`
   # returns NA for this lang, so the artificial-member substitution is skipped
   # and multimod expands the wildcards on import. Sparse, and `ondisk = FALSE`
   # above is required - the lazy path cannot expand them.
   mm_highs = list(solver = quote(solver_options$mm_highs),
-                  skip = quote(skip_if_no_multimod()), dense = FALSE)
+                  skip = quote(skip_if_no_multimod()))
 )
 
-.fe_solve <- function(build, tag, fold, solver, dense) {
+.fe_solve <- function(build, tag, fold, solver) {
   scen <- suppressMessages(suppressWarnings(
     interpolate_model(build(), name = tag, ondisk = FALSE, overwrite = TRUE,
-                      verbose = FALSE, fold = fold, sparse = !dense)))
+                      verbose = FALSE, fold = fold)))
   suppressMessages(suppressWarnings(
     solve_scenario(scen, solver = solver, force = TRUE, wait = TRUE,
                    solver.dir = withr::local_tempdir(.local_envir = parent.frame()))))
@@ -56,8 +55,8 @@ for (model_nm in names(.fe_models())) {
         if (grepl("^tm_", mn)) skip_if_no_fixtures()
         build <- .fe_models()[[mn]]
         tag <- gsub("[^A-Za-z0-9_]", "_", paste0("fe_", mn, "_", bk))
-        uf <- .fe_solve(build, paste0(tag, "_uf"), FALSE, eval(spec$solver), spec$dense)
-        fo <- .fe_solve(build, paste0(tag, "_fo"), FOLD_ALL, eval(spec$solver), spec$dense)
+        uf <- .fe_solve(build, paste0(tag, "_uf"), FALSE, eval(spec$solver))
+        fo <- .fe_solve(build, paste0(tag, "_fo"), FOLD_ALL, eval(spec$solver))
         expect_true(verify_solution(fo)$ok, label = paste(mn, bk, "invariants"))
         expect_equal(fold_objective(fo), fold_objective(uf), tolerance = 1e-6,
                      label = paste(mn, bk, "objective"))

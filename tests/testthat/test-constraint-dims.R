@@ -119,18 +119,21 @@ test_that("the constraint reaches the solver and binds", {
 test_that("the back-ends agree on a two-endpoint constraint", {
   skip_if_no_solver()
   # The index names are written independently into each template, so a
-  # transcription error shows up as one back-end disagreeing. GAMS needs a dense
-  # re-interpolation and a NEOS round trip and is checked in the manual sweep.
+  # transcription error shows up as one back-end disagreeing. GAMS joins where
+  # it can solve: it reads the same sparse scenario as the others now.
   scen <- dim_scen("dm8", eq = "<=", defVal = 6,
                    t1 = list(variable = "vTradeIr",
                              for.sum = list(src = "R1", dst = "R3")))
-  got <- vapply(c("glpk", "julia_highs", "pyomo_glpk"), function(e) {
-    r <- try(suppressMessages(solve_scenario(scen, solver = solver_options[[e]])),
+  engines <- c("glpk", "julia_highs", "pyomo_glpk",
+               if (backend_usable("gams")) "gams_gdx_cplex")
+  got <- vapply(engines, function(e) {
+    r <- try(suppressMessages(solve_scenario(scen, solver = solver_options[[e]],
+                                             force = TRUE)),
              silent = TRUE)
     if (inherits(r, "try-error")) NA_real_
     else getData(r, "vObjective", merge = TRUE)$value[1]
   }, numeric(1))
-  expect_equal(unname(got), rep(26, 3))
+  expect_equal(unname(got), rep(26, length(engines)), info = toString(engines))
 })
 
 test_that("the vintaging variables get `vintage` and `year`", {

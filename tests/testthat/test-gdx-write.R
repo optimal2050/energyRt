@@ -13,10 +13,11 @@
 .gdxw_scen <- function(name) {
   path <- file.path(tempdir(), paste0("gdxw-", name), name)
   unlink(dirname(path), recursive = TRUE)
-  # the GAMS writer refuses a sparse scenario, so this is interpolated dense
+  # interpolated sparse, as a user's scenario is: the write path materialises
+  # the defaults for GAMS, so what lands in the GDX is the dense data either way
   suppressWarnings(suppressMessages(
     interpolate_model(sp_tech(c(100, 100, 100), optret = FALSE, name = "gdxw"),
-                      name = name, sparse = FALSE, path = path)))
+                      name = name, path = path)))
 }
 
 .gdxw_dom <- function(sym) {
@@ -86,8 +87,10 @@ test_that("an explicit zero survives the GDX round trip", {
     r <- m[n]$records
     !is.null(r) && "value" %in% names(r) && any(r$value == 0)
   }, logical(1))
-  # a dense scenario carries explicit zeros; dropping them is what the old
-  # `wgdx(squeeze = FALSE)` guarded against, and GAMS Transfer must do the same
+  # the written data carries explicit zeros -- a sparse scenario reaches the
+  # GDX through the write-time densify, which materialises them. Dropping them
+  # is what the old `wgdx(squeeze = FALSE)` guarded against, and GAMS Transfer
+  # must do the same
   expect_true(any(zeros))
 })
 

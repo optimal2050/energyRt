@@ -68,20 +68,24 @@ test_that("a NEGATIVE scalar `mult` is honoured as a negation", {
 test_that("a scalar `mult` agrees across the back-ends", {
   skip_if_no_solver()
   # The coefficient is emitted as a literal into each template, so a
-  # transcription error would show up as one back-end disagreeing rather than as
-  # a failure. GAMS is excluded here (it needs a dense re-interpolation and a
-  # NEOS round trip); it is checked in the manual cross-back-end sweep.
+  # transcription error would show up as one back-end disagreeing rather than
+  # as a failure. GAMS joins the sweep where it can solve -- it reads the
+  # same sparse scenario as the others now, and this fixture is well inside a
+  # demo licence.
   scen <- suppressMessages(interpolate_model(
     mult_model("mu6", eq = "<=", defVal = 10,
                t1 = list(variable = "vExportTot", mult = 2)),
     name = "mu6"))
-  got <- vapply(c("glpk", "julia_highs", "pyomo_glpk"), function(e) {
-    r <- try(suppressMessages(solve_scenario(scen, solver = solver_options[[e]])),
+  engines <- c("glpk", "julia_highs", "pyomo_glpk",
+               if (backend_usable("gams")) "gams_gdx_cplex")
+  got <- vapply(engines, function(e) {
+    r <- try(suppressMessages(solve_scenario(scen, solver = solver_options[[e]],
+                                             force = TRUE)),
              silent = TRUE)
     if (inherits(r, "try-error")) NA_real_
     else getData(r, "vObjective", merge = TRUE)$value[1]
   }, numeric(1))
-  expect_equal(unname(got), rep(505, 3))
+  expect_equal(unname(got), rep(505, length(engines)), info = toString(engines))
 })
 
 test_that("a `mult` data.frame is unaffected by the scalar fix", {
