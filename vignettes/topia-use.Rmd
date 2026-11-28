@@ -31,7 +31,7 @@ have_pal <- FALSE
 ::: {.callout-note}
 **Key functions**
 
-- Prepare and solve: `newModel()`, `setGeoscale()`, `interpolate_model(segment = )`,
+- Prepare and solve: `newModel()`, `setGeoscale()`, `interpolate_model(horizon_segment =)`,
   `interpolate_model()`, `solve_scenario()`.
 - Analyse: `getData()`, `autoplot()`, `levcost()`.
 - Publish: `report()`.
@@ -47,7 +47,9 @@ library(dplyr)
 library(ggplot2)
 have_sf  <- requireNamespace("sf", quietly = TRUE)        # maps need sf
 have_pal <- requireNamespace("energypal", quietly = TRUE) # palette + order
-set_scenarios_path(file.path(tempdir(), "topia"))
+topia_project <- file.path(tempdir(), "topia")
+unlink(topia_project, recursive = TRUE)
+create_project(topia_project)                   # scenarios, runs and registry
 # GLPK is for small kits only: on a model of this size it takes several times
 # longer than a real LP solver for the identical answer. TOPIA needs one.
 set_default_solver(solver_options$julia_highs)  # set once, used by every solve
@@ -62,7 +64,7 @@ solver work.
 
 The horizon marks 2025 as its base year, so each scenario is **two** solves and
 not one: the base year on its own, then the projection that starts from it.
-`interpolate_model(segment = "base_year")` does the first, and `base_year_scenario =` hands its result
+`interpolate_model(horizon_segment ="base_year")` does the first, and `base_year_scenario =` hands its result
 to the second.
 
 # The smallest TOPIA
@@ -199,7 +201,7 @@ get_region(mod_Z4)
 
 ## The base year
 
-2025 is given, not chosen, so it is solved by itself. `interpolate_model(segment = "base_year")`
+2025 is given, not chosen, so it is solved by itself. `interpolate_model(horizon_segment ="base_year")`
 slices the base year out of the horizon and switches endogenous retirement
 off -- an observed retirement is data, not a decision -- then returns a
 scenario to solve. That freeze is why the base-year cost is the same whether
@@ -211,7 +213,7 @@ system, and capacity left idle means it overstates it.
 
 ```{r base-year}
 scen_BY2025_Z4 <- interpolate_model(mod_Z4, name = "BY2025_Z4",
-                                    segment = "base_year", verbose = TRUE)
+                                    horizon_segment ="base_year", verbose = TRUE)
 scen_BY2025_Z4 <- solve_scenario(scen_BY2025_Z4, verbose = TRUE)
 getData(scen_BY2025_Z4, "vObjective", merge = TRUE)  # the zone's 2025 cost, MUSD
 
@@ -463,7 +465,7 @@ and every scenario below is compared against those.
 
 ```{r full-base}
 scen_BY2025 <- interpolate_model(mod, name = "BY2025",
-                                 segment = "base_year", verbose = FALSE)
+                                 horizon_segment ="base_year", verbose = FALSE)
 scen_BY2025 <- solve_scenario(scen_BY2025, verbose = FALSE)
 
 scen_BASE <- interpolate_model(mod, name = "BASE",
@@ -480,20 +482,20 @@ observation, so a lever cannot change it.
 ```{r scenarios}
 # emissions cap
 scen_CO2CAP <- interpolate_model(mod, "CO2CAP", topia_elc$CO2_CAP,
-                                 base_year_scenario = scen_BY2025) |>
-  solve_scenario(verbose = FALSE)
+                                 base_year_scenario = scen_BY2025)
+scen_CO2CAP <- solve_scenario(scen_CO2CAP, verbose = FALSE)
 # carbon tax
 scen_CTAX <- interpolate_model(mod, "CARBONTAX", topia_elc$CT_CO2,
-                               base_year_scenario = scen_BY2025) |>
-  solve_scenario(verbose = FALSE)
+                               base_year_scenario = scen_BY2025)
+scen_CTAX <- solve_scenario(scen_CTAX, verbose = FALSE)
 # early fossil retirement
 scen_ERET <- interpolate_model(mod, "EARLY_RET", topia_elc$EARLY_RET,
-                               base_year_scenario = scen_BY2025) |>
-  solve_scenario(verbose = FALSE)
+                               base_year_scenario = scen_BY2025)
+scen_ERET <- solve_scenario(scen_ERET, verbose = FALSE)
 # renewable-backed hydrogen
 scen_GRN <- interpolate_model(mod, "GREEN_H2", topia_elc$GREEN_H2,
-                              base_year_scenario = scen_BY2025) |>
-  solve_scenario(verbose = FALSE)
+                              base_year_scenario = scen_BY2025)
+scen_GRN <- solve_scenario(scen_GRN, verbose = FALSE)
 ```
 
 The third lever, `EARLY_RET`, puts a declining national ceiling on installed

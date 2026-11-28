@@ -26,6 +26,14 @@ library(ggplot2)
 - Solve and analyse: `solve_model()`, `getData()`, `autoplot()`.
 :::
 
+The examples keep their scenarios and runs in a throwaway project.
+
+```{r project}
+storage_project <- file.path(tempdir(), "storage")
+unlink(storage_project, recursive = TRUE)
+create_project(storage_project)
+```
+
 # What a storage is
 
 Every other process in energyRt turns a flow into another flow *now*. A

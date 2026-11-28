@@ -28,6 +28,14 @@ library(ggplot2)
 - Use their results: `interpolate_model()`, `getData()`, `levcost()`.
 :::
 
+The examples keep their scenarios and runs in a throwaway project.
+
+```{r project}
+variants_project <- file.path(tempdir(), "variants")
+unlink(variants_project, recursive = TRUE)
+create_project(variants_project)
+```
+
 # One object, many processes
 
 A technology is rarely one thing. A gas plant built in 2025 is not the plant you
@@ -184,7 +192,7 @@ scen_vin <- solve_model(
   name = "art_vintage",
   ondisk = FALSE,
   overwrite = TRUE,
-  echo = FALSE
+  verbose = FALSE
 )
 getVariants(scen_vin)
 ```
@@ -298,7 +306,7 @@ scen_clu <- solve_model(
   name = "art_cluster",
   ondisk = FALSE,
   overwrite = TRUE,
-  echo = FALSE
+  verbose = FALSE
 )
 
 cap <- getData(scen_clu, name = "vTechCap", merge = TRUE)
@@ -660,7 +668,7 @@ scen_land <- solve_model(
   name = "art_land",
   ondisk = FALSE,
   overwrite = TRUE,
-  echo = FALSE
+  verbose = FALSE
 )
 
 # one declaration, three commodities -- and one supply object, three processes
@@ -971,7 +979,7 @@ scen_site <- solve_model(
   name = "art_sites",
   ondisk = FALSE,
   overwrite = TRUE,
-  echo = FALSE
+  verbose = FALSE
 )
 getVariants(scen_site)
 ```

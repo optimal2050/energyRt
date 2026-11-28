@@ -199,13 +199,12 @@ BASE <- solve_model(
 )
 ```
 
-`solve_model()` interpolates and solves in one call. The composable form exposes
+`solve_model()` interpolates and solves in one call. The staged form exposes
 the intermediate scenario when it needs to be inspected or modified:
 
 ```{r hello-steps, eval = FALSE}
-BASE_STAGED <- HELLO |>
-  interpolate(name = "BASE_STAGED") |>
-  solve()
+BASE_STAGED <- interpolate(HELLO, name = "BASE_STAGED")
+BASE_STAGED <- solve(BASE_STAGED)
 ```
 
 Results return as tables at the same level of detail as the model:

@@ -51,16 +51,12 @@ scenario. [Solving models](workflow.html) starts where this chapter stops.
 library(energyRt)
 ```
 
-Everything lands under a throwaway project folder here; in a real project
-these are relative paths at the project root (the defaults are
-`scenarios/`, `models/`, `repositories/`, and `energyRt_registry.csv`).
+Everything lands under a throwaway project folder here. `create_project()` makes the folder with its stores (`scenarios/`, `models/`, `repositories/`, `datasets/`, `reports/`, `levcosts/`) and an empty registry (`energyRt_registry.csv`), and opens it; a later session opens the same folder with `open_project()`.
 
 ```{r paths}
 proj <- file.path(tempdir(), "sm-demo")
-set_scenarios_path(file.path(proj, "scenarios"))
-set_models_path(file.path(proj, "models"))
-set_repositories_path(file.path(proj, "repositories"))
-set_registry_file(file.path(proj, "energyRt_registry.csv"))
+unlink(proj, recursive = TRUE)
+create_project(proj)
 ```
 
 A small model to work with — one region, one technology, three years:
@@ -212,10 +208,10 @@ Let's produce that tree. `run = "<label>"` names a run explicitly; without
 it, the label defaults to the solver directory name (e.g. `"glpk"`):
 
 ```{r solve}
-scen <- interpolate_model(mod, name = "BASE") |>
-  solve_scenario(solver = solver_options$glpk, echo = FALSE)
-scen <- solve_scenario(scen, solver = solver_options$glpk, echo = FALSE,
-                   force = TRUE, run = "glpk-alt")
+scen <- interpolate_model(mod, name = "BASE")
+scen <- solve_scenario(scen, solver = solver_options$glpk, verbose = FALSE)
+scen <- solve_scenario(scen, solver = solver_options$glpk, verbose = FALSE,
+                       force = TRUE, run = "glpk-alt")
 scenario_runs(scen)[, c("run", "status", "solver_name", "objective", "active")]
 ```
 
@@ -417,8 +413,9 @@ that carry their *own* interpolated problem, with their solves inside.
 
 ```{r variant}
 scen_low <- interpolate_model(make_mod(c(50, 50, 50)), name = "BASE",
-                              overwrite = TRUE) |>
-  solve_scenario(solver = solver_options$glpk, echo = FALSE, variant = "low")
+                              overwrite = TRUE)
+scen_low <- solve_scenario(scen_low, solver = solver_options$glpk,
+                           verbose = FALSE, variant = "low")
 scen_low <- save_scenario(scen_low, verbose = FALSE)
 scenario_runs(scen_low)[, c("run", "variant", "modinp", "objective")]
 ```
