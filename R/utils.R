@@ -654,10 +654,34 @@ get_slot_doc <- function(class_name = "technology",
   invisible(NULL)
 }
 
-# A progressor for an INNER operation: NULL while a driver holds the bar.
+# Whether an inner operation may report progress: not while a driver holds the
+# bar, not at verbose level 0, and not with the `progress_bar` option off.
+#' @noRd
+.prg_on <- function() {
+  !isTRUE(.prg_state$outer) && isVerbose(1) &&
+    !identical(options::opt("progress_bar", env = "energyRt"), FALSE)
+}
+
+# Whether a bar would actually be drawn: progressr draws only for a registered
+# global handler. A stage that will draw one takes the two-line form, so the
+# bar does not land on the stage's open line.
+#' @noRd
+.prg_shown <- function() {
+  .prg_on() && isTRUE(tryCatch(progressr::handlers(global = NA),
+                               error = function(e) FALSE))
+}
+
+# A progressor for an INNER operation, or NULL when it may not report.
 #' @noRd
 .progressor <- function(..., envir = parent.frame()) {
-  if (isTRUE(.prg_state$outer)) return(NULL)
+  if (!.prg_on()) return(NULL)
   # the caller owns the progressor: progressr finishes it when `envir` exits
   progressr::progressor(..., envir = envir)
+}
+
+# One step of a progressor that may be NULL.
+#' @noRd
+.prg_tick <- function(p, ...) {
+  if (!is.null(p)) p(...)
+  invisible(NULL)
 }

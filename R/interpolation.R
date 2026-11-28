@@ -23,10 +23,13 @@
 #'   `storage`, ...). This is how a scenario overrides or extends the model (e.g.
 #'   pass a sampled `calendar` to interpolate on a reduced time resolution).
 #' @param desc character scenario description.
-#' @param ondisk logical; store each parameter's data in the on-disk parameter
-#'   store rather than the in-memory `@data` slot. `FALSE` (default) keeps data in
-#'   memory, which the solver writers read directly; `TRUE` suits very large
-#'   models (data is materialised back to memory at solve time).
+#' @param ondisk where the scenario keeps its tables. `TRUE`: in the scenario
+#'   folder, with every later stage recording what it did, so the folder can
+#'   be loaded after any of them. `FALSE`: in memory, with nothing on disk
+#'   until [save_scenario()]. `"auto"`: on disk when the scenario is expected
+#'   to take more memory than the `ondisk_ram` option allows. `NULL` (default)
+#'   takes the `ondisk` option, which [open_project()] sets. The mode stays
+#'   with the scenario; [to_disk()] and [to_memory()] change it.
 #' @param overwrite logical; overwrite an existing on-disk scenario of the same
 #'   name.
 #' @param fold logical or character; whole-column "fold" of trimmable dimensions
@@ -164,7 +167,8 @@
 #'   when the horizon marks one (see [newHorizon()]). Defaults to `base`, so a
 #'   projection built on a base takes that base's base-year solution for free.
 #'   May also be a solved [scenario], the list [solve_base_year()] returns, a
-#'   scenario name, or `"<scenario>/<run>"`.
+#'   scenario name, `"<scenario>/<run>"`, or a scenario folder. A source that
+#'   is named and holds no optimal base-year solution is an error.
 #'
 #'   Which SEGMENT of the horizon becomes the LP is `segment`'s job. Left
 #'   unset, the segment is inferred from this argument exactly as it always
@@ -239,7 +243,7 @@ interpolate_model <- function(object, name = NULL, ..., base = NULL,
                        base_year_capacity = c("fixed", "free"),
                        base_year_relax = character(),
                        horizon_segment = NULL, segment = NULL,
-                       desc = NULL, ondisk = FALSE, overwrite = FALSE,
+                       desc = NULL, ondisk = NULL, overwrite = FALSE,
                        fold = FALSE, sparse = TRUE, prune = TRUE,
                        storage_cycle = NULL,
                        bridge_storage_gaps =
@@ -253,6 +257,9 @@ interpolate_model <- function(object, name = NULL, ..., base = NULL,
                        check = FALSE,
                        verbose = isVerbose(), .reuse = NULL) {
   base_year_capacity <- match.arg(base_year_capacity)
+  # a source the caller named, as opposed to the default (`base`) or the one a
+  # derived build hands itself to split the horizon the same way
+  .by_named <- !missing(base_year_scenario) && is.null(.reuse)
   # `segment` is the former spelling. Both are accepted for now and the rest of
   # the function reads `segment`, so nothing below has to know there are two
   # names. Disagreeing values are refused: either could be the one meant, and
@@ -284,6 +291,9 @@ interpolate_model <- function(object, name = NULL, ..., base = NULL,
   # emitters read the option and take no argument. `verbose` itself becomes the
   # logical the body tests.
   verbose <- .verbose_publish(verbose)
+  # where the scenario keeps its tables: the argument, else the `ondisk` option
+  .od <- .resolve_ondisk(ondisk, object)
+  ondisk <- .od$ondisk
   # data.table defaults to half the logical cores; interpolation is join-heavy
   # enough to use them all. `options(energyRt.threads = n)` overrides.
   .dt_prev <- data.table::setDTthreads(options::opt("threads"))
@@ -479,8 +489,22 @@ interpolate_model <- function(object, name = NULL, ..., base = NULL,
           "or provide a different path.\n"
         )
       } else {
-        # add log/message
-        # remove existing scenario directory
+        # The folder is replaced whole: its runs are solutions of the inputs
+        # being replaced. Sealed inputs are not replaced.
+        .mf <- tryCatch(.entry_manifest("scenario", scen@path),
+                        error = function(e) NULL)
+        if (isTRUE(.scenario_seal_state(.mf)$inputs)) {
+          stop("Scenario '", scen@name, "' at '", scen@path, "' is sealed and ",
+               "is not overwritten. unseal_scenario() it first, or give a ",
+               "different name or path.", call. = FALSE)
+        }
+        .runs <- dirname(list.files(fp(scen@path, "runs"),
+                                    pattern = "^run[.]yml$", recursive = TRUE))
+        .say("overwrite = TRUE: replacing the scenario at ", scen@path,
+             if (length(.runs)) {
+               paste0("; ", length(.runs), " run", if (length(.runs) > 1L) "s",
+                      " removed: ", .brief_list(.runs))
+             })
         unlink(scen@path, recursive = TRUE)
       }
 
@@ -493,7 +517,9 @@ interpolate_model <- function(object, name = NULL, ..., base = NULL,
   } else {
     scen <- mark_inMemory(scen)
   }
-  .interp_banner(scen, sparse, prune, fold_dims, validate, ondisk, verbose)
+  .interp_banner(scen, sparse, prune, fold_dims, validate, ondisk, verbose,
+                 why = .od$why)
+  .step(verbose, "preparing the model: settings, regions, repositories")
   # Parameter path resolver. In-memory scenarios (`ondisk = FALSE`, `mi_path`
   # NULL) must return NULL so `d2p` keeps parameters in memory rather than
   # marking them on-disk with a bare (non-existent) path. The `parameters`
@@ -951,6 +977,14 @@ interpolate_model <- function(object, name = NULL, ..., base = NULL,
                                 capacity = NA_character_,
                                 relax = character())
     .by_src <- .by_source(.by_spec, .by_mark)
+    if (is.null(.by_src) && .by_named && .by_given) {
+      stop("`base_year_scenario` holds no base-year solution for ", .by_mark,
+           ": it has no solved run, the run is not optimal, or ", .by_mark,
+           " is not among its milestones. Solve the base year first ",
+           "(interpolate_model(horizon_segment = \"base_year\"), then ",
+           "solve_scenario()), or build the projection from the declared ",
+           "stock with horizon_segment = \"projection\".", call. = FALSE)
+    }
     if (is.null(.by_src)) {
       .say("base year ", .by_mark, ": not optimised, and no base-year ",
               "solution was given -- the projection starts from the model's ",
@@ -1293,7 +1327,8 @@ interpolate_model <- function(object, name = NULL, ..., base = NULL,
   # process sets above (R/mapping-builders.R, R/mapping-builders.R). The closure also
   # populates the primary/secondary/comm_region sets and validates commodity
   # reachability. Formerly built inline here.
-  .step(verbose, "building maps: membership + closure")
+  .step(verbose, "building maps: membership + closure",
+        oneline = !.prg_shown())
   scen <- build_mappings(scen, fmp = fmp, recipes = c("membership", "closure"))
   # on a base with the same closure, its maps keyed by a process are reused
   .b2 <- if (!is.null(.reuse)) .b2_start(scen, .reuse)
@@ -1329,7 +1364,8 @@ interpolate_model <- function(object, name = NULL, ..., base = NULL,
   #   independent: calendar maps derive from settings, lifespan maps from the
   #   investment/stock windows computed above. (Membership and closure maps are
   #   still built inline above; they will be migrated to the engine later.)
-  .step(verbose, "building maps: calendar + lifespan")
+  .step(verbose, "building maps: calendar + lifespan",
+        oneline = !.prg_shown())
   scen <- build_mappings(scen, fmp = fmp,
                          recipes = c("calendar", "lifespan"))
 
@@ -1443,7 +1479,8 @@ interpolate_model <- function(object, name = NULL, ..., base = NULL,
   #============================================================================#
   # Interpolate parameters ####
   #
-  .step(verbose, "interpolating parameters over milestone years")
+  .step(verbose, "interpolating parameters over milestone years",
+        oneline = !.prg_shown())
   scen <- interpolate_parameters(scen, drop_default = drop_default)
 
   # Restrict interpolated value parameters to the scenario's declared calendar
@@ -1475,7 +1512,7 @@ interpolate_model <- function(object, name = NULL, ..., base = NULL,
   # Value-derived mapping parameters ####
   #   Built after interpolation because they project the (interpolated) cost /
   #   value parameters onto their lifespan windows.
-  .step(verbose, "building maps: value")
+  .step(verbose, "building maps: value", oneline = !.prg_shown())
   scen <- if (is.null(.b2)) {
     build_mappings(scen, fmp = fmp, recipes = "value")
   } else {
@@ -1495,7 +1532,7 @@ interpolate_model <- function(object, name = NULL, ..., base = NULL,
   #   Built after value maps because they join the operation windows, the
   #   membership commodity maps, the per-object timeslice maps and the commodity-
   #   region closure (and reuse mSupSpan from the value recipe).
-  .step(verbose, "building maps: filter")
+  .step(verbose, "building maps: filter", oneline = !.prg_shown())
   scen <- if (is.null(.b2)) {
     build_mappings(scen, fmp = fmp, recipes = "filter")
   } else {
@@ -1524,7 +1561,7 @@ interpolate_model <- function(object, name = NULL, ..., base = NULL,
   #   domains to the equations that reference them. Several constraint maps that
   #   share a derivation with a filter map are built during the filter recipe;
   #   the rest are reported pending until implemented.
-  .step(verbose, "building maps: constraint")
+  .step(verbose, "building maps: constraint", oneline = !.prg_shown())
   # a builder may decide a map per cell and record only its rule where no later
   # step reads the table directly: the dense path and the fold read the maps
   # (R/mapping-builders.R, .tech_af_fx_maps)
@@ -1631,7 +1668,8 @@ interpolate_model <- function(object, name = NULL, ..., base = NULL,
   #   materialised it onto its explicit regions (e.g. a supply priced at a
   #   nation through a region-less `supply` frame; before this ran post-unfold,
   #   the NAT cell was missed and the cost never reached the objective).
-  .step(verbose, "building maps: cost aggregation")
+  .step(verbose, "building maps: cost aggregation",
+        oneline = !.prg_shown())
   scen <- build_mappings(scen, fmp = fmp, recipes = "cost_agg")
 
   #   A cost declared at a coarse geoscale cell needs a discount factor there,
@@ -1818,6 +1856,12 @@ interpolate_model <- function(object, name = NULL, ..., base = NULL,
            "Fix the declarations, or call again with `check = FALSE` to ",
            "build the scenario anyway.", call. = FALSE)
     }
+  }
+  # on disk: the folder is complete and loadable from here on
+  if (isTRUE(ondisk)) scen <- .persist_stage(scen, full = TRUE)
+  if (isTRUE(verbose)) {
+    .say_done(paste0("Scenario '", scen@name, "'"), "interpolated",
+              t0 = .log_t0, note = .mode_note(scen))
   }
   scen
 }
@@ -2954,7 +2998,9 @@ interpolate_numpar <- function(
 #' }
 trim_parameters <- function(object, verbose = isVerbose(2), wipe_empty = TRUE) {
   reg <- .param_value_maps()
+  .prg <- if (length(reg) > 1L) .progressor(along = names(reg)) else NULL
   for (pn in names(reg)) {
+    .prg_tick(.prg, message = pn)
     param <- object@modInp@parameters[[pn]]
     if (is.null(param)) next
     pdata <- get_data_slot(param)
@@ -3794,7 +3840,10 @@ interpolate_parameters <- function(scen, drop_default = FALSE, params = NULL) {
     invisible(NULL)
   }
 
-  for (pn in .param_subset(scen, params)) {
+  .pns <- .param_subset(scen, params)
+  .prg <- if (length(.pns) > 1L) .progressor(along = .pns) else NULL
+  for (pn in .pns) {
+    .prg_tick(.prg, message = pn)
     param <- scen@modInp@parameters[[pn]]
     ptype <- as.character(param@type)
     if (!(ptype %in% c("numpar", "bounds"))) next
@@ -6039,9 +6088,11 @@ setMethod("interpolate", signature(object = "scenario"),
   .en_log("interpolate", scen@name,
           duration = difftime(Sys.time(), t0, units = "secs"),
           model = scen@model@name, base = base@name)
+  .step_done(verbose)
   if (verbose) {
-    message("Derived scenario '", scen@name, "' from '", base@name, "' in ",
-            format(round(difftime(Sys.time(), t0, units = "secs"), 1)))
+    .say_done(paste0("Scenario '", scen@name, "'"),
+              paste0("derived from '", base@name, "'"), t0 = t0,
+              note = .mode_note(scen))
   }
   scen
 }
@@ -6073,16 +6124,17 @@ setMethod("interpolate", signature(object = "scenario"),
   # a commodity declaring `@cluster` becomes one commodity per tier, and the
   # references from clustered processes are repointed
   .step(verbose, "materializing commodity clusters")
-  object <- materialize_commodity_clusters(object, verbose = verbose,
+  detail <- isTRUE(verbose) && isVerbose(2)
+  object <- materialize_commodity_clusters(object, verbose = detail,
                                            prefix = prefix)
   # one weather object per tier a process references; before the transforms,
   # so a transform derives from the tier's series
   .step(verbose, "materializing weather clusters")
-  object <- materialize_weather_clusters(object, verbose = verbose,
+  object <- materialize_weather_clusters(object, verbose = detail,
                                          prefix = prefix)
   # one derived weather object per (weather, transform) link
   .step(verbose, "materializing weather transforms")
-  object <- materialize_weather_transforms(object, verbose = verbose)
+  object <- materialize_weather_transforms(object, verbose = detail)
   object@misc$built <- TRUE
   list(model = object, provenance = tv$provenance)
 }

@@ -2015,6 +2015,12 @@ build_mappings <- function(scen, fmp = NULL,
   if (is.null(fmp)) fmp <- function(x) NULL
   by_recipe <- mappings_by_recipe(spec)
   builders <- .get_mapping_builders()
+  .n_map <- sum(vapply(recipes, function(rc) {
+    nms <- by_recipe[[rc]]
+    if (!is.null(maps)) nms <- intersect(nms, maps)
+    length(nms)
+  }, integer(1)))
+  .prg <- if (.n_map > 1L) .progressor(steps = .n_map) else NULL
 
   for (rc in recipes) {
     nms <- by_recipe[[rc]]
@@ -2028,11 +2034,13 @@ build_mappings <- function(scen, fmp = NULL,
     reg <- intersect(names(builders), nms)
     for (nm in reg) {
       .t0 <- Sys.time()
+      .prg_tick(.prg, message = nm)
       scen <- builders[[nm]](scen, fmp)
       .interp_map_tick(nm, rc, as.numeric(Sys.time() - .t0, units = "secs"))
     }
     nms <- setdiff(nms, reg)
     if (length(nms) == 0) next
+    .prg_tick(.prg, amount = length(nms), message = rc)
     scen <- switch(rc,
       membership = recipe_membership(scen, nms, fmp),
       closure    = recipe_closure(scen, nms, fmp),

@@ -15,8 +15,9 @@ knitr::opts_chunk$set(
 **Key functions**
 
 - Assemble: `newRepository()`, `newModel()`, `interpolate_model()`.
-- Store and reopen: `open_project()`, `save_model()`, `save_scenario()`,
-  `load_model()`, `load_scenario()`.
+- Store and reopen: `create_project()`, `open_project()`, `save_model()`,
+  `save_scenario()`, `load_model()`, `load_scenario()`.
+- Memory and disk: `to_disk()`, `to_memory()`, `isInMemory()`.
 - Version and select runs: `seal_model()`, `scenario_runs()`, `read_solution()`.
 :::
 
@@ -165,7 +166,7 @@ several times, with several solvers — produces **runs**. On disk:
 scenarios/<name-model-calendar-horizon>/
 ├── scenario.yml        # manifest: model reference, calendar, horizon,
 │                       #   `default:` — the default run (edit it freely)
-├── scen.RData          # the thin S4 shell (all big data lives beside it)
+├── scen.rds            # the thin S4 shell (all big data lives beside it)
 ├── class · format · layout · logfile.csv
 ├── modInp/parameters/<param>/           # the (base) interpolated problem
 ├── modOut/variables/<var>/              # the scenario's own solution, once
@@ -238,6 +239,20 @@ names are safe because nothing is ever parsed back out of a folder name:
 scenarios and store entries are found by the name recorded in their
 manifests and the registry. The run *tree* (`runs/<variant>/<solve>/`) is
 structural and not overridable.
+
+## In memory and on disk
+
+The folder above exists in two situations. A scenario held **in memory** keeps every table in the R object, and the folder appears only when `save_scenario()` writes a copy; the object that comes back is the one that was given, still in memory. A scenario held **on disk** keeps its large tables in the folder and pointers in the object; interpolation writes the tables as it builds them and records the scenario, and each later stage (write, solve, read) updates the record of the run it produced, so the folder can be loaded after any of them. A stage does not read the parameter tables back to record itself, and the model's own large tables sit in `model/` beside the scenario file rather than in it.
+
+The mode is chosen at `interpolate_model(ondisk = )`, whose default is the project's setting (`open_project(ondisk = )`, `"auto"` unless changed), and it stays with the scenario. `to_disk()` and `to_memory()` are the two moves; a scenario returned by `load_scenario()` holds pointers, and `to_memory()` reads its tables into the session.
+
+```{r modes}
+isInMemory(scen)
+on_disk <- to_disk(scen, verbose = FALSE)
+isInMemory(on_disk)
+in_memory <- to_memory(on_disk, verbose = FALSE)
+isInMemory(in_memory)
+```
 
 # Models, repositories and datasets: versions and references
 
@@ -537,7 +552,7 @@ topia-project/
 │       └── <hash>/                      the sealed version scenarios reference
 ├── scenarios/
 │   ├── BASE-TOPIA-d365_h24/             {scenario}-{model}-{calendar}
-│   │   ├── scenario.yml · scen.RData     manifest · identity + BASE problem
+│   │   ├── scenario.yml · scen.rds    manifest · identity + BASE problem
 │   │   ├── modInp/                       base problem's parameters
 │   │   └── runs/
 │   │       ├── julia_highs/              base-problem solve, full year
@@ -655,7 +670,11 @@ paths:
 
 ```{r toolbox, eval = FALSE}
 ## anchor a session on a project (registry + all store roots + tiers)
-open_project("path/to/project")
+create_project("path/to/project")      # a new project: folders + registry
+open_project("path/to/project")        # an existing one
+
+## where a scenario keeps its tables
+to_disk(scen);  to_memory(scen);  isInMemory(scen)
 get_scenarios_path(); get_models_path(); get_repositories_path()
 get_datasets_path(); get_reports_path(); get_levcost_cache_path()
 

@@ -17,7 +17,7 @@ interpolate_model(
   horizon_segment = NULL,
   segment = NULL,
   desc = NULL,
-  ondisk = FALSE,
+  ondisk = NULL,
   overwrite = FALSE,
   fold = FALSE,
   sparse = TRUE,
@@ -72,7 +72,8 @@ reused, the new objects' tables are computed, and every map is rebuilt.}
 when the horizon marks one (see \code{\link[=newHorizon]{newHorizon()}}). Defaults to \code{base}, so a
 projection built on a base takes that base's base-year solution for free.
 May also be a solved \link{scenario}, the list \code{\link[=solve_base_year]{solve_base_year()}} returns, a
-scenario name, or \code{"<scenario>/<run>"}.
+scenario name, \code{"<scenario>/<run>"}, or a scenario folder. A source that
+is named and holds no optimal base-year solution is an error.
 
 Which SEGMENT of the horizon becomes the LP is \code{segment}'s job. Left
 unset, the segment is inferred from this argument exactly as it always
@@ -124,10 +125,13 @@ Naming both is refused unless they agree.}
 
 \item{desc}{character scenario description.}
 
-\item{ondisk}{logical; store each parameter's data in the on-disk parameter
-store rather than the in-memory \verb{@data} slot. \code{FALSE} (default) keeps data in
-memory, which the solver writers read directly; \code{TRUE} suits very large
-models (data is materialised back to memory at solve time).}
+\item{ondisk}{where the scenario keeps its tables. \code{TRUE}: in the scenario
+folder, with every later stage recording what it did, so the folder can
+be loaded after any of them. \code{FALSE}: in memory, with nothing on disk
+until \code{\link[=save_scenario]{save_scenario()}}. \code{"auto"}: on disk when the scenario is expected
+to take more memory than the \code{ondisk_ram} option allows. \code{NULL} (default)
+takes the \code{ondisk} option, which \code{\link[=open_project]{open_project()}} sets. The mode stays
+with the scenario; \code{\link[=to_disk]{to_disk()}} and \code{\link[=to_memory]{to_memory()}} change it.}
 
 \item{overwrite}{logical; overwrite an existing on-disk scenario of the same
 name.}

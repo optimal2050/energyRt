@@ -263,7 +263,6 @@ read_solution <- function(object, run = NULL, dir = NULL, wait = FALSE,
   # solver.dir - dir to read results from; default: the active run's solver/
   # verbose = TRUE - print working data
   arg <- .solver_dir_aliases(list(...))
-  read_result_time <- proc.time()[3]
   arg <- .resolve_verbose_arg(arg)
   if (is.null(arg$readOutputFunction)) {
     arg$readOutputFunction <- data.table::fread
@@ -331,6 +330,12 @@ read_solution <- function(object, run = NULL, dir = NULL, wait = FALSE,
       stop("No solver directory to read from: the scenario has no active or ",
            "default run. Pass run= (see scenario_runs()) or solver.dir=.")
     }
+  }
+  # the solve step announces the read itself
+  .announce <- !identical(arg$.announce, FALSE)
+  arg$.announce <- NULL
+  .t0 <- if (.announce) {
+    .act("Reading the solution of scenario '", scen@name, "'")
   }
   # Read basic variable list (vrb_list) and additional if user need (vrb_list2)
   var_file <- paste(arg$solver.dir, "/output/variable_list.csv", sep = "")
@@ -533,7 +538,9 @@ read_solution <- function(object, run = NULL, dir = NULL, wait = FALSE,
       }
       r
     }
+    .prg <- .progressor(along = c(vrb_list, vrb_list2))
     for (i in c(vrb_list, vrb_list2)) {
+      .prg_tick(.prg, message = i)
       vr <- try(.gdx_records(i))
       if (inherits(vr, "try-error")) {
         .say(paste0("Error reading ", i, " from output.gdx"))
@@ -584,7 +591,9 @@ read_solution <- function(object, run = NULL, dir = NULL, wait = FALSE,
     # and skipping every file silently yields a scenario of zeros reported
     # OPTIMAL -- the shape of the bug that went undiagnosed for a day.
     .n_found <- 0L
+    .prg <- .progressor(along = c(vrb_list, vrb_list2))
     for (i in c(vrb_list, vrb_list2)) {
+      .prg_tick(.prg, message = i)
       vfile <- paste(arg$solver.dir, "/output/", i, .ext, sep = "")
       if (.arrow_imp) {
         if (!file.exists(vfile)) next # variable with no non-zero values
@@ -780,8 +789,14 @@ read_solution <- function(object, run = NULL, dir = NULL, wait = FALSE,
         d2v(scen@modOut@variables$vUserCosts, costs_tot)
     }
   }
-  .cat2("Reading solution: ", round(proc.time()[3] -
-      read_result_time, 2), "s\n")
+  if (.announce) {
+    .n_var <- length(c(vrb_list, vrb_list2))
+    .say_done(
+      "Solution", "read from", arg$solver.dir, t0 = .t0,
+      note = c(paste0(.n_var, " variable", if (.n_var != 1L) "s"),
+               if (identical(scen@modOut@stage, "solved")) "optimal",
+               if (is.null(.stream_path)) "in memory" else "on disk"))
+  }
   # `solved` had no writer at all (initialised FALSE at interpolation and never
   # updated), so it read FALSE even after an optimal solve. It now records that
   # the solve produced a readable optimal solution, alongside `optimal`.
@@ -828,11 +843,7 @@ read_solution <- function(object, run = NULL, dir = NULL, wait = FALSE,
     scen@modOut <- set_ondisk_slots(scen@modOut)
     scen@modOut <- setObjPath(scen@modOut, path = .stream_final)
     scen@modOut <- mark_ondisk(scen@modOut)
-    if (arg$verbose) {
-      .say_written("Solution", .stream_final)
-      .say("The scenario still has to be saved: save_scenario() ",
-           "records it, and until then a reload will not see the solution.")
-    }
+    if (arg$verbose) .say_written("Solution", .stream_final)
   }
   if (scen@modOut@stage == "solved") {
     scen@status$optimal <- TRUE
@@ -869,7 +880,7 @@ read_solution <- function(object, run = NULL, dir = NULL, wait = FALSE,
       !is.null(d) && nrow(d) > 0
     }, logical(1)))
     if (nfilled == 0L) .read_no_import_stop(run, arg$solver.dir)
-    if (isTRUE(save)) scen <- save_scenario(scen, verbose = FALSE)
+    if (isTRUE(save)) scen <- save_scenario(scen, verbose = arg$verbose)
     lbl <- run %||% scen@misc$run
     if (isTRUE(promote) && nzchar(lbl %||% "")) {
       scen <- promote_solution(scen, run = lbl, save = TRUE,
@@ -883,6 +894,12 @@ read_solution <- function(object, run = NULL, dir = NULL, wait = FALSE,
                          conditionMessage(e), call. = FALSE)
                })
     }
+  }
+  # On disk: the folder records the read of the scenario's own run. Not a read
+  # of another run (`run =`), which only looks, and not under the solve step,
+  # which records itself.
+  if (.announce && !isTRUE(save) && is.null(run) && !is.null(.stream_path)) {
+    scen <- .persist_stage(scen)
   }
   invisible(scen)
 }

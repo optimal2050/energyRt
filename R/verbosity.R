@@ -48,10 +48,10 @@
 # `n`/`bytes` are the optional parenthetical.
 #' @noRd
 .say_written <- function(what, path, n = NULL, bytes = NULL, level = 1L,
-                         verbose = NULL) {
+                         verbose = NULL, t0 = NULL, note = NULL) {
   on <- if (is.null(verbose)) isVerbose(level) else isTRUE(verbose)
   if (!on) return(invisible(NULL))
-  extra <- character()
+  extra <- as.character(note %||% character())
   if (!is.null(n) && length(n) == 1L && !is.na(n)) {
     extra <- c(extra, paste0(n, " file", if (!identical(as.integer(n), 1L)) "s"))
   }
@@ -59,9 +59,54 @@
     extra <- c(extra, format(structure(bytes, class = "object_size"),
                              units = "auto"))
   }
+  extra <- c(extra, .act_secs(t0))
   message(what, " written to ", path,
           if (length(extra)) paste0("  (", paste(extra, collapse = ", "), ")"))
   invisible(NULL)
+}
+
+# An action that takes time reports twice: an opening line when it starts, and
+# a closing line with what it did and how long it took.
+#
+#   Loading scenario from <path>
+#   Scenario 'BASE' loaded from <path>  (on disk, 0.4s)
+#
+# `.act()` prints the opening line and returns the start time, which the
+# closing emitters (`.say_written()`, `.say_done()`) take as `t0`.
+#' @noRd
+.act <- function(..., level = 1L, verbose = NULL) {
+  on <- if (is.null(verbose)) isVerbose(level) else isTRUE(verbose)
+  if (on) message(...)
+  Sys.time()
+}
+
+#' @noRd
+.act_secs <- function(t0) {
+  if (is.null(t0)) return(character())
+  .step_fmt_secs(as.numeric(Sys.time() - t0, units = "secs"))
+}
+
+# The closing line of an action that wrote nothing: `what`, what happened to
+# it, and where.
+#' @noRd
+.say_done <- function(what, did, path = NULL, t0 = NULL, note = NULL,
+                      level = 1L, verbose = NULL) {
+  on <- if (is.null(verbose)) isVerbose(level) else isTRUE(verbose)
+  if (!on) return(invisible(NULL))
+  extra <- c(as.character(note %||% character()), .act_secs(t0))
+  message(what, " ", did, if (!is.null(path)) paste0(" ", path),
+          if (length(extra)) paste0("  (", paste(extra, collapse = ", "), ")"))
+  invisible(NULL)
+}
+
+# How a scenario holds its tables, for the note of a closing line.
+#' @noRd
+.mode_note <- function(object) {
+  if (isTRUE(tryCatch(isInMemory(object), error = function(e) NA))) {
+    "in memory"
+  } else {
+    "on disk"
+  }
 }
 
 # Resolving a call's level ####################################################

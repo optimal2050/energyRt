@@ -31,15 +31,22 @@
 #' @param clean_start logical. Clean scenario directory before saving.
 #' @param write_log logical. Write (update) logfile.
 #' @param verbose logical. Print messages.
+#' @param thin logical. `TRUE` returns the scenario with the tables it wrote
+#'   emptied, which is what [to_disk()] does.
 #'
 #' @details
-#' This is the only writer of a run's `modOut/` store: [read_solution()] leaves
-#' the solution in memory, and without a save it does not survive the session.
-#' The store is written for the ACTIVE run — whichever `@misc$run` names — so
-#' saving while one run is active does not persist another's solution.
-#' [import_solution()] does the read and the save in one call.
+#' Saving writes a copy and does not change where the scenario keeps its
+#' tables: one held in memory comes back in memory, one on disk stays on
+#' disk. [to_disk()] and [to_memory()] move a scenario between the two.
 #'
-#' @return scenario object with most of the slots saved on disk.
+#' For a scenario held in memory this is the only writer of a run's `modOut/`
+#' store: without a save its solution does not survive the session. The store
+#' is written for the ACTIVE run — whichever `@misc$run` names — so saving
+#' while one run is active does not persist another's solution.
+#' [import_solution()] does the read and the save in one call. A scenario on
+#' disk is recorded by every stage, and saving it is a checkpoint.
+#'
+#' @return the scenario, invisibly.
 #' @export
 #'
 #' @examples
@@ -57,7 +64,8 @@ save_scenario <- function(
     overwrite = TRUE,
     clean_start = FALSE,
     write_log = TRUE,
-    verbose = isVerbose()) {
+    verbose = isVerbose(),
+    thin = FALSE) {
   verbose <- .verbose_publish(verbose)   # this call's level wins; see verbosity.R
   # On-disk STORAGE format. feather/IPC and parquet are both compressible and
   # both support lazy, filtered reads through open_dataset(); they trade off
@@ -71,10 +79,10 @@ save_scenario <- function(
   # identify directories
   if (is.null(path)) {
     object@path <- fp(get_scenarios_path(), object@name)
-    .say("Scenarios directory: ", object@path)
   } else {
     object@path <- path
   }
+  .t0 <- .act("Saving scenario '", object@name, "' to ", object@path)
 
   # sealed inputs are not rewritten: with open outputs only the active run is
   # written (see ?seal_scenario)
@@ -90,6 +98,9 @@ save_scenario <- function(
   # manifest and the registry row, without which the folder has data that
   # load_scenario() cannot open.
   ondisk_data <- isOnDisk(object)
+  # Saving writes a copy: a scenario held in memory comes back as it was
+  # given. `thin = TRUE` returns the emptied object instead (to_disk()).
+  as_given <- if (!ondisk_data && !isTRUE(thin)) object else NULL
 
   # Model reference vs embedding. `embed_model = NULL` (auto): reference the
   # model store entry, putting the model there first when the store has
@@ -242,10 +253,9 @@ save_scenario <- function(
     }
   }
 
-  .t_start <- proc.time()[["elapsed"]]
   # clean directories
   if (clean_start) {
-    if (verbose) message("Cleaning directory '", object@path, "'")
+    .say("Cleaning directory '", object@path, "'")
     if (write_log) {
       ff <- list.files(object@path, include.dirs = TRUE)
       ff <- ff[!(ff == "logfile.csv")]
@@ -271,7 +281,7 @@ save_scenario <- function(
 
   # create scenario directories
   if (!dir.exists(object@path)) {
-    if (verbose) cat("Creating directory '", object@path, "'\n")
+    .say2("Creating directory '", object@path, "'")
     dir.create(object@path, recursive = TRUE)
   }
 
@@ -302,12 +312,7 @@ save_scenario <- function(
   ds_entries <- c(ds_entries, th$entries)
 
   if (!ondisk_data) {
-    if (verbose) {
-      .cat("Saving large slots of scenario object",
-        " '", object@name, "' ", "on disk\n",
-        sep = ""
-      )
-    }
+    .say2("Writing the large tables of scenario '", object@name, "'")
     # Layout 3: the solution store belongs to its run — with an active run,
     # modOut is written under runs/[<variant>/]<solve>/modOut instead of the
     # top-level modOut/ (which remains the fallback for solved scenarios that
@@ -366,10 +371,8 @@ save_scenario <- function(
     # swap file for the ACTIVE problem (variant.RData / problem.RData)
     .write_problem_swap(object, object@modInp)
   } else {
-    if (verbose) {
-      .cat("Scenario data already on disk; updating the saved scenario ",
-          "(scen.RData, manifest, registry)\n", sep = "")
-    }
+    .say2("Tables already on disk; updating the scenario file, manifest ",
+          "and registry")
     # A solve after an ondisk interpolation leaves the solution in memory:
     # park it in its run store so scen.RData stays thin.
     if (nzchar(.run_variant(object))) {
@@ -389,6 +392,16 @@ save_scenario <- function(
     # tables read back into memory that are persisted (the scenario's store
     # or a referenced dataset version) stay out of the saved scenario
     object <- .shed_persisted_tables(object)
+    # An embedded model keeps its large tables beside the scenario file, not
+    # in it: the file is rewritten by every stage and has to stay small.
+    if (is.null(model_ref) && is(object@model, "model") &&
+        isInMemory(object@model)) {
+      if (is.null(model_ds_backup)) model_ds_backup <- object@model
+      object@model <- obj2disk(
+        object@model, path = fp(object@path, "model"), format = format,
+        verbose = verbose, min_rows = options::opt("ondisk_min_rows"),
+        sets = .dict_sets(object@modInp))
+    }
     # interpolate_model(ondisk = TRUE) leaves @modOut NULL (prototype);
     # only a materialized in-memory solution needs parking
     if (!is.null(object@modOut) && !isOnDisk(object@modOut) &&
@@ -417,6 +430,9 @@ save_scenario <- function(
   # variant-born scenario (no base problem ever materialized) writes a
   # file flagged `misc$has_base = FALSE`, so a later swap to base errors
   # informatively instead of restoring garbage.
+  # moved to disk: the mode is recorded even when every table is small enough
+  # to stay in the scenario file
+  if (isTRUE(thin)) object <- mark_ondisk(object)
   scen_file <- .scen_file_path(object@path)
   if (!nzchar(.run_variant(object))) {
     object@misc$has_base <- TRUE
@@ -466,13 +482,10 @@ save_scenario <- function(
   }
   object@settings@sourceCode <- sourceCode_full
   dirsize <- dir_size(object@path)
+  if (!is.null(as_given)) object <- as_given
   .say_written(paste0("Scenario '", object@name, "'"), object@path,
-               bytes = dirsize)
+               bytes = dirsize, t0 = .t0, note = .mode_note(object))
   object@misc$dirsize <- dirsize
-  if (verbose) {
-    .cat2(sprintf("save_scenario: %.2f sec elapsed\n",
-                proc.time()[["elapsed"]] - .t_start))
-  }
   return(invisible(object))
 }
 
@@ -626,22 +639,16 @@ obj2disk <- function(
       } else if (inherits(slot(obj, s), "list")) {
         # list of S4s (repo@data, modInp@parameters) or data.frames, ...
         if (inherits(obj, "repository")) {
-          if (verbose) cat("model@data[['", obj@name, "']]\n", sep = "")
+          if (verbose) .cat2("model@data[['", obj@name, "']]\n", sep = "")
         } else if (inherits(obj, "model")) {
         } else {
-          if (verbose) cat(cl, "@", s, "\n", sep = "")
+          if (verbose) .cat2(cl, "@", s, "\n", sep = "")
         }
         nm <- names(obj@misc$onDisk[[s]])
-        if (is(obj, "model") & s == "data") {
-          make_progress_bar <- FALSE
-        } else {
-          if (verbose) {
-            make_progress_bar <- TRUE
-          } else {
-            make_progress_bar <- FALSE
-          }
+        p <- if (!(is(obj, "model") && s == "data") && isTRUE(verbose) &&
+                 length(nm) > 1L) {
+          .progressor(along = nm)
         }
-        if (make_progress_bar) p <- progressr::progressor(along = nm)
         # The list is taken out of the slot once and put back once:
         # `slot(obj, s)[[i]] <- x` duplicates the slot on every element,
         # which is quadratic in the number of objects in a repository.
@@ -649,7 +656,7 @@ obj2disk <- function(
         info <- obj@misc$onDisk[[s]]
         changed <- FALSE
         for (i in nm) { # loop over list
-          if (make_progress_bar) p(i)
+          .prg_tick(p, i)
           if (isS4(lst[[i]])) { # list of S4
             lst[[i]] <- obj2disk(
               lst[[i]],
@@ -1243,6 +1250,9 @@ load_scenario <- function(
     ignore_errors = FALSE,
     verbose = isVerbose(),
     model = NULL) {
+  # The level decides this call's own lines only: the advisories a load can
+  # raise (a deletion mark, a model override) follow the session's level.
+  verbose <- .verbose_level(verbose) >= 1
   # A `path` that is not an existing file/directory is resolved as a
   # scenario NAME: registry first, then a scan of the scenarios store
   # (see .scenario_resolve).
@@ -1265,6 +1275,7 @@ load_scenario <- function(
   # kept verbatim and every later read breaks the moment the working directory
   # changes -- as it does inside rmarkdown::render().
   path <- normalizePath(path, winslash = "/", mustWork = FALSE)
+  .t0 <- .act("Loading scenario from ", path, verbose = verbose)
   finf <- file.info(path)
   if (finf$isdir) {
     .mark_notice("scenario", path, basename(path))
@@ -1419,9 +1430,7 @@ load_scenario <- function(
       if (is(r, "repository")) mod <- add(mod, r, overwrite = TRUE)
     }
     scen_obj@model <- mod
-    if (verbose) {
-      message("Model '", ref$name, "' resolved from the model store")
-    }
+    if (verbose) .say2("Model '", ref$name, "' resolved from the model store")
   }
 
   # resolve dataset references: the geoscale map on @settings, and — for an
@@ -1481,7 +1490,17 @@ load_scenario <- function(
     if (!is.null(scen_act)) scen_obj <- scen_act
   }
   if (is.null(name)) name <- scen_obj@name
-  if (is.null(env)) return(scen_obj)
+  .loaded <- function() {
+    run <- scen_obj@misc$run %||% ""
+    .say_done(paste0("Scenario '", scen_obj@name, "'"), "loaded from",
+              scen_root, t0 = .t0, verbose = verbose,
+              note = c(.mode_note(scen_obj),
+                       if (nzchar(run)) paste0("run ", run)))
+  }
+  if (is.null(env)) {
+    .loaded()
+    return(scen_obj)
+  }
   if (exists(name, envir = env) & !overwrite) {
     msg <- paste0(
       "Scenario '", name,
@@ -1494,6 +1513,7 @@ load_scenario <- function(
   }
   if (!exists(name, envir = env) | overwrite) {
     assign(name, scen_obj, envir = env)
+    .loaded()
     return(invisible(TRUE))
   }
   return(invisible(FALSE))
@@ -1575,46 +1595,53 @@ obj2mem <- function(object, verbose = isVerbose()) {
   if (!isS4(object)) {
     stop("Object must be of S4 class, actual class: ", class(object))
   }
-  if (isInMemory(object)) return(invisible(object))
-  if (!.hasSlot(object, "misc")) {
-    stop("Object of class ", class(object), " has no 'misc' slot")
-  }
-  sls <- names(object@misc$onDisk)
-  if (isDebug() && length(sls) == 0)
-    cli::cli_warn("{obj@name}: marked on-disk but @misc$onDisk lists no slots.")
+  # The slots that can hold a table or a pointer to one are a property of the
+  # class (`.save_slots`), not of the bookkeeping a particular writer left in
+  # `@misc$onDisk`: an on-disk interpolation records none.
+  cls <- names(.save_slots)[vapply(names(.save_slots),
+                                   function(o) inherits(object, o), logical(1))]
+  sls <- intersect(unique(unlist(.save_slots[cls])), slotNames(object))
+  on_disk <- isOnDisk(object)
   obj_pth <- getObjPath(object)
+  # one table of an on-disk object, or NULL when it holds none there
+  read_tbl <- function(s, i = NULL) {
+    if (!on_disk || is.null(obj_pth)) return(NULL)
+    if (isTRUE(verbose)) .cat2(paste(c(obj_pth, s, i), collapse = "/"), "\n")
+    d <- get_lazy_data(object, slot = s, element = i, InMemory = FALSE)
+    if (is.null(d) || !inherits(d, "data.frame")) return(NULL)
+    if (inherits(object, c("parameter", "variable")) && nrow(d) > 0) {
+      d <- force_cols_classes(d)
+    }
+    # A dictionary column collects as a factor; the in-memory contract is
+    # character -- the mirror of data2disk()'s encode.
+    as.data.table(en_factors_to_characters(d))
+  }
   for (s in sls) {
-    pth <- fp(obj_pth, s)
-    if (isS4(slot(object, s))) {
-      slot(object, s) <- obj2mem(slot(object, s), verbose = verbose)
-    } else if (inherits(slot(object, s), "list")) {
-      sls2 <- names(object@misc$onDisk[[s]])
-      # A repository's `@data` is where the object count lives (thousands on
-      # a converted model), so report progress there instead of printing one
-      # path per table. Mirrors `obj2disk()`, and stays silent unless the
-      # caller registered a handler (see `set_progress_bar()`).
-      p <- if (length(sls2) > 1L) progressr::progressor(along = sls2) else NULL
-      for (i in sls2) {
-        if (!is.null(p)) p(i)
-        if (isS4(slot(object, s)[[i]])) {
-          slot(object, s)[[i]] <- obj2mem(slot(object, s)[[i]], verbose = verbose)
-        } else {
-          if (object@misc$onDisk[[s]][[i]]$dim[1] == 0) next
-          pth2 <- fp(pth, i)
-          if(verbose) cat(pth2, "\n")
-          # A dictionary column collects as a factor; the in-memory contract is
-          # character (and the content hashes read a column's class), so it is
-          # decoded here -- the mirror of data2disk()'s encode.
-          slot(object, s)[[i]] <- en_factors_to_characters(
-            en_open_dataset(pth2) |> collect())}
+    x <- slot(object, s)
+    if (isS4(x)) {
+      slot(object, s) <- obj2mem(x, verbose = verbose)
+    } else if (is.list(x) && !is.data.frame(x)) {
+      nms <- names(x)
+      p <- if (length(nms) > 1L && isTRUE(verbose)) {
+        .progressor(along = nms)
       }
+      # a container in memory can still hold members that are not
+      for (i in nms) {
+        .prg_tick(p, i)
+        if (isS4(x[[i]])) {
+          x[[i]] <- obj2mem(x[[i]], verbose = verbose)
+        } else {
+          d <- read_tbl(s, i)
+          if (!is.null(d)) x[[i]] <- d
+        }
+      }
+      slot(object, s) <- x
     } else {
-      if (object@misc$onDisk[[s]]$dim[1] == 0) next
-      if(verbose) cat(pth, "\n")
-      slot(object, s) <- en_factors_to_characters(
-        en_open_dataset(pth) |> collect())
+      d <- read_tbl(s)
+      if (!is.null(d)) slot(object, s) <- d
     }
   }
+  if (.hasSlot(object, "misc")) object@misc$onDisk <- NULL
   object <- mark_inMemory(object)
   invisible(object)
 }

@@ -27,6 +27,22 @@ continue. Upgrading from 0.50 is not a drop-in: see *Breaking changes*.
 
 ## New features
 
+* `create_project()` makes a project folder, its stores and an empty registry, and opens it. `open_project()` stops on a folder that does not exist and takes `ondisk = ` as the project's default.
+
+* A scenario keeps its tables in memory or on disk, and the mode stays with it. On disk, interpolation and every later stage record the scenario, so its folder loads after any of them; a later stage updates only its own run and reads no parameter table. `to_disk()` and `to_memory()` move a scenario between the two.
+
+* `interpolate_model(ondisk = )` defaults to the `ondisk` option. `"auto"` puts a scenario on disk when it is expected to take more memory than `options(energyRt.ondisk_ram = )` allows: a share of the available RAM, or gigabytes above 1.
+
+* `interpolate_model(overwrite = TRUE)` names the runs it removes with an on-disk scenario, and refuses a sealed one.
+
+* Every stage opens and closes with one line at `verbose = 1`, giving the path, the mode, the size and the elapsed time, and is silent at `verbose = 0`. A numeric `verbose` is honoured by `open_project()`, `seal_*()` and `mark_delete()`, and `solve_model(verbose = )` reaches the interpolation it runs.
+
+* Parameter interpolation, the mapping builds, the writers and the solution read report progress, at `verbose = 1` and above and with `show_progress_bar()` on.
+
+* `base_year_scenario = ` accepts a scenario folder.
+
+* `obj2mem()` reads a loaded scenario and one interpolated on disk.
+
 * Every backend leaves `<run>/solver.log`. GLPK, GAMS, Pyomo, JuMP and the matrix route are each asked to log natively, and `log = ` names the file or turns it off; glpsol's log moves up from `output/`.
 
 * `recast_object(as = "split")` inverts the cluster relabel, each cluster going back to the member it was, and `as = "objects"` mints one object per former member. A derived cluster is refused rather than divided.
@@ -730,6 +746,12 @@ continue. Upgrading from 0.50 is not a drop-in: see *Breaking changes*.
   the same region and timeslice (hourly matching, not unbundling).
 
 ## Breaking changes
+
+* `save_scenario()` returns the scenario as it was given: one held in memory keeps its tables. `to_disk()`, or `save_scenario(thin = TRUE)`, returns the emptied object.
+
+* A `base_year_scenario` that is named and holds no optimal base-year solution is an error; the projection was built from the declared stock with a message. `horizon_segment = "projection"` asks for that explicitly.
+
+* `open_project()` returns `project_root` and `ondisk` with the paths it replaced.
 
 * **The base-year capacity pin is a constraint, not a bound.** `base_year_capacity = "fixed"` wrote `ncap.up = 0` into the capacity tables, and that bound carries forward, so a pin meant for the observed years banned investment in every later year as well. It is now one constraint over the observed years, and nothing is written to the capacity tables.
 

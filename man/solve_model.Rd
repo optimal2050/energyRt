@@ -10,7 +10,7 @@ solve_model(
   object,
   name = NULL,
   solver = NULL,
-  ondisk = FALSE,
+  ondisk = NULL,
   fold = FALSE,
   invisible = NULL,
   ...
@@ -46,8 +46,8 @@ object (\code{solve_scenario()}).}
 \item{solver}{a character or list with solver settings. When \code{NULL}, the
 scenario's own solver settings or \code{get_default_solver()} are used.}
 
-\item{ondisk, fold}{passed to \code{\link[=interpolate_model]{interpolate_model()}}. Defaults (\code{FALSE}/\code{FALSE}) keep
-parameters in memory and unfolded, matching the shape the writers expect.}
+\item{ondisk, fold}{passed to \code{\link[=interpolate_model]{interpolate_model()}}. \code{ondisk = NULL} takes the
+\code{ondisk} option; \code{fold = FALSE} keeps the parameters unfolded.}
 
 \item{invisible}{logical; whether the launched solver gets a console of its
 own. \code{NULL} (the default) takes the solver preset's own \verb{$invisible}, and
@@ -85,7 +85,10 @@ claim a run whose \code{running} record this session cannot verify -- a
 detached solve it cannot see, a record from another machine, one written
 before process ids were kept. It does NOT claim a run whose process is
 alive on this host: that solver is still writing the directory, so solve
-into another run (\code{run = "<label>"}) or wait for it.}
+into another run (\code{run = "<label>"}) or wait for it. In \code{solve_model()}
+on an interpolated scenario, \code{force = TRUE} also interpolates it again
+from its own model and settings; without it the scenario goes to
+\code{solve_scenario()} as it is.}
 
 \item{kvl}{logical or \code{NULL}; what the caller expects of Kirchhoff's
 voltage law. It GUARDS rather than builds -- the cycle constraints are

@@ -14,7 +14,8 @@ save_scenario(
   overwrite = TRUE,
   clean_start = FALSE,
   write_log = TRUE,
-  verbose = isVerbose()
+  verbose = isVerbose(),
+  thin = FALSE
 )
 }
 \arguments{
@@ -54,19 +55,27 @@ and the datasets in (a self-contained folder). An explicit
 \item{write_log}{logical. Write (update) logfile.}
 
 \item{verbose}{logical. Print messages.}
+
+\item{thin}{logical. \code{TRUE} returns the scenario with the tables it wrote
+emptied, which is what \code{\link[=to_disk]{to_disk()}} does.}
 }
 \value{
-scenario object with most of the slots saved on disk.
+the scenario, invisibly.
 }
 \description{
 Save scenario object on disk in parquet format using \code{arrow} package.
 }
 \details{
-This is the only writer of a run's \verb{modOut/} store: \code{\link[=read_solution]{read_solution()}} leaves
-the solution in memory, and without a save it does not survive the session.
-The store is written for the ACTIVE run — whichever \verb{@misc$run} names — so
-saving while one run is active does not persist another's solution.
-\code{\link[=import_solution]{import_solution()}} does the read and the save in one call.
+Saving writes a copy and does not change where the scenario keeps its
+tables: one held in memory comes back in memory, one on disk stays on
+disk. \code{\link[=to_disk]{to_disk()}} and \code{\link[=to_memory]{to_memory()}} move a scenario between the two.
+
+For a scenario held in memory this is the only writer of a run's \verb{modOut/}
+store: without a save its solution does not survive the session. The store
+is written for the ACTIVE run — whichever \verb{@misc$run} names — so saving
+while one run is active does not persist another's solution.
+\code{\link[=import_solution]{import_solution()}} does the read and the save in one call. A scenario on
+disk is recorded by every stage, and saving it is a checkpoint.
 }
 \examples{
 \dontrun{

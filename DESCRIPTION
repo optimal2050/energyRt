@@ -176,6 +176,7 @@ Collate:
     'solver_log.R'
     'start_msg.R'
     'status.R'
+    'storage-mode.R'
     'storage_duration.R'
     'techspec.R'
     'topia-build.R'

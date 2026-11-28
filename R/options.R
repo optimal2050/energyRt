@@ -428,6 +428,35 @@ options::define_option(
 )
 
 options::define_option(
+  "ondisk",
+  desc = paste(
+    "Where a new scenario keeps its tables: `TRUE` on disk, `FALSE` in",
+    "memory, \"auto\" by the size of the model. Set for a project by",
+    "`create_project()` / `open_project()`."
+  ),
+  default = "auto"
+)
+
+options::define_option(
+  "ondisk_ram",
+  desc = paste(
+    "The memory a scenario may take before `ondisk = \"auto\"` puts it on",
+    "disk: a share of the RAM available when it is interpolated (a number up",
+    "to 1), or gigabytes (a number above 1)."
+  ),
+  default = 0.25
+)
+
+# `ondisk` as given by a caller: TRUE, FALSE or "auto"; NULL passes through as
+# "no opinion".
+#' @noRd
+.as_ondisk <- function(x) {
+  if (is.null(x)) return(NULL)
+  if (identical(x, "auto") || isTRUE(x) || isFALSE(x)) return(x)
+  stop("`ondisk` is TRUE, FALSE or \"auto\".", call. = FALSE)
+}
+
+options::define_option(
   "ondisk_min_rows",
   desc = paste(
     "Smallest table written to its own file; a shorter one stays in",

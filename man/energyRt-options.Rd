@@ -242,6 +242,18 @@ How a saved scenario carries its model: "ref" references the model in its own st
 \item{envvar: }{ENERGYRT_SAVE_MODE (evaluated if possible, raw string otherwise)}
 }}
 
+\item{ondisk}{\describe{
+Where a new scenario keeps its tables: \code{TRUE} on disk, \code{FALSE} in memory, "auto" by the size of the model. Set for a project by \code{create_project()} / \code{open_project()}.\item{default: }{\preformatted{"auto"}}
+\item{option: }{energyRt.ondisk}
+\item{envvar: }{ENERGYRT_ONDISK (evaluated if possible, raw string otherwise)}
+}}
+
+\item{ondisk_ram}{\describe{
+The memory a scenario may take before \code{ondisk = "auto"} puts it on disk: a share of the RAM available when it is interpolated (a number up to 1), or gigabytes (a number above 1).\item{default: }{\preformatted{0.25}}
+\item{option: }{energyRt.ondisk_ram}
+\item{envvar: }{ENERGYRT_ONDISK_RAM (evaluated if possible, raw string otherwise)}
+}}
+
 \item{ondisk_min_rows}{\describe{
 Smallest table written to its own file; a shorter one stays in scen.RData.\item{default: }{\preformatted{1e+05}}
 \item{option: }{energyRt.ondisk_min_rows}

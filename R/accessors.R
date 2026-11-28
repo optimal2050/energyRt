@@ -55,8 +55,10 @@
 #' `open_project(path)` anchors the whole session on one project folder:
 #' the registry file, the scenarios/models/repositories/datasets store
 #' roots, and the temporary tiers for derived artifacts (`reports/`,
-#' `levcosts/`). Without it, everything resolves relative to the working
-#' directory (the option defaults).
+#' `levcosts/`). Without it, everything resolves under a per-session
+#' temporary directory (the option defaults). The folder must exist;
+#' `create_project(path)` makes a new one -- the folder, its store
+#' sub-folders and an empty registry -- and opens it.
 #'
 #' @param name character, the object's registered name. Scenarios accept a
 #'   name only; models/repositories/datasets also accept `"name@hash8"`.
@@ -67,7 +69,11 @@
 #' @param refresh logical, reload from disk even when the cached copy is
 #'   current.
 #' @param hash character, content hash to pin a stored version.
-#' @param path character, project root directory (must exist).
+#' @param path character, project root directory. `open_project()` needs an
+#'   existing one; `create_project()` creates it.
+#' @param ondisk where a scenario built in this project keeps its tables:
+#'   `TRUE` on disk, `FALSE` in memory, `"auto"` by the size of the model.
+#'   `NULL` in `open_project()` leaves the session's setting as it is.
 #' @param model character, the model a scenario belongs to. A scenario's name
 #'   is a label and may be shared — a 48-country pass can save every scenario
 #'   as `"BY25A_F4"`, distinguished only by the model — in which case the name
@@ -76,16 +82,18 @@
 #' @param verbose logical.
 #' @param ... passed to the dispatched accessor.
 #'
-#' @return the requested object; `open_project()` returns the previous
-#'   option values, invisibly -- the registry file and the five store paths as
-#'   they stood before the call, to be passed back to their own `set_*()` the
-#'   way `options()` and `par()` allow.
+#' @return the requested object; `open_project()` and `create_project()`
+#'   return the previous option values, invisibly -- the registry file, the
+#'   store paths, the project root and the `ondisk` setting as they stood
+#'   before the call, to be passed back to their own `set_*()` the way
+#'   `options()` and `par()` allow.
 #'
 #' @rdname accessors
 #' @export
 #' @examples
 #' \dontrun{
-#' open_project("~/projects/mymodel")
+#' create_project("~/projects/mymodel")   # once
+#' open_project("~/projects/mymodel")     # every later session
 #' base <- getScenario("base")
 #' getData(c("base", "policy"), name = "vTechOut", merge = TRUE)
 #' }
@@ -195,15 +203,21 @@ getDataset <- function(name, hash = NULL, verbose = FALSE) {
 
 #' @rdname accessors
 #' @export
-open_project <- function(path, verbose = isVerbose()) {
+open_project <- function(path, ondisk = NULL, verbose = isVerbose()) {
   # No default: `"."` made the working directory a write location.
   if (missing(path) || !length(path) || !nzchar(path[1])) {
     stop("`path` names the project directory and has no default. Pass a ",
          "directory to keep work in, or `tempdir()` for a throwaway one.",
          call. = FALSE)
   }
+  ondisk <- .as_ondisk(ondisk)
+  if (!dir.exists(path[1])) {
+    stop("Project directory '", path[1], "' does not exist. ",
+         "create_project() makes a new project.", call. = FALSE)
+  }
+  verbose <- .verbose_publish(verbose)
   path <- gsub("[\\/]+", "/",
-               normalizePath(path, winslash = "/", mustWork = TRUE))
+               normalizePath(path[1], winslash = "/", mustWork = TRUE))
   # The settings in force BEFORE this call, so a caller can put them back the
   # way `options()` and `par()` allow -- which is what the returned list is
   # for. They are read with the getters, not taken from the setters' return
@@ -217,8 +231,11 @@ open_project <- function(path, verbose = isVerbose()) {
     repositories_path  = get_repositories_path(),
     datasets_path      = get_datasets_path(),
     reports_path       = get_reports_path(),
-    levcost_cache_path = get_levcost_cache_path()
+    levcost_cache_path = get_levcost_cache_path(),
+    project_root       = get_project_root(),
+    ondisk             = options::opt("ondisk", env = "energyRt")
   )
+  if (!is.null(ondisk)) options::opt_set("ondisk", ondisk, env = "energyRt")
   set_project_root(path)
   set_registry_file(fp(path, "energyRt_registry.csv"))
   set_scenarios_path(fp(path, "scenarios"))
@@ -233,7 +250,42 @@ open_project <- function(path, verbose = isVerbose()) {
       error = function(e) 0L)
     .say("energyRt project: ", path,
             " (", n_scen, " registered scenario",
-            if (n_scen == 1L) "" else "s", ")")
+            if (n_scen == 1L) "" else "s", ", ondisk = ",
+            options::opt("ondisk", env = "energyRt"), ")")
   }
   invisible(old)
+}
+
+# the store folders of a project, as `open_project()` points the options
+.project_dirs <- c("scenarios", "models", "repositories", "datasets",
+                   "reports", "levcosts")
+
+#' @rdname accessors
+#' @export
+create_project <- function(path, ondisk = "auto", verbose = isVerbose()) {
+  if (missing(path) || !length(path) || !nzchar(path[1])) {
+    stop("`path` names the project directory and has no default.",
+         call. = FALSE)
+  }
+  ondisk <- .as_ondisk(ondisk)
+  path <- gsub("[\\/]+", "/",
+               normalizePath(path[1], winslash = "/", mustWork = FALSE))
+  if (file.exists(path) && !dir.exists(path)) {
+    stop("'", path, "' is a file, not a directory.", call. = FALSE)
+  }
+  reg <- fp(path, "energyRt_registry.csv")
+  if (file.exists(reg)) {
+    stop("'", path, "' already holds a project. open_project() opens it.",
+         call. = FALSE)
+  }
+  verbose <- .verbose_publish(verbose)
+  for (d in fp(path, .project_dirs)) {
+    dir.create(d, recursive = TRUE, showWarnings = FALSE)
+    if (!dir.exists(d)) {
+      stop("Could not create '", d, "'.", call. = FALSE)
+    }
+  }
+  save_registry(newRegistry(), reg)
+  .say("energyRt project created: ", path)
+  open_project(path, ondisk = ondisk, verbose = verbose)
 }

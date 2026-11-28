@@ -58,7 +58,9 @@ test_that("open_project returns the settings it replaced, so they restore", {
                  repositories_path = get_repositories_path(),
                  datasets_path = get_datasets_path(),
                  reports_path = get_reports_path(),
-                 levcost_cache_path = get_levcost_cache_path())
+                 levcost_cache_path = get_levcost_cache_path(),
+                 project_root = get_project_root(),
+                 ondisk = options::opt("ondisk", env = "energyRt"))
   d <- file.path(tempdir(), paste0("op-", as.integer(runif(1, 1e5, 9e5))))
   dir.create(d, recursive = TRUE, showWarnings = FALSE)
   old <- suppressMessages(open_project(d, verbose = FALSE))
@@ -73,8 +75,58 @@ test_that("open_project returns the settings it replaced, so they restore", {
   set_datasets_path(old$datasets_path)
   set_reports_path(old$reports_path)
   set_levcost_cache_path(old$levcost_cache_path)
+  set_project_root(old$project_root)
   expect_identical(get_scenarios_path(), before$scenarios_path)
   expect_identical(get_registry_file(), before$registry_file)
+  expect_identical(get_project_root(), before$project_root)
+})
+
+# restore everything open_project() / create_project() changed
+acc_restore <- function(old) {
+  set_registry_file(old$registry_file)
+  set_scenarios_path(old$scenarios_path)
+  set_models_path(old$models_path)
+  set_repositories_path(old$repositories_path)
+  set_datasets_path(old$datasets_path)
+  set_reports_path(old$reports_path)
+  set_levcost_cache_path(old$levcost_cache_path)
+  set_project_root(old$project_root)
+  options::opt_set("ondisk", old$ondisk, env = "energyRt")
+}
+
+test_that("create_project makes the folder, the stores and the registry", {
+  d <- gsub("[\\/]+", "/", file.path(tempdir(), "cp-new", "nested", "proj"))
+  unlink(file.path(tempdir(), "cp-new"), recursive = TRUE)
+  expect_error(open_project(d, verbose = FALSE), "create_project\\(\\)")
+
+  old <- create_project(d, ondisk = TRUE, verbose = FALSE)
+  on.exit(acc_restore(old), add = TRUE)
+  expect_true(all(dir.exists(fp(d, c("scenarios", "models", "repositories",
+                                      "datasets", "reports", "levcosts")))))
+  expect_true(file.exists(fp(d, "energyRt_registry.csv")))
+  expect_equal(nrow(load_registry()), 0L)
+  expect_identical(get_project_root(), d)
+  expect_identical(get_scenarios_path(), fp(d, "scenarios"))
+  expect_true(options::opt("ondisk", env = "energyRt"))
+
+  # an existing project is opened, never created over
+  expect_error(create_project(d, verbose = FALSE), "open_project\\(\\)")
+  # `ondisk = NULL` keeps the session's setting; a value replaces it
+  open_project(d, verbose = FALSE)
+  expect_true(options::opt("ondisk", env = "energyRt"))
+  open_project(d, ondisk = "auto", verbose = FALSE)
+  expect_identical(options::opt("ondisk", env = "energyRt"), "auto")
+  expect_error(open_project(d, ondisk = "disk", verbose = FALSE), "ondisk")
+})
+
+test_that("create_project reports what it made and opened", {
+  d <- gsub("[\\/]+", "/", file.path(tempdir(), "cp-say"))
+  unlink(d, recursive = TRUE)
+  old <- NULL
+  expect_message(old <- create_project(d, verbose = 1), "project created")
+  on.exit(acc_restore(old), add = TRUE)
+  expect_silent(open_project(d, verbose = 0))
+  expect_message(open_project(d, verbose = 1), "ondisk = auto")
 })
 
 test_that("open_project points the five options and reports them back", {

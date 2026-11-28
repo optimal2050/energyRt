@@ -181,7 +181,9 @@ get_julia_path <- function() {
     ".jl", "Cbc"
   )
   dat <- list()
+  .prg <- .progressor(along = names(scen@modInp@parameters))
   for (i in names(scen@modInp@parameters)) {
+    .prg_tick(.prg, message = i)
     tmp <- .get_data_slot(scen@modInp@parameters[[i]])
     colnames(tmp) <- gsub("[.]1", "p", colnames(tmp))
     if (scen@modInp@parameters[[i]]@type != "bounds") {

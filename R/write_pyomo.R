@@ -190,9 +190,11 @@ get_python_path <- function() {
     zz_data_pyomo <- file(fp(arg$solver.dir, "data.dat"), "w")
   }
   file_w <- c()
+  .prg <- .progressor(along = names(scen@modInp@parameters))
   for (j in c("set", "map", "numpar", "bounds")) {
     for (i in names(scen@modInp@parameters)) {
       if (scen@modInp@parameters[[i]]@type == j) {
+        .prg_tick(.prg, message = i)
         if (AbstractModel) {
           cat(.toPyomoAbstractModel(scen@modInp@parameters[[i]]),
             sep = "\n", file = zz_data_pyomo

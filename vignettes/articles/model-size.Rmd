@@ -217,7 +217,7 @@ newHorizon(period = 2025:2055, intervals = c(1, 10, 10, 10), base_year = 2025)
 
 scen_BY <- interpolate_model(mod, name = "BY", segment = "base_year")
 scen_BY <- solve_scenario(scen_BY, solver = solver_options$glpk)
-prj <- interpolate_model(mod, name = "PROJECTION", base_year_scenario = by)
+prj <- interpolate_model(mod, name = "PROJECTION", base_year_scenario = scen_BY)
 ```
 
 The split is made by slicing the interval table rather than by flagging a year

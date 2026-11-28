@@ -134,16 +134,12 @@ test_that("a horizon serialized before the slot still reads", {
 
 
 test_that("the mark takes the base year and its history out of the LP", {
-  # Supplying a base-year source is what says "already optimised elsewhere",
-  # and so what splits the horizon. Without one the base year is solved HERE,
-  # with the projection -- covered by its own test below. The source need not
-  # hold a solution: naming one is the request, and the split follows from it.
-  src <- suppressMessages(interpolate_model(
-    .by_model(newHorizon(intervals = .by_iv(), name = "hsrc")),
-    name = "by_src"))
+  # Asking for the projection is what splits the horizon. Without that, and
+  # without a base-year source, the base year is solved HERE, with the
+  # projection -- covered by its own test below.
   s <- suppressMessages(interpolate_model(
     .by_model(newHorizon(intervals = .by_iv(), base_year = 2025, name = "h25")),
-    name = "by_prj", base_year_scenario = src))
+    name = "by_prj", horizon_segment = "projection"))
 
   expect_identical(sort(as.integer(s@modInp@sets$year)), c(2030L, 2040L))
   expect_identical(
@@ -328,14 +324,15 @@ test_that("a named process is left free despite the pin", {
 })
 
 
-test_that("a source that holds no base-year solution carries nothing", {
+test_that("a source that holds no base-year solution is refused", {
   mk <- function() .by_model(newHorizon(intervals = .by_iv(),
                                         base_year = 2025, name = "h25"))
   unsolved <- suppressMessages(interpolate_model(
     .by_model(newHorizon(intervals = .by_iv(), name = "hfull")), name = "by_full"))
-  expect_message(
-    interpolate_model(mk(), name = "by_prju", base_year_scenario = unsolved),
-    "no base-year solution was given")
+  expect_error(
+    suppressMessages(interpolate_model(mk(), name = "by_prju",
+                                       base_year_scenario = unsolved)),
+    "no base-year solution")
 
   expect_error(
     suppressMessages(interpolate_model(mk(), name = "by_prjb",
@@ -607,11 +604,8 @@ test_that("together mode freezes retirement as well as investment", {
 test_that("a derived scenario inherits its base's base-year mode", {
   mk <- function() .by_model(newHorizon(intervals = .by_iv(),
                                         base_year = 2025, name = "h25"))
-  src <- suppressMessages(interpolate_model(
-    .by_model(newHorizon(intervals = .by_iv(), name = "hsrc2")),
-    name = "by_dsrc"))
   ref <- suppressMessages(interpolate_model(mk(), name = "by_dref",
-                                            base_year_scenario = src))
+                                            horizon_segment = "projection"))
   expect_identical(ref@misc$base_year$mode, "separate")
 
   # a SAMPLED calendar is what routes this through the re-entering path
@@ -761,4 +755,86 @@ test_that("segment = 'base_year' reaches the same answer as the old verb", {
   expect_s3_class(led_new, "carry_ledger")
   expect_equal(as.data.frame(led_new$newcap),
                as.data.frame(old$ledger$newcap), tolerance = 1e-8)
+})
+
+
+# A base year solved by the staged route, kept, and handed to a projection:
+# as the object, as the loaded object, by name, by name and run, by folder.
+.by_presolved_project <- function(env = parent.frame()) {
+  root <- gsub("[\\/]+", "/", file.path(tempdir(), "by-presolved"))
+  unlink(root, recursive = TRUE)
+  old <- suppressMessages(create_project(root, verbose = FALSE))
+  expr <- bquote({
+    old <- .(old)
+    set_registry_file(old$registry_file)
+    set_scenarios_path(old$scenarios_path)
+    set_models_path(old$models_path)
+    set_repositories_path(old$repositories_path)
+    set_datasets_path(old$datasets_path)
+    set_reports_path(old$reports_path)
+    set_levcost_cache_path(old$levcost_cache_path)
+    set_project_root(old$project_root)
+    options::opt_set("ondisk", old$ondisk, env = "energyRt")
+  })
+  do.call(on.exit, list(expr, add = TRUE), envir = env)
+  invisible(root)
+}
+
+test_that("a pre-solved base year is carried however it is handed over", {
+  skip_if_no_solver()
+  .by_presolved_project()
+  mk <- function() .by_model(newHorizon(intervals = .by_iv(),
+                                        base_year = 2025, name = "h25"))
+  by <- suppressMessages(interpolate_model(
+    mk(), name = "by_staged", horizon_segment = "base_year",
+    base_year_capacity = "free", ondisk = FALSE, verbose = FALSE))
+  by <- suppressMessages(solve_scenario(by, solver = solver_options$glpk,
+                                        verbose = FALSE))
+  expect_true(isTRUE(by@status$optimal))
+  by <- suppressMessages(save_scenario(by, verbose = FALSE))
+
+  carried <- function(src, nm) {
+    s <- suppressMessages(interpolate_model(mk(), name = nm, ondisk = FALSE,
+                                            base_year_scenario = src,
+                                            verbose = FALSE))
+    cap <- as.data.frame(s@model@data$byrepo@data$NEW@capacity)
+    cap <- cap[!is.na(cap$stock), c("year", "stock"), drop = FALSE]
+    cap <- cap[order(cap$year), , drop = FALSE]
+    rownames(cap) <- NULL
+    list(cap = cap, link = s@misc$base_year)
+  }
+  ref <- carried(by, "pj_obj")
+  expect_true(nrow(ref$cap) >= 1L)
+  expect_true(nzchar(ref$link$hash))
+
+  loaded <- suppressMessages(load_scenario(by@path, env = NULL,
+                                           verbose = FALSE))
+  for (case in list(
+    list(loaded, "pj_loaded"),
+    list("by_staged", "pj_name"),
+    list(paste0("by_staged/", by@misc$run), "pj_run"),
+    list(by@path, "pj_path"))) {
+    got <- carried(case[[1]], case[[2]])
+    expect_equal(got$cap, ref$cap, info = case[[2]])
+    expect_identical(got$link$hash, ref$link$hash, info = case[[2]])
+  }
+})
+
+test_that("a source named without a solution in it is an error", {
+  .by_presolved_project()
+  mk <- function() .by_model(newHorizon(intervals = .by_iv(),
+                                        base_year = 2025, name = "h25"))
+  unsolved <- suppressMessages(interpolate_model(
+    mk(), name = "by_unsolved", horizon_segment = "base_year",
+    ondisk = FALSE, verbose = FALSE))
+  expect_error(
+    suppressMessages(interpolate_model(mk(), name = "pj_none", ondisk = FALSE,
+                                       base_year_scenario = unsolved,
+                                       verbose = FALSE)),
+    "no base-year solution")
+  # the projection alone, from the declared stock, is still there to ask for
+  expect_message(
+    interpolate_model(mk(), name = "pj_stock", ondisk = FALSE,
+                      horizon_segment = "projection", verbose = TRUE),
+    "starts from the model's own @stock")
 })

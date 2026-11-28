@@ -518,7 +518,8 @@ solve_base_year <- function(object, name = NULL, solver = NULL,
   if (is.character(src) && length(src) == 1L) src <- .by_load_source(src)
   if (!is(src, "scenario")) {
     stop("`base_year_scenario` must be a scenario, a scenario name, ",
-         "\"<scenario>/<run>\", or the result of solve_base_year(); got ",
+         "\"<scenario>/<run>\", a scenario folder, or the result of ",
+         "solve_base_year(); got ",
          class(src)[1], ".", call. = FALSE)
   }
   # already positioned on a solution that covers the base year
@@ -559,9 +560,15 @@ solve_base_year <- function(object, name = NULL, solver = NULL,
 # "<scenario>" or "<scenario>/<run>" -> a scenario positioned on that run.
 #' @noRd
 .by_load_source <- function(spec) {
-  parts <- strsplit(spec, "/", fixed = TRUE)[[1]]
-  nm <- parts[1]
-  run <- if (length(parts) > 1L) paste(parts[-1], collapse = "/") else NULL
+  if (dir.exists(spec)) {
+    # a scenario folder
+    nm <- spec
+    run <- NULL
+  } else {
+    parts <- strsplit(spec, "/", fixed = TRUE)[[1]]
+    nm <- parts[1]
+    run <- if (length(parts) > 1L) paste(parts[-1], collapse = "/") else NULL
+  }
   e <- new.env(parent = emptyenv())
   tryCatch(
     suppressMessages(load_scenario(nm, name = "by_src", env = e,

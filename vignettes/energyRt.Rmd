@@ -30,7 +30,8 @@ intro_project <- file.path(
   tempdir(),
   "energyRt-intro"
 )
-set_scenarios_path(path = intro_project)
+unlink(intro_project, recursive = TRUE)
+create_project(path = intro_project, verbose = FALSE)
 ```
 
 # Describe the energy system with reusable components
@@ -260,7 +261,9 @@ Sub-annual models add a dispatch view by selecting timeslices, for example
 # Save, find, and reload scenarios
 
 An energyRt project stores scenarios, their runs, and references to their model
-inputs. `save_scenario()` writes the scenario and adds it to the project
+inputs. `create_project()` makes the project folder and `open_project()` opens
+it in a later session; this article works in a temporary one.
+`save_scenario()` writes the scenario and adds it to the project
 registry. The name can then be used instead of a path:
 
 ```{r scenario-management}

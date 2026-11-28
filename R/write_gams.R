@@ -199,9 +199,11 @@ get_gams_path <- function() {
     cat("$gdxin\n", file = zz_sets_gms)
     cat("$gdxin\n", file = zz_data_gms)
   } else if (arg$n.threads == 1) {
+    .prg <- .progressor(along = names(scen@modInp@parameters))
     for (j in c("set", "map", "numpar", "bounds")) {
       for (i in names(scen@modInp@parameters)) {
         if (scen@modInp@parameters[[i]]@type == j) {
+          .prg_tick(.prg, message = i)
           zz_data_tmp <- file(fp(arg$solver.dir,
                                         paste0("input/", i, ".gms")), "w")
           cat(.toGams(scen@modInp@parameters[[i]]), sep = "\n",
@@ -569,7 +571,9 @@ get_gams_path <- function() {
     x
   }
   gx <- list()
+  .prg <- .progressor(along = names(scen@modInp@parameters))
   for (i in names(scen@modInp@parameters)) {
+    .prg_tick(.prg, message = i)
     if (scen@modInp@parameters[[i]]@type != "bounds") {
       gx[[i]] <- all_factor(.get_data_slot(scen@modInp@parameters[[i]]))
     } else {

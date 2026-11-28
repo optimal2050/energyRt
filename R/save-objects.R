@@ -214,6 +214,7 @@ save_model <- function(
     verbose = isVerbose()) {
   stopifnot(is(object, "model"))
   if (!nzchar(object@name)) stop("The model must have a non-empty @name")
+  verbose <- .verbose_publish(verbose)
   if (identical(.save_mode(mode), "full")) {
     embed_repos <- embed_repos %||% TRUE
     embed_datasets <- embed_datasets %||% TRUE
@@ -243,6 +244,7 @@ save_model <- function(
     path <- .store_entry_dir(get_models_path(), object@name, "", type = "model")
   }
   path <- gsub("[\\/]+", "/", path)
+  .t0 <- .act("Saving model '", object@name, "' to ", path)
   mf_path <- fp(path, "model.yml")
   prev <- if (file.exists(mf_path)) {
     tryCatch(yaml::read_yaml(mf_path), error = function(e) NULL)
@@ -255,10 +257,8 @@ save_model <- function(
   hash_kept <- FALSE
   if (!is.null(prev)) {
     if (!overwrite && hashed && identical(prev$hash, h)) {
-      if (verbose) {
-        message("Model '", object@name, "' (", h8, ") is already in the store: ",
-                path)
-      }
+      .say_done(paste0("Model '", object@name, "' (", h8, ")"),
+                "is already in the store:", path, t0 = .t0)
       object@misc$hash <- h
       object@misc$path <- path
       return(invisible(object))
@@ -323,11 +323,9 @@ save_model <- function(
       stub@misc$repo_ref <- repo_entries[[rp]]
       object@data[[rp]] <- stub
     }
-    if (verbose) {
-      cat("Repositories referenced from the store (not embedded): ",
+    .say2("Repositories referenced from the store (not embedded): ",
           paste(vapply(repo_entries[ref_slots], `[[`, "", "name"),
-                collapse = ", "), "\n", sep = "")
-    }
+                collapse = ", "))
   }
 
   # Dataset references (one level below repositories): the geoscale map on
@@ -404,9 +402,9 @@ save_model <- function(
     object@config@geoscale <- full_config
     object@config@misc[["dataset_ref"]] <- NULL
   }
-  if (verbose) {
-    .say_written(paste0("Model '", object@name, "' (", h8, ")"), path)
-  }
+  .say_written(paste0("Model '", object@name, "' (", h8, ")"), path,
+               bytes = tryCatch(dir_size(path), error = function(e) NULL),
+               t0 = .t0)
 
   if (isTRUE(registry)) {
     tryCatch({
@@ -969,6 +967,7 @@ list_dependents <- function(x, type = NULL, version = NULL, recursive = FALSE,
 
 # unseal: list what depends on the current sealed version, refuse unless forced
 .unseal <- function(type, x, force, verbose) {
+  verbose <- .verbose_publish(verbose)
   e <- .entry_resolve(type, x)
   mf <- .entry_manifest(type, e$path)
   cur <- as.character(mf$hash %||% "")
@@ -1096,6 +1095,9 @@ list_dependents <- function(x, type = NULL, version = NULL, recursive = FALSE,
 #' @export
 load_model <- function(name, hash = NULL, path = NULL, env = NULL,
                        verbose = isVerbose()) {
+  # this call's own lines only; a deletion mark is reported at the session's
+  # level
+  verbose <- .verbose_level(verbose) >= 1
   if (is.null(path)) {
     if (dir.exists(name) && file.exists(fp(name, "model.yml"))) {
       path <- name
@@ -1114,6 +1116,7 @@ load_model <- function(name, hash = NULL, path = NULL, env = NULL,
          "or pass path= to a model directory.")
   }
   .mark_notice("model", path, name)
+  .t0 <- .act("Loading model from ", path, verbose = verbose)
   e <- new.env(parent = emptyenv())
   nm <- load(fp(pdir, "mod.RData"), envir = e)
   if (length(nm) != 1L || !is(get(nm, envir = e), "model")) {
@@ -1216,9 +1219,8 @@ load_model <- function(name, hash = NULL, path = NULL, env = NULL,
     mod@data[[rp]] <- repo
   }
 
-  if (verbose) {
-    cat("Model '", mod@name, "' loaded from '", path, "'\n", sep = "")
-  }
+  .say_done(paste0("Model '", mod@name, "'"), "loaded from", path, t0 = .t0,
+            verbose = verbose)
   if (is.null(env)) return(mod)
   assign(mod@name, mod, envir = env)
   invisible(TRUE)
@@ -2424,6 +2426,7 @@ load_dataset <- function(name, hash = NULL, path = NULL, evaluate = FALSE,
 }
 
 .seal_set <- function(type, x, sealed, verbose = TRUE) {
+  verbose <- .verbose_publish(verbose)
   e <- .entry_resolve(type, x)
   mf <- .entry_manifest(type, e$path)
   fields <- if (sealed) {
@@ -2543,7 +2546,9 @@ load_dataset <- function(name, hash = NULL, path = NULL, evaluate = FALSE,
 #' delete_marked(dry_run = FALSE)
 #' unmark_delete("my_repo", type = "repository")
 #' }
-seal_model <- function(x, verbose = isVerbose()) .seal_set("model", x, TRUE, verbose)
+seal_model <- function(x, verbose = isVerbose()) {
+  .seal_set("model", x, TRUE, verbose)
+}
 
 #' @rdname seal
 #' @export
@@ -2583,6 +2588,7 @@ unseal_dataset <- function(x, verbose = isVerbose()) {
 #'   inputs, and unsealing the inputs opens the outputs too.
 #' @export
 seal_scenario <- function(x, inputs = TRUE, outputs = FALSE, verbose = isVerbose()) {
+  verbose <- .verbose_publish(verbose)
   e <- .entry_resolve("scenario", x)
   st <- .scenario_seal_state(.entry_manifest("scenario", e$path))
   if (isTRUE(outputs) && !isTRUE(inputs) && !st$inputs) {
@@ -2616,6 +2622,7 @@ seal_scenario <- function(x, inputs = TRUE, outputs = FALSE, verbose = isVerbose
 #' @export
 unseal_scenario <- function(x, inputs = TRUE, outputs = TRUE, force = FALSE,
                             verbose = isVerbose()) {
+  verbose <- .verbose_publish(verbose)
   e <- .entry_resolve("scenario", x)
   if (isTRUE(inputs)) {
     # scenarios built on this one read its tables in place
@@ -2684,6 +2691,7 @@ unseal_scenario <- function(x, inputs = TRUE, outputs = TRUE, force = FALSE,
 #' @export
 mark_delete <- function(x, importance = 0, type = NULL, verbose = isVerbose(),
                         version = NULL) {
+  verbose <- .verbose_publish(verbose)
   if (!is.null(version)) {
     tp <- .entry_type_of(x, type)
     e <- .entry_resolve(tp, x)
@@ -2716,6 +2724,7 @@ mark_delete <- function(x, importance = 0, type = NULL, verbose = isVerbose(),
 #' @rdname seal
 #' @export
 unmark_delete <- function(x, type = NULL, verbose = isVerbose(), version = NULL) {
+  verbose <- .verbose_publish(verbose)
   # Clearing `delete_importance` and `marked_at` rather than leaving them is
   # what keeps a manifest readable on its own: an entry with no mark and an
   # importance beside it reads as marked-at-some-tier to anything that does

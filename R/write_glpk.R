@@ -102,9 +102,11 @@ get_glpk_path <- function() {
   run_code <- scen@settings@sourceCode[["GLPK"]]
   dir.create(paste(arg$solver.dir, "/output", sep = ""), showWarnings = FALSE)
   file_w <- c()
+  .prg <- .progressor(along = names(scen@modInp@parameters))
   for (j in c("set", "map", "numpar", "bounds")) {
     for (i in names(scen@modInp@parameters)) {
       if (scen@modInp@parameters[[i]]@type == j) {
+        .prg_tick(.prg, message = i)
         file_w <- c(file_w, sm_fun(scen@modInp@parameters[[i]]))
       }
     }

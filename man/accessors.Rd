@@ -8,6 +8,7 @@
 \alias{getRepository}
 \alias{getDataset}
 \alias{open_project}
+\alias{create_project}
 \title{Access registered scenarios, models, repositories, and datasets by name}
 \usage{
 getScenario(name, ...)
@@ -37,7 +38,9 @@ getRepository(name, hash = NULL, verbose = FALSE)
 
 getDataset(name, hash = NULL, verbose = FALSE)
 
-open_project(path, verbose = isVerbose())
+open_project(path, ondisk = NULL, verbose = isVerbose())
+
+create_project(path, ondisk = "auto", verbose = isVerbose())
 }
 \arguments{
 \item{name}{character, the object's registered name. Scenarios accept a
@@ -66,13 +69,19 @@ alone is refused and this picks one. See the \code{model} column of
 
 \item{hash}{character, content hash to pin a stored version.}
 
-\item{path}{character, project root directory (must exist).}
+\item{path}{character, project root directory. \code{open_project()} needs an
+existing one; \code{create_project()} creates it.}
+
+\item{ondisk}{where a scenario built in this project keeps its tables:
+\code{TRUE} on disk, \code{FALSE} in memory, \code{"auto"} by the size of the model.
+\code{NULL} in \code{open_project()} leaves the session's setting as it is.}
 }
 \value{
-the requested object; \code{open_project()} returns the previous
-option values, invisibly -- the registry file and the five store paths as
-they stood before the call, to be passed back to their own \verb{set_*()} the
-way \code{options()} and \code{par()} allow.
+the requested object; \code{open_project()} and \code{create_project()}
+return the previous option values, invisibly -- the registry file, the
+store paths, the project root and the \code{ondisk} setting as they stood
+before the call, to be passed back to their own \verb{set_*()} the way
+\code{options()} and \code{par()} allow.
 }
 \description{
 The short, name-first accessors over the project stores (see the
@@ -91,12 +100,15 @@ companions — thin wrappers over \code{\link[=load_model]{load_model()}}, \code
 \code{open_project(path)} anchors the whole session on one project folder:
 the registry file, the scenarios/models/repositories/datasets store
 roots, and the temporary tiers for derived artifacts (\verb{reports/},
-\verb{levcosts/}). Without it, everything resolves relative to the working
-directory (the option defaults).
+\verb{levcosts/}). Without it, everything resolves under a per-session
+temporary directory (the option defaults). The folder must exist;
+\code{create_project(path)} makes a new one -- the folder, its store
+sub-folders and an empty registry -- and opens it.
 }
 \examples{
 \dontrun{
-open_project("~/projects/mymodel")
+create_project("~/projects/mymodel")   # once
+open_project("~/projects/mymodel")     # every later session
 base <- getScenario("base")
 getData(c("base", "policy"), name = "vTechOut", merge = TRUE)
 }

@@ -340,7 +340,8 @@ get_tmp_dir <- function(scen = NULL, arg = NULL) {
       scen <- .restore_write_settings(scen, arg)
       if (isTRUE(arg$verbose)) {
         .say("Reusing the model already written in '",
-             arg$run.label %||% basename(arg$run.dir %||% ""), "'")
+             arg$run.label %||% basename(arg$run.dir %||% ""), "'",
+             if (nzchar(arg$solver.dir %||% "")) paste0(": ", arg$solver.dir))
       }
     }
   }
@@ -473,6 +474,11 @@ get_tmp_dir <- function(scen = NULL, arg = NULL) {
     write.csv(tmp, file = fp(arg$solver.dir, "solver.csv"), row.names = FALSE)
 
     .step_done(arg$verbose)
+    if (isTRUE(arg$verbose)) {
+      .ff <- list.files(arg$solver.dir, recursive = TRUE, full.names = TRUE)
+      .say_written("Model files", arg$solver.dir, n = length(.ff),
+                   bytes = sum(file.size(.ff), na.rm = TRUE))
+    }
     scen@status$script <- TRUE
     # The artificial member belongs to the WRITTEN files only: put the NA
     # wildcard back so the returned scenario reads, and re-writes, as folded.
@@ -516,7 +522,8 @@ get_tmp_dir <- function(scen = NULL, arg = NULL) {
   }
   if (isTRUE(arg$read.solution) && isTRUE(arg[["run"]])) {
     .step(arg$verbose, "reading the solution", oneline = FALSE)
-    scen <- read_solution(scen, solver.dir = arg$solver.dir, verbose = arg$verbose)
+    scen <- read_solution(scen, solver.dir = arg$solver.dir,
+                          verbose = arg$verbose, .announce = FALSE)
     .step_done(arg$verbose)
     # The one line a solve closes with: the verdict and the number that backs
     # it, which is the pair `.run_record_finish()` is about to write.
@@ -561,6 +568,8 @@ get_tmp_dir <- function(scen = NULL, arg = NULL) {
     .run_record_finish(scen, arg, status = status)
   }
 
+  # on disk: the folder records the stage that just ran
+  if (isTRUE(arg$run.record)) scen <- .persist_stage(scen)
   return(scen)
 }
 
@@ -990,8 +999,8 @@ get_tmp_dir <- function(scen = NULL, arg = NULL) {
 #' @param a,b the `solve()` S4 signature: `a` the model, `b` the scenario name.
 #' @param solver a character or list with solver settings. When `NULL`, the
 #'   scenario's own solver settings or `get_default_solver()` are used.
-#' @param ondisk,fold passed to [interpolate_model()]. Defaults (`FALSE`/`FALSE`) keep
-#'   parameters in memory and unfolded, matching the shape the writers expect.
+#' @param ondisk,fold passed to [interpolate_model()]. `ondisk = NULL` takes the
+#'   `ondisk` option; `fold = FALSE` keeps the parameters unfolded.
 #' @param solver.dir character, an EXTERNAL solver working directory. When
 #'   set, the solve runs there verbatim and records no run; the default
 #'   (`NULL`) solves into the scenario's own run directory
@@ -1033,7 +1042,10 @@ get_tmp_dir <- function(scen = NULL, arg = NULL) {
 #'   detached solve it cannot see, a record from another machine, one written
 #'   before process ids were kept. It does NOT claim a run whose process is
 #'   alive on this host: that solver is still writing the directory, so solve
-#'   into another run (`run = "<label>"`) or wait for it.
+#'   into another run (`run = "<label>"`) or wait for it. In `solve_model()`
+#'   on an interpolated scenario, `force = TRUE` also interpolates it again
+#'   from its own model and settings; without it the scenario goes to
+#'   `solve_scenario()` as it is.
 #' @param variant character (`solve_scenario()` only): declare the scenario's
 #'   interpolated problem an OWN-PROBLEM VARIANT of this name. Its solves
 #'   land in `runs/<variant>/<solve>/`, and [save_scenario()] stores the
@@ -1085,7 +1097,7 @@ get_tmp_dir <- function(scen = NULL, arg = NULL) {
 #' }
 #' @family solving
 solve_model <- function(object, name = NULL, solver = NULL,
-                        ondisk = FALSE, fold = FALSE, invisible = NULL, ...) {
+                        ondisk = NULL, fold = FALSE, invisible = NULL, ...) {
   if (inherits(object, "scenario")) {
     # `...` carries both interpolation and solver arguments. Route them the
     # way solve_base_year() does, or an interpolation knob is handed to the
@@ -1094,8 +1106,25 @@ solve_model <- function(object, name = NULL, solver = NULL,
     .is_solve <- names(.dots) %in% .by_solve_args()
     .interp_args <- .dots[!.is_solve]
     .solve_args <- .dots[.is_solve]
+    # `verbose` belongs to both steps
+    .v <- .dots[["verbose"]] %||% .dots[["echo"]]
 
-    if (!isTRUE(object@status$interpolated)) {
+    .again <- isTRUE(object@status$interpolated) && isTRUE(.dots[["force"]])
+    if (.again && identical(object@misc$base_year$mode, "separate")) {
+      stop("Scenario '", object@name, "' is a projection built on a separate ",
+           "base year, which `force = TRUE` cannot rebuild from the scenario ",
+           "alone. Re-interpolate it with interpolate_model().", call. = FALSE)
+    }
+    if (.again) {
+      # rebuilt from its own model and settings, in the mode it is in
+      .say("Scenario '", object@name, "': force = TRUE, interpolating again")
+      if (!is.null(.v)) .interp_args$verbose <- .v
+      object <- do.call(interpolate_model, c(
+        list(object@model, object@settings, name = object@name,
+             ondisk = isOnDisk(object), overwrite = TRUE, fold = fold),
+        .interp_args))
+    } else if (!isTRUE(object@status$interpolated)) {
+      if (!is.null(.v)) .interp_args$verbose <- .v
       object <- do.call(interpolate_model, c(
         list(object@model, name = object@name, ondisk = ondisk, fold = fold),
         .interp_args))
@@ -1113,7 +1142,7 @@ solve_model <- function(object, name = NULL, solver = NULL,
                 base_year_relax = "relax",
                 base_year_scenario = "scenario")
       .differs <- vapply(names(.interp_args), function(k) {
-        kk <- .key[[k]] %||% NA_character_
+        kk <- if (k %in% names(.key)) .key[[k]] else NA_character_
         if (is.na(kk) || !kk %in% names(.rec)) return(TRUE)
         .was <- .rec[[kk]]
         .now <- .interp_args[[k]]
@@ -1136,9 +1165,16 @@ solve_model <- function(object, name = NULL, solver = NULL,
              "solve_model() on the model.", call. = FALSE)
       }
     }
+    if (isTRUE(object@status$interpolated) && !.again &&
+        !identical(.v, FALSE) && !identical(.v, 0)) {
+      .say("Scenario '", object@name, "' is already interpolated with the ",
+           "same parameters; passing it to solve_scenario(). Use ",
+           "force = TRUE to interpolate it again.")
+    }
     return(do.call(solve_scenario,
-                   c(list(object = object, solver = solver,
-                          invisible = invisible), .solve_args)))
+                   c(list(object = object, name = name %||% object@name,
+                          solver = solver, invisible = invisible),
+                     .solve_args)))
   }
   if (!inherits(object, "model")) {
     stop("`solve_model()` expects a model or scenario object. ",
@@ -1153,6 +1189,9 @@ solve_model <- function(object, name = NULL, solver = NULL,
   is_solve <- names(dots) %in% .by_solve_args()
   iarg <- dots[!is_solve]
   sarg <- dots[is_solve]
+  # `verbose` belongs to both steps
+  v <- dots[["verbose"]] %||% dots[["echo"]]
+  if (!is.null(v)) iarg$verbose <- v
 
   scen <- do.call(
     interpolate_model,

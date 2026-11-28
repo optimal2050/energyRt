@@ -1007,9 +1007,11 @@ merge0 <- function(x, y,
 # Start-of-run banner: the resolved storage / sparse / prune / fold / validate
 # choices. No-op unless verbose. Also resets the stage clock.
 .interp_banner <- function(scen, sparse, prune, fold_dims, validate, ondisk,
-                           verbose) {
+                           verbose, why = NULL) {
   .step_banner(paste0("interpolate_model: ", scen@name), c(
-    storage  = if (isTRUE(ondisk)) paste0("on-disk (", scen@path, ")") else "in-memory",
+    storage  = paste0(
+      if (isTRUE(ondisk)) paste0("on-disk (", scen@path, ")") else "in-memory",
+      if (length(why)) paste0("  [", why, "]")),
     sparse   = as.character(isTRUE(sparse)),
     prune    = as.character(isTRUE(prune)),
     fold     = if (length(fold_dims)) paste(fold_dims, collapse = ", ") else "none",

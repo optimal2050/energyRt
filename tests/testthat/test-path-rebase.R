@@ -16,7 +16,9 @@ test_that("a moved scenario folder loads and reads data after the rebase", {
                                   name = "pr1"),
                           name = "pr1", path = p1)
   sol <- solve_scenario(sc)
-  saved <- suppressMessages(save_scenario(sol, verbose = FALSE))
+  # on disk: the object holds pointers into the folder (a saved copy of a
+  # scenario in memory would keep its tables and not notice the move)
+  saved <- suppressMessages(to_disk(sol, verbose = FALSE))
   n_cap <- nrow(suppressMessages(getData(sol, "vTechStockCap", merge = TRUE)))
   expect_gt(n_cap, 0L)
 
