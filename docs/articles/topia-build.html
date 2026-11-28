@@ -26,7 +26,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">energyRt</a>
 
-    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Unreleased version">0.91.5.9010</small>
+    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Unreleased version">0.91.5.9015</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -97,7 +97,7 @@
   <main id="main" class="col-md-9"><div class="page-header">
       <img src="../logo.png" class="logo" alt=""><h1>TOPIA I: building the model</h1>
             
-            <h4 data-toc-skip class="date">2026-11-22</h4>
+            <h4 data-toc-skip class="date">2026-11-28</h4>
       
       <small class="dont-index">Source: <a href="https://github.com/optimal2050/energyRt/blob/HEAD/vignettes/topia-build.Rmd" class="external-link"><code>vignettes/topia-build.Rmd</code></a></small>
       <div class="d-none name"><code>topia-build.Rmd</code></div>
@@ -512,10 +512,10 @@ end.</p>
 <p>2025 is the <strong>base year</strong>, declared with
 <code>base_year =</code>. A base year is given rather than decided: it
 is solved on its own with
-<code>interpolate_model(segment = "base_year")</code>, and what it holds
-crosses into the projection as stock. The projection then optimises
-2030, 2040 and 2050. <em>TOPIA II: running scenarios</em> runs both
-halves.</p>
+<code>interpolate_model(horizon_segment = "base_year")</code>, and what
+it holds crosses into the projection as stock. The projection then
+optimises 2030, 2040 and 2050. <em>TOPIA II: running scenarios</em> runs
+both halves.</p>
 <p>Marking it also disciplines the input data. Everything standing in
 2025 has to be stated as capacity, because the base-year solve will
 otherwise build whatever the fleet is short of – and any capacity it
@@ -1784,9 +1784,11 @@ year.</p>
 <div class="section level2">
 <h2 id="technologies">Technologies<a class="anchor" aria-label="anchor" href="#technologies"></a>
 </h2>
-<p>The model includes seven electricity-generation technologies.
+<p>The model includes eight electricity-generation technologies.
 <code>cap2act</code> converts GW of capacity to annual GWh; fuel-based
-technologies also convert PJ of input to GWh of output.</p>
+technologies also convert PJ of input to GWh of output. Seven are sized
+by the model where their costs and bounds allow; the eighth, geothermal,
+is must-run and capped at the size of its field.</p>
 <div class="section level3">
 <h3 id="coal">Coal<a class="anchor" aria-label="anchor" href="#coal"></a>
 </h3>
@@ -2300,6 +2302,52 @@ run-of-river valley <code>R07</code>. The inherited plants have a
 <p><img src="topia-build_files/figure-html/tech-hydro-1.png"><!-- --></p>
 </div>
 <div class="section level3">
+<h3 id="geothermal">Geothermal<a class="anchor" aria-label="anchor" href="#geothermal"></a>
+</h3>
+<p><code>EGEO</code> is the firm resource the island <code>R01</code> is
+named for. A geothermal field has no fuel and no weather, so its output
+is given rather than chosen: <code>af.fx = 0.9</code> makes it must-run
+at nine-tenths of its capacity in every hour. That is also why it
+carries a ceiling. Fuel-free baseload at this cost would otherwise be
+built without limit and would dominate the whole country, and a must-run
+plant larger than the island’s minimum load (0.767 GW) would have
+nowhere to send its output. <code>cap.up</code> is therefore the size of
+the field, and the plant is investable from 2030 rather than standing in
+the 2025 fleet.</p>
+<div class="sourceCode" id="cb42"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">EGEO</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/technology.html">newTechnology</a></span><span class="op">(</span></span>
+<span>  name <span class="op">=</span> <span class="st">"EGEO"</span>,</span>
+<span>  desc <span class="op">=</span> <span class="st">"Geothermal plant"</span>,</span>
+<span>  units <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span></span>
+<span>    capacity <span class="op">=</span> <span class="st">"GW"</span>,</span>
+<span>    activity <span class="op">=</span> <span class="st">"GWh"</span>,</span>
+<span>    costs <span class="op">=</span> <span class="st">"MUSD"</span></span>
+<span>  <span class="op">)</span>,</span>
+<span>  region <span class="op">=</span> <span class="st">"R01"</span>,</span>
+<span>  output <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span></span>
+<span>    comm <span class="op">=</span> <span class="st">"ELC"</span>,</span>
+<span>    unit <span class="op">=</span> <span class="st">"GWh"</span><span class="op">)</span>,</span>
+<span>  af <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span>af.fx <span class="op">=</span> <span class="fl">0.9</span><span class="op">)</span>,</span>
+<span>  cap2act <span class="op">=</span> <span class="fu"><a href="../reference/convert.html">convert</a></span><span class="op">(</span><span class="st">"GW*year"</span>, <span class="st">"GWh"</span>, <span class="fl">1</span><span class="op">)</span>,</span>
+<span>  invcost <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span></span>
+<span>    invcost <span class="op">=</span> <span class="fu"><a href="../reference/convert.html">convert</a></span><span class="op">(</span><span class="st">"USD/kW"</span>, <span class="st">"MUSD/GW"</span>, <span class="fl">4500</span><span class="op">)</span></span>
+<span>    <span class="op">)</span>,</span>
+<span>  fixom <span class="op">=</span> <span class="fl">110</span>,</span>
+<span>  vintage <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span></span>
+<span>    start <span class="op">=</span> <span class="fl">2030L</span>,</span>
+<span>    end <span class="op">=</span> <span class="fl">2050L</span>,</span>
+<span>    olife <span class="op">=</span> <span class="fl">30L</span></span>
+<span>  <span class="op">)</span>,</span>
+<span>  capacity <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span></span>
+<span>    region <span class="op">=</span> <span class="st">"R01"</span>,</span>
+<span>    year <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">2030</span>, <span class="fl">2050</span><span class="op">)</span>,</span>
+<span>    cap.up <span class="op">=</span> <span class="fl">0.6</span></span>
+<span>  <span class="op">)</span></span>
+<span><span class="op">)</span></span>
+<span><span class="fu"><a href="../reference/draw.html">draw</a></span><span class="op">(</span><span class="va">EGEO</span><span class="op">)</span></span></code></pre></div>
+<p><img src="topia-build_files/figure-html/tech-geothermal-1.png"><!-- --></p>
+</div>
+<div class="section level3">
 <h3 id="solid-fuels-biomass-and-waste">Solid fuels: biomass and waste<a class="anchor" aria-label="anchor" href="#solid-fuels-biomass-and-waste"></a>
 </h3>
 <p><code>EBIO</code> is the one technology here that burns more than one
@@ -2361,7 +2409,7 @@ same per PJ at their cheapest, 3.6 against 3.2, but burning at 0.35
 where gas burns at 0.58 adds about 15 USD/MWh, and that is most of the
 gap. Carbon being free in the reference case, the top-up is nowhere;
 under <code>CT_CO2</code> it appears in the forestry province first.</p>
-<div class="sourceCode" id="cb42"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb43"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">EBIO</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/technology.html">newTechnology</a></span><span class="op">(</span></span>
 <span>  name <span class="op">=</span> <span class="st">"EBIO"</span>,</span>
 <span>  desc <span class="op">=</span> <span class="st">"Solid-fuel plant, biomass and waste, carbon-neutral"</span>,</span>
@@ -2417,15 +2465,15 @@ under <code>CT_CO2</code> it appears in the forestry province first.</p>
 <span><span class="op">)</span></span>
 <span><span class="fu"><a href="../reference/draw.html">draw</a></span><span class="op">(</span><span class="va">EBIO</span><span class="op">)</span></span></code></pre></div>
 <p><img src="topia-build_files/figure-html/tech-biomass-1.png"><!-- --></p>
-<div class="sourceCode" id="cb43"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb44"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span></span>
 <span><span class="va">repo_generators</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/newRepository.html">newRepository</a></span><span class="op">(</span></span>
 <span>  name <span class="op">=</span> <span class="st">"topia_generators"</span>,</span>
-<span>  <span class="va">ECOA</span>, <span class="va">EGAS</span>, <span class="va">ENUC</span>, <span class="va">ESOL</span>, <span class="va">EWIN</span>, <span class="va">EHYD</span>, <span class="va">EBIO</span></span>
+<span>  <span class="va">ECOA</span>, <span class="va">EGAS</span>, <span class="va">ENUC</span>, <span class="va">ESOL</span>, <span class="va">EWIN</span>, <span class="va">EHYD</span>, <span class="va">EBIO</span>, <span class="va">EGEO</span></span>
 <span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary</a></span><span class="op">(</span><span class="va">repo_generators</span><span class="op">)</span></span>
 <span><span class="co">#&gt; technology </span></span>
-<span><span class="co">#&gt;          7</span></span></code></pre></div>
+<span><span class="co">#&gt;          8</span></span></code></pre></div>
 </div>
 <div class="section level3">
 <h3 id="hydrogen">Hydrogen<a class="anchor" aria-label="anchor" href="#hydrogen"></a>
@@ -2436,7 +2484,7 @@ cheaper and more efficient than the last. Having an hourly electricity
 input and an hourly hydrogen output, it can absorb surplus wind and
 solar in the hours when they are abundant, which is what makes
 <code>STG_H2</code> and <code>EXP_H2</code> below worth building.</p>
-<div class="sourceCode" id="cb44"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb45"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">H2ELC</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/technology.html">newTechnology</a></span><span class="op">(</span></span>
 <span>  name <span class="op">=</span> <span class="st">"H2ELC"</span>,</span>
 <span>  desc <span class="op">=</span> <span class="st">"Water electrolyser, grid-connected"</span>,</span>
@@ -2486,7 +2534,7 @@ input and output efficiencies. <code>stg.invcost</code> prices energy
 capacity in MUSD/GWh; <code>out.invcost</code> prices discharge power in
 MUSD/GW. Three vintages become available over the horizon, each cheaper
 than the last.</p>
-<div class="sourceCode" id="cb45"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb46"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">STG_ELC</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/storage.html">newStorage</a></span><span class="op">(</span></span>
 <span>  name <span class="op">=</span> <span class="st">"STG_ELC"</span>,</span>
 <span>  desc <span class="op">=</span> <span class="st">"Lithium-ion battery, four-hour reservoir"</span>,</span>
@@ -2529,7 +2577,7 @@ than the last.</p>
 <span><span class="op">)</span></span>
 <span><span class="fu"><a href="../reference/draw.html">draw</a></span><span class="op">(</span><span class="va">STG_ELC</span><span class="op">)</span></span></code></pre></div>
 <p><img src="topia-build_files/figure-html/storage-1.png"><!-- --></p>
-<div class="sourceCode" id="cb46"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb47"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span></span>
 <span><span class="va">STG_H2</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/storage.html">newStorage</a></span><span class="op">(</span></span>
 <span>  name <span class="op">=</span> <span class="st">"STG_H2"</span>,</span>
@@ -2551,7 +2599,7 @@ than the last.</p>
 <span><span class="op">)</span></span>
 <span><span class="fu"><a href="../reference/draw.html">draw</a></span><span class="op">(</span><span class="va">STG_H2</span><span class="op">)</span></span></code></pre></div>
 <p><img src="topia-build_files/figure-html/storage-2.png"><!-- --></p>
-<div class="sourceCode" id="cb47"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb48"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span></span>
 <span><span class="va">repo_storage</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/newRepository.html">newRepository</a></span><span class="op">(</span></span>
 <span>  name <span class="op">=</span> <span class="st">"topia_storage"</span>,</span>
@@ -2575,7 +2623,7 @@ never crosses another on the map it was taken from. <code>R01</code> is
 the exception that is not an exception – it has no link at all. It is
 the remote region, and a model in which it balances locally is the point
 of it rather than an oversight.</p>
-<div class="sourceCode" id="cb48"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb49"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">links</span> <span class="op">&lt;-</span> <span class="va">topia</span><span class="op">$</span><span class="va">links</span><span class="op">[</span><span class="va">regions</span>, <span class="va">regions</span><span class="op">]</span></span>
 <span></span>
 <span><span class="fu">knitr</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/pkg/knitr/man/kable.html" class="external-link">kable</a></span><span class="op">(</span></span>
@@ -2796,7 +2844,7 @@ grades wherever a rebuild puts them. Its practical effect is that the
 base year installs nothing – at a flat 3 GW the 2025 run buys 3.1 GW of
 extra wire between the two windiest regions, which would make the base
 year a forecast rather than an observation of a fleet that exists.</p>
-<div class="sourceCode" id="cb49"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb50"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">pairs</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/which.html" class="external-link">which</a></span><span class="op">(</span><span class="va">links</span> <span class="op">&amp;</span> <span class="fu"><a href="https://rdrr.io/r/base/lower.tri.html" class="external-link">upper.tri</a></span><span class="op">(</span><span class="va">links</span><span class="op">)</span>, arr.ind <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span>
 <span></span>
 <span><span class="va">hi_wind</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/unique.html" class="external-link">unique</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/character.html" class="external-link">as.character</a></span><span class="op">(</span></span>
@@ -2869,7 +2917,7 @@ at all: the remote zone buys from the rest of the world instead, which
 is what the import objects are for. Coal corridors carry 60 PJ/year at
 99% efficiency, the gas pipe 40 PJ/year at 98%. Their capacity unit is
 PJ/year, so <code>cap2act = 1</code>.</p>
-<div class="sourceCode" id="cb50"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb51"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">TBD_COA_Z4_Z3</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/newTrade.html">newTrade</a></span><span class="op">(</span></span>
 <span>  name <span class="op">=</span> <span class="st">"TBD_COA_Z4_Z3"</span>,</span>
 <span>  desc <span class="op">=</span> <span class="st">"Coal rail corridor Z4 - Z3"</span>,</span>
@@ -2984,28 +3032,28 @@ PJ/year, so <code>cap2act = 1</code>.</p>
 centroids; <code><a href="../reference/energyRt-deprecated.html">plot_trade_network()</a></code> curves the edges and scales
 them by capacity, which separates the links that are not borders on this
 particular layout.</p>
-<div class="sourceCode" id="cb51"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb52"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/energyRt-deprecated.html">plot_trade_map</a></span><span class="op">(</span><span class="va">repo_transmission</span>, map <span class="op">=</span> <span class="va">gs</span><span class="op">)</span></span></code></pre></div>
 <p><img src="topia-build_files/figure-html/trade-plot-map-1.png"><!-- --></p>
-<div class="sourceCode" id="cb52"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb53"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/energyRt-deprecated.html">plot_trade_map</a></span><span class="op">(</span><span class="va">repo_fuel_trade</span>, map <span class="op">=</span> <span class="va">gs</span>, comm <span class="op">=</span> <span class="st">"GAS"</span>, level <span class="op">=</span> <span class="st">"zone"</span><span class="op">)</span></span></code></pre></div>
 <p><img src="topia-build_files/figure-html/trade-plot-map-2.png"><!-- --></p>
-<div class="sourceCode" id="cb53"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb54"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/energyRt-deprecated.html">plot_trade_map</a></span><span class="op">(</span><span class="va">repo_fuel_trade</span>, map <span class="op">=</span> <span class="va">gs</span>, comm <span class="op">=</span> <span class="st">"COA"</span>, level <span class="op">=</span> <span class="st">"zone"</span><span class="op">)</span></span></code></pre></div>
 <p><img src="topia-build_files/figure-html/trade-plot-map-3.png"><!-- --></p>
-<div class="sourceCode" id="cb54"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb55"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/energyRt-deprecated.html">plot_trade_network</a></span><span class="op">(</span><span class="va">repo_transmission</span>, map <span class="op">=</span> <span class="va">gs</span><span class="op">)</span></span></code></pre></div>
 <p><img src="topia-build_files/figure-html/trade-plot-network-1.png"><!-- --></p>
 <p>The fuel corridors run zone to zone, so they are absent from a
 region-level drawing and need <code>level =</code> to appear at all:</p>
-<div class="sourceCode" id="cb55"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb56"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/energyRt-deprecated.html">plot_trade_network</a></span><span class="op">(</span><span class="va">repo_transmission</span>, map <span class="op">=</span> <span class="va">gs</span>, level <span class="op">=</span> <span class="st">"zone"</span><span class="op">)</span></span></code></pre></div>
 <p><img src="topia-build_files/figure-html/trade-plot-zone-1.png"><!-- --></p>
 <p>A single corridor draws on its own. <code>R10</code>-<code>R11</code>
 is the one worth looking at: both its endpoints carry the
 <code>HI</code> wind grade, so it is one of the three built out to 8 GW
 rather than 3.</p>
-<div class="sourceCode" id="cb56"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb57"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="fu"><a href="../reference/getObject.html">getObject</a></span><span class="op">(</span><span class="va">repo_transmission</span>, name <span class="op">=</span> <span class="st">"TBD_ELC_R10_R11"</span>, drop <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span>,</span>
 <span>         map <span class="op">=</span> <span class="va">gs</span><span class="op">)</span></span></code></pre></div>
 <p><img src="topia-build_files/figure-html/trade-plot-one-1.png"><!-- --></p>
@@ -3026,7 +3074,7 @@ three sections, and <code>repo_transmission</code> the electricity grid
 kept apart from <code>repo_fuel_trade</code> because the two sit at
 different geoframes and carry different units. Combining them gives the
 model’s repository:</p>
-<div class="sourceCode" id="cb57"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb58"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">repo</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/newRepository.html">newRepository</a></span><span class="op">(</span></span>
 <span>  name <span class="op">=</span> <span class="st">"topia"</span>,</span>
 <span>  <span class="va">repo_commodities</span>,</span>
@@ -3040,14 +3088,14 @@ model’s repository:</p>
 <span>  <span class="va">repo_demand</span></span>
 <span><span class="op">)</span></span>
 <span><span class="va">repo</span></span>
-<span><span class="co">#&gt; repository 'topia': 53 objects.</span></span></code></pre></div>
+<span><span class="co">#&gt; repository 'topia': 54 objects.</span></span></code></pre></div>
 </div>
 <div class="section level2">
 <h2 id="the-model">The model<a class="anchor" aria-label="anchor" href="#the-model"></a>
 </h2>
 <p><code>TOPIA</code> combines the repository with the region set,
 calendar, horizon, 5% discount rate, and spatial hierarchy.</p>
-<div class="sourceCode" id="cb58"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb59"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">TOPIA</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/newModel.html">newModel</a></span><span class="op">(</span></span>
 <span>  name <span class="op">=</span> <span class="st">"TOPIA"</span>,</span>
 <span>  currency <span class="op">=</span> <span class="st">"MUSD"</span>,</span>
@@ -3075,7 +3123,7 @@ calendar, horizon, 5% discount rate, and spatial hierarchy.</p>
 <p>Three optional scenario levers are defined but not added to the base
 repository: an emissions cap, a carbon tax, and early-retirement
 limits.</p>
-<div class="sourceCode" id="cb59"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb60"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">CO2_CAP</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/newConstraint.html">newConstraint</a></span><span class="op">(</span></span>
 <span>  name <span class="op">=</span> <span class="st">"CO2_CAP"</span>,</span>
 <span>  eq <span class="op">=</span> <span class="st">"&lt;="</span>,</span>
@@ -3101,7 +3149,7 @@ limits.</p>
 <span><span class="op">)</span></span></code></pre></div>
 <p><code>CT_CO2</code> raises the carbon price from 20 USD/t in 2025 to
 80 USD/t in 2050.</p>
-<div class="sourceCode" id="cb60"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb61"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">EARLY_RET</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/newConstraint.html">newConstraint</a></span><span class="op">(</span></span>
 <span>  name <span class="op">=</span> <span class="st">"EARLY_RET"</span>,</span>
 <span>  eq <span class="op">=</span> <span class="st">"&lt;="</span>,</span>
@@ -3129,7 +3177,7 @@ so each ceiling applies to the country’s whole fleet rather than to each
 region – unlike <code>CO2_CAP</code> above, whose <code>rhs</code> is
 multiplied by <code>length(regions)</code> to build a national budget
 out of a per-region figure.</p>
-<div class="sourceCode" id="cb61"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb62"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">GREEN_H2</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/newConstraint.html">newConstraint</a></span><span class="op">(</span></span>
 <span>  name <span class="op">=</span> <span class="st">"GREEN_H2"</span>,</span>
 <span>  desc <span class="op">=</span> <span class="st">"Electrolysis capped by renewable generation in the same hour"</span>,</span>
@@ -3146,7 +3194,7 @@ out of a per-region figure.</p>
 <span>  <span class="op">)</span>,</span>
 <span>  term2 <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span></span>
 <span>    variable <span class="op">=</span> <span class="st">"vTechOut"</span>,</span>
-<span>    for.sum <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>tech <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"ESOL"</span>, <span class="st">"EWIN"</span>, <span class="st">"EHYD"</span><span class="op">)</span>, comm <span class="op">=</span> <span class="st">"ELC"</span><span class="op">)</span>,</span>
+<span>    for.sum <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>tech <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"ESOL"</span>, <span class="st">"EWIN"</span>, <span class="st">"EHYD"</span>, <span class="st">"EGEO"</span><span class="op">)</span>, comm <span class="op">=</span> <span class="st">"ELC"</span><span class="op">)</span>,</span>
 <span>    mult <span class="op">=</span> <span class="op">-</span><span class="fl">1</span></span>
 <span>  <span class="op">)</span>,</span>
 <span>  rhs <span class="op">=</span> <span class="fl">0</span>,</span>
@@ -3154,7 +3202,11 @@ out of a per-region figure.</p>
 <span><span class="op">)</span></span></code></pre></div>
 <p><code>GREEN_H2</code> requires the electrolyser’s electricity draw to
 stay within renewable generation in the same region and the same
-timeslice. It is an <em>hourly matching</em> rule, of the kind used to
+timeslice. The renewable set is <code>ESOL</code>, <code>EWIN</code>,
+<code>EHYD</code> and <code>EGEO</code>: geothermal counts, and being
+must-run it contributes the same amount in every hour, so on the island
+it raises the floor under which electrolysis is allowed rather than the
+peak. It is an <em>hourly matching</em> rule, of the kind used to
 certify renewable hydrogen, rather than a physical separation: the same
 renewable MWh may back both grid demand and electrolysis, because the
 model balances one pooled electricity commodity and cannot trace

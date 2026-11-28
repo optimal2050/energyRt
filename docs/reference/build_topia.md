@@ -18,6 +18,9 @@ build_topia(
   techs = NULL,
   modules = NULL,
   clusters = TRUE,
+  max_vintages = NULL,
+  storage_duration = NULL,
+  storage_inp2out = NULL,
   demand = NULL,
   weather = NULL,
   levers = TRUE,
@@ -79,7 +82,42 @@ build_topia(
 
 - clusters:
 
-  not built yet.
+  `TRUE` (the default) keeps the measured grades as shipped. `FALSE`
+  collapses every weather-driven cluster to one member per resource and
+  region – the wind grades and the solar types – merging each column by
+  its declared space rule, so the region keeps all its land and its
+  series becomes the resource-weighted average of the grades it
+  replaces. The fuel supply tiers are NOT touched: they are a cost curve
+  rather than a resource class. A cluster count per family is not built
+  yet.
+
+- max_vintages:
+
+  a ceiling on the number of vintages each vintaged process keeps: one
+  whole number, or a list keyed by process with an optional `"all"`
+  entry (`list(EWIN = 2, all = 1)`), the key shape
+  [`aggregate_model_regions()`](https://energyRt.org/reference/aggregate_model_regions.md)'s
+  `max_clusters` uses. `NULL`, the default, keeps every vintage as
+  shipped. The ordered vintages are split into that many contiguous
+  blocks and merged within each, by the declared space recast rule of
+  every column – capacities add up, costs and efficiencies average by
+  capacity – so a cap changes the model's numbers and not only its size.
+  `1` leaves one un-vintaged member per process, which is where the
+  saving is: the hourly variables are indexed on a cohort's operating
+  span, so every live vintage carries its own activity per region, year
+  and timeslice.
+
+- storage_duration, storage_inp2out:
+
+  the two ratios that decide a store's shape: energy per unit of
+  discharge power, and charger size per unit of discharge power. `NULL`
+  (the default) keeps what the model declares – the shipped stores pin
+  `duration` and run symmetric. A number pins the ratio (`.fx`), two
+  numbers give it a range for the model to choose within, and `"free"`
+  unpins it. Each takes a list keyed by storage with an optional `"all"`
+  entry. `"free"` writes an open range rather than clearing the slot: an
+  empty slot falls back to the parameter default of `[1, 1]`, which pins
+  the ratio instead of freeing it.
 
 - weather, demand:
 

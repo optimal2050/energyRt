@@ -17,7 +17,7 @@ autoplot(repository, type = "windows") dispatch here.'><meta property="og:image"
 
     <a class="navbar-brand me-2" href="../index.html">energyRt</a>
 
-    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Unreleased version">0.91.5.9010</small>
+    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Unreleased version">0.91.5.9015</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -90,10 +90,24 @@ tail, <code>end + olife</code>). Faceted by region when the windows differ regio
     <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">plot_process_windows</span><span class="op">(</span><span class="va">object</span>, region <span class="op">=</span> <span class="cn">NULL</span>, horizon <span class="op">=</span> <span class="cn">NULL</span><span class="op">)</span></span>
 <span></span>
 <span><span class="co"># S3 method for class 'model'</span></span>
-<span><span class="fu">autoplot</span><span class="op">(</span><span class="va">object</span>, type <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"windows"</span><span class="op">)</span>, <span class="va">...</span><span class="op">)</span></span>
+<span><span class="fu">autoplot</span><span class="op">(</span></span>
+<span>  <span class="va">object</span>,</span>
+<span>  type <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"windows"</span>, <span class="st">"objects"</span><span class="op">)</span>,</span>
+<span>  class <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  comm <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  by <span class="op">=</span> <span class="st">"process"</span>,</span>
+<span>  <span class="va">...</span></span>
+<span><span class="op">)</span></span>
 <span></span>
 <span><span class="co"># S3 method for class 'repository'</span></span>
-<span><span class="fu">autoplot</span><span class="op">(</span><span class="va">object</span>, type <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"windows"</span><span class="op">)</span>, <span class="va">...</span><span class="op">)</span></span></code></pre></div>
+<span><span class="fu">autoplot</span><span class="op">(</span></span>
+<span>  <span class="va">object</span>,</span>
+<span>  type <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"windows"</span>, <span class="st">"objects"</span><span class="op">)</span>,</span>
+<span>  class <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  comm <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  by <span class="op">=</span> <span class="st">"process"</span>,</span>
+<span>  <span class="va">...</span></span>
+<span><span class="op">)</span></span></code></pre></div>
     </div>
 
     <div class="section level2">
@@ -114,11 +128,21 @@ config automatically (optional for a repository).</p></dd>
 
 
 <dt id="arg-type">type<a class="anchor" aria-label="anchor" href="#arg-type"></a></dt>
-<dd><p>only <code>"windows"</code> currently.</p></dd>
+<dd><p><code>"windows"</code> for the investment and operating windows,
+<code>"objects"</code> for the declared objects over years
+(<code><a href="plot_object_collection.html">plot_object_collection()</a></code>). Passing <code>class</code>, <code>comm</code> or <code>by</code> selects
+<code>"objects"</code>.</p></dd>
+
+
+<dt id="arg-class-comm-by">class, comm, by<a class="anchor" aria-label="anchor" href="#arg-class-comm-by"></a></dt>
+<dd><p>passed on to <code><a href="plot_object_collection.html">plot_object_collection()</a></code>: which object
+classes to keep, which commodities they must reference, and the column
+carrying the series key.</p></dd>
 
 
 <dt id="arg--">...<a class="anchor" aria-label="anchor" href="#arg--"></a></dt>
-<dd><p>passed on to <code>plot_process_windows()</code>.</p></dd>
+<dd><p>passed on to <code>plot_process_windows()</code> or
+<code><a href="plot_object_collection.html">plot_object_collection()</a></code>.</p></dd>
 
 </dl></div>
     <div class="section level2">

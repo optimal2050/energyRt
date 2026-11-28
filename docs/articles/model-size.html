@@ -26,7 +26,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">energyRt</a>
 
-    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Unreleased version">0.91.5.9010</small>
+    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Unreleased version">0.91.5.9015</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -349,16 +349,16 @@ approximation.</li>
 measurement rather than a decision.</li>
 <li>
 <strong>Driven by</strong> <code>newHorizon(base_year = )</code>,
-<code>interpolate_model(segment = )</code> and
+<code>interpolate_model(horizon_segment =)</code> and
 <code>interpolate_model(base_year_scenario = )</code>.</li>
 </ul>
 <div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="co"># the horizon `mod` already carries: 2025 given, then 2030/2040/2050 decided</span></span>
 <span><span class="fu"><a href="../reference/newHorizon.html">newHorizon</a></span><span class="op">(</span>period <span class="op">=</span> <span class="fl">2025</span><span class="op">:</span><span class="fl">2055</span>, intervals <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">1</span>, <span class="fl">10</span>, <span class="fl">10</span>, <span class="fl">10</span><span class="op">)</span>, base_year <span class="op">=</span> <span class="fl">2025</span><span class="op">)</span></span>
 <span></span>
-<span><span class="va">scen_BY</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/interpolate_model.html">interpolate_model</a></span><span class="op">(</span><span class="va">mod</span>, name <span class="op">=</span> <span class="st">"BY"</span>, segment <span class="op">=</span> <span class="st">"base_year"</span><span class="op">)</span></span>
+<span><span class="va">scen_BY</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/interpolate_model.html">interpolate_model</a></span><span class="op">(</span><span class="va">mod</span>, name <span class="op">=</span> <span class="st">"BY"</span>, horizon_segment <span class="op">=</span><span class="st">"base_year"</span><span class="op">)</span></span>
 <span><span class="va">scen_BY</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/solve_model.html">solve_scenario</a></span><span class="op">(</span><span class="va">scen_BY</span>, solver <span class="op">=</span> <span class="va">solver_options</span><span class="op">$</span><span class="va">glpk</span><span class="op">)</span></span>
-<span><span class="va">prj</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/interpolate_model.html">interpolate_model</a></span><span class="op">(</span><span class="va">mod</span>, name <span class="op">=</span> <span class="st">"PROJECTION"</span>, base_year_scenario <span class="op">=</span> <span class="va">by</span><span class="op">)</span></span></code></pre></div>
+<span><span class="va">prj</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/interpolate_model.html">interpolate_model</a></span><span class="op">(</span><span class="va">mod</span>, name <span class="op">=</span> <span class="st">"PROJECTION"</span>, base_year_scenario <span class="op">=</span> <span class="va">scen_BY</span><span class="op">)</span></span></code></pre></div>
 <p>The split is made by slicing the interval table rather than by
 flagging a year inside it. Every derived set — the first and next
 milestone, the investment and stock windows, the stock path — reads
@@ -649,9 +649,8 @@ price.</li>
 <span></span>
 <span><span class="co"># What the guidance cost. Only measurable where the full problem is solvable</span></span>
 <span><span class="co"># both ways, which is how the method is validated before it is relied on.</span></span>
-<span><span class="va">scen_pf</span> <span class="op">&lt;-</span> <span class="va">mod</span> <span class="op">|&gt;</span></span>
-<span>  <span class="fu"><a href="../reference/interpolate_model.html">interpolate_model</a></span><span class="op">(</span>name <span class="op">=</span> <span class="st">"PF"</span><span class="op">)</span> <span class="op">|&gt;</span></span>
-<span>  <span class="fu"><a href="../reference/solve_model.html">solve_scenario</a></span><span class="op">(</span>solver <span class="op">=</span> <span class="va">solver_options</span><span class="op">$</span><span class="va">glpk</span><span class="op">)</span></span>
+<span><span class="va">scen_pf</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/interpolate_model.html">interpolate_model</a></span><span class="op">(</span><span class="va">mod</span>, name <span class="op">=</span> <span class="st">"PF"</span><span class="op">)</span></span>
+<span><span class="va">scen_pf</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/solve_model.html">solve_scenario</a></span><span class="op">(</span><span class="va">scen_pf</span>, solver <span class="op">=</span> <span class="va">solver_options</span><span class="op">$</span><span class="va">glpk</span><span class="op">)</span></span>
 <span></span>
 <span><span class="fu"><a href="../reference/guided_gap.html">guided_gap</a></span><span class="op">(</span><span class="va">gdd</span>, pf <span class="op">=</span> <span class="va">scen_pf</span><span class="op">)</span></span></code></pre></div>
 <p>What distinguishes this from sequential solving is that every

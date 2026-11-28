@@ -7,7 +7,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">energyRt</a>
 
-    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Unreleased version">0.91.5.9010</small>
+    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Unreleased version">0.91.5.9015</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -82,7 +82,8 @@
 <span>  overwrite <span class="op">=</span> <span class="cn">TRUE</span>,</span>
 <span>  clean_start <span class="op">=</span> <span class="cn">FALSE</span>,</span>
 <span>  write_log <span class="op">=</span> <span class="cn">TRUE</span>,</span>
-<span>  verbose <span class="op">=</span> <span class="fu"><a href="isVerbose.html">isVerbose</a></span><span class="op">(</span><span class="op">)</span></span>
+<span>  verbose <span class="op">=</span> <span class="fu"><a href="isVerbose.html">isVerbose</a></span><span class="op">(</span><span class="op">)</span>,</span>
+<span>  thin <span class="op">=</span> <span class="cn">FALSE</span></span>
 <span><span class="op">)</span></span></code></pre></div>
     </div>
 
@@ -146,18 +147,27 @@ and the datasets in (a self-contained folder). An explicit
 <dt id="arg-verbose">verbose<a class="anchor" aria-label="anchor" href="#arg-verbose"></a></dt>
 <dd><p>logical. Print messages.</p></dd>
 
+
+<dt id="arg-thin">thin<a class="anchor" aria-label="anchor" href="#arg-thin"></a></dt>
+<dd><p>logical. <code>TRUE</code> returns the scenario with the tables it wrote
+emptied, which is what <code><a href="to_disk.html">to_disk()</a></code> does.</p></dd>
+
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
-    <p>scenario object with most of the slots saved on disk.</p>
+    <p>the scenario, invisibly.</p>
     </div>
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
-    <p>This is the only writer of a run's <code>modOut/</code> store: <code><a href="read.html">read_solution()</a></code> leaves
-the solution in memory, and without a save it does not survive the session.
-The store is written for the ACTIVE run — whichever <code>@misc$run</code> names — so
-saving while one run is active does not persist another's solution.
-<code><a href="import_solution.html">import_solution()</a></code> does the read and the save in one call.</p>
+    <p>Saving writes a copy and does not change where the scenario keeps its
+tables: one held in memory comes back in memory, one on disk stays on
+disk. <code><a href="to_disk.html">to_disk()</a></code> and <code><a href="to_disk.html">to_memory()</a></code> move a scenario between the two.</p>
+<p>For a scenario held in memory this is the only writer of a run's <code>modOut/</code>
+store: without a save its solution does not survive the session. The store
+is written for the ACTIVE run — whichever <code>@misc$run</code> names — so saving
+while one run is active does not persist another's solution.
+<code><a href="import_solution.html">import_solution()</a></code> does the read and the save in one call. A scenario on
+disk is recorded by every stage, and saving it is a checkpoint.</p>
     </div>
 
     <div class="section level2">

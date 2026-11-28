@@ -7,11 +7,16 @@
   [`newModel()`](https://energyRt.org/reference/newModel.md),
   [`interpolate_model()`](https://energyRt.org/reference/interpolate_model.md).
 - Store and reopen:
+  [`create_project()`](https://energyRt.org/reference/accessors.md),
   [`open_project()`](https://energyRt.org/reference/accessors.md),
   [`save_model()`](https://energyRt.org/reference/model_store.md),
   [`save_scenario()`](https://energyRt.org/reference/save_scenario.md),
   [`load_model()`](https://energyRt.org/reference/model_store.md),
   [`load_scenario()`](https://energyRt.org/reference/load_scenario.md).
+- Memory and disk:
+  [`to_disk()`](https://energyRt.org/reference/to_disk.md),
+  [`to_memory()`](https://energyRt.org/reference/to_disk.md),
+  [`isInMemory()`](https://energyRt.org/reference/isInMemory.md).
 - Version and select runs:
   [`seal_model()`](https://energyRt.org/reference/seal.md),
   [`scenario_runs()`](https://energyRt.org/reference/scenario_runs.md),
@@ -50,17 +55,19 @@ starts where this chapter stops.
 library(energyRt)
 ```
 
-Everything lands under a throwaway project folder here; in a real
-project these are relative paths at the project root (the defaults are
-`scenarios/`, `models/`, `repositories/`, and `energyRt_registry.csv`).
+Everything lands under a throwaway project folder here.
+[`create_project()`](https://energyRt.org/reference/accessors.md) makes
+the folder with its stores (`scenarios/`, `models/`, `repositories/`,
+`datasets/`, `reports/`, `levcosts/`) and an empty registry
+(`energyRt_registry.csv`), and opens it; a later session opens the same
+folder with
+[`open_project()`](https://energyRt.org/reference/accessors.md).
 
 ``` r
 
 proj <- file.path(tempdir(), "sm-demo")
-set_scenarios_path(file.path(proj, "scenarios"))
-set_models_path(file.path(proj, "models"))
-set_repositories_path(file.path(proj, "repositories"))
-set_registry_file(file.path(proj, "energyRt_registry.csv"))
+unlink(proj, recursive = TRUE)
+create_project(proj)
 ```
 
 A small model to work with — one region, one technology, three years:
@@ -175,7 +182,7 @@ disk:
     scenarios/<name-model-calendar-horizon>/
     ├── scenario.yml        # manifest: model reference, calendar, horizon,
     │                       #   `default:` — the default run (edit it freely)
-    ├── scen.RData          # the thin S4 shell (all big data lives beside it)
+    ├── scen.rds            # the thin S4 shell (all big data lives beside it)
     ├── class · format · layout · logfile.csv
     ├── modInp/parameters/<param>/           # the (base) interpolated problem
     ├── modOut/variables/<var>/              # the scenario's own solution, once
@@ -227,36 +234,23 @@ without it, the label defaults to the solver directory name
 
 ``` r
 
-scen <- interpolate_model(mod, name = "BASE") |>
-  solve_scenario(solver = solver_options$glpk, echo = FALSE)
+scen <- interpolate_model(mod, name = "BASE")
+#> ℹ preparing the model: settings, regions, repositories✔ preparing the model: settings, regions, repositories (0.0s)
 #> ℹ checking declarations✔ checking declarations (0.0s)
 #> ℹ expanding vintage/cluster variants✔ expanding vintage/cluster variants (0.0s)
 #> ℹ materializing commodity clusters✔ materializing commodity clusters (0.0s)
 #> ℹ materializing weather clusters✔ materializing weather clusters (0.0s)
 #> ℹ materializing weather transforms✔ materializing weather transforms (0.2s)
-#> ℹ collecting sets: object names✔ collecting sets: object names (0.0s)
-#> ℹ collecting sets: process classes✔ collecting sets: process classes (0.0s)
-#> ℹ collecting sets: timeframes
-#> ✔ collecting sets: timeframes (0.0s)
-#> ℹ collecting sets: process inputs/outputs
-#> ✔ collecting sets: process inputs/outputs (0.0s)
-#> ℹ collecting sets: membership comm sets
-#> ✔ collecting sets: membership comm sets (0.0s)
-#> ℹ collecting sets: process regions✔ collecting sets: process regions (0.0s)
-#> ℹ building maps: membership + closure
-#> ✔ building maps: membership + closure (0.1s)
-#> ℹ collecting sets: invest/stock windows✔ collecting sets: invest/stock windows (0.1s)
+#> ℹ building maps: membership + closure✔ building maps: membership + closure (0.1s)
 #> ℹ settings parameters (discount, period length, timeslice share)✔ settings parameters (discount, period length, timeslice share) (0.1s)
-#> ℹ building maps: calendar + lifespan
-#> ✔ building maps: calendar + lifespan (0.2s)
-#> ℹ interpolating parameters over milestone years✔ interpolating parameters over milestone years (0.2s)
+#> ℹ building maps: calendar + lifespan✔ building maps: calendar + lifespan (0.1s)
+#> ℹ interpolating parameters over milestone years✔ interpolating parameters over milestone years (0.1s)
 #> ℹ calendar-filter: restricting parameters to declared timeslices✔ calendar-filter: restricting parameters to declared timeslices (0.0s)
 #> ℹ computing equivalent annual costs (EAC)✔ computing equivalent annual costs (EAC) (0.0s)
 #> ℹ building maps: value✔ building maps: value (0.0s)
-#> ℹ building maps: filter
-#> ✔ building maps: filter (0.2s)
-#> ℹ building maps: constraint✔ building maps: constraint (0.1s)
-#> ℹ prune: dropping flagged default-valued rows✔ prune: dropping flagged default-valued rows (0.1s)
+#> ℹ building maps: filter✔ building maps: filter (0.1s)
+#> ℹ building maps: constraint✔ building maps: constraint (0.0s)
+#> ℹ prune: dropping flagged default-valued rows✔ prune: dropping flagged default-valued rows (0.0s)
 #> ℹ building maps: cost aggregation✔ building maps: cost aggregation (0.0s)
 #> ℹ computing model-size summary✔ computing model-size summary (0.1s)
 #> model_size: BASE
@@ -279,8 +273,9 @@ scen <- interpolate_model(mod, name = "BASE") |>
 #>     cardYear           1
 #>     pTechCap2act       1
 #>     pTechOlife         1
-scen <- solve_scenario(scen, solver = solver_options$glpk, echo = FALSE,
-                   force = TRUE, run = "glpk-alt")
+scen <- solve_scenario(scen, solver = solver_options$glpk, verbose = FALSE)
+scen <- solve_scenario(scen, solver = solver_options$glpk, verbose = FALSE,
+                       force = TRUE, run = "glpk-alt")
 scenario_runs(scen)[, c("run", "status", "solver_name", "objective", "active")]
 #> # A tibble: 2 × 5
 #>   run      status solver_name objective active
@@ -313,6 +308,43 @@ functions you can override with
 parsed back out of a folder name: scenarios and store entries are found
 by the name recorded in their manifests and the registry. The run *tree*
 (`runs/<variant>/<solve>/`) is structural and not overridable.
+
+### In memory and on disk
+
+The folder above exists in two situations. A scenario held **in memory**
+keeps every table in the R object, and the folder appears only when
+[`save_scenario()`](https://energyRt.org/reference/save_scenario.md)
+writes a copy; the object that comes back is the one that was given,
+still in memory. A scenario held **on disk** keeps its large tables in
+the folder and pointers in the object; interpolation writes the tables
+as it builds them and records the scenario, and each later stage (write,
+solve, read) updates the record of the run it produced, so the folder
+can be loaded after any of them. A stage does not read the parameter
+tables back to record itself, and the model’s own large tables sit in
+`model/` beside the scenario file rather than in it.
+
+The mode is chosen at `interpolate_model(ondisk = )`, whose default is
+the project’s setting (`open_project(ondisk = )`, `"auto"` unless
+changed), and it stays with the scenario.
+[`to_disk()`](https://energyRt.org/reference/to_disk.md) and
+[`to_memory()`](https://energyRt.org/reference/to_disk.md) are the two
+moves; a scenario returned by
+[`load_scenario()`](https://energyRt.org/reference/load_scenario.md)
+holds pointers, and
+[`to_memory()`](https://energyRt.org/reference/to_disk.md) reads its
+tables into the session.
+
+``` r
+
+isInMemory(scen)
+#> [1] TRUE
+on_disk <- to_disk(scen, verbose = FALSE)
+isInMemory(on_disk)
+#> [1] FALSE
+in_memory <- to_memory(on_disk, verbose = FALSE)
+isInMemory(in_memory)
+#> [1] TRUE
+```
 
 ## Models, repositories and datasets: versions and references
 
@@ -352,7 +384,7 @@ list_versions("SM", type = "model")
 #> # A tibble: 1 × 7
 #>   status  name  type  version  sealed_at            refs size_mb
 #>   <chr>   <chr> <chr> <chr>    <dttm>              <int>   <dbl>
-#> 1 current SM    model 9ed078aa 2026-11-23 02:02:39     0       0
+#> 1 current SM    model 9ed078aa 2026-11-28 22:30:03     0       0
 ```
 
 **Only sealed versions are referenced.** A scenario records the model it
@@ -432,7 +464,7 @@ interpolated REF instead of from scratch:
 fee <- newCosts("FEE", variable = "vTechAct", mult = 2,
                 subset = list(tech = "TECH"))
 scen_fee <- interpolate_model(mod, fee, name = "FEE", base = scen)
-#> ℹ base 'BASE': adding 0 levies, 1 constraint(s) / cost term(s)
+#> ℹ base 'BASE': adding 0 levies, 1 constraint(s) / cost term(s)✔ base 'BASE': adding 0 levies, 1 constraint(s) / cost term(s) (0.0s)
 ```
 
 What is reused depends on what is added:
@@ -452,37 +484,25 @@ confirms:
 ``` r
 
 full <- interpolate_model(mod, fee, name = "FEE_FULL")
+#> ℹ preparing the model: settings, regions, repositories✔ preparing the model: settings, regions, repositories (0.0s)
 #> ℹ checking declarations✔ checking declarations (0.0s)
 #> ℹ expanding vintage/cluster variants✔ expanding vintage/cluster variants (0.0s)
 #> ℹ materializing commodity clusters✔ materializing commodity clusters (0.0s)
 #> ℹ materializing weather clusters✔ materializing weather clusters (0.0s)
-#> ℹ materializing weather transforms✔ materializing weather transforms (0.4s)
-#> ℹ collecting sets: object names✔ collecting sets: object names (0.2s)
-#> ℹ collecting sets: process classes✔ collecting sets: process classes (0.0s)
-#> ℹ collecting sets: timeframes
-#> ✔ collecting sets: timeframes (0.0s)
-#> ℹ collecting sets: process inputs/outputs
-#> ✔ collecting sets: process inputs/outputs (0.0s)
-#> ℹ collecting sets: membership comm sets
-#> ✔ collecting sets: membership comm sets (0.0s)
-#> ℹ collecting sets: process regions✔ collecting sets: process regions (0.0s)
-#> ℹ building maps: membership + closure
-#> ✔ building maps: membership + closure (0.1s)
-#> ℹ collecting sets: invest/stock windows✔ collecting sets: invest/stock windows (0.1s)
+#> ℹ materializing weather transforms✔ materializing weather transforms (0.2s)
+#> ℹ building maps: membership + closure✔ building maps: membership + closure (0.0s)
 #> ℹ settings parameters (discount, period length, timeslice share)✔ settings parameters (discount, period length, timeslice share) (0.1s)
-#> ℹ building maps: calendar + lifespan
-#> ✔ building maps: calendar + lifespan (0.2s)
+#> ℹ building maps: calendar + lifespan✔ building maps: calendar + lifespan (0.1s)
 #> ℹ interpolating parameters over milestone years✔ interpolating parameters over milestone years (0.1s)
 #> ℹ calendar-filter: restricting parameters to declared timeslices✔ calendar-filter: restricting parameters to declared timeslices (0.0s)
 #> ℹ computing equivalent annual costs (EAC)✔ computing equivalent annual costs (EAC) (0.0s)
 #> ℹ building maps: value✔ building maps: value (0.0s)
-#> ℹ building maps: filter
-#> ✔ building maps: filter (0.2s)
-#> ℹ building maps: constraint✔ building maps: constraint (0.1s)
+#> ℹ building maps: filter✔ building maps: filter (0.1s)
+#> ℹ building maps: constraint✔ building maps: constraint (0.0s)
 #> ℹ compiling 1 user constraint(s) / cost term(s)✔ compiling 1 user constraint(s) / cost term(s) (0.0s)
-#> ℹ prune: dropping flagged default-valued rows✔ prune: dropping flagged default-valued rows (0.1s)
+#> ℹ prune: dropping flagged default-valued rows✔ prune: dropping flagged default-valued rows (0.0s)
 #> ℹ building maps: cost aggregation✔ building maps: cost aggregation (0.0s)
-#> ℹ computing model-size summary✔ computing model-size summary (0.1s)
+#> ℹ computing model-size summary✔ computing model-size summary (0.0s)
 #> model_size: FEE_FULL
 #>   parameters : 203 value, 361 maps, 16 sets
 #>   param rows : 95
@@ -591,38 +611,25 @@ solves inside.
 ``` r
 
 scen_low <- interpolate_model(make_mod(c(50, 50, 50)), name = "BASE",
-                              overwrite = TRUE) |>
-  solve_scenario(solver = solver_options$glpk, echo = FALSE, variant = "low")
+                              overwrite = TRUE)
+#> ℹ preparing the model: settings, regions, repositories✔ preparing the model: settings, regions, repositories (0.0s)
 #> ℹ checking declarations✔ checking declarations (0.0s)
 #> ℹ expanding vintage/cluster variants✔ expanding vintage/cluster variants (0.0s)
 #> ℹ materializing commodity clusters✔ materializing commodity clusters (0.0s)
 #> ℹ materializing weather clusters✔ materializing weather clusters (0.0s)
-#> ℹ materializing weather transforms✔ materializing weather transforms (0.4s)
-#> ℹ collecting sets: object names✔ collecting sets: object names (0.0s)
-#> ℹ collecting sets: process classes✔ collecting sets: process classes (0.0s)
-#> ℹ collecting sets: timeframes
-#> ✔ collecting sets: timeframes (0.0s)
-#> ℹ collecting sets: process inputs/outputs
-#> ✔ collecting sets: process inputs/outputs (0.0s)
-#> ℹ collecting sets: membership comm sets
-#> ✔ collecting sets: membership comm sets (0.0s)
-#> ℹ collecting sets: process regions✔ collecting sets: process regions (0.0s)
-#> ℹ building maps: membership + closure
-#> ✔ building maps: membership + closure (0.1s)
-#> ℹ collecting sets: invest/stock windows✔ collecting sets: invest/stock windows (0.1s)
+#> ℹ materializing weather transforms✔ materializing weather transforms (0.2s)
+#> ℹ building maps: membership + closure✔ building maps: membership + closure (0.0s)
 #> ℹ settings parameters (discount, period length, timeslice share)✔ settings parameters (discount, period length, timeslice share) (0.1s)
-#> ℹ building maps: calendar + lifespan
-#> ✔ building maps: calendar + lifespan (0.2s)
-#> ℹ interpolating parameters over milestone years✔ interpolating parameters over milestone years (0.2s)
+#> ℹ building maps: calendar + lifespan✔ building maps: calendar + lifespan (0.1s)
+#> ℹ interpolating parameters over milestone years✔ interpolating parameters over milestone years (0.1s)
 #> ℹ calendar-filter: restricting parameters to declared timeslices✔ calendar-filter: restricting parameters to declared timeslices (0.0s)
 #> ℹ computing equivalent annual costs (EAC)✔ computing equivalent annual costs (EAC) (0.0s)
 #> ℹ building maps: value✔ building maps: value (0.0s)
-#> ℹ building maps: filter
-#> ✔ building maps: filter (0.1s)
-#> ℹ building maps: constraint✔ building maps: constraint (0.1s)
-#> ℹ prune: dropping flagged default-valued rows✔ prune: dropping flagged default-valued rows (0.1s)
+#> ℹ building maps: filter✔ building maps: filter (0.1s)
+#> ℹ building maps: constraint✔ building maps: constraint (0.0s)
+#> ℹ prune: dropping flagged default-valued rows✔ prune: dropping flagged default-valued rows (0.0s)
 #> ℹ building maps: cost aggregation✔ building maps: cost aggregation (0.0s)
-#> ℹ computing model-size summary✔ computing model-size summary (0.1s)
+#> ℹ computing model-size summary✔ computing model-size summary (0.0s)
 #> model_size: BASE
 #>   parameters : 203 value, 360 maps, 16 sets
 #>   param rows : 95
@@ -643,6 +650,8 @@ scen_low <- interpolate_model(make_mod(c(50, 50, 50)), name = "BASE",
 #>     cardYear           1
 #>     pTechCap2act       1
 #>     pTechOlife         1
+scen_low <- solve_scenario(scen_low, solver = solver_options$glpk,
+                           verbose = FALSE, variant = "low")
 scen_low <- save_scenario(scen_low, verbose = FALSE)
 scenario_runs(scen_low)[, c("run", "variant", "modinp", "objective")]
 #> # A tibble: 3 × 4
@@ -796,7 +805,7 @@ for region subsets, and for a one-region continental aggregation:
     │       └── <hash>/                      the sealed version scenarios reference
     ├── scenarios/
     │   ├── BASE-TOPIA-d365_h24/             {scenario}-{model}-{calendar}
-    │   │   ├── scenario.yml · scen.RData     manifest · identity + BASE problem
+    │   │   ├── scenario.yml · scen.rds    manifest · identity + BASE problem
     │   │   ├── modInp/                       base problem's parameters
     │   │   └── runs/
     │   │       ├── julia_highs/              base-problem solve, full year
@@ -929,7 +938,11 @@ paths:
 ``` r
 
 ## anchor a session on a project (registry + all store roots + tiers)
-open_project("path/to/project")
+create_project("path/to/project")      # a new project: folders + registry
+open_project("path/to/project")        # an existing one
+
+## where a scenario keeps its tables
+to_disk(scen);  to_memory(scen);  isInMemory(scen)
 get_scenarios_path(); get_models_path(); get_repositories_path()
 get_datasets_path(); get_reports_path(); get_levcost_cache_path()
 

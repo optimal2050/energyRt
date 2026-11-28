@@ -10,23 +10,50 @@ print(x, ...)
 
 print(x, ...)
 
-# S3 method for class 'demand'
-print(x, ...)
-
 # S3 method for class 'model'
 print(x, ...)
 
 # S3 method for class 'scenario'
 print(x, ...)
 
-# S3 method for class 'supply'
+# S3 method for class 'config'
 print(x, ...)
 
 # S3 method for class 'technology'
-print(x, ...)
+print(x, n = .print_rows_default(), topn = .print_topn_default(), ...)
 
-# S3 method for class 'config'
-print(x, ...)
+# S3 method for class 'storage'
+print(x, n = .print_rows_default(), topn = .print_topn_default(), ...)
+
+# S3 method for class 'supply'
+print(x, n = .print_rows_default(), topn = .print_topn_default(), ...)
+
+# S3 method for class 'demand'
+print(x, n = .print_rows_default(), topn = .print_topn_default(), ...)
+
+# S3 method for class 'import'
+print(x, n = .print_rows_default(), topn = .print_topn_default(), ...)
+
+# S3 method for class 'export'
+print(x, n = .print_rows_default(), topn = .print_topn_default(), ...)
+
+# S3 method for class 'trade'
+print(x, n = .print_rows_default(), topn = .print_topn_default(), ...)
+
+# S3 method for class 'weather'
+print(x, n = .print_rows_default(), topn = .print_topn_default(), ...)
+
+# S3 method for class 'tax'
+print(x, n = .print_rows_default(), topn = .print_topn_default(), ...)
+
+# S3 method for class 'subsidy'
+print(x, n = .print_rows_default(), topn = .print_topn_default(), ...)
+
+# S3 method for class 'costs'
+print(x, n = .print_rows_default(), topn = .print_topn_default(), ...)
+
+# S3 method for class 'horizon'
+print(x, n = .print_rows_default(), topn = .print_topn_default(), ...)
 ```
 
 ## Arguments
@@ -54,44 +81,28 @@ tech <- newTechnology(
   cap2act = 8760
 )
 print(tech)
-#> Name:  ECOAL 
-#> desc:  Coal power plant 
-#> cap2act:  8760 
+#> <technology> ECOAL -- Coal power plant
+#>   cap2act 8760
 #> 
-#>  input 
-#>   comm  unit group combustion
-#> 1  COA MMBtu  <NA>         NA
+#> input  [1 x 2, 2 empty columns hidden]
+#>    comm  unit
+#> 1:  COA MMBtu
 #> 
+#> output  [1 x 2, 1 empty column hidden]
+#>    comm unit
+#> 1:  ELC  MWh
 #> 
-#>  output 
-#>   comm unit group
-#> 1  ELC  MWh  <NA>
+#> ceff  [1 x 2, 14 empty columns hidden]
+#>    comm cinp2use
+#> 1:  COA      0.4
 #> 
+#> invcost  [1 x 1, 8 empty columns hidden]
+#>    invcost
+#> 1:    2000
 #> 
-#>  ceff 
-#>   vintage cluster region year timeslice comm cinp2use use2cact cact2cout
-#> 1    <NA>    <NA>   <NA>   NA      <NA>  COA      0.4       NA        NA
-#>   cinp2ginp grp.share.lo grp.share.up grp.share.fx afc.lo afc.up afc.fx
-#> 1        NA           NA           NA           NA     NA     NA     NA
-#> 
-#> 
-#>  invcost 
-#>   vintage cluster region year invcost wacc payback eac retcost
-#> 1    <NA>    <NA>   <NA>   NA    2000   NA      NA  NA      NA
-#> 
-#> 
-#>  vintage 
-#>   vintage region cluster start end olife
-#> 1    <NA>   <NA>    <NA>    NA  NA    30
-#> 
-#> 
-#>  defVal 
-#> data frame with 0 columns and 1 row
-#> 
-#> 
-#>  interpolation 
-#> data frame with 0 columns and 1 row
-#> 
+#> vintage  [1 x 1, 5 empty columns hidden]
+#>    olife
+#> 1:    30
 
 # a model lists its data, calendar, regions and horizon
 topia_elc <- topia$modules$electricity

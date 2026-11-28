@@ -26,7 +26,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">energyRt</a>
 
-    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Unreleased version">0.91.5.9010</small>
+    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Unreleased version">0.91.5.9015</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -116,6 +116,12 @@ and the equivalent arguments on storage and trade constructors.</li>
 <code><a href="../reference/getData.html">getData()</a></code>, <code><a href="../reference/levcost.html">levcost()</a></code>.</li>
 </ul>
 </div>
+<p>The examples keep their scenarios and runs in a throwaway
+project.</p>
+<div class="sourceCode" id="cb1"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">variants_project</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/file.path.html" class="external-link">file.path</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/tempfile.html" class="external-link">tempdir</a></span><span class="op">(</span><span class="op">)</span>, <span class="st">"variants"</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/unlink.html" class="external-link">unlink</a></span><span class="op">(</span><span class="va">variants_project</span>, recursive <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span>
+<span><span class="fu"><a href="../reference/accessors.html">create_project</a></span><span class="op">(</span><span class="va">variants_project</span><span class="op">)</span></span></code></pre></div>
 <div class="section level2">
 <h2 id="one-object-many-processes">One object, many processes<a class="anchor" aria-label="anchor" href="#one-object-many-processes"></a>
 </h2>
@@ -170,7 +176,7 @@ ECOA + vintage 2030 + cluster CCS    -&gt; ECOA_VIN2030_CLCCS</code></pre>
 <p>The prefixes are model-wide settings (<code>_VIN</code> and
 <code>_CL</code> by default), since they become solver set-member
 names:</p>
-<div class="sourceCode" id="cb2"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">mod</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/newModel.html">newModel</a></span><span class="op">(</span>name <span class="op">=</span> <span class="st">"m"</span>, variant_prefix <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>cluster <span class="op">=</span> <span class="st">"_T"</span><span class="op">)</span><span class="op">)</span>  <span class="co"># EWIN_T01</span></span></code></pre></div>
 <p><strong>Cluster labels are zero-padded ordinals</strong>
 (<code>"01"</code>, <code>"02"</code>, …) for resource tiers. Two
@@ -185,7 +191,7 @@ written out in full rather than wrapped in a helper, so each one stands
 alone. Each carries a deliberately expensive <code><a href="../reference/newImport.html">newImport()</a></code> as
 a backstop: it is never used in the solutions shown, and it is there so
 the examples stay feasible if you change a bound while reading.</p>
-<div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">cal</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/newCalendar.html">newCalendar</a></span><span class="op">(</span></span>
 <span>  timetable <span class="op">=</span> <span class="fu"><a href="../reference/calendar.html">make_timetable</a></span><span class="op">(</span></span>
 <span>    struct <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>ANNUAL <span class="op">=</span> <span class="st">"ANNUAL"</span>, SEASON <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"WIN"</span>, <span class="st">"SUM"</span><span class="op">)</span><span class="op">)</span><span class="op">)</span>,</span>
@@ -199,7 +205,7 @@ and the other slots carry a <code>vintage</code> column saying which
 member a row belongs to. Here the 2035 vintage is cheaper to build
 <em>and</em> more efficient – the ordinary case for any technology still
 on a learning curve:</p>
-<div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">PP</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/technology.html">newTechnology</a></span><span class="op">(</span></span>
 <span>  name <span class="op">=</span> <span class="st">"PP"</span>,</span>
 <span>  desc <span class="op">=</span> <span class="st">"Gas plant, two build vintages"</span>,</span>
@@ -225,14 +231,14 @@ on a learning curve:</p>
 <span><span class="op">)</span></span></code></pre></div>
 <p><code><a href="../reference/draw.html">draw()</a></code> sketches what was just declared, before any model
 is built:</p>
-<div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/draw.html">draw</a></span><span class="op">(</span><span class="va">PP</span><span class="op">)</span></span></code></pre></div>
 <p><img src="variants_files/figure-html/draw-vintage-1.png" class="r-plt" alt="Flow diagram of the vintaged technology PP: one box with its fuel input and its output commodity."></p>
 <p>One box, because the vintages share a structure: same fuel in, same
 commodity out. What differs is the data, which is what
 <code><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot()</a></code> shows – one series per member, over the years
 each one may be built in:</p>
-<div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span>object <span class="op">=</span> <span class="va">PP</span><span class="op">)</span></span></code></pre></div>
 <p><img src="variants_files/figure-html/autoplot-vintage-1.png" class="r-plt" alt="Declared data of PP by vintage: one series per vintage over the years it may be built in."></p>
 <p>Three things in that declaration are worth naming.</p>
@@ -250,7 +256,7 @@ actually differ.</p>
 <code>cap2act = 8.76</code> turns a capacity in GW into GWh per year, so
 <code>invcost</code> reads MUSD/GW and the levelized costs later in this
 article come out in USD/MWh.</p>
-<div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">GAS</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/newCommodity.html">newCommodity</a></span><span class="op">(</span>name <span class="op">=</span> <span class="st">"GAS"</span>, timeframe <span class="op">=</span> <span class="st">"ANNUAL"</span>, unit <span class="op">=</span> <span class="st">"PJ"</span><span class="op">)</span></span>
 <span><span class="va">ELC</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/newCommodity.html">newCommodity</a></span><span class="op">(</span>name <span class="op">=</span> <span class="st">"ELC"</span>, timeframe <span class="op">=</span> <span class="st">"SEASON"</span>, unit <span class="op">=</span> <span class="st">"GWh"</span><span class="op">)</span></span>
 <span></span>
@@ -287,53 +293,8 @@ article come out in USD/MWh.</p>
 <span>  name <span class="op">=</span> <span class="st">"art_vintage"</span>,</span>
 <span>  ondisk <span class="op">=</span> <span class="cn">FALSE</span>,</span>
 <span>  overwrite <span class="op">=</span> <span class="cn">TRUE</span>,</span>
-<span>  echo <span class="op">=</span> <span class="cn">FALSE</span></span>
+<span>  verbose <span class="op">=</span> <span class="cn">FALSE</span></span>
 <span><span class="op">)</span></span>
-<span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> checking declarations<span style="color: #00BB00;">✔</span> checking declarations <span style="color: #555555;">(0.1s)</span></span></span>
-<span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> expanding vintage/cluster variants</span></span>
-<span><span class="co">#&gt; <span style="color: #00BB00;">✔</span> expanding vintage/cluster variants <span style="color: #555555;">(0.0s)</span></span></span>
-<span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> materializing commodity clusters<span style="color: #00BB00;">✔</span> materializing commodity clusters <span style="color: #555555;">(0.1s)</span></span></span>
-<span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> materializing weather clusters<span style="color: #00BB00;">✔</span> materializing weather clusters <span style="color: #555555;">(0.1s)</span></span></span>
-<span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> materializing weather transforms<span style="color: #00BB00;">✔</span> materializing weather transforms <span style="color: #555555;">(0.5s)</span></span></span>
-<span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> collecting sets: object names<span style="color: #00BB00;">✔</span> collecting sets: object names <span style="color: #555555;">(0.1s)</span></span></span>
-<span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> collecting sets: process classes<span style="color: #00BB00;">✔</span> collecting sets: process classes <span style="color: #555555;">(0.1s)</span></span></span>
-<span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> collecting sets: timeframes<span style="color: #00BB00;">✔</span> collecting sets: timeframes <span style="color: #555555;">(0.1s)</span></span></span>
-<span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> collecting sets: process inputs/outputs<span style="color: #00BB00;">✔</span> collecting sets: process inputs/outputs <span style="color: #555555;">(0.1s)</span></span></span>
-<span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> collecting sets: membership comm sets<span style="color: #00BB00;">✔</span> collecting sets: membership comm sets <span style="color: #555555;">(0.0s)</span></span></span>
-<span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> collecting sets: process regions<span style="color: #00BB00;">✔</span> collecting sets: process regions <span style="color: #555555;">(0.1s)</span></span></span>
-<span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> building maps: membership + closure<span style="color: #00BB00;">✔</span> building maps: membership + closure <span style="color: #555555;">(0.2s)</span></span></span>
-<span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> collecting sets: invest/stock windows<span style="color: #00BB00;">✔</span> collecting sets: invest/stock windows <span style="color: #555555;">(0.1s)</span></span></span>
-<span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> settings parameters (discount, period length, timeslice share)<span style="color: #00BB00;">✔</span> settings parameters (discount, period length, timeslice share) <span style="color: #555555;">(0.2s)</span></span></span>
-<span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> building maps: calendar + lifespan<span style="color: #00BB00;">✔</span> building maps: calendar + lifespan <span style="color: #555555;">(0.3s)</span></span></span>
-<span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> interpolating parameters over milestone years<span style="color: #00BB00;">✔</span> interpolating parameters over milestone years <span style="color: #555555;">(0.3s)</span></span></span>
-<span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> calendar-filter: restricting parameters to declared timeslices<span style="color: #00BB00;">✔</span> calendar-filter: restricting parameters to declared timeslices <span style="color: #555555;">(0.0s)</span></span></span>
-<span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> computing equivalent annual costs (EAC)<span style="color: #00BB00;">✔</span> computing equivalent annual costs (EAC) <span style="color: #555555;">(0.0s)</span></span></span>
-<span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> building maps: value<span style="color: #00BB00;">✔</span> building maps: value <span style="color: #555555;">(0.1s)</span></span></span>
-<span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> building maps: filter<span style="color: #00BB00;">✔</span> building maps: filter <span style="color: #555555;">(0.3s)</span></span></span>
-<span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> building maps: constraint<span style="color: #00BB00;">✔</span> building maps: constraint <span style="color: #555555;">(0.1s)</span></span></span>
-<span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> prune: dropping flagged default-valued rows<span style="color: #00BB00;">✔</span> prune: dropping flagged default-valued rows <span style="color: #555555;">(0.1s)</span></span></span>
-<span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> building maps: cost aggregation<span style="color: #00BB00;">✔</span> building maps: cost aggregation <span style="color: #555555;">(0.0s)</span></span></span>
-<span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> computing model-size summary<span style="color: #00BB00;">✔</span> computing model-size summary <span style="color: #555555;">(0.1s)</span></span></span>
-<span><span class="co">#&gt; model_size: art_vintage</span></span>
-<span><span class="co">#&gt;   parameters : 203 value, 360 maps, 16 sets</span></span>
-<span><span class="co">#&gt;   param rows : 751</span></span>
-<span><span class="co">#&gt;   estimate   : ~1,194 variables, ~1,069 constraints (from gating maps)</span></span>
-<span><span class="co">#&gt;   top parameters by rows:</span></span>
-<span><span class="co">#&gt;     pTimesliceAgg      130</span></span>
-<span><span class="co">#&gt;     pTechCact2cout     104</span></span>
-<span><span class="co">#&gt;     pTimesliceWeight   78</span></span>
-<span><span class="co">#&gt;     pDemand            52</span></span>
-<span><span class="co">#&gt;     pImportRowPrice    52</span></span>
-<span><span class="co">#&gt;     pTechInvcost       52</span></span>
-<span><span class="co">#&gt;     pTechCap           52</span></span>
-<span><span class="co">#&gt;     pTechEac           42</span></span>
-<span><span class="co">#&gt;     pPeriodLen         26</span></span>
-<span><span class="co">#&gt;     ordYear            26</span></span>
-<span><span class="co">#&gt;     pYearFraction      26</span></span>
-<span><span class="co">#&gt;     pWacc              26</span></span>
-<span><span class="co">#&gt;     pSdr               26</span></span>
-<span><span class="co">#&gt;     pSupCost           26</span></span>
-<span><span class="co">#&gt;     pDiscountFactor    25</span></span>
 <span><span class="fu"><a href="../reference/getVariants.html">getVariants</a></span><span class="op">(</span><span class="va">scen_vin</span><span class="op">)</span></span>
 <span><span class="co">#&gt;         name      class base vintage cluster</span></span>
 <span><span class="co">#&gt; 1 PP_VIN2025 technology   PP    2025    &lt;NA&gt;</span></span>
@@ -343,7 +304,7 @@ process, its class, the object it came from, and its coordinates on the
 two axes. It is the map between what you declared and what the solver
 saw.</p>
 <p>Now the investment decision itself:</p>
-<div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb9"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">newcap</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/getData.html">getData</a></span><span class="op">(</span><span class="va">scen_vin</span>, name <span class="op">=</span> <span class="st">"vTechNewCap"</span>, merge <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span>
 <span><span class="va">newcap</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/as.data.frame.html" class="external-link">as.data.frame</a></span><span class="op">(</span><span class="va">newcap</span><span class="op">)</span></span>
 <span><span class="va">built</span> <span class="op">&lt;-</span> <span class="va">newcap</span><span class="op">[</span><span class="va">newcap</span><span class="op">$</span><span class="va">value</span> <span class="op">&gt;</span> <span class="fl">1e-6</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"tech"</span>, <span class="st">"year"</span>, <span class="st">"value"</span><span class="op">)</span><span class="op">]</span></span>
@@ -365,7 +326,7 @@ increment”.</p>
 <p>To report per axis rather than per process,
 <code><a href="../reference/variantSummary.html">variantSummary()</a></code> folds the members back along the axis you
 ask for:</p>
-<div class="sourceCode" id="cb9"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb10"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">vs</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/variantSummary.html">variantSummary</a></span><span class="op">(</span></span>
 <span>  object <span class="op">=</span> <span class="va">scen_vin</span>,</span>
 <span>  name <span class="op">=</span> <span class="st">"vTechNewCap"</span>,</span>
@@ -389,7 +350,7 @@ value of a set is a choice you should make explicitly.</p>
 canonical case is a resource in grades: the best wind sites are cheap
 and few, the poor ones are plentiful and expensive, and each grade has
 its own ceiling.</p>
-<div class="sourceCode" id="cb10"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb11"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">EWIN</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/technology.html">newTechnology</a></span><span class="op">(</span></span>
 <span>  name <span class="op">=</span> <span class="st">"EWIN"</span>,</span>
 <span>  desc <span class="op">=</span> <span class="st">"Wind, three site grades"</span>,</span>
@@ -422,7 +383,7 @@ its own ceiling.</p>
 <p>Each grade carries its own availability factor, its own potential
 (<code>cap.up</code>) and its own cost. Put it next to a gas plant and
 let the model choose:</p>
-<div class="sourceCode" id="cb11"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb12"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">PP_flat</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/technology.html">newTechnology</a></span><span class="op">(</span></span>
 <span>  name <span class="op">=</span> <span class="st">"PP_flat"</span>,</span>
 <span>  input <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span>comm <span class="op">=</span> <span class="st">"GAS"</span>, unit <span class="op">=</span> <span class="st">"PJ"</span><span class="op">)</span>,</span>
@@ -456,59 +417,8 @@ let the model choose:</p>
 <span>  name <span class="op">=</span> <span class="st">"art_cluster"</span>,</span>
 <span>  ondisk <span class="op">=</span> <span class="cn">FALSE</span>,</span>
 <span>  overwrite <span class="op">=</span> <span class="cn">TRUE</span>,</span>
-<span>  echo <span class="op">=</span> <span class="cn">FALSE</span></span>
+<span>  verbose <span class="op">=</span> <span class="cn">FALSE</span></span>
 <span><span class="op">)</span></span>
-<span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> checking declarations<span style="color: #00BB00;">✔</span> checking declarations <span style="color: #555555;">(0.0s)</span></span></span>
-<span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> expanding vintage/cluster variants</span></span>
-<span><span class="co">#&gt; <span style="color: #00BB00;">✔</span> expanding vintage/cluster variants <span style="color: #555555;">(0.1s)</span></span></span>
-<span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> materializing commodity clusters<span style="color: #00BB00;">✔</span> materializing commodity clusters <span style="color: #555555;">(0.0s)</span></span></span>
-<span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> materializing weather clusters<span style="color: #00BB00;">✔</span> materializing weather clusters <span style="color: #555555;">(0.0s)</span></span></span>
-<span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> materializing weather transforms<span style="color: #00BB00;">✔</span> materializing weather transforms <span style="color: #555555;">(0.4s)</span></span></span>
-<span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> collecting sets: object names<span style="color: #00BB00;">✔</span> collecting sets: object names <span style="color: #555555;">(0.0s)</span></span></span>
-<span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> collecting sets: process classes<span style="color: #00BB00;">✔</span> collecting sets: process classes <span style="color: #555555;">(0.0s)</span></span></span>
-<span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> collecting sets: timeframes</span></span>
-<span><span class="co">#&gt; <span style="color: #00BB00;">✔</span> collecting sets: timeframes <span style="color: #555555;">(0.1s)</span></span></span>
-<span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> collecting sets: process inputs/outputs</span></span>
-<span><span class="co">#&gt; <span style="color: #00BB00;">✔</span> collecting sets: process inputs/outputs <span style="color: #555555;">(0.1s)</span></span></span>
-<span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> collecting sets: membership comm sets</span></span>
-<span><span class="co">#&gt; <span style="color: #00BB00;">✔</span> collecting sets: membership comm sets <span style="color: #555555;">(0.0s)</span></span></span>
-<span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> collecting sets: process regions<span style="color: #00BB00;">✔</span> collecting sets: process regions <span style="color: #555555;">(0.0s)</span></span></span>
-<span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> building maps: membership + closure</span></span>
-<span><span class="co">#&gt; <span style="color: #00BB00;">✔</span> building maps: membership + closure <span style="color: #555555;">(0.2s)</span></span></span>
-<span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> collecting sets: invest/stock windows<span style="color: #00BB00;">✔</span> collecting sets: invest/stock windows <span style="color: #555555;">(0.1s)</span></span></span>
-<span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> settings parameters (discount, period length, timeslice share)<span style="color: #00BB00;">✔</span> settings parameters (discount, period length, timeslice share) <span style="color: #555555;">(0.1s)</span></span></span>
-<span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> building maps: calendar + lifespan</span></span>
-<span><span class="co">#&gt; <span style="color: #00BB00;">✔</span> building maps: calendar + lifespan <span style="color: #555555;">(0.3s)</span></span></span>
-<span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> interpolating parameters over milestone years<span style="color: #00BB00;">✔</span> interpolating parameters over milestone years <span style="color: #555555;">(0.3s)</span></span></span>
-<span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> calendar-filter: restricting parameters to declared timeslices<span style="color: #00BB00;">✔</span> calendar-filter: restricting parameters to declared timeslices <span style="color: #555555;">(0.1s)</span></span></span>
-<span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> computing equivalent annual costs (EAC)<span style="color: #00BB00;">✔</span> computing equivalent annual costs (EAC) <span style="color: #555555;">(0.0s)</span></span></span>
-<span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> building maps: value<span style="color: #00BB00;">✔</span> building maps: value <span style="color: #555555;">(0.1s)</span></span></span>
-<span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> building maps: filter</span></span>
-<span><span class="co">#&gt; <span style="color: #00BB00;">✔</span> building maps: filter <span style="color: #555555;">(0.3s)</span></span></span>
-<span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> building maps: constraint<span style="color: #00BB00;">✔</span> building maps: constraint <span style="color: #555555;">(0.1s)</span></span></span>
-<span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> prune: dropping flagged default-valued rows<span style="color: #00BB00;">✔</span> prune: dropping flagged default-valued rows <span style="color: #555555;">(0.1s)</span></span></span>
-<span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> building maps: cost aggregation<span style="color: #00BB00;">✔</span> building maps: cost aggregation <span style="color: #555555;">(0.0s)</span></span></span>
-<span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> computing model-size summary<span style="color: #00BB00;">✔</span> computing model-size summary <span style="color: #555555;">(0.1s)</span></span></span>
-<span><span class="co">#&gt; model_size: art_cluster</span></span>
-<span><span class="co">#&gt;   parameters : 203 value, 360 maps, 16 sets</span></span>
-<span><span class="co">#&gt;   param rows : 683</span></span>
-<span><span class="co">#&gt;   estimate   : ~1,178 variables, ~989 constraints (from gating maps)</span></span>
-<span><span class="co">#&gt;   top parameters by rows:</span></span>
-<span><span class="co">#&gt;     pTechAf            96</span></span>
-<span><span class="co">#&gt;     pTimesliceAgg      80</span></span>
-<span><span class="co">#&gt;     pTechEac           64</span></span>
-<span><span class="co">#&gt;     pTechInvcost       64</span></span>
-<span><span class="co">#&gt;     pTechCap           64</span></span>
-<span><span class="co">#&gt;     pTimesliceWeight   48</span></span>
-<span><span class="co">#&gt;     pTechFixom         48</span></span>
-<span><span class="co">#&gt;     pDemand            32</span></span>
-<span><span class="co">#&gt;     pImportRowPrice    32</span></span>
-<span><span class="co">#&gt;     pTechCact2cout     32</span></span>
-<span><span class="co">#&gt;     pPeriodLen         16</span></span>
-<span><span class="co">#&gt;     ordYear            16</span></span>
-<span><span class="co">#&gt;     pYearFraction      16</span></span>
-<span><span class="co">#&gt;     pWacc              16</span></span>
-<span><span class="co">#&gt;     pSdr               16</span></span>
 <span></span>
 <span><span class="va">cap</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/getData.html">getData</a></span><span class="op">(</span><span class="va">scen_clu</span>, name <span class="op">=</span> <span class="st">"vTechCap"</span>, merge <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span>
 <span><span class="va">cap</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/as.data.frame.html" class="external-link">as.data.frame</a></span><span class="op">(</span><span class="va">cap</span><span class="op">)</span></span>
@@ -528,7 +438,7 @@ much or too little.</p>
 and it is intersected with the object’s own <code>region</code>. This is
 how a tier set of a <em>different size</em> in each region is expressed
 – the usual situation for land or wind resources:</p>
-<div class="sourceCode" id="cb12"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb13"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">EWIN_R</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/technology.html">newTechnology</a></span><span class="op">(</span></span>
 <span>  name <span class="op">=</span> <span class="st">"EWIN"</span>,</span>
 <span>  output <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span>comm <span class="op">=</span> <span class="st">"ELC"</span>, unit <span class="op">=</span> <span class="st">"GWh"</span><span class="op">)</span>,</span>
@@ -561,33 +471,21 @@ how a tier set of a <em>different size</em> in each region is expressed
 <span>  discount <span class="op">=</span> <span class="fl">0.05</span></span>
 <span><span class="op">)</span></span>
 <span><span class="va">scen_rr</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/interpolate_model.html">interpolate_model</a></span><span class="op">(</span><span class="va">mod_rr</span>, name <span class="op">=</span> <span class="st">"art_region"</span>, ondisk <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span>
+<span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> preparing the model: settings, regions, repositories<span style="color: #00BB00;">✔</span> preparing the model: settings, regions, repositories <span style="color: #555555;">(0.0s)</span></span></span>
 <span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> checking declarations<span style="color: #00BB00;">✔</span> checking declarations <span style="color: #555555;">(0.0s)</span></span></span>
 <span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> expanding vintage/cluster variants</span></span>
 <span><span class="co">#&gt; <span style="color: #00BB00;">✔</span> expanding vintage/cluster variants <span style="color: #555555;">(0.0s)</span></span></span>
 <span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> materializing commodity clusters<span style="color: #00BB00;">✔</span> materializing commodity clusters <span style="color: #555555;">(0.0s)</span></span></span>
 <span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> materializing weather clusters<span style="color: #00BB00;">✔</span> materializing weather clusters <span style="color: #555555;">(0.0s)</span></span></span>
-<span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> materializing weather transforms<span style="color: #00BB00;">✔</span> materializing weather transforms <span style="color: #555555;">(0.4s)</span></span></span>
-<span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> collecting sets: object names<span style="color: #00BB00;">✔</span> collecting sets: object names <span style="color: #555555;">(0.3s)</span></span></span>
-<span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> collecting sets: process classes<span style="color: #00BB00;">✔</span> collecting sets: process classes <span style="color: #555555;">(0.0s)</span></span></span>
-<span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> collecting sets: timeframes</span></span>
-<span><span class="co">#&gt; <span style="color: #00BB00;">✔</span> collecting sets: timeframes <span style="color: #555555;">(0.1s)</span></span></span>
-<span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> collecting sets: process inputs/outputs</span></span>
-<span><span class="co">#&gt; <span style="color: #00BB00;">✔</span> collecting sets: process inputs/outputs <span style="color: #555555;">(0.0s)</span></span></span>
-<span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> collecting sets: membership comm sets</span></span>
-<span><span class="co">#&gt; <span style="color: #00BB00;">✔</span> collecting sets: membership comm sets <span style="color: #555555;">(0.0s)</span></span></span>
-<span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> collecting sets: process regions<span style="color: #00BB00;">✔</span> collecting sets: process regions <span style="color: #555555;">(0.0s)</span></span></span>
-<span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> building maps: membership + closure</span></span>
-<span><span class="co">#&gt; <span style="color: #00BB00;">✔</span> building maps: membership + closure <span style="color: #555555;">(0.1s)</span></span></span>
-<span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> collecting sets: invest/stock windows<span style="color: #00BB00;">✔</span> collecting sets: invest/stock windows <span style="color: #555555;">(0.1s)</span></span></span>
+<span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> materializing weather transforms<span style="color: #00BB00;">✔</span> materializing weather transforms <span style="color: #555555;">(0.3s)</span></span></span>
+<span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> building maps: membership + closure<span style="color: #00BB00;">✔</span> building maps: membership + closure <span style="color: #555555;">(0.1s)</span></span></span>
 <span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> settings parameters (discount, period length, timeslice share)<span style="color: #00BB00;">✔</span> settings parameters (discount, period length, timeslice share) <span style="color: #555555;">(0.1s)</span></span></span>
-<span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> building maps: calendar + lifespan</span></span>
-<span><span class="co">#&gt; <span style="color: #00BB00;">✔</span> building maps: calendar + lifespan <span style="color: #555555;">(0.3s)</span></span></span>
+<span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> building maps: calendar + lifespan<span style="color: #00BB00;">✔</span> building maps: calendar + lifespan <span style="color: #555555;">(0.2s)</span></span></span>
 <span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> interpolating parameters over milestone years<span style="color: #00BB00;">✔</span> interpolating parameters over milestone years <span style="color: #555555;">(0.2s)</span></span></span>
 <span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> calendar-filter: restricting parameters to declared timeslices<span style="color: #00BB00;">✔</span> calendar-filter: restricting parameters to declared timeslices <span style="color: #555555;">(0.0s)</span></span></span>
 <span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> computing equivalent annual costs (EAC)<span style="color: #00BB00;">✔</span> computing equivalent annual costs (EAC) <span style="color: #555555;">(0.0s)</span></span></span>
 <span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> building maps: value<span style="color: #00BB00;">✔</span> building maps: value <span style="color: #555555;">(0.0s)</span></span></span>
-<span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> building maps: filter</span></span>
-<span><span class="co">#&gt; <span style="color: #00BB00;">✔</span> building maps: filter <span style="color: #555555;">(0.2s)</span></span></span>
+<span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> building maps: filter<span style="color: #00BB00;">✔</span> building maps: filter <span style="color: #555555;">(0.2s)</span></span></span>
 <span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> building maps: constraint<span style="color: #00BB00;">✔</span> building maps: constraint <span style="color: #555555;">(0.1s)</span></span></span>
 <span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> prune: dropping flagged default-valued rows<span style="color: #00BB00;">✔</span> prune: dropping flagged default-valued rows <span style="color: #555555;">(0.1s)</span></span></span>
 <span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> building maps: cost aggregation<span style="color: #00BB00;">✔</span> building maps: cost aggregation <span style="color: #555555;">(0.0s)</span></span></span>
@@ -679,18 +577,18 @@ nothing.</p>
 </h2>
 <p><code><a href="../reference/draw.html">draw()</a></code> sketches one object’s flow structure, which for a
 clustered technology is the structure every member shares:</p>
-<div class="sourceCode" id="cb13"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb14"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/draw.html">draw</a></span><span class="op">(</span><span class="va">EWIN</span><span class="op">)</span></span></code></pre></div>
 <p><img src="variants_files/figure-html/draw-1.png" class="r-plt" alt="Flow diagram of the clustered wind technology EWIN: one box shared by every cluster member."></p>
 <p><code><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot()</a></code> on a process plots its declared data rather
 than its structure, so the per-grade differences show up directly:</p>
-<div class="sourceCode" id="cb14"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb15"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="va">EWIN</span><span class="op">)</span></span></code></pre></div>
 <p><img src="variants_files/figure-html/autoplot-tech-1.png"><!-- --></p>
 <p>On a solved scenario <code><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot()</a></code> takes
 <code>by = "cluster"</code> (or <code>"vintage"</code>), which is the
 reason members carry a provenance label at all:</p>
-<div class="sourceCode" id="cb15"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb16"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span></span>
 <span>  object <span class="op">=</span> <span class="va">scen_clu</span>,</span>
 <span>  type <span class="op">=</span> <span class="st">"capacity"</span>,</span>
@@ -706,7 +604,7 @@ reason members carry a provenance label at all:</p>
 is an outcome of the solve. <code><a href="../reference/levcost.html">levcost()</a></code> shows the
 <em>cause</em>, and it needs no model at all: a technology plus its own
 costs is enough for a closed-form LCOE.</p>
-<div class="sourceCode" id="cb16"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb17"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">lc</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/levcost.html">levcost</a></span><span class="op">(</span></span>
 <span>  object <span class="op">=</span> <span class="va">EWIN</span>,</span>
 <span>  by_variant <span class="op">=</span> <span class="cn">TRUE</span></span>
@@ -724,13 +622,13 @@ MUSD/GW gas plant. The cluster declaration and the solved result are two
 views of one ranking.</p>
 <p>Without <code>by_variant</code> the result keeps its class and plots
 directly, one series per member:</p>
-<div class="sourceCode" id="cb17"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb18"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">lc_obj</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/levcost.html">levcost</a></span><span class="op">(</span>object <span class="op">=</span> <span class="va">EWIN</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="va">lc_obj</span><span class="op">)</span></span></code></pre></div>
 <p><img src="variants_files/figure-html/levcost-plot-1.png"><!-- --></p>
 <p>A vintaged technology works the same way, which is how you see a
 learning curve before solving anything:</p>
-<div class="sourceCode" id="cb18"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb19"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">lc_pp</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/levcost.html">levcost</a></span><span class="op">(</span></span>
 <span>  object <span class="op">=</span> <span class="va">PP</span>,</span>
 <span>  by_variant <span class="op">=</span> <span class="cn">TRUE</span></span>
@@ -746,7 +644,7 @@ learning curve before solving anything:</p>
 </h2>
 <p>A technology may carry both, and expansion takes the grid: one
 process per <code>(vintage, cluster)</code> cell.</p>
-<div class="sourceCode" id="cb19"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb20"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">ECOA</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/technology.html">newTechnology</a></span><span class="op">(</span></span>
 <span>  name <span class="op">=</span> <span class="st">"ECOA"</span>,</span>
 <span>  input <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span>comm <span class="op">=</span> <span class="st">"COA"</span>, unit <span class="op">=</span> <span class="st">"PJ"</span><span class="op">)</span>,</span>
@@ -796,7 +694,7 @@ sit outside the process and need the same treatment.</p>
 <strong>profile</strong> per grade, not just a different ceiling.
 Declare the tiers on the <code>weather</code> object and keep one object
 for the whole set:</p>
-<div class="sourceCode" id="cb20"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb21"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">WWIN</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/newWeather.html">newWeather</a></span><span class="op">(</span></span>
 <span>  name <span class="op">=</span> <span class="st">"WWIN"</span>,</span>
 <span>  desc <span class="op">=</span> <span class="st">"Wind capacity factor by site grade"</span>,</span>
@@ -846,34 +744,21 @@ for the whole set:</p>
 <span>  discount <span class="op">=</span> <span class="fl">0.05</span></span>
 <span><span class="op">)</span></span>
 <span><span class="va">scen_w</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/interpolate_model.html">interpolate_model</a></span><span class="op">(</span><span class="va">mod_w</span>, name <span class="op">=</span> <span class="st">"art_weather"</span>, ondisk <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span>
+<span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> preparing the model: settings, regions, repositories<span style="color: #00BB00;">✔</span> preparing the model: settings, regions, repositories <span style="color: #555555;">(0.0s)</span></span></span>
 <span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> checking declarations<span style="color: #00BB00;">✔</span> checking declarations <span style="color: #555555;">(0.0s)</span></span></span>
 <span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> expanding vintage/cluster variants</span></span>
 <span><span class="co">#&gt; <span style="color: #00BB00;">✔</span> expanding vintage/cluster variants <span style="color: #555555;">(0.0s)</span></span></span>
 <span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> materializing commodity clusters<span style="color: #00BB00;">✔</span> materializing commodity clusters <span style="color: #555555;">(0.0s)</span></span></span>
-<span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> materializing weather clusters</span></span>
-<span><span class="co">#&gt; <span style="color: #00BB00;">✔</span> materializing weather clusters <span style="color: #555555;">(0.0s)</span></span></span>
+<span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> materializing weather clusters<span style="color: #00BB00;">✔</span> materializing weather clusters <span style="color: #555555;">(0.0s)</span></span></span>
 <span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> materializing weather transforms<span style="color: #00BB00;">✔</span> materializing weather transforms <span style="color: #555555;">(0.4s)</span></span></span>
-<span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> collecting sets: object names<span style="color: #00BB00;">✔</span> collecting sets: object names <span style="color: #555555;">(0.0s)</span></span></span>
-<span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> collecting sets: process classes<span style="color: #00BB00;">✔</span> collecting sets: process classes <span style="color: #555555;">(0.0s)</span></span></span>
-<span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> collecting sets: timeframes</span></span>
-<span><span class="co">#&gt; <span style="color: #00BB00;">✔</span> collecting sets: timeframes <span style="color: #555555;">(0.1s)</span></span></span>
-<span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> collecting sets: process inputs/outputs</span></span>
-<span><span class="co">#&gt; <span style="color: #00BB00;">✔</span> collecting sets: process inputs/outputs <span style="color: #555555;">(0.0s)</span></span></span>
-<span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> collecting sets: membership comm sets</span></span>
-<span><span class="co">#&gt; <span style="color: #00BB00;">✔</span> collecting sets: membership comm sets <span style="color: #555555;">(0.0s)</span></span></span>
-<span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> collecting sets: process regions<span style="color: #00BB00;">✔</span> collecting sets: process regions <span style="color: #555555;">(0.0s)</span></span></span>
-<span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> building maps: membership + closure</span></span>
-<span><span class="co">#&gt; <span style="color: #00BB00;">✔</span> building maps: membership + closure <span style="color: #555555;">(0.1s)</span></span></span>
-<span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> collecting sets: invest/stock windows<span style="color: #00BB00;">✔</span> collecting sets: invest/stock windows <span style="color: #555555;">(0.1s)</span></span></span>
-<span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> settings parameters (discount, period length, timeslice share)<span style="color: #00BB00;">✔</span> settings parameters (discount, period length, timeslice share) <span style="color: #555555;">(0.1s)</span></span></span>
-<span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> building maps: calendar + lifespan</span></span>
-<span><span class="co">#&gt; <span style="color: #00BB00;">✔</span> building maps: calendar + lifespan <span style="color: #555555;">(0.2s)</span></span></span>
-<span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> interpolating parameters over milestone years<span style="color: #00BB00;">✔</span> interpolating parameters over milestone years <span style="color: #555555;">(0.3s)</span></span></span>
+<span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> building maps: membership + closure<span style="color: #00BB00;">✔</span> building maps: membership + closure <span style="color: #555555;">(0.1s)</span></span></span>
+<span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> settings parameters (discount, period length, timeslice share)<span style="color: #00BB00;">✔</span> settings parameters (discount, period length, timeslice share) <span style="color: #555555;">(0.2s)</span></span></span>
+<span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> building maps: calendar + lifespan<span style="color: #00BB00;">✔</span> building maps: calendar + lifespan <span style="color: #555555;">(0.3s)</span></span></span>
+<span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> interpolating parameters over milestone years<span style="color: #00BB00;">✔</span> interpolating parameters over milestone years <span style="color: #555555;">(0.2s)</span></span></span>
 <span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> calendar-filter: restricting parameters to declared timeslices<span style="color: #00BB00;">✔</span> calendar-filter: restricting parameters to declared timeslices <span style="color: #555555;">(0.0s)</span></span></span>
 <span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> computing equivalent annual costs (EAC)<span style="color: #00BB00;">✔</span> computing equivalent annual costs (EAC) <span style="color: #555555;">(0.0s)</span></span></span>
 <span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> building maps: value<span style="color: #00BB00;">✔</span> building maps: value <span style="color: #555555;">(0.1s)</span></span></span>
-<span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> building maps: filter</span></span>
-<span><span class="co">#&gt; <span style="color: #00BB00;">✔</span> building maps: filter <span style="color: #555555;">(0.2s)</span></span></span>
+<span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> building maps: filter<span style="color: #00BB00;">✔</span> building maps: filter <span style="color: #555555;">(0.2s)</span></span></span>
 <span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> building maps: constraint<span style="color: #00BB00;">✔</span> building maps: constraint <span style="color: #555555;">(0.1s)</span></span></span>
 <span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> prune: dropping flagged default-valued rows<span style="color: #00BB00;">✔</span> prune: dropping flagged default-valued rows <span style="color: #555555;">(0.1s)</span></span></span>
 <span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> building maps: cost aggregation<span style="color: #00BB00;">✔</span> building maps: cost aggregation <span style="color: #555555;">(0.0s)</span></span></span>
@@ -904,7 +789,7 @@ for the whole set:</p>
 <span><span class="co">#&gt; [1] "WWIN_CL01" "WWIN_CL02"</span></span></code></pre></div>
 <p>Each tier became an ordinary weather object, <code>WWIN_CL01</code>
 and <code>WWIN_CL02</code>, and the process variants read one each:</p>
-<div class="sourceCode" id="cb21"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb22"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">link</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/getData.html">getData</a></span><span class="op">(</span><span class="va">scen_w</span>, name <span class="op">=</span> <span class="st">"pTechWeatherAf"</span>, merge <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span>
 <span><span class="va">link</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/as.data.frame.html" class="external-link">as.data.frame</a></span><span class="op">(</span><span class="va">link</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/unique.html" class="external-link">unique</a></span><span class="op">(</span><span class="va">link</span><span class="op">[</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"tech"</span>, <span class="st">"weather"</span>, <span class="st">"cluster"</span><span class="op">)</span><span class="op">]</span><span class="op">)</span></span>
@@ -915,10 +800,10 @@ and <code>WWIN_CL02</code>, and the process variants read one each:</p>
 technology, and the tiers themselves plot straight from the object –
 pass the <code>calendar</code> so the timeslices are laid out rather
 than taken as labels:</p>
-<div class="sourceCode" id="cb22"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb23"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/draw.html">draw</a></span><span class="op">(</span><span class="va">EWIN_W</span><span class="op">)</span></span></code></pre></div>
 <p><img src="variants_files/figure-html/draw-weather-1.png"><!-- --></p>
-<div class="sourceCode" id="cb23"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb24"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span>object <span class="op">=</span> <span class="va">WWIN</span>, calendar <span class="op">=</span> <span class="va">cal</span><span class="op">)</span></span></code></pre></div>
 <p><img src="variants_files/figure-html/autoplot-weather-1.png"><!-- --></p>
 <p>A consumer finds its tier <strong>by cluster name</strong> – the
@@ -947,7 +832,7 @@ grade-03 land.</p>
 </blockquote>
 <p>The commodity name is the only tier-carrying key the balance has, so
 the tiers belong on the commodity:</p>
-<div class="sourceCode" id="cb24"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb25"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">LAND</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/newCommodity.html">newCommodity</a></span><span class="op">(</span></span>
 <span>  name <span class="op">=</span> <span class="st">"LAND"</span>,</span>
 <span>  timeframe <span class="op">=</span> <span class="st">"ANNUAL"</span>,</span>
@@ -1006,54 +891,8 @@ the tiers belong on the commodity:</p>
 <span>  name <span class="op">=</span> <span class="st">"art_land"</span>,</span>
 <span>  ondisk <span class="op">=</span> <span class="cn">FALSE</span>,</span>
 <span>  overwrite <span class="op">=</span> <span class="cn">TRUE</span>,</span>
-<span>  echo <span class="op">=</span> <span class="cn">FALSE</span></span>
+<span>  verbose <span class="op">=</span> <span class="cn">FALSE</span></span>
 <span><span class="op">)</span></span>
-<span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> checking declarations<span style="color: #00BB00;">✔</span> checking declarations <span style="color: #555555;">(0.0s)</span></span></span>
-<span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> expanding vintage/cluster variants</span></span>
-<span><span class="co">#&gt; <span style="color: #00BB00;">✔</span> expanding vintage/cluster variants <span style="color: #555555;">(0.0s)</span></span></span>
-<span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> materializing commodity clusters</span></span>
-<span><span class="co">#&gt; <span style="color: #00BB00;">✔</span> materializing commodity clusters <span style="color: #555555;">(0.1s)</span></span></span>
-<span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> materializing weather clusters<span style="color: #00BB00;">✔</span> materializing weather clusters <span style="color: #555555;">(0.0s)</span></span></span>
-<span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> materializing weather transforms<span style="color: #00BB00;">✔</span> materializing weather transforms <span style="color: #555555;">(0.4s)</span></span></span>
-<span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> collecting sets: object names<span style="color: #00BB00;">✔</span> collecting sets: object names <span style="color: #555555;">(0.1s)</span></span></span>
-<span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> collecting sets: process classes<span style="color: #00BB00;">✔</span> collecting sets: process classes <span style="color: #555555;">(0.0s)</span></span></span>
-<span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> collecting sets: timeframes<span style="color: #00BB00;">✔</span> collecting sets: timeframes <span style="color: #555555;">(0.0s)</span></span></span>
-<span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> collecting sets: process inputs/outputs<span style="color: #00BB00;">✔</span> collecting sets: process inputs/outputs <span style="color: #555555;">(0.0s)</span></span></span>
-<span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> collecting sets: membership comm sets<span style="color: #00BB00;">✔</span> collecting sets: membership comm sets <span style="color: #555555;">(0.0s)</span></span></span>
-<span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> collecting sets: process regions<span style="color: #00BB00;">✔</span> collecting sets: process regions <span style="color: #555555;">(0.0s)</span></span></span>
-<span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> building maps: membership + closure<span style="color: #00BB00;">✔</span> building maps: membership + closure <span style="color: #555555;">(0.1s)</span></span></span>
-<span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> collecting sets: invest/stock windows<span style="color: #00BB00;">✔</span> collecting sets: invest/stock windows <span style="color: #555555;">(0.1s)</span></span></span>
-<span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> settings parameters (discount, period length, timeslice share)<span style="color: #00BB00;">✔</span> settings parameters (discount, period length, timeslice share) <span style="color: #555555;">(0.1s)</span></span></span>
-<span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> building maps: calendar + lifespan<span style="color: #00BB00;">✔</span> building maps: calendar + lifespan <span style="color: #555555;">(0.2s)</span></span></span>
-<span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> interpolating parameters over milestone years<span style="color: #00BB00;">✔</span> interpolating parameters over milestone years <span style="color: #555555;">(0.2s)</span></span></span>
-<span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> calendar-filter: restricting parameters to declared timeslices<span style="color: #00BB00;">✔</span> calendar-filter: restricting parameters to declared timeslices <span style="color: #555555;">(0.0s)</span></span></span>
-<span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> computing equivalent annual costs (EAC)<span style="color: #00BB00;">✔</span> computing equivalent annual costs (EAC) <span style="color: #555555;">(0.0s)</span></span></span>
-<span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> building maps: value<span style="color: #00BB00;">✔</span> building maps: value <span style="color: #555555;">(0.0s)</span></span></span>
-<span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> building maps: filter<span style="color: #00BB00;">✔</span> building maps: filter <span style="color: #555555;">(0.2s)</span></span></span>
-<span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> building maps: constraint<span style="color: #00BB00;">✔</span> building maps: constraint <span style="color: #555555;">(0.1s)</span></span></span>
-<span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> prune: dropping flagged default-valued rows<span style="color: #00BB00;">✔</span> prune: dropping flagged default-valued rows <span style="color: #555555;">(0.1s)</span></span></span>
-<span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> building maps: cost aggregation<span style="color: #00BB00;">✔</span> building maps: cost aggregation <span style="color: #555555;">(0.0s)</span></span></span>
-<span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> computing model-size summary<span style="color: #00BB00;">✔</span> computing model-size summary <span style="color: #555555;">(0.1s)</span></span></span>
-<span><span class="co">#&gt; model_size: art_land</span></span>
-<span><span class="co">#&gt;   parameters : 203 value, 360 maps, 16 sets</span></span>
-<span><span class="co">#&gt;   param rows : 231</span></span>
-<span><span class="co">#&gt;   estimate   : ~464 variables, ~430 constraints (from gating maps)</span></span>
-<span><span class="co">#&gt;   top parameters by rows:</span></span>
-<span><span class="co">#&gt;     pTimesliceAgg      30</span></span>
-<span><span class="co">#&gt;     pTechCact2cout     24</span></span>
-<span><span class="co">#&gt;     pTimesliceWeight   18</span></span>
-<span><span class="co">#&gt;     pSupCost           18</span></span>
-<span><span class="co">#&gt;     pSupAva            18</span></span>
-<span><span class="co">#&gt;     pTechEac           18</span></span>
-<span><span class="co">#&gt;     pTechInvcost       18</span></span>
-<span><span class="co">#&gt;     pTechCap           18</span></span>
-<span><span class="co">#&gt;     pDemand            12</span></span>
-<span><span class="co">#&gt;     pImportRowPrice    12</span></span>
-<span><span class="co">#&gt;     pPeriodLen         6</span></span>
-<span><span class="co">#&gt;     ordYear            6</span></span>
-<span><span class="co">#&gt;     pYearFraction      6</span></span>
-<span><span class="co">#&gt;     pWacc              6</span></span>
-<span><span class="co">#&gt;     pSdr               6</span></span>
 <span></span>
 <span><span class="co"># one declaration, three commodities -- and one supply object, three processes</span></span>
 <span><span class="va">ava</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/getData.html">getData</a></span><span class="op">(</span><span class="va">scen_land</span>, name <span class="op">=</span> <span class="st">"pSupAva"</span>, merge <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span>
@@ -1066,20 +905,20 @@ the tiers belong on the commodity:</p>
 <p>One declaration became three commodities, each with its own balance.
 The supply object likewise became one process per tier, and every tier
 draws only its own:</p>
-<div class="sourceCode" id="cb25"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb26"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">inp</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/getData.html">getData</a></span><span class="op">(</span><span class="va">scen_land</span>, name <span class="op">=</span> <span class="st">"vTechInp"</span>, merge <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/stats/aggregate.html" class="external-link">aggregate</a></span><span class="op">(</span><span class="va">value</span> <span class="op">~</span> <span class="va">tech</span> <span class="op">+</span> <span class="va">comm</span>, <span class="va">inp</span>, <span class="va">sum</span><span class="op">)</span>   <span class="co"># kha</span></span>
 <span><span class="co">#&gt;        tech      comm value</span></span>
 <span><span class="co">#&gt; 1 EWIN_CL01 LAND_CL01    24</span></span>
 <span><span class="co">#&gt; 2 EWIN_CL02 LAND_CL02    15</span></span></code></pre></div>
-<div class="sourceCode" id="cb26"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb27"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/draw.html">draw</a></span><span class="op">(</span><span class="va">EWIN_L</span><span class="op">)</span></span></code></pre></div>
 <p><img src="variants_files/figure-html/draw-land-1.png"><!-- --></p>
 <p>The land input is one arrow on the box, and the tiers that feed it
 are a property of the resource, not of the process.
 <code><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot()</a></code> on the supply object shows what each tier has
 and what it costs:</p>
-<div class="sourceCode" id="cb27"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb28"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span>object <span class="op">=</span> <span class="va">RES_LAND</span>, style <span class="op">=</span> <span class="st">"bar"</span><span class="op">)</span></span></code></pre></div>
 <p><img src="variants_files/figure-html/autoplot-land-1.png"><!-- --></p>
 <p><code>EWIN_CL01</code> exhausts <code>LAND_CL01</code> and
@@ -1103,7 +942,7 @@ a model’s structure and not at all the same in carbon content. So
 <code>@emis</code>, <code>@agg</code> and <code>@property</code> carry a
 <code>cluster</code> column too, with the broadcast rule you have seen
 everywhere else – a row with no cluster is shared by every tier:</p>
-<div class="sourceCode" id="cb28"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb29"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">COA</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/newCommodity.html">newCommodity</a></span><span class="op">(</span></span>
 <span>  name <span class="op">=</span> <span class="st">"COA"</span>,</span>
 <span>  timeframe <span class="op">=</span> <span class="st">"ANNUAL"</span>,</span>
@@ -1166,28 +1005,21 @@ everywhere else – a row with no cluster is shared by every tier:</p>
 <span>  discount <span class="op">=</span> <span class="fl">0.05</span></span>
 <span><span class="op">)</span></span>
 <span><span class="va">scen_coal</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/interpolate_model.html">interpolate_model</a></span><span class="op">(</span><span class="va">mod_coal</span>, name <span class="op">=</span> <span class="st">"art_coal"</span>, ondisk <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span>
+<span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> preparing the model: settings, regions, repositories<span style="color: #00BB00;">✔</span> preparing the model: settings, regions, repositories <span style="color: #555555;">(0.0s)</span></span></span>
 <span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> checking declarations<span style="color: #00BB00;">✔</span> checking declarations <span style="color: #555555;">(0.0s)</span></span></span>
 <span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> expanding vintage/cluster variants</span></span>
-<span><span class="co">#&gt; <span style="color: #00BB00;">✔</span> expanding vintage/cluster variants <span style="color: #555555;">(0.1s)</span></span></span>
-<span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> materializing commodity clusters</span></span>
-<span><span class="co">#&gt; <span style="color: #00BB00;">✔</span> materializing commodity clusters <span style="color: #555555;">(0.0s)</span></span></span>
+<span><span class="co">#&gt; <span style="color: #00BB00;">✔</span> expanding vintage/cluster variants <span style="color: #555555;">(0.0s)</span></span></span>
+<span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> materializing commodity clusters<span style="color: #00BB00;">✔</span> materializing commodity clusters <span style="color: #555555;">(0.0s)</span></span></span>
 <span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> materializing weather clusters<span style="color: #00BB00;">✔</span> materializing weather clusters <span style="color: #555555;">(0.0s)</span></span></span>
 <span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> materializing weather transforms<span style="color: #00BB00;">✔</span> materializing weather transforms <span style="color: #555555;">(0.3s)</span></span></span>
-<span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> collecting sets: object names<span style="color: #00BB00;">✔</span> collecting sets: object names <span style="color: #555555;">(0.0s)</span></span></span>
-<span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> collecting sets: process classes<span style="color: #00BB00;">✔</span> collecting sets: process classes <span style="color: #555555;">(0.0s)</span></span></span>
-<span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> collecting sets: timeframes<span style="color: #00BB00;">✔</span> collecting sets: timeframes <span style="color: #555555;">(0.0s)</span></span></span>
-<span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> collecting sets: process inputs/outputs<span style="color: #00BB00;">✔</span> collecting sets: process inputs/outputs <span style="color: #555555;">(0.0s)</span></span></span>
-<span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> collecting sets: membership comm sets<span style="color: #00BB00;">✔</span> collecting sets: membership comm sets <span style="color: #555555;">(0.0s)</span></span></span>
-<span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> collecting sets: process regions<span style="color: #00BB00;">✔</span> collecting sets: process regions <span style="color: #555555;">(0.0s)</span></span></span>
 <span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> building maps: membership + closure<span style="color: #00BB00;">✔</span> building maps: membership + closure <span style="color: #555555;">(0.1s)</span></span></span>
-<span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> collecting sets: invest/stock windows<span style="color: #00BB00;">✔</span> collecting sets: invest/stock windows <span style="color: #555555;">(0.1s)</span></span></span>
 <span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> settings parameters (discount, period length, timeslice share)<span style="color: #00BB00;">✔</span> settings parameters (discount, period length, timeslice share) <span style="color: #555555;">(0.1s)</span></span></span>
 <span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> building maps: calendar + lifespan<span style="color: #00BB00;">✔</span> building maps: calendar + lifespan <span style="color: #555555;">(0.2s)</span></span></span>
 <span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> interpolating parameters over milestone years<span style="color: #00BB00;">✔</span> interpolating parameters over milestone years <span style="color: #555555;">(0.2s)</span></span></span>
 <span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> calendar-filter: restricting parameters to declared timeslices<span style="color: #00BB00;">✔</span> calendar-filter: restricting parameters to declared timeslices <span style="color: #555555;">(0.0s)</span></span></span>
 <span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> computing equivalent annual costs (EAC)<span style="color: #00BB00;">✔</span> computing equivalent annual costs (EAC) <span style="color: #555555;">(0.0s)</span></span></span>
-<span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> building maps: value<span style="color: #00BB00;">✔</span> building maps: value <span style="color: #555555;">(0.0s)</span></span></span>
-<span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> building maps: filter<span style="color: #00BB00;">✔</span> building maps: filter <span style="color: #555555;">(0.3s)</span></span></span>
+<span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> building maps: value<span style="color: #00BB00;">✔</span> building maps: value <span style="color: #555555;">(0.1s)</span></span></span>
+<span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> building maps: filter<span style="color: #00BB00;">✔</span> building maps: filter <span style="color: #555555;">(0.2s)</span></span></span>
 <span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> building maps: constraint<span style="color: #00BB00;">✔</span> building maps: constraint <span style="color: #555555;">(0.1s)</span></span></span>
 <span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> prune: dropping flagged default-valued rows<span style="color: #00BB00;">✔</span> prune: dropping flagged default-valued rows <span style="color: #555555;">(0.1s)</span></span></span>
 <span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> building maps: cost aggregation<span style="color: #00BB00;">✔</span> building maps: cost aggregation <span style="color: #555555;">(0.0s)</span></span></span>
@@ -1221,12 +1053,12 @@ everywhere else – a row with no cluster is shared by every tier:</p>
 <span><span class="co">#&gt; 2  SO2 COA_CL01 0.001</span></span>
 <span><span class="co">#&gt; 3  CO2 COA_CL02 0.110</span></span>
 <span><span class="co">#&gt; 4  SO2 COA_CL02 0.001</span></span></code></pre></div>
-<div class="sourceCode" id="cb29"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb30"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/draw.html">draw</a></span><span class="op">(</span><span class="va">PP_COA</span><span class="op">)</span></span></code></pre></div>
 <p><img src="variants_files/figure-html/draw-coal-1.png"><!-- --></p>
 <p>and the commodity itself plots its grades, which is where the
 difference between the two fuels actually lives:</p>
-<div class="sourceCode" id="cb30"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb31"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span>object <span class="op">=</span> <span class="va">COA</span><span class="op">)</span></span></code></pre></div>
 <p><img src="variants_files/figure-html/autoplot-coal-1.png"><!-- --></p>
 <p>Each grade carries its own CO2 factor and both inherit the one shared
@@ -1250,7 +1082,7 @@ much larger area, and the two have nothing to do with each other – the
 best land in a country can sit in either regime.</p>
 <p>So: a two-level geoscale, land declared at the fine level, wind
 declared at the coarse one.</p>
-<div class="sourceCode" id="cb31"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb32"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">gs_two</span> <span class="op">&lt;-</span> <span class="fu">geoscale_from_leaftable</span><span class="op">(</span></span>
 <span>  <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span></span>
 <span>    country <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"CO"</span>, <span class="st">"CO"</span><span class="op">)</span>,</span>
@@ -1262,7 +1094,7 @@ declared at the coarse one.</p>
 <span><span class="op">)</span></span></code></pre></div>
 <p>The two regimes are declared <strong>once, at the country
 level</strong>, and each is an ordinary unclustered weather object:</p>
-<div class="sourceCode" id="cb32"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb33"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">WWIN_COAST</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/newWeather.html">newWeather</a></span><span class="op">(</span></span>
 <span>  name <span class="op">=</span> <span class="st">"WWIN_COAST"</span>,</span>
 <span>  desc <span class="op">=</span> <span class="st">"Coastal wind regime"</span>,</span>
@@ -1288,7 +1120,7 @@ level</strong>, and each is an ordinary unclustered weather object:</p>
 <p>Land is a tiered commodity at <code>geoframe = "region"</code>, and
 the potential of each grade differs by region – <code>R2</code> has
 almost no best-grade land:</p>
-<div class="sourceCode" id="cb33"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb34"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">LAND_WIN</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/newCommodity.html">newCommodity</a></span><span class="op">(</span></span>
 <span>  name <span class="op">=</span> <span class="st">"LAND_WIN"</span>,</span>
 <span>  desc <span class="op">=</span> <span class="st">"Developable wind land by site grade"</span>,</span>
@@ -1320,7 +1152,7 @@ almost no best-grade land:</p>
 grades, because that is the axis its own capacity is limited on. The
 regime comes in through the <code>weather</code> table, one row per
 cluster, each naming whichever country-level object applies:</p>
-<div class="sourceCode" id="cb34"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb35"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">EWIN_SITE</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/technology.html">newTechnology</a></span><span class="op">(</span></span>
 <span>  name <span class="op">=</span> <span class="st">"EWIN_SITE"</span>,</span>
 <span>  desc <span class="op">=</span> <span class="st">"Wind, one variant per site grade"</span>,</span>
@@ -1353,16 +1185,16 @@ cluster, each naming whichever country-level object applies:</p>
 <p>Two flows and one regime per member, which is what the drawing says:
 electricity out, land in as an auxiliary flow charged against new
 capacity.</p>
-<div class="sourceCode" id="cb35"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb36"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/draw.html">draw</a></span><span class="op">(</span><span class="va">EWIN_SITE</span><span class="op">)</span></span></code></pre></div>
 <p><img src="variants_files/figure-html/draw-sites-1.png"><!-- --></p>
 <p>The regimes are ordinary series, and plotting them side by side is
 the clearest statement that they are not orderable the way grades are –
 one peaks in winter, the other in summer:</p>
-<div class="sourceCode" id="cb36"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb37"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span>object <span class="op">=</span> <span class="va">WWIN_COAST</span>, calendar <span class="op">=</span> <span class="va">cal</span><span class="op">)</span></span></code></pre></div>
 <p><img src="variants_files/figure-html/autoplot-regimes-1.png"><!-- --></p>
-<div class="sourceCode" id="cb37"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb38"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span>object <span class="op">=</span> <span class="va">WWIN_INLAND</span>, calendar <span class="op">=</span> <span class="va">cal</span><span class="op">)</span></span></code></pre></div>
 <p><img src="variants_files/figure-html/autoplot-regimes-inland-1.png"><!-- --></p>
 <p>That <code>weather</code> table is the whole trick, and it works
@@ -1370,7 +1202,7 @@ because <strong>a link to an unclustered weather object is left
 alone</strong>: the cluster label picks the <em>row</em>, and the row
 names the object. The regimes therefore need no relationship to the land
 grades – two of the three grades share one regime here.</p>
-<div class="sourceCode" id="cb38"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb39"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">DEM_WIND</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/newDemand.html">newDemand</a></span><span class="op">(</span></span>
 <span>  name <span class="op">=</span> <span class="st">"DEM_WIND"</span>,</span>
 <span>  commodity <span class="op">=</span> <span class="st">"ELC"</span>,</span>
@@ -1400,62 +1232,8 @@ grades – two of the three grades share one regime here.</p>
 <span>  name <span class="op">=</span> <span class="st">"art_sites"</span>,</span>
 <span>  ondisk <span class="op">=</span> <span class="cn">FALSE</span>,</span>
 <span>  overwrite <span class="op">=</span> <span class="cn">TRUE</span>,</span>
-<span>  echo <span class="op">=</span> <span class="cn">FALSE</span></span>
+<span>  verbose <span class="op">=</span> <span class="cn">FALSE</span></span>
 <span><span class="op">)</span></span>
-<span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> checking declarations<span style="color: #00BB00;">✔</span> checking declarations <span style="color: #555555;">(0.0s)</span></span></span>
-<span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> expanding vintage/cluster variants</span></span>
-<span><span class="co">#&gt; <span style="color: #00BB00;">✔</span> expanding vintage/cluster variants <span style="color: #555555;">(0.0s)</span></span></span>
-<span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> materializing commodity clusters</span></span>
-<span><span class="co">#&gt; <span style="color: #00BB00;">✔</span> materializing commodity clusters <span style="color: #555555;">(0.0s)</span></span></span>
-<span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> materializing weather clusters<span style="color: #00BB00;">✔</span> materializing weather clusters <span style="color: #555555;">(0.0s)</span></span></span>
-<span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> materializing weather transforms<span style="color: #00BB00;">✔</span> materializing weather transforms <span style="color: #555555;">(0.3s)</span></span></span>
-<span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> collecting sets: object names<span style="color: #00BB00;">✔</span> collecting sets: object names <span style="color: #555555;">(0.0s)</span></span></span>
-<span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> collecting sets: process classes<span style="color: #00BB00;">✔</span> collecting sets: process classes <span style="color: #555555;">(0.0s)</span></span></span>
-<span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> collecting sets: timeframes</span></span>
-<span><span class="co">#&gt; <span style="color: #00BB00;">✔</span> collecting sets: timeframes <span style="color: #555555;">(0.1s)</span></span></span>
-<span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> collecting sets: process inputs/outputs</span></span>
-<span><span class="co">#&gt; <span style="color: #00BB00;">✔</span> collecting sets: process inputs/outputs <span style="color: #555555;">(0.0s)</span></span></span>
-<span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> collecting sets: membership comm sets</span></span>
-<span><span class="co">#&gt; <span style="color: #00BB00;">✔</span> collecting sets: membership comm sets <span style="color: #555555;">(0.0s)</span></span></span>
-<span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> collecting sets: process regions<span style="color: #00BB00;">✔</span> collecting sets: process regions <span style="color: #555555;">(0.0s)</span></span></span>
-<span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> building maps: membership + closure</span></span>
-<span><span class="co">#&gt; <span style="color: #00BB00;">✔</span> building maps: membership + closure <span style="color: #555555;">(0.2s)</span></span></span>
-<span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> collecting sets: invest/stock windows<span style="color: #00BB00;">✔</span> collecting sets: invest/stock windows <span style="color: #555555;">(0.1s)</span></span></span>
-<span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> settings parameters (discount, period length, timeslice share)<span style="color: #00BB00;">✔</span> settings parameters (discount, period length, timeslice share) <span style="color: #555555;">(0.1s)</span></span></span>
-<span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> building maps: calendar + lifespan</span></span>
-<span><span class="co">#&gt; <span style="color: #00BB00;">✔</span> building maps: calendar + lifespan <span style="color: #555555;">(0.2s)</span></span></span>
-<span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> interpolating parameters over milestone years<span style="color: #00BB00;">✔</span> interpolating parameters over milestone years <span style="color: #555555;">(0.2s)</span></span></span>
-<span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> calendar-filter: restricting parameters to declared timeslices<span style="color: #00BB00;">✔</span> calendar-filter: restricting parameters to declared timeslices <span style="color: #555555;">(0.0s)</span></span></span>
-<span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> computing equivalent annual costs (EAC)<span style="color: #00BB00;">✔</span> computing equivalent annual costs (EAC) <span style="color: #555555;">(0.0s)</span></span></span>
-<span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> building maps: value<span style="color: #00BB00;">✔</span> building maps: value <span style="color: #555555;">(0.1s)</span></span></span>
-<span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> building maps: filter</span></span>
-<span><span class="co">#&gt; <span style="color: #00BB00;">✔</span> building maps: filter <span style="color: #555555;">(0.3s)</span></span></span>
-<span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> building maps: constraint<span style="color: #00BB00;">✔</span> building maps: constraint <span style="color: #555555;">(0.1s)</span></span></span>
-<span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> prune: dropping flagged default-valued rows<span style="color: #00BB00;">✔</span> prune: dropping flagged default-valued rows <span style="color: #555555;">(0.1s)</span></span></span>
-<span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> building maps: cost aggregation<span style="color: #00BB00;">✔</span> building maps: cost aggregation <span style="color: #555555;">(0.0s)</span></span></span>
-<span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> computing model-size summary<span style="color: #00BB00;">✔</span> computing model-size summary <span style="color: #555555;">(0.1s)</span></span></span>
-<span><span class="co">#&gt; model_size: art_sites</span></span>
-<span><span class="co">#&gt;   parameters : 203 value, 360 maps, 16 sets</span></span>
-<span><span class="co">#&gt;   param rows : 69</span></span>
-<span><span class="co">#&gt;   estimate   : ~146 variables, ~139 constraints (from gating maps)</span></span>
-<span><span class="co">#&gt;   top parameters by rows:</span></span>
-<span><span class="co">#&gt;     pSupAva            6</span></span>
-<span><span class="co">#&gt;     pTechEac           6</span></span>
-<span><span class="co">#&gt;     pTechOlife         6</span></span>
-<span><span class="co">#&gt;     pTechInvcost       6</span></span>
-<span><span class="co">#&gt;     pTechNCap2AInp     6</span></span>
-<span><span class="co">#&gt;     pTimesliceAgg      5</span></span>
-<span><span class="co">#&gt;     pWeather           4</span></span>
-<span><span class="co">#&gt;     pDemand            4</span></span>
-<span><span class="co">#&gt;     pImportRowPrice    4</span></span>
-<span><span class="co">#&gt;     pTimesliceShare    3</span></span>
-<span><span class="co">#&gt;     pTimesliceWeight   3</span></span>
-<span><span class="co">#&gt;     pWacc              3</span></span>
-<span><span class="co">#&gt;     pSdr               3</span></span>
-<span><span class="co">#&gt;     pTechWeatherAf     3</span></span>
-<span><span class="co">#&gt;     pTechCap2act       3</span></span>
-<span><span class="co">#&gt; Warning: `echo` has been renamed `verbose`: pass `verbose = ` instead. `echo`</span></span>
-<span><span class="co">#&gt; still works and will be removed in a future release.</span></span>
 <span><span class="fu"><a href="../reference/getVariants.html">getVariants</a></span><span class="op">(</span><span class="va">scen_site</span><span class="op">)</span></span>
 <span><span class="co">#&gt;                name      class         base vintage cluster</span></span>
 <span><span class="co">#&gt; 1 RES_LAND_WIN_CL01     supply RES_LAND_WIN    &lt;NA&gt;      01</span></span>
@@ -1466,14 +1244,14 @@ grades – two of the three grades share one regime here.</p>
 <span><span class="co">#&gt; 6    EWIN_SITE_CL03 technology    EWIN_SITE    &lt;NA&gt;      03</span></span></code></pre></div>
 <p>Each regime is stored once, at the country level, however many
 regions read it:</p>
-<div class="sourceCode" id="cb39"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb40"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">pw</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/getData.html">getData</a></span><span class="op">(</span><span class="va">scen_site</span>, name <span class="op">=</span> <span class="st">"pWeather"</span>, merge <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/unique.html" class="external-link">unique</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/as.data.frame.html" class="external-link">as.data.frame</a></span><span class="op">(</span><span class="va">pw</span><span class="op">)</span><span class="op">[</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"weather"</span>, <span class="st">"region"</span><span class="op">)</span><span class="op">]</span><span class="op">)</span></span>
 <span><span class="co">#&gt;       weather region</span></span>
 <span><span class="co">#&gt; 1  WWIN_COAST     CO</span></span>
 <span><span class="co">#&gt; 3 WWIN_INLAND     CO</span></span></code></pre></div>
 <p>and each grade reads the one its link row names:</p>
-<div class="sourceCode" id="cb40"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb41"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">link</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/getData.html">getData</a></span><span class="op">(</span><span class="va">scen_site</span>, name <span class="op">=</span> <span class="st">"pTechWeatherAf"</span>, merge <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span>
 <span><span class="va">link</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/as.data.frame.html" class="external-link">as.data.frame</a></span><span class="op">(</span><span class="va">link</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/unique.html" class="external-link">unique</a></span><span class="op">(</span><span class="va">link</span><span class="op">[</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"tech"</span>, <span class="st">"weather"</span>, <span class="st">"cluster"</span><span class="op">)</span><span class="op">]</span><span class="op">)</span></span>
@@ -1482,7 +1260,7 @@ regions read it:</p>
 <span><span class="co">#&gt; 2 EWIN_SITE_CL02 WWIN_INLAND      02</span></span>
 <span><span class="co">#&gt; 3 EWIN_SITE_CL03  WWIN_COAST      03</span></span></code></pre></div>
 <p>The solution shows both axes at work at once:</p>
-<div class="sourceCode" id="cb41"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb42"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">cap</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/getData.html">getData</a></span><span class="op">(</span><span class="va">scen_site</span>, name <span class="op">=</span> <span class="st">"vTechNewCap"</span>, merge <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/stats/aggregate.html" class="external-link">aggregate</a></span><span class="op">(</span><span class="va">value</span> <span class="op">~</span> <span class="va">tech</span> <span class="op">+</span> <span class="va">region</span>, <span class="fu"><a href="https://rdrr.io/r/base/as.data.frame.html" class="external-link">as.data.frame</a></span><span class="op">(</span><span class="va">cap</span><span class="op">)</span>, <span class="va">sum</span><span class="op">)</span>      <span class="co"># GW</span></span>
 <span><span class="co">#&gt;             tech region     value</span></span>
@@ -1514,11 +1292,11 @@ regions read it:</p>
 <code>style = "regions"</code> is the view that matters here, because
 the whole point is that a grade’s ceiling is a different number in each
 region:</p>
-<div class="sourceCode" id="cb42"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb43"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span>object <span class="op">=</span> <span class="va">RES_LAND_WIN</span>, style <span class="op">=</span> <span class="st">"regions"</span><span class="op">)</span></span></code></pre></div>
 <p><img src="variants_files/figure-html/autoplot-sites-land-1.png"><!-- --></p>
 <p>and then what was built, folded on the cluster axis:</p>
-<div class="sourceCode" id="cb43"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb44"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span></span>
 <span>  object <span class="op">=</span> <span class="va">scen_site</span>,</span>
 <span>  type <span class="op">=</span> <span class="st">"new_capacity"</span>,</span>
@@ -1526,7 +1304,7 @@ region:</p>
 <span>  by <span class="op">=</span> <span class="st">"cluster"</span></span>
 <span><span class="op">)</span></span></code></pre></div>
 <p><img src="variants_files/figure-html/autoplot-sites-cap-1.png"><!-- --></p>
-<div class="sourceCode" id="cb44"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb45"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span></span>
 <span>  object <span class="op">=</span> <span class="va">scen_site</span>,</span>
 <span>  type <span class="op">=</span> <span class="st">"generation"</span>,</span>
@@ -1563,7 +1341,7 @@ the regimes be plain objects and name them per row.</p>
 <h2 id="reading-a-family-back">Reading a family back<a class="anchor" aria-label="anchor" href="#reading-a-family-back"></a>
 </h2>
 <p>Four calls, in increasing order of aggregation:</p>
-<div class="sourceCode" id="cb46"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb47"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/getVariants.html">getVariants</a></span><span class="op">(</span><span class="va">scen</span><span class="op">)</span>                                  <span class="co"># the provenance table</span></span>
 <span><span class="fu"><a href="../reference/getVariants.html">getVariants</a></span><span class="op">(</span><span class="va">scen</span>, class <span class="op">=</span> <span class="st">"technology"</span><span class="op">)</span>             <span class="co"># one class</span></span>
 <span><span class="fu"><a href="../reference/getData.html">getData</a></span><span class="op">(</span><span class="va">scen</span>, name <span class="op">=</span> <span class="st">"vTechCap"</span>, variants <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span>   <span class="co"># results + provenance</span></span>
@@ -1571,7 +1349,7 @@ the regimes be plain objects and name them per row.</p>
 <p>The same call takes a <strong>model</strong>, which answers the
 question a constraint or a levy asks before anything is solved – what
 will the members be called?</p>
-<div class="sourceCode" id="cb47"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb48"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/getVariants.html">getVariants</a></span><span class="op">(</span><span class="va">mod_site</span><span class="op">)</span></span>
 <span><span class="co">#&gt;                name      class         base vintage cluster</span></span>
 <span><span class="co">#&gt; 1 RES_LAND_WIN_CL01     supply RES_LAND_WIN    &lt;NA&gt;      01</span></span>

@@ -15,10 +15,24 @@ the windows differ regionally.
 plot_process_windows(object, region = NULL, horizon = NULL)
 
 # S3 method for class 'model'
-autoplot(object, type = c("windows"), ...)
+autoplot(
+  object,
+  type = c("windows", "objects"),
+  class = NULL,
+  comm = NULL,
+  by = "process",
+  ...
+)
 
 # S3 method for class 'repository'
-autoplot(object, type = c("windows"), ...)
+autoplot(
+  object,
+  type = c("windows", "objects"),
+  class = NULL,
+  comm = NULL,
+  by = "process",
+  ...
+)
 ```
 
 ## Arguments
@@ -38,11 +52,22 @@ autoplot(object, type = c("windows"), ...)
 
 - type:
 
-  only `"windows"` currently.
+  `"windows"` for the investment and operating windows, `"objects"` for
+  the declared objects over years
+  ([`plot_object_collection()`](https://energyRt.org/reference/plot_object_collection.md)).
+  Passing `class`, `comm` or `by` selects `"objects"`.
+
+- class, comm, by:
+
+  passed on to
+  [`plot_object_collection()`](https://energyRt.org/reference/plot_object_collection.md):
+  which object classes to keep, which commodities they must reference,
+  and the column carrying the series key.
 
 - ...:
 
-  passed on to `plot_process_windows()`.
+  passed on to `plot_process_windows()` or
+  [`plot_object_collection()`](https://energyRt.org/reference/plot_object_collection.md).
 
 ## Value
 

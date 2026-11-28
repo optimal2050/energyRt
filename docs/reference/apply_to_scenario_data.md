@@ -12,7 +12,7 @@ apply_to_scenario_data(scen, func, ..., classes = NULL, as_list = TRUE)
 
 - scen:
 
-  scenario object
+  a `scenario`, `model` or `repository`, or a single model object.
 
 - func:
 

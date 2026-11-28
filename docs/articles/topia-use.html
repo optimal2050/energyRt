@@ -26,7 +26,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">energyRt</a>
 
-    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Unreleased version">0.91.5.9010</small>
+    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Unreleased version">0.91.5.9015</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -97,7 +97,7 @@
   <main id="main" class="col-md-9"><div class="page-header">
       <img src="../logo.png" class="logo" alt=""><h1>TOPIA II: running scenarios</h1>
             
-            <h4 data-toc-skip class="date">2026-11-22</h4>
+            <h4 data-toc-skip class="date">2026-11-28</h4>
       
       <small class="dont-index">Source: <a href="https://github.com/optimal2050/energyRt/blob/HEAD/vignettes/topia-use.Rmd" class="external-link"><code>vignettes/topia-use.Rmd</code></a></small>
       <div class="d-none name"><code>topia-use.Rmd</code></div>
@@ -112,7 +112,8 @@
 <p><strong>Key functions</strong></p>
 <ul>
 <li>Prepare and solve: <code><a href="../reference/newModel.html">newModel()</a></code>,
-<code><a href="../reference/setGeoscale.html">setGeoscale()</a></code>, <code>interpolate_model(segment = )</code>,
+<code><a href="../reference/setGeoscale.html">setGeoscale()</a></code>,
+<code>interpolate_model(horizon_segment =)</code>,
 <code><a href="../reference/interpolate_model.html">interpolate_model()</a></code>, <code><a href="../reference/solve_model.html">solve_scenario()</a></code>.</li>
 <li>Analyse: <code><a href="../reference/getData.html">getData()</a></code>, <code><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot()</a></code>,
 <code><a href="../reference/levcost.html">levcost()</a></code>.</li>
@@ -129,7 +130,9 @@ runs scenarios on it.</p>
 <span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://ggplot2.tidyverse.org" class="external-link">ggplot2</a></span><span class="op">)</span></span>
 <span><span class="va">have_sf</span>  <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/ns-load.html" class="external-link">requireNamespace</a></span><span class="op">(</span><span class="st">"sf"</span>, quietly <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span>        <span class="co"># maps need sf</span></span>
 <span><span class="va">have_pal</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/ns-load.html" class="external-link">requireNamespace</a></span><span class="op">(</span><span class="st">"energypal"</span>, quietly <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span> <span class="co"># palette + order</span></span>
-<span><span class="fu"><a href="../reference/scenarios_path.html">set_scenarios_path</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/file.path.html" class="external-link">file.path</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/tempfile.html" class="external-link">tempdir</a></span><span class="op">(</span><span class="op">)</span>, <span class="st">"topia"</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="va">topia_project</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/file.path.html" class="external-link">file.path</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/tempfile.html" class="external-link">tempdir</a></span><span class="op">(</span><span class="op">)</span>, <span class="st">"topia"</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/unlink.html" class="external-link">unlink</a></span><span class="op">(</span><span class="va">topia_project</span>, recursive <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span>
+<span><span class="fu"><a href="../reference/accessors.html">create_project</a></span><span class="op">(</span><span class="va">topia_project</span><span class="op">)</span>                   <span class="co"># scenarios, runs and registry</span></span>
 <span><span class="co"># GLPK is for small kits only: on a model of this size it takes several times</span></span>
 <span><span class="co"># longer than a real LP solver for the identical answer. TOPIA needs one.</span></span>
 <span><span class="fu"><a href="../reference/default_solver.html">set_default_solver</a></span><span class="op">(</span><span class="va">solver_options</span><span class="op">$</span><span class="va">julia_highs</span><span class="op">)</span>  <span class="co"># set once, used by every solve</span></span>
@@ -143,9 +146,70 @@ it to watch the solver work.</p>
 <p>The horizon marks 2025 as its base year, so each scenario is
 <strong>two</strong> solves and not one: the base year on its own, then
 the projection that starts from it.
-<code>interpolate_model(segment = "base_year")</code> does the first,
-and <code>base_year_scenario =</code> hands its result to the
+<code>interpolate_model(horizon_segment ="base_year")</code> does the
+first, and <code>base_year_scenario =</code> hands its result to the
 second.</p>
+</div>
+<div class="section level2">
+<h2 id="the-smallest-topia">The smallest TOPIA<a class="anchor" aria-label="anchor" href="#the-smallest-topia"></a>
+</h2>
+<p>Before the twelve-province model, the same four calls on the smallest
+case the dataset can produce. <code><a href="../reference/build_topia.html">build_topia()</a></code> cuts instances
+out of the shipped model – it authors nothing, so every object here was
+declared in <em>TOPIA I</em> – and <code>preset = "tiny"</code> asks for
+one province, three technologies and a calendar of one day per
+season.</p>
+<div class="sourceCode" id="cb2"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">mod_tiny</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/build_topia.html">build_topia</a></span><span class="op">(</span>preset <span class="op">=</span> <span class="st">"tiny"</span>, as <span class="op">=</span> <span class="st">"model"</span><span class="op">)</span></span>
+<span><span class="va">scen_tiny</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/interpolate_model.html">interpolate_model</a></span><span class="op">(</span><span class="va">mod_tiny</span>, name <span class="op">=</span> <span class="st">"TINY"</span>, verbose <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span>
+<span><span class="va">scen_tiny</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/solve_model.html">solve_scenario</a></span><span class="op">(</span><span class="va">scen_tiny</span>, solver <span class="op">=</span> <span class="va">solver_options</span><span class="op">$</span><span class="va">glpk</span>,</span>
+<span>                            verbose <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span>
+<span><span class="fu"><a href="../reference/getData.html">getData</a></span><span class="op">(</span><span class="va">scen_tiny</span>, <span class="st">"vObjective"</span>, merge <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span>   <span class="co"># total system cost, MUSD</span></span></code></pre></div>
+<p>GLPK is passed explicitly because a kit this size is the one case it
+suits; the default set above is for the models that follow.</p>
+<p>That is the whole workflow: build, interpolate, solve, read.
+Everything below is the same four calls on larger cases, with the levers
+and the reports added.</p>
+<div class="section level3">
+<h3 id="asking-for-less">Asking for less<a class="anchor" aria-label="anchor" href="#asking-for-less"></a>
+</h3>
+<p>Three arguments decide how big an instance is, and they are the ones
+to reach for when a model is slower than the question deserves.</p>
+<p><code>calendar</code> is the largest lever: the hourly year is 9,126
+timeslices, a sample of it around a hundred. <code>regions</code> takes
+province codes, a zone code or a count. The other two drop a
+<em>variant</em> dimension, and both change the model’s numbers rather
+than only its size:</p>
+<div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="co"># one un-vintaged member per process instead of three build-year cohorts</span></span>
+<span><span class="va">mod_1v</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/build_topia.html">build_topia</a></span><span class="op">(</span>max_vintages <span class="op">=</span> <span class="fl">1</span>, as <span class="op">=</span> <span class="st">"model"</span><span class="op">)</span></span>
+<span></span>
+<span><span class="co"># one wind resource and one solar type per province, instead of HI/MD/LO and</span></span>
+<span><span class="co"># FL/TH -- each province keeps all its land, and its series becomes the</span></span>
+<span><span class="co"># resource-weighted average of the grades it replaces</span></span>
+<span><span class="va">mod_1c</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/build_topia.html">build_topia</a></span><span class="op">(</span>clusters <span class="op">=</span> <span class="cn">FALSE</span>, as <span class="op">=</span> <span class="st">"model"</span><span class="op">)</span></span>
+<span></span>
+<span><span class="co"># both, on a sampled calendar and one zone</span></span>
+<span><span class="va">mod_min</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/build_topia.html">build_topia</a></span><span class="op">(</span>regions <span class="op">=</span> <span class="st">"Z4"</span>, calendar <span class="op">=</span> <span class="st">"d365_h24_1dps"</span>,</span>
+<span>                       max_vintages <span class="op">=</span> <span class="fl">1</span>, clusters <span class="op">=</span> <span class="cn">FALSE</span>, as <span class="op">=</span> <span class="st">"model"</span><span class="op">)</span></span></code></pre></div>
+<p>Of the two, <code>max_vintages</code> is the one that buys time. A
+vintage is a cohort that keeps its build year’s costs for life, and the
+hourly variables are indexed on a cohort’s <strong>operating</strong>
+span, so every vintage still alive in a year carries its own activity in
+every region and timeslice – the dimension grows towards the end of the
+horizon even though the investment windows do not overlap. A cluster is
+a fixed partition of each province, present in every year, so it
+multiplies the same variables once and never grows.</p>
+<p>Both have a modelling cost worth knowing before reaching for them.
+Dropping the vintages prices new plant at the average of the cohorts it
+merges, so a 2050 build no longer gets 2050 costs. Dropping the clusters
+averages away the spread between resource classes, which on this model
+is nine-fold across wind grades and provinces – and that spread is the
+reason the wind coast and the inland provinces build different systems.
+Neither touches the fuel supply tiers
+(<code>S1</code>/<code>S2</code>/<code>S3</code>), which are a cost
+curve rather than a resource class.</p>
+</div>
 </div>
 <div class="section level2">
 <h2 id="the-topia-model">The TOPIA model<a class="anchor" aria-label="anchor" href="#the-topia-model"></a>
@@ -155,7 +219,7 @@ repository <code>$repo</code>, the regions it covers, its geoscale, and
 the scenario levers used below. Calendars, horizons and map layouts sit
 alongside it. (For a different layout or calendar, build the blocks
 yourself following <em>TOPIA I: building the model</em>.)</p>
-<div class="sourceCode" id="cb2"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">topia_elc</span> <span class="op">&lt;-</span> <span class="va">topia</span><span class="op">$</span><span class="va">modules</span><span class="op">$</span><span class="va">electricity</span>           <span class="co"># the model</span></span>
 <span><span class="co"># A SAMPLED calendar: one day per season, every hour of it, drawn from the</span></span>
 <span><span class="co"># model's own `d365_h24` -- TOPIA ships it beside the hourly year, and the</span></span>
@@ -179,7 +243,7 @@ comes from. The walkthrough below runs on <strong>one zone</strong>, so
 each step is quick to follow; the scenario section runs on <strong>all
 twelve regions</strong>, because the policy levers are declared for the
 whole country and are only correctly scaled there.</p>
-<div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/progress.html">set_progress_bar</a></span><span class="op">(</span><span class="op">)</span></span>
 <span><span class="va">mod</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/newModel.html">newModel</a></span><span class="op">(</span><span class="st">"TOPIA"</span>, data <span class="op">=</span> <span class="va">topia_elc</span><span class="op">$</span><span class="va">repo</span>,</span>
 <span>                calendar <span class="op">=</span> <span class="va">calendar_sample</span>,</span>
@@ -210,7 +274,7 @@ declarations. And not every zone stands alone. The cut severs the
 peak from a base-year fleet the base year holds fixed – Z3 and Z5
 cannot, and their base year comes back infeasible. That is a property of
 the system rather than a defect: those zones are net importers.</p>
-<div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">zone</span>  <span class="op">&lt;-</span> <span class="st">"Z4"</span></span>
 <span><span class="va">mod_Z4</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/subset_model_regions.html">subset_model_regions</a></span><span class="op">(</span><span class="va">mod</span>, region <span class="op">=</span> <span class="va">zone</span><span class="op">)</span></span>
 <span><span class="fu"><a href="../reference/get_region.html">get_region</a></span><span class="op">(</span><span class="va">mod_Z4</span><span class="op">)</span></span></code></pre></div>
@@ -219,8 +283,8 @@ the system rather than a defect: those zones are net importers.</p>
 <h3 id="the-base-year">The base year<a class="anchor" aria-label="anchor" href="#the-base-year"></a>
 </h3>
 <p>2025 is given, not chosen, so it is solved by itself.
-<code>interpolate_model(segment = "base_year")</code> slices the base
-year out of the horizon and switches endogenous retirement off – an
+<code>interpolate_model(horizon_segment ="base_year")</code> slices the
+base year out of the horizon and switches endogenous retirement off – an
 observed retirement is data, not a decision – then returns a scenario to
 solve. That freeze is why the base-year cost is the same whether or not
 the model allows early retirement elsewhere.</p>
@@ -228,10 +292,10 @@ the model allows early retirement elsewhere.</p>
 2025 is already in the fleet. New capacity here means the input data
 understates the system, and capacity left idle means it overstates
 it.</p>
-<div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">scen_BY2025_Z4</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/interpolate_model.html">interpolate_model</a></span><span class="op">(</span><span class="va">mod_Z4</span>, name <span class="op">=</span> <span class="st">"BY2025_Z4"</span>,</span>
-<span>                                    segment <span class="op">=</span> <span class="st">"base_year"</span>, verbose <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span>
-<span><span class="va">scen_BY2025_Z4</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/solve_model.html">solve_scenario</a></span><span class="op">(</span><span class="va">scen_BY2025_Z4</span>, verbose <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span>
+<span>                                    horizon_segment <span class="op">=</span><span class="st">"base_year"</span>, verbose <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span>
+<span><span class="va">scen_BY2025_Z4</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/solve_model.html">solve_scenario</a></span><span class="op">(</span><span class="va">scen_BY2025_Z4</span>, verbose <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span>
 <span><span class="fu"><a href="../reference/getData.html">getData</a></span><span class="op">(</span><span class="va">scen_BY2025_Z4</span>, <span class="st">"vObjective"</span>, merge <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span>  <span class="co"># the zone's 2025 cost, MUSD</span></span>
 <span></span>
 <span><span class="co"># nothing should appear here</span></span>
@@ -244,7 +308,7 @@ it.</p>
 <p><code>base_year_scenario =</code> carries the base year forward: what
 it decided becomes exogenous stock, and the solved years are 2030, 2040
 and 2050.</p>
-<div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">scen_BASE_Z4</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/interpolate_model.html">interpolate_model</a></span><span class="op">(</span><span class="va">mod_Z4</span>, name <span class="op">=</span> <span class="st">"BASE_Z4"</span>,</span>
 <span>                                  base_year_scenario <span class="op">=</span> <span class="va">scen_BY2025_Z4</span>,</span>
 <span>                                  verbose <span class="op">=</span> <span class="cn">TRUE</span>, check <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span>
@@ -258,7 +322,7 @@ links (<code>TBD_ELC_*</code>), and the fuels move zone to zone.
 so it draws the whole twelve-region network whatever scale the solve ran
 at. Pass any of <code>topia$geoscales</code>, here
 <code>honeycomb</code>:</p>
-<div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb9"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/gg_trade_map.html">gg_trade_map</a></span><span class="op">(</span><span class="va">topia_elc</span><span class="op">$</span><span class="va">repo</span>, map <span class="op">=</span> <span class="va">topia</span><span class="op">$</span><span class="va">geoscales</span><span class="op">$</span><span class="va">honeycomb</span><span class="op">)</span></span></code></pre></div>
 </div>
 </div>
@@ -274,13 +338,15 @@ which supplies the colours <em>and</em> the order:
 <code>merit_order</code> is a sequence the palette declares, so neither
 is invented here. TOPIA’s own codes are mapped onto that vocabulary
 explicitly – a fuzzy lookup mis-reads them, matching <code>NUC</code> to
-nothing and <code>EGAS</code> to enhanced geothermal.</p>
-<div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
+nothing and <code>EGAS</code> to enhanced geothermal – which
+<code>EGEO</code>, the real geothermal plant, would make worse rather
+than better.</p>
+<div class="sourceCode" id="cb10"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">pal</span> <span class="op">&lt;-</span> <span class="fu">energypal</span><span class="fu">::</span><span class="fu"><a href="https://optimal2050.github.io/energypal/reference/energypal.html" class="external-link">energypal</a></span><span class="op">(</span><span class="st">"carriers"</span>, order <span class="op">=</span> <span class="st">"merit_order"</span>,</span>
 <span>                            include_groups <span class="op">=</span> <span class="cn">FALSE</span>, include_subtypes <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span>
 <span></span>
 <span><span class="va">carrier_of</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>ESOL <span class="op">=</span> <span class="st">"Solar"</span>, EWIN <span class="op">=</span> <span class="st">"Wind"</span>, EHYD <span class="op">=</span> <span class="st">"Hydro"</span>,</span>
-<span>                ENUC <span class="op">=</span> <span class="st">"Nuclear"</span>, EBIO <span class="op">=</span> <span class="st">"Bioenergy"</span>,</span>
+<span>                ENUC <span class="op">=</span> <span class="st">"Nuclear"</span>, EBIO <span class="op">=</span> <span class="st">"Bioenergy"</span>, EGEO <span class="op">=</span> <span class="st">"Geothermal"</span>,</span>
 <span>                ECOA <span class="op">=</span> <span class="st">"FossilCoal"</span>, EGAS <span class="op">=</span> <span class="st">"FossilGas"</span><span class="op">)</span></span>
 <span></span>
 <span><span class="va">stem</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">x</span><span class="op">)</span> <span class="fu"><a href="https://rdrr.io/r/base/grep.html" class="external-link">sub</a></span><span class="op">(</span><span class="st">"_(VIN|CL).*$"</span>, <span class="st">""</span>, <span class="va">x</span><span class="op">)</span>   <span class="co"># drop vintage/cluster suffixes</span></span></code></pre></div>
@@ -288,7 +354,7 @@ nothing and <code>EGAS</code> to enhanced geothermal.</p>
 the system through three doors: final demand (<code>vDemInp</code>), the
 electrolyser drawing power to make hydrogen (<code>vTechInp</code>), and
 storage charging (<code>vStorageInp</code>).</p>
-<div class="sourceCode" id="cb9"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb11"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">gen</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/getData.html">getData</a></span><span class="op">(</span><span class="va">scen_BASE_Z4</span>, <span class="st">"vTechOut"</span>, comm <span class="op">=</span> <span class="st">"ELC"</span>, merge <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span>
 <span><span class="va">elc_use</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/getData.html">getData</a></span><span class="op">(</span><span class="va">scen_BASE_Z4</span>, <span class="st">"vTechInp"</span>, comm <span class="op">=</span> <span class="st">"ELC"</span>, merge <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span>
 <span><span class="va">elc_dem</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/getData.html">getData</a></span><span class="op">(</span><span class="va">scen_BASE_Z4</span>, <span class="st">"vDemInp"</span>, comm <span class="op">=</span> <span class="st">"ELC"</span>, merge <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span>
@@ -336,7 +402,7 @@ losses. Per region it is a genuine source and sink.</li>
 <li>The gap between the two sides is exactly that residual: 3% is lost
 at each transmission hop.</li>
 </ul>
-<div class="sourceCode" id="cb10"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb12"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">balance</span> <span class="op">|&gt;</span></span>
 <span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/mutate.html" class="external-link">mutate</a></span><span class="op">(</span>GWh <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="va">GWh</span><span class="op">)</span><span class="op">)</span> <span class="op">|&gt;</span></span>
 <span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/arrange.html" class="external-link">arrange</a></span><span class="op">(</span><span class="va">band</span><span class="op">)</span> <span class="op">|&gt;</span></span>
@@ -361,7 +427,7 @@ partly to absorb surplus, so an annual average would credit it with the
 year’s mix and conceal whether it actually ran when the wind blew.
 <code>timeframe = "highest"</code> keeps the timeslice detail that
 <code><a href="../reference/getData.html">getData()</a></code> otherwise aggregates away.</p>
-<div class="sourceCode" id="cb11"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb13"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">gen_h</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/getData.html">getData</a></span><span class="op">(</span><span class="va">scen_BASE_Z4</span>, <span class="st">"vTechOut"</span>, comm <span class="op">=</span> <span class="st">"ELC"</span>, merge <span class="op">=</span> <span class="cn">TRUE</span>,</span>
 <span>                 timeframe <span class="op">=</span> <span class="st">"highest"</span><span class="op">)</span></span>
 <span><span class="va">use_h</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/getData.html">getData</a></span><span class="op">(</span><span class="va">scen_BASE_Z4</span>, <span class="st">"vTechInp"</span>, comm <span class="op">=</span> <span class="st">"ELC"</span>, merge <span class="op">=</span> <span class="cn">TRUE</span>,</span>
@@ -405,7 +471,7 @@ nuclear can only colour hydrogen made beside it. That holds at twelve
 regions too. The attributed total matches the electrolyser’s recorded
 draw, which is the check that the attribution neither invents nor loses
 energy:</p>
-<div class="sourceCode" id="cb12"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb14"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>attributed <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/sum.html" class="external-link">sum</a></span><span class="op">(</span><span class="va">h2_colour</span><span class="op">$</span><span class="va">GWh</span><span class="op">)</span><span class="op">)</span>,</span>
 <span>  drawn <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/sum.html" class="external-link">sum</a></span><span class="op">(</span><span class="va">elc_use</span><span class="op">$</span><span class="va">value</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
 <p>The zone average hides the more instructive result. Attribution by
@@ -414,7 +480,7 @@ generate, and the zone’s two ports could hardly differ more: on the wind
 coast at R10 the hydrogen is 87% green, while at R09, beside the lignite
 basin, it is about half grey. Same commodity, same convention, same
 hours – the whole difference is which plants were running nearby.</p>
-<div class="sourceCode" id="cb13"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb15"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">h2_region</span> <span class="op">&lt;-</span> <span class="va">gen_h</span> <span class="op">|&gt;</span></span>
 <span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/group_by.html" class="external-link">group_by</a></span><span class="op">(</span><span class="va">region</span>, <span class="va">year</span>, <span class="va">timeslice</span><span class="op">)</span> <span class="op">|&gt;</span></span>
 <span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/mutate.html" class="external-link">mutate</a></span><span class="op">(</span>share <span class="op">=</span> <span class="va">value</span> <span class="op">/</span> <span class="fu"><a href="https://rdrr.io/r/base/sum.html" class="external-link">sum</a></span><span class="op">(</span><span class="va">value</span><span class="op">)</span><span class="op">)</span> <span class="op">|&gt;</span></span>
@@ -450,7 +516,7 @@ keeps four days, named for their day of the year, so the summer one is
 <code><a href="../reference/getMix.html">getMix()</a></code>; note that <code><a href="../reference/getData.html">getData()</a></code> aggregates
 sub-annual values to ANNUAL by default – pass
 <code>timeframe = "highest"</code> for timeslice-level data):</p>
-<div class="sourceCode" id="cb14"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb16"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">calendar_sample</span><span class="op">@</span><span class="va">timeframes</span><span class="op">$</span><span class="va">YDAY</span>                 <span class="co"># d015, d105, d196, d288</span></span>
 <span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="va">scen_BASE_Z4</span>, <span class="st">"generation"</span>, timeslice <span class="op">=</span> <span class="st">"^d196"</span><span class="op">)</span></span></code></pre></div>
 </div>
@@ -473,9 +539,9 @@ that one; the two national rhs values would have to be rescaled by hand,
 which is a modelling decision rather than a mechanical one.)</p>
 <p>So the base year and the baseline projection are solved again at full
 scale, and every scenario below is compared against those.</p>
-<div class="sourceCode" id="cb15"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb17"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">scen_BY2025</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/interpolate_model.html">interpolate_model</a></span><span class="op">(</span><span class="va">mod</span>, name <span class="op">=</span> <span class="st">"BY2025"</span>,</span>
-<span>                                 segment <span class="op">=</span> <span class="st">"base_year"</span>, verbose <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span>
+<span>                                 horizon_segment <span class="op">=</span><span class="st">"base_year"</span>, verbose <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span>
 <span><span class="va">scen_BY2025</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/solve_model.html">solve_scenario</a></span><span class="op">(</span><span class="va">scen_BY2025</span>, verbose <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span>
 <span></span>
 <span><span class="va">scen_BASE</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/interpolate_model.html">interpolate_model</a></span><span class="op">(</span><span class="va">mod</span>, name <span class="op">=</span> <span class="st">"BASE"</span>,</span>
@@ -487,23 +553,23 @@ always
 <code>interpolate_model(mod, name, LEVER, base_year_scenario = scen_BY2025)</code>
 then <code><a href="../reference/solve_model.html">solve_scenario()</a></code>. Every scenario starts from the same
 base year: 2025 is an observation, so a lever cannot change it.</p>
-<div class="sourceCode" id="cb16"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb18"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="co"># emissions cap</span></span>
 <span><span class="va">scen_CO2CAP</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/interpolate_model.html">interpolate_model</a></span><span class="op">(</span><span class="va">mod</span>, <span class="st">"CO2CAP"</span>, <span class="va">topia_elc</span><span class="op">$</span><span class="va">CO2_CAP</span>,</span>
-<span>                                 base_year_scenario <span class="op">=</span> <span class="va">scen_BY2025</span><span class="op">)</span> <span class="op">|&gt;</span></span>
-<span>  <span class="fu"><a href="../reference/solve_model.html">solve_scenario</a></span><span class="op">(</span>verbose <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span>
+<span>                                 base_year_scenario <span class="op">=</span> <span class="va">scen_BY2025</span><span class="op">)</span></span>
+<span><span class="va">scen_CO2CAP</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/solve_model.html">solve_scenario</a></span><span class="op">(</span><span class="va">scen_CO2CAP</span>, verbose <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span>
 <span><span class="co"># carbon tax</span></span>
 <span><span class="va">scen_CTAX</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/interpolate_model.html">interpolate_model</a></span><span class="op">(</span><span class="va">mod</span>, <span class="st">"CARBONTAX"</span>, <span class="va">topia_elc</span><span class="op">$</span><span class="va">CT_CO2</span>,</span>
-<span>                               base_year_scenario <span class="op">=</span> <span class="va">scen_BY2025</span><span class="op">)</span> <span class="op">|&gt;</span></span>
-<span>  <span class="fu"><a href="../reference/solve_model.html">solve_scenario</a></span><span class="op">(</span>verbose <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span>
+<span>                               base_year_scenario <span class="op">=</span> <span class="va">scen_BY2025</span><span class="op">)</span></span>
+<span><span class="va">scen_CTAX</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/solve_model.html">solve_scenario</a></span><span class="op">(</span><span class="va">scen_CTAX</span>, verbose <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span>
 <span><span class="co"># early fossil retirement</span></span>
 <span><span class="va">scen_ERET</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/interpolate_model.html">interpolate_model</a></span><span class="op">(</span><span class="va">mod</span>, <span class="st">"EARLY_RET"</span>, <span class="va">topia_elc</span><span class="op">$</span><span class="va">EARLY_RET</span>,</span>
-<span>                               base_year_scenario <span class="op">=</span> <span class="va">scen_BY2025</span><span class="op">)</span> <span class="op">|&gt;</span></span>
-<span>  <span class="fu"><a href="../reference/solve_model.html">solve_scenario</a></span><span class="op">(</span>verbose <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span>
+<span>                               base_year_scenario <span class="op">=</span> <span class="va">scen_BY2025</span><span class="op">)</span></span>
+<span><span class="va">scen_ERET</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/solve_model.html">solve_scenario</a></span><span class="op">(</span><span class="va">scen_ERET</span>, verbose <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span>
 <span><span class="co"># renewable-backed hydrogen</span></span>
 <span><span class="va">scen_GRN</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/interpolate_model.html">interpolate_model</a></span><span class="op">(</span><span class="va">mod</span>, <span class="st">"GREEN_H2"</span>, <span class="va">topia_elc</span><span class="op">$</span><span class="va">GREEN_H2</span>,</span>
-<span>                              base_year_scenario <span class="op">=</span> <span class="va">scen_BY2025</span><span class="op">)</span> <span class="op">|&gt;</span></span>
-<span>  <span class="fu"><a href="../reference/solve_model.html">solve_scenario</a></span><span class="op">(</span>verbose <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span></code></pre></div>
+<span>                              base_year_scenario <span class="op">=</span> <span class="va">scen_BY2025</span><span class="op">)</span></span>
+<span><span class="va">scen_GRN</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/solve_model.html">solve_scenario</a></span><span class="op">(</span><span class="va">scen_GRN</span>, verbose <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span></code></pre></div>
 <p>The third lever, <code>EARLY_RET</code>, puts a declining national
 ceiling on installed coal and gas capacity – the plants carry
 <code>optimizeRetirement = TRUE</code>, so the model chooses
@@ -545,7 +611,7 @@ overview carries every run’s objective (with differences against the
 baseline), the value tables flag which solved variables moved, and
 <code><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot()</a></code> draws the comparison charts. The full
 comparative document is one <code>report(cmp)</code> call away.</p>
-<div class="sourceCode" id="cb17"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb19"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">scl</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>BASE <span class="op">=</span> <span class="va">scen_BASE</span>, CO2CAP <span class="op">=</span> <span class="va">scen_CO2CAP</span>,</span>
 <span>            CARBONTAX <span class="op">=</span> <span class="va">scen_CTAX</span>, EARLY_RET <span class="op">=</span> <span class="va">scen_ERET</span>,</span>
 <span>            GREEN_H2 <span class="op">=</span> <span class="va">scen_GRN</span><span class="op">)</span></span>
@@ -554,7 +620,7 @@ comparative document is one <code>report(cmp)</code> call away.</p>
 <span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="va">cmp</span>, <span class="st">"emissions"</span><span class="op">)</span></span></code></pre></div>
 <p>Total system cost (objective) by scenario, straight from the
 overview:</p>
-<div class="sourceCode" id="cb18"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb20"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/with.html" class="external-link">with</a></span><span class="op">(</span><span class="va">cmp</span><span class="op">$</span><span class="va">overview</span>, <span class="fu"><a href="https://rdrr.io/r/stats/setNames.html" class="external-link">setNames</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="va">objective</span><span class="op">)</span>, <span class="va">scenario</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
 <p>(The same charts can always be hand-rolled from the tidy layer –
 <code>getData(scl, ...)</code> and <code>getMix(scl, ...)</code> accept
@@ -574,7 +640,7 @@ at that moment. It is the test used to certify renewable hydrogen, and
 it is costly – hydrogen output falls and total system cost rises, both
 visible in the comparison above.</p>
 <p>What it does not do is turn the attribution wholly green.</p>
-<div class="sourceCode" id="cb19"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb21"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">colour_share</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">scen</span><span class="op">)</span> <span class="op">{</span></span>
 <span>  <span class="va">g</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/getData.html">getData</a></span><span class="op">(</span><span class="va">scen</span>, <span class="st">"vTechOut"</span>, comm <span class="op">=</span> <span class="st">"ELC"</span>, merge <span class="op">=</span> <span class="cn">TRUE</span>,</span>
 <span>               timeframe <span class="op">=</span> <span class="st">"highest"</span><span class="op">)</span></span>
@@ -629,7 +695,7 @@ its own costs (annualised investment <code>vTechEac</code>, fixed and
 variable O&amp;M, and attributed fuel) divided by its output in that
 solution. Because it reads the actual results – not a mini-model – it is
 exact at the model’s time resolution, with no calendar caveat.</p>
-<div class="sourceCode" id="cb20"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb22"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">lc</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/levcost.html">levcost</a></span><span class="op">(</span><span class="va">scen_BASE</span>, name <span class="op">=</span> <span class="st">"ENUC"</span><span class="op">)</span>      <span class="co"># the existing nuclear fleet</span></span>
 <span><span class="va">lc</span><span class="op">$</span><span class="va">levcost_npv</span>                               <span class="co"># NPV levelized cost, MUSD/GWh</span></span>
 <span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="va">lc</span>, type <span class="op">=</span> <span class="st">"components"</span><span class="op">)</span>            <span class="co"># eac / fixom / varom / input, by year</span></span></code></pre></div>
@@ -645,7 +711,7 @@ number is itself the finding: nuclear is cheap firm capacity that no
 lever here displaces, so its costs and its output move together and the
 ratio does not budge. The levers rearrange the coal, gas and renewables
 around it:</p>
-<div class="sourceCode" id="cb21"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb23"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/lapply.html" class="external-link">sapply</a></span><span class="op">(</span><span class="va">scl</span>, <span class="kw">function</span><span class="op">(</span><span class="va">s</span><span class="op">)</span> <span class="op">{</span></span>
 <span>  <span class="va">lc</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/message.html" class="external-link">suppressMessages</a></span><span class="op">(</span><span class="fu"><a href="../reference/levcost.html">levcost</a></span><span class="op">(</span><span class="va">s</span>, name <span class="op">=</span> <span class="st">"ENUC"</span><span class="op">)</span><span class="op">)</span></span>
 <span>  <span class="kw">if</span> <span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/class.html" class="external-link">inherits</a></span><span class="op">(</span><span class="va">lc</span>, <span class="st">"levcost"</span><span class="op">)</span><span class="op">)</span> <span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/numeric.html" class="external-link">as.numeric</a></span><span class="op">(</span><span class="va">lc</span><span class="op">$</span><span class="va">levcost_npv</span><span class="op">)</span>, <span class="fl">2</span><span class="op">)</span> <span class="kw">else</span> <span class="cn">NA_real_</span></span>
@@ -656,7 +722,7 @@ here; a plant with a <em>grouped</em> fuel input would need its group
 activity instead.) A full technology datasheet with the ex-post cost
 embedded is one call away (<code><a href="../reference/report.html">report()</a></code> renders HTML/PDF; needs
 pandoc):</p>
-<div class="sourceCode" id="cb22"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb24"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/report.html">report</a></span><span class="op">(</span><span class="va">scen_BASE</span>, name <span class="op">=</span> <span class="st">"ENUC"</span>, format <span class="op">=</span> <span class="st">"html"</span><span class="op">)</span></span>
 <span></span>
 <span><span class="co"># the whole-scenario results report: run provenance (scenario_runs()),</span></span>

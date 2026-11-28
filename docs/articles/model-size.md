@@ -230,7 +230,7 @@ monthly <- recast_model_calendar(mod, topia$modules$calendars$m12_h24,
 - **Used for** calibrated runs, where the base year is a measurement
   rather than a decision.
 - **Driven by** `newHorizon(base_year = )`,
-  `interpolate_model(segment = )` and
+  `interpolate_model(horizon_segment =)` and
   `interpolate_model(base_year_scenario = )`.
 
 ``` r
@@ -238,9 +238,9 @@ monthly <- recast_model_calendar(mod, topia$modules$calendars$m12_h24,
 # the horizon `mod` already carries: 2025 given, then 2030/2040/2050 decided
 newHorizon(period = 2025:2055, intervals = c(1, 10, 10, 10), base_year = 2025)
 
-scen_BY <- interpolate_model(mod, name = "BY", segment = "base_year")
+scen_BY <- interpolate_model(mod, name = "BY", horizon_segment ="base_year")
 scen_BY <- solve_scenario(scen_BY, solver = solver_options$glpk)
-prj <- interpolate_model(mod, name = "PROJECTION", base_year_scenario = by)
+prj <- interpolate_model(mod, name = "PROJECTION", base_year_scenario = scen_BY)
 ```
 
 The split is made by slicing the interval table rather than by flagging
@@ -498,9 +498,8 @@ gdd <- solve_guided(mod, stages = c("endpoint", "pairs", "final"),
 
 # What the guidance cost. Only measurable where the full problem is solvable
 # both ways, which is how the method is validated before it is relied on.
-scen_pf <- mod |>
-  interpolate_model(name = "PF") |>
-  solve_scenario(solver = solver_options$glpk)
+scen_pf <- interpolate_model(mod, name = "PF")
+scen_pf <- solve_scenario(scen_pf, solver = solver_options$glpk)
 
 guided_gap(gdd, pf = scen_pf)
 ```

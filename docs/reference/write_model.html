@@ -13,7 +13,7 @@ does not solve it. This is the WRITE stage of interpolate -&amp;gt; write -&amp;
 
     <a class="navbar-brand me-2" href="../index.html">energyRt</a>
 
-    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Unreleased version">0.91.5.9010</small>
+    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Unreleased version">0.91.5.9015</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -81,7 +81,15 @@ does not solve it. This is the WRITE stage of interpolate -&gt; write -&gt; solv
 
     <div class="section level2">
     <h2 id="ref-usage">Usage<a class="anchor" aria-label="anchor" href="#ref-usage"></a></h2>
-    <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">write_model</span><span class="op">(</span><span class="va">object</span>, solver.dir <span class="op">=</span> <span class="cn">NULL</span>, solver <span class="op">=</span> <span class="cn">NULL</span>, <span class="va">...</span><span class="op">)</span></span></code></pre></div>
+    <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">write_model</span><span class="op">(</span></span>
+<span>  <span class="va">object</span>,</span>
+<span>  solver.dir <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  solver <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  round <span class="op">=</span> <span class="cn">FALSE</span>,</span>
+<span>  round_tol <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  log <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  <span class="va">...</span></span>
+<span><span class="op">)</span></span></code></pre></div>
     </div>
 
     <div class="section level2">
@@ -100,6 +108,30 @@ does not solve it. This is the WRITE stage of interpolate -&gt; write -&gt; solv
 
 <dt id="arg-solver">solver<a class="anchor" aria-label="anchor" href="#arg-solver"></a></dt>
 <dd><p>list of character with solver specification.</p></dd>
+
+
+<dt id="arg-round">round<a class="anchor" aria-label="anchor" href="#arg-round"></a></dt>
+<dd><p>clean the values on the way out: <code>FALSE</code> (default) writes them
+as they are, <code>TRUE</code> snaps every value whose magnitude is below
+<code>round_tol</code> to exactly <code>0</code>, and a number additionally rounds to that many
+digits. It runs on the scenario the writers are about to read, so a model
+already built – or stored on disk, which <code><a href="round-scenario.html">round_scenario()</a></code> declines –
+is cleaned without rebuilding it. Off by default because it changes
+values; <code><a href="validate_scenario_parameters.html">validate_scenario_parameters()</a></code> reports a tiny value rather than
+editing it.</p></dd>
+
+
+<dt id="arg-round-tol">round_tol<a class="anchor" aria-label="anchor" href="#arg-round-tol"></a></dt>
+<dd><p>the magnitude below which <code>round</code> snaps a value to zero;
+<code>NULL</code> takes <code>getOption("energyRt.tiny_value_tol")</code>, 1e-12.</p></dd>
+
+
+<dt id="arg-log">log<a class="anchor" aria-label="anchor" href="#arg-log"></a></dt>
+<dd><p>where the solver's own log is kept when the run is solved:
+<code>TRUE</code> (the default) names <code>solver.log</code> beside the run record, a string
+names the file instead, <code>FALSE</code> asks the backend not to log. The write
+stage is where it lands, because every backend but the matrix one is told
+to log on its command line or in its generated script.</p></dd>
 
 
 <dt id="arg--">...<a class="anchor" aria-label="anchor" href="#arg--"></a></dt>
@@ -129,6 +161,7 @@ written from its store and the result does not depend on the storage mode.</p>
 <p>Other write scenario:
 <code><a href="write-generic.html">write()</a></code></p>
 <p>Other solving:
+<code><a href="mm_run.html">mm_run()</a></code>,
 <code><a href="read.html">read_solution()</a></code>,
 <code><a href="solve_by_region.html">solve_by_region()</a></code>,
 <code><a href="solve_by_sample.html">solve_by_sample()</a></code>,

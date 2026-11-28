@@ -27,6 +27,29 @@ isDebug(level = 1)
 
 `TRUE` if the configured level is at or above `level`.
 
+## Details
+
+The pipeline verbs —
+[`interpolate_model()`](https://energyRt.org/reference/interpolate_model.md),
+[`write_model()`](https://energyRt.org/reference/write_model.md),
+[`solve_scenario()`](https://energyRt.org/reference/solve_model.md),
+[`read_solution()`](https://energyRt.org/reference/read.md),
+[`save_scenario()`](https://energyRt.org/reference/save_scenario.md) —
+take the same level as their `verbose` argument, and a call's level wins
+while it runs:
+
+- `0` (or `FALSE`) silent;
+
+- `1` (or `TRUE`) one banner and one line per stage, each backend's own
+  summary, the solver's verdict and objective;
+
+- `2` per-object and per-parameter detail: the backend scripts' own
+  narration (one line per parameter in Julia, per equation in Pyomo),
+  the matrix build block by block, the import's per-symbol accounting.
+
+A bare `TRUE` never lowers a level already set, so
+`solve_model(verbose = 2)` stays at 2 through the steps it drives.
+
 ## See also
 
 Other options:

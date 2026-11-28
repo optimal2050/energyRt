@@ -15,7 +15,7 @@ folded together by data-raw/topia_assemble.R.'><meta property="og:image" content
 
     <a class="navbar-brand me-2" href="../index.html">energyRt</a>
 
-    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Unreleased version">0.91.5.9010</small>
+    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Unreleased version">0.91.5.9015</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -105,7 +105,9 @@ zone is one contiguous block on that picture. The finest geoframe is
 spatial dimension, so a geoframe of that name would make
 <code>level = "region"</code> ambiguous. <code>province</code> is the leaf column
 (<code>geoscales::geoscale_leaf_column(gs)</code>), and the province names are in
-<code>geoscales::geoscale_labels(gs)</code>; zones and the nation have none.</p></dd>
+<code>geoscales::geoscale_labels(gs)</code> together with the zone names
+(<code>Caldera</code>, <code>Capital</code>, <code>Highlands</code>, <code>Lowlands</code>, <code>Coastlands</code>); the
+nation has none. A map draws them with <code>labels = TRUE</code>.</p></dd>
 
 <dt>weather</dt>
 <dd><p>solar / wind / hydro capacity factors for the two
@@ -191,11 +193,13 @@ from <code><a href="subset_model_regions.html">subset_model_regions()</a></code>
 <p>The resources are CONCENTRATED, which is what drives trade: <code>COA</code> and
 <code>GAS</code> are balanced per ZONE (<code>commodity@geoframe</code>) and traded between
 zones on <code>TBD_COA_*</code> / <code>TBD_GAS_*</code> corridors, with finite <code>ava.up</code>
-endowments – coal cheap and plentiful in <code>WEST</code>, gas in <code>EAST</code> –
-above which <code>IMP_COA</code> / <code>IMP_GAS</code> are the unbounded backstop.
-Electricity is balanced and traded at the region level (<code>TBD_ELC_*</code>).
-Reservoir hydro sits in <code>C4</code> (12 GW), <code>E1</code> (6) and <code>C1</code> (3), and the
-single nuclear station in <code>C1</code>. Costs are USD (MUSD/GW, MUSD/PJ).</p></dd>
+endowments – the only domestic coal is in <code>Z4</code> (Lowlands) and the only
+domestic gas in <code>Z2</code> (Capital) – above which <code>IMP_COA</code> / <code>IMP_GAS</code> are
+the unbounded backstop. Electricity is balanced and traded at the
+province level (<code>TBD_ELC_*</code>). Reservoir hydro sits in <code>R05</code> (12 GW) and
+the run-of-river valley <code>R07</code> (6), the single nuclear station in <code>R04</code>,
+and <code>EGEO</code>, a must-run geothermal field (<code>af.fx</code> 0.9) capped at 0.6 GW,
+on the volcanic island <code>R01</code>. Costs are USD (MUSD/GW, MUSD/PJ).</p></dd>
 
 <dt>unit</dt>
 <dd><p>the "unit model" kits (<code>U1</code>, <code>U3</code>): every input is 1 on the

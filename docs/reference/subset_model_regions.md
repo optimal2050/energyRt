@@ -128,7 +128,8 @@ cost on the endpoints.
 
 Other interpolation:
 [`interpolate_model()`](https://energyRt.org/reference/interpolate_model.md),
-[`recast_model_calendar()`](https://energyRt.org/reference/recast_model_calendar.md)
+[`recast_model_calendar()`](https://energyRt.org/reference/recast_model_calendar.md),
+[`round_scenario()`](https://energyRt.org/reference/round-scenario.md)
 
 ## Examples
 

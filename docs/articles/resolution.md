@@ -251,7 +251,7 @@ names(calendars)
 #>  [7] "m12_h24"           "wd7_h24"           "w52_h24"          
 #> [10] "d365"              "d365_h24"          "s4_hp3"           
 #> [13] "m12_subset_q1"     "d365_h24_1dps"     "d365_h24_1dpm"    
-#> [16] "m12_d365_h24"      "m12_d365_h24_1dpm"
+#> [16] "d365_h24_3dpm"     "m12_d365_h24"      "m12_d365_h24_1dpm"
 topia$modules$calendars$d365_h24@desc
 #> [1] "YDAY/HOUR calendar (8760 timeslices; truncated, regular) (timescales 0.8.0)"
 s4 <- as.data.frame(calendars$s4@timetable)[, c("SEASON", "share")]

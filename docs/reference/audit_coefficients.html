@@ -19,7 +19,7 @@ carry them before a solver has to scale them away."><meta property="og:image" co
 
     <a class="navbar-brand me-2" href="../index.html">energyRt</a>
 
-    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Unreleased version">0.91.5.9010</small>
+    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Unreleased version">0.91.5.9015</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -119,9 +119,12 @@ as wide.</p></dd>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
     <p>an object of class <code>coefficient_audit</code> with <code>$summary</code> (matrix
-size and global range), <code>$families</code> (one row per equation family),
-<code>$variables</code> (one row per variable family), <code>$decades</code> (count of
-coefficients per power of ten) and <code>$source</code> (the MPS file read).</p>
+size, global range and the count of values below the tiny threshold),
+<code>$families</code> (one row per equation family), <code>$variables</code> (one row per
+variable family), <code>$decades</code> (count of coefficients per power of ten),
+<code>$rhs</code> (the right-hand side's count and range, <code>NULL</code> when the model has
+none), <code>$entries</code> (the non-zero triplets, when <code>keep = TRUE</code>) and
+<code>$source</code> (the MPS file read).</p>
     </div>
 
     <div class="section level2">

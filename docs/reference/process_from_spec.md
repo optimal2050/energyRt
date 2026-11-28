@@ -43,73 +43,47 @@ Other process spec:
 f <- system.file("techspec", "examples", "coal_power.yml",
                  package = "energyRt")
 if (nzchar(f)) process_from_spec(f)
-#> Name:  ECOA 
-#> desc:  Coal condensing power plant 
-#> cap2act:  31.536 
+#> <technology> ECOA -- Coal condensing power plant
+#>   GW / PJ / MUSD | cap2act 31.536
 #> 
-#>  input 
-#>   comm unit group combustion
-#> 1  COA   PJ  <NA>         NA
+#> input  [1 x 2, 2 empty columns hidden]
+#>    comm unit
+#> 1:  COA   PJ
 #> 
+#> output  [1 x 2, 1 empty column hidden]
+#>    comm unit
+#> 1:  ELC   PJ
 #> 
-#>  output 
-#>   comm unit group
-#> 1  ELC   PJ  <NA>
+#> aux  [1 x 2]
+#>    acomm unit
+#> 1:   CO2   kt
 #> 
+#> units  [1 x 3, 1 empty column hidden]
+#>    capacity activity currency
+#> 1:       GW       PJ     MUSD
 #> 
-#>  aux 
-#>   acomm unit
-#> 1   CO2   kt
+#> ceff  [2 x 4, 12 empty columns hidden]
+#>    comm cinp2use use2cact cact2cout
+#> 1:  COA        1       NA        NA
+#> 2:  ELC       NA     0.35         1
 #> 
+#> aeff  [1 x 3, 18 empty columns hidden]
+#>    acomm comm cinp2aout
+#> 1:   CO2  COA        96
 #> 
-#>  units 
-#>   capacity  use activity currency
-#> 1       GW <NA>       PJ     MUSD
+#> af  [1 x 1, 9 empty columns hidden]
+#>    af.up
+#> 1:   0.9
 #> 
+#> fixom  [1 x 1, 4 empty columns hidden]
+#>    fixom
+#> 1:    30
 #> 
-#>  ceff 
-#>   vintage cluster region year timeslice comm cinp2use use2cact cact2cout
-#> 1    <NA>    <NA>   <NA>   NA      <NA>  COA        1       NA        NA
-#> 2    <NA>    <NA>   <NA>   NA      <NA>  ELC       NA     0.35         1
-#>   cinp2ginp grp.share.lo grp.share.up grp.share.fx afc.lo afc.up afc.fx
-#> 1        NA           NA           NA           NA     NA     NA     NA
-#> 2        NA           NA           NA           NA     NA     NA     NA
+#> invcost  [1 x 1, 8 empty columns hidden]
+#>    invcost
+#> 1:    1500
 #> 
-#> 
-#>  aeff 
-#>   vintage cluster acomm comm region year timeslice cinp2ainp cinp2aout
-#> 1    <NA>    <NA>   CO2  COA   <NA>   NA      <NA>        NA        96
-#>   cout2ainp cout2aout act2ainp act2aout cap2ainp cap2aout ncap2ainp ncap2aout
-#> 1        NA        NA       NA       NA       NA       NA        NA        NA
-#>   pho2ainp pho2aout ret2ainp ret2aout
-#> 1       NA       NA       NA       NA
-#> 
-#> 
-#>  af 
-#>   vintage cluster region year timeslice af.lo af.up af.fx rampup rampdown
-#> 1    <NA>    <NA>   <NA>   NA      <NA>    NA   0.9    NA     NA       NA
-#> 
-#> 
-#>  fixom 
-#>   vintage cluster region year fixom
-#> 1    <NA>    <NA>   <NA>   NA    30
-#> 
-#> 
-#>  invcost 
-#>   vintage cluster region year invcost wacc payback eac retcost
-#> 1    <NA>    <NA>   <NA>   NA    1500   NA      NA  NA      NA
-#> 
-#> 
-#>  vintage 
-#>   vintage region cluster start end olife
-#> 1    <NA>   <NA>    <NA>    NA  NA    40
-#> 
-#> 
-#>  defVal 
-#> data frame with 0 columns and 1 row
-#> 
-#> 
-#>  interpolation 
-#> data frame with 0 columns and 1 row
-#> 
+#> vintage  [1 x 1, 5 empty columns hidden]
+#>    olife
+#> 1:    40
 ```

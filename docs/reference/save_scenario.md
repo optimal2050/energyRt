@@ -15,7 +15,8 @@ save_scenario(
   overwrite = TRUE,
   clean_start = FALSE,
   write_log = TRUE,
-  verbose = isVerbose()
+  verbose = isVerbose(),
+  thin = FALSE
 )
 ```
 
@@ -83,19 +84,32 @@ save_scenario(
 
   logical. Print messages.
 
+- thin:
+
+  logical. `TRUE` returns the scenario with the tables it wrote emptied,
+  which is what [`to_disk()`](https://energyRt.org/reference/to_disk.md)
+  does.
+
 ## Value
 
-scenario object with most of the slots saved on disk.
+the scenario, invisibly.
 
 ## Details
 
-This is the only writer of a run's `modOut/` store:
-[`read_solution()`](https://energyRt.org/reference/read.md) leaves the
-solution in memory, and without a save it does not survive the session.
-The store is written for the ACTIVE run — whichever `@misc$run` names —
-so saving while one run is active does not persist another's solution.
+Saving writes a copy and does not change where the scenario keeps its
+tables: one held in memory comes back in memory, one on disk stays on
+disk. [`to_disk()`](https://energyRt.org/reference/to_disk.md) and
+[`to_memory()`](https://energyRt.org/reference/to_disk.md) move a
+scenario between the two.
+
+For a scenario held in memory this is the only writer of a run's
+`modOut/` store: without a save its solution does not survive the
+session. The store is written for the ACTIVE run — whichever `@misc$run`
+names — so saving while one run is active does not persist another's
+solution.
 [`import_solution()`](https://energyRt.org/reference/import_solution.md)
-does the read and the save in one call.
+does the read and the save in one call. A scenario on disk is recorded
+by every stage, and saving it is a checkpoint.
 
 ## Examples
 

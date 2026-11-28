@@ -27,8 +27,8 @@ get_solver_path(backend)
 
 - backend:
 
-  character, one of `"gams"`, `"gdxlib"`, `"glpk"`, `"python"`,
-  `"julia"`.
+  character, one of `"gams"`, `"glpk"`, `"python"` or `"julia"`.
+  `"gdxlib"` is accepted and deprecated: nothing reads it.
 
 - path:
 
@@ -67,7 +67,7 @@ Other solver: [`en_check`](https://energyRt.org/reference/en_check.md),
 [`neos`](https://energyRt.org/reference/neos.md),
 [`neos_build_gams_text_job()`](https://energyRt.org/reference/neos_build_gams_text_job.md),
 [`neos_build_gams_xml()`](https://energyRt.org/reference/neos_build_gams_xml.md),
-[`neos_gams_inline()`](https://energyRt.org/reference/neos_gams_inline.md),
+[`neos_gdx_payload()`](https://energyRt.org/reference/neos_gdx_payload.md),
 [`neos_job`](https://energyRt.org/reference/neos_job.md)
 
 ## Examples

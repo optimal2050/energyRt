@@ -7,7 +7,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">energyRt</a>
 
-    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Unreleased version">0.91.5.9010</small>
+    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Unreleased version">0.91.5.9015</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -102,7 +102,7 @@ Path to the GAMS installation directory. Prefixed to the gams command when solvi
 
 <dt>gdxlib_path</dt>
 <dd><dl>
-Path to the GAMS Data Exchange (GDX) library, used to read and write *.gdx files. If unset, gams_path is used instead.<dt>default: </dt>
+Deprecated and not read. GDX input/output goes through the gamstransfer package, in-process, so no library path is needed.<dt>default: </dt>
 <dd><div class="sourceCode"><pre><code><span><span class="cn">NULL</span></span></code></pre></div></dd>
 
 <dt>option: </dt>
@@ -635,6 +635,36 @@ How a saved scenario carries its model: "ref" references the model in its own st
 
 <dt>envvar: </dt>
 <dd><p>ENERGYRT_SAVE_MODE (evaluated if possible, raw string otherwise)</p></dd>
+
+
+</dl></dd>
+
+
+<dt>ondisk</dt>
+<dd><dl>
+Where a new scenario keeps its tables: TRUE on disk, FALSE in memory, "auto" by the size of the model. Set for a project by create_project() / open_project().<dt>default: </dt>
+<dd><div class="sourceCode"><pre><code><span><span class="st">"auto"</span></span></code></pre></div></dd>
+
+<dt>option: </dt>
+<dd><p>energyRt.ondisk</p></dd>
+
+<dt>envvar: </dt>
+<dd><p>ENERGYRT_ONDISK (evaluated if possible, raw string otherwise)</p></dd>
+
+
+</dl></dd>
+
+
+<dt>ondisk_ram</dt>
+<dd><dl>
+The memory a scenario may take before ondisk = "auto" puts it on disk: a share of the RAM available when it is interpolated (a number up to 1), or gigabytes (a number above 1).<dt>default: </dt>
+<dd><div class="sourceCode"><pre><code><span><span class="fl">0.25</span></span></code></pre></div></dd>
+
+<dt>option: </dt>
+<dd><p>energyRt.ondisk_ram</p></dd>
+
+<dt>envvar: </dt>
+<dd><p>ENERGYRT_ONDISK_RAM (evaluated if possible, raw string otherwise)</p></dd>
 
 
 </dl></dd>

@@ -13,7 +13,7 @@ shown)."><meta property="og:image" content="https://energyRt.org/logo.png"><scri
 
     <a class="navbar-brand me-2" href="../index.html">energyRt</a>
 
-    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Unreleased version">0.91.5.9010</small>
+    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Unreleased version">0.91.5.9015</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -114,75 +114,49 @@ shown).</p>
     <div class="sourceCode"><pre class="sourceCode r"><code><span class="r-in"><span><span class="va">f</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/system.file.html" class="external-link">system.file</a></span><span class="op">(</span><span class="st">"techspec"</span>, <span class="st">"examples"</span>, <span class="st">"coal_power.yml"</span>,</span></span>
 <span class="r-in"><span>                 package <span class="op">=</span> <span class="st">"energyRt"</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="kw">if</span> <span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/nchar.html" class="external-link">nzchar</a></span><span class="op">(</span><span class="va">f</span><span class="op">)</span><span class="op">)</span> <span class="fu">process_from_spec</span><span class="op">(</span><span class="va">f</span><span class="op">)</span></span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Name:  ECOA </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> desc:  Coal condensing power plant </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> cap2act:  31.536 </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="font-weight: bold;">&lt;technology&gt; ECOA -- Coal condensing power plant</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   GW / PJ / MUSD | cap2act 31.536</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  input </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   comm unit group combustion</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 1  COA   PJ  &lt;NA&gt;         NA</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> input  [1 x 2, 2 empty columns hidden]</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>    comm unit</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1:  COA   PJ</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> output  [1 x 2, 1 empty column hidden]</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>    comm unit</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1:  ELC   PJ</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  output </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   comm unit group</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 1  ELC   PJ  &lt;NA&gt;</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> aux  [1 x 2]</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>    acomm unit</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1:   CO2   kt</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> units  [1 x 3, 1 empty column hidden]</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>    capacity activity currency</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1:       GW       PJ     MUSD</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  aux </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   acomm unit</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 1   CO2   kt</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> ceff  [2 x 4, 12 empty columns hidden]</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>    comm cinp2use use2cact cact2cout</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1:  COA        1       NA        NA</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 2:  ELC       NA     0.35         1</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> aeff  [1 x 3, 18 empty columns hidden]</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>    acomm comm cinp2aout</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1:   CO2  COA        96</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  units </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   capacity  use activity currency</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 1       GW &lt;NA&gt;       PJ     MUSD</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> af  [1 x 1, 9 empty columns hidden]</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>    af.up</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1:   0.9</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> fixom  [1 x 1, 4 empty columns hidden]</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>    fixom</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1:    30</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  ceff </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   vintage cluster region year timeslice comm cinp2use use2cact cact2cout</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 1    &lt;NA&gt;    &lt;NA&gt;   &lt;NA&gt;   NA      &lt;NA&gt;  COA        1       NA        NA</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 2    &lt;NA&gt;    &lt;NA&gt;   &lt;NA&gt;   NA      &lt;NA&gt;  ELC       NA     0.35         1</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   cinp2ginp grp.share.lo grp.share.up grp.share.fx afc.lo afc.up afc.fx</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 1        NA           NA           NA           NA     NA     NA     NA</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 2        NA           NA           NA           NA     NA     NA     NA</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> invcost  [1 x 1, 8 empty columns hidden]</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>    invcost</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1:    1500</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  aeff </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   vintage cluster acomm comm region year timeslice cinp2ainp cinp2aout</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 1    &lt;NA&gt;    &lt;NA&gt;   CO2  COA   &lt;NA&gt;   NA      &lt;NA&gt;        NA        96</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   cout2ainp cout2aout act2ainp act2aout cap2ainp cap2aout ncap2ainp ncap2aout</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 1        NA        NA       NA       NA       NA       NA        NA        NA</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   pho2ainp pho2aout ret2ainp ret2aout</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 1       NA       NA       NA       NA</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  af </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   vintage cluster region year timeslice af.lo af.up af.fx rampup rampdown</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 1    &lt;NA&gt;    &lt;NA&gt;   &lt;NA&gt;   NA      &lt;NA&gt;    NA   0.9    NA     NA       NA</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  fixom </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   vintage cluster region year fixom</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 1    &lt;NA&gt;    &lt;NA&gt;   &lt;NA&gt;   NA    30</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  invcost </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   vintage cluster region year invcost wacc payback eac retcost</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 1    &lt;NA&gt;    &lt;NA&gt;   &lt;NA&gt;   NA    1500   NA      NA  NA      NA</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  vintage </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   vintage region cluster start end olife</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 1    &lt;NA&gt;   &lt;NA&gt;    &lt;NA&gt;    NA  NA    40</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  defVal </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> data frame with 0 columns and 1 row</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  interpolation </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> data frame with 0 columns and 1 row</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> vintage  [1 x 1, 5 empty columns hidden]</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>    olife</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1:    40</span>
 </code></pre></div>
     </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>

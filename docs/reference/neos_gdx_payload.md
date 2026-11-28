@@ -6,13 +6,29 @@ single GAMS source string. Use it to bundle a *text-mode* energyRt GAMS
 scenario (model plus the `$include`d text data files) for submission to
 NEOS with **no input GDX** and no local GAMS install.
 
+Base64 of the file's own bytes. NEOS decodes the base64 and writes the
+result straight to `in.gdx` in the job workspace – it does not
+decompress – so a gzipped payload arrives as gzip data and GAMS reports
+*"File not recognized as a GDX file"*. Measured against the live server
+2026-11-26.
+
+Size is handled by the GDX itself, not by this function:
+`.write_gdx_list()` writes a COMPRESSED gdx (GAMS reads that
+transparently), which is what keeps an hourly model inside NEOS's ~16 MB
+job-input cap – the same data inlined as GAMS text runs to hundreds of
+MB.
+
 ## Usage
 
 ``` r
-neos_gams_inline(main, base_dir = dirname(main), flatten = TRUE)
+neos_gdx_payload(path)
 ```
 
 ## Arguments
+
+- path:
+
+  path to a `.gdx` file.
 
 - main:
 
@@ -30,6 +46,8 @@ neos_gams_inline(main, base_dir = dirname(main), flatten = TRUE)
 ## Value
 
 a single character string: the fully inlined GAMS source.
+
+A single base64 string.
 
 ## See also
 

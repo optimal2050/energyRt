@@ -26,7 +26,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">energyRt</a>
 
-    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Unreleased version">0.91.5.9010</small>
+    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Unreleased version">0.91.5.9015</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -326,12 +326,11 @@ region, and solve it with the bundled GLPK solver:</p>
 <span>  verbose <span class="op">=</span> <span class="cn">FALSE</span></span>
 <span><span class="op">)</span></span></code></pre></div>
 <p><code><a href="../reference/solve_model.html">solve_model()</a></code> interpolates and solves in one call. The
-composable form exposes the intermediate scenario when it needs to be
+staged form exposes the intermediate scenario when it needs to be
 inspected or modified:</p>
 <div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">BASE_STAGED</span> <span class="op">&lt;-</span> <span class="va">HELLO</span> <span class="op">|&gt;</span></span>
-<span>  <span class="fu"><a href="../reference/interpolate_model.html">interpolate</a></span><span class="op">(</span>name <span class="op">=</span> <span class="st">"BASE_STAGED"</span><span class="op">)</span> <span class="op">|&gt;</span></span>
-<span>  <span class="fu"><a href="https://rdrr.io/r/base/solve.html" class="external-link">solve</a></span><span class="op">(</span><span class="op">)</span></span></code></pre></div>
+<code class="sourceCode R"><span><span class="va">BASE_STAGED</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/interpolate_model.html">interpolate</a></span><span class="op">(</span><span class="va">HELLO</span>, name <span class="op">=</span> <span class="st">"BASE_STAGED"</span><span class="op">)</span></span>
+<span><span class="va">BASE_STAGED</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/solve.html" class="external-link">solve</a></span><span class="op">(</span><span class="va">BASE_STAGED</span><span class="op">)</span></span></code></pre></div>
 <p>Results return as tables at the same level of detail as the
 model:</p>
 <div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
@@ -393,9 +392,11 @@ example
 <h2 id="save-find-and-reload-scenarios">Save, find, and reload scenarios<a class="anchor" aria-label="anchor" href="#save-find-and-reload-scenarios"></a>
 </h2>
 <p>An energyRt project stores scenarios, their runs, and references to
-their model inputs. <code><a href="../reference/save_scenario.html">save_scenario()</a></code> writes the scenario and
-adds it to the project registry. The name can then be used instead of a
-path:</p>
+their model inputs. <code><a href="../reference/accessors.html">create_project()</a></code> makes the project
+folder and <code><a href="../reference/accessors.html">open_project()</a></code> opens it in a later session; this
+article works in a temporary one. <code><a href="../reference/save_scenario.html">save_scenario()</a></code> writes
+the scenario and adds it to the project registry. The name can then be
+used instead of a path:</p>
 <div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">BASE</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/save_scenario.html">save_scenario</a></span><span class="op">(</span></span>
 <span>  object <span class="op">=</span> <span class="va">BASE</span>,</span>

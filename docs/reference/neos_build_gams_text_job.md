@@ -2,11 +2,10 @@
 
 Convenience wrapper: inline the model + text data of a *written* GAMS
 scenario directory and assemble a job document with an **empty**
-`<gdx>`. The scenario must have been written WITHOUT a gdx (i.e.
-[`set_gdxlib_path()`](https://energyRt.org/reference/solver.md) unset),
-so its data lives in text `$include`d `.gms` files. This is the "text
-data" path: no gdx encoding and no local GAMS/gdx library needed to
-submit.
+`<gdx>`. The scenario must have been written WITHOUT a gdx
+(`export_format != "gdx"`), so its data lives in text `$include`d `.gms`
+files. This is the "text data" path: no gdx encoding and no local
+GAMS/gdx library needed to submit.
 
 ## Usage
 
@@ -70,6 +69,6 @@ Other solver: [`en_check`](https://energyRt.org/reference/en_check.md),
 [`get_neos_email()`](https://energyRt.org/reference/neos_email.md),
 [`neos`](https://energyRt.org/reference/neos.md),
 [`neos_build_gams_xml()`](https://energyRt.org/reference/neos_build_gams_xml.md),
-[`neos_gams_inline()`](https://energyRt.org/reference/neos_gams_inline.md),
+[`neos_gdx_payload()`](https://energyRt.org/reference/neos_gdx_payload.md),
 [`neos_job`](https://energyRt.org/reference/neos_job.md),
 [`set_solver_path()`](https://energyRt.org/reference/solver_path.md)

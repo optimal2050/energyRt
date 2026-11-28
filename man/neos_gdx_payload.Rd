@@ -2,32 +2,17 @@
 % Please edit documentation in R/neos.R
 \name{neos_gdx_payload}
 \alias{neos_gdx_payload}
-\title{Inline a GAMS model's \verb{$include} files into one self-contained string}
+\title{A GDX file as the \verb{<gdx>} field wants it}
 \usage{
 neos_gdx_payload(path)
 }
 \arguments{
 \item{path}{path to a \code{.gdx} file.}
-
-\item{main}{path to the top GAMS file (e.g. \code{energyRt.gms}).}
-
-\item{base_dir}{directory includes are resolved against (default: dir of \code{main}).}
-
-\item{flatten}{logical; strip the \verb{input/} and \verb{output/} path prefixes so the
-job runs in NEOS's flat workspace (default \code{TRUE}).}
 }
 \value{
-a single character string: the fully inlined GAMS source.
-
 A single base64 string.
 }
 \description{
-Recursively splices the contents of every \verb{$include "file"} / \verb{$batinclude}
-directive in \code{main} (resolved against \code{base_dir}) into a single GAMS source
-string. Use it to bundle a \emph{text-mode} energyRt GAMS scenario (model plus the
-\verb{$include}d text data files) for submission to NEOS with \strong{no input GDX} and
-no local GAMS install.
-
 Base64 of the file's own bytes. NEOS decodes the base64 and writes the result
 straight to \code{in.gdx} in the job workspace -- it does not decompress -- so a
 gzipped payload arrives as gzip data and GAMS reports \emph{"File not recognized
@@ -50,17 +35,9 @@ Other solver:
 \code{\link{neos}},
 \code{\link[=neos_build_gams_text_job]{neos_build_gams_text_job()}},
 \code{\link[=neos_build_gams_xml]{neos_build_gams_xml()}},
+\code{\link[=neos_gams_inline]{neos_gams_inline()}},
 \code{\link{neos_job}},
 \code{\link[=set_solver_path]{set_solver_path()}}
 }
 \concept{solver}
-\keyword{A}
-\keyword{GDX}
-\keyword{`<gdx>`}
-\keyword{as}
-\keyword{field}
-\keyword{file}
 \keyword{internal}
-\keyword{it}
-\keyword{the}
-\keyword{wants}

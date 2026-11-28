@@ -214,6 +214,8 @@ coarse balances roll up without a `trade` route for every pair.
   [`plot_trade_network()`](https://energyRt.org/reference/energyRt-deprecated.md)
   [`plot_share_frontier()`](https://energyRt.org/reference/energyRt-deprecated.md)
   [`plot_geoscale()`](https://energyRt.org/reference/energyRt-deprecated.md)
+  [`set_gdxlib_path()`](https://energyRt.org/reference/energyRt-deprecated.md)
+  [`get_gdxlib_path()`](https://energyRt.org/reference/energyRt-deprecated.md)
   : Deprecated names
 
 - [`get_region()`](https://energyRt.org/reference/get_region.md) :
@@ -280,6 +282,10 @@ or handed to a solver outside R and collected later.
   Write a scenario's model and data files for a solver
 - [`write()`](https://energyRt.org/reference/write-generic.md) : Write a
   scenario's model, or anything else
+- [`round_scenario()`](https://energyRt.org/reference/round-scenario.md)
+  [`round(`*`<scenario>`*`)`](https://energyRt.org/reference/round-scenario.md)
+  : Round an interpolated scenario's numbers, and strip the ones too
+  small to mean
 - [`solve_model()`](https://energyRt.org/reference/solve_model.md)
   [`solve_scenario()`](https://energyRt.org/reference/solve_model.md)
   [`solve(`*`<model>`*`,`*`<character>`*`)`](https://energyRt.org/reference/solve_model.md)
@@ -312,6 +318,8 @@ no-ops without it.
   : Show unmatched elements
 - [`multimod_from_energyRt()`](https://energyRt.org/reference/multimod_from_energyRt.md)
   : Build a multimod model from an interpolated energyRt scenario
+- [`mm_run()`](https://energyRt.org/reference/mm_run.md) : Solve a
+  written matrix in its own process
 
 ## Solver configuration
 
@@ -325,15 +333,13 @@ Choosing a backend and pointing energyRt at it.
   Set or get the path to a solver toolchain
 - [`set_gams_path()`](https://energyRt.org/reference/solver.md)
   [`get_gams_path()`](https://energyRt.org/reference/solver.md)
-  [`set_gdxlib_path()`](https://energyRt.org/reference/solver.md)
-  [`get_gdxlib_path()`](https://energyRt.org/reference/solver.md)
   [`set_glpk_path()`](https://energyRt.org/reference/solver.md)
   [`get_glpk_path()`](https://energyRt.org/reference/solver.md)
   [`set_julia_path()`](https://energyRt.org/reference/solver.md)
   [`get_julia_path()`](https://energyRt.org/reference/solver.md)
   [`set_python_path()`](https://energyRt.org/reference/solver.md)
   [`get_python_path()`](https://energyRt.org/reference/solver.md) : Set
-  GAMS and GDX library directory
+  the GAMS directory
 - [`get_exchange_format()`](https://energyRt.org/reference/exchange_format.md)
   [`set_exchange_format()`](https://energyRt.org/reference/exchange_format.md)
   [`get_exchange_compression()`](https://energyRt.org/reference/exchange_format.md)
@@ -436,7 +442,8 @@ Getting tidy data out of a solved scenario.
   [`getModel()`](https://energyRt.org/reference/accessors.md)
   [`getRepository()`](https://energyRt.org/reference/accessors.md)
   [`getDataset()`](https://energyRt.org/reference/accessors.md)
-  [`open_project()`](https://energyRt.org/reference/accessors.md) :
+  [`open_project()`](https://energyRt.org/reference/accessors.md)
+  [`create_project()`](https://energyRt.org/reference/accessors.md) :
   Access registered scenarios, models, repositories, and datasets by
   name
 
@@ -477,6 +484,8 @@ scenario.
   [`plot_trade_network()`](https://energyRt.org/reference/energyRt-deprecated.md)
   [`plot_share_frontier()`](https://energyRt.org/reference/energyRt-deprecated.md)
   [`plot_geoscale()`](https://energyRt.org/reference/energyRt-deprecated.md)
+  [`set_gdxlib_path()`](https://energyRt.org/reference/energyRt-deprecated.md)
+  [`get_gdxlib_path()`](https://energyRt.org/reference/energyRt-deprecated.md)
   : Deprecated names
 - [`clear_levcost_cache()`](https://energyRt.org/reference/clear_levcost_cache.md)
   : Clear cached levcost results
@@ -515,6 +524,8 @@ Rendered datasheets for models, scenarios and processes.
   [`report_css()`](https://energyRt.org/reference/report_helpers.md)
   [`report_header()`](https://energyRt.org/reference/report_helpers.md)
   : Report template helpers
+- [`object_tree()`](https://energyRt.org/reference/object_tree.md) : The
+  structure of an energyRt object
 - [`clear_report_cache()`](https://energyRt.org/reference/clear_report_cache.md)
   : Delete rendered reports
 - [`set_reports_path()`](https://energyRt.org/reference/reports_path.md)
@@ -599,6 +610,8 @@ Plots and diagrams.
   [`plot_trade_network()`](https://energyRt.org/reference/energyRt-deprecated.md)
   [`plot_share_frontier()`](https://energyRt.org/reference/energyRt-deprecated.md)
   [`plot_geoscale()`](https://energyRt.org/reference/energyRt-deprecated.md)
+  [`set_gdxlib_path()`](https://energyRt.org/reference/energyRt-deprecated.md)
+  [`get_gdxlib_path()`](https://energyRt.org/reference/energyRt-deprecated.md)
   : Deprecated names
 - [`object_image()`](https://energyRt.org/reference/object_image.md) :
   Image or icon attached to a model object
@@ -680,6 +693,10 @@ larger than memory stay readable.
 - [`isOnDisk()`](https://energyRt.org/reference/isOnDisk.md) : Is object
   stored on disk?
 
+- [`to_disk()`](https://energyRt.org/reference/to_disk.md)
+  [`to_memory()`](https://energyRt.org/reference/to_disk.md) : Move a
+  scenario between memory and disk
+
 - [`obj2mem()`](https://energyRt.org/reference/obj2mem.md) : Loads
   objects from disk to memory
 
@@ -720,7 +737,8 @@ to hand a folder to somebody else.
   [`getModel()`](https://energyRt.org/reference/accessors.md)
   [`getRepository()`](https://energyRt.org/reference/accessors.md)
   [`getDataset()`](https://energyRt.org/reference/accessors.md)
-  [`open_project()`](https://energyRt.org/reference/accessors.md) :
+  [`open_project()`](https://energyRt.org/reference/accessors.md)
+  [`create_project()`](https://energyRt.org/reference/accessors.md) :
   Access registered scenarios, models, repositories, and datasets by
   name
 - [`getObject()`](https://energyRt.org/reference/getObject.md) :

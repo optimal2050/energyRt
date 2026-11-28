@@ -7,7 +7,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">energyRt</a>
 
-    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Unreleased version">0.91.5.9010</small>
+    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Unreleased version">0.91.5.9015</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -62,7 +62,7 @@
 <div class="row">
   <main id="main" class="col-md-9"><div class="page-header">
       <img src="../logo.png" class="logo" alt=""><h1>Print methods for the energyRt classes</h1>
-      <small class="dont-index">Source: <a href="https://github.com/optimal2050/energyRt/blob/HEAD/R/class-parameter.R" class="external-link"><code>R/class-parameter.R</code></a>, <a href="https://github.com/optimal2050/energyRt/blob/HEAD/R/print.R" class="external-link"><code>R/print.R</code></a></small>
+      <small class="dont-index">Source: <a href="https://github.com/optimal2050/energyRt/blob/HEAD/R/class-parameter.R" class="external-link"><code>R/class-parameter.R</code></a>, <a href="https://github.com/optimal2050/energyRt/blob/HEAD/R/print.R" class="external-link"><code>R/print.R</code></a>, <a href="https://github.com/optimal2050/energyRt/blob/HEAD/R/print-tables.R" class="external-link"><code>R/print-tables.R</code></a></small>
       <div class="d-none name"><code>print.Rd</code></div>
     </div>
 
@@ -77,23 +77,50 @@
 <span></span>
 <span><span class="fu">print</span><span class="op">(</span><span class="va">x</span>, <span class="va">...</span><span class="op">)</span></span>
 <span></span>
-<span><span class="co"># S3 method for class 'demand'</span></span>
-<span><span class="fu">print</span><span class="op">(</span><span class="va">x</span>, <span class="va">...</span><span class="op">)</span></span>
-<span></span>
 <span><span class="co"># S3 method for class 'model'</span></span>
 <span><span class="fu">print</span><span class="op">(</span><span class="va">x</span>, <span class="va">...</span><span class="op">)</span></span>
 <span></span>
 <span><span class="co"># S3 method for class 'scenario'</span></span>
 <span><span class="fu">print</span><span class="op">(</span><span class="va">x</span>, <span class="va">...</span><span class="op">)</span></span>
 <span></span>
-<span><span class="co"># S3 method for class 'supply'</span></span>
+<span><span class="co"># S3 method for class 'config'</span></span>
 <span><span class="fu">print</span><span class="op">(</span><span class="va">x</span>, <span class="va">...</span><span class="op">)</span></span>
 <span></span>
 <span><span class="co"># S3 method for class 'technology'</span></span>
-<span><span class="fu">print</span><span class="op">(</span><span class="va">x</span>, <span class="va">...</span><span class="op">)</span></span>
+<span><span class="fu">print</span><span class="op">(</span><span class="va">x</span>, n <span class="op">=</span> <span class="fu">.print_rows_default</span><span class="op">(</span><span class="op">)</span>, topn <span class="op">=</span> <span class="fu">.print_topn_default</span><span class="op">(</span><span class="op">)</span>, <span class="va">...</span><span class="op">)</span></span>
 <span></span>
-<span><span class="co"># S3 method for class 'config'</span></span>
-<span><span class="fu">print</span><span class="op">(</span><span class="va">x</span>, <span class="va">...</span><span class="op">)</span></span></code></pre></div>
+<span><span class="co"># S3 method for class 'storage'</span></span>
+<span><span class="fu">print</span><span class="op">(</span><span class="va">x</span>, n <span class="op">=</span> <span class="fu">.print_rows_default</span><span class="op">(</span><span class="op">)</span>, topn <span class="op">=</span> <span class="fu">.print_topn_default</span><span class="op">(</span><span class="op">)</span>, <span class="va">...</span><span class="op">)</span></span>
+<span></span>
+<span><span class="co"># S3 method for class 'supply'</span></span>
+<span><span class="fu">print</span><span class="op">(</span><span class="va">x</span>, n <span class="op">=</span> <span class="fu">.print_rows_default</span><span class="op">(</span><span class="op">)</span>, topn <span class="op">=</span> <span class="fu">.print_topn_default</span><span class="op">(</span><span class="op">)</span>, <span class="va">...</span><span class="op">)</span></span>
+<span></span>
+<span><span class="co"># S3 method for class 'demand'</span></span>
+<span><span class="fu">print</span><span class="op">(</span><span class="va">x</span>, n <span class="op">=</span> <span class="fu">.print_rows_default</span><span class="op">(</span><span class="op">)</span>, topn <span class="op">=</span> <span class="fu">.print_topn_default</span><span class="op">(</span><span class="op">)</span>, <span class="va">...</span><span class="op">)</span></span>
+<span></span>
+<span><span class="co"># S3 method for class 'import'</span></span>
+<span><span class="fu">print</span><span class="op">(</span><span class="va">x</span>, n <span class="op">=</span> <span class="fu">.print_rows_default</span><span class="op">(</span><span class="op">)</span>, topn <span class="op">=</span> <span class="fu">.print_topn_default</span><span class="op">(</span><span class="op">)</span>, <span class="va">...</span><span class="op">)</span></span>
+<span></span>
+<span><span class="co"># S3 method for class 'export'</span></span>
+<span><span class="fu">print</span><span class="op">(</span><span class="va">x</span>, n <span class="op">=</span> <span class="fu">.print_rows_default</span><span class="op">(</span><span class="op">)</span>, topn <span class="op">=</span> <span class="fu">.print_topn_default</span><span class="op">(</span><span class="op">)</span>, <span class="va">...</span><span class="op">)</span></span>
+<span></span>
+<span><span class="co"># S3 method for class 'trade'</span></span>
+<span><span class="fu">print</span><span class="op">(</span><span class="va">x</span>, n <span class="op">=</span> <span class="fu">.print_rows_default</span><span class="op">(</span><span class="op">)</span>, topn <span class="op">=</span> <span class="fu">.print_topn_default</span><span class="op">(</span><span class="op">)</span>, <span class="va">...</span><span class="op">)</span></span>
+<span></span>
+<span><span class="co"># S3 method for class 'weather'</span></span>
+<span><span class="fu">print</span><span class="op">(</span><span class="va">x</span>, n <span class="op">=</span> <span class="fu">.print_rows_default</span><span class="op">(</span><span class="op">)</span>, topn <span class="op">=</span> <span class="fu">.print_topn_default</span><span class="op">(</span><span class="op">)</span>, <span class="va">...</span><span class="op">)</span></span>
+<span></span>
+<span><span class="co"># S3 method for class 'tax'</span></span>
+<span><span class="fu">print</span><span class="op">(</span><span class="va">x</span>, n <span class="op">=</span> <span class="fu">.print_rows_default</span><span class="op">(</span><span class="op">)</span>, topn <span class="op">=</span> <span class="fu">.print_topn_default</span><span class="op">(</span><span class="op">)</span>, <span class="va">...</span><span class="op">)</span></span>
+<span></span>
+<span><span class="co"># S3 method for class 'subsidy'</span></span>
+<span><span class="fu">print</span><span class="op">(</span><span class="va">x</span>, n <span class="op">=</span> <span class="fu">.print_rows_default</span><span class="op">(</span><span class="op">)</span>, topn <span class="op">=</span> <span class="fu">.print_topn_default</span><span class="op">(</span><span class="op">)</span>, <span class="va">...</span><span class="op">)</span></span>
+<span></span>
+<span><span class="co"># S3 method for class 'costs'</span></span>
+<span><span class="fu">print</span><span class="op">(</span><span class="va">x</span>, n <span class="op">=</span> <span class="fu">.print_rows_default</span><span class="op">(</span><span class="op">)</span>, topn <span class="op">=</span> <span class="fu">.print_topn_default</span><span class="op">(</span><span class="op">)</span>, <span class="va">...</span><span class="op">)</span></span>
+<span></span>
+<span><span class="co"># S3 method for class 'horizon'</span></span>
+<span><span class="fu">print</span><span class="op">(</span><span class="va">x</span>, n <span class="op">=</span> <span class="fu">.print_rows_default</span><span class="op">(</span><span class="op">)</span>, topn <span class="op">=</span> <span class="fu">.print_topn_default</span><span class="op">(</span><span class="op">)</span>, <span class="va">...</span><span class="op">)</span></span></code></pre></div>
     </div>
 
     <div class="section level2">
@@ -123,44 +150,28 @@
 <span class="r-in"><span>  cap2act <span class="op">=</span> <span class="fl">8760</span></span></span>
 <span class="r-in"><span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="fu">print</span><span class="op">(</span><span class="va">tech</span><span class="op">)</span></span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Name:  ECOAL </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> desc:  Coal power plant </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> cap2act:  8760 </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="font-weight: bold;">&lt;technology&gt; ECOAL -- Coal power plant</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   cap2act 8760</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  input </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   comm  unit group combustion</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 1  COA MMBtu  &lt;NA&gt;         NA</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> input  [1 x 2, 2 empty columns hidden]</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>    comm  unit</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1:  COA MMBtu</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> output  [1 x 2, 1 empty column hidden]</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>    comm unit</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1:  ELC  MWh</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  output </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   comm unit group</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 1  ELC  MWh  &lt;NA&gt;</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> ceff  [1 x 2, 14 empty columns hidden]</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>    comm cinp2use</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1:  COA      0.4</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> invcost  [1 x 1, 8 empty columns hidden]</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>    invcost</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1:    2000</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  ceff </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   vintage cluster region year timeslice comm cinp2use use2cact cact2cout</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 1    &lt;NA&gt;    &lt;NA&gt;   &lt;NA&gt;   NA      &lt;NA&gt;  COA      0.4       NA        NA</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   cinp2ginp grp.share.lo grp.share.up grp.share.fx afc.lo afc.up afc.fx</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 1        NA           NA           NA           NA     NA     NA     NA</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  invcost </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   vintage cluster region year invcost wacc payback eac retcost</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 1    &lt;NA&gt;    &lt;NA&gt;   &lt;NA&gt;   NA    2000   NA      NA  NA      NA</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  vintage </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   vintage region cluster start end olife</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 1    &lt;NA&gt;   &lt;NA&gt;    &lt;NA&gt;    NA  NA    30</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  defVal </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> data frame with 0 columns and 1 row</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  interpolation </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> data frame with 0 columns and 1 row</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> vintage  [1 x 1, 5 empty columns hidden]</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>    olife</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1:    30</span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="co"># a model lists its data, calendar, regions and horizon</span></span></span>
 <span class="r-in"><span><span class="va">topia_elc</span> <span class="op">&lt;-</span> <span class="va">topia</span><span class="op">$</span><span class="va">modules</span><span class="op">$</span><span class="va">electricity</span></span></span>

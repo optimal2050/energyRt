@@ -66,17 +66,17 @@ mod <- setGeoscale(mod, topia_elc$geoscale)
 # families of processes that share a commodity signature, with their members
 head(get_process_groups(mod), 4)
 #>      group      class                  signature  n
-#> 20 TBD_ELC      trade             TBD_ELC::ELC:: 14
+#> 21 TBD_ELC      trade             TBD_ELC::ELC:: 14
 #> 1     ECOA technology   in:COA|out:ELC|aux:|grp: 12
 #> 4     ESOL technology in:|out:ELC|aux:LANDS|grp: 12
 #> 5     EWIN technology in:|out:ELC|aux:LANDW|grp: 12
 #>                                                                                                                                                                                                                            members
-#> 20 TBD_ELC_R02_R03,TBD_ELC_R02_R05,TBD_ELC_R04_R05,TBD_ELC_R04_R06,TBD_ELC_R05_R06,TBD_ELC_R02_R07,TBD_ELC_R03_R07,TBD_ELC_R05_R07,TBD_ELC_R07_R08,TBD_ELC_R08_R09,TBD_ELC_R06_R10,TBD_ELC_R09_R10,TBD_ELC_R10_R11,TBD_ELC_R11_R12
+#> 21 TBD_ELC_R02_R03,TBD_ELC_R02_R05,TBD_ELC_R04_R05,TBD_ELC_R04_R06,TBD_ELC_R05_R06,TBD_ELC_R02_R07,TBD_ELC_R03_R07,TBD_ELC_R05_R07,TBD_ELC_R07_R08,TBD_ELC_R08_R09,TBD_ELC_R06_R10,TBD_ELC_R09_R10,TBD_ELC_R10_R11,TBD_ELC_R11_R12
 #> 1                                                                                                                                                                                                                             ECOA
 #> 4                                                                                                                                                                                                                             ESOL
 #> 5                                                                                                                                                                                                                             EWIN
 #>                                            regions
-#> 20     R02,R03,R05,R04,R06,R07,R08,R09,R10,R11,R12
+#> 21     R02,R03,R05,R04,R06,R07,R08,R09,R10,R11,R12
 #> 1  R01,R02,R03,R04,R05,R06,R07,R08,R09,R10,R11,R12
 #> 4  R01,R02,R03,R04,R05,R06,R07,R08,R09,R10,R11,R12
 #> 5  R01,R09,R10,R11,R12,R02,R03,R04,R05,R06,R07,R08

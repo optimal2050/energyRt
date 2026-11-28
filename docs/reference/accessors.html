@@ -13,8 +13,10 @@ load_dataset() name resolution (uncached).
 open_project(path) anchors the whole session on one project folder:
 the registry file, the scenarios/models/repositories/datasets store
 roots, and the temporary tiers for derived artifacts (reports/,
-levcosts/). Without it, everything resolves relative to the working
-directory (the option defaults)."><meta property="og:description" content="The short, name-first accessors over the project stores (see the
+levcosts/). Without it, everything resolves under a per-session
+temporary directory (the option defaults). The folder must exist;
+create_project(path) makes a new one – the folder, its store
+sub-folders and an empty registry – and opens it."><meta property="og:description" content="The short, name-first accessors over the project stores (see the
 scenario-management article). getScenario(&quot;base&quot;) resolves the name
 through the registry (falling back to a scan of the scenarios store),
 loads the thin on-disk scenario object, and CACHES it in the session bank .scen —
@@ -28,8 +30,10 @@ load_dataset() name resolution (uncached).
 open_project(path) anchors the whole session on one project folder:
 the registry file, the scenarios/models/repositories/datasets store
 roots, and the temporary tiers for derived artifacts (reports/,
-levcosts/). Without it, everything resolves relative to the working
-directory (the option defaults)."><meta property="og:image" content="https://energyRt.org/logo.png"><script data-goatcounter="https://energyrt.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script></head><body>
+levcosts/). Without it, everything resolves under a per-session
+temporary directory (the option defaults). The folder must exist;
+create_project(path) makes a new one – the folder, its store
+sub-folders and an empty registry – and opens it."><meta property="og:image" content="https://energyRt.org/logo.png"><script data-goatcounter="https://energyrt.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script></head><body>
     <a href="#main" class="visually-hidden-focusable">Skip to contents</a>
 
 
@@ -37,7 +41,7 @@ directory (the option defaults)."><meta property="og:image" content="https://ene
 
     <a class="navbar-brand me-2" href="../index.html">energyRt</a>
 
-    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Unreleased version">0.91.5.9010</small>
+    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Unreleased version">0.91.5.9015</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -111,8 +115,10 @@ companions — thin wrappers over <code><a href="model_store.html">load_model()<
 <p><code>open_project(path)</code> anchors the whole session on one project folder:
 the registry file, the scenarios/models/repositories/datasets store
 roots, and the temporary tiers for derived artifacts (<code>reports/</code>,
-<code>levcosts/</code>). Without it, everything resolves relative to the working
-directory (the option defaults).</p>
+<code>levcosts/</code>). Without it, everything resolves under a per-session
+temporary directory (the option defaults). The folder must exist;
+<code>create_project(path)</code> makes a new one – the folder, its store
+sub-folders and an empty registry – and opens it.</p>
     </div>
 
     <div class="section level2">
@@ -146,7 +152,9 @@ directory (the option defaults).</p>
 <span></span>
 <span><span class="fu">getDataset</span><span class="op">(</span><span class="va">name</span>, hash <span class="op">=</span> <span class="cn">NULL</span>, verbose <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span>
 <span></span>
-<span><span class="fu">open_project</span><span class="op">(</span><span class="va">path</span>, verbose <span class="op">=</span> <span class="fu"><a href="isVerbose.html">isVerbose</a></span><span class="op">(</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
+<span><span class="fu">open_project</span><span class="op">(</span><span class="va">path</span>, ondisk <span class="op">=</span> <span class="cn">NULL</span>, verbose <span class="op">=</span> <span class="fu"><a href="isVerbose.html">isVerbose</a></span><span class="op">(</span><span class="op">)</span><span class="op">)</span></span>
+<span></span>
+<span><span class="fu">create_project</span><span class="op">(</span><span class="va">path</span>, ondisk <span class="op">=</span> <span class="st">"auto"</span>, verbose <span class="op">=</span> <span class="fu"><a href="isVerbose.html">isVerbose</a></span><span class="op">(</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
     </div>
 
     <div class="section level2">
@@ -198,21 +206,30 @@ alone is refused and this picks one. See the <code>model</code> column of
 
 
 <dt id="arg-path">path<a class="anchor" aria-label="anchor" href="#arg-path"></a></dt>
-<dd><p>character, project root directory (must exist).</p></dd>
+<dd><p>character, project root directory. <code>open_project()</code> needs an
+existing one; <code>create_project()</code> creates it.</p></dd>
+
+
+<dt id="arg-ondisk">ondisk<a class="anchor" aria-label="anchor" href="#arg-ondisk"></a></dt>
+<dd><p>where a scenario built in this project keeps its tables:
+<code>TRUE</code> on disk, <code>FALSE</code> in memory, <code>"auto"</code> by the size of the model.
+<code>NULL</code> in <code>open_project()</code> leaves the session's setting as it is.</p></dd>
 
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
-    <p>the requested object; <code>open_project()</code> returns the previous
-option values, invisibly – the registry file and the five store paths as
-they stood before the call, to be passed back to their own <code>set_*()</code> the
-way <code><a href="https://rdrr.io/r/base/options.html" class="external-link">options()</a></code> and <code><a href="https://rdrr.io/r/graphics/par.html" class="external-link">par()</a></code> allow.</p>
+    <p>the requested object; <code>open_project()</code> and <code>create_project()</code>
+return the previous option values, invisibly – the registry file, the
+store paths, the project root and the <code>ondisk</code> setting as they stood
+before the call, to be passed back to their own <code>set_*()</code> the way
+<code><a href="https://rdrr.io/r/base/options.html" class="external-link">options()</a></code> and <code><a href="https://rdrr.io/r/graphics/par.html" class="external-link">par()</a></code> allow.</p>
     </div>
 
     <div class="section level2">
     <h2 id="ref-examples">Examples<a class="anchor" aria-label="anchor" href="#ref-examples"></a></h2>
     <div class="sourceCode"><pre class="sourceCode r"><code><span class="r-in"><span><span class="kw">if</span> <span class="op">(</span><span class="cn">FALSE</span><span class="op">)</span> <span class="op">{</span> <span class="co"># \dontrun{</span></span></span>
-<span class="r-in"><span><span class="fu">open_project</span><span class="op">(</span><span class="st">"~/projects/mymodel"</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="fu">create_project</span><span class="op">(</span><span class="st">"~/projects/mymodel"</span><span class="op">)</span>   <span class="co"># once</span></span></span>
+<span class="r-in"><span><span class="fu">open_project</span><span class="op">(</span><span class="st">"~/projects/mymodel"</span><span class="op">)</span>     <span class="co"># every later session</span></span></span>
 <span class="r-in"><span><span class="va">base</span> <span class="op">&lt;-</span> <span class="fu">getScenario</span><span class="op">(</span><span class="st">"base"</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="fu"><a href="getData.html">getData</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"base"</span>, <span class="st">"policy"</span><span class="op">)</span>, name <span class="op">=</span> <span class="st">"vTechOut"</span>, merge <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="op">}</span> <span class="co"># }</span></span></span>

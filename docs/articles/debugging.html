@@ -26,7 +26,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">energyRt</a>
 
-    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Unreleased version">0.91.5.9010</small>
+    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Unreleased version">0.91.5.9015</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -188,10 +188,8 @@ seconds.</p>
 <code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://energyRt.org">energyRt</a></span><span class="op">)</span></span>
 <span></span>
 <span><span class="va">debug_project</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/file.path.html" class="external-link">file.path</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/tempfile.html" class="external-link">tempdir</a></span><span class="op">(</span><span class="op">)</span>, <span class="st">"debugging"</span><span class="op">)</span></span>
-<span><span class="fu"><a href="../reference/scenarios_path.html">set_scenarios_path</a></span><span class="op">(</span>path <span class="op">=</span> <span class="va">debug_project</span><span class="op">)</span></span>
-<span><span class="fu"><a href="../reference/registry_file.html">set_models_path</a></span><span class="op">(</span>path <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/file.path.html" class="external-link">file.path</a></span><span class="op">(</span><span class="va">debug_project</span>, <span class="st">"models"</span><span class="op">)</span><span class="op">)</span></span>
-<span><span class="fu"><a href="../reference/registry_file.html">set_repositories_path</a></span><span class="op">(</span>path <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/file.path.html" class="external-link">file.path</a></span><span class="op">(</span><span class="va">debug_project</span>, <span class="st">"repositories"</span><span class="op">)</span><span class="op">)</span></span>
-<span><span class="fu"><a href="../reference/registry_file.html">set_registry_file</a></span><span class="op">(</span>path <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/file.path.html" class="external-link">file.path</a></span><span class="op">(</span><span class="va">debug_project</span>, <span class="st">"energyRt_registry.csv"</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/unlink.html" class="external-link">unlink</a></span><span class="op">(</span><span class="va">debug_project</span>, recursive <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span>
+<span><span class="fu"><a href="../reference/accessors.html">create_project</a></span><span class="op">(</span>path <span class="op">=</span> <span class="va">debug_project</span><span class="op">)</span></span>
 <span></span>
 <span><span class="va">annual_timetable</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/calendar.html">make_timetable</a></span><span class="op">(</span>struct <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>ANNUAL <span class="op">=</span> <span class="st">"ANNUAL"</span><span class="op">)</span><span class="op">)</span></span>
 <span></span>
@@ -282,11 +280,6 @@ INFEASIBLE:</p>
 <span>  check <span class="op">=</span> <span class="cn">TRUE</span>,</span>
 <span>  verbose <span class="op">=</span> <span class="cn">FALSE</span></span>
 <span><span class="op">)</span></span>
-<span><span class="co">#&gt; check_feasibility() [interpolated]: 1 contradiction(s) under the model's own setting (retirement = off); 0 under the other.</span></span>
-<span><span class="co">#&gt;   A forced requirement exceeds a ceiling that cannot be raised, with no import</span></span>
-<span><span class="co">#&gt;   and no route in. No solver setting will make this feasible.</span></span>
-<span><span class="co">#&gt;   Economic retirement is OFF here, so standing capacity is forced to stand</span></span>
-<span><span class="co">#&gt;   and there is one setting to report.</span></span>
 <span><span class="co">#&gt;             check commodity region year required available shortfall forced_by</span></span>
 <span><span class="co">#&gt;  demand-vs-supply       ELC     R1 2030       10         6         4    DEMELC</span></span>
 <span><span class="co">#&gt;  retirement</span></span>
@@ -428,11 +421,10 @@ back and summarises the non-zero coefficients per equation family, with
 the variable families at each end of the widest row.</p>
 <div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/audit_coefficients.html">audit_coefficients</a></span><span class="op">(</span>x <span class="op">=</span> <span class="va">BASE</span><span class="op">)</span></span>
-<span><span class="co">#&gt; Solver directory:  C:/Users/admin/AppData/Local/Temp/RtmpOQxsGK/audit_826015952fbc </span></span>
-<span><span class="co">#&gt; Writing files: 0.4s</span></span>
 <span><span class="co">#&gt; coefficient audit: 32 rows, 30 columns, 64 non-zeros</span></span>
 <span><span class="co">#&gt;   |a_ij| in [1, 100] (global ratio 1e+02); 0 row(s) wider than 1e+06</span></span>
 <span><span class="co">#&gt;   per decade: 1e0:62  1e1:1  1e2:1 </span></span>
+<span><span class="co">#&gt;   rhs: 3 entries, |rhs| in [5, 10]</span></span>
 <span><span class="co">#&gt;   equation families by widest row (top 12):</span></span>
 <span><span class="co">#&gt;     eqTechInv                rows 2      ratio 100        vTechInv = 1  ..  vTechNewCap = 100</span></span>
 <span><span class="co">#&gt;     eqTechEac                rows 2      ratio 5          vTechEac = 1  ..  vTechNewCap = 5</span></span>
@@ -463,7 +455,7 @@ status records it.</p>
 <span><span class="op">)</span></span>
 <span><span class="co">#&gt; Warning: Scenario 'BASE': the model is INFEASIBLE (glpsol: PROBLEM HAS NO</span></span>
 <span><span class="co">#&gt; PRIMAL FEASIBLE SOLUTION). No solution was written to</span></span>
-<span><span class="co">#&gt; C:/Users/admin/AppData/Local/Temp/RtmpOQxsGK/debugging/BASE-toy-annual/runs/glpk</span></span>
+<span><span class="co">#&gt; C:/Users/admin/AppData/Local/Temp/RtmpCmnjWa/debugging/scenarios/BASE-toy-annual/runs/glpk</span></span>
 <span></span>
 <span><span class="va">BASE</span><span class="op">@</span><span class="va">status</span><span class="op">$</span><span class="va">optimal</span></span>
 <span><span class="co">#&gt; [1] FALSE</span></span></code></pre></div>
@@ -556,7 +548,7 @@ querying the variables:</p>
 <span><span class="co">#&gt; desc:  </span></span>
 <span><span class="co">#&gt; Model: toy_slack </span></span>
 <span><span class="co">#&gt; Interpolated: TRUE </span></span>
-<span><span class="co">#&gt; path: C:/Users/admin/AppData/Local/Temp/RtmpOQxsGK/debugging/SLACK-toy_slack-annual </span></span>
+<span><span class="co">#&gt; path: C:/Users/admin/AppData/Local/Temp/RtmpCmnjWa/debugging/scenarios/SLACK-toy_slack-annual </span></span>
 <span><span class="co">#&gt; Solution status: optimal</span></span>
 <span><span class="co">#&gt; vObjective:  5002.5 </span></span>
 <span><span class="co">#&gt; Dummy import/export costs:  5000 </span></span>
@@ -642,15 +634,10 @@ and status for every combination and flags disagreement per solver.</p>
 <span>  settings <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>default <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span><span class="op">)</span><span class="op">)</span>,</span>
 <span>  solvers <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>glpk <span class="op">=</span> <span class="va">solver_options</span><span class="op">$</span><span class="va">glpk</span><span class="op">)</span></span>
 <span><span class="op">)</span></span>
-<span><span class="co">#&gt; Solver directory:  C:/Users/admin/AppData/Local/Temp/RtmpOQxsGK/debugging/cmp_default-toy_slack-annual/runs/glpk </span></span>
-<span><span class="co">#&gt; Writing files: 0.31s</span></span>
-<span><span class="co">#&gt; Starting  GLPK </span></span>
-<span><span class="co">#&gt; 0.04s</span></span>
-<span><span class="co">#&gt; Reading solution: 0.22s</span></span>
 <span></span>
 <span><span class="va">slack_compared</span><span class="op">$</span><span class="va">summary</span></span>
 <span><span class="co">#&gt;   setting solver   ok seconds objective error</span></span>
-<span><span class="co">#&gt; 1 default   glpk TRUE    0.71    5002.5  &lt;NA&gt;</span></span></code></pre></div>
+<span><span class="co">#&gt; 1 default   glpk TRUE    0.43    5002.5  &lt;NA&gt;</span></span></code></pre></div>
 <p>Further solvers are added to the <code>solvers</code> list, for
 example <code>solver_options$mm_highs</code> or
 <code>solver_options$julia_highs</code> where installed.</p>

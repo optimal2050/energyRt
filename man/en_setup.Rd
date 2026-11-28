@@ -42,6 +42,7 @@ Other solver:
 \code{\link{neos}},
 \code{\link[=neos_build_gams_text_job]{neos_build_gams_text_job()}},
 \code{\link[=neos_build_gams_xml]{neos_build_gams_xml()}},
+\code{\link[=neos_gams_inline]{neos_gams_inline()}},
 \code{\link[=neos_gdx_payload]{neos_gdx_payload()}},
 \code{\link{neos_job}},
 \code{\link[=set_solver_path]{set_solver_path()}}

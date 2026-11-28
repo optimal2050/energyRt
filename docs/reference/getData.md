@@ -15,11 +15,18 @@ Generic accessor. Dispatches on the object class:
 Model-object methods (`technology`, `commodity`, `storage`, `supply`,
 `demand`, `trade`) return the object's raw input slot data.
 `model`/`repository` stack that across all contained objects. Use `name`
-to select slot(s) (e.g. `"invcost"`), `...` to filter (`region=`,
-`year=`, `comm=`, or `col_=`regex), `merge=TRUE` for one long tidy frame
-(`param`/`value`), and `interpolate=TRUE` to expand year-bearing slots
-over `years` (or the observed year range) with each parameter's default
-interpolation rule.
+to select slot(s) (e.g. `"invcost"`), `class` to select object classes,
+`...` to filter (`region=`, `year=`, `comm=`, or `col_=`regex),
+`merge=TRUE` for one long tidy frame (`param`/`value`), and
+`interpolate=TRUE` to expand year-bearing slots over `years` (or the
+observed year range) with each parameter's default interpolation rule.
+
+On a `model`/`repository`, `comm=` selects the OBJECTS that reference
+the commodity on any side – consumed, produced, auxiliary or stored, and
+a `commodity` object by its own name – and then filters the rows of
+whichever selected slots carry a `comm` column. The regex form `comm_=`
+filters rows only. An emission factor is not a flow, so a commodity's
+emitted species does not select the commodity that emits it.
 
 ## Usage
 
@@ -116,6 +123,7 @@ getData(
   interpolate = FALSE,
   years = NULL,
   process = FALSE,
+  class = NULL,
   asTibble = TRUE,
   ignore.case = TRUE,
   verbose = FALSE
@@ -130,6 +138,7 @@ getData(
   interpolate = FALSE,
   years = NULL,
   process = FALSE,
+  class = NULL,
   asTibble = TRUE,
   ignore.case = TRUE,
   verbose = FALSE
@@ -144,6 +153,7 @@ getData(
   interpolate = FALSE,
   years = NULL,
   process = FALSE,
+  class = NULL,
   asTibble = TRUE,
   ignore.case = TRUE,
   verbose = FALSE
@@ -158,6 +168,7 @@ getData(
   interpolate = FALSE,
   years = NULL,
   process = FALSE,
+  class = NULL,
   asTibble = TRUE,
   ignore.case = TRUE,
   verbose = FALSE
@@ -172,6 +183,7 @@ getData(
   interpolate = FALSE,
   years = NULL,
   process = FALSE,
+  class = NULL,
   asTibble = TRUE,
   ignore.case = TRUE,
   verbose = FALSE
@@ -186,6 +198,7 @@ getData(
   interpolate = FALSE,
   years = NULL,
   process = FALSE,
+  class = NULL,
   asTibble = TRUE,
   ignore.case = TRUE,
   verbose = FALSE
@@ -200,6 +213,7 @@ getData(
   interpolate = FALSE,
   years = NULL,
   process = FALSE,
+  class = NULL,
   asTibble = TRUE,
   ignore.case = TRUE,
   verbose = FALSE
@@ -214,6 +228,7 @@ getData(
   interpolate = FALSE,
   years = NULL,
   process = FALSE,
+  class = NULL,
   asTibble = TRUE,
   ignore.case = TRUE,
   verbose = FALSE
@@ -228,6 +243,7 @@ getData(
   interpolate = FALSE,
   years = NULL,
   process = FALSE,
+  class = NULL,
   asTibble = TRUE,
   ignore.case = TRUE,
   verbose = FALSE
@@ -242,6 +258,7 @@ getData(
   interpolate = FALSE,
   years = NULL,
   process = FALSE,
+  class = NULL,
   asTibble = TRUE,
   ignore.case = TRUE,
   verbose = FALSE
@@ -256,6 +273,7 @@ getData(
   interpolate = FALSE,
   years = NULL,
   process = FALSE,
+  class = NULL,
   asTibble = TRUE,
   ignore.case = TRUE,
   verbose = FALSE
@@ -453,9 +471,11 @@ getData(
   dimensions without parsing the variant names. These are TECHNOLOGY
   variants — unrelated to the own-problem run variants under `runs/`,
   which are selected by switching the scenario with
-  [`read_solution()`](https://energyRt.org/reference/read.md). Has no
-  effect when the model has no variants, so the returned shape is
-  unchanged for such models. Set `FALSE` to suppress the columns.
+  [`read_solution()`](https://energyRt.org/reference/read.md). A column
+  that says nothing about the rows returned is dropped, so a query whose
+  processes are not variants keeps its shape instead of carrying
+  all-`NA` columns; `class` comes along the same way. Has no effect when
+  the model has no variants. Set `FALSE` to skip the join altogether.
 
 - run:
 
@@ -500,6 +520,13 @@ getData(
 
   integer vector of target milestone years for `interpolate` (default:
   the yearly range observed in the data).
+
+- class:
+
+  character vector of object classes to keep (e.g. `"demand"`,
+  `c("supply", "import")`), or all-negative to drop them (`"-trade"`);
+  `NULL` (default) keeps every class. An unknown class name is refused.
+  Only meaningful for object/model/repository methods.
 
 ## See also
 

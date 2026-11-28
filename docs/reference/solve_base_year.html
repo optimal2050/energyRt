@@ -13,7 +13,7 @@ variables at all."><meta property="og:image" content="https://energyRt.org/logo.
 
     <a class="navbar-brand me-2" href="../index.html">energyRt</a>
 
-    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Unreleased version">0.91.5.9010</small>
+    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Unreleased version">0.91.5.9015</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -180,7 +180,7 @@ anchors interpolation.</p>
 <span class="r-in"><span><span class="co"># deprecated; the two stages below replace it</span></span></span>
 <span class="r-in"><span><span class="va">by</span> <span class="op">&lt;-</span> <span class="fu">solve_base_year</span><span class="op">(</span><span class="va">mod</span>, solver <span class="op">=</span> <span class="va">solver_options</span><span class="op">$</span><span class="va">glpk</span><span class="op">)</span></span></span>
 <span class="r-in"><span></span></span>
-<span class="r-in"><span><span class="va">scen_BY</span> <span class="op">&lt;-</span> <span class="fu"><a href="interpolate_model.html">interpolate_model</a></span><span class="op">(</span><span class="va">mod</span>, name <span class="op">=</span> <span class="st">"BY"</span>, segment <span class="op">=</span> <span class="st">"base_year"</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="va">scen_BY</span> <span class="op">&lt;-</span> <span class="fu"><a href="interpolate_model.html">interpolate_model</a></span><span class="op">(</span><span class="va">mod</span>, name <span class="op">=</span> <span class="st">"BY"</span>, horizon_segment <span class="op">=</span> <span class="st">"base_year"</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="va">scen_BY</span> <span class="op">&lt;-</span> <span class="fu"><a href="solve_model.html">solve_scenario</a></span><span class="op">(</span><span class="va">scen_BY</span>, solver <span class="op">=</span> <span class="va">solver_options</span><span class="op">$</span><span class="va">glpk</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="va">by</span><span class="op">$</span><span class="va">ledger</span></span></span>
 <span class="r-in"><span><span class="op">}</span> <span class="co"># }</span></span></span>

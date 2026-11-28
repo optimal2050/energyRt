@@ -281,22 +281,6 @@ neos_build_gams_xml <- function(model, email, options = "", parameters = "",
 # <gdx> and WITHOUT a local GAMS / gdx library. Text is bulkier than a gdx, so
 # watch the ~16 MB NEOS job-input cap for large models (sample / prune first).
 
-#' Inline a GAMS model's `$include` files into one self-contained string
-#'
-#' @description
-#' Recursively splices the contents of every `$include "file"` / `$batinclude`
-#' directive in `main` (resolved against `base_dir`) into a single GAMS source
-#' string. Use it to bundle a *text-mode* energyRt GAMS scenario (model plus the
-#' `$include`d text data files) for submission to NEOS with **no input GDX** and
-#' no local GAMS install.
-#'
-#' @param main path to the top GAMS file (e.g. `energyRt.gms`).
-#' @param base_dir directory includes are resolved against (default: dir of `main`).
-#' @param flatten logical; strip the `input/` and `output/` path prefixes so the
-#'   job runs in NEOS's flat workspace (default `TRUE`).
-#' @return a single character string: the fully inlined GAMS source.
-#' @family solver
-#' @keywords internal
 #' A GDX file as the `<gdx>` field wants it
 #'
 #' @description
@@ -319,6 +303,22 @@ neos_gdx_payload <- function(path) {
   base64enc::base64encode(readBin(path, "raw", n = file.size(path)))
 }
 
+#' Inline a GAMS model's `$include` files into one self-contained string
+#'
+#' @description
+#' Recursively splices the contents of every `$include "file"` / `$batinclude`
+#' directive in `main` (resolved against `base_dir`) into a single GAMS source
+#' string. Use it to bundle a *text-mode* energyRt GAMS scenario (model plus the
+#' `$include`d text data files) for submission to NEOS with **no input GDX** and
+#' no local GAMS install.
+#'
+#' @param main path to the top GAMS file (e.g. `energyRt.gms`).
+#' @param base_dir directory includes are resolved against (default: dir of `main`).
+#' @param flatten logical; strip the `input/` and `output/` path prefixes so the
+#'   job runs in NEOS's flat workspace (default `TRUE`).
+#' @return a single character string: the fully inlined GAMS source.
+#' @family solver
+#' @keywords internal
 neos_gams_inline <- function(main, base_dir = dirname(main), flatten = TRUE) {
   inc_re <- "^\\s*\\$(bat)?include\\s+\"?([^\"[:space:]]+)\"?"
   splice <- function(file) {

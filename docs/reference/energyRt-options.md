@@ -550,6 +550,34 @@ package name to `env`.
 
   : ENERGYRT_SAVE_MODE (evaluated if possible, raw string otherwise)
 
+- ondisk:
+
+  default:
+
+  :     "auto"
+
+  option:
+
+  : energyRt.ondisk
+
+  envvar:
+
+  : ENERGYRT_ONDISK (evaluated if possible, raw string otherwise)
+
+- ondisk_ram:
+
+  default:
+
+  :     0.25
+
+  option:
+
+  : energyRt.ondisk_ram
+
+  envvar:
+
+  : ENERGYRT_ONDISK_RAM (evaluated if possible, raw string otherwise)
+
 - ondisk_min_rows:
 
   default:

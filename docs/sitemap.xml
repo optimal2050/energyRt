@@ -191,6 +191,7 @@
 <url><loc>https://energyRt.org/reference/map_comm_geoframe.html</loc></url>
 <url><loc>https://energyRt.org/reference/map_comm_timeframe.html</loc></url>
 <url><loc>https://energyRt.org/reference/materialize_weather.html</loc></url>
+<url><loc>https://energyRt.org/reference/mm_run.html</loc></url>
 <url><loc>https://energyRt.org/reference/model_clusters.html</loc></url>
 <url><loc>https://energyRt.org/reference/model_hash.html</loc></url>
 <url><loc>https://energyRt.org/reference/model_size.html</loc></url>
@@ -205,7 +206,7 @@
 <url><loc>https://energyRt.org/reference/neos_build_gams_text_job.html</loc></url>
 <url><loc>https://energyRt.org/reference/neos_build_gams_xml.html</loc></url>
 <url><loc>https://energyRt.org/reference/neos_email.html</loc></url>
-<url><loc>https://energyRt.org/reference/neos_gams_inline.html</loc></url>
+<url><loc>https://energyRt.org/reference/neos_gdx_payload.html</loc></url>
 <url><loc>https://energyRt.org/reference/neos_job.html</loc></url>
 <url><loc>https://energyRt.org/reference/newACLine.html</loc></url>
 <url><loc>https://energyRt.org/reference/newCalendar.html</loc></url>
@@ -229,12 +230,14 @@
 <url><loc>https://energyRt.org/reference/obj2mem.html</loc></url>
 <url><loc>https://energyRt.org/reference/objective_weights.html</loc></url>
 <url><loc>https://energyRt.org/reference/object_image.html</loc></url>
+<url><loc>https://energyRt.org/reference/object_tree.html</loc></url>
 <url><loc>https://energyRt.org/reference/parse_domain_hint.html</loc></url>
 <url><loc>https://energyRt.org/reference/path_builders.html</loc></url>
 <url><loc>https://energyRt.org/reference/place_start_level.html</loc></url>
 <url><loc>https://energyRt.org/reference/plot_calendar_method.html</loc></url>
 <url><loc>https://energyRt.org/reference/plot_demand.html</loc></url>
 <url><loc>https://energyRt.org/reference/plot_horizon_method.html</loc></url>
+<url><loc>https://energyRt.org/reference/plot_object_collection.html</loc></url>
 <url><loc>https://energyRt.org/reference/plot_process_windows.html</loc></url>
 <url><loc>https://energyRt.org/reference/plot_weather.html</loc></url>
 <url><loc>https://energyRt.org/reference/populate_sets_with_log.html</loc></url>
@@ -277,6 +280,7 @@
 <url><loc>https://energyRt.org/reference/repository_hash.html</loc></url>
 <url><loc>https://energyRt.org/reference/repo_store.html</loc></url>
 <url><loc>https://energyRt.org/reference/revalueSets.html</loc></url>
+<url><loc>https://energyRt.org/reference/round-scenario.html</loc></url>
 <url><loc>https://energyRt.org/reference/sample_calendar.html</loc></url>
 <url><loc>https://energyRt.org/reference/sample_summary.html</loc></url>
 <url><loc>https://energyRt.org/reference/save_scenario.html</loc></url>
@@ -318,6 +322,7 @@
 <url><loc>https://energyRt.org/reference/topia_profile.html</loc></url>
 <url><loc>https://energyRt.org/reference/topia_profiles.html</loc></url>
 <url><loc>https://energyRt.org/reference/topia_simulate.html</loc></url>
+<url><loc>https://energyRt.org/reference/to_disk.html</loc></url>
 <url><loc>https://energyRt.org/reference/trim_parameters.html</loc></url>
 <url><loc>https://energyRt.org/reference/update-model-method.html</loc></url>
 <url><loc>https://energyRt.org/reference/update.html</loc></url>

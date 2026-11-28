@@ -36,8 +36,10 @@ neos_build_gams_xml(
 
 - gdx:
 
-  character. Base64-of-gzip of an *input* GDX file; emitted as
-  `<gdx><base64>...</base64></gdx>`. Empty for no input gdx.
+  character. Base64 of an *input* GDX file's own bytes (see
+  [`neos_gdx_payload()`](https://energyRt.org/reference/neos_gdx_payload.md));
+  emitted as `<gdx><base64>...</base64></gdx>`. NOT gzipped: NEOS writes
+  the decoded bytes straight to `in.gdx`. Empty for no input gdx.
 
 - wantgdx, wantlst, wantlog:
 
@@ -68,6 +70,6 @@ Other solver: [`en_check`](https://energyRt.org/reference/en_check.md),
 [`get_neos_email()`](https://energyRt.org/reference/neos_email.md),
 [`neos`](https://energyRt.org/reference/neos.md),
 [`neos_build_gams_text_job()`](https://energyRt.org/reference/neos_build_gams_text_job.md),
-[`neos_gams_inline()`](https://energyRt.org/reference/neos_gams_inline.md),
+[`neos_gdx_payload()`](https://energyRt.org/reference/neos_gdx_payload.md),
 [`neos_job`](https://energyRt.org/reference/neos_job.md),
 [`set_solver_path()`](https://energyRt.org/reference/solver_path.md)

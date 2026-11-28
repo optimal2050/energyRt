@@ -15,7 +15,7 @@ newConstraint(
   rhs = data.frame(),
   defVal = NULL,
   interpolation = "inter",
-  replace_zerros = 1e-20
+  replace_zerros = NULL
 )
 ```
 
@@ -58,8 +58,9 @@ newConstraint(
   a numeric value, list or data frame with sets and numeric values for
   each constraint. A single value (a number, a one-element list or a
   one-cell data frame) is the right-hand side of every row: it replaces
-  `defVal`. Note: zero values will be replaced with `replace_zerros` to
-  avoid dropping them by the interpolation algorithms.
+  `defVal`. Zeros are kept: the constraint's parameters interpolate with
+  every row explicit, so a zero right-hand side reaches the solver as
+  `0`.
 
 - defVal:
 
@@ -79,8 +80,9 @@ newConstraint(
 
 - replace_zerros:
 
-  numeric value to replace zero values in `rhs` and `defVal`. Default is
-  `1e-20`.
+  deprecated, `NULL`. Zeros no longer need replacing; a value here
+  substitutes it in `rhs` and in a zero `defVal` as before, which also
+  becomes the written parameter's default.
 
 ## Value
 

@@ -45,7 +45,7 @@ range of the declared data.}
 a \code{ggplot} object, or \code{NULL} (invisibly) when nothing is selected.
 }
 \description{
-The collection twin of \code{\link[=plot_process_year]{plot_process_year()}}: selects objects out of a
+The collection twin of \code{plot_process_year()}: selects objects out of a
 \code{model}/\code{repository} with \code{\link[=getData]{getData()}} and draws them together, the given
 data as points and its interpolation as lines. Facets are the parameter
 family (\code{cap.lo}/\code{cap.up} share the facet \code{cap}) with free y scales, and the

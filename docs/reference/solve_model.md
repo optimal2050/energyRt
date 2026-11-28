@@ -17,8 +17,9 @@ solve_model(
   object,
   name = NULL,
   solver = NULL,
-  ondisk = FALSE,
+  ondisk = NULL,
   fold = FALSE,
+  invisible = NULL,
   ...
 )
 
@@ -32,6 +33,10 @@ solve_scenario(
   kvl = NULL,
   variant = NULL,
   wait = TRUE,
+  invisible = NULL,
+  log = NULL,
+  round = FALSE,
+  round_tol = NULL,
   ...,
   tmp.dir = NULL,
   tmp.del = NULL
@@ -63,8 +68,17 @@ solve(a, b, ...)
 
   passed to
   [`interpolate_model()`](https://energyRt.org/reference/interpolate_model.md).
-  Defaults (`FALSE`/`FALSE`) keep parameters in memory and unfolded,
-  matching the shape the writers expect.
+  `ondisk = NULL` takes the `ondisk` option; `fold = FALSE` keeps the
+  parameters unfolded.
+
+- invisible:
+
+  logical; whether the launched solver gets a console of its own. `NULL`
+  (the default) takes the solver preset's own `$invisible`, and `TRUE`
+  when it sets none. It is independent of `wait`: on Windows a detached
+  solver's console is how the run is watched, so
+  `wait = FALSE, invisible = FALSE` is the combination that shows its
+  progress.
 
 - ...:
 
@@ -103,7 +117,15 @@ solve(a, b, ...)
 
 - force:
 
-  logical, re-solve a scenario already solved to optimal.
+  logical, re-solve a scenario already solved to optimal; and claim a
+  run whose `running` record this session cannot verify – a detached
+  solve it cannot see, a record from another machine, one written before
+  process ids were kept. It does NOT claim a run whose process is alive
+  on this host: that solver is still writing the directory, so solve
+  into another run (`run = "<label>"`) or wait for it. In
+  `solve_model()` on an interpolated scenario, `force = TRUE` also
+  interpolates it again from its own model and settings; without it the
+  scenario goes to `solve_scenario()` as it is.
 
 - kvl:
 
@@ -139,6 +161,33 @@ solve(a, b, ...)
   external `solver.dir`, none of which can be honoured once the call
   returns before the solve does.
 
+- log:
+
+  where the solver's own log is kept, beside the run record: `TRUE` (the
+  default) writes `solver.log`, a string names the file instead, and
+  `FALSE` asks the backend not to log. `NULL` takes the solver preset's
+  own `$log` and `TRUE` when it sets none. The solver is asked to log
+  natively rather than having its console redirected, so the log and a
+  visible console are not alternatives.
+
+- round:
+
+  clean the values on the way out: `FALSE` (default) writes them as they
+  are, `TRUE` snaps every value whose magnitude is below `round_tol` to
+  exactly `0`, and a number additionally rounds to that many digits. It
+  runs on the scenario the writers are about to read, so a model already
+  built – or stored on disk, which
+  [`round_scenario()`](https://energyRt.org/reference/round-scenario.md)
+  declines – is cleaned without rebuilding it. Off by default because it
+  changes values;
+  [`validate_scenario_parameters()`](https://energyRt.org/reference/validate_scenario_parameters.md)
+  reports a tiny value rather than editing it.
+
+- round_tol:
+
+  the magnitude below which `round` snaps a value to zero; `NULL` takes
+  `getOption("energyRt.tiny_value_tol")`, 1e-12.
+
 - tmp.dir, tmp.del:
 
   deprecated aliases of `solver.dir` / `transient`.
@@ -157,7 +206,7 @@ a scenario object with the solution.
 [`interpolate_model()`](https://energyRt.org/reference/interpolate_model.md),
 [`read_solution()`](https://energyRt.org/reference/read.md)
 
-Other solving:
+Other solving: [`mm_run()`](https://energyRt.org/reference/mm_run.md),
 [`read_solution()`](https://energyRt.org/reference/read.md),
 [`solve_by_region()`](https://energyRt.org/reference/solve_by_region.md),
 [`solve_by_sample()`](https://energyRt.org/reference/solve_by_sample.md),

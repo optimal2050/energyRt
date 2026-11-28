@@ -32,6 +32,108 @@ and debugging continue. Upgrading from 0.50 is not a drop-in: see
 
 ### New features
 
+- [`create_project()`](https://energyRt.org/reference/accessors.md)
+  makes a project folder, its stores and an empty registry, and opens
+  it. [`open_project()`](https://energyRt.org/reference/accessors.md)
+  stops on a folder that does not exist and takes `ondisk =` as the
+  project’s default.
+
+- A scenario keeps its tables in memory or on disk, and the mode stays
+  with it. On disk, interpolation and every later stage record the
+  scenario, so its folder loads after any of them; a later stage updates
+  only its own run and reads no parameter table.
+  [`to_disk()`](https://energyRt.org/reference/to_disk.md) and
+  [`to_memory()`](https://energyRt.org/reference/to_disk.md) move a
+  scenario between the two.
+
+- `interpolate_model(ondisk = )` defaults to the `ondisk` option.
+  `"auto"` puts a scenario on disk when it is expected to take more
+  memory than `options(energyRt.ondisk_ram = )` allows: a share of the
+  available RAM, or gigabytes above 1.
+
+- `interpolate_model(overwrite = TRUE)` names the runs it removes with
+  an on-disk scenario, and refuses a sealed one.
+
+- Every stage opens and closes with one line at `verbose = 1`, giving
+  the path, the mode, the size and the elapsed time, and is silent at
+  `verbose = 0`. A numeric `verbose` is honoured by
+  [`open_project()`](https://energyRt.org/reference/accessors.md),
+  `seal_*()` and
+  [`mark_delete()`](https://energyRt.org/reference/seal.md), and
+  `solve_model(verbose = )` reaches the interpolation it runs.
+
+- Parameter interpolation, the mapping builds, the writers and the
+  solution read report progress, at `verbose = 1` and above and with
+  [`show_progress_bar()`](https://energyRt.org/reference/progress.md)
+  on.
+
+- `base_year_scenario =` accepts a scenario folder.
+
+- [`obj2mem()`](https://energyRt.org/reference/obj2mem.md) reads a
+  loaded scenario and one interpolated on disk.
+
+- Every backend leaves `<run>/solver.log`. GLPK, GAMS, Pyomo, JuMP and
+  the matrix route are each asked to log natively, and `log =` names the
+  file or turns it off; glpsol’s log moves up from `output/`.
+
+- `recast_object(as = "split")` inverts the cluster relabel, each
+  cluster going back to the member it was, and `as = "objects"` mints
+  one object per former member. A derived cluster is refused rather than
+  divided.
+
+- **The matrix backends solve in a process of their own.** The write
+  phase leaves `solve.yml` and a `solve.R` driver beside `model.mps`, so
+  `solve_scenario(wait = FALSE)` returns once the matrix is written and
+  the solve no longer sits on the build’s heap. `mm_run(dir)` is that
+  driver as a function, and solves a staged model by hand; mmcloud keeps
+  the in-process route.
+
+- **A NEOS solve detaches too.** `solve_scenario(wait = FALSE)` returns
+  once the job is launched, and a driver beside the model collects the
+  result; `invisible = TRUE` keeps it quiet.
+
+- `force = TRUE` claims a run whose `running` record this session cannot
+  verify – a detached solve, a record from another machine – with a
+  warning, and refuses one whose process is alive. A detached matrix
+  solve claims its record with its own pid, so a killed child no longer
+  needs [`clear_run()`](https://energyRt.org/reference/clear_run.md).
+
+- HiGHS writes its progress to `solver.log` beside the matrix; the
+  `highs` package does not surface the solver’s console output.
+
+- A matrix solve that returns a verdict rather than a solution –
+  infeasible, unbounded – reports it instead of failing in the decoder.
+
+- **[`autoplot()`](https://ggplot2.tidyverse.org/reference/autoplot.html)
+  on a `model` or `repository` draws its declared objects together.**
+  `class =`, `comm =` and `by =` choose the objects and the series key:
+  given data as points, its interpolation as lines, faceted by parameter
+  family. `type = "windows"` remains the default.
+
+- [`getData()`](https://energyRt.org/reference/getData.md) gains
+  `class =` on the object, `model` and `repository` methods: the classes
+  to keep, or all-negative to drop them (`"-trade"`). An unknown class
+  is refused.
+
+- On a `model` or `repository`, `comm =` selects the objects that
+  reference a commodity on any side, then filters the rows that name
+  one. It could only filter rows before, so a slot with no `comm` column
+  passed every row.
+
+- `merge = TRUE` keeps `cluster` and `vintage` as index columns.
+
+- The variant provenance columns (`class`, `base`, `vintage`, `cluster`)
+  are dropped when no row returned is a variant, so a query about an
+  import no longer carries four all-`NA` columns. They stay as soon as
+  one row matches, where the `NA`s say which processes are not variants.
+
+- [`apply_to_scenario_data()`](https://energyRt.org/reference/apply_to_scenario_data.md)
+  accepts a `model` or `repository`, so the `get_process_*()` accessors
+  work on declarations.
+
+- `get_process_comm(return_list = FALSE)` returns the two-column frame
+  it documents.
+
 - **Three numbers describe a timeslice of a calendar: `share`, `width`
   and `weight`.** `share` is the length of one unit of the timeslice’s
   timeframe as a fraction of the year (one hour for a timeslice counted
@@ -301,6 +403,26 @@ and debugging continue. Upgrading from 0.50 is not a drop-in: see
   rather than another ceiling on one series. The returned frames carry a
   `dataset` attribute naming the generator and the parameters that
   differ from the defaults.
+
+- **`build_topia(max_vintages = )` caps the vintages a process keeps**,
+  merging the cohorts it drops by each column’s declared space rule.
+
+- **`build_topia(clusters = FALSE)` drops the weather clusters**,
+  collapsing each resource to one member per region and leaving the
+  supply tiers alone.
+
+- **`calendars$d365_h24_3dpm`**: three consecutive days per month at
+  hourly resolution, so a sampled store cycles over 72 hours rather than
+  24.
+
+- **`build_topia(storage_duration = , storage_inp2out = )` set a store’s
+  shape**: a number pins the ratio, two give it a range, `"free"` unpins
+  it.
+
+- **A ramp declared where the model does not step is reported.**
+  [`interpolate_model()`](https://energyRt.org/reference/interpolate_model.md)
+  warns when `rampup`/`rampdown` name a timeslice that gates no
+  equation, instead of storing a limit that does nothing.
 
 - **`build_topia(weather = , demand = )` replace the series.** Each
   takes the name of a shipped dataset or a `data.frame` shaped like the
@@ -1033,6 +1155,37 @@ and debugging continue. Upgrading from 0.50 is not a drop-in: see
 
 ### Breaking changes
 
+- [`save_scenario()`](https://energyRt.org/reference/save_scenario.md)
+  returns the scenario as it was given: one held in memory keeps its
+  tables. [`to_disk()`](https://energyRt.org/reference/to_disk.md), or
+  `save_scenario(thin = TRUE)`, returns the emptied object.
+
+- A `base_year_scenario` that is named and holds no optimal base-year
+  solution is an error; the projection was built from the declared stock
+  with a message. `horizon_segment = "projection"` asks for that
+  explicitly.
+
+- [`open_project()`](https://energyRt.org/reference/accessors.md)
+  returns `project_root` and `ondisk` with the paths it replaced.
+
+- **The base-year capacity pin is a constraint, not a bound.**
+  `base_year_capacity = "fixed"` wrote `ncap.up = 0` into the capacity
+  tables, and that bound carries forward, so a pin meant for the
+  observed years banned investment in every later year as well. It is
+  now one constraint over the observed years, and nothing is written to
+  the capacity tables.
+
+- A forced build in an observed year (`ncap.lo` / `ncap.fx`) is kept and
+  the pin steps aside for it, per variant; it was deleted before.
+
+- A declared `ncap.up` in an observed year is left alone. The pin wrote
+  a blank-key zero, which is the broader row and overrode any narrower
+  ceiling.
+
+- `getData(class = )` on a `model` or `repository` selects objects. It
+  reached the row filter before, which skips a column it cannot find, so
+  it selected nothing and the call looked like it had worked.
+
 - **Ramp times are hours.** `rampup` and `rampdown` of `technology@af`
   were a fraction of the year and are now declared in hours: the time a
   technology needs to go from zero to full output, and back. Existing
@@ -1159,12 +1312,20 @@ and debugging continue. Upgrading from 0.50 is not a drop-in: see
   `tmp.del` is `transient`, each warning once and forwarding; `tmp.path`
   and `tmp.name` are gone – pass the whole directory as `solver.dir`.
 
+- `interpolate_model(horizon_segment = )` is the spelling of `segment`,
+  which still works; naming both is refused unless they agree.
+
+- [`solve_scenario()`](https://energyRt.org/reference/solve_model.md)
+  and [`solve_model()`](https://energyRt.org/reference/solve_model.md)
+  declare `invisible =` rather than taking it through `...`.
+
 - **[`solve_base_year()`](https://energyRt.org/reference/solve_base_year.md)
-  is deprecated**: `interpolate_model(segment = "base_year")` then
+  is deprecated**: `interpolate_model(horizon_segment = "base_year")`
+  then
   [`solve_scenario()`](https://energyRt.org/reference/solve_model.md).
-  `segment` is `"full"`, `"base_year"` or `"projection"`; left unset it
-  is inferred from `base_year_scenario`, as before. Each stage returns a
-  scenario rather than a four-field list.
+  `horizon_segment` is `"full"`, `"base_year"` or `"projection"`; left
+  unset it is inferred from `base_year_scenario`, as before. Each stage
+  returns a scenario rather than a four-field list.
 
 - **Base-year retirement follows `base_year_capacity`.**
   `solve_base_year(optimize_retirement = TRUE)` warns; pass
@@ -1190,6 +1351,14 @@ and debugging continue. Upgrading from 0.50 is not a drop-in: see
 - **A logical `run` is deprecated.** `run` is the run’s label; use
   [`write_model()`](https://energyRt.org/reference/write_model.md) to
   write without solving.
+
+- **[`set_gdxlib_path()`](https://energyRt.org/reference/energyRt-deprecated.md)
+  /
+  [`get_gdxlib_path()`](https://energyRt.org/reference/energyRt-deprecated.md)
+  are deprecated** and the `gdxlib_path` option is not read: GDX i/o
+  goes through `gamstransfer`, in-process, so there is no library to
+  locate. Use
+  [`set_gams_path()`](https://energyRt.org/reference/solver.md).
 
 - **`solve(object, "NAME")` uses the name** instead of discarding it.
 
@@ -1471,6 +1640,107 @@ and debugging continue. Upgrading from 0.50 is not a drop-in: see
   profiles are built for; `"m12_h24"` and `"topia_seasons"` are removed.
 
 ### Bug fixes
+
+- `getObjects(class = )` and `getNames(class = )` take a vector of
+  classes. A vector reached a comparison that recycles against the
+  object list, so the call returned an arbitrary subset and said
+  nothing.
+
+- A visible solver opens one console window on Windows, not two.
+  [`system()`](https://rdrr.io/r/base/system.html) already runs its
+  argument through `cmd.exe`, so the `cmd /k` prefix added a second
+  shell that outlived the solve.
+
+- A zero right-hand side reaches the solver as `0`. A constraint’s own
+  parameters now interpolate with every row explicit, so
+  `newConstraint(replace_zerros = )` is no longer needed and is
+  deprecated: it substituted `1e-20` for each zero *and* for a zero
+  `defVal`, which became the written parameter’s default, so every row
+  of the constraint read `1e-20` rather than `0`. An all-zero `rhs`
+  table also used to stop the build with “argument is of length zero”;
+  it interpolates.
+
+- A value too small to be meant is reported.
+  [`validate_scenario_parameters()`](https://energyRt.org/reference/validate_scenario_parameters.md)
+  gains a `tiny_value` advisory on every interpolation, and
+  [`audit_coefficients()`](https://energyRt.org/reference/audit_coefficients.md)
+  reads the right-hand side it skipped by design – which is why a
+  `1e-20` rhs was invisible to it.
+
+- A GMPL table carrying an `NA` paired its values with the wrong tuples;
+  the write is refused naming the parameter.
+
+- [`write_model()`](https://energyRt.org/reference/write_model.md) and
+  [`solve_scenario()`](https://energyRt.org/reference/solve_model.md)
+  declare `round` and `round_tol` rather than taking them through `...`.
+
+- `round(scenario)` / `round_scenario(digits, tol)` and
+  `write_model(round = )` strip values below a tolerance to exactly zero
+  and optionally round the rest, for a scenario already built.
+
+- The JuMP backend narrates its build: a task block naming the project,
+  scenario, run, solver and log files, a progress bar for the
+  parameters, variables and constraints, the solver’s own log, and a
+  closing summary of per-phase time, peak memory and the slowest
+  declarations. It used to print one unconditional line per parameter
+  and equation and nothing else, so a minutes-long build looked like a
+  hung process. Needs `ProgressMeter`
+  ([`en_install_julia_pkgs()`](https://energyRt.org/reference/en_install_julia_pkgs.md)).
+
+- A run directory is reported as project / scenario / run on three lines
+  instead of one absolute path that wraps, and the record and log file
+  names are named with it.
+
+- A detached run’s record is closed by the process that owns the solve,
+  not by the one that launched it, however fast the solver finishes.
+
+- A detached run whose solver has stopped is no longer reported as
+  running, and one that produced no usable solution reads `failed`
+  rather than `finished`.
+
+- `export_format = "gdx"` works again, through GAMS Transfer
+  (`gamstransfer`). No shared library is loaded, so
+  [`set_gdxlib_path()`](https://energyRt.org/reference/energyRt-deprecated.md)
+  is no longer a prerequisite.
+
+- A solved variable with a repeated dimension keeps it: the retirement
+  variables and `vTradeIr` came back one dimension short.
+
+- Interpolation prints less at the default verbosity; `verbose = 2`
+  restores the detail.
+
+- A NEOS solve reports one status line, rewritten in place on a live
+  console, rather than one line per poll.
+
+- GDX files are written compressed. GDX compression is a flag inside the
+  format, so GAMS reads them unchanged; the file is several times
+  smaller.
+
+- A scenario built with the default `sparse = TRUE` writes to GAMS; the
+  refusal that asked for a second interpolation with `sparse = FALSE` is
+  gone.
+
+- `solver_options$neos_gams_gdx_cplex`, `neos_gams_gdx_cplex_barrier`
+  and `neos_gams_gdx_cbc` send the data to NEOS as a compressed GDX
+  instead of inlining it as GAMS text, which is what gets an hourly
+  model under the job-input cap.
+
+- `verbose` is a level on every pipeline verb, and a call’s level wins
+  while it runs: `0` silent, `1` one line per stage, `2` per-parameter
+  detail. It used to be a logical that could not reach the gated
+  emitters, so `verbose = FALSE` did not silence them and `verbose = 2`
+  could not raise detail.
+
+- Write, solve and read narrate like interpolation — a banner and one
+  timed stage line each — and the backends’ own narration moved to
+  level 2. A matrix solve printed 359 lines at level 1 and 15 that
+  nothing could silence; it now prints 13, and none at level 0.
+
+- A run record never reads `status: solved` with no objective. A known
+  objective is no longer overwritten with `NA` when the solve’s own
+  process recorded it, and a run that was optimal while its `vObjective`
+  came back empty is recorded `unknown` — with a warning naming which
+  reading was empty — rather than claiming a solution it cannot show.
 
 - [`update()`](https://energyRt.org/reference/update.md) refuses
   `period`, on a `horizon` and through a `config`, and names

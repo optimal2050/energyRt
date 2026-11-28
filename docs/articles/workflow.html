@@ -26,7 +26,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">energyRt</a>
 
-    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Unreleased version">0.91.5.9010</small>
+    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Unreleased version">0.91.5.9015</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -107,14 +107,31 @@
 <div class="callout-note">
 <p><strong>Key functions</strong></p>
 <ul>
+<li>Project: <code><a href="../reference/accessors.html">create_project()</a></code>,
+<code><a href="../reference/accessors.html">open_project()</a></code>.</li>
 <li>One-call workflow: <code><a href="../reference/solve_model.html">solve_model()</a></code> and
 <code>solver_options</code>.</li>
 <li>Explicit stages: <code><a href="../reference/interpolate_model.html">interpolate_model()</a></code>,
 <code><a href="../reference/write_model.html">write_model()</a></code>, <code><a href="../reference/solve_model.html">solve_scenario()</a></code>,
-<code><a href="../reference/read.html">read_solution()</a></code>.</li>
+<code><a href="../reference/read.html">read_solution()</a></code>, <code><a href="../reference/save_scenario.html">save_scenario()</a></code>.</li>
+<li>Storage mode: <code><a href="../reference/to_disk.html">to_disk()</a></code>, <code><a href="../reference/to_disk.html">to_memory()</a></code>,
+<code><a href="../reference/isInMemory.html">isInMemory()</a></code>.</li>
 <li>Runs and diagnostics: <code><a href="../reference/scenario_runs.html">scenario_runs()</a></code>,
 <code><a href="../reference/with_solver_log.html">with_solver_log()</a></code>.</li>
 </ul>
+</div>
+<div class="section level2">
+<h2 id="the-project">The project<a class="anchor" aria-label="anchor" href="#the-project"></a>
+</h2>
+<p>A session works inside a project: a folder that holds the registry
+and the stores for scenarios, models, repositories, datasets and
+reports. <code><a href="../reference/accessors.html">create_project()</a></code> makes a new one and opens it;
+<code><a href="../reference/accessors.html">open_project()</a></code> opens an existing one in a later session and
+stops when the folder does not exist. Without a project, everything is
+written under a temporary directory that ends with the session.</p>
+<div class="sourceCode" id="cb1"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="../reference/accessors.html">create_project</a></span><span class="op">(</span><span class="st">"~/projects/mymodel"</span><span class="op">)</span>   <span class="co"># once</span></span>
+<span><span class="fu"><a href="../reference/accessors.html">open_project</a></span><span class="op">(</span><span class="st">"~/projects/mymodel"</span><span class="op">)</span>     <span class="co"># every later session</span></span></code></pre></div>
 </div>
 <div class="section level2">
 <h2 id="the-solve-pipeline">The solve pipeline<a class="anchor" aria-label="anchor" href="#the-solve-pipeline"></a>
@@ -133,24 +150,206 @@
 </ol>
 <p>For routine work, <code><a href="../reference/solve_model.html">solve_model()</a></code> performs the whole
 pipeline:</p>
-<div class="sourceCode" id="cb1"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb2"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">scen</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/solve_model.html">solve_model</a></span><span class="op">(</span><span class="va">model</span>, name <span class="op">=</span> <span class="st">"BASE"</span>, solver <span class="op">=</span> <span class="va">solver_options</span><span class="op">$</span><span class="va">glpk</span><span class="op">)</span></span></code></pre></div>
 <p>During development, keep interpolation and solving separate. It makes
 data errors distinguishable from backend or solver errors:</p>
-<div class="sourceCode" id="cb2"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">scen</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/interpolate_model.html">interpolate_model</a></span><span class="op">(</span><span class="va">model</span>, name <span class="op">=</span> <span class="st">"BASE"</span><span class="op">)</span></span>
 <span><span class="va">scen</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/solve_model.html">solve_scenario</a></span><span class="op">(</span><span class="va">scen</span>, solver <span class="op">=</span> <span class="va">solver_options</span><span class="op">$</span><span class="va">glpk</span>, wait <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span></code></pre></div>
 <p>Model configuration such as calendar, horizon, regions, geoscale, and
 discount rate belongs to the model or scenario. A solver preset controls
 only how the already-declared optimization problem is written,
 exchanged, and solved.</p>
+<p>The full staged sequence, one step per line, is:</p>
+<div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">scen</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/interpolate_model.html">interpolate_model</a></span><span class="op">(</span><span class="va">model</span>, name <span class="op">=</span> <span class="st">"BASE"</span><span class="op">)</span></span>
+<span><span class="va">scen</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/write_model.html">write_model</a></span><span class="op">(</span><span class="va">scen</span>, solver <span class="op">=</span> <span class="va">solver_options</span><span class="op">$</span><span class="va">glpk</span><span class="op">)</span></span>
+<span><span class="va">scen</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/solve_model.html">solve_scenario</a></span><span class="op">(</span><span class="va">scen</span>, solver <span class="op">=</span> <span class="va">solver_options</span><span class="op">$</span><span class="va">glpk</span><span class="op">)</span></span>
+<span><span class="va">scen</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/read.html">read_solution</a></span><span class="op">(</span><span class="va">scen</span><span class="op">)</span></span>
+<span><span class="va">scen</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/save_scenario.html">save_scenario</a></span><span class="op">(</span><span class="va">scen</span><span class="op">)</span></span></code></pre></div>
+<p>The functions of the workflow, with the options that steer it:</p>
+<pre><code>create_project(path, ondisk = "auto")          once: folder, stores, registry
+open_project(path, ondisk = NULL)              every later session
+
+SHORT PIPELINE
+solve_model(model, name, solver, ondisk, fold, ...)        short form: solve(model, name)
+│     = interpolate_model() + solve_scenario(); "..." is split between the two
+│     given an interpolated scenario, it only solves; force = TRUE rebuilds it
+│
+STAGES
+├─ save_model(model)                           optional: model to the model store
+│  └─ seal_model(name)                         optional: freeze that version
+│
+├─ interpolate_model(model, name, ...)         model -&gt; scenario; interpolate(model, name)
+│     storage     ondisk = NULL | TRUE | FALSE | "auto",  overwrite
+│     base year   horizon_segment = "full" | "base_year" | "projection"
+│                 base_year_scenario = object | name | "name/run" | folder
+│                 base_year_capacity = "fixed" | "free",  base_year_relax
+│     build       fold, sparse, prune, validate, check
+│     derived     base = &lt;interpolated scenario&gt;
+│     overrides   "..." : calendar, horizon, settings, repositories, objects
+│
+├─ write_model(scen, solver)                   scenario -&gt; solver files; write(scen)
+│     solver.dir, run = "&lt;label&gt;", round, round_tol, log
+│
+├─ solve_scenario(scen, solver)                writes if needed, solves, reads; solve(scen)
+│     run = "&lt;label&gt;", variant, wait = TRUE | FALSE, force,
+│     transient, solver.dir, read.solution, log
+│
+├─ read_solution(scen)                         solver output -&gt; solution; read(scen)
+│     run = "&lt;run id&gt;", dir, wait, save, promote, cleanup, ondisk
+│
+└─ save_scenario(scen)                         in memory: writes a copy
+      path, embed_model, mode = "ref" | "full"  on disk: a checkpoint
+   └─ seal_scenario(scen, inputs, outputs)     optional: freeze it
+
+BETWEEN SESSIONS
+scen &lt;- load_scenario("BASE", env = NULL)      the scenario object, holding pointers
+load_scenario("BASE")                          a reference: the object goes to `.scen`
+scen &lt;- getScenario("BASE")                    the same by name, cached in `.scen`
+mod  &lt;- load_model("MODEL")
+
+STORAGE MODE (any time after interpolation)
+to_disk(scen)   to_memory(scen)   isInMemory(scen)
+
+EVERY FUNCTION ABOVE
+verbose = 0 | 1 | 2                            silent | actions | detail
+
+SEE ALSO: sequences of solves
+solve_recursive()   solve_by_region()   solve_by_sample()   solve_guided()</code></pre>
+<p>The short forms <code><a href="../reference/interpolate_model.html">interpolate()</a></code>, <code><a href="../reference/write-generic.html">write()</a></code>,
+<code><a href="https://rdrr.io/r/base/solve.html" class="external-link">solve()</a></code> and <code><a href="../reference/read.html">read()</a></code> are generics that dispatch
+on the object: <code>solve(model)</code> is <code><a href="../reference/solve_model.html">solve_model()</a></code>
+and <code>solve(scenario)</code> is <code><a href="../reference/solve_model.html">solve_scenario()</a></code>. They
+take the same arguments as the functions they stand for.</p>
+<div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">scen</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/interpolate_model.html">interpolate</a></span><span class="op">(</span><span class="va">model</span>, name <span class="op">=</span> <span class="st">"BASE"</span><span class="op">)</span></span>
+<span><span class="va">scen</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/write-generic.html">write</a></span><span class="op">(</span><span class="va">scen</span>, solver <span class="op">=</span> <span class="va">solver_options</span><span class="op">$</span><span class="va">glpk</span><span class="op">)</span></span>
+<span><span class="va">scen</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/solve.html" class="external-link">solve</a></span><span class="op">(</span><span class="va">scen</span><span class="op">)</span></span>
+<span><span class="va">scen</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/read.html">read</a></span><span class="op">(</span><span class="va">scen</span><span class="op">)</span></span></code></pre></div>
+<p><code><a href="../reference/solve_model.html">solve_scenario()</a></code> writes the program when it has not been
+written yet and reads the solution when the solve has finished, so
+<code><a href="../reference/write_model.html">write_model()</a></code> and <code><a href="../reference/read.html">read_solution()</a></code> are needed
+as separate steps only to inspect the files in between or to read a run
+solved elsewhere.</p>
+</div>
+<div class="section level2">
+<h2 id="in-memory-or-on-disk">In memory or on disk<a class="anchor" aria-label="anchor" href="#in-memory-or-on-disk"></a>
+</h2>
+<p>A scenario keeps its tables in one of two places, and the choice
+stays with it through every stage.</p>
+<table class="table">
+<colgroup>
+<col width="33%">
+<col width="33%">
+<col width="33%">
+</colgroup>
+<thead><tr class="header">
+<th></th>
+<th>in memory</th>
+<th>on disk</th>
+</tr></thead>
+<tbody>
+<tr class="odd">
+<td>tables</td>
+<td>in the R object</td>
+<td>in the scenario folder; the object holds pointers</td>
+</tr>
+<tr class="even">
+<td>after <code><a href="../reference/interpolate_model.html">interpolate_model()</a></code>
+</td>
+<td>nothing is written</td>
+<td>the folder can be loaded</td>
+</tr>
+<tr class="odd">
+<td>after write, solve, read</td>
+<td>only the run files are written</td>
+<td>the folder records the stage</td>
+</tr>
+<tr class="even">
+<td><code><a href="../reference/save_scenario.html">save_scenario()</a></code></td>
+<td>writes a copy; the object is unchanged</td>
+<td>a checkpoint</td>
+</tr>
+</tbody>
+</table>
+<p>The mode is set when the scenario is interpolated.
+<code>ondisk = TRUE</code> or <code>FALSE</code> chooses it directly,
+and <code>"auto"</code> puts the scenario on disk when it is expected to
+take more memory than the <code>ondisk_ram</code> option allows: a share
+of the available RAM (0.25 by default), or a number of gigabytes when
+the value is above 1. The default is the project’s setting, which
+<code><a href="../reference/accessors.html">create_project()</a></code> and <code><a href="../reference/accessors.html">open_project()</a></code> take as
+<code>ondisk =</code>.</p>
+<div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="../reference/accessors.html">open_project</a></span><span class="op">(</span><span class="st">"~/projects/mymodel"</span>, ondisk <span class="op">=</span> <span class="st">"auto"</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/options.html" class="external-link">options</a></span><span class="op">(</span>energyRt.ondisk_ram <span class="op">=</span> <span class="fl">0.5</span><span class="op">)</span>             <span class="co"># half of the available RAM</span></span>
+<span><span class="va">scen</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/interpolate_model.html">interpolate_model</a></span><span class="op">(</span><span class="va">model</span>, name <span class="op">=</span> <span class="st">"BASE"</span><span class="op">)</span>            <span class="co"># the project's setting</span></span>
+<span><span class="va">scen</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/interpolate_model.html">interpolate_model</a></span><span class="op">(</span><span class="va">model</span>, name <span class="op">=</span> <span class="st">"BIG"</span>, ondisk <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span>
+<span><span class="fu"><a href="../reference/isInMemory.html">isInMemory</a></span><span class="op">(</span><span class="va">scen</span><span class="op">)</span></span></code></pre></div>
+<p>On disk, no stage reads the parameter tables back to record itself:
+interpolation writes each table as it is built and records the scenario
+once, and the later stages update only the run they produced. Two verbs
+move a scenario between the modes.</p>
+<div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">scen</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/to_disk.html">to_disk</a></span><span class="op">(</span><span class="va">scen</span><span class="op">)</span>     <span class="co"># tables to the scenario folder, memory released</span></span>
+<span><span class="va">scen</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/to_disk.html">to_memory</a></span><span class="op">(</span><span class="va">scen</span><span class="op">)</span>   <span class="co"># tables back into the object</span></span></code></pre></div>
+<p>A loaded scenario holds pointers to its folder, so
+<code><a href="../reference/to_disk.html">to_memory()</a></code> is also the way to bring one fully into the
+session. <code>interpolate_model(overwrite = TRUE)</code> replaces an
+existing on-disk scenario together with its runs, which were solutions
+of the replaced inputs, and names the runs it removed; a sealed scenario
+is not replaced.</p>
+</div>
+<div class="section level2">
+<h2 id="messages-and-progress">Messages and progress<a class="anchor" aria-label="anchor" href="#messages-and-progress"></a>
+</h2>
+<p>Every stage reports through one level, <code>verbose</code>, given
+per call or set for the session with
+<code>options(energyRt.verbose = )</code>.</p>
+<table class="table">
+<colgroup>
+<col width="50%">
+<col width="50%">
+</colgroup>
+<thead><tr class="header">
+<th>level</th>
+<th>what is printed</th>
+</tr></thead>
+<tbody>
+<tr class="odd">
+<td><code>0</code></td>
+<td>nothing</td>
+</tr>
+<tr class="even">
+<td>
+<code>1</code> (default)</td>
+<td>each stage opens with what it is doing and where, and closes with
+what it did, the size and the elapsed time</td>
+</tr>
+<tr class="odd">
+<td><code>2</code></td>
+<td>per-table and per-object detail, and the backend’s own
+narration</td>
+</tr>
+</tbody>
+</table>
+<div class="sourceCode" id="cb9"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">scen</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/interpolate_model.html">interpolate_model</a></span><span class="op">(</span><span class="va">model</span>, name <span class="op">=</span> <span class="st">"BASE"</span>, verbose <span class="op">=</span> <span class="fl">0</span><span class="op">)</span>   <span class="co"># silent</span></span>
+<span><span class="va">scen</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/solve_model.html">solve_scenario</a></span><span class="op">(</span><span class="va">scen</span>, verbose <span class="op">=</span> <span class="fl">2</span><span class="op">)</span>                      <span class="co"># detailed</span></span></code></pre></div>
+<p>Long loops (object interpolation, mapping builds, the writers and the
+solution read) report progress through the progressr package, at level 1
+and above. A bar is drawn once a handler is registered, which
+<code><a href="../reference/progress.html">set_progress_bar()</a></code> does;
+<code>show_progress_bar(FALSE)</code> turns the bars off.</p>
 </div>
 <div class="section level2">
 <h2 id="choosing-a-backend">Choosing a backend<a class="anchor" aria-label="anchor" href="#choosing-a-backend"></a>
 </h2>
 <p><code>solver_options</code> is a named catalog of working presets.
 Start with a preset and pass it explicitly while comparing runs:</p>
-<div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb10"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/names.html" class="external-link">names</a></span><span class="op">(</span><span class="va">solver_options</span><span class="op">)</span></span>
 <span><span class="va">solver_options</span><span class="op">$</span><span class="va">glpk</span></span>
 <span></span>
@@ -205,7 +404,7 @@ runtime, solver license, or an exchange library. The <a href="install.html">inst
 GLPK is the useful reference backend: solve a small case there before
 investigating a more complex stack.</p>
 <p>To make one preset the session default:</p>
-<div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb11"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/default_solver.html">set_default_solver</a></span><span class="op">(</span><span class="va">solver_options</span><span class="op">$</span><span class="va">julia_highs</span><span class="op">)</span></span>
 <span><span class="va">scen</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/solve_model.html">solve_model</a></span><span class="op">(</span><span class="va">model</span><span class="op">)</span></span></code></pre></div>
 <p>Keep project scripts explicit when reproducibility matters; a session
@@ -217,7 +416,7 @@ analysis.</p>
 <p>A preset is an R list containing the backend, exchange format,
 executable or runtime, and solver-specific options. Copy a preset before
 changing it:</p>
-<div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb12"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">my_solver</span> <span class="op">&lt;-</span> <span class="va">solver_options</span><span class="op">$</span><span class="va">julia_highs</span></span>
 <span><span class="co"># Modify the documented backend/solver option in my_solver.</span></span>
 <span><span class="va">scen</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/solve_model.html">solve_model</a></span><span class="op">(</span><span class="va">model</span>, solver <span class="op">=</span> <span class="va">my_solver</span><span class="op">)</span></span></code></pre></div>
@@ -233,7 +432,7 @@ not be comparable.</p>
 <p>With a project directory configured, interpolation creates the stable
 scenario area and each solve creates a run below it. A named run
 preserves alternatives side by side:</p>
-<div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb13"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">scen</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/solve_model.html">solve_scenario</a></span><span class="op">(</span></span>
 <span>  <span class="va">scen</span>,</span>
 <span>  solver <span class="op">=</span> <span class="va">solver_options</span><span class="op">$</span><span class="va">glpk</span>,</span>
@@ -262,7 +461,7 @@ trying to read the result.</p>
 <p><code><a href="../reference/interpolate_model.html">interpolate_model()</a></code> validates names, dimensions, bounds,
 and relationships while it constructs <code>modInp</code>. Inspect it
 before blaming the solver:</p>
-<div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb14"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">scen</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/interpolate_model.html">interpolate_model</a></span><span class="op">(</span><span class="va">model</span>, name <span class="op">=</span> <span class="st">"CHECK"</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/names.html" class="external-link">names</a></span><span class="op">(</span><span class="va">scen</span><span class="op">@</span><span class="va">modInp</span><span class="op">)</span></span>
 <span><span class="fu"><a href="../reference/getData.html">getData</a></span><span class="op">(</span><span class="va">scen</span>, <span class="st">"pTechCapUp"</span><span class="op">)</span></span></code></pre></div>
@@ -275,7 +474,7 @@ checklist.</p>
 </h3>
 <p>For backend-level diagnosis, keep the generated files and use the
 explicit write/run/read stages supported by that backend:</p>
-<div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb15"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">scen</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/write_model.html">write_model</a></span><span class="op">(</span><span class="va">scen</span>, solver <span class="op">=</span> <span class="va">solver_options</span><span class="op">$</span><span class="va">glpk</span><span class="op">)</span></span>
 <span><span class="va">scen</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/solve_model.html">solve_scenario</a></span><span class="op">(</span><span class="va">scen</span>, solver <span class="op">=</span> <span class="va">solver_options</span><span class="op">$</span><span class="va">glpk</span>, wait <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span>
 <span><span class="va">scen</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/read.html">read_solution</a></span><span class="op">(</span><span class="va">scen</span><span class="op">)</span></span></code></pre></div>
@@ -288,7 +487,7 @@ query the decoded scenario rather than parsing them in reports.</p>
 </h3>
 <p>Ask a supported solver preset to write a progress log while
 diagnosing numerical or installation problems:</p>
-<div class="sourceCode" id="cb9"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb16"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">logged_solver</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/with_solver_log.html">with_solver_log</a></span><span class="op">(</span><span class="va">solver_options</span><span class="op">$</span><span class="va">julia_highs</span>, <span class="st">"highs.log"</span><span class="op">)</span></span>
 <span><span class="va">scen</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/write_model.html">write_model</a></span><span class="op">(</span><span class="va">scen</span>, solver <span class="op">=</span> <span class="va">logged_solver</span><span class="op">)</span></span>
 <span><span class="va">scen</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/solve_model.html">solve_scenario</a></span><span class="op">(</span><span class="va">scen</span>, solver <span class="op">=</span> <span class="va">logged_solver</span>, wait <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span></code></pre></div>
@@ -319,6 +518,21 @@ check, not proof that the solutions are identical.</p>
 <div class="section level2">
 <h2 id="beyond-one-perfect-foresight-solve">Beyond one perfect-foresight solve<a class="anchor" aria-label="anchor" href="#beyond-one-perfect-foresight-solve"></a>
 </h2>
+<p>A horizon that marks a base year
+(<code>newHorizon(base_year = )</code>) can be solved in three ways:
+together with the projection, which is the default; on its own, with
+<code>interpolate_model(horizon_segment = "base_year")</code>; or
+beforehand, with the solved base year handed to the projection as
+<code>base_year_scenario =</code>. The source may be the solved
+scenario, a loaded one, a registered name, <code>"name/run"</code> or a
+scenario folder, and one that holds no optimal base-year solution is an
+error.</p>
+<div class="sourceCode" id="cb17"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">by</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/interpolate_model.html">interpolate_model</a></span><span class="op">(</span><span class="va">model</span>, name <span class="op">=</span> <span class="st">"BY"</span>, horizon_segment <span class="op">=</span> <span class="st">"base_year"</span><span class="op">)</span></span>
+<span><span class="va">by</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/solve_model.html">solve_scenario</a></span><span class="op">(</span><span class="va">by</span>, solver <span class="op">=</span> <span class="va">solver_options</span><span class="op">$</span><span class="va">glpk</span><span class="op">)</span></span>
+<span><span class="va">by</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/save_scenario.html">save_scenario</a></span><span class="op">(</span><span class="va">by</span><span class="op">)</span></span>
+<span></span>
+<span><span class="va">prj</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/interpolate_model.html">interpolate_model</a></span><span class="op">(</span><span class="va">model</span>, name <span class="op">=</span> <span class="st">"BASE"</span>, base_year_scenario <span class="op">=</span> <span class="st">"BY"</span><span class="op">)</span></span></code></pre></div>
 <p>Base-year calibration, recursive/myopic solving, repeated calendar
 samples, and region-by-region sequences change the solution method
 rather than the backend. They are covered with subsetting and

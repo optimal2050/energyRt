@@ -82,7 +82,8 @@ names(solver_options)
 #> [53] "gams_gdx_cplex_barrier"      "gams_gdx_cplex_parallel"    
 #> [55] "gams_csv_cbc"                "gams_gdx_cbc"               
 #> [57] "neos_gams_cplex"             "neos_gams_cplex_barrier"    
-#> [59] "neos_gams_cbc"              
+#> [59] "neos_gams_cbc"               "neos_gams_gdx_cplex"        
+#> [61] "neos_gams_gdx_cplex_barrier" "neos_gams_gdx_cbc"          
 solver_options[["glpk"]]
 #> $name
 #> [1] "glpk"

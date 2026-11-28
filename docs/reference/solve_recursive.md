@@ -136,7 +136,7 @@ per-step results (each year contributed by the step that decided it).
 [`apply_ledger()`](https://energyRt.org/reference/apply_ledger.md),
 [`recursive_objective()`](https://energyRt.org/reference/recursive_objective.md)
 
-Other solving:
+Other solving: [`mm_run()`](https://energyRt.org/reference/mm_run.md),
 [`read_solution()`](https://energyRt.org/reference/read.md),
 [`solve_by_region()`](https://energyRt.org/reference/solve_by_region.md),
 [`solve_by_sample()`](https://energyRt.org/reference/solve_by_sample.md),

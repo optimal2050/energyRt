@@ -27,6 +27,10 @@ plot_geoscale(
   geoscale = NULL,
   ...
 )
+
+set_gdxlib_path(path = NULL)
+
+get_gdxlib_path()
 ```
 
 ## Arguments
@@ -43,6 +47,10 @@ plot_geoscale(
 - type, geoframe, view, direction, geoscale:
 
   The former `plot_geoscale()` arguments.
+
+- path:
+
+  The former `set_gdxlib_path()` argument.
 
 ## Value
 
@@ -61,3 +69,12 @@ on `getGeoscale(object)` instead, with `type = "map"`, `"stack"` or
 [`write_model()`](https://energyRt.org/reference/write_model.md), named
 after the stage it performs and after the `.write_model_*()` backends it
 dispatches to.
+
+`set_gdxlib_path()` / `get_gdxlib_path()` are deprecated without a
+successor. GDX input/output goes through the `gamstransfer` package,
+which reads and writes in-process, so there is no shared library to
+locate and nothing in energyRt reads the path. The GDX route is chosen
+by the solver spec (`export_format` / `import_format` = `"gdx"`), not by
+this setting. Use
+[`set_gams_path()`](https://energyRt.org/reference/solver.md) to pick
+between installed GAMS versions.

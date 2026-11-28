@@ -232,7 +232,7 @@ NULL
     .el_pair("aggregated members", NROW(tryCatch(object@agg,
       error = function(e) NULL)))))
   props <- tryCatch(.report_drop_empty_cols(
-    as.data.frame(commodity_properties(object))), error = function(e) NULL)
+    as.data.frame(commodity_property(object))), error = function(e) NULL)
   list(info_df = .report_drop_empty_cols(info),
        limtype_note = lim_note,
        props_df = if (want("props_df")) props,

@@ -142,7 +142,7 @@ the solved variable is already an annual rate.
 [`apply_targets()`](https://energyRt.org/reference/apply_targets.md),
 [`guided_gap()`](https://energyRt.org/reference/guided_gap.md)
 
-Other solving:
+Other solving: [`mm_run()`](https://energyRt.org/reference/mm_run.md),
 [`read_solution()`](https://energyRt.org/reference/read.md),
 [`solve_by_region()`](https://energyRt.org/reference/solve_by_region.md),
 [`solve_by_sample()`](https://energyRt.org/reference/solve_by_sample.md),

@@ -61,55 +61,19 @@ Other class constraint policy:
 newCosts("ACTFEE", variable = "vTechAct",
          mult = data.frame(tech = c("ECOA", "EGAS"), value = c(2, 3)),
          desc = "Activity fee")
-#> An object of class "costs"
-#> Slot "name":
-#> [1] "ACTFEE"
+#> <costs> ACTFEE -- Activity fee
 #> 
-#> Slot "desc":
-#> [1] "Activity fee"
-#> 
-#> Slot "variable":
-#> [1] "vTechAct"
-#> 
-#> Slot "subset":
-#> data frame with 0 columns and 0 rows
-#> 
-#> Slot "mult":
-#>   tech value
-#> 1 ECOA     2
-#> 2 EGAS     3
-#> 
-#> Slot "defVal":
-#> [1] 0
-#> 
-#> Slot "misc":
-#> list()
-#> 
+#> mult  [2 x 2]
+#>    tech value
+#> 1: ECOA     2
+#> 2: EGAS     3
 
 # one rate for a subset of processes: `mult` scalar, `subset` picks the members
 newCosts("CAPFEE", variable = "vTechNewCap", mult = 1.5,
          subset = list(tech = "ECOA"))
-#> An object of class "costs"
-#> Slot "name":
-#> [1] "CAPFEE"
+#> <costs> CAPFEE
 #> 
-#> Slot "desc":
-#> [1] ""
-#> 
-#> Slot "variable":
-#> [1] "vTechNewCap"
-#> 
-#> Slot "subset":
-#>   tech
-#> 1 ECOA
-#> 
-#> Slot "mult":
-#> data frame with 0 columns and 0 rows
-#> 
-#> Slot "defVal":
-#> [1] 1.5
-#> 
-#> Slot "misc":
-#> list()
-#> 
+#> subset  [1 x 1]
+#>    tech
+#> 1: ECOA
 ```

@@ -17,12 +17,12 @@ Source:
 [`inst/CITATION`](https://github.com/optimal2050/energyRt/blob/HEAD/inst/CITATION)
 
 Lugovoy O (2026). *energyRt: Energy Systems Modeling Toolbox*. R package
-version 0.91.5.9010, <https://energyRt.org>.
+version 0.91.5.9015, <https://energyRt.org>.
 
     @Manual{,
       title = {energyRt: Energy Systems Modeling Toolbox},
       author = {Oleg Lugovoy},
       year = {2026},
-      note = {R package version 0.91.5.9010},
+      note = {R package version 0.91.5.9015},
       url = {https://energyRt.org},
     }

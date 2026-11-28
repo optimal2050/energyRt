@@ -174,14 +174,13 @@ BASE <- solve_model(
 ```
 
 [`solve_model()`](https://energyRt.org/reference/solve_model.md)
-interpolates and solves in one call. The composable form exposes the
+interpolates and solves in one call. The staged form exposes the
 intermediate scenario when it needs to be inspected or modified:
 
 ``` r
 
-BASE_STAGED <- HELLO |>
-  interpolate(name = "BASE_STAGED") |>
-  solve()
+BASE_STAGED <- interpolate(HELLO, name = "BASE_STAGED")
+BASE_STAGED <- solve(BASE_STAGED)
 ```
 
 Results return as tables at the same level of detail as the model:
@@ -259,6 +258,10 @@ example
 
 An energyRt project stores scenarios, their runs, and references to
 their model inputs.
+[`create_project()`](https://energyRt.org/reference/accessors.md) makes
+the project folder and
+[`open_project()`](https://energyRt.org/reference/accessors.md) opens it
+in a later session; this article works in a temporary one.
 [`save_scenario()`](https://energyRt.org/reference/save_scenario.md)
 writes the scenario and adds it to the project registry. The name can
 then be used instead of a path:

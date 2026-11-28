@@ -230,9 +230,9 @@ middle of the decade they represent rather than from its end.
 
 2025 is the **base year**, declared with `base_year =`. A base year is
 given rather than decided: it is solved on its own with
-`interpolate_model(segment = "base_year")`, and what it holds crosses
-into the projection as stock. The projection then optimises 2030, 2040
-and 2050. *TOPIA II: running scenarios* runs both halves.
+`interpolate_model(horizon_segment = "base_year")`, and what it holds
+crosses into the projection as stock. The projection then optimises
+2030, 2040 and 2050. *TOPIA II: running scenarios* runs both halves.
 
 Marking it also disciplines the input data. Everything standing in 2025
 has to be stated as capacity, because the base-year solve will otherwise
@@ -1286,9 +1286,11 @@ autoplot(DEM_ELC, calendar = calendar, style = "heatmap",
 
 ## Technologies
 
-The model includes seven electricity-generation technologies. `cap2act`
+The model includes eight electricity-generation technologies. `cap2act`
 converts GW of capacity to annual GWh; fuel-based technologies also
-convert PJ of input to GWh of output.
+convert PJ of input to GWh of output. Seven are sized by the model where
+their costs and bounds allow; the eighth, geothermal, is must-run and
+capped at the size of its field.
 
 ### Coal
 
@@ -1754,6 +1756,54 @@ autoplot(EHYD, map = gs, style = "map")
 
 ![](topia-build_files/figure-html/tech-hydro-1.png)
 
+### Geothermal
+
+`EGEO` is the firm resource the island `R01` is named for. A geothermal
+field has no fuel and no weather, so its output is given rather than
+chosen: `af.fx = 0.9` makes it must-run at nine-tenths of its capacity
+in every hour. That is also why it carries a ceiling. Fuel-free baseload
+at this cost would otherwise be built without limit and would dominate
+the whole country, and a must-run plant larger than the island’s minimum
+load (0.767 GW) would have nowhere to send its output. `cap.up` is
+therefore the size of the field, and the plant is investable from 2030
+rather than standing in the 2025 fleet.
+
+``` r
+
+EGEO <- newTechnology(
+  name = "EGEO",
+  desc = "Geothermal plant",
+  units = data.frame(
+    capacity = "GW",
+    activity = "GWh",
+    costs = "MUSD"
+  ),
+  region = "R01",
+  output = list(
+    comm = "ELC",
+    unit = "GWh"),
+  af = data.frame(af.fx = 0.9),
+  cap2act = convert("GW*year", "GWh", 1),
+  invcost = list(
+    invcost = convert("USD/kW", "MUSD/GW", 4500)
+    ),
+  fixom = 110,
+  vintage = data.frame(
+    start = 2030L,
+    end = 2050L,
+    olife = 30L
+  ),
+  capacity = data.frame(
+    region = "R01",
+    year = c(2030, 2050),
+    cap.up = 0.6
+  )
+)
+draw(EGEO)
+```
+
+![](topia-build_files/figure-html/tech-geothermal-1.png)
+
 ### Solid fuels: biomass and waste
 
 `EBIO` is the one technology here that burns more than one thing. It is
@@ -1862,11 +1912,11 @@ draw(EBIO)
 
 repo_generators <- newRepository(
   name = "topia_generators",
-  ECOA, EGAS, ENUC, ESOL, EWIN, EHYD, EBIO
+  ECOA, EGAS, ENUC, ESOL, EWIN, EHYD, EBIO, EGEO
 )
 summary(repo_generators)
 #> technology 
-#>          7
+#>          8
 ```
 
 ### Hydrogen
@@ -2340,7 +2390,7 @@ repo <- newRepository(
   repo_demand
 )
 repo
-#> repository 'topia': 53 objects.
+#> repository 'topia': 54 objects.
 ```
 
 ## The model
@@ -2456,7 +2506,7 @@ GREEN_H2 <- newConstraint(
   ),
   term2 = list(
     variable = "vTechOut",
-    for.sum = list(tech = c("ESOL", "EWIN", "EHYD"), comm = "ELC"),
+    for.sum = list(tech = c("ESOL", "EWIN", "EHYD", "EGEO"), comm = "ELC"),
     mult = -1
   ),
   rhs = 0,
@@ -2465,13 +2515,16 @@ GREEN_H2 <- newConstraint(
 ```
 
 `GREEN_H2` requires the electrolyser’s electricity draw to stay within
-renewable generation in the same region and the same timeslice. It is an
-*hourly matching* rule, of the kind used to certify renewable hydrogen,
-rather than a physical separation: the same renewable MWh may back both
-grid demand and electrolysis, because the model balances one pooled
-electricity commodity and cannot trace individual flows. Hydro counts as
-renewable here; biomass does not, matching the attribution used in
-*TOPIA II*.
+renewable generation in the same region and the same timeslice. The
+renewable set is `ESOL`, `EWIN`, `EHYD` and `EGEO`: geothermal counts,
+and being must-run it contributes the same amount in every hour, so on
+the island it raises the floor under which electrolysis is allowed
+rather than the peak. It is an *hourly matching* rule, of the kind used
+to certify renewable hydrogen, rather than a physical separation: the
+same renewable MWh may back both grid demand and electrolysis, because
+the model balances one pooled electricity commodity and cannot trace
+individual flows. Hydro counts as renewable here; biomass does not,
+matching the attribution used in *TOPIA II*.
 
 Two consequences are worth anticipating. The rule is binding, so
 hydrogen output falls and system cost rises. And the hydrogen it

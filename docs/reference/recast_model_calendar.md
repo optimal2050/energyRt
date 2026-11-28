@@ -84,6 +84,7 @@ solution, not to report the source model's numbers.
 
 Other interpolation:
 [`interpolate_model()`](https://energyRt.org/reference/interpolate_model.md),
+[`round_scenario()`](https://energyRt.org/reference/round-scenario.md),
 [`subset_model_regions()`](https://energyRt.org/reference/subset_model_regions.md)
 
 ## Examples
@@ -102,107 +103,8 @@ light <- recast_model_calendar(mod, calendar = calendars$s4)
 #> Dispatch, costs and the objective are the recast model's own, not the source model's.
 getCalendar(light)
 #> An object of class "calendar"
-#> Slot "name":
-#> [1] "s4"
-#> 
-#> Slot "desc":
-#> [1] "SEASON calendar (4 timeslices; complete, regular) (timescales 0.8.0)"
-#> 
-#> Slot "timeframes":
-#> $ANNUAL
-#> [1] "ANNUAL"
-#> 
-#> $SEASON
-#> [1] "WIN" "SPR" "SUM" "FAL"
-#> 
-#> 
-#> Slot "tokens":
-#> $SEASON
-#> [1] "s4"
-#> 
-#> 
-#> Slot "units":
-#> list()
-#> 
-#> Slot "year_fraction":
-#> [1] 1
-#> 
-#> Slot "year_start":
-#> $month
-#> [1] 1
-#> 
-#> $day
-#> [1] 1
-#> 
-#> 
-#> Slot "utc_offset_minutes":
-#> [1] 0
-#> 
-#> Slot "timetable":
-#>    ANNUAL SEASON     share weight width
-#>    <char> <char>     <num>  <num> <num>
-#> 1: ANNUAL    WIN 0.2465753      1     1
-#> 2: ANNUAL    SPR 0.2520548      1     1
-#> 3: ANNUAL    SUM 0.2520548      1     1
-#> 4: ANNUAL    FAL 0.2493151      1     1
-#> 
-#> Slot "timeslice_share":
-#>    timeslice     share weight
-#>       <char>     <num>  <num>
-#> 1:    ANNUAL 1.0000000      1
-#> 2:       WIN 0.2465753      1
-#> 3:       SPR 0.2520548      1
-#> 4:       SUM 0.2520548      1
-#> 5:       FAL 0.2493151      1
-#> 
-#> Slot "default_timeframe":
-#> [1] "SEASON"
-#> 
-#> Slot "timeframe_rank":
-#> ANNUAL SEASON 
-#>      1      2 
-#> 
-#> Slot "timeslices_in_frame":
-#> ANNUAL SEASON 
-#>      1      4 
-#> 
-#> Slot "timeslice_family":
-#>    parent  child
-#>    <char> <char>
-#> 1: ANNUAL    WIN
-#> 2: ANNUAL    SPR
-#> 3: ANNUAL    SUM
-#> 4: ANNUAL    FAL
-#> 
-#> Slot "timeslice_ancestry":
-#>    parent  child
-#>    <char> <char>
-#> 1: ANNUAL    WIN
-#> 2: ANNUAL    SPR
-#> 3: ANNUAL    SUM
-#> 4: ANNUAL    FAL
-#> 
-#> Slot "next_in_timeframe":
-#>    timeslice timeslicep
-#>       <char>     <char>
-#> 1:       WIN        SPR
-#> 2:       SPR        SUM
-#> 3:       SUM        FAL
-#> 4:       FAL        WIN
-#> 
-#> Slot "next_in_year":
-#>    timeslice timeslicep
-#>       <char>     <char>
-#> 1:       WIN        SPR
-#> 2:       SPR        SUM
-#> 3:       SUM        FAL
-#> 4:       FAL        WIN
-#> 
-#> Slot "misc":
-#> $pTimesliceWeight
-#> NULL
-#> 
-#> 
+#> name: s4 
+#> desc: SEASON calendar (4 timeslices; complete, regular) (timescales 0.8.0) 
 
 # the hourly demand profile, and the four seasonal rates it becomes
 dem <- getObject(light, name = "DEM_ELC", drop = TRUE)

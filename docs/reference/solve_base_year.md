@@ -115,7 +115,7 @@ mod <- setHorizon(mod, h)
 # deprecated; the two stages below replace it
 by <- solve_base_year(mod, solver = solver_options$glpk)
 
-scen_BY <- interpolate_model(mod, name = "BY", segment = "base_year")
+scen_BY <- interpolate_model(mod, name = "BY", horizon_segment = "base_year")
 scen_BY <- solve_scenario(scen_BY, solver = solver_options$glpk)
 by$ledger
 } # }

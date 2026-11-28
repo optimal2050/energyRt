@@ -559,7 +559,7 @@ plot_process_year <- function(object, year = NULL, interpolate = TRUE,
 #' Plot several declared objects in one figure
 #'
 #' @description
-#' The collection twin of [plot_process_year()]: selects objects out of a
+#' The collection twin of `plot_process_year()`: selects objects out of a
 #' `model`/`repository` with [getData()] and draws them together, the given
 #' data as points and its interpolation as lines. Facets are the parameter
 #' family (`cap.lo`/`cap.up` share the facet `cap`) with free y scales, and the

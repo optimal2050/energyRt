@@ -40,10 +40,8 @@ defect per stage. Every block runs on the bundled GLPK in a few seconds.
 library(energyRt)
 
 debug_project <- file.path(tempdir(), "debugging")
-set_scenarios_path(path = debug_project)
-set_models_path(path = file.path(debug_project, "models"))
-set_repositories_path(path = file.path(debug_project, "repositories"))
-set_registry_file(path = file.path(debug_project, "energyRt_registry.csv"))
+unlink(debug_project, recursive = TRUE)
+create_project(path = debug_project)
 
 annual_timetable <- make_timetable(struct = list(ANNUAL = "ANNUAL"))
 
@@ -142,11 +140,6 @@ SHORT <- interpolate_model(
   check = TRUE,
   verbose = FALSE
 )
-#> check_feasibility() [interpolated]: 1 contradiction(s) under the model's own setting (retirement = off); 0 under the other.
-#>   A forced requirement exceeds a ceiling that cannot be raised, with no import
-#>   and no route in. No solver setting will make this feasible.
-#>   Economic retirement is OFF here, so standing capacity is forced to stand
-#>   and there is one setting to report.
 #>             check commodity region year required available shortfall forced_by
 #>  demand-vs-supply       ELC     R1 2030       10         6         4    DEMELC
 #>  retirement
@@ -301,11 +294,10 @@ of the widest row.
 ``` r
 
 audit_coefficients(x = BASE)
-#> Solver directory:  C:/Users/admin/AppData/Local/Temp/RtmpOQxsGK/audit_826015952fbc 
-#> Writing files: 0.4s
 #> coefficient audit: 32 rows, 30 columns, 64 non-zeros
 #>   |a_ij| in [1, 100] (global ratio 1e+02); 0 row(s) wider than 1e+06
 #>   per decade: 1e0:62  1e1:1  1e2:1 
+#>   rhs: 3 entries, |rhs| in [5, 10]
 #>   equation families by widest row (top 12):
 #>     eqTechInv                rows 2      ratio 100        vTechInv = 1  ..  vTechNewCap = 100
 #>     eqTechEac                rows 2      ratio 5          vTechEac = 1  ..  vTechNewCap = 5
@@ -337,7 +329,7 @@ BASE <- solve_scenario(
 )
 #> Warning: Scenario 'BASE': the model is INFEASIBLE (glpsol: PROBLEM HAS NO
 #> PRIMAL FEASIBLE SOLUTION). No solution was written to
-#> C:/Users/admin/AppData/Local/Temp/RtmpOQxsGK/debugging/BASE-toy-annual/runs/glpk
+#> C:/Users/admin/AppData/Local/Temp/RtmpCmnjWa/debugging/scenarios/BASE-toy-annual/runs/glpk
 
 BASE@status$optimal
 #> [1] FALSE
@@ -428,7 +420,7 @@ summary(object = SLACK)
 #> desc:  
 #> Model: toy_slack 
 #> Interpolated: TRUE 
-#> path: C:/Users/admin/AppData/Local/Temp/RtmpOQxsGK/debugging/SLACK-toy_slack-annual 
+#> path: C:/Users/admin/AppData/Local/Temp/RtmpCmnjWa/debugging/scenarios/SLACK-toy_slack-annual 
 #> Solution status: optimal
 #> vObjective:  5002.5 
 #> Dummy import/export costs:  5000 
@@ -530,15 +522,10 @@ slack_compared <- compare_solve_settings(
   settings = list(default = list()),
   solvers = list(glpk = solver_options$glpk)
 )
-#> Solver directory:  C:/Users/admin/AppData/Local/Temp/RtmpOQxsGK/debugging/cmp_default-toy_slack-annual/runs/glpk 
-#> Writing files: 0.31s
-#> Starting  GLPK 
-#> 0.04s
-#> Reading solution: 0.22s
 
 slack_compared$summary
 #>   setting solver   ok seconds objective error
-#> 1 default   glpk TRUE    0.71    5002.5  <NA>
+#> 1 default   glpk TRUE    0.43    5002.5  <NA>
 ```
 
 Further solvers are added to the `solvers` list, for example

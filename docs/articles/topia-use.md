@@ -7,7 +7,7 @@
 - Prepare and solve:
   [`newModel()`](https://energyRt.org/reference/newModel.md),
   [`setGeoscale()`](https://energyRt.org/reference/setGeoscale.md),
-  `interpolate_model(segment = )`,
+  `interpolate_model(horizon_segment =)`,
   [`interpolate_model()`](https://energyRt.org/reference/interpolate_model.md),
   [`solve_scenario()`](https://energyRt.org/reference/solve_model.md).
 - Analyse: [`getData()`](https://energyRt.org/reference/getData.md),
@@ -26,7 +26,9 @@ library(dplyr)
 library(ggplot2)
 have_sf  <- requireNamespace("sf", quietly = TRUE)        # maps need sf
 have_pal <- requireNamespace("energypal", quietly = TRUE) # palette + order
-set_scenarios_path(file.path(tempdir(), "topia"))
+topia_project <- file.path(tempdir(), "topia")
+unlink(topia_project, recursive = TRUE)
+create_project(topia_project)                   # scenarios, runs and registry
 # GLPK is for small kits only: on a model of this size it takes several times
 # longer than a real LP solver for the identical answer. TOPIA needs one.
 set_default_solver(solver_options$julia_highs)  # set once, used by every solve
@@ -43,8 +45,76 @@ page — drop it to watch the solver work.
 
 The horizon marks 2025 as its base year, so each scenario is **two**
 solves and not one: the base year on its own, then the projection that
-starts from it. `interpolate_model(segment = "base_year")` does the
-first, and `base_year_scenario =` hands its result to the second.
+starts from it. `interpolate_model(horizon_segment ="base_year")` does
+the first, and `base_year_scenario =` hands its result to the second.
+
+## The smallest TOPIA
+
+Before the twelve-province model, the same four calls on the smallest
+case the dataset can produce.
+[`build_topia()`](https://energyRt.org/reference/build_topia.md) cuts
+instances out of the shipped model – it authors nothing, so every object
+here was declared in *TOPIA I* – and `preset = "tiny"` asks for one
+province, three technologies and a calendar of one day per season.
+
+``` r
+
+mod_tiny <- build_topia(preset = "tiny", as = "model")
+scen_tiny <- interpolate_model(mod_tiny, name = "TINY", verbose = FALSE)
+scen_tiny <- solve_scenario(scen_tiny, solver = solver_options$glpk,
+                            verbose = FALSE)
+getData(scen_tiny, "vObjective", merge = TRUE)   # total system cost, MUSD
+```
+
+GLPK is passed explicitly because a kit this size is the one case it
+suits; the default set above is for the models that follow.
+
+That is the whole workflow: build, interpolate, solve, read. Everything
+below is the same four calls on larger cases, with the levers and the
+reports added.
+
+### Asking for less
+
+Three arguments decide how big an instance is, and they are the ones to
+reach for when a model is slower than the question deserves.
+
+`calendar` is the largest lever: the hourly year is 9,126 timeslices, a
+sample of it around a hundred. `regions` takes province codes, a zone
+code or a count. The other two drop a *variant* dimension, and both
+change the model’s numbers rather than only its size:
+
+``` r
+
+# one un-vintaged member per process instead of three build-year cohorts
+mod_1v <- build_topia(max_vintages = 1, as = "model")
+
+# one wind resource and one solar type per province, instead of HI/MD/LO and
+# FL/TH -- each province keeps all its land, and its series becomes the
+# resource-weighted average of the grades it replaces
+mod_1c <- build_topia(clusters = FALSE, as = "model")
+
+# both, on a sampled calendar and one zone
+mod_min <- build_topia(regions = "Z4", calendar = "d365_h24_1dps",
+                       max_vintages = 1, clusters = FALSE, as = "model")
+```
+
+Of the two, `max_vintages` is the one that buys time. A vintage is a
+cohort that keeps its build year’s costs for life, and the hourly
+variables are indexed on a cohort’s **operating** span, so every vintage
+still alive in a year carries its own activity in every region and
+timeslice – the dimension grows towards the end of the horizon even
+though the investment windows do not overlap. A cluster is a fixed
+partition of each province, present in every year, so it multiplies the
+same variables once and never grows.
+
+Both have a modelling cost worth knowing before reaching for them.
+Dropping the vintages prices new plant at the average of the cohorts it
+merges, so a 2050 build no longer gets 2050 costs. Dropping the clusters
+averages away the spread between resource classes, which on this model
+is nine-fold across wind grades and provinces – and that spread is the
+reason the wind coast and the inland provinces build different systems.
+Neither touches the fuel supply tiers (`S1`/`S2`/`S3`), which are a cost
+curve rather than a resource class.
 
 ## The TOPIA model
 
@@ -125,8 +195,8 @@ get_region(mod_Z4)
 ### The base year
 
 2025 is given, not chosen, so it is solved by itself.
-`interpolate_model(segment = "base_year")` slices the base year out of
-the horizon and switches endogenous retirement off – an observed
+`interpolate_model(horizon_segment ="base_year")` slices the base year
+out of the horizon and switches endogenous retirement off – an observed
 retirement is data, not a decision – then returns a scenario to solve.
 That freeze is why the base-year cost is the same whether or not the
 model allows early retirement elsewhere.
@@ -138,8 +208,8 @@ understates the system, and capacity left idle means it overstates it.
 ``` r
 
 scen_BY2025_Z4 <- interpolate_model(mod_Z4, name = "BY2025_Z4",
-                                    segment = "base_year", verbose = FALSE)
-scen_BY2025_Z4 <- solve_scenario(scen_BY2025_Z4, verbose = FALSE)
+                                    horizon_segment ="base_year", verbose = TRUE)
+scen_BY2025_Z4 <- solve_scenario(scen_BY2025_Z4, verbose = TRUE)
 getData(scen_BY2025_Z4, "vObjective", merge = TRUE)  # the zone's 2025 cost, MUSD
 
 # nothing should appear here
@@ -184,7 +254,8 @@ from the `carriers` palette in **energypal**, which supplies the colours
 *and* the order: `merit_order` is a sequence the palette declares, so
 neither is invented here. TOPIA’s own codes are mapped onto that
 vocabulary explicitly – a fuzzy lookup mis-reads them, matching `NUC` to
-nothing and `EGAS` to enhanced geothermal.
+nothing and `EGAS` to enhanced geothermal – which `EGEO`, the real
+geothermal plant, would make worse rather than better.
 
 ``` r
 
@@ -192,7 +263,7 @@ pal <- energypal::energypal("carriers", order = "merit_order",
                             include_groups = FALSE, include_subtypes = FALSE)
 
 carrier_of <- c(ESOL = "Solar", EWIN = "Wind", EHYD = "Hydro",
-                ENUC = "Nuclear", EBIO = "Bioenergy",
+                ENUC = "Nuclear", EBIO = "Bioenergy", EGEO = "Geothermal",
                 ECOA = "FossilCoal", EGAS = "FossilGas")
 
 stem <- function(x) sub("_(VIN|CL).*$", "", x)   # drop vintage/cluster suffixes
@@ -408,7 +479,7 @@ scale, and every scenario below is compared against those.
 ``` r
 
 scen_BY2025 <- interpolate_model(mod, name = "BY2025",
-                                 segment = "base_year", verbose = FALSE)
+                                 horizon_segment ="base_year", verbose = FALSE)
 scen_BY2025 <- solve_scenario(scen_BY2025, verbose = FALSE)
 
 scen_BASE <- interpolate_model(mod, name = "BASE",
@@ -429,20 +500,20 @@ so a lever cannot change it.
 
 # emissions cap
 scen_CO2CAP <- interpolate_model(mod, "CO2CAP", topia_elc$CO2_CAP,
-                                 base_year_scenario = scen_BY2025) |>
-  solve_scenario(verbose = FALSE)
+                                 base_year_scenario = scen_BY2025)
+scen_CO2CAP <- solve_scenario(scen_CO2CAP, verbose = FALSE)
 # carbon tax
 scen_CTAX <- interpolate_model(mod, "CARBONTAX", topia_elc$CT_CO2,
-                               base_year_scenario = scen_BY2025) |>
-  solve_scenario(verbose = FALSE)
+                               base_year_scenario = scen_BY2025)
+scen_CTAX <- solve_scenario(scen_CTAX, verbose = FALSE)
 # early fossil retirement
 scen_ERET <- interpolate_model(mod, "EARLY_RET", topia_elc$EARLY_RET,
-                               base_year_scenario = scen_BY2025) |>
-  solve_scenario(verbose = FALSE)
+                               base_year_scenario = scen_BY2025)
+scen_ERET <- solve_scenario(scen_ERET, verbose = FALSE)
 # renewable-backed hydrogen
 scen_GRN <- interpolate_model(mod, "GREEN_H2", topia_elc$GREEN_H2,
-                              base_year_scenario = scen_BY2025) |>
-  solve_scenario(verbose = FALSE)
+                              base_year_scenario = scen_BY2025)
+scen_GRN <- solve_scenario(scen_GRN, verbose = FALSE)
 ```
 
 The third lever, `EARLY_RET`, puts a declining national ceiling on

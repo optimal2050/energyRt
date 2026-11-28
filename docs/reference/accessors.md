@@ -21,8 +21,10 @@ resolution (uncached).
 `open_project(path)` anchors the whole session on one project folder:
 the registry file, the scenarios/models/repositories/datasets store
 roots, and the temporary tiers for derived artifacts (`reports/`,
-`levcosts/`). Without it, everything resolves relative to the working
-directory (the option defaults).
+`levcosts/`). Without it, everything resolves under a per-session
+temporary directory (the option defaults). The folder must exist;
+`create_project(path)` makes a new one – the folder, its store
+sub-folders and an empty registry – and opens it.
 
 ## Usage
 
@@ -56,7 +58,9 @@ getRepository(name, hash = NULL, verbose = FALSE)
 
 getDataset(name, hash = NULL, verbose = FALSE)
 
-open_project(path, verbose = isVerbose())
+open_project(path, ondisk = NULL, verbose = isVerbose())
+
+create_project(path, ondisk = "auto", verbose = isVerbose())
 ```
 
 ## Arguments
@@ -107,13 +111,21 @@ open_project(path, verbose = isVerbose())
 
 - path:
 
-  character, project root directory (must exist).
+  character, project root directory. `open_project()` needs an existing
+  one; `create_project()` creates it.
+
+- ondisk:
+
+  where a scenario built in this project keeps its tables: `TRUE` on
+  disk, `FALSE` in memory, `"auto"` by the size of the model. `NULL` in
+  `open_project()` leaves the session's setting as it is.
 
 ## Value
 
-the requested object; `open_project()` returns the previous option
-values, invisibly – the registry file and the five store paths as they
-stood before the call, to be passed back to their own `set_*()` the way
+the requested object; `open_project()` and `create_project()` return the
+previous option values, invisibly – the registry file, the store paths,
+the project root and the `ondisk` setting as they stood before the call,
+to be passed back to their own `set_*()` the way
 [`options()`](https://rdrr.io/r/base/options.html) and
 [`par()`](https://rdrr.io/r/graphics/par.html) allow.
 
@@ -121,7 +133,8 @@ stood before the call, to be passed back to their own `set_*()` the way
 
 ``` r
 if (FALSE) { # \dontrun{
-open_project("~/projects/mymodel")
+create_project("~/projects/mymodel")   # once
+open_project("~/projects/mymodel")     # every later session
 base <- getScenario("base")
 getData(c("base", "policy"), name = "vTechOut", merge = TRUE)
 } # }

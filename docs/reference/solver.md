@@ -1,12 +1,11 @@
-# Set GAMS and GDX library directory
+# Set the GAMS directory
 
 This (optional) function sets path to GAMS directory to R-options. It
 might be useful if for the cases when several different version (and
-licenses) of GAMS installed, to easily switch between them. It is also
-possible to set different path for GAMS and GAMS Data Exchange (GDX)
-libraries. If GDX path is not set, the GAMS path will be used. If GAMS
-path is not set, the default system GAMS-path (OS environment variables)
-instead.
+licenses) of GAMS installed, to easily switch between them. If GAMS path
+is not set, the default system GAMS-path (OS environment variables) is
+used instead. GDX input/output needs no path of its own: it goes through
+the `gamstransfer` package, in-process.
 
 ## Usage
 
@@ -14,10 +13,6 @@ instead.
 set_gams_path(path = NULL)
 
 get_gams_path()
-
-set_gdxlib_path(path = NULL)
-
-get_gdxlib_path()
 
 set_glpk_path(path = NULL)
 
@@ -44,10 +39,6 @@ get_python_path()
 Sets path to GAMS library in R-options
 
 The current path to GAMS library, set in R-options
-
-Sets path to GDX library in R-options
-
-The current path to GDX library, set in R-options
 
 sets the path to the GLPK library in R options and returns NULL.
 
@@ -78,8 +69,6 @@ which then takes precedence over auto-detection.
 # set_gams_path("C:/GAMS/win64/32.2/")
 
 # get_gams_path()
-# set_gdxlib("C:/GAMS/35")
-# get_gdxlib()
 if (FALSE) { # \dontrun{
 set_glpk_path("/usr/local/bin/glpk") # Linux & Mac
 set_glpk_path("C:/Program Files/glpk/bin") # Windows

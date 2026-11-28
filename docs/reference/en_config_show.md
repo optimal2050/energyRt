@@ -53,7 +53,7 @@ en_config_show()
 #>   exchange_format             "feather"                   [default]
 #>   fx_equ                      TRUE                        [option]
 #>   gams_path                   "C:/GAMS/32/"               [config] C:\Users\admin\AppData\Roaming/R/config/R/energyRt/config.yml
-#>   gdxlib_path                 "C:/GAMS/35/"               [config] C:\Users\admin\AppData\Roaming/R/config/R/energyRt/config.yml
+#>   gdxlib_path                 "C:/GAMS/54/"               [config] C:\Users\admin\AppData\Roaming/R/config/R/energyRt/config.yml
 #>   glpk_path                   NULL                        [default]
 #>   julia_path                  NULL                        [default]
 #>   lazy_hash                   TRUE                        [default]
@@ -68,7 +68,9 @@ en_config_show()
 #>   neos_email                  "admin@optimalsolution.dev"  [config] C:\Users\admin\AppData\Roaming/R/config/R/energyRt/config.yml
 #>   neos_endpoint               "https://neos-server.org:3333"  [default]
 #>   on_missing_input            "stop"                      [option]
+#>   ondisk                      "auto"                      [default]
 #>   ondisk_min_rows             1e+05                       [default]
+#>   ondisk_ram                  0.25                        [default]
 #>   param_ref_min_rows          1e+06                       [default]
 #>   parent_levels               FALSE                       [option]
 #>   path_builders               list()                      [default]
@@ -88,7 +90,7 @@ en_config_show()
 #>   storage_dictionary          TRUE                        [default]
 #>   storage_format              "feather"                   [default]
 #>   threads                     0                           [default]
-#>   verbose                     1                           [default]
+#>   verbose                     1                           [option]
 #> 
 #> ℹ Priority: R option > env var > ./.energyRt.yml > C:\Users\admin\AppData\Roaming/R/config/R/energyRt/config.yml > default
 ```

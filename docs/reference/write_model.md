@@ -10,7 +10,15 @@ short form.
 ## Usage
 
 ``` r
-write_model(object, solver.dir = NULL, solver = NULL, ...)
+write_model(
+  object,
+  solver.dir = NULL,
+  solver = NULL,
+  round = FALSE,
+  round_tol = NULL,
+  log = NULL,
+  ...
+)
 ```
 
 ## Arguments
@@ -28,6 +36,32 @@ write_model(object, solver.dir = NULL, solver = NULL, ...)
 - solver:
 
   list of character with solver specification.
+
+- round:
+
+  clean the values on the way out: `FALSE` (default) writes them as they
+  are, `TRUE` snaps every value whose magnitude is below `round_tol` to
+  exactly `0`, and a number additionally rounds to that many digits. It
+  runs on the scenario the writers are about to read, so a model already
+  built – or stored on disk, which
+  [`round_scenario()`](https://energyRt.org/reference/round-scenario.md)
+  declines – is cleaned without rebuilding it. Off by default because it
+  changes values;
+  [`validate_scenario_parameters()`](https://energyRt.org/reference/validate_scenario_parameters.md)
+  reports a tiny value rather than editing it.
+
+- round_tol:
+
+  the magnitude below which `round` snaps a value to zero; `NULL` takes
+  `getOption("energyRt.tiny_value_tol")`, 1e-12.
+
+- log:
+
+  where the solver's own log is kept when the run is solved: `TRUE` (the
+  default) names `solver.log` beside the run record, a string names the
+  file instead, `FALSE` asks the backend not to log. The write stage is
+  where it lands, because every backend but the matrix one is told to
+  log on its command line or in its generated script.
 
 - ...:
 
@@ -65,7 +99,7 @@ read the solution back.
 Other write scenario:
 [`write()`](https://energyRt.org/reference/write-generic.md)
 
-Other solving:
+Other solving: [`mm_run()`](https://energyRt.org/reference/mm_run.md),
 [`read_solution()`](https://energyRt.org/reference/read.md),
 [`solve_by_region()`](https://energyRt.org/reference/solve_by_region.md),
 [`solve_by_sample()`](https://energyRt.org/reference/solve_by_sample.md),

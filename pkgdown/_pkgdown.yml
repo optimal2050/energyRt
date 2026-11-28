@@ -218,6 +218,7 @@ reference:
   - interpolate_model
   - write_model
   - write
+  - round_scenario
   - solve_model
   - read_solution
   - read_sequence
@@ -237,6 +238,7 @@ reference:
   - multimod_import_log
   - multimod_unmatched
   - multimod_from_energyRt
+  - mm_run
 
 - title: Solver configuration
   desc: Choosing a backend and pointing energyRt at it.
@@ -321,6 +323,7 @@ reference:
   - report_tex
   - report_templates
   - report_helpers
+  - object_tree
   - clear_report_cache
   - set_reports_path
 
@@ -370,6 +373,7 @@ reference:
   - object_hash
   - isInMemory
   - isOnDisk
+  - to_disk
   - obj2mem
   - en_characters_to_factors
   - materialize_weather

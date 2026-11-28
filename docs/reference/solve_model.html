@@ -19,7 +19,7 @@ and the mm matrix route) work unchanged."><meta property="og:image" content="htt
 
     <a class="navbar-brand me-2" href="../index.html">energyRt</a>
 
-    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Unreleased version">0.91.5.9010</small>
+    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Unreleased version">0.91.5.9015</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -94,8 +94,9 @@ and the <code>mm</code> matrix route) work unchanged.</p>
 <span>  <span class="va">object</span>,</span>
 <span>  name <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  solver <span class="op">=</span> <span class="cn">NULL</span>,</span>
-<span>  ondisk <span class="op">=</span> <span class="cn">FALSE</span>,</span>
+<span>  ondisk <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  fold <span class="op">=</span> <span class="cn">FALSE</span>,</span>
+<span>  invisible <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  <span class="va">...</span></span>
 <span><span class="op">)</span></span>
 <span></span>
@@ -109,6 +110,10 @@ and the <code>mm</code> matrix route) work unchanged.</p>
 <span>  kvl <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  variant <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  wait <span class="op">=</span> <span class="cn">TRUE</span>,</span>
+<span>  invisible <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  log <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  round <span class="op">=</span> <span class="cn">FALSE</span>,</span>
+<span>  round_tol <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  <span class="va">...</span>,</span>
 <span>  tmp.dir <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  tmp.del <span class="op">=</span> <span class="cn">NULL</span></span>
@@ -137,8 +142,15 @@ scenario's own solver settings or <code><a href="default_solver.html">get_defaul
 
 
 <dt id="arg-ondisk-fold">ondisk, fold<a class="anchor" aria-label="anchor" href="#arg-ondisk-fold"></a></dt>
-<dd><p>passed to <code><a href="interpolate_model.html">interpolate_model()</a></code>. Defaults (<code>FALSE</code>/<code>FALSE</code>) keep
-parameters in memory and unfolded, matching the shape the writers expect.</p></dd>
+<dd><p>passed to <code><a href="interpolate_model.html">interpolate_model()</a></code>. <code>ondisk = NULL</code> takes the
+<code>ondisk</code> option; <code>fold = FALSE</code> keeps the parameters unfolded.</p></dd>
+
+
+<dt id="arg-invisible">invisible<a class="anchor" aria-label="anchor" href="#arg-invisible"></a></dt>
+<dd><p>logical; whether the launched solver gets a console of its
+own. <code>NULL</code> (the default) takes the solver preset's own <code>$invisible</code>, and
+<code>TRUE</code> when it sets none. It is independent of <code>wait</code>: on Windows a
+detached solver's console is how the run is watched, so <code>wait = FALSE, invisible = FALSE</code> is the combination that shows its progress.</p></dd>
 
 
 <dt id="arg--">...<a class="anchor" aria-label="anchor" href="#arg--"></a></dt>
@@ -173,7 +185,15 @@ after the run (no run record).</p></dd>
 
 
 <dt id="arg-force">force<a class="anchor" aria-label="anchor" href="#arg-force"></a></dt>
-<dd><p>logical, re-solve a scenario already solved to optimal.</p></dd>
+<dd><p>logical, re-solve a scenario already solved to optimal; and
+claim a run whose <code>running</code> record this session cannot verify – a
+detached solve it cannot see, a record from another machine, one written
+before process ids were kept. It does NOT claim a run whose process is
+alive on this host: that solver is still writing the directory, so solve
+into another run (<code>run = "&lt;label&gt;"</code>) or wait for it. In <code>solve_model()</code>
+on an interpolated scenario, <code>force = TRUE</code> also interpolates it again
+from its own model and settings; without it the scenario goes to
+<code>solve_scenario()</code> as it is.</p></dd>
 
 
 <dt id="arg-kvl">kvl<a class="anchor" aria-label="anchor" href="#arg-kvl"></a></dt>
@@ -204,6 +224,31 @@ GAMS, Pyomo and JuMP – and is refused together with <code>read.solution = TRUE
 be honoured once the call returns before the solve does.</p></dd>
 
 
+<dt id="arg-log">log<a class="anchor" aria-label="anchor" href="#arg-log"></a></dt>
+<dd><p>where the solver's own log is kept, beside the run record:
+<code>TRUE</code> (the default) writes <code>solver.log</code>, a string names the file instead,
+and <code>FALSE</code> asks the backend not to log. <code>NULL</code> takes the solver preset's
+own <code>$log</code> and <code>TRUE</code> when it sets none. The solver is asked to log
+natively rather than having its console redirected, so the log and a
+visible console are not alternatives.</p></dd>
+
+
+<dt id="arg-round">round<a class="anchor" aria-label="anchor" href="#arg-round"></a></dt>
+<dd><p>clean the values on the way out: <code>FALSE</code> (default) writes them
+as they are, <code>TRUE</code> snaps every value whose magnitude is below
+<code>round_tol</code> to exactly <code>0</code>, and a number additionally rounds to that many
+digits. It runs on the scenario the writers are about to read, so a model
+already built – or stored on disk, which <code><a href="round-scenario.html">round_scenario()</a></code> declines –
+is cleaned without rebuilding it. Off by default because it changes
+values; <code><a href="validate_scenario_parameters.html">validate_scenario_parameters()</a></code> reports a tiny value rather than
+editing it.</p></dd>
+
+
+<dt id="arg-round-tol">round_tol<a class="anchor" aria-label="anchor" href="#arg-round-tol"></a></dt>
+<dd><p>the magnitude below which <code>round</code> snaps a value to zero;
+<code>NULL</code> takes <code>getOption("energyRt.tiny_value_tol")</code>, 1e-12.</p></dd>
+
+
 <dt id="arg-tmp-dir-tmp-del">tmp.dir, tmp.del<a class="anchor" aria-label="anchor" href="#arg-tmp-dir-tmp-del"></a></dt>
 <dd><p>deprecated aliases of <code>solver.dir</code> / <code>transient</code>.</p></dd>
 
@@ -220,6 +265,7 @@ be honoured once the call returns before the solve does.</p></dd>
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>
     <div class="dont-index"><p><code><a href="interpolate_model.html">interpolate_model()</a></code>, <code><a href="read.html">read_solution()</a></code></p>
 <p>Other solving:
+<code><a href="mm_run.html">mm_run()</a></code>,
 <code><a href="read.html">read_solution()</a></code>,
 <code><a href="solve_by_region.html">solve_by_region()</a></code>,
 <code><a href="solve_by_sample.html">solve_by_sample()</a></code>,

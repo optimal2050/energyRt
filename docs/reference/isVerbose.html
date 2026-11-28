@@ -17,7 +17,7 @@ Both accept a level (0, 1, 2, ...) or a logical, which is read as
 
     <a class="navbar-brand me-2" href="../index.html">energyRt</a>
 
-    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Unreleased version">0.91.5.9010</small>
+    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Unreleased version">0.91.5.9015</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -103,6 +103,19 @@ normal use. Set the levels with <code>options(energyRt.verbose = )</code> /
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
     <p><code>TRUE</code> if the configured level is at or above <code>level</code>.</p>
+    </div>
+    <div class="section level2">
+    <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
+    <p>The pipeline verbs — <code><a href="interpolate_model.html">interpolate_model()</a></code>, <code><a href="write_model.html">write_model()</a></code>,
+<code><a href="solve_model.html">solve_scenario()</a></code>, <code><a href="read.html">read_solution()</a></code>, <code><a href="save_scenario.html">save_scenario()</a></code> — take the same
+level as their <code>verbose</code> argument, and a call's level wins while it runs:</p><ul><li><p><code>0</code> (or <code>FALSE</code>) silent;</p></li>
+<li><p><code>1</code> (or <code>TRUE</code>) one banner and one line per stage, each backend's own
+summary, the solver's verdict and objective;</p></li>
+<li><p><code>2</code> per-object and per-parameter detail: the backend scripts' own
+narration (one line per parameter in Julia, per equation in Pyomo), the
+matrix build block by block, the import's per-symbol accounting.</p></li>
+</ul><p>A bare <code>TRUE</code> never lowers a level already set, so <code>solve_model(verbose = 2)</code>
+stays at 2 through the steps it drives.</p>
     </div>
     <div class="section level2">
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>

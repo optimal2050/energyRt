@@ -13,7 +13,7 @@ error-prone to do by hand."><meta property="og:image" content="https://energyRt.
 
     <a class="navbar-brand me-2" href="../index.html">energyRt</a>
 
-    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Unreleased version">0.91.5.9010</small>
+    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Unreleased version">0.91.5.9015</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -91,6 +91,9 @@ error-prone to do by hand.</p>
 <span>  techs <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  modules <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  clusters <span class="op">=</span> <span class="cn">TRUE</span>,</span>
+<span>  max_vintages <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  storage_duration <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  storage_inp2out <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  demand <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  weather <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  levers <span class="op">=</span> <span class="cn">TRUE</span>,</span>
@@ -152,7 +155,43 @@ article declares across three sections.</p></dd>
 
 
 <dt id="arg-clusters">clusters<a class="anchor" aria-label="anchor" href="#arg-clusters"></a></dt>
-<dd><p>not built yet.</p></dd>
+<dd><p><code>TRUE</code> (the default) keeps the measured grades as
+shipped. <code>FALSE</code> collapses every weather-driven cluster to one
+member per resource and region – the wind grades and the solar
+types – merging each column by its declared space rule, so the
+region keeps all its land and its series becomes the
+resource-weighted average of the grades it replaces. The fuel
+supply tiers are NOT touched: they are a cost curve rather than a
+resource class. A cluster count per family is not built yet.</p></dd>
+
+
+<dt id="arg-max-vintages">max_vintages<a class="anchor" aria-label="anchor" href="#arg-max-vintages"></a></dt>
+<dd><p>a ceiling on the number of vintages each
+vintaged process keeps: one whole number, or a list keyed by
+process with an optional <code>"all"</code> entry (<code>list(EWIN = 2, all = 1)</code>),
+the key shape <code><a href="aggregate_model_regions.html">aggregate_model_regions()</a></code>'s <code>max_clusters</code> uses.
+<code>NULL</code>, the default, keeps every vintage as shipped. The ordered
+vintages are split into that many contiguous blocks and merged
+within each, by the declared space recast rule of every column –
+capacities add up, costs and efficiencies average by capacity – so
+a cap changes the model's numbers and not only its size. <code>1</code> leaves
+one un-vintaged member per process, which is where the saving is:
+the hourly variables are indexed on a cohort's operating span, so
+every live vintage carries its own activity per region, year and
+timeslice.</p></dd>
+
+
+<dt id="arg-storage-duration-storage-inp-out">storage_duration, storage_inp2out<a class="anchor" aria-label="anchor" href="#arg-storage-duration-storage-inp-out"></a></dt>
+<dd><p>the two ratios that decide a
+store's shape: energy per unit of discharge power, and charger size
+per unit of discharge power. <code>NULL</code> (the default) keeps what the
+model declares – the shipped stores pin <code>duration</code> and run
+symmetric. A number pins the ratio (<code>.fx</code>), two numbers give it a
+range for the model to choose within, and <code>"free"</code> unpins it. Each
+takes a list keyed by storage with an optional <code>"all"</code> entry.
+<code>"free"</code> writes an open range rather than clearing the slot: an
+empty slot falls back to the parameter default of <code>[1, 1]</code>, which
+pins the ratio instead of freeing it.</p></dd>
 
 
 <dt id="arg-weather-demand">weather, demand<a class="anchor" aria-label="anchor" href="#arg-weather-demand"></a></dt>

@@ -164,7 +164,7 @@ to see what each run holds;
 [`solve_scenario()`](https://energyRt.org/reference/solve_model.md),
 [`save_scenario()`](https://energyRt.org/reference/save_scenario.md).
 
-Other solving:
+Other solving: [`mm_run()`](https://energyRt.org/reference/mm_run.md),
 [`solve_by_region()`](https://energyRt.org/reference/solve_by_region.md),
 [`solve_by_sample()`](https://energyRt.org/reference/solve_by_sample.md),
 [`solve_guided()`](https://energyRt.org/reference/solve_guided.md),
