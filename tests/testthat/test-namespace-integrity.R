@@ -41,7 +41,12 @@ test_that("every NAMESPACE export names a real object in the package", {
   expect_gt(length(nms), 100L)   # the file is populated at all
 
   ns <- asNamespace("energyRt")
-  missing <- nms[!vapply(nms, exists, logical(1), envir = ns, inherits = FALSE)]
+  # defined in the package, or imported and re-exported (`autoplot`)
+  here <- function(nm) {
+    exists(nm, envir = ns, inherits = FALSE) ||
+      exists(nm, envir = parent.env(ns), inherits = FALSE)
+  }
+  missing <- nms[!vapply(nms, here, logical(1))]
   # `export(a)`, `export(and)`, `export("(hydrogen:")` all land here.
   expect_equal(missing, character(0))
 })

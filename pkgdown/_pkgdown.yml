@@ -338,6 +338,7 @@ reference:
   desc: Plots and diagrams.
   contents:
   - starts_with("autoplot")
+  - reexports
   - starts_with("gg_")
   - draw
   - plot

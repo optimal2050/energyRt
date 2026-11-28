@@ -1,8 +1,8 @@
 Package: energyRt
 Type: Package
 Title: Energy Systems Modeling Toolbox
-Version: 0.91.5.9014
-Date: 2026-11-26
+Version: 0.91.5.9015
+Date: 2026-11-28
 Authors@R: 
   c(person(given = "Oleg", 
           family = "Lugovoy", 
@@ -33,9 +33,9 @@ Description: A macro-language for energy system modeling in R. Describe the
 Depends: R (>= 4.3)
 Imports: methods, grid, stats, generics, data.table, tibble, tidyr, dplyr, rlang,
         stringr, lubridate, purrr, arrow (>= 10.0.0), progressr, cli,
-        options (>= 0.2.0), grDevices, utils, tools, yaml,
+        options (>= 0.2.0), grDevices, utils, tools, yaml, ggplot2,
         geoscales (>= 0.8.0), timescales (>= 0.8.0)
-Suggests: shiny, DT, pak, knitr, rmarkdown, sf, ggplot2,
+Suggests: shiny, DT, pak, knitr, rmarkdown, sf,
         testthat (>= 3.0.0), devtools, openxlsx, jsonlite, readxl,
         httr2, xml2, base64enc, tinytex, patchwork,
         waldo, withr, mmcloud, DBI, RSQLite, multimod, ps, energypal,
@@ -159,6 +159,7 @@ Collate:
     'recast.R'
     'recast-object.R'
     'recast-rules.R'
+    'reexports.R'
     'registry.R'
     'report_cache.R'
     'report_elements.R'

@@ -183,14 +183,16 @@ test_that("geo_map is gone; geo_* is geoscales' prefix", {
 })
 
 # --------------------------------------------------------------------------- #
-# ggplot2 is a Suggests
+# ggplot2 is an Imports, and `autoplot()` is re-exported
 
-test_that("ggplot2 is declared in Suggests, not Imports", {
-  # the premise of the guard test below; if ggplot2 ever moves to Imports the
-  # guards become unnecessary and this should be revisited deliberately
+test_that("ggplot2 is imported and autoplot() needs no library(ggplot2)", {
+  # ggplot2 was a Suggests until 2026-11-28; the requireNamespace() guards the
+  # test below checks date from then and are redundant now
   d <- read.dcf(system.file("DESCRIPTION", package = "energyRt"))
-  expect_false(grepl("ggplot2", d[1, "Imports"]))
-  expect_true(grepl("ggplot2", d[1, "Suggests"]))
+  expect_true(grepl("ggplot2", d[1, "Imports"]))
+  expect_false(grepl("ggplot2", d[1, "Suggests"]))
+  expect_true("autoplot" %in% getNamespaceExports("energyRt"))
+  expect_identical(energyRt::autoplot, ggplot2::autoplot)
 })
 
 test_that("scenario-level plots guard ggplot2 like the rest of R/plot.R", {

@@ -27,6 +27,8 @@ continue. Upgrading from 0.50 is not a drop-in: see *Breaking changes*.
 
 ## New features
 
+* `autoplot()` is re-exported and works after `library(energyRt)` alone; ggplot2 moves from Suggests to Imports.
+
 * `create_project()` makes a project folder, its stores and an empty registry, and opens it. `open_project()` stops on a folder that does not exist and takes `ondisk = ` as the project's default.
 
 * A scenario keeps its tables in memory or on disk, and the mode stays with it. On disk, interpolation and every later stage record the scenario, so its folder loads after any of them; a later stage updates only its own run and reads no parameter table. `to_disk()` and `to_memory()` move a scenario between the two.
