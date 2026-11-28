@@ -404,6 +404,7 @@ get_tmp_dir <- function(scen = NULL, arg = NULL) {
     if (!is_empty(arg$round) && !identical(arg$round, FALSE)) {
       scen <- round_scenario(
         scen, digits = if (is.numeric(arg$round)) arg$round else NULL,
+        tol = arg$round_tol %||% .tiny_value_tol(),
         verbose = arg$verbose)
     }
     # The write step narrates like every other step: a banner naming what it
@@ -475,11 +476,14 @@ get_tmp_dir <- function(scen = NULL, arg = NULL) {
     # label and solve() can resume from it.
     .run_record_start(scen, arg, status = "written", prev = rec_prev)
   }
+  # Did the solve happen in THIS process? `.call_solver()` answers, because it
+  # is where the branch is taken; nothing downstream can tell by looking.
+  in_process <- FALSE
   if (isTRUE(arg[["run"]])) {
     if (record) {
       # finalize the run record on error/interrupt before rethrowing, so a
       # crashed solve never leaves a stale `running` record behind
-      tryCatch(
+      in_process <- tryCatch(
         .call_solver(arg, scen),
         error = function(e) {
           .run_record_finish(scen, arg, status = "failed")
@@ -491,7 +495,7 @@ get_tmp_dir <- function(scen = NULL, arg = NULL) {
         }
       )
     } else {
-      .call_solver(arg, scen)
+      in_process <- .call_solver(arg, scen)
     }
   }
   if (isTRUE(arg$read.solution) && isTRUE(arg[["run"]])) {
@@ -523,15 +527,14 @@ get_tmp_dir <- function(scen = NULL, arg = NULL) {
   # find it gone. Stamping "finished" here would mark a solve complete at the
   # moment it was launched.
   #
-  # The backends that cannot detach are the exception. `mm`, `mmcloud` and
-  # `neos` solve inside this session and never consult `wait` -- .call_solver()
-  # branches before the `system()` call that honours it -- so when this returns
-  # their solve HAS finished and the record must close. A complete output/ is
-  # what separates the two cases, the same test .run_busy_guard() uses to
-  # decide a detached run is collectable.
-  solve_done <- isTRUE(arg$wait) ||
-    (!is_empty(arg$run.dir) && .run_output_complete(arg$run.dir))
-  if (record && solve_done) {
+  # The exception is a backend that solved in this session anyway -- `mm` or
+  # `mmcloud` with no command to launch, `neos` with `wait = TRUE` -- which has
+  # finished by the time we are here, so its record must close. Only
+  # `.call_solver()` can tell the two apart, and it says so: a COMPLETE
+  # `output/` cannot, because a solver that finishes faster than this function
+  # reaches the test (glpsol on a unit model takes ~0.03s) then looks like the
+  # exception and gets its detached record stamped from the wrong process.
+  if (record && isTRUE(in_process)) {
     status <- if (!isTRUE(arg$read.solution)) {
       "finished" # solver ran; solution not read, so optimality is unknown
     } else if (isTRUE(scen@status$optimal)) {
@@ -548,7 +551,7 @@ get_tmp_dir <- function(scen = NULL, arg = NULL) {
 .call_solver <- function(arg, scen) {
   HOMEDIR <- getwd()
   if (!arg[["run"]]) {
-    return()
+    return(invisible(FALSE))
   }
   # The solver's own output follows, so this stage takes the two-line form: a
   # stage rewritten in place would be overwritten by the solver's first line.
@@ -572,7 +575,7 @@ get_tmp_dir <- function(scen = NULL, arg = NULL) {
     rs <- .neos_call_solver(arg, scen)
     if (rs != 0) stop(paste("NEOS solve error code", rs))
     .step_done(arg$verbose)
-    return(invisible())
+    return(invisible(TRUE))
   }
 
   # Matrix backend: the model is solved through an MPS file -- written by
@@ -590,7 +593,7 @@ get_tmp_dir <- function(scen = NULL, arg = NULL) {
     rs <- .solve_matrix(arg, scen)
     if (rs != 0) stop(paste("Matrix solve error code", rs))
     .step_done(arg$verbose)
-    return(invisible())
+    return(invisible(TRUE))
   }
 
   # Restore the working directory on EVERY exit path, not just the two handlers
@@ -639,6 +642,9 @@ get_tmp_dir <- function(scen = NULL, arg = NULL) {
   )
   if (rs != 0) stop(paste("Solution error code", rs))
   .step_done(arg$verbose)
+  # The generic launch waited iff it was asked to; `wait = FALSE` returned as
+  # soon as the process started and the solve is still someone else's.
+  invisible(isTRUE(arg$wait))
 }
 
 # Submit a written GAMS scenario to NEOS and stage the results for read_solution.
@@ -988,6 +994,16 @@ get_tmp_dir <- function(scen = NULL, arg = NULL) {
 #'   `TRUE` when it sets none. It is independent of `wait`: on Windows a
 #'   detached solver's console is how the run is watched, so `wait = FALSE,
 #'   invisible = FALSE` is the combination that shows its progress.
+#' @param round clean the values on the way out: `FALSE` (default) writes them
+#'   as they are, `TRUE` snaps every value whose magnitude is below
+#'   `round_tol` to exactly `0`, and a number additionally rounds to that many
+#'   digits. It runs on the scenario the writers are about to read, so a model
+#'   already built -- or stored on disk, which [round_scenario()] declines --
+#'   is cleaned without rebuilding it. Off by default because it changes
+#'   values; `validate_scenario_parameters()` reports a tiny value rather than
+#'   editing it.
+#' @param round_tol the magnitude below which `round` snaps a value to zero;
+#'   `NULL` takes `getOption("energyRt.tiny_value_tol")`, 1e-12.
 #' @param tmp.dir,tmp.del deprecated aliases of `solver.dir` / `transient`.
 #' @param force logical, re-solve a scenario already solved to optimal; and
 #'   claim a run whose `running` record this session cannot verify -- a
@@ -1128,7 +1144,8 @@ solve_model <- function(object, name = NULL, solver = NULL,
 #' @export
 solve_scenario <- function(object, name = object@name, solver = NULL, solver.dir = NULL,
                        transient = FALSE, force = FALSE, kvl = NULL,
-                       variant = NULL, wait = TRUE, invisible = NULL, ...,
+                       variant = NULL, wait = TRUE, invisible = NULL,
+                       round = FALSE, round_tol = NULL, ...,
                        tmp.dir = NULL, tmp.del = NULL) {
   if (!is.null(variant)) {
     # own-problem variant: the interpolated problem in `object` belongs to this
@@ -1201,6 +1218,8 @@ solve_scenario <- function(object, name = object@name, solver = NULL, solver.dir
   if (!is.null(solver)) arg[["solver"]] <- solver
   if (!is.null(solver.dir)) arg$solver.dir <- solver.dir
   arg$transient <- transient
+  arg$round <- round
+  arg$round_tol <- round_tol
   arg$wait <- wait
   # `NULL` leaves the chain in `.executeScenario()` intact: this argument, then
   # the preset's own `$invisible`, then TRUE. Declared rather than left to

@@ -4,7 +4,14 @@
 \alias{write_model}
 \title{Write a scenario's model and data files for a solver}
 \usage{
-write_model(object, solver.dir = NULL, solver = NULL, ...)
+write_model(
+  object,
+  solver.dir = NULL,
+  solver = NULL,
+  round = FALSE,
+  round_tol = NULL,
+  ...
+)
 }
 \arguments{
 \item{object}{scenario object, must be interpolated}
@@ -14,6 +21,18 @@ write_model(object, solver.dir = NULL, solver = NULL, ...)
 (\code{tmp.dir} is the deprecated alias).}
 
 \item{solver}{list of character with solver specification.}
+
+\item{round}{clean the values on the way out: \code{FALSE} (default) writes them
+as they are, \code{TRUE} snaps every value whose magnitude is below
+\code{round_tol} to exactly \code{0}, and a number additionally rounds to that many
+digits. It runs on the scenario the writers are about to read, so a model
+already built -- or stored on disk, which \code{\link[=round_scenario]{round_scenario()}} declines --
+is cleaned without rebuilding it. Off by default because it changes
+values; \code{validate_scenario_parameters()} reports a tiny value rather than
+editing it.}
+
+\item{round_tol}{the magnitude below which \code{round} snaps a value to zero;
+\code{NULL} takes \code{getOption("energyRt.tiny_value_tol")}, 1e-12.}
 
 \item{...}{additional solver parameters}
 }

@@ -87,6 +87,75 @@ test_that("nothing writes 1e-20, and the zero row is explicit", {
   expect_true(any(grepl("2020", blk, fixed = TRUE)))
 })
 
+test_that("an NA in a written value is refused, and Inf still drops out", {
+  skip_if_no_fixtures()
+  skip_if_no_solver()
+  mod <- cz_mod()
+  s <- cz_interp(mod, cz_cns(mod, c(0, 5), "NAZ"), "cznaz")
+  path <- file.path(tempdir(), "cz-na")
+
+  # The index side of a written row came from `filter(d, fl)` and the value
+  # side from `d[["value"]][fl]`, which disagree about NA: filter() drops the
+  # row, `[fl]` keeps an NA element. The value vector was longer, paste()
+  # recycled the index, and every pair after the first NA named the wrong
+  # tuple -- measured on a 3-row pTimesliceShare: `[WIN] NA` plus a second
+  # `[ANNUAL]` carrying WIN's value. GMPL has no NA, so it is refused.
+  sna <- s
+  d <- as.data.frame(get_data_slot(sna@modInp@parameters[["pTimesliceShare"]]))
+  skip_if(nrow(d) < 2 || !"value" %in% names(d), "fixture has no share table")
+  d$value[1] <- NA_real_
+  sna@modInp@parameters[["pTimesliceShare"]]@data <- data.table::as.data.table(d)
+  unlink(path, recursive = TRUE)
+  expect_error(
+    suppressWarnings(suppressMessages(
+      write_model(sna, solver.dir = path, solver = solver_options$glpk,
+                  verbose = FALSE))),
+    "NA value")
+
+  # `Inf` is the other half of the same filter and must keep its meaning: "no
+  # bound" is omitted so GMPL's own `default` supplies it.
+  unlink(path, recursive = TRUE)
+  s2 <- suppressWarnings(suppressMessages(
+    write_model(s, solver.dir = path, solver = solver_options$glpk,
+                verbose = FALSE)))
+  dat <- readLines(file.path(path, "energyRt.dat"), warn = FALSE)
+  expect_false(any(grepl("\bNA\b", dat)))
+  expect_true(any(grepl("^param ", dat)))
+})
+
+test_that("write_model(round = ) cleans the values the writers read", {
+  skip_if_no_fixtures()
+  skip_if_no_solver()
+  mod <- cz_mod()
+  s <- cz_interp(mod, cz_cns(mod, c(0, 5), "RZ"), "czrz")
+
+  # plant a value too small to be meant, as the retired placeholder did
+  d <- as.data.frame(get_data_slot(s@modInp@parameters[["pCnsRhsRZ"]]))
+  d$value[d$value == 0] <- 1e-20
+  s@modInp@parameters[["pCnsRhsRZ"]]@data <- data.table::as.data.table(d)
+
+  # declared arguments, not `...`: `round` and `round_tol` are formals of
+  # write_model() and solve_scenario(), so they are documented and reach
+  # round_scenario() through `.executeScenario()`.
+  expect_true(all(c("round", "round_tol") %in% names(formals(write_model))))
+  expect_true(all(c("round", "round_tol") %in% names(formals(solve_scenario))))
+
+  wr <- function(tag, ...) {
+    path <- file.path(tempdir(), paste0("cz-round-", tag))
+    unlink(path, recursive = TRUE)
+    suppressWarnings(suppressMessages(
+      write_model(s, solver.dir = path, solver = solver_options$glpk,
+                  verbose = FALSE, ...)))
+    readLines(file.path(path, "energyRt.dat"), warn = FALSE)
+  }
+  expect_true(any(grepl("1e-20", wr("off"), fixed = TRUE)))
+  expect_false(any(grepl("1e-20", wr("on", round = TRUE), fixed = TRUE)))
+  # the scenario handed in is not mutated: rounding runs on the copy the
+  # writers read
+  expect_true(any(as.data.frame(
+    get_data_slot(s@modInp@parameters[["pCnsRhsRZ"]]))$value == 1e-20))
+})
+
 test_that("`replace_zerros` still substitutes, warns once, and only on `rhs`", {
   skip_if_no_fixtures()
   .en_deprecate_reset()

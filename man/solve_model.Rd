@@ -27,6 +27,8 @@ solve_scenario(
   variant = NULL,
   wait = TRUE,
   invisible = NULL,
+  round = FALSE,
+  round_tol = NULL,
   ...,
   tmp.dir = NULL,
   tmp.del = NULL
@@ -105,6 +107,18 @@ result later with \code{\link[=read_solution]{read_solution()}} (\code{save = TR
 solving works for the backends that launch a solver process -- GLPK,
 GAMS, Pyomo and JuMP -- and is refused together with \code{read.solution = TRUE}, \code{transient = TRUE} or an external \code{solver.dir}, none of which can
 be honoured once the call returns before the solve does.}
+
+\item{round}{clean the values on the way out: \code{FALSE} (default) writes them
+as they are, \code{TRUE} snaps every value whose magnitude is below
+\code{round_tol} to exactly \code{0}, and a number additionally rounds to that many
+digits. It runs on the scenario the writers are about to read, so a model
+already built -- or stored on disk, which \code{\link[=round_scenario]{round_scenario()}} declines --
+is cleaned without rebuilding it. Off by default because it changes
+values; \code{validate_scenario_parameters()} reports a tiny value rather than
+editing it.}
+
+\item{round_tol}{the magnitude below which \code{round} snaps a value to zero;
+\code{NULL} takes \code{getOption("energyRt.tiny_value_tol")}, 1e-12.}
 
 \item{tmp.dir, tmp.del}{deprecated aliases of \code{solver.dir} / \code{transient}.}
 

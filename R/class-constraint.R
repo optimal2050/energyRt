@@ -416,8 +416,9 @@ newConstraint <- function(
       "interpolation. It substitutes ", format(replace_zerros), " as before, ",
       "which also becomes the written parameter's DEFAULT -- so every row of ",
       "the constraint reads that value rather than 0. Drop the argument."))
-    # `rhs[rhs == 0] <- x` assigned over the WHOLE table: a zero in any other
-    # column was replaced too, the fold's `0` year wildcard among them.
+    # `rhs[rhs == 0] <- x` assigned over the WHOLE table, so a zero in any
+    # other column was replaced too -- a numeric `year` or set code of 0. (Not
+    # the fold's wildcard, which is `NA`; see R/calendar-years.R.)
     if (!is.null(rhs$rhs)) rhs$rhs[!is.na(rhs$rhs) & rhs$rhs == 0] <- replace_zerros
     if (!is.na(defVal) && defVal == 0) defVal <- replace_zerros
   }
@@ -1275,6 +1276,16 @@ addSummand <- function(
     # zeros kept the rows -- at the price of `default 1e-20` in the written
     # model, on every row of the constraint, not just the declared zeros.
     yy <- .interp_numpar(stm@rhs, "rhs", xx, approxim2, all.val = TRUE)
+    # `all.val = TRUE` keeps every declared row, so the zero-collapse route
+    # into `ncol(NULL)` ("argument is of length zero") is closed -- but one
+    # `NULL` return lies OUTSIDE that guard: the milestone-year filter
+    # (R/interpolation-support.R). Name that cause rather than failing on the
+    # next line.
+    if (is.null(yy)) {
+      stop("constraint '", stm@name, "': no right-hand side row survived ",
+           "interpolation. Every year named in `rhs` falls outside the ",
+           "horizon's milestone years.", call. = FALSE)
+    }
     n1 <- colnames(yy)[colnames(yy) != "value"]
     if (ncol(yy) == 1) {
       stopifnot(names(yy) == "value")

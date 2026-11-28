@@ -232,6 +232,34 @@ get_glpk_path <- function() {
 # (`no value for pTechAfcUp[PP,ELC,R1,2025,WIN]`) instead of solving a model
 # with a fabricated bound. Finite defaults are kept: `pTechAfUp default 1` is
 # the capacity limit every undeclared slice reads.
+# The rows of a written table, index and value from ONE table.
+#
+# They used to come from two expressions -- `filter(d, fl)` for the index,
+# `d[["value"]][fl]` for the value -- which disagree about `NA`: `filter()`
+# keeps only TRUE and drops the row, while `[fl]` with an `NA` index yields an
+# `NA` ELEMENT and keeps it. The value vector was then the longer of the two,
+# `paste()` recycled the index, and every pair at or after the first `NA` was
+# written against the wrong tuple. Measured on a three-row `pTimesliceShare`
+# with one `NA`: two rows became three, `WIN` took the `NA`, and a second
+# `[ANNUAL]` appeared carrying WIN's value -- a valid-looking GMPL table
+# describing a different model. One table cannot disagree with itself.
+#
+# An `NA` is REFUSED rather than dropped. Nothing upstream should produce one
+# (`.drop_na_value()` strips them, and the constraint parameters interpolate
+# with `all.val = TRUE`), so one here is an upstream defect, and the GDX writer
+# answers it the same way rather than writing a number GAMS would read as data.
+# `Inf` is a different case and still drops out: "no bound" is omitted so
+# GMPL's own `default` supplies it -- see `.glpk_default_clause()` below.
+.glpk_rows <- function(d, name) {
+  v <- d[["value"]]
+  if (anyNA(v)) {
+    stop("NA value(s) in parameter '", name, "': ", sum(is.na(v)), " of ",
+         nrow(d), " row(s). GMPL has no NA, and a table carrying one pairs ",
+         "values with the wrong tuples.", call. = FALSE)
+  }
+  d[v != Inf, , drop = FALSE]
+}
+
 .glpk_default_clause <- function(dd) {
   if (is.infinite(dd)) "" else paste0(" default ", dd)
 }
@@ -266,14 +294,14 @@ get_glpk_path <- function() {
     } else {
       ret <- paste("param ", obj@name, .glpk_default_clause(obj@defVal),
                    " := ", sep = "")
-      fl <- obj@data[["value"]] != Inf
-      if (any(fl)) {
+      dd <- .glpk_rows(obj@data, obj@name)
+      if (nrow(dd) > 0) {
         ret <- c(
           ret,
           paste("[", apply(
-            select(filter(obj@data, fl), -ncol(obj@data)),
+            select(dd, -ncol(dd)),
             1, function(x) paste(x, collapse = ",")
-            ), "] ", obj@data[["value"]][fl], sep = "")
+            ), "] ", dd[["value"]], sep = "")
           )
       }
       if (ncol(obj@data) == 1) ret <- gsub("[[][ ]*[]]", "", ret)
@@ -289,13 +317,13 @@ get_glpk_path <- function() {
     } else {
       ret <- paste("param ", obj@name, "Lo",
                    .glpk_default_clause(obj@defVal[1]), " := ", sep = "")
-      fl <- gg[["value"]] != Inf
-      if (any(fl)) {
+      dd <- .glpk_rows(gg, paste0(obj@name, " (lo)"))
+      if (nrow(dd) > 0) {
         ret <- c(
           ret, paste("[", apply(
-            select(filter(gg, fl), -last_col()),
+            select(dd, -last_col()),
             1, function(x) paste(x, collapse = ",")
-            ), "] ", gg[["value"]][fl], sep = ""))
+            ), "] ", dd[["value"]], sep = ""))
       }
       if (ncol(gg) == 1) ret <- gsub("[[][ ]*[]]", "", ret)
       ret <- c(ret, ";", "")
@@ -309,13 +337,13 @@ get_glpk_path <- function() {
     } else {
       ret <- c(ret, paste("param ", obj@name, "Up",
                           .glpk_default_clause(obj@defVal[2]), " := ", sep = ""))
-      fl <- gg[["value"]] != Inf
-      if (any(fl)) {
+      dd <- .glpk_rows(gg, paste0(obj@name, " (up)"))
+      if (nrow(dd) > 0) {
         ret <- c(
           ret, paste("[", apply(
-            select(filter(gg, fl), -ncol(gg)),
+            select(dd, -ncol(dd)),
             1, function(x) paste(x, collapse = ",")
-            ), "] ", gg[["value"]][fl], sep = "")
+            ), "] ", dd[["value"]], sep = "")
           )
       }
       if (ncol(gg) == 1) ret <- gsub("[[][ ]*[]]", "", ret)

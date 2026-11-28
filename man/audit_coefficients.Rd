@@ -20,9 +20,12 @@ as wide.}
 }
 \value{
 an object of class \code{coefficient_audit} with \verb{$summary} (matrix
-size and global range), \verb{$families} (one row per equation family),
-\verb{$variables} (one row per variable family), \verb{$decades} (count of
-coefficients per power of ten) and \verb{$source} (the MPS file read).
+size, global range and the count of values below the tiny threshold),
+\verb{$families} (one row per equation family), \verb{$variables} (one row per
+variable family), \verb{$decades} (count of coefficients per power of ten),
+\verb{$rhs} (the right-hand side's count and range, \code{NULL} when the model has
+none), \verb{$entries} (the non-zero triplets, when \code{keep = TRUE}) and
+\verb{$source} (the MPS file read).
 }
 \description{
 Writes the scenario for GLPK (or reads an already written run directory /

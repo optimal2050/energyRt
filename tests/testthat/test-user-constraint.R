@@ -139,9 +139,11 @@ test_that("a single-value rhs is the constraint's value, not dropped", {
   # a one-element list and a one-cell data frame alike
   expect_equal(newConstraint("C3", eq = "<=", term1 = term, rhs = list(rhs = 7))@defVal, 7)
   expect_equal(newConstraint("C4", eq = "<=", term1 = term, rhs = data.frame(rhs = 8))@defVal, 8)
-  # equal defVal: silent; a zero still becomes the zero placeholder
+  # equal defVal: silent, and a zero stays a zero. `expect_equal()` would
+  # pass against the retired 1e-20 placeholder as well -- 1e-20 is inside the
+  # default tolerance of 0 -- so this is identity, which is the claim.
   expect_no_warning(c5 <- newConstraint("C5", eq = "<=", term1 = term, rhs = 0, defVal = 0))
-  expect_equal(c5@defVal, 1e-20)
+  expect_identical(c5@defVal, 0)
   # a table rhs is untouched
   c6 <- newConstraint("C6", eq = "<=", term1 = term, rhs = data.frame(year = 2030L, rhs = 9), defVal = 0)
   expect_equal(c6@rhs$rhs, 9)

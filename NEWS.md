@@ -966,11 +966,17 @@ continue. Upgrading from 0.50 is not a drop-in: see *Breaking changes*.
 
 * A value too small to be meant is reported. `validate_scenario_parameters()` gains a `tiny_value` advisory on every interpolation, and `audit_coefficients()` reads the right-hand side it skipped by design -- which is why a `1e-20` rhs was invisible to it.
 
+* A GMPL table carrying an `NA` paired its values with the wrong tuples; the write is refused naming the parameter.
+
+* `write_model()` and `solve_scenario()` declare `round` and `round_tol` rather than taking them through `...`.
+
 * `round(scenario)` / `round_scenario(digits, tol)` and `write_model(round = )` strip values below a tolerance to exactly zero and optionally round the rest, for a scenario already built.
 
 * The JuMP backend narrates its build: a task block naming the project, scenario, run, solver and log files, a progress bar for the parameters, variables and constraints, the solver's own log, and a closing summary of per-phase time, peak memory and the slowest declarations. It used to print one unconditional line per parameter and equation and nothing else, so a minutes-long build looked like a hung process. Needs `ProgressMeter` (`en_install_julia_pkgs()`).
 
 * A run directory is reported as project / scenario / run on three lines instead of one absolute path that wraps, and the record and log file names are named with it.
+
+* A detached run's record is closed by the process that owns the solve, not by the one that launched it, however fast the solver finishes.
 
 * A detached run whose solver has stopped is no longer reported as running, and one that produced no usable solution reads `failed` rather than `finished`.
 

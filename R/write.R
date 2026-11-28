@@ -22,6 +22,16 @@
 #'   (`NULL`) writes into the run's directory under the scenario
 #'   (`tmp.dir` is the deprecated alias).
 #' @param solver list of character with solver specification.
+#' @param round clean the values on the way out: `FALSE` (default) writes them
+#'   as they are, `TRUE` snaps every value whose magnitude is below
+#'   `round_tol` to exactly `0`, and a number additionally rounds to that many
+#'   digits. It runs on the scenario the writers are about to read, so a model
+#'   already built -- or stored on disk, which [round_scenario()] declines --
+#'   is cleaned without rebuilding it. Off by default because it changes
+#'   values; `validate_scenario_parameters()` reports a tiny value rather than
+#'   editing it.
+#' @param round_tol the magnitude below which `round` snaps a value to zero;
+#'   `NULL` takes `getOption("energyRt.tiny_value_tol")`, 1e-12.
 #' @param ... additional solver parameters
 #' @return The scenario, with `@status$script` set and `@misc$run` naming the
 #'   run that was written.
@@ -53,7 +63,8 @@
 #' scen_BASE <- read_solution(scen_BASE, run = "glpk", save = TRUE)
 #' }
 #' @family solving
-write_model <- function(object, solver.dir = NULL, solver = NULL, ...) {
+write_model <- function(object, solver.dir = NULL, solver = NULL,
+                        round = FALSE, round_tol = NULL, ...) {
   if (!isTRUE(object@status$interpolated)) {
     stop("Scenario must be interpolated before writing the model.")
   }
@@ -77,6 +88,7 @@ write_model <- function(object, solver.dir = NULL, solver = NULL, ...) {
   do.call(.executeScenario,
           c(list(object), dots,
             list(solver.dir = solver.dir, solver = solver,
+                 round = round, round_tol = round_tol,
                  run = FALSE, write = TRUE)))
 }
 

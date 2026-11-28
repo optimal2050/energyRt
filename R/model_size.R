@@ -441,9 +441,12 @@ print.solve_settings_cmp <- function(x, ...) {
 #'   as wide.
 #' @param keep keep the non-zero triplets in `$entries` (row, col, value).
 #' @return an object of class `coefficient_audit` with `$summary` (matrix
-#'   size and global range), `$families` (one row per equation family),
-#'   `$variables` (one row per variable family), `$decades` (count of
-#'   coefficients per power of ten) and `$source` (the MPS file read).
+#'   size, global range and the count of values below the tiny threshold),
+#'   `$families` (one row per equation family), `$variables` (one row per
+#'   variable family), `$decades` (count of coefficients per power of ten),
+#'   `$rhs` (the right-hand side's count and range, `NULL` when the model has
+#'   none), `$entries` (the non-zero triplets, when `keep = TRUE`) and
+#'   `$source` (the MPS file read).
 #' @examples
 #' \dontrun{
 #' scen <- interpolate_model(mod, name = "audit")
