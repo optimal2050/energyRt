@@ -36,7 +36,7 @@ an XML job document string for \code{\link[=neos_submit_job]{neos_submit_job()}}
 \description{
 Convenience wrapper: inline the model + text data of a \emph{written} GAMS scenario
 directory and assemble a job document with an \strong{empty} \verb{<gdx>}. The scenario
-must have been written WITHOUT a gdx (i.e. \code{set_gdxlib_path()} unset), so its
+must have been written WITHOUT a gdx (\code{export_format != "gdx"}), so its
 data lives in text \verb{$include}d \code{.gms} files. This is the "text data" path: no
 gdx encoding and no local GAMS/gdx library needed to submit.
 }

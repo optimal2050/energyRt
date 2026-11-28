@@ -9,6 +9,8 @@
 \alias{plot_trade_network}
 \alias{plot_share_frontier}
 \alias{plot_geoscale}
+\alias{set_gdxlib_path}
+\alias{get_gdxlib_path}
 \title{Deprecated names}
 \usage{
 write_script(object, solver.dir = NULL, solver = NULL, ...)
@@ -32,6 +34,10 @@ plot_geoscale(
   geoscale = NULL,
   ...
 )
+
+set_gdxlib_path(path = NULL)
+
+get_gdxlib_path()
 }
 \arguments{
 \item{object, ...}{Passed to the renamed function.}
@@ -40,6 +46,8 @@ plot_geoscale(
 
 \item{type, geoframe, view, direction, geoscale}{The former \code{plot_geoscale()}
 arguments.}
+
+\item{path}{The former \code{set_gdxlib_path()} argument.}
 }
 \value{
 What the renamed function returns.
@@ -57,5 +65,12 @@ geoscale and has no \code{gg_} successor in energyRt: call
 
 \code{write_script()} is \code{\link[=write_model]{write_model()}}, named after the stage it performs and
 after the \verb{.write_model_*()} backends it dispatches to.
+
+\code{set_gdxlib_path()} / \code{get_gdxlib_path()} are deprecated without a
+successor. GDX input/output goes through the \code{gamstransfer} package, which
+reads and writes in-process, so there is no shared library to locate and
+nothing in energyRt reads the path. The GDX route is chosen by the solver
+spec (\code{export_format} / \code{import_format} = \code{"gdx"}), not by this setting.
+Use \code{\link[=set_gams_path]{set_gams_path()}} to pick between installed GAMS versions.
 }
 \keyword{internal}

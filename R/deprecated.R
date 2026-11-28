@@ -41,10 +41,18 @@
 #' `write_script()` is [write_model()], named after the stage it performs and
 #' after the `.write_model_*()` backends it dispatches to.
 #'
+#' `set_gdxlib_path()` / `get_gdxlib_path()` are deprecated without a
+#' successor. GDX input/output goes through the `gamstransfer` package, which
+#' reads and writes in-process, so there is no shared library to locate and
+#' nothing in energyRt reads the path. The GDX route is chosen by the solver
+#' spec (`export_format` / `import_format` = `"gdx"`), not by this setting.
+#' Use [set_gams_path()] to pick between installed GAMS versions.
+#'
 #' @param object,... Passed to the renamed function.
 #' @param type,geoframe,view,direction,geoscale The former `plot_geoscale()`
 #'   arguments.
 #' @param solver.dir,solver The [write_model()] arguments.
+#' @param path The former `set_gdxlib_path()` argument.
 #' @return What the renamed function returns.
 #' @name energyRt-deprecated
 #' @keywords internal
@@ -108,4 +116,30 @@ plot_geoscale <- function(object, type = c("map", "stack", "icicle"),
     stack = geoscales::gg_geoscale(gs, type = "stack", view = view,
                                    direction = direction, ...),
     map = .gg_membership_map(gs, geoframe = geoframe, ...))
+}
+
+# The `gdxlib_path` option is still read by `get_solver_path("gdxlib")` and
+# still accepted in a config file, so an existing setup loads unchanged -- it
+# is simply never consulted. Forward rather than refuse, so a script that sets
+# it keeps running.
+#' @rdname energyRt-deprecated
+#' @export
+set_gdxlib_path <- function(path = NULL) {
+  .en_gdxlib_deprecated()
+  set_solver_path("gdxlib", path)
+}
+
+#' @rdname energyRt-deprecated
+#' @export
+get_gdxlib_path <- function() {
+  .en_gdxlib_deprecated()
+  get_solver_path("gdxlib")
+}
+
+#' @noRd
+.en_gdxlib_deprecated <- function() {
+  .en_deprecate_once("gdxlib_path", paste0(
+    "`set_gdxlib_path()` / `get_gdxlib_path()` are deprecated and the ",
+    "`gdxlib_path` option is not read: GDX i/o goes through `gamstransfer`, ",
+    "in-process. Use `set_gams_path()` to choose a GAMS version."))
 }

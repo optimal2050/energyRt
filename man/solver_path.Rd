@@ -10,8 +10,8 @@ set_solver_path(backend, path = NULL)
 get_solver_path(backend)
 }
 \arguments{
-\item{backend}{character, one of \code{"gams"}, \code{"gdxlib"}, \code{"glpk"},
-\code{"python"}, \code{"julia"}.}
+\item{backend}{character, one of \code{"gams"}, \code{"glpk"}, \code{"python"} or
+\code{"julia"}. \code{"gdxlib"} is accepted and deprecated: nothing reads it.}
 
 \item{path}{character, path to the directory containing the executable or
 library, or \code{NULL} to clear it. The directory must exist.}

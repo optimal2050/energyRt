@@ -46,11 +46,14 @@ options::define_option(
   default = NULL
 )
 
+# Deprecated and read by nothing: `gamstransfer` does GDX i/o in-process, so
+# there is no library to locate. Kept so an existing config file carrying
+# `gdxlib_path:` still loads, and removed before 1.0.
 options::define_option(
   "gdxlib_path",
   desc = paste(
-    "Path to the GAMS Data Exchange (GDX) library, used to read and write",
-    "`*.gdx` files. If unset, `gams_path` is used instead."
+    "Deprecated and not read. GDX input/output goes through the",
+    "`gamstransfer` package, in-process, so no library path is needed."
   ),
   default = NULL
 )
@@ -644,8 +647,8 @@ get_option <- function(name, default = NULL) {
 #' let the OS resolve it on `PATH`. Set a path only to override that, for
 #' instance to pick between several installed GAMS versions.
 #'
-#' @param backend character, one of `"gams"`, `"gdxlib"`, `"glpk"`,
-#'   `"python"`, `"julia"`.
+#' @param backend character, one of `"gams"`, `"glpk"`, `"python"` or
+#'   `"julia"`. `"gdxlib"` is accepted and deprecated: nothing reads it.
 #' @param path character, path to the directory containing the executable or
 #'   library, or `NULL` to clear it. The directory must exist.
 #'

@@ -140,9 +140,10 @@ test_that("an R option beats an environment variable beats the default", {
 
 test_that("set_solver_path() and the per-backend wrappers agree", {
   dir <- normalizePath(tempdir(), winslash = "/")
+  # `gdxlib` is deprecated and tested on its own below, where the warning is
+  # the point.
   pairs <- list(
     gams   = list(set_gams_path,   get_gams_path),
-    gdxlib = list(set_gdxlib_path, get_gdxlib_path),
     glpk   = list(set_glpk_path,   get_glpk_path),
     python = list(set_python_path, get_python_path),
     julia  = list(set_julia_path,  get_julia_path)
@@ -160,6 +161,20 @@ test_that("set_solver_path() and the per-backend wrappers agree", {
                        info = backend)
       pairs[[backend]][[1]](NULL)
     }
+  })
+})
+
+test_that("the gdxlib accessors warn once and still round-trip", {
+  dir <- normalizePath(tempdir(), winslash = "/")
+  with_clean_options({
+    .en_deprecate_reset()
+    expect_warning(set_gdxlib_path(dir), "not read")
+    # Once per session, so the second call is silent -- and the value is still
+    # stored and readable, so a script that sets it keeps working.
+    expect_silent(set_gdxlib_path(dir))
+    expect_identical(get_gdxlib_path(), get_solver_path("gdxlib"))
+    set_solver_path("gdxlib", NULL)
+    .en_deprecate_reset()
   })
 })
 

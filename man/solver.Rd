@@ -4,23 +4,17 @@
 \name{set_gams_path}
 \alias{set_gams_path}
 \alias{get_gams_path}
-\alias{set_gdxlib_path}
-\alias{get_gdxlib_path}
 \alias{set_glpk_path}
 \alias{get_glpk_path}
 \alias{set_julia_path}
 \alias{get_julia_path}
 \alias{set_python_path}
 \alias{get_python_path}
-\title{Set GAMS and GDX library directory}
+\title{Set the GAMS directory}
 \usage{
 set_gams_path(path = NULL)
 
 get_gams_path()
-
-set_gdxlib_path(path = NULL)
-
-get_gdxlib_path()
 
 set_glpk_path(path = NULL)
 
@@ -42,10 +36,6 @@ Sets path to GAMS library in R-options
 
 The current path to GAMS library, set in R-options
 
-Sets path to GDX library in R-options
-
-The current path to GDX library, set in R-options
-
 sets the path to the GLPK library in R options and returns NULL.
 
 returns the path to the GLPK library.
@@ -59,8 +49,10 @@ Writes or reads the path to python installation or environment
 to/from \code{energyRt} options.
 }
 \description{
-This (optional) function sets path to GAMS directory to R-options. It might be useful if for the cases when several different version (and licenses) of GAMS installed, to easily switch between them. It is also possible to set different path for GAMS and GAMS Data Exchange (GDX) libraries.
-If GDX path is not set, the GAMS path will be used. If GAMS path is not set, the default system GAMS-path (OS environment variables) instead.
+This (optional) function sets path to GAMS directory to R-options. It might be useful if for the cases when several different version (and licenses) of GAMS installed, to easily switch between them.
+If GAMS path is not set, the default system GAMS-path (OS environment variables) is used instead.
+GDX input/output needs no path of its own: it goes through the \code{gamstransfer}
+package, in-process.
 }
 \details{
 By default energyRt uses the GLPK binary bundled by the glpsol R
@@ -74,8 +66,6 @@ standalone GLPK installation, which then takes precedence over auto-detection.
 # set_gams_path("C:/GAMS/win64/32.2/")
 
 # get_gams_path()
-# set_gdxlib("C:/GAMS/35")
-# get_gdxlib()
 \dontrun{
 set_glpk_path("/usr/local/bin/glpk") # Linux & Mac
 set_glpk_path("C:/Program Files/glpk/bin") # Windows

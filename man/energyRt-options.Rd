@@ -27,7 +27,7 @@ Path to the GAMS installation directory. Prefixed to the \code{gams} command whe
 }}
 
 \item{gdxlib_path}{\describe{
-Path to the GAMS Data Exchange (GDX) library, used to read and write \verb{*.gdx} files. If unset, \code{gams_path} is used instead.\item{default: }{\preformatted{NULL}}
+Deprecated and not read. GDX input/output goes through the \code{gamstransfer} package, in-process, so no library path is needed.\item{default: }{\preformatted{NULL}}
 \item{option: }{energyRt.gdxlib_path}
 \item{envvar: }{ENERGYRT_GDXLIB_PATH (evaluated if possible, raw string otherwise)}
 }}

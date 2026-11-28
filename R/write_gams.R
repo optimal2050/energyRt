@@ -1,10 +1,12 @@
-#' Set GAMS and GDX library directory
+#' Set the GAMS directory
 #'
 #' @description
-#' This (optional) function sets path to GAMS directory to R-options. It might be useful if for the cases when several different version (and licenses) of GAMS installed, to easily switch between them. It is also possible to set different path for GAMS and GAMS Data Exchange (GDX) libraries.
-#' If GDX path is not set, the GAMS path will be used. If GAMS path is not set, the default system GAMS-path (OS environment variables) instead.
+#' This (optional) function sets path to GAMS directory to R-options. It might be useful if for the cases when several different version (and licenses) of GAMS installed, to easily switch between them.
+#' If GAMS path is not set, the default system GAMS-path (OS environment variables) is used instead.
+#' GDX input/output needs no path of its own: it goes through the `gamstransfer`
+#' package, in-process.
 #'
-#' @param path character, path to installed GAMS distribution to use to solve models and/or with GDX library to use in reading and writing gdx-files.
+#' @param path character, path to the installed GAMS distribution to use to solve models.
 #' @return
 #' Sets path to GAMS library in R-options
 #' @rdname solver
@@ -26,30 +28,6 @@ set_gams_path <- function(path = NULL) {
 #' # get_gams_path()
 get_gams_path <- function() {
   get_solver_path("gams")
-}
-
-#' @return
-#'  Sets path to GDX library in R-options
-#' @export
-#'
-#' @rdname solver
-#' @family GAMS GDX solver
-#'
-#' @examples
-#' # set_gdxlib("C:/GAMS/35")
-set_gdxlib_path <- function(path = NULL) {
-  set_solver_path("gdxlib", path)
-}
-
-#' @rdname solver
-#' @family GAMS GDX solver
-#' @return
-#' The current path to GDX library, set in R-options
-#' @export
-#' @examples
-#' # get_gdxlib()
-get_gdxlib_path <- function() {
-  get_solver_path("gdxlib")
 }
 
 # Load the GDX shared library, once per session.

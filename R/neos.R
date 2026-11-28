@@ -274,8 +274,8 @@ neos_build_gams_xml <- function(model, email, options = "", parameters = "",
 
 # --- Text-data (no-GDX) GAMS jobs --------------------------------------------
 # NEOS runs a GAMS job from a single uploaded <model> plus an OPTIONAL input GDX.
-# energyRt's GAMS writer, when NOT using a gdx (the default when set_gdxlib_path()
-# is unset, i.e. export_format != "gdx"), emits the data as plain-text
+# energyRt's GAMS writer, when NOT using a gdx (the default, i.e.
+# solver$export_format != "gdx"), emits the data as plain-text
 # `$include`d .gms files. Inlining those includes yields ONE self-contained .gms
 # that carries model AND data as text -- so a job can be submitted with an EMPTY
 # <gdx> and WITHOUT a local GAMS / gdx library. Text is bulkier than a gdx, so
@@ -360,7 +360,7 @@ neos_gams_inline <- function(main, base_dir = dirname(main), flatten = TRUE) {
 #' @description
 #' Convenience wrapper: inline the model + text data of a *written* GAMS scenario
 #' directory and assemble a job document with an **empty** `<gdx>`. The scenario
-#' must have been written WITHOUT a gdx (i.e. `set_gdxlib_path()` unset), so its
+#' must have been written WITHOUT a gdx (`export_format != "gdx"`), so its
 #' data lives in text `$include`d `.gms` files. This is the "text data" path: no
 #' gdx encoding and no local GAMS/gdx library needed to submit.
 #'

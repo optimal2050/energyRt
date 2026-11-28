@@ -781,6 +781,8 @@ continue. Upgrading from 0.50 is not a drop-in: see *Breaking changes*.
 
 * **A logical `run` is deprecated.** `run` is the run's label; use `write_model()` to write without solving.
 
+* **`set_gdxlib_path()` / `get_gdxlib_path()` are deprecated** and the `gdxlib_path` option is not read: GDX i/o goes through `gamstransfer`, in-process, so there is no library to locate. Use `set_gams_path()`.
+
 * **`solve(object, "NAME")` uses the name** instead of discarding it.
 
 * **Writing into a scenario whose outputs are sealed is refused.** A write adds a run, so an outputs seal stops it; an inputs-only seal still allows it.
