@@ -27,6 +27,7 @@ solve_scenario(
   variant = NULL,
   wait = TRUE,
   invisible = NULL,
+  log = NULL,
   round = FALSE,
   round_tol = NULL,
   ...,
@@ -107,6 +108,13 @@ result later with \code{\link[=read_solution]{read_solution()}} (\code{save = TR
 solving works for the backends that launch a solver process -- GLPK,
 GAMS, Pyomo and JuMP -- and is refused together with \code{read.solution = TRUE}, \code{transient = TRUE} or an external \code{solver.dir}, none of which can
 be honoured once the call returns before the solve does.}
+
+\item{log}{where the solver's own log is kept, beside the run record:
+\code{TRUE} (the default) writes \code{solver.log}, a string names the file instead,
+and \code{FALSE} asks the backend not to log. \code{NULL} takes the solver preset's
+own \verb{$log} and \code{TRUE} when it sets none. The solver is asked to log
+natively rather than having its console redirected, so the log and a
+visible console are not alternatives.}
 
 \item{round}{clean the values on the way out: \code{FALSE} (default) writes them
 as they are, \code{TRUE} snaps every value whose magnitude is below

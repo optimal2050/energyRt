@@ -27,6 +27,10 @@ continue. Upgrading from 0.50 is not a drop-in: see *Breaking changes*.
 
 ## New features
 
+* Every backend leaves `<run>/solver.log`. GLPK, GAMS, Pyomo, JuMP and the matrix route are each asked to log natively, and `log = ` names the file or turns it off; glpsol's log moves up from `output/`.
+
+* `recast_object(as = "split")` inverts the cluster relabel, each cluster going back to the member it was, and `as = "objects"` mints one object per former member. A derived cluster is refused rather than divided.
+
 * **The matrix backends solve in a process of their own.** The write phase leaves `solve.yml` and a `solve.R` driver beside `model.mps`, so `solve_scenario(wait = FALSE)` returns once the matrix is written and the solve no longer sits on the build's heap. `mm_run(dir)` is that driver as a function, and solves a staged model by hand; mmcloud keeps the in-process route.
 
 * **A NEOS solve detaches too.** `solve_scenario(wait = FALSE)` returns once the job is launched, and a driver beside the model collects the result; `invisible = TRUE` keeps it quiet.
@@ -963,6 +967,10 @@ continue. Upgrading from 0.50 is not a drop-in: see *Breaking changes*.
   profiles are built for; `"m12_h24"` and `"topia_seasons"` are removed.
 
 ## Bug fixes
+
+* `getObjects(class = )` and `getNames(class = )` take a vector of classes. A vector reached a comparison that recycles against the object list, so the call returned an arbitrary subset and said nothing.
+
+* A visible solver opens one console window on Windows, not two. `system()` already runs its argument through `cmd.exe`, so the `cmd /k` prefix added a second shell that outlived the solve.
 
 * A zero right-hand side reaches the solver as `0`. A constraint's own parameters now interpolate with every row explicit, so `newConstraint(replace_zerros = )` is no longer needed and is deprecated: it substituted `1e-20` for each zero *and* for a zero `defVal`, which became the written parameter's default, so every row of the constraint read `1e-20` rather than `0`. An all-zero `rhs` table also used to stop the build with "argument is of length zero"; it interpolates.
 

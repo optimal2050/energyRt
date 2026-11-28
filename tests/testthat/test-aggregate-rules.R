@@ -270,15 +270,63 @@ test_that("relabelling refuses to compose with clusters already declared", {
     "already declares clusters")
 })
 
-test_that("the routes that are not built say so plainly", {
+test_that("relabelling to objects mints one per former member", {
   skip_if_no_geoscales()
-  wth <- newWeather("W", timeframe = "SEASON",
-                    weather = data.frame(region = "R1", timeslice = "WIN",
-                                         wval = 1))
+  wth <- newWeather(
+    "WSOL", timeframe = "SEASON", region = c("R1", "R2"),
+    weather = data.frame(region = rep(c("R1", "R2"), each = 2),
+                         timeslice = c("WIN", "SUM"),
+                         wval = rep(c(0.2, 0.8), each = 2)))
+  out <- energyRt:::recast_object(wth, scale = ar_geoscale(), target = "grp",
+                                  as = "objects")
+  expect_named(out, c("WSOL_R1", "WSOL_R2"))
+  # the same partition `as = "clusters"` makes, carried by the name instead of
+  # a cluster column: each object is at the coarse frame with its own profile
+  expect_equal(unique(out$WSOL_R1@weather$region), "G1")
+  expect_equal(unique(out$WSOL_R1@weather$wval), 0.2)
+  expect_equal(unique(out$WSOL_R2@weather$wval), 0.8)
+  expect_true(all(is.na(out$WSOL_R1@weather$cluster)))
+  expect_equal(nrow(out$WSOL_R1@cluster), 0L)
+})
+
+test_that("`split` inverts the relabel, and refuses a derived cluster", {
+  skip_if_no_geoscales()
+  wth <- newWeather(
+    "WSOL", timeframe = "SEASON", region = c("R1", "R2"),
+    weather = data.frame(region = rep(c("R1", "R2"), each = 2),
+                         timeslice = c("WIN", "SUM"),
+                         wval = rep(c(0.2, 0.8), each = 2)))
+  up <- energyRt:::recast_object(wth, scale = ar_geoscale(), target = "grp",
+                                 as = "clusters")
+  back <- energyRt:::recast_object(up, scale = ar_geoscale(), target = "region",
+                                   as = "split")
+  # value for value, the profiles are the ones declared
+  expect_equal(sort(unique(back@weather$region)), c("R1", "R2"))
+  expect_true(all(is.na(back@weather$cluster)))
+  expect_equal(back@weather$wval[back@weather$region == "R1"], c(0.2, 0.2))
+  expect_equal(back@weather$wval[back@weather$region == "R2"], c(0.8, 0.8))
+  expect_equal(sort(back@region), c("R1", "R2"))
+  expect_equal(nrow(back@cluster), 0L)
+
+  # a cluster that is not a member cannot be split: one value would have to be
+  # divided between the members it stands for
+  der <- up
+  der@weather$cluster <- "HI"
+  der@cluster$cluster <- c("HI", "HI")
   expect_error(
-    energyRt:::recast_object(wth, scale = ar_geoscale(), target = "grp",
-                             as = "objects"),
-    "not built yet")
+    energyRt:::recast_object(der, scale = ar_geoscale(), target = "region",
+                             as = "split"),
+    "not members of")
+})
+
+test_that("a constraint has no cluster routes", {
+  skip_if_no_geoscales()
+  cns <- newConstraint("C", eq = "<=", for.each = list(region = c("R1", "R2")),
+                       rhs = 1)
+  expect_error(
+    energyRt:::recast_object(cns, scale = ar_geoscale(), target = "grp",
+                             as = "split"),
+    "declares no clusters")
 })
 
 test_that("the whole variant closure composes the same labels", {

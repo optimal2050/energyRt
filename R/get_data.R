@@ -1774,15 +1774,23 @@ revalueSets <- function(x, newValues = NULL) {
   if (any(class(obj) == "repository")) {
     obj <- add(new("model"), obj)
   }
-  if (is.null(cls)) {
+  # Several classes at once go one class per pass, `NULL` meaning every class
+  # the object carries. The single-class branch below compares with `== cls` and
+  # calls `new(cls)` / `getSlots(cls)`, so a vector there recycles against the
+  # object list and returns an arbitrary subset -- measured on `tm_core`,
+  # `class = c("technology", "storage")` returned one of the three objects, with
+  # no warning. `character(0)` selects nothing, which is not what `NULL` means.
+  if (is.null(cls) || length(cls) != 1L) {
     lst <- list()
-    cls <- unique(c(
-      lapply(
-        obj@data,
-        function(xx) unique(sapply(xx@data, class))
-      ),
-      recursive = TRUE
-    ))
+    if (is.null(cls)) {
+      cls <- unique(c(
+        lapply(
+          obj@data,
+          function(xx) unique(sapply(xx@data, class))
+        ),
+        recursive = TRUE
+      ))
+    }
     for (cl in cls) {
       ll <- .getNames(obj, cl,
         regex = regex, ignore.case = ignore.case, fixed = fixed,

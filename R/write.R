@@ -32,6 +32,11 @@
 #'   editing it.
 #' @param round_tol the magnitude below which `round` snaps a value to zero;
 #'   `NULL` takes `getOption("energyRt.tiny_value_tol")`, 1e-12.
+#' @param log where the solver's own log is kept when the run is solved:
+#'   `TRUE` (the default) names `solver.log` beside the run record, a string
+#'   names the file instead, `FALSE` asks the backend not to log. The write
+#'   stage is where it lands, because every backend but the matrix one is told
+#'   to log on its command line or in its generated script.
 #' @param ... additional solver parameters
 #' @return The scenario, with `@status$script` set and `@misc$run` naming the
 #'   run that was written.
@@ -64,7 +69,7 @@
 #' }
 #' @family solving
 write_model <- function(object, solver.dir = NULL, solver = NULL,
-                        round = FALSE, round_tol = NULL, ...) {
+                        round = FALSE, round_tol = NULL, log = NULL, ...) {
   if (!isTRUE(object@status$interpolated)) {
     stop("Scenario must be interpolated before writing the model.")
   }
@@ -89,7 +94,8 @@ write_model <- function(object, solver.dir = NULL, solver = NULL,
           c(list(object), dots,
             list(solver.dir = solver.dir, solver = solver,
                  round = round, round_tol = round_tol,
-                 run = FALSE, write = TRUE)))
+                 run = FALSE, write = TRUE),
+            if (!is.null(log)) list(log = log)))
 }
 
 #' Write a scenario's model, or anything else

@@ -4,6 +4,8 @@
 
 verbose = True
 verbose2 = True
+# The solver's own log file, filled in by the writer: "" means do not log.
+log_file = ""
 import datetime, sys
 
 
@@ -4866,7 +4868,16 @@ except SystemExit as _exc:
     os._exit(_exc.code if isinstance(_exc.code, int) else 0)
 flog.write('"solver",,"' + str(datetime.datetime.now().strftime("%H:%M:%S")) + '"\n')
 say("solving... ")
-slv = opt.solve(model, tee=True)
+if log_file:
+    try:
+        slv = opt.solve(model, tee=True, logfile=log_file)
+    except (TypeError, ValueError):
+        # Some interfaces (the appsi_* family) take their own options instead
+        # of `logfile=`; the solve is worth more than the log.
+        say("  (this solver takes no logfile= argument; not logging)")
+        slv = opt.solve(model, tee=True)
+else:
+    slv = opt.solve(model, tee=True)
 say(
     "done "
     + str(datetime.datetime.now().strftime("%H:%M:%S"))

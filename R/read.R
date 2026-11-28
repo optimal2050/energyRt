@@ -95,9 +95,11 @@
 #     status" and a "no primal solution" row; Pyomo and GAMS write a numeric
 #     "solution status". GLPK cannot: MathProg aborts on a failed `solve`, so no
 #     post-solve statement ever runs.
-#   * `output/solver.log` -- glpsol's own terminal copy (see `.glpsol_cmdline()`).
-#     Its verdict lines are the only evidence GLPK leaves, and it exits 0 either
-#     way, so the exit code cannot be used.
+#   * `solver.log` -- the solver's own log, which every backend is now asked to
+#     write beside the run record (`log =`, see `.solver_log_name()`); glpsol
+#     wrote it one level down in `output/`, so both places are read. Its verdict
+#     lines are the only evidence GLPK leaves, and it exits 0 either way, so the
+#     exit code cannot be used.
 #
 # Returns a one-line verdict, or NULL when nothing definite was found.
 #' @noRd
@@ -143,9 +145,13 @@
     }
   }
 
-  sl <- file.path(odir, "solver.log")
-  if (file.exists(sl)) {
-    txt <- tryCatch(readLines(sl, warn = FALSE), error = function(e) character())
+  # `<run>/solver.log` is where every backend writes now; `output/solver.log`
+  # is where glpsol used to, so a run already on disk still parses.
+  sl <- c(file.path(solver.dir, "solver.log"), file.path(odir, "solver.log"))
+  sl <- sl[file.exists(sl)]
+  if (length(sl)) {
+    txt <- tryCatch(unlist(lapply(sl, readLines, warn = FALSE)),
+                    error = function(e) character())
     pat <- c("NO PRIMAL FEASIBLE SOLUTION" = "the model is INFEASIBLE",
              "UNBOUNDED SOLUTION"          = "the model is UNBOUNDED",
              "NO DUAL FEASIBLE SOLUTION"   = "the model has no dual feasible solution")

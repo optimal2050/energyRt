@@ -343,12 +343,21 @@ get_gams_path <- function() {
     scen <- .neos_write_driver(scen, arg)
   } else if (is.null(scen@settings@solver$cmdline) ||
              scen@settings@solver$cmdline == "") {
+    # `lo=4` logs to the file named by `lf` AND keeps the console, so the log
+    # does not cost the progress a visible run shows. Measured 2026-11-28
+    # against GAMS 54: both parameters are accepted and the file is written
+    # (the solve itself then failed on this machine's expired licence, which is
+    # a later stage than parameter parsing). The listing file stays as it is --
+    # `.solver_verdict()` reads `energyRt.lst` for the verdict.
+    .lg <- .solver_log_name(arg)
+    .gcmd <- paste0("gams energyRt.gms",
+                    if (!is.null(.lg)) paste0(" lo=4 lf=", .lg) else "")
     fpath <- get_gams_path()
     if (is.null(fpath)) {
-      scen@settings@solver$cmdline <- "gams energyRt.gms"
+      scen@settings@solver$cmdline <- .gcmd
     } else {
       scen@settings@solver$cmdline <-
-        fp(fpath, "gams energyRt.gms") |>
+        fp(fpath, .gcmd) |>
         str_replace_all("//", "/")
     }
   }

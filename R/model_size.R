@@ -593,7 +593,8 @@ print.coefficient_audit <- function(x, n = 12L, ...) {
   }
   out <- file.path(dir, file)
   if (file.exists(out)) unlink(out)
-  cmd <- .glpsol_cmdline(args = paste0("-m energyRt.mod -d energyRt.dat ",
+  cmd <- .glpsol_cmdline(log = NULL,
+                         args = paste0("-m energyRt.mod -d energyRt.dat ",
                                        "--check --wfreemps ", file))
   old <- setwd(dir)
   on.exit(setwd(old), add = TRUE)

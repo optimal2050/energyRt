@@ -184,7 +184,7 @@ NULL
     "show.output.on.console", "open.folder",
     # write-stage arguments: without them here, `solve_model(round = )` is
     # routed to `interpolate_model()`, which has no such argument
-    "round", "round_tol")
+    "round", "round_tol", "log")
 }
 
 

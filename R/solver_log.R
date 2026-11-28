@@ -51,10 +51,37 @@ with_solver_log <- function(opts, file = "highs.log") {
   if (length(file) != 1L || !nzchar(file)) {
     stop("`file` must be a single non-empty name", call. = FALSE)
   }
-  line <- sprintf(
-    '\n# progress log (added by with_solver_log)\nset_optimizer_attribute(model, "log_file", "%s")\n',
-    gsub("\\\\", "/", file))
-  opts$inc3 <- paste0(paste(opts$inc3, collapse = "\n"), line)
+  opts$inc3 <- paste0(paste(opts$inc3, collapse = "\n"),
+                      .jump_log_line(file))
   opts$name <- paste0(opts$name, "+log")
   opts
+}
+
+# The run-local name of the solver's own log, or NULL when logging is off.
+#
+# `TRUE` (the default) is `solver.log`, beside `run.yml` and `solver.csv` --
+# which is where the matrix route already writes it, and the one place
+# `.solver_verdict()` has to look. A string names the file instead. The name is
+# relative to the run directory, which is the working directory while the
+# solver runs, so the same string serves a command-line flag and a generated
+# script.
+#' @noRd
+.solver_log_name <- function(arg) {
+  lg <- if (is.list(arg)) arg$log else arg
+  if (is_empty(lg) || isTRUE(lg)) return("solver.log")
+  if (isFALSE(lg)) return(NULL)
+  if (is.character(lg) && length(lg) == 1L && nzchar(lg)) return(lg)
+  NULL
+}
+
+# The JuMP attribute that makes the solver write its own log. `inc3` is the
+# optimizer-attribute block the generated script includes, so this is the one
+# place a JuMP solve can be told to log -- the default write path appends it
+# (R/write_jump.R) and `with_solver_log()` appends it to a preset by hand.
+# Backslashes become `/` because the string is pasted into Julia source, where
+# a backslash escapes.
+#' @noRd
+.jump_log_line <- function(file) {
+  sprintf('\n# progress log\nset_optimizer_attribute(model, "log_file", "%s")\n',
+          chartr("\\", "/", file))
 }

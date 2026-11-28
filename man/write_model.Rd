@@ -10,6 +10,7 @@ write_model(
   solver = NULL,
   round = FALSE,
   round_tol = NULL,
+  log = NULL,
   ...
 )
 }
@@ -33,6 +34,12 @@ editing it.}
 
 \item{round_tol}{the magnitude below which \code{round} snaps a value to zero;
 \code{NULL} takes \code{getOption("energyRt.tiny_value_tol")}, 1e-12.}
+
+\item{log}{where the solver's own log is kept when the run is solved:
+\code{TRUE} (the default) names \code{solver.log} beside the run record, a string
+names the file instead, \code{FALSE} asks the backend not to log. The write
+stage is where it lands, because every backend but the matrix one is told
+to log on its command line or in its generated script.}
 
 \item{...}{additional solver parameters}
 }

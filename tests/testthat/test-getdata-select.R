@@ -171,3 +171,25 @@ test_that("provenance columns are dropped only when nothing matched", {
   # that is not a reason to drop the set
   expect_true(all(is.na(out$vintage)))
 })
+
+test_that("getObjects(class = ) takes a vector of classes", {
+  # `.getNames()` looped per class only for `class = NULL`; a vector reached
+  # the single-class branch, whose `sapply(..., class) == cls` recycles against
+  # the object list. Measured before the fix on this repository: two of the six
+  # objects came back for `c("demand", "supply")`, with no warning.
+  repo <- gs_repo()
+  dem <- names(getObjects(repo, class = "demand"))
+  sup <- names(getObjects(repo, class = "supply"))
+  two <- names(getObjects(repo, class = c("demand", "supply")))
+  expect_setequal(dem, c("DEM_A", "DEM_B"))
+  expect_setequal(sup, "SUP_COA")
+  expect_setequal(two, c(dem, sup))
+
+  # `NULL` is every class the repository carries; `character(0)` is none.
+  expect_setequal(names(getObjects(repo)),
+                  c("ELC", "COA", "DEM_A", "DEM_B", "SUP_COA", "ECOA"))
+  expect_length(getObjects(repo, class = character(0)), 0L)
+
+  # `getNames()` is the same selection, names only.
+  expect_setequal(getNames(repo, class = c("demand", "supply")), two)
+})

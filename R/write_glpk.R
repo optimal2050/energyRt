@@ -79,10 +79,19 @@ get_glpk_path <- function() {
 # runs -- not even the "solution status" row the other backends write. glpsol
 # also exits 0 on an infeasible model, so its own log is the only place its
 # verdict survives. `.solver_verdict()` reads it.
-.glpsol_cmdline <- function(exe = .find_glpsol(),
-                            args = paste("-m energyRt.mod -d energyRt.dat",
-                                         "--log output/solver.log")) {
+#
+# `log` is the name, relative to the run directory; `NULL` asks for none. It
+# used to be `output/solver.log`, one level down beside the solution files;
+# every backend now writes `solver.log` at the top of the run, beside
+# `run.yml`, and `.solver_verdict()` reads both so runs already on disk still
+# parse.
+.glpsol_cmdline <- function(exe = .find_glpsol(), log = "solver.log",
+                            args = "-m energyRt.mod -d energyRt.dat") {
   if (grepl(" ", exe, fixed = TRUE)) exe <- shQuote(exe)
+  if (!is.null(log) && nzchar(log)) {
+    args <- paste(args, "--log",
+                  if (grepl(" ", log, fixed = TRUE)) shQuote(log) else log)
+  }
   paste(exe, args)
 }
 
@@ -209,8 +218,12 @@ get_glpk_path <- function() {
     if (toupper(scen@settings@solver$lang) == "GLPK") {
       # Default to an auto-detected glpsol (bundled with Rtools on Windows);
       # `set_glpk_path()` overrides to a standalone GLPK install. See .find_glpsol().
-      scen@settings@solver$cmdline <- .glpsol_cmdline()
+      scen@settings@solver$cmdline <- .glpsol_cmdline(
+        log = .solver_log_name(arg))
     } else {
+      # Standalone CBC has no log flag of its own: it writes to the console,
+      # and redirecting that would fight `verbose`. The CBC the presets
+      # actually use is reached through Pyomo, which does log.
       scen@settings@solver$cmdline <- "cbc energyRt.mod%energyRt.dat -solve"
     }
   }

@@ -163,6 +163,18 @@ get_julia_path <- function() {
   zz_data_constr <- file(fp(arg$solver.dir, "inc_constraints.jl"), "w")
   zz_data_costs <- file(fp(arg$solver.dir, "/inc_costs.jl"), "w")
 
+  # The solver's own log, on by default. The optimizer-attribute block is the
+  # only hook a JuMP solve has for it, so `with_solver_log()` becomes the way
+  # to name a different log rather than the only way to get one. Appended as a
+  # further element -- `.write_inc_files()` writes `inc3` one line per element
+  # -- and skipped when the preset already names a `log_file`, so an explicit
+  # one wins.
+  .jlog <- .solver_log_name(arg)
+  if (!is.null(.jlog) &&
+      !any(grepl("log_file", scen@settings@solver$inc3, fixed = TRUE))) {
+    scen@settings@solver$inc3 <- c(scen@settings@solver$inc3,
+                                   .jump_log_line(.jlog))
+  }
   .write_inc_solver(
     scen, arg,
     "using Cbc\nset_optimizer(model, Cbc.Optimizer)\n",

@@ -28,7 +28,8 @@
 
   r <- multimod::solve_mps(mps, sol_file = a$sol_file,
                            control = .mm_log_default(a$control,
-                                                     arg$solver.dir, a$solver),
+                                                     arg$solver.dir, a$solver,
+                                                     a$log),
                            require_optimal = FALSE, verbose = isVerbose(2),
                            solver = a$solver, where = a$where)
   .cat2("  ", a$solver, " (", a$where, "): ", r$status_message,
@@ -141,7 +142,7 @@ mm_run <- function(dir = ".", verbose = TRUE, stream = TRUE) {
   if (!file.exists(mps)) {
     stop("mm_run(): no 'model.mps' in ", dir, ".", call. = FALSE)
   }
-  ctl <- .mm_log_default(a$control %||% list(), dir, a$solver)
+  ctl <- .mm_log_default(a$control %||% list(), dir, a$solver, a$log)
   if (isTRUE(verbose)) {
     .cat(paste0("Starting ", a$solver, " on ", basename(mps), " ...\n"))
     # HiGHS logs from C++ and the `highs` package does not surface it, so the
@@ -208,9 +209,11 @@ mm_run <- function(dir = ".", verbose = TRUE, stream = TRUE) {
 # where it actually is. A declared `log_file` wins, and cuOpt keeps its own
 # control vocabulary.
 #' @noRd
-.mm_log_default <- function(control, dir, solver) {
+.mm_log_default <- function(control, dir, solver, log = TRUE) {
   if (identical(solver, "cuopt") || is_empty(dir)) return(control)
-  if (is.null(control$log_file)) control$log_file <- fp(dir, "solver.log")
+  nm <- .solver_log_name(log)
+  if (is.null(nm)) return(control)
+  if (is.null(control$log_file)) control$log_file <- fp(dir, nm)
   control
 }
 
@@ -253,7 +256,7 @@ mm_run <- function(dir = ".", verbose = TRUE, stream = TRUE) {
   r <- tryCatch(
     suppressMessages(multimod::solve_mps(
       mps, sol_file = fp(dir, "model.sol"),
-      control = .mm_log_default(a$control %||% list(), dir, a$solver),
+      control = .mm_log_default(a$control %||% list(), dir, a$solver, a$log),
       require_optimal = FALSE, verbose = TRUE,
       solver = a$solver, where = a$where)),
     error = function(e) list(error = conditionMessage(e)))
@@ -356,6 +359,10 @@ mm_run <- function(dir = ".", verbose = TRUE, stream = TRUE) {
   # machine is reached through mmcloud, which owns the transport settings and
   # the job handle, so no cloud fields are assembled here.
   list(solver = solver, where = where, control = control,
+       # `log` is resolved in `.executeScenario()` and mirrored onto the spec,
+       # so it reaches `mm_run()` and the detached child, neither of which sees
+       # the call's arguments.
+       log = s$log %||% TRUE,
        sol_file = fp(solver.dir, "model.sol"))
 }
 

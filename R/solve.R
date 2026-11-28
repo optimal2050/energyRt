@@ -275,6 +275,22 @@ get_tmp_dir <- function(scen = NULL, arg = NULL) {
     }
   }
   scen@settings@solver$invisible <- arg$invisible
+  # The solver's own log. Resolved here, beside `wait` and `invisible` and on
+  # the same three tiers, so every writer reads one answer; mirrored onto the
+  # spec so it reaches `solver.csv` and `run.yml`. Each backend is asked to log
+  # NATIVELY rather than having its console redirected: showing and saving the
+  # same stream at once needs `tee`, which is not portable, and `verbose =
+  # FALSE` already discards the console. So a log and a visible console are
+  # independent, and a detached run leaves one even though its console goes
+  # with the child.
+  if (is_empty(arg$log)) {
+    arg$log <- if (is_empty(scen@settings@solver$log)) {
+      TRUE
+    } else {
+      scen@settings@solver$log
+    }
+  }
+  scen@settings@solver$log <- arg$log
   # `run` is historically the "run the solver" switch. A character value is the
   # run (solve) label instead: solve into runs/<variant>/<label>/ (layout 3).
   if (is.character(arg[["run"]]) && length(arg[["run"]]) == 1L && nzchar(arg[["run"]])) {
@@ -605,12 +621,13 @@ get_tmp_dir <- function(scen = NULL, arg = NULL) {
     {
       setwd(arg$solver.dir)
       if (.Platform$OS.type == "windows") {
-        if (arg$invisible || !isTRUE(arg$verbose)) {
-          cmd <- ""
-        } else {
-          cmd <- if_else(interactive(),  "cmd /k", "")
-        }
-        rs <- system(paste(cmd, scen@settings@solver$cmdline), #' gams energyRt.gms', arg$gamsCompileParameter),
+        # No `cmd /k` prefix: `system()` on Windows already runs its argument
+        # through cmd.exe, so wrapping another one opened a SECOND console that
+        # `/k` then kept alive after the solver exited -- two windows for one
+        # `invisible = FALSE` solve. `invisible = FALSE` alone gives the single
+        # console it asks for, and what `/k` kept a window open to read now
+        # outlives the window in the run's `solver.log`.
+        rs <- system(scen@settings@solver$cmdline,
           invisible = arg$invisible, wait = arg$wait,
           # `verbose = FALSE` silences the solver's own console output too
           # NB a DETACHED child keeps the caller's console on Windows whatever
@@ -621,7 +638,7 @@ get_tmp_dir <- function(scen = NULL, arg = NULL) {
           ignore.stdout = !isTRUE(arg$verbose)
         )
       } else {
-        rs <- system(paste(scen@settings@solver$cmdline),
+        rs <- system(scen@settings@solver$cmdline,
           wait = arg$wait,
           # `verbose = FALSE` silences the solver's own console output too
           ignore.stdout = !isTRUE(arg$verbose)
@@ -1004,6 +1021,12 @@ get_tmp_dir <- function(scen = NULL, arg = NULL) {
 #'   editing it.
 #' @param round_tol the magnitude below which `round` snaps a value to zero;
 #'   `NULL` takes `getOption("energyRt.tiny_value_tol")`, 1e-12.
+#' @param log where the solver's own log is kept, beside the run record:
+#'   `TRUE` (the default) writes `solver.log`, a string names the file instead,
+#'   and `FALSE` asks the backend not to log. `NULL` takes the solver preset's
+#'   own `$log` and `TRUE` when it sets none. The solver is asked to log
+#'   natively rather than having its console redirected, so the log and a
+#'   visible console are not alternatives.
 #' @param tmp.dir,tmp.del deprecated aliases of `solver.dir` / `transient`.
 #' @param force logical, re-solve a scenario already solved to optimal; and
 #'   claim a run whose `running` record this session cannot verify -- a
@@ -1145,7 +1168,7 @@ solve_model <- function(object, name = NULL, solver = NULL,
 solve_scenario <- function(object, name = object@name, solver = NULL, solver.dir = NULL,
                        transient = FALSE, force = FALSE, kvl = NULL,
                        variant = NULL, wait = TRUE, invisible = NULL,
-                       round = FALSE, round_tol = NULL, ...,
+                       log = NULL, round = FALSE, round_tol = NULL, ...,
                        tmp.dir = NULL, tmp.del = NULL) {
   if (!is.null(variant)) {
     # own-problem variant: the interpolated problem in `object` belongs to this
@@ -1227,6 +1250,10 @@ solve_scenario <- function(object, name = object@name, solver = NULL, solver.dir
   # it no name to find. NB the formal shadows `base::invisible()` inside this
   # function -- return values here are plain.
   if (!is.null(invisible)) arg$invisible <- invisible
+  # Same chain as `invisible`: this argument, then the preset's own `$log`,
+  # then TRUE. A detached solve is the case it matters most for -- the console
+  # goes with the child process, the log does not.
+  if (!is.null(log)) arg$log <- log
   # A detached solve returns before the solver has written anything, so the
   # three things that assume a finished directory are refused rather than
   # silently reinterpreted. Each is a different mistake and says so.
