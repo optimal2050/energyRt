@@ -102,12 +102,13 @@ test_that("anything beyond the supported additions is interpolated in full", {
   msg <- function(...) {
     m <- character()
     withCallingHandlers(
-      suppressWarnings(interpolate_model(..., base = ref, verbose = FALSE)),
+      suppressWarnings(interpolate_model(..., base = ref, verbose = TRUE)),
       message = function(e) {
         m <<- c(m, conditionMessage(e))
         invokeRestart("muffleMessage")
       })
-    paste(m, collapse = "")
+    # a long note is wrapped: the phrase is matched across the line break
+    gsub("\\s+", " ", paste(m, collapse = ""))
   }
   expect_match(msg(mod, newTax("TCO2", comm = "CO2", tax = data.frame(out = 3)),
                    name = "X1"), "replaces an object")

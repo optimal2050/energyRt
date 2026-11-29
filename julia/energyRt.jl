@@ -85,15 +85,16 @@ end
 # timeslice)` -- which says nothing a progress line needs, so it is cut at
 # the bracket; what is left is truncated only if it still does not fit.
 en_name(s::AbstractString) = first(split(s, "("))
-function en_fit(s::AbstractString, w::Int = 40)
+function en_fit(s::AbstractString, w::Int = 34)
     length(s) <= w ? rpad(s, w) : string(first(s, w - 1), "…")
 end
 
 # Close the running phase, then open `name`. `n` arms a progress bar; a phase
 # with no count (the variable block, the objective) is one line with its time.
 # `stream = true` for a phase whose own output follows (the solver writes
-# its log straight to the OS): the label takes a newline, because a line
-# left open would have the solver's first line land on it.
+# its log straight to the OS): no label is printed, because the section rule
+# above already names it and a line left open would have the solver's first
+# line land on it. Its time is reported when the phase closes.
 function en_begin_phase(name::String; n::Int = 0, stream::Bool = false)
     en_end_phase()
     en_phase[] = name
@@ -102,22 +103,22 @@ function en_begin_phase(name::String; n::Int = 0, stream::Bool = false)
         # `output = stdout`: ProgressMeter writes to stderr by default, and
         # the rules and phase lines go to stdout -- two streams interleave,
         # which put "== building the model ==" after the bars it heads.
+        # `barlen` is fixed: left unset the bar takes the terminal's width at
+        # each redraw, and a console resized mid-build (Windows redraws the
+        # whole line) leaves a collapsed or wrapped bar behind.
         en_prog[] = Progress(n; desc = en_fit("  " * name),
-                             barglyphs = BarGlyphs(" ━╸─ "),
+                             barglyphs = BarGlyphs(' ', '⠿',
+                                 ['⠁', '⠃', '⠇', '⠧', '⠷'], ' ', ' '),
+                             barlen = 20,
                              color = :normal, showspeed = false,
                              output = stdout)
     else
         en_prog[] = nothing
-        if verbose
-            # @printf needs a literal format string, so this is a branch
-            if stream
-                @printf("  %-14s\n", name)
-            else
-                @printf("  %-14s", name)
-            end
-            en_open[] = !stream
+        if verbose && !stream
+            @printf("  %-14s", name)
             flush(stdout)
         end
+        en_open[] = verbose && !stream
     end
     return nothing
 end
@@ -159,10 +160,9 @@ function en_flush_item()
     if verbose2
         @printf("  %-54s %7.2fs\n", en_item[], dt)
     elseif en_prog[] !== nothing
-        # What was just loaded, in the bar's own label. The field is a fixed
-        # width so the bar's left edge stays put, and `barlen` is left unset
-        # so the bar fills whatever the terminal leaves -- the combination
-        # that keeps a long name and a readable bar on one line.
+        # What was just loaded, in the bar's own label. The field and the bar
+        # are both a fixed width, so the bar's left edge stays put and the
+        # whole line keeps one length whatever the terminal's width is.
         next!(en_prog[]; desc = en_fit(string("  ", en_phase[], "  ",
                                               en_name(en_item[]))))
     end
@@ -6608,3 +6608,6 @@ else
 end
 include("inc5.jl")
 println(flog, "\"done\",,\"", Dates.format(now(), "yyyy-mm-dd HH:MM:SS"), "\"")
+# The closing rule: everything below it is the calling session again.
+en_rule(string("julia: finished ", Dates.format(now(), "HH:MM:SS")))
+sayln()

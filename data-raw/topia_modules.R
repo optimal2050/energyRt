@@ -392,9 +392,17 @@ build_topia <- function(regions = .topia_regions[1:3],
     p <- do.call(rbind, strsplit(names(v), ".", fixed = TRUE))
     k <- p[, 1] %in% regions
     if (!any(k)) return(NULL)
-    data.frame(cluster = rep(p[k, 2], 2L), region = rep(p[k, 1], 2L),
-               year = rep(c(by, ey), each = sum(k)),
-               stock = rep(unname(v[k]), 2L), stringsAsFactors = FALSE)
+    d <- data.frame(cluster = rep(p[k, 2], 2L), region = rep(p[k, 1], 2L),
+                    year = rep(c(by, ey), each = sum(k)),
+                    stock = rep(unname(v[k]), 2L), stringsAsFactors = FALSE)
+    # the grades are pooled to the resource above, so the fleet is too: a
+    # stock row naming a grade the technology has no roster for is refused
+    if (all(is.na(.cls(res)))) {
+      d <- stats::aggregate(stock ~ region + year, data = d, FUN = sum)
+      d$cluster <- NA_character_
+      d <- d[, c("cluster", "region", "year", "stock")]
+    }
+    d
   }
   vre_cl <- function(nm, comm, res, desc, inv, fixom) {
     cls <- .cls(res)

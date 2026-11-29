@@ -1523,6 +1523,7 @@ interpolate_model <- function(object, name = NULL, ..., base = NULL,
     scen <- .reuse_rows(scen, .reuse,
                         exclude = c(.pre_ob2mi, .levy_param_names(),
                                     "pStorageStartLevel"))
+    scen <- .reuse_part_domain(scen, .reuse)
   }
 
   #============================================================================#
@@ -3511,13 +3512,15 @@ validate_scenario_parameters <- function(object, fold = TRUE,
   }
 
   # A storage part the user declared but never sized: its capacity carries no
-  # price and no bound, so the LP sets it to whatever the flows ask for and an
-  # `af` scaling it constrains nothing. The part itself is legitimate -- a
+  # price and no bound, so the LP sets it to whatever the flows ask for and the
+  # flow is not limited by a rating. The part itself is legitimate -- a
   # declaration on it is what brings it into being -- so this is advisory.
   for (pt in list(
     list(part = "inp", map = "mStorageInpCap", what = "charger",
+         flow = "charging",
          how = "inp.invcost, inp.cap.up, inp2stg or inp2out"),
     list(part = "out", map = "mStorageOutCap", what = "discharger",
+         flow = "discharging",
          how = "out.invcost, out.cap.up, duration or inp2out"))) {
     mpar <- object@modInp@parameters[[pt$map]]
     md <- if (is.null(mpar)) NULL else get_data_slot(mpar)
@@ -3538,10 +3541,12 @@ validate_scenario_parameters <- function(object, fold = TRUE,
     # exactly the case a per-object test misses
     who <- unique(as.character(free$stg))
     add(pt$map, "unsized_part",
-        paste0(pt$what, " capacity is declared but nothing sizes it, so an af ",
-               "bound on it constrains nothing -- give it ", pt$how, " -- at ",
-               NROW(free), " cell(s) of ", length(who), " object(s): ",
-               paste(utils::head(who, 5), collapse = ", ")))
+        paste0(pt$what, " capacity is declared but nothing sizes it:\n",
+               "      the model sets it freely, so ", pt$flow,
+               " is not limited by a rating\n",
+               "      at ", NROW(free), " cell(s) of ", length(who),
+               " object(s): ", paste(utils::head(who, 5), collapse = ", "),
+               "\n      give it ", pt$how))
   }
 
   # A levy on a storage part that does not exist charges nothing. The LP term is
@@ -6251,6 +6256,21 @@ setMethod("interpolate", signature(object = "scenario"),
 
 # Append a base's per-object rows to a scenario under interpolation, unfolded
 # where the base was folded (the pipeline folds once, at the end).
+# The pre-drop domain of the storage part parameters decides which parts a
+# storage has, so it travels with the base's rows: without it the base's
+# storages lose every part declared only by a scaling or default-valued column.
+.reuse_part_domain <- function(scen, base) {
+  bd <- base@misc$.part_domain
+  if (!is.list(bd) || !length(bd)) return(scen)
+  cur <- scen@misc$.part_domain
+  if (!is.list(cur)) cur <- list()
+  for (n in names(bd)) {
+    cur[[n]] <- dplyr::distinct(dplyr::bind_rows(bd[[n]], cur[[n]]))
+  }
+  scen@misc$.part_domain <- cur
+  scen
+}
+
 .reuse_rows <- function(scen, base, exclude = character(), only = NULL) {
   # a sampled calendar or region set takes the base's rows of its members;
   # anything outside the base's sets cannot be taken from it

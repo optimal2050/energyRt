@@ -639,11 +639,12 @@ test_that("both simplifications compose and the model still interpolates", {
 # Covers the R API: build_topia(storage_duration=), build_topia(storage_inp2out=)
 test_that("a storage ratio can be pinned, ranged or freed", {
   skip_if_not_installed("geoscales")
-  # as shipped: both stores pin `duration`, neither declares `inp2out`
+  # as shipped: both stores pin `duration` and a symmetric charger
   r0 <- topia$modules$electricity$repo
   expect_equal(r0[["STG_ELC"]]@duration$duration.fx, 4)
   expect_equal(r0[["STG_H2"]]@duration$duration.fx, 200)
-  expect_equal(nrow(r0[["STG_ELC"]]@inp2out), 0L)
+  expect_equal(r0[["STG_ELC"]]@inp2out$inp2out.fx, 1)
+  expect_equal(r0[["STG_H2"]]@inp2out$inp2out.fx, 1)
 
   # a number pins. The unit is energy per power in the MODEL's units:
   # TOPIA's cap2act is 8760, so energy is GWh and power GW and the ratio is

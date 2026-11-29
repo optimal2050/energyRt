@@ -262,10 +262,13 @@ test_that("the Julia bar names its item on the bar itself", {
   # the signature is cut at the bracket, and the field has a fixed width
   expect_true(any(grepl("en_name(s::AbstractString) = first(split(s,", jl,
                         fixed = TRUE)))
-  expect_match(one, "en_fit.*w::Int = 40")
-  # NO explicit barlen ARGUMENT: the bar fills the rest of the terminal.
-  # The word still appears in the comment that explains why.
-  expect_false(any(grepl("barlen =", jl, fixed = TRUE)))
+  expect_match(one, "en_fit.*w::Int = 34")
+  # the bar has a fixed length, so the line does not follow the console width
+  expect_true(any(grepl("barlen = 20", jl, fixed = TRUE)))
+  # the solver's log follows the section rule with no label line between
+  expect_false(any(grepl('@printf("  %-14s\\n", name)', jl, fixed = TRUE)))
+  # the hand-back to the calling session is ruled off
+  expect_true(any(grepl('en_rule(string("julia: finished "', jl, fixed = TRUE)))
   # black and white
   expect_true(any(grepl("color = :normal", jl, fixed = TRUE)))
   expect_false(any(grepl(":cyan", jl, fixed = TRUE)))

@@ -1190,6 +1190,7 @@ merge0 <- function(x, y,
   cli::cli_rule()
   .interp_dims(scen)
   print(ms)
+  cat("\n")
   invisible()
 }
 

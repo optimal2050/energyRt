@@ -29,6 +29,12 @@ continue. Upgrading from 0.50 is not a drop-in: see *Breaking changes*.
 
 * `ondisk = "auto"` follows the build: a scenario started in memory continues on disk when the build outgrows the `ondisk_ram` allowance, and one left in memory moves to disk at a later write or read once it has outgrown it.
 
+* A scenario built on a `base` keeps the base's storage parts: a charger or discharger declared only by an efficiency or an `af` was dropped from the base's own storages.
+* TOPIA's two stores declare `inp2out = 1`: the charger is rated as the discharger, where charging power was unbounded.
+* Notes printed during a stage start on their own line, indented under it, and lines wider than the console wrap with a hanging indent.
+* Rows dropped because their timeslices are outside a sampled calendar are reported as a message, not a warning.
+* The `unsized_part` advisory is split over lines and states the consequence: the flow is not limited by a rating.
+* The JuMP build draws a fixed-length progress bar that survives a console resize, prints no `solver` line ahead of the solver's log and closes with a rule when it hands back to R.
 * A write for GAMS, JuMP, GLPK or Pyomo that stops part-way no longer leaves the artificial fold member in an on-disk scenario's tables; a later matrix build read it as a year no equation indexes and wrote zero availability and demand.
 
 * A scenario built again from the same inputs resumes the run already written instead of writing the model again.

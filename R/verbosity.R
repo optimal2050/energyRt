@@ -16,8 +16,49 @@
 
 #' @noRd
 .say <- function(..., level = 1L) {
-  if (isVerbose(level)) message(...)
+  if (!isVerbose(level)) return(invisible(NULL))
+  .note_break()
+  message(.say_fmt(.makeMessage(...), indent = if (.in_stage()) 2L else 0L))
   invisible(NULL)
+}
+
+# A note emitted while a stage line is open (`i msg`, no newline yet) would be
+# appended to that line. The line is ended first, and the stage then closes on
+# a line of its own.
+#' @noRd
+.note_break <- function() {
+  if (isTRUE(.step_clock$open)) {
+    cat("\n")
+    .step_clock$open <- FALSE
+  }
+  invisible(NULL)
+}
+
+#' @noRd
+.in_stage <- function() !is.null(.step_clock$msg)
+
+# Lay a note out: `indent` spaces before every line (a note belongs to the
+# stage it is printed under), and a line wider than the console is wrapped
+# with a hanging indent. A line that fits is left exactly as written, so a
+# preformatted table keeps its columns. Outside an interactive session nothing
+# is wrapped: a log keeps one note per line, so it can be searched.
+#' @noRd
+.say_fmt <- function(txt, indent = 0L, width = NULL, wrap = interactive()) {
+  if (!nzchar(txt)) return(txt)
+  if (is.null(width)) {
+    width <- tryCatch(cli::console_width(), error = function(e) 80L)
+    width <- max(60L, min(100L, width))
+  }
+  lines <- strsplit(txt, "\n", fixed = TRUE)[[1]]
+  out <- lapply(lines, function(l) {
+    lead <- attr(regexpr("^ *", l), "match.length") + indent
+    if (!wrap || cli::ansi_nchar(l) + indent <= width) {
+      return(paste0(strrep(" ", indent), l))
+    }
+    strwrap(l, width = width, indent = lead, exdent = lead + 4L)
+  })
+  out <- paste(unlist(out), collapse = "\n")
+  if (endsWith(txt, "\n")) paste0(out, "\n") else out
 }
 
 # Level-2 shorthand, so a call site reads as its level.
@@ -30,7 +71,10 @@
 # gains the gate, so anything capturing it still sees what it did.
 #' @noRd
 .cat <- function(..., level = 1L) {
-  if (isVerbose(level)) cat(...)
+  if (isVerbose(level)) {
+    .note_break()
+    cat(...)
+  }
   invisible(NULL)
 }
 

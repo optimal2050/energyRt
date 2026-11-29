@@ -1110,8 +1110,8 @@
 # makes that so, and a PJ model would want `hours * 0.0036` instead.
 #
 # The shipped model pins both: `STG_ELC` carries `duration.fx = 4` (a 4-hour
-# battery), `STG_H2` `duration.fx = 200`, and neither declares `inp2out`, so
-# both run symmetric.
+# battery), `STG_H2` `duration.fx = 200`, and both declare `inp2out.fx = 1`,
+# so both run symmetric.
 # Freeing a ratio only changes the answer where the side it sizes is priced --
 # `@storage$invcost`'s `stg.invcost` for the reservoir, the charging side for
 # `inp2out` -- otherwise the model has nothing to trade off and the LP is free

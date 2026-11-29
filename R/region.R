@@ -2436,14 +2436,14 @@ get_weather <- function(object) {
   if (!length(bad)) return(invisible(TRUE))
   bad <- do.call(rbind, bad)
   # a model built on a sampled calendar (year_fraction < 1) names the slices
-  # outside the sample; their rows are dropped, with a warning
+  # outside the sample; dropping their rows is what sampling asks for, so it
+  # is reported as an action, not as a condition
   sampled <- !is.null(cal) && isTRUE(cal@year_fraction < 1)
   if (sampled && any(bad$what == "timeslice")) {
     ts <- bad[bad$what == "timeslice", , drop = FALSE]
-    warning(length(unique(ts$name)), " timeslice(s) named by ",
-            length(unique(ts$object)), " object(s) are outside the sampled ",
-            "calendar \"", cal@name, "\"; their rows are dropped.",
-            call. = FALSE)
+    .say("sampled calendar \"", cal@name, "\": rows of ",
+         length(unique(ts$name)), " timeslice(s) outside it dropped, in ",
+         length(unique(ts$object)), " object(s)")
     bad <- bad[bad$what != "timeslice", , drop = FALSE]
     if (!nrow(bad)) return(invisible(TRUE))
   }
