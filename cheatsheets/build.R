@@ -1,0 +1,556 @@
+# Cheat-sheet builder: YAML spec -> Typst (PDF) + standalone HTML.
+#
+# Usage (from the package root or anywhere):
+#   Rscript cheatsheets/build.R              # every *.yml in cheatsheets/
+#   Rscript cheatsheets/build.R technology   # one sheet
+#
+# The spec holds the layout and the short prose. Signatures, slot columns,
+# defaults, units and model variables are read from the package itself, and a
+# name the package no longer has stops the build. Snippets marked `eval`
+# (the default) and every figure are run against the package loaded from
+# source, so the code on a sheet is the code that works.
+
+suppressPackageStartupMessages({
+  library(yaml)
+})
+
+# ---------------------------------------------------------------- locations --
+.this_file <- function() {
+  f <- grep("^--file=", commandArgs(FALSE), value = TRUE)
+  if (length(f)) return(normalizePath(sub("^--file=", "", f[1]), "/"))
+  normalizePath("cheatsheets/build.R", "/", mustWork = TRUE)
+}
+cs_dir <- dirname(.this_file())
+pkg_root <- dirname(cs_dir)
+build_dir <- file.path(cs_dir, "_build")
+dir.create(file.path(build_dir, "fig"), recursive = TRUE, showWarnings = FALSE)
+
+desc <- read.dcf(file.path(pkg_root, "DESCRIPTION"))
+pkg <- unname(desc[1, "Package"])
+pkg_version <- unname(desc[1, "Version"])
+pkg_url <- trimws(strsplit(unname(desc[1, "URL"]), ",")[[1]][1])
+ref_url <- function(topic) paste0(sub("/$", "", pkg_url), "/reference/", topic, ".html")
+
+quarto_bin <- function() {
+  q <- Sys.getenv("QUARTO_PATH", "")
+  if (nzchar(q)) return(q)
+  q <- Sys.which("quarto")
+  if (nzchar(q)) return(unname(q))
+  stop("quarto not found: set QUARTO_PATH or put quarto on PATH")
+}
+
+# ------------------------------------------------------------- the package --
+suppressMessages(pkgload::load_all(pkg_root, quiet = TRUE, export_all = FALSE,
+                                   helpers = FALSE))
+ns <- asNamespace(pkg)
+exports <- getNamespaceExports(ns)
+classes_doc <- get0(".classes", envir = ns, inherits = FALSE)
+col_param <- get0(".col_param", envir = ns, inherits = FALSE)
+model_vars <- tryCatch(getExportedValue(pkg, "model_structure"), error = function(e) NULL)
+
+# Rd index: alias -> topic file + title.
+rd_index <- local({
+  files <- list.files(file.path(pkg_root, "man"), "\\.Rd$", full.names = TRUE)
+  rows <- lapply(files, function(f) {
+    rd <- tools::parse_Rd(f, permissive = TRUE)
+    tags <- vapply(rd, function(x) attr(x, "Rd_tag"), "")
+    txt <- function(tag) {
+      x <- rd[tags == tag]
+      if (!length(x)) return("")
+      s <- paste(unlist(lapply(x, function(e) as.character(e))), collapse = "")
+      s <- gsub("\\\\[a-zA-Z]+\\{([^{}]*)\\}", "\\1", s)
+      trimws(gsub("\\s+", " ", s))
+    }
+    aliases <- unlist(lapply(rd[tags == "\\alias"], as.character))
+    data.frame(alias = trimws(aliases),
+               topic = sub("\\.Rd$", "", basename(f)),
+               title = txt("\\title"))
+  })
+  do.call(rbind, rows)
+})
+
+# ------------------------------------------------------------------ markup --
+# Spec prose uses a small inline syntax: `code`, **bold**, *italic*.
+# A code span naming an export as `fun()` links to its reference page.
+tokens <- function(x) {
+  x <- paste(x, collapse = " ")
+  out <- list()
+  re <- "`([^`]+)`|\\*\\*([^*]+)\\*\\*|\\*([^*]+)\\*"
+  while (nzchar(x)) {
+    m <- regexpr(re, x, perl = TRUE)
+    if (m < 0) { out[[length(out) + 1]] <- list("t", x); break }
+    if (m > 1) out[[length(out) + 1]] <- list("t", substr(x, 1, m - 1))
+    hit <- regmatches(x, m)
+    kind <- if (startsWith(hit, "`")) "c" else if (startsWith(hit, "**")) "b" else "i"
+    inner <- switch(kind, c = substr(hit, 2, nchar(hit) - 1),
+                    b = substr(hit, 3, nchar(hit) - 2),
+                    i = substr(hit, 2, nchar(hit) - 1))
+    out[[length(out) + 1]] <- list(kind, inner)
+    x <- substr(x, m + attr(m, "match.length"), nchar(x))
+  }
+  out
+}
+fun_link <- function(code) {
+  f <- sub("\\(.*$", "", code)
+  if (grepl("\\(\\)$", code) && f %in% exports) {
+    a <- rd_index[rd_index$alias == f, ]
+    if (nrow(a)) return(ref_url(a$topic[1]))
+  }
+  NULL
+}
+mentioned <- new.env()
+note_fun <- function(f) if (f %in% exports) assign(f, TRUE, envir = mentioned)
+
+typ_str <- function(x) {
+  x <- gsub("\\\\", "\\\\\\\\", x)
+  x <- gsub("\"", "\\\\\"", x)
+  x <- gsub("\n", "\\\\n", x)
+  paste0("\"", x, "\"")
+}
+md_typ <- function(x) {
+  if (is.null(x) || !length(x)) return("[]")
+  parts <- vapply(tokens(x), function(t) {
+    switch(t[[1]],
+      t = paste0("#", typ_str(t[[2]])),
+      b = paste0("#strong(", typ_str(t[[2]]), ")"),
+      i = paste0("#emph(", typ_str(t[[2]]), ")"),
+      c = {
+        u <- fun_link(t[[2]])
+        if (!is.null(u)) note_fun(sub("\\(.*$", "", t[[2]]))
+        r <- paste0("#raw(", typ_str(t[[2]]), ")")
+        if (is.null(u)) r else paste0("#link(", typ_str(u), ")[", r, "]")
+      })
+  }, "")
+  paste0("[", paste(parts, collapse = ""), "]")
+}
+html_esc <- function(x) {
+  x <- gsub("&", "&amp;", x, fixed = TRUE)
+  x <- gsub("<", "&lt;", x, fixed = TRUE)
+  gsub(">", "&gt;", x, fixed = TRUE)
+}
+md_html <- function(x) {
+  if (is.null(x) || !length(x)) return("")
+  paste(vapply(tokens(x), function(t) {
+    s <- html_esc(t[[2]])
+    switch(t[[1]], t = s, b = paste0("<b>", s, "</b>"), i = paste0("<i>", s, "</i>"),
+      c = {
+        u <- fun_link(t[[2]])
+        if (is.null(u)) paste0("<code>", s, "</code>")
+        else paste0("<a href=\"", u, "\"><code>", s, "</code></a>")
+      })
+  }, ""), collapse = "")
+}
+
+# ---------------------------------------------------------- evaluation env --
+eval_env <- NULL
+eval_dir <- NULL
+reset_eval <- function(setup) {
+  eval_dir <<- file.path(tempdir(), paste0("cs_", as.integer(Sys.time())))
+  dir.create(eval_dir, showWarnings = FALSE)
+  eval_env <<- new.env(parent = globalenv())
+  if (!is.null(setup)) run_code(setup, "setup")
+}
+run_code <- function(code, where) {
+  exprs <- tryCatch(parse(text = code, keep.source = FALSE),
+                    error = function(e) stop(where, ": does not parse\n", conditionMessage(e)))
+  for (f in intersect(all.names(exprs), exports)) note_fun(f)
+  old <- setwd(eval_dir)
+  on.exit(setwd(old))
+  for (e in exprs) {
+    tryCatch(utils::capture.output(suppressMessages(eval(e, eval_env))),
+      error = function(err) stop(where, ": snippet failed at `",
+                                 paste(deparse(e)[1], collapse = ""), "`\n",
+                                 conditionMessage(err), call. = FALSE))
+  }
+  invisible()
+}
+parse_only <- function(code, where) {
+  exprs <- tryCatch(parse(text = code, keep.source = FALSE),
+                    error = function(e) stop(where, ": does not parse\n", conditionMessage(e)))
+  for (f in intersect(all.names(exprs), exports)) note_fun(f)
+}
+
+# ------------------------------------------------------------- item kinds --
+# Each resolver returns list(typ = <Typst code>, html = <HTML>).
+
+item_text <- function(it, where) {
+  list(typ = paste0("#para(", md_typ(it$text), ")"),
+       html = paste0("<p>", md_html(it$text), "</p>"))
+}
+
+item_bullets <- function(it, where) {
+  b <- unlist(it$bullets)
+  list(typ = paste0("#bullets(", paste(vapply(b, md_typ, ""), collapse = ", "), ")"),
+       html = paste0("<ul>", paste0("<li>", vapply(b, md_html, ""), "</li>", collapse = ""), "</ul>"))
+}
+
+fmt_default <- function(v) {
+  if (is.character(v) && length(v) == 1) return(paste0("\"", v, "\""))
+  s <- paste(deparse(v), collapse = "")
+  if (nchar(s) > 14) "…" else s
+}
+
+item_fn <- function(it, where) {
+  f <- it$fn
+  if (!f %in% exports) stop(where, ": `", f, "` is not exported by ", pkg)
+  note_fun(f)
+  a <- rd_index[rd_index$alias == f, ]
+  if (!nrow(a)) stop(where, ": `", f, "` has no Rd topic")
+  fm <- formals(get(f, envir = ns))
+  if (!is.null(it$sig)) {
+    sig <- it$sig
+  } else {
+    nm <- names(fm)
+    keep <- if (is.null(it$args)) nm else unlist(it$args)
+    bad <- setdiff(setdiff(keep, "..."), nm)
+    if (length(bad)) stop(where, ": `", f, "` has no argument(s) ", paste(bad, collapse = ", "))
+    parts <- vapply(keep, function(n) {
+      if (n == "...") return("...")
+      no_default <- is.name(fm[[n]]) && !nzchar(as.character(fm[[n]]))
+      if (no_default || isTRUE(it$names_only)) n
+      else paste0(n, " = ", fmt_default(fm[[n]]))
+    }, "")
+    more <- length(setdiff(nm, keep)) > 0 && !"..." %in% keep
+    sig <- paste0(paste(parts, collapse = ", "), if (more) ", …")
+  }
+  title <- if (!is.null(it$note)) it$note else a$title[1]
+  u <- ref_url(a$topic[1])
+  list(typ = sprintf("#fnsig(%s, %s, %s, %s)", typ_str(f), typ_str(sig), typ_str(u), md_typ(title)),
+       html = sprintf("<div class=\"fn\"><a href=\"%s\"><code class=\"fname\">%s</code></a><code class=\"fargs\">(%s)</code><div class=\"fdesc\">%s</div></div>",
+                      u, html_esc(f), html_esc(sig), md_html(title)))
+}
+
+item_code <- function(it, where) {
+  code <- sub("\n+$", "", it$code)
+  if (isFALSE(it$eval)) parse_only(code, where) else run_code(code, where)
+  note <- if (is.null(it$note)) "none" else md_typ(it$note)
+  list(typ = sprintf("#codeblk(%s, note: %s)", typ_str(code), note),
+       html = paste0("<pre><code class=\"r\">", html_esc(code), "</code></pre>",
+                     if (!is.null(it$note)) paste0("<div class=\"cnote\">", md_html(it$note), "</div>") else ""))
+}
+
+fig_count <- 0L
+item_figure <- function(it, where) {
+  fig_count <<- fig_count + 1L
+  base <- if (is.null(it$id)) sprintf("%s-%02d", current_sheet, fig_count) else it$id
+  png <- file.path(build_dir, "fig", paste0(base, ".png"))
+  w <- if (is.null(it$w)) 7 else it$w
+  h <- if (is.null(it$h)) 4.5 else it$h
+  ragg::agg_png(png, width = w, height = h, units = "in", res = 300, background = "white")
+  tryCatch(run_code(it$figure, where), finally = grDevices::dev.off())
+  img <- magick::image_read(png)
+  img <- magick::image_border(magick::image_trim(img, fuzz = 2), "white", "24x24")
+  magick::image_write(img, png)
+  width <- if (is.null(it$width)) "100%" else it$width
+  b64 <- base64enc::base64encode(png)
+  cap <- if (is.null(it$caption)) "none" else md_typ(it$caption)
+  res <- list(typ = sprintf("#fig(%s, width: %s, caption: %s)", typ_str(paste0("fig/", base, ".png")), width, cap),
+              html = paste0("<figure><img alt=\"", html_esc(if (is.null(it$alt)) it$figure else it$alt),
+                            "\" src=\"data:image/png;base64,", b64, "\">",
+                            if (!is.null(it$caption)) paste0("<figcaption>", md_html(it$caption), "</figcaption>") else "",
+                            "</figure>"))
+  # `show_code: true` prints the figure's code under it (already evaluated).
+  if (isTRUE(it$show_code)) {
+    code <- sub("\n+$", "", it$figure)
+    code <- sub("\n\\s*draw\\([^\n]*\\)\\s*$", "", code)
+    note <- if (is.null(it$note)) "none" else md_typ(it$note)
+    res$typ <- paste0(res$typ, "\n", sprintf("#codeblk(%s, note: %s)", typ_str(code), note))
+    res$html <- paste0(res$html, "<pre><code class=\"r\">", html_esc(code), "</code></pre>",
+                       if (!is.null(it$note)) paste0("<div class=\"cnote\">", md_html(it$note), "</div>") else "")
+  }
+  res
+}
+
+item_table <- function(it, where) {
+  rows <- it$table
+  ncol <- length(rows[[1]])
+  cells_t <- unlist(lapply(rows, function(r) vapply(r, md_typ, "")))
+  cells_h <- vapply(rows, function(r) paste0("<tr>", paste0("<td>", vapply(r, md_html, ""), "</td>", collapse = ""), "</tr>"), "")
+  cols <- if (is.null(it$columns)) paste0("(auto, ", paste(rep("1fr", ncol - 1), collapse = ", "), ")") else it$columns
+  list(typ = sprintf("#kvtable(columns: %s, %s)", cols, paste(cells_t, collapse = ", ")),
+       html = paste0("<table class=\"kv\">", paste(cells_h, collapse = ""), "</table>"))
+}
+
+# A slot of a class, with its columns read from the class catalogue and the
+# defaults/units from the column-parameter table. Every non-key column needs a
+# gloss in the spec (`cols:`), and a gloss for a column the class does not
+# have is an error: the sheet cannot drift from the class definition.
+# Bound triplets (x.lo / x.up / x.fx) share one row and one gloss, keyed `x`.
+key_cols <- c(vintage = "v", cluster = "c", region = "r", year = "y", timeslice = "t")
+unit_short <- function(u) {
+  if (is.null(u) || !length(u) || is.na(u) || !nzchar(u)) return("")
+  u <- gsub("\\{capacity\\}", "cap", u)
+  u <- gsub("\\{activity\\}", "act", u)
+  u <- gsub("\\{currency\\}", "cur", u)
+  u <- gsub("\\{group\\}", "grp", u)
+  u <- gsub("\\{([a-z]+)\\}", "\\1", u)
+  sub("^fraction$", "frac", u)
+}
+fmt_def <- function(v) {
+  if (is.null(v) || !length(v) || is.na(v)) return("–")
+  if (is.infinite(v)) return(if (v > 0) "∞" else "-∞")
+  format(v, trim = TRUE)
+}
+first_sentence <- function(x) sub("^(.*?[.;])\\s.*$", "\\1", gsub("\\s+", " ", x))
+covered_slots <- new.env()
+item_slot <- function(it, where) {
+  cls <- if (is.null(it$class)) current_class else it$class
+  s <- it$slot
+  cd <- classes_doc[classes_doc$class == cls & classes_doc$slotname == s, ]
+  if (!nrow(cd)) stop(where, ": class `", cls, "` has no slot `", s, "`")
+  assign(paste0(cls, "@", s), TRUE, envir = covered_slots)
+  type <- cd$type[1]
+  cols <- as.character(na.omit(cd$col.name))
+  cp <- col_param[col_param$class == cls & col_param$slot == s, ]
+  gl <- it$cols
+  if (is.null(gl)) gl <- list()
+  rows <- list()
+  keys <- character()
+  top_def <- top_unit <- ""
+  if (length(cols)) {
+    # A slot's own label column (`vintage` in @vintage) is a value, not a key.
+    key_here <- setdiff(intersect(names(key_cols), cols), s)
+    keys <- unname(key_cols[key_here])
+    vals <- setdiff(cols, key_here)
+    stem <- ifelse(grepl("\\.(lo|up|fx)$", vals), sub("\\.(lo|up|fx)$", "", vals), vals)
+    for (st in unique(stem)) {
+      members <- vals[stem == st]
+      if (length(members) > 1) {
+        members <- members[order(match(sub("^.*\\.", "", members), c("lo", "up", "fx")))]
+      }
+      label <- if (length(members) > 1) {
+        paste0(st, ".", paste(sub("^.*\\.", "", members), collapse = "/"))
+      } else members
+      g <- gl[[st]]
+      if (is.null(g)) {
+        if (!isTRUE(it$auto_gloss)) {
+          stop(where, ": no gloss for `", cls, "@", s, "$", st, "` -- add it under `cols:`", call. = FALSE)
+        }
+        g <- first_sentence(cd$col.description[match(members[1], cd$col.name)])
+      }
+      in_cp <- members %in% cp$column
+      def <- if (any(in_cp)) {
+        paste(vapply(members, function(m) fmt_def(cp$defVal[match(m, cp$column)]), ""), collapse = "/")
+      } else ""
+      un <- unit_short(cp$unit[match(members[1], cp$column)])
+      rows[[length(rows) + 1]] <- list(label = label, gloss = g, def = def, unit = un, stem = st)
+    }
+    stale <- setdiff(names(gl), unique(stem))
+    if (length(stale)) {
+      stop(where, ": `", cls, "@", s, "` has no column(s) ", paste(stale, collapse = ", "), call. = FALSE)
+    }
+    # Optional sub-groups of columns, each under a header row; columns in no
+    # group come first. Every grouped name must be a column of the slot.
+    if (!is.null(it$col_groups)) {
+      stems <- vapply(rows, `[[`, "", "stem")
+      grouped <- unlist(lapply(it$col_groups, function(g) unlist(g$cols)))
+      bad <- setdiff(grouped, stems)
+      if (length(bad)) stop(where, ": col_groups name no column(s) ", paste(bad, collapse = ", "), call. = FALSE)
+      out <- rows[!stems %in% grouped]
+      for (g in it$col_groups) {
+        out[[length(out) + 1]] <- list(header = g$title, note = g$note)
+        out <- c(out, rows[match(unlist(g$cols), stems)])
+      }
+      rows <- out
+    }
+  } else {
+    one <- cp[is.na(cp$column), ]
+    if (nrow(one)) {
+      top_def <- fmt_def(one$defVal[1])
+      top_unit <- unit_short(one$unit[1])
+    }
+  }
+  short <- it$short
+  if (is.null(short)) {
+    if (!isTRUE(it$auto_gloss)) stop(where, ": `", cls, "@", s, "` needs `short:`", call. = FALSE)
+    short <- first_sentence(cd$description[1])
+  }
+  type_short <- c(data.frame = "df", character = "chr", numeric = "num", logical = "lgl", list = "list")
+  ty <- if (type %in% names(type_short)) type_short[[type]] else type
+  header_text <- function(r) paste0("**", r$header, "**", if (!is.null(r$note)) paste0(" — ", r$note) else "")
+  rt <- vapply(rows, function(r) {
+    if (!is.null(r$header)) return(sprintf("(%s,)", md_typ(header_text(r))))
+    sprintf("(%s, %s, %s, %s)", typ_str(r$label), md_typ(r$gloss), typ_str(r$def), typ_str(r$unit))
+  }, "")
+  typ <- sprintf("#slot(%s, %s, %s, keys: %s, def: %s, unit: %s, rows: (%s))",
+                 typ_str(s), typ_str(ty), md_typ(short),
+                 typ_str(paste(keys, collapse = "")), typ_str(top_def), typ_str(top_unit),
+                 if (length(rt)) paste0(paste(rt, collapse = ", "), ",") else "")
+  rh <- vapply(rows, function(r) {
+    if (!is.null(r$header)) return(sprintf("<tr class=\"sub\"><td colspan=\"4\">%s</td></tr>", md_html(header_text(r))))
+    sprintf("<tr><td><code>%s</code></td><td>%s</td><td class=\"def\">%s</td><td class=\"unit\">%s</td></tr>",
+            html_esc(r$label), md_html(r$gloss), html_esc(r$def), html_esc(r$unit))
+  }, "")
+  html <- sprintf("<div class=\"slot\"><div class=\"shead\"><code class=\"sname\">%s</code> <span class=\"stype\">%s</span>%s%s <span class=\"sdesc\">%s</span></div>%s</div>",
+                  html_esc(s), ty,
+                  if (length(keys)) paste0(" <span class=\"keys\">", paste(keys, collapse = ""), "</span>") else "",
+                  if (nzchar(top_def)) paste0(" <span class=\"def\">", html_esc(top_def), " ", html_esc(top_unit), "</span>") else "",
+                  md_html(short),
+                  if (length(rh)) paste0("<table class=\"cols\">", paste(rh, collapse = ""), "</table>") else "")
+  list(typ = typ, html = html)
+}
+
+# Model variables matching a regular expression, from `model_structure`.
+item_vars <- function(it, where) {
+  mv <- model_vars[model_vars$type == "variable" & grepl(it$vars, model_vars$name), ]
+  if (!is.null(it$drop)) mv <- mv[!grepl(it$drop, mv$name), ]
+  if (!nrow(mv)) stop(where, ": no model variable matches `", it$vars, "`")
+  d <- sub("\\s*variable$", "", mv$description)
+  if (!is.null(it$desc)) {
+    over <- unlist(it$desc)
+    hit <- mv$name %in% names(over)
+    d[hit] <- over[mv$name[hit]]
+  }
+  dims <- strsplit(gsub("\\s", "", mv$dim), ",")
+  abbr <- c(region = "r", year = "y", timeslice = "t", comm = "c", acomm = "c")
+  dims <- vapply(dims, function(x) {
+    x <- x[!x %in% c("tech", "stg", "trade", "imp", "expp", "sup", "dem")]
+    x <- ifelse(x %in% names(abbr), abbr[x], x)
+    paste(x, collapse = "")
+  }, "")
+  rt <- sprintf("(%s, %s, %s)", typ_str(mv$name), typ_str(d), typ_str(dims))
+  list(typ = sprintf("#vartable((%s,))", paste(rt, collapse = ", ")),
+       html = paste0("<table class=\"cols\">",
+                     paste0("<tr><td><code>", mv$name, "</code></td><td>", html_esc(d),
+                            "</td><td class=\"unit\">", dims, "</td></tr>", collapse = ""), "</table>"))
+}
+
+resolve_item <- function(it, where) {
+  kinds <- c("text", "bullets", "fn", "code", "figure", "table", "slot", "vars")
+  kind <- intersect(kinds, names(it))
+  if (length(kind) != 1) stop(where, ": an item needs exactly one of ", paste(kinds, collapse = "/"))
+  switch(kind, text = item_text(it, where), bullets = item_bullets(it, where),
+         fn = item_fn(it, where), code = item_code(it, where),
+         figure = item_figure(it, where), table = item_table(it, where),
+         slot = item_slot(it, where), vars = item_vars(it, where))
+}
+
+colour_typ <- function(x) if (is.null(x)) "none" else sprintf("rgb(%s)", typ_str(x))
+
+resolve_panel <- function(p, where) {
+  where <- paste0(where, " / ", p$title)
+  items <- lapply(seq_along(p$items), function(i) resolve_item(p$items[[i]], paste0(where, " #", i)))
+  body_t <- paste(vapply(items, `[[`, "", "typ"), collapse = "\n")
+  body_h <- paste(vapply(items, `[[`, "", "html"), collapse = "\n")
+  brk <- if (is.null(p$`break`)) "" else switch(p$`break`, column = "#colbreak()\n", page = "#pagebreak()\n",
+                                                stop(where, ": break must be column or page"))
+  list(typ = sprintf("%s#panel(title: %s, colour: %s, breakable: %s)[\n%s\n]\n",
+                     brk, md_typ(p$title), colour_typ(p$colour),
+                     tolower(isTRUE(p$breakable)), body_t),
+       html = sprintf("<section class=\"panel\"%s><h2>%s</h2>%s</section>",
+                      if (is.null(p$colour)) "" else sprintf(" style=\"--pc:%s\"", p$colour),
+                      md_html(p$title), body_h))
+}
+
+# ----------------------------------------------------------------- a sheet --
+current_sheet <- NULL
+current_class <- NULL
+
+build_sheet <- function(spec_file) {
+  spec <- yaml::read_yaml(spec_file)
+  current_sheet <<- tools::file_path_sans_ext(basename(spec_file))
+  current_class <<- spec$class
+  fig_count <<- 0L
+  rm(list = ls(mentioned), envir = mentioned)
+  rm(list = ls(covered_slots), envir = covered_slots)
+  message("== ", current_sheet)
+  reset_eval(spec$setup)
+  where <- current_sheet
+
+  # Bands span the full page width (top of the page they open); panels flow
+  # through the page columns.
+  band_t <- band_h <- character()
+  for (b in spec$bands) {
+    cells <- lapply(b$panels, resolve_panel, where = where)
+    widths <- if (is.null(b$widths)) rep("1fr", length(cells)) else unlist(b$widths)
+    band_t <- c(band_t, sprintf("#band((%s), %s)", paste(widths, collapse = ", "),
+                                paste0("[", vapply(cells, `[[`, "", "typ"), "]", collapse = ", ")))
+    band_h <- c(band_h, sprintf("<div class=\"band\" style=\"--bw:%s\">%s</div>",
+                                paste(widths, collapse = " "),
+                                paste(vapply(cells, `[[`, "", "html"), collapse = "")))
+  }
+  flow <- lapply(spec$panels, resolve_panel, where = where)
+
+  file.copy(file.path(cs_dir, "template.typ"), build_dir, overwrite = TRUE)
+  logo <- file.path(pkg_root, "man", "figures", "logo.png")
+  has_logo <- file.exists(logo)
+  if (has_logo) file.copy(logo, file.path(build_dir, "logo.png"), overwrite = TRUE)
+  accent <- if (is.null(spec$accent)) "#2C3E50" else spec$accent
+  ncol <- if (is.null(spec$columns)) 4L else as.integer(spec$columns)
+
+  typ <- c(
+    "#import \"template.typ\": *",
+    sprintf("#show: sheet.with(title: %s, subtitle: %s, pkg: %s, version: %s, url: %s, date: %s, accent: rgb(%s), logo: %s, ncol: %d, base: %spt)",
+            typ_str(spec$title), md_typ(spec$subtitle), typ_str(pkg), typ_str(pkg_version),
+            typ_str(pkg_url), typ_str(format(Sys.Date())), typ_str(accent),
+            if (has_logo) "\"logo.png\"" else "none", ncol,
+            if (is.null(spec$base)) "6.8" else format(spec$base)),
+    band_t,
+    vapply(flow, `[[`, "", "typ")
+  )
+  typ_file <- file.path(build_dir, paste0(current_sheet, ".typ"))
+  writeLines(enc2utf8(typ), typ_file, useBytes = TRUE)
+
+  pdf <- file.path(build_dir, paste0(current_sheet, ".pdf"))
+  unlink(pdf)
+  res <- suppressWarnings(system2(quarto_bin(), c("typst", "compile", "--root", shQuote(build_dir),
+                                  shQuote(typ_file), shQuote(pdf)), stdout = TRUE, stderr = TRUE))
+  if (!file.exists(pdf) || !is.null(attr(res, "status"))) {
+    stop(current_sheet, ": typst failed\n", paste(res, collapse = "\n"), call. = FALSE)
+  }
+  if (length(res)) message(paste(res, collapse = "\n"))
+  pages <- pdftools::pdf_info(pdf)$pages
+  max_pages <- if (is.null(spec$pages)) 2L else as.integer(spec$pages)
+  unlink(Sys.glob(file.path(build_dir, paste0(current_sheet, "-p*.png"))))
+  png_pat <- file.path(build_dir, paste0(current_sheet, "-p{p}.png"))
+  suppressWarnings(system2(quarto_bin(), c("typst", "compile", "--root", shQuote(build_dir), "--ppi", "110",
+                          shQuote(typ_file), shQuote(png_pat)), stdout = TRUE, stderr = TRUE))
+
+  # HTML twin
+  css <- paste(readLines(file.path(cs_dir, "template.css"), warn = FALSE), collapse = "\n")
+  logo_tag <- if (has_logo) sprintf("<img class=\"logo\" alt=\"%s logo\" src=\"data:image/png;base64,%s\">",
+                                    pkg, base64enc::base64encode(logo)) else ""
+  html <- c("<!doctype html>", "<html lang=\"en\"><head><meta charset=\"utf-8\">",
+            "<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">",
+            sprintf("<title>%s :: %s</title>", pkg, html_esc(spec$title)),
+            sprintf("<style>:root{--accent:%s}\n%s</style></head><body>", accent, css),
+            sprintf("<header>%s<div class=\"titles\"><h1>%s <span>:: %s</span></h1><p>%s</p></div><div class=\"meta\"><a href=\"%s.pdf\">PDF</a> &middot; %s %s &middot; <a href=\"%s\">%s</a></div></header>",
+                    logo_tag, pkg, html_esc(spec$title), md_html(spec$subtitle), current_sheet,
+                    pkg, pkg_version, pkg_url, sub("^https?://", "", pkg_url)),
+            "<main>", band_h, "<div class=\"flow\">", vapply(flow, `[[`, "", "html"), "</div></main></body></html>")
+  writeLines(enc2utf8(html), file.path(build_dir, paste0(current_sheet, ".html")), useBytes = TRUE)
+
+  # coverage
+  funs <- sort(ls(mentioned))
+  cov <- c(sprintf("%s: %d page(s) of %d allowed, %d exported functions on the sheet",
+                   current_sheet, pages, max_pages, length(funs)),
+           paste0("  ", paste(funs, collapse = " ")))
+  if (!is.null(current_class)) {
+    all_slots <- unique(classes_doc$slotname[classes_doc$class == current_class])
+    miss <- setdiff(paste0(current_class, "@", all_slots), ls(covered_slots))
+    cov <- c(cov, sprintf("  %s slots covered: %d of %d%s", current_class,
+                          length(all_slots) - length(miss), length(all_slots),
+                          if (length(miss)) paste0("; missing: ", paste(sub("^.*@", "", miss), collapse = ", ")) else ""))
+  }
+  writeLines(cov, file.path(build_dir, paste0(current_sheet, "-coverage.txt")))
+  message(paste(cov, collapse = "\n"))
+  if (pages > max_pages) stop(current_sheet, ": ", pages, " pages, ", max_pages, " allowed", call. = FALSE)
+  invisible(funs)
+}
+
+# -------------------------------------------------------------------- main --
+args <- commandArgs(trailingOnly = TRUE)
+specs <- if (length(args)) {
+  file.path(cs_dir, paste0(sub("\\.yml$", "", args), ".yml"))
+} else {
+  list.files(cs_dir, "\\.yml$", full.names = TRUE)
+}
+all_funs <- character()
+for (s in specs) all_funs <- union(all_funs, build_sheet(s))
+if (length(specs) > 1) {
+  is_fun <- vapply(exports, function(e) is.function(get(e, envir = ns)), TRUE)
+  left <- setdiff(exports[is_fun], all_funs)
+  writeLines(sort(left), file.path(build_dir, "not-on-any-sheet.txt"))
+  message(sprintf("== all sheets: %d exported functions covered, %d not on any sheet (_build/not-on-any-sheet.txt)",
+                  length(all_funs), length(left)))
+}

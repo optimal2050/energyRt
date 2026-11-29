@@ -1,0 +1,430 @@
+# Sheet 2: the technology class, every slot and column.
+# Columns, defaults and units come from the package; this file holds the
+# layout and the short glosses. A column without a gloss, or a gloss for a
+# column the class does not have, stops the build.
+# Code lines: <= 56 characters in the top band, <= 42 in a column.
+title: Technology
+subtitle: 'A conversion process: every slot, every column, and how `draw()` shows them'
+class: technology
+accent: '#A93226'
+pages: 2
+base: 7.4   # body text size, pt
+
+bands:
+  - widths: [1.2fr, 1.5fr, 1.3fr]
+    panels:
+      - title: Build one
+        items:
+          - code: |
+              chp <- newTechnology(
+                name = "ECHP", desc = "Coal CHP, biomass co-firing",
+                input = list(comm = c("COA", "BIO"),
+                             group = c("i", "i")),
+                output = list(comm = c("ELC", "HEAT"),
+                              group = c("o", "o")),
+                aux = list(acomm = c("SOX", "NOX", "WAT")),
+                group = list(group = c("i", "o"),
+                             desc = c("fuels", "products")),
+                geff = list(group = "i", ginp2use = 1),
+                ceff = list(comm = c("COA", "BIO", "ELC", "HEAT"),
+                            cinp2ginp = c(1, 1, NA, NA),
+                            use2cact = c(NA, NA, 0.35, 0.5),
+                            grp.share.up = c(NA, 0.3, NA, NA)),
+                aeff = list(
+                  acomm = c("SOX", "NOX", "NOX", "WAT", "WAT"),
+                  comm = c("COA", "COA", "BIO", NA, NA),
+                  cinp2aout = c(0.5, 0.2, 0.15, NA, NA),
+                  act2ainp = c(NA, NA, NA, 1.5, NA),
+                  act2aout = c(NA, NA, NA, NA, 1.4)),
+                af = list(af.up = 0.9),
+                cap2act = 31.536,  # GW -> PJ/year
+                invcost = list(invcost = 1800),
+                fixom = list(fixom = 40),
+                capacity = list(year = 2025, stock = 2),
+                olife = 30
+              )
+            note: 'A slot takes a `list()` or a `data.frame`; list columns must have equal length, absent ones are `NA`.'
+      - title: 'Anatomy: `draw(chp)`'
+        items:
+          - figure: draw(chp)
+            w: 5.6
+            h: 3.6
+            alt: Schematic of the ECHP technology drawn by draw()
+          - text: 'Stages left to right: **inp** → **ginp** (input groups, here `i`) → **use** → **act** → **out** (output groups, here `o`). Each edge shows the coefficient between stages; `[lo,up]` are share bounds. Aux flows (blue) hang off inputs, outputs, activity or capacity.'
+      - title: The identities
+        items:
+          - table:
+              - ['`use = inp·cinp2use`', 'each ungrouped input']
+              - ['`use = ginp2use·Σc∈g inp·cinp2ginp`', 'each input group']
+              - ['`out = use·use2cact·cact2cout`', 'each ungrouped output']
+              - ['`use = Σc∈g out/(use2cact·cact2cout)`', 'each output group: free split']
+              - ['`act = out/cact2cout`', 'each ungrouped output']
+              - ['`act = Σc∈g out/cact2cout`', 'each output group']
+              - ['`act ≤ af.up·cap2act·cap·share(t)`', 'also `af.lo`, `af.fx`; × weather `waf.*`']
+              - ['`Σt′⊂t act ≤ afs.up·cap2act·cap·share(t)`', 'over a parent timeslice']
+              - ['`out ≤ afc.up·cact2cout·cap2act·cap·share(t)`', 'per commodity; inputs alike']
+              - ['`aux = Σ coef·driver`', 'drivers: see *Auxiliary flows*']
+          - text: 'Ungrouped outputs move in fixed proportion (one `act`): give them one `use2cact` and split with `cact2cout`, or group them for a free split. `share(t)` is the timeslice share of the year. `inp`, `out`, `act`, `cap` = `vTechInp`, `vTechOut`, `vTechAct`, `vTechCap`.'
+
+panels:
+  - title: Constructor & conventions
+    items:
+      - fn: newTechnology
+        names_only: true
+        note: 'One argument per slot, plus the `olife`, `start`, `end` shortcuts that fill `@vintage`.'
+      - fn: update
+        args: [object, '...']
+        note: 'Replaces each named slot whole (rows are not appended); other slots stay.'
+      - table:
+          - ['`v c r y t`', 'key columns a slot is indexed by: vintage, cluster, region, year, timeslice']
+          - ['`NA` key', 'applies to every value of that key']
+          - ['`x.lo/up/fx`', 'lower, upper, fixed; `fx` overrides `lo` and `up`']
+          - ['default', 'used where a row is missing; `–` = not set, `∞` = unbounded']
+          - ['years', 'interpolated between given years (rule per parameter)']
+          - ['units', '`cap`, `act`, `cur`, `comm`, `grp` = units of capacity, activity, currency, commodity, group']
+          - ['`tech@ceff`', 'read a slot: every slot is a plain `data.frame`']
+
+  - title: Overrides & extras
+    items:
+      - slot: defVal
+        short: 'per-object default, e.g. `defVal$af.up <- 1`'
+      - slot: interpolation
+        short: 'per-object rule, e.g. `interpolation$af.up <- "inter"`'
+      - slot: misc
+        short: 'free list: sources, `misc$image`, `misc$icon`'
+
+  - title: Flows
+    items:
+      - slot: input
+        short: main inputs, tied to capacity and activity
+        cols:
+          comm: input commodity
+          unit: unit of the flow
+          group: input group it belongs to
+          combustion: share burnt, for emission accounting
+      - slot: output
+        short: main outputs
+        cols:
+          comm: output commodity
+          unit: unit of the flow
+          group: output group it belongs to
+      - slot: aux
+        short: 'auxiliary commodities: emissions, water, land, materials'
+        cols:
+          acomm: auxiliary commodity
+          unit: unit of the flow
+      - slot: group
+        short: declares the groups used in `input` / `output`
+        cols:
+          group: group name
+          desc: description
+          unit: unit of the group flow
+      - slot: units
+        short: units of the process, for reference and reports
+        cols:
+          capacity: capacity unit
+          use: unit of `use` (grouped input)
+          activity: activity unit
+          currency: currency of costs
+
+  - title: Identity & scope
+    items:
+      - slot: name
+        short: set name, used everywhere in the model
+      - slot: desc
+        short: description for reports
+      - slot: region
+        short: regions where it exists or can be built; empty = all
+      - slot: geoframe
+        short: geoscale level its regions are given at
+      - slot: timeframe
+        short: time level it operates at; default = finest of its commodities
+      - slot: fullYear
+        short: timeslice cycle closes over the year (ramping)
+
+  - title: Efficiencies
+    items:
+      - slot: ceff
+        short: per-commodity conversion and shares
+        cols:
+          comm: input or output commodity
+          cinp2use: input → use (ungrouped input)
+          use2cact: use → commodity activity
+          cact2cout: commodity activity → output
+          cinp2ginp: input → group input
+          grp.share: share of the commodity within its group
+          afc: flow bound per unit of `cap·cap2act`
+      - slot: geff
+        short: group input → use
+        cols:
+          group: group name
+          ginp2use: group input → use
+
+  - title: Drawing
+    items:
+      - fn: draw
+        sig: 'tech, vintage = NULL, cluster = NULL, cluster_style = "rail", ghost = ghost_options()'
+        note: 'Schematic of any process: technology, storage, supply, demand, trade, import, export.'
+      - bullets:
+          - '`vintage`: one to draw in full (default the newest); others fade behind as ghosts. `"all"` lays every vintage side by side.'
+          - '`cluster`: one to draw (default the first declared); the cluster axis shows as a `"rail"`, a `"deck"`, or `"none"`.'
+      - fn: ghost_options
+        names_only: true
+        note: 'Opacity and geometry of the ghost stack.'
+      - fn: object_image
+        note: 'Resolve `misc$image` / `misc$icon` and check it exists.'
+
+  - title: Auxiliary flows
+    items:
+      - slot: aeff
+        short: 'aux flow = coefficient × driver; grouped by driver'
+        cols:
+          acomm: auxiliary commodity
+          comm: main commodity of `cinp2*` / `cout2*`
+          cinp2ainp: per main input → aux input
+          cinp2aout: per main input → aux output
+          cout2ainp: per main output → aux input
+          cout2aout: per main output → aux output
+          act2ainp: per activity → aux input
+          act2aout: per activity → aux output
+          cap2ainp: per capacity → aux input
+          cap2aout: per capacity → aux output
+          ncap2ainp: per new capacity → aux input
+          ncap2aout: per new capacity → aux output
+          pho2ainp: per capacity at end of life → aux input
+          pho2aout: per capacity at end of life → aux output
+          ret2ainp: per capacity retired early → aux input
+          ret2aout: per capacity retired early → aux output
+        col_groups:
+          - title: per main flow
+            note: 'SOX, NOX per COA (`ECHP`); CO2 per COKE, SLAG per HMT (`IBF`)'
+            cols: [cinp2ainp, cinp2aout, cout2ainp, cout2aout]
+          - title: per activity
+            note: 'WAT in and out (`ECHP`); ELC (`IBF`)'
+            cols: [act2ainp, act2aout]
+          - title: per capacity, every year
+            note: 'LAND (`EWIN`)'
+            cols: [cap2ainp, cap2aout]
+          - title: per new capacity, once
+            note: 'STEEL to build (`TCAR`)'
+            cols: [ncap2ainp, ncap2aout]
+          - title: at end of life / early retirement
+            note: 'SCRAP (`TCAR`)'
+            cols: [pho2ainp, pho2aout, ret2ainp, ret2aout]
+
+  - title: Availability
+    break: page
+    items:
+      - slot: cap2act
+        short: activity per unit of capacity per year at full load
+      - slot: af
+        short: availability per timeslice, `act / (cap·cap2act·share)`
+        cols:
+          af: bounds on the availability factor
+          rampup: hours from zero to full output
+          rampdown: hours from full output to zero
+      - slot: afs
+        short: availability summed over a parent timeslice (month, year)
+        cols:
+          afs: bounds over the parent timeslice; `up` unbounded by default
+      - slot: weather
+        short: scales availability by a `weather` series
+        cols:
+          weather: name of the `weather` object
+          unit: unit the process expects from the series
+          transform: derived series from `weather@misc$transform`
+          comm: commodity for `wafc.*`
+          wafc: multiplier on `afc.*`
+          waf: multiplier on `af.*`
+          wafs: multiplier on `afs.*`
+
+  - title: Costs
+    items:
+      - slot: invcost
+        short: investment and its annuity
+        cols:
+          invcost: overnight cost per unit of capacity
+          wacc: cost of capital, overrides the model's
+          payback: annuity period, replaces `olife`
+          eac: annual cost given directly, wins over `invcost`
+          retcost: cost of early retirement
+      - slot: fixom
+        short: fixed O&M per unit of capacity per year
+        cols:
+          fixom: cost per capacity per year
+      - slot: varom
+        short: variable O&M
+        cols:
+          varom: per unit of activity
+          comm: commodity for `cvarom`
+          cvarom: per unit of commodity flow
+          acomm: aux commodity for `avarom`
+          avarom: per unit of aux flow
+
+  - title: Recipes
+    items:
+      - code: |
+          # must-run: 60-90% of capacity, each slice
+          chp <- update(chp, af = list(
+            af.lo = 0.6, af.up = 0.9))
+      - code: |
+          # cost path, interpolated between years
+          chp <- update(chp, invcost = list(
+            year = c(2025, 2050),
+            invcost = c(1800, 1500)))
+      - code: |
+          # a build floor and a ceiling on the total
+          chp <- update(chp, capacity = list(
+            year = c(2030, 2050), ncap.lo = c(1, 2),
+            cap.up = c(50, 80)))
+      - code: |
+          # emissions = commodity emis x burnt share;
+          # biomass is not counted
+          chp <- update(chp, input = list(
+            comm = c("COA", "BIO"),
+            group = c("i", "i"),
+            combustion = c(1, 0)))
+        note: '`update()` replaces a slot whole: restate every row.'
+
+  - title: Stock & life
+    items:
+      - slot: capacity
+        short: existing stock and capacity bounds by year
+        cols:
+          stock: pre-existing capacity (its decline = retirement schedule)
+          cap: bounds on total capacity
+          ncap: bounds on new capacity
+          ret: bounds on age-based retirement
+      - slot: vintage
+        short: 'investment windows and lifetimes (see the *Clusters & vintages* sheet)'
+        cols:
+          vintage: label, usually the build year
+          start: first year it can be built
+          end: last year it can be built
+          olife: operational life, years
+      - slot: cluster
+        short: 'parallel sub-processes (see the *Clusters & vintages* sheet)'
+        cols:
+          cluster: cluster label
+          desc: description
+          cap.share: fixed share of the family's capacity
+          act.share: bounds on the share of the family's throughput
+          order: display and ranking order
+      - slot: optimizeRetirement
+        short: let the model retire capacity early (also set on the model)
+
+  - title: 'Wind: weather and land'
+    items:
+      - figure: |
+          wind <- newTechnology(
+            name = "EWIN", desc = "Onshore wind",
+            output = list(comm = "ELC"),
+            aux = list(acomm = "LAND"),
+            aeff = list(acomm = "LAND",
+                        cap2ainp = 120),
+            weather = list(weather = "WIND_CF",
+                           waf.up = 1),
+            afs = list(timeslice = "ANNUAL",
+                       afs.up = 0.35),
+            cap2act = 31.536, olife = 25)
+          draw(wind)
+        w: 4.6
+        h: 3.2
+        show_code: true
+        note: 'Output ≤ capacity × `WIND_CF` in each slice and ≤ 35% over the year; 120 km² of `LAND` per GW, every year.'
+        alt: Wind plant with a weather factor and land use
+
+  - title: 'Car: fuels, materials, scrap'
+    items:
+      - figure: |
+          car <- newTechnology(
+            name = "TCAR", desc = "Plug-in hybrid car",
+            input = list(comm = c("GSL", "ELC"),
+                         group = c("i", "i")),
+            output = list(comm = "VKM"),
+            aux = list(acomm = c("CO2", "NOX",
+                                 "STEEL", "SCRAP")),
+            group = list(group = "i", desc = "fuels"),
+            geff = list(group = "i", ginp2use = 1),
+            ceff = list(comm = c("GSL", "ELC", "VKM"),
+              cinp2ginp = c(1, 2.8, NA),
+              grp.share.up = c(NA, 0.6, NA)),
+            aeff = list(
+              acomm = c("CO2", "NOX",
+                        "STEEL", "SCRAP"),
+              comm = c("GSL", "GSL", NA, NA),
+              cinp2aout = c(73, 0.05, NA, NA),
+              ncap2ainp = c(NA, NA, 1.2, NA),
+              pho2aout = c(NA, NA, NA, 1.1)),
+            cap2act = 15, olife = 15)
+          draw(car)
+        w: 4.6
+        h: 3.2
+        show_code: true
+        note: 'Capacity in vehicles, activity in vehicle-km; `ELC` counts 2.8× per unit, at most 60% of the fuel mix.'
+        alt: Plug-in hybrid car with materials and scrap
+
+  - title: In the solution
+    items:
+      - vars: '^vTech'
+        drop: 'RetiredNewCap|StockPhaseOut|Tot$'
+        desc:
+          vTechVarom: Variable O&M costs
+          vTechStockCap: Surviving pre-existing capacity
+          vTechOut: Output of a main commodity
+          vTechPhaseOut: Capacity reaching the end of its life
+      - code: |
+          getData(scen, name = "vTechOut",
+                  tech = "ECHP", merge = TRUE)
+        eval: false
+        note: '`r` `y` `t` `c` = region, year, timeslice, commodity.'
+
+  - title: 'Blast furnace: fixed by-product'
+    items:
+      - figure: |
+          bf <- newTechnology(
+            name = "IBF", desc = "Blast furnace",
+            input = list(
+              comm = c("ORE", "COKE", "PCI"),
+              group = c(NA, "r", "r")),
+            output = list(comm = c("HMT", "BFG")),
+            aux = list(
+              acomm = c("ELC", "CO2", "SLAG")),
+            group = list(group = "r"),
+            geff = list(group = "r", ginp2use = 2),
+            ceff = list(
+              comm = c("ORE", "COKE", "PCI", "BFG"),
+              cinp2use = c(0.645, NA, NA, NA),
+              cinp2ginp = c(NA, 1, 1, NA),
+              cact2cout = c(NA, NA, NA, 1.3)),
+            aeff = list(
+              acomm = c("ELC", "CO2", "CO2", "SLAG"),
+              comm = c(NA, "COKE", "PCI", "HMT"),
+              act2ainp = c(0.1, NA, NA, NA),
+              cinp2aout = c(NA, 3.1, 2.9, NA),
+              cout2aout = c(NA, NA, NA, 0.28)),
+            cap2act = 1, olife = 40)
+          draw(bf)
+        w: 4.6
+        h: 3.2
+        show_code: true
+        note: 'Ungrouped `HMT` and `BFG` share one activity: 1.3 `BFG` per `HMT`. Ore and the reductant group `r` each fix `use`.'
+        alt: Blast furnace with ore, reductants, hot metal and blast-furnace gas
+
+  - title: Specs, files and tools
+    items:
+      - fn: process_from_spec
+        note: 'Build from a YAML/JSON *techspec*; examples in `system.file("techspec/examples", package = "energyRt")`.'
+      - fn: process_to_spec
+        note: 'Write an object back to a techspec.'
+      - fn: process_designer
+        args: [spec, dir]
+        note: 'Interactive designer (Shiny).'
+      - fn: read_technology_xlsx
+        args: [path, sheet]
+        note: 'One sheet per slot, from Excel; `write_technology_xlsx()` writes back.'
+      - fn: levcost
+        args: [object, comm, name, '...']
+        note: 'Levelized cost of a technology, a-priori or from a solved scenario.'
+      - fn: process_operability
+        note: 'Can it run at all, given its bounds?'

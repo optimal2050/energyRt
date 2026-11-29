@@ -2851,9 +2851,15 @@ draw_process <- function(
         if (is.null(outputs[["y"]])) outputs$y <- NA
 
         out_coms <- outputs$ioname |> unique()
+        # A grouped output's use2cact keeps its row (one arrow per output);
+        # its value is already printed at the group bracket, so the arrow
+        # label is left empty.
         out_pars <- outputs |>
           filter(grepl("out|teff", parameter) |
-            (is.na(group) & grepl("cinp2use|use2cact|imp|sup|trade", parameter)))
+            (!is.na(group) & parameter == "use2cact") |
+            (is.na(group) & grepl("cinp2use|use2cact|imp|sup|trade", parameter))) |>
+          mutate(lab_par = if_else(!is.na(group) & parameter == "use2cact",
+                                   NA_character_, as.character(lab_par)))
         n_outputs <- length(out_coms)
 
         # One arrow per commodity: a commodity carrying several out-side
