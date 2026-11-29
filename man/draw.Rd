@@ -28,17 +28,51 @@ draw.technology(
 
 \S4method{draw}{technology}(object, ...)
 
-\S4method{draw}{storage}(object, ...)
+\S4method{draw}{storage}(
+  object,
+  ...,
+  vintage = NULL,
+  cluster = NULL,
+  ghost = ghost_options(),
+  cluster_style = c("rail", "deck", "none"),
+  max_facets = 24L
+)
 
-\S4method{draw}{supply}(object, ...)
+\S4method{draw}{supply}(
+  object,
+  ...,
+  cluster = NULL,
+  cluster_style = c("rail", "deck", "none"),
+  max_facets = 24L
+)
 
 \S4method{draw}{demand}(object, ...)
 
-\S4method{draw}{export}(object, ...)
+\S4method{draw}{export}(
+  object,
+  ...,
+  cluster = NULL,
+  cluster_style = c("rail", "deck", "none"),
+  max_facets = 24L
+)
 
-\S4method{draw}{import}(object, ...)
+\S4method{draw}{import}(
+  object,
+  ...,
+  cluster = NULL,
+  cluster_style = c("rail", "deck", "none"),
+  max_facets = 24L
+)
 
-\S4method{draw}{trade}(object, ...)
+\S4method{draw}{trade}(
+  object,
+  ...,
+  vintage = NULL,
+  cluster = NULL,
+  ghost = ghost_options(),
+  cluster_style = c("rail", "deck", "none"),
+  max_facets = 24L
+)
 }
 \arguments{
 \item{object}{The object to draw: \code{technology}, \code{storage}, \code{trade}, \code{demand}, \code{supply},
@@ -48,17 +82,20 @@ draw.technology(
 method takes \code{region} (alias \code{node}), the node to draw the trade process
 for, defaulting to the first node in the trade object.}
 
-\item{vintage}{which vintage to draw in full for a vintaged technology: a
-level name, an index, \code{NULL} (the default, the newest one), or \code{"all"} to
-lay every vintage out side by side at full detail. Other vintages are drawn
-as faded ghosts behind the selected one -- earlier to the left, later to
-the right.}
+\item{vintage}{which vintage to draw in full for a vintaged technology,
+storage or trade: a level name, an index, \code{NULL} (the default, the newest
+one), or \code{"all"} to lay every vintage out side by side at full detail.
+Other vintages are drawn as faded ghosts behind the selected one -- earlier
+to the left, later to the right.}
 
-\item{cluster}{which cluster to draw, in the same forms as \code{vintage}. The
-default \code{NULL} takes the FIRST declared cluster, declarations ranking
+\item{cluster}{which cluster to draw, in the same forms as \code{vintage}, for a
+clustered technology, storage, trade, supply, demand, import or export.
+The default \code{NULL} takes the FIRST declared cluster, declarations ranking
 clusters best-resource-first. Clusters are not fanned out like vintages:
-they coexist rather than succeed one another, and a technology can carry
-dozens, so the axis is drawn as an index (see \code{cluster_style}).}
+they coexist rather than succeed one another, and a process can carry
+dozens, so the axis is drawn as an index (see \code{cluster_style}). Each
+member is drawn with its own values; the family is never merged into one
+label.}
 
 \item{ghost}{geometry of the ghost stack: a \code{\link[=ghost_options]{ghost_options()}} object, or a
 named list of overrides.}

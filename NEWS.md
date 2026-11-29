@@ -703,6 +703,7 @@ continue. Upgrading from 0.50 is not a drop-in: see *Breaking changes*.
 * `draw()` process diagrams; `autoplot()` for objects, calendars, horizons,
   scenarios and comparisons; `plot_map()`, `plot_trade_map()`,
   `plot_trade_network()`.
+* `draw()` takes `vintage =` and `cluster =` on storage and trade, and `cluster =` on supply, demand, import and export: each member is drawn with its own values.
 * `getMix("generation")` includes technology consumption, so a process that
   consumes the balanced commodity appears as a sink instead of vanishing.
 * `style = "map"` for supply, import, export, demand, technology and storage;
@@ -1015,6 +1016,8 @@ continue. Upgrading from 0.50 is not a drop-in: see *Breaking changes*.
   profiles are built for; `"m12_h24"` and `"topia_seasons"` are removed.
 
 ## Bug fixes
+
+* `draw()` draws technologies with an output group again.
 
 * A set column read from a scenario's on-disk store is character, as it is in memory. The dictionary encoding leaked past the file boundary through `get_data_slot()`, so the same table differed between the two storage modes by class alone.
 

@@ -231,9 +231,9 @@ panels:
     items:
       - gallery:
           - figure: draw(BAT)
-            caption: '**storage**: one box, the vintages'' values together (`300/150`)'
-          - figure: draw(AC, node = "R1")
-            caption: '**trade**: three loss tranches, `teff` from 0.95 to 0.99'
+            caption: '**storage**: vintage 2035 in full, 2025 as a ghost'
+          - figure: draw(AC, node = "R1", cluster = "T2")
+            caption: '**trade**: loss tranche `T2` of three, with its own `teff`'
           - figure: draw(EWIN2, cluster = "01")
             caption: '**wind** reading its weather tier `01`'
         ncol: 1

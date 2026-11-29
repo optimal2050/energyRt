@@ -585,8 +585,10 @@ utils::globalVariables(
 
 # Every expanded cell of one process, with each axis' levels in declared order.
 # Returns NULL when there is nothing to show (no variants, or a single cell).
+# Class-neutral: technology, storage and trade carry both axes; supply, demand,
+# import and export carry clusters only.
 #' @noRd
-.tech_variants <- function(object) {
+.process_variants <- function(object) {
   lev <- function(dim) {
     tryCatch(as.character(.variant_levels(object, dim)), error = function(e) character())
   }
@@ -608,6 +610,36 @@ utils::globalVariables(
   list(objects = ex$objects[ord], prov = prov[ord, , drop = FALSE],
        vintages = if (length(vins)) vins else NULL,
        clusters = if (length(clus)) clus else NULL)
+}
+#' @noRd
+.tech_variants <- .process_variants
+
+# Box geometry of each class's figure: what its draw method hands to
+# `draw_process()`, read again by the variant wrapper to place the ghost boxes,
+# the vintage stamps and the cluster deck. A technology takes `box_width` as an
+# argument (height 1.5 x width).
+#' @noRd
+.draw_geom <- list(
+  storage = c(w = 0.4, h = 0.6),
+  trade = c(w = 0.3, h = 0.6),
+  supply = c(w = 0.25, h = 0.6),
+  demand = c(w = 0.2, h = 0.6),
+  export = c(w = 0.2, h = 0.6),
+  import = c(w = 0.2, h = 0.6)
+)
+
+# A ghost: the bare box of a member, no title, flows or labels. Technologies
+# draw their own (same result through `.draw_technology_one(.ghost = TRUE)`);
+# every other class uses this.
+#' @noRd
+.draw_ghost_box <- function(box_width, box_height) {
+  draw_process(
+    process_name = "", process_desc = "",
+    show_inputs = FALSE, show_outputs = FALSE,
+    show_use_bar = FALSE, show_act_bar = FALSE, show_iuao_labels = FALSE,
+    box_width = box_width, box_height = box_height,
+    newpage = FALSE
+  )
 }
 
 # Which level of ONE axis is selected: NULL = `default`, else a level name or a
@@ -726,16 +758,19 @@ ghost_options <- function(alpha = 0.45, alpha_min = 0.12, scale = 0.72,
 }
 
 #' @rdname draw
-#' @param vintage which vintage to draw in full for a vintaged technology: a
-#'   level name, an index, `NULL` (the default, the newest one), or `"all"` to
-#'   lay every vintage out side by side at full detail. Other vintages are drawn
-#'   as faded ghosts behind the selected one -- earlier to the left, later to
-#'   the right.
-#' @param cluster which cluster to draw, in the same forms as `vintage`. The
-#'   default `NULL` takes the FIRST declared cluster, declarations ranking
+#' @param vintage which vintage to draw in full for a vintaged technology,
+#'   storage or trade: a level name, an index, `NULL` (the default, the newest
+#'   one), or `"all"` to lay every vintage out side by side at full detail.
+#'   Other vintages are drawn as faded ghosts behind the selected one -- earlier
+#'   to the left, later to the right.
+#' @param cluster which cluster to draw, in the same forms as `vintage`, for a
+#'   clustered technology, storage, trade, supply, demand, import or export.
+#'   The default `NULL` takes the FIRST declared cluster, declarations ranking
 #'   clusters best-resource-first. Clusters are not fanned out like vintages:
-#'   they coexist rather than succeed one another, and a technology can carry
-#'   dozens, so the axis is drawn as an index (see `cluster_style`).
+#'   they coexist rather than succeed one another, and a process can carry
+#'   dozens, so the axis is drawn as an index (see `cluster_style`). Each
+#'   member is drawn with its own values; the family is never merged into one
+#'   label.
 #' @param cluster_style how to show the cluster axis: `"rail"` (the default) a
 #'   strip of ticks with the selection filled, `"deck"` slivers at the box edge
 #'   suggesting a stack of cards, or `"none"`.
@@ -749,19 +784,49 @@ draw.technology <- function(object, ..., vintage = NULL, cluster = NULL,
                             ghost = ghost_options(),
                             cluster_style = c("rail", "deck", "none"),
                             box_width = 0.4, max_facets = 24L) {
+  .draw_variants(
+    object,
+    draw_one = function(o, ...) .draw_technology_one(o, ..., box_width = box_width),
+    draw_ghost = function(o, ...) {
+      .draw_technology_one(o, ..., box_width = box_width, .ghost = TRUE)
+    },
+    ...,
+    vintage = vintage, cluster = cluster, ghost = ghost,
+    cluster_style = match.arg(cluster_style), max_facets = max_facets,
+    box_width = box_width, box_height = box_width * 1.5
+  )
+}
+
+# The variant layer of every process figure: pick one member of the family to
+# draw in full, fan the other vintages behind it as ghosts, and index the
+# clusters on a rail or deck -- or, for `"all"`, lay the members out as panels.
+# `draw_one(member, ...)` draws one expanded member and must forward `...` to
+# `draw_process()` (`newpage = FALSE` composes it into the current viewport);
+# `draw_ghost` draws a ghost member, by default the bare box of the given
+# geometry. An object without variants is drawn by `draw_one()` alone.
+#' @noRd
+.draw_variants <- function(object, draw_one, ..., draw_ghost = NULL,
+                           vintage = NULL, cluster = NULL,
+                           ghost = ghost_options(),
+                           cluster_style = c("rail", "deck", "none"),
+                           max_facets = 24L,
+                           box_width = 0.4, box_height = box_width * 1.5) {
   gh <- .as_ghost_options(ghost)
   cluster_style <- match.arg(cluster_style)
+  if (is.null(draw_ghost)) {
+    draw_ghost <- function(o, ...) .draw_ghost_box(box_width, box_height)
+  }
 
-  v <- .tech_variants(object)
-  if (is.null(v)) return(.draw_technology_one(object, ...))
+  v <- .process_variants(object)
+  if (is.null(v)) return(draw_one(object, ...))
 
   is_all <- function(x) is.character(x) && identical(as.character(x)[1], "all")
   if (is_all(vintage) || is_all(cluster)) {
-    return(.draw_technology_facet(v, ..., facet_vintage = is_all(vintage),
-                                  facet_cluster = is_all(cluster),
-                                  vintage = if (is_all(vintage)) NULL else vintage,
-                                  cluster = if (is_all(cluster)) NULL else cluster,
-                                  max_facets = max_facets))
+    return(.draw_variants_facet(v, draw_one, ..., facet_vintage = is_all(vintage),
+                                facet_cluster = is_all(cluster),
+                                vintage = if (is_all(vintage)) NULL else vintage,
+                                cluster = if (is_all(cluster)) NULL else cluster,
+                                max_facets = max_facets))
   }
 
   cell <- .resolve_cell(v, vintage, cluster)
@@ -807,24 +872,22 @@ draw.technology <- function(object, ..., vintage = NULL, cluster = NULL,
       width = grid::unit(g$size, "npc"), height = grid::unit(g$size, "npc"),
       gp = grid::gpar(alpha = g$alpha)
     ))
-    .draw_technology_one(objs[[i]], ..., box_width = box_width,
-                         newpage = FALSE, .ghost = TRUE)
+    draw_ghost(objs[[i]], ..., newpage = FALSE)
     grid::popViewport()
   }
   # The deck goes between the ghosts and the selection: it belongs to the
   # selected box, so it must sit above the fan but below the box it edges.
   if (identical(cluster_style, "deck") && !is.na(cell$cluster)) {
     .draw_cluster_deck(v$clusters, match(cell$cluster, v$clusters),
-                       box_width = box_width)
+                       box_width = box_width, box_height = box_height)
   }
-  .draw_technology_one(objs[[pick]], ..., box_width = box_width,
-                       newpage = FALSE)
+  draw_one(objs[[pick]], ..., newpage = FALSE)
 
   stamp_y <- NULL
   if (isTRUE(gh$stamp) && n > 1L) {
     stamp_y <- .draw_vintage_stamps(levels, pick, vapply(seq_len(n), function(i) {
       g <- geom(i); c(g$x, g$y, g$size, sign(i - pick))
-    }, numeric(4)), box_width = box_width)$y
+    }, numeric(4)), box_width = box_width, box_height = box_height)$y
   }
   if (!is.na(cell$cluster)) {
     .draw_cluster_axis(v$clusters, match(cell$cluster, v$clusters),
@@ -851,7 +914,8 @@ draw.technology <- function(object, ..., vintage = NULL, cluster = NULL,
 
 #' @noRd
 .draw_vintage_stamps <- function(levels, pick, xyzs, min_gap = 0.075,
-                                 box_width = 0.4, prefix = NULL) {
+                                 box_width = 0.4, prefix = NULL,
+                                 box_height = box_width * 1.5) {
   n <- length(levels)
   x <- xyzs[1, ]; y <- xyzs[2, ]; size <- xyzs[3, ]; side <- xyzs[4, ]
 
@@ -864,7 +928,7 @@ draw.technology <- function(object, ..., vintage = NULL, cluster = NULL,
   # pointing is impossible and not the point. The labels only need to say "the
   # sequence runs from here to here, and the selection sits in it".
   half <- 0.5 * box_width * size
-  bottom <- y - 0.5 * (box_width * 1.5) * size
+  bottom <- y - 0.5 * box_height * size
   at <- ifelse(side < 0, x - half, x + half)
   at[pick] <- x[pick] - half[pick]
   hjust <- ifelse(side > 0, "left", "right")   # ghosts read outwards
@@ -961,11 +1025,11 @@ draw.technology <- function(object, ..., vintage = NULL, cluster = NULL,
 # to the right of the box, and is the reason `"rail"` is the default.
 #' @noRd
 .draw_cluster_deck <- function(levels, pick, box_width = 0.4, max_slivers = 4L,
-                               frac = 0.34) {
+                               frac = 0.34, box_height = box_width * 1.5) {
   n <- length(levels)
   if (n < 2L) return(invisible(NULL))
   k <- min(n - 1L, max_slivers)
-  h <- box_width * 1.5
+  h <- box_height
   bottom <- 0.5 - h / 2
   for (i in seq_len(k)) {
     off <- 0.008 * i
@@ -1014,10 +1078,10 @@ draw.technology <- function(object, ..., vintage = NULL, cluster = NULL,
 # given "all" is pinned to its selected level, so `cluster = "all"` alone gives
 # one row per cluster of a single vintage rather than the whole cross product.
 #' @noRd
-.draw_technology_facet <- function(v, ..., facet_vintage = FALSE,
-                                   facet_cluster = FALSE,
-                                   vintage = NULL, cluster = NULL,
-                                   max_facets = 24L) {
+.draw_variants_facet <- function(v, draw_one, ..., facet_vintage = FALSE,
+                                 facet_cluster = FALSE,
+                                 vintage = NULL, cluster = NULL,
+                                 max_facets = 24L) {
   cols <- if (facet_vintage || is.null(v$vintages)) v$vintages else
     v$vintages[.resolve_axis_pick(vintage, v$vintages, "vintage",
                                   default = length(v$vintages))]
@@ -1043,7 +1107,7 @@ draw.technology <- function(object, ..., vintage = NULL, cluster = NULL,
       i <- which(hit)
       if (length(i) == 0L) next
       grid::pushViewport(grid::viewport(layout.pos.row = r, layout.pos.col = cc))
-      .draw_technology_one(v$objects[[i[1]]], ..., newpage = FALSE)
+      draw_one(v$objects[[i[1]]], ..., newpage = FALSE)
       grid::popViewport()
     }
   }
@@ -1113,7 +1177,20 @@ setMethod("draw", "technology", function(object, ...) {
 })
 
 ## draw.storage ####
-draw.storage <- function(object, ...) {
+draw.storage <- function(object, ..., vintage = NULL, cluster = NULL,
+                         ghost = ghost_options(),
+                         cluster_style = c("rail", "deck", "none"),
+                         max_facets = 24L) {
+  g <- .draw_geom$storage
+  .draw_variants(object, .draw_storage_one, ...,
+                 vintage = vintage, cluster = cluster, ghost = ghost,
+                 cluster_style = match.arg(cluster_style), max_facets = max_facets,
+                 box_width = g[["w"]], box_height = g[["h"]])
+}
+
+# One storage (one member of a vintaged/clustered family), one figure.
+#' @noRd
+.draw_storage_one <- function(object, ...) {
   object <- .upgrade_storage_inp2stg(object)
   # A storage has three commodity ROLES rather than one `@commodity`: what fills
   # it, what it holds, and what it releases. For a battery all three are the same
@@ -1410,6 +1487,7 @@ draw.storage <- function(object, ...) {
   names(arrow_labels) <- c(com_txt$comm, aux$acomm, wea$ioname)
 
   draw_process(
+    ...,
     process_name = object@name,
     process_desc = object@desc,
     single_com_inputs = com_inp,
@@ -1423,7 +1501,9 @@ draw.storage <- function(object, ...) {
     part_links = part_links,
     show_use_bar = FALSE,
     show_act_bar = FALSE,
-    show_iuao_labels = FALSE
+    show_iuao_labels = FALSE,
+    box_width = .draw_geom$storage[["w"]],
+    box_height = .draw_geom$storage[["h"]]
   )
 }
 #' @export
@@ -1490,7 +1570,18 @@ setMethod("draw", "storage", draw.storage)
 
 
 ## draw.supply ####
-draw.supply <- function(object, ...) {
+draw.supply <- function(object, ..., cluster = NULL,
+                        cluster_style = c("rail", "deck", "none"),
+                        max_facets = 24L) {
+  g <- .draw_geom$supply
+  .draw_variants(object, .draw_supply_one, ..., cluster = cluster,
+                 cluster_style = match.arg(cluster_style), max_facets = max_facets,
+                 box_width = g[["w"]], box_height = g[["h"]])
+}
+
+# One supply (one cluster of a tiered resource), one figure.
+#' @noRd
+.draw_supply_one <- function(object, ...) {
   if (nrow(object@supply) == 0) {
     sup_par <- data.frame(
       lab_par = "",
@@ -1649,8 +1740,8 @@ draw.supply <- function(object, ...) {
     show_use_bar = FALSE,
     show_act_bar = FALSE,
     show_iuao_labels = FALSE,
-    box_width = 0.25,
-    box_height = .4 * 1.5
+    box_width = .draw_geom$supply[["w"]],
+    box_height = .draw_geom$supply[["h"]]
   )
 }
 #' @family draw supply
@@ -1681,7 +1772,18 @@ draw.supply <- function(object, ...) {
 setMethod("draw", "supply", draw.supply)
 
 ## draw.demand ####
-draw.demand <- function(object, ...) {
+draw.demand <- function(object, ..., cluster = NULL,
+                        cluster_style = c("rail", "deck", "none"),
+                        max_facets = 24L) {
+  g <- .draw_geom$demand
+  .draw_variants(object, .draw_demand_one, ..., cluster = cluster,
+                 cluster_style = match.arg(cluster_style), max_facets = max_facets,
+                 box_width = g[["w"]], box_height = g[["h"]])
+}
+
+# One demand (one cluster of a clustered demand), one figure.
+#' @noRd
+.draw_demand_one <- function(object, ...) {
   dem_par <- object@demand |>
     pivot_longer(
       cols = matches("demand"),
@@ -1745,8 +1847,8 @@ draw.demand <- function(object, ...) {
     show_use_bar = FALSE,
     show_act_bar = FALSE,
     show_iuao_labels = FALSE,
-    box_width = 0.2,
-    box_height = .4 * 1.5
+    box_width = .draw_geom$demand[["w"]],
+    box_height = .draw_geom$demand[["h"]]
   )
 }
 
@@ -1775,7 +1877,18 @@ setMethod(
 )
 
 ## draw.export ####
-draw.export <- function(object, ...) {
+draw.export <- function(object, ..., cluster = NULL,
+                        cluster_style = c("rail", "deck", "none"),
+                        max_facets = 24L) {
+  g <- .draw_geom$export
+  .draw_variants(object, .draw_export_one, ..., cluster = cluster,
+                 cluster_style = match.arg(cluster_style), max_facets = max_facets,
+                 box_width = g[["w"]], box_height = g[["h"]])
+}
+
+# One export (one cluster of a clustered export), one figure.
+#' @noRd
+.draw_export_one <- function(object, ...) {
 
   # key columns
 
@@ -1839,8 +1952,8 @@ draw.export <- function(object, ...) {
     show_use_bar = FALSE,
     show_act_bar = FALSE,
     show_iuao_labels = FALSE,
-    box_width = 0.2,
-    box_height = .4 * 1.5
+    box_width = .draw_geom$export[["w"]],
+    box_height = .draw_geom$export[["h"]]
   )
 }
 #' @exportMethod draw
@@ -1868,7 +1981,18 @@ draw.export <- function(object, ...) {
 setMethod("draw", "export", draw.export)
 
 ## draw.import ####
-draw.import <- function(object, ...) {
+draw.import <- function(object, ..., cluster = NULL,
+                        cluster_style = c("rail", "deck", "none"),
+                        max_facets = 24L) {
+  g <- .draw_geom$import
+  .draw_variants(object, .draw_import_one, ..., cluster = cluster,
+                 cluster_style = match.arg(cluster_style), max_facets = max_facets,
+                 box_width = g[["w"]], box_height = g[["h"]])
+}
+
+# One import (one cluster of a clustered import), one figure.
+#' @noRd
+.draw_import_one <- function(object, ...) {
   # key columns
   # import parameters
   imp_par <-
@@ -1930,8 +2054,8 @@ draw.import <- function(object, ...) {
     show_outputs = TRUE,
     show_use_bar = FALSE,
     show_act_bar = FALSE,
-    box_width = 0.2,
-    box_height = 0.2 * 1.5 * 2
+    box_width = .draw_geom$import[["w"]],
+    box_height = .draw_geom$import[["h"]]
   )
 }
 #' @return
@@ -1960,13 +2084,24 @@ draw.import <- function(object, ...) {
 setMethod("draw", "import", draw.import)
 
 ## draw.trade ####
-draw.trade <- function(object, ...) {
-  arg <- list(...)
-  if (!is.null(arg$region)) {
-    node <- arg$region
-  } else if (!is.null(arg$node)) {
-    node <- arg$node
-  } else {
+draw.trade <- function(object, ..., vintage = NULL, cluster = NULL,
+                       ghost = ghost_options(),
+                       cluster_style = c("rail", "deck", "none"),
+                       max_facets = 24L) {
+  g <- .draw_geom$trade
+  .draw_variants(object, .draw_trade_one, ...,
+                 vintage = vintage, cluster = cluster, ghost = ghost,
+                 cluster_style = match.arg(cluster_style), max_facets = max_facets,
+                 box_width = g[["w"]], box_height = g[["h"]])
+}
+
+# One trade (one vintage or loss tranche of a family), seen from one `node`
+# (alias `region`; default the first source region).
+#' @noRd
+.draw_trade_one <- function(object, ..., node = NULL, region = NULL) {
+  if (!is.null(region)) {
+    node <- region
+  } else if (is.null(node)) {
     node <- unique(object@routes$src)[1]
   }
 
@@ -2157,6 +2292,7 @@ draw.trade <- function(object, ...) {
 
 
   draw_process(
+    ...,
     process_name = paste0(object@name, ", node: ", node),
     process_desc = object@desc,
     single_com_inputs = inp_par,
@@ -2168,8 +2304,8 @@ draw.trade <- function(object, ...) {
     show_use_bar = FALSE,
     show_act_bar = FALSE,
     show_iuao_labels = FALSE,
-    box_width = 0.3,
-    box_height = .4 * 1.5
+    box_width = .draw_geom$trade[["w"]],
+    box_height = .draw_geom$trade[["h"]]
   )
 }
 #' @export
