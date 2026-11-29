@@ -21,6 +21,7 @@ params:
   calendar_plot: NULL
   calendar_df:   NULL
   year_calendars_df: NULL
+  year_calendars_plot: NULL
   geoscale_df:   NULL
   geo_map:       NULL
   geo_stack:     NULL
@@ -113,6 +114,10 @@ energyRt::report_fig(params$horizon_plot, 7, 2.6, caption = "Planning horizon: m
 
 ```{r en-year-cal, results='asis', eval=!is.null(params$year_calendars_df)}
 tbl(params$year_calendars_df, caption = "Calendar by milestone year")
+```
+
+```{r en-year-cal-plot, results='asis', eval=!is.null(params$year_calendars_plot)}
+energyRt::report_fig(params$year_calendars_plot, 7, 2.8, caption = "Timeslices solved in each milestone year, coloured by their weight", output = fmt)
 ```
 
 ```{r en-calendar-plot, results='asis', eval=!is.null(params$calendar_plot)}

@@ -1192,8 +1192,9 @@ getData.default <- function(object, ...) {
   # would understate a sampled year's annual total by exactly its
   # `year_fraction`. NULL -- no milestone naming a calendar -- skips this
   # entirely, so nothing changes for a model that declares none.
-  if (!is.null(year_calendars) && nrow(df) &&
-        "year" %in% names(df) && length(unique(df$year)) > 1L) {
+  # A table holding ONE year takes this path too: a result filtered to a
+  # sampled year would otherwise roll up with the model calendar's weights.
+  if (!is.null(year_calendars) && nrow(df) && "year" %in% names(df)) {
     ys <- as.character(df$year)
     if (any(ys %in% names(year_calendars))) {
       pieces <- lapply(split(seq_len(nrow(df)), ys), function(i) {

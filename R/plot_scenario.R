@@ -393,24 +393,17 @@ autoplot.scenario <- function(object,
   n_reg <- length(unique(bars$region))
 
   if (!is.null(timeslice) && "hour" %in% names(bars)) {
-    # hourly dispatch over the timeslice sample
-    agg <- stats::aggregate(value ~ process + hour,
-                            rbind(bars[c("process", "hour", "value")]), sum)
-    agg$process <- .mix_other_last(agg$process)
-    p <- ggplot2::ggplot(agg, ggplot2::aes(hour, value, fill = process)) +
-      ggplot2::geom_col(width = 1) +
-      ggplot2::labs(x = "hour", y = "value", fill = "process",
-                    title = ttl,
-                    caption = paste0("timeslices: ", timeslice,
-                                     "  year: ", year)) +
-      theme_energyRt()
-    for (comp in .legend_compact(length(unique(agg$process)))) p <- p + comp
-    if (nrow(dem) > 0 && "hour" %in% names(dem)) {
-      dl <- stats::aggregate(value ~ hour, dem[c("hour", "value")], sum)
-      p <- p + ggplot2::geom_line(data = dl,
-        ggplot2::aes(hour, value), inherit.aes = FALSE, linewidth = 0.8)
+    # hourly dispatch over the timeslice sample; one panel per year, since a
+    # year is a problem of its own and may run on its own calendar
+    several <- length(unique(bars$year)) > 1L
+    if (several) {
+      bars$panel <- as.character(bars$year)
+      if (nrow(dem) > 0) dem$panel <- as.character(dem$year)
     }
-    return(p)
+    return(.dispatch_plot(
+      bars, dem, title = ttl,
+      caption = paste0("timeslices: ", timeslice, "  year: ",
+                       paste(sort(unique(bars$year)), collapse = ", "))))
   }
 
   # annual stacked bars by milestone year
@@ -735,4 +728,93 @@ autoplot.repository <- function(object, type = c("windows", "objects"),
                                   by = by, ...))
   }
   plot_process_windows(object, ...)
+}
+
+# Hourly dispatch: stacked columns by process over the hour of the day, the
+# demand as a line. A `panel` column, when present, gives one facet per value.
+#' @noRd
+.dispatch_plot <- function(bars, dem, title = NULL, caption = NULL) {
+  by <- intersect(c("process", "hour", "panel"), names(bars))
+  agg <- stats::aggregate(bars[["value"]], by = bars[by], FUN = sum)
+  names(agg)[ncol(agg)] <- "value"
+  agg$process <- .mix_other_last(agg$process)
+  p <- ggplot2::ggplot(agg, ggplot2::aes(.data$hour, .data$value,
+                                         fill = .data$process)) +
+    ggplot2::geom_col(width = 1) +
+    ggplot2::labs(x = "hour", y = "value", fill = "process",
+                  title = title, caption = caption) +
+    theme_energyRt()
+  for (comp in .legend_compact(length(unique(agg$process)))) p <- p + comp
+  if (!is.null(dem) && nrow(dem) > 0 && "hour" %in% names(dem)) {
+    dby <- intersect(c("hour", "panel"), names(dem))
+    dl <- stats::aggregate(dem[["value"]], by = dem[dby], FUN = sum)
+    names(dl)[ncol(dl)] <- "value"
+    p <- p + ggplot2::geom_line(data = dl,
+      ggplot2::aes(.data$hour, .data$value), inherit.aes = FALSE,
+      linewidth = 0.8)
+  }
+  if ("panel" %in% names(agg)) {
+    p <- p + ggplot2::facet_wrap(~panel)
+  }
+  p
+}
+
+# One dispatch day per distinct calendar of a scenario whose milestones run on
+# calendars of their own: the last milestone that uses each calendar, and a
+# day to show it on -- one every calendar has when there is such a day,
+# otherwise the calendar's own first. NULL when no milestone names a calendar
+# or the calendars have no hourly level.
+#' @noRd
+.dispatch_panels <- function(scen) {
+  yc <- getYearCalendars(scen)
+  if (is.null(yc)) return(NULL)
+  host <- .calendar_host(scen)
+  years <- intersect(names(yc), as.character(.lp_years(host@horizon)))
+  if (!length(years)) return(NULL)
+  nm <- .year_calendar_names(scen)
+  cal_of <- vapply(years, function(y) {
+    own <- if (is.null(nm)) NA_character_ else nm[[y]] %||% NA_character_
+    if (is.na(own)) host@calendar@name else own
+  }, character(1))
+  rep_year <- tapply(as.integer(years), cal_of, max)
+  days_of <- function(y) {
+    lv <- .calendar_leaves(yc[[as.character(y)]])
+    unique(sub("_h\\d+$", "", lv[grepl("_h\\d+$", lv)]))
+  }
+  days <- lapply(rep_year, days_of)
+  if (any(lengths(days) == 0L)) return(NULL)
+  common <- Reduce(intersect, days)
+  out <- data.frame(
+    year = as.integer(rep_year),
+    calendar = names(rep_year),
+    day = vapply(days, function(d) if (length(common)) common[1] else d[1],
+                 character(1)),
+    stringsAsFactors = FALSE)
+  out <- out[order(out$year), , drop = FALSE]
+  out$panel <- paste0(out$year, "  ", out$calendar, "  ", out$day)
+  rownames(out) <- NULL
+  out
+}
+
+# The dispatch of `.dispatch_panels()`: one facet per distinct calendar.
+#' @noRd
+.plot_dispatch_panels <- function(scen, panels = .dispatch_panels(scen),
+                                  comm = "ELC", top_n = 12) {
+  if (is.null(panels) || !nrow(panels)) return(NULL)
+  parts <- lapply(seq_len(nrow(panels)), function(i) {
+    mx <- getMix(scen, type = "generation", comm = comm,
+                 year = panels$year[i],
+                 timeslice = paste0("^", panels$day[i], "_h"), top_n = top_n)
+    if (!nrow(mx) || !"hour" %in% names(mx)) return(NULL)
+    mx$panel <- panels$panel[i]
+    mx
+  })
+  mx <- dplyr::bind_rows(parts)
+  if (!nrow(mx)) return(NULL)
+  mx$panel <- factor(mx$panel, levels = panels$panel)
+  .dispatch_plot(mx[mx$flow != "demand", , drop = FALSE],
+                 mx[mx$flow == "demand", , drop = FALSE],
+                 title = paste0("Dispatch by calendar (", comm, ") -- ",
+                                scen@name),
+                 caption = "one milestone year per distinct calendar")
 }

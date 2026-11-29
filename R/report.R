@@ -2023,7 +2023,7 @@ Levelized cost section will be omitted.")
   config_df <- NULL
   horizon <- cal <- NULL
   discount_df <- calendar_df <- geoscale_df <- year_calendars_df <- NULL
-  horizon_plot <- calendar_plot <- NULL
+  horizon_plot <- calendar_plot <- year_calendars_plot <- NULL
   gg_ok <- requireNamespace("ggplot2", quietly = TRUE)
   geo_ok <- gg_ok && requireNamespace("geoscales", quietly = TRUE) &&
     requireNamespace("sf", quietly = TRUE)
@@ -2037,6 +2037,10 @@ Levelized cost section will be omitted.")
     if (want("year_calendars_df")) {
       year_calendars_df <- tryCatch(.year_calendars_df(cfg),
                                     error = function(e) NULL)
+    }
+    if (gg_ok && want("year_calendars_plot")) {
+      year_calendars_plot <- tryCatch(gg_year_calendars(cfg),
+                                      error = function(e) NULL)
     }
 
     if (gg_ok && !is.null(horizon) && want("horizon_plot")) {
@@ -2289,6 +2293,7 @@ Levelized cost section will be omitted.")
     config_df  = config_df, discount_df = discount_df,
     horizon_plot = horizon_plot, calendar_plot = calendar_plot,
     calendar_df = calendar_df, year_calendars_df = year_calendars_df,
+    year_calendars_plot = year_calendars_plot,
     geoscale_df = geoscale_df,
     counts_df = counts_df,
     comm_df = comm_df, sup_df = sup_df, dem_df = dem_df,
@@ -2501,16 +2506,26 @@ Levelized cost section will be omitted.")
   newcap_plot <- if (want("newcap_plot")) ap("new_capacity", top_n = 12)
     else NULL
   # dispatch profile over a sub-annual sample when the calendar has one
+  # The day is taken from the slices of the year that is drawn (the last
+  # milestone): a year on a calendar of its own may not have another year's.
   gen_day_plot <- NULL
-  sl <- if (want("gen_day_plot"))
-    tryCatch(unique(.mix_fetch(scen, "vTechOut", native = TRUE)$timeslice),
+  vo <- if (want("gen_day_plot"))
+    tryCatch(.mix_fetch(scen, "vTechOut", native = TRUE),
              error = function(e) NULL) else NULL
-  sl <- setdiff(sl, "ANNUAL")
-  if (length(sl) > 1) {
-    pref <- sub("_.*$", "", sl[1])
-    gen_day_plot <- ap("generation", timeslice = paste0("^", pref, "_"),
-                       top_n = 12)
+  if (!is.null(vo) && NROW(vo) && all(c("year", "timeslice") %in% names(vo))) {
+    last <- max(vo$year)
+    sl <- setdiff(unique(as.character(vo$timeslice[vo$year == last])),
+                  "ANNUAL")
+    if (length(sl) > 1) {
+      pref <- sub("_.*$", "", sl[1])
+      gen_day_plot <- ap("generation", timeslice = paste0("^", pref, "_"),
+                         year = last, top_n = 12)
+    }
   }
+  # milestones on calendars of their own: one dispatch day per calendar
+  gen_day_plots <- if (want("gen_day_plots") && gg_ok) tryCatch(
+    .plot_dispatch_panels(scen, top_n = 12), error = function(e) NULL)
+    else NULL
 
   emis <- if (want("emis_df") || want("emis_total_df")) gd("vEmsFuelTot")
     else NULL
@@ -2662,6 +2677,8 @@ Levelized cost section will be omitted.")
   # calendar per year reports its own split rather than the model's
   year_calendars_df <- if (want("year_calendars_df")) tryCatch(
     .year_calendars_df(scen), error = function(e) NULL) else NULL
+  year_calendars_plot <- if (want("year_calendars_plot") && gg_ok) tryCatch(
+    gg_year_calendars(scen), error = function(e) NULL) else NULL
 
   # -- geography: geoscale map + layered stack -----------------------------
   geo_map <- geo_stack <- geo_note <- NULL
@@ -2769,9 +2786,11 @@ Levelized cost section will be omitted.")
     calendar_model_plot = calendar_model_plot,
     horizon_plot = horizon_plot, horizon_df = horizon_df,
     year_calendars_df = year_calendars_df,
+    year_calendars_plot = year_calendars_plot,
     geo_map = geo_map, geo_stack = geo_stack, geo_note = geo_note,
     newcap_map = newcap_map, ret_map = ret_map,
     gen_plot = gen_plot, gen_day_plot = gen_day_plot,
+    gen_day_plots = gen_day_plots,
     cap_plot = cap_plot, newcap_plot = newcap_plot,
     ret_bars = ret_bars, io_bars = io_bars,
     emis_df = emis_df, emis_total_df = emis_total_df,

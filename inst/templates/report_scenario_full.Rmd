@@ -27,6 +27,7 @@ params:
   horizon_plot:        NULL
   horizon_df:          NULL
   year_calendars_df:   NULL
+  year_calendars_plot: NULL
   geo_map:             NULL
   geo_stack:           NULL
   geo_note:            NULL
@@ -34,6 +35,7 @@ params:
   ret_map:             NULL
   gen_plot:            NULL
   gen_day_plot:        NULL
+  gen_day_plots:       NULL
   cap_plot:            NULL
   newcap_plot:         NULL
   ret_bars:            NULL
@@ -153,6 +155,10 @@ tbl(params$horizon_df, caption = "Horizon intervals")
 tbl(params$year_calendars_df, caption = "Calendar by milestone year")
 ```
 
+```{r en-year-cal-plot, results='asis', eval=!is.null(params$year_calendars_plot)}
+energyRt::report_fig(params$year_calendars_plot, 8, 2.8, caption = "Timeslices solved in each milestone year, coloured by their weight", output = fmt)
+```
+
 ```{r en-pb2, results='asis'}
 if (any_of(params$geo_map, params$geo_stack, params$geo_note)) pb()
 ```
@@ -218,7 +224,11 @@ energyRt::report_fig(params$io_bars, 8, 4.5, caption = "Process inputs and outpu
 energyRt::report_fig(params$gen_plot, 8, caption = "Generation mix by year", output = fmt)
 ```
 
-```{r en-gen-day, results='asis', eval=!is.null(params$gen_day_plot)}
+```{r en-gen-days, results='asis', eval=!is.null(params$gen_day_plots)}
+energyRt::report_fig(params$gen_day_plots, 8, caption = "Dispatch profile, one milestone year per distinct calendar", output = fmt)
+```
+
+```{r en-gen-day, results='asis', eval=!is.null(params$gen_day_plot) && is.null(params$gen_day_plots)}
 energyRt::report_fig(params$gen_day_plot, 8, caption = "Dispatch profile over the calendar sample", output = fmt)
 ```
 

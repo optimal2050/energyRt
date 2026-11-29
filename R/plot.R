@@ -271,6 +271,119 @@ autoplot.calendar <- function(object, ..., reference = NULL) {
   p
 }
 
+#' Calendars by milestone year, as a grid
+#'
+#' @description
+#' Draws which timeslices each milestone year is solved on: one row per
+#' milestone, the model calendar's timeslices along the axis in calendar
+#' order, a tile where the year has the timeslice and none where its calendar
+#' leaves it out. A milestone gets a calendar of its own with
+#' [setCalendar()]`(years = )`; see [getYearCalendars()].
+#'
+#' @param object a `model`, `scenario`, `config` or `settings`.
+#' @param fill `"weight"` colours a tile by the timeslice's weight in that
+#'   year's calendar, the number of timeslices of the full calendar it stands
+#'   for; `"none"` draws every solved timeslice in one colour.
+#' @param palette viridis option for the weights.
+#'
+#' @return A `ggplot` object, or `NULL` when no milestone has a calendar of
+#'   its own.
+#' @family calendar
+#' @export
+#' @examples
+#' \dontrun{
+#' mod <- setCalendar(mod, calendars$d365_h24_1dpm, years = 2035)
+#' gg_year_calendars(mod)
+#' }
+gg_year_calendars <- function(object, fill = c("weight", "none"),
+                              palette = "D") {
+  check_package("ggplot2")
+  fill <- match.arg(fill)
+  yc <- getYearCalendars(object)
+  if (is.null(yc)) return(NULL)
+  d <- .year_calendars_grid(object, yc)
+  years <- names(yc)
+  n <- length(attr(d, "leaves"))
+  # the calendar each row is solved on, written beside it
+  lab <- attr(d, "labels")
+  lab$y <- factor(lab$year, levels = rev(years))
+  d$y <- factor(d$year, levels = rev(years))
+  p <- ggplot2::ggplot(d, ggplot2::aes(x = .data$x, y = .data$y))
+  p <- if (identical(fill, "weight")) {
+    p + ggplot2::geom_raster(ggplot2::aes(fill = .data$weight)) +
+      ggplot2::scale_fill_viridis_c(option = palette, na.value = "grey92",
+                                    name = "weight")
+  } else {
+    p + ggplot2::geom_raster(ggplot2::aes(fill = .data$solved)) +
+      ggplot2::scale_fill_manual(values = c(`TRUE` = "grey25",
+                                            `FALSE` = "grey92"),
+                                 guide = "none")
+  }
+  brk <- attr(d, "breaks")
+  p +
+    ggplot2::geom_text(data = lab, ggplot2::aes(x = n + 0.5 + 0.01 * n,
+                                                y = .data$y,
+                                                label = .data$label),
+                       hjust = 0, size = 3, inherit.aes = FALSE) +
+    ggplot2::scale_x_continuous(breaks = brk$x, labels = brk$label,
+                                expand = c(0, 0)) +
+    ggplot2::coord_cartesian(xlim = c(0.5, n + 0.5), clip = "off") +
+    ggplot2::labs(x = NULL, y = NULL, title = "Calendars by milestone year",
+                  caption = paste0("grey: timeslices the year's calendar ",
+                                   "leaves out")) +
+    ggplot2::theme_minimal() +
+    ggplot2::theme(panel.grid = ggplot2::element_blank(),
+                   legend.position = "bottom",
+                   plot.margin = ggplot2::margin(5.5, 150, 5.5, 5.5))
+}
+
+# The data behind gg_year_calendars(): one row per (milestone, leaf timeslice
+# of the model calendar), `solved` and the year's own `weight` (NA where the
+# year's calendar leaves the timeslice out). Attributes: the leaves in
+# calendar order, one label per year, and the axis breaks at the starts of
+# the coarsest timeframe below ANNUAL.
+#' @noRd
+.year_calendars_grid <- function(object, yc = getYearCalendars(object)) {
+  host <- .calendar_host(object)
+  cal <- host@calendar
+  leaves <- unique(.calendar_leaves(cal))
+  years <- names(yc)
+  nm <- .year_calendar_names(object)
+  rows <- lapply(years, function(y) {
+    ts <- yc[[y]]@timeslice_share
+    w <- as.numeric(ts$weight)[match(leaves, as.character(ts$timeslice))]
+    data.frame(year = y, timeslice = leaves, x = seq_along(leaves),
+               solved = !is.na(w), weight = w, stringsAsFactors = FALSE)
+  })
+  d <- do.call(rbind, rows)
+  labels <- data.frame(
+    year = years,
+    label = vapply(years, function(y) {
+      own <- !is.null(nm) && !is.na(nm[[y]] %||% NA_character_)
+      paste0(if (own) nm[[y]] else cal@name, "  (",
+             sum(d$solved[d$year == y]), " of ", length(leaves), ")")
+    }, character(1)),
+    stringsAsFactors = FALSE)
+  # breaks: where each member of the coarsest timeframe below ANNUAL starts
+  lb <- tryCatch(.calendar_labels(cal), error = function(e) NULL)
+  breaks <- data.frame(x = numeric(), label = character())
+  if (is.data.frame(lb) && ncol(lb) >= 2L && nrow(lb) == length(leaves)) {
+    top <- as.character(lb[[2L]])
+    first <- !duplicated(top)
+    breaks <- data.frame(x = which(first), label = top[first],
+                         stringsAsFactors = FALSE)
+    # a readable number of them
+    if (nrow(breaks) > 12L) {
+      breaks <- breaks[unique(round(seq(1, nrow(breaks), length.out = 12L))), ,
+                       drop = FALSE]
+    }
+  }
+  attr(d, "leaves") <- leaves
+  attr(d, "labels") <- labels
+  attr(d, "breaks") <- breaks
+  d
+}
+
 
 # Commodity emission-intensity plot --------------------------------------------
 
