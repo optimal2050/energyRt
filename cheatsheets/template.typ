@@ -84,10 +84,15 @@
   }
 }
 
-#let fig(path, width: 100%, height: auto, caption: none) = {
+// `call`: the drawing call, printed under the image when it takes arguments.
+#let fig(path, width: 100%, height: auto, call: none, caption: none) = {
   block(above: 0.3em, below: 0.3em, align(center,
     if height == auto { image(path, width: width) }
     else { image(path, width: width, height: height, fit: "contain") }))
+  if call != none {
+    block(width: 100%, fill: codebg, inset: (x: 3pt, y: 1.6pt), radius: 1.5pt,
+      above: 0.2em, below: 0.3em, raw(call, lang: "r"))
+  }
   if caption != none { block(above: 0.2em, below: 0.4em, text(size: 0.9em, fill: muted, caption)) }
 }
 

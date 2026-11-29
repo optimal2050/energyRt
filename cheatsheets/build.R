@@ -261,10 +261,21 @@ item_figure <- function(it, where) {
   b64 <- base64enc::base64encode(png)
   cap <- if (is.null(it$caption)) "none" else md_typ(it$caption)
   height <- if (is.null(it$height)) "auto" else it$height
-  res <- list(typ = sprintf("#fig(%s, width: %s, height: %s, caption: %s)",
-                            typ_str(paste0("fig/", base, ".png")), width, height, cap),
+  # The figure's last call is printed under it when it takes arguments beyond
+  # the object (`draw(PP, vintage = "2035")`); a bare `draw(PP)` is not.
+  # `show_call: false` turns it off.
+  exprs <- parse(text = it$figure, keep.source = FALSE)
+  last <- exprs[[length(exprs)]]
+  call_txt <- if (!isFALSE(it$show_call) && is.call(last) && length(last) > 2) {
+    paste(deparse(last, width.cutoff = 500L), collapse = "")
+  }
+  res <- list(typ = sprintf("#fig(%s, width: %s, height: %s, call: %s, caption: %s)",
+                            typ_str(paste0("fig/", base, ".png")), width, height,
+                            if (is.null(call_txt)) "none" else typ_str(call_txt), cap),
               html = paste0("<figure><img alt=\"", html_esc(if (is.null(it$alt)) it$figure else it$alt),
                             "\" src=\"data:image/png;base64,", b64, "\">",
+                            if (!is.null(call_txt)) paste0("<pre class=\"call\"><code class=\"r\">",
+                                                           html_esc(call_txt), "</code></pre>") else "",
                             if (!is.null(it$caption)) paste0("<figcaption>", md_html(it$caption), "</figcaption>") else "",
                             "</figure>"))
   # `show_code: true` prints the figure's code under it (already evaluated).

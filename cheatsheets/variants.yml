@@ -28,10 +28,11 @@ bands:
                   invcost = c(1200, 900)),
                 capacity = data.frame(cap.up = 400), # both
                 cap2act = 8.76)
-          - figure: draw(PP, vintage = "all")
-            w: 7
+          - figure: draw(PP, vintage = "2035")
+            w: 5.6
             h: 3.4
-            alt: Both vintages of PP drawn side by side
+            height: 40mm
+            alt: Vintage 2035 of PP in full, the 2025 vintage as a faded ghost behind it
           - text: '**Sequential**: a vintage differs in *when* it is built. `start`/`end` is the investment window, `olife` the life after. Windows may overlap; the model picks.'
       - title: 'Clusters: parallel grades of one family'
         items:
