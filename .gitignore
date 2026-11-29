@@ -81,3 +81,7 @@ vignettes/*_cache/
 # testthat writes this after a run with failures
 tests/testthat/testthat-problems.rds
 tests/testthat/_problems/
+
+# run projects: a project store created by open_project() inside the source
+# tree, holding scenarios, runs, solver matrices and reports
+projects/

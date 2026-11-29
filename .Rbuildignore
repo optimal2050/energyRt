@@ -56,3 +56,5 @@ __pycache__
 \.pyc$
 \.bak[0-9]*$
 ^cheatsheets$
+^projects$
+projects/
