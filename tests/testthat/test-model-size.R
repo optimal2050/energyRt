@@ -37,6 +37,45 @@ test_that("model_size reports rows, estimates and fold saving", {
   expect_output(print(ms), "model_size")
 })
 
+# @covers model_size .ms_rows depth=I
+test_that("model_size() cannot tell the storage modes apart", {
+  tm_file <- NULL
+  for (cand in c(testthat::test_path("fixtures", "testing-models.R"),
+                 "data-raw/testing-models.R",
+                 file.path("..", "..", "data-raw", "testing-models.R"))) {
+    if (file.exists(cand)) { tm_file <- cand; break }
+  }
+  skip_if(is.null(tm_file), "fixtures/testing-models.R not available")
+  source(tm_file, local = TRUE)
+  mod <- tm_weather()
+
+  # `.ms_rows()` reads an on-disk parameter's row count from the stamp recorded
+  # at save time rather than from the data. Two ways that went wrong, both
+  # measured here on this fixture: a write-back pass (`.interp_write_param()`,
+  # `.fold_write_back()`) rewrote the store and left the stamp behind, so the
+  # count was the one from some earlier pass -- 151 rows reported against 320;
+  # and a parameter emptied and un-marked after being stamped kept the stamp,
+  # which an ungated read believed although the store was gone.
+  build <- function(nm, ...) suppressWarnings(suppressMessages(
+    interpolate_model(mod, name = nm, verbose = FALSE, ...)))
+  for (fold in c(FALSE, TRUE)) {
+    mem <- build(paste0("msi_mem_", fold), ondisk = FALSE, fold = fold)
+    dsk <- build(paste0("msi_dsk_", fold), ondisk = TRUE, fold = fold)
+    a <- model_size(mem); b <- model_size(dsk)
+    info <- paste0("fold = ", fold)
+    expect_equal(b$param_rows, a$param_rows, info = info)
+    expect_equal(b$n_var_est, a$n_var_est, info = info)
+    expect_equal(b$n_con_est, a$n_con_est, info = info)
+    # and not merely equal to each other: the on-disk figure is the store's own
+    # total, so the pair cannot agree by being wrong together
+    vp <- Filter(function(p) as.character(p@type) %in% c("numpar", "bounds"),
+                 dsk@modInp@parameters)
+    expect_equal(b$param_rows,
+                 sum(vapply(vp, function(p)
+                   NROW(get_data_slot(p, optional = TRUE)), 0L)), info = info)
+  }
+})
+
 # --------------------------------------------------------------------------- #
 # audit_coefficients(): the written GLPK model re-emitted by glpsol as free
 # MPS, summarised per equation family. The fold fixture (cap2act 8760 on an

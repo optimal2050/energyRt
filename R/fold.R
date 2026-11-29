@@ -448,9 +448,10 @@ utils::globalVariables(c(".fg", ".fv", ".n", ".mx", ".mn", ".nall"))
     # beside its `.arrow` files and stopped being a readable dataset.
     fmt <- .store_format(data_dir)
     unlink(data_dir, recursive = TRUE)
-    data2disk(data.table::as.data.table(new_data), path = data_dir,
-              format = fmt)
-    param@data <- reset_slot(data.table::as.data.table(new_data))
+    .nd <- data.table::as.data.table(new_data)
+    data2disk(.nd, path = data_dir, format = fmt)
+    param <- .param_restamp(param, .nd)
+    param@data <- reset_slot(.nd)
   } else {
     param@data <- as.data.frame(new_data)
   }

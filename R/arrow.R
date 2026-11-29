@@ -1166,6 +1166,28 @@ set_ondisk_slots <- function(obj) {
   return(obj)
 }
 
+# Refresh a parameter's `@misc$onDisk$data` stamp after its STORE was rewritten
+# in place. `obj2disk()` records the stamp through `set_ondisk_slots()` on its
+# way past, but the write-back paths go straight to `data2disk()`
+# (`.interp_write_param()`, `.fold_write_back()`), and those passes ADD rows --
+# the default-value expansion, the year-slice filter, the fold. Without this the
+# stamp keeps the count from whenever the parameter last went through
+# `obj2disk()`, and every reader of it is then wrong in the same direction:
+# `model_size()` under-reports (measured 151 rows against 320 on `tm_weather`),
+# `.param_nrow()` mis-sizes a dataset entry, `save_scenario()` can judge a grown
+# table too small to persist, and `getData()` can read one as empty.
+#
+# The fields are exactly the three `set_ondisk_slots()` writes, so a restamped
+# parameter is indistinguishable from a freshly saved one. Taken from the table
+# WRITTEN, never from `@data`, which the caller resets to an empty frame.
+.param_restamp <- function(p, data) {
+  if (!.hasSlot(p, "misc")) return(p)
+  p@misc$onDisk$data$class <- class(data)
+  p@misc$onDisk$data$dim <- dim(data)
+  p@misc$onDisk$data$length <- length(data)
+  p
+}
+
 get_ondisk_slots <- function(obj) {
   if (!isS4(obj)) {
     return(NULL)

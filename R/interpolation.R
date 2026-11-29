@@ -170,7 +170,7 @@
 #'   scenario name, `"<scenario>/<run>"`, or a scenario folder. A source that
 #'   is named and holds no optimal base-year solution is an error.
 #'
-#'   Which SEGMENT of the horizon becomes the LP is `segment`'s job. Left
+#'   Which SEGMENT of the horizon becomes the LP is `horizon_segment`'s job. Left
 #'   unset, the segment is inferred from this argument exactly as it always
 #'   was: a source means this LP is the projection, none means the whole
 #'   horizon in one LP.
@@ -200,8 +200,8 @@
 #'   The horizon keeps every milestone in all three cases and records which
 #'   part it solves, so a scenario can still say what the whole horizon was;
 #'   only the LP narrows.
-#' @param segment the former spelling of `horizon_segment`, still accepted.
-#'   Naming both is refused unless they agree.
+#' @param segment deprecated: the former spelling of `horizon_segment`. It is
+#'   still accepted, with a message; naming both is refused unless they agree.
 #' @param .reuse internal: an interpolated scenario whose per-object tables
 #'   are reused for the objects it holds (set by `base`).
 #' @param check run [check_feasibility()] on the interpolated scenario and
@@ -264,6 +264,10 @@ interpolate_model <- function(object, name = NULL, ..., base = NULL,
   # the function reads `segment`, so nothing below has to know there are two
   # names. Disagreeing values are refused: either could be the one meant, and
   # picking silently builds a different LP from the one asked for.
+  if (!missing(segment) && !is.null(segment)) {
+    .say("interpolate_model(): `segment` is deprecated; use ",
+         "`horizon_segment = \"", as.character(segment)[1], "\"`.")
+  }
   if (!is.null(horizon_segment)) {
     if (!is.null(segment) && !identical(as.character(segment),
                                         as.character(horizon_segment))) {
@@ -358,7 +362,14 @@ interpolate_model <- function(object, name = NULL, ..., base = NULL,
     } else {
       NULL
     }
-    if (!is.null(.derived)) return(.derived)
+    if (!is.null(.derived)) {
+      # built from the base's tables in memory; on disk is where it is asked
+      # to live
+      if (isTRUE(ondisk) && isInMemory(.derived)) {
+        .derived <- to_disk(.derived, verbose = FALSE)
+      }
+      return(.derived)
+    }
   }
   # A scenario re-interpolates its model with its settings (calendar, horizon)
   .scen_settings <- NULL
@@ -2933,10 +2944,11 @@ interpolate_numpar <- function(
     # files and became unreadable (a dataset cannot mix codecs).
     fmt <- .store_format(data_dir, fp(scen@path, "scenario.yml"))
     unlink(data_dir, recursive = TRUE)
-    data2disk(data.table::as.data.table(new_data), path = data_dir,
-              format = fmt)
-    scen@modInp@parameters[[pn]]@data <-
-      reset_slot(data.table::as.data.table(new_data))
+    .nd <- data.table::as.data.table(new_data)
+    data2disk(.nd, path = data_dir, format = fmt)
+    scen@modInp@parameters[[pn]] <-
+      .param_restamp(scen@modInp@parameters[[pn]], .nd)
+    scen@modInp@parameters[[pn]]@data <- reset_slot(.nd)
   } else {
     scen@modInp@parameters[[pn]]@data <- new_data
   }
@@ -5947,10 +5959,6 @@ setMethod("interpolate", signature(object = "scenario"),
     if (verbose) message("Scenario name not provided; using default: ", name)
   }
   .assert_object_name(name, what = "scenario")
-  if (isTRUE(ondisk) && verbose) {
-    message("Derived scenario '", name, "' is built in memory; ",
-            "save it with save_scenario().")
-  }
   add <- .base_additions(args)
   if (length(add$build) || length(add$sample)) {
     return(.interpolate_on_base(base, name, args, validate, verbose,

@@ -18,11 +18,23 @@
 
 # Row count of a parameter. For an on-disk parameter the count is taken from the
 # dimensions recorded at save time, so the data itself is never read.
+#
+# The stamp is only authoritative while the data IS in the store, which is why
+# `isOnDisk()` gates it. A parameter can be written, stamped, then emptied and
+# un-marked by a later interpolation pass -- measured on `tm_weather`, where
+# `mStorageDurationLo` keeps a 4-row stamp with no store directory and an empty
+# slot -- and an ungated stamp then reports rows that no longer exist. For a
+# parameter held in memory the table is in the slot, so reading it costs
+# nothing.
 .ms_rows <- function(p) {
   if (.rule_only(p)) {
     return(as.integer(p@misc$rule_rows %||% .rule_count(p@misc$rule)))
   }
-  nv <- tryCatch(p@misc$onDisk$data$dim[1], error = function(e) NULL)
+  nv <- if (isOnDisk(p)) {
+    tryCatch(p@misc$onDisk$data$dim[1], error = function(e) NULL)
+  } else {
+    NULL
+  }
   if (!is.null(nv) && length(nv) == 1L && !is.na(nv) && nv >= 0) return(as.integer(nv))
   d <- get_data_slot(p)
   if (is.null(d)) 0L else nrow(d)
