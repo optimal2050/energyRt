@@ -75,7 +75,7 @@ May also be a solved \link{scenario}, the list \code{\link[=solve_base_year]{sol
 scenario name, \code{"<scenario>/<run>"}, or a scenario folder. A source that
 is named and holds no optimal base-year solution is an error.
 
-Which SEGMENT of the horizon becomes the LP is \code{segment}'s job. Left
+Which SEGMENT of the horizon becomes the LP is \code{horizon_segment}'s job. Left
 unset, the segment is inferred from this argument exactly as it always
 was: a source means this LP is the projection, none means the whole
 horizon in one LP.
@@ -120,8 +120,8 @@ The horizon keeps every milestone in all three cases and records which
 part it solves, so a scenario can still say what the whole horizon was;
 only the LP narrows.}
 
-\item{segment}{the former spelling of \code{horizon_segment}, still accepted.
-Naming both is refused unless they agree.}
+\item{segment}{deprecated: the former spelling of \code{horizon_segment}. It is
+still accepted, with a message; naming both is refused unless they agree.}
 
 \item{desc}{character scenario description.}
 
@@ -129,12 +129,19 @@ Naming both is refused unless they agree.}
 folder, with every later stage recording what it did, so the folder can
 be loaded after any of them. \code{FALSE}: in memory, with nothing on disk
 until \code{\link[=save_scenario]{save_scenario()}}. \code{"auto"}: on disk when the scenario is expected
-to take more memory than the \code{ondisk_ram} option allows. \code{NULL} (default)
+to take more memory than the \code{ondisk_ram} option allows; one started in
+memory continues on disk if the build outgrows that allowance, and moves
+to disk at a later write or read once it has. \code{NULL} (default)
 takes the \code{ondisk} option, which \code{\link[=open_project]{open_project()}} sets. The mode stays
 with the scenario; \code{\link[=to_disk]{to_disk()}} and \code{\link[=to_memory]{to_memory()}} change it.}
 
-\item{overwrite}{logical; overwrite an existing on-disk scenario of the same
-name.}
+\item{overwrite}{logical; replace what an earlier build of the scenario
+left in its folder. \code{TRUE} removes the folder, runs included, and names
+the runs removed; a sealed scenario is refused. On disk an existing
+folder is an error without it. In memory the folder is left alone
+without it, and a later \code{\link[=save_scenario]{save_scenario()}} keeps the earlier runs, marked
+stale in \code{\link[=scenario_runs]{scenario_runs()}}; a folder given as \code{path} is never removed in
+memory. Also passed to \code{\link[=add]{add()}} for the objects given in \code{...}.}
 
 \item{fold}{logical or character; whole-column "fold" of trimmable dimensions
 to NA wildcards to shrink the data. \code{TRUE} folds \code{region} + \code{timeslice} +

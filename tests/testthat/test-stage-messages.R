@@ -151,3 +151,15 @@ test_that("an inner progress bar follows the level, the option and the claim", {
   # a NULL progressor ticks to nothing
   expect_null(.prg_tick(NULL, "x"))
 })
+
+test_that("`segment` is deprecated in favour of `horizon_segment`", {
+  sm_project()
+  said <- sm_said(interpolate_model(sm_model(), name = "sg", segment = "full",
+                                    ondisk = FALSE, verbose = 1))
+  expect_match(said, "`segment` is deprecated; use `horizon_segment = \"full\"`",
+               all = FALSE, fixed = TRUE)
+  said <- sm_said(interpolate_model(sm_model(), name = "sg2",
+                                    horizon_segment = "full", ondisk = FALSE,
+                                    verbose = 1))
+  expect_length(grep("deprecated", said), 0)
+})

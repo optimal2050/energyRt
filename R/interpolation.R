@@ -27,11 +27,18 @@
 #'   folder, with every later stage recording what it did, so the folder can
 #'   be loaded after any of them. `FALSE`: in memory, with nothing on disk
 #'   until [save_scenario()]. `"auto"`: on disk when the scenario is expected
-#'   to take more memory than the `ondisk_ram` option allows. `NULL` (default)
+#'   to take more memory than the `ondisk_ram` option allows; one started in
+#'   memory continues on disk if the build outgrows that allowance, and moves
+#'   to disk at a later write or read once it has. `NULL` (default)
 #'   takes the `ondisk` option, which [open_project()] sets. The mode stays
 #'   with the scenario; [to_disk()] and [to_memory()] change it.
-#' @param overwrite logical; overwrite an existing on-disk scenario of the same
-#'   name.
+#' @param overwrite logical; replace what an earlier build of the scenario
+#'   left in its folder. `TRUE` removes the folder, runs included, and names
+#'   the runs removed; a sealed scenario is refused. On disk an existing
+#'   folder is an error without it. In memory the folder is left alone
+#'   without it, and a later [save_scenario()] keeps the earlier runs, marked
+#'   stale in [scenario_runs()]; a folder given as `path` is never removed in
+#'   memory. Also passed to [add()] for the objects given in `...`.
 #' @param fold logical or character; whole-column "fold" of trimmable dimensions
 #'   to NA wildcards to shrink the data. `TRUE` folds `region` + `timeslice` +
 #'   `year`; `FALSE` (default) folds nothing; a character vector selects dims
@@ -363,6 +370,8 @@ interpolate_model <- function(object, name = NULL, ..., base = NULL,
       NULL
     }
     if (!is.null(.derived)) {
+      # its inputs are its own, not the base's it was copied from
+      .derived <- .inputs_stamp(.derived)
       # built from the base's tables in memory; on disk is where it is asked
       # to live
       if (isTRUE(ondisk) && isInMemory(.derived)) {
@@ -500,23 +509,7 @@ interpolate_model <- function(object, name = NULL, ..., base = NULL,
           "or provide a different path.\n"
         )
       } else {
-        # The folder is replaced whole: its runs are solutions of the inputs
-        # being replaced. Sealed inputs are not replaced.
-        .mf <- tryCatch(.entry_manifest("scenario", scen@path),
-                        error = function(e) NULL)
-        if (isTRUE(.scenario_seal_state(.mf)$inputs)) {
-          stop("Scenario '", scen@name, "' at '", scen@path, "' is sealed and ",
-               "is not overwritten. unseal_scenario() it first, or give a ",
-               "different name or path.", call. = FALSE)
-        }
-        .runs <- dirname(list.files(fp(scen@path, "runs"),
-                                    pattern = "^run[.]yml$", recursive = TRUE))
-        .say("overwrite = TRUE: replacing the scenario at ", scen@path,
-             if (length(.runs)) {
-               paste0("; ", length(.runs), " run", if (length(.runs) > 1L) "s",
-                      " removed: ", .brief_list(.runs))
-             })
-        unlink(scen@path, recursive = TRUE)
+        .replace_scenario_folder(scen@path, scen@name)
       }
 
       dir.create(scen@path, recursive = TRUE)
@@ -1482,6 +1475,17 @@ interpolate_model <- function(object, name = NULL, ..., base = NULL,
   # bulk mode -- `on.exit()` above hands them their value back at the end.
   options(energyRt.bulk_param_write = FALSE)
   scen <- .flush_pending_parameters(scen)
+  # `ondisk = "auto"`: a build that has outgrown its allowance continues on
+  # disk from here (checked again after the parameters are interpolated)
+  .to_disk_now <- function() {
+    sw <- .build_guard(scen, .od, overwrite = overwrite)
+    if (is.null(sw)) return(invisible(FALSE))
+    scen <<- sw
+    ondisk <<- TRUE
+    mi_path <<- file.path(sw@path, "modInp")
+    invisible(TRUE)
+  }
+  .to_disk_now()
 
   #============================================================================#
   # Fill NAs in sets ####
@@ -1494,6 +1498,7 @@ interpolate_model <- function(object, name = NULL, ..., base = NULL,
   .step(verbose, "interpolating parameters over milestone years",
         oneline = !.prg_shown())
   scen <- interpolate_parameters(scen, drop_default = drop_default)
+  .to_disk_now()
 
   # Restrict interpolated value parameters to the scenario's declared calendar
   # timeslices (drops excess data for timeslices a sampled calendar does not declare;
@@ -1786,6 +1791,13 @@ interpolate_model <- function(object, name = NULL, ..., base = NULL,
       scen@name, scen@model@name,
       scen@settings@calendar@name, scen@settings@horizon@name
     )) |> .fix_path()
+    # `overwrite = TRUE` starts the scenario's own folder afresh in memory
+    # too: what an earlier build saved there, runs included, belongs to the
+    # inputs being replaced. A folder given as `path` is the caller's to
+    # manage and is left as it is.
+    if (isTRUE(overwrite) && dir.exists(scen@path)) {
+      .replace_scenario_folder(scen@path, scen@name)
+    }
   }
   # Storage-state flags mirroring the build knobs (self-describing for the
   # writers, model_size(), and save/reload). `sparse`: parameters omit
@@ -1869,8 +1881,18 @@ interpolate_model <- function(object, name = NULL, ..., base = NULL,
            "build the scenario anyway.", call. = FALSE)
     }
   }
+  # what these inputs are, for telling their runs from an earlier build's
+  scen <- .inputs_stamp(scen)
+  # `ondisk = "auto"`: the allowance stays with a scenario left in memory, and
+  # is checked now and again at the start of a write and the end of a read
+  .moved <- FALSE
+  if (isTRUE(.od$auto) && !isTRUE(ondisk)) {
+    scen@misc$ondisk_auto <- .od$limit
+    scen <- .mem_guard(scen)
+    .moved <- isOnDisk(scen)          # moved, and recorded by the move
+  }
   # on disk: the folder is complete and loadable from here on
-  if (isTRUE(ondisk)) scen <- .persist_stage(scen, full = TRUE)
+  if (isTRUE(ondisk) && !.moved) scen <- .persist_stage(scen, full = TRUE)
   if (isTRUE(verbose)) {
     .say_done(paste0("Scenario '", scen@name, "'"), "interpolated",
               t0 = .log_t0, note = .mode_note(scen))

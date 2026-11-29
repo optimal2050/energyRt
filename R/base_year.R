@@ -308,7 +308,7 @@ solve_base_year <- function(object, name = NULL, solver = NULL,
   dots <- list(...)
   is_solve <- names(dots) %in% .by_solve_args()
   scen <- suppressMessages(do.call(interpolate_model, c(
-    list(mod, name = nm, segment = "base_year",
+    list(mod, name = nm, horizon_segment = "base_year",
          base_year_capacity = capacity, base_year_relax = relax),
     dots[!is_solve])))
   sol <- do.call(solve_scenario, c(

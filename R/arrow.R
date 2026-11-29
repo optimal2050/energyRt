@@ -483,6 +483,8 @@ save_scenario <- function(
   object@settings@sourceCode <- sourceCode_full
   dirsize <- dir_size(object@path)
   if (!is.null(as_given)) object <- as_given
+  # runs an earlier build left in the folder stay, and are named
+  if (isTRUE(verbose)) .say_stale_runs(object)
   .say_written(paste0("Scenario '", object@name, "'"), object@path,
                bytes = dirsize, t0 = .t0, note = .mode_note(object))
   object@misc$dirsize <- dirsize
@@ -1236,7 +1238,9 @@ mark_inMemory <- function(obj) {
 #'
 #' @param path character. Path to saved with function `save_scenario` scenario directory.
 #' @param name character. Name to assign to the loaded scenario object.
-#' By default, the name is taken from the loaded scenario object.
+#' By default, the name is taken from the loaded scenario object; when `env`
+#' already holds a scenario of that name loaded from another folder, the new
+#' one is kept beside it under a numbered key (`BASE_2`), with a message.
 #' @param env environment. Environment to assign the loaded scenario object.
 #' @param overwrite logical. Overwrite existing scenario object in the environment.
 #' @param ignore_errors logical. Ignore load errors and continue execution.
@@ -1511,6 +1515,7 @@ load_scenario <- function(
       })
     if (!is.null(scen_act)) scen_obj <- scen_act
   }
+  .name_free <- is.null(name)        # the caller did not choose the key
   if (is.null(name)) name <- scen_obj@name
   .loaded <- function() {
     run <- scen_obj@misc$run %||% ""
@@ -1522,6 +1527,27 @@ load_scenario <- function(
   if (is.null(env)) {
     .loaded()
     return(scen_obj)
+  }
+  # Two scenarios may share a name -- a label, not an identity -- while the
+  # bank holds one object per key. A scenario from ANOTHER folder than the one
+  # already under its name is kept beside it under a numbered key; `name = `
+  # chooses the key outright.
+  if (.name_free && !overwrite && exists(name, envir = env, inherits = FALSE)) {
+    held <- get(name, envir = env, inherits = FALSE)
+    norm <- function(p) {
+      gsub("[\\/]+", "/", normalizePath(p, winslash = "/", mustWork = FALSE))
+    }
+    if (is(held, "scenario") && !identical(norm(held@path), norm(scen_root))) {
+      k <- 2L
+      while (exists(paste0(name, "_", k), envir = env, inherits = FALSE)) {
+        k <- k + 1L
+      }
+      key <- paste0(name, "_", k)
+      .say("Scenario '", name, "' from ", scen_root, " is kept as '", key,
+           "': '", name, "' is the one loaded from ", held@path,
+           ". `name = ` chooses the key.")
+      name <- key
+    }
   }
   if (exists(name, envir = env) & !overwrite) {
     msg <- paste0(

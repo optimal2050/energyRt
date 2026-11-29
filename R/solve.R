@@ -228,6 +228,9 @@ get_tmp_dir <- function(scen = NULL, arg = NULL) {
   if (is_empty(arg[["write"]])) arg[["write"]] <- FALSE
 
   arg <- .resolve_verbose_arg(arg)
+  # `ondisk = "auto"`: a scenario that has outgrown its allowance moves to
+  # disk before the write reads it
+  scen <- .mem_guard(scen)
   if (is_empty(arg[["solver"]])) {
     if (is_empty(scen@settings@solver)) {
       arg[["solver"]] <- get_default_solver()
@@ -881,6 +884,54 @@ get_tmp_dir <- function(scen = NULL, arg = NULL) {
   scen
 }
 
+# What a scenario's INPUTS are, whatever solves them: the model, the sets and
+# the row count of every parameter.
+#' @noRd
+.inputs_parts <- function(scen) {
+  mh <- tryCatch(scen@model@misc$hash %||% model_hash(scen@model),
+                 error = function(e) "")
+  P <- scen@modInp@parameters
+  nm <- sort(names(P))
+  rows <- vapply(nm, function(n) {
+    tryCatch(as.integer(.ms_rows(P[[n]])), error = function(e) NA_integer_)
+  }, integer(1))
+  list(model = mh, rows = rows)
+}
+
+# The identity of the inputs a scenario was interpolated to. Taken once, when
+# the scenario is built, and carried in `@misc$inputs_id`; a run records the
+# one it was written from, so a run of earlier inputs can be told from a run
+# of these. Empty for a scenario built before it was kept.
+#' @noRd
+.inputs_id <- function(scen) {
+  as.character(scen@misc$inputs_id %||% "")[1]
+}
+
+#' @noRd
+.inputs_stamp <- function(scen) {
+  inp <- .inputs_parts(scen)
+  scen@misc$inputs_id <- rlang::hash(list(
+    model = as.character(inp$model)[1],
+    sets = .sets_text(scen),
+    rows = .rows_text(inp$rows)))
+  scen
+}
+
+# The sets of a scenario as plain strings, one per set, and the row counts as
+# one. Two builds of the same model hold sets that are `identical()` and
+# still serialise differently, so a hash of the objects themselves would tell
+# every build from every other.
+#' @noRd
+.sets_text <- function(scen) {
+  st <- scen@modInp@sets
+  unlist(lapply(st[sort(names(st))], function(x) {
+    paste(as.character(unlist(x, use.names = FALSE)), collapse = "\r")
+  }))
+}
+
+#' @noRd
+.rows_text <- function(rows) paste(names(rows), rows, collapse = "\r")
+
 # A cheap fingerprint of the PROBLEM a run was written from.
 #
 # `model_hash()` covers every declared value, so what the shape adds is the
@@ -890,13 +941,9 @@ get_tmp_dir <- function(scen = NULL, arg = NULL) {
 # one (`.ms_rows()`), so no parameter data is read and the whole thing is cheap
 # enough to compute on every write.
 .problem_fingerprint <- function(scen) {
-  mh <- tryCatch(scen@model@misc$hash %||% model_hash(scen@model),
-                 error = function(e) "")
-  P <- scen@modInp@parameters
-  nm <- sort(names(P))
-  rows <- vapply(nm, function(n) {
-    tryCatch(as.integer(.ms_rows(P[[n]])), error = function(e) NA_integer_)
-  }, integer(1))
+  inp <- .inputs_parts(scen)
+  mh <- inp$model
+  rows <- inp$rows
   # The backend is part of the identity too. A different preset usually lands
   # in a different run (the label is the preset name), but the SAME preset with
   # a different method or backend would otherwise resume onto files written for
@@ -912,8 +959,8 @@ get_tmp_dir <- function(scen = NULL, arg = NULL) {
   keep <- c("name", "lang", "solver", "method", "backend",
             "import_format", "export_format", "substitute", "presolve")
   rlang::hash(list(model = as.character(mh)[1],
-                   sets = scen@modInp@sets[sort(names(scen@modInp@sets))],
-                   rows = rows,
+                   sets = .sets_text(scen),
+                   rows = .rows_text(rows),
                    solver = vapply(keep, function(k) {
                      paste(as.character(sv[[k]] %||% ""), collapse = " ")
                    }, character(1))))
@@ -1131,8 +1178,14 @@ solve_model <- function(object, name = NULL, solver = NULL,
         .interp_args))
     } else if (!isTRUE(object@status$interpolated)) {
       if (!is.null(.v)) .interp_args$verbose <- .v
+      # settings the scenario was given (newScenario(<settings>)) go with it;
+      # the empty ones a bare scenario holds would override the model's
+      .own <- if (!identical(object@settings, methods::new("settings"))) {
+        list(object@settings)
+      }
       object <- do.call(interpolate_model, c(
-        list(object@model, name = object@name, ondisk = ondisk, fold = fold),
+        list(object@model), .own,
+        list(name = object@name, ondisk = ondisk, fold = fold),
         .interp_args))
     } else if (length(.interp_args)) {
       # Already built. An interpolation argument now can only be honoured by

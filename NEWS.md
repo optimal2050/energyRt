@@ -27,6 +27,20 @@ continue. Upgrading from 0.50 is not a drop-in: see *Breaking changes*.
 
 ## New features
 
+* `ondisk = "auto"` follows the build: a scenario started in memory continues on disk when the build outgrows the `ondisk_ram` allowance, and one left in memory moves to disk at a later write or read once it has outgrown it.
+
+* `interpolate_model(overwrite = TRUE)` starts the scenario's folder afresh in memory too, naming the runs removed. Without it, the runs an earlier build left in the folder are kept, and `scenario_runs()` marks them in a new `stale` column; `save_scenario()` names them.
+
+* `load_scenario()` keeps a second scenario of the same name, loaded from another folder, under a numbered key (`BASE_2`) and says so.
+
+* A scenario derived from a base (`interpolate_model(base = )`) goes on disk when `ondisk` asks for it; it was always left in memory.
+
+* `solve_model()` on a scenario made by `newScenario()` builds it with the settings the scenario carries.
+
+* `get_status()` reports the mode a scenario was saved in, read from its manifest.
+
+* The dispatch plots take the day and the step within it from the calendar, so a calendar whose finest timeslices are not named `_hNN` is drawn too.
+
 * `gg_year_calendars()` draws the timeslices each milestone year is solved on, coloured by their weight, for a model or scenario whose milestones have calendars of their own. The full scenario and model reports include it, and the full scenario report draws one dispatch day per distinct calendar.
 
 * `autoplot(<scenario>, timeslice = )` with several years draws one panel per year; it summed them.
@@ -815,6 +829,10 @@ continue. Upgrading from 0.50 is not a drop-in: see *Breaking changes*.
 * `interpolate_model(horizon_segment = )` is the spelling of `segment`, which still works; naming both is refused unless they agree.
 
 * `solve_scenario()` and `solve_model()` declare `invisible =` rather than taking it through `...`.
+
+* `interpolate_model(segment = )` is deprecated in favour of `horizon_segment = ` and says so.
+
+* `read_solution(dir = )` is deprecated in favour of `solver.dir = `, the name the solve and the write use, and says so.
 
 * **`solve_base_year()` is deprecated**: use `interpolate_model(horizon_segment = "base_year")` then `solve_scenario()`, which returns a scenario rather than a four-field list. `horizon_segment` is inferred from `base_year_scenario` when unset.
 

@@ -40,10 +40,8 @@ run or \code{"<variant>/<solve>"} — see \code{\link[=scenario_runs]{scenario_r
 active run switches to it. Default \code{NULL} reads the active run (or, for
 a freshly loaded scenario, the manifest's \verb{default:} run).}
 
-\item{dir}{character, an external solver directory to read instead of
-resolving a run -- a solve that ran outside R, on a cluster or a rented
-GPU. \code{solver.dir} in \code{...} is the older spelling and \code{tmp.dir} the
-deprecated alias.}
+\item{dir}{deprecated: the former spelling of \code{solver.dir}, still accepted
+with a message.}
 
 \item{wait}{\code{FALSE} (default) reads what is there now. \code{TRUE} blocks until
 the run's \verb{output/} is complete, which is what a detached solve
@@ -66,8 +64,11 @@ saving", which is what makes an imported run reproducible.}
 (\code{\link[=drop_solver_outputs]{drop_solver_outputs()}}). A clean-up failure warns and does not undo the
 import.}
 
-\item{...}{optional \code{solver.dir} (an external solver directory, replacing
-the run resolution; \code{tmp.dir} is the deprecated alias)}
+\item{...}{optional \code{solver.dir}: a run's working folder outside the
+scenario, read instead of resolving a recorded run -- a solve that ran
+outside R, on a cluster or a rented GPU. It is the same argument as in
+\code{\link[=solve_scenario]{solve_scenario()}} and \code{\link[=write_model]{write_model()}}; a recorded run is chosen with
+\verb{run = } instead. \code{tmp.dir} is a deprecated alias.}
 
 \item{ondisk}{logical. \code{TRUE} writes each variable into the run's
 \verb{modOut/} store as it is read, instead of returning the whole solution in

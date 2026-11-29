@@ -200,10 +200,8 @@
 #'   run or `"<variant>/<solve>"` — see [scenario_runs()]. The scenario's
 #'   active run switches to it. Default `NULL` reads the active run (or, for
 #'   a freshly loaded scenario, the manifest's `default:` run).
-#' @param dir character, an external solver directory to read instead of
-#'   resolving a run -- a solve that ran outside R, on a cluster or a rented
-#'   GPU. `solver.dir` in `...` is the older spelling and `tmp.dir` the
-#'   deprecated alias.
+#' @param dir deprecated: the former spelling of `solver.dir`, still accepted
+#'   with a message.
 #' @param wait `FALSE` (default) reads what is there now. `TRUE` blocks until
 #'   the run's `output/` is complete, which is what a detached solve
 #'   (`wait = FALSE` on the solve) needs; a number waits that many seconds and
@@ -220,8 +218,11 @@
 #' @param cleanup logical, drop the solver's raw `output/` afterwards
 #'   ([drop_solver_outputs()]). A clean-up failure warns and does not undo the
 #'   import.
-#' @param ... optional `solver.dir` (an external solver directory, replacing
-#'   the run resolution; `tmp.dir` is the deprecated alias)
+#' @param ... optional `solver.dir`: a run's working folder outside the
+#'   scenario, read instead of resolving a recorded run -- a solve that ran
+#'   outside R, on a cluster or a rented GPU. It is the same argument as in
+#'   [solve_scenario()] and [write_model()]; a recorded run is chosen with
+#'   `run = ` instead. `tmp.dir` is a deprecated alias.
 #' @param ondisk logical. `TRUE` writes each variable into the run's
 #'   `modOut/` store as it is read, instead of returning the whole solution in
 #'   memory; the returned `@modOut` is then an on-disk object read lazily.
@@ -267,7 +268,10 @@ read_solution <- function(object, run = NULL, dir = NULL, wait = FALSE,
   if (is.null(arg$readOutputFunction)) {
     arg$readOutputFunction <- data.table::fread
   }
-  if (!is.null(dir)) arg$solver.dir <- dir
+  if (!is.null(dir)) {
+    .say("read_solution(): `dir` is deprecated; use `solver.dir = `.")
+    if (is.null(arg$solver.dir)) arg$solver.dir <- dir
+  }
   # A detached solve returns before the solver has written anything, and a
   # solve that ran outside R may not have started yet. Waiting happens BEFORE
   # the busy guard below, which a finished output/ then satisfies.
@@ -901,6 +905,10 @@ read_solution <- function(object, run = NULL, dir = NULL, wait = FALSE,
   if (.announce && !isTRUE(save) && is.null(run) && !is.null(.stream_path)) {
     scen <- .persist_stage(scen)
   }
+  # `ondisk = "auto"`: with its solution read in, a scenario that has outgrown
+  # its allowance moves to disk. Not for a read of another run, which only
+  # looks.
+  if (is.null(run)) scen <- .mem_guard(scen)
   invisible(scen)
 }
 

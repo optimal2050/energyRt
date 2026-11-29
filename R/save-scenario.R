@@ -229,6 +229,9 @@
     # what problem these files were written from, so solve() can tell a run it
     # may resume from one whose model has moved on (see .run_resumable())
     fingerprint = tryCatch(.problem_fingerprint(scen), error = function(e) ""),
+    # the inputs alone, whatever solved them: a run of earlier inputs is told
+    # from a run of the scenario's present ones (scenario_runs()$stale)
+    inputs = .inputs_id(scen),
     modinp = if (nzchar(arg$run.variant %||% "")) "own" else "shared",
     energyRt_version = as.character(utils::packageVersion("energyRt")),
     hostname = .run_host(),
@@ -493,7 +496,10 @@
 #'
 #' @return `scenario_runs()` a tibble (run, variant, solve, status,
 #'   solver_name, lang, started, duration_sec, peak_mb, updated,
-#'   objective, modinp, active);
+#'   objective, modinp, active, stale). `stale` is `TRUE` for a run written
+#'   from inputs other than the scenario's present ones -- the scenario was
+#'   interpolated again and saved over the folder -- and `NA` where that
+#'   cannot be told;
 #'   `scenario_run_info()` a named list; `drop_scenario_run()` the dropped
 #'   directory, invisibly.
 #'
@@ -518,6 +524,7 @@ scenario_runs <- function(object) {
   active_variant <- .run_variant(object)
   active_solve <- object@misc$run %||% ""
   rows <- list()
+  inputs_now <- .inputs_id(object)
 
   rd <- .run_dirs(object)
   for (i in seq_len(nrow(rd))) {
@@ -545,7 +552,8 @@ scenario_runs <- function(object) {
       updated = rec$updated %||% "",
       objective = as.numeric(rec$objective %||% NA_real_),
       modinp = rec$modinp %||% "shared",
-      active = rd$variant[i] == active_variant && rd$solve[i] == active_solve
+      active = rd$variant[i] == active_variant && rd$solve[i] == active_solve,
+      stale = .run_is_stale(rec, inputs_now)
     )
   }
 
@@ -571,7 +579,8 @@ scenario_runs <- function(object) {
         solver_name = solver_name %||% "", lang = "", started = "",
         duration_sec = NA_real_, peak_mb = NA_real_, updated = "",
         objective = NA_real_, modinp = "shared",
-        active = identical(gsub("[\\/]+", "/", sd), active_dir)
+        active = identical(gsub("[\\/]+", "/", sd), active_dir),
+        stale = NA
       )
     }
   }
@@ -582,10 +591,41 @@ scenario_runs <- function(object) {
       status = character(0), solver_name = character(0), lang = character(0),
       started = character(0), duration_sec = numeric(0),
       peak_mb = numeric(0), updated = character(0),
-      objective = numeric(0), modinp = character(0), active = logical(0)
+      objective = numeric(0), modinp = character(0), active = logical(0),
+      stale = logical(0)
     ))
   }
   bind_rows(rows)
+}
+
+# A run of the scenario's shared problem is stale when it was written from
+# inputs other than the scenario's present ones. NA where either side kept no
+# identity (a run or a scenario from before it was recorded), and for a
+# variant that owns its problem.
+#' @noRd
+.run_is_stale <- function(rec, inputs_now) {
+  was <- as.character(rec$inputs %||% "")[1]
+  if (!nzchar(was) || !nzchar(inputs_now) ||
+      identical(rec$modinp %||% "shared", "own")) {
+    return(NA)
+  }
+  !identical(was, inputs_now)
+}
+
+# Names the runs of earlier inputs that a save leaves in the folder.
+#' @noRd
+.say_stale_runs <- function(scen) {
+  rr <- tryCatch(scenario_runs(scen), error = function(e) NULL)
+  if (is.null(rr) || !nrow(rr)) return(invisible(character()))
+  st <- as.character(rr$run[rr$stale %in% TRUE])
+  if (length(st)) {
+    .say("Scenario '", scen@name, "': ", length(st), " run",
+         if (length(st) > 1L) "s", " of earlier inputs kept and marked ",
+         "stale (scenario_runs()$stale): ", .brief_list(st),
+         ". drop_scenario_run() removes one; interpolate_model(overwrite = ",
+         "TRUE) starts the folder afresh.")
+  }
+  invisible(st)
 }
 
 #' @rdname scenario_runs
@@ -1339,7 +1379,7 @@ import_solution <- function(object, run, ..., restore_solver = TRUE,
   .en_deprecate_once("import_solution", paste0(
     "`import_solution()` is deprecated: use ",
     "`read_solution(object, run =, save = TRUE)`, which reads an external ",
-    "directory too (`dir =`). The old name will be removed before 1.0."))
+    "directory too (`solver.dir =`). The old name will be removed before 1.0."))
   stopifnot(is(object, "scenario"))
   # kept here rather than left to read_solution(): naming the available runs is
   # the more useful message when the caller simply forgot the argument

@@ -21,7 +21,9 @@ load_scenarios(names = NULL, run = NULL, env = NULL, verbose = isVerbose())
 \item{path}{character. Path to saved with function \code{save_scenario} scenario directory.}
 
 \item{name}{character. Name to assign to the loaded scenario object.
-By default, the name is taken from the loaded scenario object.}
+By default, the name is taken from the loaded scenario object; when \code{env}
+already holds a scenario of that name loaded from another folder, the new
+one is kept beside it under a numbered key (\code{BASE_2}), with a message.}
 
 \item{env}{environment to assign the scenarios into (e.g. \code{.scen}), or
 \code{NULL} (default) to return them as a named list.}

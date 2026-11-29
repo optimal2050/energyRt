@@ -215,3 +215,194 @@ test_that("the pre-solve sign check reads an on-disk scenario quietly", {
   mm@modInp@parameters$pDemand@data$value[1] <- -1
   expect_error(solve_scenario(mm, verbose = FALSE), "non-negative parameter")
 })
+
+test_that("a scenario derived from a base goes on disk when asked", {
+  withr::local_options(energyRt.ondisk_min_rows = 0)
+  stm_project()
+  mod <- stm_model()
+  ref <- interpolate_model(mod, name = "REF", ondisk = FALSE, verbose = FALSE)
+  tax <- newTax("TX", comm = "ELC", tax = data.frame(out = 10))
+  mem <- suppressMessages(interpolate_model(mod, tax, name = "DERM",
+                                            base = ref, ondisk = FALSE,
+                                            verbose = FALSE))
+  dsk <- suppressMessages(interpolate_model(mod, tax, name = "DERD",
+                                            base = ref, ondisk = TRUE,
+                                            verbose = FALSE))
+  expect_false(is.null(mem@misc$base))            # the derived route was taken
+  expect_true(isInMemory(mem))
+  expect_true(isOnDisk(dsk))
+  expect_equal(stm_tables(dsk), stm_tables(mem))
+  expect_true(stm_loads(dsk))
+})
+
+test_that("solve_model() builds a bare scenario with the settings it carries", {
+  skip_if_not(has_glpsol(), "glpsol not available")
+  stm_project()
+  mod <- stm_model()
+  ref <- interpolate_model(mod, name = "REFS", ondisk = FALSE, verbose = FALSE)
+  st <- ref@settings
+  st@horizon <- newHorizon(intervals = as.data.frame(
+    st@horizon@intervals)[1:2, c("start", "mid", "end")])
+  bare <- newScenario("BARE", model = mod, settings = st)
+  sol <- suppressMessages(solve_model(bare, ondisk = FALSE, verbose = FALSE))
+  expect_true(isTRUE(sol@status$optimal))
+  expect_length(sol@modInp@sets$year, 2L)
+  # a scenario given none is built on the model's own
+  sol0 <- suppressMessages(solve_model(newScenario("BARE0", model = mod),
+                                       ondisk = FALSE, verbose = FALSE))
+  expect_length(sol0@modInp@sets$year, length(ref@modInp@sets$year))
+})
+
+test_that("a build under `auto` that outgrows its allowance continues on disk", {
+  withr::local_options(energyRt.ondisk_min_rows = 0)
+  stm_project()
+  mod <- stm_model()
+  mem <- interpolate_model(mod, name = "dynm", ondisk = FALSE, verbose = FALSE)
+  # the estimate says it fits; the build then reports a gigabyte of growth
+  calls <- 0L
+  testthat::local_mocked_bindings(
+    .scenario_ram_estimate = function(object) 0,
+    .ondisk_ram_limit = function(avail) 1e6,
+    .mem_used = function() {
+      calls <<- calls + 1L
+      if (calls == 1L) 0 else 2^30
+    })
+  said <- character()
+  dyn <- withCallingHandlers(
+    interpolate_model(mod, name = "dyn", ondisk = "auto", verbose = 1),
+    message = function(m) {
+      said <<- c(said, conditionMessage(m))
+      invokeRestart("muffleMessage")
+    })
+  expect_true(any(grepl("continuing on disk", said)))
+  expect_true(isOnDisk(dyn))
+  expect_true(isOnDisk(dyn@modInp))
+  expect_equal(stm_tables(dyn), stm_tables(mem))
+  expect_true(stm_loads(dyn))
+  # a folder that exists is not taken over without `overwrite`
+  calls <- 0L
+  expect_message(interpolate_model(mod, name = "dyn", ondisk = "auto",
+                                   verbose = 1),
+                 "stays in memory because")
+})
+
+test_that("a scenario left in memory under `auto` moves once it has outgrown it", {
+  skip_if_not(has_glpsol(), "glpsol not available")
+  withr::local_options(energyRt.ondisk_min_rows = 0)
+  stm_project()
+  sc <- interpolate_model(stm_model(), name = "grow", ondisk = "auto",
+                          verbose = FALSE)
+  skip_if(is.null(sc@misc$ondisk_auto), "available RAM cannot be read")
+  expect_true(isInMemory(sc))
+  # an explicit FALSE carries no allowance and is never moved
+  expect_null(interpolate_model(stm_model(), name = "stay", ondisk = FALSE,
+                                verbose = FALSE)@misc$ondisk_auto)
+  sc@misc$ondisk_auto <- 1          # one byte: outgrown
+  expect_message(sol <- solve_scenario(sc, verbose = 1), "moving it to disk")
+  expect_true(isOnDisk(sol))
+  expect_equal(stm_objective(sol), 300)
+  expect_true(stm_loads(sol))
+})
+
+test_that("runs of earlier inputs are marked stale, or removed with overwrite", {
+  skip_if_not(has_glpsol(), "glpsol not available")
+  stm_project()
+  a <- stm_model()
+  b <- sp_tech(c(100, 120, 140), optret = FALSE, name = "stm")
+  build <- function(m, ..., verbose = FALSE) {
+    interpolate_model(m, name = "stale", ondisk = FALSE, verbose = verbose,
+                      ...)
+  }
+  s1 <- build(a)
+  # the same inputs built twice are the same inputs
+  expect_identical(.inputs_id(build(a)), .inputs_id(s1))
+  s1 <- solve_scenario(s1, run = "first", verbose = FALSE)
+  s1 <- save_scenario(s1, verbose = FALSE)
+  expect_identical(scenario_runs(s1)$stale, FALSE)
+
+  s2 <- build(b)
+  expect_false(identical(.inputs_id(s2), .inputs_id(s1)))
+  s2 <- solve_scenario(s2, run = "second", verbose = FALSE)
+  expect_message(s2 <- save_scenario(s2, verbose = 1),
+                 "1 run of earlier inputs kept and marked stale .*: first")
+  rr <- scenario_runs(s2)
+  expect_identical(rr$stale[match(c("first", "second"), rr$run)],
+                   c(TRUE, FALSE))
+  # the mark survives a reload
+  ld <- load_scenario(s2@path, env = NULL, verbose = FALSE)
+  rl <- scenario_runs(ld)
+  expect_identical(rl$stale[match(c("first", "second"), rl$run)],
+                   c(TRUE, FALSE))
+
+  # overwrite = TRUE starts the folder afresh, in memory too
+  expect_message(s3 <- build(a, overwrite = TRUE, verbose = 1),
+                 "2 runs removed: first, second")
+  expect_false(dir.exists(s2@path))
+  # a folder given as `path` is the caller's
+  p <- stm_root("own-folder")
+  o1 <- save_scenario(interpolate_model(a, name = "own", path = p,
+                                        ondisk = FALSE, verbose = FALSE),
+                      verbose = FALSE)
+  interpolate_model(a, name = "own", path = p, ondisk = FALSE,
+                    overwrite = TRUE, verbose = FALSE)
+  expect_true(file.exists(.scen_file_path(p)))
+})
+
+test_that("a second scenario of the same name is kept under a numbered key", {
+  stm_project()
+  mk <- function(dir) {
+    save_scenario(interpolate_model(stm_model(), name = "DUP",
+                                    path = stm_root(dir), ondisk = FALSE,
+                                    verbose = FALSE), verbose = FALSE)
+  }
+  x <- mk("one")
+  y <- mk("two")
+  bank <- new.env()
+  load_scenario(x@path, env = bank, verbose = FALSE)
+  expect_message(load_scenario(y@path, env = bank, verbose = TRUE),
+                 "is kept as 'DUP_2'")
+  expect_setequal(ls(bank), c("DUP", "DUP_2"))
+  # the same folder again is the old refusal, and `name = ` picks the key
+  expect_error(load_scenario(x@path, env = bank, verbose = FALSE),
+               "already exists")
+  load_scenario(y@path, name = "OTHER", env = bank, verbose = FALSE)
+  expect_true(exists("OTHER", envir = bank, inherits = FALSE))
+})
+
+test_that("read_solution(dir = ) is the deprecated spelling of solver.dir", {
+  skip_if_not(has_glpsol(), "glpsol not available")
+  stm_project()
+  sc <- solve_scenario(interpolate_model(stm_model(), name = "rd",
+                                         ondisk = FALSE, verbose = FALSE),
+                       verbose = FALSE)
+  d <- fp(sc@path, "runs", sc@misc$run)
+  expect_message(a <- read_solution(sc, dir = d, verbose = 1),
+                 "`dir` is deprecated; use `solver.dir = `", fixed = TRUE)
+  b <- read_solution(sc, solver.dir = d, verbose = FALSE)
+  expect_equal(stm_objective(a), stm_objective(b))
+})
+
+test_that("a rebuild of the same inputs resumes the run already written", {
+  skip_if_not(has_glpsol(), "glpsol not available")
+  stm_project()
+  build <- function() {
+    interpolate_model(stm_model(), name = "resume", ondisk = FALSE,
+                      verbose = FALSE)
+  }
+  s1 <- build()
+  s2 <- build()
+  # two builds of one model are one problem to the solver
+  expect_identical(.problem_fingerprint(s1), .problem_fingerprint(s2))
+  s1 <- write_model(s1, solver = solver_options$glpk, verbose = FALSE)
+  s2@settings@solver <- s1@settings@solver
+  expect_message(sol <- solve_scenario(s2, solver = solver_options$glpk,
+                                       verbose = 1),
+                 "Reusing the model already written")
+  expect_equal(stm_objective(sol), 300)
+  # and a different problem is written again
+  other <- interpolate_model(sp_tech(c(100, 120, 140), optret = FALSE,
+                                     name = "stm"),
+                             name = "resume", ondisk = FALSE, verbose = FALSE)
+  expect_false(identical(.problem_fingerprint(other),
+                         .problem_fingerprint(s1)))
+})

@@ -23,7 +23,10 @@ or \code{"<variant>/<solve>"}.}
 \value{
 \code{scenario_runs()} a tibble (run, variant, solve, status,
 solver_name, lang, started, duration_sec, peak_mb, updated,
-objective, modinp, active);
+objective, modinp, active, stale). \code{stale} is \code{TRUE} for a run written
+from inputs other than the scenario's present ones -- the scenario was
+interpolated again and saved over the folder -- and \code{NA} where that
+cannot be told;
 \code{scenario_run_info()} a named list; \code{drop_scenario_run()} the dropped
 directory, invisibly.
 }
