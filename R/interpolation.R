@@ -6157,6 +6157,13 @@ setMethod("interpolate", signature(object = "scenario"),
   tv <- expand_variants(object, prefix = prefix, verbose = verbose)
   object <- tv$model
   .assert_variants_expanded(object)
+  # a storage part whose stock a FIXED ratio determines gets it filled in here,
+  # before any map is built: `mStorageInpCap` takes `pStorageInpStock` as a
+  # source, so a derived charger stock is what brings the charger part into
+  # being. An undeclared counterpart would otherwise read as a hard zero and,
+  # through the ratio, pin the DECLARED part to zero as well.
+  .step(verbose, "deriving storage part stock from fixed ratios")
+  object <- .derive_storage_part_stock(object, verbose = verbose)
   # a commodity declaring `@cluster` becomes one commodity per tier, and the
   # references from clustered processes are repointed
   .step(verbose, "materializing commodity clusters")

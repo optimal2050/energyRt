@@ -1050,6 +1050,8 @@ continue. Upgrading from 0.50 is not a drop-in: see *Breaking changes*.
 
 * `draw()` draws technologies with an output group again.
 
+* A storage part whose stock a fixed ratio (`inp2out.fx`, `duration.fx`, `inp2stg.fx`) determines has it derived at interpolation; an undeclared part read as a hard zero and pinned the declared part to zero. Declared values that disagree are refused.
+
 * A set column read from a scenario's on-disk store is character, as it is in memory. The dictionary encoding leaked past the file boundary through `get_data_slot()`, so the same table differed between the two storage modes by class alone.
 
 * `getData(timeframe = )` on a single milestone year that has a calendar of its own rolls up with that year's weights; it took the model calendar's and understated the total by the year's fraction.

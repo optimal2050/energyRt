@@ -1067,6 +1067,141 @@ setMethod("initialize", "storage", function(.Object, ...) {
   args
 }
 
+# The three fixed capacity ratios pin one storage part's capacity to another's:
+# `inp2out` = inp/out, `duration` = stg/out, `inp2stg` = inp/stg. A stock
+# declared on one part therefore STATES the other's, so an undeclared
+# counterpart is derived rather than read as a hard zero -- which, through a
+# fixed ratio, forces the declared part's capacity to zero as well and makes the
+# model infeasible with nothing naming the cause. Where both sides are declared
+# the ratio is an identity to check, not a value to fill.
+.STG_STOCK_LINKS <- list(
+  list(ratio = "inp2out",  num = "inp.stock", den = "out.stock"),
+  list(ratio = "duration", num = "stg.stock", den = "out.stock"),
+  list(ratio = "inp2stg",  num = "inp.stock", den = "stg.stock")
+)
+
+# Derive (or check) the stock of every storage part a fixed ratio determines.
+# Runs on ONE storage object; see `.derive_storage_part_stock()` for the model.
+.stg_stock_from_ratios <- function(obj) {
+  cap <- as.data.frame(obj@capacity)
+  if (!NROW(cap)) return(list(obj = obj, filled = 0L))
+  keys <- c("vintage", "cluster", "region", "year")
+  stocks <- unique(unlist(lapply(.STG_STOCK_LINKS, `[`, c("num", "den"))))
+  for (cl in stocks) if (!cl %in% names(cap)) cap[[cl]] <- NA_real_
+
+  kv <- function(d, i, k) if (k %in% names(d)) d[[k]][i] else NA
+  compat <- function(a, ia, b, ib) {
+    for (k in keys) {
+      va <- kv(a, ia, k); vb <- kv(b, ib, k)
+      if (!is.na(va) && !is.na(vb) &&
+          as.character(va) != as.character(vb)) return(FALSE)
+    }
+    TRUE
+  }
+  spec <- function(d, i) sum(vapply(keys, function(k) !is.na(kv(d, i, k)),
+                                    logical(1)))
+  cell <- function(i) {
+    bits <- vapply(keys, function(k) {
+      v <- kv(cap, i, k)
+      if (is.na(v)) NA_character_ else paste0(k, " ", as.character(v))
+    }, character(1))
+    bits <- bits[!is.na(bits)]
+    if (!length(bits)) "every cell" else paste(bits, collapse = ", ")
+  }
+  # the fixed ratio that applies to capacity row `ic`: a key that is absent or
+  # NA is a wildcard, and the most specific matching row wins
+  fx_for <- function(ic, ratio) {
+    rd <- tryCatch(as.data.frame(slot(obj, ratio)), error = function(e) NULL)
+    fxc <- paste0(ratio, ".fx")
+    if (is.null(rd) || !NROW(rd) || !fxc %in% names(rd)) return(NA_real_)
+    hit <- which(vapply(seq_len(nrow(rd)), function(ir)
+      !is.na(rd[[fxc]][ir]) && compat(cap, ic, rd, ir), logical(1)))
+    if (!length(hit)) return(NA_real_)
+    sp <- vapply(hit, function(ir) spec(rd, ir), integer(1))
+    best <- hit[sp == max(sp)]
+    vals <- unique(as.numeric(rd[[fxc]][best]))
+    if (length(vals) > 1L) {
+      stop("Storage '", obj@name, "': ", fxc, " is declared more than once at ",
+           cell(ic), " with different values (",
+           paste(signif(vals, 8), collapse = ", "),
+           "). Narrow the keys so one row applies.", call. = FALSE)
+    }
+    vals[[1]]
+  }
+  close_enough <- function(a, b) {
+    abs(a - b) <= 1e-6 * max(abs(a), abs(b), 1e-12)
+  }
+
+  filled <- 0L
+  repeat {
+    changed <- FALSE
+    for (ic in seq_len(nrow(cap))) {
+      for (lk in .STG_STOCK_LINKS) {
+        fx <- fx_for(ic, lk$ratio)
+        if (is.na(fx)) next
+        a <- as.numeric(cap[[lk$num]][ic])
+        b <- as.numeric(cap[[lk$den]][ic])
+        if (!is.na(a) && !is.na(b)) {
+          if (!close_enough(a, b * fx)) {
+            stop("Storage '", obj@name, "': ", lk$num, " (", signif(a, 8),
+                 ") and ", lk$den, " (", signif(b, 8), ") disagree with ",
+                 lk$ratio, ".fx (", signif(fx, 8), ") at ", cell(ic),
+                 " -- expected ", lk$num, " = ", signif(b * fx, 8), ".\n",
+                 "  A fixed ratio determines one part's stock from the ",
+                 "other's: declare one of them, or correct the ratio.",
+                 call. = FALSE)
+          }
+        } else if (is.na(a) && !is.na(b)) {
+          cap[[lk$num]][ic] <- b * fx
+          filled <- filled + 1L
+          changed <- TRUE
+        } else if (!is.na(a) && is.na(b) && fx > 0) {
+          cap[[lk$den]][ic] <- a / fx
+          filled <- filled + 1L
+          changed <- TRUE
+        }
+      }
+    }
+    if (!changed) break
+  }
+  if (filled > 0L) obj@capacity <- cap
+  list(obj = obj, filled = filled)
+}
+
+# Model-wide pass: every storage object's part stock completed from its fixed
+# ratios, before any map is built -- a derived `inp.stock` is what brings the
+# charger part into being (`mStorageInpCap` takes `pStorageInpStock` as a
+# source), so this cannot run after the membership maps.
+.derive_storage_part_stock <- function(mod, verbose = FALSE) {
+  filled <- 0L
+  touched <- character()
+  walk <- function(r) {
+    for (j in seq_along(r@data)) {
+      el <- r@data[[j]]
+      if (methods::is(el, "repository")) {
+        r@data[[j]] <- walk(el)
+      } else if (methods::is(el, "storage")) {
+        res <- .stg_stock_from_ratios(el)
+        if (res$filled > 0L) {
+          r@data[[j]] <- res$obj
+          filled <<- filled + res$filled
+          touched <<- c(touched, el@name)
+        }
+      }
+    }
+    r
+  }
+  for (i in seq_along(mod@data)) {
+    if (methods::is(mod@data[[i]], "repository")) mod@data[[i]] <- walk(mod@data[[i]])
+  }
+  if (filled > 0L && isTRUE(verbose)) {
+    .say("  ", filled, " part stock value(s) derived from fixed ratios in ",
+         length(unique(touched)), " storage object(s): ",
+         paste(utils::head(unique(touched), 5), collapse = ", "))
+  }
+  mod
+}
+
 #' Create new storage object
 #'
 #' @description Storage type of technological processes with accumulating capacity of a commodity.
