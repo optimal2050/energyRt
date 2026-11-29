@@ -1,6 +1,7 @@
 # Compare levelized cost across a technology's variant grid
 
-`autoplot()` for a variant fan-out – the result of
+[`autoplot()`](https://ggplot2.tidyverse.org/reference/autoplot.html)
+for a variant fan-out – the result of
 [`levcost()`](https://energyRt.org/reference/levcost.md) on a technology
 declaring `@vintage` or `@cluster`. The fan-out is a grid, so `x` and
 `facet` pick which dimension goes where; any dimension left out is

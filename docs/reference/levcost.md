@@ -259,10 +259,11 @@ holding one full `"levcost"` result per variant, keyed by variant name
 variants cannot serve each other's demand; without that isolation they
 compete for one unit of demand and the result silently sums across them.
 The stacked tables are reachable with `levcost(x, by_variant = )`, and
-`autoplot()` compares the variants. `$frontier` is `NULL` on this path –
-the frontier corners are a per-commodity sweep, orthogonal to variants,
-and are not fanned out. A technology with no vintages or clusters is
-unaffected and still returns a single `"levcost"` object.
+[`autoplot()`](https://ggplot2.tidyverse.org/reference/autoplot.html)
+compares the variants. `$frontier` is `NULL` on this path – the frontier
+corners are a per-commodity sweep, orthogonal to variants, and are not
+fanned out. A technology with no vintages or clusters is unaffected and
+still returns a single `"levcost"` object.
 
 ## Details
 

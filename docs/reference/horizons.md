@@ -6,7 +6,7 @@ common milestone-year structures. Pass any element to
 [`newModel()`](https://energyRt.org/reference/newModel.md) /
 [`setHorizon()`](https://energyRt.org/reference/newModel.md), or
 visualize it with [`plot()`](https://energyRt.org/reference/draw.md) /
-`autoplot()`.
+[`autoplot()`](https://ggplot2.tidyverse.org/reference/autoplot.html).
 
 ## Usage
 

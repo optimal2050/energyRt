@@ -76,13 +76,13 @@ autoplot() returns it, plot() draws it."><meta property="og:image" content="http
     <p>Draws the calendar's time structure as an icicle: one row per timeframe,
 <code>ANNUAL</code> on top, each rectangle a timeslice sized by its share of the year.
 The figure is <code><a href="https://optimal2050.github.io/timescales/r/reference/gg_calendar.html" class="external-link">timescales::gg_calendar()</a></code> on the calendar's timetable;
-<code>autoplot()</code> returns it, <code><a href="draw.html">plot()</a></code> draws it.</p>
+<code><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot()</a></code> returns it, <code><a href="draw.html">plot()</a></code> draws it.</p>
     </div>
 
     <div class="section level2">
     <h2 id="ref-usage">Usage<a class="anchor" aria-label="anchor" href="#ref-usage"></a></h2>
     <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="co"># S3 method for class 'calendar'</span></span>
-<span><span class="fu">autoplot</span><span class="op">(</span><span class="va">object</span>, <span class="va">...</span>, reference <span class="op">=</span> <span class="cn">NULL</span><span class="op">)</span></span></code></pre></div>
+<span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="va">object</span>, <span class="va">...</span>, reference <span class="op">=</span> <span class="cn">NULL</span><span class="op">)</span></span></code></pre></div>
     </div>
 
     <div class="section level2">
@@ -116,10 +116,10 @@ calendar a sampled calendar covers.</p></dd>
     <div class="sourceCode"><pre class="sourceCode r"><code><span class="r-in"><span><span class="kw">if</span> <span class="op">(</span><span class="cn">FALSE</span><span class="op">)</span> <span class="op">{</span> <span class="co"># \dontrun{</span></span></span>
 <span class="r-in"><span><span class="va">cal</span> <span class="op">&lt;-</span> <span class="fu"><a href="newCalendar.html">newCalendar</a></span><span class="op">(</span><span class="fu"><a href="calendar.html">make_timetable</a></span><span class="op">(</span><span class="va">timeslices3</span><span class="op">)</span>, name <span class="op">=</span> <span class="st">"m12h24"</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="fu"><a href="draw.html">plot</a></span><span class="op">(</span><span class="va">cal</span><span class="op">)</span></span></span>
-<span class="r-in"><span><span class="fu">autoplot</span><span class="op">(</span><span class="va">cal</span>, fill <span class="op">=</span> <span class="st">"share"</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="va">cal</span>, fill <span class="op">=</span> <span class="st">"share"</span><span class="op">)</span></span></span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="co"># which timeslices a reduced calendar covers within the full one</span></span></span>
-<span class="r-in"><span><span class="fu">autoplot</span><span class="op">(</span><span class="va">calendars</span><span class="op">$</span><span class="va">d365_h24_1dpm</span>, reference <span class="op">=</span> <span class="va">calendars</span><span class="op">$</span><span class="va">d365_h24</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="va">calendars</span><span class="op">$</span><span class="va">d365_h24_1dpm</span>, reference <span class="op">=</span> <span class="va">calendars</span><span class="op">$</span><span class="va">d365_h24</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="op">}</span> <span class="co"># }</span></span></span>
 </code></pre></div>
     </div>

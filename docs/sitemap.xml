@@ -206,6 +206,7 @@
 <url><loc>https://energyRt.org/reference/neos_build_gams_text_job.html</loc></url>
 <url><loc>https://energyRt.org/reference/neos_build_gams_xml.html</loc></url>
 <url><loc>https://energyRt.org/reference/neos_email.html</loc></url>
+<url><loc>https://energyRt.org/reference/neos_gams_inline.html</loc></url>
 <url><loc>https://energyRt.org/reference/neos_gdx_payload.html</loc></url>
 <url><loc>https://energyRt.org/reference/neos_job.html</loc></url>
 <url><loc>https://energyRt.org/reference/newACLine.html</loc></url>
@@ -264,6 +265,7 @@
 <url><loc>https://energyRt.org/reference/recipe_closure.html</loc></url>
 <url><loc>https://energyRt.org/reference/recipe_constraint.html</loc></url>
 <url><loc>https://energyRt.org/reference/recursive_objective.html</loc></url>
+<url><loc>https://energyRt.org/reference/reexports.html</loc></url>
 <url><loc>https://energyRt.org/reference/register_weather_transform.html</loc></url>
 <url><loc>https://energyRt.org/reference/registry.html</loc></url>
 <url><loc>https://energyRt.org/reference/registry_file.html</loc></url>

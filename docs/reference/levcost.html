@@ -312,7 +312,7 @@ variant, keyed by variant name (<code>"PWR_VIN2030"</code>). Each variant is
 priced in its own region so the variants cannot serve each other's demand;
 without that isolation they compete for one unit of demand and the result
 silently sums across them. The stacked tables are reachable with
-<code>levcost(x, by_variant = )</code>, and <code>autoplot()</code> compares the
+<code>levcost(x, by_variant = )</code>, and <code><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot()</a></code> compares the
 variants.
 <code>$frontier</code> is <code>NULL</code> on this path – the frontier corners are a
 per-commodity sweep, orthogonal to variants, and are not fanned out.
@@ -371,12 +371,12 @@ unconstrained group has no band to report.</p>
 <span class="r-in"><span><span class="va">lc</span> <span class="op">&lt;-</span> <span class="fu">levcost</span><span class="op">(</span><span class="va">my_tech</span>, discount <span class="op">=</span> <span class="fl">0.07</span>, base_year <span class="op">=</span> <span class="fl">2025</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="va">lc</span><span class="op">$</span><span class="va">levcost_npv</span></span></span>
 <span class="r-in"><span><span class="va">lc</span><span class="op">$</span><span class="va">cost_breakdown</span></span></span>
-<span class="r-in"><span><span class="fu">autoplot</span><span class="op">(</span><span class="va">lc</span><span class="op">)</span></span></span>
-<span class="r-in"><span><span class="fu">autoplot</span><span class="op">(</span><span class="va">lc</span>, type <span class="op">=</span> <span class="st">"npv"</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="va">lc</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="va">lc</span>, type <span class="op">=</span> <span class="st">"npv"</span><span class="op">)</span></span></span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="co"># List of technologies (each solved independently):</span></span></span>
 <span class="r-in"><span><span class="va">lc_list</span> <span class="op">&lt;-</span> <span class="fu">levcost</span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span><span class="va">tech1</span>, <span class="va">tech2</span><span class="op">)</span>, discount <span class="op">=</span> <span class="fl">0.07</span><span class="op">)</span></span></span>
-<span class="r-in"><span><span class="fu">autoplot</span><span class="op">(</span><span class="va">lc_list</span>, type <span class="op">=</span> <span class="st">"npv"</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="va">lc_list</span>, type <span class="op">=</span> <span class="st">"npv"</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="op">}</span> <span class="co"># }</span></span></span>
 </code></pre></div>
     </div>

@@ -1,6 +1,7 @@
 # Plot mixes from a solved scenario
 
-`autoplot()` on a solved `scenario` draws the mixes extracted by
+[`autoplot()`](https://ggplot2.tidyverse.org/reference/autoplot.html) on
+a solved `scenario` draws the mixes extracted by
 [`getMix()`](https://energyRt.org/reference/getMix.md): annual stacked
 bars by milestone year, or – when `timeslice` selects a sample (e.g. one
 representative day) – an hourly dispatch profile. Storage charging and

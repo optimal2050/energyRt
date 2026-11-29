@@ -1,8 +1,9 @@
 # Visualize a Horizon object
 
-`autoplot()` is the ggplot2-idiomatic entry point and returns the same
-`ggplot` object as [`plot()`](https://energyRt.org/reference/draw.md),
-so the result can be further customised with `+ ...` layers.
+[`autoplot()`](https://ggplot2.tidyverse.org/reference/autoplot.html) is
+the ggplot2-idiomatic entry point and returns the same `ggplot` object
+as [`plot()`](https://energyRt.org/reference/draw.md), so the result can
+be further customised with `+ ...` layers.
 
 When the horizon carries a base year, the milestones that are GIVEN
 rather than optimised are washed out and a rule is drawn at the last

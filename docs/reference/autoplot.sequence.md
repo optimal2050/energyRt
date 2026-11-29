@@ -1,6 +1,7 @@
 # Draw what a solve sequence covered
 
-`autoplot()` over
+[`autoplot()`](https://ggplot2.tidyverse.org/reference/autoplot.html)
+over
 [`sequence_coverage()`](https://energyRt.org/reference/sequence_coverage.md):
 the units of a sequence drawn on the scale they were drawn from, so
 tiling, overlap and gaps are shapes to be seen rather than properties to

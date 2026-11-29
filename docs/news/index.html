@@ -75,7 +75,8 @@
 </ul></div>
 <div class="section level3">
 <h3 id="new-features-0-90-0">New features<a class="anchor" aria-label="anchor" href="#new-features-0-90-0"></a></h3>
-<ul><li><p><code><a href="../reference/accessors.html">create_project()</a></code> makes a project folder, its stores and an empty registry, and opens it. <code><a href="../reference/accessors.html">open_project()</a></code> stops on a folder that does not exist and takes <code>ondisk =</code> as the project’s default.</p></li>
+<ul><li><p><code><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot()</a></code> is re-exported and works after <code><a href="https://energyRt.org">library(energyRt)</a></code> alone; ggplot2 moves from Suggests to Imports.</p></li>
+<li><p><code><a href="../reference/accessors.html">create_project()</a></code> makes a project folder, its stores and an empty registry, and opens it. <code><a href="../reference/accessors.html">open_project()</a></code> stops on a folder that does not exist and takes <code>ondisk =</code> as the project’s default.</p></li>
 <li><p>A scenario keeps its tables in memory or on disk, and the mode stays with it. On disk, interpolation and every later stage record the scenario, so its folder loads after any of them; a later stage updates only its own run and reads no parameter table. <code><a href="../reference/to_disk.html">to_disk()</a></code> and <code><a href="../reference/to_disk.html">to_memory()</a></code> move a scenario between the two.</p></li>
 <li><p><code>interpolate_model(ondisk = )</code> defaults to the <code>ondisk</code> option. <code>"auto"</code> puts a scenario on disk when it is expected to take more memory than <code>options(energyRt.ondisk_ram = )</code> allows: a share of the available RAM, or gigabytes above 1.</p></li>
 <li><p><code>interpolate_model(overwrite = TRUE)</code> names the runs it removes with an on-disk scenario, and refuses a sealed one.</p></li>
@@ -533,7 +534,7 @@
 <li>
 <code><a href="../reference/newCosts.html">newCosts()</a></code> is debugged, with an example in the Topia tutorial.</li>
 <li>
-<code><a href="https://optimal2050.github.io/timescales/r/reference/timeslice_conversions.html" class="external-link">tsl2hour()</a></code> identifies n-digit hours; it previously worked for two only.</li>
+<code>tsl2hour()</code> identifies n-digit hours; it previously worked for two only.</li>
 </ul></div>
 </div>
     <div class="section level2">

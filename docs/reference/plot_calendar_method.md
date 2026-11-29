@@ -4,8 +4,9 @@ Draws the calendar's time structure as an icicle: one row per timeframe,
 `ANNUAL` on top, each rectangle a timeslice sized by its share of the
 year. The figure is
 [`timescales::gg_calendar()`](https://optimal2050.github.io/timescales/r/reference/gg_calendar.html)
-on the calendar's timetable; `autoplot()` returns it,
-[`plot()`](https://energyRt.org/reference/draw.md) draws it.
+on the calendar's timetable;
+[`autoplot()`](https://ggplot2.tidyverse.org/reference/autoplot.html)
+returns it, [`plot()`](https://energyRt.org/reference/draw.md) draws it.
 
 ## Usage
 

@@ -592,6 +592,9 @@ Plots and diagrams.
   : Visualize a Calendar object
 - [`autoplot(`*`<horizon>`*`)`](https://energyRt.org/reference/plot_horizon_method.md)
   : Visualize a Horizon object
+- [`reexports`](https://energyRt.org/reference/reexports.md)
+  [`autoplot`](https://energyRt.org/reference/reexports.md) : Objects
+  exported from other packages
 - [`gg_heatmap()`](https://energyRt.org/reference/gg_heatmap.md) :
   Heatmap of timeslice-indexed values over a calendar
 - [`gg_map()`](https://energyRt.org/reference/gg_map.md) : Map model

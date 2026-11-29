@@ -41,7 +41,7 @@ mod <- setGeoscale(mod, topia_elc$geoscale)
 scen <- interpolate_model(mod, name = "EX")
 #> 
 #> ── interpolate_model: EX ───────────────────────────────────────────────────────
-#> storage: in-memory [auto: estimated 0.2 GB, 36.7 GB allowed]
+#> storage: in-memory [auto: estimated 0.2 GB, 36.5 GB allowed]
 #> sparse: TRUE
 #> prune: TRUE
 #> fold: none
@@ -56,37 +56,37 @@ scen <- interpolate_model(mod, name = "EX")
 #>   TBD_COA_Z4_Z5@invcost: Z4, Z5
 #>   TBD_GAS_Z2_Z3@invcost: Z2, Z3
 #> The cost is charged ONCE at that cell rather than at each child region, and is discounted at the children's rate. That is usually what a national cost datum means -- said here because it is a different number from naming the children individually.
-#> ✔ checking declarations (0.1s)
+#> ✔ checking declarations (0.2s)
 #> ℹ expanding vintage/cluster variants
 #> Expanded 8 process objects into 33 variants (vintage/cluster).
 #> ✔ expanding vintage/cluster variants (0.1s)
 #> ℹ materializing commodity clusters
 #> ✔ materializing commodity clusters (0.0s)
 #> ℹ materializing weather clusters
-#> ✔ materializing weather clusters (0.0s)
+#> ✔ materializing weather clusters (0.1s)
 #> ℹ materializing weather transforms
-#> ✔ materializing weather transforms (0.2s)
+#> ✔ materializing weather transforms (0.4s)
 #> Processes with no input commodity (output is bounded, not fuelled): EGEO, ESOL_VIN2015_CLFL, ESOL_VIN2015_CLTH, ..., EWIN_VIN2045_CLMD (16 total)
 #> ℹ building maps: membership + closure
-#> ✔ building maps: membership + closure (0.2s)
+#> ✔ building maps: membership + closure (0.4s)
 #> ℹ settings parameters (discount, period length, timeslice share)
-#> ✔ settings parameters (discount, period length, timeslice share) (0.1s)
+#> ✔ settings parameters (discount, period length, timeslice share) (0.2s)
 #> ℹ building maps: calendar + lifespan
-#> ✔ building maps: calendar + lifespan (0.2s)
+#> ✔ building maps: calendar + lifespan (0.4s)
 #> ℹ ob2mi: interpolating 84 model objects
-#> ✔ ob2mi: interpolating 84 model objects (0.6s)
+#> ✔ ob2mi: interpolating 84 model objects (1.2s)
 #> ℹ interpolating parameters over milestone years
-#> ✔ interpolating parameters over milestone years (1.9s)
+#> ✔ interpolating parameters over milestone years (3.1s)
 #> ℹ calendar-filter: restricting parameters to declared timeslices
 #> ✔ calendar-filter: restricting parameters to declared timeslices (0.1s)
 #> ℹ computing equivalent annual costs (EAC)
 #> ✔ computing equivalent annual costs (EAC) (0.1s)
 #> ℹ building maps: value
-#> ✔ building maps: value (0.1s)
+#> ✔ building maps: value (0.2s)
 #> ℹ building maps: filter
-#> ✔ building maps: filter (1.2s)
+#> ✔ building maps: filter (1.3s)
 #> ℹ building maps: constraint
-#> ✔ building maps: constraint (0.5s)
+#> ✔ building maps: constraint (0.4s)
 #> ℹ base-year pin: 45 object(s) in 2025
 #> ✔ base-year pin: 45 object(s) in 2025 (0.1s)
 #> ℹ prune: dropping flagged default-valued rows
@@ -99,7 +99,7 @@ scen <- interpolate_model(mod, name = "EX")
 #>   [unsized_part] mStorageInpCap: charger capacity is declared but nothing sizes it, so an af bound on it constrains nothing -- give it inp.invcost, inp.cap.up, inp2stg or inp2out -- at 122 cell(s) of 4 object(s): STG_ELC_VIN2025, STG_ELC_VIN2035, STG_ELC_VIN2045, STG_H2
 #> ✔ validating parameters (0.4s)
 #> ℹ computing model-size summary
-#> ✔ computing model-size summary (0.3s)
+#> ✔ computing model-size summary (0.2s)
 #> ────────────────────────────────────────────────────────────────────────────────
 #> dimensions: 18 regions, 13 commodities, 65 processes, 4 years, 101 timeslices
 #> model_size: EX
@@ -123,7 +123,7 @@ scen <- interpolate_model(mod, name = "EX")
 #>     pTechAf            1,152
 #>     pTechFixom         708
 #> Map rules: mWeatherTimeslice, mExpTimeslice, mImpTimeslice, mTechTimeslice, mSupTimeslice, mTradeTimeslice, mCommTimeslice, mvTechAct, mvTechOut, meqTechAfLo, meqTechAfUp, meqTechAfFx, meqTechActSng kept as rules, tables dropped
-#> Scenario 'EX' interpolated  (in memory, 7.5s)
+#> Scenario 'EX' interpolated  (in memory, 10.7s)
 
 # the class of the processes asked for, or of every one of them
 get_process_class(scen, process = c("ECOA", "STG_ELC"))

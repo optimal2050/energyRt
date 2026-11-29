@@ -32,6 +32,11 @@ and debugging continue. Upgrading from 0.50 is not a drop-in: see
 
 ### New features
 
+- [`autoplot()`](https://ggplot2.tidyverse.org/reference/autoplot.html)
+  is re-exported and works after
+  [`library(energyRt)`](https://energyRt.org) alone; ggplot2 moves from
+  Suggests to Imports.
+
 - [`create_project()`](https://energyRt.org/reference/accessors.md)
   makes a project folder, its stores and an empty registry, and opens
   it. [`open_project()`](https://energyRt.org/reference/accessors.md)
@@ -2275,8 +2280,8 @@ and debugging continue. Upgrading from 0.50 is not a drop-in: see
   longer repeats arrows.
 - [`newCosts()`](https://energyRt.org/reference/newCosts.md) is
   debugged, with an example in the Topia tutorial.
-- [`tsl2hour()`](https://optimal2050.github.io/timescales/r/reference/timeslice_conversions.html)
-  identifies n-digit hours; it previously worked for two only.
+- `tsl2hour()` identifies n-digit hours; it previously worked for two
+  only.
 
 ## energyRt 0.50.7-dev
 

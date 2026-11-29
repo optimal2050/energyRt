@@ -139,10 +139,13 @@ differences), `top` (the `top_n` largest absolute differences), `inputs`
 (list of
 [`compare_inputs()`](https://energyRt.org/reference/compare_inputs.md)
 results when `inputs = TRUE`), and the carried `scen` list / `base` /
-`level` / `tol`. The object holds the full scenario list so `autoplot()`
+`level` / `tol`. The object holds the full scenario list so
+[`autoplot()`](https://ggplot2.tidyverse.org/reference/autoplot.html)
 and [`report()`](https://energyRt.org/reference/report.md) can rebuild
 mixes from it. [`print()`](https://energyRt.org/reference/print.md)
-gives a compact report; `autoplot()` draws comparison charts;
+gives a compact report;
+[`autoplot()`](https://ggplot2.tidyverse.org/reference/autoplot.html)
+draws comparison charts;
 [`report()`](https://energyRt.org/reference/report.md) renders the
 comparative report.
 

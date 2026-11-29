@@ -210,9 +210,9 @@ explains the model and workflow step by step.
   object. [Workflow](https://energyrt.org/articles/workflow.html)
 - **Reporting and visualisation** —
   [`draw()`](https://energyRt.org/reference/draw.md) diagrams,
-  `autoplot()`, maps, levelized costs without a solver, and
-  HTML/PDF/Word reports for any object.
-  [Reports](https://energyrt.org/articles/reports.html),
+  [`autoplot()`](https://ggplot2.tidyverse.org/reference/autoplot.html),
+  maps, levelized costs without a solver, and HTML/PDF/Word reports for
+  any object. [Reports](https://energyrt.org/articles/reports.html),
   [autoplot()](https://energyrt.org/articles/autoplot.html)
 
 The full inventory is in

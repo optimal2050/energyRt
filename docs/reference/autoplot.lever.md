@@ -1,7 +1,8 @@
 # Plot a tax, subsidy or user constraint over years
 
 A `tax`, `sub`(sidy) or `constraint` imposes a value that varies by year
-— a tax/subsidy rate (`bal`) or a constraint bound (`rhs`). `autoplot()`
+— a tax/subsidy rate (`bal`) or a constraint bound (`rhs`).
+[`autoplot()`](https://ggplot2.tidyverse.org/reference/autoplot.html)
 draws that control path: the **points** are the given years and the
 **line** is the linear interpolation used between them. These are policy
 *levers*, not processes.

@@ -6,7 +6,8 @@ covering common sub-annual time resolutions. Pass any element to
 [`newModel()`](https://energyRt.org/reference/newModel.md) /
 [`setCalendar()`](https://energyRt.org/reference/setCalendar.md),
 inspect it with [`plot()`](https://energyRt.org/reference/draw.md) /
-`autoplot()`, or use it as a template for
+[`autoplot()`](https://ggplot2.tidyverse.org/reference/autoplot.html),
+or use it as a template for
 [`newCalendar()`](https://energyRt.org/reference/newCalendar.md).
 
 ## Usage
