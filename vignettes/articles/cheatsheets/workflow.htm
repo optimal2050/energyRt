@@ -42,6 +42,7 @@ body.cs-page { margin: 0; background: #F7F8FA; }
   margin: 0 0 14px; color: var(--muted); }
 .cs .cs-sub p { margin: 0; }
 .cs .cs-pdf { font-weight: 600; }
+.cs .cs-ver { font-weight: 600; color: var(--accent); white-space: nowrap; }
 
 .cs a { color: var(--accent-text); }
 .cs code, .cs pre { font-family: "Cascadia Mono", Consolas, ui-monospace, monospace; }
@@ -104,7 +105,7 @@ body.cs-page { margin: 0; background: #F7F8FA; }
 .template-article:has(.cs) > .row > main { flex: 0 0 100%; max-width: 100%; }
 .template-article:has(.cs) > .row > aside { display: none; }</style>
 <div class="cs" style="--accent:#6C3483">
-<div class="cs-sub"><p>From a model to results: the solve pipeline, runs, projects, and reading back</p><a class="cs-pdf" href="../cheatsheets/workflow.pdf">PDF, A4, 2 pages</a></div>
+<div class="cs-sub"><p>From a model to results: the solve pipeline, runs, projects, and reading back</p><span><a class="cs-pdf" href="../cheatsheets/energyRt-cheatsheet-workflow.pdf">PDF, A4, 2 pages</a> &middot; <span class="cs-ver">energyRt 0.91.5.9015 (dev)</span> &middot; 2026-11-29</span></div>
 <div class="cs-main">
 <div class="band" style="--bw:1.3fr 1.2fr 1.5fr"><section class="panel"><div class="ph">One call, or stage by stage</div><pre><code class="r">open_project("~/models/demo")   # once per session
 scen &lt;- solve_model(mod, name = "BASE",

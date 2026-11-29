@@ -1,0 +1,292 @@
+# Sheet: model variables -- all 95, grouped by what they belong to. The tables
+# come from `model_structure`; signs and the cost sums are read from the model
+# code. Snippets run on a one-region model solved with GLPK in the setup.
+# Code lines: <= 54 characters in the band, <= 42 in a column.
+title: Variables
+subtitle: 'The solver''s unknowns: every model variable by what it belongs to, which are free, and how the costs add up to the objective'
+accent: '#283593'
+pages: 1
+base: 7.0
+names_only: true
+setup: |
+  library(dplyr)
+  create_project(file.path(getwd(), "cs_var"))
+  ELC <- newCommodity("ELC", unit = "GWh")
+  GAS <- newCommodity("GAS", unit = "GWh", timeframe = "ANNUAL",
+    emis = data.frame(comm = "CO2", emis = 0.2))
+  CO2 <- newCommodity("CO2", unit = "kt", timeframe = "ANNUAL")
+  SUP <- newSupply("SUP_GAS", commodity = "GAS",
+    supply = data.frame(cost = 0.03))
+  PP <- newTechnology("PP", input = list(comm = "GAS", combustion = 1),
+    output = list(comm = "ELC"),
+    ceff = list(comm = "ELC", cact2cout = 0.55),
+    cap2act = 8760, invcost = list(invcost = 900), olife = 30)
+  EWIN <- newTechnology("EWIN", output = list(comm = "ELC"),
+    cap2act = 8760, af = data.frame(af.up = 0.3),
+    invcost = list(invcost = 1300), olife = 25)
+  DEM <- newDemand("DEM", commodity = "ELC",
+    demand = data.frame(demand = 10))
+  mod <- newModel("var", region = "R1", calendar = calendars$s4,
+    horizon = newHorizon(2030:2050, intervals = c(1, 10, 10)),
+    discount = 0.05,
+    repo = newRepository("r", ELC, GAS, CO2, SUP, PP, EWIN, DEM))
+  scen <- interpolate_model(mod, name = "V", ondisk = FALSE)
+  scen <- write_model(scen, solver = solver_options$glpk)
+  scen <- solve_scenario(scen, solver = solver_options$glpk)
+  scen <- read_solution(scen)
+
+bands:
+  - widths: [1.3fr, 1.35fr, 1.35fr]
+    panels:
+      - title: Variables are the solution
+        items:
+          - text: 'A **variable** is a column of the LP: the solver chooses its values. `read_solution()` reads them into `scen@modOut`, one table per variable, on the domain its map allows (`mvTechAct`, `mTechSpan`, ...). Names follow the parameters: `vTech…`, `vStorage…`, `vTrade…`, `vSup…`; `…Tot` is a total over processes.'
+          - code: |
+              getData(scen, name = "vTechCap",
+                      merge = TRUE) |>
+                select(name, tech, region, year, value)
+            output: 9
+            output_width: 60
+            note: 'A one-region model with gas (`PP`) and wind (`EWIN`), milestones 2030, 2035, 2045, solved with GLPK. Results are read as on the *Results* sheet: `getData()`, `get_variable()`, `timeframe`, `apply_weights`.'
+      - title: From costs to the objective
+        items:
+          - code: |
+              vTotalCost[r,y] = vSupCost + vTechEac + vTechFixom
+                + vTechVarom + vTechRetCost + vStorageEac
+                + vStorageFixom + vStorageVarom
+                + vStorageShortCost + vStorageRetCost
+                + vTradeEac + vTradeFixom + vTradeRetCost
+                + vImportIrCost + vExportIrCost
+                + vImportRowCost + vExportRowCost
+                + vTaxCost + vSubsCost + vTotalUserCosts
+                + vDummyImportCost + vDummyExportCost
+              vObjective = Σ(r,y) vTotalCost[r,y] × pPeriodLen[y]
+                × pDiscountFactor[r,y] × pObjWeight[r,y]
+            lang: text
+          - bullets:
+              - 'Each term is the cost of one milestone year, its flows summed over the slices with their weights: annual, undiscounted.'
+              - 'Revenues enter with a minus: `vExportRowCost` (exports to the rest of the world), `vSubsCost` (subsidies).'
+              - '`vTechInv`, `vStorageInv`, `vTradeInv` (overnight investment) are reported only: investment reaches the objective as `…Eac`.'
+      - title: Check it
+        items:
+          - code: |
+              tc <- getData(scen, name = "vTotalCost",
+                apply_period_length = TRUE, merge = TRUE)
+              df <- getData(scen, name = "pDiscountFactor",
+                merge = TRUE)
+              f <- df$value[match(tc$year, df$year)]
+              f[is.na(f)] <- 1   # default: the first year
+              c(sum = sum(tc$value * f),
+                vObjective = get_variable(scen,
+                  "vObjective")$value)
+            output: 2
+            output_width: 60
+            note: '`apply_period_length` multiplies by `pPeriodLen`; a missing discount factor is its default, 1. No weight is set, so `pObjWeight` is 1.'
+          - bullets:
+              - '**Free** (may be negative): the cost variables except `vStorageInv`, `vStorageEac`, `vTradeInv`, and `vBalance`, `vEmsFuelTot`, `vAggOutTot`. All others are `>= 0`.'
+              - 'Flows (`vTechOut`, `vSupOut`, ...) are per occurrence of a slice; capacities per milestone year; `vStorageLevel` is a level, never summed over slices.'
+
+panels:
+  - title: Technology
+    breakable: true
+    break: ~
+    items:
+      - vars: '^vTech(Act|Inp|Out|AInp|AOut)$'
+        desc:
+          vTechAct: 'activity'
+          vTechInp: 'input of a commodity'
+          vTechOut: 'output of a commodity'
+          vTechAInp: 'auxiliary input'
+          vTechAOut: 'auxiliary output'
+      - vars: '^vTech(Cap|NewCap|RetiredStock|RetiredNewCap|PhaseOut|StockCap|StockPhaseOut)$'
+        desc:
+          vTechCap: 'installed capacity'
+          vTechNewCap: 'new capacity, per year of the period'
+          vTechStockCap: 'surviving exogenous capacity (stock)'
+          vTechStockPhaseOut: 'stock leaving on its schedule'
+          vTechPhaseOut: 'capacity reaching the end of its life'
+          vTechRetiredStock: 'stock retired early'
+          vTechRetiredNewCap: 'new capacity retired early, by vintage'
+
+  - title: Capacity, step by step
+    items:
+      - code: |
+          vTechCap[y] = vTechStockCap[y]
+            + Σ(v alive) pPeriodLen[v]
+                × vTechNewCap[v]  − early retirements
+          vTechEac[y] = Σ(v paying) pTechEac[v]
+            × pPeriodLen[v] × vTechNewCap[v]  − …
+          vTechInv[y] = pTechInvcost[y]
+            × vTechNewCap[y]
+        lang: text
+      - text: '*v* runs over the milestones built so far: *alive* within `olife`, *paying* within `payback` (else `olife`). Storage and trade capacities follow the same pattern.'
+
+  - title: Storage
+    breakable: true
+    break: ~
+    items:
+      - vars: '^vStorage(Inp|Out|Level|AInp|AOut|Short)$'
+        desc:
+          vStorageInp: 'charging'
+          vStorageOut: 'discharging'
+          vStorageLevel: 'stored amount (a level)'
+          vStorageAInp: 'auxiliary input'
+          vStorageAOut: 'auxiliary output'
+          vStorageShort: 'shortfall below a tier''s level target'
+      - vars: '^vStorage'
+        drop: 'Tot$|Cost$|Inv$|Eac$|Fixom$|Varom$|^vStorage(Inp|Out|Level|AInp|AOut|Short)$'
+        desc:
+          vStorageOutCap: 'discharger capacity'
+          vStorageInpCap: 'charger capacity'
+          vStorageStgCap: 'reservoir (energy) capacity'
+          vStorageOutNewCap: 'new discharger capacity'
+          vStorageInpNewCap: 'new charger capacity'
+          vStorageStgNewCap: 'new reservoir capacity'
+          vStorageOutStockCap: 'surviving discharger stock'
+          vStorageInpStockCap: 'surviving charger stock'
+          vStorageStgStockCap: 'surviving reservoir stock'
+          vStorageStockPhaseOut: 'stock leaving on its schedule'
+          vStoragePhaseOut: 'capacity reaching the end of its life'
+          vStorageOutRetiredStock: 'discharger stock retired early'
+          vStorageOutRetiredNewCap: 'new discharger capacity retired early'
+          vStorageInpRetiredStock: 'charger stock retired early'
+          vStorageInpRetiredNewCap: 'new charger capacity retired early'
+          vStorageStgRetiredStock: 'reservoir stock retired early'
+          vStorageStgRetiredNewCap: 'new reservoir capacity retired early'
+
+  - title: Trade
+    breakable: true
+    break: ~
+    items:
+      - vars: '^vTrade'
+        drop: 'Tot$|Cost$|Inv$|Eac$|Fixom$'
+        desc:
+          vTradeIr: 'flow on a route, at the sender'
+          vTradeIrAInp: 'auxiliary input'
+          vTradeIrAOut: 'auxiliary output'
+          vTradeCap: 'route capacity'
+          vTradeNewCap: 'new route capacity'
+          vTradeStockCap: 'surviving stock'
+          vTradePhaseOut: 'capacity reaching the end of its life'
+          vTradeStockPhaseOut: 'stock leaving on its schedule'
+          vTradeRetiredStock: 'stock retired early'
+          vTradeRetiredNewCap: 'new capacity retired early'
+      - text: '`vTradeIr` is indexed by `src` and `dst`; the receiver gets it times `pTradeIrEff`.'
+
+  - title: Supply, demand, rest of the world
+    breakable: true
+    break: ~
+    items:
+      - vars: '^v(SupOut|SupReserve|DemInp|ImportRow|ExportRow|ImportRowCum|ExportRowCum)$'
+        desc:
+          vSupOut: 'supply used'
+          vSupReserve: 'cumulative supply over the horizon'
+          vDemInp: 'demand met (equals pDemand)'
+          vImportRow: 'import from the rest of the world'
+          vExportRow: 'export to the rest of the world'
+          vImportRowCum: 'cumulative import'
+          vExportRowCum: 'cumulative export'
+
+  - title: Balances, totals, emissions
+    breakable: true
+    break: ~
+    items:
+      - vars: '^v(Balance|OutTot|InpTot|SupOutTot|TechInpTot|TechOutTot|StorageInpTot|StorageOutTot|ImportTot|ExportTot|TradeIrAInpTot|TradeIrAOutTot|DummyImport|DummyExport|EmsFuelTot|AggOutTot)$'
+        desc:
+          vBalance: 'output − input of a commodity'
+          vOutTot: 'total output, all sources'
+          vInpTot: 'total input, all uses'
+          vSupOutTot: 'total supply'
+          vTechInpTot: 'technology input, main + aux'
+          vTechOutTot: 'technology output, main + aux'
+          vStorageInpTot: 'input to storages'
+          vStorageOutTot: 'output of storages'
+          vImportTot: 'trade received + ROW import'
+          vExportTot: 'trade sent + ROW export'
+          vTradeIrAInpTot: 'auxiliary input to trade'
+          vTradeIrAOutTot: 'auxiliary output of trade'
+          vDummyImport: 'balance slack, import (debug)'
+          vDummyExport: 'balance slack, export (debug)'
+          vEmsFuelTot: 'emissions from fuel burnt'
+          vAggOutTot: 'output of an aggregate commodity'
+      - text: '`vBalance = vOutTot − vInpTot`, kept `>= 0` (commodity `limtype` `"LO"`, the default), `<= 0` (`"UP"`) or `= 0` (`"FX"`). `vEmsFuelTot` = `pEmissionFactor` × `pTechEmisComm` × fuel input.'
+
+  - title: Costs of processes
+    breakable: true
+    break: ~
+    items:
+      - vars: '^v(Tech|Storage|Trade)(Inv|Eac|Fixom|Varom|RetCost|ShortCost)$'
+        desc:
+          vTechInv: 'overnight investment (reported)'
+          vTechEac: 'annualised investment'
+          vTechFixom: 'fixed O&M'
+          vTechVarom: 'variable O&M'
+          vTechRetCost: 'early retirement cost'
+          vStorageInv: 'overnight investment (reported)'
+          vStorageEac: 'annualised investment'
+          vStorageFixom: 'fixed O&M'
+          vStorageVarom: 'variable O&M'
+          vStorageShortCost: 'cost of level shortfalls'
+          vStorageRetCost: 'early retirement cost'
+          vTradeInv: 'overnight investment (reported)'
+          vTradeEac: 'annualised investment'
+          vTradeFixom: 'fixed O&M'
+          vTradeRetCost: 'early retirement cost'
+
+  - title: Other costs and the objective
+    breakable: true
+    break: ~
+    items:
+      - vars: '^v(SupCost|ImportIrCost|ExportIrCost|ImportRowCost|ExportRowCost|TaxCost|SubsCost|DummyImportCost|DummyExportCost|TotalUserCosts|TotalCost|Objective)$'
+        desc:
+          vSupCost: 'supply cost'
+          vImportIrCost: 'markup paid by the receiver'
+          vExportIrCost: 'sender: flow cost − markup'
+          vImportRowCost: 'import bill, rest of the world'
+          vExportRowCost: 'export revenue (negative)'
+          vTaxCost: 'taxes, by levy'
+          vSubsCost: 'subsidies, by levy (negative)'
+          vDummyImportCost: 'cost of the import slack'
+          vDummyExportCost: 'cost of the export slack'
+          vTotalUserCosts: 'newCosts() terms'
+          vTotalCost: 'all costs of a region and year'
+          vObjective: 'the objective, minimised'
+
+  - title: Reading variables
+    items:
+      - code: |
+          get_variable(scen, "vTechNewCap")
+        output: 3
+        output_width: 46
+        note: 'One variable as stored: no filters, no labels. `getData()` adds the scenario, names and filters.'
+      - table:
+          - ['`parameters = FALSE`', 'variables only']
+          - ['`name_ = "Cost$"`', 'by regular expression']
+          - ['`findData(scen, "variables")`', 'what the solution holds']
+        columns: '(auto, 1fr)'
+      - text: 'Annual totals, weights, aggregation and comparisons: see the *Results* sheet.'
+
+  - title: Computed in R
+    items:
+      - text: 'Two more come with a solution, built by `read_solution()` rather than the solver: `vTechEmsFuel` (emissions by technology) and `vUserCosts` (by `newCosts()` object).'
+      - code: |
+          getData(scen, name = "vTechEmsFuel",
+            year = 2030, merge = TRUE) |>
+            select(tech, comm, timeslice, value)
+        output: 4
+        output_width: 46
+
+  - title: Pitfalls
+    items:
+      - bullets:
+          - 'Costs are per milestone year and undiscounted; only `vObjective` is discounted and summed over the horizon.'
+          - '`vTechNewCap` is a yearly rate: × `pPeriodLen` for the capacity a period adds.'
+          - 'Summing a capacity over years, or `vStorageLevel` over slices, means nothing.'
+
+  - title: Dimensions
+    items:
+      - table:
+          - ['**r** region', '**y** year', '**t** timeslice']
+          - ['**c** commodity', '**rr** src, dst', '**yy** built, retired']
+          - ['`levy`, `tier`', 'spelled out', 'process: dropped']
+        columns: '(1fr, 1fr, 1fr)'

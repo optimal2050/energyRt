@@ -10,9 +10,16 @@
 #let mono = ("Cascadia Mono", "Consolas", "DejaVu Sans Mono")
 #let accent-st = state("accent", ink)
 
-#let sheet(title: "", subtitle: [], pkg: "", version: "", url: "", date: "",
+#let sheet(title: "", subtitle: [], pkg: "", version: "", dev: false, url: "", date: "",
            accent: ink, logo: none, ncol: 4, base: 6.8pt, body) = {
-  set document(title: pkg + " :: " + title)
+  let ver = pkg + " " + version + if dev { " (dev)" } else { "" }
+  set document(title: pkg + " :: " + title, keywords: (pkg, version),
+               description: "Cheat sheet for " + ver + ", built " + date)
+  // The version as a label: outlined for a development version, filled for a release.
+  let ver-tag = box(inset: (x: 4pt, y: 2.2pt), radius: 2pt, baseline: 2pt,
+    fill: if dev { white } else { accent }, stroke: 0.8pt + accent,
+    text(size: 8pt, weight: "bold", fill: if dev { accent } else { white },
+      "v" + version + if dev { " dev" } else { "" }))
   set text(font: sans, size: base, fill: ink, lang: "en")
   set par(leading: 0.36em, spacing: 0.5em)
   show raw: set text(font: mono, size: 0.91 * base)
@@ -29,13 +36,13 @@
         if logo != none { image(logo, height: 10.5mm) },
         [#text(size: 15pt, weight: "bold")[#pkg]#h(4pt)#text(size: 15pt, fill: accent)[:: #title] \
          #text(size: 7.4pt, fill: muted, subtitle)],
-        text(size: 6.4pt, fill: muted)[
-          #link(url)[#url.replace(regex("^https?://"), "")] \
-          #pkg #version #sym.dot.c #date
-        ])),
+        align(right, stack(spacing: 3.5pt, ver-tag,
+          text(size: 6.4pt, fill: muted)[
+            #link(url)[#url.replace(regex("^https?://"), "")] #sym.dot.c #date]))
+        )),
     footer-descent: 30%,
     footer: context text(size: 5.8pt, fill: muted)[
-      #h(1fr)#counter(page).display("1 / 1", both: true)],
+      #ver #sym.dot.c #date #h(1fr)#counter(page).display("1 / 1", both: true)],
   )
   accent-st.update(accent)
   body

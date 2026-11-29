@@ -4,7 +4,8 @@
 #   Rscript cheatsheets/build.R              # every *.yml in cheatsheets/
 #   Rscript cheatsheets/build.R technology   # one sheet
 #   Rscript cheatsheets/build.R --publish    # also write the site files:
-#     pkgdown/assets/cheatsheets/<sheet>.pdf, vignettes/articles/cheatsheets/
+#     pkgdown/assets/cheatsheets/<pkg>-cheatsheet-<sheet>.pdf (also copied
+#     into the built site, if there is one), vignettes/articles/cheatsheets/
 #     <sheet>.htm and the generated vignettes/articles/cheatsheet-<sheet>.Rmd
 #
 # Output for review goes to cheatsheets/_build/ (git-ignored).
@@ -33,8 +34,16 @@ dir.create(file.path(build_dir, "fig"), recursive = TRUE, showWarnings = FALSE)
 desc <- read.dcf(file.path(pkg_root, "DESCRIPTION"))
 pkg <- unname(desc[1, "Package"])
 pkg_version <- unname(desc[1, "Version"])
+# A fourth version component of 9000 or more marks a development version.
+pkg_dev <- isTRUE(unclass(package_version(pkg_version))[[1]][4] >= 9000)
+ver_label <- paste0(pkg, " ", pkg_version, if (pkg_dev) " (dev)")
 pkg_url <- trimws(strsplit(unname(desc[1, "URL"]), ",")[[1]][1])
 ref_url <- function(topic) paste0(sub("/$", "", pkg_url), "/reference/", topic, ".html")
+# The PDF carries the package name: `<pkg>-cheatsheet.pdf` for a sheet named
+# after the package, `<pkg>-cheatsheet-<sheet>.pdf` otherwise.
+pdf_name <- function(sheet) {
+  if (identical(sheet, pkg)) paste0(pkg, "-cheatsheet.pdf") else paste0(pkg, "-cheatsheet-", sheet, ".pdf")
+}
 
 quarto_bin <- function() {
   q <- Sys.getenv("QUARTO_PATH", "")
@@ -645,7 +654,8 @@ item_vars <- function(it, where) {
   abbr <- c(region = "r", year = "y", timeslice = "t", comm = "c", acomm = "c")
   dims <- vapply(dims, function(x) {
     x <- x[!x %in% c("tech", "stg", "trade", "imp", "expp", "sup", "dem")]
-    x <- ifelse(x %in% names(abbr), abbr[x], x)
+    if (!all(x %in% names(abbr))) return(paste(ifelse(x %in% names(abbr), abbr[x], x), collapse = ","))
+    x <- abbr[x]
     paste(x, collapse = "")
   }, "")
   rt <- sprintf("(%s, %s, %s)", typ_str(mv$name), typ_str(d), typ_str(dims))
@@ -655,8 +665,72 @@ item_vars <- function(it, where) {
                             "</td><td class=\"unit\">", dims, "</td></tr>", collapse = ""), "</table>"))
 }
 
+# Model parameters matching a regular expression, from `model_structure`,
+# joined with the column-parameter catalogue: which slot column feeds each,
+# its default and unit. `show:` picks the columns (default name, from, def,
+# dims); `desc:` overrides descriptions. A sheet with `full_params: true`
+# fails unless every value parameter (`p*`) is shown somewhere on it.
+shown_params <- new.env()
+item_params <- function(it, where) {
+  mp <- model_vars[model_vars$type == "parameter" & grepl(it$params, model_vars$name), ]
+  if (!is.null(it$drop)) mp <- mp[!grepl(it$drop, mp$name), ]
+  if (!nrow(mp)) stop(where, ": no model parameter matches `", it$params, "`")
+  for (n in mp$name) assign(n, TRUE, envir = shown_params)
+  show <- if (is.null(it$show)) c("name", "from", "def", "dims") else unlist(it$show)
+  bad <- setdiff(show, c("name", "from", "desc", "def", "unit", "dims"))
+  if (length(bad)) stop(where, ": `show` has unknown column(s) ", paste(bad, collapse = ", "), call. = FALSE)
+  cp <- if (is.null(col_param)) NULL else as.data.frame(col_param)
+  # a bound column (af.lo) feeds pTechAf with bound "lo": the model calls it pTechAfLo
+  cp$key <- ifelse(is.na(cp$bound) | cp$bound == "", cp$parameter,
+                   paste0(cp$parameter, c(lo = "Lo", up = "Up", fx = "Fx")[cp$bound]))
+  src <- vapply(mp$name, function(n) {
+    r <- cp[!is.na(cp$key) & cp$key == n, , drop = FALSE]
+    if (!nrow(r)) return("")
+    paste(unique(paste0(r$slot, ifelse(is.na(r$column), "", paste0("$", r$column)))), collapse = ", ")
+  }, "")
+  def <- vapply(mp$name, function(n) {
+    r <- cp[!is.na(cp$key) & cp$key == n, , drop = FALSE]
+    if (!nrow(r)) "" else paste(unique(vapply(r$defVal, fmt_def, "")), collapse = "/")
+  }, "")
+  unit <- vapply(mp$name, function(n) {
+    r <- cp[!is.na(cp$key) & cp$key == n, , drop = FALSE]
+    if (!nrow(r)) "" else unit_short(r$unit[1])
+  }, "")
+  d <- mp$description
+  if (!is.null(it$desc)) {
+    over <- unlist(it$desc)
+    stale <- setdiff(names(over), mp$name)
+    if (length(stale)) stop(where, ": `desc` names no matched parameter ", paste(stale, collapse = ", "), call. = FALSE)
+    d[match(names(over), mp$name)] <- over
+  }
+  abbr <- c(region = "r", year = "y", timeslice = "t", comm = "c", acomm = "c", group = "g",
+            vintage = "v", cluster = "k", src = "s", dst = "d")
+  dims <- vapply(strsplit(gsub("\\s", "", mp$dim), ","), function(x) {
+    x <- x[!x %in% c("tech", "stg", "trade", "imp", "expp", "sup", "dem", "weather")]
+    # known dimensions as letters run together; with an unknown one, comma-separated
+    if (all(x %in% names(abbr))) paste(abbr[x], collapse = "") else
+      paste(ifelse(x %in% names(abbr), abbr[x], x), collapse = ",")
+  }, "")
+  cells <- list(name = mp$name, from = src, desc = d, def = def, unit = unit, dims = dims)
+  code_cols <- c("name", "from")
+  rows_t <- vapply(seq_len(nrow(mp)), function(i) paste(vapply(show, function(s) {
+    v <- cells[[s]][i]
+    if (s %in% code_cols && nzchar(v)) sprintf("raw(%s)", typ_str(v)) else sprintf("[#%s]", typ_str(v))
+  }, ""), collapse = ", "), "")
+  cols <- if (is.null(it$columns)) {
+    paste0("(", paste(vapply(show, function(s) if (s %in% c("desc", "from")) "1fr" else "auto", ""), collapse = ", "), ")")
+  } else it$columns
+  head_t <- paste(sprintf("[*%s*]", show), collapse = ", ")
+  list(typ = sprintf("#kvtable(columns: %s, %s, %s)", cols, head_t, paste(rows_t, collapse = ", ")),
+       html = paste0("<table class=\"cols\"><tr>", paste0("<th>", show, "</th>", collapse = ""), "</tr>",
+                     paste0("<tr>", vapply(seq_len(nrow(mp)), function(i) paste0(vapply(show, function(s) {
+                       v <- html_esc(cells[[s]][i])
+                       if (s %in% code_cols && nzchar(v)) paste0("<td><code>", v, "</code></td>") else paste0("<td>", v, "</td>")
+                     }, ""), collapse = ""), ""), "</tr>", collapse = ""), "</table>"))
+}
+
 resolve_item <- function(it, where) {
-  kinds <- c("text", "bullets", "fn", "code", "figure", "gallery", "table", "slot", "vars", "has_slot", "covers")
+  kinds <- c("text", "bullets", "fn", "code", "figure", "gallery", "table", "slot", "vars", "params", "has_slot", "covers")
   kind <- intersect(kinds, names(it))
   if (length(kind) != 1) stop(where, ": an item needs exactly one of ", paste(kinds, collapse = "/"))
   switch(kind, text = item_text(it, where), bullets = item_bullets(it, where),
@@ -664,7 +738,8 @@ resolve_item <- function(it, where) {
          figure = item_figure(it, where), gallery = item_gallery(it, where),
          table = item_table(it, where), has_slot = item_has_slot(it, where),
          covers = item_covers(it, where),
-         slot = item_slot(it, where), vars = item_vars(it, where))
+         slot = item_slot(it, where), vars = item_vars(it, where),
+         params = item_params(it, where))
 }
 
 colour_typ <- function(x) if (is.null(x)) "none" else sprintf("rgb(%s)", typ_str(x))
@@ -689,8 +764,19 @@ current_sheet <- NULL
 current_class <- NULL
 sheet_names_only <- FALSE
 
+# `$` on a list partial-matches: `p$break` reads `breakable`, `it$w` reads
+# `width` when `w` is absent. Every named list of a spec is given a class
+# whose `$` matches exactly.
+`$.cs_exact` <- function(x, name) x[[name, exact = TRUE]]
+exact_lists <- function(x) {
+  if (!is.list(x)) return(x)
+  x <- lapply(x, exact_lists)
+  if (!is.null(names(x))) class(x) <- "cs_exact"
+  x
+}
+
 build_sheet <- function(spec_file) {
-  spec <- yaml::read_yaml(spec_file)
+  spec <- exact_lists(yaml::read_yaml(spec_file))
   current_sheet <<- tools::file_path_sans_ext(basename(spec_file))
   current_class <<- spec$class
   sheet_names_only <<- isTRUE(spec$names_only)
@@ -698,6 +784,7 @@ build_sheet <- function(spec_file) {
   rm(list = ls(mentioned), envir = mentioned)
   rm(list = ls(covered_slots), envir = covered_slots)
   rm(list = ls(py_missing), envir = py_missing)
+  rm(list = ls(shown_params), envir = shown_params)
   # `py_alias: ts` names the module on Python lines; the badge links to the
   # Python docs, a sibling of the R site (`.../r/` -> `.../python/`)
   py_alias <<- if (is.null(spec$py_alias)) pkg else spec$py_alias
@@ -730,8 +817,9 @@ build_sheet <- function(spec_file) {
 
   typ <- c(
     "#import \"template.typ\": *",
-    sprintf("#show: sheet.with(title: %s, subtitle: %s, pkg: %s, version: %s, url: %s, date: %s, accent: rgb(%s), logo: %s, ncol: %d, base: %spt)",
+    sprintf("#show: sheet.with(title: %s, subtitle: %s, pkg: %s, version: %s, dev: %s, url: %s, date: %s, accent: rgb(%s), logo: %s, ncol: %d, base: %spt)",
             typ_str(spec$title), md_typ(spec$subtitle), typ_str(pkg), typ_str(pkg_version),
+            if (pkg_dev) "true" else "false",
             typ_str(pkg_url), typ_str(format(Sys.Date())), typ_str(accent),
             if (has_logo) "\"logo.png\"" else "none", ncol,
             if (is.null(spec$base)) "6.8" else format(spec$base)),
@@ -741,7 +829,7 @@ build_sheet <- function(spec_file) {
   typ_file <- file.path(build_dir, paste0(current_sheet, ".typ"))
   writeLines(enc2utf8(typ), typ_file, useBytes = TRUE)
 
-  pdf <- file.path(build_dir, paste0(current_sheet, ".pdf"))
+  pdf <- file.path(build_dir, pdf_name(current_sheet))
   unlink(pdf)
   res <- suppressWarnings(system2(quarto_bin(), c("typst", "compile", "--root", shQuote(build_dir),
                                   shQuote(typ_file), shQuote(pdf)), stdout = TRUE, stderr = TRUE))
@@ -775,13 +863,13 @@ build_sheet <- function(spec_file) {
                                     pkg, base64enc::base64encode(logo)) else ""
   body <- function(standalone, pdf_href) {
     head <- if (standalone) {
-      sprintf("<header>%s<div class=\"titles\"><h1>%s <span>:: %s</span></h1><p>%s</p></div><div class=\"meta\"><a href=\"%s\">PDF</a> &middot; %s %s &middot; <a href=\"%s\">%s</a></div></header>",
+      sprintf("<header>%s<div class=\"titles\"><h1>%s <span>:: %s</span></h1><p>%s</p></div><div class=\"meta\"><a href=\"%s\">PDF</a> &middot; <span class=\"cs-ver\">%s</span> &middot; %s &middot; <a href=\"%s\">%s</a></div></header>",
               logo_tag, pkg, html_esc(spec$title), md_html(spec$subtitle), pdf_href,
-              pkg, pkg_version, pkg_url, sub("^https?://", "", pkg_url))
+              ver_label, format(Sys.Date()), pkg_url, sub("^https?://", "", pkg_url))
     } else {
-      sprintf("<div class=\"cs-sub\"><p>%s</p><a class=\"cs-pdf\" href=\"%s\">PDF, A4, %s</a></div>",
+      sprintf("<div class=\"cs-sub\"><p>%s</p><span><a class=\"cs-pdf\" href=\"%s\">PDF, A4, %s</a> &middot; <span class=\"cs-ver\">%s</span> &middot; %s</span></div>",
               md_html(spec$subtitle), pdf_href,
-              if (pages == 1) "one page" else paste(pages, "pages"))
+              if (pages == 1) "one page" else paste(pages, "pages"), ver_label, format(Sys.Date()))
     }
     c(sprintf("<div class=\"cs\" style=\"--accent:%s\">", accent), head,
       "<div class=\"cs-main\">", band_h, "<div class=\"flow\">", vapply(flow, `[[`, "", "html"),
@@ -791,7 +879,7 @@ build_sheet <- function(spec_file) {
             "<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">",
             sprintf("<title>%s :: %s</title>", pkg, html_esc(spec$title)),
             sprintf("<style>%s</style></head><body class=\"cs-page\">", css),
-            body(TRUE, paste0(current_sheet, ".pdf")), "</body></html>")
+            body(TRUE, pdf_name(current_sheet)), "</body></html>")
   writeLines(enc2utf8(html), file.path(build_dir, paste0(current_sheet, ".html")), useBytes = TRUE)
   # pkgdown's article column is narrow and carries a TOC sidebar; on a page
   # holding a sheet, widen the column and drop the sidebar.
@@ -801,7 +889,7 @@ build_sheet <- function(spec_file) {
     ".template-article:has(.cs) > .row > aside { display: none; }",
     sep = "\n")
   fragment <- c(sprintf("<style>%s\n%s</style>", css, page_css),
-                body(FALSE, paste0("../cheatsheets/", current_sheet, ".pdf")))
+                body(FALSE, paste0("../cheatsheets/", pdf_name(current_sheet))))
   writeLines(enc2utf8(fragment), file.path(build_dir, paste0(current_sheet, "-fragment.html")), useBytes = TRUE)
 
   # coverage
@@ -821,6 +909,13 @@ build_sheet <- function(spec_file) {
                           length(all_slots) - length(m), length(all_slots),
                           if (length(m)) paste0("; missing: ", paste(sub("^.*@", "", m), collapse = ", ")) else ""))
   }
+  if (isTRUE(spec$full_params)) {
+    all_p <- model_vars$name[model_vars$type == "parameter" & grepl("^p", model_vars$name)]
+    mp <- setdiff(all_p, ls(shown_params))
+    cov <- c(cov, sprintf("  parameters shown: %d of %d%s", length(all_p) - length(mp), length(all_p),
+                          if (length(mp)) paste0("; missing: ", paste(mp, collapse = ", ")) else ""))
+    miss <- c(miss, mp)
+  }
   if (length(py_all)) {
     nopy <- sort(ls(py_missing))
     cov <- c(cov, sprintf("  Python twin: %d function line(s) without one%s", length(nopy),
@@ -830,7 +925,7 @@ build_sheet <- function(spec_file) {
   message(paste(cov, collapse = "\n"))
   if (pages > max_pages) stop(current_sheet, ": ", pages, " pages, ", max_pages, " allowed", call. = FALSE)
   if (length(miss)) {
-    stop(current_sheet, ": `full_class` sheet misses slot(s) ",
+    stop(current_sheet, ": `full_class`/`full_params` sheet misses ",
          paste(miss, collapse = ", "), call. = FALSE)
   }
   if (nrow(overflow)) {
@@ -845,12 +940,24 @@ build_sheet <- function(spec_file) {
 # `--publish`: the PDF to pkgdown/assets/cheatsheets/ (served at the site
 # root), the HTML fragment next to a generated article that includes it. The
 # fragment is `.htm`: vignettes/.gitignore drops `*.html` (knitted output).
+# pkgdown copies pkgdown/assets/ only in init_site(), so a partial site build
+# would leave the PDF out; it is also copied into an existing built site.
+site_dir <- function() {
+  cfg <- Filter(file.exists, file.path(pkg_root, c("_pkgdown.yml", "pkgdown/_pkgdown.yml")))
+  dest <- if (length(cfg)) yaml::read_yaml(cfg[1])[["destination"]]
+  file.path(pkg_root, if (is.null(dest)) "docs" else dest)
+}
 publish_sheet <- function(spec, pdf) {
   assets <- file.path(pkg_root, "pkgdown", "assets", "cheatsheets")
   art_dir <- file.path(pkg_root, "vignettes", "articles")
   dir.create(assets, recursive = TRUE, showWarnings = FALSE)
   dir.create(file.path(art_dir, "cheatsheets"), recursive = TRUE, showWarnings = FALSE)
   file.copy(pdf, file.path(assets, basename(pdf)), overwrite = TRUE)
+  site <- site_dir()
+  if (dir.exists(site)) {
+    dir.create(file.path(site, "cheatsheets"), showWarnings = FALSE)
+    file.copy(pdf, file.path(site, "cheatsheets", basename(pdf)), overwrite = TRUE)
+  }
   file.copy(file.path(build_dir, paste0(current_sheet, "-fragment.html")),
             file.path(art_dir, "cheatsheets", paste0(current_sheet, ".htm")), overwrite = TRUE)
   rmd <- c("---",

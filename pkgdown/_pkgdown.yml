@@ -69,12 +69,18 @@ navbar:
         href: articles/cheatsheet-space.html
       - text: Custom constraints
         href: articles/cheatsheet-constraints.html
+      - text: Parameters
+        href: articles/cheatsheet-parameters.html
+      - text: Variables
+        href: articles/cheatsheet-variables.html
       - text: "---"
       - text: Running models
       - text: Workflow & scenarios
         href: articles/cheatsheet-workflow.html
       - text: Diagnostics
         href: articles/cheatsheet-diagnostics.html
+      - text: Backends & solvers
+        href: articles/cheatsheet-solvers.html
       - text: "---"
       - text: Results
       - text: Reading results

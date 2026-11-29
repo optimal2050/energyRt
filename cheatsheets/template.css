@@ -42,6 +42,7 @@ body.cs-page { margin: 0; background: #F7F8FA; }
   margin: 0 0 14px; color: var(--muted); }
 .cs .cs-sub p { margin: 0; }
 .cs .cs-pdf { font-weight: 600; }
+.cs .cs-ver { font-weight: 600; color: var(--accent); white-space: nowrap; }
 
 .cs a { color: var(--accent-text); }
 .cs code, .cs pre { font-family: "Cascadia Mono", Consolas, ui-monospace, monospace; }
