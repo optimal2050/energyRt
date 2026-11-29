@@ -1,0 +1,355 @@
+# Sheet 1: the model bricks -- commodities, processes, policies, containers.
+# Slot tables show the key columns only (`only: true`); the Technology sheet
+# is the one that covers a class in full.
+# Code lines: <= 60 characters in the top band, <= 42 in a column.
+title: Model bricks
+subtitle: 'Commodities, processes, policies, and the containers that make a model'
+accent: '#1F618D'
+pages: 2
+names_only: true
+base: 7.8
+
+bands:
+  - widths: [1.25fr, 2.75fr]
+    panels:
+      - title: Build a model
+        items:
+          - code: |
+              GAS <- newCommodity("GAS", unit = "GWh",
+                timeframe = "ANNUAL",
+                emis = data.frame(comm = "CO2", emis = 0.2))
+              ELC <- newCommodity("ELC", unit = "GWh")
+              CO2 <- newCommodity("CO2", unit = "kt",
+                timeframe = "ANNUAL")
+              SUP_GAS <- newSupply("SUP_GAS", commodity = "GAS",
+                supply = data.frame(ava.up = 5e4, cost = 0.03))
+              IMP_GAS <- newImport("IMP_GAS", commodity = "GAS",
+                import = data.frame(price = 0.05))
+              PP <- newTechnology("PP", desc = "Gas power plant",
+                input = list(comm = "GAS"),
+                output = list(comm = "ELC"),
+                ceff = list(comm = "ELC", cact2cout = 0.55),
+                cap2act = 8760, olife = 30,
+                invcost = list(invcost = 900))
+              BAT <- newStorage("BAT", commodity = "ELC",
+                seff = data.frame(inp.eff = 0.95,
+                                  out.eff = 0.95),
+                duration = 4)  # GWh/GW: hours, ELC in GWh
+              LINE <- newTrade("LINE", commodity = "ELC",
+                routes = data.frame(src = c("R1", "R2"),
+                                    dst = c("R2", "R1")),
+                trade = data.frame(src = c("R1", "R2"),
+                  dst = c("R2", "R1"), teff = 0.97))
+              DEM <- newDemand("DEM", commodity = "ELC",
+                demand = data.frame(year = c(2025, 2050),
+                  demand = c(10, 18)))  # per timeslice
+              repo <- newRepository("demo", GAS, ELC, CO2,
+                SUP_GAS, IMP_GAS, PP, BAT, LINE, DEM)
+              mod <- newModel("demo", repo = repo,
+                region = c("R1", "R2"),
+                calendar = calendars$s4_h24,
+                horizon = newHorizon(seq(2025, 2050, 5)),
+                discount = 0.05)
+            note: 'Next: `interpolate_model()` and `solve_model()` -- see the *Workflow* sheet.'
+      - title: 'The same bricks, drawn: `draw()`'
+        items:
+          - gallery:
+              - figure: draw(SUP_GAS)
+                caption: '**supply**: a source with an availability and a cost'
+              - figure: draw(IMP_GAS)
+                caption: '**import**: from outside the model, at a price'
+              - figure: draw(PP)
+                caption: '**technology**: converts inputs to outputs (own sheet)'
+              - figure: draw(BAT)
+                caption: '**storage**: charger, reservoir, discharger'
+              - figure: draw(LINE, node = "R1")
+                caption: '**trade**: between regions, with losses (`teff`)'
+              - figure: draw(DEM)
+                caption: '**demand**: exogenous, per region, year, slice'
+            ncol: 3
+            height: 36mm
+            w: 4.6
+            h: 3.2
+
+panels:
+  - title: Slot conventions
+    items:
+      - table:
+          - ['`list()` / `data.frame`', 'a slot is a table; list columns of equal length, data.frame recycles']
+          - ['`v c r y t`', 'key columns: vintage, cluster, region, year, timeslice']
+          - ['`NA` key', 'applies to every value of that key']
+          - ['`x.lo/up/fx`', 'lower, upper, fixed; `fx` overrides both']
+          - ['years', 'interpolated between the years given']
+          - ['`obj@slot`', 'read a slot; `update(obj, slot = ...)` replaces it whole']
+          - ['`unit = `', 'declare units; costs follow the model currency']
+
+  - title: Commodity
+    items:
+      - fn: newCommodity
+        args: [name, desc, unit, limtype, timeframe, geoframe, emis, agg, cluster]
+        note: ''
+      - slot: limtype
+        class: commodity
+        short: 'balance type: `LO` (default, surplus allowed), `UP`, `FX`'
+      - slot: timeframe
+        class: commodity
+        short: time level it is balanced at
+      - slot: geoframe
+        class: commodity
+        short: region level it is balanced at (coarser = free transport inside)
+      - slot: emis
+        class: commodity
+        only: true
+        short: emitted per unit consumed (× the burner's `combustion`)
+        cols:
+          comm: emitted commodity
+          emis: emission factor
+      - slot: agg
+        class: commodity
+        only: true
+        short: this commodity as a weighted sum of others
+        cols:
+          comm: member commodity
+          agg: weight of the member
+
+  - title: Supply, import, export
+    items:
+      - fn: newSupply
+        args: [name, commodity, unit, supply, reserve, weather, region]
+        note: ''
+      - slot: supply
+        class: supply
+        only: true
+        short: availability and cost per slice
+        cols:
+          ava: bounds on the supply flow
+          cost: cost per unit
+      - slot: reserve
+        class: supply
+        only: true
+        short: cumulative resource over the horizon
+        cols:
+          res: bounds on the total extracted
+      - fn: newImport
+        args: [name, commodity, import, reserve]
+        note: ''
+      - slot: import
+        class: import
+        only: true
+        short: from outside the model
+        cols:
+          imp: bounds on the import flow
+          price: price per unit
+      - fn: newExport
+        args: [name, commodity, export, reserve]
+        note: 'Same shape: `export` with `exp.*` and `price` (revenue).'
+
+  - title: Demand
+    items:
+      - fn: newDemand
+        args: [name, commodity, unit, demand, region]
+        note: ''
+      - slot: demand
+        class: demand
+        only: true
+        short: exogenous demand per region, year, timeslice
+        cols:
+          demand: amount per timeslice
+
+  - title: Storage
+    items:
+      - fn: newStorage
+        args: [name, commodity, seff, duration, af, invcost, capacity, cycle]
+        note: ''
+      - text: 'Three parts, three capacities: charger `inp.*`, reservoir `stg.*`, discharger `out.*` -- prefixes on `af`, `invcost`, `capacity`, `fixom`, `aeff`.'
+      - slot: seff
+        class: storage
+        only: true
+        short: efficiencies
+        cols:
+          stg.eff: share kept per year (decay)
+          inp.eff: charging efficiency
+          out.eff: discharging efficiency
+      - slot: duration
+        class: storage
+        only: true
+        short: 'reservoir per unit of discharger, in the stored commodity''s units (GWh/GW = h; PJ/GW is not)'
+        cols:
+          duration: energy-to-power ratio; `.lo/.up/.fx` bounds
+      - slot: cycle
+        class: storage
+        short: 'timeframe the charge cycle closes in; `"ANNUAL"` by default'
+
+  - title: Trade
+    items:
+      - fn: newTrade
+        args: [name, commodity, routes, trade, capacity, invcost, olife]
+        note: ''
+      - slot: routes
+        class: trade
+        only: true
+        short: directed routes
+        cols:
+          src: source region
+          dst: destination region
+      - slot: trade
+        class: trade
+        only: true
+        short: flow per route
+        cols:
+          ava: absolute flow bounds, units per slice
+          af: flow bounds as a share of capacity
+          teff: share delivered (1 = lossless)
+      - fn: newACLine
+        args: [name, commodity, from, to, reactance]
+        note: 'An AC line: one route pair and its reactance.'
+      - fn: newDCLink
+        args: [name, commodity, from, to, bidirectional]
+        note: 'A DC link, one or both directions.'
+
+  - title: Weather
+    items:
+      - fn: newWeather
+        args: [name, unit, timeframe, weather, cluster]
+        note: ''
+      - slot: weather
+        class: weather
+        only: true
+        short: a series by region, year, slice
+        cols:
+          wval: factor value
+      - text: 'Read by `technology@weather` (`waf.*`, `wafc.*`, `wafs.*`), `supply@weather` (`wava.*`), storage and trade -- as a multiplier on their bounds.'
+
+  - title: Technology
+    items:
+      - fn: newTechnology
+        args: [name, input, output, ceff, af, cap2act, invcost, '...']
+        note: 'The converter: every slot, the identities and four drawn examples on the *Technology* sheet.'
+
+  - title: Policies
+    items:
+      - fn: newConstraint
+        args: [name, eq, for.each, rhs, '...']
+        note: 'A linear rule over model variables; each `...` list is a left-hand term.'
+      - code: |
+          CO2CAP <- newConstraint("CO2CAP",
+            eq = "<=",
+            for.each = data.frame(comm = "CO2",
+              year = c(2030, 2040, 2050)),
+            emis = list(variable = "vEmsFuelTot"),
+            rhs = data.frame(year = c(2030, 2050),
+                             rhs = c(5000, 2000)),
+            defVal = Inf)
+      - code: |
+          NEWGAS <- newConstraint("NEWGAS",
+            eq = "<=", rhs = 50,
+            cap = list(variable = "vTechNewCap",
+                       for.sum = list(tech = "PP")))
+        note: '`for.each`: one row per constraint; `for.sum`: summed over. Terms also select by `process_` (regex), `vintage`, `cluster`, `classes`.'
+      - fn: newTax
+        args: [name, comm, process, classes, tax]
+        note: ''
+      - code: |
+          CO2TAX <- newTax("CO2TAX", comm = "CO2",
+            tax = data.frame(year = c(2030, 2050),
+                             bal = c(20, 100)))
+        note: 'Rate columns: `inp`, `out`, `bal` (per unit of flow), `act`, `cap`, `ncap` (per process).'
+      - fn: newSubsidy
+        args: [name, process, subsidy]
+        note: 'Same columns as `newTax()`, paid instead of charged.'
+      - fn: newCosts
+        args: [name, variable, mult, subset]
+        note: 'Any variable × a multiplier into the objective.'
+
+  - title: Containers
+    items:
+      - fn: newRepository
+        args: [name, '...']
+        note: 'An unordered bag of bricks; `add(repo, obj)` adds more.'
+      - fn: add
+        args: [obj, '...']
+        note: ''
+      - fn: newCalendar
+        args: [name, timetable]
+        note: 'Sub-annual structure; or take one from the `calendars` catalogue.'
+      - code: |
+          names(calendars)   # "annual" "s4" "s4_h24" "d365_h24" ...
+          cal <- newCalendar(name = "two_seasons",
+            timetable = make_timetable(struct = list(
+              ANNUAL = "ANNUAL",
+              SEASON = c("WIN", "SUM"))))
+      - fn: newHorizon
+        args: [period, intervals, base_year]
+        note: 'Milestone years and the period each one stands for.'
+      - fn: newModel
+        sig: 'name, repo, region, calendar, horizon, discount, ...'
+        note: 'Binds a repository to regions, a calendar and a horizon.'
+
+  - title: Time & space
+    items:
+      - fn: setCalendar
+        args: [obj, '...']
+        note: 'Change the calendar of a model.'
+      - fn: recast_model_calendar
+        args: [object, calendar]
+        note: 'Move a model''s data to another calendar.'
+      - fn: setGeoscale
+        args: [obj, geoscale, '...']
+        note: 'Multi-level regions; commodities balance at their `geoframe`.'
+      - fn: subset_model_regions
+        args: [object, region]
+        note: 'Keep some regions.'
+      - fn: aggregate_model_regions
+        args: [object, level, clusters]
+        note: 'Merge regions into groups.'
+
+  - title: Look at a brick
+    items:
+      - code: |
+          draw(PP)                 # flow structure
+          autoplot(PP)             # its data over years
+          getData(GAS)             # slots as tables
+          names(repo); repo$PP     # repository members
+        eval: false
+      - fn: report
+        args: [object, '...']
+        note: 'A datasheet of any brick, model or scenario.'
+
+  - title: The commodity balance
+    items:
+      - table:
+          - ['`out = sup + tech + stg + imp + ems + agg` -- produced: supply, technology and storage output, imports, fuel emissions, aggregation']
+          - ['`inp = dem + tech + stg + exp` -- consumed: demand, technology and storage input, exports']
+          - ['`bal = out − inp` -- `LO`: `bal ≥ 0` (surplus allowed) · `UP`: `bal ≤ 0` · `FX`: `bal = 0`']
+        columns: '(1fr,)'
+      - text: 'One balance per commodity, region, year and timeslice -- at the commodity''s `timeframe` and `geoframe`. Trade enters as imports and exports between regions.'
+      - vars: '^(vBalance|vOutTot|vInpTot|vSupOut|vDemInp|vImportTot|vExportTot|vEmsFuelTot|vDummyImport|vDummyExport)$'
+        desc:
+          vOutTot: Total output, all processes
+          vInpTot: Total input, all processes
+          vEmsFuelTot: Emissions from fuel combustion
+          vDummyImport: Slack import, for debugging
+          vDummyExport: Slack export, for debugging
+
+  - title: Units & currencies
+    items:
+      - text: 'Declare units on commodities (`unit =`) and processes (`units` slot); `getUnits(obj)` lists them.'
+      - code: |
+          convert("PJ", "GWh")              # 277.78
+          convert("EUR/kW", "MEUR/GW", 2000)
+          convert(1, "MEUR2020", "MUSD2020") # FX
+          convert(1, "MUSD2015", "MUSD2020") # CPI
+      - code: |
+          COA <- newCommodity("COA", unit = "PJ",
+            property = data.frame(
+              property = c("lhv", "density"),
+              value = c(25.8, 0.85),
+              unit = c("GJ/t", "t/m3")))
+          commodity_property(COA, "lhv")
+        note: 'Physical properties travel with the commodity, with their units.'
+      - fn: commodity_properties
+        note: 'Property names the converter knows.'
+      - fn: currency_base_year
+        note: 'Pin the year of the money unit.'
+      - fn: add_currency_fx
+        note: 'Add an exchange rate the shipped tables lack.'

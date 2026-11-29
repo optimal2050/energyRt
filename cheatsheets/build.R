@@ -3,6 +3,11 @@
 # Usage (from the package root or anywhere):
 #   Rscript cheatsheets/build.R              # every *.yml in cheatsheets/
 #   Rscript cheatsheets/build.R technology   # one sheet
+#   Rscript cheatsheets/build.R --publish    # also write the site files:
+#     pkgdown/assets/cheatsheets/<sheet>.pdf, vignettes/articles/cheatsheets/
+#     <sheet>.htm and the generated vignettes/articles/cheatsheet-<sheet>.Rmd
+#
+# Output for review goes to cheatsheets/_build/ (git-ignored).
 #
 # The spec holds the layout and the short prose. Signatures, slot columns,
 # defaults, units and model variables are read from the package itself, and a
@@ -207,24 +212,30 @@ item_fn <- function(it, where) {
     parts <- vapply(keep, function(n) {
       if (n == "...") return("...")
       no_default <- is.name(fm[[n]]) && !nzchar(as.character(fm[[n]]))
-      if (no_default || isTRUE(it$names_only)) n
+      names_only <- if (is.null(it$names_only)) isTRUE(sheet_names_only) else isTRUE(it$names_only)
+      if (no_default || names_only) n
       else paste0(n, " = ", fmt_default(fm[[n]]))
     }, "")
     more <- length(setdiff(nm, keep)) > 0 && !"..." %in% keep
     sig <- paste0(paste(parts, collapse = ", "), if (more) ", …")
   }
+  # `note: ''` drops the description line (for self-explanatory constructors)
   title <- if (!is.null(it$note)) it$note else a$title[1]
   u <- ref_url(a$topic[1])
-  list(typ = sprintf("#fnsig(%s, %s, %s, %s)", typ_str(f), typ_str(sig), typ_str(u), md_typ(title)),
+  list(typ = sprintf("#fnsig(%s, %s, %s, %s)", typ_str(f), typ_str(sig), typ_str(u),
+                     if (nzchar(title)) md_typ(title) else "none"),
        html = sprintf("<div class=\"fn\"><a href=\"%s\"><code class=\"fname\">%s</code></a><code class=\"fargs\">(%s)</code><div class=\"fdesc\">%s</div></div>",
                       u, html_esc(f), html_esc(sig), md_html(title)))
 }
 
 item_code <- function(it, where) {
   code <- sub("\n+$", "", it$code)
-  if (isFALSE(it$eval)) parse_only(code, where) else run_code(code, where)
+  lang <- if (is.null(it$lang)) "r" else it$lang   # `lang: text` for non-R blocks
+  if (lang == "r") {
+    if (isFALSE(it$eval)) parse_only(code, where) else run_code(code, where)
+  }
   note <- if (is.null(it$note)) "none" else md_typ(it$note)
-  list(typ = sprintf("#codeblk(%s, note: %s)", typ_str(code), note),
+  list(typ = sprintf("#codeblk(%s, lang: %s, note: %s)", typ_str(code), typ_str(lang), note),
        html = paste0("<pre><code class=\"r\">", html_esc(code), "</code></pre>",
                      if (!is.null(it$note)) paste0("<div class=\"cnote\">", md_html(it$note), "</div>") else ""))
 }
@@ -238,13 +249,20 @@ item_figure <- function(it, where) {
   h <- if (is.null(it$h)) 4.5 else it$h
   ragg::agg_png(png, width = w, height = h, units = "in", res = 300, background = "white")
   tryCatch(run_code(it$figure, where), finally = grDevices::dev.off())
-  img <- magick::image_read(png)
-  img <- magick::image_border(magick::image_trim(img, fuzz = 2), "white", "24x24")
+  img <- magick::image_trim(magick::image_read(png), fuzz = 2)
+  # draw() reports its own errors and returns, leaving a blank device: a
+  # figure that trims to almost nothing failed.
+  if (min(magick::image_info(img)$width, magick::image_info(img)$height) < 60) {
+    stop(where, ": figure `", it$figure, "` came out empty", call. = FALSE)
+  }
+  img <- magick::image_border(img, "white", "24x24")
   magick::image_write(img, png)
   width <- if (is.null(it$width)) "100%" else it$width
   b64 <- base64enc::base64encode(png)
   cap <- if (is.null(it$caption)) "none" else md_typ(it$caption)
-  res <- list(typ = sprintf("#fig(%s, width: %s, caption: %s)", typ_str(paste0("fig/", base, ".png")), width, cap),
+  height <- if (is.null(it$height)) "auto" else it$height
+  res <- list(typ = sprintf("#fig(%s, width: %s, height: %s, caption: %s)",
+                            typ_str(paste0("fig/", base, ".png")), width, height, cap),
               html = paste0("<figure><img alt=\"", html_esc(if (is.null(it$alt)) it$figure else it$alt),
                             "\" src=\"data:image/png;base64,", b64, "\">",
                             if (!is.null(it$caption)) paste0("<figcaption>", md_html(it$caption), "</figcaption>") else "",
@@ -259,6 +277,32 @@ item_figure <- function(it, where) {
                        if (!is.null(it$note)) paste0("<div class=\"cnote\">", md_html(it$note), "</div>") else "")
   }
   res
+}
+
+# The classes carrying a slot, from the class catalogue: `has_slot: cluster`.
+item_has_slot <- function(it, where) {
+  cls <- unique(classes_doc$class[classes_doc$slotname == it$has_slot])
+  cls <- setdiff(cls, c("summand", "config", "settings", "modInp", "modOut"))
+  if (!length(cls)) stop(where, ": no class has a `", it$has_slot, "` slot")
+  txt <- paste0(if (is.null(it$label)) paste0("`@", it$has_slot, "` on: ") else it$label,
+                paste0("`", cls, "`", collapse = ", "))
+  list(typ = paste0("#para(", md_typ(txt), ")"), html = paste0("<p>", md_html(txt), "</p>"))
+}
+
+# A grid of figures: `gallery:` is a list of figure items, `ncol` columns.
+item_gallery <- function(it, where) {
+  figs <- lapply(seq_along(it$gallery), function(i) {
+    f <- it$gallery[[i]]
+    if (is.null(f$w)) f$w <- it$w
+    if (is.null(f$h)) f$h <- it$h
+    if (is.null(f$height)) f$height <- it$height
+    item_figure(f, paste0(where, " gallery #", i))
+  })
+  ncol <- if (is.null(it$ncol)) 2L else as.integer(it$ncol)
+  list(typ = sprintf("#grid(columns: %d, column-gutter: 3pt, row-gutter: 2pt, %s)", ncol,
+                     paste0("[", vapply(figs, `[[`, "", "typ"), "]", collapse = ", ")),
+       html = sprintf("<div class=\"gallery\" style=\"--gc:%d\">%s</div>", ncol,
+                      paste(vapply(figs, `[[`, "", "html"), collapse = "")))
 }
 
 item_table <- function(it, where) {
@@ -315,13 +359,21 @@ item_slot <- function(it, where) {
     stem <- ifelse(grepl("\\.(lo|up|fx)$", vals), sub("\\.(lo|up|fx)$", "", vals), vals)
     for (st in unique(stem)) {
       members <- vals[stem == st]
-      if (length(members) > 1) {
-        members <- members[order(match(sub("^.*\\.", "", members), c("lo", "up", "fx")))]
+      # a plain value plus its bounds (duration, duration.lo, ...) reads
+      # `duration[.lo/up/fx]`; bounds alone read `af.lo/up/fx`
+      sfx <- ifelse(members == st, "", sub("^.*\\.", "", members))
+      members <- members[order(match(sfx, c("", "lo", "up", "fx")))]
+      sfx <- ifelse(members == st, "", sub("^.*\\.", "", members))
+      bounds <- paste(sfx[nzchar(sfx)], collapse = "/")
+      label <- if (length(members) == 1) {
+        members
+      } else if (any(!nzchar(sfx))) {
+        paste0(st, "[.", bounds, "]")
+      } else {
+        paste0(st, ".", bounds)
       }
-      label <- if (length(members) > 1) {
-        paste0(st, ".", paste(sub("^.*\\.", "", members), collapse = "/"))
-      } else members
       g <- gl[[st]]
+      if (is.null(g) && isTRUE(it$only)) next
       if (is.null(g)) {
         if (!isTRUE(it$auto_gloss)) {
           stop(where, ": no gloss for `", cls, "@", s, "$", st, "` -- add it under `cols:`", call. = FALSE)
@@ -416,12 +468,13 @@ item_vars <- function(it, where) {
 }
 
 resolve_item <- function(it, where) {
-  kinds <- c("text", "bullets", "fn", "code", "figure", "table", "slot", "vars")
+  kinds <- c("text", "bullets", "fn", "code", "figure", "gallery", "table", "slot", "vars", "has_slot")
   kind <- intersect(kinds, names(it))
   if (length(kind) != 1) stop(where, ": an item needs exactly one of ", paste(kinds, collapse = "/"))
   switch(kind, text = item_text(it, where), bullets = item_bullets(it, where),
          fn = item_fn(it, where), code = item_code(it, where),
-         figure = item_figure(it, where), table = item_table(it, where),
+         figure = item_figure(it, where), gallery = item_gallery(it, where),
+         table = item_table(it, where), has_slot = item_has_slot(it, where),
          slot = item_slot(it, where), vars = item_vars(it, where))
 }
 
@@ -434,10 +487,10 @@ resolve_panel <- function(p, where) {
   body_h <- paste(vapply(items, `[[`, "", "html"), collapse = "\n")
   brk <- if (is.null(p$`break`)) "" else switch(p$`break`, column = "#colbreak()\n", page = "#pagebreak()\n",
                                                 stop(where, ": break must be column or page"))
-  list(typ = sprintf("%s#panel(title: %s, colour: %s, breakable: %s)[\n%s\n]\n",
-                     brk, md_typ(p$title), colour_typ(p$colour),
+  list(typ = sprintf("%s#panel(title: %s, id: %s, colour: %s, breakable: %s)[\n%s\n]\n",
+                     brk, md_typ(p$title), typ_str(p$title), colour_typ(p$colour),
                      tolower(isTRUE(p$breakable)), body_t),
-       html = sprintf("<section class=\"panel\"%s><h2>%s</h2>%s</section>",
+       html = sprintf("<section class=\"panel\"%s><div class=\"ph\">%s</div>%s</section>",
                       if (is.null(p$colour)) "" else sprintf(" style=\"--pc:%s\"", p$colour),
                       md_html(p$title), body_h))
 }
@@ -445,11 +498,13 @@ resolve_panel <- function(p, where) {
 # ----------------------------------------------------------------- a sheet --
 current_sheet <- NULL
 current_class <- NULL
+sheet_names_only <- FALSE
 
 build_sheet <- function(spec_file) {
   spec <- yaml::read_yaml(spec_file)
   current_sheet <<- tools::file_path_sans_ext(basename(spec_file))
   current_class <<- spec$class
+  sheet_names_only <<- isTRUE(spec$names_only)
   fig_count <<- 0L
   rm(list = ls(mentioned), envir = mentioned)
   rm(list = ls(covered_slots), envir = covered_slots)
@@ -501,31 +556,65 @@ build_sheet <- function(spec_file) {
   if (length(res)) message(paste(res, collapse = "\n"))
   pages <- pdftools::pdf_info(pdf)$pages
   max_pages <- if (is.null(spec$pages)) 2L else as.integer(spec$pages)
+  # A panel that does not fit is laid out past the bottom margin and its end
+  # marker is clamped to the last line of the page area: A4 landscape is
+  # 595.28 pt tall, the margin 7 mm = 19.84 pt, the panel inset 3 pt. A panel
+  # ending on that line is reported (a legitimate one leaves a gap).
+  ends <- suppressWarnings(system2(quarto_bin(), c("typst", "query", "--root", shQuote(build_dir),
+                                   shQuote(typ_file), shQuote("<pend>"), "--field", "value"),
+                                   stdout = TRUE, stderr = TRUE))
+  ends <- paste(ends, collapse = "")
+  ends <- regmatches(ends, regexpr("\\[\\{.*\\}\\]", ends))
+  if (!length(ends)) stop(current_sheet, ": typst query returned no panel markers", call. = FALSE)
+  ends <- jsonlite::fromJSON(ends)
+  overflow <- ends[ends$y > 595.28 - 19.84 - 3 - 0.3, , drop = FALSE]
   unlink(Sys.glob(file.path(build_dir, paste0(current_sheet, "-p*.png"))))
   png_pat <- file.path(build_dir, paste0(current_sheet, "-p{p}.png"))
   suppressWarnings(system2(quarto_bin(), c("typst", "compile", "--root", shQuote(build_dir), "--ppi", "110",
                           shQuote(typ_file), shQuote(png_pat)), stdout = TRUE, stderr = TRUE))
 
-  # HTML twin
+  # HTML: one body, wrapped either as a standalone page or as a fragment for a
+  # pkgdown article (no logo or title: the site supplies them).
   css <- paste(readLines(file.path(cs_dir, "template.css"), warn = FALSE), collapse = "\n")
   logo_tag <- if (has_logo) sprintf("<img class=\"logo\" alt=\"%s logo\" src=\"data:image/png;base64,%s\">",
                                     pkg, base64enc::base64encode(logo)) else ""
+  body <- function(standalone, pdf_href) {
+    head <- if (standalone) {
+      sprintf("<header>%s<div class=\"titles\"><h1>%s <span>:: %s</span></h1><p>%s</p></div><div class=\"meta\"><a href=\"%s\">PDF</a> &middot; %s %s &middot; <a href=\"%s\">%s</a></div></header>",
+              logo_tag, pkg, html_esc(spec$title), md_html(spec$subtitle), pdf_href,
+              pkg, pkg_version, pkg_url, sub("^https?://", "", pkg_url))
+    } else {
+      sprintf("<div class=\"cs-sub\"><p>%s</p><a class=\"cs-pdf\" href=\"%s\">PDF, A4, two pages</a></div>",
+              md_html(spec$subtitle), pdf_href)
+    }
+    c(sprintf("<div class=\"cs\" style=\"--accent:%s\">", accent), head,
+      "<div class=\"cs-main\">", band_h, "<div class=\"flow\">", vapply(flow, `[[`, "", "html"),
+      "</div></div></div>")
+  }
   html <- c("<!doctype html>", "<html lang=\"en\"><head><meta charset=\"utf-8\">",
             "<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">",
             sprintf("<title>%s :: %s</title>", pkg, html_esc(spec$title)),
-            sprintf("<style>:root{--accent:%s}\n%s</style></head><body>", accent, css),
-            sprintf("<header>%s<div class=\"titles\"><h1>%s <span>:: %s</span></h1><p>%s</p></div><div class=\"meta\"><a href=\"%s.pdf\">PDF</a> &middot; %s %s &middot; <a href=\"%s\">%s</a></div></header>",
-                    logo_tag, pkg, html_esc(spec$title), md_html(spec$subtitle), current_sheet,
-                    pkg, pkg_version, pkg_url, sub("^https?://", "", pkg_url)),
-            "<main>", band_h, "<div class=\"flow\">", vapply(flow, `[[`, "", "html"), "</div></main></body></html>")
+            sprintf("<style>%s</style></head><body class=\"cs-page\">", css),
+            body(TRUE, paste0(current_sheet, ".pdf")), "</body></html>")
   writeLines(enc2utf8(html), file.path(build_dir, paste0(current_sheet, ".html")), useBytes = TRUE)
+  # pkgdown's article column is narrow and carries a TOC sidebar; on a page
+  # holding a sheet, widen the column and drop the sidebar.
+  page_css <- paste(
+    ".template-article:has(.cs) { max-width: 1680px; }",
+    ".template-article:has(.cs) > .row > main { flex: 0 0 100%; max-width: 100%; }",
+    ".template-article:has(.cs) > .row > aside { display: none; }",
+    sep = "\n")
+  fragment <- c(sprintf("<style>%s\n%s</style>", css, page_css),
+                body(FALSE, paste0("../cheatsheets/", current_sheet, ".pdf")))
+  writeLines(enc2utf8(fragment), file.path(build_dir, paste0(current_sheet, "-fragment.html")), useBytes = TRUE)
 
   # coverage
   funs <- sort(ls(mentioned))
   cov <- c(sprintf("%s: %d page(s) of %d allowed, %d exported functions on the sheet",
                    current_sheet, pages, max_pages, length(funs)),
            paste0("  ", paste(funs, collapse = " ")))
-  if (!is.null(current_class)) {
+  miss <- character()
+  if (!is.null(current_class) && isTRUE(spec$full_class)) {
     all_slots <- unique(classes_doc$slotname[classes_doc$class == current_class])
     miss <- setdiff(paste0(current_class, "@", all_slots), ls(covered_slots))
     cov <- c(cov, sprintf("  %s slots covered: %d of %d%s", current_class,
@@ -535,11 +624,49 @@ build_sheet <- function(spec_file) {
   writeLines(cov, file.path(build_dir, paste0(current_sheet, "-coverage.txt")))
   message(paste(cov, collapse = "\n"))
   if (pages > max_pages) stop(current_sheet, ": ", pages, " pages, ", max_pages, " allowed", call. = FALSE)
+  if (length(miss)) {
+    stop(current_sheet, ": `full_class` sheet misses slot(s) ",
+         paste(sub("^.*@", "", miss), collapse = ", "), call. = FALSE)
+  }
+  if (nrow(overflow)) {
+    stop(current_sheet, ": panel(s) run off the page: ",
+         paste(sprintf("\"%s\" (page %d)", overflow$id, overflow$page), collapse = "; "),
+         call. = FALSE)
+  }
+  if (publish) publish_sheet(spec, pdf)
   invisible(funs)
+}
+
+# `--publish`: the PDF to pkgdown/assets/cheatsheets/ (served at the site
+# root), the HTML fragment next to a generated article that includes it. The
+# fragment is `.htm`: vignettes/.gitignore drops `*.html` (knitted output).
+publish_sheet <- function(spec, pdf) {
+  assets <- file.path(pkg_root, "pkgdown", "assets", "cheatsheets")
+  art_dir <- file.path(pkg_root, "vignettes", "articles")
+  dir.create(assets, recursive = TRUE, showWarnings = FALSE)
+  dir.create(file.path(art_dir, "cheatsheets"), recursive = TRUE, showWarnings = FALSE)
+  file.copy(pdf, file.path(assets, basename(pdf)), overwrite = TRUE)
+  file.copy(file.path(build_dir, paste0(current_sheet, "-fragment.html")),
+            file.path(art_dir, "cheatsheets", paste0(current_sheet, ".htm")), overwrite = TRUE)
+  rmd <- c("---",
+           sprintf("title: \"Cheat sheet: %s\"", spec$title),
+           sprintf("description: >\n  %s", gsub("`", "", spec$subtitle)),
+           "---",
+           "",
+           "<!-- Generated by cheatsheets/build.R --publish; edit cheatsheets/*.yml instead. -->",
+           "",
+           "```{r, echo = FALSE}",
+           sprintf("htmltools::includeHTML(\"cheatsheets/%s.htm\")", current_sheet),
+           "```")
+  writeLines(rmd, file.path(art_dir, paste0("cheatsheet-", current_sheet, ".Rmd")))
+  message("  published: pkgdown/assets/cheatsheets/", basename(pdf),
+          ", vignettes/articles/cheatsheet-", current_sheet, ".Rmd")
 }
 
 # -------------------------------------------------------------------- main --
 args <- commandArgs(trailingOnly = TRUE)
+publish <- "--publish" %in% args
+args <- setdiff(args, "--publish")
 specs <- if (length(args)) {
   file.path(cs_dir, paste0(sub("\\.yml$", "", args), ".yml"))
 } else {

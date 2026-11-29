@@ -1,0 +1,221 @@
+<style>/* Cheat-sheet HTML. Every rule is scoped under .cs, so the same sheet can sit
+   inside a pkgdown article without touching the site's styles. Dark mode
+   follows pkgdown's switch (data-bs-theme) and, on a standalone page, the
+   system setting. */
+/* --accent comes from the sheet (inline style); --accent-text is the accent
+   for text, lightened on a dark background where the full accent is too dark. */
+.cs {
+  --ink: #2C3E50; --muted: #5D6D7E; --faint: #EEF1F4; --bg: #F7F8FA;
+  --panel-bg: #FFFFFF; --code-bg: #F3F5F8; --badge: #E1E6EC;
+  --accent-text: var(--accent);
+  color: var(--ink);
+  font: 14px/1.45 "Segoe UI", system-ui, -apple-system, Arial, sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  html:not([data-bs-theme]) .cs, html[data-bs-theme="auto"] .cs {
+    --ink: #E3E8ED; --muted: #A2AEBA; --faint: #1E262E; --bg: #11161B;
+    --panel-bg: #171D23; --code-bg: #1D252D; --badge: #26313B;
+    --accent-text: color-mix(in srgb, var(--accent) 45%, white);
+  }
+}
+[data-bs-theme="dark"] .cs {
+  --ink: #E3E8ED; --muted: #A2AEBA; --faint: #1E262E; --bg: #11161B;
+  --panel-bg: #171D23; --code-bg: #1D252D; --badge: #26313B;
+  --accent-text: color-mix(in srgb, var(--accent) 45%, white);
+}
+
+/* standalone page */
+body.cs-page { margin: 0; background: #F7F8FA; }
+@media (prefers-color-scheme: dark) { body.cs-page { background: #11161B; } }
+.cs-page .cs { background: var(--bg); min-height: 100vh; }
+.cs header { display: flex; align-items: center; gap: 14px; padding: 12px 16px;
+  border-bottom: 3px solid var(--accent); background: var(--panel-bg); }
+.cs header .logo { height: 54px; }
+.cs header h1 { margin: 0; font-size: 24px; color: var(--ink); }
+.cs header h1 span { color: var(--accent-text); font-weight: 400; }
+.cs header p { margin: 2px 0 0; color: var(--muted); }
+.cs header .meta { margin-left: auto; color: var(--muted); font-size: 12px; text-align: right; }
+.cs-page .cs-main { padding: 16px; max-width: 1680px; margin: 0 auto; }
+
+/* inside a pkgdown article */
+.cs .cs-sub { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 16px;
+  margin: 0 0 14px; color: var(--muted); }
+.cs .cs-sub p { margin: 0; }
+.cs .cs-pdf { font-weight: 600; }
+
+.cs a { color: var(--accent-text); }
+.cs code, .cs pre { font-family: "Cascadia Mono", Consolas, ui-monospace, monospace; }
+.cs code { font-size: .92em; color: inherit; background: none; padding: 0; }
+.cs .band { display: grid; grid-template-columns: var(--bw); gap: 14px; margin-bottom: 14px; align-items: start; }
+.cs .band > * { min-width: 0; }
+.cs .flow { columns: 4 300px; column-gap: 14px; }
+.cs .panel { --pc: var(--accent); break-inside: avoid; margin: 0 0 14px; background: var(--panel-bg);
+  border: 1px solid color-mix(in srgb, var(--pc) 40%, transparent); border-radius: 4px; overflow: hidden; }
+.cs .panel > .ph { margin: 0 0 4px; padding: 4px 8px; background: var(--pc); color: #fff;
+  font-size: 14px; font-weight: 700; }
+.cs .panel > .ph code { color: #fff; }
+.cs .panel > :not(.ph) { margin-left: 8px; margin-right: 8px; }
+.cs .panel p { margin-top: 4px; margin-bottom: 6px; }
+.cs .panel ul { padding-left: 18px; margin: 4px 8px 6px; }
+.cs pre { background: var(--code-bg); color: var(--ink); padding: 6px 8px; border: 0; border-radius: 3px;
+  overflow-x: auto; font-size: 12.5px; line-height: 1.35; margin-top: 6px; margin-bottom: 6px; white-space: pre; }
+.cs .cnote { color: var(--muted); font-style: italic; font-size: 12.5px; margin-bottom: 6px; }
+.cs .fn { margin: 6px 8px; overflow-wrap: anywhere; }
+.cs .fn .fname { color: var(--accent-text); font-weight: 700; }
+.cs .fn .fargs { color: var(--muted); font-size: 12px; }
+.cs .fn .fdesc { padding-left: 10px; }
+.cs table { display: table; width: calc(100% - 16px); border-collapse: collapse; font-size: 12.5px;
+  margin-bottom: 6px; color: var(--ink); }
+.cs .slot table { width: 100%; margin: 2px 0 0; }
+/* pkgdown links functions inside code; keep those links quiet */
+.cs pre a, .cs code a { color: inherit; text-decoration: none; }
+.cs pre a:hover, .cs code a:hover { text-decoration: underline; }
+.cs tr:nth-child(odd) td { background: var(--faint); }
+.cs td { padding: 1px 4px; vertical-align: top; border: 0; }
+.cs tr.sub td { background: none; color: var(--accent-text); padding-top: 5px; }
+.cs td.def, .cs td.unit { color: var(--muted); white-space: nowrap; font-size: 11.5px; }
+.cs .slot { margin: 8px 8px; }
+.cs .sname { color: var(--accent-text); font-weight: 700; }
+.cs .stype { color: var(--muted); font-size: 11px; }
+.cs .keys { font-family: "Cascadia Mono", Consolas, monospace; font-size: 11px; color: var(--muted);
+  background: var(--badge); padding: 0 3px; border-radius: 2px; }
+.cs .shead .def { color: var(--muted); font-size: 11.5px; }
+.cs .gallery { display: grid; grid-template-columns: repeat(var(--gc), minmax(0, 1fr)); gap: 6px; }
+.cs .gallery figure { margin: 4px 0; }
+.cs .gallery img { width: 100%; height: 170px; object-fit: contain; }
+.cs figure { margin: 6px 8px; text-align: center; }
+.cs figure img { max-width: 100%; height: auto; background: #fff; border-radius: 3px; }
+.cs figcaption { color: var(--muted); font-size: 12.5px; text-align: left; }
+@media (max-width: 900px) {
+  .cs .band { grid-template-columns: minmax(0, 1fr); }
+  .cs .gallery { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .cs header { flex-wrap: wrap; }
+  .cs header .meta { margin-left: 0; text-align: left; }
+  .cs-page .cs-main { padding: 16px 12px; }
+}
+.template-article:has(.cs) { max-width: 1680px; }
+.template-article:has(.cs) > .row > main { flex: 0 0 100%; max-width: 100%; }
+.template-article:has(.cs) > .row > aside { display: none; }</style>
+<div class="cs" style="--accent:#6C3483">
+<div class="cs-sub"><p>From a model to results: the solve pipeline, runs, projects, and reading back</p><a class="cs-pdf" href="../cheatsheets/workflow.pdf">PDF, A4, two pages</a></div>
+<div class="cs-main">
+<div class="band" style="--bw:1.3fr 1.2fr 1.5fr"><section class="panel"><div class="ph">One call, or stage by stage</div><pre><code class="r">open_project("~/models/demo")   # once per session
+scen &lt;- solve_model(mod, name = "BASE",
+  solver = solver_options$glpk)</code></pre>
+<pre><code class="r">scen &lt;- interpolate_model(mod, name = "BASE")
+scen &lt;- write_model(scen,
+  solver = solver_options$glpk)
+scen &lt;- solve_scenario(scen,
+  solver = solver_options$glpk)
+scen &lt;- read_solution(scen)
+scen &lt;- save_scenario(scen)</code></pre><div class="cnote">One step per line, each result assigned: a stage can be inspected, re-run, or handed to a solver outside R.</div>
+<table class="kv"><tr><td><b>model</b></td><td>bricks, regions, calendar, horizon</td></tr><tr><td>↓ <a href="https://energyRt.org/reference/interpolate_model.html"><code>interpolate_model()</code></a></td><td>parameters on the horizon</td></tr><tr><td><b>scenario</b></td><td><code>@modInp</code>: the problem</td></tr><tr><td>↓ <a href="https://energyRt.org/reference/write_model.html"><code>write_model()</code></a></td><td>solver files in a run folder</td></tr><tr><td>↓ <a href="https://energyRt.org/reference/solve_model.html"><code>solve_scenario()</code></a></td><td>the solver runs (or <code>wait = FALSE</code>)</td></tr><tr><td>↓ <a href="https://energyRt.org/reference/read.html"><code>read_solution()</code></a></td><td><code>@modOut</code>: the solution</td></tr><tr><td>↓ <a href="https://energyRt.org/reference/save_scenario.html"><code>save_scenario()</code></a></td><td>to the project folder</td></tr></table></section><section class="panel"><div class="ph">The scenario folder</div><pre><code class="r">scenarios/&lt;name-model-calendar-horizon&gt;/
+  scenario.yml   # manifest; default: run
+  scen.rds       # thin S4 shell
+  modInp/        # the interpolated problem
+  modOut/        # the promoted solution
+  runs/
+    glpk/        # one folder per run
+      run.yml    # solver, time, status
+      input/     # tables for the solver
+      output/    # raw solver dump
+      modOut/    # the parsed solution</code></pre>
+<ul><li>A <b>run</b> owns its artifacts: a second solver writes beside the first, never over it.</li><li>One solution is active in memory; switching is <code>read_solution(scen, run = )</code>, not a re-solve.</li><li>A run's place is derived, so a moved folder keeps its runs.</li></ul></section><section class="panel"><div class="ph">Solvers</div><pre><code class="r">names(solver_options)
+set_default_solver(solver_options$julia_highs)
+scen &lt;- solve_model(mod)       # default solver
+logged &lt;- with_solver_log(
+  solver_options$julia_highs, "highs.log")
+scen &lt;- solve_scenario(scen, solver = logged,
+  run = "highs-logged", wait = TRUE)</code></pre>
+<div class="fn"><a href="https://energyRt.org/reference/default_solver.html"><code class="fname">set_default_solver</code></a><code class="fargs">(solver)</code><div class="fdesc"></div></div>
+<div class="fn"><a href="https://energyRt.org/reference/default_solver.html"><code class="fname">get_default_solver</code></a><code class="fargs">()</code><div class="fdesc"></div></div>
+<div class="fn"><a href="https://energyRt.org/reference/solver_path.html"><code class="fname">set_solver_path</code></a><code class="fargs">(backend, path)</code><div class="fdesc">Where a backend's executable lives.</div></div>
+<div class="fn"><a href="https://energyRt.org/reference/with_solver_log.html"><code class="fname">with_solver_log</code></a><code class="fargs">(opts, file)</code><div class="fdesc">Keep the solver's log in the run folder.</div></div>
+<div class="fn"><a href="https://energyRt.org/reference/mm_run.html"><code class="fname">mm_run</code></a><code class="fargs">(dir, …)</code><div class="fdesc">Run a model written through <i>multimod</i>, any of its backends.</div></div>
+<div class="fn"><a href="https://energyRt.org/reference/en_setup.html"><code class="fname">en_setup</code></a><code class="fargs">(ref)</code><div class="fdesc">Install and check the solver toolchains.</div></div></section></div>
+<div class="flow">
+<section class="panel"><div class="ph">Project</div><div class="fn"><a href="https://energyRt.org/reference/accessors.html"><code class="fname">create_project</code></a><code class="fargs">(path, ondisk, …)</code><div class="fdesc">Folders and a registry, once.</div></div>
+<div class="fn"><a href="https://energyRt.org/reference/accessors.html"><code class="fname">open_project</code></a><code class="fargs">(path, ondisk, …)</code><div class="fdesc">Every session: scenarios, models and datasets are found from here.</div></div>
+<pre><code class="r">open_project("~/models/demo",
+  ondisk = "auto")
+options(energyRt.ondisk_ram = 0.5)</code></pre><div class="cnote"><code>ondisk</code>: keep tables in Arrow files, not memory -- <code>TRUE</code>, <code>FALSE</code>, or <code>"auto"</code> by size.</div>
+<div class="fn"><a href="https://energyRt.org/reference/to_disk.html"><code class="fname">to_disk</code></a><code class="fargs">(object, …)</code><div class="fdesc">Move tables to the scenario folder, free memory; <a href="https://energyRt.org/reference/to_disk.html"><code>to_memory()</code></a> back.</div></div></section>
+<section class="panel"><div class="ph">Interpolate</div><div class="fn"><a href="https://energyRt.org/reference/interpolate_model.html"><code class="fname">interpolate_model</code></a><code class="fargs">(object, name, ..., base, ondisk, overwrite, horizon_segment)</code><div class="fdesc">Extra bricks in <code>...</code> are added for this scenario only.</div></div>
+<pre><code class="r">tax &lt;- newTax("CO2TAX", comm = "CO2",
+  tax = data.frame(bal = 50))
+co2 &lt;- interpolate_model(mod, tax,
+  name = "CO2TAX", base = scen)</code></pre><div class="cnote"><code>base =</code>: reuse the unchanged tables of a solved scenario.</div>
+<pre><code class="r">by &lt;- interpolate_model(mod,
+  name = "BY",
+  horizon_segment = "base_year")
+by &lt;- solve_scenario(by,
+  solver = solver_options$glpk)
+prj &lt;- interpolate_model(mod,
+  name = "BASE",
+  base_year_scenario = "BY")</code></pre><div class="cnote">Calibrate the base year first, then project from it.</div></section>
+<section class="panel"><div class="ph">Runs</div><div class="fn"><a href="https://energyRt.org/reference/solve_model.html"><code class="fname">solve_scenario</code></a><code class="fargs">(object, solver, force, variant, wait, …)</code><div class="fdesc"><code>run =</code> names the run; <code>variant =</code> solves an own-problem variant.</div></div>
+<div class="fn"><a href="https://energyRt.org/reference/scenario_runs.html"><code class="fname">scenario_runs</code></a><code class="fargs">(object)</code><div class="fdesc">Every run: solver, status, objective, which is active.</div></div>
+<div class="fn"><a href="https://energyRt.org/reference/read.html"><code class="fname">read_solution</code></a><code class="fargs">(object, run, …)</code><div class="fdesc">Activate a run's solution.</div></div>
+<div class="fn"><a href="https://energyRt.org/reference/scenario_solutions.html"><code class="fname">scenario_solutions</code></a><code class="fargs">(object, …)</code><div class="fdesc">Which attempts exist, to choose one to keep.</div></div>
+<div class="fn"><a href="https://energyRt.org/reference/promote_solution.html"><code class="fname">promote_solution</code></a><code class="fargs">(object, run, …)</code><div class="fdesc">Make a run the scenario's own solution.</div></div>
+<div class="fn"><a href="https://energyRt.org/reference/import_solution.html"><code class="fname">import_solution</code></a><code class="fargs">(object, run, …)</code><div class="fdesc">Read a solve finished outside R.</div></div>
+<div class="fn"><a href="https://energyRt.org/reference/scenario_runs.html"><code class="fname">drop_scenario_run</code></a><code class="fargs">(object, run, force)</code><div class="fdesc"></div></div></section>
+<section class="panel"><div class="ph">Save, load, share</div><div class="fn"><a href="https://energyRt.org/reference/save_scenario.html"><code class="fname">save_scenario</code></a><code class="fargs">(object, path, embed_model, …)</code><div class="fdesc">Identical content is a no-op; changed content updates in place.</div></div>
+<div class="fn"><a href="https://energyRt.org/reference/load_scenario.html"><code class="fname">load_scenario</code></a><code class="fargs">(path, name, …)</code><div class="fdesc"></div></div>
+<div class="fn"><a href="https://energyRt.org/reference/accessors.html"><code class="fname">getScenario</code></a><code class="fargs">(name, …)</code><div class="fdesc">By name from the project, cached in the session.</div></div>
+<div class="fn"><a href="https://energyRt.org/reference/model_store.html"><code class="fname">save_model</code></a><code class="fargs">(object, …)</code><div class="fdesc">Models and repositories are stored and referenced, not copied.</div></div>
+<div class="fn"><a href="https://energyRt.org/reference/seal.html"><code class="fname">seal_model</code></a><code class="fargs">(x, …)</code><div class="fdesc">Freeze the current content as a version; <a href="https://energyRt.org/reference/seal.html"><code>seal_scenario()</code></a> alike.</div></div>
+<div class="fn"><a href="https://energyRt.org/reference/list_versions.html"><code class="fname">list_versions</code></a><code class="fargs">(x, type, …)</code><div class="fdesc"></div></div>
+<div class="fn"><a href="https://energyRt.org/reference/list_dependents.html"><code class="fname">list_dependents</code></a><code class="fargs">(x, type, …)</code><div class="fdesc">What references a model or scenario.</div></div>
+<div class="fn"><a href="https://energyRt.org/reference/prepare_for_sharing.html"><code class="fname">prepare_for_sharing</code></a><code class="fargs">(object, path, …)</code><div class="fdesc">A self-contained copy for somebody else.</div></div></section>
+<section class="panel"><div class="ph">The registry</div><pre><code class="r">reg &lt;- load_registry()
+find_in_registry(reg,
+  type = "run", parent = "BASE")
+getData(c("BASE", "CO2TAX"),
+  name = "vObjective",
+  merge = TRUE)</code></pre><div class="cnote">Scenarios are found by name: <a href="https://energyRt.org/reference/getData.html"><code>getData()</code></a> takes names, not objects.</div>
+<div class="fn"><a href="https://energyRt.org/reference/registry.html"><code class="fname">refresh_registry</code></a><code class="fargs">(root, file, write, lazy)</code><div class="fdesc">Rebuild the index from the manifests on disk.</div></div></section>
+<section class="panel"><div class="ph">Read results</div><div class="fn"><a href="https://energyRt.org/reference/getData.html"><code class="fname">getData</code></a><code class="fargs">(scen, name, ..., merge = FALSE, run = NULL)</code><div class="fdesc">Tidy tables; <code>...</code> filters by set: <code>tech =</code>, <code>comm =</code>, <code>region =</code>, <code>year =</code>.</div></div>
+<pre><code class="r">getData(scen, name = "vTechOut",
+  comm = "ELC", merge = TRUE)
+getData(scen, name = "vTechCap",
+  variants = TRUE, merge = TRUE)
+getData(scen, name = "vTechOut",
+  run = c("glpk", "highs"),
+  merge = TRUE)</code></pre>
+<div class="fn"><a href="https://energyRt.org/reference/getMix.html"><code class="fname">getMix</code></a><code class="fargs">(object, type, comm, region, year, …)</code><div class="fdesc">Generation or capacity mix, ready to plot.</div></div>
+<div class="fn"><a href="https://energyRt.org/reference/get_variable.html"><code class="fname">get_variable</code></a><code class="fargs">(object, name, …)</code><div class="fdesc"></div></div>
+<div class="fn"><a href="https://energyRt.org/reference/findData.html"><code class="fname">findData</code></a><code class="fargs">(object, …)</code><div class="fdesc">Search names across sets, parameters and variables.</div></div>
+<table class="cols"><tr><td><code>vEmsFuelTot</code></td><td>Total emissions from fuels combustion (technologies)</td><td class="unit">cryt</td></tr><tr><td><code>vBalance</code></td><td>Net commodity balance (all sources)</td><td class="unit">cryt</td></tr><tr><td><code>vTotalCost</code></td><td>Regional annual total costs</td><td class="unit">ry</td></tr><tr><td><code>vObjective</code></td><td>Objective costs</td><td class="unit"></td></tr><tr><td><code>vTechNewCap</code></td><td>New capacity</td><td class="unit">ry</td></tr><tr><td><code>vTechCap</code></td><td>Total capacity of the technology</td><td class="unit">ry</td></tr><tr><td><code>vTechOut</code></td><td>Technology output</td><td class="unit">cryt</td></tr><tr><td><code>vDummyImport</code></td><td>Slack import, for debugging</td><td class="unit">cryt</td></tr><tr><td><code>vStorageOut</code></td><td>Storage output</td><td class="unit">cryt</td></tr><tr><td><code>vTradeIr</code></td><td>Trade flows between regions</td><td class="unit">crryt</td></tr></table></section>
+<section class="panel"><div class="ph">Plot</div><pre><code class="r">autoplot(scen, type = "capacity",
+  comm = "ELC")
+autoplot(scen, type = "generation",
+  comm = "ELC", by = "cluster")</code></pre><div class="cnote"><code>type</code>: <code>generation</code>, <code>capacity</code>, <code>new_capacity</code>, <code>fuel</code>, <code>storage</code>.</div>
+<div class="fn"><a href="https://energyRt.org/reference/gg_map.html"><code class="fname">gg_map</code></a><code class="fargs">(object, type, comm, year, …)</code><div class="fdesc">Results on the regions' map.</div></div>
+<div class="fn"><a href="https://energyRt.org/reference/gg_heatmap.html"><code class="fname">gg_heatmap</code></a><code class="fargs">(object, value, …)</code><div class="fdesc">A variable by timeslice and year.</div></div>
+<div class="fn"><a href="https://energyRt.org/reference/gg_trade_network.html"><code class="fname">gg_trade_network</code></a><code class="fargs">(object, value, year, …)</code><div class="fdesc">Flows between regions.</div></div></section>
+<section class="panel"><div class="ph">Compare and check</div><div class="fn"><a href="https://energyRt.org/reference/compare_scenarios.html"><code class="fname">compare_scenarios</code></a><code class="fargs">(object, runs, base, …)</code><div class="fdesc">Solved results of several scenarios or runs.</div></div>
+<div class="fn"><a href="https://energyRt.org/reference/compare_inputs.html"><code class="fname">compare_inputs</code></a><code class="fargs">(a, b, …)</code><div class="fdesc">Which interpolated inputs differ.</div></div>
+<div class="fn"><a href="https://energyRt.org/reference/check_feasibility.html"><code class="fname">check_feasibility</code></a><code class="fargs">(object, years, …)</code><div class="fdesc">Cheap checks before a solve.</div></div>
+<div class="fn"><a href="https://energyRt.org/reference/verify_solution.html"><code class="fname">verify_solution</code></a><code class="fargs">(object, …)</code><div class="fdesc">Re-derive the model's identities from the results.</div></div>
+<div class="fn"><a href="https://energyRt.org/reference/model_size.html"><code class="fname">model_size</code></a><code class="fargs">(object, …)</code><div class="fdesc">Rows and columns by equation and variable.</div></div></section>
+<section class="panel"><div class="ph">Beyond one solve</div><div class="fn"><a href="https://energyRt.org/reference/solve_recursive.html"><code class="fname">solve_recursive</code></a><code class="fargs">(object, name, horizon, step, …)</code><div class="fdesc">Milestone by milestone (myopic), carrying capacity forward.</div></div>
+<div class="fn"><a href="https://energyRt.org/reference/solve_by_sample.html"><code class="fname">solve_by_sample</code></a><code class="fargs">(object, name, samples, …)</code><div class="fdesc">On sampled calendars, then the full one.</div></div>
+<div class="fn"><a href="https://energyRt.org/reference/solve_by_region.html"><code class="fname">solve_by_region</code></a><code class="fargs">(object, name, regions, …)</code><div class="fdesc">Region by region, with boundary prices.</div></div>
+<div class="fn"><a href="https://energyRt.org/reference/solve_guided.html"><code class="fname">solve_guided</code></a><code class="fargs">(object, name, stages, …)</code><div class="fdesc">Coarse solve guides the fine one.</div></div></section>
+<section class="panel"><div class="ph">Scenario, variant, or run?</div><table class="kv"><tr><td>what changed</td><td>it is a</td><td>lives at</td></tr><tr><td>solver, tolerance, method</td><td><b>run</b></td><td><code>runs/&lt;label&gt;/</code></td></tr><tr><td>the <i>scope</i>: sampled calendar, region subset, horizon window</td><td><b>variant</b> (own problem)</td><td><code>runs/&lt;variant&gt;/</code></td></tr><tr><td>assumptions: a price, a cap, a cost</td><td><b>scenario</b> (<code>base =</code> a reference)</td><td>its own folder</td></tr></table>
+<p>Runs of one problem agree on every number going in. Not to be confused with vintage and cluster <i>variants</i> of a process (<a href="https://energyRt.org/reference/getVariants.html"><code>getVariants()</code></a>).</p></section>
+<section class="panel"><div class="ph">When it does not solve</div><ul><li><code>check_feasibility(mod)</code> or <code>interpolate_model(check = TRUE)</code>: contradictions in the declarations.</li><li><a href="https://energyRt.org/reference/validate_scenario_parameters.html"><code>validate_scenario_parameters()</code></a>, <a href="https://energyRt.org/reference/process_operability.html"><code>process_operability()</code></a>: on the interpolated scenario.</li><li>Infeasible: switch on the balance slack, solve, read <code>vDummyImport</code> / <code>vDummyExport</code> -- they name the commodity, region, year and slice that cannot close.</li><li>Optimal but suspect: <a href="https://energyRt.org/reference/verify_solution.html"><code>verify_solution()</code></a>, then a second solver.</li><li>Numerical trouble: <a href="https://energyRt.org/reference/audit_coefficients.html"><code>audit_coefficients()</code></a>.</li></ul>
+<pre><code class="r">mod &lt;- newModel("demo", repo = repo,
+  region = "R1", calendar = cal,
+  horizon = newHorizon(2030),
+  debug = data.frame(comm = NA,
+    region = NA, year = NA,
+    timeslice = NA,
+    dummyImport = 1e3,
+    dummyExport = 1e3))</code></pre><div class="cnote">A slack price well above every real cost; it does not relax <a href="https://energyRt.org/reference/newConstraint.html"><code>newConstraint()</code></a> rows.</div></section>
+<section class="panel"><div class="ph">Reports</div><div class="fn"><a href="https://energyRt.org/reference/report.html"><code class="fname">report</code></a><code class="fargs">(object, format, file, …)</code><div class="fdesc">A datasheet of a scenario, model or brick: <code>"html"</code>, <code>"pdf"</code>, <code>"docx"</code>.</div></div>
+<pre><code class="r">report(scen, format = "html")
+levcost(scen, name = "PP")
+summary(scen)</code></pre></section>
+</div></div></div>

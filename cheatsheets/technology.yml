@@ -6,6 +6,7 @@
 title: Technology
 subtitle: 'A conversion process: every slot, every column, and how `draw()` shows them'
 class: technology
+full_class: true   # report and require every slot of the class
 accent: '#A93226'
 pages: 2
 base: 7.4   # body text size, pt

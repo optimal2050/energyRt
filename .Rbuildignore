@@ -55,3 +55,4 @@ vignettes/scenarios/
 __pycache__
 \.pyc$
 \.bak[0-9]*$
+^cheatsheets$

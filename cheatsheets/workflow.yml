@@ -1,0 +1,315 @@
+# Sheet 4: the workflow -- project, solve pipeline, runs, storage, results.
+# Solving is never run by the build: solve snippets are parse-checked only
+# (`eval: false`); signatures are still checked against the package.
+# Code lines: <= 54 characters in a band panel, <= 34 in a column (9 pt).
+title: Workflow & scenarios
+subtitle: 'From a model to results: the solve pipeline, runs, projects, and reading back'
+accent: '#6C3483'
+pages: 2
+base: 9
+names_only: true
+
+bands:
+  - widths: [1.3fr, 1.2fr, 1.5fr]
+    panels:
+      - title: One call, or stage by stage
+        items:
+          - code: |
+              open_project("~/models/demo")   # once per session
+              scen <- solve_model(mod, name = "BASE",
+                solver = solver_options$glpk)
+            eval: false
+          - code: |
+              scen <- interpolate_model(mod, name = "BASE")
+              scen <- write_model(scen,
+                solver = solver_options$glpk)
+              scen <- solve_scenario(scen,
+                solver = solver_options$glpk)
+              scen <- read_solution(scen)
+              scen <- save_scenario(scen)
+            eval: false
+            note: 'One step per line, each result assigned: a stage can be inspected, re-run, or handed to a solver outside R.'
+          - table:
+              - ['**model**', 'bricks, regions, calendar, horizon']
+              - ['↓ `interpolate_model()`', 'parameters on the horizon']
+              - ['**scenario**', '`@modInp`: the problem']
+              - ['↓ `write_model()`', 'solver files in a run folder']
+              - ['↓ `solve_scenario()`', 'the solver runs (or `wait = FALSE`)']
+              - ['↓ `read_solution()`', '`@modOut`: the solution']
+              - ['↓ `save_scenario()`', 'to the project folder']
+      - title: The scenario folder
+        items:
+          - code: |
+              scenarios/<name-model-calendar-horizon>/
+                scenario.yml   # manifest; default: run
+                scen.rds       # thin S4 shell
+                modInp/        # the interpolated problem
+                modOut/        # the promoted solution
+                runs/
+                  glpk/        # one folder per run
+                    run.yml    # solver, time, status
+                    input/     # tables for the solver
+                    output/    # raw solver dump
+                    modOut/    # the parsed solution
+            lang: text
+          - bullets:
+              - 'A **run** owns its artifacts: a second solver writes beside the first, never over it.'
+              - 'One solution is active in memory; switching is `read_solution(scen, run = )`, not a re-solve.'
+              - 'A run''s place is derived, so a moved folder keeps its runs.'
+      - title: Solvers
+        items:
+          - code: |
+              names(solver_options)
+              set_default_solver(solver_options$julia_highs)
+              scen <- solve_model(mod)       # default solver
+              logged <- with_solver_log(
+                solver_options$julia_highs, "highs.log")
+              scen <- solve_scenario(scen, solver = logged,
+                run = "highs-logged", wait = TRUE)
+            eval: false
+          - fn: set_default_solver
+            args: [solver]
+            note: ''
+          - fn: get_default_solver
+            note: ''
+          - fn: set_solver_path
+            args: [backend, path]
+            note: 'Where a backend''s executable lives.'
+          - fn: with_solver_log
+            args: [opts, file]
+            note: 'Keep the solver''s log in the run folder.'
+          - fn: mm_run
+            args: [dir]
+            note: 'Run a model written through *multimod*, any of its backends.'
+          - fn: en_setup
+            note: 'Install and check the solver toolchains.'
+
+panels:
+  - title: Project
+    items:
+      - fn: create_project
+        args: [path, ondisk]
+        note: 'Folders and a registry, once.'
+      - fn: open_project
+        args: [path, ondisk]
+        note: 'Every session: scenarios, models and datasets are found from here.'
+      - code: |
+          open_project("~/models/demo",
+            ondisk = "auto")
+          options(energyRt.ondisk_ram = 0.5)
+        eval: false
+        note: '`ondisk`: keep tables in Arrow files, not memory -- `TRUE`, `FALSE`, or `"auto"` by size.'
+      - fn: to_disk
+        args: [object]
+        note: 'Move tables to the scenario folder, free memory; `to_memory()` back.'
+
+  - title: Interpolate
+    items:
+      - fn: interpolate_model
+        args: [object, name, '...', base, ondisk, overwrite, horizon_segment]
+        note: 'Extra bricks in `...` are added for this scenario only.'
+      - code: |
+          tax <- newTax("CO2TAX", comm = "CO2",
+            tax = data.frame(bal = 50))
+          co2 <- interpolate_model(mod, tax,
+            name = "CO2TAX", base = scen)
+        eval: false
+        note: '`base =`: reuse the unchanged tables of a solved scenario.'
+      - code: |
+          by <- interpolate_model(mod,
+            name = "BY",
+            horizon_segment = "base_year")
+          by <- solve_scenario(by,
+            solver = solver_options$glpk)
+          prj <- interpolate_model(mod,
+            name = "BASE",
+            base_year_scenario = "BY")
+        eval: false
+        note: 'Calibrate the base year first, then project from it.'
+
+  - title: Runs
+    items:
+      - fn: solve_scenario
+        args: [object, solver, force, variant, wait]
+        note: '`run =` names the run; `variant =` solves an own-problem variant.'
+      - fn: scenario_runs
+        note: 'Every run: solver, status, objective, which is active.'
+      - fn: read_solution
+        args: [object, run]
+        note: 'Activate a run''s solution.'
+      - fn: scenario_solutions
+        args: [object]
+        note: 'Which attempts exist, to choose one to keep.'
+      - fn: promote_solution
+        args: [object, run]
+        note: 'Make a run the scenario''s own solution.'
+      - fn: import_solution
+        args: [object, run]
+        note: 'Read a solve finished outside R.'
+      - fn: drop_scenario_run
+        args: [object, run, force]
+        note: ''
+
+  - title: Save, load, share
+    items:
+      - fn: save_scenario
+        args: [object, path, embed_model]
+        note: 'Identical content is a no-op; changed content updates in place.'
+      - fn: load_scenario
+        args: [path, name]
+        note: ''
+      - fn: getScenario
+        args: [name]
+        note: 'By name from the project, cached in the session.'
+      - fn: save_model
+        args: [object]
+        note: 'Models and repositories are stored and referenced, not copied.'
+      - fn: seal_model
+        args: [x]
+        note: 'Freeze the current content as a version; `seal_scenario()` alike.'
+      - fn: list_versions
+        args: [x, type]
+        note: ''
+      - fn: list_dependents
+        args: [x, type]
+        note: 'What references a model or scenario.'
+      - fn: prepare_for_sharing
+        args: [object, path]
+        note: 'A self-contained copy for somebody else.'
+
+  - title: The registry
+    items:
+      - code: |
+          reg <- load_registry()
+          find_in_registry(reg,
+            type = "run", parent = "BASE")
+          getData(c("BASE", "CO2TAX"),
+            name = "vObjective",
+            merge = TRUE)
+        eval: false
+        note: 'Scenarios are found by name: `getData()` takes names, not objects.'
+      - fn: refresh_registry
+        note: 'Rebuild the index from the manifests on disk.'
+
+  - title: Read results
+    items:
+      - fn: getData
+        sig: 'scen, name, ..., merge = FALSE, run = NULL'
+        note: 'Tidy tables; `...` filters by set: `tech =`, `comm =`, `region =`, `year =`.'
+      - code: |
+          getData(scen, name = "vTechOut",
+            comm = "ELC", merge = TRUE)
+          getData(scen, name = "vTechCap",
+            variants = TRUE, merge = TRUE)
+          getData(scen, name = "vTechOut",
+            run = c("glpk", "highs"),
+            merge = TRUE)
+        eval: false
+      - fn: getMix
+        args: [object, type, comm, region, year]
+        note: 'Generation or capacity mix, ready to plot.'
+      - fn: get_variable
+        args: [object, name]
+        note: ''
+      - fn: findData
+        args: [object]
+        note: 'Search names across sets, parameters and variables.'
+      - vars: '^(vObjective|vTotalCost|vTechCap|vTechNewCap|vTechOut|vStorageOut|vTradeIr|vBalance|vEmsFuelTot|vDummyImport)$'
+        desc:
+          vTotalCost: Regional annual total costs
+          vTechOut: Technology output
+          vTradeIr: Trade flows between regions
+          vDummyImport: Slack import, for debugging
+
+  - title: Plot
+    items:
+      - code: |
+          autoplot(scen, type = "capacity",
+            comm = "ELC")
+          autoplot(scen, type = "generation",
+            comm = "ELC", by = "cluster")
+        eval: false
+        note: '`type`: `generation`, `capacity`, `new_capacity`, `fuel`, `storage`.'
+      - fn: gg_map
+        args: [object, type, comm, year]
+        note: 'Results on the regions'' map.'
+      - fn: gg_heatmap
+        args: [object, value]
+        note: 'A variable by timeslice and year.'
+      - fn: gg_trade_network
+        args: [object, value, year]
+        note: 'Flows between regions.'
+
+  - title: Compare and check
+    items:
+      - fn: compare_scenarios
+        args: [object, runs, base]
+        note: 'Solved results of several scenarios or runs.'
+      - fn: compare_inputs
+        args: [a, b]
+        note: 'Which interpolated inputs differ.'
+      - fn: check_feasibility
+        args: [object, years]
+        note: 'Cheap checks before a solve.'
+      - fn: verify_solution
+        args: [object]
+        note: 'Re-derive the model''s identities from the results.'
+      - fn: model_size
+        args: [object]
+        note: 'Rows and columns by equation and variable.'
+
+  - title: Beyond one solve
+    items:
+      - fn: solve_recursive
+        args: [object, name, horizon, step]
+        note: 'Milestone by milestone (myopic), carrying capacity forward.'
+      - fn: solve_by_sample
+        args: [object, name, samples]
+        note: 'On sampled calendars, then the full one.'
+      - fn: solve_by_region
+        args: [object, name, regions]
+        note: 'Region by region, with boundary prices.'
+      - fn: solve_guided
+        args: [object, name, stages]
+        note: 'Coarse solve guides the fine one.'
+
+  - title: Scenario, variant, or run?
+    items:
+      - table:
+          - ['what changed', 'it is a', 'lives at']
+          - ['solver, tolerance, method', '**run**', '`runs/<label>/`']
+          - ['the *scope*: sampled calendar, region subset, horizon window', '**variant** (own problem)', '`runs/<variant>/`']
+          - ['assumptions: a price, a cap, a cost', '**scenario** (`base =` a reference)', 'its own folder']
+        columns: '(1.6fr, 1fr, 1fr)'
+      - text: 'Runs of one problem agree on every number going in. Not to be confused with vintage and cluster *variants* of a process (`getVariants()`).'
+
+  - title: When it does not solve
+    items:
+      - bullets:
+          - '`check_feasibility(mod)` or `interpolate_model(check = TRUE)`: contradictions in the declarations.'
+          - '`validate_scenario_parameters()`, `process_operability()`: on the interpolated scenario.'
+          - 'Infeasible: switch on the balance slack, solve, read `vDummyImport` / `vDummyExport` -- they name the commodity, region, year and slice that cannot close.'
+          - 'Optimal but suspect: `verify_solution()`, then a second solver.'
+          - 'Numerical trouble: `audit_coefficients()`.'
+      - code: |
+          mod <- newModel("demo", repo = repo,
+            region = "R1", calendar = cal,
+            horizon = newHorizon(2030),
+            debug = data.frame(comm = NA,
+              region = NA, year = NA,
+              timeslice = NA,
+              dummyImport = 1e3,
+              dummyExport = 1e3))
+        eval: false
+        note: 'A slack price well above every real cost; it does not relax `newConstraint()` rows.'
+
+  - title: Reports
+    items:
+      - fn: report
+        args: [object, format, file]
+        note: 'A datasheet of a scenario, model or brick: `"html"`, `"pdf"`, `"docx"`.'
+      - code: |
+          report(scen, format = "html")
+          levcost(scen, name = "PP")
+          summary(scen)
+        eval: false

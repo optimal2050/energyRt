@@ -45,14 +45,20 @@
 #let band(widths, ..cells) = place(top, float: true, scope: "parent", clearance: 3mm,
   grid(columns: widths, column-gutter: 3.2mm, ..cells.pos()))
 
-#let panel(title: [], colour: none, breakable: false, body) = context {
+// Each panel records where it ends (`<pend>`), so the builder can tell a
+// panel that ran past the bottom margin -- Typst lays an unbreakable block
+// that fits nowhere out of the page instead of failing.
+#let panel(title: [], id: "", colour: none, breakable: false, body) = context {
   let c = if colour == none { accent-st.get() } else { colour }
   let edge = 0.6pt + c.lighten(55%)
   block(width: 100%, breakable: breakable, above: 0pt, below: 3mm, {
     block(width: 100%, fill: c, inset: (x: 4pt, y: 2.4pt), radius: (top: 2pt),
       below: 0pt, sticky: true, text(fill: white, weight: "bold", size: 1.12em, title))
     block(width: 100%, inset: (x: 3.5pt, y: 3pt), above: 0pt,
-      stroke: (left: edge, right: edge, bottom: edge), radius: (bottom: 2pt), body)
+      stroke: (left: edge, right: edge, bottom: edge), radius: (bottom: 2pt), {
+        body
+        context [#metadata((id: id, page: here().page(), y: here().position().y.pt())) <pend>]
+      })
   })
 }
 
@@ -65,21 +71,23 @@
   block(above: 0.5em, below: 0.5em, breakable: false, {
     link(url, text(font: mono, size: 0.96em, weight: "bold", fill: c, name))
     text(font: mono, size: 0.88em, fill: muted, "(" + args + ")")
-    block(above: 0.22em, below: 0pt, inset: (left: 5pt), text(size: 0.94em, desc))
+    if desc != none { block(above: 0.22em, below: 0pt, inset: (left: 5pt), text(size: 0.94em, desc)) }
   })
 }
 
-#let codeblk(src, note: none) = {
+#let codeblk(src, lang: "r", note: none) = {
   block(width: 100%, fill: codebg, inset: (x: 3pt, y: 2.5pt), radius: 1.5pt,
     above: 0.45em, below: if note == none { 0.5em } else { 0.2em }, breakable: false,
-    raw(src, lang: "r", block: true))
+    raw(src, lang: lang, block: true))
   if note != none {
     block(above: 0.2em, below: 0.5em, text(size: 0.88em, fill: muted, style: "italic", note))
   }
 }
 
-#let fig(path, width: 100%, caption: none) = {
-  block(above: 0.3em, below: 0.3em, align(center, image(path, width: width)))
+#let fig(path, width: 100%, height: auto, caption: none) = {
+  block(above: 0.3em, below: 0.3em, align(center,
+    if height == auto { image(path, width: width) }
+    else { image(path, width: width, height: height, fit: "contain") }))
   if caption != none { block(above: 0.2em, below: 0.4em, text(size: 0.9em, fill: muted, caption)) }
 }
 
