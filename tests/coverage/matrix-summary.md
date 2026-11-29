@@ -1,19 +1,20 @@
 # Coverage matrix summary
 
-Generated: 2026-11-18 20:01 | energyRt 0.91.5.9006
+Generated: 2026-11-28 20:07 | energyRt 0.91.5.9015
 
 ## Rows by kind x depth
 
 ```
 Key: <kind>
-     kind  none     C     I     S     X
-   <char> <int> <int> <int> <int> <int>
-   bounds     2     1     5    22    11
- equation   126     2     2    36    18
-      map   205     2    58    69    26
-   numpar    20     0    21    81    40
-      set     0     0     0     2    14
- variable    21     1     0    48    27
+     kind  none     U     C     I     S     X
+   <char> <int> <int> <int> <int> <int> <int>
+   bounds     2     0     1     5    22    11
+ equation   126     0     2     2    32    22
+      map   203     0     2    59    68    28
+   numpar    20     0     0    21    78    43
+     rapi     0     2     0    46    33     1
+      set     0     0     0     0     2    14
+ variable    21     0     1     0    48    27
 ```
 
 ## Numeric parameters: family x depth
@@ -22,14 +23,14 @@ Key: <kind>
 Key: <family>
                       family  none     C     I     S     X
                       <char> <int> <int> <int> <int> <int>
-         calendar-timeslices     0     0     0     3     1
+         calendar-timeslices     0     0     0     0     4
                    commodity     0     0     0     2     0
                       demand     0     0     0     1     0
                  discounting     0     0     0     0     3
                  dummy-debug     0     0     0     2     0
            horizon-periodlen     1     0     0     0     2
            import-export-row     0     0     1     1     4
-                       other     0     0     0     0     1
+           objective-weights     0     0     0     0     1
            storage-aux-flows     0     0     1    22     0
            storage-costs-eac     9     0     4    10     5
             storage-duration     0     0     0     0     1
@@ -92,4 +93,4 @@ Key: <family>
                <char>                 <char>  <char>  <char>      <char>
 ```
 
-Tagged rows: 272 | inferred: 214 | uncovered: 374 of 860
+Tagged rows: 357 | inferred: 213 | uncovered: 372 of 942

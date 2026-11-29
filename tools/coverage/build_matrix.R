@@ -9,10 +9,15 @@
 # .equation_description, .variables) -- never hand-enumerated, so a new
 # parameter shows up automatically as covered_depth = "none".
 #
+# There is a SECOND kind of row, `kind = "rapi"`: an R API function a tag
+# claims to cover. Those are tag-driven rather than enumerated, and their depth
+# starts at `U` -- see `rapi_rows()` and `DEPTHS` for both reasons.
+#
 # Coverage comes from two scans of tests/testthat/*.R:
 #   1. Structured tags (authoritative):
 #        # @covers pTechRampUp pTechRampDown depth=S backends=glpk forks=fx,fold
-#      depth in C < I < S < X; backends/forks comma-separated, optional.
+#      depth in U < C < I < S < X; backends/forks comma-separated, optional.
+#      `U` is for a verb tested on its own logic, the others for a parameter.
 #   2. Keyword inference (fallback, marked status="inferred"): a row is
 #      inferred-covered when a test file mentions its exact name (or, for
 #      class-sourced parameters, its colName in assignment position); the
@@ -39,8 +44,26 @@ suppressMessages({
 .cov_ns <- asNamespace("energyRt")
 .cov_get <- function(nm) get(nm, envir = .cov_ns, inherits = FALSE)
 
-DEPTHS <- c(none = 0L, C = 1L, I = 2L, S = 3L, X = 4L)
+# The depth ladder. `C` and up are about a PARAMETER: it survives the
+# constructor, lands in the right modInp slice, changes a solve, does so on
+# several backends. `U` is the bottom rung and belongs to the other kind of row
+# (`rapi_rows()`): a VERB tested on its own logic -- a dry run, a refusal, an
+# argument resolved -- with no model parameter and no solver. The two are
+# disjoint by row kind, so one ordered ladder serves both, and the positional
+# trick (`names(DEPTHS)[value + 1L]`) still holds because the values differ.
+DEPTHS <- c(none = 0L, U = 1L, C = 2L, I = 3L, S = 4L, X = 5L)
 depth_max <- function(a, b) names(DEPTHS)[max(DEPTHS[[a]], DEPTHS[[b]]) + 1L]
+
+# Does this name belong to energyRt? A tag may name an R API function as well
+# as a modInp row, and this is what keeps a typo or a rename from passing
+# unnoticed. `inherits = FALSE`, so a base function cannot stand in for one of
+# ours; the second branch admits an S4 generic the package only writes METHODS
+# for (`show`, `print`, `read`, `write`, `solve`), whose binding lives in
+# `methods` while its method table sits here as `.__T__<name>:<package>`.
+.cov_in_pkg <- function(nm) {
+  if (exists(nm, envir = .cov_ns, inherits = FALSE)) return(TRUE)
+  any(startsWith(ls(.cov_ns, all.names = TRUE), paste0(".__T__", nm, ":")))
+}
 
 # --------------------------------------------------------------------------- #
 # Row assembly from package metadata
@@ -95,6 +118,40 @@ param_family <- function(name) {
 
 # expand a bounds entry name to its Lo/Up pXxx pair
 bounds_expand <- function(name) paste0(name, c("Lo", "Up"), collapse = ",")
+
+# A row per R API function the suite CLAIMS to cover: `@covers write_model`,
+# `@covers .run_record_start`. The parameter rows are enumerated from the
+# package's own metadata, so a new parameter appears by itself at depth `none`;
+# an R API row cannot work that way, because the namespace holds hundreds of
+# internals that are not API and enumerating the 394 exports would bury the
+# parameter view it shares a file with. So these rows are TAG-DRIVEN: the tag
+# says what is covered and `.cov_in_pkg()` says whether the name is real.
+#
+# The consequence, stated rather than hidden: this reports what the tests claim,
+# not what the API lacks. An untested export is invisible here, where an
+# untested parameter is not.
+rapi_rows <- function(tags, known) {
+  if (is.null(tags) || !nrow(tags)) return(NULL)
+  nm <- setdiff(unique(tags$name), known)
+  nm <- nm[vapply(nm, .cov_in_pkg, logical(1))]
+  if (!length(nm)) return(NULL)
+  agg <- tags[name %in% nm, .(
+    covered_depth = names(DEPTHS)[max(DEPTHS[depth]) + 1L],
+    backends_covered = paste(sort(unique(unlist(strsplit(backends, ",")))),
+                             collapse = ","),
+    forks_covered = paste(sort(unique(setdiff(unlist(strsplit(forks, ",")), ""))),
+                          collapse = ","),
+    test_files = paste(sort(unique(file)), collapse = ";")
+  ), by = name]
+  data.table(
+    name = agg$name, kind = "rapi",
+    family = fifelse(startsWith(agg$name, "."), "rapi:internal", "rapi:exported"),
+    dimSets = "", defVal = "", interpolation_rule = "",
+    class = "", slot = "", colName = "", pXxx_expanded = "", gates = "",
+    covered_depth = agg$covered_depth, backends_covered = agg$backends_covered,
+    forks_covered = agg$forks_covered, test_files = agg$test_files,
+    status = "tagged")
+}
 
 assemble_rows <- function() {
   modInp <- .cov_get(".modInp")
@@ -234,7 +291,10 @@ check_tags <- function(dir = test_dir_default(), rows = assemble_rows()) {
   }
   known <- unique(c(rows$name, unlist(strsplit(rows$pXxx_expanded, ","))))
   known <- known[nzchar(known)]
-  bad_name <- sc$tags[!name %in% known]
+  # A tag may name a modInp row, an expanded bound, or an R API function of
+  # this package (see `rapi_rows()`); anything else is a typo or a rename.
+  bad_name <- sc$tags[!name %in% known][
+    !vapply(name, .cov_in_pkg, logical(1))]
   bad_depth <- sc$tags[!depth %in% names(DEPTHS)]
   ok <- TRUE
   if (nrow(bad_name)) {
@@ -279,6 +339,11 @@ build_matrix <- function(dir = test_dir_default()) {
     rows[agg, `:=`(covered_depth = i.depth, backends_covered = i.backends,
                    forks_covered = i.forks, test_files = i.files,
                    status = "tagged"), on = "name"]
+    # The R API rows come last and carry their own coverage: they are not in
+    # `rows`, so neither the inference above nor this join reaches them.
+    extra <- rapi_rows(sc$tags, known = unique(c(rows$name,
+                       unlist(strsplit(rows$pXxx_expanded, ",")))))
+    if (!is.null(extra)) rows <- rbindlist(list(rows, extra), use.names = TRUE)
   }
   setcolorder(rows, c("name", "kind", "family", "dimSets", "defVal",
                       "interpolation_rule", "class", "slot", "colName",

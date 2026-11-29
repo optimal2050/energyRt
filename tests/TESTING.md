@@ -47,6 +47,9 @@ When a new entry lands in `data-raw/parameters.yml` (and sysdata is regenerated)
    `ff_solution_sum()`. Standalone (non-harness) cases in a family file reuse
    `.fork_solve()` / `.fork_objective()`.
 4. Climb the depth ladder as far as the parameter warrants:
+   - **U** — a VERB on its own logic: a dry run, a refusal, an argument
+     resolved. No model parameter and no solver, so it is the one rung that
+     belongs to an R API row rather than to a parameter.
    - **C** — constructor round-trip: the value survives `newTechnology()` etc.
    - **I** — after `interpolate_model()`, the value lands in the right
      `modInp@parameters[[...]]` slice with the right dims (solver-free; this
@@ -54,9 +57,17 @@ When a new entry lands in `data-raw/parameters.yml` (and sysdata is regenerated)
    - **S** — a GLPK solve shows the predicted effect.
    - **X** — the same on 2+ backends.
 5. Tag the test block with
-   `# @covers <names> depth=<C|I|S|X> backends=<...> forks=<...>` and
+   `# @covers <names> depth=<U|C|I|S|X> backends=<...> forks=<...>` and
    regenerate the matrix; commit the CSV/summary diff together with the test —
    the summary diff is the review artifact.
+
+   A name may be a modInp row (a set, map, parameter, bound, equation or
+   variable), an expanded `pXxx` bound, or an **R API function** of the
+   package, exported or internal — `# @covers write_model depth=U`. The R API
+   rows are tag-driven, so one appears in the matrix because a test claims it;
+   an untested export is invisible there, where an untested parameter is not.
+   `Rscript tools/coverage/build_matrix.R --check` refuses a name that resolves
+   to nothing, which is what catches a typo or a rename.
 
 **When a test exposes a defect** (this project found ten): report it, and pin
 the current broken behavior with a labelled **KNOWN-BUG expectation** so the

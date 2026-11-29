@@ -228,7 +228,7 @@ test_that("the defaults leave the result shape unchanged", {
 # that calendar's weights, which is the year split the roll-up also makes.
 # --------------------------------------------------------------------------- #
 
-# @covers getData depth=XS
+# @covers getData depth=X
 test_that("each year takes the weights of its own calendar", {
   tt <- .gw_timetable()
   cal_full <- newCalendar(timetable = tt, name = "gw_f")
