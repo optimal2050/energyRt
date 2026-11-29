@@ -53,10 +53,8 @@ read(
 
 - dir:
 
-  character, an external solver directory to read instead of resolving a
-  run – a solve that ran outside R, on a cluster or a rented GPU.
-  `solver.dir` in `...` is the older spelling and `tmp.dir` the
-  deprecated alias.
+  deprecated: the former spelling of `solver.dir`, still accepted with a
+  message.
 
 - wait:
 
@@ -94,8 +92,13 @@ read(
 
 - ...:
 
-  optional `solver.dir` (an external solver directory, replacing the run
-  resolution; `tmp.dir` is the deprecated alias)
+  optional `solver.dir`: a run's working folder outside the scenario,
+  read instead of resolving a recorded run – a solve that ran outside R,
+  on a cluster or a rented GPU. It is the same argument as in
+  [`solve_scenario()`](https://energyRt.org/reference/solve_model.md)
+  and [`write_model()`](https://energyRt.org/reference/write_model.md);
+  a recorded run is chosen with `run = ` instead. `tmp.dir` is a
+  deprecated alias.
 
 - ondisk:
 

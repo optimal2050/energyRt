@@ -603,6 +603,8 @@ Plots and diagrams.
   : Plot feasible share-mix diagram for technology inputs/outputs
 - [`gg_trade_network()`](https://energyRt.org/reference/gg_trade_network.md)
   : Plot trade as a network: capacities and flows between regions
+- [`gg_year_calendars()`](https://energyRt.org/reference/gg_year_calendars.md)
+  : Calendars by milestone year, as a grid
 - [`draw()`](https://energyRt.org/reference/draw.md)
   [`draw.technology()`](https://energyRt.org/reference/draw.md) : Draw a
   schematic representation of a process

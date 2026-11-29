@@ -37,7 +37,9 @@ load_scenarios(names = NULL, run = NULL, env = NULL, verbose = isVerbose())
 - name:
 
   character. Name to assign to the loaded scenario object. By default,
-  the name is taken from the loaded scenario object.
+  the name is taken from the loaded scenario object; when `env` already
+  holds a scenario of that name loaded from another folder, the new one
+  is kept beside it under a numbered key (`BASE_2`), with a message.
 
 - env:
 

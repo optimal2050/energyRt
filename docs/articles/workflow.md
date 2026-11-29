@@ -183,7 +183,11 @@ a share of the available RAM (0.25 by default), or a number of gigabytes
 when the value is above 1. The default is the project’s setting, which
 [`create_project()`](https://energyRt.org/reference/accessors.md) and
 [`open_project()`](https://energyRt.org/reference/accessors.md) take as
-`ondisk =`.
+`ondisk =`. Under `"auto"` the estimate made before the build is only
+the first test: a scenario started in memory continues on disk when the
+build itself outgrows the allowance, and one left in memory moves to
+disk at a later write or read once it has outgrown it. Each switch is
+reported. `ondisk = FALSE` and `ondisk = TRUE` are never switched.
 
 ``` r
 
@@ -208,10 +212,13 @@ scen <- to_memory(scen)   # tables back into the object
 A loaded scenario holds pointers to its folder, so
 [`to_memory()`](https://energyRt.org/reference/to_disk.md) is also the
 way to bring one fully into the session.
-`interpolate_model(overwrite = TRUE)` replaces an existing on-disk
-scenario together with its runs, which were solutions of the replaced
-inputs, and names the runs it removed; a sealed scenario is not
-replaced.
+`interpolate_model(overwrite = TRUE)` starts the scenario’s folder
+afresh, in either mode: the folder is removed together with its runs,
+which were solutions of the replaced inputs, and the runs removed are
+named; a sealed scenario is not replaced. Without it, a scenario rebuilt
+in memory and saved over its folder keeps the earlier runs, and
+[`scenario_runs()`](https://energyRt.org/reference/scenario_runs.md)
+marks them `stale`.
 
 ## Messages and progress
 

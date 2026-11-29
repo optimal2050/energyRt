@@ -169,12 +169,23 @@ hourly <- setCalendar(hourly, calendars[["d365_h24_1dpm"]], years = 2040)
 # 2025, 2030 and 2050 on 9126 slices; 2040 on 301
 getYearCalendars(hourly)
 hourly@config@horizon@intervals[, c("mid", "calendar")]
+
+# which timeslices each milestone is solved on, and their weights
+gg_year_calendars(hourly)
 ```
 
-Folding cannot include the timeslice axis while a milestone has a
-calendar of its own: a whole-column fold asserts that a value is uniform
-across every timeslice, and the years no longer share a timeslice set.
-`interpolate_model(fold = c("region", "year"))` remains available.
+[`gg_year_calendars()`](https://energyRt.org/reference/gg_year_calendars.md)
+draws one row per milestone over the model calendar’s timeslices: a tile
+where the year has the timeslice, coloured by the weight it carries in
+that year’s calendar, and a gap where the year’s calendar leaves it out.
+The full scenario and model reports show the same figure next to the
+table of calendars by year, and the scenario report draws one dispatch
+day for each distinct calendar rather than for the last milestone only.
+
+Every fold axis remains available while a milestone has a calendar of
+its own, the timeslice axis included: folding judges a column over the
+model calendar’s whole set of timeslices, and each year’s own membership
+is applied afterwards.
 
 ### Calendar coarsening
 

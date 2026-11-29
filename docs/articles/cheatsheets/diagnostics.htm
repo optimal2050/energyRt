@@ -1,0 +1,170 @@
+<style>/* Cheat-sheet HTML. Every rule is scoped under .cs, so the same sheet can sit
+   inside a pkgdown article without touching the site's styles. Dark mode
+   follows pkgdown's switch (data-bs-theme) and, on a standalone page, the
+   system setting. */
+/* --accent comes from the sheet (inline style); --accent-text is the accent
+   for text, lightened on a dark background where the full accent is too dark. */
+.cs {
+  --ink: #2C3E50; --muted: #5D6D7E; --faint: #EEF1F4; --bg: #F7F8FA;
+  --panel-bg: #FFFFFF; --code-bg: #F3F5F8; --badge: #E1E6EC;
+  --accent-text: var(--accent);
+  color: var(--ink);
+  font: 14px/1.45 "Segoe UI", system-ui, -apple-system, Arial, sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  html:not([data-bs-theme]) .cs, html[data-bs-theme="auto"] .cs {
+    --ink: #E3E8ED; --muted: #A2AEBA; --faint: #1E262E; --bg: #11161B;
+    --panel-bg: #171D23; --code-bg: #1D252D; --badge: #26313B;
+    --accent-text: color-mix(in srgb, var(--accent) 45%, white);
+  }
+}
+[data-bs-theme="dark"] .cs {
+  --ink: #E3E8ED; --muted: #A2AEBA; --faint: #1E262E; --bg: #11161B;
+  --panel-bg: #171D23; --code-bg: #1D252D; --badge: #26313B;
+  --accent-text: color-mix(in srgb, var(--accent) 45%, white);
+}
+
+/* standalone page */
+body.cs-page { margin: 0; background: #F7F8FA; }
+@media (prefers-color-scheme: dark) { body.cs-page { background: #11161B; } }
+.cs-page .cs { background: var(--bg); min-height: 100vh; }
+.cs header { display: flex; align-items: center; gap: 14px; padding: 12px 16px;
+  border-bottom: 3px solid var(--accent); background: var(--panel-bg); }
+.cs header .logo { height: 54px; }
+.cs header h1 { margin: 0; font-size: 24px; color: var(--ink); }
+.cs header h1 span { color: var(--accent-text); font-weight: 400; }
+.cs header p { margin: 2px 0 0; color: var(--muted); }
+.cs header .meta { margin-left: auto; color: var(--muted); font-size: 12px; text-align: right; }
+.cs-page .cs-main { padding: 16px; max-width: 1680px; margin: 0 auto; }
+
+/* inside a pkgdown article */
+.cs .cs-sub { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 16px;
+  margin: 0 0 14px; color: var(--muted); }
+.cs .cs-sub p { margin: 0; }
+.cs .cs-pdf { font-weight: 600; }
+
+.cs a { color: var(--accent-text); }
+.cs code, .cs pre { font-family: "Cascadia Mono", Consolas, ui-monospace, monospace; }
+.cs code { font-size: .92em; color: inherit; background: none; padding: 0; }
+.cs .band { display: grid; grid-template-columns: var(--bw); gap: 14px; margin-bottom: 14px; align-items: start; }
+.cs .band > * { min-width: 0; }
+.cs .flow { columns: 4 300px; column-gap: 14px; }
+.cs .panel { --pc: var(--accent); break-inside: avoid; margin: 0 0 14px; background: var(--panel-bg);
+  border: 1px solid color-mix(in srgb, var(--pc) 40%, transparent); border-radius: 4px; overflow: hidden; }
+.cs .panel > .ph { margin: 0 0 4px; padding: 4px 8px; background: var(--pc); color: #fff;
+  font-size: 14px; font-weight: 700; }
+.cs .panel > .ph code { color: #fff; }
+.cs .panel > :not(.ph) { margin-left: 8px; margin-right: 8px; }
+.cs .panel p { margin-top: 4px; margin-bottom: 6px; }
+.cs .panel ul { padding-left: 18px; margin: 4px 8px 6px; }
+.cs pre { background: var(--code-bg); color: var(--ink); padding: 6px 8px; border: 0; border-radius: 3px;
+  overflow-x: auto; font-size: 12.5px; line-height: 1.35; margin-top: 6px; margin-bottom: 6px; white-space: pre; }
+.cs .cnote { color: var(--muted); font-style: italic; font-size: 12.5px; margin-bottom: 6px; }
+.cs .fn { margin: 6px 8px; overflow-wrap: anywhere; }
+.cs .fn .fname { color: var(--accent-text); font-weight: 700; }
+.cs .fn .fargs { color: var(--muted); font-size: 12px; }
+.cs .fn .fdesc { padding-left: 10px; }
+.cs table { display: table; width: calc(100% - 16px); border-collapse: collapse; font-size: 12.5px;
+  margin-bottom: 6px; color: var(--ink); }
+.cs .slot table { width: 100%; margin: 2px 0 0; }
+/* pkgdown links functions inside code; keep those links quiet */
+.cs pre a, .cs code a { color: inherit; text-decoration: none; }
+.cs pre a:hover, .cs code a:hover { text-decoration: underline; }
+.cs tr:nth-child(odd) td { background: var(--faint); }
+.cs td { padding: 1px 4px; vertical-align: top; border: 0; }
+.cs tr.sub td { background: none; color: var(--accent-text); padding-top: 5px; }
+.cs td.def, .cs td.unit { color: var(--muted); white-space: nowrap; font-size: 11.5px; }
+.cs .slot { margin: 8px 8px; }
+.cs .sname { color: var(--accent-text); font-weight: 700; }
+.cs .stype { color: var(--muted); font-size: 11px; }
+.cs .keys { font-family: "Cascadia Mono", Consolas, monospace; font-size: 11px; color: var(--muted);
+  background: var(--badge); padding: 0 3px; border-radius: 2px; }
+.cs .shead .def { color: var(--muted); font-size: 11.5px; }
+.cs .gallery { display: grid; grid-template-columns: repeat(var(--gc), minmax(0, 1fr)); gap: 6px; }
+.cs .gallery figure { margin: 4px 0; }
+.cs .gallery img { width: 100%; height: 170px; object-fit: contain; }
+.cs figure { margin: 6px 8px; text-align: center; }
+.cs figure img { max-width: 100%; height: auto; background: #fff; border-radius: 3px; }
+.cs figure pre.call { text-align: left; margin: 2px 0 4px; padding: 2px 6px; font-size: 12px; }
+.cs figcaption { color: var(--muted); font-size: 12.5px; text-align: left; }
+@media (max-width: 900px) {
+  .cs .band { grid-template-columns: minmax(0, 1fr); }
+  .cs .gallery { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .cs header { flex-wrap: wrap; }
+  .cs header .meta { margin-left: 0; text-align: left; }
+  .cs-page .cs-main { padding: 16px 12px; }
+}
+.template-article:has(.cs) { max-width: 1680px; }
+.template-article:has(.cs) > .row > main { flex: 0 0 100%; max-width: 100%; }
+.template-article:has(.cs) > .row > aside { display: none; }</style>
+<div class="cs" style="--accent:#943126">
+<div class="cs-sub"><p>A check for each stage: declared model, interpolated scenario, infeasible solve, solved result</p><a class="cs-pdf" href="../cheatsheets/diagnostics.pdf">PDF, A4, one page</a></div>
+<div class="cs-main">
+<div class="band" style="--bw:1.6fr 1.15fr 1.25fr"><section class="panel"><div class="ph">Which check, when</div><table class="kv"><tr><td><b>stage</b></td><td><b>check</b></td><td><b>finds</b></td></tr><tr><td>declared model</td><td><a href="https://energyRt.org/reference/check_feasibility.html"><code>check_feasibility()</code></a></td><td>forced requirements above ceilings no decision can raise</td></tr><tr><td>interpolated</td><td><a href="https://energyRt.org/reference/validate_scenario_parameters.html"><code>validate_scenario_parameters()</code></a></td><td>missing, duplicated or out-of-domain rows; storages, lines without their equations</td></tr><tr><td></td><td><a href="https://energyRt.org/reference/process_operability.html"><code>process_operability()</code></a></td><td>processes that cannot run, and why</td></tr><tr><td></td><td><a href="https://energyRt.org/reference/audit_coefficients.html"><code>audit_coefficients()</code></a></td><td>coefficient range of each equation family</td></tr><tr><td>infeasible</td><td>balance slack (<code>debug =</code>)</td><td>which balance cannot close, where, when</td></tr><tr><td></td><td><code>multimod::lp_bounds()</code></td><td>matrix rows that cannot meet their bounds</td></tr><tr><td>solved</td><td><a href="https://energyRt.org/reference/verify_solution.html"><code>verify_solution()</code></a></td><td>accounting identities recomputed from the results</td></tr><tr><td></td><td><a href="https://energyRt.org/reference/compare_solve_settings.html"><code>compare_solve_settings()</code></a></td><td>disagreement between solvers or settings</td></tr></table>
+<p>Most of them need no solver. A clean check does not prove feasibility: what depends on decisions is left to the solver.</p></section><section class="panel"><div class="ph">A planted defect</div><pre><code class="r">ann &lt;- newCalendar(name = "annual",
+  timetable = make_timetable(
+    struct = list(ANNUAL = "ANNUAL")))
+ELC &lt;- newCommodity("ELC",
+  timeframe = "ANNUAL")
+SUP &lt;- newSupply("SUPELC", commodity = "ELC",
+  supply = data.frame(cost = 1,
+                      ava.up = 6))
+DEM &lt;- newDemand("DEMELC", commodity = "ELC",
+  demand = data.frame(demand = 10))
+short &lt;- newModel("short", region = "R1",
+  calendar = ann, discount = 0.05,
+  horizon = newHorizon(period = 2030),
+  repo = newRepository("r", ELC, SUP, DEM))
+check_feasibility(short)</code></pre><div class="cnote">Supply capped at 6 against a demand of 10: found before any solve, with the shortfall and the object that forces it.</div></section><section class="panel"><div class="ph">After interpolation</div><pre><code class="r">OCGT &lt;- newTechnology("OCGT",
+  output = list(comm = "ELC"),
+  cap2act = 1,
+  capacity = data.frame(cap.up = 0))
+toy &lt;- add(short, OCGT)
+BASE &lt;- interpolate_model(toy,
+  name = "BASE", ondisk = FALSE)
+validate_scenario_parameters(BASE,
+  action = "silent")
+process_operability(BASE)</code></pre><div class="cnote"><code>OCGT</code> is capped at zero: <a href="https://energyRt.org/reference/process_operability.html"><code>process_operability()</code></a> names it and the reason.</div>
+<pre><code class="r">interpolate_model(short, name = "S",
+  check = TRUE)   # stops, naming SUPELC</code></pre>
+<div class="fn"><a href="https://energyRt.org/reference/audit_coefficients.html"><code class="fname">audit_coefficients</code></a><code class="fargs">(x, …)</code><div class="fdesc">Writes the scenario, reads the matrix back, summarises coefficient ranges per equation family -- for numerical trouble.</div></div></section></div>
+<div class="flow">
+<section class="panel"><div class="ph">Declared model</div><div class="fn"><a href="https://energyRt.org/reference/check_feasibility.html"><code class="fname">check_feasibility</code></a><code class="fargs">(object, years, …)</code><div class="fdesc">Requirements above ceilings, per commodity, region, year.</div></div>
+<pre><code class="r">interpolate_model(mod, name = "X",
+  check = TRUE)</code></pre><div class="cnote">The same check inside interpolation: stops instead of building a scenario that cannot solve.</div></section>
+<section class="panel"><div class="ph">Interpolated scenario</div><div class="fn"><a href="https://energyRt.org/reference/validate_scenario_parameters.html"><code class="fname">validate_scenario_parameters</code></a><code class="fargs">(object, action, …)</code><div class="fdesc"><code>action = "silent"</code> returns the findings as a table; interpolation runs it by default (<code>validate = TRUE</code>).</div></div>
+<div class="fn"><a href="https://energyRt.org/reference/process_operability.html"><code class="fname">process_operability</code></a><code class="fargs">(object)</code><div class="fdesc">No source for an input, no capacity and no investment window, a bound at zero.</div></div>
+<div class="fn"><a href="https://energyRt.org/reference/model_size.html"><code class="fname">model_size</code></a><code class="fargs">(object, top_n)</code><div class="fdesc">Rows and columns by equation and variable, before you solve.</div></div>
+<div class="fn"><a href="https://energyRt.org/reference/trim_parameters.html"><code class="fname">trim_parameters</code></a><code class="fargs">(object, …)</code><div class="fdesc">Drop parameter rows outside their maps.</div></div></section>
+<section class="panel"><div class="ph">Infeasible</div><pre><code class="r">mod &lt;- newModel("demo", repo = repo,
+  region = "R1", calendar = cal,
+  horizon = newHorizon(2030),
+  debug = data.frame(comm = NA,
+    region = NA, year = NA,
+    timeslice = NA,
+    dummyImport = 1e3,
+    dummyExport = 1e3))</code></pre><div class="cnote">A priced slack on every balance: the model solves, and the slack names the commodity, region, year and slice that cannot close.</div>
+<pre><code class="r">getData(scen, name = "vDummyImport",
+        merge = TRUE)
+summary(scen)   # includes the slack's cost</code></pre>
+<ul><li>Price it well above every real cost, so it is used only where nothing else closes the balance.</li><li>Still infeasible with the slack on? A user constraint or two contradicting bounds -- the slack does not relax those.</li></ul>
+<pre><code class="r">mm &lt;- multimod_from_energyRt(scen)
+lp &lt;- multimod::model_to_lp(model = mm)
+multimod::lp_bounds(lp = lp)</code></pre><div class="cnote">Rows whose possible activity cannot reach their bounds, found without a solver.</div></section>
+<section class="panel"><div class="ph">Solved, but suspect</div><div class="fn"><a href="https://energyRt.org/reference/verify_solution.html"><code class="fname">verify_solution</code></a><code class="fargs">(object, checks, tol_rel, …)</code><div class="fdesc">Recomputes the balance and its sign, source and sink totals, the cost decomposition and the objective from the results.</div></div>
+<div class="fn"><a href="https://energyRt.org/reference/verify_checks.html"><code class="fname">verify_checks</code></a><code class="fargs">()</code><div class="fdesc">The checks available; <code>checks = "all"</code> adds the costlier ones.</div></div>
+<div class="fn"><a href="https://energyRt.org/reference/compare_solve_settings.html"><code class="fname">compare_solve_settings</code></a><code class="fargs">(object, settings, solvers, …)</code><div class="fdesc">The same scenario on several solvers or settings: objective, time, status, disagreement.</div></div>
+<pre><code class="r">compare_solve_settings(mod,
+  settings = list(default = list()),
+  solvers = list(
+    glpk = solver_options$glpk,
+    highs = solver_options$mm_highs))</code></pre></section>
+<section class="panel"><div class="ph">A sequence for a failing model</div><ul><li><a href="https://energyRt.org/reference/check_feasibility.html"><code>check_feasibility()</code></a>, or <code>interpolate_model(check = TRUE)</code>.</li><li><a href="https://energyRt.org/reference/validate_scenario_parameters.html"><code>validate_scenario_parameters()</code></a> and <a href="https://energyRt.org/reference/process_operability.html"><code>process_operability()</code></a> on the scenario.</li><li>INFEASIBLE: the balance slack; then <code>multimod::lp_bounds()</code> on the matrix.</li><li>OPTIMAL but odd: <a href="https://energyRt.org/reference/verify_solution.html"><code>verify_solution()</code></a>, then a second solver.</li><li>Slow or numerically stuck: <a href="https://energyRt.org/reference/audit_coefficients.html"><code>audit_coefficients()</code></a>, then units and <code>cap2act</code>.</li></ul></section>
+<section class="panel"><div class="ph">Runs, logs, environment</div><div class="fn"><a href="https://energyRt.org/reference/get_status.html"><code class="fname">get_status</code></a><code class="fargs">(x, type, …)</code><div class="fdesc">Status, solver, objective and sizes of saved scenarios and runs.</div></div>
+<div class="fn"><a href="https://energyRt.org/reference/with_solver_log.html"><code class="fname">with_solver_log</code></a><code class="fargs">(opts, file)</code><div class="fdesc">Keep the solver log in the run folder.</div></div>
+<div class="fn"><a href="https://energyRt.org/reference/check_scenario_models.html"><code class="fname">check_scenario_models</code></a><code class="fargs">(path, …)</code><div class="fdesc">Do the saved scenarios still find their models?</div></div>
+<div class="fn"><a href="https://energyRt.org/reference/en_check_packages.html"><code class="fname">en_check_packages</code></a><code class="fargs">(extras, external)</code><div class="fdesc">Which optional packages and solver toolchains are installed.</div></div>
+<pre><code class="r">scenario_runs(scen)[, c("run",
+  "status", "objective")]</code></pre></section>
+<section class="panel"><div class="ph">Common causes</div><table class="kv"><tr><td>demand with no route to it</td><td>a commodity with demand but no supply, process or import in that region</td></tr><tr><td>a timeframe mismatch</td><td>a commodity balanced at a level the calendar does not have</td></tr><tr><td>units</td><td>capacity in GW, activity in PJ: <code>cap2act</code> converts; a wrong one shrinks or inflates every plant</td></tr><tr><td>a bound at zero</td><td><code>cap.up = 0</code>, <code>af.up = 0</code>, or a <code>&lt;=</code> constraint whose <code>rhs</code> defaulted to 0</td></tr><tr><td>the base year</td><td>stock that cannot meet base-year demand when investment is frozen</td></tr></table></section>
+</div></div></div>

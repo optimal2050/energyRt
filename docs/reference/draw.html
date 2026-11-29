@@ -19,6 +19,26 @@ processes-type classes."><meta property="og:image" content="https://energyRt.org
     <div id="navbar" class="collapse navbar-collapse ms-3">
       <ul class="navbar-nav me-auto"><li class="nav-item"><a class="nav-link" href="../articles/energyRt.html">Get started</a></li>
 <li class="nav-item"><a class="nav-link" href="../articles/install.html">Installation</a></li>
+<li class="active nav-item"><a class="nav-link" href="../reference/index.html">Reference</a></li>
+<li class="nav-item dropdown">
+  <button class="nav-link dropdown-toggle" type="button" id="dropdown-cheat-sheets" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Cheat sheets</button>
+  <ul class="dropdown-menu" aria-labelledby="dropdown-cheat-sheets"><li><h6 class="dropdown-header" data-toc-skip>Building blocks</h6></li>
+    <li><a class="dropdown-item" href="../articles/cheatsheet-bricks.html">Model bricks</a></li>
+    <li><a class="dropdown-item" href="../articles/cheatsheet-technology.html">Technology</a></li>
+    <li><a class="dropdown-item" href="../articles/cheatsheet-storage.html">Storage</a></li>
+    <li><a class="dropdown-item" href="../articles/cheatsheet-supply-demand.html">Supply &amp; demand</a></li>
+    <li><a class="dropdown-item" href="../articles/cheatsheet-trade.html">Trade</a></li>
+    <li><a class="dropdown-item" href="../articles/cheatsheet-variants.html">Clusters &amp; vintages</a></li>
+    <li><hr class="dropdown-divider"></li>
+    <li><h6 class="dropdown-header" data-toc-skip>Model structure</h6></li>
+    <li><a class="dropdown-item" href="../articles/cheatsheet-time.html">Time resolution</a></li>
+    <li><a class="dropdown-item" href="../articles/cheatsheet-space.html">Spatial resolution</a></li>
+    <li><a class="dropdown-item" href="../articles/cheatsheet-constraints.html">Custom constraints</a></li>
+    <li><hr class="dropdown-divider"></li>
+    <li><h6 class="dropdown-header" data-toc-skip>Running models</h6></li>
+    <li><a class="dropdown-item" href="../articles/cheatsheet-workflow.html">Workflow &amp; scenarios</a></li>
+    <li><a class="dropdown-item" href="../articles/cheatsheet-diagnostics.html">Diagnostics</a></li>
+  </ul></li>
 <li class="nav-item dropdown">
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-articles" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Articles</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-articles"><li><h6 class="dropdown-header" data-toc-skip>Model foundations</h6></li>
@@ -41,7 +61,6 @@ processes-type classes."><meta property="og:image" content="https://energyRt.org
     <li><a class="dropdown-item" href="../articles/topia-build.html">TOPIA I: building the model</a></li>
     <li><a class="dropdown-item" href="../articles/topia-use.html">TOPIA II: running scenarios</a></li>
   </ul></li>
-<li class="active nav-item"><a class="nav-link" href="../reference/index.html">Reference</a></li>
 <li class="nav-item dropdown">
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-news" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">News</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-news"><li><a class="dropdown-item" href="../news/index.html">Release notes</a></li>
@@ -92,22 +111,56 @@ processes-type classes.</p>
 <span><span class="fu">draw</span><span class="op">(</span><span class="va">object</span>, <span class="va">...</span><span class="op">)</span></span>
 <span></span>
 <span><span class="co"># S4 method for class 'storage'</span></span>
-<span><span class="fu">draw</span><span class="op">(</span><span class="va">object</span>, <span class="va">...</span><span class="op">)</span></span>
+<span><span class="fu">draw</span><span class="op">(</span></span>
+<span>  <span class="va">object</span>,</span>
+<span>  <span class="va">...</span>,</span>
+<span>  vintage <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  cluster <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  ghost <span class="op">=</span> <span class="fu"><a href="ghost_options.html">ghost_options</a></span><span class="op">(</span><span class="op">)</span>,</span>
+<span>  cluster_style <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"rail"</span>, <span class="st">"deck"</span>, <span class="st">"none"</span><span class="op">)</span>,</span>
+<span>  max_facets <span class="op">=</span> <span class="fl">24L</span></span>
+<span><span class="op">)</span></span>
 <span></span>
 <span><span class="co"># S4 method for class 'supply'</span></span>
-<span><span class="fu">draw</span><span class="op">(</span><span class="va">object</span>, <span class="va">...</span><span class="op">)</span></span>
+<span><span class="fu">draw</span><span class="op">(</span></span>
+<span>  <span class="va">object</span>,</span>
+<span>  <span class="va">...</span>,</span>
+<span>  cluster <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  cluster_style <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"rail"</span>, <span class="st">"deck"</span>, <span class="st">"none"</span><span class="op">)</span>,</span>
+<span>  max_facets <span class="op">=</span> <span class="fl">24L</span></span>
+<span><span class="op">)</span></span>
 <span></span>
 <span><span class="co"># S4 method for class 'demand'</span></span>
 <span><span class="fu">draw</span><span class="op">(</span><span class="va">object</span>, <span class="va">...</span><span class="op">)</span></span>
 <span></span>
 <span><span class="co"># S4 method for class 'export'</span></span>
-<span><span class="fu">draw</span><span class="op">(</span><span class="va">object</span>, <span class="va">...</span><span class="op">)</span></span>
+<span><span class="fu">draw</span><span class="op">(</span></span>
+<span>  <span class="va">object</span>,</span>
+<span>  <span class="va">...</span>,</span>
+<span>  cluster <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  cluster_style <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"rail"</span>, <span class="st">"deck"</span>, <span class="st">"none"</span><span class="op">)</span>,</span>
+<span>  max_facets <span class="op">=</span> <span class="fl">24L</span></span>
+<span><span class="op">)</span></span>
 <span></span>
 <span><span class="co"># S4 method for class 'import'</span></span>
-<span><span class="fu">draw</span><span class="op">(</span><span class="va">object</span>, <span class="va">...</span><span class="op">)</span></span>
+<span><span class="fu">draw</span><span class="op">(</span></span>
+<span>  <span class="va">object</span>,</span>
+<span>  <span class="va">...</span>,</span>
+<span>  cluster <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  cluster_style <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"rail"</span>, <span class="st">"deck"</span>, <span class="st">"none"</span><span class="op">)</span>,</span>
+<span>  max_facets <span class="op">=</span> <span class="fl">24L</span></span>
+<span><span class="op">)</span></span>
 <span></span>
 <span><span class="co"># S4 method for class 'trade'</span></span>
-<span><span class="fu">draw</span><span class="op">(</span><span class="va">object</span>, <span class="va">...</span><span class="op">)</span></span></code></pre></div>
+<span><span class="fu">draw</span><span class="op">(</span></span>
+<span>  <span class="va">object</span>,</span>
+<span>  <span class="va">...</span>,</span>
+<span>  vintage <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  cluster <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  ghost <span class="op">=</span> <span class="fu"><a href="ghost_options.html">ghost_options</a></span><span class="op">(</span><span class="op">)</span>,</span>
+<span>  cluster_style <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"rail"</span>, <span class="st">"deck"</span>, <span class="st">"none"</span><span class="op">)</span>,</span>
+<span>  max_facets <span class="op">=</span> <span class="fl">24L</span></span>
+<span><span class="op">)</span></span></code></pre></div>
     </div>
 
     <div class="section level2">
@@ -126,19 +179,22 @@ for, defaulting to the first node in the trade object.</p></dd>
 
 
 <dt id="arg-vintage">vintage<a class="anchor" aria-label="anchor" href="#arg-vintage"></a></dt>
-<dd><p>which vintage to draw in full for a vintaged technology: a
-level name, an index, <code>NULL</code> (the default, the newest one), or <code>"all"</code> to
-lay every vintage out side by side at full detail. Other vintages are drawn
-as faded ghosts behind the selected one – earlier to the left, later to
-the right.</p></dd>
+<dd><p>which vintage to draw in full for a vintaged technology,
+storage or trade: a level name, an index, <code>NULL</code> (the default, the newest
+one), or <code>"all"</code> to lay every vintage out side by side at full detail.
+Other vintages are drawn as faded ghosts behind the selected one – earlier
+to the left, later to the right.</p></dd>
 
 
 <dt id="arg-cluster">cluster<a class="anchor" aria-label="anchor" href="#arg-cluster"></a></dt>
-<dd><p>which cluster to draw, in the same forms as <code>vintage</code>. The
-default <code>NULL</code> takes the FIRST declared cluster, declarations ranking
+<dd><p>which cluster to draw, in the same forms as <code>vintage</code>, for a
+clustered technology, storage, trade, supply, demand, import or export.
+The default <code>NULL</code> takes the FIRST declared cluster, declarations ranking
 clusters best-resource-first. Clusters are not fanned out like vintages:
-they coexist rather than succeed one another, and a technology can carry
-dozens, so the axis is drawn as an index (see <code>cluster_style</code>).</p></dd>
+they coexist rather than succeed one another, and a process can carry
+dozens, so the axis is drawn as an index (see <code>cluster_style</code>). Each
+member is drawn with its own values; the family is never merged into one
+label.</p></dd>
 
 
 <dt id="arg-ghost">ghost<a class="anchor" aria-label="anchor" href="#arg-ghost"></a></dt>

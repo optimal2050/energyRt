@@ -1,6 +1,17 @@
 <urlset xmlns = 'http://www.sitemaps.org/schemas/sitemap/0.9'>
 <url><loc>https://energyRt.org/404.html</loc></url>
 <url><loc>https://energyRt.org/AGENTS.html</loc></url>
+<url><loc>https://energyRt.org/articles/cheatsheet-bricks.html</loc></url>
+<url><loc>https://energyRt.org/articles/cheatsheet-constraints.html</loc></url>
+<url><loc>https://energyRt.org/articles/cheatsheet-diagnostics.html</loc></url>
+<url><loc>https://energyRt.org/articles/cheatsheet-space.html</loc></url>
+<url><loc>https://energyRt.org/articles/cheatsheet-storage.html</loc></url>
+<url><loc>https://energyRt.org/articles/cheatsheet-supply-demand.html</loc></url>
+<url><loc>https://energyRt.org/articles/cheatsheet-technology.html</loc></url>
+<url><loc>https://energyRt.org/articles/cheatsheet-time.html</loc></url>
+<url><loc>https://energyRt.org/articles/cheatsheet-trade.html</loc></url>
+<url><loc>https://energyRt.org/articles/cheatsheet-variants.html</loc></url>
+<url><loc>https://energyRt.org/articles/cheatsheet-workflow.html</loc></url>
 <url><loc>https://energyRt.org/articles/debugging.html</loc></url>
 <url><loc>https://energyRt.org/articles/energyRt.html</loc></url>
 <url><loc>https://energyRt.org/articles/index.html</loc></url>
@@ -162,6 +173,7 @@
 <url><loc>https://energyRt.org/reference/gg_share_frontier.html</loc></url>
 <url><loc>https://energyRt.org/reference/gg_trade_map.html</loc></url>
 <url><loc>https://energyRt.org/reference/gg_trade_network.html</loc></url>
+<url><loc>https://energyRt.org/reference/gg_year_calendars.html</loc></url>
 <url><loc>https://energyRt.org/reference/ghost_options.html</loc></url>
 <url><loc>https://energyRt.org/reference/guided_gap.html</loc></url>
 <url><loc>https://energyRt.org/reference/guided_windows.html</loc></url>

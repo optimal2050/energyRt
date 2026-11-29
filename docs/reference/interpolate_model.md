@@ -104,14 +104,14 @@ interpolate(object, ...)
   A source that is named and holds no optimal base-year solution is an
   error.
 
-  Which SEGMENT of the horizon becomes the LP is `segment`'s job. Left
-  unset, the segment is inferred from this argument exactly as it always
-  was: a source means this LP is the projection, none means the whole
-  horizon in one LP. What crosses is only what that solve DECIDED — its
-  new capacity, written as sunk `stock` at its true vintage. The model's
-  own `@stock` is left alone. With no source the projection still
-  excludes the base year, and starts from the model's declared `@stock`;
-  a message says so.
+  Which SEGMENT of the horizon becomes the LP is `horizon_segment`'s
+  job. Left unset, the segment is inferred from this argument exactly as
+  it always was: a source means this LP is the projection, none means
+  the whole horizon in one LP. What crosses is only what that solve
+  DECIDED — its new capacity, written as sunk `stock` at its true
+  vintage. The model's own `@stock` is left alone. With no source the
+  projection still excludes the base year, and starts from the model's
+  declared `@stock`; a message says so.
 
 - base_year_capacity:
 
@@ -161,8 +161,8 @@ interpolate(object, ...)
 
 - segment:
 
-  the former spelling of `horizon_segment`, still accepted. Naming both
-  is refused unless they agree.
+  deprecated: the former spelling of `horizon_segment`. It is still
+  accepted, with a message; naming both is refused unless they agree.
 
 - desc:
 
@@ -176,8 +176,10 @@ interpolate(object, ...)
   until
   [`save_scenario()`](https://energyRt.org/reference/save_scenario.md).
   `"auto"`: on disk when the scenario is expected to take more memory
-  than the `ondisk_ram` option allows. `NULL` (default) takes the
-  `ondisk` option, which
+  than the `ondisk_ram` option allows; one started in memory continues
+  on disk if the build outgrows that allowance, and moves to disk at a
+  later write or read once it has. `NULL` (default) takes the `ondisk`
+  option, which
   [`open_project()`](https://energyRt.org/reference/accessors.md) sets.
   The mode stays with the scenario;
   [`to_disk()`](https://energyRt.org/reference/to_disk.md) and
@@ -185,7 +187,17 @@ interpolate(object, ...)
 
 - overwrite:
 
-  logical; overwrite an existing on-disk scenario of the same name.
+  logical; replace what an earlier build of the scenario left in its
+  folder. `TRUE` removes the folder, runs included, and names the runs
+  removed; a sealed scenario is refused. On disk an existing folder is
+  an error without it. In memory the folder is left alone without it,
+  and a later
+  [`save_scenario()`](https://energyRt.org/reference/save_scenario.md)
+  keeps the earlier runs, marked stale in
+  [`scenario_runs()`](https://energyRt.org/reference/scenario_runs.md);
+  a folder given as `path` is never removed in memory. Also passed to
+  [`add()`](https://energyRt.org/reference/add.md) for the objects given
+  in `...`.
 
 - fold:
 
@@ -401,7 +413,7 @@ mod <- setGeoscale(mod, topia_elc$geoscale)
 scen <- interpolate_model(mod, name = "BASE")
 #> 
 #> ── interpolate_model: BASE ─────────────────────────────────────────────────────
-#> storage: in-memory [auto: estimated 0.2 GB, 36.5 GB allowed]
+#> storage: in-memory [auto: estimated 0.2 GB, 35.8 GB allowed]
 #> sparse: TRUE
 #> prune: TRUE
 #> fold: none
@@ -416,50 +428,50 @@ scen <- interpolate_model(mod, name = "BASE")
 #>   TBD_COA_Z4_Z5@invcost: Z4, Z5
 #>   TBD_GAS_Z2_Z3@invcost: Z2, Z3
 #> The cost is charged ONCE at that cell rather than at each child region, and is discounted at the children's rate. That is usually what a national cost datum means -- said here because it is a different number from naming the children individually.
-#> ✔ checking declarations (0.2s)
+#> ✔ checking declarations (0.1s)
 #> ℹ expanding vintage/cluster variants
 #> Expanded 8 process objects into 33 variants (vintage/cluster).
-#> ✔ expanding vintage/cluster variants (0.2s)
+#> ✔ expanding vintage/cluster variants (0.1s)
 #> ℹ materializing commodity clusters
 #> ✔ materializing commodity clusters (0.0s)
 #> ℹ materializing weather clusters
-#> ✔ materializing weather clusters (0.1s)
+#> ✔ materializing weather clusters (0.0s)
 #> ℹ materializing weather transforms
-#> ✔ materializing weather transforms (0.4s)
+#> ✔ materializing weather transforms (0.2s)
 #> Processes with no input commodity (output is bounded, not fuelled): EGEO, ESOL_VIN2015_CLFL, ESOL_VIN2015_CLTH, ..., EWIN_VIN2045_CLMD (16 total)
 #> ℹ building maps: membership + closure
-#> ✔ building maps: membership + closure (0.3s)
+#> ✔ building maps: membership + closure (0.2s)
 #> ℹ settings parameters (discount, period length, timeslice share)
-#> ✔ settings parameters (discount, period length, timeslice share) (0.2s)
+#> ✔ settings parameters (discount, period length, timeslice share) (0.1s)
 #> ℹ building maps: calendar + lifespan
-#> ✔ building maps: calendar + lifespan (0.4s)
+#> ✔ building maps: calendar + lifespan (0.2s)
 #> ℹ ob2mi: interpolating 84 model objects
-#> ✔ ob2mi: interpolating 84 model objects (1.2s)
+#> ✔ ob2mi: interpolating 84 model objects (0.6s)
 #> ℹ interpolating parameters over milestone years
-#> ✔ interpolating parameters over milestone years (3.5s)
+#> ✔ interpolating parameters over milestone years (1.6s)
 #> ℹ calendar-filter: restricting parameters to declared timeslices
-#> ✔ calendar-filter: restricting parameters to declared timeslices (0.1s)
+#> ✔ calendar-filter: restricting parameters to declared timeslices (0.0s)
 #> ℹ computing equivalent annual costs (EAC)
 #> ✔ computing equivalent annual costs (EAC) (0.1s)
 #> ℹ building maps: value
-#> ✔ building maps: value (0.2s)
+#> ✔ building maps: value (0.1s)
 #> ℹ building maps: filter
-#> ✔ building maps: filter (1.2s)
+#> ✔ building maps: filter (0.6s)
 #> ℹ building maps: constraint
-#> ✔ building maps: constraint (0.4s)
+#> ✔ building maps: constraint (0.2s)
 #> ℹ base-year pin: 45 object(s) in 2025
-#> ✔ base-year pin: 45 object(s) in 2025 (0.1s)
+#> ✔ base-year pin: 45 object(s) in 2025 (0.0s)
 #> ℹ prune: dropping flagged default-valued rows
-#> ✔ prune: dropping flagged default-valued rows (0.3s)
+#> ✔ prune: dropping flagged default-valued rows (0.1s)
 #> ℹ building maps: cost aggregation
-#> ✔ building maps: cost aggregation (0.1s)
+#> ✔ building maps: cost aggregation (0.0s)
 #> ℹ validating parameters
 #> validate_scenario_parameters: 1 issue(s) (0 structural, 1 advisory)
 #> Warning: validate_scenario_parameters: 1 issue(s):
 #>   [unsized_part] mStorageInpCap: charger capacity is declared but nothing sizes it, so an af bound on it constrains nothing -- give it inp.invcost, inp.cap.up, inp2stg or inp2out -- at 122 cell(s) of 4 object(s): STG_ELC_VIN2025, STG_ELC_VIN2035, STG_ELC_VIN2045, STG_H2
-#> ✔ validating parameters (0.4s)
+#> ✔ validating parameters (0.2s)
 #> ℹ computing model-size summary
-#> ✔ computing model-size summary (0.2s)
+#> ✔ computing model-size summary (0.1s)
 #> ────────────────────────────────────────────────────────────────────────────────
 #> dimensions: 18 regions, 13 commodities, 65 processes, 4 years, 101 timeslices
 #> model_size: BASE
@@ -483,7 +495,7 @@ scen <- interpolate_model(mod, name = "BASE")
 #>     pTechAf            1,152
 #>     pTechFixom         708
 #> Map rules: mWeatherTimeslice, mExpTimeslice, mImpTimeslice, mTechTimeslice, mSupTimeslice, mTradeTimeslice, mCommTimeslice, mvTechAct, mvTechOut, meqTechAfLo, meqTechAfUp, meqTechAfFx, meqTechActSng kept as rules, tables dropped
-#> Scenario 'BASE' interpolated  (in memory, 11.1s)
+#> Scenario 'BASE' interpolated  (in memory, 5.7s)
 scen
 #> Name:  BASE 
 #> Model:
@@ -494,7 +506,7 @@ scen
 model_size(interpolate_model(mod, name = "FOLDED", fold = TRUE))
 #> 
 #> ── interpolate_model: FOLDED ───────────────────────────────────────────────────
-#> storage: in-memory [auto: estimated 0.2 GB, 36.5 GB allowed]
+#> storage: in-memory [auto: estimated 0.2 GB, 35.8 GB allowed]
 #> sparse: TRUE
 #> prune: TRUE
 #> fold: region, timeslice, year
@@ -509,50 +521,50 @@ model_size(interpolate_model(mod, name = "FOLDED", fold = TRUE))
 #>   TBD_COA_Z4_Z5@invcost: Z4, Z5
 #>   TBD_GAS_Z2_Z3@invcost: Z2, Z3
 #> The cost is charged ONCE at that cell rather than at each child region, and is discounted at the children's rate. That is usually what a national cost datum means -- said here because it is a different number from naming the children individually.
-#> ✔ checking declarations (0.2s)
+#> ✔ checking declarations (0.1s)
 #> ℹ expanding vintage/cluster variants
 #> Expanded 8 process objects into 33 variants (vintage/cluster).
 #> ✔ expanding vintage/cluster variants (0.1s)
 #> ℹ materializing commodity clusters
 #> ✔ materializing commodity clusters (0.0s)
 #> ℹ materializing weather clusters
-#> ✔ materializing weather clusters (0.1s)
+#> ✔ materializing weather clusters (0.0s)
 #> ℹ materializing weather transforms
-#> ✔ materializing weather transforms (0.4s)
+#> ✔ materializing weather transforms (0.2s)
 #> Processes with no input commodity (output is bounded, not fuelled): EGEO, ESOL_VIN2015_CLFL, ESOL_VIN2015_CLTH, ..., EWIN_VIN2045_CLMD (16 total)
 #> ℹ building maps: membership + closure
-#> ✔ building maps: membership + closure (0.4s)
+#> ✔ building maps: membership + closure (0.2s)
 #> ℹ settings parameters (discount, period length, timeslice share)
-#> ✔ settings parameters (discount, period length, timeslice share) (0.2s)
+#> ✔ settings parameters (discount, period length, timeslice share) (0.1s)
 #> ℹ building maps: calendar + lifespan
-#> ✔ building maps: calendar + lifespan (0.4s)
+#> ✔ building maps: calendar + lifespan (0.2s)
 #> ℹ ob2mi: interpolating 84 model objects
-#> ✔ ob2mi: interpolating 84 model objects (1.2s)
+#> ✔ ob2mi: interpolating 84 model objects (0.6s)
 #> ℹ interpolating parameters over milestone years
-#> ✔ interpolating parameters over milestone years (3.7s)
+#> ✔ interpolating parameters over milestone years (1.8s)
 #> ℹ calendar-filter: restricting parameters to declared timeslices
-#> ✔ calendar-filter: restricting parameters to declared timeslices (0.1s)
+#> ✔ calendar-filter: restricting parameters to declared timeslices (0.0s)
 #> ℹ computing equivalent annual costs (EAC)
 #> ✔ computing equivalent annual costs (EAC) (0.1s)
 #> ℹ building maps: value
-#> ✔ building maps: value (0.2s)
+#> ✔ building maps: value (0.1s)
 #> ℹ building maps: filter
-#> ✔ building maps: filter (1.2s)
+#> ✔ building maps: filter (0.6s)
 #> ℹ building maps: constraint
-#> ✔ building maps: constraint (0.5s)
+#> ✔ building maps: constraint (0.2s)
 #> ℹ base-year pin: 45 object(s) in 2025
-#> ✔ base-year pin: 45 object(s) in 2025 (0.1s)
+#> ✔ base-year pin: 45 object(s) in 2025 (0.0s)
 #> ℹ prune: dropping flagged default-valued rows
 #> ✔ prune: dropping flagged default-valued rows (0.0s)
 #> ℹ fold: folding region, timeslice, year
-#> ✔ fold: folding region, timeslice, year (1.3s)
+#> ✔ fold: folding region, timeslice, year (0.6s)
 #> ℹ building maps: cost aggregation
-#> ✔ building maps: cost aggregation (0.1s)
+#> ✔ building maps: cost aggregation (0.0s)
 #> ℹ validating parameters
 #> validate_scenario_parameters: 1 issue(s) (0 structural, 1 advisory)
 #> Warning: validate_scenario_parameters: 1 issue(s):
 #>   [unsized_part] mStorageInpCap: charger capacity is declared but nothing sizes it, so an af bound on it constrains nothing -- give it inp.invcost, inp.cap.up, inp2stg or inp2out -- at 122 cell(s) of 4 object(s): STG_ELC_VIN2025, STG_ELC_VIN2035, STG_ELC_VIN2045, STG_H2
-#> ✔ validating parameters (0.3s)
+#> ✔ validating parameters (0.2s)
 #> ℹ computing model-size summary
 #> ✔ computing model-size summary (0.1s)
 #> ────────────────────────────────────────────────────────────────────────────────
@@ -579,7 +591,7 @@ model_size(interpolate_model(mod, name = "FOLDED", fold = TRUE))
 #>     pTechEac           36
 #>     pTradeIrVarom      33
 #> Map rules: mWeatherTimeslice, mExpTimeslice, mImpTimeslice, mTechTimeslice, mSupTimeslice, mTradeTimeslice, mCommTimeslice, mvTechAct, mvTechOut, meqTechAfLo, meqTechAfUp, meqTechAfFx, meqTechActSng kept as rules, tables dropped
-#> Scenario 'FOLDED' interpolated  (in memory, 12.1s)
+#> Scenario 'FOLDED' interpolated  (in memory, 6.2s)
 #> model_size: FOLDED
 #>   parameters : 203 value, 366 maps, 16 sets
 #>   param rows : 6,872  (fold step: 23,493 -> 6,872, saved 16,621 = 71%)

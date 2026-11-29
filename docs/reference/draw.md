@@ -23,22 +23,56 @@ draw.technology(
 draw(object, ...)
 
 # S4 method for class 'storage'
-draw(object, ...)
+draw(
+  object,
+  ...,
+  vintage = NULL,
+  cluster = NULL,
+  ghost = ghost_options(),
+  cluster_style = c("rail", "deck", "none"),
+  max_facets = 24L
+)
 
 # S4 method for class 'supply'
-draw(object, ...)
+draw(
+  object,
+  ...,
+  cluster = NULL,
+  cluster_style = c("rail", "deck", "none"),
+  max_facets = 24L
+)
 
 # S4 method for class 'demand'
 draw(object, ...)
 
 # S4 method for class 'export'
-draw(object, ...)
+draw(
+  object,
+  ...,
+  cluster = NULL,
+  cluster_style = c("rail", "deck", "none"),
+  max_facets = 24L
+)
 
 # S4 method for class 'import'
-draw(object, ...)
+draw(
+  object,
+  ...,
+  cluster = NULL,
+  cluster_style = c("rail", "deck", "none"),
+  max_facets = 24L
+)
 
 # S4 method for class 'trade'
-draw(object, ...)
+draw(
+  object,
+  ...,
+  vintage = NULL,
+  cluster = NULL,
+  ghost = ghost_options(),
+  cluster_style = c("rail", "deck", "none"),
+  max_facets = 24L
+)
 ```
 
 ## Arguments
@@ -56,19 +90,22 @@ draw(object, ...)
 
 - vintage:
 
-  which vintage to draw in full for a vintaged technology: a level name,
-  an index, `NULL` (the default, the newest one), or `"all"` to lay
-  every vintage out side by side at full detail. Other vintages are
-  drawn as faded ghosts behind the selected one – earlier to the left,
-  later to the right.
+  which vintage to draw in full for a vintaged technology, storage or
+  trade: a level name, an index, `NULL` (the default, the newest one),
+  or `"all"` to lay every vintage out side by side at full detail. Other
+  vintages are drawn as faded ghosts behind the selected one – earlier
+  to the left, later to the right.
 
 - cluster:
 
-  which cluster to draw, in the same forms as `vintage`. The default
-  `NULL` takes the FIRST declared cluster, declarations ranking clusters
-  best-resource-first. Clusters are not fanned out like vintages: they
-  coexist rather than succeed one another, and a technology can carry
-  dozens, so the axis is drawn as an index (see `cluster_style`).
+  which cluster to draw, in the same forms as `vintage`, for a clustered
+  technology, storage, trade, supply, demand, import or export. The
+  default `NULL` takes the FIRST declared cluster, declarations ranking
+  clusters best-resource-first. Clusters are not fanned out like
+  vintages: they coexist rather than succeed one another, and a process
+  can carry dozens, so the axis is drawn as an index (see
+  `cluster_style`). Each member is drawn with its own values; the family
+  is never merged into one label.
 
 - ghost:
 
