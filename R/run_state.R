@@ -393,12 +393,24 @@ clear_run <- function(object, run, verbose = isVerbose()) {
   out
 }
 
+# Is the run in this folder still being written?
+.run_dir_live <- function(run_dir) {
+  f <- fp(run_dir, "run.yml")
+  if (!file.exists(f) || .run_output_complete(run_dir)) return(FALSE)
+  rec <- tryCatch(yaml::read_yaml(f), error = function(e) NULL)
+  .get_pid_state(rec) %in% c("alive", "unknown")
+}
+
 # The runs of a stored scenario that are still being written, by label.
-.runs_in_flight <- function(path) {
+.runs_in_flight <- function(path, skip_self = FALSE) {
   out <- character(0)
   for (f in .run_yaml_paths(path)) {
     rec <- tryCatch(yaml::read_yaml(f), error = function(e) NULL)
     if (.run_output_complete(dirname(f))) next
+    # a run this very process is writing, attached
+    if (isTRUE(skip_self) && !isTRUE(rec$detached) && .project_is_self(rec)) {
+      next
+    }
     if (.get_pid_state(rec) %in% c("alive", "unknown")) {
       out <- c(out, as.character(rec$label %||% basename(dirname(f))))
     }

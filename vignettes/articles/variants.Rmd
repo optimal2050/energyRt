@@ -31,7 +31,7 @@ The examples keep their scenarios and runs in a throwaway project.
 
 ```{r project}
 variants_project <- file.path(tempdir(), "variants")
-unlink(variants_project, recursive = TRUE)
+delete_project(variants_project)
 create_project(variants_project)
 ```
 

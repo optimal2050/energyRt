@@ -283,6 +283,7 @@ to_memory <- function(object, verbose = isVerbose()) {
          "overwritten. unseal_scenario() it first, or give a different name ",
          "or path.", call. = FALSE)
   }
+  .scenario_busy_guard(path, "overwrite = TRUE")
   runs <- dirname(list.files(fp(path, "runs"), pattern = "^run[.]yml$",
                              recursive = TRUE))
   .say("overwrite = TRUE: replacing the scenario at ", path,

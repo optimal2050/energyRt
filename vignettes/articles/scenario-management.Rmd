@@ -55,7 +55,7 @@ Everything lands under a throwaway project folder here. `create_project()` makes
 
 ```{r paths}
 proj <- file.path(tempdir(), "sm-demo")
-unlink(proj, recursive = TRUE)
+delete_project(proj, force = TRUE)   # a leftover of an earlier run, sealed or not
 create_project(proj)
 ```
 
@@ -669,6 +669,9 @@ paths:
 ## anchor a session on a project (registry + all store roots + tiers)
 create_project("path/to/project")      # a new project: folders + registry
 open_project("path/to/project")        # an existing one
+list_project_users("path/to/project")  # sessions that have it open, live runs
+close_project()                        # back to the session's temporary stores
+delete_project("path/to/project")      # refused while in use or sealed
 
 ## where a scenario keeps its tables
 to_disk(scen);  to_memory(scen);  isInMemory(scen)
@@ -741,5 +744,5 @@ set_path_builder(scenario_dir = FALSE)              # FALSE removes one hook
 | registry | `energyRt_registry.csv` | — (rebuildable index) | — |
 
 ```{r cleanup, include = FALSE}
-unlink(proj, recursive = TRUE)
+delete_project(proj, force = TRUE, verbose = FALSE)
 ```

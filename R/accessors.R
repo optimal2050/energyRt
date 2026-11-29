@@ -244,6 +244,7 @@ open_project <- function(path, ondisk = NULL, verbose = isVerbose()) {
   set_datasets_path(fp(path, "datasets"))
   set_reports_path(fp(path, "reports"))
   set_levcost_cache_path(fp(path, "levcosts"))
+  .project_register(path)
   if (isTRUE(verbose)) {
     n_scen <- tryCatch(
       nrow(find_in_registry(.registry_open(), type = "scenario")),

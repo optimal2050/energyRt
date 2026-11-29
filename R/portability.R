@@ -310,7 +310,8 @@ scenario_artifacts <- function(object) {
 #' @param verbose logical.
 #'
 #' @return a tibble of candidates with an `action` column (`would_delete`,
-#'   `deleted`, `kept_not_imported`, `nothing_to_do`, `skipped_sealed`) and
+#'   `deleted`, `kept_not_imported`, `nothing_to_do`, `skipped_sealed`,
+#'   `skipped_running` for a run still being written) and
 #'   `freed_mb`. Returned visibly on a dry run, invisibly otherwise.
 #' @seealso [scenario_artifacts()], [drop_scenario_run()]
 #' @export
@@ -355,6 +356,7 @@ drop_solver_outputs <- function(object, runs = NULL, dry_run = TRUE,
 
   for (i in seq_len(nrow(sel))) {
     if (sel$sealed[i]) { sel$action[i] <- "skipped_sealed"; next }
+    if (.run_dir_live(sel$path[i])) { sel$action[i] <- "skipped_running"; next }
     paths <- .art_scratch_paths(sel$path[i], sel$imported[i])
     if (!length(paths)) {
       sel$action[i] <- if (sel$imported[i]) "nothing_to_do" else

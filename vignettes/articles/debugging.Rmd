@@ -47,7 +47,7 @@ per stage. Every block runs on the bundled GLPK in a few seconds.
 library(energyRt)
 
 debug_project <- file.path(tempdir(), "debugging")
-unlink(debug_project, recursive = TRUE)
+delete_project(debug_project)
 create_project(path = debug_project)
 
 annual_timetable <- make_timetable(struct = list(ANNUAL = "ANNUAL"))

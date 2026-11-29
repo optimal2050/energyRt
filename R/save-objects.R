@@ -2749,7 +2749,8 @@ unmark_delete <- function(x, type = NULL, verbose = isVerbose(), version = NULL)
 #' those at or below `max_importance`. **Dry-run by default**: it only
 #' lists what would go. Sealed entries are never deleted, even when marked
 #' (reported as `skipped_sealed`), and neither are entries that something
-#' still references (`skipped_referenced`). After a real deletion the registry
+#' still references (`skipped_referenced`) or scenarios with a run still being
+#' written (`skipped_running`). After a real deletion the registry
 #' is refreshed.
 #'
 #' @details
@@ -2799,6 +2800,7 @@ delete_marked <- function(types = NULL, max_importance = 0, dry_run = TRUE,
       vdeps <- if (isTRUE(ignore_refs)) 0L else .entry_version_dependents(tp, d)
       action <- if (imp > max_importance) "kept_importance" else
         if (sealed) "skipped_sealed" else
+        if (tp == "scenario" && length(.runs_in_flight(d))) "skipped_running" else
         if (nrow(deps) || vdeps > 0L) "skipped_referenced" else
         if (dry_run) "would_delete" else "deleted"
       # the dialogue, only where a person can answer it

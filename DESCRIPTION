@@ -154,6 +154,7 @@ Collate:
     'process-groups.R'
     'process-levels.R'
     'process_designer.R'
+    'project.R'
     'read_sequence.R'
     'timeslices.R'
     'recast.R'

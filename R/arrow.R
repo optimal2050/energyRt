@@ -255,6 +255,7 @@ save_scenario <- function(
 
   # clean directories
   if (clean_start) {
+    .scenario_busy_guard(object@path, "save_scenario(clean_start = TRUE)")
     .say("Cleaning directory '", object@path, "'")
     if (write_log) {
       ff <- list.files(object@path, include.dirs = TRUE)

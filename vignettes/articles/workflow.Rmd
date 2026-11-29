@@ -20,7 +20,7 @@ library(energyRt)
 ::: {.callout-note}
 **Key functions**
 
-- Project: `create_project()`, `open_project()`.
+- Project: `create_project()`, `open_project()`, `close_project()`, `delete_project()`.
 - One-call workflow: `solve_model()` and `solver_options`.
 - Explicit stages: `interpolate_model()`, `write_model()`, `solve_scenario()`,
   `read_solution()`, `save_scenario()`.

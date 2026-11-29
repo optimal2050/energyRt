@@ -14,6 +14,8 @@
 #   deprecated      character, keys already warned about (see below)
 #   config_applied  named list, options taken from the configuration file at
 #                   load time, and which file each came from
+#   project_marker  character, the file recording this session in the open
+#                   project (see R/project.R); NULL when none
 .en_state <- new.env(parent = emptyenv())
 .en_state$gdxlib_loaded <- FALSE
 .en_state$deprecated <- character()
@@ -58,6 +60,12 @@
   # options the user has not already set via an R option or environment
   # variable. Never fatal: a malformed config must not stop the package loading.
   try(.en_apply_config(), silent = TRUE)
+
+  # the project marker of this session goes with the session
+  reg.finalizer(.en_state, function(e) {
+    f <- e$project_marker
+    if (length(f) == 1L && is.character(f) && file.exists(f)) unlink(f)
+  }, onexit = TRUE)
 
   # as_multimod.scenario() is registered by NAMESPACE, via
   # `@exportS3Method multimod::as_multimod` -> `S3method(multimod::as_multimod,

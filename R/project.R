@@ -1,0 +1,350 @@
+# =============================================================================#
+# project.R — who is using a project, and removing one.
+#
+# A session that opens a project leaves a marker in <root>/.sessions/, one file
+# per process. The marker carries the same process stamp as a run record, so
+# `.get_pid_state()` judges both: a marker whose process is gone reads `dead`
+# and is removed by the next reader.
+# =============================================================================#
+
+.project_sessions_dir <- function(root) fp(root, ".sessions")
+
+.project_key <- function(path) {
+  .registry_path_key(normalizePath(path, winslash = "/", mustWork = FALSE))
+}
+
+.project_marker_path <- function(root) {
+  host <- gsub("[^A-Za-z0-9_.-]", "_", .run_host())
+  fp(.project_sessions_dir(root), paste0(host, "-", Sys.getpid(), ".yml"))
+}
+
+# Record this session as a user of `root`. One marker per session: the marker
+# of a project opened earlier is removed first.
+#' @noRd
+.project_register <- function(root) {
+  f <- .project_marker_path(root)
+  if (!identical(.en_state$project_marker, f)) .project_unregister()
+  rec <- c(
+    .run_proc_stamp(),
+    list(hostname = .run_host(),
+         user = unname(Sys.info()["user"]),
+         opened = format(Sys.time(), "%Y-%m-%dT%H:%M:%SZ", tz = "UTC"),
+         status = "running")
+  )
+  ok <- tryCatch({
+    dir.create(dirname(f), recursive = TRUE, showWarnings = FALSE)
+    tmp <- paste0(f, ".tmp")
+    yaml::write_yaml(rec, tmp)
+    file.rename(tmp, f)
+  }, warning = function(w) FALSE, error = function(e) FALSE)
+  if (isTRUE(ok)) {
+    .en_state$project_marker <- f
+  } else {
+    .say("project: the session could not be recorded in ",
+         .project_sessions_dir(root),
+         "; other sessions will not see this one")
+  }
+  invisible(isTRUE(ok))
+}
+
+#' @noRd
+.project_unregister <- function() {
+  f <- .en_state$project_marker
+  if (length(f) == 1L && is.character(f) && file.exists(f)) {
+    unlink(f, force = TRUE)
+  }
+  .en_state$project_marker <- NULL
+  invisible(NULL)
+}
+
+.project_users_empty <- function() {
+  tibble(kind = character(0), pid = integer(0), hostname = character(0),
+         user = character(0), since = character(0), state = character(0),
+         scenario = character(0), run = character(0), self = logical(0))
+}
+
+.project_is_self <- function(rec) {
+  identical(as.character(rec$hostname %||% ""), .run_host()) &&
+    identical(suppressWarnings(as.integer(rec$pid %||% NA)), Sys.getpid())
+}
+
+# The sessions that have `root` open. A marker whose process is gone is
+# removed; one that cannot be read counts as `unknown`.
+#' @noRd
+.project_sessions <- function(root) {
+  d <- .project_sessions_dir(root)
+  ff <- if (dir.exists(d)) {
+    list.files(d, pattern = "[.]yml$", full.names = TRUE)
+  } else {
+    character(0)
+  }
+  rows <- list()
+  for (f in ff) {
+    rec <- tryCatch(yaml::read_yaml(f), error = function(e) NULL)
+    state <- if (is.list(rec)) .get_pid_state(rec) else "unknown"
+    if (identical(state, "dead")) {
+      unlink(f, force = TRUE)
+      next
+    }
+    rows[[length(rows) + 1L]] <- tibble(
+      kind = "session",
+      pid = suppressWarnings(as.integer(rec$pid %||% NA)),
+      hostname = as.character(rec$hostname %||% NA_character_),
+      user = as.character(rec$user %||% NA_character_),
+      since = as.character(rec$opened %||% NA_character_),
+      state = state,
+      scenario = NA_character_, run = NA_character_,
+      self = is.list(rec) && .project_is_self(rec))
+  }
+  if (length(rows)) bind_rows(rows) else .project_users_empty()
+}
+
+# The runs still being written, over every scenario folder of `root`.
+#' @noRd
+.project_runs <- function(root) {
+  sroot <- fp(root, "scenarios")
+  if (!dir.exists(sroot)) return(.project_users_empty())
+  rows <- list()
+  for (d in list.dirs(sroot, recursive = FALSE)) {
+    for (f in .run_yaml_paths(d)) {
+      rec <- tryCatch(yaml::read_yaml(f), error = function(e) NULL)
+      if (.run_output_complete(dirname(f))) next
+      state <- .get_pid_state(rec)
+      if (!state %in% c("alive", "unknown")) next
+      rows[[length(rows) + 1L]] <- tibble(
+        kind = "run",
+        pid = suppressWarnings(as.integer(rec$pid %||% NA)),
+        hostname = as.character(rec$hostname %||% NA_character_),
+        user = as.character(rec$user %||% NA_character_),
+        since = as.character(rec$started %||% NA_character_),
+        state = state,
+        scenario = basename(d),
+        run = as.character(rec$label %||% basename(dirname(f))),
+        self = FALSE)
+    }
+  }
+  if (length(rows)) bind_rows(rows) else .project_users_empty()
+}
+
+# Entries of `root` that carry a seal, as "<type> <name>".
+#' @noRd
+.project_sealed <- function(root) {
+  kinds <- c(scenarios = "scenario", models = "model",
+             repositories = "repository", datasets = "dataset")
+  out <- character(0)
+  for (k in names(kinds)) {
+    for (d in list.dirs(fp(root, k), recursive = FALSE)) {
+      mf <- tryCatch(yaml::read_yaml(fp(d, paste0(kinds[[k]], ".yml"))),
+                     error = function(e) NULL,
+                     warning = function(w) NULL)
+      if (!is.list(mf)) next
+      vs <- vapply(mf$versions %||% list(),
+                   function(v) is.list(v) && isTRUE(v$sealed), logical(1))
+      if (isTRUE(mf$sealed) || isTRUE(mf$outputs_sealed) || any(vs)) {
+        out <- c(out, paste(kinds[[k]], as.character(mf$name %||% basename(d))))
+      }
+    }
+  }
+  out
+}
+
+.project_users_text <- function(u) {
+  who <- paste0(u$hostname, "/", u$user, " pid ", u$pid)
+  what <- ifelse(u$kind == "run",
+                 paste0("run '", u$run, "' of scenario '", u$scenario, "'"),
+                 "session")
+  paste0("    ", format(what), "  ", format(who), "  since ", u$since,
+         ifelse(u$state == "unknown", "  (cannot be checked)", ""),
+         collapse = "\n")
+}
+
+# Scenarios of this session's cache that live under `root`.
+#' @noRd
+.project_drop_cached <- function(root) {
+  bank <- .scen_bank()
+  pre <- paste0(.project_key(root), "/")
+  keys <- ls(bank, all.names = TRUE)
+  hit <- keys[startsWith(keys, pre)]
+  if (length(hit)) rm(list = hit, envir = bank)
+  invisible(length(hit))
+}
+
+.project_is_open <- function(root) {
+  identical(.project_key(get_project_root()), .project_key(root))
+}
+
+#' Close, inspect and delete a project
+#'
+#' @description
+#' `open_project()` and `create_project()` record the session in the project
+#' folder (`.sessions/`, one small file per process), so other sessions can see
+#' that the project is in use. `close_project()` removes the record;
+#' `list_project_users()` reports who has a project open and which runs are
+#' still being written; `delete_project()` removes a project folder, and
+#' refuses while somebody else uses it.
+#'
+#' @details
+#' The record of a session that ended without closing the project is
+#' recognised by its process and ignored. A session on another machine, or any
+#' session when the `ps` package is not installed, cannot be checked; it is
+#' listed with state `unknown` and counts as a user.
+#'
+#' `delete_project()` refuses
+#'
+#' * a folder that holds no project (no `energyRt_registry.csv`), and a folder
+#'   that contains the working directory -- `force` does not override these;
+#' * a project another session has open, or with a run still being written;
+#' * a project with sealed entries.
+#'
+#' `force = TRUE` overrides the last two. The folder is renamed before it is
+#' removed, so a file held open by any process (on Windows) stops the deletion
+#' as a whole and leaves the project intact. A project open in this session is
+#' closed first. A path that does not exist returns `FALSE` and is not an
+#' error, so `delete_project(path)` followed by `create_project(path)` starts
+#' afresh.
+#'
+#' `close_project()` returns the store paths to their defaults, a per-session
+#' temporary directory, and drops the scenarios of the project that
+#' [getScenario()] cached.
+#'
+#' @param path character, the project directory. `delete_project()` has no
+#'   default.
+#' @param force logical. `TRUE` deletes a project that is in use or holds
+#'   sealed entries.
+#' @param verbose logical.
+#'
+#' @return `close_project()` the settings in force before the call, invisibly,
+#'   as [open_project()] does. `list_project_users()` a tibble, one row per
+#'   session or run: `kind`, `pid`, `hostname`, `user`, `since`, `state`
+#'   (`alive` or `unknown`), `scenario`, `run`, `self`. `delete_project()`
+#'   `TRUE` when the project was removed, `FALSE` when `path` does not exist,
+#'   invisibly.
+#' @seealso [open_project()], [get_status()], [clear_run()]
+#' @rdname project
+#' @export
+#' @examples
+#' proj <- file.path(tempdir(), "project_demo")
+#' create_project(proj, verbose = FALSE)
+#' list_project_users(proj)
+#' close_project(verbose = FALSE)
+#' delete_project(proj, verbose = FALSE)
+close_project <- function(verbose = isVerbose()) {
+  verbose <- .verbose_publish(verbose)
+  root <- get_project_root()
+  old <- list(
+    registry_file      = get_registry_file(),
+    scenarios_path     = get_scenarios_path(),
+    models_path        = get_models_path(),
+    repositories_path  = get_repositories_path(),
+    datasets_path      = get_datasets_path(),
+    reports_path       = get_reports_path(),
+    levcost_cache_path = get_levcost_cache_path(),
+    project_root       = root,
+    ondisk             = options::opt("ondisk", env = "energyRt")
+  )
+  .project_unregister()
+  .project_drop_cached(root)
+  set_project_root(file.path(tempdir(), "energyRt"))
+  set_registry_file("energyRt_registry.csv")
+  set_scenarios_path("scenarios/")
+  set_models_path("models/")
+  set_repositories_path("repositories/")
+  set_datasets_path("datasets/")
+  set_reports_path("reports/")
+  set_levcost_cache_path("levcosts/")
+  .say("energyRt project closed: ", root)
+  invisible(old)
+}
+
+#' @rdname project
+#' @export
+list_project_users <- function(path = get_project_root()) {
+  if (!length(path) || !nzchar(path[1]) || !dir.exists(path[1])) {
+    stop("No directory at '", path[1], "'.", call. = FALSE)
+  }
+  root <- gsub("[\\/]+", "/",
+               normalizePath(path[1], winslash = "/", mustWork = TRUE))
+  bind_rows(.project_sessions(root), .project_runs(root))
+}
+
+#' @rdname project
+#' @export
+delete_project <- function(path, force = FALSE, verbose = isVerbose()) {
+  if (missing(path) || !length(path) || !nzchar(path[1])) {
+    stop("`path` names the project directory and has no default.",
+         call. = FALSE)
+  }
+  verbose <- .verbose_publish(verbose)
+  if (!file.exists(path[1])) return(invisible(FALSE))
+  if (!dir.exists(path[1])) {
+    stop("'", path[1], "' is a file, not a project directory.", call. = FALSE)
+  }
+  root <- gsub("[\\/]+", "/",
+               normalizePath(path[1], winslash = "/", mustWork = TRUE))
+  if (!file.exists(fp(root, "energyRt_registry.csv"))) {
+    stop("'", root, "' holds no energyRt project (no energyRt_registry.csv) ",
+         "and is not deleted.", call. = FALSE)
+  }
+  wd <- paste0(.project_key(getwd()), "/")
+  if (startsWith(wd, paste0(.project_key(root), "/"))) {
+    stop("The working directory is inside '", root, "'. setwd() elsewhere ",
+         "before deleting the project.", call. = FALSE)
+  }
+
+  users <- list_project_users(root)
+  users <- users[!users$self, , drop = FALSE]
+  sealed <- .project_sealed(root)
+  if (!isTRUE(force) && (nrow(users) || length(sealed))) {
+    stop("Project '", root, "' is not deleted.",
+         if (nrow(users)) {
+           paste0("\n  In use by:\n", .project_users_text(users))
+         },
+         if (length(sealed)) {
+           paste0("\n  Sealed entries (", length(sealed), "): ",
+                  .brief_list(sealed, 5L))
+         },
+         "\n  delete_project(path, force = TRUE) deletes it anyway.",
+         call. = FALSE)
+  }
+
+  was_open <- .project_is_open(root)
+  if (was_open) close_project(verbose = FALSE)
+  .project_drop_cached(root)
+  # the session's own marker, when the project was reached without being the
+  # current one
+  own <- .project_marker_path(root)
+  if (file.exists(own)) unlink(own, force = TRUE)
+  gc(verbose = FALSE)
+
+  tmp <- paste0(root, ".deleting-", Sys.getpid())
+  if (file.exists(tmp)) unlink(tmp, recursive = TRUE, force = TRUE)
+  moved <- suppressWarnings(file.rename(root, tmp))
+  if (!isTRUE(moved)) {
+    if (was_open) open_project(root, verbose = FALSE)
+    stop("Project '", root, "' is not deleted: the folder could not be ",
+         "renamed, so a process is holding a file or a working directory ",
+         "inside it. Nothing was removed.", call. = FALSE)
+  }
+  unlink(tmp, recursive = TRUE, force = TRUE)
+  if (dir.exists(tmp)) {
+    warning("Project '", root, "' was removed, but part of it could not be ",
+            "deleted and remains at '", tmp, "'.", call. = FALSE)
+  }
+  .say("energyRt project deleted: ", root)
+  invisible(TRUE)
+}
+
+# Refuse to remove a scenario folder while one of its runs is being written by
+# another process.
+#' @noRd
+.scenario_busy_guard <- function(path, what, force = FALSE) {
+  if (isTRUE(force)) return(invisible(FALSE))
+  live <- .runs_in_flight(path, skip_self = TRUE)
+  if (!length(live)) return(invisible(FALSE))
+  stop(what, ": ", length(live), " run", if (length(live) > 1L) "s",
+       " of the scenario at '", path, "' ",
+       if (length(live) > 1L) "are" else "is", " still running: ",
+       .brief_list(live),
+       ".\n  Wait for it, or clear_run(\"", path, "\", \"", live[1],
+       "\") if you know it is gone.", call. = FALSE)
+}

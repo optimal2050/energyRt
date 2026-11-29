@@ -19,7 +19,8 @@ removing it.}
 }
 \value{
 a tibble of candidates with an \code{action} column (\code{would_delete},
-\code{deleted}, \code{kept_not_imported}, \code{nothing_to_do}, \code{skipped_sealed}) and
+\code{deleted}, \code{kept_not_imported}, \code{nothing_to_do}, \code{skipped_sealed},
+\code{skipped_running} for a run still being written) and
 \code{freed_mb}. Returned visibly on a dry run, invisibly otherwise.
 }
 \description{

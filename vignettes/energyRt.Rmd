@@ -30,7 +30,7 @@ intro_project <- file.path(
   tempdir(),
   "energyRt-intro"
 )
-unlink(intro_project, recursive = TRUE)
+delete_project(intro_project, verbose = FALSE)
 create_project(path = intro_project, verbose = FALSE)
 ```
 
@@ -490,8 +490,5 @@ trade, capacity expansion, dispatch, and policy scenarios.
    subsetting, aggregation, recursive solves, and guided solves.
 
 ```{r cleanup, include = FALSE}
-unlink(
-  x = intro_project,
-  recursive = TRUE
-)
+delete_project(intro_project, verbose = FALSE)
 ```

@@ -27,6 +27,9 @@ continue. Upgrading from 0.50 is not a drop-in: see *Breaking changes*.
 
 ## New features
 
+* `delete_project()` removes a project folder. It refuses a folder that holds no project, a project another session has open or with a run still being written, and one with sealed entries; `force = TRUE` overrides the last two.
+* `open_project()` and `create_project()` record the session in the project folder (`.sessions/`); `close_project()` removes the record and returns the store paths to their defaults. `list_project_users()` lists the sessions that have a project open and the runs still being written.
+* `interpolate_model(overwrite = TRUE)` and `save_scenario(clean_start = TRUE)` stop when a run of the scenario is still being written by another process; `delete_marked()` and `drop_solver_outputs()` skip such scenarios and runs (`skipped_running`).
 * `ondisk = "auto"` follows the build: a scenario started in memory continues on disk when the build outgrows the `ondisk_ram` allowance, and one left in memory moves to disk at a later write or read once it has outgrown it.
 
 * A scenario built on a `base` keeps the base's storage parts: a charger or discharger declared only by an efficiency or an `af` was dropped from the base's own storages.

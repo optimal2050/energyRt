@@ -130,7 +130,8 @@ Scans the four stores for entries queued by \code{\link[=mark_delete]{mark_delet
 those at or below \code{max_importance}. \strong{Dry-run by default}: it only
 lists what would go. Sealed entries are never deleted, even when marked
 (reported as \code{skipped_sealed}), and neither are entries that something
-still references (\code{skipped_referenced}). After a real deletion the registry
+still references (\code{skipped_referenced}) or scenarios with a run still being
+written (\code{skipped_running}). After a real deletion the registry
 is refreshed.
 }
 \details{
