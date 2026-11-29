@@ -47,20 +47,20 @@ test_that("routes declared at different levels are all drawn by default", {
   skip_if_not_installed("ggplot2")
   skip_if_not_installed("geoscales")
   gs <- topia$geoscales$honeycomb
-  tr <- list(mk_trade("T_ELC", "ELC", "R01", "R03", 1000),
-             mk_trade("T_GAS", "GAS", "NW", "NE", 500))
+  tr <- list(mk_trade("T_ELC", "ELC", "R02", "R03", 1000),
+             mk_trade("T_GAS", "GAS", "Z2", "Z5", 500))
 
   p <- gg_trade_network(tr, map = gs)
   expect_s3_class(p, "ggplot")
   lk <- p$plot_env$links
   expect_setequal(unique(lk$comm), c("ELC", "GAS"))
-  expect_setequal(c(lk$a, lk$b), c("R01", "R03", "NW", "NE"))
+  expect_setequal(c(lk$a, lk$b), c("R02", "R03", "Z2", "Z5"))
 
   # naming one level is still honoured, and still says what it dropped
-  expect_warning(p1 <- gg_trade_network(tr, map = gs, level = "region"),
+  expect_warning(p1 <- gg_trade_network(tr, map = gs, level = "province"),
                  "not in `map`")
   expect_setequal(unique(p1$plot_env$links$comm), "ELC")
-  # at zone level the region corridor is internal to WEST, so it goes
+  # at zone level the province corridor is internal to Z2, so it goes
   p2 <- gg_trade_network(tr, map = gs, level = "zone")
   expect_setequal(unique(p2$plot_env$links$comm), "GAS")
 })

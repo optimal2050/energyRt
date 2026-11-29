@@ -89,7 +89,7 @@ NULL
   }
 
   key <- key %||% if (from %in% names(df)) from else "region"
-  geoscales::recast_geoscale(df, gs, from = from, to = to, key = key,
+  geoscales::recast_geoscale(df, gs, source = from, target = to, key = key,
                         rule = "sum", na_action = "keep")
 }
 

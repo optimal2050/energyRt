@@ -2644,9 +2644,11 @@ Declare commodities with `newCommodity()` and add them to the model; ",
 #              no safe default, so the call stops (`.refuse_split_groups()`),
 #   outside -- none survive: drop it, as any other out-of-sample object.
 #
-# Weather is deliberately exempt: a coarse weather object feeding its children
-# is an intensive series (a capacity factor), so inheriting the parent's
-# profile unchanged is right, and `keep_wx` already does that.
+# No class is exempt from that classification. A coarse weather object keeps
+# its own code because `keep_wx` widens the kept set to the ancestors of the
+# kept regions, and at a SPLIT group its profile is classified like any other
+# declaration and carried unchanged -- a capacity factor is an intensive
+# series, not a quantity to apportion.
 #' @noRd
 .region_group_closure <- function(mod, keep) {
   out <- list(covered = character(0), split = character(0))

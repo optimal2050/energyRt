@@ -80,6 +80,7 @@ param_family <- function(name) {
     c("^p(Tax|Sub)", "tax-subsidy"),
     c("^pTimeslice|^pYearFraction$", "calendar-timeslices"),
     c("^pWacc$|^pSdr$|^pDiscountFactor", "discounting"),
+    c("^pObjWeight$", "objective-weights"),
     c("^pDummy", "dummy-debug"),
     c("^pEmissionFactor$|^pAggregateFactor$", "commodity"),
     c("^pWeather$", "weather-class"),

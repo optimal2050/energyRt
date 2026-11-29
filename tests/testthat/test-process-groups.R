@@ -9,10 +9,11 @@ skip_if_no_clustering <- function() {
   testthat::skip_if_not_installed("sf")
 }
 
-# Four regions over two zones: W1+W2 (WEST) and C1+C2 (CENTRAL), each pair
-# adjacent on the honeycomb layout. Two archetypes per zone, so k = 2 collapses
-# each zone to one and k = 4 keeps them all.
-cr_regions <- c("R01", "R03", "R08", "R09")
+# Four regions over two WHOLE zones: R02+R03 (Z2) and R11+R12 (Z5), each pair
+# adjacent on every TOPIA layout. Two archetypes per zone, so k = 2 collapses
+# each zone to one and k = 4 keeps them all -- the zone count is the k floor,
+# so the four provinces have to span exactly two zones for k = 2 to be legal.
+cr_regions <- c("R02", "R03", "R11", "R12")
 cr_par <- data.frame(region = cr_regions,
                      eff = c(0.42, 0.33, 0.41, 0.34),
                      invcost = c(1000, 1500, 1020, 1480))
@@ -66,7 +67,7 @@ cr_model <- function(with_trade = TRUE) {
   })
   # ample, lossless links INSIDE each zone: that is what makes the fine model
   # already pooled, and the 1:1 invariant a test of the parameter carry-over
-  trades <- if (with_trade) lapply(list(c("R01", "R03"), c("R08", "R09")), function(p)
+  trades <- if (with_trade) lapply(list(c("R02", "R03"), c("R11", "R12")), function(p)
     newTrade(paste0("TBD_", p[1], "_", p[2]), commodity = "ELC",
              routes = data.frame(src = p, dst = rev(p)),
              trade = data.frame(src = p, dst = rev(p), teff = 1),
@@ -135,7 +136,7 @@ test_that("groups are formed by STRUCTURE, not by name", {
   # a gas plant has a different input, so it is a different family however
   # similar its costs -- a cluster is a variant of the SAME process
   gas <- newTechnology("EGAS_W1", input = list(comm = "GAS", unit = "PJ"),
-                       output = list(comm = "ELC", unit = "PJ"), region = "R01")
+                       output = list(comm = "ELC", unit = "PJ"), region = "R02")
   # `add()` appends a NEW repository rather than growing the first, so this
   # also pins that discovery reads every repository, not just `@data[[1]]`
   mod2 <- add(add(mod, newCommodity("GAS", unit = "PJ")), gas)
@@ -230,17 +231,17 @@ test_that("one cluster per coarse region is plain aggregation", {
   m <- aggregate_model_regions(mod, level = "zone", clusters = list(ECOA = 2), verbose = FALSE)
   tech <- getObject(m, name = "ECOA", drop = TRUE)
   expect_equal(nrow(tech@cluster), 2L)
-  expect_setequal(tech@cluster$region, c("NW", "NE"))
+  expect_setequal(tech@cluster$region, c("Z2", "Z5"))
   # the merged object replaces the four originals
   expect_false(any(paste0("ECOA_", cr_regions) %in% names(m@data[[1]]@data)))
 
   # the efficiency of each cluster is the weighted mean of its members, and
   # with one cluster per zone that is the pair's mean
-  west <- tech@ceff$cinp2use[tech@ceff$region == "NW"]
-  w <- vapply(c("R01", "R03"), function(r)
+  west <- tech@ceff$cinp2use[tech@ceff$region == "Z2"]
+  w <- vapply(c("R02", "R03"), function(r)
     getObject(mod, name = paste0("ECOA_", r), drop = TRUE)@capacity$cap.up[1],
     numeric(1))
-  e <- cr_par$eff[match(c("R01", "R03"), cr_par$region)]
+  e <- cr_par$eff[match(c("R02", "R03"), cr_par$region)]
   expect_equal(west, sum(e * w) / sum(w), tolerance = 1e-8)
   # ... and that is NOT the unweighted mean, which is the point of weighting
   expect_false(isTRUE(all.equal(west, mean(e), tolerance = 1e-8)))
@@ -323,7 +324,7 @@ test_that("k is settable per group, and auto returns its sweep", {
 # -- settings are PER FAMILY -------------------------------------------------
 
 # Two families whose structure sits in DIFFERENT places: the coal fleet's
-# spread is inside WEST (0.42 vs 0.33) and the gas fleet's inside CENTRAL
+# spread is inside Z2 (0.42 vs 0.33) and the gas fleet's inside Z5
 # (0.55 vs 0.40). One `k` for the model would be wrong for one of them, and a
 # grouping computed from the wrong family's parameters wrong for both.
 cr_gas_par <- data.frame(region = cr_regions,
@@ -358,8 +359,8 @@ test_that("clusters = NULL never enters the clustering path", {
   # the four per-region objects survive as four objects, retargeted -- nothing
   # is turned into a cluster
   expect_true(all(paste0("ECOA_", cr_regions) %in% names(plain@data[[1]]@data)))
-  expect_setequal(unique(getObject(plain, name = "ECOA_W1",
-                                   drop = TRUE)@invcost$region), "NW")
+  expect_setequal(unique(getObject(plain, name = "ECOA_R02",
+                                   drop = TRUE)@invcost$region), "Z2")
 })
 
 # Covers the R API: aggregate_model_regions(clusters=), get_process_groups()
@@ -397,11 +398,11 @@ test_that("a family left out of `clusters` is averaged, not clustered", {
   expect_equal(nrow(getObject(m, name = "ECOA", drop = TRUE)@cluster), 3L)
   # ... and EGAS came through the plain path, one object per region, unclustered
   expect_true(all(paste0("EGAS_", cr_regions) %in% names(m@data[[1]]@data)))
-  expect_equal(nrow(getObject(m, name = "EGAS_C1", drop = TRUE)@cluster), 0L)
+  expect_equal(nrow(getObject(m, name = "EGAS_R11", drop = TRUE)@cluster), 0L)
   # identical to what the plain aggregation gives it
   plain <- aggregate_model_regions(mod2, level = "zone", verbose = FALSE)
-  expect_equal(getObject(m, name = "EGAS_C1", drop = TRUE)@invcost,
-               getObject(plain, name = "EGAS_C1", drop = TRUE)@invcost)
+  expect_equal(getObject(m, name = "EGAS_R11", drop = TRUE)@invcost,
+               getObject(plain, name = "EGAS_R11", drop = TRUE)@invcost)
 })
 
 # Covers the R API: aggregate_model_regions(clusters=), process_cluster_sweep()
@@ -415,10 +416,10 @@ test_that("each family is clustered on its OWN parameters", {
     n <- tapply(xw$cluster, xw$target, function(x) length(unique(x)))
     names(n)[which.max(n)]
   }
-  # coal's spread is inside WEST, gas's inside CENTRAL: at k = 3 each family
+  # coal's spread is inside Z2, gas's inside Z5: at k = 3 each family
   # keeps its own zone's two archetypes and merges the other zone
-  expect_equal(split_zone(cl$ECOA$crosswalk), "NW")
-  expect_equal(split_zone(cl$EGAS$crosswalk), "NE")
+  expect_equal(split_zone(cl$ECOA$crosswalk), "Z2")
+  expect_equal(split_zone(cl$EGAS$crosswalk), "Z5")
 
   # and the sweeps disagree about where the structure is, which is why k is
   # named per family
@@ -451,11 +452,11 @@ test_that("a pre-existing cluster dimension composes, it is not averaged away", 
   got <- t@invcost
   expect_setequal(got$cluster,
                   paste(rep(c("GOOD", "POOR"), each = 4),
-                        c("R01", "R03", "R08", "R09"), sep = "_"))
-  expect_equal(got$invcost[match(paste0("GOOD_", c("R01", "R03", "R08", "R09")),
+                        c("R02", "R03", "R11", "R12"), sep = "_"))
+  expect_equal(got$invcost[match(paste0("GOOD_", c("R02", "R03", "R11", "R12")),
                                  got$cluster)],
                c(1200, 1500, 1250, 1240))
-  expect_equal(got$invcost[match(paste0("POOR_", c("R01", "R03", "R08", "R09")),
+  expect_equal(got$invcost[match(paste0("POOR_", c("R02", "R03", "R11", "R12")),
                                  got$cluster)],
                c(900, 1100, 950, 940))
 
@@ -506,9 +507,9 @@ test_that("as = 'objects' is the same problem in a different shape", {
   # one object per (family x cluster), each keeping its own clusters -- here
   # none, so the cluster dimension is gone rather than trivial
   expect_true(all(paste0("ECOA_", cr_regions) %in% names(obj@data[[1]]@data)))
-  w1 <- getObject(obj, name = "ECOA_W1", drop = TRUE)
+  w1 <- getObject(obj, name = "ECOA_R02", drop = TRUE)
   expect_equal(nrow(w1@cluster), 0L)
-  expect_equal(unique(w1@invcost$region), "NW")
+  expect_equal(unique(w1@invcost$region), "Z2")
 
   skip_if_no_solver()
   expect_equal(cr_solve(obj, "CRASOBJ"), cr_solve(cls, "CRASCLS"),
@@ -521,7 +522,7 @@ test_that("as = 'objects' keeps a family's own clusters", {
   m <- aggregate_model_regions(cr_graded(), level = "zone", clusters = 4,
                                as = "objects", verbose = FALSE)
   expect_true(all(paste0("EWIN_", cr_regions) %in% names(m@data[[1]]@data)))
-  t <- getObject(m, name = "EWIN_W1", drop = TRUE)
+  t <- getObject(m, name = "EWIN_R02", drop = TRUE)
   # the region grouping is in the object NAME, so only the grade is left as a
   # cluster -- the composition is undone, not carried twice
   expect_setequal(t@cluster$cluster, c("GOOD", "POOR"))
@@ -623,14 +624,14 @@ test_that("cluster and vintage compose independently of the region grouping", {
   # the numbers
   got <- t@invcost
   key <- paste(got$cluster, got$vintage)
-  expect_equal(got$invcost[match("GOOD_W1 V1", key)], 1010)
-  expect_equal(got$invcost[match("GOOD_W1 V2", key)], 960)
-  expect_equal(got$invcost[match("POOR_W1 V1", key)], 910)
-  expect_equal(got$invcost[match("POOR_C2 V2", key)], 890)
+  expect_equal(got$invcost[match("GOOD_R02 V1", key)], 1010)
+  expect_equal(got$invcost[match("GOOD_R02 V2", key)], 960)
+  expect_equal(got$invcost[match("POOR_R02 V1", key)], 910)
+  expect_equal(got$invcost[match("POOR_R12 V2", key)], 890)
 
   # each cluster still sits in the zone its member came from
-  expect_equal(unique(got$region[startsWith(as.character(got$cluster), "GOOD_W")]),
-               "NW")
+  expect_equal(unique(got$region[startsWith(as.character(got$cluster), "GOOD_R0")]),
+               "Z2")
 })
 
 # Covers the R API: aggregate_model_regions(clusters=)
@@ -647,12 +648,12 @@ test_that("merging regions averages WITHIN a (cluster, vintage), not across", {
 
   got <- t@invcost
   key <- paste(got$cluster, got$vintage)
-  # W1 and W2 merge; GOOD V1 is the mean of 1010 and 1020, and it must NOT be
+  # R02 and R03 merge; GOOD V1 is the mean of 1010 and 1020, and it must NOT be
   # contaminated by the POOR rows (910, 920) or by V2 (960, 970)
-  expect_equal(got$invcost[match("GOOD_W1_W2 V1", key)], 1015)
-  expect_equal(got$invcost[match("GOOD_W1_W2 V2", key)], 965)
-  expect_equal(got$invcost[match("POOR_W1_W2 V1", key)], 915)
-  expect_equal(got$invcost[match("POOR_C1_C2 V2", key)], 885)
+  expect_equal(got$invcost[match("GOOD_R02_R03 V1", key)], 1015)
+  expect_equal(got$invcost[match("GOOD_R02_R03 V2", key)], 965)
+  expect_equal(got$invcost[match("POOR_R02_R03 V1", key)], 915)
+  expect_equal(got$invcost[match("POOR_R11_R12 V2", key)], 885)
 
   # the grade leads the label, then the regions that joined
   expect_true(all(vapply(t@cluster$cluster,
@@ -666,8 +667,8 @@ test_that("merging regions averages WITHIN a (cluster, vintage), not across", {
 # slot: a demand is a requirement, not a process with archetypes) and `trade`
 # cannot (no `@region` slot: its regions are src/dst pairs, so grouping them
 # means clustering corridors, a different operation).
-sup_cost <- c(W1 = 2.0, W2 = 5.0, C1 = 2.2, C2 = 4.8)
-sup_ava  <- c(W1 = 100, W2 = 40,  C1 = 90,  C2 = 50)
+sup_cost <- c(R02 = 2.0, R03 = 5.0, R11 = 2.2, R12 = 4.8)
+sup_ava  <- c(R02 = 100, R03 = 40,  R11 = 90,  R12 = 50)
 
 # the SPANNING shape: one object whose slot carries a `region` column. This is
 # the shape where plain aggregation actually loses the tranches.
@@ -717,9 +718,9 @@ test_that("clustering a supply keeps the tranches plain aggregation averages", {
                                              verbose = FALSE),
                      name = "SUP1", drop = TRUE)@supply
   expect_equal(nrow(plain), 2L)
-  expect_equal(plain$cost[plain$region == "NW"],
+  expect_equal(plain$cost[plain$region == "Z2"],
                (2.0 * 100 + 5.0 * 40) / 140)        # capacity-weighted
-  expect_equal(plain$ava.up[plain$region == "NW"], 140)   # extensive: summed
+  expect_equal(plain$ava.up[plain$region == "Z2"], 140)   # extensive: summed
 
   # 1:1 clusters: every tranche survives with its own cost and quantity
   o <- getObject(aggregate_model_regions(mod, level = "zone",
@@ -729,7 +730,7 @@ test_that("clustering a supply keeps the tranches plain aggregation averages", {
   expect_equal(nrow(o@cluster), 4L)
   expect_setequal(o@cluster$cluster, cr_regions)
   got <- o@supply
-  expect_equal(got$cost[match("R01", got$cluster)], 2.0)
+  expect_equal(got$cost[match("R02", got$cluster)], 2.0)
   expect_equal(got$cost[match("R03", got$cluster)], 5.0)
   expect_equal(got$ava.up[match("R03", got$cluster)], 40)
 
@@ -739,15 +740,15 @@ test_that("clustering a supply keeps the tranches plain aggregation averages", {
                                           verbose = FALSE),
                   name = "SUP1", drop = TRUE)
   g2 <- o2@supply
-  expect_equal(g2$cost[match("W1_W2", g2$cluster)], (2.0 * 100 + 5.0 * 40) / 140)
-  expect_equal(g2$ava.up[match("W1_W2", g2$cluster)], 140)
+  expect_equal(g2$cost[match("R02_R03", g2$cluster)], (2.0 * 100 + 5.0 * 40) / 140)
+  expect_equal(g2$ava.up[match("R02_R03", g2$cluster)], 140)
 })
 
 # Covers the R API: aggregate_model_regions(clusters=)
 test_that("a storage clusters with its part-keyed columns intact", {
   skip_if_no_clustering()
-  inv <- c(W1 = 300, W2 = 900, C1 = 320, C2 = 880)
-  cap <- c(W1 = 10, W2 = 30, C1 = 12, C2 = 28)
+  inv <- c(R02 = 300, R03 = 900, R11 = 320, R12 = 880)
+  cap <- c(R02 = 10, R03 = 30, R11 = 12, R12 = 28)
   stg <- lapply(cr_regions, function(r)
     newStorage(name = paste0("STG_", r), commodity = "ELC", region = r,
                invcost = data.frame(region = r, stg.invcost = inv[[r]]),
@@ -778,7 +779,7 @@ test_that("a storage clusters with its part-keyed columns intact", {
                                           clusters = list(STG = 2),
                                           verbose = FALSE),
                   name = "STG", drop = TRUE)
-  expect_equal(o2@capacity$stg.cap.up[match("W1_W2", o2@capacity$cluster)], 40)
-  expect_equal(o2@invcost$stg.invcost[match("W1_W2", o2@invcost$cluster)],
+  expect_equal(o2@capacity$stg.cap.up[match("R02_R03", o2@capacity$cluster)], 40)
+  expect_equal(o2@invcost$stg.invcost[match("R02_R03", o2@invcost$cluster)],
                (300 * 10 + 900 * 30) / 40)
 })

@@ -902,9 +902,15 @@ get_tmp_dir <- function(scen = NULL, arg = NULL) {
   # a different method or backend would otherwise resume onto files written for
   # the other one. Only the stable identity fields are hashed -- never
   # `cmdline`, which carries local paths, nor `code`, which is provenance.
+  #
+  # `substitute` and `presolve` are here because the WRITER reads them
+  # (R/write_mm.R): they decide which equations are substituted away and
+  # whether multimod presolves while streaming, so the same scenario under a
+  # different value of either writes a different matrix. Resuming onto files
+  # written with the other value would solve a different problem.
   sv <- scen@settings@solver
   keep <- c("name", "lang", "solver", "method", "backend",
-            "import_format", "export_format")
+            "import_format", "export_format", "substitute", "presolve")
   rlang::hash(list(model = as.character(mh)[1],
                    sets = scen@modInp@sets[sort(names(scen@modInp@sets))],
                    rows = rows,

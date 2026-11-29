@@ -13,7 +13,18 @@ get_data_slot <- function(obj, optional = FALSE, dedup = TRUE) {
     # folded `region`/`timeslice`, or a map built on a region-wildcard parameter)
     # comes back as `logical`, which then breaks type-sensitive joins in the
     # fold / unfold passes. Restore the canonical classes on every on-disk read.
-    if (!is.null(data) && nrow(data) > 0) data <- force_cols_classes(data)
+    if (!is.null(data) && nrow(data) > 0) {
+      # A dictionary-encoded set column collects as a FACTOR, while the
+      # in-memory contract for a set is character (R/dictionary.R) -- without
+      # the decode a reader can tell the storage modes apart by class alone.
+      #
+      # It runs BEFORE `force_cols_classes()`, not after: `limtype` IS a factor
+      # in memory and the parquet round-trip loses that, so the canonical
+      # classes must have the last word. Decoding afterwards would strip the
+      # factor this line is meant to restore.
+      data <- en_factors_to_characters(data)
+      data <- force_cols_classes(data)
+    }
   }
   if (is.null(data)) {
     data <- obj@data

@@ -73,9 +73,13 @@ test_that("matrix rows assemble from package metadata with expected arithmetic",
   # (16 sets, 361 maps, 161 numpars, 184 equations = + `tier`, meqStorageTarget /
   # mStorageShortCost, pStorageTarget / pStorageTargetCost and eqStorageTarget /
   # eqStorageShortCost, priced soft floors on the storage level, 2026-11-16)
+  # (162 numpars = + pObjWeight, the per-(region, year) factor eqObjective
+  # applies beside pPeriodLen and pDiscountFactor, 2026-11-17)
+  # (360 maps = - mStorageNoStgCap, which the reservoir anchor left permanently
+  # empty: it is the span ANTI-JOIN the span, 2026-11-18)
   expect_equal(unname(counts[["set"]]), 16)
-  expect_equal(unname(counts[["map"]]), 361)
-  expect_equal(unname(counts[["numpar"]]), 161)
+  expect_equal(unname(counts[["map"]]), 360)
+  expect_equal(unname(counts[["numpar"]]), 162)
   expect_equal(unname(counts[["bounds"]]), 41)
   expect_equal(unname(counts[["equation"]]), 184)
   expect_gte(unname(counts[["variable"]]), 93)

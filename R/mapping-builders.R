@@ -3053,8 +3053,15 @@ map_mStorageVarom <- function(scen, fmp) .value_std(scen, "mStorageVarom", fmp)
                   c(.stg_of(scen, "mStorageDurationUp"), .stg_of(scen, "mStorageDurationFx"),
                     .stg_of(scen, "mStorageInp2stgLo"), .stg_of(scen, "mStorageInp2stgUp"),
                     .stg_of(scen, "mStorageInp2stgFx")))
+  # Four sources of evidence, unioned: the interpolated reservoir parameters,
+  # a link to a sized part, the `stg.*` scan of the objects, and the general
+  # per-part predicate, which additionally reads `stg.eac` and a link declared
+  # as an explicit zero -- rows the default drop removes before any map exists.
+  # The `stg.*` scan stays beside it because it also counts a retirement bound,
+  # which the general predicate classifies as scaling rather than sizing.
   free <- setdiff(all_stg, Reduce(union, list(scen@misc$.storage_stg_data, linked,
-                                               .storage_stg_declared(scen))))
+                                               .storage_stg_declared(scen),
+                                               .storage_part_declared(scen, "stg", sized = TRUE))))
   if (length(free)) {
     msg <- c(msg, paste0(
       "the reservoir of ", paste(utils::head(free, 5), collapse = ", "),

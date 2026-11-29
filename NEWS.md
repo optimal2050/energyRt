@@ -27,17 +27,21 @@ continue. Upgrading from 0.50 is not a drop-in: see *Breaking changes*.
 
 ## New features
 
+* `gg_year_calendars()` draws the timeslices each milestone year is solved on, coloured by their weight, for a model or scenario whose milestones have calendars of their own. The full scenario and model reports include it, and the full scenario report draws one dispatch day per distinct calendar.
+
+* `autoplot(<scenario>, timeslice = )` with several years draws one panel per year; it summed them.
+
 * `autoplot()` is re-exported and works after `library(energyRt)` alone; ggplot2 moves from Suggests to Imports.
 
 * `create_project()` makes a project folder, its stores and an empty registry, and opens it. `open_project()` stops on a folder that does not exist and takes `ondisk = ` as the project's default.
 
-* A scenario keeps its tables in memory or on disk, and the mode stays with it. On disk, interpolation and every later stage record the scenario, so its folder loads after any of them; a later stage updates only its own run and reads no parameter table. `to_disk()` and `to_memory()` move a scenario between the two.
+* A scenario keeps its tables in memory or on disk and the mode stays with it: an on-disk scenario is recorded at every stage, so its folder loads after any of them, and a later stage reads no parameter table. `to_disk()` / `to_memory()` switch.
 
 * `interpolate_model(ondisk = )` defaults to the `ondisk` option. `"auto"` puts a scenario on disk when it is expected to take more memory than `options(energyRt.ondisk_ram = )` allows: a share of the available RAM, or gigabytes above 1.
 
 * `interpolate_model(overwrite = TRUE)` names the runs it removes with an on-disk scenario, and refuses a sealed one.
 
-* Every stage opens and closes with one line at `verbose = 1`, giving the path, the mode, the size and the elapsed time, and is silent at `verbose = 0`. A numeric `verbose` is honoured by `open_project()`, `seal_*()` and `mark_delete()`, and `solve_model(verbose = )` reaches the interpolation it runs.
+* Every stage opens and closes with one line at `verbose = 1` and is silent at `verbose = 0`. A numeric `verbose` is honoured by `open_project()`, `seal_*()` and `mark_delete()`, and reaches the interpolation `solve_model()` runs.
 
 * Parameter interpolation, the mapping builds, the writers and the solution read report progress, at `verbose = 1` and above and with `show_progress_bar()` on.
 
@@ -49,17 +53,17 @@ continue. Upgrading from 0.50 is not a drop-in: see *Breaking changes*.
 
 * `recast_object(as = "split")` inverts the cluster relabel, each cluster going back to the member it was, and `as = "objects"` mints one object per former member. A derived cluster is refused rather than divided.
 
-* **The matrix backends solve in a process of their own.** The write phase leaves `solve.yml` and a `solve.R` driver beside `model.mps`, so `solve_scenario(wait = FALSE)` returns once the matrix is written and the solve no longer sits on the build's heap. `mm_run(dir)` is that driver as a function, and solves a staged model by hand; mmcloud keeps the in-process route.
+* **The matrix backends solve in a process of their own.** The write leaves a `solve.R` driver beside `model.mps`, so `wait = FALSE` returns once the matrix is written; `mm_run(dir)` is that driver as a function. mmcloud stays in-process.
 
 * **A NEOS solve detaches too.** `solve_scenario(wait = FALSE)` returns once the job is launched, and a driver beside the model collects the result; `invisible = TRUE` keeps it quiet.
 
-* `force = TRUE` claims a run whose `running` record this session cannot verify -- a detached solve, a record from another machine -- with a warning, and refuses one whose process is alive. A detached matrix solve claims its record with its own pid, so a killed child no longer needs `clear_run()`.
+* `force = TRUE` claims a run whose `running` record this session cannot verify -- a detached solve, or one from another machine -- with a warning, and refuses one whose process is alive. A detached matrix solve claims its record with its own pid.
 
 * HiGHS writes its progress to `solver.log` beside the matrix; the `highs` package does not surface the solver's console output.
 
 * A matrix solve that returns a verdict rather than a solution -- infeasible, unbounded -- reports it instead of failing in the decoder.
 
-* **`autoplot()` on a `model` or `repository` draws its declared objects together.** `class =`, `comm =` and `by =` choose the objects and the series key: given data as points, its interpolation as lines, faceted by parameter family. `type = "windows"` remains the default.
+* **`autoplot()` on a `model` or `repository` draws its declared objects together.** `class =`, `comm =` and `by =` choose the objects and the series key; declared data as points, its interpolation as lines. `type = "windows"` remains the default.
 
 * `getData()` gains `class =` on the object, `model` and `repository` methods: the classes to keep, or all-negative to drop them (`"-trade"`). An unknown class is refused.
 
@@ -67,43 +71,48 @@ continue. Upgrading from 0.50 is not a drop-in: see *Breaking changes*.
 
 * `merge = TRUE` keeps `cluster` and `vintage` as index columns.
 
-* The variant provenance columns (`class`, `base`, `vintage`, `cluster`) are dropped when no row returned is a variant, so a query about an import no longer carries four all-`NA` columns. They stay as soon as one row matches, where the `NA`s say which processes are not variants.
+* The variant provenance columns (`class`, `base`, `vintage`, `cluster`) are dropped when no row returned is a variant, so a query about an import no longer carries four all-`NA` columns; they stay as soon as one row matches.
 
 * `apply_to_scenario_data()` accepts a `model` or `repository`, so the `get_process_*()` accessors work on declarations.
 
 * `get_process_comm(return_list = FALSE)` returns the two-column frame it documents.
 
-* **Three numbers describe a timeslice of a calendar: `share`, `width` and `weight`.** `share` is the length of one unit of the timeslice's timeframe as a fraction of the year (one hour for a timeslice counted in hours, the timeslice's own length for a month, a season, a day); `width`, a new column of `@timetable`, is the length of the timeslice in those units (1 by default, any value above zero); `weight` is how many times it repeats in the year, also the multiplicity of a sample. The hours a timeslice stands for are `share` x `width` x `weight` x 8760, and the model takes `share` x `width` as the length of a timeslice (`pTimesliceShare`). A model on a calendar whose widths are all 1 is unchanged.
+* **Three numbers describe a timeslice: `share`, `width` and `weight`.** `share` is one unit of its timeframe as a fraction of the year, `width` (new in `@timetable`) its length in those units, `weight` its repetitions. Widths of 1 change nothing.
+* The length of a timeslice in the model (`pTimesliceShare`) is `share` x `width`, and the hours it stands for are that times `weight` times 8760.
 
-* Calendars gain the slot `@units` and `newCalendar(units = )`: the length of one unit of a timeframe in hours, e.g. `list(HOUR = 1)`. A timeframe that is listed is counted in those units (the share of each of its timeslices is the unit); one that is not listed is its own unit. A month is `share = 744/8760, width = 1`, or `share = 1/8760, width = 744` with `units = list(MONTH = 1)`, and both write the same model.
+* Calendars gain `@units` and `newCalendar(units = )`: the length of one unit of a timeframe in hours, e.g. `list(HOUR = 1)`. A listed timeframe is counted in those units; one that is not listed is its own unit.
 
-* A timeslice of zero `weight` is left out: a model interpolated on a calendar with such timeslices is built on the sample that keeps the others, as `sample_calendar()` gives it, with the gaps located from the calendar's own rows. Data declared on the timeslices left out is accepted and ignored.
+* A timeslice of zero `weight` is left out: the model is built on the sample that keeps the others, with the gaps located from the calendar's own rows. Data declared on the timeslices left out is accepted and ignored.
 
-* `storage@cycle` names the timeframe within which the level of a storage closes on itself: `"ANNUAL"` (default), any timeframe above the storage's own, or the shorthands `"year"` and `"timeframe"` (the parent timeframe). `interpolate_model(storage_cycle = )` takes a timeframe name too.
+* `storage@cycle` names the timeframe within which a storage's level closes on itself: `"ANNUAL"` (default), any timeframe above the storage's own, or the shorthands `"year"` and `"timeframe"`. `interpolate_model(storage_cycle = )` takes a name too.
 
 * `load_scenario()` gains `model =`: opens a saved scenario with the given model (an object, or a name in the model store) in place of the recorded one, without changing anything on disk.
 
-* `relink_scenario()` rewrites the model reference of a saved scenario -- manifest, scenario file, dependents and registry row -- without loading its data. Differences between the scenario and the new model are listed in a warning, or an error with `strict = TRUE`; `dry_run = TRUE` writes nothing.
+* `relink_scenario()` rewrites the model reference of a saved scenario -- manifest, scenario file, dependents and registry row -- without loading its data. Differences warn, or error with `strict = TRUE`; `dry_run = TRUE` writes nothing.
 
 * `check_scenario_models()` reports, from the manifests alone, whether the model each saved scenario references is still in the store: `ok`, `moved`, `name_only`, `missing` or `embedded`.
 
-* **`getData()` weights results by timeslice and by period length.** `apply_weights = TRUE` multiplies `value` by `pTimesliceWeight(year, timeslice)` -- how many times a slice occurs in its year, `1` on a full calendar, `1/year_fraction` on a sampled one, and `1` at the top (`ANNUAL`) slice always -- so a sampled scenario's per-slice results annualise, and applying the weights after `timeframe = "lowest"` multiplies by 1 instead of annualising twice. `apply_period_length = TRUE` multiplies by `pPeriodLen(year)`, the years a milestone stands for. `add_weights` / `add_period_length` attach the factor as a column (`weight`, `period_length`); `"auto"`, the default, attaches it when it was applied, so no existing result changes shape.
+* **`getData()` can weight results by timeslice and by period length.** `apply_weights = TRUE` multiplies by `pTimesliceWeight`, so a sampled scenario's per-slice results annualise; `apply_period_length = TRUE` multiplies by `pPeriodLen(year)`.
+* `add_weights` / `add_period_length` attach the factor as a column (`weight`, `period_length`); `"auto"`, the default, attaches it when it was applied, so no existing result changes shape.
 
   What is multiplied is decided by the declared catalogue, not by the column being there: only a result declared `sum` on the time axis is weighted, and only a flow-like role is spread over a period. A level is a snapshot, a capacity is a stock and an input parameter is a rate, so none of them is scaled -- and whatever was left alone is named in a warning. The four arguments were accepted and silently ignored before.
 
-* **The objective can be weighted by milestone year and by region.** `setObjectiveWeights(mod, years = , regions = )` writes the two halves -- `horizon@intervals$weight` per milestone and `config@objweight` per `(region, year)` -- and they multiply into `pObjWeight[region, year]`, one more factor in `eqObjective` beside `pPeriodLen` and `pDiscountFactor`. The year half is for uneven time resolution: a milestone solved on a sample of the calendar still carries full-year cost at full period weight, so several cheaply resolved interim years can dominate the sum. The region half is for a study that does not value every region's costs equally -- income level, purchasing power, or a region modelled only as context.
+* **The objective can be weighted by milestone year and by region.** `setObjectiveWeights(mod, years = , regions = )` writes `horizon@intervals$weight` and `config@objweight`, which multiply into `pObjWeight[region, year]` in `eqObjective`.
+* The year weight is for uneven time resolution, where a cheaply resolved interim year still carries full-year cost at full period weight; the region weight is for a study that does not value every region's costs equally.
 
   The weight scales the whole cost cell, capital and fuel and penalties alike, so no trade-off inside a cell changes and only its share of the cross-cell investment decision moves; a uniform weight rescales the objective exactly. Weights are strictly positive and are not interpolated -- a cell no declaration names counts in full, and an undeclared model writes no rows at all, so it is unchanged. A cost declared at a coarse region inherits one weight its children agree on and is refused where they differ, as the discount factor already is.
 
-* `objective_weights(scen)` reports the solved objective beside the same sum recomputed WITHOUT the weights -- the net present value of the plan as costed -- plus the weight of every cell. No second solve: `vTotalCost` is exported per cell. `verify_solution()`'s objective identity now carries the weight.
+* `objective_weights(scen)` reports the solved objective beside the same sum recomputed without the weights, plus the weight of every cell -- no second solve. `verify_solution()`'s objective identity now carries the weight.
 
-* **The store lifecycle verbs take a folder path.** `seal_*()`, `unseal_*()` and `list_dependents()` now accept a stored entry's directory as well as its registered name or the object itself: the three forms `load_scenario()` takes. That reaches an entry outside the project's store, and a scenario whose name two folders answer to, which no `refresh_registry()` can disambiguate. The entry's name is read from its manifest, so the registry row stays keyed on the name and never on the path. A layout-2 scenario folder, which keeps no `scenario.yml` to hold the flag, now says so instead of reporting the scenario missing from its store.
+* **The store lifecycle verbs take a folder path.** `seal_*()`, `unseal_*()` and `list_dependents()` accept a stored entry's directory as well as its registered name or the object itself, reaching an entry outside the project's store.
+* The entry's name is read from its manifest, so a registry row stays keyed on the name and never on the path; a layout-2 folder, which keeps no `scenario.yml`, now says so instead of reporting the scenario missing.
 
-* `interpolate_model(storage_cycle = )` overrides every storage's own `@cycle` for one build: `"year"` closes every cycle over the year, `"timeframe"` closes it at each parent timeframe boundary, `NULL` (default) honours the objects. The model is not changed; the override is recorded in `scen@misc$storage`.
+* `interpolate_model(storage_cycle = )` overrides every storage's own `@cycle` for one build: `"year"`, `"timeframe"`, or `NULL` (default) to honour the objects. The model is not changed and the override is recorded in `scen@misc$storage`.
 
-* Storage level targets: `storage@target` sets soft floors on the level (`stg.af.target`, a share of storing capacity), each with a price per unit short (`stg.af.cost`). Tiers stack, so a deeper tier with its own price makes draining dearer the further it goes. Reported as `vStorageShort` / `vStorageShortCost`. `varom$stg.varom` may now be negative, a reward for holding a charged store.
+* Storage level targets: `storage@target` sets soft floors on the level (`stg.af.target`), each priced per unit short (`stg.af.cost`), and tiers stack. Reported as `vStorageShort` / `vStorageShortCost`; `stg.varom` may now be negative.
 
-* Storage columns of the storing part take the `stg.` prefix, and the per-part efficiencies and variable costs are dotted: `af.*` -> `stg.af.*`, `weather` `waf.*` -> `stg.waf.*`, `seff` `stgeff`/`inpeff`/`outeff` -> `stg.eff`/`inp.eff`/`out.eff`, `varom` `stgcost`/`inpcost`/`outcost` -> `stg.varom`/`inp.varom`/`out.varom`. The old names are accepted with a deprecation warning; saved storages and process specs are renamed on load.
+* Storage columns of the storing part take the `stg.` prefix and the per-part efficiencies and costs are dotted: `af.*` -> `stg.af.*`, `stgeff`/`inpeff`/`outeff` -> `stg.eff`/`inp.eff`/`out.eff`, `stgcost` -> `stg.varom`, and so on.
+* The old storage column names are accepted with a deprecation warning, and saved storages and process specs are renamed on load.
 
 * `fold` may now include the timeslice axis while a milestone carries its own
   calendar; the combination was refused before. Folding happens while the data
@@ -530,7 +539,7 @@ continue. Upgrading from 0.50 is not a drop-in: see *Breaking changes*.
 * `solve_scenario()` resumes a scenario already written to a run, solving the files on disk instead of writing them again. A fingerprint in `run.yml` guards it: a changed model, or a run written before fingerprints existed, is rewritten.
 * The write stage records its run with `status: "written"`, so a written-but-unsolved directory is addressable by label and `scenario_run_info()` no longer errors on it.
 * `write_model(run = "<label>")` writes into that run. The label was silently dropped and the run named after the solver instead.
-* A write that is refused leaves nothing behind: the run directory is claimed before the solver files are written, not after. Sealed outputs, and a run another session is still solving, both refused with the files already on disk -- and the second had overwritten that run's model on its way to protecting it.
+* A write that is refused leaves nothing behind: the run directory is claimed before the solver files are written, not after. Sealed outputs, and a run another session is still solving, were both refused with the files already on disk.
 * `read_solution()` gained `dir =` (a solve that ran outside R), `wait =` (block until the solver's output is complete) and `save =`. Reading an external directory and keeping the result is now one call.
 * `write()` writes a scenario's model, the short form of `write_model()`, beside the existing `interpolate()`, `solve()` and `read()`. `base::write()` is unaffected.
 * Solve drivers: `solve_recursive()`, `solve_by_sample()`, `solve_by_region()`
@@ -589,7 +598,8 @@ continue. Upgrading from 0.50 is not a drop-in: see *Breaking changes*.
 
 ### Results and project management
 
-* Stored tables carry their SET columns as Arrow dictionaries: integer codes plus one copy of each label, with the declared set as the levels so the codes agree across tables. Measured on a full-hourly 12-region model (9 largest tables, 22.8M rows): 21.5 MB against 200.5 MB, read 0.37 s against 2.79 s, and a merge of two 3.68M-row mappings 0.45 s against 0.69 s. On by default (`set_storage_dictionary(FALSE)` to turn it off), and only at the file boundary -- `obj2mem()` decodes, so nothing in memory holds a factor and the content hashes are unchanged.
+* Stored tables carry their SET columns as Arrow dictionaries -- integer codes plus one copy of each label, with the declared set as the levels -- so the files are much smaller and faster to read. `set_storage_dictionary(FALSE)` turns it off.
+* The encoding is only at the file boundary: `obj2mem()` decodes, so nothing in memory holds a factor and the content hashes are unchanged.
 * `en_characters_to_factors()` / `en_factors_to_characters()` convert a table's set columns to and from dictionaries, for code that reads a store directly rather than through `getData()`.
 * `getData(stringsAsFactors = TRUE, process = TRUE)` gives the `process` column one level set covering every process of the problem, so results about different classes stack and join.
 
@@ -755,7 +765,7 @@ continue. Upgrading from 0.50 is not a drop-in: see *Breaking changes*.
 
 * `open_project()` returns `project_root` and `ondisk` with the paths it replaced.
 
-* **The base-year capacity pin is a constraint, not a bound.** `base_year_capacity = "fixed"` wrote `ncap.up = 0` into the capacity tables, and that bound carries forward, so a pin meant for the observed years banned investment in every later year as well. It is now one constraint over the observed years, and nothing is written to the capacity tables.
+* **The base-year capacity pin is a constraint, not a bound.** `base_year_capacity = "fixed"` wrote `ncap.up = 0` into the capacity tables, which carries forward, so a pin meant for the observed years banned investment in every later year.
 
 * A forced build in an observed year (`ncap.lo` / `ncap.fx`) is kept and the pin steps aside for it, per variant; it was deleted before.
 
@@ -763,33 +773,41 @@ continue. Upgrading from 0.50 is not a drop-in: see *Breaking changes*.
 
 * `getData(class = )` on a `model` or `repository` selects objects. It reached the row filter before, which skips a column it cannot find, so it selected nothing and the call looked like it had worked.
 
-* **Ramp times are hours.** `rampup` and `rampdown` of `technology@af` were a fraction of the year and are now declared in hours: the time a technology needs to go from zero to full output, and back. Existing values must be multiplied by 8760 to keep their meaning.
+* **Ramp times are hours.** `rampup` and `rampdown` of `technology@af` were a fraction of the year and are now the hours a technology needs to go from zero to full output. Existing values must be multiplied by 8760.
 
-* **The share of an `HOUR` timeslice is one hour of the year in every calendar.** A timeframe named `HOUR` holds timeslices with a share of 1/8760 each, and `newCalendar()` and `make_timetable()` refuse one with a longer share; a block of hours is an `HOUR` timeslice several hours wide (one-hour share, hours in `width`, days in `weight`); the former warning about a representative `share` is gone. The averaged calendars `s4_h24`, `m12_h24`, `wd7_h24` and `w52_h24` hold the hours of an average day as single hours with the days they stand for in `weight`, as they did, and record no source. The timeframe `HOURTYPE` of `s4_hp3` is `HOUR`: each block has the share of one hour, its hours in a day in `width` and the days of the season in `weight`, in the order `DAY`, `PEAK`, `NIGHT`; objects on it are declared at `timeframe = "HOUR"`, and per-timeslice data on it is that of one block of one day, so models on it give other numbers than before.
+* **The share of an `HOUR` timeslice is one hour of the year in every calendar.** `newCalendar()` and `make_timetable()` refuse one with a longer share; a block of hours is an `HOUR` timeslice several hours wide.
+* The averaged calendars `s4_h24`, `m12_h24`, `wd7_h24` and `w52_h24` hold the hours of an average day as single hours with the days they stand for in `weight`, as they did, and record no source.
+* The timeframe `HOURTYPE` of `s4_hp3` is now `HOUR`: each block has the share of one hour, its hours in a day in `width` and the season's days in `weight`, so models on it give other numbers than before.
 
 * The blocks of `s4_hp3` changed: hour 21 moved from `DAY` to `NIGHT`, so `DAY` is h06 to h16 (11 hours), `PEAK` h17 to h20 (4) and `NIGHT` h21 to h05 (9). Stored calendars are not converted.
 
-* **`storage@fullYear` is `storage@cycle`.** The logical slot is replaced by the name of a timeframe: `TRUE` is `"ANNUAL"`, `FALSE` is `"timeframe"`. `newStorage(fullYear = )` still works, with a message; saved storages are upgraded when their model is interpolated.
+* **`storage@fullYear` is `storage@cycle`.** The logical is replaced by a timeframe name: `TRUE` is `"ANNUAL"`, `FALSE` is `"timeframe"`. `newStorage(fullYear = )` still works, with a message; saved storages are upgraded on interpolation.
 
-* A sampled calendar records its source in `misc$sample_of`: the `name` and `id` of the source, and the source `calendar` itself only when it is not one of the shipped calendars (a calendar built by hand, or a shipped one changed in a way that affects results); it held the source's two successor tables. The shipped samples `m12_subset_q1`, `d365_h24_1dps`, `d365_h24_1dpm` and `m12_d365_h24_1dpm` now carry one, so a storage level on them is no longer carried between sampled days that are not adjacent: each day closes onto its own first hour, and results with storage on these calendars can move. `bridge_storage_gaps = TRUE` restores the chain. A sample that records the two tables keeps working. A calendar that records no source and has no timeslice of zero weight has no gaps, whatever its weights: its own successor relations stand, and the warning that the gaps cannot be located is no longer raised for it.
+* A sampled calendar records its source in `misc$sample_of`, keeping the source calendar itself only when it is not one of the shipped ones. A sample that records the source's two successor tables keeps working.
+* The shipped samples `m12_subset_q1`, `d365_h24_1dps`, `d365_h24_1dpm` and `m12_d365_h24_1dpm` now carry a source, so a storage level is no longer carried between sampled days that are not adjacent and results with storage can move.
+* A calendar that records no source and has no timeslice of zero weight has no gaps, whatever its weights, and no longer warns that its gaps cannot be located.
 
-* `upgrade_model_calendar()` adds the `width` column and the `units` slot to calendars saved without them. A finest timeframe `HOURTYPE` whose timeslices are counted in hours (one-hour share, the length in `width`) is renamed `HOUR`; one whose timeslices carry their own length as the share keeps its name. A calendar that holds the hours of an average day as blocks under a timeframe `DAYHOUR` (written by a development version) is converted to single hours with the days in `weight`, with a message: a model built on it has to be rebuilt. The conversion is applied where calendars enter the package, except to the calendar of an interpolated scenario.
+* `upgrade_model_calendar()` adds the `width` column and the `units` slot to calendars saved without them, and renames a finest timeframe `HOURTYPE` whose timeslices are counted in hours to `HOUR`.
+* A calendar holding an average day as blocks under a timeframe `DAYHOUR`, written by a development version, is converted to single hours with the days in `weight`, with a message: a model built on it has to be rebuilt.
 
-* **`topia` runs on `d365_h24` and its sample `d365_h24_1dps`.** `topia$modules$calendars$s4_h24` is replaced by `d365_h24_1dps`, and `topia$weather` / `topia$demand` carry a `d365_h24_1dps` table in place of the `s4_h24` one: the measured hourly series on the sample's timeslices, with the wind grades and solar mountings. The `simulated` dataset is no longer shipped; `topia_simulate()` generates it for any calendar. `topia_profiles(calendar = )` accepts `"d365_h24_1dps"` (the default) and `"d365_h24"`, and `topia_simulate()` defaults to `"d365_h24_1dps"`.
+* **`topia` runs on `d365_h24` and its sample `d365_h24_1dps`.** `s4_h24` is replaced by `d365_h24_1dps` throughout, and `topia$weather` / `topia$demand` carry the measured hourly series on that sample's timeslices.
+* The `simulated` dataset is no longer shipped: `topia_simulate()` generates it for any calendar, and `topia_profiles(calendar = )` accepts `"d365_h24_1dps"` (the default) and `"d365_h24"`.
 
-* **A calendar's timetable holds timeslice names.** Each timeframe column of `calendar@timetable` now holds the name of the row's timeslice at that timeframe, the names in `@timeframes` (`MONTH = "m01"`, `HOUR = "m01_h00"`), and the `timeslice` column is gone: the finest timeframe column names the rows. Code that read `cal@timetable$timeslice` reads the finest column, `cal@timetable[[cal@default_timeframe]]`, or `cal@timeframes`. `make_timetable()` returns this layout. `newCalendar()` still accepts a table of labels per timeframe (`HOUR = "h00"`), with or without a `timeslice` column, and converts it.
+* **A calendar's timetable holds timeslice names.** Each timeframe column of `calendar@timetable` holds the name of the row's timeslice at that timeframe (`MONTH = "m01"`, `HOUR = "m01_h00"`), and the `timeslice` column is gone.
+* Code that read `cal@timetable$timeslice` reads the finest column, `cal@timetable[[cal@default_timeframe]]`. `newCalendar()` still accepts a table of per-timeframe labels, with or without a `timeslice` column, and converts it.
 
 * `calendar@timeslices_in_frame` counts the timeslices of each timeframe and equals `lengths(cal@timeframes)`: 288 hours for `m12_h24`, where it gave 24. Reports show the same counts.
 
-* `calendar` gains a `tokens` slot, the `timescales` token of each timeframe (`list(MONTH = "m12", HOUR = "h24")`), read off the labels when the calendar is built; `newCalendar(tokens = )` sets it, and a sample takes the tokens of its source. A timeframe whose labels belong to no token has no entry.
+* `calendar` gains a `tokens` slot, the `timescales` token of each timeframe (`list(MONTH = "m12", HOUR = "h24")`), read off the labels when the calendar is built; `newCalendar(tokens = )` sets it and a sample takes its source's.
 
-* `upgrade_model_calendar()` brings a calendar saved by an earlier version, or the calendars of a model or scenario, to the current form; timeslice names, shares and every model set stay as they were. Saved calendars are upgraded when read (`load_model()`, `load_scenario()`) and where a calendar is passed in (`newModel()`, `setCalendar()`, `interpolate_model()`, sampling, plots). The content hash of an upgraded model differs from the one recorded when it was saved.
+* `upgrade_model_calendar()` brings a calendar saved by an earlier version, or the calendars of a model or scenario, to the current form; timeslice names, shares and every model set stay as they were.
+* Saved calendars are upgraded where they are read or passed in (`load_model()`, `load_scenario()`, `newModel()`, `setCalendar()`, `interpolate_model()`, sampling, plots), so an upgraded model's content hash differs from the recorded one.
 
 * `calendar_samples(by = )` chooses what a member of `level` is: `"label"` (default, as before) draws the labels of the level wherever they occur, `"timeslice"` the timeslices of the level.
 
 * The shipped `calendars` are in the current form.
 
-* **`solve_recursive(on_error = "return")` is now `"continue"`**, the spelling `solve_by_sample()` and `solve_by_region()` already use: the choice is whether a failed unit raises, and the drivers differ only in how far they can carry on. The old value warns once and still works.
+* **`solve_recursive(on_error = "return")` is now `"continue"`**, the spelling `solve_by_sample()` and `solve_by_region()` already use. The old value warns once and still works.
 
 * **Solver-run arguments renamed.** `tmp.dir` is `solver.dir` and `tmp.del` is `transient`, each warning once and forwarding; `tmp.path` and `tmp.name` are gone -- pass the whole directory as `solver.dir`.
 
@@ -797,13 +815,13 @@ continue. Upgrading from 0.50 is not a drop-in: see *Breaking changes*.
 
 * `solve_scenario()` and `solve_model()` declare `invisible =` rather than taking it through `...`.
 
-* **`solve_base_year()` is deprecated**: `interpolate_model(horizon_segment = "base_year")` then `solve_scenario()`. `horizon_segment` is `"full"`, `"base_year"` or `"projection"`; left unset it is inferred from `base_year_scenario`, as before. Each stage returns a scenario rather than a four-field list.
+* **`solve_base_year()` is deprecated**: use `interpolate_model(horizon_segment = "base_year")` then `solve_scenario()`, which returns a scenario rather than a four-field list. `horizon_segment` is inferred from `base_year_scenario` when unset.
 
 * **Base-year retirement follows `base_year_capacity`.** `solve_base_year(optimize_retirement = TRUE)` warns; pass `base_year_capacity = "free"` to leave the base year open.
 
 * **`write_script()` is now `write_model()`**, after the stage it performs and the `.write_model_*()` backends it dispatches to. The old name warns once and forwards; `write_sc()` is removed.
 
-* **A completed solve closes its run record even when `wait = FALSE`.** The `mm`, `mmcloud` and `neos` backends solve in the R session and ignore `wait`, so their records read `running` for a finished solve. A genuinely detached run is still left `running` for its own process to close.
+* **A completed solve closes its run record even when `wait = FALSE`.** The `mm`, `mmcloud` and `neos` backends solve in the R session and ignore `wait`, so their records read `running` for a finished solve.
 
 * **`import_solution()` is deprecated**: `read_solution(object, run = , save = TRUE)`, which reads an external directory too (`dir = `).
 
@@ -815,11 +833,16 @@ continue. Upgrading from 0.50 is not a drop-in: see *Breaking changes*.
 
 * **Writing into a scenario whose outputs are sealed is refused.** A write adds a run, so an outputs seal stops it; an inputs-only seal still allows it.
 
-* **`levcost()`'s `supply` cost component is now `input`, and a process that consumes anything always reports one.** The old name claimed to know the commodity was a fuel. A free input used to be omitted rather than reported at zero -- `cost = 0` equals `pSupCost`'s default, so the row is pruned and no `vSupCost` cell remains to read back -- which made `levcost()` on a bare technology look like a complete cost. It is now a zero in the breakdown and in `cost_yearly`.
+* **`levcost()`'s `supply` cost component is now `input`**, and a process that consumes anything always reports one -- the old name claimed to know the commodity was a fuel.
+* A free input is reported as a zero in the breakdown and in `cost_yearly` instead of being omitted, which used to make `levcost()` on a bare technology look like a complete cost.
 
-* **A storage's charger and discharger exist wherever the object declares an `inp.` / `out.` column on them.** Read from the object, not from the pruned parameters, so `inp.invcost = 0` and `inp.cap.up = Inf` count and `sparse =` no longer decides which parts a model has. `inp2out`, `inp2stg` and `duration` declare both of their ends; `comm`, `unit` and `cap2act` declare nothing. A part declared by a zero or an `Inf` gains a real capacity variable, so an `af` bound on it starts binding. An `af`, a link or an aux coupling alone no longer errors, and `validate_scenario_parameters()` reports a part nothing sizes as `unsized_part`.
+* **A storage's charger and discharger exist wherever the object declares an `inp.` / `out.` column.** Read from the object, not the pruned parameters, so `inp.invcost = 0` and `inp.cap.up = Inf` count and `sparse =` no longer decides its parts.
+* `inp2out`, `inp2stg` and `duration` declare both of their ends; `comm`, `unit` and `cap2act` declare nothing. A part declared by a zero or an `Inf` gains a real capacity variable, so an `af` bound on it starts binding.
+* An `af`, a link or an aux coupling alone no longer errors: `validate_scenario_parameters()` reports a part nothing sizes as `unsized_part`.
 
-* **A storage level no longer crosses a gap left by a sampled calendar.** A sample keeps blocks of the year and drops the rest, so its successor relation chained blocks months apart as if they were adjacent, moving a season's energy through one block's worth of level capacity. Each contiguous block now closes onto its own first timeslice. A full calendar has no gaps and is unaffected; a sampled year's results can move, and only upward -- the feasible set shrinks. `interpolate_model(bridge_storage_gaps = TRUE)`, or `options(energyRt.bridge_storage_gaps = TRUE)`, restores the old chain. Ramping still bridges gaps: a ramp limit across one is restrictive rather than permissive. Gaps are located from the calendar a sample records as its source, so a calendar sampled by hand warns instead of guessing.
+* **A storage level no longer crosses a gap left by a sampled calendar.** A sample drops part of the year, so its successor relation chained blocks months apart; each contiguous block now closes onto its own first timeslice.
+* A full calendar has no gaps and is unaffected; a sampled year's results can move, and only upward. `interpolate_model(bridge_storage_gaps = TRUE)`, or the option of the same name, restores the old chain.
+* Ramping still bridges gaps, a ramp limit across one being restrictive rather than permissive, and gaps are located from the calendar a sample records as its source -- so a hand-made sample warns instead of guessing.
 
 * `setCalendar()`'s first argument after the object is now `calendar`, which
   takes a calendar object. Passing `newCalendar()`'s arguments by name
@@ -832,9 +855,10 @@ continue. Upgrading from 0.50 is not a drop-in: see *Breaking changes*.
   reported. A pair with no conversion at all -- `bnEUR` is not a unit -- is
   still refused, at construction.
 
-* The figure functions that return a ggplot object are named `gg_*`: `gg_map()`, `gg_heatmap()`, `gg_trade_map()`, `gg_trade_network()`, `gg_share_frontier()`. The `plot_*` names forward with a one-time warning and go before 1.0. `plot_geoscale()` is deprecated without a successor here: call `geoscales::gg_geoscale()` on `getGeoscale(object)`.
+* The figure functions that return a ggplot object are named `gg_*`: `gg_map()`, `gg_heatmap()`, `gg_trade_map()`, `gg_trade_network()`, `gg_share_frontier()`. The `plot_*` names forward with a one-time warning and go before 1.0.
+* `plot_geoscale()` is deprecated without a successor here: call `geoscales::gg_geoscale()` on `getGeoscale(object)`.
 * `plot()` on every energyRt class now draws the figure and returns it invisibly, like base `plot()`; `autoplot()` returns the ggplot to modify.
-* `autoplot()` on a calendar is drawn by `timescales::gg_calendar()`. `labels` takes `"name"`, `"timeslice"` or `"none"` (`label_by` is gone), the text colour is automatic (`label_color` is gone) and `show_leafs` is gone: subset the calendar first. `reference` stays.
+* `autoplot()` on a calendar is drawn by `timescales::gg_calendar()`. `labels` takes `"name"`, `"timeslice"` or `"none"` (`label_by`, `label_color` and `show_leafs` are gone -- subset the calendar first); `reference` stays.
 
 * The `s4_h24_subset_2seasons` and `m12_h24_subset_4months` calendars are
   removed: both sampled an already-representative design, so their weight was
@@ -992,13 +1016,20 @@ continue. Upgrading from 0.50 is not a drop-in: see *Breaking changes*.
 
 ## Bug fixes
 
+* A set column read from a scenario's on-disk store is character, as it is in memory. The dictionary encoding leaked past the file boundary through `get_data_slot()`, so the same table differed between the two storage modes by class alone.
+
+* `getData(timeframe = )` on a single milestone year that has a calendar of its own rolls up with that year's weights; it took the model calendar's and understated the total by the year's fraction.
+
+* The scenario report's dispatch day is taken from the timeslices of the year it draws; it came back empty when the last milestone's calendar lacked the first day of the model calendar.
+
 * `getObjects(class = )` and `getNames(class = )` take a vector of classes. A vector reached a comparison that recycles against the object list, so the call returned an arbitrary subset and said nothing.
 
 * A visible solver opens one console window on Windows, not two. `system()` already runs its argument through `cmd.exe`, so the `cmd /k` prefix added a second shell that outlived the solve.
 
-* A zero right-hand side reaches the solver as `0`. A constraint's own parameters now interpolate with every row explicit, so `newConstraint(replace_zerros = )` is no longer needed and is deprecated: it substituted `1e-20` for each zero *and* for a zero `defVal`, which became the written parameter's default, so every row of the constraint read `1e-20` rather than `0`. An all-zero `rhs` table also used to stop the build with "argument is of length zero"; it interpolates.
+* A zero right-hand side reaches the solver as `0`: a constraint's own parameters now interpolate with every row explicit, so `newConstraint(replace_zerros = )` is no longer needed and is deprecated.
+* It had substituted `1e-20` for each zero and for a zero `defVal`, which became the written parameter's default, so every row of the constraint read `1e-20`. An all-zero `rhs` table also used to stop the build; it interpolates.
 
-* A value too small to be meant is reported. `validate_scenario_parameters()` gains a `tiny_value` advisory on every interpolation, and `audit_coefficients()` reads the right-hand side it skipped by design -- which is why a `1e-20` rhs was invisible to it.
+* A value too small to be meant is reported: `validate_scenario_parameters()` gains a `tiny_value` advisory, and `audit_coefficients()` reads the right-hand side it skipped by design -- which is why a `1e-20` rhs was invisible to it.
 
 * A GMPL table carrying an `NA` paired its values with the wrong tuples; the write is refused naming the parameter.
 
@@ -1006,7 +1037,8 @@ continue. Upgrading from 0.50 is not a drop-in: see *Breaking changes*.
 
 * `round(scenario)` / `round_scenario(digits, tol)` and `write_model(round = )` strip values below a tolerance to exactly zero and optionally round the rest, for a scenario already built.
 
-* The JuMP backend narrates its build: a task block naming the project, scenario, run, solver and log files, a progress bar for the parameters, variables and constraints, the solver's own log, and a closing summary of per-phase time, peak memory and the slowest declarations. It used to print one unconditional line per parameter and equation and nothing else, so a minutes-long build looked like a hung process. Needs `ProgressMeter` (`en_install_julia_pkgs()`).
+* The JuMP backend narrates its build: a task block naming the project, scenario, run, solver and log files, a progress bar for the parameters, variables and constraints, the solver's own log, and a closing summary.
+* It used to print one unconditional line per parameter and equation and nothing else, so a long build looked like a hung process. Needs `ProgressMeter` (`en_install_julia_pkgs()`).
 
 * A run directory is reported as project / scenario / run on three lines instead of one absolute path that wraps, and the record and log file names are named with it.
 
@@ -1028,27 +1060,29 @@ continue. Upgrading from 0.50 is not a drop-in: see *Breaking changes*.
 
 * `solver_options$neos_gams_gdx_cplex`, `neos_gams_gdx_cplex_barrier` and `neos_gams_gdx_cbc` send the data to NEOS as a compressed GDX instead of inlining it as GAMS text, which is what gets an hourly model under the job-input cap.
 
-* `verbose` is a level on every pipeline verb, and a call's level wins while it runs: `0` silent, `1` one line per stage, `2` per-parameter detail. It used to be a logical that could not reach the gated emitters, so `verbose = FALSE` did not silence them and `verbose = 2` could not raise detail.
+* `verbose` is a level on every pipeline verb, and a call's level wins while it runs: `0` silent, `1` one line per stage, `2` per-parameter detail. As a logical it could not reach the gated emitters, so `verbose = FALSE` did not silence them.
 
-* Write, solve and read narrate like interpolation — a banner and one timed stage line each — and the backends' own narration moved to level 2. A matrix solve printed 359 lines at level 1 and 15 that nothing could silence; it now prints 13, and none at level 0.
+* Write, solve and read narrate like interpolation -- a banner and one timed stage line each -- and the backends' own narration moved to level 2. A matrix solve's loudest block, which nothing could silence, is now gated with the rest.
 
-* A run record never reads `status: solved` with no objective. A known objective is no longer overwritten with `NA` when the solve's own process recorded it, and a run that was optimal while its `vObjective` came back empty is recorded `unknown` — with a warning naming which reading was empty — rather than claiming a solution it cannot show.
+* A run record never reads `status: solved` with no objective: a known objective is no longer overwritten with `NA`, and a run that was optimal while its `vObjective` came back empty is recorded `unknown`, with a warning naming the reason.
 
-* `update()` refuses `period`, on a `horizon` and through a `config`, and names `newHorizon()` / `setHorizon()`. `intervals` is derived from it, and writing one slot at a time left the milestones naming years the new period did not contain. Rebuilding them would drop the `calendar` and `weight` columns `intervals` now carries, so the horizon is replaced whole instead.
+* `update()` refuses `period`, on a `horizon` and through a `config`, and names `newHorizon()` / `setHorizon()`. `intervals` is derived from it, so writing one slot at a time left the milestones naming years the new period did not contain.
 
 * A slot of an unnamed object is checked for conflicting rows instead of stopping. `@name` is `character(0)` there, and the message built from it made the condition `NA`, so `update()` on any unnamed object died before a row was read.
 
-* `update(config, ...)` refuses the calendar slots derived from a timetable (`timetable` itself, `timeslice_share`, `timeframe_rank`, `timeslices_in_frame`, `timeslice_family`, `timeslice_ancestry`, `next_in_timeframe`, `next_in_year`) and names `setCalendar()`. They were accepted only because `update()` forwards every argument into the calendar's slots: setting one wrote it and left the rest describing the previous calendar, with the new timetable then validated against that stale structure.
+* `update(config, ...)` refuses the calendar slots derived from a timetable and names `setCalendar()`: `timetable` itself, `timeslice_share`, `timeframe_rank`, `timeslices_in_frame`, `timeslice_family` and the three relation slots.
+* They were accepted only because `update()` forwards every argument into the calendar's slots, so setting one wrote it and left the rest describing the previous calendar.
 
-* A table handed to a keyed slot is checked for conflicting rows whether it is a data.frame or a data.table. The guard subset its key columns with data.frame indexing, which a data.table reads as a column name in `j`, so `newSupply(supply = <data.table>)` stopped on a data.table error instead of being checked.
+* A table handed to a keyed slot is checked for conflicting rows whether it is a data.frame or a data.table. The guard used data.frame indexing, which a data.table reads as a column name, so `newSupply(supply = <data.table>)` stopped on an error.
 
-* `levcost()` on a container says what it could not price. A process whose input commodity nothing supplies is skipped, and the refusal was a verbose-gated message, so a sweep returned a shorter list with no record of the gap. It now warns once and carries `attr(x, "unpriced")` naming each process, its class and the reason.
+* `levcost()` on a container says what it could not price: a process whose input commodity nothing supplies was skipped behind a verbose-gated message. It now warns once and carries `attr(x, "unpriced")` naming each process and the reason.
 
-* `levcost()` takes the region from every slot that names one, as `by_region` always did. Reading only `@region` and `@capacity` priced a technology whose regions appear in `invcost` alone in a synthetic region where none of its rows matched, and every number came back `NA` -- `by_variant = TRUE` most visibly.
+* `levcost()` takes the region from every slot that names one, as `by_region` always did. Reading only `@region` and `@capacity` priced a technology whose regions appear in `invcost` alone in a region where no row matched, so every number was `NA`.
 
 * A `trade` levelized cost carries the traded commodity's unit, taken from the container. PJ-priced fuel corridors otherwise sat in one table beside GWh-priced ones with nothing to tell them apart.
 
-* A levy on a storage part that does not exist is reported instead of charging nothing. `inp.cap`, `inp.ncap`, `out.cap` and `out.ncap` are summed over the part's own capacity map, so a rate on a storage without that converter multiplied nothing; `validate_scenario_parameters()` now names it as `levy_no_part`, per cell and per levy. Advisory, since a levy selecting every storage legitimately sweeps reservoir-only ones.
+* A levy on a storage part that does not exist is reported instead of charging nothing: `inp.cap`, `out.ncap` and their siblings are summed over the part's own capacity map, so a rate on a storage without that converter multiplied nothing.
+* `validate_scenario_parameters()` names it as `levy_no_part`, per cell and per levy -- an advisory, since a levy selecting every storage legitimately sweeps reservoir-only ones.
 
 * The `setCalendar()` example runs. Its horizon was built from
   `newHorizon(c(2030, 2035, 2040), ...)`, where `period` is a span rather than

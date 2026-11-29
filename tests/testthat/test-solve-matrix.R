@@ -44,17 +44,18 @@ test_that("the Python-interface WSL preset passes the interface and the warm-sta
   expect_identical(a$warm_start, "C:/old/warm_start.pkl")
 })
 
-test_that("a cloud preset carries the transport settings and a compressed solution", {
+# The cloud transport belongs to mmcloud, which owns its own: this route no
+# longer assembles a `$remote` block and no longer gzips the solution. What a
+# cloud preset still decides here is the solver and the place, and the
+# `cloud_*` fields travel on the spec for mmcloud to read.
+test_that("a cloud preset names the remote place and leaves the transport to mmcloud", {
   s <- solver_options$mm_cuopt_cloud
   s$cloud_namespace <- "org"
   s$cloud_flavor <- "h200"
   a <- .mm_solve_args(s, "C:/r", "BY25")
-  expect_identical(a$remote$namespace, "org")
-  expect_identical(a$remote$flavor, "h200")
-  expect_identical(a$remote$provider, "hf_jobs")
-  expect_identical(a$remote$name, "energyrt-BY25")
-  expect_identical(a$remote$handle_file, file.path("C:/r", "cloud_job.yml"))
-  expect_identical(a$sol_file, file.path("C:/r", "model.sol.gz"))
+  expect_identical(a[c("solver", "where")], list(solver = "cuopt", where = "remote"))
+  expect_identical(a$sol_file, file.path("C:/r", "model.sol"))
+  expect_null(a$remote)
   expect_false("time_limit" %in% names(a$control))
 })
 

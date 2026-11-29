@@ -587,11 +587,12 @@ interpolate_model <- function(object, name = NULL, ..., base = NULL,
         geoscales::geoscale_geoframes(scen@settings@geoscale, finest = TRUE))
       .r <- as.character(scen@settings@region)
       scen@settings@region <- .r[.r %in% as.character(.atoms)]
-      # One line, always. `.spatial_sample_mode()` accepts a filtered geoscale
-      # silently, so without this a geoscale covering only some of the declared
-      # regions yields a smaller solve -- a different answer from the full
-      # model's -- with nothing said. The coverage breakdown is detail and
-      # stays behind `verbose`.
+      # One line at level 1. `.spatial_sample_mode()` accepts a filtered
+      # geoscale silently, so without this a geoscale covering only some of the
+      # declared regions yields a smaller solve -- a different answer from the
+      # full model's -- with nothing said. It was once unsilenceable for that
+      # reason; `verbose = 0` now means no output at all, so the line a user
+      # should not miss cannot be the one exception to it.
       .say("spatial sample: sub-territory solve on ",
               length(scen@settings@region), " of ", length(.r), " regions",
               if (isTRUE(verbose)) {

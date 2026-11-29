@@ -169,17 +169,22 @@ test_that("region-NA wildcards survive; declarations are judged vs the model", {
     ondisk = FALSE)))
 })
 
-test_that("a sub-territory solve announces itself even when quiet", {
+test_that("a sub-territory solve announces itself at level 1", {
   # `.spatial_sample_mode()` accepts a filtered geoscale silently, so a
   # geoscale covering only some of the declared regions yields a smaller solve
-  # -- a different answer from the full model's. The one line saying so must
-  # not sit behind `verbose`.
+  # -- a different answer from the full model's, and one line says so.
+  #
+  # That line used to be emitted whatever `verbose` said, on the argument that
+  # it is too important to silence. `verbose = 0` now means no output at all,
+  # so it is an ordinary level-1 line and both halves are pinned here.
   gs12 <- geoscales::filter_geoscale(gs3(), "region", c("R1", "R2"),
                                      drop_empty_geoframes = TRUE)
   expect_message(
-    interpolate_model(mk3(), "smp_quiet", gs12, ondisk = FALSE,
-                      verbose = FALSE),
+    interpolate_model(mk3(), "smp_loud", gs12, ondisk = FALSE),
     "sub-territory solve on 2 of 3 regions")
+  msgs <- capture_messages(
+    interpolate_model(mk3(), "smp_quiet", gs12, ondisk = FALSE, verbose = 0))
+  expect_false(any(grepl("sub-territory solve", msgs)))
 })
 
 # --------------------------------------------------------------------------- #

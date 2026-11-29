@@ -206,17 +206,19 @@ test_that("topia ships one Geoscale per layout, sharing one hierarchy", {
   expect_equal(geoscales::geoscale_geoframes(g0), c("nation", "zone", "province"))
   expect_setequal(geoscales::geoscale_regions(g0, "province"),
                   sprintf("R%02d", 1:12))
-  # four zones of three, in the canonical order
-  expect_equal(geoscales::geoscale_children(g0, "zone", "NW"),
-               c("R01", "R02", "R03"))
-  expect_equal(geoscales::geoscale_children(g0, "zone", "SE"),
-               c("R10", "R11", "R12"))
+  # five zones, of 1, 2, 3, 4 and 2 provinces, in the canonical order
+  expect_equal(geoscales::geoscale_children(g0, "zone", "Z2"),
+               c("R02", "R03"))
+  expect_equal(geoscales::geoscale_children(g0, "zone", "Z5"),
+               c("R11", "R12"))
   expect_equal(geoscales::geoscale_weights(g0), "area")
-  expect_equal(nrow(geoscales::geoscale_geometry(g0, "zone")), 4L)
+  expect_equal(nrow(geoscales::geoscale_geometry(g0, "zone")), 5L)
 
   # The four layouts differ ONLY in the polygons they carry. `area` is measured
   # from those, so compare the hierarchy columns and leave it out.
-  cols <- c("nation", "zone", "province", "name")
+  # the leaftable carries the geoframe columns plus the weight; the labels
+  # moved to their own table in the geoscale redesign, so there is no `name`
+  cols <- c("nation", "zone", "province")
   ref <- geoscales::geoscale_leaftable(g0)[, cols]
   for (nm in names(topia$geoscales)) {
     gs <- topia$geoscales[[nm]]
@@ -279,7 +281,8 @@ test_that("topia reaches its data the way an INSTALL does", {
   utils::data("topia", package = "energyRt", envir = e)
   shipped <- get("topia", envir = e)
   expect_setequal(names(shipped),
-                  c("geoscales", "links", "weather", "demand", "stock", "modules"))
+                  c("geoscales", "links", "weather", "demand", "stock",
+                    "grades", "modules"))
   # the 0.91 break: no second copy of the geometry anywhere in the dataset
   expect_false(any(c("map", "geo") %in% names(shipped)))
   expect_null(shipped$modules$maps)
@@ -292,15 +295,15 @@ test_that("a shipped geoscale subsets to a model's regions", {
   # `topia_geoscale(region =)` was removed in 0.91; subsetting is now the
   # geoscales verb, which keeps the geometry and the `area` weight
   full <- topia$geoscales$honeycomb
-  # a subset that spans two zones: the whole NW plus one SW region
-  gs <- geoscales::filter_geoscale(full, "province", c("R01", "R03", "R08"))
-  expect_setequal(geoscales::geoscale_regions(gs, "province"), c("R01", "R03", "R08"))
-  expect_setequal(geoscales::geoscale_regions(gs, "zone"), c("NW", "SW"))
+  # a subset that spans two zones: the whole of Z2 plus one province of Z5
+  gs <- geoscales::filter_geoscale(full, "province", c("R02", "R03", "R11"))
+  expect_setequal(geoscales::geoscale_regions(gs, "province"), c("R02", "R03", "R11"))
+  expect_setequal(geoscales::geoscale_regions(gs, "zone"), c("Z2", "Z5"))
   expect_equal(geoscales::geoscale_weights(gs), "area")
   expect_equal(nrow(geoscales::geoscale_geometry(gs, "province")), 3L)
 
-  gsw <- geoscales::filter_geoscale(full, "province", c("R01", "R03"))
-  expect_equal(geoscales::geoscale_regions(gsw, "zone"), "NW")
+  gsw <- geoscales::filter_geoscale(full, "province", c("R02", "R03"))
+  expect_equal(geoscales::geoscale_regions(gsw, "zone"), "Z2")
   expect_error(geoscales::filter_geoscale(full, "province", "R99"))
 })
 
@@ -314,7 +317,7 @@ test_that("gg_map delegates drawing to geoscales::gg_geoscale", {
   # titles energyRt composes, and no legend key -- the same output as when
   # gg_map built the ggplot itself.
 
-  regs <- c("R01", "R03")
+  regs <- c("R02", "R03")
   mod <- setGeoscale(vt_model(name = "gm", regions = regs),
                      geoscales::filter_geoscale(topia$geoscales$honeycomb,
                                                 "province", regs))
@@ -378,16 +381,16 @@ test_that("gg_trade_map accepts a Geoscale and a coarser level", {
   skip_if_not_installed("ggplot2")
   gs <- topia$geoscales$honeycomb
   trd <- newTrade("TRD", commodity = "ELC",
-                  routes = data.frame(src = c("R01", "R05"),
+                  routes = data.frame(src = c("R02", "R05"),
                                       dst = c("R03", "R12")))
   expect_s3_class(gg_trade_map(trd, map = gs), "ggplot")
 
-  # R01->R03 is inside NW and drops out; R05->R12 crosses NE -> SE
+  # R02->R03 is inside Z2 and drops out; R05->R12 crosses Z3 -> Z5
   p <- gg_trade_map(trd, map = gs, level = "zone")
   expect_s3_class(p, "ggplot")
 
   only_internal <- newTrade("TRD2", commodity = "ELC",
-                            routes = data.frame(src = "R01", dst = "R03"))
+                            routes = data.frame(src = "R02", dst = "R03"))
   expect_message(gg_trade_map(only_internal, map = gs, level = "zone"),
                  "cross a boundary")
 })

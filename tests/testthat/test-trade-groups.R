@@ -5,8 +5,8 @@
 # into one. That is right when they are alike and wrong when they are not: the
 # merged corridor carries the capacity-weighted `teff`, which is the CHORD of
 # a delivery curve the fine model traverses by filling its best corridor
-# first. The fixture below makes that measurable -- a 100-unit link at 0.99
-# beside a 20-unit link at 0.90 -- so the tests assert energy, not shapes.
+# first. The fixture below makes that measurable -- a link of 100 units at
+# 0.99 beside one of 20 at 0.90 -- so the tests assert energy, not shapes.
 # =========================================================================== #
 
 skip_if_no_grouping <- function() {
@@ -14,7 +14,16 @@ skip_if_no_grouping <- function() {
   testthat::skip_if_not_installed("sf")
 }
 
-tg_regions <- c("R01", "R03", "R08", "R09")
+tg_regions <- c("R02", "R03", "R11", "R12")
+
+# Capacity is a RATE: the flow a corridor may carry in a timeslice is
+# `cap x cap2act x` the slice's own length, and on `s4_hp3` that length is a
+# few hours out of 8760 -- `share` holds one hour and the block's hours moved
+# to `width`. So the raw 100 and 20 are far below the demand rate below and
+# the model is infeasible; this lifts both above it while keeping their 100:20
+# ratio, which is what sets the merged `teff`: (100 x 0.99 + 20 x 0.90) / 120
+# = 0.975, the chord the tests measure against.
+tg_cap <- 100
 
 tg_geoscale <- function() {
   geoscales::filter_geoscale(topia$geoscales$honeycomb, "province", tg_regions)
@@ -32,7 +41,7 @@ tg_corridor <- function(nm, s, d, cap, teff, react = NA_real_) {
 }
 
 # Both corridors serve the SAME demand node, so the fine model genuinely
-# chooses between them; demand sits in CENTRAL and the cheap supply in WEST,
+# chooses between them; demand sits in Z5 and the cheap supply in Z2,
 # so everything must cross.
 tg_model <- function(dem = 50, react = NA_real_) {
   cal <- energyRt::calendars$s4_hp3
@@ -43,13 +52,13 @@ tg_model <- function(dem = 50, react = NA_real_) {
     discount = 0, data = newRepository("tg", list(
       newCommodity("ELC", unit = "PJ", timeframe = "HOUR"),
       newSupply("SUP", commodity = "ELC", unit = "PJ",
-                supply = data.frame(region = c("R01", "R03"), cost = 1)),
+                supply = data.frame(region = c("R02", "R03"), cost = 1)),
       newDemand("DEM", commodity = "ELC",
-                demand = data.frame(region = "R08",
+                demand = data.frame(region = "R11",
                                     timeslice = tt[[cal@default_timeframe]],
                                     demand = dem * sh)),
-      tg_corridor("TRD_ELC_W1__C1", "R01", "R08", 100, 0.99, react),
-      tg_corridor("TRD_ELC_W2__C1", "R03", "R08", 20, 0.90, react)))) |>
+      tg_corridor("TRD_ELC_R02__R11", "R02", "R11", 100 * tg_cap, 0.99, react),
+      tg_corridor("TRD_ELC_R03__R11", "R03", "R11", 20 * tg_cap, 0.90, react)))) |>
     setGeoscale(tg_geoscale())
 }
 
@@ -93,13 +102,13 @@ test_that("corridors of one prefix and commodity form ONE family", {
 
   expect_equal(nrow(tg), 1L)
   # Named for the trade prefix, not the common stem of the object names --
-  # `TRD_ELC_W1__C1` and `TRD_ELC_W2__C1` share the stem `TRD_ELC_W`, which
-  # names nothing.
+  # `TRD_ELC_R02__R11` and `TRD_ELC_R03__R11` share the stem `TRD_ELC_R0`,
+  # which names nothing.
   expect_equal(tg$group, "TRD_ELC")
   # `n` counts CORRIDORS here, not regions: the unit of a corridor family is
   # the whole trade object
   expect_equal(tg$n, 2L)
-  expect_equal(tg$members, "TRD_ELC_W1__C1,TRD_ELC_W2__C1")
+  expect_equal(tg$members, "TRD_ELC_R02__R11,TRD_ELC_R03__R11")
 
   # Every corridor spans two regions by construction, so the rule that gives a
   # multi-region process a group of its own must NOT apply here, or no family
@@ -177,7 +186,7 @@ test_that("the partition is reported, without a geoscale", {
   expect_equal(cl$k, 2L)
   expect_setequal(names(cl$crosswalk), c("trade", "part", "bucket"))
   expect_setequal(cl$crosswalk$trade,
-                  c("TRD_ELC_W1__C1", "TRD_ELC_W2__C1"))
+                  c("TRD_ELC_R02__R11", "TRD_ELC_R03__R11"))
   # every part sits in exactly one coarse pair -- the bucket IS the constraint
   expect_equal(length(unique(cl$crosswalk$bucket)), 1L)
   expect_equal(length(unique(cl$crosswalk$part)), 2L)

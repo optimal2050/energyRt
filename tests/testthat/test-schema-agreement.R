@@ -159,9 +159,9 @@ sa_undocumented_columns <- c(
   # one column per model parameter
   "config@defVal", "config@interpolation", "config@debug",
   "settings@defVal", "settings@interpolation", "settings@debug",
-  # documented under `config`, which `settings` inherits from; the model's
-  # generic units
-  "settings@units",
+  # documented under `config`, which `settings` inherits from: the model's
+  # generic units, and the region half of the objective weight
+  "settings@units", "settings@objweight",
   # derived from the model
   "settings@yearFraction", "settings@discount",
   # the per-object override tables: their COLUMNS are the keys, one per

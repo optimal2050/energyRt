@@ -88,7 +88,12 @@ test_that("a layout-2 folder upgrades to flat runs/ with a backfilled record", {
   expect_gt(nrow(d), 0L)
   runs <- scenario_runs(back)
   expect_identical(nrow(runs), 1L)
-  expect_identical(runs$status, "legacy")
+  # `legacy` is what the migration writes: a run whose optimality was never
+  # recorded. The `getData()` above reads that run's solution, which goes
+  # through `read_solution()`, and a read with an objective in hand records
+  # it -- so by now the run is no longer merely legacy.
+  expect_identical(runs$status, "solved")
+  expect_true(is.finite(runs$objective))
 
   # idempotent
   up2 <- suppressWarnings(suppressMessages(
