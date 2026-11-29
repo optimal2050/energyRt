@@ -7,7 +7,6 @@ editor_options:
 ```{r, include = FALSE}
 knitr::opts_chunk$set(
   collapse = TRUE, comment = "#>",
-  eval = requireNamespace("ggplot2", quietly = TRUE),
   message = FALSE, warning = FALSE,
   fig.width = 7, fig.height = 4.2, fig.retina = TRUE
 )

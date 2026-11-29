@@ -533,10 +533,8 @@ setMethod("report", "scenarios_cmp",
 
   # Everything below is deferred: built only when a render happens.
   params_fn <- function() {
-    gg_ok <- requireNamespace("ggplot2", quietly = TRUE)
-    ap <- function(...) if (gg_ok)
+    ap <- function(...)
       tryCatch(autoplot.scenarios_cmp(cmp, ...), error = function(e) NULL)
-      else NULL
 
     # emissions comparison table
     emis_df <- tryCatch({

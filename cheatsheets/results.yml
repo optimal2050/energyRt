@@ -1,0 +1,317 @@
+# Sheet: results -- reading a solved scenario. Every snippet runs on the
+# `topia` fixture: TOPIA zone Z3 (provinces R04-R06), one real day per season,
+# milestones 2030/2040/2050, solved as BASE and as CO2CAP (the shipped CO2 cap).
+# Code lines: <= 54 characters in the band, <= 42 in a column.
+title: Results
+subtitle: 'Reading a solved scenario: `getData()` and its filters, aggregation on the way out, mixes, variants and scenario comparison'
+accent: '#7D3C98'
+pages: 2
+base: 7.4
+names_only: true
+fixture: topia
+setup: |
+  open_project(file.path(fixture_dir, "project"))
+  library(dplyr)
+  library(ggplot2)
+
+bands:
+  - widths: [1.45fr, 1.2fr, 1.35fr]
+    panels:
+      - title: One call, one table
+        items:
+          - code: |
+              getData(CO2CAP, name = "vTechOut",
+                      comm = "ELC", year = 2040,
+                      merge = TRUE)
+            output: 9
+            output_width: 64
+            note: 'One row per index: process, commodity, region, year, timeslice. Values in model units, per occurrence of the slice: here GWh in one hour of a sampled day.'
+          - text: 'The scenarios on this sheet: TOPIA zone Z3, one real day per season, milestones 2030/2040/2050, solved without (`BASE`) and with the shipped CO2 cap (`CO2CAP`).'
+      - title: Filters
+        items:
+          - table:
+              - ['`comm = "ELC"`', 'values of a set: `region`, `year`, `tech`, `comm`, `timeslice`, ...']
+              - ['`tech_ = "^ESOL"`', 'a trailing `_` makes it a regular expression']
+              - ['`name_ = "^vEms"`', 'parameters and variables by pattern']
+              - ['`parameters = FALSE`', 'variables only (and `variables = FALSE`)']
+              - ['`merge = TRUE`', 'one table; `FALSE` (default) gives a named list, one per name']
+              - ['`process = TRUE`', '`tech`, `stg`, `trade`, `sup` ... renamed `process`, so classes stack']
+            columns: '(auto, 1fr)'
+          - code: |
+              names(getData(CO2CAP, comm = "CO2",
+                            parameters = FALSE))
+            output: 2
+            output_width: 58
+            note: 'Without `name`: everything that touches CO2.'
+      - title: Aggregate on the way out
+        items:
+          - code: |
+              getData(CO2CAP, name = "vTechOut",
+                tech = "EBIO", comm = "ELC",
+                timeframe = "lowest",
+                geoframe = "coarsest", merge = TRUE)
+            output: 5
+            output_width: 60
+          - table:
+              - ['`timeframe =`', '`"highest"` as stored (default); `"lowest"` sums to `ANNUAL`; or a level: `"YDAY"`']
+              - ['`geoframe =`', '`"finest"` (default), `"coarsest"`, or a level: `"zone"`; trade counts only where it crosses the new border']
+              - ['`apply_weights`', '× how often the slice occurs in its year: a sampled day stands for ~91']
+              - ['`apply_period_length`', '× years the milestone stands for; flows and costs, never capacity']
+            columns: '(auto, 1fr)'
+          - text: 'Levels (`vStorageLevel`) are not summed: they take the closing value.'
+
+panels:
+  - title: Variants are columns
+    items:
+      - code: |
+          getData(CO2CAP, name = "vTechCap",
+            tech_ = "^ESOL", year = 2050,
+            merge = TRUE) |>
+            select(base, vintage, cluster,
+                   region, value)
+        output: 8
+        output_width: 46
+        note: 'A vintaged or clustered process reports per variant; `base`, `vintage` and `cluster` say which. `variants = FALSE` drops them.'
+      - code: |
+          variantSummary(CO2CAP, name = "vTechCap",
+                         by = "base") |>
+            filter(year == 2050)
+        output: 4
+        output_width: 46
+        note: 'Totals and spread over the variants of each base.'
+
+  - title: Several scenarios
+    items:
+      - code: |
+          getData(list(BASE, CO2CAP),
+                  name = "vEmsFuelTot",
+                  merge = TRUE) |>
+            summarise(total = sum(value),
+                      .by = c(scenario, year))
+        output: 7
+        output_width: 46
+        note: 'A list stacks the scenarios under a `scenario` column.'
+      - fn: compare_scenarios
+        args: [object, runs, base, tol_rel, top_n]
+        note: 'Status, objective and every variable against the first scenario.'
+      - code: |
+          cmp <- compare_scenarios(list(BASE, CO2CAP))
+          cmp$overview[, c("scenario", "objective",
+                           "obj_rel")]
+        output: 3
+        output_width: 46
+      - code: |
+          cmp$top[1:3, c("variable", "where", "diff")]
+        output: 4
+        output_width: 52
+        note: 'The largest differences, located. `autoplot(cmp)` and `report(cmp)` draw them.'
+
+  - title: Mixes, ready to plot
+    items:
+      - fn: getMix
+        args: [object, type, comm, region, year, timeslice, by, drop_small, top_n]
+        note: 'A tidy generation, capacity, new-capacity or fuel mix -- what `autoplot()` draws.'
+      - code: |
+          getMix(CO2CAP, type = "generation",
+                 region = "R05", year = 2050) |>
+            select(process, flow, value)
+        output: 9
+        output_width: 46
+        note: 'Storage charging is negative; `demand` closes the balance.'
+
+  - title: Find what is there
+    items:
+      - fn: findData
+        args: [object, dataType]
+        note: 'Every parameter or variable with its dimensions and row count.'
+      - code: |
+          get_variable(CO2CAP, "vObjective")
+        output: 3
+        output_width: 40
+        note: 'One variable as stored: no filters, no labels -- the fastest read.'
+      - code: |
+          getData(CO2CAP, name = "pDemand",
+                  region = "R05", merge = TRUE)
+        output: 4
+        output_width: 46
+        note: 'Parameters come out the same way: what the solver was given. `sets = TRUE`, `maps = TRUE` add the rest.'
+
+  - title: The variables
+    break: column
+    items:
+      - vars: '^v(TechOut|TechInp|TechCap|TechNewCap|TechAct|StorageOut|StorageInp|StorageLevel|StorageOutCap|TradeIr|TradeCap|SupOut|DemInp|ImportRow|ExportRow|EmsFuelTot|Balance|Objective|TotalCost|DummyImport)$'
+        desc:
+          vTechOut: 'output of a commodity'
+          vTechInp: 'input of a commodity'
+          vTechAct: 'activity'
+          vTechCap: 'installed capacity'
+          vTechNewCap: 'new capacity'
+          vStorageOut: 'discharge'
+          vStorageInp: 'charge'
+          vStorageLevel: 'stored energy (a level)'
+          vStorageOutCap: 'discharge capacity'
+          vTradeIr: 'flow on a route, at the sender'
+          vTradeCap: 'route capacity'
+          vSupOut: 'supply used'
+          vDemInp: 'demand met'
+          vImportRow: 'import from the rest of the world'
+          vExportRow: 'export to the rest of the world'
+          vEmsFuelTot: 'emissions from fuel use'
+          vBalance: 'commodity balance (surplus)'
+          vObjective: 'objective: total discounted cost'
+          vTotalCost: 'total cost by region and year'
+          vDummyImport: 'balance slack (debug)'
+      - text: 'Dimensions: **r** region, **y** year, **t** timeslice, **c** commodity. Cost variables: `vTechInv`, `vTechEac`, `vTechFixom`, `vTechVarom`, `vSupCost`, `vTaxCost` and their storage and trade twins. Parameters start with `p`, maps with `m`.'
+
+  - title: Recipes
+    items:
+      - code: |
+          getData(CO2CAP, name = "vTechOut",
+            comm = "ELC", apply_weights = TRUE,
+            merge = TRUE) |>
+            mutate(tech = coalesce(base, tech)) |>
+            summarise(GWh = sum(value),
+                      .by = c(tech, year)) |>
+            arrange(year, desc(GWh))
+        output: 6
+        output_width: 46
+        note: 'Annual generation by technology: per-slice values × slice weight, summed; variants rolled up to their `base`.'
+      - code: |
+          out <- getData(CO2CAP, name = "vTechOut",
+            tech_ = "^EWIN", year = 2050,
+            timeframe = "lowest", merge = TRUE)
+          cap <- getData(CO2CAP, name = "vTechCap",
+            tech_ = "^EWIN", year = 2050,
+            merge = TRUE)
+          sum(out$value) / sum(cap$value) / 8760
+        output: 1
+        output_width: 46
+        note: 'The wind capacity factor in 2050: output over capacity × `cap2act` (8760 GWh per GW-year).'
+
+  - title: Inputs, before solving
+    items:
+      - code: |
+          getData(mod, name = "invcost",
+                  class = "technology",
+                  interpolate = TRUE,
+                  years = c(2030, 2050),
+                  merge = TRUE) |>
+            select(tech, vintage, year, value)
+        output: 7
+        output_width: 46
+        note: 'The same call on a model, repository or single object reads the declared data; `interpolate = TRUE` fills the years as the model will.'
+
+  - title: Plot it yourself
+    items:
+      - figure: |
+          d <- getMix(CO2CAP, region = "R05",
+            year = 2050, timeslice = "^d196_") |>
+            filter(flow != "demand") |>
+            mutate(hour = as.integer(
+              sub(".*_h", "", timeslice)))
+          ggplot(d, aes(hour, value,
+                        fill = process)) +
+            geom_col(width = 1) +
+            theme_energyRt()
+        show_code: true
+        show_call: false
+        w: 6
+        h: 3.2
+        alt: Hourly generation by process in R05 on a July day of 2050
+        note: 'A July day in R05, 2050: charging and exports below zero. Any tidy result is a ggplot away.'
+
+  - title: Flows between regions
+    items:
+      - code: |
+          getData(CO2CAP, name = "vTradeIr",
+            year = 2050, timeframe = "lowest",
+            merge = TRUE) |>
+            select(src, dst, value)
+        output: 8
+        output_width: 46
+        note: 'One row per direction: `src` sends, `dst` receives, before losses. The rest of the world: `vImportRow`, `vExportRow`.'
+
+  - title: Costs
+    items:
+      - code: |
+          getData(CO2CAP, parameters = FALSE,
+            name_ = "^vTech(Eac|Fixom|Varom)$",
+            merge = TRUE) |>
+            summarise(cost = sum(value),
+                      .by = c(name, year))
+        output: 10
+        output_width: 46
+        note: 'Annualised investment, fixed and variable O&M per milestone year, undiscounted; `vObjective` is the discounted total.'
+
+  - title: A storage through the day
+    items:
+      - figure: |
+          getData(CO2CAP, name = "vStorageLevel",
+            region = "R05", year = 2050,
+            timeslice_ = "^d196_", merge = TRUE) |>
+            mutate(hour = as.integer(
+              sub(".*_h", "", timeslice))) |>
+            ggplot(aes(hour, value,
+                       colour = vintage)) +
+            geom_step() + theme_energyRt()
+        show_code: true
+        show_call: false
+        w: 6
+        h: 2.6
+        alt: Storage level of each vintage in R05 through a July day of 2050
+        note: 'A level, so it is never summed over slices: each value is the closing state of its hour.'
+
+  - title: Save it
+    items:
+      - code: |
+          gen <- getMix(CO2CAP, type = "generation")
+          write.csv(gen, "gen.csv", row.names = FALSE)
+          arrow::write_parquet(gen, "gen.parquet")
+        eval: false
+        note: 'Results are plain data frames: any writer takes them. The solved scenario itself is kept by `save_scenario()`.'
+
+  - title: Shares
+    items:
+      - code: |
+          clean <- c("ESOL", "EWIN", "EHYD")
+          getMix(CO2CAP) |>
+            filter(flow == "generation") |>
+            summarise(share = sum(value[process
+              %in% clean]) / sum(value),
+              .by = year)
+        output: 6
+        output_width: 46
+        note: 'Wind, solar and hydro in generation, by year: storage and imports excluded through `flow`.'
+
+  - title: Units
+    items:
+      - code: |
+          convert("GWh", "PJ")
+        output: 1
+        output_width: 46
+      - code: |
+          convert(1, "MEUR2020", "MUSD2020")
+        output: 1
+        output_width: 46
+      - text: 'Results are in the units the model declares -- here GWh and GW. `cap2act` links capacity to activity; `convert()` changes units, currencies and price years.'
+
+  - title: Runs and the base year
+    items:
+      - table:
+          - ['`run = "mm_highs"`', 'read another solve of the same scenario; `"all"` adds a `run` column']
+          - ['`base_year = TRUE`', 'adds the separately solved base year, tagged in `source`']
+          - ['`digits`, `drop.zeros`, `na.rm`', 'tidy the output']
+          - ['`newNames`, `newValues`', 'rename sets, relabel their values']
+        columns: '(auto, 1fr)'
+      - fn: sample_summary
+        args: [x, name, probs, by]
+        note: 'Quantiles of a variable across the samples of a `solve_by_sample()` ensemble.'
+
+  - title: Pitfalls
+    items:
+      - bullets:
+          - 'The default `timeframe = "highest"` returns every slice; it sums nothing. Ask for `"lowest"` or `apply_weights = TRUE` to get annual totals.'
+          - 'A per-slice value is one occurrence: on a sampled calendar, multiply by the weight before summing.'
+          - 'Summing a capacity over years, or a level over slices, gives a number with no meaning.'
+          - 'Milestone values are for one year of the period; `apply_period_length` is for totals over the horizon.'
+          - '`merge = FALSE` (the default) returns a list, even for a single name.'

@@ -75,6 +75,16 @@ navbar:
         href: articles/cheatsheet-workflow.html
       - text: Diagnostics
         href: articles/cheatsheet-diagnostics.html
+      - text: "---"
+      - text: Results
+      - text: Reading results
+        href: articles/cheatsheet-results.html
+      - text: Visualization
+        href: articles/cheatsheet-visualization.html
+      - text: Levelized cost
+        href: articles/cheatsheet-levcost.html
+      - text: Reports
+        href: articles/cheatsheet-reports.html
     install:
       text: Installation
       href: articles/install.html

@@ -107,3 +107,25 @@ test_that("JuMP year wildcard: clean `year` set + bare integer 0 in lookups", {
   expect_true(any(grepl("pWeather[^)]*,0,", pw)))   # ...,0,... (unquoted)
   expect_false(any(grepl('pWeather[^)]*"0"', pw)))  # never ..."0"...
 })
+
+test_that("a native write that stops leaves the wildcard in the tables on disk", {
+  tm_file <- .fy_find("data-raw/testing-models.R")
+  skip_if(is.null(tm_file), "data-raw/ builders not available")
+  source(tm_file, local = TRUE)
+  withr::local_options(energyRt.ondisk_min_rows = 1)
+  tmp <- withr::local_tempdir()
+  suppressMessages(create_project(tmp))
+  sc <- suppressWarnings(suppressMessages(
+    interpolate_model(tm_weather(), name = "fy_stop", ondisk = TRUE,
+                      fold = c("region", "timeslice", "year"))))
+  years <- function() unique(as.data.frame(
+    get_data_slot(sc@modInp@parameters$pWeather))$year)
+  expect_true(all(is.na(years())))
+
+  testthat::local_mocked_bindings(
+    .write_model_JuMP = function(arg, scen) stop("stopped"))
+  expect_error(suppressWarnings(suppressMessages(
+    write_model(sc, solver = solver_options$julia_highs, run = "stop"))),
+    "stopped")
+  expect_true(all(is.na(years())))
+})

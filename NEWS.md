@@ -29,6 +29,10 @@ continue. Upgrading from 0.50 is not a drop-in: see *Breaking changes*.
 
 * `ondisk = "auto"` follows the build: a scenario started in memory continues on disk when the build outgrows the `ondisk_ram` allowance, and one left in memory moves to disk at a later write or read once it has outgrown it.
 
+* A write for GAMS, JuMP, GLPK or Pyomo that stops part-way no longer leaves the artificial fold member in an on-disk scenario's tables; a later matrix build read it as a year no equation indexes and wrote zero availability and demand.
+
+* A scenario built again from the same inputs resumes the run already written instead of writing the model again.
+
 * `interpolate_model(overwrite = TRUE)` starts the scenario's folder afresh in memory too, naming the runs removed. Without it, the runs an earlier build left in the folder are kept, and `scenario_runs()` marks them in a new `stale` column; `save_scenario()` names them.
 
 * `load_scenario()` keeps a second scenario of the same name, loaded from another folder, under a numbered key (`BASE_2`) and says so.

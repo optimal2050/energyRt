@@ -59,7 +59,6 @@ NULL
                                    levcost = NULL) {
   cls <- class(object)[1]
   want <- function(p) is.null(declared) || p %in% declared
-  gg_ok <- requireNamespace("ggplot2", quietly = TRUE)
 
   nm <- tryCatch(object@name, error = function(e) NULL)
   nm <- if (is.character(nm) && length(nm) == 1L && nzchar(nm)) nm else
@@ -81,7 +80,7 @@ NULL
       want("draw_file")) {
     common$draw_file <- .report_draw_png(object)
   }
-  if (gg_ok && want("main_plot")) {
+  if (want("main_plot")) {
     common$main_plot <- tryCatch(ggplot2::autoplot(object),
                                  error = function(e) NULL)
   }
@@ -92,7 +91,7 @@ NULL
     import = .el_params_flowio(object, want, "import"),
     export = .el_params_flowio(object, want, "export"),
     commodity = .el_params_commodity(object, want),
-    weather = .el_params_weather(object, want, gg_ok),
+    weather = .el_params_weather(object, want),
     trade = .el_params_trade(object, want, container = container,
                              levcost = levcost),
     tax = .el_params_lever(object, want, "tax"),
@@ -100,7 +99,7 @@ NULL
     constraint = .el_params_constraint(object, want),
     calendar = .el_params_calendar(object, want),
     horizon = .el_params_horizon(object, want),
-    config = .el_params_config(object, want, gg_ok),
+    config = .el_params_config(object, want),
     costs = .el_params_costs(object, want),
     list())
 
@@ -161,19 +160,18 @@ NULL
       collapse = ", ")),
     .el_pair("reserve", if (NROW(tryCatch(object@reserve,
       error = function(e) NULL)) > 0) "yes" else "no")))
-  gg_ok <- requireNamespace("ggplot2", quietly = TRUE)
   list(info_df = .report_drop_empty_cols(info),
        supply_df = if (want("supply_df")) .el_slot_df(object, "supply"),
        reserve_df = if (want("reserve_df")) .el_slot_df(object, "reserve"),
        weather_df = if (want("weather_df")) .el_slot_df(object, "weather"),
        cluster_df = if (want("cluster_df")) .el_slot_df(object, "cluster"),
-       bar_plot = if (gg_ok && want("bar_plot")) tryCatch(
+       bar_plot = if (want("bar_plot")) tryCatch(
          ggplot2::autoplot(object, style = "bar"),
          error = function(e) NULL),
-       cost_plot = if (gg_ok && want("cost_plot")) tryCatch(
+       cost_plot = if (want("cost_plot")) tryCatch(
          ggplot2::autoplot(object, style = "bar", type = "cost"),
          error = function(e) NULL),
-       regions_plot = if (gg_ok && want("regions_plot")) tryCatch(
+       regions_plot = if (want("regions_plot")) tryCatch(
          ggplot2::autoplot(object, style = "regions"),
          error = function(e) NULL))
 }
@@ -240,7 +238,7 @@ NULL
        agg_df = if (want("agg_df")) .el_slot_df(object, "agg"))
 }
 
-.el_params_weather <- function(object, want, gg_ok) {
+.el_params_weather <- function(object, want) {
   w <- tryCatch(object@weather, error = function(e) NULL)
   vcol <- intersect(c("value", "wval"), names(w))
   rng <- if (length(vcol) > 0) {
@@ -281,7 +279,7 @@ NULL
     out$max <- signif(ag$value[, "max"], 4)
     out[order(out$region, if (has_cl) out$cluster else 0L), , drop = FALSE]
   }, error = function(e) NULL) else NULL
-  main <- if (gg_ok && want("main_plot")) {
+  main <- if (want("main_plot")) {
     tryCatch(ggplot2::autoplot(object, style = "heatmap"),
       error = function(e) tryCatch(ggplot2::autoplot(object, style = "line"),
                                    error = function(e2) NULL))
@@ -308,8 +306,7 @@ NULL
   map_plot <- NULL
   if (want("map_plot") && !is.null(container) &&
       requireNamespace("geoscales", quietly = TRUE) &&
-      requireNamespace("sf", quietly = TRUE) &&
-      requireNamespace("ggplot2", quietly = TRUE)) {
+      requireNamespace("sf", quietly = TRUE)) {
     map_plot <- tryCatch(gg_trade_map(object), error = function(e) NULL)
   }
   lc_df <- if (want("levcost_df") && !is.null(levcost)) tryCatch({
@@ -551,11 +548,11 @@ NULL
          .report_drop_empty_cols(as.data.frame(iv)))
 }
 
-.el_params_config <- function(object, want, gg_ok) {
+.el_params_config <- function(object, want) {
   cal <- tryCatch(object@calendar, error = function(e) NULL)
   hor <- tryCatch(object@horizon, error = function(e) NULL)
   geo_map <- NULL
-  if (gg_ok && want("geo_map") &&
+  if (want("geo_map") &&
       requireNamespace("geoscales", quietly = TRUE) &&
       requireNamespace("sf", quietly = TRUE)) {
     geo_map <- tryCatch(.gg_membership_map(getGeoscale(object)),
@@ -568,9 +565,9 @@ NULL
          .calendar_frames_df(cal),
        year_calendars_df = if (want("year_calendars_df"))
          .year_calendars_df(object),
-       calendar_plot = if (gg_ok && want("calendar_plot") && !is.null(cal))
+       calendar_plot = if (want("calendar_plot") && !is.null(cal))
          tryCatch(ggplot2::autoplot(cal), error = function(e) NULL),
-       horizon_plot = if (gg_ok && want("horizon_plot") && !is.null(hor))
+       horizon_plot = if (want("horizon_plot") && !is.null(hor))
          tryCatch(ggplot2::autoplot(hor), error = function(e) NULL),
        intervals_df = if (want("intervals_df") && !is.null(hor))
          tryCatch(.report_drop_empty_cols(as.data.frame(hor@intervals)),

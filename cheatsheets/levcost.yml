@@ -1,0 +1,160 @@
+# Sheet: levelized cost -- ex-ante (an object, or an object in its model) and
+# ex-post (a process in a solved scenario). Snippets run on the `topia`
+# fixture; the ex-ante calls build and solve their own mini-models (GLPK) or
+# use the closed form. Code lines: <= 54 in the band, <= 42 in a column.
+title: Levelized cost
+subtitle: 'The cost of a unit of output: before solving, from an object and the prices around it; after solving, from what the model built and ran'
+accent: '#117864'
+pages: 1
+base: 7.2
+names_only: true
+fixture: topia
+setup: |
+  open_project(file.path(fixture_dir, "project"))
+  for (n in c("ECOA", "EGAS", "EWIN", "STG_ELC"))
+    assign(n, getObject(kit$repo, name = n, drop = TRUE))
+
+bands:
+  - widths: [1.25fr, 1.35fr, 1.4fr]
+    panels:
+      - title: What it is
+        items:
+          - text: 'The discounted cost of a process over its years, divided by its discounted output:'
+          - code: |
+              LCOE = Σ_y df_y (EAC_y + FOM_y + VOM_y + Fuel_y)
+                     -----------------------------------------
+                         Σ_y df_y · Output_y
+            lang: text
+          - text: '`EAC` annualised investment, `FOM`/`VOM` fixed and variable O&M, `Fuel` inputs at their price, `df` the discount factor. A `storage` adds its charging cost; a `trade` divides by what **arrives**.'
+          - table:
+              - ['**ex-ante**', '`technology`, `storage`, `trade`', 'a mini-model around the object: unit demand, the prices you give']
+              - ['', '`model`, `repository`', 'the same, with the container''s supplies, calendar, region, horizon and discount']
+              - ['**ex-post**', 'solved `scenario`', 'what the process cost and produced in the solution']
+            columns: '(auto, auto, 1fr)'
+      - title: In its model, before solving
+        items:
+          - code: |
+              lc <- levcost(mod, name = "ECOA")
+              lc$levcost_npv
+            output: 2
+            output_width: 50
+          - figure: autoplot(lc)
+            w: 5.4
+            h: 2.6
+            alt: Levelized cost of the coal plant by year, split into annualised investment, fixed O&M and fuel
+          - text: 'Calendar, region, years, discount rate and the supplies of its inputs come from the model.'
+      - title: Every vintage
+        items:
+          - code: |
+              lv <- levcost(mod, name = "EWIN",
+                            by_variant = TRUE)
+            note: 'Each vintage or cluster priced in its own region, so they cannot compete.'
+          - figure: autoplot(lv)
+            w: 5.6
+            h: 2.6
+            alt: Levelized cost of each wind vintage, split into investment and fixed O&M
+          - text: '`levcost(lv, by_variant = "npv")` or `"components"` returns the table without solving again.'
+
+panels:
+  - title: The function
+    items:
+      - fn: levcost
+        args: [object, comm, name, '...']
+        note: '`comm`: the output to divide by (default: all of the output group); `name`: the process in a container.'
+      - code: |
+          lg <- levcost(EGAS, fuel_costs = c(GAS = 8),
+                        discount = 0.07)
+          lg$levcost_npv
+        output: 2
+        output_width: 44
+        note: 'One object, no container: inputs priced by `fuel_costs`.'
+
+  - title: Options (ex-ante)
+    items:
+      - table:
+          - ['`fuel_costs`', 'prices of inputs (and aux inputs) with no supply']
+          - ['`repo`', 'supplies, commodities, weather to build with']
+          - ['`autocomplete`', 'supply missing inputs instead of returning `NULL`']
+          - ['`weather`', 'required when the process has a `@weather` slot']
+          - ['`discount`, `base_year`, `horizon`', '0.05; years from `olife` if none']
+          - ['`timeframe`', '`"ANNUAL"`: one slice, the weather as an annual factor; `"native"`: the calendar''s slices']
+          - ['`by_region`', 'one price per region, as a list']
+          - ['`method`', '`"analytic"` closed form, `"solve"` a mini-model; `"auto"` picks']
+          - ['`frontier`', 'extra solves mapping a grouped output''s share corners']
+          - ['`backstop`', 'a costly slack so the mini-model always solves; not in the cost']
+        columns: '(1fr, 1.7fr)'
+
+  - title: After solving
+    items:
+      - code: |
+          sapply(c("ENUC", "EBIO", "EHYD"),
+            function(p) unname(levcost(CO2CAP,
+              name = p)$levcost_npv))
+        output: 2
+        output_width: 44
+        note: 'What each plant cost per unit it produced under the CO2 cap.'
+      - code: |
+          ls <- levcost(CO2CAP, name = "STG_ELC")
+          sapply(ls, \(x) unname(x$levcost_npv))
+        output: 2
+        output_width: 44
+        note: 'A storage: one result per vintage, its charging electricity priced in.'
+      - text: 'Ex-post: idle capacity raises it, a high load factor lowers it; ex-ante assumes the plant runs as its availability allows.'
+
+  - title: What comes back
+    items:
+      - table:
+          - ['`$levcost`', 'by year']
+          - ['`$levcost_npv`', 'one number: the discounted average']
+          - ['`$cost_breakdown`', '`eac`, `fixom`, `varom`, `input`, `import`, `export` by year']
+          - ['`$cost_breakdown_npv`', 'the same, discounted']
+          - ['`$cost_yearly`', 'undiscounted costs, output, inputs']
+          - ['`$frontier`', 'the share corners (`frontier = TRUE`)']
+          - ['`$scenario`', 'the solved mini-model (solver path)']
+          - ['`$units`', 'the cost and activity units']
+        columns: '(auto, 1fr)'
+      - text: '`autoplot(lc)`: by year; `autoplot(lc, type = "npv")`: one bar. A list of results plots side by side.'
+
+  - title: Grouped inputs and outputs
+    items:
+      - figure: |
+          chp <- newTechnology("CHP",
+            input = data.frame(comm = c("COA", "BIO"),
+                               group = "fuel"),
+            output = data.frame(comm = "ELC"),
+            group = data.frame(group = "fuel"),
+            ceff = data.frame(comm = c("COA", "BIO"),
+              cinp2use = c(0.40, 0.35),
+              grp.share.up = c(1, 0.3)))
+          gg_share_frontier(tech_share_frontier(chp))[[1]]
+        show_code: true
+        w: 4
+        h: 3
+        width: 70%
+        alt: The feasible biomass share of the fuel group, from 0 to 30 percent
+        note: 'Biomass may cover up to 30% of the fuel group: the red segment is the feasible mix the cost is taken along.'
+      - fn: tech_share_frontier
+        args: [object]
+        note: 'The share polytope of each group, as a table.'
+
+  - title: Caches, reports
+    items:
+      - fn: set_levcost_cache_path
+        args: [path]
+        note: 'Where mini-model results are kept and reused.'
+      - fn: clear_levcost_cache
+        args: [x]
+        note: 'Drop them, for one object or all.'
+      - code: |
+          report(ECOA, levcost = lc)
+        eval: false
+        note: 'The technology report with this cost in it (*Reports*).'
+
+  - title: Pitfalls
+    items:
+      - bullets:
+          - 'Ex-ante and ex-post answer different questions: what a plant would cost if run as assumed, and what it did cost in this system.'
+          - 'Capacity bounds are stripped from the mini-model: it sizes the plant to the unit demand.'
+          - 'A weather-driven plant needs its weather, or its availability is whatever `af` says.'
+          - 'A multi-region process is priced in its first region unless `by_region = TRUE`.'
+          - 'The units are the model''s: cost unit per activity unit (`$units`).'

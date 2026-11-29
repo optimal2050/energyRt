@@ -66,11 +66,20 @@
 
 #let bullets(..items) = list(..items.pos())
 
-#let fnsig(name, args, url, desc) = context {
+// `py`: the Python twin -- `true` for the same name and arguments (a badge),
+// or a string `alias.name(args)` when they differ (a line of its own).
+#let pybadge = box(inset: (x: 1.6pt, y: 0.6pt), outset: (y: 0.4pt), radius: 1.5pt,
+  fill: rgb("#306998"), text(font: mono, size: 0.72em, weight: "bold", fill: white, "py"))
+#let fnsig(name, args, url, desc, py: none, pyurl: none) = context {
   let c = accent-st.get()
   block(above: 0.5em, below: 0.5em, breakable: false, {
     link(url, text(font: mono, size: 0.96em, weight: "bold", fill: c, name))
     text(font: mono, size: 0.88em, fill: muted, "(" + args + ")")
+    if py == true { h(3pt); if pyurl != none { link(pyurl, pybadge) } else { pybadge } }
+    if type(py) == str {
+      block(above: 0.18em, below: 0pt, inset: (left: 5pt), {
+        pybadge; h(2pt); text(font: mono, size: 0.88em, fill: muted, py) })
+    }
     if desc != none { block(above: 0.22em, below: 0pt, inset: (left: 5pt), text(size: 0.94em, desc)) }
   })
 }
@@ -82,6 +91,13 @@
   if note != none {
     block(above: 0.2em, below: 0.5em, text(size: 0.88em, fill: muted, style: "italic", note))
   }
+}
+
+// What a snippet prints: under its code, unshaded, with a rule on the left.
+#let outblk(src) = {
+  block(width: 100%, inset: (left: 3pt, y: 1pt), above: 0.1em, below: 0.5em, breakable: false,
+    stroke: (left: 0.8pt + muted),
+    text(size: 0.92em, fill: muted, raw(src, block: true)))
 }
 
 // `call`: the drawing call, printed under the image when it takes arguments.

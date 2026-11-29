@@ -26,6 +26,15 @@
 .ib_quiet <- function(expr) suppressMessages(suppressWarnings(expr))
 .ib_quiet_w <- function(expr) suppressWarnings(expr)
 
+# a sample of a calendar: the timeslices whose names match `keep`
+.ib_sample <- function(cal, keep) {
+  sample_calendar(cal, grep(keep, .calendar_leaves(cal), value = TRUE),
+                  name = "two")
+}
+.ib_kit_sample <- function() {
+  .ib_sample(topia$modules$calendars$d365_h24_1dps, "^d(015|196)_")
+}
+
 # full interpolation and the derived one, from the same model
 .ib_pair <- function(mod, fold = FALSE) {
   ref <- .ib_quiet(interpolate_model(mod, .ib_ref_add(), name = "REF",
@@ -39,7 +48,7 @@
 }
 
 test_that("a derived scenario equals the full interpolation", {
-  p <- .ib_pair(ut_build("R1", "s4_h24"))
+  p <- .ib_pair(ut_build("R1", "d365_h24_1dps"))
   expect_true(isTRUE(p$der@status$interpolated))
   expect_false(isTRUE(p$der@status$solved))
   expect_identical(p$der@misc$base$name, "REF")
@@ -55,14 +64,14 @@ test_that("a derived scenario equals the full interpolation", {
 
 test_that("a folded base gives a folded derived scenario equal to the full one", {
   skip_if_tier_below("fast")
-  p <- .ib_pair(ut_build("R3", "s4_h24"), fold = TRUE)
+  p <- .ib_pair(ut_build("R3", "d365_h24_1dps"), fold = TRUE)
   expect_setequal(p$der@status$folded, p$full@status$folded)
   ci <- compare_inputs(p$der, p$full)
   expect_equal(sum(ci$summary$status != "identical"), 0)
 })
 
 test_that("the base passed as `object` is its own model", {
-  mod <- ut_build("R1", "s4_h24")
+  mod <- ut_build("R1", "d365_h24_1dps")
   ref <- .ib_quiet(interpolate_model(mod, .ib_ref_add(), name = "REF",
                                      verbose = FALSE))
   der <- .ib_quiet(do.call(interpolate_model,
@@ -74,7 +83,7 @@ test_that("the base passed as `object` is its own model", {
 })
 
 test_that("an interpolated scenario passed as `object` is the base", {
-  mod <- ut_build("R1", "s4_h24")
+  mod <- ut_build("R1", "d365_h24_1dps")
   ref <- .ib_quiet(interpolate_model(mod, .ib_ref_add(), name = "REF",
                                      verbose = FALSE))
   der <- .ib_quiet(do.call(interpolate_model,
@@ -87,7 +96,7 @@ test_that("an interpolated scenario passed as `object` is the base", {
 })
 
 test_that("anything beyond the supported additions is interpolated in full", {
-  mod <- ut_build("R1", "s4_h24")
+  mod <- ut_build("R1", "d365_h24_1dps")
   ref <- .ib_quiet(interpolate_model(mod, .ib_ref_add(), name = "REF",
                                      verbose = FALSE))
   msg <- function(...) {
@@ -120,7 +129,7 @@ test_that("a saved base is read, never written, and the result saves", {
                        energyRt.save_mode = "ref")
   tmp <- withr::local_tempdir()
   .ib_quiet(open_project(tmp))
-  mod <- ut_build("R1", "s4_h24")
+  mod <- ut_build("R1", "d365_h24_1dps")
   ref <- .ib_quiet(interpolate_model(mod, .ib_ref_add(), name = "REF",
                                      verbose = FALSE))
   .ib_quiet(save_scenario(ref, verbose = FALSE))
@@ -151,7 +160,7 @@ test_that("a saved base is read, never written, and the result saves", {
 test_that("a derived scenario solves to the full scenario's objective", {
   skip_if_tier_below("fast")
   skip_if_no_solver()
-  p <- .ib_pair(ut_build("R1", "s4_h24"))
+  p <- .ib_pair(ut_build("R1", "d365_h24_1dps"))
   a <- .fork_solve(p$der, solver_options$glpk)
   b <- .fork_solve(p$full, solver_options$glpk)
   expect_equal(.fork_objective(a), .fork_objective(b), tolerance = 1e-8)
@@ -185,7 +194,7 @@ test_that("the model hash ignores the S7 class object of a geoscale", {
 test_that("new processes and commodities on a base equal the full interpolation", {
   skip_if_tier_below("fast")
   for (fold in c(FALSE, TRUE)) {
-    mod <- ut_build("R3", "s4_h24")
+    mod <- ut_build("R3", "d365_h24_1dps")
     new <- .ib_build_new(ut_golden_kits()$R3$repo)
     ref <- .ib_quiet(interpolate_model(mod, .ib_ref_add(), name = "REF",
                                        fold = fold, verbose = FALSE))
@@ -202,7 +211,7 @@ test_that("new processes and commodities on a base equal the full interpolation"
 
 test_that("new processes on existing commodities reuse the base's maps", {
   skip_if_tier_below("fast")
-  mod <- ut_build("R3", "s4_h24")
+  mod <- ut_build("R3", "d365_h24_1dps")
   new <- .ib_build_new(ut_golden_kits()$R3$repo)[1:2]
   ref <- .ib_quiet(interpolate_model(mod, .ib_ref_add(), name = "REF",
                                      verbose = FALSE))
@@ -224,10 +233,10 @@ test_that("a bound declared per region and one for all regions both bind", {
   stg <- repo@data$STG_ELC
   stg@name <- "STG_REG"
   stg@duration <- data.frame(vintage = NA_character_, cluster = NA_character_,
-                             region = c("R01", "R03", "R08"), year = NA_integer_,
+                             region = c("R01", "R03"), year = NA_integer_,
                              duration = NA_real_, duration.lo = NA_real_,
                              duration.up = NA_real_, duration.fx = 0.0144)
-  scen <- .ib_quiet(interpolate_model(add(ut_build("R3", "s4_h24"), stg),
+  scen <- .ib_quiet(interpolate_model(add(ut_build("R3", "d365_h24_1dps"), stg),
                                       name = "MIX", verbose = FALSE))
   fx <- as.data.frame(get_data_slot(scen@modInp@parameters$mStorageDurationFx))
   expect_setequal(unique(as.character(fx$stg)), c("STG_ELC", "STG_REG"))
@@ -262,9 +271,9 @@ test_that("a bound declared per region and one for all regions both bind", {
 
 test_that("a sampled calendar on a base equals the full interpolation of the sample", {
   skip_if_tier_below("fast")
-  cal <- calendars$s4_h24_subset_2seasons
+  cal <- .ib_kit_sample()
   for (fold in c(FALSE, TRUE)) {
-    mod <- ut_build("R3", "s4_h24")
+    mod <- ut_build("R3", "d365_h24_1dps")
     ref <- .ib_quiet(interpolate_model(mod, name = "REF", fold = fold, verbose = FALSE))
     full <- .ib_quiet(interpolate_model(mod, cal, name = "SMP", fold = fold, verbose = FALSE))
     der <- .ib_quiet(interpolate_model(mod, cal, name = "SMP", base = ref, verbose = FALSE))
@@ -281,7 +290,7 @@ test_that("a region sample on a base equals the full interpolation, stubs and al
                                     drop_empty_geoframes = TRUE)
   bp <- data.frame(src = "R2", dst = "R3", price = 50, cap.up = 4)
   ref <- .ib_quiet(interpolate_model(m$mod, name = "REF", verbose = FALSE))
-  for (cal in list(NULL, calendars$s4_h24_subset_2seasons)) {
+  for (cal in list(NULL, .ib_sample(calendars$s4_h24, "^(WIN|SUM)_"))) {
     full <- .ib_quiet(do.call(interpolate_model, c(list(m$mod, gs2), cal,
       list(name = "S12", boundary_prices = bp, verbose = FALSE))))
     der <- .ib_quiet(do.call(interpolate_model, c(list(m$mod, gs2), cal,
@@ -312,8 +321,8 @@ test_that("a saved sample references the sealed base's tables through filters", 
                        energyRt.ondisk_min_rows = 50)
   tmp <- withr::local_tempdir()
   .ib_quiet(open_project(tmp))
-  mod <- ut_build("R3", "s4_h24")
-  cal <- calendars$s4_h24_subset_2seasons
+  mod <- ut_build("R3", "d365_h24_1dps")
+  cal <- .ib_kit_sample()
   ref <- .ib_quiet(interpolate_model(mod, name = "REF", verbose = FALSE))
   ref <- .ib_quiet(save_scenario(ref, verbose = FALSE))
   .ib_quiet(seal_scenario(ref, verbose = FALSE))

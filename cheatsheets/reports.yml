@@ -1,0 +1,158 @@
+# Sheet: reports -- report() on objects, models, scenarios and comparisons;
+# formats, templates, paths. The thumbnails are the first pages of reports
+# rendered in the build from the `topia` fixture.
+# Code lines: <= 54 in the band, <= 42 in a column.
+title: Reports
+subtitle: 'One call turns an object, a model, a solved scenario or a comparison into a document: HTML, PDF, Word or LaTeX'
+accent: '#1F618D'
+pages: 1
+base: 7.4
+names_only: true
+fixture: topia
+setup: |
+  open_project(file.path(fixture_dir, "project"))
+  ECOA <- getObject(kit$repo, name = "ECOA", drop = TRUE)
+  cmp <- compare_scenarios(list(BASE, CO2CAP))
+  page1 <- function(f) {
+    if (grepl("[.]html$", f)) {
+      png <- tempfile(fileext = ".png")
+      webshot2::webshot(f, png, vwidth = 820, vheight = 1060,
+                        cliprect = "viewport", quiet = TRUE)
+      plot(magick::image_read(png))
+    } else plot(magick::image_read_pdf(f, pages = 1, density = 70))
+  }
+
+bands:
+  - widths: [1fr, 1fr, 1fr, 1fr]
+    panels:
+      - title: An object
+        items:
+          - figure: page1(report(ECOA, format = "pdf", open = FALSE))
+            show_call: false
+            w: 3.4
+            h: 4.4
+            height: 62mm
+            alt: First page of the coal plant's report
+          - code: report(ECOA)
+            eval: false
+            note: 'Its diagram, parameters and an ex-ante levelized cost.'
+      - title: A model
+        items:
+          - figure: page1(report(mod, format = "pdf", open = FALSE))
+            show_call: false
+            w: 3.4
+            h: 4.4
+            height: 62mm
+            alt: First page of the TOPIA model report
+          - code: report(mod)
+            eval: false
+            note: 'Configuration, inventory, investment windows, then every process.'
+      - title: A solved scenario
+        items:
+          - figure: page1(report(CO2CAP, format = "pdf", open = FALSE))
+            show_call: false
+            w: 3.4
+            h: 4.4
+            height: 62mm
+            alt: First page of the CO2CAP scenario report
+          - code: report(CO2CAP)
+            eval: false
+            note: 'Status, objective, mixes, a dispatch day, emissions and costs.'
+      - title: A comparison
+        items:
+          - figure: page1(report(cmp, open = FALSE))
+            show_call: false
+            w: 3.4
+            h: 4.4
+            height: 62mm
+            alt: First page of the report comparing BASE and CO2CAP
+          - code: report(cmp)
+            eval: false
+            note: '`cmp <- compare_scenarios(list(BASE, CO2CAP))`: what differs, and where.'
+
+panels:
+  - title: The call
+    items:
+      - fn: report
+        args: [object, template, file, format, levcost, open, '...']
+        note: 'Renders, writes and (interactively) opens a document; returns its path.'
+      - table:
+          - ['`format = "html"`', 'self-contained page (default)']
+          - ['`"pdf"`, `"tex"`', 'need LaTeX (`tinytex`); skipped with a warning without it']
+          - ['`"docx"`', 'Word, in Word''s own styles']
+          - ['`c("html", "pdf")`', 'one file per format']
+        columns: '(auto, 1fr)'
+      - text: '`report_html()`, `report_pdf()`, `report_docx()`, `report_tex()` are the same call with the format fixed.'
+
+  - title: By class
+    items:
+      - table:
+          - ['**technology, storage**', 'datasheet: diagram, parameters, levelized cost; `model =`, `scenario =` place it in a system, `geoscale =` maps it']
+          - ['**commodity, supply, demand, import, export, trade, weather, constraint, tax, subsidy, calendar, horizon**', 'their declared data, drawn and tabulated']
+          - ['**repository, model**', 'the whole input; `groups =` orders the processes']
+          - ['**scenario**', 'the results; `run =` picks a solve']
+          - ['**comparison**', 'two or more scenarios side by side']
+        columns: '(1fr, 1.3fr)'
+      - code: |
+          report(ECOA, format = c("html", "docx"))
+          report(mod, groups = list(
+            Fossil = c("ECOA", "EGAS"),
+            Renewable = c("ESOL", "EWIN")))
+        eval: false
+
+  - title: Your own template
+    items:
+      - code: |
+          report_templates()[, c("name",
+                                 "class")]
+        output: 6
+        output_width: 44
+        note: 'The shipped templates: R Markdown files, one per class.'
+      - code: |
+          file.copy(subset(report_templates(),
+            name == "generic")$path, "my.Rmd")
+          # edit my.Rmd, then
+          report(ECOA, template = "my.Rmd")
+        eval: false
+        note: 'A template gets the same `params` as the one it was copied from.'
+
+  - title: Template helpers
+    items:
+      - text: 'Each renders correctly to HTML, Word and LaTeX: call them, never hand-written markup.'
+      - table:
+          - ['`report_setup()`', 'chunk options; returns the output kind']
+          - ['`report_sec()`', 'section title and note']
+          - ['`report_tbl()`', 'a table: rounded, pruned, scrollable']
+          - ['`report_fig()`', 'a ggplot sized by its facets']
+          - ['`report_img()`, `report_img_row()`', 'images, logos']
+          - ['`report_header()`', 'name, description, logo']
+          - ['`report_pagebreak()`', 'a page break in every format']
+          - ['`report_fmt_val()`, `report_esc()`', 'numbers and text']
+        columns: '(1.25fr, 1fr)'
+
+  - title: Where they go
+    items:
+      - fn: set_reports_path
+        args: [path]
+        note: 'The default folder; otherwise the project''s `reports/`, or the scenario''s own.'
+      - fn: clear_report_cache
+        args: [x, dry_run]
+        note: 'A report is re-rendered only when its object changed; this forgets them (`force = TRUE` for one).'
+      - bullets:
+          - '`file =` writes exactly there; `open = FALSE` in scripts.'
+          - '`levcost =` passes a result from `levcost()` instead of computing one.'
+          - '`image_file =`, `logos =` put pictures in the header.'
+
+  - title: In a script
+    break: column
+    items:
+      - code: |
+          for (s in list(BASE, CO2CAP))
+            report(s, format = c("html", "pdf"),
+                   open = FALSE)
+        eval: false
+        note: 'One document per scenario and format, named after the scenario.'
+      - bullets:
+          - 'A report is re-rendered only when its object changed: after editing a template, pass `force = TRUE`.'
+          - '`open` defaults to `interactive()`: a script writes and moves on.'
+          - 'PDF and LaTeX need a LaTeX installation; HTML and Word need only pandoc, which ships with RStudio and Quarto.'

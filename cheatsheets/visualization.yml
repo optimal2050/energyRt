@@ -1,0 +1,222 @@
+# Sheet: visualization -- plots of solved scenarios, of objects before solving,
+# maps and heat maps. Every figure is drawn from the `topia` fixture: TOPIA
+# zone Z3 (provinces R04-R06), one real day per season, milestones
+# 2030/2040/2050, solved as BASE and CO2CAP.
+# Code lines: <= 54 characters in the band, <= 42 in a column.
+title: Visualization
+subtitle: 'Plots of solved scenarios, of the objects that go into a model, maps and heat maps: every one a ggplot to extend'
+accent: '#B9770E'
+pages: 2
+base: 7.4
+names_only: true
+fixture: topia
+setup: |
+  open_project(file.path(fixture_dir, "project"))
+  library(ggplot2)
+  for (n in c("ECOA", "EWIN", "STG_ELC", "WWIN", "SUP_BIO"))
+    assign(n, getObject(kit$repo, name = n, drop = TRUE))
+  cal <- mod@config@calendar
+
+bands:
+  - widths: [1.3fr, 1.3fr, 1.4fr]
+    panels:
+      - title: '`autoplot(scen)`'
+        items:
+          - figure: autoplot(CO2CAP)
+            w: 6.4
+            h: 3.4
+            alt: Annual electricity generation mix by province and milestone year
+          - text: 'The generation mix of `comm = "ELC"`, by year, faceted by region. Storage charging plots below zero.'
+      - title: Capacity, by vintage
+        items:
+          - figure: autoplot(CO2CAP, "capacity", fill = "vintage", by = "vintage")
+            w: 6.4
+            h: 3.4
+            alt: Installed capacity by province and year, coloured by vintage
+          - text: '`by =` keeps `vintage` or `cluster` apart; `fill =` colours by any column of the mix.'
+      - title: A day of dispatch
+        items:
+          - figure: autoplot(CO2CAP, "generation", region = "R05", year = 2050, timeslice = "^d196_")
+            w: 6.6
+            h: 3.4
+            alt: Hourly dispatch in R05 on a July day of 2050, demand as a line
+          - text: 'A `timeslice` pattern that selects one day switches to an hourly profile; demand is the line.'
+
+panels:
+  - title: autoplot() on a scenario
+    items:
+      - fn: autoplot.scenario
+        sig: 'object, type, comm, region, year, timeslice, by, fill, facet, top_n, drop_small'
+        note: 'Draws the mix `getMix()` returns, with the same filters.'
+      - table:
+          - ['`"generation"`', 'output of `comm` by process (default)']
+          - ['`"capacity"`', 'installed capacity']
+          - ['`"new_capacity"`', 'capacity built in each period']
+          - ['`"fuel"`', 'inputs burnt to make `comm`']
+          - ['`"storage"`', 'charge and discharge']
+        columns: '(auto, 1fr)'
+      - table:
+          - ['`facet = "region"`', 'the default when there are several']
+          - ['`top_n = 6`', 'the largest six; the rest is *other*']
+          - ['`drop_small = 0.01`', 'hide shares under 1%']
+        columns: '(auto, 1fr)'
+
+  - title: Make it yours
+    items:
+      - code: |
+          autoplot(CO2CAP, "capacity") +
+            labs(title = "Installed, GW") +
+            theme_energyRt(base_size = 9)
+        note: 'Every plot is a ggplot: add layers, scales, labels, themes.'
+      - code: |
+          p <- autoplot(CO2CAP)
+          ggsave("mix.png", p, width = 7,
+                 height = 4, dpi = 300)
+        eval: false
+      - fn: theme_energyRt
+        args: [base_size]
+        note: 'The package theme, for plots of your own.'
+
+  - title: More scenario plots
+    items:
+      - gallery:
+          - figure: autoplot(CO2CAP, "new_capacity")
+            alt: New capacity by period
+          - figure: autoplot(CO2CAP, "fuel")
+            alt: Fuel use by process
+          - figure: autoplot(CO2CAP, "storage")
+            alt: Storage charge and discharge
+          - figure: autoplot(compare_scenarios(list(BASE, CO2CAP)))
+            alt: Objective of the two scenarios
+        ncol: 2
+        w: 4.2
+        h: 3.2
+
+  - title: Maps
+    break: column
+    items:
+      - figure: gg_map(CO2CAP, type = "generation", process = "EWIN", facet = "year")
+        w: 7
+        h: 2.6
+        alt: Wind generation by province in 2030, 2040 and 2050
+      - fn: gg_map
+        args: [object, type, level, comm, year, process, geoscale, facet]
+        note: 'A mix by region on the geoscale''s map; `level = "zone"` aggregates.'
+      - text: 'Maps need a geoscale with geometry: the model''s own, or one given with `geoscale =` / `map =`.'
+      - text: 'Last of the gallery: `autoplot(compare_scenarios(list(BASE, CO2CAP)))`, the objective of each scenario.'
+
+  - title: Flows between regions
+    break: column
+    items:
+      - figure: gg_trade_network(CO2CAP, value = "flow", year = 2050)
+        w: 5.2
+        h: 3.4
+        alt: Annual electricity flows between the three provinces in 2050
+      - fn: gg_trade_network
+        args: [object, value, comm, year, timeslice, level]
+        note: '`value = "capacity"`, `"flow"` or `"input"`; arrows scale with it.'
+      - fn: gg_trade_map
+        args: [object, map, level, comm]
+        note: 'The routes declared, before or after solving.'
+
+  - title: Objects, before solving
+    break: page
+    items:
+      - gallery:
+          - figure: autoplot(ECOA)
+            alt: Cost and stock parameters of the coal plant over the years
+          - figure: autoplot(kit$CO2_CAP)
+            alt: The CO2 cap declining from 2025 to 2050
+        ncol: 2
+        w: 4.6
+        h: 3.4
+      - figure: autoplot(mod)
+        w: 6.4
+        h: 3.2
+        alt: Investment and operating windows of each process in the model
+      - text: 'Parameters over the years, given points and interpolated lines (`ECOA`); a constraint''s right-hand side (`CO2_CAP`); each process''s investment and operating window (`autoplot(mod)`).'
+
+  - title: What each class draws
+    items:
+      - table:
+          - ['**technology, storage, supply, import, export**', 'its parameters over the years; `style =` `"profile"`, `"bar"`, `"regions"`, `"map"`; `param =` picks the slots']
+          - ['**demand, weather, commodity**', 'the series they carry']
+          - ['**constraint, tax, subsidy**', 'the bound or rate over the years']
+          - ['**calendar, horizon**', 'the time structure (*Time resolution*)']
+          - ['**model, repository**', '`type = "windows"` or `"objects"`']
+          - ['**levcost, comparisons, ensembles**', 'their results (*Levelized cost*, *Results*)']
+        columns: '(1fr, 1.4fr)'
+      - text: 'The diagram of a single process is `draw()` -- see *Technology*.'
+
+  - title: Heat maps
+    break: column
+    items:
+      - figure: |
+          dem <- getData(CO2CAP, name = "pDemand",
+            region = "R05", year = 2050, merge = TRUE)
+          gg_heatmap(dem, calendar = cal, name = "GWh")
+        show_code: true
+        w: 5.6
+        h: 3
+        alt: Electricity demand of R05 in 2050 by hour of the day and sampled day
+        note: 'The finest level on the y axis, the next on x: here hours by the four sampled days.'
+      - fn: gg_heatmap
+        args: [object, calendar, value, facet, name]
+        note: 'Any table with a `timeslice` column: load, profiles, prices, output.'
+
+  - title: Other plots
+    items:
+      - fn: gg_year_calendars
+        args: [object, fill]
+        note: 'The calendar of each milestone year, where they differ.'
+      - fn: gg_share_frontier
+        args: [object]
+        note: 'The feasible input or output shares of a group (*Levelized cost*).'
+      - fn: plot_geoscale
+        args: [object, type, geoframe]
+        note: 'A region hierarchy (*Spatial resolution*).'
+      - text: '`plot_map()`, `plot_heatmap()`, `plot_trade_map()`, `plot_trade_network()`, `plot_share_frontier()` are the old names of the `gg_*()` functions; they still work and say so.'
+
+  - title: Two scenarios side by side
+    break: column
+    items:
+      - figure: |
+          getData(list(BASE, CO2CAP),
+            name = "vEmsFuelTot", merge = TRUE) |>
+            ggplot(aes(factor(year), value,
+                       fill = region)) +
+            geom_col() + facet_wrap(~scenario) +
+            labs(x = NULL, y = "CO2") +
+            theme_energyRt()
+        show_code: true
+        w: 5.6
+        h: 3
+        alt: CO2 emissions by year and province, without and with the cap
+        note: 'A list of scenarios gives a `scenario` column to facet on.'
+
+  - title: Pitfalls
+
+    items:
+      - bullets:
+          - '`autoplot()` returns the plot; at the console it prints, in a script assign it or `print()` it.'
+          - 'A scenario plot shows the active run; read another with `getData(run = )` and plot that.'
+          - 'Values are in the model''s units, labelled `value`: name them with `labs()`.'
+          - 'A per-slice plot is one occurrence of the slice; annual bars are already weighted.'
+
+  - title: More objects
+    break: column
+    items:
+      - gallery:
+          - figure: autoplot(EWIN)
+            alt: Wind plant parameters over the years
+          - figure: autoplot(STG_ELC)
+            alt: Battery parameters over the years
+          - figure: autoplot(WWIN)
+            alt: Wind weather series
+          - figure: autoplot(SUP_BIO)
+            alt: Biomass supply parameters
+        ncol: 1
+        w: 5.4
+        h: 2.5
+      - text: '`EWIN`, `STG_ELC`, `WWIN`, `SUP_BIO` and `ECOA` are TOPIA objects: `getObject(kit$repo, name = "EWIN", drop = TRUE)`.'
+

@@ -395,6 +395,14 @@ get_tmp_dir <- function(scen = NULL, arg = NULL) {
     # the wildcards itself (`mm`); substituting here would desynchronise its
     # model text from its data. See `.fold_code_block()`.
     .blk_w <- .fold_code_block(scen@settings@solver$lang)
+    # The substitution below rewrites an on-disk scenario's own tables and the
+    # revert after the write puts the wildcard back. A write that stops in
+    # between would leave the member in the store, where a later build reads
+    # it as a year or region no equation indexes: every folded lookup misses.
+    .fold_open <- !is.na(.blk_w)
+    on.exit(if (.fold_open) {
+      try(revert_fold_artificial(scen, dims = names(.fold_any)), silent = TRUE)
+    }, add = TRUE)
     # GAMS has no parameter default, so a scenario built with the default
     # `sparse = TRUE` has to carry a row wherever an equation reads a non-zero
     # default. Materialise them here rather than refusing the write and making
@@ -486,6 +494,7 @@ get_tmp_dir <- function(scen = NULL, arg = NULL) {
     # The artificial member belongs to the WRITTEN files only: put the NA
     # wildcard back so the returned scenario reads, and re-writes, as folded.
     scen <- revert_fold_artificial(scen)
+    .fold_open <- FALSE
     # :revert -- and the materialised defaults belong to the written files only
     # too. The scenario the caller gets back is the sparse one it handed in, so
     # `status$sparse` stays true, a later write to another backend sees the

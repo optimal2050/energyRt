@@ -1487,10 +1487,6 @@ server <- function(input, output, session) {
   output$lc_plot <- renderPlot({
     x <- lc()
     validate(need(!inherits(x, "error"), ""))
-    if (!requireNamespace("ggplot2", quietly = TRUE)) {
-      plot.new(); text(0.5, 0.5, "install ggplot2 for the levcost plots")
-      return(invisible())
-    }
     tp <- input$lc_type %||% "npv"
     target <- if (x$is_var && tp == "npv") x$variants else x$single
     validate(need(!inherits(target, "error"), "levcost failed"))

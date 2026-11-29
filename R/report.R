@@ -294,7 +294,6 @@ setGeneric(
 #' @noRd
 .levcost_report_dim_plots <- function(object, cost_unit = NULL,
                                       compact_theme = NULL) {
-  if (!requireNamespace("ggplot2", quietly = TRUE)) return(list())
   df <- .levcost_variants_long(object)
   if (is.null(df) || nrow(df) == 0) return(list())
   dims <- .levcost_variant_dims(df)
@@ -479,8 +478,7 @@ setGeneric(
   gs <- ctx$geoscale
   if (is.null(gs)) return(NULL)
   if (!requireNamespace("geoscales", quietly = TRUE) ||
-      !requireNamespace("sf", quietly = TRUE) ||
-      !requireNamespace("ggplot2", quietly = TRUE)) return(NULL)
+      !requireNamespace("sf", quietly = TRUE)) return(NULL)
   loc <- .report_locations(object, ctx)
   if (is.null(loc) || !NROW(loc$data)) return(NULL)
   finest <- tryCatch(.geo_default_level(gs), error = function(e) NULL)
@@ -703,18 +701,15 @@ setMethod(
     })
 
     # -- share frontier chart (geometric, always when groups present) ------
-    share_frontier_plot <- NULL
-    if (requireNamespace("ggplot2", quietly = TRUE)) {
-      share_frontier_plot <- tryCatch({
-        df <- tech_share_frontier(object)
-        if (!is.null(df) && nrow(df) > 0)
-          gg_share_frontier(df, base_size = if (any(format %in% c("pdf", "tex"))) 8L else 11L)
-        else NULL
-      }, error = function(e) {
-        warning("share frontier plot failed: ", conditionMessage(e))
-        NULL
-      })
-    }
+    share_frontier_plot <- tryCatch({
+      df <- tech_share_frontier(object)
+      if (!is.null(df) && nrow(df) > 0)
+        gg_share_frontier(df, base_size = if (any(format %in% c("pdf", "tex"))) 8L else 11L)
+      else NULL
+    }, error = function(e) {
+      warning("share frontier plot failed: ", conditionMessage(e))
+      NULL
+    })
 
     # -- levcost: resolve the display instance and vintage tables ----------
     # A `levcost_variants` result is NOT reduced to its first variant any
@@ -760,8 +755,7 @@ setMethod(
     levcost_variants_plot <- NULL
     levcost_dim_plots     <- list()
     levcost_peers_plot <- NULL
-    if (!is.null(levcost_peers) &&
-        requireNamespace("ggplot2", quietly = TRUE)) {
+    if (!is.null(levcost_peers)) {
       levcost_peers_plot <- tryCatch({
         p <- ggplot2::autoplot(levcost_peers, sort = TRUE,
                                cost_unit = cost_unit)
@@ -775,75 +769,71 @@ setMethod(
       }, error = function(e) NULL)
     }
     if (!is.null(levcost)) {
-      if (!requireNamespace("ggplot2", quietly = TRUE)) {
-        warning("Package 'ggplot2' is required for levcost plots; they will be omitted.")
-      } else {
-        compact_theme <- theme_energyRt(base_size = 10L) +
-          ggplot2::theme(
-            legend.position  = "bottom",
-            legend.key.size  = ggplot2::unit(0.3, "cm"),
-            legend.text      = ggplot2::element_text(size = 6),
-            plot.title       = ggplot2::element_text(size = 8, face = "bold"),
-            plot.subtitle    = ggplot2::element_text(size = 7),
-            plot.caption     = ggplot2::element_text(size = 6),
-            axis.text.x      = ggplot2::element_text(angle = 45, hjust = 1, size = 7),
-            plot.margin      = ggplot2::margin(2, 4, 2, 2)
-          )
-        levcost_plot <- tryCatch({
-          p <- ggplot2::autoplot(lc_obj, type = "npv", cost_unit = cost_unit)
-          # the section header already names the instance -- an in-plot
-          # title just repeats it and steals figure height
-          if (!is.null(p)) p + compact_theme +
-            ggplot2::labs(title = NULL, subtitle = NULL, caption = NULL)
-          else NULL
+      compact_theme <- theme_energyRt(base_size = 10L) +
+        ggplot2::theme(
+          legend.position  = "bottom",
+          legend.key.size  = ggplot2::unit(0.3, "cm"),
+          legend.text      = ggplot2::element_text(size = 6),
+          plot.title       = ggplot2::element_text(size = 8, face = "bold"),
+          plot.subtitle    = ggplot2::element_text(size = 7),
+          plot.caption     = ggplot2::element_text(size = 6),
+          axis.text.x      = ggplot2::element_text(angle = 45, hjust = 1, size = 7),
+          plot.margin      = ggplot2::margin(2, 4, 2, 2)
+        )
+      levcost_plot <- tryCatch({
+        p <- ggplot2::autoplot(lc_obj, type = "npv", cost_unit = cost_unit)
+        # the section header already names the instance -- an in-plot
+        # title just repeats it and steals figure height
+        if (!is.null(p)) p + compact_theme +
+          ggplot2::labs(title = NULL, subtitle = NULL, caption = NULL)
+        else NULL
+      }, error = function(e) {
+        warning("levcost plot (type='npv') failed: ", conditionMessage(e))
+        NULL
+      })
+      if (!is.null(lc_obj$frontier) && nrow(lc_obj$frontier) > 0) {
+        frontier_plot <- tryCatch({
+          p <- ggplot2::autoplot(lc_obj, type = "frontier", cost_unit = cost_unit)
+          if (!is.null(p)) p + compact_theme else NULL
         }, error = function(e) {
-          warning("levcost plot (type='npv') failed: ", conditionMessage(e))
+          warning("frontier plot failed: ", conditionMessage(e))
           NULL
         })
-        if (!is.null(lc_obj$frontier) && nrow(lc_obj$frontier) > 0) {
-          frontier_plot <- tryCatch({
-            p <- ggplot2::autoplot(lc_obj, type = "frontier", cost_unit = cost_unit)
-            if (!is.null(p)) p + compact_theme else NULL
-          }, error = function(e) {
-            warning("frontier plot failed: ", conditionMessage(e))
-            NULL
-          })
-        }
-        if (inherits(levcost, "levcost_variants")) {
-          levcost_variants_plot <- tryCatch({
-            p <- ggplot2::autoplot(levcost, type = "npv", cost_unit = cost_unit)
-            # the compact raster clips autoplot's full "Levelized cost
-            # [unit]" axis title; the section header already says
-            # "Levelized Cost", so the axis carries just the unit
-            y_short <- if (!is.null(cost_unit) && nzchar(cost_unit)) {
-              cost_unit
-            } else {
-              u <- levcost[[1]]$units
-              cu <- if (!is.null(u$costs) && nzchar(u$costs)) u$costs else ""
-              au <- if (!is.null(u$activity) && nzchar(u$activity))
-                u$activity else ""
-              if (nzchar(cu) && nzchar(au)) paste0(cu, "/", au) else
-                if (nzchar(cu)) cu else NULL
-            }
-            if (!is.null(p)) {
-              p <- p + compact_theme +
-                ggplot2::labs(title = NULL, subtitle = NULL, caption = NULL,
-                              x = NULL)
-              if (!is.null(y_short)) p <- p + ggplot2::labs(y = y_short)
-              p
-            } else NULL
-          }, error = function(e) {
-            warning("levcost by-vintage plot failed: ", conditionMessage(e))
-            NULL
-          })
-        }
-        # One figure per varying dimension, beside the combined chart. Handled
-        # outside the branch above because `by_region = TRUE` returns a
-        # levcost_list of fan-outs, not a levcost_variants -- and that nested
-        # shape is the only one where region varies at all.
-        levcost_dim_plots <- .levcost_report_dim_plots(
-          levcost, cost_unit = cost_unit, compact_theme = compact_theme)
       }
+      if (inherits(levcost, "levcost_variants")) {
+        levcost_variants_plot <- tryCatch({
+          p <- ggplot2::autoplot(levcost, type = "npv", cost_unit = cost_unit)
+          # the compact raster clips autoplot's full "Levelized cost
+          # [unit]" axis title; the section header already says
+          # "Levelized Cost", so the axis carries just the unit
+          y_short <- if (!is.null(cost_unit) && nzchar(cost_unit)) {
+            cost_unit
+          } else {
+            u <- levcost[[1]]$units
+            cu <- if (!is.null(u$costs) && nzchar(u$costs)) u$costs else ""
+            au <- if (!is.null(u$activity) && nzchar(u$activity))
+              u$activity else ""
+            if (nzchar(cu) && nzchar(au)) paste0(cu, "/", au) else
+              if (nzchar(cu)) cu else NULL
+          }
+          if (!is.null(p)) {
+            p <- p + compact_theme +
+              ggplot2::labs(title = NULL, subtitle = NULL, caption = NULL,
+                            x = NULL)
+            if (!is.null(y_short)) p <- p + ggplot2::labs(y = y_short)
+            p
+          } else NULL
+        }, error = function(e) {
+          warning("levcost by-vintage plot failed: ", conditionMessage(e))
+          NULL
+        })
+      }
+      # One figure per varying dimension, beside the combined chart. Handled
+      # outside the branch above because `by_region = TRUE` returns a
+      # levcost_list of fan-outs, not a levcost_variants -- and that nested
+      # shape is the only one where region varies at all.
+      levcost_dim_plots <- .levcost_report_dim_plots(
+        levcost, cost_unit = cost_unit, compact_theme = compact_theme)
     }
 
     # -- build params list passed to rmarkdown::render ---------------------
@@ -1088,39 +1078,34 @@ Levelized cost section will be omitted.")
           legend.text     = ggplot2::element_text(size = 6),
           axis.text.x     = ggplot2::element_text(angle = 45, hjust = 1,
                                                   size = 7))
-      has_gg <- requireNamespace("ggplot2", quietly = TRUE)
       if (inherits(levcost, "levcost_variants")) {
         params$levcost_by_vintage_df <- tryCatch(
           .report_drop_empty_cols(energyRt::levcost(levcost,
                                                     by_variant = "npv")),
           error = function(e) NULL)
-        if (has_gg) {
-          params$levcost_variants_plot <- tryCatch({
-            p <- ggplot2::autoplot(levcost, type = "npv",
-                                   cost_unit = lc_unit)
-            if (!is.null(p)) {
-              p <- p + lc_theme + ggplot2::labs(title = NULL, subtitle = NULL,
-                                                caption = NULL, x = NULL)
-              if (!is.null(lc_unit)) p <- p + ggplot2::labs(y = lc_unit)
-              p
-            } else NULL
-          }, error = function(e) {
-            warning("levcost by-vintage plot failed: ", conditionMessage(e))
-            NULL
-          })
-        }
+        params$levcost_variants_plot <- tryCatch({
+          p <- ggplot2::autoplot(levcost, type = "npv",
+                                 cost_unit = lc_unit)
+          if (!is.null(p)) {
+            p <- p + lc_theme + ggplot2::labs(title = NULL, subtitle = NULL,
+                                              caption = NULL, x = NULL)
+            if (!is.null(lc_unit)) p <- p + ggplot2::labs(y = lc_unit)
+            p
+          } else NULL
+        }, error = function(e) {
+          warning("levcost by-vintage plot failed: ", conditionMessage(e))
+          NULL
+        })
       } else {
         npv <- levcost$levcost_npv
         if (!is.null(npv)) params$levcost_npv <- as.numeric(npv)[1]
-        if (has_gg) {
-          params$levcost_plot <- tryCatch({
-            p <- ggplot2::autoplot(levcost, type = "npv",
-                                   cost_unit = lc_unit)
-            if (!is.null(p)) p + lc_theme +
-              ggplot2::labs(title = NULL, subtitle = NULL, caption = NULL)
-            else NULL
-          }, error = function(e) NULL)
-        }
+        params$levcost_plot <- tryCatch({
+          p <- ggplot2::autoplot(levcost, type = "npv",
+                                 cost_unit = lc_unit)
+          if (!is.null(p)) p + lc_theme +
+            ggplot2::labs(title = NULL, subtitle = NULL, caption = NULL)
+          else NULL
+        }, error = function(e) NULL)
       }
     }
 
@@ -1875,7 +1860,7 @@ Levelized cost section will be omitted.")
 # topology-group index, and build the overall + per-group comparison
 # charts. Each component NULLs independently on failure.
 #' @noRd
-.levcost_cmp_params <- function(container, want, enabled, gg_ok,
+.levcost_cmp_params <- function(container, want, enabled,
                                 lc_args = list(), cost_unit = NULL,
                                 groups = NULL) {
   none <- list(levcost_df = NULL, levcost_cmp_plot = NULL,
@@ -1950,11 +1935,11 @@ Levelized cost section will be omitted.")
     } else NULL
   }, error = function(e) NULL) else NULL
 
-  levcost_cmp_plot <- if (gg_ok && want("levcost_cmp_plot")) tryCatch(
+  levcost_cmp_plot <- if (want("levcost_cmp_plot")) tryCatch(
     ggplot2::autoplot(lc, top_n = 15L, cost_unit = cost_unit),
     error = function(e) NULL) else NULL
 
-  levcost_group_plots <- if (gg_ok && want("levcost_group_plots") &&
+  levcost_group_plots <- if (want("levcost_group_plots") &&
                              length(groups) > 0) tryCatch({
     ps <- list()
     for (g in groups) {
@@ -2024,8 +2009,7 @@ Levelized cost section will be omitted.")
   horizon <- cal <- NULL
   discount_df <- calendar_df <- geoscale_df <- year_calendars_df <- NULL
   horizon_plot <- calendar_plot <- year_calendars_plot <- NULL
-  gg_ok <- requireNamespace("ggplot2", quietly = TRUE)
-  geo_ok <- gg_ok && requireNamespace("geoscales", quietly = TRUE) &&
+  geo_ok <- requireNamespace("geoscales", quietly = TRUE) &&
     requireNamespace("sf", quietly = TRUE)
   if (is_model) {
     cfg <- object@config
@@ -2038,16 +2022,16 @@ Levelized cost section will be omitted.")
       year_calendars_df <- tryCatch(.year_calendars_df(cfg),
                                     error = function(e) NULL)
     }
-    if (gg_ok && want("year_calendars_plot")) {
+    if (want("year_calendars_plot")) {
       year_calendars_plot <- tryCatch(gg_year_calendars(cfg),
                                       error = function(e) NULL)
     }
 
-    if (gg_ok && !is.null(horizon) && want("horizon_plot")) {
+    if (!is.null(horizon) && want("horizon_plot")) {
       horizon_plot <- tryCatch(ggplot2::autoplot(horizon),
                                error = function(e) NULL)
     }
-    if (gg_ok && !is.null(cal) && want("calendar_plot")) {
+    if (!is.null(cal) && want("calendar_plot")) {
       calendar_plot <- tryCatch(ggplot2::autoplot(cal),
                                 error = function(e) NULL)
     }
@@ -2192,7 +2176,7 @@ Levelized cost section will be omitted.")
 
   # one heatmap per factor family (name minus a cluster suffix); a family
   # of one keeps the richer single-object layout
-  weather_heatmaps <- if (gg_ok && want("weather_heatmaps") &&
+  weather_heatmaps <- if (want("weather_heatmaps") &&
                           length(weas) > 0) tryCatch({
     fam <- split(weas, vapply(weas, function(w) .weather_type_key(w@name),
                               character(1)))
@@ -2212,7 +2196,7 @@ Levelized cost section will be omitted.")
     if (length(ps) == 0) NULL else ps
   }, error = function(e) NULL) else NULL
 
-  demand_heatmaps <- if (gg_ok && want("demand_heatmaps") &&
+  demand_heatmaps <- if (want("demand_heatmaps") &&
                          length(dems) > 0) tryCatch({
     ps <- list()
     for (x in dems) {
@@ -2232,7 +2216,7 @@ Levelized cost section will be omitted.")
                stringsAsFactors = FALSE)
   })) else NULL
 
-  windows_plot <- if (gg_ok && want("windows_plot")) tryCatch(
+  windows_plot <- if (want("windows_plot")) tryCatch(
     plot_process_windows(object, horizon = horizon), error = function(e) NULL)
     else NULL
 
@@ -2256,7 +2240,7 @@ Levelized cost section will be omitted.")
     .proc_group_index_df(proc_groups) else NULL
 
   # -- levelized costs, ex-ante (opt-in: levcost = TRUE) -------------------
-  lcp <- .levcost_cmp_params(object, want, isTRUE(levcost), gg_ok,
+  lcp <- .levcost_cmp_params(object, want, isTRUE(levcost),
                              lc_args = lc_dots, cost_unit = cost_unit,
                              groups = if (length(proc_groups) > 0)
                                proc_groups else NULL)
@@ -2264,7 +2248,7 @@ Levelized cost section will be omitted.")
   levcost_cmp_plot <- lcp$levcost_cmp_plot
   levcost_group_plots <- lcp$levcost_group_plots
   # grouped: one row per group; otherwise the sample's own windows
-  windows_group_plot <- if (gg_ok && want("windows_group_plot") &&
+  windows_group_plot <- if (want("windows_group_plot") &&
                             windows_group_n > 0) tryCatch({
     w <- .proc_windows(object, horizon = horizon)
     if (grouped) .plot_windows_grouped(w, proc_groups) else {
@@ -2428,8 +2412,7 @@ Levelized cost section will be omitted.")
   # does not declare is never built (maps and levcost are expensive).
   params_fn <- function(declared = NULL) {
   want <- function(p) is.null(declared) || p %in% declared
-  gg_ok <- requireNamespace("ggplot2", quietly = TRUE)
-  geo_ok <- gg_ok && requireNamespace("geoscales", quietly = TRUE) &&
+  geo_ok <- requireNamespace("geoscales", quietly = TRUE) &&
     requireNamespace("sf", quietly = TRUE)
   gd <- function(v) tryCatch(
     as.data.frame(getData(scen, name = v, merge = TRUE, drop.zeros = FALSE)),
@@ -2497,8 +2480,8 @@ Levelized cost section will be omitted.")
     }))
   }, error = function(e) NULL) else NULL
 
-  ap <- function(...) if (gg_ok)
-    tryCatch(ggplot2::autoplot(scen, ...), error = function(e) NULL) else NULL
+  ap <- function(...)
+    tryCatch(ggplot2::autoplot(scen, ...), error = function(e) NULL)
   # top_n pinned explicitly so report output never drifts with the
   # autoplot default; keeps legends readable on large models
   gen_plot    <- if (want("gen_plot")) ap("generation", top_n = 12) else NULL
@@ -2528,7 +2511,7 @@ Levelized cost section will be omitted.")
     }
   }
   # milestones on calendars of their own: one dispatch day per calendar
-  gen_day_plots <- if (want("gen_day_plots") && gg_ok) tryCatch(
+  gen_day_plots <- if (want("gen_day_plots")) tryCatch(
     .plot_dispatch_panels(scen, top_n = 12), error = function(e) NULL)
     else NULL
 
@@ -2582,7 +2565,7 @@ Levelized cost section will be omitted.")
             data.frame(year = ag$year, value = signif(ag$value, 6)))
     } else NULL
   }
-  costs_plot <- if (gg_ok && !is.null(cost_df) &&
+  costs_plot <- if (!is.null(cost_df) &&
                     length(unique(cost_df$variable)) > 1 &&
                     !all(is.na(cost_df$year))) {
     tryCatch(
@@ -2619,7 +2602,7 @@ Levelized cost section will be omitted.")
       scen, groups,
       lapply(.levcost_processes(scen), `[[`, "object"), draw = FALSE),
     error = function(e) list()) else list()
-  lcp <- .levcost_cmp_params(scen, want, isTRUE(levcost), gg_ok,
+  lcp <- .levcost_cmp_params(scen, want, isTRUE(levcost),
                              lc_args = lc_dots, cost_unit = cost_unit,
                              groups = lc_groups)
   levcost_df <- lcp$levcost_df
@@ -2629,7 +2612,7 @@ Levelized cost section will be omitted.")
   # -- multiple runs: objective chart + comparison pointer -----------------
   runs_plot <- runs_note <- NULL
   if (!is.null(runs_df) && nrow(runs_df) > 1) {
-    if (want("runs_plot") && gg_ok) {
+    if (want("runs_plot")) {
       runs_plot <- tryCatch({
         rd <- runs_df[!is.na(runs_df$objective), , drop = FALSE]
         ggplot2::ggplot(rd, ggplot2::aes(.data$objective, .data$run,
@@ -2649,7 +2632,7 @@ Levelized cost section will be omitted.")
 
   # -- time structure: calendars + horizon ---------------------------------
   calendar_plot <- calendar_model_plot <- NULL
-  if (gg_ok && (want("calendar_plot") || want("calendar_model_plot"))) {
+  if (want("calendar_plot") || want("calendar_model_plot")) {
     scen_cal <- tryCatch(scen@settings@calendar, error = function(e) NULL)
     mod_cal <- tryCatch(scen@model@config@calendar, error = function(e) NULL)
     cal_differs <- !is.null(scen_cal) && !is.null(mod_cal) &&
@@ -2672,7 +2655,7 @@ Levelized cost section will be omitted.")
                                       error = function(e) NULL)
     }
   }
-  horizon_plot <- if (want("horizon_plot") && gg_ok) tryCatch(
+  horizon_plot <- if (want("horizon_plot")) tryCatch(
     ggplot2::autoplot(scen@settings@horizon), error = function(e) NULL)
     else NULL
   horizon_df <- if (want("horizon_df")) tryCatch({
@@ -2682,7 +2665,7 @@ Levelized cost section will be omitted.")
   # calendar per year reports its own split rather than the model's
   year_calendars_df <- if (want("year_calendars_df")) tryCatch(
     .year_calendars_df(scen), error = function(e) NULL) else NULL
-  year_calendars_plot <- if (want("year_calendars_plot") && gg_ok) tryCatch(
+  year_calendars_plot <- if (want("year_calendars_plot")) tryCatch(
     gg_year_calendars(scen), error = function(e) NULL) else NULL
 
   # -- geography: geoscale map + layered stack -----------------------------
@@ -2727,7 +2710,7 @@ Levelized cost section will be omitted.")
   }, error = function(e) NULL) else NULL
 
   # -- retirement / inputs-outputs bars ------------------------------------
-  ret_bars <- if (want("ret_bars") && gg_ok) tryCatch({
+  ret_bars <- if (want("ret_bars")) tryCatch({
     parts <- Filter(Negate(is.null), list(
       tech = gd("vTechRetiredStock"),
       storage = gd("vStorageStgRetiredStock")))
@@ -2750,7 +2733,7 @@ Levelized cost section will be omitted.")
     }
   }, error = function(e) NULL) else NULL
 
-  io_bars <- if (want("io_bars") && gg_ok) tryCatch({
+  io_bars <- if (want("io_bars")) tryCatch({
     inp <- gd("vTechInp")
     out <- gd("vTechOut")
     parts <- list()

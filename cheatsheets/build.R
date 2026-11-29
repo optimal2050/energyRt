@@ -74,6 +74,53 @@ rd_index <- local({
   do.call(rbind, rows)
 })
 
+# --------------------------------------------------------- the Python twin --
+# A package with python/src/<pkg>/__init__.py has a Python binding. Its
+# `__all__` lists the names; the top-level `def`s of the module files give
+# their parameters. A function line on a sheet gets a `py` badge when the
+# binding has the same name and every argument the line shows; `py: name`
+# names a different Python function, `py_args:` lists its arguments when they
+# differ (shown on a line of their own), `py: false` drops it.
+py_dir <- file.path(pkg_root, "python", "src", pkg)
+py_all <- character()
+py_defs <- list()
+if (file.exists(file.path(py_dir, "__init__.py"))) {
+  init <- paste(readLines(file.path(py_dir, "__init__.py"), warn = FALSE), collapse = "\n")
+  blk <- regmatches(init, regexpr("__all__\\s*=\\s*\\[[^]]*\\]", init))
+  if (length(blk)) {
+    py_all <- gsub("[\"']", "", regmatches(blk, gregexpr("[\"'][A-Za-z_][A-Za-z0-9_]*[\"']", blk))[[1]])
+  }
+  py_params <- function(s) {
+    # drop bracketed parts (type hints, default tuples), then split on commas
+    repeat {
+      s2 <- gsub("\\[[^][]*\\]|\\([^()]*\\)|\\{[^{}]*\\}", "", s)
+      if (identical(s2, s)) break
+      s <- s2
+    }
+    p <- trimws(strsplit(s, ",", fixed = TRUE)[[1]])
+    p <- sub("\\s*[:=].*$", "", p)
+    p <- ifelse(grepl("^\\*\\*?[A-Za-z_]", p), "...", p)
+    setdiff(p[nzchar(p)], c("*", "/", "self"))
+  }
+  for (f in list.files(py_dir, "\\.py$", full.names = TRUE)) {
+    src <- paste(readLines(f, warn = FALSE), collapse = "\n")
+    hits <- regmatches(src, gregexpr("(?ms)^def\\s+[A-Za-z_][A-Za-z0-9_]*\\s*\\(.*?\\)\\s*(->[^:\n]*)?:\\s*$",
+                                     src, perl = TRUE))[[1]]
+    for (h in hits) {
+      nm <- sub("(?s)^def\\s+([A-Za-z0-9_]+).*$", "\\1", h, perl = TRUE)
+      body <- sub("(?s)^def\\s+[A-Za-z0-9_]+\\s*\\((.*)\\)\\s*(->[^:\n]*)?:\\s*$", "\\1", h, perl = TRUE)
+      if (is.null(py_defs[[nm]])) py_defs[[nm]] <- py_params(body)
+    }
+  }
+}
+if (length(py_all)) {
+  message(sprintf("Python twin: %d exported names, %d of them with a signature read",
+                  length(py_all), sum(py_all %in% names(py_defs))))
+}
+py_alias <- pkg
+py_url <- NULL
+py_missing <- new.env()
+
 # ------------------------------------------------------------------ markup --
 # Spec prose uses a small inline syntax: `code`, **bold**, *italic*.
 # A code span naming an export as `fun()` links to its reference page.
@@ -149,10 +196,50 @@ md_html <- function(x) {
 # ---------------------------------------------------------- evaluation env --
 eval_env <- NULL
 eval_dir <- NULL
-reset_eval <- function(setup) {
+
+# `fixture: <name>`: objects made by cheatsheets/fixtures/<name>.R (a solve,
+# say), shared by every sheet that names it. The script runs once and its
+# objects are cached in _build/fixtures/<name>/, keyed on the script and the
+# package sources; it gets `fixture_dir` (its own folder) to work in, and so
+# does the sheet's setup. Fixture code is not on the sheet and covers nothing.
+fixture_mem <- new.env()
+load_fixture <- function(name) {
+  if (!is.null(fixture_mem[[name]])) return(fixture_mem[[name]])
+  src <- file.path(cs_dir, "fixtures", paste0(name, ".R"))
+  if (!file.exists(src)) stop("fixture `", name, "`: no file ", src, call. = FALSE)
+  fx_dir <- file.path(build_dir, "fixtures", name)
+  inputs <- c(src, file.path(pkg_root, "DESCRIPTION"),
+              list.files(file.path(pkg_root, "R"), full.names = TRUE))
+  key <- paste(unname(tools::md5sum(inputs)), collapse = "")
+  rds <- file.path(fx_dir, "objects.rds")
+  key_file <- file.path(fx_dir, "key.txt")
+  if (file.exists(rds) && file.exists(key_file) && identical(readLines(key_file), key)) {
+    objs <- readRDS(rds)
+  } else {
+    message("  fixture `", name, "`: running ", basename(src), " (cached afterwards)")
+    unlink(fx_dir, recursive = TRUE)
+    dir.create(fx_dir, recursive = TRUE)
+    env <- new.env(parent = globalenv())
+    env$fixture_dir <- normalizePath(fx_dir, "/")
+    old <- setwd(fx_dir)
+    on.exit(setwd(old))
+    t0 <- Sys.time()
+    utils::capture.output(suppressMessages(sys.source(src, envir = env)))
+    message(sprintf("  fixture `%s`: %.0f s", name, as.numeric(Sys.time() - t0, units = "secs")))
+    objs <- as.list(env, all.names = FALSE)
+    saveRDS(objs, rds)
+    writeLines(key, key_file)
+  }
+  objs$fixture_dir <- normalizePath(fx_dir, "/")
+  assign(name, objs, envir = fixture_mem)
+  objs
+}
+
+reset_eval <- function(setup, fixture = NULL) {
   eval_dir <<- file.path(tempdir(), paste0("cs_", as.integer(Sys.time())))
   dir.create(eval_dir, showWarnings = FALSE)
   eval_env <<- new.env(parent = globalenv())
+  for (fx in unlist(fixture)) list2env(load_fixture(fx), envir = eval_env)
   if (!is.null(setup)) {
     run_code(setup, "setup")
     # the setup is not shown on the sheet, so its calls do not count as covered
@@ -202,8 +289,12 @@ fmt_default <- function(v) {
 
 item_fn <- function(it, where) {
   f <- it$fn
-  if (!f %in% exports) stop(where, ": `", f, "` is not exported by ", pkg)
-  note_fun(f)
+  # an S3 method (`autoplot.scenario`) is documented but not exported: it is
+  # accepted when it has an Rd alias, and counts its generic as covered
+  is_method <- !f %in% exports && is.function(get0(f, envir = ns, inherits = FALSE)) &&
+    f %in% rd_index$alias && sub("\\..*$", "", f) %in% exports
+  if (!f %in% exports && !is_method) stop(where, ": `", f, "` is not exported by ", pkg)
+  note_fun(if (is_method) sub("\\..*$", "", f) else f)
   a <- rd_index[rd_index$alias == f, ]
   if (!nrow(a)) stop(where, ": `", f, "` has no Rd topic")
   fm <- formals(get(f, envir = ns))
@@ -227,21 +318,86 @@ item_fn <- function(it, where) {
   # `note: ''` drops the description line (for self-explanatory constructors)
   title <- if (!is.null(it$note)) it$note else a$title[1]
   u <- ref_url(a$topic[1])
-  list(typ = sprintf("#fnsig(%s, %s, %s, %s)", typ_str(f), typ_str(sig), typ_str(u),
-                     if (nzchar(title)) md_typ(title) else "none"),
-       html = sprintf("<div class=\"fn\"><a href=\"%s\"><code class=\"fname\">%s</code></a><code class=\"fargs\">(%s)</code><div class=\"fdesc\">%s</div></div>",
-                      u, html_esc(f), html_esc(sig), md_html(title)))
+
+  # the Python twin
+  py_typ <- "none"
+  py_html <- ""
+  if (length(py_all) && !isFALSE(it[["py"]])) {
+    pyname <- if (is.character(it[["py"]])) it[["py"]] else f
+    if (!pyname %in% py_all) {
+      if (is.character(it[["py"]])) stop(where, ": `", pyname, "` is not in the Python `__all__`", call. = FALSE)
+      assign(f, TRUE, envir = py_missing)
+    } else {
+      shown <- if (!is.null(it$sig)) {
+        trimws(sub("\\s*=.*$", "", strsplit(it$sig, ",", fixed = TRUE)[[1]]))
+      } else if (is.null(it$args)) names(fm) else unlist(it$args)
+      shown <- setdiff(shown, c("...", "…", ""))
+      pp <- py_defs[[pyname]]
+      if (!is.null(it$py_args)) {
+        bad <- if (is.null(pp)) character() else setdiff(setdiff(unlist(it$py_args), "..."), pp)
+        if (length(bad)) stop(where, ": Python `", pyname, "` has no argument(s) ", paste(bad, collapse = ", "), call. = FALSE)
+        txt <- sprintf("%s.%s(%s)", py_alias, pyname, paste(unlist(it$py_args), collapse = ", "))
+        py_typ <- typ_str(txt)
+        py_html <- sprintf("<div class=\"pyline\"><span class=\"py\">py</span><code>%s</code></div>", html_esc(txt))
+      } else {
+        bad <- if (is.null(pp)) character() else setdiff(shown, pp)
+        if (length(bad)) {
+          stop(where, ": Python `", pyname, "` lacks argument(s) ", paste(bad, collapse = ", "),
+               " -- give `py_args:` (or `py: false`)", call. = FALSE)
+        }
+        if (pyname == f) {
+          py_typ <- "true"
+          py_html <- if (is.null(py_url)) " <span class=\"py\">py</span>" else sprintf(" <a class=\"py\" href=\"%s\">py</a>", py_url)
+        } else {
+          txt <- sprintf("%s.%s()", py_alias, pyname)
+          py_typ <- typ_str(txt)
+          py_html <- sprintf("<div class=\"pyline\"><span class=\"py\">py</span><code>%s</code></div>", html_esc(txt))
+        }
+      }
+    }
+  }
+  inline <- py_typ == "true"
+  list(typ = sprintf("#fnsig(%s, %s, %s, %s, py: %s, pyurl: %s)", typ_str(f), typ_str(sig), typ_str(u),
+                     if (nzchar(title)) md_typ(title) else "none", py_typ,
+                     if (is.null(py_url)) "none" else typ_str(py_url)),
+       html = sprintf("<div class=\"fn\"><a href=\"%s\"><code class=\"fname\">%s</code></a><code class=\"fargs\">(%s)</code>%s%s<div class=\"fdesc\">%s</div></div>",
+                      u, html_esc(f), html_esc(sig), if (inline) py_html else "",
+                      if (!inline) py_html else "", md_html(title)))
 }
 
 item_code <- function(it, where) {
   code <- sub("\n+$", "", it$code)
   lang <- if (is.null(it$lang)) "r" else it$lang   # `lang: text` for non-R blocks
+  val <- NULL
   if (lang == "r") {
-    if (isFALSE(it$eval)) parse_only(code, where) else run_code(code, where)
+    if (isFALSE(it$eval)) parse_only(code, where) else val <- run_code(code, where)
+  }
+  # `output: <n>` prints the snippet's last value under it, n lines at most,
+  # `output_width` characters wide (tibbles fit their columns to it).
+  out <- NULL
+  if (!is.null(it$output)) {
+    if (isFALSE(it$eval)) stop(where, ": `output` needs an evaluated snippet", call. = FALSE)
+    old <- options(width = if (is.null(it$output_width)) 52L else as.integer(it$output_width),
+                   pillar.advice = FALSE, pillar.min_title_chars = 4)
+    on.exit(options(old), add = TRUE)
+    out <- utils::capture.output(print(val))
+    out <- out[!grepl("^# ℹ|^# Use `print", out)]   # tibble footers
+    n <- as.integer(it$output)
+    if (length(out) > n) out <- c(out[seq_len(n)], "…")
+    out <- paste(out, collapse = "\n")
   }
   note <- if (is.null(it$note)) "none" else md_typ(it$note)
-  list(typ = sprintf("#codeblk(%s, lang: %s, note: %s)", typ_str(code), typ_str(lang), note),
+  # the note goes under the output when there is one
+  typ <- if (is.null(out)) {
+    sprintf("#codeblk(%s, lang: %s, note: %s)", typ_str(code), typ_str(lang), note)
+  } else {
+    paste0(sprintf("#codeblk(%s, lang: %s)", typ_str(code), typ_str(lang)), "\n",
+           sprintf("#outblk(%s)", typ_str(out)),
+           if (!is.null(it$note)) paste0("\n#block(above: 0.1em, below: 0.5em, text(size: 0.88em, fill: muted, style: \"italic\", ", note, "))") else "")
+  }
+  list(typ = typ,
        html = paste0("<pre><code class=\"r\">", html_esc(code), "</code></pre>",
+                     if (!is.null(out)) paste0("<pre class=\"out\">", html_esc(out), "</pre>") else "",
                      if (!is.null(it$note)) paste0("<div class=\"cnote\">", md_html(it$note), "</div>") else ""))
 }
 
@@ -274,7 +430,7 @@ item_figure <- function(it, where) {
   # `show_call: false` turns it off.
   exprs <- parse(text = it$figure, keep.source = FALSE)
   last <- exprs[[length(exprs)]]
-  call_txt <- if (!isFALSE(it$show_call) && is.call(last) && length(last) > 2) {
+  call_txt <- if (!isFALSE(it$show_call) && !isTRUE(it$show_code) && is.call(last) && length(last) > 2) {
     paste(deparse(last, width.cutoff = 500L), collapse = "")
   }
   res <- list(typ = sprintf("#fig(%s, width: %s, height: %s, call: %s, caption: %s)",
@@ -541,8 +697,14 @@ build_sheet <- function(spec_file) {
   fig_count <<- 0L
   rm(list = ls(mentioned), envir = mentioned)
   rm(list = ls(covered_slots), envir = covered_slots)
+  rm(list = ls(py_missing), envir = py_missing)
+  # `py_alias: ts` names the module on Python lines; the badge links to the
+  # Python docs, a sibling of the R site (`.../r/` -> `.../python/`)
+  py_alias <<- if (is.null(spec$py_alias)) pkg else spec$py_alias
+  py_url <<- if (!length(py_all)) NULL else if (!is.null(spec$py_url)) spec$py_url else
+    if (grepl("/r/?$", pkg_url)) sub("/r/?$", "/python/", pkg_url) else NULL
   message("== ", current_sheet)
-  reset_eval(spec$setup)
+  reset_eval(spec$setup, spec$fixture)
   where <- current_sheet
 
   # Bands span the full page width (top of the page they open); panels flow
@@ -658,6 +820,11 @@ build_sheet <- function(spec_file) {
     cov <- c(cov, sprintf("  %s slots covered: %d of %d%s", fc,
                           length(all_slots) - length(m), length(all_slots),
                           if (length(m)) paste0("; missing: ", paste(sub("^.*@", "", m), collapse = ", ")) else ""))
+  }
+  if (length(py_all)) {
+    nopy <- sort(ls(py_missing))
+    cov <- c(cov, sprintf("  Python twin: %d function line(s) without one%s", length(nopy),
+                          if (length(nopy)) paste0(": ", paste(nopy, collapse = " ")) else ""))
   }
   writeLines(cov, file.path(build_dir, paste0(current_sheet, "-coverage.txt")))
   message(paste(cov, collapse = "\n"))
