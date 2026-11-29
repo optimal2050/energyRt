@@ -227,7 +227,7 @@ getMix <- function(object,
 
   # hour column for timesliced output
   if (!is.null(timeslice) && "timeslice" %in% names(out)) {
-    hr <- suppressWarnings(as.integer(sub(".*_h(\\d+)$", "\\1", out$timeslice)))
+    hr <- .slice_step(object, out$timeslice)
     if (any(is.finite(hr))) out$hour <- hr
   }
 
@@ -778,8 +778,8 @@ autoplot.repository <- function(object, type = c("windows", "objects"),
   }, character(1))
   rep_year <- tapply(as.integer(years), cal_of, max)
   days_of <- function(y) {
-    lv <- .calendar_leaves(yc[[as.character(y)]])
-    unique(sub("_h\\d+$", "", lv[grepl("_h\\d+$", lv)]))
+    sp <- .slice_parts(yc[[as.character(y)]])
+    if (is.null(sp)) character(0) else unique(sp$parent)
   }
   days <- lapply(rep_year, days_of)
   if (any(lengths(days) == 0L)) return(NULL)
@@ -804,7 +804,7 @@ autoplot.repository <- function(object, type = c("windows", "objects"),
   parts <- lapply(seq_len(nrow(panels)), function(i) {
     mx <- getMix(scen, type = "generation", comm = comm,
                  year = panels$year[i],
-                 timeslice = paste0("^", panels$day[i], "_h"), top_n = top_n)
+                 timeslice = paste0("^", panels$day[i], "_"), top_n = top_n)
     if (!nrow(mx) || !"hour" %in% names(mx)) return(NULL)
     mx$panel <- panels$panel[i]
     mx
@@ -817,4 +817,41 @@ autoplot.repository <- function(object, type = c("windows", "objects"),
                  title = paste0("Dispatch by calendar (", comm, ") -- ",
                                 scen@name),
                  caption = "one milestone year per distinct calendar")
+}
+
+# The leaf timeslices of a calendar that has a level between ANNUAL and its
+# finest one, each with the member of that level it sits in (`parent`, the
+# "day") and its place inside it (`step`, the "hour"). The step is the number
+# in the leaf's own label where every label carries one (`h00` -> 0), and the
+# label's position otherwise. NULL for a calendar with a single level below
+# ANNUAL, which has no day to draw a profile over.
+#' @noRd
+.slice_parts <- function(cal) {
+  leaves <- tryCatch(.calendar_leaves(cal), error = function(e) NULL)
+  lab <- tryCatch(.calendar_labels(cal), error = function(e) NULL)
+  if (!length(leaves) || !is.data.frame(lab) || ncol(lab) < 3L ||
+      nrow(lab) != length(leaves)) {
+    return(NULL)
+  }
+  fin <- as.character(lab[[ncol(lab)]])
+  tail_ok <- endsWith(leaves, paste0("_", fin))
+  if (!all(tail_ok)) return(NULL)
+  parent <- substr(leaves, 1L, nchar(leaves) - nchar(fin) - 1L)
+  num <- suppressWarnings(as.integer(gsub("[^0-9]", "", fin)))
+  step <- if (all(grepl("[0-9]", fin)) && !anyNA(num)) {
+    num
+  } else {
+    match(fin, unique(fin))
+  }
+  data.frame(timeslice = leaves, parent = parent, step = step,
+             stringsAsFactors = FALSE)
+}
+
+# The step of each timeslice in a result of `scen`, NA where it has none.
+#' @noRd
+.slice_step <- function(scen, timeslice) {
+  cal <- tryCatch(scen@settings@calendar, error = function(e) NULL)
+  sp <- if (is.null(cal)) NULL else .slice_parts(cal)
+  if (is.null(sp)) return(rep(NA_integer_, length(timeslice)))
+  sp$step[match(as.character(timeslice), sp$timeslice)]
 }

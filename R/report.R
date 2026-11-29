@@ -2517,7 +2517,12 @@ Levelized cost section will be omitted.")
     sl <- setdiff(unique(as.character(vo$timeslice[vo$year == last])),
                   "ANNUAL")
     if (length(sl) > 1) {
-      pref <- sub("_.*$", "", sl[1])
+      # one day: the member of the level above the finest that the first
+      # timeslice sits in
+      sp <- tryCatch(.slice_parts(scen@settings@calendar),
+                     error = function(e) NULL)
+      hit <- if (is.null(sp)) integer(0) else which(sp$timeslice %in% sl)
+      pref <- if (length(hit)) sp$parent[hit[1]] else sub("_.*$", "", sl[1])
       gen_day_plot <- ap("generation", timeslice = paste0("^", pref, "_"),
                          year = last, top_n = 12)
     }

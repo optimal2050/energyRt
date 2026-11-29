@@ -161,13 +161,15 @@ NULL
       NA_real_
     },
     format = as.character(mf$format %||% ""),
-    # On-disk or in-memory, read from the store rather than from the object: an
-    # on-disk scenario keeps its parameter tables under modInp/parameters/,
-    # while an in-memory one carries them inside scen.RData. isOnDisk() agrees
-    # where both can be asked, but it needs the loaded object, so it cannot
-    # answer for a name or during the project walk -- which is the whole point
-    # of reading it here.
-    ondisk = dir.exists(fp(path, "modInp", "parameters")),
+    # On-disk or in-memory, read from the folder rather than from the object,
+    # which a name or the project walk does not have. The manifest records the
+    # mode the scenario was saved in; one written before it did is judged by
+    # its parameter store, where an on-disk scenario keeps its tables.
+    ondisk = if (is.logical(mf$ondisk) && length(mf$ondisk) == 1L) {
+      isTRUE(mf$ondisk)
+    } else {
+      dir.exists(fp(path, "modInp", "parameters"))
+    },
     base = base_nm,
     shares = length(borrowed),
     used_by = if (lineage) length(used) else NA_integer_,

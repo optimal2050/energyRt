@@ -94,6 +94,8 @@ test_that("to_disk() and to_memory() move a scenario and keep its tables", {
 
   dk <- to_disk(sc, verbose = FALSE)
   expect_true(isOnDisk(dk))
+  # the status of the folder says the same without loading it
+  expect_true(get_status(dk@path)$ondisk)
   expect_equal(sum(vapply(dk@modInp@parameters,
                           function(p) NROW(p@data), 1)), 0)
   expect_equal(stm_tables(dk), before)
@@ -195,4 +197,21 @@ test_that("overwrite replaces an on-disk scenario and names the runs removed", {
   expect_error(build(overwrite = TRUE, verbose = FALSE), "sealed")
   suppressMessages(unseal_scenario(sc2, verbose = FALSE))
   expect_no_error(suppressMessages(build(overwrite = TRUE, verbose = FALSE)))
+})
+
+test_that("the pre-solve sign check reads an on-disk scenario quietly", {
+  skip_if_not(has_glpsol(), "glpsol not available")
+  withr::local_options(energyRt.ondisk_min_rows = 0)
+  stm_project()
+  sc <- interpolate_model(stm_model(), name = "sgn", ondisk = TRUE,
+                          verbose = FALSE)
+  # a parameter with no rows comes back from the store with no columns
+  expect_no_warning(sc <- solve_scenario(sc, verbose = FALSE))
+  expect_true(isTRUE(sc@status$optimal))
+
+  # and it still refuses a negative where none is allowed
+  mm <- interpolate_model(stm_model(), name = "neg", ondisk = FALSE,
+                          verbose = FALSE)
+  mm@modInp@parameters$pDemand@data$value[1] <- -1
+  expect_error(solve_scenario(mm, verbose = FALSE), "non-negative parameter")
 })

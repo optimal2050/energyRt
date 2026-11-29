@@ -662,13 +662,16 @@
   ))
   msg_small_err <- NULL
   for (i in non_negative) {
-    if (any(get_data_slot(scen@modInp@parameters[[i]])$value < 0)) {
-      if (any(get_data_slot(scen@modInp@parameters[[i]])$value < -1e-7)) {
+    # one read per parameter: on disk this is the whole table
+    d <- get_data_slot(scen@modInp@parameters[[i]])
+    # a parameter with no rows may come back with no columns at all
+    if (is.null(d) || !nrow(d) || !("value" %in% names(d))) next
+    v <- d[["value"]]
+    if (any(v < 0, na.rm = TRUE)) {
+      if (any(v < -1e-7, na.rm = TRUE)) {
         msg <- paste0('An attempt to assignin negative numbers
                       to non-negative parameter: "', i)
-        tmp <- get_data_slot(scen@modInp@parameters[[i]])[
-          get_data_slot(scen@modInp@parameters[[i]])$value < 0, ,
-          drop = FALSE]
+        tmp <- d[!is.na(v) & v < 0, , drop = FALSE]
         msg <- c(msg, capture.output(print(tmp[1:min(c(10, nrow(tmp))), ,
                                                drop = FALSE])))
 

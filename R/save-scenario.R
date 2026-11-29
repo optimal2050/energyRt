@@ -969,7 +969,9 @@ drop_scenario_run <- function(object, run, force = FALSE) {
     format = format,
     calendar = tryCatch(scen@settings@calendar@name, error = function(e) ""),
     horizon = tryCatch(scen@settings@horizon@name, error = function(e) ""),
-    default = if (nzchar(active)) active else prev$default %||% ""
+    default = if (nzchar(active)) active else prev$default %||% "",
+    # where the scenario keeps its tables, for readers that do not load it
+    ondisk = isTRUE(tryCatch(isOnDisk(scen), error = function(e) FALSE))
   )
   mf$model <- model %||% prev$model
   mf$datasets <- datasets %||% prev$datasets
