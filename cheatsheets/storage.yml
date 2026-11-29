@@ -1,0 +1,329 @@
+# Sheet: the storage class, every slot and column.
+# Code lines: <= 56 characters in the top band, <= 42 in a column.
+title: Storage
+subtitle: 'Moving energy between timeslices: charger, reservoir, discharger -- every slot, every column'
+class: storage
+full_class: true
+accent: '#117864'
+pages: 2
+base: 7.4
+names_only: true
+
+bands:
+  - widths: [1.2fr, 1.45fr, 1.35fr]
+    panels:
+      - title: Build two
+        items:
+          - code: |
+              BTR <- newStorage("BTR", desc = "Battery, 6 h",
+                commodity = "ELC",          # all three roles
+                seff = data.frame(inp.eff = 0.95,
+                                  out.eff = 0.95),
+                invcost = list(out.invcost = 120,  # inverter
+                               stg.invcost = 80),  # cells
+                duration = 6,                      # GWh/GW
+                vintage = data.frame(olife = 15))
+          - code: |
+              H2S <- newStorage("H2S",
+                desc = "Hydrogen cavern store",
+                commodity = "H2",             # what it HOLDS
+                input = list(comm = "ELC"),   # electrolyser
+                output = list(comm = "ELC"),  # fuel cell
+                seff = data.frame(inp.eff = 0.70,
+                                  out.eff = 0.50),
+                invcost = list(inp.invcost = 2200,
+                               stg.invcost = 1),
+                cycle = "ANNUAL",           # seasonal
+                vintage = data.frame(olife = 25))
+            note: '`commodity =` fills `input`, `storage` and `output`; naming a role overrides it for that role.'
+      - title: 'Anatomy: `draw(H2S)`'
+        items:
+          - figure: draw(H2S)
+            w: 5.6
+            h: 3.6
+            alt: The hydrogen store drawn with its electrolyser, cavern and fuel cell
+          - text: 'Three parts, each with its own capacity and cost: **charger** (`input`, `inp.*`), **reservoir** (`storage`, `stg.*`), **discharger** (`output`, `out.*`). A part with nothing declared is not built. When the three commodities differ, `inp.eff`/`out.eff` are conversion factors (ELC → H2 → ELC).'
+      - title: The identities
+        items:
+          - table:
+              - ['`level(t) = stg.eff^share(t)·level(t−1)` `+ inp·inp.eff − out/out.eff + start` -- the level carries across slices']
+              - ['`level ≤ stg.af.up·stgCap` -- state-of-charge range, also `stg.af.lo`']
+              - ['`out ≤ out.af.up·cap2act·outCap·share(t)` -- discharging; × weather `out.waf.*`']
+              - ['`inp ≤ inp.af.up·cap2act·inpCap·share(t)` -- charging; × weather `inp.waf.*`']
+              - ['`stgCap = duration·outCap` -- energy per power (`.lo/.up/.fx`)']
+              - ['`inpCap = inp2out·outCap` -- charger vs discharger']
+              - ['`inpCap = inp2stg·stgCap` -- charging C-rate']
+            columns: '(1fr,)'
+          - text: '`duration` is energy per power **in the stored commodity''s units**: hours only when the commodity is in GWh and capacity in GW. `level`, `inp`, `out` = `vStorageLevel`, `vStorageInp`, `vStorageOut`.'
+
+panels:
+  - title: Constructor & conventions
+    items:
+      - fn: newStorage
+        note: 'One argument per slot, plus `commodity` (all roles) and `olife`, `start`, `end` (fill `@vintage`).'
+      - table:
+          - ['`inp.` `stg.` `out.`', 'the part a column applies to: charger, reservoir, discharger']
+          - ['`v c r y t`', 'key columns: vintage, cluster, region, year, timeslice']
+          - ['`x.lo/up/fx`', 'lower, upper, fixed bound; `x[.lo/up/fx]` = value or bounds']
+          - ['default', 'used where a row is missing; `–` = not set, `∞` = unbounded']
+
+  - title: Parts and commodities
+    items:
+      - slot: input
+        short: the charger -- what fills the store
+        cols:
+          comm: commodity charged
+          unit: its unit
+          cap2act: charger capacity → annual flow
+      - slot: storage
+        short: the reservoir -- what it holds
+        cols:
+          comm: commodity stored
+          unit: its unit
+      - slot: output
+        short: the discharger -- what it releases
+        cols:
+          comm: commodity discharged
+          unit: its unit
+          cap2act: discharger capacity → annual flow
+      - slot: units
+        short: units of the object, for reference and reports
+        cols:
+          capacity: capacity unit
+          activity: activity unit
+          currency: currency of costs
+
+  - title: Ratios between parts
+    items:
+      - slot: duration
+        short: reservoir per unit of discharger
+        cols:
+          duration: energy-to-power ratio; bare = `.fx`
+      - slot: inp2out
+        short: charger per unit of discharger
+        cols:
+          inp2out: charger-to-discharger ratio; bare = `.fx`
+      - slot: inp2stg
+        short: charger per unit of reservoir (C-rate, 1/h)
+        cols:
+          inp2stg: charging C-rate; bare = `.fx`
+
+  - title: Cycle, losses, availability
+    items:
+      - slot: cycle
+        short: 'timeframe the level closes in: `"ANNUAL"` (default) carries across the year; a finer one, e.g. `"YDAY"`, closes every day'
+      - slot: startLevel
+        short: energy added once per cycle, at its first slice
+        cols:
+          startLevel: energy added to the level
+      - slot: seff
+        short: efficiencies
+        cols:
+          stg.eff: share of the level kept per year (decay)
+          inp.eff: charging efficiency (or conversion)
+          out.eff: discharging efficiency (or conversion)
+      - slot: af
+        short: availability per slice
+        cols:
+          stg.af: state of charge, share of reservoir
+          inp.af: charging, share of charger
+          out.af: discharging, share of discharger
+      - slot: target
+        short: soft, priced floors on the level
+        cols:
+          tier: tier label (tiers stack)
+          stg.af.target: floor, share of reservoir
+          stg.af.cost: cost per unit below the floor
+      - slot: weather
+        short: scales availability by a `weather` series
+        cols:
+          weather: name of the `weather` object
+          unit: unit expected from the series
+          transform: derived series from `weather@misc$transform`
+          stg.waf: multiplier on `stg.af.*`
+          inp.waf: multiplier on `inp.af.*`
+          out.waf: multiplier on `out.af.*`
+
+  - title: Costs
+    items:
+      - slot: invcost
+        short: investment per part
+        cols:
+          out.invcost: discharger, per unit of capacity
+          out.wacc: its cost of capital
+          out.payback: its annuity period
+          out.eac: its annual cost, given directly
+          out.retcost: its early-retirement cost
+          inp.invcost: charger, per unit of capacity
+          inp.wacc: its cost of capital
+          inp.payback: its annuity period
+          inp.eac: its annual cost, given directly
+          inp.retcost: its early-retirement cost
+          stg.invcost: reservoir, per unit of energy
+          stg.wacc: its cost of capital
+          stg.payback: its annuity period
+          stg.eac: its annual cost, given directly
+          stg.retcost: its early-retirement cost
+      - slot: fixom
+        short: fixed O&M per part, per unit of capacity per year
+        cols:
+          out.fixom: discharger
+          inp.fixom: charger
+          stg.fixom: reservoir
+      - slot: varom
+        short: variable O&M per unit of flow or level
+        cols:
+          inp.varom: per unit charged
+          out.varom: per unit discharged
+          stg.varom: per unit of level held
+
+  - title: Stock & life
+    items:
+      - slot: capacity
+        short: stock and bounds per part, by year
+        cols:
+          out.stock: existing discharger capacity
+          out.cap: total discharger capacity
+          out.ncap: new discharger capacity
+          out.ret: discharger retirement
+          inp.stock: existing charger capacity
+          inp.cap: total charger capacity
+          inp.ncap: new charger capacity
+          inp.ret: charger retirement
+          stg.stock: existing reservoir capacity
+          stg.cap: total reservoir capacity
+          stg.ncap: new reservoir capacity
+          stg.ret: reservoir retirement
+      - slot: vintage
+        short: investment windows and lifetimes
+        cols:
+          vintage: label, usually the build year
+          start: first year it can be built
+          end: last year it can be built
+          olife: operational life, years
+      - slot: cluster
+        short: parallel sub-processes (see *Clusters & vintages*)
+        cols:
+          cluster: cluster label
+          desc: description
+          cap.share: fixed share of the family's capacity
+          act.share: bounds on the share of its throughput
+          order: display and ranking order
+      - slot: optimizeRetirement
+        short: let the model retire capacity early
+
+  - title: Auxiliary flows
+    items:
+      - slot: aux
+        short: auxiliary commodities
+        cols:
+          acomm: auxiliary commodity
+          unit: its unit
+      - slot: aeff
+        short: 'aux flow = coefficient × driver'
+        cols:
+          acomm: auxiliary commodity
+          stg2ainp: per unit of level → aux input
+          stg2aout: per unit of level → aux output
+          cinp2ainp: per unit charged → aux input
+          cinp2aout: per unit charged → aux output
+          cout2ainp: per unit discharged → aux input
+          cout2aout: per unit discharged → aux output
+          inp.cap2ainp: per charger capacity → aux input
+          inp.cap2aout: per charger capacity → aux output
+          inp.ncap2ainp: per new charger, once → aux input
+          inp.ncap2aout: per new charger, once → aux output
+          stg.cap2ainp: per reservoir capacity → aux input
+          stg.cap2aout: per reservoir capacity → aux output
+          stg.ncap2ainp: per new reservoir, once → aux input
+          stg.ncap2aout: per new reservoir, once → aux output
+          out.cap2ainp: per discharger capacity → aux input
+          out.cap2aout: per discharger capacity → aux output
+          out.ncap2ainp: per new discharger, once → aux input
+          out.ncap2aout: per new discharger, once → aux output
+          pho2ainp: at end of life → aux input
+          pho2aout: at end of life → aux output
+          ret2ainp: retired early → aux input
+          ret2aout: retired early → aux output
+          ncap2stg: first fill of new reservoir → level
+        col_groups:
+          - title: per flow or level
+            cols: [stg2ainp, stg2aout, cinp2ainp, cinp2aout, cout2ainp, cout2aout]
+          - title: per capacity, by part
+            cols: [inp.cap2ainp, inp.cap2aout, stg.cap2ainp, stg.cap2aout, out.cap2ainp, out.cap2aout]
+          - title: per new capacity, once
+            cols: [inp.ncap2ainp, inp.ncap2aout, stg.ncap2ainp, stg.ncap2aout, out.ncap2ainp, out.ncap2aout, ncap2stg]
+          - title: end of life / early retirement
+            cols: [pho2ainp, pho2aout, ret2ainp, ret2aout]
+
+  - title: Identity, scope, extras
+    items:
+      - slot: name
+        short: set name
+      - slot: desc
+        short: description for reports
+      - slot: region
+        short: regions where it may be built; empty = all
+      - slot: geoframe
+        short: geoscale level its regions are given at
+      - slot: defVal
+        short: 'per-object default, e.g. `defVal$out.eff <- 0.9`'
+      - slot: interpolation
+        short: per-object interpolation rule
+      - slot: misc
+        short: free list for user data
+
+  - title: Recipes
+    items:
+      - code: |
+          # a daily battery: the level closes
+          # every day, nothing crosses midnight
+          BTR <- update(BTR, cycle = "YDAY")
+      - code: |
+          # a store that is never emptied below 20%
+          H2S <- update(H2S, af = data.frame(
+            stg.af.lo = 0.2))
+      - code: |
+          # keep 30% in reserve, at a price
+          H2S <- update(H2S, target = data.frame(
+            stg.af.target = 0.3,
+            stg.af.cost = 50))
+      - code: |
+          # a 4-8 hour range left to the model
+          BTR <- update(BTR, duration = data.frame(
+            duration.lo = 4, duration.up = 8))
+
+  - title: Results and tools
+    items:
+      - vars: '^vStorage(Level|Inp|Out|OutCap|InpCap|StgCap|OutNewCap|StgNewCap)$'
+      - fn: storage_duration
+        args: [object, width]
+        note: 'How long energy stays stored, in bands of duration, from a solved scenario.'
+      - fn: levcost
+        args: [object, comm, name, '...']
+        note: 'Levelized cost of storage (LCOS) per vintage and cluster.'
+      - code: |
+          getData(scen, name = "vStorageLevel",
+                  stg = "H2S", merge = TRUE)
+        eval: false
+
+  - title: 'More stores, drawn'
+    items:
+      - code: |
+          THS <- newStorage("THS",
+            desc = "Heat store, electric heater",
+            commodity = "HEAT",
+            input = list(comm = "ELC"),
+            seff = data.frame(inp.eff = 0.98,
+              stg.eff = 0.6),     # 40%/yr lost
+            invcost = list(inp.invcost = 150,
+                           stg.invcost = 20))
+      - gallery:
+          - figure: draw(THS)
+            caption: '**heat store**: ELC in, HEAT held and released'
+          - figure: draw(BTR)
+            caption: '**battery**: one commodity in all three roles'
+        ncol: 1
+        w: 5.6
+        h: 3.4
+        height: 42mm

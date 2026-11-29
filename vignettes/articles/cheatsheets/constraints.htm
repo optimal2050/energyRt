@@ -1,0 +1,186 @@
+<style>/* Cheat-sheet HTML. Every rule is scoped under .cs, so the same sheet can sit
+   inside a pkgdown article without touching the site's styles. Dark mode
+   follows pkgdown's switch (data-bs-theme) and, on a standalone page, the
+   system setting. */
+/* --accent comes from the sheet (inline style); --accent-text is the accent
+   for text, lightened on a dark background where the full accent is too dark. */
+.cs {
+  --ink: #2C3E50; --muted: #5D6D7E; --faint: #EEF1F4; --bg: #F7F8FA;
+  --panel-bg: #FFFFFF; --code-bg: #F3F5F8; --badge: #E1E6EC;
+  --accent-text: var(--accent);
+  color: var(--ink);
+  font: 14px/1.45 "Segoe UI", system-ui, -apple-system, Arial, sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  html:not([data-bs-theme]) .cs, html[data-bs-theme="auto"] .cs {
+    --ink: #E3E8ED; --muted: #A2AEBA; --faint: #1E262E; --bg: #11161B;
+    --panel-bg: #171D23; --code-bg: #1D252D; --badge: #26313B;
+    --accent-text: color-mix(in srgb, var(--accent) 45%, white);
+  }
+}
+[data-bs-theme="dark"] .cs {
+  --ink: #E3E8ED; --muted: #A2AEBA; --faint: #1E262E; --bg: #11161B;
+  --panel-bg: #171D23; --code-bg: #1D252D; --badge: #26313B;
+  --accent-text: color-mix(in srgb, var(--accent) 45%, white);
+}
+
+/* standalone page */
+body.cs-page { margin: 0; background: #F7F8FA; }
+@media (prefers-color-scheme: dark) { body.cs-page { background: #11161B; } }
+.cs-page .cs { background: var(--bg); min-height: 100vh; }
+.cs header { display: flex; align-items: center; gap: 14px; padding: 12px 16px;
+  border-bottom: 3px solid var(--accent); background: var(--panel-bg); }
+.cs header .logo { height: 54px; }
+.cs header h1 { margin: 0; font-size: 24px; color: var(--ink); }
+.cs header h1 span { color: var(--accent-text); font-weight: 400; }
+.cs header p { margin: 2px 0 0; color: var(--muted); }
+.cs header .meta { margin-left: auto; color: var(--muted); font-size: 12px; text-align: right; }
+.cs-page .cs-main { padding: 16px; max-width: 1680px; margin: 0 auto; }
+
+/* inside a pkgdown article */
+.cs .cs-sub { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 16px;
+  margin: 0 0 14px; color: var(--muted); }
+.cs .cs-sub p { margin: 0; }
+.cs .cs-pdf { font-weight: 600; }
+
+.cs a { color: var(--accent-text); }
+.cs code, .cs pre { font-family: "Cascadia Mono", Consolas, ui-monospace, monospace; }
+.cs code { font-size: .92em; color: inherit; background: none; padding: 0; }
+.cs .band { display: grid; grid-template-columns: var(--bw); gap: 14px; margin-bottom: 14px; align-items: start; }
+.cs .band > * { min-width: 0; }
+.cs .flow { columns: 4 300px; column-gap: 14px; }
+.cs .panel { --pc: var(--accent); break-inside: avoid; margin: 0 0 14px; background: var(--panel-bg);
+  border: 1px solid color-mix(in srgb, var(--pc) 40%, transparent); border-radius: 4px; overflow: hidden; }
+.cs .panel > .ph { margin: 0 0 4px; padding: 4px 8px; background: var(--pc); color: #fff;
+  font-size: 14px; font-weight: 700; }
+.cs .panel > .ph code { color: #fff; }
+.cs .panel > :not(.ph) { margin-left: 8px; margin-right: 8px; }
+.cs .panel p { margin-top: 4px; margin-bottom: 6px; }
+.cs .panel ul { padding-left: 18px; margin: 4px 8px 6px; }
+.cs pre { background: var(--code-bg); color: var(--ink); padding: 6px 8px; border: 0; border-radius: 3px;
+  overflow-x: auto; font-size: 12.5px; line-height: 1.35; margin-top: 6px; margin-bottom: 6px; white-space: pre; }
+.cs .cnote { color: var(--muted); font-style: italic; font-size: 12.5px; margin-bottom: 6px; }
+.cs .fn { margin: 6px 8px; overflow-wrap: anywhere; }
+.cs .fn .fname { color: var(--accent-text); font-weight: 700; }
+.cs .fn .fargs { color: var(--muted); font-size: 12px; }
+.cs .fn .fdesc { padding-left: 10px; }
+.cs table { display: table; width: calc(100% - 16px); border-collapse: collapse; font-size: 12.5px;
+  margin-bottom: 6px; color: var(--ink); }
+.cs .slot table { width: 100%; margin: 2px 0 0; }
+/* pkgdown links functions inside code; keep those links quiet */
+.cs pre a, .cs code a { color: inherit; text-decoration: none; }
+.cs pre a:hover, .cs code a:hover { text-decoration: underline; }
+.cs tr:nth-child(odd) td { background: var(--faint); }
+.cs td { padding: 1px 4px; vertical-align: top; border: 0; }
+.cs tr.sub td { background: none; color: var(--accent-text); padding-top: 5px; }
+.cs td.def, .cs td.unit { color: var(--muted); white-space: nowrap; font-size: 11.5px; }
+.cs .slot { margin: 8px 8px; }
+.cs .sname { color: var(--accent-text); font-weight: 700; }
+.cs .stype { color: var(--muted); font-size: 11px; }
+.cs .keys { font-family: "Cascadia Mono", Consolas, monospace; font-size: 11px; color: var(--muted);
+  background: var(--badge); padding: 0 3px; border-radius: 2px; }
+.cs .shead .def { color: var(--muted); font-size: 11.5px; }
+.cs .gallery { display: grid; grid-template-columns: repeat(var(--gc), minmax(0, 1fr)); gap: 6px; }
+.cs .gallery figure { margin: 4px 0; }
+.cs .gallery img { width: 100%; height: 170px; object-fit: contain; }
+.cs figure { margin: 6px 8px; text-align: center; }
+.cs figure img { max-width: 100%; height: auto; background: #fff; border-radius: 3px; }
+.cs figure pre.call { text-align: left; margin: 2px 0 4px; padding: 2px 6px; font-size: 12px; }
+.cs figcaption { color: var(--muted); font-size: 12.5px; text-align: left; }
+@media (max-width: 900px) {
+  .cs .band { grid-template-columns: minmax(0, 1fr); }
+  .cs .gallery { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .cs header { flex-wrap: wrap; }
+  .cs header .meta { margin-left: 0; text-align: left; }
+  .cs-page .cs-main { padding: 16px 12px; }
+}
+.template-article:has(.cs) { max-width: 1680px; }
+.template-article:has(.cs) > .row > main { flex: 0 0 100%; max-width: 100%; }
+.template-article:has(.cs) > .row > aside { display: none; }</style>
+<div class="cs" style="--accent:#6E2C00">
+<div class="cs-sub"><p>Linear rules across the model's variables -- caps, shares, targets -- and extra costs in the objective</p><a class="cs-pdf" href="../cheatsheets/constraints.pdf">PDF, A4, one page</a></div>
+<div class="cs-main">
+<div class="band" style="--bw:1.25fr 1.2fr 1.55fr"><section class="panel"><div class="ph">Anatomy of a constraint</div><pre><code class="r">CO2CAP &lt;- newConstraint("CO2CAP",
+  eq = "&lt;=",
+  for.each = data.frame(comm = "CO2",
+    year = c(2030, 2040, 2050)),
+  ems = list(variable = "vEmsFuelTot"),
+  rhs = data.frame(year = c(2030, 2050),
+                   rhs = c(500, 100)),
+  defVal = Inf)</code></pre>
+<table class="kv"><tr><td><code>for.each</code></td><td>one row of the table = one equation; its columns fix those sets</td></tr><tr><td><code>ems = list(...)</code></td><td>a left-hand term: a variable summed over every set not fixed</td></tr><tr><td><code>eq</code></td><td><code>"&lt;="</code>, <code>"&gt;="</code> or <code>"=="</code></td></tr><tr><td><code>rhs</code></td><td>by the <code>for.each</code> sets; years between are interpolated</td></tr><tr><td><code>defVal</code></td><td>the right-hand side where <code>rhs</code> has no row; set it</td></tr></table></section><section class="panel"><div class="ph">What it becomes</div><p>For each row of <code>for.each</code> (here: CO2 in 2030, 2040, 2050):</p>
+<pre><code class="r">Σ(region, slice) vEmsFuelTot[CO2, y]
+     &lt;= rhs[y]       # 500, 300, 100</code></pre>
+<p>Each term is <code>Σ mult × variable</code>, summed over the sets that <code>for.each</code> does not fix and narrowed by <code>for.sum</code>. Several terms add up on the left.</p>
+<p>Check it reaches the model -- no solver needed:</p>
+<pre><code class="r">scen &lt;- interpolate_model(mod, CO2CAP,
+  name = "POL", ondisk = FALSE)</code></pre></section><section class="panel"><div class="ph">A term, in full</div><div class="slot"><div class="shead"><code class="sname">variable</code> <span class="stype">chr</span> <span class="sdesc">the model variable, e.g. <code>"vTechCap"</code>, <code>"vTechOut"</code>, <code>"vEmsFuelTot"</code></span></div></div>
+<div class="slot"><div class="shead"><code class="sname">for.sum</code> <span class="stype">list</span> <span class="sdesc"><code>list()</code> of set values the sum is restricted to, e.g. <code>list(tech = "PP")</code></span></div></div>
+<div class="slot"><div class="shead"><code class="sname">mult</code> <span class="stype">df</span> <span class="sdesc">coefficient: a number, or a table by sets</span></div></div>
+<div class="slot"><div class="shead"><code class="sname">process_</code> <span class="stype">chr</span> <span class="sdesc">processes by regular expression; a base name selects all its variants</span></div></div>
+<div class="slot"><div class="shead"><code class="sname">classes</code> <span class="stype">chr</span> <span class="sdesc">process classes, e.g. <code>"technology"</code>, <code>"storage"</code></span></div></div>
+<div class="slot"><div class="shead"><code class="sname">vintage</code> <span class="stype">chr</span> <span class="sdesc">vintages of vintaged processes</span></div></div>
+<div class="slot"><div class="shead"><code class="sname">vintage_</code> <span class="stype">chr</span> <span class="sdesc">vintages, by regular expression</span></div></div>
+<div class="slot"><div class="shead"><code class="sname">cluster</code> <span class="stype">chr</span> <span class="sdesc">clusters of clustered processes</span></div></div>
+<div class="slot"><div class="shead"><code class="sname">cluster_</code> <span class="stype">chr</span> <span class="sdesc">clusters, by regular expression</span></div></div>
+<div class="slot"><div class="shead"><code class="sname">timeframe</code> <span class="stype">chr</span> <span class="sdesc">take the variable at one time level, e.g. <code>"ANNUAL"</code></span></div></div>
+<div class="slot"><div class="shead"><code class="sname">geoframe</code> <span class="stype">chr</span> <span class="sdesc">take the variable at one region level, e.g. <code>"nation"</code></span></div></div>
+<div class="slot"><div class="shead"><code class="sname">defVal</code> <span class="stype">num</span> <span class="sdesc">default coefficient</span></div></div>
+<div class="slot"><div class="shead"><code class="sname">desc</code> <span class="stype">chr</span> <span class="sdesc">description</span></div></div>
+<div class="slot"><div class="shead"><code class="sname">misc</code> <span class="stype">list</span> <span class="sdesc">free list</span></div></div></section></div>
+<div class="flow">
+<section class="panel"><div class="ph">newConstraint()</div><div class="fn"><a href="https://energyRt.org/reference/newConstraint.html"><code class="fname">newConstraint</code></a><code class="fargs">(name, desc, ..., eq, for.each, rhs, defVal, interpolation)</code><div class="fdesc">Each <code>...</code> argument is one left-hand term, a <code>list()</code>; its name is a label.</div></div>
+<div class="slot"><div class="shead"><code class="sname">name</code> <span class="stype">chr</span> <span class="sdesc">set name</span></div></div>
+<div class="slot"><div class="shead"><code class="sname">desc</code> <span class="stype">chr</span> <span class="sdesc">description</span></div></div>
+<div class="slot"><div class="shead"><code class="sname">eq</code> <span class="stype">chr</span> <span class="sdesc"><code>"=="</code> (default), <code>"&lt;="</code>, <code>"&gt;="</code></span></div></div>
+<div class="slot"><div class="shead"><code class="sname">for.each</code> <span class="stype">list</span> <span class="sdesc">the sets the constraint is written for, one equation per row</span></div></div>
+<div class="slot"><div class="shead"><code class="sname">lhs</code> <span class="stype">list</span> <span class="sdesc">the terms, built from <code>...</code></span></div></div>
+<div class="slot"><div class="shead"><code class="sname">rhs</code> <span class="stype">df</span> <span class="sdesc">right-hand side by the <code>for.each</code> sets</span></div></div>
+<div class="slot"><div class="shead"><code class="sname">defVal</code> <span class="stype">num</span> <span class="sdesc">right-hand side where <code>rhs</code> has no row</span></div></div>
+<div class="slot"><div class="shead"><code class="sname">interpolation</code> <span class="stype">chr</span> <span class="sdesc"><code>"inter"</code> (default), <code>"back.inter.forth"</code>, ...: how <code>rhs</code> fills years</span></div></div>
+<div class="slot"><div class="shead"><code class="sname">misc</code> <span class="stype">list</span> <span class="sdesc">free list</span></div></div></section>
+<section class="panel"><div class="ph">A share</div><pre><code class="r">RES30 &lt;- newConstraint("RES30",
+  eq = "&gt;=",
+  for.each = data.frame(
+    year = c(2040, 2050)),
+  re = list(variable = "vTechOut",
+    for.sum = list(tech = "EWIN",
+                   comm = "ELC")),
+  all = list(variable = "vTechOut",
+    for.sum = list(comm = "ELC"),
+    mult = -0.3),
+  rhs = 0, defVal = 0)</code></pre><div class="cnote"><code>wind − 0.3 × all ≥ 0</code>: at least 30% of power from wind, per year.</div></section>
+<section class="panel"><div class="ph">A total over the horizon</div><pre><code class="r">NEWGAS &lt;- newConstraint("NEWGAS",
+  eq = "&lt;=",
+  cap = list(variable = "vTechNewCap",
+    for.sum = list(tech = "PP")),
+  rhs = 2, defVal = 2)</code></pre><div class="cnote">No <code>for.each</code>: one equation, summed over everything -- regions and years.</div></section>
+<section class="panel"><div class="ph">Targeting families</div><pre><code class="r">SEL &lt;- newConstraint("SEL", eq = "&lt;=",
+  for.each = data.frame(year = 2050),
+  cap = list(variable = "vTechCap",
+    process_ = "^EW",
+    classes = "technology"),
+  rhs = 50, defVal = 50)</code></pre><div class="cnote"><code>process_</code>, <code>classes</code>, <code>vintage</code>, <code>cluster</code>: select processes without listing them.</div>
+<pre><code class="r">scen &lt;- interpolate_model(mod, RES30,
+  NEWGAS, SEL, name = "POL2",
+  ondisk = FALSE)</code></pre><div class="cnote">All three accepted by the model.</div></section>
+<section class="panel"><div class="ph">Extra costs</div><div class="fn"><a href="https://energyRt.org/reference/newCosts.html"><code class="fname">newCosts</code></a><code class="fargs">(name, variable, mult, subset, …)</code><div class="fdesc">Adds <code>Σ mult × variable</code> to the objective.</div></div>
+<div class="slot"><div class="shead"><code class="sname">name</code> <span class="stype">chr</span> <span class="sdesc">set name</span></div></div>
+<div class="slot"><div class="shead"><code class="sname">desc</code> <span class="stype">chr</span> <span class="sdesc">description</span></div></div>
+<div class="slot"><div class="shead"><code class="sname">variable</code> <span class="stype">chr</span> <span class="sdesc">the variable charged</span></div></div>
+<div class="slot"><div class="shead"><code class="sname">subset</code> <span class="stype">df</span> <span class="sdesc">set values it is restricted to, e.g. <code>list(tech = "PP")</code></span></div></div>
+<div class="slot"><div class="shead"><code class="sname">mult</code> <span class="stype">df</span> <span class="sdesc">cost per unit of the variable</span></div></div>
+<div class="slot"><div class="shead"><code class="sname">defVal</code> <span class="stype">num</span> <span class="sdesc">default multiplier</span></div></div>
+<div class="slot"><div class="shead"><code class="sname">misc</code> <span class="stype">list</span> <span class="sdesc">free list</span></div></div>
+<pre><code class="r">FEE &lt;- newCosts("FEE",
+  variable = "vTechAct",
+  mult = 2,
+  subset = list(tech = "PP"))</code></pre></section>
+<section class="panel"><div class="ph">Taxes and subsidies instead</div><p>For a price on a flow, a capacity or an emission, <a href="https://energyRt.org/reference/newTax.html"><code>newTax()</code></a> and <a href="https://energyRt.org/reference/newSubsidy.html"><code>newSubsidy()</code></a> are shorter than a constraint -- see <i>Model bricks</i>.</p>
+<pre><code class="r">CO2TAX &lt;- newTax("CO2TAX", comm = "CO2",
+  tax = data.frame(bal = 50))</code></pre>
+<div class="fn"><a href="https://energyRt.org/reference/newTax.html"><code class="fname">newTax</code></a><code class="fargs">(name, comm, process, classes, tax, …)</code><div class="fdesc"></div></div></section>
+<section class="panel"><div class="ph">Variables to constrain</div><table class="cols"><tr><td><code>vEmsFuelTot</code></td><td>Emissions from fuel combustion</td><td class="unit">cryt</td></tr><tr><td><code>vBalance</code></td><td>Net commodity balance (all sources)</td><td class="unit">cryt</td></tr><tr><td><code>vTechNewCap</code></td><td>New capacity</td><td class="unit">ry</td></tr><tr><td><code>vTechCap</code></td><td>Total capacity of the technology</td><td class="unit">ry</td></tr><tr><td><code>vTechAct</code></td><td>Activity level of technology</td><td class="unit">ryt</td></tr><tr><td><code>vTechInp</code></td><td>Input level</td><td class="unit">cryt</td></tr><tr><td><code>vTechOut</code></td><td>Output of a main commodity</td><td class="unit">cryt</td></tr><tr><td><code>vSupOut</code></td><td>Output of supply</td><td class="unit">cryt</td></tr><tr><td><code>vDemInp</code></td><td>Input to demand</td><td class="unit">cryt</td></tr><tr><td><code>vStorageOut</code></td><td>Storage output</td><td class="unit">cryt</td></tr><tr><td><code>vStorageLevel</code></td><td>Storage level</td><td class="unit">cryt</td></tr><tr><td><code>vTradeIr</code></td><td>Trade flow between regions</td><td class="unit">crryt</td></tr><tr><td><code>vExportRow</code></td><td>Export to the rest of the world</td><td class="unit">cryt</td></tr><tr><td><code>vImportRow</code></td><td>Import from the rest of the world</td><td class="unit">cryt</td></tr></table>
+<p>Two sets with the same name (<code>vTradeIr</code> has two regions) are addressed as <code>src</code>, <code>dst</code> in <code>for.each</code> and <code>for.sum</code>.</p></section>
+<section class="panel"><div class="ph">Pitfalls</div><ul><li>Always set <code>defVal</code>: without it a missing <code>rhs</code> row is 0, and a <code>&lt;=</code> cap at zero switches things off.</li><li>A <code>for.sum</code> name that matches nothing is an error, not a silent zero.</li><li>A year outside the horizon drops the row, with a warning.</li><li>A variable present at several time levels: pin one with <code>timeframe =</code> (and <code>geoframe =</code> for regions), so levels are not summed together.</li><li>Use the owning process's own bounds (<code>cap.up</code>, <code>af.up</code>) where they suffice; constraints are for rules across objects.</li></ul></section>
+</div></div></div>

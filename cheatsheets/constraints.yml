@@ -1,0 +1,245 @@
+# Sheet: custom constraints and costs. Every example is interpolated into a
+# small model (setup, hidden), so a term the model cannot resolve stops the
+# build. Code lines: <= 54 characters in the band, <= 42 in a column.
+title: Custom constraints
+subtitle: 'Linear rules across the model''s variables -- caps, shares, targets -- and extra costs in the objective'
+full_class: [constraint, summand, costs]
+accent: '#6E2C00'
+pages: 1
+base: 7.6
+names_only: true
+setup: |
+  create_project(file.path(getwd(), "cs_constraints"))
+  ELC <- newCommodity("ELC", unit = "GWh")
+  GAS <- newCommodity("GAS", unit = "GWh", timeframe = "ANNUAL",
+    emis = data.frame(comm = "CO2", emis = 0.2))
+  CO2 <- newCommodity("CO2", unit = "kt", timeframe = "ANNUAL")
+  SUP <- newSupply("SUP_GAS", commodity = "GAS",
+    supply = data.frame(cost = 0.03))
+  PP <- newTechnology("PP", input = list(comm = "GAS"),
+    output = list(comm = "ELC"),
+    ceff = list(comm = "ELC", cact2cout = 0.55),
+    cap2act = 8760, invcost = list(invcost = 900), olife = 30)
+  EWIN <- newTechnology("EWIN", output = list(comm = "ELC"),
+    cap2act = 8760, af = list(af.up = 0.35),
+    invcost = list(invcost = 1300), olife = 25)
+  DEM <- newDemand("DEM", commodity = "ELC",
+    demand = data.frame(demand = 10))
+  mod <- newModel("pol", region = "R1", calendar = calendars$s4,
+    horizon = newHorizon(c(2030, 2040, 2050)), discount = 0.05,
+    repo = newRepository("r", ELC, GAS, CO2, SUP, PP, EWIN, DEM))
+
+bands:
+  - widths: [1.25fr, 1.2fr, 1.55fr]
+    panels:
+      - title: Anatomy of a constraint
+        items:
+          - code: |
+              CO2CAP <- newConstraint("CO2CAP",
+                eq = "<=",
+                for.each = data.frame(comm = "CO2",
+                  year = c(2030, 2040, 2050)),
+                ems = list(variable = "vEmsFuelTot"),
+                rhs = data.frame(year = c(2030, 2050),
+                                 rhs = c(500, 100)),
+                defVal = Inf)
+          - table:
+              - ['`for.each`', 'one row of the table = one equation; its columns fix those sets']
+              - ['`ems = list(...)`', 'a left-hand term: a variable summed over every set not fixed']
+              - ['`eq`', '`"<="`, `">="` or `"=="`']
+              - ['`rhs`', 'by the `for.each` sets; years between are interpolated']
+              - ['`defVal`', 'the right-hand side where `rhs` has no row; set it']
+      - title: What it becomes
+        items:
+          - text: 'For each row of `for.each` (here: CO2 in 2030, 2040, 2050):'
+          - code: |
+              Σ(region, slice) vEmsFuelTot[CO2, y]
+                   <= rhs[y]       # 500, 300, 100
+            lang: text
+          - text: 'Each term is `Σ mult × variable`, summed over the sets that `for.each` does not fix and narrowed by `for.sum`. Several terms add up on the left.'
+          - text: 'Check it reaches the model -- no solver needed:'
+          - code: |
+              scen <- interpolate_model(mod, CO2CAP,
+                name = "POL", ondisk = FALSE)
+      - title: A term, in full
+        items:
+          - slot: variable
+            class: summand
+            short: 'the model variable, e.g. `"vTechCap"`, `"vTechOut"`, `"vEmsFuelTot"`'
+          - slot: for.sum
+            class: summand
+            short: '`list()` of set values the sum is restricted to, e.g. `list(tech = "PP")`'
+          - slot: mult
+            class: summand
+            short: 'coefficient: a number, or a table by sets'
+          - slot: process_
+            class: summand
+            short: 'processes by regular expression; a base name selects all its variants'
+          - slot: classes
+            class: summand
+            short: 'process classes, e.g. `"technology"`, `"storage"`'
+          - slot: vintage
+            class: summand
+            short: vintages of vintaged processes
+          - slot: vintage_
+            class: summand
+            short: vintages, by regular expression
+          - slot: cluster
+            class: summand
+            short: clusters of clustered processes
+          - slot: cluster_
+            class: summand
+            short: clusters, by regular expression
+          - slot: timeframe
+            class: summand
+            short: 'take the variable at one time level, e.g. `"ANNUAL"`'
+          - slot: geoframe
+            class: summand
+            short: 'take the variable at one region level, e.g. `"nation"`'
+          - slot: defVal
+            class: summand
+            short: default coefficient
+          - slot: desc
+            class: summand
+            short: description
+          - slot: misc
+            class: summand
+            short: free list
+
+panels:
+  - title: newConstraint()
+    items:
+      - fn: newConstraint
+        args: [name, desc, '...', eq, for.each, rhs, defVal, interpolation]
+        note: 'Each `...` argument is one left-hand term, a `list()`; its name is a label.'
+      - slot: name
+        class: constraint
+        short: set name
+      - slot: desc
+        class: constraint
+        short: description
+      - slot: eq
+        class: constraint
+        short: '`"=="` (default), `"<="`, `">="`'
+      - slot: for.each
+        class: constraint
+        short: the sets the constraint is written for, one equation per row
+      - slot: lhs
+        class: constraint
+        short: the terms, built from `...`
+      - slot: rhs
+        class: constraint
+        short: right-hand side by the `for.each` sets
+      - slot: defVal
+        class: constraint
+        short: right-hand side where `rhs` has no row
+      - slot: interpolation
+        class: constraint
+        short: '`"inter"` (default), `"back.inter.forth"`, ...: how `rhs` fills years'
+      - slot: misc
+        class: constraint
+        short: free list
+
+  - title: A share
+    items:
+      - code: |
+          RES30 <- newConstraint("RES30",
+            eq = ">=",
+            for.each = data.frame(
+              year = c(2040, 2050)),
+            re = list(variable = "vTechOut",
+              for.sum = list(tech = "EWIN",
+                             comm = "ELC")),
+            all = list(variable = "vTechOut",
+              for.sum = list(comm = "ELC"),
+              mult = -0.3),
+            rhs = 0, defVal = 0)
+        note: '`wind − 0.3 × all ≥ 0`: at least 30% of power from wind, per year.'
+
+  - title: A total over the horizon
+    items:
+      - code: |
+          NEWGAS <- newConstraint("NEWGAS",
+            eq = "<=",
+            cap = list(variable = "vTechNewCap",
+              for.sum = list(tech = "PP")),
+            rhs = 2, defVal = 2)
+        note: 'No `for.each`: one equation, summed over everything -- regions and years.'
+
+  - title: Targeting families
+    items:
+      - code: |
+          SEL <- newConstraint("SEL", eq = "<=",
+            for.each = data.frame(year = 2050),
+            cap = list(variable = "vTechCap",
+              process_ = "^EW",
+              classes = "technology"),
+            rhs = 50, defVal = 50)
+        note: '`process_`, `classes`, `vintage`, `cluster`: select processes without listing them.'
+      - code: |
+          scen <- interpolate_model(mod, RES30,
+            NEWGAS, SEL, name = "POL2",
+            ondisk = FALSE)
+        note: 'All three accepted by the model.'
+
+  - title: Extra costs
+    items:
+      - fn: newCosts
+        args: [name, variable, mult, subset]
+        note: 'Adds `Σ mult × variable` to the objective.'
+      - slot: name
+        class: costs
+        short: set name
+      - slot: desc
+        class: costs
+        short: description
+      - slot: variable
+        class: costs
+        short: the variable charged
+      - slot: subset
+        class: costs
+        short: 'set values it is restricted to, e.g. `list(tech = "PP")`'
+      - slot: mult
+        class: costs
+        short: cost per unit of the variable
+      - slot: defVal
+        class: costs
+        short: default multiplier
+      - slot: misc
+        class: costs
+        short: free list
+      - code: |
+          FEE <- newCosts("FEE",
+            variable = "vTechAct",
+            mult = 2,
+            subset = list(tech = "PP"))
+
+  - title: Taxes and subsidies instead
+    items:
+      - text: 'For a price on a flow, a capacity or an emission, `newTax()` and `newSubsidy()` are shorter than a constraint -- see *Model bricks*.'
+      - code: |
+          CO2TAX <- newTax("CO2TAX", comm = "CO2",
+            tax = data.frame(bal = 50))
+      - fn: newTax
+        args: [name, comm, process, classes, tax]
+        note: ''
+
+  - title: Variables to constrain
+    items:
+      - vars: '^v(TechCap|TechNewCap|TechAct|TechOut|TechInp|EmsFuelTot|SupOut|StorageOut|StorageLevel|ImportRow|ExportRow|TradeIr|Balance|DemInp)$'
+        desc:
+          vTechOut: Output of a main commodity
+          vEmsFuelTot: Emissions from fuel combustion
+          vTradeIr: Trade flow between regions
+          vImportRow: Import from the rest of the world
+          vExportRow: Export to the rest of the world
+      - text: 'Two sets with the same name (`vTradeIr` has two regions) are addressed as `src`, `dst` in `for.each` and `for.sum`.'
+
+  - title: Pitfalls
+    items:
+      - bullets:
+          - 'Always set `defVal`: without it a missing `rhs` row is 0, and a `<=` cap at zero switches things off.'
+          - 'A `for.sum` name that matches nothing is an error, not a silent zero.'
+          - 'A year outside the horizon drops the row, with a warning.'
+          - 'A variable present at several time levels: pin one with `timeframe =` (and `geoframe =` for regions), so levels are not summed together.'
+          - 'Use the owning process''s own bounds (`cap.up`, `af.up`) where they suffice; constraints are for rules across objects.'

@@ -1,0 +1,226 @@
+# Sheet: supply and demand, every slot of both classes.
+# Code lines: <= 56 characters in the top band, <= 42 in a column.
+title: Supply & demand
+subtitle: 'Where commodities enter and leave the model: domestic sources, resources, price steps and exogenous demand'
+full_class: [supply, demand]
+accent: '#9A7D0A'
+pages: 1
+base: 7.6
+names_only: true
+
+bands:
+  - widths: [1.3fr, 1.4fr, 1.3fr]
+    panels:
+      - title: Build them
+        items:
+          - code: |
+              COA <- newSupply("COA_DOM", desc = "Domestic coal",
+                commodity = "COA", unit = "PJ",
+                supply = data.frame(region = c("R1", "R2"),
+                  ava.up = c(400, 150),     # PJ per slice
+                  cost = c(2.5, 3.0)),      # per PJ
+                reserve = data.frame(region = c("R1", "R2"),
+                  res.up = c(8000, 2000)))  # over the horizon
+          - code: |
+              GAS <- newSupply("GAS_DOM", commodity = "GAS",
+                supply = data.frame(ava.up = 600))
+              GAS <- asSupplyCurve(GAS, range = c(4, 12),
+                nsteps = 4)                 # 4 price steps
+          - code: |
+              DEM <- newDemand("DEM_ELC", desc = "Power demand",
+                commodity = "ELC", unit = "GWh",
+                demand = data.frame(
+                  year = c(2025, 2050),       # interpolated
+                  demand = c(100, 180)))      # per slice
+      - title: 'Drawn'
+        items:
+          - gallery:
+              - figure: draw(COA)
+                caption: '**supply**: availability, cost, reserve'
+              - figure: draw(GAS, cluster = "S4")
+                caption: '**price step** 4 of 4'
+              - figure: draw(DEM)
+                caption: '**demand**: what must be delivered'
+            ncol: 3
+            w: 4.2
+            h: 3.4
+            height: 46mm
+          - text: 'A supply is open on the left (nothing flows in), a demand on the right. Each price step of a curve is a cluster with its own `ava` and `cost`.'
+      - title: How they enter the model
+        items:
+          - table:
+              - ['`sup ≤ ava.up × Π(wava.up·weather)` -- per slice, an absolute amount, not a share of capacity']
+              - ['`Σ sup ≤ res.up` -- cumulative over the horizon, per region']
+              - ['`cost = Σ cost·weight·sup` -- into the objective']
+              - ['`dem = Σ demand` -- fixed: the balance must deliver it']
+            columns: '(1fr,)'
+          - text: 'Supply and demand enter the commodity balance as `out` and `inp`; `sup`, `dem` = `vSupOut`, `vDemInp`. Imports and exports to the rest of the world are on the *Trade* sheet.'
+
+panels:
+  - title: Supply
+    items:
+      - fn: newSupply
+        note: 'A domestic source: one commodity, an availability, a cost, an optional reserve.'
+      - slot: supply
+        class: supply
+        short: availability and cost
+        cols:
+          ava: bounds on the flow, per slice
+          cost: cost per unit
+      - slot: reserve
+        class: supply
+        short: cumulative resource
+        cols:
+          res: bounds on the total over the horizon
+      - slot: weather
+        class: supply
+        short: scales availability by a `weather` series
+        cols:
+          weather: name of the `weather` object
+          unit: unit expected from the series
+          transform: derived series from `weather@misc$transform`
+          wava: multiplier on `ava.*`
+      - slot: cluster
+        class: supply
+        short: price steps or tiers (see *Clusters & vintages*)
+        cols:
+          cluster: step label
+          desc: description
+          act.share: bounds on the step's share of the flow
+          order: display order
+      - slot: units
+        class: supply
+        short: units, for reference and reports
+        cols:
+          comm: unit of the commodity
+          activity: unit of activity
+          currency: currency of `cost`
+
+  - title: Demand
+    items:
+      - fn: newDemand
+        note: 'Exogenous: the model has to deliver it.'
+      - slot: demand
+        class: demand
+        short: the amount, per region, year, slice
+        cols:
+          demand: amount per slice
+      - slot: cluster
+        class: demand
+        short: 'sub-regional shares of one total'
+        cols:
+          cluster: share label
+          desc: description
+          dem.share: fixed share of the total; shares sum to 1
+          order: display order
+      - slot: units
+        class: demand
+        short: units, for reference and reports
+        cols:
+          comm: unit of the commodity
+          currency: currency
+
+  - title: Identity & scope
+    items:
+      - slot: name
+        class: supply
+        short: set name (supply)
+      - slot: name
+        class: demand
+        short: set name (demand)
+      - slot: desc
+        class: supply
+        short: description
+      - slot: desc
+        class: demand
+        short: description
+      - slot: commodity
+        class: supply
+        short: the one commodity supplied
+      - slot: commodity
+        class: demand
+        short: the one commodity demanded
+      - slot: region
+        class: supply
+        short: regions where it exists; empty = all
+      - slot: region
+        class: demand
+        short: regions where it applies; empty = all
+      - slot: geoframe
+        class: supply
+        short: geoscale level its regions are given at
+      - slot: geoframe
+        class: demand
+        short: geoscale level its regions are given at
+
+  - title: Overrides & extras
+    items:
+      - slot: defVal
+        class: supply
+        short: 'per-object default, e.g. `defVal$cost <- 1`'
+      - slot: defVal
+        class: demand
+        short: per-object default
+      - slot: interpolation
+        class: supply
+        short: 'per-object rule, e.g. `interpolation$cost <- "inter"`'
+      - slot: interpolation
+        class: demand
+        short: per-object interpolation rule
+      - slot: misc
+        class: supply
+        short: free list for user data
+      - slot: misc
+        class: demand
+        short: free list for user data
+
+  - title: Price curves
+    items:
+      - fn: asSupplyCurve
+        args: [object, range, nsteps, shares, price]
+        note: 'A single-price supply, import or export → parallel price steps (clusters).'
+      - code: |
+          GAS2 <- asSupplyCurve(
+            newSupply("GAS2", commodity = "GAS",
+              supply = data.frame(ava.up = 600)),
+            shares = c(0.5, 0.3, 0.2),
+            price = c(4, 7, 12))
+          GAS2@cluster
+      - text: 'Each step gets its share of `ava.up` and its own `cost`; the model takes the cheapest first.'
+
+  - title: Recipes
+    items:
+      - code: |
+          # a resource running out: a cumulative cap
+          COA <- update(COA, reserve = data.frame(
+            res.up = 5000))
+      - code: |
+          # availability that changes over time
+          GAS <- newSupply("GAS_T", commodity = "GAS",
+            supply = data.frame(year = c(2025, 2050),
+              ava.up = c(600, 200), cost = 4))
+      - code: |
+          # a must-take: at least 100 per slice
+          BIO <- newSupply("BIO", commodity = "BIO",
+            supply = data.frame(ava.lo = 100,
+              ava.up = 300, cost = 1))
+      - code: |
+          # one national total split into areas
+          DEM2 <- newDemand("DEM_N",
+            commodity = "ELC",
+            cluster = data.frame(
+              cluster = c("N", "S"),
+              dem.share.fx = c(0.6, 0.4)),
+            demand = data.frame(demand = 100))
+        note: 'Demand clusters are fixed shares of one total.'
+
+  - title: In the solution
+    items:
+      - vars: '^v(SupOut|SupReserve|SupCost|SupOutTot|DemInp)$'
+      - code: |
+          getData(scen, name = "vSupOut",
+                  comm = "COA", merge = TRUE)
+        eval: false
+      - fn: levcost
+        args: [object, comm, name, '...']
+        note: 'With `autocomplete = TRUE`, a supply missing for an input is filled in for a levelized cost.'

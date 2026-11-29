@@ -153,7 +153,11 @@ reset_eval <- function(setup) {
   eval_dir <<- file.path(tempdir(), paste0("cs_", as.integer(Sys.time())))
   dir.create(eval_dir, showWarnings = FALSE)
   eval_env <<- new.env(parent = globalenv())
-  if (!is.null(setup)) run_code(setup, "setup")
+  if (!is.null(setup)) {
+    run_code(setup, "setup")
+    # the setup is not shown on the sheet, so its calls do not count as covered
+    rm(list = ls(mentioned), envir = mentioned)
+  }
 }
 run_code <- function(code, where) {
   exprs <- tryCatch(parse(text = code, keep.source = FALSE),
@@ -161,13 +165,14 @@ run_code <- function(code, where) {
   for (f in intersect(all.names(exprs), exports)) note_fun(f)
   old <- setwd(eval_dir)
   on.exit(setwd(old))
+  val <- NULL
   for (e in exprs) {
-    tryCatch(utils::capture.output(suppressMessages(eval(e, eval_env))),
+    tryCatch(utils::capture.output(val <- suppressMessages(eval(e, eval_env))),
       error = function(err) stop(where, ": snippet failed at `",
                                  paste(deparse(e)[1], collapse = ""), "`\n",
                                  conditionMessage(err), call. = FALSE))
   }
-  invisible()
+  invisible(val)   # the last value: a figure prints it when it is a ggplot
 }
 parse_only <- function(code, where) {
   exprs <- tryCatch(parse(text = code, keep.source = FALSE),
@@ -248,7 +253,10 @@ item_figure <- function(it, where) {
   w <- if (is.null(it$w)) 7 else it$w
   h <- if (is.null(it$h)) 4.5 else it$h
   ragg::agg_png(png, width = w, height = h, units = "in", res = 300, background = "white")
-  tryCatch(run_code(it$figure, where), finally = grDevices::dev.off())
+  tryCatch({
+    val <- run_code(it$figure, where)
+    if (inherits(val, "ggplot")) print(val)   # autoplot() returns, it does not draw
+  }, finally = grDevices::dev.off())
   img <- magick::image_trim(magick::image_read(png), fuzz = 2)
   # draw() reports its own errors and returns, leaving a blank device: a
   # figure that trims to almost nothing failed.
@@ -288,6 +296,19 @@ item_figure <- function(it, where) {
                        if (!is.null(it$note)) paste0("<div class=\"cnote\">", md_html(it$note), "</div>") else "")
   }
   res
+}
+
+# `covers: [class@slot, ...]`: slots a table or text on the sheet explains,
+# checked to exist and counted for `full_class`; draws nothing.
+item_covers <- function(it, where) {
+  for (cs in unlist(it$covers)) {
+    p <- strsplit(cs, "@", fixed = TRUE)[[1]]
+    if (length(p) != 2 || !any(classes_doc$class == p[1] & classes_doc$slotname == p[2])) {
+      stop(where, ": `covers` names no slot `", cs, "`", call. = FALSE)
+    }
+    assign(cs, TRUE, envir = covered_slots)
+  }
+  list(typ = "", html = "")
 }
 
 # The classes carrying a slot, from the class catalogue: `has_slot: cluster`.
@@ -479,13 +500,14 @@ item_vars <- function(it, where) {
 }
 
 resolve_item <- function(it, where) {
-  kinds <- c("text", "bullets", "fn", "code", "figure", "gallery", "table", "slot", "vars", "has_slot")
+  kinds <- c("text", "bullets", "fn", "code", "figure", "gallery", "table", "slot", "vars", "has_slot", "covers")
   kind <- intersect(kinds, names(it))
   if (length(kind) != 1) stop(where, ": an item needs exactly one of ", paste(kinds, collapse = "/"))
   switch(kind, text = item_text(it, where), bullets = item_bullets(it, where),
          fn = item_fn(it, where), code = item_code(it, where),
          figure = item_figure(it, where), gallery = item_gallery(it, where),
          table = item_table(it, where), has_slot = item_has_slot(it, where),
+         covers = item_covers(it, where),
          slot = item_slot(it, where), vars = item_vars(it, where))
 }
 
@@ -595,8 +617,9 @@ build_sheet <- function(spec_file) {
               logo_tag, pkg, html_esc(spec$title), md_html(spec$subtitle), pdf_href,
               pkg, pkg_version, pkg_url, sub("^https?://", "", pkg_url))
     } else {
-      sprintf("<div class=\"cs-sub\"><p>%s</p><a class=\"cs-pdf\" href=\"%s\">PDF, A4, two pages</a></div>",
-              md_html(spec$subtitle), pdf_href)
+      sprintf("<div class=\"cs-sub\"><p>%s</p><a class=\"cs-pdf\" href=\"%s\">PDF, A4, %s</a></div>",
+              md_html(spec$subtitle), pdf_href,
+              if (pages == 1) "one page" else paste(pages, "pages"))
     }
     c(sprintf("<div class=\"cs\" style=\"--accent:%s\">", accent), head,
       "<div class=\"cs-main\">", band_h, "<div class=\"flow\">", vapply(flow, `[[`, "", "html"),
@@ -624,20 +647,24 @@ build_sheet <- function(spec_file) {
   cov <- c(sprintf("%s: %d page(s) of %d allowed, %d exported functions on the sheet",
                    current_sheet, pages, max_pages, length(funs)),
            paste0("  ", paste(funs, collapse = " ")))
+  # `full_class: true` = every slot of `class`; a list names several classes.
+  full <- if (isTRUE(spec$full_class)) current_class else
+    if (is.character(unlist(spec$full_class))) unlist(spec$full_class) else character()
   miss <- character()
-  if (!is.null(current_class) && isTRUE(spec$full_class)) {
-    all_slots <- unique(classes_doc$slotname[classes_doc$class == current_class])
-    miss <- setdiff(paste0(current_class, "@", all_slots), ls(covered_slots))
-    cov <- c(cov, sprintf("  %s slots covered: %d of %d%s", current_class,
-                          length(all_slots) - length(miss), length(all_slots),
-                          if (length(miss)) paste0("; missing: ", paste(sub("^.*@", "", miss), collapse = ", ")) else ""))
+  for (fc in full) {
+    all_slots <- unique(classes_doc$slotname[classes_doc$class == fc])
+    m <- setdiff(paste0(fc, "@", all_slots), ls(covered_slots))
+    miss <- c(miss, m)
+    cov <- c(cov, sprintf("  %s slots covered: %d of %d%s", fc,
+                          length(all_slots) - length(m), length(all_slots),
+                          if (length(m)) paste0("; missing: ", paste(sub("^.*@", "", m), collapse = ", ")) else ""))
   }
   writeLines(cov, file.path(build_dir, paste0(current_sheet, "-coverage.txt")))
   message(paste(cov, collapse = "\n"))
   if (pages > max_pages) stop(current_sheet, ": ", pages, " pages, ", max_pages, " allowed", call. = FALSE)
   if (length(miss)) {
     stop(current_sheet, ": `full_class` sheet misses slot(s) ",
-         paste(sub("^.*@", "", miss), collapse = ", "), call. = FALSE)
+         paste(miss, collapse = ", "), call. = FALSE)
   }
   if (nrow(overflow)) {
     stop(current_sheet, ": panel(s) run off the page: ",
