@@ -47,6 +47,13 @@ not hookable. A custom \code{slug} should keep dashes out of the individual
 parts, or folder labels become ambiguous (harmless — nothing parses
 them — but stated). Hooks are session-local options, not stored in
 projects.
+
+The default scenario folder is \verb{<name>-<model>-<calendar>-<horizon>}. On a
+horizon that marks a base year the last part says which segment is solved:
+\verb{BY<year>} in place of the horizon name for the base year, and the horizon
+name followed by \code{plan} for the projection. A \code{scenario_dir} function
+receives that part as \code{horizon}: a character vector of length two for a
+projection, of length one otherwise.
 }
 \examples{
 \dontrun{

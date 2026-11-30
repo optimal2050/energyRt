@@ -130,9 +130,9 @@ NULL
   # `.lp_years()` and sees only its own part. Slicing the table instead
   # made the two indistinguishable: a saved projection could not say that a
   # base year existed, let alone what it decided.
-  cut <- function(part, suffix) {
+  cut <- function(part) {
     h <- newHorizon(intervals = iv, force_BY_interval_to_1_year = FALSE,
-                    name = paste0(.horizon_name(horizon), suffix),
+                    name = .horizon_name(horizon),
                     desc = horizon@desc)
     # the interpolation range is the whole horizon's -- newHorizon() trims
     # `period` to the intervals, and bounds extrapolation reads it
@@ -152,13 +152,39 @@ NULL
             ") are historical and enter no LP; their data still anchors ",
             "interpolation")
   }
-  list(by = cut("by", "_by"), main = cut("main", "_main"),
-       history = history)
+  list(by = cut("by"), main = cut("main"), history = history)
 }
 
-# A horizon's name, or one derived from its milestones when it has none: the
-# halves need distinct names because a scenario's folder is named after its
-# horizon, so two unnamed halves would collide.
+# The segment a build solves, known before the horizon is split: the one
+# asked for, else the projection when a base-year source is given, else the
+# whole horizon.
+#' @noRd
+.by_segment <- function(segment, source) {
+  if (!is.null(segment)) return(segment)
+  given <- !is.null(source) &&
+    !(is.character(source) && (!length(source) || !nzchar(source[1])))
+  if (given) "projection" else "full"
+}
+
+# The horizon's part of a scenario folder name. A base-year solve is named
+# after the year alone (`BY2025`), the LP holding nothing else; a projection
+# keeps the horizon name and adds `plan`; a horizon solved whole, or one that
+# marks no base year, is its own name. `segment` names the part for a horizon
+# that is not split yet.
+#' @noRd
+.horizon_dir_part <- function(horizon, segment = NULL) {
+  nm <- tryCatch(as.character(horizon@name), error = function(e) character())
+  by <- .base_year(horizon)
+  if (is.null(by)) return(nm)
+  part <- .solve_part(horizon)
+  if (!length(part) && !is.null(segment)) {
+    part <- switch(segment, base_year = "by", projection = "main", character())
+  }
+  if (!length(part)) return(nm)
+  if (identical(part[[1]], "by")) paste0("BY", by) else c(nm, "plan")
+}
+
+# A horizon's name, or one derived from its milestones when it has none.
 .horizon_name <- function(horizon) {
   nm <- as.character(horizon@name)
   nm <- nm[nzchar(nm)]

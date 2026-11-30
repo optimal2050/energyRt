@@ -838,3 +838,27 @@ test_that("a source named without a solution in it is an error", {
                       horizon_segment = "projection", verbose = TRUE),
     "starts from the model's own @stock")
 })
+
+test_that("the folder name marks the segment a scenario solves", {
+  h <- suppressWarnings(newHorizon(intervals = .by_iv(), base_year = 2025,
+                                   name = "h25"))
+  hh <- suppressWarnings(energyRt:::.by_split(h))
+  # the halves keep the horizon's own name: the mark is in the folder name
+  expect_identical(as.character(hh$by@name), "h25")
+  expect_identical(as.character(hh$main@name), "h25")
+  part <- energyRt:::.horizon_dir_part
+  expect_identical(part(hh$by), "BY2025")
+  expect_identical(part(hh$main), c("h25", "plan"))
+  expect_identical(part(h), "h25")
+  # a horizon not split yet is named from the segment asked for
+  expect_identical(part(h, "base_year"), "BY2025")
+  expect_identical(part(h, "projection"), c("h25", "plan"))
+  expect_identical(part(h, "full"), "h25")
+  dn <- energyRt:::.scenario_dir_name
+  expect_identical(dn("S_by", "M", "cal", part(hh$by)), "S_by-M-cal-BY2025")
+  expect_identical(dn("BY2025", "M", "cal", part(hh$by)), "BY2025-M-cal")
+  expect_identical(dn("REF", "M", "cal", part(hh$main)), "REF-M-cal-h25-plan")
+  # no base year marked: the horizon name alone, whatever is asked
+  h0 <- suppressWarnings(newHorizon(intervals = .by_iv(), name = "h0"))
+  expect_identical(part(h0, "projection"), "h0")
+})

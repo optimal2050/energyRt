@@ -489,7 +489,12 @@ interpolate_model <- function(object, name = NULL, ..., base = NULL,
     args$path <- NULL
   } else {
     scen@path <- fp(get_scenarios_path(), .scenario_dir_name(
-      scen@name, object@name, object@config@calendar@name, object@config@horizon@name
+      scen@name, object@name, object@config@calendar@name,
+      .horizon_dir_part(
+        object@config@horizon,
+        .by_segment(segment,
+                    (if (isFALSE(base_year_scenario)) NULL else
+                      base_year_scenario) %||% .scen_by_link$scenario))
     )) |> .fix_path()
   }
 
@@ -860,7 +865,7 @@ interpolate_model <- function(object, name = NULL, ..., base = NULL,
     # meaning. Given explicitly, a source that disagrees is a contradiction
     # rather than a silent preference: a base year is either already
     # optimised -- and then this LP is the projection -- or optimised here.
-    .seg <- segment %||% (if (.by_given) "projection" else "full")
+    .seg <- .by_segment(segment, .by_spec)
     if (.by_nonempty(.by_arg) && !identical(.seg, "projection")) {
       stop("`horizon_segment = \"", .seg, "\"` and `base_year_scenario` contradict ",
            "each other: a base year is either already optimised -- and then ",
@@ -1790,7 +1795,7 @@ interpolate_model <- function(object, name = NULL, ..., base = NULL,
   if (!explicit_path && !ondisk) {
     scen@path <- fp(get_scenarios_path(), .scenario_dir_name(
       scen@name, scen@model@name,
-      scen@settings@calendar@name, scen@settings@horizon@name
+      scen@settings@calendar@name, .horizon_dir_part(scen@settings@horizon)
     )) |> .fix_path()
     # `overwrite = TRUE` starts the scenario's own folder afresh in memory
     # too: what an earlier build saved there, runs included, belongs to the
@@ -6009,7 +6014,7 @@ setMethod("interpolate", signature(object = "scenario"),
   scen <- mark_inMemory(scen)
   scen@path <- fp(get_scenarios_path(), .scenario_dir_name(
     name, scen@model@name, scen@settings@calendar@name,
-    scen@settings@horizon@name)) |> .fix_path()
+    .horizon_dir_part(scen@settings@horizon))) |> .fix_path()
 
   # the additions join the model as interpolate_model() adds them:
   # repositories first, then the loose objects as one repository

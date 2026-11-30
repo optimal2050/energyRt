@@ -626,6 +626,7 @@ continue. Upgrading from 0.50 is not a drop-in: see *Breaking changes*.
 
 ### Results and project management
 
+* Scenario folders on a horizon with a base year are named by the segment they solve: `<name>-<model>-<calendar>-BY<year>` for the base year and `<name>-<model>-<calendar>-<horizon>-plan` for the projection. The horizon keeps its own name; the former `_by` / `_main` endings are gone. Folders saved earlier keep their names.
 * Stored tables carry their SET columns as Arrow dictionaries -- integer codes plus one copy of each label, with the declared set as the levels -- so the files are much smaller and faster to read. `set_storage_dictionary(FALSE)` turns it off.
 * The encoding is only at the file boundary: `obj2mem()` decodes, so nothing in memory holds a factor and the content hashes are unchanged.
 * `en_characters_to_factors()` / `en_factors_to_characters()` convert a table's set columns to and from dictionaries, for code that reads a store directly rather than through `getData()`.
