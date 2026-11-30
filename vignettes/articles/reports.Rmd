@@ -123,9 +123,9 @@ PP <- newTechnology(
 (LCOT). `method = "auto"` uses a closed-form engine when the process
 qualifies and falls back to a small solver run otherwise:
 
-```{r levcost}
+```{r levcost, message = FALSE}
 lc <- levcost(PP, fuel_costs = c(GAS = 25), discount = 0.06,
-              base_year = 2025, verbose = FALSE)
+              base_year = 2025)
 round(as.numeric(lc$levcost_npv), 2)
 ```
 

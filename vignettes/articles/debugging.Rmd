@@ -119,6 +119,10 @@ short <- newModel(
 check_feasibility(object = short)
 ```
 
+```{r, include = FALSE}
+options(energyRt.verbose = FALSE)   # rendering only: the calls below keep their defaults
+```
+
 The finding lists the requirement, the ceiling, the shortfall and the object
 that forces it. A declaration without a region applies to every region of the
 model, and one without a year to every year, which the table shows as `NA`.
@@ -130,8 +134,7 @@ INFEASIBLE:
 SHORT <- interpolate_model(
   object = short,
   name = "SHORT",
-  check = TRUE,
-  verbose = FALSE
+  check = TRUE
 )
 ```
 
@@ -214,8 +217,7 @@ toy <- newModel(
 
 BASE <- interpolate_model(
   object = toy,
-  name = "BASE",
-  verbose = FALSE
+  name = "BASE"
 )
 ```
 
@@ -276,8 +278,7 @@ dispatch. The solve stops with a warning and the scenario status records it.
 ```{r infeasible}
 BASE <- solve_scenario(
   object = BASE,
-  solver = solver_options$glpk,
-  verbose = FALSE
+  solver = solver_options$glpk
 )
 
 BASE@status$optimal
@@ -315,14 +316,12 @@ toy_slack <- newModel(
 
 SLACK <- interpolate_model(
   object = toy_slack,
-  name = "SLACK",
-  verbose = FALSE
+  name = "SLACK"
 )
 
 SLACK <- solve_scenario(
   object = SLACK,
-  solver = solver_options$glpk,
-  verbose = FALSE
+  solver = solver_options$glpk
 )
 
 SLACK@status$optimal
@@ -367,8 +366,7 @@ and lists the rows whose possible activity cannot reach their bounds.
 
 ```{r lp-bounds, eval = requireNamespace("multimod", quietly = TRUE), results = "hide"}
 toy_mm <- multimod_from_energyRt(
-  object = BASE,
-  verbose = FALSE
+  object = BASE
 )
 
 toy_lp <- multimod::model_to_lp(model = toy_mm)

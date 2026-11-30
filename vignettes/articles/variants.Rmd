@@ -5,6 +5,7 @@ editor_options:
 ---
 
 ```{r, include = FALSE}
+options(energyRt.verbose = FALSE)   # rendering only: the calls below keep their defaults
 knitr::opts_chunk$set(
   collapse = TRUE, comment = "#>",
   message = FALSE, warning = FALSE,
@@ -190,8 +191,7 @@ scen_vin <- solve_model(
   object = mod_vin,
   name = "art_vintage",
   ondisk = FALSE,
-  overwrite = TRUE,
-  verbose = FALSE
+  overwrite = TRUE
 )
 getVariants(scen_vin)
 ```
@@ -304,8 +304,7 @@ scen_clu <- solve_model(
   object = mod_clu,
   name = "art_cluster",
   ondisk = FALSE,
-  overwrite = TRUE,
-  verbose = FALSE
+  overwrite = TRUE
 )
 
 cap <- getData(scen_clu, name = "vTechCap", merge = TRUE)
@@ -666,8 +665,7 @@ scen_land <- solve_model(
   object = mod_land,
   name = "art_land",
   ondisk = FALSE,
-  overwrite = TRUE,
-  verbose = FALSE
+  overwrite = TRUE
 )
 
 # one declaration, three commodities -- and one supply object, three processes
@@ -977,8 +975,7 @@ scen_site <- solve_model(
   object = mod_site,
   name = "art_sites",
   ondisk = FALSE,
-  overwrite = TRUE,
-  verbose = FALSE
+  overwrite = TRUE
 )
 getVariants(scen_site)
 ```

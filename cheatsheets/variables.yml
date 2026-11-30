@@ -15,21 +15,21 @@ setup: |
   GAS <- newCommodity("GAS", unit = "GWh", timeframe = "ANNUAL",
     emis = data.frame(comm = "CO2", emis = 0.2))
   CO2 <- newCommodity("CO2", unit = "kt", timeframe = "ANNUAL")
-  SUP <- newSupply("SUP_GAS", commodity = "GAS",
+  SUP_GAS <- newSupply("SUP_GAS", commodity = "GAS",
     supply = data.frame(cost = 0.03))
-  PP <- newTechnology("PP", input = list(comm = "GAS", combustion = 1),
+  EGAS <- newTechnology("EGAS", input = list(comm = "GAS", combustion = 1),
     output = list(comm = "ELC"),
     ceff = list(comm = "ELC", cact2cout = 0.55),
     cap2act = 8760, invcost = list(invcost = 900), olife = 30)
   EWIN <- newTechnology("EWIN", output = list(comm = "ELC"),
     cap2act = 8760, af = data.frame(af.up = 0.3),
     invcost = list(invcost = 1300), olife = 25)
-  DEM <- newDemand("DEM", commodity = "ELC",
+  DEM_ELC <- newDemand("DEM_ELC", commodity = "ELC",
     demand = data.frame(demand = 10))
   mod <- newModel("var", region = "R1", calendar = calendars$s4,
     horizon = newHorizon(2030:2050, intervals = c(1, 10, 10)),
     discount = 0.05,
-    repo = newRepository("r", ELC, GAS, CO2, SUP, PP, EWIN, DEM))
+    repo = newRepository("r", ELC, GAS, CO2, SUP_GAS, EGAS, EWIN, DEM_ELC))
   scen <- interpolate_model(mod, name = "V", ondisk = FALSE)
   scen <- write_model(scen, solver = solver_options$glpk)
   scen <- solve_scenario(scen, solver = solver_options$glpk)
@@ -47,7 +47,7 @@ bands:
                 select(name, tech, region, year, value)
             output: 9
             output_width: 60
-            note: 'A one-region model with gas (`PP`) and wind (`EWIN`), milestones 2030, 2035, 2045, solved with GLPK. Results are read as on the *Results* sheet: `getData()`, `get_variable()`, `timeframe`, `apply_weights`.'
+            note: 'A one-region model with gas (`EGAS`) and wind (`EWIN`), milestones 2030, 2035, 2045, solved with GLPK. Results are read as on the *Results* sheet: `getData()`, `get_variable()`, `timeframe`, `apply_weights`.'
       - title: From costs to the objective
         items:
           - code: |

@@ -118,7 +118,7 @@ panels:
   - title: Grouped inputs and outputs
     items:
       - figure: |
-          chp <- newTechnology("CHP",
+          ECHP <- newTechnology("ECHP",
             input = data.frame(comm = c("COA", "BIO"),
                                group = "fuel"),
             output = data.frame(comm = "ELC"),
@@ -126,7 +126,7 @@ panels:
             ceff = data.frame(comm = c("COA", "BIO"),
               cinp2use = c(0.40, 0.35),
               grp.share.up = c(1, 0.3)))
-          gg_share_frontier(tech_share_frontier(chp))[[1]]
+          gg_share_frontier(tech_share_frontier(ECHP))[[1]]
         show_code: true
         w: 4
         h: 3

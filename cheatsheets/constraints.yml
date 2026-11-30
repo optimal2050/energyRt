@@ -14,20 +14,20 @@ setup: |
   GAS <- newCommodity("GAS", unit = "GWh", timeframe = "ANNUAL",
     emis = data.frame(comm = "CO2", emis = 0.2))
   CO2 <- newCommodity("CO2", unit = "kt", timeframe = "ANNUAL")
-  SUP <- newSupply("SUP_GAS", commodity = "GAS",
+  SUP_GAS <- newSupply("SUP_GAS", commodity = "GAS",
     supply = data.frame(cost = 0.03))
-  PP <- newTechnology("PP", input = list(comm = "GAS"),
+  EGAS <- newTechnology("EGAS", input = list(comm = "GAS"),
     output = list(comm = "ELC"),
     ceff = list(comm = "ELC", cact2cout = 0.55),
     cap2act = 8760, invcost = list(invcost = 900), olife = 30)
   EWIN <- newTechnology("EWIN", output = list(comm = "ELC"),
     cap2act = 8760, af = list(af.up = 0.35),
     invcost = list(invcost = 1300), olife = 25)
-  DEM <- newDemand("DEM", commodity = "ELC",
+  DEM_ELC <- newDemand("DEM_ELC", commodity = "ELC",
     demand = data.frame(demand = 10))
   mod <- newModel("pol", region = "R1", calendar = calendars$s4,
     horizon = newHorizon(c(2030, 2040, 2050)), discount = 0.05,
-    repo = newRepository("r", ELC, GAS, CO2, SUP, PP, EWIN, DEM))
+    repo = newRepository("r", ELC, GAS, CO2, SUP_GAS, EGAS, EWIN, DEM_ELC))
 
 bands:
   - widths: [1.25fr, 1.2fr, 1.55fr]
@@ -68,7 +68,7 @@ bands:
             short: 'the model variable, e.g. `"vTechCap"`, `"vTechOut"`, `"vEmsFuelTot"`'
           - slot: for.sum
             class: summand
-            short: '`list()` of set values the sum is restricted to, e.g. `list(tech = "PP")`'
+            short: '`list()` of set values the sum is restricted to, e.g. `list(tech = "EGAS")`'
           - slot: mult
             class: summand
             short: 'coefficient: a number, or a table by sets'
@@ -162,7 +162,7 @@ panels:
           NEWGAS <- newConstraint("NEWGAS",
             eq = "<=",
             cap = list(variable = "vTechNewCap",
-              for.sum = list(tech = "PP")),
+              for.sum = list(tech = "EGAS")),
             rhs = 2, defVal = 2)
         note: 'No `for.each`: one equation, summed over everything -- regions and years.'
 
@@ -198,7 +198,7 @@ panels:
         short: the variable charged
       - slot: subset
         class: costs
-        short: 'set values it is restricted to, e.g. `list(tech = "PP")`'
+        short: 'set values it is restricted to, e.g. `list(tech = "EGAS")`'
       - slot: mult
         class: costs
         short: cost per unit of the variable
@@ -212,7 +212,7 @@ panels:
           FEE <- newCosts("FEE",
             variable = "vTechAct",
             mult = 2,
-            subset = list(tech = "PP"))
+            subset = list(tech = "EGAS"))
 
   - title: Taxes and subsidies instead
     items:

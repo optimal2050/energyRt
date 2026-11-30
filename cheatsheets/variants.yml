@@ -14,7 +14,7 @@ bands:
       - title: 'Vintages: the same plant, built later'
         items:
           - code: |
-              PP <- newTechnology("PP", desc = "Gas plant",
+              EGAS <- newTechnology("EGAS", desc = "Gas plant",
                 input = data.frame(comm = "GAS"),
                 output = data.frame(comm = "ELC"),
                 vintage = data.frame(
@@ -28,11 +28,11 @@ bands:
                   invcost = c(1200, 900)),
                 capacity = data.frame(cap.up = 400), # both
                 cap2act = 8.76)
-          - figure: draw(PP, vintage = "2035")
+          - figure: draw(EGAS, vintage = "2035")
             w: 5.6
             h: 3.4
             height: 40mm
-            alt: Vintage 2035 of PP in full, the 2025 vintage as a faded ghost behind it
+            alt: Vintage 2035 of EGAS in full, the 2025 vintage as a faded ghost behind it
           - text: '**Sequential**: a vintage differs in *when* it is built. `start`/`end` is the investment window, `olife` the life after. Windows may overlap; the model picks.'
       - title: 'Clusters: parallel grades of one family'
         items:
@@ -80,7 +80,7 @@ bands:
             height: 40mm
             alt: ECOA vintage 2035, cluster CCS, other vintages as ghosts and the cluster deck
           - table:
-              - ['`PP` + vintage 2035', '`PP_VIN2035`']
+              - ['`EGAS` + vintage 2035', '`EGAS_VIN2035`']
               - ['`EWIN` + cluster 01', '`EWIN_CL01`']
               - ['`ECOA` + 2035 + CCS', '`ECOA_VIN2035_CLCCS`']
           - text: 'Expanded at interpolation into one ordinary process per member; the solver never sees the family. Prefixes: `newModel(variant_prefix = c(cluster = "_T"))`.'
@@ -126,7 +126,7 @@ panels:
   - title: Policies on a family
     items:
       - code: |
-          newConstraint("ECOA35", eq = "<=",
+          ECOA35 <- newConstraint("ECOA35", eq = "<=",
             cap = list(variable = "vTechCap",
               process_ = "^ECOA", vintage = "2035"),
             for.each = data.frame(year = 2040),
@@ -184,7 +184,7 @@ panels:
   - title: Storage and trade families
     items:
       - code: |
-          BAT <- newStorage("BAT", commodity = "ELC",
+          STG_BTR <- newStorage("STG_BTR", commodity = "ELC",
             vintage = data.frame(
               vintage = c("2025", "2035"),
               start = c(2025, 2035), end = 2050,
@@ -200,7 +200,7 @@ panels:
           lt <- lossTranches(
             shares = c(0.4, 0.35, 0.25),
             loss = 0.03)  # 3% lost at full load
-          AC <- newACLine("AC12", commodity = "ELC",
+          TBD_ELC_R1_R2 <- newACLine("TBD_ELC_R1_R2", commodity = "ELC",
             from = "R1", to = "R2", reactance = 0.1,
             cluster = lt$cluster, trade = lt$trade)
         note: 'Quadratic losses as three parallel tranches with rising loss rates; their capacities stay in proportion (`cap.share.fx`).'
@@ -231,9 +231,9 @@ panels:
   - title: 'Families, drawn'
     items:
       - gallery:
-          - figure: draw(BAT)
+          - figure: draw(STG_BTR)
             caption: '**storage**: vintage 2035 in full, 2025 as a ghost'
-          - figure: draw(AC, node = "R1", cluster = "T2")
+          - figure: draw(TBD_ELC_R1_R2, node = "R1", cluster = "T2")
             caption: '**trade**: loss tranche `T2` of three, with its own `teff`'
           - figure: draw(EWIN2, cluster = "01")
             caption: '**wind** reading its weather tier `01`'

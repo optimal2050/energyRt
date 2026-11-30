@@ -15,7 +15,7 @@ bands:
       - title: Build two
         items:
           - code: |
-              BTR <- newStorage("BTR", desc = "Battery, 6 h",
+              STG_BTR <- newStorage("STG_BTR", desc = "Battery, 6 h",
                 commodity = "ELC",          # all three roles
                 seff = data.frame(inp.eff = 0.95,
                                   out.eff = 0.95),
@@ -24,7 +24,7 @@ bands:
                 duration = 6,                      # GWh/GW
                 vintage = data.frame(olife = 15))
           - code: |
-              H2S <- newStorage("H2S",
+              STG_H2 <- newStorage("STG_H2",
                 desc = "Hydrogen cavern store",
                 commodity = "H2",             # what it HOLDS
                 input = list(comm = "ELC"),   # electrolyser
@@ -36,9 +36,9 @@ bands:
                 cycle = "ANNUAL",           # seasonal
                 vintage = data.frame(olife = 25))
             note: '`commodity =` fills `input`, `storage` and `output`; naming a role overrides it for that role.'
-      - title: 'Anatomy: `draw(H2S)`'
+      - title: 'Anatomy: `draw(STG_H2)`'
         items:
-          - figure: draw(H2S)
+          - figure: draw(STG_H2)
             w: 5.6
             h: 3.6
             alt: The hydrogen store drawn with its electrolyser, cavern and fuel cell
@@ -278,19 +278,19 @@ panels:
       - code: |
           # a daily battery: the level closes
           # every day, nothing crosses midnight
-          BTR <- update(BTR, cycle = "YDAY")
+          STG_BTR <- update(STG_BTR, cycle = "YDAY")
       - code: |
           # a store that is never emptied below 20%
-          H2S <- update(H2S, af = data.frame(
+          STG_H2 <- update(STG_H2, af = data.frame(
             stg.af.lo = 0.2))
       - code: |
           # keep 30% in reserve, at a price
-          H2S <- update(H2S, target = data.frame(
+          STG_H2 <- update(STG_H2, target = data.frame(
             stg.af.target = 0.3,
             stg.af.cost = 50))
       - code: |
           # a 4-8 hour range left to the model
-          BTR <- update(BTR, duration = data.frame(
+          STG_BTR <- update(STG_BTR, duration = data.frame(
             duration.lo = 4, duration.up = 8))
 
   - title: Results and tools
@@ -304,13 +304,13 @@ panels:
         note: 'Levelized cost of storage (LCOS) per vintage and cluster.'
       - code: |
           getData(scen, name = "vStorageLevel",
-                  stg = "H2S", merge = TRUE)
+                  stg = "STG_H2", merge = TRUE)
         eval: false
 
   - title: 'More stores, drawn'
     items:
       - code: |
-          THS <- newStorage("THS",
+          STG_HEAT <- newStorage("STG_HEAT",
             desc = "Heat store, electric heater",
             commodity = "HEAT",
             input = list(comm = "ELC"),
@@ -319,9 +319,9 @@ panels:
             invcost = list(inp.invcost = 150,
                            stg.invcost = 20))
       - gallery:
-          - figure: draw(THS)
+          - figure: draw(STG_HEAT)
             caption: '**heat store**: ELC in, HEAT held and released'
-          - figure: draw(BTR)
+          - figure: draw(STG_BTR)
             caption: '**battery**: one commodity in all three roles'
         ncol: 1
         w: 5.6

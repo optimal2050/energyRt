@@ -14,13 +14,13 @@ setup: |
     timetable = make_timetable(
       struct = list(ANNUAL = "ANNUAL")))
   ELC <- newCommodity("ELC", timeframe = "ANNUAL")
-  SUP <- newSupply("SUPELC", commodity = "ELC",
+  SUP_ELC <- newSupply("SUP_ELC", commodity = "ELC",
     supply = data.frame(cost = 1, ava.up = 20))
-  DEM <- newDemand("DEMELC", commodity = "ELC",
+  DEM_ELC <- newDemand("DEM_ELC", commodity = "ELC",
     demand = data.frame(demand = 10))
   mod <- newModel("toy", region = "R1", calendar = ann,
     discount = 0.05, horizon = newHorizon(period = 2030),
-    repo = newRepository("r", ELC, SUP, DEM))
+    repo = newRepository("r", ELC, SUP_ELC, DEM_ELC))
   scen <- interpolate_model(mod, name = "BASE")
   for (p in c("glpk", "julia_highs", "mm_highs")) {
     scen <- write_model(scen, run = p,

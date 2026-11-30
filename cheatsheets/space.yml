@@ -101,12 +101,12 @@ panels:
   - title: Coarsen
     items:
       - code: |
+          ELC <- newCommodity("ELC")
           mini <- newModel("MINI",
             region = c("R02", "R03"),
             calendar = calendars$annual,
             horizon = horizons$Y2020_2060_by_5,
-            repo = newRepository("r",
-              newCommodity("ELC")))
+            repo = newRepository("r", ELC))
           zones <- aggregate_model_regions(mini,
             geoscale = topia$geoscales$squares,
             level = "zone")

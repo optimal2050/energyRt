@@ -35,34 +35,34 @@ bands:
                   struct = list(ANNUAL = "ANNUAL")))
               ELC <- newCommodity("ELC",
                 timeframe = "ANNUAL")
-              SUP <- newSupply("SUPELC", commodity = "ELC",
+              SUP_ELC <- newSupply("SUP_ELC", commodity = "ELC",
                 supply = data.frame(cost = 1,
                                     ava.up = 6))
-              DEM <- newDemand("DEMELC", commodity = "ELC",
+              DEM_ELC <- newDemand("DEM_ELC", commodity = "ELC",
                 demand = data.frame(demand = 10))
               short <- newModel("short", region = "R1",
                 calendar = ann, discount = 0.05,
                 horizon = newHorizon(period = 2030),
-                repo = newRepository("r", ELC, SUP, DEM))
+                repo = newRepository("r", ELC, SUP_ELC, DEM_ELC))
               check_feasibility(short)
             note: 'Supply capped at 6 against a demand of 10: found before any solve, with the shortfall and the object that forces it.'
       - title: After interpolation
         items:
           - code: |
-              OCGT <- newTechnology("OCGT",
+              EOCGT <- newTechnology("EOCGT",
                 output = list(comm = "ELC"),
                 cap2act = 1,
                 capacity = data.frame(cap.up = 0))
-              toy <- add(short, OCGT)
+              toy <- add(short, EOCGT)
               BASE <- interpolate_model(toy,
                 name = "BASE", ondisk = FALSE)
               validate_scenario_parameters(BASE,
                 action = "silent")
               process_operability(BASE)
-            note: '`OCGT` is capped at zero: `process_operability()` names it and the reason.'
+            note: '`EOCGT` is capped at zero: `process_operability()` names it and the reason.'
           - code: |
               interpolate_model(short, name = "S",
-                check = TRUE)   # stops, naming SUPELC
+                check = TRUE)   # stops, naming SUP_ELC
             eval: false
           - fn: audit_coefficients
             args: [x]

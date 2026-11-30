@@ -149,9 +149,9 @@ scen &lt;- solve_scenario(scen, solver = logged,
 options(energyRt.ondisk_ram = 0.5)</code></pre><div class="cnote"><code>ondisk</code>: keep tables in Arrow files, not memory -- <code>TRUE</code>, <code>FALSE</code>, or <code>"auto"</code> by size.</div>
 <div class="fn"><a href="https://energyRt.org/reference/to_disk.html"><code class="fname">to_disk</code></a><code class="fargs">(object, …)</code><div class="fdesc">Move tables to the scenario folder, free memory; <a href="https://energyRt.org/reference/to_disk.html"><code>to_memory()</code></a> back.</div></div></section>
 <section class="panel"><div class="ph">Interpolate</div><div class="fn"><a href="https://energyRt.org/reference/interpolate_model.html"><code class="fname">interpolate_model</code></a><code class="fargs">(object, name, ..., base, ondisk, overwrite, horizon_segment)</code><div class="fdesc">Extra bricks in <code>...</code> are added for this scenario only.</div></div>
-<pre><code class="r">tax &lt;- newTax("CO2TAX", comm = "CO2",
+<pre><code class="r">CO2TAX &lt;- newTax("CO2TAX", comm = "CO2",
   tax = data.frame(bal = 50))
-co2 &lt;- interpolate_model(mod, tax,
+co2 &lt;- interpolate_model(mod, CO2TAX,
   name = "CO2TAX", base = scen)</code></pre><div class="cnote"><code>base =</code>: reuse the unchanged tables of a solved scenario.</div>
 <pre><code class="r">by &lt;- interpolate_model(mod,
   name = "BY",
@@ -224,6 +224,6 @@ autoplot(scen, type = "generation",
     dummyExport = 1e3))</code></pre><div class="cnote">A slack price well above every real cost; it does not relax <a href="https://energyRt.org/reference/newConstraint.html"><code>newConstraint()</code></a> rows.</div></section>
 <section class="panel"><div class="ph">Reports</div><div class="fn"><a href="https://energyRt.org/reference/report.html"><code class="fname">report</code></a><code class="fargs">(object, format, file, …)</code><div class="fdesc">A datasheet of a scenario, model or brick: <code>"html"</code>, <code>"pdf"</code>, <code>"docx"</code>.</div></div>
 <pre><code class="r">report(scen, format = "html")
-levcost(scen, name = "PP")
+levcost(scen, name = "EGAS")
 summary(scen)</code></pre></section>
 </div></div></div>

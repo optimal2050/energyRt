@@ -18,18 +18,18 @@ setup: |
   GAS <- newCommodity("GAS", unit = "GWh", timeframe = "ANNUAL",
     emis = data.frame(comm = "CO2", emis = 0.2))
   CO2 <- newCommodity("CO2", unit = "kt", timeframe = "ANNUAL")
-  SUP <- newSupply("SUP_GAS", commodity = "GAS",
+  SUP_GAS <- newSupply("SUP_GAS", commodity = "GAS",
     supply = data.frame(cost = 0.03))
-  PP <- newTechnology("PP", input = list(comm = "GAS", combustion = 1),
+  EGAS <- newTechnology("EGAS", input = list(comm = "GAS", combustion = 1),
     output = list(comm = "ELC"),
     ceff = list(comm = "ELC", cact2cout = 0.55),
     cap2act = 8760, invcost = list(invcost = 900), olife = 30)
-  DEM <- newDemand("DEM", commodity = "ELC",
+  DEM_ELC <- newDemand("DEM_ELC", commodity = "ELC",
     demand = data.frame(demand = 10))
   mod0 <- newModel("par", region = "R1", calendar = calendars$s4,
     horizon = newHorizon(2030:2050, intervals = c(1, 10, 10)),
     discount = 0.05,
-    repo = newRepository("r", ELC, GAS, CO2, SUP, PP, DEM))
+    repo = newRepository("r", ELC, GAS, CO2, SUP_GAS, EGAS, DEM_ELC))
 
 bands:
   - widths: [1.3fr, 1.25fr, 1.45fr]
@@ -257,13 +257,13 @@ panels:
   - title: A fixed bound, a stock
     items:
       - code: |
-          FX <- newTechnology("FX",
+          EFIX <- newTechnology("EFIX",
             output = list(comm = "ELC"),
             cap2act = 8760, af = list(af.fx = 0.5),
             capacity = data.frame(year = 2030,
                                   stock = 1),
             invcost = list(invcost = 1), olife = 20)
-          s3 <- interpolate_model(add(mod0, FX),
+          s3 <- interpolate_model(add(mod0, EFIX),
             name = "P3", ondisk = FALSE)
           getData(s3, name = "pTechAf", year = 2035,
                   timeslice = "WIN", merge = TRUE) |>

@@ -5,6 +5,7 @@ editor_options:
 ---
 
 ```{r, include = FALSE}
+options(energyRt.verbose = FALSE)   # rendering only: the calls below keep their defaults
 knitr::opts_chunk$set(
   collapse = TRUE, comment = "#>",
   message = FALSE, warning = FALSE
@@ -209,8 +210,8 @@ it, the label defaults to the solver directory name (e.g. `"glpk"`):
 
 ```{r solve}
 scen <- interpolate_model(mod, name = "BASE")
-scen <- solve_scenario(scen, solver = solver_options$glpk, verbose = FALSE)
-scen <- solve_scenario(scen, solver = solver_options$glpk, verbose = FALSE,
+scen <- solve_scenario(scen, solver = solver_options$glpk)
+scen <- solve_scenario(scen, solver = solver_options$glpk,
                        force = TRUE, run = "glpk-alt")
 scenario_runs(scen)[, c("run", "status", "solver_name", "objective", "active")]
 ```
@@ -224,7 +225,7 @@ scenario, no run record — is available via
 throwaway folder.
 
 ```{r save}
-scen <- save_scenario(scen, verbose = FALSE)
+scen <- save_scenario(scen)
 sort(list.files(scen@path))
 ```
 
@@ -244,9 +245,9 @@ The mode is chosen at `interpolate_model(ondisk = )`, whose default is the proje
 
 ```{r modes}
 isInMemory(scen)
-on_disk <- to_disk(scen, verbose = FALSE)
+on_disk <- to_disk(scen)
 isInMemory(on_disk)
-in_memory <- to_memory(on_disk, verbose = FALSE)
+in_memory <- to_memory(on_disk)
 isInMemory(in_memory)
 ```
 
@@ -257,7 +258,7 @@ not need fifty copies of it. A model is saved once in the **model store**,
 under its name:
 
 ```{r model-store}
-save_model(mod, verbose = FALSE)
+save_model(mod)
 list_versions("SM", type = "model")
 ```
 
@@ -274,7 +275,7 @@ sealed name requires `unseal_model()` first; the sealed version stays, and
 whatever references it keeps loading it.
 
 ```{r model-seal}
-seal_model(mod, verbose = FALSE)
+seal_model(mod)
 list_versions("SM", type = "model")
 ```
 
@@ -284,7 +285,7 @@ stores the reference `{name, hash}` instead of a copy, and the sealed version
 lists the scenario among its dependents:
 
 ```{r model-ref}
-scen <- save_scenario(scen, verbose = FALSE)
+scen <- save_scenario(scen)
 yaml::read_yaml(file.path(scen@path, "scenario.yml"))$model[c("name", "source")]
 list_dependents("SM", type = "model")[, c("type", "name", "version")]
 ```
@@ -415,8 +416,8 @@ that carry their *own* interpolated problem, with their solves inside.
 scen_low <- interpolate_model(make_mod(c(50, 50, 50)), name = "BASE",
                               overwrite = TRUE)
 scen_low <- solve_scenario(scen_low, solver = solver_options$glpk,
-                           verbose = FALSE, variant = "low")
-scen_low <- save_scenario(scen_low, verbose = FALSE)
+                           variant = "low")
+scen_low <- save_scenario(scen_low)
 scenario_runs(scen_low)[, c("run", "variant", "modinp", "objective")]
 ```
 
@@ -744,5 +745,5 @@ set_path_builder(scenario_dir = FALSE)              # FALSE removes one hook
 | registry | `energyRt_registry.csv` | — (rebuildable index) | — |
 
 ```{r cleanup, include = FALSE}
-delete_project(proj, force = TRUE, verbose = FALSE)
+delete_project(proj, force = TRUE)
 ```

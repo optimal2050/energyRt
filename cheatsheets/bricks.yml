@@ -25,26 +25,26 @@ bands:
                 supply = data.frame(ava.up = 5e4, cost = 0.03))
               IMP_GAS <- newImport("IMP_GAS", commodity = "GAS",
                 import = data.frame(price = 0.05))
-              PP <- newTechnology("PP", desc = "Gas power plant",
+              EGAS <- newTechnology("EGAS", desc = "Gas power plant",
                 input = list(comm = "GAS"),
                 output = list(comm = "ELC"),
                 ceff = list(comm = "ELC", cact2cout = 0.55),
                 cap2act = 8760, olife = 30,
                 invcost = list(invcost = 900))
-              BAT <- newStorage("BAT", commodity = "ELC",
+              STG_BTR <- newStorage("STG_BTR", commodity = "ELC",
                 seff = data.frame(inp.eff = 0.95,
                                   out.eff = 0.95),
                 duration = 4)  # GWh/GW: hours, ELC in GWh
-              LINE <- newTrade("LINE", commodity = "ELC",
+              TBD_ELC_R1_R2 <- newTrade("TBD_ELC_R1_R2", commodity = "ELC",
                 routes = data.frame(src = c("R1", "R2"),
                                     dst = c("R2", "R1")),
                 trade = data.frame(src = c("R1", "R2"),
                   dst = c("R2", "R1"), teff = 0.97))
-              DEM <- newDemand("DEM", commodity = "ELC",
+              DEM_ELC <- newDemand("DEM_ELC", commodity = "ELC",
                 demand = data.frame(year = c(2025, 2050),
                   demand = c(10, 18)))  # per timeslice
               repo <- newRepository("demo", GAS, ELC, CO2,
-                SUP_GAS, IMP_GAS, PP, BAT, LINE, DEM)
+                SUP_GAS, IMP_GAS, EGAS, STG_BTR, TBD_ELC_R1_R2, DEM_ELC)
               mod <- newModel("demo", repo = repo,
                 region = c("R1", "R2"),
                 calendar = calendars$s4_h24,
@@ -58,13 +58,13 @@ bands:
                 caption: '**supply**: a source with an availability and a cost'
               - figure: draw(IMP_GAS)
                 caption: '**import**: from outside the model, at a price'
-              - figure: draw(PP)
+              - figure: draw(EGAS)
                 caption: '**technology**: converts inputs to outputs (own sheet)'
-              - figure: draw(BAT)
+              - figure: draw(STG_BTR)
                 caption: '**storage**: charger, reservoir, discharger'
-              - figure: draw(LINE, node = "R1")
+              - figure: draw(TBD_ELC_R1_R2, node = "R1")
                 caption: '**trade**: between regions, with losses (`teff`)'
-              - figure: draw(DEM)
+              - figure: draw(DEM_ELC)
                 caption: '**demand**: exogenous, per region, year, slice'
             ncol: 3
             height: 36mm
@@ -244,7 +244,7 @@ panels:
           NEWGAS <- newConstraint("NEWGAS",
             eq = "<=", rhs = 50,
             cap = list(variable = "vTechNewCap",
-                       for.sum = list(tech = "PP")))
+                       for.sum = list(tech = "EGAS")))
         note: '`for.each`: one row per constraint; `for.sum`: summed over. Terms also select by `process_` (regex), `vintage`, `cluster`, `classes`.'
       - fn: newTax
         args: [name, comm, process, classes, tax]
@@ -306,10 +306,10 @@ panels:
   - title: Look at a brick
     items:
       - code: |
-          draw(PP)                 # flow structure
-          autoplot(PP)             # its data over years
+          draw(EGAS)                 # flow structure
+          autoplot(EGAS)             # its data over years
           getData(GAS)             # slots as tables
-          names(repo); repo$PP     # repository members
+          names(repo); repo$EGAS     # repository members
         eval: false
       - fn: report
         args: [object, '...']

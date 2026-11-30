@@ -176,35 +176,35 @@ compare_inputs(scen, scen2)$summary |&gt;
 1   pTechAf meta-diff defVal</pre><div class="cnote">The same rows, another default: a <code>meta-diff</code> on <code>defVal</code>.</div>
 <pre><code class="r">EWIN@defVal$af.up &lt;- 0.9          # one object
 EWIN@interpolation$af.up &lt;- "inter"</code></pre><div class="cnote">On an object the key is the column; the rule <code>inter</code> stops at the last given year.</div></section>
-<section class="panel"><div class="ph">A fixed bound, a stock</div><pre><code class="r">FX &lt;- newTechnology("FX",
+<section class="panel"><div class="ph">A fixed bound, a stock</div><pre><code class="r">EFIX &lt;- newTechnology("EFIX",
   output = list(comm = "ELC"),
   cap2act = 8760, af = list(af.fx = 0.5),
   capacity = data.frame(year = 2030,
                         stock = 1),
   invcost = list(invcost = 1), olife = 20)
-s3 &lt;- interpolate_model(add(mod0, FX),
+s3 &lt;- interpolate_model(add(mod0, EFIX),
   name = "P3", ondisk = FALSE)
 getData(s3, name = "pTechAf", year = 2035,
         timeslice = "WIN", merge = TRUE) |&gt;
   select(tech, year, type, value)</code></pre><pre class="out"># A tibble: 2 × 4
   tech   year type  value
   &lt;chr&gt; &lt;int&gt; &lt;chr&gt; &lt;dbl&gt;
-1 FX     2035 lo      0.5
-2 FX     2035 up      0.5</pre><div class="cnote"><code>af.fx</code> is stored as a <code>lo</code> and an <code>up</code> row.</div>
+1 EFIX   2035 lo      0.5
+2 EFIX   2035 up      0.5</pre><div class="cnote"><code>af.fx</code> is stored as a <code>lo</code> and an <code>up</code> row.</div>
 <pre><code class="r">getData(s3, name_ = "^pTechStock",
         merge = TRUE) |&gt;
   select(name, tech, year, value)</code></pre><pre class="out"># A tibble: 2 × 4
   name           tech   year value
   &lt;chr&gt;          &lt;chr&gt; &lt;int&gt; &lt;dbl&gt;
-1 pTechStock     FX     2030     1
-2 pTechStockSurv FX     2035     0</pre><div class="cnote"><code>stock</code> interpolates by <code>inter</code> alone: given for 2030 only, it is gone at 2035 (survival 0). Give every year it stands, or <code>year = NA</code>.</div></section>
+1 pTechStock     EFIX   2030     1
+2 pTechStockSurv EFIX   2035     0</pre><div class="cnote"><code>stock</code> interpolates by <code>inter</code> alone: given for 2030 only, it is gone at 2035 (survival 0). Give every year it stands, or <code>year = NA</code>.</div></section>
 <section class="panel"><div class="ph">Maps and sets</div><p><b>Sets</b> hold the names: <code>tech</code>, <code>stg</code>, <code>trade</code>, <code>sup</code>, <code>dem</code>, <code>imp</code>, <code>expp</code>, <code>comm</code>, <code>region</code>, <code>year</code>, <code>timeslice</code>, <code>group</code>, <code>weather</code>, <code>process</code>, <code>levy</code>, <code>tier</code>. <b>Maps</b> (<code>m…</code>) are membership tables with no value, built at interpolation: what exists where and when.</p>
 <pre><code class="r">getData(scen, name = "mTechSpan",
         maps = TRUE, merge = TRUE)</code></pre><pre class="out"># A tibble: 6 × 5
   scenario name      tech  region  year
   &lt;chr&gt;    &lt;chr&gt;     &lt;chr&gt; &lt;chr&gt;  &lt;int&gt;
-1 P        mTechSpan EWIN  R1      2030
-2 P        mTechSpan EWIN  R1      2035
+1 P        mTechSpan EGAS  R1      2030
+2 P        mTechSpan EGAS  R1      2035
 …</pre>
 <table class="kv"><tr><td><code>mTechSpan</code></td><td>process × region × year it exists</td></tr><tr><td><code>mTechInpComm</code></td><td>which commodity a process takes in</td></tr><tr><td><code>mCommTimeslice</code></td><td>the slices of a commodity's balance</td></tr><tr><td><code>mv…</code>, <code>m…</code></td><td>the domain of a variable</td></tr><tr><td><code>meq…</code></td><td>the rows of an equation (<code>meqTechAfUp</code>)</td></tr></table>
 <p>They decide the size of the problem: a variable exists only on its map.</p></section>
@@ -213,7 +213,7 @@ getData(s3, name = "pTechAf", year = 2035,
   select(tech, year, value)</code></pre><pre class="out"># A tibble: 6 × 3
   tech   year value
   &lt;chr&gt; &lt;int&gt; &lt;dbl&gt;
-1 EWIN   2030  92.2
+1 EGAS   2030  58.5
 …</pre><div class="cnote">1300 annuitised at 5% over 25 years.</div>
 <table class="kv"><tr><td><code>name_ = "^pTech"</code></td><td>by regular expression</td></tr><tr><td><code>sets = TRUE</code></td><td>add the sets</td></tr><tr><td><code>maps = TRUE</code></td><td>add the maps</td></tr><tr><td><code>variables = FALSE</code></td><td>parameters only</td></tr></table>
 <div class="fn"><a href="https://energyRt.org/reference/findData.html"><code class="fname">findData</code></a><code class="fargs">(object, dataType, …)</code><div class="fdesc">What a scenario holds: each parameter's columns and row count.</div></div>

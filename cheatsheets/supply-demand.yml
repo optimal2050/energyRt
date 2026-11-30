@@ -14,7 +14,7 @@ bands:
       - title: Build them
         items:
           - code: |
-              COA <- newSupply("COA_DOM", desc = "Domestic coal",
+              SUP_COA <- newSupply("SUP_COA", desc = "Domestic coal",
                 commodity = "COA", unit = "PJ",
                 supply = data.frame(region = c("R1", "R2"),
                   ava.up = c(400, 150),     # PJ per slice
@@ -22,12 +22,12 @@ bands:
                 reserve = data.frame(region = c("R1", "R2"),
                   res.up = c(8000, 2000)))  # over the horizon
           - code: |
-              GAS <- newSupply("GAS_DOM", commodity = "GAS",
+              SUP_GAS <- newSupply("SUP_GAS", commodity = "GAS",
                 supply = data.frame(ava.up = 600))
-              GAS <- asSupplyCurve(GAS, range = c(4, 12),
+              SUP_GAS <- asSupplyCurve(SUP_GAS, range = c(4, 12),
                 nsteps = 4)                 # 4 price steps
           - code: |
-              DEM <- newDemand("DEM_ELC", desc = "Power demand",
+              DEM_ELC <- newDemand("DEM_ELC", desc = "Power demand",
                 commodity = "ELC", unit = "GWh",
                 demand = data.frame(
                   year = c(2025, 2050),       # interpolated
@@ -35,11 +35,11 @@ bands:
       - title: 'Drawn'
         items:
           - gallery:
-              - figure: draw(COA)
+              - figure: draw(SUP_COA)
                 caption: '**supply**: availability, cost, reserve'
-              - figure: draw(GAS, cluster = "S4")
+              - figure: draw(SUP_GAS, cluster = "S4")
                 caption: '**price step** 4 of 4'
-              - figure: draw(DEM)
+              - figure: draw(DEM_ELC)
                 caption: '**demand**: what must be delivered'
             ncol: 3
             w: 4.2
@@ -180,33 +180,33 @@ panels:
         args: [object, range, nsteps, shares, price]
         note: 'A single-price supply, import or export → parallel price steps (clusters).'
       - code: |
-          GAS2 <- asSupplyCurve(
-            newSupply("GAS2", commodity = "GAS",
-              supply = data.frame(ava.up = 600)),
+          SUP_GAS <- newSupply("SUP_GAS", commodity = "GAS",
+            supply = data.frame(ava.up = 600))
+          SUP_GAS <- asSupplyCurve(SUP_GAS,
             shares = c(0.5, 0.3, 0.2),
             price = c(4, 7, 12))
-          GAS2@cluster
+          SUP_GAS@cluster
       - text: 'Each step gets its share of `ava.up` and its own `cost`; the model takes the cheapest first.'
 
   - title: Recipes
     items:
       - code: |
           # a resource running out: a cumulative cap
-          COA <- update(COA, reserve = data.frame(
+          SUP_COA <- update(SUP_COA, reserve = data.frame(
             res.up = 5000))
       - code: |
           # availability that changes over time
-          GAS <- newSupply("GAS_T", commodity = "GAS",
+          SUP_GAS <- newSupply("SUP_GAS", commodity = "GAS",
             supply = data.frame(year = c(2025, 2050),
               ava.up = c(600, 200), cost = 4))
       - code: |
           # a must-take: at least 100 per slice
-          BIO <- newSupply("BIO", commodity = "BIO",
+          SUP_BIO <- newSupply("SUP_BIO", commodity = "BIO",
             supply = data.frame(ava.lo = 100,
               ava.up = 300, cost = 1))
       - code: |
           # one national total split into areas
-          DEM2 <- newDemand("DEM_N",
+          DEM_ELC <- newDemand("DEM_ELC",
             commodity = "ELC",
             cluster = data.frame(
               cluster = c("N", "S"),

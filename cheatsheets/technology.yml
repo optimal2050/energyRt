@@ -17,7 +17,7 @@ bands:
       - title: Build one
         items:
           - code: |
-              chp <- newTechnology(
+              ECHP <- newTechnology(
                 name = "ECHP", desc = "Coal CHP, biomass co-firing",
                 input = list(comm = c("COA", "BIO"),
                              group = c("i", "i")),
@@ -45,9 +45,9 @@ bands:
                 olife = 30
               )
             note: 'A slot takes a `list()` or a `data.frame`; list columns must have equal length, absent ones are `NA`.'
-      - title: 'Anatomy: `draw(chp)`'
+      - title: 'Anatomy: `draw(ECHP)`'
         items:
-          - figure: draw(chp)
+          - figure: draw(ECHP)
             w: 5.6
             h: 3.6
             alt: Schematic of the ECHP technology drawn by draw()
@@ -266,22 +266,22 @@ panels:
     items:
       - code: |
           # must-run: 60-90% of capacity, each slice
-          chp <- update(chp, af = list(
+          ECHP <- update(ECHP, af = list(
             af.lo = 0.6, af.up = 0.9))
       - code: |
           # cost path, interpolated between years
-          chp <- update(chp, invcost = list(
+          ECHP <- update(ECHP, invcost = list(
             year = c(2025, 2050),
             invcost = c(1800, 1500)))
       - code: |
           # a build floor and a ceiling on the total
-          chp <- update(chp, capacity = list(
+          ECHP <- update(ECHP, capacity = list(
             year = c(2030, 2050), ncap.lo = c(1, 2),
             cap.up = c(50, 80)))
       - code: |
           # emissions = commodity emis x burnt share;
           # biomass is not counted
-          chp <- update(chp, input = list(
+          ECHP <- update(ECHP, input = list(
             comm = c("COA", "BIO"),
             group = c("i", "i"),
             combustion = c(1, 0)))
@@ -317,7 +317,7 @@ panels:
   - title: 'Wind: weather and land'
     items:
       - figure: |
-          wind <- newTechnology(
+          EWIN <- newTechnology(
             name = "EWIN", desc = "Onshore wind",
             output = list(comm = "ELC"),
             aux = list(acomm = "LAND"),
@@ -328,7 +328,7 @@ panels:
             afs = list(timeslice = "ANNUAL",
                        afs.up = 0.35),
             cap2act = 31.536, olife = 25)
-          draw(wind)
+          draw(EWIN)
         w: 4.6
         h: 3.2
         show_code: true
@@ -338,7 +338,7 @@ panels:
   - title: 'Car: fuels, materials, scrap'
     items:
       - figure: |
-          car <- newTechnology(
+          TCAR <- newTechnology(
             name = "TCAR", desc = "Plug-in hybrid car",
             input = list(comm = c("GSL", "ELC"),
                          group = c("i", "i")),
@@ -358,7 +358,7 @@ panels:
               ncap2ainp = c(NA, NA, 1.2, NA),
               pho2aout = c(NA, NA, NA, 1.1)),
             cap2act = 15, olife = 15)
-          draw(car)
+          draw(TCAR)
         w: 4.6
         h: 3.2
         show_code: true
@@ -383,7 +383,7 @@ panels:
   - title: 'Blast furnace: fixed by-product'
     items:
       - figure: |
-          bf <- newTechnology(
+          IBF <- newTechnology(
             name = "IBF", desc = "Blast furnace",
             input = list(
               comm = c("ORE", "COKE", "PCI"),
@@ -405,7 +405,7 @@ panels:
               cinp2aout = c(NA, 3.1, 2.9, NA),
               cout2aout = c(NA, NA, NA, 0.28)),
             cap2act = 1, olife = 40)
-          draw(bf)
+          draw(IBF)
         w: 4.6
         h: 3.2
         show_code: true

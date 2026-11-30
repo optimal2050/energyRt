@@ -15,7 +15,7 @@ bands:
       - title: Build them
         items:
           - code: |
-              PIPE <- newTrade("PIPE", desc = "Gas pipeline",
+              TRD_GAS <- newTrade("TRD_GAS", desc = "Gas pipeline",
                 commodity = "GAS",
                 routes = data.frame(src = c("R1", "R2"),
                                     dst = c("R2", "R3")),
@@ -27,25 +27,25 @@ bands:
                   invcost = c(500, 600)),       # per endpoint
                 cap2act = 1, olife = 40)
           - code: |
-              AC <- newACLine("AC12", commodity = "ELC",
+              TBD_ELC_R1_R2 <- newACLine("TBD_ELC_R1_R2", commodity = "ELC",
                 from = "R1", to = "R2", reactance = 0.1,
                 trade = data.frame(teff = 0.98))
-              DC <- newDCLink("DC23", commodity = "ELC",
+              TBD_ELC_R2_R3 <- newDCLink("TBD_ELC_R2_R3", commodity = "ELC",
                 from = "R2", to = "R3",
                 trade = data.frame(teff = 0.97))
           - code: |
-              IMP <- newImport("IMP_GAS", commodity = "GAS",
+              IMP_GAS <- newImport("IMP_GAS", commodity = "GAS",
                 import = data.frame(price = 8, imp.up = 200))
-              EXP <- newExport("EXP_ELC", commodity = "ELC",
+              EXP_ELC <- newExport("EXP_ELC", commodity = "ELC",
                 export = data.frame(price = 40, exp.up = 50))
       - title: Drawn
         items:
           - gallery:
-              - figure: draw(PIPE, node = "R2")
+              - figure: draw(TRD_GAS, node = "R2")
                 caption: '**trade**, seen from node R2: imports from R1, exports to R3'
-              - figure: draw(IMP)
+              - figure: draw(IMP_GAS)
                 caption: '**import** from the rest of the world'
-              - figure: draw(EXP)
+              - figure: draw(EXP_ELC)
                 caption: '**export** to the rest of the world'
             ncol: 3
             w: 4.6
@@ -268,17 +268,17 @@ panels:
     items:
       - code: |
           # transmission expansion, up to 5 per year
-          AC <- update(AC,
+          TBD_ELC_R1_R2 <- update(TBD_ELC_R1_R2,
             capacity = data.frame(ncap.up = 5),
             invcost = data.frame(invcost = 800))
       - code: |
           # an import price rising over time
-          IMP <- update(IMP, import = data.frame(
+          IMP_GAS <- update(IMP_GAS, import = data.frame(
             year = c(2025, 2050),
             price = c(8, 12), imp.up = 200))
       - code: |
           # dynamic line rating from a weather series
-          AC <- update(AC, weather = data.frame(
+          TBD_ELC_R1_R2 <- update(TBD_ELC_R1_R2, weather = data.frame(
             weather = "WIND_CF", waf.up = 1.2))
       - code: |
           # AC power flow (Kirchhoff) on the lines
@@ -290,9 +290,9 @@ panels:
   - title: Lines, drawn
     items:
       - gallery:
-          - figure: draw(AC, node = "R1")
+          - figure: draw(TBD_ELC_R1_R2, node = "R1")
             caption: '**AC line** R1 ↔ R2'
-          - figure: draw(DC, node = "R2")
+          - figure: draw(TBD_ELC_R2_R3, node = "R2")
             caption: '**DC link** R2 ↔ R3 (`bidirectional = TRUE` by default)'
         ncol: 1
         w: 5
