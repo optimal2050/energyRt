@@ -453,7 +453,7 @@ autoplot.scenario <- function(object,
 # it is declared for -- and a process with stock but no investment window has
 # no `@vintage` row at all, which is why reading `@vintage` alone lost it.
 #' @noRd
-.proc_stock_years <- function(p, region) {
+.proc_stock_years <- function(p, region, vintage = NA_character_) {
   cap <- tryCatch(methods::slot(p, "capacity"), error = function(e) NULL)
   if (!is.data.frame(cap) || nrow(cap) == 0 || !"year" %in% names(cap)) {
     return(list(NA_real_, NA_real_))
@@ -466,6 +466,12 @@ autoplot.scenario <- function(object,
   }))
   if ("region" %in% names(cap) && !identical(region, "(all)")) {
     has <- has & (is.na(cap$region) | cap$region == region)
+  }
+  # The stock belongs to the vintage that DECLARES it: a vintaged process
+  # dedicates its earliest cohort to the existing fleet, so drawing the stock
+  # bar on every vintage would claim each of them owns it.
+  if (!is.na(vintage) && "vintage" %in% names(cap)) {
+    has <- has & (is.na(cap$vintage) | as.character(cap$vintage) == vintage)
   }
   if (!any(has)) return(list(NA_real_, NA_real_))
   yr <- suppressWarnings(as.numeric(cap$year[has]))
@@ -495,12 +501,28 @@ autoplot.scenario <- function(object,
                      if (!is.null(ol)) as.character(ol$region)))
     regs <- regs[!is.na(regs)]
     if (length(regs) == 0) regs <- "(all)"
-    for (r in regs) {
+    # One window per VINTAGE, not one per process. `.lifespan_resolve()` returns
+    # the rows already keyed by (vintage, region, cluster), and taking the first
+    # value collapsed them: a vintaged process showed only its earliest cohort
+    # -- which is the STOCK vintage, the one cohort that by construction cannot
+    # be built -- so every investable vintage was hidden and the chart read as
+    # "no investment window". Keyed on vintage x region, not cluster: the
+    # lifespan is declared per vintage, and a bar per cluster would multiply
+    # rows without adding a window.
+    vins <- unique(c(if (!is.null(st)) as.character(st$vintage),
+                     if (!is.null(en)) as.character(en$vintage),
+                     if (!is.null(ol)) as.character(ol$vintage)))
+    vins <- vins[!is.na(vins)]
+    if (length(vins) == 0) vins <- NA_character_
+    for (r in regs) for (vn in vins) {
       pick <- function(d, col) {
         if (is.null(d)) return(NA_real_)
-        v <- if ("region" %in% names(d))
-          d[[col]][is.na(d$region) | d$region == r] else d[[col]]
-        v <- suppressWarnings(as.numeric(v))
+        keep <- rep(TRUE, nrow(d))
+        if ("region" %in% names(d)) keep <- keep & (is.na(d$region) | d$region == r)
+        if (!is.na(vn) && "vintage" %in% names(d)) {
+          keep <- keep & (is.na(d$vintage) | as.character(d$vintage) == vn)
+        }
+        v <- suppressWarnings(as.numeric(d[[col]][keep]))
         v <- v[is.finite(v)]
         if (length(v) > 0) v[1] else NA_real_
       }
@@ -514,9 +536,14 @@ autoplot.scenario <- function(object,
       if (is.finite(b0) && is.finite(b1) && b1 < b0) {
         b0 <- NA_real_; b1 <- NA_real_
       }
-      sy <- .proc_stock_years(p, r)
+      sy <- .proc_stock_years(p, r, vn)
       rows[[length(rows) + 1L]] <- data.frame(
         process = p@name, region = r,
+        vintage = vn,
+        # the y-axis label: the process alone when it has one window, the
+        # vintage named when it has several
+        label = if (length(vins) > 1L && !is.na(vn))
+          paste0(p@name, " [", vn, "]") else p@name,
         build_start = b0, build_end = b1,
         # No `olife` is an INFINITE life (`mTechOlifeInf`), not a zero one:
         # run the tail to the end of the horizon rather than collapsing it
@@ -572,16 +599,20 @@ plot_process_windows <- function(object, region = NULL, horizon = NULL) {
 # Draw a prepared windows frame (one row per process x region).
 #' @noRd
 .plot_windows_df <- function(w) {
+  # One bar per ROW, and a row is a (process, region, vintage): `label` names
+  # the vintage where a process has several, so the y axis is keyed on it while
+  # `process` stays the process name for the grouped path.
+  if (is.null(w$label)) w$label <- w$process
   # facet only when windows actually differ across regions
   wcols <- c("build_start", "build_end", "oper_end", "stock_start", "stock_end")
   vary <- length(unique(w$region)) > 1 &&
-    nrow(unique(w[, c("process", wcols)])) <
-    nrow(unique(w[, c("process", "region", wcols)]))
+    nrow(unique(w[, c("label", wcols)])) <
+    nrow(unique(w[, c("label", "region", wcols)]))
   if (vary) w <- .facet_cap(w, "region")
   # A process with no investment window still has to sort somewhere: order on
   # whichever of its bars starts first.
   w$.ord <- pmin(w$build_start, w$stock_start, na.rm = TRUE)
-  w$process <- stats::reorder(w$process, w$.ord)
+  w$label <- stats::reorder(w$label, w$.ord)
   # Stock declared for a single year has no width to draw as a segment.
   pt <- w[is.finite(w$stock_start) & w$stock_start == w$stock_end, ,
           drop = FALSE]
@@ -589,15 +620,15 @@ plot_process_windows <- function(object, region = NULL, horizon = NULL) {
   p <- ggplot2::ggplot(w) +
     ggplot2::geom_segment(
       ggplot2::aes(x = .data$stock_start, xend = .data$stock_end,
-                   y = .data$process, yend = .data$process),
+                   y = .data$label, yend = .data$label),
       linewidth = 4, colour = "grey35", na.rm = TRUE) +
     ggplot2::geom_segment(
       ggplot2::aes(x = .data$build_end, xend = .data$oper_end,
-                   y = .data$process, yend = .data$process),
+                   y = .data$label, yend = .data$label),
       linewidth = 4, alpha = 0.3, colour = "steelblue", na.rm = TRUE) +
     ggplot2::geom_segment(
       ggplot2::aes(x = .data$build_start, xend = .data$build_end,
-                   y = .data$process, yend = .data$process),
+                   y = .data$label, yend = .data$label),
       linewidth = 4, colour = "steelblue", na.rm = TRUE) +
     ggplot2::labs(x = "year", y = NULL,
                   title = "Process investment and operating windows",
@@ -608,7 +639,7 @@ plot_process_windows <- function(object, region = NULL, horizon = NULL) {
   if (nrow(pt) > 0) {
     p <- p + ggplot2::geom_point(
       data = pt,
-      ggplot2::aes(x = .data$stock_start, y = .data$process),
+      ggplot2::aes(x = .data$stock_start, y = .data$label),
       size = 3, colour = "grey35", na.rm = TRUE)
   }
   if (vary) p <- p + ggplot2::facet_wrap(~region)

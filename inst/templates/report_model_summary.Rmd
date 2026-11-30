@@ -22,6 +22,7 @@ params:
   windows_group_plot: NULL
   windows_group_n:    0
   group_index_df:     NULL
+  procs_note:         NULL
 header-includes:
   - \usepackage{booktabs}
 ---
@@ -81,9 +82,11 @@ energyRt::report_fig(params$geo_map, 6, caption = "Geoscale membership map", out
 ```{r en-windows-grp, results='asis', eval=!is.null(params$windows_group_plot)}
 energyRt::report_fig(params$windows_group_plot, 7.5,
   h_in = min(5, max(2, 1 + 0.15 * params$windows_group_n)),
-  caption = if (is.null(params$group_index_df))
-    "Investment and operating windows of the sampled processes" else
-    "Investment and operating windows by process group",
+  caption = if (!is.null(params$group_index_df))
+    "Investment and operating windows by process group" else
+    if (!is.null(params$procs_note))
+      "Investment and operating windows of the sampled processes" else
+      "Investment and operating windows of the model's processes",
   output = fmt)
 ```
 

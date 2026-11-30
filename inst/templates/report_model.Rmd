@@ -128,9 +128,11 @@ tbl(params$counts_df)
 ```{r en-windows-grp, results='asis', eval=!is.null(params$windows_group_plot)}
 energyRt::report_fig(params$windows_group_plot, 8,
   h_in = min(9, max(2.5, 1.2 + 0.18 * params$windows_group_n)),
-  caption = if (is.null(params$group_index_df))
-    "Investment and operating windows of the sampled processes" else
-    "Investment and operating windows by process group",
+  caption = if (!is.null(params$group_index_df))
+    "Investment and operating windows by process group" else
+    if (!is.null(params$procs_note))
+      "Investment and operating windows of the sampled processes" else
+      "Investment and operating windows of the model's processes",
   output = fmt)
 ```
 

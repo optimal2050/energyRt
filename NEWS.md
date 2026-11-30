@@ -1050,6 +1050,10 @@ continue. Upgrading from 0.50 is not a drop-in: see *Breaking changes*.
 
 * `draw()` draws technologies with an output group again.
 
+* The process window chart draws one bar per vintage. It showed only the earliest cohort, which for a vintaged process is the stock vintage that cannot be built, so every investable vintage was hidden and the chart read as having no investment window.
+
+* The model report calls the window chart's processes "sampled" only when some were left out.
+
 * Rows appended to a parameter that is already on disk reach its store. `.dat2par()` wrote them to `@data`, which `get_data_slot()` reads only when the store comes back empty, so a coarse region's investment rate was lost and the EAC then refused the cost that needed it.
 
 * A storage part whose stock a fixed ratio (`inp2out.fx`, `duration.fx`, `inp2stg.fx`) determines has it derived at interpolation; an undeclared part read as a hard zero and pinned the declared part to zero. Declared values that disagree are refused.
