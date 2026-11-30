@@ -723,7 +723,9 @@ unfold_parameters <- function(scen, dims = .foldable_dims,
     if (length(ms) == 0) next
     before <- nrow(data)
     expanded <- .unfold_year_gate(scen, unfold_parameter(p, ms))
-    if (is.null(expanded) || nrow(expanded) == 0) next
+    if (is.null(expanded)) next
+    # no member to expand into (an object outside its lifespan in every year):
+    # the table is written back empty, not left holding the wildcard rows
     p2 <- .fold_write_back(p, expanded)
     scen@modInp@parameters[[pn]] <- p2
     if (verbose) {

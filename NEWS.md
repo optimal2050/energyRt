@@ -27,6 +27,7 @@ continue. Upgrading from 0.50 is not a drop-in: see *Breaking changes*.
 
 ## New features
 
+* `build_topia()` reports what it built as one block: regions, calendar, objects, and what was dropped or changed. It gains `verbose`, and the report follows the `verbose` option. The timeslice count is of the calendar's leaf slices.
 * `delete_project()` removes a project folder. It refuses a folder that holds no project, a project another session has open or with a run still being written, and one with sealed entries; `force = TRUE` overrides the last two.
 * `open_project()` and `create_project()` record the session in the project folder (`.sessions/`); `close_project()` removes the record and returns the store paths to their defaults. `list_project_users()` lists the sessions that have a project open and the runs still being written.
 * `interpolate_model(overwrite = TRUE)` and `save_scenario(clean_start = TRUE)` stop when a run of the scenario is still being written by another process; `delete_marked()` and `drop_solver_outputs()` skip such scenarios and runs (`skipped_running`).
@@ -1047,6 +1048,8 @@ continue. Upgrading from 0.50 is not a drop-in: see *Breaking changes*.
   profiles are built for; `"m12_h24"` and `"topia_seasons"` are removed.
 
 ## Bug fixes
+
+* `interpolate_model()` no longer warns about NA regions or timeslices for a process that is outside its lifespan in every year of the scenario; its unexpanded parameter rows are dropped.
 
 * `draw()` draws technologies with an output group again.
 

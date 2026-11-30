@@ -159,17 +159,45 @@
 # What was built, at the call site: the size trade-off is a choice, so it is
 # reported where the choice is made rather than discovered at solve time.
 #' @noRd
-.tb_report <- function(kit, cal, note) {
+.tb_report <- function(kit, cal, head, n_all) {
   ob <- getObject(kit$repo)
   cls <- sort(table(vapply(ob, function(o) class(o)[1], character(1))),
               decreasing = TRUE)
-  nts <- tryCatch(nrow(as.data.frame(cal@timeslice_share)),
-                  error = function(e) NA_integer_)
-  message("build_topia: ", length(kit$regions), " regions, ",
-          cal@name, " (", nts, " timeslices), ", length(ob), " objects -- ",
-          paste(sprintf("%s %d", names(cls), as.integer(cls)),
-                collapse = ", "),
-          if (nzchar(note)) paste0("\n  ", note) else "")
+  reg <- as.character(kit$regions)
+  notes <- .tb_state$notes
+  cal_note <- notes[["calendar"]]
+  if (is.null(cal_note)) {
+    cal_note <- paste0(length(.tb_leaves(cal)), " timeslices")
+  }
+  rows <- list(
+    regions = paste0(length(reg), " of ", n_all,
+                     if (length(reg) <= 6L) {
+                       paste0(" (", paste(reg, collapse = ", "), ")")
+                     }),
+    calendar = paste0(cal@name, ", ", paste(cal_note, collapse = "; ")),
+    techs = notes[["techs"]],
+    objects = paste0(length(ob), ": ",
+                     paste(sprintf("%s %d", names(cls), as.integer(cls)),
+                           collapse = ", ")),
+    dropped = notes[["dropped"]],
+    changed = notes[["changed"]]
+  )
+  rows <- rows[lengths(rows) > 0L]
+  pad <- strrep(" ", 2L + 9L + 2L)
+  body <- vapply(names(rows), function(k) {
+    paste0("  ", formatC(k, width = -9L), "  ",
+           paste(rows[[k]], collapse = paste0("\n", pad)))
+  }, character(1))
+  .say(paste(c(paste0("build_topia: ", head), body), collapse = "\n"))
+}
+
+# Notes of one build_topia() call, by row of its report.
+.tb_state <- new.env(parent = emptyenv())
+
+#' @noRd
+.tb_note <- function(row, ...) {
+  .tb_state$notes[[row]] <- c(.tb_state$notes[[row]], paste0(...))
+  invisible(NULL)
 }
 
 # --- the commodity graph ---------------------------------------------------- #
@@ -377,9 +405,9 @@
       use.names = FALSE))
     any(gone %in% vals)
   }, logical(1))
-  if (any(hits) && !quiet) {
-    message("  dropped lever(s) naming a process that is gone: ",
-            paste(names(lv)[hits], collapse = ", "))
+  if (any(hits)) {
+    .tb_note("dropped", "levers ", paste(names(lv)[hits], collapse = ", "),
+             " (name a process that is gone)")
   }
   lv[!hits]
 }
@@ -495,10 +523,8 @@
       }
     }
   }
-  if (!quiet) {
-    message("  re-timed to ", cal@name, ": ", length(leaf), " of ",
-            length(full), " timeslices, annual energy held fixed")
-  }
+  .tb_note("calendar", length(leaf), " of ", length(full),
+           " timeslices, annual energy held fixed")
   ob
 }
 
@@ -606,7 +632,7 @@
       ob[[nm]]@weather <-
         src[, c("cluster", "region", "year", "timeslice", "wval")]
     }
-    if (!quiet) message("  weather replaced: ", nrow(w), " rows")
+    .tb_note("changed", "weather replaced: ", nrow(w), " rows")
   }
 
   if (!is.null(d)) {
@@ -649,10 +675,8 @@
       o@demand <- src[, c("cluster", "region", "year", "timeslice", "demand")]
       ob[[nm]] <- o
     }
-    if (!quiet) {
-      message("  demand replaced: ", nrow(ob[[dn[1]]]@demand),
-              " rows, annual energy per region held fixed")
-    }
+    .tb_note("changed", "demand replaced: ", nrow(ob[[dn[1]]]@demand),
+             " rows, annual energy per region held fixed")
   }
   ob
 }
@@ -950,8 +974,8 @@
     said <- c(said, paste0(nm, " ", length(labels), "->",
                            length(unique(map))))
   }
-  if (!quiet && length(said)) {
-    message("  vintages capped: ", paste(said, collapse = ", "))
+  if (length(said)) {
+    .tb_note("changed", "vintages capped: ", paste(said, collapse = ", "))
   }
   ob
 }
@@ -1085,8 +1109,8 @@
     ob[[nm]] <- o
     said <- c(said, paste0(nm, " ", length(own), "->1"))
   }
-  if (!quiet && length(said)) {
-    message("  clusters dropped: ", paste(said, collapse = ", "))
+  if (length(said)) {
+    .tb_note("changed", "clusters dropped: ", paste(said, collapse = ", "))
   }
   ob
 }
@@ -1204,8 +1228,8 @@
     said <- c(said, paste0(nm, " ", if (identical(v, "free")) "free" else
       paste(v, collapse = "-")))
   }
-  if (!quiet && length(said)) {
-    message("  ", col, ": ", paste(said, collapse = ", "))
+  if (length(said)) {
+    .tb_note("changed", col, ": ", paste(said, collapse = ", "))
   }
   ob
 }
@@ -1327,7 +1351,10 @@
 #' @param as `"kit"` (the named list the dataset itself uses, so the two are
 #'   interchangeable), `"model"` (a ready [newModel()] with the geoscale set),
 #'   or `"repository"`.
-#' @param quiet suppress the one-line report of what was built.
+#' @param quiet `TRUE` suppresses the report of what was built, whatever
+#'   `verbose` says.
+#' @param verbose logical; the report is a note like any other of the
+#'   package, so `verbose = FALSE` and the `verbose` option silence it too.
 #' @param boundary_prices passed to [subset_model_regions()] to price the
 #'   corridors a subset cuts.
 #' @return A kit (named list), a `model`, or a `repository`.
@@ -1362,11 +1389,15 @@ build_topia <- function(regions = NULL,
                         levers = TRUE,
                         as = c("kit", "model", "repository"),
                         boundary_prices = NULL,
-                        quiet = FALSE) {
+                        quiet = FALSE,
+                        verbose = isVerbose()) {
   as <- match.arg(as)
+  verbose <- .verbose_publish(if (isTRUE(quiet)) FALSE else verbose)
   ds <- .topia_ds()
   kit <- .tb_kit()
-  note <- ""
+  head <- ""
+  .tb_state$notes <- list()
+  on.exit(.tb_state$notes <- NULL, add = TRUE)
 
   # -- presets: expand and say so -------------------------------------------
   if (!is.null(preset)) {
@@ -1388,11 +1419,10 @@ build_topia <- function(regions = NULL,
     if (!is.null(args$regions)) regions <- args$regions
     if (!is.null(args$techs)) techs <- args$techs
     if (!is.null(args$calendar)) calendar <- args$calendar
-    note <- paste0("preset \"", preset, "\" = ",
-                   paste(vapply(names(args), function(a)
-                     paste0(a, " ", paste(args[[a]], collapse = "/")),
-                     character(1)), collapse = ", "),
-                   if (!length(args)) "the shipped model" else "")
+    head <- paste0("preset \"", preset, "\"")
+    if (!is.null(args$techs)) {
+      .tb_note("techs", paste(args$techs, collapse = ", "))
+    }
   }
 
   # -- not built yet, refused rather than ignored ---------------------------
@@ -1436,6 +1466,11 @@ build_topia <- function(regions = NULL,
     gone <- setdiff(all_n, keep_n)
     if (!length(keep_n)) {
       stop("build_topia(): that selection leaves nothing.", call. = FALSE)
+    }
+    if (length(gone)) {
+      .tb_note("dropped", length(gone), " by selection: ",
+               paste(utils::head(gone, 8), collapse = ", "),
+               if (length(gone) > 8) ", ...")
     }
   }
 
@@ -1526,12 +1561,20 @@ build_topia <- function(regions = NULL,
       # the subset, prunes the weather objects the dropped provinces owned
       # (and the references to them), refuses a cut that splits a zone, and
       # filters the geoscale.
-      # `verbose = FALSE` drops the per-object listing but keeps the one-line
-      # summary, which is a `message()`; `quiet` means quiet.
-      sub1 <- function() subset_model_regions(mod, keep,
-                                              boundary_prices = boundary_prices,
-                                              verbose = FALSE)
-      mod <- if (quiet) suppressMessages(sub1()) else sub1()
+      # Its own one-line summary is silenced; the counts go into the report.
+      .en_state$spatial_sample <- NULL
+      mod <- suppressMessages(
+        subset_model_regions(mod, keep, boundary_prices = boundary_prices,
+                             verbose = FALSE))
+      ss <- .en_state$spatial_sample
+      if (!is.null(ss) && (ss$objects > 0L || ss$routes > 0L)) {
+        .tb_note("dropped", ss$objects, " object", if (ss$objects != 1L) "s",
+                 " and ", ss$routes, " trade route",
+                 if (ss$routes != 1L) "s", " outside the regions",
+                 if (ss$orphans > 0L) {
+                   paste0(" (", ss$orphans, " left with nothing to do)")
+                 })
+      }
     }
     repo <- .tb_repo_of(mod)
     geo <- mod@config@geoscale
@@ -1550,16 +1593,10 @@ build_topia <- function(regions = NULL,
            list(calendar = cal@name, repo = repo, geoscale = geo),
            lv)
 
-  if (!quiet) {
-    if (length(gone)) {
-      note <- paste0(note, if (nzchar(note)) "
-  " else "",
-                     "dropped ", length(gone), " object(s) by selection: ",
-                     paste(utils::head(gone, 8), collapse = ", "),
-                     if (length(gone) > 8) ", ..." else "")
-    }
-    .tb_report(out, cal, note)
+  if (!nzchar(head)) {
+    head <- if (is.null(mod)) "the shipped model" else "selection"
   }
+  .tb_report(out, cal, head, length(all_r))
 
   switch(as,
     kit = out,

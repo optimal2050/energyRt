@@ -519,6 +519,10 @@ subset_model_regions <- function(object, region, boundary_prices = NULL,
     }
   }
 
+  # the counts of this cut, for a caller that reports them itself
+  .en_state$spatial_sample <- list(objects = n_objs_dropped,
+                                   routes = n_routes_dropped,
+                                   orphans = length(orphans))
   # One line, always: what left the model. `verbose = TRUE` names each item.
   if (n_objs_dropped > 0L || n_routes_dropped > 0L) {
     # `keep` carries the covered coarse codes too; the count is of regions.

@@ -204,7 +204,11 @@ test_that("the series can be replaced by name or by frame", {
 test_that("quiet is quiet, and the default reports what it built", {
   skip_if_not_installed("geoscales")
   expect_silent(build_topia("Z3", quiet = TRUE))
-  expect_message(build_topia(quiet = FALSE), "build_topia: 12 regions")
+  expect_message(build_topia(quiet = FALSE, verbose = TRUE),
+                 "build_topia: the shipped model\n  regions    12 of 12")
+  expect_silent(build_topia("Z3", verbose = FALSE))
+  expect_message(build_topia(preset = "tiny", verbose = TRUE),
+                 "calendar   d365_h24_1dps, 96 of 8760 timeslices")
 })
 
 # --------------------------------------------------------------------------- #

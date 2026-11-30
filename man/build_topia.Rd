@@ -22,7 +22,8 @@ build_topia(
   levers = TRUE,
   as = c("kit", "model", "repository"),
   boundary_prices = NULL,
-  quiet = FALSE
+  quiet = FALSE,
+  verbose = isVerbose()
 )
 }
 \arguments{
@@ -109,7 +110,11 @@ or \code{"repository"}.}
 \item{boundary_prices}{passed to \code{\link[=subset_model_regions]{subset_model_regions()}} to price the
 corridors a subset cuts.}
 
-\item{quiet}{suppress the one-line report of what was built.}
+\item{quiet}{\code{TRUE} suppresses the report of what was built, whatever
+\code{verbose} says.}
+
+\item{verbose}{logical; the report is a note like any other of the
+package, so \code{verbose = FALSE} and the \code{verbose} option silence it too.}
 }
 \value{
 A kit (named list), a \code{model}, or a \code{repository}.
