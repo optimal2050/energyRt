@@ -1106,38 +1106,47 @@ check_feasibility <- function(object, years = NULL, verbose = isVerbose()) {
   # that capacity must stand, so findings are reported per retirement setting
   # and the model's own setting is named. With retirement off there is one
   # setting and nothing to distinguish.
-  ret_line <- if (identical(ra, "on")) {
-    paste0("  Economic retirement is ON here: rows with retirement = \"on\" ",
-           "are the live\n  answer; \"off\" rows are what would be forced if ",
-           "capacity could not be\n  scrapped early.")
+  # Each statement is one line: wrapping to the console is left to `.say()`.
+  ret_line <- if (!identical(ra, "on")) {
+    "  Early retirement is off: existing capacity is treated as fixed."
+  } else if (!nrow(out)) {
+    paste0("  Early retirement is on: capacity that can be retired early is ",
+           "not treated as fixed.")
   } else {
-    paste0("  Economic retirement is OFF here, so standing capacity is ",
-           "forced to stand\n  and there is one setting to report.")
+    paste0("  Early retirement is on: rows with retirement = \"on\" apply to ",
+           "this model; \"off\" rows show what would hold if capacity could ",
+           "not be retired early.")
   }
   # An emission cap that could not be disproved is reported as such:
   # silence would read as "checked and clean", the opposite of the truth.
   ab <- attr(out, "abstained")
   ab_line <- if (!is.null(ab) && nrow(ab)) {
     u <- unique(ab[, c("constraint", "reason")])
-    paste0("\n  ", nrow(ab), " emission-cap check(s) ABSTAINED -- the ",
-           "chain is not bounded, so nothing\n  is proved either way:\n",
+    paste0("\n  ", nrow(ab), " emission-cap check(s) not evaluated, so ",
+           "nothing is proved for them:\n",
            paste0("    ", u$constraint, ": ", u$reason, collapse = "\n"))
   } else {
     ""
   }
   if (!nrow(out)) {
     .say("check_feasibility() [", where, "]: no contradiction found.\n",
-            "  This is NOT a feasibility guarantee -- only the solver can ",
-            "say whether a solution exists.\n", ret_line, ab_line)
+         "  The checks cover known data conflicts only; a solve can still ",
+         "be infeasible.\n", ret_line, ab_line)
     return(invisible(out))
   }
   n_live <- sum(out$retirement == ra)
-  .say("check_feasibility() [", where, "]: ", n_live,
-          " contradiction(s) under the model's own setting (retirement = ",
-          ra, "); ", nrow(out) - n_live, " under the other.\n",
-          "  A forced requirement exceeds a ceiling that cannot be raised, ",
-          "with no import\n  and no route in. No solver setting will make ",
-          "this feasible.\n", ret_line, ab_line)
+  n_other <- nrow(out) - n_live
+  .say("check_feasibility() [", where, "]: ", n_live, " contradiction(s)",
+       if (identical(ra, "on")) {
+         paste0(" with early retirement on (the model's setting), ", n_other,
+                " more with it off")
+       } else {
+         " found"
+       },
+       ".\n",
+       "  A requirement the model cannot avoid exceeds a limit that cannot ",
+       "be raised, with no import and no trade in. No solver setting makes ",
+       "this feasible.\n", ret_line, ab_line)
   print(out, row.names = FALSE)
   invisible(out)
 }

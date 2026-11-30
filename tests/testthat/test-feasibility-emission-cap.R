@@ -166,7 +166,7 @@ test_that("unbounded clean capacity makes the check abstain, not fire", {
 
 test_that("an abstention is reported, not passed over in silence", {
   s <- ec_scen(cap = 10, demand = 100, clean_cap = NA_real_)
-  expect_message(check_feasibility(s), "ABSTAINED")
+  expect_message(check_feasibility(s), "not evaluated")
 })
 
 test_that("a model with no emission cap abstains over nothing", {

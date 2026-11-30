@@ -114,7 +114,7 @@ test_that("a demand naming no year is checked, not dropped", {
 
 test_that("a clean result is reported as no contradiction, not as feasible", {
   expect_message(check_feasibility(.cf_model()),
-                 "NOT a feasibility guarantee")
+                 "a solve can still be infeasible")
 })
 
 test_that("the report names which side was checked", {
@@ -211,10 +211,10 @@ test_that("the model gate alone is not enough without the process gate", {
 
 test_that("the report names the live retirement setting", {
   expect_message(check_feasibility(.cf_model(land = 100, per_gw = 20)),
-                 "retirement is OFF")
+                 "retirement is off")
   expect_message(
     check_feasibility(.cf_model(land = 100, per_gw = 20, opt_ret = TRUE)),
-    "retirement is ON")
+    "retirement is on")
 })
 
 # --------------------------------------------------------------------------- #
