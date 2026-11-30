@@ -133,3 +133,67 @@ test_that("a user constraint is scoped the same from either base", {
     expect_gt(NROW(a), 0L)
   }
 })
+
+# --------------------------------------------------------------------------- #
+# Writing, not only reading: a row appended to a parameter AFTER it has gone to
+# disk must be visible to readers. `.dat2par()` appended to `@data`, which
+# `get_data_slot()` consults only when the store read comes back NULL, so the
+# rows were written where nothing reads them -- silently. The victim in the
+# field was `.extend_rate_to_coarse()`: `pWacc` lost its coarse-region rows in
+# on-disk mode and `.eac_one()` then refused a coarse-declared `invcost`,
+# naming a missing investment rate (2026-11-29).
+# --------------------------------------------------------------------------- #
+
+test_that("rows appended to an ON-DISK parameter are visible to readers", {
+  p <- sm_pair()
+  params <- sm_params(p$mem)
+  # a numeric parameter that really is on disk and really has rows
+  pick <- NULL
+  for (k in params) {
+    pr <- p$disk@modInp@parameters[[k]]
+    if (is.null(pr) || !isOnDisk(pr)) next
+    d <- as.data.frame(get_data_slot(pr, optional = TRUE))
+    if (NROW(d) > 0 && "value" %in% names(d) && "year" %in% names(d)) {
+      pick <- k
+      break
+    }
+  }
+  expect_false(is.null(pick))
+
+  pr <- p$disk@modInp@parameters[[pick]]
+  before <- as.data.frame(get_data_slot(pr))
+  add <- before[1, , drop = FALSE]
+  add$year <- max(as.integer(before$year)) + 5L      # a key that cannot exist
+  out <- energyRt:::.dat2par(pr, add)
+  after <- as.data.frame(get_data_slot(out))
+
+  expect_equal(NROW(after), NROW(before) + 1L, info = pick)
+  expect_true(add$year %in% as.integer(after$year))
+})
+
+test_that("the same append in memory and on disk gives the same table", {
+  p <- sm_pair()
+  params <- sm_params(p$mem)
+  pick <- NULL
+  for (k in params) {
+    pd <- p$disk@modInp@parameters[[k]]
+    pm <- p$mem@modInp@parameters[[k]]
+    if (is.null(pd) || is.null(pm) || !isOnDisk(pd)) next
+    d <- as.data.frame(get_data_slot(pd, optional = TRUE))
+    if (NROW(d) > 0 && "value" %in% names(d) && "year" %in% names(d)) {
+      pick <- k
+      break
+    }
+  }
+  expect_false(is.null(pick))
+  mk <- function(pr) {
+    d <- as.data.frame(get_data_slot(pr))
+    a <- d[1, , drop = FALSE]
+    a$year <- max(as.integer(d$year)) + 5L
+    as.data.frame(get_data_slot(energyRt:::.dat2par(pr, a)))
+  }
+  dm <- mk(p$mem@modInp@parameters[[pick]])
+  dd <- mk(p$disk@modInp@parameters[[pick]])
+  expect_equal(NROW(dd), NROW(dm), info = pick)
+  expect_equal(sort(as.integer(dd$year)), sort(as.integer(dm$year)))
+})

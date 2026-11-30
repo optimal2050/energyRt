@@ -586,3 +586,27 @@ test_that("the solution identities hold on a nested model", {
   expect_equal(sum(tot$value[as.character(tot$region) == "NAT"]), 10,
                tolerance = 1e-9)
 })
+
+# --------------------------------------------------------------------------- #
+# A coarse cell's investment rate comes from `.extend_rate_to_coarse()`, which
+# APPENDS to `pWacc` after the parameter may already be on disk. The append was
+# lost in on-disk mode, so the coarse rows went missing and a coarse-declared
+# cost was refused for want of a rate. Both storage modes must agree.
+# --------------------------------------------------------------------------- #
+
+test_that("the coarse investment rate survives an on-disk interpolation", {
+  mod <- nr_model("nation", "NAT")
+  mod <- setGeoscale(mod, nr_geoscale())
+  regs <- function(scen) {
+    d <- as.data.frame(get_data_slot(scen@modInp@parameters[["pWacc"]]))
+    sort(unique(as.character(d$region)))
+  }
+  s_mem <- suppressWarnings(interpolate_model(mod, name = "NRWMEM",
+                                              ondisk = FALSE, verbose = FALSE))
+  s_dsk <- suppressWarnings(interpolate_model(mod, name = "NRWDSK",
+                                              ondisk = TRUE, verbose = FALSE))
+  # the coarse cell is there at all ...
+  expect_true("NAT" %in% regs(s_mem))
+  # ... and the storage mode cannot be told apart by it
+  expect_equal(regs(s_dsk), regs(s_mem))
+})

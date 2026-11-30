@@ -270,8 +270,21 @@ setMethod(
       }
       data <- drop_na(data)
       if (nrow(data) != 0) {
-        obj@data <- rbindlist(list(as.data.table(obj@data),
-                                   as.data.table(data)), use.names = TRUE)
+        if (isOnDisk(obj)) {
+          # An ON-DISK parameter keeps its rows in the store, and
+          # `get_data_slot()` reads the store and falls back to `@data` only
+          # when that read comes back NULL -- so appending here would write
+          # rows no reader ever sees. `d2p()` is the storage-aware writer: it
+          # appends to the store, or parks the chunk in bulk mode where
+          # `get_data_slot()` merges it. Silent before: the coarse-region rows
+          # of `pWacc` were added by `.extend_rate_to_coarse()` and lost, and
+          # `.eac_one()` then refused a coarse-declared invcost it could not
+          # find a rate for.
+          obj <- d2p(obj, as.data.frame(data), NULL)
+        } else {
+          obj@data <- rbindlist(list(as.data.table(obj@data),
+                                     as.data.table(data)), use.names = TRUE)
+        }
       }
     }
     obj@data <- .force_year_class_df(obj@data)
