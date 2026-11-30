@@ -38,10 +38,19 @@ aggregate_model_regions()."><meta property="og:image" content="https://energyRt.
     <li><a class="dropdown-item" href="../articles/cheatsheet-time.html">Time resolution</a></li>
     <li><a class="dropdown-item" href="../articles/cheatsheet-space.html">Spatial resolution</a></li>
     <li><a class="dropdown-item" href="../articles/cheatsheet-constraints.html">Custom constraints</a></li>
+    <li><a class="dropdown-item" href="../articles/cheatsheet-parameters.html">Parameters</a></li>
+    <li><a class="dropdown-item" href="../articles/cheatsheet-variables.html">Variables</a></li>
     <li><hr class="dropdown-divider"></li>
     <li><h6 class="dropdown-header" data-toc-skip>Running models</h6></li>
     <li><a class="dropdown-item" href="../articles/cheatsheet-workflow.html">Workflow &amp; scenarios</a></li>
     <li><a class="dropdown-item" href="../articles/cheatsheet-diagnostics.html">Diagnostics</a></li>
+    <li><a class="dropdown-item" href="../articles/cheatsheet-solvers.html">Backends &amp; solvers</a></li>
+    <li><hr class="dropdown-divider"></li>
+    <li><h6 class="dropdown-header" data-toc-skip>Results</h6></li>
+    <li><a class="dropdown-item" href="../articles/cheatsheet-results.html">Reading results</a></li>
+    <li><a class="dropdown-item" href="../articles/cheatsheet-visualization.html">Visualization</a></li>
+    <li><a class="dropdown-item" href="../articles/cheatsheet-levcost.html">Levelized cost</a></li>
+    <li><a class="dropdown-item" href="../articles/cheatsheet-reports.html">Reports</a></li>
   </ul></li>
 <li class="nav-item dropdown">
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-articles" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Articles</button>
@@ -188,8 +197,8 @@ report the source model's numbers.</p>
 <span class="r-in"><span><span class="co"># 96 hourly timeslices collapse to 4 seasons: the same model, small enough</span></span></span>
 <span class="r-in"><span><span class="co"># to solve in a second</span></span></span>
 <span class="r-in"><span><span class="va">light</span> <span class="op">&lt;-</span> <span class="fu">recast_model_calendar</span><span class="op">(</span><span class="va">mod</span>, calendar <span class="op">=</span> <span class="va">calendars</span><span class="op">$</span><span class="va">s4</span><span class="op">)</span></span></span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> recast onto calendar 's4' (96 -&gt; 4 timeslices): 4 table(s), 525,600 -&gt; 520,080 row(s), 519,840 row(s) kept at their declared timeframe; 6 timeframe declaration(s) -&gt; SEASON: HYD@timeframe (HOUR); H2@timeframe (HOUR); ELC@timeframe (HOUR); WSOL@timeframe (HOUR); WWIN@timeframe (HOUR); WHYD@timeframe (HOUR).</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> Dispatch, costs and the objective are the recast model's own, not the source model's.</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span>   recast onto calendar 's4' (96 -&gt; 4 timeslices): 4 table(s), 525,600 -&gt; 520,080 row(s), 519,840 row(s) kept at their declared timeframe; 6 timeframe declaration(s) -&gt; SEASON: HYD@timeframe (HOUR); H2@timeframe (HOUR); ELC@timeframe (HOUR); WSOL@timeframe (HOUR); WWIN@timeframe (HOUR); WHYD@timeframe (HOUR).</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span>   Dispatch, costs and the objective are the recast model's own, not the source model's.</span>
 <span class="r-in"><span><span class="fu"><a href="setCalendar.html">getCalendar</a></span><span class="op">(</span><span class="va">light</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> An object of class "calendar"</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> name: s4 </span>

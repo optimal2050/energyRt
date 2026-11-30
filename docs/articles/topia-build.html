@@ -37,6 +37,37 @@
       <ul class="navbar-nav me-auto">
 <li class="nav-item"><a class="nav-link" href="../articles/energyRt.html">Get started</a></li>
 <li class="nav-item"><a class="nav-link" href="../articles/install.html">Installation</a></li>
+<li class="nav-item"><a class="nav-link" href="../reference/index.html">Reference</a></li>
+<li class="nav-item dropdown">
+  <button class="nav-link dropdown-toggle" type="button" id="dropdown-cheat-sheets" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Cheat sheets</button>
+  <ul class="dropdown-menu" aria-labelledby="dropdown-cheat-sheets">
+<li><h6 class="dropdown-header" data-toc-skip>Building blocks</h6></li>
+    <li><a class="dropdown-item" href="../articles/cheatsheet-bricks.html">Model bricks</a></li>
+    <li><a class="dropdown-item" href="../articles/cheatsheet-technology.html">Technology</a></li>
+    <li><a class="dropdown-item" href="../articles/cheatsheet-storage.html">Storage</a></li>
+    <li><a class="dropdown-item" href="../articles/cheatsheet-supply-demand.html">Supply &amp; demand</a></li>
+    <li><a class="dropdown-item" href="../articles/cheatsheet-trade.html">Trade</a></li>
+    <li><a class="dropdown-item" href="../articles/cheatsheet-variants.html">Clusters &amp; vintages</a></li>
+    <li><hr class="dropdown-divider"></li>
+    <li><h6 class="dropdown-header" data-toc-skip>Model structure</h6></li>
+    <li><a class="dropdown-item" href="../articles/cheatsheet-time.html">Time resolution</a></li>
+    <li><a class="dropdown-item" href="../articles/cheatsheet-space.html">Spatial resolution</a></li>
+    <li><a class="dropdown-item" href="../articles/cheatsheet-constraints.html">Custom constraints</a></li>
+    <li><a class="dropdown-item" href="../articles/cheatsheet-parameters.html">Parameters</a></li>
+    <li><a class="dropdown-item" href="../articles/cheatsheet-variables.html">Variables</a></li>
+    <li><hr class="dropdown-divider"></li>
+    <li><h6 class="dropdown-header" data-toc-skip>Running models</h6></li>
+    <li><a class="dropdown-item" href="../articles/cheatsheet-workflow.html">Workflow &amp; scenarios</a></li>
+    <li><a class="dropdown-item" href="../articles/cheatsheet-diagnostics.html">Diagnostics</a></li>
+    <li><a class="dropdown-item" href="../articles/cheatsheet-solvers.html">Backends &amp; solvers</a></li>
+    <li><hr class="dropdown-divider"></li>
+    <li><h6 class="dropdown-header" data-toc-skip>Results</h6></li>
+    <li><a class="dropdown-item" href="../articles/cheatsheet-results.html">Reading results</a></li>
+    <li><a class="dropdown-item" href="../articles/cheatsheet-visualization.html">Visualization</a></li>
+    <li><a class="dropdown-item" href="../articles/cheatsheet-levcost.html">Levelized cost</a></li>
+    <li><a class="dropdown-item" href="../articles/cheatsheet-reports.html">Reports</a></li>
+  </ul>
+</li>
 <li class="active nav-item dropdown">
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-articles" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Articles</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-articles">
@@ -61,7 +92,6 @@
     <li><a class="dropdown-item" href="../articles/topia-use.html">TOPIA II: running scenarios</a></li>
   </ul>
 </li>
-<li class="nav-item"><a class="nav-link" href="../reference/index.html">Reference</a></li>
 <li class="nav-item dropdown">
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-news" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">News</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-news">
@@ -97,7 +127,7 @@
   <main id="main" class="col-md-9"><div class="page-header">
       <img src="../logo.png" class="logo" alt=""><h1>TOPIA I: building the model</h1>
             
-            <h4 data-toc-skip class="date">2026-11-28</h4>
+            <h4 data-toc-skip class="date">2026-11-29</h4>
       
       <small class="dont-index">Source: <a href="https://github.com/optimal2050/energyRt/blob/HEAD/vignettes/topia-build.Rmd" class="external-link"><code>vignettes/topia-build.Rmd</code></a></small>
       <div class="d-none name"><code>topia-build.Rmd</code></div>
@@ -291,13 +321,13 @@ four layouts and carries no transmission at all, so it has to meet its
 own demand in every hour from what it holds locally.</p>
 <div class="sourceCode" id="cb2"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">gs</span> <span class="op">&lt;-</span> <span class="va">topia</span><span class="op">$</span><span class="va">geoscales</span><span class="op">$</span><span class="va">honeycomb</span></span>
-<span><span class="va">regions</span> <span class="op">&lt;-</span> <span class="fu">geoscale_regions</span><span class="op">(</span><span class="va">gs</span>, geoframe <span class="op">=</span> <span class="st">"province"</span><span class="op">)</span></span>
+<span><span class="va">regions</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://optimal2050.github.io/geoscales/r/reference/geoscale_regions.html" class="external-link">geoscale_regions</a></span><span class="op">(</span><span class="va">gs</span>, geoframe <span class="op">=</span> <span class="st">"province"</span><span class="op">)</span></span>
 <span><span class="va">regions</span></span>
 <span><span class="co">#&gt;  [1] "R01" "R02" "R03" "R04" "R05" "R06" "R07" "R08" "R09" "R10" "R11" "R12"</span></span>
 <span></span>
 <span><span class="co"># the zones the fossil fuels balance on, and where the rest of the world</span></span>
 <span><span class="co"># reaches the model</span></span>
-<span><span class="va">zones</span> <span class="op">&lt;-</span> <span class="fu">geoscale_regions</span><span class="op">(</span><span class="va">gs</span>, geoframe <span class="op">=</span> <span class="st">"zone"</span><span class="op">)</span></span>
+<span><span class="va">zones</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://optimal2050.github.io/geoscales/r/reference/geoscale_regions.html" class="external-link">geoscale_regions</a></span><span class="op">(</span><span class="va">gs</span>, geoframe <span class="op">=</span> <span class="st">"zone"</span><span class="op">)</span></span>
 <span><span class="va">zones</span></span>
 <span><span class="co">#&gt; [1] "Z1" "Z2" "Z3" "Z4" "Z5"</span></span></code></pre></div>
 <div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
@@ -309,9 +339,9 @@ own demand in every hour from what it holds locally.</p>
 <h3 id="zones-the-province-hierarchy">Zones: the province hierarchy<a class="anchor" aria-label="anchor" href="#zones-the-province-hierarchy"></a>
 </h3>
 <p>The provinces nest into five zones of uneven size and one nation.
-<code>geoscale_leaftable()</code> returns this hierarchy.</p>
+<code><a href="https://optimal2050.github.io/geoscales/r/reference/geoscale_leaftable.html" class="external-link">geoscale_leaftable()</a></code> returns this hierarchy.</p>
 <div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">geo</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/as.data.frame.html" class="external-link">as.data.frame</a></span><span class="op">(</span><span class="fu">geoscale_leaftable</span><span class="op">(</span><span class="va">gs</span><span class="op">)</span><span class="op">)</span></span>
+<code class="sourceCode R"><span><span class="va">geo</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/as.data.frame.html" class="external-link">as.data.frame</a></span><span class="op">(</span><span class="fu"><a href="https://optimal2050.github.io/geoscales/r/reference/geoscale_leaftable.html" class="external-link">geoscale_leaftable</a></span><span class="op">(</span><span class="va">gs</span><span class="op">)</span><span class="op">)</span></span>
 <span></span>
 <span><span class="co"># `region` is the ATOM KEY the constructor adds -- a copy of the finest</span></span>
 <span><span class="co"># geoframe, so a downstream model can always join on one name. It is dropped</span></span>
@@ -476,7 +506,7 @@ second wind peak.</p>
 own weather delivers. The grades are measured rather than assigned: see
 “Input profiles” below.</p>
 <div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu">gg_geoscale</span><span class="op">(</span><span class="va">gs</span>,</span>
+<code class="sourceCode R"><span><span class="fu"><a href="https://optimal2050.github.io/geoscales/r/reference/gg_geoscale.html" class="external-link">gg_geoscale</a></span><span class="op">(</span><span class="va">gs</span>,</span>
 <span>  type <span class="op">=</span> <span class="st">"stack"</span>, view <span class="op">=</span> <span class="st">"pyramid"</span>, direction <span class="op">=</span> <span class="st">"up"</span>,</span>
 <span>  outline <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"zone"</span><span class="op">)</span>, outline_colour <span class="op">=</span> <span class="st">"black"</span>,</span>
 <span>  frame <span class="op">=</span> <span class="cn">TRUE</span>, frame_fill <span class="op">=</span> <span class="fu"><a href="https://scales.r-lib.org/reference/alpha.html" class="external-link">alpha</a></span><span class="op">(</span><span class="st">"grey60"</span>, <span class="fl">0.10</span><span class="op">)</span></span>
@@ -2532,8 +2562,10 @@ solar in the hours when they are abundant, which is what makes
 <p><code>STG_ELC</code> is a four-hour lithium-ion battery with 95%
 input and output efficiencies. <code>stg.invcost</code> prices energy
 capacity in MUSD/GWh; <code>out.invcost</code> prices discharge power in
-MUSD/GW. Three vintages become available over the horizon, each cheaper
-than the last.</p>
+MUSD/GW. <code>inp2out = 1</code> rates the charger as the discharger;
+without it nothing sizes the charger and charging power is unbounded.
+Three vintages become available over the horizon, each cheaper than the
+last.</p>
 <div class="sourceCode" id="cb46"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">STG_ELC</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/storage.html">newStorage</a></span><span class="op">(</span></span>
 <span>  name <span class="op">=</span> <span class="st">"STG_ELC"</span>,</span>
@@ -2546,6 +2578,7 @@ than the last.</p>
 <span>  commodity <span class="op">=</span> <span class="st">"ELC"</span>,</span>
 <span>  cap2act <span class="op">=</span> <span class="fu"><a href="../reference/convert.html">convert</a></span><span class="op">(</span><span class="st">"GW*year"</span>, <span class="st">"GWh"</span>, <span class="fl">1</span><span class="op">)</span>,</span>
 <span>  duration <span class="op">=</span> <span class="fl">4</span>, <span class="co"># GWh per GW = hours</span></span>
+<span>  inp2out <span class="op">=</span> <span class="fl">1</span>,  <span class="co"># charger rated as the discharger: one inverter</span></span>
 <span>  vintage <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span></span>
 <span>    vintage <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"2025"</span>, <span class="st">"2035"</span>, <span class="st">"2045"</span><span class="op">)</span>,</span>
 <span>    start <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">2025L</span>, <span class="fl">2035L</span>, <span class="fl">2045L</span><span class="op">)</span>,</span>
@@ -2590,6 +2623,7 @@ than the last.</p>
 <span>  commodity <span class="op">=</span> <span class="st">"H2"</span>,</span>
 <span>  cap2act <span class="op">=</span> <span class="fu"><a href="../reference/convert.html">convert</a></span><span class="op">(</span><span class="st">"GW*year"</span>, <span class="st">"GWh"</span>, <span class="fl">1</span><span class="op">)</span>,</span>
 <span>  duration <span class="op">=</span> <span class="fl">200</span>, <span class="co"># GWh per GW = hours</span></span>
+<span>  inp2out <span class="op">=</span> <span class="fl">1</span>,    <span class="co"># injection rated as withdrawal</span></span>
 <span>  vintage <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span>olife <span class="op">=</span> <span class="fl">30L</span><span class="op">)</span>,</span>
 <span>  invcost <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span></span>
 <span>    stg.invcost <span class="op">=</span> <span class="fu"><a href="../reference/convert.html">convert</a></span><span class="op">(</span><span class="st">"USD/kWh"</span>, <span class="st">"MUSD/GWh"</span>, <span class="fl">2</span><span class="op">)</span>,</span>

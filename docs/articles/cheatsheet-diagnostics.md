@@ -3,7 +3,9 @@
 A check for each stage: declared model, interpolated scenario,
 infeasible solve, solved result
 
-[PDF, A4, one page](https://energyRt.org/cheatsheets/diagnostics.pdf)
+[PDF, A4, one
+page](https://energyRt.org/cheatsheets/energyRt-cheatsheet-diagnostics.pdf)
+· energyRt 0.91.5.9015 (dev) · 2026-11-29
 
 Which check, when
 

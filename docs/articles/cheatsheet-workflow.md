@@ -3,7 +3,9 @@
 From a model to results: the solve pipeline, runs, projects, and reading
 back
 
-[PDF, A4, 2 pages](https://energyRt.org/cheatsheets/workflow.pdf)
+[PDF, A4, 2
+pages](https://energyRt.org/cheatsheets/energyRt-cheatsheet-workflow.pdf)
+· energyRt 0.91.5.9015 (dev) · 2026-11-29
 
 One call, or stage by stage
 

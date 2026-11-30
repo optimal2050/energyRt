@@ -56,10 +56,19 @@
     <li><a class="dropdown-item" href="../articles/cheatsheet-time.html">Time resolution</a></li>
     <li><a class="dropdown-item" href="../articles/cheatsheet-space.html">Spatial resolution</a></li>
     <li><a class="dropdown-item" href="../articles/cheatsheet-constraints.html">Custom constraints</a></li>
+    <li><a class="dropdown-item" href="../articles/cheatsheet-parameters.html">Parameters</a></li>
+    <li><a class="dropdown-item" href="../articles/cheatsheet-variables.html">Variables</a></li>
     <li><hr class="dropdown-divider"></li>
     <li><h6 class="dropdown-header" data-toc-skip>Running models</h6></li>
     <li><a class="dropdown-item" href="../articles/cheatsheet-workflow.html">Workflow &amp; scenarios</a></li>
     <li><a class="dropdown-item" href="../articles/cheatsheet-diagnostics.html">Diagnostics</a></li>
+    <li><a class="dropdown-item" href="../articles/cheatsheet-solvers.html">Backends &amp; solvers</a></li>
+    <li><hr class="dropdown-divider"></li>
+    <li><h6 class="dropdown-header" data-toc-skip>Results</h6></li>
+    <li><a class="dropdown-item" href="../articles/cheatsheet-results.html">Reading results</a></li>
+    <li><a class="dropdown-item" href="../articles/cheatsheet-visualization.html">Visualization</a></li>
+    <li><a class="dropdown-item" href="../articles/cheatsheet-levcost.html">Levelized cost</a></li>
+    <li><a class="dropdown-item" href="../articles/cheatsheet-reports.html">Reports</a></li>
   </ul>
 </li>
 <li class="nav-item dropdown">
@@ -173,6 +182,7 @@ body.cs-page { margin: 0; background: #F7F8FA; }
   margin: 0 0 14px; color: var(--muted); }
 .cs .cs-sub p { margin: 0; }
 .cs .cs-pdf { font-weight: 600; }
+.cs .cs-ver { font-weight: 600; color: var(--accent); white-space: nowrap; }
 
 .cs a { color: var(--accent-text); }
 .cs code, .cs pre { font-family: "Cascadia Mono", Consolas, ui-monospace, monospace; }
@@ -190,11 +200,17 @@ body.cs-page { margin: 0; background: #F7F8FA; }
 .cs .panel ul { padding-left: 18px; margin: 4px 8px 6px; }
 .cs pre { background: var(--code-bg); color: var(--ink); padding: 6px 8px; border: 0; border-radius: 3px;
   overflow-x: auto; font-size: 12.5px; line-height: 1.35; margin-top: 6px; margin-bottom: 6px; white-space: pre; }
+.cs pre.out { background: transparent; color: var(--muted); border-left: 2px solid var(--muted);
+  border-radius: 0; margin-top: 0; padding: 2px 8px; font-size: 12px; }
 .cs .cnote { color: var(--muted); font-style: italic; font-size: 12.5px; margin-bottom: 6px; }
 .cs .fn { margin: 6px 8px; overflow-wrap: anywhere; }
 .cs .fn .fname { color: var(--accent-text); font-weight: 700; }
 .cs .fn .fargs { color: var(--muted); font-size: 12px; }
 .cs .fn .fdesc { padding-left: 10px; }
+.cs .py { display: inline-block; background: #306998; color: #fff; font: 700 10px/1.3 ui-monospace, Consolas, monospace;
+  padding: 0 3px; border-radius: 3px; margin-left: 4px; vertical-align: 1px; text-decoration: none; }
+.cs .fn .pyline { padding-left: 10px; color: var(--muted); font-size: 12px; }
+.cs .fn .pyline .py { margin-left: 0; margin-right: 4px; }
 .cs table { display: table; width: calc(100% - 16px); border-collapse: collapse; font-size: 12.5px;
   margin-bottom: 6px; color: var(--ink); }
 .cs .slot table { width: 100%; margin: 2px 0 0; }
@@ -231,7 +247,7 @@ body.cs-page { margin: 0; background: #F7F8FA; }
 <div class="cs" style="--accent:#6E2C00">
 <div class="cs-sub">
 <p>Linear rules across the model's variables -- caps, shares, targets -- and extra costs in the objective</p>
-<a class="cs-pdf" href="../cheatsheets/constraints.pdf">PDF, A4, one page</a>
+<span><a class="cs-pdf" href="../cheatsheets/energyRt-cheatsheet-constraints.pdf">PDF, A4, one page</a> · <span class="cs-ver">energyRt 0.91.5.9015 (dev)</span> · 2026-11-29</span>
 </div>
 <div class="cs-main">
 <div class="band" style="--bw:1.25fr 1.2fr 1.55fr">

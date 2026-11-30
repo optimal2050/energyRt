@@ -3,7 +3,9 @@
 Linear rules across the model's variables -- caps, shares, targets --
 and extra costs in the objective
 
-[PDF, A4, one page](https://energyRt.org/cheatsheets/constraints.pdf)
+[PDF, A4, one
+page](https://energyRt.org/cheatsheets/energyRt-cheatsheet-constraints.pdf)
+· energyRt 0.91.5.9015 (dev) · 2026-11-29
 
 Anatomy of a constraint
 

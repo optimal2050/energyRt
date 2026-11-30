@@ -40,21 +40,21 @@ mod <- setGeoscale(mod, topia_elc$geoscale)
 scen <- interpolate_model(mod, name = "EX")
 #> 
 #> ── interpolate_model: EX ───────────────────────────────────────────────────────
-#> storage: in-memory [auto: estimated 0.2 GB, 35.8 GB allowed]
+#> storage: in-memory [auto: estimated 0.2 GB, 36.4 GB allowed]
 #> sparse: TRUE
 #> prune: TRUE
 #> fold: none
 #> validate: TRUE
 #> ℹ preparing the model: settings, regions, repositories
-#> base year 2025: solved WITH the projection; retirement pinned, and nothing is built in 2025. Pass `base_year_scenario =` to solve it separately instead.
+#>   base year 2025: solved WITH the projection; retirement pinned, and nothing is built in 2025. Pass `base_year_scenario =` to solve it separately instead.
 #> ✔ preparing the model: settings, regions, repositories (0.0s)
 #> ℹ checking declarations
-#> Warning: 8664 timeslice(s) named by 4 object(s) are outside the sampled calendar "d365_h24_1dps"; their rows are dropped.
-#> Cost declared at a coarse geoscale level:
-#>   TBD_COA_Z4_Z3@invcost: Z3, Z4
-#>   TBD_COA_Z4_Z5@invcost: Z4, Z5
-#>   TBD_GAS_Z2_Z3@invcost: Z2, Z3
-#> The cost is charged ONCE at that cell rather than at each child region, and is discounted at the children's rate. That is usually what a national cost datum means -- said here because it is a different number from naming the children individually.
+#>   sampled calendar "d365_h24_1dps": rows of 8664 timeslice(s) outside it dropped, in 4 object(s)
+#>   Cost declared at a coarse geoscale level:
+#>     TBD_COA_Z4_Z3@invcost: Z3, Z4
+#>     TBD_COA_Z4_Z5@invcost: Z4, Z5
+#>     TBD_GAS_Z2_Z3@invcost: Z2, Z3
+#>   The cost is charged ONCE at that cell rather than at each child region, and is discounted at the children's rate. That is usually what a national cost datum means -- said here because it is a different number from naming the children individually.
 #> ✔ checking declarations (0.1s)
 #> ℹ expanding vintage/cluster variants
 #> Expanded 8 process objects into 33 variants (vintage/cluster).
@@ -62,10 +62,10 @@ scen <- interpolate_model(mod, name = "EX")
 #> ℹ materializing commodity clusters
 #> ✔ materializing commodity clusters (0.0s)
 #> ℹ materializing weather clusters
-#> ✔ materializing weather clusters (0.0s)
+#> ✔ materializing weather clusters (0.1s)
 #> ℹ materializing weather transforms
 #> ✔ materializing weather transforms (0.2s)
-#> Processes with no input commodity (output is bounded, not fuelled): EGEO, ESOL_VIN2015_CLFL, ESOL_VIN2015_CLTH, ..., EWIN_VIN2045_CLMD (16 total)
+#>   Processes with no input commodity (output is bounded, not fuelled): EGEO, ESOL_VIN2015_CLFL, ESOL_VIN2015_CLTH, ..., EWIN_VIN2045_CLMD (16 total)
 #> ℹ building maps: membership + closure
 #> ✔ building maps: membership + closure (0.2s)
 #> ℹ settings parameters (discount, period length, timeslice share)
@@ -81,7 +81,7 @@ scen <- interpolate_model(mod, name = "EX")
 #> ℹ computing equivalent annual costs (EAC)
 #> ✔ computing equivalent annual costs (EAC) (0.1s)
 #> ℹ building maps: value
-#> ✔ building maps: value (0.3s)
+#> ✔ building maps: value (0.1s)
 #> ℹ building maps: filter
 #> ✔ building maps: filter (0.6s)
 #> ℹ building maps: constraint
@@ -89,13 +89,10 @@ scen <- interpolate_model(mod, name = "EX")
 #> ℹ base-year pin: 45 object(s) in 2025
 #> ✔ base-year pin: 45 object(s) in 2025 (0.0s)
 #> ℹ prune: dropping flagged default-valued rows
-#> ✔ prune: dropping flagged default-valued rows (0.1s)
+#> ✔ prune: dropping flagged default-valued rows (0.2s)
 #> ℹ building maps: cost aggregation
 #> ✔ building maps: cost aggregation (0.0s)
 #> ℹ validating parameters
-#> validate_scenario_parameters: 1 issue(s) (0 structural, 1 advisory)
-#> Warning: validate_scenario_parameters: 1 issue(s):
-#>   [unsized_part] mStorageInpCap: charger capacity is declared but nothing sizes it, so an af bound on it constrains nothing -- give it inp.invcost, inp.cap.up, inp2stg or inp2out -- at 122 cell(s) of 4 object(s): STG_ELC_VIN2025, STG_ELC_VIN2035, STG_ELC_VIN2045, STG_H2
 #> ✔ validating parameters (0.2s)
 #> ℹ computing model-size summary
 #> ✔ computing model-size summary (0.1s)
@@ -103,8 +100,8 @@ scen <- interpolate_model(mod, name = "EX")
 #> dimensions: 18 regions, 13 commodities, 65 processes, 4 years, 101 timeslices
 #> model_size: EX
 #>   parameters : 203 value, 366 maps, 16 sets
-#>   param rows : 131,269
-#>   estimate   : ~262,404 variables, ~284,763 constraints (from gating maps)
+#>   param rows : 131,653
+#>   estimate   : ~262,404 variables, ~284,885 constraints (from gating maps)
 #>   top parameters by rows:
 #>     pTechCinp2use      23,424
 #>     pStorageInpEff     18,432
@@ -121,8 +118,9 @@ scen <- interpolate_model(mod, name = "EX")
 #>     pTimesliceAgg      1,188
 #>     pTechAf            1,152
 #>     pTechFixom         708
+#> 
 #> Map rules: mWeatherTimeslice, mExpTimeslice, mImpTimeslice, mTechTimeslice, mSupTimeslice, mTradeTimeslice, mCommTimeslice, mvTechAct, mvTechOut, meqTechAfLo, meqTechAfUp, meqTechAfFx, meqTechActSng kept as rules, tables dropped
-#> Scenario 'EX' interpolated  (in memory, 5.9s)
+#> Scenario 'EX' interpolated  (in memory, 6.1s)
 
 # the years a process may be invested in, by region
 get_process_invest_window(scen, process = c("ECOA", "EWIN"))

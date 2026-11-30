@@ -99,8 +99,8 @@ mod <- newModel("TOPIA", data = topia$modules$electricity$repo,
 # 96 hourly timeslices collapse to 4 seasons: the same model, small enough
 # to solve in a second
 light <- recast_model_calendar(mod, calendar = calendars$s4)
-#> recast onto calendar 's4' (96 -> 4 timeslices): 4 table(s), 525,600 -> 520,080 row(s), 519,840 row(s) kept at their declared timeframe; 6 timeframe declaration(s) -> SEASON: HYD@timeframe (HOUR); H2@timeframe (HOUR); ELC@timeframe (HOUR); WSOL@timeframe (HOUR); WWIN@timeframe (HOUR); WHYD@timeframe (HOUR).
-#> Dispatch, costs and the objective are the recast model's own, not the source model's.
+#>   recast onto calendar 's4' (96 -> 4 timeslices): 4 table(s), 525,600 -> 520,080 row(s), 519,840 row(s) kept at their declared timeframe; 6 timeframe declaration(s) -> SEASON: HYD@timeframe (HOUR); H2@timeframe (HOUR); ELC@timeframe (HOUR); WSOL@timeframe (HOUR); WWIN@timeframe (HOUR); WHYD@timeframe (HOUR).
+#>   Dispatch, costs and the objective are the recast model's own, not the source model's.
 getCalendar(light)
 #> An object of class "calendar"
 #> name: s4 

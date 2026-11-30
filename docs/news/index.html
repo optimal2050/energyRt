@@ -32,10 +32,19 @@
     <li><a class="dropdown-item" href="../articles/cheatsheet-time.html">Time resolution</a></li>
     <li><a class="dropdown-item" href="../articles/cheatsheet-space.html">Spatial resolution</a></li>
     <li><a class="dropdown-item" href="../articles/cheatsheet-constraints.html">Custom constraints</a></li>
+    <li><a class="dropdown-item" href="../articles/cheatsheet-parameters.html">Parameters</a></li>
+    <li><a class="dropdown-item" href="../articles/cheatsheet-variables.html">Variables</a></li>
     <li><hr class="dropdown-divider"></li>
     <li><h6 class="dropdown-header" data-toc-skip>Running models</h6></li>
     <li><a class="dropdown-item" href="../articles/cheatsheet-workflow.html">Workflow &amp; scenarios</a></li>
     <li><a class="dropdown-item" href="../articles/cheatsheet-diagnostics.html">Diagnostics</a></li>
+    <li><a class="dropdown-item" href="../articles/cheatsheet-solvers.html">Backends &amp; solvers</a></li>
+    <li><hr class="dropdown-divider"></li>
+    <li><h6 class="dropdown-header" data-toc-skip>Results</h6></li>
+    <li><a class="dropdown-item" href="../articles/cheatsheet-results.html">Reading results</a></li>
+    <li><a class="dropdown-item" href="../articles/cheatsheet-visualization.html">Visualization</a></li>
+    <li><a class="dropdown-item" href="../articles/cheatsheet-levcost.html">Levelized cost</a></li>
+    <li><a class="dropdown-item" href="../articles/cheatsheet-reports.html">Reports</a></li>
   </ul></li>
 <li class="nav-item dropdown">
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-articles" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Articles</button>
@@ -95,6 +104,14 @@
 <div class="section level3">
 <h3 id="new-features-0-90-0">New features<a class="anchor" aria-label="anchor" href="#new-features-0-90-0"></a></h3>
 <ul><li><p><code>ondisk = "auto"</code> follows the build: a scenario started in memory continues on disk when the build outgrows the <code>ondisk_ram</code> allowance, and one left in memory moves to disk at a later write or read once it has outgrown it.</p></li>
+<li><p>A scenario built on a <code>base</code> keeps the base’s storage parts: a charger or discharger declared only by an efficiency or an <code>af</code> was dropped from the base’s own storages.</p></li>
+<li><p>TOPIA’s two stores declare <code>inp2out = 1</code>: the charger is rated as the discharger, where charging power was unbounded.</p></li>
+<li><p>Notes printed during a stage start on their own line, indented under it, and lines wider than the console wrap with a hanging indent.</p></li>
+<li><p>Rows dropped because their timeslices are outside a sampled calendar are reported as a message, not a warning.</p></li>
+<li><p>The <code>unsized_part</code> advisory is split over lines and states the consequence: the flow is not limited by a rating.</p></li>
+<li><p>The JuMP build draws a fixed-length progress bar that survives a console resize, prints no <code>solver</code> line ahead of the solver’s log and closes with a rule when it hands back to R.</p></li>
+<li><p>A write for GAMS, JuMP, GLPK or Pyomo that stops part-way no longer leaves the artificial fold member in an on-disk scenario’s tables; a later matrix build read it as a year no equation indexes and wrote zero availability and demand.</p></li>
+<li><p>A scenario built again from the same inputs resumes the run already written instead of writing the model again.</p></li>
 <li><p><code>interpolate_model(overwrite = TRUE)</code> starts the scenario’s folder afresh in memory too, naming the runs removed. Without it, the runs an earlier build left in the folder are kept, and <code><a href="../reference/scenario_runs.html">scenario_runs()</a></code> marks them in a new <code>stale</code> column; <code><a href="../reference/save_scenario.html">save_scenario()</a></code> names them.</p></li>
 <li><p><code><a href="../reference/load_scenario.html">load_scenario()</a></code> keeps a second scenario of the same name, loaded from another folder, under a numbered key (<code>BASE_2</code>) and says so.</p></li>
 <li><p>A scenario derived from a base (<code>interpolate_model(base = )</code>) goes on disk when <code>ondisk</code> asks for it; it was always left in memory.</p></li>

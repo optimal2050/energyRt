@@ -42,6 +42,7 @@ body.cs-page { margin: 0; background: #F7F8FA; }
   margin: 0 0 14px; color: var(--muted); }
 .cs .cs-sub p { margin: 0; }
 .cs .cs-pdf { font-weight: 600; }
+.cs .cs-ver { font-weight: 600; color: var(--accent); white-space: nowrap; }
 
 .cs a { color: var(--accent-text); }
 .cs code, .cs pre { font-family: "Cascadia Mono", Consolas, ui-monospace, monospace; }
@@ -59,11 +60,17 @@ body.cs-page { margin: 0; background: #F7F8FA; }
 .cs .panel ul { padding-left: 18px; margin: 4px 8px 6px; }
 .cs pre { background: var(--code-bg); color: var(--ink); padding: 6px 8px; border: 0; border-radius: 3px;
   overflow-x: auto; font-size: 12.5px; line-height: 1.35; margin-top: 6px; margin-bottom: 6px; white-space: pre; }
+.cs pre.out { background: transparent; color: var(--muted); border-left: 2px solid var(--muted);
+  border-radius: 0; margin-top: 0; padding: 2px 8px; font-size: 12px; }
 .cs .cnote { color: var(--muted); font-style: italic; font-size: 12.5px; margin-bottom: 6px; }
 .cs .fn { margin: 6px 8px; overflow-wrap: anywhere; }
 .cs .fn .fname { color: var(--accent-text); font-weight: 700; }
 .cs .fn .fargs { color: var(--muted); font-size: 12px; }
 .cs .fn .fdesc { padding-left: 10px; }
+.cs .py { display: inline-block; background: #306998; color: #fff; font: 700 10px/1.3 ui-monospace, Consolas, monospace;
+  padding: 0 3px; border-radius: 3px; margin-left: 4px; vertical-align: 1px; text-decoration: none; }
+.cs .fn .pyline { padding-left: 10px; color: var(--muted); font-size: 12px; }
+.cs .fn .pyline .py { margin-left: 0; margin-right: 4px; }
 .cs table { display: table; width: calc(100% - 16px); border-collapse: collapse; font-size: 12.5px;
   margin-bottom: 6px; color: var(--ink); }
 .cs .slot table { width: 100%; margin: 2px 0 0; }
@@ -98,7 +105,7 @@ body.cs-page { margin: 0; background: #F7F8FA; }
 .template-article:has(.cs) > .row > main { flex: 0 0 100%; max-width: 100%; }
 .template-article:has(.cs) > .row > aside { display: none; }</style>
 <div class="cs" style="--accent:#943126">
-<div class="cs-sub"><p>A check for each stage: declared model, interpolated scenario, infeasible solve, solved result</p><a class="cs-pdf" href="../cheatsheets/diagnostics.pdf">PDF, A4, one page</a></div>
+<div class="cs-sub"><p>A check for each stage: declared model, interpolated scenario, infeasible solve, solved result</p><span><a class="cs-pdf" href="../cheatsheets/energyRt-cheatsheet-diagnostics.pdf">PDF, A4, one page</a> &middot; <span class="cs-ver">energyRt 0.91.5.9015 (dev)</span> &middot; 2026-11-29</span></div>
 <div class="cs-main">
 <div class="band" style="--bw:1.6fr 1.15fr 1.25fr"><section class="panel"><div class="ph">Which check, when</div><table class="kv"><tr><td><b>stage</b></td><td><b>check</b></td><td><b>finds</b></td></tr><tr><td>declared model</td><td><a href="https://energyRt.org/reference/check_feasibility.html"><code>check_feasibility()</code></a></td><td>forced requirements above ceilings no decision can raise</td></tr><tr><td>interpolated</td><td><a href="https://energyRt.org/reference/validate_scenario_parameters.html"><code>validate_scenario_parameters()</code></a></td><td>missing, duplicated or out-of-domain rows; storages, lines without their equations</td></tr><tr><td></td><td><a href="https://energyRt.org/reference/process_operability.html"><code>process_operability()</code></a></td><td>processes that cannot run, and why</td></tr><tr><td></td><td><a href="https://energyRt.org/reference/audit_coefficients.html"><code>audit_coefficients()</code></a></td><td>coefficient range of each equation family</td></tr><tr><td>infeasible</td><td>balance slack (<code>debug =</code>)</td><td>which balance cannot close, where, when</td></tr><tr><td></td><td><code>multimod::lp_bounds()</code></td><td>matrix rows that cannot meet their bounds</td></tr><tr><td>solved</td><td><a href="https://energyRt.org/reference/verify_solution.html"><code>verify_solution()</code></a></td><td>accounting identities recomputed from the results</td></tr><tr><td></td><td><a href="https://energyRt.org/reference/compare_solve_settings.html"><code>compare_solve_settings()</code></a></td><td>disagreement between solvers or settings</td></tr></table>
 <p>Most of them need no solver. A clean check does not prove feasibility: what depends on decisions is left to the solver.</p></section><section class="panel"><div class="ph">A planted defect</div><pre><code class="r">ann &lt;- newCalendar(name = "annual",

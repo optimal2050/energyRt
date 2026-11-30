@@ -32,10 +32,19 @@
     <li><a class="dropdown-item" href="../articles/cheatsheet-time.html">Time resolution</a></li>
     <li><a class="dropdown-item" href="../articles/cheatsheet-space.html">Spatial resolution</a></li>
     <li><a class="dropdown-item" href="../articles/cheatsheet-constraints.html">Custom constraints</a></li>
+    <li><a class="dropdown-item" href="../articles/cheatsheet-parameters.html">Parameters</a></li>
+    <li><a class="dropdown-item" href="../articles/cheatsheet-variables.html">Variables</a></li>
     <li><hr class="dropdown-divider"></li>
     <li><h6 class="dropdown-header" data-toc-skip>Running models</h6></li>
     <li><a class="dropdown-item" href="../articles/cheatsheet-workflow.html">Workflow &amp; scenarios</a></li>
     <li><a class="dropdown-item" href="../articles/cheatsheet-diagnostics.html">Diagnostics</a></li>
+    <li><a class="dropdown-item" href="../articles/cheatsheet-solvers.html">Backends &amp; solvers</a></li>
+    <li><hr class="dropdown-divider"></li>
+    <li><h6 class="dropdown-header" data-toc-skip>Results</h6></li>
+    <li><a class="dropdown-item" href="../articles/cheatsheet-results.html">Reading results</a></li>
+    <li><a class="dropdown-item" href="../articles/cheatsheet-visualization.html">Visualization</a></li>
+    <li><a class="dropdown-item" href="../articles/cheatsheet-levcost.html">Levelized cost</a></li>
+    <li><a class="dropdown-item" href="../articles/cheatsheet-reports.html">Reports</a></li>
   </ul></li>
 <li class="nav-item dropdown">
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-articles" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Articles</button>
@@ -93,6 +102,16 @@
         <dd><p>Linear rules across the model’s variables – caps, shares, targets – and extra costs in the objective</p>
         </dd><dt><a href="cheatsheet-diagnostics.html">Cheat sheet: Diagnostics</a></dt>
         <dd><p>A check for each stage: declared model, interpolated scenario, infeasible solve, solved result</p>
+        </dd><dt><a href="cheatsheet-levcost.html">Cheat sheet: Levelized cost</a></dt>
+        <dd><p>The cost of a unit of output: before solving, from an object and the prices around it; after solving, from what the model built and ran</p>
+        </dd><dt><a href="cheatsheet-parameters.html">Cheat sheet: Parameters</a></dt>
+        <dd><p>The solver’s input: every value parameter, the slot column it is read from, its default and dimensions – and how defaults, interpolation and derived values work</p>
+        </dd><dt><a href="cheatsheet-reports.html">Cheat sheet: Reports</a></dt>
+        <dd><p>One call turns an object, a model, a solved scenario or a comparison into a document: HTML, PDF, Word or LaTeX</p>
+        </dd><dt><a href="cheatsheet-results.html">Cheat sheet: Results</a></dt>
+        <dd><p>Reading a solved scenario: getData() and its filters, aggregation on the way out, mixes, variants and scenario comparison</p>
+        </dd><dt><a href="cheatsheet-solvers.html">Cheat sheet: Backends &amp; solvers</a></dt>
+        <dd><p>From a scenario to a solver and back: routes, solver_options presets, paths, run folders and logs</p>
         </dd><dt><a href="cheatsheet-space.html">Cheat sheet: Spatial resolution</a></dt>
         <dd><p>Regions and their hierarchy (geoscale): where commodities balance, where processes sit, and how to coarsen or cut a model</p>
         </dd><dt><a href="cheatsheet-storage.html">Cheat sheet: Storage</a></dt>
@@ -105,8 +124,12 @@
         <dd><p>Calendars (time within a year), timeframes and samples, and the horizon of milestone years</p>
         </dd><dt><a href="cheatsheet-trade.html">Cheat sheet: Trade</a></dt>
         <dd><p>Between regions (trade, AC lines, DC links) and with the rest of the world (import, export)</p>
+        </dd><dt><a href="cheatsheet-variables.html">Cheat sheet: Variables</a></dt>
+        <dd><p>The solver’s unknowns: every model variable by what it belongs to, which are free, and how the costs add up to the objective</p>
         </dd><dt><a href="cheatsheet-variants.html">Cheat sheet: Clusters &amp; vintages</a></dt>
         <dd><p>One object, a family of processes: build years (vintages) and parallel grades (clusters)</p>
+        </dd><dt><a href="cheatsheet-visualization.html">Cheat sheet: Visualization</a></dt>
+        <dd><p>Plots of solved scenarios, of the objects that go into a model, maps and heat maps: every one a ggplot to extend</p>
         </dd><dt><a href="cheatsheet-workflow.html">Cheat sheet: Workflow &amp; scenarios</a></dt>
         <dd><p>From a model to results: the solve pipeline, runs, projects, and reading back</p>
         </dd><dt><a href="debugging.html">Validating and debugging a model</a></dt>

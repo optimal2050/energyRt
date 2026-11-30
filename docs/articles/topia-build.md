@@ -133,7 +133,8 @@ The honeycomb layout.
 ### Zones: the province hierarchy
 
 The provinces nest into five zones of uneven size and one nation.
-`geoscale_leaftable()` returns this hierarchy.
+[`geoscale_leaftable()`](https://optimal2050.github.io/geoscales/r/reference/geoscale_leaftable.html)
+returns this hierarchy.
 
 ``` r
 
@@ -1976,8 +1977,10 @@ draw(H2ELC)
 
 `STG_ELC` is a four-hour lithium-ion battery with 95% input and output
 efficiencies. `stg.invcost` prices energy capacity in MUSD/GWh;
-`out.invcost` prices discharge power in MUSD/GW. Three vintages become
-available over the horizon, each cheaper than the last.
+`out.invcost` prices discharge power in MUSD/GW. `inp2out = 1` rates the
+charger as the discharger; without it nothing sizes the charger and
+charging power is unbounded. Three vintages become available over the
+horizon, each cheaper than the last.
 
 ``` r
 
@@ -1992,6 +1995,7 @@ STG_ELC <- newStorage(
   commodity = "ELC",
   cap2act = convert("GW*year", "GWh", 1),
   duration = 4, # GWh per GW = hours
+  inp2out = 1,  # charger rated as the discharger: one inverter
   vintage = data.frame(
     vintage = c("2025", "2035", "2045"),
     start = c(2025L, 2035L, 2045L),
@@ -2040,6 +2044,7 @@ STG_H2 <- newStorage(
   commodity = "H2",
   cap2act = convert("GW*year", "GWh", 1),
   duration = 200, # GWh per GW = hours
+  inp2out = 1,    # injection rated as withdrawal
   vintage = data.frame(olife = 30L),
   invcost = data.frame(
     stg.invcost = convert("USD/kWh", "MUSD/GWh", 2),

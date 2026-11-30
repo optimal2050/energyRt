@@ -19,6 +19,37 @@
   A check for each stage: declared model, interpolated scenario,
   infeasible solve, solved result
 
+- [Cheat sheet: Levelized
+  cost](https://energyRt.org/articles/cheatsheet-levcost.md):
+
+  The cost of a unit of output: before solving, from an object and the
+  prices around it; after solving, from what the model built and ran
+
+- [Cheat sheet:
+  Parameters](https://energyRt.org/articles/cheatsheet-parameters.md):
+
+  The solver’s input: every value parameter, the slot column it is read
+  from, its default and dimensions – and how defaults, interpolation and
+  derived values work
+
+- [Cheat sheet:
+  Reports](https://energyRt.org/articles/cheatsheet-reports.md):
+
+  One call turns an object, a model, a solved scenario or a comparison
+  into a document: HTML, PDF, Word or LaTeX
+
+- [Cheat sheet:
+  Results](https://energyRt.org/articles/cheatsheet-results.md):
+
+  Reading a solved scenario: getData() and its filters, aggregation on
+  the way out, mixes, variants and scenario comparison
+
+- [Cheat sheet: Backends &
+  solvers](https://energyRt.org/articles/cheatsheet-solvers.md):
+
+  From a scenario to a solver and back: routes, solver_options presets,
+  paths, run folders and logs
+
 - [Cheat sheet: Spatial
   resolution](https://energyRt.org/articles/cheatsheet-space.md):
 
@@ -55,11 +86,23 @@
   Between regions (trade, AC lines, DC links) and with the rest of the
   world (import, export)
 
+- [Cheat sheet:
+  Variables](https://energyRt.org/articles/cheatsheet-variables.md):
+
+  The solver’s unknowns: every model variable by what it belongs to,
+  which are free, and how the costs add up to the objective
+
 - [Cheat sheet: Clusters &
   vintages](https://energyRt.org/articles/cheatsheet-variants.md):
 
   One object, a family of processes: build years (vintages) and parallel
   grades (clusters)
+
+- [Cheat sheet:
+  Visualization](https://energyRt.org/articles/cheatsheet-visualization.md):
+
+  Plots of solved scenarios, of the objects that go into a model, maps
+  and heat maps: every one a ggplot to extend
 
 - [Cheat sheet: Workflow &
   scenarios](https://energyRt.org/articles/cheatsheet-workflow.md):

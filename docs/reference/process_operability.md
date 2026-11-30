@@ -46,7 +46,7 @@ mod <- newModel(
 scen <- interpolate_model(mod, name = "op_example")
 #> 
 #> ── interpolate_model: op_example ───────────────────────────────────────────────
-#> storage: in-memory [auto: estimated 0.0 GB, 35.9 GB allowed]
+#> storage: in-memory [auto: estimated 0.0 GB, 36.4 GB allowed]
 #> sparse: TRUE
 #> prune: TRUE
 #> fold: none
@@ -62,7 +62,7 @@ scen <- interpolate_model(mod, name = "op_example")
 #> ℹ materializing weather clusters
 #> ✔ materializing weather clusters (0.0s)
 #> ℹ materializing weather transforms
-#> ✔ materializing weather transforms (0.2s)
+#> ✔ materializing weather transforms (0.5s)
 #> ℹ building maps: membership + closure
 #> Warning: non-unique value when setting 'row.names': 'ELC'
 #> Error in `.rowNamesDF<-`(x, value = value): duplicate 'row.names' are not allowed
