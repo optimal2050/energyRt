@@ -35,8 +35,8 @@ library(dplyr)
 library(ggplot2)
 have_sf  <- requireNamespace("sf", quietly = TRUE)        # maps need sf
 have_pal <- requireNamespace("energypal", quietly = TRUE) # palette + order
-topia_project <- file.path(tempdir(), "topia")
-unlink(topia_project, recursive = TRUE)
+topia_project <- file.path(tempdir(), "topia-test")
+delete_project(topia_project)
 create_project(topia_project)
 # GLPK suits small kits only; a model of this size needs a real LP solver.
 set_default_solver(solver_options$julia_highs)
@@ -53,9 +53,9 @@ explicit solver.
 ``` r
 
 mod_tiny <- build_topia(preset = "tiny", as = "model")
-scen_tiny <- interpolate_model(mod_tiny, name = "TINY", verbose = FALSE)
+scen_tiny <- interpolate_model(mod_tiny, name = "TINY", verbose = TRUE)
 scen_tiny <- solve_scenario(scen_tiny, solver = solver_options$glpk,
-                            verbose = FALSE)
+                            verbose = TRUE)
 getData(scen_tiny, "vObjective", merge = TRUE)   # total system cost, MUSD
 ```
 
@@ -373,12 +373,12 @@ baseline projection are therefore solved again at full scale.
 ``` r
 
 scen_BY2025 <- interpolate_model(mod, name = "BY2025",
-                                 horizon_segment = "base_year", verbose = FALSE)
-scen_BY2025 <- solve_scenario(scen_BY2025, verbose = FALSE)
+                                 horizon_segment = "base_year")
+scen_BY2025 <- solve_scenario(scen_BY2025)
 
 scen_BASE <- interpolate_model(mod, name = "BASE",
-                               base_year_scenario = scen_BY2025, verbose = FALSE)
-scen_BASE <- solve_scenario(scen_BASE, verbose = FALSE)
+                               base_year_scenario = scen_BY2025)
+scen_BASE <- solve_scenario(scen_BASE)
 getData(scen_BASE, "vObjective", merge = TRUE)   # twelve-region baseline, MUSD
 ```
 
@@ -390,19 +390,19 @@ year: 2025 is an observation no lever can change.
 # emissions cap
 scen_CO2CAP <- interpolate_model(mod, "CO2CAP", topia_elc$CO2_CAP,
                                  base_year_scenario = scen_BY2025)
-scen_CO2CAP <- solve_scenario(scen_CO2CAP, verbose = FALSE)
+scen_CO2CAP <- solve_scenario(scen_CO2CAP)
 # carbon tax
 scen_CTAX <- interpolate_model(mod, "CARBONTAX", topia_elc$CT_CO2,
                                base_year_scenario = scen_BY2025)
-scen_CTAX <- solve_scenario(scen_CTAX, verbose = FALSE)
+scen_CTAX <- solve_scenario(scen_CTAX)
 # early fossil retirement
 scen_ERET <- interpolate_model(mod, "EARLY_RET", topia_elc$EARLY_RET,
                                base_year_scenario = scen_BY2025)
-scen_ERET <- solve_scenario(scen_ERET, verbose = FALSE)
+scen_ERET <- solve_scenario(scen_ERET)
 # renewable-backed hydrogen
 scen_GRN <- interpolate_model(mod, "GREEN_H2", topia_elc$GREEN_H2,
                               base_year_scenario = scen_BY2025)
-scen_GRN <- solve_scenario(scen_GRN, verbose = FALSE)
+scen_GRN <- solve_scenario(scen_GRN)
 ```
 
 `EARLY_RET` puts a declining national ceiling on installed coal and gas

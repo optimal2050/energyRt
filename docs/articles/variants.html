@@ -53,10 +53,13 @@
     <li><a class="dropdown-item" href="../articles/cheatsheet-time.html">Time resolution</a></li>
     <li><a class="dropdown-item" href="../articles/cheatsheet-space.html">Spatial resolution</a></li>
     <li><a class="dropdown-item" href="../articles/cheatsheet-constraints.html">Custom constraints</a></li>
+    <li><a class="dropdown-item" href="../articles/cheatsheet-parameters.html">Parameters</a></li>
+    <li><a class="dropdown-item" href="../articles/cheatsheet-variables.html">Variables</a></li>
     <li><hr class="dropdown-divider"></li>
     <li><h6 class="dropdown-header" data-toc-skip>Running models</h6></li>
     <li><a class="dropdown-item" href="../articles/cheatsheet-workflow.html">Workflow &amp; scenarios</a></li>
     <li><a class="dropdown-item" href="../articles/cheatsheet-diagnostics.html">Diagnostics</a></li>
+    <li><a class="dropdown-item" href="../articles/cheatsheet-solvers.html">Backends &amp; solvers</a></li>
     <li><hr class="dropdown-divider"></li>
     <li><h6 class="dropdown-header" data-toc-skip>Results</h6></li>
     <li><a class="dropdown-item" href="../articles/cheatsheet-results.html">Reading results</a></li>
@@ -147,7 +150,7 @@ and the equivalent arguments on storage and trade constructors.</li>
 project.</p>
 <div class="sourceCode" id="cb1"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">variants_project</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/file.path.html" class="external-link">file.path</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/tempfile.html" class="external-link">tempdir</a></span><span class="op">(</span><span class="op">)</span>, <span class="st">"variants"</span><span class="op">)</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/base/unlink.html" class="external-link">unlink</a></span><span class="op">(</span><span class="va">variants_project</span>, recursive <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span>
+<span><span class="fu"><a href="../reference/project.html">delete_project</a></span><span class="op">(</span><span class="va">variants_project</span><span class="op">)</span></span>
 <span><span class="fu"><a href="../reference/accessors.html">create_project</a></span><span class="op">(</span><span class="va">variants_project</span><span class="op">)</span></span></code></pre></div>
 <div class="section level2">
 <h2 id="one-object-many-processes">One object, many processes<a class="anchor" aria-label="anchor" href="#one-object-many-processes"></a>
@@ -319,8 +322,7 @@ article come out in USD/MWh.</p>
 <span>  object <span class="op">=</span> <span class="va">mod_vin</span>,</span>
 <span>  name <span class="op">=</span> <span class="st">"art_vintage"</span>,</span>
 <span>  ondisk <span class="op">=</span> <span class="cn">FALSE</span>,</span>
-<span>  overwrite <span class="op">=</span> <span class="cn">TRUE</span>,</span>
-<span>  verbose <span class="op">=</span> <span class="cn">FALSE</span></span>
+<span>  overwrite <span class="op">=</span> <span class="cn">TRUE</span></span>
 <span><span class="op">)</span></span>
 <span><span class="fu"><a href="../reference/getVariants.html">getVariants</a></span><span class="op">(</span><span class="va">scen_vin</span><span class="op">)</span></span>
 <span><span class="co">#&gt;         name      class base vintage cluster</span></span>
@@ -443,8 +445,7 @@ let the model choose:</p>
 <span>  object <span class="op">=</span> <span class="va">mod_clu</span>,</span>
 <span>  name <span class="op">=</span> <span class="st">"art_cluster"</span>,</span>
 <span>  ondisk <span class="op">=</span> <span class="cn">FALSE</span>,</span>
-<span>  overwrite <span class="op">=</span> <span class="cn">TRUE</span>,</span>
-<span>  verbose <span class="op">=</span> <span class="cn">FALSE</span></span>
+<span>  overwrite <span class="op">=</span> <span class="cn">TRUE</span></span>
 <span><span class="op">)</span></span>
 <span></span>
 <span><span class="va">cap</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/getData.html">getData</a></span><span class="op">(</span><span class="va">scen_clu</span>, name <span class="op">=</span> <span class="st">"vTechCap"</span>, merge <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span>
@@ -498,45 +499,6 @@ how a tier set of a <em>different size</em> in each region is expressed
 <span>  discount <span class="op">=</span> <span class="fl">0.05</span></span>
 <span><span class="op">)</span></span>
 <span><span class="va">scen_rr</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/interpolate_model.html">interpolate_model</a></span><span class="op">(</span><span class="va">mod_rr</span>, name <span class="op">=</span> <span class="st">"art_region"</span>, ondisk <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span>
-<span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> preparing the model: settings, regions, repositories<span style="color: #00BB00;">✔</span> preparing the model: settings, regions, repositories <span style="color: #555555;">(0.0s)</span></span></span>
-<span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> checking declarations<span style="color: #00BB00;">✔</span> checking declarations <span style="color: #555555;">(0.0s)</span></span></span>
-<span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> expanding vintage/cluster variants</span></span>
-<span><span class="co">#&gt; <span style="color: #00BB00;">✔</span> expanding vintage/cluster variants <span style="color: #555555;">(0.0s)</span></span></span>
-<span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> materializing commodity clusters<span style="color: #00BB00;">✔</span> materializing commodity clusters <span style="color: #555555;">(0.0s)</span></span></span>
-<span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> materializing weather clusters<span style="color: #00BB00;">✔</span> materializing weather clusters <span style="color: #555555;">(0.0s)</span></span></span>
-<span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> materializing weather transforms<span style="color: #00BB00;">✔</span> materializing weather transforms <span style="color: #555555;">(0.4s)</span></span></span>
-<span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> building maps: membership + closure<span style="color: #00BB00;">✔</span> building maps: membership + closure <span style="color: #555555;">(0.1s)</span></span></span>
-<span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> settings parameters (discount, period length, timeslice share)<span style="color: #00BB00;">✔</span> settings parameters (discount, period length, timeslice share) <span style="color: #555555;">(0.1s)</span></span></span>
-<span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> building maps: calendar + lifespan<span style="color: #00BB00;">✔</span> building maps: calendar + lifespan <span style="color: #555555;">(0.2s)</span></span></span>
-<span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> interpolating parameters over milestone years<span style="color: #00BB00;">✔</span> interpolating parameters over milestone years <span style="color: #555555;">(0.2s)</span></span></span>
-<span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> calendar-filter: restricting parameters to declared timeslices<span style="color: #00BB00;">✔</span> calendar-filter: restricting parameters to declared timeslices <span style="color: #555555;">(0.0s)</span></span></span>
-<span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> computing equivalent annual costs (EAC)<span style="color: #00BB00;">✔</span> computing equivalent annual costs (EAC) <span style="color: #555555;">(0.0s)</span></span></span>
-<span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> building maps: value<span style="color: #00BB00;">✔</span> building maps: value <span style="color: #555555;">(0.0s)</span></span></span>
-<span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> building maps: filter<span style="color: #00BB00;">✔</span> building maps: filter <span style="color: #555555;">(0.2s)</span></span></span>
-<span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> building maps: constraint<span style="color: #00BB00;">✔</span> building maps: constraint <span style="color: #555555;">(0.1s)</span></span></span>
-<span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> prune: dropping flagged default-valued rows<span style="color: #00BB00;">✔</span> prune: dropping flagged default-valued rows <span style="color: #555555;">(0.1s)</span></span></span>
-<span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> building maps: cost aggregation<span style="color: #00BB00;">✔</span> building maps: cost aggregation <span style="color: #555555;">(0.1s)</span></span></span>
-<span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> computing model-size summary<span style="color: #00BB00;">✔</span> computing model-size summary <span style="color: #555555;">(0.1s)</span></span></span>
-<span><span class="co">#&gt; model_size: art_region</span></span>
-<span><span class="co">#&gt;   parameters : 203 value, 360 maps, 16 sets</span></span>
-<span><span class="co">#&gt;   param rows : 322</span></span>
-<span><span class="co">#&gt;   estimate   : ~646 variables, ~560 constraints (from gating maps)</span></span>
-<span><span class="co">#&gt;   top parameters by rows:</span></span>
-<span><span class="co">#&gt;     pTechAf            36</span></span>
-<span><span class="co">#&gt;     pTimesliceAgg      30</span></span>
-<span><span class="co">#&gt;     pTechEac           30</span></span>
-<span><span class="co">#&gt;     pTechInvcost       30</span></span>
-<span><span class="co">#&gt;     pTechCap           30</span></span>
-<span><span class="co">#&gt;     pDemand            24</span></span>
-<span><span class="co">#&gt;     pImportRowPrice    24</span></span>
-<span><span class="co">#&gt;     pTechCact2cout     24</span></span>
-<span><span class="co">#&gt;     pTimesliceWeight   18</span></span>
-<span><span class="co">#&gt;     pWacc              12</span></span>
-<span><span class="co">#&gt;     pSdr               12</span></span>
-<span><span class="co">#&gt;     pSupCost           12</span></span>
-<span><span class="co">#&gt;     pDiscountFactor    10</span></span>
-<span><span class="co">#&gt;     pPeriodLen         6</span></span>
-<span><span class="co">#&gt;     ordYear            6</span></span>
 <span></span>
 <span><span class="co"># any per-process input parameter shows which variants exist where, and</span></span>
 <span><span class="co"># `getData()` adds the provenance columns</span></span>
@@ -771,45 +733,6 @@ for the whole set:</p>
 <span>  discount <span class="op">=</span> <span class="fl">0.05</span></span>
 <span><span class="op">)</span></span>
 <span><span class="va">scen_w</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/interpolate_model.html">interpolate_model</a></span><span class="op">(</span><span class="va">mod_w</span>, name <span class="op">=</span> <span class="st">"art_weather"</span>, ondisk <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span>
-<span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> preparing the model: settings, regions, repositories<span style="color: #00BB00;">✔</span> preparing the model: settings, regions, repositories <span style="color: #555555;">(0.0s)</span></span></span>
-<span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> checking declarations<span style="color: #00BB00;">✔</span> checking declarations <span style="color: #555555;">(0.0s)</span></span></span>
-<span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> expanding vintage/cluster variants</span></span>
-<span><span class="co">#&gt; <span style="color: #00BB00;">✔</span> expanding vintage/cluster variants <span style="color: #555555;">(0.0s)</span></span></span>
-<span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> materializing commodity clusters<span style="color: #00BB00;">✔</span> materializing commodity clusters <span style="color: #555555;">(0.0s)</span></span></span>
-<span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> materializing weather clusters<span style="color: #00BB00;">✔</span> materializing weather clusters <span style="color: #555555;">(0.0s)</span></span></span>
-<span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> materializing weather transforms<span style="color: #00BB00;">✔</span> materializing weather transforms <span style="color: #555555;">(0.4s)</span></span></span>
-<span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> building maps: membership + closure<span style="color: #00BB00;">✔</span> building maps: membership + closure <span style="color: #555555;">(0.1s)</span></span></span>
-<span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> settings parameters (discount, period length, timeslice share)<span style="color: #00BB00;">✔</span> settings parameters (discount, period length, timeslice share) <span style="color: #555555;">(0.2s)</span></span></span>
-<span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> building maps: calendar + lifespan<span style="color: #00BB00;">✔</span> building maps: calendar + lifespan <span style="color: #555555;">(0.2s)</span></span></span>
-<span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> interpolating parameters over milestone years<span style="color: #00BB00;">✔</span> interpolating parameters over milestone years <span style="color: #555555;">(0.2s)</span></span></span>
-<span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> calendar-filter: restricting parameters to declared timeslices<span style="color: #00BB00;">✔</span> calendar-filter: restricting parameters to declared timeslices <span style="color: #555555;">(0.0s)</span></span></span>
-<span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> computing equivalent annual costs (EAC)<span style="color: #00BB00;">✔</span> computing equivalent annual costs (EAC) <span style="color: #555555;">(0.0s)</span></span></span>
-<span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> building maps: value<span style="color: #00BB00;">✔</span> building maps: value <span style="color: #555555;">(0.1s)</span></span></span>
-<span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> building maps: filter<span style="color: #00BB00;">✔</span> building maps: filter <span style="color: #555555;">(0.2s)</span></span></span>
-<span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> building maps: constraint<span style="color: #00BB00;">✔</span> building maps: constraint <span style="color: #555555;">(0.1s)</span></span></span>
-<span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> prune: dropping flagged default-valued rows<span style="color: #00BB00;">✔</span> prune: dropping flagged default-valued rows <span style="color: #555555;">(0.1s)</span></span></span>
-<span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> building maps: cost aggregation<span style="color: #00BB00;">✔</span> building maps: cost aggregation <span style="color: #555555;">(0.0s)</span></span></span>
-<span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> computing model-size summary<span style="color: #00BB00;">✔</span> computing model-size summary <span style="color: #555555;">(0.1s)</span></span></span>
-<span><span class="co">#&gt; model_size: art_weather</span></span>
-<span><span class="co">#&gt;   parameters : 203 value, 360 maps, 16 sets</span></span>
-<span><span class="co">#&gt;   param rows : 215</span></span>
-<span><span class="co">#&gt;   estimate   : ~356 variables, ~304 constraints (from gating maps)</span></span>
-<span><span class="co">#&gt;   top parameters by rows:</span></span>
-<span><span class="co">#&gt;     pTimesliceAgg      30</span></span>
-<span><span class="co">#&gt;     pWeather           24</span></span>
-<span><span class="co">#&gt;     pTimesliceWeight   18</span></span>
-<span><span class="co">#&gt;     pTechEac           18</span></span>
-<span><span class="co">#&gt;     pTechInvcost       18</span></span>
-<span><span class="co">#&gt;     pTechCap           18</span></span>
-<span><span class="co">#&gt;     pDemand            12</span></span>
-<span><span class="co">#&gt;     pImportRowPrice    12</span></span>
-<span><span class="co">#&gt;     pTechCact2cout     12</span></span>
-<span><span class="co">#&gt;     pPeriodLen         6</span></span>
-<span><span class="co">#&gt;     ordYear            6</span></span>
-<span><span class="co">#&gt;     pYearFraction      6</span></span>
-<span><span class="co">#&gt;     pWacc              6</span></span>
-<span><span class="co">#&gt;     pSdr               6</span></span>
-<span><span class="co">#&gt;     pSupCost           6</span></span>
 <span></span>
 <span><span class="va">pw</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/getData.html">getData</a></span><span class="op">(</span><span class="va">scen_w</span>, name <span class="op">=</span> <span class="st">"pWeather"</span>, merge <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/unique.html" class="external-link">unique</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/as.data.frame.html" class="external-link">as.data.frame</a></span><span class="op">(</span><span class="va">pw</span><span class="op">)</span><span class="op">$</span><span class="va">weather</span><span class="op">)</span></span>
@@ -917,8 +840,7 @@ the tiers belong on the commodity:</p>
 <span>  object <span class="op">=</span> <span class="va">mod_land</span>,</span>
 <span>  name <span class="op">=</span> <span class="st">"art_land"</span>,</span>
 <span>  ondisk <span class="op">=</span> <span class="cn">FALSE</span>,</span>
-<span>  overwrite <span class="op">=</span> <span class="cn">TRUE</span>,</span>
-<span>  verbose <span class="op">=</span> <span class="cn">FALSE</span></span>
+<span>  overwrite <span class="op">=</span> <span class="cn">TRUE</span></span>
 <span><span class="op">)</span></span>
 <span></span>
 <span><span class="co"># one declaration, three commodities -- and one supply object, three processes</span></span>
@@ -1032,45 +954,6 @@ everywhere else – a row with no cluster is shared by every tier:</p>
 <span>  discount <span class="op">=</span> <span class="fl">0.05</span></span>
 <span><span class="op">)</span></span>
 <span><span class="va">scen_coal</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/interpolate_model.html">interpolate_model</a></span><span class="op">(</span><span class="va">mod_coal</span>, name <span class="op">=</span> <span class="st">"art_coal"</span>, ondisk <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span>
-<span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> preparing the model: settings, regions, repositories<span style="color: #00BB00;">✔</span> preparing the model: settings, regions, repositories <span style="color: #555555;">(0.0s)</span></span></span>
-<span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> checking declarations<span style="color: #00BB00;">✔</span> checking declarations <span style="color: #555555;">(0.0s)</span></span></span>
-<span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> expanding vintage/cluster variants</span></span>
-<span><span class="co">#&gt; <span style="color: #00BB00;">✔</span> expanding vintage/cluster variants <span style="color: #555555;">(0.0s)</span></span></span>
-<span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> materializing commodity clusters<span style="color: #00BB00;">✔</span> materializing commodity clusters <span style="color: #555555;">(0.0s)</span></span></span>
-<span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> materializing weather clusters<span style="color: #00BB00;">✔</span> materializing weather clusters <span style="color: #555555;">(0.0s)</span></span></span>
-<span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> materializing weather transforms<span style="color: #00BB00;">✔</span> materializing weather transforms <span style="color: #555555;">(0.3s)</span></span></span>
-<span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> building maps: membership + closure<span style="color: #00BB00;">✔</span> building maps: membership + closure <span style="color: #555555;">(0.1s)</span></span></span>
-<span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> settings parameters (discount, period length, timeslice share)<span style="color: #00BB00;">✔</span> settings parameters (discount, period length, timeslice share) <span style="color: #555555;">(0.1s)</span></span></span>
-<span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> building maps: calendar + lifespan<span style="color: #00BB00;">✔</span> building maps: calendar + lifespan <span style="color: #555555;">(0.3s)</span></span></span>
-<span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> interpolating parameters over milestone years<span style="color: #00BB00;">✔</span> interpolating parameters over milestone years <span style="color: #555555;">(0.2s)</span></span></span>
-<span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> calendar-filter: restricting parameters to declared timeslices<span style="color: #00BB00;">✔</span> calendar-filter: restricting parameters to declared timeslices <span style="color: #555555;">(0.0s)</span></span></span>
-<span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> computing equivalent annual costs (EAC)<span style="color: #00BB00;">✔</span> computing equivalent annual costs (EAC) <span style="color: #555555;">(0.0s)</span></span></span>
-<span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> building maps: value<span style="color: #00BB00;">✔</span> building maps: value <span style="color: #555555;">(0.0s)</span></span></span>
-<span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> building maps: filter<span style="color: #00BB00;">✔</span> building maps: filter <span style="color: #555555;">(0.2s)</span></span></span>
-<span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> building maps: constraint<span style="color: #00BB00;">✔</span> building maps: constraint <span style="color: #555555;">(0.1s)</span></span></span>
-<span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> prune: dropping flagged default-valued rows<span style="color: #00BB00;">✔</span> prune: dropping flagged default-valued rows <span style="color: #555555;">(0.1s)</span></span></span>
-<span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> building maps: cost aggregation<span style="color: #00BB00;">✔</span> building maps: cost aggregation <span style="color: #555555;">(0.1s)</span></span></span>
-<span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> computing model-size summary<span style="color: #00BB00;">✔</span> computing model-size summary <span style="color: #555555;">(0.1s)</span></span></span>
-<span><span class="co">#&gt; model_size: art_coal</span></span>
-<span><span class="co">#&gt;   parameters : 203 value, 360 maps, 16 sets</span></span>
-<span><span class="co">#&gt;   param rows : 203</span></span>
-<span><span class="co">#&gt;   estimate   : ~382 variables, ~371 constraints (from gating maps)</span></span>
-<span><span class="co">#&gt;   top parameters by rows:</span></span>
-<span><span class="co">#&gt;     pTimesliceAgg      30</span></span>
-<span><span class="co">#&gt;     pTechCact2cout     24</span></span>
-<span><span class="co">#&gt;     pTimesliceWeight   18</span></span>
-<span><span class="co">#&gt;     pSupCost           12</span></span>
-<span><span class="co">#&gt;     pSupAva            12</span></span>
-<span><span class="co">#&gt;     pDemand            12</span></span>
-<span><span class="co">#&gt;     pImportRowPrice    12</span></span>
-<span><span class="co">#&gt;     pTechEac           12</span></span>
-<span><span class="co">#&gt;     pTechInvcost       12</span></span>
-<span><span class="co">#&gt;     pTechCap           12</span></span>
-<span><span class="co">#&gt;     pPeriodLen         6</span></span>
-<span><span class="co">#&gt;     ordYear            6</span></span>
-<span><span class="co">#&gt;     pYearFraction      6</span></span>
-<span><span class="co">#&gt;     pWacc              6</span></span>
-<span><span class="co">#&gt;     pSdr               6</span></span>
 <span></span>
 <span><span class="va">ef</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/getData.html">getData</a></span><span class="op">(</span><span class="va">scen_coal</span>, name <span class="op">=</span> <span class="st">"pEmissionFactor"</span>, merge <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span>
 <span><span class="va">ef</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/as.data.frame.html" class="external-link">as.data.frame</a></span><span class="op">(</span><span class="va">ef</span><span class="op">)</span></span>
@@ -1110,7 +993,7 @@ best land in a country can sit in either regime.</p>
 <p>So: a two-level geoscale, land declared at the fine level, wind
 declared at the coarse one.</p>
 <div class="sourceCode" id="cb32"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">gs_two</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://optimal2050.github.io/geoscales/r/reference/geoscale_from_leaftable.html" class="external-link">geoscale_from_leaftable</a></span><span class="op">(</span></span>
+<code class="sourceCode R"><span><span class="va">gs_two</span> <span class="op">&lt;-</span> <span class="fu">geoscale_from_leaftable</span><span class="op">(</span></span>
 <span>  <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span></span>
 <span>    country <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"CO"</span>, <span class="st">"CO"</span><span class="op">)</span>,</span>
 <span>    region <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"R1"</span>, <span class="st">"R2"</span><span class="op">)</span></span>
@@ -1258,8 +1141,7 @@ grades – two of the three grades share one regime here.</p>
 <span>  object <span class="op">=</span> <span class="va">mod_site</span>,</span>
 <span>  name <span class="op">=</span> <span class="st">"art_sites"</span>,</span>
 <span>  ondisk <span class="op">=</span> <span class="cn">FALSE</span>,</span>
-<span>  overwrite <span class="op">=</span> <span class="cn">TRUE</span>,</span>
-<span>  verbose <span class="op">=</span> <span class="cn">FALSE</span></span>
+<span>  overwrite <span class="op">=</span> <span class="cn">TRUE</span></span>
 <span><span class="op">)</span></span>
 <span><span class="fu"><a href="../reference/getVariants.html">getVariants</a></span><span class="op">(</span><span class="va">scen_site</span><span class="op">)</span></span>
 <span><span class="co">#&gt;                name      class         base vintage cluster</span></span>

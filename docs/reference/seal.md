@@ -30,8 +30,9 @@ Scans the four stores for entries queued by `mark_delete()` and removes
 those at or below `max_importance`. **Dry-run by default**: it only
 lists what would go. Sealed entries are never deleted, even when marked
 (reported as `skipped_sealed`), and neither are entries that something
-still references (`skipped_referenced`). After a real deletion the
-registry is refreshed.
+still references (`skipped_referenced`) or scenarios with a run still
+being written (`skipped_running`). After a real deletion the registry is
+refreshed.
 
 ## Usage
 

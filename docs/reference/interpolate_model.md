@@ -413,7 +413,7 @@ mod <- setGeoscale(mod, topia_elc$geoscale)
 scen <- interpolate_model(mod, name = "BASE")
 #> 
 #> ── interpolate_model: BASE ─────────────────────────────────────────────────────
-#> storage: in-memory [auto: estimated 0.2 GB, 36.5 GB allowed]
+#> storage: in-memory [auto: estimated 0.2 GB, 35.9 GB allowed]
 #> sparse: TRUE
 #> prune: TRUE
 #> fold: none
@@ -432,6 +432,9 @@ scen <- interpolate_model(mod, name = "BASE")
 #> ℹ expanding vintage/cluster variants
 #> Expanded 8 process objects into 33 variants (vintage/cluster).
 #> ✔ expanding vintage/cluster variants (0.1s)
+#> ℹ deriving storage part stock from fixed ratios
+#>     4 part stock value(s) derived from fixed ratios in 1 storage object(s): STG_ELC_VIN2025
+#> ✔ deriving storage part stock from fixed ratios (0.0s)
 #> ℹ materializing commodity clusters
 #> ✔ materializing commodity clusters (0.0s)
 #> ℹ materializing weather clusters
@@ -440,23 +443,23 @@ scen <- interpolate_model(mod, name = "BASE")
 #> ✔ materializing weather transforms (0.4s)
 #>   Processes with no input commodity (output is bounded, not fuelled): EGEO, ESOL_VIN2015_CLFL, ESOL_VIN2015_CLTH, ..., EWIN_VIN2045_CLMD (16 total)
 #> ℹ building maps: membership + closure
-#> ✔ building maps: membership + closure (0.3s)
+#> ✔ building maps: membership + closure (0.4s)
 #> ℹ settings parameters (discount, period length, timeslice share)
 #> ✔ settings parameters (discount, period length, timeslice share) (0.2s)
 #> ℹ building maps: calendar + lifespan
 #> ✔ building maps: calendar + lifespan (0.3s)
 #> ℹ ob2mi: interpolating 84 model objects
-#> ✔ ob2mi: interpolating 84 model objects (1.2s)
+#> ✔ ob2mi: interpolating 84 model objects (1.3s)
 #> ℹ interpolating parameters over milestone years
 #> ✔ interpolating parameters over milestone years (3.5s)
 #> ℹ calendar-filter: restricting parameters to declared timeslices
 #> ✔ calendar-filter: restricting parameters to declared timeslices (0.1s)
 #> ℹ computing equivalent annual costs (EAC)
-#> ✔ computing equivalent annual costs (EAC) (0.1s)
+#> ✔ computing equivalent annual costs (EAC) (0.2s)
 #> ℹ building maps: value
-#> ✔ building maps: value (0.2s)
+#> ✔ building maps: value (0.3s)
 #> ℹ building maps: filter
-#> ✔ building maps: filter (1.2s)
+#> ✔ building maps: filter (1.3s)
 #> ℹ building maps: constraint
 #> ✔ building maps: constraint (0.4s)
 #> ℹ base-year pin: 45 object(s) in 2025
@@ -473,7 +476,7 @@ scen <- interpolate_model(mod, name = "BASE")
 #> dimensions: 18 regions, 13 commodities, 65 processes, 4 years, 101 timeslices
 #> model_size: BASE
 #>   parameters : 203 value, 366 maps, 16 sets
-#>   param rows : 131,653
+#>   param rows : 131,667
 #>   estimate   : ~262,404 variables, ~284,885 constraints (from gating maps)
 #>   top parameters by rows:
 #>     pTechCinp2use      23,424
@@ -493,7 +496,7 @@ scen <- interpolate_model(mod, name = "BASE")
 #>     pTechFixom         708
 #> 
 #> Map rules: mWeatherTimeslice, mExpTimeslice, mImpTimeslice, mTechTimeslice, mSupTimeslice, mTradeTimeslice, mCommTimeslice, mvTechAct, mvTechOut, meqTechAfLo, meqTechAfUp, meqTechAfFx, meqTechActSng kept as rules, tables dropped
-#> Scenario 'BASE' interpolated  (in memory, 11.4s)
+#> Scenario 'BASE' interpolated  (in memory, 12.1s)
 scen
 #> Name:  BASE 
 #> Model:
@@ -504,7 +507,7 @@ scen
 model_size(interpolate_model(mod, name = "FOLDED", fold = TRUE))
 #> 
 #> ── interpolate_model: FOLDED ───────────────────────────────────────────────────
-#> storage: in-memory [auto: estimated 0.2 GB, 36.4 GB allowed]
+#> storage: in-memory [auto: estimated 0.2 GB, 35.8 GB allowed]
 #> sparse: TRUE
 #> prune: TRUE
 #> fold: region, timeslice, year
@@ -522,32 +525,35 @@ model_size(interpolate_model(mod, name = "FOLDED", fold = TRUE))
 #> ✔ checking declarations (0.2s)
 #> ℹ expanding vintage/cluster variants
 #> Expanded 8 process objects into 33 variants (vintage/cluster).
-#> ✔ expanding vintage/cluster variants (0.2s)
+#> ✔ expanding vintage/cluster variants (0.1s)
+#> ℹ deriving storage part stock from fixed ratios
+#>     4 part stock value(s) derived from fixed ratios in 1 storage object(s): STG_ELC_VIN2025
+#> ✔ deriving storage part stock from fixed ratios (0.0s)
 #> ℹ materializing commodity clusters
 #> ✔ materializing commodity clusters (0.0s)
 #> ℹ materializing weather clusters
 #> ✔ materializing weather clusters (0.1s)
 #> ℹ materializing weather transforms
-#> ✔ materializing weather transforms (0.7s)
+#> ✔ materializing weather transforms (0.4s)
 #>   Processes with no input commodity (output is bounded, not fuelled): EGEO, ESOL_VIN2015_CLFL, ESOL_VIN2015_CLTH, ..., EWIN_VIN2045_CLMD (16 total)
 #> ℹ building maps: membership + closure
 #> ✔ building maps: membership + closure (0.4s)
 #> ℹ settings parameters (discount, period length, timeslice share)
-#> ✔ settings parameters (discount, period length, timeslice share) (0.1s)
+#> ✔ settings parameters (discount, period length, timeslice share) (0.2s)
 #> ℹ building maps: calendar + lifespan
-#> ✔ building maps: calendar + lifespan (0.4s)
+#> ✔ building maps: calendar + lifespan (0.3s)
 #> ℹ ob2mi: interpolating 84 model objects
-#> ✔ ob2mi: interpolating 84 model objects (1.2s)
+#> ✔ ob2mi: interpolating 84 model objects (1.3s)
 #> ℹ interpolating parameters over milestone years
-#> ✔ interpolating parameters over milestone years (3.5s)
+#> ✔ interpolating parameters over milestone years (3.9s)
 #> ℹ calendar-filter: restricting parameters to declared timeslices
 #> ✔ calendar-filter: restricting parameters to declared timeslices (0.1s)
 #> ℹ computing equivalent annual costs (EAC)
 #> ✔ computing equivalent annual costs (EAC) (0.2s)
 #> ℹ building maps: value
-#> ✔ building maps: value (0.2s)
+#> ✔ building maps: value (0.3s)
 #> ℹ building maps: filter
-#> ✔ building maps: filter (1.2s)
+#> ✔ building maps: filter (1.4s)
 #> ℹ building maps: constraint
 #> ✔ building maps: constraint (0.5s)
 #> ℹ base-year pin: 45 object(s) in 2025
@@ -555,18 +561,18 @@ model_size(interpolate_model(mod, name = "FOLDED", fold = TRUE))
 #> ℹ prune: dropping flagged default-valued rows
 #> ✔ prune: dropping flagged default-valued rows (0.0s)
 #> ℹ fold: folding region, timeslice, year
-#> ✔ fold: folding region, timeslice, year (1.3s)
+#> ✔ fold: folding region, timeslice, year (1.5s)
 #> ℹ building maps: cost aggregation
 #> ✔ building maps: cost aggregation (0.1s)
 #> ℹ validating parameters
-#> ✔ validating parameters (0.4s)
+#> ✔ validating parameters (0.3s)
 #> ℹ computing model-size summary
 #> ✔ computing model-size summary (0.1s)
 #> ────────────────────────────────────────────────────────────────────────────────
 #> dimensions: 18 regions, 13 commodities, 65 processes, 4 years, 101 timeslices
 #> model_size: FOLDED
 #>   parameters : 203 value, 366 maps, 16 sets
-#>   param rows : 6,904  (fold step: 23,525 -> 6,904, saved 16,621 = 71%)
+#>   param rows : 6,918  (fold step: 23,539 -> 6,918, saved 16,621 = 71%)
 #>   folded dims: region=25  timeslice=15  year=17
 #>   estimate   : ~262,404 variables, ~284,885 constraints (from gating maps)
 #>   top parameters by rows:
@@ -587,10 +593,10 @@ model_size(interpolate_model(mod, name = "FOLDED", fold = TRUE))
 #>     pTradeIrVarom      33
 #> 
 #> Map rules: mWeatherTimeslice, mExpTimeslice, mImpTimeslice, mTechTimeslice, mSupTimeslice, mTradeTimeslice, mCommTimeslice, mvTechAct, mvTechOut, meqTechAfLo, meqTechAfUp, meqTechAfFx, meqTechActSng kept as rules, tables dropped
-#> Scenario 'FOLDED' interpolated  (in memory, 12.7s)
+#> Scenario 'FOLDED' interpolated  (in memory, 13.3s)
 #> model_size: FOLDED
 #>   parameters : 203 value, 366 maps, 16 sets
-#>   param rows : 6,904  (fold step: 23,525 -> 6,904, saved 16,621 = 71%)
+#>   param rows : 6,918  (fold step: 23,539 -> 6,918, saved 16,621 = 71%)
 #>   folded dims: region=25  timeslice=15  year=17
 #>   estimate   : ~262,404 variables, ~284,885 constraints (from gating maps)
 #>   top parameters by rows:

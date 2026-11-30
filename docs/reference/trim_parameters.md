@@ -56,7 +56,7 @@ mod <- setGeoscale(mod, topia_elc$geoscale)
 scen <- interpolate_model(mod, name = "EX")
 #> 
 #> ── interpolate_model: EX ───────────────────────────────────────────────────────
-#> storage: in-memory [auto: estimated 0.2 GB, 36.4 GB allowed]
+#> storage: in-memory [auto: estimated 0.2 GB, 36.3 GB allowed]
 #> sparse: TRUE
 #> prune: TRUE
 #> fold: none
@@ -75,6 +75,9 @@ scen <- interpolate_model(mod, name = "EX")
 #> ℹ expanding vintage/cluster variants
 #> Expanded 8 process objects into 33 variants (vintage/cluster).
 #> ✔ expanding vintage/cluster variants (0.2s)
+#> ℹ deriving storage part stock from fixed ratios
+#>     4 part stock value(s) derived from fixed ratios in 1 storage object(s): STG_ELC_VIN2025
+#> ✔ deriving storage part stock from fixed ratios (0.0s)
 #> ℹ materializing commodity clusters
 #> ✔ materializing commodity clusters (0.1s)
 #> ℹ materializing weather clusters
@@ -89,15 +92,15 @@ scen <- interpolate_model(mod, name = "EX")
 #> ℹ building maps: calendar + lifespan
 #> ✔ building maps: calendar + lifespan (0.4s)
 #> ℹ ob2mi: interpolating 84 model objects
-#> ✔ ob2mi: interpolating 84 model objects (1.4s)
+#> ✔ ob2mi: interpolating 84 model objects (1.3s)
 #> ℹ interpolating parameters over milestone years
-#> ✔ interpolating parameters over milestone years (3.7s)
+#> ✔ interpolating parameters over milestone years (3.6s)
 #> ℹ calendar-filter: restricting parameters to declared timeslices
 #> ✔ calendar-filter: restricting parameters to declared timeslices (0.1s)
 #> ℹ computing equivalent annual costs (EAC)
-#> ✔ computing equivalent annual costs (EAC) (0.2s)
+#> ✔ computing equivalent annual costs (EAC) (0.4s)
 #> ℹ building maps: value
-#> ✔ building maps: value (0.2s)
+#> ✔ building maps: value (0.3s)
 #> ℹ building maps: filter
 #> ✔ building maps: filter (1.3s)
 #> ℹ building maps: constraint
@@ -105,7 +108,7 @@ scen <- interpolate_model(mod, name = "EX")
 #> ℹ base-year pin: 45 object(s) in 2025
 #> ✔ base-year pin: 45 object(s) in 2025 (0.1s)
 #> ℹ prune: dropping flagged default-valued rows
-#> ✔ prune: dropping flagged default-valued rows (0.4s)
+#> ✔ prune: dropping flagged default-valued rows (0.3s)
 #> ℹ building maps: cost aggregation
 #> ✔ building maps: cost aggregation (0.1s)
 #> ℹ validating parameters
@@ -116,7 +119,7 @@ scen <- interpolate_model(mod, name = "EX")
 #> dimensions: 18 regions, 13 commodities, 65 processes, 4 years, 101 timeslices
 #> model_size: EX
 #>   parameters : 203 value, 366 maps, 16 sets
-#>   param rows : 131,653
+#>   param rows : 131,667
 #>   estimate   : ~262,404 variables, ~284,885 constraints (from gating maps)
 #>   top parameters by rows:
 #>     pTechCinp2use      23,424
@@ -143,7 +146,7 @@ scen <- interpolate_model(mod, name = "EX")
 model_size(scen)
 #> model_size: EX
 #>   parameters : 203 value, 366 maps, 16 sets
-#>   param rows : 131,653
+#>   param rows : 131,667
 #>   estimate   : ~262,404 variables, ~284,885 constraints (from gating maps)
 #>   top parameters by rows:
 #>     pTechCinp2use      23,424
@@ -164,7 +167,7 @@ model_size(scen)
 model_size(trim_parameters(scen))
 #> model_size: EX
 #>   parameters : 203 value, 366 maps, 16 sets
-#>   param rows : 130,796
+#>   param rows : 130,810
 #>   estimate   : ~262,404 variables, ~284,885 constraints (from gating maps)
 #>   top parameters by rows:
 #>     pTechCinp2use      23,424

@@ -413,6 +413,7 @@ reference:
   - seal_model
   - get_status
   - clear_run
+  - close_project
   - list_versions
   - list_dependents
   - check_scenario_models

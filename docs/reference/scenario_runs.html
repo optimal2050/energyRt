@@ -203,7 +203,7 @@ directory, invisibly.</p>
 <span class="r-in"><span><span class="va">scen</span> <span class="op">&lt;-</span> <span class="fu"><a href="interpolate_model.html">interpolate_model</a></span><span class="op">(</span><span class="va">mod</span>, name <span class="op">=</span> <span class="st">"EX"</span><span class="op">)</span></span></span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BBBB;">──</span> <span style="font-weight: bold;">interpolate_model: EX</span> <span style="color: #00BBBB;">───────────────────────────────────────────────────────</span></span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> storage: in-memory [auto: estimated 0.2 GB, 36.3 GB allowed]</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> storage: in-memory [auto: estimated 0.2 GB, 36.5 GB allowed]</span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> sparse: TRUE</span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> prune: TRUE</span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> fold: none</span>
@@ -222,6 +222,9 @@ directory, invisibly.</p>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BBBB;">ℹ</span> expanding vintage/cluster variants</span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> Expanded 8 process objects into 33 variants (vintage/cluster).</span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">✔</span> expanding vintage/cluster variants <span style="color: #555555;">(0.2s)</span></span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BBBB;">ℹ</span> deriving storage part stock from fixed ratios</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span>     4 part stock value(s) derived from fixed ratios in 1 storage object(s): STG_ELC_VIN2025</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">✔</span> deriving storage part stock from fixed ratios <span style="color: #555555;">(0.0s)</span></span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BBBB;">ℹ</span> materializing commodity clusters</span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">✔</span> materializing commodity clusters <span style="color: #555555;">(0.0s)</span></span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BBBB;">ℹ</span> materializing weather clusters</span>
@@ -242,13 +245,13 @@ directory, invisibly.</p>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BBBB;">ℹ</span> calendar-filter: restricting parameters to declared timeslices</span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">✔</span> calendar-filter: restricting parameters to declared timeslices <span style="color: #555555;">(0.1s)</span></span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BBBB;">ℹ</span> computing equivalent annual costs (EAC)</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">✔</span> computing equivalent annual costs (EAC) <span style="color: #555555;">(0.1s)</span></span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">✔</span> computing equivalent annual costs (EAC) <span style="color: #555555;">(0.2s)</span></span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BBBB;">ℹ</span> building maps: value</span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">✔</span> building maps: value <span style="color: #555555;">(0.3s)</span></span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BBBB;">ℹ</span> building maps: filter</span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">✔</span> building maps: filter <span style="color: #555555;">(1.2s)</span></span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BBBB;">ℹ</span> building maps: constraint</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">✔</span> building maps: constraint <span style="color: #555555;">(0.4s)</span></span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">✔</span> building maps: constraint <span style="color: #555555;">(0.5s)</span></span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BBBB;">ℹ</span> base-year pin: 45 object(s) in 2025</span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">✔</span> base-year pin: 45 object(s) in 2025 <span style="color: #555555;">(0.1s)</span></span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BBBB;">ℹ</span> prune: dropping flagged default-valued rows</span>
@@ -258,12 +261,12 @@ directory, invisibly.</p>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BBBB;">ℹ</span> validating parameters</span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">✔</span> validating parameters <span style="color: #555555;">(0.4s)</span></span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BBBB;">ℹ</span> computing model-size summary</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">✔</span> computing model-size summary <span style="color: #555555;">(0.3s)</span></span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00;">✔</span> computing model-size summary <span style="color: #555555;">(0.2s)</span></span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> ────────────────────────────────────────────────────────────────────────────────</span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="font-weight: bold;">dimensions</span>: 18 regions, 13 commodities, 65 processes, 4 years, 101 timeslices</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> model_size: EX</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   parameters : 203 value, 366 maps, 16 sets</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   param rows : 131,653</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   param rows : 131,667</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   estimate   : ~262,404 variables, ~284,885 constraints (from gating maps)</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   top parameters by rows:</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>     pTechCinp2use      23,424</span>

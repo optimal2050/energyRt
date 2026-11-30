@@ -103,7 +103,10 @@
 </ul></div>
 <div class="section level3">
 <h3 id="new-features-0-90-0">New features<a class="anchor" aria-label="anchor" href="#new-features-0-90-0"></a></h3>
-<ul><li><p><code>ondisk = "auto"</code> follows the build: a scenario started in memory continues on disk when the build outgrows the <code>ondisk_ram</code> allowance, and one left in memory moves to disk at a later write or read once it has outgrown it.</p></li>
+<ul><li><p><code><a href="../reference/project.html">delete_project()</a></code> removes a project folder. It refuses a folder that holds no project, a project another session has open or with a run still being written, and one with sealed entries; <code>force = TRUE</code> overrides the last two.</p></li>
+<li><p><code><a href="../reference/accessors.html">open_project()</a></code> and <code><a href="../reference/accessors.html">create_project()</a></code> record the session in the project folder (<code>.sessions/</code>); <code><a href="../reference/project.html">close_project()</a></code> removes the record and returns the store paths to their defaults. <code><a href="../reference/project.html">list_project_users()</a></code> lists the sessions that have a project open and the runs still being written.</p></li>
+<li><p><code>interpolate_model(overwrite = TRUE)</code> and <code>save_scenario(clean_start = TRUE)</code> stop when a run of the scenario is still being written by another process; <code><a href="../reference/seal.html">delete_marked()</a></code> and <code><a href="../reference/drop_solver_outputs.html">drop_solver_outputs()</a></code> skip such scenarios and runs (<code>skipped_running</code>).</p></li>
+<li><p><code>ondisk = "auto"</code> follows the build: a scenario started in memory continues on disk when the build outgrows the <code>ondisk_ram</code> allowance, and one left in memory moves to disk at a later write or read once it has outgrown it.</p></li>
 <li><p>A scenario built on a <code>base</code> keeps the base’s storage parts: a charger or discharger declared only by an efficiency or an <code>af</code> was dropped from the base’s own storages.</p></li>
 <li><p>TOPIA’s two stores declare <code>inp2out = 1</code>: the charger is rated as the discharger, where charging power was unbounded.</p></li>
 <li><p>Notes printed during a stage start on their own line, indented under it, and lines wider than the console wrap with a hanging indent.</p></li>
@@ -482,6 +485,10 @@
 <div class="section level3">
 <h3 id="bug-fixes-0-90-0">Bug fixes<a class="anchor" aria-label="anchor" href="#bug-fixes-0-90-0"></a></h3>
 <ul><li><p><code><a href="../reference/draw.html">draw()</a></code> draws technologies with an output group again.</p></li>
+<li><p>The process window chart draws one bar per vintage. It showed only the earliest cohort, which for a vintaged process is the stock vintage that cannot be built, so every investable vintage was hidden and the chart read as having no investment window.</p></li>
+<li><p>The model report calls the window chart’s processes “sampled” only when some were left out.</p></li>
+<li><p>Rows appended to a parameter that is already on disk reach its store. <code>.dat2par()</code> wrote them to <code>@data</code>, which <code>get_data_slot()</code> reads only when the store comes back empty, so a coarse region’s investment rate was lost and the EAC then refused the cost that needed it.</p></li>
+<li><p>A storage part whose stock a fixed ratio (<code>inp2out.fx</code>, <code>duration.fx</code>, <code>inp2stg.fx</code>) determines has it derived at interpolation; an undeclared part read as a hard zero and pinned the declared part to zero. Declared values that disagree are refused.</p></li>
 <li><p>A set column read from a scenario’s on-disk store is character, as it is in memory. The dictionary encoding leaked past the file boundary through <code>get_data_slot()</code>, so the same table differed between the two storage modes by class alone.</p></li>
 <li><p><code>getData(timeframe = )</code> on a single milestone year that has a calendar of its own rolls up with that year’s weights; it took the model calendar’s and understated the total by the year’s fraction.</p></li>
 <li><p>The scenario report’s dispatch day is taken from the timeslices of the year it draws; it came back empty when the last milestone’s calendar lacked the first day of the model calendar.</p></li>

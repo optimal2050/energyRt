@@ -37,6 +37,37 @@
       <ul class="navbar-nav me-auto">
 <li class="nav-item"><a class="nav-link" href="../articles/energyRt.html">Get started</a></li>
 <li class="nav-item"><a class="nav-link" href="../articles/install.html">Installation</a></li>
+<li class="nav-item"><a class="nav-link" href="../reference/index.html">Reference</a></li>
+<li class="nav-item dropdown">
+  <button class="nav-link dropdown-toggle" type="button" id="dropdown-cheat-sheets" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Cheat sheets</button>
+  <ul class="dropdown-menu" aria-labelledby="dropdown-cheat-sheets">
+<li><h6 class="dropdown-header" data-toc-skip>Building blocks</h6></li>
+    <li><a class="dropdown-item" href="../articles/cheatsheet-bricks.html">Model bricks</a></li>
+    <li><a class="dropdown-item" href="../articles/cheatsheet-technology.html">Technology</a></li>
+    <li><a class="dropdown-item" href="../articles/cheatsheet-storage.html">Storage</a></li>
+    <li><a class="dropdown-item" href="../articles/cheatsheet-supply-demand.html">Supply &amp; demand</a></li>
+    <li><a class="dropdown-item" href="../articles/cheatsheet-trade.html">Trade</a></li>
+    <li><a class="dropdown-item" href="../articles/cheatsheet-variants.html">Clusters &amp; vintages</a></li>
+    <li><hr class="dropdown-divider"></li>
+    <li><h6 class="dropdown-header" data-toc-skip>Model structure</h6></li>
+    <li><a class="dropdown-item" href="../articles/cheatsheet-time.html">Time resolution</a></li>
+    <li><a class="dropdown-item" href="../articles/cheatsheet-space.html">Spatial resolution</a></li>
+    <li><a class="dropdown-item" href="../articles/cheatsheet-constraints.html">Custom constraints</a></li>
+    <li><a class="dropdown-item" href="../articles/cheatsheet-parameters.html">Parameters</a></li>
+    <li><a class="dropdown-item" href="../articles/cheatsheet-variables.html">Variables</a></li>
+    <li><hr class="dropdown-divider"></li>
+    <li><h6 class="dropdown-header" data-toc-skip>Running models</h6></li>
+    <li><a class="dropdown-item" href="../articles/cheatsheet-workflow.html">Workflow &amp; scenarios</a></li>
+    <li><a class="dropdown-item" href="../articles/cheatsheet-diagnostics.html">Diagnostics</a></li>
+    <li><a class="dropdown-item" href="../articles/cheatsheet-solvers.html">Backends &amp; solvers</a></li>
+    <li><hr class="dropdown-divider"></li>
+    <li><h6 class="dropdown-header" data-toc-skip>Results</h6></li>
+    <li><a class="dropdown-item" href="../articles/cheatsheet-results.html">Reading results</a></li>
+    <li><a class="dropdown-item" href="../articles/cheatsheet-visualization.html">Visualization</a></li>
+    <li><a class="dropdown-item" href="../articles/cheatsheet-levcost.html">Levelized cost</a></li>
+    <li><a class="dropdown-item" href="../articles/cheatsheet-reports.html">Reports</a></li>
+  </ul>
+</li>
 <li class="active nav-item dropdown">
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-articles" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Articles</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-articles">
@@ -61,7 +92,6 @@
     <li><a class="dropdown-item" href="../articles/topia-use.html">TOPIA II: running scenarios</a></li>
   </ul>
 </li>
-<li class="nav-item"><a class="nav-link" href="../reference/index.html">Reference</a></li>
 <li class="nav-item dropdown">
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-news" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">News</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-news">
@@ -160,7 +190,7 @@ this chapter stops.</p>
 opens the same folder with <code><a href="../reference/accessors.html">open_project()</a></code>.</p>
 <div class="sourceCode" id="cb2"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">proj</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/file.path.html" class="external-link">file.path</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/tempfile.html" class="external-link">tempdir</a></span><span class="op">(</span><span class="op">)</span>, <span class="st">"sm-demo"</span><span class="op">)</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/base/unlink.html" class="external-link">unlink</a></span><span class="op">(</span><span class="va">proj</span>, recursive <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span>
+<span><span class="fu"><a href="../reference/project.html">delete_project</a></span><span class="op">(</span><span class="va">proj</span>, force <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span>   <span class="co"># a leftover of an earlier run, sealed or not</span></span>
 <span><span class="fu"><a href="../reference/accessors.html">create_project</a></span><span class="op">(</span><span class="va">proj</span><span class="op">)</span></span></code></pre></div>
 <p>A small model to work with — one region, one technology, three
 years:</p>
@@ -346,46 +376,8 @@ run explicitly; without it, the label defaults to the solver directory
 name (e.g. <code>"glpk"</code>):</p>
 <div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">scen</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/interpolate_model.html">interpolate_model</a></span><span class="op">(</span><span class="va">mod</span>, name <span class="op">=</span> <span class="st">"BASE"</span><span class="op">)</span></span>
-<span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> preparing the model: settings, regions, repositories<span style="color: #00BB00;">✔</span> preparing the model: settings, regions, repositories <span style="color: #555555;">(0.0s)</span></span></span>
-<span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> checking declarations<span style="color: #00BB00;">✔</span> checking declarations <span style="color: #555555;">(0.0s)</span></span></span>
-<span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> expanding vintage/cluster variants<span style="color: #00BB00;">✔</span> expanding vintage/cluster variants <span style="color: #555555;">(0.0s)</span></span></span>
-<span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> materializing commodity clusters<span style="color: #00BB00;">✔</span> materializing commodity clusters <span style="color: #555555;">(0.0s)</span></span></span>
-<span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> materializing weather clusters<span style="color: #00BB00;">✔</span> materializing weather clusters <span style="color: #555555;">(0.0s)</span></span></span>
-<span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> materializing weather transforms<span style="color: #00BB00;">✔</span> materializing weather transforms <span style="color: #555555;">(0.2s)</span></span></span>
-<span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> building maps: membership + closure<span style="color: #00BB00;">✔</span> building maps: membership + closure <span style="color: #555555;">(0.1s)</span></span></span>
-<span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> settings parameters (discount, period length, timeslice share)<span style="color: #00BB00;">✔</span> settings parameters (discount, period length, timeslice share) <span style="color: #555555;">(0.1s)</span></span></span>
-<span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> building maps: calendar + lifespan<span style="color: #00BB00;">✔</span> building maps: calendar + lifespan <span style="color: #555555;">(0.1s)</span></span></span>
-<span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> interpolating parameters over milestone years<span style="color: #00BB00;">✔</span> interpolating parameters over milestone years <span style="color: #555555;">(0.1s)</span></span></span>
-<span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> calendar-filter: restricting parameters to declared timeslices<span style="color: #00BB00;">✔</span> calendar-filter: restricting parameters to declared timeslices <span style="color: #555555;">(0.0s)</span></span></span>
-<span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> computing equivalent annual costs (EAC)<span style="color: #00BB00;">✔</span> computing equivalent annual costs (EAC) <span style="color: #555555;">(0.0s)</span></span></span>
-<span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> building maps: value<span style="color: #00BB00;">✔</span> building maps: value <span style="color: #555555;">(0.0s)</span></span></span>
-<span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> building maps: filter<span style="color: #00BB00;">✔</span> building maps: filter <span style="color: #555555;">(0.1s)</span></span></span>
-<span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> building maps: constraint<span style="color: #00BB00;">✔</span> building maps: constraint <span style="color: #555555;">(0.0s)</span></span></span>
-<span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> prune: dropping flagged default-valued rows<span style="color: #00BB00;">✔</span> prune: dropping flagged default-valued rows <span style="color: #555555;">(0.0s)</span></span></span>
-<span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> building maps: cost aggregation<span style="color: #00BB00;">✔</span> building maps: cost aggregation <span style="color: #555555;">(0.0s)</span></span></span>
-<span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> computing model-size summary<span style="color: #00BB00;">✔</span> computing model-size summary <span style="color: #555555;">(0.1s)</span></span></span>
-<span><span class="co">#&gt; model_size: BASE</span></span>
-<span><span class="co">#&gt;   parameters : 203 value, 360 maps, 16 sets</span></span>
-<span><span class="co">#&gt;   param rows : 95</span></span>
-<span><span class="co">#&gt;   estimate   : ~140 variables, ~128 constraints (from gating maps)</span></span>
-<span><span class="co">#&gt;   top parameters by rows:</span></span>
-<span><span class="co">#&gt;     pTimesliceAgg      27</span></span>
-<span><span class="co">#&gt;     pTimesliceWeight   15</span></span>
-<span><span class="co">#&gt;     pSupCost           12</span></span>
-<span><span class="co">#&gt;     pDemand            12</span></span>
-<span><span class="co">#&gt;     pTimesliceShare    5</span></span>
-<span><span class="co">#&gt;     pPeriodLen         3</span></span>
-<span><span class="co">#&gt;     ordYear            3</span></span>
-<span><span class="co">#&gt;     pYearFraction      3</span></span>
-<span><span class="co">#&gt;     pWacc              3</span></span>
-<span><span class="co">#&gt;     pSdr               3</span></span>
-<span><span class="co">#&gt;     pTechFixom         3</span></span>
-<span><span class="co">#&gt;     pTechStock         3</span></span>
-<span><span class="co">#&gt;     cardYear           1</span></span>
-<span><span class="co">#&gt;     pTechCap2act       1</span></span>
-<span><span class="co">#&gt;     pTechOlife         1</span></span>
-<span><span class="va">scen</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/solve_model.html">solve_scenario</a></span><span class="op">(</span><span class="va">scen</span>, solver <span class="op">=</span> <span class="va">solver_options</span><span class="op">$</span><span class="va">glpk</span>, verbose <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span>
-<span><span class="va">scen</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/solve_model.html">solve_scenario</a></span><span class="op">(</span><span class="va">scen</span>, solver <span class="op">=</span> <span class="va">solver_options</span><span class="op">$</span><span class="va">glpk</span>, verbose <span class="op">=</span> <span class="cn">FALSE</span>,</span>
+<span><span class="va">scen</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/solve_model.html">solve_scenario</a></span><span class="op">(</span><span class="va">scen</span>, solver <span class="op">=</span> <span class="va">solver_options</span><span class="op">$</span><span class="va">glpk</span><span class="op">)</span></span>
+<span><span class="va">scen</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/solve_model.html">solve_scenario</a></span><span class="op">(</span><span class="va">scen</span>, solver <span class="op">=</span> <span class="va">solver_options</span><span class="op">$</span><span class="va">glpk</span>,</span>
 <span>                       force <span class="op">=</span> <span class="cn">TRUE</span>, run <span class="op">=</span> <span class="st">"glpk-alt"</span><span class="op">)</span></span>
 <span><span class="fu"><a href="../reference/scenario_runs.html">scenario_runs</a></span><span class="op">(</span><span class="va">scen</span><span class="op">)</span><span class="op">[</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"run"</span>, <span class="st">"status"</span>, <span class="st">"solver_name"</span>, <span class="st">"objective"</span>, <span class="st">"active"</span><span class="op">)</span><span class="op">]</span></span>
 <span><span class="co">#&gt; <span style="color: #949494;"># A tibble: 2 × 5</span></span></span>
@@ -402,7 +394,7 @@ working directory — outside the scenario, no run record — is available
 via <code>solve_scenario(solver.dir = "...")</code>, and
 <code>transient = TRUE</code> solves in a throwaway folder.</p>
 <div class="sourceCode" id="cb9"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">scen</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/save_scenario.html">save_scenario</a></span><span class="op">(</span><span class="va">scen</span>, verbose <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span>
+<code class="sourceCode R"><span><span class="va">scen</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/save_scenario.html">save_scenario</a></span><span class="op">(</span><span class="va">scen</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/sort.html" class="external-link">sort</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/list.files.html" class="external-link">list.files</a></span><span class="op">(</span><span class="va">scen</span><span class="op">@</span><span class="va">path</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="co">#&gt; [1] "class"        "format"       "layout"       "logfile.csv"  "runs"        </span></span>
 <span><span class="co">#&gt; [6] "scen.rds"     "scenario.yml"</span></span></code></pre></div>
@@ -439,10 +431,10 @@ changed), and it stays with the scenario. <code><a href="../reference/to_disk.ht
 <div class="sourceCode" id="cb10"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/isInMemory.html">isInMemory</a></span><span class="op">(</span><span class="va">scen</span><span class="op">)</span></span>
 <span><span class="co">#&gt; [1] TRUE</span></span>
-<span><span class="va">on_disk</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/to_disk.html">to_disk</a></span><span class="op">(</span><span class="va">scen</span>, verbose <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span>
+<span><span class="va">on_disk</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/to_disk.html">to_disk</a></span><span class="op">(</span><span class="va">scen</span><span class="op">)</span></span>
 <span><span class="fu"><a href="../reference/isInMemory.html">isInMemory</a></span><span class="op">(</span><span class="va">on_disk</span><span class="op">)</span></span>
 <span><span class="co">#&gt; [1] FALSE</span></span>
-<span><span class="va">in_memory</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/to_disk.html">to_memory</a></span><span class="op">(</span><span class="va">on_disk</span>, verbose <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span>
+<span><span class="va">in_memory</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/to_disk.html">to_memory</a></span><span class="op">(</span><span class="va">on_disk</span><span class="op">)</span></span>
 <span><span class="fu"><a href="../reference/isInMemory.html">isInMemory</a></span><span class="op">(</span><span class="va">in_memory</span><span class="op">)</span></span>
 <span><span class="co">#&gt; [1] TRUE</span></span></code></pre></div>
 </div>
@@ -454,7 +446,7 @@ changed), and it stays with the scenario. <code><a href="../reference/to_disk.ht
 model do not need fifty copies of it. A model is saved once in the
 <strong>model store</strong>, under its name:</p>
 <div class="sourceCode" id="cb11"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="../reference/model_store.html">save_model</a></span><span class="op">(</span><span class="va">mod</span>, verbose <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span>
+<code class="sourceCode R"><span><span class="fu"><a href="../reference/model_store.html">save_model</a></span><span class="op">(</span><span class="va">mod</span><span class="op">)</span></span>
 <span><span class="fu"><a href="../reference/list_versions.html">list_versions</a></span><span class="op">(</span><span class="st">"SM"</span>, type <span class="op">=</span> <span class="st">"model"</span><span class="op">)</span></span>
 <span><span class="co">#&gt; <span style="color: #949494;"># A tibble: 1 × 7</span></span></span>
 <span><span class="co">#&gt;   status  name  type  version    sealed_at  refs size_mb</span></span>
@@ -474,19 +466,19 @@ Changed content under a sealed name requires <code><a href="../reference/seal.ht
 first; the sealed version stays, and whatever references it keeps
 loading it.</p>
 <div class="sourceCode" id="cb12"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="../reference/seal.html">seal_model</a></span><span class="op">(</span><span class="va">mod</span>, verbose <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span>
+<code class="sourceCode R"><span><span class="fu"><a href="../reference/seal.html">seal_model</a></span><span class="op">(</span><span class="va">mod</span><span class="op">)</span></span>
 <span><span class="fu"><a href="../reference/list_versions.html">list_versions</a></span><span class="op">(</span><span class="st">"SM"</span>, type <span class="op">=</span> <span class="st">"model"</span><span class="op">)</span></span>
 <span><span class="co">#&gt; <span style="color: #949494;"># A tibble: 1 × 7</span></span></span>
 <span><span class="co">#&gt;   status  name  type  version  sealed_at            refs size_mb</span></span>
 <span><span class="co">#&gt;   <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>   <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span> <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span> <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>    <span style="color: #949494; font-style: italic;">&lt;dttm&gt;</span>              <span style="color: #949494; font-style: italic;">&lt;int&gt;</span>   <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span></span></span>
-<span><span class="co">#&gt; <span style="color: #BCBCBC;">1</span> current SM    model 9ed078aa 2026-11-28 <span style="color: #949494;">22:30:03</span>     0       0</span></span></code></pre></div>
+<span><span class="co">#&gt; <span style="color: #BCBCBC;">1</span> current SM    model 9ed078aa 2026-11-30 <span style="color: #949494;">01:53:18</span>     0       0</span></span></code></pre></div>
 <p><strong>Only sealed versions are referenced.</strong> A scenario
 records the model it was interpolated from. When that model is a sealed
 version, <code><a href="../reference/save_scenario.html">save_scenario()</a></code> stores the reference
 <code>{name, hash}</code> instead of a copy, and the sealed version
 lists the scenario among its dependents:</p>
 <div class="sourceCode" id="cb13"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">scen</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/save_scenario.html">save_scenario</a></span><span class="op">(</span><span class="va">scen</span>, verbose <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span>
+<code class="sourceCode R"><span><span class="va">scen</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/save_scenario.html">save_scenario</a></span><span class="op">(</span><span class="va">scen</span><span class="op">)</span></span>
 <span><span class="fu">yaml</span><span class="fu">::</span><span class="fu"><a href="https://yaml.r-lib.org/reference/read_yaml.html" class="external-link">read_yaml</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/file.path.html" class="external-link">file.path</a></span><span class="op">(</span><span class="va">scen</span><span class="op">@</span><span class="va">path</span>, <span class="st">"scenario.yml"</span><span class="op">)</span><span class="op">)</span><span class="op">$</span><span class="va">model</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"name"</span>, <span class="st">"source"</span><span class="op">)</span><span class="op">]</span></span>
 <span><span class="co">#&gt; $name</span></span>
 <span><span class="co">#&gt; [1] "SM"</span></span>
@@ -544,8 +536,7 @@ the interpolated REF instead of from scratch:</p>
 <div class="sourceCode" id="cb15"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">fee</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/newCosts.html">newCosts</a></span><span class="op">(</span><span class="st">"FEE"</span>, variable <span class="op">=</span> <span class="st">"vTechAct"</span>, mult <span class="op">=</span> <span class="fl">2</span>,</span>
 <span>                subset <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>tech <span class="op">=</span> <span class="st">"TECH"</span><span class="op">)</span><span class="op">)</span></span>
-<span><span class="va">scen_fee</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/interpolate_model.html">interpolate_model</a></span><span class="op">(</span><span class="va">mod</span>, <span class="va">fee</span>, name <span class="op">=</span> <span class="st">"FEE"</span>, base <span class="op">=</span> <span class="va">scen</span><span class="op">)</span></span>
-<span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> base 'BASE': adding 0 levies, 1 constraint(s) / cost term(s)<span style="color: #00BB00;">✔</span> base 'BASE': adding 0 levies, 1 constraint(s) / cost term(s) <span style="color: #555555;">(0.0s)</span></span></span></code></pre></div>
+<span><span class="va">scen_fee</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/interpolate_model.html">interpolate_model</a></span><span class="op">(</span><span class="va">mod</span>, <span class="va">fee</span>, name <span class="op">=</span> <span class="st">"FEE"</span>, base <span class="op">=</span> <span class="va">scen</span><span class="op">)</span></span></code></pre></div>
 <p>What is reused depends on what is added:</p>
 <table class="table">
 <colgroup>
@@ -584,45 +575,6 @@ with REF’s additions and the new ones, which
 <code><a href="../reference/compare_inputs.html">compare_inputs()</a></code> confirms:</p>
 <div class="sourceCode" id="cb16"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">full</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/interpolate_model.html">interpolate_model</a></span><span class="op">(</span><span class="va">mod</span>, <span class="va">fee</span>, name <span class="op">=</span> <span class="st">"FEE_FULL"</span><span class="op">)</span></span>
-<span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> preparing the model: settings, regions, repositories<span style="color: #00BB00;">✔</span> preparing the model: settings, regions, repositories <span style="color: #555555;">(0.0s)</span></span></span>
-<span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> checking declarations<span style="color: #00BB00;">✔</span> checking declarations <span style="color: #555555;">(0.0s)</span></span></span>
-<span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> expanding vintage/cluster variants<span style="color: #00BB00;">✔</span> expanding vintage/cluster variants <span style="color: #555555;">(0.0s)</span></span></span>
-<span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> materializing commodity clusters<span style="color: #00BB00;">✔</span> materializing commodity clusters <span style="color: #555555;">(0.0s)</span></span></span>
-<span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> materializing weather clusters<span style="color: #00BB00;">✔</span> materializing weather clusters <span style="color: #555555;">(0.0s)</span></span></span>
-<span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> materializing weather transforms<span style="color: #00BB00;">✔</span> materializing weather transforms <span style="color: #555555;">(0.2s)</span></span></span>
-<span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> building maps: membership + closure<span style="color: #00BB00;">✔</span> building maps: membership + closure <span style="color: #555555;">(0.0s)</span></span></span>
-<span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> settings parameters (discount, period length, timeslice share)<span style="color: #00BB00;">✔</span> settings parameters (discount, period length, timeslice share) <span style="color: #555555;">(0.1s)</span></span></span>
-<span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> building maps: calendar + lifespan<span style="color: #00BB00;">✔</span> building maps: calendar + lifespan <span style="color: #555555;">(0.1s)</span></span></span>
-<span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> interpolating parameters over milestone years<span style="color: #00BB00;">✔</span> interpolating parameters over milestone years <span style="color: #555555;">(0.1s)</span></span></span>
-<span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> calendar-filter: restricting parameters to declared timeslices<span style="color: #00BB00;">✔</span> calendar-filter: restricting parameters to declared timeslices <span style="color: #555555;">(0.0s)</span></span></span>
-<span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> computing equivalent annual costs (EAC)<span style="color: #00BB00;">✔</span> computing equivalent annual costs (EAC) <span style="color: #555555;">(0.0s)</span></span></span>
-<span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> building maps: value<span style="color: #00BB00;">✔</span> building maps: value <span style="color: #555555;">(0.0s)</span></span></span>
-<span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> building maps: filter<span style="color: #00BB00;">✔</span> building maps: filter <span style="color: #555555;">(0.1s)</span></span></span>
-<span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> building maps: constraint<span style="color: #00BB00;">✔</span> building maps: constraint <span style="color: #555555;">(0.0s)</span></span></span>
-<span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> compiling 1 user constraint(s) / cost term(s)<span style="color: #00BB00;">✔</span> compiling 1 user constraint(s) / cost term(s) <span style="color: #555555;">(0.0s)</span></span></span>
-<span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> prune: dropping flagged default-valued rows<span style="color: #00BB00;">✔</span> prune: dropping flagged default-valued rows <span style="color: #555555;">(0.0s)</span></span></span>
-<span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> building maps: cost aggregation<span style="color: #00BB00;">✔</span> building maps: cost aggregation <span style="color: #555555;">(0.0s)</span></span></span>
-<span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> computing model-size summary<span style="color: #00BB00;">✔</span> computing model-size summary <span style="color: #555555;">(0.0s)</span></span></span>
-<span><span class="co">#&gt; model_size: FEE_FULL</span></span>
-<span><span class="co">#&gt;   parameters : 203 value, 361 maps, 16 sets</span></span>
-<span><span class="co">#&gt;   param rows : 95</span></span>
-<span><span class="co">#&gt;   estimate   : ~143 variables, ~128 constraints (from gating maps)</span></span>
-<span><span class="co">#&gt;   top parameters by rows:</span></span>
-<span><span class="co">#&gt;     pTimesliceAgg      27</span></span>
-<span><span class="co">#&gt;     pTimesliceWeight   15</span></span>
-<span><span class="co">#&gt;     pSupCost           12</span></span>
-<span><span class="co">#&gt;     pDemand            12</span></span>
-<span><span class="co">#&gt;     pTimesliceShare    5</span></span>
-<span><span class="co">#&gt;     pPeriodLen         3</span></span>
-<span><span class="co">#&gt;     ordYear            3</span></span>
-<span><span class="co">#&gt;     pYearFraction      3</span></span>
-<span><span class="co">#&gt;     pWacc              3</span></span>
-<span><span class="co">#&gt;     pSdr               3</span></span>
-<span><span class="co">#&gt;     pTechFixom         3</span></span>
-<span><span class="co">#&gt;     pTechStock         3</span></span>
-<span><span class="co">#&gt;     cardYear           1</span></span>
-<span><span class="co">#&gt;     pTechCap2act       1</span></span>
-<span><span class="co">#&gt;     pTechOlife         1</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/sum.html" class="external-link">sum</a></span><span class="op">(</span><span class="fu"><a href="../reference/compare_inputs.html">compare_inputs</a></span><span class="op">(</span><span class="va">scen_fee</span>, <span class="va">full</span><span class="op">)</span><span class="op">$</span><span class="va">summary</span><span class="op">$</span><span class="va">status</span> <span class="op">!=</span> <span class="st">"identical"</span><span class="op">)</span></span>
 <span><span class="co">#&gt; [1] 0</span></span></code></pre></div>
 <p>The scenario’s manifest names its base (<code>base:</code>). When REF
@@ -695,54 +647,14 @@ their <em>own</em> interpolated problem, with their solves inside.</p>
 <div class="sourceCode" id="cb20"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">scen_low</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/interpolate_model.html">interpolate_model</a></span><span class="op">(</span><span class="fu">make_mod</span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">50</span>, <span class="fl">50</span>, <span class="fl">50</span><span class="op">)</span><span class="op">)</span>, name <span class="op">=</span> <span class="st">"BASE"</span>,</span>
 <span>                              overwrite <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span>
-<span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> preparing the model: settings, regions, repositories<span style="color: #00BB00;">✔</span> preparing the model: settings, regions, repositories <span style="color: #555555;">(0.0s)</span></span></span>
-<span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> checking declarations<span style="color: #00BB00;">✔</span> checking declarations <span style="color: #555555;">(0.0s)</span></span></span>
-<span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> expanding vintage/cluster variants<span style="color: #00BB00;">✔</span> expanding vintage/cluster variants <span style="color: #555555;">(0.0s)</span></span></span>
-<span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> materializing commodity clusters<span style="color: #00BB00;">✔</span> materializing commodity clusters <span style="color: #555555;">(0.0s)</span></span></span>
-<span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> materializing weather clusters<span style="color: #00BB00;">✔</span> materializing weather clusters <span style="color: #555555;">(0.0s)</span></span></span>
-<span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> materializing weather transforms<span style="color: #00BB00;">✔</span> materializing weather transforms <span style="color: #555555;">(0.2s)</span></span></span>
-<span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> building maps: membership + closure<span style="color: #00BB00;">✔</span> building maps: membership + closure <span style="color: #555555;">(0.0s)</span></span></span>
-<span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> settings parameters (discount, period length, timeslice share)<span style="color: #00BB00;">✔</span> settings parameters (discount, period length, timeslice share) <span style="color: #555555;">(0.1s)</span></span></span>
-<span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> building maps: calendar + lifespan<span style="color: #00BB00;">✔</span> building maps: calendar + lifespan <span style="color: #555555;">(0.1s)</span></span></span>
-<span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> interpolating parameters over milestone years<span style="color: #00BB00;">✔</span> interpolating parameters over milestone years <span style="color: #555555;">(0.1s)</span></span></span>
-<span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> calendar-filter: restricting parameters to declared timeslices<span style="color: #00BB00;">✔</span> calendar-filter: restricting parameters to declared timeslices <span style="color: #555555;">(0.0s)</span></span></span>
-<span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> computing equivalent annual costs (EAC)<span style="color: #00BB00;">✔</span> computing equivalent annual costs (EAC) <span style="color: #555555;">(0.0s)</span></span></span>
-<span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> building maps: value<span style="color: #00BB00;">✔</span> building maps: value <span style="color: #555555;">(0.0s)</span></span></span>
-<span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> building maps: filter<span style="color: #00BB00;">✔</span> building maps: filter <span style="color: #555555;">(0.1s)</span></span></span>
-<span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> building maps: constraint<span style="color: #00BB00;">✔</span> building maps: constraint <span style="color: #555555;">(0.0s)</span></span></span>
-<span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> prune: dropping flagged default-valued rows<span style="color: #00BB00;">✔</span> prune: dropping flagged default-valued rows <span style="color: #555555;">(0.0s)</span></span></span>
-<span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> building maps: cost aggregation<span style="color: #00BB00;">✔</span> building maps: cost aggregation <span style="color: #555555;">(0.0s)</span></span></span>
-<span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> computing model-size summary<span style="color: #00BB00;">✔</span> computing model-size summary <span style="color: #555555;">(0.0s)</span></span></span>
-<span><span class="co">#&gt; model_size: BASE</span></span>
-<span><span class="co">#&gt;   parameters : 203 value, 360 maps, 16 sets</span></span>
-<span><span class="co">#&gt;   param rows : 95</span></span>
-<span><span class="co">#&gt;   estimate   : ~140 variables, ~128 constraints (from gating maps)</span></span>
-<span><span class="co">#&gt;   top parameters by rows:</span></span>
-<span><span class="co">#&gt;     pTimesliceAgg      27</span></span>
-<span><span class="co">#&gt;     pTimesliceWeight   15</span></span>
-<span><span class="co">#&gt;     pSupCost           12</span></span>
-<span><span class="co">#&gt;     pDemand            12</span></span>
-<span><span class="co">#&gt;     pTimesliceShare    5</span></span>
-<span><span class="co">#&gt;     pPeriodLen         3</span></span>
-<span><span class="co">#&gt;     ordYear            3</span></span>
-<span><span class="co">#&gt;     pYearFraction      3</span></span>
-<span><span class="co">#&gt;     pWacc              3</span></span>
-<span><span class="co">#&gt;     pSdr               3</span></span>
-<span><span class="co">#&gt;     pTechFixom         3</span></span>
-<span><span class="co">#&gt;     pTechStock         3</span></span>
-<span><span class="co">#&gt;     cardYear           1</span></span>
-<span><span class="co">#&gt;     pTechCap2act       1</span></span>
-<span><span class="co">#&gt;     pTechOlife         1</span></span>
 <span><span class="va">scen_low</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/solve_model.html">solve_scenario</a></span><span class="op">(</span><span class="va">scen_low</span>, solver <span class="op">=</span> <span class="va">solver_options</span><span class="op">$</span><span class="va">glpk</span>,</span>
-<span>                           verbose <span class="op">=</span> <span class="cn">FALSE</span>, variant <span class="op">=</span> <span class="st">"low"</span><span class="op">)</span></span>
-<span><span class="va">scen_low</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/save_scenario.html">save_scenario</a></span><span class="op">(</span><span class="va">scen_low</span>, verbose <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span>
+<span>                           variant <span class="op">=</span> <span class="st">"low"</span><span class="op">)</span></span>
+<span><span class="va">scen_low</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/save_scenario.html">save_scenario</a></span><span class="op">(</span><span class="va">scen_low</span><span class="op">)</span></span>
 <span><span class="fu"><a href="../reference/scenario_runs.html">scenario_runs</a></span><span class="op">(</span><span class="va">scen_low</span><span class="op">)</span><span class="op">[</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"run"</span>, <span class="st">"variant"</span>, <span class="st">"modinp"</span>, <span class="st">"objective"</span><span class="op">)</span><span class="op">]</span></span>
-<span><span class="co">#&gt; <span style="color: #949494;"># A tibble: 3 × 4</span></span></span>
+<span><span class="co">#&gt; <span style="color: #949494;"># A tibble: 1 × 4</span></span></span>
 <span><span class="co">#&gt;   run      variant modinp objective</span></span>
 <span><span class="co">#&gt;   <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>    <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>   <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>      <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span></span></span>
-<span><span class="co">#&gt; <span style="color: #BCBCBC;">1</span> glpk     <span style="color: #949494;">""</span>      shared       300</span></span>
-<span><span class="co">#&gt; <span style="color: #BCBCBC;">2</span> glpk-alt <span style="color: #949494;">""</span>      shared       300</span></span>
-<span><span class="co">#&gt; <span style="color: #BCBCBC;">3</span> low/glpk <span style="color: #949494;">"</span>low<span style="color: #949494;">"</span>   own          150</span></span></code></pre></div>
+<span><span class="co">#&gt; <span style="color: #BCBCBC;">1</span> low/glpk low     own          150</span></span></code></pre></div>
 <pre><code>runs/
 ├── glpk/  glpk-alt/     # base-problem runs (modinp: shared)
 └── low/                 # an own-problem variant
@@ -1114,6 +1026,9 @@ paths:</p>
 <code class="sourceCode R"><span><span class="co">## anchor a session on a project (registry + all store roots + tiers)</span></span>
 <span><span class="fu"><a href="../reference/accessors.html">create_project</a></span><span class="op">(</span><span class="st">"path/to/project"</span><span class="op">)</span>      <span class="co"># a new project: folders + registry</span></span>
 <span><span class="fu"><a href="../reference/accessors.html">open_project</a></span><span class="op">(</span><span class="st">"path/to/project"</span><span class="op">)</span>        <span class="co"># an existing one</span></span>
+<span><span class="fu"><a href="../reference/project.html">list_project_users</a></span><span class="op">(</span><span class="st">"path/to/project"</span><span class="op">)</span>  <span class="co"># sessions that have it open, live runs</span></span>
+<span><span class="fu"><a href="../reference/project.html">close_project</a></span><span class="op">(</span><span class="op">)</span>                        <span class="co"># back to the session's temporary stores</span></span>
+<span><span class="fu"><a href="../reference/project.html">delete_project</a></span><span class="op">(</span><span class="st">"path/to/project"</span><span class="op">)</span>      <span class="co"># refused while in use or sealed</span></span>
 <span></span>
 <span><span class="co">## where a scenario keeps its tables</span></span>
 <span><span class="fu"><a href="../reference/to_disk.html">to_disk</a></span><span class="op">(</span><span class="va">scen</span><span class="op">)</span>;  <span class="fu"><a href="../reference/to_disk.html">to_memory</a></span><span class="op">(</span><span class="va">scen</span><span class="op">)</span>;  <span class="fu"><a href="../reference/isInMemory.html">isInMemory</a></span><span class="op">(</span><span class="va">scen</span><span class="op">)</span></span>

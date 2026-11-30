@@ -972,6 +972,11 @@ larger than memory stay readable.
 - [`clear_run()`](https://energyRt.org/reference/clear_run.md) : Release
   a run that is marked running
 
+- [`close_project()`](https://energyRt.org/reference/project.md)
+  [`list_project_users()`](https://energyRt.org/reference/project.md)
+  [`delete_project()`](https://energyRt.org/reference/project.md) :
+  Close, inspect and delete a project
+
 - [`list_versions()`](https://energyRt.org/reference/list_versions.md) :
   Versions held in the model, repository and dataset stores
 

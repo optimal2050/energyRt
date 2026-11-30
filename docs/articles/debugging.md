@@ -40,7 +40,7 @@ defect per stage. Every block runs on the bundled GLPK in a few seconds.
 library(energyRt)
 
 debug_project <- file.path(tempdir(), "debugging")
-unlink(debug_project, recursive = TRUE)
+delete_project(debug_project)
 create_project(path = debug_project)
 
 annual_timetable <- make_timetable(struct = list(ANNUAL = "ANNUAL"))
@@ -137,8 +137,7 @@ that would only come back INFEASIBLE:
 SHORT <- interpolate_model(
   object = short,
   name = "SHORT",
-  check = TRUE,
-  verbose = FALSE
+  check = TRUE
 )
 #>             check commodity region year required available shortfall forced_by
 #>  demand-vs-supply       ELC     R1 2030       10         6         4    DEMELC
@@ -229,8 +228,7 @@ toy <- newModel(
 
 BASE <- interpolate_model(
   object = toy,
-  name = "BASE",
-  verbose = FALSE
+  name = "BASE"
 )
 ```
 
@@ -324,12 +322,11 @@ status records it.
 
 BASE <- solve_scenario(
   object = BASE,
-  solver = solver_options$glpk,
-  verbose = FALSE
+  solver = solver_options$glpk
 )
 #> Warning: Scenario 'BASE': the model is INFEASIBLE (glpsol: PROBLEM HAS NO
 #> PRIMAL FEASIBLE SOLUTION). No solution was written to
-#> C:/Users/admin/AppData/Local/Temp/RtmpCmnjWa/debugging/scenarios/BASE-toy-annual/runs/glpk
+#> C:/Users/admin/AppData/Local/Temp/RtmpIZWZlL/debugging/scenarios/BASE-toy-annual/runs/glpk
 
 BASE@status$optimal
 #> [1] FALSE
@@ -370,14 +367,12 @@ toy_slack <- newModel(
 
 SLACK <- interpolate_model(
   object = toy_slack,
-  name = "SLACK",
-  verbose = FALSE
+  name = "SLACK"
 )
 
 SLACK <- solve_scenario(
   object = SLACK,
-  solver = solver_options$glpk,
-  verbose = FALSE
+  solver = solver_options$glpk
 )
 
 SLACK@status$optimal
@@ -420,7 +415,7 @@ summary(object = SLACK)
 #> desc:  
 #> Model: toy_slack 
 #> Interpolated: TRUE 
-#> path: C:/Users/admin/AppData/Local/Temp/RtmpCmnjWa/debugging/scenarios/SLACK-toy_slack-annual 
+#> path: C:/Users/admin/AppData/Local/Temp/RtmpIZWZlL/debugging/scenarios/SLACK-toy_slack-annual 
 #> Solution status: optimal
 #> vObjective:  5002.5 
 #> Dummy import/export costs:  5000 
@@ -447,8 +442,7 @@ whose possible activity cannot reach their bounds.
 ``` r
 
 toy_mm <- multimod_from_energyRt(
-  object = BASE,
-  verbose = FALSE
+  object = BASE
 )
 
 toy_lp <- multimod::model_to_lp(model = toy_mm)
@@ -525,7 +519,7 @@ slack_compared <- compare_solve_settings(
 
 slack_compared$summary
 #>   setting solver   ok seconds objective error
-#> 1 default   glpk TRUE    0.43    5002.5  <NA>
+#> 1 default   glpk TRUE     0.8    5002.5  <NA>
 ```
 
 Further solvers are added to the `solvers` list, for example

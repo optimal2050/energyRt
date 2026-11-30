@@ -113,27 +113,27 @@ body.cs-page { margin: 0; background: #F7F8FA; }
     struct = list(ANNUAL = "ANNUAL")))
 ELC &lt;- newCommodity("ELC",
   timeframe = "ANNUAL")
-SUP &lt;- newSupply("SUPELC", commodity = "ELC",
+SUP_ELC &lt;- newSupply("SUP_ELC", commodity = "ELC",
   supply = data.frame(cost = 1,
                       ava.up = 6))
-DEM &lt;- newDemand("DEMELC", commodity = "ELC",
+DEM_ELC &lt;- newDemand("DEM_ELC", commodity = "ELC",
   demand = data.frame(demand = 10))
 short &lt;- newModel("short", region = "R1",
   calendar = ann, discount = 0.05,
   horizon = newHorizon(period = 2030),
-  repo = newRepository("r", ELC, SUP, DEM))
-check_feasibility(short)</code></pre><div class="cnote">Supply capped at 6 against a demand of 10: found before any solve, with the shortfall and the object that forces it.</div></section><section class="panel"><div class="ph">After interpolation</div><pre><code class="r">OCGT &lt;- newTechnology("OCGT",
+  repo = newRepository("r", ELC, SUP_ELC, DEM_ELC))
+check_feasibility(short)</code></pre><div class="cnote">Supply capped at 6 against a demand of 10: found before any solve, with the shortfall and the object that forces it.</div></section><section class="panel"><div class="ph">After interpolation</div><pre><code class="r">EOCGT &lt;- newTechnology("EOCGT",
   output = list(comm = "ELC"),
   cap2act = 1,
   capacity = data.frame(cap.up = 0))
-toy &lt;- add(short, OCGT)
+toy &lt;- add(short, EOCGT)
 BASE &lt;- interpolate_model(toy,
   name = "BASE", ondisk = FALSE)
 validate_scenario_parameters(BASE,
   action = "silent")
-process_operability(BASE)</code></pre><div class="cnote"><code>OCGT</code> is capped at zero: <a href="https://energyRt.org/reference/process_operability.html"><code>process_operability()</code></a> names it and the reason.</div>
+process_operability(BASE)</code></pre><div class="cnote"><code>EOCGT</code> is capped at zero: <a href="https://energyRt.org/reference/process_operability.html"><code>process_operability()</code></a> names it and the reason.</div>
 <pre><code class="r">interpolate_model(short, name = "S",
-  check = TRUE)   # stops, naming SUPELC</code></pre>
+  check = TRUE)   # stops, naming SUP_ELC</code></pre>
 <div class="fn"><a href="https://energyRt.org/reference/audit_coefficients.html"><code class="fname">audit_coefficients</code></a><code class="fargs">(x, …)</code><div class="fdesc">Writes the scenario, reads the matrix back, summarises coefficient ranges per equation family -- for numerical trouble.</div></div></section></div>
 <div class="flow">
 <section class="panel"><div class="ph">Declared model</div><div class="fn"><a href="https://energyRt.org/reference/check_feasibility.html"><code class="fname">check_feasibility</code></a><code class="fargs">(object, years, …)</code><div class="fdesc">Requirements above ceilings, per commodity, region, year.</div></div>

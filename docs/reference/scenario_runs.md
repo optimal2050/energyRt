@@ -76,7 +76,7 @@ mod <- setGeoscale(mod, topia_elc$geoscale)
 scen <- interpolate_model(mod, name = "EX")
 #> 
 #> ── interpolate_model: EX ───────────────────────────────────────────────────────
-#> storage: in-memory [auto: estimated 0.2 GB, 36.3 GB allowed]
+#> storage: in-memory [auto: estimated 0.2 GB, 36.5 GB allowed]
 #> sparse: TRUE
 #> prune: TRUE
 #> fold: none
@@ -95,6 +95,9 @@ scen <- interpolate_model(mod, name = "EX")
 #> ℹ expanding vintage/cluster variants
 #> Expanded 8 process objects into 33 variants (vintage/cluster).
 #> ✔ expanding vintage/cluster variants (0.2s)
+#> ℹ deriving storage part stock from fixed ratios
+#>     4 part stock value(s) derived from fixed ratios in 1 storage object(s): STG_ELC_VIN2025
+#> ✔ deriving storage part stock from fixed ratios (0.0s)
 #> ℹ materializing commodity clusters
 #> ✔ materializing commodity clusters (0.0s)
 #> ℹ materializing weather clusters
@@ -115,13 +118,13 @@ scen <- interpolate_model(mod, name = "EX")
 #> ℹ calendar-filter: restricting parameters to declared timeslices
 #> ✔ calendar-filter: restricting parameters to declared timeslices (0.1s)
 #> ℹ computing equivalent annual costs (EAC)
-#> ✔ computing equivalent annual costs (EAC) (0.1s)
+#> ✔ computing equivalent annual costs (EAC) (0.2s)
 #> ℹ building maps: value
 #> ✔ building maps: value (0.3s)
 #> ℹ building maps: filter
 #> ✔ building maps: filter (1.2s)
 #> ℹ building maps: constraint
-#> ✔ building maps: constraint (0.4s)
+#> ✔ building maps: constraint (0.5s)
 #> ℹ base-year pin: 45 object(s) in 2025
 #> ✔ base-year pin: 45 object(s) in 2025 (0.1s)
 #> ℹ prune: dropping flagged default-valued rows
@@ -131,12 +134,12 @@ scen <- interpolate_model(mod, name = "EX")
 #> ℹ validating parameters
 #> ✔ validating parameters (0.4s)
 #> ℹ computing model-size summary
-#> ✔ computing model-size summary (0.3s)
+#> ✔ computing model-size summary (0.2s)
 #> ────────────────────────────────────────────────────────────────────────────────
 #> dimensions: 18 regions, 13 commodities, 65 processes, 4 years, 101 timeslices
 #> model_size: EX
 #>   parameters : 203 value, 366 maps, 16 sets
-#>   param rows : 131,653
+#>   param rows : 131,667
 #>   estimate   : ~262,404 variables, ~284,885 constraints (from gating maps)
 #>   top parameters by rows:
 #>     pTechCinp2use      23,424

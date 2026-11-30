@@ -46,7 +46,7 @@ mod <- newModel(
 scen <- interpolate_model(mod, name = "op_example")
 #> 
 #> ── interpolate_model: op_example ───────────────────────────────────────────────
-#> storage: in-memory [auto: estimated 0.0 GB, 36.4 GB allowed]
+#> storage: in-memory [auto: estimated 0.0 GB, 36.1 GB allowed]
 #> sparse: TRUE
 #> prune: TRUE
 #> fold: none
@@ -57,12 +57,14 @@ scen <- interpolate_model(mod, name = "op_example")
 #> ✔ checking declarations (0.0s)
 #> ℹ expanding vintage/cluster variants
 #> ✔ expanding vintage/cluster variants (0.0s)
+#> ℹ deriving storage part stock from fixed ratios
+#> ✔ deriving storage part stock from fixed ratios (0.0s)
 #> ℹ materializing commodity clusters
 #> ✔ materializing commodity clusters (0.0s)
 #> ℹ materializing weather clusters
 #> ✔ materializing weather clusters (0.0s)
 #> ℹ materializing weather transforms
-#> ✔ materializing weather transforms (0.5s)
+#> ✔ materializing weather transforms (0.4s)
 #> ℹ building maps: membership + closure
 #> Warning: non-unique value when setting 'row.names': 'ELC'
 #> Error in `.rowNamesDF<-`(x, value = value): duplicate 'row.names' are not allowed

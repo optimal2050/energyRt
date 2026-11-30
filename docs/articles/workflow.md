@@ -4,7 +4,9 @@
 
 - Project:
   [`create_project()`](https://energyRt.org/reference/accessors.md),
-  [`open_project()`](https://energyRt.org/reference/accessors.md).
+  [`open_project()`](https://energyRt.org/reference/accessors.md),
+  [`close_project()`](https://energyRt.org/reference/project.md),
+  [`delete_project()`](https://energyRt.org/reference/project.md).
 - One-call workflow:
   [`solve_model()`](https://energyRt.org/reference/solve_model.md) and
   `solver_options`.

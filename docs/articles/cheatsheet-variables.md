@@ -25,15 +25,15 @@ getData(scen, name = "vTechCap",
 # A tibble: 6 × 5
   name     tech  region  year     value
   <chr>    <chr> <chr>  <int>     <dbl>
-1 vTechCap EWIN  R1      2030 0.0153   
-2 vTechCap EWIN  R1      2035 0.0153   
-3 vTechCap EWIN  R1      2045 0.0153   
-4 vTechCap PP    R1      2030 0.0000925
-5 vTechCap PP    R1      2035 0.0000925
-6 vTechCap PP    R1      2045 0.0000925
+1 vTechCap EGAS  R1      2030 0.0000925
+2 vTechCap EGAS  R1      2035 0.0000925
+3 vTechCap EGAS  R1      2045 0.0000925
+4 vTechCap EWIN  R1      2030 0.0153   
+5 vTechCap EWIN  R1      2035 0.0153   
+6 vTechCap EWIN  R1      2045 0.0153   
 ```
 
-A one-region model with gas (`PP`) and wind (`EWIN`), milestones 2030,
+A one-region model with gas (`EGAS`) and wind (`EWIN`), milestones 2030,
 2035, 2045, solved with GLPK. Results are read as on the *Results*
 sheet: [`getData()`](https://energyRt.org/reference/getData.html),
 [`get_variable()`](https://energyRt.org/reference/get_variable.html),
@@ -259,7 +259,7 @@ get_variable(scen, "vTechNewCap")
 ``` out
      tech region  year        value
    <fctr> <fctr> <int>        <num>
-1:   EWIN     R1  2030 1.526252e-02
+1:   EGAS     R1  2030 9.250009e-05
 …
 ```
 
@@ -294,7 +294,7 @@ getData(scen, name = "vTechEmsFuel",
 # A tibble: 1 × 4
   tech  comm  timeslice  value
   <chr> <chr> <chr>      <dbl>
-1 PP    CO2   WIN       0.0400
+1 EGAS  CO2   WIN       0.0400
 ```
 
 Pitfalls

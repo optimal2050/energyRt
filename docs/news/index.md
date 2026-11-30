@@ -32,6 +32,27 @@ and debugging continue. Upgrading from 0.50 is not a drop-in: see
 
 ### New features
 
+- [`delete_project()`](https://energyRt.org/reference/project.md)
+  removes a project folder. It refuses a folder that holds no project, a
+  project another session has open or with a run still being written,
+  and one with sealed entries; `force = TRUE` overrides the last two.
+
+- [`open_project()`](https://energyRt.org/reference/accessors.md) and
+  [`create_project()`](https://energyRt.org/reference/accessors.md)
+  record the session in the project folder (`.sessions/`);
+  [`close_project()`](https://energyRt.org/reference/project.md) removes
+  the record and returns the store paths to their defaults.
+  [`list_project_users()`](https://energyRt.org/reference/project.md)
+  lists the sessions that have a project open and the runs still being
+  written.
+
+- `interpolate_model(overwrite = TRUE)` and
+  `save_scenario(clean_start = TRUE)` stop when a run of the scenario is
+  still being written by another process;
+  [`delete_marked()`](https://energyRt.org/reference/seal.md) and
+  [`drop_solver_outputs()`](https://energyRt.org/reference/drop_solver_outputs.md)
+  skip such scenarios and runs (`skipped_running`).
+
 - `ondisk = "auto"` follows the build: a scenario started in memory
   continues on disk when the build outgrows the `ondisk_ram` allowance,
   and one left in memory moves to disk at a later write or read once it
@@ -1684,6 +1705,24 @@ and debugging continue. Upgrading from 0.50 is not a drop-in: see
 
 - [`draw()`](https://energyRt.org/reference/draw.md) draws technologies
   with an output group again.
+
+- The process window chart draws one bar per vintage. It showed only the
+  earliest cohort, which for a vintaged process is the stock vintage
+  that cannot be built, so every investable vintage was hidden and the
+  chart read as having no investment window.
+
+- The model report calls the window chart’s processes “sampled” only
+  when some were left out.
+
+- Rows appended to a parameter that is already on disk reach its store.
+  `.dat2par()` wrote them to `@data`, which `get_data_slot()` reads only
+  when the store comes back empty, so a coarse region’s investment rate
+  was lost and the EAC then refused the cost that needed it.
+
+- A storage part whose stock a fixed ratio (`inp2out.fx`, `duration.fx`,
+  `inp2stg.fx`) determines has it derived at interpolation; an
+  undeclared part read as a hard zero and pinned the declared part to
+  zero. Declared values that disagree are refused.
 
 - A set column read from a scenario’s on-disk store is character, as it
   is in memory. The dictionary encoding leaked past the file boundary

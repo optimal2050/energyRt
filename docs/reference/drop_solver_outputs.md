@@ -35,8 +35,9 @@ drop_solver_outputs(object, runs = NULL, dry_run = TRUE, verbose = isVerbose())
 ## Value
 
 a tibble of candidates with an `action` column (`would_delete`,
-`deleted`, `kept_not_imported`, `nothing_to_do`, `skipped_sealed`) and
-`freed_mb`. Returned visibly on a dry run, invisibly otherwise.
+`deleted`, `kept_not_imported`, `nothing_to_do`, `skipped_sealed`,
+`skipped_running` for a run still being written) and `freed_mb`.
+Returned visibly on a dry run, invisibly otherwise.
 
 ## Details
 

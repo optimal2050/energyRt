@@ -122,7 +122,7 @@ body.cs-page { margin: 0; background: #F7F8FA; }
 <p>Check it reaches the model -- no solver needed:</p>
 <pre><code class="r">scen &lt;- interpolate_model(mod, CO2CAP,
   name = "POL", ondisk = FALSE)</code></pre></section><section class="panel"><div class="ph">A term, in full</div><div class="slot"><div class="shead"><code class="sname">variable</code> <span class="stype">chr</span> <span class="sdesc">the model variable, e.g. <code>"vTechCap"</code>, <code>"vTechOut"</code>, <code>"vEmsFuelTot"</code></span></div></div>
-<div class="slot"><div class="shead"><code class="sname">for.sum</code> <span class="stype">list</span> <span class="sdesc"><code>list()</code> of set values the sum is restricted to, e.g. <code>list(tech = "PP")</code></span></div></div>
+<div class="slot"><div class="shead"><code class="sname">for.sum</code> <span class="stype">list</span> <span class="sdesc"><code>list()</code> of set values the sum is restricted to, e.g. <code>list(tech = "EGAS")</code></span></div></div>
 <div class="slot"><div class="shead"><code class="sname">mult</code> <span class="stype">df</span> <span class="sdesc">coefficient: a number, or a table by sets</span></div></div>
 <div class="slot"><div class="shead"><code class="sname">process_</code> <span class="stype">chr</span> <span class="sdesc">processes by regular expression; a base name selects all its variants</span></div></div>
 <div class="slot"><div class="shead"><code class="sname">classes</code> <span class="stype">chr</span> <span class="sdesc">process classes, e.g. <code>"technology"</code>, <code>"storage"</code></span></div></div>
@@ -160,7 +160,7 @@ body.cs-page { margin: 0; background: #F7F8FA; }
 <section class="panel"><div class="ph">A total over the horizon</div><pre><code class="r">NEWGAS &lt;- newConstraint("NEWGAS",
   eq = "&lt;=",
   cap = list(variable = "vTechNewCap",
-    for.sum = list(tech = "PP")),
+    for.sum = list(tech = "EGAS")),
   rhs = 2, defVal = 2)</code></pre><div class="cnote">No <code>for.each</code>: one equation, summed over everything -- regions and years.</div></section>
 <section class="panel"><div class="ph">Targeting families</div><pre><code class="r">SEL &lt;- newConstraint("SEL", eq = "&lt;=",
   for.each = data.frame(year = 2050),
@@ -175,14 +175,14 @@ body.cs-page { margin: 0; background: #F7F8FA; }
 <div class="slot"><div class="shead"><code class="sname">name</code> <span class="stype">chr</span> <span class="sdesc">set name</span></div></div>
 <div class="slot"><div class="shead"><code class="sname">desc</code> <span class="stype">chr</span> <span class="sdesc">description</span></div></div>
 <div class="slot"><div class="shead"><code class="sname">variable</code> <span class="stype">chr</span> <span class="sdesc">the variable charged</span></div></div>
-<div class="slot"><div class="shead"><code class="sname">subset</code> <span class="stype">df</span> <span class="sdesc">set values it is restricted to, e.g. <code>list(tech = "PP")</code></span></div></div>
+<div class="slot"><div class="shead"><code class="sname">subset</code> <span class="stype">df</span> <span class="sdesc">set values it is restricted to, e.g. <code>list(tech = "EGAS")</code></span></div></div>
 <div class="slot"><div class="shead"><code class="sname">mult</code> <span class="stype">df</span> <span class="sdesc">cost per unit of the variable</span></div></div>
 <div class="slot"><div class="shead"><code class="sname">defVal</code> <span class="stype">num</span> <span class="sdesc">default multiplier</span></div></div>
 <div class="slot"><div class="shead"><code class="sname">misc</code> <span class="stype">list</span> <span class="sdesc">free list</span></div></div>
 <pre><code class="r">FEE &lt;- newCosts("FEE",
   variable = "vTechAct",
   mult = 2,
-  subset = list(tech = "PP"))</code></pre></section>
+  subset = list(tech = "EGAS"))</code></pre></section>
 <section class="panel"><div class="ph">Taxes and subsidies instead</div><p>For a price on a flow, a capacity or an emission, <a href="https://energyRt.org/reference/newTax.html"><code>newTax()</code></a> and <a href="https://energyRt.org/reference/newSubsidy.html"><code>newSubsidy()</code></a> are shorter than a constraint -- see <i>Model bricks</i>.</p>
 <pre><code class="r">CO2TAX &lt;- newTax("CO2TAX", comm = "CO2",
   tax = data.frame(bal = 50))</code></pre>

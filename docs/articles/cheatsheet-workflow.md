@@ -123,9 +123,9 @@ Interpolate
 Extra bricks in `...` are added for this scenario only.
 
 ``` r
-tax <- newTax("CO2TAX", comm = "CO2",
+CO2TAX <- newTax("CO2TAX", comm = "CO2",
   tax = data.frame(bal = 50))
-co2 <- interpolate_model(mod, tax,
+co2 <- interpolate_model(mod, CO2TAX,
   name = "CO2TAX", base = scen)
 ```
 
@@ -377,6 +377,6 @@ A datasheet of a scenario, model or brick: `"html"`, `"pdf"`, `"docx"`.
 
 ``` r
 report(scen, format = "html")
-levcost(scen, name = "PP")
+levcost(scen, name = "EGAS")
 summary(scen)
 ```

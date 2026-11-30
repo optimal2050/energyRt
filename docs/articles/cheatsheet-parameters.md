@@ -489,13 +489,13 @@ given year.
 A fixed bound, a stock
 
 ``` r
-FX <- newTechnology("FX",
+EFIX <- newTechnology("EFIX",
   output = list(comm = "ELC"),
   cap2act = 8760, af = list(af.fx = 0.5),
   capacity = data.frame(year = 2030,
                         stock = 1),
   invcost = list(invcost = 1), olife = 20)
-s3 <- interpolate_model(add(mod0, FX),
+s3 <- interpolate_model(add(mod0, EFIX),
   name = "P3", ondisk = FALSE)
 getData(s3, name = "pTechAf", year = 2035,
         timeslice = "WIN", merge = TRUE) |>
@@ -506,8 +506,8 @@ getData(s3, name = "pTechAf", year = 2035,
 # A tibble: 2 × 4
   tech   year type  value
   <chr> <int> <chr> <dbl>
-1 FX     2035 lo      0.5
-2 FX     2035 up      0.5
+1 EFIX   2035 lo      0.5
+2 EFIX   2035 up      0.5
 ```
 
 `af.fx` is stored as a `lo` and an `up` row.
@@ -522,8 +522,8 @@ getData(s3, name_ = "^pTechStock",
 # A tibble: 2 × 4
   name           tech   year value
   <chr>          <chr> <int> <dbl>
-1 pTechStock     FX     2030     1
-2 pTechStockSurv FX     2035     0
+1 pTechStock     EFIX   2030     1
+2 pTechStockSurv EFIX   2035     0
 ```
 
 `stock` interpolates by `inter` alone: given for 2030 only, it is gone
@@ -545,8 +545,8 @@ getData(scen, name = "mTechSpan",
 # A tibble: 6 × 5
   scenario name      tech  region  year
   <chr>    <chr>     <chr> <chr>  <int>
-1 P        mTechSpan EWIN  R1      2030
-2 P        mTechSpan EWIN  R1      2035
+1 P        mTechSpan EGAS  R1      2030
+2 P        mTechSpan EGAS  R1      2035
 …
 ```
 
@@ -572,7 +572,7 @@ getData(scen, name = "pTechEac",
 # A tibble: 6 × 3
   tech   year value
   <chr> <int> <dbl>
-1 EWIN   2030  92.2
+1 EGAS   2030  58.5
 …
 ```
 

@@ -19,7 +19,7 @@ The examples keep their scenarios and runs in a throwaway project.
 ``` r
 
 variants_project <- file.path(tempdir(), "variants")
-unlink(variants_project, recursive = TRUE)
+delete_project(variants_project)
 create_project(variants_project)
 ```
 
@@ -196,8 +196,7 @@ scen_vin <- solve_model(
   object = mod_vin,
   name = "art_vintage",
   ondisk = FALSE,
-  overwrite = TRUE,
-  verbose = FALSE
+  overwrite = TRUE
 )
 getVariants(scen_vin)
 #>         name      class base vintage cluster
@@ -334,8 +333,7 @@ scen_clu <- solve_model(
   object = mod_clu,
   name = "art_cluster",
   ondisk = FALSE,
-  overwrite = TRUE,
-  verbose = FALSE
+  overwrite = TRUE
 )
 
 cap <- getData(scen_clu, name = "vTechCap", merge = TRUE)
@@ -393,45 +391,6 @@ mod_rr <- newModel(
   discount = 0.05
 )
 scen_rr <- interpolate_model(mod_rr, name = "art_region", ondisk = FALSE)
-#> ℹ preparing the model: settings, regions, repositories✔ preparing the model: settings, regions, repositories (0.0s)
-#> ℹ checking declarations✔ checking declarations (0.0s)
-#> ℹ expanding vintage/cluster variants
-#> ✔ expanding vintage/cluster variants (0.0s)
-#> ℹ materializing commodity clusters✔ materializing commodity clusters (0.0s)
-#> ℹ materializing weather clusters✔ materializing weather clusters (0.0s)
-#> ℹ materializing weather transforms✔ materializing weather transforms (0.4s)
-#> ℹ building maps: membership + closure✔ building maps: membership + closure (0.1s)
-#> ℹ settings parameters (discount, period length, timeslice share)✔ settings parameters (discount, period length, timeslice share) (0.1s)
-#> ℹ building maps: calendar + lifespan✔ building maps: calendar + lifespan (0.2s)
-#> ℹ interpolating parameters over milestone years✔ interpolating parameters over milestone years (0.2s)
-#> ℹ calendar-filter: restricting parameters to declared timeslices✔ calendar-filter: restricting parameters to declared timeslices (0.0s)
-#> ℹ computing equivalent annual costs (EAC)✔ computing equivalent annual costs (EAC) (0.0s)
-#> ℹ building maps: value✔ building maps: value (0.0s)
-#> ℹ building maps: filter✔ building maps: filter (0.2s)
-#> ℹ building maps: constraint✔ building maps: constraint (0.1s)
-#> ℹ prune: dropping flagged default-valued rows✔ prune: dropping flagged default-valued rows (0.1s)
-#> ℹ building maps: cost aggregation✔ building maps: cost aggregation (0.1s)
-#> ℹ computing model-size summary✔ computing model-size summary (0.1s)
-#> model_size: art_region
-#>   parameters : 203 value, 360 maps, 16 sets
-#>   param rows : 322
-#>   estimate   : ~646 variables, ~560 constraints (from gating maps)
-#>   top parameters by rows:
-#>     pTechAf            36
-#>     pTimesliceAgg      30
-#>     pTechEac           30
-#>     pTechInvcost       30
-#>     pTechCap           30
-#>     pDemand            24
-#>     pImportRowPrice    24
-#>     pTechCact2cout     24
-#>     pTimesliceWeight   18
-#>     pWacc              12
-#>     pSdr               12
-#>     pSupCost           12
-#>     pDiscountFactor    10
-#>     pPeriodLen         6
-#>     ordYear            6
 
 # any per-process input parameter shows which variants exist where, and
 # `getData()` adds the provenance columns
@@ -676,45 +635,6 @@ mod_w <- newModel(
   discount = 0.05
 )
 scen_w <- interpolate_model(mod_w, name = "art_weather", ondisk = FALSE)
-#> ℹ preparing the model: settings, regions, repositories✔ preparing the model: settings, regions, repositories (0.0s)
-#> ℹ checking declarations✔ checking declarations (0.0s)
-#> ℹ expanding vintage/cluster variants
-#> ✔ expanding vintage/cluster variants (0.0s)
-#> ℹ materializing commodity clusters✔ materializing commodity clusters (0.0s)
-#> ℹ materializing weather clusters✔ materializing weather clusters (0.0s)
-#> ℹ materializing weather transforms✔ materializing weather transforms (0.4s)
-#> ℹ building maps: membership + closure✔ building maps: membership + closure (0.1s)
-#> ℹ settings parameters (discount, period length, timeslice share)✔ settings parameters (discount, period length, timeslice share) (0.2s)
-#> ℹ building maps: calendar + lifespan✔ building maps: calendar + lifespan (0.2s)
-#> ℹ interpolating parameters over milestone years✔ interpolating parameters over milestone years (0.2s)
-#> ℹ calendar-filter: restricting parameters to declared timeslices✔ calendar-filter: restricting parameters to declared timeslices (0.0s)
-#> ℹ computing equivalent annual costs (EAC)✔ computing equivalent annual costs (EAC) (0.0s)
-#> ℹ building maps: value✔ building maps: value (0.1s)
-#> ℹ building maps: filter✔ building maps: filter (0.2s)
-#> ℹ building maps: constraint✔ building maps: constraint (0.1s)
-#> ℹ prune: dropping flagged default-valued rows✔ prune: dropping flagged default-valued rows (0.1s)
-#> ℹ building maps: cost aggregation✔ building maps: cost aggregation (0.0s)
-#> ℹ computing model-size summary✔ computing model-size summary (0.1s)
-#> model_size: art_weather
-#>   parameters : 203 value, 360 maps, 16 sets
-#>   param rows : 215
-#>   estimate   : ~356 variables, ~304 constraints (from gating maps)
-#>   top parameters by rows:
-#>     pTimesliceAgg      30
-#>     pWeather           24
-#>     pTimesliceWeight   18
-#>     pTechEac           18
-#>     pTechInvcost       18
-#>     pTechCap           18
-#>     pDemand            12
-#>     pImportRowPrice    12
-#>     pTechCact2cout     12
-#>     pPeriodLen         6
-#>     ordYear            6
-#>     pYearFraction      6
-#>     pWacc              6
-#>     pSdr               6
-#>     pSupCost           6
 
 pw <- getData(scen_w, name = "pWeather", merge = TRUE)
 unique(as.data.frame(pw)$weather)
@@ -835,8 +755,7 @@ scen_land <- solve_model(
   object = mod_land,
   name = "art_land",
   ondisk = FALSE,
-  overwrite = TRUE,
-  verbose = FALSE
+  overwrite = TRUE
 )
 
 # one declaration, three commodities -- and one supply object, three processes
@@ -965,45 +884,6 @@ mod_coal <- newModel(
   discount = 0.05
 )
 scen_coal <- interpolate_model(mod_coal, name = "art_coal", ondisk = FALSE)
-#> ℹ preparing the model: settings, regions, repositories✔ preparing the model: settings, regions, repositories (0.0s)
-#> ℹ checking declarations✔ checking declarations (0.0s)
-#> ℹ expanding vintage/cluster variants
-#> ✔ expanding vintage/cluster variants (0.0s)
-#> ℹ materializing commodity clusters✔ materializing commodity clusters (0.0s)
-#> ℹ materializing weather clusters✔ materializing weather clusters (0.0s)
-#> ℹ materializing weather transforms✔ materializing weather transforms (0.3s)
-#> ℹ building maps: membership + closure✔ building maps: membership + closure (0.1s)
-#> ℹ settings parameters (discount, period length, timeslice share)✔ settings parameters (discount, period length, timeslice share) (0.1s)
-#> ℹ building maps: calendar + lifespan✔ building maps: calendar + lifespan (0.3s)
-#> ℹ interpolating parameters over milestone years✔ interpolating parameters over milestone years (0.2s)
-#> ℹ calendar-filter: restricting parameters to declared timeslices✔ calendar-filter: restricting parameters to declared timeslices (0.0s)
-#> ℹ computing equivalent annual costs (EAC)✔ computing equivalent annual costs (EAC) (0.0s)
-#> ℹ building maps: value✔ building maps: value (0.0s)
-#> ℹ building maps: filter✔ building maps: filter (0.2s)
-#> ℹ building maps: constraint✔ building maps: constraint (0.1s)
-#> ℹ prune: dropping flagged default-valued rows✔ prune: dropping flagged default-valued rows (0.1s)
-#> ℹ building maps: cost aggregation✔ building maps: cost aggregation (0.1s)
-#> ℹ computing model-size summary✔ computing model-size summary (0.1s)
-#> model_size: art_coal
-#>   parameters : 203 value, 360 maps, 16 sets
-#>   param rows : 203
-#>   estimate   : ~382 variables, ~371 constraints (from gating maps)
-#>   top parameters by rows:
-#>     pTimesliceAgg      30
-#>     pTechCact2cout     24
-#>     pTimesliceWeight   18
-#>     pSupCost           12
-#>     pSupAva            12
-#>     pDemand            12
-#>     pImportRowPrice    12
-#>     pTechEac           12
-#>     pTechInvcost       12
-#>     pTechCap           12
-#>     pPeriodLen         6
-#>     ordYear            6
-#>     pYearFraction      6
-#>     pWacc              6
-#>     pSdr               6
 
 ef <- getData(scen_coal, name = "pEmissionFactor", merge = TRUE)
 ef <- as.data.frame(ef)
@@ -1234,8 +1114,7 @@ scen_site <- solve_model(
   object = mod_site,
   name = "art_sites",
   ondisk = FALSE,
-  overwrite = TRUE,
-  verbose = FALSE
+  overwrite = TRUE
 )
 getVariants(scen_site)
 #>                name      class         base vintage cluster

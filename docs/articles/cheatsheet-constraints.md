@@ -54,7 +54,7 @@ A term, in full
 `"vEmsFuelTot"`
 
 `for.sum` list [`list()`](https://rdrr.io/r/base/list.html) of set
-values the sum is restricted to, e.g. `list(tech = "PP")`
+values the sum is restricted to, e.g. `list(tech = "EGAS")`
 
 `mult` df coefficient: a number, or a table by sets
 
@@ -132,7 +132,7 @@ A total over the horizon
 NEWGAS <- newConstraint("NEWGAS",
   eq = "<=",
   cap = list(variable = "vTechNewCap",
-    for.sum = list(tech = "PP")),
+    for.sum = list(tech = "EGAS")),
   rhs = 2, defVal = 2)
 ```
 
@@ -173,7 +173,7 @@ Adds `Σ mult × variable` to the objective.
 
 `variable` chr the variable charged
 
-`subset` df set values it is restricted to, e.g. `list(tech = "PP")`
+`subset` df set values it is restricted to, e.g. `list(tech = "EGAS")`
 
 `mult` df cost per unit of the variable
 
@@ -185,7 +185,7 @@ Adds `Σ mult × variable` to the objective.
 FEE <- newCosts("FEE",
   variable = "vTechAct",
   mult = 2,
-  subset = list(tech = "PP"))
+  subset = list(tech = "EGAS"))
 ```
 
 Taxes and subsidies instead

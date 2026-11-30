@@ -1829,13 +1829,13 @@ vObjective = Σ(r,y) vTotalCost[r,y]
 <pre><code class="r"><span><span class="va">EWIN</span><span class="op">@</span><span class="va">defVal</span><span class="op">$</span><span class="va">af.up</span> <span class="op">&lt;-</span> <span class="fl">0.9</span>          <span class="co"># one object</span></span>
 <span><span class="va">EWIN</span><span class="op">@</span><span class="va">interpolation</span><span class="op">$</span><span class="va">af.up</span> <span class="op">&lt;-</span> <span class="st">"inter"</span></span></code></pre>
 <div class="cnote">On an object the key is the column; the rule <code>inter</code> stops at the last given year.</div></section><section class="panel"><div class="ph">A fixed bound, a stock</div>
-<pre><code class="r"><span><span class="va">FX</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/technology.html">newTechnology</a></span><span class="op">(</span><span class="st">"FX"</span>,</span>
+<pre><code class="r"><span><span class="va">EFIX</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/technology.html">newTechnology</a></span><span class="op">(</span><span class="st">"EFIX"</span>,</span>
 <span>  output <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>comm <span class="op">=</span> <span class="st">"ELC"</span><span class="op">)</span>,</span>
 <span>  cap2act <span class="op">=</span> <span class="fl">8760</span>, af <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>af.fx <span class="op">=</span> <span class="fl">0.5</span><span class="op">)</span>,</span>
 <span>  capacity <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span>year <span class="op">=</span> <span class="fl">2030</span>,</span>
 <span>                        stock <span class="op">=</span> <span class="fl">1</span><span class="op">)</span>,</span>
 <span>  invcost <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>invcost <span class="op">=</span> <span class="fl">1</span><span class="op">)</span>, olife <span class="op">=</span> <span class="fl">20</span><span class="op">)</span></span>
-<span><span class="va">s3</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/interpolate_model.html">interpolate_model</a></span><span class="op">(</span><span class="fu"><a href="../reference/add.html">add</a></span><span class="op">(</span><span class="va">mod0</span>, <span class="va">FX</span><span class="op">)</span>,</span>
+<span><span class="va">s3</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/interpolate_model.html">interpolate_model</a></span><span class="op">(</span><span class="fu"><a href="../reference/add.html">add</a></span><span class="op">(</span><span class="va">mod0</span>, <span class="va">EFIX</span><span class="op">)</span>,</span>
 <span>  name <span class="op">=</span> <span class="st">"P3"</span>, ondisk <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span>
 <span><span class="fu"><a href="../reference/getData.html">getData</a></span><span class="op">(</span><span class="va">s3</span>, name <span class="op">=</span> <span class="st">"pTechAf"</span>, year <span class="op">=</span> <span class="fl">2035</span>,</span>
 <span>        timeslice <span class="op">=</span> <span class="st">"WIN"</span>, merge <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span> <span class="op">|&gt;</span></span>
@@ -1843,8 +1843,8 @@ vObjective = Σ(r,y) vTotalCost[r,y]
 <pre class="out"># A tibble: 2 × 4
   tech   year type  value
   &lt;chr&gt; &lt;int&gt; &lt;chr&gt; &lt;dbl&gt;
-1 FX     2035 lo      0.5
-2 FX     2035 up      0.5</pre>
+1 EFIX   2035 lo      0.5
+2 EFIX   2035 up      0.5</pre>
 <div class="cnote">
 <code>af.fx</code> is stored as a <code>lo</code> and an <code>up</code> row.</div>
 <pre><code class="r"><span><span class="fu"><a href="../reference/getData.html">getData</a></span><span class="op">(</span><span class="va">s3</span>, name_ <span class="op">=</span> <span class="st">"^pTechStock"</span>,</span>
@@ -1853,8 +1853,8 @@ vObjective = Σ(r,y) vTotalCost[r,y]
 <pre class="out"># A tibble: 2 × 4
   name           tech   year value
   &lt;chr&gt;          &lt;chr&gt; &lt;int&gt; &lt;dbl&gt;
-1 pTechStock     FX     2030     1
-2 pTechStockSurv FX     2035     0</pre>
+1 pTechStock     EFIX   2030     1
+2 pTechStockSurv EFIX   2035     0</pre>
 <div class="cnote">
 <code>stock</code> interpolates by <code>inter</code> alone: given for 2030 only, it is gone at 2035 (survival 0). Give every year it stands, or <code>year = NA</code>.</div></section><section class="panel"><div class="ph">Maps and sets</div>
 <p><b>Sets</b> hold the names: <code>tech</code>, <code>stg</code>, <code>trade</code>, <code>sup</code>, <code>dem</code>, <code>imp</code>, <code>expp</code>, <code>comm</code>, <code>region</code>, <code>year</code>, <code>timeslice</code>, <code>group</code>, <code>weather</code>, <code>process</code>, <code>levy</code>, <code>tier</code>. <b>Maps</b> (<code>m…</code>) are membership tables with no value, built at interpolation: what exists where and when.</p>
@@ -1863,8 +1863,8 @@ vObjective = Σ(r,y) vTotalCost[r,y]
 <pre class="out"># A tibble: 6 × 5
   scenario name      tech  region  year
   &lt;chr&gt;    &lt;chr&gt;     &lt;chr&gt; &lt;chr&gt;  &lt;int&gt;
-1 P        mTechSpan EWIN  R1      2030
-2 P        mTechSpan EWIN  R1      2035
+1 P        mTechSpan EGAS  R1      2030
+2 P        mTechSpan EGAS  R1      2035
 …</pre>
 <table class="table kv">
 <tr>
@@ -1897,7 +1897,7 @@ vObjective = Σ(r,y) vTotalCost[r,y]
 <pre class="out"># A tibble: 6 × 3
   tech   year value
   &lt;chr&gt; &lt;int&gt; &lt;dbl&gt;
-1 EWIN   2030  92.2
+1 EGAS   2030  58.5
 …</pre>
 <div class="cnote">1300 annuitised at 5% over 25 years.</div>
 <table class="table kv">

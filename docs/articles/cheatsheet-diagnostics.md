@@ -32,15 +32,15 @@ ann <- newCalendar(name = "annual",
     struct = list(ANNUAL = "ANNUAL")))
 ELC <- newCommodity("ELC",
   timeframe = "ANNUAL")
-SUP <- newSupply("SUPELC", commodity = "ELC",
+SUP_ELC <- newSupply("SUP_ELC", commodity = "ELC",
   supply = data.frame(cost = 1,
                       ava.up = 6))
-DEM <- newDemand("DEMELC", commodity = "ELC",
+DEM_ELC <- newDemand("DEM_ELC", commodity = "ELC",
   demand = data.frame(demand = 10))
 short <- newModel("short", region = "R1",
   calendar = ann, discount = 0.05,
   horizon = newHorizon(period = 2030),
-  repo = newRepository("r", ELC, SUP, DEM))
+  repo = newRepository("r", ELC, SUP_ELC, DEM_ELC))
 check_feasibility(short)
 ```
 
@@ -50,11 +50,11 @@ the shortfall and the object that forces it.
 After interpolation
 
 ``` r
-OCGT <- newTechnology("OCGT",
+EOCGT <- newTechnology("EOCGT",
   output = list(comm = "ELC"),
   cap2act = 1,
   capacity = data.frame(cap.up = 0))
-toy <- add(short, OCGT)
+toy <- add(short, EOCGT)
 BASE <- interpolate_model(toy,
   name = "BASE", ondisk = FALSE)
 validate_scenario_parameters(BASE,
@@ -62,13 +62,13 @@ validate_scenario_parameters(BASE,
 process_operability(BASE)
 ```
 
-`OCGT` is capped at zero:
+`EOCGT` is capped at zero:
 [`process_operability()`](https://energyRt.org/reference/process_operability.html)
 names it and the reason.
 
 ``` r
 interpolate_model(short, name = "S",
-  check = TRUE)   # stops, naming SUPELC
+  check = TRUE)   # stops, naming SUP_ELC
 ```
 
 [`audit_coefficients`](https://energyRt.org/reference/audit_coefficients.html)`(x, …)`

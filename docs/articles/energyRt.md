@@ -168,8 +168,7 @@ HELLO <- newModel(
 BASE <- solve_model(
   object = HELLO,
   name = "BASE",
-  solver = solver_options$glpk,
-  verbose = FALSE
+  solver = solver_options$glpk
 )
 ```
 
@@ -269,8 +268,7 @@ then be used instead of a path:
 ``` r
 
 BASE <- save_scenario(
-  object = BASE,
-  verbose = FALSE
+  object = BASE
 )
 
 project_registry <- load_registry()
@@ -283,8 +281,7 @@ project_registry[, c("type", "name", "parent")]
 
 BASE <- load_scenario(
   path = "BASE",
-  env = NULL,
-  verbose = FALSE
+  env = NULL
 )
 
 registered_objective <- getData(
@@ -366,9 +363,7 @@ TOPIA_SAMPLES <- solve_by_sample(
   object = TOPIA_SAMPLING,
   name = "TOPIA_SAMPLES",
   samples = DAY_SAMPLES,
-  solver = solver_options$glpk,
-  verbose = FALSE,
-  verbose = FALSE
+  solver = solver_options$glpk
 )
 sample_summary(
   x = TOPIA_SAMPLES,
@@ -421,8 +416,7 @@ if (julia_ready) {
   BASE_JULIA <- solve_model(
     object = HELLO,
     name = "BASE_JULIA",
-    solver = solver_options$julia_highs,
-    verbose = FALSE
+    solver = solver_options$julia_highs
   )
 }
 
@@ -433,8 +427,7 @@ if (pyomo_ready) {
   BASE_PYOMO <- solve_model(
     object = HELLO,
     name = "BASE_PYOMO",
-    solver = solver_options$pyomo_cbc,
-    verbose = FALSE
+    solver = solver_options$pyomo_cbc
   )
 }
 ```

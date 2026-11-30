@@ -21,7 +21,8 @@ Scans the four stores for entries queued by mark_delete() and removes
 those at or below max_importance. Dry-run by default: it only
 lists what would go. Sealed entries are never deleted, even when marked
 (reported as skipped_sealed), and neither are entries that something
-still references (skipped_referenced). After a real deletion the registry
+still references (skipped_referenced) or scenarios with a run still being
+written (skipped_running). After a real deletion the registry
 is refreshed."><meta property="og:description" content="Store entries update IN PLACE, so finished work can be locked:
 seal_model(&quot;TOPIA&quot;) freezes the store entry — re-saving identical
 content stays a silent no-op, but CHANGED content errors until
@@ -44,7 +45,8 @@ Scans the four stores for entries queued by mark_delete() and removes
 those at or below max_importance. Dry-run by default: it only
 lists what would go. Sealed entries are never deleted, even when marked
 (reported as skipped_sealed), and neither are entries that something
-still references (skipped_referenced). After a real deletion the registry
+still references (skipped_referenced) or scenarios with a run still being
+written (skipped_running). After a real deletion the registry
 is refreshed."><meta property="og:image" content="https://energyRt.org/logo.png"><script data-goatcounter="https://energyrt.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script></head><body>
     <a href="#main" class="visually-hidden-focusable">Skip to contents</a>
 
@@ -163,7 +165,8 @@ and syncs, and <code><a href="registry.html">refresh_registry()</a></code> never
 those at or below <code>max_importance</code>. <strong>Dry-run by default</strong>: it only
 lists what would go. Sealed entries are never deleted, even when marked
 (reported as <code>skipped_sealed</code>), and neither are entries that something
-still references (<code>skipped_referenced</code>). After a real deletion the registry
+still references (<code>skipped_referenced</code>) or scenarios with a run still being
+written (<code>skipped_running</code>). After a real deletion the registry
 is refreshed.</p>
     </div>
 

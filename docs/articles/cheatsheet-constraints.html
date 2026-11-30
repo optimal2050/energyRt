@@ -295,7 +295,7 @@ body.cs-page { margin: 0; background: #F7F8FA; }
 <code class="sname">variable</code> <span class="stype">chr</span> <span class="sdesc">the model variable, e.g. <code>"vTechCap"</code>, <code>"vTechOut"</code>, <code>"vEmsFuelTot"</code></span>
 </div></div>
 <div class="slot"><div class="shead">
-<code class="sname">for.sum</code> <span class="stype">list</span> <span class="sdesc"><code><a href="https://rdrr.io/r/base/list.html" class="external-link">list()</a></code> of set values the sum is restricted to, e.g. <code>list(tech = "PP")</code></span>
+<code class="sname">for.sum</code> <span class="stype">list</span> <span class="sdesc"><code><a href="https://rdrr.io/r/base/list.html" class="external-link">list()</a></code> of set values the sum is restricted to, e.g. <code>list(tech = "EGAS")</code></span>
 </div></div>
 <div class="slot"><div class="shead">
 <code class="sname">mult</code> <span class="stype">df</span> <span class="sdesc">coefficient: a number, or a table by sets</span>
@@ -382,7 +382,7 @@ body.cs-page { margin: 0; background: #F7F8FA; }
 <pre><code class="r"><span><span class="va">NEWGAS</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/newConstraint.html">newConstraint</a></span><span class="op">(</span><span class="st">"NEWGAS"</span>,</span>
 <span>  eq <span class="op">=</span> <span class="st">"&lt;="</span>,</span>
 <span>  cap <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>variable <span class="op">=</span> <span class="st">"vTechNewCap"</span>,</span>
-<span>    for.sum <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>tech <span class="op">=</span> <span class="st">"PP"</span><span class="op">)</span><span class="op">)</span>,</span>
+<span>    for.sum <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>tech <span class="op">=</span> <span class="st">"EGAS"</span><span class="op">)</span><span class="op">)</span>,</span>
 <span>  rhs <span class="op">=</span> <span class="fl">2</span>, defVal <span class="op">=</span> <span class="fl">2</span><span class="op">)</span></span></code></pre>
 <div class="cnote">No <code>for.each</code>: one equation, summed over everything -- regions and years.</div></section><section class="panel"><div class="ph">Targeting families</div>
 <pre><code class="r"><span><span class="va">SEL</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/newConstraint.html">newConstraint</a></span><span class="op">(</span><span class="st">"SEL"</span>, eq <span class="op">=</span> <span class="st">"&lt;="</span>,</span>
@@ -410,7 +410,7 @@ body.cs-page { margin: 0; background: #F7F8FA; }
 <code class="sname">variable</code> <span class="stype">chr</span> <span class="sdesc">the variable charged</span>
 </div></div>
 <div class="slot"><div class="shead">
-<code class="sname">subset</code> <span class="stype">df</span> <span class="sdesc">set values it is restricted to, e.g. <code>list(tech = "PP")</code></span>
+<code class="sname">subset</code> <span class="stype">df</span> <span class="sdesc">set values it is restricted to, e.g. <code>list(tech = "EGAS")</code></span>
 </div></div>
 <div class="slot"><div class="shead">
 <code class="sname">mult</code> <span class="stype">df</span> <span class="sdesc">cost per unit of the variable</span>
@@ -424,7 +424,7 @@ body.cs-page { margin: 0; background: #F7F8FA; }
 <pre><code class="r"><span><span class="va">FEE</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/newCosts.html">newCosts</a></span><span class="op">(</span><span class="st">"FEE"</span>,</span>
 <span>  variable <span class="op">=</span> <span class="st">"vTechAct"</span>,</span>
 <span>  mult <span class="op">=</span> <span class="fl">2</span>,</span>
-<span>  subset <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>tech <span class="op">=</span> <span class="st">"PP"</span><span class="op">)</span><span class="op">)</span></span></code></pre></section><section class="panel"><div class="ph">Taxes and subsidies instead</div>
+<span>  subset <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>tech <span class="op">=</span> <span class="st">"EGAS"</span><span class="op">)</span><span class="op">)</span></span></code></pre></section><section class="panel"><div class="ph">Taxes and subsidies instead</div>
 <p>For a price on a flow, a capacity or an emission, <a href="https://energyRt.org/reference/newTax.html"><code>newTax()</code></a> and <a href="https://energyRt.org/reference/newSubsidy.html"><code>newSubsidy()</code></a> are shorter than a constraint -- see <i>Model bricks</i>.</p>
 <pre><code class="r"><span><span class="va">CO2TAX</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/newTax.html">newTax</a></span><span class="op">(</span><span class="st">"CO2TAX"</span>, comm <span class="op">=</span> <span class="st">"CO2"</span>,</span>
 <span>  tax <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span>bal <span class="op">=</span> <span class="fl">50</span><span class="op">)</span><span class="op">)</span></span></code></pre>
