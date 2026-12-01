@@ -53,7 +53,10 @@ that contains the working directory -- \code{force} does not override these;
 
 \code{force = TRUE} overrides the last two. The folder is renamed before it is
 removed, so a file held open by any process (on Windows) stops the deletion
-as a whole and leaves the project intact. A project open in this session is
+as a whole and leaves the project intact. The error then names the
+processes of this user found holding the folder -- a working directory
+inside it, or an open file of an R or solver program -- which takes up to
+a minute and needs the \code{ps} package. A project open in this session is
 closed first. A path that does not exist returns \code{FALSE} and is not an
 error, so \code{delete_project(path)} followed by \code{create_project(path)} starts
 afresh.

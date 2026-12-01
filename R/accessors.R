@@ -58,7 +58,8 @@
 #' `levcosts/`). Without it, everything resolves under a per-session
 #' temporary directory (the option defaults). The folder must exist;
 #' `create_project(path)` makes a new one -- the folder, its store
-#' sub-folders and an empty registry -- and opens it.
+#' sub-folders and an empty registry -- and opens it. A folder that already
+#' holds a project is opened as it is, with a warning.
 #'
 #' @param name character, the object's registered name. Scenarios accept a
 #'   name only; models/repositories/datasets also accept `"name@hash8"`.
@@ -275,11 +276,12 @@ create_project <- function(path, ondisk = "auto", verbose = isVerbose()) {
     stop("'", path, "' is a file, not a directory.", call. = FALSE)
   }
   reg <- fp(path, "energyRt_registry.csv")
-  if (file.exists(reg)) {
-    stop("'", path, "' already holds a project. open_project() opens it.",
-         call. = FALSE)
-  }
   verbose <- .verbose_publish(verbose)
+  if (file.exists(reg)) {
+    warning("'", path, "' already holds a project: it is opened, and nothing ",
+            "in it is changed.", call. = FALSE)
+    return(open_project(path, ondisk = ondisk, verbose = verbose))
+  }
   for (d in fp(path, .project_dirs)) {
     dir.create(d, recursive = TRUE, showWarnings = FALSE)
     if (!dir.exists(d)) {

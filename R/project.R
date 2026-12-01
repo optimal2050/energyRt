@@ -198,7 +198,10 @@
 #'
 #' `force = TRUE` overrides the last two. The folder is renamed before it is
 #' removed, so a file held open by any process (on Windows) stops the deletion
-#' as a whole and leaves the project intact. A project open in this session is
+#' as a whole and leaves the project intact. The error then names the
+#' processes of this user found holding the folder -- a working directory
+#' inside it, or an open file of an R or solver program -- which takes up to
+#' a minute and needs the `ps` package. A project open in this session is
 #' closed first. A path that does not exist returns `FALSE` and is not an
 #' error, so `delete_project(path)` followed by `create_project(path)` starts
 #' afresh.
@@ -321,9 +324,11 @@ delete_project <- function(path, force = FALSE, verbose = isVerbose()) {
   moved <- suppressWarnings(file.rename(root, tmp))
   if (!isTRUE(moved)) {
     if (was_open) open_project(root, verbose = FALSE)
+    .say("project: the folder is held by a process; looking for it")
     stop("Project '", root, "' is not deleted: the folder could not be ",
          "renamed, so a process is holding a file or a working directory ",
-         "inside it. Nothing was removed.", call. = FALSE)
+         "inside it. Nothing was removed.\n",
+         .project_holders_text(.project_holders(root)), call. = FALSE)
   }
   unlink(tmp, recursive = TRUE, force = TRUE)
   if (dir.exists(tmp)) {
@@ -332,6 +337,72 @@ delete_project <- function(path, force = FALSE, verbose = isVerbose()) {
   }
   .say("energyRt project deleted: ", root)
   invisible(TRUE)
+}
+
+# The processes of this user that hold `root`: a working directory inside it,
+# or an open file. Working directories are read for every process; open files
+# only for the programs in `programs`, a query that takes seconds per process.
+# `pids` limits the scan to those processes. `NULL` without the `ps` package.
+#' @noRd
+.project_holders <- function(root, pids = NULL,
+    programs = paste0("^(R|Rscript|Rterm|Rgui|rsession|rsession-utf8|julia|",
+                      "gams|gmsgennt|glpsol|highs|cbc|python|python3)",
+                      "(\\.exe)?$")) {
+  if (!requireNamespace("ps", quietly = TRUE)) return(NULL)
+  norm <- function(x) tolower(gsub("[\\\\/]+", "/", x))
+  key <- paste0(sub("/+$", "", norm(root)), "/")
+  inside <- function(p) startsWith(paste0(norm(p), "/"), key)
+  me <- tryCatch(ps::ps_username(ps::ps_handle()), error = function(e) NULL)
+  pp <- tryCatch(ps::ps(user = me), error = function(e) NULL)
+  empty <- data.frame(pid = integer(), name = character(), what = character(),
+                      path = character(), n = integer())
+  if (is.null(pp) || !nrow(pp)) return(empty)
+  if (!is.null(pids)) pp <- pp[pp$pid %in% as.integer(pids), , drop = FALSE]
+  out <- list()
+  for (i in seq_len(nrow(pp))) {
+    h <- pp$ps_handle[[i]]
+    nm <- as.character(pp$name[i])
+    cwd <- tryCatch(ps::ps_cwd(h), error = function(e) NA_character_)
+    if (length(cwd) == 1L && !is.na(cwd) && inside(cwd)) {
+      out[[length(out) + 1L]] <- data.frame(
+        pid = pp$pid[i], name = nm, what = "working directory", path = cwd,
+        n = 1L)
+    }
+    if (!grepl(programs, nm, ignore.case = TRUE)) next
+    of <- tryCatch(ps::ps_open_files(h), error = function(e) NULL)
+    if (is.null(of) || !nrow(of)) next
+    p <- as.character(of$path)
+    p <- p[!is.na(p)]
+    p <- p[inside(p)]
+    # the working directory is an open handle too, and is already listed
+    if (length(cwd) == 1L && !is.na(cwd)) p <- p[norm(p) != norm(cwd)]
+    if (length(p)) {
+      out[[length(out) + 1L]] <- data.frame(
+        pid = pp$pid[i], name = nm, what = "open file", path = p[1],
+        n = length(p))
+    }
+  }
+  if (!length(out)) return(empty)
+  do.call(rbind, out)
+}
+
+#' @noRd
+.project_holders_text <- function(h) {
+  if (is.null(h)) {
+    return(paste0("  The process is not named: that needs the 'ps' package."))
+  }
+  if (!nrow(h)) {
+    return(paste0("  No holder was found among this user's processes ",
+                  "(working directories of all, open files of R and solver ",
+                  "programs). A file viewer or another user's process is ",
+                  "not seen."))
+  }
+  self <- h$pid == Sys.getpid()
+  paste0("  Held by:\n", paste0(
+    "    pid ", h$pid, " ", h$name, if (any(self)) ifelse(self, " (this session)", ""),
+    ": ", h$what, " ", gsub("[\\\\/]+", "/", h$path),
+    ifelse(h$n > 1L, paste0(" (+", h$n - 1L, " more)"), ""),
+    collapse = "\n"))
 }
 
 # Refuse to remove a scenario folder while one of its runs is being written by

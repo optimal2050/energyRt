@@ -103,7 +103,8 @@ roots, and the temporary tiers for derived artifacts (\verb{reports/},
 \verb{levcosts/}). Without it, everything resolves under a per-session
 temporary directory (the option defaults). The folder must exist;
 \code{create_project(path)} makes a new one -- the folder, its store
-sub-folders and an empty registry -- and opens it.
+sub-folders and an empty registry -- and opens it. A folder that already
+holds a project is opened as it is, with a warning.
 }
 \examples{
 \dontrun{

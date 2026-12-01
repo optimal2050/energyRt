@@ -156,8 +156,16 @@ test_that("a file held open leaves the project whole", {
   root <- pj_local()
   con <- file(file.path(root, "scenarios", "held.txt"), open = "w")
   on.exit(try(close(con), silent = TRUE), add = TRUE)
-  expect_error(delete_project(root, force = TRUE, verbose = FALSE),
-               "Nothing was removed")
+  # the scan of every process is slow: here it is limited to this session
+  scan <- .project_holders
+  testthat::local_mocked_bindings(
+    .project_holders = function(root, ...) scan(root, pids = Sys.getpid()))
+  skip_if_not_installed("ps")
+  err <- tryCatch(delete_project(root, force = TRUE, verbose = FALSE),
+                  error = function(e) conditionMessage(e))
+  expect_match(err, "Nothing was removed")
+  expect_match(err, paste0("pid ", Sys.getpid(), " .*this session.*open file"))
+  expect_match(err, "held.txt", fixed = TRUE)
   expect_true(file.exists(file.path(root, "energyRt_registry.csv")))
   expect_identical(.registry_path_key(get_project_root()),
                    .registry_path_key(root))

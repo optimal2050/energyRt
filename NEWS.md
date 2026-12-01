@@ -627,6 +627,8 @@ continue. Upgrading from 0.50 is not a drop-in: see *Breaking changes*.
 
 ### Results and project management
 
+* `delete_project()` names the processes holding the folder when it cannot be removed: process id, program, and the working directory or open file inside the project. Needs the `ps` package.
+* `create_project()` on a folder that already holds a project opens it with a warning instead of an error.
 * Scenario folders on a horizon with a base year are named by the segment they solve: `<name>-<model>-<calendar>-BY<year>` for the base year and `<name>-<model>-<calendar>-<horizon>-plan` for the projection. The horizon keeps its own name; the former `_by` / `_main` endings are gone. Folders saved earlier keep their names.
 * Stored tables carry their SET columns as Arrow dictionaries -- integer codes plus one copy of each label, with the declared set as the levels -- so the files are much smaller and faster to read. `set_storage_dictionary(FALSE)` turns it off.
 * The encoding is only at the file boundary: `obj2mem()` decodes, so nothing in memory holds a factor and the content hashes are unchanged.

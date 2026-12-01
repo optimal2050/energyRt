@@ -110,7 +110,11 @@ test_that("create_project makes the folder, the stores and the registry", {
   expect_true(options::opt("ondisk", env = "energyRt"))
 
   # an existing project is opened, never created over
-  expect_error(create_project(d, verbose = FALSE), "open_project\\(\\)")
+  writeLines("x", fp(d, "scenarios", "keep.txt"))
+  expect_warning(create_project(d, ondisk = TRUE, verbose = FALSE),
+                 "already holds a project")
+  expect_true(file.exists(fp(d, "scenarios", "keep.txt")))
+  expect_identical(get_project_root(), d)
   # `ondisk = NULL` keeps the session's setting; a value replaces it
   open_project(d, verbose = FALSE)
   expect_true(options::opt("ondisk", env = "energyRt"))
