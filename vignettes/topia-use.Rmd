@@ -19,7 +19,6 @@ knitr::opts_chunk$set(
 )
 # Set TRUE when un-freezing; the `eval =` chunk options below read these.
 have_sf <- FALSE
-have_pal <- FALSE
 ```
 
 # Overview
@@ -28,7 +27,7 @@ have_pal <- FALSE
 **Key functions**
 
 - Prepare and solve: `newModel()`, `setGeoscale()`, `interpolate_model(horizon_segment = )`, `solve_scenario()`.
-- Analyse: `getData()`, `autoplot()`, `levcost()`.
+- Analyse: `getData()`, `getMix()`, `autoplot()`, `compare_scenarios()`, `levcost()`.
 - Publish: `report()`.
 :::
 
@@ -38,15 +37,15 @@ A scratch project holds the scenarios, runs and registry; the default solver is 
 
 ```{r setup}
 library(energyRt)
-library(dplyr)
 library(ggplot2)
-have_sf  <- requireNamespace("sf", quietly = TRUE)        # maps need sf
-have_pal <- requireNamespace("energypal", quietly = TRUE) # palette + order
+have_sf <- requireNamespace("sf", quietly = TRUE)   # maps need sf
 topia_project <- file.path(tempdir(), "topia-test")
+topia_project <- file.path("projects", "topia-test")
 delete_project(topia_project)
 create_project(topia_project)
 # GLPK suits small kits only; a model of this size needs a real LP solver.
 set_default_solver(solver_options$julia_highs)
+set_default_solver(solver_options$mm_cuopt_wsl)
 ```
 
 # The smallest TOPIA
@@ -61,11 +60,11 @@ scen_tiny <- solve_scenario(scen_tiny, solver = solver_options$glpk,
 getData(scen_tiny, "vObjective", merge = TRUE)   # total system cost, MUSD
 ```
 
-Build, interpolate, solve, read: everything below is the same four calls on larger cases, with the levers and the reports added.
+The sections below repeat the same four steps (build, interpolate, solve, read) on larger cases and add policy scenarios and reports.
 
 ## Asking for less
 
-Three arguments decide an instance's size. `calendar` is the largest lever -- 9,126 timeslices hourly against about a hundred sampled -- while `max_vintages` and `clusters` drop a variant dimension.
+Three arguments decide an instance's size. `calendar` has the largest effect --8,760 hourly timeslices against 96 sampled -- while `max_vintages` and `clusters` drop a variant dimension.
 
 ```{r simplify}
 # one un-vintaged member per process instead of three build-year cohorts
@@ -83,7 +82,7 @@ mod_min <- build_topia(regions = "Z4", calendar = "d365_h24_1dps",
 
 # The TOPIA model
 
-`topia$modules$electricity` carries the base repository, the regions it covers, its geoscale and the scenario levers; calendars, horizons and map layouts sit alongside it. The calendar used here samples the model's own `d365_h24` to one day per season, every hour of it, shrinking the LP about ninety-fold while every grade keeps its measured series.
+`topia$modules$electricity` carries the base repository, the regions it covers, its geoscale and the policy objects used in the scenarios; calendars, horizons and map layouts sit alongside it. The calendar used here samples the model's own `d365_h24` to one day per season, every hour of it, shrinking the LP about ninety-fold while every grade keeps its measured series.
 
 ```{r select}
 topia_elc <- topia$modules$electricity
@@ -96,7 +95,7 @@ topia_elc$regions
 
 # Assembling and solving the base model
 
-The walkthrough below runs on one zone and the scenario section on all twelve regions, where the national levers are correctly scaled; every number names its scale.
+The walkthrough below runs on one zone. The scenario section runs on all twelve regions, because the policy objects are defined with national totals.
 
 ```{r base}
 set_progress_bar()
@@ -133,7 +132,7 @@ getData(scen_BY2025_Z4, "vObjective", merge = TRUE)  # the zone's 2025 cost, MUS
 
 # nothing should appear here
 new_by <- getData(scen_BY2025_Z4, "vTechNewCap", merge = TRUE)
-new_by[new_by$value > 1e-6, ]
+new_by
 ```
 
 ## The projection
@@ -156,149 +155,53 @@ getData(scen_BASE_Z4, "vObjective", merge = TRUE) # projection cost, MUSD
 gg_trade_map(topia_elc$repo, map = topia$geoscales$honeycomb)
 ```
 
-# Reading the solution
+# Results
 
-## The electricity balance
+The charts and tables below read the solved projection of the zone, `scen_BASE_Z4`.
 
-The bands take their colours and their order from the `carriers` palette in **energypal**. TOPIA's own codes are mapped onto that vocabulary explicitly, a fuzzy lookup matching `NUC` to nothing and `EGAS` to enhanced geothermal.
+## Generation and capacity
 
-```{r mix-setup, eval = have_pal}
-pal <- energypal::energypal("carriers", order = "merit_order",
-                            include_groups = FALSE, include_subtypes = FALSE)
+`autoplot()` on a solved scenario draws annual bars by milestone year, one panel per region. The generation chart shows the output of electricity by process; storage charging and exports are drawn below zero, and demand is added as a line.
 
-carrier_of <- c(ESOL = "Solar", EWIN = "Wind", EHYD = "Hydro",
-                ENUC = "Nuclear", EBIO = "Bioenergy", EGEO = "Geothermal",
-                ECOA = "FossilCoal", EGAS = "FossilGas")
-
-stem <- function(x) sub("_(VIN|CL).*$", "", x)   # drop vintage/cluster suffixes
+```{r generation}
+autoplot(scen_BASE_Z4, "generation")
 ```
 
-Sources stack above zero and consumers below: final demand (`vDemInp`), the electrolyser's draw (`vTechInp`) and storage charging (`vStorageInp`).
+The capacity charts show the installed capacity of technologies and storage, and the capacity built in each milestone year.
 
-```{r balance, eval = have_pal, fig.height = 4.5}
-gen <- getData(scen_BASE_Z4, "vTechOut", comm = "ELC", merge = TRUE)
-elc_use <- getData(scen_BASE_Z4, "vTechInp", comm = "ELC", merge = TRUE)
-elc_dem <- getData(scen_BASE_Z4, "vDemInp", comm = "ELC", merge = TRUE)
-elc_sto <- getData(scen_BASE_Z4, "vStorageInp", comm = "ELC", merge = TRUE)
-
-sources <- gen |>
-  mutate(band = unname(carrier_of[stem(tech)])) |>
-  group_by(year, band) |>
-  summarise(GWh = sum(value), .groups = "drop")
-
-consumers <- bind_rows(
-  elc_dem |> mutate(band = "Electricity"),
-  elc_use |> mutate(band = "Hydrogen"),
-  elc_sto |> mutate(band = "Storage")) |>
-  group_by(year, band) |>
-  summarise(GWh = -sum(value), .groups = "drop")
-
-balance <- bind_rows(sources, consumers)
-balance$band <- factor(balance$band, levels = names(pal))
-
-ggplot(balance, aes(factor(year), GWh, fill = band)) +
-  geom_col() +
-  geom_hline(yintercept = 0, linewidth = 0.3) +
-  scale_fill_manual(values = pal, breaks = names(pal), drop = TRUE) +
-  labs(x = "year", y = "GWh", fill = "carrier",
-       title = "The electricity balance (BASE)",
-       subtitle = "sources above zero, consumers below") +
-  theme_bw()
+```{r capacity}
+autoplot(scen_BASE_Z4, "capacity")
+autoplot(scen_BASE_Z4, "new_capacity")
 ```
 
-Generation runs well above final demand because the electrolyser is a large load. Storage appears from 2040 on, once the solar build is big enough for intra-day shifting to earn its capital. Trade is not a consumer -- `vTradeIr` moves electricity between regions rather than out of the system -- so the gap between the two sides is the line losses, 3% at each hop.
+## The same data as a table
 
-```{r balance-table, eval = have_pal}
-balance |>
-  mutate(GWh = round(GWh)) |>
-  arrange(band) |>
-  tidyr::pivot_wider(id_cols = band, names_from = year, values_from = GWh,
-                     values_fill = 0) |>
-  knitr::kable(caption = "The electricity balance, GWh (consumers negative)")
+`getMix()` returns the data behind these charts as a data frame with one row per process, flow, region and year.
+
+```{r mix-table}
+gen <- getMix(scen_BASE_Z4, "generation")
+head(gen)
+
+cap <- getMix(scen_BASE_Z4, "capacity")
+head(cap)
 ```
 
-## The colour of the hydrogen
+Any other variable of the solution is read with `getData()`, as in the sections above.
 
-Hydrogen is conventionally named for the electricity that made it, but electricity is a pooled commodity: the solution records generation and electrolyser draw in the same region-hour and nothing about which flowed into which. The convention here is the hourly average mix, and `timeframe = "highest"` keeps the timeslice detail an annual average would lose along with any evidence of when the electrolyser ran.
+## Hourly dispatch
 
-```{r h2-colour, eval = have_pal, fig.height = 4.5}
-gen_h <- getData(scen_BASE_Z4, "vTechOut", comm = "ELC", merge = TRUE,
-                 timeframe = "highest")
-use_h <- getData(scen_BASE_Z4, "vTechInp", comm = "ELC", merge = TRUE,
-                 timeframe = "highest")
-
-colour_of <- c(Solar = "GreenHydrogen", Wind = "GreenHydrogen",
-               Hydro = "GreenHydrogen", Nuclear = "PinkHydrogen",
-               Bioenergy = "OtherHydrogen", FossilCoal = "GreyHydrogen",
-               FossilGas = "GreyHydrogen")
-
-draw <- use_h |>
-  filter(stem(tech) == "H2ELC") |>
-  group_by(region, year, timeslice) |>
-  summarise(drawn = sum(value), .groups = "drop")
-
-h2_colour <- gen_h |>
-  group_by(region, year, timeslice) |>
-  mutate(share = value / sum(value)) |>
-  ungroup() |>
-  inner_join(draw, by = c("region", "year", "timeslice")) |>
-  mutate(colour = unname(colour_of[carrier_of[stem(tech)]]),
-         GWh = share * drawn) |>
-  group_by(year, colour) |>
-  summarise(GWh = sum(GWh), .groups = "drop")
-
-ggplot(h2_colour, aes(factor(year), GWh, fill = colour)) +
-  geom_col(position = "fill") +
-  scale_fill_manual(values = energypal::energypal_colors(
-    unique(h2_colour$colour), palette = "carriers")) +
-  labs(x = "year", y = "share of the electricity consumed", fill = "colour",
-       title = "The colour of the hydrogen (BASE)",
-       subtitle = paste("the electrolyser's draw attributed to the",
-                        "hourly generation mix")) +
-  theme_bw()
-```
-
-Just under two thirds comes out green, a bit over a third grey and 1% from biomass. No pink appears although the country has a reactor: attribution is per region and hour, and the electrolysers stand at R09 and R10 while the plant is at R04.
-
-```{r h2-check, eval = have_pal}
-c(attributed = round(sum(h2_colour$GWh)),
-  drawn = round(sum(elc_use$value)))
-```
-
-The attributed total matches the recorded draw, which is the check that the attribution neither invents nor loses energy. Per region the colour follows local generation: 87% green on the wind coast at R10, about half grey at R09 beside the lignite basin.
-
-```{r h2-colour-region, eval = have_pal}
-h2_region <- gen_h |>
-  group_by(region, year, timeslice) |>
-  mutate(share = value / sum(value)) |>
-  ungroup() |>
-  inner_join(draw, by = c("region", "year", "timeslice")) |>
-  mutate(colour = unname(colour_of[carrier_of[stem(tech)]]),
-         GWh = share * drawn) |>
-  filter(year == max(year)) |>
-  group_by(region, colour) |>
-  summarise(GWh = sum(GWh), .groups = "drop_last") |>
-  mutate(share = round(100 * GWh / sum(GWh), 1)) |>
-  ungroup()
-
-h2_region |>
-  tidyr::pivot_wider(id_cols = region, names_from = colour,
-                     values_from = share, values_fill = 0) |>
-  knitr::kable(caption = "The colour of the hydrogen by region, final year (%)")
-```
-
-The convention is one of several. A marginal attribution would ask which plant changed output because the electrolyser ran, needing duals or a counterfactual solve; a stricter hourly-matching rule would leave the non-renewable remainder uncoloured. What matters is that the rule is stated beside the number.
-
-The dispatch over a representative summer day -- `d196`, one of the four days the sample keeps: generation stacked by technology, storage charging below zero, demand as the line.
+The `timeslice` argument selects a part of the calendar with a regular expression. The sampled calendar keeps four days; the chart below shows the hourly dispatch on one of them, `d196`, in the last milestone year.
 
 ```{r storage}
 calendar_sample@timeframes$YDAY                 # d015, d105, d196, d288
 autoplot(scen_BASE_Z4, "generation", timeslice = "^d196")
 ```
 
-# Scenarios: layering the levers
+# Scenarios
 
-The scenarios run on all twelve regions. `CO2_CAP` and `EARLY_RET` carry national totals keyed by year, which mean something else applied to a quarter of the system, and `GREEN_H2`'s `for.each` names all twelve provinces, so on a subset it refuses outright. The base year and the baseline projection are therefore solved again at full scale.
+## The full model
+
+The policy scenarios are defined for the whole country, so the base year and the reference projection are solved again on all twelve regions.
 
 ```{r full-base}
 scen_BY2025 <- interpolate_model(mod, name = "BY2025",
@@ -311,7 +214,18 @@ scen_BASE <- solve_scenario(scen_BASE)
 getData(scen_BASE, "vObjective", merge = TRUE)   # twelve-region baseline, MUSD
 ```
 
-Each scenario adds a pre-built lever to that model, from the same base year: 2025 is an observation no lever can change.
+## Policy scenarios
+
+The module ships four policy objects, described in *TOPIA I: building the model*.
+
+| Scenario | Object | What it does |
+|---|---|---|
+| `CO2CAP` | `CO2_CAP` | limits national CO2 emissions in each year |
+| `CARBONTAX` | `CT_CO2` | prices CO2 from 20 USD/t in 2025 to 80 USD/t in 2050 |
+| `EARLY_RET` | `EARLY_RET` | limits national coal and gas capacity in 2030, 2040 and 2050 |
+| `GREEN_H2` | `GREEN_H2` | keeps the electrolyser's electricity use within renewable generation in every region and timeslice |
+
+Each scenario adds one of these objects to the model and starts from the same solved base year.
 
 ```{r scenarios}
 # emissions cap
@@ -332,70 +246,33 @@ scen_GRN <- interpolate_model(mod, "GREEN_H2", topia_elc$GREEN_H2,
 scen_GRN <- solve_scenario(scen_GRN)
 ```
 
-`EARLY_RET` puts a declining national ceiling on installed coal and gas capacity: the plants carry `optimizeRetirement = TRUE`, so the model chooses which units close while the constraint sets the pace.
+## Comparing the scenarios
 
-How much storage gets built is a result rather than an assumption -- a legacy gas fleet, unlimited LNG above the domestic cap, transmission and the electrolyser all compete with shifting electricity in time. Discharge capacity (`vStorageOutCap`, GW) rises with the tightness of the policy:
+`compare_scenarios()` takes a named list of solved scenarios. The first one is the reference. Printing the result gives the objective of each scenario, its difference from the reference, and the variables that changed most.
 
-| BASE | GREEN_H2 | CO2CAP | CARBONTAX | EARLY_RET |
-|---:|---:|---:|---:|---:|
-| 23.8 | 25.4 | 34.4 | 44.8 | 55.2 |
-
-`EARLY_RET` builds the most, taking the most firm capacity away. The storage cycle closes within each kept day, so nothing here lasts longer than a night.
-
-`compare_scenarios()` collects the runs: every objective with its difference against the baseline, the value tables flagging which solved variables moved, and the comparison charts. `report(cmp)` renders the whole comparative document.
-
-```{r compare-co2}
+```{r compare}
 scl <- list(BASE = scen_BASE, CO2CAP = scen_CO2CAP,
             CARBONTAX = scen_CTAX, EARLY_RET = scen_ERET,
             GREEN_H2 = scen_GRN)
 cmp <- compare_scenarios(scl)
 cmp
-autoplot(cmp, "emissions")
 ```
 
-Total system cost by scenario, straight from the overview.
+`autoplot()` on the comparison draws one chart per `type`.
+
+```{r compare-charts}
+autoplot(cmp, "objective")    # total discounted cost
+autoplot(cmp, "emissions")
+autoplot(cmp, "capacity")     # one panel per scenario
+```
+
+The overview table holds the total system cost of each scenario.
 
 ```{r compare-cost}
 with(cmp$overview, setNames(round(objective), scenario))
 ```
 
-A tax and a cap both cut emissions but through different mechanisms -- a price against a quantity -- and reach a given abatement at different cost. The same charts can be hand-rolled from `getData(scl, ...)` and `getMix(scl, ...)`, which accept named scenario lists and add a `scenario` column.
-
-## Requiring green hydrogen, and what that does not buy
-
-`GREEN_H2` makes the matching rule binding rather than descriptive: in every region and timeslice the electrolyser's draw may not exceed renewable generation at that moment. It is the certification test, it is costly -- hydrogen output falls and system cost rises -- and it does not turn the attribution wholly green.
-
-```{r h2-green-compare, eval = have_pal}
-colour_share <- function(scen) {
-  g <- getData(scen, "vTechOut", comm = "ELC", merge = TRUE,
-               timeframe = "highest")
-  u <- getData(scen, "vTechInp", comm = "ELC", merge = TRUE,
-               timeframe = "highest")
-  d <- u |>
-    filter(stem(tech) == "H2ELC") |>
-    group_by(region, year, timeslice) |>
-    summarise(drawn = sum(value), .groups = "drop")
-  g |>
-    group_by(region, year, timeslice) |>
-    mutate(share = value / sum(value)) |>
-    ungroup() |>
-    inner_join(d, by = c("region", "year", "timeslice")) |>
-    mutate(colour = unname(colour_of[carrier_of[stem(tech)]]),
-           GWh = share * drawn) |>
-    group_by(colour) |>
-    summarise(GWh = sum(GWh), .groups = "drop") |>
-    mutate(pct = round(100 * GWh / sum(GWh), 1))
-}
-
-base_mix <- colour_share(scen_BASE)
-green_mix <- colour_share(scen_GRN)
-base_mix |>
-  select(colour, BASE = pct) |>
-  full_join(select(green_mix, colour, GREEN_H2 = pct), by = "colour") |>
-  knitr::kable(caption = "Attributed colour, whole horizon (%)")
-```
-
-The constraint compares electrolysis against renewable output in the same hour; the attribution divides the draw among everything generating in it, the fossil plant serving the rest of the load included. One solution therefore supports both statements -- the hydrogen is fully renewable-backed, and about a quarter of the mix it drew from was fossil -- and reconciling them would need integer variables or a physically separate green commodity.
+`getMix()` and `getData()` also accept the named list and add a `scenario` column to the result. `report(cmp)` renders the comparison as a document.
 
 # Levelized cost of a process
 
@@ -407,7 +284,7 @@ lc$levcost_npv                               # NPV levelized cost, MUSD/GWh
 autoplot(lc, type = "components")            # eac / fixom / varom / input, by year
 ```
 
-`ENUC` runs on base-year capacity, so its capital is sunk: `eac` is ~0 and the cost is fixed O&M plus fuel, where a new plant would add its `eac`. Across the scenarios it comes out at 0.023 MUSD/GWh in every one, which is itself the finding -- cheap firm capacity no lever displaces, its costs and its output moving together.
+`ENUC` runs on base-year capacity, so its investment is already paid: `eac` is close to zero and the cost consists of fixed O&M and fuel. A new plant would add its `eac`. The chunk below computes the same cost in every scenario.
 
 ```{r levcost-compare}
 sapply(scl, function(s) {
