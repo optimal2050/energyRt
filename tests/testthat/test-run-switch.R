@@ -90,3 +90,35 @@ test_that("a run with neither copy left says so, rather than falling back", {
   expect_identical(b@misc$run, "runB")
 })
 
+
+test_that("a run still being written is reported as running, not as missing", {
+  skip_if_no_solver()
+  skip_if_not_installed("ps")
+  rs_local()
+  mod <- sp_tech(c(100, 100, 100), optret = FALSE, name = "rp")
+  sc <- interpolate_model(mod, name = "rp_run", path = rs_root("scenarios", "rp_run"))
+  a <- suppressMessages(save_scenario(suppressMessages(solve_scenario(
+    sc, solver = solver_options$glpk, run = "runA", verbose = FALSE)),
+    verbose = FALSE))
+  rd <- .run_dir(a, "", "runA")
+  unlink(fp(rd, "output"), recursive = TRUE)
+  unlink(fp(rd, "modOut"), recursive = TRUE)
+  ry <- fp(rd, "run.yml")
+  rec <- yaml::read_yaml(ry)
+  rec$objective <- NULL
+  rec$detached <- NULL
+
+  # this session is the run's process: alive
+  live <- utils::modifyList(rec, c(list(status = "running"), .run_proc_stamp()))
+  yaml::write_yaml(live, ry)
+  # the active run, read without naming it
+  expect_identical(a@misc$run, "runA")
+  expect_error(suppressMessages(read_solution(a, verbose = FALSE)),
+               "still running.*no solution to read yet")
+
+  # the same process id with another start time: that process is gone
+  gone <- utils::modifyList(live, list(pid_started = "2001-01-01T00:00:00Z"))
+  yaml::write_yaml(gone, ry)
+  expect_error(suppressMessages(read_solution(a, verbose = FALSE)),
+               "stopped without writing a solution.*clear_run")
+})

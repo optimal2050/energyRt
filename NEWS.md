@@ -1053,6 +1053,8 @@ continue. Upgrading from 0.50 is not a drop-in: see *Breaking changes*.
 
 ## Bug fixes
 
+* Progress bars drawn while a scenario or model is saved have their headings again (`parameters (585)`, `variables (97)`, a repository's name); they had moved to verbosity level 2.
+* `read_solution()` on a run that is still being written says so, and says when the solver has finished and the results are being written, instead of reporting missing solution files. A run whose process is gone is reported as stopped.
 * `interpolate_model()` no longer warns about NA regions or timeslices for a process that is outside its lifespan in every year of the scenario; its unexpanded parameter rows are dropped.
 
 * `draw()` draws technologies with an output group again.

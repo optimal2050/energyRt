@@ -382,7 +382,10 @@ read_solution <- function(object, run = NULL, dir = NULL, wait = FALSE,
     # whatever run was active before, so a failed switch used to return
     # another run's solution with no error at all.
     if (nzchar(scen@misc$run %||% "")) {
-      msg <- paste0(msg, "
+      # a run still being written, or one whose process is gone, is said as
+      # such: neither is a missing file
+      pending <- .read_run_pending(scen)
+      msg <- pending %||% paste0(msg, "
   Run '", scen@misc$run,
                     "' has neither readable output/ nor an imported modOut/ ",
                     "store, so its solution cannot be read. ",
@@ -910,6 +913,46 @@ read_solution <- function(object, run = NULL, dir = NULL, wait = FALSE,
   # looks.
   if (is.null(run)) scen <- .mem_guard(scen)
   invisible(scen)
+}
+
+# Why the active run of `scen` has no solution to read yet, as one message:
+# it is still running, or its process is gone and nothing was written. NULL
+# for a run that closed its record, which is then a case of missing files.
+#' @noRd
+.read_run_pending <- function(scen) {
+  run <- scen@misc$run %||% ""
+  if (!nzchar(run)) return(NULL)
+  run_dir <- tryCatch(.run_dir(scen, .run_variant(scen), run),
+                      error = function(e) NULL)
+  if (is.null(run_dir)) return(NULL)
+  ry <- fp(run_dir, "run.yml")
+  if (!file.exists(ry)) return(NULL)
+  rec <- tryCatch(yaml::read_yaml(ry), error = function(e) NULL)
+  if (is.null(rec) ||
+      !identical(as.character(rec$status %||% ""), "running")) {
+    return(NULL)
+  }
+  st <- .get_run_state(rec, has_solution = FALSE, run_dir = run_dir)
+  head <- paste0("Scenario '", scen@name, "': run '", run, "' ")
+  if (identical(st, "crashed")) {
+    return(paste0(head, "stopped without writing a solution: its record ",
+                  "says `running`, but the process is gone. clear_run() ",
+                  "releases the run so it can be solved again."))
+  }
+  el <- .run_elapsed(rec)
+  # the matrix route: the solver has reported, the tables are being written
+  res <- tryCatch(readRDS(fp(.run_solver_dir(run_dir), "solve_result.rds")),
+                  error = function(e) NULL, warning = function(w) NULL)
+  stage <- if (is.list(res) && length(res$status_message)) {
+    paste0("The solver has finished (", res$status_message[1],
+           ") and the results are being written. ")
+  } else {
+    "The solver has not finished. "
+  }
+  paste0(head, "is still running", if (nzchar(el)) paste0(" (", el, ")"),
+         ", so there is no solution to read yet. ", stage,
+         "Read it again when the run is done; scenario_solutions() shows ",
+         "its state.")
 }
 
 # `save`/`cleanup` asked for a solution to be KEPT, and there is none.

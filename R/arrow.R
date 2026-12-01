@@ -591,6 +591,20 @@ data2disk <- function(
   return(FALSE)
 }
 
+# What a list of tables being written is, for the heading of its bar.
+#' @noRd
+.obj2disk_label <- function(obj, cl, s) {
+  if (inherits(obj, "repository")) {
+    return(paste0("repository '", obj@name, "'"))
+  }
+  switch(paste0(cl, "@", s),
+         "modInp@parameters" = "parameters",
+         "modInp@sets" = "sets",
+         "modOut@variables" = "variables",
+         "modOut@sets" = "solution sets",
+         paste(cl, s))
+}
+
 obj2disk <- function(
     obj,
     path = NULL,
@@ -641,16 +655,21 @@ obj2disk <- function(
         if (isOnDisk(slot(obj, s))) isSaved <- TRUE
       } else if (inherits(slot(obj, s), "list")) {
         # list of S4s (repo@data, modInp@parameters) or data.frames, ...
-        if (inherits(obj, "repository")) {
-          if (verbose) .cat2("model@data[['", obj@name, "']]\n", sep = "")
-        } else if (inherits(obj, "model")) {
-        } else {
-          if (verbose) .cat2(cl, "@", s, "\n", sep = "")
-        }
         nm <- names(obj@misc$onDisk[[s]])
         p <- if (!(is(obj, "model") && s == "data") && isTRUE(verbose) &&
                  length(nm) > 1L) {
           .progressor(along = nm)
+        }
+        # a bar that is drawn gets a heading saying what it counts; without a
+        # bar the slot is named at level 2 only
+        if (!is.null(p) && .prg_shown()) {
+          .cat("  ", .obj2disk_label(obj, cl, s), " (", length(nm), ")\n",
+               sep = "")
+        } else if (inherits(obj, "repository")) {
+          if (verbose) .cat2("model@data[['", obj@name, "']]\n", sep = "")
+        } else if (inherits(obj, "model")) {
+        } else {
+          if (verbose) .cat2(cl, "@", s, "\n", sep = "")
         }
         # The list is taken out of the slot once and put back once:
         # `slot(obj, s)[[i]] <- x` duplicates the slot on every element,
