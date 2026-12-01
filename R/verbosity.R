@@ -112,8 +112,10 @@
 # An action that takes time reports twice: an opening line when it starts, and
 # a closing line with what it did and how long it took.
 #
-#   Loading scenario from <path>
-#   Scenario 'BASE' loaded from <path>  (on disk, 0.4s)
+#   Loading scenario
+#     project:  <project>
+#     scenario: scenarios/<folder>
+#   Scenario 'BASE' loaded  (on disk, 0.4s)
 #
 # `.act()` prints the opening line and returns the start time, which the
 # closing emitters (`.say_written()`, `.say_done()`) take as `t0`.
@@ -128,6 +130,39 @@
 .act_secs <- function(t0) {
   if (is.null(t0)) return(character())
   .step_fmt_secs(as.numeric(Sys.time() - t0, units = "secs"))
+}
+
+# A store path in parts short enough to read: the project and the entry's
+# folder relative to it, each on its own line. A path outside the open project
+# has no relative form and is given whole, as `path`.
+#' @noRd
+.path_items <- function(path, label = "scenario") {
+  norm <- function(p) {
+    if (!length(p) || is.na(p[1]) || !nzchar(p[1])) return("")
+    gsub("[\\/]+", "/", normalizePath(p[1], winslash = "/", mustWork = FALSE))
+  }
+  p <- norm(path)
+  if (!nzchar(p)) return(character())
+  root <- norm(tryCatch(get_project_root(), error = function(e) ""))
+  if (nzchar(root) && startsWith(tolower(p), paste0(tolower(root), "/"))) {
+    return(stats::setNames(c(root, substring(p, nchar(root) + 2L)),
+                           c("project", label)))
+  }
+  c(path = p)
+}
+
+# The same as indented lines, to follow an opening line.
+#' @noRd
+.path_block <- function(path, label = "scenario") {
+  it <- .path_items(path, label)
+  if (!length(it)) return("")
+  paste0("\n  ", format(paste0(names(it), ":")), " ", it, collapse = "")
+}
+
+#' @noRd
+.fmt_bytes <- function(bytes) {
+  if (is.null(bytes) || length(bytes) != 1L || is.na(bytes)) return(character())
+  format(structure(bytes, class = "object_size"), units = "auto")
 }
 
 # The closing line of an action that wrote nothing: `what`, what happened to

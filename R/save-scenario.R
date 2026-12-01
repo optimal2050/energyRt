@@ -1050,7 +1050,7 @@ drop_scenario_run <- function(object, run, force = FALSE) {
 .save_scenario_outputs <- function(object, format, verbose = TRUE) {
   run <- object@misc$run %||% ""
   if (!nzchar(run)) {
-    stop("scenario '", object@name, "' has its inputs sealed: only a run can ",
+    stop("scenario '", object@name, "' has its inputs sealed (read-only): only a run can ",
          "be saved, and the object carries none. Solve it with solve_scenario().",
          call. = FALSE)
   }
@@ -2374,7 +2374,7 @@ relink_scenario <- function(scenario, model, strict = FALSE, dry_run = FALSE,
   }
   st <- .scenario_seal_state(mf)
   if (isTRUE(st$inputs)) {
-    stop("scenario '", name, "' has its inputs sealed (since ", st$at,
+    stop("scenario '", name, "' has its inputs sealed, read-only (since ", st$at,
          "); unseal_scenario(\"", name, "\") to relink it.", call. = FALSE)
   }
   tg <- .relink_target(model)

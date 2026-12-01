@@ -487,7 +487,12 @@ get_tmp_dir <- function(scen = NULL, arg = NULL) {
     .step_done(arg$verbose)
     if (isTRUE(arg$verbose)) {
       .ff <- list.files(arg$solver.dir, recursive = TRUE, full.names = TRUE)
-      .say_written("Model files", arg$solver.dir, n = length(.ff),
+      # the banner above already gave the project and the scenario: the run
+      # folder is named relative to them, the whole path only outside a project
+      .rel <- .run_banner_items(scen, arg)
+      .say_written("Model files",
+                   if ("run" %in% names(.rel)) .rel[["run"]] else arg$solver.dir,
+                   n = length(.ff),
                    bytes = sum(file.size(.ff), na.rm = TRUE))
     }
     scen@status$script <- TRUE

@@ -159,34 +159,81 @@ newScenario <- function(
 
 summary.scenario <- function(object, ...) {
   scen <- object
-  cat("Scenario:", scen@name, "\n")
-  cat("desc:", scen@desc, "\n")
-  if (!is.null(scen@model)) cat("Model:", scen@model@name, "\n")
-  cat("Interpolated:", scen@status$interpolated, "\n")
-  cat("path:", scen@path, "\n")
-  if (scen@status$interpolated) {
+  line <- function(key, ...) {
+    cat(format(paste0(key, ":"), width = 10L), ..., "\n", sep = "")
+  }
+  line("Scenario", scen@name)
+  if (length(scen@desc) && any(nzchar(scen@desc))) line("desc", scen@desc)
+  if (!is.null(scen@model)) line("Model", scen@model@name)
+  where <- .path_items(scen@path, "scenario")
+  for (k in names(where)) line(k, where[[k]])
+  interpolated <- isTRUE(scen@status$interpolated)
+  line("Status", paste(.scenario_status_words(scen), collapse = ", "))
+  if (interpolated) {
     if (!is.null(scen@modOut) && scen@modOut@stage == "solved") {
-      cat("Solution status: ", ifelse(scen@status$optimal, "", "NOT "), "optimal\n", sep = "")
       vObj <- getData(scen, "vObjective", merge = TRUE)
-      cat("vObjective: ", vObj$value, "\n")
-      # `vDummyCost` has never existed -- the variables are `vDummyImportCost`
-      # and `vDummyExportCost`. `NULL$value` is NULL and `sum(NULL)` is 0, so
-      # this line has silently never reported anything, and dummy flows (which
-      # mask infeasibility) have been invisible in every `summary()`.
+      run <- scen@misc$run %||% ""
+      line("Solution", if (isTRUE(scen@status$optimal)) "" else "NOT ", "optimal",
+           if (length(vObj$value)) paste0(", objective ", format(vObj$value)),
+           if (nzchar(run)) paste0("  (run ", run, ")"))
       dum <- sum(scen@modOut@variables$vDummyImportCost$value,
                  scen@modOut@variables$vDummyExportCost$value, na.rm = TRUE)
-      if (abs(dum) > 0) {
-        cat("Dummy import/export costs: ", dum, "\n")
-      }
-    } else if (is.null(scen@modOut)) { # not solved
-      cat("Solution status: not solved\n")
+      if (abs(dum) > 0) line("Dummy", "import/export costs ", format(dum))
+    } else if (is.null(scen@modOut)) {
+      line("Solution", "not read")
     } else {
-      status <- try(scen@modOut@stage)
+      status <- try(scen@modOut@stage, silent = TRUE)
       if (is(status, "try-error")) status <- "unknown"
-      cat("Solution status:", status,"\n")
+      line("Solution", status)
     }
+    runs <- .scenario_run_lines(scen)
+    for (i in seq_along(runs)) line(if (i == 1L) "Runs" else "", runs[i])
   }
-  cat("Size:", size(scen),"\n")
+  line("Size", size(scen))
+}
+
+# What a scenario object is, in words: interpolated or not, where its tables
+# are, whether its folder exists, and what is sealed.
+#' @noRd
+.scenario_status_words <- function(scen) {
+  path <- scen@path
+  saved <- length(path) == 1L && nzchar(path) &&
+    file.exists(fp(path, "scenario.yml"))
+  st <- if (saved) .scenario_seal_state_of(scen) else list(inputs = FALSE)
+  c(if (isTRUE(scen@status$interpolated)) "interpolated" else "not interpolated",
+    tryCatch(.mode_note(scen), error = function(e) NULL),
+    if (saved) "saved" else "not saved",
+    if (isTRUE(st$inputs)) {
+      if (isTRUE(st$outputs)) "inputs and outputs sealed (read-only)"
+      else "inputs sealed (read-only)"
+    })
+}
+
+# One line per run in the scenario's folder: its name, its state, and whether
+# its solution is the one the object holds. Record files only are read.
+#' @noRd
+.scenario_run_lines <- function(scen, max = 8L) {
+  sol <- tryCatch(scenario_solutions(scen, peek = FALSE),
+                  error = function(e) NULL)
+  if (is.null(sol) || !nrow(sol)) return(character())
+  has_sol <- !is.null(scen@modOut) && identical(scen@modOut@stage, "solved")
+  state <- vapply(seq_len(nrow(sol)), function(i) {
+    st <- sol$status[i]
+    done <- st %in% c("solved", "finished")
+    held <- isTRUE(sol$active[i]) && has_sol
+    obj <- sol$objective[i]
+    dur <- sol$duration_sec[i]
+    extra <- c(if (!is.na(obj)) paste0("objective ", format(obj)),
+               if (!is.na(dur)) .step_fmt_secs(dur))
+    paste0(if (done) "solved" else st,
+           if (held) ", read" else if (done) ", not read",
+           if (length(extra)) paste0("  (", paste(extra, collapse = ", "), ")"))
+  }, character(1))
+  out <- paste0(format(sol$run), "  ", state)
+  if (length(out) > max) {
+    out <- c(out[seq_len(max)], paste0("... and ", length(out) - max, " more"))
+  }
+  out
 }
 #' Summarize a model or scenario
 #'

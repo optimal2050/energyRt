@@ -244,7 +244,7 @@ save_model <- function(
     path <- .store_entry_dir(get_models_path(), object@name, "", type = "model")
   }
   path <- gsub("[\\/]+", "/", path)
-  .t0 <- .act("Saving model '", object@name, "' to ", path)
+  .t0 <- .act("Saving model '", object@name, "'", .path_block(path, "model"))
   mf_path <- fp(path, "model.yml")
   prev <- if (file.exists(mf_path)) {
     tryCatch(yaml::read_yaml(mf_path), error = function(e) NULL)
@@ -258,7 +258,7 @@ save_model <- function(
   if (!is.null(prev)) {
     if (!overwrite && hashed && identical(prev$hash, h)) {
       .say_done(paste0("Model '", object@name, "' (", h8, ")"),
-                "is already in the store:", path, t0 = .t0)
+                "is already in the store", t0 = .t0)
       object@misc$hash <- h
       object@misc$path <- path
       return(invisible(object))
@@ -402,9 +402,8 @@ save_model <- function(
     object@config@geoscale <- full_config
     object@config@misc[["dataset_ref"]] <- NULL
   }
-  .say_written(paste0("Model '", object@name, "' (", h8, ")"), path,
-               bytes = tryCatch(dir_size(path), error = function(e) NULL),
-               t0 = .t0)
+  .say_done(paste0("Model '", object@name, "' (", h8, ")"), "saved", t0 = .t0,
+            note = .fmt_bytes(tryCatch(dir_size(path), error = function(e) NULL)))
 
   if (isTRUE(registry)) {
     tryCatch({
@@ -1116,7 +1115,7 @@ load_model <- function(name, hash = NULL, path = NULL, env = NULL,
          "or pass path= to a model directory.")
   }
   .mark_notice("model", path, name)
-  .t0 <- .act("Loading model from ", path, verbose = verbose)
+  .t0 <- .act("Loading model", .path_block(path, "model"), verbose = verbose)
   e <- new.env(parent = emptyenv())
   nm <- load(fp(pdir, "mod.RData"), envir = e)
   if (length(nm) != 1L || !is(get(nm, envir = e), "model")) {
@@ -1219,7 +1218,7 @@ load_model <- function(name, hash = NULL, path = NULL, env = NULL,
     mod@data[[rp]] <- repo
   }
 
-  .say_done(paste0("Model '", mod@name, "'"), "loaded from", path, t0 = .t0,
+  .say_done(paste0("Model '", mod@name, "'"), "loaded", t0 = .t0,
             verbose = verbose)
   if (is.null(env)) return(mod)
   assign(mod@name, mod, envir = env)
@@ -2374,7 +2373,7 @@ load_dataset <- function(name, hash = NULL, path = NULL, evaluate = FALSE,
 # scenario run/drop machinery). `mf` may be NULL (no manifest yet).
 .seal_guard <- function(mf, type, name, unseal_fn) {
   if (!is.null(mf) && isTRUE(mf$sealed)) {
-    stop(type, " '", name, "' is sealed (since ",
+    stop(type, " '", name, "' is sealed, read-only (since ",
          mf$sealed_at %||% "?", "); ", unseal_fn, "(\"", name,
          "\") to edit, or save under a new name.", call. = FALSE)
   }
@@ -2409,7 +2408,7 @@ load_dataset <- function(name, hash = NULL, path = NULL, evaluate = FALSE,
     } else {
       paste0("unseal_scenario(\"", scen@name, "\") to edit")
     }
-    stop("scenario '", scen@name, "' has its ", part, " sealed (since ", st$at,
+    stop("scenario '", scen@name, "' has its ", part, " sealed, read-only (since ", st$at,
          "); ", how, ", or save under a new name.", call. = FALSE)
   }
   invisible(TRUE)
@@ -2480,10 +2479,10 @@ load_dataset <- function(name, hash = NULL, path = NULL, evaluate = FALSE,
   .registry_sync_entry(type, e$path, e$name)
   if (isTRUE(verbose)) {
     if (sealed) {
-      .say(type, " '", e$name, "' sealed — modification refused until ",
+      .say(type, " '", e$name, "' sealed: read-only until ",
               "unseal_", type, "()")
     } else {
-      .say(type, " '", e$name, "' unsealed — editable again")
+      .say(type, " '", e$name, "' unsealed: editable again")
     }
   }
   invisible(e$path)
@@ -2612,8 +2611,8 @@ seal_scenario <- function(x, inputs = TRUE, outputs = FALSE, verbose = isVerbose
   .entry_manifest_update("scenario", e$path, list(outputs_sealed = out))
   .registry_sync_entry("scenario", e$path, e$name)
   if (isTRUE(verbose)) {
-    .say("scenario '", e$name, "': inputs sealed, outputs ",
-            if (out) "sealed" else "open (runs can be added and dropped)")
+    .say("scenario '", e$name, "': inputs sealed (read-only), outputs ",
+            if (out) "sealed (read-only)" else "open (runs can be added and dropped)")
   }
   invisible(e$path)
 }
@@ -2640,7 +2639,9 @@ unseal_scenario <- function(x, inputs = TRUE, outputs = TRUE, force = FALSE,
     }
     .seal_set("scenario", x, FALSE, verbose = FALSE)
     .entry_manifest_update("scenario", e$path, list(outputs_sealed = FALSE))
-    if (isTRUE(verbose)) .say("scenario '", e$name, "' unsealed: inputs and outputs")
+    if (isTRUE(verbose)) {
+      .say("scenario '", e$name, "' unsealed: inputs and outputs are editable again")
+    }
   } else if (isTRUE(outputs)) {
     .entry_manifest_update("scenario", e$path, list(outputs_sealed = FALSE))
     if (isTRUE(verbose)) {

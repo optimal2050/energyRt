@@ -168,12 +168,14 @@ get_julia_path <- function() {
   # to name a different log rather than the only way to get one. Appended as a
   # further element -- `.write_inc_files()` writes `inc3` one line per element
   # -- and skipped when the preset already names a `log_file`, so an explicit
-  # one wins.
+  # one wins. The attribute is the solver's own: a solver without one gets no
+  # line (`.jump_log_line()` is NULL), since an unknown attribute stops it.
   .jlog <- .solver_log_name(arg)
   if (!is.null(.jlog) &&
       !any(grepl("log_file", scen@settings@solver$inc3, fixed = TRUE))) {
-    scen@settings@solver$inc3 <- c(scen@settings@solver$inc3,
-                                   .jump_log_line(.jlog))
+    scen@settings@solver$inc3 <- c(
+      scen@settings@solver$inc3,
+      .jump_log_line(.jlog, scen@settings@solver$solver))
   }
   .write_inc_solver(
     scen, arg,

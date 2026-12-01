@@ -86,8 +86,42 @@ test_that("every script backend carries the log through the write stage", {
   jll0 <- readLines(file.path(jl0$dir, "inc3.jl"), warn = FALSE)
   expect_false(any(grepl("log_file", jll0, fixed = TRUE)))
 
-  unlink(c(g$dir, g0$dir, gm$dir, gm0$dir, py$dir, py0$dir, jl$dir, jl0$dir),
+  # `log_file` is a HiGHS attribute: CPLEX stops on it, so it gets none, and
+  # its own block is written as it is
+  jc <- .slog_write(scen, "julia_cplex")
+  expect_false(any(grepl("log_file",
+                         readLines(file.path(jc$dir, "inc3.jl"), warn = FALSE),
+                         fixed = TRUE)))
+  jcb <- .slog_write(scen, "julia_cplex_barrier")
+  jcbl <- readLines(file.path(jcb$dir, "inc3.jl"), warn = FALSE)
+  expect_true(any(grepl("CPXPARAM_LPMethod", jcbl, fixed = TRUE)))
+  expect_false(any(grepl("log_file", jcbl, fixed = TRUE)))
+
+  unlink(c(g$dir, g0$dir, gm$dir, gm0$dir, py$dir, py0$dir, jl$dir, jl0$dir,
+           jc$dir, jcb$dir),
          recursive = TRUE)
+})
+
+test_that("a JuMP preset sets only its own solver's attributes", {
+  highs_only <- c("log_file", "run_crossover", "user_bound_scale", "presolve",
+                  "simplex_max_concurrency", '"solver"')
+  jump <- Filter(function(s) identical(s$lang, "JuMP"), solver_options)
+  for (s in jump) {
+    txt <- paste(s$inc3, collapse = "\n")
+    if (!identical(s$solver, "HiGHS")) {
+      for (a in highs_only) expect_false(grepl(a, txt, fixed = TRUE), info = s$name)
+    }
+    if (!identical(s$solver, "CPLEX")) {
+      expect_false(grepl("CPXPARAM", txt, fixed = TRUE), info = s$name)
+    }
+  }
+  expect_null(.jump_log_line("solver.log", "CPLEX"))
+  expect_null(.jump_log_line("solver.log", "Cbc"))
+  expect_match(.jump_log_line("solver.log", "HiGHS"), '"log_file", "solver.log"',
+               fixed = TRUE)
+  expect_warning(o <- with_solver_log(solver_options$julia_cplex),
+                 "no log-file attribute")
+  expect_identical(o, solver_options$julia_cplex)
 })
 
 test_that("the matrix route takes its log from the solver spec", {

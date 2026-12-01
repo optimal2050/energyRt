@@ -44,11 +44,11 @@ to_disk <- function(object, path = NULL, verbose = isVerbose()) {
   if (!length(path) || !nzchar(path)) {
     stop("The scenario has no folder: give `path`.", call. = FALSE)
   }
-  t0 <- .act("Moving scenario '", object@name, "' to disk: ", path)
+  t0 <- .act("Moving scenario '", object@name, "' to disk",
+             .path_block(path, "scenario"))
   object <- save_scenario(object, path = path, verbose = FALSE, thin = TRUE)
   object <- mark_ondisk(object)
-  .say_done(paste0("Scenario '", object@name, "'"), "is on disk:", path,
-            t0 = t0)
+  .say_done(paste0("Scenario '", object@name, "'"), "is on disk", t0 = t0)
   object
 }
 
@@ -279,7 +279,7 @@ to_memory <- function(object, verbose = isVerbose()) {
 .replace_scenario_folder <- function(path, name) {
   mf <- tryCatch(.entry_manifest("scenario", path), error = function(e) NULL)
   if (isTRUE(.scenario_seal_state(mf)$inputs)) {
-    stop("Scenario '", name, "' at '", path, "' is sealed and is not ",
+    stop("Scenario '", name, "' at '", path, "' is sealed (read-only) and is not ",
          "overwritten. unseal_scenario() it first, or give a different name ",
          "or path.", call. = FALSE)
   }

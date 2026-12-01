@@ -82,7 +82,8 @@ save_scenario <- function(
   } else {
     object@path <- path
   }
-  .t0 <- .act("Saving scenario '", object@name, "' to ", object@path)
+  .t0 <- .act("Saving scenario '", object@name, "'",
+              .path_block(object@path, "scenario"))
 
   # sealed inputs are not rewritten: with open outputs only the active run is
   # written (see ?seal_scenario)
@@ -486,8 +487,8 @@ save_scenario <- function(
   if (!is.null(as_given)) object <- as_given
   # runs an earlier build left in the folder stay, and are named
   if (isTRUE(verbose)) .say_stale_runs(object)
-  .say_written(paste0("Scenario '", object@name, "'"), object@path,
-               bytes = dirsize, t0 = .t0, note = .mode_note(object))
+  .say_done(paste0("Scenario '", object@name, "'"), "saved", t0 = .t0,
+            note = c(.mode_note(object), .fmt_bytes(dirsize)))
   object@misc$dirsize <- dirsize
   return(invisible(object))
 }
@@ -1321,7 +1322,8 @@ load_scenario <- function(
   # kept verbatim and every later read breaks the moment the working directory
   # changes -- as it does inside rmarkdown::render().
   path <- normalizePath(path, winslash = "/", mustWork = FALSE)
-  .t0 <- .act("Loading scenario from ", path, verbose = verbose)
+  .t0 <- .act("Loading scenario", .path_block(path, "scenario"),
+              verbose = verbose)
   finf <- file.info(path)
   if (finf$isdir) {
     .mark_notice("scenario", path, basename(path))
@@ -1539,8 +1541,8 @@ load_scenario <- function(
   if (is.null(name)) name <- scen_obj@name
   .loaded <- function() {
     run <- scen_obj@misc$run %||% ""
-    .say_done(paste0("Scenario '", scen_obj@name, "'"), "loaded from",
-              scen_root, t0 = .t0, verbose = verbose,
+    .say_done(paste0("Scenario '", scen_obj@name, "'"), "loaded",
+              t0 = .t0, verbose = verbose,
               note = c(.mode_note(scen_obj),
                        if (nzchar(run)) paste0("run ", run)))
   }

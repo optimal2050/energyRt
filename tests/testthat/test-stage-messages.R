@@ -59,12 +59,13 @@ test_that("each stage opens and closes with one line at level 1", {
                "energyRt project: ", all = FALSE)
 
   said <- sm_said(mod <- save_model(mod, verbose = 1))
-  expect_match(said, "^Saving model 'smgen' to ", all = FALSE)
-  expect_match(said, "^Model 'smgen' .* written to .*s\\)$", all = FALSE)
+  expect_match(said, "^Saving model 'smgen'\n  project: +[^\n]+\n  model: +models/",
+               all = FALSE)
+  expect_match(said, "^Model 'smgen' .* saved  \\(.*s\\)$", all = FALSE)
 
   said <- sm_said(load_model("smgen", verbose = 1))
-  expect_match(said, "^Loading model from ", all = FALSE)
-  expect_match(said, "^Model 'smgen' loaded from ", all = FALSE)
+  expect_match(said, "^Loading model\n  project: ", all = FALSE)
+  expect_match(said, "^Model 'smgen' loaded  \\(", all = FALSE)
 
   said <- sm_said(sc <- interpolate_model(mod, name = "sm1", verbose = 1))
   expect_match(said, "preparing the model", all = FALSE)
@@ -72,11 +73,22 @@ test_that("each stage opens and closes with one line at level 1", {
                all = FALSE)
 
   said <- sm_said(sc <- write_model(sc, verbose = 1))
-  expect_match(said, "^Model files written to .* files, ", all = FALSE)
+  expect_match(said, "^Model files written to runs/[^/ ]+  \\(.* files, ",
+               all = FALSE)
 
   said <- sm_said(sc <- save_scenario(sc, verbose = 1))
-  expect_match(said, "^Saving scenario 'sm1' to ", all = FALSE)
-  expect_match(said, "^Scenario 'sm1' written to ", all = FALSE)
+  expect_match(said,
+               "^Saving scenario 'sm1'\n  project: +[^\n]+\n  scenario: +scenarios/",
+               all = FALSE)
+  expect_match(said, "^Scenario 'sm1' saved  \\(", all = FALSE)
+
+  # the printed scenario: where it is, what it is, and its runs
+  shown <- utils::capture.output(methods::show(sc))
+  expect_match(shown, "^project: +", all = FALSE)
+  expect_match(shown, "^scenario: +scenarios/", all = FALSE)
+  expect_match(shown, "^Status: +interpolated, .*saved$", all = FALSE)
+  expect_match(shown, "^Solution: +not read$", all = FALSE)
+  expect_match(shown, "^Runs: +[^ ]+ +written$", all = FALSE)
 
   expect_match(sm_said(seal_scenario(sc, verbose = 1)), "inputs sealed",
                all = FALSE)
@@ -84,8 +96,8 @@ test_that("each stage opens and closes with one line at level 1", {
                all = FALSE)
 
   said <- sm_said(load_scenario(sc@path, env = NULL, verbose = 1))
-  expect_match(said, "^Loading scenario from ", all = FALSE)
-  expect_match(said, "^Scenario 'sm1' loaded from ", all = FALSE)
+  expect_match(said, "^Loading scenario\n  project: ", all = FALSE)
+  expect_match(said, "^Scenario 'sm1' loaded  \\(", all = FALSE)
 })
 
 test_that("a call's level does not outlive the call", {

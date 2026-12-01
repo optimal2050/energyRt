@@ -1053,6 +1053,11 @@ continue. Upgrading from 0.50 is not a drop-in: see *Breaking changes*.
 
 ## Bug fixes
 
+* A JuMP model for CPLEX, Cbc or GLPK is no longer written with the `log_file` attribute, which belongs to HiGHS and stopped the other solvers. `with_solver_log()` warns and returns the option set unchanged for a solver without a log-file attribute.
+* Seal and unseal messages, and the errors raised on a sealed entry, say that it is read-only.
+* `write_model()` closes with the run folder relative to the scenario (`Model files written to runs/<run>`); the project and scenario are in the banner above it.
+* Saving and loading a scenario or a model, and `to_disk()`, print the project and the folder relative to it on separate lines; the closing line no longer repeats the path.
+* A printed scenario shows its project and folder separately, a `Status` line (interpolated, in memory or on disk, saved, sealed), the solution it holds with its objective and run, and one line per run in its folder with that run's state. An empty `desc` is not printed.
 * A NEOS job that fails on the server stops with the server's own report, also saved as `neos-results.txt` in the run folder, instead of an `unzip` warning and a pointer to a listing that does not exist. The job number and password are recorded in `neos.yml`, so the job can be queried later.
 * Progress bars drawn while a scenario or model is saved have their headings again (`parameters (585)`, `variables (97)`, a repository's name); they had moved to verbosity level 2.
 * `read_solution()` on a run that is still being written says so, and says when the solver has finished and the results are being written, instead of reporting missing solution files. A run whose process is gone is reported as stopped.

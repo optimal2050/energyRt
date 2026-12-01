@@ -44,15 +44,20 @@ with_solver_log <- function(opts, file = "highs.log") {
   if (!identical(opts$lang, "JuMP")) {
     # Only the JuMP path writes an inc3 block of optimizer attributes. Saying so
     # is better than silently returning something that does nothing.
-    warning("solver logging is only wired for JuMP/HiGHS; `", opts$name,
+    warning("solver logging is only wired for JuMP; `", opts$name,
             "` uses ", opts$lang, " and is returned unchanged.", call. = FALSE)
     return(opts)
   }
   if (length(file) != 1L || !nzchar(file)) {
     stop("`file` must be a single non-empty name", call. = FALSE)
   }
-  opts$inc3 <- paste0(paste(opts$inc3, collapse = "\n"),
-                      .jump_log_line(file))
+  line <- .jump_log_line(file, opts$solver)
+  if (is.null(line)) {
+    warning("`", opts$name, "`: ", opts$solver %||% "the default solver",
+            " has no log-file attribute; returned unchanged.", call. = FALSE)
+    return(opts)
+  }
+  opts$inc3 <- paste0(paste(opts$inc3, collapse = "\n"), line)
   opts$name <- paste0(opts$name, "+log")
   opts
 }
@@ -80,8 +85,17 @@ with_solver_log <- function(opts, file = "highs.log") {
 # (R/write_jump.R) and `with_solver_log()` appends it to a preset by hand.
 # Backslashes become `/` because the string is pasted into Julia source, where
 # a backslash escapes.
+#
+# Attribute names belong to one solver each and an unknown one is an error, so
+# the line is written only for a solver listed in `.jump_log_attr`; NULL for
+# any other (CPLEX, Cbc, GLPK), which then logs to the console alone.
 #' @noRd
-.jump_log_line <- function(file) {
-  sprintf('\n# progress log\nset_optimizer_attribute(model, "log_file", "%s")\n',
-          chartr("\\", "/", file))
+.jump_log_attr <- c(highs = "log_file", cuopt = "log_file")
+
+#' @noRd
+.jump_log_line <- function(file, solver = "HiGHS") {
+  attr <- .jump_log_attr[tolower(solver %||% "")]
+  if (length(attr) != 1L || is.na(attr)) return(NULL)
+  sprintf('\n# progress log\nset_optimizer_attribute(model, "%s", "%s")\n',
+          attr, chartr("\\", "/", file))
 }
