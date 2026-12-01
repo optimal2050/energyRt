@@ -738,6 +738,7 @@ get_tmp_dir <- function(scen = NULL, arg = NULL) {
   if (verbose) cat("Submitting to NEOS ...\n")
   h <- neos_submit_job(xml, timeout = 300)
   if (verbose) cat("  NEOS job ", h$job, "\n", sep = "")
+  .neos_record_job(dir, h)
   neos_wait(h$job, h$password, poll = 5,
             max_wait = s$neos_max_wait %||% 1800, verbose = isTRUE(verbose))
   cc <- neos_completion_code(h$job, h$password)
@@ -748,9 +749,30 @@ get_tmp_dir <- function(scen = NULL, arg = NULL) {
   # where read_solution() looks (variable_list.csv, log.csv, per-variable CSVs).
   zb <- neos_get_output_file(h$job, h$password, "solver-output.zip", timeout = 300)
   zf <- file.path(dir, "neos-output.zip")
-  writeBin(zb, zf)
   ux <- file.path(dir, "_neos_unzip")
   unlink(ux, recursive = TRUE); dir.create(ux, showWarnings = FALSE)
+  # A job that failed on the server has no workspace: the reply is a short
+  # text, not an archive, and the server's account of the job is the only
+  # explanation there is.
+  is_zip <- length(zb) > 4L && identical(zb[1:2], charToRaw("PK"))
+  if (!is_zip || !identical(cc, "Normal")) {
+    rf <- file.path(dir, "neos-results.txt")
+    res <- .neos_save_results(h, rf)
+    if (!is_zip) {
+      unlink(zf)
+      stop("NEOS job ", h$job, " returned no output (completion: ", cc, ").",
+           if (length(res)) {
+             paste0("\nNEOS reported:\n",
+                    paste0("  ", utils::tail(res, 25L), collapse = "\n"),
+                    "\nFull text: ", rf)
+           } else {
+             "\nNEOS gave no account of the job."
+           },
+           call. = FALSE)
+    }
+    if (verbose) cat("  NEOS results: ", rf, "\n", sep = "")
+  }
+  writeBin(zb, zf)
   utils::unzip(zf, exdir = ux)
   # Clear `output/` first. `file.copy(overwrite = TRUE)` only replaces what the
   # NEW payload contains, so a per-variable CSV (or log.csv) from a PREVIOUS
@@ -785,6 +807,32 @@ get_tmp_dir <- function(scen = NULL, arg = NULL) {
   }
 
   if (identical(cc, "Normal")) 0L else 1L
+}
+
+# The handle of the submitted job, kept beside the model so the job can still
+# be queried (`neos_final_results()`, `neos_get_output_file()`) after the
+# session that submitted it is gone.
+#' @noRd
+.neos_record_job <- function(dir, h) {
+  f <- fp(dir, "neos.yml")
+  a <- if (file.exists(f)) yaml::read_yaml(f) else list()
+  a$job <- h$job
+  a$job_password <- h$password
+  a$submitted <- format(Sys.time(), "%Y-%m-%dT%H:%M:%SZ", tz = "UTC")
+  yaml::write_yaml(a, f)
+  invisible(f)
+}
+
+# The server's own account of a job, written to `file`; its non-empty lines are
+# returned, `character()` when the server gives none.
+#' @noRd
+.neos_save_results <- function(h, file) {
+  res <- tryCatch(neos_final_results(h$job, h$password),
+                  error = function(e) "")
+  res <- unlist(strsplit(res, "\r?\n"))
+  res <- res[nzchar(trimws(res))]
+  if (length(res)) writeLines(res, file)
+  res
 }
 
 # The in-process route: submit, wait for the job and collect the result in the
