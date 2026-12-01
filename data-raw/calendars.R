@@ -334,7 +334,8 @@ if (requireNamespace("timescales", quietly = TRUE)) {
 
 # ── 2c. One day per month ────────────────────────────────────────────────────
 # Solver working paths embed the calendar name, so the daily samples use
-# compact names: 1dpm = one day per month, 1dps = one day per season.
+# compact names: 1dpm = one day per month, 1dps = one day per season,
+# 3dpm = three days per month, 1wpm / 1wps = one week per month / season.
 #
 # The twelve days are PINNED here. They used to be read off whichever 1dpm
 # entry the IDEEA import or a carried rda happened to supply, which made the
@@ -373,6 +374,43 @@ if (requireNamespace("timescales", quietly = TRUE)) {
     desc = paste0("d365_h24 sampled to three days in a row per month (",
                   paste(utils::head(.days_3dpm, 3), collapse = "/"),
                   ", ...); year_fraction = the thirty-six days' share ",
+                  "(timescales ",
+                  as.character(utils::packageVersion("timescales")), ")"),
+    tokens = calendars[["d365_h24"]]@tokens,
+    source = calendars[["d365_h24"]]
+  )
+}
+
+# ── 2c-ter. One week per season, one week per month ───────────────
+# 1wps / 1wpm = seven CONSECUTIVE days starting at the day the daily sample
+# pins, so `1dps` lies inside `1wps`, `1dpm` and `3dpm` inside `1wpm`, and
+# `1wps` inside `1wpm`. 28 days (672 hours) and 84 days (2016 hours).
+.week_of <- function(days) {
+  as.vector(vapply(days, function(d) {
+    sprintf("d%03d", as.integer(sub("^d", "", d)) + 0:6)
+  }, character(7)))
+}
+.days_1wps <- .week_of(c("d015", "d105", "d196", "d288"))
+.days_1wpm <- .week_of(.days_1dpm)
+if (requireNamespace("timescales", quietly = TRUE)) {
+  calendars[["d365_h24_1wps"]] <- ts_bridge(
+    timescales::filter_calendar(timescales::calendar("d365_h24"),
+                                "YDAY", .days_1wps),
+    name = "d365_h24_1wps",
+    desc = paste0("d365_h24 sampled to one week per season (seven days from ",
+                  "d015/d105/d196/d288); year_fraction = the twenty-eight ",
+                  "days' share (timescales ",
+                  as.character(utils::packageVersion("timescales")), ")"),
+    tokens = calendars[["d365_h24"]]@tokens,
+    source = calendars[["d365_h24"]]
+  )
+  calendars[["d365_h24_1wpm"]] <- ts_bridge(
+    timescales::filter_calendar(timescales::calendar("d365_h24"),
+                                "YDAY", .days_1wpm),
+    name = "d365_h24_1wpm",
+    desc = paste0("d365_h24 sampled to one week per month (seven days from ",
+                  paste(utils::head(.days_1dpm, 3), collapse = "/"),
+                  ", ...); year_fraction = the eighty-four days' share ",
                   "(timescales ",
                   as.character(utils::packageVersion("timescales")), ")"),
     tokens = calendars[["d365_h24"]]@tokens,

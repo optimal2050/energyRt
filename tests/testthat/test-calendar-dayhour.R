@@ -25,6 +25,7 @@ dh_plain <- function(v) if (is.data.frame(v)) as.data.frame(v) else v
 dh_typical <- c("s4_h24", "m12_h24", "wd7_h24", "w52_h24")
 dh_samples <- c(m12_subset_q1 = "m12", d365_h24_1dps = "d365_h24",
                 d365_h24_1dpm = "d365_h24", d365_h24_3dpm = "d365_h24",
+                d365_h24_1wps = "d365_h24", d365_h24_1wpm = "d365_h24",
                 m12_d365_h24_1dpm = "m12_d365_h24")
 
 # One region, a plant, hourly demand, and optionally a store or a ramp limit,
@@ -87,6 +88,7 @@ test_that("HOUR is a real hour in every shipped calendar that holds it", {
   # `s4_hp3` holds blocks of hours at HOUR: the share is one hour there too
   expect_setequal(with_hour, c("d365_h24", "m12_d365_h24", "d365_h24_1dps",
                                "d365_h24_1dpm", "d365_h24_3dpm",
+                               "d365_h24_1wps", "d365_h24_1wpm",
                                "m12_d365_h24_1dpm", dh_typical, "s4_hp3"))
   for (nm in with_hour) {
     x <- calendars[[nm]]

@@ -40,6 +40,13 @@ resolution (the \verb{1dpm} day plus the two that follow it, 864
 timeslices, \code{year_fraction} ~ 36/365). The contiguous block is the
 point: storage closes its cycle per block, so a store can carry
 energy over 72 hours, which a one-day sample cannot represent.}
+\item{d365_h24_1wps}{SAMPLED: one week per season at hourly
+resolution (seven days in a row from each \verb{1dps} day, 672
+timeslices, \code{year_fraction} ~ 28/365).}
+\item{d365_h24_1wpm}{SAMPLED: one week per month at hourly
+resolution (seven days in a row from each \verb{1dpm} day, 2016
+timeslices, \code{year_fraction} ~ 84/365). It contains \verb{1dpm}, \verb{3dpm}
+and \verb{1wps}.}
 \item{m12_d365_h24}{IRREGULAR: \code{d365_h24} with months (28-31 days)
 above the days of the year; same day and hour timeslices, so a
 commodity can balance by month.}

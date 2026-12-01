@@ -41,8 +41,9 @@ shipped model carries), \code{"island"} or \code{"continent"}.}
 built so far.}
 
 \item{calendar}{a calendar name or object. It must be a \strong{sample} of the
-model's own -- its timeslices a subset of \code{d365_h24}'s -- which
-\code{d365_h24_1dpm} (301) and \code{d365_h24_1dps} (101) are. Anything else is
+model's own -- its timeslices a subset of \code{d365_h24}'s -- which every
+shipped sample of it is (\code{d365_h24_1dps}, \code{d365_h24_1dpm},
+\code{d365_h24_3dpm}, \code{d365_h24_1wps}, \code{d365_h24_1wpm}). Anything else is
 refused, naming the slices that do not match.}
 
 \item{horizon}{\code{"BY2025_50_by10"}, \code{"BY2025"}, or a \code{horizon} object.}

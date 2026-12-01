@@ -120,3 +120,22 @@ test_that("a shipped sampled calendar reproduces the full objective", {
   o_smpl <- obj(calendars$m12_subset_q1, "smpl")
   expect_equal(o_smpl, o_full, tolerance = 1e-6)
 })
+
+test_that("the weekly samples hold whole weeks and contain the daily ones", {
+  days <- function(nm) unique(as.character(calendars[[nm]]@timetable$YDAY))
+  doy <- function(nm) as.integer(sub("^d", "", days(nm)))
+  for (nm in c("d365_h24_1wps", "d365_h24_1wpm")) {
+    x <- calendars[[nm]]
+    expect_identical(nrow(x@timetable), 24L * length(days(nm)), label = nm)
+    expect_equal(x@year_fraction, length(days(nm)) / 365, label = nm)
+    # every block is seven days in a row
+    blocks <- split(doy(nm), cumsum(c(1L, diff(doy(nm)) != 1L)))
+    expect_true(all(lengths(blocks) == 7L), label = nm)
+  }
+  expect_length(days("d365_h24_1wps"), 28L)
+  expect_length(days("d365_h24_1wpm"), 84L)
+  expect_true(all(days("d365_h24_1dps") %in% days("d365_h24_1wps")))
+  expect_true(all(days("d365_h24_1wps") %in% days("d365_h24_1wpm")))
+  expect_true(all(days("d365_h24_1dpm") %in% days("d365_h24_1wpm")))
+  expect_true(all(days("d365_h24_3dpm") %in% days("d365_h24_1wpm")))
+})

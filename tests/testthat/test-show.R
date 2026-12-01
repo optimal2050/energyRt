@@ -31,7 +31,7 @@ test_that("the console output is bounded, whatever the object's size", {
   }
   # a calendar: 4 lines at every size, where the dump grew with the timeslices
   for (nm in c("d365_h24_1dps", "d365_h24_1dpm", "d365_h24_3dpm",
-               "d365_h24")) {
+               "d365_h24_1wps", "d365_h24_1wpm", "d365_h24")) {
     expect_lt(length(sh(calendars[[nm]])), 10L, label = nm)
   }
 })

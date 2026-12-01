@@ -265,6 +265,7 @@ continue. Upgrading from 0.50 is not a drop-in: see *Breaking changes*.
   each resource to one member per region and leaving the supply tiers alone.
 * **`calendars$d365_h24_3dpm`**: three consecutive days per month at hourly
   resolution, so a sampled store cycles over 72 hours rather than 24.
+* **`calendars$d365_h24_1wps` and `calendars$d365_h24_1wpm`**: one week per season (672 timeslices) and one week per month (2016) at hourly resolution. Each week starts at the day the daily sample keeps, so the daily samples are subsets of the weekly ones.
 * **`build_topia(storage_duration = , storage_inp2out = )` set a store's
   shape**: a number pins the ratio, two give it a range, `"free"` unpins it.
 * **A ramp declared where the model does not step is reported.**
