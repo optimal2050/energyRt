@@ -1,6 +1,6 @@
 # Sheet 3: vintages and clusters -- one object, a family of processes.
 # Code lines: <= 54 characters in a band panel, <= 42 in a column.
-title: Clusters & vintages
+title: Vintages & clusters
 subtitle: 'One object, a family of processes: build years (vintages) and parallel grades (clusters)'
 class: technology   # default class of `slot:` items
 accent: '#1E8449'
@@ -241,3 +241,5 @@ panels:
         w: 5.6
         h: 3.4
         height: 42mm
+
+see_also: [technology, storage, space]

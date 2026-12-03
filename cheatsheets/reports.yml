@@ -156,3 +156,5 @@ panels:
           - 'A report is re-rendered only when its object changed: after editing a template, pass `force = TRUE`.'
           - '`open` defaults to `interactive()`: a script writes and moves on.'
           - 'PDF and LaTeX need a LaTeX installation; HTML and Word need only pandoc, which ships with RStudio and Quarto.'
+
+see_also: [results, visualization, levcost]

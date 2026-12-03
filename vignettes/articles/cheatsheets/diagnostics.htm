@@ -43,6 +43,10 @@ body.cs-page { margin: 0; background: #F7F8FA; }
 .cs .cs-sub p { margin: 0; }
 .cs .cs-pdf { font-weight: 600; }
 .cs .cs-ver { font-weight: 600; color: var(--accent); white-space: nowrap; }
+.cs .cs-foot { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px 24px;
+  margin-top: 14px; padding-top: 8px; border-top: 1px solid var(--accent);
+  color: var(--muted); font-size: 12.5px; }
+.cs .cs-foot .here { color: var(--accent); }
 
 .cs a { color: var(--accent-text); }
 .cs code, .cs pre { font-family: "Cascadia Mono", Consolas, ui-monospace, monospace; }
@@ -105,7 +109,7 @@ body.cs-page { margin: 0; background: #F7F8FA; }
 .template-article:has(.cs) > .row > main { flex: 0 0 100%; max-width: 100%; }
 .template-article:has(.cs) > .row > aside { display: none; }</style>
 <div class="cs" style="--accent:#943126">
-<div class="cs-sub"><p>A check for each stage: declared model, interpolated scenario, infeasible solve, solved result</p><span><a class="cs-pdf" href="../cheatsheets/energyRt-cheatsheet-diagnostics.pdf">PDF, A4, one page</a> &middot; <span class="cs-ver">energyRt 0.91.5.9015 (dev)</span> &middot; 2026-11-29</span></div>
+<div class="cs-sub"><p>A check for each stage: declared model, interpolated scenario, infeasible solve, solved result</p><span><a class="cs-pdf" href="../cheatsheets/energyRt-cheatsheet-diagnostics.pdf">PDF, A4, one page</a> &middot; <span class="cs-ver">energyRt 0.91.5.9016 (dev)</span> &middot; 2026-12-01</span></div>
 <div class="cs-main">
 <div class="band" style="--bw:1.6fr 1.15fr 1.25fr"><section class="panel"><div class="ph">Which check, when</div><table class="kv"><tr><td><b>stage</b></td><td><b>check</b></td><td><b>finds</b></td></tr><tr><td>declared model</td><td><a href="https://energyRt.org/reference/check_feasibility.html"><code>check_feasibility()</code></a></td><td>forced requirements above ceilings no decision can raise</td></tr><tr><td>interpolated</td><td><a href="https://energyRt.org/reference/validate_scenario_parameters.html"><code>validate_scenario_parameters()</code></a></td><td>missing, duplicated or out-of-domain rows; storages, lines without their equations</td></tr><tr><td></td><td><a href="https://energyRt.org/reference/process_operability.html"><code>process_operability()</code></a></td><td>processes that cannot run, and why</td></tr><tr><td></td><td><a href="https://energyRt.org/reference/audit_coefficients.html"><code>audit_coefficients()</code></a></td><td>coefficient range of each equation family</td></tr><tr><td>infeasible</td><td>balance slack (<code>debug =</code>)</td><td>which balance cannot close, where, when</td></tr><tr><td></td><td><code>multimod::lp_bounds()</code></td><td>matrix rows that cannot meet their bounds</td></tr><tr><td>solved</td><td><a href="https://energyRt.org/reference/verify_solution.html"><code>verify_solution()</code></a></td><td>accounting identities recomputed from the results</td></tr><tr><td></td><td><a href="https://energyRt.org/reference/compare_solve_settings.html"><code>compare_solve_settings()</code></a></td><td>disagreement between solvers or settings</td></tr></table>
 <p>Most of them need no solver. A clean check does not prove feasibility: what depends on decisions is left to the solver.</p></section><section class="panel"><div class="ph">A planted defect</div><pre><code class="r">ann &lt;- newCalendar(name = "annual",
@@ -121,7 +125,7 @@ DEM_ELC &lt;- newDemand("DEM_ELC", commodity = "ELC",
 short &lt;- newModel("short", region = "R1",
   calendar = ann, discount = 0.05,
   horizon = newHorizon(period = 2030),
-  repo = newRepository("r", ELC, SUP_ELC, DEM_ELC))
+  data = newRepository("r", ELC, SUP_ELC, DEM_ELC))
 check_feasibility(short)</code></pre><div class="cnote">Supply capped at 6 against a demand of 10: found before any solve, with the shortfall and the object that forces it.</div></section><section class="panel"><div class="ph">After interpolation</div><pre><code class="r">EOCGT &lt;- newTechnology("EOCGT",
   output = list(comm = "ELC"),
   cap2act = 1,
@@ -143,14 +147,14 @@ process_operability(BASE)</code></pre><div class="cnote"><code>EOCGT</code> is c
 <div class="fn"><a href="https://energyRt.org/reference/process_operability.html"><code class="fname">process_operability</code></a><code class="fargs">(object)</code><div class="fdesc">No source for an input, no capacity and no investment window, a bound at zero.</div></div>
 <div class="fn"><a href="https://energyRt.org/reference/model_size.html"><code class="fname">model_size</code></a><code class="fargs">(object, top_n)</code><div class="fdesc">Rows and columns by equation and variable, before you solve.</div></div>
 <div class="fn"><a href="https://energyRt.org/reference/trim_parameters.html"><code class="fname">trim_parameters</code></a><code class="fargs">(object, …)</code><div class="fdesc">Drop parameter rows outside their maps.</div></div></section>
-<section class="panel"><div class="ph">Infeasible</div><pre><code class="r">mod &lt;- newModel("demo", repo = repo,
+<section class="panel"><div class="ph">Infeasible</div><pre><code class="r">mod &lt;- newModel("demo", data = repo,
   region = "R1", calendar = cal,
   horizon = newHorizon(2030),
   debug = data.frame(comm = NA,
     region = NA, year = NA,
     timeslice = NA,
     dummyImport = 1e3,
-    dummyExport = 1e3))</code></pre><div class="cnote">A priced slack on every balance: the model solves, and the slack names the commodity, region, year and slice that cannot close.</div>
+    dummyExport = 1e3))</code></pre><div class="cnote">A priced slack on every balance: the model solves, and the slack names the commodity, region, year and timeslice that cannot close.</div>
 <pre><code class="r">getData(scen, name = "vDummyImport",
         merge = TRUE)
 summary(scen)   # includes the slack's cost</code></pre>
@@ -174,4 +178,9 @@ multimod::lp_bounds(lp = lp)</code></pre><div class="cnote">Rows whose possible 
 <pre><code class="r">scenario_runs(scen)[, c("run",
   "status", "objective")]</code></pre></section>
 <section class="panel"><div class="ph">Common causes</div><table class="kv"><tr><td>demand with no route to it</td><td>a commodity with demand but no supply, process or import in that region</td></tr><tr><td>a timeframe mismatch</td><td>a commodity balanced at a level the calendar does not have</td></tr><tr><td>units</td><td>capacity in GW, activity in PJ: <code>cap2act</code> converts; a wrong one shrinks or inflates every plant</td></tr><tr><td>a bound at zero</td><td><code>cap.up = 0</code>, <code>af.up = 0</code>, or a <code>&lt;=</code> constraint whose <code>rhs</code> defaulted to 0</td></tr><tr><td>the base year</td><td>stock that cannot meet base-year demand when investment is frozen</td></tr></table></section>
-</div></div></div>
+</div>
+<footer class="cs-foot">
+<span class="cs-stack"><a href="https://optimal2050.github.io/nestedscales/r/articles/cheatsheet-nestedscales.html">nestedscales</a> &rarr; <a href="https://optimal2050.github.io/timescales/r/articles/cheatsheet-timescales.html">timescales</a> &middot; <a href="https://optimal2050.github.io/geoscales/r/articles/cheatsheet-geoscales.html">geoscales</a> &rarr; <b class="here">energyRt</b> &rarr; <a href="https://optimal2050.github.io/multimod/r/articles/cheatsheet-multimod.html">multimod</a> &rarr; solvers</span>
+<span class="cs-see">See also: <a href="https://energyRt.org/articles/cheatsheet-workflow.html">Workflow &amp; scenarios</a> &middot; <a href="https://energyRt.org/articles/cheatsheet-solvers.html">Backends &amp; solvers</a> &middot; <a href="https://energyRt.org/articles/cheatsheet-variables.html">Variables</a></span>
+</footer>
+</div></div>

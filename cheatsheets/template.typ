@@ -11,8 +11,15 @@
 #let accent-st = state("accent", ink)
 
 #let sheet(title: "", subtitle: [], pkg: "", version: "", dev: false, url: "", date: "",
-           accent: ink, logo: none, ncol: 4, base: 6.8pt, body) = {
+           accent: ink, logo: none, ncol: 4, base: 6.8pt, pkgs: (), seealso: (), body) = {
   let ver = pkg + " " + version + if dev { " (dev)" } else { "" }
+  // The stack, bottom to top: layers of (name, url); this package marked.
+  let stack-line = pkgs.map(layer => layer.map(p => {
+    let (name, u) = p
+    if name == pkg { text(fill: accent, weight: "bold", name) }
+    else if u != "" { link(u, name) } else { name }
+  }).join([ #sym.dot.c ])).join([ #h(2pt)#sym.arrow.r#h(2pt) ])
+  let see-line = if seealso.len() > 0 [See also: #seealso.map(s => link(s.at(1), s.at(0))).join([ #sym.dot.c ])]
   set document(title: pkg + " :: " + title, keywords: (pkg, version),
                description: "Cheat sheet for " + ver + ", built " + date)
   // The version as a label: outlined for a development version, filled for a release.
@@ -42,7 +49,10 @@
         )),
     footer-descent: 30%,
     footer: context text(size: 5.8pt, fill: muted)[
-      #ver #sym.dot.c #date #h(1fr)#counter(page).display("1 / 1", both: true)],
+      #show link: set text(fill: muted)
+      #show link: underline.with(stroke: 0.3pt + muted, offset: 1.2pt)
+      #ver #sym.dot.c #date #h(1fr) #stack-line #h(1fr) #see-line #h(10pt)
+      #counter(page).display("1 / 1", both: true)],
   )
   accent-st.update(accent)
   body

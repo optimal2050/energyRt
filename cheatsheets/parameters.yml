@@ -29,7 +29,7 @@ setup: |
   mod0 <- newModel("par", region = "R1", calendar = calendars$s4,
     horizon = newHorizon(2030:2050, intervals = c(1, 10, 10)),
     discount = 0.05,
-    repo = newRepository("r", ELC, GAS, CO2, SUP_GAS, EGAS, DEM_ELC))
+    data = newRepository("r", ELC, GAS, CO2, SUP_GAS, EGAS, DEM_ELC))
 
 bands:
   - widths: [1.3fr, 1.25fr, 1.45fr]
@@ -111,7 +111,7 @@ panels:
     break: ~
     items:
       - params: '^p(Weather$|TechWeather|SupWeather|StorageWeather)'
-      - text: 'A bound with a weather factor is multiplied by `factor × pWeather` of the weather series (in its region and slice).'
+      - text: 'A bound with a weather factor is multiplied by `factor × pWeather` of the weather series (in its region and timeslice).'
 
   - title: Where parameters meet
     items:
@@ -214,7 +214,7 @@ panels:
           pDummyImportCost: 'price of vDummyImport'
           pDummyExportCost: 'price of vDummyExport'
       - text: 'From the horizon (`pPeriodLen`, the year weight), the calendar (`pTimeslice…`, `pYearFraction`), `discount =` (`config@discount`: `pWacc`, `pSdr`), `config@objweight` (the region weight) and `debug =` (`pDummy…`, `∞`: no slack). `pWacc` and `pSdr` are spent in R, on `p…Eac` and `pDiscountFactor`; no equation reads them.'
-      - text: 'Dimensions: y; t, y t, y t t for slices; r y for the rates, factors and weight; c r y t for `pDummy…`.'
+      - text: 'Dimensions: y; t, y t, y t t for timeslices; r y for the rates, factors and weight; c r y t for `pDummy…`.'
 
   - title: Derived at interpolation
     breakable: true
@@ -290,7 +290,7 @@ panels:
       - table:
           - ['`mTechSpan`', 'process × region × year it exists']
           - ['`mTechInpComm`', 'which commodity a process takes in']
-          - ['`mCommTimeslice`', 'the slices of a commodity''s balance']
+          - ['`mCommTimeslice`', 'the timeslices of a commodity''s balance']
           - ['`mv…`, `m…`', 'the domain of a variable']
           - ['`meq…`', 'the rows of an equation (`meqTechAfUp`)']
         columns: '(auto, 1fr)'
@@ -341,3 +341,5 @@ panels:
           - '`name = "pTechAfUp"` finds nothing in a scenario: ask for `pTechAf`.'
           - 'Only milestone years reach the solver; other years count through interpolation.'
           - 'A given `invcost$eac` is used as is: `wacc` is ignored.'
+
+see_also: [variables, bricks, technology]

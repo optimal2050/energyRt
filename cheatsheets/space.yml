@@ -106,7 +106,7 @@ panels:
             region = c("R02", "R03"),
             calendar = calendars$annual,
             horizon = horizons$Y2020_2060_by_5,
-            repo = newRepository("r", ELC))
+            data = newRepository("r", ELC))
           zones <- aggregate_model_regions(mini,
             geoscale = topia$geoscales$squares,
             level = "zone")
@@ -160,4 +160,6 @@ panels:
           - 'A process cannot produce into a finer balance than its own location: the destination would be ambiguous.'
           - 'A cost declared once on a coarse cell does not shrink when only some of its child regions are kept.'
           - 'A coarse commodity balance is free transport inside the cell -- never use it for a network-constrained carrier like electricity.'
-          - '"Cluster" here groups regions; process clusters (*Clusters & vintages*) are another thing.'
+          - '"Cluster" here groups regions; process clusters (*Vintages & clusters*) are another thing.'
+
+see_also: [time, trade, geoscales]

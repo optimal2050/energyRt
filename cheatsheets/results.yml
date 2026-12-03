@@ -25,8 +25,8 @@ bands:
                       merge = TRUE)
             output: 9
             output_width: 64
-            note: 'One row per index: process, commodity, region, year, timeslice. Values in model units, per occurrence of the slice: here GWh in one hour of a sampled day.'
-          - text: 'The scenarios on this sheet: TOPIA zone Z3, one real day per season, milestones 2030/2040/2050, solved without (`BASE`) and with the shipped CO2 cap (`CO2CAP`).'
+            note: 'One row per index: process, commodity, region, year, timeslice. Values in model units, per occurrence of the timeslice: here GWh in one hour of a sampled day.'
+          - text: 'The scenarios on this sheet: TOPIA zone Z3, one real day per season, milestones 2030/2040/2050, solved without (`BASE`) and with the shipped CO2 cap (`CO2CAP`). Built with `build_topia()` as on the *Get started* sheet; the cap is a lever of the kit, added at `interpolate_model()`.'
       - title: Filters
         items:
           - table:
@@ -55,7 +55,7 @@ bands:
           - table:
               - ['`timeframe =`', '`"highest"` as stored (default); `"lowest"` sums to `ANNUAL`; or a level: `"YDAY"`']
               - ['`geoframe =`', '`"finest"` (default), `"coarsest"`, or a level: `"zone"`; trade counts only where it crosses the new border']
-              - ['`apply_weights`', '× how often the slice occurs in its year: a sampled day stands for ~91']
+              - ['`apply_weights`', '× how often the timeslice occurs in its year: a sampled day stands for ~91']
               - ['`apply_period_length`', '× years the milestone stands for; flows and costs, never capacity']
             columns: '(auto, 1fr)'
           - text: 'Levels (`vStorageLevel`) are not summed: they take the closing value.'
@@ -175,7 +175,7 @@ panels:
             arrange(year, desc(GWh))
         output: 6
         output_width: 46
-        note: 'Annual generation by technology: per-slice values × slice weight, summed; variants rolled up to their `base`.'
+        note: 'Annual generation by technology: per-timeslice values × timeslice weight, summed; variants rolled up to their `base`.'
       - code: |
           out <- getData(CO2CAP, name = "vTechOut",
             tech_ = "^EWIN", year = 2050,
@@ -259,7 +259,7 @@ panels:
         w: 6
         h: 2.6
         alt: Storage level of each vintage in R05 through a July day of 2050
-        note: 'A level, so it is never summed over slices: each value is the closing state of its hour.'
+        note: 'A level, so it is never summed over timeslices: each value is the closing state of its hour.'
 
   - title: Save it
     items:
@@ -310,8 +310,10 @@ panels:
   - title: Pitfalls
     items:
       - bullets:
-          - 'The default `timeframe = "highest"` returns every slice; it sums nothing. Ask for `"lowest"` or `apply_weights = TRUE` to get annual totals.'
-          - 'A per-slice value is one occurrence: on a sampled calendar, multiply by the weight before summing.'
-          - 'Summing a capacity over years, or a level over slices, gives a number with no meaning.'
+          - 'The default `timeframe = "highest"` returns every timeslice; it sums nothing. Ask for `"lowest"` or `apply_weights = TRUE` to get annual totals.'
+          - 'A per-timeslice value is one occurrence: on a sampled calendar, multiply by the weight before summing.'
+          - 'Summing a capacity over years, or a level over timeslices, gives a number with no meaning.'
           - 'Milestone values are for one year of the period; `apply_period_length` is for totals over the horizon.'
           - '`merge = FALSE` (the default) returns a list, even for a single name.'
+
+see_also: [get-started, visualization, variables]

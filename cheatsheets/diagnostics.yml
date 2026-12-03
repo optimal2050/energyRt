@@ -43,7 +43,7 @@ bands:
               short <- newModel("short", region = "R1",
                 calendar = ann, discount = 0.05,
                 horizon = newHorizon(period = 2030),
-                repo = newRepository("r", ELC, SUP_ELC, DEM_ELC))
+                data = newRepository("r", ELC, SUP_ELC, DEM_ELC))
               check_feasibility(short)
             note: 'Supply capped at 6 against a demand of 10: found before any solve, with the shortfall and the object that forces it.'
       - title: After interpolation
@@ -98,7 +98,7 @@ panels:
   - title: Infeasible
     items:
       - code: |
-          mod <- newModel("demo", repo = repo,
+          mod <- newModel("demo", data = repo,
             region = "R1", calendar = cal,
             horizon = newHorizon(2030),
             debug = data.frame(comm = NA,
@@ -107,7 +107,7 @@ panels:
               dummyImport = 1e3,
               dummyExport = 1e3))
         eval: false
-        note: 'A priced slack on every balance: the model solves, and the slack names the commodity, region, year and slice that cannot close.'
+        note: 'A priced slack on every balance: the model solves, and the slack names the commodity, region, year and timeslice that cannot close.'
       - code: |
           getData(scen, name = "vDummyImport",
                   merge = TRUE)
@@ -176,3 +176,5 @@ panels:
           - ['units', 'capacity in GW, activity in PJ: `cap2act` converts; a wrong one shrinks or inflates every plant']
           - ['a bound at zero', '`cap.up = 0`, `af.up = 0`, or a `<=` constraint whose `rhs` defaulted to 0']
           - ['the base year', 'stock that cannot meet base-year demand when investment is frozen']
+
+see_also: [workflow, solvers, variables]

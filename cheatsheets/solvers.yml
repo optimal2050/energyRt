@@ -20,7 +20,7 @@ setup: |
     demand = data.frame(demand = 10))
   mod <- newModel("toy", region = "R1", calendar = ann,
     discount = 0.05, horizon = newHorizon(period = 2030),
-    repo = newRepository("r", ELC, SUP_ELC, DEM_ELC))
+    data = newRepository("r", ELC, SUP_ELC, DEM_ELC))
   scen <- interpolate_model(mod, name = "BASE")
   for (p in c("glpk", "julia_highs", "mm_highs")) {
     scen <- write_model(scen, run = p,
@@ -403,3 +403,5 @@ panels:
           - '`_bs3`: for models in MW, MWh, EUR, where HiGHS warns of large bounds -- not for GW/GWh/MEUR.'
           - '`pyomo_highs_barrier` hangs on HiGHS 1.7.2: use a current *highspy*.'
           - 'Barrier and first-order runs may differ from simplex in the last digits; alternative optima share an objective with different activities.'
+
+see_also: [workflow, diagnostics, multimod]

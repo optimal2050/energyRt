@@ -43,6 +43,10 @@ body.cs-page { margin: 0; background: #F7F8FA; }
 .cs .cs-sub p { margin: 0; }
 .cs .cs-pdf { font-weight: 600; }
 .cs .cs-ver { font-weight: 600; color: var(--accent); white-space: nowrap; }
+.cs .cs-foot { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px 24px;
+  margin-top: 14px; padding-top: 8px; border-top: 1px solid var(--accent);
+  color: var(--muted); font-size: 12.5px; }
+.cs .cs-foot .here { color: var(--accent); }
 
 .cs a { color: var(--accent-text); }
 .cs code, .cs pre { font-family: "Cascadia Mono", Consolas, ui-monospace, monospace; }
@@ -105,7 +109,7 @@ body.cs-page { margin: 0; background: #F7F8FA; }
 .template-article:has(.cs) > .row > main { flex: 0 0 100%; max-width: 100%; }
 .template-article:has(.cs) > .row > aside { display: none; }</style>
 <div class="cs" style="--accent:#6C3483">
-<div class="cs-sub"><p>From a model to results: the solve pipeline, runs, projects, and reading back</p><span><a class="cs-pdf" href="../cheatsheets/energyRt-cheatsheet-workflow.pdf">PDF, A4, 2 pages</a> &middot; <span class="cs-ver">energyRt 0.91.5.9015 (dev)</span> &middot; 2026-11-29</span></div>
+<div class="cs-sub"><p>From a model to results: the solve pipeline, runs, projects, and reading back</p><span><a class="cs-pdf" href="../cheatsheets/energyRt-cheatsheet-workflow.pdf">PDF, A4, 2 pages</a> &middot; <span class="cs-ver">energyRt 0.91.5.9016 (dev)</span> &middot; 2026-12-01</span></div>
 <div class="cs-main">
 <div class="band" style="--bw:1.3fr 1.2fr 1.5fr"><section class="panel"><div class="ph">One call, or stage by stage</div><pre><code class="r">open_project("~/models/demo")   # once per session
 scen &lt;- solve_model(mod, name = "BASE",
@@ -213,8 +217,8 @@ autoplot(scen, type = "generation",
 <div class="fn"><a href="https://energyRt.org/reference/solve_guided.html"><code class="fname">solve_guided</code></a><code class="fargs">(object, name, stages, …)</code><div class="fdesc">Coarse solve guides the fine one.</div></div></section>
 <section class="panel"><div class="ph">Scenario, variant, or run?</div><table class="kv"><tr><td>what changed</td><td>it is a</td><td>lives at</td></tr><tr><td>solver, tolerance, method</td><td><b>run</b></td><td><code>runs/&lt;label&gt;/</code></td></tr><tr><td>the <i>scope</i>: sampled calendar, region subset, horizon window</td><td><b>variant</b> (own problem)</td><td><code>runs/&lt;variant&gt;/</code></td></tr><tr><td>assumptions: a price, a cap, a cost</td><td><b>scenario</b> (<code>base =</code> a reference)</td><td>its own folder</td></tr></table>
 <p>Runs of one problem agree on every number going in. Not to be confused with vintage and cluster <i>variants</i> of a process (<a href="https://energyRt.org/reference/getVariants.html"><code>getVariants()</code></a>).</p></section>
-<section class="panel"><div class="ph">When it does not solve</div><ul><li><code>check_feasibility(mod)</code> or <code>interpolate_model(check = TRUE)</code>: contradictions in the declarations.</li><li><a href="https://energyRt.org/reference/validate_scenario_parameters.html"><code>validate_scenario_parameters()</code></a>, <a href="https://energyRt.org/reference/process_operability.html"><code>process_operability()</code></a>: on the interpolated scenario.</li><li>Infeasible: switch on the balance slack, solve, read <code>vDummyImport</code> / <code>vDummyExport</code> -- they name the commodity, region, year and slice that cannot close.</li><li>Optimal but suspect: <a href="https://energyRt.org/reference/verify_solution.html"><code>verify_solution()</code></a>, then a second solver.</li><li>Numerical trouble: <a href="https://energyRt.org/reference/audit_coefficients.html"><code>audit_coefficients()</code></a>.</li></ul>
-<pre><code class="r">mod &lt;- newModel("demo", repo = repo,
+<section class="panel"><div class="ph">When it does not solve</div><ul><li><code>check_feasibility(mod)</code> or <code>interpolate_model(check = TRUE)</code>: contradictions in the declarations.</li><li><a href="https://energyRt.org/reference/validate_scenario_parameters.html"><code>validate_scenario_parameters()</code></a>, <a href="https://energyRt.org/reference/process_operability.html"><code>process_operability()</code></a>: on the interpolated scenario.</li><li>Infeasible: switch on the balance slack, solve, read <code>vDummyImport</code> / <code>vDummyExport</code> -- they name the commodity, region, year and timeslice that cannot close.</li><li>Optimal but suspect: <a href="https://energyRt.org/reference/verify_solution.html"><code>verify_solution()</code></a>, then a second solver.</li><li>Numerical trouble: <a href="https://energyRt.org/reference/audit_coefficients.html"><code>audit_coefficients()</code></a>.</li></ul>
+<pre><code class="r">mod &lt;- newModel("demo", data = repo,
   region = "R1", calendar = cal,
   horizon = newHorizon(2030),
   debug = data.frame(comm = NA,
@@ -226,4 +230,9 @@ autoplot(scen, type = "generation",
 <pre><code class="r">report(scen, format = "html")
 levcost(scen, name = "EGAS")
 summary(scen)</code></pre></section>
-</div></div></div>
+</div>
+<footer class="cs-foot">
+<span class="cs-stack"><a href="https://optimal2050.github.io/nestedscales/r/articles/cheatsheet-nestedscales.html">nestedscales</a> &rarr; <a href="https://optimal2050.github.io/timescales/r/articles/cheatsheet-timescales.html">timescales</a> &middot; <a href="https://optimal2050.github.io/geoscales/r/articles/cheatsheet-geoscales.html">geoscales</a> &rarr; <b class="here">energyRt</b> &rarr; <a href="https://optimal2050.github.io/multimod/r/articles/cheatsheet-multimod.html">multimod</a> &rarr; solvers</span>
+<span class="cs-see">See also: <a href="https://energyRt.org/articles/cheatsheet-get-started.html">Get started</a> &middot; <a href="https://energyRt.org/articles/cheatsheet-solvers.html">Backends &amp; solvers</a> &middot; <a href="https://energyRt.org/articles/cheatsheet-results.html">Results</a></span>
+</footer>
+</div></div>

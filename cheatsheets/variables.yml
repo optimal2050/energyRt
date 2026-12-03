@@ -29,7 +29,7 @@ setup: |
   mod <- newModel("var", region = "R1", calendar = calendars$s4,
     horizon = newHorizon(2030:2050, intervals = c(1, 10, 10)),
     discount = 0.05,
-    repo = newRepository("r", ELC, GAS, CO2, SUP_GAS, EGAS, EWIN, DEM_ELC))
+    data = newRepository("r", ELC, GAS, CO2, SUP_GAS, EGAS, EWIN, DEM_ELC))
   scen <- interpolate_model(mod, name = "V", ondisk = FALSE)
   scen <- write_model(scen, solver = solver_options$glpk)
   scen <- solve_scenario(scen, solver = solver_options$glpk)
@@ -64,7 +64,7 @@ bands:
                 × pDiscountFactor[r,y] × pObjWeight[r,y]
             lang: text
           - bullets:
-              - 'Each term is the cost of one milestone year, its flows summed over the slices with their weights: annual, undiscounted.'
+              - 'Each term is the cost of one milestone year, its flows summed over the timeslices with their weights: annual, undiscounted.'
               - 'Revenues enter with a minus: `vExportRowCost` (exports to the rest of the world), `vSubsCost` (subsidies).'
               - '`vTechInv`, `vStorageInv`, `vTradeInv` (overnight investment) are reported only: investment reaches the objective as `…Eac`.'
       - title: Check it
@@ -84,7 +84,7 @@ bands:
             note: '`apply_period_length` multiplies by `pPeriodLen`; a missing discount factor is its default, 1. No weight is set, so `pObjWeight` is 1.'
           - bullets:
               - '**Free** (may be negative): the cost variables except `vStorageInv`, `vStorageEac`, `vTradeInv`, and `vBalance`, `vEmsFuelTot`, `vAggOutTot`. All others are `>= 0`.'
-              - 'Flows (`vTechOut`, `vSupOut`, ...) are per occurrence of a slice; capacities per milestone year; `vStorageLevel` is a level, never summed over slices.'
+              - 'Flows (`vTechOut`, `vSupOut`, ...) are per occurrence of a timeslice; capacities per milestone year; `vStorageLevel` is a level, never summed over timeslices.'
 
 panels:
   - title: Technology
@@ -281,7 +281,7 @@ panels:
       - bullets:
           - 'Costs are per milestone year and undiscounted; only `vObjective` is discounted and summed over the horizon.'
           - '`vTechNewCap` is a yearly rate: × `pPeriodLen` for the capacity a period adds.'
-          - 'Summing a capacity over years, or `vStorageLevel` over slices, means nothing.'
+          - 'Summing a capacity over years, or `vStorageLevel` over timeslices, means nothing.'
 
   - title: Dimensions
     items:
@@ -290,3 +290,5 @@ panels:
           - ['**c** commodity', '**rr** src, dst', '**yy** built, retired']
           - ['`levy`, `tier`', 'spelled out', 'process: dropped']
         columns: '(1fr, 1fr, 1fr)'
+
+see_also: [parameters, results, constraints]

@@ -201,7 +201,7 @@ panels:
           - '`autoplot()` returns the plot; at the console it prints, in a script assign it or `print()` it.'
           - 'A scenario plot shows the active run; read another with `getData(run = )` and plot that.'
           - 'Values are in the model''s units, labelled `value`: name them with `labs()`.'
-          - 'A per-slice plot is one occurrence of the slice; annual bars are already weighted.'
+          - 'A per-timeslice plot is one occurrence of the timeslice; annual bars are already weighted.'
 
   - title: More objects
     break: column
@@ -220,3 +220,5 @@ panels:
         h: 2.5
       - text: '`EWIN`, `STG_ELC`, `WWIN`, `SUP_BIO` and `ECOA` are TOPIA objects: `getObject(kit$repo, name = "EWIN", drop = TRUE)`.'
 
+
+see_also: [results, reports, levcost]

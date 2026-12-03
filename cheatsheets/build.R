@@ -759,6 +759,53 @@ resolve_panel <- function(p, where) {
                       md_html(p$title), body_h))
 }
 
+# ------------------------------------------------------- stack and see also --
+# `stack.yml` (next to this file, the same in every repo) lists the packages of
+# the stack in layers, bottom to top, and the page each one's sheets start at.
+# Every sheet carries the strip in its footer, its own package marked.
+# `see_also:` in a spec names other sheets of this package (by file name) or
+# packages of the stack; an unknown name stops the build.
+stack_cfg <- local({
+  f <- file.path(cs_dir, "stack.yml")
+  if (file.exists(f)) yaml::read_yaml(f) else list(layers = list(), sheets = list())
+})
+stack_url <- function(p) { u <- stack_cfg$sheets[[p]]; if (is.null(u)) "" else u }
+stack_typ <- function() {
+  layers <- vapply(stack_cfg$layers, function(l) {
+    paste0("(", paste0("(", typ_str(unlist(l)), ", ", typ_str(vapply(unlist(l), stack_url, "")), "),", collapse = " "), ")")
+  }, "")
+  paste0("(", paste0(layers, ",", collapse = " "), ")")
+}
+see_also <- function(names) {
+  lapply(unlist(names), function(n) {
+    f <- file.path(cs_dir, paste0(n, ".yml"))
+    if (file.exists(f) && n != "stack") {
+      list(title = yaml::read_yaml(f)$title,
+           url = paste0(sub("/$", "", pkg_url), "/articles/cheatsheet-", n, ".html"))
+    } else if (n %in% names(stack_cfg$sheets)) {
+      list(title = n, url = stack_url(n))
+    } else stop(current_sheet, ": see_also names `", n, "`, neither a sheet here nor a package in stack.yml", call. = FALSE)
+  })
+}
+see_also_typ <- function(see) {
+  paste0("(", paste0("(", vapply(see, function(s) typ_str(s$title), ""), ", ",
+                     vapply(see, function(s) typ_str(s$url), ""), "),", collapse = " "), ")")
+}
+foot_html <- function(see) {
+  layers <- vapply(stack_cfg$layers, function(l) {
+    paste(vapply(unlist(l), function(p) {
+      u <- stack_url(p)
+      if (identical(p, pkg)) paste0("<b class=\"here\">", p, "</b>")
+      else if (nzchar(u)) paste0("<a href=\"", u, "\">", p, "</a>") else p
+    }, ""), collapse = " &middot; ")
+  }, "")
+  sa <- vapply(see, function(s) paste0("<a href=\"", s$url, "\">", html_esc(s$title), "</a>"), "")
+  c("<footer class=\"cs-foot\">",
+    if (length(layers)) paste0("<span class=\"cs-stack\">", paste(layers, collapse = " &rarr; "), "</span>"),
+    if (length(sa)) paste0("<span class=\"cs-see\">See also: ", paste(sa, collapse = " &middot; "), "</span>"),
+    "</footer>")
+}
+
 # ----------------------------------------------------------------- a sheet --
 current_sheet <- NULL
 current_class <- NULL
@@ -815,14 +862,16 @@ build_sheet <- function(spec_file) {
   accent <- if (is.null(spec$accent)) "#2C3E50" else spec$accent
   ncol <- if (is.null(spec$columns)) 4L else as.integer(spec$columns)
 
+  see <- see_also(spec$see_also)
   typ <- c(
     "#import \"template.typ\": *",
-    sprintf("#show: sheet.with(title: %s, subtitle: %s, pkg: %s, version: %s, dev: %s, url: %s, date: %s, accent: rgb(%s), logo: %s, ncol: %d, base: %spt)",
+    sprintf("#show: sheet.with(title: %s, subtitle: %s, pkg: %s, version: %s, dev: %s, url: %s, date: %s, accent: rgb(%s), logo: %s, ncol: %d, base: %spt, pkgs: %s, seealso: %s)",
             typ_str(spec$title), md_typ(spec$subtitle), typ_str(pkg), typ_str(pkg_version),
             if (pkg_dev) "true" else "false",
             typ_str(pkg_url), typ_str(format(Sys.Date())), typ_str(accent),
             if (has_logo) "\"logo.png\"" else "none", ncol,
-            if (is.null(spec$base)) "6.8" else format(spec$base)),
+            if (is.null(spec$base)) "6.8" else format(spec$base),
+            stack_typ(), see_also_typ(see)),
     band_t,
     vapply(flow, `[[`, "", "typ")
   )
@@ -873,7 +922,7 @@ build_sheet <- function(spec_file) {
     }
     c(sprintf("<div class=\"cs\" style=\"--accent:%s\">", accent), head,
       "<div class=\"cs-main\">", band_h, "<div class=\"flow\">", vapply(flow, `[[`, "", "html"),
-      "</div></div></div>")
+      "</div>", foot_html(see), "</div></div>")
   }
   html <- c("<!doctype html>", "<html lang=\"en\"><head><meta charset=\"utf-8\">",
             "<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">",
@@ -982,7 +1031,7 @@ args <- setdiff(args, "--publish")
 specs <- if (length(args)) {
   file.path(cs_dir, paste0(sub("\\.yml$", "", args), ".yml"))
 } else {
-  list.files(cs_dir, "\\.yml$", full.names = TRUE)
+  setdiff(list.files(cs_dir, "\\.yml$", full.names = TRUE), file.path(cs_dir, "stack.yml"))
 }
 all_funs <- character()
 for (s in specs) all_funs <- union(all_funs, build_sheet(s))

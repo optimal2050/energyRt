@@ -1,5 +1,5 @@
 ---
-title: "Cheat sheet: Clusters & vintages"
+title: "Cheat sheet: Vintages & clusters"
 description: >
   One object, a family of processes: build years (vintages) and parallel grades (clusters)
 ---

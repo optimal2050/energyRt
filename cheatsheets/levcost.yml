@@ -77,7 +77,7 @@ panels:
           - ['`autocomplete`', 'supply missing inputs instead of returning `NULL`']
           - ['`weather`', 'required when the process has a `@weather` slot']
           - ['`discount`, `base_year`, `horizon`', '0.05; years from `olife` if none']
-          - ['`timeframe`', '`"ANNUAL"`: one slice, the weather as an annual factor; `"native"`: the calendar''s slices']
+          - ['`timeframe`', '`"ANNUAL"`: one timeslice, the weather as an annual factor; `"native"`: the calendar''s timeslices']
           - ['`by_region`', 'one price per region, as a list']
           - ['`method`', '`"analytic"` closed form, `"solve"` a mini-model; `"auto"` picks']
           - ['`frontier`', 'extra solves mapping a grouped output''s share corners']
@@ -158,3 +158,5 @@ panels:
           - 'A weather-driven plant needs its weather, or its availability is whatever `af` says.'
           - 'A multi-region process is priced in its first region unless `by_region = TRUE`.'
           - 'The units are the model''s: cost unit per activity unit (`$units`).'
+
+see_also: [technology, results, reports]

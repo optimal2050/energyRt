@@ -43,6 +43,10 @@ body.cs-page { margin: 0; background: #F7F8FA; }
 .cs .cs-sub p { margin: 0; }
 .cs .cs-pdf { font-weight: 600; }
 .cs .cs-ver { font-weight: 600; color: var(--accent); white-space: nowrap; }
+.cs .cs-foot { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px 24px;
+  margin-top: 14px; padding-top: 8px; border-top: 1px solid var(--accent);
+  color: var(--muted); font-size: 12.5px; }
+.cs .cs-foot .here { color: var(--accent); }
 
 .cs a { color: var(--accent-text); }
 .cs code, .cs pre { font-family: "Cascadia Mono", Consolas, ui-monospace, monospace; }
@@ -105,7 +109,7 @@ body.cs-page { margin: 0; background: #F7F8FA; }
 .template-article:has(.cs) > .row > main { flex: 0 0 100%; max-width: 100%; }
 .template-article:has(.cs) > .row > aside { display: none; }</style>
 <div class="cs" style="--accent:#424949">
-<div class="cs-sub"><p>From a scenario to a solver and back: routes, <code>solver_options</code> presets, paths, run folders and logs</p><span><a class="cs-pdf" href="../cheatsheets/energyRt-cheatsheet-solvers.pdf">PDF, A4, 2 pages</a> &middot; <span class="cs-ver">energyRt 0.91.5.9015 (dev)</span> &middot; 2026-11-29</span></div>
+<div class="cs-sub"><p>From a scenario to a solver and back: routes, <code>solver_options</code> presets, paths, run folders and logs</p><span><a class="cs-pdf" href="../cheatsheets/energyRt-cheatsheet-solvers.pdf">PDF, A4, 2 pages</a> &middot; <span class="cs-ver">energyRt 0.91.5.9016 (dev)</span> &middot; 2026-12-01</span></div>
 <div class="cs-main">
 <div class="band" style="--bw:2.6fr 1.2fr"><section class="panel"><div class="ph">Routes and what each needs</div><table class="kv"><tr><td><b>`lang`</b></td><td><b>needs installed</b></td><td><b>presets</b></td></tr><tr><td><code>GLPK</code></td><td><code>glpsol</code>: the <i>glpsol</i> R package, Rtools on Windows, or a system GLPK</td><td><code>glpk</code></td></tr><tr><td><code>GAMS</code></td><td>GAMS with a licence; for GDX exchange the R package <i>gamstransfer</i></td><td><code>gams_*</code></td></tr><tr><td><code>JuMP</code></td><td>Julia + JuMP, Arrow, ProgressMeter and the solver's package: HiGHS, Cbc, GLPK, CPLEX; cuOpt (Linux only)</td><td><code>julia_*</code></td></tr><tr><td><code>PYOMO</code></td><td>Python + pyomo, pandas, pyarrow; <i>highspy</i> for HiGHS; the <code>cbc</code> / <code>glpsol</code> executables; CPLEX</td><td><code>pyomo_*</code></td></tr><tr><td><code>mm</code></td><td>the <i>multimod</i> package (writes the MPS matrix) + the R <i>highs</i> package; Julia with HiGHS.jl for <code>mm_julia_*</code>; cuOpt in WSL on an NVIDIA GPU for <code>mm_cuopt_wsl*</code></td><td><code>mm_*</code></td></tr><tr><td>NEOS</td><td>the R packages <i>httr2</i>, <i>xml2</i> and an email; a GAMS text job needs no local GAMS</td><td><code>neos_*</code></td></tr><tr><td>cloud</td><td>the <i>mmcloud</i> package and a token for the service: the matrix is built locally, solved by cuOpt on a rented GPU</td><td><code>*_cuopt_cloud*</code></td></tr></table>
 <p>One formulation, maintained in each language. A preset is data only: choosing it does not check the toolchain -- <a href="https://energyRt.org/reference/en_check.html"><code>en_check_dependencies()</code></a> does.</p></section><section class="panel"><div class="ph">The round trip</div><pre><code class="r">scen &lt;- interpolate_model(mod,
@@ -267,4 +271,9 @@ set_python_path("~/.conda/envs/energyRt")</code></pre></section>
 <div class="fn"><a href="https://energyRt.org/reference/en_setup.html"><code class="fname">en_setup</code></a><code class="fargs">(ref)</code><div class="fdesc">OS, Linux system libraries, both check tables.</div></div>
 <div class="fn"><a href="https://energyRt.org/reference/en_install_deps.html"><code class="fname">en_install_deps</code></a><code class="fargs">(julia, python, r, recheck)</code><div class="fdesc">The Julia, Python and R libraries for the runtimes found.</div></div></section>
 <section class="panel"><div class="ph">Speed and accuracy</div><ul><li><code>solve_model(fold = TRUE)</code>, <code>interpolate_model(fold =, sparse =, prune =)</code>: a smaller problem, the same answer by construction.</li><li><code>_barrier</code>: interior point without crossover -- no vertex solution; duals are interior-point duals. <code>_xover</code> / <code>_crossover</code> recover a vertex at the cost of an extra solve.</li><li>PDLP (<code>_pdlp</code>, cuOpt): first-order, approximate duals; cuOpt returns primals only unless crossover runs.</li><li><code>_hipo</code> needs Julia's HiGHS build: the R <i>highs</i> and <i>highspy</i> builds fall back to <code>choose</code>.</li><li><code>_bs3</code>: for models in MW, MWh, EUR, where HiGHS warns of large bounds -- not for GW/GWh/MEUR.</li><li><code>pyomo_highs_barrier</code> hangs on HiGHS 1.7.2: use a current <i>highspy</i>.</li><li>Barrier and first-order runs may differ from simplex in the last digits; alternative optima share an objective with different activities.</li></ul></section>
-</div></div></div>
+</div>
+<footer class="cs-foot">
+<span class="cs-stack"><a href="https://optimal2050.github.io/nestedscales/r/articles/cheatsheet-nestedscales.html">nestedscales</a> &rarr; <a href="https://optimal2050.github.io/timescales/r/articles/cheatsheet-timescales.html">timescales</a> &middot; <a href="https://optimal2050.github.io/geoscales/r/articles/cheatsheet-geoscales.html">geoscales</a> &rarr; <b class="here">energyRt</b> &rarr; <a href="https://optimal2050.github.io/multimod/r/articles/cheatsheet-multimod.html">multimod</a> &rarr; solvers</span>
+<span class="cs-see">See also: <a href="https://energyRt.org/articles/cheatsheet-workflow.html">Workflow &amp; scenarios</a> &middot; <a href="https://energyRt.org/articles/cheatsheet-diagnostics.html">Diagnostics</a> &middot; <a href="https://optimal2050.github.io/multimod/r/articles/cheatsheet-multimod.html">multimod</a></span>
+</footer>
+</div></div>

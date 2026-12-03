@@ -27,7 +27,7 @@ setup: |
     demand = data.frame(demand = 10))
   mod <- newModel("pol", region = "R1", calendar = calendars$s4,
     horizon = newHorizon(c(2030, 2040, 2050)), discount = 0.05,
-    repo = newRepository("r", ELC, GAS, CO2, SUP_GAS, EGAS, EWIN, DEM_ELC))
+    data = newRepository("r", ELC, GAS, CO2, SUP_GAS, EGAS, EWIN, DEM_ELC))
 
 bands:
   - widths: [1.25fr, 1.2fr, 1.55fr]
@@ -53,7 +53,7 @@ bands:
         items:
           - text: 'For each row of `for.each` (here: CO2 in 2030, 2040, 2050):'
           - code: |
-              Σ(region, slice) vEmsFuelTot[CO2, y]
+              Σ(region, timeslice) vEmsFuelTot[CO2, y]
                    <= rhs[y]       # 500, 300, 100
             lang: text
           - text: 'Each term is `Σ mult × variable`, summed over the sets that `for.each` does not fix and narrowed by `for.sum`. Several terms add up on the left.'
@@ -243,3 +243,6 @@ panels:
           - 'A year outside the horizon drops the row, with a warning.'
           - 'A variable present at several time levels: pin one with `timeframe =` (and `geoframe =` for regions), so levels are not summed together.'
           - 'Use the owning process''s own bounds (`cap.up`, `af.up`) where they suffice; constraints are for rules across objects.'
+
+
+see_also: [bricks, variables, workflow]

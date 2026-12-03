@@ -288,11 +288,11 @@ panels:
       - bullets:
           - '`check_feasibility(mod)` or `interpolate_model(check = TRUE)`: contradictions in the declarations.'
           - '`validate_scenario_parameters()`, `process_operability()`: on the interpolated scenario.'
-          - 'Infeasible: switch on the balance slack, solve, read `vDummyImport` / `vDummyExport` -- they name the commodity, region, year and slice that cannot close.'
+          - 'Infeasible: switch on the balance slack, solve, read `vDummyImport` / `vDummyExport` -- they name the commodity, region, year and timeslice that cannot close.'
           - 'Optimal but suspect: `verify_solution()`, then a second solver.'
           - 'Numerical trouble: `audit_coefficients()`.'
       - code: |
-          mod <- newModel("demo", repo = repo,
+          mod <- newModel("demo", data = repo,
             region = "R1", calendar = cal,
             horizon = newHorizon(2030),
             debug = data.frame(comm = NA,
@@ -313,3 +313,5 @@ panels:
           levcost(scen, name = "EGAS")
           summary(scen)
         eval: false
+
+see_also: [get-started, solvers, results]

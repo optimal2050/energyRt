@@ -51,15 +51,15 @@ bands:
             w: 4.6
             h: 3.4
             height: 46mm
-          - text: 'A trade is drawn from one `node =` (default the first source). Import and export have no capacity: a price and bounds per slice.'
+          - text: 'A trade is drawn from one `node =` (default the first source). Import and export have no capacity: a price and bounds per timeslice.'
       - title: The identities
         items:
           - table:
               - ['`Σroutes flow ≤ cap2act·cap·share(t)` -- one capacity for all the routes of an object']
               - ['`flow ≤ af.up·cap2act·cap·share(t)` -- per route, a share of capacity; × weather `waf.*`']
-              - ['`flow ≤ ava.up` -- per route, an absolute amount per slice']
+              - ['`flow ≤ ava.up` -- per route, an absolute amount per timeslice']
               - ['`received(dst) = Σ teff·flow + import` -- losses on the way']
-              - ['`imp ≤ imp.up`, `Σ imp ≤ res.up` -- per slice, and over the horizon']
+              - ['`imp ≤ imp.up`, `Σ imp ≤ res.up` -- per timeslice, and over the horizon']
               - ['`cost += price·imp − price·exp` -- the rest of the world at a price']
             columns: '(1fr,)'
           - text: '`flow`, `cap`, `imp`, `exp` = `vTradeIr`, `vTradeCap`, `vImportRow`, `vExportRow`. Inter-regional trade enters the balance as imports and exports, like the rest of the world.'
@@ -81,9 +81,9 @@ panels:
         cols:
           src: source region, `NA` = every route
           dst: destination region, `NA` = every route
-          ava: absolute bounds, units per slice
+          ava: absolute bounds, units per timeslice
           af: bounds as a share of capacity
-          afs: bounds over a parent slice, share of capacity
+          afs: bounds over a parent timeslice, share of capacity
           teff: share delivered (1 = lossless)
           reactance: line reactance (AC power flow)
           resistance: line resistance
@@ -198,7 +198,7 @@ panels:
         note: 'From outside the model, at a price.'
       - slot: import
         class: import
-        short: price and bounds per slice
+        short: price and bounds per timeslice
         cols:
           imp: bounds on the import flow
           price: price per unit
@@ -206,7 +206,7 @@ panels:
         note: 'To outside the model; the price is revenue.'
       - slot: export
         class: export
-        short: price and bounds per slice
+        short: price and bounds per timeslice
         cols:
           exp: bounds on the export flow
           price: price per unit
@@ -298,3 +298,5 @@ panels:
         w: 5
         h: 3.4
         height: 40mm
+
+see_also: [bricks, space, geoscales]

@@ -45,7 +45,7 @@ bands:
                   demand = c(10, 18)))  # per timeslice
               repo <- newRepository("demo", GAS, ELC, CO2,
                 SUP_GAS, IMP_GAS, EGAS, STG_BTR, TBD_ELC_R1_R2, DEM_ELC)
-              mod <- newModel("demo", repo = repo,
+              mod <- newModel("demo", data = repo,
                 region = c("R1", "R2"),
                 calendar = calendars$s4_h24,
                 horizon = newHorizon(seq(2025, 2050, 5)),
@@ -65,7 +65,7 @@ bands:
               - figure: draw(TBD_ELC_R1_R2, node = "R1")
                 caption: '**trade**: between regions, with losses (`teff`)'
               - figure: draw(DEM_ELC)
-                caption: '**demand**: exogenous, per region, year, slice'
+                caption: '**demand**: exogenous, per region, year, timeslice'
             ncol: 3
             height: 36mm
             w: 4.6
@@ -120,7 +120,7 @@ panels:
       - slot: supply
         class: supply
         only: true
-        short: availability and cost per slice
+        short: availability and cost per timeslice
         cols:
           ava: bounds on the supply flow
           cost: cost per unit
@@ -197,7 +197,7 @@ panels:
         only: true
         short: flow per route
         cols:
-          ava: absolute flow bounds, units per slice
+          ava: absolute flow bounds, units per timeslice
           af: flow bounds as a share of capacity
           teff: share delivered (1 = lossless)
       - fn: newACLine
@@ -215,7 +215,7 @@ panels:
       - slot: weather
         class: weather
         only: true
-        short: a series by region, year, slice
+        short: a series by region, year, timeslice
         cols:
           wval: factor value
       - text: 'Read by `technology@weather` (`waf.*`, `wafc.*`, `wafs.*`), `supply@weather` (`wava.*`), storage and trade -- as a multiplier on their bounds.'
@@ -282,7 +282,7 @@ panels:
         args: [period, intervals, base_year]
         note: 'Milestone years and the period each one stands for.'
       - fn: newModel
-        sig: 'name, repo, region, calendar, horizon, discount, ...'
+        sig: 'name, data, region, calendar, horizon, discount, ...'
         note: 'Binds a repository to regions, a calendar and a horizon.'
 
   - title: Time & space
@@ -353,3 +353,5 @@ panels:
         note: 'Pin the year of the money unit.'
       - fn: add_currency_fx
         note: 'Add an exchange rate the shipped tables lack.'
+
+see_also: [get-started, technology, workflow]

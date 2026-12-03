@@ -43,6 +43,10 @@ body.cs-page { margin: 0; background: #F7F8FA; }
 .cs .cs-sub p { margin: 0; }
 .cs .cs-pdf { font-weight: 600; }
 .cs .cs-ver { font-weight: 600; color: var(--accent); white-space: nowrap; }
+.cs .cs-foot { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px 24px;
+  margin-top: 14px; padding-top: 8px; border-top: 1px solid var(--accent);
+  color: var(--muted); font-size: 12.5px; }
+.cs .cs-foot .here { color: var(--accent); }
 
 .cs a { color: var(--accent-text); }
 .cs code, .cs pre { font-family: "Cascadia Mono", Consolas, ui-monospace, monospace; }
@@ -105,7 +109,7 @@ body.cs-page { margin: 0; background: #F7F8FA; }
 .template-article:has(.cs) > .row > main { flex: 0 0 100%; max-width: 100%; }
 .template-article:has(.cs) > .row > aside { display: none; }</style>
 <div class="cs" style="--accent:#283593">
-<div class="cs-sub"><p>The solver's unknowns: every model variable by what it belongs to, which are free, and how the costs add up to the objective</p><span><a class="cs-pdf" href="../cheatsheets/energyRt-cheatsheet-variables.pdf">PDF, A4, one page</a> &middot; <span class="cs-ver">energyRt 0.91.5.9015 (dev)</span> &middot; 2026-11-29</span></div>
+<div class="cs-sub"><p>The solver's unknowns: every model variable by what it belongs to, which are free, and how the costs add up to the objective</p><span><a class="cs-pdf" href="../cheatsheets/energyRt-cheatsheet-variables.pdf">PDF, A4, one page</a> &middot; <span class="cs-ver">energyRt 0.91.5.9016 (dev)</span> &middot; 2026-12-01</span></div>
 <div class="cs-main">
 <div class="band" style="--bw:1.3fr 1.35fr 1.35fr"><section class="panel"><div class="ph">Variables are the solution</div><p>A <b>variable</b> is a column of the LP: the solver chooses its values. <a href="https://energyRt.org/reference/read.html"><code>read_solution()</code></a> reads them into <code>scen@modOut</code>, one table per variable, on the domain its map allows (<code>mvTechAct</code>, <code>mTechSpan</code>, ...). Names follow the parameters: <code>vTech…</code>, <code>vStorage…</code>, <code>vTrade…</code>, <code>vSup…</code>; <code>…Tot</code> is a total over processes.</p>
 <pre><code class="r">getData(scen, name = "vTechCap",
@@ -129,7 +133,7 @@ body.cs-page { margin: 0; background: #F7F8FA; }
   + vDummyImportCost + vDummyExportCost
 vObjective = Σ(r,y) vTotalCost[r,y] × pPeriodLen[y]
   × pDiscountFactor[r,y] × pObjWeight[r,y]</code></pre>
-<ul><li>Each term is the cost of one milestone year, its flows summed over the slices with their weights: annual, undiscounted.</li><li>Revenues enter with a minus: <code>vExportRowCost</code> (exports to the rest of the world), <code>vSubsCost</code> (subsidies).</li><li><code>vTechInv</code>, <code>vStorageInv</code>, <code>vTradeInv</code> (overnight investment) are reported only: investment reaches the objective as <code>…Eac</code>.</li></ul></section><section class="panel"><div class="ph">Check it</div><pre><code class="r">tc &lt;- getData(scen, name = "vTotalCost",
+<ul><li>Each term is the cost of one milestone year, its flows summed over the timeslices with their weights: annual, undiscounted.</li><li>Revenues enter with a minus: <code>vExportRowCost</code> (exports to the rest of the world), <code>vSubsCost</code> (subsidies).</li><li><code>vTechInv</code>, <code>vStorageInv</code>, <code>vTradeInv</code> (overnight investment) are reported only: investment reaches the objective as <code>…Eac</code>.</li></ul></section><section class="panel"><div class="ph">Check it</div><pre><code class="r">tc &lt;- getData(scen, name = "vTotalCost",
   apply_period_length = TRUE, merge = TRUE)
 df &lt;- getData(scen, name = "pDiscountFactor",
   merge = TRUE)
@@ -139,7 +143,7 @@ c(sum = sum(tc$value * f),
   vObjective = get_variable(scen,
     "vObjective")$value)</code></pre><pre class="out">       sum vObjective 
   19.36555   19.36555 </pre><div class="cnote"><code>apply_period_length</code> multiplies by <code>pPeriodLen</code>; a missing discount factor is its default, 1. No weight is set, so <code>pObjWeight</code> is 1.</div>
-<ul><li><b>Free</b> (may be negative): the cost variables except <code>vStorageInv</code>, <code>vStorageEac</code>, <code>vTradeInv</code>, and <code>vBalance</code>, <code>vEmsFuelTot</code>, <code>vAggOutTot</code>. All others are <code>&gt;= 0</code>.</li><li>Flows (<code>vTechOut</code>, <code>vSupOut</code>, ...) are per occurrence of a slice; capacities per milestone year; <code>vStorageLevel</code> is a level, never summed over slices.</li></ul></section></div>
+<ul><li><b>Free</b> (may be negative): the cost variables except <code>vStorageInv</code>, <code>vStorageEac</code>, <code>vTradeInv</code>, and <code>vBalance</code>, <code>vEmsFuelTot</code>, <code>vAggOutTot</code>. All others are <code>&gt;= 0</code>.</li><li>Flows (<code>vTechOut</code>, <code>vSupOut</code>, ...) are per occurrence of a timeslice; capacities per milestone year; <code>vStorageLevel</code> is a level, never summed over timeslices.</li></ul></section></div>
 <div class="flow">
 <section class="panel"><div class="ph">Technology</div><table class="cols"><tr><td><code>vTechAct</code></td><td>activity</td><td class="unit">ryt</td></tr><tr><td><code>vTechInp</code></td><td>input of a commodity</td><td class="unit">cryt</td></tr><tr><td><code>vTechOut</code></td><td>output of a commodity</td><td class="unit">cryt</td></tr><tr><td><code>vTechAInp</code></td><td>auxiliary input</td><td class="unit">cryt</td></tr><tr><td><code>vTechAOut</code></td><td>auxiliary output</td><td class="unit">cryt</td></tr></table>
 <table class="cols"><tr><td><code>vTechNewCap</code></td><td>new capacity, per year of the period</td><td class="unit">ry</td></tr><tr><td><code>vTechRetiredStock</code></td><td>stock retired early</td><td class="unit">ry</td></tr><tr><td><code>vTechRetiredNewCap</code></td><td>new capacity retired early, by vintage</td><td class="unit">ryy</td></tr><tr><td><code>vTechPhaseOut</code></td><td>capacity reaching the end of its life</td><td class="unit">ry</td></tr><tr><td><code>vTechStockCap</code></td><td>surviving exogenous capacity (stock)</td><td class="unit">ry</td></tr><tr><td><code>vTechStockPhaseOut</code></td><td>stock leaving on its schedule</td><td class="unit">ry</td></tr><tr><td><code>vTechCap</code></td><td>installed capacity</td><td class="unit">ry</td></tr></table></section>
@@ -173,6 +177,11 @@ vTechInv[y] = pTechInvcost[y]
   tech  comm  timeslice  value
   &lt;chr&gt; &lt;chr&gt; &lt;chr&gt;      &lt;dbl&gt;
 1 EGAS  CO2   WIN       0.0400</pre></section>
-<section class="panel"><div class="ph">Pitfalls</div><ul><li>Costs are per milestone year and undiscounted; only <code>vObjective</code> is discounted and summed over the horizon.</li><li><code>vTechNewCap</code> is a yearly rate: × <code>pPeriodLen</code> for the capacity a period adds.</li><li>Summing a capacity over years, or <code>vStorageLevel</code> over slices, means nothing.</li></ul></section>
+<section class="panel"><div class="ph">Pitfalls</div><ul><li>Costs are per milestone year and undiscounted; only <code>vObjective</code> is discounted and summed over the horizon.</li><li><code>vTechNewCap</code> is a yearly rate: × <code>pPeriodLen</code> for the capacity a period adds.</li><li>Summing a capacity over years, or <code>vStorageLevel</code> over timeslices, means nothing.</li></ul></section>
 <section class="panel"><div class="ph">Dimensions</div><table class="kv"><tr><td><b>r</b> region</td><td><b>y</b> year</td><td><b>t</b> timeslice</td></tr><tr><td><b>c</b> commodity</td><td><b>rr</b> src, dst</td><td><b>yy</b> built, retired</td></tr><tr><td><code>levy</code>, <code>tier</code></td><td>spelled out</td><td>process: dropped</td></tr></table></section>
-</div></div></div>
+</div>
+<footer class="cs-foot">
+<span class="cs-stack"><a href="https://optimal2050.github.io/nestedscales/r/articles/cheatsheet-nestedscales.html">nestedscales</a> &rarr; <a href="https://optimal2050.github.io/timescales/r/articles/cheatsheet-timescales.html">timescales</a> &middot; <a href="https://optimal2050.github.io/geoscales/r/articles/cheatsheet-geoscales.html">geoscales</a> &rarr; <b class="here">energyRt</b> &rarr; <a href="https://optimal2050.github.io/multimod/r/articles/cheatsheet-multimod.html">multimod</a> &rarr; solvers</span>
+<span class="cs-see">See also: <a href="https://energyRt.org/articles/cheatsheet-parameters.html">Parameters</a> &middot; <a href="https://energyRt.org/articles/cheatsheet-results.html">Results</a> &middot; <a href="https://energyRt.org/articles/cheatsheet-constraints.html">Custom constraints</a></span>
+</footer>
+</div></div>

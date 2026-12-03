@@ -265,7 +265,7 @@ panels:
   - title: Recipes
     items:
       - code: |
-          # must-run: 60-90% of capacity, each slice
+          # must-run: 60-90% of capacity, each timeslice
           ECHP <- update(ECHP, af = list(
             af.lo = 0.6, af.up = 0.9))
       - code: |
@@ -297,14 +297,14 @@ panels:
           ncap: bounds on new capacity
           ret: bounds on age-based retirement
       - slot: vintage
-        short: 'investment windows and lifetimes (see the *Clusters & vintages* sheet)'
+        short: 'investment windows and lifetimes (see the *Vintages & clusters* sheet)'
         cols:
           vintage: label, usually the build year
           start: first year it can be built
           end: last year it can be built
           olife: operational life, years
       - slot: cluster
-        short: 'parallel sub-processes (see the *Clusters & vintages* sheet)'
+        short: 'parallel sub-processes (see the *Vintages & clusters* sheet)'
         cols:
           cluster: cluster label
           desc: description
@@ -332,7 +332,7 @@ panels:
         w: 4.6
         h: 3.2
         show_code: true
-        note: 'Output ≤ capacity × `WIND_CF` in each slice and ≤ 35% over the year; 120 km² of `LAND` per GW, every year.'
+        note: 'Output ≤ capacity × `WIND_CF` in each timeslice and ≤ 35% over the year; 120 km² of `LAND` per GW, every year.'
         alt: Wind plant with a weather factor and land use
 
   - title: 'Car: fuels, materials, scrap'
@@ -429,3 +429,5 @@ panels:
         note: 'Levelized cost of a technology, a-priori or from a solved scenario.'
       - fn: process_operability
         note: 'Can it run at all, given its bounds?'
+
+see_also: [bricks, variants, levcost]

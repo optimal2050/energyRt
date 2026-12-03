@@ -40,7 +40,7 @@ bands:
       - title: Three numbers per timeslice
         items:
           - table:
-              - ['`share`', 'one unit of its timeframe, as a share of the year (an `HOUR` slice: 1/8760)']
+              - ['`share`', 'one unit of its timeframe, as a share of the year (an `HOUR` timeslice: 1/8760)']
               - ['`width`', 'how long it is on the time axis, in those units (1 by default)']
               - ['`weight`', 'how many times it repeats in the year; 0 leaves it out']
           - text: 'Hours it stands for: `share × width × weight × 8760`. One model step: `share × width`.'
@@ -91,7 +91,7 @@ panels:
     items:
       - code: |
           ELC <- newCommodity("ELC",
-            timeframe = "HOUR")    # every slice
+            timeframe = "HOUR")    # every timeslice
           COA <- newCommodity("COA",
             timeframe = "ANNUAL")  # once a year
       - bullets:
@@ -157,3 +157,5 @@ panels:
           - 'Storage or ramps: real consecutive hours -- `d365_h24_1dps`, `d365_h24_1dpm`.'
           - 'Final runs: `d365_h24` (8760); check `model_size()` first, iterate on a sample.'
           - 'A sampled and an averaged calendar of the same size differ in their data: real days or the mean day.'
+
+see_also: [space, storage, timescales]

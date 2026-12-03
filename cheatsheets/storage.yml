@@ -46,7 +46,7 @@ bands:
       - title: The identities
         items:
           - table:
-              - ['`level(t) = stg.eff^share(t)·level(t−1)` `+ inp·inp.eff − out/out.eff + start` -- the level carries across slices']
+              - ['`level(t) = stg.eff^share(t)·level(t−1)` `+ inp·inp.eff − out/out.eff + start` -- the level carries across timeslices']
               - ['`level ≤ stg.af.up·stgCap` -- state-of-charge range, also `stg.af.lo`']
               - ['`out ≤ out.af.up·cap2act·outCap·share(t)` -- discharging; × weather `out.waf.*`']
               - ['`inp ≤ inp.af.up·cap2act·inpCap·share(t)` -- charging; × weather `inp.waf.*`']
@@ -113,7 +113,7 @@ panels:
       - slot: cycle
         short: 'timeframe the level closes in: `"ANNUAL"` (default) carries across the year; a finer one, e.g. `"YDAY"`, closes every day'
       - slot: startLevel
-        short: energy added once per cycle, at its first slice
+        short: energy added once per cycle, at its first timeslice
         cols:
           startLevel: energy added to the level
       - slot: seff
@@ -123,7 +123,7 @@ panels:
           inp.eff: charging efficiency (or conversion)
           out.eff: discharging efficiency (or conversion)
       - slot: af
-        short: availability per slice
+        short: availability per timeslice
         cols:
           stg.af: state of charge, share of reservoir
           inp.af: charging, share of charger
@@ -202,7 +202,7 @@ panels:
           end: last year it can be built
           olife: operational life, years
       - slot: cluster
-        short: parallel sub-processes (see *Clusters & vintages*)
+        short: parallel sub-processes (see *Vintages & clusters*)
         cols:
           cluster: cluster label
           desc: description
@@ -327,3 +327,5 @@ panels:
         w: 5.6
         h: 3.4
         height: 42mm
+
+see_also: [bricks, technology, time]

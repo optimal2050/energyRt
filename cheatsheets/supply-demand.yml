@@ -17,7 +17,7 @@ bands:
               SUP_COA <- newSupply("SUP_COA", desc = "Domestic coal",
                 commodity = "COA", unit = "PJ",
                 supply = data.frame(region = c("R1", "R2"),
-                  ava.up = c(400, 150),     # PJ per slice
+                  ava.up = c(400, 150),     # PJ per timeslice
                   cost = c(2.5, 3.0)),      # per PJ
                 reserve = data.frame(region = c("R1", "R2"),
                   res.up = c(8000, 2000)))  # over the horizon
@@ -31,7 +31,7 @@ bands:
                 commodity = "ELC", unit = "GWh",
                 demand = data.frame(
                   year = c(2025, 2050),       # interpolated
-                  demand = c(100, 180)))      # per slice
+                  demand = c(100, 180)))      # per timeslice
       - title: 'Drawn'
         items:
           - gallery:
@@ -49,7 +49,7 @@ bands:
       - title: How they enter the model
         items:
           - table:
-              - ['`sup ≤ ava.up × Π(wava.up·weather)` -- per slice, an absolute amount, not a share of capacity']
+              - ['`sup ≤ ava.up × Π(wava.up·weather)` -- per timeslice, an absolute amount, not a share of capacity']
               - ['`Σ sup ≤ res.up` -- cumulative over the horizon, per region']
               - ['`cost = Σ cost·weight·sup` -- into the objective']
               - ['`dem = Σ demand` -- fixed: the balance must deliver it']
@@ -65,7 +65,7 @@ panels:
         class: supply
         short: availability and cost
         cols:
-          ava: bounds on the flow, per slice
+          ava: bounds on the flow, per timeslice
           cost: cost per unit
       - slot: reserve
         class: supply
@@ -82,7 +82,7 @@ panels:
           wava: multiplier on `ava.*`
       - slot: cluster
         class: supply
-        short: price steps or tiers (see *Clusters & vintages*)
+        short: price steps or tiers (see *Vintages & clusters*)
         cols:
           cluster: step label
           desc: description
@@ -102,9 +102,9 @@ panels:
         note: 'Exogenous: the model has to deliver it.'
       - slot: demand
         class: demand
-        short: the amount, per region, year, slice
+        short: the amount, per region, year, timeslice
         cols:
-          demand: amount per slice
+          demand: amount per timeslice
       - slot: cluster
         class: demand
         short: 'sub-regional shares of one total'
@@ -200,7 +200,7 @@ panels:
             supply = data.frame(year = c(2025, 2050),
               ava.up = c(600, 200), cost = 4))
       - code: |
-          # a must-take: at least 100 per slice
+          # a must-take: at least 100 per timeslice
           SUP_BIO <- newSupply("SUP_BIO", commodity = "BIO",
             supply = data.frame(ava.lo = 100,
               ava.up = 300, cost = 1))
@@ -224,3 +224,5 @@ panels:
       - fn: levcost
         args: [object, comm, name, '...']
         note: 'With `autocomplete = TRUE`, a supply missing for an input is filled in for a levelized cost.'
+
+see_also: [bricks, trade, time]
