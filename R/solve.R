@@ -1260,9 +1260,9 @@ get_tmp_dir <- function(scen = NULL, arg = NULL) {
 solve_model <- function(object, name = NULL, solver = NULL,
                         ondisk = NULL, fold = FALSE, invisible = NULL, ...) {
   if (inherits(object, "scenario")) {
-    # `...` carries both interpolation and solver arguments. Route them the
-    # way solve_base_year() does, or an interpolation knob is handed to the
-    # solver and the build it was meant to change happens without it.
+    # `...` carries both interpolation and solver arguments. They are routed
+    # apart, or an interpolation knob is handed to the solver and the build
+    # it was meant to change happens without it.
     .dots <- list(...)
     .is_solve <- names(.dots) %in% .by_solve_args()
     .interp_args <- .dots[!.is_solve]

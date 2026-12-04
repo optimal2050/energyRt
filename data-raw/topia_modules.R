@@ -757,7 +757,7 @@ build_unit <- function(regions = .topia_regions[1], calendar = "unit_s4") {
 # intervals run to 2055, but 2050 is the last year the model decides. `BY`
 # marks a one-year base year at the front.
 # `base_year = 2025` marks the first milestone as GIVEN rather than decided:
-# it is solved on its own by `solve_base_year()` and what it holds crosses into
+# it is solved on its own (`horizon_segment = "base_year"`) and what it holds crosses into
 # the projection as stock. The projection then optimises 2030/2040/2050.
 horizon_BY2025_50_by10 <- newHorizon(
   period = 2025:2055, intervals = c(1, 10, 10, 10), base_year = 2025,

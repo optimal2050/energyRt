@@ -24,8 +24,8 @@ A \code{ggplot} object.
 When the horizon carries a base year, the milestones that are GIVEN rather
 than optimised are washed out and a rule is drawn at the last given year:
 milestones before the base year are history and enter no LP at all, so they
-are washed more heavily than the base year, which is solved on its own by
-\code{\link[=solve_base_year]{solve_base_year()}}. The caption says which is which. A horizon with no
+are washed more heavily than the base year, which is solved on its own
+(\code{horizon_segment = "base_year"} in \code{\link[=interpolate_model]{interpolate_model()}}). The caption says which is which. A horizon with no
 base year is drawn unchanged.
 
 A milestone that is solved on a calendar of its own -- \code{intervals$calendar},

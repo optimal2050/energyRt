@@ -47,6 +47,22 @@
                          demand = c(35, 40, 60, 80)))))
 }
 
+# The base year of a marked horizon, solved on its own and saved. Capacity is
+# left free: these tests are about what the base year DECIDES and what crosses
+# from it, and the default pins total capacity at stock, leaving nothing to
+# decide or carry.
+.by_solved <- function(mod, name) {
+  s <- suppressMessages(interpolate_model(
+    mod, name = name, horizon_segment = "base_year",
+    base_year_capacity = "free", verbose = FALSE))
+  s <- suppressMessages(solve_scenario(s, solver = solver_options$glpk,
+                                       verbose = FALSE))
+  if (isTRUE(s@status$optimal)) {
+    s <- suppressMessages(save_scenario(s, verbose = FALSE))
+  }
+  s
+}
+
 
 test_that("the mark is a single year, or nothing", {
   iv <- .by_iv()
@@ -182,17 +198,12 @@ test_that("the base-year solve is the base year alone, with retirement off", {
   skip_if_no_solver()
   mod <- .by_model(newHorizon(intervals = .by_iv(), base_year = 2025,
                               name = "h25"))
-  # `capacity = "free"`: this test is about what the base year DECIDES and
-  # what crosses from it. The default pins total capacity at stock, which is
-  # right for a calibration run but leaves nothing to decide or carry.
-  by <- suppressMessages(solve_base_year(
-    mod, name = "by_solve", solver = solver_options$glpk, verbose = FALSE,
-    capacity = "free"))
+  by <- .by_solved(mod, "by_solve")
 
-  expect_identical(sort(as.integer(by$scenario@modInp@sets$year)), 2025L)
-  expect_true(isTRUE(by$scenario@status$optimal))
-  expect_identical(by$base_year, 2025L)
-  expect_s3_class(by$ledger, "carry_ledger")
+  expect_identical(sort(as.integer(by@modInp@sets$year)), 2025L)
+  expect_true(isTRUE(by@status$optimal))
+  expect_identical(by@misc$base_year$year, 2025L)
+  expect_s3_class(solution_ledger(by, years = 2025L), "carry_ledger")
 
   # observed retirements are data, not decisions: left on, the ledger consumes
   # them FIFO against the oldest carried vintages and mis-dates the carry
@@ -202,8 +213,11 @@ test_that("the base-year solve is the base year alone, with retirement off", {
     else NA, logical(1))
   expect_false(any(ret, na.rm = TRUE))
 
-  expect_error(solve_base_year(.by_model(newHorizon(intervals = .by_iv()))),
-               "marks no base year")
+  expect_error(
+    suppressMessages(interpolate_model(
+      .by_model(newHorizon(intervals = .by_iv())), name = "by_nomark",
+      horizon_segment = "base_year")),
+    "mark a base")
 })
 
 
@@ -211,10 +225,8 @@ test_that("the carry writes only what the base year decided", {
   skip_if_no_solver()
   mk <- function() .by_model(newHorizon(intervals = .by_iv(),
                                         base_year = 2025, name = "h25"))
-  by <- suppressMessages(solve_base_year(
-    mk(), name = "by_solve", solver = solver_options$glpk, verbose = FALSE,
-    capacity = "free"))
-  built <- as.data.frame(by$ledger$newcap)
+  by <- .by_solved(mk(), "by_solve")
+  built <- as.data.frame(solution_ledger(by, years = 2025L)$newcap)
   expect_true(nrow(built) >= 1L)
   expect_true("NEW" %in% built$proc)
 
@@ -247,10 +259,8 @@ test_that("the carry respects the operating life", {
   mk <- function() .by_model(newHorizon(intervals = .by_iv(),
                                         base_year = 2025, name = "h25"),
                              olife = 10)
-  by <- suppressMessages(solve_base_year(
-    mk(), name = "by_solvel", solver = solver_options$glpk, verbose = FALSE,
-    capacity = "free"))
-  skip_if(is.null(by$ledger) || !nrow(as.data.frame(by$ledger$newcap)))
+  by <- .by_solved(mk(), "by_solvel")
+  skip_if(!nrow(as.data.frame(solution_ledger(by, years = 2025L)$newcap)))
 
   s <- suppressMessages(interpolate_model(mk(), name = "by_prjl",
                                           base_year_scenario = by))
@@ -345,9 +355,7 @@ test_that("the link survives a save and names a stale source", {
   skip_if_no_solver()
   mk <- function() .by_model(newHorizon(intervals = .by_iv(),
                                         base_year = 2025, name = "h25"))
-  by <- suppressMessages(solve_base_year(
-    mk(), name = "by_solves", solver = solver_options$glpk, verbose = FALSE,
-    capacity = "free"))
+  by <- .by_solved(mk(), "by_solves")
   s <- suppressMessages(interpolate_model(mk(), name = "by_prjs",
                                           base_year_scenario = by))
   s <- suppressMessages(save_scenario(s, verbose = FALSE))
@@ -372,9 +380,7 @@ test_that("getData(base_year = TRUE) labels its source and shows vObjective", {
   skip_if_no_solver()
   mk <- function() .by_model(newHorizon(intervals = .by_iv(),
                                         base_year = 2025, name = "h25"))
-  by <- suppressMessages(solve_base_year(
-    mk(), name = "by_solveg", solver = solver_options$glpk, verbose = FALSE,
-    capacity = "free"))
+  by <- .by_solved(mk(), "by_solveg")
   s <- suppressMessages(interpolate_model(mk(), name = "by_prjg",
                                           base_year_scenario = by))
   s <- suppressMessages(save_scenario(s, verbose = FALSE))
@@ -727,36 +733,6 @@ test_that("a segment needs the horizon to mark a base year", {
   expect_s4_class(suppressMessages(
     interpolate_model(mod, name = "seg_nomark_ok")), "scenario")
 })
-
-test_that("segment = 'base_year' reaches the same answer as the old verb", {
-  skip_if_no_solver()
-  mod <- .by_model(newHorizon(intervals = .by_iv(), base_year = 2025,
-                              name = "h25"))
-  # `capacity = "free"` for the same reason the verb's own test gives: the
-  # default pins capacity at stock, leaving nothing to decide or carry
-  old <- suppressMessages(solve_base_year(
-    mod, name = "seg_old", solver = solver_options$glpk, verbose = FALSE,
-    capacity = "free"))
-
-  new <- suppressMessages(interpolate_model(
-    mod, name = "seg_new", segment = "base_year",
-    base_year_capacity = "free"))
-  new <- suppressMessages(solve_scenario(new, solver = solver_options$glpk))
-
-  expect_true(isTRUE(new@status$optimal))
-  expect_identical(sort(as.integer(new@modInp@sets$year)), 2025L)
-  expect_equal(new@modOut@variables$vObjective$value[1],
-               old$scenario@modOut@variables$vObjective$value[1],
-               tolerance = 1e-8)
-
-  # and the carry it feeds is the same: a scenario is accepted directly, so
-  # the four-field list is not needed for it
-  led_new <- solution_ledger(new, years = 2025L)
-  expect_s3_class(led_new, "carry_ledger")
-  expect_equal(as.data.frame(led_new$newcap),
-               as.data.frame(old$ledger$newcap), tolerance = 1e-8)
-})
-
 
 # A base year solved by the staged route, kept, and handed to a projection:
 # as the object, as the loaded object, by name, by name and run, by folder.

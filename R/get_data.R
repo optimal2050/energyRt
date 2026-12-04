@@ -173,7 +173,7 @@ findData <- function(object,
 #'   below, which is about technologies.
 #' @param base_year logical, default `FALSE`. When `TRUE`, a scenario whose
 #'   horizon marks a base year also returns that year, read from the separate
-#'   run the scenario recorded (see [solve_base_year()]), and every row gains
+#'   run the scenario recorded (see [interpolate_model()]), and every row gains
 #'   a `source` column — `"solved"` for the scenario's own LP, `"base"` for
 #'   the base year. `vObjective` is returned for both, tagged in `source`,
 #'   with a warning: the two are separate optimisations -- one undiscounted

@@ -1,8 +1,8 @@
 Package: energyRt
 Type: Package
 Title: Energy Systems Modeling Toolbox
-Version: 0.91.5.9017
-Date: 2026-12-03
+Version: 0.91.5.9018
+Date: 2026-12-04
 Authors@R: 
   c(person(given = "Oleg", 
           family = "Lugovoy", 

@@ -76,7 +76,7 @@ setMethod("initialize", "horizon", function(.Object, ...) {
 #' solution comes from a separate solve. Milestones **before** it are
 #' historical and leave the model altogether, remaining interpolation anchors
 #' only. Must name a milestone of this horizon, and cannot be its last.
-#' See [solve_base_year()].
+#' See the `horizon_segment` argument of [interpolate_model()].
 #' @param mid_is_end logical, if TRUE, the mid-year will be set to the end of the interval.
 #' @param mid_is_start logical, if TRUE, the mid-year will be set to the start of the interval.
 #'
@@ -354,8 +354,8 @@ newHorizon <- function(
   by <- unique(as.integer(base_year))
   if (length(by) != 1L) {
     stop("`base_year` is a single year (got ", length(by),
-         "). Milestones before it are historical and leave the model -- see ",
-         "solve_base_year() -- so there is never more than one.",
+         "). Milestones before it are historical and leave the model, so ",
+         "there is never more than one.",
          call. = FALSE)
   }
   mids <- as.integer(h@intervals$mid)

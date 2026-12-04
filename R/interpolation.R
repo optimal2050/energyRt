@@ -173,8 +173,7 @@
 #' @param base_year_scenario where the base year's own solution comes from,
 #'   when the horizon marks one (see [newHorizon()]). Defaults to `base`, so a
 #'   projection built on a base takes that base's base-year solution for free.
-#'   May also be a solved [scenario], the list [solve_base_year()] returns, a
-#'   scenario name, `"<scenario>/<run>"`, or a scenario folder. A scenario of
+#'   May also be a solved [scenario], a scenario name, `"<scenario>/<run>"`, or a scenario folder. A scenario of
 #'   a project next to the open one is named `"<project>::<scenario>"` (see
 #'   [list_projects()]). A source that is named and holds no optimal base-year
 #'   solution is an error.
@@ -850,8 +849,7 @@ interpolate_model <- function(object, name = NULL, ..., base = NULL,
     # elsewhere, and nothing more. Left unset, `segment` is inferred from it
     # exactly as it used to be -- a source means the projection, none means
     # the whole horizon -- so every existing call, `base = ` included, keeps
-    # its meaning. `FALSE` still reads as "no source"; it used to mean "hands
-    # off, I split the horizon myself", which only solve_base_year() needed.
+    # its meaning. `FALSE` reads as "no source".
     .by_nonempty <- function(x) {
       !is.null(x) &&
         !(is.character(x) && (!length(x) || !nzchar(x[1])))

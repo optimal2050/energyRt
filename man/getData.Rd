@@ -360,7 +360,7 @@ below, which is about technologies.}
 
 \item{base_year}{logical, default \code{FALSE}. When \code{TRUE}, a scenario whose
 horizon marks a base year also returns that year, read from the separate
-run the scenario recorded (see \code{\link[=solve_base_year]{solve_base_year()}}), and every row gains
+run the scenario recorded (see \code{\link[=interpolate_model]{interpolate_model()}}), and every row gains
 a \code{source} column — \code{"solved"} for the scenario's own LP, \code{"base"} for
 the base year. \code{vObjective} is returned for both, tagged in \code{source},
 with a warning: the two are separate optimisations -- one undiscounted

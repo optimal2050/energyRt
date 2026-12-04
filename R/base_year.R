@@ -87,8 +87,8 @@ NULL
 # NULL when the horizon marks no base year, which is how every caller tests
 # for the mark.
 #
-# The one definition of the split, shared by solve_base_year(),
-# interpolate_model() and solve_guided()'s base stage. Two traps it exists to
+# The one definition of the split, shared by interpolate_model() and
+# solve_guided()'s base stage. Two traps it exists to
 # hold in one place:
 #
 #   * each half is a ROW SLICE of the original interval table, so every
@@ -234,125 +234,6 @@ NULL
   mod
 }
 
-#' Solve the base year of a marked horizon
-#'
-#' @description
-#' Solves the base year on its own, as an own-problem variant, and returns the
-#' ledger of what it decided. This is the solve the projection does not
-#' contain: with `base_year` marked, the projection's LP has no base-year
-#' variables at all.
-#'
-#' @details
-#' Endogenous retirement is switched off for this solve unless
-#' `optimize_retirement = TRUE`. A past year's retirements are observed, not
-#' chosen, and a base year left free to retire its own fleet mis-dates every
-#' vintage carried forward.
-#'
-#' What crosses to the projection is **only what this solve decided** — the
-#' ledger's `newcap`. The model's own `@stock`, which is where observed history
-#' lives and which already carries its vintages, is left alone.
-#'
-#' The LP is the base year alone. Milestones before it are history and are
-#' solved here no more than they are in the projection; their data still
-#' anchors interpolation.
-#'
-#' @param object a model, or an interpolated scenario, whose horizon marks a
-#'   `base_year`.
-#' @param name scenario name; defaults to the object's own.
-#' @param solver solver options, as [solve_scenario()] takes.
-#' @param optimize_retirement allow the base year to retire stock endogenously.
-#' @param capacity `"fixed"` (default) pins TOTAL capacity at the declared
-#'   stock: the base year dispatches an observed fleet, it does not plan one.
-#'   Blocking investment alone would not do it -- with retirement free the
-#'   total could still fall -- so this pairs with `optimize_retirement`.
-#'   `"free"` restores the old behaviour, in which any process without an
-#'   explicit `ncap.up` may be built in the base year.
-#' @param relax process names left free to invest despite `capacity =
-#'   "fixed"`. Where an observed fleet cannot serve an observed load, letting
-#'   a named process correct the stock beats an infeasible solve -- but the
-#'   base year is then no longer a pure dispatch, so each name is a stated
-#'   assumption and is reported.
-#' @param variant the variant label for the base-year run.
-#' @param save store the solved scenario, so a projection can refer to it by
-#'   name later. `TRUE` by default: a base-year solution nothing can reopen
-#'   cannot be carried into a scenario built in another session.
-#' @param ... passed to [interpolate_model()] and [solve_scenario()].
-#' @param verbose logical.
-#'
-#' @return A list with `scenario`, `ledger`, `horizon` and `base_year`.
-#' @seealso [solution_ledger()], [newHorizon()], [horizon_windows()]
-#' @export
-#' @examples
-#' \dontrun{
-#' h <- newHorizon(intervals = iv, base_year = 2025, name = "h25")
-#' mod <- setHorizon(mod, h)
-#' # deprecated; the two stages below replace it
-#' by <- solve_base_year(mod, solver = solver_options$glpk)
-#'
-#' scen_BY <- interpolate_model(mod, name = "BY", horizon_segment = "base_year")
-#' scen_BY <- solve_scenario(scen_BY, solver = solver_options$glpk)
-#' by$ledger
-#' }
-solve_base_year <- function(object, name = NULL, solver = NULL,
-                            optimize_retirement = FALSE,
-                            capacity = c("fixed", "free"),
-                            relax = character(),
-                            variant = "by",
-                            save = TRUE, ...,
-                            verbose = isVerbose()) {
-  .en_deprecate_once("solve_base_year", paste0(
-    "`solve_base_year()` is deprecated: ",
-    "`interpolate_model(horizon_segment = \"base_year\")` then `solve_scenario()`, ",
-    "which returns a scenario instead of a four-field list. ",
-    "It will be removed before 1.0."))
-  capacity <- match.arg(capacity)
-  mod <- if (is(object, "scenario")) object@model else object
-  if (!is(mod, "model")) {
-    stop("`solve_base_year()` expects a model or an interpolated scenario; ",
-         "got ", class(object)[1], ".", call. = FALSE)
-  }
-  horizon <- tryCatch(getHorizon(object), error = function(e) NULL)
-  by <- .base_year(horizon)
-  if (is.null(by)) {
-    stop("This horizon marks no base year. Declare one with ",
-         "newHorizon(..., base_year = ) before solving it separately.",
-         call. = FALSE)
-  }
-  # Retirement now follows capacity (RULED 2026-11-20): held stock whose
-  # retirement is optimised is a combination the interpolation route never
-  # offered, and the two were argued as a pair here and in the together
-  # branch. The non-default is refused rather than silently ignored.
-  if (isTRUE(optimize_retirement)) {
-    warning("`optimize_retirement = TRUE` is no longer supported: base-year ",
-            "retirement follows `capacity`, so a pinned fleet is pinned in ",
-            "both directions. Pass `capacity = \"free\"` to leave the base ",
-            "year open.", call. = FALSE)
-  }
-  nm <- name %||% paste0(mod@name, "_by")
-  # `...` carries both interpolation and solver arguments; route them the way
-  # solve_model() does, or interpolate_model() warns about every solver knob
-  dots <- list(...)
-  is_solve <- names(dots) %in% .by_solve_args()
-  scen <- suppressMessages(do.call(interpolate_model, c(
-    list(mod, name = nm, horizon_segment = "base_year",
-         base_year_capacity = capacity, base_year_relax = relax),
-    dots[!is_solve])))
-  sol <- do.call(solve_scenario, c(
-    list(scen, solver = solver, variant = variant), dots[is_solve]))
-  if (isTRUE(save) && isTRUE(sol@status$optimal)) {
-    sol <- suppressMessages(save_scenario(sol, verbose = FALSE))
-  }
-  hh <- .by_split(horizon)
-  list(scenario = sol,
-       horizon = if (is.null(hh)) horizon else hh$by,
-       base_year = by,
-       ledger = if (isTRUE(sol@status$optimal)) {
-         solution_ledger(sol, years = by)
-       } else {
-         NULL
-       })
-}
-
 # --- the carry: only what the base year DECIDED -----------------------------#
 
 # Add the base year's decided capacity to the projection's stock, leaving the
@@ -487,16 +368,14 @@ solve_base_year <- function(object, name = NULL, solver = NULL,
 
 # --- resolving a base-year source ------------------------------------------#
 #
-# A base-year solution can be handed over in four shapes, and all four end in
-# the same place: the ledger of what that solve DECIDED.
+# A base-year solution can be handed over in three shapes, and all three end
+# in the same place: the ledger of what that solve DECIDED.
 #
-#   * the list `solve_base_year()` returns (it carries `$ledger`)
 #   * a carry ledger on its own
-#   * a solved `scenario` -- its own solution when it is positioned on one that
-#     covers the base year, otherwise its `by` variant run
+#   * a solved `scenario`, positioned on a solution that covers the base year
 #   * "<scenario>" or "<scenario>/<run>" by name, loaded from the store. A
-#     variant run id carries its own slash ("by/glpk"), and a scenario name
-#     cannot, so only the FIRST slash separates the two.
+#     variant run id carries its own slash, and a scenario name cannot, so
+#     only the FIRST slash separates the two.
 #
 # Returns list(ledger, scenario, run, hash), or NULL for "no source given".
 # `hash` is over the ledger's `newcap`, so re-solving the base year to a
@@ -518,25 +397,10 @@ solve_base_year <- function(object, name = NULL, solver = NULL,
          hash = rlang::hash(if (is.null(nc)) list() else as.data.frame(nc)))
   }
   if (inherits(src, "carry_ledger")) return(mk(src))
-  if (is.list(src) && !isS4(src)) {
-    if (!inherits(src$ledger, "carry_ledger")) {
-      stop("`base_year_scenario` is a list carrying no `$ledger`. Pass the ",
-           "result of solve_base_year(), a solved scenario, or a scenario ",
-           "name.", call. = FALSE)
-    }
-    # the run id is the VARIANT's ("by/glpk"), not the solve label alone, or
-    # the recorded link names a run that read_solution() cannot find
-    return(mk(src$ledger,
-              tryCatch(src$scenario@name, error = function(e) NA_character_),
-              tryCatch(.run_id(.run_variant(src$scenario),
-                               src$scenario@misc$run %||% ""),
-                       error = function(e) NA_character_)))
-  }
   if (is.character(src) && length(src) == 1L) src <- .by_load_source(src)
   if (!is(src, "scenario")) {
     stop("`base_year_scenario` must be a scenario, a scenario name, ",
-         "\"<scenario>/<run>\", a scenario folder, or the result of ",
-         "solve_base_year(); got ",
+         "\"<scenario>/<run>\", a scenario folder, or a carry ledger; got ",
          class(src)[1], ".", call. = FALSE)
   }
   # already positioned on a solution that covers the base year
@@ -547,33 +411,7 @@ solve_base_year <- function(object, name = NULL, solver = NULL,
               .run_id(.run_variant(src), src@misc$run %||% ""),
               project = .project_of_path(src@path)))
   }
-  run <- .by_find_run(src)
-  if (is.null(run)) return(NULL)
-  s <- suppressMessages(read_solution(src, run = run, verbose = FALSE,
-                                      ondisk = FALSE))
-  if (!isTRUE(s@status$optimal)) return(NULL)
-  mk(solution_ledger(s, years = year), src@name, run,
-     project = .project_of_path(src@path))
-}
-
-# A scenario's own base-year run: the `by` variant, preferring a run whose
-# solution was read back ("solved") over one whose optimality is unrecorded.
-# `finished` (the solution was not read) and `unknown` (it was, and its
-# objective did not come back) are both of that second kind, and both stay
-# eligible: the caller reads the solution and tests `@status$optimal`, so the
-# verdict comes from the run's own log rather than from its record.
-#' @noRd
-.by_find_run <- function(scen) {
-  rr <- tryCatch(scenario_runs(scen), error = function(e) NULL)
-  if (is.null(rr) || !nrow(rr)) return(NULL)
-  # `unknown` is also what a run DIRECTORY with no record at all reports, and
-  # that one is not a run: a stored record always carries its start stamp.
-  keep <- rr$status %in% c("solved", "finished") |
-    (rr$status == "unknown" & nzchar(rr$started %||% ""))
-  hit <- rr[rr$variant == "by" & keep, , drop = FALSE]
-  if (!nrow(hit)) return(NULL)
-  hit <- hit[order(hit$status != "solved"), , drop = FALSE]
-  as.character(hit$run[1])
+  NULL
 }
 
 # "<scenario>" or "<scenario>/<run>" -> a scenario positioned on that run.

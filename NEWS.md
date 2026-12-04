@@ -474,8 +474,8 @@ continue. Upgrading from 0.50 is not a drop-in: see *Breaking changes*.
 * `newHorizon(base_year = )` marks one milestone as GIVEN rather than decided.
   The marked year is interpolated as any other but never reaches the solver,
   and the milestones before it are historical and enter no LP at all; both
-  still anchor interpolation. `solve_base_year()` solves the base year on its
-  own, and `interpolate_model(base_year_scenario = )` carries what it decided
+  still anchor interpolation. `interpolate_model(horizon_segment = "base_year")`
+  builds the base year on its own, and `interpolate_model(base_year_scenario = )` carries what it decided
   into the projection as sunk `stock` at its true vintage, leaving the model's
   declared `@stock` untouched. With no source the projection still excludes
   the base year and starts from the model's own stock. `getData(base_year =
@@ -800,6 +800,8 @@ continue. Upgrading from 0.50 is not a drop-in: see *Breaking changes*.
 
 ## Breaking changes
 
+* `solve_base_year()` is removed: `interpolate_model(horizon_segment = "base_year")` then `solve_scenario()` solve the base year as a scenario of its own. `base_year_scenario` no longer takes the list it returned, nor looks for a `"by"` variant run inside the source: the source is a scenario positioned on a solved run that covers the base year, or `"<scenario>/<run>"`.
+
 * `load_scenario()` returns the scenario: the default is `env = NULL`, as in `load_model()`. It assigned the object into `.scen` and returned `TRUE`. With `env =` it assigns there and returns the scenario invisibly.
 
 * `seal_*()` and `unseal_*()` return their argument, invisibly; they returned the folder path, so `scen <- seal_scenario(scen)` replaced the scenario with a string.
@@ -864,9 +866,9 @@ continue. Upgrading from 0.50 is not a drop-in: see *Breaking changes*.
 
 * `read_solution(dir = )` is deprecated in favour of `solver.dir = `, the name the solve and the write use, and says so.
 
-* **`solve_base_year()` is deprecated**: use `interpolate_model(horizon_segment = "base_year")` then `solve_scenario()`, which returns a scenario rather than a four-field list. `horizon_segment` is inferred from `base_year_scenario` when unset.
+* `horizon_segment` is inferred from `base_year_scenario` when unset.
 
-* **Base-year retirement follows `base_year_capacity`.** `solve_base_year(optimize_retirement = TRUE)` warns; pass `base_year_capacity = "free"` to leave the base year open.
+* **Base-year retirement follows `base_year_capacity`.** Pass `base_year_capacity = "free"` to leave the base year open.
 
 * **`write_script()` is now `write_model()`**, after the stage it performs and the `.write_model_*()` backends it dispatches to. The old name warns once and forwards; `write_sc()` is removed.
 

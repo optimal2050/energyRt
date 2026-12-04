@@ -49,7 +49,7 @@ carried forward as stock, but it is not passed to the solver -- its own
 solution comes from a separate solve. Milestones \strong{before} it are
 historical and leave the model altogether, remaining interpolation anchors
 only. Must name a milestone of this horizon, and cannot be its last.
-See \code{\link[=solve_base_year]{solve_base_year()}}.}
+See the \code{horizon_segment} argument of \code{\link[=interpolate_model]{interpolate_model()}}.}
 
 \item{desc}{character. Description of the horizon object, for own references.}
 
