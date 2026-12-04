@@ -1,66 +1,14 @@
-# Sheet 0: the entry point -- install, a five-brick model, solve, read, plot,
-# and where to go next. The model is the one of the intro vignette
-# (vignettes/energyRt.Rmd, "A five-minute model"), solved with GLPK in the build.
-# Code lines: <= 62 characters in the first band panel, <= 42 in a column.
+# Sheet 0: the entry point -- a project, the two decisions (regions, time), a
+# five-brick model, solve, read, plot, and where to go next. The model is the
+# one of the intro vignette (vignettes/energyRt.Rmd, "A five-minute model"),
+# solved with GLPK in the build. No band: numbered steps down four columns.
+# Model code: one named argument per line. Code lines: <= 42 characters.
 title: Get started
-subtitle: 'From an empty session to a solved model: five bricks, one repository, one model, one solve -- and the sheet to open next'
+subtitle: 'From a project folder to a solved model: regions and time, five bricks, one model, one solve -- and the sheet to open next'
 accent: '#117A65'
 pages: 1
 base: 7.4
 names_only: true
-
-bands:
-  - widths: [1.75fr, 1.05fr, 1.2fr]
-    panels:
-      - title: The round trip
-        items:
-          - code: |
-              create_project("hello_project")
-              GAS <- newCommodity("GAS", unit = "PJ", timeframe = "ANNUAL")
-              ELC <- newCommodity("ELC", unit = "PJ", timeframe = "ANNUAL")
-              SUP_GAS <- newSupply("SUP_GAS", commodity = "GAS",
-                unit = "PJ", supply = data.frame(cost = 6))  # MEUR/PJ
-              EGAS <- newTechnology("EGAS", desc = "Gas power plant",
-                input = list(comm = "GAS"), output = list(comm = "ELC"),
-                ceff = data.frame(comm = "GAS", cinp2use = 0.55),
-                invcost = data.frame(invcost = 900),         # MEUR/GW
-                cap2act = 31.536, olife = 25L)               # PJ per GW-year
-              DEM_ELC <- newDemand("DEM_ELC", commodity = "ELC",
-                unit = "PJ", demand = data.frame(demand = 50))
-              HELLO_REPOSITORY <- newRepository("HELLO_REPOSITORY",
-                GAS, ELC, SUP_GAS, EGAS, DEM_ELC)
-              HELLO_HORIZON <- newHorizon(name = "HELLO_HORIZON",
-                period = 2025:2040, intervals = c(1, 5, 10),
-                mid_is_end = TRUE)
-              HELLO <- newModel("HELLO", data = HELLO_REPOSITORY,
-                region = "R1", horizon = HELLO_HORIZON, discount = 0.05)
-              BASE <- solve_model(HELLO, name = "BASE",
-                solver = solver_options$glpk)
-              getData(BASE, name = "vTechCap", merge = TRUE)
-            output: 7
-            output_width: 62
-            note: 'One fuel, one plant, one demand, one region, three milestone years. The object is named as its `name`.'
-      - title: Drawn
-        items:
-          - figure: draw(EGAS)
-            w: 6
-            h: 3.3
-            width: 72%
-            caption: '`draw()` shows any brick before anything is solved'
-          - figure: autoplot(BASE, type = "capacity")
-            h: 1.9
-            caption: '`autoplot()` reads the solved scenario'
-      - title: From brick to result
-        items:
-          - table:
-              - ['**project**', '`create_project()` once, `open_project()` in later sessions']
-              - ['↓ **brick**', '`newCommodity()`, `newTechnology()`, ...: one object, one thing']
-              - ['↓ **repository**', '`newRepository()`, `add()`: a box of bricks, reusable']
-              - ['↓ **model**', '`newModel()`: bricks + regions, calendar, horizon']
-              - ['↓ **scenario**', '`interpolate_model()`: the problem, every number in place']
-              - ['↓ **run**', '`solve_scenario()`: one solve of it, by one solver']
-              - ['↓ **results**', '`getData()`, `autoplot()`, `report()`']
-          - text: 'Every level is an object that can be kept, printed and drawn. Change one brick with `update()`, add one with `add()`, and rebuild only what sits above it.'
 
 panels:
   - title: Install
@@ -73,89 +21,153 @@ panels:
         eval: false
         note: '`glpsol` brings the GLPK solver: enough for small models.'
 
-  - title: The bricks
+  - title: From project to result
     items:
       - table:
-          - ['`newCommodity()`', 'what flows: a fuel, electricity, an emission']
-          - ['`newSupply()`', 'a source, with a cost and a limit']
-          - ['`newTechnology()`', 'converts inputs to outputs']
-          - ['`newStorage()`', 'moves a commodity in time']
-          - ['`newTrade()`', 'moves it between regions']
-          - ['`newImport()`, `newExport()`', 'exchange with the rest of the world']
-          - ['`newDemand()`', 'what must be delivered']
-          - ['`newWeather()`', 'profiles that drive availability']
-          - ['`newConstraint()`', 'a cap, a share, a target']
-          - ['`newTax()`, `newSubsidy()`', 'a price on a flow or an emission']
-      - text: 'Names: a commodity is a bare mnemonic (`GAS`); a process carries its type and commodity (`SUP_GAS`, `DEM_ELC`, `STG_ELC`, `TRD_`, `IMP_`, `EXP_`); power plants are `E` + fuel (`EGAS`).'
+          - ['**project**', '`create_project()` once, `open_project()` later']
+          - ['↓ **brick**', '`newCommodity()`, `newTechnology()`, ...']
+          - ['↓ **repository**', '`newRepository()`, `add()`']
+          - ['↓ **model**', '`newModel()`: bricks + regions, calendar, horizon']
+          - ['↓ **scenario**', '`interpolate_model()`: the problem']
+          - ['↓ **run**', '`solve_scenario()`: one solve, one solver']
+          - ['↓ **results**', '`getData()`, `autoplot()`, `report()`']
+
+  - title: '1 · A project'
+    items:
+      - code: |
+          create_project("hello_project")
+        note: 'Once: a folder with its stores and a registry, opened. Models, scenarios and runs are kept there; a later session calls `open_project()`.'
+
+  - title: '2 · Regions and time'
+    items:
+      - code: |
+          REGIONS <- "R1"
+          CALENDAR <- calendars$annual
+          HELLO_HORIZON <- newHorizon(
+            name = "HELLO_HORIZON",
+            period = 2025:2040,
+            intervals = c(1, 5, 10),
+            mid_is_end = TRUE
+          )
+      - table:
+          - ['**regions**', 'names, or a geoscale with a map: `newModel(geoscale = )` -- *Spatial resolution*']
+          - ['**calendar**', 'time within a year: `calendars$annual` 1 timeslice, `s4_hp3` 12, `d365_h24` 8760 -- *Time resolution*']
+          - ['**horizon**', 'the milestone years and the years each stands for']
+      - text: 'Decided before any brick: they set the size of the problem and the `region` and `timeslice` columns of every table.'
+
+  - title: '3 · Bricks'
+    items:
+      - code: |
+          GAS <- newCommodity(
+            name = "GAS",
+            timeframe = "ANNUAL",
+            unit = "PJ"
+          )
+          ELC <- newCommodity(
+            name = "ELC",
+            timeframe = "ANNUAL",
+            unit = "PJ"
+          )
+
+          SUP_GAS <- newSupply(
+            name = "SUP_GAS",
+            commodity = "GAS",
+            unit = "PJ",
+            supply = data.frame(cost = 6) # MEUR/PJ
+          )
+
+          gas_efficiency <- data.frame(
+            comm = "GAS",
+            cinp2use = 0.55
+          )
+          EGAS <- newTechnology(
+            name = "EGAS",
+            desc = "Gas power plant",
+            input = list(comm = "GAS"),
+            output = list(comm = "ELC"),
+            ceff = gas_efficiency,
+            invcost = data.frame(invcost = 900),
+            cap2act = 31.536,  # PJ per GW-year
+            olife = 25L
+          )
+
+          DEM_ELC <- newDemand(
+            name = "DEM_ELC",
+            commodity = "ELC",
+            unit = "PJ",
+            demand = data.frame(demand = 50)
+          )
+        note: 'One fuel, one plant (900 MEUR/GW), one demand. The object is named as its `name`.'
+      - figure: draw(EGAS)
+        w: 6
+        h: 3.3
+        width: 80%
+        caption: '`draw()` shows any brick before anything is solved'
+      - text: 'Other bricks: `newStorage()`, `newTrade()`, `newImport()`, `newExport()`, `newWeather()`, `newConstraint()`, `newTax()`, `newSubsidy()`. Names: a commodity is a bare mnemonic (`GAS`); a process carries its type and commodity (`SUP_GAS`, `DEM_ELC`, `STG_ELC`, `TRD_`); power plants are `E` + fuel (`EGAS`).'
+
+  - title: '4 · Repository and model'
+    items:
+      - code: |
+          HELLO_REPOSITORY <- newRepository(
+            name = "HELLO_REPOSITORY",
+            GAS, ELC, SUP_GAS, EGAS, DEM_ELC
+          )
+          HELLO <- newModel(
+            name = "HELLO",
+            data = HELLO_REPOSITORY,
+            region = REGIONS,
+            calendar = CALENDAR,
+            horizon = HELLO_HORIZON,
+            discount = 0.05
+          )
+        note: 'The repository is a box of bricks, reusable; the model binds it to the regions, the calendar and the horizon.'
+
+  - title: '5 · Solve'
+    items:
+      - code: |
+          BASE <- solve_model(
+            object = HELLO,
+            name = "BASE",
+            solver = solver_options$glpk
+          )
+        note: 'One call: interpolate, write, solve, read, save. The stages one by one, runs and scenarios: *Workflow & scenarios*.'
+
+  - title: '6 · Read and plot'
+    items:
+      - code: |
+          getData(BASE, name = "vTechCap",
+                  merge = TRUE)
+        output: 7
+        output_width: 46
+      - figure: autoplot(BASE, type = "capacity")
+        h: 1.9
+        caption: '`autoplot()` reads the solved scenario'
+      - bullets:
+          - 'Every result is a table: `getData()` by variable name, `getMix()` for a commodity''s mix, `findData()` to search; `levcost()` and `report()` build on them.'
+          - 'Names: `vTechCap`, `vTechNewCap`, `vTechOut`, `vTechInp`, `vObjective` -- all on the *Variables* sheet.'
 
   - title: Add a brick, solve again
     items:
       - code: |
-          EWIN <- newTechnology("EWIN",
+          EWIN <- newTechnology(
+            name = "EWIN",
             output = list(comm = "ELC"),
             af = list(af.up = 0.35),
             invcost = data.frame(invcost = 1300),
-            cap2act = 31.536, olife = 25L)
+            cap2act = 31.536,
+            olife = 25L
+          )
           HELLO_WIND <- add(HELLO, EWIN)
-          WIND <- solve_model(HELLO_WIND,
+          WIND <- solve_model(
+            object = HELLO_WIND,
             name = "WIND",
-            solver = solver_options$glpk)
+            solver = solver_options$glpk
+          )
           getData(WIND, name = "vTechCap",
                   merge = TRUE, year = 2040)
         output: 6
         output_width: 46
-        note: 'The first model is untouched; the two scenarios can be compared (`compare_scenarios()`).'
-
-  - title: Stage by stage
-    items:
-      - code: |
-          glpk <- solver_options$glpk
-          BASE <- interpolate_model(HELLO,
-            name = "BASE")
-          BASE <- write_model(BASE, solver = glpk)
-          BASE <- solve_scenario(BASE, solver = glpk)
-          BASE <- read_solution(BASE)
-          BASE <- save_scenario(BASE)
-        eval: false
-        note: '`solve_model()` is these in one call. `interpolate()` and `solve()` are short forms. The stages let a scenario be checked before the solve and a solver be changed after it -- see *Workflow & scenarios*.'
-
-  - title: Read and plot
-    items:
-      - code: |
-          getData(BASE, name = "vTechOut",
-                  merge = TRUE)
-          autoplot(BASE, type = "generation",
-                   comm = "ELC")
-          levcost(BASE, name = "EGAS")
-          report(BASE, format = "html")
-        eval: false
-      - bullets:
-          - 'Every result is a table: `getData()` by variable name, `getMix()` for a commodity''s mix, `findData()` to search.'
-          - 'Names: `vTechCap`, `vTechNewCap`, `vTechOut`, `vTechInp`, `vObjective` -- all on the *Variables* sheet.'
-
-  - title: Try it on TOPIA
-    items:
-      - code: |
-          HOR <- newHorizon(intervals = data.frame(
-              start = c(2026, 2036, 2046),
-              mid   = c(2030, 2040, 2050),
-              end   = c(2035, 2045, 2055)),
-            force_BY_interval_to_1_year = FALSE)
-          TOPIA_Z3 <- build_topia("Z3",
-            calendar = "d365_h24_1dps",
-            horizon = HOR, as = "model")
-          BASE <- solve_model(TOPIA_Z3,
-            name = "BASE",
-            solver = solver_options$mm_highs)
-        eval: false
-        note: 'The shipped demo country: one zone of three provinces, one real day per season, hourly. About a minute with HiGHS. The *Results* and *Visualization* sheets read this `BASE`.'
-
-  - title: Where it sits
-    items:
-      - bullets:
-          - '**Time**: a calendar from **timescales** -- `newModel(calendar = calendars$d365_h24)`.'
-          - '**Space**: region names, or a hierarchy from **geoscales** -- `newModel(geoscale = )`, `setGeoscale()`.'
-          - '**Solve**: **multimod** assembles and solves the matrix (`solver_options$mm_highs`); GLPK, Pyomo, JuMP and GAMS are the other routes.'
+        note: 'The first model is untouched; the two scenarios can be compared (`compare_scenarios()`). `update()` changes a brick.'
 
   - title: Which sheet next
     items:
@@ -165,13 +177,14 @@ panels:
           - ['**Run**', '*Workflow & scenarios* · *Backends & solvers* · *Diagnostics*']
           - ['**Read**', '*Reading results* · *Visualization* · *Reports*']
           - ['**Under the hood**', '*Variables* · *Parameters*']
+      - text: 'A full demo country: `build_topia()`, read by the *Results* and *Visualization* sheets. Larger models are solved by **multimod** (`solver_options$mm_highs`).'
 
   - title: Pitfalls
     items:
       - bullets:
+          - 'Create the project before the first brick: without one, scenarios go to a temporary folder and are gone with the session.'
           - 'State the units. `cap2act` ties capacity to activity: 31.536 PJ, or 8760 GWh, per GW-year.'
           - 'Limits and demands (`ava.up`, `demand`) are per timeslice of the commodity''s `timeframe`, not per year.'
-          - 'Create the project before the first brick: without one, scenarios go to a temporary folder and are gone with the session.'
           - 'A demand nothing can meet makes the model infeasible -- see *Diagnostics*.'
 
-see_also: [bricks, workflow, results, timescales, geoscales, multimod]
+see_also: [bricks, workflow, time, space, results]

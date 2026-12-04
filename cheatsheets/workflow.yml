@@ -1,47 +1,41 @@
-# Sheet 4: the workflow -- the round trip, runs and scope variants, projects,
-# the registry, changing and comparing models and scenarios.
-# The toy model of the first band panel is solved with GLPK in the build
-# (a 20-row problem); every later block runs on it. Solvers, reading results,
-# plots, diagnostics and reports have sheets of their own: pointers only.
+# Sheet 4: the workflow -- the project, the round trip, runs and scope
+# variants, the registry, changing and comparing models and scenarios.
+# The band is the project; the toy model of the first column panel is solved
+# with GLPK in the build (a 20-row problem); every later block runs on it.
+# Solvers, reading results, plots, diagnostics and reports have sheets of
+# their own: pointers only.
+# Model code: one named argument per line.
 # Code lines: <= 52 characters in a band panel, <= 38 in a column (8.4 pt).
 title: Workflow & scenarios
-subtitle: 'From a project folder to stored results: the round trip, runs and scope variants, the registry, and what changed between two models'
+subtitle: 'From a project folder to stored results: projects, the round trip, runs and scope variants, the registry, and what changed between two models'
 accent: '#6C3483'
 pages: 2
-base: 8.4
+base: 7.8
 names_only: true
 
 bands:
   - widths: [1.45fr, 1.2fr, 1.35fr]
     panels:
-      - title: The round trip
+      - title: The project
         items:
           - code: |
               create_project("toy_project")
-              ELC <- newCommodity("ELC", timeframe = "ANNUAL")
-              SUP_ELC <- newSupply("SUP_ELC", commodity = "ELC",
-                supply = data.frame(cost = 1, ava.up = 20))
-              DEM_ELC <- newDemand("DEM_ELC", commodity = "ELC",
-                demand = data.frame(demand = 10))
-              TOY_REPOSITORY <- newRepository("TOY_REPOSITORY",
-                ELC, SUP_ELC, DEM_ELC)
-              TOY_HORIZON <- newHorizon(name = "TOY_HORIZON",
-                period = 2030:2040, intervals = c(1, 10))
-              TOY <- newModel("TOY", data = TOY_REPOSITORY,
-                region = "R1", horizon = TOY_HORIZON,
-                discount = 0.05)
-            note: 'The project first, then the model: a later session reopens it with `open_project()`. The model is small enough for GLPK; every block of the sheet runs on it, in reading order.'
+              list_projects()[, c("project", "scenarios", "open")]
+            output: 4
+            output_width: 52
+            note: 'Once: the folder, its stores and an empty registry; the project is opened. Everything below is stored in it.'
           - code: |
-              glpk <- solver_options$glpk
-              BASE <- solve_model(TOY, name = "BASE", solver = glpk)
-            note: 'One call.'
-          - code: |
-              BASE <- interpolate_model(TOY, name = "BASE")
-              BASE <- write_model(BASE, solver = glpk)
-              BASE <- solve_scenario(BASE, solver = glpk)
-              BASE <- read_solution(BASE)
-              BASE <- save_scenario(BASE)
-            note: 'Stage by stage, each result assigned: a stage can be inspected, repeated, or handed to a solver outside R.'
+              open_project("toy_project")    # a later session
+              close_project()                # a temporary folder again
+              delete_project("toy_project")
+            eval: false
+          - table:
+              - ['`create_project(path, ondisk)`', 'once; `ondisk`: tables in Arrow files, `TRUE`, `FALSE` or `"auto"` by size']
+              - ['`open_project(path)`', 'every later session: everything is stored and found under it']
+              - ['`list_projects(parent)`', 'the projects in one parent folder, the open one marked']
+              - ['`delete_project(path, force)`', 'refused while another session uses it or it holds sealed entries']
+              - ['`list_project_users()`', 'sessions that have it open, runs still being written']
+              - ['`project_path()`, `scenario_path()`', 'the folder of a project, of a scenario']
       - title: Project → model → scenario → run
         items:
           - table:
@@ -54,53 +48,120 @@ bands:
               - ['**run**', 'one solve of the problem, by one solver']
               - ['↓ `read_solution()`', '`@modOut`: the solution, in memory']
               - ['↓ `save_scenario()`', 'to the project folder and the registry']
-          - code: |
-              scenario_runs(BASE)[,
-                c("run", "status", "objective", "active")]
-            output: 4
-            output_width: 46
-            note: 'A scenario holds any number of runs; one is active.'
-      - title: 'What changed: run, scope variant or scenario?'
+          - bullets:
+              - 'Projects side by side under one parent folder read each other''s scenarios by name: `getScenario("other::BASE")`, or `project = "other"`.'
+              - '`set_scenarios_path()` moves the scenario store alone, to a larger disk; `set_project_root()` moves the root that relative store paths start at.'
+              - '`to_disk()` and `to_memory()` move one scenario between Arrow files and memory.'
+      - title: The folders
         items:
-          - table:
-              - ['solver, tolerance, method', '**run** of the same problem, in `runs/<label>/`']
-              - ['the *scope*: a sampled calendar, a region subset, a horizon window', '**scope variant**: a problem of its own inside the scenario, in `runs/<variant>/`']
-              - ['an assumption: a price, a cap, a cost', '**scenario**: a folder of its own; `base =` builds it on a reference']
-            columns: '(1fr, 1.5fr)'
           - code: |
-              TOY_2030 <- setHorizon(TOY, period = 2030)
-              BASE <- interpolate_model(TOY_2030,
-                name = "BASE", path = BASE@path)
-              BASE <- solve_scenario(BASE, solver = glpk,
-                variant = "y2030")
-              BASE <- save_scenario(BASE)
-              BASE <- read_solution(BASE, run = "glpk")
-            note: 'A scope variant: the base year alone, stored beside the full problem. The last line switches back, problem and solution together.'
-          - text: '"Variant" has two meanings. Here a **scope variant** is another problem of one scenario. The vintage and cluster *variants* of a process (`getVariants()`, sheet *Vintages & clusters*) live inside one problem and are unrelated.'
+              toy_project/
+                energyRt_registry.csv  # the registry
+                models/  repositories/  datasets/
+                reports/  levcosts/
+                scenarios/
+                  BASE-TOY-annual-TOY_HORIZON/
+                    scenario.yml  # manifest
+                    scen.rds      # thin S4 shell
+                    modInp/       # the problem, on disk
+                    modOut/       # a promoted solution
+                    runs/
+                      glpk/       # a run: run.yml,
+                                  # solver files, modOut/
+                      y2030/      # a scope variant:
+                        modInp/   # its own problem
+                        glpk/     # and its runs
+            lang: text
+          - bullets:
+              - 'A scenario folder is named after the scenario, the model, and its calendar and horizon when they have names.'
+              - 'A run owns its files: a second solver writes beside the first, never over it.'
+              - 'One solution is active in memory; switching is `read_solution(run = )`, not another solve.'
+              - 'In memory (`ondisk = FALSE`) the problem travels in `scen.rds`; there is no `modInp/`.'
 
 panels:
-  - title: Projects
+  - title: A model in the project
     items:
-      - fn: create_project
-        args: [path, ondisk]
-        note: 'Folders and an empty registry, once; the project is opened.'
-      - fn: open_project
-        args: [path, ondisk]
-        note: 'Every session: scenarios, models and datasets are stored and found under it.'
-      - fn: close_project
-        sig: ''
-        note: 'Back to a temporary folder of the session.'
-      - fn: delete_project
-        args: [path, force]
-        note: 'Refused while another session uses the project or it holds sealed entries, unless `force`.'
       - code: |
-          create_project("~/models/toy_project")
-          close_project()
-          open_project("~/models/toy_project",
-            ondisk = "auto")
-        eval: false
-        note: '`ondisk`: tables in Arrow files instead of memory -- `TRUE`, `FALSE`, or `"auto"` by size. `to_disk()` and `to_memory()` move one scenario.'
-      - text: '`open_project()` sets the root, the registry and every store under it. `set_scenarios_path()` moves the scenario store alone, to a larger disk; `set_project_root()` moves the root that relative store paths start at.'
+          REGIONS <- "R1"
+          CALENDAR <- calendars$annual
+          TOY_HORIZON <- newHorizon(
+            name = "TOY_HORIZON",
+            period = 2030:2040,
+            intervals = c(1, 10)
+          )
+        note: 'Two decisions first: the regions and the time resolution (*Spatial resolution*, *Time resolution*).'
+      - code: |
+          ELC <- newCommodity(
+            name = "ELC",
+            timeframe = "ANNUAL"
+          )
+          SUP_ELC <- newSupply(
+            name = "SUP_ELC",
+            commodity = "ELC",
+            supply = data.frame(cost = 1)
+          )
+          DEM_ELC <- newDemand(
+            name = "DEM_ELC",
+            commodity = "ELC",
+            demand = data.frame(demand = 10)
+          )
+          TOY_REPOSITORY <- newRepository(
+            name = "TOY_REPOSITORY",
+            ELC, SUP_ELC, DEM_ELC
+          )
+          TOY <- newModel(
+            name = "TOY",
+            data = TOY_REPOSITORY,
+            region = REGIONS,
+            calendar = CALENDAR,
+            horizon = TOY_HORIZON,
+            discount = 0.05
+          )
+        note: 'Small enough for GLPK; every block of the sheet runs on it, in reading order.'
+
+  - title: The round trip
+    items:
+      - code: |
+          glpk <- solver_options$glpk
+          BASE <- solve_model(TOY,
+            name = "BASE", solver = glpk)
+        note: 'One call.'
+      - code: |
+          BASE <- interpolate_model(TOY,
+            name = "BASE")
+          BASE <- write_model(BASE,
+            solver = glpk)
+          BASE <- solve_scenario(BASE,
+            solver = glpk)
+          BASE <- read_solution(BASE)
+          BASE <- save_scenario(BASE)
+        note: 'Stage by stage, each result assigned: a stage can be inspected, repeated, or handed to a solver outside R.'
+      - code: |
+          scenario_runs(BASE)[,
+            c("run", "status", "active")]
+        output: 4
+        output_width: 38
+        note: 'A scenario holds any number of runs; one is active.'
+
+  - title: 'Run, scope variant or scenario?'
+    items:
+      - table:
+          - ['solver, tolerance, method', '**run** of the same problem, in `runs/<label>/`']
+          - ['the *scope*: a sampled calendar, a region subset, a horizon window', '**scope variant**: a problem of its own inside the scenario, in `runs/<variant>/`']
+          - ['an assumption: a price, a cap, a cost', '**scenario**: a folder of its own; `base =` builds it on a reference']
+        columns: '(1fr, 1.5fr)'
+      - code: |
+          TOY_2030 <- setHorizon(TOY,
+            period = 2030)
+          BASE <- interpolate_model(TOY_2030,
+            name = "BASE", path = BASE@path)
+          BASE <- solve_scenario(BASE,
+            solver = glpk, variant = "y2030")
+          BASE <- save_scenario(BASE)
+          BASE <- read_solution(BASE,
+            run = "glpk")
+        note: 'A scope variant: the base year alone, stored beside the full problem. The last line switches back, problem and solution together.'
+      - text: '"Variant" has two meanings. Here a **scope variant** is another problem of one scenario. The vintage and cluster *variants* of a process (`getVariants()`, sheet *Vintages & clusters*) live inside one problem and are unrelated.'
 
   - title: Interpolate
     items:
@@ -155,33 +216,11 @@ panels:
           BASE <- save_scenario(BASE)
         note: 'The run active at saving is the default at loading.'
 
-  - title: The scenario folder
-    items:
-      - code: |
-          scenarios/BASE-TOY-TOY_HORIZON/
-            scenario.yml  # manifest
-            scen.rds      # thin S4 shell
-            modInp/       # the problem, on disk
-            modOut/       # a promoted solution
-            runs/
-              glpk/       # a run: run.yml,
-                          # solver files, modOut/
-              y2030/      # a scope variant:
-                modInp/   # its own problem
-                glpk/     # and its runs
-        lang: text
-      - bullets:
-          - 'The folder is named after the scenario, the model, and its calendar and horizon when they have names.'
-          - 'A run owns its files: a second solver writes beside the first, never over it.'
-          - 'One solution is active in memory; switching is `read_solution(run = )`, not another solve.'
-          - 'In memory (`ondisk = FALSE`) the problem travels in `scen.rds`; there is no `modInp/`.'
-
   - title: Change and compare
     items:
       - code: |
           SUP_ELC <- update(SUP_ELC,
-            supply = data.frame(cost = 2,
-                                ava.up = 20))
+            supply = data.frame(cost = 2))
           TOY_DEAR <- add(TOY, SUP_ELC,
             overwrite = TRUE)
           TOY_DEAR@name <- "TOY_DEAR"
@@ -303,7 +342,7 @@ panels:
         output_width: 38
       - fn: getScenario
         args: [name]
-        note: 'One scenario by name, cached in the session. `getData()` takes names too: `getData(c("BASE", "DEAR"), ...)`.'
+        note: 'One scenario by name, cached in the session; `"project::scenario"` reads a neighbouring project. `getData()` takes names too: `getData(c("BASE", "DEAR"), ...)`.'
       - fn: getObject
         sig: 'x, class, name, region, ..., drop'
         note: 'Bricks of a repository, model or scenario, by class, name, region or any slot.'
