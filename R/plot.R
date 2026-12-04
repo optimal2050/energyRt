@@ -20,18 +20,18 @@
 # `annotate()` rather than `geom_rect(aes())`: these layers carry no data and
 # must add nothing to the fill scale, which the year gradient already owns.
 #' @noRd
-.horizon_given_layers <- function(y, by, hjust) {
-  if (is.null(by) || !length(by) || !(by %in% y$mid)) return(list())
+.horizon_given_layers <- function(y, baseyear, hjust) {
+  if (is.null(baseyear) || !length(baseyear) || !(baseyear %in% y$mid)) return(list())
   span <- function(rows) c(min(rows$start) - hjust, max(rows$end) + (1 - hjust))
   out <- list()
-  hist_rows <- y[y$mid < by, ]
+  hist_rows <- y[y$mid < baseyear, ]
   if (nrow(hist_rows) > 0) {
     xh <- span(hist_rows)
     out <- c(out, list(ggplot2::annotate(
       "rect", xmin = xh[1], xmax = xh[2], ymin = 0, ymax = 1,
       fill = "white", alpha = 0.72)))
   }
-  xb <- span(y[y$mid == by, ])
+  xb <- span(y[y$mid == baseyear, ])
   c(out, list(ggplot2::annotate(
     "rect", xmin = xb[1], xmax = xb[2], ymin = 0, ymax = 1,
     fill = "white", alpha = 0.28)))
@@ -44,9 +44,9 @@
 # line, so it has to be solid, heavier and a colour nothing else in the figure
 # uses, or it simply is not there.
 #' @noRd
-.horizon_given_rule <- function(y, by, hjust) {
-  if (is.null(by) || !length(by) || !(by %in% y$mid)) return(list())
-  xb <- max(y$end[y$mid == by]) + (1 - hjust)
+.horizon_given_rule <- function(y, baseyear, hjust) {
+  if (is.null(baseyear) || !length(baseyear) || !(baseyear %in% y$mid)) return(list())
+  xb <- max(y$end[y$mid == baseyear]) + (1 - hjust)
   list(ggplot2::annotate("segment", x = xb, xend = xb, y = 0, yend = 1,
                          colour = "#E84B35", linewidth = 1.2))
 }
@@ -55,8 +55,8 @@
 # than with a legend, as in plot_process_windows(); the fill legend is the
 # year gradient's.
 #' @noRd
-.horizon_given_caption <- function(by, has_history) {
-  paste(c(paste0("washed: given, not optimised (base year ", by, ")"),
+.horizon_given_caption <- function(baseyear, has_history) {
+  paste(c(paste0("washed: given, not optimised (base year ", baseyear, ")"),
           if (has_history) "lighter: historical, enters no LP",
           "rule: last given year",
           "dashed: milestone"),

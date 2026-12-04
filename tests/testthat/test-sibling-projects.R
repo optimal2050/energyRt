@@ -159,7 +159,7 @@ test_that("a base year solved in a sibling project is carried and linked", {
   expect_identical(link$scenario, "BY2025")
   expect_identical(link$project, "alpha")
   expect_true(nzchar(link$hash))
-  expect_identical(energyRt:::.by_link_spec(link, run = FALSE),
+  expect_identical(energyRt:::.baseyear_link_spec(link, run = FALSE),
                    "alpha::BY2025")
 
   # the same carry as from the object itself
@@ -174,9 +174,9 @@ test_that("a base year solved in a sibling project is carried and linked", {
   mf <- yaml::read_yaml(file.path(ref@path, "scenario.yml"))
   expect_identical(mf$base_year$project, "alpha")
   back <- suppressMessages(load_scenario("REF", verbose = FALSE))
-  lk <- energyRt:::.by_link_of(back)
+  lk <- energyRt:::.baseyear_link_of(back)
   expect_identical(lk$project, "alpha")
-  expect_s4_class(energyRt:::.by_link_open(lk), "scenario")
+  expect_s4_class(energyRt:::.baseyear_link_open(lk), "scenario")
   open_project(pj$alpha, verbose = FALSE)
-  expect_s4_class(energyRt:::.by_link_open(lk), "scenario")
+  expect_s4_class(energyRt:::.baseyear_link_open(lk), "scenario")
 })

@@ -200,7 +200,7 @@
 #   TRUE        at least 1, and NEVER LESS than what is already set. A
 #               composite verb hands `verbose` to the step it drives as a
 #               logical (`solve_model()` -> `interpolate_model()`,
-#               `.by_solve_args()`), so a bare TRUE must not demote an outer
+#               `.solve_arg_names()`), so a bare TRUE must not demote an outer
 #               `verbose = 2` to 1 on the way down.
 #   FALSE       0
 #   NULL / NA   whatever is set; the caller expressed no opinion

@@ -1062,14 +1062,14 @@ drop_scenario_run <- function(object, run, force = FALSE) {
   # -- when a base-year solution was carried -- where that came from. `hash` is
   # over the carried ledger, so re-solving the base year to a different answer
   # makes this link detectably stale.
-  by <- scen@misc$base_year
-  mf$base_year <- if (is.null(by)) prev$base_year else list(
-    year = as.integer(by$year),
-    history = as.integer(by$history %||% integer(0)),
-    scenario = as.character(by$scenario %||% ""),
-    project = as.character(by$project %||% ""),
-    run = as.character(by$run %||% ""),
-    hash = as.character(by$hash %||% ""))
+  baseyear <- scen@misc$base_year
+  mf$base_year <- if (is.null(baseyear)) prev$base_year else list(
+    year = as.integer(baseyear$year),
+    history = as.integer(baseyear$history %||% integer(0)),
+    scenario = as.character(baseyear$scenario %||% ""),
+    project = as.character(baseyear$project %||% ""),
+    run = as.character(baseyear$run %||% ""),
+    hash = as.character(baseyear$hash %||% ""))
   # lifecycle state (seal/mark, R/save-objects.R) survives re-saves
   for (k in c("sealed", "sealed_at", "sealed_hash", "outputs_sealed",
               "marked_delete", "delete_importance", "marked_at")) {

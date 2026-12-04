@@ -1264,7 +1264,7 @@ solve_model <- function(object, name = NULL, solver = NULL,
     # apart, or an interpolation knob is handed to the solver and the build
     # it was meant to change happens without it.
     .dots <- list(...)
-    .is_solve <- names(.dots) %in% .by_solve_args()
+    .is_solve <- names(.dots) %in% .solve_arg_names()
     .interp_args <- .dots[!.is_solve]
     .solve_args <- .dots[.is_solve]
     # `verbose` belongs to both steps
@@ -1353,7 +1353,7 @@ solve_model <- function(object, name = NULL, solver = NULL,
   # `echo` is the pre-0.93 name of `verbose` and is listed so it reaches the
   # solver run, where `.resolve_verbose_arg()` accepts it with a warning
   # instead of it being taken for an interpolation argument.
-  is_solve <- names(dots) %in% .by_solve_args()
+  is_solve <- names(dots) %in% .solve_arg_names()
   iarg <- dots[!is_solve]
   sarg <- dots[is_solve]
   # `verbose` belongs to both steps

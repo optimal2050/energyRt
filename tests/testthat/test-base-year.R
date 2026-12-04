@@ -4,21 +4,21 @@
 # all, the base year is solved on its own, and the projection is what the
 # solver optimises. Every year that leaves still anchors interpolation.
 
-.by_cal <- function() {
+.baseyear_cal <- function() {
   newCalendar(timetable = make_timetable(
     struct = list(ANNUAL = "ANNUAL", SL = sprintf("s%02d", 1:4))),
     name = "bycal")
 }
 
 # 2020 history, 2025 base year, 2030/2040 projection
-.by_iv <- function() {
+.baseyear_iv <- function() {
   data.frame(start = c(2020, 2025, 2026, 2036),
              mid   = c(2020, 2025, 2030, 2040),
              end   = c(2020, 2025, 2035, 2045))
 }
 
-.by_model <- function(horizon, olife = 30, name = "by_mod") {
-  newModel(name, region = "R1", discount = 0.05, calendar = .by_cal(),
+.baseyear_model <- function(horizon, olife = 30, name = "BY_mod") {
+  newModel(name, region = "R1", discount = 0.05, calendar = .baseyear_cal(),
            horizon = horizon,
            repo = newRepository("byrepo",
              newCommodity("ELC", timeframe = "SL"),
@@ -51,7 +51,7 @@
 # left free: these tests are about what the base year DECIDES and what crosses
 # from it, and the default pins total capacity at stock, leaving nothing to
 # decide or carry.
-.by_solved <- function(mod, name) {
+.baseyear_solved <- function(mod, name) {
   s <- suppressMessages(interpolate_model(
     mod, name = name, horizon_segment = "base_year",
     base_year_capacity = "free", verbose = FALSE))
@@ -65,7 +65,7 @@
 
 
 test_that("the mark is a single year, or nothing", {
-  iv <- .by_iv()
+  iv <- .baseyear_iv()
   h <- newHorizon(intervals = iv, base_year = 2025, name = "h25")
   expect_identical(h@base_year, 2025L)
   # the horizon's own geometry is untouched by the mark
@@ -86,30 +86,30 @@ test_that("the mark is a single year, or nothing", {
 
 
 test_that("the split is three-way and keeps the original period", {
-  h <- newHorizon(intervals = .by_iv(), base_year = 2025, name = "h25")
-  expect_message(energyRt:::.by_split(h), "2020")
-  hh <- suppressMessages(energyRt:::.by_split(h))
+  h <- newHorizon(intervals = .baseyear_iv(), base_year = 2025, name = "h25")
+  expect_message(energyRt:::.baseyear_split(h), "2020")
+  hh <- suppressMessages(energyRt:::.baseyear_split(h))
 
   # both halves keep EVERY milestone, so a saved scenario can describe the
   # whole span; which of them the LP contains is `energyRt:::.lp_years()`
   all_mids <- as.integer(h@intervals$mid)
-  expect_identical(as.integer(hh$by@intervals$mid), all_mids)
+  expect_identical(as.integer(hh$baseyear@intervals$mid), all_mids)
   expect_identical(as.integer(hh$main@intervals$mid), all_mids)
-  expect_identical(energyRt:::.lp_years(hh$by), 2025L)
+  expect_identical(energyRt:::.lp_years(hh$baseyear), 2025L)
   expect_identical(energyRt:::.lp_years(hh$main), c(2030L, 2040L))
   expect_identical(hh$history, 2020L)
 
   # the mark is kept -- energyRt:::.lp_years() needs it -- and the part marker is
   # what makes splitting idempotent
   expect_identical(energyRt:::.base_year(hh$main), 2025L)
-  expect_null(energyRt:::.by_split(hh$main))
+  expect_null(energyRt:::.baseyear_split(hh$main))
   # deliberately not a horizon: nothing should be able to solve it
   expect_true(is.integer(hh$history))
 
   # `@period` is the WHOLE horizon's on both halves: the bounds path
   # interpolates across range(period), so trimming it would clamp every
   # bound's extrapolation to the slice's first milestone
-  expect_identical(range(hh$by@period), range(h@period))
+  expect_identical(range(hh$baseyear@period), range(h@period))
   expect_identical(range(hh$main@period), range(h@period))
   expect_identical(min(hh$main@period), 2020L)
 
@@ -124,28 +124,28 @@ test_that("the split is three-way and keeps the original period", {
 
   # the halves need distinct names -- a scenario folder is named after its
   # horizon
-  expect_false(identical(hh$by@name, hh$main@name))
+  expect_false(identical(hh$baseyear@name, hh$main@name))
 
-  expect_null(energyRt:::.by_split(newHorizon(intervals = .by_iv())))
+  expect_null(energyRt:::.baseyear_split(newHorizon(intervals = .baseyear_iv())))
 })
 
 
 test_that("a horizon with no history splits silently", {
-  iv <- .by_iv()[-1, , drop = FALSE]
+  iv <- .baseyear_iv()[-1, , drop = FALSE]
   h <- newHorizon(intervals = iv, base_year = 2025, name = "h25b")
-  expect_no_message(hh <- energyRt:::.by_split(h))
+  expect_no_message(hh <- energyRt:::.baseyear_split(h))
   expect_identical(hh$history, integer(0))
 })
 
 
 test_that("a horizon serialized before the slot still reads", {
-  h <- newHorizon(intervals = .by_iv())
+  h <- newHorizon(intervals = .baseyear_iv())
   attributes(h)$base_year <- NULL
   f <- withr::local_tempfile(fileext = ".rds")
   saveRDS(h, f)
   back <- readRDS(f)
   expect_null(energyRt:::.base_year(back))
-  expect_null(energyRt:::.by_split(back))
+  expect_null(energyRt:::.baseyear_split(back))
 })
 
 
@@ -154,8 +154,8 @@ test_that("the mark takes the base year and its history out of the LP", {
   # without a base-year source, the base year is solved HERE, with the
   # projection -- covered by its own test below.
   s <- suppressMessages(interpolate_model(
-    .by_model(newHorizon(intervals = .by_iv(), base_year = 2025, name = "h25")),
-    name = "by_prj", horizon_segment = "projection"))
+    .baseyear_model(newHorizon(intervals = .baseyear_iv(), base_year = 2025, name = "h25")),
+    name = "BY_prj", horizon_segment = "projection"))
 
   expect_identical(sort(as.integer(s@modInp@sets$year)), c(2030L, 2040L))
   expect_identical(
@@ -175,10 +175,10 @@ test_that("the mark takes the base year and its history out of the LP", {
 
 test_that("the years that left still anchor interpolation", {
   marked <- suppressMessages(interpolate_model(
-    .by_model(newHorizon(intervals = .by_iv(), base_year = 2025, name = "h25")),
-    name = "by_prj"))
+    .baseyear_model(newHorizon(intervals = .baseyear_iv(), base_year = 2025, name = "h25")),
+    name = "BY_prj"))
   full <- suppressMessages(interpolate_model(
-    .by_model(newHorizon(intervals = .by_iv(), name = "hfull")), name = "by_full"))
+    .baseyear_model(newHorizon(intervals = .baseyear_iv(), name = "hfull")), name = "BY_full"))
 
   pick <- function(x) {
     d <- as.data.frame(x@modInp@parameters[["pDemand"]]@data)
@@ -196,18 +196,18 @@ test_that("the years that left still anchor interpolation", {
 
 test_that("the base-year solve is the base year alone, with retirement off", {
   skip_if_no_solver()
-  mod <- .by_model(newHorizon(intervals = .by_iv(), base_year = 2025,
+  mod <- .baseyear_model(newHorizon(intervals = .baseyear_iv(), base_year = 2025,
                               name = "h25"))
-  by <- .by_solved(mod, "by_solve")
+  scen_BY <- .baseyear_solved(mod, "BY_solve")
 
-  expect_identical(sort(as.integer(by@modInp@sets$year)), 2025L)
-  expect_true(isTRUE(by@status$optimal))
-  expect_identical(by@misc$base_year$year, 2025L)
-  expect_s3_class(solution_ledger(by, years = 2025L), "carry_ledger")
+  expect_identical(sort(as.integer(scen_BY@modInp@sets$year)), 2025L)
+  expect_true(isTRUE(scen_BY@status$optimal))
+  expect_identical(scen_BY@misc$base_year$year, 2025L)
+  expect_s3_class(solution_ledger(scen_BY, years = 2025L), "carry_ledger")
 
   # observed retirements are data, not decisions: left on, the ledger consumes
   # them FIFO against the oldest carried vintages and mis-dates the carry
-  frozen <- energyRt:::.by_freeze_retirement(mod)
+  frozen <- energyRt:::.baseyear_freeze_retirement(mod)
   ret <- vapply(frozen@data$byrepo@data, function(o)
     if (methods::.hasSlot(o, "optimizeRetirement")) isTRUE(o@optimizeRetirement)
     else NA, logical(1))
@@ -215,7 +215,7 @@ test_that("the base-year solve is the base year alone, with retirement off", {
 
   expect_error(
     suppressMessages(interpolate_model(
-      .by_model(newHorizon(intervals = .by_iv())), name = "by_nomark",
+      .baseyear_model(newHorizon(intervals = .baseyear_iv())), name = "BY_nomark",
       horizon_segment = "base_year")),
     "mark a base")
 })
@@ -223,15 +223,15 @@ test_that("the base-year solve is the base year alone, with retirement off", {
 
 test_that("the carry writes only what the base year decided", {
   skip_if_no_solver()
-  mk <- function() .by_model(newHorizon(intervals = .by_iv(),
+  mk <- function() .baseyear_model(newHorizon(intervals = .baseyear_iv(),
                                         base_year = 2025, name = "h25"))
-  by <- .by_solved(mk(), "by_solve")
-  built <- as.data.frame(solution_ledger(by, years = 2025L)$newcap)
+  scen_BY <- .baseyear_solved(mk(), "BY_solve")
+  built <- as.data.frame(solution_ledger(scen_BY, years = 2025L)$newcap)
   expect_true(nrow(built) >= 1L)
   expect_true("NEW" %in% built$proc)
 
-  s <- suppressMessages(interpolate_model(mk(), name = "by_prjc",
-                                          base_year_scenario = by))
+  s <- suppressMessages(interpolate_model(mk(), name = "BY_prjc",
+                                          base_year_scenario = scen_BY))
 
   # OLD was not built in the base year, so its declared stock -- where
   # observed history lives, with its vintages -- is untouched
@@ -248,7 +248,7 @@ test_that("the carry writes only what the base year decided", {
   stk <- as.data.frame(s@modInp@parameters[["pTechStock"]]@data)
   expect_true("NEW" %in% stk$tech)
 
-  expect_identical(s@misc$base_year$scenario, "by_solve")
+  expect_identical(s@misc$base_year$scenario, "BY_solve")
   expect_true(nzchar(s@misc$base_year$hash))
 })
 
@@ -256,14 +256,14 @@ test_that("the carry writes only what the base year decided", {
 test_that("the carry respects the operating life", {
   skip_if_no_solver()
   # olife 10 from a 2025 vintage: alive at 2030, gone by 2040
-  mk <- function() .by_model(newHorizon(intervals = .by_iv(),
+  mk <- function() .baseyear_model(newHorizon(intervals = .baseyear_iv(),
                                         base_year = 2025, name = "h25"),
                              olife = 10)
-  by <- .by_solved(mk(), "by_solvel")
-  skip_if(!nrow(as.data.frame(solution_ledger(by, years = 2025L)$newcap)))
+  scen_BY <- .baseyear_solved(mk(), "BY_solvel")
+  skip_if(!nrow(as.data.frame(solution_ledger(scen_BY, years = 2025L)$newcap)))
 
-  s <- suppressMessages(interpolate_model(mk(), name = "by_prjl",
-                                          base_year_scenario = by))
+  s <- suppressMessages(interpolate_model(mk(), name = "BY_prjl",
+                                          base_year_scenario = scen_BY))
   cap <- s@model@data$byrepo@data$NEW@capacity
   alive <- as.integer(cap$year[!is.na(cap$stock) & cap$stock > 0])
   expect_true(2030L %in% alive)
@@ -272,10 +272,10 @@ test_that("the carry respects the operating life", {
 
 
 test_that("a marked horizon with no source is solved WITH the projection", {
-  mk <- function() .by_model(newHorizon(intervals = .by_iv(),
+  mk <- function() .baseyear_model(newHorizon(intervals = .baseyear_iv(),
                                         base_year = 2025, name = "h25"))
   expect_message(
-    s <- interpolate_model(mk(), name = "by_prjn"),
+    s <- interpolate_model(mk(), name = "BY_prjn"),
     "solved WITH the projection")
 
   # No split at all: every milestone the horizon declares is in this LP,
@@ -307,10 +307,10 @@ test_that("a marked horizon with no source is solved WITH the projection", {
 
 
 test_that("the base year may be left free with the projection", {
-  mk <- function() .by_model(newHorizon(intervals = .by_iv(),
+  mk <- function() .baseyear_model(newHorizon(intervals = .baseyear_iv(),
                                         base_year = 2025, name = "h25"))
   expect_message(
-    s <- interpolate_model(mk(), name = "by_prjf",
+    s <- interpolate_model(mk(), name = "BY_prjf",
                            base_year_capacity = "free"),
     "capacity free")
   expect_identical(s@misc$base_year$capacity, "free")
@@ -321,9 +321,9 @@ test_that("the base year may be left free with the projection", {
 
 
 test_that("a named process is left free despite the pin", {
-  mk <- function() .by_model(newHorizon(intervals = .by_iv(),
+  mk <- function() .baseyear_model(newHorizon(intervals = .baseyear_iv(),
                                         base_year = 2025, name = "h25"))
-  s <- suppressMessages(interpolate_model(mk(), name = "by_prjr",
+  s <- suppressMessages(interpolate_model(mk(), name = "BY_prjr",
                                           base_year_relax = "NEW"))
   expect_identical(s@misc$base_year$relax, "NEW")
   # NEW keeps its freedom, OLD does not
@@ -335,17 +335,17 @@ test_that("a named process is left free despite the pin", {
 
 
 test_that("a source that holds no base-year solution is refused", {
-  mk <- function() .by_model(newHorizon(intervals = .by_iv(),
+  mk <- function() .baseyear_model(newHorizon(intervals = .baseyear_iv(),
                                         base_year = 2025, name = "h25"))
   unsolved <- suppressMessages(interpolate_model(
-    .by_model(newHorizon(intervals = .by_iv(), name = "hfull")), name = "by_full"))
+    .baseyear_model(newHorizon(intervals = .baseyear_iv(), name = "hfull")), name = "BY_full"))
   expect_error(
-    suppressMessages(interpolate_model(mk(), name = "by_prju",
+    suppressMessages(interpolate_model(mk(), name = "BY_prju",
                                        base_year_scenario = unsolved)),
     "no base-year solution")
 
   expect_error(
-    suppressMessages(interpolate_model(mk(), name = "by_prjb",
+    suppressMessages(interpolate_model(mk(), name = "BY_prjb",
                                        base_year_scenario = 42)),
     "must be a scenario")
 })
@@ -353,36 +353,36 @@ test_that("a source that holds no base-year solution is refused", {
 
 test_that("the link survives a save and names a stale source", {
   skip_if_no_solver()
-  mk <- function() .by_model(newHorizon(intervals = .by_iv(),
+  mk <- function() .baseyear_model(newHorizon(intervals = .baseyear_iv(),
                                         base_year = 2025, name = "h25"))
-  by <- .by_solved(mk(), "by_solves")
-  s <- suppressMessages(interpolate_model(mk(), name = "by_prjs",
-                                          base_year_scenario = by))
+  scen_BY <- .baseyear_solved(mk(), "BY_solves")
+  s <- suppressMessages(interpolate_model(mk(), name = "BY_prjs",
+                                          base_year_scenario = scen_BY))
   s <- suppressMessages(save_scenario(s, verbose = FALSE))
 
   mf <- yaml::read_yaml(fp(s@path, "scenario.yml"))
   expect_identical(as.integer(mf$base_year$year), 2025L)
   expect_identical(as.integer(mf$base_year$history), 2020L)
-  expect_identical(mf$base_year$scenario, "by_solves")
+  expect_identical(mf$base_year$scenario, "BY_solves")
   expect_true(nzchar(mf$base_year$hash))
 
-  link <- energyRt:::.by_link_of(s)
+  link <- energyRt:::.baseyear_link_of(s)
   expect_identical(link$year, 2025L)
-  expect_false(energyRt:::.by_link_stale(link, s))
+  expect_false(energyRt:::.baseyear_link_stale(link, s))
 
   # a link whose recorded answer is not the one the source now holds
   link$hash <- "not-the-hash"
-  expect_true(energyRt:::.by_link_stale(link, s))
+  expect_true(energyRt:::.baseyear_link_stale(link, s))
 })
 
 
 test_that("getData(base_year = TRUE) labels its source and shows vObjective", {
   skip_if_no_solver()
-  mk <- function() .by_model(newHorizon(intervals = .by_iv(),
+  mk <- function() .baseyear_model(newHorizon(intervals = .baseyear_iv(),
                                         base_year = 2025, name = "h25"))
-  by <- .by_solved(mk(), "by_solveg")
-  s <- suppressMessages(interpolate_model(mk(), name = "by_prjg",
-                                          base_year_scenario = by))
+  scen_BY <- .baseyear_solved(mk(), "BY_solveg")
+  s <- suppressMessages(interpolate_model(mk(), name = "BY_prjg",
+                                          base_year_scenario = scen_BY))
   s <- suppressMessages(save_scenario(s, verbose = FALSE))
   s <- suppressMessages(solve_scenario(s, solver = solver_options$glpk,
                                        verbose = FALSE))
@@ -410,8 +410,8 @@ test_that("getData(base_year = TRUE) labels its source and shows vObjective", {
 
   # a scenario recording no base year says so rather than inventing one
   plain <- suppressMessages(save_scenario(suppressMessages(interpolate_model(
-    .by_model(newHorizon(intervals = .by_iv(), name = "hfull")),
-    name = "by_fullg")), verbose = FALSE))
+    .baseyear_model(newHorizon(intervals = .baseyear_iv(), name = "hfull")),
+    name = "BY_fullg")), verbose = FALSE))
   expect_warning(getData(plain, "pDemand", merge = TRUE, base_year = TRUE),
                  "records no base year")
 })
@@ -480,14 +480,14 @@ test_that("a carried ledger is narrowed to the model's regions", {
     retstock = tibble::tibble(family = character(), proc = character(),
       region = character(), amount = numeric(), ret_year = integer()),
     sup_use = tibble::tibble()), class = "carry_ledger")
-  out <- .by_carry_newcap(mod, led, newHorizon(c(2025, 2030), intervals = 5),
+  out <- .baseyear_carry_newcap(mod, led, newHorizon(c(2025, 2030), intervals = 5),
                           verbose = FALSE)
   cap <- getObject(out, class = "technology")[["ECOA"]]@capacity
   # only the kept region is written, and it gained the carried capacity
   expect_setequal(as.character(cap$region), "R1")
   expect_true(all(cap$stock == 17))
   # the rows left out are named when the call is verbose
-  expect_message(.by_carry_newcap(mod, led,
+  expect_message(.baseyear_carry_newcap(mod, led,
     newHorizon(c(2025, 2030), intervals = 5), verbose = TRUE),
     "does not declare")
 })
@@ -498,9 +498,9 @@ test_that("a carried ledger is narrowed to the model's regions", {
 # free to be built -- which is how an observed year built 980 GW of capacity
 # while reporting that 72 processes had been pinned.
 
-.by_vin_model <- function() {
-  newModel("by_vin", region = "R1", discount = 0.05, calendar = .by_cal(),
-    horizon = newHorizon(intervals = .by_iv(), base_year = 2025, name = "hv"),
+.baseyear_vin_model <- function() {
+  newModel("BY_vin", region = "R1", discount = 0.05, calendar = .baseyear_cal(),
+    horizon = newHorizon(intervals = .baseyear_iv(), base_year = 2025, name = "hv"),
     repo = newRepository("vrepo",
       newCommodity("ELC", timeframe = "SL"),
       newCommodity("GAS", timeframe = "ANNUAL"),
@@ -523,15 +523,15 @@ test_that("a carried ledger is narrowed to the model's regions", {
 
 # the map is the evidence: a bound exists only where the parameter is
 # populated, so a missing entry is an unbounded column, not a loose one
-.by_ncap_up_map <- function(scen) {
+.baseyear_ncap_up_map <- function(scen) {
   m <- scen@modInp@parameters[["mTechNewCapUp"]]
   if (is.null(m)) return(data.frame())
   as.data.frame(energyRt:::get_lazy_data(m, slot = "data"))
 }
 
 test_that("the pin covers every variant, not the one a row names", {
-  mod <- .by_vin_model()
-  pin <- suppressMessages(interpolate_model(mod, name = "by_vin_pin"))
+  mod <- .baseyear_vin_model()
+  pin <- suppressMessages(interpolate_model(mod, name = "BY_vin_pin"))
   # The constraint names the objects it sums, so a vintage-keyed row cannot
   # leave its siblings free the way a vintage-keyed BOUND did.
   expect_true(all(c("TV_VIN2020", "TV_VIN2025") %in%
@@ -540,13 +540,13 @@ test_that("the pin covers every variant, not the one a row names", {
 
 
 test_that("the pin leaves a narrower declared bound alone", {
-  mod <- .by_vin_model()
+  mod <- .baseyear_vin_model()
   # a declared ceiling that would otherwise allow a build
   cp <- mod@data$vrepo@data$TV@capacity
   cp$ncap.up <- 999
   mod@data$vrepo@data$TV@capacity <- cp
 
-  pin <- suppressMessages(interpolate_model(mod, name = "by_vin_ovr"))
+  pin <- suppressMessages(interpolate_model(mod, name = "BY_vin_ovr"))
   # The pin writes no bound, so the author's own ceiling survives -- the data
   # route wrote a blank-key zero, which is the BROADER row and overrode it.
   v <- as.data.frame(energyRt:::get_lazy_data(
@@ -559,7 +559,7 @@ test_that("the pin leaves a narrower declared bound alone", {
 
 
 test_that("a forced build in an observed year is kept, not deleted", {
-  mod <- .by_vin_model()
+  mod <- .baseyear_vin_model()
   # `ncap.fx` at the base year is a calibration statement -- this much was
   # built -- so the pin steps aside for it. The data route set it to NA.
   cp <- mod@data$vrepo@data$TV@capacity
@@ -569,7 +569,7 @@ test_that("a forced build in an observed year is kept, not deleted", {
   cp$ncap.fx <- 3
   mod@data$vrepo@data$TV@capacity <- cp
 
-  pin <- suppressMessages(interpolate_model(mod, name = "by_vin_force"))
+  pin <- suppressMessages(interpolate_model(mod, name = "BY_vin_force"))
   p <- pin@misc$base_year$pin
   # The pin runs on the EXPANDED variants, and the forced row is keyed to the
   # 2020 vintage -- so that one is excused and its sibling stays pinned. A
@@ -587,9 +587,9 @@ test_that("a forced build in an observed year is kept, not deleted", {
 test_that("together mode freezes retirement as well as investment", {
   # total capacity, not investment alone: with retirement endogenous the LP
   # can shrink an observed fleet instead of growing it
-  mod <- .by_model(newHorizon(intervals = .by_iv(), base_year = 2025,
+  mod <- .baseyear_model(newHorizon(intervals = .baseyear_iv(), base_year = 2025,
                               name = "h25"))
-  s <- suppressMessages(interpolate_model(mod, name = "by_tog_ret"))
+  s <- suppressMessages(interpolate_model(mod, name = "BY_tog_ret"))
   expect_false(any(grepl("^vTechRetCap$", names(s@modInp@parameters))))
   ret <- s@modInp@parameters[["mTechRetireNewCap"]] %||%
     s@modInp@parameters[["mvTechRetiredNewCap"]]
@@ -608,9 +608,9 @@ test_that("together mode freezes retirement as well as investment", {
 # on it.
 
 test_that("a derived scenario inherits its base's base-year mode", {
-  mk <- function() .by_model(newHorizon(intervals = .by_iv(),
+  mk <- function() .baseyear_model(newHorizon(intervals = .baseyear_iv(),
                                         base_year = 2025, name = "h25"))
-  ref <- suppressMessages(interpolate_model(mk(), name = "by_dref",
+  ref <- suppressMessages(interpolate_model(mk(), name = "BY_dref",
                                             horizon_segment = "projection"))
   expect_identical(ref@misc$base_year$mode, "separate")
 
@@ -619,7 +619,7 @@ test_that("a derived scenario inherits its base's base-year mode", {
     struct = list(ANNUAL = "ANNUAL", SL = sprintf("s%02d", 1:2))),
     name = "bycal2")
   sub <- suppressMessages(interpolate_model(
-    mk(), name = "by_dsub", base = ref, calendar = cal2))
+    mk(), name = "BY_dsub", base = ref, calendar = cal2))
 
   expect_identical(sub@misc$base_year$mode, "separate")
   expect_identical(solved_years_of <- energyRt:::.lp_years(getHorizon(sub)),
@@ -632,9 +632,9 @@ test_that("the split is idempotent for a horizon that arrives split", {
   # a derived call that inherits its base's settings gets the projection half
   # already; splitting it again returns NULL and must not be treated as a
   # failure to split
-  h <- newHorizon(intervals = .by_iv(), base_year = 2025, name = "hidem")
-  hh <- suppressMessages(energyRt:::.by_split(h))
-  expect_null(energyRt:::.by_split(hh$main))
+  h <- newHorizon(intervals = .baseyear_iv(), base_year = 2025, name = "hidem")
+  hh <- suppressMessages(energyRt:::.baseyear_split(h))
+  expect_null(energyRt:::.baseyear_split(hh$main))
   expect_identical(energyRt:::.lp_years(hh$main), c(2030L, 2040L))
 })
 
@@ -646,18 +646,18 @@ test_that("the split is idempotent for a horizon that arrives split", {
 # inferred exactly as before, so `base = ` keeps its meaning.
 
 test_that("segment selects the LP's years and records the mode", {
-  mod <- .by_model(newHorizon(intervals = .by_iv(), base_year = 2025,
+  mod <- .baseyear_model(newHorizon(intervals = .baseyear_iv(), base_year = 2025,
                               name = "h25"))
 
-  s_by <- suppressMessages(interpolate_model(mod, name = "seg_by",
+  scen_BY <- suppressMessages(interpolate_model(mod, name = "seg_BY",
                                              segment = "base_year"))
-  expect_identical(sort(as.integer(s_by@modInp@sets$year)), 2025L)
-  expect_identical(s_by@misc$base_year$mode, "base")
+  expect_identical(sort(as.integer(scen_BY@modInp@sets$year)), 2025L)
+  expect_identical(scen_BY@misc$base_year$mode, "base")
   # the horizon still describes every milestone it is about
-  expect_identical(sort(as.integer(s_by@settings@horizon@intervals$mid)),
+  expect_identical(sort(as.integer(scen_BY@settings@horizon@intervals$mid)),
                    c(2020L, 2025L, 2030L, 2040L))
-  expect_identical(energyRt:::.solve_part(s_by@settings@horizon), "by")
-  expect_identical(s_by@misc$base_year$history, 2020L)
+  expect_identical(energyRt:::.solve_part(scen_BY@settings@horizon), "by")
+  expect_identical(scen_BY@misc$base_year$history, 2020L)
 
   s_prj <- suppressMessages(interpolate_model(mod, name = "seg_prj",
                                               segment = "projection"))
@@ -672,7 +672,7 @@ test_that("segment selects the LP's years and records the mode", {
 })
 
 test_that("an unset segment is inferred from base_year_scenario, as before", {
-  mod <- .by_model(newHorizon(intervals = .by_iv(), base_year = 2025,
+  mod <- .baseyear_model(newHorizon(intervals = .baseyear_iv(), base_year = 2025,
                               name = "h25"))
   # no source -> the whole horizon in one LP
   s <- suppressMessages(interpolate_model(mod, name = "seg_inf_full"))
@@ -689,7 +689,7 @@ test_that("an unset segment is inferred from base_year_scenario, as before", {
 })
 
 test_that("segment and a base-year source may not contradict each other", {
-  mod <- .by_model(newHorizon(intervals = .by_iv(), base_year = 2025,
+  mod <- .baseyear_model(newHorizon(intervals = .baseyear_iv(), base_year = 2025,
                               name = "h25"))
   expect_error(
     suppressMessages(interpolate_model(mod, name = "seg_x", segment = "full",
@@ -703,7 +703,7 @@ test_that("segment and a base-year source may not contradict each other", {
 })
 
 test_that("horizon_segment is the spelling, segment still works", {
-  mod <- .by_model(newHorizon(intervals = .by_iv(), base_year = 2025,
+  mod <- .baseyear_model(newHorizon(intervals = .baseyear_iv(), base_year = 2025,
                               name = "h25"))
   a <- suppressMessages(interpolate_model(mod, name = "hs_a",
                                           segment = "base_year"))
@@ -724,7 +724,7 @@ test_that("horizon_segment is the spelling, segment still works", {
 })
 
 test_that("a segment needs the horizon to mark a base year", {
-  mod <- .by_model(newHorizon(intervals = .by_iv(), name = "nomark"))
+  mod <- .baseyear_model(newHorizon(intervals = .baseyear_iv(), name = "nomark"))
   expect_error(
     suppressMessages(interpolate_model(mod, name = "seg_nomark",
                                        segment = "base_year")),
@@ -736,7 +736,7 @@ test_that("a segment needs the horizon to mark a base year", {
 
 # A base year solved by the staged route, kept, and handed to a projection:
 # as the object, as the loaded object, by name, by name and run, by folder.
-.by_presolved_project <- function(env = parent.frame()) {
+.baseyear_presolved_project <- function(env = parent.frame()) {
   root <- gsub("[\\/]+", "/", file.path(tempdir(), "by-presolved"))
   unlink(root, recursive = TRUE)
   old <- suppressMessages(create_project(root, verbose = FALSE))
@@ -758,16 +758,16 @@ test_that("a segment needs the horizon to mark a base year", {
 
 test_that("a pre-solved base year is carried however it is handed over", {
   skip_if_no_solver()
-  .by_presolved_project()
-  mk <- function() .by_model(newHorizon(intervals = .by_iv(),
+  .baseyear_presolved_project()
+  mk <- function() .baseyear_model(newHorizon(intervals = .baseyear_iv(),
                                         base_year = 2025, name = "h25"))
-  by <- suppressMessages(interpolate_model(
-    mk(), name = "by_staged", horizon_segment = "base_year",
+  scen_BY <- suppressMessages(interpolate_model(
+    mk(), name = "BY_staged", horizon_segment = "base_year",
     base_year_capacity = "free", ondisk = FALSE, verbose = FALSE))
-  by <- suppressMessages(solve_scenario(by, solver = solver_options$glpk,
+  scen_BY <- suppressMessages(solve_scenario(scen_BY, solver = solver_options$glpk,
                                         verbose = FALSE))
-  expect_true(isTRUE(by@status$optimal))
-  by <- suppressMessages(save_scenario(by, verbose = FALSE))
+  expect_true(isTRUE(scen_BY@status$optimal))
+  scen_BY <- suppressMessages(save_scenario(scen_BY, verbose = FALSE))
 
   carried <- function(src, nm) {
     s <- suppressMessages(interpolate_model(mk(), name = nm, ondisk = FALSE,
@@ -779,17 +779,17 @@ test_that("a pre-solved base year is carried however it is handed over", {
     rownames(cap) <- NULL
     list(cap = cap, link = s@misc$base_year)
   }
-  ref <- carried(by, "pj_obj")
+  ref <- carried(scen_BY, "pj_obj")
   expect_true(nrow(ref$cap) >= 1L)
   expect_true(nzchar(ref$link$hash))
 
-  loaded <- suppressMessages(load_scenario(by@path, env = NULL,
+  loaded <- suppressMessages(load_scenario(scen_BY@path, env = NULL,
                                            verbose = FALSE))
   for (case in list(
     list(loaded, "pj_loaded"),
-    list("by_staged", "pj_name"),
-    list(paste0("by_staged/", by@misc$run), "pj_run"),
-    list(by@path, "pj_path"))) {
+    list("BY_staged", "pj_name"),
+    list(paste0("BY_staged/", scen_BY@misc$run), "pj_run"),
+    list(scen_BY@path, "pj_path"))) {
     got <- carried(case[[1]], case[[2]])
     expect_equal(got$cap, ref$cap, info = case[[2]])
     expect_identical(got$link$hash, ref$link$hash, info = case[[2]])
@@ -799,7 +799,7 @@ test_that("a pre-solved base year is carried however it is handed over", {
   said <- character()
   withCallingHandlers(
     utils::capture.output(interpolate_model(
-      mk(), name = "pj_said", ondisk = FALSE, base_year_scenario = "by_staged",
+      mk(), name = "pj_said", ondisk = FALSE, base_year_scenario = "BY_staged",
       verbose = TRUE)),
     message = function(m) {
       said <<- c(said, conditionMessage(m))
@@ -808,15 +808,15 @@ test_that("a pre-solved base year is carried however it is handed over", {
   about <- grep("taken from", said, value = TRUE)
   expect_length(about, 1L)
   expect_false(any(grepl("not optimised|carried into|carried forward", said)))
-  expect_match(about, "Base year 2025 is taken from 'by_staged': [0-9]+ capacity vintages? built there enters? the projection as stock")
+  expect_match(about, "Base year 2025 is taken from 'BY_staged': [0-9]+ capacity vintages? built there enters? the projection as stock")
 })
 
 test_that("a source named without a solution in it is an error", {
-  .by_presolved_project()
-  mk <- function() .by_model(newHorizon(intervals = .by_iv(),
+  .baseyear_presolved_project()
+  mk <- function() .baseyear_model(newHorizon(intervals = .baseyear_iv(),
                                         base_year = 2025, name = "h25"))
   unsolved <- suppressMessages(interpolate_model(
-    mk(), name = "by_unsolved", horizon_segment = "base_year",
+    mk(), name = "BY_unsolved", horizon_segment = "base_year",
     ondisk = FALSE, verbose = FALSE))
   expect_error(
     suppressMessages(interpolate_model(mk(), name = "pj_none", ondisk = FALSE,
@@ -831,14 +831,14 @@ test_that("a source named without a solution in it is an error", {
 })
 
 test_that("the folder name marks the segment a scenario solves", {
-  h <- suppressWarnings(newHorizon(intervals = .by_iv(), base_year = 2025,
+  h <- suppressWarnings(newHorizon(intervals = .baseyear_iv(), base_year = 2025,
                                    name = "h25"))
-  hh <- suppressWarnings(energyRt:::.by_split(h))
+  hh <- suppressWarnings(energyRt:::.baseyear_split(h))
   # the halves keep the horizon's own name: the mark is in the folder name
-  expect_identical(as.character(hh$by@name), "h25")
+  expect_identical(as.character(hh$baseyear@name), "h25")
   expect_identical(as.character(hh$main@name), "h25")
   part <- energyRt:::.horizon_dir_part
-  expect_identical(part(hh$by), "BY2025")
+  expect_identical(part(hh$baseyear), "BY2025")
   expect_identical(part(hh$main), c("h25", "plan"))
   expect_identical(part(h), "h25")
   # a horizon not split yet is named from the segment asked for
@@ -846,10 +846,10 @@ test_that("the folder name marks the segment a scenario solves", {
   expect_identical(part(h, "projection"), c("h25", "plan"))
   expect_identical(part(h, "full"), "h25")
   dn <- energyRt:::.scenario_dir_name
-  expect_identical(dn("S_by", "M", "cal", part(hh$by)), "S_by-M-cal-BY2025")
-  expect_identical(dn("BY2025", "M", "cal", part(hh$by)), "BY2025-M-cal")
+  expect_identical(dn("S_BY", "M", "cal", part(hh$baseyear)), "S_BY-M-cal-BY2025")
+  expect_identical(dn("BY2025", "M", "cal", part(hh$baseyear)), "BY2025-M-cal")
   expect_identical(dn("REF", "M", "cal", part(hh$main)), "REF-M-cal-h25-plan")
   # no base year marked: the horizon name alone, whatever is asked
-  h0 <- suppressWarnings(newHorizon(intervals = .by_iv(), name = "h0"))
+  h0 <- suppressWarnings(newHorizon(intervals = .baseyear_iv(), name = "h0"))
   expect_identical(part(h0, "projection"), "h0")
 })

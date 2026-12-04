@@ -37,9 +37,9 @@ NULL
 .base_year <- function(horizon) {
   if (is.null(horizon) || !isS4(horizon)) return(NULL)
   if (!("base_year" %in% names(attributes(horizon)))) return(NULL)
-  by <- as.integer(attr(horizon, "base_year"))
-  by <- by[!is.na(by)]
-  if (!length(by)) NULL else by[[1]]
+  baseyear <- as.integer(attr(horizon, "base_year"))
+  baseyear <- baseyear[!is.na(baseyear)]
+  if (!length(baseyear)) NULL else baseyear[[1]]
 }
 
 # Which part of a marked horizon this object solves: "by", "main", or
@@ -67,18 +67,18 @@ NULL
 .lp_years <- function(horizon) {
   if (is.null(horizon) || !isS4(horizon)) return(integer())
   mids <- as.integer(horizon@intervals$mid)
-  by <- .base_year(horizon)
+  baseyear <- .base_year(horizon)
   part <- .solve_part(horizon)
-  if (is.null(by) || !length(part)) return(sort(mids))
+  if (is.null(baseyear) || !length(part)) return(sort(mids))
   switch(part[[1]],
-    by = sort(mids[mids == by]),
-    main = sort(mids[mids > by]),
+    by = sort(mids[mids == baseyear]),
+    main = sort(mids[mids > baseyear]),
     sort(mids))
 }
 
 # Split a marked horizon into the problems it describes:
 #
-#   $by       the base year alone, solved on its own
+#   $baseyear the base year alone, solved on its own
 #   $main     the projection, which is what the solver optimises
 #   $history  the milestones BEFORE the base year, as an integer vector --
 #             optimised nowhere. Deliberately not a horizon: nothing should be
@@ -108,20 +108,20 @@ NULL
 # solved set still drives interpolation, whose grid is the milestones extended
 # by the anchor years present in the data.
 #' @noRd
-.by_split <- function(horizon) {
-  by <- .base_year(horizon)
-  if (is.null(by)) return(NULL)
+.baseyear_split <- function(horizon) {
+  baseyear <- .base_year(horizon)
+  if (is.null(baseyear)) return(NULL)
   # already a half: the mark is kept now, so the part marker is what makes
   # splitting idempotent
   if (length(.solve_part(horizon))) return(NULL)
   iv <- as.data.frame(horizon@intervals)
   mids <- as.integer(iv$mid)
-  if (!(by %in% mids)) {
-    stop("The horizon marks base year ", by, ", which is not among its ",
+  if (!(baseyear %in% mids)) {
+    stop("The horizon marks base year ", baseyear, ", which is not among its ",
          "milestones (", paste(mids, collapse = ", "), ").", call. = FALSE)
   }
-  if (!any(mids > by)) {
-    stop("The horizon marks its last milestone (", by, ") as the base year, ",
+  if (!any(mids > baseyear)) {
+    stop("The horizon marks its last milestone (", baseyear, ") as the base year, ",
          "leaving nothing to project.", call. = FALSE)
   }
   # Each half keeps the WHOLE interval table and records which part of it it
@@ -139,27 +139,27 @@ NULL
     h@period <- horizon@period
     # the mark is KEPT, not cleared: .lp_years() needs it to know which
     # milestones belong to which part
-    h@base_year <- as.integer(by)
+    h@base_year <- as.integer(baseyear)
     h@misc$solve_part <- part
     h
   }
-  history <- sort(mids[mids < by])
+  history <- sort(mids[mids < baseyear])
   # One line, always: a declared milestone leaving the model must be said out
   # loud, and so must the fact that its data is still read.
   if (length(history)) {
-    .say("base year ", by, ": ", length(history),
+    .say("base year ", baseyear, ": ", length(history),
             " milestone(s) before it (", paste(history, collapse = ", "),
             ") are historical and enter no LP; their data still anchors ",
             "interpolation")
   }
-  list(by = cut("by"), main = cut("main"), history = history)
+  list(baseyear = cut("by"), main = cut("main"), history = history)
 }
 
 # The segment a build solves, known before the horizon is split: the one
 # asked for, else the projection when a base-year source is given, else the
 # whole horizon.
 #' @noRd
-.by_segment <- function(segment, source) {
+.baseyear_segment <- function(segment, source) {
   if (!is.null(segment)) return(segment)
   given <- !is.null(source) &&
     !(is.character(source) && (!length(source) || !nzchar(source[1])))
@@ -174,14 +174,14 @@ NULL
 #' @noRd
 .horizon_dir_part <- function(horizon, segment = NULL) {
   nm <- tryCatch(as.character(horizon@name), error = function(e) character())
-  by <- .base_year(horizon)
-  if (is.null(by)) return(nm)
+  baseyear <- .base_year(horizon)
+  if (is.null(baseyear)) return(nm)
   part <- .solve_part(horizon)
   if (!length(part) && !is.null(segment)) {
     part <- switch(segment, base_year = "by", projection = "main", character())
   }
   if (!length(part)) return(nm)
-  if (identical(part[[1]], "by")) paste0("BY", by) else c(nm, "plan")
+  if (identical(part[[1]], "by")) paste0("BY", baseyear) else c(nm, "plan")
 }
 
 # A horizon's name, or one derived from its milestones when it has none.
@@ -204,7 +204,7 @@ NULL
 # period that genuinely contains a decided retirement.
 # The same split solve_model() makes (R/solve.R): arguments belonging to the
 # solver run rather than to interpolation.
-.by_solve_args <- function() {
+.solve_arg_names <- function() {
   c("solver.dir", "transient", "tmp.dir", "tmp.del", "force", "read.solution",
     "wait", "verbose", "echo", "run", "run.conflict", "n.threads", "invisible",
     "show.output.on.console", "open.folder",
@@ -214,7 +214,7 @@ NULL
 }
 
 
-.by_freeze_retirement <- function(mod) {
+.baseyear_freeze_retirement <- function(mod) {
   objs <- tryCatch(.model_objects(mod), error = function(e) list())
   n <- 0L
   for (nm in names(mod@data)) {
@@ -254,7 +254,7 @@ NULL
 # The regions a model may legitimately declare: its own, plus every cell of
 # its geoscale, since a declaration above the model's regions is legal.
 #' @noRd
-.by_model_regions <- function(mod) {
+.baseyear_model_regions <- function(mod) {
   r <- tryCatch(as.character(mod@config@region), error = function(e) character())
   gs <- tryCatch(mod@config@geoscale, error = function(e) NULL)
   if (!is.null(gs) && is_geoscale(gs)) {
@@ -270,7 +270,7 @@ NULL
   unique(r[!is.na(r) & nzchar(r)])
 }
 
-.by_carry_newcap <- function(mod, ledger, horizon, tolerance = 1e-6,
+.baseyear_carry_newcap <- function(mod, ledger, horizon, tolerance = 1e-6,
                              verbose = TRUE) {
   # A ledger is solved against the model it came from. Carried into a SUBSET
   # of that model it still holds the regions the cut removed, and writing
@@ -279,7 +279,7 @@ NULL
   # the right error from the wrong place. The ledger is narrowed here instead,
   # and what was left out is reported rather than dropped silently.
   if (!is.null(ledger) && !is.null(ledger$newcap) && nrow(ledger$newcap)) {
-    keep_r <- .by_model_regions(mod)
+    keep_r <- .baseyear_model_regions(mod)
     if (length(keep_r)) {
       for (tb in intersect(c("newcap", "retnew", "retstock", "sup_use"),
                            names(ledger))) {
@@ -339,7 +339,7 @@ NULL
     declared <- .user_stock_eval(sched, mids, hold_end)
     total <- as.numeric(declared) + carried
     total[total < tolerance] <- 0
-    o@capacity <- .by_write_stock(cap, fam$stock_col, region, mids, total)
+    o@capacity <- .baseyear_write_stock(cap, fam$stock_col, region, mids, total)
     mod <- .model_replace_object(mod, hit$repo, o)
   }
   mod
@@ -347,7 +347,7 @@ NULL
 
 # Replace this key's stock column with dense rows at `mids`. Only rows of the
 # same key are cleared; another region's schedule is left alone.
-.by_write_stock <- function(cap, col, region, mids, values) {
+.baseyear_write_stock <- function(cap, col, region, mids, values) {
   if (!is.data.frame(cap)) cap <- data.frame()
   if (nrow(cap) && col %in% names(cap)) {
     rows <- rep(TRUE, nrow(cap))
@@ -381,7 +381,7 @@ NULL
 # `hash` is over the ledger's `newcap`, so re-solving the base year to a
 # different answer makes a recorded link detectably stale.
 #' @noRd
-.by_source <- function(src, year) {
+.baseyear_source <- function(src, year) {
   if (is.null(src) || isFALSE(src)) return(NULL)
   # a recorded link that names no scenario (the source was a bare ledger)
   if (is.character(src) &&
@@ -397,7 +397,7 @@ NULL
          hash = rlang::hash(if (is.null(nc)) list() else as.data.frame(nc)))
   }
   if (inherits(src, "carry_ledger")) return(mk(src))
-  if (is.character(src) && length(src) == 1L) src <- .by_load_source(src)
+  if (is.character(src) && length(src) == 1L) src <- .baseyear_load_source(src)
   if (!is(src, "scenario")) {
     stop("`base_year_scenario` must be a scenario, a scenario name, ",
          "\"<scenario>/<run>\", a scenario folder, or a carry ledger; got ",
@@ -416,7 +416,7 @@ NULL
 
 # "<scenario>" or "<scenario>/<run>" -> a scenario positioned on that run.
 #' @noRd
-.by_load_source <- function(spec) {
+.baseyear_load_source <- function(spec) {
   proj <- NULL
   if (dir.exists(spec)) {
     # a scenario folder
@@ -459,28 +459,28 @@ NULL
 # `@misc`, but one read straight off disk by another route may not).
 # NULL when the scenario records no base year.
 #' @noRd
-.by_link_of <- function(scen) {
-  by <- tryCatch(scen@misc$base_year, error = function(e) NULL)
-  if (is.null(by)) {
+.baseyear_link_of <- function(scen) {
+  baseyear <- tryCatch(scen@misc$base_year, error = function(e) NULL)
+  if (is.null(baseyear)) {
     mfp <- tryCatch(fp(scen@path, "scenario.yml"), error = function(e) "")
     if (nzchar(mfp) && file.exists(mfp)) {
-      by <- tryCatch(yaml::read_yaml(mfp)$base_year, error = function(e) NULL)
+      baseyear <- tryCatch(yaml::read_yaml(mfp)$base_year, error = function(e) NULL)
     }
   }
-  if (is.null(by) || is.null(by$year)) return(NULL)
-  by$year <- as.integer(by$year)
-  by$history <- as.integer(by$history %||% integer(0))
-  by$scenario <- as.character(by$scenario %||% "")[1]
-  by$project <- as.character(by$project %||% "")[1]
-  by$run <- as.character(by$run %||% "")[1]
-  by$hash <- as.character(by$hash %||% "")[1]
-  by
+  if (is.null(baseyear) || is.null(baseyear$year)) return(NULL)
+  baseyear$year <- as.integer(baseyear$year)
+  baseyear$history <- as.integer(baseyear$history %||% integer(0))
+  baseyear$scenario <- as.character(baseyear$scenario %||% "")[1]
+  baseyear$project <- as.character(baseyear$project %||% "")[1]
+  baseyear$run <- as.character(baseyear$run %||% "")[1]
+  baseyear$hash <- as.character(baseyear$hash %||% "")[1]
+  baseyear
 }
 
 # A link as `base_year_scenario` takes it: "<project>::<scenario>/<run>", the
 # project only when the source lives in a sibling of the open project.
 #' @noRd
-.by_link_spec <- function(link, run = TRUE) {
+.baseyear_link_spec <- function(link, run = TRUE) {
   nm <- as.character(link$scenario %||% "")[1]
   if (is.na(nm) || !nzchar(nm)) return("")
   pj <- as.character(link$project %||% "")[1]
@@ -493,22 +493,22 @@ NULL
 # The scenario a link points at, positioned on its base-year run; NULL when
 # the link names no solved source, or it can no longer be opened.
 #' @noRd
-.by_link_open <- function(link) {
+.baseyear_link_open <- function(link) {
   if (is.null(link) || is.na(link$scenario) || !nzchar(link$scenario)) {
     return(NULL)
   }
-  s <- tryCatch(.by_load_source(.by_link_spec(link)), error = function(e) NULL)
+  s <- tryCatch(.baseyear_load_source(.baseyear_link_spec(link)), error = function(e) NULL)
   if (is.null(s) || !is(s, "scenario") || !isTRUE(s@status$optimal)) NULL else s
 }
 
 # TRUE when the source a link points at no longer holds the solution it
 # recorded -- the base year was re-solved to a different answer.
 #' @noRd
-.by_link_stale <- function(link, scen) {
+.baseyear_link_stale <- function(link, scen) {
   if (is.null(link) || !nzchar(link$hash %||% "")) return(FALSE)
-  s <- .by_link_open(link)
+  s <- .baseyear_link_open(link)
   if (is.null(s)) return(FALSE)
-  now <- tryCatch(.by_source(s, link$year), error = function(e) NULL)
+  now <- tryCatch(.baseyear_source(s, link$year), error = function(e) NULL)
   !is.null(now) && !identical(now$hash, link$hash)
 }
 
@@ -534,7 +534,7 @@ NULL
 
 # Which variable and which set dimension carry an object's new capacity.
 #' @noRd
-.by_pin_vars <- function() {
+.baseyear_pin_vars <- function() {
   list(
     list(cls = "technology", var = "vTechNewCap",       dim = "tech",
          cols = "ncap"),
@@ -554,7 +554,7 @@ NULL
 # pin steps aside for it rather than deleting it, which is what the data route
 # did (`for (cl in force) cp[[cl]][at_y] <- NA`).
 #' @noRd
-.by_pin_forced <- function(o, prefix, years) {
+.baseyear_pin_forced <- function(o, prefix, years) {
   if (!methods::.hasSlot(o, "capacity")) return(FALSE)
   cp <- o@capacity
   if (!is.data.frame(cp) || !nrow(cp) || !"year" %in% names(cp)) return(FALSE)
@@ -569,7 +569,7 @@ NULL
 # new-capacity variables. Compiled before this runs, so the pin can see them
 # and leave those objects to the constraint their author wrote.
 #' @noRd
-.by_pin_claimed <- function(scen, var, dim) {
+.baseyear_pin_claimed <- function(scen, var, dim) {
   out <- character()
   for (i in seq_along(scen@model@data)) {
     for (j in seq_along(scen@model@data[[i]]@data)) {
@@ -601,9 +601,9 @@ NULL
 
 # Build and compile the pin. Runs AFTER `.interp_user_constraints()`, so every
 # variable domain map exists and every user constraint is already compiled --
-# which is what lets `.by_pin_claimed()` see them.
+# which is what lets `.baseyear_pin_claimed()` see them.
 #' @noRd
-.by_pin_capacity <- function(scen, verbose = FALSE) {
+.baseyear_pin_capacity <- function(scen, verbose = FALSE) {
   spec <- tryCatch(scen@misc$base_year, error = function(e) NULL)
   pin <- spec$pin
   if (is.null(pin) || !length(pin$years)) return(scen)
@@ -614,7 +614,7 @@ NULL
 
   terms <- list()
   pinned <- character(); forced <- character(); claimed <- character()
-  for (v in .by_pin_vars()) {
+  for (v in .baseyear_pin_vars()) {
     nms <- character()
     for (i in seq_along(scen@model@data)) {
       for (j in seq_along(scen@model@data[[i]]@data)) {
@@ -623,14 +623,14 @@ NULL
         nm <- tryCatch(o@name, error = function(e) NA_character_)
         if (is.na(nm) || !nzchar(nm)) next
         if (nm %in% relax) next
-        if (.by_pin_forced(o, v$cols, years)) {
+        if (.baseyear_pin_forced(o, v$cols, years)) {
           forced <- c(forced, nm); next
         }
         nms <- c(nms, nm)
       }
     }
     if (!length(nms)) next
-    own <- .by_pin_claimed(scen, v$var, v$dim)
+    own <- .baseyear_pin_claimed(scen, v$var, v$dim)
     if (length(own)) {
       claimed <- c(claimed, intersect(nms, own))
       nms <- setdiff(nms, own)

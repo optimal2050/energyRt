@@ -267,7 +267,7 @@ interpolate_model <- function(object, name = NULL, ..., base = NULL,
   base_year_capacity <- match.arg(base_year_capacity)
   # a source the caller named, as opposed to the default (`base`) or the one a
   # derived build hands itself to split the horizon the same way
-  .by_named <- !missing(base_year_scenario) && is.null(.reuse)
+  .baseyear_named <- !missing(base_year_scenario) && is.null(.reuse)
   # `segment` is the former spelling. Both are accepted for now and the rest of
   # the function reads `segment`, so nothing below has to know there are two
   # names. Disagreeing values are refused: either could be the one meant, and
@@ -354,14 +354,14 @@ interpolate_model <- function(object, name = NULL, ..., base = NULL,
     # the base ALREADY holds, so the base's tables are not the tables this call
     # asks for. `.base_refusal()` cannot see it: the carry happens inside this
     # function, after the model identity it compares was taken.
-    .by_reusable <- is.null(.base_year(
+    .baseyear_reusable <- is.null(.base_year(
       tryCatch(getHorizon(object), error = function(e) NULL))) ||
       identical(base_year_scenario, base)
-    if (!.by_reusable && verbose) {
+    if (!.baseyear_reusable && verbose) {
       .say("Interpolating in full: `base_year_scenario` differs from the ",
               "base, so the base's tables are not the ones this call needs.")
     }
-    .derived <- if (.by_reusable) {
+    .derived <- if (.baseyear_reusable) {
       .interpolate_from_base(object, base, name = name, args = list(...),
                              ondisk = ondisk, given = .given, fold = fold,
                              sparse = sparse, prune = prune,
@@ -383,12 +383,12 @@ interpolate_model <- function(object, name = NULL, ..., base = NULL,
   }
   # A scenario re-interpolates its model with its settings (calendar, horizon)
   .scen_settings <- NULL
-  .scen_by_link <- NULL
+  .scen_baseyear_link <- NULL
   if (inherits(object, "scenario")) {
     .scen_settings <- object@settings
     # the base-year source this scenario was built on, so re-interpolating it
     # does not silently lose the carry (resolved below, after the horizon)
-    .scen_by_link <- object@misc$base_year
+    .scen_baseyear_link <- object@misc$base_year
     object <- object@model
   }
   # the model as given, so a later `base = ` call can tell it is the same one
@@ -493,10 +493,10 @@ interpolate_model <- function(object, name = NULL, ..., base = NULL,
       scen@name, object@name, object@config@calendar@name,
       .horizon_dir_part(
         object@config@horizon,
-        .by_segment(segment,
+        .baseyear_segment(segment,
                     (if (isFALSE(base_year_scenario)) NULL else
                       base_year_scenario) %||%
-                      .by_link_spec(.scen_by_link, run = FALSE)))
+                      .baseyear_link_spec(.scen_baseyear_link, run = FALSE)))
     )) |> .fix_path()
   }
 
@@ -827,18 +827,18 @@ interpolate_model <- function(object, name = NULL, ..., base = NULL,
   # the model's own `@stock`, which is a complete request in itself: a
   # calibrated fleet is normally written into `@stock` at build time, with no
   # ledger to carry. Said out loud, not assumed.
-  .by_mark <- .base_year(scen@settings@horizon)
+  .baseyear_mark <- .base_year(scen@settings@horizon)
   # Asking for a segment of a horizon that marks no base year is a mistake,
   # not a no-op: there is only one segment, and silently ignoring the request
   # would hide a missing `newHorizon(base_year = )`. "full" is exempt -- it
   # IS the unmarked case.
   if (!is.null(segment) && !identical(segment, "full") &&
-      is.null(.by_mark)) {
+      is.null(.baseyear_mark)) {
     stop("`horizon_segment = \"", segment, "\"` needs the horizon to mark a base ",
          "year: newHorizon(..., base_year = ). Without a mark the horizon ",
          "has only one segment.", call. = FALSE)
   }
-  if (!is.null(.by_mark)) {
+  if (!is.null(.baseyear_mark)) {
     # A marked horizon describes three problems, and `segment` says which of
     # them this LP is: the base year alone, the projection after it, or every
     # milestone together. The three map onto `.lp_years()`'s own branches
@@ -850,24 +850,24 @@ interpolate_model <- function(object, name = NULL, ..., base = NULL,
     # exactly as it used to be -- a source means the projection, none means
     # the whole horizon -- so every existing call, `base = ` included, keeps
     # its meaning. `FALSE` reads as "no source".
-    .by_nonempty <- function(x) {
+    .baseyear_nonempty <- function(x) {
       !is.null(x) &&
         !(is.character(x) && (!length(x) || !nzchar(x[1])))
     }
     # what the CALLER passed, as against what a scenario carries from an
     # earlier build: the inference below reads both, the contradiction check
     # only the former -- an inherited link is history, not a request
-    .by_arg <- if (isFALSE(base_year_scenario)) NULL else base_year_scenario
-    .by_spec <- .by_arg %||% .by_link_spec(.scen_by_link, run = FALSE)
-    .by_given <- .by_nonempty(.by_spec)
+    .baseyear_arg <- if (isFALSE(base_year_scenario)) NULL else base_year_scenario
+    .baseyear_spec <- .baseyear_arg %||% .baseyear_link_spec(.scen_baseyear_link, run = FALSE)
+    .baseyear_given <- .baseyear_nonempty(.baseyear_spec)
     # `segment` names which part of the horizon becomes the LP; the source is
     # only the source. Unset, the segment is inferred from the source exactly
     # as it used to be, so `base = ` and every existing call keep their
     # meaning. Given explicitly, a source that disagrees is a contradiction
     # rather than a silent preference: a base year is either already
     # optimised -- and then this LP is the projection -- or optimised here.
-    .seg <- .by_segment(segment, .by_spec)
-    if (.by_nonempty(.by_arg) && !identical(.seg, "projection")) {
+    .seg <- .baseyear_segment(segment, .baseyear_spec)
+    if (.baseyear_nonempty(.baseyear_arg) && !identical(.seg, "projection")) {
       stop("`horizon_segment = \"", .seg, "\"` and `base_year_scenario` contradict ",
            "each other: a base year is either already optimised -- and then ",
            "this LP is the projection -- or optimised here. Drop one.",
@@ -880,30 +880,30 @@ interpolate_model <- function(object, name = NULL, ..., base = NULL,
       # `.lp_years()` returns that year alone while reporting still sees the
       # whole horizon. Splitting is idempotent -- a horizon already marked as
       # one half returns NULL and is kept as it is.
-      .hh <- .by_split(scen@settings@horizon)
-      if (!is.null(.hh)) scen <- setHorizon(scen, .hh$by)
+      .hh <- .baseyear_split(scen@settings@horizon)
+      if (!is.null(.hh)) scen <- setHorizon(scen, .hh$baseyear)
       .hist <- if (is.null(.hh)) {
         setdiff(as.integer(scen@settings@horizon@intervals$mid),
                 .lp_years(scen@settings@horizon))
       } else {
         .hh$history
       }
-      .hist <- .hist[.hist < .by_mark]
+      .hist <- .hist[.hist < .baseyear_mark]
       # Capacity is DATA, and retirement follows it: both halves of "total
       # capacity", or the LP shrinks an observed fleet instead of growing one.
       if (identical(base_year_capacity, "fixed")) {
         .obs <- as.integer(scen@settings@horizon@intervals$mid)
-        .obs <- .obs[.obs <= .by_mark]
-        object <- .by_freeze_retirement(object)
-        .model_given <- .by_freeze_retirement(.model_given)
+        .obs <- .obs[.obs <= .baseyear_mark]
+        object <- .baseyear_freeze_retirement(object)
+        .model_given <- .baseyear_freeze_retirement(.model_given)
         scen@model <- .model_given
         # Capacity is pinned by a constraint built after the user constraints,
         # not by writing `ncap.up = 0` into the tables: see
-        # `.by_pin_capacity()`. Recorded here because this is where the
+        # `.baseyear_pin_capacity()`. Recorded here because this is where the
         # observed years are known.
         .pin <- list(years = .obs, relax = base_year_relax)
       }
-      scen@misc$base_year <- list(year = .by_mark, history = .hist,
+      scen@misc$base_year <- list(year = .baseyear_mark, history = .hist,
                                   mode = "base",
                                   capacity = base_year_capacity,
                                   relax = base_year_relax,
@@ -911,7 +911,7 @@ interpolate_model <- function(object, name = NULL, ..., base = NULL,
       if (isTRUE(verbose)) {
         .n <- attr(object, "n_capacity_frozen") %||% 0L
         .r <- attr(object, "capacity_relaxed") %||% character()
-        .say("base year ", .by_mark, ": solved ALONE; ",
+        .say("base year ", .baseyear_mark, ": solved ALONE; ",
              if (identical(base_year_capacity, "fixed")) {
                paste0("total capacity and retirement pinned at stock for ",
                       .n, " process(es)",
@@ -921,7 +921,7 @@ interpolate_model <- function(object, name = NULL, ..., base = NULL,
              } else "capacity free",
              ". Carry it forward with `base_year_scenario =`.")
       }
-      .by_src <- NULL
+      .baseyear_src <- NULL
     } else if (identical(.seg, "full")) {
       # TOGETHER. No split: every milestone stays in the LP, so the base year
       # is dispatched here and carries its own period weight -- zero-weighting
@@ -935,21 +935,21 @@ interpolate_model <- function(object, name = NULL, ..., base = NULL,
         # at or before the mark: the base year and whatever history the
         # horizon carries, all of them observed
         .obs <- as.integer(scen@settings@horizon@intervals$mid)
-        .obs <- .obs[.obs <= .by_mark]
+        .obs <- .obs[.obs <= .baseyear_mark]
         # Both halves of "total capacity", not investment alone: with
         # retirement left endogenous the LP can still shrink an observed
         # fleet, which is the same error in the other direction.
-        object <- .by_freeze_retirement(object)
+        object <- .baseyear_freeze_retirement(object)
         # the scenario's model must describe what was actually built, the way
         # the carry path rewrites it -- otherwise `scen@model` says the past
         # is free while the LP says it is pinned
-        .model_given <- .by_freeze_retirement(.model_given)
+        .model_given <- .baseyear_freeze_retirement(.model_given)
         scen@model <- .model_given
-        # Capacity is pinned by `.by_pin_capacity()`, after the user
+        # Capacity is pinned by `.baseyear_pin_capacity()`, after the user
         # constraints; only the years and the relax list are decided here.
         .pin <- list(years = .obs, relax = base_year_relax)
         if (isTRUE(verbose)) {
-          .say("base year ", .by_mark, ": solved WITH the projection; ",
+          .say("base year ", .baseyear_mark, ": solved WITH the projection; ",
                "retirement pinned, and nothing is built in ",
                paste(.obs, collapse = ", "),
                if (length(base_year_relax)) {
@@ -958,62 +958,62 @@ interpolate_model <- function(object, name = NULL, ..., base = NULL,
                ". Pass `base_year_scenario =` to solve it separately instead.")
         }
       } else if (isTRUE(verbose)) {
-        .say("base year ", .by_mark, ": solved WITH the projection, capacity ",
+        .say("base year ", .baseyear_mark, ": solved WITH the projection, capacity ",
              "free -- the LP may build and retire in an observed year.")
       }
       # recorded so a later solve can tell whether the knobs it was asked for
       # are the ones this scenario was actually built with
-      scen@misc$base_year <- list(year = .by_mark, history = integer(),
+      scen@misc$base_year <- list(year = .baseyear_mark, history = integer(),
                                   mode = "together",
                                   capacity = base_year_capacity,
                                   relax = base_year_relax,
                                   pin = if (exists(".pin", inherits = FALSE)) .pin)
-      .by_src <- NULL
+      .baseyear_src <- NULL
     } else {
     # PROJECTION: the base year was optimised elsewhere, or not at all.
     # A horizon that is already split returns NULL -- the split is idempotent
     # -- which happens when a derived scenario inherits its base's settings.
     # It is already the projection half, so it is kept as it is.
-    .hh <- .by_split(scen@settings@horizon)
+    .hh <- .baseyear_split(scen@settings@horizon)
     if (is.null(.hh)) {
       .hh <- list(main = scen@settings@horizon,
                   history = setdiff(
                     as.integer(scen@settings@horizon@intervals$mid),
                     .lp_years(scen@settings@horizon)))
-      .hh$history <- .hh$history[.hh$history < .by_mark]
+      .hh$history <- .hh$history[.hh$history < .baseyear_mark]
     }
     scen <- setHorizon(scen, .hh$main)
-    scen@misc$base_year <- list(year = .by_mark, history = .hh$history,
+    scen@misc$base_year <- list(year = .baseyear_mark, history = .hh$history,
                                 mode = "separate",
                                 capacity = NA_character_,
                                 relax = character())
-    .by_src <- .by_source(.by_spec, .by_mark)
-    if (is.null(.by_src) && .by_named && .by_given) {
-      stop("`base_year_scenario` holds no base-year solution for ", .by_mark,
-           ": it has no solved run, the run is not optimal, or ", .by_mark,
+    .baseyear_src <- .baseyear_source(.baseyear_spec, .baseyear_mark)
+    if (is.null(.baseyear_src) && .baseyear_named && .baseyear_given) {
+      stop("`base_year_scenario` holds no base-year solution for ", .baseyear_mark,
+           ": it has no solved run, the run is not optimal, or ", .baseyear_mark,
            " is not among its milestones. Solve the base year first ",
            "(interpolate_model(horizon_segment = \"base_year\"), then ",
            "solve_scenario()), or build the projection from the declared ",
            "stock with horizon_segment = \"projection\".", call. = FALSE)
     }
-    if (is.null(.by_src)) {
-      .say("Base year ", .by_mark, " is not in this LP and no base-year ",
+    if (is.null(.baseyear_src)) {
+      .say("Base year ", .baseyear_mark, " is not in this LP and no base-year ",
            "solution was given: the projection starts from the declared ",
            "stock. base_year_scenario = carries a solved base year forward.")
     } else {
-      .n_carry <- nrow(as.data.frame(.by_src$ledger$newcap %||% data.frame()))
-      object <- .by_carry_newcap(object, .by_src$ledger, .hh$main,
+      .n_carry <- nrow(as.data.frame(.baseyear_src$ledger$newcap %||% data.frame()))
+      object <- .baseyear_carry_newcap(object, .baseyear_src$ledger, .hh$main,
                                  verbose = verbose)
-      .model_given <- .by_carry_newcap(.model_given, .by_src$ledger, .hh$main,
+      .model_given <- .baseyear_carry_newcap(.model_given, .baseyear_src$ledger, .hh$main,
                                        verbose = FALSE)
       scen@model <- .model_given
-      scen@misc$base_year$scenario <- .by_src$scenario
-      scen@misc$base_year$project <- .by_src$project
-      scen@misc$base_year$run <- .by_src$run
-      scen@misc$base_year$hash <- .by_src$hash
-      .say("Base year ", .by_mark, " is taken from ",
-           if (!is.na(.by_src$scenario)) {
-             paste0("'", .by_link_spec(.by_src, run = FALSE), "'")
+      scen@misc$base_year$scenario <- .baseyear_src$scenario
+      scen@misc$base_year$project <- .baseyear_src$project
+      scen@misc$base_year$run <- .baseyear_src$run
+      scen@misc$base_year$hash <- .baseyear_src$hash
+      .say("Base year ", .baseyear_mark, " is taken from ",
+           if (!is.na(.baseyear_src$scenario)) {
+             paste0("'", .baseyear_link_spec(.baseyear_src, run = FALSE), "'")
            } else {
              "a solved base year"
            },
@@ -1627,8 +1627,8 @@ interpolate_model <- function(object, name = NULL, ..., base = NULL,
   #   AFTER the user constraints, deliberately: the pin reads them, so an
   #   object its author already governs through a new-capacity variable is
   #   left to that constraint instead of being pinned twice. See
-  #   `.by_pin_capacity()` for why the pin is a constraint and not a bound.
-  scen <- .by_pin_capacity(scen, verbose)
+  #   `.baseyear_pin_capacity()` for why the pin is a constraint and not a bound.
+  scen <- .baseyear_pin_capacity(scen, verbose)
 
   #============================================================================#
   # Prune parameters ####
@@ -6522,24 +6522,24 @@ setMethod("interpolate", signature(object = "scenario"),
   # differently from the base it derives from. The base already records how
   # its own base year was handled, so that decision is carried over rather
   # than re-made.
-  .by <- tryCatch(base@misc$base_year, error = function(e) NULL)
-  by_args <- if (is.null(.by) || is.null(.by$year)) {
+  .baseyear <- tryCatch(base@misc$base_year, error = function(e) NULL)
+  baseyear_args <- if (is.null(.baseyear) || is.null(.baseyear$year)) {
     list()
-  } else if (identical(.by$mode, "separate")) {
+  } else if (identical(.baseyear$mode, "separate")) {
     # The source the base split against, by name, which survives the
     # re-entry. With none recorded the base itself is handed over: what
     # matters is that the horizon splits the same way, and any carry then
     # resolves through the base's own link.
-    .src <- .by_link_spec(.by, run = FALSE)
+    .src <- .baseyear_link_spec(.baseyear, run = FALSE)
     list(base_year_scenario = if (nzchar(.src)) .src else base)
   } else {
     # solved together: `base` being absent already selects that mode, so only
     # the capacity treatment needs restating
-    list(base_year_capacity = .by$capacity %||% "fixed",
-         base_year_relax = .by$relax %||% character())
+    list(base_year_capacity = .baseyear$capacity %||% "fixed",
+         base_year_relax = .baseyear$relax %||% character())
   }
   scen <- tryCatch(do.call(interpolate_model, c(
-    list(base@model, base@settings), args, by_args,
+    list(base@model, base@settings), args, baseyear_args,
     list(name = name, fold = as.character(st$folded %||% character()),
          sparse = TRUE, prune = isTRUE(st$pruned),
          kvl = isTRUE(base@misc$kvl),

@@ -176,7 +176,7 @@ test_that("the verdict is read from either log location", {
 })
 
 test_that("`log` is routed to the write stage, not to interpolation", {
-  expect_true("log" %in% .by_solve_args())
+  expect_true("log" %in% .solve_arg_names())
   expect_true("log" %in% names(formals(solve_scenario)))
   expect_true("log" %in% names(formals(write_model)))
 })

@@ -250,8 +250,8 @@ newHorizon <- function(
     (nrow(intervals) > 1 && diff(intervals$mid[1:2] > 1))) {
     # warning("Adjusting base-year interval to be one-year.")
     int_BY <- intervals[1, ]
-    .by_start <- int_BY$start[1]
-    for (.c in c("start", "mid", "end")) int_BY[[.c]][1] <- .by_start
+    .baseyear_start <- int_BY$start[1]
+    for (.c in c("start", "mid", "end")) int_BY[[.c]][1] <- .baseyear_start
     intervals <- rbind(int_BY, intervals)
     intervals$start[2] <- intervals$end[1] + 1L
     intervals$mid[2] <- intervals$start[1] + 1L
@@ -342,7 +342,7 @@ newHorizon <- function(
 # The base year is ONE milestone of this horizon, and cannot be its last --
 # a horizon with nothing left to project is not a horizon. Milestones before
 # the base year are historical and leave the model altogether
-# (`.by_split()`), which is why there is never more than one.
+# (`.baseyear_split()`), which is why there is never more than one.
 # Validated here rather than in a setValidity() so the message can name the
 # milestones on offer; `horizon` has no validity method today.
 .check_base_year <- function(base_year, h) {
@@ -351,9 +351,9 @@ newHorizon <- function(
          "(base_year = 2025), or NULL to optimise every year.", call. = FALSE)
   }
   .check_integer(base_year, ": base_year")
-  by <- unique(as.integer(base_year))
-  if (length(by) != 1L) {
-    stop("`base_year` is a single year (got ", length(by),
+  baseyear <- unique(as.integer(base_year))
+  if (length(baseyear) != 1L) {
+    stop("`base_year` is a single year (got ", length(baseyear),
          "). Milestones before it are historical and leave the model, so ",
          "there is never more than one.",
          call. = FALSE)
@@ -362,16 +362,16 @@ newHorizon <- function(
   if (!length(mids)) {
     stop("`base_year` needs a horizon with intervals to mark.", call. = FALSE)
   }
-  if (!(by %in% mids)) {
-    stop("base_year ", by, " is not a milestone of this horizon. ",
+  if (!(baseyear %in% mids)) {
+    stop("base_year ", baseyear, " is not a milestone of this horizon. ",
          "Milestones: ", paste(mids, collapse = ", "), ".", call. = FALSE)
   }
-  if (!any(mids > by)) {
-    stop("base_year ", by, " is this horizon's last milestone, leaving ",
+  if (!any(mids > baseyear)) {
+    stop("base_year ", baseyear, " is this horizon's last milestone, leaving ",
          "nothing to project. Milestones: ", paste(mids, collapse = ", "),
          ".", call. = FALSE)
   }
-  by
+  baseyear
 }
 
 # `intervals` is DERIVED from `period` by `newHorizon()`, and `.data2slots()`

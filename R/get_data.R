@@ -396,13 +396,13 @@ getData.scenario <- function(
       exp_nm <- c(exp_nm, nmi)
       exp_run <- c(exp_run, if (is.null(run_of)) "" else run_of[s])
       exp_src <- c(exp_src, "solved")
-      link <- .by_link_of(sc0)
+      link <- .baseyear_link_of(sc0)
       if (is.null(link)) {
         warning("getData(base_year = TRUE): scenario '", nmi,
                 "' records no base year; its own rows only.", call. = FALSE)
         next
       }
-      sb <- .by_link_open(link)
+      sb <- .baseyear_link_open(link)
       if (is.null(sb)) {
         warning("getData(base_year = TRUE): scenario '", nmi, "' records a ",
                 "base year (", link$year, ") whose solution cannot be read",
@@ -416,7 +416,7 @@ getData.scenario <- function(
       # produces a series whose first year contradicts the rest, with nothing
       # on the face of it to say so -- hence a warning rather than silence.
       # Not an error: a deliberate re-solve is a normal thing to be doing.
-      if (isTRUE(tryCatch(.by_link_stale(link, sc0), error = function(e) FALSE))) {
+      if (isTRUE(tryCatch(.baseyear_link_stale(link, sc0), error = function(e) FALSE))) {
         warning("getData(base_year = TRUE): scenario '", nmi, "' was built ",
                 "on an earlier solution of base year ", link$year,
                 "; '", link$scenario, "' has been re-solved since. The ",

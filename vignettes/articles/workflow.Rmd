@@ -334,11 +334,11 @@ solutions are identical.
 A horizon that marks a base year (`newHorizon(base_year = )`) can be solved in three ways: together with the projection, which is the default; on its own, with `interpolate_model(horizon_segment = "base_year")`; or beforehand, with the solved base year handed to the projection as `base_year_scenario = `. The source may be the solved scenario, a loaded one, a registered name, `"name/run"` or a scenario folder, and one that holds no optimal base-year solution is an error.
 
 ```{r base-year}
-by <- interpolate_model(model, name = "BY", horizon_segment = "base_year")
-by <- solve_scenario(by, solver = solver_options$glpk)
-by <- save_scenario(by)
+scen_BY <- interpolate_model(model, name = "BY2025", horizon_segment = "base_year")
+scen_BY <- solve_scenario(scen_BY, solver = solver_options$glpk)
+scen_BY <- save_scenario(scen_BY)
 
-prj <- interpolate_model(model, name = "REF", base_year_scenario = "BY")
+scen_REF <- interpolate_model(model, name = "REF", base_year_scenario = "BY2025")
 ```
 
 Base-year calibration, recursive/myopic solving, repeated calendar samples,

@@ -282,12 +282,12 @@ solve_guided <- function(object, name = NULL, ...,
   # A marked base year names guided's base stage, and sends the milestones
   # before it to history: those are given, so no stage optimises them. Without
   # a mark the first milestone is the base, exactly as before.
-  .hh <- .by_split(h_full)
-  by_year <- if (is.null(.hh)) as.integer(iv$mid[1]) else .base_year(h_full)
-  if (!is.null(.hh)) iv <- iv[as.integer(iv$mid) >= by_year, , drop = FALSE]
+  .hh <- .baseyear_split(h_full)
+  baseyear <- if (is.null(.hh)) as.integer(iv$mid[1]) else .base_year(h_full)
+  if (!is.null(.hh)) iv <- iv[as.integer(iv$mid) >= baseyear, , drop = FALSE]
   if (nrow(iv) < 2L) {
     stop("A guided solve needs at least two milestone years to optimise; ",
-         "this horizon leaves ", nrow(iv), " after its base year (", by_year,
+         "this horizon leaves ", nrow(iv), " after its base year (", baseyear,
          ").", call. = FALSE)
   }
   n <- nrow(iv)
@@ -362,29 +362,29 @@ solve_guided <- function(object, name = NULL, ...,
 
   # --- base: pin the past as stock ---------------------------------------- #
   if ("base" %in% stages) {
-    # the same slice `.by_split()` makes, when the horizon marks one
-    h_by <- if (is.null(.hh)) {
+    # the same slice `.baseyear_split()` makes, when the horizon marks one
+    h_baseyear <- if (is.null(.hh)) {
       newHorizon(intervals = iv[1, , drop = FALSE],
                  force_BY_interval_to_1_year = FALSE,
-                 name = sprintf("g_by_%d", by_year))
+                 name = sprintf("g_by_%d", baseyear))
     } else {
-      .h <- .hh$by
-      .h@name <- sprintf("g_by_%d", by_year)
+      .h <- .hh$baseyear
+      .h@name <- sprintf("g_by_%d", baseyear)
       .h
     }
-    res <- run_stage("base", h_by, "s0_base", by_year, FALSE, calendar_guide)
-    st <- record(st, "base", "s0_base", by_year, res)
+    res <- run_stage("base", h_baseyear, "s0_base", baseyear, FALSE, calendar_guide)
+    st <- record(st, "base", "s0_base", baseyear, res)
     if (!res$ok) failed <- TRUE else {
-      ledger <- solution_ledger(res$scenario, years = by_year, ledger = ledger)
+      ledger <- solution_ledger(res$scenario, years = baseyear, ledger = ledger)
     }
   }
 
   # --- endpoint: the end-state fleet --------------------------------------- #
   if (!failed && "endpoint" %in% stages) {
     h_ep <- .guided_pair_horizon(iv, 1L, n, name = sprintf("g_ep_%d", ly_year))
-    res <- run_stage("endpoint", h_ep, "s1_endpoint", c(by_year, ly_year),
+    res <- run_stage("endpoint", h_ep, "s1_endpoint", c(baseyear, ly_year),
                      FALSE, calendar_guide)
-    st <- record(st, "endpoint", "s1_endpoint", c(by_year, ly_year), res)
+    st <- record(st, "endpoint", "s1_endpoint", c(baseyear, ly_year), res)
     if (!res$ok) failed <- TRUE else {
       targets <- solution_targets(res$scenario, years = ly_year)
     }
