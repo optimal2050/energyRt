@@ -86,7 +86,28 @@
       isTRUE(wargs$presolve) && !isFALSE(sv$singletons)) {
     wargs$singletons <- TRUE
   }
-  do.call(multimod::write_mps, wargs)
+  if (isVerbose(1) && !isVerbose(2)) {
+    # level 1 follows the build by its phases: multimod narrates them among
+    # several hundred per-symbol lines, of which only the time-stamped ones
+    # and the pass summaries are passed on
+    wargs$verbose <- TRUE
+    phase <- "^[[][0-9]{2}:[0-9]{2}:[0-9]{2}[]] |^(single-entry rows|doubletons) pass "
+    utils::capture.output(
+      withCallingHandlers(
+        do.call(multimod::write_mps, wargs),
+        message = function(m) {
+          txt <- sub("[\r\n]+$", "", conditionMessage(m))
+          if (grepl(phase, txt)) {
+            # the file's full path is in the banner already
+            txt <- sub(" (MPS|matrix) [A-Za-z]:?/[^ ]*model[.]mps", " \\1", txt)
+            .say(sub(" plus index tables in .*(, [0-9]+ s)$", "\\1", txt))
+          }
+          invokeRestart("muffleMessage")
+        }),
+      file = nullfile())
+  } else {
+    do.call(multimod::write_mps, wargs)
+  }
 
   # The matrix is on disk: nothing of it is needed through the solve. The
   # model, multimod's memo and the scenario's tables that are persisted
@@ -509,7 +530,9 @@ print.matrix_check <- function(x, ...) {
 #' Reads back the matrix of a run written on the matrix route (`lang = "mm"`)
 #' and reports its structure and its numbers. `write_model()` runs the check
 #' after the matrix is written and stops when the matrix cannot be solved as
-#' written; `check_matrix = FALSE` in the solver options turns that off.
+#' written; `check_matrix = FALSE` in the solver options turns that off. A
+#' file above `check_matrix_max_gb` (4 by default) is not checked unless the
+#' options say `check_matrix = TRUE`.
 #'
 #' Stopping findings: row or column counts, senses or right-hand sides that
 #' disagree with the index files; a coefficient that is not finite; an entry
@@ -585,6 +608,15 @@ check_matrix <- function(x, run = NULL, small = 1e-4, large = 1e6,
 .matrix_check_written <- function(scen, dir) {
   sv <- scen@settings@solver
   if (isFALSE(sv$check_matrix)) return(NULL)
+  # the check holds the matrix in memory: above `check_matrix_max_gb` (4 by
+  # default) it runs only when the preset asks for it with `check_matrix = TRUE`
+  gb <- file.size(fp(dir, "model.mps")) / 2^30
+  max_gb <- as.numeric(sv$check_matrix_max_gb %||% 4)
+  if (!isTRUE(sv$check_matrix) && isTRUE(gb > max_gb)) {
+    .say("Matrix check skipped: the file is ", format(round(gb, 1), nsmall = 1),
+         " Gb (limit ", max_gb, "). check_matrix() runs it on the written run.")
+    return(NULL)
+  }
   res <- .matrix_check(dir)
   rec <- unclass(res)
   rec$tables <- lapply(res$tables, as.list)

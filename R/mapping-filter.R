@@ -202,7 +202,58 @@ map_mSupAva <- function(scen, fmp) {
   ava <- merge0(sup_span, sup_comm)
   ava <- merge0(ava, sup_timeslice)
   ava <- merge0(as.data.frame(ava), data.frame(year = milestones))
-  .set_map(scen, "mSupAva", .filt_cr(scen, as.data.frame(ava)), fmp)
+  ava <- .filt_cr(scen, as.data.frame(ava))
+  # a supply whose cumulative reserve is zero in a region produces nothing
+  # there: it gets no output variable, where a reserve row would hold a sum
+  # over the whole horizon at zero
+  zero <- .sup_zero_reserve(scen, ava)
+  if (NROW(zero)) {
+    ava <- dplyr::anti_join(ava, zero, by = c("sup", "comm", "region"))
+    scen@misc$zero_reserve <- zero
+    n <- table(zero$sup)
+    .say("A supply with a zero reserve gets no output there: ",
+         paste0(names(n), " in ", n, " region", ifelse(n == 1L, "", "s"),
+                collapse = ", "), ".")
+  } else {
+    scen@misc$zero_reserve <- NULL
+  }
+  .set_map(scen, "mSupAva", ava, fmp)
+}
+
+# The (sup, comm, region) cells of `ava` whose reserve has an upper limit of
+# exactly zero. A supply with a positive lower limit anywhere, on the reserve
+# or on the availability, is left as it is: there the zero reserve makes the
+# model infeasible, and it has to stay so. A wildcard (NA) in a reserve row
+# stands for every member.
+#' @noRd
+.sup_zero_reserve <- function(scen, ava) {
+  res <- .gds(scen, "pSupReserve")
+  if (is.null(res) || !NROW(res) || !"type" %in% names(res)) return(NULL)
+  res <- as.data.frame(res)
+  tp <- as.character(res$type)
+  z <- res[tp == "up" & !is.na(res$value) & res$value == 0, , drop = FALSE]
+  if (!nrow(z)) return(NULL)
+  forced <- unique(as.character(res$sup[tp == "lo" & !is.na(res$value) & res$value > 0]))
+  pa <- .gds(scen, "pSupAva")
+  if (!is.null(pa) && NROW(pa) && "type" %in% names(pa)) {
+    pa <- as.data.frame(pa)
+    forced <- union(forced, unique(as.character(
+      pa$sup[as.character(pa$type) == "lo" & !is.na(pa$value) & pa$value > 0])))
+  }
+  z <- z[!as.character(z$sup) %in% forced, , drop = FALSE]
+  if (!nrow(z)) return(NULL)
+  cells <- unique(ava[, c("sup", "comm", "region"), drop = FALSE])
+  hit <- rep(FALSE, nrow(cells))
+  for (k in seq_len(nrow(z))) {
+    m <- rep(TRUE, nrow(cells))
+    for (d in c("sup", "comm", "region")) {
+      if (d %in% names(z) && !is.na(z[[d]][k])) {
+        m <- m & as.character(cells[[d]]) == as.character(z[[d]][k])
+      }
+    }
+    hit <- hit | m
+  }
+  cells[hit, , drop = FALSE]
 }
 
 # -- storage core ---------------------------------------------------------- #

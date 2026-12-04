@@ -157,3 +157,35 @@ test_that("on the matrix route an excluded reserve takes its definition row with
   expect_length(energyRt:::.exclude_definitions("eqImportRowResUp",
                                                 list(equations = list(eqSupReserve = 1))), 0)
 })
+
+# @covers pSupReserve mSupAva vSupOut depth=S backends=glpk
+test_that("a zero reserve leaves the supply without output, and the result unchanged", {
+  skip_if_no_solver()
+  said <- character()
+  scen <- withCallingHandlers(
+    suppressWarnings(interpolate_model(
+      sr_build(cheap_reserve = data.frame(res.up = 0)),
+      name = "sr_zero", overwrite = TRUE, verbose = 1)),
+    message = function(m) {
+      said <<- c(said, conditionMessage(m))
+      invokeRestart("muffleMessage")
+    })
+  expect_match(said, "zero reserve gets no output there: SCHEAP in 1 region", all = FALSE)
+  ava <- ff_param(scen, "mSupAva")
+  expect_false("SCHEAP" %in% as.character(ava$sup))
+  expect_true("SEXP" %in% as.character(ava$sup))
+  scen <- .fork_solve(scen, solver_options$glpk)
+  expect_true(verify_solution(scen)$ok)
+  # all 50 from the dear supply
+  expect_equal(.fork_objective(scen), 250, tolerance = 1e-6)
+  # a positive reserve keeps the supply
+  pos <- suppressMessages(suppressWarnings(interpolate_model(
+    sr_build(cheap_reserve = data.frame(res.up = 30)), name = "sr_pos", overwrite = TRUE)))
+  expect_true("SCHEAP" %in% as.character(ff_param(pos, "mSupAva")$sup))
+  expect_null(pos@misc$zero_reserve)
+  # a zero reserve together with a forced minimum stays as declared (infeasible)
+  both <- suppressMessages(suppressWarnings(interpolate_model(
+    sr_build(cheap_reserve = data.frame(res.lo = 5, res.up = 0)),
+    name = "sr_both", overwrite = TRUE)))
+  expect_true("SCHEAP" %in% as.character(ff_param(both, "mSupAva")$sup))
+})

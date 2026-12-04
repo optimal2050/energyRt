@@ -32,7 +32,9 @@ print method shows the tables.
 Reads back the matrix of a run written on the matrix route (\code{lang = "mm"})
 and reports its structure and its numbers. \code{write_model()} runs the check
 after the matrix is written and stops when the matrix cannot be solved as
-written; \code{check_matrix = FALSE} in the solver options turns that off.
+written; \code{check_matrix = FALSE} in the solver options turns that off. A
+file above \code{check_matrix_max_gb} (4 by default) is not checked unless the
+options say \code{check_matrix = TRUE}.
 }
 \details{
 Stopping findings: row or column counts, senses or right-hand sides that
