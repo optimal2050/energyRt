@@ -60,19 +60,6 @@ panels:
       - fn: newCalendar
         args: [name, timetable, year_start, default_timeframe]
         note: 'A calendar from a timetable; `year_start = list(month = 4, day = 1)` for a fiscal year.'
-      - fn: sample_calendar
-        args: [cal, slices, counts, name]
-        note: 'Keep some timeslices of a calendar; the rest get weight 0 and the source is recorded.'
-      - code: |
-          h <- calendars$d365_h24
-          two <- sample_calendar(h,
-            grep("^d(015|016)_",
-                 h@timeframes$HOUR, value = TRUE),
-            name = "two_days")
-        note: 'Two consecutive days of the hourly year.'
-      - fn: calendar_samples
-        args: [calendar, level, sample_size, 'n', seed]   # quoted: YAML reads a bare n as FALSE
-        note: 'Random draws of a level (days, weeks) as an editable table.'
 
   - title: The catalogue
     items:
@@ -85,20 +72,51 @@ panels:
           - ['`d365_h24_1dpm`', '288', 'one real day per month']
           - ['`d365_h24`', '8760', 'every hour of the year']
         columns: '(auto, auto, 1fr)'
-      - text: '`calendars$<name>`; `names(calendars)` lists all. Built with the *timescales* package.'
+      - text: 'Built with the *timescales* package.'
 
-  - title: Timeframes in the model
+  - title: Choosing a resolution
+    items:
+      - bullets:
+          - 'Structure in flux: `s4_hp3` (12) -- solves instantly.'
+          - 'Profiles and peaks matter: `s4_h24` (96), `m12_h24` (288).'
+          - 'Storage or ramps: real consecutive hours -- `d365_h24_1dps`, `d365_h24_1dpm`.'
+          - 'Final runs: `d365_h24` (8760); check `model_size()` first, iterate on a sample.'
+
+  - title: Pitfalls
+    items:
+      - bullets:
+          - 'An `HOUR` value is an hourly amount, not a seasonal total.'
+          - 'A sample keeps at least two members of every level; sample runs are replicates, never summed.'
+          - '`setCalendar()` leaves the data as they are; `recast_model_calendar()` moves them.'
+
+  - title: Timeframe of a commodity
     items:
       - code: |
-          ELC <- newCommodity("ELC",
-            timeframe = "HOUR")    # every timeslice
-          COA <- newCommodity("COA",
-            timeframe = "ANNUAL")  # once a year
+          GAS <- newCommodity("GAS", unit = "GWh",
+            timeframe = "ANNUAL") # 1 balance a year
+          ELC <- newCommodity("ELC", unit = "GWh",
+            timeframe = "HOUR")   # 1 per timeslice
+          SUP_GAS <- newSupply("SUP_GAS",
+            commodity = "GAS")
+          EGAS <- newTechnology("EGAS",
+            input = list(comm = "GAS"),
+            output = list(comm = "ELC"),
+            cap2act = 8760)       # GWh per GW-year
+          DEM_ELC <- newDemand("DEM_ELC",
+            commodity = "ELC",    # GWh per timeslice
+            demand = data.frame(demand = 1))
+          TIME_REPO <- newRepository("TIME_REPO",
+            GAS, ELC, SUP_GAS, EGAS, DEM_ELC)
+          TIME <- newModel("TIME", data = TIME_REPO,
+            region = "R1", horizon = horizons$Y2030,
+            calendar = calendars$s4_h24)
       - bullets:
-          - 'A **commodity** is balanced at its `timeframe`; default the finest.'
-          - 'A **process** runs at the finest timeframe of its commodities; `timeframe =` overrides.'
-          - 'A **storage** level closes at its `cycle` (`"ANNUAL"` by default).'
-          - 'A timeframe the calendar lacks is refused at interpolation, naming the ones it has.'
+          - 'Every level of the calendar is a **timeframe**. A commodity names the one it is balanced at, one balance per member: on `s4_h24`, `HOUR` = 96 a year, `SEASON` = 4, `ANNUAL` = 1. Default: the finest.'
+          - 'A **process** runs at the finest timeframe of its commodities (`timeframe =` overrides): `EGAS` burns gas in every timeslice, and its hours are aggregated into the one annual `GAS` balance.'
+          - 'A coarser timeframe is free storage inside each member: right for a stockpiled fuel or a yearly CO2 budget, wrong for electricity.'
+          - 'Slot data follow the commodity: `demand` and `ava.up` are per timeslice of its timeframe.'
+          - 'A **storage** level closes at its `cycle` (`"ANNUAL"` by default); a weather series has a `timeframe` of its own.'
+      - text: 'The balance itself: *Model bricks*; cycles: *Storage*.'
 
   - title: The horizon
     items:
@@ -107,7 +125,7 @@ panels:
             intervals = c(1, 4, 5, 5, 5, 5))
       - fn: newHorizon
         args: [period, intervals, base_year]
-        note: 'Milestone years and the years each stands for; `intervals` are the period lengths.'
+        note: 'Milestone years and the years each stands for; `intervals` are the period lengths, in years.'
       - figure: autoplot(hor)
         w: 6
         h: 2
@@ -124,7 +142,7 @@ panels:
     items:
       - fn: setCalendar
         args: [obj, '...']
-        note: 'A model (or scenario) on another calendar.'
+        note: 'A model (or scenario) on another calendar; `years =` for some milestone years only.'
       - fn: recast_model_calendar
         args: [object, calendar]
         note: 'Move the model''s timeslice data to another calendar: values are rates, re-aggregated.'
@@ -138,24 +156,39 @@ panels:
         args: [object]
         note: 'Milestone labels, e.g. `FY2025-26` on a fiscal year.'
 
-  - title: Solving on samples
+  - title: Sampled calendars
     items:
-      - fn: solve_by_sample
-        args: [object, name, samples, level]
-        note: 'Solve each sample as a variant, then read the spread with `sample_summary()`.'
+      - text: 'A **sample** keeps whole members of one level (seasons, weeks, days) with every timeslice beneath them; `weight` rescales them to the year.'
+      - fn: sample_calendar
+        args: [cal, slices, counts, name]
+        note: 'The timeslices to keep → a calendar covering part of the year.'
       - code: |
-          scen <- interpolate_model(mod,
-            name = "BASE", fold = TRUE)
+          S4H <- calendars$s4_h24
+          keep <- grep("^(WIN|SUM)_",
+            S4H@timeframes$HOUR, value = TRUE)
+          WINSUM <- sample_calendar(S4H, keep,
+            name = "WINSUM")
+          WINSUM@year_fraction * 8760 # 48 hours
+          TIME_WS <- interpolate_model(TIME, WINSUM,
+            name = "TIME_WS")
+        note: 'Two seasons of four; a calendar given to `interpolate_model()` applies to that scenario only.'
+      - fn: calendar_samples
+        args: [calendar, level, sample_size, 'n', method, seed]   # quoted: YAML reads a bare n as FALSE
+        note: 'A plan of several samples, an editable table: `"sequential"` blocks tiling the year, `"random"` or `"bootstrap"` draws.'
+      - fn: solve_by_sample
+        args: [object, name, samples, solver]
+        note: 'Interpolates and solves every sample, each a variant of one scenario.'
+      - fn: sample_summary
+        args: [x, name, probs, by]
+        note: 'Mean and quantiles of a variable across the samples.'
+      - code: |
+          PAIRS <- calendar_samples(S4H,
+            level = "SEASON", sample_size = 2)
+          BY_PAIR <- solve_by_sample(TIME,
+            name = "BY_PAIR", samples = PAIRS,
+            solver = solver_options$glpk)
+          sample_summary(BY_PAIR,
+            name = "vTechCap", by = "tech")
         eval: false
-        note: '`fold = TRUE`: a weather series equal in every year is stored once -- the largest saving in an hourly model.'
-
-  - title: Choosing a resolution
-    items:
-      - bullets:
-          - 'Structure in flux: `s4_hp3` (12) -- solves instantly.'
-          - 'Profiles and peaks matter: `s4_h24` (96), `m12_h24` (288).'
-          - 'Storage or ramps: real consecutive hours -- `d365_h24_1dps`, `d365_h24_1dpm`.'
-          - 'Final runs: `d365_h24` (8760); check `model_size()` first, iterate on a sample.'
-          - 'A sampled and an averaged calendar of the same size differ in their data: real days or the mean day.'
 
 see_also: [space, storage, timescales]

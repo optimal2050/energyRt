@@ -98,6 +98,12 @@ body.cs-page { margin: 0; background: #F7F8FA; }
 .cs figure img { max-width: 100%; height: auto; background: #fff; border-radius: 3px; }
 .cs figure pre.call { text-align: left; margin: 2px 0 4px; padding: 2px 6px; font-size: 12px; }
 .cs figcaption { color: var(--muted); font-size: 12.5px; text-align: left; }
+.cs .eqn { margin: 8px 8px; }
+.cs .eqh code { color: var(--accent-text); font-weight: 700; }
+.cs .eqd { font-family: "Cascadia Mono", Consolas, monospace; font-size: 11px; color: var(--muted); }
+.cs .eqb { overflow-x: auto; overflow-y: hidden; font-size: 11px; padding-bottom: 2px; }
+.cs .eqb mjx-container { margin: 4px 0 !important; }
+.cs .eqw { overflow-x: auto; overflow-y: hidden; font-size: 10.5px; color: var(--muted); }
 @media (max-width: 900px) {
   .cs .band { grid-template-columns: minmax(0, 1fr); }
   .cs .gallery { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -109,7 +115,7 @@ body.cs-page { margin: 0; background: #F7F8FA; }
 .template-article:has(.cs) > .row > main { flex: 0 0 100%; max-width: 100%; }
 .template-article:has(.cs) > .row > aside { display: none; }</style>
 <div class="cs" style="--accent:#6E2C00">
-<div class="cs-sub"><p>Linear rules across the model's variables -- caps, shares, targets -- and extra costs in the objective</p><span><a class="cs-pdf" href="../cheatsheets/energyRt-cheatsheet-constraints.pdf">PDF, A4, one page</a> &middot; <span class="cs-ver">energyRt 0.91.5.9016 (dev)</span> &middot; 2026-12-01</span></div>
+<div class="cs-sub"><p>Linear rules across the model's variables -- caps, shares, targets -- and extra costs in the objective</p><span><a class="cs-pdf" href="../cheatsheets/energyRt-cheatsheet-constraints.pdf">PDF, A4, one page</a> &middot; <span class="cs-ver">energyRt 0.91.5.9016 (dev)</span> &middot; 2026-12-03</span></div>
 <div class="cs-main">
 <div class="band" style="--bw:1.25fr 1.2fr 1.55fr"><section class="panel"><div class="ph">Anatomy of a constraint</div><pre><code class="r">CO2CAP &lt;- newConstraint("CO2CAP",
   eq = "&lt;=",

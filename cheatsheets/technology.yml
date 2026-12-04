@@ -14,7 +14,7 @@ base: 7.4   # body text size, pt
 bands:
   - widths: [1.2fr, 1.5fr, 1.3fr]
     panels:
-      - title: Build one
+      - title: Build
         items:
           - code: |
               ECHP <- newTechnology(
@@ -45,14 +45,16 @@ bands:
                 olife = 30
               )
             note: 'A slot takes a `list()` or a `data.frame`; list columns must have equal length, absent ones are `NA`.'
-      - title: 'Anatomy: `draw(ECHP)`'
+      - title: Anatomy
         items:
           - figure: draw(ECHP)
             w: 5.6
             h: 3.6
+            height: 62mm
+            caption: '`draw(ECHP)`'
             alt: Schematic of the ECHP technology drawn by draw()
           - text: 'Stages left to right: **inp** → **ginp** (input groups, here `i`) → **use** → **act** → **out** (output groups, here `o`). Each edge shows the coefficient between stages; `[lo,up]` are share bounds. Aux flows (blue) hang off inputs, outputs, activity or capacity.'
-      - title: The identities
+      - title: Identities
         items:
           - table:
               - ['`use = inp·cinp2use`', 'each ungrouped input']
@@ -81,9 +83,24 @@ panels:
           - ['`NA` key', 'applies to every value of that key']
           - ['`x.lo/up/fx`', 'lower, upper, fixed; `fx` overrides `lo` and `up`']
           - ['default', 'used where a row is missing; `–` = not set, `∞` = unbounded']
-          - ['years', 'interpolated between given years (rule per parameter)']
+          - ['years', 'interpolated between given years']
           - ['units', '`cap`, `act`, `cur`, `comm`, `grp` = units of capacity, activity, currency, commodity, group']
-          - ['`tech@ceff`', 'read a slot: every slot is a plain `data.frame`']
+          - ['`tech@ceff`', 'a slot, a plain `data.frame`']
+
+  - title: Identity & scope
+    items:
+      - slot: name
+        short: set name, used everywhere in the model
+      - slot: desc
+        short: description for reports
+      - slot: region
+        short: regions where it exists or can be built; empty = all
+      - slot: geoframe
+        short: geoscale level its regions are given at
+      - slot: timeframe
+        short: time level it operates at; default = finest of its commodities
+      - slot: fullYear
+        short: timeslice cycle closes over the year (ramping)
 
   - title: Overrides & extras
     items:
@@ -128,21 +145,6 @@ panels:
           activity: activity unit
           currency: currency of costs
 
-  - title: Identity & scope
-    items:
-      - slot: name
-        short: set name, used everywhere in the model
-      - slot: desc
-        short: description for reports
-      - slot: region
-        short: regions where it exists or can be built; empty = all
-      - slot: geoframe
-        short: geoscale level its regions are given at
-      - slot: timeframe
-        short: time level it operates at; default = finest of its commodities
-      - slot: fullYear
-        short: timeslice cycle closes over the year (ramping)
-
   - title: Efficiencies
     items:
       - slot: ceff
@@ -153,27 +155,36 @@ panels:
           use2cact: use → commodity activity
           cact2cout: commodity activity → output
           cinp2ginp: input → group input
-          grp.share: share of the commodity within its group
-          afc: flow bound per unit of `cap·cap2act`
+          grp.share: share within its group
+          afc: flow bound per `cap·cap2act`
       - slot: geff
         short: group input → use
         cols:
           group: group name
           ginp2use: group input → use
 
-  - title: Drawing
+  - title: Costs
     items:
-      - fn: draw
-        sig: 'tech, vintage = NULL, cluster = NULL, cluster_style = "rail", ghost = ghost_options()'
-        note: 'Schematic of any process: technology, storage, supply, demand, trade, import, export.'
-      - bullets:
-          - '`vintage`: one to draw in full (default the newest); others fade behind as ghosts. `"all"` lays every vintage side by side.'
-          - '`cluster`: one to draw (default the first declared); the cluster axis shows as a `"rail"`, a `"deck"`, or `"none"`.'
-      - fn: ghost_options
-        names_only: true
-        note: 'Opacity and geometry of the ghost stack.'
-      - fn: object_image
-        note: 'Resolve `misc$image` / `misc$icon` and check it exists.'
+      - slot: invcost
+        short: investment and its annuity
+        cols:
+          invcost: overnight cost per unit of capacity
+          wacc: cost of capital, overrides the model's
+          payback: annuity period, replaces `olife`
+          eac: given annual cost, wins over `invcost`
+          retcost: cost of early retirement
+      - slot: fixom
+        short: fixed O&M per unit of capacity per year
+        cols:
+          fixom: cost per capacity per year
+      - slot: varom
+        short: variable O&M
+        cols:
+          varom: per unit of activity
+          comm: commodity for `cvarom`
+          cvarom: per unit of commodity flow
+          acomm: aux commodity for `avarom`
+          avarom: per unit of aux flow
 
   - title: Auxiliary flows
     items:
@@ -239,72 +250,24 @@ panels:
           waf: multiplier on `af.*`
           wafs: multiplier on `afs.*`
 
-  - title: Costs
-    items:
-      - slot: invcost
-        short: investment and its annuity
-        cols:
-          invcost: overnight cost per unit of capacity
-          wacc: cost of capital, overrides the model's
-          payback: annuity period, replaces `olife`
-          eac: annual cost given directly, wins over `invcost`
-          retcost: cost of early retirement
-      - slot: fixom
-        short: fixed O&M per unit of capacity per year
-        cols:
-          fixom: cost per capacity per year
-      - slot: varom
-        short: variable O&M
-        cols:
-          varom: per unit of activity
-          comm: commodity for `cvarom`
-          cvarom: per unit of commodity flow
-          acomm: aux commodity for `avarom`
-          avarom: per unit of aux flow
-
-  - title: Recipes
-    items:
-      - code: |
-          # must-run: 60-90% of capacity, each timeslice
-          ECHP <- update(ECHP, af = list(
-            af.lo = 0.6, af.up = 0.9))
-      - code: |
-          # cost path, interpolated between years
-          ECHP <- update(ECHP, invcost = list(
-            year = c(2025, 2050),
-            invcost = c(1800, 1500)))
-      - code: |
-          # a build floor and a ceiling on the total
-          ECHP <- update(ECHP, capacity = list(
-            year = c(2030, 2050), ncap.lo = c(1, 2),
-            cap.up = c(50, 80)))
-      - code: |
-          # emissions = commodity emis x burnt share;
-          # biomass is not counted
-          ECHP <- update(ECHP, input = list(
-            comm = c("COA", "BIO"),
-            group = c("i", "i"),
-            combustion = c(1, 0)))
-        note: '`update()` replaces a slot whole: restate every row.'
-
   - title: Stock & life
     items:
       - slot: capacity
-        short: existing stock and capacity bounds by year
+        short: stock and capacity bounds by year
         cols:
           stock: pre-existing capacity (its decline = retirement schedule)
           cap: bounds on total capacity
           ncap: bounds on new capacity
           ret: bounds on age-based retirement
       - slot: vintage
-        short: 'investment windows and lifetimes (see the *Vintages & clusters* sheet)'
+        short: 'investment windows and lifetimes (see *Vintages & clusters*)'
         cols:
           vintage: label, usually the build year
           start: first year it can be built
           end: last year it can be built
           olife: operational life, years
       - slot: cluster
-        short: 'parallel sub-processes (see the *Vintages & clusters* sheet)'
+        short: 'parallel sub-processes (see *Vintages & clusters*)'
         cols:
           cluster: cluster label
           desc: description
@@ -313,6 +276,20 @@ panels:
           order: display and ranking order
       - slot: optimizeRetirement
         short: let the model retire capacity early (also set on the model)
+
+  - title: Drawing
+    items:
+      - fn: draw
+        sig: 'tech, vintage = NULL, cluster = NULL, cluster_style = "rail", ghost = ghost_options()'
+        note: 'Schematic of any process: technology, storage, supply, demand, trade, import, export.'
+      - bullets:
+          - '`vintage`: one to draw in full (default the newest); others fade behind as ghosts. `"all"` lays every vintage side by side.'
+          - '`cluster`: one to draw (default the first declared); the cluster axis shows as a `"rail"`, a `"deck"`, or `"none"`.'
+      - fn: ghost_options
+        names_only: true
+        note: 'Opacity and geometry of the ghost stack.'
+      - fn: object_image
+        note: 'Resolve `misc$image` / `misc$icon` and check it exists.'
 
   - title: 'Wind: weather and land'
     items:
@@ -331,6 +308,7 @@ panels:
           draw(EWIN)
         w: 4.6
         h: 3.2
+        height: 38mm
         show_code: true
         note: 'Output ≤ capacity × `WIND_CF` in each timeslice and ≤ 35% over the year; 120 km² of `LAND` per GW, every year.'
         alt: Wind plant with a weather factor and land use
@@ -361,24 +339,10 @@ panels:
           draw(TCAR)
         w: 4.6
         h: 3.2
+        height: 38mm
         show_code: true
         note: 'Capacity in vehicles, activity in vehicle-km; `ELC` counts 2.8× per unit, at most 60% of the fuel mix.'
         alt: Plug-in hybrid car with materials and scrap
-
-  - title: In the solution
-    items:
-      - vars: '^vTech'
-        drop: 'RetiredNewCap|StockPhaseOut|Tot$'
-        desc:
-          vTechVarom: Variable O&M costs
-          vTechStockCap: Surviving pre-existing capacity
-          vTechOut: Output of a main commodity
-          vTechPhaseOut: Capacity reaching the end of its life
-      - code: |
-          getData(scen, name = "vTechOut",
-                  tech = "ECHP", merge = TRUE)
-        eval: false
-        note: '`r` `y` `t` `c` = region, year, timeslice, commodity.'
 
   - title: 'Blast furnace: fixed by-product'
     items:
@@ -408,6 +372,7 @@ panels:
           draw(IBF)
         w: 4.6
         h: 3.2
+        height: 38mm
         show_code: true
         note: 'Ungrouped `HMT` and `BFG` share one activity: 1.3 `BFG` per `HMT`. Ore and the reductant group `r` each fix `use`.'
         alt: Blast furnace with ore, reductants, hot metal and blast-furnace gas
@@ -429,5 +394,55 @@ panels:
         note: 'Levelized cost of a technology, a-priori or from a solved scenario.'
       - fn: process_operability
         note: 'Can it run at all, given its bounds?'
+
+  - title: Recipes
+    items:
+      - code: |
+          # must-run: 60-90% of capacity, each timeslice
+          ECHP <- update(ECHP, af = list(
+            af.lo = 0.6, af.up = 0.9))
+      - code: |
+          # cost path, interpolated between years
+          ECHP <- update(ECHP, invcost = list(
+            year = c(2025, 2050),
+            invcost = c(1800, 1500)))
+      - code: |
+          # a build floor and a ceiling on the total
+          ECHP <- update(ECHP, capacity = list(
+            year = c(2030, 2050), ncap.lo = c(1, 2),
+            cap.up = c(50, 80)))
+      - code: |
+          # emissions = commodity emis x burnt share;
+          # biomass is not counted
+          ECHP <- update(ECHP, input = list(
+            comm = c("COA", "BIO"),
+            group = c("i", "i"),
+            combustion = c(1, 0)))
+        note: '`update()` replaces a slot whole: restate every row.'
+
+  - title: In the solution
+    items:
+      - vars: '^vTech'
+        drop: 'RetiredNewCap|StockPhaseOut|Tot$'
+        desc:
+          vTechVarom: Variable O&M costs
+          vTechStockCap: Surviving pre-existing capacity
+          vTechOut: Output of a main commodity
+          vTechPhaseOut: Capacity reaching the end of its life
+      - code: |
+          getData(scen, name = "vTechOut",
+                  tech = "ECHP", merge = TRUE)
+        eval: false
+        note: '`r` `y` `t` `c` = region, year, timeslice, commodity.'
+
+  - title: Pitfalls
+    items:
+      - bullets:
+          - '`cap2act` defaults to 1: with capacity in GW and activity in PJ it is 31.536; left at 1, a GW delivers 1 PJ a year.'
+          - '`olife` defaults to 1 year: new capacity without it serves its build year only.'
+          - '`af.*` binds in every timeslice; an annual capacity factor goes in `afs` with `timeslice = "ANNUAL"`. `afs.up` is unbounded by default.'
+          - '`waf.*` multiplies `af.*`, it does not replace it: the bound is `af.up × waf.up × weather`.'
+          - '`combustion` defaults to 1: every input counts as burnt for emissions unless set to 0.'
+          - '`update()` replaces a slot whole: an `af.lo` not restated is dropped without a message.'
 
 see_also: [bricks, variants, levcost]

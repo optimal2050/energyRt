@@ -299,4 +299,14 @@ panels:
         h: 3.4
         height: 40mm
 
+  - title: Pitfalls
+    items:
+      - bullets:
+          - 'Routes are directed: `R1 → R2` does not open `R2 → R1`. List both, or use `newACLine()` / `newDCLink()`.'
+          - 'One capacity serves every route of an object: their flows add up against it.'
+          - '`ava.*` are absolute amounts per timeslice, `af.*` shares of capacity.'
+          - '`invcost` is given per endpoint region.'
+          - 'Import and export have no capacity: only `imp.*` / `exp.*` and the price limit them.'
+          - '`markup` moves money between regions, cost-neutral; `varom` is a cost.'
+
 see_also: [bricks, space, geoscales]

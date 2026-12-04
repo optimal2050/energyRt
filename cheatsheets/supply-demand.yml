@@ -11,7 +11,7 @@ names_only: true
 bands:
   - widths: [1.3fr, 1.4fr, 1.3fr]
     panels:
-      - title: Build them
+      - title: Build
         items:
           - code: |
               SUP_COA <- newSupply("SUP_COA", desc = "Domestic coal",
@@ -32,21 +32,21 @@ bands:
                 demand = data.frame(
                   year = c(2025, 2050),       # interpolated
                   demand = c(100, 180)))      # per timeslice
-      - title: 'Drawn'
+      - title: Anatomy
         items:
           - gallery:
               - figure: draw(SUP_COA)
-                caption: '**supply**: availability, cost, reserve'
+                caption: '`draw(SUP_COA)` **supply**: availability, cost, reserve'
               - figure: draw(SUP_GAS, cluster = "S4")
                 caption: '**price step** 4 of 4'
               - figure: draw(DEM_ELC)
-                caption: '**demand**: what must be delivered'
+                caption: '`draw(DEM_ELC)` **demand**: what must be delivered'
             ncol: 3
             w: 4.2
             h: 3.4
             height: 46mm
           - text: 'A supply is open on the left (nothing flows in), a demand on the right. Each price step of a curve is a cluster with its own `ava` and `cost`.'
-      - title: How they enter the model
+      - title: Identities
         items:
           - table:
               - ['`sup ≤ ava.up × Π(wava.up·weather)` -- per timeslice, an absolute amount, not a share of capacity']
@@ -224,5 +224,14 @@ panels:
       - fn: levcost
         args: [object, comm, name, '...']
         note: 'With `autocomplete = TRUE`, a supply missing for an input is filled in for a levelized cost.'
+
+  - title: Pitfalls
+    items:
+      - bullets:
+          - '`ava.*` and `demand` are amounts per timeslice, not per year: on an hourly commodity an annual figure in `ava.up` never binds.'
+          - 'Defaults are `ava.up = ∞` and `cost = 0`: a supply with an empty `supply` slot is free and unlimited.'
+          - 'A row without `region` applies to every region: each one gets the full `ava.up` or `demand`, not a share of it.'
+          - '`res.up` caps the whole horizon, per region: every year of a period counts, not only the milestone year.'
+          - 'Shares in `dem.share.fx` that do not sum to 1 are not checked by `newDemand()`.'
 
 see_also: [bricks, trade, time]

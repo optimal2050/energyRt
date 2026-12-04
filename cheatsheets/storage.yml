@@ -12,7 +12,7 @@ names_only: true
 bands:
   - widths: [1.2fr, 1.45fr, 1.35fr]
     panels:
-      - title: Build two
+      - title: Build
         items:
           - code: |
               STG_BTR <- newStorage("STG_BTR", desc = "Battery, 6 h",
@@ -36,14 +36,16 @@ bands:
                 cycle = "ANNUAL",           # seasonal
                 vintage = data.frame(olife = 25))
             note: '`commodity =` fills `input`, `storage` and `output`; naming a role overrides it for that role.'
-      - title: 'Anatomy: `draw(STG_H2)`'
+      - title: Anatomy
         items:
           - figure: draw(STG_H2)
             w: 5.6
             h: 3.6
+            height: 60mm
+            caption: '`draw(STG_H2)`'
             alt: The hydrogen store drawn with its electrolyser, cavern and fuel cell
           - text: 'Three parts, each with its own capacity and cost: **charger** (`input`, `inp.*`), **reservoir** (`storage`, `stg.*`), **discharger** (`output`, `out.*`). A part with nothing declared is not built. When the three commodities differ, `inp.eff`/`out.eff` are conversion factors (ELC → H2 → ELC).'
-      - title: The identities
+      - title: Identities
         items:
           - table:
               - ['`level(t) = stg.eff^share(t)·level(t−1)` `+ inp·inp.eff − out/out.eff + start` -- the level carries across timeslices']
@@ -66,6 +68,26 @@ panels:
           - ['`v c r y t`', 'key columns: vintage, cluster, region, year, timeslice']
           - ['`x.lo/up/fx`', 'lower, upper, fixed bound; `x[.lo/up/fx]` = value or bounds']
           - ['default', 'used where a row is missing; `–` = not set, `∞` = unbounded']
+
+  - title: Identity & scope
+    items:
+      - slot: name
+        short: set name
+      - slot: desc
+        short: description for reports
+      - slot: region
+        short: regions where it may be built; empty = all
+      - slot: geoframe
+        short: geoscale level its regions are given at
+
+  - title: Overrides & extras
+    items:
+      - slot: defVal
+        short: 'per-object default, e.g. `defVal$out.eff <- 0.9`'
+      - slot: interpolation
+        short: per-object interpolation rule
+      - slot: misc
+        short: free list for user data
 
   - title: Parts and commodities
     items:
@@ -177,6 +199,50 @@ panels:
           out.varom: per unit discharged
           stg.varom: per unit of level held
 
+  - title: Auxiliary flows
+    items:
+      - slot: aux
+        short: auxiliary commodities
+        cols:
+          acomm: auxiliary commodity
+          unit: its unit
+      - slot: aeff
+        short: 'aux flow = coefficient × driver'
+        cols:
+          acomm: auxiliary commodity
+          stg2ainp: level → aux input
+          stg2aout: level → aux output
+          cinp2ainp: charged → aux input
+          cinp2aout: charged → aux output
+          cout2ainp: discharged → aux input
+          cout2aout: discharged → aux output
+          inp.cap2ainp: charger → aux input
+          inp.cap2aout: charger → aux output
+          inp.ncap2ainp: charger → aux input
+          inp.ncap2aout: charger → aux output
+          stg.cap2ainp: reservoir → aux input
+          stg.cap2aout: reservoir → aux output
+          stg.ncap2ainp: reservoir → aux input
+          stg.ncap2aout: reservoir → aux output
+          out.cap2ainp: discharger → aux input
+          out.cap2aout: discharger → aux output
+          out.ncap2ainp: discharger → aux input
+          out.ncap2aout: discharger → aux output
+          pho2ainp: end of life → aux input
+          pho2aout: end of life → aux output
+          ret2ainp: retired → aux input
+          ret2aout: retired → aux output
+          ncap2stg: first fill → level
+        col_groups:
+          - title: per unit of flow or level
+            cols: [stg2ainp, stg2aout, cinp2ainp, cinp2aout, cout2ainp, cout2aout]
+          - title: per unit of capacity, by part
+            cols: [inp.cap2ainp, inp.cap2aout, stg.cap2ainp, stg.cap2aout, out.cap2ainp, out.cap2aout]
+          - title: per unit of new capacity, once
+            cols: [inp.ncap2ainp, inp.ncap2aout, stg.ncap2ainp, stg.ncap2aout, out.ncap2ainp, out.ncap2aout, ncap2stg]
+          - title: end of life / early retirement
+            cols: [pho2ainp, pho2aout, ret2ainp, ret2aout]
+
   - title: Stock & life
     items:
       - slot: capacity
@@ -212,101 +278,6 @@ panels:
       - slot: optimizeRetirement
         short: let the model retire capacity early
 
-  - title: Auxiliary flows
-    items:
-      - slot: aux
-        short: auxiliary commodities
-        cols:
-          acomm: auxiliary commodity
-          unit: its unit
-      - slot: aeff
-        short: 'aux flow = coefficient × driver'
-        cols:
-          acomm: auxiliary commodity
-          stg2ainp: per unit of level → aux input
-          stg2aout: per unit of level → aux output
-          cinp2ainp: per unit charged → aux input
-          cinp2aout: per unit charged → aux output
-          cout2ainp: per unit discharged → aux input
-          cout2aout: per unit discharged → aux output
-          inp.cap2ainp: per charger capacity → aux input
-          inp.cap2aout: per charger capacity → aux output
-          inp.ncap2ainp: per new charger, once → aux input
-          inp.ncap2aout: per new charger, once → aux output
-          stg.cap2ainp: per reservoir capacity → aux input
-          stg.cap2aout: per reservoir capacity → aux output
-          stg.ncap2ainp: per new reservoir, once → aux input
-          stg.ncap2aout: per new reservoir, once → aux output
-          out.cap2ainp: per discharger capacity → aux input
-          out.cap2aout: per discharger capacity → aux output
-          out.ncap2ainp: per new discharger, once → aux input
-          out.ncap2aout: per new discharger, once → aux output
-          pho2ainp: at end of life → aux input
-          pho2aout: at end of life → aux output
-          ret2ainp: retired early → aux input
-          ret2aout: retired early → aux output
-          ncap2stg: first fill of new reservoir → level
-        col_groups:
-          - title: per flow or level
-            cols: [stg2ainp, stg2aout, cinp2ainp, cinp2aout, cout2ainp, cout2aout]
-          - title: per capacity, by part
-            cols: [inp.cap2ainp, inp.cap2aout, stg.cap2ainp, stg.cap2aout, out.cap2ainp, out.cap2aout]
-          - title: per new capacity, once
-            cols: [inp.ncap2ainp, inp.ncap2aout, stg.ncap2ainp, stg.ncap2aout, out.ncap2ainp, out.ncap2aout, ncap2stg]
-          - title: end of life / early retirement
-            cols: [pho2ainp, pho2aout, ret2ainp, ret2aout]
-
-  - title: Identity, scope, extras
-    items:
-      - slot: name
-        short: set name
-      - slot: desc
-        short: description for reports
-      - slot: region
-        short: regions where it may be built; empty = all
-      - slot: geoframe
-        short: geoscale level its regions are given at
-      - slot: defVal
-        short: 'per-object default, e.g. `defVal$out.eff <- 0.9`'
-      - slot: interpolation
-        short: per-object interpolation rule
-      - slot: misc
-        short: free list for user data
-
-  - title: Recipes
-    items:
-      - code: |
-          # a daily battery: the level closes
-          # every day, nothing crosses midnight
-          STG_BTR <- update(STG_BTR, cycle = "YDAY")
-      - code: |
-          # a store that is never emptied below 20%
-          STG_H2 <- update(STG_H2, af = data.frame(
-            stg.af.lo = 0.2))
-      - code: |
-          # keep 30% in reserve, at a price
-          STG_H2 <- update(STG_H2, target = data.frame(
-            stg.af.target = 0.3,
-            stg.af.cost = 50))
-      - code: |
-          # a 4-8 hour range left to the model
-          STG_BTR <- update(STG_BTR, duration = data.frame(
-            duration.lo = 4, duration.up = 8))
-
-  - title: Results and tools
-    items:
-      - vars: '^vStorage(Level|Inp|Out|OutCap|InpCap|StgCap|OutNewCap|StgNewCap)$'
-      - fn: storage_duration
-        args: [object, width]
-        note: 'How long energy stays stored, in bands of duration, from a solved scenario.'
-      - fn: levcost
-        args: [object, comm, name, '...']
-        note: 'Levelized cost of storage (LCOS) per vintage and cluster.'
-      - code: |
-          getData(scen, name = "vStorageLevel",
-                  stg = "STG_H2", merge = TRUE)
-        eval: false
-
   - title: 'More stores, drawn'
     items:
       - code: |
@@ -327,5 +298,50 @@ panels:
         w: 5.6
         h: 3.4
         height: 42mm
+
+  - title: Recipes
+    items:
+      - code: |
+          # a daily battery: the level closes
+          # every day, nothing crosses midnight
+          STG_BTR <- update(STG_BTR, cycle = "YDAY")
+      - code: |
+          # a store that is never emptied below 20%
+          STG_H2 <- update(STG_H2, af = data.frame(
+            stg.af.lo = 0.2))
+      - code: |
+          # keep 30% in reserve, at a price
+          STG_H2 <- update(STG_H2, target = data.frame(
+            stg.af.target = 0.3,
+            stg.af.cost = 50))
+      - code: |
+          # a 4-8 hour range left to the model
+          STG_BTR <- update(STG_BTR,
+            duration = data.frame(
+              duration.lo = 4, duration.up = 8))
+
+  - title: In the solution
+    items:
+      - vars: '^vStorage(Level|Inp|Out|OutCap|InpCap|StgCap|OutNewCap|StgNewCap)$'
+      - code: |
+          getData(scen, name = "vStorageLevel",
+                  stg = "STG_H2", merge = TRUE)
+        eval: false
+      - fn: storage_duration
+        args: [object, width]
+        note: 'How long energy stays stored, in bands of duration, from a solved scenario.'
+      - fn: levcost
+        args: [object, comm, name, '...']
+        note: 'Levelized cost of storage (LCOS) per vintage and cluster.'
+
+  - title: Pitfalls
+    items:
+      - bullets:
+          - '`duration` is in commodity units per unit of capacity, not hours: with PJ and GW, an h-hour store is `h × 0.0036`.'
+          - '`cap2act` (on `input`, `output`) defaults to 8760, so capacity reads as commodity per hour; with GW and PJ it is 31.536.'
+          - '`stg.eff` is the share of the level kept per **year**, not per timeslice or per cycle.'
+          - 'A charger or discharger exists only with non-zero `inp.*` / `out.*` data: `out.invcost = 0` creates no discharger, and `duration` then has nothing to link.'
+          - '`startLevel` is added once per cycle, at its first timeslice; with `cycle = "YDAY"` that is every day.'
+          - '`update()` replaces a slot whole: columns not restated return to their defaults.'
 
 see_also: [bricks, technology, time]
