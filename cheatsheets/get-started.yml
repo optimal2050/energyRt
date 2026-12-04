@@ -177,7 +177,7 @@ panels:
           - ['**Run**', '*Workflow & scenarios* · *Backends & solvers* · *Diagnostics*']
           - ['**Read**', '*Reading results* · *Visualization* · *Reports*']
           - ['**Under the hood**', '*Variables* · *Parameters*']
-      - text: 'A full demo country: `build_topia()`, read by the *Results* and *Visualization* sheets. Larger models are solved by **multimod** (`solver_options$mm_highs`).'
+      - text: 'A full demo country: `build_topia()`, on the sheet *TOPIA, the example model*; the *Results* and *Visualization* sheets read it. Larger models are solved by **multimod** (`solver_options$mm_highs`).'
 
   - title: Pitfalls
     items:
@@ -187,4 +187,4 @@ panels:
           - 'Limits and demands (`ava.up`, `demand`) are per timeslice of the commodity''s `timeframe`, not per year.'
           - 'A demand nothing can meet makes the model infeasible -- see *Diagnostics*.'
 
-see_also: [bricks, workflow, time, space, results]
+see_also: [topia, bricks, workflow, time, space, results]

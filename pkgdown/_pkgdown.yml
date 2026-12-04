@@ -51,6 +51,8 @@ navbar:
       - text: Start
       - text: Get started
         href: articles/cheatsheet-get-started.html
+      - text: TOPIA, the example model
+        href: articles/cheatsheet-topia.html
       - text: Model bricks
         href: articles/cheatsheet-bricks.html
       - text: "---"

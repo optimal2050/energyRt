@@ -221,4 +221,4 @@ panels:
       - text: '`EWIN`, `STG_ELC`, `WWIN`, `SUP_BIO` and `ECOA` are TOPIA objects: `getObject(kit$repo, name = "EWIN", drop = TRUE)`.'
 
 
-see_also: [results, reports, levcost]
+see_also: [results, reports, levcost, topia]
