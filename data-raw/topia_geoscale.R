@@ -1,7 +1,7 @@
 # topia$geoscales + per-layout region codes ##################################
 #
 # TOPIA's hierarchy is `nation TOPIA -> zone {Z1..Z5} -> province`, with
-# twelve regions coded `R01`-`R12`, three to a zone.
+# twelve regions coded `R01`-`R12`, one to four to a zone.
 #
 # THE POINT OF THE CODES. Every zone is a compact group of touching
 # neighbours on every layout, never a slice of the map. The four layouts are

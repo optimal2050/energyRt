@@ -228,7 +228,7 @@ platform-specific steps.
   capacity-to-activity conversion.
 - [TOPIA I](https://energyrt.org/articles/topia-build.html),
   [II](https://energyrt.org/articles/topia-use.html) and
-  [III](https://energyrt.org/articles/region-aggregation.html) — building a
+  [III](https://energyrt.org/articles/resolution.html) — building a
   complete teaching model, running scenarios on it, and aggregating its
   regions.
 - [Workflow](https://energyrt.org/articles/workflow.html),

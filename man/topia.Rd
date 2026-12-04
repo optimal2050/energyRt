@@ -5,7 +5,7 @@
 \alias{topia}
 \title{The TOPIA reference dataset}
 \format{
-A named list of five elements:
+A named list of seven elements:
 \describe{
 \item{geoscales}{named list of four \link[geoscales:GeoScale]{geoscales::GeoScale} objects
 (\code{squares}, \code{honeycomb}, \code{island}, \code{continent}). Each carries the same
@@ -25,6 +25,8 @@ spatial dimension, so a geoframe of that name would make
 \code{geoscales::geoscale_labels(gs)} together with the zone names
 (\code{Caldera}, \code{Capital}, \code{Highlands}, \code{Lowlands}, \code{Coastlands}); the
 nation has none. A map draws them with \code{labels = TRUE}.}
+\item{links}{a 12 x 12 logical matrix over the provinces: \code{TRUE} where
+two provinces are joined by an electricity line.}
 \item{weather}{solar / wind / hydro capacity factors for the two
 calendars TOPIA runs on: a list with one table per calendar,
 \code{topia$weather$d365_h24} and \code{topia$weather$d365_h24_1dps}. Columns
@@ -73,10 +75,10 @@ the \code{topia-use} vignette).
 \describe{
 \item{info}{a description string.}
 \item{calendars}{the two calendars TOPIA runs on: \code{d365_h24} (365 days x
-24 hours, 9,126 timeslices), the hourly year of the measured graded
-weather, and \code{d365_h24_1dps} (101), its sample of one day per season,
+24 hours, 8,760 timeslices), the hourly year of the measured graded
+weather, and \code{d365_h24_1dps} (96), its sample of one day per season,
 which records \code{d365_h24} as its source. Both hold real hours at the
-timeframe \code{HOUR}. Another sample, \code{d365_h24_1dpm} (301), lives in
+timeframe \code{HOUR}. Another sample, \code{d365_h24_1dpm} (288), lives in
 \link{calendars}; samples keep \code{d365_h24}'s timeslice names, so the measured
 grades survive being filtered onto them. The symmetric unit calendars
 (\code{unit_s4}, 4 equal seasons; \code{unit_s4h4}, 4x4) ship beside the unit

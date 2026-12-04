@@ -21,7 +21,7 @@ unknown code is an error that lists what is known.}
 
 \item{calendar}{target resolution: \code{"d365_h24_1dps"} (one day per season
 of the hourly year, 96 hourly timeslices, the default) or \code{"d365_h24"}
-(365 days x 24 hours, 9,126). These are the only two the shipped
+(365 days x 24 hours, 8,760). These are the only two the shipped
 profiles are built for.}
 
 \item{dataset}{\code{"sample"}, the one shipped set; \code{NULL} (the default) is

@@ -50,7 +50,7 @@ set_default_solver(solver_options$mm_cuopt_wsl)
 
 # The smallest TOPIA
 
-`build_topia()` cuts instances out of the shipped model and authors nothing. `preset = "tiny"` asks for one province, three technologies and a calendar of one day per season -- the one case GLPK suits, hence the explicit solver.
+`build_topia()` cuts instances out of the shipped model and authors nothing. `preset = "tiny"` asks for one province, two technologies and a calendar of one day per season -- the one case GLPK suits, hence the explicit solver.
 
 ```{r tiny}
 mod_tiny <- build_topia(preset = "tiny", as = "model")

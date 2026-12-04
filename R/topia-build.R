@@ -1237,7 +1237,7 @@
 #' TOPIA instances, cut from the shipped model
 #'
 #' @description
-#' The dataset ships ONE model: twelve provinces, hourly, 51 objects. This cuts
+#' The dataset ships ONE model: twelve provinces, hourly, 54 objects. This cuts
 #' smaller cases from it -- one province, one zone, a sample across zones --
 #' in a single call, resolving as it goes the things that are tedious and
 #' error-prone to do by hand.

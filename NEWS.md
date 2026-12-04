@@ -319,7 +319,7 @@ continue. Upgrading from 0.50 is not a drop-in: see *Breaking changes*.
   with the full model:
 
   ```r
-  build_topia(preset = "tiny")                 # 1 region, 101 timeslices
+  build_topia(preset = "tiny")                 # 1 region, 96 timeslices
   build_topia(calendar = "d365_h24_1dpm")      # one day a month
   ```
 
@@ -330,9 +330,8 @@ continue. Upgrading from 0.50 is not a drop-in: see *Breaking changes*.
 
   It authors nothing: every object it returns was declared in *TOPIA I*, which
   generates the shipped data files. With every argument at its default it
-  returns `topia$modules$electricity` unchanged. `clusters`, `demand`,
-  `weather` and `level` are not built yet and are refused rather than
-  ignored.
+  returns `topia$modules$electricity` unchanged. A `level` other than
+  `"province"` is refused rather than ignored.
 
 * **A milestone year can be solved on a sample of the model calendar.** Hourly
   where the investment decisions land, cheaper in the years that only carry

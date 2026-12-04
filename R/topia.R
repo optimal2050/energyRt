@@ -12,7 +12,7 @@
 #' with [topia_profiles()]. For synthetic shapes on any calendar (rather than
 #' TOPIA's saved curves) use [topia_profile()].
 #'
-#' @format A named list of five elements:
+#' @format A named list of seven elements:
 #' \describe{
 #'   \item{geoscales}{named list of four [geoscales::GeoScale] objects
 #'     (`squares`, `honeycomb`, `island`, `continent`). Each carries the same
@@ -32,6 +32,8 @@
 #'     `geoscales::geoscale_labels(gs)` together with the zone names
 #'     (`Caldera`, `Capital`, `Highlands`, `Lowlands`, `Coastlands`); the
 #'     nation has none. A map draws them with `labels = TRUE`.}
+#'   \item{links}{a 12 x 12 logical matrix over the provinces: `TRUE` where
+#'     two provinces are joined by an electricity line.}
 #'   \item{weather}{solar / wind / hydro capacity factors for the two
 #'     calendars TOPIA runs on: a list with one table per calendar,
 #'     `topia$weather$d365_h24` and `topia$weather$d365_h24_1dps`. Columns
@@ -64,10 +66,10 @@
 #' \describe{
 #'   \item{info}{a description string.}
 #'   \item{calendars}{the two calendars TOPIA runs on: `d365_h24` (365 days x
-#'     24 hours, 9,126 timeslices), the hourly year of the measured graded
-#'     weather, and `d365_h24_1dps` (101), its sample of one day per season,
+#'     24 hours, 8,760 timeslices), the hourly year of the measured graded
+#'     weather, and `d365_h24_1dps` (96), its sample of one day per season,
 #'     which records `d365_h24` as its source. Both hold real hours at the
-#'     timeframe `HOUR`. Another sample, `d365_h24_1dpm` (301), lives in
+#'     timeframe `HOUR`. Another sample, `d365_h24_1dpm` (288), lives in
 #'     [calendars]; samples keep `d365_h24`'s timeslice names, so the measured
 #'     grades survive being filtered onto them. The symmetric unit calendars
 #'     (`unit_s4`, 4 equal seasons; `unit_s4h4`, 4x4) ship beside the unit
@@ -164,7 +166,7 @@
 # only those:
 #   "d365_h24_1dps" -- one day per season of the hourly year (96 hourly
 #                      timeslices, the DEFAULT), "d015_h00";
-#   "d365_h24"      -- 365 days x 24 hours (9,126), "d001_h00".
+#   "d365_h24"      -- 365 days x 24 hours (8,760), "d001_h00".
 # Both are served by the measured `sample` set, which carries the resource
 # grades; the sampled table is the hourly one on the sample's timeslices.
 # The aggregation helpers below also know "s4_h24", "m12_h24" and
@@ -371,7 +373,7 @@
 #'   unknown code is an error that lists what is known.
 #' @param calendar target resolution: `"d365_h24_1dps"` (one day per season
 #'   of the hourly year, 96 hourly timeslices, the default) or `"d365_h24"`
-#'   (365 days x 24 hours, 9,126). These are the only two the shipped
+#'   (365 days x 24 hours, 8,760). These are the only two the shipped
 #'   profiles are built for.
 #' @param dataset `"sample"`, the one shipped set; `NULL` (the default) is
 #'   the same.
