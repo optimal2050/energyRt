@@ -140,7 +140,7 @@ mod <- newModel("TOPIA", data = um$repo,
                 horizon = topia$modules$horizons$BY2025_50_by10,
                 discount = 0.05)
 mod <- setGeoscale(mod, um$geoscale)
-scen <- solve_scenario(interpolate_model(mod, "BASE"),
+scen <- solve_scenario(interpolate_model(mod, "REF"),
                        solver = solver_options$glpk)
 
 # the unit model: hand-checkable integer objective (8)

@@ -37,7 +37,7 @@ mod  <- newModel("TOPIA", data = topia_elc$repo,
                  horizon = topia$modules$horizons$BY2025_50_by10,
                  discount = 0.05)
 mod <- setGeoscale(mod, topia_elc$geoscale)
-scen <- solve_model(mod, name = "BASE", solver = solver_options$glpk)
+scen <- solve_model(mod, name = "REF", solver = solver_options$glpk)
 
 # the capacity the solved run decided, per process, region and year
 tg <- solution_targets(scen)

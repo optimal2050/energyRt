@@ -78,7 +78,7 @@ object that carries its own state.
 
 ```r
 # no
-scen <- solve_scenario(interpolate_model(mod, name = "BASE"),
+scen <- solve_scenario(interpolate_model(mod, name = "REF"),
                        solver = solver_options$glpk)
 ```
 
@@ -88,19 +88,19 @@ energyRt gives you two shapes instead, and both are first-class API.
 anywhere the intermediate scenario is not the point:
 
 ```r
-scen <- solve_model(mod, name = "BASE", solver = solver_options$glpk)
-scen <- solve(mod, name = "BASE", solver = solver_options$glpk)   # identical
+scen <- solve_model(mod, name = "REF", solver = solver_options$glpk)
+scen <- solve(mod, name = "REF", solver = solver_options$glpk)   # identical
 ```
 
 **Step by step** — each verb takes a scenario and returns one, so a stage can
 be inspected or re-run with different arguments:
 
 ```r
-scen <- interpolate(mod, name = "BASE")   # or interpolate_model()
+scen <- interpolate(mod, name = "REF")   # or interpolate_model()
 scen <- solve(scen)                       # or solve_scenario()
 
 # same thing as a pipeline
-scen <- mod |> interpolate(name = "BASE") |> solve()
+scen <- mod |> interpolate(name = "REF") |> solve()
 ```
 
 **`solve()` does the whole solver stage**: it writes the script, runs the

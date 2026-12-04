@@ -228,7 +228,7 @@
 #' @export
 #' @examples
 #' reg <- newRegistry()
-#' reg <- add_to_registry(reg, "scenario", "BASE", path = "scenarios/BASE")
+#' reg <- add_to_registry(reg, "scenario", "REF", path = "scenarios/REF")
 #' find_in_registry(reg, type = "scenario")
 newRegistry <- function() .registry_empty()
 
@@ -320,8 +320,8 @@ add_to_registry <- function(reg, type, name, path,
 }
 
 #' @details
-#' `add()` dispatches on a loaded registry, so `add(reg, "scenario", "BASE",
-#' path = "scenarios/BASE")` is `add_to_registry()` under the generic shared
+#' `add()` dispatches on a loaded registry, so `add(reg, "scenario", "REF",
+#' path = "scenarios/REF")` is `add_to_registry()` under the generic shared
 #' with models and repositories.
 #'
 #' @rdname registry

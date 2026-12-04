@@ -982,7 +982,7 @@ NULL
 #' \dontrun{
 #' check_feasibility(mod)
 #' # or, before a solve that would otherwise fail without saying why:
-#' interpolate_model(mod, name = "BASE", check = TRUE)
+#' interpolate_model(mod, name = "REF", check = TRUE)
 #' }
 #' @family check
 #' @export

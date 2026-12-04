@@ -247,6 +247,9 @@
     saved = prev$saved %||% .registry_now(),
     updated = .registry_now()
   )
+  # the limits left out of the written model (`exclude = `)
+  ex <- as.character(scen@misc$excluded %||% character())
+  if (length(ex)) rec$excluded <- as.list(ex)
   yaml::write_yaml(rec, ry)
   invisible(ry)
 }
@@ -315,7 +318,7 @@
 }
 
 # Finalize the run record after the solve (or on failure/interrupt).
-.run_record_finish <- function(scen, arg, status) {
+.run_record_finish <- function(scen, arg, status, reason = NULL) {
   run_dir <- arg$run.dir
   if (is_empty(run_dir)) return(invisible(NULL))
   ry <- fp(run_dir, "run.yml")
@@ -324,6 +327,9 @@
   } else {
     list()
   }
+  # why a run failed, in the solver's own words; a run that ends otherwise
+  # carries none, so an earlier failure's reason does not outlive it
+  rec$reason <- .run_reason(reason)
   rec$finished <- .registry_now()
   started <- tryCatch(
     as.POSIXct(rec$started, format = "%Y-%m-%dT%H:%M:%S", tz = "UTC"),
@@ -358,6 +364,31 @@
   invisible(ry)
 }
 
+# The reason a run failed, as one line short enough for a record: the first
+# line of the error, without a path to a log. NULL when there is none.
+#' @noRd
+.run_reason <- function(x) {
+  if (inherits(x, "condition")) x <- conditionMessage(x)
+  if (is.null(x) || !length(x)) return(NULL)
+  x <- strsplit(as.character(x)[1], "\n", fixed = TRUE)[[1]]
+  x <- trimws(x[nzchar(trimws(x))])
+  if (!length(x)) return(NULL)
+  x <- sub("[.]? *Log: .*$", "", x[1])
+  if (nchar(x) > 200L) x <- paste0(substr(x, 1L, 197L), "...")
+  x
+}
+
+# What a solver error means for the scenario, added to the error a failed
+# solve stops with. Empty when the error says nothing about the model.
+#' @noRd
+.solve_error_hint <- function(msg) {
+  if (!grepl("stopped by the watchdog: objective beyond", msg, fixed = TRUE)) {
+    return("")
+  }
+  paste0("\nThe problem is probably infeasible or unbounded. ",
+         "check_feasibility() looks for contradictory bounds in the scenario.")
+}
+
 # Claim a run record for the process that is about to solve it. The launcher
 # recorded its OWN pid, which says nothing about a detached solver, so the
 # child stamps its own and marks the pid as the solver's: `.get_pid_state()`
@@ -390,7 +421,8 @@
 # The memory figures are the CHILD's, which is the footprint the solve actually
 # had -- the reason for solving in a process of its own.
 #' @noRd
-.run_record_close <- function(dir, status, objective = NA_real_) {
+.run_record_close <- function(dir, status, objective = NA_real_,
+                              reason = NULL) {
   ry <- fp(dir, "run.yml")
   # layout 3 keeps the matrix and the record in one directory; an older layout
   # puts the solver files in a subdirectory of the run
@@ -398,6 +430,7 @@
   if (!file.exists(ry)) return(invisible(NULL))
   rec <- tryCatch(yaml::read_yaml(ry), error = function(e) NULL)
   if (is.null(rec)) return(invisible(NULL))
+  rec$reason <- .run_reason(reason)
   rec$finished <- .registry_now()
   started <- tryCatch(
     as.POSIXct(rec$started, format = "%Y-%m-%dT%H:%M:%S", tz = "UTC"),
@@ -1364,7 +1397,7 @@ scenario_solutions <- function(object, peek = TRUE) {
 #' @examples
 #' \dontrun{
 #' open_project("~/projects/mymodel")
-#' scen <- getScenario("BASE")
+#' scen <- getScenario("REF")
 #'
 #' # read a solve that ran elsewhere (a cluster or cloud run) back in
 #' scenario_runs(scen)
@@ -1705,7 +1738,7 @@ promote_solution <- function(object, run = NULL, save = TRUE, verbose = isVerbos
 #' \dontrun{
 #' # migrate a scenario folder written by an older energyRt to the current
 #' # runs/<variant>/<solve>/ layout
-#' upgrade_scenario_layout("scenarios/BASE-TOPIA-s4_h24-BY2025_50_by10")
+#' upgrade_scenario_layout("scenarios/REF-TOPIA-s4_h24-BY2025_50_by10")
 #' }
 upgrade_scenario_layout <- function(path, verbose = isVerbose()) {
   path <- gsub("[\\/]+", "/", path)
@@ -2344,7 +2377,7 @@ upgrade_scenario_layout <- function(path, verbose = isVerbose()) {
 #'                 repo = repo)
 #' save_model(mod)
 #' seal_model("MOD_A")
-#' scen <- interpolate_model(mod, name = "BASE")
+#' scen <- interpolate_model(mod, name = "REF")
 #' scen <- save_scenario(scen)          # references MOD_A
 #'
 #' # the same model, stored under another name
@@ -2352,8 +2385,8 @@ upgrade_scenario_layout <- function(path, verbose = isVerbose()) {
 #' save_model(mod)
 #' seal_model("MOD_B")
 #'
-#' relink_scenario("BASE", "MOD_B", dry_run = TRUE)   # what would change
-#' relink_scenario("BASE", "MOD_B")
+#' relink_scenario("REF", "MOD_B", dry_run = TRUE)   # what would change
+#' relink_scenario("REF", "MOD_B")
 #' list_dependents("MOD_B", type = "model")
 #' }
 relink_scenario <- function(scenario, model, strict = FALSE, dry_run = FALSE,

@@ -192,9 +192,9 @@ HELLO <- newModel(
   horizon = HELLO_HORIZON
 )
 
-BASE <- solve_model(
+REF <- solve_model(
   object = HELLO,
-  name = "BASE",
+  name = "REF",
   solver = solver_options$glpk
 )
 ```
@@ -211,12 +211,12 @@ Results return as tables at the same level of detail as the model:
 
 ```{r hello-results}
 base_objective <- getData(
-  object = BASE,
+  object = REF,
   name = "vObjective",
   merge = TRUE
 )
 base_capacity <- getData(
-  object = BASE,
+  object = REF,
   name = "vTechCap",
   merge = TRUE
 )
@@ -233,11 +233,11 @@ scenario also contains every underlying flow, cost, and balance.
 
 `autoplot()` uses the same result tables returned by `getData()`. On a solved
 scenario it can show annual generation, capacity, new capacity, fuel use, or
-storage operation. The annual electricity balance from `BASE` is:
+storage operation. The annual electricity balance from `REF` is:
 
 ```{r plot-generation}
 generation_plot <- autoplot(
-  object = BASE,
+  object = REF,
   type = "generation",
   comm = "ELC"
 )
@@ -248,7 +248,7 @@ The capacity view reads the same scenario without another solve:
 
 ```{r plot-capacity}
 capacity_plot <- autoplot(
-  object = BASE,
+  object = REF,
   type = "capacity"
 )
 capacity_plot
@@ -266,20 +266,20 @@ it in a later session; this article works in a temporary one.
 registry. The name can then be used instead of a path:
 
 ```{r scenario-management}
-BASE <- save_scenario(
-  object = BASE
+REF <- save_scenario(
+  object = REF
 )
 
 project_registry <- load_registry()
 project_registry[, c("type", "name", "parent")]
 
-BASE <- load_scenario(
-  path = "BASE",
+REF <- load_scenario(
+  path = "REF",
   env = NULL
 )
 
 registered_objective <- getData(
-  object = "BASE",
+  object = "REF",
   name = "vObjective",
   merge = TRUE
 )
@@ -424,7 +424,7 @@ during the vignette build:
 
 ```{r reports, eval = FALSE}
 base_report <- report(
-  object = BASE,
+  object = REF,
   format = "html",
   open = FALSE
 )

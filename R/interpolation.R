@@ -238,7 +238,7 @@
 #' mod <- setGeoscale(mod, topia_elc$geoscale)
 #'
 #' # build the solver-facing sets and parameters; nothing is solved yet
-#' scen <- interpolate_model(mod, name = "BASE")
+#' scen <- interpolate_model(mod, name = "REF")
 #' scen
 #'
 #' # `fold = TRUE` substitutes constant parameters into the equations, which
@@ -996,9 +996,9 @@ interpolate_model <- function(object, name = NULL, ..., base = NULL,
            "stock with horizon_segment = \"projection\".", call. = FALSE)
     }
     if (is.null(.by_src)) {
-      .say("base year ", .by_mark, ": not optimised, and no base-year ",
-              "solution was given -- the projection starts from the model's ",
-              "own @stock (base_year_scenario = carries one forward)")
+      .say("Base year ", .by_mark, " is not in this LP and no base-year ",
+           "solution was given: the projection starts from the declared ",
+           "stock. base_year_scenario = carries a solved base year forward.")
     } else {
       .n_carry <- nrow(as.data.frame(.by_src$ledger$newcap %||% data.frame()))
       object <- .by_carry_newcap(object, .by_src$ledger, .hh$main,
@@ -1009,10 +1009,21 @@ interpolate_model <- function(object, name = NULL, ..., base = NULL,
       scen@misc$base_year$scenario <- .by_src$scenario
       scen@misc$base_year$run <- .by_src$run
       scen@misc$base_year$hash <- .by_src$hash
-      .say("base year ", .by_mark, ": not optimised; ", .n_carry,
-              " capacity vintage(s) carried forward as stock",
-              if (!is.na(.by_src$scenario))
-                paste0(" from '", .by_src$scenario, "'") else "")
+      .say("Base year ", .by_mark, " is taken from ",
+           if (!is.na(.by_src$scenario)) {
+             paste0("'", .by_src$scenario, "'")
+           } else {
+             "a solved base year"
+           },
+           if (.n_carry == 0L) {
+             paste0(". Nothing was built there, so the projection starts ",
+                    "from the declared stock.")
+           } else {
+             paste0(": ", .n_carry, " capacity vintage",
+                    if (.n_carry == 1L) "" else "s",
+                    " built there enter", if (.n_carry == 1L) "s" else "",
+                    " the projection as stock.")
+           })
     }
     }
   }

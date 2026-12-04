@@ -29,7 +29,7 @@ and \code{multimod::solve_highs()}.
 }
 \examples{
 \dontrun{
-scen <- interpolate_model(mod, name = "BASE")
+scen <- interpolate_model(mod, name = "REF")
 m    <- multimod::as_multimod(scen)
 lp   <- multimod::model_to_lp(m)
 }

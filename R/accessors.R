@@ -47,6 +47,8 @@
 #' automatically (the cache is stamped with the folder manifest's `updated`
 #' field). [getData()] accepts names directly and uses this cache:
 #' `getData(c("base", "policy"), name = "vTechOut", merge = TRUE)`.
+#' [load_scenario()] is the plain read beside it: it takes a name or a folder
+#' path, reads the disk on every call and keeps nothing for the session.
 #'
 #' `getModel()`, `getRepository()` and `getDataset()` are the typed
 #' companions — thin wrappers over [load_model()], [load_repository()] and

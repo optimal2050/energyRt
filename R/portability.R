@@ -318,7 +318,7 @@ scenario_artifacts <- function(object) {
 #' @examples
 #' \dontrun{
 #' open_project("~/projects/mymodel")
-#' scen <- getScenario("BASE")
+#' scen <- getScenario("REF")
 #'
 #' # the solver's scratch files are the bulk of a scenario folder and are not
 #' # needed once the solution has been imported
@@ -661,7 +661,7 @@ drop_solver_outputs <- function(object, runs = NULL, dry_run = TRUE,
 #' @examples
 #' \dontrun{
 #' open_project("~/projects/mymodel")
-#' scen <- getScenario("BASE")
+#' scen <- getScenario("REF")
 #'
 #' # in place, on the scenario's own folder -- `confirm = TRUE` is required
 #' # because it rewrites what is on disk
@@ -768,7 +768,7 @@ strip_user_info <- function(object, path = NULL, scope = c("share", "store"),
 #' @examples
 #' \dontrun{
 #' open_project("~/projects/mymodel")
-#' scen <- getScenario("BASE")
+#' scen <- getScenario("REF")
 #'
 #' # a copy with absolute paths, user names and solver scratch removed
 #' prepare_for_sharing(scen, path = file.path(tempdir(), "share"))

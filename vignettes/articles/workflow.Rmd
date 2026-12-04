@@ -50,14 +50,14 @@ Solving is a short pipeline with inspectable boundaries:
 For routine work, `solve_model()` performs the whole pipeline:
 
 ```{r one-call}
-scen <- solve_model(model, name = "BASE", solver = solver_options$glpk)
+scen <- solve_model(model, name = "REF", solver = solver_options$glpk)
 ```
 
 During development, keep interpolation and solving separate. It makes data
 errors distinguishable from backend or solver errors:
 
 ```{r explicit}
-scen <- interpolate_model(model, name = "BASE")
+scen <- interpolate_model(model, name = "REF")
 scen <- solve_scenario(scen, solver = solver_options$glpk, wait = TRUE)
 ```
 
@@ -68,7 +68,7 @@ already-declared optimization problem is written, exchanged, and solved.
 The full staged sequence, one step per line, is:
 
 ```{r staged}
-scen <- interpolate_model(model, name = "BASE")
+scen <- interpolate_model(model, name = "REF")
 scen <- write_model(scen, solver = solver_options$glpk)
 scen <- solve_scenario(scen, solver = solver_options$glpk)
 scen <- read_solution(scen)
@@ -114,9 +114,8 @@ STAGES
    └─ seal_scenario(scen, inputs, outputs)     optional: freeze it
 
 BETWEEN SESSIONS
-scen <- load_scenario("BASE", env = NULL)      the scenario object, holding pointers
-load_scenario("BASE")                          a reference: the object goes to `.scen`
-scen <- getScenario("BASE")                    the same by name, cached in `.scen`
+scen <- load_scenario("REF")                   read from disk; a name or a folder path
+scen <- getScenario("REF")                     by name, kept for the session
 mod  <- load_model("MODEL")
 
 STORAGE MODE (any time after interpolation)
@@ -132,7 +131,7 @@ solve_recursive()   solve_by_region()   solve_by_sample()   solve_guided()
 The short forms `interpolate()`, `write()`, `solve()` and `read()` are generics that dispatch on the object: `solve(model)` is `solve_model()` and `solve(scenario)` is `solve_scenario()`. They take the same arguments as the functions they stand for.
 
 ```{r generics}
-scen <- interpolate(model, name = "BASE")
+scen <- interpolate(model, name = "REF")
 scen <- write(scen, solver = solver_options$glpk)
 scen <- solve(scen)
 scen <- read(scen)
@@ -156,7 +155,7 @@ The mode is set when the scenario is interpolated. `ondisk = TRUE` or `FALSE` ch
 ```{r mode}
 open_project("~/projects/mymodel", ondisk = "auto")
 options(energyRt.ondisk_ram = 0.5)             # half of the available RAM
-scen <- interpolate_model(model, name = "BASE")            # the project's setting
+scen <- interpolate_model(model, name = "REF")            # the project's setting
 scen <- interpolate_model(model, name = "BIG", ondisk = TRUE)
 isInMemory(scen)
 ```
@@ -181,7 +180,7 @@ Every stage reports through one level, `verbose`, given per call or set for the 
 | `2` | per-table and per-object detail, and the backend's own narration |
 
 ```{r verbose}
-scen <- interpolate_model(model, name = "BASE", verbose = 0)   # silent
+scen <- interpolate_model(model, name = "REF", verbose = 0)   # silent
 scen <- solve_scenario(scen, verbose = 2)                      # detailed
 ```
 
@@ -339,7 +338,7 @@ by <- interpolate_model(model, name = "BY", horizon_segment = "base_year")
 by <- solve_scenario(by, solver = solver_options$glpk)
 by <- save_scenario(by)
 
-prj <- interpolate_model(model, name = "BASE", base_year_scenario = "BY")
+prj <- interpolate_model(model, name = "REF", base_year_scenario = "BY")
 ```
 
 Base-year calibration, recursive/myopic solving, repeated calendar samples,

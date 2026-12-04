@@ -66,7 +66,7 @@ unless \code{confirm = TRUE}.
 \examples{
 \dontrun{
 open_project("~/projects/mymodel")
-scen <- getScenario("BASE")
+scen <- getScenario("REF")
 
 # in place, on the scenario's own folder -- `confirm = TRUE` is required
 # because it rewrites what is on disk

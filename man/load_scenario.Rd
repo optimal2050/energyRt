@@ -8,7 +8,7 @@
 load_scenario(
   path,
   name = NULL,
-  env = .scen,
+  env = NULL,
   overwrite = FALSE,
   ignore_errors = FALSE,
   verbose = isVerbose(),
@@ -18,17 +18,20 @@ load_scenario(
 load_scenarios(names = NULL, run = NULL, env = NULL, verbose = isVerbose())
 }
 \arguments{
-\item{path}{character. Path to saved with function \code{save_scenario} scenario directory.}
+\item{path}{character. The registered name of a scenario, or the path of a
+scenario directory written by \code{save_scenario()}.}
 
-\item{name}{character. Name to assign to the loaded scenario object.
-By default, the name is taken from the loaded scenario object; when \code{env}
+\item{name}{character. With \code{env}, the name to assign the loaded scenario
+under. By default, the name is taken from the loaded scenario object; when \code{env}
 already holds a scenario of that name loaded from another folder, the new
-one is kept beside it under a numbered key (\code{BASE_2}), with a message.}
+one is kept beside it under a numbered key (\code{REF_2}), with a message.}
 
-\item{env}{environment to assign the scenarios into (e.g. \code{.scen}), or
-\code{NULL} (default) to return them as a named list.}
+\item{env}{\code{NULL} (default), or an environment to assign the loaded
+scenario into as well. For \code{load_scenarios()}: the environment to assign
+the scenarios into, or \code{NULL} (default) to return them as a named list.}
 
-\item{overwrite}{logical. Overwrite existing scenario object in the environment.}
+\item{overwrite}{logical. With \code{env}, overwrite a scenario of the same name
+already there.}
 
 \item{ignore_errors}{logical. Ignore load errors and continue execution.
 This option is useful when some data is missing or corrupted.}
@@ -52,12 +55,20 @@ via \code{\link[=read_solution]{read_solution()}} (scenarios without that run ke
 with a warning).}
 }
 \value{
-TRUE if scenario is loaded, FALSE if not.
+\code{load_scenario()}: the scenario; invisibly when \code{env} is given.
+\code{FALSE}, invisibly, when the load failed and \code{ignore_errors = TRUE}.
 
-a named list of scenarios, or (with \verb{env=}) the loaded names,
-invisibly.
+\code{load_scenarios()}: a named list of scenarios, or (with \verb{env=})
+the loaded names, invisibly.
 }
 \description{
+\code{load_scenario()} reads one saved scenario from disk and returns it. The
+scenario is given by its registered name or by the path of its folder,
+which may lie outside the project, and \verb{model =} opens it with another
+model. Every call reads the disk. \code{\link[=getScenario]{getScenario()}} is the name-first
+companion inside a project: it keeps the object for the session, reloads it
+when the scenario was saved again, and activates a run with \verb{run =}.
+
 The batch companion of \code{\link[=load_scenario]{load_scenario()}}: resolves scenario NAMES through
 the project registry (all registered scenarios by default) and loads each
 as a thin on-disk scenario object. The result — a named list, or a filled
@@ -80,14 +91,15 @@ an empty table rather than an error.
 
 \examples{
 \dontrun{
-load_scenario("scenarios/base")
+scen <- load_scenario("REF")
+scen <- load_scenario("scenarios/REF")
 
 # the model it references is gone from the store: open it with another
-scen <- load_scenario("scenarios/base", env = NULL, model = "BASE_MODEL")
+scen <- load_scenario("scenarios/REF", model = "REF_MODEL")
 }
 }
 \seealso{
-\code{\link[=relink_scenario]{relink_scenario()}} to repair the model reference of a saved
-scenario, \code{\link[=check_scenario_models]{check_scenario_models()}} to list the references that no
-longer resolve.
+\code{\link[=getScenario]{getScenario()}}; \code{\link[=relink_scenario]{relink_scenario()}} to repair the model
+reference of a saved scenario, \code{\link[=check_scenario_models]{check_scenario_models()}} to list the
+references that no longer resolve.
 }

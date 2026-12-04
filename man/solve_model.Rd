@@ -32,7 +32,8 @@ solve_scenario(
   round_tol = NULL,
   ...,
   tmp.dir = NULL,
-  tmp.del = NULL
+  tmp.del = NULL,
+  exclude = NULL
 )
 
 \S4method{solve}{model,character}(a, b, ...)
@@ -133,6 +134,16 @@ editing it.}
 
 \item{tmp.dir, tmp.del}{deprecated aliases of \code{solver.dir} / \code{transient}.}
 
+\item{exclude}{limits to leave out of the written model: \code{"cumulative"}
+(supply reserves and the cumulative import and export limits) or
+equation names among \code{eqSupReserveUp}, \code{eqSupReserveLo},
+\code{eqSupReserveFx}, \code{eqImportRowResUp}, \code{eqExportRowResUp}. Excluding one
+side of a reserve also excludes a fixed reserve. The scenario and its
+limits are not changed: the rows are not written, the run records what
+was excluded, and \code{\link[=verify_solution]{verify_solution()}} reports each excluded limit the
+solution exceeds (check \code{excluded_limits}). A solver preset may carry
+\code{exclude} too.}
+
 \item{a, b}{the \code{solve()} S4 signature: \code{a} the model, \code{b} the scenario name.}
 }
 \value{
@@ -158,7 +169,7 @@ mod  <- newModel("TOPIA", data = topia_elc$repo,
                  horizon = topia$modules$horizons$BY2025_50_by10,
                  discount = 0.05)
 mod <- setGeoscale(mod, topia_elc$geoscale)
-scen <- solve_model(mod, name = "BASE", solver = solver_options$glpk)
+scen <- solve_model(mod, name = "REF", solver = solver_options$glpk)
 
 sum(getData(scen, "vObjective", merge = TRUE)$value)
 

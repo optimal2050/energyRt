@@ -92,6 +92,8 @@ a second call is free, and a scenario re-saved on disk is reloaded
 automatically (the cache is stamped with the folder manifest's \code{updated}
 field). \code{\link[=getData]{getData()}} accepts names directly and uses this cache:
 \code{getData(c("base", "policy"), name = "vTechOut", merge = TRUE)}.
+\code{\link[=load_scenario]{load_scenario()}} is the plain read beside it: it takes a name or a folder
+path, reads the disk on every call and keeps nothing for the session.
 
 \code{getModel()}, \code{getRepository()} and \code{getDataset()} are the typed
 companions — thin wrappers over \code{\link[=load_model]{load_model()}}, \code{\link[=load_repository]{load_repository()}} and

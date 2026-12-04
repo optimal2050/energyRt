@@ -550,7 +550,7 @@ mod <- setGeoscale(mod, topia_elc$geoscale)
 report(tech, model = mod)
 
 # and as a solved scenario realized it, against that ex-ante estimate
-scen <- solve_model(mod, name = "BASE", solver = solver_options$glpk)
+scen <- solve_model(mod, name = "REF", solver = solver_options$glpk)
 report(tech, scenario = scen)
 
 # with a map of where it is sited

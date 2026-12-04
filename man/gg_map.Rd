@@ -62,7 +62,7 @@ Requires a geoscale with geometry attached (see \code{\link[=setGeoscale]{setGeo
 }
 \examples{
 \dontrun{
-scen <- solve(interpolate(mod, "BASE"))
+scen <- solve(interpolate(mod, "REF"))
 gg_map(scen, "capacity")
 gg_map(scen, "capacity", level = "zone")
 gg_map(scen, name = "vTechNewCap", facet = "year")

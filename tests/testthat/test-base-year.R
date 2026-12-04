@@ -818,6 +818,21 @@ test_that("a pre-solved base year is carried however it is handed over", {
     expect_equal(got$cap, ref$cap, info = case[[2]])
     expect_identical(got$link$hash, ref$link$hash, info = case[[2]])
   }
+
+  # one line says where the base year comes from and what it brings
+  said <- character()
+  withCallingHandlers(
+    utils::capture.output(interpolate_model(
+      mk(), name = "pj_said", ondisk = FALSE, base_year_scenario = "by_staged",
+      verbose = TRUE)),
+    message = function(m) {
+      said <<- c(said, conditionMessage(m))
+      invokeRestart("muffleMessage")
+    })
+  about <- grep("taken from", said, value = TRUE)
+  expect_length(about, 1L)
+  expect_false(any(grepl("not optimised|carried into|carried forward", said)))
+  expect_match(about, "Base year 2025 is taken from 'by_staged': [0-9]+ capacity vintages? built there enters? the projection as stock")
 })
 
 test_that("a source named without a solution in it is an error", {
@@ -836,7 +851,7 @@ test_that("a source named without a solution in it is an error", {
   expect_message(
     interpolate_model(mk(), name = "pj_stock", ondisk = FALSE,
                       horizon_segment = "projection", verbose = TRUE),
-    "starts from the model's own @stock")
+    "the projection starts from the declared stock")
 })
 
 test_that("the folder name marks the segment a scenario solves", {

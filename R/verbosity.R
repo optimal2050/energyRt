@@ -84,7 +84,7 @@
 # An action that puts something on disk says so once, in one shape:
 #
 #   Report written to <path>
-#   Scenario 'BASE' written to <path>  (12 files, 3.4 MB)
+#   Scenario 'REF' written to <path>  (12 files, 3.4 MB)
 #
 # One emitter so the wording cannot drift between writers -- the same event was
 # announced four different ways ("saved in", "written to", "Solution written
@@ -115,7 +115,7 @@
 #   Loading scenario
 #     project:  <project>
 #     scenario: scenarios/<folder>
-#   Scenario 'BASE' loaded  (on disk, 0.4s)
+#   Scenario 'REF' loaded  (on disk, 0.4s)
 #
 # `.act()` prints the opening line and returns the start time, which the
 # closing emitters (`.say_written()`, `.say_done()`) take as `t0`.
@@ -445,7 +445,7 @@
 # wrapped form and says which part is which:
 #
 #   project   C:/Users/.../topia
-#   scenario  scenarios/BASE-TOPIA12-d365_h24
+#   scenario  scenarios/REF-TOPIA12-d365_h24
 #   run       runs/mm_highs
 #
 # A run outside the project (an external or transient `solver.dir`) has no

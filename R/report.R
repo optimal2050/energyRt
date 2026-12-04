@@ -173,7 +173,7 @@
 #' report(tech, model = mod)
 #'
 #' # and as a solved scenario realized it, against that ex-ante estimate
-#' scen <- solve_model(mod, name = "BASE", solver = solver_options$glpk)
+#' scen <- solve_model(mod, name = "REF", solver = solver_options$glpk)
 #' report(tech, scenario = scen)
 #'
 #' # with a map of where it is sited
@@ -2910,7 +2910,7 @@ setMethod("report_pdf", "ANY", function(object, ...) {
 #'                  region = topia_elc$regions,
 #'                  horizon = topia$modules$horizons$BY2025_50_by10)
 #' mod <- setGeoscale(mod, topia_elc$geoscale)
-#' scen <- solve_model(mod, name = "BASE", solver = solver_options$glpk)
+#' scen <- solve_model(mod, name = "REF", solver = solver_options$glpk)
 #' report_html(scen)
 #' }
 #' @export

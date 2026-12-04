@@ -215,9 +215,9 @@ toy <- newModel(
   repo = toy_repo
 )
 
-BASE <- interpolate_model(
+REF <- interpolate_model(
   object = toy,
-  name = "BASE"
+  name = "REF"
 )
 ```
 
@@ -234,7 +234,7 @@ which would supply a balance without limit and still solve to OPTIMAL.
 
 ```{r validate}
 base_findings <- validate_scenario_parameters(
-  object = BASE,
+  object = REF,
   action = "silent"
 )
 
@@ -251,7 +251,7 @@ its capacity, availability or activity at zero. `process_operability()` lists
 such processes and the reason.
 
 ```{r operability}
-process_operability(object = BASE)
+process_operability(object = REF)
 ```
 
 Limits that act through the solution, such as an emission cap or a tax, are
@@ -266,7 +266,7 @@ the scenario, reads the matrix back and summarises the non-zero coefficients
 per equation family, with the variable families at each end of the widest row.
 
 ```{r audit}
-audit_coefficients(x = BASE)
+audit_coefficients(x = REF)
 ```
 
 # An infeasible solve
@@ -276,12 +276,12 @@ the load is capped at half of it, and the cap only bites once the model has to
 dispatch. The solve stops with a warning and the scenario status records it.
 
 ```{r infeasible}
-BASE <- solve_scenario(
-  object = BASE,
+REF <- solve_scenario(
+  object = REF,
   solver = solver_options$glpk
 )
 
-BASE@status$optimal
+REF@status$optimal
 ```
 
 ## Dummy import and export on commodity balances
@@ -366,7 +366,7 @@ and lists the rows whose possible activity cannot reach their bounds.
 
 ```{r lp-bounds, eval = requireNamespace("multimod", quietly = TRUE), results = "hide"}
 toy_mm <- multimod_from_energyRt(
-  object = BASE
+  object = REF
 )
 
 toy_lp <- multimod::model_to_lp(model = toy_mm)

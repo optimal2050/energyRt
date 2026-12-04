@@ -96,7 +96,7 @@ test_that(".compare_values: key mismatch is a structural error", {
 
 test_that("compare_inputs flags the changed parameter and nothing else", {
   pr <- .cc_interp_pair()
-  cmp <- compare_inputs(pr$a, pr$b, names = c("BASE", "HIGH"))
+  cmp <- compare_inputs(pr$a, pr$b, names = c("REF", "HIGH"))
   expect_s3_class(cmp, "inputs_cmp")
   sdf <- cmp$summary
   expect_true(nrow(sdf) > 0)
@@ -122,11 +122,11 @@ test_that("compare_inputs: self-comparison is all-identical", {
 
 test_that("print.inputs_cmp reports the differing parameter", {
   pr <- .cc_interp_pair()
-  cmp <- compare_inputs(pr$a, pr$b, names = c("BASE", "HIGH"))
+  cmp <- compare_inputs(pr$a, pr$b, names = c("REF", "HIGH"))
   txt <- paste(capture.output(print(cmp, max_diffs = 2)), collapse = "\n")
   expect_match(txt, "compare_inputs")
   expect_match(txt, "Differing parameters")
-  expect_match(txt, "BASE")
+  expect_match(txt, "REF")
   expect_match(txt, "HIGH")
 })
 
@@ -152,11 +152,11 @@ test_that("print.inputs_cmp reports the differing parameter", {
 test_that("compare_scenarios: overview, values, deltas, top", {
   skip_if_no_solver()
   pr <- .cc_solved_pair()
-  cmp <- compare_scenarios(list(BASE = pr$a, HIGH = pr$b))
+  cmp <- compare_scenarios(list(REF = pr$a, HIGH = pr$b))
   expect_s3_class(cmp, "scenarios_cmp")
   ov <- cmp$overview
   expect_equal(nrow(ov), 2L)
-  expect_equal(ov$scenario[1], "BASE")          # base first
+  expect_equal(ov$scenario[1], "REF")          # base first
   expect_equal(ov$obj_diff[1], 0)
   expect_gt(ov$obj_diff[2], 0)                  # dearer fuel -> higher cost
   # at least one variable differs, with the delta schema
@@ -173,9 +173,9 @@ test_that("compare_scenarios: overview, values, deltas, top", {
 test_that("compare_scenarios: print and autoplot", {
   skip_if_no_solver()
   pr <- .cc_solved_pair()
-  cmp <- compare_scenarios(list(BASE = pr$a, HIGH = pr$b))
+  cmp <- compare_scenarios(list(REF = pr$a, HIGH = pr$b))
   txt <- paste(capture.output(print(cmp)), collapse = "\n")
-  expect_match(txt, "scenario comparison \\(base: BASE\\)")
+  expect_match(txt, "scenario comparison \\(base: REF\\)")
   expect_match(txt, "DIFFER")
   expect_match(txt, "Largest differences")
   skip_if_not_installed("ggplot2")
@@ -237,7 +237,7 @@ test_that("compare_models: changed and added objects are flagged", {
   b <- .cc_model(9)                       # supply cost changes SUP_COA
   GAS <- newCommodity("GAS", unit = "GWh", timeframe = "ANNUAL")
   b <- add(b, GAS)                        # and one added commodity
-  cmp <- compare_models(a, b, names = c("BASE", "MOD"))
+  cmp <- compare_models(a, b, names = c("REF", "MOD"))
   inv <- cmp$inventory
   expect_equal(inv$status[inv$name == "SUP_COA"], "changed")
   expect_equal(inv$status[inv$name == "GAS"], "added")
@@ -248,7 +248,7 @@ test_that("compare_models: changed and added objects are flagged", {
   expect_match(txt, "SUP_COA")
   # summary print
   out <- paste(capture.output(print(cmp)), collapse = "\n")
-  expect_match(out, "BASE vs MOD")
+  expect_match(out, "REF vs MOD")
   expect_match(out, "added: 1")
 })
 
@@ -263,7 +263,7 @@ test_that("compare_models: config differences are flagged", {
 test_that("compare_scenarios: inputs = TRUE attaches the input diff", {
   skip_if_no_solver()
   pr <- .cc_solved_pair()
-  cmp <- compare_scenarios(list(BASE = pr$a, HIGH = pr$b), inputs = TRUE)
+  cmp <- compare_scenarios(list(REF = pr$a, HIGH = pr$b), inputs = TRUE)
   expect_true(!is.null(cmp$inputs$HIGH))
   expect_s3_class(cmp$inputs$HIGH, "inputs_cmp")
   expect_true(any(cmp$inputs$HIGH$summary$status != "identical"))
@@ -283,12 +283,12 @@ test_that("report(list of scenarios) renders the comparative report", {
   skip_if_no_solver()
   pr <- .cc_solved_pair()
   f <- suppressMessages(suppressWarnings(report(
-    list(BASE = pr$a, HIGH = pr$b), format = "html",
+    list(REF = pr$a, HIGH = pr$b), format = "html",
     file = tempfile("cmp_rep_"), open = FALSE, inputs = TRUE)))
   expect_true(file.exists(f))
   h <- paste(readLines(f, warn = FALSE), collapse = "\n")
   expect_match(h, "Scenario comparison")
-  expect_match(h, "BASE")
+  expect_match(h, "REF")
   expect_match(h, "HIGH")
   expect_match(h, "Value differences")
   expect_match(h, "Solution checks")
@@ -300,7 +300,7 @@ test_that("report(scenarios_cmp) renders the same report", {
   .cc_skip_if_no_pandoc()
   skip_if_no_solver()
   pr <- .cc_solved_pair()
-  cmp <- compare_scenarios(list(BASE = pr$a, HIGH = pr$b))
+  cmp <- compare_scenarios(list(REF = pr$a, HIGH = pr$b))
   f <- suppressMessages(suppressWarnings(report(
     cmp, format = "html", file = tempfile("cmp_rep2_"), open = FALSE)))
   expect_true(file.exists(f))

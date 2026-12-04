@@ -49,7 +49,7 @@
 #' sup_gas <- getObject(topia_elc$repo, name = "SUP_GAS", drop = TRUE)
 #' sup_gas@supply$cost <- sup_gas@supply$cost * 1.25
 #' mod2 <- add(mod, sup_gas, overwrite = TRUE)
-#' a <- interpolate_model(mod,  name = "BASE")
+#' a <- interpolate_model(mod,  name = "REF")
 #' b <- interpolate_model(mod2, name = "DEAR_GAS")
 #'
 #' cmp <- compare_inputs(a, b, names = c("base", "dear gas"))

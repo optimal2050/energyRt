@@ -306,7 +306,7 @@ mod <- newModel("TOPIA", data = topia_elc$repo,
 mod <- setGeoscale(mod, topia_elc$geoscale)
 
 # build the solver-facing sets and parameters; nothing is solved yet
-scen <- interpolate_model(mod, name = "BASE")
+scen <- interpolate_model(mod, name = "REF")
 scen
 
 # `fold = TRUE` substitutes constant parameters into the equations, which

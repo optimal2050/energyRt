@@ -39,7 +39,7 @@ mod  <- newModel("TOPIA", data = topia_elc$repo,
                  horizon = topia$modules$horizons$BY2025_50_by10,
                  discount = 0.05)
 mod <- setGeoscale(mod, topia_elc$geoscale)
-scen <- solve_model(mod, name = "BASE", solver = solver_options$glpk)
+scen <- solve_model(mod, name = "REF", solver = solver_options$glpk)
 
 # what the step decided, as the input to the next one
 led <- solution_ledger(scen)

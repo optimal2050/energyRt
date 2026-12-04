@@ -210,7 +210,7 @@ NULL
     "show.output.on.console", "open.folder",
     # write-stage arguments: without them here, `solve_model(round = )` is
     # routed to `interpolate_model()`, which has no such argument
-    "round", "round_tol", "log")
+    "round", "round_tol", "log", "exclude")
 }
 
 
@@ -418,10 +418,6 @@ solve_base_year <- function(object, name = NULL, solver = NULL,
     }
   }
   if (is.null(ledger) || is.null(ledger$newcap) || !nrow(ledger$newcap)) {
-    if (isTRUE(verbose)) {
-      .say("Base year: nothing was built, so the projection's stock is ",
-              "unchanged.")
-    }
     return(mod)
   }
   # the years the PROJECTION solves, not every milestone the horizon lists:
@@ -430,7 +426,6 @@ solve_base_year <- function(object, name = NULL, solver = NULL,
   mids <- .lp_years(horizon)
   fams <- .carry_families()
   keys <- unique(ledger$newcap[, c("family", "proc", "region")])
-  touched <- 0L
   for (i in seq_len(nrow(keys))) {
     fk <- as.character(keys$family[i])
     fam <- fams[[fk]]
@@ -465,12 +460,6 @@ solve_base_year <- function(object, name = NULL, solver = NULL,
     total[total < tolerance] <- 0
     o@capacity <- .by_write_stock(cap, fam$stock_col, region, mids, total)
     mod <- .model_replace_object(mod, hit$repo, o)
-    touched <- touched + 1L
-  }
-  if (isTRUE(verbose)) {
-    .say("Base year carried into the projection: ", touched,
-            " process(es) gained decided capacity as stock; every other ",
-            "declared stock row is untouched.")
   }
   mod
 }

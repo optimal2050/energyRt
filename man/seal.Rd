@@ -101,6 +101,9 @@ apart from \code{force} because \code{\link[=drop_scenario_run]{drop_scenario_ru
 something else (the active run).}
 }
 \value{
+\code{x}, invisibly, so a call can be assigned back or piped. The seal
+is recorded in the stored entry; an object in memory is not changed.
+
 a tibble of the marked entries (type, name, importance, sealed,
 dependents, action, path), invisibly when deleting.
 }

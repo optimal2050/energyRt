@@ -37,7 +37,7 @@ mod  <- newModel("TOPIA", data = topia_elc$repo,
                  region = topia_elc$regions,
                  horizon = topia$modules$horizons$BY2025_50_by10)
 mod <- setGeoscale(mod, topia_elc$geoscale)
-scen <- interpolate_model(mod, name = "BASE")
+scen <- interpolate_model(mod, name = "REF")
 
 # a model read from its algebra, with empty sets and parameters
 m <- multimod::read_gams("my_model.gms")

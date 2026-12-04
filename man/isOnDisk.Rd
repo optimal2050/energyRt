@@ -20,7 +20,7 @@ pointless for an in-memory one.
 }
 \examples{
 \dontrun{
-isOnDisk(scen_BASE)
+isOnDisk(scen_REF)
 }
 }
 \seealso{

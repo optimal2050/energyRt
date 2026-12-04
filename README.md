@@ -106,7 +106,7 @@ mod <- newModel(
 
 scen <- solve_model(
   mod,
-  name = "BASE",
+  name = "REF",
   solver = solver_options$glpk
 )
 
@@ -129,7 +129,7 @@ interpolated scenario, use the composable stages:
 
 ``` r
 scen <- mod |>
-  interpolate(name = "BASE") |>
+  interpolate(name = "REF") |>
   solve()
 ```
 

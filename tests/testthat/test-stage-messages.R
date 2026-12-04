@@ -87,11 +87,15 @@ test_that("each stage opens and closes with one line at level 1", {
   expect_match(shown, "^project: +", all = FALSE)
   expect_match(shown, "^scenario: +scenarios/", all = FALSE)
   expect_match(shown, "^Status: +interpolated, .*saved$", all = FALSE)
+  expect_match(shown, "^Inputs: +(sparse|dense), ", all = FALSE)
   expect_match(shown, "^Solution: +not read$", all = FALSE)
   expect_match(shown, "^Runs: +[^ ]+ +written$", all = FALSE)
 
-  expect_match(sm_said(seal_scenario(sc, verbose = 1)), "inputs sealed",
-               all = FALSE)
+  said <- sm_said(seal_scenario(sc, verbose = 1))
+  expect_match(said, "inputs sealed", all = FALSE)
+  expect_match(said, "object in memory is unchanged", all = FALSE)
+  expect_no_match(sm_said(seal_scenario(sc@name, verbose = 1)),
+                  "object in memory")
   expect_match(sm_said(unseal_scenario(sc, verbose = 1)), "unsealed",
                all = FALSE)
 

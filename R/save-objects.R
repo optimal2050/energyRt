@@ -990,7 +990,7 @@ list_dependents <- function(x, type = NULL, version = NULL, recursive = FALSE,
     if (isTRUE(verbose)) .say(msg)
   }
   .seal_set(type, x, FALSE, verbose)
-  invisible(r)
+  invisible(x)
 }
 
 .store_resolve <- function(name, hash, reg_type, root, manifest) {
@@ -2426,6 +2426,7 @@ load_dataset <- function(name, hash = NULL, path = NULL, evaluate = FALSE,
 
 .seal_set <- function(type, x, sealed, verbose = TRUE) {
   verbose <- .verbose_publish(verbose)
+  given <- x
   e <- .entry_resolve(type, x)
   mf <- .entry_manifest(type, e$path)
   fields <- if (sealed) {
@@ -2485,7 +2486,7 @@ load_dataset <- function(name, hash = NULL, path = NULL, evaluate = FALSE,
       .say(type, " '", e$name, "' unsealed: editable again")
     }
   }
-  invisible(e$path)
+  invisible(given)
 }
 
 #' Seal and unseal store entries; mark them for deletion
@@ -2526,6 +2527,8 @@ load_dataset <- function(name, hash = NULL, path = NULL, evaluate = FALSE,
 #'   so the dependents keep loading it. `unseal_scenario()` refuses while
 #'   scenarios built on it (`interpolate_model(base = )`) reference its
 #'   tables; `TRUE` unseals anyway, and a later change to it changes them.
+#' @return `x`, invisibly, so a call can be assigned back or piped. The seal
+#'   is recorded in the stored entry; an object in memory is not changed.
 #' @rdname seal
 #' @export
 #' @examples
@@ -2613,8 +2616,11 @@ seal_scenario <- function(x, inputs = TRUE, outputs = FALSE, verbose = isVerbose
   if (isTRUE(verbose)) {
     .say("scenario '", e$name, "': inputs sealed (read-only), outputs ",
             if (out) "sealed (read-only)" else "open (runs can be added and dropped)")
+    if (is(x, "scenario")) {
+      .say("The seal is recorded on disk; the object in memory is unchanged.")
+    }
   }
-  invisible(e$path)
+  invisible(x)
 }
 
 #' @rdname seal
@@ -2650,7 +2656,7 @@ unseal_scenario <- function(x, inputs = TRUE, outputs = TRUE, force = FALSE,
     }
   }
   .registry_sync_entry("scenario", e$path, e$name)
-  invisible(e$path)
+  invisible(x)
 }
 
 # ── mark for deletion ──────────────────────────────────────────────────────

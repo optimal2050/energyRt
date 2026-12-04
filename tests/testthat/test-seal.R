@@ -83,7 +83,7 @@ test_that("seal freezes an entry; unseal reopens it", {
   unlink(sl_root("models"), recursive = TRUE)
   m <- save_model(sl_mod("slm", fixom = 1), verbose = FALSE)
 
-  expect_message(seal_model("slm"), "sealed")
+  expect_message(expect_identical(seal_model("slm"), "slm"), "sealed")
   # identical content: still a silent no-op
   expect_message(save_model(sl_mod("slm", fixom = 1)),
                  "already in the store")
@@ -106,7 +106,10 @@ test_that("a sealed scenario is an archive: loads, but refuses changes", {
   sc <- interpolate_model(sp_tech(c(50, 50, 50), optret = FALSE,
                                   name = "sls"), name = "sls")
   sc <- suppressMessages(save_scenario(sc, verbose = FALSE))
-  seal_scenario("sls", outputs = TRUE, verbose = FALSE)
+  # seal and unseal hand back what they were given
+  expect_identical(seal_scenario("sls", outputs = TRUE, verbose = FALSE), "sls")
+  expect_identical(unseal_scenario(sc, verbose = FALSE), sc)
+  expect_identical(seal_scenario(sc, outputs = TRUE, verbose = FALSE), sc)
 
   expect_error(suppressMessages(save_scenario(sc, verbose = FALSE)),
                "unseal_scenario")

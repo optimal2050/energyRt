@@ -53,3 +53,107 @@ test_that("family supply-reserve: res.lo forces a minimum cumulative extraction"
   expect_equal(so$value[so$sup == "SEXP"], 10, tolerance = 1e-6)
   expect_equal(.fork_objective(scen), 90, tolerance = 1e-6)
 })
+
+# ---- exclude = : the limits left out of the written model -------------------- #
+sr_solve_without <- function(scen, exclude, solver = solver_options$glpk) {
+  suppressMessages(suppressWarnings(
+    solve_scenario(scen, solver = solver, tmp.del = TRUE, force = TRUE,
+                   wait = TRUE, exclude = exclude)))
+}
+
+# @covers pSupReserve vSupReserve eqSupReserveUp eqSupReserveLo eqSupReserveFx depth=S backends=glpk
+test_that("exclude = leaves a reserve out, reports it, and changes no input", {
+  skip_if_no_solver()
+  scen <- suppressMessages(suppressWarnings(interpolate_model(
+    sr_build(cheap_reserve = data.frame(res.up = 30)),
+    name = "sr_ex", overwrite = TRUE)))
+  rows_before <- nrow(ff_param(scen, "mSupReserveUp"))
+  ex <- sr_solve_without(scen, "cumulative")
+  # all of the demand from the cheap supply: the reserve no longer binds
+  expect_equal(.fork_objective(ex), 50, tolerance = 1e-6)
+  rsv <- as.data.frame(ff_solution_sum(ex, "vSupReserve", by = "sup"))
+  expect_equal(rsv$value[rsv$sup == "SCHEAP"], 50, tolerance = 1e-6)
+  # the scenario's own maps are as they were
+  expect_identical(nrow(ff_param(ex, "mSupReserveUp")), rows_before)
+  expect_setequal(energyRt:::.excluded_of(ex),
+                  c("eqSupReserveUp", "eqSupReserveLo", "eqSupReserveFx",
+                    "eqImportRowResUp", "eqExportRowResUp"))
+  # reported, not failed: one limit, exceeded by 20
+  vs <- verify_solution(ex)
+  expect_true(vs$ok)
+  rp <- vs$checks$excluded_limits$report
+  expect_equal(nrow(rp), 1L)
+  expect_identical(rp$equation, "eqSupReserveUp")
+  expect_equal(c(rp$limit, rp$value, rp$excess), c(30, 50, 20), tolerance = 1e-6)
+  expect_match(utils::capture.output(methods::show(ex)),
+               "^Excluded: +eqSupReserveUp [(]1 limit, 1 exceeded[)]", all = FALSE)
+  # the same scenario solved in full afterwards carries no exclusion
+  full <- .fork_solve(scen, solver_options$glpk)
+  expect_equal(.fork_objective(full), 130, tolerance = 1e-6)
+  expect_length(energyRt:::.excluded_of(full), 0)
+  expect_identical(verify_solution(full)$checks$excluded_limits$status, "skipped")
+})
+
+test_that("excluding one side of a reserve excludes a fixed one too", {
+  skip_if_no_solver()
+  expect_identical(energyRt:::.exclude_resolve("eqSupReserveUp"),
+                   c("eqSupReserveUp", "eqSupReserveFx"))
+  expect_identical(energyRt:::.exclude_resolve("eqImportRowResUp"), "eqImportRowResUp")
+  expect_length(energyRt:::.exclude_resolve(NULL), 0)
+  expect_error(energyRt:::.exclude_resolve("eqBal"), "unknown 'eqBal'")
+  scen <- suppressMessages(suppressWarnings(interpolate_model(
+    sr_build(exp_reserve = data.frame(res.fx = 10)),
+    name = "sr_fx", overwrite = TRUE)))
+  expect_equal(.fork_objective(.fork_solve(scen, solver_options$glpk)), 90,
+               tolerance = 1e-6)
+  ex <- sr_solve_without(scen, "eqSupReserveLo")
+  expect_equal(.fork_objective(ex), 50, tolerance = 1e-6)
+  rp <- verify_solution(ex)$checks$excluded_limits$report
+  expect_true(all(rp$side == "lo"))
+  expect_equal(unique(rp$excess), 10, tolerance = 1e-6)
+})
+
+test_that("a run records what it excluded and is not resumed as the full problem", {
+  skip_if_no_solver()
+  scen <- suppressMessages(suppressWarnings(interpolate_model(
+    sr_build(cheap_reserve = data.frame(res.up = 30)),
+    name = "sr_fp", overwrite = TRUE)))
+  f0 <- energyRt:::.problem_fingerprint(scen)
+  scen@misc$excluded <- "eqSupReserveUp"
+  expect_false(identical(energyRt:::.problem_fingerprint(scen), f0))
+  scen@misc$excluded <- NULL
+  expect_identical(energyRt:::.problem_fingerprint(scen), f0)
+})
+
+# @covers pSupReserve vSupReserve eqSupReserve eqSupReserveUp depth=S backends=mm_highs
+test_that("on the matrix route an excluded reserve takes its definition row with it", {
+  skip_if_no_multimod()
+  kept_rows <- function(s, run) {
+    d <- energyRt:::.run_dirs(s)
+    ri <- as.data.frame(arrow::read_parquet(
+      file.path(d$dir[d$solve == run], "model_row_index.parquet")))
+    if ("ired" %in% names(ri)) ri <- ri[!is.na(ri$ired), ]
+    unique(as.character(ri$symbol))
+  }
+  sv <- solver_options$mm_highs
+  sv$presolve <- FALSE     # the rows as built, before any is substituted away
+  scen <- suppressMessages(suppressWarnings(interpolate_model(
+    sr_build(cheap_reserve = data.frame(res.up = 30)),
+    name = "sr_mm", overwrite = TRUE)))
+  full <- suppressMessages(suppressWarnings(
+    solve_scenario(scen, solver = sv, run = "full", force = TRUE)))
+  ex <- suppressMessages(suppressWarnings(
+    solve_scenario(scen, solver = sv, run = "ex", force = TRUE, exclude = "cumulative")))
+  expect_true(all(c("eqSupReserve", "eqSupReserveUp") %in% kept_rows(full, "full")))
+  expect_false(any(c("eqSupReserve", "eqSupReserveUp") %in% kept_rows(ex, "ex")))
+  expect_equal(.fork_objective(full), 130, tolerance = 1e-6)
+  expect_equal(.fork_objective(ex), 50, tolerance = 1e-6)
+  # the variable is still returned, from its definition
+  rsv <- as.data.frame(ff_solution_sum(ex, "vSupReserve", by = "sup"))
+  expect_equal(rsv$value[rsv$sup == "SCHEAP"], 50, tolerance = 1e-6)
+  rp <- verify_solution(ex)$checks$excluded_limits$report
+  expect_equal(rp$excess, 20, tolerance = 1e-6)
+  # one side excluded: the other still reads the variable, so the definition stays
+  expect_length(energyRt:::.exclude_definitions("eqImportRowResUp",
+                                                list(equations = list(eqSupReserve = 1))), 0)
+})

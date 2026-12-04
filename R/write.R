@@ -22,6 +22,15 @@
 #'   (`NULL`) writes into the run's directory under the scenario
 #'   (`tmp.dir` is the deprecated alias).
 #' @param solver list of character with solver specification.
+#' @param exclude limits to leave out of the written model: `"cumulative"`
+#'   (supply reserves and the cumulative import and export limits) or
+#'   equation names among `eqSupReserveUp`, `eqSupReserveLo`,
+#'   `eqSupReserveFx`, `eqImportRowResUp`, `eqExportRowResUp`. Excluding one
+#'   side of a reserve also excludes a fixed reserve. The scenario and its
+#'   limits are not changed: the rows are not written, the run records what
+#'   was excluded, and [verify_solution()] reports each excluded limit the
+#'   solution exceeds (check `excluded_limits`). A solver preset may carry
+#'   `exclude` too.
 #' @param round clean the values on the way out: `FALSE` (default) writes them
 #'   as they are, `TRUE` snaps every value whose magnitude is below
 #'   `round_tol` to exactly `0`, and a number additionally rounds to that many
@@ -57,19 +66,20 @@
 #'                  horizon = topia$modules$horizons$BY2025_50_by10,
 #'                  discount = 0.05)
 #' mod <- setGeoscale(mod, topia_elc$geoscale)
-#' scen_BASE <- interpolate_model(mod, name = "BASE")
+#' scen_REF <- interpolate_model(mod, name = "REF")
 #'
 #' # write the backend's model and data files without solving, to read them
 #' # or to run the solver by hand
-#' scen_BASE <- write_model(scen_BASE, solver = solver_options$glpk,
+#' scen_REF <- write_model(scen_REF, solver = solver_options$glpk,
 #'                          run = "glpk")
 #'
 #' # ... solve it elsewhere, then read it back and keep it
-#' scen_BASE <- read_solution(scen_BASE, run = "glpk", save = TRUE)
+#' scen_REF <- read_solution(scen_REF, run = "glpk", save = TRUE)
 #' }
 #' @family solving
 write_model <- function(object, solver.dir = NULL, solver = NULL,
-                        round = FALSE, round_tol = NULL, log = NULL, ...) {
+                        round = FALSE, round_tol = NULL, log = NULL, ...,
+                        exclude = NULL) {
   if (!isTRUE(object@status$interpolated)) {
     stop("Scenario must be interpolated before writing the model.")
   }
@@ -94,6 +104,7 @@ write_model <- function(object, solver.dir = NULL, solver = NULL,
           c(list(object), dots,
             list(solver.dir = solver.dir, solver = solver,
                  round = round, round_tol = round_tol,
+                 exclude = exclude,
                  run = FALSE, write = TRUE),
             if (!is.null(log)) list(log = log)))
 }

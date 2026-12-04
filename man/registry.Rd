@@ -138,7 +138,7 @@ entries; with \code{write = TRUE} (default) the result is saved.
 }
 }
 \details{
-\code{add()} dispatches on a loaded registry, so \code{add(reg, "scenario", "BASE", path = "scenarios/BASE")} is \code{add_to_registry()} under the generic shared
+\code{add()} dispatches on a loaded registry, so \code{add(reg, "scenario", "REF", path = "scenarios/REF")} is \code{add_to_registry()} under the generic shared
 with models and repositories.
 
 \code{summary()} reports the registry rather than listing it: counts by type,
@@ -148,6 +148,6 @@ a warning when the stores have moved on since the file was written.
 }
 \examples{
 reg <- newRegistry()
-reg <- add_to_registry(reg, "scenario", "BASE", path = "scenarios/BASE")
+reg <- add_to_registry(reg, "scenario", "REF", path = "scenarios/REF")
 find_in_registry(reg, type = "scenario")
 }

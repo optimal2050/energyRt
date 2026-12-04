@@ -156,17 +156,25 @@ mm_run <- function(dir = ".", verbose = TRUE, stream = TRUE) {
   # solved here. multimod reports the same verdict through `message()`, which
   # is suppressed -- its engines send the solver's own output through `cat()`.
   r <- NULL
-  if (isTRUE(stream) && isTRUE(verbose) && !is.null(ctl$log_file)) {
+  # cuOpt prints its own log as it runs, so it is not streamed from a file
+  if (isTRUE(stream) && isTRUE(verbose) && !is.null(ctl$log_file) &&
+      !identical(a$solver, "cuopt")) {
     r <- .mm_solve_streamed(dir, ctl$log_file)
   }
   if (is.null(r)) {
-    r <- suppressMessages(
-      multimod::solve_mps(mps, sol_file = fp(dir, "model.sol"), control = ctl,
-                          require_optimal = FALSE, verbose = isTRUE(verbose),
-                          solver = a$solver, where = a$where))
+    r <- tryCatch(
+      suppressMessages(
+        multimod::solve_mps(mps, sol_file = fp(dir, "model.sol"), control = ctl,
+                            require_optimal = FALSE, verbose = isTRUE(verbose),
+                            solver = a$solver, where = a$where)),
+      error = function(e) list(error = conditionMessage(e)))
   }
   if (!is.null(r$error)) {
-    stop("mm_run(): the solve failed -- ", r$error, call. = FALSE)
+    # closed here: the launcher has returned, and an open record of a process
+    # that is gone reads as a crash with no reason
+    .run_record_close(dir, "failed", reason = r$error)
+    stop("mm_run(): the solve failed -- ", r$error,
+         .solve_error_hint(r$error), call. = FALSE)
   }
   if (isTRUE(verbose)) {
     rule()
@@ -206,11 +214,12 @@ mm_run <- function(dir = ".", verbose = TRUE, stream = TRUE) {
 # console: sent to a file beside the matrix instead, so a long solve can be
 # followed while it runs and read afterwards. Defaulted at SOLVE time, not
 # written into `solve.yml`, so a run directory handed to another machine logs
-# where it actually is. A declared `log_file` wins, and cuOpt keeps its own
-# control vocabulary.
+# where it actually is. A declared `log_file` wins. For cuOpt the file is where
+# the watchdog keeps the solver's output, which otherwise goes to a temporary
+# file that does not outlive the session.
 #' @noRd
 .mm_log_default <- function(control, dir, solver, log = TRUE) {
-  if (identical(solver, "cuopt") || is_empty(dir)) return(control)
+  if (is_empty(dir)) return(control)
   nm <- .solver_log_name(log)
   if (is.null(nm)) return(control)
   if (is.null(control$log_file)) control$log_file <- fp(dir, nm)

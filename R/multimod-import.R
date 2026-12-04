@@ -703,7 +703,7 @@ create_link_log_entry <- function(multimod_name, scenario_name, type, status,
 #'                  region = topia_elc$regions,
 #'                  horizon = topia$modules$horizons$BY2025_50_by10)
 #' mod <- setGeoscale(mod, topia_elc$geoscale)
-#' scen <- interpolate_model(mod, name = "BASE")
+#' scen <- interpolate_model(mod, name = "REF")
 #'
 #' # a model read from its algebra, with empty sets and parameters
 #' m <- multimod::read_gams("my_model.gms")
@@ -1412,7 +1412,7 @@ print_import_summary <- function(import_log) {
 #'                  region = topia_elc$regions,
 #'                  horizon = topia$modules$horizons$BY2025_50_by10)
 #' mod <- setGeoscale(mod, topia_elc$geoscale)
-#' scen <- interpolate_model(mod, name = "BASE")
+#' scen <- interpolate_model(mod, name = "REF")
 #'
 #' # a model read from its algebra, with empty sets and parameters
 #' m <- multimod::read_gams("my_model.gms")
@@ -1441,7 +1441,7 @@ multimod_import_log <- function(model) {
 #'                  region = topia_elc$regions,
 #'                  horizon = topia$modules$horizons$BY2025_50_by10)
 #' mod <- setGeoscale(mod, topia_elc$geoscale)
-#' scen <- interpolate_model(mod, name = "BASE")
+#' scen <- interpolate_model(mod, name = "REF")
 #'
 #' # a model read from its algebra, with empty sets and parameters
 #' m <- multimod::read_gams("my_model.gms")
@@ -1660,7 +1660,7 @@ fill_variable_domains <- function(model, prefer = c("spec", "hint"),
 #'
 #' @examples
 #' \dontrun{
-#' scen <- energyRt::interpolate_model(mod, name = "BASE")
+#' scen <- energyRt::interpolate_model(mod, name = "REF")
 #' m <- multimod_from_energyRt(scen)
 #' lp <- model_to_lp(m)
 #' write_mps(m, "model.mps", lp = lp)
@@ -1744,7 +1744,7 @@ multimod_from_energyRt <- function(object, gms = NULL, prefer = c("spec", "hint"
 #' @seealso [multimod_from_energyRt()]
 #' @examples
 #' \dontrun{
-#' scen <- interpolate_model(mod, name = "BASE")
+#' scen <- interpolate_model(mod, name = "REF")
 #' m    <- multimod::as_multimod(scen)
 #' lp   <- multimod::model_to_lp(m)
 #' }

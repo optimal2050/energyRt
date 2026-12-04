@@ -76,7 +76,7 @@ and rest-of-world trade, and demand. The same extractor feeds
 \dontrun{
 gen <- getMix(scen, "generation")                      # annual, all regions
 day <- getMix(scen, "generation", timeslice = "^SUM_")     # summer-day dispatch
-cmp <- getMix(list(BASE = s1, CO2CAP = s2), "capacity")
+cmp <- getMix(list(REF = s1, CO2CAP = s2), "capacity")
 cl  <- getMix(scen, "capacity", by = "cluster")        # split by cluster
 }
 }

@@ -27,6 +27,45 @@
 # must define a wildcard for each.
 .foldable_dims <- c("region", "timeslice", "year", "comm", "tech", "stg", "trade")
 
+#' How a scenario holds its interpolated parameters
+#'
+#' `is_sparse()` tells whether the parameters were interpolated sparse
+#' (`interpolate_model(sparse = TRUE)`), `is_folded()` whether they are folded
+#' over one or more dimensions (`interpolate_model(fold = )`). The printed
+#' scenario shows the same on its `Inputs` line.
+#'
+#' @param x a scenario.
+#' @param dims `NULL`, or a character vector of dimensions (`"region"`,
+#'   `"timeslice"`, `"year"`, ...).
+#'
+#' @return `TRUE` or `FALSE`. `is_folded()` is `TRUE` when the scenario is
+#'   folded over any dimension or, with `dims`, over every one of them. Both
+#'   are `FALSE` for a scenario that is not interpolated.
+#' @seealso [interpolate_model()]
+#' @export
+#' @examples
+#' \dontrun{
+#' mod <- build_topia("Z3", as = "model")
+#' scen <- interpolate_model(mod, name = "REF", fold = TRUE)
+#' is_sparse(scen)
+#' is_folded(scen)
+#' is_folded(scen, dims = c("region", "year"))
+#' }
+is_folded <- function(x, dims = NULL) {
+  stopifnot(is(x, "scenario"))
+  if (!isTRUE(x@status$interpolated)) return(FALSE)
+  folded <- as.character(x@status$folded %||% character())
+  if (is.null(dims)) return(length(folded) > 0L)
+  length(dims) > 0L && all(as.character(dims) %in% folded)
+}
+
+#' @rdname is_folded
+#' @export
+is_sparse <- function(x) {
+  stopifnot(is(x, "scenario"))
+  isTRUE(x@status$interpolated) && isTRUE(x@status$sparse)
+}
+
 # Identity / axis dimensions that must NEVER be folded.
 .fold_protected_dims <- c(
   "commp", "process", "sup", "imp", "expp", "dem", "weather", "yearp", "type",

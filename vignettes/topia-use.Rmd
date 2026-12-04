@@ -140,13 +140,13 @@ new_by
 `base_year_scenario =` carries the base year forward as exogenous stock, leaving 2030, 2040 and 2050 to solve.
 
 ```{r projection}
-scen_BASE_Z4 <- interpolate_model(mod_Z4, name = "BASE_Z4",
-                                  base_year_scenario = scen_BY2025_Z4,
-                                  verbose = TRUE, check = TRUE)
-scen_BASE_Z4@modInp@sets$year             # 2030, 2040, 2050
+scen_REF_Z4 <- interpolate_model(mod_Z4, name = "REF_Z4",
+                                 base_year_scenario = scen_BY2025_Z4,
+                                 verbose = TRUE, check = TRUE)
+scen_REF_Z4@modInp@sets$year             # 2030, 2040, 2050
 
-scen_BASE_Z4 <- solve_scenario(scen_BASE_Z4, verbose = TRUE)
-getData(scen_BASE_Z4, "vObjective", merge = TRUE) # projection cost, MUSD
+scen_REF_Z4 <- solve_scenario(scen_REF_Z4, verbose = TRUE)
+getData(scen_REF_Z4, "vObjective", merge = TRUE) # projection cost, MUSD
 ```
 
 `gg_trade_map()` reads the repository rather than a solution, so it draws the whole twelve-region network whatever scale the solve ran at, over any of the `topia$geoscales` layouts.
@@ -157,21 +157,21 @@ gg_trade_map(topia_elc$repo, map = topia$geoscales$honeycomb)
 
 # Results
 
-The charts and tables below read the solved projection of the zone, `scen_BASE_Z4`.
+The charts and tables below read the solved projection of the zone, `scen_REF_Z4`.
 
 ## Generation and capacity
 
 `autoplot()` on a solved scenario draws annual bars by milestone year, one panel per region. The generation chart shows the output of electricity by process; storage charging and exports are drawn below zero, and demand is added as a line.
 
 ```{r generation}
-autoplot(scen_BASE_Z4, "generation")
+autoplot(scen_REF_Z4, "generation")
 ```
 
 The capacity charts show the installed capacity of technologies and storage, and the capacity built in each milestone year.
 
 ```{r capacity}
-autoplot(scen_BASE_Z4, "capacity")
-autoplot(scen_BASE_Z4, "new_capacity")
+autoplot(scen_REF_Z4, "capacity")
+autoplot(scen_REF_Z4, "new_capacity")
 ```
 
 ## The same data as a table
@@ -179,10 +179,10 @@ autoplot(scen_BASE_Z4, "new_capacity")
 `getMix()` returns the data behind these charts as a data frame with one row per process, flow, region and year.
 
 ```{r mix-table}
-gen <- getMix(scen_BASE_Z4, "generation")
+gen <- getMix(scen_REF_Z4, "generation")
 head(gen)
 
-cap <- getMix(scen_BASE_Z4, "capacity")
+cap <- getMix(scen_REF_Z4, "capacity")
 head(cap)
 ```
 
@@ -194,7 +194,7 @@ The `timeslice` argument selects a part of the calendar with a regular expressio
 
 ```{r storage}
 calendar_sample@timeframes$YDAY                 # d015, d105, d196, d288
-autoplot(scen_BASE_Z4, "generation", timeslice = "^d196")
+autoplot(scen_REF_Z4, "generation", timeslice = "^d196")
 ```
 
 # Scenarios
@@ -208,10 +208,10 @@ scen_BY2025 <- interpolate_model(mod, name = "BY2025",
                                  horizon_segment = "base_year")
 scen_BY2025 <- solve_scenario(scen_BY2025)
 
-scen_BASE <- interpolate_model(mod, name = "BASE",
-                               base_year_scenario = scen_BY2025)
-scen_BASE <- solve_scenario(scen_BASE)
-getData(scen_BASE, "vObjective", merge = TRUE)   # twelve-region baseline, MUSD
+scen_REF <- interpolate_model(mod, name = "REF",
+                              base_year_scenario = scen_BY2025)
+scen_REF <- solve_scenario(scen_REF)
+getData(scen_REF, "vObjective", merge = TRUE)   # twelve-region reference, MUSD
 ```
 
 ## Policy scenarios
@@ -221,7 +221,7 @@ The module ships four policy objects, described in *TOPIA I: building the model*
 | Scenario | Object | What it does |
 |---|---|---|
 | `CO2CAP` | `CO2_CAP` | limits national CO2 emissions in each year |
-| `CARBONTAX` | `CT_CO2` | prices CO2 from 20 USD/t in 2025 to 80 USD/t in 2050 |
+| `CO2TAX` | `CT_CO2` | prices CO2 from 20 USD/t in 2025 to 80 USD/t in 2050 |
 | `EARLY_RET` | `EARLY_RET` | limits national coal and gas capacity in 2030, 2040 and 2050 |
 | `GREEN_H2` | `GREEN_H2` | keeps the electrolyser's electricity use within renewable generation in every region and timeslice |
 
@@ -233,9 +233,9 @@ scen_CO2CAP <- interpolate_model(mod, "CO2CAP", topia_elc$CO2_CAP,
                                  base_year_scenario = scen_BY2025)
 scen_CO2CAP <- solve_scenario(scen_CO2CAP)
 # carbon tax
-scen_CTAX <- interpolate_model(mod, "CARBONTAX", topia_elc$CT_CO2,
-                               base_year_scenario = scen_BY2025)
-scen_CTAX <- solve_scenario(scen_CTAX)
+scen_CO2TAX <- interpolate_model(mod, "CO2TAX", topia_elc$CT_CO2,
+                                 base_year_scenario = scen_BY2025)
+scen_CO2TAX <- solve_scenario(scen_CO2TAX)
 # early fossil retirement
 scen_ERET <- interpolate_model(mod, "EARLY_RET", topia_elc$EARLY_RET,
                                base_year_scenario = scen_BY2025)
@@ -251,8 +251,8 @@ scen_GRN <- solve_scenario(scen_GRN)
 `compare_scenarios()` takes a named list of solved scenarios. The first one is the reference. Printing the result gives the objective of each scenario, its difference from the reference, and the variables that changed most.
 
 ```{r compare}
-scl <- list(BASE = scen_BASE, CO2CAP = scen_CO2CAP,
-            CARBONTAX = scen_CTAX, EARLY_RET = scen_ERET,
+scl <- list(REF = scen_REF, CO2CAP = scen_CO2CAP,
+            CO2TAX = scen_CO2TAX, EARLY_RET = scen_ERET,
             GREEN_H2 = scen_GRN)
 cmp <- compare_scenarios(scl)
 cmp
@@ -279,7 +279,7 @@ with(cmp$overview, setNames(round(objective), scenario))
 `levcost()` on a solved scenario returns a process's ex-post levelized cost: the discounted sum of its own costs -- annualised investment `vTechEac`, fixed and variable O&M, attributed fuel -- over its output in that solution, exact at the model's time resolution.
 
 ```{r levcost-base}
-lc <- levcost(scen_BASE, name = "ENUC")      # the existing nuclear fleet
+lc <- levcost(scen_REF, name = "ENUC")      # the existing nuclear fleet
 lc$levcost_npv                               # NPV levelized cost, MUSD/GWh
 autoplot(lc, type = "components")            # eac / fixom / varom / input, by year
 ```
@@ -296,11 +296,11 @@ sapply(scl, function(s) {
 Fuel is attributed from `vTechInp`, which serves the single-fuel technologies here; a grouped fuel input would need its group activity instead. `report()` renders the technology datasheet and the whole-scenario document, and needs pandoc.
 
 ```{r levcost-report, eval = FALSE}
-report(scen_BASE, name = "ENUC", format = "html")
+report(scen_REF, name = "ENUC", format = "html")
 
 # run provenance, solution checks, charts and a role-driven cost breakdown;
 # `run =` reports any recorded run, not only the active one
-report(scen_BASE)
+report(scen_REF)
 ```
 
 # Next steps

@@ -22,18 +22,18 @@ test_that("newRegistry() is the only way to make one; load_registry refuses", {
 test_that("registry add/save/load round-trips", {
   f <- tempfile(fileext = ".csv")
   reg <- newRegistry()
-  reg <- add_to_registry(reg, "scenario", "BASE", path = "scenarios/BASE",
+  reg <- add_to_registry(reg, "scenario", "REF", path = "scenarios/REF",
                       model_hash = "abc123", memo = "first")
   reg <- add_to_registry(reg, "model", "TOPIA", path = "models/TOPIA@abc12345",
                       hash = "abc12345ffff")
-  reg <- add_to_registry(reg, "run", "default/glpk", path = "scenarios/BASE/runs/default/glpk",
-                      parent = "BASE")
+  reg <- add_to_registry(reg, "run", "default/glpk", path = "scenarios/REF/runs/default/glpk",
+                      parent = "REF")
   save_registry(reg, f)
   reg2 <- load_registry(f)
   expect_identical(nrow(reg2), 3L)
   expect_setequal(reg2$type, c("scenario", "model", "run"))
   expect_identical(
-    find_in_registry(reg2, type = "run", parent = "BASE")$name, "default/glpk")
+    find_in_registry(reg2, type = "run", parent = "REF")$name, "default/glpk")
   # Character round-trip everywhere except the three lifecycle columns, which
   # are typed on load because they get filtered on, not merely displayed.
   typed <- c("sealed", "marked_delete", "delete_importance")
@@ -83,14 +83,14 @@ test_that("add_to_registry upserts on (type, path), preserving created/memo", {
 test_that("add() dispatches on the registry tibble and upserts a row", {
   reg <- newRegistry()
   expect_s3_class(reg, "en_registry")
-  reg <- add(reg, "scenario", "BASE", path = "scenarios/BASE")
+  reg <- add(reg, "scenario", "REF", path = "scenarios/REF")
   expect_s3_class(reg, "en_registry")
   expect_identical(nrow(reg), 1L)
-  expect_identical(reg$name, "BASE")
+  expect_identical(reg$name, "REF")
   # upsert on the same folder, not append
-  reg <- add(reg, "scenario", "BASE", path = "scenarios/BASE")
+  reg <- add(reg, "scenario", "REF", path = "scenarios/REF")
   expect_identical(nrow(reg), 1L)
-  expect_identical(reg$path, "scenarios/BASE")
+  expect_identical(reg$path, "scenarios/REF")
   # the subclass survives filtering, so dispatch keeps working downstream
   expect_s3_class(find_in_registry(reg, type = "scenario"), "en_registry")
 })

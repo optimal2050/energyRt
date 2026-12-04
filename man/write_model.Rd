@@ -11,7 +11,8 @@ write_model(
   round = FALSE,
   round_tol = NULL,
   log = NULL,
-  ...
+  ...,
+  exclude = NULL
 )
 }
 \arguments{
@@ -42,6 +43,16 @@ stage is where it lands, because every backend but the matrix one is told
 to log on its command line or in its generated script.}
 
 \item{...}{additional solver parameters}
+
+\item{exclude}{limits to leave out of the written model: \code{"cumulative"}
+(supply reserves and the cumulative import and export limits) or
+equation names among \code{eqSupReserveUp}, \code{eqSupReserveLo},
+\code{eqSupReserveFx}, \code{eqImportRowResUp}, \code{eqExportRowResUp}. Excluding one
+side of a reserve also excludes a fixed reserve. The scenario and its
+limits are not changed: the rows are not written, the run records what
+was excluded, and \code{\link[=verify_solution]{verify_solution()}} reports each excluded limit the
+solution exceeds (check \code{excluded_limits}). A solver preset may carry
+\code{exclude} too.}
 }
 \value{
 The scenario, with \verb{@status$script} set and \verb{@misc$run} naming the
@@ -75,15 +86,15 @@ mod  <- newModel("TOPIA", data = topia_elc$repo,
                  horizon = topia$modules$horizons$BY2025_50_by10,
                  discount = 0.05)
 mod <- setGeoscale(mod, topia_elc$geoscale)
-scen_BASE <- interpolate_model(mod, name = "BASE")
+scen_REF <- interpolate_model(mod, name = "REF")
 
 # write the backend's model and data files without solving, to read them
 # or to run the solver by hand
-scen_BASE <- write_model(scen_BASE, solver = solver_options$glpk,
+scen_REF <- write_model(scen_REF, solver = solver_options$glpk,
                          run = "glpk")
 
 # ... solve it elsewhere, then read it back and keep it
-scen_BASE <- read_solution(scen_BASE, run = "glpk", save = TRUE)
+scen_REF <- read_solution(scen_REF, run = "glpk", save = TRUE)
 }
 }
 \seealso{

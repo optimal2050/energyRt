@@ -213,7 +213,11 @@ verify_solution <- function(object,
     storage_target = list(
       run = .vs_check_storage_target, group = "equations", path = "modInp",
       tier = "optin", needs_solution = TRUE,
-      desc = "eqStorageTarget: level + shortfall >= target x capacity, per tier")
+      desc = "eqStorageTarget: level + shortfall >= target x capacity, per tier"),
+    excluded_limits = list(
+      run = .vs_check_excluded, group = "bounds", path = "modInp",
+      tier = "default", needs_solution = TRUE,
+      desc = "limits left out with `exclude = `, against the solution (never fails)")
   )
 }
 
@@ -1168,6 +1172,8 @@ print.solution_verification <- function(x, detail = c("full", "issues"), ...) {
   n_tot <- 0L
   n_bounds <- 0L
   diffs <- numeric(0); lhs_all <- numeric(0); rhs_all <- numeric(0)
+  .excl_tb <- .exclude_table()
+  .excl_par <- unique(.excl_tb$parameter[.excl_tb$equation %in% .excluded_of(scen)])
   for (o in obs) {
     for (ex in .vs_object_expectations(scen, o, years)) {
       dir <- ex$bound
@@ -1175,6 +1181,8 @@ print.solution_verification <- function(x, detail = c("full", "issues"), ...) {
       n_bounds <- n_bounds + 1L
       vname <- sub("^p", "v", ex$param)
       if (!vname %in% names(.variables)) next
+      # a limit left out of the model is reported by `excluded_limits`
+      if (ex$param %in% .excl_par) next
       vd <- .vs_var(scen, vname)
       if (is.null(vd) || !nrow(vd) || !"value" %in% names(vd)) next
       tb <- .vs_align_own(ex, vd)

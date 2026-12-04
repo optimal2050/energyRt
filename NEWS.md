@@ -27,6 +27,10 @@ continue. Upgrading from 0.50 is not a drop-in: see *Breaking changes*.
 
 ## New features
 
+* `solve_scenario()`, `solve_model()` and `write_model()` gain `exclude`: `"cumulative"` or equation names leave the supply reserves and the cumulative import and export limits out of the written model. The scenario is not changed, the run records what was excluded, the printed scenario shows it, and `verify_solution()` reports each excluded limit the solution exceeds.
+* `check_matrix()` reads a written matrix back and reports its size, the range of its coefficients and right-hand sides by equation and variable, single-entry rows and the densest rows. `write_model()` runs it on the matrix route, prints one line, writes `matrix_check.yml` to the run folder, and stops on a matrix that cannot be solved as written; `check_matrix = FALSE` in the solver options turns it off.
+* On the matrix route, rows with a single entry are written as column bounds and columns fixed at zero are dropped, when the installed multimod supports it; `singletons = FALSE` in the solver options keeps them.
+* `is_sparse()` and `is_folded()` tell how a scenario holds its interpolated parameters; a printed scenario shows it on a new `Inputs` line.
 * `build_topia()` reports what it built as one block: regions, calendar, objects, and what was dropped or changed. It gains `verbose`, and the report follows the `verbose` option. The timeslice count is of the calendar's leaf slices.
 * `delete_project()` removes a project folder. It refuses a folder that holds no project, a project another session has open or with a run still being written, and one with sealed entries; `force = TRUE` overrides the last two.
 * `open_project()` and `create_project()` record the session in the project folder (`.sessions/`); `close_project()` removes the record and returns the store paths to their defaults. `list_project_users()` lists the sessions that have a project open and the runs still being written.
@@ -792,6 +796,10 @@ continue. Upgrading from 0.50 is not a drop-in: see *Breaking changes*.
 
 ## Breaking changes
 
+* `load_scenario()` returns the scenario: the default is `env = NULL`, as in `load_model()`. It assigned the object into `.scen` and returned `TRUE`. With `env =` it assigns there and returns the scenario invisibly.
+
+* `seal_*()` and `unseal_*()` return their argument, invisibly; they returned the folder path, so `scen <- seal_scenario(scen)` replaced the scenario with a string.
+
 * `save_scenario()` returns the scenario as it was given: one held in memory keeps its tables. `to_disk()`, or `save_scenario(thin = TRUE)`, returns the emptied object.
 
 * A `base_year_scenario` that is named and holds no optimal base-year solution is an error; the projection was built from the declared stock with a message. `horizon_segment = "projection"` asks for that explicitly.
@@ -1053,6 +1061,10 @@ continue. Upgrading from 0.50 is not a drop-in: see *Breaking changes*.
 
 ## Bug fixes
 
+* Printing a scenario derived with `interpolate_model(base = )` before it is solved no longer stops with "missing value where TRUE/FALSE needed".
+* Interpolating a projection reports its base year in one line: the scenario it is taken from and how many capacity vintages enter as stock, or that nothing was built. It printed two lines for the same fact and called a base year solved elsewhere "not optimised".
+* A cuOpt solve keeps its log as `solver.log` in the run folder; it went to a temporary file of the session.
+* A run that fails records why in `run.yml` (`reason`), and a printed scenario shows it under the run. A solve stopped for a runaway objective says that the problem is probably infeasible or unbounded and names `check_feasibility()`.
 * A JuMP model for CPLEX, Cbc or GLPK is no longer written with the `log_file` attribute, which belongs to HiGHS and stopped the other solvers. `with_solver_log()` warns and returns the option set unchanged for a solver without a log-file attribute.
 * Seal and unseal messages, and the errors raised on a sealed entry, say that it is read-only.
 * `write_model()` closes with the run folder relative to the scenario (`Model files written to runs/<run>`); the project and scenario are in the banner above it.

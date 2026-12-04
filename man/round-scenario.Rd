@@ -50,7 +50,7 @@ explicit, and what changed is reported and recorded in \verb{@misc$rounded}.
 }
 \examples{
 \dontrun{
-scen <- interpolate_model(mod, name = "BASE")
+scen <- interpolate_model(mod, name = "REF")
 scen <- round(scen)                    # strip values below 1e-12
 scen <- round(scen, digits = 6)        # ... and round the rest
 }

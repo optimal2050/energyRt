@@ -90,7 +90,7 @@ For an ad-hoc variable comparison, pass several scenario names or objects to
 structured comparison or report.
 
 ```{r compare-early, eval = FALSE}
-getData(c("BASE", "CO2CAP"), "vEmsFuelTot", comm = "CO2", merge = TRUE)
+getData(c("REF", "CO2CAP"), "vEmsFuelTot", comm = "CO2", merge = TRUE)
 ```
 
 Everything lands under a throwaway project here; `open_project()` anchors
@@ -251,7 +251,7 @@ the largest movers; `autoplot()` charts it and `report()` renders the
 comparative report:
 
 ```{r compare, eval = FALSE}
-cmp <- compare_scenarios(list(BASE = base, CO2CAP = capped))
+cmp <- compare_scenarios(list(REF = base, CO2CAP = capped))
 cmp                                # printed overview + top deltas
 autoplot(cmp)                      # faceted comparison charts
 report(cmp, open = FALSE)          # the comparative report (report_scenarios)
@@ -265,7 +265,7 @@ different numbers?" questions. For quick ad-hoc comparisons, plain
 [Solving models](workflow.html)):
 
 ```{r getdata-compare, eval = FALSE}
-getData(c("BASE", "CO2CAP"), name = "vEmsFuelTot", comm = "CO2",
+getData(c("REF", "CO2CAP"), name = "vEmsFuelTot", comm = "CO2",
         merge = TRUE)
 ```
 

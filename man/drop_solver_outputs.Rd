@@ -42,7 +42,7 @@ scenario-level, not part of a run; \code{\link[=clear_report_cache]{clear_report
 \examples{
 \dontrun{
 open_project("~/projects/mymodel")
-scen <- getScenario("BASE")
+scen <- getScenario("REF")
 
 # the solver's scratch files are the bulk of a scenario folder and are not
 # needed once the solution has been imported

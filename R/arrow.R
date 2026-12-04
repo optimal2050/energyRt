@@ -51,8 +51,8 @@
 #'
 #' @examples
 #' \dontrun{
-#' scen_BASE@path # check the scenarion directory
-#' scen_BASE <- save_scenario(scen_BASE) # saving in the default directory
+#' scen_REF@path # check the scenarion directory
+#' scen_REF <- save_scenario(scen_REF) # saving in the default directory
 #' }
 save_scenario <- function(
     object,
@@ -926,7 +926,7 @@ en_open_dataset <- function(path, format = NULL, engine = "arrow") {
 #'
 #' @examples
 #' \dontrun{
-#' isInMemory(scen_BASE)
+#' isInMemory(scen_REF)
 #' }
 isInMemory <- function(object) {
   if (!isS4(object)) {
@@ -966,7 +966,7 @@ isInMemory <- function(object) {
 #'
 #' @examples
 #' \dontrun{
-#' isOnDisk(scen_BASE)
+#' isOnDisk(scen_REF)
 #' }
 isOnDisk <- function(object) {
   !isInMemory(object)
@@ -1248,6 +1248,14 @@ mark_inMemory <- function(obj) {
 
 #' Load scenario (in progress)
 #'
+#' @description
+#' `load_scenario()` reads one saved scenario from disk and returns it. The
+#' scenario is given by its registered name or by the path of its folder,
+#' which may lie outside the project, and `model =` opens it with another
+#' model. Every call reads the disk. [getScenario()] is the name-first
+#' companion inside a project: it keeps the object for the session, reloads it
+#' when the scenario was saved again, and activates a run with `run =`.
+#'
 #' @section Slots stay on disk:
 #' A loaded scenario keeps its data-frame slots in the Arrow store rather than
 #' in memory, so reading one directly — `obj@demand`, `obj@capacity` — returns
@@ -1257,13 +1265,17 @@ mark_inMemory <- function(obj) {
 #' and plotting code written against an in-memory model, where the symptom is
 #' an empty table rather than an error.
 #'
-#' @param path character. Path to saved with function `save_scenario` scenario directory.
-#' @param name character. Name to assign to the loaded scenario object.
-#' By default, the name is taken from the loaded scenario object; when `env`
+#' @param path character. The registered name of a scenario, or the path of a
+#'   scenario directory written by `save_scenario()`.
+#' @param name character. With `env`, the name to assign the loaded scenario
+#' under. By default, the name is taken from the loaded scenario object; when `env`
 #' already holds a scenario of that name loaded from another folder, the new
-#' one is kept beside it under a numbered key (`BASE_2`), with a message.
-#' @param env environment. Environment to assign the loaded scenario object.
-#' @param overwrite logical. Overwrite existing scenario object in the environment.
+#' one is kept beside it under a numbered key (`REF_2`), with a message.
+#' @param env `NULL` (default), or an environment to assign the loaded
+#'   scenario into as well. For `load_scenarios()`: the environment to assign
+#'   the scenarios into, or `NULL` (default) to return them as a named list.
+#' @param overwrite logical. With `env`, overwrite a scenario of the same name
+#'   already there.
 #' @param ignore_errors logical. Ignore load errors and continue execution.
 #' This option is useful when some data is missing or corrupted.
 #' @param verbose logical. Print messages.
@@ -1276,23 +1288,25 @@ mark_inMemory <- function(obj) {
 #'   models when their identity differs. [relink_scenario()] rewrites the
 #'   saved reference instead.
 #'
-#' @return TRUE if scenario is loaded, FALSE if not.
-#' @seealso [relink_scenario()] to repair the model reference of a saved
-#'   scenario, [check_scenario_models()] to list the references that no
-#'   longer resolve.
+#' @return `load_scenario()`: the scenario; invisibly when `env` is given.
+#'   `FALSE`, invisibly, when the load failed and `ignore_errors = TRUE`.
+#' @seealso [getScenario()]; [relink_scenario()] to repair the model
+#'   reference of a saved scenario, [check_scenario_models()] to list the
+#'   references that no longer resolve.
 #' @export
 #'
 #' @examples
 #' \dontrun{
-#' load_scenario("scenarios/base")
+#' scen <- load_scenario("REF")
+#' scen <- load_scenario("scenarios/REF")
 #'
 #' # the model it references is gone from the store: open it with another
-#' scen <- load_scenario("scenarios/base", env = NULL, model = "BASE_MODEL")
+#' scen <- load_scenario("scenarios/REF", model = "REF_MODEL")
 #' }
 load_scenario <- function(
     path,
     name = NULL,
-    env = .scen,
+    env = NULL,
     overwrite = FALSE,
     ignore_errors = FALSE,
     verbose = isVerbose(),
@@ -1584,7 +1598,8 @@ load_scenario <- function(
   if (!exists(name, envir = env) | overwrite) {
     assign(name, scen_obj, envir = env)
     .loaded()
-    return(invisible(TRUE))
+    if (verbose) .say("Kept in env as '", name, "'.")
+    return(invisible(scen_obj))
   }
   return(invisible(FALSE))
 }
@@ -1606,11 +1621,9 @@ load_scenario <- function(
 #' @param run character, optional run id to activate in each loaded scenario
 #'   via [read_solution()] (scenarios without that run keep their default,
 #'   with a warning).
-#' @param env environment to assign the scenarios into (e.g. `.scen`), or
-#'   `NULL` (default) to return them as a named list.
 #' @param verbose logical.
-#' @return a named list of scenarios, or (with `env=`) the loaded names,
-#'   invisibly.
+#' @return `load_scenarios()`: a named list of scenarios, or (with `env=`)
+#'   the loaded names, invisibly.
 #' @rdname load_scenario
 #' @export
 load_scenarios <- function(names = NULL, run = NULL, env = NULL,

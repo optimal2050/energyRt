@@ -160,7 +160,8 @@ newScenario <- function(
 summary.scenario <- function(object, ...) {
   scen <- object
   line <- function(key, ...) {
-    cat(format(paste0(key, ":"), width = 10L), ..., "\n", sep = "")
+    cat(format(if (nzchar(key)) paste0(key, ":") else "", width = 10L), ...,
+        "\n", sep = "")
   }
   line("Scenario", scen@name)
   if (length(scen@desc) && any(nzchar(scen@desc))) line("desc", scen@desc)
@@ -170,7 +171,8 @@ summary.scenario <- function(object, ...) {
   interpolated <- isTRUE(scen@status$interpolated)
   line("Status", paste(.scenario_status_words(scen), collapse = ", "))
   if (interpolated) {
-    if (!is.null(scen@modOut) && scen@modOut@stage == "solved") {
+    line("Inputs", paste(.scenario_input_words(scen), collapse = ", "))
+    if (!is.null(scen@modOut) && identical(scen@modOut@stage, "solved")) {
       vObj <- getData(scen, "vObjective", merge = TRUE)
       run <- scen@misc$run %||% ""
       line("Solution", if (isTRUE(scen@status$optimal)) "" else "NOT ", "optimal",
@@ -184,8 +186,13 @@ summary.scenario <- function(object, ...) {
     } else {
       status <- try(scen@modOut@stage, silent = TRUE)
       if (is(status, "try-error")) status <- "unknown"
-      line("Solution", status)
+      if (!length(status) || is.na(status[1]) || !nzchar(status[1])) {
+        status <- "not solved"
+      }
+      line("Solution", status[1])
     }
+    excl <- tryCatch(.exclude_line(scen), error = function(e) NULL)
+    if (!is.null(excl)) line("Excluded", excl)
     runs <- .scenario_run_lines(scen)
     for (i in seq_along(runs)) line(if (i == 1L) "Runs" else "", runs[i])
   }
@@ -209,6 +216,17 @@ summary.scenario <- function(object, ...) {
     })
 }
 
+# How the interpolated parameters are held: sparse or dense, pruned, and the
+# dimensions they are folded over.
+#' @noRd
+.scenario_input_words <- function(scen) {
+  dims <- as.character(scen@status$folded %||% character())
+  c(if (is_sparse(scen)) "sparse" else "dense",
+    if (isTRUE(scen@status$pruned)) "pruned",
+    if (length(dims)) paste0("folded over ", paste(dims, collapse = ", "))
+    else "not folded")
+}
+
 # One line per run in the scenario's folder: its name, its state, and whether
 # its solution is the one the object holds. Record files only are read.
 #' @noRd
@@ -229,7 +247,19 @@ summary.scenario <- function(object, ...) {
            if (held) ", read" else if (done) ", not read",
            if (length(extra)) paste0("  (", paste(extra, collapse = ", "), ")"))
   }, character(1))
+  # a failed run says why, on a line of its own under it
+  dirs <- tryCatch(.run_dirs(scen), error = function(e) NULL)
+  why <- vapply(seq_len(nrow(sol)), function(i) {
+    if (is.null(dirs) || sol$status[i] %in% c("solved", "finished")) return("")
+    d <- dirs$dir[dirs$variant == sol$variant[i] & dirs$solve == sol$solve[i]]
+    if (length(d) != 1L) return("")
+    rec <- tryCatch(yaml::read_yaml(fp(d, "run.yml")), error = function(e) NULL)
+    as.character(rec$reason %||% "")[1]
+  }, character(1))
   out <- paste0(format(sol$run), "  ", state)
+  out <- unlist(lapply(seq_along(out), function(i) {
+    c(out[i], if (nzchar(why[i])) paste0("  ", why[i]))
+  }))
   if (length(out) > max) {
     out <- c(out[seq_len(max)], paste0("... and ", length(out) - max, " more"))
   }

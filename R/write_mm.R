@@ -74,7 +74,18 @@
                 stream = TRUE, presolve = isTRUE(sv$presolve %||% TRUE),
                 verbose = isVerbose(2))
   sub <- .mm_substitute(sv, m)
+  # a cumulative variable all of whose limits are left out (`exclude = `) is
+  # only reported: its definition is substituted, so the sum over the horizon
+  # is not a row, and the decoder still returns the variable
+  if (!is.null(sub)) sub <- union(sub, .exclude_definitions(arg$exclude, m))
   if (!is.null(sub)) wargs$substitute <- sub
+  # single-entry rows written as column bounds, and the columns they fix at
+  # zero dropped, when the installed multimod can; `singletons = FALSE` in the
+  # preset keeps them as rows
+  if ("singletons" %in% names(formals(multimod::write_mps)) &&
+      isTRUE(wargs$presolve) && !isFALSE(sv$singletons)) {
+    wargs$singletons <- TRUE
+  }
   do.call(multimod::write_mps, wargs)
 
   # The matrix is on disk: nothing of it is needed through the solve. The
@@ -105,6 +116,19 @@
   }
   scen@settings@solver$code <- .mm_matrix_files()
   scen
+}
+
+# The definitions of the cumulative variables that no limit reads any more,
+# given the excluded equations. A reserve has three limits; the cumulative
+# import and export one each.
+#' @noRd
+.exclude_definitions <- function(excluded, m) {
+  excluded <- as.character(excluded %||% character())
+  defs <- c(
+    if (all(c("eqSupReserveUp", "eqSupReserveLo", "eqSupReserveFx") %in% excluded)) "eqSupReserve",
+    if ("eqImportRowResUp" %in% excluded) "eqImportRowCum",
+    if ("eqExportRowResUp" %in% excluded) "eqExportRowCum")
+  intersect(defs, names(m$equations))
 }
 
 # The matrix and the three files that decode it.
@@ -153,4 +177,429 @@
 # tuples (the commodity totals' roll-ups)?
 .mm_substitutes_rollups <- function() {
   exists(".mx_subst_materialise", envir = asNamespace("multimod"), inherits = FALSE)
+}
+
+# Check of a written matrix (`lang = "mm"`): the `.mps` and its two index files
+# are read back and the structure and the numbers are reported. Findings that
+# make the matrix unsolvable or ambiguous are "hard" and stop `write_model()`;
+# the others are reported.
+
+# Line numbers of the section headers of an MPS file. A header is the only
+# line that does not start with a blank; the file is scanned as raw chunks.
+#' @noRd
+.mps_sections <- function(file, chunk = 2^25) {
+  con <- file(file, "rb")
+  on.exit(close(con), add = TRUE)
+  nl_b <- as.raw(10L)
+  skip_b <- as.raw(c(32L, 13L, 10L, 42L, 9L))
+  line <- 0
+  tail <- raw()
+  name <- character()
+  at <- numeric()
+  take <- function(buf, nl) {
+    starts <- c(1, nl[-length(nl)] + 1)
+    h <- which(!(buf[starts] %in% skip_b))
+    for (k in h) {
+      txt <- rawToChar(buf[starts[k]:(nl[k] - 1)])
+      name <<- c(name, strsplit(trimws(txt), "[ \t]+")[[1]][1])
+      at <<- c(at, line + k)
+    }
+  }
+  repeat {
+    new <- readBin(con, "raw", chunk)
+    if (!length(new)) break
+    buf <- c(tail, new)
+    nl <- which(buf == nl_b)
+    if (!length(nl)) {
+      tail <- buf
+      next
+    }
+    take(buf, nl)
+    line <- line + length(nl)
+    last <- nl[length(nl)]
+    tail <- if (last < length(buf)) buf[(last + 1):length(buf)] else raw()
+  }
+  if (length(tail)) take(c(tail, nl_b), length(tail) + 1)
+  stats::setNames(at, name)
+}
+
+# The data lines of one section, or NULL when the file has no such section.
+#' @noRd
+.mps_section <- function(file, sec, which) {
+  k <- match(which, names(sec))
+  if (is.na(k) || k == length(sec)) return(NULL)
+  n <- sec[[k + 1L]] - sec[[k]] - 1
+  if (n < 1) return(NULL)
+  data.table::fread(file, skip = sec[[k]], nrows = n, header = FALSE,
+                    fill = TRUE, showProgress = FALSE)
+}
+
+# The COLUMNS section as numbers: column, row, value, and whether the entry is
+# in the objective row. Read in slices, because the names are strings while
+# they are parsed and a large section holds hundreds of millions of them.
+#' @noRd
+.mps_columns <- function(file, sec, obj_name, slice = 4e7) {
+  k <- match("COLUMNS", names(sec))
+  first <- sec[[k]]
+  n <- sec[[k + 1L]] - first - 1
+  out <- list()
+  done <- 0
+  while (done < n) {
+    take <- min(slice, n - done)
+    cc <- data.table::fread(file, skip = first + done, nrows = take,
+                            header = FALSE, fill = TRUE, showProgress = FALSE)
+    done <- done + take
+    if (ncol(cc) > 3L) {
+      # two entries on a line
+      two <- cc[!is.na(cc[[5L]]), c(1L, 4L, 5L), with = FALSE]
+      data.table::setnames(two, c("V1", "V2", "V3"))
+      cc <- data.table::rbindlist(list(cc[, 1:3, with = FALSE], two))
+    }
+    cc <- cc[cc$V2 != "'MARKER'"]
+    out[[length(out) + 1L]] <- data.table::data.table(
+      j = .mps_id(cc$V1), i = .mps_id(cc$V2),
+      val = suppressWarnings(as.numeric(cc$V3)), obj = cc$V2 == obj_name)
+    rm(cc)
+    gc(FALSE)
+  }
+  data.table::rbindlist(out)
+}
+
+# A positional name (`r12`, `c7`) to its number; NA for anything else.
+#' @noRd
+.mps_id <- function(x) suppressWarnings(as.integer(substring(x, 2L)))
+
+# The kept rows of an index file, in the order the matrix numbers them.
+#' @noRd
+.matrix_index <- function(file, red, cols) {
+  have <- names(arrow::ParquetFileReader$create(file)$GetSchema())
+  d <- data.table::as.data.table(
+    arrow::read_parquet(file, col_select = dplyr::all_of(intersect(c(cols, red), have))))
+  if (red %in% names(d)) {
+    d <- d[!is.na(d[[red]])]
+    d <- d[order(d[[red]])]
+  }
+  d
+}
+
+#' @noRd
+.matrix_check <- function(dir, small = 1e-4, large = 1e6, top = 8L) {
+  t0 <- Sys.time()
+  f <- fp(dir, "model.mps")
+  fr <- fp(dir, "model_row_index.parquet")
+  fc <- fp(dir, "model_col_index.parquet")
+  miss <- c(f, fr, fc)[!file.exists(c(f, fr, fc))]
+  if (length(miss)) {
+    stop("check_matrix(): ", paste(basename(miss), collapse = ", "),
+         " not found in ", dir, call. = FALSE)
+  }
+  hard <- character()
+  soft <- character()
+  num <- function(x) format(x, big.mark = ",", scientific = FALSE, trim = TRUE)
+  sci <- .matrix_check_sci
+
+  sec <- .mps_sections(f)
+  rows <- .mps_section(f, sec, "ROWS")
+  if (is.null(rows) || !"COLUMNS" %in% names(sec)) {
+    stop("check_matrix(): ", f, " has no ROWS or COLUMNS section.", call. = FALSE)
+  }
+  obj_name <- rows$V2[rows$V1 == "N"][1]
+  rows <- rows[rows$V1 != "N"]
+  m <- nrow(rows)
+  sense <- rows$V1
+  positional <- identical(.mps_id(rows$V2), seq_len(m) - 1L)
+  rm(rows)
+
+  ri <- .matrix_index(fr, "ired", c("symbol", "sense", "rhs"))
+  ci <- .matrix_index(fc, "jred", c("symbol", "lo", "up"))
+  n <- nrow(ci)
+  if (!positional) {
+    hard <- c(hard, "the rows of the matrix are not numbered r0, r1, ... in order")
+  }
+  if (nrow(ri) != m) {
+    hard <- c(hard, paste0("the matrix has ", num(m), " rows, the row index ",
+                           num(nrow(ri))))
+  }
+
+  cc <- .mps_columns(f, sec, obj_name)
+  is_obj <- cc$obj
+  val <- cc$val
+  j <- cc$j
+  i <- cc$i
+  rm(cc)
+  n_bad <- sum(!is.finite(val))
+  if (n_bad) {
+    hard <- c(hard, paste0(num(n_bad), " coefficient(s) that are not finite"))
+  }
+  if (anyNA(j) || any(j >= n)) {
+    hard <- c(hard, paste0("the matrix names a column beyond the ", num(n),
+                           " of the column index"))
+  }
+  consistent <- positional && nrow(ri) == m && !anyNA(j) && all(j < n) &&
+    !anyNA(i[!is_obj]) && all(i[!is_obj] < m)
+
+  out <- list(dir = dir, rows = m, columns = n, nonzeros = sum(!is_obj),
+              objective_entries = sum(is_obj))
+  tables <- list()
+  if (consistent) {
+    obj <- numeric(n)
+    obj[j[is_obj] + 1L] <- val[is_obj]
+    e <- data.table::data.table(i = i[!is_obj], j = j[!is_obj], a = abs(val[!is_obj]))
+    rm(i, j, val, is_obj)
+    if (anyDuplicated(e, by = c("i", "j"))) {
+      hard <- c(hard, "an entry is written twice for the same row and column")
+    }
+    rs <- as.character(ri$symbol)
+    cs <- as.character(ci$symbol)
+    fin <- e[is.finite(e$a) & e$a > 0]
+    ext <- fin[, list(n = .N, min = min(a), max = max(a)),
+               by = list(equation = rs[i + 1L], variable = cs[j + 1L])]
+    rm(fin)
+    out$zeros <- sum(e$a == 0, na.rm = TRUE)
+    out$coef_min <- min(ext$min)
+    out$coef_max <- max(ext$max)
+    out$coef_orders <- round(log10(out$coef_max / out$coef_min), 1)
+    out$below_small <- sum(e$a > 0 & e$a < small, na.rm = TRUE)
+    out$above_large <- sum(e$a > large, na.rm = TRUE)
+    tables$smallest <- as.data.frame(utils::head(ext[order(ext$min)], top))
+    tables$largest <- as.data.frame(utils::head(ext[order(-ext$max)], top))
+
+    # right-hand sides
+    rhs <- numeric(m)
+    rh <- .mps_section(f, sec, "RHS")
+    if (!is.null(rh)) {
+      rh <- rh[rh$V2 != obj_name]
+      rhs[.mps_id(rh$V2) + 1L] <- as.numeric(rh$V3)
+    }
+    nzr <- which(rhs != 0)
+    out$rhs_nonzero <- length(nzr)
+    if (length(nzr)) {
+      out$rhs_min <- min(abs(rhs[nzr]))
+      out$rhs_max <- max(abs(rhs[nzr]))
+      out$rhs_above_large <- sum(abs(rhs[nzr]) > large)
+      rt <- data.table::data.table(equation = rs[nzr], v = abs(rhs[nzr]))
+      rt <- rt[, list(n = .N, min = min(v), max = max(v)), by = "equation"]
+      tables$rhs <- as.data.frame(utils::head(rt[order(-rt$max)], top))
+    }
+
+    # rows
+    rc <- tabulate(e$i + 1L, m)
+    er <- which(rc == 0L)
+    bad <- er[(sense[er] == "E" & rhs[er] != 0) | (sense[er] == "L" & rhs[er] < 0) |
+                (sense[er] == "G" & rhs[er] > 0)]
+    out$empty_rows <- length(er)
+    if (length(bad)) {
+      hard <- c(hard, paste0(num(length(bad)), " row(s) with no entries and a ",
+                             "right-hand side they cannot meet (",
+                             .preview_chr(unique(rs[bad])), ")"))
+    }
+    by_eq <- data.table::data.table(equation = rs, n = rc)
+    by_eq <- by_eq[, list(rows = .N, nonzeros = sum(n), densest = max(n)), by = "equation"]
+    tables$densest <- as.data.frame(utils::head(by_eq[order(-by_eq$densest)], top))
+    out$densest_row <- max(rc)
+    one <- e[rc[e$i + 1L] == 1L]
+    one <- one[, list(rows = .N, pins = sum(sense[i + 1L] == "E" & rhs[i + 1L] == 0)),
+               by = list(equation = rs[i + 1L], variable = cs[j + 1L])]
+    out$single_entry_rows <- sum(one$rows)
+    out$pinned_to_zero <- sum(one$pins)
+    tables$single_entry <- as.data.frame(utils::head(one[order(-one$rows)], top))
+
+    # the index against the file
+    if ("sense" %in% names(ri)) {
+      s2 <- c(`==` = "E", `=` = "E", `<=` = "L", `>=` = "G", E = "E", L = "L",
+              G = "G")[as.character(ri$sense)]
+      d <- sum(s2 != sense, na.rm = TRUE)
+      if (d) hard <- c(hard, paste0(num(d), " row(s) whose sense differs from the row index"))
+    }
+    if ("rhs" %in% names(ri)) {
+      d <- sum(abs(ri$rhs - rhs) > 1e-9 * pmax(1, abs(rhs)), na.rm = TRUE)
+      if (d) hard <- c(hard, paste0(num(d), " row(s) whose right-hand side differs from the row index"))
+    }
+
+    # columns
+    nc <- tabulate(e$j + 1L, n)
+    out$empty_columns <- sum(nc == 0L)
+    out$empty_objective_columns <- sum(nc == 0L & obj != 0)
+    lo <- numeric(n)
+    up <- rep(Inf, n)
+    bd <- .mps_section(f, sec, "BOUNDS")
+    if (!is.null(bd)) {
+      bj <- .mps_id(bd$V3) + 1L
+      bv <- if (ncol(bd) > 3L) suppressWarnings(as.numeric(bd$V4)) else rep(NA_real_, nrow(bd))
+      tp <- bd$V1
+      lo[bj[tp %in% c("FR", "MI")]] <- -Inf
+      lo[bj[tp == "LO"]] <- bv[tp == "LO"]
+      up[bj[tp == "UP"]] <- bv[tp == "UP"]
+      lo[bj[tp == "FX"]] <- bv[tp == "FX"]
+      up[bj[tp == "FX"]] <- bv[tp == "FX"]
+      out$bounds <- as.list(table(tp))
+    }
+    d <- sum(lo > up, na.rm = TRUE)
+    if (d) hard <- c(hard, paste0(num(d), " column(s) with a lower bound above the upper bound"))
+    rm(e)
+
+    if (out$coef_orders > 8) {
+      soft <- c(soft, paste0("coefficients span ", out$coef_orders, " orders of magnitude"))
+    }
+    if (isTRUE(out$rhs_above_large > 0)) {
+      soft <- c(soft, paste0(num(out$rhs_above_large), " right-hand side(s) above ",
+                             sci(large)))
+    }
+    if (out$pinned_to_zero) {
+      soft <- c(soft, paste0(num(out$pinned_to_zero), " rows pin a column to zero"))
+    }
+    if (out$empty_objective_columns) {
+      soft <- c(soft, paste0(num(out$empty_objective_columns),
+                             " objective column(s) in no constraint"))
+    }
+    if (out$zeros) soft <- c(soft, paste0(num(out$zeros), " explicit zero(s)"))
+  }
+  out$hard <- hard
+  out$soft <- soft
+  out$seconds <- round(as.numeric(difftime(Sys.time(), t0, units = "secs")), 1)
+  out$tables <- tables
+  class(out) <- "matrix_check"
+  out
+}
+
+# A magnitude in two digits: 6.9e-4, 5e8.
+#' @noRd
+.matrix_check_sci <- function(v) {
+  s <- format(signif(v, 2), scientific = TRUE)
+  s <- sub("e[+]0+$", "", s)
+  s <- sub("e[+]0*", "e", s)
+  sub("e-0*", "e-", s)
+}
+
+# The one line of a check.
+#' @noRd
+.matrix_check_line <- function(x) {
+  num <- function(v) format(v, big.mark = ",", scientific = FALSE, trim = TRUE)
+  sci <- .matrix_check_sci
+  nz <- if (x$nonzeros >= 1e6) paste0(round(x$nonzeros / 1e6, 1), "M") else num(x$nonzeros)
+  paste0(
+    "Matrix check: ", num(x$rows), " rows, ", num(x$columns), " columns, ", nz,
+    " non-zeros",
+    if (!is.null(x$coef_min)) {
+      paste0("; coefficients ", sci(x$coef_min), " to ", sci(x$coef_max), " (",
+             x$coef_orders, " orders)")
+    },
+    if (!is.null(x$rhs_max)) paste0("; rhs up to ", sci(x$rhs_max)),
+    if (length(x$soft)) paste0("; ", paste(x$soft, collapse = "; ")),
+    "  (", .step_fmt_secs(x$seconds), ")")
+}
+
+#' @exportS3Method print matrix_check
+print.matrix_check <- function(x, ...) {
+  cat(.matrix_check_line(x), "\n", sep = "")
+  if (length(x$hard)) cat("Not solvable as written: ", paste(x$hard, collapse = "; "), "\n", sep = "")
+  what <- c(smallest = "Smallest coefficients", largest = "Largest coefficients",
+            rhs = "Largest right-hand sides", single_entry = "Rows with one entry",
+            densest = "Densest rows")
+  for (k in intersect(names(what), names(x$tables))) {
+    if (!NROW(x$tables[[k]])) next
+    cat("\n", what[[k]], ":\n", sep = "")
+    print(x$tables[[k]], row.names = FALSE)
+  }
+  invisible(x)
+}
+
+#' Check a written matrix
+#'
+#' Reads back the matrix of a run written on the matrix route (`lang = "mm"`)
+#' and reports its structure and its numbers. `write_model()` runs the check
+#' after the matrix is written and stops when the matrix cannot be solved as
+#' written; `check_matrix = FALSE` in the solver options turns that off.
+#'
+#' Stopping findings: row or column counts, senses or right-hand sides that
+#' disagree with the index files; a coefficient that is not finite; an entry
+#' written twice; a row with no entries whose right-hand side cannot be met; a
+#' lower bound above an upper bound.
+#'
+#' Reported findings: coefficients spanning more than eight orders of
+#' magnitude, right-hand sides above `large`, single-entry rows that fix a
+#' column at zero, objective columns that are in no constraint, explicit
+#' zeros.
+#'
+#' The whole matrix is held in memory while it is checked.
+#'
+#' @param x a scenario, or the folder of a run holding `model.mps` and its
+#'   index files.
+#' @param run the run to check when the scenario has more than one; the run
+#'   the scenario holds by default.
+#' @param small,large thresholds for the counts of small and large numbers.
+#' @param verbose `FALSE` returns the result without printing it.
+#'
+#' @return an object of class `matrix_check`, invisibly: the counts, the
+#'   findings (`hard`, `soft`) and `tables` by equation and variable. Its
+#'   print method shows the tables.
+#' @seealso [audit_coefficients()], [check_feasibility()]
+#' @export
+#' @examples
+#' \dontrun{
+#' mod <- build_topia("Z3", as = "model")
+#' scen <- interpolate_model(mod, name = "REF")
+#' scen <- write_model(scen, solver = solver_options$mm_highs)
+#' chk <- check_matrix(scen)
+#' chk$tables$largest
+#' }
+check_matrix <- function(x, run = NULL, small = 1e-4, large = 1e6,
+                         verbose = isVerbose()) {
+  dir <- if (is.character(x)) x else .matrix_check_dir(x, run)
+  res <- .matrix_check(dir, small = small, large = large)
+  if (.verbose_level(verbose) >= 1) print(res)
+  invisible(res)
+}
+
+# The run folder of a scenario that holds a written matrix.
+#' @noRd
+.matrix_check_dir <- function(scen, run = NULL) {
+  stopifnot(is(scen, "scenario"))
+  d <- .run_dirs(scen)
+  d <- d[file.exists(fp(d$dir, "model.mps")), , drop = FALSE]
+  if (!nrow(d)) {
+    stop("check_matrix(): scenario '", scen@name, "' has no run with a written ",
+         "matrix. write_model() with an `mm_*` solver writes one.", call. = FALSE)
+  }
+  id <- vapply(seq_len(nrow(d)), function(k) .run_id(d$variant[k], d$solve[k]),
+               character(1))
+  want <- run %||% scen@misc$run %||% ""
+  if (nzchar(want)) {
+    k <- which(id == want | d$solve == want)
+    if (length(k) != 1L) {
+      stop("check_matrix(): run '", want, "' has no written matrix. Runs with one: ",
+           paste(id, collapse = ", "), ".", call. = FALSE)
+    }
+    return(d$dir[k])
+  }
+  if (nrow(d) > 1L) {
+    stop("check_matrix(): several runs hold a matrix (", paste(id, collapse = ", "),
+         "); give `run = `.", call. = FALSE)
+  }
+  d$dir[1]
+}
+
+# The check `write_model()` runs on the matrix it has just written. Returns
+# the reason to stop, or NULL.
+#' @noRd
+.matrix_check_written <- function(scen, dir) {
+  sv <- scen@settings@solver
+  if (isFALSE(sv$check_matrix)) return(NULL)
+  res <- .matrix_check(dir)
+  rec <- unclass(res)
+  rec$tables <- lapply(res$tables, as.list)
+  rec$dir <- NULL
+  yaml::write_yaml(rec, fp(dir, "matrix_check.yml"))
+  .say(.matrix_check_line(res))
+  if (isVerbose(2)) print(res)
+  first_order <- any(grepl("cuopt|pdlp", c(sv$name, sv$solver, sv$lang),
+                           ignore.case = TRUE))
+  if (first_order && isTRUE(res$coef_orders > 8)) {
+    .say("Coefficients span ", res$coef_orders, " orders of magnitude: a ",
+         "first-order solver (PDLP) may converge slowly.")
+  }
+  if (!length(res$hard)) return(NULL)
+  paste0("The written matrix cannot be solved as it is: ",
+         paste(res$hard, collapse = "; "),
+         ". check_matrix() on the run folder shows the detail.")
 }

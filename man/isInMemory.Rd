@@ -17,6 +17,6 @@ Is object stored in memory?
 }
 \examples{
 \dontrun{
-isInMemory(scen_BASE)
+isInMemory(scen_REF)
 }
 }

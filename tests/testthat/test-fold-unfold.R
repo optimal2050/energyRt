@@ -31,6 +31,14 @@ test_that("fold -> unfold + densify recovers the dense build for full-set params
     interpolate_model(mod, name = "fu_fo", ondisk = FALSE, sparse = TRUE,
                fold = c("region", "timeslice", "year"))))
 
+  expect_false(is_sparse(dn))
+  expect_false(is_folded(dn))
+  expect_true(is_sparse(fo))
+  expect_true(is_folded(fo))
+  expect_true(is_folded(fo, dims = c("region", "year")))
+  expect_false(is_folded(fo, dims = c("region", "comm")))
+  expect_false(is_folded(newScenario("fu_new")))
+
   # The GAMS-write transform: unfold value params, densify defaults, trim.
   tr <- unfold_parameters(fo, dims = energyRt:::.foldable_dims,
                                    types = c("numpar", "bounds"))

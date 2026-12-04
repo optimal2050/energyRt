@@ -131,13 +131,13 @@ test_that("cleanup never costs the solution", {
   s <- af_save(af_solved("af_keep"))
   p <- s@path
 
-  invisible(load_scenario(p, overwrite = TRUE, verbose = FALSE))
+  invisible(load_scenario(p, verbose = FALSE))
   before <- as.data.frame(getData(getScenario("af_keep"), "vSupOut",
                                   merge = TRUE))
 
   drop_solver_outputs(s, dry_run = FALSE, verbose = FALSE)
 
-  invisible(load_scenario(p, overwrite = TRUE, verbose = FALSE))
+  invisible(load_scenario(p, verbose = FALSE))
   after <- as.data.frame(getData(getScenario("af_keep"), "vSupOut",
                                  merge = TRUE))
 
@@ -363,7 +363,7 @@ test_that("the shared copy loads in a different project and reads the same", {
   on.exit({ set_scenarios_path(old_s); set_registry_file(old_r) }, add = TRUE)
 
   p2 <- file.path(root2, "scenarios", "su_trip")
-  invisible(load_scenario(p2, overwrite = TRUE, verbose = FALSE))
+  invisible(load_scenario(p2, verbose = FALSE))
   got <- as.data.frame(getData(getScenario("su_trip"), "vSupOut",
                                merge = TRUE))
   expect_identical(nrow(got), nrow(ref))

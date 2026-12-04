@@ -79,7 +79,7 @@ disk is recorded by every stage, and saving it is a checkpoint.
 }
 \examples{
 \dontrun{
-scen_BASE@path # check the scenarion directory
-scen_BASE <- save_scenario(scen_BASE) # saving in the default directory
+scen_REF@path # check the scenarion directory
+scen_REF <- save_scenario(scen_REF) # saving in the default directory
 }
 }

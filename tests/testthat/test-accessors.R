@@ -156,6 +156,14 @@ test_that("load_scenario resolves names via registry and via dir scan", {
   expect_s4_class(ld, "scenario")
   expect_identical(ld@name, "acc_a")
 
+  # the scenario is what a plain call returns; `env` also assigns it
+  expect_s4_class(load_scenario("acc_a", verbose = FALSE), "scenario")
+  e <- new.env()
+  got <- withVisible(load_scenario("acc_a", env = e, verbose = FALSE))
+  expect_false(got$visible)
+  expect_s4_class(got$value, "scenario")
+  expect_s4_class(e$acc_a, "scenario")
+
   # registry gone -> the scenarios-store scan still finds it
   unlink(get_registry_file())
   ld2 <- load_scenario("acc_a", env = NULL, verbose = FALSE)

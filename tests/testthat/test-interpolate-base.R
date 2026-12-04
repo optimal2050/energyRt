@@ -60,12 +60,19 @@ test_that("a derived scenario equals the full interpolation", {
                   names(p$full@modInp@user_constraints))
   # the base itself is untouched
   expect_false(any(c("TCOA", "SSOL") %in% p$ref@modInp@sets$levy))
+  # an unsolved derived scenario prints
+  shown <- utils::capture.output(methods::show(p$der))
+  expect_match(shown, "^Solution: +not solved$", all = FALSE)
+  expect_match(shown, "^Inputs: +sparse, .*not folded$", all = FALSE)
 })
 
 test_that("a folded base gives a folded derived scenario equal to the full one", {
   skip_if_tier_below("fast")
   p <- .ib_pair(ut_build("R3", "d365_h24_1dps"), fold = TRUE)
   expect_setequal(p$der@status$folded, p$full@status$folded)
+  expect_true(is_folded(p$der))
+  expect_match(utils::capture.output(methods::show(p$der)),
+               "^Inputs: .*folded over region", all = FALSE)
   ci <- compare_inputs(p$der, p$full)
   expect_equal(sum(ci$summary$status != "identical"), 0)
 })

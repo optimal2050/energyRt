@@ -337,6 +337,11 @@ get_tmp_dir <- function(scen = NULL, arg = NULL) {
   # run record rather than from an argument: this is how solve() resumes a
   # scenario that has already been written. The interpolate branch above has
   # had its say first, because a freshly built problem must always be written.
+  # the limits this run leaves out of the written model: resolved before the
+  # run record is consulted, since they are part of the problem's identity
+  if (is_empty(arg$exclude)) arg$exclude <- scen@settings@solver$exclude
+  arg$exclude <- .exclude_resolve(arg$exclude)
+  scen@misc$excluded <- if (length(arg$exclude)) arg$exclude else NULL
   if (identical(arg$write, "auto")) {
     arg$write <- !.run_resumable(scen, arg)
     if (!isTRUE(arg$write)) {
@@ -441,6 +446,20 @@ get_tmp_dir <- function(scen = NULL, arg = NULL) {
     # glued to the end of it.
     .step_banner(paste0("write_model: ", scen@name),
                  .run_banner_items(scen, arg), verbose = arg$verbose)
+    .excl <- NULL
+    if (length(arg$exclude)) {
+      .excl <- .exclude_apply(scen, arg$exclude)
+      scen <- .excl$scen
+      .xr <- .excl$rows[.excl$rows > 0L]
+      if (length(.xr)) {
+        .say("Excluded from the written model: ",
+             paste0(names(.xr), " (", trimws(format(.xr, big.mark = ",")),
+                    " row", ifelse(.xr == 1L, "", "s"), ")", collapse = ", "))
+      } else {
+        .say("Nothing to exclude: the scenario declares none of ",
+             paste(arg$exclude, collapse = ", "), ".")
+      }
+    }
     .step(arg$verbose, paste0("writing ", scen@settings@solver$lang %||% "",
                               " files"), oneline = FALSE)
     if (any(grep("^gams$", scen@settings@solver$lang, ignore.case = TRUE))) {
@@ -457,9 +476,19 @@ get_tmp_dir <- function(scen = NULL, arg = NULL) {
       ignore.case = TRUE
     ))) {
       scen <- .write_model_MM(arg, scen)
+      .mx_stop <- .matrix_check_written(scen, arg$solver.dir)
+      if (!is.null(.mx_stop)) {
+        if (isTRUE(arg$run.record)) {
+          .run_record_start(scen, arg, status = "written", prev = rec_prev)
+          .run_record_finish(scen, arg, status = "failed", reason = .mx_stop)
+        }
+        stop(.mx_stop, call. = FALSE)
+      }
     } else {
       stop("Unknown solver ", scen@settings@solver$lang)
     }
+
+    if (!is.null(.excl)) scen <- .exclude_restore(scen, .excl$kept)
 
     ## Write solver parameter
     nn <- grep("^(inc[1-5]|files|code_files|code[[:digit:]]*)$",
@@ -525,8 +554,10 @@ get_tmp_dir <- function(scen = NULL, arg = NULL) {
       in_process <- tryCatch(
         .call_solver(arg, scen),
         error = function(e) {
-          .run_record_finish(scen, arg, status = "failed")
-          stop(e)
+          .run_record_finish(scen, arg, status = "failed", reason = e)
+          hint <- .solve_error_hint(conditionMessage(e))
+          if (!nzchar(hint)) stop(e)
+          stop(conditionMessage(e), hint, call. = FALSE)
         },
         interrupt = function(e) {
           .run_record_finish(scen, arg, status = "interrupted")
@@ -1020,12 +1051,18 @@ get_tmp_dir <- function(scen = NULL, arg = NULL) {
   sv <- scen@settings@solver
   keep <- c("name", "lang", "solver", "method", "backend",
             "import_format", "export_format", "substitute", "presolve")
-  rlang::hash(list(model = as.character(mh)[1],
-                   sets = .sets_text(scen),
-                   rows = .rows_text(rows),
-                   solver = vapply(keep, function(k) {
-                     paste(as.character(sv[[k]] %||% ""), collapse = " ")
-                   }, character(1))))
+  parts <- list(model = as.character(mh)[1],
+                sets = .sets_text(scen),
+                rows = .rows_text(rows),
+                solver = vapply(keep, function(k) {
+                  paste(as.character(sv[[k]] %||% ""), collapse = " ")
+                }, character(1)))
+  # the limits left out of the written model: the same scenario without them
+  # is another problem. Absent when nothing is excluded, so the fingerprint of
+  # a run written before this existed still matches.
+  ex <- as.character(scen@misc$excluded %||% character())
+  if (length(ex)) parts$excluded <- sort(ex)
+  rlang::hash(parts)
 }
 
 # The write stage does not only emit files: every writer also sets
@@ -1135,6 +1172,15 @@ get_tmp_dir <- function(scen = NULL, arg = NULL) {
 #'   `TRUE` when it sets none. It is independent of `wait`: on Windows a
 #'   detached solver's console is how the run is watched, so `wait = FALSE,
 #'   invisible = FALSE` is the combination that shows its progress.
+#' @param exclude limits to leave out of the written model: `"cumulative"`
+#'   (supply reserves and the cumulative import and export limits) or
+#'   equation names among `eqSupReserveUp`, `eqSupReserveLo`,
+#'   `eqSupReserveFx`, `eqImportRowResUp`, `eqExportRowResUp`. Excluding one
+#'   side of a reserve also excludes a fixed reserve. The scenario and its
+#'   limits are not changed: the rows are not written, the run records what
+#'   was excluded, and [verify_solution()] reports each excluded limit the
+#'   solution exceeds (check `excluded_limits`). A solver preset may carry
+#'   `exclude` too.
 #' @param round clean the values on the way out: `FALSE` (default) writes them
 #'   as they are, `TRUE` snaps every value whose magnitude is below
 #'   `round_tol` to exactly `0`, and a number additionally rounds to that many
@@ -1201,7 +1247,7 @@ get_tmp_dir <- function(scen = NULL, arg = NULL) {
 #'                  horizon = topia$modules$horizons$BY2025_50_by10,
 #'                  discount = 0.05)
 #' mod <- setGeoscale(mod, topia_elc$geoscale)
-#' scen <- solve_model(mod, name = "BASE", solver = solver_options$glpk)
+#' scen <- solve_model(mod, name = "REF", solver = solver_options$glpk)
 #'
 #' sum(getData(scen, "vObjective", merge = TRUE)$value)
 #'
@@ -1329,7 +1375,7 @@ solve_scenario <- function(object, name = object@name, solver = NULL, solver.dir
                        transient = FALSE, force = FALSE, kvl = NULL,
                        variant = NULL, wait = TRUE, invisible = NULL,
                        log = NULL, round = FALSE, round_tol = NULL, ...,
-                       tmp.dir = NULL, tmp.del = NULL) {
+                       tmp.dir = NULL, tmp.del = NULL, exclude = NULL) {
   if (!is.null(variant)) {
     # own-problem variant: the interpolated problem in `object` belongs to this
     # named variant — its solves land in runs/<variant>/<solve>/ and
@@ -1403,6 +1449,7 @@ solve_scenario <- function(object, name = object@name, solver = NULL, solver.dir
   arg$transient <- transient
   arg$round <- round
   arg$round_tol <- round_tol
+  arg$exclude <- exclude
   arg$wait <- wait
   # `NULL` leaves the chain in `.executeScenario()` intact: this argument, then
   # the preset's own `$invisible`, then TRUE. Declared rather than left to
@@ -1507,3 +1554,181 @@ setMethod("solve", signature(a = "missing", b = "missing"), function(...) {
   if (is(arg$obj, "model"))    return(do.call(solve_model, arg))
   NextMethod(arg)
 })
+
+utils::globalVariables(c("value", "limit", "excess"))
+
+# Limits left out of the written model (`exclude = `) ##########################
+#
+# A limit is an equation that compares a variable with a parameter and is gated
+# by a mapping of its own: written with that mapping empty, the backend builds
+# no row for it, while the variable and its definition stay. The scenario is
+# not changed; the mappings are swapped for the write and put back.
+
+# The equations a keyword stands for.
+#' @noRd
+.exclude_classes <- function() {
+  list(cumulative = c("eqSupReserveUp", "eqSupReserveLo", "eqSupReserveFx",
+                      "eqImportRowResUp", "eqExportRowResUp"))
+}
+
+# Each excludable equation with the mapping that gates it, the variable it
+# limits, the parameter holding the limit and the side of the limit.
+#' @noRd
+.exclude_table <- function() {
+  data.frame(
+    equation = c("eqSupReserveUp", "eqSupReserveLo", "eqSupReserveFx",
+                 "eqImportRowResUp", "eqExportRowResUp"),
+    map = c("mSupReserveUp", "meqSupReserveLo", "meqSupReserveFx",
+            "mImportRowCumUp", "mExportRowCumUp"),
+    variable = c("vSupReserve", "vSupReserve", "vSupReserve",
+                 "vImportRowCum", "vExportRowCum"),
+    parameter = c("pSupReserve", "pSupReserve", "pSupReserve",
+                  "pImportRowRes", "pExportRowRes"),
+    side = c("up", "lo", "fx", "up", "up"),
+    stringsAsFactors = FALSE
+  )
+}
+
+# `exclude` as given, to equation names. A fixed limit is both of its sides,
+# so excluding either side excludes it.
+#' @noRd
+.exclude_resolve <- function(x) {
+  if (is_empty(x) || isFALSE(x)) return(character())
+  cls <- .exclude_classes()
+  known <- .exclude_table()$equation
+  if (!is.character(x) || anyNA(x)) {
+    stop("`exclude = ` takes a character vector: \"",
+         paste(names(cls), collapse = "\", \""), "\" or equation names (",
+         paste(known, collapse = ", "), ").", call. = FALSE)
+  }
+  bad <- setdiff(x, c(names(cls), known))
+  if (length(bad)) {
+    stop("`exclude = `: unknown ", paste0("'", bad, "'", collapse = ", "),
+         ". It takes \"", paste(names(cls), collapse = "\", \""),
+         "\" or equation names: ", paste(known, collapse = ", "), ".",
+         call. = FALSE)
+  }
+  eq <- c(unlist(cls[intersect(x, names(cls))], use.names = FALSE),
+          intersect(x, known))
+  if (any(c("eqSupReserveUp", "eqSupReserveLo") %in% eq)) {
+    eq <- c(eq, "eqSupReserveFx")
+  }
+  known[known %in% eq]
+}
+
+# The gating mappings of `eqs` swapped for empty copies held in memory.
+# Returns the scenario, the mappings as they were, and the rows left out.
+#' @noRd
+.exclude_apply <- function(scen, eqs) {
+  tb <- .exclude_table()
+  tb <- tb[match(eqs, tb$equation), , drop = FALSE]
+  kept <- list()
+  rows <- stats::setNames(integer(nrow(tb)), tb$equation)
+  for (k in seq_len(nrow(tb))) {
+    m <- tb$map[k]
+    p <- scen@modInp@parameters[[m]]
+    if (is.null(p)) next
+    kept[[m]] <- p
+    rows[[k]] <- NROW(get_data_slot(p, optional = TRUE))
+    p0 <- p
+    p0@data <- utils::head(as.data.frame(p@data), 0L)
+    for (f in c("rule", "rule_rows", "rule_members", "path", "param_ref",
+                "onDisk", ".pending_chunks")) {
+      p0@misc[[f]] <- NULL
+    }
+    scen@modInp@parameters[[m]] <- mark_inMemory(p0)
+  }
+  list(scen = scen, kept = kept, rows = rows)
+}
+
+#' @noRd
+.exclude_restore <- function(scen, kept) {
+  for (m in names(kept)) scen@modInp@parameters[[m]] <- kept[[m]]
+  scen
+}
+
+# What the solution a scenario holds was solved without: from the object, or
+# from the record of the run it holds.
+#' @noRd
+.excluded_of <- function(scen) {
+  # the record of the run the object holds says it for that run; an object
+  # without one carries what its own solve excluded
+  run <- scen@misc$run %||% ""
+  ry <- if (nzchar(run) && !is_empty(scen@path)) fp(scen@path, "runs", run, "run.yml") else ""
+  if (nzchar(ry) && file.exists(ry)) {
+    rec <- tryCatch(yaml::read_yaml(ry), error = function(e) NULL)
+    if (!is.null(rec)) return(as.character(unlist(rec$excluded) %||% character()))
+  }
+  as.character(scen@misc$excluded %||% character())
+}
+
+# The excluded limits against the solution: one row per limit, with the value
+# reached and by how much the limit is exceeded (0 when it holds).
+#' @noRd
+.exclude_compare <- function(scen, eqs = .excluded_of(scen)) {
+  tb <- .exclude_table()
+  tb <- tb[tb$equation %in% eqs, , drop = FALSE]
+  out <- list()
+  for (k in seq_len(nrow(tb))) {
+    dom <- .vs_par(scen, tb$map[k])
+    lim <- .vs_par(scen, tb$parameter[k])
+    if (is.null(dom) || !nrow(dom) || is.null(lim) || !nrow(lim)) next
+    dom <- data.table::as.data.table(dom)
+    dom <- dom[, setdiff(names(dom), c("value", "type")), with = FALSE]
+    lim <- data.table::as.data.table(lim)
+    sides <- if (identical(tb$side[k], "fx")) c("lo", "up") else tb$side[k]
+    for (sd in sides) {
+      l <- .vs_par_bound(lim, sd)
+      by_l <- intersect(names(dom), setdiff(names(l), "value"))
+      d <- merge(dom, l, by = by_l)
+      if (!nrow(d)) next
+      data.table::setnames(d, "value", "limit")
+      v <- .vs_var(scen, tb$variable[k])
+      if (is.null(v) || !nrow(v)) {
+        d[, value := 0]
+      } else {
+        by_v <- intersect(names(dom), names(v))
+        d <- merge(d, v[, c(by_v, "value"), with = FALSE], by = by_v, all.x = TRUE)
+        d[is.na(value), value := 0]
+      }
+      d[, excess := if (identical(sd, "up")) pmax(value - limit, 0) else pmax(limit - value, 0)]
+      d[, `:=`(equation = tb$equation[k], side = sd)]
+      out[[length(out) + 1L]] <- d[is.finite(limit)]
+    }
+  }
+  if (!length(out)) return(NULL)
+  data.table::rbindlist(out, fill = TRUE)
+}
+
+# verify_solution(): the limits left out of the model, reported, never failed.
+#' @noRd
+.vs_check_excluded <- function(ctx) {
+  eqs <- .excluded_of(ctx$scen)
+  if (!length(eqs)) return(.vs_skip("no limit was excluded from this run"))
+  cmp <- .exclude_compare(ctx$scen, eqs)
+  if (is.null(cmp)) return(.vs_skip("the excluded limits declare no finite value"))
+  tol <- ctx$tol_abs + ctx$tol_rel * pmax(abs(cmp$limit), abs(cmp$value))
+  over <- cmp[cmp$excess > tol]
+  list(status = "ok", n = nrow(cmp), violations = NULL,
+       report = if (nrow(over)) as.data.frame(over) else NULL,
+       stats = .vs_stats(cmp$excess, cmp$value, cmp$limit))
+}
+
+# One line for the printed scenario and the solve: what was excluded and how
+# many of the limits the solution exceeds.
+#' @noRd
+.exclude_line <- function(scen) {
+  eqs <- .excluded_of(scen)
+  if (!length(eqs)) return(NULL)
+  cmp <- tryCatch(.exclude_compare(scen, eqs), error = function(e) NULL)
+  if (is.null(cmp) || is.null(scen@modOut) || !identical(scen@modOut@stage, "solved")) {
+    return(paste(eqs, collapse = ", "))
+  }
+  tol <- 1e-6 * pmax(1, abs(cmp$limit))
+  n <- cmp[, list(limits = .N, exceeded = sum(excess > tol[.I])), by = "equation"]
+  rest <- setdiff(eqs, n$equation)
+  paste(c(sprintf("%s (%d limit%s, %d exceeded)", n$equation, n$limits,
+                  ifelse(n$limits == 1L, "", "s"), n$exceeded),
+          if (length(rest)) paste0(rest, " (no limits declared)")),
+        collapse = "; ")
+}
