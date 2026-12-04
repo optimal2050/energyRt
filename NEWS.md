@@ -32,6 +32,8 @@ continue. Upgrading from 0.50 is not a drop-in: see *Breaking changes*.
 * Writing a matrix reports its phases at verbosity level 1: the build, the reductions, the file.
 * A supply whose reserve is zero in a region gets no output variable there; it had one, held at zero by a row summing its output over the horizon. A supply with a positive lower limit keeps it.
 * On the matrix route, rows with a single entry are written as column bounds and columns fixed at zero are dropped, when the installed multimod supports it; `singletons = FALSE` in the solver options keeps them.
+* Projects kept side by side under one parent folder read each other's scenarios by name: `getScenario()`, `load_scenario()` and `base_year_scenario` take `"project::scenario"`, the first two also `project =`. `list_projects()` lists the projects next to the open one; `project_path()` and `scenario_path()` give the folders. A base year taken from a sibling project is recorded with its project.
+
 * `is_sparse()` and `is_folded()` tell how a scenario holds its interpolated parameters; a printed scenario shows it on a new `Inputs` line.
 * `build_topia()` reports what it built as one block: regions, calendar, objects, and what was dropped or changed. It gains `verbose`, and the report follows the `verbose` option. The timeslice count is of the calendar's leaf slices.
 * `delete_project()` removes a project folder. It refuses a folder that holds no project, a project another session has open or with a run still being written, and one with sealed entries; `force = TRUE` overrides the last two.

@@ -1287,6 +1287,9 @@ mark_inMemory <- function(obj) {
 #'   embedded copy -- and nothing on disk is changed. One message names both
 #'   models when their identity differs. [relink_scenario()] rewrites the
 #'   saved reference instead.
+#' @param project character, the name of a project next to the open one (see
+#'   [list_projects()]) to take a scenario named in `path` from. The same as
+#'   `"project::scenario"`.
 #'
 #' @return `load_scenario()`: the scenario; invisibly when `env` is given.
 #'   `FALSE`, invisibly, when the load failed and `ignore_errors = TRUE`.
@@ -1310,15 +1313,32 @@ load_scenario <- function(
     overwrite = FALSE,
     ignore_errors = FALSE,
     verbose = isVerbose(),
-    model = NULL) {
+    model = NULL,
+    project = NULL) {
   # The level decides this call's own lines only: the advisories a load can
   # raise (a deletion mark, a model override) follow the session's level.
   verbose <- .verbose_level(verbose) >= 1
   # A `path` that is not an existing file/directory is resolved as a
   # scenario NAME: registry first, then a scan of the scenarios store
-  # (see .scenario_resolve).
-  if (!file.exists(path) && !dir.exists(path)) {
-    resolved <- if (!grepl("[\\/]", path)) .scenario_resolve(path) else NULL
+  # (see .scenario_resolve). `project::name`, or `project =`, reads the
+  # registry and the store of a project next to the open one.
+  by_name <- !file.exists(path) && !dir.exists(path)
+  if (!is.null(project) && !by_name) {
+    stop("`project` goes with a scenario name; '", path, "' is a path.",
+         call. = FALSE)
+  }
+  if (by_name) {
+    resolved <- if (!grepl("[\\/]", path)) {
+      sp <- .project_spec(path, project)
+      found <- .scenario_resolve(sp$name, root = sp$root)
+      if (is.null(found) && !is.null(sp$root)) {
+        stop("Scenario '", sp$name, "' was not found in project '",
+             sp$project, "' ('", sp$root, "').", call. = FALSE)
+      }
+      found
+    } else {
+      NULL
+    }
     if (is.null(resolved)) {
       msg <- paste0(
         "'", path, "' is neither an existing scenario directory nor a ",
@@ -1442,8 +1462,13 @@ load_scenario <- function(
     mod <- tryCatch(
       load_model(ref$name, hash = ref$hash, verbose = FALSE),
       error = function(e) NULL)
-    if (is.null(mod) && !is.null(ref$path)) {
-      cand <- fp(dirname(get_registry_file()), ref$path)
+    # the recorded path is relative to a project: the open one, then the one
+    # the scenario itself lives in, when it was loaded from another project
+    roots <- unique(c(dirname(get_registry_file()),
+                      dirname(dirname(scen_root))))
+    for (rt in if (is.null(ref$path)) character() else roots) {
+      if (!is.null(mod)) break
+      cand <- fp(rt, ref$path)
       # accept the recorded path only when it still holds the recorded
       # VERSION (as its current payload or a sealed version) -- an
       # in-place-updated entry falls through to the warning

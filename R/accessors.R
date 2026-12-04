@@ -82,6 +82,9 @@
 #'   as `"BY25A_F4"`, distinguished only by the model — in which case the name
 #'   alone is refused and this picks one. See the `model` column of
 #'   [load_registry()].
+#' @param project character, the name of a project next to the open one (see
+#'   [list_projects()]) to take the scenario from. The same as naming the
+#'   scenario `"project::scenario"`.
 #' @param verbose logical.
 #' @param ... passed to the dispatched accessor.
 #'
@@ -106,9 +109,16 @@ getScenario <- function(name, ...) UseMethod("getScenario")
 #' @export
 getScenario.character <- function(name, registry = NULL, run = NULL,
                                   refresh = FALSE, verbose = FALSE,
-                                  model = NULL, ...) {
+                                  model = NULL, project = NULL, ...) {
   stopifnot(is.character(name), length(name) == 1L, nzchar(name))
-  path <- .scenario_resolve(name, registry = registry, model = model)
+  sp <- .project_spec(name, project)
+  name <- sp$name
+  path <- .scenario_resolve(name, registry = registry, model = model,
+                            root = sp$root)
+  if (is.null(path) && !is.null(sp$root)) {
+    stop("Scenario '", name, "' was not found in project '", sp$project,
+         "' ('", sp$root, "').", call. = FALSE)
+  }
   if (is.null(path)) {
     stop("Scenario '", name, "' was not found in the registry ('",
          get_registry_file(), "') or the scenarios store ('",

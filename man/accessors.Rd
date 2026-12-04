@@ -20,6 +20,7 @@ getScenario(name, ...)
   refresh = FALSE,
   verbose = FALSE,
   model = NULL,
+  project = NULL,
   ...
 )
 
@@ -64,6 +65,10 @@ is a label and may be shared — a 48-country pass can save every scenario
 as \code{"BY25A_F4"}, distinguished only by the model — in which case the name
 alone is refused and this picks one. See the \code{model} column of
 \code{\link[=load_registry]{load_registry()}}.}
+
+\item{project}{character, the name of a project next to the open one (see
+\code{\link[=list_projects]{list_projects()}}) to take the scenario from. The same as naming the
+scenario \code{"project::scenario"}.}
 
 \item{scenario}{character, the scenario name to fetch from a registry.}
 

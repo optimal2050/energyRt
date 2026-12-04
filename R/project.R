@@ -419,3 +419,156 @@ delete_project <- function(path, force = FALSE, verbose = isVerbose()) {
        ".\n  Wait for it, or clear_run(\"", path, "\", \"", live[1],
        "\") if you know it is gone.", call. = FALSE)
 }
+
+# --- sibling projects --------------------------------------------------------#
+#
+# A project is a folder holding `energyRt_registry.csv`, and its name is the
+# folder's. The projects next to the open one are found by listing its parent:
+# no list is kept, and nothing is written in a project that is only read.
+
+.project_has_registry <- function(root) {
+  file.exists(fp(root, "energyRt_registry.csv"))
+}
+
+# folder names compare as the filesystem compares them
+.project_name_key <- function(x) {
+  if (.Platform$OS.type == "windows") tolower(x) else x
+}
+
+#' Projects next to the open one, and scenarios in them
+#'
+#' @description
+#' Project folders kept side by side under one parent can read each other's
+#' scenarios by name. `list_projects()` lists them, `project_path()` gives the
+#' folder of one, and `scenario_path()` the folder of a scenario in the open
+#' project or in a sibling.
+#'
+#' @details
+#' A project is a folder holding `energyRt_registry.csv`; its name is the
+#' folder's name. No list of projects is kept: the parent folder of the open
+#' project is scanned on every call. The other project is only read, never
+#' opened or changed.
+#'
+#' A scenario of a sibling project is named `"project::scenario"`, or by
+#' `project =`; [getScenario()], [load_scenario()] and the
+#' `base_year_scenario` argument of [interpolate_model()] take both forms.
+#' Giving two different projects at once is an error.
+#'
+#' @param parent character, the folder whose sub-folders are searched. The
+#'   parent of the open project by default.
+#' @param project character, a project's name: the name of its folder.
+#' @param name character, a scenario name, or `"project::scenario"`.
+#' @param model character, the model a scenario belongs to, where the name
+#'   alone is shared by several (see [getScenario()]).
+#'
+#' @return `list_projects()` a tibble, one row per project: `project`, `path`,
+#'   `scenarios` (how many are registered) and `open`. `project_path()` and
+#'   `scenario_path()` a path.
+#' @seealso [open_project()], [getScenario()], [load_registry()]
+#' @rdname sibling_projects
+#' @export
+#' @examples
+#' \dontrun{
+#' open_project("~/projects/policy")
+#' list_projects()
+#' scenario_path("electricity::BY2025")
+#' scen_BY <- getScenario("electricity::BY2025")
+#' scen_BY <- getScenario("BY2025", project = "electricity")
+#' }
+list_projects <- function(parent = dirname(get_project_root())) {
+  stopifnot(is.character(parent), length(parent) == 1L)
+  if (!dir.exists(parent)) {
+    stop("No directory at '", parent, "'.", call. = FALSE)
+  }
+  parent <- normalizePath(parent, winslash = "/", mustWork = TRUE)
+  d <- list.dirs(parent, recursive = FALSE, full.names = TRUE)
+  d <- d[vapply(d, .project_has_registry, logical(1), USE.NAMES = FALSE)]
+  d <- sort(gsub("[/]+", "/", chartr(rawToChar(as.raw(92L)), "/", d)))
+  n <- vapply(d, function(p) {
+    reg <- tryCatch(load_registry(fp(p, "energyRt_registry.csv")),
+                    error = function(e) NULL)
+    if (is.null(reg)) NA_integer_ else sum(reg$type == "scenario")
+  }, integer(1), USE.NAMES = FALSE)
+  tibble(project = basename(d), path = d, scenarios = as.integer(n),
+         open = vapply(d, .project_is_open, logical(1), USE.NAMES = FALSE))
+}
+
+#' @rdname sibling_projects
+#' @export
+project_path <- function(project) {
+  stopifnot(is.character(project), length(project) == 1L, nzchar(project))
+  root <- get_project_root()
+  if (identical(.project_name_key(basename(root)),
+                .project_name_key(project)) && .project_has_registry(root)) {
+    return(root)
+  }
+  known <- list_projects(dirname(root))
+  i <- which(.project_name_key(known$project) == .project_name_key(project))
+  if (!length(i)) {
+    stop("No project '", project, "' next to the open one ('", root, "'). ",
+         "Projects found in '", dirname(root), "': ",
+         if (nrow(known)) paste(known$project, collapse = ", ") else "(none)",
+         ".", call. = FALSE)
+  }
+  known$path[i[1]]
+}
+
+# "project::scenario" and `project =` -> list(project, name, root). `root` is
+# NULL for the open project, which resolves through the session's own store
+# settings. Only the FIRST `::` separates the two.
+#' @noRd
+.project_spec <- function(name, project = NULL) {
+  stopifnot(is.character(name), length(name) == 1L)
+  pre <- NULL
+  k <- regexpr("::", name, fixed = TRUE)
+  if (k > 0L) {
+    pre <- substr(name, 1L, k - 1L)
+    rest <- substr(name, k + 2L, nchar(name))
+    if (!nzchar(pre) || !nzchar(rest)) {
+      stop("'", name, "' is not of the form \"project::scenario\".",
+           call. = FALSE)
+    }
+    name <- rest
+  }
+  if (!is.null(project)) {
+    stopifnot(is.character(project), length(project) == 1L, nzchar(project))
+    if (!is.null(pre) &&
+        !identical(.project_name_key(pre), .project_name_key(project))) {
+      stop("Two projects are named for one scenario: \"", pre, "::", name,
+           "\" and `project = \"", project, "\"`.", call. = FALSE)
+    }
+  }
+  project <- project %||% pre
+  root <- if (is.null(project)) NULL else project_path(project)
+  if (!is.null(root) && .project_is_open(root)) root <- NULL
+  list(project = project, name = name, root = root)
+}
+
+# The sibling project a scenario folder belongs to, as a name; "" when it is
+# in the open project or outside the open project's parent folder.
+#' @noRd
+.project_of_path <- function(path) {
+  if (!length(path) || is.na(path[1]) || !nzchar(path[1])) return("")
+  root <- dirname(dirname(normalizePath(path[1], winslash = "/",
+                                        mustWork = FALSE)))
+  own <- get_project_root()
+  if (!.project_has_registry(root) || .project_is_open(root)) return("")
+  if (!identical(.project_key(dirname(root)), .project_key(dirname(own)))) {
+    return("")
+  }
+  basename(root)
+}
+
+#' @rdname sibling_projects
+#' @export
+scenario_path <- function(name, project = NULL, model = NULL) {
+  sp <- .project_spec(name, project)
+  p <- .scenario_resolve(sp$name, model = model, root = sp$root)
+  if (is.null(p)) {
+    stop("Scenario '", sp$name, "' was not found in ",
+         if (is.null(sp$root)) "the open project" else {
+           paste0("project '", sp$project, "'")
+         }, ".", call. = FALSE)
+  }
+  p
+}

@@ -1055,6 +1055,8 @@ drop_scenario_run <- function(object, run, force = FALSE) {
   b <- scen@misc$base
   mf$base <- if (is.null(b)) prev$base else list(
     name = b$name,
+    # a base in a project next to this one is named by project and scenario
+    project = .project_of_path(b$path %||% ""),
     path = if (nzchar(b$path %||% "")) .registry_rel_path(b$path) else "")
   # a marked base year: the year itself, the milestones it sent to history and
   # -- when a base-year solution was carried -- where that came from. `hash` is
@@ -1065,6 +1067,7 @@ drop_scenario_run <- function(object, run, force = FALSE) {
     year = as.integer(by$year),
     history = as.integer(by$history %||% integer(0)),
     scenario = as.character(by$scenario %||% ""),
+    project = as.character(by$project %||% ""),
     run = as.character(by$run %||% ""),
     hash = as.character(by$hash %||% ""))
   # lifecycle state (seal/mark, R/save-objects.R) survives re-saves

@@ -174,8 +174,10 @@
 #'   when the horizon marks one (see [newHorizon()]). Defaults to `base`, so a
 #'   projection built on a base takes that base's base-year solution for free.
 #'   May also be a solved [scenario], the list [solve_base_year()] returns, a
-#'   scenario name, `"<scenario>/<run>"`, or a scenario folder. A source that
-#'   is named and holds no optimal base-year solution is an error.
+#'   scenario name, `"<scenario>/<run>"`, or a scenario folder. A scenario of
+#'   a project next to the open one is named `"<project>::<scenario>"` (see
+#'   [list_projects()]). A source that is named and holds no optimal base-year
+#'   solution is an error.
 #'
 #'   Which SEGMENT of the horizon becomes the LP is `horizon_segment`'s job. Left
 #'   unset, the segment is inferred from this argument exactly as it always
@@ -494,7 +496,8 @@ interpolate_model <- function(object, name = NULL, ..., base = NULL,
         object@config@horizon,
         .by_segment(segment,
                     (if (isFALSE(base_year_scenario)) NULL else
-                      base_year_scenario) %||% .scen_by_link$scenario))
+                      base_year_scenario) %||%
+                      .by_link_spec(.scen_by_link, run = FALSE)))
     )) |> .fix_path()
   }
 
@@ -857,7 +860,7 @@ interpolate_model <- function(object, name = NULL, ..., base = NULL,
     # earlier build: the inference below reads both, the contradiction check
     # only the former -- an inherited link is history, not a request
     .by_arg <- if (isFALSE(base_year_scenario)) NULL else base_year_scenario
-    .by_spec <- .by_arg %||% .scen_by_link$scenario
+    .by_spec <- .by_arg %||% .by_link_spec(.scen_by_link, run = FALSE)
     .by_given <- .by_nonempty(.by_spec)
     # `segment` names which part of the horizon becomes the LP; the source is
     # only the source. Unset, the segment is inferred from the source exactly
@@ -1007,11 +1010,12 @@ interpolate_model <- function(object, name = NULL, ..., base = NULL,
                                        verbose = FALSE)
       scen@model <- .model_given
       scen@misc$base_year$scenario <- .by_src$scenario
+      scen@misc$base_year$project <- .by_src$project
       scen@misc$base_year$run <- .by_src$run
       scen@misc$base_year$hash <- .by_src$hash
       .say("Base year ", .by_mark, " is taken from ",
            if (!is.na(.by_src$scenario)) {
-             paste0("'", .by_src$scenario, "'")
+             paste0("'", .by_link_spec(.by_src, run = FALSE), "'")
            } else {
              "a solved base year"
            },
@@ -6528,7 +6532,7 @@ setMethod("interpolate", signature(object = "scenario"),
     # re-entry. With none recorded the base itself is handed over: what
     # matters is that the horizon splits the same way, and any carry then
     # resolves through the base's own link.
-    .src <- as.character(.by$scenario %||% "")[1]
+    .src <- .by_link_spec(.by, run = FALSE)
     list(base_year_scenario = if (nzchar(.src)) .src else base)
   } else {
     # solved together: `base` being absent already selects that mode, so only

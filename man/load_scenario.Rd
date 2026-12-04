@@ -12,7 +12,8 @@ load_scenario(
   overwrite = FALSE,
   ignore_errors = FALSE,
   verbose = isVerbose(),
-  model = NULL
+  model = NULL,
+  project = NULL
 )
 
 load_scenarios(names = NULL, run = NULL, env = NULL, verbose = isVerbose())
@@ -46,6 +47,10 @@ object -- the referenced one, which is then not looked up, or the
 embedded copy -- and nothing on disk is changed. One message names both
 models when their identity differs. \code{\link[=relink_scenario]{relink_scenario()}} rewrites the
 saved reference instead.}
+
+\item{project}{character, the name of a project next to the open one (see
+\code{\link[=list_projects]{list_projects()}}) to take a scenario named in \code{path} from. The same as
+\code{"project::scenario"}.}
 
 \item{names}{character, scenario names to load; \code{NULL} (default) = every
 scenario in the registry.}

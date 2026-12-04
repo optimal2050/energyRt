@@ -72,8 +72,10 @@ reused, the new objects' tables are computed, and every map is rebuilt.}
 when the horizon marks one (see \code{\link[=newHorizon]{newHorizon()}}). Defaults to \code{base}, so a
 projection built on a base takes that base's base-year solution for free.
 May also be a solved \link{scenario}, the list \code{\link[=solve_base_year]{solve_base_year()}} returns, a
-scenario name, \code{"<scenario>/<run>"}, or a scenario folder. A source that
-is named and holds no optimal base-year solution is an error.
+scenario name, \code{"<scenario>/<run>"}, or a scenario folder. A scenario of
+a project next to the open one is named \code{"<project>::<scenario>"} (see
+\code{\link[=list_projects]{list_projects()}}). A source that is named and holds no optimal base-year
+solution is an error.
 
 Which SEGMENT of the horizon becomes the LP is \code{horizon_segment}'s job. Left
 unset, the segment is inferred from this argument exactly as it always

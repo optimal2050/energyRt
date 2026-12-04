@@ -72,18 +72,25 @@
 # a manifest (or layout-2 class marker + dir name) matching the name.
 # Scenarios are not content-addressed, so resolution is by name only; two
 # candidate folders for one name is an error, never a silent pick.
-.scenario_resolve <- function(name, registry = NULL, model = NULL) {
+.scenario_resolve <- function(name, registry = NULL, model = NULL,
+                              root = NULL) {
   is_scen_dir <- function(d) {
     file.exists(fp(d, "scenario.yml")) || file.exists(fp(d, "class"))
   }
-  reg <- registry %||% tryCatch(load_registry(), error = function(e) NULL)
+  # `root` names another project's folder: its registry and its scenarios
+  # store are read in place of the open project's
+  reg_file <- if (is.null(root)) get_registry_file() else {
+    fp(root, "energyRt_registry.csv")
+  }
+  reg <- registry %||% tryCatch(load_registry(reg_file),
+                                error = function(e) NULL)
   if (!is.null(reg)) {
     hit <- find_in_registry(reg, type = "scenario", name = name)
     if (!is.null(model)) {
       hit <- hit[hit$model %in% as.character(model), , drop = FALSE]
     }
     if (nrow(hit)) {
-      p <- gsub("[\\/]+", "/", fp(dirname(get_registry_file()), hit$path))
+      p <- gsub("[\\/]+", "/", fp(dirname(reg_file), hit$path))
       # Rows whose folder is gone are not candidates -- a stale row must not
       # make a resolvable name look ambiguous.
       keep <- vapply(p, is_scen_dir, logical(1), USE.NAMES = FALSE)
@@ -104,7 +111,7 @@
       if (length(p) == 1L) return(p)
     }
   }
-  root <- get_scenarios_path()
+  root <- if (is.null(root)) get_scenarios_path() else fp(root, "scenarios")
   if (!dir.exists(root)) return(NULL)
   cand <- character(0)
   for (d in list.dirs(root, recursive = FALSE)) {

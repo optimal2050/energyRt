@@ -507,10 +507,12 @@ solve_base_year <- function(object, name = NULL, solver = NULL,
   # a recorded link that names no scenario (the source was a bare ledger)
   if (is.character(src) &&
       (length(src) != 1L || is.na(src) || !nzchar(src))) return(NULL)
-  mk <- function(ledger, scen_name = NA_character_, run = NA_character_) {
+  mk <- function(ledger, scen_name = NA_character_, run = NA_character_,
+                 project = "") {
     if (is.null(ledger)) return(NULL)
     nc <- ledger$newcap
     list(ledger = ledger,
+         project = project,
          scenario = as.character(scen_name %||% NA_character_)[1],
          run = as.character(run %||% NA_character_)[1],
          hash = rlang::hash(if (is.null(nc)) list() else as.data.frame(nc)))
@@ -542,14 +544,16 @@ solve_base_year <- function(object, name = NULL, solver = NULL,
                               error = function(e) integer(0)))
   if (isTRUE(src@status$optimal) && year %in% mids) {
     return(mk(solution_ledger(src, years = year), src@name,
-              .run_id(.run_variant(src), src@misc$run %||% "")))
+              .run_id(.run_variant(src), src@misc$run %||% ""),
+              project = .project_of_path(src@path)))
   }
   run <- .by_find_run(src)
   if (is.null(run)) return(NULL)
   s <- suppressMessages(read_solution(src, run = run, verbose = FALSE,
                                       ondisk = FALSE))
   if (!isTRUE(s@status$optimal)) return(NULL)
-  mk(solution_ledger(s, years = year), src@name, run)
+  mk(solution_ledger(s, years = year), src@name, run,
+     project = .project_of_path(src@path))
 }
 
 # A scenario's own base-year run: the `by` variant, preferring a run whose
@@ -575,19 +579,29 @@ solve_base_year <- function(object, name = NULL, solver = NULL,
 # "<scenario>" or "<scenario>/<run>" -> a scenario positioned on that run.
 #' @noRd
 .by_load_source <- function(spec) {
+  proj <- NULL
   if (dir.exists(spec)) {
     # a scenario folder
     nm <- spec
     run <- NULL
   } else {
-    parts <- strsplit(spec, "/", fixed = TRUE)[[1]]
+    # "<project>::" comes off first: a project name holds no slash, a run id
+    # may
+    rest <- spec
+    k <- regexpr("::", spec, fixed = TRUE)
+    if (k > 0L) {
+      proj <- substr(spec, 1L, k - 1L)
+      rest <- substr(spec, k + 2L, nchar(spec))
+    }
+    parts <- strsplit(rest, "/", fixed = TRUE)[[1]]
     nm <- parts[1]
     run <- if (length(parts) > 1L) paste(parts[-1], collapse = "/") else NULL
   }
   e <- new.env(parent = emptyenv())
   tryCatch(
     suppressMessages(load_scenario(nm, name = "by_src", env = e,
-                                   overwrite = TRUE, verbose = FALSE)),
+                                   overwrite = TRUE, verbose = FALSE,
+                                   project = proj)),
     error = function(err) {
       stop("`base_year_scenario = \"", spec, "\"`: ", conditionMessage(err),
            call. = FALSE)
@@ -619,9 +633,23 @@ solve_base_year <- function(object, name = NULL, solver = NULL,
   by$year <- as.integer(by$year)
   by$history <- as.integer(by$history %||% integer(0))
   by$scenario <- as.character(by$scenario %||% "")[1]
+  by$project <- as.character(by$project %||% "")[1]
   by$run <- as.character(by$run %||% "")[1]
   by$hash <- as.character(by$hash %||% "")[1]
   by
+}
+
+# A link as `base_year_scenario` takes it: "<project>::<scenario>/<run>", the
+# project only when the source lives in a sibling of the open project.
+#' @noRd
+.by_link_spec <- function(link, run = TRUE) {
+  nm <- as.character(link$scenario %||% "")[1]
+  if (is.na(nm) || !nzchar(nm)) return("")
+  pj <- as.character(link$project %||% "")[1]
+  if (!is.na(pj) && nzchar(pj)) nm <- paste0(pj, "::", nm)
+  rn <- as.character(link$run %||% "")[1]
+  if (isTRUE(run) && !is.na(rn) && nzchar(rn)) nm <- paste0(nm, "/", rn)
+  nm
 }
 
 # The scenario a link points at, positioned on its base-year run; NULL when
@@ -631,12 +659,7 @@ solve_base_year <- function(object, name = NULL, solver = NULL,
   if (is.null(link) || is.na(link$scenario) || !nzchar(link$scenario)) {
     return(NULL)
   }
-  spec <- if (nzchar(link$run %||% "")) {
-    paste0(link$scenario, "/", link$run)
-  } else {
-    link$scenario
-  }
-  s <- tryCatch(.by_load_source(spec), error = function(e) NULL)
+  s <- tryCatch(.by_load_source(.by_link_spec(link)), error = function(e) NULL)
   if (is.null(s) || !is(s, "scenario") || !isTRUE(s@status$optimal)) NULL else s
 }
 

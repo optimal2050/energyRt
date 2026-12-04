@@ -430,6 +430,7 @@ reference:
   - get_status
   - clear_run
   - close_project
+  - list_projects
   - list_versions
   - list_dependents
   - check_scenario_models
@@ -475,6 +476,8 @@ reference:
   - verify_checks
   - process_operability
   - audit_coefficients
+  - check_matrix
+  - is_folded
   - en_check
   - en_check_packages
   - trim_parameters
