@@ -5,13 +5,11 @@
 # plots, diagnostics and reports have sheets of their own: pointers only.
 # Code lines: <= 52 characters in a band panel, <= 38 in a column (8.4 pt).
 title: Workflow & scenarios
-subtitle: 'From a model to stored results: the round trip, runs and scope variants, projects, the registry, and what changed between two models'
+subtitle: 'From a project folder to stored results: the round trip, runs and scope variants, the registry, and what changed between two models'
 accent: '#6C3483'
 pages: 2
 base: 8.4
 names_only: true
-setup: |
-  create_project(file.path(getwd(), "cs_wf"))
 
 bands:
   - widths: [1.45fr, 1.2fr, 1.35fr]
@@ -19,6 +17,7 @@ bands:
       - title: The round trip
         items:
           - code: |
+              create_project("toy_project")
               ELC <- newCommodity("ELC", timeframe = "ANNUAL")
               SUP_ELC <- newSupply("SUP_ELC", commodity = "ELC",
                 supply = data.frame(cost = 1, ava.up = 20))
@@ -31,7 +30,7 @@ bands:
               TOY <- newModel("TOY", data = TOY_REPOSITORY,
                 region = "R1", horizon = TOY_HORIZON,
                 discount = 0.05)
-            note: 'A model small enough for GLPK; every block of the sheet runs on it, in reading order.'
+            note: 'The project first, then the model: a later session reopens it with `open_project()`. The model is small enough for GLPK; every block of the sheet runs on it, in reading order.'
           - code: |
               glpk <- solver_options$glpk
               BASE <- solve_model(TOY, name = "BASE", solver = glpk)
@@ -43,9 +42,10 @@ bands:
               BASE <- read_solution(BASE)
               BASE <- save_scenario(BASE)
             note: 'Stage by stage, each result assigned: a stage can be inspected, repeated, or handed to a solver outside R.'
-      - title: Model → scenario → run
+      - title: Project → model → scenario → run
         items:
           - table:
+              - ['**project**', 'a folder: the registry and the stores']
               - ['**model**', 'bricks, regions, calendar, horizon']
               - ['↓ `interpolate_model()`', 'every parameter on the horizon']
               - ['**scenario**', '`@modInp`: the problem']
@@ -94,9 +94,9 @@ panels:
         args: [path, force]
         note: 'Refused while another session uses the project or it holds sealed entries, unless `force`.'
       - code: |
-          create_project("~/models/demo")
+          create_project("~/models/toy_project")
           close_project()
-          open_project("~/models/demo",
+          open_project("~/models/toy_project",
             ondisk = "auto")
         eval: false
         note: '`ondisk`: tables in Arrow files instead of memory -- `TRUE`, `FALSE`, or `"auto"` by size. `to_disk()` and `to_memory()` move one scenario.'
@@ -343,7 +343,7 @@ panels:
   - title: Pitfalls
     items:
       - bullets:
-          - 'No project open: scenarios are written to a temporary folder and are gone with the session.'
+          - 'A project is created before the first brick. With none open, scenarios are written to a temporary folder and are gone with the session.'
           - 'Interpolating under an existing name keeps the folder: the next `save_scenario()` marks the earlier runs `stale`. `overwrite = TRUE` deletes them.'
           - 'A new price or cap is a scenario, not a run and not a scope variant: runs of one problem share every input.'
           - 'A scope variant cannot be promoted: its problem stays in `runs/<variant>/`.'

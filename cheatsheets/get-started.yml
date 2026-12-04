@@ -8,8 +8,6 @@ accent: '#117A65'
 pages: 1
 base: 7.4
 names_only: true
-setup: |
-  create_project(file.path(getwd(), "cs_start"))
 
 bands:
   - widths: [1.75fr, 1.05fr, 1.2fr]
@@ -17,6 +15,7 @@ bands:
       - title: The round trip
         items:
           - code: |
+              create_project("hello_project")
               GAS <- newCommodity("GAS", unit = "PJ", timeframe = "ANNUAL")
               ELC <- newCommodity("ELC", unit = "PJ", timeframe = "ANNUAL")
               SUP_GAS <- newSupply("SUP_GAS", commodity = "GAS",
@@ -54,7 +53,8 @@ bands:
       - title: From brick to result
         items:
           - table:
-              - ['**brick**', '`newCommodity()`, `newTechnology()`, ...: one object, one thing']
+              - ['**project**', '`create_project()` once, `open_project()` in later sessions']
+              - ['↓ **brick**', '`newCommodity()`, `newTechnology()`, ...: one object, one thing']
               - ['↓ **repository**', '`newRepository()`, `add()`: a box of bricks, reusable']
               - ['↓ **model**', '`newModel()`: bricks + regions, calendar, horizon']
               - ['↓ **scenario**', '`interpolate_model()`: the problem, every number in place']
@@ -70,9 +70,8 @@ panels:
                              "glpsol"))
           library(energyRt)
           en_check_dependencies()  # what is installed
-          open_project("~/models/hello")
         eval: false
-        note: '`glpsol` brings the GLPK solver: enough for small models. Scenarios and run folders are written to the open project.'
+        note: '`glpsol` brings the GLPK solver: enough for small models.'
 
   - title: The bricks
     items:
@@ -172,7 +171,7 @@ panels:
       - bullets:
           - 'State the units. `cap2act` ties capacity to activity: 31.536 PJ, or 8760 GWh, per GW-year.'
           - 'Limits and demands (`ava.up`, `demand`) are per timeslice of the commodity''s `timeframe`, not per year.'
-          - 'Open a project first, or the scenario has nowhere to be written.'
+          - 'Create the project before the first brick: without one, scenarios go to a temporary folder and are gone with the session.'
           - 'A demand nothing can meet makes the model infeasible -- see *Diagnostics*.'
 
 see_also: [bricks, workflow, results, timescales, geoscales, multimod]
