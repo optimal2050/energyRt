@@ -1383,10 +1383,13 @@ eqTechAfsUp(tech, region, year, timeslice)$meqTechAfsUp(tech, region, year, time
 
 * Ramp Up factor - new mapping
 eqTechRampUp(tech, region, year, timeslice, timeslicep)$mTechRampUp(tech, region, year, timeslice, timeslicep)..
-         vTechAct(tech, region, year, timeslicep) / pTimesliceShare(timeslicep)
-         - vTechAct(tech, region, year, timeslice) / pTimesliceShare(timeslice)
+* the row is in activity per slice, as the availability rows are: the rate form
+* (each activity over its share) times the share of `timeslice`
+         vTechAct(tech, region, year, timeslicep)
+           * pTimesliceShare(timeslice) / pTimesliceShare(timeslicep)
+         - vTechAct(tech, region, year, timeslice)
          =l=
-         pTimesliceShare(timeslice) * pTechCap2act(tech)
+         pTimesliceShare(timeslice) * pTimesliceShare(timeslice) * pTechCap2act(tech)
 *         * pYearFraction(year)
          / pTechRampUp(tech, region, year, timeslice)
 *         * pYearFraction(year)
@@ -1394,10 +1397,13 @@ eqTechRampUp(tech, region, year, timeslice, timeslicep)$mTechRampUp(tech, region
 
 * Ramp Down factor - new mapping
 eqTechRampDown(tech, region, year, timeslice, timeslicep)$mTechRampDown(tech, region, year, timeslice, timeslicep)..
-         vTechAct(tech, region, year, timeslice) / pTimesliceShare(timeslice)
-         - vTechAct(tech, region, year, timeslicep) / pTimesliceShare(timeslicep)
+* the row is in activity per slice, as the availability rows are: the rate form
+* (each activity over its share) times the share of `timeslice`
+         vTechAct(tech, region, year, timeslice)
+         - vTechAct(tech, region, year, timeslicep)
+           * pTimesliceShare(timeslice) / pTimesliceShare(timeslicep)
          =l=
-         pTimesliceShare(timeslice) * pTechCap2act(tech)
+         pTimesliceShare(timeslice) * pTimesliceShare(timeslice) * pTechCap2act(tech)
 *         * pYearFraction(year)
          / pTechRampDown(tech, region, year, timeslice)
 *         * pYearFraction(year)
@@ -2791,7 +2797,7 @@ eqTradeNewCapUp(trade, year)                      Trade new capacity upper bound
 eqTradeCapFlow(trade, comm, year, timeslice)          Trade capacity to activity
 eqTradeInv(trade, region, year)                   Trade overnight investment costs
 eqTradeEac(trade, region, year)                   Trade equivalent annual costs
-eqTradeFixom(trade, region, year)
+eqTradeFixom(trade, region, year)                 Trade fixed costs
 eqImportIrCost(trade, region, year)               Interregional trade import costs
 eqExportIrCost(trade, region, year)               Interregional trade export costs
 ;
@@ -3141,8 +3147,8 @@ eqTradeIrAOutTot(comm, region, year, timeslice)$mvTradeIrAOutTot(comm, region, y
 ********************************************************************************
 Equation
 eqBalUp(comm, region, year, timeslice)   Commodity balance <= 0 (e.g. upper limit - deficit is allowed)
-eqBalLo(comm, region, year, timeslice)   Commodity balance >= 0 (e.g. lower limit - excess is allower)
-eqBalFx(comm, region, year, timeslice)   Commodity balance >= 0 (no excess nor deficit is allowed)
+eqBalLo(comm, region, year, timeslice)   Commodity balance >= 0 (e.g. lower limit - excess is allowed)
+eqBalFx(comm, region, year, timeslice)   Commodity balance == 0 (neither excess nor deficit is allowed)
 eqBal(comm, region, year, timeslice)     Commodity balance
 eqOutTot(comm, region, year, timeslice)     Total commodity output
 eqInpTot(comm, region, year, timeslice)     Total commodity input

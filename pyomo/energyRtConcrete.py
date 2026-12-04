@@ -1138,10 +1138,12 @@ sys.stdout.flush()
 model.eqTechRampUp = Constraint(
     mTechRampUp,
     rule=lambda model, t, r, y, s, sp: (model.vTechAct[t, r, y, sp])
+    * (pTimesliceShare.get((s)))
     / (pTimesliceShare.get((sp)))
-    - (model.vTechAct[t, r, y, s]) / (pTimesliceShare.get((s)))
+    - (model.vTechAct[t, r, y, s])
     <= (
         pTimesliceShare.get((s))
+        * pTimesliceShare.get((s))
         * pTechCap2act.get((t))
         * model.vTechCap[t, r, y]
     )
@@ -1162,10 +1164,12 @@ sys.stdout.flush()
 model.eqTechRampDown = Constraint(
     mTechRampDown,
     rule=lambda model, t, r, y, s, sp: (model.vTechAct[t, r, y, s])
-    / (pTimesliceShare.get((s)))
-    - (model.vTechAct[t, r, y, sp]) / (pTimesliceShare.get((sp)))
+    - (model.vTechAct[t, r, y, sp])
+    * (pTimesliceShare.get((s)))
+    / (pTimesliceShare.get((sp)))
     <= (
         pTimesliceShare.get((s))
+        * pTimesliceShare.get((s))
         * pTechCap2act.get((t))
         * model.vTechCap[t, r, y]
     )
