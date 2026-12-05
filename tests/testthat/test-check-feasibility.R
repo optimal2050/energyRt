@@ -236,7 +236,10 @@ test_that("a retirement bound is a yearly rate over the years up to the mileston
 test_that("a legacy stock above the capacity ceiling is reported", {
   # 1 GW standing under a ceiling of 0.4: the capacity equation would need a
   # negative build
-  m <- .cf_model(land = 100, per_gw = 20, stock = 1)
+  h <- newHorizon(intervals = data.frame(start = c(2025, 2026),
+                                         mid = c(2025, 2030),
+                                         end = c(2025, 2030)))
+  m <- .cf_model(land = 100, per_gw = 20, stock = 1, horizon = h)
   m <- add(m, newTechnology("ECAP",
     output = list(comm = "ELC", unit = "GWh"), cap2act = 8760,
     vintage = data.frame(start = 2015L, olife = 50L),
@@ -251,7 +254,8 @@ test_that("a legacy stock above the capacity ceiling is reported", {
   expect_equal(f$available, 0.4)
   expect_equal(f$shortfall, 0.6)
   # a ceiling at or above the stock is no finding
-  m2 <- add(.cf_model(land = 100, per_gw = 20, stock = 1), newTechnology("ECAP",
+  m2 <- add(.cf_model(land = 100, per_gw = 20, stock = 1, horizon = h),
+            newTechnology("ECAP",
     output = list(comm = "ELC", unit = "GWh"), cap2act = 8760,
     vintage = data.frame(start = 2015L, olife = 50L),
     capacity = data.frame(region = "R1", year = 2025, stock = 1, cap.up = 1)))

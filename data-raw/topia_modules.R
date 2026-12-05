@@ -21,14 +21,23 @@ library(usethis)
 # Renewable-target lever: a minimum renewable (SOL/WIN/HYD) generation floor that
 # grows by year, expressed as a share of national electricity demand. Single term
 # (renewable output >= floor) so it binds cleanly.
+#
+# `weights` (`timeslice`, `weight`) is the calendar's: the floor is a share of
+# the YEAR's demand, and on a sampled calendar a slice stands for `weight`
+# slices of the year, so the output of each slice is counted that many times.
 res_share_lever <- function(years, growth, annual_demand, nreg,
                             ren = c("ESOL", "EWIN", "EHYD"),
-                            share = c(0.15, 0.50)) {
+                            share = c(0.15, 0.50), weights = NULL) {
   tot <- annual_demand * growth * nreg                 # ~national demand, PJ
   sh  <- seq(share[1], share[2], length.out = length(years))
+  term <- list(variable = "vTechOut", for.sum = list(tech = ren))
+  if (!is.null(weights) && any(weights$weight != 1)) {
+    term$mult <- data.frame(timeslice = as.character(weights$timeslice),
+                            value = weights$weight, stringsAsFactors = FALSE)
+  }
   newConstraint(name = "RES_SHARE", eq = ">=",
     for.each = data.frame(year = years, comm = "ELC"),
-    term1 = list(variable = "vTechOut", for.sum = list(tech = ren)),
+    term1 = term,
     rhs = data.frame(year = years, rhs = sh * tot), defVal = 0)
 }
 
@@ -526,7 +535,8 @@ build_topia <- function(regions = .topia_regions[1:3],
   CT_CO2 <- newTax(name = "CT_CO2", comm = "CO2",
     tax = data.frame(year = range(years), bal = c(0.02, 0.08)))
   RES_SHARE <- res_share_lever(years, demand_growth, annual_demand, nreg,
-    ren = c("ESOL", "EWIN", if (length(hyd_regs) > 0) "EHYD"))
+    ren = c("ESOL", "EWIN", if (length(hyd_regs) > 0) "EHYD"),
+    weights = share[, c("timeslice", "weight")])
   NO_NEW_NUC <- if (length(nuc_regs) > 0) newConstraint(name = "NO_NEW_NUC",
     eq = "<=",
     for.each = data.frame(year = years, tech = "ENUC"),

@@ -1352,7 +1352,7 @@ addSummand <- function(
         colnames(stm@lhs[[i]]@mult) %in% names(approxim)
       ], "solver", "year"))]
       if (any(names(approxim2) == "timeslice")) {
-        approxim2$timeslice <- approxim2$calendar@timeslice_share$timeslice
+        approxim2$timeslice <- approxim$calendar@timeslice_share$timeslice
       }
       need.set <- lhs.set2[lhs.set2$set %in% colnames(stm@lhs[[i]]@mult), "set"]
       need.set2 <- lhs.set2[!is.na(lhs.set2$new.map) &

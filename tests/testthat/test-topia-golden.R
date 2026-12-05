@@ -1,15 +1,13 @@
 # =========================================================================== #
 # TOPIA golden regression -- pins the shipped teaching model that the frozen
 # (eval = FALSE) vignettes describe as "validated out-of-band": base layouts
-# R1 / R3 on s4_h24 and the five scenario levers on R1, each against
+# R1 / R3 on d365_h24_1dps and four scenario levers on R1, each against
 # tests/testthat/goldens/topia.json (captured by make_goldens.R, which
 # refuses a benchmark that fails verify_solution()).
 #
-# Lever note: with the endowments finite (0.92) three levers now bite on R1 --
-# CO2_CAP, CT_CO2 and EARLY_RET all move the objective. RES_SHARE is all but
-# non-binding and NO_NEW_NUC is exactly non-binding (new nuclear is never
-# economic), and the goldens pin that invariance too. NO_NEW_NUC runs on R3:
-# nuclear sits in C1 alone, so R1 carries no ENUC to constrain.
+# Lever note: CO2_CAP and CT_CO2 move the objective on R1; RES_SHARE and
+# EARLY_RET do not bind there, and the goldens pin that invariance too.
+# NO_NEW_NUC needs a layout with nuclear and runs on R7 in the full suite.
 # =========================================================================== #
 
 # @covers vObjective vTechNewCap vTechOut depth=S backends=glpk

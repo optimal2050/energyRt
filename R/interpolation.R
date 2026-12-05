@@ -6146,7 +6146,8 @@ setMethod("interpolate", signature(object = "scenario"),
   if (verbose) {
     .say_done(paste0("Scenario '", scen@name, "'"),
               paste0("derived from '", base@name, "'"), t0 = t0,
-              note = .mode_note(scen))
+              # it is built in memory and put on disk by the caller when asked
+              note = if (isTRUE(ondisk)) "on disk" else .mode_note(scen))
   }
   scen
 }

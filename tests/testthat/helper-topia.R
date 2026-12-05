@@ -26,11 +26,16 @@ ut_golden_kits <- local({
 ut_build <- function(layout = "R3", calendar = "d365_h24_1dps", lever = NULL) {
   um <- ut_golden_kits()[[layout]]
   stopifnot(!is.null(um))
+  # the horizon without its base-year mark: a marked base year is solved with
+  # the fleet fixed at the declared stock, and the kits' 2025 stock is not
+  # sized to the load -- they build in 2025
+  hor <- topia$modules$horizons$BY2025_50_by10
+  hor@base_year <- integer(0)
   mod <- newModel(paste0("UT_", layout),
     data = um$repo,
     calendar = topia$modules$calendars[[calendar]],
     region = um$regions,
-    horizon = topia$modules$horizons$BY2025_50_by10,
+    horizon = hor,
     discount = 0.05)
   # COA and GAS are balanced at the zone, so every kit model carries the
   # hierarchy it was built against (`nation -> zone -> region`, no geometry)
@@ -46,18 +51,17 @@ ut_build <- function(layout = "R3", calendar = "d365_h24_1dps", lever = NULL) {
 # The golden-suite entries: name -> builder args. Every layout kit targets
 # `d365_h24_1dps`, one day per season of the hourly year (ELC lives at the
 # HOUR level and the kits carry storage, which a typical-day calendar does not
-# size), so all entries run on that calendar. R3 base ~seconds; the five levers run on
-# the single-region R1 layout to keep the fast tier quick. The larger R7/R11
-# layouts live in the `topia_full` suite below (test-full-deep.R).
-# `NO_NEW_NUC` runs on R3: nuclear sits in C1 alone, so the R1 layout carries
-# no ENUC for the constraint to bind on.
+# size), so all entries run on that calendar. R3 base ~seconds; four levers run on
+# the single-region R1 layout to keep the fast tier quick. The larger R7/R12
+# layouts live in the `topia_full` suite below (test-full-deep.R), and with
+# them `NO_NEW_NUC`: nuclear sits in R04 alone, so R7 is the smallest layout
+# that carries an ENUC for the constraint to bind on.
 ut_entries <- function() list(
   base_R1      = list(layout = "R1", calendar = "d365_h24_1dps"),
   base_R3      = list(layout = "R3", calendar = "d365_h24_1dps"),
   co2cap_R1    = list(layout = "R1", calendar = "d365_h24_1dps", lever = "CO2_CAP"),
   ctco2_R1     = list(layout = "R1", calendar = "d365_h24_1dps", lever = "CT_CO2"),
   resshare_R1  = list(layout = "R1", calendar = "d365_h24_1dps", lever = "RES_SHARE"),
-  nonewnuc_R3  = list(layout = "R3", calendar = "d365_h24_1dps", lever = "NO_NEW_NUC"),
   earlyret_R1  = list(layout = "R1", calendar = "d365_h24_1dps", lever = "EARLY_RET")
 )
 
@@ -66,7 +70,8 @@ ut_entries <- function() list(
 # frozen with make_goldens.R --suite=topia_full.
 ut_full_entries <- function() list(
   base_R7  = list(layout = "R7", calendar = "d365_h24_1dps"),
-  base_R12 = list(layout = "R12", calendar = "d365_h24_1dps")
+  base_R12 = list(layout = "R12", calendar = "d365_h24_1dps"),
+  nonewnuc_R7 = list(layout = "R7", calendar = "d365_h24_1dps", lever = "NO_NEW_NUC")
 )
 
 # -- unit kits (topia$modules$unit): all-unit inputs, integer objectives ---- #

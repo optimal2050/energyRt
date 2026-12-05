@@ -351,3 +351,32 @@ test_that("a saved sample references the sealed base's tables through filters", 
   ci <- suppressWarnings(compare_inputs(ld, full))
   expect_equal(sum(ci$summary$status != "identical"), 0)
 })
+
+test_that("the closing line of a derived scenario says where it lives", {
+  yrs <- c(2025L, 2030L)
+  mod <- newModel("ibc",
+    repo = newRepository("ibc_repo",
+      newCommodity("GAS", timeframe = "ANNUAL"),
+      newSupply("SCHEAP", commodity = "GAS", supply = data.frame(cost = 1)),
+      newDemand("DEM", commodity = "GAS", demand = data.frame(demand = 50))),
+    calendar = newCalendar(
+      timetable = make_timetable(struct = list(ANNUAL = "ANNUAL")),
+      name = "ibc_cal"),
+    region = "R1",
+    horizon = newHorizon(intervals = data.frame(start = yrs, mid = yrs, end = yrs)),
+    discount = 0)
+  cap <- newConstraint("IBCAP", eq = "<=", for.each = data.frame(year = yrs),
+    term1 = list(variable = "vSupOut", for.sum = list(sup = "SCHEAP")),
+    defVal = 100)
+  for (od in c(TRUE, FALSE)) {
+    ref <- suppressMessages(suppressWarnings(interpolate_model(
+      mod, name = paste0("IBC_REF", od), ondisk = od, overwrite = TRUE)))
+    msg <- testthat::capture_messages(der <- suppressWarnings(interpolate_model(
+      mod, cap, name = paste0("IBC_CAP", od), base = ref, ondisk = od,
+      overwrite = TRUE, verbose = TRUE)))
+    line <- grep("derived from", msg, value = TRUE)
+    expect_length(line, 1L)
+    expect_match(line, if (od) "[(]on disk" else "[(]in memory")
+    expect_identical(isOnDisk(der), od)
+  }
+})
