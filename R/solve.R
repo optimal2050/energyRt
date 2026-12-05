@@ -340,7 +340,7 @@ get_tmp_dir <- function(scen = NULL, arg = NULL) {
   # the limits this run leaves out of the written model: resolved before the
   # run record is consulted, since they are part of the problem's identity
   if (is_empty(arg$exclude)) arg$exclude <- scen@settings@solver$exclude
-  arg$exclude <- .exclude_resolve(arg$exclude)
+  arg$exclude <- .exclude_resolve(arg$exclude, scen)
   scen@misc$excluded <- if (length(arg$exclude)) arg$exclude else NULL
   if (identical(arg$write, "auto")) {
     arg$write <- !.run_resumable(scen, arg)
@@ -488,7 +488,9 @@ get_tmp_dir <- function(scen = NULL, arg = NULL) {
       stop("Unknown solver ", scen@settings@solver$lang)
     }
 
-    if (!is.null(.excl)) scen <- .exclude_restore(scen, .excl$kept)
+    if (!is.null(.excl)) {
+      scen <- .exclude_restore(scen, .excl$kept, .excl$kept_constraints)
+    }
 
     ## Write solver parameter
     nn <- grep("^(inc[1-5]|files|code_files|code[[:digit:]]*)$",
@@ -1173,9 +1175,10 @@ get_tmp_dir <- function(scen = NULL, arg = NULL) {
 #'   detached solver's console is how the run is watched, so `wait = FALSE,
 #'   invisible = FALSE` is the combination that shows its progress.
 #' @param exclude limits to leave out of the written model: `"cumulative"`
-#'   (supply reserves and the cumulative import and export limits) or
+#'   (supply reserves and the cumulative import and export limits),
 #'   equation names among `eqSupReserveUp`, `eqSupReserveLo`,
-#'   `eqSupReserveFx`, `eqImportRowResUp`, `eqExportRowResUp`. Excluding one
+#'   `eqSupReserveFx`, `eqImportRowResUp`, `eqExportRowResUp`, or the names
+#'   of the scenario's own constraints (see [newConstraint()]). Excluding one
 #'   side of a reserve also excludes a fixed reserve. The scenario and its
 #'   limits are not changed: the rows are not written, the run records what
 #'   was excluded, and [verify_solution()] reports each excluded limit the
@@ -1592,28 +1595,61 @@ utils::globalVariables(c("value", "limit", "excess"))
 # `exclude` as given, to equation names. A fixed limit is both of its sides,
 # so excluding either side excludes it.
 #' @noRd
-.exclude_resolve <- function(x) {
+.exclude_resolve <- function(x, scen = NULL) {
   if (is_empty(x) || isFALSE(x)) return(character())
   cls <- .exclude_classes()
   known <- .exclude_table()$equation
+  cns <- if (is.null(scen)) character() else .exclude_constraints(scen)
   if (!is.character(x) || anyNA(x)) {
     stop("`exclude = ` takes a character vector: \"",
-         paste(names(cls), collapse = "\", \""), "\" or equation names (",
-         paste(known, collapse = ", "), ").", call. = FALSE)
+         paste(names(cls), collapse = "\", \""), "\", equation names (",
+         paste(known, collapse = ", "), ") or names of the scenario's ",
+         "constraints.", call. = FALSE)
   }
-  bad <- setdiff(x, c(names(cls), known))
+  both <- intersect(x, intersect(cns, c(names(cls), known)))
+  if (length(both)) {
+    stop("`exclude = `: ", paste0("'", both, "'", collapse = ", "),
+         " names a constraint of the scenario and a built-in limit alike. ",
+         "Rename the constraint.", call. = FALSE)
+  }
+  bad <- setdiff(x, c(names(cls), known, cns))
   if (length(bad)) {
     stop("`exclude = `: unknown ", paste0("'", bad, "'", collapse = ", "),
          ". It takes \"", paste(names(cls), collapse = "\", \""),
-         "\" or equation names: ", paste(known, collapse = ", "), ".",
-         call. = FALSE)
+         "\", equation names (", paste(known, collapse = ", "), ")",
+         if (length(cns)) {
+           paste0(" or a constraint of the scenario (",
+                  paste(cns, collapse = ", "), ")")
+         } else {
+           "; the scenario has no constraints to name"
+         }, ".", call. = FALSE)
   }
   eq <- c(unlist(cls[intersect(x, names(cls))], use.names = FALSE),
           intersect(x, known))
   if (any(c("eqSupReserveUp", "eqSupReserveLo") %in% eq)) {
     eq <- c(eq, "eqSupReserveFx")
   }
-  known[known %in% eq]
+  c(known[known %in% eq], cns[cns %in% x])
+}
+
+# The scenario's own constraints, by name.
+#' @noRd
+.exclude_constraints <- function(scen) {
+  as.character(names(scen@modInp@user_constraints))
+}
+
+# The parameters interpolation made for one constraint: its row set, its
+# right-hand side, and the numbered membership maps and coefficient tables.
+#' @noRd
+.exclude_constraint_symbols <- function(scen, name) {
+  p <- names(scen@modInp@parameters)
+  numbered <- function(prefix) {
+    p[startsWith(p, prefix) &
+        grepl("^[0-9]+$", substring(p, nchar(prefix) + 1L))]
+  }
+  c(intersect(paste0(c("mCnsForEach", "pCnsRhs"), name), p),
+    numbered(paste0("mCns", name, "_")),
+    numbered(paste0("pCnsMult", name, "_")))
 }
 
 # The gating mappings of `eqs` swapped for empty copies held in memory.
@@ -1621,7 +1657,7 @@ utils::globalVariables(c("value", "limit", "excess"))
 #' @noRd
 .exclude_apply <- function(scen, eqs) {
   tb <- .exclude_table()
-  tb <- tb[match(eqs, tb$equation), , drop = FALSE]
+  tb <- tb[tb$equation %in% eqs, , drop = FALSE]
   kept <- list()
   rows <- stats::setNames(integer(nrow(tb)), tb$equation)
   for (k in seq_len(nrow(tb))) {
@@ -1638,12 +1674,36 @@ utils::globalVariables(c("value", "limit", "excess"))
     }
     scen@modInp@parameters[[m]] <- mark_inMemory(p0)
   }
-  list(scen = scen, kept = kept, rows = rows)
+  # A constraint leaves with its own parameters: the writers that declare a
+  # constraint's symbols only while a constraint remains would otherwise write
+  # data for symbols they no longer declare.
+  cns <- intersect(eqs, .exclude_constraints(scen))
+  kept_cns <- list(order = names(scen@modInp@parameters),
+                   constraints = scen@modInp@user_constraints,
+                   parameters = list())
+  for (nm in cns) {
+    sym <- .exclude_constraint_symbols(scen, nm)
+    fe <- scen@modInp@parameters[[paste0("mCnsForEach", nm)]]
+    rows[[nm]] <- if (is.null(fe)) 1L else NROW(get_data_slot(fe, optional = TRUE))
+    kept_cns$parameters[sym] <- scen@modInp@parameters[sym]
+    scen@modInp@parameters[sym] <- NULL
+    scen@modInp@user_constraints[[nm]] <- NULL
+  }
+  list(scen = scen, kept = kept, rows = rows,
+       kept_constraints = if (length(cns)) kept_cns else NULL)
 }
 
 #' @noRd
-.exclude_restore <- function(scen, kept) {
+.exclude_restore <- function(scen, kept, kept_constraints = NULL) {
   for (m in names(kept)) scen@modInp@parameters[[m]] <- kept[[m]]
+  if (!is.null(kept_constraints)) {
+    p <- scen@modInp@parameters
+    p[names(kept_constraints$parameters)] <- kept_constraints$parameters
+    ord <- kept_constraints$order
+    scen@modInp@parameters <- p[c(intersect(ord, names(p)),
+                                  setdiff(names(p), ord))]
+    scen@modInp@user_constraints <- kept_constraints$constraints
+  }
   scen
 }
 
@@ -1696,9 +1756,232 @@ utils::globalVariables(c("value", "limit", "excess"))
       out[[length(out) + 1L]] <- d[is.finite(limit)]
     }
   }
+  for (nm in intersect(eqs, .exclude_constraints(scen))) {
+    d <- tryCatch(.exclude_compare_constraint(scen, nm), error = function(e) NULL)
+    if (!is.null(d) && nrow(d)) out[[length(out) + 1L]] <- d[is.finite(limit)]
+  }
   if (!length(out)) return(NULL)
   data.table::rbindlist(out, fill = TRUE)
 }
+
+# A constraint left out of the model against the solution ######################
+#
+# The compiled equation is read as written and evaluated on the solution, so
+# the figure is the one the solver would have been held to: every row of the
+# constraint with its left-hand side, its right-hand side and the excess.
+
+# `s` cut at each top-level occurrence of the characters `at`; a piece starts
+# with the character that cut it. The sign of a number's exponent does not cut.
+#' @noRd
+.cns_cut <- function(s, at) {
+  ch <- strsplit(s, "", fixed = TRUE)[[1]]
+  if (!length(ch)) return(character())
+  depth <- cumsum((ch == "(") - (ch == ")"))
+  i <- which(depth == 0L & ch %in% at)
+  i <- i[!(i > 2L & ch[pmax(i - 1L, 1L)] %in% c("e", "E") &
+             grepl("[0-9.]", ch[pmax(i - 2L, 1L)]))]
+  from <- c(1L, i)
+  to <- c(i - 1L, length(ch))
+  ok <- to >= from
+  trimws(mapply(function(a, b) paste(ch[a:b], collapse = ""),
+                from[ok], to[ok]))
+}
+
+# "name(a, b)" or "name" as list(name, args).
+#' @noRd
+.cns_ref <- function(x) {
+  x <- trimws(x)
+  if (!grepl("(", x, fixed = TRUE)) return(list(name = x, args = character()))
+  if (!endsWith(x, ")")) stop("unreadable reference: ", x)
+  at <- regexpr("(", x, fixed = TRUE)
+  list(name = trimws(substr(x, 1L, at - 1L)),
+       args = trimws(strsplit(substr(x, at + 1L, nchar(x) - 1L), ",",
+                              fixed = TRUE)[[1]]))
+}
+
+# "c1 and c2", bare or in one pair of brackets, as a list of references.
+#' @noRd
+.cns_conditions <- function(x) {
+  x <- trimws(x)
+  if (!nzchar(x)) return(list())
+  if (startsWith(x, "(") && endsWith(x, ")")) x <- substr(x, 2L, nchar(x) - 1L)
+  lapply(strsplit(x, "[[:space:]]+and[[:space:]]+")[[1]], .cns_ref)
+}
+
+# One term of a left-hand side: its sign and literal factor, its variable, the
+# coefficient parameters and the conditions on the sum.
+#' @noRd
+.cns_term <- function(tx) {
+  tx <- trimws(tx)
+  lit <- 1
+  if (startsWith(tx, "+")) {
+    tx <- trimws(substring(tx, 2L))
+  } else if (startsWith(tx, "-")) {
+    lit <- -1
+    tx <- trimws(substring(tx, 2L))
+  }
+  cnd <- list()
+  if (startsWith(tx, "sum(")) {
+    if (!endsWith(tx, ")")) stop("unreadable sum: ", tx)
+    parts <- .cns_cut(substr(tx, 5L, nchar(tx) - 1L), ",")
+    if (length(parts) != 2L) stop("unreadable sum: ", tx)
+    idx <- parts[1]
+    at <- regexpr("$", idx, fixed = TRUE)
+    if (at > 0L) cnd <- .cns_conditions(substring(idx, at + 1L))
+    tx <- trimws(substring(parts[2], 2L))
+  }
+  var <- NULL
+  par <- list()
+  for (f in trimws(strsplit(tx, "*", fixed = TRUE)[[1]])) {
+    num <- suppressWarnings(as.numeric(f))
+    if (!is.na(num)) {
+      lit <- lit * num
+    } else if (startsWith(f, "v")) {
+      if (!is.null(var)) stop("two variables in one term: ", tx)
+      at <- regexpr("$", f, fixed = TRUE)
+      if (at > 0L) {
+        cnd <- c(cnd, .cns_conditions(substring(f, at + 1L)))
+        f <- substr(f, 1L, at - 1L)
+      }
+      var <- .cns_ref(f)
+    } else {
+      par[[length(par) + 1L]] <- .cns_ref(f)
+    }
+  }
+  if (is.null(var)) stop("no variable in term: ", tx)
+  list(lit = lit, var = var, par = par, cnd = cnd)
+}
+
+# A parameter or mapping of the scenario with its index columns named as the
+# equation names them.
+#' @noRd
+.cns_table <- function(scen, ref, value = FALSE) {
+  d <- .vs_par(scen, ref$name)
+  if (is.null(d)) stop("'", ref$name, "' is not in the scenario")
+  d <- data.table::copy(d)
+  idx <- setdiff(names(d), c("value", "type"))
+  if (length(idx) != length(ref$args) || anyDuplicated(ref$args)) {
+    stop("'", ref$name, "' does not match its indices")
+  }
+  data.table::setnames(d, idx, ref$args)
+  d <- d[, c(ref$args, if (value) "value"), with = FALSE]
+  if (!value) d <- unique(d)
+  d
+}
+
+# `x` joined with `y` on the columns they share; every pairing when they share
+# none. Key columns of differing type are compared as text.
+#' @noRd
+.cns_join <- function(x, y, all.x = FALSE) {
+  by <- intersect(names(x), setdiff(names(y), "value"))
+  if (!length(by)) {
+    x <- data.table::copy(x)
+    y <- data.table::copy(y)
+    x[, .cns_k := 1L]
+    y[, .cns_k := 1L]
+    out <- merge(x, y, by = ".cns_k", allow.cartesian = TRUE)
+    out[, .cns_k := NULL]
+    return(out)
+  }
+  for (j in by) {
+    if (!identical(class(x[[j]]), class(y[[j]]))) {
+      x <- data.table::copy(x)
+      y <- data.table::copy(y)
+      data.table::set(x, j = j, value = as.character(x[[j]]))
+      data.table::set(y, j = j, value = as.character(y[[j]]))
+    }
+  }
+  merge(x, y, by = by, all.x = all.x, allow.cartesian = TRUE)
+}
+
+# The value of one term on the rows `fe` of the constraint: a table keyed by
+# the row columns the term depends on, with the term's value in `term`.
+#' @noRd
+.cns_term_value <- function(scen, tm, fe) {
+  fe_cols <- setdiff(names(fe), c(".cns_row", "value"))
+  v <- .vs_var(scen, tm$var$name)
+  if (is.null(v) || !nrow(v)) return(NULL)
+  v <- data.table::copy(v)
+  idx <- setdiff(names(v), "value")
+  if (length(idx) != length(tm$var$args) || anyDuplicated(tm$var$args)) {
+    stop("'", tm$var$name, "' does not match its indices")
+  }
+  data.table::setnames(v, idx, tm$var$args)
+  for (cn in tm$cnd) {
+    v <- .cns_join(v, .cns_table(scen, cn))
+    if (!nrow(v)) return(NULL)
+  }
+  for (pr in tm$par) {
+    p <- .cns_table(scen, pr, value = TRUE)
+    data.table::setnames(p, "value", ".cns_par")
+    outer <- setdiff(pr$args, names(v))
+    if (length(outer)) {
+      if (!all(outer %in% fe_cols)) stop("'", pr$name, "' has an unbound index")
+      v <- .cns_join(v, unique(fe[, outer, with = FALSE]))
+    }
+    v <- .cns_join(v, p, all.x = TRUE)
+    dv <- .vs_defval(scen, pr$name)
+    v[is.na(.cns_par), .cns_par := if (is.na(dv)) 0 else dv]
+    v[, value := value * .cns_par]
+    v[, .cns_par := NULL]
+  }
+  keep <- intersect(names(v), fe_cols)
+  v[, list(term = tm$lit * sum(value)), by = keep]
+}
+
+# One row per row of the constraint `name`: its index, the right-hand side
+# (`limit`), the left-hand side the solution gives (`value`) and the `excess`.
+#' @noRd
+.exclude_compare_constraint <- function(scen, name) {
+  ir <- scen@modInp@user_constraints[[name]]
+  if (is.null(ir) || !nzchar(ir$equation %||% "")) return(NULL)
+  st <- .split_gams_statement(ir$equation)
+  op <- regmatches(st$body, regexpr("=[lge]=", st$body))
+  if (length(op) != 1L) stop("no relation in the constraint")
+  at <- regexpr(op, st$body, fixed = TRUE)
+  lhs <- trimws(substr(st$body, 1L, at - 1L))
+  rhs <- trimws(substring(st$body, at + 3L))
+  hd <- regexpr("$", st$header, fixed = TRUE)
+  fe <- if (hd > 0L) {
+    .cns_table(scen, .cns_ref(substring(st$header, hd + 1L)))
+  } else {
+    data.table::data.table(.cns_row = 1L)
+  }
+  if (!nrow(fe)) return(NULL)
+  fe[, value := 0]
+  for (tx in .cns_cut(lhs, c("+", "-"))) {
+    tv <- .cns_term_value(scen, .cns_term(tx), fe)
+    if (is.null(tv) || !nrow(tv)) next
+    if (length(setdiff(names(tv), "term"))) {
+      fe <- .cns_join(fe, tv, all.x = TRUE)
+    } else {
+      fe[, term := tv$term[1]]
+    }
+    fe[!is.na(term), value := value + term]
+    fe[, term := NULL]
+  }
+  num <- suppressWarnings(as.numeric(rhs))
+  if (!is.na(num)) {
+    fe[, limit := num]
+  } else {
+    pr <- .cns_ref(rhs)
+    p <- .cns_table(scen, pr, value = TRUE)
+    data.table::setnames(p, "value", "limit")
+    fe <- .cns_join(fe, p, all.x = TRUE)
+    dv <- .vs_defval(scen, pr$name)
+    fe[is.na(limit), limit := dv]
+  }
+  fe[, excess := switch(op,
+                        "=l=" = pmax(value - limit, 0),
+                        "=g=" = pmax(limit - value, 0),
+                        abs(value - limit))]
+  fe[, `:=`(equation = name,
+            side = c("=l=" = "up", "=g=" = "lo", "=e=" = "fx")[[op]])]
+  if (".cns_row" %in% names(fe)) fe[, .cns_row := NULL]
+  fe[]
+}
+
+utils::globalVariables(c(".cns_k", ".cns_par", ".cns_row", "term"))
 
 # verify_solution(): the limits left out of the model, reported, never failed.
 #' @noRd
@@ -1727,8 +2010,10 @@ utils::globalVariables(c("value", "limit", "excess"))
   tol <- 1e-6 * pmax(1, abs(cmp$limit))
   n <- cmp[, list(limits = .N, exceeded = sum(excess > tol[.I])), by = "equation"]
   rest <- setdiff(eqs, n$equation)
+  cns <- rest %in% .exclude_constraints(scen)
   paste(c(sprintf("%s (%d limit%s, %d exceeded)", n$equation, n$limits,
                   ifelse(n$limits == 1L, "", "s"), n$exceeded),
-          if (length(rest)) paste0(rest, " (no limits declared)")),
+          if (any(!cns)) paste0(rest[!cns], " (no limits declared)"),
+          if (any(cns)) paste0(rest[cns], " (not evaluated)")),
         collapse = "; ")
 }

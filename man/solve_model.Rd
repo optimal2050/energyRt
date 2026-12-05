@@ -135,9 +135,10 @@ editing it.}
 \item{tmp.dir, tmp.del}{deprecated aliases of \code{solver.dir} / \code{transient}.}
 
 \item{exclude}{limits to leave out of the written model: \code{"cumulative"}
-(supply reserves and the cumulative import and export limits) or
+(supply reserves and the cumulative import and export limits),
 equation names among \code{eqSupReserveUp}, \code{eqSupReserveLo},
-\code{eqSupReserveFx}, \code{eqImportRowResUp}, \code{eqExportRowResUp}. Excluding one
+\code{eqSupReserveFx}, \code{eqImportRowResUp}, \code{eqExportRowResUp}, or the names
+of the scenario's own constraints (see \code{\link[=newConstraint]{newConstraint()}}). Excluding one
 side of a reserve also excludes a fixed reserve. The scenario and its
 limits are not changed: the rows are not written, the run records what
 was excluded, and \code{\link[=verify_solution]{verify_solution()}} reports each excluded limit the
