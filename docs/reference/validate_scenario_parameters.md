@@ -85,7 +85,7 @@ mod <- setGeoscale(mod, topia_elc$geoscale)
 scen <- interpolate_model(mod, name = "EX")
 #> 
 #> ── interpolate_model: EX ───────────────────────────────────────────────────────
-#> storage: in-memory [auto: estimated 0.2 GB, 36.5 GB allowed]
+#> storage: in-memory [auto: estimated 0.2 GB, 35.9 GB allowed]
 #> sparse: TRUE
 #> prune: TRUE
 #> fold: none
@@ -103,7 +103,7 @@ scen <- interpolate_model(mod, name = "EX")
 #> ✔ checking declarations (0.2s)
 #> ℹ expanding vintage/cluster variants
 #> Expanded 8 process objects into 33 variants (vintage/cluster).
-#> ✔ expanding vintage/cluster variants (0.2s)
+#> ✔ expanding vintage/cluster variants (0.1s)
 #> ℹ deriving storage part stock from fixed ratios
 #>     4 part stock value(s) derived from fixed ratios in 1 storage object(s): STG_ELC_VIN2025
 #> ✔ deriving storage part stock from fixed ratios (0.0s)
@@ -115,7 +115,7 @@ scen <- interpolate_model(mod, name = "EX")
 #> ✔ materializing weather transforms (0.4s)
 #>   Processes with no input commodity (output is bounded, not fuelled): EGEO, ESOL_VIN2015_CLFL, ESOL_VIN2015_CLTH, ..., EWIN_VIN2045_CLMD (16 total)
 #> ℹ building maps: membership + closure
-#> ✔ building maps: membership + closure (0.3s)
+#> ✔ building maps: membership + closure (0.4s)
 #> ℹ settings parameters (discount, period length, timeslice share)
 #> ✔ settings parameters (discount, period length, timeslice share) (0.2s)
 #> ℹ building maps: calendar + lifespan
@@ -123,7 +123,7 @@ scen <- interpolate_model(mod, name = "EX")
 #> ℹ ob2mi: interpolating 84 model objects
 #> ✔ ob2mi: interpolating 84 model objects (1.3s)
 #> ℹ interpolating parameters over milestone years
-#> ✔ interpolating parameters over milestone years (3.5s)
+#> ✔ interpolating parameters over milestone years (3.6s)
 #> ℹ calendar-filter: restricting parameters to declared timeslices
 #> ✔ calendar-filter: restricting parameters to declared timeslices (0.1s)
 #> ℹ computing equivalent annual costs (EAC)
@@ -131,7 +131,7 @@ scen <- interpolate_model(mod, name = "EX")
 #> ℹ building maps: value
 #> ✔ building maps: value (0.3s)
 #> ℹ building maps: filter
-#> ✔ building maps: filter (1.5s)
+#> ✔ building maps: filter (1.4s)
 #> ℹ building maps: constraint
 #> ✔ building maps: constraint (0.5s)
 #> ℹ base-year pin: 45 object(s) in 2025
@@ -168,7 +168,7 @@ scen <- interpolate_model(mod, name = "EX")
 #>     pTechFixom         708
 #> 
 #> Map rules: mWeatherTimeslice, mExpTimeslice, mImpTimeslice, mTechTimeslice, mSupTimeslice, mTradeTimeslice, mCommTimeslice, mvTechAct, mvTechOut, meqTechAfLo, meqTechAfUp, meqTechAfFx, meqTechActSng kept as rules, tables dropped
-#> Scenario 'EX' interpolated  (in memory, 11.9s)
+#> Scenario 'EX' interpolated  (in memory, 12.1s)
 
 # no rows means every parameter's domain, bounds and defaults agree
 validate_scenario_parameters(scen, action = "silent")

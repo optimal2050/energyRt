@@ -41,7 +41,7 @@ project is scanned on every call. The other project is only read, never
 opened or changed.
 
 A scenario of a sibling project is named \code{"project::scenario"}, or by
-\code{project =}; \code{\link[=getScenario]{getScenario()}}, \code{\link[=load_scenario]{load_scenario()}} and the
+\verb{project =}; \code{\link[=getScenario]{getScenario()}}, \code{\link[=load_scenario]{load_scenario()}} and the
 \code{base_year_scenario} argument of \code{\link[=interpolate_model]{interpolate_model()}} take both forms.
 Giving two different projects at once is an error.
 }

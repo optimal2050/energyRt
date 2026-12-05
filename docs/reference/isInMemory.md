@@ -22,6 +22,6 @@ Logical value, TRUE if object is stored in memory, FALSE if on disk.
 
 ``` r
 if (FALSE) { # \dontrun{
-isInMemory(scen_BASE)
+isInMemory(scen_REF)
 } # }
 ```

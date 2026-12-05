@@ -9,8 +9,8 @@ When the horizon carries a base year, the milestones that are GIVEN
 rather than optimised are washed out and a rule is drawn at the last
 given year: milestones before the base year are history and enter no LP
 at all, so they are washed more heavily than the base year, which is
-solved on its own by
-[`solve_base_year()`](https://energyRt.org/reference/solve_base_year.md).
+solved on its own (`horizon_segment = "base_year"` in
+[`interpolate_model()`](https://energyRt.org/reference/interpolate_model.md)).
 The caption says which is which. A horizon with no base year is drawn
 unchanged.
 

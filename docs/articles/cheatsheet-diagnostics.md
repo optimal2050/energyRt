@@ -5,9 +5,9 @@ infeasible solve, solved result
 
 [PDF, A4, one
 page](https://energyRt.org/cheatsheets/energyRt-cheatsheet-diagnostics.pdf)
-· energyRt 0.91.5.9015 (dev) · 2026-11-29
+· energyRt 0.91.5.9018 (dev) · 2026-12-04
 
-Which check, when
+Checks by stage
 
 |  |  |  |
 |----|----|----|
@@ -24,7 +24,7 @@ Which check, when
 Most of them need no solver. A clean check does not prove feasibility:
 what depends on decisions is left to the solver.
 
-A planted defect
+Example: a defect in the data
 
 ``` r
 ann <- newCalendar(name = "annual",
@@ -40,7 +40,7 @@ DEM_ELC <- newDemand("DEM_ELC", commodity = "ELC",
 short <- newModel("short", region = "R1",
   calendar = ann, discount = 0.05,
   horizon = newHorizon(period = 2030),
-  repo = newRepository("r", ELC, SUP_ELC, DEM_ELC))
+  data = newRepository("r", ELC, SUP_ELC, DEM_ELC))
 check_feasibility(short)
 ```
 
@@ -74,7 +74,7 @@ interpolate_model(short, name = "S",
 [`audit_coefficients`](https://energyRt.org/reference/audit_coefficients.html)`(x, …)`
 
 Writes the scenario, reads the matrix back, summarises coefficient
-ranges per equation family -- for numerical trouble.
+ranges per equation family -- for numerical difficulties.
 
 Declared model
 
@@ -104,7 +104,7 @@ zero.
 
 [`model_size`](https://energyRt.org/reference/model_size.html)`(object, top_n)`
 
-Rows and columns by equation and variable, before you solve.
+Rows and columns by equation and variable, before solving.
 
 [`trim_parameters`](https://energyRt.org/reference/trim_parameters.html)`(object, …)`
 
@@ -113,7 +113,7 @@ Drop parameter rows outside their maps.
 Infeasible
 
 ``` r
-mod <- newModel("demo", repo = repo,
+mod <- newModel("demo", data = repo,
   region = "R1", calendar = cal,
   horizon = newHorizon(2030),
   debug = data.frame(comm = NA,
@@ -124,7 +124,7 @@ mod <- newModel("demo", repo = repo,
 ```
 
 A priced slack on every balance: the model solves, and the slack names
-the commodity, region, year and slice that cannot close.
+the commodity, region, year and timeslice that cannot close.
 
 ``` r
 getData(scen, name = "vDummyImport",
@@ -134,8 +134,8 @@ summary(scen)   # includes the slack's cost
 
 - Price it well above every real cost, so it is used only where nothing
   else closes the balance.
-- Still infeasible with the slack on? A user constraint or two
-  contradicting bounds -- the slack does not relax those.
+- Infeasible with the slack as well: a user constraint or two
+  contradicting bounds, which the slack does not relax.
 
 ``` r
 mm <- multimod_from_energyRt(scen)
@@ -146,7 +146,7 @@ multimod::lp_bounds(lp = lp)
 Rows whose possible activity cannot reach their bounds, found without a
 solver.
 
-Solved, but suspect
+Solved, with doubtful results
 
 [`verify_solution`](https://energyRt.org/reference/verify_solution.html)`(object, checks, tol_rel, …)`
 
@@ -181,10 +181,10 @@ A sequence for a failing model
 - INFEASIBLE: the balance slack; then
   [`multimod::lp_bounds()`](https://optimal2050.github.io/multimod/r/reference/lp_bounds.html)
   on the matrix.
-- OPTIMAL but odd:
+- OPTIMAL with implausible results:
   [`verify_solution()`](https://energyRt.org/reference/verify_solution.html),
   then a second solver.
-- Slow or numerically stuck:
+- Slow or numerically unstable:
   [`audit_coefficients()`](https://energyRt.org/reference/audit_coefficients.html),
   then units and `cap2act`.
 
@@ -200,7 +200,7 @@ Keep the solver log in the run folder.
 
 [`check_scenario_models`](https://energyRt.org/reference/check_scenario_models.html)`(path, …)`
 
-Do the saved scenarios still find their models?
+Whether the saved scenarios still find their models.
 
 [`en_check_packages`](https://energyRt.org/reference/en_check_packages.html)`(extras, external)`
 
@@ -220,3 +220,16 @@ Common causes
 | units | capacity in GW, activity in PJ: `cap2act` converts; a wrong one shrinks or inflates every plant |
 | a bound at zero | `cap.up = 0`, `af.up = 0`, or a `<=` constraint whose `rhs` defaulted to 0 |
 | the base year | stock that cannot meet base-year demand when investment is frozen |
+
+[nestedscales](https://optimal2050.github.io/nestedscales/r/articles/cheatsheet-nestedscales.html)
+→
+[timescales](https://optimal2050.github.io/timescales/r/articles/cheatsheet-timescales.html)
+·
+[geoscales](https://optimal2050.github.io/geoscales/r/articles/cheatsheet-geoscales.html)
+→ **energyRt** →
+[multimod](https://optimal2050.github.io/multimod/r/articles/cheatsheet-multimod.html)
+→ solvers See also: [Workflow &
+scenarios](https://energyRt.org/articles/cheatsheet-workflow.html) ·
+[Backends &
+solvers](https://energyRt.org/articles/cheatsheet-solvers.html) ·
+[Variables](https://energyRt.org/articles/cheatsheet-variables.html)

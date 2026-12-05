@@ -26,7 +26,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">energyRt</a>
 
-    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Unreleased version">0.91.5.9015</small>
+    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Unreleased version">0.91.5.9018</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -41,31 +41,43 @@
 <li class="nav-item dropdown">
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-cheat-sheets" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Cheat sheets</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-cheat-sheets">
-<li><h6 class="dropdown-header" data-toc-skip>Building blocks</h6></li>
+<li><h6 class="dropdown-header" data-toc-skip>Start</h6></li>
+    <li><a class="dropdown-item" href="../articles/cheatsheet-get-started.html">Get started</a></li>
+    <li><a class="dropdown-item" href="../articles/cheatsheet-topia.html">TOPIA, the example model</a></li>
     <li><a class="dropdown-item" href="../articles/cheatsheet-bricks.html">Model bricks</a></li>
-    <li><a class="dropdown-item" href="../articles/cheatsheet-technology.html">Technology</a></li>
-    <li><a class="dropdown-item" href="../articles/cheatsheet-storage.html">Storage</a></li>
-    <li><a class="dropdown-item" href="../articles/cheatsheet-supply-demand.html">Supply &amp; demand</a></li>
-    <li><a class="dropdown-item" href="../articles/cheatsheet-trade.html">Trade</a></li>
-    <li><a class="dropdown-item" href="../articles/cheatsheet-variants.html">Clusters &amp; vintages</a></li>
     <li><hr class="dropdown-divider"></li>
-    <li><h6 class="dropdown-header" data-toc-skip>Model structure</h6></li>
+    <li><h6 class="dropdown-header" data-toc-skip>Declare</h6></li>
+    <li><a class="dropdown-item" href="../articles/cheatsheet-technology.html">Technology</a></li>
+    <li><a class="dropdown-item" href="../articles/cheatsheet-supply-demand.html">Supply &amp; demand</a></li>
+    <li><a class="dropdown-item" href="../articles/cheatsheet-storage.html">Storage</a></li>
+    <li><a class="dropdown-item" href="../articles/cheatsheet-trade.html">Trade</a></li>
+    <li><a class="dropdown-item" href="../articles/cheatsheet-variants.html">Vintages &amp; clusters</a></li>
+    <li><hr class="dropdown-divider"></li>
+    <li><h6 class="dropdown-header" data-toc-skip>Assemble</h6></li>
     <li><a class="dropdown-item" href="../articles/cheatsheet-time.html">Time resolution</a></li>
     <li><a class="dropdown-item" href="../articles/cheatsheet-space.html">Spatial resolution</a></li>
     <li><a class="dropdown-item" href="../articles/cheatsheet-constraints.html">Custom constraints</a></li>
-    <li><a class="dropdown-item" href="../articles/cheatsheet-parameters.html">Parameters</a></li>
-    <li><a class="dropdown-item" href="../articles/cheatsheet-variables.html">Variables</a></li>
+    <li><a class="dropdown-item" href="../articles/cheatsheet-levcost.html">Levelized cost</a></li>
     <li><hr class="dropdown-divider"></li>
-    <li><h6 class="dropdown-header" data-toc-skip>Running models</h6></li>
+    <li><h6 class="dropdown-header" data-toc-skip>Run</h6></li>
     <li><a class="dropdown-item" href="../articles/cheatsheet-workflow.html">Workflow &amp; scenarios</a></li>
-    <li><a class="dropdown-item" href="../articles/cheatsheet-diagnostics.html">Diagnostics</a></li>
     <li><a class="dropdown-item" href="../articles/cheatsheet-solvers.html">Backends &amp; solvers</a></li>
+    <li><a class="dropdown-item" href="../articles/cheatsheet-diagnostics.html">Diagnostics</a></li>
     <li><hr class="dropdown-divider"></li>
-    <li><h6 class="dropdown-header" data-toc-skip>Results</h6></li>
+    <li><h6 class="dropdown-header" data-toc-skip>Read</h6></li>
     <li><a class="dropdown-item" href="../articles/cheatsheet-results.html">Reading results</a></li>
     <li><a class="dropdown-item" href="../articles/cheatsheet-visualization.html">Visualization</a></li>
-    <li><a class="dropdown-item" href="../articles/cheatsheet-levcost.html">Levelized cost</a></li>
     <li><a class="dropdown-item" href="../articles/cheatsheet-reports.html">Reports</a></li>
+    <li><hr class="dropdown-divider"></li>
+    <li><h6 class="dropdown-header" data-toc-skip>Under the hood</h6></li>
+    <li><a class="dropdown-item" href="../articles/cheatsheet-variables.html">Variables</a></li>
+    <li><a class="dropdown-item" href="../articles/cheatsheet-parameters.html">Parameters</a></li>
+    <li><hr class="dropdown-divider"></li>
+    <li><h6 class="dropdown-header" data-toc-skip>The stack</h6></li>
+    <li><a class="external-link dropdown-item" href="https://optimal2050.github.io/nestedscales/r/articles/cheatsheet-nestedscales.html">nestedscales</a></li>
+    <li><a class="external-link dropdown-item" href="https://optimal2050.github.io/timescales/r/articles/cheatsheet-timescales.html">timescales</a></li>
+    <li><a class="external-link dropdown-item" href="https://optimal2050.github.io/geoscales/r/articles/cheatsheet-geoscales.html">geoscales</a></li>
+    <li><a class="external-link dropdown-item" href="https://optimal2050.github.io/multimod/r/articles/cheatsheet-multimod.html">multimod</a></li>
   </ul>
 </li>
 <li class="active nav-item dropdown">
@@ -127,7 +139,7 @@
   <main id="main" class="col-md-9"><div class="page-header">
       <img src="../logo.png" class="logo" alt=""><h1>TOPIA I: building the model</h1>
             
-            <h4 data-toc-skip class="date">2026-11-29</h4>
+            <h4 data-toc-skip class="date">2026-12-04</h4>
       
       <small class="dont-index">Source: <a href="https://github.com/optimal2050/energyRt/blob/HEAD/vignettes/topia-build.Rmd" class="external-link"><code>vignettes/topia-build.Rmd</code></a></small>
       <div class="d-none name"><code>topia-build.Rmd</code></div>
@@ -3154,9 +3166,9 @@ calendar, horizon, 5% discount rate, and spatial hierarchy.</p>
 <div class="section level2">
 <h2 id="scenario-levers">Scenario levers<a class="anchor" aria-label="anchor" href="#scenario-levers"></a>
 </h2>
-<p>Three optional scenario levers are defined but not added to the base
-repository: an emissions cap, a carbon tax, and early-retirement
-limits.</p>
+<p>Four optional scenario levers are defined but not added to the base
+repository: an emissions cap, a carbon tax, early-retirement limits, and
+a renewable-hydrogen rule.</p>
 <div class="sourceCode" id="cb60"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">CO2_CAP</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/newConstraint.html">newConstraint</a></span><span class="op">(</span></span>
 <span>  name <span class="op">=</span> <span class="st">"CO2_CAP"</span>,</span>

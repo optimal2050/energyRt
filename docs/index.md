@@ -144,7 +144,7 @@ mod <- newModel(
 
 scen <- solve_model(
   mod,
-  name = "BASE",
+  name = "REF",
   solver = solver_options$glpk
 )
 
@@ -170,7 +170,7 @@ interpolated scenario, use the composable stages:
 ``` r
 
 scen <- mod |>
-  interpolate(name = "BASE") |>
+  interpolate(name = "REF") |>
   solve()
 ```
 
@@ -277,9 +277,9 @@ the platform-specific steps.
   the capacity-to-activity conversion.
 - [TOPIA I](https://energyrt.org/articles/topia-build.html),
   [II](https://energyrt.org/articles/topia-use.html) and
-  [III](https://energyrt.org/articles/region-aggregation.html) —
-  building a complete teaching model, running scenarios on it, and
-  aggregating its regions.
+  [III](https://energyrt.org/articles/resolution.html) — building a
+  complete teaching model, running scenarios on it, and aggregating its
+  regions.
 - [Workflow](https://energyrt.org/articles/workflow.html), [scenario
   management](https://energyrt.org/articles/scenario-management.html)
   and [reports](https://energyrt.org/articles/reports.html) — from a

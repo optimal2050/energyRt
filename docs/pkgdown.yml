@@ -2,6 +2,27 @@ pandoc: '3.10'
 pkgdown: 2.2.1
 pkgdown_sha: ~
 articles:
+  articles/cheatsheet-bricks: cheatsheet-bricks.html
+  articles/cheatsheet-constraints: cheatsheet-constraints.html
+  articles/cheatsheet-diagnostics: cheatsheet-diagnostics.html
+  articles/cheatsheet-equations: cheatsheet-equations.html
+  articles/cheatsheet-get-started: cheatsheet-get-started.html
+  articles/cheatsheet-levcost: cheatsheet-levcost.html
+  articles/cheatsheet-parameters: cheatsheet-parameters.html
+  articles/cheatsheet-reports: cheatsheet-reports.html
+  articles/cheatsheet-results: cheatsheet-results.html
+  articles/cheatsheet-solvers: cheatsheet-solvers.html
+  articles/cheatsheet-space: cheatsheet-space.html
+  articles/cheatsheet-storage: cheatsheet-storage.html
+  articles/cheatsheet-supply-demand: cheatsheet-supply-demand.html
+  articles/cheatsheet-technology: cheatsheet-technology.html
+  articles/cheatsheet-time: cheatsheet-time.html
+  articles/cheatsheet-topia: cheatsheet-topia.html
+  articles/cheatsheet-trade: cheatsheet-trade.html
+  articles/cheatsheet-variables: cheatsheet-variables.html
+  articles/cheatsheet-variants: cheatsheet-variants.html
+  articles/cheatsheet-visualization: cheatsheet-visualization.html
+  articles/cheatsheet-workflow: cheatsheet-workflow.html
   articles/debugging: debugging.html
   energyRt: energyRt.html
   articles/install: install.html
@@ -17,7 +38,7 @@ articles:
   articles/units: units.html
   articles/variants: variants.html
   articles/workflow: workflow.html
-last_built: 2026-11-28T22:15Z
+last_built: 2026-12-05T03:45Z
 urls:
   reference: https://energyRt.org/reference
   article: https://energyRt.org/articles

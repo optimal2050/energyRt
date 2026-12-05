@@ -41,14 +41,14 @@ mod <- setGeoscale(mod, topia_elc$geoscale)
 scen <- interpolate_model(mod, name = "EX")
 #> 
 #> ── interpolate_model: EX ───────────────────────────────────────────────────────
-#> storage: in-memory [auto: estimated 0.2 GB, 36.3 GB allowed]
+#> storage: in-memory [auto: estimated 0.2 GB, 35.8 GB allowed]
 #> sparse: TRUE
 #> prune: TRUE
 #> fold: none
 #> validate: TRUE
 #> ℹ preparing the model: settings, regions, repositories
 #>   base year 2025: solved WITH the projection; retirement pinned, and nothing is built in 2025. Pass `base_year_scenario =` to solve it separately instead.
-#> ✔ preparing the model: settings, regions, repositories (0.1s)
+#> ✔ preparing the model: settings, regions, repositories (0.0s)
 #> ℹ checking declarations
 #>   sampled calendar "d365_h24_1dps": rows of 8664 timeslice(s) outside it dropped, in 4 object(s)
 #>   Cost declared at a coarse geoscale level:
@@ -77,9 +77,9 @@ scen <- interpolate_model(mod, name = "EX")
 #> ℹ building maps: calendar + lifespan
 #> ✔ building maps: calendar + lifespan (0.4s)
 #> ℹ ob2mi: interpolating 84 model objects
-#> ✔ ob2mi: interpolating 84 model objects (1.3s)
+#> ✔ ob2mi: interpolating 84 model objects (1.4s)
 #> ℹ interpolating parameters over milestone years
-#> ✔ interpolating parameters over milestone years (3.6s)
+#> ✔ interpolating parameters over milestone years (3.5s)
 #> ℹ calendar-filter: restricting parameters to declared timeslices
 #> ✔ calendar-filter: restricting parameters to declared timeslices (0.1s)
 #> ℹ computing equivalent annual costs (EAC)
@@ -97,9 +97,9 @@ scen <- interpolate_model(mod, name = "EX")
 #> ℹ building maps: cost aggregation
 #> ✔ building maps: cost aggregation (0.1s)
 #> ℹ validating parameters
-#> ✔ validating parameters (0.4s)
+#> ✔ validating parameters (0.5s)
 #> ℹ computing model-size summary
-#> ✔ computing model-size summary (0.2s)
+#> ✔ computing model-size summary (0.3s)
 #> ────────────────────────────────────────────────────────────────────────────────
 #> dimensions: 18 regions, 13 commodities, 65 processes, 4 years, 101 timeslices
 #> model_size: EX
@@ -124,7 +124,7 @@ scen <- interpolate_model(mod, name = "EX")
 #>     pTechFixom         708
 #> 
 #> Map rules: mWeatherTimeslice, mExpTimeslice, mImpTimeslice, mTechTimeslice, mSupTimeslice, mTradeTimeslice, mCommTimeslice, mvTechAct, mvTechOut, meqTechAfLo, meqTechAfUp, meqTechAfFx, meqTechActSng kept as rules, tables dropped
-#> Scenario 'EX' interpolated  (in memory, 12.3s)
+#> Scenario 'EX' interpolated  (in memory, 12.1s)
 
 get_process_inputs(scen, process = c("ECOA", "EGAS"))
 #> Processes with no input commodity (output is bounded, not fuelled): EGEO, ESOL, EWIN

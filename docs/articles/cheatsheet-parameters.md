@@ -6,7 +6,7 @@ derived values work
 
 [PDF, A4, 2
 pages](https://energyRt.org/cheatsheets/energyRt-cheatsheet-parameters.pdf)
-· energyRt 0.91.5.9015 (dev) · 2026-11-29
+· energyRt 0.91.5.9018 (dev) · 2026-12-04
 
 From a slot to a parameter
 
@@ -193,7 +193,7 @@ Weather factors
 | `pStorageWeatherOutAfLo` | `weather$out.waf.lo` | 1   |      |
 
 A bound with a weather factor is multiplied by `factor × pWeather` of
-the weather series (in its region and slice).
+the weather series (in its region and timeslice).
 
 Where parameters meet
 
@@ -432,8 +432,8 @@ From the horizon (`pPeriodLen`, the year weight), the calendar
 (`pDummy…`, `∞`: no slack). `pWacc` and `pSdr` are spent in R, on
 `p…Eac` and `pDiscountFactor`; no equation reads them.
 
-Dimensions: y; t, y t, y t t for slices; r y for the rates, factors and
-weight; c r y t for `pDummy…`.
+Dimensions: y; t, y t, y t t for timeslices; r y for the rates, factors
+and weight; c r y t for `pDummy…`.
 
 Derived at interpolation
 
@@ -526,8 +526,8 @@ getData(s3, name_ = "^pTechStock",
 2 pTechStockSurv EFIX   2035     0
 ```
 
-`stock` interpolates by `inter` alone: given for 2030 only, it is gone
-at 2035 (survival 0). Give every year it stands, or `year = NA`.
+`stock` interpolates by `inter` alone: given for 2030 only, it is absent
+in 2035 (survival 0). Give every year it stands, or `year = NA`.
 
 Maps and sets
 
@@ -554,7 +554,7 @@ getData(scen, name = "mTechSpan",
 |------------------|-----------------------------------------|
 | `mTechSpan`      | process × region × year it exists       |
 | `mTechInpComm`   | which commodity a process takes in      |
-| `mCommTimeslice` | the slices of a commodity's balance     |
+| `mCommTimeslice` | the timeslices of a commodity's balance |
 | `mv…`, `m…`      | the domain of a variable                |
 | `meq…`           | the rows of an equation (`meqTechAfUp`) |
 
@@ -625,3 +625,16 @@ Pitfalls
 - Only milestone years reach the solver; other years count through
   interpolation.
 - A given `invcost$eac` is used as is: `wacc` is ignored.
+
+[nestedscales](https://optimal2050.github.io/nestedscales/r/articles/cheatsheet-nestedscales.html)
+→
+[timescales](https://optimal2050.github.io/timescales/r/articles/cheatsheet-timescales.html)
+·
+[geoscales](https://optimal2050.github.io/geoscales/r/articles/cheatsheet-geoscales.html)
+→ **energyRt** →
+[multimod](https://optimal2050.github.io/multimod/r/articles/cheatsheet-multimod.html)
+→ solvers See also:
+[Variables](https://energyRt.org/articles/cheatsheet-variables.html) ·
+[Equations](https://energyRt.org/articles/cheatsheet-equations.html) ·
+[Model bricks](https://energyRt.org/articles/cheatsheet-bricks.html) ·
+[Technology](https://energyRt.org/articles/cheatsheet-technology.html)

@@ -59,7 +59,7 @@ performs the whole pipeline:
 
 ``` r
 
-scen <- solve_model(model, name = "BASE", solver = solver_options$glpk)
+scen <- solve_model(model, name = "REF", solver = solver_options$glpk)
 ```
 
 During development, keep interpolation and solving separate. It makes
@@ -67,7 +67,7 @@ data errors distinguishable from backend or solver errors:
 
 ``` r
 
-scen <- interpolate_model(model, name = "BASE")
+scen <- interpolate_model(model, name = "REF")
 scen <- solve_scenario(scen, solver = solver_options$glpk, wait = TRUE)
 ```
 
@@ -80,7 +80,7 @@ The full staged sequence, one step per line, is:
 
 ``` r
 
-scen <- interpolate_model(model, name = "BASE")
+scen <- interpolate_model(model, name = "REF")
 scen <- write_model(scen, solver = solver_options$glpk)
 scen <- solve_scenario(scen, solver = solver_options$glpk)
 scen <- read_solution(scen)
@@ -125,9 +125,8 @@ The functions of the workflow, with the options that steer it:
        └─ seal_scenario(scen, inputs, outputs)     optional: freeze it
 
     BETWEEN SESSIONS
-    scen <- load_scenario("BASE", env = NULL)      the scenario object, holding pointers
-    load_scenario("BASE")                          a reference: the object goes to `.scen`
-    scen <- getScenario("BASE")                    the same by name, cached in `.scen`
+    scen <- load_scenario("REF")                   read from disk; a name or a folder path
+    scen <- getScenario("REF")                     by name, kept for the session
     mod  <- load_model("MODEL")
 
     STORAGE MODE (any time after interpolation)
@@ -152,7 +151,7 @@ They take the same arguments as the functions they stand for.
 
 ``` r
 
-scen <- interpolate(model, name = "BASE")
+scen <- interpolate(model, name = "REF")
 scen <- write(scen, solver = solver_options$glpk)
 scen <- solve(scen)
 scen <- read(scen)
@@ -195,7 +194,7 @@ reported. `ondisk = FALSE` and `ondisk = TRUE` are never switched.
 
 open_project("~/projects/mymodel", ondisk = "auto")
 options(energyRt.ondisk_ram = 0.5)             # half of the available RAM
-scen <- interpolate_model(model, name = "BASE")            # the project's setting
+scen <- interpolate_model(model, name = "REF")            # the project's setting
 scen <- interpolate_model(model, name = "BIG", ondisk = TRUE)
 isInMemory(scen)
 ```
@@ -235,7 +234,7 @@ for the session with `options(energyRt.verbose = )`.
 
 ``` r
 
-scen <- interpolate_model(model, name = "BASE", verbose = 0)   # silent
+scen <- interpolate_model(model, name = "REF", verbose = 0)   # silent
 scen <- solve_scenario(scen, verbose = 2)                      # detailed
 ```
 
@@ -418,11 +417,11 @@ base-year solution is an error.
 
 ``` r
 
-by <- interpolate_model(model, name = "BY", horizon_segment = "base_year")
-by <- solve_scenario(by, solver = solver_options$glpk)
-by <- save_scenario(by)
+scen_BY <- interpolate_model(model, name = "BY2025", horizon_segment = "base_year")
+scen_BY <- solve_scenario(scen_BY, solver = solver_options$glpk)
+scen_BY <- save_scenario(scen_BY)
 
-prj <- interpolate_model(model, name = "BASE", base_year_scenario = "BY")
+scen_REF <- interpolate_model(model, name = "REF", base_year_scenario = "BY2025")
 ```
 
 Base-year calibration, recursive/myopic solving, repeated calendar

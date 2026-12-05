@@ -94,6 +94,17 @@ A named list of `calendar` objects:
   closes its cycle per block, so a store can carry energy over 72 hours,
   which a one-day sample cannot represent.
 
+- d365_h24_1wps:
+
+  SAMPLED: one week per season at hourly resolution (seven days in a row
+  from each `1dps` day, 672 timeslices, `year_fraction` ~ 28/365).
+
+- d365_h24_1wpm:
+
+  SAMPLED: one week per month at hourly resolution (seven days in a row
+  from each `1dpm` day, 2016 timeslices, `year_fraction` ~ 84/365). It
+  contains `1dpm`, `3dpm` and `1wps`.
+
 - m12_d365_h24:
 
   IRREGULAR: `d365_h24` with months (28-31 days) above the days of the
@@ -153,7 +164,8 @@ names(calendars)
 #>  [7] "m12_h24"           "wd7_h24"           "w52_h24"          
 #> [10] "d365"              "d365_h24"          "s4_hp3"           
 #> [13] "m12_subset_q1"     "d365_h24_1dps"     "d365_h24_1dpm"    
-#> [16] "d365_h24_3dpm"     "m12_d365_h24"      "m12_d365_h24_1dpm"
+#> [16] "d365_h24_3dpm"     "d365_h24_1wps"     "d365_h24_1wpm"    
+#> [19] "m12_d365_h24"      "m12_d365_h24_1dpm"
 plot(calendars$s4_hp3)
 
 # an averaged calendar and a sample both hold single hours; the sample records its source

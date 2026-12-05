@@ -852,32 +852,33 @@ newStorage(
   out.ncap.lo
 
   : numeric. Lower bound of the discharging part – the power the store
-    can deliver new capacity.
+    can deliver new capacity per year.
 
   out.ncap.up
 
   : numeric. Upper bound of the discharging part – the power the store
-    can deliver new capacity.
+    can deliver new capacity per year.
 
   out.ncap.fx
 
   : numeric. Fixed value of the discharging part – the power the store
-    can deliver new capacity. Overrides `out.ncap.lo` and `out.ncap.up`.
+    can deliver new capacity per year. Overrides `out.ncap.lo` and
+    `out.ncap.up`.
 
   out.ret.lo
 
   : numeric. Lower bound of the discharging part – the power the store
-    can deliver capacity retirement.
+    can deliver capacity retirement per year.
 
   out.ret.up
 
   : numeric. Upper bound of the discharging part – the power the store
-    can deliver capacity retirement.
+    can deliver capacity retirement per year.
 
   out.ret.fx
 
   : numeric. Fixed value of the discharging part – the power the store
-    can deliver capacity retirement. Overrides `out.ret.lo` and
+    can deliver capacity retirement per year. Overrides `out.ret.lo` and
     `out.ret.up`.
 
   inp.stock
@@ -903,32 +904,34 @@ newStorage(
   inp.ncap.lo
 
   : numeric. Lower bound of the charging part – the power the store can
-    absorb new capacity.
+    absorb new capacity per year.
 
   inp.ncap.up
 
   : numeric. Upper bound of the charging part – the power the store can
-    absorb new capacity.
+    absorb new capacity per year.
 
   inp.ncap.fx
 
   : numeric. Fixed value of the charging part – the power the store can
-    absorb new capacity. Overrides `inp.ncap.lo` and `inp.ncap.up`.
+    absorb new capacity per year. Overrides `inp.ncap.lo` and
+    `inp.ncap.up`.
 
   inp.ret.lo
 
   : numeric. Lower bound of the charging part – the power the store can
-    absorb capacity retirement.
+    absorb capacity retirement per year.
 
   inp.ret.up
 
   : numeric. Upper bound of the charging part – the power the store can
-    absorb capacity retirement.
+    absorb capacity retirement per year.
 
   inp.ret.fx
 
   : numeric. Fixed value of the charging part – the power the store can
-    absorb capacity retirement. Overrides `inp.ret.lo` and `inp.ret.up`.
+    absorb capacity retirement per year. Overrides `inp.ret.lo` and
+    `inp.ret.up`.
 
   stg.stock
 
@@ -953,32 +956,33 @@ newStorage(
   stg.ncap.lo
 
   : numeric. Lower bound of the reservoir itself – the energy the store
-    can hold new capacity.
+    can hold new capacity per year.
 
   stg.ncap.up
 
   : numeric. Upper bound of the reservoir itself – the energy the store
-    can hold new capacity.
+    can hold new capacity per year.
 
   stg.ncap.fx
 
   : numeric. Fixed value of the reservoir itself – the energy the store
-    can hold new capacity. Overrides `stg.ncap.lo` and `stg.ncap.up`.
+    can hold new capacity per year. Overrides `stg.ncap.lo` and
+    `stg.ncap.up`.
 
   stg.ret.lo
 
   : numeric. Lower bound of the reservoir itself – the energy the store
-    can hold capacity retirement.
+    can hold capacity retirement per year.
 
   stg.ret.up
 
   : numeric. Upper bound of the reservoir itself – the energy the store
-    can hold capacity retirement.
+    can hold capacity retirement per year.
 
   stg.ret.fx
 
   : numeric. Fixed value of the reservoir itself – the energy the store
-    can hold capacity retirement. Overrides `stg.ret.lo` and
+    can hold capacity retirement per year. Overrides `stg.ret.lo` and
     `stg.ret.up`.
 
 - cluster:

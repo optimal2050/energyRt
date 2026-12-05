@@ -153,6 +153,9 @@ delete_marked(
 
 ## Value
 
+`x`, invisibly, so a call can be assigned back or piped. The seal is
+recorded in the stored entry; an object in memory is not changed.
+
 a tibble of the marked entries (type, name, importance, sealed,
 dependents, action, path), invisibly when deleting.
 

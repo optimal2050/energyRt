@@ -5,7 +5,9 @@
 - [Cheat sheet: Model
   bricks](https://energyRt.org/articles/cheatsheet-bricks.md):
 
-  Commodities, processes, policies, and the containers that make a model
+  Commodities, processes, policies and containers – what each brick is,
+  how its data are written, and how the commodity balance ties them
+  together
 
 - [Cheat sheet: Custom
   constraints](https://energyRt.org/articles/cheatsheet-constraints.md):
@@ -18,6 +20,18 @@
 
   A check for each stage: declared model, interpolated scenario,
   infeasible solve, solved result
+
+- [Cheat sheet:
+  Equations](https://energyRt.org/articles/cheatsheet-equations.md):
+
+  The rows of the LP: the objective, the core equations in full, and
+  every equation of the model by the brick that generates it
+
+- [Cheat sheet: Get
+  started](https://energyRt.org/articles/cheatsheet-get-started.md):
+
+  From a project folder to a solved model: regions and time, five
+  bricks, one model, one solve – and the sheet to open next
 
 - [Cheat sheet: Levelized
   cost](https://energyRt.org/articles/cheatsheet-levcost.md):
@@ -80,6 +94,12 @@
   Calendars (time within a year), timeframes and samples, and the
   horizon of milestone years
 
+- [Cheat sheet: TOPIA, the example
+  model](https://energyRt.org/articles/cheatsheet-topia.md):
+
+  A country of 12 provinces in 5 zones, shipped with the package: what
+  is in it, and how to build, cut, solve and vary it
+
 - [Cheat sheet:
   Trade](https://energyRt.org/articles/cheatsheet-trade.md):
 
@@ -92,8 +112,8 @@
   The solver’s unknowns: every model variable by what it belongs to,
   which are free, and how the costs add up to the objective
 
-- [Cheat sheet: Clusters &
-  vintages](https://energyRt.org/articles/cheatsheet-variants.md):
+- [Cheat sheet: Vintages &
+  clusters](https://energyRt.org/articles/cheatsheet-variants.md):
 
   One object, a family of processes: build years (vintages) and parallel
   grades (clusters)
@@ -107,8 +127,9 @@
 - [Cheat sheet: Workflow &
   scenarios](https://energyRt.org/articles/cheatsheet-workflow.md):
 
-  From a model to results: the solve pipeline, runs, projects, and
-  reading back
+  From a project folder to stored results: projects, the round trip,
+  runs and scope variants, the registry, and what changed between two
+  models
 
 - [Validating and debugging a
   model](https://energyRt.org/articles/debugging.md):

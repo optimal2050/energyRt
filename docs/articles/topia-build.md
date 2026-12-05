@@ -2429,8 +2429,9 @@ TOPIA
 
 ## Scenario levers
 
-Three optional scenario levers are defined but not added to the base
-repository: an emissions cap, a carbon tax, and early-retirement limits.
+Four optional scenario levers are defined but not added to the base
+repository: an emissions cap, a carbon tax, early-retirement limits, and
+a renewable-hydrogen rule.
 
 ``` r
 

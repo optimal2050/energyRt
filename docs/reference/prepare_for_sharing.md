@@ -87,7 +87,7 @@ store too.
 ``` r
 if (FALSE) { # \dontrun{
 open_project("~/projects/mymodel")
-scen <- getScenario("BASE")
+scen <- getScenario("REF")
 
 # a copy with absolute paths, user names and solver scratch removed
 prepare_for_sharing(scen, path = file.path(tempdir(), "share"))

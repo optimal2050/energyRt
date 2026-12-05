@@ -104,7 +104,7 @@ mod <- newModel("MOD_A", region = "R1", horizon = newHorizon(2030),
                 repo = repo)
 save_model(mod)
 seal_model("MOD_A")
-scen <- interpolate_model(mod, name = "BASE")
+scen <- interpolate_model(mod, name = "REF")
 scen <- save_scenario(scen)          # references MOD_A
 
 # the same model, stored under another name
@@ -112,8 +112,8 @@ mod@name <- "MOD_B"
 save_model(mod)
 seal_model("MOD_B")
 
-relink_scenario("BASE", "MOD_B", dry_run = TRUE)   # what would change
-relink_scenario("BASE", "MOD_B")
+relink_scenario("REF", "MOD_B", dry_run = TRUE)   # what would change
+relink_scenario("REF", "MOD_B")
 list_dependents("MOD_B", type = "model")
 } # }
 ```

@@ -4,6 +4,8 @@
 <url><loc>https://energyRt.org/articles/cheatsheet-bricks.html</loc></url>
 <url><loc>https://energyRt.org/articles/cheatsheet-constraints.html</loc></url>
 <url><loc>https://energyRt.org/articles/cheatsheet-diagnostics.html</loc></url>
+<url><loc>https://energyRt.org/articles/cheatsheet-equations.html</loc></url>
+<url><loc>https://energyRt.org/articles/cheatsheet-get-started.html</loc></url>
 <url><loc>https://energyRt.org/articles/cheatsheet-levcost.html</loc></url>
 <url><loc>https://energyRt.org/articles/cheatsheet-parameters.html</loc></url>
 <url><loc>https://energyRt.org/articles/cheatsheet-reports.html</loc></url>
@@ -14,6 +16,7 @@
 <url><loc>https://energyRt.org/articles/cheatsheet-supply-demand.html</loc></url>
 <url><loc>https://energyRt.org/articles/cheatsheet-technology.html</loc></url>
 <url><loc>https://energyRt.org/articles/cheatsheet-time.html</loc></url>
+<url><loc>https://energyRt.org/articles/cheatsheet-topia.html</loc></url>
 <url><loc>https://energyRt.org/articles/cheatsheet-trade.html</loc></url>
 <url><loc>https://energyRt.org/articles/cheatsheet-variables.html</loc></url>
 <url><loc>https://energyRt.org/articles/cheatsheet-variants.html</loc></url>
@@ -68,6 +71,7 @@
 <url><loc>https://energyRt.org/reference/calendar_samples.html</loc></url>
 <url><loc>https://energyRt.org/reference/check_feasibility.html</loc></url>
 <url><loc>https://energyRt.org/reference/check_geoscale_regions.html</loc></url>
+<url><loc>https://energyRt.org/reference/check_matrix.html</loc></url>
 <url><loc>https://energyRt.org/reference/check_model_levels.html</loc></url>
 <url><loc>https://energyRt.org/reference/check_name.html</loc></url>
 <url><loc>https://energyRt.org/reference/check_scenario_models.html</loc></url>
@@ -194,6 +198,7 @@
 <url><loc>https://energyRt.org/reference/isInMemory.html</loc></url>
 <url><loc>https://energyRt.org/reference/isOnDisk.html</loc></url>
 <url><loc>https://energyRt.org/reference/isVerbose.html</loc></url>
+<url><loc>https://energyRt.org/reference/is_folded.html</loc></url>
 <url><loc>https://energyRt.org/reference/is_geoscale.html</loc></url>
 <url><loc>https://energyRt.org/reference/is_separable.html</loc></url>
 <url><loc>https://energyRt.org/reference/levcost.html</loc></url>
@@ -315,13 +320,13 @@
 <url><loc>https://energyRt.org/reference/setCalendar.html</loc></url>
 <url><loc>https://energyRt.org/reference/setGeoscale.html</loc></url>
 <url><loc>https://energyRt.org/reference/setObjectiveWeights.html</loc></url>
+<url><loc>https://energyRt.org/reference/sibling_projects.html</loc></url>
 <url><loc>https://energyRt.org/reference/size.html</loc></url>
 <url><loc>https://energyRt.org/reference/solution_ledger.html</loc></url>
 <url><loc>https://energyRt.org/reference/solution_targets.html</loc></url>
 <url><loc>https://energyRt.org/reference/solver.html</loc></url>
 <url><loc>https://energyRt.org/reference/solver_options.html</loc></url>
 <url><loc>https://energyRt.org/reference/solver_path.html</loc></url>
-<url><loc>https://energyRt.org/reference/solve_base_year.html</loc></url>
 <url><loc>https://energyRt.org/reference/solve_by_region.html</loc></url>
 <url><loc>https://energyRt.org/reference/solve_by_sample.html</loc></url>
 <url><loc>https://energyRt.org/reference/solve_guided.html</loc></url>

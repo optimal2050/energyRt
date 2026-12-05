@@ -56,7 +56,7 @@ A multimod model with data attached, ready for
 
 ``` r
 if (FALSE) { # \dontrun{
-scen <- energyRt::interpolate_model(mod, name = "BASE")
+scen <- energyRt::interpolate_model(mod, name = "REF")
 m <- multimod_from_energyRt(scen)
 lp <- model_to_lp(m)
 write_mps(m, "model.mps", lp = lp)

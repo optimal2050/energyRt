@@ -98,7 +98,7 @@ structured comparison or report.
 
 ``` r
 
-getData(c("BASE", "CO2CAP"), "vEmsFuelTot", comm = "CO2", merge = TRUE)
+getData(c("REF", "CO2CAP"), "vEmsFuelTot", comm = "CO2", merge = TRUE)
 ```
 
 Everything lands under a throwaway project here;
@@ -111,7 +111,7 @@ the registry, the object stores, and the two derived-artifact folders
 proj <- file.path(tempdir(), "rep-demo")
 dir.create(proj, showWarnings = FALSE)
 open_project(proj)
-#> energyRt project: C:/Users/admin/AppData/Local/Temp/Rtmp06OkIN/rep-demo (0 registered scenarios, ondisk = auto)
+#> energyRt project: C:/Users/admin/AppData/Local/Temp/RtmpEXsYi5/rep-demo (0 registered scenarios, ondisk = auto)
 ```
 
 A technology to price and report on:
@@ -152,7 +152,7 @@ identical question returns instantly from disk:
 
 lc2 <- levcost(PP, fuel_costs = c(GAS = 25), discount = 0.06,
                base_year = 2025)
-#> levcost: cached result is current: C:/Users/admin/AppData/Local/Temp/Rtmp06OkIN/rep-demo/levcosts/PP@8099a340.rds (force = TRUE to recompute)
+#> levcost: cached result is current: C:/Users/admin/AppData/Local/Temp/RtmpEXsYi5/rep-demo/levcosts/PP@8099a340.rds (force = TRUE to recompute)
 list.files(get_levcost_cache_path())
 #> [1] "PP@8099a340.rds" "PP@8099a340.yml"
 ```
@@ -177,7 +177,7 @@ in-memory objects into the project-level `reports/` tier:
 ``` r
 
 f <- report(PP, levcost = lc, format = "html", open = FALSE)
-#> Report written to C:\Users\admin\AppData\Local\Temp\Rtmp06OkIN\rep-demo\reports\report_PP.html
+#> Report written to C:\Users\admin\AppData\Local\Temp\RtmpEXsYi5\rep-demo\reports\report_PP.html
 basename(f)
 #> [1] "report_PP.html"
 ```
@@ -190,7 +190,7 @@ nothing:
 ``` r
 
 f <- report(PP, levcost = lc, format = "html", open = FALSE)
-#> Report up to date: C:\Users\admin\AppData\Local\Temp\Rtmp06OkIN\rep-demo\reports\report_PP.html (force = TRUE to re-render)
+#> Report up to date: C:\Users\admin\AppData\Local\Temp\RtmpEXsYi5\rep-demo\reports\report_PP.html (force = TRUE to re-render)
 ```
 
 Editing the technology, the template, or any argument invalidates the
@@ -288,7 +288,7 @@ renders the comparative report:
 
 ``` r
 
-cmp <- compare_scenarios(list(BASE = base, CO2CAP = capped))
+cmp <- compare_scenarios(list(REF = base, CO2CAP = capped))
 cmp                                # printed overview + top deltas
 autoplot(cmp)                      # faceted comparison charts
 report(cmp, open = FALSE)          # the comparative report (report_scenarios)
@@ -306,7 +306,7 @@ models](https://energyRt.org/articles/workflow.md)):
 
 ``` r
 
-getData(c("BASE", "CO2CAP"), name = "vEmsFuelTot", comm = "CO2",
+getData(c("REF", "CO2CAP"), name = "vEmsFuelTot", comm = "CO2",
         merge = TRUE)
 ```
 

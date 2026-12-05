@@ -46,7 +46,7 @@ mod <- newModel(
 scen <- interpolate_model(mod, name = "op_example")
 #> 
 #> ── interpolate_model: op_example ───────────────────────────────────────────────
-#> storage: in-memory [auto: estimated 0.0 GB, 36.1 GB allowed]
+#> storage: in-memory [auto: estimated 0.0 GB, 35.9 GB allowed]
 #> sparse: TRUE
 #> prune: TRUE
 #> fold: none
@@ -56,7 +56,7 @@ scen <- interpolate_model(mod, name = "op_example")
 #> ℹ checking declarations
 #> ✔ checking declarations (0.0s)
 #> ℹ expanding vintage/cluster variants
-#> ✔ expanding vintage/cluster variants (0.0s)
+#> ✔ expanding vintage/cluster variants (0.1s)
 #> ℹ deriving storage part stock from fixed ratios
 #> ✔ deriving storage part stock from fixed ratios (0.0s)
 #> ℹ materializing commodity clusters

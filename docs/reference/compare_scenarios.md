@@ -182,12 +182,12 @@ mod <- newModel("TOPIA", data = topia_elc$repo,
                 discount = 0.05)
 mod <- setGeoscale(mod, topia_elc$geoscale)
 
-base <- solve_model(mod, name = "BASE", solver = solver_options$glpk)
+base <- solve_model(mod, name = "REF", solver = solver_options$glpk)
 cap  <- solve_model(add(mod, topia_elc$CO2_CAP), name = "CAP",
                     solver = solver_options$glpk)
 
 # a NAMED list, the first entry as the baseline
-cmp <- compare_scenarios(list(BASE = base, CAP = cap))
+cmp <- compare_scenarios(list(REF = base, CAP = cap))
 cmp
 ggplot2::autoplot(cmp, type = "generation", comm = "ELC")
 

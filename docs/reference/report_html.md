@@ -52,7 +52,7 @@ mod  <- newModel("TOPIA", data = topia_elc$repo,
                  region = topia_elc$regions,
                  horizon = topia$modules$horizons$BY2025_50_by10)
 mod <- setGeoscale(mod, topia_elc$geoscale)
-scen <- solve_model(mod, name = "BASE", solver = solver_options$glpk)
+scen <- solve_model(mod, name = "REF", solver = solver_options$glpk)
 report_html(scen)
 } # }
 ```

@@ -29,7 +29,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">energyRt</a>
 
-    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Unreleased version">0.91.5.9015</small>
+    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Unreleased version">0.91.5.9018</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -44,31 +44,44 @@
 <li class="active nav-item dropdown">
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-cheat-sheets" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Cheat sheets</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-cheat-sheets">
-<li><h6 class="dropdown-header" data-toc-skip>Building blocks</h6></li>
+<li><h6 class="dropdown-header" data-toc-skip>Start</h6></li>
+    <li><a class="dropdown-item" href="../articles/cheatsheet-get-started.html">Get started</a></li>
+    <li><a class="dropdown-item" href="../articles/cheatsheet-topia.html">TOPIA, the example model</a></li>
     <li><a class="dropdown-item" href="../articles/cheatsheet-bricks.html">Model bricks</a></li>
-    <li><a class="dropdown-item" href="../articles/cheatsheet-technology.html">Technology</a></li>
-    <li><a class="dropdown-item" href="../articles/cheatsheet-storage.html">Storage</a></li>
-    <li><a class="dropdown-item" href="../articles/cheatsheet-supply-demand.html">Supply &amp; demand</a></li>
-    <li><a class="dropdown-item" href="../articles/cheatsheet-trade.html">Trade</a></li>
-    <li><a class="dropdown-item" href="../articles/cheatsheet-variants.html">Clusters &amp; vintages</a></li>
     <li><hr class="dropdown-divider"></li>
-    <li><h6 class="dropdown-header" data-toc-skip>Model structure</h6></li>
+    <li><h6 class="dropdown-header" data-toc-skip>Declare</h6></li>
+    <li><a class="dropdown-item" href="../articles/cheatsheet-technology.html">Technology</a></li>
+    <li><a class="dropdown-item" href="../articles/cheatsheet-supply-demand.html">Supply &amp; demand</a></li>
+    <li><a class="dropdown-item" href="../articles/cheatsheet-storage.html">Storage</a></li>
+    <li><a class="dropdown-item" href="../articles/cheatsheet-trade.html">Trade</a></li>
+    <li><a class="dropdown-item" href="../articles/cheatsheet-variants.html">Vintages &amp; clusters</a></li>
+    <li><hr class="dropdown-divider"></li>
+    <li><h6 class="dropdown-header" data-toc-skip>Assemble</h6></li>
     <li><a class="dropdown-item" href="../articles/cheatsheet-time.html">Time resolution</a></li>
     <li><a class="dropdown-item" href="../articles/cheatsheet-space.html">Spatial resolution</a></li>
     <li><a class="dropdown-item" href="../articles/cheatsheet-constraints.html">Custom constraints</a></li>
-    <li><a class="dropdown-item" href="../articles/cheatsheet-parameters.html">Parameters</a></li>
-    <li><a class="dropdown-item" href="../articles/cheatsheet-variables.html">Variables</a></li>
+    <li><a class="dropdown-item" href="../articles/cheatsheet-levcost.html">Levelized cost</a></li>
     <li><hr class="dropdown-divider"></li>
-    <li><h6 class="dropdown-header" data-toc-skip>Running models</h6></li>
+    <li><h6 class="dropdown-header" data-toc-skip>Run</h6></li>
     <li><a class="dropdown-item" href="../articles/cheatsheet-workflow.html">Workflow &amp; scenarios</a></li>
-    <li><a class="dropdown-item" href="../articles/cheatsheet-diagnostics.html">Diagnostics</a></li>
     <li><a class="dropdown-item" href="../articles/cheatsheet-solvers.html">Backends &amp; solvers</a></li>
+    <li><a class="dropdown-item" href="../articles/cheatsheet-diagnostics.html">Diagnostics</a></li>
     <li><hr class="dropdown-divider"></li>
-    <li><h6 class="dropdown-header" data-toc-skip>Results</h6></li>
+    <li><h6 class="dropdown-header" data-toc-skip>Read</h6></li>
     <li><a class="dropdown-item" href="../articles/cheatsheet-results.html">Reading results</a></li>
     <li><a class="dropdown-item" href="../articles/cheatsheet-visualization.html">Visualization</a></li>
-    <li><a class="dropdown-item" href="../articles/cheatsheet-levcost.html">Levelized cost</a></li>
     <li><a class="dropdown-item" href="../articles/cheatsheet-reports.html">Reports</a></li>
+    <li><hr class="dropdown-divider"></li>
+    <li><h6 class="dropdown-header" data-toc-skip>Under the hood</h6></li>
+    <li><a class="dropdown-item" href="../articles/cheatsheet-variables.html">Variables</a></li>
+    <li><a class="dropdown-item" href="../articles/cheatsheet-parameters.html">Parameters</a></li>
+    <li><a class="dropdown-item" href="../articles/cheatsheet-equations.html">Equations</a></li>
+    <li><hr class="dropdown-divider"></li>
+    <li><h6 class="dropdown-header" data-toc-skip>The stack</h6></li>
+    <li><a class="external-link dropdown-item" href="https://optimal2050.github.io/nestedscales/r/articles/cheatsheet-nestedscales.html">nestedscales</a></li>
+    <li><a class="external-link dropdown-item" href="https://optimal2050.github.io/timescales/r/articles/cheatsheet-timescales.html">timescales</a></li>
+    <li><a class="external-link dropdown-item" href="https://optimal2050.github.io/geoscales/r/articles/cheatsheet-geoscales.html">geoscales</a></li>
+    <li><a class="external-link dropdown-item" href="https://optimal2050.github.io/multimod/r/articles/cheatsheet-multimod.html">multimod</a></li>
   </ul>
 </li>
 <li class="nav-item dropdown">
@@ -183,6 +196,10 @@ body.cs-page { margin: 0; background: #F7F8FA; }
 .cs .cs-sub p { margin: 0; }
 .cs .cs-pdf { font-weight: 600; }
 .cs .cs-ver { font-weight: 600; color: var(--accent); white-space: nowrap; }
+.cs .cs-foot { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px 24px;
+  margin-top: 14px; padding-top: 8px; border-top: 1px solid var(--accent);
+  color: var(--muted); font-size: 12.5px; }
+.cs .cs-foot .here { color: var(--accent); }
 
 .cs a { color: var(--accent-text); }
 .cs code, .cs pre { font-family: "Cascadia Mono", Consolas, ui-monospace, monospace; }
@@ -234,6 +251,12 @@ body.cs-page { margin: 0; background: #F7F8FA; }
 .cs figure img { max-width: 100%; height: auto; background: #fff; border-radius: 3px; }
 .cs figure pre.call { text-align: left; margin: 2px 0 4px; padding: 2px 6px; font-size: 12px; }
 .cs figcaption { color: var(--muted); font-size: 12.5px; text-align: left; }
+.cs .eqn { margin: 8px 8px; }
+.cs .eqh code { color: var(--accent-text); font-weight: 700; }
+.cs .eqd { font-family: "Cascadia Mono", Consolas, monospace; font-size: 11px; color: var(--muted); }
+.cs .eqb { overflow-x: auto; overflow-y: hidden; font-size: 11px; padding-bottom: 2px; }
+.cs .eqb mjx-container { margin: 4px 0 !important; }
+.cs .eqw { overflow-x: auto; overflow-y: hidden; font-size: 10.5px; color: var(--muted); }
 @media (max-width: 900px) {
   .cs .band { grid-template-columns: minmax(0, 1fr); }
   .cs .gallery { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -247,11 +270,11 @@ body.cs-page { margin: 0; background: #F7F8FA; }
 <div class="cs" style="--accent:#943126">
 <div class="cs-sub">
 <p>A check for each stage: declared model, interpolated scenario, infeasible solve, solved result</p>
-<span><a class="cs-pdf" href="../cheatsheets/energyRt-cheatsheet-diagnostics.pdf">PDF, A4, one page</a> · <span class="cs-ver">energyRt 0.91.5.9015 (dev)</span> · 2026-11-29</span>
+<span><a class="cs-pdf" href="../cheatsheets/energyRt-cheatsheet-diagnostics.pdf">PDF, A4, one page</a> · <span class="cs-ver">energyRt 0.91.5.9018 (dev)</span> · 2026-12-04</span>
 </div>
 <div class="cs-main">
 <div class="band" style="--bw:1.6fr 1.15fr 1.25fr">
-<section class="panel"><div class="ph">Which check, when</div>
+<section class="panel"><div class="ph">Checks by stage</div>
 <table class="table kv">
 <tr>
 <td><b>stage</b></td>
@@ -299,7 +322,7 @@ body.cs-page { margin: 0; background: #F7F8FA; }
 <td>disagreement between solvers or settings</td>
 </tr>
 </table>
-<p>Most of them need no solver. A clean check does not prove feasibility: what depends on decisions is left to the solver.</p></section><section class="panel"><div class="ph">A planted defect</div>
+<p>Most of them need no solver. A clean check does not prove feasibility: what depends on decisions is left to the solver.</p></section><section class="panel"><div class="ph">Example: a defect in the data</div>
 <pre><code class="r"><span><span class="va">ann</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/newCalendar.html">newCalendar</a></span><span class="op">(</span>name <span class="op">=</span> <span class="st">"annual"</span>,</span>
 <span>  timetable <span class="op">=</span> <span class="fu"><a href="../reference/calendar.html">make_timetable</a></span><span class="op">(</span></span>
 <span>    struct <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>ANNUAL <span class="op">=</span> <span class="st">"ANNUAL"</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span>
@@ -313,7 +336,7 @@ body.cs-page { margin: 0; background: #F7F8FA; }
 <span><span class="va">short</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/newModel.html">newModel</a></span><span class="op">(</span><span class="st">"short"</span>, region <span class="op">=</span> <span class="st">"R1"</span>,</span>
 <span>  calendar <span class="op">=</span> <span class="va">ann</span>, discount <span class="op">=</span> <span class="fl">0.05</span>,</span>
 <span>  horizon <span class="op">=</span> <span class="fu"><a href="../reference/newHorizon.html">newHorizon</a></span><span class="op">(</span>period <span class="op">=</span> <span class="fl">2030</span><span class="op">)</span>,</span>
-<span>  repo <span class="op">=</span> <span class="fu"><a href="../reference/newRepository.html">newRepository</a></span><span class="op">(</span><span class="st">"r"</span>, <span class="va">ELC</span>, <span class="va">SUP_ELC</span>, <span class="va">DEM_ELC</span><span class="op">)</span><span class="op">)</span></span>
+<span>  data <span class="op">=</span> <span class="fu"><a href="../reference/newRepository.html">newRepository</a></span><span class="op">(</span><span class="st">"r"</span>, <span class="va">ELC</span>, <span class="va">SUP_ELC</span>, <span class="va">DEM_ELC</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="fu"><a href="../reference/check_feasibility.html">check_feasibility</a></span><span class="op">(</span><span class="va">short</span><span class="op">)</span></span></code></pre>
 <div class="cnote">Supply capped at 6 against a demand of 10: found before any solve, with the shortfall and the object that forces it.</div></section><section class="panel"><div class="ph">After interpolation</div>
 <pre><code class="r"><span><span class="va">EOCGT</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/technology.html">newTechnology</a></span><span class="op">(</span><span class="st">"EOCGT"</span>,</span>
@@ -331,7 +354,7 @@ body.cs-page { margin: 0; background: #F7F8FA; }
 <pre><code class="r"><span><span class="fu"><a href="../reference/interpolate_model.html">interpolate_model</a></span><span class="op">(</span><span class="va">short</span>, name <span class="op">=</span> <span class="st">"S"</span>,</span>
 <span>  check <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span>   <span class="co"># stops, naming SUP_ELC</span></span></code></pre>
 <div class="fn">
-<a href="https://energyRt.org/reference/audit_coefficients.html"><code class="fname">audit_coefficients</code></a><code class="fargs">(x, …)</code><div class="fdesc">Writes the scenario, reads the matrix back, summarises coefficient ranges per equation family -- for numerical trouble.</div>
+<a href="https://energyRt.org/reference/audit_coefficients.html"><code class="fname">audit_coefficients</code></a><code class="fargs">(x, …)</code><div class="fdesc">Writes the scenario, reads the matrix back, summarises coefficient ranges per equation family -- for numerical difficulties.</div>
 </div></section>
 </div>
 <div class="flow">
@@ -350,12 +373,12 @@ body.cs-page { margin: 0; background: #F7F8FA; }
 <a href="https://energyRt.org/reference/process_operability.html"><code class="fname">process_operability</code></a><code class="fargs">(object)</code><div class="fdesc">No source for an input, no capacity and no investment window, a bound at zero.</div>
 </div>
 <div class="fn">
-<a href="https://energyRt.org/reference/model_size.html"><code class="fname">model_size</code></a><code class="fargs">(object, top_n)</code><div class="fdesc">Rows and columns by equation and variable, before you solve.</div>
+<a href="https://energyRt.org/reference/model_size.html"><code class="fname">model_size</code></a><code class="fargs">(object, top_n)</code><div class="fdesc">Rows and columns by equation and variable, before solving.</div>
 </div>
 <div class="fn">
 <a href="https://energyRt.org/reference/trim_parameters.html"><code class="fname">trim_parameters</code></a><code class="fargs">(object, …)</code><div class="fdesc">Drop parameter rows outside their maps.</div>
 </div></section><section class="panel"><div class="ph">Infeasible</div>
-<pre><code class="r"><span><span class="va">mod</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/newModel.html">newModel</a></span><span class="op">(</span><span class="st">"demo"</span>, repo <span class="op">=</span> <span class="va">repo</span>,</span>
+<pre><code class="r"><span><span class="va">mod</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/newModel.html">newModel</a></span><span class="op">(</span><span class="st">"demo"</span>, data <span class="op">=</span> <span class="va">repo</span>,</span>
 <span>  region <span class="op">=</span> <span class="st">"R1"</span>, calendar <span class="op">=</span> <span class="va">cal</span>,</span>
 <span>  horizon <span class="op">=</span> <span class="fu"><a href="../reference/newHorizon.html">newHorizon</a></span><span class="op">(</span><span class="fl">2030</span><span class="op">)</span>,</span>
 <span>  debug <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span>comm <span class="op">=</span> <span class="cn">NA</span>,</span>
@@ -363,18 +386,18 @@ body.cs-page { margin: 0; background: #F7F8FA; }
 <span>    timeslice <span class="op">=</span> <span class="cn">NA</span>,</span>
 <span>    dummyImport <span class="op">=</span> <span class="fl">1e3</span>,</span>
 <span>    dummyExport <span class="op">=</span> <span class="fl">1e3</span><span class="op">)</span><span class="op">)</span></span></code></pre>
-<div class="cnote">A priced slack on every balance: the model solves, and the slack names the commodity, region, year and slice that cannot close.</div>
+<div class="cnote">A priced slack on every balance: the model solves, and the slack names the commodity, region, year and timeslice that cannot close.</div>
 <pre><code class="r"><span><span class="fu"><a href="../reference/getData.html">getData</a></span><span class="op">(</span><span class="va">scen</span>, name <span class="op">=</span> <span class="st">"vDummyImport"</span>,</span>
 <span>        merge <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary</a></span><span class="op">(</span><span class="va">scen</span><span class="op">)</span>   <span class="co"># includes the slack's cost</span></span></code></pre>
 <ul>
 <li>Price it well above every real cost, so it is used only where nothing else closes the balance.</li>
-<li>Still infeasible with the slack on? A user constraint or two contradicting bounds -- the slack does not relax those.</li>
+<li>Infeasible with the slack as well: a user constraint or two contradicting bounds, which the slack does not relax.</li>
 </ul>
 <pre><code class="r"><span><span class="va">mm</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/multimod_from_energyRt.html">multimod_from_energyRt</a></span><span class="op">(</span><span class="va">scen</span><span class="op">)</span></span>
 <span><span class="va">lp</span> <span class="op">&lt;-</span> <span class="fu">multimod</span><span class="fu">::</span><span class="fu"><a href="https://optimal2050.github.io/multimod/r/reference/model_to_lp.html" class="external-link">model_to_lp</a></span><span class="op">(</span>model <span class="op">=</span> <span class="va">mm</span><span class="op">)</span></span>
 <span><span class="fu">multimod</span><span class="fu">::</span><span class="fu"><a href="https://optimal2050.github.io/multimod/r/reference/lp_bounds.html" class="external-link">lp_bounds</a></span><span class="op">(</span>lp <span class="op">=</span> <span class="va">lp</span><span class="op">)</span></span></code></pre>
-<div class="cnote">Rows whose possible activity cannot reach their bounds, found without a solver.</div></section><section class="panel"><div class="ph">Solved, but suspect</div>
+<div class="cnote">Rows whose possible activity cannot reach their bounds, found without a solver.</div></section><section class="panel"><div class="ph">Solved, with doubtful results</div>
 <div class="fn">
 <a href="https://energyRt.org/reference/verify_solution.html"><code class="fname">verify_solution</code></a><code class="fargs">(object, checks, tol_rel, …)</code><div class="fdesc">Recomputes the balance and its sign, source and sink totals, the cost decomposition and the objective from the results.</div>
 </div>
@@ -395,8 +418,8 @@ body.cs-page { margin: 0; background: #F7F8FA; }
 <li>
 <a href="https://energyRt.org/reference/validate_scenario_parameters.html"><code>validate_scenario_parameters()</code></a> and <a href="https://energyRt.org/reference/process_operability.html"><code>process_operability()</code></a> on the scenario.</li>
 <li>INFEASIBLE: the balance slack; then <code><a href="https://optimal2050.github.io/multimod/r/reference/lp_bounds.html" class="external-link">multimod::lp_bounds()</a></code> on the matrix.</li>
-<li>OPTIMAL but odd: <a href="https://energyRt.org/reference/verify_solution.html"><code>verify_solution()</code></a>, then a second solver.</li>
-<li>Slow or numerically stuck: <a href="https://energyRt.org/reference/audit_coefficients.html"><code>audit_coefficients()</code></a>, then units and <code>cap2act</code>.</li>
+<li>OPTIMAL with implausible results: <a href="https://energyRt.org/reference/verify_solution.html"><code>verify_solution()</code></a>, then a second solver.</li>
+<li>Slow or numerically unstable: <a href="https://energyRt.org/reference/audit_coefficients.html"><code>audit_coefficients()</code></a>, then units and <code>cap2act</code>.</li>
 </ul></section><section class="panel"><div class="ph">Runs, logs, environment</div>
 <div class="fn">
 <a href="https://energyRt.org/reference/get_status.html"><code class="fname">get_status</code></a><code class="fargs">(x, type, …)</code><div class="fdesc">Status, solver, objective and sizes of saved scenarios and runs.</div>
@@ -405,7 +428,7 @@ body.cs-page { margin: 0; background: #F7F8FA; }
 <a href="https://energyRt.org/reference/with_solver_log.html"><code class="fname">with_solver_log</code></a><code class="fargs">(opts, file)</code><div class="fdesc">Keep the solver log in the run folder.</div>
 </div>
 <div class="fn">
-<a href="https://energyRt.org/reference/check_scenario_models.html"><code class="fname">check_scenario_models</code></a><code class="fargs">(path, …)</code><div class="fdesc">Do the saved scenarios still find their models?</div>
+<a href="https://energyRt.org/reference/check_scenario_models.html"><code class="fname">check_scenario_models</code></a><code class="fargs">(path, …)</code><div class="fdesc">Whether the saved scenarios still find their models.</div>
 </div>
 <div class="fn">
 <a href="https://energyRt.org/reference/en_check_packages.html"><code class="fname">en_check_packages</code></a><code class="fargs">(extras, external)</code><div class="fdesc">Which optional packages and solver toolchains are installed.</div>
@@ -436,6 +459,9 @@ body.cs-page { margin: 0; background: #F7F8FA; }
 </tr>
 </table></section>
 </div>
+<footer class="cs-foot"><span class="cs-stack"><a href="https://optimal2050.github.io/nestedscales/r/articles/cheatsheet-nestedscales.html" class="external-link">nestedscales</a> → <a href="https://optimal2050.github.io/timescales/r/articles/cheatsheet-timescales.html" class="external-link">timescales</a> · <a href="https://optimal2050.github.io/geoscales/r/articles/cheatsheet-geoscales.html" class="external-link">geoscales</a> → <b class="here">energyRt</b> → <a href="https://optimal2050.github.io/multimod/r/articles/cheatsheet-multimod.html" class="external-link">multimod</a> → solvers</span>
+<span class="cs-see">See also: <a href="https://energyRt.org/articles/cheatsheet-workflow.html">Workflow &amp; scenarios</a> · <a href="https://energyRt.org/articles/cheatsheet-solvers.html">Backends &amp; solvers</a> · <a href="https://energyRt.org/articles/cheatsheet-variables.html">Variables</a></span>
+</footer>
 </div>
 </div>
   </main>

@@ -14,7 +14,7 @@ topia
 
 ## Format
 
-A named list of five elements:
+A named list of seven elements:
 
 - geoscales:
 
@@ -36,6 +36,11 @@ A named list of five elements:
   `geoscales::geoscale_labels(gs)` together with the zone names
   (`Caldera`, `Capital`, `Highlands`, `Lowlands`, `Coastlands`); the
   nation has none. A map draws them with `labels = TRUE`.
+
+- links:
+
+  a 12 x 12 logical matrix over the provinces: `TRUE` where two
+  provinces are joined by an electricity line.
 
 - weather:
 
@@ -97,10 +102,10 @@ levers to run scenarios (see the `topia-use` vignette).
 - calendars:
 
   the two calendars TOPIA runs on: `d365_h24` (365 days x 24 hours,
-  9,126 timeslices), the hourly year of the measured graded weather, and
-  `d365_h24_1dps` (101), its sample of one day per season, which records
+  8,760 timeslices), the hourly year of the measured graded weather, and
+  `d365_h24_1dps` (96), its sample of one day per season, which records
   `d365_h24` as its source. Both hold real hours at the timeframe
-  `HOUR`. Another sample, `d365_h24_1dpm` (301), lives in
+  `HOUR`. Another sample, `d365_h24_1dpm` (288), lives in
   [calendars](https://energyRt.org/reference/calendars.md); samples keep
   `d365_h24`'s timeslice names, so the measured grades survive being
   filtered onto them. The symmetric unit calendars (`unit_s4`, 4 equal
@@ -207,7 +212,7 @@ mod <- newModel("TOPIA", data = um$repo,
                 horizon = topia$modules$horizons$BY2025_50_by10,
                 discount = 0.05)
 mod <- setGeoscale(mod, um$geoscale)
-scen <- solve_scenario(interpolate_model(mod, "BASE"),
+scen <- solve_scenario(interpolate_model(mod, "REF"),
                        solver = solver_options$glpk)
 
 # the unit model: hand-checkable integer objective (8)

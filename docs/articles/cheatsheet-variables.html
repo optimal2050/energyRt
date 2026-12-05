@@ -29,7 +29,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">energyRt</a>
 
-    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Unreleased version">0.91.5.9015</small>
+    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Unreleased version">0.91.5.9018</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -44,31 +44,44 @@
 <li class="active nav-item dropdown">
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-cheat-sheets" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Cheat sheets</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-cheat-sheets">
-<li><h6 class="dropdown-header" data-toc-skip>Building blocks</h6></li>
+<li><h6 class="dropdown-header" data-toc-skip>Start</h6></li>
+    <li><a class="dropdown-item" href="../articles/cheatsheet-get-started.html">Get started</a></li>
+    <li><a class="dropdown-item" href="../articles/cheatsheet-topia.html">TOPIA, the example model</a></li>
     <li><a class="dropdown-item" href="../articles/cheatsheet-bricks.html">Model bricks</a></li>
-    <li><a class="dropdown-item" href="../articles/cheatsheet-technology.html">Technology</a></li>
-    <li><a class="dropdown-item" href="../articles/cheatsheet-storage.html">Storage</a></li>
-    <li><a class="dropdown-item" href="../articles/cheatsheet-supply-demand.html">Supply &amp; demand</a></li>
-    <li><a class="dropdown-item" href="../articles/cheatsheet-trade.html">Trade</a></li>
-    <li><a class="dropdown-item" href="../articles/cheatsheet-variants.html">Clusters &amp; vintages</a></li>
     <li><hr class="dropdown-divider"></li>
-    <li><h6 class="dropdown-header" data-toc-skip>Model structure</h6></li>
+    <li><h6 class="dropdown-header" data-toc-skip>Declare</h6></li>
+    <li><a class="dropdown-item" href="../articles/cheatsheet-technology.html">Technology</a></li>
+    <li><a class="dropdown-item" href="../articles/cheatsheet-supply-demand.html">Supply &amp; demand</a></li>
+    <li><a class="dropdown-item" href="../articles/cheatsheet-storage.html">Storage</a></li>
+    <li><a class="dropdown-item" href="../articles/cheatsheet-trade.html">Trade</a></li>
+    <li><a class="dropdown-item" href="../articles/cheatsheet-variants.html">Vintages &amp; clusters</a></li>
+    <li><hr class="dropdown-divider"></li>
+    <li><h6 class="dropdown-header" data-toc-skip>Assemble</h6></li>
     <li><a class="dropdown-item" href="../articles/cheatsheet-time.html">Time resolution</a></li>
     <li><a class="dropdown-item" href="../articles/cheatsheet-space.html">Spatial resolution</a></li>
     <li><a class="dropdown-item" href="../articles/cheatsheet-constraints.html">Custom constraints</a></li>
-    <li><a class="dropdown-item" href="../articles/cheatsheet-parameters.html">Parameters</a></li>
-    <li><a class="dropdown-item" href="../articles/cheatsheet-variables.html">Variables</a></li>
+    <li><a class="dropdown-item" href="../articles/cheatsheet-levcost.html">Levelized cost</a></li>
     <li><hr class="dropdown-divider"></li>
-    <li><h6 class="dropdown-header" data-toc-skip>Running models</h6></li>
+    <li><h6 class="dropdown-header" data-toc-skip>Run</h6></li>
     <li><a class="dropdown-item" href="../articles/cheatsheet-workflow.html">Workflow &amp; scenarios</a></li>
-    <li><a class="dropdown-item" href="../articles/cheatsheet-diagnostics.html">Diagnostics</a></li>
     <li><a class="dropdown-item" href="../articles/cheatsheet-solvers.html">Backends &amp; solvers</a></li>
+    <li><a class="dropdown-item" href="../articles/cheatsheet-diagnostics.html">Diagnostics</a></li>
     <li><hr class="dropdown-divider"></li>
-    <li><h6 class="dropdown-header" data-toc-skip>Results</h6></li>
+    <li><h6 class="dropdown-header" data-toc-skip>Read</h6></li>
     <li><a class="dropdown-item" href="../articles/cheatsheet-results.html">Reading results</a></li>
     <li><a class="dropdown-item" href="../articles/cheatsheet-visualization.html">Visualization</a></li>
-    <li><a class="dropdown-item" href="../articles/cheatsheet-levcost.html">Levelized cost</a></li>
     <li><a class="dropdown-item" href="../articles/cheatsheet-reports.html">Reports</a></li>
+    <li><hr class="dropdown-divider"></li>
+    <li><h6 class="dropdown-header" data-toc-skip>Under the hood</h6></li>
+    <li><a class="dropdown-item" href="../articles/cheatsheet-variables.html">Variables</a></li>
+    <li><a class="dropdown-item" href="../articles/cheatsheet-parameters.html">Parameters</a></li>
+    <li><a class="dropdown-item" href="../articles/cheatsheet-equations.html">Equations</a></li>
+    <li><hr class="dropdown-divider"></li>
+    <li><h6 class="dropdown-header" data-toc-skip>The stack</h6></li>
+    <li><a class="external-link dropdown-item" href="https://optimal2050.github.io/nestedscales/r/articles/cheatsheet-nestedscales.html">nestedscales</a></li>
+    <li><a class="external-link dropdown-item" href="https://optimal2050.github.io/timescales/r/articles/cheatsheet-timescales.html">timescales</a></li>
+    <li><a class="external-link dropdown-item" href="https://optimal2050.github.io/geoscales/r/articles/cheatsheet-geoscales.html">geoscales</a></li>
+    <li><a class="external-link dropdown-item" href="https://optimal2050.github.io/multimod/r/articles/cheatsheet-multimod.html">multimod</a></li>
   </ul>
 </li>
 <li class="nav-item dropdown">
@@ -183,6 +196,10 @@ body.cs-page { margin: 0; background: #F7F8FA; }
 .cs .cs-sub p { margin: 0; }
 .cs .cs-pdf { font-weight: 600; }
 .cs .cs-ver { font-weight: 600; color: var(--accent); white-space: nowrap; }
+.cs .cs-foot { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px 24px;
+  margin-top: 14px; padding-top: 8px; border-top: 1px solid var(--accent);
+  color: var(--muted); font-size: 12.5px; }
+.cs .cs-foot .here { color: var(--accent); }
 
 .cs a { color: var(--accent-text); }
 .cs code, .cs pre { font-family: "Cascadia Mono", Consolas, ui-monospace, monospace; }
@@ -234,6 +251,12 @@ body.cs-page { margin: 0; background: #F7F8FA; }
 .cs figure img { max-width: 100%; height: auto; background: #fff; border-radius: 3px; }
 .cs figure pre.call { text-align: left; margin: 2px 0 4px; padding: 2px 6px; font-size: 12px; }
 .cs figcaption { color: var(--muted); font-size: 12.5px; text-align: left; }
+.cs .eqn { margin: 8px 8px; }
+.cs .eqh code { color: var(--accent-text); font-weight: 700; }
+.cs .eqd { font-family: "Cascadia Mono", Consolas, monospace; font-size: 11px; color: var(--muted); }
+.cs .eqb { overflow-x: auto; overflow-y: hidden; font-size: 11px; padding-bottom: 2px; }
+.cs .eqb mjx-container { margin: 4px 0 !important; }
+.cs .eqw { overflow-x: auto; overflow-y: hidden; font-size: 10.5px; color: var(--muted); }
 @media (max-width: 900px) {
   .cs .band { grid-template-columns: minmax(0, 1fr); }
   .cs .gallery { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -247,7 +270,7 @@ body.cs-page { margin: 0; background: #F7F8FA; }
 <div class="cs" style="--accent:#283593">
 <div class="cs-sub">
 <p>The solver's unknowns: every model variable by what it belongs to, which are free, and how the costs add up to the objective</p>
-<span><a class="cs-pdf" href="../cheatsheets/energyRt-cheatsheet-variables.pdf">PDF, A4, one page</a> · <span class="cs-ver">energyRt 0.91.5.9015 (dev)</span> · 2026-11-29</span>
+<span><a class="cs-pdf" href="../cheatsheets/energyRt-cheatsheet-variables.pdf">PDF, A4, one page</a> · <span class="cs-ver">energyRt 0.91.5.9018 (dev)</span> · 2026-12-04</span>
 </div>
 <div class="cs-main">
 <div class="band" style="--bw:1.3fr 1.35fr 1.35fr">
@@ -278,11 +301,11 @@ body.cs-page { margin: 0; background: #F7F8FA; }
 vObjective = Σ(r,y) vTotalCost[r,y] × pPeriodLen[y]
   × pDiscountFactor[r,y] × pObjWeight[r,y]</code></pre>
 <ul>
-<li>Each term is the cost of one milestone year, its flows summed over the slices with their weights: annual, undiscounted.</li>
+<li>Each term is the cost of one milestone year, its flows summed over the timeslices with their weights: annual, undiscounted.</li>
 <li>Revenues enter with a minus: <code>vExportRowCost</code> (exports to the rest of the world), <code>vSubsCost</code> (subsidies).</li>
 <li>
 <code>vTechInv</code>, <code>vStorageInv</code>, <code>vTradeInv</code> (overnight investment) are reported only: investment reaches the objective as <code>…Eac</code>.</li>
-</ul></section><section class="panel"><div class="ph">Check it</div>
+</ul></section><section class="panel"><div class="ph">Verification</div>
 <pre><code class="r"><span><span class="va">tc</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/getData.html">getData</a></span><span class="op">(</span><span class="va">scen</span>, name <span class="op">=</span> <span class="st">"vTotalCost"</span>,</span>
 <span>  apply_period_length <span class="op">=</span> <span class="cn">TRUE</span>, merge <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span>
 <span><span class="va">df</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/getData.html">getData</a></span><span class="op">(</span><span class="va">scen</span>, name <span class="op">=</span> <span class="st">"pDiscountFactor"</span>,</span>
@@ -299,7 +322,7 @@ vObjective = Σ(r,y) vTotalCost[r,y] × pPeriodLen[y]
 <ul>
 <li>
 <b>Free</b> (may be negative): the cost variables except <code>vStorageInv</code>, <code>vStorageEac</code>, <code>vTradeInv</code>, and <code>vBalance</code>, <code>vEmsFuelTot</code>, <code>vAggOutTot</code>. All others are <code>&gt;= 0</code>.</li>
-<li>Flows (<code>vTechOut</code>, <code>vSupOut</code>, ...) are per occurrence of a slice; capacities per milestone year; <code>vStorageLevel</code> is a level, never summed over slices.</li>
+<li>Flows (<code>vTechOut</code>, <code>vSupOut</code>, ...) are per occurrence of a timeslice; capacities per milestone year; <code>vStorageLevel</code> is a level, never summed over timeslices.</li>
 </ul></section>
 </div>
 <div class="flow">
@@ -367,7 +390,7 @@ vObjective = Σ(r,y) vTotalCost[r,y] × pPeriodLen[y]
 <td>installed capacity</td>
 <td class="unit">ry</td>
 </tr>
-</table></section><section class="panel"><div class="ph">Capacity, step by step</div>
+</table></section><section class="panel"><div class="ph">Capacity accounting</div>
 <pre><code class="r">vTechCap[y] = vTechStockCap[y]
   + Σ(v alive) pPeriodLen[v]
       × vTechNewCap[v]  − early retirements
@@ -839,8 +862,8 @@ vTechInv[y] = pTechInvcost[y]
 <ul>
 <li>Costs are per milestone year and undiscounted; only <code>vObjective</code> is discounted and summed over the horizon.</li>
 <li>
-<code>vTechNewCap</code> is a yearly rate: × <code>pPeriodLen</code> for the capacity a period adds.</li>
-<li>Summing a capacity over years, or <code>vStorageLevel</code> over slices, means nothing.</li>
+<code>v…NewCap</code> is a yearly rate, as its <code>ncap.*</code> bounds: × <code>pPeriodLen</code> for what a period adds.</li>
+<li>Summing a capacity over years, or <code>vStorageLevel</code> over timeslices, has no meaning.</li>
 </ul></section><section class="panel"><div class="ph">Dimensions</div>
 <table class="table kv">
 <tr>
@@ -868,6 +891,9 @@ vTechInv[y] = pTechInvcost[y]
 </tr>
 </table></section>
 </div>
+<footer class="cs-foot"><span class="cs-stack"><a href="https://optimal2050.github.io/nestedscales/r/articles/cheatsheet-nestedscales.html" class="external-link">nestedscales</a> → <a href="https://optimal2050.github.io/timescales/r/articles/cheatsheet-timescales.html" class="external-link">timescales</a> · <a href="https://optimal2050.github.io/geoscales/r/articles/cheatsheet-geoscales.html" class="external-link">geoscales</a> → <b class="here">energyRt</b> → <a href="https://optimal2050.github.io/multimod/r/articles/cheatsheet-multimod.html" class="external-link">multimod</a> → solvers</span>
+<span class="cs-see">See also: <a href="https://energyRt.org/articles/cheatsheet-parameters.html">Parameters</a> · <a href="https://energyRt.org/articles/cheatsheet-equations.html">Equations</a> · <a href="https://energyRt.org/articles/cheatsheet-results.html">Results</a> · <a href="https://energyRt.org/articles/cheatsheet-constraints.html">Custom constraints</a></span>
+</footer>
 </div>
 </div>
   </main>

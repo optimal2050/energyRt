@@ -21,6 +21,13 @@ hookable. A custom `slug` should keep dashes out of the individual
 parts, or folder labels become ambiguous (harmless — nothing parses them
 — but stated). Hooks are session-local options, not stored in projects.
 
+The default scenario folder is `<name>-<model>-<calendar>-<horizon>`. On
+a horizon that marks a base year the last part says which segment is
+solved: `BY<year>` in place of the horizon name for the base year, and
+the horizon name followed by `plan` for the projection. A `scenario_dir`
+function receives that part as `horizon`: a character vector of length
+two for a projection, of length one otherwise.
+
 ## Usage
 
 ``` r

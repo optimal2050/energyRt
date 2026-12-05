@@ -115,8 +115,8 @@ once.
 
 - **Reduces** the number of timeslices in the years that name a cheaper
   calendar, leaving the rest at the model’s own. A pathway hourly in
-  2030 and 2050 and solved on twelve sampled days in 2040 carries 9126
-  slices in the first two years and 301 in the third.
+  2030 and 2050 and solved on twelve sampled days in 2040 carries 8760
+  timeslices in the first two years and 288 in the third.
 - **Recomputes nothing.** A year’s calendar must be a *sample* of the
   model’s: the same timeframe levels, slices drawn from the same
   universe, the same `share` for a slice the two share. What differs is
@@ -166,7 +166,7 @@ hourly <- newModel("TOPIA_H", data = topia_elc$repo,
 hourly <- setGeoscale(hourly, topia_elc$geoscale)
 hourly <- setCalendar(hourly, calendars[["d365_h24_1dpm"]], years = 2040)
 
-# 2025, 2030 and 2050 on 9126 slices; 2040 on 301
+# 2025, 2030 and 2050 on 8760 timeslices; 2040 on 288
 getYearCalendars(hourly)
 hourly@config@horizon@intervals[, c("mid", "calendar")]
 
@@ -214,10 +214,10 @@ is applied afterwards.
 
 ``` r
 
-annual <- recast_model_calendar(mod, topia$modules$calendars$annual)
+annual <- recast_model_calendar(mod, calendars$annual)
 
 # monthly hours, with one column moved by a rule other than its declared one
-monthly <- recast_model_calendar(mod, topia$modules$calendars$m12_h24,
+monthly <- recast_model_calendar(mod, calendars$m12_h24,
                                  rules = c(demand = "sum"))
 ```
 
@@ -438,8 +438,10 @@ get_process_groups(mod)        # what could be merged, and over which regions
 
 A useful aggregation study solves several `k` values, compares their
 objectives and structural quantities with the fine model, and visualizes
-the resulting clusters with `gg_geoscale()`. Do not choose one
-model-wide `k`: process families lose information at different rates.
+the resulting clusters with
+[`gg_geoscale()`](https://optimal2050.github.io/geoscales/r/reference/gg_geoscale.html).
+Do not choose one model-wide `k`: process families lose information at
+different rates.
 
 ## Alternative solve strategies: fixing decisions rather than cells
 
@@ -504,7 +506,7 @@ answer constrains the expensive one.
 
 gdd <- solve_guided(mod, stages = c("endpoint", "pairs", "final"),
                     slack = 0.2, mode = "lo",
-                    calendar_guide = topia$modules$calendars$annual,
+                    calendar_guide = calendars$annual,
                     solver = solver_options$glpk)
 
 # What the guidance cost. Only measurable where the full problem is solvable

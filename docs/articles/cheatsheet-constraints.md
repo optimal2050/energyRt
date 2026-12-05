@@ -5,7 +5,7 @@ and extra costs in the objective
 
 [PDF, A4, one
 page](https://energyRt.org/cheatsheets/energyRt-cheatsheet-constraints.pdf)
-· energyRt 0.91.5.9015 (dev) · 2026-11-29
+· energyRt 0.91.5.9018 (dev) · 2026-12-04
 
 Anatomy of a constraint
 
@@ -28,12 +28,12 @@ CO2CAP <- newConstraint("CO2CAP",
 | `rhs` | by the `for.each` sets; years between are interpolated |
 | `defVal` | the right-hand side where `rhs` has no row; set it |
 
-What it becomes
+The resulting equations
 
 For each row of `for.each` (here: CO2 in 2030, 2040, 2050):
 
 ``` r
-Σ(region, slice) vEmsFuelTot[CO2, y]
+Σ(region, timeslice) vEmsFuelTot[CO2, y]
      <= rhs[y]       # 500, 300, 100
 ```
 
@@ -41,14 +41,14 @@ Each term is `Σ mult × variable`, summed over the sets that `for.each`
 does not fix and narrowed by `for.sum`. Several terms add up on the
 left.
 
-Check it reaches the model -- no solver needed:
+Verification without a solver:
 
 ``` r
 scen <- interpolate_model(mod, CO2CAP,
   name = "POL", ondisk = FALSE)
 ```
 
-A term, in full
+A term in full
 
 `variable` chr the model variable, e.g. `"vTechCap"`, `"vTechOut"`,
 `"vEmsFuelTot"`
@@ -137,7 +137,8 @@ NEWGAS <- newConstraint("NEWGAS",
 ```
 
 No `for.each`: one equation, summed over everything -- regions and
-years.
+years. `vTechNewCap` is a yearly rate: a milestone enters once, whatever
+the length of its period.
 
 Targeting families
 
@@ -188,7 +189,7 @@ FEE <- newCosts("FEE",
   subset = list(tech = "EGAS"))
 ```
 
-Taxes and subsidies instead
+Taxes and subsidies
 
 For a price on a flow, a capacity or an emission,
 [`newTax()`](https://energyRt.org/reference/newTax.html) and
@@ -227,10 +228,23 @@ as `src`, `dst` in `for.each` and `for.sum`.
 Pitfalls
 
 - Always set `defVal`: without it a missing `rhs` row is 0, and a `<=`
-  cap at zero switches things off.
+  cap at zero disables the constrained variables.
 - A `for.sum` name that matches nothing is an error, not a silent zero.
 - A year outside the horizon drops the row, with a warning.
 - A variable present at several time levels: pin one with `timeframe =`
   (and `geoframe =` for regions), so levels are not summed together.
 - Use the owning process's own bounds (`cap.up`, `af.up`) where they
   suffice; constraints are for rules across objects.
+
+[nestedscales](https://optimal2050.github.io/nestedscales/r/articles/cheatsheet-nestedscales.html)
+→
+[timescales](https://optimal2050.github.io/timescales/r/articles/cheatsheet-timescales.html)
+·
+[geoscales](https://optimal2050.github.io/geoscales/r/articles/cheatsheet-geoscales.html)
+→ **energyRt** →
+[multimod](https://optimal2050.github.io/multimod/r/articles/cheatsheet-multimod.html)
+→ solvers See also: [Model
+bricks](https://energyRt.org/articles/cheatsheet-bricks.html) ·
+[Variables](https://energyRt.org/articles/cheatsheet-variables.html) ·
+[Workflow &
+scenarios](https://energyRt.org/articles/cheatsheet-workflow.html)

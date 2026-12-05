@@ -98,9 +98,11 @@ interpolate(object, ...)
   [`newHorizon()`](https://energyRt.org/reference/newHorizon.md)).
   Defaults to `base`, so a projection built on a base takes that base's
   base-year solution for free. May also be a solved
-  [scenario](https://energyRt.org/reference/class-scenario.md), the list
-  [`solve_base_year()`](https://energyRt.org/reference/solve_base_year.md)
-  returns, a scenario name, `"<scenario>/<run>"`, or a scenario folder.
+  [scenario](https://energyRt.org/reference/class-scenario.md), a
+  scenario name, `"<scenario>/<run>"`, or a scenario folder. A scenario
+  of a project next to the open one is named `"<project>::<scenario>"`
+  (see
+  [`list_projects()`](https://energyRt.org/reference/sibling_projects.md)).
   A source that is named and holds no optimal base-year solution is an
   error.
 
@@ -410,9 +412,9 @@ mod <- newModel("TOPIA", data = topia_elc$repo,
 mod <- setGeoscale(mod, topia_elc$geoscale)
 
 # build the solver-facing sets and parameters; nothing is solved yet
-scen <- interpolate_model(mod, name = "BASE")
+scen <- interpolate_model(mod, name = "REF")
 #> 
-#> ── interpolate_model: BASE ─────────────────────────────────────────────────────
+#> ── interpolate_model: REF ──────────────────────────────────────────────────────
 #> storage: in-memory [auto: estimated 0.2 GB, 35.9 GB allowed]
 #> sparse: TRUE
 #> prune: TRUE
@@ -420,7 +422,7 @@ scen <- interpolate_model(mod, name = "BASE")
 #> validate: TRUE
 #> ℹ preparing the model: settings, regions, repositories
 #>   base year 2025: solved WITH the projection; retirement pinned, and nothing is built in 2025. Pass `base_year_scenario =` to solve it separately instead.
-#> ✔ preparing the model: settings, regions, repositories (0.0s)
+#> ✔ preparing the model: settings, regions, repositories (0.1s)
 #> ℹ checking declarations
 #>   sampled calendar "d365_h24_1dps": rows of 8664 timeslice(s) outside it dropped, in 4 object(s)
 #>   Cost declared at a coarse geoscale level:
@@ -431,7 +433,7 @@ scen <- interpolate_model(mod, name = "BASE")
 #> ✔ checking declarations (0.2s)
 #> ℹ expanding vintage/cluster variants
 #> Expanded 8 process objects into 33 variants (vintage/cluster).
-#> ✔ expanding vintage/cluster variants (0.1s)
+#> ✔ expanding vintage/cluster variants (0.2s)
 #> ℹ deriving storage part stock from fixed ratios
 #>     4 part stock value(s) derived from fixed ratios in 1 storage object(s): STG_ELC_VIN2025
 #> ✔ deriving storage part stock from fixed ratios (0.0s)
@@ -447,9 +449,9 @@ scen <- interpolate_model(mod, name = "BASE")
 #> ℹ settings parameters (discount, period length, timeslice share)
 #> ✔ settings parameters (discount, period length, timeslice share) (0.2s)
 #> ℹ building maps: calendar + lifespan
-#> ✔ building maps: calendar + lifespan (0.3s)
+#> ✔ building maps: calendar + lifespan (0.4s)
 #> ℹ ob2mi: interpolating 84 model objects
-#> ✔ ob2mi: interpolating 84 model objects (1.3s)
+#> ✔ ob2mi: interpolating 84 model objects (1.2s)
 #> ℹ interpolating parameters over milestone years
 #> ✔ interpolating parameters over milestone years (3.5s)
 #> ℹ calendar-filter: restricting parameters to declared timeslices
@@ -457,9 +459,9 @@ scen <- interpolate_model(mod, name = "BASE")
 #> ℹ computing equivalent annual costs (EAC)
 #> ✔ computing equivalent annual costs (EAC) (0.2s)
 #> ℹ building maps: value
-#> ✔ building maps: value (0.3s)
+#> ✔ building maps: value (0.2s)
 #> ℹ building maps: filter
-#> ✔ building maps: filter (1.3s)
+#> ✔ building maps: filter (1.2s)
 #> ℹ building maps: constraint
 #> ✔ building maps: constraint (0.4s)
 #> ℹ base-year pin: 45 object(s) in 2025
@@ -469,12 +471,12 @@ scen <- interpolate_model(mod, name = "BASE")
 #> ℹ building maps: cost aggregation
 #> ✔ building maps: cost aggregation (0.1s)
 #> ℹ validating parameters
-#> ✔ validating parameters (0.4s)
+#> ✔ validating parameters (0.5s)
 #> ℹ computing model-size summary
 #> ✔ computing model-size summary (0.2s)
 #> ────────────────────────────────────────────────────────────────────────────────
 #> dimensions: 18 regions, 13 commodities, 65 processes, 4 years, 101 timeslices
-#> model_size: BASE
+#> model_size: REF
 #>   parameters : 203 value, 366 maps, 16 sets
 #>   param rows : 131,667
 #>   estimate   : ~262,404 variables, ~284,885 constraints (from gating maps)
@@ -496,9 +498,9 @@ scen <- interpolate_model(mod, name = "BASE")
 #>     pTechFixom         708
 #> 
 #> Map rules: mWeatherTimeslice, mExpTimeslice, mImpTimeslice, mTechTimeslice, mSupTimeslice, mTradeTimeslice, mCommTimeslice, mvTechAct, mvTechOut, meqTechAfLo, meqTechAfUp, meqTechAfFx, meqTechActSng kept as rules, tables dropped
-#> Scenario 'BASE' interpolated  (in memory, 12.1s)
+#> Scenario 'REF' interpolated  (in memory, 11.8s)
 scen
-#> Name:  BASE 
+#> Name:  REF 
 #> Model:
 #> Name:  TOPIA 
 
@@ -507,7 +509,7 @@ scen
 model_size(interpolate_model(mod, name = "FOLDED", fold = TRUE))
 #> 
 #> ── interpolate_model: FOLDED ───────────────────────────────────────────────────
-#> storage: in-memory [auto: estimated 0.2 GB, 35.8 GB allowed]
+#> storage: in-memory [auto: estimated 0.2 GB, 35.9 GB allowed]
 #> sparse: TRUE
 #> prune: TRUE
 #> fold: region, timeslice, year
@@ -525,7 +527,7 @@ model_size(interpolate_model(mod, name = "FOLDED", fold = TRUE))
 #> ✔ checking declarations (0.2s)
 #> ℹ expanding vintage/cluster variants
 #> Expanded 8 process objects into 33 variants (vintage/cluster).
-#> ✔ expanding vintage/cluster variants (0.1s)
+#> ✔ expanding vintage/cluster variants (0.2s)
 #> ℹ deriving storage part stock from fixed ratios
 #>     4 part stock value(s) derived from fixed ratios in 1 storage object(s): STG_ELC_VIN2025
 #> ✔ deriving storage part stock from fixed ratios (0.0s)
@@ -541,19 +543,19 @@ model_size(interpolate_model(mod, name = "FOLDED", fold = TRUE))
 #> ℹ settings parameters (discount, period length, timeslice share)
 #> ✔ settings parameters (discount, period length, timeslice share) (0.2s)
 #> ℹ building maps: calendar + lifespan
-#> ✔ building maps: calendar + lifespan (0.3s)
+#> ✔ building maps: calendar + lifespan (0.4s)
 #> ℹ ob2mi: interpolating 84 model objects
 #> ✔ ob2mi: interpolating 84 model objects (1.3s)
 #> ℹ interpolating parameters over milestone years
-#> ✔ interpolating parameters over milestone years (3.9s)
+#> ✔ interpolating parameters over milestone years (3.4s)
 #> ℹ calendar-filter: restricting parameters to declared timeslices
 #> ✔ calendar-filter: restricting parameters to declared timeslices (0.1s)
 #> ℹ computing equivalent annual costs (EAC)
-#> ✔ computing equivalent annual costs (EAC) (0.2s)
+#> ✔ computing equivalent annual costs (EAC) (0.1s)
 #> ℹ building maps: value
 #> ✔ building maps: value (0.3s)
 #> ℹ building maps: filter
-#> ✔ building maps: filter (1.4s)
+#> ✔ building maps: filter (1.2s)
 #> ℹ building maps: constraint
 #> ✔ building maps: constraint (0.5s)
 #> ℹ base-year pin: 45 object(s) in 2025
@@ -565,7 +567,7 @@ model_size(interpolate_model(mod, name = "FOLDED", fold = TRUE))
 #> ℹ building maps: cost aggregation
 #> ✔ building maps: cost aggregation (0.1s)
 #> ℹ validating parameters
-#> ✔ validating parameters (0.3s)
+#> ✔ validating parameters (0.4s)
 #> ℹ computing model-size summary
 #> ✔ computing model-size summary (0.1s)
 #> ────────────────────────────────────────────────────────────────────────────────
@@ -593,7 +595,7 @@ model_size(interpolate_model(mod, name = "FOLDED", fold = TRUE))
 #>     pTradeIrVarom      33
 #> 
 #> Map rules: mWeatherTimeslice, mExpTimeslice, mImpTimeslice, mTechTimeslice, mSupTimeslice, mTradeTimeslice, mCommTimeslice, mvTechAct, mvTechOut, meqTechAfLo, meqTechAfUp, meqTechAfFx, meqTechActSng kept as rules, tables dropped
-#> Scenario 'FOLDED' interpolated  (in memory, 13.3s)
+#> Scenario 'FOLDED' interpolated  (in memory, 12.8s)
 #> model_size: FOLDED
 #>   parameters : 203 value, 366 maps, 16 sets
 #>   param rows : 6,918  (fold step: 23,539 -> 6,918, saved 16,621 = 71%)

@@ -1,6 +1,6 @@
 # TOPIA instances, cut from the shipped model
 
-The dataset ships ONE model: twelve provinces, hourly, 51 objects. This
+The dataset ships ONE model: twelve provinces, hourly, 54 objects. This
 cuts smaller cases from it – one province, one zone, a sample across
 zones – in a single call, resolving as it goes the things that are
 tedious and error-prone to do by hand.
@@ -26,7 +26,8 @@ build_topia(
   levers = TRUE,
   as = c("kit", "model", "repository"),
   boundary_prices = NULL,
-  quiet = FALSE
+  quiet = FALSE,
+  verbose = isVerbose()
 )
 ```
 
@@ -56,9 +57,10 @@ build_topia(
 - calendar:
 
   a calendar name or object. It must be a **sample** of the model's own
-  – its timeslices a subset of `d365_h24`'s – which
-  `d365_h24_1dpm` (301) and `d365_h24_1dps` (101) are. Anything else is
-  refused, naming the slices that do not match.
+  – its timeslices a subset of `d365_h24`'s – which every shipped sample
+  of it is (`d365_h24_1dps`, `d365_h24_1dpm`, `d365_h24_3dpm`,
+  `d365_h24_1wps`, `d365_h24_1wpm`). Anything else is refused, naming
+  the slices that do not match.
 
 - horizon:
 
@@ -152,7 +154,13 @@ build_topia(
 
 - quiet:
 
-  suppress the one-line report of what was built.
+  `TRUE` suppresses the report of what was built, whatever `verbose`
+  says.
+
+- verbose:
+
+  logical; the report is a note like any other of the package, so
+  `verbose = FALSE` and the `verbose` option silence it too.
 
 ## Value
 

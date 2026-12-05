@@ -165,9 +165,9 @@ HELLO <- newModel(
   horizon = HELLO_HORIZON
 )
 
-BASE <- solve_model(
+REF <- solve_model(
   object = HELLO,
-  name = "BASE",
+  name = "REF",
   solver = solver_options$glpk
 )
 ```
@@ -187,12 +187,12 @@ Results return as tables at the same level of detail as the model:
 ``` r
 
 base_objective <- getData(
-  object = BASE,
+  object = REF,
   name = "vObjective",
   merge = TRUE
 )
 base_capacity <- getData(
-  object = BASE,
+  object = REF,
   name = "vTechCap",
   merge = TRUE
 )
@@ -201,14 +201,14 @@ base_objective
 #> # A tibble: 1 × 3
 #>   scenario name       value
 #>   <chr>    <chr>      <dbl>
-#> 1 BASE     vObjective 6677.
+#> 1 REF      vObjective 6677.
 base_capacity
 #> # A tibble: 3 × 6
 #>   scenario name     tech  region  year value
 #>   <chr>    <chr>    <chr> <chr>  <int> <dbl>
-#> 1 BASE     vTechCap EGAS  R1      2025  1.59
-#> 2 BASE     vTechCap EGAS  R1      2030  1.59
-#> 3 BASE     vTechCap EGAS  R1      2040  1.59
+#> 1 REF      vTechCap EGAS  R1      2025  1.59
+#> 2 REF      vTechCap EGAS  R1      2030  1.59
+#> 3 REF      vTechCap EGAS  R1      2040  1.59
 ```
 
 The model built 1.59 GW of gas capacity—enough to supply 50 PJ per year
@@ -221,13 +221,12 @@ contains every underlying flow, cost, and balance.
 uses the same result tables returned by
 [`getData()`](https://energyRt.org/reference/getData.md). On a solved
 scenario it can show annual generation, capacity, new capacity, fuel
-use, or storage operation. The annual electricity balance from `BASE`
-is:
+use, or storage operation. The annual electricity balance from `REF` is:
 
 ``` r
 
 generation_plot <- autoplot(
-  object = BASE,
+  object = REF,
   type = "generation",
   comm = "ELC"
 )
@@ -241,7 +240,7 @@ The capacity view reads the same scenario without another solve:
 ``` r
 
 capacity_plot <- autoplot(
-  object = BASE,
+  object = REF,
   type = "capacity"
 )
 capacity_plot
@@ -267,8 +266,8 @@ then be used instead of a path:
 
 ``` r
 
-BASE <- save_scenario(
-  object = BASE
+REF <- save_scenario(
+  object = REF
 )
 
 project_registry <- load_registry()
@@ -276,16 +275,16 @@ project_registry[, c("type", "name", "parent")]
 #> # A tibble: 2 × 3
 #>   type     name  parent
 #>   <chr>    <chr> <chr> 
-#> 1 scenario BASE  ""    
-#> 2 run      glpk  "BASE"
+#> 1 scenario REF   ""    
+#> 2 run      glpk  "REF"
 
-BASE <- load_scenario(
-  path = "BASE",
+REF <- load_scenario(
+  path = "REF",
   env = NULL
 )
 
 registered_objective <- getData(
-  object = "BASE",
+  object = "REF",
   name = "vObjective",
   merge = TRUE
 )
@@ -293,7 +292,7 @@ registered_objective
 #> # A tibble: 1 × 3
 #>   scenario name       value
 #>   <chr>    <chr>      <dbl>
-#> 1 BASE     vObjective 6677.
+#> 1 REF      vObjective 6677.
 ```
 
 [`load_scenarios()`](https://energyRt.org/reference/load_scenario.md)
@@ -449,7 +448,7 @@ during the vignette build:
 ``` r
 
 base_report <- report(
-  object = BASE,
+  object = REF,
   format = "html",
   open = FALSE
 )

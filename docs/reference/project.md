@@ -62,9 +62,12 @@ it is listed with state `unknown` and counts as a user.
 
 `force = TRUE` overrides the last two. The folder is renamed before it
 is removed, so a file held open by any process (on Windows) stops the
-deletion as a whole and leaves the project intact. A project open in
-this session is closed first. A path that does not exist returns `FALSE`
-and is not an error, so `delete_project(path)` followed by
+deletion as a whole and leaves the project intact. The error then names
+the processes of this user found holding the folder – a working
+directory inside it, or an open file of an R or solver program – which
+takes up to a minute and needs the `ps` package. A project open in this
+session is closed first. A path that does not exist returns `FALSE` and
+is not an error, so `delete_project(path)` followed by
 `create_project(path)` starts afresh.
 
 `close_project()` returns the store paths to their defaults, a
@@ -87,7 +90,7 @@ list_project_users(proj)
 #> # A tibble: 1 × 9
 #>   kind      pid hostname        user  since           state scenario run   self 
 #>   <chr>   <int> <chr>           <chr> <chr>           <chr> <chr>    <chr> <lgl>
-#> 1 session 71672 DESKTOP-GGPFUTO admin 2026-11-30T01:… alive NA       NA    TRUE 
+#> 1 session 14732 DESKTOP-GGPFUTO admin 2026-12-05T03:… alive NA       NA    TRUE 
 close_project(verbose = FALSE)
 delete_project(proj, verbose = FALSE)
 ```

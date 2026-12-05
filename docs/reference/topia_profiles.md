@@ -30,7 +30,7 @@ topia_profiles(
 
   target resolution: `"d365_h24_1dps"` (one day per season of the hourly
   year, 96 hourly timeslices, the default) or `"d365_h24"` (365 days x
-  24 hours, 9,126). These are the only two the shipped profiles are
+  24 hours, 8,760). These are the only two the shipped profiles are
   built for.
 
 - dataset:

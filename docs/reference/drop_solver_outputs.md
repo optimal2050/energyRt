@@ -66,7 +66,7 @@ remove those.
 ``` r
 if (FALSE) { # \dontrun{
 open_project("~/projects/mymodel")
-scen <- getScenario("BASE")
+scen <- getScenario("REF")
 
 # the solver's scratch files are the bulk of a scenario folder and are not
 # needed once the solution has been imported

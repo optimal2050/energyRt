@@ -145,7 +145,7 @@ resulting parameter store is `modInp`:
 
 ``` r
 
-scen <- interpolate_model(mod, name = "BASE")
+scen <- interpolate_model(mod, name = "REF")
 names(scen@modInp)
 getData(scen, "pTechCapUp")
 ```
@@ -234,7 +234,7 @@ without it, the label defaults to the solver directory name
 
 ``` r
 
-scen <- interpolate_model(mod, name = "BASE")
+scen <- interpolate_model(mod, name = "REF")
 scen <- solve_scenario(scen, solver = solver_options$glpk)
 scen <- solve_scenario(scen, solver = solver_options$glpk,
                        force = TRUE, run = "glpk-alt")
@@ -346,7 +346,7 @@ list_versions("SM", type = "model")
 #> # A tibble: 1 × 7
 #>   status  name  type  version  sealed_at            refs size_mb
 #>   <chr>   <chr> <chr> <chr>    <dttm>              <int>   <dbl>
-#> 1 current SM    model 9ed078aa 2026-11-30 01:53:18     0       0
+#> 1 current SM    model 9ed078aa 2026-12-05 03:58:11     0       0
 ```
 
 **Only sealed versions are referenced.** A scenario records the model it
@@ -368,7 +368,7 @@ list_dependents("SM", type = "model")[, c("type", "name", "version")]
 #> # A tibble: 1 × 3
 #>   type     name  version 
 #>   <chr>    <chr> <chr>   
-#> 1 scenario BASE  9ed078aa
+#> 1 scenario REF   9ed078aa
 ```
 
 A model that is not sealed is copied into the scenario folder
@@ -481,9 +481,9 @@ reg[, c("type", "name", "parent")]
 #>   type     name     parent
 #>   <chr>    <chr>    <chr> 
 #> 1 model    SM       ""    
-#> 2 scenario BASE     ""    
-#> 3 run      glpk     "BASE"
-#> 4 run      glpk-alt "BASE"
+#> 2 scenario REF      ""    
+#> 3 run      glpk     "REF" 
+#> 4 run      glpk-alt "REF"
 ```
 
 The registry is an *index, never an authority*:
@@ -496,7 +496,7 @@ sits in the `variant` column, and `parent` names the scenario (the
 worked example below shows a full table).
 
 The registry is also what makes NAME-based access work.
-`getScenario("BASE")` resolves the name, loads the thin on-disk shell,
+`getScenario("REF")` resolves the name, loads the thin on-disk shell,
 and caches it in the session bank `.scen` — re-saved scenarios reload
 automatically, repeat access is free.
 [`getData()`](https://energyRt.org/reference/getData.md) accepts names
@@ -505,11 +505,11 @@ all:
 
 ``` r
 
-getData("BASE", name = "vObjective", merge = TRUE)[, c("scenario", "value")]
+getData("REF", name = "vObjective", merge = TRUE)[, c("scenario", "value")]
 #> # A tibble: 1 × 2
 #>   scenario value
 #>   <chr>    <dbl>
-#> 1 BASE       300
+#> 1 REF        300
 ```
 
 [`getModel()`](https://energyRt.org/reference/accessors.md),
@@ -532,7 +532,7 @@ solves inside.
 
 ``` r
 
-scen_low <- interpolate_model(make_mod(c(50, 50, 50)), name = "BASE",
+scen_low <- interpolate_model(make_mod(c(50, 50, 50)), name = "REF",
                               overwrite = TRUE)
 scen_low <- solve_scenario(scen_low, solver = solver_options$glpk,
                            variant = "low")
@@ -671,9 +671,9 @@ underscore).
 
 ## A worked example: a TOPIA project
 
-A project with two policy scenarios (`BASE`, `CO2CAP`) on the
-all-regions model `TOPIA`, solved at full and sampled time resolution,
-for region subsets, and for a one-region continental aggregation:
+A project with two policy scenarios (`REF`, `CO2CAP`) on the all-regions
+model `TOPIA`, solved at full and sampled time resolution, for region
+subsets, and for a one-region continental aggregation:
 
     topia-project/
     ├── energyRt_registry.csv                 the index (rebuildable)
@@ -686,8 +686,8 @@ for region subsets, and for a one-region continental aggregation:
     │   └── TOPIA/                           ONE folder per name
     │       └── <hash>/                      the sealed version scenarios reference
     ├── scenarios/
-    │   ├── BASE-TOPIA-d365_h24/             {scenario}-{model}-{calendar}
-    │   │   ├── scenario.yml · scen.rds    manifest · identity + BASE problem
+    │   ├── REF-TOPIA-d365_h24/              {scenario}-{model}-{calendar}
+    │   │   ├── scenario.yml · scen.rds    manifest · identity + REF problem
     │   │   ├── modInp/                       base problem's parameters
     │   │   └── runs/
     │   │       ├── julia_highs/              base-problem solve, full year
@@ -699,8 +699,8 @@ for region subsets, and for a one-region continental aggregation:
     │   │       └── c1/                       VARIANT: continental aggregation
     │   │           └── … · julia_highs/
     │   ├── CO2CAP-TOPIA-d365_h24/           the policy scenario, built on the
-    │   │   │                                 sealed BASE (base = BASE): it
-    │   │   │                                 references BASE's tables and keeps
+    │   │   │                                 sealed REF (base = REF): it
+    │   │   │                                 references REF's tables and keeps
     │   │   │                                 only those the cap changes
     │   │   └── runs/julia_highs/  s4_h24/…   cuts actually solved
     │   └── CHEAPGAS-TOPIA-d365_h24/         an ASSUMPTION change = scenario
@@ -724,12 +724,12 @@ the solve label in `name` and the problem in `variant`:
 | dataset | `topia_weather` |  |  | `datasets/topia_weather` |
 | repository | `topia` |  |  | `repositories/topia` |
 | model | `TOPIA` |  |  | `models/TOPIA` |
-| scenario | `BASE` |  |  | `scenarios/BASE-TOPIA-d365_h24` |
-| run | `julia_highs` | `BASE` |  | `…/runs/julia_highs` |
-| run | `glpk` | `BASE` | `s4_h24` | `…/runs/s4_h24/glpk` |
-| run | `glpk-barrier` | `BASE` | `s4_h24` | `…/runs/s4_h24/glpk-barrier` |
-| run | `glpk` | `BASE` | `r3` | `…/runs/r3/glpk` |
-| run | `julia_highs` | `BASE` | `c1` | `…/runs/c1/julia_highs` |
+| scenario | `REF` |  |  | `scenarios/REF-TOPIA-d365_h24` |
+| run | `julia_highs` | `REF` |  | `…/runs/julia_highs` |
+| run | `glpk` | `REF` | `s4_h24` | `…/runs/s4_h24/glpk` |
+| run | `glpk-barrier` | `REF` | `s4_h24` | `…/runs/s4_h24/glpk-barrier` |
+| run | `glpk` | `REF` | `r3` | `…/runs/r3/glpk` |
+| run | `julia_highs` | `REF` | `c1` | `…/runs/c1/julia_highs` |
 | scenario | `CO2CAP` |  |  | `scenarios/CO2CAP-TOPIA-d365_h24` |
 | run | `julia_highs` | `CO2CAP` |  | `…/runs/julia_highs` |
 
@@ -738,11 +738,11 @@ Typical queries against it:
 ``` r
 
 reg <- load_registry()
-find_in_registry(reg, type = "run", parent = "BASE", variant = "s4_h24")
+find_in_registry(reg, type = "run", parent = "REF", variant = "s4_h24")
 find_in_registry(reg, type = "run", variant = "")     # all base-problem runs
-getData(c("BASE", "CO2CAP", "CHEAPGAS"),           # compare by NAME alone
+getData(c("REF", "CO2CAP", "CHEAPGAS"),           # compare by NAME alone
         name = "vEmsFuelTot", comm = "CO2", merge = TRUE)
-read_solution(getScenario("BASE"), run = "s4_h24/glpk")  # activate a variant run
+read_solution(getScenario("REF"), run = "s4_h24/glpk")  # activate a variant run
 ```
 
 ## Moving folders, older layouts
@@ -839,9 +839,9 @@ save_dataset(name = "kit", fun = "energyRt::topia_profiles",
              args = list(regions = "R1"))   # store the CALL + a snapshot
 
 ## load (explicit IO) and get* (name-first, scenario shells cached in .scen)
-load_model("TOPIA");      load_scenario("BASE");  load_scenarios()
-getScenario("BASE");  getModel("TOPIA");      getDataset("wsol")
-getData(c("BASE", "CO2CAP"), name = "vTechOut", merge = TRUE)
+load_model("TOPIA");      load_scenario("REF");  load_scenarios()
+getScenario("REF");  getModel("TOPIA");      getDataset("wsol")
+getData(c("REF", "CO2CAP"), name = "vTechOut", merge = TRUE)
 
 ## runs and problems
 scenario_runs(scen)                    # incl. variant, peak_mb, updated
@@ -852,7 +852,7 @@ solve_scenario(scen, variant = "low")  # solve as an own-problem variant
 
 ## the registry
 reg <- load_registry()
-find_in_registry(reg, type = "run", parent = "BASE", variant = "s4_h24")
+find_in_registry(reg, type = "run", parent = "REF", variant = "s4_h24")
 refresh_registry()                     # rebuild the index from manifests
 
 ## scenarios built on a base
@@ -860,8 +860,8 @@ interpolate_model(mod, cap, name = "CO2CAP", base = scen_base)
 interpolate_model(mod, cal_sample, name = "BASE_S", base = scen_base)
 
 ## lifecycle
-seal_model("TOPIA");      seal_scenario("BASE")     # freeze as versions
-unseal_scenario("BASE")                # refused while scenarios build on it
+seal_model("TOPIA");      seal_scenario("REF")     # freeze as versions
+unseal_scenario("REF")                # refused while scenarios build on it
 list_versions()                        # versions with status, refs, size
 list_dependents("TOPIA", type = "model", recursive = TRUE)
 mark_delete("OLD", type = "scenario", importance = 1)

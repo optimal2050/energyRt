@@ -132,9 +132,7 @@ Stages, each stored as an own-problem variant of one scenario:
   target imposed as a bound.
 
 Targets bound the STANDING FLEET (`cap.lo`) by default. `basis = "ncap"`
-bounds the build rate instead and divides by the period length, because
-`ncap.*` bounds are multiplied by `pPeriodLen` in the equations while
-the solved variable is already an annual rate.
+bounds the yearly build rate instead.
 
 ## See also
 

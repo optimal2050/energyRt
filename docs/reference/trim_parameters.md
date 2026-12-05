@@ -56,7 +56,7 @@ mod <- setGeoscale(mod, topia_elc$geoscale)
 scen <- interpolate_model(mod, name = "EX")
 #> 
 #> ── interpolate_model: EX ───────────────────────────────────────────────────────
-#> storage: in-memory [auto: estimated 0.2 GB, 36.3 GB allowed]
+#> storage: in-memory [auto: estimated 0.2 GB, 35.8 GB allowed]
 #> sparse: TRUE
 #> prune: TRUE
 #> fold: none
@@ -79,7 +79,7 @@ scen <- interpolate_model(mod, name = "EX")
 #>     4 part stock value(s) derived from fixed ratios in 1 storage object(s): STG_ELC_VIN2025
 #> ✔ deriving storage part stock from fixed ratios (0.0s)
 #> ℹ materializing commodity clusters
-#> ✔ materializing commodity clusters (0.1s)
+#> ✔ materializing commodity clusters (0.0s)
 #> ℹ materializing weather clusters
 #> ✔ materializing weather clusters (0.1s)
 #> ℹ materializing weather transforms
@@ -90,15 +90,15 @@ scen <- interpolate_model(mod, name = "EX")
 #> ℹ settings parameters (discount, period length, timeslice share)
 #> ✔ settings parameters (discount, period length, timeslice share) (0.2s)
 #> ℹ building maps: calendar + lifespan
-#> ✔ building maps: calendar + lifespan (0.4s)
+#> ✔ building maps: calendar + lifespan (0.3s)
 #> ℹ ob2mi: interpolating 84 model objects
-#> ✔ ob2mi: interpolating 84 model objects (1.3s)
+#> ✔ ob2mi: interpolating 84 model objects (1.4s)
 #> ℹ interpolating parameters over milestone years
-#> ✔ interpolating parameters over milestone years (3.6s)
+#> ✔ interpolating parameters over milestone years (3.1s)
 #> ℹ calendar-filter: restricting parameters to declared timeslices
 #> ✔ calendar-filter: restricting parameters to declared timeslices (0.1s)
 #> ℹ computing equivalent annual costs (EAC)
-#> ✔ computing equivalent annual costs (EAC) (0.4s)
+#> ✔ computing equivalent annual costs (EAC) (0.2s)
 #> ℹ building maps: value
 #> ✔ building maps: value (0.3s)
 #> ℹ building maps: filter
@@ -114,7 +114,7 @@ scen <- interpolate_model(mod, name = "EX")
 #> ℹ validating parameters
 #> ✔ validating parameters (0.4s)
 #> ℹ computing model-size summary
-#> ✔ computing model-size summary (0.3s)
+#> ✔ computing model-size summary (0.2s)
 #> ────────────────────────────────────────────────────────────────────────────────
 #> dimensions: 18 regions, 13 commodities, 65 processes, 4 years, 101 timeslices
 #> model_size: EX
@@ -139,7 +139,7 @@ scen <- interpolate_model(mod, name = "EX")
 #>     pTechFixom         708
 #> 
 #> Map rules: mWeatherTimeslice, mExpTimeslice, mImpTimeslice, mTechTimeslice, mSupTimeslice, mTradeTimeslice, mCommTimeslice, mvTechAct, mvTechOut, meqTechAfLo, meqTechAfUp, meqTechAfFx, meqTechActSng kept as rules, tables dropped
-#> Scenario 'EX' interpolated  (in memory, 12.1s)
+#> Scenario 'EX' interpolated  (in memory, 11.9s)
 
 # drop the approximation context the scenario no longer needs; the
 # parameters themselves are untouched

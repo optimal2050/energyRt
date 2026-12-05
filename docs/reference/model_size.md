@@ -37,7 +37,7 @@ mod <- setGeoscale(mod, topia_elc$geoscale)
 scen <- interpolate_model(mod, name = "EX")
 #> 
 #> ── interpolate_model: EX ───────────────────────────────────────────────────────
-#> storage: in-memory [auto: estimated 0.2 GB, 36.4 GB allowed]
+#> storage: in-memory [auto: estimated 0.2 GB, 35.9 GB allowed]
 #> sparse: TRUE
 #> prune: TRUE
 #> fold: none
@@ -75,15 +75,15 @@ scen <- interpolate_model(mod, name = "EX")
 #> ℹ ob2mi: interpolating 84 model objects
 #> ✔ ob2mi: interpolating 84 model objects (1.3s)
 #> ℹ interpolating parameters over milestone years
-#> ✔ interpolating parameters over milestone years (3.6s)
+#> ✔ interpolating parameters over milestone years (3.4s)
 #> ℹ calendar-filter: restricting parameters to declared timeslices
 #> ✔ calendar-filter: restricting parameters to declared timeslices (0.1s)
 #> ℹ computing equivalent annual costs (EAC)
 #> ✔ computing equivalent annual costs (EAC) (0.2s)
 #> ℹ building maps: value
-#> ✔ building maps: value (0.2s)
+#> ✔ building maps: value (0.3s)
 #> ℹ building maps: filter
-#> ✔ building maps: filter (1.2s)
+#> ✔ building maps: filter (1.3s)
 #> ℹ building maps: constraint
 #> ✔ building maps: constraint (0.5s)
 #> ℹ base-year pin: 45 object(s) in 2025
@@ -120,7 +120,7 @@ scen <- interpolate_model(mod, name = "EX")
 #>     pTechFixom         708
 #> 
 #> Map rules: mWeatherTimeslice, mExpTimeslice, mImpTimeslice, mTechTimeslice, mSupTimeslice, mTradeTimeslice, mCommTimeslice, mvTechAct, mvTechOut, meqTechAfLo, meqTechAfUp, meqTechAfFx, meqTechActSng kept as rules, tables dropped
-#> Scenario 'EX' interpolated  (in memory, 11.9s)
+#> Scenario 'EX' interpolated  (in memory, 11.8s)
 
 model_size(scen, top_n = 5)
 #> model_size: EX

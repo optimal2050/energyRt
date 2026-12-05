@@ -181,7 +181,7 @@ returns `file` invisibly.
 ## Details
 
 [`add()`](https://energyRt.org/reference/add.md) dispatches on a loaded
-registry, so `add(reg, "scenario", "BASE", path = "scenarios/BASE")` is
+registry, so `add(reg, "scenario", "REF", path = "scenarios/REF")` is
 `add_to_registry()` under the generic shared with models and
 repositories.
 
@@ -195,12 +195,12 @@ have moved on since the file was written.
 
 ``` r
 reg <- newRegistry()
-reg <- add_to_registry(reg, "scenario", "BASE", path = "scenarios/BASE")
+reg <- add_to_registry(reg, "scenario", "REF", path = "scenarios/REF")
 find_in_registry(reg, type = "scenario")
 #> # A tibble: 1 × 18
 #>   type     name  hash  model model_hash path      parent variant created updated
 #>   <chr>    <chr> <chr> <chr> <chr>      <chr>     <chr>  <chr>   <chr>   <chr>  
-#> 1 scenario BASE  ""    ""    ""         scenario… ""     ""      2026-1… 2026-1…
+#> 1 scenario REF   ""    ""    ""         scenario… ""     ""      2026-1… 2026-1…
 #> # ℹ 8 more variables: energyRt_version <chr>, sealed <lgl>, sealed_at <chr>,
 #> #   marked_delete <lgl>, delete_importance <dbl>, marked_at <chr>,
 #> #   status <chr>, memo <chr>

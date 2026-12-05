@@ -858,33 +858,33 @@ costs, and exogenous shocks (weather factors).
 
   ncap.lo
 
-  : numeric. Lower bound on the new capacity (new installations),
-    ignored if NA.
+  : numeric. Lower bound on the new capacity (new installations) per
+    year, ignored if NA.
 
   ncap.up
 
-  : numeric. Upper bound on the new capacity (new installations),
-    ignored if NA.
+  : numeric. Upper bound on the new capacity (new installations) per
+    year, ignored if NA.
 
   ncap.fx
 
-  : numeric. Fixed new capacity (new installations), ignored if NA. This
-    parameter overrides `ncap.lo` and `ncap.up`.
+  : numeric. Fixed new capacity (new installations) per year, ignored if
+    NA. This parameter overrides `ncap.lo` and `ncap.up`.
 
   ret.lo
 
-  : numeric. Lower bound on the capacity retirement (age-based), ignored
-    if NA.
+  : numeric. Lower bound on the capacity retirement (age-based) per
+    year, ignored if NA.
 
   ret.up
 
-  : numeric. Upper bound on the capacity retirement (age-based), ignored
-    if NA.
+  : numeric. Upper bound on the capacity retirement (age-based) per
+    year, ignored if NA.
 
   ret.fx
 
-  : numeric. Fixed capacity retirement (age-based), ignored if NA. This
-    parameter overrides `ret.lo` and `ret.up`.
+  : numeric. Fixed capacity retirement (age-based) per year, ignored if
+    NA. This parameter overrides `ret.lo` and `ret.up`.
 
 - `optimizeRetirement`:
 

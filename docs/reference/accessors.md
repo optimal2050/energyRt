@@ -10,6 +10,9 @@ reloaded automatically (the cache is stamped with the folder manifest's
 [`getData()`](https://energyRt.org/reference/getData.md) accepts names
 directly and uses this cache:
 `getData(c("base", "policy"), name = "vTechOut", merge = TRUE)`.
+[`load_scenario()`](https://energyRt.org/reference/load_scenario.md) is
+the plain read beside it: it takes a name or a folder path, reads the
+disk on every call and keeps nothing for the session.
 
 `getModel()`, `getRepository()` and `getDataset()` are the typed
 companions — thin wrappers over
@@ -24,7 +27,8 @@ roots, and the temporary tiers for derived artifacts (`reports/`,
 `levcosts/`). Without it, everything resolves under a per-session
 temporary directory (the option defaults). The folder must exist;
 `create_project(path)` makes a new one – the folder, its store
-sub-folders and an empty registry – and opens it.
+sub-folders and an empty registry – and opens it. A folder that already
+holds a project is opened as it is, with a warning.
 
 ## Usage
 
@@ -39,6 +43,7 @@ getScenario(
   refresh = FALSE,
   verbose = FALSE,
   model = NULL,
+  project = NULL,
   ...
 )
 
@@ -100,6 +105,13 @@ create_project(path, ondisk = "auto", verbose = isVerbose())
   `"BY25A_F4"`, distinguished only by the model — in which case the name
   alone is refused and this picks one. See the `model` column of
   [`load_registry()`](https://energyRt.org/reference/registry.md).
+
+- project:
+
+  character, the name of a project next to the open one (see
+  [`list_projects()`](https://energyRt.org/reference/sibling_projects.md))
+  to take the scenario from. The same as naming the scenario
+  `"project::scenario"`.
 
 - scenario:
 

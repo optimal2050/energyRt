@@ -384,8 +384,6 @@ primitives.
   : Solve a model region by region
 - [`solve_guided()`](https://energyRt.org/reference/solve_guided.md) :
   Solve a model with guided perfect foresight
-- [`solve_base_year()`](https://energyRt.org/reference/solve_base_year.md)
-  : Solve the base year of a marked horizon
 - [`horizon_windows()`](https://energyRt.org/reference/horizon_windows.md)
   : Split a horizon into sequential solve windows
 - [`solution_ledger()`](https://energyRt.org/reference/solution_ledger.md)
@@ -676,6 +674,11 @@ larger than memory stay readable.
   [`delete_project()`](https://energyRt.org/reference/project.md) :
   Close, inspect and delete a project
 
+- [`list_projects()`](https://energyRt.org/reference/sibling_projects.md)
+  [`project_path()`](https://energyRt.org/reference/sibling_projects.md)
+  [`scenario_path()`](https://energyRt.org/reference/sibling_projects.md)
+  : Projects next to the open one, and scenarios in them
+
 - [`list_versions()`](https://energyRt.org/reference/list_versions.md) :
   Versions held in the model, repository and dataset stores
 
@@ -814,6 +817,13 @@ re-derives the model’s identities from the results.
 
 - [`audit_coefficients()`](https://energyRt.org/reference/audit_coefficients.md)
   : Coefficient-range audit of a written model
+
+- [`check_matrix()`](https://energyRt.org/reference/check_matrix.md) :
+  Check a written matrix
+
+- [`is_folded()`](https://energyRt.org/reference/is_folded.md)
+  [`is_sparse()`](https://energyRt.org/reference/is_folded.md) : How a
+  scenario holds its interpolated parameters
 
 - [`en_check_glpk()`](https://energyRt.org/reference/en_check.md)
   [`en_check_julia()`](https://energyRt.org/reference/en_check.md)

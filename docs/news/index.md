@@ -32,6 +32,65 @@ and debugging continue. Upgrading from 0.50 is not a drop-in: see
 
 ### New features
 
+- [`solve_scenario()`](https://energyRt.org/reference/solve_model.md),
+  [`solve_model()`](https://energyRt.org/reference/solve_model.md) and
+  [`write_model()`](https://energyRt.org/reference/write_model.md) gain
+  `exclude`: `"cumulative"` or equation names leave the supply reserves
+  and the cumulative import and export limits out of the written model,
+  and the name of a constraint leaves that constraint out. The scenario
+  is not changed, the run records what was excluded, the printed
+  scenario shows it, and
+  [`verify_solution()`](https://energyRt.org/reference/verify_solution.md)
+  reports each excluded limit the solution exceeds.
+
+- [`check_matrix()`](https://energyRt.org/reference/check_matrix.md)
+  reads a written matrix back and reports its size, the range of its
+  coefficients and right-hand sides by equation and variable,
+  single-entry rows and the densest rows.
+  [`write_model()`](https://energyRt.org/reference/write_model.md) runs
+  it on the matrix route, prints one line, writes `matrix_check.yml` to
+  the run folder, and stops on a matrix that cannot be solved as
+  written; `check_matrix = FALSE` in the solver options turns it off,
+  and a file above `check_matrix_max_gb` (4 by default) is checked only
+  on request.
+
+- Writing a matrix reports its phases at verbosity level 1: the build,
+  the reductions, the file.
+
+- A supply whose reserve is zero in a region gets no output variable
+  there; it had one, held at zero by a row summing its output over the
+  horizon. A supply with a positive lower limit keeps it.
+
+- On the matrix route, rows with a single entry are written as column
+  bounds and columns fixed at zero are dropped, when the installed
+  multimod supports it; `singletons = FALSE` in the solver options keeps
+  them.
+
+- Projects kept side by side under one parent folder read each other’s
+  scenarios by name:
+  [`getScenario()`](https://energyRt.org/reference/accessors.md),
+  [`load_scenario()`](https://energyRt.org/reference/load_scenario.md)
+  and `base_year_scenario` take `"project::scenario"`, the first two
+  also `project =`.
+  [`list_projects()`](https://energyRt.org/reference/sibling_projects.md)
+  lists the projects next to the open one;
+  [`project_path()`](https://energyRt.org/reference/sibling_projects.md)
+  and
+  [`scenario_path()`](https://energyRt.org/reference/sibling_projects.md)
+  give the folders. A base year taken from a sibling project is recorded
+  with its project.
+
+- [`is_sparse()`](https://energyRt.org/reference/is_folded.md) and
+  [`is_folded()`](https://energyRt.org/reference/is_folded.md) tell how
+  a scenario holds its interpolated parameters; a printed scenario shows
+  it on a new `Inputs` line.
+
+- [`build_topia()`](https://energyRt.org/reference/build_topia.md)
+  reports what it built as one block: regions, calendar, objects, and
+  what was dropped or changed. It gains `verbose`, and the report
+  follows the `verbose` option. The timeslice count is of the calendar’s
+  leaf slices.
+
 - [`delete_project()`](https://energyRt.org/reference/project.md)
   removes a project folder. It refuses a folder that holds no project, a
   project another session has open or with a run still being written,
@@ -483,6 +542,11 @@ and debugging continue. Upgrading from 0.50 is not a drop-in: see
   hourly resolution, so a sampled store cycles over 72 hours rather than
   24.
 
+- **`calendars$d365_h24_1wps` and `calendars$d365_h24_1wpm`**: one week
+  per season (672 timeslices) and one week per month (2016) at hourly
+  resolution. Each week starts at the day the daily sample keeps, so the
+  daily samples are subsets of the weekly ones.
+
 - **`build_topia(storage_duration = , storage_inp2out = )` set a store’s
   shape**: a number pins the ratio, two give it a range, `"free"` unpins
   it.
@@ -538,7 +602,7 @@ and debugging continue. Upgrading from 0.50 is not a drop-in: see
 
   ``` r
 
-  build_topia(preset = "tiny")                 # 1 region, 101 timeslices
+  build_topia(preset = "tiny")                 # 1 region, 96 timeslices
   build_topia(calendar = "d365_h24_1dpm")      # one day a month
   ```
 
@@ -549,9 +613,8 @@ and debugging continue. Upgrading from 0.50 is not a drop-in: see
 
   It authors nothing: every object it returns was declared in *TOPIA I*,
   which generates the shipped data files. With every argument at its
-  default it returns `topia$modules$electricity` unchanged. `clusters`,
-  `demand`, `weather` and `level` are not built yet and are refused
-  rather than ignored.
+  default it returns `topia$modules$electricity` unchanged. A `level`
+  other than `"province"` is refused rather than ignored.
 
 - **A milestone year can be solved on a sample of the model calendar.**
   Hourly where the investment decisions land, cheaper in the years that
@@ -724,14 +787,13 @@ and debugging continue. Upgrading from 0.50 is not a drop-in: see
   decided. The marked year is interpolated as any other but never
   reaches the solver, and the milestones before it are historical and
   enter no LP at all; both still anchor interpolation.
-  [`solve_base_year()`](https://energyRt.org/reference/solve_base_year.md)
-  solves the base year on its own, and
-  `interpolate_model(base_year_scenario = )` carries what it decided
-  into the projection as sunk `stock` at its true vintage, leaving the
-  model’s declared `@stock` untouched. With no source the projection
-  still excludes the base year and starts from the model’s own stock.
-  `getData(base_year = TRUE)` returns both, labelled by a `source`
-  column.
+  `interpolate_model(horizon_segment = "base_year")` builds the base
+  year on its own, and `interpolate_model(base_year_scenario = )`
+  carries what it decided into the projection as sunk `stock` at its
+  true vintage, leaving the model’s declared `@stock` untouched. With no
+  source the projection still excludes the base year and starts from the
+  model’s own stock. `getData(base_year = TRUE)` returns both, labelled
+  by a `source` column.
 
 - Solver preset `mm_cuopt_wsl_py`: cuOpt on a local GPU through WSL, run
   through cuOpt’s Python interface. The solution is kept at a time
@@ -966,6 +1028,21 @@ and debugging continue. Upgrading from 0.50 is not a drop-in: see
   row filter.
 
 #### Results and project management
+
+- [`delete_project()`](https://energyRt.org/reference/project.md) names
+  the processes holding the folder when it cannot be removed: process
+  id, program, and the working directory or open file inside the
+  project. Needs the `ps` package.
+
+- [`create_project()`](https://energyRt.org/reference/accessors.md) on a
+  folder that already holds a project opens it with a warning instead of
+  an error.
+
+- Scenario folders on a horizon with a base year are named by the
+  segment they solve: `<name>-<model>-<calendar>-BY<year>` for the base
+  year and `<name>-<model>-<calendar>-<horizon>-plan` for the
+  projection. The horizon keeps its own name; the former `_by` / `_main`
+  endings are gone. Folders saved earlier keep their names.
 
 - Stored tables carry their SET columns as Arrow dictionaries – integer
   codes plus one copy of each label, with the declared set as the levels
@@ -1225,6 +1302,31 @@ and debugging continue. Upgrading from 0.50 is not a drop-in: see
 
 ### Breaking changes
 
+- The `ncap.*` and `ret.*` bounds of technologies, storage and trades
+  are yearly rates: `ncap.up = 7` allows 7 units of new capacity a year,
+  so 42 in a six-year period. Technology and storage bounds were
+  multiplied by the period length once more (252 in that period), and a
+  trade bound was read as the total for the period. Horizons of one-year
+  periods are unaffected.
+
+- `solve_base_year()` is removed:
+  `interpolate_model(horizon_segment = "base_year")` then
+  [`solve_scenario()`](https://energyRt.org/reference/solve_model.md)
+  solve the base year as a scenario of its own. `base_year_scenario` no
+  longer takes the list it returned, nor looks for a `"by"` variant run
+  inside the source: the source is a scenario positioned on a solved run
+  that covers the base year, or `"<scenario>/<run>"`.
+
+- [`load_scenario()`](https://energyRt.org/reference/load_scenario.md)
+  returns the scenario: the default is `env = NULL`, as in
+  [`load_model()`](https://energyRt.org/reference/model_store.md). It
+  assigned the object into `.scen` and returned `TRUE`. With `env =` it
+  assigns there and returns the scenario invisibly.
+
+- `seal_*()` and `unseal_*()` return their argument, invisibly; they
+  returned the folder path, so `scen <- seal_scenario(scen)` replaced
+  the scenario with a string.
+
 - [`save_scenario()`](https://energyRt.org/reference/save_scenario.md)
   returns the scenario as it was given: one held in memory keeps its
   tables. [`to_disk()`](https://energyRt.org/reference/to_disk.md), or
@@ -1380,15 +1482,9 @@ and debugging continue. Upgrading from 0.50 is not a drop-in: see
 - `read_solution(dir = )` is deprecated in favour of `solver.dir =`, the
   name the solve and the write use, and says so.
 
-- **[`solve_base_year()`](https://energyRt.org/reference/solve_base_year.md)
-  is deprecated**: use
-  `interpolate_model(horizon_segment = "base_year")` then
-  [`solve_scenario()`](https://energyRt.org/reference/solve_model.md),
-  which returns a scenario rather than a four-field list.
-  `horizon_segment` is inferred from `base_year_scenario` when unset.
+- `horizon_segment` is inferred from `base_year_scenario` when unset.
 
-- **Base-year retirement follows `base_year_capacity`.**
-  `solve_base_year(optimize_retirement = TRUE)` warns; pass
+- **Base-year retirement follows `base_year_capacity`.** Pass
   `base_year_capacity = "free"` to leave the base year open.
 
 - **[`write_script()`](https://energyRt.org/reference/energyRt-deprecated.md)
@@ -1702,6 +1798,70 @@ and debugging continue. Upgrading from 0.50 is not a drop-in: see
   profiles are built for; `"m12_h24"` and `"topia_seasons"` are removed.
 
 ### Bug fixes
+
+- Printing a scenario derived with `interpolate_model(base = )` before
+  it is solved no longer stops with “missing value where TRUE/FALSE
+  needed”.
+
+- Interpolating a projection reports its base year in one line: the
+  scenario it is taken from and how many capacity vintages enter as
+  stock, or that nothing was built. It printed two lines for the same
+  fact and called a base year solved elsewhere “not optimised”.
+
+- A cuOpt solve keeps its log as `solver.log` in the run folder; it went
+  to a temporary file of the session.
+
+- A run that fails records why in `run.yml` (`reason`), and a printed
+  scenario shows it under the run. A solve stopped for a runaway
+  objective says that the problem is probably infeasible or unbounded
+  and names
+  [`check_feasibility()`](https://energyRt.org/reference/check_feasibility.md).
+
+- A JuMP model for CPLEX, Cbc or GLPK is no longer written with the
+  `log_file` attribute, which belongs to HiGHS and stopped the other
+  solvers.
+  [`with_solver_log()`](https://energyRt.org/reference/with_solver_log.md)
+  warns and returns the option set unchanged for a solver without a
+  log-file attribute.
+
+- Seal and unseal messages, and the errors raised on a sealed entry, say
+  that it is read-only.
+
+- [`write_model()`](https://energyRt.org/reference/write_model.md)
+  closes with the run folder relative to the scenario
+  (`Model files written to runs/<run>`); the project and scenario are in
+  the banner above it.
+
+- Saving and loading a scenario or a model, and
+  [`to_disk()`](https://energyRt.org/reference/to_disk.md), print the
+  project and the folder relative to it on separate lines; the closing
+  line no longer repeats the path.
+
+- A printed scenario shows its project and folder separately, a `Status`
+  line (interpolated, in memory or on disk, saved, sealed), the solution
+  it holds with its objective and run, and one line per run in its
+  folder with that run’s state. An empty `desc` is not printed.
+
+- A NEOS job that fails on the server stops with the server’s own
+  report, also saved as `neos-results.txt` in the run folder, instead of
+  an `unzip` warning and a pointer to a listing that does not exist. The
+  job number and password are recorded in `neos.yml`, so the job can be
+  queried later.
+
+- Progress bars drawn while a scenario or model is saved have their
+  headings again (`parameters (585)`, `variables (97)`, a repository’s
+  name); they had moved to verbosity level 2.
+
+- [`read_solution()`](https://energyRt.org/reference/read.md) on a run
+  that is still being written says so, and says when the solver has
+  finished and the results are being written, instead of reporting
+  missing solution files. A run whose process is gone is reported as
+  stopped.
+
+- [`interpolate_model()`](https://energyRt.org/reference/interpolate_model.md)
+  no longer warns about NA regions or timeslices for a process that is
+  outside its lifespan in every year of the scenario; its unexpanded
+  parameter rows are dropped.
 
 - [`draw()`](https://energyRt.org/reference/draw.md) draws technologies
   with an output group again.

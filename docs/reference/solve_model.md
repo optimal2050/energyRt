@@ -39,7 +39,8 @@ solve_scenario(
   round_tol = NULL,
   ...,
   tmp.dir = NULL,
-  tmp.del = NULL
+  tmp.del = NULL,
+  exclude = NULL
 )
 
 # S4 method for class 'model,character'
@@ -192,6 +193,21 @@ solve(a, b, ...)
 
   deprecated aliases of `solver.dir` / `transient`.
 
+- exclude:
+
+  limits to leave out of the written model: `"cumulative"` (supply
+  reserves and the cumulative import and export limits), equation names
+  among `eqSupReserveUp`, `eqSupReserveLo`, `eqSupReserveFx`,
+  `eqImportRowResUp`, `eqExportRowResUp`, or the names of the scenario's
+  own constraints (see
+  [`newConstraint()`](https://energyRt.org/reference/newConstraint.md)).
+  Excluding one side of a reserve also excludes a fixed reserve. The
+  scenario and its limits are not changed: the rows are not written, the
+  run records what was excluded, and
+  [`verify_solution()`](https://energyRt.org/reference/verify_solution.md)
+  reports each excluded limit the solution exceeds (check
+  `excluded_limits`). A solver preset may carry `exclude` too.
+
 - a, b:
 
   the [`solve()`](https://rdrr.io/r/base/solve.html) S4 signature: `a`
@@ -228,7 +244,7 @@ mod  <- newModel("TOPIA", data = topia_elc$repo,
                  horizon = topia$modules$horizons$BY2025_50_by10,
                  discount = 0.05)
 mod <- setGeoscale(mod, topia_elc$geoscale)
-scen <- solve_model(mod, name = "BASE", solver = solver_options$glpk)
+scen <- solve_model(mod, name = "REF", solver = solver_options$glpk)
 
 sum(getData(scen, "vObjective", merge = TRUE)$value)
 

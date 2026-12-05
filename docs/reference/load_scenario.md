@@ -1,5 +1,14 @@
 # Load scenario (in progress)
 
+`load_scenario()` reads one saved scenario from disk and returns it. The
+scenario is given by its registered name or by the path of its folder,
+which may lie outside the project, and `model =` opens it with another
+model. Every call reads the disk.
+[`getScenario()`](https://energyRt.org/reference/accessors.md) is the
+name-first companion inside a project: it keeps the object for the
+session, reloads it when the scenario was saved again, and activates a
+run with `run =`.
+
 The batch companion of `load_scenario()`: resolves scenario NAMES
 through the project registry (all registered scenarios by default) and
 loads each as a thin on-disk scenario object. The result — a named list,
@@ -17,11 +26,12 @@ to drop the stale row).
 load_scenario(
   path,
   name = NULL,
-  env = .scen,
+  env = NULL,
   overwrite = FALSE,
   ignore_errors = FALSE,
   verbose = isVerbose(),
-  model = NULL
+  model = NULL,
+  project = NULL
 )
 
 load_scenarios(names = NULL, run = NULL, env = NULL, verbose = isVerbose())
@@ -31,24 +41,28 @@ load_scenarios(names = NULL, run = NULL, env = NULL, verbose = isVerbose())
 
 - path:
 
-  character. Path to saved with function `save_scenario` scenario
-  directory.
+  character. The registered name of a scenario, or the path of a
+  scenario directory written by
+  [`save_scenario()`](https://energyRt.org/reference/save_scenario.md).
 
 - name:
 
-  character. Name to assign to the loaded scenario object. By default,
-  the name is taken from the loaded scenario object; when `env` already
-  holds a scenario of that name loaded from another folder, the new one
-  is kept beside it under a numbered key (`BASE_2`), with a message.
+  character. With `env`, the name to assign the loaded scenario under.
+  By default, the name is taken from the loaded scenario object; when
+  `env` already holds a scenario of that name loaded from another
+  folder, the new one is kept beside it under a numbered key (`REF_2`),
+  with a message.
 
 - env:
 
-  environment to assign the scenarios into (e.g. `.scen`), or `NULL`
-  (default) to return them as a named list.
+  `NULL` (default), or an environment to assign the loaded scenario into
+  as well. For `load_scenarios()`: the environment to assign the
+  scenarios into, or `NULL` (default) to return them as a named list.
 
 - overwrite:
 
-  logical. Overwrite existing scenario object in the environment.
+  logical. With `env`, overwrite a scenario of the same name already
+  there.
 
 - ignore_errors:
 
@@ -72,6 +86,13 @@ load_scenarios(names = NULL, run = NULL, env = NULL, verbose = isVerbose())
   [`relink_scenario()`](https://energyRt.org/reference/relink_scenario.md)
   rewrites the saved reference instead.
 
+- project:
+
+  character, the name of a project next to the open one (see
+  [`list_projects()`](https://energyRt.org/reference/sibling_projects.md))
+  to take a scenario named in `path` from. The same as
+  `"project::scenario"`.
+
 - names:
 
   character, scenario names to load; `NULL` (default) = every scenario
@@ -85,9 +106,11 @@ load_scenarios(names = NULL, run = NULL, env = NULL, verbose = isVerbose())
 
 ## Value
 
-TRUE if scenario is loaded, FALSE if not.
+`load_scenario()`: the scenario; invisibly when `env` is given. `FALSE`,
+invisibly, when the load failed and `ignore_errors = TRUE`.
 
-a named list of scenarios, or (with `env=`) the loaded names, invisibly.
+`load_scenarios()`: a named list of scenarios, or (with `env=`) the
+loaded names, invisibly.
 
 ## Slots stay on disk
 
@@ -105,6 +128,7 @@ error.
 
 ## See also
 
+[`getScenario()`](https://energyRt.org/reference/accessors.md);
 [`relink_scenario()`](https://energyRt.org/reference/relink_scenario.md)
 to repair the model reference of a saved scenario,
 [`check_scenario_models()`](https://energyRt.org/reference/check_scenario_models.md)
@@ -114,9 +138,10 @@ to list the references that no longer resolve.
 
 ``` r
 if (FALSE) { # \dontrun{
-load_scenario("scenarios/base")
+scen <- load_scenario("REF")
+scen <- load_scenario("scenarios/REF")
 
 # the model it references is gone from the store: open it with another
-scen <- load_scenario("scenarios/base", env = NULL, model = "BASE_MODEL")
+scen <- load_scenario("scenarios/REF", model = "REF_MODEL")
 } # }
 ```

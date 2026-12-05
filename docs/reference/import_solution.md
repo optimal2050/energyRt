@@ -100,7 +100,7 @@ be cleaned up. This refuses to save a read that produced no variables.
 ``` r
 if (FALSE) { # \dontrun{
 open_project("~/projects/mymodel")
-scen <- getScenario("BASE")
+scen <- getScenario("REF")
 
 # read a solve that ran elsewhere (a cluster or cloud run) back in
 scenario_runs(scen)

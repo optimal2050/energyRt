@@ -29,7 +29,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">energyRt</a>
 
-    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Unreleased version">0.91.5.9015</small>
+    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Unreleased version">0.91.5.9018</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -44,31 +44,44 @@
 <li class="active nav-item dropdown">
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-cheat-sheets" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Cheat sheets</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-cheat-sheets">
-<li><h6 class="dropdown-header" data-toc-skip>Building blocks</h6></li>
+<li><h6 class="dropdown-header" data-toc-skip>Start</h6></li>
+    <li><a class="dropdown-item" href="../articles/cheatsheet-get-started.html">Get started</a></li>
+    <li><a class="dropdown-item" href="../articles/cheatsheet-topia.html">TOPIA, the example model</a></li>
     <li><a class="dropdown-item" href="../articles/cheatsheet-bricks.html">Model bricks</a></li>
-    <li><a class="dropdown-item" href="../articles/cheatsheet-technology.html">Technology</a></li>
-    <li><a class="dropdown-item" href="../articles/cheatsheet-storage.html">Storage</a></li>
-    <li><a class="dropdown-item" href="../articles/cheatsheet-supply-demand.html">Supply &amp; demand</a></li>
-    <li><a class="dropdown-item" href="../articles/cheatsheet-trade.html">Trade</a></li>
-    <li><a class="dropdown-item" href="../articles/cheatsheet-variants.html">Clusters &amp; vintages</a></li>
     <li><hr class="dropdown-divider"></li>
-    <li><h6 class="dropdown-header" data-toc-skip>Model structure</h6></li>
+    <li><h6 class="dropdown-header" data-toc-skip>Declare</h6></li>
+    <li><a class="dropdown-item" href="../articles/cheatsheet-technology.html">Technology</a></li>
+    <li><a class="dropdown-item" href="../articles/cheatsheet-supply-demand.html">Supply &amp; demand</a></li>
+    <li><a class="dropdown-item" href="../articles/cheatsheet-storage.html">Storage</a></li>
+    <li><a class="dropdown-item" href="../articles/cheatsheet-trade.html">Trade</a></li>
+    <li><a class="dropdown-item" href="../articles/cheatsheet-variants.html">Vintages &amp; clusters</a></li>
+    <li><hr class="dropdown-divider"></li>
+    <li><h6 class="dropdown-header" data-toc-skip>Assemble</h6></li>
     <li><a class="dropdown-item" href="../articles/cheatsheet-time.html">Time resolution</a></li>
     <li><a class="dropdown-item" href="../articles/cheatsheet-space.html">Spatial resolution</a></li>
     <li><a class="dropdown-item" href="../articles/cheatsheet-constraints.html">Custom constraints</a></li>
-    <li><a class="dropdown-item" href="../articles/cheatsheet-parameters.html">Parameters</a></li>
-    <li><a class="dropdown-item" href="../articles/cheatsheet-variables.html">Variables</a></li>
+    <li><a class="dropdown-item" href="../articles/cheatsheet-levcost.html">Levelized cost</a></li>
     <li><hr class="dropdown-divider"></li>
-    <li><h6 class="dropdown-header" data-toc-skip>Running models</h6></li>
+    <li><h6 class="dropdown-header" data-toc-skip>Run</h6></li>
     <li><a class="dropdown-item" href="../articles/cheatsheet-workflow.html">Workflow &amp; scenarios</a></li>
-    <li><a class="dropdown-item" href="../articles/cheatsheet-diagnostics.html">Diagnostics</a></li>
     <li><a class="dropdown-item" href="../articles/cheatsheet-solvers.html">Backends &amp; solvers</a></li>
+    <li><a class="dropdown-item" href="../articles/cheatsheet-diagnostics.html">Diagnostics</a></li>
     <li><hr class="dropdown-divider"></li>
-    <li><h6 class="dropdown-header" data-toc-skip>Results</h6></li>
+    <li><h6 class="dropdown-header" data-toc-skip>Read</h6></li>
     <li><a class="dropdown-item" href="../articles/cheatsheet-results.html">Reading results</a></li>
     <li><a class="dropdown-item" href="../articles/cheatsheet-visualization.html">Visualization</a></li>
-    <li><a class="dropdown-item" href="../articles/cheatsheet-levcost.html">Levelized cost</a></li>
     <li><a class="dropdown-item" href="../articles/cheatsheet-reports.html">Reports</a></li>
+    <li><hr class="dropdown-divider"></li>
+    <li><h6 class="dropdown-header" data-toc-skip>Under the hood</h6></li>
+    <li><a class="dropdown-item" href="../articles/cheatsheet-variables.html">Variables</a></li>
+    <li><a class="dropdown-item" href="../articles/cheatsheet-parameters.html">Parameters</a></li>
+    <li><a class="dropdown-item" href="../articles/cheatsheet-equations.html">Equations</a></li>
+    <li><hr class="dropdown-divider"></li>
+    <li><h6 class="dropdown-header" data-toc-skip>The stack</h6></li>
+    <li><a class="external-link dropdown-item" href="https://optimal2050.github.io/nestedscales/r/articles/cheatsheet-nestedscales.html">nestedscales</a></li>
+    <li><a class="external-link dropdown-item" href="https://optimal2050.github.io/timescales/r/articles/cheatsheet-timescales.html">timescales</a></li>
+    <li><a class="external-link dropdown-item" href="https://optimal2050.github.io/geoscales/r/articles/cheatsheet-geoscales.html">geoscales</a></li>
+    <li><a class="external-link dropdown-item" href="https://optimal2050.github.io/multimod/r/articles/cheatsheet-multimod.html">multimod</a></li>
   </ul>
 </li>
 <li class="nav-item dropdown">
@@ -183,6 +196,10 @@ body.cs-page { margin: 0; background: #F7F8FA; }
 .cs .cs-sub p { margin: 0; }
 .cs .cs-pdf { font-weight: 600; }
 .cs .cs-ver { font-weight: 600; color: var(--accent); white-space: nowrap; }
+.cs .cs-foot { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px 24px;
+  margin-top: 14px; padding-top: 8px; border-top: 1px solid var(--accent);
+  color: var(--muted); font-size: 12.5px; }
+.cs .cs-foot .here { color: var(--accent); }
 
 .cs a { color: var(--accent-text); }
 .cs code, .cs pre { font-family: "Cascadia Mono", Consolas, ui-monospace, monospace; }
@@ -234,6 +251,12 @@ body.cs-page { margin: 0; background: #F7F8FA; }
 .cs figure img { max-width: 100%; height: auto; background: #fff; border-radius: 3px; }
 .cs figure pre.call { text-align: left; margin: 2px 0 4px; padding: 2px 6px; font-size: 12px; }
 .cs figcaption { color: var(--muted); font-size: 12.5px; text-align: left; }
+.cs .eqn { margin: 8px 8px; }
+.cs .eqh code { color: var(--accent-text); font-weight: 700; }
+.cs .eqd { font-family: "Cascadia Mono", Consolas, monospace; font-size: 11px; color: var(--muted); }
+.cs .eqb { overflow-x: auto; overflow-y: hidden; font-size: 11px; padding-bottom: 2px; }
+.cs .eqb mjx-container { margin: 4px 0 !important; }
+.cs .eqw { overflow-x: auto; overflow-y: hidden; font-size: 10.5px; color: var(--muted); }
 @media (max-width: 900px) {
   .cs .band { grid-template-columns: minmax(0, 1fr); }
   .cs .gallery { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -247,7 +270,7 @@ body.cs-page { margin: 0; background: #F7F8FA; }
 <div class="cs" style="--accent:#AD1457">
 <div class="cs-sub">
 <p>The solver's input: every value parameter, the slot column it is read from, its default and dimensions -- and how defaults, interpolation and derived values work</p>
-<span><a class="cs-pdf" href="../cheatsheets/energyRt-cheatsheet-parameters.pdf">PDF, A4, 2 pages</a> · <span class="cs-ver">energyRt 0.91.5.9015 (dev)</span> · 2026-11-29</span>
+<span><a class="cs-pdf" href="../cheatsheets/energyRt-cheatsheet-parameters.pdf">PDF, A4, 2 pages</a> · <span class="cs-ver">energyRt 0.91.5.9018 (dev)</span> · 2026-12-04</span>
 </div>
 <div class="cs-main">
 <div class="band" style="--bw:1.3fr 1.25fr 1.45fr">
@@ -777,7 +800,7 @@ body.cs-page { margin: 0; background: #F7F8FA; }
 <td></td>
 </tr>
 </table>
-<p>A bound with a weather factor is multiplied by <code>factor × pWeather</code> of the weather series (in its region and slice).</p></section><section class="panel"><div class="ph">Where parameters meet</div>
+<p>A bound with a weather factor is multiplied by <code>factor × pWeather</code> of the weather series (in its region and timeslice).</p></section><section class="panel"><div class="ph">Where parameters meet</div>
 <pre><code class="r">eqTechAfUp:
 vTechAct[t,r,y,s] &lt;= pTechAfUp
   × pTechCap2act × vTechCap[t,r,y]
@@ -1756,7 +1779,7 @@ vObjective = Σ(r,y) vTotalCost[r,y]
 </tr>
 </table>
 <p>From the horizon (<code>pPeriodLen</code>, the year weight), the calendar (<code>pTimeslice…</code>, <code>pYearFraction</code>), <code>discount =</code> (<code>config@discount</code>: <code>pWacc</code>, <code>pSdr</code>), <code>config@objweight</code> (the region weight) and <code>debug =</code> (<code>pDummy…</code>, <code>∞</code>: no slack). <code>pWacc</code> and <code>pSdr</code> are spent in R, on <code>p…Eac</code> and <code>pDiscountFactor</code>; no equation reads them.</p>
-<p>Dimensions: y; t, y t, y t t for slices; r y for the rates, factors and weight; c r y t for <code>pDummy…</code>.</p></section><section class="panel"><div class="ph">Derived at interpolation</div>
+<p>Dimensions: y; t, y t, y t t for timeslices; r y for the rates, factors and weight; c r y t for <code>pDummy…</code>.</p></section><section class="panel"><div class="ph">Derived at interpolation</div>
 <p>Existing capacity (<code>stock</code>) is turned into a commissioning stream and a survival share by <code><a href="../reference/compute_stock_parameters.html">compute_stock_parameters()</a></code>; nothing is declared on a slot.</p>
 <table class="table cols">
 <tr>
@@ -1856,7 +1879,7 @@ vObjective = Σ(r,y) vTotalCost[r,y]
 1 pTechStock     EFIX   2030     1
 2 pTechStockSurv EFIX   2035     0</pre>
 <div class="cnote">
-<code>stock</code> interpolates by <code>inter</code> alone: given for 2030 only, it is gone at 2035 (survival 0). Give every year it stands, or <code>year = NA</code>.</div></section><section class="panel"><div class="ph">Maps and sets</div>
+<code>stock</code> interpolates by <code>inter</code> alone: given for 2030 only, it is absent in 2035 (survival 0). Give every year it stands, or <code>year = NA</code>.</div></section><section class="panel"><div class="ph">Maps and sets</div>
 <p><b>Sets</b> hold the names: <code>tech</code>, <code>stg</code>, <code>trade</code>, <code>sup</code>, <code>dem</code>, <code>imp</code>, <code>expp</code>, <code>comm</code>, <code>region</code>, <code>year</code>, <code>timeslice</code>, <code>group</code>, <code>weather</code>, <code>process</code>, <code>levy</code>, <code>tier</code>. <b>Maps</b> (<code>m…</code>) are membership tables with no value, built at interpolation: what exists where and when.</p>
 <pre><code class="r"><span><span class="fu"><a href="../reference/getData.html">getData</a></span><span class="op">(</span><span class="va">scen</span>, name <span class="op">=</span> <span class="st">"mTechSpan"</span>,</span>
 <span>        maps <span class="op">=</span> <span class="cn">TRUE</span>, merge <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span></code></pre>
@@ -1877,7 +1900,7 @@ vObjective = Σ(r,y) vTotalCost[r,y]
 </tr>
 <tr>
 <td><code>mCommTimeslice</code></td>
-<td>the slices of a commodity's balance</td>
+<td>the timeslices of a commodity's balance</td>
 </tr>
 <tr>
 <td>
@@ -1956,6 +1979,9 @@ vObjective = Σ(r,y) vTotalCost[r,y]
 <li>A given <code>invcost$eac</code> is used as is: <code>wacc</code> is ignored.</li>
 </ul></section>
 </div>
+<footer class="cs-foot"><span class="cs-stack"><a href="https://optimal2050.github.io/nestedscales/r/articles/cheatsheet-nestedscales.html" class="external-link">nestedscales</a> → <a href="https://optimal2050.github.io/timescales/r/articles/cheatsheet-timescales.html" class="external-link">timescales</a> · <a href="https://optimal2050.github.io/geoscales/r/articles/cheatsheet-geoscales.html" class="external-link">geoscales</a> → <b class="here">energyRt</b> → <a href="https://optimal2050.github.io/multimod/r/articles/cheatsheet-multimod.html" class="external-link">multimod</a> → solvers</span>
+<span class="cs-see">See also: <a href="https://energyRt.org/articles/cheatsheet-variables.html">Variables</a> · <a href="https://energyRt.org/articles/cheatsheet-equations.html">Equations</a> · <a href="https://energyRt.org/articles/cheatsheet-bricks.html">Model bricks</a> · <a href="https://energyRt.org/articles/cheatsheet-technology.html">Technology</a></span>
+</footer>
 </div>
 </div>
   </main>

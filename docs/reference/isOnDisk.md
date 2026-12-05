@@ -31,6 +31,6 @@ Logical value, TRUE if object is stored on disk, FALSE if in memory.
 
 ``` r
 if (FALSE) { # \dontrun{
-isOnDisk(scen_BASE)
+isOnDisk(scen_REF)
 } # }
 ```

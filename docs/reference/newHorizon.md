@@ -70,8 +70,8 @@ update(object, ..., warn_nodata = TRUE)
   solution comes from a separate solve. Milestones **before** it are
   historical and leave the model altogether, remaining interpolation
   anchors only. Must name a milestone of this horizon, and cannot be its
-  last. See
-  [`solve_base_year()`](https://energyRt.org/reference/solve_base_year.md).
+  last. See the `horizon_segment` argument of
+  [`interpolate_model()`](https://energyRt.org/reference/interpolate_model.md).
 
 - desc:
 

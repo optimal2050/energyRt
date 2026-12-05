@@ -26,7 +26,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">energyRt</a>
 
-    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Unreleased version">0.91.5.9015</small>
+    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Unreleased version">0.91.5.9018</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -41,31 +41,43 @@
 <li class="nav-item dropdown">
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-cheat-sheets" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Cheat sheets</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-cheat-sheets">
-<li><h6 class="dropdown-header" data-toc-skip>Building blocks</h6></li>
+<li><h6 class="dropdown-header" data-toc-skip>Start</h6></li>
+    <li><a class="dropdown-item" href="../articles/cheatsheet-get-started.html">Get started</a></li>
+    <li><a class="dropdown-item" href="../articles/cheatsheet-topia.html">TOPIA, the example model</a></li>
     <li><a class="dropdown-item" href="../articles/cheatsheet-bricks.html">Model bricks</a></li>
-    <li><a class="dropdown-item" href="../articles/cheatsheet-technology.html">Technology</a></li>
-    <li><a class="dropdown-item" href="../articles/cheatsheet-storage.html">Storage</a></li>
-    <li><a class="dropdown-item" href="../articles/cheatsheet-supply-demand.html">Supply &amp; demand</a></li>
-    <li><a class="dropdown-item" href="../articles/cheatsheet-trade.html">Trade</a></li>
-    <li><a class="dropdown-item" href="../articles/cheatsheet-variants.html">Clusters &amp; vintages</a></li>
     <li><hr class="dropdown-divider"></li>
-    <li><h6 class="dropdown-header" data-toc-skip>Model structure</h6></li>
+    <li><h6 class="dropdown-header" data-toc-skip>Declare</h6></li>
+    <li><a class="dropdown-item" href="../articles/cheatsheet-technology.html">Technology</a></li>
+    <li><a class="dropdown-item" href="../articles/cheatsheet-supply-demand.html">Supply &amp; demand</a></li>
+    <li><a class="dropdown-item" href="../articles/cheatsheet-storage.html">Storage</a></li>
+    <li><a class="dropdown-item" href="../articles/cheatsheet-trade.html">Trade</a></li>
+    <li><a class="dropdown-item" href="../articles/cheatsheet-variants.html">Vintages &amp; clusters</a></li>
+    <li><hr class="dropdown-divider"></li>
+    <li><h6 class="dropdown-header" data-toc-skip>Assemble</h6></li>
     <li><a class="dropdown-item" href="../articles/cheatsheet-time.html">Time resolution</a></li>
     <li><a class="dropdown-item" href="../articles/cheatsheet-space.html">Spatial resolution</a></li>
     <li><a class="dropdown-item" href="../articles/cheatsheet-constraints.html">Custom constraints</a></li>
-    <li><a class="dropdown-item" href="../articles/cheatsheet-parameters.html">Parameters</a></li>
-    <li><a class="dropdown-item" href="../articles/cheatsheet-variables.html">Variables</a></li>
+    <li><a class="dropdown-item" href="../articles/cheatsheet-levcost.html">Levelized cost</a></li>
     <li><hr class="dropdown-divider"></li>
-    <li><h6 class="dropdown-header" data-toc-skip>Running models</h6></li>
+    <li><h6 class="dropdown-header" data-toc-skip>Run</h6></li>
     <li><a class="dropdown-item" href="../articles/cheatsheet-workflow.html">Workflow &amp; scenarios</a></li>
-    <li><a class="dropdown-item" href="../articles/cheatsheet-diagnostics.html">Diagnostics</a></li>
     <li><a class="dropdown-item" href="../articles/cheatsheet-solvers.html">Backends &amp; solvers</a></li>
+    <li><a class="dropdown-item" href="../articles/cheatsheet-diagnostics.html">Diagnostics</a></li>
     <li><hr class="dropdown-divider"></li>
-    <li><h6 class="dropdown-header" data-toc-skip>Results</h6></li>
+    <li><h6 class="dropdown-header" data-toc-skip>Read</h6></li>
     <li><a class="dropdown-item" href="../articles/cheatsheet-results.html">Reading results</a></li>
     <li><a class="dropdown-item" href="../articles/cheatsheet-visualization.html">Visualization</a></li>
-    <li><a class="dropdown-item" href="../articles/cheatsheet-levcost.html">Levelized cost</a></li>
     <li><a class="dropdown-item" href="../articles/cheatsheet-reports.html">Reports</a></li>
+    <li><hr class="dropdown-divider"></li>
+    <li><h6 class="dropdown-header" data-toc-skip>Under the hood</h6></li>
+    <li><a class="dropdown-item" href="../articles/cheatsheet-variables.html">Variables</a></li>
+    <li><a class="dropdown-item" href="../articles/cheatsheet-parameters.html">Parameters</a></li>
+    <li><hr class="dropdown-divider"></li>
+    <li><h6 class="dropdown-header" data-toc-skip>The stack</h6></li>
+    <li><a class="external-link dropdown-item" href="https://optimal2050.github.io/nestedscales/r/articles/cheatsheet-nestedscales.html">nestedscales</a></li>
+    <li><a class="external-link dropdown-item" href="https://optimal2050.github.io/timescales/r/articles/cheatsheet-timescales.html">timescales</a></li>
+    <li><a class="external-link dropdown-item" href="https://optimal2050.github.io/geoscales/r/articles/cheatsheet-geoscales.html">geoscales</a></li>
+    <li><a class="external-link dropdown-item" href="https://optimal2050.github.io/multimod/r/articles/cheatsheet-multimod.html">multimod</a></li>
   </ul>
 </li>
 <li class="active nav-item dropdown">
@@ -287,11 +299,9 @@ electricity is a supply capped at 6, against a demand of 10.</p>
 <span><span class="op">)</span></span>
 <span></span>
 <span><span class="fu"><a href="../reference/check_feasibility.html">check_feasibility</a></span><span class="op">(</span>object <span class="op">=</span> <span class="va">short</span><span class="op">)</span></span>
-<span><span class="co">#&gt; check_feasibility() [declared]: 1 contradiction(s) under the model's own setting (retirement = off); 0 under the other.</span></span>
-<span><span class="co">#&gt;   A forced requirement exceeds a ceiling that cannot be raised, with no import</span></span>
-<span><span class="co">#&gt;   and no route in. No solver setting will make this feasible.</span></span>
-<span><span class="co">#&gt;   Economic retirement is OFF here, so standing capacity is forced to stand</span></span>
-<span><span class="co">#&gt;   and there is one setting to report.</span></span>
+<span><span class="co">#&gt; check_feasibility() [declared]: 1 contradiction(s) found.</span></span>
+<span><span class="co">#&gt;   A requirement the model cannot avoid exceeds a limit that cannot be raised, with no import and no trade in. No solver setting makes this feasible.</span></span>
+<span><span class="co">#&gt;   Early retirement is off: existing capacity is treated as fixed.</span></span>
 <span><span class="co">#&gt;             check commodity region year required available shortfall forced_by</span></span>
 <span><span class="co">#&gt;  demand-vs-supply       ELC     R1   NA       10         6         4    DEMELC</span></span>
 <span><span class="co">#&gt;  retirement</span></span>
@@ -393,9 +403,9 @@ combined cycle plant has 5 units of standing capacity and is capped at
 <span>  repo <span class="op">=</span> <span class="va">toy_repo</span></span>
 <span><span class="op">)</span></span>
 <span></span>
-<span><span class="va">BASE</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/interpolate_model.html">interpolate_model</a></span><span class="op">(</span></span>
+<span><span class="va">REF</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/interpolate_model.html">interpolate_model</a></span><span class="op">(</span></span>
 <span>  object <span class="op">=</span> <span class="va">toy</span>,</span>
-<span>  name <span class="op">=</span> <span class="st">"BASE"</span></span>
+<span>  name <span class="op">=</span> <span class="st">"REF"</span></span>
 <span><span class="op">)</span></span></code></pre></div>
 <div class="section level3">
 <h3 id="parameter-consistency">Parameter consistency<a class="anchor" aria-label="anchor" href="#parameter-consistency"></a>
@@ -412,7 +422,7 @@ link, either of which would supply a balance without limit and still
 solve to OPTIMAL.</p>
 <div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">base_findings</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/validate_scenario_parameters.html">validate_scenario_parameters</a></span><span class="op">(</span></span>
-<span>  object <span class="op">=</span> <span class="va">BASE</span>,</span>
+<span>  object <span class="op">=</span> <span class="va">REF</span>,</span>
 <span>  action <span class="op">=</span> <span class="st">"silent"</span></span>
 <span><span class="op">)</span></span>
 <span></span>
@@ -430,7 +440,7 @@ a bound fixes its capacity, availability or activity at zero.
 <code><a href="../reference/process_operability.html">process_operability()</a></code> lists such processes and the
 reason.</p>
 <div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="../reference/process_operability.html">process_operability</a></span><span class="op">(</span>object <span class="op">=</span> <span class="va">BASE</span><span class="op">)</span></span>
+<code class="sourceCode R"><span><span class="fu"><a href="../reference/process_operability.html">process_operability</a></span><span class="op">(</span>object <span class="op">=</span> <span class="va">REF</span><span class="op">)</span></span>
 <span><span class="co">#&gt;   process      class region years  kind                                 reason</span></span>
 <span><span class="co">#&gt; 1    OCGT technology     R1   all bound capacity bound `cap.up` / `cap.fx` = 0</span></span>
 <span><span class="co">#&gt;   detail</span></span>
@@ -448,7 +458,7 @@ and make a solver work harder or stop with a numerical failure.
 back and summarises the non-zero coefficients per equation family, with
 the variable families at each end of the widest row.</p>
 <div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="../reference/audit_coefficients.html">audit_coefficients</a></span><span class="op">(</span>x <span class="op">=</span> <span class="va">BASE</span><span class="op">)</span></span>
+<code class="sourceCode R"><span><span class="fu"><a href="../reference/audit_coefficients.html">audit_coefficients</a></span><span class="op">(</span>x <span class="op">=</span> <span class="va">REF</span><span class="op">)</span></span>
 <span><span class="co">#&gt; coefficient audit: 32 rows, 30 columns, 64 non-zeros</span></span>
 <span><span class="co">#&gt;   |a_ij| in [1, 100] (global ratio 1e+02); 0 row(s) wider than 1e+06</span></span>
 <span><span class="co">#&gt;   per decade: 1e0:62  1e1:1  1e2:1 </span></span>
@@ -476,15 +486,15 @@ serve the load is capped at half of it, and the cap only bites once the
 model has to dispatch. The solve stops with a warning and the scenario
 status records it.</p>
 <div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">BASE</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/solve_model.html">solve_scenario</a></span><span class="op">(</span></span>
-<span>  object <span class="op">=</span> <span class="va">BASE</span>,</span>
+<code class="sourceCode R"><span><span class="va">REF</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/solve_model.html">solve_scenario</a></span><span class="op">(</span></span>
+<span>  object <span class="op">=</span> <span class="va">REF</span>,</span>
 <span>  solver <span class="op">=</span> <span class="va">solver_options</span><span class="op">$</span><span class="va">glpk</span></span>
 <span><span class="op">)</span></span>
-<span><span class="co">#&gt; Warning: Scenario 'BASE': the model is INFEASIBLE (glpsol: PROBLEM HAS NO</span></span>
-<span><span class="co">#&gt; PRIMAL FEASIBLE SOLUTION). No solution was written to</span></span>
-<span><span class="co">#&gt; C:/Users/admin/AppData/Local/Temp/RtmpIZWZlL/debugging/scenarios/BASE-toy-annual/runs/glpk</span></span>
+<span><span class="co">#&gt; Warning: Scenario 'REF': the model is INFEASIBLE (glpsol: PROBLEM HAS NO PRIMAL</span></span>
+<span><span class="co">#&gt; FEASIBLE SOLUTION). No solution was written to</span></span>
+<span><span class="co">#&gt; C:/Users/admin/AppData/Local/Temp/RtmpmyT7Bj/debugging/scenarios/REF-toy-annual/runs/glpk</span></span>
 <span></span>
-<span><span class="va">BASE</span><span class="op">@</span><span class="va">status</span><span class="op">$</span><span class="va">optimal</span></span>
+<span><span class="va">REF</span><span class="op">@</span><span class="va">status</span><span class="op">$</span><span class="va">optimal</span></span>
 <span><span class="co">#&gt; [1] FALSE</span></span></code></pre></div>
 <div class="section level3">
 <h3 id="dummy-import-and-export-on-commodity-balances">Dummy import and export on commodity balances<a class="anchor" aria-label="anchor" href="#dummy-import-and-export-on-commodity-balances"></a>
@@ -569,15 +579,16 @@ the total cost of the slack, so a non-zero value is visible without
 querying the variables:</p>
 <div class="sourceCode" id="cb11"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary</a></span><span class="op">(</span>object <span class="op">=</span> <span class="va">SLACK</span><span class="op">)</span></span>
-<span><span class="co">#&gt; Scenario: SLACK </span></span>
-<span><span class="co">#&gt; desc:  </span></span>
-<span><span class="co">#&gt; Model: toy_slack </span></span>
-<span><span class="co">#&gt; Interpolated: TRUE </span></span>
-<span><span class="co">#&gt; path: C:/Users/admin/AppData/Local/Temp/RtmpIZWZlL/debugging/scenarios/SLACK-toy_slack-annual </span></span>
-<span><span class="co">#&gt; Solution status: optimal</span></span>
-<span><span class="co">#&gt; vObjective:  5002.5 </span></span>
-<span><span class="co">#&gt; Dummy import/export costs:  5000 </span></span>
-<span><span class="co">#&gt; Size: 5.5 Mb</span></span></code></pre></div>
+<span><span class="co">#&gt; Scenario: SLACK</span></span>
+<span><span class="co">#&gt; Model:    toy_slack</span></span>
+<span><span class="co">#&gt; project:  C:/Users/admin/AppData/Local/Temp/RtmpmyT7Bj/debugging</span></span>
+<span><span class="co">#&gt; scenario: scenarios/SLACK-toy_slack-annual</span></span>
+<span><span class="co">#&gt; Status:   interpolated, in memory, not saved</span></span>
+<span><span class="co">#&gt; Inputs:   sparse, pruned, not folded</span></span>
+<span><span class="co">#&gt; Solution: optimal, objective 5002.5  (run glpk)</span></span>
+<span><span class="co">#&gt; Dummy:    import/export costs 5000</span></span>
+<span><span class="co">#&gt; Runs:     glpk  solved, read  (objective 5002.5, 0.9s)</span></span>
+<span><span class="co">#&gt; Size:     5.5 Mb</span></span></code></pre></div>
 <p>The price should be well above every real cost in the model, so that
 the slack is used only where nothing else can close the balance. The
 slack does not cover user constraints (<code><a href="../reference/newConstraint.html">newConstraint()</a></code>) or
@@ -595,7 +606,7 @@ to a fixed point and lists the rows whose possible activity cannot reach
 their bounds.</p>
 <div class="sourceCode" id="cb12"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">toy_mm</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/multimod_from_energyRt.html">multimod_from_energyRt</a></span><span class="op">(</span></span>
-<span>  object <span class="op">=</span> <span class="va">BASE</span></span>
+<span>  object <span class="op">=</span> <span class="va">REF</span></span>
 <span><span class="op">)</span></span>
 <span></span>
 <span><span class="va">toy_lp</span> <span class="op">&lt;-</span> <span class="fu">multimod</span><span class="fu">::</span><span class="fu"><a href="https://optimal2050.github.io/multimod/r/reference/model_to_lp.html" class="external-link">model_to_lp</a></span><span class="op">(</span>model <span class="op">=</span> <span class="va">toy_mm</span><span class="op">)</span></span>
@@ -637,10 +648,11 @@ and reports any row that does not close.</p>
 <span>  detail <span class="op">=</span> <span class="st">"issues"</span></span>
 <span><span class="op">)</span></span>
 <span><span class="co">#&gt; verify_solution: scenario 'SLACK' -- OK</span></span>
-<span><span class="co">#&gt;   9 check(s) ran, 1 skipped</span></span>
+<span><span class="co">#&gt;   9 check(s) ran, 2 skipped</span></span>
 <span><span class="co">#&gt;   user_costs       skipped   (vTotalUserCosts not in solution) </span></span>
 <span><span class="co">#&gt;   units            ok        rows=143 reported=81 </span></span>
-<span><span class="co">#&gt;       technology 80/130  supply 1/10</span></span></code></pre></div>
+<span><span class="co">#&gt;       technology 80/130  supply 1/10</span></span>
+<span><span class="co">#&gt;   excluded_limits  skipped   (no limit was excluded from this run)</span></span></code></pre></div>
 <p><code><a href="../reference/verify_checks.html">verify_checks()</a></code> lists the available checks;
 <code>checks = "all"</code> adds the costlier ones.</p>
 </div>
@@ -661,7 +673,7 @@ and status for every combination and flags disagreement per solver.</p>
 <span></span>
 <span><span class="va">slack_compared</span><span class="op">$</span><span class="va">summary</span></span>
 <span><span class="co">#&gt;   setting solver   ok seconds objective error</span></span>
-<span><span class="co">#&gt; 1 default   glpk TRUE     0.8    5002.5  &lt;NA&gt;</span></span></code></pre></div>
+<span><span class="co">#&gt; 1 default   glpk TRUE    0.78    5002.5  &lt;NA&gt;</span></span></code></pre></div>
 <p>Further solvers are added to the <code>solvers</code> list, for
 example <code>solver_options$mm_highs</code> or
 <code>solver_options$julia_highs</code> where installed.</p>

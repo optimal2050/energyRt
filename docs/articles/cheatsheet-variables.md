@@ -5,7 +5,7 @@ are free, and how the costs add up to the objective
 
 [PDF, A4, one
 page](https://energyRt.org/cheatsheets/energyRt-cheatsheet-variables.pdf)
-· energyRt 0.91.5.9015 (dev) · 2026-11-29
+· energyRt 0.91.5.9018 (dev) · 2026-12-04
 
 Variables are the solution
 
@@ -56,13 +56,13 @@ vObjective = Σ(r,y) vTotalCost[r,y] × pPeriodLen[y]
 ```
 
 - Each term is the cost of one milestone year, its flows summed over the
-  slices with their weights: annual, undiscounted.
+  timeslices with their weights: annual, undiscounted.
 - Revenues enter with a minus: `vExportRowCost` (exports to the rest of
   the world), `vSubsCost` (subsidies).
 - `vTechInv`, `vStorageInv`, `vTradeInv` (overnight investment) are
   reported only: investment reaches the objective as `…Eac`.
 
-Check it
+Verification
 
 ``` r
 tc <- getData(scen, name = "vTotalCost",
@@ -87,9 +87,9 @@ factor is its default, 1. No weight is set, so `pObjWeight` is 1.
 - **Free** (may be negative): the cost variables except `vStorageInv`,
   `vStorageEac`, `vTradeInv`, and `vBalance`, `vEmsFuelTot`,
   `vAggOutTot`. All others are `>= 0`.
-- Flows (`vTechOut`, `vSupOut`, ...) are per occurrence of a slice;
+- Flows (`vTechOut`, `vSupOut`, ...) are per occurrence of a timeslice;
   capacities per milestone year; `vStorageLevel` is a level, never
-  summed over slices.
+  summed over timeslices.
 
 Technology
 
@@ -111,7 +111,7 @@ Technology
 | `vTechStockPhaseOut` | stock leaving on its schedule          | ry  |
 | `vTechCap`           | installed capacity                     | ry  |
 
-Capacity, step by step
+Capacity accounting
 
 ``` r
 vTechCap[y] = vTechStockCap[y]
@@ -301,10 +301,10 @@ Pitfalls
 
 - Costs are per milestone year and undiscounted; only `vObjective` is
   discounted and summed over the horizon.
-- `vTechNewCap` is a yearly rate: × `pPeriodLen` for the capacity a
-  period adds.
-- Summing a capacity over years, or `vStorageLevel` over slices, means
-  nothing.
+- `v…NewCap` is a yearly rate, as its `ncap.*` bounds: × `pPeriodLen`
+  for what a period adds.
+- Summing a capacity over years, or `vStorageLevel` over timeslices, has
+  no meaning.
 
 Dimensions
 
@@ -313,3 +313,17 @@ Dimensions
 | **r** region    | **y** year      | **t** timeslice       |
 | **c** commodity | **rr** src, dst | **yy** built, retired |
 | `levy`, `tier`  | spelled out     | process: dropped      |
+
+[nestedscales](https://optimal2050.github.io/nestedscales/r/articles/cheatsheet-nestedscales.html)
+→
+[timescales](https://optimal2050.github.io/timescales/r/articles/cheatsheet-timescales.html)
+·
+[geoscales](https://optimal2050.github.io/geoscales/r/articles/cheatsheet-geoscales.html)
+→ **energyRt** →
+[multimod](https://optimal2050.github.io/multimod/r/articles/cheatsheet-multimod.html)
+→ solvers See also:
+[Parameters](https://energyRt.org/articles/cheatsheet-parameters.html) ·
+[Equations](https://energyRt.org/articles/cheatsheet-equations.html) ·
+[Results](https://energyRt.org/articles/cheatsheet-results.html) ·
+[Custom
+constraints](https://energyRt.org/articles/cheatsheet-constraints.html)

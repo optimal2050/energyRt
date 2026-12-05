@@ -144,7 +144,7 @@ mod <- newModel(
 
 scen <- solve_model(
   mod,
-  name = "BASE",
+  name = "REF",
   solver = solver_options$glpk
 )
 
@@ -170,7 +170,7 @@ interpolated scenario, use the composable stages:
 ``` r
 
 scen <- mod |>
-  interpolate(name = "BASE") |>
+  interpolate(name = "REF") |>
   solve()
 ```
 
@@ -277,9 +277,9 @@ the platform-specific steps.
   the capacity-to-activity conversion.
 - [TOPIA I](https://energyrt.org/articles/topia-build.html),
   [II](https://energyrt.org/articles/topia-use.html) and
-  [III](https://energyrt.org/articles/region-aggregation.html) —
-  building a complete teaching model, running scenarios on it, and
-  aggregating its regions.
+  [III](https://energyrt.org/articles/resolution.html) — building a
+  complete teaching model, running scenarios on it, and aggregating its
+  regions.
 - [Workflow](https://energyrt.org/articles/workflow.html), [scenario
   management](https://energyrt.org/articles/scenario-management.html)
   and [reports](https://energyrt.org/articles/reports.html) — from a
@@ -685,8 +685,6 @@ primitives.
   : Solve a model region by region
 - [`solve_guided()`](https://energyRt.org/reference/solve_guided.md) :
   Solve a model with guided perfect foresight
-- [`solve_base_year()`](https://energyRt.org/reference/solve_base_year.md)
-  : Solve the base year of a marked horizon
 - [`horizon_windows()`](https://energyRt.org/reference/horizon_windows.md)
   : Split a horizon into sequential solve windows
 - [`solution_ledger()`](https://energyRt.org/reference/solution_ledger.md)
@@ -977,6 +975,11 @@ larger than memory stay readable.
   [`delete_project()`](https://energyRt.org/reference/project.md) :
   Close, inspect and delete a project
 
+- [`list_projects()`](https://energyRt.org/reference/sibling_projects.md)
+  [`project_path()`](https://energyRt.org/reference/sibling_projects.md)
+  [`scenario_path()`](https://energyRt.org/reference/sibling_projects.md)
+  : Projects next to the open one, and scenarios in them
+
 - [`list_versions()`](https://energyRt.org/reference/list_versions.md) :
   Versions held in the model, repository and dataset stores
 
@@ -1115,6 +1118,13 @@ re-derives the model’s identities from the results.
 
 - [`audit_coefficients()`](https://energyRt.org/reference/audit_coefficients.md)
   : Coefficient-range audit of a written model
+
+- [`check_matrix()`](https://energyRt.org/reference/check_matrix.md) :
+  Check a written matrix
+
+- [`is_folded()`](https://energyRt.org/reference/is_folded.md)
+  [`is_sparse()`](https://energyRt.org/reference/is_folded.md) : How a
+  scenario holds its interpolated parameters
 
 - [`en_check_glpk()`](https://energyRt.org/reference/en_check.md)
   [`en_check_julia()`](https://energyRt.org/reference/en_check.md)
@@ -1330,7 +1340,9 @@ Small helpers, conversions and accessors.
 - [Cheat sheet: Model
   bricks](https://energyRt.org/articles/cheatsheet-bricks.md):
 
-  Commodities, processes, policies, and the containers that make a model
+  Commodities, processes, policies and containers – what each brick is,
+  how its data are written, and how the commodity balance ties them
+  together
 
 - [Cheat sheet: Custom
   constraints](https://energyRt.org/articles/cheatsheet-constraints.md):
@@ -1343,6 +1355,18 @@ Small helpers, conversions and accessors.
 
   A check for each stage: declared model, interpolated scenario,
   infeasible solve, solved result
+
+- [Cheat sheet:
+  Equations](https://energyRt.org/articles/cheatsheet-equations.md):
+
+  The rows of the LP: the objective, the core equations in full, and
+  every equation of the model by the brick that generates it
+
+- [Cheat sheet: Get
+  started](https://energyRt.org/articles/cheatsheet-get-started.md):
+
+  From a project folder to a solved model: regions and time, five
+  bricks, one model, one solve – and the sheet to open next
 
 - [Cheat sheet: Levelized
   cost](https://energyRt.org/articles/cheatsheet-levcost.md):
@@ -1405,6 +1429,12 @@ Small helpers, conversions and accessors.
   Calendars (time within a year), timeframes and samples, and the
   horizon of milestone years
 
+- [Cheat sheet: TOPIA, the example
+  model](https://energyRt.org/articles/cheatsheet-topia.md):
+
+  A country of 12 provinces in 5 zones, shipped with the package: what
+  is in it, and how to build, cut, solve and vary it
+
 - [Cheat sheet:
   Trade](https://energyRt.org/articles/cheatsheet-trade.md):
 
@@ -1417,8 +1447,8 @@ Small helpers, conversions and accessors.
   The solver’s unknowns: every model variable by what it belongs to,
   which are free, and how the costs add up to the objective
 
-- [Cheat sheet: Clusters &
-  vintages](https://energyRt.org/articles/cheatsheet-variants.md):
+- [Cheat sheet: Vintages &
+  clusters](https://energyRt.org/articles/cheatsheet-variants.md):
 
   One object, a family of processes: build years (vintages) and parallel
   grades (clusters)
@@ -1432,8 +1462,9 @@ Small helpers, conversions and accessors.
 - [Cheat sheet: Workflow &
   scenarios](https://energyRt.org/articles/cheatsheet-workflow.md):
 
-  From a model to results: the solve pipeline, runs, projects, and
-  reading back
+  From a project folder to stored results: projects, the round trip,
+  runs and scope variants, the registry, and what changed between two
+  models
 
 - [Validating and debugging a
   model](https://energyRt.org/articles/debugging.md):

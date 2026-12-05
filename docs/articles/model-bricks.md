@@ -618,7 +618,7 @@ covered in the *solver backends* article.
 
 ``` r
 
-scen <- interpolate_model(mod, name = "BASE")   # no solver needed
+scen <- interpolate_model(mod, name = "REF")   # no solver needed
 # scen <- solve_scenario(scen, solver = "GLPK") # the optimisation step
 ```
 

@@ -62,12 +62,12 @@ energyRt:::get_slot_doc("technology", "capacity") |> cat()
 #>     \item{cap.lo}{numeric. Lower bound on the total capacity (preexisting stock and new installations), ignored if NA.}
 #>     \item{cap.up}{numeric. Upper bound on the total capacity (preexisting stock and new installations), ignored if NA.}
 #>     \item{cap.fx}{numeric. Fixed total capacity (preexisting stock and new installations), ignored if NA. This parameter overrides `cap.lo` and `cap.up`.}
-#>     \item{ncap.lo}{numeric. Lower bound on the new capacity (new installations), ignored if NA.}
-#>     \item{ncap.up}{numeric. Upper bound on the new capacity (new installations), ignored if NA.}
-#>     \item{ncap.fx}{numeric. Fixed new capacity (new installations), ignored if NA. This parameter overrides `ncap.lo` and `ncap.up`.}
-#>     \item{ret.lo}{numeric. Lower bound on the capacity retirement (age-based), ignored if NA.}
-#>     \item{ret.up}{numeric. Upper bound on the capacity retirement (age-based), ignored if NA.}
-#>     \item{ret.fx}{numeric. Fixed capacity retirement (age-based), ignored if NA. This parameter overrides `ret.lo` and `ret.up`.}
+#>     \item{ncap.lo}{numeric. Lower bound on the new capacity (new installations) per year, ignored if NA.}
+#>     \item{ncap.up}{numeric. Upper bound on the new capacity (new installations) per year, ignored if NA.}
+#>     \item{ncap.fx}{numeric. Fixed new capacity (new installations) per year, ignored if NA. This parameter overrides `ncap.lo` and `ncap.up`.}
+#>     \item{ret.lo}{numeric. Lower bound on the capacity retirement (age-based) per year, ignored if NA.}
+#>     \item{ret.up}{numeric. Upper bound on the capacity retirement (age-based) per year, ignored if NA.}
+#>     \item{ret.fx}{numeric. Fixed capacity retirement (age-based) per year, ignored if NA. This parameter overrides `ret.lo` and `ret.up`.}
 #>  }
 energyRt:::get_slot_doc("demand", "demand") |> cat()
 #> data.frame. Specification of the demand.

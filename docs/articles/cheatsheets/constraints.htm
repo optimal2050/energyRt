@@ -43,6 +43,10 @@ body.cs-page { margin: 0; background: #F7F8FA; }
 .cs .cs-sub p { margin: 0; }
 .cs .cs-pdf { font-weight: 600; }
 .cs .cs-ver { font-weight: 600; color: var(--accent); white-space: nowrap; }
+.cs .cs-foot { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px 24px;
+  margin-top: 14px; padding-top: 8px; border-top: 1px solid var(--accent);
+  color: var(--muted); font-size: 12.5px; }
+.cs .cs-foot .here { color: var(--accent); }
 
 .cs a { color: var(--accent-text); }
 .cs code, .cs pre { font-family: "Cascadia Mono", Consolas, ui-monospace, monospace; }
@@ -94,6 +98,12 @@ body.cs-page { margin: 0; background: #F7F8FA; }
 .cs figure img { max-width: 100%; height: auto; background: #fff; border-radius: 3px; }
 .cs figure pre.call { text-align: left; margin: 2px 0 4px; padding: 2px 6px; font-size: 12px; }
 .cs figcaption { color: var(--muted); font-size: 12.5px; text-align: left; }
+.cs .eqn { margin: 8px 8px; }
+.cs .eqh code { color: var(--accent-text); font-weight: 700; }
+.cs .eqd { font-family: "Cascadia Mono", Consolas, monospace; font-size: 11px; color: var(--muted); }
+.cs .eqb { overflow-x: auto; overflow-y: hidden; font-size: 11px; padding-bottom: 2px; }
+.cs .eqb mjx-container { margin: 4px 0 !important; }
+.cs .eqw { overflow-x: auto; overflow-y: hidden; font-size: 10.5px; color: var(--muted); }
 @media (max-width: 900px) {
   .cs .band { grid-template-columns: minmax(0, 1fr); }
   .cs .gallery { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -105,7 +115,7 @@ body.cs-page { margin: 0; background: #F7F8FA; }
 .template-article:has(.cs) > .row > main { flex: 0 0 100%; max-width: 100%; }
 .template-article:has(.cs) > .row > aside { display: none; }</style>
 <div class="cs" style="--accent:#6E2C00">
-<div class="cs-sub"><p>Linear rules across the model's variables -- caps, shares, targets -- and extra costs in the objective</p><span><a class="cs-pdf" href="../cheatsheets/energyRt-cheatsheet-constraints.pdf">PDF, A4, one page</a> &middot; <span class="cs-ver">energyRt 0.91.5.9015 (dev)</span> &middot; 2026-11-29</span></div>
+<div class="cs-sub"><p>Linear rules across the model's variables -- caps, shares, targets -- and extra costs in the objective</p><span><a class="cs-pdf" href="../cheatsheets/energyRt-cheatsheet-constraints.pdf">PDF, A4, one page</a> &middot; <span class="cs-ver">energyRt 0.91.5.9018 (dev)</span> &middot; 2026-12-04</span></div>
 <div class="cs-main">
 <div class="band" style="--bw:1.25fr 1.2fr 1.55fr"><section class="panel"><div class="ph">Anatomy of a constraint</div><pre><code class="r">CO2CAP &lt;- newConstraint("CO2CAP",
   eq = "&lt;=",
@@ -115,13 +125,13 @@ body.cs-page { margin: 0; background: #F7F8FA; }
   rhs = data.frame(year = c(2030, 2050),
                    rhs = c(500, 100)),
   defVal = Inf)</code></pre>
-<table class="kv"><tr><td><code>for.each</code></td><td>one row of the table = one equation; its columns fix those sets</td></tr><tr><td><code>ems = list(...)</code></td><td>a left-hand term: a variable summed over every set not fixed</td></tr><tr><td><code>eq</code></td><td><code>"&lt;="</code>, <code>"&gt;="</code> or <code>"=="</code></td></tr><tr><td><code>rhs</code></td><td>by the <code>for.each</code> sets; years between are interpolated</td></tr><tr><td><code>defVal</code></td><td>the right-hand side where <code>rhs</code> has no row; set it</td></tr></table></section><section class="panel"><div class="ph">What it becomes</div><p>For each row of <code>for.each</code> (here: CO2 in 2030, 2040, 2050):</p>
-<pre><code class="r">Σ(region, slice) vEmsFuelTot[CO2, y]
+<table class="kv"><tr><td><code>for.each</code></td><td>one row of the table = one equation; its columns fix those sets</td></tr><tr><td><code>ems = list(...)</code></td><td>a left-hand term: a variable summed over every set not fixed</td></tr><tr><td><code>eq</code></td><td><code>"&lt;="</code>, <code>"&gt;="</code> or <code>"=="</code></td></tr><tr><td><code>rhs</code></td><td>by the <code>for.each</code> sets; years between are interpolated</td></tr><tr><td><code>defVal</code></td><td>the right-hand side where <code>rhs</code> has no row; set it</td></tr></table></section><section class="panel"><div class="ph">The resulting equations</div><p>For each row of <code>for.each</code> (here: CO2 in 2030, 2040, 2050):</p>
+<pre><code class="r">Σ(region, timeslice) vEmsFuelTot[CO2, y]
      &lt;= rhs[y]       # 500, 300, 100</code></pre>
 <p>Each term is <code>Σ mult × variable</code>, summed over the sets that <code>for.each</code> does not fix and narrowed by <code>for.sum</code>. Several terms add up on the left.</p>
-<p>Check it reaches the model -- no solver needed:</p>
+<p>Verification without a solver:</p>
 <pre><code class="r">scen &lt;- interpolate_model(mod, CO2CAP,
-  name = "POL", ondisk = FALSE)</code></pre></section><section class="panel"><div class="ph">A term, in full</div><div class="slot"><div class="shead"><code class="sname">variable</code> <span class="stype">chr</span> <span class="sdesc">the model variable, e.g. <code>"vTechCap"</code>, <code>"vTechOut"</code>, <code>"vEmsFuelTot"</code></span></div></div>
+  name = "POL", ondisk = FALSE)</code></pre></section><section class="panel"><div class="ph">A term in full</div><div class="slot"><div class="shead"><code class="sname">variable</code> <span class="stype">chr</span> <span class="sdesc">the model variable, e.g. <code>"vTechCap"</code>, <code>"vTechOut"</code>, <code>"vEmsFuelTot"</code></span></div></div>
 <div class="slot"><div class="shead"><code class="sname">for.sum</code> <span class="stype">list</span> <span class="sdesc"><code>list()</code> of set values the sum is restricted to, e.g. <code>list(tech = "EGAS")</code></span></div></div>
 <div class="slot"><div class="shead"><code class="sname">mult</code> <span class="stype">df</span> <span class="sdesc">coefficient: a number, or a table by sets</span></div></div>
 <div class="slot"><div class="shead"><code class="sname">process_</code> <span class="stype">chr</span> <span class="sdesc">processes by regular expression; a base name selects all its variants</span></div></div>
@@ -161,7 +171,7 @@ body.cs-page { margin: 0; background: #F7F8FA; }
   eq = "&lt;=",
   cap = list(variable = "vTechNewCap",
     for.sum = list(tech = "EGAS")),
-  rhs = 2, defVal = 2)</code></pre><div class="cnote">No <code>for.each</code>: one equation, summed over everything -- regions and years.</div></section>
+  rhs = 2, defVal = 2)</code></pre><div class="cnote">No <code>for.each</code>: one equation, summed over everything -- regions and years. <code>vTechNewCap</code> is a yearly rate: a milestone enters once, whatever the length of its period.</div></section>
 <section class="panel"><div class="ph">Targeting families</div><pre><code class="r">SEL &lt;- newConstraint("SEL", eq = "&lt;=",
   for.each = data.frame(year = 2050),
   cap = list(variable = "vTechCap",
@@ -183,11 +193,16 @@ body.cs-page { margin: 0; background: #F7F8FA; }
   variable = "vTechAct",
   mult = 2,
   subset = list(tech = "EGAS"))</code></pre></section>
-<section class="panel"><div class="ph">Taxes and subsidies instead</div><p>For a price on a flow, a capacity or an emission, <a href="https://energyRt.org/reference/newTax.html"><code>newTax()</code></a> and <a href="https://energyRt.org/reference/newSubsidy.html"><code>newSubsidy()</code></a> are shorter than a constraint -- see <i>Model bricks</i>.</p>
+<section class="panel"><div class="ph">Taxes and subsidies</div><p>For a price on a flow, a capacity or an emission, <a href="https://energyRt.org/reference/newTax.html"><code>newTax()</code></a> and <a href="https://energyRt.org/reference/newSubsidy.html"><code>newSubsidy()</code></a> are shorter than a constraint -- see <i>Model bricks</i>.</p>
 <pre><code class="r">CO2TAX &lt;- newTax("CO2TAX", comm = "CO2",
   tax = data.frame(bal = 50))</code></pre>
 <div class="fn"><a href="https://energyRt.org/reference/newTax.html"><code class="fname">newTax</code></a><code class="fargs">(name, comm, process, classes, tax, …)</code><div class="fdesc"></div></div></section>
 <section class="panel"><div class="ph">Variables to constrain</div><table class="cols"><tr><td><code>vEmsFuelTot</code></td><td>Emissions from fuel combustion</td><td class="unit">cryt</td></tr><tr><td><code>vBalance</code></td><td>Net commodity balance (all sources)</td><td class="unit">cryt</td></tr><tr><td><code>vTechNewCap</code></td><td>New capacity</td><td class="unit">ry</td></tr><tr><td><code>vTechCap</code></td><td>Total capacity of the technology</td><td class="unit">ry</td></tr><tr><td><code>vTechAct</code></td><td>Activity level of technology</td><td class="unit">ryt</td></tr><tr><td><code>vTechInp</code></td><td>Input level</td><td class="unit">cryt</td></tr><tr><td><code>vTechOut</code></td><td>Output of a main commodity</td><td class="unit">cryt</td></tr><tr><td><code>vSupOut</code></td><td>Output of supply</td><td class="unit">cryt</td></tr><tr><td><code>vDemInp</code></td><td>Input to demand</td><td class="unit">cryt</td></tr><tr><td><code>vStorageOut</code></td><td>Storage output</td><td class="unit">cryt</td></tr><tr><td><code>vStorageLevel</code></td><td>Storage level</td><td class="unit">cryt</td></tr><tr><td><code>vTradeIr</code></td><td>Trade flow between regions</td><td class="unit">crryt</td></tr><tr><td><code>vExportRow</code></td><td>Export to the rest of the world</td><td class="unit">cryt</td></tr><tr><td><code>vImportRow</code></td><td>Import from the rest of the world</td><td class="unit">cryt</td></tr></table>
 <p>Two sets with the same name (<code>vTradeIr</code> has two regions) are addressed as <code>src</code>, <code>dst</code> in <code>for.each</code> and <code>for.sum</code>.</p></section>
-<section class="panel"><div class="ph">Pitfalls</div><ul><li>Always set <code>defVal</code>: without it a missing <code>rhs</code> row is 0, and a <code>&lt;=</code> cap at zero switches things off.</li><li>A <code>for.sum</code> name that matches nothing is an error, not a silent zero.</li><li>A year outside the horizon drops the row, with a warning.</li><li>A variable present at several time levels: pin one with <code>timeframe =</code> (and <code>geoframe =</code> for regions), so levels are not summed together.</li><li>Use the owning process's own bounds (<code>cap.up</code>, <code>af.up</code>) where they suffice; constraints are for rules across objects.</li></ul></section>
-</div></div></div>
+<section class="panel"><div class="ph">Pitfalls</div><ul><li>Always set <code>defVal</code>: without it a missing <code>rhs</code> row is 0, and a <code>&lt;=</code> cap at zero disables the constrained variables.</li><li>A <code>for.sum</code> name that matches nothing is an error, not a silent zero.</li><li>A year outside the horizon drops the row, with a warning.</li><li>A variable present at several time levels: pin one with <code>timeframe =</code> (and <code>geoframe =</code> for regions), so levels are not summed together.</li><li>Use the owning process's own bounds (<code>cap.up</code>, <code>af.up</code>) where they suffice; constraints are for rules across objects.</li></ul></section>
+</div>
+<footer class="cs-foot">
+<span class="cs-stack"><a href="https://optimal2050.github.io/nestedscales/r/articles/cheatsheet-nestedscales.html">nestedscales</a> &rarr; <a href="https://optimal2050.github.io/timescales/r/articles/cheatsheet-timescales.html">timescales</a> &middot; <a href="https://optimal2050.github.io/geoscales/r/articles/cheatsheet-geoscales.html">geoscales</a> &rarr; <b class="here">energyRt</b> &rarr; <a href="https://optimal2050.github.io/multimod/r/articles/cheatsheet-multimod.html">multimod</a> &rarr; solvers</span>
+<span class="cs-see">See also: <a href="https://energyRt.org/articles/cheatsheet-bricks.html">Model bricks</a> &middot; <a href="https://energyRt.org/articles/cheatsheet-variables.html">Variables</a> &middot; <a href="https://energyRt.org/articles/cheatsheet-workflow.html">Workflow &amp; scenarios</a></span>
+</footer>
+</div></div>

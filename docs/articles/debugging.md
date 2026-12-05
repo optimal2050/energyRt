@@ -113,11 +113,9 @@ short <- newModel(
 )
 
 check_feasibility(object = short)
-#> check_feasibility() [declared]: 1 contradiction(s) under the model's own setting (retirement = off); 0 under the other.
-#>   A forced requirement exceeds a ceiling that cannot be raised, with no import
-#>   and no route in. No solver setting will make this feasible.
-#>   Economic retirement is OFF here, so standing capacity is forced to stand
-#>   and there is one setting to report.
+#> check_feasibility() [declared]: 1 contradiction(s) found.
+#>   A requirement the model cannot avoid exceeds a limit that cannot be raised, with no import and no trade in. No solver setting makes this feasible.
+#>   Early retirement is off: existing capacity is treated as fixed.
 #>             check commodity region year required available shortfall forced_by
 #>  demand-vs-supply       ELC     R1   NA       10         6         4    DEMELC
 #>  retirement
@@ -226,9 +224,9 @@ toy <- newModel(
   repo = toy_repo
 )
 
-BASE <- interpolate_model(
+REF <- interpolate_model(
   object = toy,
-  name = "BASE"
+  name = "REF"
 )
 ```
 
@@ -248,7 +246,7 @@ solve to OPTIMAL.
 ``` r
 
 base_findings <- validate_scenario_parameters(
-  object = BASE,
+  object = REF,
   action = "silent"
 )
 
@@ -269,7 +267,7 @@ lists such processes and the reason.
 
 ``` r
 
-process_operability(object = BASE)
+process_operability(object = REF)
 #>   process      class region years  kind                                 reason
 #> 1    OCGT technology     R1   all bound capacity bound `cap.up` / `cap.fx` = 0
 #>   detail
@@ -291,7 +289,7 @@ of the widest row.
 
 ``` r
 
-audit_coefficients(x = BASE)
+audit_coefficients(x = REF)
 #> coefficient audit: 32 rows, 30 columns, 64 non-zeros
 #>   |a_ij| in [1, 100] (global ratio 1e+02); 0 row(s) wider than 1e+06
 #>   per decade: 1e0:62  1e1:1  1e2:1 
@@ -320,15 +318,15 @@ status records it.
 
 ``` r
 
-BASE <- solve_scenario(
-  object = BASE,
+REF <- solve_scenario(
+  object = REF,
   solver = solver_options$glpk
 )
-#> Warning: Scenario 'BASE': the model is INFEASIBLE (glpsol: PROBLEM HAS NO
-#> PRIMAL FEASIBLE SOLUTION). No solution was written to
-#> C:/Users/admin/AppData/Local/Temp/RtmpIZWZlL/debugging/scenarios/BASE-toy-annual/runs/glpk
+#> Warning: Scenario 'REF': the model is INFEASIBLE (glpsol: PROBLEM HAS NO PRIMAL
+#> FEASIBLE SOLUTION). No solution was written to
+#> C:/Users/admin/AppData/Local/Temp/RtmpmyT7Bj/debugging/scenarios/REF-toy-annual/runs/glpk
 
-BASE@status$optimal
+REF@status$optimal
 #> [1] FALSE
 ```
 
@@ -411,15 +409,16 @@ variables:
 ``` r
 
 summary(object = SLACK)
-#> Scenario: SLACK 
-#> desc:  
-#> Model: toy_slack 
-#> Interpolated: TRUE 
-#> path: C:/Users/admin/AppData/Local/Temp/RtmpIZWZlL/debugging/scenarios/SLACK-toy_slack-annual 
-#> Solution status: optimal
-#> vObjective:  5002.5 
-#> Dummy import/export costs:  5000 
-#> Size: 5.5 Mb
+#> Scenario: SLACK
+#> Model:    toy_slack
+#> project:  C:/Users/admin/AppData/Local/Temp/RtmpmyT7Bj/debugging
+#> scenario: scenarios/SLACK-toy_slack-annual
+#> Status:   interpolated, in memory, not saved
+#> Inputs:   sparse, pruned, not folded
+#> Solution: optimal, objective 5002.5  (run glpk)
+#> Dummy:    import/export costs 5000
+#> Runs:     glpk  solved, read  (objective 5002.5, 0.9s)
+#> Size:     5.5 Mb
 ```
 
 The price should be well above every real cost in the model, so that the
@@ -442,7 +441,7 @@ whose possible activity cannot reach their bounds.
 ``` r
 
 toy_mm <- multimod_from_energyRt(
-  object = BASE
+  object = REF
 )
 
 toy_lp <- multimod::model_to_lp(model = toy_mm)
@@ -490,10 +489,11 @@ print(
   detail = "issues"
 )
 #> verify_solution: scenario 'SLACK' -- OK
-#>   9 check(s) ran, 1 skipped
+#>   9 check(s) ran, 2 skipped
 #>   user_costs       skipped   (vTotalUserCosts not in solution) 
 #>   units            ok        rows=143 reported=81 
 #>       technology 80/130  supply 1/10
+#>   excluded_limits  skipped   (no limit was excluded from this run)
 ```
 
 [`verify_checks()`](https://energyRt.org/reference/verify_checks.md)
@@ -519,7 +519,7 @@ slack_compared <- compare_solve_settings(
 
 slack_compared$summary
 #>   setting solver   ok seconds objective error
-#> 1 default   glpk TRUE     0.8    5002.5  <NA>
+#> 1 default   glpk TRUE    0.78    5002.5  <NA>
 ```
 
 Further solvers are added to the `solvers` list, for example

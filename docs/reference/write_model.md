@@ -17,7 +17,8 @@ write_model(
   round = FALSE,
   round_tol = NULL,
   log = NULL,
-  ...
+  ...,
+  exclude = NULL
 )
 ```
 
@@ -66,6 +67,21 @@ write_model(
 - ...:
 
   additional solver parameters
+
+- exclude:
+
+  limits to leave out of the written model: `"cumulative"` (supply
+  reserves and the cumulative import and export limits), equation names
+  among `eqSupReserveUp`, `eqSupReserveLo`, `eqSupReserveFx`,
+  `eqImportRowResUp`, `eqExportRowResUp`, or the names of the scenario's
+  own constraints (see
+  [`newConstraint()`](https://energyRt.org/reference/newConstraint.md)).
+  Excluding one side of a reserve also excludes a fixed reserve. The
+  scenario and its limits are not changed: the rows are not written, the
+  run records what was excluded, and
+  [`verify_solution()`](https://energyRt.org/reference/verify_solution.md)
+  reports each excluded limit the solution exceeds (check
+  `excluded_limits`). A solver preset may carry `exclude` too.
 
 ## Value
 
@@ -121,14 +137,14 @@ mod  <- newModel("TOPIA", data = topia_elc$repo,
                  horizon = topia$modules$horizons$BY2025_50_by10,
                  discount = 0.05)
 mod <- setGeoscale(mod, topia_elc$geoscale)
-scen_BASE <- interpolate_model(mod, name = "BASE")
+scen_REF <- interpolate_model(mod, name = "REF")
 
 # write the backend's model and data files without solving, to read them
 # or to run the solver by hand
-scen_BASE <- write_model(scen_BASE, solver = solver_options$glpk,
+scen_REF <- write_model(scen_REF, solver = solver_options$glpk,
                          run = "glpk")
 
 # ... solve it elsewhere, then read it back and keep it
-scen_BASE <- read_solution(scen_BASE, run = "glpk", save = TRUE)
+scen_REF <- read_solution(scen_REF, run = "glpk", save = TRUE)
 } # }
 ```
