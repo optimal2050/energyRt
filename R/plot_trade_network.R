@@ -376,7 +376,8 @@ gg_trade_network <- function(object, map = NULL,
   if (nrow(undir)) p <- p + do.call(path_layer, c(list(undir, mapping), line_args))
   if (nrow(dirp)) p <- p + do.call(path_layer, c(list(dirp, mapping, arrow = arr), line_args))
   nw <- paths[paths$id %in% new_id, , drop = FALSE]
-  if (nrow(nw) && identical(value, "input")) {
+  has_new <- nrow(nw) > 0 && identical(value, "input")
+  if (has_new) {
     p <- p + path_layer(nw, ggplot2::aes(linetype = "new"),
                         colour = "grey10", linewidth = 0.35,
                         lineend = "butt")
@@ -401,9 +402,12 @@ gg_trade_network <- function(object, map = NULL,
   # that -- with the unit the trades declare, where they agree on one.
   wlab <- switch(value, flow = "flow", "capacity")
   if (!is.null(cap_unit)) wlab <- paste0(wlab, ", ", paste(cap_unit, collapse = " / "))
+  # the linetype scale only with its layer: alone it matches no level
+  if (has_new) {
+    p <- p + ggplot2::scale_linetype_manual(NULL,
+      values = c(new = "1636"), na.translate = FALSE)
+  }
   p <- p + ggplot2::scale_linewidth_continuous(wlab, range = c(0.4, 3.2), trans = "sqrt") +
-    ggplot2::scale_linetype_manual(NULL,
-      values = c(new = "1636"), na.translate = FALSE) +
     ggplot2::scale_size_area(if (node_size) paste("connected", wlab) else NULL,
                              max_size = 5) +
     ggplot2::labs(title = ttl, subtitle = sub, caption = cap) +
