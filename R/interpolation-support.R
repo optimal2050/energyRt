@@ -1032,6 +1032,11 @@ merge0 <- function(x, y,
   .step_clock$memo <- NULL
   .step_clock$pending <- NULL
   .step_clock$said_no_input <- NULL   # an advisory reported once per run
+  # a stage an earlier operation left open (it stopped before closing it) is
+  # dropped, or the next stage would close it with a tick of its own
+  .step_clock$msg <- NULL
+  .step_clock$open <- FALSE
+  .step_clock$shown <- NULL
   invisible()
 }
 

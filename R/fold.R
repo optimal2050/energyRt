@@ -177,9 +177,10 @@ is_sparse <- function(x) {
                  !all(c("comm", "timeslice") %in% names(cs))) {
         NULL
       } else {
+        # several stores of one commodity, each taking all of its timeslices
         dplyr::distinct(dplyr::inner_join(
           sc[, c("stg", "comm")], cs[, c("comm", "timeslice")],
-          by = "comm"
+          by = "comm", relationship = "many-to-many"
         )[, c("stg", "timeslice")])
       }
     },
@@ -835,7 +836,8 @@ unfold_trade_routes <- function(scen, verbose = isVerbose(2)) {
     # trades, so it takes every route; joined on the NA key it would vanish.
     trade_wild <- is.na(wild_rows$trade) | is_any(wild_rows$trade)
     expanded <- dplyr::inner_join(
-      wild_rows[!trade_wild, , drop = FALSE], routes, by = "trade"
+      wild_rows[!trade_wild, , drop = FALSE], routes, by = "trade",
+      relationship = "many-to-many"
     )
     if (any(trade_wild)) {
       allr <- wild_rows[trade_wild, setdiff(other_cols, "trade"), drop = FALSE]

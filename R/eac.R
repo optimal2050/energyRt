@@ -194,7 +194,9 @@
     if (!is.null(ends) && nrow(ends) > 0) {
       names(ends)[1] <- key
       df <- df[, setdiff(names(df), "region"), drop = FALSE]
-      df <- dplyr::inner_join(df, ends, by = key)
+      # every row of a process at each of its regions
+      df <- dplyr::inner_join(df, ends, by = key,
+                              relationship = "many-to-many")
     }
   }
   if (nrow(df) == 0) return(scen)

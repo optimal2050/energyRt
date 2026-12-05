@@ -291,17 +291,18 @@ map_mCommReg <- function(scen, fmp) {
   ### Secondary (processed) commodities' availability in regions (incl. trade) ####
   secondary_comm_region <- scen@modInp@sets$process_inputs |>
     named_list_to_df(col_names = c("process", "input")) |>
+    # a process has several inputs, regions and outputs: every combination
     left_join(
       named_list_to_df(scen@modInp@sets$process_region,
         col_names = c("process", "region")
       ),
-      by = "process"
+      by = "process", relationship = "many-to-many"
     ) |>
     left_join(
       named_list_to_df(scen@modInp@sets$process_outputs,
         col_names = c("process", "output")
       ),
-      by = "process"
+      by = "process", relationship = "many-to-many"
     ) |>
     select(output, region) |>
     filter(!is.na(output)) |>

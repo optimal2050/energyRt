@@ -1074,6 +1074,7 @@ continue. Upgrading from 0.50 is not a drop-in: see *Breaking changes*.
 * A `lag.year` term of a custom constraint reads the previous milestone and applies its `mult` once; a coefficient table by year no longer stops GLPK on a horizon with gaps, and one by timeslice works with `for.each`.
 * A tax or subsidy on an aggregate commodity is charged.
 * The closing line of a scenario derived with `base = ` and `ondisk = TRUE` says on disk.
+* Interpolation no longer warns of many-to-many joins where a process has several regions, routes or timeslices, and a stage an earlier call left open no longer prints its tick in the next one.
 * Printing a scenario derived with `interpolate_model(base = )` before it is solved no longer stops with "missing value where TRUE/FALSE needed".
 * Interpolating a projection reports its base year in one line: the scenario it is taken from and how many capacity vintages enter as stock, or that nothing was built. It printed two lines for the same fact and called a base year solved elsewhere "not optimised".
 * A cuOpt solve keeps its log as `solver.log` in the run folder; it went to a temporary file of the session.
