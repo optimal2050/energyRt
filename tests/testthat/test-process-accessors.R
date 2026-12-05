@@ -20,10 +20,10 @@ pa_list_fns <- list(
   get_process_class     = c("ECOA", "STG_ELC"),
   get_process_comm      = c("ECOA", "STG_ELC"),
   get_process_inputs    = c("ECOA", "EGAS"),
-  get_process_outputs   = c("ECOA", "SUP_COA"),
+  get_process_outputs   = c("ECOA", "SUP_GAS"),
   get_process_aux       = "ECOA",
   get_process_stored    = "STG_ELC",
-  get_process_timeframe = c("ECOA", "SUP_COA")
+  get_process_timeframe = c("ECOA", "SUP_GAS")
 )
 
 test_that("every list-returning process accessor honours `process`", {

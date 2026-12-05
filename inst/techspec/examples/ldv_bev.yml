@@ -1,0 +1,65 @@
+# techspec v1 — battery-electric light-duty vehicle, by build-year cohort
+# A vintaged process: each cohort has its own build window and lifetime, and a
+# per-vintage value applies to the cohorts it names. The investment cost is
+# given for two of the four cohorts only: the reader reports the other two as
+# missing and does not fill them in.
+techspec: 1
+class: technology
+name: TLDVBEV
+desc: Light-duty vehicle, battery-electric
+
+units:
+  capacity: million vehicles
+  activity: billion vkm
+  costs: MUSD
+
+inputs:
+  - comm: ELC
+    unit: PJ
+outputs:
+  - comm: LDV
+    unit: billion vkm
+
+# 0.65 PJ of electricity per billion vehicle-km
+efficiency:
+  - comm: ELC
+    cinp2use: 1
+  - comm: LDV
+    use2cact: 1.54
+    cact2cout: 1
+
+cap2act: 12            # million vehicles -> billion vkm a year
+
+availability:
+  - af.up: 1
+
+# Build-year cohorts. A cohort without `end` stays open to the end of the
+# horizon.
+vintages:
+  - vintage: 2020
+    start: 2020
+    end: 2029
+    olife: 15
+  - vintage: 2030
+    start: 2030
+    end: 2034
+    olife: 15
+  - vintage: 2035
+    start: 2035
+    end: 2039
+    olife: 15
+  - vintage: 2040
+    start: 2040
+    olife: 15
+
+invcost:
+  - vintage: 2020
+    invcost: 42000     # MUSD per million vehicles
+  - vintage: 2030
+    invcost: 30000
+
+fixom:
+  - fixom: 600
+
+notes: >
+  Teaching example. Numbers are illustrative, not calibrated.

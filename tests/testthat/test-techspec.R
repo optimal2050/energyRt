@@ -1,12 +1,8 @@
 # techspec: YAML process specifications + designer plumbing ------------------
 #
-# MISSING EXAMPLE: `ldv_bev.yml` is read below but has never been added to
-# `inst/techspec/examples/` (which holds battery / coal_power /
-# interconnector). The blocks that need it therefore FAIL rather than skip --
-# "partial vintage coverage is reported, never auto-filled", "unknown
-# sections/columns and undeclared vintages are errors", the two that follow
-# them, and the round-trip loop. The example is owed; the failures are the
-# record of that, not a regression.
+# The examples live in `inst/techspec/examples/`: `coal_power.yml` is a
+# complete non-vintaged process, `ldv_bev.yml` a vintaged one whose investment
+# cost covers two of its four cohorts.
 
 .ex <- function(f) {
   p <- system.file("techspec", "examples", f, package = "energyRt")

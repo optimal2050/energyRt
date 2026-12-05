@@ -1598,8 +1598,9 @@ map_mStorageShortCost <- function(scen, fmp) {
 
   add <- list()
   for (r in unique(cells$region)) {
-    # a coarse cell that declares its own `sdr` already has its factor
-    if (any(as.character(df$region) == r)) next
+    # a coarse cell that declares its own `sdr` already has its factor; a row
+    # for no region in particular is every region's
+    if (any(is.na(df$region) | as.character(df$region) == r)) next
     kids <- fam$regionp[as.character(fam$region) == r]
     if (!length(kids)) next
     yrs <- unique(cells$year[cells$region == r])

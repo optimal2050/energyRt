@@ -291,7 +291,7 @@ dc_clustered <- function(shares = c(0.6, 0.4), region = c("R01", "R03")) {
     "DEM_ELC", commodity = "ELC",
     cluster = data.frame(cluster = c("R01", "R03"), region = region,
                          dem.share.fx = shares, order = 1:2),
-    demand = data.frame(region = "NW", timeslice = c("WIN", "SUM"),
+    demand = data.frame(region = "TOPIA", timeslice = c("WIN", "SUM"),
                         demand = c(100, 50)))
 }
 
@@ -322,7 +322,7 @@ test_that("a coarse total is scaled and relocated by its clusters", {
   skip_if_no_geo()
   s <- suppressMessages(interpolate_model(dc_model(dc_clustered()),
                                           name = "DCT", overwrite = TRUE))
-  expect_setequal(s@modInp@sets$dem, c("DEM_ELC_CLW1", "DEM_ELC_CLW2"))
+  expect_setequal(s@modInp@sets$dem, c("DEM_ELC_CLR01", "DEM_ELC_CLR03"))
 
   pd <- as.data.frame(get_data_slot(s@modInp@parameters[["pDemand"]]))
   # scaled by the share AND moved to the cluster's own region -- the ordinary
@@ -331,7 +331,7 @@ test_that("a coarse total is scaled and relocated by its clusters", {
   expect_equal(pd$value[pd$region == "R03" & pd$timeslice == "WIN"], 40)
   expect_equal(pd$value[pd$region == "R01" & pd$timeslice == "SUM"], 30)
   expect_equal(pd$value[pd$region == "R03" & pd$timeslice == "SUM"], 20)
-  expect_false("NW" %in% pd$region)
+  expect_false("TOPIA" %in% pd$region)
   # the promise: the coarse total survives
   expect_equal(sum(pd$value), 150)
 })

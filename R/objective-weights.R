@@ -214,7 +214,9 @@
   add <- list()
   bad <- character()
   for (r in unique(cells$region)) {
-    if (any(as.character(df$region) == r)) next   # declares its own weight
+    # declares its own weight; a row for no region in particular is every
+    # region's
+    if (any(is.na(df$region) | as.character(df$region) == r)) next
     kids <- fam$regionp[as.character(fam$region) == r]
     if (!length(kids)) next
     for (y in unique(cells$year[cells$region == r])) {

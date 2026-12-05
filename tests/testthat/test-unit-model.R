@@ -56,10 +56,11 @@ test_that("unit add-on modules replace, not duplicate, the base objects", {
 })
 
 # @covers mTechNew vTechNewCap depth=I backends=glpk forks=cluster,vintage
-test_that("TOPIA add-on modules land as clusters/vintages (R3)", {
+test_that("TOPIA add-on modules land as clusters/vintages (R7)", {
   skip_if_no_fixtures()
-  k3 <- ut_golden_kits()$R3
-  mod <- newModel("R3mods", data = k3$repo,
+  # R7 is the smallest layout with nuclear, which the vintage module needs
+  k3 <- ut_golden_kits()$R7
+  mod <- newModel("R7mods", data = k3$repo,
                   calendar = topia$modules$calendars$d365_h24_1dps,
                   region = k3$regions,
                   horizon = topia$modules$horizons$BY2025_50_by10,
@@ -69,7 +70,7 @@ test_that("TOPIA add-on modules land as clusters/vintages (R3)", {
   mod <- add(mod, k3$EWIN_SITES, overwrite = TRUE)
   mod <- add(mod, k3$ENUC_VINT, overwrite = TRUE)
   scen <- suppressMessages(suppressWarnings(interpolate_model(
-    mod, "R3mods_I", ondisk = FALSE, overwrite = TRUE)))
+    mod, "R7mods_I", ondisk = FALSE, overwrite = TRUE)))
   s <- scen@modInp@sets
   expect_identical(sort(grep("SUP_GAS", as.character(s$sup), value = TRUE)),
                    paste0("SUP_GAS_CLS", 1:3))
