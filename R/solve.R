@@ -463,6 +463,8 @@ get_tmp_dir <- function(scen = NULL, arg = NULL) {
              paste(arg$exclude, collapse = ", "), ".")
       }
     }
+    # duals of an earlier solve in this run folder are not this solve's
+    unlink(fp(arg$solver.dir, "output", "duals"), recursive = TRUE)
     .step(arg$verbose, paste0("writing ", scen@settings@solver$lang %||% "",
                               " files"), oneline = FALSE)
     if (any(grep("^gams$", scen@settings@solver$lang, ignore.case = TRUE))) {
@@ -1201,7 +1203,7 @@ get_tmp_dir <- function(scen = NULL, arg = NULL) {
 #'   bound on a variable gets its dual from that variable's reduced cost
 #'   (marked `decoded`); a row it removes returns none. The solve reports
 #'   which constraints came back without one, and a preset with
-#'   `presolve = FALSE` writes every row. Other routes do not return duals yet. A solver preset
+#'   `presolve = FALSE` writes every row. The GLPK route returns the duals of every row; the JuMP, Pyomo and GAMS routes return none yet. A solver preset
 #'   may carry `duals` too.
 #' @param round clean the values on the way out: `FALSE` (default) writes them
 #'   as they are, `TRUE` snaps every value whose magnitude is below

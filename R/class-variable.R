@@ -415,16 +415,30 @@ get_variable <- function(object, name, data = TRUE) {
 .read_duals_output <- function(solver.dir) {
   dd <- fp(solver.dir, "output", "duals")
   lf <- fp(dd, "dual_list.csv")
-  if (!file.exists(lf)) return(NULL)
-  lst <- as.data.frame(data.table::fread(lf, stringsAsFactors = FALSE))
-  out <- list(list = lst, variables = list(), constraints = list())
+  if (!dir.exists(dd)) return(NULL)
+  out <- list(list = NULL, variables = list(), constraints = list())
+  seen <- list()
   for (k in .DUAL_KINDS) {
     for (f in list.files(fp(dd, k), full.names = TRUE)) {
       nm <- tools::file_path_sans_ext(basename(f))
       d <- .read_exchange_table(f)
-      if (!"dual" %in% names(d) || !nrow(d)) next
+      if (!"dual" %in% names(d)) next
+      seen[[length(seen) + 1L]] <- data.frame(
+        kind = sub("s$", "", k), name = nm, rows = nrow(d), written = nrow(d),
+        missing = 0L, decoded = 0L)
+      if (!nrow(d)) next
+      if (k == "constraints" && !"decoded" %in% names(d)) d$decoded <- FALSE
       out[[k]][[nm]] <- .dual_entry(nm, d)
     }
+  }
+  # a writer that knows how many rows a symbol has, and how many came back
+  # without a dual, says so; otherwise the list is what the files hold
+  out$list <- if (file.exists(lf)) {
+    as.data.frame(data.table::fread(lf, stringsAsFactors = FALSE))
+  } else if (length(seen)) {
+    do.call(rbind, seen)
+  } else {
+    return(NULL)
   }
   out
 }
@@ -587,6 +601,10 @@ get_variable <- function(object, name, data = TRUE) {
     return(switch(as.character(as.integer(sv$gpu_method %||% 1L)),
                   "1" = "first-order", "2" = "vertex", "3" = "interior",
                   "unknown"))
+  }
+  if (grepl("^glpk$", sv$lang %||% "", ignore.case = TRUE)) return("vertex")
+  if (!grepl("^(mm|multimod)$", sv$lang %||% "mm", ignore.case = TRUE)) {
+    return("unknown")
   }
   if (identical(sv$mm_solver %||% "highs", "highs") ||
       identical(sv$mm_solver, "julia_highs")) {

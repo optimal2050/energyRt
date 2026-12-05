@@ -206,6 +206,15 @@ get_glpk_path <- function() {
   cat(run_code[grep("^minimize", run_code):(grep("^end[;]", run_code) - 1)],
     sep = "\n", file = fn
   )
+  if (!is.null(arg$duals)) {
+    for (k in .DUAL_KINDS) {
+      dir.create(fp(arg$solver.dir, "output", "duals", k), recursive = TRUE,
+                 showWarnings = FALSE)
+    }
+    cat(.glpk_dual_output(
+      c(run_code, if (length(scen@modInp@user_constraints) > 0) add_eq),
+      scen, arg$duals), sep = "\n", file = fn)
+  }
   cat(run_code[grep("^end[;]", run_code):length(run_code)], sep = "\n",
       file = fn)
   close(fn)
@@ -539,4 +548,64 @@ get_glpk_path <- function() {
 }
 
 
-
+# The statements that write the duals after `solve;`, in the layout
+# `read_solution()` reads: `output/duals/constraints/<eq>.csv` with the
+# constraint's index columns, `value` (the row's activity), `dual` and
+# `decoded`, and `output/duals/variables/<v>.csv` with the index columns and
+# `dual` (the reduced cost). Rows with a zero dual are not written.
+#
+# A constraint is declared `s.t. <name>{(<indices>) in <map>}: ...`, so its
+# statement loops over that map; its columns are named after the map's. A
+# variable's statement is its level block of the template, read with `.dual`.
+#' @noRd
+.glpk_dual_output <- function(code, scen, duals) {
+  out <- character()
+  rx <- "^s[.]t[.]\\s+([A-Za-z0-9_]+)\\s*(\\{\\(?([^(){}]*?)\\)? in ([A-Za-z0-9_]+)\\})?\\s*:"
+  for (l in grep("^s[.]t[.]\\s", code, value = TRUE)) {
+    m <- regmatches(l, regexec(rx, l))[[1]]
+    if (!length(m)) next
+    nm <- m[2]
+    if (is.character(duals) && !nm %in% duals) next
+    f <- paste0("output/duals/constraints/", nm, ".csv")
+    if (!nzchar(m[3])) {
+      out <- c(out, sprintf(
+        'printf "value,dual,decoded\\n%%.10g,%%.10g,FALSE\\n", %s.val, %s.dual > "%s";',
+        nm, nm, f))
+      next
+    }
+    idx <- trimws(strsplit(m[4], ",")[[1]])
+    p <- scen@modInp@parameters[[m[5]]]
+    cols <- if (is.null(p)) NULL else {
+      tryCatch(setdiff(names(get_lazy_data(p, slot = "data")), "value"),
+               error = function(e) NULL)
+    }
+    if (length(cols) != length(idx)) cols <- paste0("i", seq_along(idx))
+    cols <- .dedup2(sub("[.][0-9]+$", "", cols))
+    tup <- if (length(idx) == 1L) idx else paste0("(", paste(idx, collapse = ", "), ")")
+    ref <- paste0(nm, "[", paste(idx, collapse = ","), "]")
+    out <- c(out,
+      sprintf('printf "%s,value,dual,decoded\\n" > "%s";',
+              paste(cols, collapse = ","), f),
+      sprintf("for{%s in %s : %s.dual <> 0} {", tup, m[5], ref),
+      sprintf('  printf "%s,%%.10g,%%.10g,FALSE\\n", %s,%s.val,%s.dual >> "%s";',
+              paste(rep("%s", length(idx)), collapse = ","),
+              paste(idx, collapse = ","), ref, ref, f),
+      "}")
+  }
+  # variables: the template's own level blocks, three lines each
+  hdr <- grep('^printf "[A-Za-z0-9_,]*value\\\\n" > "output/v[A-Za-z0-9_]+[.]csv";$', code)
+  for (k in hdr) {
+    if (k + 2L > length(code) || !grepl("^for\\{", code[k + 1L])) next
+    v <- sub('.*"output/(v[A-Za-z0-9_]+)[.]csv";$', "\\1", code[k])
+    vref <- paste0(v, "(\\[[^]]*\\])")
+    f <- paste0("output/duals/variables/", v, ".csv")
+    old <- paste0("output/", v, ".csv")
+    out <- c(out,
+      sub(old, f, sub('value\\\\n"', 'dual\\\\n"', code[k]), fixed = TRUE),
+      sub(paste0(vref, " <> 0"), paste0(v, "\\1.dual <> 0"), code[k + 1L]),
+      sub(old, f, sub(paste0(",", vref, " >>"), paste0(",", v, "\\1.dual >>"),
+                      code[k + 2L]), fixed = TRUE),
+      "}")
+  }
+  out
+}

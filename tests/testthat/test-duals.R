@@ -220,3 +220,26 @@ test_that("dual_price() divides out the period length and turns the sign", {
   expect_identical(energyRt:::.duals_basis(solver_options$mm_cuopt_wsl), "first-order")
   expect_identical(energyRt:::.duals_basis(solver_options$mm_cuopt_wsl_crossover), "vertex")
 })
+
+# @covers depth=S backends=glpk
+test_that("the GLPK route returns the same duals", {
+  skip_if_no_solver()
+  scen <- du_interp("du_glpk")
+  r <- du_solve(scen, duals = TRUE, solver = solver_options$glpk)
+  expect_equal(.fork_objective(r), 300, tolerance = 1e-6)
+  expect_equal(du_rows(getData(r, "eqBal", merge = TRUE))$dual, c(-5, -5),
+               tolerance = 1e-6)
+  cap <- du_rows(getData(r, "eqCnsCAPCHEAP", merge = TRUE))
+  expect_identical(names(cap), c("year", "value", "dual", "decoded"))
+  expect_equal(cap$dual, c(-4, -4), tolerance = 1e-6)
+  expect_equal(cap$value, c(30, 20), tolerance = 1e-6)
+  expect_false(any(cap$decoded))
+  expect_equal(du_rows(dual_price(r))$price, c(5, 5), tolerance = 1e-6)
+  # only the constraints asked for
+  one <- du_solve(scen, duals = "CAPCHEAP", solver = solver_options$glpk)
+  expect_identical(names(energyRt:::.mo_duals(one@modOut)$constraints),
+                   "eqCnsCAPCHEAP")
+  # none asked, none written
+  none <- du_solve(scen, solver = solver_options$glpk)
+  expect_false(energyRt:::.has_duals(none))
+})
