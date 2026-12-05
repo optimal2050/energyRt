@@ -270,6 +270,13 @@ get_julia_path <- function() {
   # the parameters are counted while they are written, so the bar's total
   # is what this scenario actually loads
   run_code <- sub("_EN_N_PAR_", .n_par, run_code, fixed = TRUE)
+  # constraints whose dual is asked for get their names as containers
+  .dual_named <- list()
+  if (!is.null(arg$duals)) {
+    .nm <- .jump_name_constraints(run_code, arg$duals)
+    run_code <- .nm$code
+    .dual_named <- .nm$named
+  }
   # Mod begin
   zz_mod <- file(fp(arg$solver.dir, "energyRt.jl"), "w")
   nobj <- grep("^[@]objective", run_code)[1] - 1
@@ -278,12 +285,14 @@ get_julia_path <- function() {
   if (length(scen@modInp@user_constraints) > 0) {
     for (i in seq_along(scen@modInp@user_constraints)) {
       eqt <- scen@modInp@user_constraints[[i]]
-      cat(paste0('en_begin("', eqt$equationDeclaration2Model, '")\n'),
-          file = zz_data_constr)
-      cat(.equation.from.gams.to.julia(eqt$equation),
-        sep = "\n",
-        file = zz_data_constr
-      )
+      .cl <- c(paste0('en_begin("', eqt$equationDeclaration2Model, '")'),
+               .equation.from.gams.to.julia(eqt$equation))
+      if (!is.null(arg$duals)) {
+        .nm <- .jump_name_constraints(.cl, arg$duals)
+        .cl <- .nm$code
+        .dual_named <- c(.dual_named, .nm$named)
+      }
+      cat(.cl, sep = "\n", file = zz_data_constr)
     }
   }
   close(zz_data_constr)
@@ -314,6 +323,14 @@ get_julia_path <- function() {
     )
   }
   cat(run_codeout, sep = "\n", file = zz_modout)
+  if (!is.null(arg$duals)) {
+    for (k in .DUAL_KINDS) {
+      dir.create(fp(arg$solver.dir, "output", "duals", k), recursive = TRUE,
+                 showWarnings = FALSE)
+    }
+    cat(.jump_dual_output(.dual_named, run_codeout, scen), sep = "\n",
+        file = zz_modout)
+  }
   close(zz_modout)
   .write_inc_files(arg, scen, ".jl")
   if (is.null(scen@settings@solver$cmdline) || scen@settings@solver$cmdline == "") {
@@ -664,4 +681,105 @@ names(.alias_set) <- .set_al
     "end",
     ""
   )
+}
+
+
+# Duals on the JuMP route ----------------------------------------------------
+#
+# The template declares its constraints anonymously,
+# `@constraint(model, [(t, r, y) in mTechCapUp], ...)`, after a line
+# `en_begin("eqTechCapUp(...)")`. A constraint whose dual is wanted is given
+# its name as the container's, `@constraint(model, eqTechCapUp[(t, r, y) in
+# mTechCapUp], ...)`, which changes nothing in the problem. A scalar
+# constraint has no container and is left alone.
+#
+# Returns the code and, by constraint, its index expression as written.
+#' @noRd
+.jump_name_constraints <- function(code, duals) {
+  txt <- paste(code, collapse = "\n")
+  at <- gregexpr('en_begin\\("eq[A-Za-z0-9_]+[("]', txt)[[1]]
+  named <- list()
+  if (at[1] < 0) return(list(code = code, named = named))
+  len <- attr(at, "match.length")
+  # from the last to the first, so an insertion does not move what is ahead
+  for (k in rev(seq_along(at))) {
+    nm <- sub('^en_begin\\("', "", sub('[("]$', "", substr(txt, at[k], at[k] + len[k] - 1L)))
+    if (is.character(duals) && !nm %in% duals) next
+    stop_at <- if (k < length(at)) at[k + 1L] - 1L else nchar(txt)
+    seg <- substr(txt, at[k], stop_at)
+    m <- regexpr("@constraint\\(\\s*model,\\s*\\[", seg)
+    if (m < 0) next
+    open_br <- at[k] + m + attr(m, "match.length") - 2L
+    depth <- 0L
+    close_br <- NA_integer_
+    ch <- strsplit(substr(txt, open_br, min(open_br + 2000L, stop_at)), "")[[1]]
+    for (j in seq_along(ch)) {
+      if (ch[j] == "[") depth <- depth + 1L
+      if (ch[j] == "]") {
+        depth <- depth - 1L
+        if (depth == 0L) { close_br <- open_br + j - 1L; break }
+      }
+    }
+    if (is.na(close_br)) next
+    named[[nm]] <- gsub("\\s+", " ", trimws(substr(txt, open_br + 1L, close_br - 1L)))
+    txt <- paste0(substr(txt, 1L, open_br - 1L), nm, substr(txt, open_br, nchar(txt)))
+  }
+  list(code = strsplit(txt, "\n", fixed = TRUE)[[1]], named = rev(named))
+}
+
+# The Julia statements that write the duals after the solve, in the layout
+# `read_solution()` reads (see `.glpk_dual_output()`): one loop per named
+# constraint over its own index expression, and each variable's level block of
+# the output template read with `JuMP.reduced_cost()`.
+#' @noRd
+.jump_dual_output <- function(named, out_code, scen) {
+  out <- c("", "if JuMP.has_duals(model)")
+  for (nm in names(named)) {
+    ix <- named[[nm]]
+    cond <- if (grepl(";", ix, fixed = TRUE)) trimws(sub("^[^;]*;", "", ix)) else ""
+    head <- trimws(sub(";.*$", "", ix))
+    tup <- trimws(sub("\\s+in\\s+.*$", "", head))
+    set <- trimws(sub("^.*?\\s+in\\s+", "", head))
+    vars <- trimws(strsplit(gsub("[()]", "", tup), ",")[[1]])
+    p <- scen@modInp@parameters[[set]]
+    cols <- if (is.null(p)) NULL else {
+      tryCatch(setdiff(names(get_lazy_data(p, slot = "data")), "value"),
+               error = function(e) NULL)
+    }
+    if (length(cols) != length(vars)) cols <- paste0("i", seq_along(vars))
+    cols <- .dedup2(sub("[.][0-9]+$", "", cols))
+    fh <- paste0("fd", nm)
+    out <- c(out,
+      sprintf('    %s = open("output/duals/constraints/%s.csv", "w");', fh, nm),
+      sprintf('    println(%s, "%s,value,dual,decoded");', fh, paste(cols, collapse = ",")),
+      sprintf("    for %s in %s", tup, set),
+      if (nzchar(cond)) sprintf("        (%s) || continue", cond),
+      sprintf("        _d = JuMP.dual(%s[%s])", nm, tup),
+      "        if _d != 0",
+      sprintf('            println(%s, %s, ",", JuMP.value(%s[%s]), ",", _d, ",FALSE")',
+              fh, paste(vars, collapse = ', ",", '), nm, tup),
+      "        end",
+      "    end;",
+      sprintf("    close(%s);", fh))
+  }
+  # variables: the template's blocks, from `fvX = open(...)` to `close(fvX);`
+  op <- grep('^fv[A-Za-z0-9_]+ = open(_var)?\\("output/v[A-Za-z0-9_]+[.]csv"', out_code)
+  for (k in op) {
+    v <- sub('^fv([A-Za-z0-9_]+) = .*$', "v\\1", out_code[k])
+    cl <- which(out_code == paste0("close(f", v, ");"))
+    cl <- cl[cl > k][1]
+    if (is.na(cl)) next
+    blk <- out_code[k:cl]
+    if (!any(grepl("^for ", blk))) next
+    blk <- sub("open_var\\(\"output/(v[A-Za-z0-9_]+)[.]csv\"\\)",
+               "open(\"output/\\1.csv\", \"w\")", blk)
+    blk <- sub(paste0("output/", v, ".csv"), paste0("output/duals/variables/", v, ".csv"),
+               blk, fixed = TRUE)
+    blk <- sub(',value");$', ',dual");', blk)
+    blk <- gsub(paste0("JuMP.value(", v, "["), paste0("JuMP.reduced_cost(", v, "["),
+                blk, fixed = TRUE)
+    blk <- gsub(paste0("f", v), paste0("fr", v), blk, fixed = TRUE)
+    out <- c(out, paste0("    ", blk[nzchar(blk)]))
+  }
+  c(out, "end", "")
 }

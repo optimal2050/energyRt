@@ -640,8 +640,23 @@ read_solution <- function(object, run = NULL, dir = NULL, wait = FALSE,
            "'): the MathProg/GLPK backend writes CSV only.", call. = FALSE)
     }
   }
-  # duals, when the solve wrote them
+  # duals, when the solve wrote them; a GAMS run unloads them with everything
+  # else into its GDX
   .du <- .read_duals_output(arg$solver.dir)
+  if (is.null(.du) &&
+      grepl("^gdx$", scen@settings@solver$import_format, ignore.case = TRUE)) {
+    .asked <- .duals_asked(scen, arg$solver.dir)
+    if (!is.null(.asked)) {
+      .du <- tryCatch(
+        .read_duals_gdx(fp(arg$solver.dir, "output", "output.gdx"),
+                        want = .asked, variables = c(vrb_list, vrb_list2)),
+        error = function(e) {
+          warning("The duals could not be read from output.gdx: ",
+                  conditionMessage(e), call. = FALSE)
+          NULL
+        })
+    }
+  }
   if (!is.null(.du)) {
     .mo@duals <- list(variables = .du$variables, constraints = .du$constraints)
     .mo@misc$dual_list <- .du$list

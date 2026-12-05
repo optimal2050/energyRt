@@ -243,3 +243,64 @@ test_that("the GLPK route returns the same duals", {
   none <- du_solve(scen, solver = solver_options$glpk)
   expect_false(energyRt:::.has_duals(none))
 })
+
+# @covers depth=S backends=julia_highs,pyomo_glpk
+test_that("the JuMP and Pyomo routes return the same duals", {
+  routes <- list(julia_highs = skip_if_no_julia_highs, pyomo_glpk = skip_if_no_pyomo)
+  ran <- 0L
+  for (pv in names(routes)) {
+    ok <- tryCatch({ routes[[pv]](); TRUE }, skip = function(e) FALSE)
+    if (!ok) next
+    r <- du_solve(du_interp(paste0("du_", pv)), duals = TRUE,
+                  solver = solver_options[[pv]])
+    expect_equal(.fork_objective(r), 300, tolerance = 1e-6, info = pv)
+    expect_equal(du_rows(getData(r, "eqBal", merge = TRUE))$dual, c(-5, -5),
+                 tolerance = 1e-6, info = pv)
+    cap <- du_rows(getData(r, "eqCnsCAPCHEAP", merge = TRUE))
+    expect_identical(names(cap), c("year", "value", "dual", "decoded"), info = pv)
+    expect_equal(cap$dual, c(-4, -4), tolerance = 1e-6, info = pv)
+    expect_equal(cap$value, c(30, 20), tolerance = 1e-6, info = pv)
+    expect_equal(du_rows(dual_price(r))$price, c(5, 5), tolerance = 1e-6, info = pv)
+    ran <- ran + 1L
+  }
+  if (!ran) testthat::skip("neither Julia nor Pyomo is available")
+})
+
+
+test_that("duals are read from a GDX: equations and variables with marginals", {
+  skip_if_not_installed("gamstransfer")
+  gt <- function(fn) getExportedValue("gamstransfer", fn)
+  m <- gt("Container")$new()
+  yr <- m$addSet("year", records = c("2025", "2030"))
+  rg <- m$addSet("region", records = "R1")
+  m$addEquation("eqCost", "eq", domain = list(rg, yr),
+    records = data.frame(region = "R1", year = c("2025", "2030"),
+                         level = c(0, 0), marginal = c(1, 0)))
+  m$addEquation("eqOther", "leq", domain = yr,
+    records = data.frame(year = c("2025", "2030"), level = c(30, 20),
+                         marginal = c(-4, -4)))
+  m$addVariable("vTotalCost", "free", domain = list(rg, yr),
+    records = data.frame(region = "R1", year = c("2025", "2030"),
+                         level = c(130, 0), marginal = c(0, 2.5)))
+  f <- tempfile(fileext = ".gdx")
+  ok <- tryCatch({ m$write(f); TRUE }, error = function(e) FALSE)
+  skip_if(!ok, "gamstransfer cannot write a GDX here")
+
+  du <- energyRt:::.read_duals_gdx(f, want = TRUE, variables = "vTotalCost")
+  expect_setequal(names(du$constraints), c("eqCost", "eqOther"))
+  ec <- as.data.frame(get_data_slot(du$constraints$eqCost))
+  expect_identical(names(ec), c("region", "year", "value", "dual", "decoded"))
+  expect_equal(nrow(ec), 1L)             # the zero marginal is not kept
+  expect_equal(ec$dual, 1)
+  eo <- as.data.frame(get_data_slot(du$constraints$eqOther))
+  expect_equal(eo$dual, c(-4, -4))
+  expect_equal(eo$value, c(30, 20))
+  rc <- as.data.frame(get_data_slot(du$variables$vTotalCost))
+  expect_identical(names(rc), c("region", "year", "dual"))
+  expect_equal(rc$dual, 2.5)
+  expect_equal(du$list$written[du$list$name == "eqCost"], 1)
+  # by name
+  one <- energyRt:::.read_duals_gdx(f, want = "eqOther", variables = character())
+  expect_identical(names(one$constraints), "eqOther")
+  expect_length(one$variables, 0)
+})

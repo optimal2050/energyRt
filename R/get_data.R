@@ -234,7 +234,7 @@ findData <- function(object,
 #'   each named variable with its reduced cost in a `dual` column beside
 #'   `value`, including the rows where the level is zero. A constraint's
 #'   duals are read by its name, `getData(scen, "eqBal")`: its index
-#'   columns, `value` (the row's activity), `dual` and `decoded` (`TRUE`
+#'   columns, `value` (the row's activity, in the form the route writes the row), `dual` and `decoded` (`TRUE`
 #'   where the dual was filled in from a variable's reduced cost, the row
 #'   having been written as a bound on that variable). The values are the
 #'   solver's own and carry the period length and the discount factor of

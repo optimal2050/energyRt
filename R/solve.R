@@ -1203,7 +1203,7 @@ get_tmp_dir <- function(scen = NULL, arg = NULL) {
 #'   bound on a variable gets its dual from that variable's reduced cost
 #'   (marked `decoded`); a row it removes returns none. The solve reports
 #'   which constraints came back without one, and a preset with
-#'   `presolve = FALSE` writes every row. The GLPK route returns the duals of every row; the JuMP, Pyomo and GAMS routes return none yet. A solver preset
+#'   `presolve = FALSE` writes every row. The GLPK, JuMP and Pyomo routes return the duals of every row; a GAMS run returns them with GDX output (`gams_gdx_*` presets). A solver preset
 #'   may carry `duals` too.
 #' @param round clean the values on the way out: `FALSE` (default) writes them
 #'   as they are, `TRUE` snaps every value whose magnitude is below

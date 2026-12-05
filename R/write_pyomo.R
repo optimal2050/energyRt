@@ -296,6 +296,10 @@ get_python_path <- function() {
     cat("f.close()\n", file = zz_mod)
   }
   close(zz_mod)
+  # the suffixes that bring the duals back, declared before the solve
+  if (!is.null(arg$duals) && !AbstractModel) {
+    cat(.pyomo_dual_suffixes(), sep = "\n", file = zz_constr)
+  }
   close(zz_constr)
   close(zz_costs)
   zz_modout <- file(fp(arg$solver.dir, "/output.py"), "w")
@@ -320,6 +324,19 @@ get_python_path <- function() {
     )
   }
   cat(run_codeout, sep = "\n", file = zz_modout)
+  if (!is.null(arg$duals)) {
+    if (AbstractModel) {
+      warning("`duals` is not available with a Pyomo abstract model; none ",
+              "are written.", call. = FALSE)
+    } else {
+      for (k in .DUAL_KINDS) {
+        dir.create(fp(arg$solver.dir, "output", "duals", k), recursive = TRUE,
+                   showWarnings = FALSE)
+      }
+      cat(.pyomo_dual_output(run_code, scen, arg$duals), sep = "\n",
+          file = zz_modout)
+    }
+  }
   close(zz_modout)
   .write_inc_files(arg, scen, ".py")
   if (is.null(scen@settings@solver$cmdline) || scen@settings@solver$cmdline == "") {
@@ -1076,4 +1093,88 @@ get_python_path <- function() {
     "    return _VarFile(csvpath)",
     ""
   )
+}
+
+
+# Duals on the Pyomo route ---------------------------------------------------
+#
+# Pyomo returns duals and reduced costs through two suffixes declared on the
+# model before the solve (`.pyomo_dual_suffixes()`); the constraints are
+# components of the model under their own names, so the statements written
+# after the solve (`.pyomo_dual_output()`) walk them. The layout is the one
+# `read_solution()` reads (see `.glpk_dual_output()`).
+#' @noRd
+.pyomo_dual_suffixes <- function() {
+  c("model.dual = Suffix(direction=Suffix.IMPORT)",
+    "model.rc = Suffix(direction=Suffix.IMPORT)")
+}
+
+# The column names of a map's table, for the header of a dual file.
+#' @noRd
+.dual_map_cols <- function(scen, map) {
+  p <- scen@modInp@parameters[[map]]
+  if (is.null(p)) return(NULL)
+  cols <- tryCatch(setdiff(names(get_lazy_data(p, slot = "data")), "value"),
+                   error = function(e) NULL)
+  if (!length(cols)) return(NULL)
+  .dedup2(sub("[.][0-9]+$", "", cols))
+}
+
+#' @noRd
+.pyomo_dual_output <- function(code, scen, duals) {
+  txt <- paste(code, collapse = "\n")
+  m <- regmatches(txt, gregexpr(
+    "model[.](eq[A-Za-z0-9_]+) = Constraint\\(\\s*([A-Za-z0-9_]+)\\s*,", txt))[[1]]
+  cn <- sub("^model[.](eq[A-Za-z0-9_]+) = .*$", "\\1", m)
+  st <- sub("^.*Constraint\\(\\s*([A-Za-z0-9_]+)\\s*,$", "\\1", m)
+  cols <- lapply(st, function(s) .dual_map_cols(scen, s))
+  names(cols) <- cn
+  for (nm in names(scen@modInp@user_constraints)) {
+    cols[[paste0("eqCns", nm)]] <- .dual_map_cols(scen, paste0("mCnsForEach", nm))
+  }
+  cols <- cols[!vapply(cols, is.null, logical(1))]
+  vcols <- lapply(.variables, function(s) s$colNames)
+  vcols <- vcols[vapply(vcols, length, integer(1)) > 0L]
+  dict <- function(x) {
+    paste0("{", paste0('"', names(x), '": "',
+                       vapply(x, paste, character(1), collapse = ","), '"',
+                       collapse = ", "), "}")
+  }
+  c("",
+    paste0("_en_ccols = ", dict(cols)),
+    paste0("_en_vcols = ", dict(vcols)),
+    paste0("_en_want = ", if (is.character(duals)) {
+      paste0("{", paste0('"', duals, '"', collapse = ", "), "}")
+    } else "None"),
+    "def _en_dual_table(comp, suffix, path, cols, with_value):",
+    "    rows = []",
+    "    for _i in comp:",
+    "        _d = suffix.get(comp[_i], 0) or 0",
+    "        if _d == 0:",
+    "            continue",
+    "        _k = _i if isinstance(_i, tuple) else (_i,)",
+    "        _r = [str(_x) for _x in _k]",
+    "        if with_value:",
+    "            _r.append(repr(float(pyo.value(comp[_i].body))))",
+    "        _r.append(repr(float(_d)))",
+    "        if with_value:",
+    "            _r.append('FALSE')",
+    "        rows.append(','.join(_r))",
+    "    if not rows:",
+    "        return",
+    "    _n = len(rows[0].split(',')) - (3 if with_value else 1)",
+    "    _h = cols if cols and len(cols.split(',')) == _n else ','.join('i%d' % (_j + 1) for _j in range(_n))",
+    "    with open(path, 'w') as _f:",
+    "        _f.write(_h + (',value,dual,decoded' if with_value else ',dual') + '\\n')",
+    "        _f.write('\\n'.join(rows) + '\\n')",
+    "if hasattr(model, 'dual') and len(model.dual) > 0:",
+    "    for _c in model.component_objects(Constraint, active=True):",
+    "        if not _c.is_indexed() or (_en_want is not None and _c.name not in _en_want):",
+    "            continue",
+    "        _en_dual_table(_c, model.dual, 'output/duals/constraints/' + _c.name + '.csv', _en_ccols.get(_c.name), True)",
+    "    for _v in model.component_objects(Var, active=True):",
+    "        if not _v.is_indexed():",
+    "            continue",
+    "        _en_dual_table(_v, model.rc, 'output/duals/variables/' + _v.name + '.csv', _en_vcols.get(_v.name), False)",
+    "")
 }

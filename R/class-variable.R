@@ -729,3 +729,73 @@ dual_price <- function(scen, commodity = NULL, region = NULL, year = NULL) {
             "period_length", "discount_factor", "objective_weight", "decoded")
   tibble::as_tibble(d[, intersect(cols, names(d)), drop = FALSE])
 }
+
+
+# Duals on the GAMS route, from the GDX the run unloads: every symbol is in
+# it, an equation and a variable alike with `level` and `marginal`. `want` is
+# TRUE for every equation or their names; reduced costs are read for the
+# variables named in `variables`. Returns what `.read_duals_output()` does.
+#' @noRd
+.read_duals_gdx <- function(gdx, want = TRUE, variables = NULL) {
+  .load_gdxlib()
+  cont <- if (is.character(gdx)) .gt("Container")$new(gdx) else gdx
+  rec <- function(nm) {
+    sym <- cont[nm]
+    r <- as.data.frame(sym$records)
+    if (is.null(r) || !nrow(r) || !"marginal" %in% names(r)) return(NULL)
+    att <- c("level", "marginal", "lower", "upper", "scale")
+    idx <- setdiff(names(r), att)
+    dom <- vapply(sym$domain, function(x) if (is.character(x)) x else x$name,
+                  character(1))
+    if (length(dom) == length(idx) && !any(dom == "*")) {
+      names(r)[match(idx, names(r))] <- .dedup2(dom)
+      idx <- .dedup2(dom)
+    }
+    for (j in idx) if (is.factor(r[[j]])) r[[j]] <- as.character(r[[j]])
+    list(data = r, idx = idx)
+  }
+  out <- list(list = NULL, variables = list(), constraints = list())
+  seen <- list()
+  note <- function(kind, nm, rows, written) {
+    seen[[length(seen) + 1L]] <<- data.frame(
+      kind = kind, name = nm, rows = rows, written = written, missing = 0L,
+      decoded = 0L)
+  }
+  eqs <- cont$listEquations()
+  if (is.character(want)) eqs <- intersect(eqs, want)
+  for (nm in eqs) {
+    r <- tryCatch(rec(nm), error = function(e) NULL)
+    if (is.null(r)) next
+    d <- r$data[r$data$marginal != 0, , drop = FALSE]
+    note("constraint", nm, nrow(r$data), nrow(d))
+    if (!nrow(d)) next
+    d <- cbind(d[, r$idx, drop = FALSE], value = d$level, dual = d$marginal,
+               decoded = FALSE)
+    out$constraints[[nm]] <- .dual_entry(nm, d)
+  }
+  for (nm in intersect(variables %||% cont$listVariables(), cont$listVariables())) {
+    r <- tryCatch(rec(nm), error = function(e) NULL)
+    if (is.null(r) || !length(r$idx)) next
+    d <- r$data[r$data$marginal != 0, , drop = FALSE]
+    note("variable", nm, nrow(r$data), nrow(d))
+    if (!nrow(d)) next
+    cn <- tryCatch(.variables[[nm]]$colNames, error = function(e) NULL)
+    idx <- if (length(cn) == length(r$idx)) cn else r$idx
+    d <- cbind(stats::setNames(d[, r$idx, drop = FALSE], idx), dual = d$marginal)
+    out$variables[[nm]] <- .dual_entry(nm, d)
+  }
+  if (!length(seen)) return(NULL)
+  out$list <- do.call(rbind, seen)
+  out
+}
+
+# The duals a run was asked for: the object's, else the run record's.
+#' @noRd
+.duals_asked <- function(scen, solver.dir) {
+  du <- scen@misc$duals
+  if (!is.null(du)) return(du)
+  rec <- tryCatch(yaml::read_yaml(fp(solver.dir, "run.yml"))$duals,
+                  error = function(e) NULL)
+  if (!length(rec)) return(NULL)
+  if (identical(rec, "all")) TRUE else as.character(unlist(rec))
+}
