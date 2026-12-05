@@ -21,7 +21,7 @@ as wide.}
 \value{
 an object of class \code{coefficient_audit} with \verb{$summary} (matrix
 size, global range and the count of values below the tiny threshold),
-\verb{$families} (one row per equation family), \verb{$variables} (one row per
+\verb{$families} (one row per constraint family), \verb{$variables} (one row per
 variable family), \verb{$decades} (count of coefficients per power of ten),
 \verb{$rhs} (the right-hand side's count and range, \code{NULL} when the model has
 none), \verb{$entries} (the non-zero triplets, when \code{keep = TRUE}) and
@@ -30,10 +30,10 @@ none), \verb{$entries} (the non-zero triplets, when \code{keep = TRUE}) and
 \description{
 Writes the scenario for GLPK (or reads an already written run directory /
 free-MPS file), has \code{glpsol} re-emit the constraint matrix as free MPS, and
-summarises the non-zero coefficients per equation family: the range of
+summarises the non-zero coefficients per constraint family: the range of
 \verb{|a_ij|}, the widest row and the variable families at each end of it. Wide
 rows come from unit choices (a capacity in MW against an hourly activity
-share, \code{1 / pTimesliceShare} on a ramp), and the table shows which equations
+share, \code{1 / pTimesliceShare} on a ramp), and the table shows which constraints
 carry them before a solver has to scale them away.
 }
 \examples{

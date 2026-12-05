@@ -215,7 +215,7 @@ test_that("an infeasible step surfaces cleanly; on_error='continue' keeps the pa
   expect_identical(prev$steps$status, res$steps$status)
 })
 
-test_that("intertemporal user constraints trigger the one loud warning", {
+test_that("intertemporal custom constraints trigger the one loud warning", {
   yrs <- 2020:2022
   mod <- my_mod(years = yrs, name = "wc")
   # a cumulative cap: no `year` in for.each, so the year dim is summed —

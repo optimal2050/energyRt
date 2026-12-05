@@ -220,7 +220,7 @@ templates build on the exported `report_*` helper family and are passed via
 
 Every model component has a `report()` method — commodities, supply,
 demand, trade, import/export, weather, taxes and subsidies, user
-constraints, calendars, horizons, configurations, and user costs each
+constraints, calendars, horizons, configurations, and custom costs each
 render a one-object datasheet from their own shipped template. A supply
 datasheet charts availability and cost by region (`autoplot(sup,
 style = "bar")` / `style = "regions"` draw the same views directly;

@@ -116,7 +116,7 @@ test_that("check_feasibility() finds the same contradiction in both modes", {
   expect_true(all(fm$check == "aux-from-stock"))
 })
 
-test_that("a user constraint is scoped the same from either base", {
+test_that("a custom constraint is scoped the same from either base", {
   # `interpolate_model(base =)` is where an on-disk parameter reaches the
   # constraint builder: its milestone reads decide the constraint's rows
   p <- sm_pair()

@@ -1,4 +1,4 @@
-# A user constraint whose `for.each` years all fall outside the solved horizon
+# A custom constraint whose `for.each` years all fall outside the solved horizon
 # has an empty index domain. Such a constraint cannot bind and must be dropped
 # with a warning: keeping it emitted `eqCns<name>(year)` declared over a domain
 # that was never defined (the `mCnsForEach<name>` guard is only written for a

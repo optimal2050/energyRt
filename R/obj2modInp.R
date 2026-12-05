@@ -1057,7 +1057,7 @@ setMethod(
 # =============================================================================#
 ## constraint (user-defined) ####
 # =============================================================================#
-# A user constraint compiles to the solver-agnostic GAMS-string IR
+# A custom constraint compiles to the solver-agnostic GAMS-string IR
 # (`scen@modInp@user_constraints[[name]]`) plus its supporting `pCns*`/`mCns*`
 # parameters; the writers (write_glpk / write_jump / write_pyomo / write_gams)
 # translate that IR per backend. Codegen reuses the proven `.getSetEquation`
@@ -1087,7 +1087,7 @@ setMethod(
 )
 
 # =============================================================================#
-## costs (user cost terms in the objective) ####
+## costs (custom cost terms in the objective) ####
 # =============================================================================#
 # Mirrors the `constraint` method: compiled AFTER the variable domain maps by
 # `.interp_user_constraints`, never in the generic ob2mi loop. `.getCostEquation`

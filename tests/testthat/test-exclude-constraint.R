@@ -1,4 +1,4 @@
-# exclude = "<constraint name>": a user constraint left out of the written
+# exclude = "<constraint name>": a custom constraint left out of the written
 # model, and its violation reported after the solve.
 #
 # Mini-model, 1 region, ANNUAL, two one-year milestones, discount 0:

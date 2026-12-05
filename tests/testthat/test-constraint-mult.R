@@ -19,7 +19,7 @@
 #
 # The constrained variable is `vExportTot`, which counts exactly the corridor's
 # flow at R1. `vTradeIr` itself would be the direct choice but cannot be used in
-# a user constraint at all: it carries TWO dimensions named `region`, and the
+# a custom constraint at all: it carries TWO dimensions named `region`, and the
 # generator emits both under the same dummy index, which GLPK rejects with
 # "duplicate dummy index r not allowed". That is a separate defect from this
 # one, and is fixed separately.

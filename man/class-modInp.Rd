@@ -25,7 +25,7 @@ the dimension of variables and constraints
 
 \item{\code{user_constraints}}{list. named list of user-defined constraints compiled from \code{constraint} objects: solver-agnostic equation code (GAMS-flavored intermediate representation) that each backend writer translates into its language. One entry per constraint.}
 
-\item{\code{user_costs}}{character. character vector of user cost terms compiled from \code{costs} objects, in the same solver-agnostic representation; the write step sums them into the \code{eqTotalUserCosts} equation of the objective.}
+\item{\code{user_costs}}{character. character vector of custom cost terms compiled from \code{costs} objects, in the same solver-agnostic representation; the write step sums them into the \code{eqTotalUserCosts} equation of the objective.}
 
 \item{\code{misc}}{list. Any additional information or data to store in the object. Also used to store paths to the data files of objects stored on the disk.}
 }}

@@ -107,7 +107,7 @@ test_that("compare_inputs flags the changed parameter and nothing else", {
               info = paste("differing:", paste(diff_pars, collapse = ", ")))
   # an untouched parameter stays identical
   expect_true("pDemand" %in% sdf$parameter[sdf$status == "identical"])
-  # user constraints / costs / sets identical here
+  # custom constraints / costs / sets identical here
   expect_length(cmp$equations$cns_only_A, 0)
   expect_length(cmp$sets$only_A, 0)
 })

@@ -74,7 +74,7 @@ horizon_windows <- function(horizon, step = 1L, overlap = 0L) {
   out
 }
 
-# one loud warning when the model carries user constraints that a windowed
+# one loud warning when the model carries custom constraints that a windowed
 # solve applies within each window only (cumulative budgets, cross-year links)
 .recursive_warn_intertemporal <- function(mod) {
   bad <- character(0)
@@ -92,7 +92,7 @@ horizon_windows <- function(horizon, step = 1L, overlap = 0L) {
   }
   if (length(bad)) {
     warning(
-      "Sequential solving applies each user constraint WITHIN its own ",
+      "Sequential solving applies each custom constraint WITHIN its own ",
       "window; these constraints have no per-year indexing and look ",
       "cumulative or cross-year: ", paste(unique(bad), collapse = ", "),
       ". Their horizon-wide meaning is NOT preserved across steps — ",

@@ -239,7 +239,7 @@ test_that("an activity-share floor stops the merit order taking everything", {
 
   flo <- suppressMessages(interpolate_model(as_model("ASFLOOR", floor = 0.30),
                                             name = "ASFLOOR", overwrite = TRUE))
-  # the tie rides the ordinary user-constraint path -- no new equation, no
+  # the tie rides the ordinary custom-constraint path -- no new equation, no
   # solver template change, because a cluster is an ordinary set member by now
   expect_length(grep("^VA", names(flo@modInp@user_constraints)), 1L)
   flo <- solve_scenario(flo, solver = solver_options$glpk, wait = TRUE,

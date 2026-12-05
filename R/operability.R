@@ -7,7 +7,7 @@
 #   structural  the model does not carry what the process needs (an input with
 #               no source in the region; no stock and no way to invest in a
 #               year);
-#   bound       a declared bound or a one-term user constraint fixes the
+#   bound       a declared bound or a one-term custom constraint fixes the
 #               capacity or activity at zero.
 # Restrictions that act through the solution (a CO2 cap, a price) are not
 # covered: they depend on what else is built.
@@ -19,7 +19,7 @@
 #' region and year, and why. Only what follows directly from the model data
 #' is reported: an input commodity with no source in the region, no capacity
 #' in a year (no stock left and no investment window), or a bound or one-term
-#' user constraint that fixes the capacity, availability or activity at zero.
+#' custom constraint that fixes the capacity, availability or activity at zero.
 #' Limits that act through the solution, such as an emission cap or a tax, are
 #' not covered.
 #'
@@ -239,7 +239,7 @@ process_operability <- function(object) {
             reason)))
 }
 
-# a one-term user constraint holding a capacity or activity at or below zero
+# a one-term custom constraint holding a capacity or activity at or below zero
 .op_constraint_vars <- c(vTechCap = "tech", vTechAct = "tech",
                          vStorageStgCap = "stg", vStorageOutCap = "stg",
                          vStorageInpCap = "stg", vSupOut = "sup")
@@ -267,7 +267,7 @@ process_operability <- function(object) {
     res[[length(res) + 1L]] <- .op_row(
       procs, cls, if (length(reg)) paste(reg, collapse = ", ") else "all",
       if (length(yrs)) paste(yrs, collapse = ", ") else "all", "bound",
-      "user constraint holds it at zero",
+      "custom constraint holds it at zero",
       sprintf("%s: %s %s 0", k@name, tm@variable, as.character(k@eq)))
   }
   if (length(res)) do.call(rbind, res) else NULL

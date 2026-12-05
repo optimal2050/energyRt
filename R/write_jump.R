@@ -87,7 +87,7 @@ get_julia_path <- function() {
   items <- trimws(run_code)[startsWith(trimws(run_code), "en_begin(")]
   n_var <- sum(startsWith(items, 'en_begin("v'))
   n_eq <- sum(startsWith(items, 'en_begin("eq')) +
-    length(scen@modInp@user_constraints) + 1L   # + the user-cost block
+    length(scen@modInp@user_constraints) + 1L   # + the custom-cost block
   run_code <- sub1(run_code, "N_VAR", n_var)
   sub1(run_code, "N_EQ", n_eq)
 }
@@ -289,7 +289,7 @@ get_julia_path <- function() {
   close(zz_data_constr)
   # Add costs
   {
-    cat('en_begin("user costs")\n', file = zz_data_costs)
+    cat('en_begin("custom costs")\n', file = zz_data_costs)
     cat(.equation.from.gams.to.julia(scen@modInp@user_costs),
       sep = "\n", file = zz_data_costs
     )

@@ -801,7 +801,7 @@ The roster is the authoritative set: a label that appears only in a data slot ',
 #
 # A bound row whose `vintage`/`cluster` is the reserved token "TOTAL" applies to
 # the SUM over that dimension instead of to each variant separately. Since the
-# variants are ordinary technologies, such a bound is just a user constraint
+# variants are ordinary technologies, such a bound is just a custom constraint
 # summing `vTechCap`/`vTechNewCap` over the variant subset -- it rides the
 # existing `newConstraint()` path and needs no new equation.
 #
@@ -1784,7 +1784,7 @@ expand_variants <- function(mod, prefix = .variant_prefix(mod),
     mod@data[[i]] <- insert(mod@data[[i]], names(mod@data)[i])
   }
 
-  # group-aggregate bounds become ordinary user constraints on the model
+  # group-aggregate bounds become ordinary custom constraints on the model
   cns <- unlist(cns, recursive = FALSE, use.names = TRUE)
   if (length(cns)) {
     # Two objects whose names collapse under sanitisation mint the same

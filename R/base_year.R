@@ -566,7 +566,7 @@ NULL
   any(vapply(force, function(cl) any(!is.na(cp[[cl]][at])), logical(1)))
 }
 
-# Object names a user constraint already governs through one of the
+# Object names a custom constraint already governs through one of the
 # new-capacity variables. Compiled before this runs, so the pin can see them
 # and leave those objects to the constraint their author wrote.
 #' @noRd
@@ -601,7 +601,7 @@ NULL
 }
 
 # Build and compile the pin. Runs AFTER `.interp_user_constraints()`, so every
-# variable domain map exists and every user constraint is already compiled --
+# variable domain map exists and every custom constraint is already compiled --
 # which is what lets `.baseyear_pin_claimed()` see them.
 #' @noRd
 .baseyear_pin_capacity <- function(scen, verbose = FALSE) {
@@ -662,7 +662,7 @@ NULL
       paste(years, collapse = ", "),
       if (length(forced)) paste0("; forced build kept on ",
                                  paste(sort(unique(forced)), collapse = ", ")) else "",
-      if (length(claimed)) paste0("; left to a user constraint: ",
+      if (length(claimed)) paste0("; left to a custom constraint: ",
                                   paste(sort(unique(claimed)), collapse = ", ")) else ""))
   }
   scen <- ob2mi(scen, cns, list(approxim = .constraint_approxim(scen)))

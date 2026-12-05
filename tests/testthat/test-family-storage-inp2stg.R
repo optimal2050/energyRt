@@ -146,7 +146,7 @@ test_that("family storage-inp2stg: a lone lo rate oversizes the charger, up side
 test_that("family storage-inp2stg: the slot is equivalent to the explicit constraint", {
   skip_if_no_solver()
   # the same physical statement, twice: once as the C-rate slot, once as a
-  # hand-written user constraint on the two capacity variables
+  # hand-written custom constraint on the two capacity variables
   CHG <- newConstraint(
     name = "CHG", eq = "<=",
     for.each = data.frame(region = "R1", year = 2025L),

@@ -20,7 +20,7 @@
 # A small model that still carries the structures a reader can trip over: a
 # bounded supply, a demand, an aux commodity drawn per unit of STANDING
 # capacity (the coupling `check_feasibility()` reads), vintages (so variant
-# columns exist) and a user constraint whose `for.each` is scoped against the
+# columns exist) and a custom constraint whose `for.each` is scoped against the
 # milestone maps (the reads in `class-constraint.R`).
 sm_model <- function(name = "SM", demand = 5, land = 1000, per_gw = 2,
                      optimizeRetirement = FALSE, ret_up = NA_real_) {

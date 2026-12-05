@@ -353,7 +353,7 @@ summary(object = SLACK)
 
 The price should be well above every real cost in the model, so that the
 slack is used only where nothing else can close the balance. The slack does
-not cover user constraints (`newConstraint()`) or a bound that contradicts
+not cover custom constraints (`newConstraint()`) or a bound that contradicts
 another bound; a model that stays infeasible with the slack on every
 commodity is infeasible for one of those reasons.
 
@@ -436,7 +436,7 @@ Further solvers are added to the `solvers` list, for example
    `process_operability()` on the interpolated scenario.
 3. For an INFEASIBLE solve: the dummy import and export on all commodities. A
    non-zero slack names the commodity, region, year and timeslice; a model
-   that stays infeasible points to a user constraint or to conflicting bounds.
+   that stays infeasible points to a custom constraint or to conflicting bounds.
 4. `multimod::lp_bounds()` on the matrix for the rows that cannot be met.
 5. For an OPTIMAL but suspect solution: `verify_solution()`, then a second
    backend.

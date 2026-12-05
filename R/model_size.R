@@ -439,10 +439,10 @@ print.solve_settings_cmp <- function(x, ...) {
 #'
 #' Writes the scenario for GLPK (or reads an already written run directory /
 #' free-MPS file), has `glpsol` re-emit the constraint matrix as free MPS, and
-#' summarises the non-zero coefficients per equation family: the range of
+#' summarises the non-zero coefficients per constraint family: the range of
 #' `|a_ij|`, the widest row and the variable families at each end of it. Wide
 #' rows come from unit choices (a capacity in MW against an hourly activity
-#' share, `1 / pTimesliceShare` on a ramp), and the table shows which equations
+#' share, `1 / pTimesliceShare` on a ramp), and the table shows which constraints
 #' carry them before a solver has to scale them away.
 #'
 #' @param x an interpolated `scenario`, a directory holding `energyRt.mod` +
@@ -454,7 +454,7 @@ print.solve_settings_cmp <- function(x, ...) {
 #' @param keep keep the non-zero triplets in `$entries` (row, col, value).
 #' @return an object of class `coefficient_audit` with `$summary` (matrix
 #'   size, global range and the count of values below the tiny threshold),
-#'   `$families` (one row per equation family), `$variables` (one row per
+#'   `$families` (one row per constraint family), `$variables` (one row per
 #'   variable family), `$decades` (count of coefficients per power of ten),
 #'   `$rhs` (the right-hand side's count and range, `NULL` when the model has
 #'   none), `$entries` (the non-zero triplets, when `keep = TRUE`) and

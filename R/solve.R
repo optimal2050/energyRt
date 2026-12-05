@@ -1176,9 +1176,9 @@ get_tmp_dir <- function(scen = NULL, arg = NULL) {
 #'   invisible = FALSE` is the combination that shows its progress.
 #' @param exclude limits to leave out of the written model: `"cumulative"`
 #'   (supply reserves and the cumulative import and export limits),
-#'   equation names among `eqSupReserveUp`, `eqSupReserveLo`,
+#'   constraint names among `eqSupReserveUp`, `eqSupReserveLo`,
 #'   `eqSupReserveFx`, `eqImportRowResUp`, `eqExportRowResUp`, or the names
-#'   of the scenario's own constraints (see [newConstraint()]). Excluding one
+#'   of the scenario's custom constraints (see [newConstraint()]). Excluding one
 #'   side of a reserve also excludes a fixed reserve. The scenario and its
 #'   limits are not changed: the rows are not written, the run records what
 #'   was excluded, and [verify_solution()] reports each excluded limit the

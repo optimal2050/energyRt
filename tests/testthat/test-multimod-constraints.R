@@ -1,5 +1,5 @@
 # =============================================================================
-# energyRt user constraints -> multimod equations
+# energyRt custom constraints -> multimod equations
 # =============================================================================
 #
 # Moved here from multimod on 2026-09-24 with the code under test. These cover
@@ -11,7 +11,7 @@
 # =============================================================================
 
 # =============================================================================
-# energyRt user constraints, and the gating-map ordering they depend on
+# energyRt custom constraints, and the gating-map ordering they depend on
 # =============================================================================
 #
 # `newConstraint()` objects reach a backend only as a compiled GAMS string on
@@ -31,7 +31,7 @@ IR <- paste0(
   "=l= pCnsRhsTEST(region, year);"
 )
 
-# The R7 fixture, plus the symbols a user constraint brings with it.
+# The R7 fixture, plus the symbols a custom constraint brings with it.
 fixture_with_constraint <- function(mult = c(EBIO = 2, ECOA = 3),
                                     rhs_value = 100) {
   data(example_models, package = "multimod")
@@ -77,7 +77,7 @@ test_that("a GAMS statement splits at the first '..'", {
   expect_error(.split_gams_statement("eqX(r) a =l= b;"), "no '\\.\\.'")
 })
 
-test_that("a user-constraint IR string parses into an equation", {
+test_that("a custom-constraint IR string parses into an equation", {
   skip_if_not_installed("multimod")
   data(example_models, package = "multimod")
   m <- fixture_with_constraint()$model
@@ -188,7 +188,7 @@ test_that("a sum over a tuple of free indices carries coefficients", {
                  multimod::check_matrix_numbers(lp, verbose = FALSE)$empty_row_symbols)
 })
 
-test_that("model_to_lp refuses a user constraint that binds nothing", {
+test_that("model_to_lp refuses a custom constraint that binds nothing", {
   skip_if_not_installed("multimod")
   data(example_models, package = "multimod")
   m <- example_models$energyRt$multimod

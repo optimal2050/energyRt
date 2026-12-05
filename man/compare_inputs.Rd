@@ -40,7 +40,7 @@ Mechanically diffs the interpolated model input (\code{modInp}) of two
 scenarios: parameter presence, per-parameter metadata (\code{dimSets} --
 distinguishing order-only changes -- \code{type}, \code{defVal}, \code{interpolation},
 \code{desc}), parameter data (key-based, row-order insensitive, with numeric
-tolerance), model sets, the compiled user constraints / user cost terms,
+tolerance), model sets, the compiled custom constraints / custom cost terms,
 and \verb{@misc}. The classic use is explaining WHY two solved scenarios
 differ, or guarding a refactor of the interpolation pipeline.
 }

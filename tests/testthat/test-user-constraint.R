@@ -7,7 +7,7 @@
 # it exercises the pure-R IR translators, so no Julia/Python/GLPK binary is
 # needed (mirrors the catalog-skip pattern of the mapping-engine tests).
 
-test_that("a user constraint compiles to IR and translates to all backends", {
+test_that("a custom constraint compiles to IR and translates to all backends", {
   skip_if_no_fixtures()
   env <- .mapping_fixture_env()
   mod <- env$tm_core()

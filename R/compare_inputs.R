@@ -9,7 +9,7 @@
 #' scenarios: parameter presence, per-parameter metadata (`dimSets` --
 #' distinguishing order-only changes -- `type`, `defVal`, `interpolation`,
 #' `desc`), parameter data (key-based, row-order insensitive, with numeric
-#' tolerance), model sets, the compiled user constraints / user cost terms,
+#' tolerance), model sets, the compiled custom constraints / custom cost terms,
 #' and `@misc`. The classic use is explaining WHY two solved scenarios
 #' differ, or guarding a refactor of the interpolation pipeline.
 #'
@@ -389,7 +389,7 @@ print.inputs_cmp <- function(x, max_diffs = 5L, ...) {
   if (length(e$cns_only_A) || length(e$cns_only_B) ||
       length(e$cns_changed) || length(e$costs_only_A) ||
       length(e$costs_only_B)) {
-    cat("\n--- User constraints / costs ---\n")
+    cat("\n--- Custom constraints / costs ---\n")
     if (length(e$cns_only_A)) cat("  constraints only ", nm[1], ": ",
       paste(e$cns_only_A, collapse = ", "), "\n", sep = "")
     if (length(e$cns_only_B)) cat("  constraints only ", nm[2], ": ",
@@ -400,7 +400,7 @@ print.inputs_cmp <- function(x, max_diffs = 5L, ...) {
       paste(e$costs_only_A, collapse = ", "), "\n", sep = "")
     if (length(e$costs_only_B)) cat("  cost terms only ", nm[2], ": ",
       paste(e$costs_only_B, collapse = ", "), "\n", sep = "")
-  } else cat("User constraints / costs: identical.\n")
+  } else cat("Custom constraints / costs: identical.\n")
 
   m <- x$misc
   if (length(m$only_A) || length(m$only_B) || length(m$changed)) {

@@ -293,9 +293,9 @@ NULL
   out
 }
 
-# ---- user constraints: forced bounds and derived bounds --------------------
+# ---- custom constraints: forced bounds and derived bounds --------------------
 #
-# A user constraint is written as one GAMS-style statement, e.g.
+# A custom constraint is written as one GAMS-style statement, e.g.
 #
 #   eqCnsNO_BY_INV(year)$mCnsForEachNO_BY_INV(year)..
 #     sum((tech, region)$mTechNew(tech, region, year),

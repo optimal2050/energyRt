@@ -69,7 +69,7 @@ test_that("dataset references resolve at load, a local table wins, a missing der
 
 # --- a scenario on a sealed base references the base's tables ---------------
 
-# REF saved and sealed, CAP built on it with a user cost term and saved
+# REF saved and sealed, CAP built on it with a custom cost term and saved
 pr_ref_cap <- function(tag) {
   ref <- suppressMessages(interpolate_model(pr_model(), name = paste0(tag, "_ref"),
                                             verbose = FALSE))

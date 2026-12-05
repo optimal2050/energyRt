@@ -20,7 +20,7 @@ Lists the processes of an interpolated scenario that cannot operate in a
 region and year, and why. Only what follows directly from the model data
 is reported: an input commodity with no source in the region, no capacity
 in a year (no stock left and no investment window), or a bound or one-term
-user constraint that fixes the capacity, availability or activity at zero.
+custom constraint that fixes the capacity, availability or activity at zero.
 Limits that act through the solution, such as an emission cap or a tax, are
 not covered.
 }

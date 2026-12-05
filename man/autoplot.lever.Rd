@@ -5,7 +5,7 @@
 \alias{autoplot.tax}
 \alias{autoplot.subsidy}
 \alias{autoplot.constraint}
-\title{Plot a tax, subsidy or user constraint over years}
+\title{Plot a tax, subsidy or custom constraint over years}
 \usage{
 \method{autoplot}{tax}(object, year = NULL, interpolate = TRUE, ...)
 

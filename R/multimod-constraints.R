@@ -1,5 +1,5 @@
 # =============================================================================
-# energyRt user constraints and user costs
+# energyRt custom constraints and custom costs
 # =============================================================================
 #
 # `newConstraint()` / `newCosts()` objects never reach a backend as objects.
@@ -37,11 +37,11 @@
 # as a `newCosts()` object exists.
 # =============================================================================
 
-# Symbols interpolation creates for user constraints / costs. Anchored so a
+# Symbols interpolation creates for custom constraints / costs. Anchored so a
 # model symbol that merely starts with the same letters is not swept in.
 .cns_symbol_regex <- "^(mCnsForEach|mCns|pCnsRhs|pCnsMult|pCns|mCosts|pCosts)"
 
-#' Declare a scenario's user-constraint support symbols on a model
+#' Declare a scenario's custom-constraint support symbols on a model
 #'
 #' Adds an empty `mapping` / `parameter` for every `mCns*` / `pCns*` /
 #' `mCosts*` / `pCosts*` entry of the scenario, so that
@@ -71,7 +71,7 @@ declare_user_constraint_symbols <- function(model, scenario, verbose = FALSE) {
     desc <- if (length(p@desc) && nzchar(p@desc)) {
       p@desc
     } else {
-      paste("user constraint symbol", nm)
+      paste("custom constraint symbol", nm)
     }
 
     if (identical(tp, "map")) {
@@ -93,7 +93,7 @@ declare_user_constraint_symbols <- function(model, scenario, verbose = FALSE) {
   }
 
   if (verbose || n_map + n_par > 0L) {
-    cat("  User-constraint symbols declared:", n_map, "mappings,",
+    cat("  Custom-constraint symbols declared:", n_map, "mappings,",
         n_par, "parameters\n")
   }
   model
@@ -116,7 +116,7 @@ declare_user_constraint_symbols <- function(model, scenario, verbose = FALSE) {
        body   = trimws(substr(s, at + 2L, nchar(s))))
 }
 
-#' Parse one user-constraint IR string into a multimod equation
+#' Parse one custom-constraint IR string into a multimod equation
 #'
 #' @param txt The `equation` string of a `modInp@user_constraints` entry, or
 #'   the whole `modInp@user_costs` string.
@@ -137,7 +137,7 @@ declare_user_constraint_symbols <- function(model, scenario, verbose = FALSE) {
   )
 }
 
-#' Add a scenario's user constraints and user costs to a multimod model
+#' Add a scenario's custom constraints and custom costs to a multimod model
 #'
 #' Declares the supporting `mCns*` / `pCns*` symbols, then parses each
 #' constraint's GAMS intermediate form into an equation and appends it to
@@ -161,7 +161,7 @@ add_user_constraints <- function(model, scenario, verbose = FALSE) {
   has_cns <- length(ucns) > 0L
   has_cost <- length(ucost) == 1L && nzchar(ucost)
   if (!has_cns && !has_cost) {
-    if (verbose) cat("  No user constraints or user costs in this scenario.\n")
+    if (verbose) cat("  No custom constraints or custom costs in this scenario.\n")
     return(model)
   }
 
@@ -178,7 +178,7 @@ add_user_constraints <- function(model, scenario, verbose = FALSE) {
     }
     eq <- tryCatch(
       .parse_cns_equation(ir$equation, symbols,
-                          desc = paste("user constraint", nm)),
+                          desc = paste("custom constraint", nm)),
       error = function(e) {
         failed <<- c(failed, sprintf("%s (%s)", nm, conditionMessage(e)))
         NULL
@@ -204,13 +204,13 @@ add_user_constraints <- function(model, scenario, verbose = FALSE) {
     }
   }
 
-  .cat2("  User constraints added:", n_ok, "of", length(ucns),
-      if (n_cost) "(+ user costs)" else "", "\n")
+  .cat2("  Custom constraints added:", n_ok, "of", length(ucns),
+      if (n_cost) "(+ custom costs)" else "", "\n")
   if (length(failed)) {
     # A dropped constraint is a silently *relaxed* model, so this must not be
     # a quiet log line.
     stop("add_user_constraints(): ", length(failed),
-         " user constraint(s) could not be parsed, which would silently relax",
+         " custom constraint(s) could not be parsed, which would silently relax",
          " the model:\n  ", paste(failed, collapse = "\n  "))
   }
   model

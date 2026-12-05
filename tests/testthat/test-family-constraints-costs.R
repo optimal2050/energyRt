@@ -1,6 +1,6 @@
 # =========================================================================== #
-# Feature family: constraints-costs (user constraints solved end-to-end, and
-# the `costs` class adding user cost terms to the objective).
+# Feature family: constraints-costs (custom constraints solved end-to-end, and
+# the `costs` class adding custom cost terms to the objective).
 #
 # Mini-model, 1 region, ANNUAL, one year (2025), discount 0:
 #   ECHEAP (invcost 300, olife 30 -> EAC 10/unit/yr)
@@ -51,7 +51,7 @@ test_that("family constraints-costs: an unknown summand field is refused, not si
     "Unknown summand field")
 })
 
-test_that("family constraints-costs: a user constraint on one tech forces the merit order", {
+test_that("family constraints-costs: a custom constraint on one tech forces the merit order", {
   skip_if_no_solver()
   cns <- newConstraint(
     name = "CHEAPCAP", eq = "<=",
@@ -101,7 +101,7 @@ test_that("family constraints-costs: a costs object adds its term to the objecti
 })
 
 # @covers vTechNewCap vTotalUserCosts depth=S backends=mm_highs
-test_that("family constraints-costs: a user constraint binds on the multimod route", {
+test_that("family constraints-costs: a custom constraint binds on the multimod route", {
   skip_if_no_multimod()
 
   # The GLPK cases above fix the arithmetic: 440 unconstrained, 1790 capped,
@@ -170,7 +170,7 @@ test_that("family constraints-costs: an implicit multi-index sum carries coeffic
 })
 
 # --------------------------------------------------------------------------- #
-# A user cost on a per-timeslice variable must be weighted to the year.
+# A custom cost on a per-timeslice variable must be weighted to the year.
 #
 # `pTimesliceWeight` is 1 on every FULL calendar, which is why this went
 # unnoticed: it is the SAMPLED-calendar scale-up factor (4.06 for a quarter
@@ -198,7 +198,7 @@ cc_build_sampled <- function(extra = NULL) {
 }
 
 # @covers vUserCosts vTotalUserCosts pTimesliceWeight depth=S backends=glpk
-test_that("family constraints-costs: a user cost is weighted on a sampled calendar", {
+test_that("family constraints-costs: a custom cost is weighted on a sampled calendar", {
   skip_if_no_solver()
   uc <- newCosts(name = "ACTFEE", variable = "vTechAct", mult = 2,
                  subset = list(tech = "ECHEAP"))
@@ -290,7 +290,7 @@ test_that("family constraints-costs: a cost filter that matches nothing is an er
 })
 
 # @covers vUserCosts vTotalUserCosts depth=S backends=glpk
-test_that("family constraints-costs: the user-cost breakdown reconciles with its total", {
+test_that("family constraints-costs: the custom-cost breakdown reconciles with its total", {
   skip_if_no_solver()
   # `.vs_check_cost` excludes vUserCosts because it is "already aggregated into
   # vTotalUserCosts" -- an assumption nothing verified. The two are computed by
@@ -312,11 +312,11 @@ test_that("family constraints-costs: the user-cost breakdown reconciles with its
 })
 
 # @covers vTotalUserCosts depth=S backends=glpk
-test_that("family constraints-costs: a NEGATIVE user cost solves", {
+test_that("family constraints-costs: a NEGATIVE custom cost solves", {
   skip_if_no_solver()
   # vTotalUserCosts was declared non-negative in all four templates while
   # vTaxCost/vSubsCost were free. Since eqTotalUserCosts is an equality, a net
-  # negative user cost (i.e. a subsidy) pinned a >= 0 variable to a negative
+  # negative custom cost (i.e. a subsidy) pinned a >= 0 variable to a negative
   # value: GLPK reported "PROBLEM HAS NO PRIMAL FEASIBLE SOLUTION" and the
   # other three backends failed in their own way. Data-dependent, too -- a
   # model where taxes outweighed the subsidy in that (region, year) solved fine.

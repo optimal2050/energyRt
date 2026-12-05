@@ -746,7 +746,7 @@ multimod_import_data <- function(model, scenario, inMemory = scenario@inMemory, 
   import_log$sets <- set_log$log
   model <- set_log$model
   
-  # Step 1b: Declare this scenario's user-constraint support symbols
+  # Step 1b: Declare this scenario's custom-constraint support symbols
   # (mCns*/pCns*/mCosts*/pCosts*). They are per-scenario, so energyRt.gms does
   # not declare them, and step 2 only links symbols the model already has.
   model <- declare_user_constraint_symbols(model, scenario)
@@ -757,7 +757,7 @@ multimod_import_data <- function(model, scenario, inMemory = scenario@inMemory, 
   import_log$mappings <- link_result$mapping_log
   model <- link_result$model
 
-  # Step 2b: Parse the compiled user constraints and user costs into equations.
+  # Step 2b: Parse the compiled custom constraints and custom costs into equations.
   model <- add_user_constraints(model, scenario)
 
   # Step 3: Handle bounds parameters

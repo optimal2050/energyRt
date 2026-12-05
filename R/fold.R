@@ -667,7 +667,7 @@ fold_parameters <- function(scen, dims = c("region", "timeslice"),
     p <- scen@modInp@parameters[[pn]]
     if (!inherits(p, "parameter")) next
     if (!(as.character(p@type) %in% c("numpar", "bounds"))) next
-    # User-constraint / user-cost parameters are referenced from the user
+    # Custom-constraint / custom-cost parameters are referenced from the user
     # equation strings (`scen@modInp@user_constraints[[i]]$equation`,
     # `user_costs`), which no backend's write-time rewrite touches: a folded
     # `pCnsRhs*(region, year)` would be looked up at its explicit key and read

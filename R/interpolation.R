@@ -897,7 +897,7 @@ interpolate_model <- function(object, name = NULL, ..., base = NULL,
         object <- .baseyear_freeze_retirement(object)
         .model_given <- .baseyear_freeze_retirement(.model_given)
         scen@model <- .model_given
-        # Capacity is pinned by a constraint built after the user constraints,
+        # Capacity is pinned by a constraint built after the custom constraints,
         # not by writing `ncap.up = 0` into the tables: see
         # `.baseyear_pin_capacity()`. Recorded here because this is where the
         # observed years are known.
@@ -1450,7 +1450,7 @@ interpolate_model <- function(object, name = NULL, ..., base = NULL,
         # Advance the bar for EVERY object (incl. skipped ones) so it reaches
         # 100%; otherwise it freezes short of the end and looks stuck.
         if (!is.null(.prg)) .prg(message = scen@model@data[[i]]@data[[j]]@name)
-        # User constraints and cost terms are compiled later
+        # Custom constraints and cost terms are compiled later
         # (.interp_user_constraints), after the variable domain maps they
         # reference (e.g. mTechNew) are built.
         if (inherits(scen@model@data[[i]]@data[[j]], c("constraint", "costs"))) next
@@ -1624,7 +1624,7 @@ interpolate_model <- function(object, name = NULL, ..., base = NULL,
 
   #============================================================================#
   # Base-year capacity pin ####
-  #   AFTER the user constraints, deliberately: the pin reads them, so an
+  #   AFTER the custom constraints, deliberately: the pin reads them, so an
   #   object its author already governs through a new-capacity variable is
   #   left to that constraint instead of being pinned twice. See
   #   `.baseyear_pin_capacity()` for why the pin is a constraint and not a bound.
@@ -1696,9 +1696,9 @@ interpolate_model <- function(object, name = NULL, ..., base = NULL,
   #============================================================================#
   # Cost-aggregation mapping parameters ####
   #   Top-level cost domains (mvTotalCost, mvTotalUserCosts) projected onto the
-  #   full region x year grid (or the union of user-cost footprints). Built
+  #   full region x year grid (or the union of custom-cost footprints). Built
   #   LAST, after the fold/unfold stage: mvTotalUserCosts reads the
-  #   interpolated user-cost (mCosts*) maps, and `.coarse_cost_cells()` scans
+  #   interpolated custom-cost (mCosts*) maps, and `.coarse_cost_cells()` scans
   #   the cost-domain maps for coarse geoscale cells -- a wildcard (region NA)
   #   cost row only becomes visible to that scan once map unfolding has
   #   materialised it onto its explicit regions (e.g. a supply priced at a
@@ -1774,7 +1774,7 @@ interpolate_model <- function(object, name = NULL, ..., base = NULL,
   #============================================================================#
   # Return scenario object ####
 
-  # Finalise the total user-cost equation. Accumulated per-cost contributions
+  # Finalise the total custom-cost equation. Accumulated per-cost contributions
   # (if any) are wrapped into the `eqTotalUserCosts` definition; with no user
   # cost objects the default zero form is used. Mirrors write.R.
   scen@modInp@user_costs <- .wrap_user_costs(scen@modInp@user_costs)
@@ -1938,14 +1938,14 @@ interpolate_model <- function(object, name = NULL, ..., base = NULL,
   for (i in seq_along(scen@model@data)) {
     for (j in seq_along(scen@model@data[[i]]@data)) {
       o <- scen@model@data[[i]]@data[[j]]
-      # user cost terms (`costs`) share the compile point: both need the
+      # custom cost terms (`costs`) share the compile point: both need the
       # variable domain maps and the same set-value/calendar context
       if (inherits(o, c("constraint", "costs"))) cns[[length(cns) + 1L]] <- o
     }
   }
   if (length(cns) == 0L) return(scen)
   .step(verbose, paste0("compiling ", length(cns),
-                               " user constraint(s) / cost term(s)"))
+                               " custom constraint(s) / cost term(s)"))
   # Build the engine's set-value/calendar context once and reuse it.
   approxim <- .constraint_approxim(scen)
   for (o in cns) scen <- ob2mi(scen, o, list(approxim = approxim))
@@ -5748,7 +5748,7 @@ setMethod("interpolate", signature(object = "scenario"),
 # Derived scenarios: `interpolate_model(..., base = REF)`.
 #
 # A derived scenario is its base plus a few objects that leave the base's sets,
-# maps and parameters untouched: user constraints, user cost terms, taxes and
+# maps and parameters untouched: custom constraints, custom cost terms, taxes and
 # subsidies. Only what those objects contribute is computed -- in a throwaway
 # copy of the base, through the same pipeline stages, in the same order -- and
 # appended to a copy of the base. The result equals a full interpolation of the

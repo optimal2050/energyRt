@@ -105,7 +105,7 @@ test_that("bounds fixed at zero are reported, by year", {
   expect_equal(op$region[op$process == "SOFF"], "R2")
 })
 
-test_that("a one-term user constraint at zero is reported", {
+test_that("a one-term custom constraint at zero is reported", {
   k <- newConstraint(
     name = "NOBUILD", eq = "<=",
     for.each = data.frame(region = "R2", year = 2025L),

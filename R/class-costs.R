@@ -332,7 +332,7 @@ newCosts <- function(
     # year, and on a sampled calendar it is the sampling factor (up to 91 for
     # one day per season). Every native cost equation carries it -- see
     # `eqTechVarom` and `eqTaxCost` -- and omitting it here under-charged a
-    # user cost by that factor on any sampled calendar.
+    # custom cost by that factor on any sampled calendar.
     wgt_txt <- if ("timeslice" %in% sets) "pTimesliceWeight(year, timeslice) * " else ""
     costs <- paste0("sum(", nset, "$", nkk, ", ", mult_txt, wgt_txt,
                     gsub("[$].*", "", mps), ")")

@@ -238,7 +238,7 @@ test_that("a solve cannot silently differ from what was asked for", {
 
 test_that("the back-ends agree on a KVL solve", {
   skip_if_no_solver()
-  # The cycle constraints are ordinary user constraints, so this also
+  # The cycle constraints are ordinary custom constraints, so this also
   # exercises the two-endpoint `for.sum` and the scalar `mult` on every
   # emitter. GAMS joins where it can solve: it reads the same sparse
   # scenario as the others now.

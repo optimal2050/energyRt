@@ -1825,8 +1825,8 @@ autoplot.storage <- function(object, year = NULL, interpolate = TRUE,
 }
 
 
-# Tax / subsidy / user-constraint plots ----------------------------------------
-# These are NOT processes: a tax, subsidy or user constraint imposes a value (a
+# Tax / subsidy / custom-constraint plots ----------------------------------------
+# These are NOT processes: a tax, subsidy or custom constraint imposes a value (a
 # rate or a bound) that varies by year. getData() is not defined for them, so we
 # read the control path straight from the object's slot: points at the given
 # years, connected by the linear interpolation the model uses between them.
@@ -1923,7 +1923,7 @@ plot_lever_year <- function(object, year = NULL, interpolate = TRUE, ...) {
     ggplot2::theme(plot.title = ggplot2::element_text(face = "bold"))
 }
 
-#' Plot a tax, subsidy or user constraint over years
+#' Plot a tax, subsidy or custom constraint over years
 #'
 #' @description
 #' A `tax`, `sub`(sidy) or `constraint` imposes a value that varies by year — a

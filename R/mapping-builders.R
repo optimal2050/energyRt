@@ -1466,10 +1466,10 @@ map_mvTotalCost <- function(scen, fmp) {
   .set_map(scen, "mvTotalCost", .cost_region_year(scen), fmp)
 }
 
-# mvTotalUserCosts: domain of user-defined cost constraints. For each user cost
+# mvTotalUserCosts: domain of user-defined cost constraints. For each custom cost
 # map (`mCosts*`), take its region/year footprint; collapse to the full grid when
 # any cost spans it, otherwise union the per-cost footprints. Stays empty when the
-# model declares no user costs (matching legacy).
+# model declares no custom costs (matching legacy).
 map_mvTotalUserCosts <- function(scen, fmp) {
   dregionyear <- .cost_region_year(scen)
   cost_nms <- grep("^mCosts", names(scen@modInp@parameters), value = TRUE)

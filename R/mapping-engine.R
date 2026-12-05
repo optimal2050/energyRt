@@ -15,7 +15,7 @@
 #   3 lifespan    - new / span / eac investment windows (.process_lifespan)
 #   4 value       - value-derived maps (where a parameter has a value)
 #   5 filter      - activity / flow / aggregation / aux-conversion domains
-#   6 constraint  - meq* and bound m* from user constraint objects
+#   6 constraint  - meq* and bound m* from custom constraint objects
 #   7 cost_agg    - top-level cost aggregations
 #
 # Used-set members in a dimension `d` of a mapping `m` are, by definition,
