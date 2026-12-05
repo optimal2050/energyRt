@@ -91,11 +91,13 @@ test_that("the duals of the rows are the known prices", {
   expect_true(energyRt:::.has_duals(r))
   bal <- du_rows(getData(r, "eqBal", merge = TRUE))
   expect_identical(names(bal),
-                   c("comm", "region", "year", "timeslice", "value", "dual"))
+                   c("comm", "region", "year", "timeslice", "value", "dual",
+                     "decoded"))
+  expect_false(any(bal$decoded))
   expect_equal(bal$dual, c(-5, -5), tolerance = 1e-6)
   expect_equal(bal$value, c(-50, -50), tolerance = 1e-6)
   cap <- du_rows(getData(r, "eqCnsCAPCHEAP", merge = TRUE))
-  expect_identical(names(cap), c("year", "value", "dual"))
+  expect_identical(names(cap), c("year", "value", "dual", "decoded"))
   expect_equal(cap$dual, c(-4, -4), tolerance = 1e-6)
   expect_equal(cap$value, c(30, 20), tolerance = 1e-6)
   # a row with slack holds no dual: only binding rows are kept
@@ -117,11 +119,15 @@ test_that("with the writer's reduction on, what came back is reported", {
   # the rows that stayed in the matrix hold their duals
   expect_equal(du_rows(getData(r, "eqBal", merge = TRUE))$dual, c(-5, -5),
                tolerance = 1e-6)
-  # the cap is a single-entry row, written as a bound: no dual, and said so
-  expect_false("eqCnsCAPCHEAP" %in% names(energyRt:::.mo_duals(r@modOut)$constraints))
+  # the cap is a single-entry row, written as a bound: its dual is decoded
+  # from the reduced cost of the variable it bounds, and marked
+  cap <- du_rows(getData(r, "eqCnsCAPCHEAP", merge = TRUE))
+  expect_equal(cap$dual, c(-4, -4), tolerance = 1e-6)
+  expect_equal(cap$value, c(30, 20), tolerance = 1e-6)
+  expect_true(all(cap$decoded))
   lst <- r@modOut@misc$dual_list
-  expect_equal(lst$missing[lst$name == "eqCnsCAPCHEAP"], 2)
-  expect_match(energyRt:::.duals_line(lst), "none returned for .*eqCnsCAPCHEAP")
+  expect_equal(lst$decoded[lst$name == "eqCnsCAPCHEAP"], 2)
+  expect_match(energyRt:::.duals_line(lst), "[0-9]+ row[(]s[)] decoded from column bounds")
   expect_true(any(grepl("Duals: [0-9]+ constraint", msg)))
 })
 

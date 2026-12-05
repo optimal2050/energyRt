@@ -153,10 +153,11 @@ names (\code{"eqBal"}, the name of a custom constraint), with which the
 reduced costs are kept too. They are stored in \code{modOut@duals} and read
 with \code{\link[=getData]{getData()}}: a constraint by its name, a variable with
 \code{duals = TRUE}. On the matrix route (\verb{mm_*} presets) a constraint
-named here is not substituted, and a row the matrix writer removes or
-turns into a bound returns no dual: the solve reports which
-constraints came back without one, and a preset with \code{presolve = FALSE}
-writes every row. Other routes do not return duals yet. A solver preset
+named here is not substituted. A row the matrix writer turns into a
+bound on a variable gets its dual from that variable's reduced cost
+(marked \code{decoded}); a row it removes returns none. The solve reports
+which constraints came back without one, and a preset with
+\code{presolve = FALSE} writes every row. Other routes do not return duals yet. A solver preset
 may carry \code{duals} too.}
 
 \item{a, b}{the \code{solve()} S4 signature: \code{a} the model, \code{b} the scenario name.}

@@ -1197,10 +1197,11 @@ get_tmp_dir <- function(scen = NULL, arg = NULL) {
 #'   reduced costs are kept too. They are stored in `modOut@duals` and read
 #'   with [getData()]: a constraint by its name, a variable with
 #'   `duals = TRUE`. On the matrix route (`mm_*` presets) a constraint
-#'   named here is not substituted, and a row the matrix writer removes or
-#'   turns into a bound returns no dual: the solve reports which
-#'   constraints came back without one, and a preset with `presolve = FALSE`
-#'   writes every row. Other routes do not return duals yet. A solver preset
+#'   named here is not substituted. A row the matrix writer turns into a
+#'   bound on a variable gets its dual from that variable's reduced cost
+#'   (marked `decoded`); a row it removes returns none. The solve reports
+#'   which constraints came back without one, and a preset with
+#'   `presolve = FALSE` writes every row. Other routes do not return duals yet. A solver preset
 #'   may carry `duals` too.
 #' @param round clean the values on the way out: `FALSE` (default) writes them
 #'   as they are, `TRUE` snaps every value whose magnitude is below

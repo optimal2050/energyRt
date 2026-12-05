@@ -345,7 +345,9 @@ get_variable <- function(object, name, data = TRUE) {
 #
 # One table per symbol: its index columns and `dual`, rows with a non-zero
 # dual only; a constraint's table also carries `value`, the row activity,
-# where the route returns it. Values are the solver's own: a dual carries
+# where the route returns it, and `decoded`: FALSE for the solver's own dual of
+# the row, TRUE for one filled in from the reduced cost of the column the row
+# was written as a bound of. Values are the solver's own: a dual carries
 # the period length and the discount factor of its year.
 #
 # An entry is a `variable` object, which gives it the on-disk store of one.
@@ -375,7 +377,7 @@ get_variable <- function(object, name, data = TRUE) {
 
 .dual_entry <- function(name, data) {
   data <- as.data.frame(data)
-  idx <- setdiff(names(data), c("value", "dual"))
+  idx <- setdiff(names(data), c("value", "dual", "decoded"))
   for (j in idx) {
     if (is.factor(data[[j]])) data[[j]] <- as.character(data[[j]])
   }
@@ -436,6 +438,7 @@ get_variable <- function(object, name, data = TRUE) {
   none <- cn$name[cn$missing == cn$rows & cn$rows > 0]
   part <- cn$name[cn$missing > 0 & cn$missing < cn$rows]
   absent <- if (is.character(asked)) setdiff(asked, cn$name) else character()
+  n_dec <- if ("decoded" %in% names(cn)) sum(cn$decoded) else 0
   few <- function(x) {
     paste0(paste(utils::head(x, 6), collapse = ", "),
            if (length(x) > 6) paste0(", ... (", length(x), ")"))
@@ -444,6 +447,8 @@ get_variable <- function(object, name, data = TRUE) {
     "Duals: ", sum(cn$written > 0), " constraint(s) in ",
     format(sum(cn$written), big.mark = ","), " row(s), reduced costs of ",
     sum(vr$written > 0), " variable(s)",
+    if (n_dec > 0) paste0("; ", format(n_dec, big.mark = ","),
+                          " row(s) decoded from column bounds"),
     if (length(none)) paste0("; none returned for ", few(none)),
     if (length(part)) paste0("; some rows without one in ", few(part)),
     if (length(absent)) paste0("; not in the matrix: ", few(absent)),
