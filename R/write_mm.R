@@ -71,11 +71,7 @@
   on.exit(options(op), add = TRUE)
   wargs <- list(m, fp(arg$solver.dir, "model.mps"),
                 index_dir = arg$solver.dir, format = "parquet",
-                stream = TRUE,
-                # a row the writer eliminates or turns into a bound returns no
-                # marginal, so a request for duals writes every row unless the
-                # preset says otherwise
-                presolve = isTRUE(sv$presolve %||% is.null(arg$duals)),
+                stream = TRUE, presolve = isTRUE(sv$presolve %||% TRUE),
                 verbose = isVerbose(2))
   sub <- .mm_substitute(sv, m)
   # a cumulative variable all of whose limits are left out (`exclude = `) is

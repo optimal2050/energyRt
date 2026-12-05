@@ -1,4 +1,4 @@
-# `duals = `: the marginals of the model's rows and the reduced costs of its
+# `duals = `: the duals of the model's rows and the reduced costs of its
 # variables, kept in `modOut@duals`.
 #
 # Mini-model, 1 region, ANNUAL, two one-year milestones, discount 0:
@@ -37,7 +37,13 @@ du_interp <- function(name, mod = du_model()) {
     interpolate_model(mod, name = name, overwrite = TRUE)))
 }
 
-du_solve <- function(scen, duals = NULL, solver = solver_options$mm_highs) {
+# every row written: the matrix writer's own reduction removes rows, and a row
+# it removed returns no dual
+du_full <- function() {
+  utils::modifyList(solver_options$mm_highs, list(presolve = FALSE))
+}
+
+du_solve <- function(scen, duals = NULL, solver = du_full()) {
   suppressMessages(suppressWarnings(
     solve_scenario(scen, solver = solver, wait = TRUE, force = TRUE,
                    duals = duals)))
@@ -73,11 +79,11 @@ test_that("a solve without duals holds none", {
   skip_if_no_dual_writer()
   r <- du_solve(du_interp("du_none"))
   expect_false(energyRt:::.has_duals(r))
-  expect_error(getData(r, "vSupOut", marginal = TRUE), "holds duals")
+  expect_error(getData(r, "vSupOut", duals = TRUE), "holds duals")
 })
 
 # @covers depth=S backends=mm_highs
-test_that("the marginals of the rows are the known prices", {
+test_that("the duals of the rows are the known prices", {
   skip_if_no_dual_writer()
   scen <- du_interp("du_all")
   r <- du_solve(scen, duals = TRUE)
@@ -85,20 +91,38 @@ test_that("the marginals of the rows are the known prices", {
   expect_true(energyRt:::.has_duals(r))
   bal <- du_rows(getData(r, "eqBal", merge = TRUE))
   expect_identical(names(bal),
-                   c("comm", "region", "year", "timeslice", "value", "marginal"))
-  expect_equal(bal$marginal, c(-5, -5), tolerance = 1e-6)
+                   c("comm", "region", "year", "timeslice", "value", "dual"))
+  expect_equal(bal$dual, c(-5, -5), tolerance = 1e-6)
   expect_equal(bal$value, c(-50, -50), tolerance = 1e-6)
   cap <- du_rows(getData(r, "eqCnsCAPCHEAP", merge = TRUE))
-  expect_identical(names(cap), c("year", "value", "marginal"))
-  expect_equal(cap$marginal, c(-4, -4), tolerance = 1e-6)
+  expect_identical(names(cap), c("year", "value", "dual"))
+  expect_equal(cap$dual, c(-4, -4), tolerance = 1e-6)
   expect_equal(cap$value, c(30, 20), tolerance = 1e-6)
-  # a row with slack holds no marginal: only binding rows are kept
+  # a row with slack holds no dual: only binding rows are kept
   for (nm in names(energyRt:::.mo_duals(r@modOut)$constraints)) {
-    expect_true(all(getData(r, nm, merge = TRUE)$marginal != 0), info = nm)
+    expect_true(all(getData(r, nm, merge = TRUE)$dual != 0), info = nm)
   }
   # the run records the request
   rec <- yaml::read_yaml(file.path(energyRt:::.run_dirs(scen)$dir[1], "run.yml"))
   expect_identical(rec$duals, "all")
+})
+
+test_that("with the writer's reduction on, what came back is reported", {
+  skip_if_no_dual_writer()
+  scen <- du_interp("du_pre")
+  msg <- testthat::capture_messages(
+    r <- suppressWarnings(solve_scenario(scen, solver = solver_options$mm_highs,
+                                         wait = TRUE, force = TRUE, duals = TRUE)))
+  expect_equal(.fork_objective(r), 300, tolerance = 1e-6)
+  # the rows that stayed in the matrix hold their duals
+  expect_equal(du_rows(getData(r, "eqBal", merge = TRUE))$dual, c(-5, -5),
+               tolerance = 1e-6)
+  # the cap is a single-entry row, written as a bound: no dual, and said so
+  expect_false("eqCnsCAPCHEAP" %in% names(energyRt:::.mo_duals(r@modOut)$constraints))
+  lst <- r@modOut@misc$dual_list
+  expect_equal(lst$missing[lst$name == "eqCnsCAPCHEAP"], 2)
+  expect_match(energyRt:::.duals_line(lst), "none returned for .*eqCnsCAPCHEAP")
+  expect_true(any(grepl("Duals: [0-9]+ constraint", msg)))
 })
 
 test_that("levels read the same with and without duals", {
@@ -114,10 +138,10 @@ test_that("levels read the same with and without duals", {
     expect_equal(sort(x$value), sort(y$value), tolerance = 1e-6, info = v)
   }
   expect_true(verify_solution(b)$ok)
-  m <- as.data.frame(getData(b, "vSupOut", marginal = TRUE, merge = TRUE))
-  expect_true(all(c("value", "marginal") %in% names(m)))
+  m <- as.data.frame(getData(b, "vSupOut", duals = TRUE, merge = TRUE))
+  expect_true(all(c("value", "dual") %in% names(m)))
   # complementary slackness: a variable off its bound has no reduced cost
-  expect_true(all(m$marginal[m$value > 0] == 0))
+  expect_true(all(m$dual[m$value > 0] == 0))
 })
 
 test_that("a constraint named in duals = is the only one kept", {
@@ -125,21 +149,21 @@ test_that("a constraint named in duals = is the only one kept", {
   r <- du_solve(du_interp("du_one"), duals = "CAPCHEAP")
   du <- energyRt:::.mo_duals(r@modOut)
   expect_identical(names(du$constraints), "eqCnsCAPCHEAP")
-  expect_equal(du_rows(getData(r, "eqCnsCAPCHEAP", merge = TRUE))$marginal,
+  expect_equal(du_rows(getData(r, "eqCnsCAPCHEAP", merge = TRUE))$dual,
                c(-4, -4), tolerance = 1e-6)
 })
 
-test_that("a marginal carries the period length of its year", {
+test_that("a dual carries the period length of its year", {
   skip_if_no_dual_writer()
-  # two five-year periods, same model: the raw marginals are five times those
+  # two five-year periods, same model: the raw duals are five times those
   # of one-year periods
   mod <- du_model(newHorizon(2021:2030, intervals = c(5, 5),
                              force_BY_interval_to_1_year = FALSE))
   r <- du_solve(du_interp("du_plen", mod), duals = TRUE)
   expect_equal(.fork_objective(r), 5 * 300, tolerance = 1e-6)
-  expect_equal(du_rows(getData(r, "eqBal", merge = TRUE))$marginal,
+  expect_equal(du_rows(getData(r, "eqBal", merge = TRUE))$dual,
                c(-25, -25), tolerance = 1e-6)
-  expect_equal(du_rows(getData(r, "eqCnsCAPCHEAP", merge = TRUE))$marginal,
+  expect_equal(du_rows(getData(r, "eqCnsCAPCHEAP", merge = TRUE))$dual,
                c(-20, -20), tolerance = 1e-6)
 })
 
@@ -150,12 +174,12 @@ test_that("duals survive the store: saved, loaded, read", {
   s <- suppressMessages(save_scenario(r, verbose = FALSE))
   l <- suppressMessages(load_scenario(s@path, env = NULL, verbose = FALSE))
   expect_true(energyRt:::.has_duals(l))
-  expect_equal(du_rows(getData(l, "eqBal", merge = TRUE))$marginal,
-               mem$marginal, tolerance = 1e-9)
+  expect_equal(du_rows(getData(l, "eqBal", merge = TRUE))$dual,
+               mem$dual, tolerance = 1e-9)
   expect_true(dir.exists(file.path(
     energyRt:::.run_dirs(l)$dir[1], "modOut", "duals", "constraints", "eqBal")))
   # read again from the run's solver output
   rr <- suppressMessages(read_solution(l))
-  expect_equal(du_rows(getData(rr, "eqCnsCAPCHEAP", merge = TRUE))$marginal,
+  expect_equal(du_rows(getData(rr, "eqCnsCAPCHEAP", merge = TRUE))$dual,
                c(-4, -4), tolerance = 1e-6)
 })

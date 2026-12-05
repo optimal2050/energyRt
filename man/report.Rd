@@ -515,7 +515,7 @@ status and objective, generation / capacity / new-capacity mixes (via
 when the calendar has one, emissions and cost tables.}
 }
 }
-\section{Functions}{
+\section{Methods (by class)}{
 \itemize{
 \item \code{report(commodity)}: Element datasheets. Every element class -- commodity,
 supply, demand, trade, import, export, weather, tax, subsidy,

@@ -644,6 +644,8 @@ read_solution <- function(object, run = NULL, dir = NULL, wait = FALSE,
   .du <- .read_duals_output(arg$solver.dir)
   if (!is.null(.du)) {
     .mo@duals <- list(variables = .du$variables, constraints = .du$constraints)
+    .mo@misc$dual_list <- .du$list
+    .say(.duals_line(.du$list, scen@misc$duals))
     if (!is.null(.stream_path)) {
       .mo@duals <- .duals_to_disk(.mo@duals, .stream_path)
     }

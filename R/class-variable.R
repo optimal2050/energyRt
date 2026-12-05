@@ -341,11 +341,11 @@ get_variable <- function(object, name, data = TRUE) {
 
 # ---------------------------------------------------------------------------- #
 # Duals: `modOut@duals$variables` (reduced costs) and `modOut@duals$constraints`
-# (marginals of the model's rows, custom constraints as `eqCns<name>`).
+# (duals of the model's rows, custom constraints as `eqCns<name>`).
 #
-# One table per symbol: its index columns and `marginal`, rows with a non-zero
-# marginal only; a constraint's table also carries `value`, the row activity,
-# where the route returns it. Values are the solver's own: a marginal carries
+# One table per symbol: its index columns and `dual`, rows with a non-zero
+# dual only; a constraint's table also carries `value`, the row activity,
+# where the route returns it. Values are the solver's own: a dual carries
 # the period length and the discount factor of its year.
 #
 # An entry is a `variable` object, which gives it the on-disk store of one.
@@ -375,7 +375,7 @@ get_variable <- function(object, name, data = TRUE) {
 
 .dual_entry <- function(name, data) {
   data <- as.data.frame(data)
-  idx <- setdiff(names(data), c("value", "marginal"))
+  idx <- setdiff(names(data), c("value", "dual"))
   for (j in idx) {
     if (is.factor(data[[j]])) data[[j]] <- as.character(data[[j]])
   }
@@ -420,11 +420,34 @@ get_variable <- function(object, name, data = TRUE) {
     for (f in list.files(fp(dd, k), full.names = TRUE)) {
       nm <- tools::file_path_sans_ext(basename(f))
       d <- .read_exchange_table(f)
-      if (!"marginal" %in% names(d) || !nrow(d)) next
+      if (!"dual" %in% names(d) || !nrow(d)) next
       out[[k]][[nm]] <- .dual_entry(nm, d)
     }
   }
   out
+}
+
+# What came back, in one line: how many constraints hold duals, and which
+# returned none -- rows the matrix writer removed or turned into bounds have
+# no dual, and a substituted constraint has no rows at all.
+.duals_line <- function(lst, asked = NULL) {
+  cn <- lst[lst$kind == "constraint", , drop = FALSE]
+  vr <- lst[lst$kind == "variable", , drop = FALSE]
+  none <- cn$name[cn$missing == cn$rows & cn$rows > 0]
+  part <- cn$name[cn$missing > 0 & cn$missing < cn$rows]
+  absent <- if (is.character(asked)) setdiff(asked, cn$name) else character()
+  few <- function(x) {
+    paste0(paste(utils::head(x, 6), collapse = ", "),
+           if (length(x) > 6) paste0(", ... (", length(x), ")"))
+  }
+  paste0(
+    "Duals: ", sum(cn$written > 0), " constraint(s) in ",
+    format(sum(cn$written), big.mark = ","), " row(s), reduced costs of ",
+    sum(vr$written > 0), " variable(s)",
+    if (length(none)) paste0("; none returned for ", few(none)),
+    if (length(part)) paste0("; some rows without one in ", few(part)),
+    if (length(absent)) paste0("; not in the matrix: ", few(absent)),
+    ".")
 }
 
 # Entries of a store directory, as on-disk pointers.
@@ -473,25 +496,25 @@ get_variable <- function(object, name, data = TRUE) {
 
 # A variable's levels with its reduced cost beside them: every row that has
 # either, the absent one as zero.
-.variable_with_marginal <- function(scen, name) {
+.variable_with_dual <- function(scen, name) {
   v <- scen@modOut@variables[[name]]
   lv <- if (is.null(v)) NULL else as.data.frame(get_data_slot(v))
   mg <- .dual_table(scen, name, "variables")
   if (is.null(lv) && is.null(mg)) return(NULL)
   if (is.null(mg) || !nrow(mg)) {
     if (is.null(lv)) return(NULL)
-    lv$marginal <- 0
+    lv$dual <- 0
     return(lv)
   }
   if (is.null(lv) || !nrow(lv)) {
     mg$value <- 0
-    return(mg[, c(setdiff(names(mg), c("value", "marginal")), "value", "marginal"),
+    return(mg[, c(setdiff(names(mg), c("value", "dual")), "value", "dual"),
               drop = FALSE])
   }
   by <- setdiff(names(lv), "value")
-  if (!setequal(by, setdiff(names(mg), "marginal"))) {
+  if (!setequal(by, setdiff(names(mg), "dual"))) {
     stop("Variable '", name, "': the reduced costs are indexed by (",
-         paste(setdiff(names(mg), "marginal"), collapse = ", "),
+         paste(setdiff(names(mg), "dual"), collapse = ", "),
          "), the levels by (", paste(by, collapse = ", "), ").", call. = FALSE)
   }
   for (j in by) {
@@ -500,14 +523,14 @@ get_variable <- function(object, name, data = TRUE) {
   }
   out <- merge(lv, mg, by = by, all = TRUE, sort = FALSE)
   out$value[is.na(out$value)] <- 0
-  out$marginal[is.na(out$marginal)] <- 0
-  out[, c(by, "value", "marginal"), drop = FALSE]
+  out$dual[is.na(out$dual)] <- 0
+  out[, c(by, "value", "dual"), drop = FALSE]
 }
 
 # `getData()` for duals: a constraint's table by name, or a variable with
-# `marginal = TRUE`. `flt` holds the caller's `...`: a name that is a column
+# `duals = TRUE`. `flt` holds the caller's `...`: a name that is a column
 # keeps the listed members; `<column>_` is a regular expression on it.
-.getdata_duals <- function(object, name, marginal = FALSE, flt = list(),
+.getdata_duals <- function(object, name, duals = FALSE, flt = list(),
                            merge = FALSE, asTibble = TRUE) {
   out <- list()
   for (nm in as.character(name)) {
@@ -515,7 +538,7 @@ get_variable <- function(object, name, data = TRUE) {
       sc <- object[[sn]]
       is_cns <- nm %in% names(.mo_duals(sc@modOut)$constraints)
       d <- if (is_cns) .dual_table(sc, nm, "constraints") else
-        if (isTRUE(marginal)) .variable_with_marginal(sc, nm) else NULL
+        if (isTRUE(duals)) .variable_with_dual(sc, nm) else NULL
       if (is.null(d) || !nrow(d)) return(NULL)
       for (k in names(flt)) {
         col <- sub("_$", "", k)
@@ -537,7 +560,7 @@ get_variable <- function(object, name, data = TRUE) {
   if (isTRUE(merge)) {
     if (length(out) > 1L) {
       stop("getData(): `merge = TRUE` joins levels; ask for one constraint, or ",
-           "one variable with `marginal = TRUE`, at a time.", call. = FALSE)
+           "one variable with `duals = TRUE`, at a time.", call. = FALSE)
     }
     return(if (length(out)) out[[1]] else NULL)
   }

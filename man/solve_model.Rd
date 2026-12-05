@@ -147,15 +147,17 @@ solution exceeds (check \code{excluded_limits}). A solver preset may carry
 \code{exclude} too.}
 
 \item{duals}{the duals to keep from the solve: \code{FALSE} or \code{NULL} (default)
-none, \code{TRUE} the marginal of every constraint and the reduced cost of
+none, \code{TRUE} the dual of every constraint and the reduced cost of
 every variable the solver returns, or a character vector of constraint
 names (\code{"eqBal"}, the name of a custom constraint), with which the
 reduced costs are kept too. They are stored in \code{modOut@duals} and read
 with \code{\link[=getData]{getData()}}: a constraint by its name, a variable with
-\code{marginal = TRUE}. On the matrix route (\verb{mm_*} presets) a request writes
-every row of the model, so that each has a marginal, and a constraint
-named here is not substituted. Other routes do not return duals yet. A
-solver preset may carry \code{duals} too.}
+\code{duals = TRUE}. On the matrix route (\verb{mm_*} presets) a constraint
+named here is not substituted, and a row the matrix writer removes or
+turns into a bound returns no dual: the solve reports which
+constraints came back without one, and a preset with \code{presolve = FALSE}
+writes every row. Other routes do not return duals yet. A solver preset
+may carry \code{duals} too.}
 
 \item{a, b}{the \code{solve()} S4 signature: \code{a} the model, \code{b} the scenario name.}
 }

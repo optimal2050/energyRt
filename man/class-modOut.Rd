@@ -16,7 +16,7 @@ as a standalone object.
 
 \item{\code{variables}}{list. Named list of data frames with variables imported from solved scenario.}
 
-\item{\code{duals}}{list. Duals of the solution, when the solve was asked for them: \code{variables}, the reduced cost of each variable, and \code{constraints}, the marginal of each row of the model, one table per symbol with the non-zero rows.}
+\item{\code{duals}}{list. Duals of the solution, when the solve was asked for them: \code{variables}, the reduced cost of each variable, and \code{constraints}, the dual of each row of the model, one table per symbol with the non-zero rows.}
 
 \item{\code{stage}}{character. Indication of the solution status of the model/scenario.}
 

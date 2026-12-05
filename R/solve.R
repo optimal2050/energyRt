@@ -1191,15 +1191,17 @@ get_tmp_dir <- function(scen = NULL, arg = NULL) {
 #'   solution exceeds (check `excluded_limits`). A solver preset may carry
 #'   `exclude` too.
 #' @param duals the duals to keep from the solve: `FALSE` or `NULL` (default)
-#'   none, `TRUE` the marginal of every constraint and the reduced cost of
+#'   none, `TRUE` the dual of every constraint and the reduced cost of
 #'   every variable the solver returns, or a character vector of constraint
 #'   names (`"eqBal"`, the name of a custom constraint), with which the
 #'   reduced costs are kept too. They are stored in `modOut@duals` and read
 #'   with [getData()]: a constraint by its name, a variable with
-#'   `marginal = TRUE`. On the matrix route (`mm_*` presets) a request writes
-#'   every row of the model, so that each has a marginal, and a constraint
-#'   named here is not substituted. Other routes do not return duals yet. A
-#'   solver preset may carry `duals` too.
+#'   `duals = TRUE`. On the matrix route (`mm_*` presets) a constraint
+#'   named here is not substituted, and a row the matrix writer removes or
+#'   turns into a bound returns no dual: the solve reports which
+#'   constraints came back without one, and a preset with `presolve = FALSE`
+#'   writes every row. Other routes do not return duals yet. A solver preset
+#'   may carry `duals` too.
 #' @param round clean the values on the way out: `FALSE` (default) writes them
 #'   as they are, `TRUE` snaps every value whose magnitude is below
 #'   `round_tol` to exactly `0`, and a number additionally rounds to that many

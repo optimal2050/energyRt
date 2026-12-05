@@ -55,7 +55,7 @@ getData(object, ...)
   variants = TRUE,
   run = NULL,
   base_year = FALSE,
-  marginal = FALSE,
+  duals = FALSE,
   verbose = FALSE
 )
 
@@ -91,7 +91,7 @@ getData(object, ...)
   variants = TRUE,
   run = NULL,
   base_year = FALSE,
-  marginal = FALSE,
+  duals = FALSE,
   verbose = FALSE
 )
 
@@ -324,14 +324,6 @@ Flow-like results only (roles \code{source}, \code{sink}, \code{activity},
 
 \item{asTibble}{logical, if the data.frames should be converted into tibbles.}
 
-\item{marginal}{logical, for a scenario solved with \verb{duals = }: return
-each named variable with its reduced cost in a \code{marginal} column beside
-\code{value}, including the rows where the level is zero. A constraint's
-marginals are read by its name, \code{getData(scen, "eqBal")}: its index
-columns, \code{value} (the row's activity) and \code{marginal}. The values are the
-solver's own and carry the period length and the discount factor of
-their year.}
-
 \item{as_data_table}{accepted and currently ignored.}
 
 \item{stringsAsFactors}{logical, should the sets values be converted to factors?}
@@ -381,6 +373,14 @@ no base year, or whose recorded source
 cannot be read, warns and returns its own rows alone. Note that
 post-processing applies the FIRST object's horizon and calendar labels to
 every row.}
+
+\item{duals}{logical, for a scenario solved with \verb{duals = }: return
+each named variable with its reduced cost in a \code{dual} column beside
+\code{value}, including the rows where the level is zero. A constraint's
+duals are read by its name, \code{getData(scen, "eqBal")}: its index
+columns, \code{value} (the row's activity) and \code{dual}. The values are the
+solver's own and carry the period length and the discount factor of
+their year.}
 
 \item{verbose}{logical, print progress and diagnostic messages.}
 

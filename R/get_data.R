@@ -230,11 +230,11 @@ findData <- function(object,
 #'   `pPeriodLen(year)`, the number of years the milestone stands for.
 #'   Flow-like results only (roles `source`, `sink`, `activity`,
 #'   `balance`, `interregional`, `cost`), never a capacity or a stock.
-#' @param marginal logical, for a scenario solved with `duals = `: return
-#'   each named variable with its reduced cost in a `marginal` column beside
+#' @param duals logical, for a scenario solved with `duals = `: return
+#'   each named variable with its reduced cost in a `dual` column beside
 #'   `value`, including the rows where the level is zero. A constraint's
-#'   marginals are read by its name, `getData(scen, "eqBal")`: its index
-#'   columns, `value` (the row's activity) and `marginal`. The values are the
+#'   duals are read by its name, `getData(scen, "eqBal")`: its index
+#'   columns, `value` (the row's activity) and `dual`. The values are the
 #'   solver's own and carry the period length and the discount factor of
 #'   their year.
 #' @param as_data_table accepted and currently ignored.
@@ -286,7 +286,7 @@ getData.scenario <- function(
     variants = TRUE,
     run = NULL,
     base_year = FALSE,
-    marginal = FALSE,
+    duals = FALSE,
     verbose = FALSE) {
   arg <- list(...)
   argnam <- names(arg)
@@ -467,18 +467,18 @@ getData.scenario <- function(
   if (any(ii)) stop("Duplicated parameters ", nflt_[ii])
   nflt1 <- c(nflt, nflt0)
 
-  # duals: a constraint's marginals by its name, or a variable's reduced cost
+  # duals: a constraint's own by its name, or a variable's reduced cost
   # beside its levels
   dual_cns <- unique(unlist(lapply(object, function(x) {
     tryCatch(names(.mo_duals(x@modOut)$constraints), error = function(e) NULL)
   })))
   if (!is.null(name) &&
-      (isTRUE(marginal) || all(as.character(name) %in% dual_cns))) {
+      (isTRUE(duals) || all(as.character(name) %in% dual_cns))) {
     if (!any(vapply(object, .has_duals, logical(1)))) {
-      stop("getData(marginal = TRUE): no scenario here holds duals. Solve ",
+      stop("getData(duals = TRUE): no scenario here holds duals. Solve ",
            "with `duals = TRUE`.", call. = FALSE)
     }
-    return(.getdata_duals(object, name, marginal = marginal,
+    return(.getdata_duals(object, name, duals = duals,
                           flt = c(flt, flt_), merge = merge,
                           asTibble = asTibble))
   }
