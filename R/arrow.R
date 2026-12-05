@@ -766,6 +766,13 @@ obj2disk <- function(
     obj <- mark_ondisk(obj)
     obj <- setObjPath(obj, path = path)
   }
+  # a solution's duals go with it, under `duals/` of the same store
+  if (isS4(obj) && methods::is(obj, "modOut")) {
+    du <- .mo_duals(obj)
+    if (length(du$variables) + length(du$constraints)) {
+      obj@duals <- .duals_to_disk(du, path, format = format)
+    }
+  }
   return(obj)
 }
 
@@ -1747,6 +1754,15 @@ obj2mem <- function(object, verbose = isVerbose()) {
     } else {
       d <- read_tbl(s)
       if (!is.null(d)) slot(object, s) <- d
+    }
+  }
+  if (methods::is(object, "modOut")) {
+    du <- .mo_duals(object)
+    if (length(du$variables) + length(du$constraints)) {
+      for (k in .DUAL_KINDS) {
+        du[[k]] <- lapply(du[[k]], obj2mem, verbose = verbose)
+      }
+      object@duals <- du
     }
   }
   if (.hasSlot(object, "misc")) object@misc$onDisk <- NULL

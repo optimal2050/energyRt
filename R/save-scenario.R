@@ -250,6 +250,9 @@
   # the limits left out of the written model (`exclude = `)
   ex <- as.character(scen@misc$excluded %||% character())
   if (length(ex)) rec$excluded <- as.list(ex)
+  # the duals asked of the solve (`duals = `): `all` or the constraint names
+  du <- scen@misc$duals
+  if (!is.null(du)) rec$duals <- if (isTRUE(du)) "all" else as.list(du)
   yaml::write_yaml(rec, ry)
   invisible(ry)
 }
@@ -1688,6 +1691,19 @@ promote_solution <- function(object, run = NULL, save = TRUE, verbose = isVerbos
         v@misc$path <- fp(mo_root, "variables", nm)
         scen@modOut@variables[[nm]] <- v
       }
+    }
+    du <- .mo_duals(scen@modOut)
+    if (length(du$variables) + length(du$constraints)) {
+      for (k in .DUAL_KINDS) {
+        for (nm in names(du[[k]])) {
+          v <- du[[k]][[nm]]
+          if (isS4(v) && length(get_ondisk_slots(v))) {
+            v@misc$path <- fp(mo_root, "duals", k, nm)
+            du[[k]][[nm]] <- v
+          }
+        }
+      }
+      scen@modOut@duals <- du
     }
   }
 

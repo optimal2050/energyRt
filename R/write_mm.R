@@ -71,14 +71,21 @@
   on.exit(options(op), add = TRUE)
   wargs <- list(m, fp(arg$solver.dir, "model.mps"),
                 index_dir = arg$solver.dir, format = "parquet",
-                stream = TRUE, presolve = isTRUE(sv$presolve %||% TRUE),
+                stream = TRUE,
+                # a row the writer eliminates or turns into a bound returns no
+                # marginal, so a request for duals writes every row unless the
+                # preset says otherwise
+                presolve = isTRUE(sv$presolve %||% is.null(arg$duals)),
                 verbose = isVerbose(2))
   sub <- .mm_substitute(sv, m)
   # a cumulative variable all of whose limits are left out (`exclude = `) is
   # only reported: its definition is substituted, so the sum over the horizon
   # is not a row, and the decoder still returns the variable
   if (!is.null(sub)) sub <- union(sub, .exclude_definitions(arg$exclude, m))
+  # a constraint whose dual is asked for by name stays a row
+  if (!is.null(sub) && is.character(arg$duals)) sub <- setdiff(sub, arg$duals)
   if (!is.null(sub)) wargs$substitute <- sub
+  if (!is.null(arg$duals)) .mm_write_row_dim_names(m, scen, arg$solver.dir)
   # single-entry rows written as column bounds, and the columns they fix at
   # zero dropped, when the installed multimod can; `singletons = FALSE` in the
   # preset keeps them as rows
@@ -137,6 +144,29 @@
   }
   scen@settings@solver$code <- .mm_matrix_files()
   scen
+}
+
+# The index column names of each constraint, in index order, beside the
+# matrix: the row index holds positions only. A row's index is its gating
+# map's, so the names are that map's columns.
+#' @noRd
+.mm_write_row_dim_names <- function(m, scen, solver.dir) {
+  rows <- lapply(names(m$equations), function(nm) {
+    dom <- m$equations[[nm]]$domain
+    dn <- if (is.character(dom)) dom[1] else dom$name
+    if (is.null(dn) || is.na(dn) || !nzchar(dn)) return(NULL)
+    p <- scen@modInp@parameters[[dn]]
+    if (is.null(p)) return(NULL)
+    cols <- tryCatch(names(get_lazy_data(p, slot = "data")),
+                     error = function(e) NULL)
+    cols <- setdiff(as.character(cols %||% p@dimSets), "value")
+    if (!length(cols)) return(NULL)
+    data.frame(symbol = nm, position = seq_along(cols), dim = cols)
+  })
+  rows <- do.call(rbind, rows)
+  if (is.null(rows)) rows <- data.frame(symbol = character(), position = integer(), dim = character())
+  utils::write.csv(rows, fp(solver.dir, "model_row_dim_names.csv"),
+                   row.names = FALSE)
 }
 
 # The definitions of the cumulative variables that no limit reads any more,

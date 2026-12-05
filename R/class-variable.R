@@ -338,3 +338,208 @@ get_variable <- function(object, name, data = TRUE) {
   }
   if (data) get_data_slot(v) else v
 }
+
+# ---------------------------------------------------------------------------- #
+# Duals: `modOut@duals$variables` (reduced costs) and `modOut@duals$constraints`
+# (marginals of the model's rows, custom constraints as `eqCns<name>`).
+#
+# One table per symbol: its index columns and `marginal`, rows with a non-zero
+# marginal only; a constraint's table also carries `value`, the row activity,
+# where the route returns it. Values are the solver's own: a marginal carries
+# the period length and the discount factor of its year.
+#
+# An entry is a `variable` object, which gives it the on-disk store of one.
+# The store is `modOut/duals/<kind>/<name>/data`. `duals` is not among the
+# slots the generic save walks (`.save_slots`), so a `modOut` deserialised
+# from before the slot existed is never asked for it.
+# ---------------------------------------------------------------------------- #
+
+.DUAL_KINDS <- c("variables", "constraints")
+
+# Read through the attributes: `@duals` on a `modOut` saved before the slot
+# existed is an error.
+.mo_duals <- function(mo) {
+  out <- list(variables = list(), constraints = list())
+  if (is.null(mo) || !isS4(mo) || !("duals" %in% names(attributes(mo)))) {
+    return(out)
+  }
+  d <- attr(mo, "duals")
+  for (k in .DUAL_KINDS) if (is.list(d[[k]])) out[[k]] <- d[[k]]
+  out
+}
+
+.has_duals <- function(scen) {
+  d <- tryCatch(.mo_duals(scen@modOut), error = function(e) NULL)
+  !is.null(d) && (length(d$variables) + length(d$constraints)) > 0
+}
+
+.dual_entry <- function(name, data) {
+  data <- as.data.frame(data)
+  idx <- setdiff(names(data), c("value", "marginal"))
+  for (j in idx) {
+    if (is.factor(data[[j]])) data[[j]] <- as.character(data[[j]])
+  }
+  data <- .force_year_class_df(data)
+  new("variable", name = name, colNames = idx, origin = "solver",
+      data = data.table::as.data.table(data))
+}
+
+# The request: NULL (none), TRUE (all the solver returns) or constraint names.
+# A custom constraint is named as declared or as its row, `eqCns<name>`.
+.duals_resolve <- function(x, scen = NULL) {
+  if (is.null(x) || isFALSE(x) || !length(x)) return(NULL)
+  if (isTRUE(x)) return(TRUE)
+  if (!is.character(x) || anyNA(x)) {
+    stop("`duals = ` takes TRUE, FALSE or a character vector of constraint ",
+         "names.", call. = FALSE)
+  }
+  cns <- if (is.null(scen)) character() else {
+    names(scen@modInp@user_constraints) %||% character()
+  }
+  x <- ifelse(x %in% cns, paste0("eqCns", x), x)
+  known <- c(names(.equation_mapping), paste0("eqCns", cns))
+  bad <- setdiff(x, known)
+  if (length(bad)) {
+    stop("`duals = `: unknown constraint ",
+         paste0("'", bad, "'", collapse = ", "),
+         ". Use the name of a row of the model (`eqBal`, ...) or of a custom ",
+         "constraint", if (length(cns)) paste0(" (", paste(cns, collapse = ", "), ")"),
+         ".", call. = FALSE)
+  }
+  unique(x)
+}
+
+# What a run's `output/duals/` holds, as the solver's writer left it.
+.read_duals_output <- function(solver.dir) {
+  dd <- fp(solver.dir, "output", "duals")
+  lf <- fp(dd, "dual_list.csv")
+  if (!file.exists(lf)) return(NULL)
+  lst <- as.data.frame(data.table::fread(lf, stringsAsFactors = FALSE))
+  out <- list(list = lst, variables = list(), constraints = list())
+  for (k in .DUAL_KINDS) {
+    for (f in list.files(fp(dd, k), full.names = TRUE)) {
+      nm <- tools::file_path_sans_ext(basename(f))
+      d <- .read_exchange_table(f)
+      if (!"marginal" %in% names(d) || !nrow(d)) next
+      out[[k]][[nm]] <- .dual_entry(nm, d)
+    }
+  }
+  out
+}
+
+# Entries of a store directory, as on-disk pointers.
+.duals_from_store <- function(store_dir) {
+  out <- list(variables = list(), constraints = list())
+  for (k in .DUAL_KINDS) {
+    kd <- fp(store_dir, "duals", k)
+    if (!dir.exists(kd)) next
+    nms <- basename(list.dirs(kd, recursive = FALSE))
+    for (nm in nms[dir.exists(fp(kd, nms, "data"))]) {
+      v <- new("variable", name = nm, origin = "solver")
+      v <- set_ondisk_slots(v)
+      v <- setObjPath(v, path = fp(kd, nm))
+      out[[k]][[nm]] <- mark_ondisk(v)
+    }
+  }
+  out
+}
+
+# Write the in-memory entries under `<store_dir>/duals/`; entries already on
+# disk are repointed there.
+.duals_to_disk <- function(duals, store_dir, format = get_storage_format()) {
+  for (k in .DUAL_KINDS) {
+    for (nm in names(duals[[k]])) {
+      v <- duals[[k]][[nm]]
+      pth <- fp(store_dir, "duals", k, nm)
+      duals[[k]][[nm]] <- if (isOnDisk(v)) {
+        setObjPath(v, path = pth)
+      } else {
+        obj2disk(v, path = pth, format = format, verbose = FALSE)
+      }
+    }
+  }
+  duals
+}
+
+# One symbol's dual table, or NULL.
+.dual_table <- function(scen, name, kind = .DUAL_KINDS) {
+  d <- .mo_duals(scen@modOut)
+  for (k in kind) {
+    v <- d[[k]][[name]]
+    if (!is.null(v)) return(as.data.frame(get_data_slot(v)))
+  }
+  NULL
+}
+
+# A variable's levels with its reduced cost beside them: every row that has
+# either, the absent one as zero.
+.variable_with_marginal <- function(scen, name) {
+  v <- scen@modOut@variables[[name]]
+  lv <- if (is.null(v)) NULL else as.data.frame(get_data_slot(v))
+  mg <- .dual_table(scen, name, "variables")
+  if (is.null(lv) && is.null(mg)) return(NULL)
+  if (is.null(mg) || !nrow(mg)) {
+    if (is.null(lv)) return(NULL)
+    lv$marginal <- 0
+    return(lv)
+  }
+  if (is.null(lv) || !nrow(lv)) {
+    mg$value <- 0
+    return(mg[, c(setdiff(names(mg), c("value", "marginal")), "value", "marginal"),
+              drop = FALSE])
+  }
+  by <- setdiff(names(lv), "value")
+  if (!setequal(by, setdiff(names(mg), "marginal"))) {
+    stop("Variable '", name, "': the reduced costs are indexed by (",
+         paste(setdiff(names(mg), "marginal"), collapse = ", "),
+         "), the levels by (", paste(by, collapse = ", "), ").", call. = FALSE)
+  }
+  for (j in by) {
+    lv[[j]] <- if (j %in% c("year", "yearp")) as.integer(lv[[j]]) else as.character(lv[[j]])
+    mg[[j]] <- if (j %in% c("year", "yearp")) as.integer(mg[[j]]) else as.character(mg[[j]])
+  }
+  out <- merge(lv, mg, by = by, all = TRUE, sort = FALSE)
+  out$value[is.na(out$value)] <- 0
+  out$marginal[is.na(out$marginal)] <- 0
+  out[, c(by, "value", "marginal"), drop = FALSE]
+}
+
+# `getData()` for duals: a constraint's table by name, or a variable with
+# `marginal = TRUE`. `flt` holds the caller's `...`: a name that is a column
+# keeps the listed members; `<column>_` is a regular expression on it.
+.getdata_duals <- function(object, name, marginal = FALSE, flt = list(),
+                           merge = FALSE, asTibble = TRUE) {
+  out <- list()
+  for (nm in as.character(name)) {
+    parts <- lapply(names(object), function(sn) {
+      sc <- object[[sn]]
+      is_cns <- nm %in% names(.mo_duals(sc@modOut)$constraints)
+      d <- if (is_cns) .dual_table(sc, nm, "constraints") else
+        if (isTRUE(marginal)) .variable_with_marginal(sc, nm) else NULL
+      if (is.null(d) || !nrow(d)) return(NULL)
+      for (k in names(flt)) {
+        col <- sub("_$", "", k)
+        if (!nzchar(k) || !col %in% names(d)) next
+        d <- if (endsWith(k, "_")) {
+          d[grepl(paste(flt[[k]], collapse = "|"), d[[col]]), , drop = FALSE]
+        } else {
+          d[d[[col]] %in% flt[[k]], , drop = FALSE]
+        }
+      }
+      if (length(object) > 1L) d <- cbind(scenario = sn, d)
+      d
+    })
+    parts <- Filter(Negate(is.null), parts)
+    if (!length(parts)) next
+    d <- as.data.frame(data.table::rbindlist(parts, use.names = TRUE, fill = TRUE))
+    out[[nm]] <- if (isTRUE(asTibble)) tibble::as_tibble(d) else d
+  }
+  if (isTRUE(merge)) {
+    if (length(out) > 1L) {
+      stop("getData(): `merge = TRUE` joins levels; ask for one constraint, or ",
+           "one variable with `marginal = TRUE`, at a time.", call. = FALSE)
+    }
+    return(if (length(out)) out[[1]] else NULL)
+  }
+  out
+}

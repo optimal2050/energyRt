@@ -342,6 +342,9 @@ get_tmp_dir <- function(scen = NULL, arg = NULL) {
   if (is_empty(arg$exclude)) arg$exclude <- scen@settings@solver$exclude
   arg$exclude <- .exclude_resolve(arg$exclude, scen)
   scen@misc$excluded <- if (length(arg$exclude)) arg$exclude else NULL
+  if (is.null(arg$duals)) arg$duals <- scen@settings@solver$duals
+  arg$duals <- .duals_resolve(arg$duals, scen)
+  scen@misc$duals <- arg$duals
   if (identical(arg$write, "auto")) {
     arg$write <- !.run_resumable(scen, arg)
     if (!isTRUE(arg$write)) {
@@ -1064,6 +1067,9 @@ get_tmp_dir <- function(scen = NULL, arg = NULL) {
   # a run written before this existed still matches.
   ex <- as.character(scen@misc$excluded %||% character())
   if (length(ex)) parts$excluded <- sort(ex)
+  # a request for duals changes how the matrix is written
+  du <- scen@misc$duals
+  if (!is.null(du)) parts$duals <- if (isTRUE(du)) "all" else sort(du)
   rlang::hash(parts)
 }
 
@@ -1184,6 +1190,16 @@ get_tmp_dir <- function(scen = NULL, arg = NULL) {
 #'   was excluded, and [verify_solution()] reports each excluded limit the
 #'   solution exceeds (check `excluded_limits`). A solver preset may carry
 #'   `exclude` too.
+#' @param duals the duals to keep from the solve: `FALSE` or `NULL` (default)
+#'   none, `TRUE` the marginal of every constraint and the reduced cost of
+#'   every variable the solver returns, or a character vector of constraint
+#'   names (`"eqBal"`, the name of a custom constraint), with which the
+#'   reduced costs are kept too. They are stored in `modOut@duals` and read
+#'   with [getData()]: a constraint by its name, a variable with
+#'   `marginal = TRUE`. On the matrix route (`mm_*` presets) a request writes
+#'   every row of the model, so that each has a marginal, and a constraint
+#'   named here is not substituted. Other routes do not return duals yet. A
+#'   solver preset may carry `duals` too.
 #' @param round clean the values on the way out: `FALSE` (default) writes them
 #'   as they are, `TRUE` snaps every value whose magnitude is below
 #'   `round_tol` to exactly `0`, and a number additionally rounds to that many
@@ -1378,7 +1394,8 @@ solve_scenario <- function(object, name = object@name, solver = NULL, solver.dir
                        transient = FALSE, force = FALSE, kvl = NULL,
                        variant = NULL, wait = TRUE, invisible = NULL,
                        log = NULL, round = FALSE, round_tol = NULL, ...,
-                       tmp.dir = NULL, tmp.del = NULL, exclude = NULL) {
+                       tmp.dir = NULL, tmp.del = NULL, exclude = NULL,
+                       duals = NULL) {
   if (!is.null(variant)) {
     # own-problem variant: the interpolated problem in `object` belongs to this
     # named variant — its solves land in runs/<variant>/<solve>/ and
@@ -1453,6 +1470,7 @@ solve_scenario <- function(object, name = object@name, solver = NULL, solver.dir
   arg$round <- round
   arg$round_tol <- round_tol
   arg$exclude <- exclude
+  arg$duals <- duals
   arg$wait <- wait
   # `NULL` leaves the chain in `.executeScenario()` intact: this argument, then
   # the preset's own `$invisible`, then TRUE. Declared rather than left to

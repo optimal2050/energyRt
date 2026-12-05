@@ -9,6 +9,7 @@
 #'
 #' @slot sets `r get_slot_doc("modOut", "sets")`
 #' @slot variables `r get_slot_doc("modOut", "variables")`
+#' @slot duals `r get_slot_doc("modOut", "duals")`
 #' @slot stage `r get_slot_doc("modOut", "stage")`
 #' @slot solutionLogs `r get_slot_doc("modOut", "solutionLogs")`
 #' @slot misc `r get_slot_doc("modOut", "misc")`
@@ -21,6 +22,7 @@ setClass("modOut",
     sets = "list",
     # data = "list", # Should be removed
     variables = "list",
+    duals = "list",
     stage = "character",
     solutionLogs = "data.frame",
     misc = "list"
@@ -29,6 +31,7 @@ setClass("modOut",
     sets = list(),
     # data = list(),
     variables = list(),
+    duals = list(variables = list(), constraints = list()),
     stage = character(),
     solutionLogs = data.frame(
       parameter = character(),

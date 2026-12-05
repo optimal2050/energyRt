@@ -28,6 +28,7 @@
     v <- mark_ondisk(v)
     mo@variables[[nm]] <- v
   }
+  mo@duals <- .duals_from_store(store_dir)
   mo@sets <- sets
   mo@stage <- as.character(stage %||% "solved")
   mo <- set_ondisk_slots(mo)
@@ -639,6 +640,14 @@ read_solution <- function(object, run = NULL, dir = NULL, wait = FALSE,
            "'): the MathProg/GLPK backend writes CSV only.", call. = FALSE)
     }
   }
+  # duals, when the solve wrote them
+  .du <- .read_duals_output(arg$solver.dir)
+  if (!is.null(.du)) {
+    .mo@duals <- list(variables = .du$variables, constraints = .du$constraints)
+    if (!is.null(.stream_path)) {
+      .mo@duals <- .duals_to_disk(.mo@duals, .stream_path)
+    }
+  }
   scen@modOut <- .mo
   # Read solution status
   scen@modOut@solutionLogs <- read.csv(paste(arg$solver.dir, "/output/log.csv",
@@ -847,6 +856,7 @@ read_solution <- function(object, run = NULL, dir = NULL, wait = FALSE,
           .v, path = fp(.stream_final, "variables", .nm))
       }
     }
+    scen@modOut@duals <- .duals_to_disk(scen@modOut@duals, .stream_final)
     scen@modOut <- set_ondisk_slots(scen@modOut)
     scen@modOut <- setObjPath(scen@modOut, path = .stream_final)
     scen@modOut <- mark_ondisk(scen@modOut)

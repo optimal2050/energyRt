@@ -55,6 +55,7 @@ getData(object, ...)
   variants = TRUE,
   run = NULL,
   base_year = FALSE,
+  marginal = FALSE,
   verbose = FALSE
 )
 
@@ -90,6 +91,7 @@ getData(object, ...)
   variants = TRUE,
   run = NULL,
   base_year = FALSE,
+  marginal = FALSE,
   verbose = FALSE
 )
 
@@ -321,6 +323,14 @@ Flow-like results only (roles \code{source}, \code{sink}, \code{activity},
 \code{balance}, \code{interregional}, \code{cost}), never a capacity or a stock.}
 
 \item{asTibble}{logical, if the data.frames should be converted into tibbles.}
+
+\item{marginal}{logical, for a scenario solved with \verb{duals = }: return
+each named variable with its reduced cost in a \code{marginal} column beside
+\code{value}, including the rows where the level is zero. A constraint's
+marginals are read by its name, \code{getData(scen, "eqBal")}: its index
+columns, \code{value} (the row's activity) and \code{marginal}. The values are the
+solver's own and carry the period length and the discount factor of
+their year.}
 
 \item{as_data_table}{accepted and currently ignored.}
 

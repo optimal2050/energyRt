@@ -33,7 +33,8 @@ solve_scenario(
   ...,
   tmp.dir = NULL,
   tmp.del = NULL,
-  exclude = NULL
+  exclude = NULL,
+  duals = NULL
 )
 
 \S4method{solve}{model,character}(a, b, ...)
@@ -144,6 +145,17 @@ limits are not changed: the rows are not written, the run records what
 was excluded, and \code{\link[=verify_solution]{verify_solution()}} reports each excluded limit the
 solution exceeds (check \code{excluded_limits}). A solver preset may carry
 \code{exclude} too.}
+
+\item{duals}{the duals to keep from the solve: \code{FALSE} or \code{NULL} (default)
+none, \code{TRUE} the marginal of every constraint and the reduced cost of
+every variable the solver returns, or a character vector of constraint
+names (\code{"eqBal"}, the name of a custom constraint), with which the
+reduced costs are kept too. They are stored in \code{modOut@duals} and read
+with \code{\link[=getData]{getData()}}: a constraint by its name, a variable with
+\code{marginal = TRUE}. On the matrix route (\verb{mm_*} presets) a request writes
+every row of the model, so that each has a marginal, and a constraint
+named here is not substituted. Other routes do not return duals yet. A
+solver preset may carry \code{duals} too.}
 
 \item{a, b}{the \code{solve()} S4 signature: \code{a} the model, \code{b} the scenario name.}
 }

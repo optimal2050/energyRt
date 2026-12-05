@@ -514,8 +514,26 @@ mm_run <- function(dir = ".", verbose = TRUE, stream = TRUE) {
     args$substituted <- "defer"
   }
   s <- do.call(multimod::read_mps_solution, args)
-  multimod::write_energyrt_output(s, fp(solver.dir, "output"),
-                                  format = "arrow")
+  wa <- list(s, fp(solver.dir, "output"), format = "arrow")
+  # the duals the run was asked for (`duals = `), as its record holds them
+  du <- tryCatch(yaml::read_yaml(fp(solver.dir, "run.yml"))$duals,
+                 error = function(e) NULL)
+  unlink(fp(solver.dir, "output", "duals"), recursive = TRUE)
+  if (length(du)) {
+    if (!"duals" %in% names(formals(multimod::write_energyrt_output))) {
+      warning("The installed multimod does not write duals; `duals` is ignored.",
+              call. = FALSE)
+    } else {
+      wa$duals <- if (identical(du, "all")) TRUE else as.character(unlist(du))
+      dn <- fp(solver.dir, "model_row_dim_names.csv")
+      if (file.exists(dn)) {
+        dn <- utils::read.csv(dn, stringsAsFactors = FALSE)
+        dn <- dn[order(dn$symbol, dn$position), ]
+        wa$constraint_dims <- split(dn$dim, dn$symbol)
+      }
+    }
+  }
+  do.call(multimod::write_energyrt_output, wa)
   # the decoded columns are released before read_solution() loads output/
   rm(s)
   gc(FALSE)
