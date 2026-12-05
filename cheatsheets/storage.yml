@@ -278,7 +278,7 @@ panels:
       - slot: optimizeRetirement
         short: let the model retire capacity early
 
-  - title: 'More stores, drawn'
+  - title: Further examples
     items:
       - code: |
           STG_HEAT <- newStorage("STG_HEAT",

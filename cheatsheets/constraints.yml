@@ -49,7 +49,7 @@ bands:
               - ['`eq`', '`"<="`, `">="` or `"=="`']
               - ['`rhs`', 'by the `for.each` sets; years between are interpolated']
               - ['`defVal`', 'the right-hand side where `rhs` has no row; set it']
-      - title: What it becomes
+      - title: The resulting equations
         items:
           - text: 'For each row of `for.each` (here: CO2 in 2030, 2040, 2050):'
           - code: |
@@ -57,11 +57,11 @@ bands:
                    <= rhs[y]       # 500, 300, 100
             lang: text
           - text: 'Each term is `Σ mult × variable`, summed over the sets that `for.each` does not fix and narrowed by `for.sum`. Several terms add up on the left.'
-          - text: 'Check it reaches the model -- no solver needed:'
+          - text: 'Verification without a solver:'
           - code: |
               scen <- interpolate_model(mod, CO2CAP,
                 name = "POL", ondisk = FALSE)
-      - title: A term, in full
+      - title: A term in full
         items:
           - slot: variable
             class: summand
@@ -214,7 +214,7 @@ panels:
             mult = 2,
             subset = list(tech = "EGAS"))
 
-  - title: Taxes and subsidies instead
+  - title: Taxes and subsidies
     items:
       - text: 'For a price on a flow, a capacity or an emission, `newTax()` and `newSubsidy()` are shorter than a constraint -- see *Model bricks*.'
       - code: |
@@ -238,7 +238,7 @@ panels:
   - title: Pitfalls
     items:
       - bullets:
-          - 'Always set `defVal`: without it a missing `rhs` row is 0, and a `<=` cap at zero switches things off.'
+          - 'Always set `defVal`: without it a missing `rhs` row is 0, and a `<=` cap at zero disables the constrained variables.'
           - 'A `for.sum` name that matches nothing is an error, not a silent zero.'
           - 'A year outside the horizon drops the row, with a warning.'
           - 'A variable present at several time levels: pin one with `timeframe =` (and `geoframe =` for regions), so levels are not summed together.'

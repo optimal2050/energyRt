@@ -99,6 +99,8 @@ navbar:
         href: articles/cheatsheet-variables.html
       - text: Parameters
         href: articles/cheatsheet-parameters.html
+      - text: Equations
+        href: articles/cheatsheet-equations.html
       - text: "---"
       - text: The stack
       - text: nestedscales

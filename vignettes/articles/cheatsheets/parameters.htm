@@ -115,7 +115,7 @@ body.cs-page { margin: 0; background: #F7F8FA; }
 .template-article:has(.cs) > .row > main { flex: 0 0 100%; max-width: 100%; }
 .template-article:has(.cs) > .row > aside { display: none; }</style>
 <div class="cs" style="--accent:#AD1457">
-<div class="cs-sub"><p>The solver's input: every value parameter, the slot column it is read from, its default and dimensions -- and how defaults, interpolation and derived values work</p><span><a class="cs-pdf" href="../cheatsheets/energyRt-cheatsheet-parameters.pdf">PDF, A4, 2 pages</a> &middot; <span class="cs-ver">energyRt 0.91.5.9016 (dev)</span> &middot; 2026-12-03</span></div>
+<div class="cs-sub"><p>The solver's input: every value parameter, the slot column it is read from, its default and dimensions -- and how defaults, interpolation and derived values work</p><span><a class="cs-pdf" href="../cheatsheets/energyRt-cheatsheet-parameters.pdf">PDF, A4, 2 pages</a> &middot; <span class="cs-ver">energyRt 0.91.5.9018 (dev)</span> &middot; 2026-12-04</span></div>
 <div class="cs-main">
 <div class="band" style="--bw:1.3fr 1.25fr 1.45fr"><section class="panel"><div class="ph">From a slot to a parameter</div><pre><code class="r">EWIN &lt;- newTechnology("EWIN",
   output = list(comm = "ELC"), cap2act = 8760,
@@ -207,7 +207,7 @@ getData(s3, name = "pTechAf", year = 2035,
   name           tech   year value
   &lt;chr&gt;          &lt;chr&gt; &lt;int&gt; &lt;dbl&gt;
 1 pTechStock     EFIX   2030     1
-2 pTechStockSurv EFIX   2035     0</pre><div class="cnote"><code>stock</code> interpolates by <code>inter</code> alone: given for 2030 only, it is gone at 2035 (survival 0). Give every year it stands, or <code>year = NA</code>.</div></section>
+2 pTechStockSurv EFIX   2035     0</pre><div class="cnote"><code>stock</code> interpolates by <code>inter</code> alone: given for 2030 only, it is absent in 2035 (survival 0). Give every year it stands, or <code>year = NA</code>.</div></section>
 <section class="panel"><div class="ph">Maps and sets</div><p><b>Sets</b> hold the names: <code>tech</code>, <code>stg</code>, <code>trade</code>, <code>sup</code>, <code>dem</code>, <code>imp</code>, <code>expp</code>, <code>comm</code>, <code>region</code>, <code>year</code>, <code>timeslice</code>, <code>group</code>, <code>weather</code>, <code>process</code>, <code>levy</code>, <code>tier</code>. <b>Maps</b> (<code>m…</code>) are membership tables with no value, built at interpolation: what exists where and when.</p>
 <pre><code class="r">getData(scen, name = "mTechSpan",
         maps = TRUE, merge = TRUE)</code></pre><pre class="out"># A tibble: 6 × 5
@@ -237,6 +237,6 @@ getData(s3, name = "pTechAf", year = 2035,
 </div>
 <footer class="cs-foot">
 <span class="cs-stack"><a href="https://optimal2050.github.io/nestedscales/r/articles/cheatsheet-nestedscales.html">nestedscales</a> &rarr; <a href="https://optimal2050.github.io/timescales/r/articles/cheatsheet-timescales.html">timescales</a> &middot; <a href="https://optimal2050.github.io/geoscales/r/articles/cheatsheet-geoscales.html">geoscales</a> &rarr; <b class="here">energyRt</b> &rarr; <a href="https://optimal2050.github.io/multimod/r/articles/cheatsheet-multimod.html">multimod</a> &rarr; solvers</span>
-<span class="cs-see">See also: <a href="https://energyRt.org/articles/cheatsheet-variables.html">Variables</a> &middot; <a href="https://energyRt.org/articles/cheatsheet-bricks.html">Model bricks</a> &middot; <a href="https://energyRt.org/articles/cheatsheet-technology.html">Technology</a></span>
+<span class="cs-see">See also: <a href="https://energyRt.org/articles/cheatsheet-variables.html">Variables</a> &middot; <a href="https://energyRt.org/articles/cheatsheet-equations.html">Equations</a> &middot; <a href="https://energyRt.org/articles/cheatsheet-bricks.html">Model bricks</a> &middot; <a href="https://energyRt.org/articles/cheatsheet-technology.html">Technology</a></span>
 </footer>
 </div></div>

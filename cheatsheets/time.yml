@@ -77,7 +77,7 @@ panels:
   - title: Choosing a resolution
     items:
       - bullets:
-          - 'Structure in flux: `s4_hp3` (12) -- solves instantly.'
+          - 'While the structure changes: `s4_hp3` (12), solved in seconds.'
           - 'Profiles and peaks matter: `s4_h24` (96), `m12_h24` (288).'
           - 'Storage or ramps: real consecutive hours -- `d365_h24_1dps`, `d365_h24_1dpm`.'
           - 'Final runs: `d365_h24` (8760); check `model_size()` first, iterate on a sample.'

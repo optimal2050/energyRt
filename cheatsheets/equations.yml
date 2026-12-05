@@ -1,0 +1,171 @@
+# Sheet: the model's own equations. Catalogue tables and typeset equations are
+# generated from the multimod model named by `model:`; the spec only picks
+# which to show and words the descriptions the model code leaves short.
+# `full_equations: true` stops the build when the model gains an equation that
+# no table here lists. Code lines: <= 54 characters in the band, <= 42 in a
+# column.
+title: Equations
+subtitle: 'The rows of the LP: the objective, the core equations in full, and every equation of the model by the brick that generates it'
+accent: '#1B4F72'
+pages: 2
+base: 7.0
+names_only: true
+full_equations: true
+model: mm
+see_also: [variables, parameters, constraints, diagnostics, multimod]
+setup: |
+  create_project(file.path(getwd(), "cs_eq"))
+  ELC <- newCommodity("ELC", unit = "GWh")
+  GAS <- newCommodity("GAS", unit = "GWh", timeframe = "ANNUAL",
+    emis = data.frame(comm = "CO2", emis = 0.2))
+  CO2 <- newCommodity("CO2", unit = "kt", timeframe = "ANNUAL")
+  SUP_GAS <- newSupply("SUP_GAS", commodity = "GAS",
+    supply = data.frame(cost = 0.03))
+  EGAS <- newTechnology("EGAS", input = list(comm = "GAS", combustion = 1),
+    output = list(comm = "ELC"),
+    ceff = list(comm = "ELC", cact2cout = 0.55),
+    cap2act = 8760, invcost = list(invcost = 900), olife = 30)
+  EWIN <- newTechnology("EWIN", output = list(comm = "ELC"),
+    cap2act = 8760, af = data.frame(af.up = 0.3),
+    invcost = list(invcost = 1300), olife = 25)
+  DEM_ELC <- newDemand("DEM_ELC", commodity = "ELC",
+    demand = data.frame(demand = 10))
+  mod <- newModel("eq", region = "R1", calendar = calendars$s4,
+    horizon = newHorizon(c(2030, 2040, 2050)), discount = 0.05,
+    data = newRepository("r", ELC, GAS, CO2, SUP_GAS, EGAS, EWIN, DEM_ELC))
+  scen <- interpolate_model(mod, name = "EQ", ondisk = FALSE)
+  mm <- multimod_from_energyRt(scen)
+
+bands:
+  - widths: [1.05fr, 1.5fr, 1.45fr]
+    panels:
+      - title: The objective
+        items:
+          - equation: eqObjective
+            note: 'the discounted total cost, minimised'
+          - table:
+              - ['`vTotalCost`', 'the cost of a region in a milestone year, undiscounted: `eqCost` adds every cost variable into it']
+              - ['`pPeriodLen`', 'the years the milestone stands for']
+              - ['`pDiscountFactor`', 'the discount factor of the year']
+              - ['`pObjWeight`', 'the weight of the region, 1 by default']
+          - text: 'Every other equation is a constraint. The terms of `eqCost` are written out on the *Variables* sheet.'
+      - title: Reading an equation
+        items:
+          - equation: eqTechAfUp
+            maps: where
+          - table:
+              - ['`eqTechAfUp`', 'the name: `eq` + the brick + its role; `…Lo`, `…Up`, `…Fx` are bounds']
+              - ['`for h, r, y, t`', 'one row of the LP per technology, region, year and timeslice']
+              - ['`in meqTechAfUp`', 'only for the combinations the map lists: without a map row there is no equation']
+              - ['**bold**', 'a variable (a column of the LP); sans is a parameter, `mono` a map']
+              - ['ψ', 'a condition on a term or a sum, written separately; the equations below are shown without conditions']
+          - text: 'Indices: `h` technology, `s` storage, `c` commodity, `r` region, `y` year, `t` timeslice, `w` weather; a `p` marks a second index of the same set (`yp`, `tp`).'
+      - title: Bricks and rows
+        items:
+          - text: 'The equations are fixed; the **data** determine which rows exist. A brick adds members to the sets and rows to the maps, and each equation is written only where its map has a row.'
+          - table:
+              - ['technology', '`eqTech…`', 'conversion, availability, capacity, costs']
+              - ['storage', '`eqStorage…`', 'level, charge and discharge, three capacities']
+              - ['trade', '`eqTrade…`, `eq…Ir…`', 'flows, line capacity, costs']
+              - ['supply, demand', '`eqSup…`, `eqDemInp`', 'availability, reserve, demand met']
+              - ['import, export', '`eq…Row…`', 'limits and costs with the rest of the world']
+              - ['commodity', '`eqBal…`, `eq…Tot`', 'the balance and its totals']
+              - ['model', '`eqCost`, `eqObjective`', 'costs summed and discounted']
+          - text: 'A wind farm without `af.lo` has no `eqTechAfLo` row; a model without storage has no `eqStorage…` equations. Custom constraints (`newConstraint()`) add equations of their own, per scenario.'
+
+panels:
+  - title: Technology
+    items:
+      - equation: eqTechActSng
+        note: 'activity to output: the efficiency'
+      - equation: eqTechAfUp
+        note: 'activity within the available capacity'
+      - equation: eqTechCap
+        note: 'capacity = stock + new capacity still in operation'
+      - equation: eqTechNewCapUp
+        note: 'new capacity and its bound: both per year'
+      - equation: eqTechFixom
+      - equation: eqTechRampUp
+
+  - title: Storage
+    items:
+      - equation: eqStorageLevel
+        note: 'the level, from one timeslice to the next'
+      - equation: eqStorageOutLevel
+      - equation: eqStorageDurationUp
+        note: 'energy capacity against power capacity'
+      - equation: eqStorageOutCap
+        note: 'discharge capacity; charging and energy capacity alike'
+
+  - title: Equations in R
+    items:
+      - code: |
+          library(multimod)
+          mm <- multimod_from_energyRt(scen)
+          eq <- mm$equations$eqTechCap
+          cat(as_latex(eq, model = mm))
+          write_latex(mm, "model.tex")
+        eval: false
+        note: '`scen` is an interpolated scenario. `as_latex()` typesets one equation; `write_latex()` writes the whole model, with sets, parameters, variables and conditions.'
+
+  - title: Supply, demand, trade
+    items:
+      - equation: eqSupAvaUp
+      - equation: eqDemInp
+        note: 'demand is met'
+      - equation: eqTradeIrAfUp
+        note: 'flow within the line capacity'
+      - equation: eqSupReserve
+      - equation: eqSupCost
+      - equation: eqTradeCapFlow
+
+  - title: Balance and emissions
+    items:
+      - equation: eqBal
+      - equation: eqOutTot
+        note: 'everything that supplies a commodity; `eqInpTot` everything that takes it'
+      - equation: eqBalFx
+        note: 'no excess, no deficit (`…Lo`: excess allowed, `…Up`: deficit allowed)'
+      - equation: eqEmsFuelTot
+        note: 'emissions from fuels used'
+
+  - title: 'All equations: objective and costs'
+    break: page
+    items:
+      - equations: '^eq(Cost|Objective|TaxCost|SubsCost|Dummy|TotalUserCosts)'
+
+  - title: 'Technology'
+    breakable: true
+    items:
+      - equations: '^eqTech'
+        strip: '^Technology '
+
+  - title: 'Storage'
+    breakable: true
+    items:
+      - equations: '^eqStorage'
+        strip: '^Storage '
+
+  - title: 'Trade, import, export'
+    breakable: true
+    items:
+      - equations: '^eq(Trade|Import|Export)'
+
+  - title: 'Supply and demand'
+    items:
+      - equations: '^eq(Sup|Dem)'
+        drop: 'SupOutTot'
+
+  - title: 'Balance and totals'
+    items:
+      - equations: '^eq(Bal|OutTot|InpTot|SupOutTot|AggOutTot|EmsFuelTot)'
+        desc:
+          eqBalUp: 'Balance sign: deficit allowed (Up), excess allowed (Lo), neither (Fx)'
+
+  - title: Pitfalls
+    items:
+      - bullets:
+          - 'The typeset equations omit their conditions; `maps = "where"` or `write_latex()` shows them.'
+          - 'An equation with no row in its map is absent from the LP: the cause is in the data.'
+          - 'A folded scenario has fewer indices on some parameters; the equations are the same.'
+          - 'Custom constraints and costs are per scenario: see *Custom constraints*.'

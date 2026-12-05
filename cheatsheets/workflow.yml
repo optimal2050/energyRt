@@ -143,7 +143,7 @@ panels:
         output_width: 38
         note: 'A scenario holds any number of runs; one is active.'
 
-  - title: 'Run, scope variant or scenario?'
+  - title: Run, scope variant or scenario
     items:
       - table:
           - ['solver, tolerance, method', '**run** of the same problem, in `runs/<label>/`']
@@ -280,9 +280,9 @@ panels:
         note: 'A stored model by name; `getRepository()` alike.'
       - fn: prepare_for_sharing
         args: [object, path]
-        note: 'A self-contained copy for somebody else.'
+        note: 'A self-contained copy for transfer.'
 
-  - title: Lock, track, clean up
+  - title: Sealing, tracking, clean-up
     items:
       - fn: seal_model
         args: [x]
@@ -329,7 +329,7 @@ panels:
         sig: ''
         note: 'An empty one; `create_project()` writes it.'
 
-  - title: Find and reload
+  - title: Finding and loading
     items:
       - fn: load_scenarios
         args: [names, run]
@@ -354,7 +354,7 @@ panels:
         output: 4
         output_width: 38
 
-  - title: Beyond one solve
+  - title: Sequences of solves
     items:
       - fn: solve_recursive
         args: [object, name, horizon, step]
@@ -370,7 +370,7 @@ panels:
         note: 'A coarse solve guides the fine one.'
       - text: 'Each keeps its steps in one scenario, as scope variants.'
 
-  - title: 'Next: solve, read, check'
+  - title: Related sheets
     items:
       - table:
           - ['*Backends & solvers*', 'presets, the default solver, toolchains, run status and logs']
@@ -382,7 +382,7 @@ panels:
   - title: Pitfalls
     items:
       - bullets:
-          - 'A project is created before the first brick. With none open, scenarios are written to a temporary folder and are gone with the session.'
+          - 'A project is created before the first brick. With none open, scenarios are written to a temporary folder and are lost with the session.'
           - 'Interpolating under an existing name keeps the folder: the next `save_scenario()` marks the earlier runs `stale`. `overwrite = TRUE` deletes them.'
           - 'A new price or cap is a scenario, not a run and not a scope variant: runs of one problem share every input.'
           - 'A scope variant cannot be promoted: its problem stays in `runs/<variant>/`.'

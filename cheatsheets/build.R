@@ -54,6 +54,11 @@ quarto_bin <- function() {
 }
 
 # ------------------------------------------------------------- the package --
+# `CS_LOAD_ALL` (paths separated by `;`): other packages to load from source
+# first, in place of their installed copies.
+for (p in strsplit(Sys.getenv("CS_LOAD_ALL", ""), ";", fixed = TRUE)[[1]]) {
+  if (nzchar(p)) suppressMessages(pkgload::load_all(p, quiet = TRUE, helpers = FALSE))
+}
 suppressMessages(pkgload::load_all(pkg_root, quiet = TRUE, export_all = FALSE,
                                    helpers = FALSE))
 ns <- asNamespace(pkg)
@@ -729,8 +734,143 @@ item_params <- function(it, where) {
                      }, ""), collapse = ""), ""), "</tr>", collapse = ""), "</table>"))
 }
 
+# ------------------------------------------------------------- equations --
+# A sheet with `model: <expression>` (evaluated after the setup; a multimod
+# model) can show the model's equations. `equations: <regex>` is a catalogue
+# table of the matching ones: `show:` picks the columns (default name, desc;
+# also vars, the variables an equation ties); `drop:` and `desc:` as for
+# `params:`. `equation: <name>` typesets one, its conditions dropped;
+# `maps: where` lists them under the equation as placeholders, `maps: inline`
+# leaves them in place. A sheet with `full_equations: true` fails unless every
+# equation of the model is in a catalogue table on it.
+sheet_model <- NULL
+sheet_math <- FALSE
+shown_eqs <- new.env()
+need_model <- function(where) {
+  if (is.null(sheet_model)) stop(where, ": the sheet has no `model:`", call. = FALSE)
+  if (!is.function(get0("equation_latex", envir = asNamespace("multimod"), inherits = FALSE))) {
+    stop(where, ": this multimod has no equation_latex(); a newer one is needed", call. = FALSE)
+  }
+}
+eq_variables <- function(eq) {
+  out <- character()
+  walk <- function(x) {
+    if (inherits(x, "mm_variable")) out <<- c(out, x$name)
+    if (is.list(x) && !is.data.frame(x)) for (e in x) walk(e)
+  }
+  walk(eq$lhs)
+  walk(eq$rhs)
+  unique(out)
+}
+item_equations <- function(it, where) {
+  need_model(where)
+  nm <- names(sheet_model$equations)
+  nm <- nm[grepl(it$equations, nm)]
+  if (!is.null(it$drop)) nm <- nm[!grepl(it$drop, nm)]
+  if (!length(nm)) stop(where, ": no equation matches `", it$equations, "`", call. = FALSE)
+  for (n in nm) assign(n, TRUE, envir = shown_eqs)
+  show <- if (is.null(it$show)) c("name", "desc") else unlist(it$show)
+  bad <- setdiff(show, c("name", "desc", "vars"))
+  if (length(bad)) stop(where, ": `show` has unknown column(s) ", paste(bad, collapse = ", "), call. = FALSE)
+  d <- vapply(nm, function(n) {
+    x <- sheet_model$equations[[n]]$desc
+    if (is.null(x) || !length(x) || is.na(x)) "" else as.character(x)[1]
+  }, "")
+  if (!is.null(it$desc)) {
+    over <- unlist(it$desc)
+    stale <- setdiff(names(over), nm)
+    if (length(stale)) stop(where, ": `desc` names no matched equation ", paste(stale, collapse = ", "), call. = FALSE)
+    d[match(names(over), nm)] <- over
+  }
+  if (any(!nzchar(d))) stop(where, ": no description for ", paste(nm[!nzchar(d)], collapse = ", "),
+                            "; give one under `desc:`", call. = FALSE)
+  vars <- lapply(nm, function(n) eq_variables(sheet_model$equations[[n]]))
+  # Bounds come in families (`eqTechAfLo`, `eqTechAfUp`): one row each, named
+  # `eqTechAfLo/Up`, unless `pairs: false`. The row takes the first member's
+  # description without its "lower"/"upper", or that member's `desc:`.
+  stem <- sub("(Lo|Up|Fx)$", "", nm)
+  suf <- substring(nm, nchar(stem) + 1L)
+  fam <- ifelse(nzchar(suf), stem, "")
+  paired <- !isFALSE(it$pairs) & nzchar(fam) & fam %in% fam[duplicated(fam)]
+  key <- ifelse(paired, paste0(stem, "\r"), nm)
+  first <- !duplicated(key)
+  own <- if (is.null(it$desc)) character() else names(unlist(it$desc))
+  rows <- lapply(which(first), function(i) {
+    m <- which(key == key[i])
+    if (length(m) == 1L) return(list(name = nm[i], desc = d[[i]], vars = vars[[i]]))
+    dd <- if (nm[i] %in% own) d[[i]] else {
+      x <- gsub("\\s+", " ", trimws(gsub("(?i)\\b(lower|upper)\\b", "", d[[i]], perl = TRUE)))
+      x <- sub("\\b(bound|constraint)$", "\\1s", x)
+      paste0(toupper(substring(x, 1, 1)), substring(x, 2))
+    }
+    list(name = paste0(stem[i], paste(suf[m], collapse = "/")), desc = dd, vars = unique(unlist(vars[m])))
+  })
+  nm <- vapply(rows, `[[`, "", "name")
+  # `strip:` a regular expression removed from the descriptions (the word the
+  # panel title already says)
+  if (!is.null(it$strip)) {
+    rows <- lapply(rows, function(r) {
+      x <- trimws(sub(it$strip, "", r$desc))
+      r$desc <- paste0(toupper(substring(x, 1, 1)), substring(x, 2))
+      r
+    })
+  }
+  cells <- list(name = nm, desc = vapply(rows, `[[`, "", "desc"),
+                vars = vapply(rows, function(r) paste(r$vars, collapse = " "), ""))
+  code_cols <- c("name", "vars")
+  rows_t <- vapply(seq_along(nm), function(i) paste(vapply(show, function(s) {
+    v <- cells[[s]][i]
+    if (s %in% code_cols && nzchar(v)) sprintf("raw(%s)", typ_str(v)) else sprintf("[#%s]", typ_str(v))
+  }, ""), collapse = ", "), "")
+  cols <- if (is.null(it$columns)) {
+    paste0("(", paste(vapply(show, function(s) if (s == "name") "auto" else "1fr", ""), collapse = ", "), ")")
+  } else it$columns
+  list(typ = sprintf("#kvtable(columns: %s, %s)", cols, paste(rows_t, collapse = ", ")),
+       html = paste0("<table class=\"cols\">",
+                     paste0("<tr>", vapply(seq_along(nm), function(i) paste0(vapply(show, function(s) {
+                       v <- html_esc(cells[[s]][i])
+                       if (s %in% code_cols && nzchar(v)) paste0("<td><code>", v, "</code></td>") else paste0("<td>", v, "</td>")
+                     }, ""), collapse = ""), ""), "</tr>", collapse = ""), "</table>"))
+}
+item_equation <- function(it, where) {
+  need_model(where)
+  eq <- sheet_model$equations[[it$equation]]
+  if (is.null(eq)) stop(where, ": the model has no equation `", it$equation, "`", call. = FALSE)
+  maps <- if (is.null(it$maps)) "drop" else it$maps
+  if (!maps %in% c("drop", "where", "inline")) stop(where, ": `maps` is drop, where or inline", call. = FALSE)
+  p <- multimod::equation_latex(eq, model = sheet_model, maps = maps,
+                                max_len = if (is.null(it$max_len)) 90 else it$max_len)
+  sheet_math <<- TRUE
+  # Names are words, not products of letters: set them as text (variables
+  # bold, parameters sans, maps mono) so they keep their letter spacing.
+  as_words <- function(x) {
+    x <- gsub("\\\\bm\\{\\\\mathit\\{([^{}]*)\\}\\}", "\\\\textbf{\\1}", x)
+    x <- gsub("\\\\mathsf\\{([^{}]*)\\}", "\\\\textsf{\\1}", x)
+    gsub("\\\\mathit\\{([^{}]*)\\}", "\\\\texttt{\\1}", x)
+  }
+  p$body <- as_words(p$body)
+  p$where[] <- as_words(p$where)
+  desc <- if (!is.null(it$note)) it$note else p$desc
+  # "for h, r, y in mTechSpan": the indices the equation runs over and the map
+  # that says where it exists
+  idx <- gsub("\\\\[a-zA-Z]+\\{([^{}]*)\\}", "\\1", p$index)
+  dom <- if (inherits(eq$domain, "mm_mapping")) eq$domain$name else ""
+  over <- if (!nzchar(idx)) "" else paste0("for ", gsub(",", ", ", idx), if (nzchar(dom)) paste0(" in ", dom))
+  body <- paste0("\\begin{aligned}\n", p$body, "\n\\end{aligned}")
+  wh <- if (length(p$where)) paste0(names(p$where), " := ", p$where) else character()
+  list(typ = sprintf("#eqn(%s, %s, %s, %s, where: (%s))", typ_str(it$equation), md_typ(desc), typ_str(over),
+                     typ_str(body), if (length(wh)) paste0(vapply(wh, typ_str, ""), ",", collapse = " ") else ""),
+       html = paste0("<div class=\"eqn\"><div class=\"eqh\"><code>", it$equation, "</code> <em>", md_html(desc),
+                     "</em>", if (nzchar(over)) paste0(" <span class=\"eqd\">", html_esc(over), "</span>") else "",
+                     "</div><div class=\"eqb\">\\[", html_esc(body), "\\]</div>",
+                     if (length(wh)) paste0("<div class=\"eqw\">where ",
+                                            paste0("\\(", html_esc(wh), "\\)", collapse = "<br>"), "</div>") else "",
+                     "</div>"))
+}
+
 resolve_item <- function(it, where) {
-  kinds <- c("text", "bullets", "fn", "code", "figure", "gallery", "table", "slot", "vars", "params", "has_slot", "covers")
+  kinds <- c("text", "bullets", "fn", "code", "figure", "gallery", "table", "slot", "vars", "params", "has_slot", "covers",
+             "equations", "equation")
   kind <- intersect(kinds, names(it))
   if (length(kind) != 1) stop(where, ": an item needs exactly one of ", paste(kinds, collapse = "/"))
   switch(kind, text = item_text(it, where), bullets = item_bullets(it, where),
@@ -739,7 +879,8 @@ resolve_item <- function(it, where) {
          table = item_table(it, where), has_slot = item_has_slot(it, where),
          covers = item_covers(it, where),
          slot = item_slot(it, where), vars = item_vars(it, where),
-         params = item_params(it, where))
+         params = item_params(it, where), equations = item_equations(it, where),
+         equation = item_equation(it, where))
 }
 
 colour_typ <- function(x) if (is.null(x)) "none" else sprintf("rgb(%s)", typ_str(x))
@@ -840,6 +981,12 @@ build_sheet <- function(spec_file) {
   message("== ", current_sheet)
   reset_eval(spec$setup, spec$fixture)
   where <- current_sheet
+  rm(list = ls(shown_eqs), envir = shown_eqs)
+  sheet_math <<- FALSE
+  sheet_model <<- if (is.null(spec$model)) NULL else run_code(spec$model, paste0(where, " / model"))
+  if (!is.null(spec$model) && is.null(sheet_model$equations)) {
+    stop(where, ": `model:` gives no model with equations", call. = FALSE)
+  }
 
   # Bands span the full page width (top of the page they open); panels flow
   # through the page columns.
@@ -863,8 +1010,12 @@ build_sheet <- function(spec_file) {
   ncol <- if (is.null(spec$columns)) 4L else as.integer(spec$columns)
 
   see <- see_also(spec$see_also)
+  # Math needs a Typst package (fetched once, then cached): only sheets that
+  # typeset an equation import it.
+  if (sheet_math) file.copy(file.path(cs_dir, "template-math.typ"), build_dir, overwrite = TRUE)
   typ <- c(
     "#import \"template.typ\": *",
+    if (sheet_math) "#import \"template-math.typ\": *",
     sprintf("#show: sheet.with(title: %s, subtitle: %s, pkg: %s, version: %s, dev: %s, url: %s, date: %s, accent: rgb(%s), logo: %s, ncol: %d, base: %spt, pkgs: %s, seealso: %s)",
             typ_str(spec$title), md_typ(spec$subtitle), typ_str(pkg), typ_str(pkg_version),
             if (pkg_dev) "true" else "false",
@@ -924,9 +1075,13 @@ build_sheet <- function(spec_file) {
       "<div class=\"cs-main\">", band_h, "<div class=\"flow\">", vapply(flow, `[[`, "", "html"),
       "</div>", foot_html(see), "</div></div>")
   }
+  # Equations are LaTeX in the page, typeset in the browser.
+  math_js <- if (sheet_math) c(
+    "<script>window.MathJax = {tex: {macros: {bm: ['\\\\boldsymbol{#1}', 1]}}, chtml: {displayAlign: 'left'}};</script>",
+    "<script async src=\"https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-chtml.js\"></script>")
   html <- c("<!doctype html>", "<html lang=\"en\"><head><meta charset=\"utf-8\">",
             "<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">",
-            sprintf("<title>%s :: %s</title>", pkg, html_esc(spec$title)),
+            sprintf("<title>%s :: %s</title>", pkg, html_esc(spec$title)), math_js,
             sprintf("<style>%s</style></head><body class=\"cs-page\">", css),
             body(TRUE, pdf_name(current_sheet)), "</body></html>")
   writeLines(enc2utf8(html), file.path(build_dir, paste0(current_sheet, ".html")), useBytes = TRUE)
@@ -937,7 +1092,7 @@ build_sheet <- function(spec_file) {
     ".template-article:has(.cs) > .row > main { flex: 0 0 100%; max-width: 100%; }",
     ".template-article:has(.cs) > .row > aside { display: none; }",
     sep = "\n")
-  fragment <- c(sprintf("<style>%s\n%s</style>", css, page_css),
+  fragment <- c(math_js, sprintf("<style>%s\n%s</style>", css, page_css),
                 body(FALSE, paste0("../cheatsheets/", pdf_name(current_sheet))))
   writeLines(enc2utf8(fragment), file.path(build_dir, paste0(current_sheet, "-fragment.html")), useBytes = TRUE)
 
@@ -965,6 +1120,13 @@ build_sheet <- function(spec_file) {
                           if (length(mp)) paste0("; missing: ", paste(mp, collapse = ", ")) else ""))
     miss <- c(miss, mp)
   }
+  if (isTRUE(spec$full_equations)) {
+    all_e <- names(sheet_model$equations)
+    me <- setdiff(all_e, ls(shown_eqs))
+    cov <- c(cov, sprintf("  equations shown: %d of %d%s", length(all_e) - length(me), length(all_e),
+                          if (length(me)) paste0("; missing: ", paste(me, collapse = ", ")) else ""))
+    miss <- c(miss, me)
+  }
   if (length(py_all)) {
     nopy <- sort(ls(py_missing))
     cov <- c(cov, sprintf("  Python twin: %d function line(s) without one%s", length(nopy),
@@ -974,7 +1136,7 @@ build_sheet <- function(spec_file) {
   message(paste(cov, collapse = "\n"))
   if (pages > max_pages) stop(current_sheet, ": ", pages, " pages, ", max_pages, " allowed", call. = FALSE)
   if (length(miss)) {
-    stop(current_sheet, ": `full_class`/`full_params` sheet misses ",
+    stop(current_sheet, ": `full_class`/`full_params`/`full_equations` sheet misses ",
          paste(miss, collapse = ", "), call. = FALSE)
   }
   if (nrow(overflow)) {

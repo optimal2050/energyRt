@@ -117,7 +117,7 @@ panels:
         alt: Electricity lines between the provinces of TOPIA on the map
       - text: 'One brick, as any other: `getObject(TOPIA_KIT$repo, name = "EWIN")`, then `draw()` or `autoplot()`.'
 
-  - title: Cut it to size
+  - title: Reducing the model
     break: page
     items:
       - fn: build_topia
@@ -129,7 +129,7 @@ panels:
           - ['`clusters`', '`FALSE`: one wind and one solar class, no grades']
           - ['`max_vintages`', '`1`: one vintage per technology']
           - ['`storage_duration`', 'a number, `c(lo, up)` or `"free"`; `storage_inp2out` alike']
-          - ['`demand`, `weather`', '`"sample"`, or a table of one''s own']
+          - ['`demand`, `weather`', '`"sample"`, or a user table']
           - ['`levers`', '`TRUE`, `FALSE`, or lever names']
         columns: '(auto, 1fr)'
       - code: |
@@ -142,7 +142,7 @@ panels:
           )
         eval: false
 
-  - title: How large
+  - title: Model size
     items:
       - table:
           - ['`preset = "tiny"`', 'one province, two plants, 96 timeslices: GLPK']
@@ -183,7 +183,7 @@ panels:
         eval: false
         note: 'A lever is a brick added at interpolation: the scenario is named after it, the model stays as it is.'
 
-  - title: Solved, on the map
+  - title: Results on the map
     items:
       - figure: gg_map(CO2CAP, type = "generation", process = "EWIN", facet = "year")
         w: 7
@@ -195,7 +195,7 @@ panels:
         alt: Hourly dispatch in R05 on a July day of 2050
       - text: 'Zone `Z3` under the CO2 cap. The sampled days are `d015`, `d105`, `d196`, `d288`. More on *Visualization* and *Results*.'
 
-  - title: The data behind it
+  - title: The underlying data
     items:
       - table:
           - ['`geoscales`', 'the four maps, with geometry']

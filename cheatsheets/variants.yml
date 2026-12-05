@@ -14,26 +14,26 @@ bands:
       - title: 'Vintages: the same plant, built later'
         items:
           - code: |
+              vin <- c("2025", "2035", "2045")
               EGAS <- newTechnology("EGAS", desc = "Gas plant",
                 input = data.frame(comm = "GAS"),
                 output = data.frame(comm = "ELC"),
-                vintage = data.frame(
-                  vintage = c("2025", "2035"),
-                  start = c(2025, 2035), # first build year
-                  end = 2050,            # last build year
-                  olife = 30),           # life once built
-                ceff = data.frame(vintage = c("2025", "2035"),
-                  comm = "ELC", cact2cout = c(0.40, 0.55)),
-                invcost = data.frame(vintage = c("2025", "2035"),
-                  invcost = c(1200, 900)),
-                capacity = data.frame(cap.up = 400), # both
+                vintage = data.frame(vintage = vin,
+                  start = c(2025, 2035, 2045), # first build
+                  end = 2050,                  # last build
+                  olife = 30),                 # life once built
+                ceff = data.frame(vintage = vin, comm = "ELC",
+                  cact2cout = c(0.40, 0.55, 0.60)),
+                invcost = data.frame(vintage = vin,
+                  invcost = c(1200, 900, 800)),
+                capacity = data.frame(cap.up = 400), # all three
                 cap2act = 8.76)
           - figure: draw(EGAS, vintage = "2035")
             w: 5.6
             h: 3.4
             height: 40mm
-            alt: Vintage 2035 of EGAS in full, the 2025 vintage as a faded ghost behind it
-          - text: '**Sequential**: a vintage differs in *when* it is built. `start`/`end` is the investment window, `olife` the life after. Windows may overlap; the model picks.'
+            alt: Vintage 2035 of EGAS in full, the 2025 and 2045 vintages as faded ghosts
+          - text: '**Sequential**: a vintage differs in *when* it is built. `start`/`end` is the investment window, `olife` the life after. Windows may overlap; the model chooses.'
       - title: 'Clusters: parallel grades of one family'
         items:
           - code: |
@@ -56,22 +56,23 @@ bands:
           - figure: draw(EWIN, cluster = "02", cluster_style = "rail")
             w: 5.6
             h: 3.4
-            height: 40mm
+            height: 44mm
             alt: The wind family with cluster 02 selected on the rail
           - text: '**Simultaneous**: clusters coexist and differ in *what* they are -- a grade, a site class, a tranche. Labels are zero-padded ordinals for tiers; `desc` says what one means.'
-      - title: Both axes, and the names
+      - title: Both axes and the names
         items:
           - code: |
               ECOA <- newTechnology("ECOA",
                 input = data.frame(comm = "COA"),
                 output = data.frame(comm = "ELC"),
-                vintage = data.frame(vintage = c("2025", "2035"),
-                  start = c(2025, 2035), end = 2050, olife = 40),
-                cluster = data.frame(cluster = c("PLAIN", "CCS")),
+                vintage = data.frame(vintage = vin, olife = 40,
+                  start = c(2025, 2035, 2045), end = 2050),
+                cluster = data.frame(
+                  cluster = c("SUB", "USC", "CCS")),
                 ceff = data.frame(           # NA = every member
-                  vintage = c(NA, NA, "2035"),
-                  cluster = c("PLAIN", "CCS", "CCS"),
-                  comm = "ELC", cact2cout = c(0.42, 0.33, 0.36)),
+                  vintage = c(NA, NA, NA, "2045"),
+                  cluster = c("SUB", "USC", "CCS", "CCS"),
+                  comm = "ELC", cact2cout = c(.38, .45, .33, .36)),
                 invcost = data.frame(invcost = 1500),
                 cap2act = 8.76)
           - figure: draw(ECOA, vintage = "2035", cluster = "CCS", cluster_style = "deck")
@@ -133,7 +134,7 @@ panels:
             rhs = 100)
       - text: 'A base name expands to all its members; terms and levies (`newTax()`, `newSubsidy()`) select by `vintage`, `cluster`, or the regex forms `vintage_`, `cluster_`, `process_`.'
 
-  - title: Reading a family back
+  - title: Reading a family
     items:
       - fn: getVariants
         note: 'Provenance: every member, its base, vintage and cluster. Works on a model too (names before solving).'
@@ -186,15 +187,15 @@ panels:
       - code: |
           STG_BTR <- newStorage("STG_BTR", commodity = "ELC",
             vintage = data.frame(
-              vintage = c("2025", "2035"),
-              start = c(2025, 2035), end = 2050,
+              vintage = vin, end = 2050,
+              start = c(2025, 2035, 2045),
               olife = 15),
             seff = data.frame(
-              vintage = c("2025", "2035"),
-              out.eff = c(0.92, 0.95)),
+              vintage = vin,
+              out.eff = c(0.92, 0.95, 0.96)),
             invcost = data.frame(
-              vintage = c("2025", "2035"),
-              stg.invcost = c(300, 150)))
+              vintage = vin,
+              stg.invcost = c(300, 150, 100)))
         note: 'Storage and trade take `@vintage` and `@cluster` like a technology; storage columns keep their `inp.`/`stg.`/`out.` prefix.'
       - code: |
           lt <- lossTranches(
@@ -225,14 +226,14 @@ panels:
       - bullets:
           - 'A tier roster must cover every tier a consumer asks for; asking a clustered weather or commodity for an undeclared tier is an error.'
           - 'A link to a clustered resource **without** a cluster is an error: a multiplicative factor has no "all tiers" reading.'
-          - 'Not to be confused: `aggregate_model_regions(clusters = )` groups **regions**; it never touches process clusters.'
+          - '`aggregate_model_regions(clusters = )` groups **regions**; it does not affect process clusters.'
           - 'Per-member results come from `getData()`; fold them with `variantSummary()` or the `variants = TRUE` columns, never by parsing names.'
 
-  - title: 'Families, drawn'
+  - title: Family diagrams
     items:
       - gallery:
           - figure: draw(STG_BTR)
-            caption: '**storage**: vintage 2035 in full, 2025 as a ghost'
+            caption: '**storage**: the newest vintage in full, the earlier ones as ghosts'
           - figure: draw(TBD_ELC_R1_R2, node = "R1", cluster = "T2")
             caption: '**trade**: loss tranche `T2` of three, with its own `teff`'
           - figure: draw(EWIN2, cluster = "01")

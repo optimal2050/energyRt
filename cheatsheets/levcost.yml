@@ -17,7 +17,7 @@ setup: |
 bands:
   - widths: [1.25fr, 1.35fr, 1.4fr]
     panels:
-      - title: What it is
+      - title: Definition
         items:
           - text: 'The discounted cost of a process over its years, divided by its discounted output:'
           - code: |
@@ -27,7 +27,7 @@ bands:
             lang: text
           - text: '`EAC` annualised investment, `FOM`/`VOM` fixed and variable O&M, `Fuel` inputs at their price, `df` the discount factor. A `storage` adds its charging cost; a `trade` divides by what **arrives**.'
           - table:
-              - ['**ex-ante**', '`technology`, `storage`, `trade`', 'a mini-model around the object: unit demand, the prices you give']
+              - ['**ex-ante**', '`technology`, `storage`, `trade`', 'a mini-model around the object: unit demand, the given prices']
               - ['', '`model`, `repository`', 'the same, with the container''s supplies, calendar, region, horizon and discount']
               - ['**ex-post**', 'solved `scenario`', 'what the process cost and produced in the solution']
             columns: '(auto, auto, 1fr)'
@@ -43,7 +43,7 @@ bands:
             h: 2.6
             alt: Levelized cost of the coal plant by year, split into annualised investment, fixed O&M and fuel
           - text: 'Calendar, region, years, discount rate and the supplies of its inputs come from the model.'
-      - title: Every vintage
+      - title: By vintage
         items:
           - code: |
               lv <- levcost(mod, name = "EWIN",
@@ -92,7 +92,7 @@ panels:
               name = p)$levcost_npv))
         output: 2
         output_width: 44
-        note: 'What each plant cost per unit it produced under the CO2 cap.'
+        note: 'The cost of each plant per unit produced under the CO2 cap.'
       - code: |
           ls <- levcost(CO2CAP, name = "STG_ELC")
           sapply(ls, \(x) unname(x$levcost_npv))
@@ -101,7 +101,7 @@ panels:
         note: 'A storage: one result per vintage, its charging electricity priced in.'
       - text: 'Ex-post: idle capacity raises it, a high load factor lowers it; ex-ante assumes the plant runs as its availability allows.'
 
-  - title: What comes back
+  - title: The result
     items:
       - table:
           - ['`$levcost`', 'by year']
@@ -144,7 +144,7 @@ panels:
         note: 'Where mini-model results are kept and reused.'
       - fn: clear_levcost_cache
         args: [x]
-        note: 'Drop them, for one object or all.'
+        note: 'Removes them, for one object or all.'
       - code: |
           report(ECOA, levcost = lc)
         eval: false
@@ -155,7 +155,7 @@ panels:
       - bullets:
           - 'Ex-ante and ex-post answer different questions: what a plant would cost if run as assumed, and what it did cost in this system.'
           - 'Capacity bounds are stripped from the mini-model: it sizes the plant to the unit demand.'
-          - 'A weather-driven plant needs its weather, or its availability is whatever `af` says.'
+          - 'A weather-driven plant needs its weather, or its availability is that of `af` alone.'
           - 'A multi-region process is priced in its first region unless `by_region = TRUE`.'
           - 'The units are the model''s: cost unit per activity unit (`$units`).'
 

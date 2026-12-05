@@ -100,7 +100,7 @@ panels:
             Renewable = c("ESOL", "EWIN")))
         eval: false
 
-  - title: Your own template
+  - title: Custom templates
     items:
       - code: |
           report_templates()[, c("name",
@@ -118,7 +118,7 @@ panels:
 
   - title: Template helpers
     items:
-      - text: 'Each renders correctly to HTML, Word and LaTeX: call them, never hand-written markup.'
+      - text: 'Each renders correctly to HTML, Word and LaTeX: they replace hand-written markup.'
       - table:
           - ['`report_setup()`', 'chunk options; returns the output kind']
           - ['`report_sec()`', 'section title and note']
@@ -130,14 +130,14 @@ panels:
           - ['`report_fmt_val()`, `report_esc()`', 'numbers and text']
         columns: '(1.25fr, 1fr)'
 
-  - title: Where they go
+  - title: Output location
     items:
       - fn: set_reports_path
         args: [path]
         note: 'The default folder; otherwise the project''s `reports/`, or the scenario''s own.'
       - fn: clear_report_cache
         args: [x, dry_run]
-        note: 'A report is re-rendered only when its object changed; this forgets them (`force = TRUE` for one).'
+        note: 'A report is re-rendered only when its object changed; this clears that record (`force = TRUE` for one).'
       - bullets:
           - '`file =` writes exactly there; `open = FALSE` in scripts.'
           - '`levcost =` passes a result from `levcost()` instead of computing one.'
@@ -154,7 +154,7 @@ panels:
         note: 'One document per scenario and format, named after the scenario.'
       - bullets:
           - 'A report is re-rendered only when its object changed: after editing a template, pass `force = TRUE`.'
-          - '`open` defaults to `interactive()`: a script writes and moves on.'
+          - '`open` defaults to `interactive()`: in a script the document is written and not opened.'
           - 'PDF and LaTeX need a LaTeX installation; HTML and Word need only pandoc, which ships with RStudio and Quarto.'
 
 see_also: [results, visualization, levcost]

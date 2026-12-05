@@ -139,7 +139,7 @@ body.cs-page { margin: 0; background: #F7F8FA; }
   + vDummyImportCost + vDummyExportCost
 vObjective = Σ(r,y) vTotalCost[r,y] × pPeriodLen[y]
   × pDiscountFactor[r,y] × pObjWeight[r,y]</code></pre>
-<ul><li>Each term is the cost of one milestone year, its flows summed over the timeslices with their weights: annual, undiscounted.</li><li>Revenues enter with a minus: <code>vExportRowCost</code> (exports to the rest of the world), <code>vSubsCost</code> (subsidies).</li><li><code>vTechInv</code>, <code>vStorageInv</code>, <code>vTradeInv</code> (overnight investment) are reported only: investment reaches the objective as <code>…Eac</code>.</li></ul></section><section class="panel"><div class="ph">Check it</div><pre><code class="r">tc &lt;- getData(scen, name = "vTotalCost",
+<ul><li>Each term is the cost of one milestone year, its flows summed over the timeslices with their weights: annual, undiscounted.</li><li>Revenues enter with a minus: <code>vExportRowCost</code> (exports to the rest of the world), <code>vSubsCost</code> (subsidies).</li><li><code>vTechInv</code>, <code>vStorageInv</code>, <code>vTradeInv</code> (overnight investment) are reported only: investment reaches the objective as <code>…Eac</code>.</li></ul></section><section class="panel"><div class="ph">Verification</div><pre><code class="r">tc &lt;- getData(scen, name = "vTotalCost",
   apply_period_length = TRUE, merge = TRUE)
 df &lt;- getData(scen, name = "pDiscountFactor",
   merge = TRUE)
@@ -153,7 +153,7 @@ c(sum = sum(tc$value * f),
 <div class="flow">
 <section class="panel"><div class="ph">Technology</div><table class="cols"><tr><td><code>vTechAct</code></td><td>activity</td><td class="unit">ryt</td></tr><tr><td><code>vTechInp</code></td><td>input of a commodity</td><td class="unit">cryt</td></tr><tr><td><code>vTechOut</code></td><td>output of a commodity</td><td class="unit">cryt</td></tr><tr><td><code>vTechAInp</code></td><td>auxiliary input</td><td class="unit">cryt</td></tr><tr><td><code>vTechAOut</code></td><td>auxiliary output</td><td class="unit">cryt</td></tr></table>
 <table class="cols"><tr><td><code>vTechNewCap</code></td><td>new capacity, per year of the period</td><td class="unit">ry</td></tr><tr><td><code>vTechRetiredStock</code></td><td>stock retired early</td><td class="unit">ry</td></tr><tr><td><code>vTechRetiredNewCap</code></td><td>new capacity retired early, by vintage</td><td class="unit">ryy</td></tr><tr><td><code>vTechPhaseOut</code></td><td>capacity reaching the end of its life</td><td class="unit">ry</td></tr><tr><td><code>vTechStockCap</code></td><td>surviving exogenous capacity (stock)</td><td class="unit">ry</td></tr><tr><td><code>vTechStockPhaseOut</code></td><td>stock leaving on its schedule</td><td class="unit">ry</td></tr><tr><td><code>vTechCap</code></td><td>installed capacity</td><td class="unit">ry</td></tr></table></section>
-<section class="panel"><div class="ph">Capacity, step by step</div><pre><code class="r">vTechCap[y] = vTechStockCap[y]
+<section class="panel"><div class="ph">Capacity accounting</div><pre><code class="r">vTechCap[y] = vTechStockCap[y]
   + Σ(v alive) pPeriodLen[v]
       × vTechNewCap[v]  − early retirements
 vTechEac[y] = Σ(v paying) pTechEac[v]
@@ -183,11 +183,11 @@ vTechInv[y] = pTechInvcost[y]
   tech  comm  timeslice  value
   &lt;chr&gt; &lt;chr&gt; &lt;chr&gt;      &lt;dbl&gt;
 1 EGAS  CO2   WIN       0.0400</pre></section>
-<section class="panel"><div class="ph">Pitfalls</div><ul><li>Costs are per milestone year and undiscounted; only <code>vObjective</code> is discounted and summed over the horizon.</li><li><code>v…NewCap</code> is a yearly rate, as its <code>ncap.*</code> bounds: × <code>pPeriodLen</code> for what a period adds.</li><li>Summing a capacity over years, or <code>vStorageLevel</code> over timeslices, means nothing.</li></ul></section>
+<section class="panel"><div class="ph">Pitfalls</div><ul><li>Costs are per milestone year and undiscounted; only <code>vObjective</code> is discounted and summed over the horizon.</li><li><code>v…NewCap</code> is a yearly rate, as its <code>ncap.*</code> bounds: × <code>pPeriodLen</code> for what a period adds.</li><li>Summing a capacity over years, or <code>vStorageLevel</code> over timeslices, has no meaning.</li></ul></section>
 <section class="panel"><div class="ph">Dimensions</div><table class="kv"><tr><td><b>r</b> region</td><td><b>y</b> year</td><td><b>t</b> timeslice</td></tr><tr><td><b>c</b> commodity</td><td><b>rr</b> src, dst</td><td><b>yy</b> built, retired</td></tr><tr><td><code>levy</code>, <code>tier</code></td><td>spelled out</td><td>process: dropped</td></tr></table></section>
 </div>
 <footer class="cs-foot">
 <span class="cs-stack"><a href="https://optimal2050.github.io/nestedscales/r/articles/cheatsheet-nestedscales.html">nestedscales</a> &rarr; <a href="https://optimal2050.github.io/timescales/r/articles/cheatsheet-timescales.html">timescales</a> &middot; <a href="https://optimal2050.github.io/geoscales/r/articles/cheatsheet-geoscales.html">geoscales</a> &rarr; <b class="here">energyRt</b> &rarr; <a href="https://optimal2050.github.io/multimod/r/articles/cheatsheet-multimod.html">multimod</a> &rarr; solvers</span>
-<span class="cs-see">See also: <a href="https://energyRt.org/articles/cheatsheet-parameters.html">Parameters</a> &middot; <a href="https://energyRt.org/articles/cheatsheet-results.html">Results</a> &middot; <a href="https://energyRt.org/articles/cheatsheet-constraints.html">Custom constraints</a></span>
+<span class="cs-see">See also: <a href="https://energyRt.org/articles/cheatsheet-parameters.html">Parameters</a> &middot; <a href="https://energyRt.org/articles/cheatsheet-equations.html">Equations</a> &middot; <a href="https://energyRt.org/articles/cheatsheet-results.html">Results</a> &middot; <a href="https://energyRt.org/articles/cheatsheet-constraints.html">Custom constraints</a></span>
 </footer>
 </div></div>

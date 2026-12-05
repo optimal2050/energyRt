@@ -67,7 +67,7 @@ bands:
               - 'Each term is the cost of one milestone year, its flows summed over the timeslices with their weights: annual, undiscounted.'
               - 'Revenues enter with a minus: `vExportRowCost` (exports to the rest of the world), `vSubsCost` (subsidies).'
               - '`vTechInv`, `vStorageInv`, `vTradeInv` (overnight investment) are reported only: investment reaches the objective as `…Eac`.'
-      - title: Check it
+      - title: Verification
         items:
           - code: |
               tc <- getData(scen, name = "vTotalCost",
@@ -108,7 +108,7 @@ panels:
           vTechRetiredStock: 'stock retired early'
           vTechRetiredNewCap: 'new capacity retired early, by vintage'
 
-  - title: Capacity, step by step
+  - title: Capacity accounting
     items:
       - code: |
           vTechCap[y] = vTechStockCap[y]
@@ -281,7 +281,7 @@ panels:
       - bullets:
           - 'Costs are per milestone year and undiscounted; only `vObjective` is discounted and summed over the horizon.'
           - '`v…NewCap` is a yearly rate, as its `ncap.*` bounds: × `pPeriodLen` for what a period adds.'
-          - 'Summing a capacity over years, or `vStorageLevel` over timeslices, means nothing.'
+          - 'Summing a capacity over years, or `vStorageLevel` over timeslices, has no meaning.'
 
   - title: Dimensions
     items:
@@ -291,4 +291,4 @@ panels:
           - ['`levy`, `tier`', 'spelled out', 'process: dropped']
         columns: '(1fr, 1fr, 1fr)'
 
-see_also: [parameters, results, constraints]
+see_also: [parameters, equations, results, constraints]

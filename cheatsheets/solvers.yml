@@ -59,15 +59,15 @@ bands:
               scen <- solve_model(mod, name = "BASE",
                 solver = solver_options$mm_highs)
             eval: false
-            note: 'All of it in one call.'
+            note: 'The three stages in one call.'
 
 panels:
-  - title: Which solver a solve uses
+  - title: Solver selection
     items:
       - bullets:
           - '`solver =` of the call, else'
           - 'the scenario''s own (`scen@settings@solver`), else'
-          - '`get_default_solver()` -- out of the box `glpk`.'
+          - '`get_default_solver()` -- by default `glpk`.'
       - code: |
           get_default_solver()$name
         output: 1
@@ -108,7 +108,7 @@ panels:
         eval: false
         note: 'Detached: GLPK, GAMS, Pyomo, JuMP; a matrix run is started as `Rscript solve.R`.'
 
-  - title: Is it installed?
+  - title: Installation checks
     items:
       - fn: en_check_dependencies
         args: [solver_pkgs, solve]
@@ -142,7 +142,7 @@ panels:
           set_python_path("~/.conda/envs/energyRt")
         eval: false
 
-  - title: Keep the settings
+  - title: Persistent settings
     items:
       - fn: en_config_path
         args: [global]
@@ -193,7 +193,7 @@ panels:
         args: [object, run, force]
         note: 'Delete a whole run.'
 
-  - title: When a solve fails
+  - title: Failed solves
     items:
       - text: 'Check in order: the process exit status, the solver''s termination status, whether a primal solution was decoded. *Executable not found*, *infeasible* and *optimal but unreadable output* are different failures with different fixes.'
 
@@ -205,7 +205,7 @@ panels:
       - fn: get_neos_email
       - fn: neos_ping
         args: [timeout]
-        note: 'Is the server up?'
+        note: 'Whether the server responds.'
       - fn: neos_list_solvers
         args: [category]
         note: '`"lp"`, `"milp"`, ...: `solver:inputMethod` strings.'
@@ -225,7 +225,7 @@ panels:
           - '`pyomo_highs_barrier` hangs on HiGHS 1.7.2: use a current *highspy*.'
           - 'Barrier and first-order runs may differ from simplex in the last digits; alternative optima share an objective with different activities.'
 
-  - title: What a preset name encodes
+  - title: Preset names
     break: page
     items:
       - text: '**route** `_` **solver** `_` **method** `_` **place**: `julia_highs_barrier`, `gams_gdx_cplex`, `mm_cuopt_wsl_crossover`. Routes: `glpk`, `pyomo_`, `julia_`, `gams_`, `mm_`, `neos_`; solvers: `cbc`, `glpk`, `cplex`, `highs`, `cuopt`.'
@@ -246,7 +246,7 @@ panels:
           - ['`_sqlite`, `_rdata`', 'legacy exchange containers']
         columns: '(auto, 1fr)'
 
-  - title: What a run folder holds
+  - title: Contents of a run folder
     items:
       - code: |
           scenario_runs(scen)[,

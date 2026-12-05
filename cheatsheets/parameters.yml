@@ -277,7 +277,7 @@ panels:
             select(name, tech, year, value)
         output: 5
         output_width: 46
-        note: '`stock` interpolates by `inter` alone: given for 2030 only, it is gone at 2035 (survival 0). Give every year it stands, or `year = NA`.'
+        note: '`stock` interpolates by `inter` alone: given for 2030 only, it is absent in 2035 (survival 0). Give every year it stands, or `year = NA`.'
 
   - title: Maps and sets
     items:
@@ -342,4 +342,4 @@ panels:
           - 'Only milestone years reach the solver; other years count through interpolation.'
           - 'A given `invcost$eac` is used as is: `wacc` is ignored.'
 
-see_also: [variables, bricks, technology]
+see_also: [variables, equations, bricks, technology]

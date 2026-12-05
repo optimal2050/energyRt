@@ -60,7 +60,7 @@ bands:
                 calendar = calendars$s4_h24,
                 horizon = DEMO_HORIZON)
             note: 'Two regions, six milestone years, 96 timeslices. Next: `interpolate_model()` and `solve_model()` -- the *Workflow & scenarios* sheet.'
-      - title: 'The same bricks, drawn: `draw()`'
+      - title: 'The same bricks in `draw()`'
         items:
           - gallery:
               - figure: draw(SUP_GAS)
@@ -223,7 +223,7 @@ panels:
         short: 'calendar level of the series'
       - text: 'Not a flow: a process reads it in its own `weather` slot as a multiplier on a bound -- `waf.*` on a technology, `wava.*` on a supply. Examples: *Technology*, *Supply & demand*.'
 
-  - title: Look at a brick
+  - title: Inspecting a brick
     items:
       - code: |
           draw(EGAS)       # its flow structure
@@ -305,7 +305,7 @@ panels:
     items:
       - fn: newRepository
         args: [name, '...']
-        note: 'A box of bricks, reusable across models. Policies are bricks too:'
+        note: 'A collection of bricks, reusable across models. Policies are bricks as well:'
       - code: |
           DEMO_REPO <- add(DEMO_REPO,
             CO2CAP, CO2TAX)
@@ -338,9 +338,9 @@ panels:
           commodity_property(COA, "lhv")
         note: 'Physical properties travel with the commodity; `commodity_properties()` lists the known names.'
       - fn: currency_base_year
-        note: 'Pin the year of the money unit.'
+        note: 'Fixes the price year of the currency unit.'
       - fn: add_currency_fx
-        note: 'Add an exchange rate the shipped tables lack.'
+        note: 'Adds an exchange rate absent from the shipped tables.'
 
   - title: Pitfalls
     items:
@@ -350,6 +350,6 @@ panels:
           - 'Storage `duration` is in commodity units per capacity unit: hours only for GWh and GW.'
           - '`update(EGAS, af = ...)` drops the rows `af` had: the slot is replaced, not merged.'
           - 'A name in `commodity =` or `comm` must be a commodity of the model: an undeclared one stops interpolation.'
-          - '`LO` lets a surplus vanish at no cost: emissions and by-products need a constraint or a tax to matter.'
+          - '`LO` allows a surplus at no cost: emissions and by-products are limited only by a constraint or a tax.'
 
 see_also: [get-started, technology, workflow]

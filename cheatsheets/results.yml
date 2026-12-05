@@ -17,7 +17,7 @@ setup: |
 bands:
   - widths: [1.45fr, 1.2fr, 1.35fr]
     panels:
-      - title: One call, one table
+      - title: One table per call
         items:
           - code: |
               getData(CO2CAP, name = "vTechOut",
@@ -43,7 +43,7 @@ bands:
             output: 2
             output_width: 58
             note: 'Without `name`: everything that touches CO2.'
-      - title: Aggregate on the way out
+      - title: Aggregation on reading
         items:
           - code: |
               getData(CO2CAP, name = "vTechOut",
@@ -106,7 +106,7 @@ panels:
         output_width: 52
         note: 'The largest differences, located. `autoplot(cmp)` and `report(cmp)` draw them.'
 
-  - title: Mixes, ready to plot
+  - title: Mixes
     items:
       - fn: getMix
         args: [object, type, comm, region, year, timeslice, by, drop_small, top_n]
@@ -119,7 +119,7 @@ panels:
         output_width: 46
         note: 'Storage charging is negative; `demand` closes the balance.'
 
-  - title: Find what is there
+  - title: Listing the stored data
     items:
       - fn: findData
         args: [object, dataType]
@@ -201,7 +201,7 @@ panels:
         output_width: 46
         note: 'The same call on a model, repository or single object reads the declared data; `interpolate = TRUE` fills the years as the model will.'
 
-  - title: Plot it yourself
+  - title: Custom plots
     items:
       - figure: |
           d <- getMix(CO2CAP, region = "R05",
@@ -218,7 +218,7 @@ panels:
         w: 6
         h: 3.2
         alt: Hourly generation by process in R05 on a July day of 2050
-        note: 'A July day in R05, 2050: charging and exports below zero. Any tidy result is a ggplot away.'
+        note: 'A July day in R05, 2050: charging and exports below zero. Any tidy result can be passed to ggplot.'
 
   - title: Flows between regions
     items:
@@ -261,7 +261,7 @@ panels:
         alt: Storage level of each vintage in R05 through a July day of 2050
         note: 'A level, so it is never summed over timeslices: each value is the closing state of its hour.'
 
-  - title: Save it
+  - title: Saving results
     items:
       - code: |
           gen <- getMix(CO2CAP, type = "generation")
@@ -310,7 +310,7 @@ panels:
   - title: Pitfalls
     items:
       - bullets:
-          - 'The default `timeframe = "highest"` returns every timeslice; it sums nothing. Ask for `"lowest"` or `apply_weights = TRUE` to get annual totals.'
+          - 'The default `timeframe = "highest"` returns every timeslice; it sums nothing. Use `"lowest"` or `apply_weights = TRUE` to get annual totals.'
           - 'A per-timeslice value is one occurrence: on a sampled calendar, multiply by the weight before summing.'
           - 'Summing a capacity over years, or a level over timeslices, gives a number with no meaning.'
           - 'Milestone values are for one year of the period; `apply_period_length` is for totals over the horizon.'

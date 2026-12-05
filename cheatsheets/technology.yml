@@ -393,7 +393,7 @@ panels:
         args: [object, comm, name, '...']
         note: 'Levelized cost of a technology, a-priori or from a solved scenario.'
       - fn: process_operability
-        note: 'Can it run at all, given its bounds?'
+        note: 'Whether the process can operate within its bounds.'
 
   - title: Recipes
     items:

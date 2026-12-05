@@ -146,7 +146,7 @@ panels:
           - 'Every result is a table: `getData()` by variable name, `getMix()` for a commodity''s mix, `findData()` to search; `levcost()` and `report()` build on them.'
           - 'Names: `vTechCap`, `vTechNewCap`, `vTechOut`, `vTechInp`, `vObjective` -- all on the *Variables* sheet.'
 
-  - title: Add a brick, solve again
+  - title: Adding a brick
     items:
       - code: |
           EWIN <- newTechnology(
@@ -169,20 +169,20 @@ panels:
         output_width: 46
         note: 'The first model is untouched; the two scenarios can be compared (`compare_scenarios()`). `update()` changes a brick.'
 
-  - title: Which sheet next
+  - title: Further sheets
     items:
       - table:
           - ['**Declare**', '*Model bricks* · *Technology* · *Supply & demand* · *Storage* · *Trade* · *Vintages & clusters*']
           - ['**Assemble**', '*Time resolution* · *Spatial resolution* · *Custom constraints* · *Levelized cost*']
           - ['**Run**', '*Workflow & scenarios* · *Backends & solvers* · *Diagnostics*']
           - ['**Read**', '*Reading results* · *Visualization* · *Reports*']
-          - ['**Under the hood**', '*Variables* · *Parameters*']
-      - text: 'A full demo country: `build_topia()`, on the sheet *TOPIA, the example model*; the *Results* and *Visualization* sheets read it. Larger models are solved by **multimod** (`solver_options$mm_highs`).'
+          - ['**Under the hood**', '*Variables* · *Parameters* · *Equations*']
+      - text: 'A complete example country: `build_topia()`, on the sheet *TOPIA, the example model*; the *Results* and *Visualization* sheets read it. Larger models are solved by **multimod** (`solver_options$mm_highs`).'
 
   - title: Pitfalls
     items:
       - bullets:
-          - 'Create the project before the first brick: without one, scenarios go to a temporary folder and are gone with the session.'
+          - 'Create the project before the first brick: without one, scenarios are written to a temporary folder and are lost with the session.'
           - 'State the units. `cap2act` ties capacity to activity: 31.536 PJ, or 8760 GWh, per GW-year.'
           - 'Limits and demands (`ava.up`, `demand`) are per timeslice of the commodity''s `timeframe`, not per year.'
           - 'A demand nothing can meet makes the model infeasible -- see *Diagnostics*.'

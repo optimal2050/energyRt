@@ -61,7 +61,7 @@ panels:
           - ['`drop_small = 0.01`', 'hide shares under 1%']
         columns: '(auto, 1fr)'
 
-  - title: Make it yours
+  - title: Customizing a plot
     items:
       - code: |
           autoplot(CO2CAP, "capacity") +
@@ -75,7 +75,7 @@ panels:
         eval: false
       - fn: theme_energyRt
         args: [base_size]
-        note: 'The package theme, for plots of your own.'
+        note: 'The package theme, for other plots.'
 
   - title: More scenario plots
     items:
@@ -103,7 +103,7 @@ panels:
         args: [object, type, level, comm, year, process, geoscale, facet]
         note: 'A mix by region on the geoscale''s map; `level = "zone"` aggregates.'
       - text: 'Maps need a geoscale with geometry: the model''s own, or one given with `geoscale =` / `map =`.'
-      - text: 'Last of the gallery: `autoplot(compare_scenarios(list(BASE, CO2CAP)))`, the objective of each scenario.'
+      - text: 'Also: `autoplot(compare_scenarios(list(BASE, CO2CAP)))`, the objective of each scenario.'
 
   - title: Flows between regions
     break: column
@@ -175,9 +175,9 @@ panels:
       - fn: plot_geoscale
         args: [object, type, geoframe]
         note: 'A region hierarchy (*Spatial resolution*).'
-      - text: '`plot_map()`, `plot_heatmap()`, `plot_trade_map()`, `plot_trade_network()`, `plot_share_frontier()` are the old names of the `gg_*()` functions; they still work and say so.'
+      - text: '`plot_map()`, `plot_heatmap()`, `plot_trade_map()`, `plot_trade_network()`, `plot_share_frontier()` are the old names of the `gg_*()` functions; they still work, with a deprecation message.'
 
-  - title: Two scenarios side by side
+  - title: Two scenarios compared
     break: column
     items:
       - figure: |
