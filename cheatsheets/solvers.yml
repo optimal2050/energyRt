@@ -219,7 +219,9 @@ panels:
       - bullets:
           - '`solve_model(fold = TRUE)`, `interpolate_model(fold =, sparse =, prune =)`: a smaller problem, the same answer by construction.'
           - '`_barrier`: interior point without crossover -- no vertex solution; duals are interior-point duals. `_xover` / `_crossover` recover a vertex at the cost of an extra solve.'
-          - 'PDLP (`_pdlp`, cuOpt): first-order, approximate duals; cuOpt returns primals only unless crossover runs.'
+          - 'PDLP (`_pdlp`, cuOpt): first-order, approximate duals. cuOpt returns duals through its Python interface (`_py` presets); its command line returns levels only.'
+          - '`solve_model(duals = TRUE)` keeps the duals of the constraints and the reduced costs; `duals = "eqBal"` or a custom constraint''s name keeps those. See the *Results* sheet.'
+          - '`solve_model(exclude = )` leaves limits out of the written model: `"cumulative"`, the name of a reserve limit, or the name of a custom constraint; `verify_solution()` reports by how much the solution exceeds them.'
           - '`_hipo` needs Julia''s HiGHS build: the R *highs* and *highspy* builds fall back to `choose`.'
           - '`_bs3`: for models in MW, MWh, EUR, where HiGHS warns of large bounds -- not for GW/GWh/MEUR.'
           - '`pyomo_highs_barrier` hangs on HiGHS 1.7.2: use a current *highspy*.'

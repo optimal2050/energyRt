@@ -3622,7 +3622,7 @@
     }
   },
   "resshare_R1": {
-    "objective": 24423.4549088,
+    "objective": 24916.6706605,
     "values": {
       "vTechNewCap": {
         "annual_region": [
@@ -3630,113 +3630,124 @@
             "tech": "ECOA",
             "region": "R01",
             "year": 2025,
-            "value": 0.8720722029
+            "value": 0.2973266461
           },
           {
             "tech": "EGAS",
             "region": "R01",
             "year": 2025,
-            "value": 0.1101276041
+            "value": 0.6630890378
           },
           {
             "tech": "EGAS",
             "region": "R01",
             "year": 2040,
-            "value": 0.07773419317
+            "value": 0.03351348608
           },
           {
             "tech": "EGAS",
             "region": "R01",
             "year": 2050,
-            "value": 0.05830721603
+            "value": 0.068888882
+          },
+          {
+            "tech": "ESOL",
+            "region": "R01",
+            "year": 2030,
+            "value": 0.03343088455
           },
           {
             "tech": "ESOL",
             "region": "R01",
             "year": 2040,
-            "value": 0.01120562636
+            "value": 0.1541897378
           },
           {
             "tech": "ESOL",
             "region": "R01",
             "year": 2050,
-            "value": 0.1731043529
+            "value": 0.08354513674
           },
           {
             "tech": "EWIN",
             "region": "R01",
             "year": 2025,
-            "value": 3.987551382
+            "value": 4.341764767
           },
           {
             "tech": "EWIN",
             "region": "R01",
             "year": 2030,
-            "value": 0.05087002845
+            "value": 0.09192485849
           },
           {
             "tech": "EWIN",
             "region": "R01",
             "year": 2040,
-            "value": 0.1023365459
+            "value": 0.1263236364
           },
           {
             "tech": "EWIN",
             "region": "R01",
             "year": 2050,
-            "value": 0.5129775695
+            "value": 0.598949962
           }
         ],
         "annual_total": [
           {
             "tech": "ECOA",
             "year": 2025,
-            "value": 0.8720722029
+            "value": 0.2973266461
           },
           {
             "tech": "EGAS",
             "year": 2025,
-            "value": 0.1101276041
+            "value": 0.6630890378
           },
           {
             "tech": "EGAS",
             "year": 2040,
-            "value": 0.07773419317
+            "value": 0.03351348608
           },
           {
             "tech": "EGAS",
             "year": 2050,
-            "value": 0.05830721603
+            "value": 0.068888882
+          },
+          {
+            "tech": "ESOL",
+            "year": 2030,
+            "value": 0.03343088455
           },
           {
             "tech": "ESOL",
             "year": 2040,
-            "value": 0.01120562636
+            "value": 0.1541897378
           },
           {
             "tech": "ESOL",
             "year": 2050,
-            "value": 0.1731043529
+            "value": 0.08354513674
           },
           {
             "tech": "EWIN",
             "year": 2025,
-            "value": 3.987551382
+            "value": 4.341764767
           },
           {
             "tech": "EWIN",
             "year": 2030,
-            "value": 0.05087002845
+            "value": 0.09192485849
           },
           {
             "tech": "EWIN",
             "year": 2040,
-            "value": 0.1023365459
+            "value": 0.1263236364
           },
           {
             "tech": "EWIN",
             "year": 2050,
-            "value": 0.5129775695
+            "value": 0.598949962
           }
         ]
       },
@@ -3747,98 +3758,105 @@
             "comm": "ELC",
             "region": "R01",
             "year": 2025,
-            "value": 0.4073189792
+            "value": 0.3056396808
           },
           {
             "tech": "ECOA",
             "comm": "ELC",
             "region": "R01",
             "year": 2030,
-            "value": 0.4082291283
+            "value": 0.2736743973
           },
           {
             "tech": "ECOA",
             "comm": "ELC",
             "region": "R01",
             "year": 2040,
-            "value": 0.3710164459
+            "value": 0.2155452248
           },
           {
             "tech": "ECOA",
             "comm": "ELC",
             "region": "R01",
             "year": 2050,
-            "value": 0.303801115
+            "value": 0.1498068068
           },
           {
             "tech": "EGAS",
             "comm": "ELC",
             "region": "R01",
             "year": 2025,
-            "value": 0.04156004997
+            "value": 0.10305125
           },
           {
             "tech": "EGAS",
             "comm": "ELC",
             "region": "R01",
             "year": 2030,
-            "value": 0.07113253936
+            "value": 0.1288103954
           },
           {
             "tech": "EGAS",
             "comm": "ELC",
             "region": "R01",
             "year": 2040,
-            "value": 0.1727458981
+            "value": 0.1887585748
           },
           {
             "tech": "EGAS",
             "comm": "ELC",
             "region": "R01",
             "year": 2050,
-            "value": 0.2422343331
+            "value": 0.2538823031
+          },
+          {
+            "tech": "ESOL",
+            "comm": "ELC",
+            "region": "R01",
+            "year": 2030,
+            "value": 0.0135046064
           },
           {
             "tech": "ESOL",
             "comm": "ELC",
             "region": "R01",
             "year": 2040,
-            "value": 0.004526580004
+            "value": 0.07579047611
           },
           {
             "tech": "ESOL",
             "comm": "ELC",
             "region": "R01",
             "year": 2050,
-            "value": 0.07445312198
+            "value": 0.1095390354
           },
           {
             "tech": "EWIN",
             "comm": "ELC",
             "region": "R01",
             "year": 2025,
-            "value": 0.6539788973
+            "value": 0.7123287671
           },
           {
             "tech": "EWIN",
             "comm": "ELC",
             "region": "R01",
             "year": 2030,
-            "value": 0.7355364689
+            "value": 0.8504223342
           },
           {
             "tech": "EWIN",
             "comm": "ELC",
             "region": "R01",
             "year": 2040,
-            "value": 0.887617856
+            "value": 1.040191259
           },
           {
             "tech": "EWIN",
             "comm": "ELC",
             "region": "R01",
             "year": 2050,
-            "value": 1.056911797
+            "value": 1.287721239
           }
         ],
         "annual_total": [
@@ -3846,85 +3864,91 @@
             "tech": "ECOA",
             "comm": "ELC",
             "year": 2025,
-            "value": 0.4073189792
+            "value": 0.3056396808
           },
           {
             "tech": "ECOA",
             "comm": "ELC",
             "year": 2030,
-            "value": 0.4082291283
+            "value": 0.2736743973
           },
           {
             "tech": "ECOA",
             "comm": "ELC",
             "year": 2040,
-            "value": 0.3710164459
+            "value": 0.2155452248
           },
           {
             "tech": "ECOA",
             "comm": "ELC",
             "year": 2050,
-            "value": 0.303801115
+            "value": 0.1498068068
           },
           {
             "tech": "EGAS",
             "comm": "ELC",
             "year": 2025,
-            "value": 0.04156004997
+            "value": 0.10305125
           },
           {
             "tech": "EGAS",
             "comm": "ELC",
             "year": 2030,
-            "value": 0.07113253936
+            "value": 0.1288103954
           },
           {
             "tech": "EGAS",
             "comm": "ELC",
             "year": 2040,
-            "value": 0.1727458981
+            "value": 0.1887585748
           },
           {
             "tech": "EGAS",
             "comm": "ELC",
             "year": 2050,
-            "value": 0.2422343331
+            "value": 0.2538823031
+          },
+          {
+            "tech": "ESOL",
+            "comm": "ELC",
+            "year": 2030,
+            "value": 0.0135046064
           },
           {
             "tech": "ESOL",
             "comm": "ELC",
             "year": 2040,
-            "value": 0.004526580004
+            "value": 0.07579047611
           },
           {
             "tech": "ESOL",
             "comm": "ELC",
             "year": 2050,
-            "value": 0.07445312198
+            "value": 0.1095390354
           },
           {
             "tech": "EWIN",
             "comm": "ELC",
             "year": 2025,
-            "value": 0.6539788973
+            "value": 0.7123287671
           },
           {
             "tech": "EWIN",
             "comm": "ELC",
             "year": 2030,
-            "value": 0.7355364689
+            "value": 0.8504223342
           },
           {
             "tech": "EWIN",
             "comm": "ELC",
             "year": 2040,
-            "value": 0.887617856
+            "value": 1.040191259
           },
           {
             "tech": "EWIN",
             "comm": "ELC",
             "year": 2050,
-            "value": 1.056911797
+            "value": 1.287721239
           }
         ]
       },
@@ -3935,98 +3959,105 @@
             "comm": "COA",
             "region": "R01",
             "year": 2025,
-            "value": 1.018297448
+            "value": 0.7640992017
           },
           {
             "tech": "ECOA",
             "comm": "COA",
             "region": "R01",
             "year": 2030,
-            "value": 1.020572821
+            "value": 0.6841859929
           },
           {
             "tech": "ECOA",
             "comm": "COA",
             "region": "R01",
             "year": 2040,
-            "value": 0.927541115
+            "value": 0.5388630619
           },
           {
             "tech": "ECOA",
             "comm": "COA",
             "region": "R01",
             "year": 2050,
-            "value": 0.7595027878
+            "value": 0.3745170171
           },
           {
             "tech": "EGAS",
             "comm": "GAS",
             "region": "R01",
             "year": 2025,
-            "value": 0.07165525857
+            "value": 0.177674569
           },
           {
             "tech": "EGAS",
             "comm": "GAS",
             "region": "R01",
             "year": 2030,
-            "value": 0.1226423092
+            "value": 0.2220868887
           },
           {
             "tech": "EGAS",
             "comm": "GAS",
             "region": "R01",
             "year": 2040,
-            "value": 0.2978377553
+            "value": 0.3254458185
           },
           {
             "tech": "EGAS",
             "comm": "GAS",
             "region": "R01",
             "year": 2050,
-            "value": 0.4176454017
+            "value": 0.4377281088
+          },
+          {
+            "tech": "ESOL",
+            "comm": "SOL",
+            "region": "R01",
+            "year": 2030,
+            "value": 0.0135046064
           },
           {
             "tech": "ESOL",
             "comm": "SOL",
             "region": "R01",
             "year": 2040,
-            "value": 0.004526580004
+            "value": 0.07579047611
           },
           {
             "tech": "ESOL",
             "comm": "SOL",
             "region": "R01",
             "year": 2050,
-            "value": 0.07445312198
+            "value": 0.1095390354
           },
           {
             "tech": "EWIN",
             "comm": "WIN",
             "region": "R01",
             "year": 2025,
-            "value": 0.6539788973
+            "value": 0.7123287671
           },
           {
             "tech": "EWIN",
             "comm": "WIN",
             "region": "R01",
             "year": 2030,
-            "value": 0.7355364689
+            "value": 0.8504223342
           },
           {
             "tech": "EWIN",
             "comm": "WIN",
             "region": "R01",
             "year": 2040,
-            "value": 0.887617856
+            "value": 1.040191259
           },
           {
             "tech": "EWIN",
             "comm": "WIN",
             "region": "R01",
             "year": 2050,
-            "value": 1.056911797
+            "value": 1.287721239
           }
         ],
         "annual_total": [
@@ -4034,85 +4065,91 @@
             "tech": "ECOA",
             "comm": "COA",
             "year": 2025,
-            "value": 1.018297448
+            "value": 0.7640992017
           },
           {
             "tech": "ECOA",
             "comm": "COA",
             "year": 2030,
-            "value": 1.020572821
+            "value": 0.6841859929
           },
           {
             "tech": "ECOA",
             "comm": "COA",
             "year": 2040,
-            "value": 0.927541115
+            "value": 0.5388630619
           },
           {
             "tech": "ECOA",
             "comm": "COA",
             "year": 2050,
-            "value": 0.7595027878
+            "value": 0.3745170171
           },
           {
             "tech": "EGAS",
             "comm": "GAS",
             "year": 2025,
-            "value": 0.07165525857
+            "value": 0.177674569
           },
           {
             "tech": "EGAS",
             "comm": "GAS",
             "year": 2030,
-            "value": 0.1226423092
+            "value": 0.2220868887
           },
           {
             "tech": "EGAS",
             "comm": "GAS",
             "year": 2040,
-            "value": 0.2978377553
+            "value": 0.3254458185
           },
           {
             "tech": "EGAS",
             "comm": "GAS",
             "year": 2050,
-            "value": 0.4176454017
+            "value": 0.4377281088
+          },
+          {
+            "tech": "ESOL",
+            "comm": "SOL",
+            "year": 2030,
+            "value": 0.0135046064
           },
           {
             "tech": "ESOL",
             "comm": "SOL",
             "year": 2040,
-            "value": 0.004526580004
+            "value": 0.07579047611
           },
           {
             "tech": "ESOL",
             "comm": "SOL",
             "year": 2050,
-            "value": 0.07445312198
+            "value": 0.1095390354
           },
           {
             "tech": "EWIN",
             "comm": "WIN",
             "year": 2025,
-            "value": 0.6539788973
+            "value": 0.7123287671
           },
           {
             "tech": "EWIN",
             "comm": "WIN",
             "year": 2030,
-            "value": 0.7355364689
+            "value": 0.8504223342
           },
           {
             "tech": "EWIN",
             "comm": "WIN",
             "year": 2040,
-            "value": 0.887617856
+            "value": 1.040191259
           },
           {
             "tech": "EWIN",
             "comm": "WIN",
             "year": 2050,
-            "value": 1.056911797
+            "value": 1.287721239
           }
         ]
       },
@@ -4122,81 +4159,94 @@
             "sup": "RES_SOL",
             "comm": "SOL",
             "region": "R01",
+            "year": 2030,
+            "value": 0.0135046064
+          },
+          {
+            "sup": "RES_SOL",
+            "comm": "SOL",
+            "region": "R01",
             "year": 2040,
-            "value": 0.004526580004
+            "value": 0.07579047611
           },
           {
             "sup": "RES_SOL",
             "comm": "SOL",
             "region": "R01",
             "year": 2050,
-            "value": 0.07445312198
+            "value": 0.1095390354
           },
           {
             "sup": "RES_WIN",
             "comm": "WIN",
             "region": "R01",
             "year": 2025,
-            "value": 0.6539788973
+            "value": 0.7123287671
           },
           {
             "sup": "RES_WIN",
             "comm": "WIN",
             "region": "R01",
             "year": 2030,
-            "value": 0.7355364689
+            "value": 0.8504223342
           },
           {
             "sup": "RES_WIN",
             "comm": "WIN",
             "region": "R01",
             "year": 2040,
-            "value": 0.887617856
+            "value": 1.040191259
           },
           {
             "sup": "RES_WIN",
             "comm": "WIN",
             "region": "R01",
             "year": 2050,
-            "value": 1.056911797
+            "value": 1.287721239
           }
         ],
         "annual_total": [
           {
             "sup": "RES_SOL",
             "comm": "SOL",
+            "year": 2030,
+            "value": 0.0135046064
+          },
+          {
+            "sup": "RES_SOL",
+            "comm": "SOL",
             "year": 2040,
-            "value": 0.004526580004
+            "value": 0.07579047611
           },
           {
             "sup": "RES_SOL",
             "comm": "SOL",
             "year": 2050,
-            "value": 0.07445312198
+            "value": 0.1095390354
           },
           {
             "sup": "RES_WIN",
             "comm": "WIN",
             "year": 2025,
-            "value": 0.6539788973
+            "value": 0.7123287671
           },
           {
             "sup": "RES_WIN",
             "comm": "WIN",
             "year": 2030,
-            "value": 0.7355364689
+            "value": 0.8504223342
           },
           {
             "sup": "RES_WIN",
             "comm": "WIN",
             "year": 2040,
-            "value": 0.887617856
+            "value": 1.040191259
           },
           {
             "sup": "RES_WIN",
             "comm": "WIN",
             "year": 2050,
-            "value": 1.056911797
+            "value": 1.287721239
           }
         ]
       },
@@ -4256,47 +4306,47 @@
             "comm": "CO2",
             "region": "R01",
             "year": 2025,
-            "value": 9193.524373
+            "value": 7531.702004
           },
           {
             "comm": "CO2",
             "region": "R01",
             "year": 2030,
-            "value": 9473.79284
+            "value": 7065.901329
           },
           {
             "comm": "CO2",
             "region": "R01",
             "year": 2040,
-            "value": 9562.572968
+            "value": 6334.297301
           },
           {
             "comm": "CO2",
             "region": "R01",
             "year": 2050,
-            "value": 8718.107792
+            "value": 5483.385027
           }
         ],
         "annual_total": [
           {
             "comm": "CO2",
             "year": 2025,
-            "value": 9193.524373
+            "value": 7531.702004
           },
           {
             "comm": "CO2",
             "year": 2030,
-            "value": 9473.79284
+            "value": 7065.901329
           },
           {
             "comm": "CO2",
             "year": 2040,
-            "value": 9562.572968
+            "value": 6334.297301
           },
           {
             "comm": "CO2",
             "year": 2050,
-            "value": 8718.107792
+            "value": 5483.385027
           }
         ]
       }
@@ -4308,497 +4358,608 @@
     }
   },
   "earlyret_R1": {
-    "objective": 24423.4549088,
+    "objective": 25089.9846581,
     "values": {
       "vTechNewCap": {
         "annual_region": [
           {
+            "tech": "EBIO",
+            "region": "R01",
+            "year": 2040,
+            "value": 0.02182338625
+          },
+          {
+            "tech": "EBIO",
+            "region": "R01",
+            "year": 2050,
+            "value": 0.01046203768
+          },
+          {
             "tech": "ECOA",
             "region": "R01",
             "year": 2025,
-            "value": 0.8720722029
+            "value": 0.6
           },
           {
             "tech": "EGAS",
             "region": "R01",
             "year": 2025,
-            "value": 0.1101276041
+            "value": 0.08
           },
           {
             "tech": "EGAS",
             "region": "R01",
             "year": 2040,
-            "value": 0.07773419317
+            "value": 0.056
           },
           {
             "tech": "EGAS",
             "region": "R01",
             "year": 2050,
-            "value": 0.05830721603
+            "value": 0.046
+          },
+          {
+            "tech": "ESOL",
+            "region": "R01",
+            "year": 2030,
+            "value": 0.05629443081
           },
           {
             "tech": "ESOL",
             "region": "R01",
             "year": 2040,
-            "value": 0.01120562636
+            "value": 0.1074192578
           },
           {
             "tech": "ESOL",
             "region": "R01",
             "year": 2050,
-            "value": 0.1731043529
+            "value": 0.2182482303
           },
           {
             "tech": "EWIN",
             "region": "R01",
             "year": 2025,
-            "value": 3.987551382
+            "value": 4.248231781
           },
           {
             "tech": "EWIN",
             "region": "R01",
             "year": 2030,
-            "value": 0.05087002845
+            "value": 0.0503510365
           },
           {
             "tech": "EWIN",
             "region": "R01",
             "year": 2040,
-            "value": 0.1023365459
+            "value": 0.1014228535
           },
           {
             "tech": "EWIN",
             "region": "R01",
             "year": 2050,
-            "value": 0.5129775695
+            "value": 0.5936222702
           }
         ],
         "annual_total": [
           {
+            "tech": "EBIO",
+            "year": 2040,
+            "value": 0.02182338625
+          },
+          {
+            "tech": "EBIO",
+            "year": 2050,
+            "value": 0.01046203768
+          },
+          {
             "tech": "ECOA",
             "year": 2025,
-            "value": 0.8720722029
+            "value": 0.6
           },
           {
             "tech": "EGAS",
             "year": 2025,
-            "value": 0.1101276041
+            "value": 0.08
           },
           {
             "tech": "EGAS",
             "year": 2040,
-            "value": 0.07773419317
+            "value": 0.056
           },
           {
             "tech": "EGAS",
             "year": 2050,
-            "value": 0.05830721603
+            "value": 0.046
+          },
+          {
+            "tech": "ESOL",
+            "year": 2030,
+            "value": 0.05629443081
           },
           {
             "tech": "ESOL",
             "year": 2040,
-            "value": 0.01120562636
+            "value": 0.1074192578
           },
           {
             "tech": "ESOL",
             "year": 2050,
-            "value": 0.1731043529
+            "value": 0.2182482303
           },
           {
             "tech": "EWIN",
             "year": 2025,
-            "value": 3.987551382
+            "value": 4.248231781
           },
           {
             "tech": "EWIN",
             "year": 2030,
-            "value": 0.05087002845
+            "value": 0.0503510365
           },
           {
             "tech": "EWIN",
             "year": 2040,
-            "value": 0.1023365459
+            "value": 0.1014228535
           },
           {
             "tech": "EWIN",
             "year": 2050,
-            "value": 0.5129775695
+            "value": 0.5936222702
           }
         ]
       },
       "vTechOut": {
         "annual_region": [
           {
+            "tech": "EBIO",
+            "comm": "ELC",
+            "region": "R01",
+            "year": 2040,
+            "value": 0.01885540572
+          },
+          {
+            "tech": "EBIO",
+            "comm": "ELC",
+            "region": "R01",
+            "year": 2050,
+            "value": 0.02789460629
+          },
+          {
             "tech": "ECOA",
             "comm": "ELC",
             "region": "R01",
             "year": 2025,
-            "value": 0.4073189792
+            "value": 0.3551022698
           },
           {
             "tech": "ECOA",
             "comm": "ELC",
             "region": "R01",
             "year": 2030,
-            "value": 0.4082291283
+            "value": 0.3420786569
           },
           {
             "tech": "ECOA",
             "comm": "ELC",
             "region": "R01",
             "year": 2040,
-            "value": 0.3710164459
+            "value": 0.2994417524
           },
           {
             "tech": "ECOA",
             "comm": "ELC",
             "region": "R01",
             "year": 2050,
-            "value": 0.303801115
+            "value": 0.1959729421
           },
           {
             "tech": "EGAS",
             "comm": "ELC",
             "region": "R01",
             "year": 2025,
-            "value": 0.04156004997
+            "value": 0.05870011885
           },
           {
             "tech": "EGAS",
             "comm": "ELC",
             "region": "R01",
             "year": 2030,
-            "value": 0.07113253936
+            "value": 0.09025747479
           },
           {
             "tech": "EGAS",
             "comm": "ELC",
             "region": "R01",
             "year": 2040,
-            "value": 0.1727458981
+            "value": 0.1506777411
           },
           {
             "tech": "EGAS",
             "comm": "ELC",
             "region": "R01",
             "year": 2050,
-            "value": 0.2422343331
+            "value": 0.1897676333
+          },
+          {
+            "tech": "ESOL",
+            "comm": "ELC",
+            "region": "R01",
+            "year": 2030,
+            "value": 0.02274047309
           },
           {
             "tech": "ESOL",
             "comm": "ELC",
             "region": "R01",
             "year": 2040,
-            "value": 0.004526580004
+            "value": 0.06613312678
           },
           {
             "tech": "ESOL",
             "comm": "ELC",
             "region": "R01",
             "year": 2050,
-            "value": 0.07445312198
+            "value": 0.1513394236
           },
           {
             "tech": "EWIN",
             "comm": "ELC",
             "region": "R01",
             "year": 2025,
-            "value": 0.6548188392
+            "value": 0.6936664829
           },
           {
             "tech": "EWIN",
             "comm": "ELC",
             "region": "R01",
             "year": 2030,
-            "value": 0.7355364689
+            "value": 0.7739173728
           },
           {
             "tech": "EWIN",
             "comm": "ELC",
             "region": "R01",
             "year": 2040,
-            "value": 0.8876132831
+            "value": 0.922948298
           },
           {
             "tech": "EWIN",
             "comm": "ELC",
             "region": "R01",
             "year": 2050,
-            "value": 1.056911797
+            "value": 1.115227472
           }
         ],
         "annual_total": [
           {
+            "tech": "EBIO",
+            "comm": "ELC",
+            "year": 2040,
+            "value": 0.01885540572
+          },
+          {
+            "tech": "EBIO",
+            "comm": "ELC",
+            "year": 2050,
+            "value": 0.02789460629
+          },
+          {
             "tech": "ECOA",
             "comm": "ELC",
             "year": 2025,
-            "value": 0.4073189792
+            "value": 0.3551022698
           },
           {
             "tech": "ECOA",
             "comm": "ELC",
             "year": 2030,
-            "value": 0.4082291283
+            "value": 0.3420786569
           },
           {
             "tech": "ECOA",
             "comm": "ELC",
             "year": 2040,
-            "value": 0.3710164459
+            "value": 0.2994417524
           },
           {
             "tech": "ECOA",
             "comm": "ELC",
             "year": 2050,
-            "value": 0.303801115
+            "value": 0.1959729421
           },
           {
             "tech": "EGAS",
             "comm": "ELC",
             "year": 2025,
-            "value": 0.04156004997
+            "value": 0.05870011885
           },
           {
             "tech": "EGAS",
             "comm": "ELC",
             "year": 2030,
-            "value": 0.07113253936
+            "value": 0.09025747479
           },
           {
             "tech": "EGAS",
             "comm": "ELC",
             "year": 2040,
-            "value": 0.1727458981
+            "value": 0.1506777411
           },
           {
             "tech": "EGAS",
             "comm": "ELC",
             "year": 2050,
-            "value": 0.2422343331
+            "value": 0.1897676333
+          },
+          {
+            "tech": "ESOL",
+            "comm": "ELC",
+            "year": 2030,
+            "value": 0.02274047309
           },
           {
             "tech": "ESOL",
             "comm": "ELC",
             "year": 2040,
-            "value": 0.004526580004
+            "value": 0.06613312678
           },
           {
             "tech": "ESOL",
             "comm": "ELC",
             "year": 2050,
-            "value": 0.07445312198
+            "value": 0.1513394236
           },
           {
             "tech": "EWIN",
             "comm": "ELC",
             "year": 2025,
-            "value": 0.6548188392
+            "value": 0.6936664829
           },
           {
             "tech": "EWIN",
             "comm": "ELC",
             "year": 2030,
-            "value": 0.7355364689
+            "value": 0.7739173728
           },
           {
             "tech": "EWIN",
             "comm": "ELC",
             "year": 2040,
-            "value": 0.8876132831
+            "value": 0.922948298
           },
           {
             "tech": "EWIN",
             "comm": "ELC",
             "year": 2050,
-            "value": 1.056911797
+            "value": 1.115227472
           }
         ]
       },
       "vTechInp": {
         "annual_region": [
           {
+            "tech": "EBIO",
+            "comm": "BIO",
+            "region": "R01",
+            "year": 2040,
+            "value": 0.05387258777
+          },
+          {
+            "tech": "EBIO",
+            "comm": "BIO",
+            "region": "R01",
+            "year": 2050,
+            "value": 0.07969887509
+          },
+          {
             "tech": "ECOA",
             "comm": "COA",
             "region": "R01",
             "year": 2025,
-            "value": 1.018297448
+            "value": 0.8877556744
           },
           {
             "tech": "ECOA",
             "comm": "COA",
             "region": "R01",
             "year": 2030,
-            "value": 1.020572821
+            "value": 0.8551966423
           },
           {
             "tech": "ECOA",
             "comm": "COA",
             "region": "R01",
             "year": 2040,
-            "value": 0.927541115
+            "value": 0.748604381
           },
           {
             "tech": "ECOA",
             "comm": "COA",
             "region": "R01",
             "year": 2050,
-            "value": 0.7595027878
+            "value": 0.4899323552
           },
           {
             "tech": "EGAS",
             "comm": "GAS",
             "region": "R01",
             "year": 2025,
-            "value": 0.07165525857
+            "value": 0.1012071015
           },
           {
             "tech": "EGAS",
             "comm": "GAS",
             "region": "R01",
             "year": 2030,
-            "value": 0.1226423092
+            "value": 0.1556163358
           },
           {
             "tech": "EGAS",
             "comm": "GAS",
             "region": "R01",
             "year": 2040,
-            "value": 0.2978377553
+            "value": 0.2597892088
           },
           {
             "tech": "EGAS",
             "comm": "GAS",
             "region": "R01",
             "year": 2050,
-            "value": 0.4176454017
+            "value": 0.3271855748
+          },
+          {
+            "tech": "ESOL",
+            "comm": "SOL",
+            "region": "R01",
+            "year": 2030,
+            "value": 0.02274047309
           },
           {
             "tech": "ESOL",
             "comm": "SOL",
             "region": "R01",
             "year": 2040,
-            "value": 0.004526580004
+            "value": 0.06613312678
           },
           {
             "tech": "ESOL",
             "comm": "SOL",
             "region": "R01",
             "year": 2050,
-            "value": 0.07445312198
+            "value": 0.1513394236
           },
           {
             "tech": "EWIN",
             "comm": "WIN",
             "region": "R01",
             "year": 2025,
-            "value": 0.6548188392
+            "value": 0.6936664829
           },
           {
             "tech": "EWIN",
             "comm": "WIN",
             "region": "R01",
             "year": 2030,
-            "value": 0.7355364689
+            "value": 0.7739173728
           },
           {
             "tech": "EWIN",
             "comm": "WIN",
             "region": "R01",
             "year": 2040,
-            "value": 0.8876132831
+            "value": 0.922948298
           },
           {
             "tech": "EWIN",
             "comm": "WIN",
             "region": "R01",
             "year": 2050,
-            "value": 1.056911797
+            "value": 1.115227472
           }
         ],
         "annual_total": [
           {
+            "tech": "EBIO",
+            "comm": "BIO",
+            "year": 2040,
+            "value": 0.05387258777
+          },
+          {
+            "tech": "EBIO",
+            "comm": "BIO",
+            "year": 2050,
+            "value": 0.07969887509
+          },
+          {
             "tech": "ECOA",
             "comm": "COA",
             "year": 2025,
-            "value": 1.018297448
+            "value": 0.8877556744
           },
           {
             "tech": "ECOA",
             "comm": "COA",
             "year": 2030,
-            "value": 1.020572821
+            "value": 0.8551966423
           },
           {
             "tech": "ECOA",
             "comm": "COA",
             "year": 2040,
-            "value": 0.927541115
+            "value": 0.748604381
           },
           {
             "tech": "ECOA",
             "comm": "COA",
             "year": 2050,
-            "value": 0.7595027878
+            "value": 0.4899323552
           },
           {
             "tech": "EGAS",
             "comm": "GAS",
             "year": 2025,
-            "value": 0.07165525857
+            "value": 0.1012071015
           },
           {
             "tech": "EGAS",
             "comm": "GAS",
             "year": 2030,
-            "value": 0.1226423092
+            "value": 0.1556163358
           },
           {
             "tech": "EGAS",
             "comm": "GAS",
             "year": 2040,
-            "value": 0.2978377553
+            "value": 0.2597892088
           },
           {
             "tech": "EGAS",
             "comm": "GAS",
             "year": 2050,
-            "value": 0.4176454017
+            "value": 0.3271855748
+          },
+          {
+            "tech": "ESOL",
+            "comm": "SOL",
+            "year": 2030,
+            "value": 0.02274047309
           },
           {
             "tech": "ESOL",
             "comm": "SOL",
             "year": 2040,
-            "value": 0.004526580004
+            "value": 0.06613312678
           },
           {
             "tech": "ESOL",
             "comm": "SOL",
             "year": 2050,
-            "value": 0.07445312198
+            "value": 0.1513394236
           },
           {
             "tech": "EWIN",
             "comm": "WIN",
             "year": 2025,
-            "value": 0.6548188392
+            "value": 0.6936664829
           },
           {
             "tech": "EWIN",
             "comm": "WIN",
             "year": 2030,
-            "value": 0.7355364689
+            "value": 0.7739173728
           },
           {
             "tech": "EWIN",
             "comm": "WIN",
             "year": 2040,
-            "value": 0.8876132831
+            "value": 0.922948298
           },
           {
             "tech": "EWIN",
             "comm": "WIN",
             "year": 2050,
-            "value": 1.056911797
+            "value": 1.115227472
           }
         ]
       },
@@ -4808,81 +4969,120 @@
             "sup": "RES_SOL",
             "comm": "SOL",
             "region": "R01",
+            "year": 2030,
+            "value": 0.02274047309
+          },
+          {
+            "sup": "RES_SOL",
+            "comm": "SOL",
+            "region": "R01",
             "year": 2040,
-            "value": 0.004526580004
+            "value": 0.06613312678
           },
           {
             "sup": "RES_SOL",
             "comm": "SOL",
             "region": "R01",
             "year": 2050,
-            "value": 0.07445312198
+            "value": 0.1513394236
           },
           {
             "sup": "RES_WIN",
             "comm": "WIN",
             "region": "R01",
             "year": 2025,
-            "value": 0.6548188392
+            "value": 0.6936664829
           },
           {
             "sup": "RES_WIN",
             "comm": "WIN",
             "region": "R01",
             "year": 2030,
-            "value": 0.7355364689
+            "value": 0.7739173728
           },
           {
             "sup": "RES_WIN",
             "comm": "WIN",
             "region": "R01",
             "year": 2040,
-            "value": 0.8876132831
+            "value": 0.922948298
           },
           {
             "sup": "RES_WIN",
             "comm": "WIN",
             "region": "R01",
             "year": 2050,
-            "value": 1.056911797
+            "value": 1.115227472
+          },
+          {
+            "sup": "SUP_BIO",
+            "comm": "BIO",
+            "region": "R01",
+            "year": 2040,
+            "value": 4.915873634
+          },
+          {
+            "sup": "SUP_BIO",
+            "comm": "BIO",
+            "region": "R01",
+            "year": 2050,
+            "value": 7.272522351
           }
         ],
         "annual_total": [
           {
             "sup": "RES_SOL",
             "comm": "SOL",
+            "year": 2030,
+            "value": 0.02274047309
+          },
+          {
+            "sup": "RES_SOL",
+            "comm": "SOL",
             "year": 2040,
-            "value": 0.004526580004
+            "value": 0.06613312678
           },
           {
             "sup": "RES_SOL",
             "comm": "SOL",
             "year": 2050,
-            "value": 0.07445312198
+            "value": 0.1513394236
           },
           {
             "sup": "RES_WIN",
             "comm": "WIN",
             "year": 2025,
-            "value": 0.6548188392
+            "value": 0.6936664829
           },
           {
             "sup": "RES_WIN",
             "comm": "WIN",
             "year": 2030,
-            "value": 0.7355364689
+            "value": 0.7739173728
           },
           {
             "sup": "RES_WIN",
             "comm": "WIN",
             "year": 2040,
-            "value": 0.8876132831
+            "value": 0.922948298
           },
           {
             "sup": "RES_WIN",
             "comm": "WIN",
             "year": 2050,
-            "value": 1.056911797
+            "value": 1.115227472
+          },
+          {
+            "sup": "SUP_BIO",
+            "comm": "BIO",
+            "year": 2040,
+            "value": 4.915873634
+          },
+          {
+            "sup": "SUP_BIO",
+            "comm": "BIO",
+            "year": 2050,
+            "value": 7.272522351
           }
         ]
       },
@@ -4942,47 +5142,47 @@
             "comm": "CO2",
             "region": "R01",
             "year": 2025,
-            "value": 9193.524373
+            "value": 8212.900291
           },
           {
             "comm": "CO2",
             "region": "R01",
             "year": 2030,
-            "value": 9473.79284
+            "value": 8208.685369
           },
           {
             "comm": "CO2",
             "region": "R01",
             "year": 2040,
-            "value": 9562.572968
+            "value": 7816.987085
           },
           {
             "comm": "CO2",
             "region": "R01",
             "year": 2050,
-            "value": 8718.107792
+            "value": 5919.019391
           }
         ],
         "annual_total": [
           {
             "comm": "CO2",
             "year": 2025,
-            "value": 9193.524373
+            "value": 8212.900291
           },
           {
             "comm": "CO2",
             "year": 2030,
-            "value": 9473.79284
+            "value": 8208.685369
           },
           {
             "comm": "CO2",
             "year": 2040,
-            "value": 9562.572968
+            "value": 7816.987085
           },
           {
             "comm": "CO2",
             "year": 2050,
-            "value": 8718.107792
+            "value": 5919.019391
           }
         ]
       }

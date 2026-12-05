@@ -115,7 +115,7 @@ panels:
         eval: false
       - bullets:
           - 'Price it well above every real cost, so it is used only where nothing else closes the balance.'
-          - 'Infeasible with the slack as well: a user constraint or two contradicting bounds, which the slack does not relax.'
+          - 'Infeasible with the slack as well: a custom constraint or two contradicting bounds, which the slack does not relax.'
       - code: |
           mm <- multimod_from_energyRt(scen)
           lp <- multimod::model_to_lp(model = mm)

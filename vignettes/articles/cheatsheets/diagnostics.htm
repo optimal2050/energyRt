@@ -163,7 +163,7 @@ process_operability(BASE)</code></pre><div class="cnote"><code>EOCGT</code> is c
 <pre><code class="r">getData(scen, name = "vDummyImport",
         merge = TRUE)
 summary(scen)   # includes the slack's cost</code></pre>
-<ul><li>Price it well above every real cost, so it is used only where nothing else closes the balance.</li><li>Infeasible with the slack as well: a user constraint or two contradicting bounds, which the slack does not relax.</li></ul>
+<ul><li>Price it well above every real cost, so it is used only where nothing else closes the balance.</li><li>Infeasible with the slack as well: a custom constraint or two contradicting bounds, which the slack does not relax.</li></ul>
 <pre><code class="r">mm &lt;- multimod_from_energyRt(scen)
 lp &lt;- multimod::model_to_lp(model = mm)
 multimod::lp_bounds(lp = lp)</code></pre><div class="cnote">Rows whose possible activity cannot reach their bounds, found without a solver.</div></section>

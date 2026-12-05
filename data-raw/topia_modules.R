@@ -27,7 +27,7 @@ library(usethis)
 # slices of the year, so the output of each slice is counted that many times.
 res_share_lever <- function(years, growth, annual_demand, nreg,
                             ren = c("ESOL", "EWIN", "EHYD"),
-                            share = c(0.15, 0.50), weights = NULL) {
+                            share = c(0.65, 0.85), weights = NULL) {
   tot <- annual_demand * growth * nreg                 # ~national demand, PJ
   sh  <- seq(share[1], share[2], length.out = length(years))
   term <- list(variable = "vTechOut", for.sum = list(tech = ren))
@@ -542,15 +542,12 @@ build_topia <- function(regions = .topia_regions[1:3],
     for.each = data.frame(year = years, tech = "ENUC"),
     term1 = list(variable = "vTechNewCap"),
     rhs = 0, defVal = 0)
-  # forced early retirement of the fossil fleets: a declining per-region ceiling
-  # on installed coal and gas capacity (vTechCap is per region, so the ceiling
-  # applies region by region; optimizeRetirement lets the model pick which units
-  # go). The binding effect is on GAS: without it the model builds gas out to
-  # ~7-17 GW/region as the flexible VRE backstop; coal already phases out on
-  # economics. A full fossil exit is infeasible here (must-run nuclear + limited
-  # transmission need some firm fossil capacity for peak), so the schedule keeps
-  # a firm-backup floor while cutting system CO2 ~40%.
-  # for.each = full year x tech grid (expand.grid); rhs = declining ceiling.
+  # forced early retirement of the fossil fleets: a declining ceiling on the
+  # installed coal and on the installed gas capacity of the whole kit (the
+  # constraint is per technology and year, summed over the regions;
+  # optimizeRetirement lets the model pick which units go). A full fossil exit
+  # is infeasible here (must-run nuclear and limited transmission need some
+  # firm fossil capacity for peak), so the schedule keeps a firm-backup floor.
   # NOTE: scope for.each to the milestones AFTER the base year -- including the
   # base-year milestone (even with an unbound Inf ceiling) makes the LP
   # infeasible via rhs interpolation.
@@ -558,11 +555,14 @@ build_topia <- function(regions = .topia_regions[1:3],
     for.each = expand.grid(year = c(2030, 2040, 2050), tech = c("ECOA", "EGAS"),
                            stringsAsFactors = FALSE),
     term1 = list(variable = "vTechCap"),
+    # ceilings on the installed fleet of the whole kit, as multiples of its
+    # base-year fleet: coal is held below the path it would otherwise keep,
+    # gas below the build-out it would otherwise make
     rhs = data.frame(
       tech = rep(c("ECOA", "EGAS"), each = 3),
       year = rep(c(2030, 2040, 2050), 2),
-      rhs  = c(12, 10, 8,    # coal ceiling (GW/region), declining
-                7,  6, 5)),  # gas ceiling  (GW/region), declining
+      rhs  = c(sum(fleet(.TOPIA_COAL_GW, 1)) * c(1.5, 1.2, 0.9),
+               sum(fleet(.TOPIA_GAS_GW, 1)) * c(1.0, 1.4, 1.7))),
     defVal = Inf)
 
   # ---- add-on modules: supply curve, resource clusters, vintages -------------

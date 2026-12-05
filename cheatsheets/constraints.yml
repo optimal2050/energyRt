@@ -243,6 +243,8 @@ panels:
           - 'A year outside the horizon drops the row, with a warning.'
           - 'A variable present at several time levels: pin one with `timeframe =` (and `geoframe =` for regions), so levels are not summed together.'
           - 'Use the owning process''s own bounds (`cap.up`, `af.up`) where they suffice; constraints are for rules across objects.'
+          - 'A term with `lag.year` or `lead.year` reads the previous or the next milestone; its `mult` is raised to the years between them.'
+          - 'To see what a constraint costs, solve with `duals = "<name>"`; to see how far the model would go without it, with `exclude = "<name>"`.'
 
 
 see_also: [bricks, variables, workflow]

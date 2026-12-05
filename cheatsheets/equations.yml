@@ -48,7 +48,7 @@ bands:
               - ['`pPeriodLen`', 'the years the milestone stands for']
               - ['`pDiscountFactor`', 'the discount factor of the year']
               - ['`pObjWeight`', 'the weight of the region, 1 by default']
-          - text: 'Every other equation is a constraint. The terms of `eqCost` are written out on the *Variables* sheet.'
+          - text: 'Every other equation is a constraint. "Equation" is used here for any row of the model, equality or inequality, as in the `eq…` names; elsewhere such rows are called constraints. The terms of `eqCost` are written out on the *Variables* sheet.'
       - title: Reading an equation
         items:
           - equation: eqTechAfUp

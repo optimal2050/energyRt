@@ -300,6 +300,7 @@ panels:
       - table:
           - ['`run = "mm_highs"`', 'read another solve of the same scenario; `"all"` adds a `run` column']
           - ['`base_year = TRUE`', 'adds the separately solved base year, tagged in `source`']
+          - ['`"eqBal"`, `duals = TRUE`', 'after `solve_model(duals = )`: a constraint''s duals by its name, a variable''s reduced cost in `dual`; `dual_price()` for prices']
           - ['`digits`, `drop.zeros`, `na.rm`', 'tidy the output']
           - ['`newNames`, `newValues`', 'rename sets, relabel their values']
         columns: '(auto, 1fr)'
