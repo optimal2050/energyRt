@@ -830,6 +830,24 @@ test_that("a source named without a solution in it is an error", {
     "the projection starts from the declared stock")
 })
 
+test_that("a solved projection is not a base-year source", {
+  skip_if_no_solver()
+  .baseyear_presolved_project()
+  mk <- function() suppressWarnings(.baseyear_model(
+    newHorizon(intervals = .baseyear_iv(), base_year = 2025, name = "h25")))
+  pj <- suppressMessages(interpolate_model(
+    mk(), name = "pj_src", horizon_segment = "projection", ondisk = FALSE,
+    verbose = FALSE))
+  pj <- suppressMessages(solve_scenario(pj, solver = solver_options$glpk,
+                                        verbose = FALSE))
+  expect_true(isTRUE(pj@status$optimal))
+  expect_error(
+    suppressMessages(interpolate_model(mk(), name = "pj_on_pj", ondisk = FALSE,
+                                       base_year_scenario = pj,
+                                       verbose = FALSE)),
+    "no base-year solution")
+})
+
 test_that("the folder name marks the segment a scenario solves", {
   h <- suppressWarnings(newHorizon(intervals = .baseyear_iv(), base_year = 2025,
                                    name = "h25"))

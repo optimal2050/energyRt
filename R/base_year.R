@@ -403,9 +403,10 @@ NULL
          "\"<scenario>/<run>\", a scenario folder, or a carry ledger; got ",
          class(src)[1], ".", call. = FALSE)
   }
-  # already positioned on a solution that covers the base year
-  mids <- as.integer(tryCatch(src@settings@horizon@intervals$mid,
-                              error = function(e) integer(0)))
+  # already positioned on a solution that DECIDED the base year: a projection
+  # lists the year among its milestones without having it in its LP
+  mids <- tryCatch(.lp_years(src@settings@horizon),
+                   error = function(e) integer(0))
   if (isTRUE(src@status$optimal) && year %in% mids) {
     return(mk(solution_ledger(src, years = year), src@name,
               .run_id(.run_variant(src), src@misc$run %||% ""),
