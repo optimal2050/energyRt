@@ -354,6 +354,7 @@ reference:
   desc: Getting tidy data out of a solved scenario.
   contents:
   - getData
+  - dual_price
   - get_variable
   - get_weather
   - getMix

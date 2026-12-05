@@ -28,7 +28,7 @@ continue. Upgrading from 0.50 is not a drop-in: see *Breaking changes*.
 ## New features
 
 * `solve_scenario()`, `solve_model()` and `write_model()` gain `exclude`: `"cumulative"` or equation names leave the supply reserves and the cumulative import and export limits out of the written model, and the name of a constraint leaves that constraint out. The scenario is not changed, the run records what was excluded, the printed scenario shows it, and `verify_solution()` reports each excluded limit the solution exceeds.
-* `solve_scenario()` and `solve_model()` gain `duals`: `TRUE` or constraint names keep the duals of the model's rows and the reduced costs of its variables in `modOut@duals` (`$constraints`, `$variables`). `getData(scen, "eqBal")` reads a constraint's duals and `getData(scen, "vTechCap", duals = TRUE)` a variable's reduced cost beside its levels. Matrix route (`mm_*` presets) only, for now.
+* `solve_scenario(duals = )` keeps constraint duals and reduced costs in `modOut@duals`; `getData()` and the new `dual_price()` read them. Matrix route (`mm_*` presets) only.
 * `check_matrix()` reads a written matrix back and reports its size, the range of its coefficients and right-hand sides by equation and variable, single-entry rows and the densest rows. `write_model()` runs it on the matrix route, prints one line, writes `matrix_check.yml` to the run folder, and stops on a matrix that cannot be solved as written; `check_matrix = FALSE` in the solver options turns it off, and a file above `check_matrix_max_gb` (4 by default) is checked only on request.
 * Writing a matrix reports its phases at verbosity level 1: the build, the reductions, the file.
 * A supply whose reserve is zero in a region gets no output variable there; it had one, held at zero by a row summing its output over the horizon. A supply with a positive lower limit keeps it.
@@ -800,7 +800,7 @@ continue. Upgrading from 0.50 is not a drop-in: see *Breaking changes*.
 
 ## Breaking changes
 
-* The `ncap.*` and `ret.*` bounds of technologies, storage and trades are yearly rates: `ncap.up = 7` allows 7 units of new capacity a year, so 42 in a six-year period. Technology and storage bounds were multiplied by the period length once more (252 in that period), and a trade bound was read as the total for the period. Horizons of one-year periods are unaffected.
+* `ncap.*` and `ret.*` bounds of technologies, storage and trades are yearly rates; they carried the period length a second time (trade bounds were period totals).
 
 * `solve_base_year()` is removed: `interpolate_model(horizon_segment = "base_year")` then `solve_scenario()` solve the base year as a scenario of its own. `base_year_scenario` no longer takes the list it returned, nor looks for a `"by"` variant run inside the source: the source is a scenario positioned on a solved run that covers the base year, or `"<scenario>/<run>"`.
 

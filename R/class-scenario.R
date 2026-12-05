@@ -193,6 +193,8 @@ summary.scenario <- function(object, ...) {
     }
     excl <- tryCatch(.exclude_line(scen), error = function(e) NULL)
     if (!is.null(excl)) line("Excluded", excl)
+    dul <- tryCatch(.duals_show(scen), error = function(e) NULL)
+    if (!is.null(dul)) line("Duals", dul)
     runs <- .scenario_run_lines(scen)
     for (i in seq_along(runs)) line(if (i == 1L) "Runs" else "", runs[i])
   }

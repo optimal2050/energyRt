@@ -189,3 +189,34 @@ test_that("duals survive the store: saved, loaded, read", {
   expect_equal(du_rows(getData(rr, "eqCnsCAPCHEAP", merge = TRUE))$dual,
                c(-4, -4), tolerance = 1e-6)
 })
+
+test_that("dual_price() divides out the period length and turns the sign", {
+  skip_if_no_dual_writer()
+  # one-year periods: the price is the cost of the marginal unit
+  r1 <- du_solve(du_interp("du_p1"), duals = "eqBal")
+  p1 <- du_rows(dual_price(r1))
+  expect_equal(p1$price, c(5, 5), tolerance = 1e-6)
+  expect_equal(p1$period_length, c(1, 1))
+  # five-year periods: the same price from a dual five times larger
+  r5 <- du_solve(du_interp("du_p5", du_model(newHorizon(
+    2021:2030, intervals = c(5, 5), force_BY_interval_to_1_year = FALSE))),
+    duals = TRUE)
+  p5 <- du_rows(dual_price(r5, commodity = "GAS"))
+  expect_equal(p5$dual, c(-25, -25), tolerance = 1e-6)
+  expect_equal(p5$period_length, c(5, 5))
+  expect_equal(p5$price, c(5, 5), tolerance = 1e-6)
+  expect_equal(nrow(dual_price(r5, commodity = "NONE")), 0L)
+  # the record and the printed scenario say what the duals are
+  rec <- yaml::read_yaml(file.path(energyRt:::.run_dirs(r5)$dir[1], "run.yml"))
+  expect_identical(rec$duals_returned$basis, "vertex")
+  expect_true(rec$duals_returned$constraints >= 1)
+  expect_match(utils::capture.output(methods::show(r5)),
+               "^Duals: +[0-9]+ constraint[(]s[)], [0-9]+ variable[(]s[)].*vertex",
+               all = FALSE)
+  # no balance duals, no prices
+  expect_error(dual_price(du_solve(du_interp("du_p0"), duals = "CAPCHEAP")),
+               "holds no duals of the commodity balance")
+  expect_identical(energyRt:::.duals_basis(solver_options$mm_highs_barrier), "interior")
+  expect_identical(energyRt:::.duals_basis(solver_options$mm_cuopt_wsl), "first-order")
+  expect_identical(energyRt:::.duals_basis(solver_options$mm_cuopt_wsl_crossover), "vertex")
+})

@@ -571,3 +571,143 @@ get_variable <- function(object, name, data = TRUE) {
   }
   out
 }
+
+# How the duals of a solve are to be read: "vertex" (simplex, or an interior
+# or first-order solve finished by crossover), "interior" (barrier without
+# crossover), "first-order" (PDLP without crossover) or "unknown". At a vertex
+# a dual is one of the corner's prices; the others spread a degenerate price
+# over the constraints that share it and carry the solver's tolerance.
+.duals_basis <- function(sv) {
+  sv <- sv %||% list()
+  if (identical(sv$mm_solver %||% "", "cuopt") ||
+      grepl("cuopt", tolower(sv$solver %||% ""))) {
+    if (grepl("--crossover +1", paste(sv$gpu_solver_options, collapse = " "))) {
+      return("vertex")
+    }
+    return(switch(as.character(as.integer(sv$gpu_method %||% 1L)),
+                  "1" = "first-order", "2" = "vertex", "3" = "interior",
+                  "unknown"))
+  }
+  if (identical(sv$mm_solver %||% "highs", "highs") ||
+      identical(sv$mm_solver, "julia_highs")) {
+    ho <- sv$highs_options %||% list()
+    alg <- as.character(ho$solver %||% "")
+    if (identical(ho$run_crossover, "off") && alg %in% c("ipm", "hipo", "pdlp")) {
+      return(if (alg == "pdlp") "first-order" else "interior")
+    }
+    return("vertex")
+  }
+  "unknown"
+}
+
+# What a solve returned, for the run's record: the request is `duals`, this is
+# `duals_returned`.
+.duals_info <- function(lst, sv) {
+  cn <- lst[lst$kind == "constraint", , drop = FALSE]
+  vr <- lst[lst$kind == "variable", , drop = FALSE]
+  list(
+    solver = as.character(sv$name %||% sv$solver %||% ""),
+    basis = .duals_basis(sv),
+    constraints = sum(cn$written > 0),
+    rows = sum(cn$written),
+    decoded = if ("decoded" %in% names(cn)) sum(cn$decoded) else 0L,
+    variables = sum(vr$written > 0),
+    none = as.list(cn$name[cn$missing == cn$rows & cn$rows > 0]))
+}
+
+.run_record_duals <- function(solver.dir, info) {
+  ry <- fp(solver.dir, "run.yml")
+  if (!file.exists(ry)) return(invisible(NULL))
+  rec <- tryCatch(yaml::read_yaml(ry), error = function(e) NULL)
+  if (is.null(rec)) return(invisible(NULL))
+  rec$duals_returned <- info
+  yaml::write_yaml(rec, ry)
+  invisible(ry)
+}
+
+# One line for the printed scenario, or NULL when it holds no duals.
+.duals_show <- function(scen) {
+  du <- tryCatch(.mo_duals(scen@modOut), error = function(e) NULL)
+  if (is.null(du) || !(length(du$constraints) + length(du$variables))) return(NULL)
+  info <- tryCatch(scen@modOut@misc$dual_info, error = function(e) NULL)
+  if (is.null(info)) {
+    run <- scen@misc$run %||% ""
+    ry <- if (nzchar(run) && !is_empty(scen@path)) {
+      fp(.run_dir(scen, .run_variant(scen), run), "run.yml")
+    } else ""
+    if (nzchar(ry) && file.exists(ry)) {
+      info <- tryCatch(yaml::read_yaml(ry)$duals_returned, error = function(e) NULL)
+    }
+  }
+  paste0(length(du$constraints), " constraint(s), ", length(du$variables),
+         " variable(s)",
+         if (!is.null(info$decoded) && info$decoded > 0) {
+           paste0(", ", format(info$decoded, big.mark = ","), " row(s) decoded")
+         },
+         if (!is.null(info$basis) && !identical(info$basis, "unknown")) {
+           paste0("; ", info$basis)
+         })
+}
+
+#' Prices of commodities from the duals of the balance
+#'
+#' @description
+#' The dual of the commodity balance (`eqBal`) is the change of the objective
+#' per unit of the commodity in a region, year and timeslice. The objective
+#' sums each year's cost times the length of its period, its discount factor
+#' and its objective weight, so a dual carries those factors and duals of
+#' different years do not compare. `dual_price()` divides them out and turns
+#' the sign, giving the marginal cost of the commodity in the model's currency
+#' per unit, undiscounted.
+#'
+#' @details
+#' The scenario must have been solved with `duals = TRUE` or with `"eqBal"`
+#' among the names (see [solve_scenario()]). Only rows with a non-zero dual
+#' are stored, so a commodity, region, year and timeslice that is absent has a
+#' zero price, or belongs to a row the solve returned no dual for (the solve
+#' names those). The timeslice share is not divided out: the balance is
+#' written in the units of the commodity in that timeslice.
+#'
+#' How exact a price is depends on the solve: at a vertex (simplex or
+#' crossover) it is one of the corner's prices; an interior or first-order
+#' solution without crossover spreads a degenerate price over the rows that
+#' share it and carries the solver's tolerance. The printed scenario and the
+#' run's `run.yml` (`duals_returned`) say which.
+#'
+#' @param scen a solved scenario holding the duals of `eqBal`.
+#' @param commodity,region,year optional, keep only these.
+#'
+#' @return a tibble: `comm`, `region`, `year`, `timeslice`, `price`, and the
+#'   terms it was computed from: `dual`, `period_length`, `discount_factor`,
+#'   `objective_weight`, and `decoded` (see [getData()]).
+#'
+#' @examples
+#' \dontrun{
+#' scen <- solve_scenario(scen, solver = solver_options$mm_highs, duals = "eqBal")
+#' dual_price(scen, commodity = "ELC")
+#' }
+#' @seealso [getData()] for the duals themselves.
+#' @family solving
+#' @export
+dual_price <- function(scen, commodity = NULL, region = NULL, year = NULL) {
+  if (!methods::is(scen, "scenario")) {
+    stop("dual_price(): `scen` must be a scenario.", call. = FALSE)
+  }
+  d <- .dual_table(scen, "eqBal", "constraints")
+  if (is.null(d)) {
+    stop("dual_price(): scenario '", scen@name, "' holds no duals of the ",
+         "commodity balance (`eqBal`). Solve it with `duals = TRUE` or ",
+         "`duals = \"eqBal\"`.", call. = FALSE)
+  }
+  if (!is.null(commodity)) d <- d[d$comm %in% commodity, , drop = FALSE]
+  if (!is.null(region)) d <- d[d$region %in% region, , drop = FALSE]
+  if (!is.null(year)) d <- d[d$year %in% as.integer(year), , drop = FALSE]
+  dom <- data.table::as.data.table(d[, c("region", "year"), drop = FALSE])
+  d$period_length <- .vs_par_at(scen, "pPeriodLen", dom)
+  d$discount_factor <- .vs_par_at(scen, "pDiscountFactor", dom)
+  d$objective_weight <- .vs_par_at(scen, "pObjWeight", dom)
+  d$price <- -d$dual / (d$period_length * d$discount_factor * d$objective_weight)
+  cols <- c("comm", "region", "year", "timeslice", "price", "dual",
+            "period_length", "discount_factor", "objective_weight", "decoded")
+  tibble::as_tibble(d[, intersect(cols, names(d)), drop = FALSE])
+}
