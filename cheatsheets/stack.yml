@@ -1,14 +1,5 @@
-# The stack, bottom to top; one entry per layer. Read by build.R for the strip
-# in every sheet's footer and for `see_also:` names. The same file in every
-# repo that carries cheat sheets.
-layers:
-  - [nestedscales]
-  - [timescales, geoscales]
-  - [energyRt]
-  - [multimod]
-  - [solvers]
-
-# Where each package's cheat sheets start.
+# Where each package's cheat sheets start. Read by build.R for `see_also:`
+# names. The same file in every repo that carries cheat sheets.
 sheets:
   nestedscales: https://optimal2050.github.io/nestedscales/r/articles/cheatsheet-nestedscales.html
   timescales: https://optimal2050.github.io/timescales/r/articles/cheatsheet-timescales.html

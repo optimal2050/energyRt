@@ -46,7 +46,6 @@ body.cs-page { margin: 0; background: #F7F8FA; }
 .cs .cs-foot { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px 24px;
   margin-top: 14px; padding-top: 8px; border-top: 1px solid var(--accent);
   color: var(--muted); font-size: 12.5px; }
-.cs .cs-foot .here { color: var(--accent); }
 
 .cs a { color: var(--accent-text); }
 .cs code, .cs pre { font-family: "Cascadia Mono", Consolas, ui-monospace, monospace; }
@@ -115,7 +114,7 @@ body.cs-page { margin: 0; background: #F7F8FA; }
 .template-article:has(.cs) > .row > main { flex: 0 0 100%; max-width: 100%; }
 .template-article:has(.cs) > .row > aside { display: none; }</style>
 <div class="cs" style="--accent:#AD1457">
-<div class="cs-sub"><p>The solver's input: every value parameter, the slot column it is read from, its default and dimensions -- and how defaults, interpolation and derived values work</p><span><a class="cs-pdf" href="../cheatsheets/energyRt-cheatsheet-parameters.pdf">PDF, A4, 2 pages</a> &middot; <span class="cs-ver">energyRt 0.91.5.9018 (dev)</span> &middot; 2026-12-04</span></div>
+<div class="cs-sub"><p>The solver's input: every value parameter, the slot column it is read from, its default and dimensions -- and how defaults, interpolation and derived values work</p><span><a class="cs-pdf" href="../cheatsheets/energyRt-cheatsheet-parameters.pdf">PDF, A4, 2 pages</a> &middot; <span class="cs-ver">energyRt 0.91.5.9019 (dev)</span> &middot; 2026-12-05</span></div>
 <div class="cs-main">
 <div class="band" style="--bw:1.3fr 1.25fr 1.45fr"><section class="panel"><div class="ph">From a slot to a parameter</div><pre><code class="r">EWIN &lt;- newTechnology("EWIN",
   output = list(comm = "ELC"), cap2act = 8760,
@@ -236,7 +235,6 @@ getData(s3, name = "pTechAf", year = 2035,
 <section class="panel"><div class="ph">Pitfalls</div><ul><li><code>name = "pTechAfUp"</code> finds nothing in a scenario: ask for <code>pTechAf</code>.</li><li>Only milestone years reach the solver; other years count through interpolation.</li><li>A given <code>invcost$eac</code> is used as is: <code>wacc</code> is ignored.</li></ul></section>
 </div>
 <footer class="cs-foot">
-<span class="cs-stack"><a href="https://optimal2050.github.io/nestedscales/r/articles/cheatsheet-nestedscales.html">nestedscales</a> &rarr; <a href="https://optimal2050.github.io/timescales/r/articles/cheatsheet-timescales.html">timescales</a> &middot; <a href="https://optimal2050.github.io/geoscales/r/articles/cheatsheet-geoscales.html">geoscales</a> &rarr; <b class="here">energyRt</b> &rarr; <a href="https://optimal2050.github.io/multimod/r/articles/cheatsheet-multimod.html">multimod</a> &rarr; solvers</span>
 <span class="cs-see">See also: <a href="https://energyRt.org/articles/cheatsheet-variables.html">Variables</a> &middot; <a href="https://energyRt.org/articles/cheatsheet-equations.html">Equations</a> &middot; <a href="https://energyRt.org/articles/cheatsheet-bricks.html">Model bricks</a> &middot; <a href="https://energyRt.org/articles/cheatsheet-technology.html">Technology</a></span>
 </footer>
 </div></div>
