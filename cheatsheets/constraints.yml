@@ -164,7 +164,7 @@ panels:
             cap = list(variable = "vTechNewCap",
               for.sum = list(tech = "EGAS")),
             rhs = 2, defVal = 2)
-        note: 'No `for.each`: one equation, summed over everything -- regions and years.'
+        note: 'No `for.each`: one equation, summed over everything -- regions and years. `vTechNewCap` is a yearly rate: a milestone enters once, whatever the length of its period.'
 
   - title: Targeting families
     items:

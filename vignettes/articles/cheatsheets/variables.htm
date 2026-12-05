@@ -115,7 +115,7 @@ body.cs-page { margin: 0; background: #F7F8FA; }
 .template-article:has(.cs) > .row > main { flex: 0 0 100%; max-width: 100%; }
 .template-article:has(.cs) > .row > aside { display: none; }</style>
 <div class="cs" style="--accent:#283593">
-<div class="cs-sub"><p>The solver's unknowns: every model variable by what it belongs to, which are free, and how the costs add up to the objective</p><span><a class="cs-pdf" href="../cheatsheets/energyRt-cheatsheet-variables.pdf">PDF, A4, one page</a> &middot; <span class="cs-ver">energyRt 0.91.5.9016 (dev)</span> &middot; 2026-12-03</span></div>
+<div class="cs-sub"><p>The solver's unknowns: every model variable by what it belongs to, which are free, and how the costs add up to the objective</p><span><a class="cs-pdf" href="../cheatsheets/energyRt-cheatsheet-variables.pdf">PDF, A4, one page</a> &middot; <span class="cs-ver">energyRt 0.91.5.9018 (dev)</span> &middot; 2026-12-04</span></div>
 <div class="cs-main">
 <div class="band" style="--bw:1.3fr 1.35fr 1.35fr"><section class="panel"><div class="ph">Variables are the solution</div><p>A <b>variable</b> is a column of the LP: the solver chooses its values. <a href="https://energyRt.org/reference/read.html"><code>read_solution()</code></a> reads them into <code>scen@modOut</code>, one table per variable, on the domain its map allows (<code>mvTechAct</code>, <code>mTechSpan</code>, ...). Names follow the parameters: <code>vTech…</code>, <code>vStorage…</code>, <code>vTrade…</code>, <code>vSup…</code>; <code>…Tot</code> is a total over processes.</p>
 <pre><code class="r">getData(scen, name = "vTechCap",
@@ -183,7 +183,7 @@ vTechInv[y] = pTechInvcost[y]
   tech  comm  timeslice  value
   &lt;chr&gt; &lt;chr&gt; &lt;chr&gt;      &lt;dbl&gt;
 1 EGAS  CO2   WIN       0.0400</pre></section>
-<section class="panel"><div class="ph">Pitfalls</div><ul><li>Costs are per milestone year and undiscounted; only <code>vObjective</code> is discounted and summed over the horizon.</li><li><code>vTechNewCap</code> is a yearly rate: × <code>pPeriodLen</code> for the capacity a period adds.</li><li>Summing a capacity over years, or <code>vStorageLevel</code> over timeslices, means nothing.</li></ul></section>
+<section class="panel"><div class="ph">Pitfalls</div><ul><li>Costs are per milestone year and undiscounted; only <code>vObjective</code> is discounted and summed over the horizon.</li><li><code>v…NewCap</code> is a yearly rate, as its <code>ncap.*</code> bounds: × <code>pPeriodLen</code> for what a period adds.</li><li>Summing a capacity over years, or <code>vStorageLevel</code> over timeslices, means nothing.</li></ul></section>
 <section class="panel"><div class="ph">Dimensions</div><table class="kv"><tr><td><b>r</b> region</td><td><b>y</b> year</td><td><b>t</b> timeslice</td></tr><tr><td><b>c</b> commodity</td><td><b>rr</b> src, dst</td><td><b>yy</b> built, retired</td></tr><tr><td><code>levy</code>, <code>tier</code></td><td>spelled out</td><td>process: dropped</td></tr></table></section>
 </div>
 <footer class="cs-foot">

@@ -139,8 +139,8 @@ panels:
         cols:
           stock: existing capacity
           cap: bounds on total capacity
-          ncap: bounds on new capacity
-          ret: bounds on retirement
+          ncap: bounds on new capacity, per year
+          ret: bounds on retirement, per year
       - slot: vintage
         class: trade
         short: investment windows and lifetimes

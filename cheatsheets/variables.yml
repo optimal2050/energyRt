@@ -280,7 +280,7 @@ panels:
     items:
       - bullets:
           - 'Costs are per milestone year and undiscounted; only `vObjective` is discounted and summed over the horizon.'
-          - '`vTechNewCap` is a yearly rate: × `pPeriodLen` for the capacity a period adds.'
+          - '`v…NewCap` is a yearly rate, as its `ncap.*` bounds: × `pPeriodLen` for what a period adds.'
           - 'Summing a capacity over years, or `vStorageLevel` over timeslices, means nothing.'
 
   - title: Dimensions

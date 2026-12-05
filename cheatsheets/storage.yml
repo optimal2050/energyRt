@@ -250,16 +250,16 @@ panels:
         cols:
           out.stock: existing discharger capacity
           out.cap: total discharger capacity
-          out.ncap: new discharger capacity
-          out.ret: discharger retirement
+          out.ncap: new discharger capacity, per year
+          out.ret: discharger retirement, per year
           inp.stock: existing charger capacity
           inp.cap: total charger capacity
-          inp.ncap: new charger capacity
-          inp.ret: charger retirement
+          inp.ncap: new charger capacity, per year
+          inp.ret: charger retirement, per year
           stg.stock: existing reservoir capacity
           stg.cap: total reservoir capacity
-          stg.ncap: new reservoir capacity
-          stg.ret: reservoir retirement
+          stg.ncap: new reservoir capacity, per year
+          stg.ret: reservoir retirement, per year
       - slot: vintage
         short: investment windows and lifetimes
         cols:

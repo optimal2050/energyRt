@@ -257,8 +257,8 @@ panels:
         cols:
           stock: pre-existing capacity (its decline = retirement schedule)
           cap: bounds on total capacity
-          ncap: bounds on new capacity
-          ret: bounds on age-based retirement
+          ncap: bounds on new capacity a year
+          ret: bounds on retirement a year
       - slot: vintage
         short: 'investment windows and lifetimes (see *Vintages & clusters*)'
         cols:
@@ -407,7 +407,7 @@ panels:
             year = c(2025, 2050),
             invcost = c(1800, 1500)))
       - code: |
-          # a build floor and a ceiling on the total
+          # a yearly build floor, a total ceiling
           ECHP <- update(ECHP, capacity = list(
             year = c(2030, 2050), ncap.lo = c(1, 2),
             cap.up = c(50, 80)))
