@@ -246,12 +246,12 @@ shocks (weather factors).
 \item{cap.lo}{numeric. Lower bound on the total capacity (preexisting stock and new installations), ignored if NA.}
 \item{cap.up}{numeric. Upper bound on the total capacity (preexisting stock and new installations), ignored if NA.}
 \item{cap.fx}{numeric. Fixed total capacity (preexisting stock and new installations), ignored if NA. This parameter overrides \code{cap.lo} and \code{cap.up}.}
-\item{ncap.lo}{numeric. Lower bound on the new capacity (new installations), ignored if NA.}
-\item{ncap.up}{numeric. Upper bound on the new capacity (new installations), ignored if NA.}
-\item{ncap.fx}{numeric. Fixed new capacity (new installations), ignored if NA. This parameter overrides \code{ncap.lo} and \code{ncap.up}.}
-\item{ret.lo}{numeric. Lower bound on the capacity retirement (age-based), ignored if NA.}
-\item{ret.up}{numeric. Upper bound on the capacity retirement (age-based), ignored if NA.}
-\item{ret.fx}{numeric. Fixed capacity retirement (age-based), ignored if NA. This parameter overrides \code{ret.lo} and \code{ret.up}.}
+\item{ncap.lo}{numeric. Lower bound on the new capacity (new installations) per year, ignored if NA.}
+\item{ncap.up}{numeric. Upper bound on the new capacity (new installations) per year, ignored if NA.}
+\item{ncap.fx}{numeric. Fixed new capacity (new installations) per year, ignored if NA. This parameter overrides \code{ncap.lo} and \code{ncap.up}.}
+\item{ret.lo}{numeric. Lower bound on the capacity retirement (age-based) per year, ignored if NA.}
+\item{ret.up}{numeric. Upper bound on the capacity retirement (age-based) per year, ignored if NA.}
+\item{ret.fx}{numeric. Fixed capacity retirement (age-based) per year, ignored if NA. This parameter overrides \code{ret.lo} and \code{ret.up}.}
 }}
 
 \item{\code{optimizeRetirement}}{logical. Incidates if the retirement of the technology should be optimized. Also requires the same parameter in the \code{model} or \code{scenario} class to be set to TRUE to be effective.}

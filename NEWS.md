@@ -799,6 +799,8 @@ continue. Upgrading from 0.50 is not a drop-in: see *Breaking changes*.
 
 ## Breaking changes
 
+* The `ncap.*` and `ret.*` bounds of technologies, storage and trades are yearly rates: `ncap.up = 7` allows 7 units of new capacity a year, so 42 in a six-year period. Technology and storage bounds were multiplied by the period length once more (252 in that period), and a trade bound was read as the total for the period. Horizons of one-year periods are unaffected.
+
 * `solve_base_year()` is removed: `interpolate_model(horizon_segment = "base_year")` then `solve_scenario()` solve the base year as a scenario of its own. `base_year_scenario` no longer takes the list it returned, nor looks for a `"by"` variant run inside the source: the source is a scenario positioned on a solved run that covers the base year, or `"<scenario>/<run>"`.
 
 * `load_scenario()` returns the scenario: the default is `env = NULL`, as in `load_model()`. It assigned the object into `.scen` and returned `TRUE`. With `env =` it assigns there and returns the scenario invisibly.

@@ -255,32 +255,32 @@ Coarsening is a MODEL CHANGE, not a re-representation. The object's own constrai
 \item{out.cap.lo}{numeric. Lower bound of the discharging part -- the power the store can deliver capacity.}
 \item{out.cap.up}{numeric. Upper bound of the discharging part -- the power the store can deliver capacity.}
 \item{out.cap.fx}{numeric. Fixed value of the discharging part -- the power the store can deliver capacity. Overrides \code{out.cap.lo} and \code{out.cap.up}.}
-\item{out.ncap.lo}{numeric. Lower bound of the discharging part -- the power the store can deliver new capacity.}
-\item{out.ncap.up}{numeric. Upper bound of the discharging part -- the power the store can deliver new capacity.}
-\item{out.ncap.fx}{numeric. Fixed value of the discharging part -- the power the store can deliver new capacity. Overrides \code{out.ncap.lo} and \code{out.ncap.up}.}
-\item{out.ret.lo}{numeric. Lower bound of the discharging part -- the power the store can deliver capacity retirement.}
-\item{out.ret.up}{numeric. Upper bound of the discharging part -- the power the store can deliver capacity retirement.}
-\item{out.ret.fx}{numeric. Fixed value of the discharging part -- the power the store can deliver capacity retirement. Overrides \code{out.ret.lo} and \code{out.ret.up}.}
+\item{out.ncap.lo}{numeric. Lower bound of the discharging part -- the power the store can deliver new capacity per year.}
+\item{out.ncap.up}{numeric. Upper bound of the discharging part -- the power the store can deliver new capacity per year.}
+\item{out.ncap.fx}{numeric. Fixed value of the discharging part -- the power the store can deliver new capacity per year. Overrides \code{out.ncap.lo} and \code{out.ncap.up}.}
+\item{out.ret.lo}{numeric. Lower bound of the discharging part -- the power the store can deliver capacity retirement per year.}
+\item{out.ret.up}{numeric. Upper bound of the discharging part -- the power the store can deliver capacity retirement per year.}
+\item{out.ret.fx}{numeric. Fixed value of the discharging part -- the power the store can deliver capacity retirement per year. Overrides \code{out.ret.lo} and \code{out.ret.up}.}
 \item{inp.stock}{numeric. Existing (exogenous) capacity of the charging part -- the power the store can absorb, in power units.}
 \item{inp.cap.lo}{numeric. Lower bound of the charging part -- the power the store can absorb capacity.}
 \item{inp.cap.up}{numeric. Upper bound of the charging part -- the power the store can absorb capacity.}
 \item{inp.cap.fx}{numeric. Fixed value of the charging part -- the power the store can absorb capacity. Overrides \code{inp.cap.lo} and \code{inp.cap.up}.}
-\item{inp.ncap.lo}{numeric. Lower bound of the charging part -- the power the store can absorb new capacity.}
-\item{inp.ncap.up}{numeric. Upper bound of the charging part -- the power the store can absorb new capacity.}
-\item{inp.ncap.fx}{numeric. Fixed value of the charging part -- the power the store can absorb new capacity. Overrides \code{inp.ncap.lo} and \code{inp.ncap.up}.}
-\item{inp.ret.lo}{numeric. Lower bound of the charging part -- the power the store can absorb capacity retirement.}
-\item{inp.ret.up}{numeric. Upper bound of the charging part -- the power the store can absorb capacity retirement.}
-\item{inp.ret.fx}{numeric. Fixed value of the charging part -- the power the store can absorb capacity retirement. Overrides \code{inp.ret.lo} and \code{inp.ret.up}.}
+\item{inp.ncap.lo}{numeric. Lower bound of the charging part -- the power the store can absorb new capacity per year.}
+\item{inp.ncap.up}{numeric. Upper bound of the charging part -- the power the store can absorb new capacity per year.}
+\item{inp.ncap.fx}{numeric. Fixed value of the charging part -- the power the store can absorb new capacity per year. Overrides \code{inp.ncap.lo} and \code{inp.ncap.up}.}
+\item{inp.ret.lo}{numeric. Lower bound of the charging part -- the power the store can absorb capacity retirement per year.}
+\item{inp.ret.up}{numeric. Upper bound of the charging part -- the power the store can absorb capacity retirement per year.}
+\item{inp.ret.fx}{numeric. Fixed value of the charging part -- the power the store can absorb capacity retirement per year. Overrides \code{inp.ret.lo} and \code{inp.ret.up}.}
 \item{stg.stock}{numeric. Existing (exogenous) capacity of the reservoir itself -- the energy the store can hold, in energy units.}
 \item{stg.cap.lo}{numeric. Lower bound of the reservoir itself -- the energy the store can hold capacity.}
 \item{stg.cap.up}{numeric. Upper bound of the reservoir itself -- the energy the store can hold capacity.}
 \item{stg.cap.fx}{numeric. Fixed value of the reservoir itself -- the energy the store can hold capacity. Overrides \code{stg.cap.lo} and \code{stg.cap.up}.}
-\item{stg.ncap.lo}{numeric. Lower bound of the reservoir itself -- the energy the store can hold new capacity.}
-\item{stg.ncap.up}{numeric. Upper bound of the reservoir itself -- the energy the store can hold new capacity.}
-\item{stg.ncap.fx}{numeric. Fixed value of the reservoir itself -- the energy the store can hold new capacity. Overrides \code{stg.ncap.lo} and \code{stg.ncap.up}.}
-\item{stg.ret.lo}{numeric. Lower bound of the reservoir itself -- the energy the store can hold capacity retirement.}
-\item{stg.ret.up}{numeric. Upper bound of the reservoir itself -- the energy the store can hold capacity retirement.}
-\item{stg.ret.fx}{numeric. Fixed value of the reservoir itself -- the energy the store can hold capacity retirement. Overrides \code{stg.ret.lo} and \code{stg.ret.up}.}
+\item{stg.ncap.lo}{numeric. Lower bound of the reservoir itself -- the energy the store can hold new capacity per year.}
+\item{stg.ncap.up}{numeric. Upper bound of the reservoir itself -- the energy the store can hold new capacity per year.}
+\item{stg.ncap.fx}{numeric. Fixed value of the reservoir itself -- the energy the store can hold new capacity per year. Overrides \code{stg.ncap.lo} and \code{stg.ncap.up}.}
+\item{stg.ret.lo}{numeric. Lower bound of the reservoir itself -- the energy the store can hold capacity retirement per year.}
+\item{stg.ret.up}{numeric. Upper bound of the reservoir itself -- the energy the store can hold capacity retirement per year.}
+\item{stg.ret.fx}{numeric. Fixed value of the reservoir itself -- the energy the store can hold capacity retirement per year. Overrides \code{stg.ret.lo} and \code{stg.ret.up}.}
 }}
 
 \item{cluster}{data.frame. Declaration of the storage clusters -- parallel sub-processes of the same storage with their own capacity, availability and costs. The motivating cases are site-constrained storage (pumped-hydro head classes, CAES caverns) and duration classes via a per-cluster \code{duration}. REQUIRED whenever another slot carries a \code{cluster} label, and authoritative: an undeclared label raises an error, and labels are never harvested. The share columns are different levers, not substitutes. \code{cap.share.fx} fixes the ratio of the variants' CAPACITIES in every year: loss tranches need it, because each tranche efficiency is calibrated to its place in the capacity stack and the flow must stay free to fill the cheapest first. \code{act.share.lo/up/fx} bounds a variant share of the family THROUGHPUT instead, which is what stops a clustered family collapsing to its cheapest member once regional borders are aggregated away. Both are optional; a variant with neither sizes and runs freely.

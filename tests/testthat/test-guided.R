@@ -113,11 +113,9 @@ test_that("apply_targets writes cap.lo rows with the slack applied", {
   expect_true("cap.fx" %in% names(as.data.frame(t3@capacity)))
 })
 
-test_that("the ncap basis divides by the period length", {
-  # REGRESSION: `eqTechNewCapLo` compares vTechNewCap against
-  # pTechNewCapLo * pPeriodLen, while vTechNewCap is ALREADY an annual rate.
-  # A target written without dividing by plen asks for plen times too much --
-  # 5x on a five-year milestone.
+test_that("neither basis carries the period length", {
+  # `eqTechNewCapLo` compares the annual rate vTechNewCap with pTechNewCapLo
+  # directly, as `eqTechCapLo` does for the standing fleet.
   mod <- my_mod(years = c(2020, 2025), olife = 50L, demand = 1, name = "pl")
   h <- newHorizon(intervals = data.frame(start = c(2020L, 2021L),
                                          mid = c(2020L, 2025L),
@@ -138,7 +136,7 @@ test_that("the ncap basis divides by the period length", {
     d[[col]][match(c(2020L, 2025L), d$year)]
   }
   expect_equal(cap_of(cap_mod, "cap.lo"), c(10, 10))    # fleet: no plen factor
-  expect_equal(cap_of(ncap_mod, "ncap.lo"), c(10, 2))   # rate: divided by plen
+  expect_equal(cap_of(ncap_mod, "ncap.lo"), c(10, 10))  # yearly rate
 })
 
 test_that("apply_targets warns rather than silently dropping or over-binding", {

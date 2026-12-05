@@ -113,6 +113,9 @@ test_that("ncap.up bounds the ANNUAL build rate at every granularity", {
     cap_final <- sum(d$value[d$year == max(d$year)])
     expect_equal(cap_final, 10, tolerance = 1e-9,
                  info = sprintf("standing 2030 under ncap.up=1/yr, g=%d", g))
+    # the first milestone stands at 1/yr over its own length, no more
+    expect_equal(sum(d$value[d$year == min(d$year)]), g, tolerance = 1e-9,
+                 info = sprintf("standing at the first milestone, g=%d", g))
     # total capacity built = sum(rate x periodLen) must also be 10
     nc <- suppressMessages(getData(sol, "vTechNewCap", merge = TRUE))
     nc <- nc[nc$tech == "E1", , drop = FALSE]

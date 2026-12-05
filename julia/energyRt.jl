@@ -1880,12 +1880,6 @@ en_begin("eqTechNewCapLo(tech, region, year)")
         else
             pTechNewCapLoDef
         end
-    ) * (
-        if haskey(pPeriodLen, (y))
-            pPeriodLen[(y)]
-        else
-            pPeriodLenDef
-        end
     )
 );
 en_begin("eqTechNewCapFx(tech, region, year)")
@@ -1898,12 +1892,6 @@ en_begin("eqTechNewCapFx(tech, region, year)")
             pTechNewCapLo[(t, r, y)]
         else
             pTechNewCapLoDef
-        end
-    ) * (
-        if haskey(pPeriodLen, (y))
-            pPeriodLen[(y)]
-        else
-            pPeriodLenDef
         end
     )
 );
@@ -1919,12 +1907,6 @@ en_begin("eqTechNewCapUp(tech, region, year)")
             pTechNewCapUp[(t, r, y)]
         else
             pTechNewCapUpDef
-        end
-    ) * (
-        if haskey(pPeriodLen, (y))
-            pPeriodLen[(y)]
-        else
-            pPeriodLenDef
         end
     )
 );
@@ -1998,12 +1980,6 @@ en_begin("eqTechRetUp(tech, region, year)")
         else
             pTechRetUpDef
         end
-    ) * (
-        if haskey(pPeriodLen, (y))
-            pPeriodLen[(y)]
-        else
-            pPeriodLenDef
-        end
     )
 );
 en_flush_item()
@@ -2027,12 +2003,6 @@ en_begin("eqTechRetLo(tech, region, year)")
         else
             pTechRetLoDef
         end
-    ) * (
-        if haskey(pPeriodLen, (y))
-            pPeriodLen[(y)]
-        else
-            pPeriodLenDef
-        end
     )
 );
 en_begin("eqTechRetFx(tech, region, year)")
@@ -2053,12 +2023,6 @@ en_begin("eqTechRetFx(tech, region, year)")
             pTechRetLo[(t, r, y)]
         else
             pTechRetLoDef
-        end
-    ) * (
-        if haskey(pPeriodLen, (y))
-            pPeriodLen[(y)]
-        else
-            pPeriodLenDef
         end
     )
 );
@@ -2215,12 +2179,6 @@ en_begin("eqStorageOutRetUp(stg, region, year)")
         else
             pStorageOutRetUpDef
         end
-    ) * (
-        if haskey(pPeriodLen, (y))
-            pPeriodLen[(y)]
-        else
-            pPeriodLenDef
-        end
     )
 );
 en_flush_item()
@@ -2244,12 +2202,6 @@ en_begin("eqStorageOutRetLo(stg, region, year)")
         else
             pStorageOutRetLoDef
         end
-    ) * (
-        if haskey(pPeriodLen, (y))
-            pPeriodLen[(y)]
-        else
-            pPeriodLenDef
-        end
     )
 );
 en_begin("eqStorageOutRetFx(stg, region, year)")
@@ -2270,12 +2222,6 @@ en_begin("eqStorageOutRetFx(stg, region, year)")
             pStorageOutRetLo[(st1, r, y)]
         else
             pStorageOutRetLoDef
-        end
-    ) * (
-        if haskey(pPeriodLen, (y))
-            pPeriodLen[(y)]
-        else
-            pPeriodLenDef
         end
     )
 );
@@ -2342,12 +2288,6 @@ en_begin("eqStorageInpRetUp(stg, region, year)")
         else
             pStorageInpRetUpDef
         end
-    ) * (
-        if haskey(pPeriodLen, (y))
-            pPeriodLen[(y)]
-        else
-            pPeriodLenDef
-        end
     )
 );
 en_flush_item()
@@ -2371,12 +2311,6 @@ en_begin("eqStorageInpRetLo(stg, region, year)")
         else
             pStorageInpRetLoDef
         end
-    ) * (
-        if haskey(pPeriodLen, (y))
-            pPeriodLen[(y)]
-        else
-            pPeriodLenDef
-        end
     )
 );
 en_begin("eqStorageInpRetFx(stg, region, year)")
@@ -2397,12 +2331,6 @@ en_begin("eqStorageInpRetFx(stg, region, year)")
             pStorageInpRetLo[(st1, r, y)]
         else
             pStorageInpRetLoDef
-        end
-    ) * (
-        if haskey(pPeriodLen, (y))
-            pPeriodLen[(y)]
-        else
-            pPeriodLenDef
         end
     )
 );
@@ -2469,12 +2397,6 @@ en_begin("eqStorageStgRetUp(stg, region, year)")
         else
             pStorageStgRetUpDef
         end
-    ) * (
-        if haskey(pPeriodLen, (y))
-            pPeriodLen[(y)]
-        else
-            pPeriodLenDef
-        end
     )
 );
 en_flush_item()
@@ -2498,12 +2420,6 @@ en_begin("eqStorageStgRetLo(stg, region, year)")
         else
             pStorageStgRetLoDef
         end
-    ) * (
-        if haskey(pPeriodLen, (y))
-            pPeriodLen[(y)]
-        else
-            pPeriodLenDef
-        end
     )
 );
 en_begin("eqStorageStgRetFx(stg, region, year)")
@@ -2524,12 +2440,6 @@ en_begin("eqStorageStgRetFx(stg, region, year)")
             pStorageStgRetLo[(st1, r, y)]
         else
             pStorageStgRetLoDef
-        end
-    ) * (
-        if haskey(pPeriodLen, (y))
-            pPeriodLen[(y)]
-        else
-            pPeriodLenDef
         end
     )
 );
@@ -2685,12 +2595,6 @@ en_begin("eqTradeRetUp(trade, year)")
         else
             pTradeRetUpDef
         end
-    ) * (
-        if haskey(pPeriodLen, (y))
-            pPeriodLen[(y)]
-        else
-            pPeriodLenDef
-        end
     )
 );
 en_flush_item()
@@ -2714,12 +2618,6 @@ en_begin("eqTradeRetLo(trade, year)")
         else
             pTradeRetLoDef
         end
-    ) * (
-        if haskey(pPeriodLen, (y))
-            pPeriodLen[(y)]
-        else
-            pPeriodLenDef
-        end
     )
 );
 en_begin("eqTradeRetFx(trade, year)")
@@ -2740,12 +2638,6 @@ en_begin("eqTradeRetFx(trade, year)")
             pTradeRetLo[(t1, y)]
         else
             pTradeRetLoDef
-        end
-    ) * (
-        if haskey(pPeriodLen, (y))
-            pPeriodLen[(y)]
-        else
-            pPeriodLenDef
         end
     )
 );
@@ -3968,12 +3860,6 @@ en_begin("eqStorageInpNewCapLo(stg, region, year)")
         else
             pStorageInpNewCapLoDef
         end
-    ) * (
-        if haskey(pPeriodLen, (y))
-            pPeriodLen[(y)]
-        else
-            pPeriodLenDef
-        end
     ));
 en_begin("eqStorageInpNewCapFx(stg, region, year)")
 @constraint(model, [(st1, r, y) in mStorageInpNewCapFx],
@@ -3982,12 +3868,6 @@ en_begin("eqStorageInpNewCapFx(stg, region, year)")
             pStorageInpNewCapLo[(st1, r, y)]
         else
             pStorageInpNewCapLoDef
-        end
-    ) * (
-        if haskey(pPeriodLen, (y))
-            pPeriodLen[(y)]
-        else
-            pPeriodLenDef
         end
     ));
 en_flush_item()
@@ -3998,12 +3878,6 @@ en_begin("eqStorageInpNewCapUp(stg, region, year)")
             pStorageInpNewCapUp[(st1, r, y)]
         else
             pStorageInpNewCapUpDef
-        end
-    ) * (
-        if haskey(pPeriodLen, (y))
-            pPeriodLen[(y)]
-        else
-            pPeriodLenDef
         end
     ));
 # The inp2out LINK: charging capacity per unit of discharging capacity.
@@ -4147,12 +4021,6 @@ en_begin("eqStorageStgNewCapLo(stg, region, year)")
         else
             pStorageStgNewCapLoDef
         end
-    ) * (
-        if haskey(pPeriodLen, (y))
-            pPeriodLen[(y)]
-        else
-            pPeriodLenDef
-        end
     ));
 en_begin("eqStorageStgNewCapFx(stg, region, year)")
 @constraint(model, [(st1, r, y) in mStorageStgNewCapFx],
@@ -4161,12 +4029,6 @@ en_begin("eqStorageStgNewCapFx(stg, region, year)")
             pStorageStgNewCapLo[(st1, r, y)]
         else
             pStorageStgNewCapLoDef
-        end
-    ) * (
-        if haskey(pPeriodLen, (y))
-            pPeriodLen[(y)]
-        else
-            pPeriodLenDef
         end
     ));
 en_flush_item()
@@ -4177,12 +4039,6 @@ en_begin("eqStorageStgNewCapUp(stg, region, year)")
             pStorageStgNewCapUp[(st1, r, y)]
         else
             pStorageStgNewCapUpDef
-        end
-    ) * (
-        if haskey(pPeriodLen, (y))
-            pPeriodLen[(y)]
-        else
-            pPeriodLenDef
         end
     ));
 # The duration LINK, in hours. `.fx` collapses these two onto each other.
@@ -4268,12 +4124,6 @@ en_begin("eqStorageOutNewCapLo(stg, region, year)")
         else
             pStorageOutNewCapLoDef
         end
-    ) * (
-        if haskey(pPeriodLen, (y))
-            pPeriodLen[(y)]
-        else
-            pPeriodLenDef
-        end
     )
 );
 en_begin("eqStorageOutNewCapFx(stg, region, year)")
@@ -4286,12 +4136,6 @@ en_begin("eqStorageOutNewCapFx(stg, region, year)")
             pStorageOutNewCapLo[(st1, r, y)]
         else
             pStorageOutNewCapLoDef
-        end
-    ) * (
-        if haskey(pPeriodLen, (y))
-            pPeriodLen[(y)]
-        else
-            pPeriodLenDef
         end
     )
 );
@@ -4307,12 +4151,6 @@ en_begin("eqStorageOutNewCapUp(stg, region, year)")
             pStorageOutNewCapUp[(st1, r, y)]
         else
             pStorageOutNewCapUpDef
-        end
-    ) * (
-        if haskey(pPeriodLen, (y))
-            pPeriodLen[(y)]
-        else
-            pPeriodLenDef
         end
     )
 );
@@ -5429,13 +5267,7 @@ en_begin("eqTradeNewCapLo(trade, year)")
 @constraint(
     model,
     [(t1, y) in mTradeNewCapLo],
-    vTradeNewCap[(t1, y)] * (
-        if haskey(pPeriodLen, (y))
-            pPeriodLen[(y)]
-        else
-            pPeriodLenDef
-        end
-    ) >= (
+    vTradeNewCap[(t1, y)] >= (
         if haskey(pTradeNewCapLo, (t1, y))
             pTradeNewCapLo[(t1, y)]
         else
@@ -5447,13 +5279,7 @@ en_begin("eqTradeNewCapFx(trade, year)")
 @constraint(
     model,
     [(t1, y) in mTradeNewCapFx],
-    vTradeNewCap[(t1, y)] * (
-        if haskey(pPeriodLen, (y))
-            pPeriodLen[(y)]
-        else
-            pPeriodLenDef
-        end
-    ) == (
+    vTradeNewCap[(t1, y)] == (
         if haskey(pTradeNewCapLo, (t1, y))
             pTradeNewCapLo[(t1, y)]
         else
@@ -5467,13 +5293,7 @@ en_begin("eqTradeNewCapUp(trade, year)")
 @constraint(
     model,
     [(t1, y) in mTradeNewCapUp],
-    vTradeNewCap[(t1, y)] * (
-        if haskey(pPeriodLen, (y))
-            pPeriodLen[(y)]
-        else
-            pPeriodLenDef
-        end
-    ) <= (
+    vTradeNewCap[(t1, y)] <= (
         if haskey(pTradeNewCapUp, (t1, y))
             pTradeNewCapUp[(t1, y)]
         else

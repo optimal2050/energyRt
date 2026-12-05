@@ -31,7 +31,7 @@ the bound is \code{(1 - slack) * value}. \code{slack = 1} disables the guidance.
 capacity outright.}
 
 \item{basis}{\code{"cap"} (default) bounds the standing fleet; \code{"ncap"} bounds
-the new-build rate and divides by the period length.}
+the yearly new-build rate.}
 
 \item{digits}{integer, decimal places kept when rounding a target down.}
 

@@ -94,9 +94,7 @@ target imposed as a bound.
 }
 
 Targets bound the STANDING FLEET (\code{cap.lo}) by default. \code{basis = "ncap"}
-bounds the build rate instead and divides by the period length, because
-\verb{ncap.*} bounds are multiplied by \code{pPeriodLen} in the equations while the
-solved variable is already an annual rate.
+bounds the yearly build rate instead.
 }
 \examples{
 \dontrun{

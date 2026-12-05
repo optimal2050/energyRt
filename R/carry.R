@@ -605,10 +605,9 @@ apply_ledger <- function(mod, ledger, horizon,
 # endpoint or reduced-calendar run steer an expensive full-horizon one.
 #
 # Basis. `cap.lo` bounds the standing fleet with no period-length factor
-# (`eqTechCapLo: vTechCap >= pTechCapLo`); `ncap.lo` bounds a build RATE and is
-# multiplied by `pPeriodLen` (`eqTechNewCapLo`) while `vTechNewCap` is already
-# an annual rate. `cap` is the default basis; `ncap` divides by the period
-# length.
+# (`eqTechCapLo: vTechCap >= pTechCapLo`); `ncap.lo` bounds the annual build
+# RATE (`eqTechNewCapLo: vTechNewCap >= pTechNewCapLo`), likewise with no
+# period-length factor. `cap` is the default basis.
 #
 # Years. `inter.forth` holds the last anchor to the end of the horizon, so a
 # target binds every milestone at or after the last year supplied. Targets are
@@ -730,7 +729,7 @@ solution_targets <- function(object, years = NULL, classes = NULL) {
 #' @param mode `"lo"` (default) writes a lower bound, `"fx"` fixes the
 #'   capacity outright.
 #' @param basis `"cap"` (default) bounds the standing fleet; `"ncap"` bounds
-#'   the new-build rate and divides by the period length.
+#'   the yearly new-build rate.
 #' @param digits integer, decimal places kept when rounding a target down.
 #' @param tolerance numeric, targets below this are dropped rather than written
 #'   as a zero bound.
@@ -771,8 +770,6 @@ apply_targets <- function(object, targets, horizon, slack = 0.2,
 
   iv <- as.data.frame(horizon@intervals)
   mids <- as.integer(iv$mid)
-  plen <- stats::setNames(as.numeric(iv$end - iv$start + 1L),
-                          as.character(iv$mid))
 
   # years outside the solved milestones cannot bind: the bound parameter is
   # narrowed to milestones during interpolation, so such a row vanishes.
@@ -826,11 +823,6 @@ apply_targets <- function(object, targets, horizon, slack = 0.2,
     tt <- tt[order(tt$year), , drop = FALSE]
 
     val <- (1 - slack) * tt$value
-    if (basis == "ncap") {
-      # `ncap.*` is multiplied by pPeriodLen in the equation while the solved
-      # variable is already an annual rate: divide out the period length.
-      val <- val / plen[as.character(tt$year)]
-    }
     # round DOWN so a guide never over-reaches a bound it cannot see
     val <- floor(val * 10^digits) / 10^digits
     keep <- !is.na(val) & val > tolerance

@@ -1427,12 +1427,12 @@ sys.stdout.flush()
 model.eqTechNewCapLo = Constraint(
     mTechNewCapLo,
     rule=lambda model, t, r, y: model.vTechNewCap[t, r, y]
-    >= pTechNewCapLo.get((t, r, y)) * pPeriodLen.get((y)),
+    >= pTechNewCapLo.get((t, r, y)),
 )
 model.eqTechNewCapFx = Constraint(
     mTechNewCapFx,
     rule=lambda model, t, r, y: model.vTechNewCap[t, r, y]
-    == pTechNewCapLo.get((t, r, y)) * pPeriodLen.get((y)),
+    == pTechNewCapLo.get((t, r, y)),
 )
 if verbose2:
     print(
@@ -1449,7 +1449,7 @@ sys.stdout.flush()
 model.eqTechNewCapUp = Constraint(
     mTechNewCapUp,
     rule=lambda model, t, r, y: model.vTechNewCap[t, r, y]
-    <= pTechNewCapUp.get((t, r, y)) * pPeriodLen.get((y)),
+    <= pTechNewCapUp.get((t, r, y)),
 )
 if verbose2:
     print(
@@ -1542,7 +1542,7 @@ model.eqTechRetUp = Constraint(
         model.vTechRetiredNewCap[t, r, yp, y]
         for yp in mvTechRetiredNewCap_ix2_013.get((t, r, y), ())
     )
-    <= pTechRetUp.get((t, r, y)) * pPeriodLen.get((y)),
+    <= pTechRetUp.get((t, r, y)),
 )
 if verbose2:
     print(
@@ -1565,7 +1565,7 @@ model.eqTechRetLo = Constraint(
         model.vTechRetiredNewCap[t, r, yp, y]
         for yp in mvTechRetiredNewCap_ix2_013.get((t, r, y), ())
     )
-    >= pTechRetLo.get((t, r, y)) * pPeriodLen.get((y)),
+    >= pTechRetLo.get((t, r, y)),
 )
 model.eqTechRetFx = Constraint(
     mTechRetFx,
@@ -1576,7 +1576,7 @@ model.eqTechRetFx = Constraint(
         model.vTechRetiredNewCap[t, r, yp, y]
         for yp in mvTechRetiredNewCap_ix2_013.get((t, r, y), ())
     )
-    == pTechRetLo.get((t, r, y)) * pPeriodLen.get((y)),
+    == pTechRetLo.get((t, r, y)),
 )
 if verbose2:
     print(
@@ -1625,7 +1625,7 @@ model.eqStorageOutRetUp = Constraint(
         model.vStorageOutRetiredNewCap[st1, r, yp, y]
         for yp in mvStorageRetiredNewCap_ix2_013.get((st1, r, y), ())
     )
-    <= pStorageOutRetUp.get((st1, r, y)) * pPeriodLen.get((y)),
+    <= pStorageOutRetUp.get((st1, r, y)),
 )
 # eqStorageOutRetLo(stg, region, year)$mStorageOutRetLo
 model.eqStorageOutRetLo = Constraint(
@@ -1639,7 +1639,7 @@ model.eqStorageOutRetLo = Constraint(
         model.vStorageOutRetiredNewCap[st1, r, yp, y]
         for yp in mvStorageRetiredNewCap_ix2_013.get((st1, r, y), ())
     )
-    >= pStorageOutRetLo.get((st1, r, y)) * pPeriodLen.get((y)),
+    >= pStorageOutRetLo.get((st1, r, y)),
 )
 model.eqStorageOutRetFx = Constraint(
     mStorageOutRetFx,
@@ -1652,7 +1652,7 @@ model.eqStorageOutRetFx = Constraint(
         model.vStorageOutRetiredNewCap[st1, r, yp, y]
         for yp in mvStorageRetiredNewCap_ix2_013.get((st1, r, y), ())
     )
-    == pStorageOutRetLo.get((st1, r, y)) * pPeriodLen.get((y)),
+    == pStorageOutRetLo.get((st1, r, y)),
 )
 # eqStorageInpRetiredNewCap(stg, region, year)$meqStorageRetiredNewCap
 model.eqStorageInpRetiredNewCap = Constraint(
@@ -1693,7 +1693,7 @@ model.eqStorageInpRetUp = Constraint(
         model.vStorageInpRetiredNewCap[st1, r, yp, y]
         for yp in mvStorageRetiredNewCap_ix2_013.get((st1, r, y), ())
     )
-    <= pStorageInpRetUp.get((st1, r, y)) * pPeriodLen.get((y)),
+    <= pStorageInpRetUp.get((st1, r, y)),
 )
 # eqStorageInpRetLo(stg, region, year)$mStorageInpRetLo
 model.eqStorageInpRetLo = Constraint(
@@ -1707,7 +1707,7 @@ model.eqStorageInpRetLo = Constraint(
         model.vStorageInpRetiredNewCap[st1, r, yp, y]
         for yp in mvStorageRetiredNewCap_ix2_013.get((st1, r, y), ())
     )
-    >= pStorageInpRetLo.get((st1, r, y)) * pPeriodLen.get((y)),
+    >= pStorageInpRetLo.get((st1, r, y)),
 )
 model.eqStorageInpRetFx = Constraint(
     mStorageInpRetFx,
@@ -1720,7 +1720,7 @@ model.eqStorageInpRetFx = Constraint(
         model.vStorageInpRetiredNewCap[st1, r, yp, y]
         for yp in mvStorageRetiredNewCap_ix2_013.get((st1, r, y), ())
     )
-    == pStorageInpRetLo.get((st1, r, y)) * pPeriodLen.get((y)),
+    == pStorageInpRetLo.get((st1, r, y)),
 )
 # eqStorageStgRetiredNewCap(stg, region, year)$meqStorageRetiredNewCap
 model.eqStorageStgRetiredNewCap = Constraint(
@@ -1761,7 +1761,7 @@ model.eqStorageStgRetUp = Constraint(
         model.vStorageStgRetiredNewCap[st1, r, yp, y]
         for yp in mvStorageRetiredNewCap_ix2_013.get((st1, r, y), ())
     )
-    <= pStorageStgRetUp.get((st1, r, y)) * pPeriodLen.get((y)),
+    <= pStorageStgRetUp.get((st1, r, y)),
 )
 # eqStorageStgRetLo(stg, region, year)$mStorageStgRetLo
 model.eqStorageStgRetLo = Constraint(
@@ -1775,7 +1775,7 @@ model.eqStorageStgRetLo = Constraint(
         model.vStorageStgRetiredNewCap[st1, r, yp, y]
         for yp in mvStorageRetiredNewCap_ix2_013.get((st1, r, y), ())
     )
-    >= pStorageStgRetLo.get((st1, r, y)) * pPeriodLen.get((y)),
+    >= pStorageStgRetLo.get((st1, r, y)),
 )
 model.eqStorageStgRetFx = Constraint(
     mStorageStgRetFx,
@@ -1788,7 +1788,7 @@ model.eqStorageStgRetFx = Constraint(
         model.vStorageStgRetiredNewCap[st1, r, yp, y]
         for yp in mvStorageRetiredNewCap_ix2_013.get((st1, r, y), ())
     )
-    == pStorageStgRetLo.get((st1, r, y)) * pPeriodLen.get((y)),
+    == pStorageStgRetLo.get((st1, r, y)),
 )
 # eqStorageRetCost(stg, region, year)$mStorageRetCost
 model.eqStorageRetCost = Constraint(
@@ -1901,7 +1901,7 @@ model.eqTradeRetUp = Constraint(
         model.vTradeRetiredNewCap[t1, yp, y]
         for yp in mvTradeRetiredNewCap_ix1_02.get((t1, y), ())
     )
-    <= pTradeRetUp.get((t1, y)) * pPeriodLen.get((y)),
+    <= pTradeRetUp.get((t1, y)),
 )
 # eqTradeRetLo(trade, year)$mTradeRetLo
 model.eqTradeRetLo = Constraint(
@@ -1913,7 +1913,7 @@ model.eqTradeRetLo = Constraint(
         model.vTradeRetiredNewCap[t1, yp, y]
         for yp in mvTradeRetiredNewCap_ix1_02.get((t1, y), ())
     )
-    >= pTradeRetLo.get((t1, y)) * pPeriodLen.get((y)),
+    >= pTradeRetLo.get((t1, y)),
 )
 model.eqTradeRetFx = Constraint(
     mTradeRetFx,
@@ -1924,7 +1924,7 @@ model.eqTradeRetFx = Constraint(
         model.vTradeRetiredNewCap[t1, yp, y]
         for yp in mvTradeRetiredNewCap_ix1_02.get((t1, y), ())
     )
-    == pTradeRetLo.get((t1, y)) * pPeriodLen.get((y)),
+    == pTradeRetLo.get((t1, y)),
 )
 # eqTradeRetCost(trade, region, year)$mTradeRetCost
 model.eqTradeRetCost = Constraint(
@@ -2843,17 +2843,17 @@ model.eqStorageInpCapUp = Constraint(
 model.eqStorageInpNewCapLo = Constraint(
     mStorageInpNewCapLo,
     rule=lambda model, st1, r, y: model.vStorageInpNewCap[st1, r, y]
-    >= pStorageInpNewCapLo.get((st1, r, y)) * pPeriodLen.get((y)),
+    >= pStorageInpNewCapLo.get((st1, r, y)),
 )
 model.eqStorageInpNewCapFx = Constraint(
     mStorageInpNewCapFx,
     rule=lambda model, st1, r, y: model.vStorageInpNewCap[st1, r, y]
-    == pStorageInpNewCapLo.get((st1, r, y)) * pPeriodLen.get((y)),
+    == pStorageInpNewCapLo.get((st1, r, y)),
 )
 model.eqStorageInpNewCapUp = Constraint(
     mStorageInpNewCapUp,
     rule=lambda model, st1, r, y: model.vStorageInpNewCap[st1, r, y]
-    <= pStorageInpNewCapUp.get((st1, r, y)) * pPeriodLen.get((y)),
+    <= pStorageInpNewCapUp.get((st1, r, y)),
 )
 # The inp2out LINK: charging capacity per unit of discharging capacity.
 model.eqStorageInp2outLo = Constraint(
@@ -2932,17 +2932,17 @@ model.eqStorageStgCapUp = Constraint(
 model.eqStorageStgNewCapLo = Constraint(
     mStorageStgNewCapLo,
     rule=lambda model, st1, r, y: model.vStorageStgNewCap[st1, r, y]
-    >= pStorageStgNewCapLo.get((st1, r, y)) * pPeriodLen.get((y)),
+    >= pStorageStgNewCapLo.get((st1, r, y)),
 )
 model.eqStorageStgNewCapFx = Constraint(
     mStorageStgNewCapFx,
     rule=lambda model, st1, r, y: model.vStorageStgNewCap[st1, r, y]
-    == pStorageStgNewCapLo.get((st1, r, y)) * pPeriodLen.get((y)),
+    == pStorageStgNewCapLo.get((st1, r, y)),
 )
 model.eqStorageStgNewCapUp = Constraint(
     mStorageStgNewCapUp,
     rule=lambda model, st1, r, y: model.vStorageStgNewCap[st1, r, y]
-    <= pStorageStgNewCapUp.get((st1, r, y)) * pPeriodLen.get((y)),
+    <= pStorageStgNewCapUp.get((st1, r, y)),
 )
 # The duration LINK, in hours. `.fx` collapses these two onto each other.
 model.eqStorageDurationLo = Constraint(
@@ -3002,12 +3002,12 @@ sys.stdout.flush()
 model.eqStorageOutNewCapLo = Constraint(
     mStorageOutNewCapLo,
     rule=lambda model, st1, r, y: model.vStorageOutNewCap[st1, r, y]
-    >= pStorageOutNewCapLo.get((st1, r, y)) * pPeriodLen.get((y)),
+    >= pStorageOutNewCapLo.get((st1, r, y)),
 )
 model.eqStorageOutNewCapFx = Constraint(
     mStorageOutNewCapFx,
     rule=lambda model, st1, r, y: model.vStorageOutNewCap[st1, r, y]
-    == pStorageOutNewCapLo.get((st1, r, y)) * pPeriodLen.get((y)),
+    == pStorageOutNewCapLo.get((st1, r, y)),
 )
 if verbose2:
     print(
@@ -3024,7 +3024,7 @@ sys.stdout.flush()
 model.eqStorageOutNewCapUp = Constraint(
     mStorageOutNewCapUp,
     rule=lambda model, st1, r, y: model.vStorageOutNewCap[st1, r, y]
-    <= pStorageOutNewCapUp.get((st1, r, y)) * pPeriodLen.get((y)),
+    <= pStorageOutNewCapUp.get((st1, r, y)),
 )
 if verbose2:
     print(
@@ -3848,12 +3848,12 @@ if verbose2:
 sys.stdout.flush()
 model.eqTradeNewCapLo = Constraint(
     mTradeNewCapLo,
-    rule=lambda model, t1, y: model.vTradeNewCap[t1, y] * pPeriodLen.get((y))
+    rule=lambda model, t1, y: model.vTradeNewCap[t1, y]
     >= pTradeNewCapLo.get((t1, y)),
 )
 model.eqTradeNewCapFx = Constraint(
     mTradeNewCapFx,
-    rule=lambda model, t1, y: model.vTradeNewCap[t1, y] * pPeriodLen.get((y))
+    rule=lambda model, t1, y: model.vTradeNewCap[t1, y]
     == pTradeNewCapLo.get((t1, y)),
 )
 if verbose2:
@@ -3870,7 +3870,7 @@ if verbose2:
 sys.stdout.flush()
 model.eqTradeNewCapUp = Constraint(
     mTradeNewCapUp,
-    rule=lambda model, t1, y: model.vTradeNewCap[t1, y] * pPeriodLen.get((y))
+    rule=lambda model, t1, y: model.vTradeNewCap[t1, y]
     <= pTradeNewCapUp.get((t1, y)),
 )
 if verbose2:

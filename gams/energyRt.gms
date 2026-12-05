@@ -1610,14 +1610,14 @@ eqTechCapUp(tech, region, year)$mTechCapUp(tech, region, year)..
         vTechCap(tech, region, year) =l= pTechCapUp(tech, region, year);
 
 eqTechNewCapLo(tech, region, year)$mTechNewCapLo(tech, region, year)..
-        vTechNewCap(tech, region, year) =g= pTechNewCapLo(tech, region, year) * pPeriodLen(year);
+        vTechNewCap(tech, region, year) =g= pTechNewCapLo(tech, region, year);
 
 * TechNewCap fixed (lo = up)
 eqTechNewCapFx(tech, region, year)$mTechNewCapFx(tech, region, year)..
-        vTechNewCap(tech, region, year) =e= pTechNewCapLo(tech, region, year) * pPeriodLen(year);
+        vTechNewCap(tech, region, year) =e= pTechNewCapLo(tech, region, year);
 
 eqTechNewCapUp(tech, region, year)$mTechNewCapUp(tech, region, year)..
-        vTechNewCap(tech, region, year) =l= pTechNewCapUp(tech, region, year) * pPeriodLen(year);
+        vTechNewCap(tech, region, year) =l= pTechNewCapUp(tech, region, year);
 
 
 eqTechRetiredNewCap(tech, region, year)$meqTechRetiredNewCap(tech, region, year)..
@@ -1651,20 +1651,20 @@ eqTechRetUp(tech, region, year)$mTechRetUp(tech, region, year)..
          vTechRetiredStock(tech, region, year)$mvTechRetiredStock(tech, region, year)
          + sum(yearp$mvTechRetiredNewCap(tech, region, yearp, year),
                vTechRetiredNewCap(tech, region, yearp, year))
-         =l= pTechRetUp(tech, region, year) * pPeriodLen(year);
+         =l= pTechRetUp(tech, region, year);
 
 eqTechRetLo(tech, region, year)$mTechRetLo(tech, region, year)..
          vTechRetiredStock(tech, region, year)$mvTechRetiredStock(tech, region, year)
          + sum(yearp$mvTechRetiredNewCap(tech, region, yearp, year),
                vTechRetiredNewCap(tech, region, yearp, year))
-         =g= pTechRetLo(tech, region, year) * pPeriodLen(year);
+         =g= pTechRetLo(tech, region, year);
 
 * TechRet fixed (lo = up)
 eqTechRetFx(tech, region, year)$mTechRetFx(tech, region, year)..
          vTechRetiredStock(tech, region, year)$mvTechRetiredStock(tech, region, year)
          + sum(yearp$mvTechRetiredNewCap(tech, region, yearp, year),
                vTechRetiredNewCap(tech, region, yearp, year))
-         =e= pTechRetLo(tech, region, year) * pPeriodLen(year);
+         =e= pTechRetLo(tech, region, year);
 
 * Costs of early retirement
 eqTechRetCost(tech, region, year)$mTechRetCost(tech, region, year)..
@@ -1733,20 +1733,20 @@ eqStorageOutRetUp(stg, region, year)$mStorageOutRetUp(stg, region, year)..
          vStorageOutRetiredStock(stg, region, year)$mvStorageRetiredStock(stg, region, year)
          + sum(yearp$mvStorageRetiredNewCap(stg, region, yearp, year),
                vStorageOutRetiredNewCap(stg, region, yearp, year))
-         =l= pStorageOutRetUp(stg, region, year) * pPeriodLen(year);
+         =l= pStorageOutRetUp(stg, region, year);
 
 eqStorageOutRetLo(stg, region, year)$mStorageOutRetLo(stg, region, year)..
          vStorageOutRetiredStock(stg, region, year)$mvStorageRetiredStock(stg, region, year)
          + sum(yearp$mvStorageRetiredNewCap(stg, region, yearp, year),
                vStorageOutRetiredNewCap(stg, region, yearp, year))
-         =g= pStorageOutRetLo(stg, region, year) * pPeriodLen(year);
+         =g= pStorageOutRetLo(stg, region, year);
 
 * StorageOutRet fixed (lo = up)
 eqStorageOutRetFx(stg, region, year)$mStorageOutRetFx(stg, region, year)..
          vStorageOutRetiredStock(stg, region, year)$mvStorageRetiredStock(stg, region, year)
          + sum(yearp$mvStorageRetiredNewCap(stg, region, yearp, year),
                vStorageOutRetiredNewCap(stg, region, yearp, year))
-         =e= pStorageOutRetLo(stg, region, year) * pPeriodLen(year);
+         =e= pStorageOutRetLo(stg, region, year);
 
 * --- storage Inp part: early retirement ---
 eqStorageInpRetiredNewCap(stg, region, year)$meqStorageRetiredNewCap(stg, region, year)..
@@ -1768,20 +1768,20 @@ eqStorageInpRetUp(stg, region, year)$mStorageInpRetUp(stg, region, year)..
          vStorageInpRetiredStock(stg, region, year)$mvStorageRetiredStock(stg, region, year)
          + sum(yearp$mvStorageRetiredNewCap(stg, region, yearp, year),
                vStorageInpRetiredNewCap(stg, region, yearp, year))
-         =l= pStorageInpRetUp(stg, region, year) * pPeriodLen(year);
+         =l= pStorageInpRetUp(stg, region, year);
 
 eqStorageInpRetLo(stg, region, year)$mStorageInpRetLo(stg, region, year)..
          vStorageInpRetiredStock(stg, region, year)$mvStorageRetiredStock(stg, region, year)
          + sum(yearp$mvStorageRetiredNewCap(stg, region, yearp, year),
                vStorageInpRetiredNewCap(stg, region, yearp, year))
-         =g= pStorageInpRetLo(stg, region, year) * pPeriodLen(year);
+         =g= pStorageInpRetLo(stg, region, year);
 
 * StorageInpRet fixed (lo = up)
 eqStorageInpRetFx(stg, region, year)$mStorageInpRetFx(stg, region, year)..
          vStorageInpRetiredStock(stg, region, year)$mvStorageRetiredStock(stg, region, year)
          + sum(yearp$mvStorageRetiredNewCap(stg, region, yearp, year),
                vStorageInpRetiredNewCap(stg, region, yearp, year))
-         =e= pStorageInpRetLo(stg, region, year) * pPeriodLen(year);
+         =e= pStorageInpRetLo(stg, region, year);
 
 * --- storage Stg part: early retirement ---
 eqStorageStgRetiredNewCap(stg, region, year)$meqStorageRetiredNewCap(stg, region, year)..
@@ -1803,20 +1803,20 @@ eqStorageStgRetUp(stg, region, year)$mStorageStgRetUp(stg, region, year)..
          vStorageStgRetiredStock(stg, region, year)$mvStorageRetiredStock(stg, region, year)
          + sum(yearp$mvStorageRetiredNewCap(stg, region, yearp, year),
                vStorageStgRetiredNewCap(stg, region, yearp, year))
-         =l= pStorageStgRetUp(stg, region, year) * pPeriodLen(year);
+         =l= pStorageStgRetUp(stg, region, year);
 
 eqStorageStgRetLo(stg, region, year)$mStorageStgRetLo(stg, region, year)..
          vStorageStgRetiredStock(stg, region, year)$mvStorageRetiredStock(stg, region, year)
          + sum(yearp$mvStorageRetiredNewCap(stg, region, yearp, year),
                vStorageStgRetiredNewCap(stg, region, yearp, year))
-         =g= pStorageStgRetLo(stg, region, year) * pPeriodLen(year);
+         =g= pStorageStgRetLo(stg, region, year);
 
 * StorageStgRet fixed (lo = up)
 eqStorageStgRetFx(stg, region, year)$mStorageStgRetFx(stg, region, year)..
          vStorageStgRetiredStock(stg, region, year)$mvStorageRetiredStock(stg, region, year)
          + sum(yearp$mvStorageRetiredNewCap(stg, region, yearp, year),
                vStorageStgRetiredNewCap(stg, region, yearp, year))
-         =e= pStorageStgRetLo(stg, region, year) * pPeriodLen(year);
+         =e= pStorageStgRetLo(stg, region, year);
 
 * One retirement-cost variable per storage, summed over the three parts --
 * the shape eqStorageEac uses for the annuity.
@@ -1874,20 +1874,20 @@ eqTradeRetUp(trade, year)$mTradeRetUp(trade, year)..
          vTradeRetiredStock(trade, year)$mvTradeRetiredStock(trade, year)
          + sum(yearp$mvTradeRetiredNewCap(trade, yearp, year),
                vTradeRetiredNewCap(trade, yearp, year))
-         =l= pTradeRetUp(trade, year) * pPeriodLen(year);
+         =l= pTradeRetUp(trade, year);
 
 eqTradeRetLo(trade, year)$mTradeRetLo(trade, year)..
          vTradeRetiredStock(trade, year)$mvTradeRetiredStock(trade, year)
          + sum(yearp$mvTradeRetiredNewCap(trade, yearp, year),
                vTradeRetiredNewCap(trade, yearp, year))
-         =g= pTradeRetLo(trade, year) * pPeriodLen(year);
+         =g= pTradeRetLo(trade, year);
 
 * TradeRet fixed (lo = up)
 eqTradeRetFx(trade, year)$mTradeRetFx(trade, year)..
          vTradeRetiredStock(trade, year)$mvTradeRetiredStock(trade, year)
          + sum(yearp$mvTradeRetiredNewCap(trade, yearp, year),
                vTradeRetiredNewCap(trade, yearp, year))
-         =e= pTradeRetLo(trade, year) * pPeriodLen(year);
+         =e= pTradeRetLo(trade, year);
 
 eqTradeRetCost(trade, region, year)$mTradeRetCost(trade, region, year)..
          vTradeRetCost(trade, region, year) =e=
@@ -2544,14 +2544,14 @@ eqStorageInpCapUp(stg, region, year)$mStorageInpCapUp(stg, region, year)..
   vStorageInpCap(stg, region, year) =l= pStorageInpCapUp(stg, region, year);
 
 eqStorageInpNewCapLo(stg, region, year)$mStorageInpNewCapLo(stg, region, year)..
-  vStorageInpNewCap(stg, region, year) =g= pStorageInpNewCapLo(stg, region, year) * pPeriodLen(year);
+  vStorageInpNewCap(stg, region, year) =g= pStorageInpNewCapLo(stg, region, year);
 
 * StorageInpNewCap fixed (lo = up)
 eqStorageInpNewCapFx(stg, region, year)$mStorageInpNewCapFx(stg, region, year)..
-  vStorageInpNewCap(stg, region, year) =e= pStorageInpNewCapLo(stg, region, year) * pPeriodLen(year);
+  vStorageInpNewCap(stg, region, year) =e= pStorageInpNewCapLo(stg, region, year);
 
 eqStorageInpNewCapUp(stg, region, year)$mStorageInpNewCapUp(stg, region, year)..
-  vStorageInpNewCap(stg, region, year) =l= pStorageInpNewCapUp(stg, region, year) * pPeriodLen(year);
+  vStorageInpNewCap(stg, region, year) =l= pStorageInpNewCapUp(stg, region, year);
 
 * The inp2out LINK: charging capacity per unit of discharging capacity.
 eqStorageInp2outLo(stg, region, year)$mStorageInp2outLo(stg, region, year)..
@@ -2603,14 +2603,14 @@ eqStorageStgCapUp(stg, region, year)$mStorageStgCapUp(stg, region, year)..
   vStorageStgCap(stg, region, year) =l= pStorageStgCapUp(stg, region, year);
 
 eqStorageStgNewCapLo(stg, region, year)$mStorageStgNewCapLo(stg, region, year)..
-  vStorageStgNewCap(stg, region, year) =g= pStorageStgNewCapLo(stg, region, year) * pPeriodLen(year);
+  vStorageStgNewCap(stg, region, year) =g= pStorageStgNewCapLo(stg, region, year);
 
 * StorageStgNewCap fixed (lo = up)
 eqStorageStgNewCapFx(stg, region, year)$mStorageStgNewCapFx(stg, region, year)..
-  vStorageStgNewCap(stg, region, year) =e= pStorageStgNewCapLo(stg, region, year) * pPeriodLen(year);
+  vStorageStgNewCap(stg, region, year) =e= pStorageStgNewCapLo(stg, region, year);
 
 eqStorageStgNewCapUp(stg, region, year)$mStorageStgNewCapUp(stg, region, year)..
-  vStorageStgNewCap(stg, region, year) =l= pStorageStgNewCapUp(stg, region, year) * pPeriodLen(year);
+  vStorageStgNewCap(stg, region, year) =l= pStorageStgNewCapUp(stg, region, year);
 
 * The duration LINK, in hours. `.fx` collapses these two onto each other.
 eqStorageDurationLo(stg, region, year)$mStorageDurationLo(stg, region, year)..
@@ -2634,14 +2634,14 @@ eqStorageOutCapUp(stg, region, year)$mStorageOutCapUp(stg, region, year)..
           vStorageOutCap(stg, region, year) =l= pStorageOutCapUp(stg, region, year);
 
 eqStorageOutNewCapLo(stg, region, year)$mStorageOutNewCapLo(stg, region, year)..
-          vStorageOutNewCap(stg, region, year) =g= pStorageOutNewCapLo(stg, region, year) * pPeriodLen(year);
+          vStorageOutNewCap(stg, region, year) =g= pStorageOutNewCapLo(stg, region, year);
 
 * StorageOutNewCap fixed (lo = up)
 eqStorageOutNewCapFx(stg, region, year)$mStorageOutNewCapFx(stg, region, year)..
-          vStorageOutNewCap(stg, region, year) =e= pStorageOutNewCapLo(stg, region, year) * pPeriodLen(year);
+          vStorageOutNewCap(stg, region, year) =e= pStorageOutNewCapLo(stg, region, year);
 
 eqStorageOutNewCapUp(stg, region, year)$mStorageOutNewCapUp(stg, region, year)..
-          vStorageOutNewCap(stg, region, year) =l= pStorageOutNewCapUp(stg, region, year) * pPeriodLen(year);
+          vStorageOutNewCap(stg, region, year) =l= pStorageOutNewCapUp(stg, region, year);
 
 * Investment equation
 eqStorageInv(stg, region, year)$mStorageNew(stg, region, year)..
@@ -3034,14 +3034,14 @@ eqTradeCapUp(trade, year)$mTradeCapUp(trade, year)..
         vTradeCap(trade, year) =l= pTradeCapUp(trade, year);
 
 eqTradeNewCapLo(trade, year)$mTradeNewCapLo(trade, year)..
-        vTradeNewCap(trade, year) * pPeriodLen(year) =g= pTradeNewCapLo(trade, year);
+        vTradeNewCap(trade, year) =g= pTradeNewCapLo(trade, year);
 
 * TradeNewCap fixed (lo = up)
 eqTradeNewCapFx(trade, year)$mTradeNewCapFx(trade, year)..
-        vTradeNewCap(trade, year) * pPeriodLen(year) =e= pTradeNewCapLo(trade, year);
+        vTradeNewCap(trade, year) =e= pTradeNewCapLo(trade, year);
 
 eqTradeNewCapUp(trade, year)$mTradeNewCapUp(trade, year)..
-        vTradeNewCap(trade, year) * pPeriodLen(year) =l= pTradeNewCapUp(trade, year);
+        vTradeNewCap(trade, year) =l= pTradeNewCapUp(trade, year);
 
 * Investment equation
 eqTradeInv(trade, region, year)$mTradeInv(trade, region, year)..

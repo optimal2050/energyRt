@@ -1243,22 +1243,22 @@ class:
           description: Fixed total capacity (preexisting stock and new installations), ignored if NA. This parameter overrides `cap.lo` and `cap.up`.
         ncap.lo:
           type: numeric
-          description: Lower bound on the new capacity (new installations), ignored if NA.
+          description: Lower bound on the new capacity (new installations) per year, ignored if NA.
         ncap.up:
           type: numeric
-          description: Upper bound on the new capacity (new installations), ignored if NA.
+          description: Upper bound on the new capacity (new installations) per year, ignored if NA.
         ncap.fx:
           type: numeric
-          description: Fixed new capacity (new installations), ignored if NA. This parameter overrides `ncap.lo` and `ncap.up`.
+          description: Fixed new capacity (new installations) per year, ignored if NA. This parameter overrides `ncap.lo` and `ncap.up`.
         ret.lo:
           type: numeric
-          description: Lower bound on the capacity retirement (age-based), ignored if NA.
+          description: Lower bound on the capacity retirement (age-based) per year, ignored if NA.
         ret.up:
           type: numeric
-          description: Upper bound on the capacity retirement (age-based), ignored if NA.
+          description: Upper bound on the capacity retirement (age-based) per year, ignored if NA.
         ret.fx:
           type: numeric
-          description: Fixed capacity retirement (age-based), ignored if NA. This parameter overrides `ret.lo` and `ret.up`.
+          description: Fixed capacity retirement (age-based) per year, ignored if NA. This parameter overrides `ret.lo` and `ret.up`.
     optimizeRetirement:
       type: logical
       description: >
@@ -2297,22 +2297,22 @@ class:
           description: "Fixed value of the discharging part -- the power the store can deliver capacity. Overrides `out.cap.lo` and `out.cap.up`."
         out.ncap.lo:
           type: numeric
-          description: "Lower bound of the discharging part -- the power the store can deliver new capacity."
+          description: "Lower bound of the discharging part -- the power the store can deliver new capacity per year."
         out.ncap.up:
           type: numeric
-          description: "Upper bound of the discharging part -- the power the store can deliver new capacity."
+          description: "Upper bound of the discharging part -- the power the store can deliver new capacity per year."
         out.ncap.fx:
           type: numeric
-          description: "Fixed value of the discharging part -- the power the store can deliver new capacity. Overrides `out.ncap.lo` and `out.ncap.up`."
+          description: "Fixed value of the discharging part -- the power the store can deliver new capacity per year. Overrides `out.ncap.lo` and `out.ncap.up`."
         out.ret.lo:
           type: numeric
-          description: "Lower bound of the discharging part -- the power the store can deliver capacity retirement."
+          description: "Lower bound of the discharging part -- the power the store can deliver capacity retirement per year."
         out.ret.up:
           type: numeric
-          description: "Upper bound of the discharging part -- the power the store can deliver capacity retirement."
+          description: "Upper bound of the discharging part -- the power the store can deliver capacity retirement per year."
         out.ret.fx:
           type: numeric
-          description: "Fixed value of the discharging part -- the power the store can deliver capacity retirement. Overrides `out.ret.lo` and `out.ret.up`."
+          description: "Fixed value of the discharging part -- the power the store can deliver capacity retirement per year. Overrides `out.ret.lo` and `out.ret.up`."
         inp.stock:
           type: numeric
           description: "Existing (exogenous) capacity of the charging part -- the power the store can absorb, in power units."
@@ -2327,22 +2327,22 @@ class:
           description: "Fixed value of the charging part -- the power the store can absorb capacity. Overrides `inp.cap.lo` and `inp.cap.up`."
         inp.ncap.lo:
           type: numeric
-          description: "Lower bound of the charging part -- the power the store can absorb new capacity."
+          description: "Lower bound of the charging part -- the power the store can absorb new capacity per year."
         inp.ncap.up:
           type: numeric
-          description: "Upper bound of the charging part -- the power the store can absorb new capacity."
+          description: "Upper bound of the charging part -- the power the store can absorb new capacity per year."
         inp.ncap.fx:
           type: numeric
-          description: "Fixed value of the charging part -- the power the store can absorb new capacity. Overrides `inp.ncap.lo` and `inp.ncap.up`."
+          description: "Fixed value of the charging part -- the power the store can absorb new capacity per year. Overrides `inp.ncap.lo` and `inp.ncap.up`."
         inp.ret.lo:
           type: numeric
-          description: "Lower bound of the charging part -- the power the store can absorb capacity retirement."
+          description: "Lower bound of the charging part -- the power the store can absorb capacity retirement per year."
         inp.ret.up:
           type: numeric
-          description: "Upper bound of the charging part -- the power the store can absorb capacity retirement."
+          description: "Upper bound of the charging part -- the power the store can absorb capacity retirement per year."
         inp.ret.fx:
           type: numeric
-          description: "Fixed value of the charging part -- the power the store can absorb capacity retirement. Overrides `inp.ret.lo` and `inp.ret.up`."
+          description: "Fixed value of the charging part -- the power the store can absorb capacity retirement per year. Overrides `inp.ret.lo` and `inp.ret.up`."
         stg.stock:
           type: numeric
           description: "Existing (exogenous) capacity of the reservoir itself -- the energy the store can hold, in energy units."
@@ -2357,22 +2357,22 @@ class:
           description: "Fixed value of the reservoir itself -- the energy the store can hold capacity. Overrides `stg.cap.lo` and `stg.cap.up`."
         stg.ncap.lo:
           type: numeric
-          description: "Lower bound of the reservoir itself -- the energy the store can hold new capacity."
+          description: "Lower bound of the reservoir itself -- the energy the store can hold new capacity per year."
         stg.ncap.up:
           type: numeric
-          description: "Upper bound of the reservoir itself -- the energy the store can hold new capacity."
+          description: "Upper bound of the reservoir itself -- the energy the store can hold new capacity per year."
         stg.ncap.fx:
           type: numeric
-          description: "Fixed value of the reservoir itself -- the energy the store can hold new capacity. Overrides `stg.ncap.lo` and `stg.ncap.up`."
+          description: "Fixed value of the reservoir itself -- the energy the store can hold new capacity per year. Overrides `stg.ncap.lo` and `stg.ncap.up`."
         stg.ret.lo:
           type: numeric
-          description: "Lower bound of the reservoir itself -- the energy the store can hold capacity retirement."
+          description: "Lower bound of the reservoir itself -- the energy the store can hold capacity retirement per year."
         stg.ret.up:
           type: numeric
-          description: "Upper bound of the reservoir itself -- the energy the store can hold capacity retirement."
+          description: "Upper bound of the reservoir itself -- the energy the store can hold capacity retirement per year."
         stg.ret.fx:
           type: numeric
-          description: "Fixed value of the reservoir itself -- the energy the store can hold capacity retirement. Overrides `stg.ret.lo` and `stg.ret.up`."
+          description: "Fixed value of the reservoir itself -- the energy the store can hold capacity retirement per year. Overrides `stg.ret.lo` and `stg.ret.up`."
     optimizeRetirement:
       type: logical
       description: >
