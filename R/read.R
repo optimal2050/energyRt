@@ -125,6 +125,23 @@
     }
   }
 
+  # The matrix route: a solve that ends without values writes only its status
+  # to `model.sol` -- HiGHS as `Model status` and the status on the next line,
+  # cuOpt as `# Status: <status>` -- and no `output/` at all.
+  sol <- file.path(solver.dir, "model.sol")
+  if (file.exists(sol)) {
+    top <- tryCatch(readLines(sol, n = 3L, warn = FALSE),
+                    error = function(e) character())
+    st <- if (length(top) >= 2L && identical(trimws(top[1]), "Model status")) {
+      trimws(top[2])
+    } else if (length(top) && grepl("^#\\s*Status\\s*:", top[1])) {
+      trimws(sub("^#\\s*Status\\s*:", "", top[1]))
+    } else NA_character_
+    if (!is.na(st) && nzchar(st) && !grepl("optimal", st, ignore.case = TRUE)) {
+      return(paste0("the solver reported ", st))
+    }
+  }
+
   # GAMS's own listing, as a SECOND source beside `log.csv`. The csv's
   # "solution status" is written by a template `put energyRt.Modelstat`, i.e. by
   # the model; the listing is the solver's. A GAMS run that ends non-optimal
@@ -361,7 +378,7 @@ read_solution <- function(object, run = NULL, dir = NULL, wait = FALSE,
     if (!is.null(verdict)) {
       warning("Scenario '", scen@name, "': ", verdict,
               ". No solution was written to ", arg$solver.dir,
-              call. = FALSE)
+              .baseyear_infeasible_hint(scen, verdict), call. = FALSE)
       if (isTRUE(save) || isTRUE(cleanup)) {
         .read_no_import_stop(run, arg$solver.dir)
       }

@@ -10,7 +10,8 @@
 # capacity. `land` is how much the supply offers; `per_gw` how much a GW of
 # the exogenous fleet consumes.
 .cf_model <- function(land = 100, per_gw = 20, stock = 1, import = FALSE,
-                      region = "R1", ret = NA_real_, opt_ret = FALSE) {
+                      region = "R1", ret = NA_real_, opt_ret = FALSE,
+                      year = 2025, horizon = NULL) {
   objs <- list(
     newCommodity("ELC", timeframe = "ANNUAL"),
     newCommodity("LAND", timeframe = "ANNUAL"),
@@ -24,9 +25,9 @@
       vintage = data.frame(start = 2015L, olife = 50L),
       optimizeRetirement = opt_ret,
       capacity = if (is.na(ret)) {
-        data.frame(region = region, year = 2025, stock = stock)
+        data.frame(region = region, year = year, stock = stock)
       } else {
-        data.frame(region = region, year = 2025, stock = stock, ret.up = ret)
+        data.frame(region = region, year = year, stock = stock, ret.up = ret)
       }))
   if (import) {
     objs <- c(objs, list(newImport("IMP_LAND", commodity = "LAND",
@@ -34,8 +35,12 @@
                                    import = data.frame(region = region,
                                                        price = 1))))
   }
+  if (is.null(horizon)) {
+    return(newModel("CF", region = region, optimizeRetirement = opt_ret,
+                    data = newRepository("cf", objs)))
+  }
   newModel("CF", region = region, optimizeRetirement = opt_ret,
-           data = newRepository("cf", objs))
+           horizon = horizon, data = newRepository("cf", objs))
 }
 
 test_that("a forced aux draw above a hard ceiling is reported", {
@@ -207,6 +212,53 @@ test_that("the model gate alone is not enough without the process gate", {
   m@config@optimizeRetirement <- TRUE       # process slot still FALSE
   f <- check_feasibility(m, verbose = FALSE)
   expect_equal(attr(f, "retirement_actual"), "off")
+})
+
+test_that("a retirement bound is a yearly rate over the years up to the milestone", {
+  # the 1 GW stands from 2030, whose period is five years: 0.1 a year may
+  # retire 0.5 of it, so 0.5 x 20 is still forced
+  h <- newHorizon(intervals = data.frame(start = c(2025, 2026),
+                                         mid = c(2025, 2030),
+                                         end = c(2025, 2030)))
+  m <- .cf_model(land = 5, per_gw = 20, stock = 1, ret = 0.1, opt_ret = TRUE,
+                 year = 2030, horizon = h)
+  f <- check_feasibility(m, verbose = FALSE)
+  expect_equal(f$required[f$retirement == "off"], 20)
+  expect_equal(f$required[f$retirement == "on"], 10)
+  # the interpolated tables give the same answer for that year
+  scen <- suppressMessages(suppressWarnings(
+    interpolate_model(m, name = "CF_RATE", overwrite = TRUE)))
+  g <- suppressWarnings(check_feasibility(scen, verbose = FALSE))
+  g <- g[g$year == 2030, , drop = FALSE]
+  expect_equal(g$required[g$retirement == "on"], 10)
+})
+
+test_that("a legacy stock above the capacity ceiling is reported", {
+  # 1 GW standing under a ceiling of 0.4: the capacity equation would need a
+  # negative build
+  m <- .cf_model(land = 100, per_gw = 20, stock = 1)
+  m <- add(m, newTechnology("ECAP",
+    output = list(comm = "ELC", unit = "GWh"), cap2act = 8760,
+    vintage = data.frame(start = 2015L, olife = 50L),
+    capacity = data.frame(region = "R1", year = 2025, stock = 1, cap.up = 0.4)))
+  scen <- suppressMessages(suppressWarnings(
+    interpolate_model(m, name = "CF_CAP", overwrite = TRUE)))
+  f <- suppressWarnings(check_feasibility(scen, verbose = FALSE))
+  f <- f[f$check == "stock-above-cap", , drop = FALSE]
+  expect_equal(nrow(f), 1L)
+  expect_identical(f$forced_by, "ECAP")
+  expect_equal(f$required, 1)
+  expect_equal(f$available, 0.4)
+  expect_equal(f$shortfall, 0.6)
+  # a ceiling at or above the stock is no finding
+  m2 <- add(.cf_model(land = 100, per_gw = 20, stock = 1), newTechnology("ECAP",
+    output = list(comm = "ELC", unit = "GWh"), cap2act = 8760,
+    vintage = data.frame(start = 2015L, olife = 50L),
+    capacity = data.frame(region = "R1", year = 2025, stock = 1, cap.up = 1)))
+  scen2 <- suppressMessages(suppressWarnings(
+    interpolate_model(m2, name = "CF_CAP2", overwrite = TRUE)))
+  f2 <- suppressWarnings(check_feasibility(scen2, verbose = FALSE))
+  expect_false(any(f2$check == "stock-above-cap"))
 })
 
 test_that("the report names the live retirement setting", {

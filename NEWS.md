@@ -1069,6 +1069,10 @@ continue. Upgrading from 0.50 is not a drop-in: see *Breaking changes*.
 
 ## Bug fixes
 
+* A solve on a matrix preset that ends infeasible says so; it reported the run as still running. With the base year's capacity fixed, the warning names that.
+* `check_feasibility()` reads a retirement bound as a yearly rate over the years it had to act, and reports a legacy stock above its capacity ceiling (`stock-above-cap`).
+* A `lag.year` term of a custom constraint reads the previous milestone and applies its `mult` once; a coefficient table by year no longer stops GLPK on a horizon with gaps.
+* A tax or subsidy on an aggregate commodity is charged.
 * Printing a scenario derived with `interpolate_model(base = )` before it is solved no longer stops with "missing value where TRUE/FALSE needed".
 * Interpolating a projection reports its base year in one line: the scenario it is taken from and how many capacity vintages enter as stock, or that nothing was built. It printed two lines for the same fact and called a base year solved elsewhere "not optimised".
 * A cuOpt solve keeps its log as `solver.log` in the run folder; it went to a temporary file of the session.

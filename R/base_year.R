@@ -671,3 +671,24 @@ NULL
               claimed = sort(unique(claimed))))
   scen
 }
+
+# What to say beside an infeasible verdict when the base year's capacity is
+# pinned: a fleet fixed at the declared stock that cannot meet the load is the
+# first thing to rule out, and the solver's verdict does not name it.
+#' @noRd
+.baseyear_infeasible_hint <- function(scen, verdict) {
+  spec <- tryCatch(scen@misc$base_year, error = function(e) NULL)
+  if (is.null(spec) || !identical(spec$capacity, "fixed") ||
+      !length(spec$pin$years) ||
+      !grepl("infeasib", verdict %||% "", ignore.case = TRUE)) {
+    return("")
+  }
+  paste0(".\n  The capacity of ", paste(spec$pin$years, collapse = ", "),
+         " is fixed at the declared stock (`base_year_capacity = \"fixed\"`)",
+         if (length(spec$relax)) {
+           paste0(", except ", paste(spec$relax, collapse = ", "))
+         },
+         ": if that fleet cannot meet the load, the model is infeasible. ",
+         "`base_year_capacity = \"free\"`, or `base_year_relax = ` for chosen ",
+         "processes, lets capacity be built there.")
+}

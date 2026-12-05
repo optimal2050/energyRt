@@ -182,3 +182,93 @@ test_that("a constraint row no term reaches is dropped when it cannot bind, else
                                                   term1 = term, rhs = 0, defVal = 0)), name = "c3"),
                "constrains nothing")
 })
+
+# ---------------------------------------------------------------------------
+# Year-indexed coefficients and lag terms on a horizon with gaps
+# (milestones 2025, 2030, 2035; the years between belong to no milestone)
+# ---------------------------------------------------------------------------
+.ucy_model <- function(...) {
+  yrs <- c(2025L, 2030L, 2035L)
+  mod <- newModel("ucy",
+    repo = newRepository("ucy_repo",
+      newCommodity("GAS", timeframe = "ANNUAL"),
+      newSupply("SCHEAP", commodity = "GAS", supply = data.frame(cost = 1)),
+      newSupply("SEXP", commodity = "GAS", supply = data.frame(cost = 5)),
+      newDemand("DEM", commodity = "GAS", demand = data.frame(demand = 50))),
+    calendar = newCalendar(
+      timetable = make_timetable(struct = list(ANNUAL = "ANNUAL")),
+      name = "ucy_cal"),
+    region = "R1",
+    horizon = newHorizon(intervals = data.frame(start = yrs, mid = yrs, end = yrs)),
+    discount = 0)
+  for (cn in list(...)) mod <- add(mod, cn)
+  mod
+}
+
+.ucy_solve <- function(mod, name) {
+  scen <- suppressMessages(suppressWarnings(
+    interpolate_model(mod, name = name, overwrite = TRUE)))
+  list(scen = scen, sol = suppressMessages(suppressWarnings(
+    solve_scenario(scen, solver = solver_options$glpk, wait = TRUE,
+                   tmp.del = TRUE, force = TRUE))))
+}
+
+test_that("a coefficient table by year holds the milestones only", {
+  skip_if_no_solver()
+  # 2 * cheap <= 60 in every year: 30 cheap + 20 expensive, 130 a year
+  yrs <- c(2025L, 2030L, 2035L)
+  r <- .ucy_solve(.ucy_model(newConstraint("WY", eq = "<=",
+    for.each = data.frame(year = yrs),
+    term1 = list(variable = "vSupOut", for.sum = list(sup = "SCHEAP"),
+                 mult = data.frame(year = yrs, value = 2)),
+    defVal = 60)), "ucy_w")
+  m <- as.data.frame(get_data_slot(r$scen@modInp@parameters$pCnsMultWY_1))
+  expect_setequal(as.integer(m$year), yrs)
+  expect_true(isTRUE(r$sol@status$optimal))
+  expect_equal(.fork_objective(r$sol), 3 * 130, tolerance = 1e-6)
+})
+
+test_that("a lag term reads the previous milestone", {
+  skip_if_no_solver()
+  # cheap(y) + cheap(previous milestone) <= 5 in 2030 and 2035, cheap(2025)
+  # <= 10: cheap is 5, 0, 5 and the rest is expensive
+  r <- .ucy_solve(.ucy_model(
+    newConstraint("START", eq = "<=", for.each = data.frame(year = 2025L),
+      term1 = list(variable = "vSupOut", for.sum = list(sup = "SCHEAP")),
+      defVal = 10),
+    newConstraint("PAIR", eq = "<=",
+      for.each = data.frame(year = c(2030L, 2035L)),
+      term1 = list(variable = "vSupOut", for.sum = list(sup = "SCHEAP")),
+      term2 = list(variable = "vSupOut",
+                   for.sum = list(sup = "SCHEAP", lag.year = TRUE), mult = 1),
+      defVal = 5)), "ucy_l")
+  eq <- r$scen@modInp@user_constraints$PAIR$equation
+  expect_match(eq, "mMilestoneNext(yearp, year)", fixed = TRUE)
+  expect_false(grepl("mMidMilestone", eq, fixed = TRUE))
+  expect_true(isTRUE(r$sol@status$optimal))
+  so <- as.data.frame(ff_solution_sum(r$sol, "vSupOut", by = c("sup", "year")))
+  cheap <- stats::setNames(so$value[so$sup == "SCHEAP"], so$year[so$sup == "SCHEAP"])
+  expect_equal(unname(cheap[c("2025", "2035")]), c(5, 5), tolerance = 1e-6)
+  expect_true(is.na(cheap["2030"]) || abs(cheap[["2030"]]) < 1e-6)
+  expect_equal(.fork_objective(r$sol), 3 * 250 - 4 * 10, tolerance = 1e-6)
+})
+
+test_that("a scalar mult on a lag term is applied once", {
+  skip_if_no_solver()
+  # cheap(y) - cheap(previous milestone) <= 5 from a start of 10: 10, 15, 20
+  r <- .ucy_solve(.ucy_model(
+    newConstraint("START", eq = "<=", for.each = data.frame(year = 2025L),
+      term1 = list(variable = "vSupOut", for.sum = list(sup = "SCHEAP")),
+      defVal = 10),
+    newConstraint("GROW", eq = "<=",
+      for.each = data.frame(year = c(2030L, 2035L)),
+      term1 = list(variable = "vSupOut", for.sum = list(sup = "SCHEAP")),
+      term2 = list(variable = "vSupOut",
+                   for.sum = list(sup = "SCHEAP", lag.year = TRUE), mult = -1),
+      defVal = 5)), "ucy_g")
+  expect_true(isTRUE(r$sol@status$optimal))
+  so <- as.data.frame(ff_solution_sum(r$sol, "vSupOut", by = c("sup", "year")))
+  cheap <- so$value[so$sup == "SCHEAP"][order(so$year[so$sup == "SCHEAP"])]
+  expect_equal(cheap, c(10, 15, 20), tolerance = 1e-6)
+  expect_equal(.fork_objective(r$sol), 3 * 250 - 4 * 45, tolerance = 1e-6)
+})

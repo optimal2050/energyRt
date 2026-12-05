@@ -359,32 +359,11 @@ build_topia <- function(regions = .topia_regions[1:3],
       weather = list(weather = wname, comm = comm, waf.up = 1),
       cap2act = 31.536, fixom = fixom, invcost = list(invcost = inv),
       olife = olife, start = start, ...)
-  # Clustered VRE. Each grade is a parallel sub-process with its own series,
-  # its own ceiling and its own base-year fleet, so "where can this be built,
-  # and how good is it there" is answered by the geography rather than by one
-  # averaged capacity factor.
-  #
-  # `cap.up` is the buildable potential: the cells standing behind that grade
-  # in that region, at `VRE_GW_PER_CELL`. A (region, grade) pair the data does
-  # not offer is given `cap.up = 0` explicitly -- the weather object has no
-  # rows there, and a silent zero is how a technology ends up declared where
-  # it cannot run.
-  VRE_GW_PER_CELL <- 0.15
-  vre_cap <- function(res, years) {
-    g <- topia_grades[topia_grades$resource == res &
-                        topia_grades$region %in% regions, ]
-    mem <- .members(res)
-    full <- expand.grid(region = regions, cluster = unique(mem$cluster),
-                        stringsAsFactors = FALSE)
-    full$cap.up <- 0
-    i <- match(paste(full$region, full$cluster),
-               paste(g$region, g$cluster))
-    full$cap.up[!is.na(i)] <- round(
-      g$avail[i[!is.na(i)]] * VRE_GW_PER_CELL, 2)
-    do.call(rbind, lapply(years, function(y)
-      data.frame(cluster = full$cluster, region = full$region, year = y,
-                 cap.up = full$cap.up, stringsAsFactors = FALSE)))
-  }
+  # Clustered VRE. Each grade is a parallel sub-process with its own series
+  # and its own base-year fleet, so "where can this be built, and how good is
+  # it there" is answered by the geography rather than by one averaged
+  # capacity factor. The technologies carry no capacity ceiling: in the model
+  # it is land that limits them.
   # the legacy fleet, as capacity rows at both ends of the horizon (a row in
   # the base year alone leaves every later milestone at the default of zero)
   vre_stock <- function(res) {
@@ -412,12 +391,7 @@ build_topia <- function(regions = .topia_regions[1:3],
       ceff = data.frame(comm = comm, cinp2use = 1),
       weather = data.frame(cluster = cls, weather = wname(res, cls),
                            comm = comm, waf.up = 1, stringsAsFactors = FALSE),
-      capacity = local({
-        cap <- vre_cap(res, years)
-        st <- vre_stock(res)
-        if (is.null(st)) cap else
-          merge(cap, st, by = c("cluster", "region", "year"), all = TRUE)
-      }),
+      capacity = vre_stock(res) %||% data.frame(),
       cap2act = 31.536, fixom = fixom, invcost = list(invcost = inv),
       olife = 25L, start = 2015L)
   }

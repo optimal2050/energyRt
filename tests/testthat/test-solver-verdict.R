@@ -81,3 +81,19 @@ test_that("a malformed log.csv is ignored rather than fatal", {
   expect_null(.sv(.sv_dir(log_csv = c("not,a,status,table", "1,2,3,4"))))
   expect_null(.sv(.sv_dir(log_csv = "")))
 })
+
+test_that("the matrix route's verdict is read from model.sol", {
+  # a solve that ends without values writes only its status there
+  put <- function(lines) {
+    d <- .sv_dir()
+    writeLines(lines, file.path(d, "model.sol"))
+    d
+  }
+  expect_match(.sv(put(c("Model status", "Infeasible", ""))), "reported Infeasible")
+  expect_match(.sv(put(c("# Status: PrimalInfeasible", "# Objective value: 0"))),
+               "reported PrimalInfeasible")
+  # an optimal file is no verdict
+  expect_null(.sv(put(c("Model status", "Optimal", "", "# Primal solution values"))))
+  expect_null(.sv(put(c("# Status: Optimal", "# Objective value: 3", "c0 1"))))
+  expect_null(.sv(put("")))
+})

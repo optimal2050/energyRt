@@ -203,7 +203,24 @@ is_sparse <- function(x) {
     tech  = pick("mTechSpan", c("tech", "region")),
     stg   = pick("mStorageSpan", c("stg", "region")),
     sup   = pick("mSupSpan", c("sup", "region")),
-    comm  = pick("mCommReg", c("comm", "region")),
+    comm  = {
+      cr <- pick("mCommReg", c("comm", "region"))
+      # an aggregate commodity is no process's output, so the closure does not
+      # list it: it is present wherever a member is
+      ag <- .read_map(scen, "pAggregateFactor")
+      if (!is.null(cr) && !is.null(ag) && nrow(ag) &&
+          all(c("comm", "commp") %in% names(ag))) {
+        ag <- dplyr::distinct(as.data.frame(ag)[, c("comm", "commp")])
+        for (pass in seq_len(8L)) {
+          add <- merge(ag, as.data.frame(cr), by.x = "commp", by.y = "comm")
+          add <- dplyr::distinct(add[, c("comm", "region"), drop = FALSE])
+          new <- dplyr::anti_join(add, as.data.frame(cr), by = c("comm", "region"))
+          if (!nrow(new)) break
+          cr <- dplyr::distinct(dplyr::bind_rows(as.data.frame(cr), new))
+        }
+      }
+      cr
+    },
     trade = {
       # A trade object operates over both endpoints of its routes, so its
       # region membership is the union of the source and destination regions

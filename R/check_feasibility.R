@@ -14,6 +14,8 @@
 ##                   (`cap2ainp * stock`) that a bounded supply cannot cover
 ##   demand-vs-supply  a declared demand exceeds the bounded supply of the
 ##                   commodity that serves it
+##   stock-above-cap  a technology's legacy stock exceeds the ceiling on its
+##                   total capacity
 ##
 ## A finding is a defect in the data. A CLEAN RESULT IS NOT FEASIBILITY:
 ## everything that depends on a decision -- whether capacity can serve the
@@ -129,7 +131,8 @@ NULL
 }
 
 #' @noRd
-.feas_aux_from_stock <- function(objs, ret_on = FALSE, regions = character()) {
+.feas_aux_from_stock <- function(objs, ret_on = FALSE, regions = character(),
+                                 plen = NULL) {
   parts <- lapply(objs, function(o) {
     if (!methods::.hasSlot(o, "aeff") || !methods::.hasSlot(o, "capacity")) {
       return(NULL)
@@ -152,6 +155,18 @@ NULL
         r <- rep(NA_real_, nrow(cp))
         for (k in bnd) r <- pmax(r, cp[[k]], na.rm = TRUE)
         ifelse(is.na(r), Inf, r)
+      }
+      # the bound is a yearly rate: by a year, the rate times the years of
+      # the horizon since the stock was first declared may have gone (the
+      # row's own rate is taken for the earlier years too)
+      if (length(plen) && "year" %in% names(cp)) {
+        mids <- as.integer(names(plen))
+        from <- suppressWarnings(min(as.integer(cp$year), na.rm = TRUE))
+        yrs <- vapply(as.integer(cp$year), function(y) {
+          if (is.na(y)) return(as.numeric(plen[[1]]))
+          max(sum(plen[mids <= y & mids >= from]), 1)
+        }, numeric(1))
+        rt <- rt * yrs
       }
       cp$stock <- pmax(cp$stock - rt, 0)
       cp <- cp[cp$stock > 0, , drop = FALSE]
@@ -290,6 +305,14 @@ NULL
                                paste(agg$tech, agg$region, agg$year))]
     }
   }
+  # the bound is a yearly rate: what may go in a milestone's period is the
+  # rate times the period length
+  pl <- .feas_par(mi, "pPeriodLen")
+  len <- if (is.null(pl) || !nrow(pl)) rep(1, nrow(out)) else {
+    v <- pl$value[match(out$year, as.integer(pl$year))]
+    ifelse(is.na(v), 1, v)
+  }
+  out$ret <- out$ret * len
   out
 }
 
@@ -718,6 +741,45 @@ NULL
   unique(out)
 }
 
+# Legacy stock above the ceiling on total capacity. `eqTechCap` sets the
+# capacity to the stock plus what is built less what retires, and `eqTechCapUp`
+# holds it at or below the ceiling: a stock that must stand above the ceiling
+# asks for a negative build. `stock` is what must stand (the whole schedule,
+# or what is left once the retirement bounds are taken up).
+#' @noRd
+.feas_stock_above_cap <- function(mi, stock, years = NULL) {
+  empty <- data.frame(check = character(), commodity = character(),
+                      region = character(), year = integer(),
+                      required = numeric(), available = numeric(),
+                      shortfall = numeric(), forced_by = character(),
+                      stringsAsFactors = FALSE)
+  cb <- .feas_par(mi, "pTechCap")
+  if (is.null(stock) || !nrow(stock) || is.null(cb) || !nrow(cb)) return(empty)
+  key <- c("tech", "region", "year")
+  if (!all(c(key, "value") %in% names(stock)) ||
+      !all(c(key, "type", "value") %in% names(cb))) {
+    return(empty)
+  }
+  cb <- cb[cb$type %in% c("up", "fx") & !is.na(cb$value), , drop = FALSE]
+  if (!nrow(cb)) return(empty)
+  cb <- stats::aggregate(list(cap = cb$value),
+                         list(tech = as.character(cb$tech),
+                              region = as.character(cb$region),
+                              year = as.integer(cb$year)), min)
+  st <- data.frame(tech = as.character(stock$tech),
+                   region = as.character(stock$region),
+                   year = as.integer(stock$year), stock = stock$value,
+                   stringsAsFactors = FALSE)
+  m <- merge(st, cb, by = key)
+  m <- m[m$stock > m$cap + 1e-9 * pmax(1, abs(m$cap)), , drop = FALSE]
+  if (!is.null(years)) m <- m[m$year %in% as.integer(years), , drop = FALSE]
+  if (!nrow(m)) return(empty)
+  data.frame(check = "stock-above-cap", commodity = NA_character_,
+             region = m$region, year = m$year, required = m$stock,
+             available = m$cap, shortfall = m$stock - m$cap,
+             forced_by = m$tech, stringsAsFactors = FALSE)
+}
+
 #' @noRd
 .feas_forced_supply_rows <- function(mi, years = NULL) {
   empty <- data.frame(check = character(), commodity = character(),
@@ -805,7 +867,24 @@ NULL
     # for cells `mvTechRetiredStock` lists, so a non-retirable cell keeps 0
     m$ret[is.na(m$ret) & !is.na(m$retirable)] <- Inf
     m$ret[is.na(m$ret)] <- 0
-    m$value <- pmax(m$value - m$ret, 0)
+    # the least that can stand, year by year, as `eqTechStockCap` carries the
+    # fleet: what stood before, thinned by the schedule, plus what the
+    # schedule adds, less what may retire in the period
+    keep <- m$value
+    for (ix in split(seq_len(nrow(m)), list(m$tech, m$region), drop = TRUE)) {
+      ix <- ix[order(m$year[ix])]
+      prev_s <- 0
+      prev_m <- 0
+      for (i in ix) {
+        s <- m$value[i]
+        new <- max(0, s - prev_s)
+        surv <- if (prev_s > 0) (s - new) / prev_s else 1
+        keep[i] <- max(0, surv * prev_m + new - m$ret[i])
+        prev_s <- s
+        prev_m <- keep[i]
+      }
+    }
+    m$value <- keep
     m[, setdiff(names(m), c("ret", "retirable")), drop = FALSE]
   }
   # forced: declared demand. Independent of retirement -- a demand is a
@@ -839,6 +918,16 @@ NULL
       cf
     }))
     emis <- rbind(emis, cf)
+  }
+  # the legacy fleet against the ceiling on total capacity: what must stand
+  # under each setting cannot exceed `cap.up` / `cap.fx`
+  for (sg in settings) {
+    sc <- .feas_stock_above_cap(mi, if (identical(sg, "on")) st_on else st,
+                                years)
+    if (nrow(sc)) {
+      sc$retirement <- sg
+      emis <- rbind(emis, sc)
+    }
   }
   # retirement-independent: a forced supply with no sink is contradicted
   # whether or not standing capacity may be shed
@@ -950,6 +1039,10 @@ NULL
 #'   \item{`demand-vs-supply`}{a declared `demand` exceeds the bounded supply
 #'     of its commodity in the same region and year, again with no import and
 #'     no inbound route.}
+#'   \item{`stock-above-cap`}{a technology's legacy stock exceeds the ceiling
+#'     on its total capacity (`cap.up` or `cap.fx`) in the same region and
+#'     year: the capacity equation would need a negative new build. `required`
+#'     is the stock that must stand, `available` the ceiling.}
 #'   \item{`forced-supply-no-sink`}{the mirror case: a commodity whose balance
 #'     is an equality (`limtype = "FX"`) is forced to arise -- `ava.fx`, or a
 #'     positive `ava.lo` -- in a region and year where nothing can consume it.
@@ -1020,10 +1113,15 @@ check_feasibility <- function(object, years = NULL, verbose = isVerbose()) {
     regions <- unique(unlist(lapply(objs, get_region), use.names = FALSE))
   }
   settings <- if (ret_any) c("off", "on") else "off"
+  # the years each milestone stands for, where the object has a horizon
+  plen <- tryCatch({
+    iv <- as.data.frame(object@config@horizon@intervals)
+    stats::setNames(as.numeric(iv$end - iv$start + 1L), as.character(iv$mid))
+  }, error = function(e) NULL)
   req <- do.call(rbind, lapply(settings, function(sg) {
     r <- rbind(
       tag(.feas_aux_from_stock(objs, ret_on = identical(sg, "on"),
-                               regions = regions),
+                               regions = regions, plen = plen),
           "aux-from-stock"),
       tag(.feas_demand(objs, regions = regions), "demand-vs-supply"))
     if (is.null(r) || !nrow(r)) return(NULL)

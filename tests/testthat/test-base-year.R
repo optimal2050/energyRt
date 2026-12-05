@@ -122,9 +122,10 @@ test_that("the split is three-way and keeps the original period", {
   expect_identical(as.data.frame(hh$main@intervals),
                    as.data.frame(h@intervals))
 
-  # the halves need distinct names -- a scenario folder is named after its
-  # horizon
-  expect_false(identical(hh$baseyear@name, hh$main@name))
+  # the halves keep the horizon's name; the folder name tells them apart
+  expect_identical(hh$baseyear@name, hh$main@name)
+  expect_false(identical(energyRt:::.horizon_dir_part(hh$baseyear),
+                         energyRt:::.horizon_dir_part(hh$main)))
 
   expect_null(energyRt:::.baseyear_split(newHorizon(intervals = .baseyear_iv())))
 })
@@ -870,4 +871,21 @@ test_that("the folder name marks the segment a scenario solves", {
   # no base year marked: the horizon name alone, whatever is asked
   h0 <- suppressWarnings(newHorizon(intervals = .baseyear_iv(), name = "h0"))
   expect_identical(part(h0, "projection"), "h0")
+})
+
+test_that("an infeasible verdict names a pinned base year", {
+  hint <- energyRt:::.baseyear_infeasible_hint
+  s <- new("scenario")
+  expect_identical(hint(s, "the solver reported Infeasible"), "")
+  s@misc$base_year <- list(capacity = "fixed", pin = list(years = 2025L),
+                           relax = character())
+  h <- hint(s, "the solver reported Infeasible")
+  expect_match(h, "capacity of 2025 is fixed at the declared stock")
+  expect_match(h, "base_year_relax")
+  # another verdict, a free base year, or no pinned year: nothing to add
+  expect_identical(hint(s, "the model is UNBOUNDED"), "")
+  s@misc$base_year$capacity <- "free"
+  expect_identical(hint(s, "the model is INFEASIBLE"), "")
+  s@misc$base_year <- list(capacity = "fixed", pin = NULL)
+  expect_identical(hint(s, "the model is INFEASIBLE"), "")
 })

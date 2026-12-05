@@ -1403,9 +1403,16 @@ addSummand <- function(
         interpolation = stm@interpolation
       )
       # as for the rhs above: a coefficient table of zeros must not collapse
-      prec@parameters[[xx@name]] <-
-        .dat2par(xx, .interp_numpar(stm@lhs[[i]]@mult, "value", xx, approxim2,
-                                    all.val = TRUE))
+      mult_tab <- .interp_numpar(stm@lhs[[i]]@mult, "value", xx, approxim2,
+                                 all.val = TRUE)
+      # interpolation fills every year of the period; the model's `year` set
+      # holds the milestones only, and a row for another year is outside the
+      # parameter's domain
+      if ("year" %in% names(mult_tab) && length(approxim$mileStoneYears)) {
+        mult_tab <- mult_tab[mult_tab$year %in% approxim$mileStoneYears, ,
+                             drop = FALSE]
+      }
+      prec@parameters[[xx@name]] <- .dat2par(xx, mult_tab)
       if (any(lhs.set2$lead.year) || any(lhs.set2$lag.year)) {
         yy <- .add_dropped_zeros(prec, xx@name)
         nn <- approxim$mileStoneForGrowth[as.character(yy$year)]
@@ -1418,7 +1425,10 @@ addSummand <- function(
       # front of the variable would have its OWN index list rewritten to the
       # variable's full alias list -- a one-dimensional parameter referenced
       # with six indices. Held aside and prepended after the substitution.
-      coef.val <- stm@lhs[[i]]@defVal
+      # the parameter carries the coefficient, `defVal` included (it fills the
+      # tuples a table omits, and is the whole table of a scalar `mult` on a
+      # lag or lead term): no literal beside it, or it is applied twice
+      coef.val <- NULL
       coef.par <- xx@name
       coef.set <- need.set
     } else if (length(stm@lhs[[i]]@defVal) == 1 &&
@@ -1450,7 +1460,7 @@ addSummand <- function(
         vrb.lhs <- gsub(paste0(" ", lhs.set2$set[j], " "), lhs.set2$alias[j], vrb.lhs)
       }
     }
-    if (!is.null(coef.val)) {
+    if (!is.null(coef.val) || nzchar(coef.par)) {
       # The coefficient parameter carries its OWN, much shorter index list, and
       # it is assembled HERE, after the substitution above -- which rewrites
       # every parenthesised group it finds and would otherwise hand this
@@ -1473,7 +1483,7 @@ addSummand <- function(
         }
       }
       vrb.lhs <- paste0(
-        coef.val, " * ",
+        if (!is.null(coef.val)) paste0(coef.val, " * ") else "",
         if (nzchar(coef.par)) {
           paste0(coef.par,
                  if (length(coef.set))
@@ -1505,7 +1515,7 @@ addSummand <- function(
       if (any(!is.na(lhs.set3$new.map))) {
         cnd <- c(cnd, new.map.name.full[lhs.set3$new.map[!is.na(lhs.set3$new.map)]])
       }
-      if (any(lhs.set3$lag.year == "year")) {
+      if (any(lhs.set3$lag.year)) {
         cnd <- c(cnd, "mMilestoneNext(yearp, year)")
       } else if (any(lhs.set3$lead.year)) {
         cnd <- c(cnd, "mMilestoneNext(year, yearp)")
