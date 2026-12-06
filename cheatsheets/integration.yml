@@ -1,0 +1,101 @@
+# Sheet: integration -- energyRt and the software around it, as one fixed
+# figure (figures/integration.svg), and every function that reads from or
+# writes to another program or a file.
+# Nothing is evaluated: names and arguments are checked only.
+# Presets, paths and run folders are on the solvers sheet: pointers only.
+title: Integration
+subtitle: 'energyRt and the software around it: where data comes from, where the problem is solved, where results go, and the functions on each boundary'
+accent: '#21618C'
+pages: 1
+base: 7.6
+names_only: true
+
+bands:
+  - widths: [2.35fr, 1fr]
+    panels:
+      - title: energyRt and other software
+        items:
+          - image: figures/integration.svg
+            alt: 'energyRt in an R session: data sources on the left, results on the right, solver software below'
+            caption: 'The dashed frame is the R session: the model is declared, interpolated into a scenario and read back there. The problem is written as code and data for one of six routes and solved outside R. One formulation is maintained in each solver language.'
+      - title: Software and its checks
+        items:
+          - table:
+              - ['**software**', '**role**', '**check**']
+              - ['GLPK', 'solver, MathProg model', '`en_check_glpk()`']
+              - ['GAMS', 'modeling system with its solvers; licence', '`en_check_gams()`']
+              - ['Julia, JuMP', 'modeling language and solver packages', '`en_check_julia()`, `en_check_julia_pkgs()`']
+              - ['Python, Pyomo', 'modeling language and solver packages', '`en_check_python()`, `en_check_pyomo()`']
+              - ['multimod', 'R package: the problem as a matrix, solved by HiGHS or cuOpt', '`en_check_packages()`']
+              - ['NEOS', 'remote solver service', '`neos_ping()`']
+            columns: '(auto, 1fr, 1.25fr)'
+          - fn: en_check_dependencies
+            args: [solver_pkgs, solve]
+            note: 'A status table for every route: found, version, path, next step.'
+          - fn: en_check_solve
+            args: [backends, timeout]
+            note: 'Solves a tiny model on each configured route.'
+          - text: 'Only one solver route has to be installed; Excel, reports and maps use optional packages. Presets, paths, run folders and logs: the *Backends & solvers* sheet.'
+
+panels:
+  - title: Data in
+    items:
+      - table:
+          - ['`read_technology_xlsx()`', 'an Excel workbook into `technology` objects (*openxlsx*)']
+          - ['`read_process_spec()`', 'a process spec, YAML or JSON, read and validated']
+          - ['`process_from_spec()`', 'a spec into a `technology`, `storage` or `trade` object']
+          - ['`process_designer()`', 'a browser form that edits a spec (*shiny*)']
+          - ['`load_dataset()`', 'a stored table, or the call that makes it, from the project']
+          - ['`load_model()`, `load_repository()`', 'a model or its bricks from the project stores']
+        columns: '(1.3fr, 1fr)'
+      - text: '**Calendars and regions.** `newCalendar()` builds on *timescales*; `newModel(geoscale = )` attaches a *geoscales* scale. `recast_model_calendar()`, `aggregate_model_regions()` and `subset_model_regions()` move a model to another resolution.'
+
+  - title: Project storage
+    items:
+      - table:
+          - ['`create_project()`, `open_project()`', 'the project folder: models, repositories, scenarios, datasets, reports']
+          - ['`save_model()`, `save_repository()`', 'the model and repository stores']
+          - ['`save_scenario()`, `load_scenario()`', 'a scenario folder: one table per parameter and variable']
+          - ['`save_dataset()`', 'a table as RDS, with its content hash']
+          - ['`to_disk()`, `to_memory()`', 'a scenario''s tables between memory and disk']
+          - ['`set_storage_format()`', '`"feather"` (Arrow IPC), `"parquet"`, `"csv"`']
+          - ['`set_storage_compression()`', '`"zstd"`, `"lz4"`, `"uncompressed"`']
+          - ['`prepare_for_sharing()`', 'a copy without machine and user information']
+        columns: '(1.3fr, 1fr)'
+      - text: 'Stored tables are plain Arrow, Parquet or CSV files: any program that reads those formats reads a scenario.'
+
+  - title: To the solver and back
+    items:
+      - table:
+          - ['`write_model()`', 'code and data in a run folder: MathProg, GAMS, Julia, Python or an MPS matrix']
+          - ['`solve_scenario()`', 'start the solver on a written run']
+          - ['`mm_run()`', 'solve a written matrix in a process of its own']
+          - ['`read_solution()`', 'a run''s solution into the scenario']
+          - ['`import_solution()`', 'read a run, restore its solver identity, save']
+          - ['`set_exchange_format()`', 'JuMP and Pyomo tables: `"feather"`, `"parquet"`, `"csv"`; GAMS: CSV or GDX']
+        columns: '(1fr, 1fr)'
+      - code: |
+          scen <- interpolate_model(mod,
+            name = "BASE")
+          scen <- write_model(scen,
+            solver = solver_options$julia_highs)
+          scen <- solve_scenario(scen)
+          scen <- read_solution(scen)
+        eval: false
+        note: 'A written run can be copied to another machine, solved there, and read with `read_solution(solver.dir = )`. `solve_model()` is the three stages in one call.'
+      - text: '**Matrix route.** `multimod_from_energyRt()` builds a *multimod* model from an interpolated scenario and `multimod_import_data()` fills it; the `mm_*` presets do both, write the MPS file and decode the solution.'
+
+  - title: Results out
+    items:
+      - table:
+          - ['`getData()`', 'parameters and variables as data frames']
+          - ['`get_variable()`', 'one solved variable']
+          - ['`autoplot()`, `gg_map()`', '*ggplot2* objects: charts and maps']
+          - ['`report()`', 'a report through R Markdown: `format = "html"`, `"pdf"`, `"docx"`, `"tex"`']
+          - ['`report_html()`, `report_pdf()`, `report_docx()`, `report_tex()`', 'one format each; PDF and TeX need a LaTeX installation (*tinytex*)']
+          - ['`write_technology_xlsx()`', '`technology` objects into an Excel workbook']
+          - ['`process_to_spec()`', 'a process as a YAML spec file']
+          - ['`process_spec_code()`', 'the constructor call of a spec, as text']
+        columns: '(1.3fr, 1fr)'
+
+see_also: [solvers, workflow, results, reports, multimod]

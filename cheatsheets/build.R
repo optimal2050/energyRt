@@ -468,6 +468,25 @@ item_figure <- function(it, where) {
   res
 }
 
+# A figure kept as a file: `image:` is a path under cheatsheets/ (SVG or PNG).
+item_image <- function(it, where) {
+  src <- file.path(cs_dir, it$image)
+  if (!file.exists(src)) stop(where, ": no file `", it$image, "`", call. = FALSE)
+  ext <- tolower(tools::file_ext(src))
+  mime <- switch(ext, svg = "image/svg+xml", png = "image/png",
+                 stop(where, ": `image` must be an .svg or .png file", call. = FALSE))
+  file.copy(src, file.path(build_dir, "fig", basename(src)), overwrite = TRUE)
+  width <- if (is.null(it$width)) "100%" else it$width
+  height <- if (is.null(it$height)) "auto" else it$height
+  cap <- if (is.null(it$caption)) "none" else md_typ(it$caption)
+  list(typ = sprintf("#fig(%s, width: %s, height: %s, call: none, caption: %s)",
+                     typ_str(paste0("fig/", basename(src))), width, height, cap),
+       html = paste0("<figure><img alt=\"", html_esc(if (is.null(it$alt)) it$image else it$alt),
+                     "\" src=\"data:", mime, ";base64,", base64enc::base64encode(src), "\">",
+                     if (!is.null(it$caption)) paste0("<figcaption>", md_html(it$caption), "</figcaption>") else "",
+                     "</figure>"))
+}
+
 # `covers: [class@slot, ...]`: slots a table or text on the sheet explains,
 # checked to exist and counted for `full_class`; draws nothing.
 item_covers <- function(it, where) {
@@ -869,13 +888,14 @@ item_equation <- function(it, where) {
 }
 
 resolve_item <- function(it, where) {
-  kinds <- c("text", "bullets", "fn", "code", "figure", "gallery", "table", "slot", "vars", "params", "has_slot", "covers",
-             "equations", "equation")
+  kinds <- c("text", "bullets", "fn", "code", "figure", "image", "gallery", "table", "slot", "vars", "params", "has_slot",
+             "covers", "equations", "equation")
   kind <- intersect(kinds, names(it))
   if (length(kind) != 1) stop(where, ": an item needs exactly one of ", paste(kinds, collapse = "/"))
   switch(kind, text = item_text(it, where), bullets = item_bullets(it, where),
          fn = item_fn(it, where), code = item_code(it, where),
-         figure = item_figure(it, where), gallery = item_gallery(it, where),
+         figure = item_figure(it, where), image = item_image(it, where),
+         gallery = item_gallery(it, where),
          table = item_table(it, where), has_slot = item_has_slot(it, where),
          covers = item_covers(it, where),
          slot = item_slot(it, where), vars = item_vars(it, where),
