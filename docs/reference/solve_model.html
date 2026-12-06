@@ -19,7 +19,7 @@ and the mm matrix route) work unchanged."><meta property="og:image" content="htt
 
     <a class="navbar-brand me-2" href="../index.html">energyRt</a>
 
-    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Unreleased version">0.91.5.9018</small>
+    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Unreleased version">0.91.5.9019</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -63,6 +63,7 @@ and the mm matrix route) work unchanged."><meta property="og:image" content="htt
     <li><h6 class="dropdown-header" data-toc-skip>Under the hood</h6></li>
     <li><a class="dropdown-item" href="../articles/cheatsheet-variables.html">Variables</a></li>
     <li><a class="dropdown-item" href="../articles/cheatsheet-parameters.html">Parameters</a></li>
+    <li><a class="dropdown-item" href="../articles/cheatsheet-equations.html">Equations</a></li>
     <li><hr class="dropdown-divider"></li>
     <li><h6 class="dropdown-header" data-toc-skip>The stack</h6></li>
     <li><a class="external-link dropdown-item" href="https://optimal2050.github.io/nestedscales/r/articles/cheatsheet-nestedscales.html">nestedscales</a></li>
@@ -157,7 +158,8 @@ and the <code>mm</code> matrix route) work unchanged.</p>
 <span>  <span class="va">...</span>,</span>
 <span>  tmp.dir <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  tmp.del <span class="op">=</span> <span class="cn">NULL</span>,</span>
-<span>  exclude <span class="op">=</span> <span class="cn">NULL</span></span>
+<span>  exclude <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  duals <span class="op">=</span> <span class="cn">NULL</span></span>
 <span><span class="op">)</span></span>
 <span></span>
 <span><span class="co"># S4 method for class 'model,character'</span></span>
@@ -297,14 +299,30 @@ editing it.</p></dd>
 <dt id="arg-exclude">exclude<a class="anchor" aria-label="anchor" href="#arg-exclude"></a></dt>
 <dd><p>limits to leave out of the written model: <code>"cumulative"</code>
 (supply reserves and the cumulative import and export limits),
-equation names among <code>eqSupReserveUp</code>, <code>eqSupReserveLo</code>,
+constraint names among <code>eqSupReserveUp</code>, <code>eqSupReserveLo</code>,
 <code>eqSupReserveFx</code>, <code>eqImportRowResUp</code>, <code>eqExportRowResUp</code>, or the names
-of the scenario's own constraints (see <code><a href="newConstraint.html">newConstraint()</a></code>). Excluding one
+of the scenario's custom constraints (see <code><a href="newConstraint.html">newConstraint()</a></code>). Excluding one
 side of a reserve also excludes a fixed reserve. The scenario and its
 limits are not changed: the rows are not written, the run records what
 was excluded, and <code><a href="verify_solution.html">verify_solution()</a></code> reports each excluded limit the
 solution exceeds (check <code>excluded_limits</code>). A solver preset may carry
 <code>exclude</code> too.</p></dd>
+
+
+<dt id="arg-duals">duals<a class="anchor" aria-label="anchor" href="#arg-duals"></a></dt>
+<dd><p>the duals to keep from the solve: <code>FALSE</code> or <code>NULL</code> (default)
+none, <code>TRUE</code> the dual of every constraint and the reduced cost of
+every variable the solver returns, or a character vector of constraint
+names (<code>"eqBal"</code>, the name of a custom constraint), with which the
+reduced costs are kept too. They are stored in <code>modOut@duals</code> and read
+with <code><a href="getData.html">getData()</a></code>: a constraint by its name, a variable with
+<code>duals = TRUE</code>. On the matrix route (<code>mm_*</code> presets) a constraint
+named here is not substituted. A row the matrix writer turns into a
+bound on a variable gets its dual from that variable's reduced cost
+(marked <code>decoded</code>); a row it removes returns none. The solve reports
+which constraints came back without one, and a preset with
+<code>presolve = FALSE</code> writes every row. The GLPK, JuMP and Pyomo routes return the duals of every row; a GAMS run returns them with GDX output (<code>gams_gdx_*</code> presets). A solver preset
+may carry <code>duals</code> too.</p></dd>
 
 
 <dt id="arg-a-b">a, b<a class="anchor" aria-label="anchor" href="#arg-a-b"></a></dt>
@@ -319,6 +337,7 @@ solution exceeds (check <code>excluded_limits</code>). A solver preset may carry
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>
     <div class="dont-index"><p><code><a href="interpolate_model.html">interpolate_model()</a></code>, <code><a href="read.html">read_solution()</a></code></p>
 <p>Other solving:
+<code><a href="dual_price.html">dual_price()</a></code>,
 <code><a href="mm_run.html">mm_run()</a></code>,
 <code><a href="read.html">read_solution()</a></code>,
 <code><a href="solve_by_region.html">solve_by_region()</a></code>,

@@ -6,7 +6,7 @@ derived values work
 
 [PDF, A4, 2
 pages](https://energyRt.org/cheatsheets/energyRt-cheatsheet-parameters.pdf)
-· energyRt 0.91.5.9018 (dev) · 2026-12-04
+· energyRt 0.91.5.9019 (dev) · 2026-12-05
 
 From a slot to a parameter
 
@@ -626,14 +626,7 @@ Pitfalls
   interpolation.
 - A given `invcost$eac` is used as is: `wacc` is ignored.
 
-[nestedscales](https://optimal2050.github.io/nestedscales/r/articles/cheatsheet-nestedscales.html)
-→
-[timescales](https://optimal2050.github.io/timescales/r/articles/cheatsheet-timescales.html)
-·
-[geoscales](https://optimal2050.github.io/geoscales/r/articles/cheatsheet-geoscales.html)
-→ **energyRt** →
-[multimod](https://optimal2050.github.io/multimod/r/articles/cheatsheet-multimod.html)
-→ solvers See also:
+See also:
 [Variables](https://energyRt.org/articles/cheatsheet-variables.html) ·
 [Equations](https://energyRt.org/articles/cheatsheet-equations.html) ·
 [Model bricks](https://energyRt.org/articles/cheatsheet-bricks.html) ·

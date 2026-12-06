@@ -40,7 +40,8 @@ solve_scenario(
   ...,
   tmp.dir = NULL,
   tmp.del = NULL,
-  exclude = NULL
+  exclude = NULL,
+  duals = NULL
 )
 
 # S4 method for class 'model,character'
@@ -196,10 +197,10 @@ solve(a, b, ...)
 - exclude:
 
   limits to leave out of the written model: `"cumulative"` (supply
-  reserves and the cumulative import and export limits), equation names
-  among `eqSupReserveUp`, `eqSupReserveLo`, `eqSupReserveFx`,
+  reserves and the cumulative import and export limits), constraint
+  names among `eqSupReserveUp`, `eqSupReserveLo`, `eqSupReserveFx`,
   `eqImportRowResUp`, `eqExportRowResUp`, or the names of the scenario's
-  own constraints (see
+  custom constraints (see
   [`newConstraint()`](https://energyRt.org/reference/newConstraint.md)).
   Excluding one side of a reserve also excludes a fixed reserve. The
   scenario and its limits are not changed: the rows are not written, the
@@ -207,6 +208,24 @@ solve(a, b, ...)
   [`verify_solution()`](https://energyRt.org/reference/verify_solution.md)
   reports each excluded limit the solution exceeds (check
   `excluded_limits`). A solver preset may carry `exclude` too.
+
+- duals:
+
+  the duals to keep from the solve: `FALSE` or `NULL` (default) none,
+  `TRUE` the dual of every constraint and the reduced cost of every
+  variable the solver returns, or a character vector of constraint names
+  (`"eqBal"`, the name of a custom constraint), with which the reduced
+  costs are kept too. They are stored in `modOut@duals` and read with
+  [`getData()`](https://energyRt.org/reference/getData.md): a constraint
+  by its name, a variable with `duals = TRUE`. On the matrix route
+  (`mm_*` presets) a constraint named here is not substituted. A row the
+  matrix writer turns into a bound on a variable gets its dual from that
+  variable's reduced cost (marked `decoded`); a row it removes returns
+  none. The solve reports which constraints came back without one, and a
+  preset with `presolve = FALSE` writes every row. The GLPK, JuMP and
+  Pyomo routes return the duals of every row; a GAMS run returns them
+  with GDX output (`gams_gdx_*` presets). A solver preset may carry
+  `duals` too.
 
 - a, b:
 
@@ -222,7 +241,9 @@ a scenario object with the solution.
 [`interpolate_model()`](https://energyRt.org/reference/interpolate_model.md),
 [`read_solution()`](https://energyRt.org/reference/read.md)
 
-Other solving: [`mm_run()`](https://energyRt.org/reference/mm_run.md),
+Other solving:
+[`dual_price()`](https://energyRt.org/reference/dual_price.md),
+[`mm_run()`](https://energyRt.org/reference/mm_run.md),
 [`read_solution()`](https://energyRt.org/reference/read.md),
 [`solve_by_region()`](https://energyRt.org/reference/solve_by_region.md),
 [`solve_by_sample()`](https://energyRt.org/reference/solve_by_sample.md),

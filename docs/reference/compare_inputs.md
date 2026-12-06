@@ -4,9 +4,9 @@ Mechanically diffs the interpolated model input (`modInp`) of two
 scenarios: parameter presence, per-parameter metadata (`dimSets` –
 distinguishing order-only changes – `type`, `defVal`, `interpolation`,
 `desc`), parameter data (key-based, row-order insensitive, with numeric
-tolerance), model sets, the compiled user constraints / user cost terms,
-and `@misc`. The classic use is explaining WHY two solved scenarios
-differ, or guarding a refactor of the interpolation pipeline.
+tolerance), model sets, the compiled custom constraints / custom cost
+terms, and `@misc`. The classic use is explaining WHY two solved
+scenarios differ, or guarding a refactor of the interpolation pipeline.
 
 ## Usage
 
@@ -96,7 +96,7 @@ mod2 <- add(mod, sup_gas, overwrite = TRUE)
 a <- interpolate_model(mod,  name = "REF")
 #> 
 #> ── interpolate_model: REF ──────────────────────────────────────────────────────
-#> storage: in-memory [auto: estimated 0.2 GB, 33.0 GB allowed]
+#> storage: in-memory [auto: estimated 0.2 GB, 37.2 GB allowed]
 #> sparse: TRUE
 #> prune: TRUE
 #> fold: none
@@ -111,50 +111,50 @@ a <- interpolate_model(mod,  name = "REF")
 #>     TBD_COA_Z4_Z5@invcost: Z4, Z5
 #>     TBD_GAS_Z2_Z3@invcost: Z2, Z3
 #>   The cost is charged ONCE at that cell rather than at each child region, and is discounted at the children's rate. That is usually what a national cost datum means -- said here because it is a different number from naming the children individually.
-#> ✔ checking declarations (0.2s)
+#> ✔ checking declarations (0.1s)
 #> ℹ expanding vintage/cluster variants
 #> Expanded 8 process objects into 33 variants (vintage/cluster).
-#> ✔ expanding vintage/cluster variants (0.2s)
+#> ✔ expanding vintage/cluster variants (0.1s)
 #> ℹ deriving storage part stock from fixed ratios
 #>     4 part stock value(s) derived from fixed ratios in 1 storage object(s): STG_ELC_VIN2025
 #> ✔ deriving storage part stock from fixed ratios (0.0s)
 #> ℹ materializing commodity clusters
 #> ✔ materializing commodity clusters (0.0s)
 #> ℹ materializing weather clusters
-#> ✔ materializing weather clusters (0.1s)
+#> ✔ materializing weather clusters (0.0s)
 #> ℹ materializing weather transforms
-#> ✔ materializing weather transforms (0.5s)
+#> ✔ materializing weather transforms (0.3s)
 #>   Processes with no input commodity (output is bounded, not fuelled): EGEO, ESOL_VIN2015_CLFL, ESOL_VIN2015_CLTH, ..., EWIN_VIN2045_CLMD (16 total)
 #> ℹ building maps: membership + closure
-#> ✔ building maps: membership + closure (0.5s)
+#> ✔ building maps: membership + closure (0.2s)
 #> ℹ settings parameters (discount, period length, timeslice share)
-#> ✔ settings parameters (discount, period length, timeslice share) (0.2s)
+#> ✔ settings parameters (discount, period length, timeslice share) (0.1s)
 #> ℹ building maps: calendar + lifespan
-#> ✔ building maps: calendar + lifespan (0.4s)
+#> ✔ building maps: calendar + lifespan (0.2s)
 #> ℹ ob2mi: interpolating 84 model objects
-#> ✔ ob2mi: interpolating 84 model objects (1.3s)
+#> ✔ ob2mi: interpolating 84 model objects (0.7s)
 #> ℹ interpolating parameters over milestone years
-#> ✔ interpolating parameters over milestone years (4.7s)
+#> ✔ interpolating parameters over milestone years (2.4s)
 #> ℹ calendar-filter: restricting parameters to declared timeslices
-#> ✔ calendar-filter: restricting parameters to declared timeslices (0.1s)
+#> ✔ calendar-filter: restricting parameters to declared timeslices (0.0s)
 #> ℹ computing equivalent annual costs (EAC)
-#> ✔ computing equivalent annual costs (EAC) (0.2s)
+#> ✔ computing equivalent annual costs (EAC) (0.1s)
 #> ℹ building maps: value
-#> ✔ building maps: value (0.2s)
+#> ✔ building maps: value (0.1s)
 #> ℹ building maps: filter
-#> ✔ building maps: filter (1.2s)
+#> ✔ building maps: filter (0.6s)
 #> ℹ building maps: constraint
-#> ✔ building maps: constraint (0.5s)
+#> ✔ building maps: constraint (0.2s)
 #> ℹ base-year pin: 45 object(s) in 2025
-#> ✔ base-year pin: 45 object(s) in 2025 (0.1s)
+#> ✔ base-year pin: 45 object(s) in 2025 (0.0s)
 #> ℹ prune: dropping flagged default-valued rows
-#> ✔ prune: dropping flagged default-valued rows (0.3s)
+#> ✔ prune: dropping flagged default-valued rows (0.2s)
 #> ℹ building maps: cost aggregation
-#> ✔ building maps: cost aggregation (0.1s)
+#> ✔ building maps: cost aggregation (0.0s)
 #> ℹ validating parameters
-#> ✔ validating parameters (0.4s)
+#> ✔ validating parameters (0.2s)
 #> ℹ computing model-size summary
-#> ✔ computing model-size summary (0.2s)
+#> ✔ computing model-size summary (0.1s)
 #> ────────────────────────────────────────────────────────────────────────────────
 #> dimensions: 18 regions, 13 commodities, 65 processes, 4 years, 101 timeslices
 #> model_size: REF
@@ -179,11 +179,11 @@ a <- interpolate_model(mod,  name = "REF")
 #>     pTechFixom         708
 #> 
 #> Map rules: mWeatherTimeslice, mExpTimeslice, mImpTimeslice, mTechTimeslice, mSupTimeslice, mTradeTimeslice, mCommTimeslice, mvTechAct, mvTechOut, meqTechAfLo, meqTechAfUp, meqTechAfFx, meqTechActSng kept as rules, tables dropped
-#> Scenario 'REF' interpolated  (in memory, 13.3s)
+#> Scenario 'REF' interpolated  (in memory, 6.8s)
 b <- interpolate_model(mod2, name = "DEAR_GAS")
 #> 
 #> ── interpolate_model: DEAR_GAS ─────────────────────────────────────────────────
-#> storage: in-memory [auto: estimated 0.2 GB, 33.5 GB allowed]
+#> storage: in-memory [auto: estimated 0.2 GB, 37.1 GB allowed]
 #> sparse: TRUE
 #> prune: TRUE
 #> fold: none
@@ -198,50 +198,50 @@ b <- interpolate_model(mod2, name = "DEAR_GAS")
 #>     TBD_COA_Z4_Z5@invcost: Z4, Z5
 #>     TBD_GAS_Z2_Z3@invcost: Z2, Z3
 #>   The cost is charged ONCE at that cell rather than at each child region, and is discounted at the children's rate. That is usually what a national cost datum means -- said here because it is a different number from naming the children individually.
-#> ✔ checking declarations (0.2s)
+#> ✔ checking declarations (0.1s)
 #> ℹ expanding vintage/cluster variants
 #> Expanded 8 process objects into 33 variants (vintage/cluster).
-#> ✔ expanding vintage/cluster variants (0.2s)
+#> ✔ expanding vintage/cluster variants (0.1s)
 #> ℹ deriving storage part stock from fixed ratios
 #>     4 part stock value(s) derived from fixed ratios in 1 storage object(s): STG_ELC_VIN2025
 #> ✔ deriving storage part stock from fixed ratios (0.0s)
 #> ℹ materializing commodity clusters
 #> ✔ materializing commodity clusters (0.0s)
 #> ℹ materializing weather clusters
-#> ✔ materializing weather clusters (0.1s)
+#> ✔ materializing weather clusters (0.0s)
 #> ℹ materializing weather transforms
-#> ✔ materializing weather transforms (0.4s)
+#> ✔ materializing weather transforms (0.2s)
 #>   Processes with no input commodity (output is bounded, not fuelled): EGEO, ESOL_VIN2015_CLFL, ESOL_VIN2015_CLTH, ..., EWIN_VIN2045_CLMD (16 total)
 #> ℹ building maps: membership + closure
-#> ✔ building maps: membership + closure (0.6s)
+#> ✔ building maps: membership + closure (0.2s)
 #> ℹ settings parameters (discount, period length, timeslice share)
 #> ✔ settings parameters (discount, period length, timeslice share) (0.1s)
 #> ℹ building maps: calendar + lifespan
-#> ✔ building maps: calendar + lifespan (0.4s)
+#> ✔ building maps: calendar + lifespan (0.2s)
 #> ℹ ob2mi: interpolating 84 model objects
-#> ✔ ob2mi: interpolating 84 model objects (1.3s)
+#> ✔ ob2mi: interpolating 84 model objects (0.6s)
 #> ℹ interpolating parameters over milestone years
-#> ✔ interpolating parameters over milestone years (3.6s)
+#> ✔ interpolating parameters over milestone years (1.9s)
 #> ℹ calendar-filter: restricting parameters to declared timeslices
-#> ✔ calendar-filter: restricting parameters to declared timeslices (0.1s)
+#> ✔ calendar-filter: restricting parameters to declared timeslices (0.0s)
 #> ℹ computing equivalent annual costs (EAC)
 #> ✔ computing equivalent annual costs (EAC) (0.1s)
 #> ℹ building maps: value
-#> ✔ building maps: value (0.2s)
+#> ✔ building maps: value (0.1s)
 #> ℹ building maps: filter
-#> ✔ building maps: filter (1.3s)
+#> ✔ building maps: filter (0.6s)
 #> ℹ building maps: constraint
-#> ✔ building maps: constraint (0.5s)
+#> ✔ building maps: constraint (0.2s)
 #> ℹ base-year pin: 45 object(s) in 2025
-#> ✔ base-year pin: 45 object(s) in 2025 (0.1s)
+#> ✔ base-year pin: 45 object(s) in 2025 (0.0s)
 #> ℹ prune: dropping flagged default-valued rows
-#> ✔ prune: dropping flagged default-valued rows (0.3s)
+#> ✔ prune: dropping flagged default-valued rows (0.2s)
 #> ℹ building maps: cost aggregation
-#> ✔ building maps: cost aggregation (0.1s)
+#> ✔ building maps: cost aggregation (0.0s)
 #> ℹ validating parameters
-#> ✔ validating parameters (0.4s)
+#> ✔ validating parameters (0.2s)
 #> ℹ computing model-size summary
-#> ✔ computing model-size summary (0.2s)
+#> ✔ computing model-size summary (0.1s)
 #> ────────────────────────────────────────────────────────────────────────────────
 #> dimensions: 18 regions, 13 commodities, 65 processes, 4 years, 101 timeslices
 #> model_size: DEAR_GAS
@@ -266,7 +266,7 @@ b <- interpolate_model(mod2, name = "DEAR_GAS")
 #>     pTechFixom         708
 #> 
 #> Map rules: mWeatherTimeslice, mExpTimeslice, mImpTimeslice, mTechTimeslice, mSupTimeslice, mTradeTimeslice, mCommTimeslice, mvTechAct, mvTechOut, meqTechAfLo, meqTechAfUp, meqTechAfFx, meqTechActSng kept as rules, tables dropped
-#> Scenario 'DEAR_GAS' interpolated  (in memory, 12.1s)
+#> Scenario 'DEAR_GAS' interpolated  (in memory, 6.2s)
 
 cmp <- compare_inputs(a, b, names = c("base", "dear gas"))
 cmp
@@ -280,7 +280,7 @@ cmp
 #>   pSupCost value-diff 172 172     12         1.82     
 #> 
 #> Sets: identical.
-#> User constraints / costs: identical.
+#> Custom constraints / costs: identical.
 #> misc: identical.
 #> 
 #> --- Data diffs (waldo, first 1 of 1) ---
@@ -332,7 +332,7 @@ print(cmp, max_diffs = 3)
 #>   pSupCost value-diff 172 172     12         1.82     
 #> 
 #> Sets: identical.
-#> User constraints / costs: identical.
+#> Custom constraints / costs: identical.
 #> misc: identical.
 #> 
 #> --- Data diffs (waldo, first 1 of 1) ---

@@ -5,7 +5,7 @@ are free, and how the costs add up to the objective
 
 [PDF, A4, one
 page](https://energyRt.org/cheatsheets/energyRt-cheatsheet-variables.pdf)
-· energyRt 0.91.5.9018 (dev) · 2026-12-04
+· energyRt 0.91.5.9019 (dev) · 2026-12-05
 
 Variables are the solution
 
@@ -314,14 +314,7 @@ Dimensions
 | **c** commodity | **rr** src, dst | **yy** built, retired |
 | `levy`, `tier`  | spelled out     | process: dropped      |
 
-[nestedscales](https://optimal2050.github.io/nestedscales/r/articles/cheatsheet-nestedscales.html)
-→
-[timescales](https://optimal2050.github.io/timescales/r/articles/cheatsheet-timescales.html)
-·
-[geoscales](https://optimal2050.github.io/geoscales/r/articles/cheatsheet-geoscales.html)
-→ **energyRt** →
-[multimod](https://optimal2050.github.io/multimod/r/articles/cheatsheet-multimod.html)
-→ solvers See also:
+See also:
 [Parameters](https://energyRt.org/articles/cheatsheet-parameters.html) ·
 [Equations](https://energyRt.org/articles/cheatsheet-equations.html) ·
 [Results](https://energyRt.org/articles/cheatsheet-results.html) ·

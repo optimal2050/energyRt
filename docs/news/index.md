@@ -43,6 +43,12 @@ and debugging continue. Upgrading from 0.50 is not a drop-in: see
   [`verify_solution()`](https://energyRt.org/reference/verify_solution.md)
   reports each excluded limit the solution exceeds.
 
+- `solve_scenario(duals = )` keeps constraint duals and reduced costs in
+  `modOut@duals`;
+  [`getData()`](https://energyRt.org/reference/getData.md) and the new
+  [`dual_price()`](https://energyRt.org/reference/dual_price.md) read
+  them (GAMS: GDX output only).
+
 - [`check_matrix()`](https://energyRt.org/reference/check_matrix.md)
   reads a written matrix back and reports its size, the range of its
   coefficients and right-hand sides by equation and variable,
@@ -1302,12 +1308,9 @@ and debugging continue. Upgrading from 0.50 is not a drop-in: see
 
 ### Breaking changes
 
-- The `ncap.*` and `ret.*` bounds of technologies, storage and trades
-  are yearly rates: `ncap.up = 7` allows 7 units of new capacity a year,
-  so 42 in a six-year period. Technology and storage bounds were
-  multiplied by the period length once more (252 in that period), and a
-  trade bound was read as the total for the period. Horizons of one-year
-  periods are unaffected.
+- `ncap.*` and `ret.*` bounds of technologies, storage and trades are
+  yearly rates; they carried the period length a second time (trade
+  bounds were period totals).
 
 - `solve_base_year()` is removed:
   `interpolate_model(horizon_segment = "base_year")` then
@@ -1799,6 +1802,29 @@ and debugging continue. Upgrading from 0.50 is not a drop-in: see
 
 ### Bug fixes
 
+- A solve on a matrix preset that ends infeasible says so; it reported
+  the run as still running. With the base year’s capacity fixed, the
+  warning names that.
+
+- [`check_feasibility()`](https://energyRt.org/reference/check_feasibility.md)
+  reads a retirement bound as a yearly rate over the years it had to
+  act, and reports a legacy stock above its capacity ceiling
+  (`stock-above-cap`).
+
+- A `lag.year` term of a custom constraint reads the previous milestone
+  and applies its `mult` once; a coefficient table by year no longer
+  stops GLPK on a horizon with gaps, and one by timeslice works with
+  `for.each`.
+
+- A tax or subsidy on an aggregate commodity is charged.
+
+- The closing line of a scenario derived with `base =` and
+  `ondisk = TRUE` says on disk.
+
+- Interpolation no longer warns of many-to-many joins where a process
+  has several regions, routes or timeslices, and a stage an earlier call
+  left open no longer prints its tick in the next one.
+
 - Printing a scenario derived with `interpolate_model(base = )` before
   it is solved no longer stops with “missing value where TRUE/FALSE
   needed”.
@@ -1816,6 +1842,9 @@ and debugging continue. Upgrading from 0.50 is not a drop-in: see
   objective says that the problem is probably infeasible or unbounded
   and names
   [`check_feasibility()`](https://energyRt.org/reference/check_feasibility.md).
+
+- `solver_options$pyomo_highs` solves again and writes `solver.log`:
+  each Pyomo solver is asked for its log in its own way.
 
 - A JuMP model for CPLEX, Cbc or GLPK is no longer written with the
   `log_file` attribute, which belongs to HiGHS and stopped the other
@@ -2284,7 +2313,8 @@ and debugging continue. Upgrading from 0.50 is not a drop-in: see
   defined by a rule, and nothing of an object saved on disk – and
   reported “no contradiction” instead of checking, silently, on exactly
   the large models where it matters. Every query now goes through
-  `get_data_slot()` and `get_lazy_data()`.
+  `get_data_slot()` and
+  [`get_lazy_data()`](https://optimal2050.github.io/multimod/r/reference/get_lazy_data.html).
 
 - [`open_project()`](https://energyRt.org/reference/accessors.md)
   returns the option values it replaced, as documented. It collected
@@ -2528,8 +2558,8 @@ and debugging continue. Upgrading from 0.50 is not a drop-in: see
   longer repeats arrows.
 - [`newCosts()`](https://energyRt.org/reference/newCosts.md) is
   debugged, with an example in the Topia tutorial.
-- `tsl2hour()` identifies n-digit hours; it previously worked for two
-  only.
+- [`tsl2hour()`](https://optimal2050.github.io/timescales/r/reference/timeslice_conversions.html)
+  identifies n-digit hours; it previously worked for two only.
 
 ## energyRt 0.50.7-dev
 

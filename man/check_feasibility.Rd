@@ -37,6 +37,10 @@ contradiction.}
 \item{\code{demand-vs-supply}}{a declared \code{demand} exceeds the bounded supply
 of its commodity in the same region and year, again with no import and
 no inbound route.}
+\item{\code{stock-above-cap}}{a technology's legacy stock exceeds the ceiling
+on its total capacity (\code{cap.up} or \code{cap.fx}) in the same region and
+year: the capacity equation would need a negative new build. \code{required}
+is the stock that must stand, \code{available} the ceiling.}
 \item{\code{forced-supply-no-sink}}{the mirror case: a commodity whose balance
 is an equality (\code{limtype = "FX"}) is forced to arise -- \code{ava.fx}, or a
 positive \code{ava.lo} -- in a region and year where nothing can consume it.

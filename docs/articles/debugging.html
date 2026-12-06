@@ -26,7 +26,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">energyRt</a>
 
-    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Unreleased version">0.91.5.9018</small>
+    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Unreleased version">0.91.5.9019</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -72,6 +72,7 @@
     <li><h6 class="dropdown-header" data-toc-skip>Under the hood</h6></li>
     <li><a class="dropdown-item" href="../articles/cheatsheet-variables.html">Variables</a></li>
     <li><a class="dropdown-item" href="../articles/cheatsheet-parameters.html">Parameters</a></li>
+    <li><a class="dropdown-item" href="../articles/cheatsheet-equations.html">Equations</a></li>
     <li><hr class="dropdown-divider"></li>
     <li><h6 class="dropdown-header" data-toc-skip>The stack</h6></li>
     <li><a class="external-link dropdown-item" href="https://optimal2050.github.io/nestedscales/r/articles/cheatsheet-nestedscales.html">nestedscales</a></li>
@@ -492,7 +493,7 @@ status records it.</p>
 <span><span class="op">)</span></span>
 <span><span class="co">#&gt; Warning: Scenario 'REF': the model is INFEASIBLE (glpsol: PROBLEM HAS NO PRIMAL</span></span>
 <span><span class="co">#&gt; FEASIBLE SOLUTION). No solution was written to</span></span>
-<span><span class="co">#&gt; C:/Users/admin/AppData/Local/Temp/RtmpmyT7Bj/debugging/scenarios/REF-toy-annual/runs/glpk</span></span>
+<span><span class="co">#&gt; C:/Users/admin/AppData/Local/Temp/Rtmps1jcLM/debugging/scenarios/REF-toy-annual/runs/glpk</span></span>
 <span></span>
 <span><span class="va">REF</span><span class="op">@</span><span class="va">status</span><span class="op">$</span><span class="va">optimal</span></span>
 <span><span class="co">#&gt; [1] FALSE</span></span></code></pre></div>
@@ -581,18 +582,18 @@ querying the variables:</p>
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary</a></span><span class="op">(</span>object <span class="op">=</span> <span class="va">SLACK</span><span class="op">)</span></span>
 <span><span class="co">#&gt; Scenario: SLACK</span></span>
 <span><span class="co">#&gt; Model:    toy_slack</span></span>
-<span><span class="co">#&gt; project:  C:/Users/admin/AppData/Local/Temp/RtmpmyT7Bj/debugging</span></span>
+<span><span class="co">#&gt; project:  C:/Users/admin/AppData/Local/Temp/Rtmps1jcLM/debugging</span></span>
 <span><span class="co">#&gt; scenario: scenarios/SLACK-toy_slack-annual</span></span>
 <span><span class="co">#&gt; Status:   interpolated, in memory, not saved</span></span>
 <span><span class="co">#&gt; Inputs:   sparse, pruned, not folded</span></span>
 <span><span class="co">#&gt; Solution: optimal, objective 5002.5  (run glpk)</span></span>
 <span><span class="co">#&gt; Dummy:    import/export costs 5000</span></span>
-<span><span class="co">#&gt; Runs:     glpk  solved, read  (objective 5002.5, 0.9s)</span></span>
+<span><span class="co">#&gt; Runs:     glpk  solved, read  (objective 5002.5, 0.5s)</span></span>
 <span><span class="co">#&gt; Size:     5.5 Mb</span></span></code></pre></div>
 <p>The price should be well above every real cost in the model, so that
 the slack is used only where nothing else can close the balance. The
-slack does not cover user constraints (<code><a href="../reference/newConstraint.html">newConstraint()</a></code>) or
-a bound that contradicts another bound; a model that stays infeasible
+slack does not cover custom constraints (<code><a href="../reference/newConstraint.html">newConstraint()</a></code>)
+or a bound that contradicts another bound; a model that stays infeasible
 with the slack on every commodity is infeasible for one of those
 reasons.</p>
 </div>
@@ -673,7 +674,7 @@ and status for every combination and flags disagreement per solver.</p>
 <span></span>
 <span><span class="va">slack_compared</span><span class="op">$</span><span class="va">summary</span></span>
 <span><span class="co">#&gt;   setting solver   ok seconds objective error</span></span>
-<span><span class="co">#&gt; 1 default   glpk TRUE    0.78    5002.5  &lt;NA&gt;</span></span></code></pre></div>
+<span><span class="co">#&gt; 1 default   glpk TRUE    0.48    5002.5  &lt;NA&gt;</span></span></code></pre></div>
 <p>Further solvers are added to the <code>solvers</code> list, for
 example <code>solver_options$mm_highs</code> or
 <code>solver_options$julia_highs</code> where installed.</p>
@@ -689,8 +690,8 @@ example <code>solver_options$mm_highs</code> or
 <code><a href="../reference/process_operability.html">process_operability()</a></code> on the interpolated scenario.</li>
 <li>For an INFEASIBLE solve: the dummy import and export on all
 commodities. A non-zero slack names the commodity, region, year and
-timeslice; a model that stays infeasible points to a user constraint or
-to conflicting bounds.</li>
+timeslice; a model that stays infeasible points to a custom constraint
+or to conflicting bounds.</li>
 <li>
 <code><a href="https://optimal2050.github.io/multimod/r/reference/lp_bounds.html" class="external-link">multimod::lp_bounds()</a></code> on the matrix for the rows that
 cannot be met.</li>

@@ -378,7 +378,7 @@ every row.}
 each named variable with its reduced cost in a \code{dual} column beside
 \code{value}, including the rows where the level is zero. A constraint's
 duals are read by its name, \code{getData(scen, "eqBal")}: its index
-columns, \code{value} (the row's activity), \code{dual} and \code{decoded} (\code{TRUE}
+columns, \code{value} (the row's activity, in the form the route writes the row), \code{dual} and \code{decoded} (\code{TRUE}
 where the dual was filled in from a variable's reduced cost, the row
 having been written as a bound on that variable). The values are the
 solver's own and carry the period length and the discount factor of

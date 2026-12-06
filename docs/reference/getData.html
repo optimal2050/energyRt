@@ -55,7 +55,7 @@ commodity's emitted species does not select the commodity that emits it."><meta 
 
     <a class="navbar-brand me-2" href="../index.html">energyRt</a>
 
-    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Unreleased version">0.91.5.9018</small>
+    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Unreleased version">0.91.5.9019</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -99,6 +99,7 @@ commodity's emitted species does not select the commodity that emits it."><meta 
     <li><h6 class="dropdown-header" data-toc-skip>Under the hood</h6></li>
     <li><a class="dropdown-item" href="../articles/cheatsheet-variables.html">Variables</a></li>
     <li><a class="dropdown-item" href="../articles/cheatsheet-parameters.html">Parameters</a></li>
+    <li><a class="dropdown-item" href="../articles/cheatsheet-equations.html">Equations</a></li>
     <li><hr class="dropdown-divider"></li>
     <li><h6 class="dropdown-header" data-toc-skip>The stack</h6></li>
     <li><a class="external-link dropdown-item" href="https://optimal2050.github.io/nestedscales/r/articles/cheatsheet-nestedscales.html">nestedscales</a></li>
@@ -216,6 +217,7 @@ commodity's emitted species does not select the commodity that emits it.</p>
 <span>  variants <span class="op">=</span> <span class="cn">TRUE</span>,</span>
 <span>  run <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  base_year <span class="op">=</span> <span class="cn">FALSE</span>,</span>
+<span>  duals <span class="op">=</span> <span class="cn">FALSE</span>,</span>
 <span>  verbose <span class="op">=</span> <span class="cn">FALSE</span></span>
 <span><span class="op">)</span></span>
 <span></span>
@@ -252,6 +254,7 @@ commodity's emitted species does not select the commodity that emits it.</p>
 <span>  variants <span class="op">=</span> <span class="cn">TRUE</span>,</span>
 <span>  run <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  base_year <span class="op">=</span> <span class="cn">FALSE</span>,</span>
+<span>  duals <span class="op">=</span> <span class="cn">FALSE</span>,</span>
 <span>  verbose <span class="op">=</span> <span class="cn">FALSE</span></span>
 <span><span class="op">)</span></span>
 <span></span>
@@ -609,6 +612,18 @@ no base year, or whose recorded source
 cannot be read, warns and returns its own rows alone. Note that
 post-processing applies the FIRST object's horizon and calendar labels to
 every row.</p></dd>
+
+
+<dt id="arg-duals">duals<a class="anchor" aria-label="anchor" href="#arg-duals"></a></dt>
+<dd><p>logical, for a scenario solved with <code>duals = </code>: return
+each named variable with its reduced cost in a <code>dual</code> column beside
+<code>value</code>, including the rows where the level is zero. A constraint's
+duals are read by its name, <code>getData(scen, "eqBal")</code>: its index
+columns, <code>value</code> (the row's activity, in the form the route writes the row), <code>dual</code> and <code>decoded</code> (<code>TRUE</code>
+where the dual was filled in from a variable's reduced cost, the row
+having been written as a bound on that variable). The values are the
+solver's own and carry the period length and the discount factor of
+their year.</p></dd>
 
 
 <dt id="arg-verbose">verbose<a class="anchor" aria-label="anchor" href="#arg-verbose"></a></dt>

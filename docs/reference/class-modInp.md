@@ -31,7 +31,7 @@ to be created by users.
 
 - `user_costs`:
 
-  character. character vector of user cost terms compiled from `costs`
+  character. character vector of custom cost terms compiled from `costs`
   objects, in the same solver-agnostic representation; the write step
   sums them into the `eqTotalUserCosts` equation of the objective.
 

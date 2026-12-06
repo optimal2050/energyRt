@@ -134,7 +134,9 @@ rename the leaf timeslices and silently detach the model's data.
 [`sample_summary()`](https://energyRt.org/reference/sample_summary.md),
 [`solve_by_region()`](https://energyRt.org/reference/solve_by_region.md)
 
-Other solving: [`mm_run()`](https://energyRt.org/reference/mm_run.md),
+Other solving:
+[`dual_price()`](https://energyRt.org/reference/dual_price.md),
+[`mm_run()`](https://energyRt.org/reference/mm_run.md),
 [`read_solution()`](https://energyRt.org/reference/read.md),
 [`solve_by_region()`](https://energyRt.org/reference/solve_by_region.md),
 [`solve_guided()`](https://energyRt.org/reference/solve_guided.md),

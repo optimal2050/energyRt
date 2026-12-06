@@ -573,7 +573,7 @@ The path(s) to the generated output file(s) (invisibly). A single string
 when one format is requested; a character vector when multiple formats
 are requested.
 
-## Functions
+## Methods (by class)
 
 - `report(commodity)`: Element datasheets. Every element class –
   commodity, supply, demand, trade, import, export, weather, tax,

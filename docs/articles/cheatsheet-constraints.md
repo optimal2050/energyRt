@@ -5,7 +5,7 @@ and extra costs in the objective
 
 [PDF, A4, one
 page](https://energyRt.org/cheatsheets/energyRt-cheatsheet-constraints.pdf)
-· energyRt 0.91.5.9018 (dev) · 2026-12-04
+· energyRt 0.91.5.9019 (dev) · 2026-12-05
 
 Anatomy of a constraint
 
@@ -235,15 +235,12 @@ Pitfalls
   (and `geoframe =` for regions), so levels are not summed together.
 - Use the owning process's own bounds (`cap.up`, `af.up`) where they
   suffice; constraints are for rules across objects.
+- A term with `lag.year` or `lead.year` reads the previous or the next
+  milestone; its `mult` is raised to the years between them.
+- To see what a constraint costs, solve with `duals = "<name>"`; to see
+  how far the model would go without it, with `exclude = "<name>"`.
 
-[nestedscales](https://optimal2050.github.io/nestedscales/r/articles/cheatsheet-nestedscales.html)
-→
-[timescales](https://optimal2050.github.io/timescales/r/articles/cheatsheet-timescales.html)
-·
-[geoscales](https://optimal2050.github.io/geoscales/r/articles/cheatsheet-geoscales.html)
-→ **energyRt** →
-[multimod](https://optimal2050.github.io/multimod/r/articles/cheatsheet-multimod.html)
-→ solvers See also: [Model
+See also: [Model
 bricks](https://energyRt.org/articles/cheatsheet-bricks.html) ·
 [Variables](https://energyRt.org/articles/cheatsheet-variables.html) ·
 [Workflow &

@@ -14,6 +14,13 @@ solved scenario. It is not intended to be used as a standalone object.
   list. Named list of data frames with variables imported from solved
   scenario.
 
+- `duals`:
+
+  list. Duals of the solution, when the solve was asked for them:
+  `variables`, the reduced cost of each variable, and `constraints`, the
+  dual of each row of the model, one table per symbol with the non-zero
+  rows.
+
 - `stage`:
 
   character. Indication of the solution status of the model/scenario.

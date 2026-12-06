@@ -133,7 +133,9 @@ result's `additive` field records this.
 [`boundary_window()`](https://energyRt.org/reference/boundary_window.md),
 [`solve_guided()`](https://energyRt.org/reference/solve_guided.md)
 
-Other solving: [`mm_run()`](https://energyRt.org/reference/mm_run.md),
+Other solving:
+[`dual_price()`](https://energyRt.org/reference/dual_price.md),
+[`mm_run()`](https://energyRt.org/reference/mm_run.md),
 [`read_solution()`](https://energyRt.org/reference/read.md),
 [`solve_by_sample()`](https://energyRt.org/reference/solve_by_sample.md),
 [`solve_guided()`](https://energyRt.org/reference/solve_guided.md),

@@ -38,7 +38,9 @@ output appears only when the process ends, and nothing is retained.
 
 `solver_options` (the shipped solver option sets)
 
-Other solving: [`mm_run()`](https://energyRt.org/reference/mm_run.md),
+Other solving:
+[`dual_price()`](https://energyRt.org/reference/dual_price.md),
+[`mm_run()`](https://energyRt.org/reference/mm_run.md),
 [`read_solution()`](https://energyRt.org/reference/read.md),
 [`solve_by_region()`](https://energyRt.org/reference/solve_by_region.md),
 [`solve_by_sample()`](https://energyRt.org/reference/solve_by_sample.md),

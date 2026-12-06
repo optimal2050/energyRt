@@ -157,7 +157,7 @@ named here is not substituted. A row the matrix writer turns into a
 bound on a variable gets its dual from that variable's reduced cost
 (marked \code{decoded}); a row it removes returns none. The solve reports
 which constraints came back without one, and a preset with
-\code{presolve = FALSE} writes every row. Other routes do not return duals yet. A solver preset
+\code{presolve = FALSE} writes every row. The GLPK, JuMP and Pyomo routes return the duals of every row; a GAMS run returns them with GDX output (\verb{gams_gdx_*} presets). A solver preset
 may carry \code{duals} too.}
 
 \item{a, b}{the \code{solve()} S4 signature: \code{a} the model, \code{b} the scenario name.}
@@ -199,6 +199,7 @@ scen <- solve_scenario(scen, solver = solver_options$glpk)
 \code{\link[=interpolate_model]{interpolate_model()}}, \code{\link[=read_solution]{read_solution()}}
 
 Other solving:
+\code{\link[=dual_price]{dual_price()}},
 \code{\link[=mm_run]{mm_run()}},
 \code{\link[=read_solution]{read_solution()}},
 \code{\link[=solve_by_region]{solve_by_region()}},

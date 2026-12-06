@@ -29,7 +29,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">energyRt</a>
 
-    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Unreleased version">0.91.5.9018</small>
+    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Unreleased version">0.91.5.9019</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -199,7 +199,6 @@ body.cs-page { margin: 0; background: #F7F8FA; }
 .cs .cs-foot { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px 24px;
   margin-top: 14px; padding-top: 8px; border-top: 1px solid var(--accent);
   color: var(--muted); font-size: 12.5px; }
-.cs .cs-foot .here { color: var(--accent); }
 
 .cs a { color: var(--accent-text); }
 .cs code, .cs pre { font-family: "Cascadia Mono", Consolas, ui-monospace, monospace; }
@@ -270,7 +269,7 @@ body.cs-page { margin: 0; background: #F7F8FA; }
 <div class="cs" style="--accent:#943126">
 <div class="cs-sub">
 <p>A check for each stage: declared model, interpolated scenario, infeasible solve, solved result</p>
-<span><a class="cs-pdf" href="../cheatsheets/energyRt-cheatsheet-diagnostics.pdf">PDF, A4, one page</a> · <span class="cs-ver">energyRt 0.91.5.9018 (dev)</span> · 2026-12-04</span>
+<span><a class="cs-pdf" href="../cheatsheets/energyRt-cheatsheet-diagnostics.pdf">PDF, A4, one page</a> · <span class="cs-ver">energyRt 0.91.5.9019 (dev)</span> · 2026-12-05</span>
 </div>
 <div class="cs-main">
 <div class="band" style="--bw:1.6fr 1.15fr 1.25fr">
@@ -392,7 +391,7 @@ body.cs-page { margin: 0; background: #F7F8FA; }
 <span><span class="fu"><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary</a></span><span class="op">(</span><span class="va">scen</span><span class="op">)</span>   <span class="co"># includes the slack's cost</span></span></code></pre>
 <ul>
 <li>Price it well above every real cost, so it is used only where nothing else closes the balance.</li>
-<li>Infeasible with the slack as well: a user constraint or two contradicting bounds, which the slack does not relax.</li>
+<li>Infeasible with the slack as well: a custom constraint or two contradicting bounds, which the slack does not relax.</li>
 </ul>
 <pre><code class="r"><span><span class="va">mm</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/multimod_from_energyRt.html">multimod_from_energyRt</a></span><span class="op">(</span><span class="va">scen</span><span class="op">)</span></span>
 <span><span class="va">lp</span> <span class="op">&lt;-</span> <span class="fu">multimod</span><span class="fu">::</span><span class="fu"><a href="https://optimal2050.github.io/multimod/r/reference/model_to_lp.html" class="external-link">model_to_lp</a></span><span class="op">(</span>model <span class="op">=</span> <span class="va">mm</span><span class="op">)</span></span>
@@ -459,8 +458,7 @@ body.cs-page { margin: 0; background: #F7F8FA; }
 </tr>
 </table></section>
 </div>
-<footer class="cs-foot"><span class="cs-stack"><a href="https://optimal2050.github.io/nestedscales/r/articles/cheatsheet-nestedscales.html" class="external-link">nestedscales</a> → <a href="https://optimal2050.github.io/timescales/r/articles/cheatsheet-timescales.html" class="external-link">timescales</a> · <a href="https://optimal2050.github.io/geoscales/r/articles/cheatsheet-geoscales.html" class="external-link">geoscales</a> → <b class="here">energyRt</b> → <a href="https://optimal2050.github.io/multimod/r/articles/cheatsheet-multimod.html" class="external-link">multimod</a> → solvers</span>
-<span class="cs-see">See also: <a href="https://energyRt.org/articles/cheatsheet-workflow.html">Workflow &amp; scenarios</a> · <a href="https://energyRt.org/articles/cheatsheet-solvers.html">Backends &amp; solvers</a> · <a href="https://energyRt.org/articles/cheatsheet-variables.html">Variables</a></span>
+<footer class="cs-foot"><span class="cs-see">See also: <a href="https://energyRt.org/articles/cheatsheet-workflow.html">Workflow &amp; scenarios</a> · <a href="https://energyRt.org/articles/cheatsheet-solvers.html">Backends &amp; solvers</a> · <a href="https://energyRt.org/articles/cheatsheet-variables.html">Variables</a></span>
 </footer>
 </div>
 </div>

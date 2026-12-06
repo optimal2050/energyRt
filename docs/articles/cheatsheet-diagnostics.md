@@ -5,7 +5,7 @@ infeasible solve, solved result
 
 [PDF, A4, one
 page](https://energyRt.org/cheatsheets/energyRt-cheatsheet-diagnostics.pdf)
-· energyRt 0.91.5.9018 (dev) · 2026-12-04
+· energyRt 0.91.5.9019 (dev) · 2026-12-05
 
 Checks by stage
 
@@ -134,7 +134,7 @@ summary(scen)   # includes the slack's cost
 
 - Price it well above every real cost, so it is used only where nothing
   else closes the balance.
-- Infeasible with the slack as well: a user constraint or two
+- Infeasible with the slack as well: a custom constraint or two
   contradicting bounds, which the slack does not relax.
 
 ``` r
@@ -221,14 +221,7 @@ Common causes
 | a bound at zero | `cap.up = 0`, `af.up = 0`, or a `<=` constraint whose `rhs` defaulted to 0 |
 | the base year | stock that cannot meet base-year demand when investment is frozen |
 
-[nestedscales](https://optimal2050.github.io/nestedscales/r/articles/cheatsheet-nestedscales.html)
-→
-[timescales](https://optimal2050.github.io/timescales/r/articles/cheatsheet-timescales.html)
-·
-[geoscales](https://optimal2050.github.io/geoscales/r/articles/cheatsheet-geoscales.html)
-→ **energyRt** →
-[multimod](https://optimal2050.github.io/multimod/r/articles/cheatsheet-multimod.html)
-→ solvers See also: [Workflow &
+See also: [Workflow &
 scenarios](https://energyRt.org/articles/cheatsheet-workflow.html) ·
 [Backends &
 solvers](https://energyRt.org/articles/cheatsheet-solvers.html) ·

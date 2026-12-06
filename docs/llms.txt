@@ -719,6 +719,9 @@ Getting tidy data out of a solved scenario.
 - [`getData()`](https://energyRt.org/reference/getData.md) : Extract
   data from energyRt objects
 
+- [`dual_price()`](https://energyRt.org/reference/dual_price.md) :
+  Prices of commodities from the duals of the balance
+
 - [`get_variable()`](https://energyRt.org/reference/get_variable.md) :
   Get one solved variable from a scenario
 
@@ -865,7 +868,7 @@ Plots and diagrams.
 - [`autoplot(`*`<tax>`*`)`](https://energyRt.org/reference/autoplot.lever.md)
   [`autoplot(`*`<subsidy>`*`)`](https://energyRt.org/reference/autoplot.lever.md)
   [`autoplot(`*`<constraint>`*`)`](https://energyRt.org/reference/autoplot.lever.md)
-  : Plot a tax, subsidy or user constraint over years
+  : Plot a tax, subsidy or custom constraint over years
 - [`autoplot(`*`<supply>`*`)`](https://energyRt.org/reference/autoplot.process.md)
   [`autoplot(`*`<import>`*`)`](https://energyRt.org/reference/autoplot.process.md)
   [`autoplot(`*`<export>`*`)`](https://energyRt.org/reference/autoplot.process.md)

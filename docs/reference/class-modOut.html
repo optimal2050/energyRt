@@ -11,7 +11,7 @@ as a standalone object."><meta property="og:image" content="https://energyRt.org
 
     <a class="navbar-brand me-2" href="../index.html">energyRt</a>
 
-    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Unreleased version">0.91.5.9018</small>
+    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Unreleased version">0.91.5.9019</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -55,6 +55,7 @@ as a standalone object."><meta property="og:image" content="https://energyRt.org
     <li><h6 class="dropdown-header" data-toc-skip>Under the hood</h6></li>
     <li><a class="dropdown-item" href="../articles/cheatsheet-variables.html">Variables</a></li>
     <li><a class="dropdown-item" href="../articles/cheatsheet-parameters.html">Parameters</a></li>
+    <li><a class="dropdown-item" href="../articles/cheatsheet-equations.html">Equations</a></li>
     <li><hr class="dropdown-divider"></li>
     <li><h6 class="dropdown-header" data-toc-skip>The stack</h6></li>
     <li><a class="external-link dropdown-item" href="https://optimal2050.github.io/nestedscales/r/articles/cheatsheet-nestedscales.html">nestedscales</a></li>
@@ -127,6 +128,10 @@ as a standalone object.</p>
 
 <dt><code>variables</code></dt>
 <dd><p>list. Named list of data frames with variables imported from solved scenario.</p></dd>
+
+
+<dt><code>duals</code></dt>
+<dd><p>list. Duals of the solution, when the solve was asked for them: <code>variables</code>, the reduced cost of each variable, and <code>constraints</code>, the dual of each row of the model, one table per symbol with the non-zero rows.</p></dd>
 
 
 <dt><code>stage</code></dt>

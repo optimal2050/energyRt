@@ -66,6 +66,7 @@ getData(
   variants = TRUE,
   run = NULL,
   base_year = FALSE,
+  duals = FALSE,
   verbose = FALSE
 )
 
@@ -102,6 +103,7 @@ getData(
   variants = TRUE,
   run = NULL,
   base_year = FALSE,
+  duals = FALSE,
   verbose = FALSE
 )
 
@@ -504,6 +506,18 @@ getData(
   scenario that records no base year, or whose recorded source cannot be
   read, warns and returns its own rows alone. Note that post-processing
   applies the FIRST object's horizon and calendar labels to every row.
+
+- duals:
+
+  logical, for a scenario solved with `duals = `: return each named
+  variable with its reduced cost in a `dual` column beside `value`,
+  including the rows where the level is zero. A constraint's duals are
+  read by its name, `getData(scen, "eqBal")`: its index columns, `value`
+  (the row's activity, in the form the route writes the row), `dual` and
+  `decoded` (`TRUE` where the dual was filled in from a variable's
+  reduced cost, the row having been written as a bound on that
+  variable). The values are the solver's own and carry the period length
+  and the discount factor of their year.
 
 - verbose:
 

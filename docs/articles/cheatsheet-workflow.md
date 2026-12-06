@@ -5,7 +5,7 @@ and scope variants, the registry, and what changed between two models
 
 [PDF, A4, 2
 pages](https://energyRt.org/cheatsheets/energyRt-cheatsheet-workflow.pdf)
-· energyRt 0.91.5.9018 (dev) · 2026-12-04
+· energyRt 0.91.5.9019 (dev) · 2026-12-05
 
 The project
 
@@ -548,14 +548,7 @@ Pitfalls
 - Folders moved or deleted by hand leave the registry out of date:
   [`refresh_registry()`](https://energyRt.org/reference/registry.html).
 
-[nestedscales](https://optimal2050.github.io/nestedscales/r/articles/cheatsheet-nestedscales.html)
-→
-[timescales](https://optimal2050.github.io/timescales/r/articles/cheatsheet-timescales.html)
-·
-[geoscales](https://optimal2050.github.io/geoscales/r/articles/cheatsheet-geoscales.html)
-→ **energyRt** →
-[multimod](https://optimal2050.github.io/multimod/r/articles/cheatsheet-multimod.html)
-→ solvers See also: [Get
+See also: [Get
 started](https://energyRt.org/articles/cheatsheet-get-started.html) ·
 [Backends &
 solvers](https://energyRt.org/articles/cheatsheet-solvers.html) ·

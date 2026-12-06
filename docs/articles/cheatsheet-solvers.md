@@ -5,7 +5,7 @@ paths, run folders and logs
 
 [PDF, A4, 2
 pages](https://energyRt.org/cheatsheets/energyRt-cheatsheet-solvers.pdf)
-· energyRt 0.91.5.9018 (dev) · 2026-12-04
+· energyRt 0.91.5.9019 (dev) · 2026-12-05
 
 Routes and what each needs
 
@@ -282,8 +282,17 @@ Speed and accuracy
 - `_barrier`: interior point without crossover -- no vertex solution;
   duals are interior-point duals. `_xover` / `_crossover` recover a
   vertex at the cost of an extra solve.
-- PDLP (`_pdlp`, cuOpt): first-order, approximate duals; cuOpt returns
-  primals only unless crossover runs.
+- PDLP (`_pdlp`, cuOpt): first-order, approximate duals. cuOpt returns
+  duals through its Python interface (`_py` presets); its command line
+  returns levels only.
+- `solve_model(duals = TRUE)` keeps the duals of the constraints and the
+  reduced costs; `duals = "eqBal"` or a custom constraint's name keeps
+  those. See the *Results* sheet.
+- `solve_model(exclude = )` leaves limits out of the written model:
+  `"cumulative"`, the name of a reserve limit, or the name of a custom
+  constraint;
+  [`verify_solution()`](https://energyRt.org/reference/verify_solution.html)
+  reports by how much the solution exceeds them.
 - `_hipo` needs Julia's HiGHS build: the R *highs* and *highspy* builds
   fall back to `choose`.
 - `_bs3`: for models in MW, MWh, EUR, where HiGHS warns of large bounds
@@ -548,14 +557,7 @@ get_exchange_format()
 [1] "feather"
 ```
 
-[nestedscales](https://optimal2050.github.io/nestedscales/r/articles/cheatsheet-nestedscales.html)
-→
-[timescales](https://optimal2050.github.io/timescales/r/articles/cheatsheet-timescales.html)
-·
-[geoscales](https://optimal2050.github.io/geoscales/r/articles/cheatsheet-geoscales.html)
-→ **energyRt** →
-[multimod](https://optimal2050.github.io/multimod/r/articles/cheatsheet-multimod.html)
-→ solvers See also: [Workflow &
+See also: [Workflow &
 scenarios](https://energyRt.org/articles/cheatsheet-workflow.html) ·
 [Diagnostics](https://energyRt.org/articles/cheatsheet-diagnostics.html)
 ·

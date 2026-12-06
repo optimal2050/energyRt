@@ -71,10 +71,10 @@ write_model(
 - exclude:
 
   limits to leave out of the written model: `"cumulative"` (supply
-  reserves and the cumulative import and export limits), equation names
-  among `eqSupReserveUp`, `eqSupReserveLo`, `eqSupReserveFx`,
+  reserves and the cumulative import and export limits), constraint
+  names among `eqSupReserveUp`, `eqSupReserveLo`, `eqSupReserveFx`,
   `eqImportRowResUp`, `eqExportRowResUp`, or the names of the scenario's
-  own constraints (see
+  custom constraints (see
   [`newConstraint()`](https://energyRt.org/reference/newConstraint.md)).
   Excluding one side of a reserve also excludes a fixed reserve. The
   scenario and its limits are not changed: the rows are not written, the
@@ -115,7 +115,9 @@ read the solution back.
 Other write scenario:
 [`write()`](https://energyRt.org/reference/write-generic.md)
 
-Other solving: [`mm_run()`](https://energyRt.org/reference/mm_run.md),
+Other solving:
+[`dual_price()`](https://energyRt.org/reference/dual_price.md),
+[`mm_run()`](https://energyRt.org/reference/mm_run.md),
 [`read_solution()`](https://energyRt.org/reference/read.md),
 [`solve_by_region()`](https://energyRt.org/reference/solve_by_region.md),
 [`solve_by_sample()`](https://energyRt.org/reference/solve_by_sample.md),

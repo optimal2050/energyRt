@@ -324,7 +324,7 @@ REF <- solve_scenario(
 )
 #> Warning: Scenario 'REF': the model is INFEASIBLE (glpsol: PROBLEM HAS NO PRIMAL
 #> FEASIBLE SOLUTION). No solution was written to
-#> C:/Users/admin/AppData/Local/Temp/RtmpmyT7Bj/debugging/scenarios/REF-toy-annual/runs/glpk
+#> C:/Users/admin/AppData/Local/Temp/Rtmps1jcLM/debugging/scenarios/REF-toy-annual/runs/glpk
 
 REF@status$optimal
 #> [1] FALSE
@@ -411,19 +411,19 @@ variables:
 summary(object = SLACK)
 #> Scenario: SLACK
 #> Model:    toy_slack
-#> project:  C:/Users/admin/AppData/Local/Temp/RtmpmyT7Bj/debugging
+#> project:  C:/Users/admin/AppData/Local/Temp/Rtmps1jcLM/debugging
 #> scenario: scenarios/SLACK-toy_slack-annual
 #> Status:   interpolated, in memory, not saved
 #> Inputs:   sparse, pruned, not folded
 #> Solution: optimal, objective 5002.5  (run glpk)
 #> Dummy:    import/export costs 5000
-#> Runs:     glpk  solved, read  (objective 5002.5, 0.9s)
+#> Runs:     glpk  solved, read  (objective 5002.5, 0.5s)
 #> Size:     5.5 Mb
 ```
 
 The price should be well above every real cost in the model, so that the
 slack is used only where nothing else can close the balance. The slack
-does not cover user constraints
+does not cover custom constraints
 ([`newConstraint()`](https://energyRt.org/reference/newConstraint.md))
 or a bound that contradicts another bound; a model that stays infeasible
 with the slack on every commodity is infeasible for one of those
@@ -519,7 +519,7 @@ slack_compared <- compare_solve_settings(
 
 slack_compared$summary
 #>   setting solver   ok seconds objective error
-#> 1 default   glpk TRUE    0.78    5002.5  <NA>
+#> 1 default   glpk TRUE    0.48    5002.5  <NA>
 ```
 
 Further solvers are added to the `solvers` list, for example
@@ -537,8 +537,8 @@ installed.
     on the interpolated scenario.
 3.  For an INFEASIBLE solve: the dummy import and export on all
     commodities. A non-zero slack names the commodity, region, year and
-    timeslice; a model that stays infeasible points to a user constraint
-    or to conflicting bounds.
+    timeslice; a model that stays infeasible points to a custom
+    constraint or to conflicting bounds.
 4.  [`multimod::lp_bounds()`](https://optimal2050.github.io/multimod/r/reference/lp_bounds.html)
     on the matrix for the rows that cannot be met.
 5.  For an OPTIMAL but suspect solution:

@@ -968,7 +968,7 @@ update(object, ...)
   `@ceff` group shares hold only in aggregate over the coarse cell, and
   availability is sized against that longer slice. If a blend limit must
   hold within the period, declare the object at that finer frame; an
-  annual mandate on a finely-operated object belongs in a user
+  annual mandate on a finely-operated object belongs in a custom
   constraint with an explicit `timeframe`. Coarsening also does NOT
   reduce flow variables – those stay at the commodity's level; it
   removes activity variables and equation rows. If specified, must

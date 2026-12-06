@@ -4,7 +4,7 @@ Lists the processes of an interpolated scenario that cannot operate in a
 region and year, and why. Only what follows directly from the model data
 is reported: an input commodity with no source in the region, no
 capacity in a year (no stock left and no investment window), or a bound
-or one-term user constraint that fixes the capacity, availability or
+or one-term custom constraint that fixes the capacity, availability or
 activity at zero. Limits that act through the solution, such as an
 emission cap or a tax, are not covered.
 
@@ -46,7 +46,7 @@ mod <- newModel(
 scen <- interpolate_model(mod, name = "op_example")
 #> 
 #> ── interpolate_model: op_example ───────────────────────────────────────────────
-#> storage: in-memory [auto: estimated 0.0 GB, 35.9 GB allowed]
+#> storage: in-memory [auto: estimated 0.0 GB, 37.0 GB allowed]
 #> sparse: TRUE
 #> prune: TRUE
 #> fold: none
@@ -56,7 +56,7 @@ scen <- interpolate_model(mod, name = "op_example")
 #> ℹ checking declarations
 #> ✔ checking declarations (0.0s)
 #> ℹ expanding vintage/cluster variants
-#> ✔ expanding vintage/cluster variants (0.1s)
+#> ✔ expanding vintage/cluster variants (0.0s)
 #> ℹ deriving storage part stock from fixed ratios
 #> ✔ deriving storage part stock from fixed ratios (0.0s)
 #> ℹ materializing commodity clusters
@@ -64,7 +64,7 @@ scen <- interpolate_model(mod, name = "op_example")
 #> ℹ materializing weather clusters
 #> ✔ materializing weather clusters (0.0s)
 #> ℹ materializing weather transforms
-#> ✔ materializing weather transforms (0.4s)
+#> ✔ materializing weather transforms (0.2s)
 #> ℹ building maps: membership + closure
 #> Warning: non-unique value when setting 'row.names': 'ELC'
 #> Error in `.rowNamesDF<-`(x, value = value): duplicate 'row.names' are not allowed

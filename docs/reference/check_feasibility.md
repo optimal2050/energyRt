@@ -20,6 +20,13 @@ Three checks run:
   a declared `demand` exceeds the bounded supply of its commodity in the
   same region and year, again with no import and no inbound route.
 
+- `stock-above-cap`:
+
+  a technology's legacy stock exceeds the ceiling on its total capacity
+  (`cap.up` or `cap.fx`) in the same region and year: the capacity
+  equation would need a negative new build. `required` is the stock that
+  must stand, `available` the ceiling.
+
 - `forced-supply-no-sink`:
 
   the mirror case: a commodity whose balance is an equality

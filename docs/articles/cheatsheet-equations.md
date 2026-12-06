@@ -5,7 +5,7 @@ equation of the model by the brick that generates it
 
 [PDF, A4, 2
 pages](https://energyRt.org/cheatsheets/energyRt-cheatsheet-equations.pdf)
-· energyRt 0.91.5.9018 (dev) · 2026-12-04
+· energyRt 0.91.5.9019 (dev) · 2026-12-05
 
 The objective
 
@@ -25,8 +25,10 @@ The objective
 | `pDiscountFactor` | the discount factor of the year |
 | `pObjWeight` | the weight of the region, 1 by default |
 
-Every other equation is a constraint. The terms of `eqCost` are written
-out on the *Variables* sheet.
+Every other equation is a constraint. "Equation" is used here for any
+row of the model, equality or inequality, as in the `eq…` names;
+elsewhere such rows are called constraints. The terms of `eqCost` are
+written out on the *Variables* sheet.
 
 Reading an equation
 
@@ -520,14 +522,7 @@ Pitfalls
 - Custom constraints and costs are per scenario: see *Custom
   constraints*.
 
-[nestedscales](https://optimal2050.github.io/nestedscales/r/articles/cheatsheet-nestedscales.html)
-→
-[timescales](https://optimal2050.github.io/timescales/r/articles/cheatsheet-timescales.html)
-·
-[geoscales](https://optimal2050.github.io/geoscales/r/articles/cheatsheet-geoscales.html)
-→ **energyRt** →
-[multimod](https://optimal2050.github.io/multimod/r/articles/cheatsheet-multimod.html)
-→ solvers See also:
+See also:
 [Variables](https://energyRt.org/articles/cheatsheet-variables.html) ·
 [Parameters](https://energyRt.org/articles/cheatsheet-parameters.html) ·
 [Custom

@@ -46,7 +46,6 @@ body.cs-page { margin: 0; background: #F7F8FA; }
 .cs .cs-foot { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px 24px;
   margin-top: 14px; padding-top: 8px; border-top: 1px solid var(--accent);
   color: var(--muted); font-size: 12.5px; }
-.cs .cs-foot .here { color: var(--accent); }
 
 .cs a { color: var(--accent-text); }
 .cs code, .cs pre { font-family: "Cascadia Mono", Consolas, ui-monospace, monospace; }
@@ -115,7 +114,7 @@ body.cs-page { margin: 0; background: #F7F8FA; }
 .template-article:has(.cs) > .row > main { flex: 0 0 100%; max-width: 100%; }
 .template-article:has(.cs) > .row > aside { display: none; }</style>
 <div class="cs" style="--accent:#6C3483">
-<div class="cs-sub"><p>From a project folder to stored results: projects, the round trip, runs and scope variants, the registry, and what changed between two models</p><span><a class="cs-pdf" href="../cheatsheets/energyRt-cheatsheet-workflow.pdf">PDF, A4, 2 pages</a> &middot; <span class="cs-ver">energyRt 0.91.5.9018 (dev)</span> &middot; 2026-12-04</span></div>
+<div class="cs-sub"><p>From a project folder to stored results: projects, the round trip, runs and scope variants, the registry, and what changed between two models</p><span><a class="cs-pdf" href="../cheatsheets/energyRt-cheatsheet-workflow.pdf">PDF, A4, 2 pages</a> &middot; <span class="cs-ver">energyRt 0.91.5.9019 (dev)</span> &middot; 2026-12-05</span></div>
 <div class="cs-main">
 <div class="band" style="--bw:1.45fr 1.2fr 1.35fr"><section class="panel"><div class="ph">The project</div><pre><code class="r">create_project("toy_project")
 list_projects()[, c("project", "scenarios", "open")]</code></pre><pre class="out"># A tibble: 1 × 3
@@ -309,7 +308,6 @@ getData(scens, name = "vObjective",
 <section class="panel"><div class="ph">Pitfalls</div><ul><li>A project is created before the first brick. With none open, scenarios are written to a temporary folder and are lost with the session.</li><li>Interpolating under an existing name keeps the folder: the next <a href="https://energyRt.org/reference/save_scenario.html"><code>save_scenario()</code></a> marks the earlier runs <code>stale</code>. <code>overwrite = TRUE</code> deletes them.</li><li>A new price or cap is a scenario, not a run and not a scope variant: runs of one problem share every input.</li><li>A scope variant cannot be promoted: its problem stays in <code>runs/&lt;variant&gt;/</code>.</li><li>The slots of a loaded scenario read empty: its tables stay in the Arrow store. <a href="https://energyRt.org/reference/getData.html"><code>getData()</code></a> reads them.</li><li>Folders moved or deleted by hand leave the registry out of date: <a href="https://energyRt.org/reference/registry.html"><code>refresh_registry()</code></a>.</li></ul></section>
 </div>
 <footer class="cs-foot">
-<span class="cs-stack"><a href="https://optimal2050.github.io/nestedscales/r/articles/cheatsheet-nestedscales.html">nestedscales</a> &rarr; <a href="https://optimal2050.github.io/timescales/r/articles/cheatsheet-timescales.html">timescales</a> &middot; <a href="https://optimal2050.github.io/geoscales/r/articles/cheatsheet-geoscales.html">geoscales</a> &rarr; <b class="here">energyRt</b> &rarr; <a href="https://optimal2050.github.io/multimod/r/articles/cheatsheet-multimod.html">multimod</a> &rarr; solvers</span>
 <span class="cs-see">See also: <a href="https://energyRt.org/articles/cheatsheet-get-started.html">Get started</a> &middot; <a href="https://energyRt.org/articles/cheatsheet-solvers.html">Backends &amp; solvers</a> &middot; <a href="https://energyRt.org/articles/cheatsheet-results.html">Results</a></span>
 </footer>
 </div></div>

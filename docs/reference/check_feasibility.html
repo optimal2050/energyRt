@@ -18,6 +18,12 @@ a declared demand exceeds the bounded supply
 of its commodity in the same region and year, again with no import and
 no inbound route.
 
+stock-above-cap
+a technology's legacy stock exceeds the ceiling
+on its total capacity (cap.up or cap.fx) in the same region and
+year: the capacity equation would need a negative new build. required
+is the stock that must stand, available the ceiling.
+
 forced-supply-no-sink
 the mirror case: a commodity whose balance
 is an equality (limtype = &quot;FX&quot;) is forced to arise – ava.fx, or a
@@ -50,6 +56,12 @@ a declared demand exceeds the bounded supply
 of its commodity in the same region and year, again with no import and
 no inbound route.
 
+stock-above-cap
+a technology's legacy stock exceeds the ceiling
+on its total capacity (cap.up or cap.fx) in the same region and
+year: the capacity equation would need a negative new build. required
+is the stock that must stand, available the ceiling.
+
 forced-supply-no-sink
 the mirror case: a commodity whose balance
 is an equality (limtype = &quot;FX&quot;) is forced to arise – ava.fx, or a
@@ -71,7 +83,7 @@ between them, and it is those filled years that have no consumer.
 
     <a class="navbar-brand me-2" href="../index.html">energyRt</a>
 
-    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Unreleased version">0.91.5.9018</small>
+    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Unreleased version">0.91.5.9019</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -115,6 +127,7 @@ between them, and it is those filled years that have no consumer.
     <li><h6 class="dropdown-header" data-toc-skip>Under the hood</h6></li>
     <li><a class="dropdown-item" href="../articles/cheatsheet-variables.html">Variables</a></li>
     <li><a class="dropdown-item" href="../articles/cheatsheet-parameters.html">Parameters</a></li>
+    <li><a class="dropdown-item" href="../articles/cheatsheet-equations.html">Equations</a></li>
     <li><hr class="dropdown-divider"></li>
     <li><h6 class="dropdown-header" data-toc-skip>The stack</h6></li>
     <li><a class="external-link dropdown-item" href="https://optimal2050.github.io/nestedscales/r/articles/cheatsheet-nestedscales.html">nestedscales</a></li>
@@ -188,6 +201,12 @@ contradiction.</p></dd>
 <dd><p>a declared <code>demand</code> exceeds the bounded supply
 of its commodity in the same region and year, again with no import and
 no inbound route.</p></dd>
+
+<dt><code>stock-above-cap</code></dt>
+<dd><p>a technology's legacy stock exceeds the ceiling
+on its total capacity (<code>cap.up</code> or <code>cap.fx</code>) in the same region and
+year: the capacity equation would need a negative new build. <code>required</code>
+is the stock that must stand, <code>available</code> the ceiling.</p></dd>
 
 <dt><code>forced-supply-no-sink</code></dt>
 <dd><p>the mirror case: a commodity whose balance

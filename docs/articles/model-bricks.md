@@ -15,8 +15,8 @@ An energyRt model is assembled from a small set of building blocks —
   emissions, materials);
 - **processes** — the elements that move and convert them (supply,
   demand, trade, storage, technologies …);
-- **user constraints** — extra linear limits you impose on the solution
-  (an emission cap, a build limit);
+- **custom constraints** — extra linear limits you impose on the
+  solution (an emission cap, a build limit);
 - **structures** — the containers that hold everything: a
   **repository**, a **model**, and a **scenario**.
 
@@ -493,7 +493,7 @@ currency-years, and model-level normalization.
 
 ## Policies and custom constraints
 
-Taxes, subsidies, and user costs change the objective without changing
+Taxes, subsidies, and custom costs change the objective without changing
 the physical process. Use
 [`newTax()`](https://energyRt.org/reference/newTax.md),
 [`newSubsidy()`](https://energyRt.org/reference/newSubsidy.md), and

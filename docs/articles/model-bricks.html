@@ -26,7 +26,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">energyRt</a>
 
-    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Unreleased version">0.91.5.9018</small>
+    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Unreleased version">0.91.5.9019</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -72,6 +72,7 @@
     <li><h6 class="dropdown-header" data-toc-skip>Under the hood</h6></li>
     <li><a class="dropdown-item" href="../articles/cheatsheet-variables.html">Variables</a></li>
     <li><a class="dropdown-item" href="../articles/cheatsheet-parameters.html">Parameters</a></li>
+    <li><a class="dropdown-item" href="../articles/cheatsheet-equations.html">Equations</a></li>
     <li><hr class="dropdown-divider"></li>
     <li><h6 class="dropdown-header" data-toc-skip>The stack</h6></li>
     <li><a class="external-link dropdown-item" href="https://optimal2050.github.io/nestedscales/r/articles/cheatsheet-nestedscales.html">nestedscales</a></li>
@@ -162,7 +163,7 @@ electricity, heat, emissions, materials);</li>
 <strong>processes</strong> — the elements that move and convert them
 (supply, demand, trade, storage, technologies …);</li>
 <li>
-<strong>user constraints</strong> — extra linear limits you impose
+<strong>custom constraints</strong> — extra linear limits you impose
 on the solution (an emission cap, a build limit);</li>
 <li>
 <strong>structures</strong> — the containers that hold everything: a
@@ -643,7 +644,7 @@ model-level normalization.</p>
 <div class="section level2">
 <h2 id="policies-and-custom-constraints">Policies and custom constraints<a class="anchor" aria-label="anchor" href="#policies-and-custom-constraints"></a>
 </h2>
-<p>Taxes, subsidies, and user costs change the objective without
+<p>Taxes, subsidies, and custom costs change the objective without
 changing the physical process. Use <code><a href="../reference/newTax.html">newTax()</a></code>,
 <code><a href="../reference/newSubsidy.html">newSubsidy()</a></code>, and <code><a href="../reference/newCosts.html">newCosts()</a></code> for those
 reusable policy bricks; their process, class, vintage, and cluster

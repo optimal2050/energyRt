@@ -51,7 +51,7 @@ Other options:
 
 ``` r
 get_reports_path()
-#> [1] "C:/Users/admin/AppData/Local/Temp/RtmpOUCQsE/energyRt/reports"
+#> [1] "C:/Users/admin/AppData/Local/Temp/RtmpGa2mbn/energyRt/reports"
 get_levcost_cache_path()
-#> [1] "C:/Users/admin/AppData/Local/Temp/RtmpOUCQsE/energyRt/levcosts"
+#> [1] "C:/Users/admin/AppData/Local/Temp/RtmpGa2mbn/energyRt/levcosts"
 ```

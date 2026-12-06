@@ -1,4 +1,4 @@
-# Plot a tax, subsidy or user constraint over years
+# Plot a tax, subsidy or custom constraint over years
 
 A `tax`, `sub`(sidy) or `constraint` imposes a value that varies by year
 — a tax/subsidy rate (`bal`) or a constraint bound (`rhs`).

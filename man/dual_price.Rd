@@ -47,5 +47,16 @@ dual_price(scen, commodity = "ELC")
 }
 \seealso{
 \code{\link[=getData]{getData()}} for the duals themselves.
+
+Other solving:
+\code{\link[=mm_run]{mm_run()}},
+\code{\link[=read_solution]{read_solution()}},
+\code{\link[=solve_by_region]{solve_by_region()}},
+\code{\link[=solve_by_sample]{solve_by_sample()}},
+\code{\link[=solve_guided]{solve_guided()}},
+\code{\link[=solve_model]{solve_model()}},
+\code{\link[=solve_recursive]{solve_recursive()}},
+\code{\link[=with_solver_log]{with_solver_log()}},
+\code{\link[=write_model]{write_model()}}
 }
 \concept{solving}

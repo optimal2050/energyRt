@@ -49,6 +49,7 @@ produce the directory,
 it.
 
 Other solving:
+[`dual_price()`](https://energyRt.org/reference/dual_price.md),
 [`read_solution()`](https://energyRt.org/reference/read.md),
 [`solve_by_region()`](https://energyRt.org/reference/solve_by_region.md),
 [`solve_by_sample()`](https://energyRt.org/reference/solve_by_sample.md),

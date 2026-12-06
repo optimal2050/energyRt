@@ -48,7 +48,6 @@ body.cs-page { margin: 0; background: #F7F8FA; }
 .cs .cs-foot { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px 24px;
   margin-top: 14px; padding-top: 8px; border-top: 1px solid var(--accent);
   color: var(--muted); font-size: 12.5px; }
-.cs .cs-foot .here { color: var(--accent); }
 
 .cs a { color: var(--accent-text); }
 .cs code, .cs pre { font-family: "Cascadia Mono", Consolas, ui-monospace, monospace; }
@@ -117,7 +116,7 @@ body.cs-page { margin: 0; background: #F7F8FA; }
 .template-article:has(.cs) > .row > main { flex: 0 0 100%; max-width: 100%; }
 .template-article:has(.cs) > .row > aside { display: none; }</style>
 <div class="cs" style="--accent:#1B4F72">
-<div class="cs-sub"><p>The rows of the LP: the objective, the core equations in full, and every equation of the model by the brick that generates it</p><span><a class="cs-pdf" href="../cheatsheets/energyRt-cheatsheet-equations.pdf">PDF, A4, 2 pages</a> &middot; <span class="cs-ver">energyRt 0.91.5.9018 (dev)</span> &middot; 2026-12-04</span></div>
+<div class="cs-sub"><p>The rows of the LP: the objective, the core equations in full, and every equation of the model by the brick that generates it</p><span><a class="cs-pdf" href="../cheatsheets/energyRt-cheatsheet-equations.pdf">PDF, A4, 2 pages</a> &middot; <span class="cs-ver">energyRt 0.91.5.9019 (dev)</span> &middot; 2026-12-05</span></div>
 <div class="cs-main">
 <div class="band" style="--bw:1.05fr 1.5fr 1.45fr"><section class="panel"><div class="ph">The objective</div><div class="eqn"><div class="eqh"><code>eqObjective</code> <em>the discounted total cost, minimised</em></div><div class="eqb">\[\begin{aligned}
 &amp;\textbf{vObjective}_{} = \\
@@ -125,7 +124,7 @@ body.cs-page { margin: 0; background: #F7F8FA; }
 &amp;\qquad\qquad  \cdot   \textsf{pObjWeight}_{\texttt{r},\texttt{y}} \\
 \end{aligned}\]</div></div>
 <table class="kv"><tr><td><code>vTotalCost</code></td><td>the cost of a region in a milestone year, undiscounted: <code>eqCost</code> adds every cost variable into it</td></tr><tr><td><code>pPeriodLen</code></td><td>the years the milestone stands for</td></tr><tr><td><code>pDiscountFactor</code></td><td>the discount factor of the year</td></tr><tr><td><code>pObjWeight</code></td><td>the weight of the region, 1 by default</td></tr></table>
-<p>Every other equation is a constraint. The terms of <code>eqCost</code> are written out on the <i>Variables</i> sheet.</p></section><section class="panel"><div class="ph">Reading an equation</div><div class="eqn"><div class="eqh"><code>eqTechAfUp</code> <em>Technology availability factor upper bound</em> <span class="eqd">for h, r, y, t in meqTechAfUp</span></div><div class="eqb">\[\begin{aligned}
+<p>Every other equation is a constraint. "Equation" is used here for any row of the model, equality or inequality, as in the <code>eq…</code> names; elsewhere such rows are called constraints. The terms of <code>eqCost</code> are written out on the <i>Variables</i> sheet.</p></section><section class="panel"><div class="ph">Reading an equation</div><div class="eqn"><div class="eqh"><code>eqTechAfUp</code> <em>Technology availability factor upper bound</em> <span class="eqd">for h, r, y, t in meqTechAfUp</span></div><div class="eqb">\[\begin{aligned}
 &amp;\textbf{vTechAct}_{\texttt{h},\texttt{r},\texttt{y},\texttt{t}} \le \\
 &amp;\qquad\qquad  \textsf{pTechAfUp}_{\texttt{h},\texttt{r},\texttt{y},\texttt{t}}  \cdot  \textsf{pTechCap2act}_{\texttt{h}}  \cdot  \textbf{vTechCap}_{\texttt{h},\texttt{r},\texttt{y}} \\
 &amp;\qquad\qquad  \cdot \textsf{pTimesliceShare}_{\texttt{t}}  \cdot  \prod_{\left[\text{weather}\mid \left\{\textnormal{weather,tech}\right\} \in \psi_{1}\right]} \textsf{pTechWeatherAfUp}_{\texttt{w},\texttt{h}} \\
@@ -246,7 +245,6 @@ write_latex(mm, "model.tex")</code></pre><div class="cnote"><code>scen</code> is
 <section class="panel"><div class="ph">Pitfalls</div><ul><li>The typeset equations omit their conditions; <code>maps = "where"</code> or <code>write_latex()</code> shows them.</li><li>An equation with no row in its map is absent from the LP: the cause is in the data.</li><li>A folded scenario has fewer indices on some parameters; the equations are the same.</li><li>Custom constraints and costs are per scenario: see <i>Custom constraints</i>.</li></ul></section>
 </div>
 <footer class="cs-foot">
-<span class="cs-stack"><a href="https://optimal2050.github.io/nestedscales/r/articles/cheatsheet-nestedscales.html">nestedscales</a> &rarr; <a href="https://optimal2050.github.io/timescales/r/articles/cheatsheet-timescales.html">timescales</a> &middot; <a href="https://optimal2050.github.io/geoscales/r/articles/cheatsheet-geoscales.html">geoscales</a> &rarr; <b class="here">energyRt</b> &rarr; <a href="https://optimal2050.github.io/multimod/r/articles/cheatsheet-multimod.html">multimod</a> &rarr; solvers</span>
 <span class="cs-see">See also: <a href="https://energyRt.org/articles/cheatsheet-variables.html">Variables</a> &middot; <a href="https://energyRt.org/articles/cheatsheet-parameters.html">Parameters</a> &middot; <a href="https://energyRt.org/articles/cheatsheet-constraints.html">Custom constraints</a> &middot; <a href="https://energyRt.org/articles/cheatsheet-diagnostics.html">Diagnostics</a> &middot; <a href="https://optimal2050.github.io/multimod/r/articles/cheatsheet-multimod.html">multimod</a></span>
 </footer>
 </div></div>
