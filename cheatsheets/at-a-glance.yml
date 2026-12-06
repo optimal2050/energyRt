@@ -1,9 +1,9 @@
-# Sheet: integration -- energyRt and the software around it, as one fixed
-# figure (figures/integration.svg), and every function that reads from or
+# Sheet: at a glance -- energyRt and the software around it, as one fixed
+# figure (figures/at-a-glance.svg), and every function that reads from or
 # writes to another program or a file.
 # Nothing is evaluated: names and arguments are checked only.
 # Presets, paths and run folders are on the solvers sheet: pointers only.
-title: Integration
+title: At a glance
 subtitle: 'energyRt and the software around it: where data comes from, where the problem is solved, where results go, and the functions on each boundary'
 accent: '#21618C'
 pages: 1
@@ -15,7 +15,7 @@ bands:
     panels:
       - title: energyRt and other software
         items:
-          - image: figures/integration.svg
+          - image: figures/at-a-glance.svg
             alt: 'energyRt in an R session: data sources on the left, results on the right, solver software below'
             caption: 'The dashed frame is the R session: the model is declared, interpolated into a scenario and read back there. The problem is written as code and data for one of six routes and solved outside R. Solvers are not tied to routes: a preset can name any solver its route supports.'
       - title: Software and its checks

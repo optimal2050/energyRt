@@ -387,4 +387,4 @@ panels:
           get_exchange_format()
         output: 1
 
-see_also: [workflow, diagnostics, integration, multimod]
+see_also: [workflow, diagnostics, at-a-glance, multimod]

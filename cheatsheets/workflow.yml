@@ -389,4 +389,4 @@ panels:
           - 'The slots of a loaded scenario read empty: its tables stay in the Arrow store. `getData()` reads them.'
           - 'Folders moved or deleted by hand leave the registry out of date: `refresh_registry()`.'
 
-see_also: [get-started, solvers, results, integration]
+see_also: [get-started, solvers, results, at-a-glance]

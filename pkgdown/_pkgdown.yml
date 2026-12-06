@@ -101,8 +101,8 @@ navbar:
         href: articles/cheatsheet-parameters.html
       - text: Equations
         href: articles/cheatsheet-equations.html
-      - text: Integration
-        href: articles/cheatsheet-integration.html
+      - text: At a glance
+        href: articles/cheatsheet-at-a-glance.html
       - text: "---"
       - text: The stack
       - text: nestedscales

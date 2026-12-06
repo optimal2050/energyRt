@@ -176,7 +176,7 @@ panels:
           - ['**Assemble**', '*Time resolution* · *Spatial resolution* · *Custom constraints* · *Levelized cost*']
           - ['**Run**', '*Workflow & scenarios* · *Backends & solvers* · *Diagnostics*']
           - ['**Read**', '*Reading results* · *Visualization* · *Reports*']
-          - ['**Under the hood**', '*Variables* · *Parameters* · *Equations* · *Integration*']
+          - ['**Under the hood**', '*Variables* · *Parameters* · *Equations* · *At a glance*']
       - text: 'A complete example country: `build_topia()`, on the sheet *TOPIA, the example model*; the *Results* and *Visualization* sheets read it. Larger models are solved by **multimod** (`solver_options$mm_highs`).'
 
   - title: Pitfalls
