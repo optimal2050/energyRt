@@ -79,6 +79,33 @@ with_solver_log <- function(opts, file = "highs.log") {
   NULL
 }
 
+# How a Pyomo solver interface is told to write its own log. The interfaces
+# that run a solver executable take `logfile=` in `solve()`; the appsi HiGHS
+# interface refuses that argument and takes HiGHS's own `log_file` option; an
+# interface in neither list logs to the console alone. A log is asked of a
+# solver in the way that solver has, never in another's.
+#' @noRd
+.pyomo_log_arg <- c("glpk", "cbc", "cplex", "gurobi", "scip", "ipopt", "xpress")
+
+#' @noRd
+.pyomo_log_option <- c(appsi_highs = "log_file")
+
+# `file` and `option` for the script: "" for `file` means no log, "" for
+# `option` means `logfile=`. A preset that writes its own `inc_solver` names no
+# solver here and gets no log.
+#' @noRd
+.pyomo_log <- function(sv, file) {
+  none <- list(file = "", option = "")
+  if (is.null(file) || !nzchar(file)) return(none)
+  solver <- tolower(sv$solver %||% if (is.null(sv$inc_solver)) "cplex" else "")
+  if (solver %in% .pyomo_log_arg) return(list(file = file, option = ""))
+  opt <- .pyomo_log_option[solver]
+  if (length(opt) == 1L && !is.na(opt)) {
+    return(list(file = file, option = unname(opt)))
+  }
+  none
+}
+
 # The JuMP attribute that makes the solver write its own log. `inc3` is the
 # optimizer-attribute block the generated script includes, so this is the one
 # place a JuMP solve can be told to log -- the default write path appends it

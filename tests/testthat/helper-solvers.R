@@ -215,3 +215,21 @@ skip_if_no_multimod <- function() {
   }
   skip_if_probe_failed("mm")
 }
+
+# GAMS without a local licence. With ENERGYRT_TEST_GAMS=neos the GAMS presets
+# the tests name stand for their NEOS counterparts: the same model text and
+# GDX exchange, solved on the NEOS server. Opt-in, as it sends each test model
+# and the configured NEOS e-mail there, and every job is public.
+if (identical(Sys.getenv("ENERGYRT_TEST_GAMS"), "neos")) {
+  solver_options <- get("solver_options", envir = asNamespace("energyRt"))
+  for (.pair in list(c("gams_gdx_cplex", "neos_gams_gdx_cplex"),
+                     c("gams_gdx_cplex_barrier", "neos_gams_gdx_cplex_barrier"),
+                     c("gams_gdx_cbc", "neos_gams_gdx_cbc"),
+                     c("gams_csv_cplex", "neos_gams_cplex"),
+                     c("gams_csv_cbc", "neos_gams_cbc"))) {
+    if (!is.null(solver_options[[.pair[2]]])) {
+      solver_options[[.pair[1]]] <- solver_options[[.pair[2]]]
+    }
+  }
+  rm(.pair)
+}

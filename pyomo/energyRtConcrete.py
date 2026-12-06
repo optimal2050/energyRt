@@ -5,7 +5,11 @@
 verbose = True
 verbose2 = True
 # The solver's own log file, filled in by the writer: "" means do not log.
+# How it is asked for depends on the solver interface, and the writer knows
+# which: `log_option` names the solver option that takes the file, for an
+# interface without a `logfile=` argument; "" means `logfile=` is passed.
 log_file = ""
+log_option = ""
 import datetime, sys
 
 
@@ -4872,15 +4876,11 @@ except SystemExit as _exc:
     os._exit(_exc.code if isinstance(_exc.code, int) else 0)
 flog.write('"solver",,"' + str(datetime.datetime.now().strftime("%H:%M:%S")) + '"\n')
 say("solving... ")
-if log_file:
-    try:
-        slv = opt.solve(model, tee=True, logfile=log_file)
-    except (TypeError, ValueError, NotImplementedError):
-        # Some interfaces (the appsi_* family) take their own options instead
-        # of `logfile=`, and refuse it with any of these; the solve is worth
-        # more than the log.
-        say("  (this solver takes no logfile= argument; not logging)")
-        slv = opt.solve(model, tee=True)
+if log_file and log_option:
+    opt.options[log_option] = log_file
+    slv = opt.solve(model, tee=True)
+elif log_file:
+    slv = opt.solve(model, tee=True, logfile=log_file)
 else:
     slv = opt.solve(model, tee=True)
 say(

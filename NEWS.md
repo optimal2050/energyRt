@@ -1079,7 +1079,7 @@ continue. Upgrading from 0.50 is not a drop-in: see *Breaking changes*.
 * Interpolating a projection reports its base year in one line: the scenario it is taken from and how many capacity vintages enter as stock, or that nothing was built. It printed two lines for the same fact and called a base year solved elsewhere "not optimised".
 * A cuOpt solve keeps its log as `solver.log` in the run folder; it went to a temporary file of the session.
 * A run that fails records why in `run.yml` (`reason`), and a printed scenario shows it under the run. A solve stopped for a runaway objective says that the problem is probably infeasible or unbounded and names `check_feasibility()`.
-* `solver_options$pyomo_highs` solves again: the solver interface refuses a log file, which stopped the run.
+* `solver_options$pyomo_highs` solves again and writes `solver.log`: each Pyomo solver is asked for its log in its own way.
 * A JuMP model for CPLEX, Cbc or GLPK is no longer written with the `log_file` attribute, which belongs to HiGHS and stopped the other solvers. `with_solver_log()` warns and returns the option set unchanged for a solver without a log-file attribute.
 * Seal and unseal messages, and the errors raised on a sealed entry, say that it is read-only.
 * `write_model()` closes with the run folder relative to the scenario (`Model files written to runs/<run>`); the project and scenario are in the banner above it.

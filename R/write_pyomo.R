@@ -67,11 +67,14 @@ get_python_path <- function() {
                     run_code)
     run_code <- sub("^verbose2 = True$",
                     paste0("verbose2 = ", .py_bool(isVerbose(2))), run_code)
-    # The solver's own log, the same substitution. An empty name means the
-    # template does not pass `logfile=` at all.
-    .plog <- .solver_log_name(arg)
+    # The solver's own log, the same substitution: by `logfile=` or by a
+    # solver option, as the solver interface takes it, and not at all for an
+    # interface that takes neither (see `.pyomo_log()`).
+    .plog <- .pyomo_log(scen@settings@solver, .solver_log_name(arg))
     run_code <- sub('^log_file = ""$',
-                    paste0('log_file = "', .plog %||% "", '"'), run_code)
+                    paste0('log_file = "', .plog$file, '"'), run_code)
+    run_code <- sub('^log_option = ""$',
+                    paste0('log_option = "', .plog$option, '"'), run_code)
     # For downsize
     fdownsize <- names(scen@modInp@parameters)[
       sapply(scen@modInp@parameters, function(x) length(x@misc$rem_col) != 0)
