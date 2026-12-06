@@ -21,21 +21,24 @@ bands:
       - title: Backends
         items:
           - table:
-              - ['**software**', '**role**', '**check**']
-              - ['GLPK', 'solver, MathProg model', '`en_check_glpk()`']
-              - ['GAMS', 'modeling system with its solvers; licence', '`en_check_gams()`']
-              - ['Julia, JuMP', 'modeling language and solver packages', '`en_check_julia()`, `en_check_julia_pkgs()`']
-              - ['Python, Pyomo', 'modeling language and solver packages', '`en_check_python()`, `en_check_pyomo()`']
-              - ['multimod', 'R package: the problem as an MPS matrix; *mmcloud* sends it to multimod.cloud (forthcoming)', '`en_check_packages()`']
-              - ['NEOS', 'remote solver service', '`neos_ping()`']
-            columns: '(auto, 1fr, 1.25fr)'
+              - ['**software**', '**install**', '**check**']
+              - ['GLPK', 'the R package *glpsol* from CRAN: it bundles the solver', '`en_check_glpk()`']
+              - ['GAMS', '[gams.com/download](https://www.gams.com/download/), a licence, then `set_gams_path()`', '`en_check_gams()`']
+              - ['JuMP', '[juliaup](https://github.com/JuliaLang/juliaup), then `en_install_julia_pkgs()`', '`en_check_julia()`, `en_check_julia_pkgs()`']
+              - ['Pyomo', '[Miniforge](https://github.com/conda-forge/miniforge), then `en_install_python_deps()`', '`en_check_python()`, `en_check_pyomo()`']
+              - ['multimod', 'the R package, from GitHub: `optimal2050/multimod`', '`en_check_packages()`']
+              - ['NEOS', 'nothing to install: `set_neos_email()`', '`neos_ping()`']
+            columns: '(auto, 1.25fr, 1fr)'
+          - fn: en_install_deps
+            args: [julia, python, r]
+            note: 'The Julia, Python and R libraries for the runtimes found.'
           - fn: en_check_dependencies
             args: [solver_pkgs, solve]
             note: 'A status table for every route: found, version, path, next step.'
           - fn: en_check_solve
             args: [backends, timeout]
             note: 'Solves a tiny model on each configured route.'
-          - text: 'Only one solver route has to be installed; Excel, reports and maps use optional packages. Presets, paths, run folders and logs: the *Backends & solvers* sheet.'
+          - text: '**Full installation.** The script [install.R](https://raw.githubusercontent.com/optimal2050/energyRt/master/inst/install.R) installs energyRt and its R dependencies: `source()` it, then call `install_energyRt()`. Steps by operating system: [energyRt.org/articles/install](https://energyRt.org/articles/install.html). One solver route is enough.'
 
 panels:
   - title: Data in

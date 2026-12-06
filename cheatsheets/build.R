@@ -136,17 +136,24 @@ py_url <- NULL
 py_missing <- new.env()
 
 # ------------------------------------------------------------------ markup --
-# Spec prose uses a small inline syntax: `code`, **bold**, *italic*.
+# Spec prose uses a small inline syntax: `code`, **bold**, *italic*,
+# [text](https://...).
 # A code span naming an export as `fun()` links to its reference page.
 tokens <- function(x) {
   x <- paste(x, collapse = " ")
   out <- list()
-  re <- "`([^`]+)`|\\*\\*([^*]+)\\*\\*|\\*([^*]+)\\*"
+  re <- "\\[[^]]+\\]\\(https?://[^)[:space:]]+\\)|`([^`]+)`|\\*\\*([^*]+)\\*\\*|\\*([^*]+)\\*"
   while (nzchar(x)) {
     m <- regexpr(re, x, perl = TRUE)
     if (m < 0) { out[[length(out) + 1]] <- list("t", x); break }
     if (m > 1) out[[length(out) + 1]] <- list("t", substr(x, 1, m - 1))
     hit <- regmatches(x, m)
+    if (startsWith(hit, "[")) {
+      cut <- regexpr("](", hit, fixed = TRUE)
+      out[[length(out) + 1]] <- list("l", substr(hit, 2, cut - 1), substr(hit, cut + 2, nchar(hit) - 1))
+      x <- substr(x, m + attr(m, "match.length"), nchar(x))
+      next
+    }
     kind <- if (startsWith(hit, "`")) "c" else if (startsWith(hit, "**")) "b" else "i"
     inner <- switch(kind, c = substr(hit, 2, nchar(hit) - 1),
                     b = substr(hit, 3, nchar(hit) - 2),
@@ -180,6 +187,7 @@ md_typ <- function(x) {
       t = paste0("#", typ_str(t[[2]])),
       b = paste0("#strong(", typ_str(t[[2]]), ")"),
       i = paste0("#emph(", typ_str(t[[2]]), ")"),
+      l = paste0("#link(", typ_str(t[[3]]), ")[#", typ_str(t[[2]]), "]"),
       c = {
         u <- fun_link(t[[2]])
         if (!is.null(u)) note_fun(sub("\\(.*$", "", t[[2]]))
@@ -199,6 +207,7 @@ md_html <- function(x) {
   paste(vapply(tokens(x), function(t) {
     s <- html_esc(t[[2]])
     switch(t[[1]], t = s, b = paste0("<b>", s, "</b>"), i = paste0("<i>", s, "</i>"),
+      l = paste0("<a href=\"", t[[3]], "\">", s, "</a>"),
       c = {
         u <- fun_link(t[[2]])
         if (is.null(u)) paste0("<code>", s, "</code>")
@@ -1243,7 +1252,9 @@ write_gallery <- function() {
     ".template-article:has(.csg) > .row > main { flex: 0 0 100%; max-width: 100%; }",
     ".template-article:has(.csg) > .row > aside { display: none; }",
     ".csg h2 { font-size: 1.15rem; margin: 1.6rem 0 .7rem; padding-bottom: .25rem; border-bottom: 1px solid var(--bs-border-color, #d5d8dc); }",
-    ".csg-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 18px; }",
+    ".csg-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; }",
+    "@media (max-width: 900px) { .csg-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }",
+    "@media (max-width: 560px) { .csg-grid { grid-template-columns: minmax(0, 1fr); } }",
     ".csg-card { display: flex; flex-direction: column; border: 1px solid var(--bs-border-color, #d5d8dc); border-top: 4px solid var(--accent, #566573); border-radius: 6px; overflow: hidden; }",
     ".csg-card:hover { box-shadow: 0 2px 10px rgba(0, 0, 0, .18); }",
     ".csg-img img { display: block; width: 100%; aspect-ratio: 1.414; object-fit: cover; object-position: top; background: #fff; border-bottom: 1px solid var(--bs-border-color, #d5d8dc); }",
