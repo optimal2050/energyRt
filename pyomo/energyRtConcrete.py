@@ -4875,9 +4875,10 @@ say("solving... ")
 if log_file:
     try:
         slv = opt.solve(model, tee=True, logfile=log_file)
-    except (TypeError, ValueError):
+    except (TypeError, ValueError, NotImplementedError):
         # Some interfaces (the appsi_* family) take their own options instead
-        # of `logfile=`; the solve is worth more than the log.
+        # of `logfile=`, and refuse it with any of these; the solve is worth
+        # more than the log.
         say("  (this solver takes no logfile= argument; not logging)")
         slv = opt.solve(model, tee=True)
 else:
