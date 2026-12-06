@@ -8,6 +8,9 @@
 #' Built by `data-raw/topia_maps.R`, `topia_data.R` and `topia_modules.R`,
 #' folded together by `data-raw/topia_assemble.R`.
 #'
+#' The name, pronounced /ˈtoʊpiə/, is Latin *topia*, from Greek
+#' *tópos*, "place".
+#'
 #' The profile tables are region-agnostic; expand them to a model's regions
 #' with [topia_profiles()]. For synthetic shapes on any calendar (rather than
 #' TOPIA's saved curves) use [topia_profile()].
@@ -114,7 +117,8 @@
 #' }
 #'
 #' @seealso [topia_profiles()], [topia_profile()],
-#'   [calendars], [horizons], [asSupplyCurve()], the TOPIA vignettes
+#'   [calendars], [horizons], [asSupplyCurve()], the TOPIA vignettes, and
+#'   the article "TOPIA: the model" on the package website
 #' @family topia
 #' @examples
 #' names(topia)

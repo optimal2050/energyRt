@@ -14,16 +14,39 @@ fixture: topia
 setup: |
   open_project(file.path(fixture_dir, "project"))
   library(ggplot2)
+  four_maps <- function() {
+    one <- function(layout) {
+      gs <- topia$geoscales[[layout]]
+      zone <- as.data.frame(geoscales::geoscale_leaftable(gs))
+      p <- geoscales::gg_geoscale(gs, type = "map", data = zone, z = "zone",
+                                  labels = TRUE, palette = NA) +
+        scale_fill_brewer(palette = "Set2") +
+        labs(title = layout, fill = NULL) +
+        theme_void(base_size = 9) +
+        theme(plot.title = element_text(hjust = 0.5))
+      # the names at a size that fits a quarter-panel map
+      for (i in seq_along(p$layers)) {
+        if (inherits(p$layers[[i]]$geom, c("GeomText", "GeomLabel"))) {
+          p$layers[[i]]$aes_params$size <- 1.9
+        }
+      }
+      p
+    }
+    patchwork::wrap_plots(lapply(names(topia$geoscales), one),
+                          ncol = 2, guides = "collect") &
+      theme(legend.position = "bottom")
+  }
 
 bands:
   - widths: [1.25fr, 1.45fr, 1.3fr]
     panels:
       - title: The country
         items:
-          - figure: geoscales::gg_geoscale(topia$geoscales$honeycomb, type = "map", labels = TRUE)
-            w: 5.2
-            h: 3.6
-            alt: The twelve provinces of TOPIA on the honeycomb layout, coloured by zone
+          - figure: four_maps()
+            show_call: false
+            w: 5.6
+            h: 5
+            alt: The twelve provinces of TOPIA on its four map layouts, squares, honeycomb, island and continent, coloured by zone
           - table:
               - ['`Z1` Caldera', '`R01` Geysia, an island: no line']
               - ['`Z2` Capital', '`R02` Metropia, `R03` Solaria']
@@ -31,7 +54,8 @@ bands:
               - ['`Z4` Lowlands', '`R07` Torrentia, `R08` Lignia, `R09` Silvania, `R10` Industria']
               - ['`Z5` Coastlands', '`R11` Windia, `R12` Maritia']
             columns: '(auto, 1fr)'
-          - text: 'Nation `TOPIA` → 5 zones → 12 provinces; the model runs on provinces. Four maps of the same hierarchy: `topia$geoscales`.'
+          - text: 'Nation `TOPIA` → 5 zones → 12 provinces; the model runs on provinces. Four maps of the same hierarchy, `topia$geoscales`; the model carries `honeycomb`.'
+          - text: 'TOPIA, /ˈtoʊpiə/: Latin *topia*, from Greek *tópos*, "place".'
       - title: The system
         items:
           - table:

@@ -88,6 +88,8 @@ navbar:
         href: articles/model-size.html
       - text: "---"
       - text: TOPIA teaching model
+      - text: "TOPIA: the model"
+        href: articles/topia.html
       - text: "TOPIA I: building the model"
         href: articles/topia-build.html
       - text: "TOPIA II: running scenarios"

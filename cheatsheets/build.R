@@ -1197,11 +1197,10 @@ publish_sheet <- function(spec, pdf) {
            "```")
   writeLines(rmd, file.path(art_dir, paste0("cheatsheet-", current_sheet, ".Rmd")))
   # The first page, reduced, for the gallery.
-  thumb <- file.path(assets, "thumb", paste0(current_sheet, ".png"))
+  thumb <- file.path(assets, "thumb", paste0(current_sheet, ".webp"))
   dir.create(dirname(thumb), showWarnings = FALSE)
   img <- magick::image_read(file.path(build_dir, paste0(current_sheet, "-p1.png")))
-  img <- magick::image_quantize(magick::image_resize(img, "640x"), max = 64)
-  magick::image_write(img, thumb, format = "png")
+  magick::image_write(magick::image_resize(img, "1100x"), thumb, format = "webp", quality = 80)
   if (dir.exists(site)) {
     dir.create(file.path(site, "cheatsheets", "thumb"), showWarnings = FALSE)
     file.copy(thumb, file.path(site, "cheatsheets", "thumb", basename(thumb)), overwrite = TRUE)
@@ -1229,8 +1228,8 @@ write_gallery <- function() {
   card <- function(n) {
     spec <- yaml::read_yaml(file.path(cs_dir, paste0(n, ".yml")))
     page <- paste0("cheatsheet-", n, ".html")
-    img <- if (file.exists(file.path(assets, "thumb", paste0(n, ".png")))) {
-      sprintf("<a class=\"csg-img\" href=\"%s\"><img loading=\"lazy\" alt=\"%s, first page\" src=\"../cheatsheets/thumb/%s.png\"></a>",
+    img <- if (file.exists(file.path(assets, "thumb", paste0(n, ".webp")))) {
+      sprintf("<a class=\"csg-img\" href=\"%s\"><img loading=\"lazy\" alt=\"%s, first page\" src=\"../cheatsheets/thumb/%s.webp\"></a>",
               page, html_esc(spec$title), n)
     } else ""
     sprintf("<div class=\"csg-card\" style=\"--accent:%s\">%s<a class=\"csg-t\" href=\"%s\">%s</a><div class=\"csg-s\">%s</div><a class=\"csg-pdf\" href=\"../cheatsheets/%s\">PDF</a></div>",

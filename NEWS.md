@@ -1514,6 +1514,7 @@ continue. Upgrading from 0.50 is not a drop-in: see *Breaking changes*.
 
 ## Documentation
 
+* A new article, "TOPIA: the model", describes the example country: its four maps, endowments, data sources, calendars and tools.
 * `?topia` documents what the dataset actually ships: the two calendars, the
   `dataset`, `region` and `cluster` columns of `weather` and `demand`, and
   `topia$grades`.

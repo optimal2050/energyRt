@@ -63,6 +63,9 @@ Built by \code{data-raw/topia_maps.R}, \code{topia_data.R} and \code{topia_modul
 folded together by \code{data-raw/topia_assemble.R}.
 }
 \details{
+The name, pronounced /ˈtoʊpiə/, is Latin \emph{topia}, from Greek
+\emph{tópos}, "place".
+
 The profile tables are region-agnostic; expand them to a model's regions
 with \code{\link[=topia_profiles]{topia_profiles()}}. For synthetic shapes on any calendar (rather than
 TOPIA's saved curves) use \code{\link[=topia_profile]{topia_profile()}}.
@@ -155,7 +158,8 @@ umod <- newModel("UNIT", data = uk$repo,
 }
 \seealso{
 \code{\link[=topia_profiles]{topia_profiles()}}, \code{\link[=topia_profile]{topia_profile()}},
-\link{calendars}, \link{horizons}, \code{\link[=asSupplyCurve]{asSupplyCurve()}}, the TOPIA vignettes
+\link{calendars}, \link{horizons}, \code{\link[=asSupplyCurve]{asSupplyCurve()}}, the TOPIA vignettes, and
+the article "TOPIA: the model" on the package website
 
 Other topia:
 \code{\link[=topia_profile]{topia_profile()}},
