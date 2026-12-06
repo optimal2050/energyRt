@@ -1187,8 +1187,80 @@ publish_sheet <- function(spec, pdf) {
            sprintf("htmltools::includeHTML(\"cheatsheets/%s.htm\")", current_sheet),
            "```")
   writeLines(rmd, file.path(art_dir, paste0("cheatsheet-", current_sheet, ".Rmd")))
+  # The first page, reduced, for the gallery.
+  thumb <- file.path(assets, "thumb", paste0(current_sheet, ".png"))
+  dir.create(dirname(thumb), showWarnings = FALSE)
+  img <- magick::image_read(file.path(build_dir, paste0(current_sheet, "-p1.png")))
+  img <- magick::image_quantize(magick::image_resize(img, "640x"), max = 64)
+  magick::image_write(img, thumb, format = "png")
+  if (dir.exists(site)) {
+    dir.create(file.path(site, "cheatsheets", "thumb"), showWarnings = FALSE)
+    file.copy(thumb, file.path(site, "cheatsheets", "thumb", basename(thumb)), overwrite = TRUE)
+  }
   message("  published: pkgdown/assets/cheatsheets/", basename(pdf),
           ", vignettes/articles/cheatsheet-", current_sheet, ".Rmd")
+}
+
+# The gallery: one page with a card per sheet, grouped as `gallery.yml` says
+# (`title`, `intro`, `groups:` each with `title` and `sheets`; `stack: <title>`
+# adds link cards for the other packages of stack.yml). Every sheet belongs to
+# exactly one group. Written by `--publish` as vignettes/articles/cheatsheets.Rmd.
+write_gallery <- function() {
+  f <- file.path(cs_dir, "gallery.yml")
+  if (!file.exists(f)) return(invisible())
+  g <- yaml::read_yaml(f)
+  listed <- unlist(lapply(g$groups, `[[`, "sheets"))
+  have <- sub("\\.yml$", "", setdiff(list.files(cs_dir, "\\.yml$"), c("stack.yml", "gallery.yml")))
+  if (anyDuplicated(listed) || !setequal(listed, have)) {
+    stop("gallery.yml: sheets in no group: ", paste(setdiff(have, listed), collapse = ", "),
+         "; listed without a spec or twice: ",
+         paste(c(setdiff(listed, have), listed[duplicated(listed)]), collapse = ", "), call. = FALSE)
+  }
+  assets <- file.path(pkg_root, "pkgdown", "assets", "cheatsheets")
+  card <- function(n) {
+    spec <- yaml::read_yaml(file.path(cs_dir, paste0(n, ".yml")))
+    page <- paste0("cheatsheet-", n, ".html")
+    img <- if (file.exists(file.path(assets, "thumb", paste0(n, ".png")))) {
+      sprintf("<a class=\"csg-img\" href=\"%s\"><img loading=\"lazy\" alt=\"%s, first page\" src=\"../cheatsheets/thumb/%s.png\"></a>",
+              page, html_esc(spec$title), n)
+    } else ""
+    sprintf("<div class=\"csg-card\" style=\"--accent:%s\">%s<a class=\"csg-t\" href=\"%s\">%s</a><div class=\"csg-s\">%s</div><a class=\"csg-pdf\" href=\"../cheatsheets/%s\">PDF</a></div>",
+            if (is.null(spec$accent)) "#566573" else spec$accent, img, page, html_esc(spec$title),
+            md_html(spec$subtitle), pdf_name(n))
+  }
+  groups <- vapply(g$groups, function(gr) {
+    paste0("<h2>", html_esc(gr$title), "</h2><div class=\"csg-grid\">",
+           paste(vapply(unlist(gr$sheets), card, ""), collapse = ""), "</div>")
+  }, "")
+  others <- setdiff(names(stack_cfg$sheets), pkg)
+  stack <- if (!is.null(g$stack) && length(others)) {
+    paste0("<h2>", html_esc(g$stack), "</h2><div class=\"csg-grid\">",
+           paste(sprintf("<div class=\"csg-card csg-link\"><a class=\"csg-t\" href=\"%s\">%s</a><div class=\"csg-s\">Cheat sheet of the %s package</div></div>",
+                         unlist(stack_cfg$sheets[others]), others, others), collapse = ""), "</div>")
+  }
+  css <- paste(
+    ".template-article:has(.csg) { max-width: 1680px; }",
+    ".template-article:has(.csg) > .row > main { flex: 0 0 100%; max-width: 100%; }",
+    ".template-article:has(.csg) > .row > aside { display: none; }",
+    ".csg h2 { font-size: 1.15rem; margin: 1.6rem 0 .7rem; padding-bottom: .25rem; border-bottom: 1px solid var(--bs-border-color, #d5d8dc); }",
+    ".csg-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 18px; }",
+    ".csg-card { display: flex; flex-direction: column; border: 1px solid var(--bs-border-color, #d5d8dc); border-top: 4px solid var(--accent, #566573); border-radius: 6px; overflow: hidden; }",
+    ".csg-card:hover { box-shadow: 0 2px 10px rgba(0, 0, 0, .18); }",
+    ".csg-img img { display: block; width: 100%; aspect-ratio: 1.414; object-fit: cover; object-position: top; background: #fff; border-bottom: 1px solid var(--bs-border-color, #d5d8dc); }",
+    ".csg-t { font-weight: 600; padding: 8px 12px 2px; text-decoration: none; }",
+    ".csg-s { font-size: .84em; opacity: .8; padding: 0 12px 6px; flex: 1; }",
+    ".csg-pdf { font-size: .8em; padding: 0 12px 10px; }",
+    ".csg-link .csg-t { padding-top: 12px; }",
+    sep = "\n")
+  html <- c(sprintf("<style>%s</style>", css), "<div class=\"csg\">",
+            if (!is.null(g$intro)) paste0("<p>", md_html(g$intro), "</p>"), groups, stack, "</div>")
+  art_dir <- file.path(pkg_root, "vignettes", "articles")
+  writeLines(enc2utf8(html), file.path(art_dir, "cheatsheets", "index.htm"), useBytes = TRUE)
+  writeLines(c("---", sprintf("title: \"%s\"", g$title), "---", "",
+               "<!-- Generated by cheatsheets/build.R --publish; edit cheatsheets/gallery.yml instead. -->", "",
+               "```{r, echo = FALSE}", "htmltools::includeHTML(\"cheatsheets/index.htm\")", "```"),
+             file.path(art_dir, "cheatsheets.Rmd"))
+  message("  published: vignettes/articles/cheatsheets.Rmd (", length(listed), " sheets)")
 }
 
 # -------------------------------------------------------------------- main --
@@ -1198,10 +1270,11 @@ args <- setdiff(args, "--publish")
 specs <- if (length(args)) {
   file.path(cs_dir, paste0(sub("\\.yml$", "", args), ".yml"))
 } else {
-  setdiff(list.files(cs_dir, "\\.yml$", full.names = TRUE), file.path(cs_dir, "stack.yml"))
+  setdiff(list.files(cs_dir, "\\.yml$", full.names = TRUE), file.path(cs_dir, c("stack.yml", "gallery.yml")))
 }
 all_funs <- character()
 for (s in specs) all_funs <- union(all_funs, build_sheet(s))
+if (publish) write_gallery()
 if (length(specs) > 1) {
   is_fun <- vapply(exports, function(e) is.function(get(e, envir = ns)), TRUE)
   left <- setdiff(exports[is_fun], all_funs)

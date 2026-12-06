@@ -1,0 +1,20 @@
+# The gallery page of the site (articles/cheatsheets.html): the groups, their
+# order and the order of the sheets in each. Every sheet is in one group;
+# build.R --publish stops otherwise. `stack:` titles the link cards for the
+# other packages of stack.yml.
+title: Cheat sheets
+intro: 'One or two A4 pages per topic, built from the package itself: each sheet is a web page and a PDF.'
+groups:
+  - title: Start
+    sheets: [at-a-glance, get-started, topia, bricks]
+  - title: Declare
+    sheets: [technology, supply-demand, storage, trade, variants]
+  - title: Assemble
+    sheets: [time, space, constraints, levcost]
+  - title: Run
+    sheets: [workflow, solvers, diagnostics]
+  - title: Read
+    sheets: [results, visualization, reports]
+  - title: Under the hood
+    sheets: [variables, parameters, equations]
+stack: The stack
