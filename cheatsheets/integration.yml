@@ -17,7 +17,7 @@ bands:
         items:
           - image: figures/integration.svg
             alt: 'energyRt in an R session: data sources on the left, results on the right, solver software below'
-            caption: 'The dashed frame is the R session: the model is declared, interpolated into a scenario and read back there. The problem is written as code and data for one of six routes and solved outside R. One formulation is maintained in each solver language.'
+            caption: 'The dashed frame is the R session: the model is declared, interpolated into a scenario and read back there. The problem is written as code and data for one of six routes and solved outside R. Solvers are not tied to routes: a preset can name any solver its route supports.'
       - title: Software and its checks
         items:
           - table:
@@ -26,7 +26,7 @@ bands:
               - ['GAMS', 'modeling system with its solvers; licence', '`en_check_gams()`']
               - ['Julia, JuMP', 'modeling language and solver packages', '`en_check_julia()`, `en_check_julia_pkgs()`']
               - ['Python, Pyomo', 'modeling language and solver packages', '`en_check_python()`, `en_check_pyomo()`']
-              - ['multimod', 'R package: the problem as a matrix, solved by HiGHS or cuOpt', '`en_check_packages()`']
+              - ['multimod', 'R package: the problem as an MPS matrix; *mmcloud* (forthcoming): a cloud GPU', '`en_check_packages()`']
               - ['NEOS', 'remote solver service', '`neos_ping()`']
             columns: '(auto, 1fr, 1.25fr)'
           - fn: en_check_dependencies
@@ -82,7 +82,7 @@ panels:
           scen <- solve_scenario(scen)
           scen <- read_solution(scen)
         eval: false
-        note: 'A written run can be copied to another machine, solved there, and read with `read_solution(solver.dir = )`. `solve_model()` is the three stages in one call.'
+        note: 'A written run can be solved on another machine and read with `read_solution(solver.dir = )`. `solve_model()` is the three stages in one call.'
       - text: '**Matrix route.** `multimod_from_energyRt()` builds a *multimod* model from an interpolated scenario and `multimod_import_data()` fills it; the `mm_*` presets do both, write the MPS file and decode the solution.'
 
   - title: Results out
