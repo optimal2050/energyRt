@@ -52,8 +52,8 @@
 }
 
 # What the wash means. A translucent state is explained in prose here rather
-# than with a legend, as in plot_process_windows(); the fill legend is the
-# year gradient's.
+# than with a legend, as in plot_process_windows(); the fill legend, when
+# asked for, is the year gradient's.
 #' @noRd
 .horizon_given_caption <- function(baseyear, has_history) {
   paste(c(paste0("washed: given, not optimised (base year ", baseyear, ")"),
@@ -73,7 +73,8 @@
   !is.null(cl) && any(!is.na(cl))
 }
 
-# The per-year calendar, written into the bar it belongs to. A label box
+# The per-year calendar, written into the bar it belongs to, vertically: a
+# calendar name is wider than a short period. A label box
 # rather than bare text: the bars run the whole viridis range and no single
 # text colour is legible at both ends of it.
 #' @noRd
@@ -86,7 +87,7 @@
   if (!nrow(d)) return(list())
   list(ggplot2::geom_label(
     data = d, ggplot2::aes(x = x, y = 0.5, label = lab),
-    inherit.aes = FALSE, size = 2.6, label.size = 0,
+    inherit.aes = FALSE, size = 2.6, label.size = 0, angle = 90,
     fill = "white", alpha = 0.85, colour = "black"))
 }
 
@@ -101,7 +102,7 @@
   unique(as.integer(b))
 }
 
-plot_horizon <- function(object, ..., palette = "D") {
+plot_horizon <- function(object, ..., palette = "G", legend = FALSE) {
 
   check_package("ggplot2")
 
@@ -148,7 +149,8 @@ plot_horizon <- function(object, ..., palette = "D") {
     ggplot2::geom_vline(xintercept = y$mid, linetype = "dashed") +
     ggplot2::scale_fill_viridis_c(option = palette, end = 0.9,
                                   name = "year",
-                                  breaks = .horizon_year_breaks) +
+                                  breaks = .horizon_year_breaks,
+                                  guide = if (isTRUE(legend)) "colourbar" else "none") +
     ggplot2::labs(y = NULL, x = "milestone year") +
     ggplot2::scale_x_continuous(
       breaks = .brk, labels = .brk_lab, expand = c(0, 0),
@@ -190,6 +192,9 @@ plot_horizon <- function(object, ..., palette = "D") {
 #' @param ... Additional optional arguments:
 #' `hjust` (numeric) to adjust the horizontal position of the intervals,
 #' accepts values between 0 and 1.
+#' `palette` (character), the viridis option of the year gradient, `"G"` by
+#' default. `legend` (logical), `TRUE` adds the colour bar of the gradient;
+#' the years are on the axis, so it is off by default.
 #'
 #' @return A `ggplot` object.
 #'
@@ -284,7 +289,8 @@ autoplot.calendar <- function(object, ..., reference = NULL) {
 #' @param fill `"weight"` colours a tile by the timeslice's weight in that
 #'   year's calendar, the number of timeslices of the full calendar it stands
 #'   for; `"none"` draws every solved timeslice in one colour.
-#' @param palette viridis option for the weights.
+#' @param palette viridis option for the weights; the scale runs from light
+#'   (weight 1) to dark, so the few timeslices of a sampled year stand out.
 #'
 #' @return A `ggplot` object, or `NULL` when no milestone has a calendar of
 #'   its own.
@@ -311,7 +317,10 @@ gg_year_calendars <- function(object, fill = c("weight", "none"),
   p <- ggplot2::ggplot(d, ggplot2::aes(x = .data$x, y = .data$y))
   p <- if (identical(fill, "weight")) {
     p + ggplot2::geom_raster(ggplot2::aes(fill = .data$weight)) +
-      ggplot2::scale_fill_viridis_c(option = palette, na.value = "grey92",
+      # reversed: a sampled year is a few thin tiles of high weight, which
+      # must take the dark end to show against the grey of the left-out ones
+      ggplot2::scale_fill_viridis_c(option = palette, direction = -1,
+                                    end = 0.9, na.value = "grey92",
                                     name = "weight")
   } else {
     p + ggplot2::geom_raster(ggplot2::aes(fill = .data$solved)) +
@@ -1000,7 +1009,8 @@ plot_supply_bar <- function(object, param = .supply_params,
     p <- ggplot2::ggplot(a, ggplot2::aes(x = .data$year_f, y = .data$value,
                                          fill = .data[[fill_col]])) +
       ggplot2::geom_col(position = "stack") +
-      .key_scale(lev, palette, key_name)
+      .key_scale(lev, palette, key_name,
+                 base = .carrier_colour(object, palette))
     if (fill_col == "cluster" && length(unique(a$region)) > 1)
       p <- p + ggplot2::facet_wrap(~region)
     p <- p + ggplot2::labs(
@@ -1037,7 +1047,8 @@ plot_supply_bar <- function(object, param = .supply_params,
     ggplot2::ggplot(co, aes_ln) +
       ggplot2::geom_step(direction = "hv", linewidth = 0.6, na.rm = TRUE) +
       ggplot2::geom_point(size = 1.6, na.rm = TRUE) +
-      .key_scale(lev, palette, .geoframe_name(object), aes = "colour") +
+      .key_scale(lev, palette, .geoframe_name(object), aes = "colour",
+                 base = .carrier_colour(object, palette)) +
       ggplot2::labs(
         x = "year",
         y = .supply_labels(object)[["cost"]],
@@ -1524,8 +1535,24 @@ plot_object_map <- function(object, param = NULL, year = NULL,
 # up to `.plot_max_keys`, a colour bar with evenly spaced labels beyond it.
 # Past the threshold the caller must recode its column with `.key_index()`,
 # since the continuous scale maps a number.
+#'
+#' With an energypal palette and the carrier colour `base`, the keys are
+#' shades of that one colour instead.
 #' @noRd
-.key_scale <- function(lev, palette, name, aes = "fill") {
+.key_scale <- function(lev, palette, name, aes = "fill", base = NA_character_) {
+  if (.is_energy_palette(palette)) {
+    if (is.na(base)) {
+      palette <- "D"
+    } else if (length(lev) <= .plot_max_keys) {
+      cols <- energypal::energypal_gradient(base, n = length(lev))
+      return(ggplot2::scale_discrete_manual(
+        aes, values = stats::setNames(cols, lev), name = name))
+    } else {
+      brk <- unique(round(seq(1, length(lev), length.out = 6)))
+      return(.value_scale(palette, name, base, aes = aes, breaks = brk,
+                          labels = lev[brk]))
+    }
+  }
   disc <- if (identical(aes, "colour")) ggplot2::scale_colour_viridis_d else
     ggplot2::scale_fill_viridis_d
   cont <- if (identical(aes, "colour")) ggplot2::scale_colour_viridis_c else
@@ -1537,6 +1564,53 @@ plot_object_map <- function(object, param = NULL, year = NULL,
     cont(option = palette, end = 0.9, name = name, breaks = brk,
          labels = lev[brk])
   }
+}
+
+# `palette` is a viridis option unless it names an energypal palette.
+#' @noRd
+.is_energy_palette <- function(palette) {
+  is.character(palette) && length(palette) == 1L && !is.na(palette) &&
+    !palette %in% c(LETTERS[1:8], "magma", "inferno", "plasma", "viridis",
+                    "cividis", "rocket", "mako", "turbo")
+}
+
+# The colour of the carrier an object stands for in an energypal palette: its
+# commodity, else its name, else the first word of its description (a weather
+# factor names no commodity). NA when `palette` is a viridis option or the
+# palette knows none of them; the caller then keeps viridis.
+#' @noRd
+.carrier_colour <- function(object, palette) {
+  if (!.is_energy_palette(palette)) return(NA_character_)
+  check_package("energypal")
+  slot_chr <- function(nm) {
+    v <- tryCatch(as.character(methods::slot(object, nm)),
+                  error = function(e) character())
+    v[!is.na(v) & nzchar(v)]
+  }
+  dsc <- slot_chr("desc")
+  cand <- c(slot_chr("commodity"), slot_chr("name"),
+            if (length(dsc)) strsplit(dsc[1], "[^[:alnum:]]+")[[1]][1])
+  cand <- cand[!is.na(cand) & nzchar(cand)]
+  if (!length(cand)) return(NA_character_)
+  m <- energypal::energypal_match(cand, palette = palette, warn = FALSE)
+  col <- as.character(m$color)
+  col <- col[!is.na(col)]
+  if (length(col)) col[1] else NA_character_
+}
+
+# A continuous scale: viridis, or a ramp from a light tint to the carrier
+# colour `base` under an energypal palette.
+#' @noRd
+.value_scale <- function(palette, name, base = NA_character_, aes = "fill",
+                         end = 1, ...) {
+  if (.is_energy_palette(palette) && !is.na(base)) {
+    low <- grDevices::colorRampPalette(c("white", base))(10)[2]
+    return(ggplot2::scale_colour_gradient(low = low, high = base, name = name,
+                                          aesthetics = aes, ...))
+  }
+  if (.is_energy_palette(palette)) palette <- "D"
+  ggplot2::scale_colour_viridis_c(option = palette, end = end, name = name,
+                                  aesthetics = aes, ...)
 }
 
 #' @noRd
@@ -1599,7 +1673,9 @@ plot_object_map <- function(object, param = NULL, year = NULL,
 #' @param interpolate Logical, default `TRUE`: for `"area"`, interpolate the
 #'   annual totals over the target years; `FALSE` aggregates only the given
 #'   data years.
-#' @param palette viridis palette option, as in [ggplot2::scale_fill_viridis_d()].
+#' @param palette viridis palette option, as in [ggplot2::scale_fill_viridis_d()],
+#'   or the name of an energypal palette (`"combined_sources"`): the chart is
+#'   then drawn in shades of the colour that palette gives the commodity.
 #' @param region which regions to draw: a vector of region codes, or a number
 #'   to take that many in the order they appear. `NULL` (default) draws every
 #'   region the object carries.
@@ -1646,6 +1722,7 @@ plot_demand <- function(object, style = c("area", "line", "heatmap"),
     u <- tryCatch(getUnit(object), error = function(e) NA_character_)
     return(.plot_profile(
       d, style = style, calendar = calendar, palette = palette,
+      base = .carrier_colour(object, palette),
       unit_lab = .unit_of(object),
       title = if (nzchar(obj_name)) obj_name else NULL,
       subtitle = obj_desc))
@@ -1701,18 +1778,12 @@ plot_demand <- function(object, style = c("area", "line", "heatmap"),
     gf_lab <- .geoframe_name(object)
     # A key per region while they fit, a colour bar carrying a few region
     # labels once they do not -- forty keys is a list, not a legend.
-    if (length(lev) <= .plot_max_keys) {
-      fill_scale <- ggplot2::scale_fill_viridis_d(option = palette, end = 0.9,
-                                                  name = gf_lab)
-    } else {
+    if (length(lev) > .plot_max_keys) {
       tot$region <- as.integer(factor(as.character(tot$region), levels = lev))
       pts$region <- as.integer(pts$region)
-      brk <- unique(round(seq(1, length(lev), length.out = 6)))
-      fill_scale <- ggplot2::scale_fill_viridis_c(option = palette, end = 0.9,
-                                                  name = gf_lab,
-                                                  breaks = brk,
-                                                  labels = lev[brk])
     }
+    fill_scale <- .key_scale(lev, palette, gf_lab,
+                             base = .carrier_colour(object, palette))
     # The points share the fill scale (`shape = 21` fills), so each given value
     # carries its own band's colour and earns no legend of its own.
     p <- ggplot2::ggplot(tot,
@@ -2169,7 +2240,10 @@ gg_heatmap <- function(object, calendar = NULL, value = NULL, facet = NULL,
 #'   are split into a coarse label + hour, otherwise timeslices are shown on a single
 #'   ordered axis. In every case region and year (when present) are drawn as
 #'   facets.
-#' @param palette Viridis color option for the heatmap fill.
+#' @param palette Viridis color option for the heatmap fill, or the name of an
+#'   energypal palette (`"combined_sources"`): the chart is then drawn in
+#'   shades of the colour that palette gives the factor's carrier, read from
+#'   the object's name or the first word of its description.
 #' @param datetime Logical (line/area only). If `TRUE`, place the profile on a
 #'   real datetime axis via [timescales::tsl2dtm()], which needs both a
 #'   `calendar` and a `year` column; without them the categorical axis is kept
@@ -2225,7 +2299,9 @@ plot_weather <- function(object, style = c("heatmap", "line", "area"),
   dsc <- tryCatch(object@desc, error = function(e) "")
   sub <- if (length(dsc) == 1 && !is.na(dsc) && nzchar(dsc)) dsc else NULL
   return(.plot_profile(d, style = style, calendar = calendar,
-                       palette = palette, datetime = datetime, angle = angle,
+                       palette = palette,
+                       base = .carrier_colour(object, palette),
+                       datetime = datetime, angle = angle,
                        unit_lab = unit_lab, title = ttl, subtitle = sub,
                        group = group, facet = facet))
 }
@@ -2237,6 +2313,7 @@ plot_weather <- function(object, style = c("heatmap", "line", "area"),
 # use the `palette` option; the coarse level is mapped continuously when it is
 # numeric (e.g. day of year), so long calendars read as a gradient.
 .plot_profile <- function(d, style, calendar = NULL, palette = "D",
+                          base = NA_character_,
                           datetime = FALSE, angle = 45, unit_lab = "value",
                           title = NULL, subtitle = NULL,
                           group = NULL, facet = NULL) {
@@ -2355,7 +2432,7 @@ plot_weather <- function(object, style = c("heatmap", "line", "area"),
     p <- ggplot2::ggplot(d, ggplot2::aes(x = .data[[x_col]], y = .data[[y_col]],
                                          fill = .data[["wval"]])) +
       ggplot2::geom_tile() +
-      ggplot2::scale_fill_viridis_c(option = palette, name = unit_lab) +
+      .value_scale(palette, unit_lab, base) +
       (if (is.numeric(d[[y_col]])) ggplot2::scale_y_continuous(expand = c(0, 0))
        else ggplot2::scale_y_discrete(expand = c(0, 0))) +
       ggplot2::labs(x = nice(x_col), y = nice(y_col), title = ttl, subtitle = sub) +
@@ -2388,14 +2465,13 @@ plot_weather <- function(object, style = c("heatmap", "line", "area"),
     if (!is.null(group)) {
       nm_c <- nice(group)
       if (is.null(glev)) {
-        p <- p + ggplot2::scale_colour_viridis_c(option = palette, end = 0.9,
-                                                 name = nm_c)
+        p <- p + .value_scale(palette, nm_c, base, aes = "colour", end = 0.9)
         if (style == "area")
-          p <- p + ggplot2::scale_fill_viridis_c(option = palette, end = 0.9,
-                                                 name = nm_c)
+          p <- p + .value_scale(palette, nm_c, base, end = 0.9)
       } else {
-        p <- p + .key_scale(glev, palette, nm_c, aes = "colour")
-        if (style == "area") p <- p + .key_scale(glev, palette, nm_c)
+        p <- p + .key_scale(glev, palette, nm_c, aes = "colour", base = base)
+        if (style == "area")
+          p <- p + .key_scale(glev, palette, nm_c, base = base)
       }
     }
     xc <- fine

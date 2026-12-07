@@ -11,7 +11,10 @@
 
 \item{...}{Additional optional arguments:
 \code{hjust} (numeric) to adjust the horizontal position of the intervals,
-accepts values between 0 and 1.}
+accepts values between 0 and 1.
+\code{palette} (character), the viridis option of the year gradient, \code{"G"} by
+default. \code{legend} (logical), \code{TRUE} adds the colour bar of the gradient;
+the years are on the axis, so it is off by default.}
 }
 \value{
 A \code{ggplot} object.

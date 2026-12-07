@@ -1,0 +1,187 @@
+# Sheet: weather factors -- the weather class, how a process reads a series,
+# transforms, and the charts of a series.
+# Code lines: <= 56 characters in the top band, <= 42 in a column.
+title: Weather factors
+subtitle: 'Exogenous series by region, year and timeslice that scale what a process can do: capacity factors, inflows, resource availability'
+full_class: [weather]
+accent: '#B9770E'
+pages: 1
+base: 7.6
+names_only: true
+
+bands:
+  - widths: [1fr, 3fr]
+    panels:
+      - title: Build and link
+        items:
+          - code: |
+              tsl <- calendars$s4_h24@timeframes$HOUR
+              hour <- as.integer(sub(".*_h", "", tsl))
+              WSOL <- newWeather("WSOL",
+                desc = "Solar capacity factor",
+                unit = "share", timeframe = "HOUR",
+                weather = data.frame(timeslice = tsl,
+                  wval = pmax(0,
+                    sin(pi * (hour - 6) / 12))))
+            note: 'One value `wval` per timeslice; add `region` and `year` columns where the series differs by them.'
+          - code: |
+              ESOL <- newTechnology("ESOL",
+                desc = "Solar PV",
+                output = list(comm = "ELC"),
+                weather = list(weather = "WSOL",
+                  waf.up = 1),     # act <= cap * wval
+                cap2act = 8760)
+              get_weather(ESOL)
+            output: 2
+            note: 'The process names the series; the series itself is a separate object of the repository.'
+      - title: Series of the TOPIA model
+        items:
+          - code: |
+              TR <- topia$modules$electricity$repo
+              T_SOL <- getObject(TR, name = "WSOL", drop = TRUE)
+              T_WIN <- getObject(TR, name = "WWIN", drop = TRUE)
+              T_HYD <- getObject(TR, name = "WHYD", drop = TRUE)
+              D365 <- calendars$d365_h24
+          - gallery:
+              - figure: |
+                  autoplot(T_SOL, region = "R06", calendar = D365,
+                    palette = "combined_sources") +
+                    ggplot2::labs(subtitle = NULL) +
+                    ggplot2::guides(fill = ggplot2::guide_colourbar(
+                      title = "factor"))
+                show_call: false
+                caption: '`autoplot(T_SOL, region = "R06", calendar = D365, palette = "combined_sources")`: solar, hour by day of the year'
+              - figure: |
+                  autoplot(T_WIN, region = "R06", calendar = D365,
+                    palette = "combined_sources") +
+                    ggplot2::labs(subtitle = NULL) +
+                    ggplot2::guides(fill = ggplot2::guide_colourbar(
+                      title = "factor"))
+                show_call: false
+                caption: '`autoplot(T_WIN, ...)`: wind'
+              - figure: |
+                  autoplot(T_HYD, region = "R06", calendar = D365,
+                    palette = "combined_sources") +
+                    ggplot2::labs(subtitle = NULL) +
+                    ggplot2::guides(fill = ggplot2::guide_colourbar(
+                      title = "factor"))
+                show_call: false
+                caption: '`autoplot(T_HYD, ...)`: hydro inflow, constant within a day'
+              - figure: |
+                  autoplot(T_SOL, style = "line", region = "R06",
+                    calendar = D365, palette = "combined_sources") +
+                    ggplot2::labs(subtitle = NULL, y = "factor")
+                show_call: false
+                caption: '`autoplot(T_SOL, style = "line", ...)`: the days of the year over the hours, a shade per tier (`FL` fixed tilt, `TH` tracking)'
+            ncol: 4
+            w: 4.4
+            h: 3.6
+          - text: '`autoplot()` of a `weather` object draws a heat map by default; `calendar =` lays the timeslices out, `region =` picks regions, `group =` and `facet =` choose what is coloured and what is split into panels. `palette = "combined_sources"` (an *energypal* palette) draws the chart in the colour of the carrier, read from the name or the description of the series; a viridis option (`"D"`) is the default.'
+
+panels:
+  - title: The weather class
+    items:
+      - fn: newWeather
+        args: [name, desc, unit, timeframe, region, defVal, cluster, weather]
+        note: 'An exogenous series; not a flow and not a commodity.'
+      - slot: weather
+        class: weather
+        short: 'the series, by region, year and timeslice'
+        cols:
+          wval: the value of the factor
+      - slot: timeframe
+        class: weather
+        short: 'calendar level of the series (`"HOUR"`, `"YDAY"`, `"ANNUAL"`)'
+      - slot: defVal
+        class: weather
+        short: value where the series has no row
+      - slot: cluster
+        class: weather
+        short: 'tiers of one series: mountings, site grades'
+        cols:
+          cluster: tier label
+          desc: description
+          order: display order
+      - slot: units
+        class: weather
+        short: unit of `wval`, set with `unit =`
+        cols:
+          wval: unit of the series
+      - slot: region
+        class: weather
+        short: regions the series covers; empty = all
+      - slot: geoframe
+        class: weather
+        short: geoscale level its regions are given at
+      - slot: interpolation
+        class: weather
+        short: rule for years between the given ones
+      - slot: name
+        class: weather
+        short: the name processes refer to
+      - slot: desc
+        class: weather
+        short: description
+      - slot: misc
+        class: weather
+        short: 'free list; `misc$transform` holds the transforms of the series'
+
+  - title: How a process reads it
+    items:
+      - text: 'A process names the series in its own `weather` slot and gives a multiplier for one of its bounds. In each timeslice the bound is then multiplied by that multiplier and by `wval`.'
+      - table:
+          - ['**technology**', '`waf.*`', 'on `af.*`, availability per timeslice']
+          - ['', '`wafs.*`', 'on `afs.*`, availability over a parent timeslice']
+          - ['', '`wafc.*`', 'on `afc.*`, availability of one commodity (`comm`)']
+          - ['**supply**', '`wava.*`', 'on `ava.*`, the amount available']
+          - ['**storage**', '`stg.waf.*`', 'on `stg.af.*`, the level']
+          - ['', '`inp.waf.*`', 'on `inp.af.*`, charging']
+          - ['', '`out.waf.*`', 'on `out.af.*`, discharging']
+        columns: '(auto, auto, 1fr)'
+      - text: 'Each comes as `.lo`, `.up` and `.fx`. `waf.up = 1` caps output at the factor; `waf.fx = 1` pins it, so the plant must run at the factor.'
+      - code: |
+          RES_HYD <- newSupply("RES_HYD",
+            commodity = "HYD",
+            supply = data.frame(ava.up = 50),
+            weather = data.frame(
+              weather = "WHYD", wava.up = 1))
+        note: 'Inflow: 50 per timeslice × the factor.'
+      - fn: get_weather
+        args: [object]
+        note: 'The series a process refers to.'
+
+  - title: Transforms
+    items:
+      - text: 'A link can ask for a **transform** of the series: wind speed to capacity factor through a power curve, a scaled copy for another hub height. The transformed series is a derived `weather` object named `<WEATHER>_<transform>`.'
+      - code: |
+          W_SPEED <- newWeather("W_SPEED",
+            unit = "m/s", weather = data.frame(
+              timeslice = c("s1", "s2"),
+              wval = c(4, 12)))
+          W_SPEED@misc$transform <- list(
+            AF = function(weather, ...)
+              pmin(weather / 10, 1))
+          materialize_weather(W_SPEED, "AF")@weather
+        output: 4
+      - fn: materialize_weather
+        args: [weather, transform, '...']
+        note: 'The derived series of one transform, for inspection.'
+      - fn: register_weather_transform
+        args: [name, fun]
+        note: 'A transform for the session; one in `misc$transform` travels with the model and wins. `identity` and `scale` are built in.'
+      - code: |
+          EWIN <- newTechnology("EWIN",
+            output = list(comm = "ELC"),
+            weather = list(weather = "W_SPEED",
+              transform = "AF", waf.up = 1))
+        note: 'The link selects the transform by name.'
+
+  - title: Tiers and resolution
+    items:
+      - bullets:
+          - 'One series can carry several **tiers** in `cluster`: mountings of solar, site grades of wind. A process cluster reads the tier of the same name; see *Vintages & clusters*.'
+          - 'The `timeframe` of a series is the calendar level its timeslices belong to.'
+          - 'A series with a `year` column changes over the horizon; without one it repeats in every year.'
+          - 'The series is data apart from the processes: replace the `weather` object in the repository and the same technologies run on another weather year.'
+
+see_also: [technology, supply-demand, storage, variants, time]

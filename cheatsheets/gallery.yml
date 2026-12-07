@@ -8,7 +8,7 @@ groups:
   - title: Overview
     sheets: [at-a-glance, get-started, topia]
   - title: Declare
-    sheets: [bricks, technology, supply-demand, storage, trade, variants]
+    sheets: [bricks, technology, supply-demand, weather, storage, trade, variants]
   - title: Assemble
     sheets: [time, space, constraints]
   - title: Set up and run

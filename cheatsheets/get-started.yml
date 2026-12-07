@@ -172,7 +172,7 @@ panels:
   - title: Further sheets
     items:
       - table:
-          - ['**Declare**', '*Model bricks* · *Technology* · *Supply & demand* · *Storage* · *Trade* · *Vintages & clusters*']
+          - ['**Declare**', '*Model bricks* · *Technology* · *Supply & demand* · *Weather factors* · *Storage* · *Trade* · *Vintages & clusters*']
           - ['**Assemble**', '*Time resolution* · *Spatial resolution* · *Custom constraints*']
           - ['**Set up and run**', '*Backends & solvers* · *Workflow & scenarios*']
           - ['**Diagnostics**', '*Diagnostics* · *Levelized cost*']

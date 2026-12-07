@@ -13,7 +13,8 @@ gg_year_calendars(object, fill = c("weight", "none"), palette = "D")
 year's calendar, the number of timeslices of the full calendar it stands
 for; \code{"none"} draws every solved timeslice in one colour.}
 
-\item{palette}{viridis option for the weights.}
+\item{palette}{viridis option for the weights; the scale runs from light
+(weight 1) to dark, so the few timeslices of a sampled year stand out.}
 }
 \value{
 A \code{ggplot} object, or \code{NULL} when no milestone has a calendar of

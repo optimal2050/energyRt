@@ -38,7 +38,10 @@ are split into a coarse label + hour, otherwise timeslices are shown on a single
 ordered axis. In every case region and year (when present) are drawn as
 facets.}
 
-\item{palette}{Viridis color option for the heatmap fill.}
+\item{palette}{Viridis color option for the heatmap fill, or the name of an
+energypal palette (\code{"combined_sources"}): the chart is then drawn in
+shades of the colour that palette gives the factor's carrier, read from
+the object's name or the first word of its description.}
 
 \item{datetime}{Logical (line/area only). If \code{TRUE}, place the profile on a
 real datetime axis via \code{\link[timescales:tsl2dtm]{timescales::tsl2dtm()}}, which needs both a

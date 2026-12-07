@@ -4,7 +4,7 @@ title: Supply & demand
 subtitle: 'Where commodities enter and leave the model: domestic sources, resources, price steps and exogenous demand'
 full_class: [supply, demand]
 accent: '#9A7D0A'
-pages: 1
+pages: 2
 base: 7.6
 names_only: true
 
@@ -56,8 +56,67 @@ bands:
             columns: '(1fr,)'
           - text: 'Supply and demand enter the commodity balance as `out` and `inp`; `sup`, `dem` = `vSupOut`, `vDemInp`. Imports and exports to the rest of the world are on the *Trade* sheet.'
 
+  - widths: [1fr, 3fr]
+    panels:
+      - title: Charts
+        items:
+          - code: |
+              TR <- topia$modules$electricity$repo
+              T_COA <- getObject(TR, name = "SUP_COA",
+                drop = TRUE)
+              T_GAS <- getObject(TR, name = "SUP_GAS",
+                drop = TRUE)
+              T_ELC <- getObject(TR, name = "DEM_ELC",
+                drop = TRUE)
+              D365 <- calendars$d365_h24
+              PAL <- "combined_sources"
+            note: 'Objects of the TOPIA model. `palette =` takes a viridis option (the default) or an *energypal* palette, which draws the chart in shades of the commodity''s colour.'
+          - bullets:
+              - '**supply** `style`: `"profile"` (default), `"bar"`, `"regions"`, `"map"`; `param = "cost"` for the price.'
+              - '**demand** `style`: `"area"` (default, totals by year), `"line"`, `"heatmap"`, `"map"`; `region =` picks regions.'
+      - title: Supply by year and price step, demand by timeslice
+        items:
+          - gallery:
+              - figure: |
+                  autoplot(T_COA, style = "bar", palette = PAL) +
+                    ggplot2::labs(subtitle = NULL, caption = NULL)
+                show_call: false
+                caption: '`autoplot(T_COA, style = "bar", palette = PAL)`: coal available by year, stacked by price step'
+              - figure: |
+                  autoplot(T_GAS, style = "bar", palette = PAL) +
+                    ggplot2::labs(subtitle = NULL, caption = NULL)
+                show_call: false
+                caption: '`autoplot(T_GAS, style = "bar", palette = PAL)`: gas'
+              - figure: |
+                  autoplot(T_COA, style = "bar", param = "cost",
+                    palette = PAL) +
+                    ggplot2::labs(subtitle = NULL, caption = NULL)
+                show_call: false
+                caption: '`param = "cost"`: the price of each step over the years'
+              - figure: |
+                  autoplot(DEM_ELC, palette = PAL) +
+                    ggplot2::labs(subtitle = NULL)
+                show_call: false
+                caption: '`autoplot(DEM_ELC, palette = PAL)`: the demand built above, interpolated between its two given years (points)'
+              - figure: |
+                  autoplot(T_ELC, style = "line", region = "R06",
+                    calendar = D365, palette = PAL) +
+                    ggplot2::labs(subtitle = NULL)
+                show_call: false
+                caption: '`autoplot(T_ELC, style = "line", region = "R06", calendar = D365, palette = PAL)`: load curves, a line per day'
+              - figure: |
+                  autoplot(T_ELC, style = "heatmap", region = "R06",
+                    calendar = D365, palette = PAL) +
+                    ggplot2::labs(subtitle = NULL)
+                show_call: false
+                caption: '`style = "heatmap"`: the same year, hour by day'
+            ncol: 3
+            w: 5
+            h: 2.9
+
 panels:
   - title: Supply
+    break: page
     items:
       - fn: newSupply
         note: 'A domestic source: one commodity, an availability, a cost, an optional reserve.'
@@ -180,7 +239,8 @@ panels:
         args: [object, range, nsteps, shares, price]
         note: 'A single-price supply, import or export → parallel price steps (clusters).'
       - code: |
-          SUP_GAS <- newSupply("SUP_GAS", commodity = "GAS",
+          SUP_GAS <- newSupply("SUP_GAS",
+            commodity = "GAS",
             supply = data.frame(ava.up = 600))
           SUP_GAS <- asSupplyCurve(SUP_GAS,
             shares = c(0.5, 0.3, 0.2),
@@ -192,16 +252,19 @@ panels:
     items:
       - code: |
           # a resource running out: a cumulative cap
-          SUP_COA <- update(SUP_COA, reserve = data.frame(
-            res.up = 5000))
+          SUP_COA <- update(SUP_COA,
+            reserve = data.frame(res.up = 5000))
       - code: |
           # availability that changes over time
-          SUP_GAS <- newSupply("SUP_GAS", commodity = "GAS",
-            supply = data.frame(year = c(2025, 2050),
+          SUP_GAS <- newSupply("SUP_GAS",
+            commodity = "GAS",
+            supply = data.frame(
+              year = c(2025, 2050),
               ava.up = c(600, 200), cost = 4))
       - code: |
           # a must-take: at least 100 per timeslice
-          SUP_BIO <- newSupply("SUP_BIO", commodity = "BIO",
+          SUP_BIO <- newSupply("SUP_BIO",
+            commodity = "BIO",
             supply = data.frame(ava.lo = 100,
               ava.up = 300, cost = 1))
       - code: |
@@ -234,4 +297,4 @@ panels:
           - '`res.up` caps the whole horizon, per region: every year of a period counts, not only the milestone year.'
           - 'Shares in `dem.share.fx` that do not sum to 1 are not checked by `newDemand()`.'
 
-see_also: [bricks, trade, time]
+see_also: [bricks, weather, trade, time]
