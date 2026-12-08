@@ -339,6 +339,12 @@ getMix <- function(object,
 #'   multi-column layout automatically.
 #' @param facet name of the column to facet by. Defaults to `"region"` when the
 #'   scenario has more than one region (the historical behaviour).
+#' @param palette `NULL` (default) for the ggplot2 hues, or the name of an
+#'   energypal palette (e.g. `"combined_sources"`) to colour each process by
+#'   the carrier it runs on: the commodity it consumes or supplies, else a
+#'   carrier named in its description, else its own name. Processes of one
+#'   carrier are drawn in shades of its colour, processes the palette has no
+#'   carrier for in grey. Used when the bars are coloured by process.
 #' @param ... ignored.
 #'
 #' @return A `ggplot` object.
@@ -347,6 +353,7 @@ getMix <- function(object,
 #' autoplot(scen)                                    # annual generation mix
 #' autoplot(scen, "generation", timeslice = "^SUM_")     # summer-day dispatch
 #' autoplot(scen, "capacity")
+#' autoplot(scen, "capacity", palette = "combined_sources")  # by carrier
 #' autoplot(scen, "capacity", fill = "cluster")      # capacity by cluster
 #' autoplot(scen, "capacity", fill = "vintage", facet = "process")
 #' }
@@ -355,7 +362,8 @@ getMix <- function(object,
 autoplot.scenario <- function(object,
     type = c("generation", "capacity", "new_capacity", "fuel", "storage"),
     comm = "ELC", region = NULL, year = NULL, timeslice = NULL,
-    drop_small = 0, by = NULL, fill = NULL, facet = NULL, top_n = 12, ...) {
+    drop_small = 0, by = NULL, fill = NULL, facet = NULL, top_n = 12,
+    palette = NULL, ...) {
   # ggplot2 is in Suggests. Without this the failure is R's bare "there is no
   # package called 'ggplot2'" from the first `ggplot2::` call, and R CMD check
   # flags a Suggests package used unconditionally. `R/plot.R` guards this way.
@@ -403,7 +411,8 @@ autoplot.scenario <- function(object,
     return(.dispatch_plot(
       bars, dem, title = ttl,
       caption = paste0("timeslices: ", timeslice, "  year: ",
-                       paste(sort(unique(bars$year)), collapse = ", "))))
+                       paste(sort(unique(bars$year)), collapse = ", ")),
+      scen = object, palette = palette))
   }
 
   # annual stacked bars by milestone year
@@ -426,6 +435,8 @@ autoplot.scenario <- function(object,
     ggplot2::labs(x = "year", y = "value", fill = fill_var, title = ttl) +
     theme_energyRt()
   for (comp in .legend_compact(length(unique(agg[[fill_var]])))) p <- p + comp
+  if (identical(fill_var, "process"))
+    p <- p + .process_fill_scale(object, agg$process, palette)
   if (nrow(dem) > 0 && gtype == "generation") {
     dby <- c("year", if (n_reg > 1) "region")
     dl <- stats::aggregate(dem[["value"]], by = dem[dby], FUN = sum)
@@ -441,6 +452,73 @@ autoplot.scenario <- function(object,
     p <- p + ggplot2::facet_wrap(stats::as.formula(paste("~", facet_var)))
   }
   .facet_caption(p, agg)
+}
+
+# The fill scale of a process-keyed scenario plot under an energypal palette;
+# NULL (the ggplot2 hues) without one.
+#' @noRd
+.process_fill_scale <- function(scen, process, palette, name = "process") {
+  if (is.null(palette)) return(NULL)
+  check_package("energypal")
+  lev <- if (is.factor(process)) levels(droplevels(process)) else
+    sort(unique(as.character(process)))
+  ggplot2::scale_fill_manual(
+    values = .process_colours(scen, lev, palette), name = name)
+}
+
+# A colour per process from an energypal palette, named by process. The
+# carrier of a process is looked up in this order: the commodities it consumes
+# (a technology) or carries (supply, import, export, trade); a word of its
+# description the palette knows exactly; the same commodities by an ambiguous
+# match; its own name. A storage with none of them takes the palette's
+# storage colour. Processes of one carrier get shades of its colour, the rest
+# shades of grey.
+#' @noRd
+.process_colours <- function(scen, process, palette) {
+  process <- as.character(process)
+  first <- function(col) {
+    col <- col[!is.na(col)]
+    if (length(col)) col[1] else NA_character_
+  }
+  one <- function(nm) {
+    own <- first(.carrier_match(nm, palette, accept = c("exact", "alias")))
+    if (!is.na(own)) return(own)
+    obj <- tryCatch(getObject(scen, name = nm, drop = TRUE),
+                    error = function(e) NULL)
+    if (!isS4(obj)) return(first(.carrier_match(nm, palette)))
+    slot_col <- function(sl, col) {
+      v <- tryCatch(as.character(methods::slot(obj, sl)[[col]]),
+                    error = function(e) character())
+      unique(v[!is.na(v) & nzchar(v)])
+    }
+    comm <- if (methods::is(obj, "technology")) {
+      setdiff(slot_col("input", "comm"), slot_col("output", "comm"))
+    } else if (methods::is(obj, "storage")) {
+      character()
+    } else {
+      v <- tryCatch(as.character(obj@commodity), error = function(e) character())
+      v[!is.na(v) & nzchar(v)]
+    }
+    dsc <- tryCatch(as.character(obj@desc), error = function(e) character())
+    words <- if (length(dsc) && !is.na(dsc[1]))
+      strsplit(dsc[1], "[^[:alnum:]]+")[[1]] else character()
+    first(c(
+      .carrier_match(comm, palette),
+      .carrier_match(words, palette, accept = c("exact", "alias")),
+      .carrier_match(comm, palette, accept = .carrier_methods_any),
+      .carrier_match(nm, palette),
+      if (methods::is(obj, "storage"))
+        .carrier_match("Storage", palette, accept = c("exact", "alias"))))
+  }
+  base <- vapply(process, one, character(1), USE.NAMES = FALSE)
+  base[is.na(base)] <- "#8C8C8C"
+  out <- base
+  for (b in unique(base)) {
+    i <- which(base == b)
+    if (length(i) > 1L)
+      out[i] <- energypal::energypal_gradient(b, n = length(i))
+  }
+  stats::setNames(out, process)
 }
 
 # ── investment / availability windows ─────────────────────────────────────────
@@ -764,7 +842,8 @@ autoplot.repository <- function(object, type = c("windows", "objects"),
 # Hourly dispatch: stacked columns by process over the hour of the day, the
 # demand as a line. A `panel` column, when present, gives one facet per value.
 #' @noRd
-.dispatch_plot <- function(bars, dem, title = NULL, caption = NULL) {
+.dispatch_plot <- function(bars, dem, title = NULL, caption = NULL,
+                           scen = NULL, palette = NULL) {
   by <- intersect(c("process", "hour", "panel"), names(bars))
   agg <- stats::aggregate(bars[["value"]], by = bars[by], FUN = sum)
   names(agg)[ncol(agg)] <- "value"
@@ -776,6 +855,7 @@ autoplot.repository <- function(object, type = c("windows", "objects"),
                   title = title, caption = caption) +
     theme_energyRt()
   for (comp in .legend_compact(length(unique(agg$process)))) p <- p + comp
+  if (!is.null(scen)) p <- p + .process_fill_scale(scen, agg$process, palette)
   if (!is.null(dem) && nrow(dem) > 0 && "hour" %in% names(dem)) {
     dby <- intersect(c("hour", "panel"), names(dem))
     dl <- stats::aggregate(dem[["value"]], by = dem[dby], FUN = sum)
@@ -830,7 +910,8 @@ autoplot.repository <- function(object, type = c("windows", "objects"),
 # The dispatch of `.dispatch_panels()`: one facet per distinct calendar.
 #' @noRd
 .plot_dispatch_panels <- function(scen, panels = .dispatch_panels(scen),
-                                  comm = "ELC", top_n = 12) {
+                                  comm = "ELC", top_n = 12,
+                                  palette = NULL) {
   if (is.null(panels) || !nrow(panels)) return(NULL)
   parts <- lapply(seq_len(nrow(panels)), function(i) {
     mx <- getMix(scen, type = "generation", comm = comm,
@@ -847,7 +928,8 @@ autoplot.repository <- function(object, type = c("windows", "objects"),
                  mx[mx$flow == "demand", , drop = FALSE],
                  title = paste0("Dispatch by calendar (", comm, ") -- ",
                                 scen@name),
-                 caption = "one milestone year per distinct calendar")
+                 caption = "one milestone year per distinct calendar",
+                 scen = scen, palette = palette)
 }
 
 # The leaf timeslices of a calendar that has a level between ANNUAL and its

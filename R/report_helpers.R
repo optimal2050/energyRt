@@ -273,9 +273,8 @@ report_plot_png <- function(p, w_in, h_in = NULL, dpi = 150) {
 # passed to energypal as the palette name ("carriers" by default).
 #' @noRd
 .report_energy_palette <- function(p, min_share = 0.5) {
-  pal <- getOption("energyRt.report_palette", "carriers")
-  if (identical(pal, "none") || is.null(pal)) return(p)
-  if (!requireNamespace("energypal", quietly = TRUE)) return(p)
+  pal <- .report_palette_name()
+  if (is.null(pal)) return(p)
   if (!inherits(p, "ggplot")) return(p)
 
   # a scale the figure set for itself wins: replacing it would both override a
@@ -316,21 +315,7 @@ report_plot_png <- function(p, w_in, h_in = NULL, dpi = 150) {
   # share of levels energypal recognises as carriers
   matched <- function(v) {
     if (!length(v)) return(0)
-    m <- tryCatch(energypal::energypal_match(v, palette = pal, warn = FALSE),
-                  error = function(e) NULL)
-    if (is.null(m)) return(0)
-    hit <- if (is.data.frame(m)) {
-      col <- intersect(c("matched", "name", "match", "target"), names(m))
-      ok <- if (length(col)) !is.na(m[[col[1]]]) else rep(FALSE, nrow(m))
-      # An ambiguous fuzzy hit is counted as a MISS. The matcher resolves
-      # `EGAS` to "EGS" (enhanced geothermal) that way, so a plot keyed on
-      # process codes would colour the gas fleet as geothermal and look
-      # deliberate. A guess that cannot be told from a match is not one.
-      if ("method" %in% names(m))
-        ok <- ok & !(as.character(m$method) %in% "fuzzy_ambiguous")
-      ok
-    } else !is.na(m)
-    mean(as.logical(hit))
+    mean(!is.na(.carrier_match(v, pal)))
   }
 
   for (a in c("fill", "colour")) {
@@ -344,6 +329,16 @@ report_plot_png <- function(p, w_in, h_in = NULL, dpi = 150) {
     if (!is.null(sc)) p <- p + sc
   }
   p
+}
+
+# The energypal palette of the report figures, NULL when it is turned off or
+# energypal is not installed.
+#' @noRd
+.report_palette_name <- function() {
+  pal <- getOption("energyRt.report_palette", "carriers")
+  if (is.null(pal) || identical(pal, "none")) return(NULL)
+  if (!requireNamespace("energypal", quietly = TRUE)) return(NULL)
+  pal
 }
 
 #' @describeIn report_helpers Emit a ggplot as a report figure: in-plot

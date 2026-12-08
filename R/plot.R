@@ -1592,10 +1592,35 @@ plot_object_map <- function(object, param = NULL, year = NULL,
             if (length(dsc)) strsplit(dsc[1], "[^[:alnum:]]+")[[1]][1])
   cand <- cand[!is.na(cand) & nzchar(cand)]
   if (!length(cand)) return(NA_character_)
-  m <- energypal::energypal_match(cand, palette = palette, warn = FALSE)
-  col <- as.character(m$color)
+  col <- .carrier_match(cand, palette, accept = .carrier_methods_any)
   col <- col[!is.na(col)]
   if (length(col)) col[1] else NA_character_
+}
+
+# The colour of each of `v` in an energypal palette, NA where the palette has
+# no match by one of the `accept`ed methods. An ambiguous fuzzy match is left
+# out by default: the matcher resolves `EGAS` to enhanced geothermal that way,
+# and a guess drawn as a match cannot be told from one.
+#' @noRd
+.carrier_methods_any <- c("exact", "alias", "fuzzy", "fuzzy_ambiguous")
+#' @noRd
+.carrier_match <- function(v, palette,
+                           accept = c("exact", "alias", "fuzzy")) {
+  v <- as.character(v)
+  out <- rep(NA_character_, length(v))
+  u <- unique(v[!is.na(v) & nzchar(v)])
+  if (!length(u)) return(out)
+  m <- tryCatch(
+    energypal::energypal_match(u, palette = palette, warn = FALSE),
+    error = function(e) NULL)
+  if (!is.data.frame(m) || nrow(m) != length(u) ||
+      !all(c("color", "method") %in% names(m))) {
+    return(out)
+  }
+  col <- as.character(m$color)
+  col[!as.character(m$method) %in% accept] <- NA_character_
+  out[] <- col[match(v, u)]
+  out
 }
 
 # A continuous scale: viridis, or a ramp from a light tint to the carrier

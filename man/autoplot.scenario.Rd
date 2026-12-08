@@ -16,6 +16,7 @@
   fill = NULL,
   facet = NULL,
   top_n = 12,
+  palette = NULL,
   ...
 )
 }
@@ -44,6 +45,13 @@ processes and lump the rest into \code{"Other"} (mass-preserving). Default
 process. Legends with more than 8 keys move to a compact bottom
 multi-column layout automatically.}
 
+\item{palette}{\code{NULL} (default) for the ggplot2 hues, or the name of an
+energypal palette (e.g. \code{"combined_sources"}) to colour each process by
+the carrier it runs on: the commodity it consumes or supplies, else a
+carrier named in its description, else its own name. Processes of one
+carrier are drawn in shades of its colour, processes the palette has no
+carrier for in grey. Used when the bars are coloured by process.}
+
 \item{...}{ignored.}
 }
 \value{
@@ -60,6 +68,7 @@ and exports plot below zero; demand is overlaid as a line.
 autoplot(scen)                                    # annual generation mix
 autoplot(scen, "generation", timeslice = "^SUM_")     # summer-day dispatch
 autoplot(scen, "capacity")
+autoplot(scen, "capacity", palette = "combined_sources")  # by carrier
 autoplot(scen, "capacity", fill = "cluster")      # capacity by cluster
 autoplot(scen, "capacity", fill = "vintage", facet = "process")
 }

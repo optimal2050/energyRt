@@ -280,3 +280,24 @@ test_that("a timeslice layout needs a calendar rather than guessing one", {
   prof <- data.frame(timeslice = c("d001_h00", "d001_h01"), load = c(1, 2))
   expect_error(gg_heatmap(prof, value = "load"), "`calendar` is required")
 })
+
+test_that("an energypal palette colours a process by its carrier", {
+  skip_if_not_installed("energypal")
+  repo <- topia$modules$electricity$repo
+  pal <- "carriers"
+  col <- .process_colours(repo, c("ECOA", "EGAS", "ENUC", "EWIN", "ZZZ9"), pal)
+  expect_named(col, c("ECOA", "EGAS", "ENUC", "EWIN", "ZZZ9"))
+  carrier <- function(x) .carrier_match(x, pal)
+  # the fuel a plant burns, not what its code happens to resemble
+  expect_identical(col[["EGAS"]], carrier("gas"))
+  expect_identical(col[["ECOA"]], carrier("coal"))
+  # no input commodity the palette knows: the description names the carrier
+  expect_identical(col[["ENUC"]], carrier("Nuclear"))
+  expect_identical(col[["EWIN"]], carrier("Wind"))
+  expect_identical(col[["ZZZ9"]], "#8C8C8C")
+  # two processes of one carrier are told apart by shade
+  two <- .process_colours(repo, c("ECOA", "IMP_COA"), pal)
+  expect_false(identical(two[["ECOA"]], two[["IMP_COA"]]))
+  # an ambiguous guess is not a match
+  expect_true(is.na(carrier("EGAS")))
+})

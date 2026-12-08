@@ -22,11 +22,11 @@ bands:
     panels:
       - title: '`autoplot(scen)`'
         items:
-          - figure: autoplot(CO2CAP)
+          - figure: autoplot(CO2CAP, palette = "combined_sources")
             w: 6.4
             h: 3.4
             alt: Annual electricity generation mix by province and milestone year
-          - text: 'The generation mix of `comm = "ELC"`, by year, faceted by region. Storage charging plots below zero.'
+          - text: 'The generation mix of `comm = "ELC"`, by year, faceted by region. Storage charging plots below zero. `palette =` names an *energypal* palette and colours each process by its carrier.'
       - title: Capacity, by vintage
         items:
           - figure: autoplot(CO2CAP, "capacity", fill = "vintage", by = "vintage")
@@ -36,7 +36,7 @@ bands:
           - text: '`by =` keeps `vintage` or `cluster` apart; `fill =` colours by any column of the mix.'
       - title: A day of dispatch
         items:
-          - figure: autoplot(CO2CAP, "generation", region = "R05", year = 2050, timeslice = "^d196_")
+          - figure: autoplot(CO2CAP, "generation", region = "R05", year = 2050, timeslice = "^d196_", palette = "combined_sources")
             w: 6.6
             h: 3.4
             alt: Hourly dispatch in R05 on a July day of 2050, demand as a line
@@ -46,7 +46,7 @@ panels:
   - title: autoplot() on a scenario
     items:
       - fn: autoplot.scenario
-        sig: 'object, type, comm, region, year, timeslice, by, fill, facet, top_n, drop_small'
+        sig: 'object, type, comm, region, year, timeslice, by, fill, facet, top_n, drop_small, palette'
         note: 'Draws the mix `getMix()` returns, with the same filters.'
       - table:
           - ['`"generation"`', 'output of `comm` by process (default)']
@@ -59,6 +59,7 @@ panels:
           - ['`facet = "region"`', 'the default when there are several']
           - ['`top_n = 6`', 'the largest six; the rest is *other*']
           - ['`drop_small = 0.01`', 'hide shares under 1%']
+          - ['`palette = "combined_sources"`', 'a colour per carrier, from the fuel or the description of a process']
         columns: '(auto, 1fr)'
 
   - title: Customizing a plot
@@ -80,11 +81,11 @@ panels:
   - title: More scenario plots
     items:
       - gallery:
-          - figure: autoplot(CO2CAP, "new_capacity")
+          - figure: autoplot(CO2CAP, "new_capacity", palette = "combined_sources")
             alt: New capacity by period
-          - figure: autoplot(CO2CAP, "fuel")
+          - figure: autoplot(CO2CAP, "fuel", palette = "combined_sources")
             alt: Fuel use by process
-          - figure: autoplot(CO2CAP, "storage")
+          - figure: autoplot(CO2CAP, "storage", palette = "combined_sources")
             alt: Storage charge and discharge
           - figure: autoplot(compare_scenarios(list(BASE, CO2CAP)))
             alt: Objective of the two scenarios

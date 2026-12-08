@@ -2490,7 +2490,8 @@ Levelized cost section will be omitted.")
   }, error = function(e) NULL) else NULL
 
   ap <- function(...)
-    tryCatch(ggplot2::autoplot(scen, ...), error = function(e) NULL)
+    tryCatch(ggplot2::autoplot(scen, ..., palette = .report_palette_name()),
+             error = function(e) NULL)
   # top_n pinned explicitly so report output never drifts with the
   # autoplot default; keeps legends readable on large models
   gen_plot    <- if (want("gen_plot")) ap("generation", top_n = 12) else NULL
@@ -2521,7 +2522,9 @@ Levelized cost section will be omitted.")
   }
   # milestones on calendars of their own: one dispatch day per calendar
   gen_day_plots <- if (want("gen_day_plots")) tryCatch(
-    .plot_dispatch_panels(scen, top_n = 12), error = function(e) NULL)
+    .plot_dispatch_panels(scen, top_n = 12,
+                          palette = .report_palette_name()),
+    error = function(e) NULL)
     else NULL
 
   emis <- if (want("emis_df") || want("emis_total_df")) gd("vEmsFuelTot")
