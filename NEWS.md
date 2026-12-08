@@ -27,6 +27,7 @@ continue. Upgrading from 0.50 is not a drop-in: see *Breaking changes*.
 
 ## New features
 
+* `build_topia()` and `subset_model_regions()` gain `name`, the name of the model they return.
 * `list_reports()` lists the rendered reports of a project, a scenario or a model, wherever `report()` wrote them.
 * `solve_scenario()`, `solve_model()` and `write_model()` gain `exclude`: `"cumulative"` or equation names leave the supply reserves and the cumulative import and export limits out of the written model, and the name of a constraint leaves that constraint out. The scenario is not changed, the run records what was excluded, the printed scenario shows it, and `verify_solution()` reports each excluded limit the solution exceeds.
 * `solve_scenario(duals = )` keeps constraint duals and reduced costs in `modOut@duals`; `getData()` and the new `dual_price()` read them (GAMS: GDX output only).

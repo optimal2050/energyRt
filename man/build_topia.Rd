@@ -23,7 +23,8 @@ build_topia(
   as = c("kit", "model", "repository"),
   boundary_prices = NULL,
   quiet = FALSE,
-  verbose = isVerbose()
+  verbose = isVerbose(),
+  name = "TOPIA"
 )
 }
 \arguments{
@@ -116,6 +117,10 @@ corridors a subset cuts.}
 
 \item{verbose}{logical; the report is a note like any other of the
 package, so \code{verbose = FALSE} and the \code{verbose} option silence it too.}
+
+\item{name}{the name of the model returned with \code{as = "model"}. Every
+instance is \code{"TOPIA"} by default; give each its own name before saving
+more than one to a project, where a model is stored by name.}
 }
 \value{
 A kit (named list), a \code{model}, or a \code{repository}.

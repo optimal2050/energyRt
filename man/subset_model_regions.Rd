@@ -12,7 +12,8 @@ subset_model_regions(
   keep = NULL,
   drop = NULL,
   dryrun = FALSE,
-  verbose = isVerbose()
+  verbose = isVerbose(),
+  name = NULL
 )
 }
 \arguments{
@@ -46,6 +47,10 @@ cut splits, which values still need a decision, which are carried, the
 caveats and the ways on. \code{\link[=is_separable]{is_separable()}} is its verdict alone.}
 
 \item{verbose}{print per-object messages.}
+
+\item{name}{a name for the restricted model. \code{NULL} (default) keeps the
+parent's, so give one before saving both to a project, where a model is
+stored by name.}
 }
 \value{
 the restricted \link{model}, or the pre-flight report when

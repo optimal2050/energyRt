@@ -157,6 +157,9 @@ NULL
 #'   cut splits, which values still need a decision, which are carried, the
 #'   caveats and the ways on. [`is_separable()`] is its verdict alone.
 #' @param verbose print per-object messages.
+#' @param name a name for the restricted model. `NULL` (default) keeps the
+#'   parent's, so give one before saving both to a project, where a model is
+#'   stored by name.
 #'
 #' @return the restricted [model], or the pre-flight report when
 #'   `dryrun = TRUE`.
@@ -183,8 +186,10 @@ NULL
 subset_model_regions <- function(object, region, boundary_prices = NULL,
                                  split_weight = NULL, keep = NULL,
                                  drop = NULL, dryrun = FALSE,
-                                 verbose = isVerbose()) {
+                                 verbose = isVerbose(), name = NULL) {
   stopifnot(inherits(object, "model"))
+  stopifnot(is.null(name) ||
+              (is.character(name) && length(name) == 1L && nzchar(name)))
   # A model that came back from `save_model()` keeps its large tables on disk.
   # The cut filters the slots in hand, so those tables would pass through
   # whole and return, at the next read, with every region of the parent.
@@ -257,6 +262,7 @@ subset_model_regions <- function(object, region, boundary_prices = NULL,
   # unchanged here -- so leaving the parent's hash on it would let a saved
   # subset overwrite the full model's entry while claiming to be it.
   object@misc$hash <- NULL
+  if (!is.null(name)) object@name <- name
   object
 }
 

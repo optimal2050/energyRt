@@ -1358,6 +1358,9 @@
 #'   package, so `verbose = FALSE` and the `verbose` option silence it too.
 #' @param boundary_prices passed to [subset_model_regions()] to price the
 #'   corridors a subset cuts.
+#' @param name the name of the model returned with `as = "model"`. Every
+#'   instance is `"TOPIA"` by default; give each its own name before saving
+#'   more than one to a project, where a model is stored by name.
 #' @return A kit (named list), a `model`, or a `repository`.
 #' @seealso [topia] for the dataset, [subset_model_regions()] and
 #'   [aggregate_model_regions()] for the reduction verbs this sits beside.
@@ -1391,8 +1394,10 @@ build_topia <- function(regions = NULL,
                         as = c("kit", "model", "repository"),
                         boundary_prices = NULL,
                         quiet = FALSE,
-                        verbose = isVerbose()) {
+                        verbose = isVerbose(),
+                        name = "TOPIA") {
   as <- match.arg(as)
+  stopifnot(is.character(name), length(name) == 1L, nzchar(name))
   verbose <- .verbose_publish(if (isTRUE(quiet)) FALSE else verbose)
   ds <- .topia_ds()
   kit <- .tb_kit()
@@ -1609,6 +1614,7 @@ build_topia <- function(regions = NULL,
                         data = repo)
         mod <- setGeoscale(mod, geo)
       }
+      mod@name <- name
       mod
     })
 }
