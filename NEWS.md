@@ -27,6 +27,7 @@ continue. Upgrading from 0.50 is not a drop-in: see *Breaking changes*.
 
 ## New features
 
+* `report()` re-renders a report that was rendered by different package code or another version of the palette package, instead of answering that it is up to date.
 * `clear_report_cache()` with no argument covers every reports folder of the project, as `list_reports()` does, and says what it did to each; it used to reach only the project-level folder.
 * `size()` is a generic: it reports memory, the saved folder and the dimensions of a scenario, model, repository, calendar, horizon or a declared object; `model_size()` is deprecated in its favour.
 * `update()` on a model takes `name` and `desc`, and stops on an argument it does not know; a `name =` was ignored without a message.

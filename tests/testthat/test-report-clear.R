@@ -187,3 +187,20 @@ test_that("prepare_for_sharing drops reports by default, keeps them on request",
                                        verbose = FALSE))
   expect_true(file.exists(file.path(out2, "reports", "report_a.html")))
 })
+
+test_that("the report key follows the installed code", {
+  tmpl <- withr::local_tempfile()
+  writeLines("template", tmpl)
+  obj <- newCommodity("ELC")
+  k1 <- energyRt:::.report_key("report/test", obj, tmpl)
+  expect_identical(k1, energyRt:::.report_key("report/test", obj, tmpl))
+  # two calls in a session agree on the code id, and it is one hash
+  id <- energyRt:::.report_code_id()
+  expect_identical(id, energyRt:::.report_code_id())
+  expect_match(id, "^[0-9a-f]{32}$")
+  # a report rendered by other code is not current
+  env <- energyRt:::.report_code_env
+  withr::defer(assign("id", id, envir = env))
+  assign("id", "other-code", envir = env)
+  expect_false(identical(k1, energyRt:::.report_key("report/test", obj, tmpl)))
+})

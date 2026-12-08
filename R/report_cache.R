@@ -51,7 +51,49 @@
   } else NULL
   rlang::hash(list(engine = engine, ver = 1L, object = object_hash(object),
                    template = tmpl_hash, args = lapply(a, norm_one),
-                   image = img_hash, levcost = levcost_id))
+                   image = img_hash, levcost = levcost_id,
+                   code = .report_code_id()))
+}
+
+# What the installed code looks like, so a report rendered by other code is
+# not taken for current. The package cannot tell which of its functions a
+# report depends on -- a report reads data through most of them -- so the id
+# covers every function and S4 method: formals and body only, which leaves
+# out byte code, source references and environments and makes two builds of
+# the same source agree. The palette package enters by version. Computed once
+# per session.
+.report_code_env <- new.env(parent = emptyenv())
+
+#' @noRd
+.report_code_id <- function() {
+  if (!is.null(.report_code_env$id)) return(.report_code_env$id)
+  ns <- asNamespace("energyRt")
+  strip <- function(f) {
+    if (!is.function(f) || is.primitive(f)) return(NULL)
+    f <- utils::removeSource(f)
+    list(formals(f), body(f))
+  }
+  # an S4 method with arguments of its own carries a closure inside its body,
+  # which only its text identifies
+  text <- function(f) {
+    if (!is.function(f)) return(NULL)
+    deparse(f, control = c("keepNA", "keepInteger", "niceNames"))
+  }
+  nms <- sort(ls(ns, all.names = TRUE))
+  code <- lapply(nms, function(nm) {
+    v <- get(nm, envir = ns, inherits = FALSE)
+    if (is.environment(v) && startsWith(nm, ".__T__")) {
+      m <- sort(ls(v, all.names = TRUE))
+      stats::setNames(lapply(m, function(k) text(get(k, envir = v))), m)
+    } else {
+      strip(v)
+    }
+  })
+  names(code) <- nms
+  pal <- tryCatch(as.character(utils::packageVersion("energypal")),
+                  error = function(e) NA_character_)
+  .report_code_env$id <- rlang::hash(list(code = code, palette = pal))
+  .report_code_env$id
 }
 
 .report_sidecar_path <- function(file_base) paste0(file_base, ".report.yml")
