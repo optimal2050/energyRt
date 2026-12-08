@@ -203,6 +203,11 @@ test_that("compare_scenarios: input validation", {
   expect_error(compare_scenarios(pr$a, runs = "no/such"), "unknown run")
   expect_error(compare_scenarios(list(A = pr$a, B = pr$b), base = "C"),
                "must name one of")
+  # an interpolated, unsolved scenario is named rather than failing on its
+  # empty tables
+  raw <- interpolate_model(.cc_model(8), name = "cs_raw", verbose = FALSE)
+  expect_error(compare_scenarios(list(A = pr$a, RAW = raw)),
+               "no solution in: RAW")
 })
 
 test_that("compare_scenarios: runs mode on one scenario", {

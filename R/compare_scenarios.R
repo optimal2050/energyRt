@@ -132,6 +132,17 @@ compare_scenarios <- function(object, runs = NULL, name = NULL, base = 1L,
     sl <- stats::setNames(object, nms)
   }
 
+  # a comparison reads solutions: a scenario without one has nothing to
+  # compare, and the tables below would fail on its empty rows
+  unsolved <- names(sl)[!vapply(sl, function(x) identical(
+    tryCatch(x@modOut@stage, error = function(e) NA_character_), "solved"),
+    logical(1))]
+  if (length(unsolved) > 0) {
+    stop("compare_scenarios() needs solved scenarios; no solution in: ",
+         paste(unsolved, collapse = ", "),
+         ". Solve them, or leave them out of the list.", call. = FALSE)
+  }
+
   # -- base resolution (reorder base first) --------------------------------
   base_nm <- if (is.character(base)) base else names(sl)[base]
   if (is.na(base_nm) || !base_nm %in% names(sl)) {

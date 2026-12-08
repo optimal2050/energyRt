@@ -1070,6 +1070,7 @@ continue. Upgrading from 0.50 is not a drop-in: see *Breaking changes*.
 
 ## Bug fixes
 
+* `compare_scenarios()` names the scenarios that have no solution instead of failing on their empty tables.
 * A constraint whose `for.each` names timeslices the calendar sample dropped keeps only the rows that exist; the rest were written as empty equation rows.
 * `subset_model_regions()` cuts a model returned by `save_model()` correctly; its tables kept on disk came back with every region.
 * A solve on a matrix preset that ends infeasible says so; it reported the run as still running. With the base year's capacity fixed, the warning names that.
