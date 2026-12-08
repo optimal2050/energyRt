@@ -96,28 +96,28 @@ panels:
   - title: Maps
     break: column
     items:
-      - figure: gg_map(CO2CAP, type = "generation", process = "EWIN", facet = "year")
+      - figure: gg_map(CO2CAP, type = "generation", process = "EWIN", facet = "year", palette = "combined_sources")
         w: 7
         h: 2.6
         alt: Wind generation by province in 2030, 2040 and 2050
       - fn: gg_map
-        args: [object, type, level, comm, year, process, geoscale, facet]
-        note: 'A mix by region on the geoscale''s map; `level = "zone"` aggregates.'
+        args: [object, type, level, comm, year, process, geoscale, facet, palette]
+        note: 'A mix by region on the geoscale''s map; `level = "zone"` aggregates; `palette =` shades the map in the colour of the carrier.'
       - text: 'Maps need a geoscale with geometry: the model''s own, or one given with `geoscale =` / `map =`.'
       - text: 'Also: `autoplot(compare_scenarios(list(BASE, CO2CAP)))`, the objective of each scenario.'
 
   - title: Flows between regions
     break: column
     items:
-      - figure: gg_trade_network(CO2CAP, value = "flow", year = 2050)
+      - figure: gg_trade_network(CO2CAP, value = "flow", year = 2050, palette = "combined_sources")
         w: 5.2
         h: 3.4
         alt: Annual electricity flows between the three provinces in 2050
       - fn: gg_trade_network
-        args: [object, value, comm, year, timeslice, level]
+        args: [object, value, comm, year, timeslice, level, palette]
         note: '`value = "capacity"`, `"flow"` or `"input"`; arrows scale with it.'
       - fn: gg_trade_map
-        args: [object, map, level, comm]
+        args: [object, map, level, comm, palette]
         note: 'The routes declared, before or after solving.'
 
   - title: Objects, before solving
