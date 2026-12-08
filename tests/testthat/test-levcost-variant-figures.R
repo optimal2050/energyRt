@@ -171,3 +171,14 @@ test_that("report() asks for one figure per varying dimension", {
   expect_length(f2, 3L)
   expect_true(all(vapply(f2, inherits, logical(1), "ggplot")))
 })
+
+# A container result holds fan-outs BESIDE single results. The list method read
+# every element as one result, and a fan-out has no NPV of its own.
+test_that("autoplot() on a list draws each variant of a nested fan-out", {
+  fan <- vf_run(region = "R1")
+  mixed <- structure(list(PWR = fan, ONE = fan[[1]]),
+                     class = c("levcost_list", "list"))
+  p <- ggplot2::autoplot(mixed)
+  expect_s3_class(p, "ggplot")
+  expect_setequal(as.character(unique(p$data$tech)), c(names(fan), "ONE"))
+})

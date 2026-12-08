@@ -3724,13 +3724,33 @@ autoplot.levcost_list <- function(object,
   # carry extra columns (tech/group/comm) while the no-breakdown fallback has
   # three, so reduce every piece to the plotted columns before binding --
   # mixing shapes is exactly what a vintage with an empty solution produces.
-  npv_rows <- lapply(names(object), function(nm) {
-    lc  <- object[[nm]]
+  # A container result mixes single results with variant fan-outs (a process
+  # with vintages or clusters is itself a list of results). Each variant is a
+  # bar of its own; `base` keeps the process it belongs to, for `groups`.
+  base <- character()
+  flat <- list()
+  for (nm in names(object)) {
+    el <- object[[nm]]
+    if (inherits(el, "levcost_variants")) {
+      for (v in names(el)) {
+        flat[[v]] <- el[[v]]
+        base[v] <- nm
+      }
+    } else {
+      flat[[nm]] <- el
+      base[nm] <- nm
+    }
+  }
+  first_units <- if (length(flat)) flat[[1]]$units else NULL
+  npv_rows <- lapply(names(flat), function(nm) {
+    lc  <- flat[[nm]]
     cbd <- lc$cost_breakdown_npv
     if (is.null(cbd) || nrow(cbd) == 0 ||
         !all(c("component", "value") %in% names(cbd))) {
+      npv <- as.numeric(lc$levcost_npv)
+      if (!length(npv)) return(NULL)
       data.frame(tech = nm, component = "total",
-                 value = as.numeric(lc$levcost_npv),
+                 value = npv[1],
                  stringsAsFactors = FALSE)
     } else {
       cbd$tech <- nm
@@ -3770,7 +3790,7 @@ autoplot.levcost_list <- function(object,
     gmap <- unlist(lapply(groups, function(g)
       stats::setNames(rep(g$index %||% g$label, length(g$members)),
                       g$members)))
-    plot_df$group <- unname(gmap[as.character(plot_df$tech)])
+    plot_df$group <- unname(gmap[base[as.character(plot_df$tech)]])
     plot_df$group[is.na(plot_df$group)] <- "other"
     plot_df <- .facet_cap(plot_df, "group")
   }
@@ -3779,7 +3799,7 @@ autoplot.levcost_list <- function(object,
   # units the levcost results carry (same contract as autoplot.levcost) --
   # every element shares the source object's units, so the first one speaks
   # for the list
-  y_lbl <- .levcost_cost_axis_label(cost_unit, object[[1]]$units)
+  y_lbl <- .levcost_cost_axis_label(cost_unit, first_units)
 
   p <- ggplot2::ggplot(plot_df,
                        ggplot2::aes(x = tech, y = value, fill = component)) +
