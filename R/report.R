@@ -2762,6 +2762,18 @@ Levelized cost section will be omitted.")
 
   desc <- tryCatch(scen@desc, error = function(e) "")
   if (is.null(desc) || length(desc) == 0) desc <- ""
+  # Without a solution the result sections are empty; say so where the report
+  # opens, ahead of a status table that only reads "solved: FALSE".
+  if (!identical(tryCatch(scen@modOut@stage, error = function(e) NA_character_),
+                 "solved")) {
+    .say("report(): scenario '", nm, "' has no solution; the report covers ",
+         "its inputs only.")
+    desc <- paste0(
+      "**This scenario has no solution.** The report describes the ",
+      "interpolated model: its size, structure and the processes that cannot ",
+      "operate. The result sections are empty.",
+      if (nzchar(desc[1])) paste0("\n\n", desc[1]) else "")
+  }
   list(
     title = paste0("Scenario report: ", nm),
     scen_name = nm, scen_desc = desc,

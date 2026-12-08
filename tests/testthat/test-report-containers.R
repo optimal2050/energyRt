@@ -87,6 +87,21 @@ test_that("scenario report: results, provenance, checks, cost breakdown", {
   expect_true(file.exists(fd) && file.size(fd) > 5 * 1024)
 })
 
+test_that("an unsolved scenario's report says it has no solution", {
+  skip_if_no_pandoc()
+  raw <- interpolate_model(.rc_model(), name = "rc_raw", verbose = FALSE)
+  f <- suppressMessages(suppressWarnings(report(
+    raw, file = tempfile("rc_raw_"), open = FALSE)))
+  h <- paste(readLines(f, warn = FALSE), collapse = "\n")
+  expect_match(h, "This scenario has no solution", fixed = TRUE)
+
+  skip_if_no_solver()
+  fs <- suppressMessages(suppressWarnings(report(
+    .rc_solved(), file = tempfile("rc_ok_"), open = FALSE)))
+  hs <- paste(readLines(fs, warn = FALSE), collapse = "\n")
+  expect_false(grepl("This scenario has no solution", hs, fixed = TRUE))
+})
+
 test_that("scenario and model reports default to html only", {
   # the methods' arguments differ from the generic's, so S4 wraps them and
   # missing(format) cannot be relied on: the default must be declared "html"
