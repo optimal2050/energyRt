@@ -106,10 +106,10 @@
 # The `reports/` folders of one store: owners sit one or two levels down,
 # depending on the path builder. No recursive walk -- a scenario folder holds
 # thousands of run directories.
-.report_store_dirs <- function(store) {
+.report_store_dirs <- function(store, sub = "reports") {
   if (is.null(store) || !dir.exists(store)) return(character(0))
-  d <- c(Sys.glob(fp(store, "*", "reports")),
-         Sys.glob(fp(store, "*", "*", "reports")))
+  d <- c(Sys.glob(fp(store, "*", sub)),
+         Sys.glob(fp(store, "*", "*", sub)))
   gsub("[\\/]+", "/", d[dir.exists(d)])
 }
 

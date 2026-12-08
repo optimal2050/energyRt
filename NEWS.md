@@ -28,6 +28,7 @@ continue. Upgrading from 0.50 is not a drop-in: see *Breaking changes*.
 ## New features
 
 * `build_topia()` and `subset_model_regions()` gain `name`, the name of the model they return.
+* `levcost()` on a solved scenario caches each result in the scenario's `levcost/` folder, keyed on the active run; `list_levcost()` lists the cached results of a project.
 * `list_reports()` lists the rendered reports of a project, a scenario or a model, wherever `report()` wrote them.
 * `solve_scenario()`, `solve_model()` and `write_model()` gain `exclude`: `"cumulative"` or equation names leave the supply reserves and the cumulative import and export limits out of the written model, and the name of a constraint leaves that constraint out. The scenario is not changed, the run records what was excluded, the printed scenario shows it, and `verify_solution()` reports each excluded limit the solution exceeds.
 * `solve_scenario(duals = )` keeps constraint duals and reduced costs in `modOut@duals`; `getData()` and the new `dual_price()` read them (GAMS: GDX output only).
@@ -1072,7 +1073,7 @@ continue. Upgrading from 0.50 is not a drop-in: see *Breaking changes*.
 ## Bug fixes
 
 * `report()` of a scenario without a solution says so at the top of the page.
-* `autoplot()` of a `levcost()` result for a whole model or repository draws processes with vintages or clusters, one bar per variant; it failed on them.
+* `autoplot()` of a `levcost()` result for a whole model or repository draws processes with vintages or clusters, one bar per variant, and gives each output unit a panel of its own.
 * `levcost()` on a model prices a process whose first vintage opens after the base year; it failed on the base-year capacity pin or on a year without output.
 * `compare_scenarios()` names the scenarios that have no solution instead of failing on their empty tables.
 * A constraint whose `for.each` names timeslices the calendar sample dropped keeps only the rows that exist; the rest were written as empty equation rows.

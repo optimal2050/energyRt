@@ -1091,7 +1091,62 @@ setMethod("levcost", "scenario", function(object, comm, name, ...) {
 # Ex-post levelized cost of a process in a SOLVED scenario: the discounted sum of
 # the process's own costs (annualised investment `vTechEac`, `vTechFixom`,
 # `vTechVarom`, plus attributed fuel cost) divided by its discounted output.
+# The identity of the solution a scenario holds: its active run, when that run
+# was solved and what it found. A second solve changes it, which is what
+# retires an ex-post result cached under the first.
+#' @noRd
+.levcost_scen_run_id <- function(scen) {
+  rr <- tryCatch(as.data.frame(scenario_runs(scen)), error = function(e) NULL)
+  if (is.null(rr) || !nrow(rr) || !"active" %in% names(rr)) return(NULL)
+  a <- rr[which(rr$active)[1], , drop = FALSE]
+  if (!nrow(a) || is.na(a$run[1])) return(NULL)
+  lapply(a[intersect(c("run", "started", "objective", "status"), names(a))],
+         function(v) as.character(v[1]))
+}
+
+# Ex-post pricing, cached in the scenario's own `levcost/` folder: one entry
+# per process, keyed on the active run and the arguments. A scenario with no
+# folder, or one whose run cannot be identified, is priced without a cache.
+#' @noRd
 .levcost_scenario <- function(scen, name, comm = NULL, discount = NULL,
+                              base_year = NULL, verbose = TRUE, ...) {
+  dots <- list(...)
+  compute <- function(nm = name) {
+    do.call(.levcost_scenario_compute, c(
+      list(scen, name = nm, comm = comm, discount = discount,
+           base_year = base_year, verbose = verbose), dots))
+  }
+  if (is.null(name) || !length(name) || !any(nzchar(as.character(name)))) {
+    return(compute())
+  }
+  nms <- unique(.levcost_scen_names(scen, name))
+  if (length(nms) != 1L) return(compute())   # each name comes back through here
+
+  own <- .object_store_dir(scen)
+  run_id <- if (isFALSE(dots[["cache"]]) || is.null(own)) NULL else
+    .levcost_scen_run_id(scen)
+  dots <- dots[setdiff(names(dots), .levcost_cache_args)]
+  if (is.null(run_id)) return(compute(nms))
+
+  dir <- .levcost_cache_dir(scen, list(...)[["cache_dir"]])
+  key <- rlang::hash(list(engine = "levcost/scenario", ver = 1L, run = run_id,
+                          process = nms, comm = comm, discount = discount,
+                          base_year = base_year,
+                          args = if (length(dots)) dots[order(names(dots))]
+                                 else list()))
+  if (!isTRUE(list(...)[["force"]])) {
+    hit <- .levcost_cache_read(dir, nms, key, verbose = FALSE)
+    if (!is.null(hit)) return(hit)
+  }
+  res <- compute(nms)
+  if (inherits(res, "levcost")) {
+    .levcost_cache_write(dir, nms, key, res, class = "scenario",
+                         method = "ex-post")
+  }
+  res
+}
+
+.levcost_scenario_compute <- function(scen, name, comm = NULL, discount = NULL,
                               base_year = NULL, verbose = TRUE, ...) {
   if (is.null(name) || !length(name) || !any(nzchar(as.character(name)))) {
     .say("levcost(): please give the process `name = ` to price."); return(invisible(NULL))
@@ -3801,6 +3856,29 @@ autoplot.levcost_list <- function(object,
   # for the list
   y_lbl <- .levcost_cost_axis_label(cost_unit, first_units)
 
+  # A container prices electricity in GWh beside fuel corridors in PJ. One
+  # axis cannot carry both: a cost per PJ is a few hundred times a cost per
+  # GWh and flattens every other bar. Each output unit gets a panel of its
+  # own, named by the unit, unless `groups` or `cost_unit` already decide.
+  unit_of <- vapply(flat, function(lc) {
+    u <- lc$units
+    v <- if (is.data.frame(u) && "unit" %in% names(u)) u$unit[1] else
+      u$activity
+    if (is.null(v) || !length(v) || is.na(v[1]) || !nzchar(v[1])) NA_character_
+    else as.character(v[1])
+  }, character(1))
+  by_unit <- is.null(plot_df$group) && is.null(cost_unit) &&
+    length(unique(stats::na.omit(unit_of))) > 1L
+  if (by_unit) {
+    cu <- unlist(lapply(flat, function(lc)
+      if (is.list(lc$units) && !is.data.frame(lc$units)) lc$units$costs))
+    cu <- if (length(cu) && nzchar(cu[1])) cu[1] else "cost"
+    uu <- unit_of[as.character(plot_df$tech)]
+    plot_df$unit_panel <- ifelse(is.na(uu), "unit not declared",
+                                 paste0(cu, " / ", uu))
+    y_lbl <- "Levelized cost"
+  }
+
   p <- ggplot2::ggplot(plot_df,
                        ggplot2::aes(x = tech, y = value, fill = component)) +
     ggplot2::geom_col(position = "stack") +
@@ -3812,6 +3890,8 @@ autoplot.levcost_list <- function(object,
     ggplot2::theme(axis.text.x = ggplot2::element_text(angle = 30, hjust = 1))
   if (!is.null(plot_df$group))
     p <- p + ggplot2::facet_wrap(~group, scales = "free_x")
+  if (by_unit)
+    p <- p + ggplot2::facet_wrap(~unit_panel, scales = "free")
   .facet_caption(p, plot_df)
 }
 
@@ -4215,4 +4295,82 @@ clear_levcost_cache <- function(x = NULL) {
   dir <- if (is.character(x)) x else .levcost_cache_dir(x)
   if (!is.null(dir) && dir.exists(dir)) unlink(dir, recursive = TRUE)
   invisible(dir)
+}
+
+#' List cached levelized costs
+#'
+#' @description
+#' Finds the results [levcost()] has cached, wherever they are. A result is
+#' kept beside the object it was priced in -- `models/<name>/levcost/` for a
+#' saved model (ex ante), `scenarios/<scenario>/levcost/` for a scenario (ex
+#' post) -- and results for objects held in memory go to the project-level
+#' [get_levcost_cache_path()] folder. The listing is read from the sidecars at
+#' call time; nothing is kept in a registry.
+#'
+#' @param x `NULL` (default) lists every cached result of the open project.
+#'   An energyRt object lists the results stored with it; a character path
+#'   lists one cache directory.
+#'
+#' @return a tibble, one row per cached result: `owner_type` (`"scenario"`,
+#'   `"model"`, `"repository"`, or `"project"` for the in-memory tier),
+#'   `owner` (the owning folder), `process`, `class` (of what was priced; a
+#'   `"scenario"` entry is an ex-post result), `method`, `size_mb`, `created`
+#'   and `file` (read it with [readRDS()]).
+#' @seealso [levcost()], [clear_levcost_cache()], [list_reports()]
+#' @examples
+#' \dontrun{
+#' list_levcost()             # the whole project
+#' list_levcost(scen)         # ex-post results of one scenario
+#' readRDS(list_levcost()$file[1])
+#' }
+#' @export
+list_levcost <- function(x = NULL) {
+  empty <- tibble(owner_type = character(0), owner = character(0),
+                  process = character(0), class = character(0),
+                  method = character(0), size_mb = numeric(0),
+                  created = character(0), file = character(0))
+  dirs <- if (is.character(x)) {
+    data.frame(type = NA_character_, dir = gsub("[\\/]+", "/", x))
+  } else if (!is.null(x)) {
+    own <- .object_store_dir(x)
+    tp <- if (is(x, "scenario")) "scenario" else
+      if (is(x, "model")) "model" else
+      if (is(x, "repository")) "repository" else NA_character_
+    if (is.null(own)) {
+      data.frame(type = "project", dir = get_levcost_cache_path())
+    } else {
+      data.frame(type = tp, dir = fp(own, "levcost"))
+    }
+  } else {
+    sc <- .report_store_dirs(get_scenarios_path(), "levcost")
+    md <- .report_store_dirs(get_models_path(), "levcost")
+    rp <- .report_store_dirs(get_repositories_path(), "levcost")
+    data.frame(
+      type = c(rep("scenario", length(sc)), rep("model", length(md)),
+               rep("repository", length(rp)), "project"),
+      dir = c(sc, md, rp, get_levcost_cache_path()))
+  }
+  dirs <- dirs[!is.na(dirs$dir) & dir.exists(dirs$dir), , drop = FALSE]
+  rows <- list()
+  for (i in seq_len(nrow(dirs))) {
+    yml <- list.files(dirs$dir[i], pattern = "[.]yml$", full.names = TRUE)
+    for (y in yml) {
+      side <- tryCatch(yaml::read_yaml(y), error = function(e) NULL)
+      rds <- paste0(substr(y, 1L, nchar(y) - 4L), ".rds")
+      if (!identical(side$kind, "levcost") || !file.exists(rds)) next
+      one <- function(v) if (is.null(v) || !length(v)) NA_character_ else
+        as.character(v[1])
+      rows[[length(rows) + 1L]] <- tibble(
+        owner_type = dirs$type[i],
+        owner = if (identical(dirs$type[i], "project")) NA_character_ else
+          basename(dirname(dirs$dir[i])),
+        process = one(side$process), class = one(side$class),
+        method = one(side$method),
+        size_mb = round(file.size(rds) / 1024^2, 3),
+        created = one(side$created),
+        file = gsub("[\\/]+", "/", rds))
+    }
+  }
+  if (!length(rows)) return(empty)
+  bind_rows(rows)
 }

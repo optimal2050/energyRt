@@ -182,3 +182,15 @@ test_that("autoplot() on a list draws each variant of a nested fan-out", {
   expect_s3_class(p, "ggplot")
   expect_setequal(as.character(unique(p$data$tech)), c(names(fan), "ONE"))
 })
+
+# Results priced per PJ and per GWh do not share an axis.
+test_that("autoplot() on a list gives each output unit its own panel", {
+  fan <- vf_run(region = "R1")
+  a <- fan[[1]]; a$units <- list(costs = "MUSD", activity = "GWh")
+  b <- fan[[2]]; b$units <- data.frame(comm = "GAS", unit = "PJ")
+  mixed <- structure(list(A = a, B = b), class = c("levcost_list", "list"))
+  p <- ggplot2::autoplot(mixed)
+  expect_setequal(unique(p$data$unit_panel), c("MUSD / GWh", "MUSD / PJ"))
+  same <- structure(list(A = a, B = a), class = c("levcost_list", "list"))
+  expect_null(ggplot2::autoplot(same)$data$unit_panel)
+})

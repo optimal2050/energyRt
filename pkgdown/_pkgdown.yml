@@ -318,6 +318,7 @@ reference:
   - tech_share_frontier
   - plot_share_frontier
   - clear_levcost_cache
+  - list_levcost
   - storage_duration
 
 - title: Reporting

@@ -125,3 +125,41 @@ test_that("a saved model owns its levcost cache under the store entry", {
   # nothing in the temporary tier
   expect_false(dir.exists(lcc_root("levcosts")))
 })
+
+# Covers the R API: list_levcost(), and the ex-post cache of levcost(scenario).
+test_that("a solved scenario caches ex-post results in its own folder", {
+  skip_if_no_solver()
+  lcc_local()
+  old_sp <- set_scenarios_path(lcc_root("scenarios"))
+  on.exit(set_scenarios_path(old_sp), add = TRUE)
+
+  mod <- sp_tech(c(100, 100, 100), optret = FALSE, name = "lcsm")
+  s <- interpolate_model(mod, name = "lcs", path = lcc_root("scenarios", "lcs"),
+                         verbose = FALSE)
+  s <- suppressMessages(solve_scenario(s, solver = "glpk"))
+  s <- suppressMessages(save_scenario(s, verbose = FALSE))
+  nm <- names(get_process_class(s, classes = "technology"))[1]
+
+  expect_identical(nrow(list_levcost(s)), 0L)
+  lc1 <- suppressMessages(levcost(s, name = nm, cache = FALSE))
+  expect_identical(nrow(list_levcost(s)), 0L)          # cache = FALSE writes nothing
+
+  lc2 <- suppressMessages(levcost(s, name = nm))
+  ls1 <- list_levcost(s)
+  expect_identical(nrow(ls1), 1L)
+  expect_identical(ls1$owner_type, "scenario")
+  expect_identical(ls1$class, "scenario")
+  expect_true(file.exists(ls1$file))
+  expect_equal(as.numeric(lc2$levcost_npv), as.numeric(lc1$levcost_npv))
+
+  # a hit returns the stored result and adds no entry; other assumptions do
+  lc3 <- suppressMessages(levcost(s, name = nm))
+  expect_equal(as.numeric(lc3$levcost_npv), as.numeric(lc1$levcost_npv))
+  expect_identical(nrow(list_levcost(s)), 1L)
+  suppressMessages(levcost(s, name = nm, discount = 0.1))
+  expect_identical(nrow(list_levcost(s)), 2L)
+
+  expect_true(nm %in% list_levcost()$process)
+  clear_levcost_cache(s)
+  expect_identical(nrow(list_levcost(s)), 0L)
+})
