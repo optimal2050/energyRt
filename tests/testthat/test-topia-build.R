@@ -117,8 +117,7 @@ test_that("`as` returns the three shapes, and the model carries its geoscale", {
   expect_s4_class(build_topia(as = "repository", quiet = TRUE), "repository")
   m <- build_topia("Z3", as = "model", quiet = TRUE)
   expect_identical(m@name, "TOPIA")
-  m4 <- subset_model_regions(build_topia(as = "model", quiet = TRUE,
-                                         name = "TOPIA_FULL"),
+  m4 <- subset_model_regions(build_topia(as = "model", quiet = TRUE),
                              region = "Z4", name = "TOPIA_Z4", verbose = FALSE)
   expect_identical(m4@name, "TOPIA_Z4")
   expect_identical(build_topia("Z3", as = "model", quiet = TRUE,
