@@ -143,3 +143,26 @@ test_that("a constraint with no `for.each` at all is unaffected by the guard", {
   expect_match(eq, "eqCnsSCALAR", fixed = TRUE)
   expect_false(grepl("mCnsForEachSCALAR", eq, fixed = TRUE))
 })
+
+# The same rule for timeslices. A constraint written over the hours of a
+# calendar keeps naming them when the model runs on a SAMPLE of it; those hours
+# pass the declaration check (the sample records its source) and have no
+# variable to sum. They reached the matrix as equation rows with no
+# coefficients.
+test_that("for.each rows on timeslices the sample dropped are removed", {
+  skip_if_not_installed("geoscales")
+  kit <- topia$modules$electricity
+  cal <- topia$modules$calendars$d365_h24_1dps
+  mod <- newModel("cns_sample", data = kit$repo, calendar = cal,
+                  region = kit$regions,
+                  horizon = topia$modules$horizons$BY2025_50_by10,
+                  discount = 0.05)
+  mod <- setGeoscale(mod, kit$geoscale)
+  expect_gt(nrow(kit$GREEN_H2@for.each), 3e5)
+
+  scen <- suppressMessages(interpolate_model(mod, "cns_sample", kit$GREEN_H2,
+                                             ondisk = FALSE, verbose = FALSE))
+  fe <- get_data_slot(scen@modInp@parameters[["mCnsForEachGREEN_H2"]])
+  expect_identical(nrow(fe), 12L * 3L * 96L)
+  expect_true(all(as.character(fe$timeslice) %in% cal@timeframes$HOUR))
+})

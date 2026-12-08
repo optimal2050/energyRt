@@ -677,6 +677,38 @@ addSummand <- function(
 
 .getSetEquation <- function(prec, stm, approxim) {
 
+  # A `for.each` row naming a member the model does not declare -- an hour of
+  # a calendar the scenario was sampled from, a region outside a subset --
+  # has no variable to sum and would be written as an empty equation row.
+  # Such rows are removed here, before the table is expanded over years.
+  if (nrow(stm@for.each) > 0) {
+    fe_in <- rep(TRUE, nrow(stm@for.each))
+    fe_out <- character()
+    for (j in setdiff(colnames(stm@for.each), "year")) {
+      declared <- prec@sets[[j]]
+      if (is.null(declared)) next
+      ok <- is.na(stm@for.each[[j]]) |
+        as.character(stm@for.each[[j]]) %in% as.character(declared)
+      if (!all(ok)) fe_out <- c(fe_out, paste0(sum(!ok), " by ", j))
+      fe_in <- fe_in & ok
+    }
+    if (!any(fe_in)) {
+      warning(
+        "Constraint \"", stm@name, "\" cannot bind in this scenario and has ",
+        "been dropped. No row of its `for.each` names members the model ",
+        "declares (", paste(fe_out, collapse = ", "), ").",
+        call. = FALSE
+      )
+      return(prec)
+    }
+    if (!all(fe_in)) {
+      .say("Constraint '", stm@name, "': ", sum(!fe_in), " of ", length(fe_in),
+           " row(s) dropped, outside the model's sets (",
+           paste(fe_out, collapse = ", "), ").")
+      stm@for.each <- stm@for.each[fe_in, , drop = FALSE]
+    }
+  }
+
   # temporary fix for constraints interpolation: expanding year set
   # works only for year set and if no NA values in the set
   if (!is.null(stm@rhs$year) && !any(is.na(stm@rhs$year))) {
