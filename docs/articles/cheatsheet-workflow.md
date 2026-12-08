@@ -5,7 +5,7 @@ and scope variants, the registry, and what changed between two models
 
 [PDF, A4, 2
 pages](https://energyRt.org/cheatsheets/energyRt-cheatsheet-workflow.pdf)
-· energyRt 0.91.5.9019 (dev) · 2026-12-05
+· energyRt 0.91.5.9019 (dev) · 2026-12-06
 
 The project
 
@@ -552,4 +552,5 @@ See also: [Get
 started](https://energyRt.org/articles/cheatsheet-get-started.html) ·
 [Backends &
 solvers](https://energyRt.org/articles/cheatsheet-solvers.html) ·
-[Results](https://energyRt.org/articles/cheatsheet-results.html)
+[Results](https://energyRt.org/articles/cheatsheet-results.html) · [At a
+glance](https://energyRt.org/articles/cheatsheet-at-a-glance.html)

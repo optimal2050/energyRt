@@ -19,15 +19,20 @@
   [`autoplot()`](https://ggplot2.tidyverse.org/reference/autoplot.html),
   [`plot_trade_map()`](https://energyRt.org/reference/energyRt-deprecated.md).
 
-TOPIA is a teaching model for energy-system optimization. Its
-**Reference Energy System (RES)** links primary resources, conversion
-technologies, storage, trade, and electricity demand across up to twelve
-regions.
+TOPIA (/ˈtoʊpiə/; Latin *topia*, from Greek *tópos*, “place”) is a
+teaching model for energy-system optimization. Its **Reference Energy
+System (RES)** links primary resources, conversion technologies,
+storage, trade, and electricity demand across up to twelve regions.
 
 The complete model is packaged as `topia$modules$electricity`. Smaller
 cases are cut from it with
 [`subset_model_regions()`](https://energyRt.org/reference/subset_model_regions.md)
 rather than kept as separate saved layouts.
+
+This vignette writes the model object by object. [TOPIA: the
+model](https://energyRt.org/articles/topia.html) describes the country
+itself: its four maps, the endowment of each province, where the data
+comes from, and the functions that build and reduce the model.
 
 ## Conventions
 
@@ -175,15 +180,16 @@ uniform and uninteresting.
 | `Z2` | `R02`–`R03` | the sun: the highest solar yield, little wind, the domestic gas | moderate, evening peak |
 | `Z3` | `R04`–`R06` | the firm interior: the nuclear station, the mountain reservoir, the calmest air in the model | large and flat, industrial |
 | `Z4` | `R07`–`R10` | the belt: run-of-river, the lignite basin, forestry, and the north-coast wind at its eastern end | mixed |
-| `Z5` | `R11`–`R12` | the windy coast: exposed sites at both provinces, poor sun | small, dense at the load centre |
+| `Z5` | `R11`–`R12` | the windy coast: exposed sites at both provinces, poor sun | the largest single load, at `R11` |
 
 Each province is endowed differently, and the endowment is what the
 model is about: `R01` an island with no wire and no fuel of its own,
 `R02` and `R03` the solar potential with `R03` holding the domestic gas,
 `R04` the nuclear incumbent, `R05` the reservoir, `R06` industry, `R07`
 run-of-river, `R08` the lignite basin, `R09` forestry and the first
-exposed coast, `R10` the wind peak, `R11` the load centre, `R12` the
-second wind peak.
+exposed coast, `R10` the most wind land and the largest wind fleet,
+`R11` the load centre with the best wind on the mainland, `R12` the tip
+of the wind coast.
 
 Solar and wind are available everywhere – what differs is which *grades*
 of each a region can offer, and the capacity factor its own weather
@@ -285,13 +291,13 @@ head(prof$demand, 3)
 
 ## Commodities
 
-The model has ten commodities. `COA` and `GAS` are annual zone-level
-commodities; `BIO`, `NUC`, `LANDS`, `LANDW`, and `CO2` are annual; and
-`HYD`, `H2`, and `ELC` are hourly. Electricity is balanced by region.
-Solar and wind carry no fuel: their technologies are driven by a weather
-profile and consume nothing but land. The two land commodities are
-separate pools, so solar siting and wind siting do not compete for the
-same hectares.
+The model has eleven commodities. `COA` and `GAS` are annual zone-level
+commodities; `BIO`, `WST`, `NUC`, `LANDS`, `LANDW`, and `CO2` are
+annual; and `HYD`, `H2`, and `ELC` are hourly. Electricity is balanced
+by region. Solar and wind carry no fuel: their technologies are driven
+by a weather profile and consume nothing but land. The two land
+commodities are separate pools, so solar siting and wind siting do not
+compete for the same hectares.
 
 ``` r
 
@@ -716,8 +722,9 @@ the run-of-river valley, at zero cost. Solar and wind draw no fuel, but
 both occupy land, and a land pool replaces their former build limits.
 The pools are separate because the terrain is: `RES_LANDS` is the open
 ground a photovoltaic field can take, `RES_LANDW` the exposed terrain a
-wind farm needs. Each region’s budget is the land its former cap would
-have occupied, at 20 km2 per GW of solar and 100 per GW of wind.
+wind farm needs. Each region’s budget follows from `topia$grades`: the
+number of weather cells behind each grade, turned into square
+kilometres.
 
 ``` r
 
@@ -1084,9 +1091,9 @@ repo_weather <- newRepository(
 )
 ```
 
-Solar capacity factors decline from west to east. Wind profiles
-interpolate from weaker daytime wind in the west to stronger nocturnal,
-winter-peaking wind in the east.
+The series are measured, so the capacity factors follow no designed
+gradient: the summary below is what each province’s own weather
+delivers.
 
 ``` r
 
@@ -1295,7 +1302,7 @@ capped at the size of its field.
 
 ### Coal
 
-`ECOA` is a 35%-efficient subcritical coal plant. The fleet sits on the
+`ECOA` is a 40%-efficient subcritical coal plant. The fleet sits on the
 lignite basin – `R08` has eight of its gigawatts and neighbouring `R09`
 four, against one apiece elsewhere – which is what gives the coal
 corridors a direction to carry. It declines to 30% of 2025 capacity by
@@ -1493,14 +1500,14 @@ draw(ENUC)
 
 `ESOL` and `EWIN` have no fuel: the hourly weather profile bounds their
 output directly, and their land pool bounds how much may be built. Each
-region starts with 1 GW of legacy solar and wind capacity, declining to
-zero by 2050.
+region starts with 1 GW of legacy solar; the legacy wind fleet differs
+by region and grade. Both decline to zero by 2050.
 
-`EWIN` carries two site grades as clusters, and the grades reach through
+`EWIN` carries its site grades as clusters, and the grades reach through
 every object the wind chain touches. `WWIN` holds a profile per grade:
 `HI` is the exposed ridge and coast as measured, `LO` the open inland
-terrain, weaker and steadier. `LANDW` is declared in the same two tiers,
-so the commodity becomes one balance per grade and ridgeline cannot be
+terrain, weaker and steadier. `LANDW` is declared in the same tiers, so
+the commodity becomes one balance per grade and ridgeline cannot be
 spent on an inland farm; `RES_LANDW` gives each tier its own budget, the
 exposed land being the scarce one. `EWIN` then carries its own cost and
 land intensity per grade, and a reference to `WWIN` or `LANDW` resolves

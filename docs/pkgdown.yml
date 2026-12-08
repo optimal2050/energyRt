@@ -2,6 +2,7 @@ pandoc: '3.10'
 pkgdown: 2.2.1
 pkgdown_sha: ~
 articles:
+  articles/cheatsheet-at-a-glance: cheatsheet-at-a-glance.html
   articles/cheatsheet-bricks: cheatsheet-bricks.html
   articles/cheatsheet-constraints: cheatsheet-constraints.html
   articles/cheatsheet-diagnostics: cheatsheet-diagnostics.html
@@ -22,7 +23,9 @@ articles:
   articles/cheatsheet-variables: cheatsheet-variables.html
   articles/cheatsheet-variants: cheatsheet-variants.html
   articles/cheatsheet-visualization: cheatsheet-visualization.html
+  articles/cheatsheet-weather: cheatsheet-weather.html
   articles/cheatsheet-workflow: cheatsheet-workflow.html
+  articles/cheatsheets: cheatsheets.html
   articles/debugging: debugging.html
   energyRt: energyRt.html
   articles/install: install.html
@@ -35,10 +38,11 @@ articles:
   articles/storage: storage.html
   topia-build: topia-build.html
   topia-use: topia-use.html
+  articles/topia: topia.html
   articles/units: units.html
   articles/variants: variants.html
   articles/workflow: workflow.html
-last_built: 2026-12-06T01:47Z
+last_built: 2026-12-08T03:44Z
 urls:
   reference: https://energyRt.org/reference
   article: https://energyRt.org/articles

@@ -64,7 +64,10 @@ autoplot(
 
 - palette:
 
-  Viridis color option for the heatmap fill.
+  Viridis color option for the heatmap fill, or the name of an energypal
+  palette (`"combined_sources"`): the chart is then drawn in shades of
+  the colour that palette gives the factor's carrier, read from the
+  object's name or the first word of its description.
 
 - datetime:
 

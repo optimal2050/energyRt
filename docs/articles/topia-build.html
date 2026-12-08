@@ -26,7 +26,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">energyRt</a>
 
-    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Unreleased version">0.91.5.9019</small>
+    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Unreleased version">0.91.5.9021</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -38,49 +38,7 @@
 <li class="nav-item"><a class="nav-link" href="../articles/energyRt.html">Get started</a></li>
 <li class="nav-item"><a class="nav-link" href="../articles/install.html">Installation</a></li>
 <li class="nav-item"><a class="nav-link" href="../reference/index.html">Reference</a></li>
-<li class="nav-item dropdown">
-  <button class="nav-link dropdown-toggle" type="button" id="dropdown-cheat-sheets" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Cheat sheets</button>
-  <ul class="dropdown-menu" aria-labelledby="dropdown-cheat-sheets">
-<li><h6 class="dropdown-header" data-toc-skip>Start</h6></li>
-    <li><a class="dropdown-item" href="../articles/cheatsheet-get-started.html">Get started</a></li>
-    <li><a class="dropdown-item" href="../articles/cheatsheet-topia.html">TOPIA, the example model</a></li>
-    <li><a class="dropdown-item" href="../articles/cheatsheet-bricks.html">Model bricks</a></li>
-    <li><hr class="dropdown-divider"></li>
-    <li><h6 class="dropdown-header" data-toc-skip>Declare</h6></li>
-    <li><a class="dropdown-item" href="../articles/cheatsheet-technology.html">Technology</a></li>
-    <li><a class="dropdown-item" href="../articles/cheatsheet-supply-demand.html">Supply &amp; demand</a></li>
-    <li><a class="dropdown-item" href="../articles/cheatsheet-storage.html">Storage</a></li>
-    <li><a class="dropdown-item" href="../articles/cheatsheet-trade.html">Trade</a></li>
-    <li><a class="dropdown-item" href="../articles/cheatsheet-variants.html">Vintages &amp; clusters</a></li>
-    <li><hr class="dropdown-divider"></li>
-    <li><h6 class="dropdown-header" data-toc-skip>Assemble</h6></li>
-    <li><a class="dropdown-item" href="../articles/cheatsheet-time.html">Time resolution</a></li>
-    <li><a class="dropdown-item" href="../articles/cheatsheet-space.html">Spatial resolution</a></li>
-    <li><a class="dropdown-item" href="../articles/cheatsheet-constraints.html">Custom constraints</a></li>
-    <li><a class="dropdown-item" href="../articles/cheatsheet-levcost.html">Levelized cost</a></li>
-    <li><hr class="dropdown-divider"></li>
-    <li><h6 class="dropdown-header" data-toc-skip>Run</h6></li>
-    <li><a class="dropdown-item" href="../articles/cheatsheet-workflow.html">Workflow &amp; scenarios</a></li>
-    <li><a class="dropdown-item" href="../articles/cheatsheet-solvers.html">Backends &amp; solvers</a></li>
-    <li><a class="dropdown-item" href="../articles/cheatsheet-diagnostics.html">Diagnostics</a></li>
-    <li><hr class="dropdown-divider"></li>
-    <li><h6 class="dropdown-header" data-toc-skip>Read</h6></li>
-    <li><a class="dropdown-item" href="../articles/cheatsheet-results.html">Reading results</a></li>
-    <li><a class="dropdown-item" href="../articles/cheatsheet-visualization.html">Visualization</a></li>
-    <li><a class="dropdown-item" href="../articles/cheatsheet-reports.html">Reports</a></li>
-    <li><hr class="dropdown-divider"></li>
-    <li><h6 class="dropdown-header" data-toc-skip>Under the hood</h6></li>
-    <li><a class="dropdown-item" href="../articles/cheatsheet-variables.html">Variables</a></li>
-    <li><a class="dropdown-item" href="../articles/cheatsheet-parameters.html">Parameters</a></li>
-    <li><a class="dropdown-item" href="../articles/cheatsheet-equations.html">Equations</a></li>
-    <li><hr class="dropdown-divider"></li>
-    <li><h6 class="dropdown-header" data-toc-skip>The stack</h6></li>
-    <li><a class="external-link dropdown-item" href="https://optimal2050.github.io/nestedscales/r/articles/cheatsheet-nestedscales.html">nestedscales</a></li>
-    <li><a class="external-link dropdown-item" href="https://optimal2050.github.io/timescales/r/articles/cheatsheet-timescales.html">timescales</a></li>
-    <li><a class="external-link dropdown-item" href="https://optimal2050.github.io/geoscales/r/articles/cheatsheet-geoscales.html">geoscales</a></li>
-    <li><a class="external-link dropdown-item" href="https://optimal2050.github.io/multimod/r/articles/cheatsheet-multimod.html">multimod</a></li>
-  </ul>
-</li>
+<li class="nav-item"><a class="nav-link" href="../articles/cheatsheets.html">Cheat sheets</a></li>
 <li class="active nav-item dropdown">
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-articles" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Articles</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-articles">
@@ -101,6 +59,7 @@
     <li><a class="dropdown-item" href="../articles/model-size.html">Scaling &amp; alternative solves</a></li>
     <li><hr class="dropdown-divider"></li>
     <li><h6 class="dropdown-header" data-toc-skip>TOPIA teaching model</h6></li>
+    <li><a class="dropdown-item" href="../articles/topia.html">TOPIA: the model</a></li>
     <li><a class="dropdown-item" href="../articles/topia-build.html">TOPIA I: building the model</a></li>
     <li><a class="dropdown-item" href="../articles/topia-use.html">TOPIA II: running scenarios</a></li>
   </ul>
@@ -140,7 +99,7 @@
   <main id="main" class="col-md-9"><div class="page-header">
       <img src="../logo.png" class="logo" alt=""><h1>TOPIA I: building the model</h1>
             
-            <h4 data-toc-skip class="date">2026-12-05</h4>
+            <h4 data-toc-skip class="date">2026-12-07</h4>
       
       <small class="dont-index">Source: <a href="https://github.com/optimal2050/energyRt/blob/HEAD/vignettes/topia-build.Rmd" class="external-link"><code>vignettes/topia-build.Rmd</code></a></small>
       <div class="d-none name"><code>topia-build.Rmd</code></div>
@@ -164,7 +123,8 @@
 <code><a href="../reference/energyRt-deprecated.html">plot_trade_map()</a></code>.</li>
 </ul>
 </div>
-<p>TOPIA is a teaching model for energy-system optimization. Its
+<p>TOPIA (/ˈtoʊpiə/; Latin <em>topia</em>, from Greek <em>tópos</em>,
+“place”) is a teaching model for energy-system optimization. Its
 <strong>Reference Energy System (RES)</strong> links primary resources,
 conversion technologies, storage, trade, and electricity demand across
 up to twelve regions.</p>
@@ -172,6 +132,10 @@ up to twelve regions.</p>
 <code>topia$modules$electricity</code>. Smaller cases are cut from it
 with <code><a href="../reference/subset_model_regions.html">subset_model_regions()</a></code> rather than kept as separate
 saved layouts.</p>
+<p>This vignette writes the model object by object. <a href="https://energyRt.org/articles/topia.html">TOPIA: the model</a>
+describes the country itself: its four maps, the endowment of each
+province, where the data comes from, and the functions that build and
+reduce the model.</p>
 </div>
 <div class="section level2">
 <h2 id="conventions">Conventions<a class="anchor" aria-label="anchor" href="#conventions"></a>
@@ -501,7 +465,8 @@ north-coast wind at its eastern end</td>
 <code>R11</code>–<code>R12</code>
 </td>
 <td>the windy coast: exposed sites at both provinces, poor sun</td>
-<td>small, dense at the load centre</td>
+<td>the largest single load, at <code>R11</code>
+</td>
 </tr>
 </tbody>
 </table>
@@ -512,8 +477,9 @@ its own, <code>R02</code> and <code>R03</code> the solar potential with
 incumbent, <code>R05</code> the reservoir, <code>R06</code> industry,
 <code>R07</code> run-of-river, <code>R08</code> the lignite basin,
 <code>R09</code> forestry and the first exposed coast, <code>R10</code>
-the wind peak, <code>R11</code> the load centre, <code>R12</code> the
-second wind peak.</p>
+the most wind land and the largest wind fleet, <code>R11</code> the load
+centre with the best wind on the mainland, <code>R12</code> the tip of
+the wind coast.</p>
 <p>Solar and wind are available everywhere – what differs is which
 <em>grades</em> of each a region can offer, and the capacity factor its
 own weather delivers. The grades are measured rather than assigned: see
@@ -603,10 +569,11 @@ stock profiles for a selected region set and calendar.</p>
 <div class="section level2">
 <h2 id="commodities">Commodities<a class="anchor" aria-label="anchor" href="#commodities"></a>
 </h2>
-<p>The model has ten commodities. <code>COA</code> and <code>GAS</code>
-are annual zone-level commodities; <code>BIO</code>, <code>NUC</code>,
-<code>LANDS</code>, <code>LANDW</code>, and <code>CO2</code> are annual;
-and <code>HYD</code>, <code>H2</code>, and <code>ELC</code> are hourly.
+<p>The model has eleven commodities. <code>COA</code> and
+<code>GAS</code> are annual zone-level commodities; <code>BIO</code>,
+<code>WST</code>, <code>NUC</code>, <code>LANDS</code>,
+<code>LANDW</code>, and <code>CO2</code> are annual; and
+<code>HYD</code>, <code>H2</code>, and <code>ELC</code> are hourly.
 Electricity is balanced by region. Solar and wind carry no fuel: their
 technologies are driven by a weather profile and consume nothing but
 land. The two land commodities are separate pools, so solar siting and
@@ -1123,8 +1090,9 @@ Solar and wind draw no fuel, but both occupy land, and a land pool
 replaces their former build limits. The pools are separate because the
 terrain is: <code>RES_LANDS</code> is the open ground a photovoltaic
 field can take, <code>RES_LANDW</code> the exposed terrain a wind farm
-needs. Each region’s budget is the land its former cap would have
-occupied, at 20 km2 per GW of solar and 100 per GW of wind.</p>
+needs. Each region’s budget follows from <code>topia$grades</code>: the
+number of weather cells behind each grade, turned into square
+kilometres.</p>
 <div class="sourceCode" id="cb17"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="co"># Potential, not weather. `topia$grades` carries, for every region and every</span></span>
 <span><span class="co"># resource grade, the capacity factor of the series and the number of weather</span></span>
@@ -1558,9 +1526,9 @@ hydro.</p>
 <span>  name <span class="op">=</span> <span class="st">"topia_weather"</span>,</span>
 <span>  <span class="va">WSOL</span>, <span class="va">WWIN</span>, <span class="va">WHYD</span></span>
 <span><span class="op">)</span></span></code></pre></div>
-<p>Solar capacity factors decline from west to east. Wind profiles
-interpolate from weaker daytime wind in the west to stronger nocturnal,
-winter-peaking wind in the east.</p>
+<p>The series are measured, so the capacity factors follow no designed
+gradient: the summary below is what each province’s own weather
+delivers.</p>
 <div class="sourceCode" id="cb27"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">cf_summary</span> <span class="op">&lt;-</span> <span class="va">prof</span><span class="op">$</span><span class="va">weather</span> <span class="op">|&gt;</span></span>
 <span>  <span class="fu"><a href="https://rdrr.io/r/stats/filter.html" class="external-link">filter</a></span><span class="op">(</span><span class="va">resource</span> <span class="op"><a href="https://rdrr.io/r/base/match.html" class="external-link">%in%</a></span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"WSOL"</span>, <span class="st">"WWIN"</span><span class="op">)</span><span class="op">)</span> <span class="op">|&gt;</span></span>
@@ -1835,7 +1803,7 @@ is must-run and capped at the size of its field.</p>
 <div class="section level3">
 <h3 id="coal">Coal<a class="anchor" aria-label="anchor" href="#coal"></a>
 </h3>
-<p><code>ECOA</code> is a 35%-efficient subcritical coal plant. The
+<p><code>ECOA</code> is a 40%-efficient subcritical coal plant. The
 fleet sits on the lignite basin – <code>R08</code> has eight of its
 gigawatts and neighbouring <code>R09</code> four, against one apiece
 elsewhere – which is what gives the coal corridors a direction to carry.
@@ -2027,13 +1995,14 @@ availability factor, a 50-year life, and new builds allowed from
 </h3>
 <p><code>ESOL</code> and <code>EWIN</code> have no fuel: the hourly
 weather profile bounds their output directly, and their land pool bounds
-how much may be built. Each region starts with 1 GW of legacy solar and
-wind capacity, declining to zero by 2050.</p>
-<p><code>EWIN</code> carries two site grades as clusters, and the grades
+how much may be built. Each region starts with 1 GW of legacy solar; the
+legacy wind fleet differs by region and grade. Both decline to zero by
+2050.</p>
+<p><code>EWIN</code> carries its site grades as clusters, and the grades
 reach through every object the wind chain touches. <code>WWIN</code>
 holds a profile per grade: <code>HI</code> is the exposed ridge and
 coast as measured, <code>LO</code> the open inland terrain, weaker and
-steadier. <code>LANDW</code> is declared in the same two tiers, so the
+steadier. <code>LANDW</code> is declared in the same tiers, so the
 commodity becomes one balance per grade and ridgeline cannot be spent on
 an inland farm; <code>RES_LANDW</code> gives each tier its own budget,
 the exposed land being the scarce one. <code>EWIN</code> then carries

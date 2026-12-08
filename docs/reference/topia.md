@@ -81,6 +81,9 @@ A named list of seven elements:
 
 ## Details
 
+The name, pronounced /ˈtoʊpiə/, is Latin *topia*, from Greek *tópos*,
+"place".
+
 The profile tables are region-agnostic; expand them to a model's regions
 with
 [`topia_profiles()`](https://energyRt.org/reference/topia_profiles.md).
@@ -166,7 +169,8 @@ levers to run scenarios (see the `topia-use` vignette).
 [calendars](https://energyRt.org/reference/calendars.md),
 [horizons](https://energyRt.org/reference/horizons.md),
 [`asSupplyCurve()`](https://energyRt.org/reference/supply-curve.md), the
-TOPIA vignettes
+TOPIA vignettes, and the article "TOPIA: the model" on the package
+website
 
 Other topia:
 [`topia_profile()`](https://energyRt.org/reference/topia_profile.md),

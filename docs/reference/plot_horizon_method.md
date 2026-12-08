@@ -38,6 +38,9 @@ autoplot(object, ...)
 
   Additional optional arguments: `hjust` (numeric) to adjust the
   horizontal position of the intervals, accepts values between 0 and 1.
+  `palette` (character), the viridis option of the year gradient, `"G"`
+  by default. `legend` (logical), `TRUE` adds the colour bar of the
+  gradient; the years are on the axis, so it is off by default.
 
 ## Value
 

@@ -38,7 +38,7 @@ have_sf <- requireNamespace("sf", quietly = TRUE)   # maps need sf
 topia_project <- file.path(tempdir(), "topia-test")
 topia_project <- file.path("projects", "topia-test")
 delete_project(topia_project)
-create_project(topia_project)
+# create_project(topia_project)
 # GLPK suits small kits only; a model of this size needs a real LP solver.
 set_default_solver(solver_options$julia_highs)
 set_default_solver(solver_options$mm_cuopt_wsl)

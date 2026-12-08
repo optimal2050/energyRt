@@ -79,7 +79,10 @@ autoplot(
 - palette:
 
   viridis palette option, as in
-  [`ggplot2::scale_fill_viridis_d()`](https://ggplot2.tidyverse.org/reference/scale_viridis.html).
+  [`ggplot2::scale_fill_viridis_d()`](https://ggplot2.tidyverse.org/reference/scale_viridis.html),
+  or the name of an energypal palette (`"combined_sources"`): the chart
+  is then drawn in shades of the colour that palette gives the
+  commodity.
 
 - calendar:
 

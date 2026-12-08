@@ -5,7 +5,7 @@ infeasible solve, solved result
 
 [PDF, A4, one
 page](https://energyRt.org/cheatsheets/energyRt-cheatsheet-diagnostics.pdf)
-· energyRt 0.91.5.9019 (dev) · 2026-12-05
+· energyRt 0.91.5.9019 (dev) · 2026-12-06
 
 Checks by stage
 

@@ -5,7 +5,7 @@ paths, run folders and logs
 
 [PDF, A4, 2
 pages](https://energyRt.org/cheatsheets/energyRt-cheatsheet-solvers.pdf)
-· energyRt 0.91.5.9019 (dev) · 2026-12-05
+· energyRt 0.91.5.9019 (dev) · 2026-12-06
 
 Routes and what each needs
 
@@ -560,5 +560,6 @@ get_exchange_format()
 See also: [Workflow &
 scenarios](https://energyRt.org/articles/cheatsheet-workflow.html) ·
 [Diagnostics](https://energyRt.org/articles/cheatsheet-diagnostics.html)
-·
+· [At a
+glance](https://energyRt.org/articles/cheatsheet-at-a-glance.html) ·
 [multimod](https://optimal2050.github.io/multimod/r/articles/cheatsheet-multimod.html)

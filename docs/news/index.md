@@ -32,6 +32,21 @@ and debugging continue. Upgrading from 0.50 is not a drop-in: see
 
 ### New features
 
+- [`build_topia()`](https://energyRt.org/reference/build_topia.md) and
+  [`subset_model_regions()`](https://energyRt.org/reference/subset_model_regions.md)
+  gain `name`, the name of the model they return.
+
+- [`levcost()`](https://energyRt.org/reference/levcost.md) on a solved
+  scenario caches each result in the scenario’s `levcost/` folder, keyed
+  on the active run;
+  [`list_levcost()`](https://energyRt.org/reference/list_levcost.md)
+  lists the cached results of a project.
+
+- [`list_reports()`](https://energyRt.org/reference/list_reports.md)
+  lists the rendered reports of a project, a scenario or a model,
+  wherever [`report()`](https://energyRt.org/reference/report.md) wrote
+  them.
+
 - [`solve_scenario()`](https://energyRt.org/reference/solve_model.md),
   [`solve_model()`](https://energyRt.org/reference/solve_model.md) and
   [`write_model()`](https://energyRt.org/reference/write_model.md) gain
@@ -1802,6 +1817,42 @@ and debugging continue. Upgrading from 0.50 is not a drop-in: see
 
 ### Bug fixes
 
+- `report(levcost = TRUE)` passes `autocomplete` on to
+  [`levcost()`](https://energyRt.org/reference/levcost.md); it was
+  ignored with a warning.
+
+- A scenario comparison report is listed by
+  [`list_reports()`](https://energyRt.org/reference/list_reports.md) and
+  removed by
+  [`clear_report_cache()`](https://energyRt.org/reference/clear_report_cache.md);
+  it was written without a sidecar.
+
+- [`report()`](https://energyRt.org/reference/report.md) of a scenario
+  without a solution says so at the top of the page.
+
+- [`autoplot()`](https://ggplot2.tidyverse.org/reference/autoplot.html)
+  of a [`levcost()`](https://energyRt.org/reference/levcost.md) result
+  for a whole model or repository draws processes with vintages or
+  clusters, one bar per variant, and gives each output unit a panel of
+  its own.
+
+- [`levcost()`](https://energyRt.org/reference/levcost.md) on a model
+  prices a process whose first vintage opens after the base year; it
+  failed on the base-year capacity pin or on a year without output.
+
+- [`compare_scenarios()`](https://energyRt.org/reference/compare_scenarios.md)
+  names the scenarios that have no solution instead of failing on their
+  empty tables.
+
+- A constraint whose `for.each` names timeslices the calendar sample
+  dropped keeps only the rows that exist; the rest were written as empty
+  equation rows.
+
+- [`subset_model_regions()`](https://energyRt.org/reference/subset_model_regions.md)
+  cuts a model returned by
+  [`save_model()`](https://energyRt.org/reference/model_store.md)
+  correctly; its tables kept on disk came back with every region.
+
 - A solve on a matrix preset that ends infeasible says so; it reported
   the run as still running. With the base year’s capacity fixed, the
   warning names that.
@@ -2520,6 +2571,8 @@ and debugging continue. Upgrading from 0.50 is not a drop-in: see
 
 ### Documentation
 
+- A new article, “TOPIA: the model”, describes the example country: its
+  four maps, endowments, data sources, calendars and tools.
 - [`?topia`](https://energyRt.org/reference/topia.md) documents what the
   dataset actually ships: the two calendars, the `dataset`, `region` and
   `cluster` columns of `weather` and `demand`, and `topia$grades`.

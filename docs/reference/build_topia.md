@@ -27,7 +27,8 @@ build_topia(
   as = c("kit", "model", "repository"),
   boundary_prices = NULL,
   quiet = FALSE,
-  verbose = isVerbose()
+  verbose = isVerbose(),
+  name = "TOPIA"
 )
 ```
 
@@ -161,6 +162,12 @@ build_topia(
 
   logical; the report is a note like any other of the package, so
   `verbose = FALSE` and the `verbose` option silence it too.
+
+- name:
+
+  the name of the model returned with `as = "model"`. Every instance is
+  `"TOPIA"` by default; give each its own name before saving more than
+  one to a project, where a model is stored by name.
 
 ## Value
 

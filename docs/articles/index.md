@@ -2,6 +2,13 @@
 
 ### All vignettes
 
+- [Cheat sheet: At a
+  glance](https://energyRt.org/articles/cheatsheet-at-a-glance.md):
+
+  energyRt and the software around it: where data comes from, where the
+  problem is solved, where results go, and the functions on each
+  boundary
+
 - [Cheat sheet: Model
   bricks](https://energyRt.org/articles/cheatsheet-bricks.md):
 
@@ -124,12 +131,20 @@
   Plots of solved scenarios, of the objects that go into a model, maps
   and heat maps: every one a ggplot to extend
 
+- [Cheat sheet: Weather
+  factors](https://energyRt.org/articles/cheatsheet-weather.md):
+
+  Exogenous series by region, year and timeslice that scale what a
+  process can do: capacity factors, inflows, resource availability
+
 - [Cheat sheet: Workflow &
   scenarios](https://energyRt.org/articles/cheatsheet-workflow.md):
 
   From a project folder to stored results: projects, the round trip,
   runs and scope variants, the registry, and what changed between two
   models
+
+- [Cheat sheets](https://energyRt.org/articles/cheatsheets.md):
 
 - [Validating and debugging a
   model](https://energyRt.org/articles/debugging.md):
@@ -163,6 +178,8 @@
 
 - [TOPIA II: running
   scenarios](https://energyRt.org/articles/topia-use.md):
+
+- [TOPIA: An example model](https://energyRt.org/articles/topia.md):
 
 - [Units, conversions, and
   currencies](https://energyRt.org/articles/units.md):

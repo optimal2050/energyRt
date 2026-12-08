@@ -28,7 +28,8 @@ gg_year_calendars(object, fill = c("weight", "none"), palette = "D")
 
 - palette:
 
-  viridis option for the weights.
+  viridis option for the weights; the scale runs from light (weight 1)
+  to dark, so the few timeslices of a sampled year stand out.
 
 ## Value
 

@@ -1,5 +1,5 @@
 ---
-title: "TOPIA: the model"
+title: "TOPIA: An example model"
 editor_options:
   chunk_output_type: console
 ---

@@ -490,6 +490,8 @@ scenario.
   : Deprecated names
 - [`clear_levcost_cache()`](https://energyRt.org/reference/clear_levcost_cache.md)
   : Clear cached levcost results
+- [`list_levcost()`](https://energyRt.org/reference/list_levcost.md) :
+  List cached levelized costs
 - [`storage_duration()`](https://energyRt.org/reference/storage_duration.md)
   : Split a storage level into duration bands
 
@@ -527,6 +529,8 @@ Rendered datasheets for models, scenarios and processes.
   : Report template helpers
 - [`object_tree()`](https://energyRt.org/reference/object_tree.md) : The
   structure of an energyRt object
+- [`list_reports()`](https://energyRt.org/reference/list_reports.md) :
+  List rendered reports
 - [`clear_report_cache()`](https://energyRt.org/reference/clear_report_cache.md)
   : Delete rendered reports
 - [`set_reports_path()`](https://energyRt.org/reference/reports_path.md)

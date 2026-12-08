@@ -19,7 +19,8 @@ subset_model_regions(
   keep = NULL,
   drop = NULL,
   dryrun = FALSE,
-  verbose = isVerbose()
+  verbose = isVerbose(),
+  name = NULL
 )
 ```
 
@@ -72,6 +73,12 @@ subset_model_regions(
 - verbose:
 
   print per-object messages.
+
+- name:
+
+  a name for the restricted model. `NULL` (default) keeps the parent's,
+  so give one before saving both to a project, where a model is stored
+  by name.
 
 ## Value
 
