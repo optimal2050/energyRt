@@ -233,94 +233,147 @@ list_reports <- function(x = NULL) {
 #' Delete rendered reports
 #'
 #' @description
-#' Removes the reports [report()] rendered for an object — the files and their
+#' Removes the reports [report()] rendered — the files and their
 #' `.report.yml` sidecars. **Dry-run by default.** Reports are derived
 #' artifacts: the sidecar keys them on the object content, the template and the
 #' render arguments, so anything removed here re-renders on demand.
 #'
 #' @details
-#' Where it looks, matching where [report()] writes: an explicit directory
-#' path; otherwise the owning folder's `reports/` for a saved object
-#' (`<scenario>/reports/`, `models/<name>/reports/`); otherwise the
-#' project-level [get_reports_path()] tier, which is where reports of
-#' in-memory objects land.
+#' Where it looks, matching [list_reports()]: with no argument, every reports
+#' folder of the open project — those of saved scenarios, models and
+#' repositories and the project-level [get_reports_path()] tier; for a saved
+#' object, the owning folder's `reports/`; for an object held in memory, the
+#' project-level tier; for a character path, that directory.
 #'
-#' A sealed owner refuses — a sealed entry is an archive, and its reports are
-#' part of what was archived.
+#' A sealed owner is an archive, and its reports are part of what was
+#' archived. Asked for by object, a sealed owner refuses; in a project-wide
+#' call it is skipped and reported as `"kept_sealed"`.
 #'
-#' @param x an energyRt object whose reports should be removed, or a character
-#'   path to a reports directory. `NULL` (default) targets the project-level
-#'   tier.
+#' @param x `NULL` (default) targets every report of the open project. An
+#'   energyRt object targets the reports stored with it; a character path
+#'   targets one reports directory.
 #' @param dry_run logical. `TRUE` (default) lists what would go without
 #'   removing it.
-#' @param verbose logical.
+#' @param verbose logical. Reports each folder and what was done to it.
 #'
-#' @return a tibble of report groups (`report`, `formats`, `size_mb`,
-#'   `created`, `action`, `path`), visible on a dry run and invisible
-#'   otherwise. Files no sidecar claims are listed with `report = NA` and are
-#'   removed only when a whole directory is cleared.
-#' @seealso [clear_levcost_cache()], [scenario_artifacts()]
+#' @return a tibble of report groups (`owner_type`, `owner`, `report`,
+#'   `formats`, `size_mb`, `created`, `action`, `path`), visible on a dry run
+#'   and invisible otherwise. `action` is `"would_delete"`, `"deleted"` or
+#'   `"kept_sealed"`. Files no sidecar claims are listed with `report = NA`
+#'   and are removed with the rest of their folder.
+#' @seealso [list_reports()], [clear_levcost_cache()], [scenario_artifacts()]
 #' @examples
 #' \dontrun{
-#' clear_report_cache(scen)                    # what would go
+#' clear_report_cache()                        # the whole project, dry run
+#' clear_report_cache(scen)                    # one scenario, dry run
 #' clear_report_cache(scen, dry_run = FALSE)   # remove them
 #' }
 #' @export
 clear_report_cache <- function(x = NULL, dry_run = TRUE, verbose = isVerbose()) {
-  empty <- tibble(report = character(0), formats = character(0),
+  empty <- tibble(owner_type = character(0), owner = character(0),
+                  report = character(0), formats = character(0),
                   size_mb = numeric(0), created = character(0),
                   action = character(0), path = character(0))
-  dir <- if (is.character(x)) {
-    gsub("[\\/]+", "/", x)
-  } else {
-    own <- if (!is.null(x)) .object_store_dir(x) else NULL
-    if (!is.null(own)) fp(own, "reports") else get_reports_path()
-  }
-  if (isS4(x) && !is.null(.object_store_dir(x))) {
-    tp <- if (is(x, "scenario")) "scenario" else
-      if (is(x, "model")) "model" else
-      if (is(x, "repository")) "repository" else NULL
-    # a scenario's reports come from its runs: its outputs seal applies
-    if (identical(tp, "scenario")) {
-      .scenario_seal_guard(x, "outputs")
-    } else if (!is.null(tp)) {
-      .seal_guard(.entry_manifest(tp, .object_store_dir(x)), tp, x@name,
-                  .entry_kinds()[[tp]]$unseal)
+  dirs <- .report_clear_dirs(x)
+  dirs <- dirs[!is.na(dirs$dir) & dir.exists(dirs$dir), , drop = FALSE]
+  rows <- list()
+  for (i in seq_len(nrow(dirs))) {
+    dir <- dirs$dir[i]
+    grp <- .report_groups(dir)
+    if (!length(grp)) next
+    out <- bind_rows(grp)
+    out$owner_type <- dirs$type[i]
+    out$owner <- dirs$owner[i]
+    sealed <- .report_owner_sealed(dirs$type[i], dirname(dir))
+    out$action <- if (sealed) "kept_sealed" else
+      if (dry_run) "would_delete" else "deleted"
+    if (!dry_run && !sealed) {
+      unlink(c(attr(grp, "claimed"), attr(grp, "loose")), force = TRUE)
+      # a folder that held nothing else goes with them
+      if (!length(list.files(dir, all.files = TRUE, no.. = TRUE))) {
+        unlink(dir, recursive = TRUE, force = TRUE)
+      }
     }
+    if (isTRUE(verbose)) {
+      n <- sum(!is.na(out$report))
+      .say(if (is.na(dirs$owner[i])) "project reports" else
+             paste0(dirs$type[i], " '", dirs$owner[i], "'"),
+           ": ", n, " report", if (n == 1L) "" else "s", " (",
+           round(sum(out$size_mb, na.rm = TRUE), 2), " MB) ",
+           switch(out$action[1], kept_sealed = "kept, the owner is sealed",
+                  would_delete = "would be removed", deleted = "removed"))
+    }
+    rows[[length(rows) + 1L]] <- out
   }
-  if (is.null(dir) || !dir.exists(dir)) {
-    if (isTRUE(verbose)) .say("No reports in '", dir %||% "?", "'.")
+  if (!length(rows)) {
+    if (isTRUE(verbose)) .say("No reports found.")
     return(if (dry_run) empty else invisible(empty))
   }
-
-  grp <- .report_groups(dir)
-  out <- if (length(grp)) bind_rows(grp) else empty
-  if (!nrow(out)) {
-    if (isTRUE(verbose)) .say("No reports in '", dir, "'.")
-    return(if (dry_run) empty else invisible(empty))
-  }
-  out$action <- if (dry_run) "would_delete" else "deleted"
-  out <- out[, c("report", "formats", "size_mb", "created", "action", "path")]
-
-  if (!dry_run) {
-    files <- c(attr(grp, "claimed"), attr(grp, "loose"))
-    unlink(files, force = TRUE)
-    # a folder that held nothing else goes with them
-    if (!length(list.files(dir, all.files = TRUE, no.. = TRUE))) {
-      unlink(dir, recursive = TRUE, force = TRUE)
-    }
-  }
+  out <- bind_rows(rows)[, names(empty)]
   if (isTRUE(verbose)) {
-    mb <- round(sum(out$size_mb, na.rm = TRUE), 2)
+    gone <- out[out$action != "kept_sealed", , drop = FALSE]
+    mb <- round(sum(gone$size_mb, na.rm = TRUE), 2)
+    n <- sum(!is.na(gone$report))
     if (dry_run) {
-      .say("Dry run - nothing deleted. ", nrow(out), " report group",
-              if (nrow(out) == 1L) "" else "s", " in '", dir, "' (", mb,
-              " MB); clear_report_cache(dry_run = FALSE) to remove.")
+      .say("Dry run - nothing deleted: ", n, " report", if (n == 1L) "" else "s",
+           " (", mb, " MB) in ", length(rows), " folder",
+           if (length(rows) == 1L) "" else "s",
+           "; clear_report_cache(dry_run = FALSE) to remove.")
     } else {
-      .say("Removed ", nrow(out), " report group",
-              if (nrow(out) == 1L) "" else "s", " (", mb, " MB) from '",
-              dir, "'.")
+      .say("Removed ", n, " report", if (n == 1L) "" else "s", " (", mb,
+           " MB).")
     }
   }
   if (dry_run) out else invisible(out)
+}
+
+# The reports folders a clear_report_cache() call targets, with their owners.
+# An object's own seal is checked here, where the object is at hand, so asking
+# for a sealed owner by name is refused.
+#' @noRd
+.report_clear_dirs <- function(x) {
+  one <- function(type, owner, dir) {
+    data.frame(type = type, owner = owner, dir = gsub("[\\/]+", "/", dir),
+               stringsAsFactors = FALSE)
+  }
+  if (is.character(x)) return(one(NA_character_, NA_character_, x))
+  if (is.null(x)) {
+    sc <- .report_store_dirs(get_scenarios_path())
+    md <- .report_store_dirs(get_models_path())
+    rp <- .report_store_dirs(get_repositories_path())
+    own <- c(sc, md, rp)
+    return(one(c(rep("scenario", length(sc)), rep("model", length(md)),
+                 rep("repository", length(rp)), "project"),
+               c(basename(dirname(own)), NA_character_),
+               c(own, get_reports_path() %||% NA_character_)))
+  }
+  own <- .object_store_dir(x)
+  if (is.null(own)) {
+    return(one("project", NA_character_, get_reports_path() %||% NA_character_))
+  }
+  tp <- if (is(x, "scenario")) "scenario" else
+    if (is(x, "model")) "model" else
+    if (is(x, "repository")) "repository" else NA_character_
+  # a scenario's reports come from its runs: its outputs seal applies
+  if (identical(tp, "scenario")) {
+    .scenario_seal_guard(x, "outputs")
+  } else if (!is.na(tp)) {
+    .seal_guard(.entry_manifest(tp, own), tp, x@name,
+                .entry_kinds()[[tp]]$unseal)
+  }
+  one(tp, basename(own), fp(own, "reports"))
+}
+
+#' @noRd
+.report_owner_sealed <- function(type, owner_dir) {
+  if (is.na(type) || !type %in% c("scenario", "model", "repository")) {
+    return(FALSE)
+  }
+  mf <- .entry_manifest(type, owner_dir)
+  if (is.null(mf)) return(FALSE)
+  if (identical(type, "scenario")) {
+    isTRUE(.scenario_seal_state(mf)$outputs)
+  } else {
+    isTRUE(mf$sealed)
+  }
 }

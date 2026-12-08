@@ -94,13 +94,31 @@ test_that("a sealed owner refuses", {
   expect_true(file.exists(file.path(s@path, "reports", "report_a.html")))
 })
 
-test_that("with no object it targets the project tier, still dry-run", {
+test_that("with no object it targets every reports folder of the project", {
   rc_local()
+  s <- rc_scen("rc_all")
+  rc_fake_report(file.path(s@path, "reports"), "a")
   rc_fake_report(get_reports_path(), "loose")
   out <- suppressMessages(clear_report_cache())
-  expect_identical(nrow(out), 1L)
-  expect_true(all(out$action == "would_delete"))
+  expect_true("report_loose" %in% out$report[out$owner_type == "project"])
+  expect_true("report_a" %in% out$report[out$owner == basename(s@path)])
   expect_true(file.exists(file.path(get_reports_path(), "report_loose.html")))
+  # it lists what list_reports() lists
+  expect_setequal(stats::na.omit(out$path), list_reports()$file |>
+                    tools::file_path_sans_ext())
+
+  # a sealed owner is kept and said so; the rest goes
+  z <- rc_scen("rc_all_sealed")
+  rc_fake_report(file.path(z@path, "reports"), "kept")
+  suppressMessages(seal_scenario(z, outputs = TRUE))
+  expect_message(
+    out <- clear_report_cache(dry_run = FALSE, verbose = TRUE),
+    "kept, the owner is sealed")
+  expect_identical(unique(out$action[which(out$owner == basename(z@path))]),
+                   "kept_sealed")
+  expect_true(file.exists(file.path(z@path, "reports", "report_kept.html")))
+  expect_false(file.exists(file.path(s@path, "reports", "report_a.html")))
+  expect_false(file.exists(file.path(get_reports_path(), "report_loose.html")))
 })
 
 test_that("files no sidecar claims are listed as an unnamed group", {

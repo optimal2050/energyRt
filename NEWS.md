@@ -27,6 +27,7 @@ continue. Upgrading from 0.50 is not a drop-in: see *Breaking changes*.
 
 ## New features
 
+* `clear_report_cache()` with no argument covers every reports folder of the project, as `list_reports()` does, and says what it did to each; it used to reach only the project-level folder.
 * `size()` is a generic: it reports memory, the saved folder and the dimensions of a scenario, model, repository, calendar, horizon or a declared object; `model_size()` is deprecated in its favour.
 * `update()` on a model takes `name` and `desc`, and stops on an argument it does not know; a `name =` was ignored without a message.
 * `build_topia()` and `subset_model_regions()` gain `name`, the name of the model they return.

@@ -7,43 +7,46 @@
 clear_report_cache(x = NULL, dry_run = TRUE, verbose = isVerbose())
 }
 \arguments{
-\item{x}{an energyRt object whose reports should be removed, or a character
-path to a reports directory. \code{NULL} (default) targets the project-level
-tier.}
+\item{x}{\code{NULL} (default) targets every report of the open project. An
+energyRt object targets the reports stored with it; a character path
+targets one reports directory.}
 
 \item{dry_run}{logical. \code{TRUE} (default) lists what would go without
 removing it.}
 
-\item{verbose}{logical.}
+\item{verbose}{logical. Reports each folder and what was done to it.}
 }
 \value{
-a tibble of report groups (\code{report}, \code{formats}, \code{size_mb},
-\code{created}, \code{action}, \code{path}), visible on a dry run and invisible
-otherwise. Files no sidecar claims are listed with \code{report = NA} and are
-removed only when a whole directory is cleared.
+a tibble of report groups (\code{owner_type}, \code{owner}, \code{report},
+\code{formats}, \code{size_mb}, \code{created}, \code{action}, \code{path}), visible on a dry run
+and invisible otherwise. \code{action} is \code{"would_delete"}, \code{"deleted"} or
+\code{"kept_sealed"}. Files no sidecar claims are listed with \code{report = NA}
+and are removed with the rest of their folder.
 }
 \description{
-Removes the reports \code{\link[=report]{report()}} rendered for an object — the files and their
+Removes the reports \code{\link[=report]{report()}} rendered — the files and their
 \code{.report.yml} sidecars. \strong{Dry-run by default.} Reports are derived
 artifacts: the sidecar keys them on the object content, the template and the
 render arguments, so anything removed here re-renders on demand.
 }
 \details{
-Where it looks, matching where \code{\link[=report]{report()}} writes: an explicit directory
-path; otherwise the owning folder's \verb{reports/} for a saved object
-(\verb{<scenario>/reports/}, \verb{models/<name>/reports/}); otherwise the
-project-level \code{\link[=get_reports_path]{get_reports_path()}} tier, which is where reports of
-in-memory objects land.
+Where it looks, matching \code{\link[=list_reports]{list_reports()}}: with no argument, every reports
+folder of the open project — those of saved scenarios, models and
+repositories and the project-level \code{\link[=get_reports_path]{get_reports_path()}} tier; for a saved
+object, the owning folder's \verb{reports/}; for an object held in memory, the
+project-level tier; for a character path, that directory.
 
-A sealed owner refuses — a sealed entry is an archive, and its reports are
-part of what was archived.
+A sealed owner is an archive, and its reports are part of what was
+archived. Asked for by object, a sealed owner refuses; in a project-wide
+call it is skipped and reported as \code{"kept_sealed"}.
 }
 \examples{
 \dontrun{
-clear_report_cache(scen)                    # what would go
+clear_report_cache()                        # the whole project, dry run
+clear_report_cache(scen)                    # one scenario, dry run
 clear_report_cache(scen, dry_run = FALSE)   # remove them
 }
 }
 \seealso{
-\code{\link[=clear_levcost_cache]{clear_levcost_cache()}}, \code{\link[=scenario_artifacts]{scenario_artifacts()}}
+\code{\link[=list_reports]{list_reports()}}, \code{\link[=clear_levcost_cache]{clear_levcost_cache()}}, \code{\link[=scenario_artifacts]{scenario_artifacts()}}
 }
