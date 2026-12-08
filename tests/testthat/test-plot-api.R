@@ -302,6 +302,24 @@ test_that("an energypal palette colours a process by its carrier", {
   expect_true(is.na(carrier("EGAS")))
 })
 
+test_that("processes stack in an energypal ordering of their carriers", {
+  skip_if_not_installed("energypal")
+  repo <- topia$modules$electricity$repo
+  pr <- c("ESOL", "ECOA", "ENUC", "EGAS", "Other", "ZZZ9")
+  # by name, "Other" last, where no ordering is asked for
+  expect_identical(levels(.process_factor(repo, pr, order = "alpha")),
+                   c("ECOA", "EGAS", "ENUC", "ESOL", "ZZZ9", "Other"))
+  # the first carrier of the ordering is the last level: the stack's base
+  lev <- levels(.process_factor(repo, pr, order = "carbon_intensity"))
+  expect_identical(lev, c("Other", "ZZZ9", "ENUC", "ESOL", "EGAS", "ECOA"))
+  # an ordering the palette does not declare leaves the names in order
+  expect_identical(levels(.process_factor(repo, pr, order = "no_such")),
+                   c("ECOA", "EGAS", "ENUC", "ESOL", "ZZZ9", "Other"))
+  skip_if_not("firmness" %in% energypal::energypal_orders("carriers")$order)
+  lev <- levels(.process_factor(repo, pr))
+  expect_identical(lev, c("Other", "ZZZ9", "ESOL", "EGAS", "ECOA", "ENUC"))
+})
+
 test_that("object and trade plots take an energypal palette", {
   skip_if_not_installed("energypal")
   repo <- topia$modules$electricity$repo

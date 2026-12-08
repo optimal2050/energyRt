@@ -1621,7 +1621,8 @@ plot_object_map <- function(object, param = NULL, year = NULL,
 .carrier_methods_any <- c("exact", "alias", "fuzzy", "fuzzy_ambiguous")
 #' @noRd
 .carrier_match <- function(v, palette,
-                           accept = c("exact", "alias", "fuzzy")) {
+                           accept = c("exact", "alias", "fuzzy"),
+                           what = "color") {
   v <- as.character(v)
   out <- rep(NA_character_, length(v))
   u <- unique(v[!is.na(v) & nzchar(v)])
@@ -1630,10 +1631,10 @@ plot_object_map <- function(object, param = NULL, year = NULL,
     energypal::energypal_match(u, palette = palette, warn = FALSE),
     error = function(e) NULL)
   if (!is.data.frame(m) || nrow(m) != length(u) ||
-      !all(c("color", "method") %in% names(m))) {
+      !all(c(what, "method") %in% names(m))) {
     return(out)
   }
-  col <- as.character(m$color)
+  col <- as.character(m[[what]])
   col[!as.character(m$method) %in% accept] <- NA_character_
   out[] <- col[match(v, u)]
   out

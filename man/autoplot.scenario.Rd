@@ -17,6 +17,7 @@
   facet = NULL,
   top_n = 12,
   palette = NULL,
+  order = NULL,
   ...
 )
 }
@@ -51,6 +52,15 @@ the carrier it runs on: the commodity it consumes or supplies, else a
 carrier named in its description, else its own name. Processes of one
 carrier are drawn in shades of its colour, processes the palette has no
 carrier for in grey. Used when the bars are coloured by process.}
+
+\item{order}{the order of the processes in the stack and the legend, by
+the carrier each runs on: the name of an ordering of the energypal
+palette (see \code{energypal::energypal_orders()}), its first carrier at the
+bottom of the stack. \code{NULL} (default) is \code{"firmness"} (must-run, then
+dispatchable, then variable), and \code{"carbon_intensity"} for
+\code{type = "fuel"}; \code{"alpha"} orders by process name. The carriers are read
+from \code{palette}, or from \code{"carriers"} without one. Processes by name where
+energypal is not installed or does not declare the ordering.}
 
 \item{...}{ignored.}
 }

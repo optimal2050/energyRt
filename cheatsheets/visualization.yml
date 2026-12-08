@@ -46,7 +46,7 @@ panels:
   - title: autoplot() on a scenario
     items:
       - fn: autoplot.scenario
-        sig: 'object, type, comm, region, year, timeslice, by, fill, facet, top_n, drop_small, palette'
+        sig: 'object, type, comm, region, year, timeslice, by, fill, facet, top_n, drop_small, palette, order'
         note: 'Draws the mix `getMix()` returns, with the same filters.'
       - table:
           - ['`"generation"`', 'output of `comm` by process (default)']
@@ -60,6 +60,7 @@ panels:
           - ['`top_n = 6`', 'the largest six; the rest is *other*']
           - ['`drop_small = 0.01`', 'hide shares under 1%']
           - ['`palette = "combined_sources"`', 'a colour per carrier, from the fuel or the description of a process']
+          - ['`order = "merit_order"`', 'the stack by carrier, in an *energypal* ordering; `"firmness"` by default, `"alpha"` by name']
         columns: '(auto, 1fr)'
 
   - title: Customizing a plot

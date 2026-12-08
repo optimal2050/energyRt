@@ -345,6 +345,14 @@ getMix <- function(object,
 #'   carrier named in its description, else its own name. Processes of one
 #'   carrier are drawn in shades of its colour, processes the palette has no
 #'   carrier for in grey. Used when the bars are coloured by process.
+#' @param order the order of the processes in the stack and the legend, by
+#'   the carrier each runs on: the name of an ordering of the energypal
+#'   palette (see `energypal::energypal_orders()`), its first carrier at the
+#'   bottom of the stack. `NULL` (default) is `"firmness"` (must-run, then
+#'   dispatchable, then variable), and `"carbon_intensity"` for
+#'   `type = "fuel"`; `"alpha"` orders by process name. The carriers are read
+#'   from `palette`, or from `"carriers"` without one. Processes by name where
+#'   energypal is not installed or does not declare the ordering.
 #' @param ... ignored.
 #'
 #' @return A `ggplot` object.
@@ -363,7 +371,7 @@ autoplot.scenario <- function(object,
     type = c("generation", "capacity", "new_capacity", "fuel", "storage"),
     comm = "ELC", region = NULL, year = NULL, timeslice = NULL,
     drop_small = 0, by = NULL, fill = NULL, facet = NULL, top_n = 12,
-    palette = NULL, ...) {
+    palette = NULL, order = NULL, ...) {
   # ggplot2 is in Suggests. Without this the failure is R's bare "there is no
   # package called 'ggplot2'" from the first `ggplot2::` call, and R CMD check
   # flags a Suggests package used unconditionally. `R/plot.R` guards this way.
@@ -377,6 +385,7 @@ autoplot.scenario <- function(object,
   if (!is.null(facet)) by <- union(by, intersect(facet, c("vintage", "cluster")))
   fill_var  <- if (is.null(fill))  "process" else fill[1]
   facet_var <- facet
+  order <- order %||% if (type == "fuel") "carbon_intensity" else "firmness"
 
   if (!is.null(timeslice) && is.null(year)) {
     # dispatch profile: default to the last milestone year
@@ -412,7 +421,7 @@ autoplot.scenario <- function(object,
       bars, dem, title = ttl,
       caption = paste0("timeslices: ", timeslice, "  year: ",
                        paste(sort(unique(bars$year)), collapse = ", ")),
-      scen = object, palette = palette))
+      scen = object, palette = palette, order = order))
   }
 
   # annual stacked bars by milestone year
@@ -424,7 +433,7 @@ autoplot.scenario <- function(object,
   agg <- stats::aggregate(bars[["value"]], by = bars[bycols], FUN = sum)
   names(agg)[ncol(agg)] <- "value"
   if (identical(fill_var, "process")) {
-    agg$process <- .mix_other_last(agg$process)
+    agg$process <- .process_factor(object, agg$process, palette, order)
   }
   if (!is.null(facet_var) && facet_var %in% names(agg))
     agg <- .facet_cap(agg, facet_var)
@@ -466,6 +475,34 @@ autoplot.scenario <- function(object,
     values = .process_colours(scen, lev, palette), name = name)
 }
 
+# The processes as a factor in stacking order: by the carrier of each under
+# the energypal ordering `order`, the first carrier last among the levels (so
+# at the bottom of a stack), processes of one carrier by name, those without a
+# carrier and "Other" first. By name, "Other" last, where the ordering is not
+# available.
+#' @noRd
+.process_factor <- function(scen, process, palette = NULL,
+                            order = "firmness") {
+  plain <- .mix_other_last(process)
+  pal <- palette %||% "carriers"
+  if (is.null(scen) || is.null(order) || identical(order, "alpha") ||
+      !requireNamespace("energypal", quietly = TRUE)) {
+    return(plain)
+  }
+  seq_ids <- tryCatch({
+    declared <- energypal::energypal_orders(pal)
+    if (!order %in% declared$order) NULL else
+      as.character(energypal::energypal_table(pal, order = order)$name)
+  }, error = function(e) NULL)
+  if (!length(seq_ids)) return(plain)
+  lev <- levels(plain)
+  other <- lev %in% c("Other", "Other processes")
+  rank <- match(.process_carriers(scen, lev, pal, what = "matched"), seq_ids)
+  rank[other] <- NA
+  ord <- base::order(other, is.na(rank), rank, lev)
+  factor(as.character(process), levels = rev(lev[ord]))
+}
+
 # A colour per process from an energypal palette, named by process. The
 # carrier of a process is looked up in this order: the commodities it consumes
 # (a technology) or carries (supply, import, export, trade); a word of its
@@ -491,21 +528,22 @@ autoplot.scenario <- function(object,
 # where the palette has none. A name the palette knows itself ("Other",
 # "demand") needs no object.
 #' @noRd
-.process_carriers <- function(scen, process, palette) {
+.process_carriers <- function(scen, process, palette, what = "color") {
   one <- function(nm) {
-    own <- .carrier_match(nm, palette, accept = c("exact", "alias"))
+    own <- .carrier_match(nm, palette, accept = c("exact", "alias"),
+                          what = what)
     if (!is.na(own)) return(own)
     obj <- tryCatch(getObject(scen, name = nm, drop = TRUE),
                     error = function(e) NULL)
-    if (!isS4(obj)) return(.carrier_match(nm, palette))
-    .object_carrier(obj, palette)
+    if (!isS4(obj)) return(.carrier_match(nm, palette, what = what))
+    .object_carrier(obj, palette, what = what)
   }
   vapply(as.character(process), one, character(1), USE.NAMES = FALSE)
 }
 
 # The carrier colour of one object, NA where the palette has none.
 #' @noRd
-.object_carrier <- function(obj, palette) {
+.object_carrier <- function(obj, palette, what = "color") {
   first <- function(col) {
     col <- col[!is.na(col)]
     if (length(col)) col[1] else NA_character_
@@ -529,12 +567,13 @@ autoplot.scenario <- function(object,
   words <- if (length(dsc)) strsplit(dsc[1], "[^[:alnum:]]+")[[1]] else
     character()
   first(c(
-    .carrier_match(comm, palette),
-    .carrier_match(words, palette, accept = c("exact", "alias")),
-    .carrier_match(comm, palette, accept = .carrier_methods_any),
-    .carrier_match(nm, palette),
+    .carrier_match(comm, palette, what = what),
+    .carrier_match(words, palette, accept = c("exact", "alias"), what = what),
+    .carrier_match(comm, palette, accept = .carrier_methods_any, what = what),
+    .carrier_match(nm, palette, what = what),
     if (methods::is(obj, "storage"))
-      .carrier_match("Storage", palette, accept = c("exact", "alias"))))
+      .carrier_match("Storage", palette, accept = c("exact", "alias"),
+                     what = what)))
 }
 
 # ── investment / availability windows ─────────────────────────────────────────
@@ -859,11 +898,11 @@ autoplot.repository <- function(object, type = c("windows", "objects"),
 # demand as a line. A `panel` column, when present, gives one facet per value.
 #' @noRd
 .dispatch_plot <- function(bars, dem, title = NULL, caption = NULL,
-                           scen = NULL, palette = NULL) {
+                           scen = NULL, palette = NULL, order = "firmness") {
   by <- intersect(c("process", "hour", "panel"), names(bars))
   agg <- stats::aggregate(bars[["value"]], by = bars[by], FUN = sum)
   names(agg)[ncol(agg)] <- "value"
-  agg$process <- .mix_other_last(agg$process)
+  agg$process <- .process_factor(scen, agg$process, palette, order)
   p <- ggplot2::ggplot(agg, ggplot2::aes(.data$hour, .data$value,
                                          fill = .data$process)) +
     ggplot2::geom_col(width = 1) +
