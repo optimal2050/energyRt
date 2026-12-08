@@ -48,11 +48,15 @@
 #' spec (`export_format` / `import_format` = `"gdx"`), not by this setting.
 #' Use [set_gams_path()] to pick between installed GAMS versions.
 #'
+#' `model_size()` is [size()], which measures any energyRt object; for a
+#' scenario it reports what `model_size()` did.
+#'
 #' @param object,... Passed to the renamed function.
 #' @param type,geoframe,view,direction,geoscale The former `plot_geoscale()`
 #'   arguments.
 #' @param solver.dir,solver The [write_model()] arguments.
 #' @param path The former `set_gdxlib_path()` argument.
+#' @param top_n The [size()] argument.
 #' @return What the renamed function returns.
 #' @name energyRt-deprecated
 #' @keywords internal
@@ -142,4 +146,11 @@ get_gdxlib_path <- function() {
     "`set_gdxlib_path()` / `get_gdxlib_path()` are deprecated and the ",
     "`gdxlib_path` option is not read: GDX i/o goes through `gamstransfer`, ",
     "in-process. Use `set_gams_path()` to choose a GAMS version."))
+}
+
+#' @rdname energyRt-deprecated
+#' @export
+model_size <- function(object, top_n = 15L) {
+  .en_renamed("model_size", "size")
+  size(object, top_n = top_n)
 }

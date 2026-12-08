@@ -44,4 +44,8 @@ au
 au$families[order(-au$families$ratio_max), ]
 }
 }
+\seealso{
+Other model size:
+\code{\link[=size]{size()}}
+}
 \concept{model size}

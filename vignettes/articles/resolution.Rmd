@@ -424,7 +424,7 @@ only some child regions are sampled. The
   of the hourly calendar (`d365_h24_1dps`, 96 hourly timeslices, or
   `d365_h24_1dpm`, 288).
 * Full-year hourly detail (`d365_h24`, 8,760) is for final runs; check
-  tractability with `model_size()` first, and iterate on a sample.
+  tractability with `size()` first, and iterate on a sample.
 * On a **multi-year** horizon, interpolate with `fold = TRUE`. A weather series
   that is the same in every milestone year is stored once instead of once per
   year, which is usually the single largest saving in an hourly model — on a

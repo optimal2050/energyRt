@@ -1203,7 +1203,7 @@ set_ondisk_slots <- function(obj) {
 # the default-value expansion, the year-slice filter, the fold. Without this the
 # stamp keeps the count from whenever the parameter last went through
 # `obj2disk()`, and every reader of it is then wrong in the same direction:
-# `model_size()` under-reports (measured 151 rows against 320 on `tm_weather`),
+# `size()` under-reports (measured 151 rows against 320 on `tm_weather`),
 # `.param_nrow()` mis-sizes a dataset entry, `save_scenario()` can judge a grown
 # table too small to persist, and `getData()` can read one as empty.
 #

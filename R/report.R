@@ -2467,7 +2467,7 @@ Levelized cost section will be omitted.")
 
   # -- problem size (input side) -------------------------------------------
   size_df <- if (want("size_df")) tryCatch({
-    ms <- model_size(scen)
+    ms <- .scenario_size(scen)
     data.frame(
       item = c("value parameters", "parameter rows",
                "variables (estimate)", "constraints (estimate)"),

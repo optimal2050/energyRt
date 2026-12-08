@@ -312,7 +312,7 @@ scen
 
 # `fold = TRUE` substitutes constant parameters into the equations, which
 # shrinks what the backend has to read
-model_size(interpolate_model(mod, name = "FOLDED", fold = TRUE))
+size(interpolate_model(mod, name = "FOLDED", fold = TRUE))
 }
 }
 \seealso{

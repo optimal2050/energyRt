@@ -40,7 +40,7 @@ an object of class \code{interp_settings_cmp}: a list with
 \item \code{summary} — one row per setting (ok, seconds, mb, param_rows, counts,
 variable/constraint estimates, error),
 \item \code{top} — wide data.frame of the largest parameters' row counts per setting,
-\item \code{details} — named list of per-build \code{\link[=model_size]{model_size()}} objects,
+\item \code{details} — named list of per-build \code{\link[=size]{size()}} objects,
 \item \code{scen} — named list of scenarios when \code{keep_scen = TRUE},
 \item \code{settings} — the settings grid used.
 }
@@ -49,7 +49,7 @@ variable/constraint estimates, error),
 Interpolates \code{mod} in memory under each of several setting combinations and
 tabulates how big the resulting model is: total value-parameter rows, the
 parameter / map / set counts, the variable & constraint estimate (from
-\code{\link[=model_size]{model_size()}}), the in-memory size, and the build time. A quick way to see
+\code{\link[=size]{size()}}), the in-memory size, and the build time. A quick way to see
 how \code{fold} / \code{sparse} / \code{prune} trade off model size and speed before
 committing to a solve.
 }
@@ -71,5 +71,5 @@ compare_interp_settings(mod,
 }
 }
 \seealso{
-\code{\link[=model_size]{model_size()}}, \code{\link[=interpolate_model]{interpolate_model()}}
+\code{\link[=size]{size()}}, \code{\link[=interpolate_model]{interpolate_model()}}
 }

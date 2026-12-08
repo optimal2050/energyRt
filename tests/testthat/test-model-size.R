@@ -1,7 +1,7 @@
-# model_size() reports parameter rows, a variable/constraint estimate from the
+# size(scenario) reports parameter rows, a variable/constraint estimate from the
 # gating maps, and the rows saved by the fold step.
 
-test_that("model_size reports rows, estimates and fold saving", {
+test_that("size(scenario) reports rows, estimates and fold saving", {
   tm_file <- NULL
   for (cand in c(testthat::test_path("fixtures", "testing-models.R"),
                  "data-raw/testing-models.R",
@@ -15,9 +15,9 @@ test_that("model_size reports rows, estimates and fold saving", {
   folded <- suppressWarnings(suppressMessages(
     interpolate_model(mod, name = "ms_fold", ondisk = FALSE,
                fold = c("region", "timeslice", "year"), sparse = TRUE)))
-  ms <- model_size(folded)
+  ms <- size(folded)
 
-  expect_s3_class(ms, "model_size")
+  expect_s3_class(ms, "energyRt_size")
   # total rows == sum of value-parameter rows
   vp <- Filter(function(p) as.character(p@type) %in% c("numpar", "bounds"),
                folded@modInp@parameters)
@@ -32,13 +32,13 @@ test_that("model_size reports rows, estimates and fold saving", {
   # an unfolded build reports no fold step
   unfolded <- suppressWarnings(suppressMessages(
     interpolate_model(mod, name = "ms_unfold", ondisk = FALSE, fold = FALSE)))
-  expect_true(is.na(model_size(unfolded)$before_fold))
+  expect_true(is.na(size(unfolded)$before_fold))
 
-  expect_output(print(ms), "model_size")
+  expect_output(print(ms), "size: scenario")
 })
 
-# @covers model_size .ms_rows depth=I
-test_that("model_size() cannot tell the storage modes apart", {
+# @covers size .ms_rows depth=I
+test_that("size(scenario) cannot tell the storage modes apart", {
   tm_file <- NULL
   for (cand in c(testthat::test_path("fixtures", "testing-models.R"),
                  "data-raw/testing-models.R",
@@ -61,7 +61,7 @@ test_that("model_size() cannot tell the storage modes apart", {
   for (fold in c(FALSE, TRUE)) {
     mem <- build(paste0("msi_mem_", fold), ondisk = FALSE, fold = fold)
     dsk <- build(paste0("msi_dsk_", fold), ondisk = TRUE, fold = fold)
-    a <- model_size(mem); b <- model_size(dsk)
+    a <- size(mem); b <- size(dsk)
     info <- paste0("fold = ", fold)
     expect_equal(b$param_rows, a$param_rows, info = info)
     expect_equal(b$n_var_est, a$n_var_est, info = info)
@@ -122,4 +122,52 @@ test_that("a scenario audits to the coefficients GLPK writes", {
   d <- dirname(au$source)
   au2 <- audit_coefficients(d)
   expect_equal(au2$summary$nnz, au$summary$nnz)
+})
+
+test_that("size() measures models, repositories and declared objects", {
+  k <- topia$modules$electricity
+  r <- size(k$repo)
+  expect_s3_class(r, "energyRt_size")
+  expect_equal(r$dims[["objects"]], length(k$repo@data))
+  expect_equal(sum(r$tables$objects), length(k$repo@data))
+
+  w <- size(k$repo@data$WWIN)
+  expect_equal(w$tables$rows[w$tables$slot == "weather"],
+               nrow(k$repo@data$WWIN@weather))
+  expect_true(is.na(w$disk))
+
+  cal <- size(topia$modules$calendars$d365_h24)
+  expect_equal(cal$dims[["timeslices"]], 8760L)
+  hor <- size(topia$modules$horizons$BY2025_50_by10)
+  expect_equal(hor$dims[["milestone_years"]], 4L)
+
+  mod <- newModel("SZ", data = k$repo,
+                  calendar = topia$modules$calendars$d365_h24,
+                  region = k$regions,
+                  horizon = topia$modules$horizons$BY2025_50_by10)
+  m <- size(mod)
+  expect_equal(m$dims[["regions"]], 12L)
+  expect_equal(m$dims[["timeslices"]], 8760L)
+  expect_equal(m$dims[["rows"]], r$dims[["rows"]])
+  expect_output(print(m), "size: model 'SZ'")
+
+  # a saved model keeps its tables on disk: the rows are read from the stamp
+  withr::local_options(energyRt.verbose = FALSE)
+  proj <- withr::local_tempdir()
+  create_project(proj)
+  saved <- suppressMessages(save_model(mod))
+  skip_if(isInMemory(saved), "the model stayed in memory")
+  d <- size(saved)
+  expect_equal(d$tables, m$tables)
+  expect_gt(d$disk, 0)
+  expect_lt(d$memory, m$memory)
+})
+
+test_that("size() keeps the footprint of other objects and refuses a bare scenario", {
+  expect_type(size(1), "character")
+  expect_named(size(list(a = 1, b = 1:10), level1 = TRUE), c("a", "b"))
+  expect_equal(size(1:10, asNumeric = TRUE), as.numeric(object.size(1:10)))
+  expect_error(size(new("scenario")), "not interpolated")
+  mod <- newModel("SZ2", data = topia$modules$electricity$repo)
+  expect_error(suppressWarnings(model_size(mod)), NA)
 })

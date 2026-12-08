@@ -46,7 +46,7 @@ scen <- interpolate_model(mod, name = "EX")
 
 # drop the approximation context the scenario no longer needs; the
 # parameters themselves are untouched
-model_size(scen)
-model_size(trim_parameters(scen))
+size(scen)
+size(trim_parameters(scen))
 }
 }

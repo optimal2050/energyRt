@@ -1,6 +1,6 @@
 # =========================================================================== #
-# model_size.R  —  size estimate of an interpolated scenario, and the result of
-# folding.
+# model_size.R  —  size() for energyRt objects; for an interpolated scenario the
+# size of the problem and the result of folding.
 #
 # Reports, for `scen@modInp`:
 #   * total value-parameter rows (numpar + bounds) and the top-N parameters,
@@ -12,7 +12,7 @@
 #     fold on each dimension.
 #
 # Non-zeros are out of scope (they need the assembled constraint matrix / solver
-# output, not the modInp). Surfaced standalone (`model_size()` + print method),
+# output, not the modInp). Surfaced standalone (`size()` + print method),
 # by `summary(scenario)`, and at the end of a `verbose` `interp_mod()` run.
 # =========================================================================== #
 
@@ -41,7 +41,7 @@
 }
 
 # Total rows of the value parameters (numpar + bounds). Used by `interp_mod` to
-# record the pre-fold total (so the exact fold saving is known) and by `model_size`.
+# record the pre-fold total (so the exact fold saving is known) and by `size()`.
 .value_param_rows <- function(scen) {
   P <- scen@modInp@parameters
   sum(vapply(names(P), function(nm) {
@@ -51,26 +51,11 @@
   }, integer(1)))
 }
 
-#' Size estimate of an interpolated scenario and the result of folding
-#'
-#' @param object a scenario built by [interpolate_model()].
-#' @param top_n number of largest parameters to list.
-#' @return an S3 `model_size` object (see `print.model_size()`).
-#' @export
-#' @examples
-#' \donttest{
-#' topia_elc <- topia$modules$electricity
-#' mod  <- newModel("TOPIA", data = topia_elc$repo,
-#'                  calendar = topia$modules$calendars$d365_h24_1dps,
-#'                  region = topia_elc$regions,
-#'                  horizon = topia$modules$horizons$BY2025_50_by10,
-#'                  discount = 0.05)
-#' mod <- setGeoscale(mod, topia_elc$geoscale)
-#' scen <- interpolate_model(mod, name = "EX")
-#'
-#' model_size(scen, top_n = 5)
-#' }
-model_size <- function(object, top_n = 15L) {
+# The optimisation problem an interpolated scenario holds: parameter rows, the
+# variable / constraint estimate and the fold saving. No memory or disk scan,
+# so it is cheap enough for the interpolation summary.
+#' @noRd
+.scenario_size <- function(object, top_n = 15L) {
   P <- object@modInp@parameters
   spec <- tryCatch(load_mapping_spec(), error = function(e) list())
 
@@ -138,47 +123,299 @@ model_size <- function(object, top_n = 15L) {
     n_con_est      = n_con,
     fold_by_dim    = fold_by_dim[fold_by_dim > 0],
     top            = utils::head(top, top_n)
-  ), class = "model_size")
+  ), class = c("scenario_size", "energyRt_size"))
 }
 
-#' @method print model_size
-#' @export
-print.model_size <- function(x, ...) {
-  cat(sprintf("model_size: %s\n", x$name))
-  cat(sprintf("  parameters : %d value, %d maps, %d sets\n",
-              x$n_param, x$n_map, x$n_set))
-  if (!is.na(x$before_fold)) {
-    pct <- if (x$before_fold > 0)
-      sprintf(" = %.0f%%", 100 * x$rows_saved / x$before_fold) else ""
-    cat(sprintf("  param rows : %s  (fold step: %s -> %s, saved %s%s)\n",
-                format(x$param_rows, big.mark = ","),
-                format(x$before_fold, big.mark = ","),
-                format(x$param_rows, big.mark = ","),
-                format(x$rows_saved, big.mark = ","), pct))
-  } else {
-    cat(sprintf("  param rows : %s\n", format(x$param_rows, big.mark = ",")))
+# Rows of every data.frame slot of a declared object. A slot whose table was
+# moved to disk is empty in the object; its row count is the one recorded at
+# save time.
+#' @noRd
+.size_slot_rows <- function(object) {
+  sn <- methods::slotNames(object)
+  od <- if ("misc" %in% sn) object@misc$onDisk else NULL
+  rows <- integer()
+  for (s in setdiff(sn, "misc")) {
+    v <- methods::slot(object, s)
+    if (!is.data.frame(v)) next
+    n <- od[[s]]$dim[1]
+    rows[[s]] <- if (length(n) == 1L && !is.na(n)) as.integer(n) else nrow(v)
   }
-  if (length(x$fold_by_dim))
-    cat(sprintf("  folded dims: %s\n",
-                paste(names(x$fold_by_dim), x$fold_by_dim, sep = "=",
-                      collapse = "  ")))
-  cat(sprintf("  estimate   : ~%s variables, ~%s constraints (from gating maps)\n",
-              format(x$n_var_est, big.mark = ","),
-              format(x$n_con_est, big.mark = ",")))
-  cat("  top parameters by rows:\n")
-  tp <- x$top
-  for (i in seq_len(nrow(tp)))
-    cat(sprintf("    %-18s %s\n", tp$parameter[i],
-                format(tp$rows[i], big.mark = ",")))
+  rows
+}
+
+# Every declared object of a model or repository, nested repositories opened.
+#' @noRd
+.size_objects <- function(object) {
+  out <- list()
+  for (o in object@data) {
+    out <- c(out, if (is(o, "repository")) .size_objects(o) else list(o))
+  }
+  out
+}
+
+# Objects and declared rows by class.
+#' @noRd
+.size_by_class <- function(objects) {
+  if (!length(objects)) {
+    return(data.frame(class = character(), objects = integer(),
+                      rows = integer(), stringsAsFactors = FALSE))
+  }
+  cls <- vapply(objects, function(o) class(o)[1], character(1))
+  rws <- vapply(objects, function(o) sum(.size_slot_rows(o)), numeric(1))
+  data.frame(class = sort(unique(cls)),
+             objects = as.integer(table(cls)[sort(unique(cls))]),
+             rows = as.numeric(tapply(rws, cls, sum)[sort(unique(cls))]),
+             stringsAsFactors = FALSE)
+}
+
+# Bytes of the folder an object was saved to; NA when it has none.
+#' @noRd
+.size_disk <- function(object) {
+  p <- getObjPath(object)
+  if (!length(p) || is.na(p[1]) || !nzchar(p[1]) || !dir.exists(p[1])) {
+    return(NA_real_)
+  }
+  dir_size(p[1], missing = "zero")
+}
+
+#' @noRd
+.size_new <- function(object, dims = NULL, tables = NULL, extra = list()) {
+  nm <- tryCatch(as.character(object@name), error = function(e) character())
+  cls <- class(object)[1]
+  structure(c(list(
+    name = if (length(nm)) nm[1] else "",
+    class = cls,
+    memory = as.numeric(utils::object.size(object)),
+    disk = .size_disk(object),
+    in_memory = isInMemory(object),
+    dims = dims,
+    tables = tables
+  ), extra), class = c(paste0(cls, "_size"), "energyRt_size"))
+}
+
+#' @noRd
+.size_declared <- function(object, ...) {
+  rows <- .size_slot_rows(object)
+  rows <- sort(rows[rows > 0], decreasing = TRUE)
+  .size_new(object,
+            dims = c(tables = length(rows), rows = sum(rows)),
+            tables = data.frame(slot = names(rows), rows = as.integer(rows),
+                                stringsAsFactors = FALSE))
+}
+
+#' @noRd
+.size_default <- function(object, level1 = FALSE, units = "auto", sort = TRUE,
+                          decreasing = FALSE, byteTol = 0, asNumeric = FALSE,
+                          ...) {
+  parts <- if (!level1) NULL else if (isS4(object)) {
+    sn <- methods::slotNames(object)
+    stats::setNames(lapply(sn, function(z) methods::slot(object, z)), sn)
+  } else if (is.list(object)) object else NULL
+  if (is.null(parts)) {
+    b <- utils::object.size(object)
+    return(if (asNumeric) as.numeric(b) else format(b, units = units))
+  }
+  val <- lapply(parts, utils::object.size)
+  b <- vapply(val, as.numeric, numeric(1))
+  if (sort) {
+    ii <- order(b, decreasing = decreasing)
+    val <- val[ii]
+    b <- b[ii]
+  }
+  out <- if (asNumeric) as.list(b) else lapply(val, format, units = units)
+  out[b >= byteTol]
+}
+
+#' Size of an object
+#'
+#' What an object holds and what it takes: memory, the folder it was saved to,
+#' and the dimensions that matter for its class.
+#'
+#' | class | reported |
+#' |---|---|
+#' | `scenario` | the optimisation problem: parameter rows, estimated variables and constraints, the fold saving, the largest parameters |
+#' | `model` | regions, timeslices, milestone years, objects and declared rows by class |
+#' | `repository` | objects and declared rows by class |
+#' | `technology`, `storage`, `trade`, `supply`, `demand`, `import`, `export`, `commodity`, `weather`, `constraint`, `costs`, `tax`, `subsidy` | rows of each declared table |
+#' | `calendar` | timeslices by timeframe |
+#' | `horizon` | years and milestone years |
+#' | anything else | the memory footprint, as text |
+#'
+#' A scenario has to be interpolated for its problem to be measured; the
+#' variable and constraint counts are estimates read from the mapping tables,
+#' before any solver presolve. Rows of a table that was moved to disk are the
+#' count recorded when it was saved, so nothing is read back.
+#'
+#' @param object an energyRt object, or any R object.
+#' @param top_n for a scenario, the number of largest parameters to list.
+#' @param level1 for other R objects: report each slot or list element.
+#' @param units for other R objects: the unit of the footprint, `"auto"` by
+#'   default.
+#' @param sort,decreasing for other R objects with `level1`: order the parts
+#'   by size.
+#' @param byteTol for other R objects with `level1`: drop parts below this
+#'   many bytes.
+#' @param asNumeric for other R objects: return bytes instead of text.
+#' @param ... passed to methods.
+#' @return For an energyRt object, a list of class `energyRt_size` with
+#'   `name`, `class`, `memory` and `disk` (bytes; `disk` is `NA` for an object
+#'   that was not saved), `in_memory`, `dims` (named counts) and `tables` (a
+#'   data.frame); a scenario adds `param_rows`, `n_var_est`, `n_con_est`,
+#'   `before_fold`, `rows_saved`, `fold_by_dim` and `top`. For any other
+#'   object, the footprint as text.
+#' @examples
+#' topia_elc <- topia$modules$electricity
+#' size(topia_elc$repo)
+#' size(topia_elc$repo@data$ECOA)
+#' size(topia$modules$calendars$d365_h24)
+#'
+#' \donttest{
+#' mod <- newModel("TOPIA", data = topia_elc$repo,
+#'                 calendar = topia$modules$calendars$d365_h24_1dps,
+#'                 region = topia_elc$regions,
+#'                 horizon = topia$modules$horizons$BY2025_50_by10,
+#'                 discount = 0.05)
+#' mod <- setGeoscale(mod, topia_elc$geoscale)
+#' size(mod)
+#'
+#' scen <- interpolate_model(mod, name = "EX")
+#' size(scen, top_n = 5)
+#' }
+#' @aliases size,technology-method size,storage-method size,trade-method size,supply-method size,demand-method size,import-method size,export-method size,commodity-method size,weather-method size,constraint-method size,costs-method size,tax-method size,subsidy-method
+#' @family model size
+#' @export
+setGeneric("size", function(object, ...) standardGeneric("size"))
+
+#' @rdname size
+#' @export
+setMethod("size", "ANY", .size_default)
+
+#' @rdname size
+#' @export
+setMethod("size", "scenario", function(object, top_n = 15L, ...) {
+  if (is.null(object@modInp) || !length(object@modInp@parameters)) {
+    stop("Scenario '", object@name, "' is not interpolated, so there is no ",
+         "problem to measure: run interpolate_model() first.", call. = FALSE)
+  }
+  ps <- unclass(.scenario_size(object, top_n = top_n))
+  .size_new(object,
+            dims = c(parameters = ps$n_param, maps = ps$n_map, sets = ps$n_set),
+            tables = ps$top,
+            extra = ps[setdiff(names(ps), "name")])
+})
+
+#' @rdname size
+#' @export
+setMethod("size", "model", function(object, ...) {
+  cal <- tryCatch(getCalendar(object), error = function(e) NULL)
+  hor <- tryCatch(getHorizon(object), error = function(e) NULL)
+  tab <- .size_by_class(.size_objects(object))
+  .size_new(object,
+            dims = c(regions = length(object@config@region),
+                     timeslices = if (is.null(cal)) 0L else
+                       max(0L, as.integer(cal@timeslices_in_frame)),
+                     milestone_years = if (is.null(hor)) 0L else
+                       NROW(hor@intervals),
+                     objects = sum(tab$objects), rows = sum(tab$rows)),
+            tables = tab)
+})
+
+#' @rdname size
+#' @export
+setMethod("size", "repository", function(object, ...) {
+  tab <- .size_by_class(.size_objects(object))
+  .size_new(object, dims = c(objects = sum(tab$objects), rows = sum(tab$rows)),
+            tables = tab)
+})
+
+#' @rdname size
+#' @export
+setMethod("size", "calendar", function(object, ...) {
+  n <- object@timeslices_in_frame
+  .size_new(object, dims = c(timeframes = length(n),
+                             timeslices = max(0L, as.integer(n))),
+            tables = data.frame(timeframe = names(n) %||% character(),
+                                timeslices = as.integer(n),
+                                stringsAsFactors = FALSE))
+})
+
+#' @rdname size
+#' @export
+setMethod("size", "horizon", function(object, ...) {
+  .size_new(object, dims = c(years = length(object@period),
+                             milestone_years = NROW(object@intervals)))
+})
+
+for (.cl in c("technology", "storage", "trade", "supply", "demand", "import",
+              "export", "commodity", "weather", "constraint", "costs", "tax",
+              "subsidy")) {
+  setMethod("size", .cl, .size_declared)
+}
+rm(.cl)
+
+#' @method print energyRt_size
+#' @export
+print.energyRt_size <- function(x, ...) {
+  mb <- function(b) format(structure(b, class = "object_size"), units = "auto")
+  num <- function(v) format(v, big.mark = ",", scientific = FALSE, trim = TRUE)
+  cat(sprintf("size: %s '%s'\n", x$class %||% "scenario", x$name))
+  if (!is.null(x$memory)) {
+    cat(sprintf("  memory     : %s%s\n", mb(x$memory),
+                if (isTRUE(x$in_memory)) "" else "  (tables on disk)"))
+  }
+  if (!is.null(x$disk) && !is.na(x$disk)) {
+    cat(sprintf("  on disk    : %s\n", mb(x$disk)))
+  }
+  if (is.null(x$dims) && !is.null(x$n_param)) {
+    x$dims <- c(parameters = x$n_param, maps = x$n_map, sets = x$n_set)
+    x$tables <- x$top
+  }
+  if (length(x$dims)) {
+    cat(sprintf("  dimensions : %s\n",
+                paste(num(x$dims), gsub("_", " ", names(x$dims)),
+                      collapse = ", ")))
+  }
+  if (!is.null(x$param_rows)) {
+    if (!is.na(x$before_fold)) {
+      pct <- if (x$before_fold > 0) {
+        sprintf(" = %.0f%%", 100 * x$rows_saved / x$before_fold)
+      } else {
+        ""
+      }
+      cat(sprintf("  param rows : %s  (fold step: %s -> %s, saved %s%s)\n",
+                  num(x$param_rows), num(x$before_fold), num(x$param_rows),
+                  num(x$rows_saved), pct))
+    } else {
+      cat(sprintf("  param rows : %s\n", num(x$param_rows)))
+    }
+    if (length(x$fold_by_dim)) {
+      cat(sprintf("  folded dims: %s\n",
+                  paste(names(x$fold_by_dim), x$fold_by_dim, sep = "=",
+                        collapse = "  ")))
+    }
+    cat(sprintf("  estimate   : ~%s variables, ~%s constraints (from gating maps)\n",
+                num(x$n_var_est), num(x$n_con_est)))
+    cat("  top parameters by rows:\n")
+  }
+  tb <- x$tables
+  if (!is.null(tb) && nrow(tb)) {
+    isn <- vapply(tb, is.numeric, logical(1))
+    hdr <- sum(isn) > 1L
+    out <- format(c(if (hdr) "", as.character(tb[[1]])))
+    for (nm in names(tb)[isn]) {
+      out <- paste(out, format(c(if (hdr) nm, num(tb[[nm]])),
+                               justify = "right"), sep = "  ")
+    }
+    cat(paste0("    ", out, "\n"), sep = "")
+  }
   invisible(x)
 }
-
 #' Compare interpolation settings (size & build time) for a model
 #'
 #' Interpolates `mod` in memory under each of several setting combinations and
 #' tabulates how big the resulting model is: total value-parameter rows, the
 #' parameter / map / set counts, the variable & constraint estimate (from
-#' [model_size()]), the in-memory size, and the build time. A quick way to see
+#' [size()]), the in-memory size, and the build time. A quick way to see
 #' how `fold` / `sparse` / `prune` trade off model size and speed before
 #' committing to a solve.
 #'
@@ -202,7 +439,7 @@ print.model_size <- function(x, ...) {
 #'   * `summary` — one row per setting (ok, seconds, mb, param_rows, counts,
 #'     variable/constraint estimates, error),
 #'   * `top` — wide data.frame of the largest parameters' row counts per setting,
-#'   * `details` — named list of per-build [model_size()] objects,
+#'   * `details` — named list of per-build [size()] objects,
 #'   * `scen` — named list of scenarios when `keep_scen = TRUE`,
 #'   * `settings` — the settings grid used.
 #'
@@ -218,7 +455,7 @@ print.model_size <- function(x, ...) {
 #'                    sparse = TRUE, prune = TRUE)),
 #'   horizon = newHorizon(period = 2024))
 #' }
-#' @seealso [model_size()], [interpolate_model()]
+#' @seealso [size()], [interpolate_model()]
 #' @export
 compare_interp_settings <- function(object, settings = NULL, ...,
                                     name = "cmp", verbose = FALSE,
@@ -264,7 +501,7 @@ compare_interp_settings <- function(object, settings = NULL, ...,
         error = conditionMessage(scen), stringsAsFactors = FALSE)
       next
     }
-    ms <- model_size(scen, top_n = top_n)
+    ms <- .scenario_size(scen, top_n = top_n)
     details[[nm]] <- ms
     if (isTRUE(keep_scen)) scens[[nm]] <- scen
     rows[[nm]] <- data.frame(
@@ -343,7 +580,7 @@ print.interp_settings_cmp <- function(x, top = 12L, ...) {
 #'   solvers = list(solver_options$glpk),
 #'   horizon = newHorizon(period = 2024))
 #' }
-#' @seealso [compare_interp_settings()], [solve_scenario()], [model_size()]
+#' @seealso [compare_interp_settings()], [solve_scenario()], [size()]
 #' @export
 compare_solve_settings <- function(object, settings = NULL, solvers, ...,
                                    name = "cmp", verbose = FALSE,

@@ -244,7 +244,7 @@
 #'
 #' # `fold = TRUE` substitutes constant parameters into the equations, which
 #' # shrinks what the backend has to read
-#' model_size(interpolate_model(mod, name = "FOLDED", fold = TRUE))
+#' size(interpolate_model(mod, name = "FOLDED", fold = TRUE))
 #' }
 interpolate_model <- function(object, name = NULL, ..., base = NULL,
                        base_year_scenario = base,
@@ -1670,7 +1670,7 @@ interpolate_model <- function(object, name = NULL, ..., base = NULL,
     scen <- trim_parameters(scen)
   }
   if (length(fold_dims) > 0) {
-    # Record the pre-fold value-parameter total so `model_size` can report the
+    # Record the pre-fold value-parameter total so `size()` can report the
     # exact rows folding saved (membership re-expansion under-counts entity dims).
     scen@misc$fold_dims <- fold_dims
     scen@misc$fold_rows_before <- .value_param_rows(scen)
@@ -1819,7 +1819,7 @@ interpolate_model <- function(object, name = NULL, ..., base = NULL,
     }
   }
   # Storage-state flags mirroring the build knobs (self-describing for the
-  # writers, model_size(), and save/reload). `sparse`: parameters omit
+  # writers, size(), and save/reload). `sparse`: parameters omit
   # value==defVal rows -- a native-default backend (MathProg/JuMP/Pyomo) reads an
   # absent tuple as its defVal, but GAMS reads 0, so a sparse scenario must be
   # densified before a GAMS write. `folded`: the dims actually collapsed to
@@ -3047,8 +3047,8 @@ interpolate_numpar <- function(
 #'
 #' # drop the approximation context the scenario no longer needs; the
 #' # parameters themselves are untouched
-#' model_size(scen)
-#' model_size(trim_parameters(scen))
+#' size(scen)
+#' size(trim_parameters(scen))
 #' }
 trim_parameters <- function(object, verbose = isVerbose(2), wipe_empty = TRUE) {
   reg <- .param_value_maps()

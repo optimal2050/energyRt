@@ -55,5 +55,5 @@ compare_solve_settings(mod,
 }
 }
 \seealso{
-\code{\link[=compare_interp_settings]{compare_interp_settings()}}, \code{\link[=solve_scenario]{solve_scenario()}}, \code{\link[=model_size]{model_size()}}
+\code{\link[=compare_interp_settings]{compare_interp_settings()}}, \code{\link[=solve_scenario]{solve_scenario()}}, \code{\link[=size]{size()}}
 }

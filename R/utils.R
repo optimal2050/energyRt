@@ -70,63 +70,6 @@ nonchar_in_sets <- function(x) {
 }
 
 
-#' Size of an object
-#'
-#' @param x any R object
-#' @param level1 logical, if TRUE, the function will return the size of the
-#' object and its slots (if any)
-#' @param units character, units to display the size, default is "auto"
-#' @param sort logical, if TRUE, the function will sort the slots by size
-#' @param decreasing logical, if TRUE, the function will sort the slots in
-#' decreasing order
-#' @param byteTol numeric, threshold in bytes to filter the slots
-#' @param asNumeric logical, if TRUE, the function will return the size of the
-#' object and its slots in bytes
-#'
-#' @return character value or vector, size of the object or its slots
-#' @export
-#'
-#' @examples
-#' size(1)
-#' size(rep(1, 1e3))
-#' size(rep(1L, 1e3))
-size <- function(x, level1 = FALSE, units = "auto", sort = TRUE,
-                 decreasing = FALSE, byteTol = 0, asNumeric = FALSE) {
-  if (!level1) {
-    format(object.size(x), units = units)
-  } else {
-    if (isS4(x)) { # S4
-      slx <- slotNames(x)
-      val <- lapply(slx, function(z) {
-        object.size(slot(x, z))
-      })
-      names(val) <- slx
-    } else if (is.list(x)) {
-      val <- lapply(x, function(z) {
-        object.size(z)
-      })
-    } else {
-      format(object.size(x), units = units)
-    }
-    vv <- lapply(val, as.numeric) # in bytes
-    if (sort) {
-      ii <- order(unlist(vv), decreasing = decreasing)
-      val <- val[ii]
-      vv <- vv[ii]
-    }
-    if (asNumeric) {
-      val <- vv
-    } else {
-      val <- lapply(val, function(z) {
-        format(z, units = units)
-      })
-    }
-    ii <- vv >= byteTol
-    val[ii]
-  }
-}
-
-
 # Bytes held by a directory tree. `all.files` because a store can hold dotfiles
 # and a size that silently omits them is worse than no size; `na.rm` because
 # file.size() returns NA for anything that vanished between the listing and the

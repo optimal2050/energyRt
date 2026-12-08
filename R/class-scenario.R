@@ -198,7 +198,7 @@ summary.scenario <- function(object, ...) {
     runs <- .scenario_run_lines(scen)
     for (i in seq_along(runs)) line(if (i == 1L) "Runs" else "", runs[i])
   }
-  line("Size", size(scen))
+  line("Size", format(utils::object.size(scen), units = "auto"))
 }
 
 # What a scenario object is, in words: interpolated or not, where its tables

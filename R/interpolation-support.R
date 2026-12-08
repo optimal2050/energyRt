@@ -999,7 +999,7 @@ merge0 <- function(x, y,
 # Two layers, both opt-in:
 #   * `verbose = TRUE` renders an always-visible cli banner (selected options) and
 #     one cli step line per pipeline stage (including the fold/prune/densify
-#     routines as they run), plus a closing `model_size()` summary.
+#     routines as they run), plus a closing size summary.
 #   * a `progressr` progressor wraps the per-object interpolation loop, so a user
 #     who registers a handler (`progressr::handlers(...)`) gets a customizable
 #     progress bar — matching the legacy pipeline's behaviour. Silent when no
@@ -1185,12 +1185,12 @@ merge0 <- function(x, y,
   })
 }
 
-# Closing size + fold summary. The model_size() computation itself is timed as a
+# Closing size + fold summary. The row scan itself is timed as a
 # stage (it scans every parameter's rows, which is slow on very large models).
 .interp_footer <- function(scen, verbose) {
   if (!isTRUE(verbose)) return(invisible())
   .step(verbose, "computing model-size summary")
-  ms <- model_size(scen)              # the slow scan
+  ms <- .scenario_size(scen)             # the slow scan
   .step_done(verbose)          # close it with its own elapsed time
   cli::cli_rule()
   .interp_dims(scen)
@@ -1201,7 +1201,7 @@ merge0 <- function(x, y,
 
 # The scenario's dimensions, in one line: member counts of the sets the
 # pipeline has already built, so this costs a `length()` each -- unlike
-# `model_size()`, which scans every parameter's rows.
+# `.scenario_size()`, which scans every parameter's rows.
 .interp_dims <- function(scen) {
   st <- scen@modInp@sets
   nm <- c(regions = "region", commodities = "comm", processes = "process",

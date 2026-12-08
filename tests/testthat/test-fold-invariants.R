@@ -5,7 +5,7 @@
 #   whole-column a folded dimension's column is entirely wildcard; maps never
 #                carry a wildcard
 #   idempotent   folding a folded scenario changes nothing
-#   accounted    model_size() reports exactly the rows the fold_info sums to
+#   accounted    size() reports exactly the rows the fold_info sums to
 #   order-free   the folded dimensions do not depend on the order they were
 #                requested in
 
@@ -69,7 +69,7 @@ for (model_nm in names(.fi_models())) {
                      energyRt:::.value_param_rows(fo), label = paste(lab, "idempotent"))
         # accounted: the fold step's saving is what fold_info sums to, less the
         # rows the later trade-route expansion adds back
-        ms <- model_size(fo)
+        ms <- size(fo)
         expect_equal(ms$rows_saved, ms$before_fold - ms$param_rows,
                      label = paste(lab, "rows_saved"))
         expect_lte(ms$rows_saved,

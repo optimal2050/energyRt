@@ -11,6 +11,7 @@
 \alias{plot_geoscale}
 \alias{set_gdxlib_path}
 \alias{get_gdxlib_path}
+\alias{model_size}
 \title{Deprecated names}
 \usage{
 write_script(object, solver.dir = NULL, solver = NULL, ...)
@@ -38,6 +39,8 @@ plot_geoscale(
 set_gdxlib_path(path = NULL)
 
 get_gdxlib_path()
+
+model_size(object, top_n = 15L)
 }
 \arguments{
 \item{object, ...}{Passed to the renamed function.}
@@ -48,6 +51,8 @@ get_gdxlib_path()
 arguments.}
 
 \item{path}{The former \code{set_gdxlib_path()} argument.}
+
+\item{top_n}{The \code{\link[=size]{size()}} argument.}
 }
 \value{
 What the renamed function returns.
@@ -65,6 +70,9 @@ geoscale and has no \code{gg_} successor in energyRt: call
 
 \code{write_script()} is \code{\link[=write_model]{write_model()}}, named after the stage it performs and
 after the \verb{.write_model_*()} backends it dispatches to.
+
+\code{model_size()} is \code{\link[=size]{size()}}, which measures any energyRt object; for a
+scenario it reports what \code{model_size()} did.
 
 \code{set_gdxlib_path()} / \code{get_gdxlib_path()} are deprecated without a
 successor. GDX input/output goes through the \code{gamstransfer} package, which

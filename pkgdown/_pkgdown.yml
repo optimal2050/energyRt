@@ -307,7 +307,6 @@ reference:
   - find_in_model
   - findDuplicates
   - size
-  - model_size
 
 - title: Levelized cost
   desc: >

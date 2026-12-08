@@ -14,7 +14,7 @@ knitr::opts_chunk$set(collapse = TRUE, comment = "#>", eval = FALSE)
 ::: {.callout-note}
 **Key functions**
 
-- Measure and reduce dimensions: `model_size()`, `recast_model_calendar()`,
+- Measure and reduce dimensions: `size()`, `recast_model_calendar()`,
   `subset_model_regions()`, `aggregate_model_regions()`.
 - Run samples and sequences: `calendar_samples()`, `solve_by_sample()`,
   `solve_by_region()`, `solve_recursive()`.
@@ -459,10 +459,10 @@ resolution choices.
 
 ```{r representation}
 scen <- interpolate_model(mod, name = "COMPACT", fold = TRUE, sparse = TRUE)
-model_size(scen)
+size(scen)
 ```
 
-`model_size()` is also the way to find out what any of the earlier reductions
+`size()` is also the way to find out what any of the earlier reductions
 actually achieved, rather than what it was expected to achieve.
 
 # Choosing
