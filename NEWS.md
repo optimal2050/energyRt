@@ -1070,6 +1070,7 @@ continue. Upgrading from 0.50 is not a drop-in: see *Breaking changes*.
 
 ## Bug fixes
 
+* `subset_model_regions()` cuts a model returned by `save_model()` correctly; its tables kept on disk came back with every region.
 * A solve on a matrix preset that ends infeasible says so; it reported the run as still running. With the base year's capacity fixed, the warning names that.
 * `check_feasibility()` reads a retirement bound as a yearly rate over the years it had to act, and reports a legacy stock above its capacity ceiling (`stock-above-cap`).
 * A `lag.year` term of a custom constraint reads the previous milestone and applies its `mult` once; a coefficient table by year no longer stops GLPK on a horizon with gaps, and one by timeslice works with `for.each`.

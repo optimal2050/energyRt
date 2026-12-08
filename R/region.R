@@ -185,6 +185,10 @@ subset_model_regions <- function(object, region, boundary_prices = NULL,
                                  drop = NULL, dryrun = FALSE,
                                  verbose = isVerbose()) {
   stopifnot(inherits(object, "model"))
+  # A model that came back from `save_model()` keeps its large tables on disk.
+  # The cut filters the slots in hand, so those tables would pass through
+  # whole and return, at the next read, with every region of the parent.
+  if (!isInMemory(object)) object <- obj2mem(object, verbose = FALSE)
   # The pre-flight is the same code that refuses, so a dry run and the cut
   # cannot disagree about what a region set needs.
   rep <- .region_subset_report(object, region, split_weight = split_weight,

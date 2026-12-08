@@ -421,3 +421,27 @@ test_that("a region-agnostic roster is pruned with its series", {
     interpolate_model(s, name = "PR_SUB")))
   expect_s4_class(sc, "scenario")
 })
+
+test_that("a model saved to the store is cut like the one in memory", {
+  root <- file.path(tempdir(), "subset-saved-suite")
+  unlink(root, recursive = TRUE)
+  old_mp <- set_models_path(file.path(root, "models"))
+  old_rf <- set_registry_file(file.path(root, "reg.csv"))
+  on.exit({
+    set_models_path(old_mp); set_registry_file(old_rf)
+    unlink(root, recursive = TRUE)
+  }, add = TRUE)
+
+  # the hourly calendar: its tables are large enough to be kept on disk
+  mod <- suppressMessages(build_topia(as = "model", quiet = TRUE))
+  cut_mem <- suppressMessages(subset_model_regions(mod, region = "Z4"))
+  saved <- suppressMessages(save_model(mod, verbose = FALSE))
+  expect_false(isInMemory(saved))   # the case under test: tables on disk
+  cut_disk <- suppressMessages(subset_model_regions(saved, region = "Z4"))
+
+  expect_true(isInMemory(cut_disk))
+  dem <- function(m) sort(unique(as.character(
+    getObject(m, name = "DEM_ELC", drop = TRUE)@demand$region)))
+  expect_identical(dem(cut_disk), c("R07", "R08", "R09", "R10"))
+  expect_identical(model_hash(cut_disk), model_hash(cut_mem))
+})
