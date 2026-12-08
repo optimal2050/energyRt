@@ -346,28 +346,23 @@ linked in `aeff` by a coefficient named `<driver>2a<out|inp>`:
 * `…2aout` **produces** the aux commodity (emissions, recovered heat, by-products);
   `…2ainp` **consumes** it (water, materials, energy).
 
-Each tab isolates one driver on the same base technology (`GAS → ELC`).
-
-```{r aux-helper}
-aux_tech <- function(param, value, acomm = "AUX", unit = "unit") {
-  aeff <- data.frame(acomm = acomm, stringsAsFactors = FALSE)
-  aeff[[param]] <- value
-  newTechnology(
-    name = paste0("TECH_", param), desc = paste0("aux via ", param),
-    input  = data.frame(comm = "GAS", unit = "PJ"),
-    output = data.frame(comm = "ELC", unit = "GWh"),
-    ceff   = data.frame(comm = c("GAS", "ELC"), cinp2use = c(1, NA), cact2cout = c(NA, 0.4)),
-    aux    = data.frame(acomm = acomm, unit = unit),
-    aeff   = aeff)
-}
-```
+Each tab isolates one driver on the same base technology (`GAS → ELC`); only the `aux` and `aeff` rows differ.
 
 #### act2aout
 
 Produced **per unit of activity** — the usual way to attach combustion `NOx`.
 
 ```{r}
-draw(aux_tech("act2aout", 0.20, "NOx", "kt"))
+TECH_ACT2AOUT <- newTechnology(
+  name = "TECH_act2aout", desc = "aux via act2aout",
+  input = data.frame(comm = "GAS", unit = "PJ"),
+  output = data.frame(comm = "ELC", unit = "GWh"),
+  ceff = data.frame(comm = c("GAS", "ELC"), cinp2use = c(1, NA),
+                    cact2cout = c(NA, 0.4)),
+  aux = data.frame(acomm = "NOx", unit = "kt"),
+  aeff = data.frame(acomm = "NOx", act2aout = 0.20)
+)
+draw(TECH_ACT2AOUT)
 ```
 
 #### cout2aout
@@ -375,7 +370,16 @@ draw(aux_tech("act2aout", 0.20, "NOx", "kt"))
 Produced **per unit of output** commodity — e.g. `SO2` scaling with generation.
 
 ```{r}
-draw(aux_tech("cout2aout", 0.01, "SO2", "kt"))
+TECH_COUT2AOUT <- newTechnology(
+  name = "TECH_cout2aout", desc = "aux via cout2aout",
+  input = data.frame(comm = "GAS", unit = "PJ"),
+  output = data.frame(comm = "ELC", unit = "GWh"),
+  ceff = data.frame(comm = c("GAS", "ELC"), cinp2use = c(1, NA),
+                    cact2cout = c(NA, 0.4)),
+  aux = data.frame(acomm = "SO2", unit = "kt"),
+  aeff = data.frame(acomm = "SO2", cout2aout = 0.01)
+)
+draw(TECH_COUT2AOUT)
 ```
 
 #### cinp2aout
@@ -383,7 +387,16 @@ draw(aux_tech("cout2aout", 0.01, "SO2", "kt"))
 Produced **per unit of input** commodity — e.g. fugitive `CH4` from the fuel feed.
 
 ```{r}
-draw(aux_tech("cinp2aout", 0.001, "CH4", "kt"))
+TECH_CINP2AOUT <- newTechnology(
+  name = "TECH_cinp2aout", desc = "aux via cinp2aout",
+  input = data.frame(comm = "GAS", unit = "PJ"),
+  output = data.frame(comm = "ELC", unit = "GWh"),
+  ceff = data.frame(comm = c("GAS", "ELC"), cinp2use = c(1, NA),
+                    cact2cout = c(NA, 0.4)),
+  aux = data.frame(acomm = "CH4", unit = "kt"),
+  aeff = data.frame(acomm = "CH4", cinp2aout = 0.001)
+)
+draw(TECH_CINP2AOUT)
 ```
 
 #### cap2aout
@@ -392,7 +405,16 @@ Produced **per unit of installed capacity** (e.g. land occupied while the plant
 stands).
 
 ```{r}
-draw(aux_tech("cap2aout", 10, "LAND", "km2"))
+TECH_CAP2AOUT <- newTechnology(
+  name = "TECH_cap2aout", desc = "aux via cap2aout",
+  input = data.frame(comm = "GAS", unit = "PJ"),
+  output = data.frame(comm = "ELC", unit = "GWh"),
+  ceff = data.frame(comm = c("GAS", "ELC"), cinp2use = c(1, NA),
+                    cact2cout = c(NA, 0.4)),
+  aux = data.frame(acomm = "LAND", unit = "km2"),
+  aeff = data.frame(acomm = "LAND", cap2aout = 10)
+)
+draw(TECH_CAP2AOUT)
 ```
 
 #### ncap2aout
@@ -400,7 +422,16 @@ draw(aux_tech("cap2aout", 10, "LAND", "km2"))
 Produced **per unit of new capacity** — one-off, e.g. construction-dust `PM10`.
 
 ```{r}
-draw(aux_tech("ncap2aout", 0.5, "PM10", "kt"))
+TECH_NCAP2AOUT <- newTechnology(
+  name = "TECH_ncap2aout", desc = "aux via ncap2aout",
+  input = data.frame(comm = "GAS", unit = "PJ"),
+  output = data.frame(comm = "ELC", unit = "GWh"),
+  ceff = data.frame(comm = c("GAS", "ELC"), cinp2use = c(1, NA),
+                    cact2cout = c(NA, 0.4)),
+  aux = data.frame(acomm = "PM10", unit = "kt"),
+  aeff = data.frame(acomm = "PM10", ncap2aout = 0.5)
+)
+draw(TECH_NCAP2AOUT)
 ```
 
 #### act2ainp
@@ -408,7 +439,16 @@ draw(aux_tech("ncap2aout", 0.5, "PM10", "kt"))
 **Consumed per unit of activity** — e.g. cooling `WATER`.
 
 ```{r}
-draw(aux_tech("act2ainp", 0.1, "WATER", "Mm3"))
+TECH_ACT2AINP <- newTechnology(
+  name = "TECH_act2ainp", desc = "aux via act2ainp",
+  input = data.frame(comm = "GAS", unit = "PJ"),
+  output = data.frame(comm = "ELC", unit = "GWh"),
+  ceff = data.frame(comm = c("GAS", "ELC"), cinp2use = c(1, NA),
+                    cact2cout = c(NA, 0.4)),
+  aux = data.frame(acomm = "WATER", unit = "Mm3"),
+  aeff = data.frame(acomm = "WATER", act2ainp = 0.1)
+)
+draw(TECH_ACT2AINP)
 ```
 
 #### cap2ainp
@@ -416,7 +456,16 @@ draw(aux_tech("act2ainp", 0.1, "WATER", "Mm3"))
 **Consumed per unit of capacity** — a stock of `MAT`erial tied up in the plant.
 
 ```{r}
-draw(aux_tech("cap2ainp", 4, "MAT", "kt"))
+TECH_CAP2AINP <- newTechnology(
+  name = "TECH_cap2ainp", desc = "aux via cap2ainp",
+  input = data.frame(comm = "GAS", unit = "PJ"),
+  output = data.frame(comm = "ELC", unit = "GWh"),
+  ceff = data.frame(comm = c("GAS", "ELC"), cinp2use = c(1, NA),
+                    cact2cout = c(NA, 0.4)),
+  aux = data.frame(acomm = "MAT", unit = "kt"),
+  aeff = data.frame(acomm = "MAT", cap2ainp = 4)
+)
+draw(TECH_CAP2AINP)
 ```
 
 #### ncap2ainp
@@ -425,7 +474,16 @@ draw(aux_tech("cap2ainp", 4, "MAT", "kt"))
 storage example above).
 
 ```{r}
-draw(aux_tech("ncap2ainp", 2, "MAT", "kt"))
+TECH_NCAP2AINP <- newTechnology(
+  name = "TECH_ncap2ainp", desc = "aux via ncap2ainp",
+  input = data.frame(comm = "GAS", unit = "PJ"),
+  output = data.frame(comm = "ELC", unit = "GWh"),
+  ceff = data.frame(comm = c("GAS", "ELC"), cinp2use = c(1, NA),
+                    cact2cout = c(NA, 0.4)),
+  aux = data.frame(acomm = "MAT", unit = "kt"),
+  aeff = data.frame(acomm = "MAT", ncap2ainp = 2)
+)
+draw(TECH_NCAP2AINP)
 ```
 
 ## A full aux inventory

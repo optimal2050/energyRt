@@ -35,7 +35,7 @@ This page describes the model: its geography, its data and where the data comes 
 library(energyRt)
 library(geoscales)
 library(ggplot2)
-library(dplyr)
+library(patchwork)
 ```
 
 Everything is in one dataset. `topia` holds the maps, the measured profiles and the assembled model.
@@ -50,27 +50,30 @@ names(topia$modules)
 Topia has one hierarchy, a nation of five zones and twelve provinces, and four maps of it. The model reads the codes `R01`--`R12` and never the shapes, so the same model can be drawn as squares, as a honeycomb, as an island or as a continent.
 
 ```{r four-maps, eval = have_sf, fig.width = 8, fig.height = 7.2, fig.cap = "The four map layouts of TOPIA, coloured by zone.", fig.alt = "Four maps of the same twelve provinces: squares, honeycomb, island and continent, each coloured by the five zones."}
-zone_names <- geoscale_labels(topia$geoscales$honeycomb) |>
-  filter(geoframe == "zone") |>
-  mutate(zone = region, zone_name = paste(region, label)) |>
-  select(zone, zone_name)
+squares <- gg_geoscale(topia$geoscales$squares, type = "map",
+  data = geoscale_leaftable(topia$geoscales$squares), z = "zone",
+  labels = TRUE, palette = NA) +
+  labs(title = "squares", fill = NULL)
 
-map_layout <- function(layout) {
-  gs <- topia$geoscales[[layout]]
-  zone_of <- as.data.frame(geoscale_leaftable(gs)) |>
-    select(province, zone) |>
-    left_join(zone_names, by = "zone")
-  gg_geoscale(gs, type = "map", data = zone_of, z = "zone_name",
-              labels = TRUE, palette = NA) +
-    scale_fill_brewer(palette = "Set2") +
-    labs(title = layout, fill = NULL) +
-    theme_void() +
-    theme(plot.title = element_text(hjust = 0.5))
-}
+honeycomb <- gg_geoscale(topia$geoscales$honeycomb, type = "map",
+  data = geoscale_leaftable(topia$geoscales$honeycomb), z = "zone",
+  labels = TRUE, palette = NA) +
+  labs(title = "honeycomb", fill = NULL)
 
-maps <- lapply(names(topia$geoscales), map_layout)
-patchwork::wrap_plots(maps, ncol = 2, guides = "collect") &
-  theme(legend.position = "bottom")
+island <- gg_geoscale(topia$geoscales$island, type = "map",
+  data = geoscale_leaftable(topia$geoscales$island), z = "zone",
+  labels = TRUE, palette = NA) +
+  labs(title = "island", fill = NULL)
+
+continent <- gg_geoscale(topia$geoscales$continent, type = "map",
+  data = geoscale_leaftable(topia$geoscales$continent), z = "zone",
+  labels = TRUE, palette = NA) +
+  labs(title = "continent", fill = NULL)
+
+(squares + honeycomb) / (island + continent) +
+  plot_layout(guides = "collect") &
+  scale_fill_brewer(palette = "Set2") &
+  theme_void()
 ```
 
 `honeycomb` is the layout the shipped model carries. The layouts differ only in geometry. `R01` Geysia is detached on `squares` and `island`, and it has no transmission line on any of them.
@@ -87,22 +90,12 @@ gg_geoscale(topia$geoscales$island,
 
 # Zones and provinces
 
+The geoscale holds the hierarchy as a table, one row per province, and the names of the zones and provinces as labels.
+
 ```{r provinces}
 gs <- topia$geoscales$honeycomb
-
-province_names <- geoscale_labels(gs) |>
-  filter(geoframe == "province") |>
-  transmute(province = region, name = label)
-
-provinces <- as.data.frame(geoscale_leaftable(gs)) |>
-  select(zone, province) |>
-  left_join(zone_names, by = "zone") |>
-  left_join(province_names, by = "province")
-
-provinces |>
-  group_by(zone = zone_name) |>
-  summarise(provinces = paste(province, name, collapse = ", ")) |>
-  knitr::kable(caption = "Zones and their provinces")
+geoscale_leaftable(gs)
+geoscale_labels(gs)
 ```
 
 | zone | character |
@@ -130,63 +123,33 @@ names(which(rowSums(topia$links) == 0))
 
 What a province holds is stated in three places: the resource grades in `topia$grades`, the base-year fleet in the technologies of the model, and the annual demand in `DEM_ELC`.
 
-```{r endowments}
-best_cf <- topia$grades |>
-  group_by(province = region, resource) |>
-  summarise(cf = max(ann_cf), .groups = "drop") |>
-  tidyr::pivot_wider(names_from = resource, values_from = cf) |>
-  rename(solar_cf = WSOL, wind_cf = WWIN)
+Demand is the plainest difference between the provinces. `R11` Windia carries the largest load and `R01` Geysia the smallest.
 
-fleet_2025 <- function(tech) {
-  getObject(repo, name = tech, drop = TRUE)@capacity |>
-    filter(year == 2025, !is.na(stock)) |>
-    group_by(province = region) |>
-    summarise(gw = sum(stock), .groups = "drop") |>
-    mutate(tech = tech)
-}
-fleet <- lapply(c("ECOA", "EGAS", "ENUC", "EHYD", "EWIN", "ESOL"), fleet_2025) |>
-  bind_rows() |>
-  tidyr::pivot_wider(names_from = tech, values_from = gw, values_fill = 0)
-
-demand <- getObject(repo, name = "DEM_ELC", drop = TRUE)@demand |>
-  filter(year == 2025) |>
-  group_by(province = region) |>
-  summarise(demand_twh = sum(demand) / 1000, .groups = "drop")
-
-endowment <- provinces |>
-  select(province, name) |>
-  left_join(demand, by = "province") |>
-  left_join(best_cf, by = "province") |>
-  left_join(fleet, by = "province")
-
-knitr::kable(endowment, digits = c(0, 0, 0, 2, 2, 1, 1, 1, 1, 1, 1),
-  caption = "Demand in 2025 (TWh), the best capacity factor on offer, and the base-year fleet (GW)")
+```{r demand-map, eval = have_sf, fig.height = 4.4, fig.cap = "Electricity demand in 2025 by province.", fig.alt = "The honeycomb map shaded by annual electricity demand in 2025."}
+DEM_ELC <- getObject(repo, name = "DEM_ELC", drop = TRUE)
+autoplot(DEM_ELC, style = "map", map = gs, year = 2025)
 ```
 
-```{r endowment-maps, eval = have_sf, fig.width = 8, fig.height = 6.4, fig.cap = "Wind, sun, hydro and demand by province.", fig.alt = "Four honeycomb maps shaded by the best wind capacity factor, the solar capacity factor, hydro capacity and annual demand."}
-shade <- function(z, title, colour) {
-  gg_geoscale(gs, type = "map", data = endowment, z = z,
-              labels = TRUE, palette = NA) +
-    scale_fill_gradient(low = "grey96", high = colour) +
-    labs(title = title, fill = NULL) +
-    theme_void() +
-    theme(plot.title = element_text(hjust = 0.5))
-}
-patchwork::wrap_plots(
-  shade("wind_cf", "Wind: best capacity factor", "steelblue"),
-  shade("solar_cf", "Solar: capacity factor, fixed tilt", "orange"),
-  shade("EHYD", "Hydro fleet, GW", "turquoise4"),
-  shade("demand_twh", "Demand in 2025, TWh", "firebrick"),
-  ncol = 2
-)
+The base-year fleet is listed by technology in `topia$stock`, and each technology holds its own fleet by province. Coal sits in the lignite basin and at the load centres.
+
+```{r fleet}
+topia$stock
+
+ECOA <- getObject(repo, name = "ECOA", drop = TRUE)
+subset(ECOA@capacity, year == 2025, select = c(region, year, stock))
+```
+
+A model shows when each process exists and when it can be built. Grey is the stock the model starts with, solid blue the years in which new capacity can be built, and the pale band the years its last vintage still operates.
+
+```{r windows, fig.height = 5.4, fig.cap = "Stock, investment windows and operating life of every process.", fig.alt = "A horizontal bar per process over the years 2010 to 2100, showing existing stock, the investment window and the operating life."}
+TOPIA <- build_topia(calendar = "d365_h24_1dps", as = "model")
+autoplot(TOPIA)
 ```
 
 Wind and solar sites come in grades. A province offers wind in up to three grades (`HI`, `MD`, `LO`) and solar in two mountings (`FL` fixed, `TH` tracking), each with its own hourly series and its own land. Land, and not a capacity bound, is what limits how much can be built on a grade.
 
 ```{r grades}
-topia$grades |>
-  filter(region %in% c("R01", "R10", "R11")) |>
-  select(region, resource, cluster, ann_cf, avail)
+subset(topia$grades, region %in% c("R01", "R10", "R11"))
 ```
 
 `ann_cf` is the capacity factor of the grade's series over the year, and `avail` counts the weather cells behind it, from which the model derives the land in square kilometres.
@@ -201,61 +164,28 @@ TOPIA mixes measured series with designed numbers, and the two are kept apart.
 
 **Designed.** The maps, the corridors, the fleets, the annual demand levels, the fuel curves and all costs are set by hand to make the provinces differ in instructive ways. Demand keeps its measured hourly shape and takes its annual level from the design.
 
-```{r week, fig.height = 4.6, fig.cap = "One summer week of the measured series in two provinces.", fig.alt = "Hourly lines of wind, solar and load over seven days for R03 and R11."}
-hourly <- function(x, value) {
-  x |>
-    mutate(day = as.integer(substr(timeslice, 2, 4)),
-           hour = as.integer(substr(timeslice, 7, 8)),
-           value = .data[[value]])
-}
+The weather objects of the model carry those series. On the sampled calendar a solar profile is four days, one per season, for each mounting.
 
-week <- bind_rows(
-  topia$weather$d365_h24 |>
-    filter(resource == "WWIN" | (resource == "WSOL" & cluster == "FL")) |>
-    group_by(region, resource) |>
-    filter(cluster == first(cluster)) |>
-    ungroup() |>
-    hourly("wval") |>
-    transmute(region, series = recode(resource, WWIN = "wind", WSOL = "solar"),
-              day, hour, value),
-  topia$demand$d365_h24 |>
-    hourly("load") |>
-    transmute(region, series = "load (mean = 1)", day, hour, value)
-) |>
-  filter(region %in% c("R03", "R11"), day %in% 190:196)
-
-ggplot(week, aes(x = day + hour / 24, y = value, colour = series)) +
-  geom_line() +
-  facet_grid(series ~ region, scales = "free_y") +
-  labs(x = "day of the year", y = NULL) +
-  theme_minimal() +
-  theme(legend.position = "none")
+```{r solar, fig.height = 3.6, fig.cap = "Solar capacity factor at R03 on the four sampled days.", fig.alt = "Hourly solar capacity factor curves over the day for four sampled days and two mountings."}
+WSOL <- getObject(repo, name = "WSOL", drop = TRUE)
+autoplot(WSOL, style = "line", region = "R03",
+         calendar = topia$modules$calendars$d365_h24_1dps)
 ```
 
-```{r heatmap, fig.height = 3.6, fig.cap = "The best wind grade at R11 over the year.", fig.alt = "A heatmap of hourly wind capacity factor, day of the year against hour of the day."}
-topia$weather$d365_h24 |>
-  filter(resource == "WWIN", region == "R11", cluster == "HI") |>
-  hourly("wval") |>
-  ggplot(aes(x = day, y = hour, fill = value)) +
-  geom_raster() +
-  scale_fill_viridis_c(option = "D") +
-  labs(x = "day of the year", y = "hour", fill = "CF") +
-  theme_minimal()
+On the hourly calendar the same call shows the whole year. Wind at `R11` has no daily shape to speak of and long calm and windy spells.
+
+```{r wind, fig.height = 3.6, fig.cap = "Wind capacity factor at R11 over the year.", fig.alt = "A heatmap of hourly wind capacity factor, day of the year against hour of the day."}
+WWIN <- getObject(repo, name = "WWIN", drop = TRUE)
+autoplot(WWIN, style = "heatmap", region = "R11",
+         calendar = topia$modules$calendars$d365_h24)
 ```
 
 **Generated.** Two functions produce synthetic profiles when the measured ones are not wanted. `topia_simulate()` writes closed-form weather and demand calibrated to the measured levels, for any set of regions; `topia_profile()` draws one geometric shape on any calendar.
 
-```{r generated, fig.height = 2.8, fig.cap = "A generated profile: a sine over the year in three provinces.", fig.alt = "Three sine curves over the seasons and hours of the s4_h24 calendar, shifted in phase."}
+```{r generated}
 shape <- topia_profile(shape = "sine", calendar = "s4_h24",
                        regions = c("R01", "R02", "R03"), vary = "phase")
-head(shape, 3)
-
-shape |>
-  mutate(slice = match(timeslice, unique(timeslice))) |>
-  ggplot(aes(x = slice, y = value, colour = region)) +
-  geom_line() +
-  labs(x = "timeslice of s4_h24", y = NULL, colour = NULL) +
-  theme_minimal()
+head(shape)
 ```
 
 # Calendars and horizon
@@ -280,17 +210,21 @@ autoplot(topia$modules$horizons$BY2025_50_by10)
 
 `build_topia()` cuts an instance out of the shipped model. It authors nothing: called with no arguments it returns the model as shipped, and every argument asks for less of it.
 
-```{r build}
-# the nation on the sampled calendar
-TOPIA <- build_topia(calendar = "d365_h24_1dps", as = "model")
+```{r build-nation}
+# the nation on the sampled calendar, built above
 get_region(TOPIA)
+```
 
+```{r build-zone}
 # one zone
-TOPIA_Z4 <- build_topia(regions = "Z4", calendar = "d365_h24_1dps", as = "model")
+TOPIA_Z4 <- build_topia(regions = "Z4", calendar = "d365_h24_1dps",
+                        as = "model", name = "TOPIA_Z4")
 get_region(TOPIA_Z4)
+```
 
+```{r build-tiny}
 # the smallest case: one province, two technologies
-TOPIA_TINY <- build_topia(preset = "tiny", as = "model")
+TOPIA_TINY <- build_topia(preset = "tiny", as = "model", name = "TOPIA_TINY")
 get_region(TOPIA_TINY)
 ```
 
@@ -308,7 +242,7 @@ get_region(TOPIA_TINY)
 A cut in space, from a model already built:
 
 ```{r subset}
-TOPIA_Z2 <- subset_model_regions(TOPIA, region = "Z2")
+TOPIA_Z2 <- subset_model_regions(TOPIA, region = "Z2", name = "TOPIA_Z2")
 get_region(TOPIA_Z2)
 ```
 
@@ -340,20 +274,28 @@ sample_summary(BY_SAMPLE, "vTechCap", by = "tech")
 
 `report()` turns an object or a model into a document: HTML by default, PDF, Word or LaTeX on request. An object report carries the object's diagram and parameters; a model report carries the configuration, the inventory and the investment windows, then every process.
 
-```{r reports, eval = have_report, fig.width = 8, fig.height = 5.4, dpi = 300, fig.cap = "First pages of the report of the coal plant and of the model of one zone.", fig.alt = "Two report pages side by side: the datasheet of ECOA and the report of the model of zone Z4."}
+```{r reports, eval = have_report}
 create_project(file.path(tempdir(), "topia-reports"))
 
-ECOA <- getObject(repo, name = "ECOA", drop = TRUE)
-f_object <- report(ECOA, format = "html", open = FALSE)
-f_model <- report(TOPIA_Z4, format = "html", open = FALSE)
+report(ECOA, format = "html", open = FALSE)
+report(TOPIA_Z4, format = "html", open = FALSE)
+list_reports()
+```
 
-first_page <- function(file) {
-  png <- tempfile(fileext = ".png")
-  webshot2::webshot(file, png, vwidth = 820, vheight = 1060,
-                    cliprect = "viewport", zoom = 2, quiet = TRUE)
-  grid::rasterGrob(magick::image_read(png))
-}
-patchwork::wrap_plots(first_page(f_object), first_page(f_model), ncol = 2)
+```{r report-pages, eval = have_report, echo = FALSE, fig.width = 8, fig.height = 5.4, dpi = 300, fig.cap = "First pages of the report of the coal plant and of the model of one zone.", fig.alt = "Two report pages side by side: the datasheet of ECOA and the report of the model of zone Z4."}
+pages <- list_reports()
+png_object <- tempfile(fileext = ".png")
+png_model <- tempfile(fileext = ".png")
+shot_object <- webshot2::webshot(
+  pages$file[pages$object == "ECOA"], png_object,
+                  vwidth = 820, vheight = 1060, cliprect = "viewport",
+                  zoom = 2, quiet = TRUE)
+shot_model <- webshot2::webshot(
+  pages$file[pages$object == "TOPIA_Z4"], png_model,
+                  vwidth = 820, vheight = 1060, cliprect = "viewport",
+                  zoom = 2, quiet = TRUE)
+wrap_elements(grid::rasterGrob(magick::image_read(png_object))) +
+  wrap_elements(grid::rasterGrob(magick::image_read(png_model)))
 ```
 
 Every class of the model has a datasheet of its own, and a container finds an object by name:

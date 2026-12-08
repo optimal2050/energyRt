@@ -247,8 +247,7 @@ problem does not contain.
 
 ```{r windows}
 # what the sequence will decide, before committing to it
-vapply(horizon_windows(getHorizon(mod), step = 2L, overlap = 1L),
-       function(w) w$horizon@name, character(1))
+horizon_windows(getHorizon(mod), step = 2L, overlap = 1L)
 
 seq_res <- solve_recursive(mod, step = 2L, overlap = 1L,
                            solver = solver_options$glpk)
