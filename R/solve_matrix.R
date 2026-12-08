@@ -173,8 +173,7 @@ mm_run <- function(dir = ".", verbose = TRUE, stream = TRUE) {
     # closed here: the launcher has returned, and an open record of a process
     # that is gone reads as a crash with no reason
     .run_record_close(dir, "failed", reason = r$error)
-    stop("mm_run(): the solve failed -- ", r$error,
-         .solve_error_hint(r$error), call. = FALSE)
+    stop("mm_run(): the solve failed -- ", r$error, call. = FALSE)
   }
   if (isTRUE(verbose)) {
     rule()
@@ -215,8 +214,7 @@ mm_run <- function(dir = ".", verbose = TRUE, stream = TRUE) {
 # followed while it runs and read afterwards. Defaulted at SOLVE time, not
 # written into `solve.yml`, so a run directory handed to another machine logs
 # where it actually is. A declared `log_file` wins. For cuOpt the file is where
-# the watchdog keeps the solver's output, which otherwise goes to a temporary
-# file that does not outlive the session.
+# the solver's output is kept; without it none is.
 #' @noRd
 .mm_log_default <- function(control, dir, solver, log = TRUE) {
   if (is_empty(dir)) return(control)

@@ -147,16 +147,13 @@ test_that("a failed run records why, and a later close clears it", {
   d <- withr::local_tempdir()
   yaml::write_yaml(list(label = "x", status = "running",
                         started = "2026-01-01T00:00:00Z"), file.path(d, "run.yml"))
-  msg <- paste0("cuOpt stopped by the watchdog: objective beyond 1e+20 for 15 ",
-                "log lines (primal -6.72e+20, dual 762). Log: C:/tmp/x.log\n",
+  msg <- paste0("cuOpt (WSL) wrote no solution (exit 1). Log: C:/tmp/x.log\n",
                 "  17000 -6.7e+20")
   .run_record_close(d, "failed", reason = msg)
   rec <- yaml::read_yaml(file.path(d, "run.yml"))
   expect_identical(rec$status, "failed")
-  expect_match(rec$reason, "^cuOpt stopped by the watchdog: objective beyond")
+  expect_match(rec$reason, "^cuOpt [(]WSL[)] wrote no solution")
   expect_false(grepl("Log:|17000", rec$reason))
-  expect_match(.solve_error_hint(msg), "infeasible or unbounded")
-  expect_identical(.solve_error_hint("out of memory"), "")
   .run_record_close(d, "finished", objective = 1)
   expect_null(yaml::read_yaml(file.path(d, "run.yml"))$reason)
 })

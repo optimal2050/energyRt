@@ -562,9 +562,7 @@ get_tmp_dir <- function(scen = NULL, arg = NULL) {
         .call_solver(arg, scen),
         error = function(e) {
           .run_record_finish(scen, arg, status = "failed", reason = e)
-          hint <- .solve_error_hint(conditionMessage(e))
-          if (!nzchar(hint)) stop(e)
-          stop(conditionMessage(e), hint, call. = FALSE)
+          stop(e)
         },
         interrupt = function(e) {
           .run_record_finish(scen, arg, status = "interrupted")

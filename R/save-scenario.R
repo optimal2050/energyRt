@@ -381,17 +381,6 @@
   x
 }
 
-# What a solver error means for the scenario, added to the error a failed
-# solve stops with. Empty when the error says nothing about the model.
-#' @noRd
-.solve_error_hint <- function(msg) {
-  if (!grepl("stopped by the watchdog: objective beyond", msg, fixed = TRUE)) {
-    return("")
-  }
-  paste0("\nThe problem is probably infeasible or unbounded. ",
-         "check_feasibility() looks for contradictory bounds in the scenario.")
-}
-
 # Claim a run record for the process that is about to solve it. The launcher
 # recorded its OWN pid, which says nothing about a detached solver, so the
 # child stamps its own and marks the pid as the solver's: `.get_pid_state()`
