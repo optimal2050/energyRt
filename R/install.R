@@ -9,7 +9,7 @@
 .en_sibling_refs <- function() {
   c("optimal2050/nestedscales", "optimal2050/timescales",
     "optimal2050/geoscales", "optimal2050/glpsol",
-    "optimal2050/multimod", "optimal2050/mmcloud")
+    "optimal2050/multimod")
 }
 
 .en_sibling_pkgs <- function() sub(".*/", "", .en_sibling_refs())

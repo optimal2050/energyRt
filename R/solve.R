@@ -244,7 +244,9 @@ get_tmp_dir <- function(scen = NULL, arg = NULL) {
   } else if (is.list(arg[["solver"]])) {
     scen@settings@solver <- arg[["solver"]]
   }
-  .check_renamed_preset(scen@settings@solver)
+  # a preset that sends the solve to a service needs its transport and a token:
+  # checked now, before the model is written
+  .check_service_ready(scen@settings@solver)
   # The two should be the same object by now; a mismatch means one of the
   # branches above failed to keep them in sync. Reported only under
   # `options(energyRt.debug = 1)` -- this used to drop into `browser()`, which halts

@@ -3,10 +3,11 @@
 # The matrix is a file in the solver directory, written by multimod during the
 # write phase (`lang = "mm"`) or by Pyomo's writer here (`lang = "PYOMO"`). It is
 # solved by `multimod::solve_mps()` -- HiGHS in this process or through Julia,
-# cuOpt on this machine, in WSL or on a rented GPU -- and the solution is
-# decoded into `<solver.dir>/output/` so `read_solution()` is unchanged. Which
-# solver and where come from the preset (`mm_solver`, `where`); everything
-# about running it lives in multimod, the transport in mmcloud.
+# cuOpt on this machine or in WSL -- or sent to a solve service (`service`,
+# R/solve_service.R), and the solution is decoded into `<solver.dir>/output/`
+# so `read_solution()` is unchanged. Which solver and where come from the
+# preset (`mm_solver`, `where`, `service`); running it lives in multimod, the
+# transport to a service in mmcloud.
 
 .solve_matrix <- function(arg, scen) {
   .need_multimod("a matrix solver preset (backend = 'mm')")
@@ -26,13 +27,17 @@
     on.exit(options(op), add = TRUE)
   }
 
-  r <- multimod::solve_mps(mps, sol_file = a$sol_file,
-                           control = .mm_log_default(a$control,
-                                                     arg$solver.dir, a$solver,
-                                                     a$log),
-                           require_optimal = FALSE, verbose = isVerbose(2),
-                           solver = a$solver, where = a$where)
-  .cat2("  ", a$solver, " (", a$where, "): ", r$status_message,
+  r <- if (!is.null(a$service)) {
+    .mm_service_solve(mps, arg$solver.dir, a, verbose = isVerbose(2))
+  } else {
+    multimod::solve_mps(mps, sol_file = a$sol_file,
+                        control = .mm_log_default(a$control,
+                                                  arg$solver.dir, a$solver,
+                                                  a$log),
+                        require_optimal = FALSE, verbose = isVerbose(2),
+                        solver = a$solver, where = a$where)
+  }
+  .cat2("  ", a$solver, " (", a$service %||% a$where, "): ", r$status_message,
         ", objective ", format(r$objective, digits = 10), "\n")
   # every writer leaves index tables beside the matrix: multimod's place the
   # solution by position, Pyomo's and JuMP's carry each label and place it by name
@@ -41,8 +46,7 @@
   # solution file then carries a status and no primal section, which the
   # decoder reads as a truncated file. The status is reported with the run.
   if (.mm_has_values(r)) {
-    .mm_decode_solution(arg$solver.dir, r$sol_file,
-                        solver = if (identical(a$solver, "cuopt")) "cuopt" else "highs",
+    .mm_decode_solution(arg$solver.dir, r$sol_file, solver = .mm_sol_format(a, r),
                         verbose = isTRUE(arg$verbose))
   } else if (isTRUE(arg$verbose)) {
     .cat(paste0("  no solution to decode (", r$status_message, ")\n"))
@@ -131,7 +135,7 @@ mm_run <- function(dir = ".", verbose = TRUE, stream = TRUE) {
     # of every solve was noise. The directory is split into its three parts
     # -- a run path is long enough to wrap a terminal on its own.
     rule()
-    .cat(paste0("mm_run | ", a$solver, " (", a$where, ")\n"))
+    .cat(paste0("mm_run | ", a$solver, " (", a$service %||% a$where, ")\n"))
     parts <- .run_dir_parts(dir)
     for (k in names(parts)) .cat(sprintf("  %-9s %s\n", k, parts[[k]]))
     rule()
@@ -156,8 +160,15 @@ mm_run <- function(dir = ".", verbose = TRUE, stream = TRUE) {
   # solved here. multimod reports the same verdict through `message()`, which
   # is suppressed -- its engines send the solver's own output through `cat()`.
   r <- NULL
+  # A solve service: sent from here, or collected when a job for this matrix
+  # was sent already (cloud_job.yml) -- so running mm_run() again after an
+  # interrupted wait resumes instead of solving twice.
+  if (!is.null(a$service)) {
+    r <- tryCatch(.mm_service_solve(mps, dir, a, verbose = isTRUE(verbose)),
+                  error = function(e) list(error = conditionMessage(e)))
+  }
   # cuOpt prints its own log as it runs, so it is not streamed from a file
-  if (isTRUE(stream) && isTRUE(verbose) && !is.null(ctl$log_file) &&
+  if (is.null(r) && isTRUE(stream) && isTRUE(verbose) && !is.null(ctl$log_file) &&
       !identical(a$solver, "cuopt")) {
     r <- .mm_solve_streamed(dir, ctl$log_file)
   }
@@ -189,9 +200,7 @@ mm_run <- function(dir = ".", verbose = TRUE, stream = TRUE) {
   # decoder reads as a truncated file.
   has <- .mm_has_values(r)
   if (has) {
-    .mm_decode_solution(dir, r$sol_file,
-                        solver = if (identical(a$solver, "cuopt")) "cuopt" else
-                          "highs",
+    .mm_decode_solution(dir, r$sol_file, solver = .mm_sol_format(a, r),
                         verbose = isTRUE(verbose))
     if (isTRUE(verbose)) {
       .cat(paste0("Decoded ",
@@ -329,6 +338,12 @@ mm_run <- function(dir = ".", verbose = TRUE, stream = TRUE) {
          ignore.case = TRUE)
 }
 
+# The format of the solution file: that of the solver that ran -- for a solve
+# service the one it reports, since it may have chosen it ("auto").
+.mm_sol_format <- function(a, r) {
+  if (identical(r$solver %||% a$solver, "cuopt")) "cuopt" else "highs"
+}
+
 .mm_solve_args <- function(s, solver.dir, scen_name = "scenario") {
   legacy_remote <- identical(s$backend, "mmcloud")
   solver <- s$mm_solver %||% switch(s$mm_engine %||% "",
@@ -338,9 +353,16 @@ mm_run <- function(dir = ".", verbose = TRUE, stream = TRUE) {
   where <- s$where %||% if (identical(s$mm_engine, "cuopt_wsl")) "wsl" else
     if (legacy_remote) "remote" else "local"
 
-  if (identical(solver, "cuopt")) {
+  # "auto": a solve service chooses the solver; only settings given on the
+  # preset travel, in cuOpt's terms (what "auto" runs today)
+  auto <- identical(solver, "auto")
+  if (auto && is.null(s$service)) {
+    stop("solver preset '", s$name %||% "?", "': mm_solver = 'auto' needs a ",
+         "solve service (`service = \"multimod.cloud\"`).", call. = FALSE)
+  }
+  if (identical(solver, "cuopt") || auto) {
     env <- function(v) { x <- Sys.getenv(v, ""); if (nzchar(x)) x else NULL }
-    control <- list(method = s$gpu_method %||% 1L,
+    control <- list(method = s$gpu_method %||% if (!auto) 1L,
                     time_limit = s$gpu_time_limit,
                     presolve = s$gpu_presolve,
                     options = s$gpu_solver_options,
@@ -362,15 +384,33 @@ mm_run <- function(dir = ".", verbose = TRUE, stream = TRUE) {
     }
   }
 
-  # `where` is "local" or "wsl": multimod solves on this machine. A rented
-  # machine is reached through mmcloud, which owns the transport settings and
-  # the job handle, so no cloud fields are assembled here.
-  list(solver = solver, where = where, control = control,
-       # `log` is resolved in `.executeScenario()` and mirrored onto the spec,
-       # so it reaches `mm_run()` and the detached child, neither of which sees
-       # the call's arguments.
-       log = s$log %||% TRUE,
-       sol_file = fp(solver.dir, "model.sol"))
+  # `where = "remote"` was the rented-GPU route through multimod, which
+  # multimod 0.6.0 dropped; a stored spec carrying it (or the older
+  # `backend = "mmcloud"`) would otherwise fail inside multimod with a message
+  # about its own arguments.
+  if (identical(where, "remote") && is.null(s$service)) {
+    stop("solver preset '", s$name %||% "?", "': the 'remote' route is gone. ",
+         "Send the matrix to the multimod.cloud queue with ",
+         "solver_options$mmcloud.", call. = FALSE)
+  }
+
+  # `where` is "local" or "wsl": multimod solves on this machine. With
+  # `service` the solve is sent to a solve service instead (solve_service.R),
+  # and `where` is not used; mmcloud owns the transport and the job handle, so
+  # only the queue's own settings are carried here.
+  svc <- if (!is.null(s$service)) {
+    list(service = s$service,
+         service_urgency = s$service_urgency %||% "normal",
+         service_poll = s$service_poll, service_max_wait = s$service_max_wait,
+         label = scen_name)
+  }
+  c(list(solver = solver, where = where, control = control,
+         # `log` is resolved in `.executeScenario()` and mirrored onto the spec,
+         # so it reaches `mm_run()` and the detached child, neither of which sees
+         # the call's arguments.
+         log = s$log %||% TRUE,
+         sol_file = fp(solver.dir, "model.sol")),
+    svc[!vapply(svc, is.null, logical(1))])
 }
 
 # The `hf_*` option names are gone: transport settings are `cloud_*` and solver
@@ -397,16 +437,6 @@ mm_run <- function(dir = ".", verbose = TRUE, stream = TRUE) {
        "\n`hf_*` became `cloud_*` for transport and `gpu_*` for solver ",
        "options. An unknown field would be ignored and the job would run at ",
        "the defaults, so it is refused instead.", call. = FALSE)
-}
-
-# A preset renamed without an alias: its stub names the replacement, and a
-# solve with it stops here rather than falling back to some default.
-.check_renamed_preset <- function(s) {
-  if (is.list(s) && !is.null(s$renamed_to)) {
-    stop("solver preset '", s$name, "' was renamed to '", s$renamed_to,
-         "': use solver_options$", s$renamed_to, ".", call. = FALSE)
-  }
-  invisible()
 }
 
 # The matrix multimod wrote in the write phase.

@@ -129,7 +129,8 @@ raise SystemExit(0)"}
 ## multimod matrix, solved locally by HiGHS, in-process ######################
 # Every matrix preset has `backend = "mm"`: the matrix is solved by
 # multimod::solve_mps(), with `mm_solver` ("highs", "julia_highs", "cuopt") and
-# `where` ("local", "wsl", "remote"). An optional `highs_options` field (named
+# `where` ("local", "wsl"), or `service` to send the solve to the
+# multimod.cloud queue (`mmcloud`). An optional `highs_options` field (named
 # list) is passed to HiGHS as is, e.g. `solver$highs_options <- list(presolve = "off")`.
 mm_highs <- list(
   name = "mm_highs",
@@ -202,48 +203,36 @@ mm_cuopt_wsl_py <- mm_cuopt_wsl
 mm_cuopt_wsl_py$name <- "mm_cuopt_wsl_py"
 mm_cuopt_wsl_py$gpu_api <- "python"
 
-## multimod matrix, solved by cuOpt on a rented GPU ###########################
-# The matrix written here is uploaded through the 'mmcloud' package, solved by
-# cuOpt on a cloud GPU and returned compressed. `cloud_flavor`, `cloud_timeout`,
-# `cloud_namespace` (the account billed), `cloud_provider` (default "hf_jobs"),
-# `cloud_image`, `cloud_poll`, `cloud_max_wait`. Requires a token for the
-# service (mmcloud::set_hf_token(), HF_TOKEN, or `hf auth login`) and
-# `huggingface_hub` in the python mmcloud uses.
+## multimod matrix, sent to the multimod.cloud GPU queue ######################
+# The matrix is written here, solved on a GPU worker of the multimod.cloud
+# queue, and decoded here; nothing but the matrix and the solution travels.
+# Needs the 'mmcloud' package (not public yet; it comes with a multimod.cloud
+# account that has GPU solving granted) and an API token from the account page,
+# set as MULTIMOD_CLOUD_TOKEN. Checked when the preset is chosen, before the
+# model is written.
+#
+# `mm_solver = "auto"`: the service chooses the solver and its settings (today
+# cuOpt PDLP) and reports what ran, so the solution is decoded in its format.
+# Settings given on the preset are passed on as for a local cuOpt solve:
+# `gpu_method`, `gpu_time_limit` (default 3600 s), `gpu_presolve`,
+# `gpu_solver_options` (e.g. "--crossover 1"). Queue settings:
+# `service_urgency` ("low", "normal", "high", within the account's limits),
+# `service_poll` (seconds between checks), `service_max_wait` (stop waiting;
+# the job goes on and `mm_run(<run dir>)` collects it). `wait = FALSE` sends
+# and waits in a process of its own, as for a local solve.
 #
 # Local build, remote solve -- not the other way round: measured on the 41-node
-# full-year model, `cpu-performance` costs MORE per hour than `a10g-large`
-# ($1.90 vs $1.50), the rented cores are ~1.9x slower than a desktop, and the
-# build is single-threaded, so building remotely is slower AND dearer. Cloud
-# building is worth it only to escape a local memory ceiling.
-mm_cuopt_cloud <- mm_cuopt_wsl
-mm_cuopt_cloud$name <- "mm_cuopt_cloud"
-mm_cuopt_cloud$where <- "remote"
-mm_cuopt_cloud$gpu_time_limit <- NULL
-mm_cuopt_cloud$cloud_flavor <- "a10g-large"
-mm_cuopt_cloud$cloud_timeout <- "3h"
-
-mm_cuopt_cloud_crossover <- mm_cuopt_cloud
-mm_cuopt_cloud_crossover$name <- "mm_cuopt_cloud_crossover"
-mm_cuopt_cloud_crossover$gpu_solver_options <- "--crossover 1"
-
-## Pyomo-written matrix, solved by cuOpt on a rented GPU ######################
-# Kept because it is the route every large model solved with before the
-# multimod writer existed, and because its decoder tolerates a matrix whose
-# index files were lost. Prefer `mm_cuopt_cloud` for new work.
-pyomo_cuopt_cloud <- pyomo_mps
-pyomo_cuopt_cloud$name <- "pyomo_cuopt_cloud"
-pyomo_cuopt_cloud$backend <- "mm"
-pyomo_cuopt_cloud$mm_solver <- "cuopt"
-pyomo_cuopt_cloud$where <- "remote"
-pyomo_cuopt_cloud$cloud_flavor <- "a10g-large"
-pyomo_cuopt_cloud$cloud_timeout <- "3h"
-pyomo_cuopt_cloud$gpu_method <- 1L
-
-pyomo_cuopt_cloud_crossover <- pyomo_cuopt_cloud
-pyomo_cuopt_cloud_crossover$name <- "pyomo_cuopt_cloud_crossover"
-pyomo_cuopt_cloud_crossover$gpu_solver_options <- "--crossover 1"
-## Renamed presets: a solve with one of these stops and names the new preset
-renamed_preset <- function(old, new) list(name = old, renamed_to = new)
+# full-year model, rented cores are ~1.9x slower than a desktop and the build
+# is single-threaded, so building remotely is slower AND dearer.
+mmcloud <- list(
+  name = "mmcloud",
+  lang = "mm",
+  solver = "auto",
+  backend = "mm",
+  mm_solver = "auto",
+  service = "multimod.cloud",
+  service_urgency = "normal"
+)
 
 ## Python/Pyomo via NEOS (remote solve; no local solver, needs env var NEOS_EMAIL)
 # The scenario is still BUILT locally (Pyomo reads the data into the
@@ -393,18 +382,6 @@ let
 end
 exit(0)
 '}
-
-## JuMP-written matrix, solved by cuOpt on a rented GPU #######################
-# `solver` stays HiGHS: it is the package the JuMP model is built with (the
-# hook exits before any solve); cuOpt, Linux only, is chosen by `mm_solver`.
-julia_cuopt_cloud <- julia_mps
-julia_cuopt_cloud$name <- "julia_cuopt_cloud"
-julia_cuopt_cloud$backend <- "mm"
-julia_cuopt_cloud$mm_solver <- "cuopt"
-julia_cuopt_cloud$where <- "remote"
-julia_cuopt_cloud$cloud_flavor <- "a10g-large"
-julia_cuopt_cloud$cloud_timeout <- "3h"
-julia_cuopt_cloud$gpu_method <- 1L
 
 
 julia_highs_barrier <- julia_highs
@@ -837,19 +814,10 @@ solver_options <- list(
   mm_cuopt_wsl = mm_cuopt_wsl,
   mm_cuopt_wsl_crossover = mm_cuopt_wsl_crossover,
   mm_cuopt_wsl_py = mm_cuopt_wsl_py,
-  mm_cuopt_cloud = mm_cuopt_cloud,
-  mm_cuopt_cloud_crossover = mm_cuopt_cloud_crossover,
-  # Pyomo-written matrix on a rented GPU
-  pyomo_cuopt_cloud = pyomo_cuopt_cloud,
-  pyomo_cuopt_cloud_crossover = pyomo_cuopt_cloud_crossover,
-  # JuMP-written matrix: written only, or solved on a rented GPU
+  # multimod matrix sent to the multimod.cloud GPU queue (needs mmcloud)
+  mmcloud = mmcloud,
+  # JuMP-written matrix, written only
   julia_mps = julia_mps,
-  julia_cuopt_cloud = julia_cuopt_cloud,
-  # renamed (no aliases): a solve with one of these stops and names the new one
-  mmcloud = renamed_preset("mmcloud", "mm_cuopt_cloud"),
-  mmcloud_crossover = renamed_preset("mmcloud_crossover", "mm_cuopt_cloud_crossover"),
-  mmcloud_pyomo = renamed_preset("mmcloud_pyomo", "pyomo_cuopt_cloud"),
-  mmcloud_pyomo_crossover = renamed_preset("mmcloud_pyomo_crossover", "pyomo_cuopt_cloud_crossover"),
   # Python/Pyomo via NEOS (remote solve)
   neos_pyomo_cplex = neos_pyomo_cplex,
   neos_pyomo_cplex_barrier = neos_pyomo_cplex_barrier,

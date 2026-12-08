@@ -22,8 +22,11 @@ method rather than simplex. The matrix presets name the matrix writer, the
 solver and the place: \code{mm_cuopt_wsl} (cuOpt on a local GPU through WSL),
 \code{mm_cuopt_wsl_py} (the same through cuOpt's Python interface: a solution at
 any status, PDLP warm starts through \code{gpu_save_warm_start} and
-\code{gpu_warm_start}), \code{mm_cuopt_cloud} (cuOpt on a rented GPU),
-\code{pyomo_cuopt_cloud} (a Pyomo-written matrix on a rented GPU).
+\code{gpu_warm_start}). \code{mmcloud} sends the matrix to the multimod.cloud GPU
+queue, which chooses the solver (\code{mm_solver = "auto"}; currently cuOpt PDLP);
+\verb{gpu_*} settings set on it are passed on. It needs the 'mmcloud' package,
+which is not public yet, and an API token, both checked when the preset is
+chosen.
 }
 \details{
 The \verb{julia_*} presets call Julia directly, building a JuMP model in a Julia
@@ -37,9 +40,7 @@ scaled bounds, \code{julia_highs_ipx} for the older interior point method, and
 reverts to \code{choose} when asked for \code{hipo}.
 
 These entries are data only -- selecting one does not check that the solver
-is installed. The former names \code{mmcloud}, \code{mmcloud_crossover},
-\code{mmcloud_pyomo} and \code{mmcloud_pyomo_crossover} remain as entries that stop a
-solve and name their replacement.
+is installed.
 }
 \examples{
 names(solver_options)

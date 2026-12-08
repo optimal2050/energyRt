@@ -27,6 +27,7 @@ continue. Upgrading from 0.50 is not a drop-in: see *Breaking changes*.
 
 ## New features
 
+* `solver_options$mmcloud` sends the matrix to the multimod.cloud GPU queue, which chooses the solver (`mm_solver = "auto"`), and decodes the solution locally; `gpu_*` settings on the preset are passed on. Needs the 'mmcloud' package and an API token, checked before the model is written.
 * `report()` re-renders a report that was rendered by different package code or another version of the palette package, instead of answering that it is up to date.
 * `clear_report_cache()` with no argument covers every reports folder of the project, as `list_reports()` does, and says what it did to each; it used to reach only the project-level folder.
 * `size()` is a generic: it reports memory, the saved folder and the dimensions of a scenario, model, repository, calendar, horizon or a declared object; `model_size()` is deprecated in its favour.
@@ -806,6 +807,8 @@ continue. Upgrading from 0.50 is not a drop-in: see *Breaking changes*.
   the same region and timeslice (hourly matching, not unbundling).
 
 ## Breaking changes
+
+* The rented-GPU presets are removed: `mm_cuopt_cloud`, `pyomo_cuopt_cloud`, `julia_cuopt_cloud`, their `_crossover` variants and `mmcloud_crossover`, `mmcloud_pyomo*`; `mmcloud` is now the queue preset. A stored solver spec with `where = "remote"` stops and names `mmcloud`.
 
 * `ncap.*` and `ret.*` bounds of technologies, storage and trades are yearly rates; they carried the period length a second time (trade bounds were period totals).
 

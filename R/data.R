@@ -37,8 +37,11 @@
 #' solver and the place: `mm_cuopt_wsl` (cuOpt on a local GPU through WSL),
 #' `mm_cuopt_wsl_py` (the same through cuOpt's Python interface: a solution at
 #' any status, PDLP warm starts through `gpu_save_warm_start` and
-#' `gpu_warm_start`), `mm_cuopt_cloud` (cuOpt on a rented GPU),
-#' `pyomo_cuopt_cloud` (a Pyomo-written matrix on a rented GPU).
+#' `gpu_warm_start`). `mmcloud` sends the matrix to the multimod.cloud GPU
+#' queue, which chooses the solver (`mm_solver = "auto"`; currently cuOpt PDLP);
+#' `gpu_*` settings set on it are passed on. It needs the 'mmcloud' package,
+#' which is not public yet, and an API token, both checked when the preset is
+#' chosen.
 #'
 #' The `julia_*` presets call Julia directly, building a JuMP model in a Julia
 #' subprocess, and so reach the solvers Julia's HiGHS build carries and the R
@@ -51,9 +54,7 @@
 #' reverts to `choose` when asked for `hipo`.
 #'
 #' These entries are data only -- selecting one does not check that the solver
-#' is installed. The former names `mmcloud`, `mmcloud_crossover`,
-#' `mmcloud_pyomo` and `mmcloud_pyomo_crossover` remain as entries that stop a
-#' solve and name their replacement.
+#' is installed.
 #'
 #' @format A named list of solver settings objects.
 #' @source `data-raw/solver_options.R`

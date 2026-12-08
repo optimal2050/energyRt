@@ -12,8 +12,8 @@ test_that("each matrix preset maps to its solver and place", {
   expect_identical(m("mm_highs"), list(solver = "highs", where = "local"))
   expect_identical(m("mm_julia_highs_barrier"), list(solver = "julia_highs", where = "local"))
   expect_identical(m("mm_cuopt_wsl"), list(solver = "cuopt", where = "wsl"))
-  expect_identical(m("mm_cuopt_cloud"), list(solver = "cuopt", where = "remote"))
-  expect_identical(m("pyomo_cuopt_cloud"), list(solver = "cuopt", where = "remote"))
+  expect_identical(.mm_solve_args(solver_options$mmcloud, "C:/r", "s")$service,
+                   "multimod.cloud")
 })
 
 test_that("cuOpt options and the WSL install come from the preset, then ENERGYRT_*", {
@@ -44,38 +44,59 @@ test_that("the Python-interface WSL preset passes the interface and the warm-sta
   expect_identical(a$warm_start, "C:/old/warm_start.pkl")
 })
 
-# The cloud transport belongs to mmcloud, which owns its own: this route no
-# longer assembles a `$remote` block and no longer gzips the solution. What a
-# cloud preset still decides here is the solver and the place, and the
-# `cloud_*` fields travel on the spec for mmcloud to read.
-test_that("a cloud preset names the remote place and leaves the transport to mmcloud", {
-  s <- solver_options$mm_cuopt_cloud
-  s$cloud_namespace <- "org"
-  s$cloud_flavor <- "h200"
+# The queue's transport belongs to mmcloud: what the preset decides here is the
+# solver, the service and the queue's own settings, which travel to solve.yml.
+test_that("the queue preset carries the service, its settings and the label", {
+  withr::local_envvar(ENERGYRT_WSL_USER = NA, ENERGYRT_CUOPT_CLI = NA)
+  s <- solver_options$mmcloud
+  s$service_urgency <- "high"
   a <- .mm_solve_args(s, "C:/r", "BY25")
-  expect_identical(a[c("solver", "where")], list(solver = "cuopt", where = "remote"))
-  expect_identical(a$sol_file, file.path("C:/r", "model.sol"))
-  expect_null(a$remote)
-  expect_false("time_limit" %in% names(a$control))
+  # "auto": the service chooses, so nothing is set unless the preset sets it
+  expect_identical(a$solver, "auto")
+  expect_identical(a[c("service", "service_urgency", "label")],
+                   list(service = "multimod.cloud", service_urgency = "high", label = "BY25"))
+  expect_length(a$control, 0)
+  # fine settings on the preset travel as for a local cuOpt solve
+  s$gpu_method <- 2L
+  s$gpu_time_limit <- 600
+  s$gpu_solver_options <- "--crossover 1"
+  expect_identical(.mm_solve_args(s, "C:/r")$control,
+                   list(method = 2L, time_limit = 600, options = "--crossover 1"))
+  expect_null(.mm_solve_args(solver_options$mm_cuopt_wsl, "C:/r")$service)
+  # "auto" without a service has nothing to choose for it
+  expect_error(.mm_solve_args(list(name = "x", lang = "mm", backend = "mm",
+                                   mm_solver = "auto"), "C:/r"),
+               "needs a solve service")
+})
+
+test_that("the solution is decoded in the format of the solver that ran", {
+  expect_identical(.mm_sol_format(list(solver = "auto"), list(solver = "cuopt")), "cuopt")
+  expect_identical(.mm_sol_format(list(solver = "cuopt"), list()), "cuopt")
+  expect_identical(.mm_sol_format(list(solver = "highs"), list()), "highs")
+})
+
+test_that("cuOpt settings travel to the queue in its parameter names", {
+  p <- .service_params(list(method = 1L, time_limit = 600, presolve = 0,
+                            options = "--crossover 1 --pdlp-solver-mode 1",
+                            wsl_user = "os", cuopt_cli = "/x", api = "python"))
+  expect_identical(p, list(method = 1L, presolve = 0L, crossover = 1, pdlp_solver_mode = 1))
+  # nothing set, nothing sent: the service chooses
+  expect_identical(.service_params(list()), list())
+  expect_error(.service_params(list(options = "--crossover")), "pairs")
 })
 
 test_that("settings stored by earlier versions map to the same solver and place", {
+  # the rented-GPU route is gone: a stored spec says so and names the queue preset
   old_cloud <- list(name = "mmcloud", lang = "mm", backend = "mmcloud", gpu_method = 1L)
-  expect_identical(.mm_solve_args(old_cloud, "C:/r")[c("solver", "where")],
-                   list(solver = "cuopt", where = "remote"))
+  expect_error(.mm_solve_args(old_cloud, "C:/r"), "solver_options\\$mmcloud")
+  old_remote <- list(name = "mm_cuopt_cloud", lang = "mm", backend = "mm",
+                     mm_solver = "cuopt", where = "remote")
+  expect_error(.mm_solve_args(old_remote, "C:/r"), "'remote' route is gone")
   old_wsl <- list(name = "mm_cuopt_wsl", lang = "mm", backend = "mm", mm_engine = "cuopt_wsl")
   expect_identical(.mm_solve_args(old_wsl, "C:/r")[c("solver", "where")],
                    list(solver = "cuopt", where = "wsl"))
   old_julia <- list(name = "x", lang = "mm", backend = "mm", mm_engine = "julia")
   expect_identical(.mm_solve_args(old_julia, "C:/r")$solver, "julia_highs")
-})
-
-test_that("a renamed preset stops and names its replacement", {
-  expect_error(.check_renamed_preset(solver_options$mmcloud),
-               "'mmcloud' was renamed to 'mm_cuopt_cloud'")
-  expect_error(.check_renamed_preset(solver_options$mmcloud_pyomo),
-               "'mmcloud_pyomo' was renamed to 'pyomo_cuopt_cloud'")
-  expect_silent(.check_renamed_preset(solver_options$mm_cuopt_cloud))
 })
 
 test_that("hf_* fields are refused with their new names", {
@@ -105,12 +126,11 @@ test_that("each script writer leaves its matrix and index files", {
   expect_identical(.matrix_writer(list(lang = "PYOMO")), "pyomo")
   expect_identical(.matrix_writer_files("julia"),
                    c("model.mps", "model_col_index.arrow", "model_row_index.arrow"))
-  expect_match(solver_options$julia_cuopt_cloud$inc3, 'write_to_file(model, "model.mps")', fixed = TRUE)
-  expect_identical(.mm_solve_args(solver_options$julia_cuopt_cloud, "C:/r")$where, "remote")
+  expect_match(solver_options$julia_mps$inc3, 'write_to_file(model, "model.mps")', fixed = TRUE)
 })
 
 test_that("the Pyomo matrix preset writes the index tables beside the matrix", {
-  hook <- solver_options$pyomo_cuopt_cloud$inc4
+  hook <- solver_options$pyomo_mps$inc4
   expect_match(hook, "model_col_index.parquet", fixed = TRUE)
   expect_match(hook, "model_row_index.parquet", fixed = TRUE)
   expect_match(hook, "'c_e_' + _lab + '_'", fixed = TRUE)
