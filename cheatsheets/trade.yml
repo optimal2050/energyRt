@@ -5,7 +5,7 @@ title: Trade
 subtitle: 'Between regions (trade, AC lines, DC links) and with the rest of the world (import, export)'
 full_class: [trade, import, export]
 accent: '#2E4053'
-pages: 2
+pages: 3
 base: 7.6
 names_only: true
 
@@ -64,8 +64,38 @@ bands:
             columns: '(1fr,)'
           - text: '`flow`, `cap`, `imp`, `exp` = `vTradeIr`, `vTradeCap`, `vImportRow`, `vExportRow`. Inter-regional trade enters the balance as imports and exports, like the rest of the world.'
 
+  - widths: [1fr, 3fr]
+    panels:
+      - title: Charts
+        items:
+          - code: |
+              TR <- topia$modules$electricity$repo
+              HEX <- topia$geoscales$honeycomb
+              PAL <- "combined_sources"
+            note: 'Trades of the TOPIA model: power lines between provinces, coal and gas corridors between zones. `palette =` names an *energypal* palette and draws the routes in the colour of the commodity.'
+          - bullets:
+              - '`gg_trade_map()`: the routes declared, on a map; `comm =` selects the commodity, `level =` the geoscale level.'
+              - '`gg_trade_network()`: link width is the capacity declared; on a solved scenario `value = "capacity"` or `"flow"` draws the result.'
+              - '`autoplot(trade)` is `gg_trade_map()` of one object.'
+      - title: Routes and capacities
+        items:
+          - gallery:
+              - figure: gg_trade_map(TR, map = HEX, comm = "ELC", palette = PAL)
+                show_call: false
+                caption: '`gg_trade_map(TR, map = HEX, comm = "ELC", palette = PAL)`: power lines'
+              - figure: gg_trade_network(TR, map = HEX, comm = "ELC", palette = PAL)
+                show_call: false
+                caption: '`gg_trade_network(TR, map = HEX, comm = "ELC", palette = PAL)`: their capacity'
+              - figure: gg_trade_map(TR, map = HEX, comm = c("COA", "GAS"))
+                show_call: false
+                caption: '`gg_trade_map(TR, map = HEX, comm = c("COA", "GAS"))`: fuel corridors between zones'
+            ncol: 3
+            w: 5.4
+            h: 4.4
+
 panels:
   - title: Trade between regions
+    break: page
     items:
       - fn: newTrade
         note: 'One commodity on directed routes, with one shared capacity.'

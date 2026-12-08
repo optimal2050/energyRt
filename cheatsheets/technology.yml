@@ -8,7 +8,7 @@ subtitle: 'A conversion process: every slot, every column, and how `draw()` show
 class: technology
 full_class: true   # report and require every slot of the class
 accent: '#A93226'
-pages: 2
+pages: 3
 base: 7.4   # body text size, pt
 
 bands:
@@ -69,8 +69,42 @@ bands:
               - ['`aux = Σ coef·driver`', 'drivers: see *Auxiliary flows*']
           - text: 'Ungrouped outputs move in fixed proportion (one `act`): give them one `use2cact` and split with `cact2cout`, or group them for a free split. `share(t)` is the timeslice share of the year. `inp`, `out`, `act`, `cap` = `vTechInp`, `vTechOut`, `vTechAct`, `vTechCap`.'
 
+  - widths: [1fr, 3fr]
+    panels:
+      - title: Charts
+        items:
+          - code: |
+              TR <- topia$modules$electricity$repo
+              T_GAS <- getObject(TR, name = "EGAS",
+                                 drop = TRUE)
+              T_COA <- getObject(TR, name = "ECOA",
+                                 drop = TRUE)
+              HEX <- topia$geoscales$honeycomb
+              PAL <- "combined_sources"
+            note: 'Technologies of the TOPIA model. `palette =` takes a viridis option or an *energypal* palette, which draws the chart in the colour of the fuel.'
+          - bullets:
+              - '`autoplot(tech)`: stock, capacity bounds and costs over the years; points are the given data, lines the interpolation.'
+              - '`style = "map"`: one parameter by region on a geoscale; `param =` picks it.'
+              - '`autoplot(repo)`: when each process can be built and how long it operates.'
+      - title: Parameters over the years and by region; investment windows
+        items:
+          - gallery:
+              - figure: autoplot(T_GAS, palette = PAL)
+                show_call: false
+                caption: '`autoplot(T_GAS, palette = PAL)`: stock by region, costs'
+              - figure: autoplot(T_COA, style = "map", map = HEX, palette = PAL)
+                show_call: false
+                caption: '`autoplot(T_COA, style = "map", map = HEX, palette = PAL)`'
+              - figure: autoplot(TR)
+                show_call: false
+                caption: '`autoplot(TR)`: investment and operating windows'
+            ncol: 3
+            w: 5.4
+            h: 4.4
+
 panels:
   - title: Constructor & conventions
+    break: page
     items:
       - fn: newTechnology
         names_only: true
@@ -225,7 +259,6 @@ panels:
             cols: [pho2ainp, pho2aout, ret2ainp, ret2aout]
 
   - title: Availability
-    break: page
     items:
       - slot: cap2act
         short: activity per unit of capacity per year at full load

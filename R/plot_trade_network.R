@@ -43,6 +43,10 @@
 #'   kept whatever that level is.
 #' @param curvature bend of the links as a share of their length (0 = straight).
 #' @param labels draw region names.
+#' @param palette `NULL` (default), or the name of an energypal palette
+#'   (`"combined_sources"`): the links are then drawn in the colour that
+#'   palette gives each traded commodity; a commodity it does not know is
+#'   grey.
 #' @param node_size scale the node points by the capacity connected to each
 #'   region. `FALSE` (default) draws them at one size: the sum of the links
 #'   touching a region is the links read a second way, and beside the
@@ -62,7 +66,7 @@ gg_trade_network <- function(object, map = NULL,
                                comm = NULL,
                                year = NULL, timeslice = "ANNUAL", level = NULL,
                                curvature = 0.15, labels = TRUE,
-                               node_size = FALSE, ...) {
+                               node_size = FALSE, palette = NULL, ...) {
   check_package("ggplot2")
   value <- match.arg(value)
   trades <- .filter_trade_comm(.as_trade_list(object), comm)
@@ -149,7 +153,7 @@ gg_trade_network <- function(object, map = NULL,
   .tn_draw(links, nodes, shapes, value = value, year = attr(links, "year"),
            timeslice = timeslice, labels = labels, node_size = node_size,
            cap_unit = if (length(cap_unit)) cap_unit else NULL,
-           ttl = .t$title, sub = .t$subtitle)
+           ttl = .t$title, sub = .t$subtitle, palette = palette)
 }
 
 # the commodity a trade object carries (one per trade object)
@@ -327,7 +331,8 @@ gg_trade_network <- function(object, map = NULL,
 
 #' @noRd
 .tn_draw <- function(links, nodes, shapes, value, year, timeslice, labels,
-                     node_size, cap_unit = NULL, ttl = NULL, sub = NULL) {
+                     node_size, cap_unit = NULL, ttl = NULL, sub = NULL,
+                     palette = NULL) {
   have_sf <- !is.null(shapes) && requireNamespace("sf", quietly = TRUE) && methods::is(shapes, "sf")
   crs <- if (have_sf) sf::st_crs(shapes) else NA
   as_sf <- have_sf && !is.na(crs)
@@ -369,7 +374,17 @@ gg_trade_network <- function(object, map = NULL,
   std_id <- links$id[!links$kind %in% "new"]
   new_id <- links$id[links$kind %in% c("stock + new", "new")]
   line_args <- list(lineend = "round", alpha = 0.85)
-  if (is.null(colour_aes)) line_args$colour <- "#2C7FB8"
+  comm_col <- NULL
+  if (!is.null(palette) && .is_energy_palette(palette)) {
+    check_package("energypal")
+    cm <- sort(unique(stats::na.omit(as.character(links$comm))))
+    comm_col <- .carrier_match(cm, palette, accept = .carrier_methods_any)
+    comm_col[is.na(comm_col)] <- "#8C8C8C"
+    names(comm_col) <- cm
+  }
+  if (is.null(colour_aes)) {
+    line_args$colour <- if (length(comm_col)) comm_col[[1]] else "#2C7FB8"
+  }
   std <- paths[paths$id %in% std_id, , drop = FALSE]
   undir <- std[!std$id %in% directed, , drop = FALSE]
   dirp <- std[std$id %in% directed, , drop = FALSE]
@@ -415,6 +430,8 @@ gg_trade_network <- function(object, map = NULL,
     ggplot2::theme(plot.title = ggplot2::element_text(face = "bold", size = 10), plot.title.position = "plot",
                    legend.position = "right", legend.box = "vertical")
   if (multi_comm) p <- p + ggplot2::labs(colour = "commodity")
+  if (multi_comm && length(comm_col))
+    p <- p + ggplot2::scale_colour_manual(values = comm_col)
   if (as_sf) p <- p + ggplot2::coord_sf(crs = crs) else if (is.null(shapes)) p <- p + ggplot2::coord_equal(clip = "off")
   p
 }

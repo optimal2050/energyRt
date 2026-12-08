@@ -19,6 +19,7 @@
   param = NULL,
   map = NULL,
   type = NULL,
+  palette = NULL,
   ...
 )
 
@@ -31,6 +32,7 @@
   style = c("profile", "map"),
   param = NULL,
   map = NULL,
+  palette = NULL,
   ...
 )
 
@@ -43,6 +45,7 @@
   style = c("profile", "map"),
   param = NULL,
   map = NULL,
+  palette = NULL,
   ...
 )
 
@@ -55,6 +58,7 @@
   style = c("profile", "map"),
   param = NULL,
   map = NULL,
+  palette = NULL,
   ...
 )
 
@@ -67,6 +71,7 @@
   style = c("profile", "map"),
   param = NULL,
   map = NULL,
+  palette = NULL,
   ...
 )
 }
@@ -108,6 +113,12 @@ of \verb{@supply}, so the argument, the legend title and the slot agree.}
 \item{map}{For \code{style = "map"}: a \code{geoscales::GeoScale}.}
 
 \item{type}{deprecated, use \code{param}.}
+
+\item{palette}{\code{NULL} (default) for the ggplot2 hues, a viridis option
+(\code{"D"}), or the name of an energypal palette (\code{"combined_sources"}): the
+chart is then drawn in shades of the colour that palette gives the
+carrier of the object -- the commodity it consumes or supplies, else a
+carrier named in its description. A map takes viridis \code{"D"} by default.}
 
 \item{...}{Passed to \code{\link[=getData]{getData()}} (e.g. \verb{region=}, \verb{timeslice=} filters).}
 }

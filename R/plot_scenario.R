@@ -476,41 +476,7 @@ autoplot.scenario <- function(object,
 #' @noRd
 .process_colours <- function(scen, process, palette) {
   process <- as.character(process)
-  first <- function(col) {
-    col <- col[!is.na(col)]
-    if (length(col)) col[1] else NA_character_
-  }
-  one <- function(nm) {
-    own <- first(.carrier_match(nm, palette, accept = c("exact", "alias")))
-    if (!is.na(own)) return(own)
-    obj <- tryCatch(getObject(scen, name = nm, drop = TRUE),
-                    error = function(e) NULL)
-    if (!isS4(obj)) return(first(.carrier_match(nm, palette)))
-    slot_col <- function(sl, col) {
-      v <- tryCatch(as.character(methods::slot(obj, sl)[[col]]),
-                    error = function(e) character())
-      unique(v[!is.na(v) & nzchar(v)])
-    }
-    comm <- if (methods::is(obj, "technology")) {
-      setdiff(slot_col("input", "comm"), slot_col("output", "comm"))
-    } else if (methods::is(obj, "storage")) {
-      character()
-    } else {
-      v <- tryCatch(as.character(obj@commodity), error = function(e) character())
-      v[!is.na(v) & nzchar(v)]
-    }
-    dsc <- tryCatch(as.character(obj@desc), error = function(e) character())
-    words <- if (length(dsc) && !is.na(dsc[1]))
-      strsplit(dsc[1], "[^[:alnum:]]+")[[1]] else character()
-    first(c(
-      .carrier_match(comm, palette),
-      .carrier_match(words, palette, accept = c("exact", "alias")),
-      .carrier_match(comm, palette, accept = .carrier_methods_any),
-      .carrier_match(nm, palette),
-      if (methods::is(obj, "storage"))
-        .carrier_match("Storage", palette, accept = c("exact", "alias"))))
-  }
-  base <- vapply(process, one, character(1), USE.NAMES = FALSE)
+  base <- .process_carriers(scen, process, palette)
   base[is.na(base)] <- "#8C8C8C"
   out <- base
   for (b in unique(base)) {
@@ -519,6 +485,56 @@ autoplot.scenario <- function(object,
       out[i] <- energypal::energypal_gradient(b, n = length(i))
   }
   stats::setNames(out, process)
+}
+
+# The carrier colour of each process of a scenario, model or repository, NA
+# where the palette has none. A name the palette knows itself ("Other",
+# "demand") needs no object.
+#' @noRd
+.process_carriers <- function(scen, process, palette) {
+  one <- function(nm) {
+    own <- .carrier_match(nm, palette, accept = c("exact", "alias"))
+    if (!is.na(own)) return(own)
+    obj <- tryCatch(getObject(scen, name = nm, drop = TRUE),
+                    error = function(e) NULL)
+    if (!isS4(obj)) return(.carrier_match(nm, palette))
+    .object_carrier(obj, palette)
+  }
+  vapply(as.character(process), one, character(1), USE.NAMES = FALSE)
+}
+
+# The carrier colour of one object, NA where the palette has none.
+#' @noRd
+.object_carrier <- function(obj, palette) {
+  first <- function(col) {
+    col <- col[!is.na(col)]
+    if (length(col)) col[1] else NA_character_
+  }
+  slot_chr <- function(sl, col = NULL) {
+    v <- tryCatch({
+      x <- methods::slot(obj, sl)
+      as.character(if (is.null(col)) x else x[[col]])
+    }, error = function(e) character())
+    unique(v[!is.na(v) & nzchar(v)])
+  }
+  comm <- if (methods::is(obj, "technology")) {
+    setdiff(slot_chr("input", "comm"), slot_chr("output", "comm"))
+  } else if (methods::is(obj, "storage")) {
+    character()
+  } else {
+    slot_chr("commodity")
+  }
+  nm <- slot_chr("name")
+  dsc <- slot_chr("desc")
+  words <- if (length(dsc)) strsplit(dsc[1], "[^[:alnum:]]+")[[1]] else
+    character()
+  first(c(
+    .carrier_match(comm, palette),
+    .carrier_match(words, palette, accept = c("exact", "alias")),
+    .carrier_match(comm, palette, accept = .carrier_methods_any),
+    .carrier_match(nm, palette),
+    if (methods::is(obj, "storage"))
+      .carrier_match("Storage", palette, accept = c("exact", "alias"))))
 }
 
 # ── investment / availability windows ─────────────────────────────────────────

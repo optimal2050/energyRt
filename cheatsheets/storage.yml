@@ -5,7 +5,7 @@ subtitle: 'Moving energy between timeslices: charger, reservoir, discharger -- e
 class: storage
 full_class: true
 accent: '#117864'
-pages: 2
+pages: 3
 base: 7.4
 names_only: true
 
@@ -58,8 +58,42 @@ bands:
             columns: '(1fr,)'
           - text: '`duration` is energy per power **in the stored commodity''s units**: hours only when the commodity is in GWh and capacity in GW. `level`, `inp`, `out` = `vStorageLevel`, `vStorageInp`, `vStorageOut`.'
 
+  - widths: [1fr, 3fr]
+    panels:
+      - title: Charts
+        items:
+          - code: |
+              TR <- topia$modules$electricity$repo
+              T_BAT <- getObject(TR, name = "STG_ELC",
+                                 drop = TRUE)
+              T_H2 <- getObject(TR, name = "STG_H2",
+                                drop = TRUE)
+              HEX <- topia$geoscales$honeycomb
+              PAL <- "combined_sources"
+            note: 'Storages of the TOPIA model. `palette =` takes a viridis option or an *energypal* palette, which draws the chart in the colour of the carrier.'
+          - bullets:
+              - '`autoplot(stg)`: stock and costs of each part over the years, a line per region and vintage; points are the given data, lines the interpolation.'
+              - '`style = "map"`: one parameter by region on a geoscale; `param =` picks it.'
+              - 'A parameter given without a year is a constant: one point, a dashed line.'
+      - title: Parameters over the years and by region
+        items:
+          - gallery:
+              - figure: autoplot(T_BAT, palette = PAL)
+                show_call: false
+                caption: '`autoplot(T_BAT, palette = PAL)`: battery, discharger and reservoir'
+              - figure: autoplot(T_BAT, style = "map", map = HEX, param = "stg.stock", palette = PAL)
+                show_call: false
+                caption: '`autoplot(T_BAT, style = "map", map = HEX, param = "stg.stock", palette = PAL)`'
+              - figure: autoplot(T_H2, palette = PAL)
+                show_call: false
+                caption: '`autoplot(T_H2, palette = PAL)`: hydrogen store, costs without a year'
+            ncol: 3
+            w: 5.4
+            h: 4.4
+
 panels:
   - title: Constructor & conventions
+    break: page
     items:
       - fn: newStorage
         note: 'One argument per slot, plus `commodity` (all roles) and `olife`, `start`, `end` (fill `@vintage`).'

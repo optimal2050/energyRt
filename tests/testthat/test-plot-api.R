@@ -301,3 +301,25 @@ test_that("an energypal palette colours a process by its carrier", {
   # an ambiguous guess is not a match
   expect_true(is.na(carrier("EGAS")))
 })
+
+test_that("object and trade plots take an energypal palette", {
+  skip_if_not_installed("energypal")
+  repo <- topia$modules$electricity$repo
+  pal <- "carriers"
+  gas <- getObject(repo, name = "EGAS", drop = TRUE)
+  p <- ggplot2::autoplot(gas, palette = pal)
+  expect_s3_class(p, "ggplot")
+  expect_identical(.carrier_colour(gas, pal), .carrier_match("gas", pal))
+  # the default keeps the ggplot2 hues: no colour scale is added
+  p0 <- ggplot2::autoplot(gas)
+  expect_false(any(vapply(p0$scales$scales, function(s)
+    "colour" %in% s$aesthetics, logical(1))))
+  # a series is one vintage of one parameter, not a zigzag across vintages
+  bat <- getObject(repo, name = "STG_ELC", drop = TRUE)
+  ld <- ggplot2::layer_data(ggplot2::autoplot(bat), 1)
+  expect_true(all(tapply(ld$x, ld$group, function(z) !anyDuplicated(z))))
+  net <- gg_trade_network(repo, comm = "ELC", palette = pal)
+  expect_s3_class(net, "ggplot")
+  expect_identical(.map_palette("D")$palette, "D")
+  expect_true(is.na(.map_palette(pal, "#123456")$palette))
+})

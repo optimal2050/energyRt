@@ -118,6 +118,11 @@ panels:
         output: 9
         output_width: 46
         note: 'Storage charging is negative; `demand` closes the balance.'
+      - figure: autoplot(CO2CAP, "capacity", palette = "combined_sources")
+        w: 6
+        h: 3
+        alt: Installed capacity by province and milestone year, coloured by carrier
+        note: 'The same mix drawn: `autoplot()` takes the arguments of `getMix()`; `palette =` colours each process by its carrier (*Visualization*).'
 
   - title: Listing the stored data
     items:

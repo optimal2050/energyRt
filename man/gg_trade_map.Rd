@@ -12,6 +12,7 @@ gg_trade_map(
   route_color = "steelblue",
   level = NULL,
   comm = NULL,
+  palette = NULL,
   ...
 )
 
@@ -37,6 +38,10 @@ finest, i.e. the model's own regions.}
 (default) draws every one. A repository usually mixes commodities that
 share neither a geoscale level nor a capacity unit, so one at a time is
 the readable case.}
+
+\item{palette}{\code{NULL} (default), or the name of an energypal palette
+(\code{"combined_sources"}): the routes are then drawn in the colour that
+palette gives the traded commodity, where the trades carry one.}
 
 \item{...}{Unused.}
 }

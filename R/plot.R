@@ -543,7 +543,8 @@ autoplot.commodity <- function(object, ...) {
 }
 
 plot_process_year <- function(object, year = NULL, interpolate = TRUE,
-                              show_defaults = FALSE, units = NULL, ...) {
+                              show_defaults = FALSE, units = NULL,
+                              palette = NULL, ...) {
   check_package("ggplot2")
   cls      <- class(object)[1]
   obj_name <- tryCatch(object@name, error = function(e) "")
@@ -600,7 +601,7 @@ plot_process_year <- function(object, year = NULL, interpolate = TRUE,
 
   # Series = param (split by region/timeslice/cluster when present) for
   # correct grouping -- without `cluster` a supply curve's steps overplot.
-  grp_cols <- intersect(c("param", "region", "timeslice", "cluster"),
+  grp_cols <- intersect(c("param", "region", "timeslice", "cluster", "vintage"),
                         names(raw))
   mkg <- function(d) if (nrow(d) == 0) character(0) else
     do.call(paste, c(lapply(grp_cols, function(k) as.character(d[[k]])), sep = " | "))
@@ -653,6 +654,11 @@ plot_process_year <- function(object, year = NULL, interpolate = TRUE,
                   caption = cap_txt) +
     theme_energyRt() +
     ggplot2::theme(plot.title = ggplot2::element_text(face = "bold"))
+  if (!is.null(palette)) {
+    lev <- sort(unique(c(raw$param, itp$param, def_df$param)))
+    p <- p + .key_scale(lev, palette, "param", aes = "colour",
+                        base = .carrier_colour(object, palette))
+  }
   if (no_years) {
     # No year axis to speak of: a single "NA" tick, constant value across it.
     p <- p + ggplot2::scale_x_continuous(breaks = 0, labels = "NA",
@@ -853,6 +859,11 @@ plot_object_collection <- function(object, class = NULL, comm = NULL,
 #'   object are drawn as dotted lines at their default values (e.g. a supply
 #'   without `ava.lo` shows its default of 0). Non-finite defaults (e.g.
 #'   `ava.up = Inf`) are listed in the caption instead of drawn.
+#' @param palette `NULL` (default) for the ggplot2 hues, a viridis option
+#'   (`"D"`), or the name of an energypal palette (`"combined_sources"`): the
+#'   chart is then drawn in shades of the colour that palette gives the
+#'   carrier of the object -- the commodity it consumes or supplies, else a
+#'   carrier named in its description. A map takes viridis `"D"` by default.
 #' @param ... Passed to [getData()] (e.g. `region=`, `timeslice=` filters).
 #'
 #' @return A `ggplot` object (or `NULL`, invisibly, if there is nothing to plot).
@@ -876,7 +887,7 @@ autoplot.supply <- function(object, year = NULL, interpolate = TRUE,
                             show_defaults = FALSE, units = NULL,
                             style = c("profile", "bar", "regions", "map"),
                             param = NULL, map = NULL,
-                            type = NULL, ...) {
+                            type = NULL, palette = NULL, ...) {
   # `type` named the quantity before 0.92; `param` says the same thing and
   # cannot be confused with `style`, which names the chart. `NULL` means
   # every parameter the object declares, which the chart resolves.
@@ -889,16 +900,17 @@ autoplot.supply <- function(object, year = NULL, interpolate = TRUE,
   if (identical(style, "map")) {
     .units_unused(units, "map")
     return(plot_supply_map(object, param = param, year = year,
-                           interpolate = interpolate, map = map, ...))
+                           interpolate = interpolate, map = map,
+                           palette = palette %||% "D", ...))
   }
   if (style %in% c("bar", "regions")) .units_unused(units, style)
   switch(style,
     profile = plot_process_year(object, year = year,
                                 interpolate = interpolate,
                                 show_defaults = show_defaults,
-                                units = units, ...),
+                                units = units, palette = palette, ...),
     bar = plot_supply_bar(object, param = param %||% "availability",
-                          year = year,
+                          year = year, palette = palette %||% "D",
                           interpolate = interpolate, ...),
     regions = plot_supply_regions(object, param = param, year = year,
                                   interpolate = interpolate, ...))
@@ -1331,9 +1343,10 @@ plot_supply_map <- function(object, param = NULL,
   lab <- .supply_labels(object)[[type]]
   # the unit belongs under the quantity, not trailing after it: a legend
   # title is a narrow column
+  mp <- .map_palette(palette, .carrier_colour(object, palette))
   p <- geoscales::gg_geoscale(
     map, type = "map", data = v, geoframe = lvl, z = "value",
-    palette = palette) +
+    palette = mp$palette) + mp$scale +
     ggplot2::labs(title = if (nzchar(obj_name)) obj_name else NULL,
                   subtitle = .desc_of(object), fill = lab)
   if (uncapped) {
@@ -1498,9 +1511,10 @@ plot_object_map <- function(object, param = NULL, year = NULL,
         if (length(cu) == 1 && !is.na(cu) && nzchar(cu)) cu else NULL
       }
     }
+  mp <- .map_palette(palette, .carrier_colour(object, palette))
   geoscales::gg_geoscale(
     map, type = "map", data = d, geoframe = lvl, z = "value",
-    palette = palette) +
+    palette = mp$palette) + mp$scale +
     ggplot2::labs(
       title = if (nzchar(nm)) nm else NULL, subtitle = .desc_of(object),
       fill = if (is.null(u)) param else paste0(param, ", ", u),
@@ -1582,6 +1596,8 @@ plot_object_map <- function(object, param = NULL, year = NULL,
 .carrier_colour <- function(object, palette) {
   if (!.is_energy_palette(palette)) return(NA_character_)
   check_package("energypal")
+  own <- .object_carrier(object, palette)
+  if (!is.na(own)) return(own)
   slot_chr <- function(nm) {
     v <- tryCatch(as.character(methods::slot(object, nm)),
                   error = function(e) character())
@@ -1621,6 +1637,19 @@ plot_object_map <- function(object, param = NULL, year = NULL,
   col[!as.character(m$method) %in% accept] <- NA_character_
   out[] <- col[match(v, u)]
   out
+}
+
+# What a map drawn by geoscales takes for `palette`, and the fill scale to add
+# to it: the viridis option as it is; under an energypal palette no scale of
+# its own (`NA`) and a ramp to the carrier colour `base`, or viridis "D" where
+# the palette has no carrier.
+#' @noRd
+.map_palette <- function(palette, base = NA_character_) {
+  if (!.is_energy_palette(palette)) return(list(palette = palette, scale = NULL))
+  if (is.na(base)) return(list(palette = "D", scale = NULL))
+  list(palette = NA,
+       scale = .value_scale(palette, ggplot2::waiver(), base,
+                            na.value = "grey92"))
 }
 
 # A continuous scale: viridis, or a ramp from a light tint to the carrier
@@ -1853,17 +1882,19 @@ autoplot.demand <- function(object,
 autoplot.import <- function(object, year = NULL, interpolate = TRUE,
                             show_defaults = FALSE, units = NULL,
                             style = c("profile", "map"), param = NULL,
-                            map = NULL, ...) {
+                            map = NULL, palette = NULL, ...) {
   style <- match.arg(style)
   .check_units_arg(units)
   if (identical(style, "map")) {
     .units_unused(units, "map")
     return(plot_object_map(object, param = param, year = year,
                            interpolate = interpolate, map = map,
+                           palette = palette %||% "D",
                            all_params = TRUE, ...))
   }
   plot_process_year(object, year = year, interpolate = interpolate,
-                    show_defaults = show_defaults, units = units, ...)
+                    show_defaults = show_defaults, units = units,
+                    palette = palette, ...)
 }
 
 #' @rdname autoplot.process
@@ -1871,17 +1902,19 @@ autoplot.import <- function(object, year = NULL, interpolate = TRUE,
 autoplot.export <- function(object, year = NULL, interpolate = TRUE,
                             show_defaults = FALSE, units = NULL,
                             style = c("profile", "map"), param = NULL,
-                            map = NULL, ...) {
+                            map = NULL, palette = NULL, ...) {
   style <- match.arg(style)
   .check_units_arg(units)
   if (identical(style, "map")) {
     .units_unused(units, "map")
     return(plot_object_map(object, param = param, year = year,
                            interpolate = interpolate, map = map,
+                           palette = palette %||% "D",
                            all_params = TRUE, ...))
   }
   plot_process_year(object, year = year, interpolate = interpolate,
-                    show_defaults = show_defaults, units = units, ...)
+                    show_defaults = show_defaults, units = units,
+                    palette = palette, ...)
 }
 
 #' @rdname autoplot.process
@@ -1889,17 +1922,19 @@ autoplot.export <- function(object, year = NULL, interpolate = TRUE,
 autoplot.technology <- function(object, year = NULL, interpolate = TRUE,
                                 show_defaults = FALSE, units = NULL,
                                 style = c("profile", "map"), param = NULL,
-                                map = NULL, ...) {
+                                map = NULL, palette = NULL, ...) {
   style <- match.arg(style)
   .check_units_arg(units)
   if (identical(style, "map")) {
     .units_unused(units, "map")
     return(plot_object_map(object, param = param, year = year,
                            interpolate = interpolate, map = map,
+                           palette = palette %||% "D",
                            all_params = FALSE, ...))
   }
   plot_process_year(object, year = year, interpolate = interpolate,
-                    show_defaults = show_defaults, units = units, ...)
+                    show_defaults = show_defaults, units = units,
+                    palette = palette, ...)
 }
 
 #' @rdname autoplot.process
@@ -1907,17 +1942,19 @@ autoplot.technology <- function(object, year = NULL, interpolate = TRUE,
 autoplot.storage <- function(object, year = NULL, interpolate = TRUE,
                              show_defaults = FALSE, units = NULL,
                              style = c("profile", "map"), param = NULL,
-                             map = NULL, ...) {
+                             map = NULL, palette = NULL, ...) {
   style <- match.arg(style)
   .check_units_arg(units)
   if (identical(style, "map")) {
     .units_unused(units, "map")
     return(plot_object_map(object, param = param, year = year,
                            interpolate = interpolate, map = map,
+                           palette = palette %||% "D",
                            all_params = FALSE, ...))
   }
   plot_process_year(object, year = year, interpolate = interpolate,
-                    show_defaults = show_defaults, units = units, ...)
+                    show_defaults = show_defaults, units = units,
+                    palette = palette, ...)
 }
 
 
@@ -2682,6 +2719,9 @@ autoplot.weather <- function(object, style = c("heatmap", "line", "area"),
 #'   it, only centroids and routes are drawn.
 #' @param labels Logical; label region centroids with their names (default `TRUE`).
 #' @param route_color Colour of the route arrows.
+#' @param palette `NULL` (default), or the name of an energypal palette
+#'   (`"combined_sources"`): the routes are then drawn in the colour that
+#'   palette gives the traded commodity, where the trades carry one.
 #' @param comm draw only the trades carrying this commodity (or these). `NULL`
 #'   (default) draws every one. A repository usually mixes commodities that
 #'   share neither a geoscale level nor a capacity unit, so one at a time is
@@ -2712,7 +2752,7 @@ autoplot.weather <- function(object, style = c("heatmap", "line", "area"),
 #' }
 gg_trade_map <- function(object, map = NULL, labels = TRUE,
                            route_color = "steelblue", level = NULL,
-                           comm = NULL, ...) {
+                           comm = NULL, palette = NULL, ...) {
   check_package("ggplot2")
   # A geoscale attached to the scenario/model is used when no map is given, so
   # `autoplot(scen)` and `gg_trade_map(repo)` work without one being passed.
@@ -2801,6 +2841,12 @@ gg_trade_map <- function(object, map = NULL, labels = TRUE,
   comm <- unique(unlist(lapply(trades, function(t)
     tryCatch(t@commodity, error = function(e) character()))))
   comm <- comm[nzchar(comm)]
+  if (!is.null(palette) && .is_energy_palette(palette)) {
+    check_package("energypal")
+    cc <- .carrier_match(comm, palette, accept = .carrier_methods_any)
+    cc <- unique(cc[!is.na(cc)])
+    if (length(cc) == 1L) route_color <- cc
+  }
   .t <- .trade_plot_title(object)
   ttl <- .t$title
   sub <- .t$subtitle

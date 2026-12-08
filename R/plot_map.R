@@ -166,7 +166,10 @@ NULL
 #' @param year integer year, or `NULL` for the sum over all milestone years.
 #' @param process optional regular expression selecting processes to include.
 #' @param geoscale a `geoscales::GeoScale`, or `NULL` to use the scenario's.
-#' @param palette viridis palette option.
+#' @param palette viridis palette option, or the name of an energypal palette
+#'   (`"combined_sources"`): the map is then shaded in the colour of the
+#'   carrier the mapped processes share, else of `comm`; viridis where the
+#'   palette has neither.
 #' @param name optional name of any solved variable carrying a `region`
 #'   dimension (e.g. `"vTechNewCap"`, `"vTechRetiredStock"`): the map is
 #'   drawn from `getData()` instead of [getMix()]. Variables without a
@@ -245,6 +248,18 @@ gg_map <- function(object,
     }
   }
   if (facet == "year" && !"year" %in% names(d)) facet <- "none"
+  if (.is_energy_palette(palette)) {
+    check_package("energypal")
+    base <- NA_character_
+    if (is.null(name) && "process" %in% names(d)) {
+      pr <- unique(as.character(d$process[!d$flow %in% "demand"]))
+      pc <- unique(.process_carriers(object, pr, palette))
+      if (length(pc) == 1L) base <- pc
+    }
+    if (is.na(base) && (is.null(name) || !missing(comm)))
+      base <- .carrier_match(comm[1], palette, accept = .carrier_methods_any)
+    palette <- if (is.na(base)) "D" else structure(palette, base = base)
+  }
 
   # Interregional variables (src/dst endpoints) are netted, never summed.
   if (all(c("src", "dst") %in% names(d))) {
@@ -343,8 +358,8 @@ gg_map <- function(object,
                            inherit.aes = FALSE, ...) +
           ggplot2::facet_wrap(~year) +
           geoscales::theme_geoscale() +
-          ggplot2::scale_fill_viridis_c(option = palette, end = 0.9,
-                                        name = level, na.value = "grey92") +
+          .value_scale(palette, level, attr(palette, "base") %||% NA_character_,
+                       end = 0.9, na.value = "grey92") +
           ggplot2::labs(title = title))
     }
     .say("gg_map(): could not build a year-faceted map (no attached ",
@@ -355,10 +370,11 @@ gg_map <- function(object,
   # Drawing belongs to geoscales: it owns the geometry, the levels and the
   # dissolving. energyRt's job ends here, having decided WHAT to plot --
   # which variable, netted or summed, at which level.
+  mp <- .map_palette(palette, attr(palette, "base") %||% NA_character_)
   geoscales::gg_geoscale(
     gs, type = "map", data = d, geoframe = level, z = "value",
-    palette = palette, ...
-  ) +
+    palette = mp$palette, ...
+  ) + mp$scale +
     ggplot2::labs(title = title, fill = level)
 }
 
