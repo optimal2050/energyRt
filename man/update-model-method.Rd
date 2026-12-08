@@ -12,6 +12,8 @@
   force = FALSE,
   dryrun = FALSE,
   verbose = isVerbose(),
+  name = NULL,
+  desc = NULL,
   ...
 )
 }
@@ -36,7 +38,11 @@ not interpolate until the data follows.}
 
 \item{verbose}{report what moved.}
 
-\item{...}{unused.}
+\item{name, desc}{a new name or description for the model. A renamed model
+is a new entry for \code{\link[=save_model]{save_model()}}, which stores a model by name; the
+entry saved under the old name stays as it is.}
+
+\item{...}{must be empty; an argument the method does not know is an error.}
 }
 \value{
 The updated \code{model}, or the report when \code{dryrun = TRUE}.
@@ -70,6 +76,9 @@ mod <- setGeoscale(mod, kit$geoscale)
 
 # what moving ELC to the zone would ask for
 update(mod, geoframe = list(ELC = "zone"), dryrun = TRUE)
+
+# a copy under its own name
+mod_b <- update(mod, name = "TOPIA_B")
 }
 }
 \seealso{

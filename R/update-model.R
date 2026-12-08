@@ -411,7 +411,10 @@ print.model_levels_report <- function(x, ...) {
 #'   not interpolate until the data follows.
 #' @param dryrun return the report instead of the model, changing nothing.
 #' @param verbose report what moved.
-#' @param ... unused.
+#' @param name,desc a new name or description for the model. A renamed model
+#'   is a new entry for [save_model()], which stores a model by name; the
+#'   entry saved under the old name stays as it is.
+#' @param ... must be empty; an argument the method does not know is an error.
 #' @return The updated `model`, or the report when `dryrun = TRUE`.
 #' @family model
 #' @exportMethod update
@@ -427,10 +430,35 @@ print.model_levels_report <- function(x, ...) {
 #'
 #' # what moving ELC to the zone would ask for
 #' update(mod, geoframe = list(ELC = "zone"), dryrun = TRUE)
+#'
+#' # a copy under its own name
+#' mod_b <- update(mod, name = "TOPIA_B")
 #' }
 setMethod("update", signature(object = "model"),
   function(object, geoframe = NULL, timeframe = NULL, data = NULL,
-           force = FALSE, dryrun = FALSE, verbose = isVerbose(), ...) {
+           force = FALSE, dryrun = FALSE, verbose = isVerbose(),
+           name = NULL, desc = NULL, ...) {
+    if (...length() > 0L) {
+      extra <- names(list(...))
+      stop("update(model): unknown argument(s): ",
+           paste(if (is.null(extra)) "(unnamed)" else
+             ifelse(nzchar(extra), extra, "(unnamed)"), collapse = ", "),
+           ". It takes `geoframe`, `timeframe`, `data`, `name` and `desc`.",
+           call. = FALSE)
+    }
+    if (!is.null(name) && !isTRUE(dryrun)) {
+      stopifnot(is.character(name), length(name) == 1L, nzchar(name))
+      if (!identical(name, object@name)) {
+        object@name <- name
+        # the stored entry belongs to the old name
+        object@misc$hash <- NULL
+        object@misc$path <- NULL
+      }
+    }
+    if (!is.null(desc) && !isTRUE(dryrun)) {
+      stopifnot(is.character(desc), length(desc) == 1L)
+      object@desc <- desc
+    }
     object <- .lvl_apply_data(object, data)
     if (is.null(geoframe) && is.null(timeframe)) {
       if (isTRUE(dryrun)) return(.lvl_report(object))

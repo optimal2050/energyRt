@@ -166,3 +166,14 @@ test_that("a model whose commodity was moved still interpolates", {
   dem <- scen@modInp@parameters$pDemand@data
   expect_true(all(c("Z1", "Z2") %in% as.character(dem$region)))
 })
+
+test_that("update() renames a model, and refuses what it does not know", {
+  mod <- mk_lvl()
+  mod@misc$hash <- "stale"
+  ren <- update(mod, name = "LVL_B", desc = "a copy")
+  expect_identical(ren@name, "LVL_B")
+  expect_identical(ren@desc, "a copy")
+  expect_null(ren@misc$hash)                    # a new store entry
+  expect_identical(update(mod, name = mod@name)@misc$hash, "stale")
+  expect_error(update(mod, nmae = "X"), "unknown argument.*nmae")
+})

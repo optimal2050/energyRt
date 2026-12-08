@@ -110,21 +110,17 @@ Three numbers describe every timeslice of a calendar:
 The hours a timeslice stands for are `share` x `width` x `weight` x 8760, and one step of the model is `share` x `width`.
 
 ```{r sampled-averaged}
-one_timeslice <- function(cal, timeslice) {
-  tt <- as.data.frame(cal@timetable)
-  row <- tt[tt[[cal@default_timeframe]] == timeslice, ]
-  data.frame(
-    calendar = cal@name, timeframe = cal@default_timeframe,
-    timeslice = timeslice, share_hours = row$share * 8760, width = row$width,
-    weight = row$weight, year_fraction = round(cal@year_fraction, 4)
-  )
-}
-rbind(
-  one_timeslice(calendars$d365_h24, "d015_h00"),
-  one_timeslice(calendars$d365_h24_1dps, "d015_h00"),
-  one_timeslice(calendars$s4_h24, "WIN_h00"),
-  one_timeslice(calendars$s4_hp3, "WIN_DAY")
-)
+# one timeslice of each design; a share of 0.000114 is one hour, 1/8760
+subset(calendars$d365_h24@timetable, HOUR == "d015_h00")       # full
+subset(calendars$d365_h24_1dps@timetable, HOUR == "d015_h00")  # sampled
+subset(calendars$s4_h24@timetable, HOUR == "WIN_h00")          # averaged
+subset(calendars$s4_hp3@timetable, HOUR == "WIN_DAY")          # blocks
+
+# the part of the year the timeslices enumerate: 96/8760 in all three
+calendars$d365_h24_1dps@year_fraction
+calendars$s4_h24@year_fraction
+calendars$s4_hp3@year_fraction
+
 calendars$d365_h24_1dps@misc$sample_of$name
 calendars$s4_h24@misc$sample_of
 calendars$s4_hp3@units

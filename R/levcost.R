@@ -3871,8 +3871,9 @@ autoplot.levcost_list <- function(object,
     length(unique(stats::na.omit(unit_of))) > 1L
   if (by_unit) {
     cu <- unlist(lapply(flat, function(lc)
-      if (is.list(lc$units) && !is.data.frame(lc$units)) lc$units$costs))
-    cu <- if (length(cu) && nzchar(cu[1])) cu[1] else "cost"
+      lc$units$costs %||% lc$units$currency))
+    cu <- cu[!is.na(cu) & nzchar(cu)]
+    cu <- if (length(cu)) as.character(cu[1]) else "cost"
     uu <- unit_of[as.character(plot_df$tech)]
     plot_df$unit_panel <- ifelse(is.na(uu), "unit not declared",
                                  paste0(cu, " / ", uu))

@@ -557,11 +557,21 @@ levcost_storage_ <- function(
                           run_solve()
                         }))
 
-  units <- data.frame(comm = comm,
-                      unit = {
-                        u <- object@output$unit
-                        if (length(u) && !is.na(u[1])) as.character(u[1]) else NA_character_
-                      }, stringsAsFactors = FALSE)
+  # The unit of what is discharged: the output row's own, else the activity
+  # unit the store declares in `@units`. `costs` and `activity` repeat the
+  # fields a technology result carries, which is what the axis labels read.
+  slot_unit <- function(col) {
+    u <- tryCatch(object@units[[col]], error = function(e) NULL)
+    if (length(u) && !is.na(u[1]) && nzchar(as.character(u[1])))
+      as.character(u[1]) else NA_character_
+  }
+  out_unit <- {
+    u <- object@output$unit
+    if (length(u) && !is.na(u[1])) as.character(u[1]) else slot_unit("activity")
+  }
+  units <- data.frame(comm = comm, unit = out_unit,
+                      costs = slot_unit("currency"), activity = out_unit,
+                      stringsAsFactors = FALSE)
 
   .levcost_assemble(res, name = name, comm = comm, region = region,
                     discount = discount, base_year = base_year,

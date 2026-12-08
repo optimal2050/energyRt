@@ -78,3 +78,20 @@ test_that("levcost: a process opening after the base year is priced", {
     expect_true("eac" %in% lc$cost_breakdown_npv$component)
   }
 })
+
+# A store states its units in `@units`, not on its output row.
+test_that("levcost: a storage result carries the units the store declares", {
+  skip_if_no_solver()
+  skip_if_not_installed("geoscales")
+  kit <- topia$modules$electricity
+  mod <- newModel("lc_units", data = kit$repo,
+                  calendar = topia$modules$calendars$d365_h24_1dps,
+                  region = kit$regions,
+                  horizon = topia$modules$horizons$BY2025_50_by10,
+                  discount = 0.05)
+  mod <- setGeoscale(mod, kit$geoscale)
+  lc <- suppressWarnings(suppressMessages(
+    levcost(mod, name = "STG_H2", autocomplete = TRUE, verbose = FALSE)))
+  expect_identical(lc$units$unit, "GWh")
+  expect_identical(lc$units$costs, "MUSD")
+})

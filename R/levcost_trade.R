@@ -383,9 +383,8 @@ levcost_trade_ <- function(
                           run_solve()
                         }))
 
-  # The denominator's unit. A trade declares none of its own -- no `units`
-  # slot and no `output` table -- so it comes from the commodity in `repo`, and
-  # is NA on a bare-object call rather than guessed. Without it a PJ-priced
+  # The denominator's unit: the commodity's in `repo`, else the activity unit
+  # the trade declares in `@units`, and NA when neither says. Without it a PJ-priced
   # fuel corridor sat in one table beside GWh-priced ones with nothing to tell
   # them apart.
   # `repo` arrives as a plain LIST of the container's commodity and supply
@@ -402,10 +401,18 @@ levcost_trade_ <- function(
       break
     }
   }
+  own_unit <- function(col) {
+    u <- tryCatch(object@units[[col]], error = function(e) NULL)
+    if (length(u) && !is.na(u[1]) && nzchar(as.character(u[1])))
+      as.character(u[1]) else NA_character_
+  }
+  if (is.na(tr_unit)) tr_unit <- own_unit("activity")
   .levcost_assemble(res, name = name, comm = comm,
                     region = paste(rt$src, rt$dst, sep = "->"),
                     discount = discount, base_year = base_year,
                     units = data.frame(comm = comm, unit = tr_unit,
+                                       costs = own_unit("currency"),
+                                       activity = tr_unit,
                                        stringsAsFactors = FALSE),
                     scen = res$scen)
 }

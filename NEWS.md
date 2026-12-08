@@ -27,6 +27,7 @@ continue. Upgrading from 0.50 is not a drop-in: see *Breaking changes*.
 
 ## New features
 
+* `update()` on a model takes `name` and `desc`, and stops on an argument it does not know; a `name =` was ignored without a message.
 * `build_topia()` and `subset_model_regions()` gain `name`, the name of the model they return.
 * `levcost()` on a solved scenario caches each result in the scenario's `levcost/` folder, keyed on the active run; `list_levcost()` lists the cached results of a project.
 * `list_reports()` lists the rendered reports of a project, a scenario or a model, wherever `report()` wrote them.
@@ -1076,6 +1077,7 @@ continue. Upgrading from 0.50 is not a drop-in: see *Breaking changes*.
 * A scenario comparison report is listed by `list_reports()` and removed by `clear_report_cache()`; it was written without a sidecar.
 * `report()` of a scenario without a solution says so at the top of the page.
 * `autoplot()` of a `levcost()` result for a whole model or repository draws processes with vintages or clusters, one bar per variant, and gives each output unit a panel of its own.
+* `levcost()` results for storage and trade carry the units the object declares; storage showed none and a trade outside a repository showed none.
 * `levcost()` on a model prices a process whose first vintage opens after the base year; it failed on the base-year capacity pin or on a year without output.
 * `compare_scenarios()` names the scenarios that have no solution instead of failing on their empty tables.
 * A constraint whose `for.each` names timeslices the calendar sample dropped keeps only the rows that exist; the rest were written as empty equation rows.
