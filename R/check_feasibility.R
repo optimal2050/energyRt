@@ -762,6 +762,24 @@ NULL
   }
   cb <- cb[cb$type %in% c("up", "fx") & !is.na(cb$value), , drop = FALSE]
   if (!nrow(cb)) return(empty)
+  # A ceiling given for no particular year applies to every year, so it is
+  # spread over the years the stock stands in before the two are compared --
+  # the same treatment the supply ceiling gets further down. Grouping it with
+  # the dated rows instead hands aggregate() an all-NA key, which comes back
+  # with `cap` as a list and makes the comparison below error on a non-numeric
+  # argument.
+  if (anyNA(cb$year)) {
+    und <- cb[is.na(cb$year), , drop = FALSE]
+    cb <- cb[!is.na(cb$year), , drop = FALSE]
+    yrs <- sort(unique(as.integer(stock$year[!is.na(stock$year)])))
+    if (nrow(und) && length(yrs)) {
+      n <- nrow(und)
+      und <- und[rep(seq_len(n), each = length(yrs)), , drop = FALSE]
+      und$year <- rep(yrs, times = n)
+      cb <- rbind(cb, und)
+    }
+  }
+  if (!nrow(cb)) return(empty)
   cb <- stats::aggregate(list(cap = cb$value),
                          list(tech = as.character(cb$tech),
                               region = as.character(cb$region),

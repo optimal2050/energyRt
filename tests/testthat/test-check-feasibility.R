@@ -265,6 +265,49 @@ test_that("a legacy stock above the capacity ceiling is reported", {
   expect_false(any(f2$check == "stock-above-cap"))
 })
 
+test_that("a capacity ceiling given for no particular year applies to every year", {
+  # `pTechCap` can arrive carrying only undated rows: a ceiling declared
+  # against a region but no year, which is how an HVDC converter's `cap.up`
+  # reaches the base-year problem. Such a bound holds in every year, so it is
+  # spread over the years the stock stands in. Grouped with the dated rows
+  # instead it would hand aggregate() an all-NA key, which returns `cap` as a
+  # list and errors on a non-numeric argument -- so the check used to die on
+  # the models that carry one rather than report anything.
+  ns <- asNamespace("energyRt")
+  f <- get(".feas_stock_above_cap", envir = ns)
+  cb <- NULL
+  old <- get(".feas_par", envir = ns)
+  assignInNamespace(".feas_par", function(mi, k) if (k == "pTechCap") cb,
+                    ns = ns)
+  on.exit(assignInNamespace(".feas_par", old, ns = ns), add = TRUE)
+
+  stock <- data.frame(tech = "ECONV", region = "R1",
+                      year = c(2025L, 2030L, 2040L), value = 1)
+
+  # every ceiling undated and none contradicted
+  cb <- data.frame(tech = "ECONV", region = "R1", year = NA_integer_,
+                   type = "up", value = 2)
+  expect_equal(nrow(f(NULL, stock)), 0L)
+
+  # every ceiling undated and contradicted: reported once per year the stock
+  # stands in, which is what the undated bound means
+  cb$value <- 0.4
+  r <- f(NULL, stock)
+  expect_equal(nrow(r), 3L)
+  expect_equal(sort(r$year), c(2025L, 2030L, 2040L))
+  expect_true(all(r$available == 0.4))
+  expect_true(all(r$shortfall == 0.6))
+  expect_true(all(r$forced_by == "ECONV"))
+
+  # a dated and an undated ceiling together: the tighter one governs
+  cb <- data.frame(tech = "ECONV", region = "R1",
+                   year = c(NA, 2030L), type = "up", value = c(2, 0.4))
+  r2 <- f(NULL, stock)
+  expect_equal(nrow(r2), 1L)
+  expect_equal(r2$year, 2030L)
+  expect_equal(r2$available, 0.4)
+})
+
 test_that("the report names the live retirement setting", {
   expect_message(check_feasibility(.cf_model(land = 100, per_gw = 20)),
                  "retirement is off")
