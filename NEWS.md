@@ -1070,6 +1070,7 @@ continue. Upgrading from 0.50 is not a drop-in: see *Breaking changes*.
 
 ## Bug fixes
 
+* `levcost()` on a model prices a process whose first vintage opens after the base year; it failed on the base-year capacity pin or on a year without output.
 * `compare_scenarios()` names the scenarios that have no solution instead of failing on their empty tables.
 * A constraint whose `for.each` names timeslices the calendar sample dropped keeps only the rows that exist; the rest were written as empty equation rows.
 * `subset_model_regions()` cuts a model returned by `save_model()` correctly; its tables kept on disk came back with every region.

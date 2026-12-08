@@ -665,7 +665,24 @@ NULL
       if (length(claimed)) paste0("; left to a custom constraint: ",
                                   paste(sort(unique(claimed)), collapse = ", ")) else ""))
   }
-  scen <- ob2mi(scen, cns, list(approxim = .constraint_approxim(scen)))
+  # No object can be built in the pinned years when every one of them opens
+  # its first vintage later: the pin then has no term in any row, and there is
+  # nothing left for it to forbid.
+  pinned_scen <- tryCatch(
+    ob2mi(scen, cns, list(approxim = .constraint_approxim(scen))),
+    error = function(e) {
+      if (grepl("constrains nothing", conditionMessage(e), fixed = TRUE)) {
+        return(NULL)
+      }
+      stop(e)
+    })
+  if (is.null(pinned_scen)) {
+    scen@misc$base_year$pin <- utils::modifyList(
+      pin, list(objects = character(), forced = sort(unique(forced)),
+                claimed = sort(unique(claimed))))
+    return(scen)
+  }
+  scen <- pinned_scen
   scen@misc$base_year$pin <- utils::modifyList(
     pin, list(objects = sort(unique(pinned)), forced = sort(unique(forced)),
               claimed = sort(unique(claimed))))

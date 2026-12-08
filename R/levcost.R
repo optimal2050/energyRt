@@ -2755,7 +2755,9 @@ Price it with `timeframe = \"native\"` and a matching `calendar = `.",
 
     normalise_ <- function(yr_int, val) {
       if (!is.null(norm_yr)) {
-        nrm <- norm_yr[as.character(yr_int)]
+        # unnamed: a year with a cost and no output has no entry, and its NA
+        # name would become an NA row name in the tables built from this
+        nrm <- unname(norm_yr[as.character(yr_int)])
         ifelse(is.finite(nrm) & nrm > 0, val / nrm, NA_real_)
       } else {
         val / prim_dem

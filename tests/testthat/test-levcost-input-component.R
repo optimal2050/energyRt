@@ -55,3 +55,26 @@ test_that("levcost: a priced input lands in the same component", {
   expect_false("supply" %in% names(x$cost_yearly))
   expect_false("supply" %in% as.character(x$cost_breakdown$component))
 })
+
+# A process whose first vintage opens after a base year: the mini-model has
+# nothing to build in the pinned year (the capacity pin has no term), and the
+# years before the vintage carry no output to divide a cost by. Both stopped
+# the pricing; neither is an error.
+test_that("levcost: a process opening after the base year is priced", {
+  skip_if_no_solver()
+  skip_if_not_installed("geoscales")
+  kit <- topia$modules$electricity
+  mod <- newModel("lc_late", data = kit$repo,
+                  calendar = topia$modules$calendars$d365_h24_1dps,
+                  region = kit$regions,
+                  horizon = topia$modules$horizons$BY2025_50_by10,
+                  discount = 0.05)
+  mod <- setGeoscale(mod, kit$geoscale)
+  for (nm in c("ENUC", "EBIO")) {
+    lc <- suppressWarnings(suppressMessages(
+      levcost(mod, name = nm, verbose = FALSE)))
+    expect_s3_class(lc, "levcost")
+    expect_gt(as.numeric(lc$levcost_npv), 0)
+    expect_true("eac" %in% lc$cost_breakdown_npv$component)
+  }
+})
