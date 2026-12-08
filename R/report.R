@@ -352,7 +352,7 @@ setGeneric(
 
 # The `...` names report() claims for levcost() instead of the renderer.
 .report_levcost_params <- c("comm", "group", "repo", "fuel_costs",
-                            "discount", "base_year",
+                            "autocomplete", "discount", "base_year",
                             "horizon", "calendar", "region", "weather",
                             "frontier", "solver", "method", "full_output",
                             "verbose", "cache", "cache_dir",
@@ -1409,6 +1409,15 @@ Levelized cost section will be omitted.")
       file_base, key,
       meta = list(object = list(class = sub("^report/", "", engine),
                                 name = stub),
+                  template = tmpl_name %||% ""),
+      files = stats::setNames(as.list(basename(out_files)), format))
+  } else if (length(out_files)) {
+    # A report with no single owner (a scenario comparison) is not cached and
+    # always renders; it still gets a sidecar, so `list_reports()` and
+    # `clear_report_cache()` see it. `key = "uncached"` matches no render key.
+    .report_sidecar_write(
+      file_base, "uncached",
+      meta = list(object = list(class = class %||% "", name = stub),
                   template = tmpl_name %||% ""),
       files = stats::setNames(as.list(basename(out_files)), format))
   }

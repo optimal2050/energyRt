@@ -1072,6 +1072,8 @@ continue. Upgrading from 0.50 is not a drop-in: see *Breaking changes*.
 
 ## Bug fixes
 
+* `report(levcost = TRUE)` passes `autocomplete` on to `levcost()`; it was ignored with a warning.
+* A scenario comparison report is listed by `list_reports()` and removed by `clear_report_cache()`; it was written without a sidecar.
 * `report()` of a scenario without a solution says so at the top of the page.
 * `autoplot()` of a `levcost()` result for a whole model or repository draws processes with vintages or clusters, one bar per variant, and gives each output unit a panel of its own.
 * `levcost()` on a model prices a process whose first vintage opens after the base year; it failed on the base-year capacity pin or on a year without output.

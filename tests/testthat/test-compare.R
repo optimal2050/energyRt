@@ -301,6 +301,20 @@ test_that("report(list of scenarios) renders the comparative report", {
   expect_false(grepl(">NA</td>", h, fixed = TRUE))
 })
 
+test_that("a comparison report is listed among the project's reports", {
+  .cc_skip_if_no_pandoc()
+  skip_if_no_solver()
+  pr <- .cc_solved_pair()
+  d <- file.path(tempdir(), "cc-listed")
+  unlink(d, recursive = TRUE)
+  f <- suppressMessages(report(list(REF = pr$a, HIGH = pr$b),
+                               reports_path = d, open = FALSE))
+  ls <- list_reports(d)
+  expect_identical(nrow(ls), 1L)
+  expect_identical(ls$class, "scenarios")
+  expect_identical(normalizePath(ls$file), normalizePath(f))
+})
+
 test_that("report(scenarios_cmp) renders the same report", {
   .cc_skip_if_no_pandoc()
   skip_if_no_solver()
