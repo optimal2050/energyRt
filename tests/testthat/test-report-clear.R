@@ -113,6 +113,30 @@ test_that("files no sidecar claims are listed as an unnamed group", {
   expect_true(any(is.na(out$report)))
 })
 
+test_that("list_reports() finds reports in every tier, by sidecar", {
+  rc_local()
+  s <- rc_scen("rc_list")
+  rc_fake_report(file.path(s@path, "reports"), "a")
+  rc_fake_report(file.path(s@path, "reports"), "b", formats = "pdf")
+  rc_fake_report(get_reports_path(), "listed")
+  writeLines("stray", file.path(s@path, "reports", "leftover.html"))
+
+  one <- list_reports(s)
+  expect_setequal(one$report, c("report_a", "report_b"))
+  expect_true(all(one$owner_type == "scenario"))
+  expect_true(all(file.exists(one$file)))
+  expect_match(one$file[one$report == "report_a"], "[.]html$")
+  expect_match(one$file[one$report == "report_b"], "[.]pdf$")
+
+  all_ <- list_reports()
+  expect_true(all(c("report_a", "report_b") %in%
+                    all_$report[all_$owner_type == "scenario"]))
+  expect_true("report_listed" %in% all_$report[all_$owner_type == "project"])
+  expect_false(anyNA(all_$report))
+
+  expect_identical(nrow(list_reports(rc_root("no-such-folder"))), 0L)
+})
+
 test_that("reports are a scenario-level row, and the run cleaner leaves them", {
   rc_local()
   s <- rc_scen("rc_kind")

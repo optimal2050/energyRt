@@ -331,6 +331,7 @@ reference:
   - report_templates
   - report_helpers
   - object_tree
+  - list_reports
   - clear_report_cache
   - set_reports_path
 

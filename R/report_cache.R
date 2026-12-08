@@ -101,6 +101,94 @@
   rlang::hash(.levcost_strip_scenario(levcost))
 }
 
+# -- listing rendered reports ---------------------------------------------- #
+
+# The `reports/` folders of one store: owners sit one or two levels down,
+# depending on the path builder. No recursive walk -- a scenario folder holds
+# thousands of run directories.
+.report_store_dirs <- function(store) {
+  if (is.null(store) || !dir.exists(store)) return(character(0))
+  d <- c(Sys.glob(fp(store, "*", "reports")),
+         Sys.glob(fp(store, "*", "*", "reports")))
+  gsub("[\\/]+", "/", d[dir.exists(d)])
+}
+
+#' List rendered reports
+#'
+#' @description
+#' Finds the reports [report()] has written, wherever they are. A report lands
+#' beside the object it describes -- `scenarios/<scenario>/reports/`,
+#' `models/<name>/reports/` -- and only reports of objects held in memory go
+#' to the project-level [get_reports_path()] folder, so no single folder holds
+#' them all. The listing is read from the `.report.yml` sidecars at call time;
+#' nothing is kept in a registry.
+#'
+#' @param x `NULL` (default) lists every report of the open project. An
+#'   energyRt object lists the reports stored with it; a character path lists
+#'   one reports directory.
+#'
+#' @return a tibble, one row per report: `owner_type` (`"scenario"`, `"model"`,
+#'   `"repository"`, or `"project"` for the in-memory tier), `owner` (the
+#'   owning folder), `report`, `object` and `class` (what the report
+#'   describes), `template`, `formats`, `size_mb`, `created` and `file` (the
+#'   rendered file, HTML first when several formats exist).
+#' @seealso [report()], [clear_report_cache()], [get_reports_path()]
+#' @examples
+#' \dontrun{
+#' list_reports()                     # the whole project
+#' list_reports(scen)                 # one scenario
+#' browseURL(list_reports()$file[1])
+#' }
+#' @export
+list_reports <- function(x = NULL) {
+  empty <- tibble(owner_type = character(0), owner = character(0),
+                  report = character(0), object = character(0),
+                  class = character(0), template = character(0),
+                  formats = character(0), size_mb = numeric(0),
+                  created = character(0), file = character(0))
+  dirs <- if (is.character(x)) {
+    data.frame(type = NA_character_, dir = gsub("[\\/]+", "/", x))
+  } else if (!is.null(x)) {
+    own <- .object_store_dir(x)
+    tp <- if (is(x, "scenario")) "scenario" else
+      if (is(x, "model")) "model" else
+      if (is(x, "repository")) "repository" else NA_character_
+    if (is.null(own)) {
+      data.frame(type = "project", dir = get_reports_path())
+    } else {
+      data.frame(type = tp, dir = fp(own, "reports"))
+    }
+  } else {
+    sc <- .report_store_dirs(get_scenarios_path())
+    md <- .report_store_dirs(get_models_path())
+    rp <- .report_store_dirs(get_repositories_path())
+    data.frame(
+      type = c(rep("scenario", length(sc)), rep("model", length(md)),
+               rep("repository", length(rp)), "project"),
+      dir = c(sc, md, rp, get_reports_path()))
+  }
+  dirs <- dirs[!is.na(dirs$dir) & dir.exists(dirs$dir), , drop = FALSE]
+  rows <- list()
+  for (i in seq_len(nrow(dirs))) {
+    grp <- .report_groups(dirs$dir[i])
+    if (!length(grp)) next
+    g <- bind_rows(grp)
+    g <- g[!is.na(g$report), , drop = FALSE]
+    if (!nrow(g)) next
+    fmt1 <- vapply(strsplit(g$formats, ", ", fixed = TRUE), function(f) {
+      if ("html" %in% f) "html" else if (length(f)) f[1] else NA_character_
+    }, character(1))
+    g$file <- ifelse(is.na(fmt1), NA_character_, paste0(g$path, ".", fmt1))
+    g$owner_type <- dirs$type[i]
+    g$owner <- if (identical(dirs$type[i], "project")) NA_character_ else
+      basename(dirname(dirs$dir[i]))
+    rows[[length(rows) + 1L]] <- g
+  }
+  if (!length(rows)) return(empty)
+  out <- bind_rows(rows)
+  out[, names(empty)]
+}
+
 # -- removing rendered reports --------------------------------------------- #
 
 # The report groups in a folder: one per sidecar, plus the files no sidecar
@@ -124,7 +212,10 @@
       formats = paste(sort(names(mf$files %||% list())), collapse = ", "),
       size_mb = round(sum(file.size(files), na.rm = TRUE) / 1024^2, 3),
       created = as.character(mf$created %||% ""),
-      path = gsub("[\\/]+", "/", base))
+      path = gsub("[\\/]+", "/", base),
+      object = as.character(mf$object$name %||% NA_character_)[1],
+      class = as.character(mf$object$class %||% NA_character_)[1],
+      template = as.character(mf$template %||% NA_character_)[1])
   }
   loose <- setdiff(ff, claimed)
   if (length(loose)) {
