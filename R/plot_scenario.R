@@ -339,12 +339,13 @@ getMix <- function(object,
 #'   multi-column layout automatically.
 #' @param facet name of the column to facet by. Defaults to `"region"` when the
 #'   scenario has more than one region (the historical behaviour).
-#' @param palette `NULL` (default) for the ggplot2 hues, or the name of an
-#'   energypal palette (e.g. `"combined_shades"`) to colour each process by
+#' @param palette the name of an energypal palette, to colour each process by
 #'   the carrier it runs on: the commodity it consumes or supplies, else a
 #'   carrier named in its description, else its own name. Processes of one
 #'   carrier are drawn in shades of its colour, processes the palette has no
-#'   carrier for in grey. Used when the bars are coloured by process.
+#'   carrier for in grey. `NULL` (default) is `"combined_shades"` where
+#'   energypal is installed and the ggplot2 hues where it is not; `FALSE`
+#'   always gives the ggplot2 hues. Used when the bars are coloured by process.
 #' @param order the order of the processes in the stack and the legend, by
 #'   the carrier each runs on: the name of an ordering of the energypal
 #'   palette (see `energypal::energypal_orders()`), its first carrier at the
@@ -386,6 +387,7 @@ autoplot.scenario <- function(object,
   fill_var  <- if (is.null(fill))  "process" else fill[1]
   facet_var <- facet
   order <- order %||% if (type == "fuel") "carbon_intensity" else "firmness"
+  palette <- .default_process_palette(palette)
 
   if (!is.null(timeslice) && is.null(year)) {
     # dispatch profile: default to the last milestone year
@@ -461,6 +463,19 @@ autoplot.scenario <- function(object,
     p <- p + ggplot2::facet_wrap(stats::as.formula(paste("~", facet_var)))
   }
   .facet_caption(p, agg)
+}
+
+# The palette of a process-keyed scenario plot: the one named; without one,
+# "combined_shades" where energypal is installed and has it; NULL (the ggplot2
+# hues) otherwise or on `FALSE`.
+#' @noRd
+.default_process_palette <- function(palette = NULL) {
+  if (isFALSE(palette)) return(NULL)
+  if (!is.null(palette)) return(palette)
+  ok <- requireNamespace("energypal", quietly = TRUE) &&
+    tryCatch(is.data.frame(energypal::energypal_table("combined_shades")),
+             error = function(e) FALSE)
+  if (ok) "combined_shades" else NULL
 }
 
 # The fill scale of a process-keyed scenario plot under an energypal palette;

@@ -320,6 +320,14 @@ test_that("processes stack in an energypal ordering of their carriers", {
   expect_identical(lev, c("Other", "ZZZ9", "ESOL", "EGAS", "ECOA", "ENUC"))
 })
 
+test_that("scenario plots default to an energypal palette", {
+  expect_null(.default_process_palette(FALSE))
+  expect_identical(.default_process_palette("carriers"), "carriers")
+  skip_if_not_installed("energypal")
+  skip_if_not("combined_shades" %in% energypal::energypal_info()$name)
+  expect_identical(.default_process_palette(), "combined_shades")
+})
+
 test_that("object and trade plots take an energypal palette", {
   skip_if_not_installed("energypal")
   repo <- topia$modules$electricity$repo

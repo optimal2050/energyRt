@@ -46,12 +46,13 @@ processes and lump the rest into \code{"Other"} (mass-preserving). Default
 process. Legends with more than 8 keys move to a compact bottom
 multi-column layout automatically.}
 
-\item{palette}{\code{NULL} (default) for the ggplot2 hues, or the name of an
-energypal palette (e.g. \code{"combined_shades"}) to colour each process by
+\item{palette}{the name of an energypal palette, to colour each process by
 the carrier it runs on: the commodity it consumes or supplies, else a
 carrier named in its description, else its own name. Processes of one
 carrier are drawn in shades of its colour, processes the palette has no
-carrier for in grey. Used when the bars are coloured by process.}
+carrier for in grey. \code{NULL} (default) is \code{"combined_shades"} where
+energypal is installed and the ggplot2 hues where it is not; \code{FALSE}
+always gives the ggplot2 hues. Used when the bars are coloured by process.}
 
 \item{order}{the order of the processes in the stack and the legend, by
 the carrier each runs on: the name of an ordering of the energypal
