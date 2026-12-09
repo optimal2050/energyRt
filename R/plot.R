@@ -860,7 +860,7 @@ plot_object_collection <- function(object, class = NULL, comm = NULL,
 #'   without `ava.lo` shows its default of 0). Non-finite defaults (e.g.
 #'   `ava.up = Inf`) are listed in the caption instead of drawn.
 #' @param palette `NULL` (default) for the ggplot2 hues, a viridis option
-#'   (`"D"`), or the name of an energypal palette (`"combined_sources"`): the
+#'   (`"D"`), or the name of an energypal palette (`"combined_shades"`): the
 #'   chart is then drawn in shades of the colour that palette gives the
 #'   carrier of the object -- the commodity it consumes or supplies, else a
 #'   carrier named in its description. A map takes viridis `"D"` by default.
@@ -1729,7 +1729,7 @@ plot_object_map <- function(object, param = NULL, year = NULL,
 #'   annual totals over the target years; `FALSE` aggregates only the given
 #'   data years.
 #' @param palette viridis palette option, as in [ggplot2::scale_fill_viridis_d()],
-#'   or the name of an energypal palette (`"combined_sources"`): the chart is
+#'   or the name of an energypal palette (`"combined_shades"`): the chart is
 #'   then drawn in shades of the colour that palette gives the commodity.
 #' @param region which regions to draw: a vector of region codes, or a number
 #'   to take that many in the order they appear. `NULL` (default) draws every
@@ -2304,7 +2304,7 @@ gg_heatmap <- function(object, calendar = NULL, value = NULL, facet = NULL,
 #'   ordered axis. In every case region and year (when present) are drawn as
 #'   facets.
 #' @param palette Viridis color option for the heatmap fill, or the name of an
-#'   energypal palette (`"combined_sources"`): the chart is then drawn in
+#'   energypal palette (`"combined_shades"`): the chart is then drawn in
 #'   shades of the colour that palette gives the factor's carrier, read from
 #'   the object's name or the first word of its description.
 #' @param datetime Logical (line/area only). If `TRUE`, place the profile on a
@@ -2721,7 +2721,7 @@ autoplot.weather <- function(object, style = c("heatmap", "line", "area"),
 #' @param labels Logical; label region centroids with their names (default `TRUE`).
 #' @param route_color Colour of the route arrows.
 #' @param palette `NULL` (default), or the name of an energypal palette
-#'   (`"combined_sources"`): the routes are then drawn in the colour that
+#'   (`"combined_shades"`): the routes are then drawn in the colour that
 #'   palette gives the traded commodity, where the trades carry one.
 #' @param comm draw only the trades carrying this commodity (or these). `NULL`
 #'   (default) draws every one. A repository usually mixes commodities that

@@ -37,7 +37,7 @@ model's own regions. A coarser level aggregates first.}
 \item{geoscale}{a \code{geoscales::GeoScale}, or \code{NULL} to use the scenario's.}
 
 \item{palette}{viridis palette option, or the name of an energypal palette
-(\code{"combined_sources"}): the map is then shaded in the colour of the
+(\code{"combined_shades"}): the map is then shaded in the colour of the
 carrier the mapped processes share, else of \code{comm}; viridis where the
 palette has neither.}
 

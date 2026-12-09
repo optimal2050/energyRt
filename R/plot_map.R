@@ -167,7 +167,7 @@ NULL
 #' @param process optional regular expression selecting processes to include.
 #' @param geoscale a `geoscales::GeoScale`, or `NULL` to use the scenario's.
 #' @param palette viridis palette option, or the name of an energypal palette
-#'   (`"combined_sources"`): the map is then shaded in the colour of the
+#'   (`"combined_shades"`): the map is then shaded in the colour of the
 #'   carrier the mapped processes share, else of `comm`; viridis where the
 #'   palette has neither.
 #' @param name optional name of any solved variable carrying a `region`

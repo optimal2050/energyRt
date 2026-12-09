@@ -22,7 +22,7 @@ bands:
     panels:
       - title: '`autoplot(scen)`'
         items:
-          - figure: autoplot(CO2CAP, palette = "combined_sources")
+          - figure: autoplot(CO2CAP, palette = "combined_shades")
             w: 6.4
             h: 3.4
             alt: Annual electricity generation mix by province and milestone year
@@ -36,7 +36,7 @@ bands:
           - text: '`by =` keeps `vintage` or `cluster` apart; `fill =` colours by any column of the mix.'
       - title: A day of dispatch
         items:
-          - figure: autoplot(CO2CAP, "generation", region = "R05", year = 2050, timeslice = "^d196_", palette = "combined_sources")
+          - figure: autoplot(CO2CAP, "generation", region = "R05", year = 2050, timeslice = "^d196_", palette = "combined_shades")
             w: 6.6
             h: 3.4
             alt: Hourly dispatch in R05 on a July day of 2050, demand as a line
@@ -59,7 +59,7 @@ panels:
           - ['`facet = "region"`', 'the default when there are several']
           - ['`top_n = 6`', 'the largest six; the rest is *other*']
           - ['`drop_small = 0.01`', 'hide shares under 1%']
-          - ['`palette = "combined_sources"`', 'a colour per carrier, from the fuel or the description of a process']
+          - ['`palette = "combined_shades"`', 'a colour per carrier, from the fuel or the description of a process']
           - ['`order = "merit_order"`', 'the stack by carrier, in an *energypal* ordering; `"firmness"` by default, `"alpha"` by name']
         columns: '(auto, 1fr)'
 
@@ -82,11 +82,11 @@ panels:
   - title: More scenario plots
     items:
       - gallery:
-          - figure: autoplot(CO2CAP, "new_capacity", palette = "combined_sources")
+          - figure: autoplot(CO2CAP, "new_capacity", palette = "combined_shades")
             alt: New capacity by period
-          - figure: autoplot(CO2CAP, "fuel", palette = "combined_sources")
+          - figure: autoplot(CO2CAP, "fuel", palette = "combined_shades")
             alt: Fuel use by process
-          - figure: autoplot(CO2CAP, "storage", palette = "combined_sources")
+          - figure: autoplot(CO2CAP, "storage", palette = "combined_shades")
             alt: Storage charge and discharge
           - figure: autoplot(compare_scenarios(list(BASE, CO2CAP)))
             alt: Objective of the two scenarios
@@ -97,7 +97,7 @@ panels:
   - title: Maps
     break: column
     items:
-      - figure: gg_map(CO2CAP, type = "generation", process = "EWIN", facet = "year", palette = "combined_sources")
+      - figure: gg_map(CO2CAP, type = "generation", process = "EWIN", facet = "year", palette = "combined_shades")
         w: 7
         h: 2.6
         alt: Wind generation by province in 2030, 2040 and 2050
@@ -110,7 +110,7 @@ panels:
   - title: Flows between regions
     break: column
     items:
-      - figure: gg_trade_network(CO2CAP, value = "flow", year = 2050, palette = "combined_sources")
+      - figure: gg_trade_network(CO2CAP, value = "flow", year = 2050, palette = "combined_shades")
         w: 5.2
         h: 3.4
         alt: Annual electricity flows between the three provinces in 2050

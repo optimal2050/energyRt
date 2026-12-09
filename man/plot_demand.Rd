@@ -47,7 +47,7 @@ annual totals over the target years; \code{FALSE} aggregates only the given
 data years.}
 
 \item{palette}{viridis palette option, as in \code{\link[ggplot2:scale_fill_viridis_d]{ggplot2::scale_fill_viridis_d()}},
-or the name of an energypal palette (\code{"combined_sources"}): the chart is
+or the name of an energypal palette (\code{"combined_shades"}): the chart is
 then drawn in shades of the colour that palette gives the commodity.}
 
 \item{calendar}{Optional \code{calendar} object ordering the heatmap's
