@@ -94,7 +94,16 @@
   handle <- fp(dir, "cloud_job.yml")
   resume <- file.exists(handle) && file.mtime(handle) >= file.mtime(mps)
   ctl <- a$control %||% list()
-  r <- if (resume) {
+  # A job that ends without a solution (cancelled, failed, nothing written) is
+  # an outcome, reported like an infeasible solve; only transport errors stop.
+  unsolved <- function(e) {
+    msg <- conditionMessage(e)
+    if (!startsWith(msg, "multimod.cloud returned no solution")) stop(e)
+    warning(msg, call. = FALSE)
+    list(status_message = paste("not solved:", sub("^[^:]*: ", "", msg)),
+         objective = NA_real_, sol_file = NA_character_, run_time = NA_real_)
+  }
+  r <- tryCatch(if (resume) {
     if (verbose) .cat("  resuming the job recorded in cloud_job.yml\n")
     .mmcloud_fun("cloud_collect")(dir, poll = a$service_poll %||% 15,
                                   max_wait = a$service_max_wait %||% Inf,
@@ -107,7 +116,7 @@
       label = a$label %||% basename(dir), sol_name = "model.sol.gz",
       wait = TRUE, poll = a$service_poll %||% 15,
       max_wait = a$service_max_wait %||% Inf, echo = verbose)
-  }
+  }, error = unsolved)
   # the shape multimod::solve_mps() returns, so the decode that follows is the
   # same for every place a matrix is solved, plus the solver the service ran
   list(status_message = r$status_message, objective = r$objective,

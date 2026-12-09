@@ -105,3 +105,34 @@ test_that("solve.yml carries the service so mm_run() can send or resume", {
   expect_identical(y$service, "multimod.cloud")
   expect_identical(y$label, "BASE")
 })
+
+test_that("a job that ends without a solution is a warning and an unsolved result", {
+  local_mocked_bindings(
+    .mmcloud_available = function() TRUE,
+    .mmcloud_fun = function(name) switch(name,
+      get_mmc_token = function() "mmc_test",
+      cloud_solve_mps = function(...) stop(
+        "multimod.cloud returned no solution (job j1): the job was cancelled before it finished",
+        call. = FALSE)))
+  dir <- withr::local_tempdir()
+  mps <- file.path(dir, "model.mps")
+  writeLines("NAME x", mps)
+  a <- .mm_solve_args(solver_options$mmcloud, dir, "s")
+  expect_warning(r <- .mm_service_solve(mps, dir, a, verbose = FALSE), "cancelled before it finished")
+  expect_identical(r$status_message, "not solved: the job was cancelled before it finished")
+  expect_false(.mm_has_values(r))
+})
+
+test_that("a transport error still stops the solve", {
+  local_mocked_bindings(
+    .mmcloud_available = function() TRUE,
+    .mmcloud_fun = function(name) switch(name,
+      get_mmc_token = function() "mmc_test",
+      cloud_solve_mps = function(...) stop("multimod.cloud POST /api/v1/jobs -> 503: down",
+                                           call. = FALSE)))
+  dir <- withr::local_tempdir()
+  mps <- file.path(dir, "model.mps")
+  writeLines("NAME x", mps)
+  a <- .mm_solve_args(solver_options$mmcloud, dir, "s")
+  expect_error(.mm_service_solve(mps, dir, a, verbose = FALSE), "503: down")
+})

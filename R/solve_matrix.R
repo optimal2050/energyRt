@@ -45,7 +45,8 @@
   # A verdict with no values -- infeasible, unbounded -- is an answer, and the
   # solution file then carries a status and no primal section, which the
   # decoder reads as a truncated file. The status is reported with the run.
-  if (.mm_has_values(r)) {
+  has <- .mm_has_values(r)
+  if (has) {
     .mm_decode_solution(arg$solver.dir, r$sol_file, solver = .mm_sol_format(a, r),
                         verbose = isTRUE(arg$verbose))
   } else if (isTRUE(arg$verbose)) {
@@ -53,11 +54,13 @@
   }
   # the matrix is the largest file of a run and is not read again once the
   # solution is decoded; the solution file and the index tables stay, so the
-  # decode can be repeated. `keep_mps` (or `cloud_reuse_matrix`) keeps it.
-  if (!isTRUE(s$keep_mps) && !isTRUE(s$cloud_reuse_matrix)) {
+  # decode can be repeated. `keep_mps` (or `cloud_reuse_matrix`) keeps it. A
+  # solve that produced nothing keeps it too: the run can be tried again.
+  if (has && !isTRUE(s$keep_mps) && !isTRUE(s$cloud_reuse_matrix)) {
     unlink(paste0(mps, c("", ".gz")))
   }
-  0L
+  # no values: the caller reports the verdict and does not read a solution
+  if (has) 0L else structure(0L, unsolved = as.character(r$status_message %||% "not solved"))
 }
 
 # Who wrote the matrix decides how it is produced: multimod writes it in the

@@ -575,7 +575,14 @@ get_tmp_dir <- function(scen = NULL, arg = NULL) {
       in_process <- .call_solver(arg, scen)
     }
   }
-  if (isTRUE(arg$read.solution) && isTRUE(arg[["run"]])) {
+  # A matrix solve that ended without values (infeasible, unbounded, a service
+  # job cancelled or failed): nothing to read; the verdict goes on the record.
+  unsolved <- attr(in_process, "unsolved")
+  if (!is.null(unsolved)) {
+    scen@status$optimal <- FALSE
+    if (isTRUE(arg$verbose)) .say("Not solved: ", sub("^not solved: ", "", unsolved))
+  }
+  if (isTRUE(arg$read.solution) && isTRUE(arg[["run"]]) && is.null(unsolved)) {
     .step(arg$verbose, "reading the solution", oneline = FALSE)
     scen <- read_solution(scen, solver.dir = arg$solver.dir,
                           verbose = arg$verbose, .announce = FALSE)
@@ -612,7 +619,9 @@ get_tmp_dir <- function(scen = NULL, arg = NULL) {
   # `output/` cannot, because a solver that finishes faster than this function
   # reaches the test (glpsol on a unit model takes ~0.03s) then looks like the
   # exception and gets its detached record stamped from the wrong process.
-  if (record && isTRUE(in_process)) {
+  if (record && isTRUE(in_process) && !is.null(unsolved)) {
+    .run_record_finish(scen, arg, status = "failed", reason = unsolved)
+  } else if (record && isTRUE(in_process)) {
     status <- if (!isTRUE(arg$read.solution)) {
       "finished" # solver ran; solution not read, so optimality is unknown
     } else if (isTRUE(scen@status$optimal)) {
@@ -673,7 +682,7 @@ get_tmp_dir <- function(scen = NULL, arg = NULL) {
     rs <- .solve_matrix(arg, scen)
     if (rs != 0) stop(paste("Matrix solve error code", rs))
     .step_done(arg$verbose)
-    return(invisible(TRUE))
+    return(invisible(structure(TRUE, unsolved = attr(rs, "unsolved"))))
   }
 
   # Restore the working directory on EVERY exit path, not just the two handlers
