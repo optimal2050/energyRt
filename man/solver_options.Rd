@@ -26,7 +26,11 @@ any status, PDLP warm starts through \code{gpu_save_warm_start} and
 queue, which chooses the solver (\code{mm_solver = "auto"}; currently cuOpt PDLP);
 \verb{gpu_*} settings set on it are passed on. It needs the 'mmcloud' package,
 which is not public yet, and an API token, both checked when the preset is
-chosen.
+chosen. Its \code{service} names where the matrix goes (one of
+\code{mmcloud::cloud_services()}), and \code{service_args}, a list, is passed to
+\code{mmcloud::cloud_solve_mps()} as it is: the other services and their
+settings are described there. A job that ends without a solution, or that
+the service refuses, leaves the scenario not solved with a warning.
 }
 \details{
 The \verb{julia_*} presets call Julia directly, building a JuMP model in a Julia

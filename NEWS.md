@@ -1039,8 +1039,8 @@ continue. Upgrading from 0.50 is not a drop-in: see *Breaking changes*.
   `pyomo_cuopt_cloud_crossover`; a solve with a former name stops and names
   its replacement. `mm_engine` is replaced by `mm_solver` and `where`;
   settings stored by earlier versions are still read.
-* `get_hf_token()` and `set_hf_token()` are removed: use
-  `mmcloud::get_hf_token()` and `mmcloud::set_hf_token()`.
+* The cloud token functions are removed: the `mmcloud` package owns the
+  credentials.
 
 * `autoplot()` on a `horizon` marks the milestones that are given rather than
   optimised: the base year and any milestones before it are washed out, with a

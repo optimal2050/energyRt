@@ -41,7 +41,11 @@
 #' queue, which chooses the solver (`mm_solver = "auto"`; currently cuOpt PDLP);
 #' `gpu_*` settings set on it are passed on. It needs the 'mmcloud' package,
 #' which is not public yet, and an API token, both checked when the preset is
-#' chosen.
+#' chosen. Its `service` names where the matrix goes (one of
+#' `mmcloud::cloud_services()`), and `service_args`, a list, is passed to
+#' `mmcloud::cloud_solve_mps()` as it is: the other services and their
+#' settings are described there. A job that ends without a solution, or that
+#' the service refuses, leaves the scenario not solved with a warning.
 #'
 #' The `julia_*` presets call Julia directly, building a JuMP model in a Julia
 #' subprocess, and so reach the solvers Julia's HiGHS build carries and the R

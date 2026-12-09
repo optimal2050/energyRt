@@ -400,12 +400,13 @@ mm_run <- function(dir = ".", verbose = TRUE, stream = TRUE) {
   # `where` is "local" or "wsl": multimod solves on this machine. With
   # `service` the solve is sent to a solve service instead (solve_service.R),
   # and `where` is not used; mmcloud owns the transport and the job handle, so
-  # only the queue's own settings are carried here.
+  # only the service's own settings are carried here. `service_args` goes to
+  # the service as it is: its names are the service's, not energyRt's.
   svc <- if (!is.null(s$service)) {
     list(service = s$service,
          service_urgency = s$service_urgency %||% "normal",
          service_poll = s$service_poll, service_max_wait = s$service_max_wait,
-         label = scen_name)
+         service_args = s$service_args, label = scen_name)
   }
   c(list(solver = solver, where = where, control = control,
          # `log` is resolved in `.executeScenario()` and mirrored onto the spec,

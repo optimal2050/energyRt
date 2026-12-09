@@ -11,9 +11,12 @@ test_that("a preset without a service needs nothing", {
   expect_silent(.check_service_ready(list(name = "glpk")))
 })
 
-test_that("an unknown service is refused by name", {
+test_that("an unknown service is refused by name, from mmcloud's list", {
+  local_mocked_bindings(.mmcloud_available = function() TRUE,
+                        .mmcloud_fun = function(name) switch(name,
+                          cloud_services = function() c("multimod.cloud", "other")))
   expect_error(.check_service_ready(list(name = "x", service = "elsewhere")),
-               "unknown service 'elsewhere'")
+               "unknown service 'elsewhere'. Known: multimod.cloud, other")
 })
 
 test_that("the queue preset stops before any work without mmcloud", {
@@ -25,16 +28,24 @@ test_that("the queue preset stops before any work without mmcloud", {
 test_that("the queue preset stops before any work without a token", {
   local_mocked_bindings(
     .mmcloud_available = function() TRUE,
-    .mmcloud_fun = function(name) function(...) NULL)
+    .mmcloud_fun = function(name) switch(name,
+      cloud_services = function() "multimod.cloud",
+      cloud_service_ready = function(service) stop("set MULTIMOD_CLOUD_TOKEN", call. = FALSE)))
   expect_error(.check_service_ready(solver_options$mmcloud),
-               "MULTIMOD_CLOUD_TOKEN")
+               "solver preset 'mmcloud': set MULTIMOD_CLOUD_TOKEN")
 })
+
+# A condition as mmcloud signals it: classed, so it is told apart from R's own.
+classed <- function(cls, msg) {
+  structure(class = c(cls, "error", "condition"), list(message = msg, call = NULL))
+}
 
 # A stand-in for mmcloud: each function records its arguments.
 fake_mmcloud <- function(seen) {
   function(name) {
     switch(name,
-      get_mmc_token = function() "mmc_test",
+      cloud_services = function() c("multimod.cloud", "other"),
+      cloud_service_ready = function(service) invisible(TRUE),
       cloud_solve_mps = function(mps, ...) {
         seen$sent <- list(mps = mps, ...)
         list(status_message = "optimal", objective = 1.5,
@@ -76,6 +87,13 @@ test_that("a matrix is sent with the preset's settings", {
   s$gpu_solver_options <- "--crossover 1"
   .mm_service_solve(mps, dir, .mm_solve_args(s, dir, "CO2CAP"), verbose = FALSE)
   expect_identical(seen$sent$params, list(method = 1L, crossover = 1))
+  expect_identical(seen$sent$service, "multimod.cloud")
+  # another service: its own settings go through as they are
+  s$service <- "other"
+  s$service_args <- list(flavor = "big", namespace = "acct")
+  .mm_service_solve(mps, dir, .mm_solve_args(s, dir, "CO2CAP"), verbose = FALSE)
+  expect_identical(seen$sent$service, "other")
+  expect_identical(seen$sent[c("flavor", "namespace")], list(flavor = "big", namespace = "acct"))
 })
 
 test_that("a job already sent for this matrix is collected, not sent again", {
@@ -99,10 +117,14 @@ test_that("a job already sent for this matrix is collected, not sent again", {
 
 test_that("solve.yml carries the service so mm_run() can send or resume", {
   a <- .mm_solve_args(solver_options$mmcloud, "C:/r", "BASE")
+  s <- solver_options$mmcloud
+  s$service_args <- list(flavor = "big")
+  a <- .mm_solve_args(s, "C:/r", "BASE")
   keep <- c("solver", "where", "control", "service", "service_urgency",
-            "service_poll", "service_max_wait", "label")
+            "service_poll", "service_max_wait", "service_args", "label")
   y <- a[intersect(keep, names(a))]
   expect_identical(y$service, "multimod.cloud")
+  expect_identical(y$service_args, list(flavor = "big"))
   expect_identical(y$label, "BASE")
 })
 
@@ -110,10 +132,10 @@ test_that("a job that ends without a solution is a warning and an unsolved resul
   local_mocked_bindings(
     .mmcloud_available = function() TRUE,
     .mmcloud_fun = function(name) switch(name,
-      get_mmc_token = function() "mmc_test",
-      cloud_solve_mps = function(...) stop(
-        "multimod.cloud returned no solution (job j1): the job was cancelled before it finished",
-        call. = FALSE)))
+      cloud_services = function() "multimod.cloud",
+      cloud_service_ready = function(service) invisible(TRUE),
+      cloud_solve_mps = function(...) stop(classed("mmcloud_unsolved",
+        "multimod.cloud returned no solution (job j1): the job was cancelled before it finished"))))
   dir <- withr::local_tempdir()
   mps <- file.path(dir, "model.mps")
   writeLines("NAME x", mps)
@@ -123,16 +145,24 @@ test_that("a job that ends without a solution is a warning and an unsolved resul
   expect_false(.mm_has_values(r))
 })
 
-test_that("a transport error still stops the solve", {
+test_that("a refusal by the service is a warning too; a failure of R still stops", {
+  err <- NULL
   local_mocked_bindings(
     .mmcloud_available = function() TRUE,
     .mmcloud_fun = function(name) switch(name,
-      get_mmc_token = function() "mmc_test",
-      cloud_solve_mps = function(...) stop("multimod.cloud POST /api/v1/jobs -> 503: down",
-                                           call. = FALSE)))
+      cloud_services = function() "multimod.cloud",
+      cloud_service_ready = function(service) invisible(TRUE),
+      cloud_solve_mps = function(...) stop(err)))
   dir <- withr::local_tempdir()
   mps <- file.path(dir, "model.mps")
   writeLines("NAME x", mps)
   a <- .mm_solve_args(solver_options$mmcloud, dir, "s")
-  expect_error(.mm_service_solve(mps, dir, a, verbose = FALSE), "503: down")
+  err <- classed("mmcloud_service_error",
+                 "multimod.cloud POST /api/v1/jobs -> 500: Internal Server Error")
+  expect_warning(r <- .mm_service_solve(mps, dir, a, verbose = FALSE), "500")
+  expect_identical(r$status_message,
+                   "not solved: multimod.cloud POST /api/v1/jobs -> 500: Internal Server Error")
+  expect_true(file.exists(mps))
+  err <- simpleError("cannot open the connection")
+  expect_error(.mm_service_solve(mps, dir, a, verbose = FALSE), "cannot open the connection")
 })

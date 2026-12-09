@@ -110,10 +110,9 @@ options::define_option(
   default = "https://neos-server.org:3333"
 )
 
-# Cloud credentials are NOT options here. The `mmcloud` package owns them --
-# it is what talks to the service and what the python transfer helper inherits
-# `HF_TOKEN` from -- so defining them again would give two sources of truth for
-# one token. Set it with `mmcloud::set_hf_token()`.
+# Cloud credentials are NOT options here. The `mmcloud` package owns them: it
+# is what talks to the services, so defining them again would give two sources
+# of truth for one token.
 
 # Defaults ####################################################################
 

@@ -1,8 +1,11 @@
-# Solving the matrix on a solve service (`service = "multimod.cloud"`).
+# Solving the matrix on a solve service (`service = "multimod.cloud"`, or any
+# other place mmcloud can send a matrix; see `mmcloud::cloud_services()`).
 #
 # The matrix route as before -- multimod writes the matrix, energyRt decodes the
-# solution into `output/` -- with the solve itself sent to the multimod.cloud
-# GPU queue instead of `multimod::solve_mps()`. The transport is the 'mmcloud'
+# solution into `output/` -- with the solve itself sent to the service instead
+# of `multimod::solve_mps()`. Which services exist, what they need and what
+# their settings (`service_args`) mean is mmcloud's business: energyRt passes
+# them on and names none of them. The transport is the 'mmcloud'
 # package, which is NOT a declared dependency: it is not public yet, so it is
 # looked up at run time and every route that needs it checks first, before any
 # work is done (`.check_service_ready()`, called with the preset checks).
@@ -11,31 +14,34 @@
 # so R CMD check and an install without it are unaffected; a preset that needs
 # it says so when it is chosen, not when the solve is half done.
 
-.SERVICES <- c("multimod.cloud")
-
 # The functions of the not-yet-public transport, looked up by name.
 .mmcloud_fun <- function(name) getExportedValue("mmcloud", name)
 
-# Installed, and recent enough to carry the queue and the solver choice: an
-# older mmcloud has the package name and none of the functions.
+# Installed, and recent enough to name its services and check them: an older
+# mmcloud has the package name and not these functions.
 #' @noRd
 .mmcloud_available <- function() {
   requireNamespace("mmcloud", quietly = TRUE) &&
-    exists("cloud_solve_mps", envir = asNamespace("mmcloud"), inherits = FALSE) &&
-    "solver" %in% names(formals(get("cloud_solve_mps", envir = asNamespace("mmcloud"))))
+    all(c("cloud_solve_mps", "cloud_service_ready", "cloud_services") %in%
+          getNamespaceExports("mmcloud"))
 }
 
+# mmcloud there, the service one it knows, and its token set -- mmcloud says
+# what is missing, in its own words.
 #' @noRd
-.need_mmcloud <- function(what) {
+.need_mmcloud <- function(what, service) {
   if (!.mmcloud_available()) {
-    stop(what, " needs the 'mmcloud' package with multimod.cloud support. ",
+    stop(what, " needs the 'mmcloud' package with solve-service support. ",
          "It is not public yet; it comes with a multimod.cloud account that ",
          "has GPU solving granted.", call. = FALSE)
   }
-  if (is.null(.mmcloud_fun("get_mmc_token")())) {
-    stop(what, " needs a multimod.cloud API token: create one on your account ",
-         "page and set MULTIMOD_CLOUD_TOKEN in .Renviron.", call. = FALSE)
+  known <- .mmcloud_fun("cloud_services")()
+  if (!service %in% known) {
+    stop(what, ": unknown service '", service, "'. Known: ",
+         paste(known, collapse = ", "), ".", call. = FALSE)
   }
+  tryCatch(.mmcloud_fun("cloud_service_ready")(service),
+           error = function(e) stop(what, ": ", conditionMessage(e), call. = FALSE))
   invisible(TRUE)
 }
 
@@ -45,11 +51,7 @@
 .check_service_ready <- function(s) {
   svc <- if (is.list(s)) s$service else NULL
   if (is.null(svc)) return(invisible())
-  if (!svc %in% .SERVICES) {
-    stop("solver preset '", s$name %||% "?", "': unknown service '", svc,
-         "'. Known: ", paste(.SERVICES, collapse = ", "), ".", call. = FALSE)
-  }
-  .need_mmcloud(paste0("solver preset '", s$name %||% svc, "'"))
+  .need_mmcloud(paste0("solver preset '", s$name %||% svc, "'"), svc)
 }
 
 # cuOpt settings in the Python parameter names the service's workers take.
@@ -90,17 +92,20 @@
 # new model, and is sent.
 #' @noRd
 .mm_service_solve <- function(mps, dir, a, verbose = TRUE) {
-  .need_mmcloud(paste0("the ", a$service, " solve"))
+  .need_mmcloud(paste0("the ", a$service, " solve"), a$service)
   handle <- fp(dir, "cloud_job.yml")
   resume <- file.exists(handle) && file.mtime(handle) >= file.mtime(mps)
   ctl <- a$control %||% list()
-  # A job that ends without a solution (cancelled, failed, nothing written) is
-  # an outcome, reported like an infeasible solve; only transport errors stop.
+  # A job that ends without a solution (cancelled, failed, nothing written), or
+  # that the service refused or failed, is an outcome: reported like an
+  # infeasible solve, the written model kept for sending again. mmcloud classes
+  # both; anything else (a failure of R itself) stops.
   unsolved <- function(e) {
+    if (!inherits(e, c("mmcloud_unsolved", "mmcloud_service_error"))) stop(e)
     msg <- conditionMessage(e)
-    if (!startsWith(msg, "multimod.cloud returned no solution")) stop(e)
     warning(msg, call. = FALSE)
-    list(status_message = paste("not solved:", sub("^[^:]*: ", "", msg)),
+    why <- if (inherits(e, "mmcloud_unsolved")) sub("^[^:]*: ", "", msg) else msg
+    list(status_message = paste("not solved:", why),
          objective = NA_real_, sol_file = NA_character_, run_time = NA_real_)
   }
   r <- tryCatch(if (resume) {
@@ -109,13 +114,14 @@
                                   max_wait = a$service_max_wait %||% Inf,
                                   echo = verbose)
   } else {
-    .mmcloud_fun("cloud_solve_mps")(
-      mps, dir = dir, solver = a$solver, params = .service_params(ctl),
-      time_limit = ctl$time_limit %||% 3600,
+    do.call(.mmcloud_fun("cloud_solve_mps"), c(list(
+      mps, dir = dir, service = a$service, solver = a$solver,
+      params = .service_params(ctl), time_limit = ctl$time_limit %||% 3600,
       urgency = a$service_urgency %||% "normal",
       label = a$label %||% basename(dir), sol_name = "model.sol.gz",
       wait = TRUE, poll = a$service_poll %||% 15,
-      max_wait = a$service_max_wait %||% Inf, echo = verbose)
+      max_wait = a$service_max_wait %||% Inf, echo = verbose),
+      a$service_args))
   }, error = unsolved)
   # the shape multimod::solve_mps() returns, so the decode that follows is the
   # same for every place a matrix is solved, plus the solver the service ran

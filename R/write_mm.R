@@ -130,7 +130,7 @@
   a <- .mm_solve_args(sv, arg$solver.dir, scen@name)
   if (a$where %in% c("local", "wsl") || !is.null(a$service)) {
     keep <- c("solver", "where", "control", "service", "service_urgency",
-              "service_poll", "service_max_wait", "label")
+              "service_poll", "service_max_wait", "service_args", "label")
     yaml::write_yaml(a[intersect(keep, names(a))],
                      fp(arg$solver.dir, "solve.yml"))
     writeLines(.mm_driver_lines(), fp(arg$solver.dir, "solve.R"))
