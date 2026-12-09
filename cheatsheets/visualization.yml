@@ -59,7 +59,7 @@ panels:
           - ['`facet = "region"`', 'the default when there are several']
           - ['`top_n = 6`', 'the largest six; the rest is *other*']
           - ['`drop_small = 0.01`', 'hide shares under 1%']
-          - ['`palette = "combined_shades"`', 'a colour per carrier, from the fuel or the description of a process']
+          - ['`palette = "carriers"`', 'an *energypal* palette, a colour per carrier; `"combined_shades"` by default, `FALSE` for the ggplot2 hues']
           - ['`order = "merit_order"`', 'the stack by carrier, in an *energypal* ordering; `"firmness"` by default, `"alpha"` by name']
         columns: '(auto, 1fr)'
 
