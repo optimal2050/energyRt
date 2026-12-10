@@ -1160,7 +1160,7 @@ setMethod("levcost", "scenario", function(object, comm, name, ...) {
     # A variant the solver never built has no output to divide by, which is not
     # an error here -- it is the usual case for the grades that lost. Report
     # them once, rather than one message per variant.
-    per_variant <- suppressMessages(lapply(nms, function(nm)
+    per_variant <- .quiet(lapply(nms, function(nm)
       .levcost_scenario(scen, name = nm, comm = comm, discount = discount,
                         base_year = base_year, verbose = FALSE, ...)))
     names(per_variant) <- nms

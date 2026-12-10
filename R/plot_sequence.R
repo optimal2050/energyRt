@@ -596,7 +596,7 @@ autoplot.guided <- function(object, type = c("coverage"), ...) {
     if (!length(scens)) return(NULL)
     probe <- object
     probe$scenarios <- scens
-    d <- suppressMessages(getData(probe, var, ..., merge = TRUE))
+    d <- .quiet(getData(probe, var, ..., merge = TRUE))
     if (is.null(d) || !nrow(d)) return(NULL)
     d <- as.data.frame(d)
     keys <- by %||% setdiff(names(d), c("sample", "value", "scenario", "name"))

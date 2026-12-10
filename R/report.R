@@ -496,6 +496,39 @@ setGeneric(
 # Ex-ante against realized, per variant. Both sides are NPV levelized costs
 # keyed on the variant name, so the table says what the declaration promised and
 # what the solve actually delivered.
+# What a report could not compute and left out. A part that fails does not
+# stop the document; it is recorded here and named in one closing line.
+.report_left <- new.env(parent = emptyenv())
+
+#' @noRd
+.report_left_reset <- function() {
+  .report_left$items <- list()
+  invisible(NULL)
+}
+
+# For use as an error handler: records the part and returns NULL.
+#' @noRd
+.report_left_add <- function(what, e) {
+  .report_left$items[[length(.report_left$items) + 1L]] <-
+    list(what = what, why = conditionMessage(e))
+  NULL
+}
+
+#' @noRd
+.report_left_say <- function() {
+  it <- .report_left$items
+  .report_left_reset()
+  if (!length(it)) return(invisible(NULL))
+  what <- vapply(it, `[[`, "", "what")
+  why <- vapply(it, `[[`, "", "why")
+  keep <- !duplicated(what)
+  .say("Report left out ", sum(keep), " part", if (sum(keep) != 1L) "s", ": ",
+       .brief_list(what[keep]),
+       if (!isVerbose(2L)) "; verbose = 2 gives the reasons")
+  for (i in which(keep)) .say2("  ", what[i], ": ", why[i])
+  invisible(NULL)
+}
+
 #' @noRd
 .report_levcost_compare <- function(object, ctx, lc_dots = list()) {
   scen <- ctx$scenario
@@ -517,9 +550,12 @@ setGeneric(
     }
     NULL
   }
-  post <- tryCatch(suppressMessages(do.call(
+  post <- tryCatch(.quiet(do.call(
     energyRt::levcost, c(list(object = scen, name = nm, verbose = FALSE),
-                         lc_dots))), error = function(e) NULL)
+                         lc_dots))),
+    error = function(e) {
+      .report_left_add(paste0("ex-post levelized cost of ", nm), e)
+    })
   # Ex ante is the DECLARATION. Price it in model context when that model still
   # declares this object -- a scenario's `@model` holds the EXPANDED processes,
   # where the base name no longer exists, so there the object itself is the
@@ -528,10 +564,12 @@ setGeneric(
   mod_has <- !is.null(mod) && tryCatch(
     nm %in% names(getObjects(mod, class(object)[1])), error = function(e) FALSE)
   ante_from <- if (isTRUE(mod_has)) mod else object
-  ante_src <- tryCatch(suppressMessages(do.call(
+  ante_src <- tryCatch(.quiet(do.call(
     energyRt::levcost, c(list(object = ante_from, name = nm, verbose = FALSE),
                          lc_dots))),
-    error = function(e) NULL)
+    error = function(e) {
+      .report_left_add(paste0("ex-ante levelized cost of ", nm), e)
+    })
   a <- npv_of(ante_src); p <- npv_of(post)
   if (is.null(a) && is.null(p)) return(NULL)
   keep <- function(d, lbl) {
@@ -666,6 +704,7 @@ setMethod(
     }
     if (all(current)) {
       out_files <- paste0(file_base, ".", format)
+      .report_left_reset()
       .say("Report up to date: ", paste(out_files, collapse = ", "),
               " (force = TRUE to re-render)")
       .report_open(out_files, open)
@@ -736,9 +775,10 @@ setMethod(
         ld$frontier <- TRUE
         ld$verbose  <- FALSE
         lc_inst <- tryCatch(
-          suppressMessages(suppressWarnings(
-            do.call(energyRt::levcost, c(list(object = inst), ld)))),
-          error = function(e) NULL)
+          .quiet(do.call(energyRt::levcost, c(list(object = inst), ld))),
+          error = function(e) {
+            .report_left_add(paste0("levelized cost of ", inst@name), e)
+          })
         if (!inherits(lc_inst, "levcost")) lc_inst <- NULL
       }
       lc_obj <- if (!is.null(lc_inst)) lc_inst else
@@ -925,6 +965,7 @@ setMethod(
       )
 
       .say_written("Report", fout)
+      .report_left_say()
       out_files <- c(out_files, fout)
     }
 
@@ -1027,6 +1068,7 @@ Levelized cost section will be omitted.")
              logical(1))
     if (all(current)) {
       out_files <- paste0(file_base, ".", format)
+      .report_left_reset()
       .say("Report up to date: ", paste(out_files, collapse = ", "),
               " (force = TRUE to re-render)")
       .report_open(out_files, open)
@@ -1164,6 +1206,7 @@ Levelized cost section will be omitted.")
         ))
       )
       .say_written("Report", fout)
+      .report_left_say()
       out_files <- c(out_files, fout)
     }
 
@@ -1213,9 +1256,9 @@ Levelized cost section will be omitted.")
 .levcost_name_list <- function(container, nms, lc_args = list()) {
   out <- list()
   for (nm in nms) {
-    z <- tryCatch(suppressMessages(suppressWarnings(
-      do.call(energyRt::levcost, c(list(container, name = nm), lc_args)))),
-      error = function(e) NULL)
+    z <- tryCatch(
+      .quiet(do.call(energyRt::levcost, c(list(container, name = nm), lc_args))),
+      error = function(e) .report_left_add(paste0("levelized cost of ", nm), e))
     if (inherits(z, "levcost_variants"))
       z <- tryCatch(.report_pick_instance(z), error = function(e) NULL)
     if (inherits(z, "levcost")) out[[nm]] <- z
@@ -1362,6 +1405,7 @@ Levelized cost section will be omitted.")
              logical(1))
     if (all(current)) {
       out_files <- paste0(file_base, ".", format)
+      .report_left_reset()
       .say("Report up to date: ", paste(out_files, collapse = ", "),
               " (force = TRUE to re-render)")
       .report_open(out_files, open)
@@ -1402,6 +1446,7 @@ Levelized cost section will be omitted.")
         render_dots))
     )
     .say_written("Report", fout)
+    .report_left_say()
     out_files <- c(out_files, fout)
   }
   if (!is.null(key)) {
@@ -1877,8 +1922,10 @@ Levelized cost section will be omitted.")
   wanted <- want("levcost_df") || want("levcost_cmp_plot") ||
     want("levcost_group_plots")
   if (!isTRUE(enabled) || !wanted) return(none)
-  lc <- tryCatch(suppressMessages(suppressWarnings(
-    do.call(energyRt::levcost, c(list(container), lc_args)))),
+  # not recorded as left out: a container that cannot be priced as a whole
+  # is priced name by name below, and a failure there is recorded
+  lc <- tryCatch(
+    .quiet(do.call(energyRt::levcost, c(list(container), lc_args))),
     error = function(e) NULL)
   if (inherits(lc, "levcost") && !inherits(lc, "levcost_list")) {
     nm1 <- names(lc$levcost_npv)[1] %||% "process"
@@ -2192,9 +2239,9 @@ Levelized cost section will be omitted.")
     ps <- list()
     for (ty in names(fam)) {
       p <- if (length(fam[[ty]]) == 1L) {
-        tryCatch(suppressMessages(
+        tryCatch(.quiet(
           ggplot2::autoplot(fam[[ty]][[1]], calendar = cal)),
-          error = function(e) NULL)
+          error = function(e) .report_left_add(paste0("weather chart ", ty), e))
       } else {
         tryCatch(.weather_group_heatmap(fam[[ty]], title = ty,
                                         calendar = cal),
@@ -2209,9 +2256,11 @@ Levelized cost section will be omitted.")
                          length(dems) > 0) tryCatch({
     ps <- list()
     for (x in dems) {
-      p <- tryCatch(suppressMessages(
+      p <- tryCatch(.quiet(
         ggplot2::autoplot(x, style = "heatmap", calendar = cal)),
-        error = function(e) NULL)
+        error = function(e) {
+          .report_left_add(paste0("demand chart ", x@name), e)
+        })
       if (!is.null(p)) ps[[x@name]] <- p
     }
     if (length(ps) == 0) NULL else ps
@@ -2328,7 +2377,7 @@ Levelized cost section will be omitted.")
   if (is.null(scen) && !isFALSE(interpolate)) {
     args <- if (is.list(interpolate)) interpolate else list()
     scen <- tryCatch(withCallingHandlers(
-      suppressMessages(do.call(interpolate_model, c(
+      .quiet(do.call(interpolate_model, c(
         list(object, name = paste0(object@name, "_report_check"),
              ondisk = FALSE), args))),
       warning = function(w) {
@@ -2408,7 +2457,7 @@ Levelized cost section will be omitted.")
     }
     active <- runs_df$run[which(runs_df$active)]
     if (!identical(run, active[1] %||% NA_character_)) {
-      scen <- suppressMessages(read_solution(scen, run = run))
+      scen <- .quiet(read_solution(scen, run = run))
     }
   }
   run_id <- if (!is.null(run)) run else {

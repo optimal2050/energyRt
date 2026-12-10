@@ -365,7 +365,7 @@ getData.scenario <- function(
       }
       for (rid in rids) {
         sc1 <- tryCatch(
-          suppressMessages(read_solution(sc0, run = rid, verbose = FALSE,
+          .quiet(read_solution(sc0, run = rid, verbose = FALSE,
                                          ondisk = FALSE)),
           error = function(e) {
             stop("getData(run = ): cannot read run '", rid, "' of scenario '",
@@ -873,11 +873,7 @@ getData.scenario <- function(
     } else if (length(ll) > 1) {
       dat <- ll[[1]]
       for (i in 2:length(ll)) {
-        suppressMessages(
-          suppressWarnings({
-            dat <- dplyr::full_join(dat, ll[[i]])
-          })
-        )
+        dat <- suppressMessages(dplyr::full_join(dat, ll[[i]]))
       }
     } else {
       dat <- .getdata_empty(merge = TRUE, asTibble = asTibble)

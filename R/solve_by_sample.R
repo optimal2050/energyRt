@@ -656,7 +656,7 @@ solve_by_sample <- function(object, name = NULL, ...,
       args <- c(list(mod, name = name), extra,
                 list(cal_k, path = seq_path, overwrite = TRUE),
                 if (is.null(base)) list() else list(base = base))
-      scen_k <- suppressMessages(do.call(interpolate_model, args))
+      scen_k <- .quiet(do.call(interpolate_model, args))
       solve_scenario(scen_k, solver = solver, verbose = FALSE, force = TRUE,
                      variant = vlab)
     }, error = function(e) e)
@@ -692,8 +692,7 @@ solve_by_sample <- function(object, name = NULL, ...,
       next
     }
 
-    saved <- suppressMessages(suppressWarnings(
-      save_scenario(sol, verbose = FALSE)))
+    saved <- .quiet(save_scenario(sol, verbose = FALSE))
     .by_sample_tag_variant(saved, vlab, sequence = name, method = method,
                            params = vparams,
                            slices = nrow(rows), yf = yf)
@@ -952,7 +951,7 @@ getData.by_sample <- function(object, name = NULL, ..., merge = TRUE) {
   }
   out <- list()
   for (k in names(x$scenarios)) {
-    d <- suppressMessages(getData(x$scenarios[[k]], name, ..., merge = TRUE))
+    d <- .quiet(getData(x$scenarios[[k]], name, ..., merge = TRUE))
     if (is.null(d) || nrow(d) == 0) next
     d$sample <- k
     out[[length(out) + 1L]] <- d

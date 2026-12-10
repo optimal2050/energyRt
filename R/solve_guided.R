@@ -151,7 +151,7 @@ guided_windows <- function(horizon, direction = c("backward", "forward"),
               list(h, path = seq_path, overwrite = TRUE))
     if (!is.null(calendar)) args <- c(args, list(calendar))
     sol <- tryCatch({
-      scen_k <- suppressMessages(do.call(interpolate_model, args))
+      scen_k <- .quiet(do.call(interpolate_model, args))
       solve_scenario(scen_k, solver = solver, verbose = FALSE, force = TRUE,
                      variant = vlab)
     }, error = function(e) e)
@@ -348,8 +348,7 @@ solve_guided <- function(object, name = NULL, ...,
       warning(msg, call. = FALSE)
       return(res)
     }
-    sol <- suppressMessages(suppressWarnings(
-      save_scenario(res$scenario, verbose = FALSE)))
+    sol <- .quiet(save_scenario(res$scenario, verbose = FALSE))
     .guided_tag_variant(sol, vlab, sequence = name, stage = stage,
                         params = vparams,
                         years = years)

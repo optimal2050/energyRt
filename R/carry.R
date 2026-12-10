@@ -103,10 +103,20 @@
   ), class = "carry_ledger")
 }
 
-# variable data as a data.frame, empty tibble when absent/empty
+# variable data as a data.frame, NULL when absent or empty. A name the scenario
+# does not hold is absent; a name it holds and cannot read is an error, or a
+# failed read would pass for "nothing was built".
 .ledger_var <- function(scen, name) {
-  d <- tryCatch(suppressMessages(getData(scen, name, merge = TRUE)),
-                error = function(e) NULL)
+  d <- tryCatch(.quiet(getData(scen, name, merge = TRUE)),
+                error = function(e) e)
+  if (inherits(d, "error")) {
+    held <- tryCatch(c(names(scen@modOut@variables),
+                       names(scen@modInp@parameters)),
+                     error = function(e) character())
+    if (!name %in% held) return(NULL)
+    stop("carry ledger: cannot read `", name, "` of scenario '", scen@name,
+         "': ", conditionMessage(d), call. = FALSE)
+  }
   if (is.null(d) || !is.data.frame(d) || nrow(d) == 0) return(NULL)
   d
 }

@@ -1900,7 +1900,7 @@ upgrade_scenario_layout <- function(path, verbose = isVerbose()) {
   # (which re-applies the sourceCode dedup and model-ref logic that loading
   # undid, and writes layout marker + manifest + registry rows)
   scen <- .scenario_rebase_paths(scen, path)
-  scen <- suppressMessages(save_scenario(scen, path = path, verbose = FALSE))
+  scen <- .quiet(save_scenario(scen, path = path, verbose = FALSE))
 
   # -- fold a legacy problem.RData into the scenario file (its one home now)
   legacy <- fp(path, "problem.RData")

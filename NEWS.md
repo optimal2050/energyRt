@@ -1082,6 +1082,9 @@ continue. Upgrading from 0.50 is not a drop-in: see *Breaking changes*.
 
 ## Bug fixes
 
+* `report()` names the parts it could not compute in one closing line; `verbose = 2` gives the reasons.
+* A solution variable that cannot be read stops the base-year carry with an error; it was taken for a variable that is absent.
+* `solve_by_sample()`, `solve_by_region()`, `solve_recursive()` and the guided solve pass on the warnings of the scenarios they save.
 * `report(levcost = TRUE)` passes `autocomplete` on to `levcost()`; it was ignored with a warning.
 * A scenario comparison report is listed by `list_reports()` and removed by `clear_report_cache()`; it was written without a sidecar.
 * `report()` of a scenario without a solution says so at the top of the page.

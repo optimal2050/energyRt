@@ -1569,7 +1569,7 @@ build_topia <- function(regions = NULL,
       # filters the geoscale.
       # Its own one-line summary is silenced; the counts go into the report.
       .en_state$spatial_sample <- NULL
-      mod <- suppressMessages(
+      mod <- .quiet(
         subset_model_regions(mod, keep, boundary_prices = boundary_prices,
                              verbose = FALSE))
       ss <- .en_state$spatial_sample

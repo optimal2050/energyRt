@@ -1351,7 +1351,7 @@ plot_supply_map <- function(object, param = NULL,
                   subtitle = .desc_of(object), fill = lab)
   if (uncapped) {
     # the map scales a fill continuously; an unbounded one is not
-    p <- suppressMessages(
+    p <- .quiet(
       # `breaks` keeps NA out of the LEGEND; `na.translate = FALSE` would
       # also drop those rows and take the background regions with them
       p + ggplot2::scale_fill_manual(

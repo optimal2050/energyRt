@@ -446,7 +446,7 @@ NULL
   }
   e <- new.env(parent = emptyenv())
   tryCatch(
-    suppressMessages(load_scenario(nm, name = "by_src", env = e,
+    .quiet(load_scenario(nm, name = "by_src", env = e,
                                    overwrite = TRUE, verbose = FALSE,
                                    project = proj)),
     error = function(err) {
@@ -455,7 +455,7 @@ NULL
     })
   s <- get("by_src", envir = e)
   if (!is.null(run)) {
-    s <- suppressMessages(read_solution(s, run = run, verbose = FALSE,
+    s <- .quiet(read_solution(s, run = run, verbose = FALSE,
                                         ondisk = FALSE))
   }
   s

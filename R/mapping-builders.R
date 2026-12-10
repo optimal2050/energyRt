@@ -275,8 +275,10 @@ map_mCommReg <- function(scen, fmp) {
   comm_region <- primary_comm_region
 
   # check if primary commodity can be traded and shipped to other regions
+  # a primary commodity of several regions carried by several trade objects:
+  # every combination, reduced to (comm, region) below
   traded_primary_comm_region <- primary_comm_region |>
-    right_join(mTradeComm, by = "comm") |>
+    right_join(mTradeComm, by = "comm", relationship = "many-to-many") |>
     filter(!is.na(region))
 
   if (nrow(traded_primary_comm_region) > 0) {

@@ -808,7 +808,7 @@ prepare_for_sharing <- function(object, path, scope = c("share", "store"),
     }
     if (is(obj, "scenario")) {
       obj@path <- out
-      d <- suppressMessages(drop_solver_outputs(obj, dry_run = FALSE,
+      d <- .quiet(drop_solver_outputs(obj, dry_run = FALSE,
                                                 verbose = FALSE))
       freed <- sum(d$freed_mb[d$action == "deleted"], na.rm = TRUE)
     }

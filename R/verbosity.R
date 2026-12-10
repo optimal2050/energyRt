@@ -31,6 +31,16 @@
   invisible(NULL)
 }
 
+# Run `expr` with nothing reported: the level is 0 while it runs, and messages
+# of other packages are muffled. The package's own lines are printed, not
+# signalled, so `suppressMessages()` alone does not silence an inner call.
+#' @noRd
+.quiet <- function(expr) {
+  op <- options(energyRt.verbose = 0)
+  on.exit(options(op), add = TRUE)
+  suppressMessages(expr)
+}
+
 # The widest a rule is drawn.
 .RULE_WIDTH <- 70L
 

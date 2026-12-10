@@ -277,11 +277,11 @@ solve_recursive <- function(object, name = NULL, ...,
     }
     sol <- tryCatch({
       scen_k <- if (store == "variants") {
-        suppressMessages(interpolate_model(
+        .quiet(interpolate_model(
           mod_k, name = scen_name, ..., w$horizon,
           path = seq_path, overwrite = TRUE))
       } else {
-        suppressMessages(interpolate_model(
+        .quiet(interpolate_model(
           mod_k, name = scen_name, ..., w$horizon, overwrite = TRUE))
       }
       solve_scenario(scen_k, solver = solver, verbose = FALSE, force = TRUE,
@@ -324,8 +324,7 @@ solve_recursive <- function(object, name = NULL, ...,
       break
     }
 
-    saved <- suppressMessages(suppressWarnings(
-      save_scenario(sol, verbose = FALSE)))
+    saved <- .quiet(save_scenario(sol, verbose = FALSE))
     if (store == "variants") {
       .recursive_tag_variant(saved, vlab, sequence = name, k = k,
                           params = vparams,
@@ -381,7 +380,7 @@ getData.recursive <- function(object, name = NULL, ..., merge = TRUE) {
     k <- solved$step[i]
     sc <- x$scenarios[[k]]
     if (is.null(sc)) next
-    d <- suppressMessages(getData(sc, name, ..., merge = TRUE))
+    d <- .quiet(getData(sc, name, ..., merge = TRUE))
     if (is.null(d) || nrow(d) == 0) next
     if ("year" %in% names(d)) {
       d <- d[d$year %in% solved$decided[[i]], , drop = FALSE]

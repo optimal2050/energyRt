@@ -106,7 +106,7 @@ compare_scenarios <- function(object, runs = NULL, name = NULL, base = 1L,
     active <- rr$run[which(rr$active)][1] %||% NA_character_
     sl <- lapply(runs, function(r) {
       if (identical(r, active)) object else
-        suppressMessages(read_solution(object, run = r))
+        .quiet(read_solution(object, run = r))
     })
     names(sl) <- runs
   } else {

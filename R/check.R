@@ -383,7 +383,7 @@ en_check_solve <- function(backends = NULL, timeout = 180) {
     key <- paste0(level, if (dense) "/dense" else "/sparse")
     if (is.null(cache[[key]])) {
       cache[[key]] <- tryCatch(
-        suppressMessages(suppressWarnings(interpolate_model(
+        .quiet(suppressWarnings(interpolate_model(
           .en_probe_model(level), name = paste0("en_probe_", level),
           ondisk = FALSE, sparse = !dense))),
         error = function(e) e)
@@ -468,11 +468,11 @@ en_check_solve <- function(backends = NULL, timeout = 180) {
   # `verbose = FALSE` silences the solver's own console output; the writers print
   # a little on top of that, so swallow both streams and keep the table clean
   out <- NULL
-  invisible(utils::capture.output(type = "message", suppressMessages(
+  invisible(utils::capture.output(type = "message", .quiet(
     invisible(utils::capture.output(type = "output", {
       out <- tryCatch(
         withCallingHandlers(
-          suppressMessages(suppressWarnings(
+          .quiet(suppressWarnings(
             solve_scenario(scen, name = paste0("en_probe_", backend),
                            solver = solver_options[[preset]],
                            solver.dir = file.path(dir, "run"),

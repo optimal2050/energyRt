@@ -981,7 +981,7 @@ merge0 <- function(x, y,
   }
   y <- .force_year_class_df(y)
   x <- .force_year_class_df(x)
-  suppressMessages({
+  .quiet({
     xy <- dplyr::cross_join(x, y)
   })
   return(as.data.table(xy))

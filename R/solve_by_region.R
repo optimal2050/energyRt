@@ -207,7 +207,7 @@ solve_by_region <- function(object, name = NULL, ...,
                                     verbose = FALSE)
       args <- c(list(mod_r, name = name), extra,
                 list(path = seq_path, overwrite = TRUE))
-      scen_r <- suppressMessages(do.call(interpolate_model, args))
+      scen_r <- .quiet(do.call(interpolate_model, args))
       solve_scenario(scen_r, solver = solver, verbose = FALSE, force = TRUE,
                      variant = vlab)
     }, error = function(e) e)
@@ -265,8 +265,7 @@ solve_by_region <- function(object, name = NULL, ...,
     # makes the rebuild return the full model uncut.
     sol@model <- object
     sol@misc$spatial <- list(regions = rg, boundary_prices = bp)
-    saved <- suppressMessages(suppressWarnings(
-      save_scenario(sol, verbose = FALSE)))
+    saved <- .quiet(save_scenario(sol, verbose = FALSE))
     .by_region_tag_variant(saved, vlab, sequence = name, regions = rg,
                            params = vparams,
                            trade = trade)
@@ -324,7 +323,7 @@ getData.by_region <- function(object, name = NULL, ..., merge = TRUE) {
   }
   out <- list()
   for (k in names(x$scenarios)) {
-    d <- suppressMessages(getData(x$scenarios[[k]], name, ..., merge = TRUE))
+    d <- .quiet(getData(x$scenarios[[k]], name, ..., merge = TRUE))
     if (is.null(d) || nrow(d) == 0) next
     if (!"region" %in% names(d)) d$region <- k
     out[[length(out) + 1L]] <- d
