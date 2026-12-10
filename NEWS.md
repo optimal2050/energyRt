@@ -44,6 +44,7 @@ continue. Upgrading from 0.50 is not a drop-in: see *Breaking changes*.
 * Projects kept side by side under one parent folder read each other's scenarios by name: `getScenario()`, `load_scenario()` and `base_year_scenario` take `"project::scenario"`, the first two also `project =`. `list_projects()` lists the projects next to the open one; `project_path()` and `scenario_path()` give the folders. A base year taken from a sibling project is recorded with its project.
 
 * `is_sparse()` and `is_folded()` tell how a scenario holds its interpolated parameters; a printed scenario shows it on a new `Inputs` line.
+* TOPIA gains `VOLL`, an import of unserved electricity at 10 MUSD/GWh in every province, so a short sampled calendar stays feasible.
 * `build_topia()` reports what it built as one block: regions, calendar, objects, and what was dropped or changed. It gains `verbose`, and the report follows the `verbose` option. The timeslice count is of the calendar's leaf slices.
 * `delete_project()` removes a project folder. It refuses a folder that holds no project, a project another session has open or with a run still being written, and one with sealed entries; `force = TRUE` overrides the last two.
 * `open_project()` and `create_project()` record the session in the project folder (`.sessions/`); `close_project()` removes the record and returns the store paths to their defaults. `list_project_users()` lists the sessions that have a project open and the runs still being written.
