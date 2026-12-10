@@ -1096,6 +1096,8 @@ continue. Upgrading from 0.50 is not a drop-in: see *Breaking changes*.
 
 ## Bug fixes
 
+* A matrix solve keeps its matrix after the decode, gzipped (`model.mps.gz`, about 7 times smaller), instead of deleting it: `mm_run(dir)` solves the run again from it. `keep_mps = TRUE` keeps the plain file too.
+
 * `read_solution()` clears the scenario's optimal status when the solution it reads is not optimal; an earlier optimal status called a time-limited iterate optimal and its run was recorded as solved.
 
 * A scenario derived from a solved base (`interpolate_model(..., base = REF)`) no longer carries the base's optimal status, which made `solve_scenario()` refuse it as already solved.

@@ -52,15 +52,46 @@
   } else if (isTRUE(arg$verbose)) {
     .cat(paste0("  no solution to decode (", r$status_message, ")\n"))
   }
-  # the matrix is the largest file of a run and is not read again once the
-  # solution is decoded; the solution file and the index tables stay, so the
-  # decode can be repeated. `keep_mps` (or `cloud_reuse_matrix`) keeps it. A
-  # solve that produced nothing keeps it too: the run can be tried again.
-  if (has && !isTRUE(s$keep_mps) && !isTRUE(s$cloud_reuse_matrix)) {
-    unlink(paste0(mps, c("", ".gz")))
+  # The matrix is the largest file of a run (a full-year model's is several
+  # GB) and is not read once the solution is decoded, but it is what solves the
+  # run again without writing it again. So it stays, gzipped: ~7 times smaller,
+  # and read as it is by mm_run(), the solvers and the cloud upload. A cloud
+  # solve has made the archive already. `keep_mps` (or `cloud_reuse_matrix`)
+  # keeps the plain file too, and a solve that produced nothing keeps it as it
+  # is, to be tried again.
+  if (has && !isTRUE(s$keep_mps) && !isTRUE(s$cloud_reuse_matrix) &&
+      file.exists(mps)) {
+    gz <- paste0(mps, ".gz")
+    if (!file.exists(gz) || file.mtime(gz) < file.mtime(mps)) {
+      if (isTRUE(arg$verbose)) .cat("  compressing the matrix (model.mps.gz)\n")
+      .gzip_file(mps, gz)
+    }
+    unlink(mps)
   }
   # no values: the caller reports the verdict and does not read a solution
   if (has) 0L else structure(0L, unsolved = as.character(r$status_message %||% "not solved"))
+}
+
+# gzip a file in blocks, so a matrix larger than memory is fine. Written to a
+# temporary name and renamed when complete: a half-written archive must never
+# stand in for the matrix it replaces.
+#' @noRd
+.gzip_file <- function(src, dest, level = 6L, block = 64L * 1024L^2) {
+  tmp <- paste0(dest, ".part")
+  on.exit(unlink(tmp), add = TRUE)
+  inp <- file(src, "rb")
+  on.exit(close(inp), add = TRUE)
+  out <- gzfile(tmp, "wb", compression = level)
+  repeat {
+    b <- readBin(inp, "raw", block)
+    if (!length(b)) break
+    writeBin(b, out)
+  }
+  close(out)
+  if (!file.rename(tmp, dest)) {
+    stop("could not write ", dest, call. = FALSE)
+  }
+  invisible(dest)
 }
 
 # Who wrote the matrix decides how it is produced: multimod writes it in the

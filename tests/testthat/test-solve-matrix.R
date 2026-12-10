@@ -203,7 +203,7 @@ test_that("the small model solves to the same objective through HiGHS", {
   expect_equal(.fork_objective(scen), 200, tolerance = 1e-6)
 })
 
-test_that("the matrix is removed after the decode unless keep_mps is set", {
+test_that("after the decode the matrix stays gzipped, and plain with keep_mps", {
   skip_on_cran()
   skip_if_not_installed("multimod")
   skip_if_not_installed("highs")
@@ -217,7 +217,26 @@ test_that("the matrix is removed after the decode unless keep_mps is set", {
     expect_equal(.fork_objective(out), 200, tolerance = 1e-6)
     expect_identical(file.exists(file.path(d, "model.mps")), keep)
     expect_true(file.exists(file.path(d, "model_col_index.parquet")))
+    if (!keep) {
+      # the archive is the matrix: mm_run() solves the run again from it
+      gz <- file.path(d, "model.mps.gz")
+      expect_true(file.exists(gz))
+      expect_match(readLines(gzfile(gz), n = 1), "^NAME")
+      expect_false(file.exists(paste0(gz, ".part")))
+    }
   }
+})
+
+test_that("gzip in blocks gives back the same bytes", {
+  f <- withr::local_tempfile(fileext = ".mps")
+  set.seed(3)
+  writeBin(as.raw(sample(0:255, 300000, replace = TRUE)), f)
+  gz <- paste0(f, ".gz")
+  .gzip_file(f, gz, block = 65536L)
+  con <- gzfile(gz, "rb")
+  back <- readBin(con, "raw", 1e6)
+  close(con)
+  expect_identical(back, readBin(f, "raw", 1e6))
 })
 
 skip_if_no_cuopt_wsl <- function() {
