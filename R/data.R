@@ -48,7 +48,12 @@
 #' the service refuses, leaves the scenario not solved with a warning. The
 #' service stops a solve that shows the signature of an infeasible model and
 #' reports it as suspected infeasible: the preset's `watchdog = "infeasibility"`;
-#' `watchdog = character()` lets such a solve run on to its time limit.
+#' `watchdog = character()` lets such a solve run on to its time limit. The
+#' matrix's size goes with the job, so the service sends it to a GPU with
+#' enough memory by its own estimate; `min_vram_gb` (GB) or `gpu_class`
+#' (`"V1"` any card, `"V2"` above 16 GB, `"V3"` above 48 GB, ...) replaces that
+#' estimate, e.g. `solver_options$mmcloud$gpu_class <- "V3"`. `NA` (the
+#' default) leaves it to the service.
 #'
 #' The `julia_*` presets call Julia directly, building a JuMP model in a Julia
 #' subprocess, and so reach the solvers Julia's HiGHS build carries and the R

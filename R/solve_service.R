@@ -70,6 +70,34 @@
   if ("infeasibility" %in% w) NULL else FALSE
 }
 
+# The GPU a preset asks for: `min_vram_gb` (GB) and/or `gpu_class` ("V1" any
+# card, "V2" above 16 GB, "V3" above 48 GB, ...). Either replaces the service's
+# estimate from the matrix size. NA or absent leaves the choice to the service.
+#' @noRd
+.service_gpu <- function(s) {
+  out <- list()
+  v <- s$min_vram_gb
+  if (length(v) && !all(is.na(v))) {
+    v <- suppressWarnings(as.numeric(v))
+    if (length(v) != 1L || is.na(v) || v <= 0) {
+      stop("solver preset '", s$name %||% "?", "': `min_vram_gb` must be a ",
+           "number of GB above 0, or NA to leave it to the service.", call. = FALSE)
+    }
+    out$min_vram_gb <- v
+  }
+  g <- s$gpu_class
+  if (length(g) && !all(is.na(g))) {
+    g <- toupper(as.character(g))
+    if (length(g) != 1L || !grepl("^V[1-7]$", g)) {
+      stop("solver preset '", s$name %||% "?", "': `gpu_class` must be one of ",
+           "\"V1\" (any card) to \"V7\", or NA to leave it to the service.",
+           call. = FALSE)
+    }
+    out$gpu_class <- g
+  }
+  if (length(out)) out
+}
+
 # cuOpt settings in the Python parameter names the service's workers take.
 # The same control fields as a local solve; `gpu_solver_options` is read as
 # `--name value` pairs, as multimod reads it for the Python interface. Local
@@ -131,14 +159,20 @@
                                   max_wait = a$service_max_wait %||% Inf,
                                   echo = verbose)
   } else {
-    do.call(.mmcloud_fun("cloud_solve_mps"), c(list(
+    args <- list(
       mps, dir = dir, service = a$service, solver = a$solver,
       params = .service_params(ctl), time_limit = ctl$time_limit %||% 3600,
       urgency = a$service_urgency %||% "normal",
       label = a$label %||% basename(dir), sol_name = "model.sol.gz",
       wait = TRUE, poll = a$service_poll %||% 15,
-      max_wait = a$service_max_wait %||% Inf, echo = verbose),
-      a$service_args))
+      max_wait = a$service_max_wait %||% Inf, echo = verbose,
+      # the size lets the service choose a GPU the matrix fits
+      nnz = a$size$nnz, n_rows = a$size$n_rows, n_cols = a$size$n_cols)
+    # the preset's GPU, then `service_args`, which is the service's own
+    # vocabulary and has the last word
+    extra <- c(a$service_gpu, a$service_args)
+    args[names(extra)] <- extra
+    do.call(.mmcloud_fun("cloud_solve_mps"), args[!vapply(args, is.null, logical(1))])
   }, error = unsolved)
   # the shape multimod::solve_mps() returns, so the decode that follows is the
   # same for every place a matrix is solved, plus the solver the service ran

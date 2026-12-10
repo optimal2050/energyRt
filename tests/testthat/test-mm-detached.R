@@ -51,6 +51,12 @@ test_that("the write phase leaves the solve arguments and a driver", {
   a <- yaml::read_yaml(file.path(d, "solve.yml"))
   expect_identical(a$solver, "highs")
   expect_identical(a$where, "local")
+  # the size the writer counted, for a solve service to choose a GPU by (a
+  # multimod that reports it; an older one writes no size)
+  if (!is.null(a$size)) {
+    expect_true(all(c("n_rows", "n_cols", "nnz") %in% names(a$size)))
+    expect_true(all(unlist(a$size) > 0))
+  }
 })
 
 test_that("the driver loads the energyRt the session is running", {

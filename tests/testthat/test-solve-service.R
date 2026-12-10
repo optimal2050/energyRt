@@ -96,6 +96,47 @@ test_that("a matrix is sent with the preset's settings", {
   expect_identical(seen$sent[c("flavor", "namespace")], list(flavor = "big", namespace = "acct"))
 })
 
+test_that("the matrix size and the preset's GPU go with the job", {
+  seen <- new.env()
+  local_mocked_bindings(.mmcloud_available = function() TRUE,
+                        .mmcloud_fun = fake_mmcloud(seen))
+  dir <- withr::local_tempdir()
+  mps <- file.path(dir, "model.mps")
+  writeLines("NAME x", mps)
+  s <- solver_options$mmcloud
+  # unset: the service estimates from the size
+  expect_true(is.na(s$min_vram_gb) && is.na(s$gpu_class))
+  a <- .mm_solve_args(s, dir, "REF")
+  expect_null(a$service_gpu)
+  a$size <- list(n_rows = 50627465, n_cols = 27521736, nnz = 220585354)
+  .mm_service_solve(mps, dir, a, verbose = FALSE)
+  expect_identical(seen$sent[c("nnz", "n_rows", "n_cols")],
+                   list(nnz = 220585354, n_rows = 50627465, n_cols = 27521736))
+  expect_false(any(c("min_vram_gb", "gpu_class") %in% names(seen$sent)))
+  # a written matrix without a size (an older multimod) sends none
+  a$size <- NULL
+  .mm_service_solve(mps, dir, a, verbose = FALSE)
+  expect_false(any(c("nnz", "n_rows", "n_cols") %in% names(seen$sent)))
+  # the preset's GPU replaces the estimate; service_args has the last word
+  s$min_vram_gb <- 24
+  s$gpu_class <- "v3"
+  a <- .mm_solve_args(s, dir, "REF")
+  expect_identical(a$service_gpu, list(min_vram_gb = 24, gpu_class = "V3"))
+  .mm_service_solve(mps, dir, a, verbose = FALSE)
+  expect_identical(seen$sent[c("min_vram_gb", "gpu_class")],
+                   list(min_vram_gb = 24, gpu_class = "V3"))
+  s$service_args <- list(gpu_class = "V2")
+  .mm_service_solve(mps, dir, .mm_solve_args(s, dir, "REF"), verbose = FALSE)
+  expect_identical(seen$sent$gpu_class, "V2")
+  expect_identical(sum(names(seen$sent) == "gpu_class"), 1L)
+  # what the service would refuse is refused before the model is sent
+  s$gpu_class <- "V9"
+  expect_error(.mm_solve_args(s, dir, "REF"), "gpu_class")
+  s$gpu_class <- NA
+  s$min_vram_gb <- -1
+  expect_error(.mm_solve_args(s, dir, "REF"), "min_vram_gb")
+})
+
 test_that("a job already sent for this matrix is collected, not sent again", {
   seen <- new.env()
   local_mocked_bindings(.mmcloud_available = function() TRUE,

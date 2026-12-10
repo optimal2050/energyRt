@@ -96,7 +96,7 @@
     wargs$verbose <- TRUE
     phase <- "^[[][0-9]{2}:[0-9]{2}:[0-9]{2}[]] |^(single-entry rows|doubletons) pass "
     utils::capture.output(
-      withCallingHandlers(
+      wres <- withCallingHandlers(
         do.call(multimod::write_mps, wargs),
         message = function(m) {
           txt <- sub("[\r\n]+$", "", conditionMessage(m))
@@ -109,7 +109,7 @@
         }),
       file = nullfile())
   } else {
-    do.call(multimod::write_mps, wargs)
+    wres <- do.call(multimod::write_mps, wargs)
   }
 
   # The matrix is on disk: nothing of it is needed through the solve. The
@@ -128,9 +128,14 @@
   # staged model by hand. A solve service is the same: the driver sends the
   # matrix and waits in that process, and running it again resumes the job.
   a <- .mm_solve_args(sv, arg$solver.dir, scen@name)
+  # the size of the matrix, as the writer counted it (a multimod that reports
+  # it): a solve service sends a job only to a GPU it fits
+  size <- if (is.list(wres)) wres[intersect(c("n_rows", "n_cols", "nnz"), names(wres))]
+  if (length(size)) a$size <- size
   if (a$where %in% c("local", "wsl") || !is.null(a$service)) {
     keep <- c("solver", "where", "control", "service", "service_urgency",
-              "service_poll", "service_max_wait", "service_args", "label")
+              "service_poll", "service_max_wait", "service_gpu", "service_args",
+              "label", "size")
     yaml::write_yaml(a[intersect(keep, names(a))],
                      fp(arg$solver.dir, "solve.yml"))
     writeLines(.mm_driver_lines(), fp(arg$solver.dir, "solve.R"))

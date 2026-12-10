@@ -33,7 +33,12 @@ settings are described there. A job that ends without a solution, or that
 the service refuses, leaves the scenario not solved with a warning. The
 service stops a solve that shows the signature of an infeasible model and
 reports it as suspected infeasible: the preset's \code{watchdog = "infeasibility"};
-\code{watchdog = character()} lets such a solve run on to its time limit.
+\code{watchdog = character()} lets such a solve run on to its time limit. The
+matrix's size goes with the job, so the service sends it to a GPU with
+enough memory by its own estimate; \code{min_vram_gb} (GB) or \code{gpu_class}
+(\code{"V1"} any card, \code{"V2"} above 16 GB, \code{"V3"} above 48 GB, ...) replaces that
+estimate, e.g. \code{solver_options$mmcloud$gpu_class <- "V3"}. \code{NA} (the
+default) leaves it to the service.
 }
 \details{
 The \verb{julia_*} presets call Julia directly, building a JuMP model in a Julia

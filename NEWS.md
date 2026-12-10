@@ -99,6 +99,8 @@ continue. Upgrading from 0.50 is not a drop-in: see *Breaking changes*.
 
 * `recast_object(as = "split")` inverts the cluster relabel, each cluster going back to the member it was, and `as = "objects"` mints one object per former member. A derived cluster is refused rather than divided.
 
+* A cloud solve sends the matrix's size, so the service chooses a GPU it fits; `solver_options$mmcloud` gains `min_vram_gb` and `gpu_class` to name the GPU instead.
+
 * `read_solution(wait = TRUE)` waits on the scenario's active run when `run` is not given, so `read(scen, wait = TRUE)` collects a `solve_scenario(wait = FALSE)`.
 
 * The matrix route parses the model template once per session; launching several detached solves no longer re-parses it for each (~10 s each).

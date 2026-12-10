@@ -222,6 +222,9 @@ mm_cuopt_wsl_py$gpu_api <- "python"
 # and waits in a process of its own, as for a local solve. `watchdog` names the
 # service's checks that stop a solve early: "infeasibility" stops one showing
 # the signature of an infeasible model; `character()` lets it run on.
+# `min_vram_gb` (GB) and `gpu_class` ("V1" any card, "V2" above 16 GB, "V3"
+# above 48 GB, ...) set the GPU the job needs, in place of the service's
+# estimate from the matrix size; NA leaves it to the service.
 #
 # Local build, remote solve -- not the other way round: measured on the 41-node
 # full-year model, rented cores are ~1.9x slower than a desktop and the build
@@ -234,7 +237,9 @@ mmcloud <- list(
   mm_solver = "auto",
   service = "multimod.cloud",
   service_urgency = "normal",
-  watchdog = "infeasibility"
+  watchdog = "infeasibility",
+  min_vram_gb = NA_real_,
+  gpu_class = NA_character_
 )
 
 ## Python/Pyomo via NEOS (remote solve; no local solver, needs env var NEOS_EMAIL)
