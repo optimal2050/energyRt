@@ -17,6 +17,8 @@ update(
   force = FALSE,
   dryrun = FALSE,
   verbose = isVerbose(),
+  name = NULL,
+  desc = NULL,
   ...
 )
 ```
@@ -57,9 +59,17 @@ update(
 
   report what moved.
 
+- name, desc:
+
+  a new name or description for the model. A renamed model is a new
+  entry for
+  [`save_model()`](https://energyRt.org/reference/model_store.md), which
+  stores a model by name; the entry saved under the old name stays as it
+  is.
+
 - ...:
 
-  unused.
+  must be empty; an argument the method does not know is an error.
 
 ## Value
 
@@ -100,9 +110,10 @@ mod <- setGeoscale(mod, kit$geoscale)
 
 # what moving ELC to the zone would ask for
 update(mod, geoframe = list(ELC = "zone"), dryrun = TRUE)
-#> ELC: geoframe province -> zone (17 objects)
+#> ELC: geoframe province -> zone (18 objects)
 #> 
 #> Data is not at the requested frame:
+#>   VOLL             import     import$region, region          R01, R02, R03, R04, ... (12)
 #>   STG_ELC          storage    capacity$region                R11, R12
 #>   TBD_ELC_R02_R03  trade      invcost$region, routes$dst, routes$src, ... (7) R02, R03
 #>   TBD_ELC_R02_R05  trade      invcost$region, routes$dst, routes$src, ... (7) R02, R05
@@ -110,11 +121,13 @@ update(mod, geoframe = list(ELC = "zone"), dryrun = TRUE)
 #>   TBD_ELC_R04_R06  trade      invcost$region, routes$dst, routes$src, ... (7) R04, R06
 #>   TBD_ELC_R05_R06  trade      invcost$region, routes$dst, routes$src, ... (7) R05, R06
 #>   TBD_ELC_R02_R07  trade      invcost$region, routes$dst, routes$src, ... (7) R02, R07
-#>   TBD_ELC_R03_R07  trade      invcost$region, routes$dst, routes$src, ... (7) R03, R07
-#>   ... and 8 more object(s): DEM_ELC, TBD_ELC_R05_R07, TBD_ELC_R06_R10, TBD_ELC_R07_R08, TBD_ELC_R08_R09, TBD_ELC_R09_R10, ... (8) 
+#>   ... and 9 more object(s): DEM_ELC, TBD_ELC_R03_R07, TBD_ELC_R05_R07, TBD_ELC_R06_R10, TBD_ELC_R07_R08, TBD_ELC_R08_R09, ... (9) 
 #> 
 #> Endpoints (src/dst) are a network decision, not a recast: one route per child or one shared route.
 #> 
 #> Move the data first -- aggregate_model_regions(), or declare it at the frame -- then update the frame. force = TRUE writes the frame now and leaves the data to a later call.
+
+# a copy under its own name
+mod_b <- update(mod, name = "TOPIA_B")
 # }
 ```

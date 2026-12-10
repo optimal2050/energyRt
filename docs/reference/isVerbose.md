@@ -40,12 +40,14 @@ while it runs:
 
 - `0` (or `FALSE`) silent;
 
-- `1` (or `TRUE`) one banner and one line per stage, each backend's own
+- `1` (or `TRUE`) one banner with the settings of the step, the stage in
+  progress on a line that is rewritten in place, each backend's own
   summary, the solver's verdict and objective;
 
-- `2` per-object and per-parameter detail: the backend scripts' own
-  narration (one line per parameter in Julia, per equation in Pyomo),
-  the matrix build block by block, the import's per-symbol accounting.
+- `2` a line per stage with its time, and per-object and per-parameter
+  detail: the backend scripts' own narration (one line per parameter in
+  Julia, per equation in Pyomo), the matrix build block by block, the
+  import's per-symbol accounting.
 
 A bare `TRUE` never lowers a level already set, so
 `solve_model(verbose = 2)` stays at 2 through the steps it drives.

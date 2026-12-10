@@ -326,22 +326,8 @@ They are declared in `aux` and linked in `aeff` by a coefficient named
 - `…2aout` **produces** the aux commodity (emissions, recovered heat,
   by-products); `…2ainp` **consumes** it (water, materials, energy).
 
-Each tab isolates one driver on the same base technology (`GAS → ELC`).
-
-``` r
-
-aux_tech <- function(param, value, acomm = "AUX", unit = "unit") {
-  aeff <- data.frame(acomm = acomm, stringsAsFactors = FALSE)
-  aeff[[param]] <- value
-  newTechnology(
-    name = paste0("TECH_", param), desc = paste0("aux via ", param),
-    input  = data.frame(comm = "GAS", unit = "PJ"),
-    output = data.frame(comm = "ELC", unit = "GWh"),
-    ceff   = data.frame(comm = c("GAS", "ELC"), cinp2use = c(1, NA), cact2cout = c(NA, 0.4)),
-    aux    = data.frame(acomm = acomm, unit = unit),
-    aeff   = aeff)
-}
-```
+Each tab isolates one driver on the same base technology (`GAS → ELC`);
+only the `aux` and `aeff` rows differ.
 
 ##### act2aout
 
@@ -350,7 +336,16 @@ Produced **per unit of activity** — the usual way to attach combustion
 
 ``` r
 
-draw(aux_tech("act2aout", 0.20, "NOx", "kt"))
+TECH_ACT2AOUT <- newTechnology(
+  name = "TECH_act2aout", desc = "aux via act2aout",
+  input = data.frame(comm = "GAS", unit = "PJ"),
+  output = data.frame(comm = "ELC", unit = "GWh"),
+  ceff = data.frame(comm = c("GAS", "ELC"), cinp2use = c(1, NA),
+                    cact2cout = c(NA, 0.4)),
+  aux = data.frame(acomm = "NOx", unit = "kt"),
+  aeff = data.frame(acomm = "NOx", act2aout = 0.20)
+)
+draw(TECH_ACT2AOUT)
 ```
 
 ![](model-bricks_files/figure-html/unnamed-chunk-2-1.png)
@@ -362,7 +357,16 @@ generation.
 
 ``` r
 
-draw(aux_tech("cout2aout", 0.01, "SO2", "kt"))
+TECH_COUT2AOUT <- newTechnology(
+  name = "TECH_cout2aout", desc = "aux via cout2aout",
+  input = data.frame(comm = "GAS", unit = "PJ"),
+  output = data.frame(comm = "ELC", unit = "GWh"),
+  ceff = data.frame(comm = c("GAS", "ELC"), cinp2use = c(1, NA),
+                    cact2cout = c(NA, 0.4)),
+  aux = data.frame(acomm = "SO2", unit = "kt"),
+  aeff = data.frame(acomm = "SO2", cout2aout = 0.01)
+)
+draw(TECH_COUT2AOUT)
 ```
 
 ![](model-bricks_files/figure-html/unnamed-chunk-3-1.png)
@@ -374,7 +378,16 @@ fuel feed.
 
 ``` r
 
-draw(aux_tech("cinp2aout", 0.001, "CH4", "kt"))
+TECH_CINP2AOUT <- newTechnology(
+  name = "TECH_cinp2aout", desc = "aux via cinp2aout",
+  input = data.frame(comm = "GAS", unit = "PJ"),
+  output = data.frame(comm = "ELC", unit = "GWh"),
+  ceff = data.frame(comm = c("GAS", "ELC"), cinp2use = c(1, NA),
+                    cact2cout = c(NA, 0.4)),
+  aux = data.frame(acomm = "CH4", unit = "kt"),
+  aeff = data.frame(acomm = "CH4", cinp2aout = 0.001)
+)
+draw(TECH_CINP2AOUT)
 ```
 
 ![](model-bricks_files/figure-html/unnamed-chunk-4-1.png)
@@ -386,7 +399,16 @@ the plant stands).
 
 ``` r
 
-draw(aux_tech("cap2aout", 10, "LAND", "km2"))
+TECH_CAP2AOUT <- newTechnology(
+  name = "TECH_cap2aout", desc = "aux via cap2aout",
+  input = data.frame(comm = "GAS", unit = "PJ"),
+  output = data.frame(comm = "ELC", unit = "GWh"),
+  ceff = data.frame(comm = c("GAS", "ELC"), cinp2use = c(1, NA),
+                    cact2cout = c(NA, 0.4)),
+  aux = data.frame(acomm = "LAND", unit = "km2"),
+  aeff = data.frame(acomm = "LAND", cap2aout = 10)
+)
+draw(TECH_CAP2AOUT)
 ```
 
 ![](model-bricks_files/figure-html/unnamed-chunk-5-1.png)
@@ -398,7 +420,16 @@ Produced **per unit of new capacity** — one-off, e.g. construction-dust
 
 ``` r
 
-draw(aux_tech("ncap2aout", 0.5, "PM10", "kt"))
+TECH_NCAP2AOUT <- newTechnology(
+  name = "TECH_ncap2aout", desc = "aux via ncap2aout",
+  input = data.frame(comm = "GAS", unit = "PJ"),
+  output = data.frame(comm = "ELC", unit = "GWh"),
+  ceff = data.frame(comm = c("GAS", "ELC"), cinp2use = c(1, NA),
+                    cact2cout = c(NA, 0.4)),
+  aux = data.frame(acomm = "PM10", unit = "kt"),
+  aeff = data.frame(acomm = "PM10", ncap2aout = 0.5)
+)
+draw(TECH_NCAP2AOUT)
 ```
 
 ![](model-bricks_files/figure-html/unnamed-chunk-6-1.png)
@@ -409,7 +440,16 @@ draw(aux_tech("ncap2aout", 0.5, "PM10", "kt"))
 
 ``` r
 
-draw(aux_tech("act2ainp", 0.1, "WATER", "Mm3"))
+TECH_ACT2AINP <- newTechnology(
+  name = "TECH_act2ainp", desc = "aux via act2ainp",
+  input = data.frame(comm = "GAS", unit = "PJ"),
+  output = data.frame(comm = "ELC", unit = "GWh"),
+  ceff = data.frame(comm = c("GAS", "ELC"), cinp2use = c(1, NA),
+                    cact2cout = c(NA, 0.4)),
+  aux = data.frame(acomm = "WATER", unit = "Mm3"),
+  aeff = data.frame(acomm = "WATER", act2ainp = 0.1)
+)
+draw(TECH_ACT2AINP)
 ```
 
 ![](model-bricks_files/figure-html/unnamed-chunk-7-1.png)
@@ -421,7 +461,16 @@ plant.
 
 ``` r
 
-draw(aux_tech("cap2ainp", 4, "MAT", "kt"))
+TECH_CAP2AINP <- newTechnology(
+  name = "TECH_cap2ainp", desc = "aux via cap2ainp",
+  input = data.frame(comm = "GAS", unit = "PJ"),
+  output = data.frame(comm = "ELC", unit = "GWh"),
+  ceff = data.frame(comm = c("GAS", "ELC"), cinp2use = c(1, NA),
+                    cact2cout = c(NA, 0.4)),
+  aux = data.frame(acomm = "MAT", unit = "kt"),
+  aeff = data.frame(acomm = "MAT", cap2ainp = 4)
+)
+draw(TECH_CAP2AINP)
 ```
 
 ![](model-bricks_files/figure-html/unnamed-chunk-8-1.png)
@@ -433,7 +482,16 @@ the storage example above).
 
 ``` r
 
-draw(aux_tech("ncap2ainp", 2, "MAT", "kt"))
+TECH_NCAP2AINP <- newTechnology(
+  name = "TECH_ncap2ainp", desc = "aux via ncap2ainp",
+  input = data.frame(comm = "GAS", unit = "PJ"),
+  output = data.frame(comm = "ELC", unit = "GWh"),
+  ceff = data.frame(comm = c("GAS", "ELC"), cinp2use = c(1, NA),
+                    cact2cout = c(NA, 0.4)),
+  aux = data.frame(acomm = "MAT", unit = "kt"),
+  aeff = data.frame(acomm = "MAT", ncap2ainp = 2)
+)
+draw(TECH_NCAP2AINP)
 ```
 
 ![](model-bricks_files/figure-html/unnamed-chunk-9-1.png)

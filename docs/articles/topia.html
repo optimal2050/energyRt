@@ -26,7 +26,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">energyRt</a>
 
-    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Unreleased version">0.91.5.9021</small>
+    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Unreleased version">0.91.5.9023</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -136,7 +136,7 @@ under several scenarios.</p>
 <code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://energyRt.org">energyRt</a></span><span class="op">)</span></span>
 <span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://optimal2050.github.io/geoscales/r/" class="external-link">geoscales</a></span><span class="op">)</span></span>
 <span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://ggplot2.tidyverse.org" class="external-link">ggplot2</a></span><span class="op">)</span></span>
-<span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://dplyr.tidyverse.org" class="external-link">dplyr</a></span><span class="op">)</span></span></code></pre></div>
+<span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://patchwork.data-imaginist.com" class="external-link">patchwork</a></span><span class="op">)</span></span></code></pre></div>
 <p>Everything is in one dataset. <code>topia</code> holds the maps, the
 measured profiles and the assembled model.</p>
 <div class="sourceCode" id="cb2"><pre class="downlit sourceCode r">
@@ -154,27 +154,30 @@ and four maps of it. The model reads the codes
 model can be drawn as squares, as a honeycomb, as an island or as a
 continent.</p>
 <div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">zone_names</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://optimal2050.github.io/geoscales/r/reference/geoscale_labels.html" class="external-link">geoscale_labels</a></span><span class="op">(</span><span class="va">topia</span><span class="op">$</span><span class="va">geoscales</span><span class="op">$</span><span class="va">honeycomb</span><span class="op">)</span> <span class="op">|&gt;</span></span>
-<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/filter.html" class="external-link">filter</a></span><span class="op">(</span><span class="va">geoframe</span> <span class="op">==</span> <span class="st">"zone"</span><span class="op">)</span> <span class="op">|&gt;</span></span>
-<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/mutate.html" class="external-link">mutate</a></span><span class="op">(</span>zone <span class="op">=</span> <span class="va">region</span>, zone_name <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/paste.html" class="external-link">paste</a></span><span class="op">(</span><span class="va">region</span>, <span class="va">label</span><span class="op">)</span><span class="op">)</span> <span class="op">|&gt;</span></span>
-<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/select.html" class="external-link">select</a></span><span class="op">(</span><span class="va">zone</span>, <span class="va">zone_name</span><span class="op">)</span></span>
+<code class="sourceCode R"><span><span class="va">squares</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://optimal2050.github.io/geoscales/r/reference/gg_geoscale.html" class="external-link">gg_geoscale</a></span><span class="op">(</span><span class="va">topia</span><span class="op">$</span><span class="va">geoscales</span><span class="op">$</span><span class="va">squares</span>, type <span class="op">=</span> <span class="st">"map"</span>,</span>
+<span>  data <span class="op">=</span> <span class="fu"><a href="https://optimal2050.github.io/geoscales/r/reference/geoscale_leaftable.html" class="external-link">geoscale_leaftable</a></span><span class="op">(</span><span class="va">topia</span><span class="op">$</span><span class="va">geoscales</span><span class="op">$</span><span class="va">squares</span><span class="op">)</span>, z <span class="op">=</span> <span class="st">"zone"</span>,</span>
+<span>  labels <span class="op">=</span> <span class="cn">TRUE</span>, palette <span class="op">=</span> <span class="cn">NA</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/labs.html" class="external-link">labs</a></span><span class="op">(</span>title <span class="op">=</span> <span class="st">"squares"</span>, fill <span class="op">=</span> <span class="cn">NULL</span><span class="op">)</span></span>
 <span></span>
-<span><span class="va">map_layout</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">layout</span><span class="op">)</span> <span class="op">{</span></span>
-<span>  <span class="va">gs</span> <span class="op">&lt;-</span> <span class="va">topia</span><span class="op">$</span><span class="va">geoscales</span><span class="op">[[</span><span class="va">layout</span><span class="op">]</span><span class="op">]</span></span>
-<span>  <span class="va">zone_of</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/as.data.frame.html" class="external-link">as.data.frame</a></span><span class="op">(</span><span class="fu"><a href="https://optimal2050.github.io/geoscales/r/reference/geoscale_leaftable.html" class="external-link">geoscale_leaftable</a></span><span class="op">(</span><span class="va">gs</span><span class="op">)</span><span class="op">)</span> <span class="op">|&gt;</span></span>
-<span>    <span class="fu"><a href="https://dplyr.tidyverse.org/reference/select.html" class="external-link">select</a></span><span class="op">(</span><span class="va">province</span>, <span class="va">zone</span><span class="op">)</span> <span class="op">|&gt;</span></span>
-<span>    <span class="fu"><a href="https://dplyr.tidyverse.org/reference/mutate-joins.html" class="external-link">left_join</a></span><span class="op">(</span><span class="va">zone_names</span>, by <span class="op">=</span> <span class="st">"zone"</span><span class="op">)</span></span>
-<span>  <span class="fu"><a href="https://optimal2050.github.io/geoscales/r/reference/gg_geoscale.html" class="external-link">gg_geoscale</a></span><span class="op">(</span><span class="va">gs</span>, type <span class="op">=</span> <span class="st">"map"</span>, data <span class="op">=</span> <span class="va">zone_of</span>, z <span class="op">=</span> <span class="st">"zone_name"</span>,</span>
-<span>              labels <span class="op">=</span> <span class="cn">TRUE</span>, palette <span class="op">=</span> <span class="cn">NA</span><span class="op">)</span> <span class="op">+</span></span>
-<span>    <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/scale_brewer.html" class="external-link">scale_fill_brewer</a></span><span class="op">(</span>palette <span class="op">=</span> <span class="st">"Set2"</span><span class="op">)</span> <span class="op">+</span></span>
-<span>    <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/labs.html" class="external-link">labs</a></span><span class="op">(</span>title <span class="op">=</span> <span class="va">layout</span>, fill <span class="op">=</span> <span class="cn">NULL</span><span class="op">)</span> <span class="op">+</span></span>
-<span>    <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/ggtheme.html" class="external-link">theme_void</a></span><span class="op">(</span><span class="op">)</span> <span class="op">+</span></span>
-<span>    <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/theme.html" class="external-link">theme</a></span><span class="op">(</span>plot.title <span class="op">=</span> <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/element.html" class="external-link">element_text</a></span><span class="op">(</span>hjust <span class="op">=</span> <span class="fl">0.5</span><span class="op">)</span><span class="op">)</span></span>
-<span><span class="op">}</span></span>
+<span><span class="va">honeycomb</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://optimal2050.github.io/geoscales/r/reference/gg_geoscale.html" class="external-link">gg_geoscale</a></span><span class="op">(</span><span class="va">topia</span><span class="op">$</span><span class="va">geoscales</span><span class="op">$</span><span class="va">honeycomb</span>, type <span class="op">=</span> <span class="st">"map"</span>,</span>
+<span>  data <span class="op">=</span> <span class="fu"><a href="https://optimal2050.github.io/geoscales/r/reference/geoscale_leaftable.html" class="external-link">geoscale_leaftable</a></span><span class="op">(</span><span class="va">topia</span><span class="op">$</span><span class="va">geoscales</span><span class="op">$</span><span class="va">honeycomb</span><span class="op">)</span>, z <span class="op">=</span> <span class="st">"zone"</span>,</span>
+<span>  labels <span class="op">=</span> <span class="cn">TRUE</span>, palette <span class="op">=</span> <span class="cn">NA</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/labs.html" class="external-link">labs</a></span><span class="op">(</span>title <span class="op">=</span> <span class="st">"honeycomb"</span>, fill <span class="op">=</span> <span class="cn">NULL</span><span class="op">)</span></span>
 <span></span>
-<span><span class="va">maps</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/lapply.html" class="external-link">lapply</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/names.html" class="external-link">names</a></span><span class="op">(</span><span class="va">topia</span><span class="op">$</span><span class="va">geoscales</span><span class="op">)</span>, <span class="va">map_layout</span><span class="op">)</span></span>
-<span><span class="fu">patchwork</span><span class="fu">::</span><span class="fu"><a href="https://patchwork.data-imaginist.com/reference/wrap_plots.html" class="external-link">wrap_plots</a></span><span class="op">(</span><span class="va">maps</span>, ncol <span class="op">=</span> <span class="fl">2</span>, guides <span class="op">=</span> <span class="st">"collect"</span><span class="op">)</span> <span class="op">&amp;</span></span>
-<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/theme.html" class="external-link">theme</a></span><span class="op">(</span>legend.position <span class="op">=</span> <span class="st">"bottom"</span><span class="op">)</span></span></code></pre></div>
+<span><span class="va">island</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://optimal2050.github.io/geoscales/r/reference/gg_geoscale.html" class="external-link">gg_geoscale</a></span><span class="op">(</span><span class="va">topia</span><span class="op">$</span><span class="va">geoscales</span><span class="op">$</span><span class="va">island</span>, type <span class="op">=</span> <span class="st">"map"</span>,</span>
+<span>  data <span class="op">=</span> <span class="fu"><a href="https://optimal2050.github.io/geoscales/r/reference/geoscale_leaftable.html" class="external-link">geoscale_leaftable</a></span><span class="op">(</span><span class="va">topia</span><span class="op">$</span><span class="va">geoscales</span><span class="op">$</span><span class="va">island</span><span class="op">)</span>, z <span class="op">=</span> <span class="st">"zone"</span>,</span>
+<span>  labels <span class="op">=</span> <span class="cn">TRUE</span>, palette <span class="op">=</span> <span class="cn">NA</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/labs.html" class="external-link">labs</a></span><span class="op">(</span>title <span class="op">=</span> <span class="st">"island"</span>, fill <span class="op">=</span> <span class="cn">NULL</span><span class="op">)</span></span>
+<span></span>
+<span><span class="va">continent</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://optimal2050.github.io/geoscales/r/reference/gg_geoscale.html" class="external-link">gg_geoscale</a></span><span class="op">(</span><span class="va">topia</span><span class="op">$</span><span class="va">geoscales</span><span class="op">$</span><span class="va">continent</span>, type <span class="op">=</span> <span class="st">"map"</span>,</span>
+<span>  data <span class="op">=</span> <span class="fu"><a href="https://optimal2050.github.io/geoscales/r/reference/geoscale_leaftable.html" class="external-link">geoscale_leaftable</a></span><span class="op">(</span><span class="va">topia</span><span class="op">$</span><span class="va">geoscales</span><span class="op">$</span><span class="va">continent</span><span class="op">)</span>, z <span class="op">=</span> <span class="st">"zone"</span>,</span>
+<span>  labels <span class="op">=</span> <span class="cn">TRUE</span>, palette <span class="op">=</span> <span class="cn">NA</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/labs.html" class="external-link">labs</a></span><span class="op">(</span>title <span class="op">=</span> <span class="st">"continent"</span>, fill <span class="op">=</span> <span class="cn">NULL</span><span class="op">)</span></span>
+<span></span>
+<span><span class="op">(</span><span class="va">squares</span> <span class="op">+</span> <span class="va">honeycomb</span><span class="op">)</span> <span class="op">/</span> <span class="op">(</span><span class="va">island</span> <span class="op">+</span> <span class="va">continent</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu"><a href="https://patchwork.data-imaginist.com/reference/plot_layout.html" class="external-link">plot_layout</a></span><span class="op">(</span>guides <span class="op">=</span> <span class="st">"collect"</span><span class="op">)</span> <span class="op">&amp;</span></span>
+<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/scale_brewer.html" class="external-link">scale_fill_brewer</a></span><span class="op">(</span>palette <span class="op">=</span> <span class="st">"Set2"</span><span class="op">)</span> <span class="op">&amp;</span></span>
+<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/ggtheme.html" class="external-link">theme_void</a></span><span class="op">(</span><span class="op">)</span></span></code></pre></div>
 <div class="figure">
 <img src="topia_files/figure-html/four-maps-1.png" class="r-plt" alt="Four maps of the same twelve provinces: squares, honeycomb, island and continent, each coloured by the five zones." width="1200"><p class="caption">
 The four map layouts of TOPIA, coloured by zone.
@@ -202,52 +205,43 @@ Nation, zones and provinces on the island layout.
 <div class="section level2">
 <h2 id="zones-and-provinces">Zones and provinces<a class="anchor" aria-label="anchor" href="#zones-and-provinces"></a>
 </h2>
+<p>The geoscale holds the hierarchy as a table, one row per province,
+and the names of the zones and provinces as labels.</p>
 <div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">gs</span> <span class="op">&lt;-</span> <span class="va">topia</span><span class="op">$</span><span class="va">geoscales</span><span class="op">$</span><span class="va">honeycomb</span></span>
-<span></span>
-<span><span class="va">province_names</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://optimal2050.github.io/geoscales/r/reference/geoscale_labels.html" class="external-link">geoscale_labels</a></span><span class="op">(</span><span class="va">gs</span><span class="op">)</span> <span class="op">|&gt;</span></span>
-<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/filter.html" class="external-link">filter</a></span><span class="op">(</span><span class="va">geoframe</span> <span class="op">==</span> <span class="st">"province"</span><span class="op">)</span> <span class="op">|&gt;</span></span>
-<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/transmute.html" class="external-link">transmute</a></span><span class="op">(</span>province <span class="op">=</span> <span class="va">region</span>, name <span class="op">=</span> <span class="va">label</span><span class="op">)</span></span>
-<span></span>
-<span><span class="va">provinces</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/as.data.frame.html" class="external-link">as.data.frame</a></span><span class="op">(</span><span class="fu"><a href="https://optimal2050.github.io/geoscales/r/reference/geoscale_leaftable.html" class="external-link">geoscale_leaftable</a></span><span class="op">(</span><span class="va">gs</span><span class="op">)</span><span class="op">)</span> <span class="op">|&gt;</span></span>
-<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/select.html" class="external-link">select</a></span><span class="op">(</span><span class="va">zone</span>, <span class="va">province</span><span class="op">)</span> <span class="op">|&gt;</span></span>
-<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/mutate-joins.html" class="external-link">left_join</a></span><span class="op">(</span><span class="va">zone_names</span>, by <span class="op">=</span> <span class="st">"zone"</span><span class="op">)</span> <span class="op">|&gt;</span></span>
-<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/mutate-joins.html" class="external-link">left_join</a></span><span class="op">(</span><span class="va">province_names</span>, by <span class="op">=</span> <span class="st">"province"</span><span class="op">)</span></span>
-<span></span>
-<span><span class="va">provinces</span> <span class="op">|&gt;</span></span>
-<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/group_by.html" class="external-link">group_by</a></span><span class="op">(</span>zone <span class="op">=</span> <span class="va">zone_name</span><span class="op">)</span> <span class="op">|&gt;</span></span>
-<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/summarise.html" class="external-link">summarise</a></span><span class="op">(</span>provinces <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/paste.html" class="external-link">paste</a></span><span class="op">(</span><span class="va">province</span>, <span class="va">name</span>, collapse <span class="op">=</span> <span class="st">", "</span><span class="op">)</span><span class="op">)</span> <span class="op">|&gt;</span></span>
-<span>  <span class="fu">knitr</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/pkg/knitr/man/kable.html" class="external-link">kable</a></span><span class="op">(</span>caption <span class="op">=</span> <span class="st">"Zones and their provinces"</span><span class="op">)</span></span></code></pre></div>
-<table class="table">
-<caption>Zones and their provinces</caption>
-<thead><tr class="header">
-<th align="left">zone</th>
-<th align="left">provinces</th>
-</tr></thead>
-<tbody>
-<tr class="odd">
-<td align="left">Z1 Caldera</td>
-<td align="left">R01 Geysia</td>
-</tr>
-<tr class="even">
-<td align="left">Z2 Capital</td>
-<td align="left">R02 Metropia, R03 Solaria</td>
-</tr>
-<tr class="odd">
-<td align="left">Z3 Highlands</td>
-<td align="left">R04 Nuclia, R05 Alpinia, R06 Coalia</td>
-</tr>
-<tr class="even">
-<td align="left">Z4 Lowlands</td>
-<td align="left">R07 Torrentia, R08 Lignia, R09 Silvania, R10
-Industria</td>
-</tr>
-<tr class="odd">
-<td align="left">Z5 Coastlands</td>
-<td align="left">R11 Windia, R12 Maritia</td>
-</tr>
-</tbody>
-</table>
+<span><span class="fu"><a href="https://optimal2050.github.io/geoscales/r/reference/geoscale_leaftable.html" class="external-link">geoscale_leaftable</a></span><span class="op">(</span><span class="va">gs</span><span class="op">)</span></span>
+<span><span class="co">#&gt;    nation zone province     area</span></span>
+<span><span class="co">#&gt; 1   TOPIA   Z1      R01 5.657862</span></span>
+<span><span class="co">#&gt; 2   TOPIA   Z2      R02 5.657862</span></span>
+<span><span class="co">#&gt; 3   TOPIA   Z2      R03 5.657862</span></span>
+<span><span class="co">#&gt; 4   TOPIA   Z3      R04 5.657862</span></span>
+<span><span class="co">#&gt; 5   TOPIA   Z3      R05 5.657862</span></span>
+<span><span class="co">#&gt; 6   TOPIA   Z3      R06 5.657862</span></span>
+<span><span class="co">#&gt; 7   TOPIA   Z4      R07 5.657862</span></span>
+<span><span class="co">#&gt; 8   TOPIA   Z4      R08 5.657862</span></span>
+<span><span class="co">#&gt; 9   TOPIA   Z4      R09 5.657862</span></span>
+<span><span class="co">#&gt; 10  TOPIA   Z4      R10 5.657862</span></span>
+<span><span class="co">#&gt; 11  TOPIA   Z5      R11 5.657862</span></span>
+<span><span class="co">#&gt; 12  TOPIA   Z5      R12 5.657862</span></span>
+<span><span class="fu"><a href="https://optimal2050.github.io/geoscales/r/reference/geoscale_labels.html" class="external-link">geoscale_labels</a></span><span class="op">(</span><span class="va">gs</span><span class="op">)</span></span>
+<span><span class="co">#&gt;    geoframe region variant      label</span></span>
+<span><span class="co">#&gt; 1  province    R01    name     Geysia</span></span>
+<span><span class="co">#&gt; 2  province    R02    name   Metropia</span></span>
+<span><span class="co">#&gt; 3  province    R03    name    Solaria</span></span>
+<span><span class="co">#&gt; 4  province    R04    name     Nuclia</span></span>
+<span><span class="co">#&gt; 5  province    R05    name    Alpinia</span></span>
+<span><span class="co">#&gt; 6  province    R06    name     Coalia</span></span>
+<span><span class="co">#&gt; 7  province    R07    name  Torrentia</span></span>
+<span><span class="co">#&gt; 8  province    R08    name     Lignia</span></span>
+<span><span class="co">#&gt; 9  province    R09    name   Silvania</span></span>
+<span><span class="co">#&gt; 10 province    R10    name  Industria</span></span>
+<span><span class="co">#&gt; 11 province    R11    name     Windia</span></span>
+<span><span class="co">#&gt; 12 province    R12    name    Maritia</span></span>
+<span><span class="co">#&gt; 13     zone     Z1    name    Caldera</span></span>
+<span><span class="co">#&gt; 14     zone     Z2    name    Capital</span></span>
+<span><span class="co">#&gt; 15     zone     Z3    name  Highlands</span></span>
+<span><span class="co">#&gt; 16     zone     Z4    name   Lowlands</span></span>
+<span><span class="co">#&gt; 17     zone     Z5    name Coastlands</span></span></code></pre></div>
 <table class="table">
 <colgroup>
 <col width="50%">
@@ -314,244 +308,59 @@ The fourteen electricity corridors.
 <p>What a province holds is stated in three places: the resource grades
 in <code>topia$grades</code>, the base-year fleet in the technologies of
 the model, and the annual demand in <code>DEM_ELC</code>.</p>
+<p>Demand is the plainest difference between the provinces.
+<code>R11</code> Windia carries the largest load and <code>R01</code>
+Geysia the smallest.</p>
 <div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">best_cf</span> <span class="op">&lt;-</span> <span class="va">topia</span><span class="op">$</span><span class="va">grades</span> <span class="op">|&gt;</span></span>
-<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/group_by.html" class="external-link">group_by</a></span><span class="op">(</span>province <span class="op">=</span> <span class="va">region</span>, <span class="va">resource</span><span class="op">)</span> <span class="op">|&gt;</span></span>
-<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/summarise.html" class="external-link">summarise</a></span><span class="op">(</span>cf <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/Extremes.html" class="external-link">max</a></span><span class="op">(</span><span class="va">ann_cf</span><span class="op">)</span>, .groups <span class="op">=</span> <span class="st">"drop"</span><span class="op">)</span> <span class="op">|&gt;</span></span>
-<span>  <span class="fu">tidyr</span><span class="fu">::</span><span class="fu"><a href="https://tidyr.tidyverse.org/reference/pivot_wider.html" class="external-link">pivot_wider</a></span><span class="op">(</span>names_from <span class="op">=</span> <span class="va">resource</span>, values_from <span class="op">=</span> <span class="va">cf</span><span class="op">)</span> <span class="op">|&gt;</span></span>
-<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/rename.html" class="external-link">rename</a></span><span class="op">(</span>solar_cf <span class="op">=</span> <span class="va">WSOL</span>, wind_cf <span class="op">=</span> <span class="va">WWIN</span><span class="op">)</span></span>
-<span></span>
-<span><span class="va">fleet_2025</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">tech</span><span class="op">)</span> <span class="op">{</span></span>
-<span>  <span class="fu"><a href="../reference/getObject.html">getObject</a></span><span class="op">(</span><span class="va">repo</span>, name <span class="op">=</span> <span class="va">tech</span>, drop <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span><span class="op">@</span><span class="va">capacity</span> <span class="op">|&gt;</span></span>
-<span>    <span class="fu"><a href="https://dplyr.tidyverse.org/reference/filter.html" class="external-link">filter</a></span><span class="op">(</span><span class="va">year</span> <span class="op">==</span> <span class="fl">2025</span>, <span class="op">!</span><span class="fu"><a href="https://rdrr.io/r/base/NA.html" class="external-link">is.na</a></span><span class="op">(</span><span class="va">stock</span><span class="op">)</span><span class="op">)</span> <span class="op">|&gt;</span></span>
-<span>    <span class="fu"><a href="https://dplyr.tidyverse.org/reference/group_by.html" class="external-link">group_by</a></span><span class="op">(</span>province <span class="op">=</span> <span class="va">region</span><span class="op">)</span> <span class="op">|&gt;</span></span>
-<span>    <span class="fu"><a href="https://dplyr.tidyverse.org/reference/summarise.html" class="external-link">summarise</a></span><span class="op">(</span>gw <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/sum.html" class="external-link">sum</a></span><span class="op">(</span><span class="va">stock</span><span class="op">)</span>, .groups <span class="op">=</span> <span class="st">"drop"</span><span class="op">)</span> <span class="op">|&gt;</span></span>
-<span>    <span class="fu"><a href="https://dplyr.tidyverse.org/reference/mutate.html" class="external-link">mutate</a></span><span class="op">(</span>tech <span class="op">=</span> <span class="va">tech</span><span class="op">)</span></span>
-<span><span class="op">}</span></span>
-<span><span class="va">fleet</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/lapply.html" class="external-link">lapply</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"ECOA"</span>, <span class="st">"EGAS"</span>, <span class="st">"ENUC"</span>, <span class="st">"EHYD"</span>, <span class="st">"EWIN"</span>, <span class="st">"ESOL"</span><span class="op">)</span>, <span class="va">fleet_2025</span><span class="op">)</span> <span class="op">|&gt;</span></span>
-<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/bind_rows.html" class="external-link">bind_rows</a></span><span class="op">(</span><span class="op">)</span> <span class="op">|&gt;</span></span>
-<span>  <span class="fu">tidyr</span><span class="fu">::</span><span class="fu"><a href="https://tidyr.tidyverse.org/reference/pivot_wider.html" class="external-link">pivot_wider</a></span><span class="op">(</span>names_from <span class="op">=</span> <span class="va">tech</span>, values_from <span class="op">=</span> <span class="va">gw</span>, values_fill <span class="op">=</span> <span class="fl">0</span><span class="op">)</span></span>
-<span></span>
-<span><span class="va">demand</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/getObject.html">getObject</a></span><span class="op">(</span><span class="va">repo</span>, name <span class="op">=</span> <span class="st">"DEM_ELC"</span>, drop <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span><span class="op">@</span><span class="va">demand</span> <span class="op">|&gt;</span></span>
-<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/filter.html" class="external-link">filter</a></span><span class="op">(</span><span class="va">year</span> <span class="op">==</span> <span class="fl">2025</span><span class="op">)</span> <span class="op">|&gt;</span></span>
-<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/group_by.html" class="external-link">group_by</a></span><span class="op">(</span>province <span class="op">=</span> <span class="va">region</span><span class="op">)</span> <span class="op">|&gt;</span></span>
-<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/summarise.html" class="external-link">summarise</a></span><span class="op">(</span>demand_twh <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/sum.html" class="external-link">sum</a></span><span class="op">(</span><span class="va">demand</span><span class="op">)</span> <span class="op">/</span> <span class="fl">1000</span>, .groups <span class="op">=</span> <span class="st">"drop"</span><span class="op">)</span></span>
-<span></span>
-<span><span class="va">endowment</span> <span class="op">&lt;-</span> <span class="va">provinces</span> <span class="op">|&gt;</span></span>
-<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/select.html" class="external-link">select</a></span><span class="op">(</span><span class="va">province</span>, <span class="va">name</span><span class="op">)</span> <span class="op">|&gt;</span></span>
-<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/mutate-joins.html" class="external-link">left_join</a></span><span class="op">(</span><span class="va">demand</span>, by <span class="op">=</span> <span class="st">"province"</span><span class="op">)</span> <span class="op">|&gt;</span></span>
-<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/mutate-joins.html" class="external-link">left_join</a></span><span class="op">(</span><span class="va">best_cf</span>, by <span class="op">=</span> <span class="st">"province"</span><span class="op">)</span> <span class="op">|&gt;</span></span>
-<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/mutate-joins.html" class="external-link">left_join</a></span><span class="op">(</span><span class="va">fleet</span>, by <span class="op">=</span> <span class="st">"province"</span><span class="op">)</span></span>
-<span></span>
-<span><span class="fu">knitr</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/pkg/knitr/man/kable.html" class="external-link">kable</a></span><span class="op">(</span><span class="va">endowment</span>, digits <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0</span>, <span class="fl">0</span>, <span class="fl">0</span>, <span class="fl">2</span>, <span class="fl">2</span>, <span class="fl">1</span>, <span class="fl">1</span>, <span class="fl">1</span>, <span class="fl">1</span>, <span class="fl">1</span>, <span class="fl">1</span><span class="op">)</span>,</span>
-<span>  caption <span class="op">=</span> <span class="st">"Demand in 2025 (TWh), the best capacity factor on offer, and the base-year fleet (GW)"</span><span class="op">)</span></span></code></pre></div>
-<table class="table">
-<caption>Demand in 2025 (TWh), the best capacity factor on offer, and
-the base-year fleet (GW)</caption>
-<colgroup>
-<col width="11%">
-<col width="12%">
-<col width="14%">
-<col width="11%">
-<col width="10%">
-<col width="6%">
-<col width="6%">
-<col width="6%">
-<col width="6%">
-<col width="6%">
-<col width="6%">
-</colgroup>
-<thead><tr class="header">
-<th align="left">province</th>
-<th align="left">name</th>
-<th align="right">demand_twh</th>
-<th align="right">solar_cf</th>
-<th align="right">wind_cf</th>
-<th align="right">ECOA</th>
-<th align="right">EGAS</th>
-<th align="right">ENUC</th>
-<th align="right">EHYD</th>
-<th align="right">EWIN</th>
-<th align="right">ESOL</th>
-</tr></thead>
-<tbody>
-<tr class="odd">
-<td align="left">R01</td>
-<td align="left">Geysia</td>
-<td align="right">10</td>
-<td align="right">0.10</td>
-<td align="right">0.60</td>
-<td align="right">1</td>
-<td align="right">4.0</td>
-<td align="right">0</td>
-<td align="right">0</td>
-<td align="right">0.6</td>
-<td align="right">1</td>
-</tr>
-<tr class="even">
-<td align="left">R02</td>
-<td align="left">Metropia</td>
-<td align="right">18</td>
-<td align="right">0.18</td>
-<td align="right">0.36</td>
-<td align="right">1</td>
-<td align="right">2.0</td>
-<td align="right">0</td>
-<td align="right">0</td>
-<td align="right">0.5</td>
-<td align="right">1</td>
-</tr>
-<tr class="odd">
-<td align="left">R03</td>
-<td align="left">Solaria</td>
-<td align="right">20</td>
-<td align="right">0.19</td>
-<td align="right">0.21</td>
-<td align="right">1</td>
-<td align="right">6.0</td>
-<td align="right">0</td>
-<td align="right">0</td>
-<td align="right">0.8</td>
-<td align="right">1</td>
-</tr>
-<tr class="even">
-<td align="left">R04</td>
-<td align="left">Nuclia</td>
-<td align="right">32</td>
-<td align="right">0.14</td>
-<td align="right">0.21</td>
-<td align="right">1</td>
-<td align="right">1.0</td>
-<td align="right">4</td>
-<td align="right">0</td>
-<td align="right">0.8</td>
-<td align="right">1</td>
-</tr>
-<tr class="odd">
-<td align="left">R05</td>
-<td align="left">Alpinia</td>
-<td align="right">28</td>
-<td align="right">0.17</td>
-<td align="right">0.09</td>
-<td align="right">1</td>
-<td align="right">1.0</td>
-<td align="right">0</td>
-<td align="right">12</td>
-<td align="right">0.2</td>
-<td align="right">1</td>
-</tr>
-<tr class="even">
-<td align="left">R06</td>
-<td align="left">Coalia</td>
-<td align="right">46</td>
-<td align="right">0.16</td>
-<td align="right">0.21</td>
-<td align="right">3</td>
-<td align="right">2.0</td>
-<td align="right">0</td>
-<td align="right">0</td>
-<td align="right">0.6</td>
-<td align="right">1</td>
-</tr>
-<tr class="odd">
-<td align="left">R07</td>
-<td align="left">Torrentia</td>
-<td align="right">26</td>
-<td align="right">0.17</td>
-<td align="right">0.12</td>
-<td align="right">1</td>
-<td align="right">0.0</td>
-<td align="right">0</td>
-<td align="right">6</td>
-<td align="right">0.4</td>
-<td align="right">1</td>
-</tr>
-<tr class="even">
-<td align="left">R08</td>
-<td align="left">Lignia</td>
-<td align="right">32</td>
-<td align="right">0.17</td>
-<td align="right">0.17</td>
-<td align="right">8</td>
-<td align="right">0.0</td>
-<td align="right">0</td>
-<td align="right">0</td>
-<td align="right">0.6</td>
-<td align="right">1</td>
-</tr>
-<tr class="odd">
-<td align="left">R09</td>
-<td align="left">Silvania</td>
-<td align="right">24</td>
-<td align="right">0.12</td>
-<td align="right">0.53</td>
-<td align="right">4</td>
-<td align="right">0.0</td>
-<td align="right">0</td>
-<td align="right">0</td>
-<td align="right">1.4</td>
-<td align="right">1</td>
-</tr>
-<tr class="even">
-<td align="left">R10</td>
-<td align="left">Industria</td>
-<td align="right">16</td>
-<td align="right">0.12</td>
-<td align="right">0.54</td>
-<td align="right">1</td>
-<td align="right">0.0</td>
-<td align="right">0</td>
-<td align="right">0</td>
-<td align="right">2.5</td>
-<td align="right">1</td>
-</tr>
-<tr class="odd">
-<td align="left">R11</td>
-<td align="left">Windia</td>
-<td align="right">48</td>
-<td align="right">0.12</td>
-<td align="right">0.59</td>
-<td align="right">1</td>
-<td align="right">1.5</td>
-<td align="right">0</td>
-<td align="right">0</td>
-<td align="right">2.5</td>
-<td align="right">1</td>
-</tr>
-<tr class="even">
-<td align="left">R12</td>
-<td align="left">Maritia</td>
-<td align="right">22</td>
-<td align="right">0.12</td>
-<td align="right">0.56</td>
-<td align="right">1</td>
-<td align="right">1.0</td>
-<td align="right">0</td>
-<td align="right">0</td>
-<td align="right">1.9</td>
-<td align="right">1</td>
-</tr>
-</tbody>
-</table>
-<div class="sourceCode" id="cb9"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">shade</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">z</span>, <span class="va">title</span>, <span class="va">colour</span><span class="op">)</span> <span class="op">{</span></span>
-<span>  <span class="fu"><a href="https://optimal2050.github.io/geoscales/r/reference/gg_geoscale.html" class="external-link">gg_geoscale</a></span><span class="op">(</span><span class="va">gs</span>, type <span class="op">=</span> <span class="st">"map"</span>, data <span class="op">=</span> <span class="va">endowment</span>, z <span class="op">=</span> <span class="va">z</span>,</span>
-<span>              labels <span class="op">=</span> <span class="cn">TRUE</span>, palette <span class="op">=</span> <span class="cn">NA</span><span class="op">)</span> <span class="op">+</span></span>
-<span>    <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/scale_gradient.html" class="external-link">scale_fill_gradient</a></span><span class="op">(</span>low <span class="op">=</span> <span class="st">"grey96"</span>, high <span class="op">=</span> <span class="va">colour</span><span class="op">)</span> <span class="op">+</span></span>
-<span>    <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/labs.html" class="external-link">labs</a></span><span class="op">(</span>title <span class="op">=</span> <span class="va">title</span>, fill <span class="op">=</span> <span class="cn">NULL</span><span class="op">)</span> <span class="op">+</span></span>
-<span>    <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/ggtheme.html" class="external-link">theme_void</a></span><span class="op">(</span><span class="op">)</span> <span class="op">+</span></span>
-<span>    <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/theme.html" class="external-link">theme</a></span><span class="op">(</span>plot.title <span class="op">=</span> <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/element.html" class="external-link">element_text</a></span><span class="op">(</span>hjust <span class="op">=</span> <span class="fl">0.5</span><span class="op">)</span><span class="op">)</span></span>
-<span><span class="op">}</span></span>
-<span><span class="fu">patchwork</span><span class="fu">::</span><span class="fu"><a href="https://patchwork.data-imaginist.com/reference/wrap_plots.html" class="external-link">wrap_plots</a></span><span class="op">(</span></span>
-<span>  <span class="fu">shade</span><span class="op">(</span><span class="st">"wind_cf"</span>, <span class="st">"Wind: best capacity factor"</span>, <span class="st">"steelblue"</span><span class="op">)</span>,</span>
-<span>  <span class="fu">shade</span><span class="op">(</span><span class="st">"solar_cf"</span>, <span class="st">"Solar: capacity factor, fixed tilt"</span>, <span class="st">"orange"</span><span class="op">)</span>,</span>
-<span>  <span class="fu">shade</span><span class="op">(</span><span class="st">"EHYD"</span>, <span class="st">"Hydro fleet, GW"</span>, <span class="st">"turquoise4"</span><span class="op">)</span>,</span>
-<span>  <span class="fu">shade</span><span class="op">(</span><span class="st">"demand_twh"</span>, <span class="st">"Demand in 2025, TWh"</span>, <span class="st">"firebrick"</span><span class="op">)</span>,</span>
-<span>  ncol <span class="op">=</span> <span class="fl">2</span></span>
-<span><span class="op">)</span></span></code></pre></div>
+<code class="sourceCode R"><span><span class="va">DEM_ELC</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/getObject.html">getObject</a></span><span class="op">(</span><span class="va">repo</span>, name <span class="op">=</span> <span class="st">"DEM_ELC"</span>, drop <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="va">DEM_ELC</span>, style <span class="op">=</span> <span class="st">"map"</span>, map <span class="op">=</span> <span class="va">gs</span>, year <span class="op">=</span> <span class="fl">2025</span><span class="op">)</span></span></code></pre></div>
 <div class="figure">
-<img src="topia_files/figure-html/endowment-maps-1.png" class="r-plt" alt="Four honeycomb maps shaded by the best wind capacity factor, the solar capacity factor, hydro capacity and annual demand." width="1200"><p class="caption">
-Wind, sun, hydro and demand by province.
+<img src="topia_files/figure-html/demand-map-1.png" class="r-plt" alt="The honeycomb map shaded by annual electricity demand in 2025." width="1050"><p class="caption">
+Electricity demand in 2025 by province.
+</p>
+</div>
+<p>The base-year fleet is listed by technology in
+<code>topia$stock</code>, and each technology holds its own fleet by
+province. Coal sits in the lignite basin and at the load centres.</p>
+<div class="sourceCode" id="cb9"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">topia</span><span class="op">$</span><span class="va">stock</span></span>
+<span><span class="co">#&gt;   tech gw</span></span>
+<span><span class="co">#&gt; 1 ECOA  6</span></span>
+<span><span class="co">#&gt; 2 EGAS  3</span></span>
+<span><span class="co">#&gt; 3 ENUC  2</span></span>
+<span><span class="co">#&gt; 4 EHYD  5</span></span>
+<span><span class="co">#&gt; 5 ESOL  1</span></span>
+<span><span class="co">#&gt; 6 EWIN  1</span></span>
+<span></span>
+<span><span class="va">ECOA</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/getObject.html">getObject</a></span><span class="op">(</span><span class="va">repo</span>, name <span class="op">=</span> <span class="st">"ECOA"</span>, drop <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/subset.html" class="external-link">subset</a></span><span class="op">(</span><span class="va">ECOA</span><span class="op">@</span><span class="va">capacity</span>, <span class="va">year</span> <span class="op">==</span> <span class="fl">2025</span>, select <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="va">region</span>, <span class="va">year</span>, <span class="va">stock</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="co">#&gt;    region year stock</span></span>
+<span><span class="co">#&gt; 1     R01 2025     1</span></span>
+<span><span class="co">#&gt; 2     R02 2025     1</span></span>
+<span><span class="co">#&gt; 3     R03 2025     1</span></span>
+<span><span class="co">#&gt; 4     R04 2025     1</span></span>
+<span><span class="co">#&gt; 5     R05 2025     1</span></span>
+<span><span class="co">#&gt; 6     R06 2025     3</span></span>
+<span><span class="co">#&gt; 7     R07 2025     1</span></span>
+<span><span class="co">#&gt; 8     R08 2025     8</span></span>
+<span><span class="co">#&gt; 9     R09 2025     4</span></span>
+<span><span class="co">#&gt; 10    R10 2025     1</span></span>
+<span><span class="co">#&gt; 11    R11 2025     1</span></span>
+<span><span class="co">#&gt; 12    R12 2025     1</span></span></code></pre></div>
+<p>A model shows when each process exists and when it can be built. Grey
+is the stock the model starts with, solid blue the years in which new
+capacity can be built, and the pale band the years its last vintage
+still operates.</p>
+<div class="sourceCode" id="cb10"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">TOPIA</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/build_topia.html">build_topia</a></span><span class="op">(</span>calendar <span class="op">=</span> <span class="st">"d365_h24_1dps"</span>, as <span class="op">=</span> <span class="st">"model"</span><span class="op">)</span></span>
+<span><span class="co">#&gt; build_topia: selection</span></span>
+<span><span class="co">#&gt;   regions    12 of 12</span></span>
+<span><span class="co">#&gt;   calendar   d365_h24_1dps, 96 of 8760 timeslices, annual energy held fixed</span></span>
+<span><span class="co">#&gt;   objects    55: trade 17, commodity 11, technology 9, supply 8, import 3, weather 3, storage 2, demand 1, export 1</span></span>
+<span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="va">TOPIA</span><span class="op">)</span></span></code></pre></div>
+<div class="figure">
+<img src="topia_files/figure-html/windows-1.png" class="r-plt" alt="A horizontal bar per process over the years 2010 to 2100, showing existing stock, the investment window and the operating life." width="1050"><p class="caption">
+Stock, investment windows and operating life of every process.
 </p>
 </div>
 <p>Wind and solar sites come in grades. A province offers wind in up to
@@ -560,19 +369,17 @@ solar in two mountings (<code>FL</code> fixed, <code>TH</code>
 tracking), each with its own hourly series and its own land. Land, and
 not a capacity bound, is what limits how much can be built on a
 grade.</p>
-<div class="sourceCode" id="cb10"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">topia</span><span class="op">$</span><span class="va">grades</span> <span class="op">|&gt;</span></span>
-<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/filter.html" class="external-link">filter</a></span><span class="op">(</span><span class="va">region</span> <span class="op"><a href="https://rdrr.io/r/base/match.html" class="external-link">%in%</a></span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"R01"</span>, <span class="st">"R10"</span>, <span class="st">"R11"</span><span class="op">)</span><span class="op">)</span> <span class="op">|&gt;</span></span>
-<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/select.html" class="external-link">select</a></span><span class="op">(</span><span class="va">region</span>, <span class="va">resource</span>, <span class="va">cluster</span>, <span class="va">ann_cf</span>, <span class="va">avail</span><span class="op">)</span></span>
-<span><span class="co">#&gt;   region resource cluster    ann_cf avail</span></span>
-<span><span class="co">#&gt; 1    R01     WSOL      FL 0.1047453    36</span></span>
-<span><span class="co">#&gt; 2    R01     WWIN      HI 0.6041933    20</span></span>
-<span><span class="co">#&gt; 3    R01     WWIN      MD 0.3714845    13</span></span>
-<span><span class="co">#&gt; 4    R10     WSOL      FL 0.1232228   151</span></span>
-<span><span class="co">#&gt; 5    R10     WWIN      HI 0.5436481    48</span></span>
-<span><span class="co">#&gt; 6    R11     WSOL      FL 0.1161487   191</span></span>
-<span><span class="co">#&gt; 7    R11     WWIN      HI 0.5858087    40</span></span>
-<span><span class="co">#&gt; 8    R11     WWIN      MD 0.4376893    88</span></span></code></pre></div>
+<div class="sourceCode" id="cb11"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/subset.html" class="external-link">subset</a></span><span class="op">(</span><span class="va">topia</span><span class="op">$</span><span class="va">grades</span>, <span class="va">region</span> <span class="op"><a href="https://rdrr.io/r/base/match.html" class="external-link">%in%</a></span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"R01"</span>, <span class="st">"R10"</span>, <span class="st">"R11"</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="co">#&gt;    resource region cluster    ann_cf avail cells</span></span>
+<span><span class="co">#&gt; 18     WSOL    R01      FL 0.1047453    36    12</span></span>
+<span><span class="co">#&gt; 1      WWIN    R01      HI 0.6041933    20    12</span></span>
+<span><span class="co">#&gt; 14     WWIN    R01      MD 0.3714845    13    12</span></span>
+<span><span class="co">#&gt; 27     WSOL    R10      FL 0.1232228   151    12</span></span>
+<span><span class="co">#&gt; 3      WWIN    R10      HI 0.5436481    48    12</span></span>
+<span><span class="co">#&gt; 28     WSOL    R11      FL 0.1161487   191    12</span></span>
+<span><span class="co">#&gt; 4      WWIN    R11      HI 0.5858087    40    12</span></span>
+<span><span class="co">#&gt; 16     WWIN    R11      MD 0.4376893    88    12</span></span></code></pre></div>
 <p><code>ann_cf</code> is the capacity factor of the grade’s series over
 the year, and <code>avail</code> counts the weather cells behind it,
 from which the model derives the land in square kilometres.</p>
@@ -599,52 +406,28 @@ year.</p>
 annual demand levels, the fuel curves and all costs are set by hand to
 make the provinces differ in instructive ways. Demand keeps its measured
 hourly shape and takes its annual level from the design.</p>
-<div class="sourceCode" id="cb11"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">hourly</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">x</span>, <span class="va">value</span><span class="op">)</span> <span class="op">{</span></span>
-<span>  <span class="va">x</span> <span class="op">|&gt;</span></span>
-<span>    <span class="fu"><a href="https://dplyr.tidyverse.org/reference/mutate.html" class="external-link">mutate</a></span><span class="op">(</span>day <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/integer.html" class="external-link">as.integer</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/substr.html" class="external-link">substr</a></span><span class="op">(</span><span class="va">timeslice</span>, <span class="fl">2</span>, <span class="fl">4</span><span class="op">)</span><span class="op">)</span>,</span>
-<span>           hour <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/integer.html" class="external-link">as.integer</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/substr.html" class="external-link">substr</a></span><span class="op">(</span><span class="va">timeslice</span>, <span class="fl">7</span>, <span class="fl">8</span><span class="op">)</span><span class="op">)</span>,</span>
-<span>           value <span class="op">=</span> <span class="va">.data</span><span class="op">[[</span><span class="va">value</span><span class="op">]</span><span class="op">]</span><span class="op">)</span></span>
-<span><span class="op">}</span></span>
-<span></span>
-<span><span class="va">week</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://dplyr.tidyverse.org/reference/bind_rows.html" class="external-link">bind_rows</a></span><span class="op">(</span></span>
-<span>  <span class="va">topia</span><span class="op">$</span><span class="va">weather</span><span class="op">$</span><span class="va">d365_h24</span> <span class="op">|&gt;</span></span>
-<span>    <span class="fu"><a href="https://dplyr.tidyverse.org/reference/filter.html" class="external-link">filter</a></span><span class="op">(</span><span class="va">resource</span> <span class="op">==</span> <span class="st">"WWIN"</span> <span class="op">|</span> <span class="op">(</span><span class="va">resource</span> <span class="op">==</span> <span class="st">"WSOL"</span> <span class="op">&amp;</span> <span class="va">cluster</span> <span class="op">==</span> <span class="st">"FL"</span><span class="op">)</span><span class="op">)</span> <span class="op">|&gt;</span></span>
-<span>    <span class="fu"><a href="https://dplyr.tidyverse.org/reference/group_by.html" class="external-link">group_by</a></span><span class="op">(</span><span class="va">region</span>, <span class="va">resource</span><span class="op">)</span> <span class="op">|&gt;</span></span>
-<span>    <span class="fu"><a href="https://dplyr.tidyverse.org/reference/filter.html" class="external-link">filter</a></span><span class="op">(</span><span class="va">cluster</span> <span class="op">==</span> <span class="fu"><a href="https://dplyr.tidyverse.org/reference/nth.html" class="external-link">first</a></span><span class="op">(</span><span class="va">cluster</span><span class="op">)</span><span class="op">)</span> <span class="op">|&gt;</span></span>
-<span>    <span class="fu"><a href="https://dplyr.tidyverse.org/reference/group_by.html" class="external-link">ungroup</a></span><span class="op">(</span><span class="op">)</span> <span class="op">|&gt;</span></span>
-<span>    <span class="fu">hourly</span><span class="op">(</span><span class="st">"wval"</span><span class="op">)</span> <span class="op">|&gt;</span></span>
-<span>    <span class="fu"><a href="https://dplyr.tidyverse.org/reference/transmute.html" class="external-link">transmute</a></span><span class="op">(</span><span class="va">region</span>, series <span class="op">=</span> <span class="fu"><a href="https://dplyr.tidyverse.org/reference/recode.html" class="external-link">recode</a></span><span class="op">(</span><span class="va">resource</span>, WWIN <span class="op">=</span> <span class="st">"wind"</span>, WSOL <span class="op">=</span> <span class="st">"solar"</span><span class="op">)</span>,</span>
-<span>              <span class="va">day</span>, <span class="va">hour</span>, <span class="va">value</span><span class="op">)</span>,</span>
-<span>  <span class="va">topia</span><span class="op">$</span><span class="va">demand</span><span class="op">$</span><span class="va">d365_h24</span> <span class="op">|&gt;</span></span>
-<span>    <span class="fu">hourly</span><span class="op">(</span><span class="st">"load"</span><span class="op">)</span> <span class="op">|&gt;</span></span>
-<span>    <span class="fu"><a href="https://dplyr.tidyverse.org/reference/transmute.html" class="external-link">transmute</a></span><span class="op">(</span><span class="va">region</span>, series <span class="op">=</span> <span class="st">"load (mean = 1)"</span>, <span class="va">day</span>, <span class="va">hour</span>, <span class="va">value</span><span class="op">)</span></span>
-<span><span class="op">)</span> <span class="op">|&gt;</span></span>
-<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/filter.html" class="external-link">filter</a></span><span class="op">(</span><span class="va">region</span> <span class="op"><a href="https://rdrr.io/r/base/match.html" class="external-link">%in%</a></span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"R03"</span>, <span class="st">"R11"</span><span class="op">)</span>, <span class="va">day</span> <span class="op"><a href="https://rdrr.io/r/base/match.html" class="external-link">%in%</a></span> <span class="fl">190</span><span class="op">:</span><span class="fl">196</span><span class="op">)</span></span>
-<span></span>
-<span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/ggplot.html" class="external-link">ggplot</a></span><span class="op">(</span><span class="va">week</span>, <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/aes.html" class="external-link">aes</a></span><span class="op">(</span>x <span class="op">=</span> <span class="va">day</span> <span class="op">+</span> <span class="va">hour</span> <span class="op">/</span> <span class="fl">24</span>, y <span class="op">=</span> <span class="va">value</span>, colour <span class="op">=</span> <span class="va">series</span><span class="op">)</span><span class="op">)</span> <span class="op">+</span></span>
-<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/geom_path.html" class="external-link">geom_line</a></span><span class="op">(</span><span class="op">)</span> <span class="op">+</span></span>
-<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/facet_grid.html" class="external-link">facet_grid</a></span><span class="op">(</span><span class="va">series</span> <span class="op">~</span> <span class="va">region</span>, scales <span class="op">=</span> <span class="st">"free_y"</span><span class="op">)</span> <span class="op">+</span></span>
-<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/labs.html" class="external-link">labs</a></span><span class="op">(</span>x <span class="op">=</span> <span class="st">"day of the year"</span>, y <span class="op">=</span> <span class="cn">NULL</span><span class="op">)</span> <span class="op">+</span></span>
-<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/ggtheme.html" class="external-link">theme_minimal</a></span><span class="op">(</span><span class="op">)</span> <span class="op">+</span></span>
-<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/theme.html" class="external-link">theme</a></span><span class="op">(</span>legend.position <span class="op">=</span> <span class="st">"none"</span><span class="op">)</span></span></code></pre></div>
+<p>The weather objects of the model carry those series. On the sampled
+calendar a solar profile is four days, one per season, for each
+mounting.</p>
+<div class="sourceCode" id="cb12"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">WSOL</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/getObject.html">getObject</a></span><span class="op">(</span><span class="va">repo</span>, name <span class="op">=</span> <span class="st">"WSOL"</span>, drop <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="va">WSOL</span>, style <span class="op">=</span> <span class="st">"line"</span>, region <span class="op">=</span> <span class="st">"R03"</span>,</span>
+<span>         calendar <span class="op">=</span> <span class="va">topia</span><span class="op">$</span><span class="va">modules</span><span class="op">$</span><span class="va">calendars</span><span class="op">$</span><span class="va">d365_h24_1dps</span><span class="op">)</span></span></code></pre></div>
 <div class="figure">
-<img src="topia_files/figure-html/week-1.png" class="r-plt" alt="Hourly lines of wind, solar and load over seven days for R03 and R11." width="1050"><p class="caption">
-One summer week of the measured series in two provinces.
+<img src="topia_files/figure-html/solar-1.png" class="r-plt" alt="Hourly solar capacity factor curves over the day for four sampled days and two mountings." width="1050"><p class="caption">
+Solar capacity factor at R03 on the four sampled days.
 </p>
 </div>
-<div class="sourceCode" id="cb12"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">topia</span><span class="op">$</span><span class="va">weather</span><span class="op">$</span><span class="va">d365_h24</span> <span class="op">|&gt;</span></span>
-<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/filter.html" class="external-link">filter</a></span><span class="op">(</span><span class="va">resource</span> <span class="op">==</span> <span class="st">"WWIN"</span>, <span class="va">region</span> <span class="op">==</span> <span class="st">"R11"</span>, <span class="va">cluster</span> <span class="op">==</span> <span class="st">"HI"</span><span class="op">)</span> <span class="op">|&gt;</span></span>
-<span>  <span class="fu">hourly</span><span class="op">(</span><span class="st">"wval"</span><span class="op">)</span> <span class="op">|&gt;</span></span>
-<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/ggplot.html" class="external-link">ggplot</a></span><span class="op">(</span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/aes.html" class="external-link">aes</a></span><span class="op">(</span>x <span class="op">=</span> <span class="va">day</span>, y <span class="op">=</span> <span class="va">hour</span>, fill <span class="op">=</span> <span class="va">value</span><span class="op">)</span><span class="op">)</span> <span class="op">+</span></span>
-<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/geom_tile.html" class="external-link">geom_raster</a></span><span class="op">(</span><span class="op">)</span> <span class="op">+</span></span>
-<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/scale_viridis.html" class="external-link">scale_fill_viridis_c</a></span><span class="op">(</span>option <span class="op">=</span> <span class="st">"D"</span><span class="op">)</span> <span class="op">+</span></span>
-<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/labs.html" class="external-link">labs</a></span><span class="op">(</span>x <span class="op">=</span> <span class="st">"day of the year"</span>, y <span class="op">=</span> <span class="st">"hour"</span>, fill <span class="op">=</span> <span class="st">"CF"</span><span class="op">)</span> <span class="op">+</span></span>
-<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/ggtheme.html" class="external-link">theme_minimal</a></span><span class="op">(</span><span class="op">)</span></span></code></pre></div>
+<p>On the hourly calendar the same call shows the whole year. Wind at
+<code>R11</code> has no daily shape to speak of and long calm and windy
+spells.</p>
+<div class="sourceCode" id="cb13"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">WWIN</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/getObject.html">getObject</a></span><span class="op">(</span><span class="va">repo</span>, name <span class="op">=</span> <span class="st">"WWIN"</span>, drop <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="va">WWIN</span>, style <span class="op">=</span> <span class="st">"heatmap"</span>, region <span class="op">=</span> <span class="st">"R11"</span>,</span>
+<span>         calendar <span class="op">=</span> <span class="va">topia</span><span class="op">$</span><span class="va">modules</span><span class="op">$</span><span class="va">calendars</span><span class="op">$</span><span class="va">d365_h24</span><span class="op">)</span></span></code></pre></div>
 <div class="figure">
-<img src="topia_files/figure-html/heatmap-1.png" class="r-plt" alt="A heatmap of hourly wind capacity factor, day of the year against hour of the day." width="1050"><p class="caption">
-The best wind grade at R11 over the year.
+<img src="topia_files/figure-html/wind-1.png" class="r-plt" alt="A heatmap of hourly wind capacity factor, day of the year against hour of the day." width="1050"><p class="caption">
+Wind capacity factor at R11 over the year.
 </p>
 </div>
 <p><strong>Generated.</strong> Two functions produce synthetic profiles
@@ -652,26 +435,17 @@ when the measured ones are not wanted. <code><a href="../reference/topia_simulat
 writes closed-form weather and demand calibrated to the measured levels,
 for any set of regions; <code><a href="../reference/topia_profile.html">topia_profile()</a></code> draws one geometric
 shape on any calendar.</p>
-<div class="sourceCode" id="cb13"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb14"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">shape</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/topia_profile.html">topia_profile</a></span><span class="op">(</span>shape <span class="op">=</span> <span class="st">"sine"</span>, calendar <span class="op">=</span> <span class="st">"s4_h24"</span>,</span>
 <span>                       regions <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"R01"</span>, <span class="st">"R02"</span>, <span class="st">"R03"</span><span class="op">)</span>, vary <span class="op">=</span> <span class="st">"phase"</span><span class="op">)</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="va">shape</span>, <span class="fl">3</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="va">shape</span><span class="op">)</span></span>
 <span><span class="co">#&gt;   region timeslice step     value</span></span>
 <span><span class="co">#&gt; 1    R01   FAL_h00   NA 0.5163595</span></span>
 <span><span class="co">#&gt; 2    R01   FAL_h01   NA 0.5490086</span></span>
 <span><span class="co">#&gt; 3    R01   FAL_h02   NA 0.5814477</span></span>
-<span></span>
-<span><span class="va">shape</span> <span class="op">|&gt;</span></span>
-<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/mutate.html" class="external-link">mutate</a></span><span class="op">(</span>slice <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/match.html" class="external-link">match</a></span><span class="op">(</span><span class="va">timeslice</span>, <span class="fu"><a href="https://rdrr.io/r/base/unique.html" class="external-link">unique</a></span><span class="op">(</span><span class="va">timeslice</span><span class="op">)</span><span class="op">)</span><span class="op">)</span> <span class="op">|&gt;</span></span>
-<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/ggplot.html" class="external-link">ggplot</a></span><span class="op">(</span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/aes.html" class="external-link">aes</a></span><span class="op">(</span>x <span class="op">=</span> <span class="va">slice</span>, y <span class="op">=</span> <span class="va">value</span>, colour <span class="op">=</span> <span class="va">region</span><span class="op">)</span><span class="op">)</span> <span class="op">+</span></span>
-<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/geom_path.html" class="external-link">geom_line</a></span><span class="op">(</span><span class="op">)</span> <span class="op">+</span></span>
-<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/labs.html" class="external-link">labs</a></span><span class="op">(</span>x <span class="op">=</span> <span class="st">"timeslice of s4_h24"</span>, y <span class="op">=</span> <span class="cn">NULL</span>, colour <span class="op">=</span> <span class="cn">NULL</span><span class="op">)</span> <span class="op">+</span></span>
-<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/ggtheme.html" class="external-link">theme_minimal</a></span><span class="op">(</span><span class="op">)</span></span></code></pre></div>
-<div class="figure">
-<img src="topia_files/figure-html/generated-1.png" class="r-plt" alt="Three sine curves over the seasons and hours of the s4_h24 calendar, shifted in phase." width="1050"><p class="caption">
-A generated profile: a sine over the year in three provinces.
-</p>
-</div>
+<span><span class="co">#&gt; 4    R01   FAL_h03   NA 0.6135381</span></span>
+<span><span class="co">#&gt; 5    R01   FAL_h04   NA 0.6451423</span></span>
+<span><span class="co">#&gt; 6    R01   FAL_h05   NA 0.6761250</span></span></code></pre></div>
 </div>
 <div class="section level2">
 <h2 id="calendars-and-horizon">Calendars and horizon<a class="anchor" aria-label="anchor" href="#calendars-and-horizon"></a>
@@ -680,7 +454,7 @@ A generated profile: a sine over the year in three provinces.
 8,760 timeslices. Its sample <code>d365_h24_1dps</code> keeps one real
 day per season, every hour of it, and weights the days to stand for the
 year: 96 timeslices.</p>
-<div class="sourceCode" id="cb14"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb15"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/names.html" class="external-link">names</a></span><span class="op">(</span><span class="va">topia</span><span class="op">$</span><span class="va">modules</span><span class="op">$</span><span class="va">calendars</span><span class="op">)</span></span>
 <span><span class="co">#&gt; [1] "d365_h24_1dps" "d365_h24"</span></span>
 <span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="va">topia</span><span class="op">$</span><span class="va">modules</span><span class="op">$</span><span class="va">calendars</span><span class="op">$</span><span class="va">d365_h24_1dps</span><span class="op">)</span></span></code></pre></div>
@@ -693,7 +467,7 @@ package are listed in <code>calendars</code>, and <a href="resolution.html">Mode
 made.</p>
 <p>The horizon has four milestones. 2025 is the base year, one year wide
 and solved on its own; 2030, 2040 and 2050 each stand for a decade.</p>
-<div class="sourceCode" id="cb15"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb16"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/names.html" class="external-link">names</a></span><span class="op">(</span><span class="va">topia</span><span class="op">$</span><span class="va">modules</span><span class="op">$</span><span class="va">horizons</span><span class="op">)</span></span>
 <span><span class="co">#&gt; [1] "BY2025_50_by10" "BY2025"</span></span>
 <span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="va">topia</span><span class="op">$</span><span class="va">modules</span><span class="op">$</span><span class="va">horizons</span><span class="op">$</span><span class="va">BY2025_50_by10</span><span class="op">)</span></span></code></pre></div>
@@ -705,19 +479,32 @@ and solved on its own; 2030, 2040 and 2050 each stand for a decade.</p>
 <p><code><a href="../reference/build_topia.html">build_topia()</a></code> cuts an instance out of the shipped model.
 It authors nothing: called with no arguments it returns the model as
 shipped, and every argument asks for less of it.</p>
-<div class="sourceCode" id="cb16"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="co"># the nation on the sampled calendar</span></span>
-<span><span class="va">TOPIA</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/build_topia.html">build_topia</a></span><span class="op">(</span>calendar <span class="op">=</span> <span class="st">"d365_h24_1dps"</span>, as <span class="op">=</span> <span class="st">"model"</span><span class="op">)</span></span>
+<div class="sourceCode" id="cb17"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="co"># the nation on the sampled calendar, built above</span></span>
 <span><span class="fu"><a href="../reference/get_region.html">get_region</a></span><span class="op">(</span><span class="va">TOPIA</span><span class="op">)</span></span>
-<span><span class="co">#&gt;  [1] "R01" "R02" "R03" "R04" "R05" "R06" "R07" "R08" "R09" "R10" "R11" "R12"</span></span>
-<span></span>
-<span><span class="co"># one zone</span></span>
-<span><span class="va">TOPIA_Z4</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/build_topia.html">build_topia</a></span><span class="op">(</span>regions <span class="op">=</span> <span class="st">"Z4"</span>, calendar <span class="op">=</span> <span class="st">"d365_h24_1dps"</span>, as <span class="op">=</span> <span class="st">"model"</span><span class="op">)</span></span>
+<span><span class="co">#&gt;  [1] "R01" "R02" "R03" "R04" "R05" "R06" "R07" "R08" "R09" "R10" "R11" "R12"</span></span></code></pre></div>
+<div class="sourceCode" id="cb18"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="co"># one zone</span></span>
+<span><span class="va">TOPIA_Z4</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/build_topia.html">build_topia</a></span><span class="op">(</span>regions <span class="op">=</span> <span class="st">"Z4"</span>, calendar <span class="op">=</span> <span class="st">"d365_h24_1dps"</span>,</span>
+<span>                        as <span class="op">=</span> <span class="st">"model"</span>, name <span class="op">=</span> <span class="st">"TOPIA_Z4"</span><span class="op">)</span></span>
+<span><span class="co">#&gt; build_topia: selection</span></span>
+<span><span class="co">#&gt;   regions    4 of 12 (R07, R08, R09, R10)</span></span>
+<span><span class="co">#&gt;   calendar   d365_h24_1dps, 96 of 8760 timeslices, annual energy held fixed</span></span>
+<span><span class="co">#&gt;   objects    36: commodity 10, technology 7, supply 6, import 3, trade 3, weather 3, storage 2, demand 1, export 1</span></span>
+<span><span class="co">#&gt;   dropped    19 objects and 27 trade routes outside the regions (1 left with nothing to do)</span></span>
 <span><span class="fu"><a href="../reference/get_region.html">get_region</a></span><span class="op">(</span><span class="va">TOPIA_Z4</span><span class="op">)</span></span>
-<span><span class="co">#&gt; [1] "R07" "R08" "R09" "R10"</span></span>
-<span></span>
-<span><span class="co"># the smallest case: one province, two technologies</span></span>
-<span><span class="va">TOPIA_TINY</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/build_topia.html">build_topia</a></span><span class="op">(</span>preset <span class="op">=</span> <span class="st">"tiny"</span>, as <span class="op">=</span> <span class="st">"model"</span><span class="op">)</span></span>
+<span><span class="co">#&gt; [1] "R07" "R08" "R09" "R10"</span></span></code></pre></div>
+<div class="sourceCode" id="cb19"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="co"># the smallest case: one province, two technologies</span></span>
+<span><span class="va">TOPIA_TINY</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/build_topia.html">build_topia</a></span><span class="op">(</span>preset <span class="op">=</span> <span class="st">"tiny"</span>, as <span class="op">=</span> <span class="st">"model"</span>, name <span class="op">=</span> <span class="st">"TOPIA_TINY"</span><span class="op">)</span></span>
+<span><span class="co">#&gt; build_topia: preset "tiny"</span></span>
+<span><span class="co">#&gt;   regions    1 of 12 (R01)</span></span>
+<span><span class="co">#&gt;   calendar   d365_h24_1dps, 96 of 8760 timeslices, annual energy held fixed</span></span>
+<span><span class="co">#&gt;   techs      EGAS, ESOL</span></span>
+<span><span class="co">#&gt;   objects    12: commodity 4, import 2, technology 2, demand 1, storage 1, supply 1, weather 1</span></span>
+<span><span class="co">#&gt;   dropped    27 by selection: COA, BIO, WST, NUC, LANDW, HYD, H2, SUP_COA, ...</span></span>
+<span><span class="co">#&gt;              16 objects and 29 trade routes outside the regions</span></span>
+<span><span class="co">#&gt;              levers EARLY_RET, GREEN_H2 (name a process that is gone)</span></span>
 <span><span class="fu"><a href="../reference/get_region.html">get_region</a></span><span class="op">(</span><span class="va">TOPIA_TINY</span><span class="op">)</span></span>
 <span><span class="co">#&gt; [1] "R01"</span></span></code></pre></div>
 <table class="table">
@@ -789,13 +576,45 @@ or <code>"repository"</code>
 </tbody>
 </table>
 <p>A cut in space, from a model already built:</p>
-<div class="sourceCode" id="cb17"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">TOPIA_Z2</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/subset_model_regions.html">subset_model_regions</a></span><span class="op">(</span><span class="va">TOPIA</span>, region <span class="op">=</span> <span class="st">"Z2"</span><span class="op">)</span></span>
+<div class="sourceCode" id="cb20"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">TOPIA_Z2</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/subset_model_regions.html">subset_model_regions</a></span><span class="op">(</span><span class="va">TOPIA</span>, region <span class="op">=</span> <span class="st">"Z2"</span>, name <span class="op">=</span> <span class="st">"TOPIA_Z2"</span><span class="op">)</span></span>
+<span><span class="co">#&gt; spatial sample: dropping trade route TBD_ELC_R02_R05: R02 -&gt; R05 (no boundary price; no stub)</span></span>
+<span><span class="co">#&gt; spatial sample: dropping trade route TBD_ELC_R02_R05: R05 -&gt; R02 (no boundary price; no stub)</span></span>
+<span><span class="co">#&gt; spatial sample: dropping trade route TBD_ELC_R04_R05: R04 -&gt; R05 (no boundary price; no stub)</span></span>
+<span><span class="co">#&gt; spatial sample: dropping trade route TBD_ELC_R04_R05: R05 -&gt; R04 (no boundary price; no stub)</span></span>
+<span><span class="co">#&gt; spatial sample: dropping trade route TBD_ELC_R04_R06: R04 -&gt; R06 (no boundary price; no stub)</span></span>
+<span><span class="co">#&gt; spatial sample: dropping trade route TBD_ELC_R04_R06: R06 -&gt; R04 (no boundary price; no stub)</span></span>
+<span><span class="co">#&gt; spatial sample: dropping trade route TBD_ELC_R05_R06: R05 -&gt; R06 (no boundary price; no stub)</span></span>
+<span><span class="co">#&gt; spatial sample: dropping trade route TBD_ELC_R05_R06: R06 -&gt; R05 (no boundary price; no stub)</span></span>
+<span><span class="co">#&gt; spatial sample: dropping trade route TBD_ELC_R02_R07: R02 -&gt; R07 (no boundary price; no stub)</span></span>
+<span><span class="co">#&gt; spatial sample: dropping trade route TBD_ELC_R02_R07: R07 -&gt; R02 (no boundary price; no stub)</span></span>
+<span><span class="co">#&gt; spatial sample: dropping trade route TBD_ELC_R03_R07: R03 -&gt; R07 (no boundary price; no stub)</span></span>
+<span><span class="co">#&gt; spatial sample: dropping trade route TBD_ELC_R03_R07: R07 -&gt; R03 (no boundary price; no stub)</span></span>
+<span><span class="co">#&gt; spatial sample: dropping trade route TBD_ELC_R05_R07: R05 -&gt; R07 (no boundary price; no stub)</span></span>
+<span><span class="co">#&gt; spatial sample: dropping trade route TBD_ELC_R05_R07: R07 -&gt; R05 (no boundary price; no stub)</span></span>
+<span><span class="co">#&gt; spatial sample: dropping trade route TBD_ELC_R07_R08: R07 -&gt; R08 (no boundary price; no stub)</span></span>
+<span><span class="co">#&gt; spatial sample: dropping trade route TBD_ELC_R07_R08: R08 -&gt; R07 (no boundary price; no stub)</span></span>
+<span><span class="co">#&gt; spatial sample: dropping trade route TBD_ELC_R08_R09: R08 -&gt; R09 (no boundary price; no stub)</span></span>
+<span><span class="co">#&gt; spatial sample: dropping trade route TBD_ELC_R08_R09: R09 -&gt; R08 (no boundary price; no stub)</span></span>
+<span><span class="co">#&gt; spatial sample: dropping trade route TBD_ELC_R06_R10: R06 -&gt; R10 (no boundary price; no stub)</span></span>
+<span><span class="co">#&gt; spatial sample: dropping trade route TBD_ELC_R06_R10: R10 -&gt; R06 (no boundary price; no stub)</span></span>
+<span><span class="co">#&gt; spatial sample: dropping trade route TBD_ELC_R09_R10: R09 -&gt; R10 (no boundary price; no stub)</span></span>
+<span><span class="co">#&gt; spatial sample: dropping trade route TBD_ELC_R09_R10: R10 -&gt; R09 (no boundary price; no stub)</span></span>
+<span><span class="co">#&gt; spatial sample: dropping trade route TBD_ELC_R10_R11: R10 -&gt; R11 (no boundary price; no stub)</span></span>
+<span><span class="co">#&gt; spatial sample: dropping trade route TBD_ELC_R10_R11: R11 -&gt; R10 (no boundary price; no stub)</span></span>
+<span><span class="co">#&gt; spatial sample: dropping trade route TBD_ELC_R11_R12: R11 -&gt; R12 (no boundary price; no stub)</span></span>
+<span><span class="co">#&gt; spatial sample: dropping trade route TBD_ELC_R11_R12: R12 -&gt; R11 (no boundary price; no stub)</span></span>
+<span><span class="co">#&gt; spatial sample: dropping trade route TBD_COA_Z4_Z3: Z4 -&gt; Z3 (no boundary price; no stub)</span></span>
+<span><span class="co">#&gt; spatial sample: dropping trade route TBD_COA_Z4_Z3: Z3 -&gt; Z4 (no boundary price; no stub)</span></span>
+<span><span class="co">#&gt; spatial sample: dropping trade route TBD_COA_Z4_Z5: Z4 -&gt; Z5 (no boundary price; no stub)</span></span>
+<span><span class="co">#&gt; spatial sample: dropping trade route TBD_COA_Z4_Z5: Z5 -&gt; Z4 (no boundary price; no stub)</span></span>
+<span><span class="co">#&gt; spatial sample: dropping trade route TBD_GAS_Z2_Z3: Z2 -&gt; Z3 (no boundary price; no stub)</span></span>
+<span><span class="co">#&gt; spatial sample: kept 2 region(s) (whole: Z2); dropped 27 object(s) and 31 trade route(s) outside the sample (4 left with nothing to do)</span></span>
 <span><span class="fu"><a href="../reference/get_region.html">get_region</a></span><span class="op">(</span><span class="va">TOPIA_Z2</span><span class="op">)</span></span>
 <span><span class="co">#&gt; [1] "R02" "R03"</span></span></code></pre></div>
 <p>A sample in time. Two random draws of two days each from the four
 sampled days:</p>
-<div class="sourceCode" id="cb18"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb21"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">DAY_SAMPLES</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/calendar_samples.html">calendar_samples</a></span><span class="op">(</span></span>
 <span>  calendar <span class="op">=</span> <span class="va">topia</span><span class="op">$</span><span class="va">modules</span><span class="op">$</span><span class="va">calendars</span><span class="op">$</span><span class="va">d365_h24_1dps</span>,</span>
 <span>  level <span class="op">=</span> <span class="st">"YDAY"</span>,</span>
@@ -809,7 +628,7 @@ sampled days:</p>
 <span><span class="co">#&gt;   slices per sample: 48-48 | distinct slices used: 96</span></span></code></pre></div>
 <p>The solving counterparts are shown and not run here; <a href="model-size.html">Scaling and alternative solves</a> covers
 them.</p>
-<div class="sourceCode" id="cb19"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb22"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/accessors.html">open_project</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/tempfile.html" class="external-link">tempdir</a></span><span class="op">(</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="va">BY_SAMPLE</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/solve_by_sample.html">solve_by_sample</a></span><span class="op">(</span><span class="va">TOPIA_Z4</span>, name <span class="op">=</span> <span class="st">"BY_SAMPLE"</span>,</span>
 <span>                             samples <span class="op">=</span> <span class="va">DAY_SAMPLES</span>,</span>
@@ -824,29 +643,30 @@ HTML by default, PDF, Word or LaTeX on request. An object report carries
 the object’s diagram and parameters; a model report carries the
 configuration, the inventory and the investment windows, then every
 process.</p>
-<div class="sourceCode" id="cb20"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb23"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/accessors.html">create_project</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/file.path.html" class="external-link">file.path</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/tempfile.html" class="external-link">tempdir</a></span><span class="op">(</span><span class="op">)</span>, <span class="st">"topia-reports"</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="co">#&gt; energyRt project created: C:/Users/admin/AppData/Local/Temp/RtmpWgzuxU/topia-reports</span></span>
+<span><span class="co">#&gt; energyRt project: C:/Users/admin/AppData/Local/Temp/RtmpWgzuxU/topia-reports (0 registered scenarios, ondisk = auto)</span></span>
 <span></span>
-<span><span class="va">ECOA</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/getObject.html">getObject</a></span><span class="op">(</span><span class="va">repo</span>, name <span class="op">=</span> <span class="st">"ECOA"</span>, drop <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span>
-<span><span class="va">f_object</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/report.html">report</a></span><span class="op">(</span><span class="va">ECOA</span>, format <span class="op">=</span> <span class="st">"html"</span>, open <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span>
-<span><span class="va">f_model</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/report.html">report</a></span><span class="op">(</span><span class="va">TOPIA_Z4</span>, format <span class="op">=</span> <span class="st">"html"</span>, open <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span>
-<span></span>
-<span><span class="va">first_page</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">file</span><span class="op">)</span> <span class="op">{</span></span>
-<span>  <span class="va">png</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/tempfile.html" class="external-link">tempfile</a></span><span class="op">(</span>fileext <span class="op">=</span> <span class="st">".png"</span><span class="op">)</span></span>
-<span>  <span class="fu">webshot2</span><span class="fu">::</span><span class="fu"><a href="https://rstudio.github.io/webshot2/reference/webshot.html" class="external-link">webshot</a></span><span class="op">(</span><span class="va">file</span>, <span class="va">png</span>, vwidth <span class="op">=</span> <span class="fl">820</span>, vheight <span class="op">=</span> <span class="fl">1060</span>,</span>
-<span>                    cliprect <span class="op">=</span> <span class="st">"viewport"</span>, zoom <span class="op">=</span> <span class="fl">2</span>, quiet <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span>
-<span>  <span class="fu">grid</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/r/grid/grid.raster.html" class="external-link">rasterGrob</a></span><span class="op">(</span><span class="fu">magick</span><span class="fu">::</span><span class="fu"><a href="https://docs.ropensci.org/magick/reference/editing.html" class="external-link">image_read</a></span><span class="op">(</span><span class="va">png</span><span class="op">)</span><span class="op">)</span></span>
-<span><span class="op">}</span></span>
-<span><span class="fu">patchwork</span><span class="fu">::</span><span class="fu"><a href="https://patchwork.data-imaginist.com/reference/wrap_plots.html" class="external-link">wrap_plots</a></span><span class="op">(</span><span class="fu">first_page</span><span class="op">(</span><span class="va">f_object</span><span class="op">)</span>, <span class="fu">first_page</span><span class="op">(</span><span class="va">f_model</span><span class="op">)</span>, ncol <span class="op">=</span> <span class="fl">2</span><span class="op">)</span></span></code></pre></div>
+<span><span class="fu"><a href="../reference/report.html">report</a></span><span class="op">(</span><span class="va">ECOA</span>, format <span class="op">=</span> <span class="st">"html"</span>, open <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span>
+<span><span class="co">#&gt; Report written to C:\Users\admin\AppData\Local\Temp\RtmpWgzuxU\topia-reports\reports\report_ECOA.html</span></span>
+<span><span class="fu"><a href="../reference/report.html">report</a></span><span class="op">(</span><span class="va">TOPIA_Z4</span>, format <span class="op">=</span> <span class="st">"html"</span>, open <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span>
+<span><span class="co">#&gt; Report written to C:\Users\admin\AppData\Local\Temp\RtmpWgzuxU\topia-reports\reports\report_TOPIA_Z4.html</span></span>
+<span><span class="fu"><a href="../reference/list_reports.html">list_reports</a></span><span class="op">(</span><span class="op">)</span></span>
+<span><span class="co">#&gt; <span style="color: #949494;"># A tibble: 2 × 10</span></span></span>
+<span><span class="co">#&gt;   owner_type owner report    object class template formats size_mb created file </span></span>
+<span><span class="co">#&gt;   <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>      <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span> <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>     <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>  <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span> <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>    <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>     <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span> <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>   <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span></span></span>
+<span><span class="co">#&gt; <span style="color: #BCBCBC;">1</span> project    <span style="color: #BB0000;">NA</span>    report_E… ECOA   tech… generic  html      0.629 2026-1… C:/U…</span></span>
+<span><span class="co">#&gt; <span style="color: #BCBCBC;">2</span> project    <span style="color: #BB0000;">NA</span>    report_T… TOPIA… model model    html      0.941 2026-1… C:/U…</span></span></code></pre></div>
 <div class="figure">
-<img src="topia_files/figure-html/reports-1.png" class="r-plt" alt="Two report pages side by side: the datasheet of ECOA and the report of the model of zone Z4." width="2400"><p class="caption">
+<img src="topia_files/figure-html/report-pages-1.png" class="r-plt" alt="Two report pages side by side: the datasheet of ECOA and the report of the model of zone Z4." width="2400"><p class="caption">
 First pages of the report of the coal plant and of the model of one
 zone.
 </p>
 </div>
 <p>Every class of the model has a datasheet of its own, and a container
 finds an object by name:</p>
-<div class="sourceCode" id="cb21"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb24"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/report.html">report</a></span><span class="op">(</span><span class="fu"><a href="../reference/getObject.html">getObject</a></span><span class="op">(</span><span class="va">repo</span>, name <span class="op">=</span> <span class="st">"SUP_COA"</span>, drop <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span><span class="op">)</span>    <span class="co"># a supply</span></span>
 <span><span class="fu"><a href="../reference/report.html">report</a></span><span class="op">(</span><span class="va">topia</span><span class="op">$</span><span class="va">modules</span><span class="op">$</span><span class="va">calendars</span><span class="op">$</span><span class="va">d365_h24_1dps</span><span class="op">)</span>             <span class="co"># a calendar</span></span>
 <span><span class="fu"><a href="../reference/report.html">report</a></span><span class="op">(</span><span class="va">TOPIA_Z4</span>, name <span class="op">=</span> <span class="st">"EWIN"</span><span class="op">)</span>                           <span class="co"># a process of a model</span></span>

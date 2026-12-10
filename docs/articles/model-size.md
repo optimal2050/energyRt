@@ -3,7 +3,7 @@
 **Key functions**
 
 - Measure and reduce dimensions:
-  [`model_size()`](https://energyRt.org/reference/model_size.md),
+  [`size()`](https://energyRt.org/reference/size.md),
   [`recast_model_calendar()`](https://energyRt.org/reference/recast_model_calendar.md),
   [`subset_model_regions()`](https://energyRt.org/reference/subset_model_regions.md),
   [`aggregate_model_regions()`](https://energyRt.org/reference/aggregate_model_regions.md).
@@ -286,8 +286,7 @@ set naming a year the problem does not contain.
 ``` r
 
 # what the sequence will decide, before committing to it
-vapply(horizon_windows(getHorizon(mod), step = 2L, overlap = 1L),
-       function(w) w$horizon@name, character(1))
+horizon_windows(getHorizon(mod), step = 2L, overlap = 1L)
 
 seq_res <- solve_recursive(mod, step = 2L, overlap = 1L,
                            solver = solver_options$glpk)
@@ -536,12 +535,12 @@ choices.
 ``` r
 
 scen <- interpolate_model(mod, name = "COMPACT", fold = TRUE, sparse = TRUE)
-model_size(scen)
+size(scen)
 ```
 
-[`model_size()`](https://energyRt.org/reference/model_size.md) is also
-the way to find out what any of the earlier reductions actually
-achieved, rather than what it was expected to achieve.
+[`size()`](https://energyRt.org/reference/size.md) is also the way to
+find out what any of the earlier reductions actually achieved, rather
+than what it was expected to achieve.
 
 ## Choosing
 

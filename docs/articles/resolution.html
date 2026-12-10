@@ -26,7 +26,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">energyRt</a>
 
-    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Unreleased version">0.91.5.9021</small>
+    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Unreleased version">0.91.5.9023</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -208,26 +208,32 @@ timeslice out.</li>
 <code>width</code> x <code>weight</code> x 8760, and one step of the
 model is <code>share</code> x <code>width</code>.</p>
 <div class="sourceCode" id="cb1"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">one_timeslice</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">cal</span>, <span class="va">timeslice</span><span class="op">)</span> <span class="op">{</span></span>
-<span>  <span class="va">tt</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/as.data.frame.html" class="external-link">as.data.frame</a></span><span class="op">(</span><span class="va">cal</span><span class="op">@</span><span class="va">timetable</span><span class="op">)</span></span>
-<span>  <span class="va">row</span> <span class="op">&lt;-</span> <span class="va">tt</span><span class="op">[</span><span class="va">tt</span><span class="op">[[</span><span class="va">cal</span><span class="op">@</span><span class="va">default_timeframe</span><span class="op">]</span><span class="op">]</span> <span class="op">==</span> <span class="va">timeslice</span>, <span class="op">]</span></span>
-<span>  <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span></span>
-<span>    calendar <span class="op">=</span> <span class="va">cal</span><span class="op">@</span><span class="va">name</span>, timeframe <span class="op">=</span> <span class="va">cal</span><span class="op">@</span><span class="va">default_timeframe</span>,</span>
-<span>    timeslice <span class="op">=</span> <span class="va">timeslice</span>, share_hours <span class="op">=</span> <span class="va">row</span><span class="op">$</span><span class="va">share</span> <span class="op">*</span> <span class="fl">8760</span>, width <span class="op">=</span> <span class="va">row</span><span class="op">$</span><span class="va">width</span>,</span>
-<span>    weight <span class="op">=</span> <span class="va">row</span><span class="op">$</span><span class="va">weight</span>, year_fraction <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="va">cal</span><span class="op">@</span><span class="va">year_fraction</span>, <span class="fl">4</span><span class="op">)</span></span>
-<span>  <span class="op">)</span></span>
-<span><span class="op">}</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/base/cbind.html" class="external-link">rbind</a></span><span class="op">(</span></span>
-<span>  <span class="fu">one_timeslice</span><span class="op">(</span><span class="va">calendars</span><span class="op">$</span><span class="va">d365_h24</span>, <span class="st">"d015_h00"</span><span class="op">)</span>,</span>
-<span>  <span class="fu">one_timeslice</span><span class="op">(</span><span class="va">calendars</span><span class="op">$</span><span class="va">d365_h24_1dps</span>, <span class="st">"d015_h00"</span><span class="op">)</span>,</span>
-<span>  <span class="fu">one_timeslice</span><span class="op">(</span><span class="va">calendars</span><span class="op">$</span><span class="va">s4_h24</span>, <span class="st">"WIN_h00"</span><span class="op">)</span>,</span>
-<span>  <span class="fu">one_timeslice</span><span class="op">(</span><span class="va">calendars</span><span class="op">$</span><span class="va">s4_hp3</span>, <span class="st">"WIN_DAY"</span><span class="op">)</span></span>
-<span><span class="op">)</span></span>
-<span><span class="co">#&gt;        calendar timeframe timeslice share_hours width weight year_fraction</span></span>
-<span><span class="co">#&gt; 1      d365_h24      HOUR  d015_h00           1     1   1.00         1.000</span></span>
-<span><span class="co">#&gt; 2 d365_h24_1dps      HOUR  d015_h00           1     1  91.25         0.011</span></span>
-<span><span class="co">#&gt; 3        s4_h24      HOUR   WIN_h00           1     1  90.00         0.011</span></span>
-<span><span class="co">#&gt; 4        s4_hp3      HOUR   WIN_DAY           1    11  90.00         0.011</span></span>
+<code class="sourceCode R"><span><span class="co"># one timeslice of each design; a share of 0.000114 is one hour, 1/8760</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/subset.html" class="external-link">subset</a></span><span class="op">(</span><span class="va">calendars</span><span class="op">$</span><span class="va">d365_h24</span><span class="op">@</span><span class="va">timetable</span>, <span class="va">HOUR</span> <span class="op">==</span> <span class="st">"d015_h00"</span><span class="op">)</span>       <span class="co"># full</span></span>
+<span><span class="co">#&gt;    ANNUAL   YDAY     HOUR        share weight width</span></span>
+<span><span class="co">#&gt;    &lt;char&gt; &lt;char&gt;   &lt;char&gt;        &lt;num&gt;  &lt;num&gt; &lt;num&gt;</span></span>
+<span><span class="co">#&gt; 1: ANNUAL   d015 d015_h00 0.0001141553      1     1</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/subset.html" class="external-link">subset</a></span><span class="op">(</span><span class="va">calendars</span><span class="op">$</span><span class="va">d365_h24_1dps</span><span class="op">@</span><span class="va">timetable</span>, <span class="va">HOUR</span> <span class="op">==</span> <span class="st">"d015_h00"</span><span class="op">)</span>  <span class="co"># sampled</span></span>
+<span><span class="co">#&gt;    ANNUAL   YDAY     HOUR        share weight width</span></span>
+<span><span class="co">#&gt;    &lt;char&gt; &lt;char&gt;   &lt;char&gt;        &lt;num&gt;  &lt;num&gt; &lt;num&gt;</span></span>
+<span><span class="co">#&gt; 1: ANNUAL   d015 d015_h00 0.0001141553  91.25     1</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/subset.html" class="external-link">subset</a></span><span class="op">(</span><span class="va">calendars</span><span class="op">$</span><span class="va">s4_h24</span><span class="op">@</span><span class="va">timetable</span>, <span class="va">HOUR</span> <span class="op">==</span> <span class="st">"WIN_h00"</span><span class="op">)</span>          <span class="co"># averaged</span></span>
+<span><span class="co">#&gt;    ANNUAL SEASON    HOUR        share weight width</span></span>
+<span><span class="co">#&gt;    &lt;char&gt; &lt;char&gt;  &lt;char&gt;        &lt;num&gt;  &lt;num&gt; &lt;num&gt;</span></span>
+<span><span class="co">#&gt; 1: ANNUAL    WIN WIN_h00 0.0001141553     90     1</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/subset.html" class="external-link">subset</a></span><span class="op">(</span><span class="va">calendars</span><span class="op">$</span><span class="va">s4_hp3</span><span class="op">@</span><span class="va">timetable</span>, <span class="va">HOUR</span> <span class="op">==</span> <span class="st">"WIN_DAY"</span><span class="op">)</span>          <span class="co"># blocks</span></span>
+<span><span class="co">#&gt;    ANNUAL SEASON    HOUR        share weight width</span></span>
+<span><span class="co">#&gt;    &lt;char&gt; &lt;char&gt;  &lt;char&gt;        &lt;num&gt;  &lt;num&gt; &lt;num&gt;</span></span>
+<span><span class="co">#&gt; 1: ANNUAL    WIN WIN_DAY 0.0001141553     90    11</span></span>
+<span></span>
+<span><span class="co"># the part of the year the timeslices enumerate: 96/8760 in all three</span></span>
+<span><span class="va">calendars</span><span class="op">$</span><span class="va">d365_h24_1dps</span><span class="op">@</span><span class="va">year_fraction</span></span>
+<span><span class="co">#&gt; [1] 0.0109589</span></span>
+<span><span class="va">calendars</span><span class="op">$</span><span class="va">s4_h24</span><span class="op">@</span><span class="va">year_fraction</span></span>
+<span><span class="co">#&gt; [1] 0.0109589</span></span>
+<span><span class="va">calendars</span><span class="op">$</span><span class="va">s4_hp3</span><span class="op">@</span><span class="va">year_fraction</span></span>
+<span><span class="co">#&gt; [1] 0.0109589</span></span>
+<span></span>
 <span><span class="va">calendars</span><span class="op">$</span><span class="va">d365_h24_1dps</span><span class="op">@</span><span class="va">misc</span><span class="op">$</span><span class="va">sample_of</span><span class="op">$</span><span class="va">name</span></span>
 <span><span class="co">#&gt; [1] "d365_h24"</span></span>
 <span><span class="va">calendars</span><span class="op">$</span><span class="va">s4_h24</span><span class="op">@</span><span class="va">misc</span><span class="op">$</span><span class="va">sample_of</span></span>
@@ -653,8 +659,8 @@ nothing carries state between timeslices.</li>
 sample of the hourly calendar (<code>d365_h24_1dps</code>, 96 hourly
 timeslices, or <code>d365_h24_1dpm</code>, 288).</li>
 <li>Full-year hourly detail (<code>d365_h24</code>, 8,760) is for final
-runs; check tractability with <code><a href="../reference/model_size.html">model_size()</a></code> first, and
-iterate on a sample.</li>
+runs; check tractability with <code><a href="../reference/size.html">size()</a></code> first, and iterate on
+a sample.</li>
 <li>On a <strong>multi-year</strong> horizon, interpolate with
 <code>fold = TRUE</code>. A weather series that is the same in every
 milestone year is stored once instead of once per year, which is usually

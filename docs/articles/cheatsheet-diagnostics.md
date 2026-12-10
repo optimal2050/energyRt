@@ -5,7 +5,7 @@ infeasible solve, solved result
 
 [PDF, A4, one
 page](https://energyRt.org/cheatsheets/energyRt-cheatsheet-diagnostics.pdf)
-· energyRt 0.91.5.9019 (dev) · 2026-12-06
+· energyRt 0.91.5.9023 (dev) · 2026-12-09
 
 Checks by stage
 
@@ -102,7 +102,7 @@ it by default (`validate = TRUE`).
 No source for an input, no capacity and no investment window, a bound at
 zero.
 
-[`model_size`](https://energyRt.org/reference/model_size.html)`(object, top_n)`
+[`model_size`](https://energyRt.org/reference/energyRt-deprecated.html)`(object, top_n)`
 
 Rows and columns by equation and variable, before solving.
 

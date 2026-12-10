@@ -21,7 +21,7 @@ they are laid out on a circle and no geography is needed."><meta property="og:im
 
     <a class="navbar-brand me-2" href="../index.html">energyRt</a>
 
-    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Unreleased version">0.91.5.9021</small>
+    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Unreleased version">0.91.5.9023</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -106,6 +106,7 @@ they are laid out on a circle and no geography is needed.</p>
 <span>  curvature <span class="op">=</span> <span class="fl">0.15</span>,</span>
 <span>  labels <span class="op">=</span> <span class="cn">TRUE</span>,</span>
 <span>  node_size <span class="op">=</span> <span class="cn">FALSE</span>,</span>
+<span>  palette <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  <span class="va">...</span></span>
 <span><span class="op">)</span></span></code></pre></div>
     </div>
@@ -178,6 +179,13 @@ kept whatever that level is.</p></dd>
 region. <code>FALSE</code> (default) draws them at one size: the sum of the links
 touching a region is the links read a second way, and beside the
 corridors themselves it says the same thing twice.</p></dd>
+
+
+<dt id="arg-palette">palette<a class="anchor" aria-label="anchor" href="#arg-palette"></a></dt>
+<dd><p><code>NULL</code> (default), or the name of an energypal palette
+(<code>"combined_shades"</code>): the links are then drawn in the colour that
+palette gives each traded commodity; a commodity it does not know is
+grey.</p></dd>
 
 
 <dt id="arg--">...<a class="anchor" aria-label="anchor" href="#arg--"></a></dt>

@@ -32,6 +32,32 @@ and debugging continue. Upgrading from 0.50 is not a drop-in: see
 
 ### New features
 
+- `solver_options$mmcloud` sends the matrix to the multimod.cloud GPU
+  queue, which chooses the solver (`mm_solver = "auto"`), and decodes
+  the solution locally; `gpu_*` settings on the preset are passed on.
+  Needs the ‘mmcloud’ package and an API token, checked before the model
+  is written.
+
+- [`report()`](https://energyRt.org/reference/report.md) re-renders a
+  report that was rendered by different package code or another version
+  of the palette package, instead of answering that it is up to date.
+
+- [`clear_report_cache()`](https://energyRt.org/reference/clear_report_cache.md)
+  with no argument covers every reports folder of the project, as
+  [`list_reports()`](https://energyRt.org/reference/list_reports.md)
+  does, and says what it did to each; it used to reach only the
+  project-level folder.
+
+- [`size()`](https://energyRt.org/reference/size.md) is a generic: it
+  reports memory, the saved folder and the dimensions of a scenario,
+  model, repository, calendar, horizon or a declared object;
+  [`model_size()`](https://energyRt.org/reference/energyRt-deprecated.md)
+  is deprecated in its favour.
+
+- [`update()`](https://energyRt.org/reference/update.md) on a model
+  takes `name` and `desc`, and stops on an argument it does not know; a
+  `name =` was ignored without a message.
+
 - [`build_topia()`](https://energyRt.org/reference/build_topia.md) and
   [`subset_model_regions()`](https://energyRt.org/reference/subset_model_regions.md)
   gain `name`, the name of the model they return.
@@ -105,6 +131,9 @@ and debugging continue. Upgrading from 0.50 is not a drop-in: see
   [`is_folded()`](https://energyRt.org/reference/is_folded.md) tell how
   a scenario holds its interpolated parameters; a printed scenario shows
   it on a new `Inputs` line.
+
+- TOPIA gains `VOLL`, an import of unserved electricity at 10 MUSD/GWh
+  in every province, so a short sampled calendar stays feasible.
 
 - [`build_topia()`](https://energyRt.org/reference/build_topia.md)
   reports what it built as one block: regions, calendar, objects, and
@@ -1323,6 +1352,22 @@ and debugging continue. Upgrading from 0.50 is not a drop-in: see
 
 ### Breaking changes
 
+- Progress and notes are printed to standard output, not signalled as
+  messages: `verbose = 0` (or `options(energyRt.verbose = 0)`) silences
+  them, [`suppressMessages()`](https://rdrr.io/r/base/message.html) does
+  not.
+
+- [`interpolate_model()`](https://energyRt.org/reference/interpolate_model.md)
+  at `verbose = 1` prints its settings, a rewritten `(k/N)` stage line
+  and the closing size; the stage list, the process and map lists and
+  the base-year detail are at `verbose = 2`.
+
+- The rented-GPU presets are removed: `mm_cuopt_cloud`,
+  `pyomo_cuopt_cloud`, `julia_cuopt_cloud`, their `_crossover` variants
+  and `mmcloud_crossover`, `mmcloud_pyomo*`; `mmcloud` is now the queue
+  preset. A stored solver spec with `where = "remote"` stops and names
+  `mmcloud`.
+
 - `ncap.*` and `ret.*` bounds of technologies, storage and trades are
   yearly rates; they carried the period length a second time (trade
   bounds were period totals).
@@ -1768,10 +1813,8 @@ and debugging continue. Upgrading from 0.50 is not a drop-in: see
   names its replacement. `mm_engine` is replaced by `mm_solver` and
   `where`; settings stored by earlier versions are still read.
 
-- `get_hf_token()` and `set_hf_token()` are removed: use
-  [`mmcloud::get_hf_token()`](https://rdrr.io/pkg/mmcloud/man/hf_token.html)
-  and
-  [`mmcloud::set_hf_token()`](https://rdrr.io/pkg/mmcloud/man/hf_token.html).
+- The cloud token functions are removed: the `mmcloud` package owns the
+  credentials.
 
 - [`autoplot()`](https://ggplot2.tidyverse.org/reference/autoplot.html)
   on a `horizon` marks the milestones that are given rather than
@@ -1817,6 +1860,18 @@ and debugging continue. Upgrading from 0.50 is not a drop-in: see
 
 ### Bug fixes
 
+- [`report()`](https://energyRt.org/reference/report.md) names the parts
+  it could not compute in one closing line; `verbose = 2` gives the
+  reasons.
+
+- A solution variable that cannot be read stops the base-year carry with
+  an error; it was taken for a variable that is absent.
+
+- [`solve_by_sample()`](https://energyRt.org/reference/solve_by_sample.md),
+  [`solve_by_region()`](https://energyRt.org/reference/solve_by_region.md),
+  [`solve_recursive()`](https://energyRt.org/reference/solve_recursive.md)
+  and the guided solve pass on the warnings of the scenarios they save.
+
 - `report(levcost = TRUE)` passes `autocomplete` on to
   [`levcost()`](https://energyRt.org/reference/levcost.md); it was
   ignored with a warning.
@@ -1835,6 +1890,10 @@ and debugging continue. Upgrading from 0.50 is not a drop-in: see
   for a whole model or repository draws processes with vintages or
   clusters, one bar per variant, and gives each output unit a panel of
   its own.
+
+- [`levcost()`](https://energyRt.org/reference/levcost.md) results for
+  storage and trade carry the units the object declares; storage showed
+  none and a trade outside a repository showed none.
 
 - [`levcost()`](https://energyRt.org/reference/levcost.md) on a model
   prices a process whose first vintage opens after the base year; it

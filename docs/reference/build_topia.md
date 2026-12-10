@@ -1,6 +1,6 @@
 # TOPIA instances, cut from the shipped model
 
-The dataset ships ONE model: twelve provinces, hourly, 54 objects. This
+The dataset ships ONE model: twelve provinces, hourly, 55 objects. This
 cuts smaller cases from it – one province, one zone, a sample across
 zones – in a single call, resolving as it goes the things that are
 tedious and error-prone to do by hand.

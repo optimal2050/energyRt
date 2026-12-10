@@ -42,6 +42,8 @@ library(energyRt)
 debug_project <- file.path(tempdir(), "debugging")
 delete_project(debug_project)
 create_project(path = debug_project)
+#> energyRt project created: C:/Users/admin/AppData/Local/Temp/Rtmp4EYUPG/debugging
+#> energyRt project: C:/Users/admin/AppData/Local/Temp/Rtmp4EYUPG/debugging (0 registered scenarios, ondisk = auto)
 
 annual_timetable <- make_timetable(struct = list(ANNUAL = "ANNUAL"))
 
@@ -324,7 +326,7 @@ REF <- solve_scenario(
 )
 #> Warning: Scenario 'REF': the model is INFEASIBLE (glpsol: PROBLEM HAS NO PRIMAL
 #> FEASIBLE SOLUTION). No solution was written to
-#> C:/Users/admin/AppData/Local/Temp/RtmpgdcCt6/debugging/scenarios/REF-toy-annual/runs/glpk
+#> C:/Users/admin/AppData/Local/Temp/Rtmp4EYUPG/debugging/scenarios/REF-toy-annual/runs/glpk
 
 REF@status$optimal
 #> [1] FALSE
@@ -411,13 +413,13 @@ variables:
 summary(object = SLACK)
 #> Scenario: SLACK
 #> Model:    toy_slack
-#> project:  C:/Users/admin/AppData/Local/Temp/RtmpgdcCt6/debugging
+#> project:  C:/Users/admin/AppData/Local/Temp/Rtmp4EYUPG/debugging
 #> scenario: scenarios/SLACK-toy_slack-annual
 #> Status:   interpolated, in memory, not saved
 #> Inputs:   sparse, pruned, not folded
 #> Solution: optimal, objective 5002.5  (run glpk)
 #> Dummy:    import/export costs 5000
-#> Runs:     glpk  solved, read  (objective 5002.5, 0.9s)
+#> Runs:     glpk  solved, read  (objective 5002.5, 1.2s)
 #> Size:     5.5 Mb
 ```
 
@@ -519,7 +521,7 @@ slack_compared <- compare_solve_settings(
 
 slack_compared$summary
 #>   setting solver   ok seconds objective error
-#> 1 default   glpk TRUE    0.72    5002.5  <NA>
+#> 1 default   glpk TRUE    0.69    5002.5  <NA>
 ```
 
 Further solvers are added to the `solvers` list, for example

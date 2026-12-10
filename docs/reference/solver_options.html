@@ -7,8 +7,18 @@ method rather than simplex. The matrix presets name the matrix writer, the
 solver and the place: mm_cuopt_wsl (cuOpt on a local GPU through WSL),
 mm_cuopt_wsl_py (the same through cuOpt's Python interface: a solution at
 any status, PDLP warm starts through gpu_save_warm_start and
-gpu_warm_start), mm_cuopt_cloud (cuOpt on a rented GPU),
-pyomo_cuopt_cloud (a Pyomo-written matrix on a rented GPU)."><meta property="og:description" content="Ready-made solver configurations to pass to solve_scenario() as
+gpu_warm_start). mmcloud sends the matrix to the multimod.cloud GPU
+queue, which chooses the solver (mm_solver = &quot;auto&quot;; currently cuOpt PDLP);
+gpu_* settings set on it are passed on. It needs the 'mmcloud' package,
+which is not public yet, and an API token, both checked when the preset is
+chosen. Its service names where the matrix goes (one of
+mmcloud::cloud_services()), and service_args, a list, is passed to
+mmcloud::cloud_solve_mps() as it is: the other services and their
+settings are described there. A job that ends without a solution, or that
+the service refuses, leaves the scenario not solved with a warning. The
+service stops a solve that shows the signature of an infeasible model and
+reports it as suspected infeasible: the preset's watchdog = &quot;infeasibility&quot;;
+watchdog = character() lets such a solve run on to its time limit."><meta property="og:description" content="Ready-made solver configurations to pass to solve_scenario() as
 solver = solver_options[[&quot;&amp;lt;name&amp;gt;&quot;]]. The name encodes the route and the
 algorithm: a bare backend (glpk), pyomo_* for the Python route, mm_*
 for the multimod matrix route, and a _barrier suffix for the interior-point
@@ -16,8 +26,18 @@ method rather than simplex. The matrix presets name the matrix writer, the
 solver and the place: mm_cuopt_wsl (cuOpt on a local GPU through WSL),
 mm_cuopt_wsl_py (the same through cuOpt's Python interface: a solution at
 any status, PDLP warm starts through gpu_save_warm_start and
-gpu_warm_start), mm_cuopt_cloud (cuOpt on a rented GPU),
-pyomo_cuopt_cloud (a Pyomo-written matrix on a rented GPU)."><meta property="og:image" content="https://energyRt.org/logo.png"><script data-goatcounter="https://energyrt.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script></head><body>
+gpu_warm_start). mmcloud sends the matrix to the multimod.cloud GPU
+queue, which chooses the solver (mm_solver = &quot;auto&quot;; currently cuOpt PDLP);
+gpu_* settings set on it are passed on. It needs the 'mmcloud' package,
+which is not public yet, and an API token, both checked when the preset is
+chosen. Its service names where the matrix goes (one of
+mmcloud::cloud_services()), and service_args, a list, is passed to
+mmcloud::cloud_solve_mps() as it is: the other services and their
+settings are described there. A job that ends without a solution, or that
+the service refuses, leaves the scenario not solved with a warning. The
+service stops a solve that shows the signature of an infeasible model and
+reports it as suspected infeasible: the preset's watchdog = &quot;infeasibility&quot;;
+watchdog = character() lets such a solve run on to its time limit."><meta property="og:image" content="https://energyRt.org/logo.png"><script data-goatcounter="https://energyrt.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script></head><body>
     <a href="#main" class="visually-hidden-focusable">Skip to contents</a>
 
 
@@ -25,7 +45,7 @@ pyomo_cuopt_cloud (a Pyomo-written matrix on a rented GPU)."><meta property="og:
 
     <a class="navbar-brand me-2" href="../index.html">energyRt</a>
 
-    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Unreleased version">0.91.5.9021</small>
+    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Unreleased version">0.91.5.9023</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -95,8 +115,18 @@ method rather than simplex. The matrix presets name the matrix writer, the
 solver and the place: <code>mm_cuopt_wsl</code> (cuOpt on a local GPU through WSL),
 <code>mm_cuopt_wsl_py</code> (the same through cuOpt's Python interface: a solution at
 any status, PDLP warm starts through <code>gpu_save_warm_start</code> and
-<code>gpu_warm_start</code>), <code>mm_cuopt_cloud</code> (cuOpt on a rented GPU),
-<code>pyomo_cuopt_cloud</code> (a Pyomo-written matrix on a rented GPU).</p>
+<code>gpu_warm_start</code>). <code>mmcloud</code> sends the matrix to the multimod.cloud GPU
+queue, which chooses the solver (<code>mm_solver = "auto"</code>; currently cuOpt PDLP);
+<code>gpu_*</code> settings set on it are passed on. It needs the 'mmcloud' package,
+which is not public yet, and an API token, both checked when the preset is
+chosen. Its <code>service</code> names where the matrix goes (one of
+<code><a href="https://rdrr.io/pkg/mmcloud/man/cloud_services.html" class="external-link">mmcloud::cloud_services()</a></code>), and <code>service_args</code>, a list, is passed to
+<code><a href="https://rdrr.io/pkg/mmcloud/man/cloud_solve_mps.html" class="external-link">mmcloud::cloud_solve_mps()</a></code> as it is: the other services and their
+settings are described there. A job that ends without a solution, or that
+the service refuses, leaves the scenario not solved with a warning. The
+service stops a solve that shows the signature of an infeasible model and
+reports it as suspected infeasible: the preset's <code>watchdog = "infeasibility"</code>;
+<code>watchdog = character()</code> lets such a solve run on to its time limit.</p>
     </div>
 
     <div class="section level2">
@@ -124,9 +154,7 @@ scaled bounds, <code>julia_highs_ipx</code> for the older interior point method,
 <code>highs</code> build is compiled without amd, blas, metis and rcm and silently
 reverts to <code>choose</code> when asked for <code>hipo</code>.</p>
 <p>These entries are data only – selecting one does not check that the solver
-is installed. The former names <code>mmcloud</code>, <code>mmcloud_crossover</code>,
-<code>mmcloud_pyomo</code> and <code>mmcloud_pyomo_crossover</code> remain as entries that stop a
-solve and name their replacement.</p>
+is installed.</p>
     </div>
     <div class="section level2">
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>
@@ -144,29 +172,25 @@ solve and name their replacement.</p>
 <span class="r-out co"><span class="r-pr">#&gt;</span> [11] "mm_highs_barrier"            "mm_highs_barrier_bs3"       </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> [13] "mm_julia_highs_barrier"      "mm_julia_highs_barrier_bs3" </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> [15] "mm_cuopt_wsl"                "mm_cuopt_wsl_crossover"     </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> [17] "mm_cuopt_wsl_py"             "mm_cuopt_cloud"             </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> [19] "mm_cuopt_cloud_crossover"    "pyomo_cuopt_cloud"          </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> [21] "pyomo_cuopt_cloud_crossover" "julia_mps"                  </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> [23] "julia_cuopt_cloud"           "mmcloud"                    </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> [25] "mmcloud_crossover"           "mmcloud_pyomo"              </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> [27] "mmcloud_pyomo_crossover"     "neos_pyomo_cplex"           </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> [29] "neos_pyomo_cplex_barrier"    "neos_pyomo_cbc"             </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> [31] "julia_cbc"                   "julia_cplex"                </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> [33] "julia_cplex_barrier"         "julia_highs"                </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> [35] "julia_highs_rdata"           "julia_highs_barrier"        </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> [37] "julia_highs_barrier_bs3"     "julia_highs_hipo"           </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> [39] "julia_highs_hipo_xover"      "julia_highs_hipo_bs3"       </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> [41] "julia_highs_ipx"             "julia_glpk"                 </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> [43] "julia_highs_simplex"         "julia_highs_parallel"       </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> [45] "julia_highs_pdlp"            "julia_highs_hipdlp"         </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> [47] "julia_cuopt"                 "julia_cuopt_concurrent"     </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> [49] "julia_cuopt_pdlp"            "julia_cuopt_crossover"      </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> [51] "gams_csv_cplex"              "gams_gdx_cplex"             </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> [53] "gams_gdx_cplex_barrier"      "gams_gdx_cplex_parallel"    </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> [55] "gams_csv_cbc"                "gams_gdx_cbc"               </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> [57] "neos_gams_cplex"             "neos_gams_cplex_barrier"    </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> [59] "neos_gams_cbc"               "neos_gams_gdx_cplex"        </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> [61] "neos_gams_gdx_cplex_barrier" "neos_gams_gdx_cbc"          </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [17] "mm_cuopt_wsl_py"             "mmcloud"                    </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [19] "julia_mps"                   "neos_pyomo_cplex"           </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [21] "neos_pyomo_cplex_barrier"    "neos_pyomo_cbc"             </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [23] "julia_cbc"                   "julia_cplex"                </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [25] "julia_cplex_barrier"         "julia_highs"                </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [27] "julia_highs_rdata"           "julia_highs_barrier"        </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [29] "julia_highs_barrier_bs3"     "julia_highs_hipo"           </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [31] "julia_highs_hipo_xover"      "julia_highs_hipo_bs3"       </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [33] "julia_highs_ipx"             "julia_glpk"                 </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [35] "julia_highs_simplex"         "julia_highs_parallel"       </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [37] "julia_highs_pdlp"            "julia_highs_hipdlp"         </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [39] "julia_cuopt"                 "julia_cuopt_concurrent"     </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [41] "julia_cuopt_pdlp"            "julia_cuopt_crossover"      </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [43] "gams_csv_cplex"              "gams_gdx_cplex"             </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [45] "gams_gdx_cplex_barrier"      "gams_gdx_cplex_parallel"    </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [47] "gams_csv_cbc"                "gams_gdx_cbc"               </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [49] "neos_gams_cplex"             "neos_gams_cplex_barrier"    </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [51] "neos_gams_cbc"               "neos_gams_gdx_cplex"        </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [53] "neos_gams_gdx_cplex_barrier" "neos_gams_gdx_cbc"          </span>
 <span class="r-in"><span><span class="va">solver_options</span><span class="op">[[</span><span class="st">"glpk"</span><span class="op">]</span><span class="op">]</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> $name</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> [1] "glpk"</span>

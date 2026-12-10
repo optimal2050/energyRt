@@ -26,7 +26,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">energyRt</a>
 
-    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Unreleased version">0.91.5.9021</small>
+    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Unreleased version">0.91.5.9023</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -122,7 +122,9 @@ project.</p>
 <div class="sourceCode" id="cb1"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">storage_project</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/file.path.html" class="external-link">file.path</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/tempfile.html" class="external-link">tempdir</a></span><span class="op">(</span><span class="op">)</span>, <span class="st">"storage"</span><span class="op">)</span></span>
 <span><span class="fu"><a href="../reference/project.html">delete_project</a></span><span class="op">(</span><span class="va">storage_project</span><span class="op">)</span></span>
-<span><span class="fu"><a href="../reference/accessors.html">create_project</a></span><span class="op">(</span><span class="va">storage_project</span><span class="op">)</span></span></code></pre></div>
+<span><span class="fu"><a href="../reference/accessors.html">create_project</a></span><span class="op">(</span><span class="va">storage_project</span><span class="op">)</span></span>
+<span><span class="co">#&gt; energyRt project created: C:/Users/admin/AppData/Local/Temp/RtmpUxvgqw/storage</span></span>
+<span><span class="co">#&gt; energyRt project: C:/Users/admin/AppData/Local/Temp/RtmpUxvgqw/storage (0 registered scenarios, ondisk = auto)</span></span></code></pre></div>
 <div class="section level2">
 <h2 id="what-a-storage-is">What a storage is<a class="anchor" aria-label="anchor" href="#what-a-storage-is"></a>
 </h2>
@@ -512,85 +514,71 @@ gets its own repository and model:</p>
 <span><span class="op">)</span></span>
 <span></span>
 <span><span class="va">scen_year</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/solve_model.html">solve_model</a></span><span class="op">(</span><span class="va">mod_year</span>, name <span class="op">=</span> <span class="st">"fy_year"</span><span class="op">)</span></span>
-<span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> preparing the model: settings, regions, repositories<span style="color: #00BB00;">✔</span> preparing the model: settings, regions, repositories <span style="color: #555555;">(0.0s)</span></span></span>
-<span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> checking declarations<span style="color: #00BB00;">✔</span> checking declarations <span style="color: #555555;">(0.0s)</span></span></span>
-<span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> expanding vintage/cluster variants<span style="color: #00BB00;">✔</span> expanding vintage/cluster variants <span style="color: #555555;">(0.0s)</span></span></span>
-<span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> deriving storage part stock from fixed ratios<span style="color: #00BB00;">✔</span> deriving storage part stock from fixed ratios <span style="color: #555555;">(0.0s)</span></span></span>
-<span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> materializing commodity clusters<span style="color: #00BB00;">✔</span> materializing commodity clusters <span style="color: #555555;">(0.0s)</span></span></span>
-<span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> materializing weather clusters<span style="color: #00BB00;">✔</span> materializing weather clusters <span style="color: #555555;">(0.0s)</span></span></span>
-<span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> materializing weather transforms<span style="color: #00BB00;">✔</span> materializing weather transforms <span style="color: #555555;">(0.2s)</span></span></span>
-<span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> building maps: membership + closure<span style="color: #00BB00;">✔</span> building maps: membership + closure <span style="color: #555555;">(0.1s)</span></span></span>
-<span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> settings parameters (discount, period length, timeslice share)<span style="color: #00BB00;">✔</span> settings parameters (discount, period length, timeslice share) <span style="color: #555555;">(0.1s)</span></span></span>
-<span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> building maps: calendar + lifespan<span style="color: #00BB00;">✔</span> building maps: calendar + lifespan <span style="color: #555555;">(0.2s)</span></span></span>
-<span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> interpolating parameters over milestone years<span style="color: #00BB00;">✔</span> interpolating parameters over milestone years <span style="color: #555555;">(0.3s)</span></span></span>
-<span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> calendar-filter: restricting parameters to declared timeslices<span style="color: #00BB00;">✔</span> calendar-filter: restricting parameters to declared timeslices <span style="color: #555555;">(0.0s)</span></span></span>
-<span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> computing equivalent annual costs (EAC)<span style="color: #00BB00;">✔</span> computing equivalent annual costs (EAC) <span style="color: #555555;">(0.0s)</span></span></span>
-<span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> building maps: value<span style="color: #00BB00;">✔</span> building maps: value <span style="color: #555555;">(0.3s)</span></span></span>
-<span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> building maps: filter<span style="color: #00BB00;">✔</span> building maps: filter <span style="color: #555555;">(0.3s)</span></span></span>
-<span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> building maps: constraint<span style="color: #00BB00;">✔</span> building maps: constraint <span style="color: #555555;">(0.2s)</span></span></span>
-<span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> prune: dropping flagged default-valued rows<span style="color: #00BB00;">✔</span> prune: dropping flagged default-valued rows <span style="color: #555555;">(0.1s)</span></span></span>
-<span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> building maps: cost aggregation<span style="color: #00BB00;">✔</span> building maps: cost aggregation <span style="color: #555555;">(0.0s)</span></span></span>
-<span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> computing model-size summary<span style="color: #00BB00;">✔</span> computing model-size summary <span style="color: #555555;">(0.1s)</span></span></span>
-<span><span class="co">#&gt; model_size: fy_year</span></span>
-<span><span class="co">#&gt;   parameters : 203 value, 360 maps, 16 sets</span></span>
+<span><span class="co">#&gt; </span></span>
+<span><span class="co">#&gt; == interpolate_model: fy_year ========================================</span></span>
+<span><span class="co">#&gt; project:   C:/Users/admin/AppData/Local/Temp/RtmpUxvgqw/storage</span></span>
+<span><span class="co">#&gt; model:     fy_year (in memory)</span></span>
+<span><span class="co">#&gt; storage:   in memory, auto-switch to disk at 35.7 GB</span></span>
+<span><span class="co">#&gt; sparse:    TRUE</span></span>
+<span><span class="co">#&gt; prune:     TRUE</span></span>
+<span><span class="co">#&gt; fold:      none</span></span>
+<span><span class="co">#&gt; validate:  TRUE</span></span>
+<span><span class="co">#&gt; ----------------------------------------------------------------------</span></span>
+<span><span class="co">#&gt; (2/28) checking declarations                            (3/28) expanding vintage/cluster variants                                         (4/28) deriving storage part stock from fixed ratios                                                    (5/28) materializing commodity clusters                                       (6/28) materializing weather clusters                                     (7/28) materializing weather transforms                                       (8/28) collecting sets: object names                                    (9/28) collecting sets: process classes                                       (10/28) collecting sets: timeframes                                   (11/28) collecting sets: process inputs/outputs                                               (12/28) collecting sets: membership comm sets                                             (13/28) collecting sets: process regions                                        (14/28) building maps: membership + closure                                           (15/28) collecting sets: invest/stock windows                                             (16/28) settings parameters (discount, period length, timeslice share)                                                                      (17/28) building maps: calendar + lifespan                                          (18/28) ob2mi: interpolating 7 model objects                                            (19/28) interpolating parameters over milestone years                                                     (20/28) calendar-filter: restricting parameters to declared timeslices                                                                      (21/28) computing equivalent annual costs (EAC)                                               (22/28) building maps: value                            (23/28) building maps: filter                             (24/28) building maps: constraint                                 (25/28) prune: dropping flagged default-valued rows                                                   (26/28) building maps: cost aggregation                                       (27/28) validating parameters                             (28/28) computing model-size summary                                    ----------------------------------------------------------------------</span></span>
+<span><span class="co">#&gt; dimensions: 1 regions, 2 commodities, 5 processes, 1 years, 51 timeslices</span></span>
+<span><span class="co">#&gt; size: scenario 'fy_year'</span></span>
+<span><span class="co">#&gt;   dimensions : 203 parameters, 360 maps, 16 sets</span></span>
 <span><span class="co">#&gt;   param rows : 319</span></span>
 <span><span class="co">#&gt;   estimate   : ~801 variables, ~887 constraints (from gating maps)</span></span>
-<span><span class="co">#&gt;   top parameters by rows:</span></span>
-<span><span class="co">#&gt;     pTimesliceAgg      149</span></span>
-<span><span class="co">#&gt;     pTimesliceShare    51</span></span>
-<span><span class="co">#&gt;     pTimesliceWeight   51</span></span>
-<span><span class="co">#&gt;     pDemand            24</span></span>
-<span><span class="co">#&gt;     pTechAf            24</span></span>
-<span><span class="co">#&gt;     pTechCap2act       2</span></span>
-<span><span class="co">#&gt;     pTechEac           2</span></span>
-<span><span class="co">#&gt;     pTechOlife         2</span></span>
-<span><span class="co">#&gt;     pTechInvcost       2</span></span>
-<span><span class="co">#&gt;     pStorageDuration   2</span></span>
-<span><span class="co">#&gt;     pPeriodLen         1</span></span>
-<span><span class="co">#&gt;     ordYear            1</span></span>
-<span><span class="co">#&gt;     cardYear           1</span></span>
-<span><span class="co">#&gt;     pYearFraction      1</span></span>
-<span><span class="co">#&gt;     pWacc              1</span></span>
+<span><span class="co">#&gt; ----------------------------------------------------------------------</span></span>
+<span><span class="co">#&gt; Scenario 'fy_year' interpolated  (in memory, 5.2 Mb, 3.4s)</span></span>
+<span><span class="co">#&gt; </span></span>
+<span><span class="co">#&gt; == write_model: fy_year ==============================================</span></span>
+<span><span class="co">#&gt; project:   C:/Users/admin/AppData/Local/Temp/RtmpUxvgqw/storage</span></span>
+<span><span class="co">#&gt; scenario:  scenarios/fy_year-two_days</span></span>
+<span><span class="co">#&gt; run:       runs/glpk</span></span>
+<span><span class="co">#&gt; backend:   GLPK  preset glpk</span></span>
+<span><span class="co">#&gt; record:    run.yml</span></span>
+<span><span class="co">#&gt; logs:      output/log.csv, solver.log</span></span>
+<span><span class="co">#&gt; ----------------------------------------------------------------------</span></span>
+<span><span class="co">#&gt; writing GLPK files</span></span>
+<span><span class="co">#&gt; Model files written to runs/glpk  (8 files, 215.1 Kb)</span></span>
+<span><span class="co">#&gt; solving with GLPK</span></span>
+<span><span class="co">#&gt; reading the solution</span></span>
+<span><span class="co">#&gt; Optimal, objective 73,008</span></span>
 <span><span class="va">scen_day</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/solve_model.html">solve_model</a></span><span class="op">(</span><span class="va">mod_day</span>, name <span class="op">=</span> <span class="st">"fy_day"</span><span class="op">)</span></span>
-<span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> preparing the model: settings, regions, repositories<span style="color: #00BB00;">✔</span> preparing the model: settings, regions, repositories <span style="color: #555555;">(0.0s)</span></span></span>
-<span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> checking declarations<span style="color: #00BB00;">✔</span> checking declarations <span style="color: #555555;">(0.0s)</span></span></span>
-<span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> expanding vintage/cluster variants<span style="color: #00BB00;">✔</span> expanding vintage/cluster variants <span style="color: #555555;">(0.0s)</span></span></span>
-<span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> deriving storage part stock from fixed ratios<span style="color: #00BB00;">✔</span> deriving storage part stock from fixed ratios <span style="color: #555555;">(0.0s)</span></span></span>
-<span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> materializing commodity clusters<span style="color: #00BB00;">✔</span> materializing commodity clusters <span style="color: #555555;">(0.0s)</span></span></span>
-<span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> materializing weather clusters<span style="color: #00BB00;">✔</span> materializing weather clusters <span style="color: #555555;">(0.0s)</span></span></span>
-<span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> materializing weather transforms<span style="color: #00BB00;">✔</span> materializing weather transforms <span style="color: #555555;">(0.4s)</span></span></span>
-<span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> building maps: membership + closure<span style="color: #00BB00;">✔</span> building maps: membership + closure <span style="color: #555555;">(0.1s)</span></span></span>
-<span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> settings parameters (discount, period length, timeslice share)<span style="color: #00BB00;">✔</span> settings parameters (discount, period length, timeslice share) <span style="color: #555555;">(0.1s)</span></span></span>
-<span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> building maps: calendar + lifespan<span style="color: #00BB00;">✔</span> building maps: calendar + lifespan <span style="color: #555555;">(0.2s)</span></span></span>
-<span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> interpolating parameters over milestone years<span style="color: #00BB00;">✔</span> interpolating parameters over milestone years <span style="color: #555555;">(0.2s)</span></span></span>
-<span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> calendar-filter: restricting parameters to declared timeslices<span style="color: #00BB00;">✔</span> calendar-filter: restricting parameters to declared timeslices <span style="color: #555555;">(0.0s)</span></span></span>
-<span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> computing equivalent annual costs (EAC)<span style="color: #00BB00;">✔</span> computing equivalent annual costs (EAC) <span style="color: #555555;">(0.0s)</span></span></span>
-<span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> building maps: value<span style="color: #00BB00;">✔</span> building maps: value <span style="color: #555555;">(0.1s)</span></span></span>
-<span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> building maps: filter<span style="color: #00BB00;">✔</span> building maps: filter <span style="color: #555555;">(0.3s)</span></span></span>
-<span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> building maps: constraint<span style="color: #00BB00;">✔</span> building maps: constraint <span style="color: #555555;">(0.2s)</span></span></span>
-<span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> prune: dropping flagged default-valued rows<span style="color: #00BB00;">✔</span> prune: dropping flagged default-valued rows <span style="color: #555555;">(0.1s)</span></span></span>
-<span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> building maps: cost aggregation<span style="color: #00BB00;">✔</span> building maps: cost aggregation <span style="color: #555555;">(0.0s)</span></span></span>
-<span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> computing model-size summary<span style="color: #00BB00;">✔</span> computing model-size summary <span style="color: #555555;">(0.1s)</span></span></span>
-<span><span class="co">#&gt; model_size: fy_day</span></span>
-<span><span class="co">#&gt;   parameters : 203 value, 360 maps, 16 sets</span></span>
+<span><span class="co">#&gt; </span></span>
+<span><span class="co">#&gt; == interpolate_model: fy_day =========================================</span></span>
+<span><span class="co">#&gt; project:   C:/Users/admin/AppData/Local/Temp/RtmpUxvgqw/storage</span></span>
+<span><span class="co">#&gt; model:     fy_day (in memory)</span></span>
+<span><span class="co">#&gt; storage:   in memory, auto-switch to disk at 35.7 GB</span></span>
+<span><span class="co">#&gt; sparse:    TRUE</span></span>
+<span><span class="co">#&gt; prune:     TRUE</span></span>
+<span><span class="co">#&gt; fold:      none</span></span>
+<span><span class="co">#&gt; validate:  TRUE</span></span>
+<span><span class="co">#&gt; ----------------------------------------------------------------------</span></span>
+<span><span class="co">#&gt; (2/28) checking declarations                            (3/28) expanding vintage/cluster variants                                         (4/28) deriving storage part stock from fixed ratios                                                    (5/28) materializing commodity clusters                                       (6/28) materializing weather clusters                                     (7/28) materializing weather transforms                                       (8/28) collecting sets: object names                                    (9/28) collecting sets: process classes                                       (10/28) collecting sets: timeframes                                   (11/28) collecting sets: process inputs/outputs                                               (12/28) collecting sets: membership comm sets                                             (13/28) collecting sets: process regions                                        (14/28) building maps: membership + closure                                           (15/28) collecting sets: invest/stock windows                                             (16/28) settings parameters (discount, period length, timeslice share)                                                                      (17/28) building maps: calendar + lifespan                                          (18/28) ob2mi: interpolating 7 model objects                                            (19/28) interpolating parameters over milestone years                                                     (20/28) calendar-filter: restricting parameters to declared timeslices                                                                      (21/28) computing equivalent annual costs (EAC)                                               (22/28) building maps: value                            (23/28) building maps: filter                             (24/28) building maps: constraint                                 (25/28) prune: dropping flagged default-valued rows                                                   (26/28) building maps: cost aggregation                                       (27/28) validating parameters                             (28/28) computing model-size summary                                    ----------------------------------------------------------------------</span></span>
+<span><span class="co">#&gt; dimensions: 1 regions, 2 commodities, 5 processes, 1 years, 51 timeslices</span></span>
+<span><span class="co">#&gt; size: scenario 'fy_day'</span></span>
+<span><span class="co">#&gt;   dimensions : 203 parameters, 360 maps, 16 sets</span></span>
 <span><span class="co">#&gt;   param rows : 319</span></span>
 <span><span class="co">#&gt;   estimate   : ~801 variables, ~887 constraints (from gating maps)</span></span>
-<span><span class="co">#&gt;   top parameters by rows:</span></span>
-<span><span class="co">#&gt;     pTimesliceAgg      149</span></span>
-<span><span class="co">#&gt;     pTimesliceShare    51</span></span>
-<span><span class="co">#&gt;     pTimesliceWeight   51</span></span>
-<span><span class="co">#&gt;     pDemand            24</span></span>
-<span><span class="co">#&gt;     pTechAf            24</span></span>
-<span><span class="co">#&gt;     pTechCap2act       2</span></span>
-<span><span class="co">#&gt;     pTechEac           2</span></span>
-<span><span class="co">#&gt;     pTechOlife         2</span></span>
-<span><span class="co">#&gt;     pTechInvcost       2</span></span>
-<span><span class="co">#&gt;     pStorageDuration   2</span></span>
-<span><span class="co">#&gt;     pPeriodLen         1</span></span>
-<span><span class="co">#&gt;     ordYear            1</span></span>
-<span><span class="co">#&gt;     cardYear           1</span></span>
-<span><span class="co">#&gt;     pYearFraction      1</span></span>
-<span><span class="co">#&gt;     pWacc              1</span></span>
+<span><span class="co">#&gt; ----------------------------------------------------------------------</span></span>
+<span><span class="co">#&gt; Scenario 'fy_day' interpolated  (in memory, 5.2 Mb, 3.1s)</span></span>
+<span><span class="co">#&gt; </span></span>
+<span><span class="co">#&gt; == write_model: fy_day ===============================================</span></span>
+<span><span class="co">#&gt; project:   C:/Users/admin/AppData/Local/Temp/RtmpUxvgqw/storage</span></span>
+<span><span class="co">#&gt; scenario:  scenarios/fy_day-two_days</span></span>
+<span><span class="co">#&gt; run:       runs/glpk</span></span>
+<span><span class="co">#&gt; backend:   GLPK  preset glpk</span></span>
+<span><span class="co">#&gt; record:    run.yml</span></span>
+<span><span class="co">#&gt; logs:      output/log.csv, solver.log</span></span>
+<span><span class="co">#&gt; ----------------------------------------------------------------------</span></span>
+<span><span class="co">#&gt; writing GLPK files</span></span>
+<span><span class="co">#&gt; Model files written to runs/glpk  (8 files, 214.8 Kb)</span></span>
+<span><span class="co">#&gt; solving with GLPK</span></span>
+<span><span class="co">#&gt; reading the solution</span></span>
+<span><span class="co">#&gt; Optimal, objective 14,643,800</span></span>
 <span></span>
 <span><span class="fu"><a href="../reference/getData.html">getData</a></span><span class="op">(</span><span class="va">scen_year</span>, <span class="st">"vObjective"</span>, merge <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span><span class="op">$</span><span class="va">value</span></span>
 <span><span class="co">#&gt; [1] 73008</span></span>
@@ -1424,45 +1412,38 @@ in the evening.</p>
 <span><span class="op">)</span></span>
 <span></span>
 <span><span class="va">scen</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/solve_model.html">solve_model</a></span><span class="op">(</span><span class="va">sol_mod</span>, name <span class="op">=</span> <span class="st">"solar_battery"</span><span class="op">)</span></span>
-<span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> preparing the model: settings, regions, repositories<span style="color: #00BB00;">✔</span> preparing the model: settings, regions, repositories <span style="color: #555555;">(0.0s)</span></span></span>
-<span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> checking declarations<span style="color: #00BB00;">✔</span> checking declarations <span style="color: #555555;">(0.0s)</span></span></span>
-<span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> expanding vintage/cluster variants<span style="color: #00BB00;">✔</span> expanding vintage/cluster variants <span style="color: #555555;">(0.0s)</span></span></span>
-<span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> deriving storage part stock from fixed ratios<span style="color: #00BB00;">✔</span> deriving storage part stock from fixed ratios <span style="color: #555555;">(0.0s)</span></span></span>
-<span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> materializing commodity clusters<span style="color: #00BB00;">✔</span> materializing commodity clusters <span style="color: #555555;">(0.0s)</span></span></span>
-<span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> materializing weather clusters<span style="color: #00BB00;">✔</span> materializing weather clusters <span style="color: #555555;">(0.0s)</span></span></span>
-<span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> materializing weather transforms<span style="color: #00BB00;">✔</span> materializing weather transforms <span style="color: #555555;">(0.4s)</span></span></span>
-<span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> building maps: membership + closure<span style="color: #00BB00;">✔</span> building maps: membership + closure <span style="color: #555555;">(0.1s)</span></span></span>
-<span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> settings parameters (discount, period length, timeslice share)<span style="color: #00BB00;">✔</span> settings parameters (discount, period length, timeslice share) <span style="color: #555555;">(0.1s)</span></span></span>
-<span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> building maps: calendar + lifespan<span style="color: #00BB00;">✔</span> building maps: calendar + lifespan <span style="color: #555555;">(0.2s)</span></span></span>
-<span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> interpolating parameters over milestone years<span style="color: #00BB00;">✔</span> interpolating parameters over milestone years <span style="color: #555555;">(0.3s)</span></span></span>
-<span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> calendar-filter: restricting parameters to declared timeslices<span style="color: #00BB00;">✔</span> calendar-filter: restricting parameters to declared timeslices <span style="color: #555555;">(0.0s)</span></span></span>
-<span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> computing equivalent annual costs (EAC)<span style="color: #00BB00;">✔</span> computing equivalent annual costs (EAC) <span style="color: #555555;">(0.0s)</span></span></span>
-<span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> building maps: value<span style="color: #00BB00;">✔</span> building maps: value <span style="color: #555555;">(0.1s)</span></span></span>
-<span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> building maps: filter<span style="color: #00BB00;">✔</span> building maps: filter <span style="color: #555555;">(0.3s)</span></span></span>
-<span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> building maps: constraint<span style="color: #00BB00;">✔</span> building maps: constraint <span style="color: #555555;">(0.2s)</span></span></span>
-<span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> prune: dropping flagged default-valued rows<span style="color: #00BB00;">✔</span> prune: dropping flagged default-valued rows <span style="color: #555555;">(0.1s)</span></span></span>
-<span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> building maps: cost aggregation<span style="color: #00BB00;">✔</span> building maps: cost aggregation <span style="color: #555555;">(0.0s)</span></span></span>
-<span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> computing model-size summary<span style="color: #00BB00;">✔</span> computing model-size summary <span style="color: #555555;">(0.1s)</span></span></span>
-<span><span class="co">#&gt; model_size: solar_battery</span></span>
-<span><span class="co">#&gt;   parameters : 203 value, 360 maps, 16 sets</span></span>
+<span><span class="co">#&gt; </span></span>
+<span><span class="co">#&gt; == interpolate_model: solar_battery ==================================</span></span>
+<span><span class="co">#&gt; project:   C:/Users/admin/AppData/Local/Temp/RtmpUxvgqw/storage</span></span>
+<span><span class="co">#&gt; model:     solar_battery (in memory)</span></span>
+<span><span class="co">#&gt; storage:   in memory, auto-switch to disk at 35.7 GB</span></span>
+<span><span class="co">#&gt; sparse:    TRUE</span></span>
+<span><span class="co">#&gt; prune:     TRUE</span></span>
+<span><span class="co">#&gt; fold:      none</span></span>
+<span><span class="co">#&gt; validate:  TRUE</span></span>
+<span><span class="co">#&gt; ----------------------------------------------------------------------</span></span>
+<span><span class="co">#&gt; (2/28) checking declarations                            (3/28) expanding vintage/cluster variants                                         (4/28) deriving storage part stock from fixed ratios                                                    (5/28) materializing commodity clusters                                       (6/28) materializing weather clusters                                     (7/28) materializing weather transforms                                       (8/28) collecting sets: object names                                    (9/28) collecting sets: process classes                                       (10/28) collecting sets: timeframes                                   (11/28) collecting sets: process inputs/outputs                                               (12/28) collecting sets: membership comm sets                                             (13/28) collecting sets: process regions                                        (14/28) building maps: membership + closure                                           (15/28) collecting sets: invest/stock windows                                             (16/28) settings parameters (discount, period length, timeslice share)                                                                      (17/28) building maps: calendar + lifespan                                          (18/28) ob2mi: interpolating 9 model objects                                            (19/28) interpolating parameters over milestone years                                                     (20/28) calendar-filter: restricting parameters to declared timeslices                                                                      (21/28) computing equivalent annual costs (EAC)                                               (22/28) building maps: value                            (23/28) building maps: filter                             (24/28) building maps: constraint                                 (25/28) prune: dropping flagged default-valued rows                                                   (26/28) building maps: cost aggregation                                       (27/28) validating parameters                             (28/28) computing model-size summary                                    ----------------------------------------------------------------------</span></span>
+<span><span class="co">#&gt; dimensions: 1 regions, 3 commodities, 6 processes, 1 years, 301 timeslices</span></span>
+<span><span class="co">#&gt; size: scenario 'solar_battery'</span></span>
+<span><span class="co">#&gt;   dimensions : 203 parameters, 360 maps, 16 sets</span></span>
 <span><span class="co">#&gt;   param rows : 2,087</span></span>
 <span><span class="co">#&gt;   estimate   : ~6,415 variables, ~7,269 constraints (from gating maps)</span></span>
-<span><span class="co">#&gt;   top parameters by rows:</span></span>
-<span><span class="co">#&gt;     pTimesliceAgg      889</span></span>
-<span><span class="co">#&gt;     pTimesliceShare    301</span></span>
-<span><span class="co">#&gt;     pTimesliceWeight   301</span></span>
-<span><span class="co">#&gt;     pSupAva            288</span></span>
-<span><span class="co">#&gt;     pDemand            288</span></span>
-<span><span class="co">#&gt;     pTechCap2act       2</span></span>
-<span><span class="co">#&gt;     pTechEac           2</span></span>
-<span><span class="co">#&gt;     pTechOlife         2</span></span>
-<span><span class="co">#&gt;     pTechInvcost       2</span></span>
-<span><span class="co">#&gt;     pStorageDuration   2</span></span>
-<span><span class="co">#&gt;     pPeriodLen         1</span></span>
-<span><span class="co">#&gt;     ordYear            1</span></span>
-<span><span class="co">#&gt;     cardYear           1</span></span>
-<span><span class="co">#&gt;     pYearFraction      1</span></span>
-<span><span class="co">#&gt;     pWacc              1</span></span></code></pre></div>
+<span><span class="co">#&gt; ----------------------------------------------------------------------</span></span>
+<span><span class="co">#&gt; Scenario 'solar_battery' interpolated  (in memory, 6.8 Mb, 3.4s)</span></span>
+<span><span class="co">#&gt; </span></span>
+<span><span class="co">#&gt; == write_model: solar_battery ========================================</span></span>
+<span><span class="co">#&gt; project:   C:/Users/admin/AppData/Local/Temp/RtmpUxvgqw/storage</span></span>
+<span><span class="co">#&gt; scenario:  scenarios/solar_battery-d365_h24_1dpm</span></span>
+<span><span class="co">#&gt; run:       runs/glpk</span></span>
+<span><span class="co">#&gt; backend:   GLPK  preset glpk</span></span>
+<span><span class="co">#&gt; record:    run.yml</span></span>
+<span><span class="co">#&gt; logs:      output/log.csv, solver.log</span></span>
+<span><span class="co">#&gt; ----------------------------------------------------------------------</span></span>
+<span><span class="co">#&gt; writing GLPK files</span></span>
+<span><span class="co">#&gt; Model files written to runs/glpk  (8 files, 602 Kb)</span></span>
+<span><span class="co">#&gt; solving with GLPK</span></span>
+<span><span class="co">#&gt; reading the solution</span></span>
+<span><span class="co">#&gt; Optimal, objective 5.188888889</span></span></code></pre></div>
 <div class="sourceCode" id="cb20"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">d</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/storage_duration.html">storage_duration</a></span><span class="op">(</span><span class="va">scen</span><span class="op">)</span>                 <span class="co"># 12h / 1d / 1w / 30d by default</span></span>
 <span></span>

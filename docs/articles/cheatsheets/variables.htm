@@ -114,7 +114,7 @@ body.cs-page { margin: 0; background: #F7F8FA; }
 .template-article:has(.cs) > .row > main { flex: 0 0 100%; max-width: 100%; }
 .template-article:has(.cs) > .row > aside { display: none; }</style>
 <div class="cs" style="--accent:#283593">
-<div class="cs-sub"><p>The solver's unknowns: every model variable by what it belongs to, which are free, and how the costs add up to the objective</p><span><a class="cs-pdf" href="../cheatsheets/energyRt-cheatsheet-variables.pdf">PDF, A4, one page</a> &middot; <span class="cs-ver">energyRt 0.91.5.9019 (dev)</span> &middot; 2026-12-06</span></div>
+<div class="cs-sub"><p>The solver's unknowns: every model variable by what it belongs to, which are free, and how the costs add up to the objective</p><span><a class="cs-pdf" href="../cheatsheets/energyRt-cheatsheet-variables.pdf">PDF, A4, one page</a> &middot; <span class="cs-ver">energyRt 0.91.5.9023 (dev)</span> &middot; 2026-12-09</span></div>
 <div class="cs-main">
 <div class="band" style="--bw:1.3fr 1.35fr 1.35fr"><section class="panel"><div class="ph">Variables are the solution</div><p>A <b>variable</b> is a column of the LP: the solver chooses its values. <a href="https://energyRt.org/reference/read.html"><code>read_solution()</code></a> reads them into <code>scen@modOut</code>, one table per variable, on the domain its map allows (<code>mvTechAct</code>, <code>mTechSpan</code>, ...). Names follow the parameters: <code>vTech…</code>, <code>vStorage…</code>, <code>vTrade…</code>, <code>vSup…</code>; <code>…Tot</code> is a total over processes.</p>
 <pre><code class="r">getData(scen, name = "vTechCap",

@@ -45,6 +45,10 @@ variable family), `$decades` (count of coefficients per power of ten),
 none), `$entries` (the non-zero triplets, when `keep = TRUE`) and
 `$source` (the MPS file read).
 
+## See also
+
+Other model size: [`size()`](https://energyRt.org/reference/size.md)
+
 ## Examples
 
 ``` r

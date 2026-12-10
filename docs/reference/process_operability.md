@@ -45,27 +45,15 @@ mod <- newModel(
     newDemand("D", commodity = "ELC", demand = data.frame(demand = 1))))
 scen <- interpolate_model(mod, name = "op_example")
 #> 
-#> ── interpolate_model: op_example ───────────────────────────────────────────────
-#> storage: in-memory [auto: estimated 0.0 GB, 38.2 GB allowed]
-#> sparse: TRUE
-#> prune: TRUE
-#> fold: none
-#> validate: TRUE
-#> ℹ preparing the model: settings, regions, repositories
-#> ✔ preparing the model: settings, regions, repositories (0.0s)
-#> ℹ checking declarations
-#> ✔ checking declarations (0.0s)
-#> ℹ expanding vintage/cluster variants
-#> ✔ expanding vintage/cluster variants (0.1s)
-#> ℹ deriving storage part stock from fixed ratios
-#> ✔ deriving storage part stock from fixed ratios (0.0s)
-#> ℹ materializing commodity clusters
-#> ✔ materializing commodity clusters (0.0s)
-#> ℹ materializing weather clusters
-#> ✔ materializing weather clusters (0.0s)
-#> ℹ materializing weather transforms
-#> ✔ materializing weather transforms (0.4s)
-#> ℹ building maps: membership + closure
+#> == interpolate_model: op_example =====================================
+#> project:   C:/Users/admin/AppData/Local/Temp/RtmpeIh9Kq/energyRt
+#> model:     op (in memory)
+#> storage:   in memory, auto-switch to disk at 35.9 GB
+#> sparse:    TRUE
+#> prune:     TRUE
+#> fold:      none
+#> validate:  TRUE
+#> ----------------------------------------------------------------------
 #> Warning: non-unique value when setting 'row.names': 'ELC'
 #> Error in `.rowNamesDF<-`(x, value = value): duplicate 'row.names' are not allowed
 process_operability(scen)

@@ -3,8 +3,7 @@
 Interpolates `mod` in memory under each of several setting combinations
 and tabulates how big the resulting model is: total value-parameter
 rows, the parameter / map / set counts, the variable & constraint
-estimate (from
-[`model_size()`](https://energyRt.org/reference/model_size.md)), the
+estimate (from [`size()`](https://energyRt.org/reference/size.md)), the
 in-memory size, and the build time. A quick way to see how `fold` /
 `sparse` / `prune` trade off model size and speed before committing to a
 solve.
@@ -73,8 +72,7 @@ an object of class `interp_settings_cmp`: a list with
   setting,
 
 - `details` — named list of per-build
-  [`model_size()`](https://energyRt.org/reference/model_size.md)
-  objects,
+  [`size()`](https://energyRt.org/reference/size.md) objects,
 
 - `scen` — named list of scenarios when `keep_scen = TRUE`,
 
@@ -87,7 +85,7 @@ directly comparable) and `overwrite = TRUE`.
 
 ## See also
 
-[`model_size()`](https://energyRt.org/reference/model_size.md),
+[`size()`](https://energyRt.org/reference/size.md),
 [`interpolate_model()`](https://energyRt.org/reference/interpolate_model.md)
 
 ## Examples

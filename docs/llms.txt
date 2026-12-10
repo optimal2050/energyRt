@@ -517,6 +517,7 @@ coarse balances roll up without a `trade` route for every pair.
   [`plot_geoscale()`](https://energyRt.org/reference/energyRt-deprecated.md)
   [`set_gdxlib_path()`](https://energyRt.org/reference/energyRt-deprecated.md)
   [`get_gdxlib_path()`](https://energyRt.org/reference/energyRt-deprecated.md)
+  [`model_size()`](https://energyRt.org/reference/energyRt-deprecated.md)
   : Deprecated names
 
 - [`get_region()`](https://energyRt.org/reference/get_region.md) :
@@ -767,9 +768,6 @@ Getting tidy data out of a solved scenario.
 
 - [`size()`](https://energyRt.org/reference/size.md) : Size of an object
 
-- [`model_size()`](https://energyRt.org/reference/model_size.md) : Size
-  estimate of an interpolated scenario and the result of folding
-
 ## Levelized cost
 
 Pricing a technology a-priori (screening LCOE) or ex-post from a solved
@@ -788,6 +786,7 @@ scenario.
   [`plot_geoscale()`](https://energyRt.org/reference/energyRt-deprecated.md)
   [`set_gdxlib_path()`](https://energyRt.org/reference/energyRt-deprecated.md)
   [`get_gdxlib_path()`](https://energyRt.org/reference/energyRt-deprecated.md)
+  [`model_size()`](https://energyRt.org/reference/energyRt-deprecated.md)
   : Deprecated names
 - [`clear_levcost_cache()`](https://energyRt.org/reference/clear_levcost_cache.md)
   : Clear cached levcost results
@@ -923,6 +922,7 @@ Plots and diagrams.
   [`plot_geoscale()`](https://energyRt.org/reference/energyRt-deprecated.md)
   [`set_gdxlib_path()`](https://energyRt.org/reference/energyRt-deprecated.md)
   [`get_gdxlib_path()`](https://energyRt.org/reference/energyRt-deprecated.md)
+  [`model_size()`](https://energyRt.org/reference/energyRt-deprecated.md)
   : Deprecated names
 - [`object_image()`](https://energyRt.org/reference/object_image.md) :
   Image or icon attached to a model object

@@ -5,7 +5,7 @@ paths, run folders and logs
 
 [PDF, A4, 2
 pages](https://energyRt.org/cheatsheets/energyRt-cheatsheet-solvers.pdf)
-· energyRt 0.91.5.9019 (dev) · 2026-12-06
+· energyRt 0.91.5.9023 (dev) · 2026-12-09
 
 Routes and what each needs
 
@@ -18,7 +18,7 @@ Routes and what each needs
 | `PYOMO` | Python + pyomo, pandas, pyarrow; *highspy* for HiGHS; the `cbc` / `glpsol` executables; CPLEX | `pyomo_*` |
 | `mm` | the *multimod* package (writes the MPS matrix) + the R *highs* package; Julia with HiGHS.jl for `mm_julia_*`; cuOpt in WSL on an NVIDIA GPU for `mm_cuopt_wsl*` | `mm_*` |
 | NEOS | the R packages *httr2*, *xml2* and an email; a GAMS text job needs no local GAMS | `neos_*` |
-| cloud | the *mmcloud* package and a token for the service: the matrix is built locally, solved by cuOpt on a rented GPU | `*_cuopt_cloud*` |
+| multimod.cloud | the *mmcloud* package and an API token: the matrix is built locally, solved on the GPU queue by the solver it chooses | `mmcloud` |
 
 One formulation, maintained in each language. A preset is data only:
 choosing it does not check the toolchain --
@@ -386,8 +386,8 @@ The families
 | `pyomo_*` | `cbc`, `glpk`, `cplex[_barrier]`, `highs[_barrier]`, `mps`, `cbc_sqlite` |
 | `julia_*` | `highs` + `_simplex`, `_parallel`, `_barrier[_bs3]`, `_hipo[_xover|_bs3]`, `_ipx`, `_pdlp`, `_hipdlp`, `_rdata`; `cuopt` + `_concurrent`, `_pdlp`, `_crossover`; `cbc`, `glpk`, `cplex[_barrier]`, `mps` |
 | `gams_*` | `csv_` or `gdx_` + `cplex`, `cbc`; `gdx_cplex_barrier`, `gdx_cplex_parallel` |
-| `mm_*` | `highs[_barrier[_bs3]]`, `julia_highs_barrier[_bs3]`, `cuopt_wsl[_crossover]`, `cuopt_wsl_py`, `cuopt_cloud[_crossover]` |
-| `*_cuopt_cloud` | `pyomo_cuopt_cloud[_crossover]`, `julia_cuopt_cloud`: a matrix written by Pyomo or JuMP, solved on a rented GPU |
+| `mm_*` | `highs[_barrier[_bs3]]`, `julia_highs_barrier[_bs3]`, `cuopt_wsl[_crossover]`, `cuopt_wsl_py` |
+| `mmcloud` | the multimod.cloud GPU queue; `mm_solver = "auto"`, `gpu_*` settings passed on |
 | `neos_*` | `pyomo_cplex[_barrier]`, `pyomo_cbc`, `gams_[gdx_]cplex[_barrier]`, `gams_[gdx_]cbc` |
 
 Outside R
@@ -458,12 +458,12 @@ highs_options.run_crossover              off
 | `inc_solver` | the solver-selection code itself; not together with `solver` |
 | `cmdline` | the command that runs the model; filled by the writer when empty |
 | `wait` | default of `wait =`; likewise `invisible`, `log` |
-| `mm_solver` | `"highs"`, `"julia_highs"`, `"cuopt"` |
-| `where` | `"local"`, `"wsl"`, `"remote"` |
+| `mm_solver` | `"highs"`, `"julia_highs"`, `"cuopt"`; `"auto"` with `service`: the service chooses |
+| `where` | `"local"`, `"wsl"` |
+| `service` | `"multimod.cloud"`: the solve is sent to the GPU queue; `service_urgency`, `service_poll`, `service_max_wait` |
 | `highs_options` | named list handed to HiGHS as is |
 | `keep_mps` | `TRUE` keeps the matrix after decoding |
 | `gpu_*` | cuOpt: `gpu_method`, `gpu_time_limit`, `gpu_solver_options`, `gpu_api`, … |
-| `cloud_*` | rented GPU: `cloud_flavor`, `cloud_timeout`, … |
 | `neos_*` | `neos_solver`, `neos_category` |
 | `files` | named list: extra files written into the run folder, name = file name, value = its lines |
 

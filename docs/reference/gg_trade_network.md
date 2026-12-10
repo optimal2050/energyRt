@@ -25,6 +25,7 @@ gg_trade_network(
   curvature = 0.15,
   labels = TRUE,
   node_size = FALSE,
+  palette = NULL,
   ...
 )
 ```
@@ -100,6 +101,13 @@ gg_trade_network(
   `FALSE` (default) draws them at one size: the sum of the links
   touching a region is the links read a second way, and beside the
   corridors themselves it says the same thing twice.
+
+- palette:
+
+  `NULL` (default), or the name of an energypal palette
+  (`"combined_shades"`): the links are then drawn in the colour that
+  palette gives each traded commodity; a commodity it does not know is
+  grey.
 
 - ...:
 

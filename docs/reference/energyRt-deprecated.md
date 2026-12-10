@@ -31,6 +31,8 @@ plot_geoscale(
 set_gdxlib_path(path = NULL)
 
 get_gdxlib_path()
+
+model_size(object, top_n = 15L)
 ```
 
 ## Arguments
@@ -51,6 +53,10 @@ get_gdxlib_path()
 - path:
 
   The former `set_gdxlib_path()` argument.
+
+- top_n:
+
+  The [`size()`](https://energyRt.org/reference/size.md) argument.
 
 ## Value
 
@@ -78,3 +84,7 @@ by the solver spec (`export_format` / `import_format` = `"gdx"`), not by
 this setting. Use
 [`set_gams_path()`](https://energyRt.org/reference/solver.md) to pick
 between installed GAMS versions.
+
+`model_size()` is [`size()`](https://energyRt.org/reference/size.md),
+which measures any energyRt object; for a scenario it reports what
+`model_size()` did.

@@ -22,6 +22,8 @@ The examples keep their scenarios and runs in a throwaway project.
 storage_project <- file.path(tempdir(), "storage")
 delete_project(storage_project)
 create_project(storage_project)
+#> energyRt project created: C:/Users/admin/AppData/Local/Temp/RtmpUxvgqw/storage
+#> energyRt project: C:/Users/admin/AppData/Local/Temp/RtmpUxvgqw/storage (0 registered scenarios, ondisk = auto)
 ```
 
 ## What a storage is
@@ -316,85 +318,71 @@ mod_day <- newModel(
 )
 
 scen_year <- solve_model(mod_year, name = "fy_year")
-#> ℹ preparing the model: settings, regions, repositories✔ preparing the model: settings, regions, repositories (0.0s)
-#> ℹ checking declarations✔ checking declarations (0.0s)
-#> ℹ expanding vintage/cluster variants✔ expanding vintage/cluster variants (0.0s)
-#> ℹ deriving storage part stock from fixed ratios✔ deriving storage part stock from fixed ratios (0.0s)
-#> ℹ materializing commodity clusters✔ materializing commodity clusters (0.0s)
-#> ℹ materializing weather clusters✔ materializing weather clusters (0.0s)
-#> ℹ materializing weather transforms✔ materializing weather transforms (0.2s)
-#> ℹ building maps: membership + closure✔ building maps: membership + closure (0.1s)
-#> ℹ settings parameters (discount, period length, timeslice share)✔ settings parameters (discount, period length, timeslice share) (0.1s)
-#> ℹ building maps: calendar + lifespan✔ building maps: calendar + lifespan (0.2s)
-#> ℹ interpolating parameters over milestone years✔ interpolating parameters over milestone years (0.3s)
-#> ℹ calendar-filter: restricting parameters to declared timeslices✔ calendar-filter: restricting parameters to declared timeslices (0.0s)
-#> ℹ computing equivalent annual costs (EAC)✔ computing equivalent annual costs (EAC) (0.0s)
-#> ℹ building maps: value✔ building maps: value (0.3s)
-#> ℹ building maps: filter✔ building maps: filter (0.3s)
-#> ℹ building maps: constraint✔ building maps: constraint (0.2s)
-#> ℹ prune: dropping flagged default-valued rows✔ prune: dropping flagged default-valued rows (0.1s)
-#> ℹ building maps: cost aggregation✔ building maps: cost aggregation (0.0s)
-#> ℹ computing model-size summary✔ computing model-size summary (0.1s)
-#> model_size: fy_year
-#>   parameters : 203 value, 360 maps, 16 sets
+#> 
+#> == interpolate_model: fy_year ========================================
+#> project:   C:/Users/admin/AppData/Local/Temp/RtmpUxvgqw/storage
+#> model:     fy_year (in memory)
+#> storage:   in memory, auto-switch to disk at 35.7 GB
+#> sparse:    TRUE
+#> prune:     TRUE
+#> fold:      none
+#> validate:  TRUE
+#> ----------------------------------------------------------------------
+#> (2/28) checking declarations                            (3/28) expanding vintage/cluster variants                                         (4/28) deriving storage part stock from fixed ratios                                                    (5/28) materializing commodity clusters                                       (6/28) materializing weather clusters                                     (7/28) materializing weather transforms                                       (8/28) collecting sets: object names                                    (9/28) collecting sets: process classes                                       (10/28) collecting sets: timeframes                                   (11/28) collecting sets: process inputs/outputs                                               (12/28) collecting sets: membership comm sets                                             (13/28) collecting sets: process regions                                        (14/28) building maps: membership + closure                                           (15/28) collecting sets: invest/stock windows                                             (16/28) settings parameters (discount, period length, timeslice share)                                                                      (17/28) building maps: calendar + lifespan                                          (18/28) ob2mi: interpolating 7 model objects                                            (19/28) interpolating parameters over milestone years                                                     (20/28) calendar-filter: restricting parameters to declared timeslices                                                                      (21/28) computing equivalent annual costs (EAC)                                               (22/28) building maps: value                            (23/28) building maps: filter                             (24/28) building maps: constraint                                 (25/28) prune: dropping flagged default-valued rows                                                   (26/28) building maps: cost aggregation                                       (27/28) validating parameters                             (28/28) computing model-size summary                                    ----------------------------------------------------------------------
+#> dimensions: 1 regions, 2 commodities, 5 processes, 1 years, 51 timeslices
+#> size: scenario 'fy_year'
+#>   dimensions : 203 parameters, 360 maps, 16 sets
 #>   param rows : 319
 #>   estimate   : ~801 variables, ~887 constraints (from gating maps)
-#>   top parameters by rows:
-#>     pTimesliceAgg      149
-#>     pTimesliceShare    51
-#>     pTimesliceWeight   51
-#>     pDemand            24
-#>     pTechAf            24
-#>     pTechCap2act       2
-#>     pTechEac           2
-#>     pTechOlife         2
-#>     pTechInvcost       2
-#>     pStorageDuration   2
-#>     pPeriodLen         1
-#>     ordYear            1
-#>     cardYear           1
-#>     pYearFraction      1
-#>     pWacc              1
+#> ----------------------------------------------------------------------
+#> Scenario 'fy_year' interpolated  (in memory, 5.2 Mb, 3.4s)
+#> 
+#> == write_model: fy_year ==============================================
+#> project:   C:/Users/admin/AppData/Local/Temp/RtmpUxvgqw/storage
+#> scenario:  scenarios/fy_year-two_days
+#> run:       runs/glpk
+#> backend:   GLPK  preset glpk
+#> record:    run.yml
+#> logs:      output/log.csv, solver.log
+#> ----------------------------------------------------------------------
+#> writing GLPK files
+#> Model files written to runs/glpk  (8 files, 215.1 Kb)
+#> solving with GLPK
+#> reading the solution
+#> Optimal, objective 73,008
 scen_day <- solve_model(mod_day, name = "fy_day")
-#> ℹ preparing the model: settings, regions, repositories✔ preparing the model: settings, regions, repositories (0.0s)
-#> ℹ checking declarations✔ checking declarations (0.0s)
-#> ℹ expanding vintage/cluster variants✔ expanding vintage/cluster variants (0.0s)
-#> ℹ deriving storage part stock from fixed ratios✔ deriving storage part stock from fixed ratios (0.0s)
-#> ℹ materializing commodity clusters✔ materializing commodity clusters (0.0s)
-#> ℹ materializing weather clusters✔ materializing weather clusters (0.0s)
-#> ℹ materializing weather transforms✔ materializing weather transforms (0.4s)
-#> ℹ building maps: membership + closure✔ building maps: membership + closure (0.1s)
-#> ℹ settings parameters (discount, period length, timeslice share)✔ settings parameters (discount, period length, timeslice share) (0.1s)
-#> ℹ building maps: calendar + lifespan✔ building maps: calendar + lifespan (0.2s)
-#> ℹ interpolating parameters over milestone years✔ interpolating parameters over milestone years (0.2s)
-#> ℹ calendar-filter: restricting parameters to declared timeslices✔ calendar-filter: restricting parameters to declared timeslices (0.0s)
-#> ℹ computing equivalent annual costs (EAC)✔ computing equivalent annual costs (EAC) (0.0s)
-#> ℹ building maps: value✔ building maps: value (0.1s)
-#> ℹ building maps: filter✔ building maps: filter (0.3s)
-#> ℹ building maps: constraint✔ building maps: constraint (0.2s)
-#> ℹ prune: dropping flagged default-valued rows✔ prune: dropping flagged default-valued rows (0.1s)
-#> ℹ building maps: cost aggregation✔ building maps: cost aggregation (0.0s)
-#> ℹ computing model-size summary✔ computing model-size summary (0.1s)
-#> model_size: fy_day
-#>   parameters : 203 value, 360 maps, 16 sets
+#> 
+#> == interpolate_model: fy_day =========================================
+#> project:   C:/Users/admin/AppData/Local/Temp/RtmpUxvgqw/storage
+#> model:     fy_day (in memory)
+#> storage:   in memory, auto-switch to disk at 35.7 GB
+#> sparse:    TRUE
+#> prune:     TRUE
+#> fold:      none
+#> validate:  TRUE
+#> ----------------------------------------------------------------------
+#> (2/28) checking declarations                            (3/28) expanding vintage/cluster variants                                         (4/28) deriving storage part stock from fixed ratios                                                    (5/28) materializing commodity clusters                                       (6/28) materializing weather clusters                                     (7/28) materializing weather transforms                                       (8/28) collecting sets: object names                                    (9/28) collecting sets: process classes                                       (10/28) collecting sets: timeframes                                   (11/28) collecting sets: process inputs/outputs                                               (12/28) collecting sets: membership comm sets                                             (13/28) collecting sets: process regions                                        (14/28) building maps: membership + closure                                           (15/28) collecting sets: invest/stock windows                                             (16/28) settings parameters (discount, period length, timeslice share)                                                                      (17/28) building maps: calendar + lifespan                                          (18/28) ob2mi: interpolating 7 model objects                                            (19/28) interpolating parameters over milestone years                                                     (20/28) calendar-filter: restricting parameters to declared timeslices                                                                      (21/28) computing equivalent annual costs (EAC)                                               (22/28) building maps: value                            (23/28) building maps: filter                             (24/28) building maps: constraint                                 (25/28) prune: dropping flagged default-valued rows                                                   (26/28) building maps: cost aggregation                                       (27/28) validating parameters                             (28/28) computing model-size summary                                    ----------------------------------------------------------------------
+#> dimensions: 1 regions, 2 commodities, 5 processes, 1 years, 51 timeslices
+#> size: scenario 'fy_day'
+#>   dimensions : 203 parameters, 360 maps, 16 sets
 #>   param rows : 319
 #>   estimate   : ~801 variables, ~887 constraints (from gating maps)
-#>   top parameters by rows:
-#>     pTimesliceAgg      149
-#>     pTimesliceShare    51
-#>     pTimesliceWeight   51
-#>     pDemand            24
-#>     pTechAf            24
-#>     pTechCap2act       2
-#>     pTechEac           2
-#>     pTechOlife         2
-#>     pTechInvcost       2
-#>     pStorageDuration   2
-#>     pPeriodLen         1
-#>     ordYear            1
-#>     cardYear           1
-#>     pYearFraction      1
-#>     pWacc              1
+#> ----------------------------------------------------------------------
+#> Scenario 'fy_day' interpolated  (in memory, 5.2 Mb, 3.1s)
+#> 
+#> == write_model: fy_day ===============================================
+#> project:   C:/Users/admin/AppData/Local/Temp/RtmpUxvgqw/storage
+#> scenario:  scenarios/fy_day-two_days
+#> run:       runs/glpk
+#> backend:   GLPK  preset glpk
+#> record:    run.yml
+#> logs:      output/log.csv, solver.log
+#> ----------------------------------------------------------------------
+#> writing GLPK files
+#> Model files written to runs/glpk  (8 files, 214.8 Kb)
+#> solving with GLPK
+#> reading the solution
+#> Optimal, objective 14,643,800
 
 getData(scen_year, "vObjective", merge = TRUE)$value
 #> [1] 73008
@@ -1039,45 +1027,38 @@ sol_mod <- newModel(
 )
 
 scen <- solve_model(sol_mod, name = "solar_battery")
-#> ℹ preparing the model: settings, regions, repositories✔ preparing the model: settings, regions, repositories (0.0s)
-#> ℹ checking declarations✔ checking declarations (0.0s)
-#> ℹ expanding vintage/cluster variants✔ expanding vintage/cluster variants (0.0s)
-#> ℹ deriving storage part stock from fixed ratios✔ deriving storage part stock from fixed ratios (0.0s)
-#> ℹ materializing commodity clusters✔ materializing commodity clusters (0.0s)
-#> ℹ materializing weather clusters✔ materializing weather clusters (0.0s)
-#> ℹ materializing weather transforms✔ materializing weather transforms (0.4s)
-#> ℹ building maps: membership + closure✔ building maps: membership + closure (0.1s)
-#> ℹ settings parameters (discount, period length, timeslice share)✔ settings parameters (discount, period length, timeslice share) (0.1s)
-#> ℹ building maps: calendar + lifespan✔ building maps: calendar + lifespan (0.2s)
-#> ℹ interpolating parameters over milestone years✔ interpolating parameters over milestone years (0.3s)
-#> ℹ calendar-filter: restricting parameters to declared timeslices✔ calendar-filter: restricting parameters to declared timeslices (0.0s)
-#> ℹ computing equivalent annual costs (EAC)✔ computing equivalent annual costs (EAC) (0.0s)
-#> ℹ building maps: value✔ building maps: value (0.1s)
-#> ℹ building maps: filter✔ building maps: filter (0.3s)
-#> ℹ building maps: constraint✔ building maps: constraint (0.2s)
-#> ℹ prune: dropping flagged default-valued rows✔ prune: dropping flagged default-valued rows (0.1s)
-#> ℹ building maps: cost aggregation✔ building maps: cost aggregation (0.0s)
-#> ℹ computing model-size summary✔ computing model-size summary (0.1s)
-#> model_size: solar_battery
-#>   parameters : 203 value, 360 maps, 16 sets
+#> 
+#> == interpolate_model: solar_battery ==================================
+#> project:   C:/Users/admin/AppData/Local/Temp/RtmpUxvgqw/storage
+#> model:     solar_battery (in memory)
+#> storage:   in memory, auto-switch to disk at 35.7 GB
+#> sparse:    TRUE
+#> prune:     TRUE
+#> fold:      none
+#> validate:  TRUE
+#> ----------------------------------------------------------------------
+#> (2/28) checking declarations                            (3/28) expanding vintage/cluster variants                                         (4/28) deriving storage part stock from fixed ratios                                                    (5/28) materializing commodity clusters                                       (6/28) materializing weather clusters                                     (7/28) materializing weather transforms                                       (8/28) collecting sets: object names                                    (9/28) collecting sets: process classes                                       (10/28) collecting sets: timeframes                                   (11/28) collecting sets: process inputs/outputs                                               (12/28) collecting sets: membership comm sets                                             (13/28) collecting sets: process regions                                        (14/28) building maps: membership + closure                                           (15/28) collecting sets: invest/stock windows                                             (16/28) settings parameters (discount, period length, timeslice share)                                                                      (17/28) building maps: calendar + lifespan                                          (18/28) ob2mi: interpolating 9 model objects                                            (19/28) interpolating parameters over milestone years                                                     (20/28) calendar-filter: restricting parameters to declared timeslices                                                                      (21/28) computing equivalent annual costs (EAC)                                               (22/28) building maps: value                            (23/28) building maps: filter                             (24/28) building maps: constraint                                 (25/28) prune: dropping flagged default-valued rows                                                   (26/28) building maps: cost aggregation                                       (27/28) validating parameters                             (28/28) computing model-size summary                                    ----------------------------------------------------------------------
+#> dimensions: 1 regions, 3 commodities, 6 processes, 1 years, 301 timeslices
+#> size: scenario 'solar_battery'
+#>   dimensions : 203 parameters, 360 maps, 16 sets
 #>   param rows : 2,087
 #>   estimate   : ~6,415 variables, ~7,269 constraints (from gating maps)
-#>   top parameters by rows:
-#>     pTimesliceAgg      889
-#>     pTimesliceShare    301
-#>     pTimesliceWeight   301
-#>     pSupAva            288
-#>     pDemand            288
-#>     pTechCap2act       2
-#>     pTechEac           2
-#>     pTechOlife         2
-#>     pTechInvcost       2
-#>     pStorageDuration   2
-#>     pPeriodLen         1
-#>     ordYear            1
-#>     cardYear           1
-#>     pYearFraction      1
-#>     pWacc              1
+#> ----------------------------------------------------------------------
+#> Scenario 'solar_battery' interpolated  (in memory, 6.8 Mb, 3.4s)
+#> 
+#> == write_model: solar_battery ========================================
+#> project:   C:/Users/admin/AppData/Local/Temp/RtmpUxvgqw/storage
+#> scenario:  scenarios/solar_battery-d365_h24_1dpm
+#> run:       runs/glpk
+#> backend:   GLPK  preset glpk
+#> record:    run.yml
+#> logs:      output/log.csv, solver.log
+#> ----------------------------------------------------------------------
+#> writing GLPK files
+#> Model files written to runs/glpk  (8 files, 602 Kb)
+#> solving with GLPK
+#> reading the solution
+#> Optimal, objective 5.188888889
 ```
 
 ``` r

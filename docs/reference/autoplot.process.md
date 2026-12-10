@@ -28,6 +28,7 @@ autoplot(
   param = NULL,
   map = NULL,
   type = NULL,
+  palette = NULL,
   ...
 )
 
@@ -41,6 +42,7 @@ autoplot(
   style = c("profile", "map"),
   param = NULL,
   map = NULL,
+  palette = NULL,
   ...
 )
 
@@ -54,6 +56,7 @@ autoplot(
   style = c("profile", "map"),
   param = NULL,
   map = NULL,
+  palette = NULL,
   ...
 )
 
@@ -67,6 +70,7 @@ autoplot(
   style = c("profile", "map"),
   param = NULL,
   map = NULL,
+  palette = NULL,
   ...
 )
 
@@ -80,6 +84,7 @@ autoplot(
   style = c("profile", "map"),
   param = NULL,
   map = NULL,
+  palette = NULL,
   ...
 )
 ```
@@ -144,6 +149,14 @@ autoplot(
 - type:
 
   deprecated, use `param`.
+
+- palette:
+
+  `NULL` (default) for the ggplot2 hues, a viridis option (`"D"`), or
+  the name of an energypal palette (`"combined_shades"`): the chart is
+  then drawn in shades of the colour that palette gives the carrier of
+  the object – the commodity it consumes or supplies, else a carrier
+  named in its description. A map takes viridis `"D"` by default.
 
 - ...:
 

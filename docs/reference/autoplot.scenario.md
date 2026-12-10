@@ -23,6 +23,8 @@ autoplot(
   fill = NULL,
   facet = NULL,
   top_n = 12,
+  palette = NULL,
+  order = NULL,
   ...
 )
 ```
@@ -71,6 +73,29 @@ autoplot(
   models; `NULL`/`Inf` shows every process. Legends with more than 8
   keys move to a compact bottom multi-column layout automatically.
 
+- palette:
+
+  the name of an energypal palette, to colour each process by the
+  carrier it runs on: the commodity it consumes or supplies, else a
+  carrier named in its description, else its own name. Processes of one
+  carrier are drawn in shades of its colour, processes the palette has
+  no carrier for in grey. `NULL` (default) is `"combined_shades"` where
+  energypal is installed and the ggplot2 hues where it is not; `FALSE`
+  always gives the ggplot2 hues. Used when the bars are coloured by
+  process.
+
+- order:
+
+  the order of the processes in the stack and the legend, by the carrier
+  each runs on: the name of an ordering of the energypal palette (see
+  [`energypal::energypal_orders()`](https://optimal2050.github.io/energypal/reference/energypal_orders.html)),
+  its first carrier at the bottom of the stack. `NULL` (default) is
+  `"firmness"` (must-run, then dispatchable, then variable), and
+  `"carbon_intensity"` for `type = "fuel"`; `"alpha"` orders by process
+  name. The carriers are read from `palette`, or from `"carriers"`
+  without one. Processes by name where energypal is not installed or
+  does not declare the ordering.
+
 - ...:
 
   ignored.
@@ -86,6 +111,7 @@ if (FALSE) { # \dontrun{
 autoplot(scen)                                    # annual generation mix
 autoplot(scen, "generation", timeslice = "^SUM_")     # summer-day dispatch
 autoplot(scen, "capacity")
+autoplot(scen, "capacity", palette = "combined_shades")  # by carrier
 autoplot(scen, "capacity", fill = "cluster")      # capacity by cluster
 autoplot(scen, "capacity", fill = "vintage", facet = "process")
 } # }

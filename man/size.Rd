@@ -2,12 +2,6 @@
 % Please edit documentation in R/model_size.R
 \name{size}
 \alias{size}
-\alias{size,ANY-method}
-\alias{size,scenario-method}
-\alias{size,model-method}
-\alias{size,repository-method}
-\alias{size,calendar-method}
-\alias{size,horizon-method}
 \alias{size,technology-method}
 \alias{size,storage-method}
 \alias{size,trade-method}
@@ -21,6 +15,12 @@
 \alias{size,costs-method}
 \alias{size,tax-method}
 \alias{size,subsidy-method}
+\alias{size,ANY-method}
+\alias{size,scenario-method}
+\alias{size,model-method}
+\alias{size,repository-method}
+\alias{size,calendar-method}
+\alias{size,horizon-method}
 \title{Size of an object}
 \usage{
 size(object, ...)

@@ -68,7 +68,7 @@ when the GAMS backend is used.
 **Install failure on Linux.** If the install stops with
 `dependencies '...' are not available for package 'energyRt'`, one CRAN
 import (often one that needs a system library) failed and aborted the
-rest. Install the imports one by one so the failure is isolated and
+rest. Install the imports on their own so the failure is isolated and
 reported:
 
 ``` r
@@ -84,33 +84,19 @@ deps <- c(
   "ggplot2", "patchwork", "knitr", "rmarkdown", "tinytex", "sf"
 )
 
-failed <- character(0)
-for (pkg in deps) {
-  ok <- tryCatch(
-    {
-      pak::pkg_install(pkg, ask = FALSE)
-      message("  [ok]   ", pkg)
-      TRUE
-    },
-    error = function(e) {
-      message("  [FAIL] ", pkg, ": ", conditionMessage(e))
-      FALSE
-    }
-  )
-  if (!ok) failed <- c(failed, pkg)
-}
+# install.packages() carries on past a package that fails and warns about it
+install.packages(deps)
 
-if (length(failed) == 0) {
-  message("All dependencies installed — installing energyRt itself:")
-  pak::pkg_install("optimal2050/energyRt")
-} else {
-  message("Failed packages: ", paste(failed, collapse = ", "))
-}
+# the ones that did not install; empty when all did
+setdiff(deps, rownames(installed.packages()))
+
+# with none missing, energyRt itself
+pak::pkg_install("optimal2050/energyRt")
 ```
 
 On Linux, a package that fails to compile is missing a system library.
-`pak` lists the apt packages required; once they are installed, the loop
-is re-run:
+`pak` lists the apt packages required; once they are installed, the
+install is repeated:
 
 ``` r
 

@@ -6,7 +6,7 @@ derived values work
 
 [PDF, A4, 2
 pages](https://energyRt.org/cheatsheets/energyRt-cheatsheet-parameters.pdf)
-· energyRt 0.91.5.9019 (dev) · 2026-12-06
+· energyRt 0.91.5.9023 (dev) · 2026-12-09
 
 From a slot to a parameter
 
@@ -602,7 +602,7 @@ model_structure |>
 `model_structure`: every parameter, variable, set and map of the model,
 with its dimensions.
 
-[`model_size`](https://energyRt.org/reference/model_size.html)`(object, top_n)`
+[`model_size`](https://energyRt.org/reference/energyRt-deprecated.html)`(object, top_n)`
 
 Counts of value parameters, maps, sets and rows; the largest parameters.
 

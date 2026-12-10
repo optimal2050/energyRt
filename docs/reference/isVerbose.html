@@ -17,7 +17,7 @@ Both accept a level (0, 1, 2, ...) or a logical, which is read as
 
     <a class="navbar-brand me-2" href="../index.html">energyRt</a>
 
-    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Unreleased version">0.91.5.9021</small>
+    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Unreleased version">0.91.5.9023</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -111,9 +111,11 @@ normal use. Set the levels with <code>options(energyRt.verbose = )</code> /
     <p>The pipeline verbs — <code><a href="interpolate_model.html">interpolate_model()</a></code>, <code><a href="write_model.html">write_model()</a></code>,
 <code><a href="solve_model.html">solve_scenario()</a></code>, <code><a href="read.html">read_solution()</a></code>, <code><a href="save_scenario.html">save_scenario()</a></code> — take the same
 level as their <code>verbose</code> argument, and a call's level wins while it runs:</p><ul><li><p><code>0</code> (or <code>FALSE</code>) silent;</p></li>
-<li><p><code>1</code> (or <code>TRUE</code>) one banner and one line per stage, each backend's own
-summary, the solver's verdict and objective;</p></li>
-<li><p><code>2</code> per-object and per-parameter detail: the backend scripts' own
+<li><p><code>1</code> (or <code>TRUE</code>) one banner with the settings of the step, the stage in
+progress on a line that is rewritten in place, each backend's own summary,
+the solver's verdict and objective;</p></li>
+<li><p><code>2</code> a line per stage with its time, and per-object and per-parameter
+detail: the backend scripts' own
 narration (one line per parameter in Julia, per equation in Pyomo), the
 matrix build block by block, the import's per-symbol accounting.</p></li>
 </ul><p>A bare <code>TRUE</code> never lowers a level already set, so <code>solve_model(verbose = 2)</code>

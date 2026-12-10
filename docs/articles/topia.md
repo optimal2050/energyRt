@@ -36,7 +36,7 @@ scenarios.
 library(energyRt)
 library(geoscales)
 library(ggplot2)
-library(dplyr)
+library(patchwork)
 ```
 
 Everything is in one dataset. `topia` holds the maps, the measured
@@ -60,27 +60,30 @@ island or as a continent.
 
 ``` r
 
-zone_names <- geoscale_labels(topia$geoscales$honeycomb) |>
-  filter(geoframe == "zone") |>
-  mutate(zone = region, zone_name = paste(region, label)) |>
-  select(zone, zone_name)
+squares <- gg_geoscale(topia$geoscales$squares, type = "map",
+  data = geoscale_leaftable(topia$geoscales$squares), z = "zone",
+  labels = TRUE, palette = NA) +
+  labs(title = "squares", fill = NULL)
 
-map_layout <- function(layout) {
-  gs <- topia$geoscales[[layout]]
-  zone_of <- as.data.frame(geoscale_leaftable(gs)) |>
-    select(province, zone) |>
-    left_join(zone_names, by = "zone")
-  gg_geoscale(gs, type = "map", data = zone_of, z = "zone_name",
-              labels = TRUE, palette = NA) +
-    scale_fill_brewer(palette = "Set2") +
-    labs(title = layout, fill = NULL) +
-    theme_void() +
-    theme(plot.title = element_text(hjust = 0.5))
-}
+honeycomb <- gg_geoscale(topia$geoscales$honeycomb, type = "map",
+  data = geoscale_leaftable(topia$geoscales$honeycomb), z = "zone",
+  labels = TRUE, palette = NA) +
+  labs(title = "honeycomb", fill = NULL)
 
-maps <- lapply(names(topia$geoscales), map_layout)
-patchwork::wrap_plots(maps, ncol = 2, guides = "collect") &
-  theme(legend.position = "bottom")
+island <- gg_geoscale(topia$geoscales$island, type = "map",
+  data = geoscale_leaftable(topia$geoscales$island), z = "zone",
+  labels = TRUE, palette = NA) +
+  labs(title = "island", fill = NULL)
+
+continent <- gg_geoscale(topia$geoscales$continent, type = "map",
+  data = geoscale_leaftable(topia$geoscales$continent), z = "zone",
+  labels = TRUE, palette = NA) +
+  labs(title = "continent", fill = NULL)
+
+(squares + honeycomb) / (island + continent) +
+  plot_layout(guides = "collect") &
+  scale_fill_brewer(palette = "Set2") &
+  theme_void()
 ```
 
 ![Four maps of the same twelve provinces: squares, honeycomb, island and
@@ -114,34 +117,46 @@ Nation, zones and provinces on the island layout.
 
 ## Zones and provinces
 
+The geoscale holds the hierarchy as a table, one row per province, and
+the names of the zones and provinces as labels.
+
 ``` r
 
 gs <- topia$geoscales$honeycomb
-
-province_names <- geoscale_labels(gs) |>
-  filter(geoframe == "province") |>
-  transmute(province = region, name = label)
-
-provinces <- as.data.frame(geoscale_leaftable(gs)) |>
-  select(zone, province) |>
-  left_join(zone_names, by = "zone") |>
-  left_join(province_names, by = "province")
-
-provinces |>
-  group_by(zone = zone_name) |>
-  summarise(provinces = paste(province, name, collapse = ", ")) |>
-  knitr::kable(caption = "Zones and their provinces")
+geoscale_leaftable(gs)
+#>    nation zone province     area
+#> 1   TOPIA   Z1      R01 5.657862
+#> 2   TOPIA   Z2      R02 5.657862
+#> 3   TOPIA   Z2      R03 5.657862
+#> 4   TOPIA   Z3      R04 5.657862
+#> 5   TOPIA   Z3      R05 5.657862
+#> 6   TOPIA   Z3      R06 5.657862
+#> 7   TOPIA   Z4      R07 5.657862
+#> 8   TOPIA   Z4      R08 5.657862
+#> 9   TOPIA   Z4      R09 5.657862
+#> 10  TOPIA   Z4      R10 5.657862
+#> 11  TOPIA   Z5      R11 5.657862
+#> 12  TOPIA   Z5      R12 5.657862
+geoscale_labels(gs)
+#>    geoframe region variant      label
+#> 1  province    R01    name     Geysia
+#> 2  province    R02    name   Metropia
+#> 3  province    R03    name    Solaria
+#> 4  province    R04    name     Nuclia
+#> 5  province    R05    name    Alpinia
+#> 6  province    R06    name     Coalia
+#> 7  province    R07    name  Torrentia
+#> 8  province    R08    name     Lignia
+#> 9  province    R09    name   Silvania
+#> 10 province    R10    name  Industria
+#> 11 province    R11    name     Windia
+#> 12 province    R12    name    Maritia
+#> 13     zone     Z1    name    Caldera
+#> 14     zone     Z2    name    Capital
+#> 15     zone     Z3    name  Highlands
+#> 16     zone     Z4    name   Lowlands
+#> 17     zone     Z5    name Coastlands
 ```
-
-| zone          | provinces                                              |
-|:--------------|:-------------------------------------------------------|
-| Z1 Caldera    | R01 Geysia                                             |
-| Z2 Capital    | R02 Metropia, R03 Solaria                              |
-| Z3 Highlands  | R04 Nuclia, R05 Alpinia, R06 Coalia                    |
-| Z4 Lowlands   | R07 Torrentia, R08 Lignia, R09 Silvania, R10 Industria |
-| Z5 Coastlands | R11 Windia, R12 Maritia                                |
-
-Zones and their provinces {.table}
 
 | zone | character |
 |----|----|
@@ -181,82 +196,72 @@ What a province holds is stated in three places: the resource grades in
 `topia$grades`, the base-year fleet in the technologies of the model,
 and the annual demand in `DEM_ELC`.
 
-``` r
-
-best_cf <- topia$grades |>
-  group_by(province = region, resource) |>
-  summarise(cf = max(ann_cf), .groups = "drop") |>
-  tidyr::pivot_wider(names_from = resource, values_from = cf) |>
-  rename(solar_cf = WSOL, wind_cf = WWIN)
-
-fleet_2025 <- function(tech) {
-  getObject(repo, name = tech, drop = TRUE)@capacity |>
-    filter(year == 2025, !is.na(stock)) |>
-    group_by(province = region) |>
-    summarise(gw = sum(stock), .groups = "drop") |>
-    mutate(tech = tech)
-}
-fleet <- lapply(c("ECOA", "EGAS", "ENUC", "EHYD", "EWIN", "ESOL"), fleet_2025) |>
-  bind_rows() |>
-  tidyr::pivot_wider(names_from = tech, values_from = gw, values_fill = 0)
-
-demand <- getObject(repo, name = "DEM_ELC", drop = TRUE)@demand |>
-  filter(year == 2025) |>
-  group_by(province = region) |>
-  summarise(demand_twh = sum(demand) / 1000, .groups = "drop")
-
-endowment <- provinces |>
-  select(province, name) |>
-  left_join(demand, by = "province") |>
-  left_join(best_cf, by = "province") |>
-  left_join(fleet, by = "province")
-
-knitr::kable(endowment, digits = c(0, 0, 0, 2, 2, 1, 1, 1, 1, 1, 1),
-  caption = "Demand in 2025 (TWh), the best capacity factor on offer, and the base-year fleet (GW)")
-```
-
-| province | name      | demand_twh | solar_cf | wind_cf | ECOA | EGAS | ENUC | EHYD | EWIN | ESOL |
-|:---------|:----------|-----------:|---------:|--------:|-----:|-----:|-----:|-----:|-----:|-----:|
-| R01      | Geysia    |         10 |     0.10 |    0.60 |    1 |  4.0 |    0 |    0 |  0.6 |    1 |
-| R02      | Metropia  |         18 |     0.18 |    0.36 |    1 |  2.0 |    0 |    0 |  0.5 |    1 |
-| R03      | Solaria   |         20 |     0.19 |    0.21 |    1 |  6.0 |    0 |    0 |  0.8 |    1 |
-| R04      | Nuclia    |         32 |     0.14 |    0.21 |    1 |  1.0 |    4 |    0 |  0.8 |    1 |
-| R05      | Alpinia   |         28 |     0.17 |    0.09 |    1 |  1.0 |    0 |   12 |  0.2 |    1 |
-| R06      | Coalia    |         46 |     0.16 |    0.21 |    3 |  2.0 |    0 |    0 |  0.6 |    1 |
-| R07      | Torrentia |         26 |     0.17 |    0.12 |    1 |  0.0 |    0 |    6 |  0.4 |    1 |
-| R08      | Lignia    |         32 |     0.17 |    0.17 |    8 |  0.0 |    0 |    0 |  0.6 |    1 |
-| R09      | Silvania  |         24 |     0.12 |    0.53 |    4 |  0.0 |    0 |    0 |  1.4 |    1 |
-| R10      | Industria |         16 |     0.12 |    0.54 |    1 |  0.0 |    0 |    0 |  2.5 |    1 |
-| R11      | Windia    |         48 |     0.12 |    0.59 |    1 |  1.5 |    0 |    0 |  2.5 |    1 |
-| R12      | Maritia   |         22 |     0.12 |    0.56 |    1 |  1.0 |    0 |    0 |  1.9 |    1 |
-
-Demand in 2025 (TWh), the best capacity factor on offer, and the
-base-year fleet (GW) {.table}
+Demand is the plainest difference between the provinces. `R11` Windia
+carries the largest load and `R01` Geysia the smallest.
 
 ``` r
 
-shade <- function(z, title, colour) {
-  gg_geoscale(gs, type = "map", data = endowment, z = z,
-              labels = TRUE, palette = NA) +
-    scale_fill_gradient(low = "grey96", high = colour) +
-    labs(title = title, fill = NULL) +
-    theme_void() +
-    theme(plot.title = element_text(hjust = 0.5))
-}
-patchwork::wrap_plots(
-  shade("wind_cf", "Wind: best capacity factor", "steelblue"),
-  shade("solar_cf", "Solar: capacity factor, fixed tilt", "orange"),
-  shade("EHYD", "Hydro fleet, GW", "turquoise4"),
-  shade("demand_twh", "Demand in 2025, TWh", "firebrick"),
-  ncol = 2
-)
+DEM_ELC <- getObject(repo, name = "DEM_ELC", drop = TRUE)
+autoplot(DEM_ELC, style = "map", map = gs, year = 2025)
 ```
 
-![Four honeycomb maps shaded by the best wind capacity factor, the solar
-capacity factor, hydro capacity and annual
-demand.](topia_files/figure-html/endowment-maps-1.png)
+![The honeycomb map shaded by annual electricity demand in
+2025.](topia_files/figure-html/demand-map-1.png)
 
-Wind, sun, hydro and demand by province.
+Electricity demand in 2025 by province.
+
+The base-year fleet is listed by technology in `topia$stock`, and each
+technology holds its own fleet by province. Coal sits in the lignite
+basin and at the load centres.
+
+``` r
+
+topia$stock
+#>   tech gw
+#> 1 ECOA  6
+#> 2 EGAS  3
+#> 3 ENUC  2
+#> 4 EHYD  5
+#> 5 ESOL  1
+#> 6 EWIN  1
+
+ECOA <- getObject(repo, name = "ECOA", drop = TRUE)
+subset(ECOA@capacity, year == 2025, select = c(region, year, stock))
+#>    region year stock
+#> 1     R01 2025     1
+#> 2     R02 2025     1
+#> 3     R03 2025     1
+#> 4     R04 2025     1
+#> 5     R05 2025     1
+#> 6     R06 2025     3
+#> 7     R07 2025     1
+#> 8     R08 2025     8
+#> 9     R09 2025     4
+#> 10    R10 2025     1
+#> 11    R11 2025     1
+#> 12    R12 2025     1
+```
+
+A model shows when each process exists and when it can be built. Grey is
+the stock the model starts with, solid blue the years in which new
+capacity can be built, and the pale band the years its last vintage
+still operates.
+
+``` r
+
+TOPIA <- build_topia(calendar = "d365_h24_1dps", as = "model")
+#> build_topia: selection
+#>   regions    12 of 12
+#>   calendar   d365_h24_1dps, 96 of 8760 timeslices, annual energy held fixed
+#>   objects    55: trade 17, commodity 11, technology 9, supply 8, import 3, weather 3, storage 2, demand 1, export 1
+autoplot(TOPIA)
+```
+
+![A horizontal bar per process over the years 2010 to 2100, showing
+existing stock, the investment window and the operating
+life.](topia_files/figure-html/windows-1.png)
+
+Stock, investment windows and operating life of every process.
 
 Wind and solar sites come in grades. A province offers wind in up to
 three grades (`HI`, `MD`, `LO`) and solar in two mountings (`FL` fixed,
@@ -266,18 +271,16 @@ grade.
 
 ``` r
 
-topia$grades |>
-  filter(region %in% c("R01", "R10", "R11")) |>
-  select(region, resource, cluster, ann_cf, avail)
-#>   region resource cluster    ann_cf avail
-#> 1    R01     WSOL      FL 0.1047453    36
-#> 2    R01     WWIN      HI 0.6041933    20
-#> 3    R01     WWIN      MD 0.3714845    13
-#> 4    R10     WSOL      FL 0.1232228   151
-#> 5    R10     WWIN      HI 0.5436481    48
-#> 6    R11     WSOL      FL 0.1161487   191
-#> 7    R11     WWIN      HI 0.5858087    40
-#> 8    R11     WWIN      MD 0.4376893    88
+subset(topia$grades, region %in% c("R01", "R10", "R11"))
+#>    resource region cluster    ann_cf avail cells
+#> 18     WSOL    R01      FL 0.1047453    36    12
+#> 1      WWIN    R01      HI 0.6041933    20    12
+#> 14     WWIN    R01      MD 0.3714845    13    12
+#> 27     WSOL    R10      FL 0.1232228   151    12
+#> 3      WWIN    R10      HI 0.5436481    48    12
+#> 28     WSOL    R11      FL 0.1161487   191    12
+#> 4      WWIN    R11      HI 0.5858087    40    12
+#> 16     WWIN    R11      MD 0.4376893    88    12
 ```
 
 `ann_cf` is the capacity factor of the grade’s series over the year, and
@@ -308,59 +311,36 @@ levels, the fuel curves and all costs are set by hand to make the
 provinces differ in instructive ways. Demand keeps its measured hourly
 shape and takes its annual level from the design.
 
+The weather objects of the model carry those series. On the sampled
+calendar a solar profile is four days, one per season, for each
+mounting.
+
 ``` r
 
-hourly <- function(x, value) {
-  x |>
-    mutate(day = as.integer(substr(timeslice, 2, 4)),
-           hour = as.integer(substr(timeslice, 7, 8)),
-           value = .data[[value]])
-}
-
-week <- bind_rows(
-  topia$weather$d365_h24 |>
-    filter(resource == "WWIN" | (resource == "WSOL" & cluster == "FL")) |>
-    group_by(region, resource) |>
-    filter(cluster == first(cluster)) |>
-    ungroup() |>
-    hourly("wval") |>
-    transmute(region, series = recode(resource, WWIN = "wind", WSOL = "solar"),
-              day, hour, value),
-  topia$demand$d365_h24 |>
-    hourly("load") |>
-    transmute(region, series = "load (mean = 1)", day, hour, value)
-) |>
-  filter(region %in% c("R03", "R11"), day %in% 190:196)
-
-ggplot(week, aes(x = day + hour / 24, y = value, colour = series)) +
-  geom_line() +
-  facet_grid(series ~ region, scales = "free_y") +
-  labs(x = "day of the year", y = NULL) +
-  theme_minimal() +
-  theme(legend.position = "none")
+WSOL <- getObject(repo, name = "WSOL", drop = TRUE)
+autoplot(WSOL, style = "line", region = "R03",
+         calendar = topia$modules$calendars$d365_h24_1dps)
 ```
 
-![Hourly lines of wind, solar and load over seven days for R03 and
-R11.](topia_files/figure-html/week-1.png)
+![Hourly solar capacity factor curves over the day for four sampled days
+and two mountings.](topia_files/figure-html/solar-1.png)
 
-One summer week of the measured series in two provinces.
+Solar capacity factor at R03 on the four sampled days.
+
+On the hourly calendar the same call shows the whole year. Wind at `R11`
+has no daily shape to speak of and long calm and windy spells.
 
 ``` r
 
-topia$weather$d365_h24 |>
-  filter(resource == "WWIN", region == "R11", cluster == "HI") |>
-  hourly("wval") |>
-  ggplot(aes(x = day, y = hour, fill = value)) +
-  geom_raster() +
-  scale_fill_viridis_c(option = "D") +
-  labs(x = "day of the year", y = "hour", fill = "CF") +
-  theme_minimal()
+WWIN <- getObject(repo, name = "WWIN", drop = TRUE)
+autoplot(WWIN, style = "heatmap", region = "R11",
+         calendar = topia$modules$calendars$d365_h24)
 ```
 
 ![A heatmap of hourly wind capacity factor, day of the year against hour
-of the day.](topia_files/figure-html/heatmap-1.png)
+of the day.](topia_files/figure-html/wind-1.png)
 
-The best wind grade at R11 over the year.
+Wind capacity factor at R11 over the year.
 
 **Generated.** Two functions produce synthetic profiles when the
 measured ones are not wanted.
@@ -374,24 +354,15 @@ draws one geometric shape on any calendar.
 
 shape <- topia_profile(shape = "sine", calendar = "s4_h24",
                        regions = c("R01", "R02", "R03"), vary = "phase")
-head(shape, 3)
+head(shape)
 #>   region timeslice step     value
 #> 1    R01   FAL_h00   NA 0.5163595
 #> 2    R01   FAL_h01   NA 0.5490086
 #> 3    R01   FAL_h02   NA 0.5814477
-
-shape |>
-  mutate(slice = match(timeslice, unique(timeslice))) |>
-  ggplot(aes(x = slice, y = value, colour = region)) +
-  geom_line() +
-  labs(x = "timeslice of s4_h24", y = NULL, colour = NULL) +
-  theme_minimal()
+#> 4    R01   FAL_h03   NA 0.6135381
+#> 5    R01   FAL_h04   NA 0.6451423
+#> 6    R01   FAL_h05   NA 0.6761250
 ```
-
-![Three sine curves over the seasons and hours of the s4_h24 calendar,
-shifted in phase.](topia_files/figure-html/generated-1.png)
-
-A generated profile: a sine over the year in three provinces.
 
 ## Calendars and horizon
 
@@ -438,18 +409,37 @@ less of it.
 
 ``` r
 
-# the nation on the sampled calendar
-TOPIA <- build_topia(calendar = "d365_h24_1dps", as = "model")
+# the nation on the sampled calendar, built above
 get_region(TOPIA)
 #>  [1] "R01" "R02" "R03" "R04" "R05" "R06" "R07" "R08" "R09" "R10" "R11" "R12"
+```
+
+``` r
 
 # one zone
-TOPIA_Z4 <- build_topia(regions = "Z4", calendar = "d365_h24_1dps", as = "model")
+TOPIA_Z4 <- build_topia(regions = "Z4", calendar = "d365_h24_1dps",
+                        as = "model", name = "TOPIA_Z4")
+#> build_topia: selection
+#>   regions    4 of 12 (R07, R08, R09, R10)
+#>   calendar   d365_h24_1dps, 96 of 8760 timeslices, annual energy held fixed
+#>   objects    36: commodity 10, technology 7, supply 6, import 3, trade 3, weather 3, storage 2, demand 1, export 1
+#>   dropped    19 objects and 27 trade routes outside the regions (1 left with nothing to do)
 get_region(TOPIA_Z4)
 #> [1] "R07" "R08" "R09" "R10"
+```
+
+``` r
 
 # the smallest case: one province, two technologies
-TOPIA_TINY <- build_topia(preset = "tiny", as = "model")
+TOPIA_TINY <- build_topia(preset = "tiny", as = "model", name = "TOPIA_TINY")
+#> build_topia: preset "tiny"
+#>   regions    1 of 12 (R01)
+#>   calendar   d365_h24_1dps, 96 of 8760 timeslices, annual energy held fixed
+#>   techs      EGAS, ESOL
+#>   objects    12: commodity 4, import 2, technology 2, demand 1, storage 1, supply 1, weather 1
+#>   dropped    27 by selection: COA, BIO, WST, NUC, LANDW, HYD, H2, SUP_COA, ...
+#>              16 objects and 29 trade routes outside the regions
+#>              levers EARLY_RET, GREEN_H2 (name a process that is gone)
 get_region(TOPIA_TINY)
 #> [1] "R01"
 ```
@@ -469,7 +459,39 @@ A cut in space, from a model already built:
 
 ``` r
 
-TOPIA_Z2 <- subset_model_regions(TOPIA, region = "Z2")
+TOPIA_Z2 <- subset_model_regions(TOPIA, region = "Z2", name = "TOPIA_Z2")
+#> spatial sample: dropping trade route TBD_ELC_R02_R05: R02 -> R05 (no boundary price; no stub)
+#> spatial sample: dropping trade route TBD_ELC_R02_R05: R05 -> R02 (no boundary price; no stub)
+#> spatial sample: dropping trade route TBD_ELC_R04_R05: R04 -> R05 (no boundary price; no stub)
+#> spatial sample: dropping trade route TBD_ELC_R04_R05: R05 -> R04 (no boundary price; no stub)
+#> spatial sample: dropping trade route TBD_ELC_R04_R06: R04 -> R06 (no boundary price; no stub)
+#> spatial sample: dropping trade route TBD_ELC_R04_R06: R06 -> R04 (no boundary price; no stub)
+#> spatial sample: dropping trade route TBD_ELC_R05_R06: R05 -> R06 (no boundary price; no stub)
+#> spatial sample: dropping trade route TBD_ELC_R05_R06: R06 -> R05 (no boundary price; no stub)
+#> spatial sample: dropping trade route TBD_ELC_R02_R07: R02 -> R07 (no boundary price; no stub)
+#> spatial sample: dropping trade route TBD_ELC_R02_R07: R07 -> R02 (no boundary price; no stub)
+#> spatial sample: dropping trade route TBD_ELC_R03_R07: R03 -> R07 (no boundary price; no stub)
+#> spatial sample: dropping trade route TBD_ELC_R03_R07: R07 -> R03 (no boundary price; no stub)
+#> spatial sample: dropping trade route TBD_ELC_R05_R07: R05 -> R07 (no boundary price; no stub)
+#> spatial sample: dropping trade route TBD_ELC_R05_R07: R07 -> R05 (no boundary price; no stub)
+#> spatial sample: dropping trade route TBD_ELC_R07_R08: R07 -> R08 (no boundary price; no stub)
+#> spatial sample: dropping trade route TBD_ELC_R07_R08: R08 -> R07 (no boundary price; no stub)
+#> spatial sample: dropping trade route TBD_ELC_R08_R09: R08 -> R09 (no boundary price; no stub)
+#> spatial sample: dropping trade route TBD_ELC_R08_R09: R09 -> R08 (no boundary price; no stub)
+#> spatial sample: dropping trade route TBD_ELC_R06_R10: R06 -> R10 (no boundary price; no stub)
+#> spatial sample: dropping trade route TBD_ELC_R06_R10: R10 -> R06 (no boundary price; no stub)
+#> spatial sample: dropping trade route TBD_ELC_R09_R10: R09 -> R10 (no boundary price; no stub)
+#> spatial sample: dropping trade route TBD_ELC_R09_R10: R10 -> R09 (no boundary price; no stub)
+#> spatial sample: dropping trade route TBD_ELC_R10_R11: R10 -> R11 (no boundary price; no stub)
+#> spatial sample: dropping trade route TBD_ELC_R10_R11: R11 -> R10 (no boundary price; no stub)
+#> spatial sample: dropping trade route TBD_ELC_R11_R12: R11 -> R12 (no boundary price; no stub)
+#> spatial sample: dropping trade route TBD_ELC_R11_R12: R12 -> R11 (no boundary price; no stub)
+#> spatial sample: dropping trade route TBD_COA_Z4_Z3: Z4 -> Z3 (no boundary price; no stub)
+#> spatial sample: dropping trade route TBD_COA_Z4_Z3: Z3 -> Z4 (no boundary price; no stub)
+#> spatial sample: dropping trade route TBD_COA_Z4_Z5: Z4 -> Z5 (no boundary price; no stub)
+#> spatial sample: dropping trade route TBD_COA_Z4_Z5: Z5 -> Z4 (no boundary price; no stub)
+#> spatial sample: dropping trade route TBD_GAS_Z2_Z3: Z2 -> Z3 (no boundary price; no stub)
+#> spatial sample: kept 2 region(s) (whole: Z2); dropped 27 object(s) and 31 trade route(s) outside the sample (4 left with nothing to do)
 get_region(TOPIA_Z2)
 #> [1] "R02" "R03"
 ```
@@ -516,22 +538,23 @@ windows, then every process.
 ``` r
 
 create_project(file.path(tempdir(), "topia-reports"))
+#> energyRt project created: C:/Users/admin/AppData/Local/Temp/RtmpWgzuxU/topia-reports
+#> energyRt project: C:/Users/admin/AppData/Local/Temp/RtmpWgzuxU/topia-reports (0 registered scenarios, ondisk = auto)
 
-ECOA <- getObject(repo, name = "ECOA", drop = TRUE)
-f_object <- report(ECOA, format = "html", open = FALSE)
-f_model <- report(TOPIA_Z4, format = "html", open = FALSE)
-
-first_page <- function(file) {
-  png <- tempfile(fileext = ".png")
-  webshot2::webshot(file, png, vwidth = 820, vheight = 1060,
-                    cliprect = "viewport", zoom = 2, quiet = TRUE)
-  grid::rasterGrob(magick::image_read(png))
-}
-patchwork::wrap_plots(first_page(f_object), first_page(f_model), ncol = 2)
+report(ECOA, format = "html", open = FALSE)
+#> Report written to C:\Users\admin\AppData\Local\Temp\RtmpWgzuxU\topia-reports\reports\report_ECOA.html
+report(TOPIA_Z4, format = "html", open = FALSE)
+#> Report written to C:\Users\admin\AppData\Local\Temp\RtmpWgzuxU\topia-reports\reports\report_TOPIA_Z4.html
+list_reports()
+#> # A tibble: 2 × 10
+#>   owner_type owner report    object class template formats size_mb created file 
+#>   <chr>      <chr> <chr>     <chr>  <chr> <chr>    <chr>     <dbl> <chr>   <chr>
+#> 1 project    NA    report_E… ECOA   tech… generic  html      0.629 2026-1… C:/U…
+#> 2 project    NA    report_T… TOPIA… model model    html      0.941 2026-1… C:/U…
 ```
 
 ![Two report pages side by side: the datasheet of ECOA and the report of
-the model of zone Z4.](topia_files/figure-html/reports-1.png)
+the model of zone Z4.](topia_files/figure-html/report-pages-1.png)
 
 First pages of the report of the coal plant and of the model of one
 zone.

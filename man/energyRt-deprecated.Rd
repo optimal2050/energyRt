@@ -71,14 +71,14 @@ geoscale and has no \code{gg_} successor in energyRt: call
 \code{write_script()} is \code{\link[=write_model]{write_model()}}, named after the stage it performs and
 after the \verb{.write_model_*()} backends it dispatches to.
 
-\code{model_size()} is \code{\link[=size]{size()}}, which measures any energyRt object; for a
-scenario it reports what \code{model_size()} did.
-
 \code{set_gdxlib_path()} / \code{get_gdxlib_path()} are deprecated without a
 successor. GDX input/output goes through the \code{gamstransfer} package, which
 reads and writes in-process, so there is no shared library to locate and
 nothing in energyRt reads the path. The GDX route is chosen by the solver
 spec (\code{export_format} / \code{import_format} = \code{"gdx"}), not by this setting.
 Use \code{\link[=set_gams_path]{set_gams_path()}} to pick between installed GAMS versions.
+
+\code{model_size()} is \code{\link[=size]{size()}}, which measures any energyRt object; for a
+scenario it reports what \code{model_size()} did.
 }
 \keyword{internal}

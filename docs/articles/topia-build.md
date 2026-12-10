@@ -717,6 +717,29 @@ autoplot(SUP_NUC, style = "map", map = gs)
 
 ![](topia-build_files/figure-html/supply-fuels-5.png)
 
+Unserved electricity is declared as an import. `VOLL` delivers
+electricity in every province at 10 MUSD/GWh (10,000 USD/MWh), the value
+of lost load. The price is far above the cost of any generator, so
+`VOLL` enters a solution only in an hour the system cannot cover, which
+a short sampled calendar can produce. The model then stays feasible, and
+the unserved energy is read from the import of `VOLL`. The name carries
+no `IMP_` prefix, which keeps it apart from the fuel imports.
+
+``` r
+
+VOLL <- newImport(
+  name = "VOLL",
+  desc = "Unserved electricity at the value of lost load",
+  commodity = "ELC",
+  unit = "GWh",
+  region = regions,
+  import = data.frame(
+    region = regions,
+    price = 10
+  )
+)
+```
+
 Hydro inflow is available in `R05`, the mountain reservoir, and `R07`,
 the run-of-river valley, at zero cost. Solar and wind draw no fuel, but
 both occupy land, and a land pool replaces their former build limits.
@@ -1025,7 +1048,7 @@ repo_supply <- newRepository(
   name = "topia_supply",
   SUP_COA, SUP_GAS, SUP_BIO, SUP_WST, SUP_NUC,
   RES_LANDS, RES_LANDW, RES_HYD,
-  IMP_COA, IMP_GAS
+  IMP_COA, IMP_GAS, VOLL
 )
 ```
 
@@ -2402,7 +2425,7 @@ repo <- newRepository(
   repo_demand
 )
 repo
-#> repository 'topia': 54 objects.
+#> repository 'topia': 55 objects.
 ```
 
 ## The model

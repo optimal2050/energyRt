@@ -13,7 +13,7 @@ naming the object and the column."><meta property="og:image" content="https://en
 
     <a class="navbar-brand me-2" href="../index.html">energyRt</a>
 
-    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Unreleased version">0.91.5.9021</small>
+    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Unreleased version">0.91.5.9023</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -92,6 +92,8 @@ naming the object and the column.</p>
 <span>  force <span class="op">=</span> <span class="cn">FALSE</span>,</span>
 <span>  dryrun <span class="op">=</span> <span class="cn">FALSE</span>,</span>
 <span>  verbose <span class="op">=</span> <span class="fu"><a href="isVerbose.html">isVerbose</a></span><span class="op">(</span><span class="op">)</span>,</span>
+<span>  name <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  desc <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  <span class="va">...</span></span>
 <span><span class="op">)</span></span></code></pre></div>
     </div>
@@ -134,8 +136,14 @@ not interpolate until the data follows.</p></dd>
 <dd><p>report what moved.</p></dd>
 
 
+<dt id="arg-name-desc">name, desc<a class="anchor" aria-label="anchor" href="#arg-name-desc"></a></dt>
+<dd><p>a new name or description for the model. A renamed model
+is a new entry for <code><a href="model_store.html">save_model()</a></code>, which stores a model by name; the
+entry saved under the old name stays as it is.</p></dd>
+
+
 <dt id="arg--">...<a class="anchor" aria-label="anchor" href="#arg--"></a></dt>
-<dd><p>unused.</p></dd>
+<dd><p>must be empty; an argument the method does not know is an error.</p></dd>
 
 </dl></div>
     <div class="section level2">
@@ -174,9 +182,10 @@ otherwise a separate operation, and upward only – see
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="co"># what moving ELC to the zone would ask for</span></span></span>
 <span class="r-in"><span><span class="fu"><a href="update.html">update</a></span><span class="op">(</span><span class="va">mod</span>, geoframe <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>ELC <span class="op">=</span> <span class="st">"zone"</span><span class="op">)</span>, dryrun <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> ELC: geoframe province -&gt; zone (17 objects)</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> ELC: geoframe province -&gt; zone (18 objects)</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Data is not at the requested frame:</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   VOLL             import     import$region, region          R01, R02, R03, R04, ... (12)</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   STG_ELC          storage    capacity$region                R11, R12</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   TBD_ELC_R02_R03  trade      invcost$region, routes$dst, routes$src, ... (7) R02, R03</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   TBD_ELC_R02_R05  trade      invcost$region, routes$dst, routes$src, ... (7) R02, R05</span>
@@ -184,12 +193,14 @@ otherwise a separate operation, and upward only – see
 <span class="r-out co"><span class="r-pr">#&gt;</span>   TBD_ELC_R04_R06  trade      invcost$region, routes$dst, routes$src, ... (7) R04, R06</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   TBD_ELC_R05_R06  trade      invcost$region, routes$dst, routes$src, ... (7) R05, R06</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   TBD_ELC_R02_R07  trade      invcost$region, routes$dst, routes$src, ... (7) R02, R07</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   TBD_ELC_R03_R07  trade      invcost$region, routes$dst, routes$src, ... (7) R03, R07</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   ... and 8 more object(s): DEM_ELC, TBD_ELC_R05_R07, TBD_ELC_R06_R10, TBD_ELC_R07_R08, TBD_ELC_R08_R09, TBD_ELC_R09_R10, ... (8) </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   ... and 9 more object(s): DEM_ELC, TBD_ELC_R03_R07, TBD_ELC_R05_R07, TBD_ELC_R06_R10, TBD_ELC_R07_R08, TBD_ELC_R08_R09, ... (9) </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Endpoints (src/dst) are a network decision, not a recast: one route per child or one shared route.</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Move the data first -- aggregate_model_regions(), or declare it at the frame -- then update the frame. force = TRUE writes the frame now and leaves the data to a later call.</span>
+<span class="r-in"><span></span></span>
+<span class="r-in"><span><span class="co"># a copy under its own name</span></span></span>
+<span class="r-in"><span><span class="va">mod_b</span> <span class="op">&lt;-</span> <span class="fu"><a href="update.html">update</a></span><span class="op">(</span><span class="va">mod</span>, name <span class="op">=</span> <span class="st">"TOPIA_B"</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="co"># }</span></span></span>
 </code></pre></div>
     </div>

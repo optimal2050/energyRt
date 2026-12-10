@@ -414,15 +414,20 @@ report_tbl <- function(df, caption = NULL, digits = 4L,
     df <- utils::head(df, cap_at)
   }
   n_more <- n_all - nrow(df)
+  if (!output %in% c("html", "word")) {
+    # LaTeX: the caption and the note belong to the table itself
+    .report_tbl_latex(df, caption,
+                      if (n_more > 0) {
+                        paste0("... ", n_more, " more rows (of ", n_all, ")")
+                      })
+    return(invisible(NULL))
+  }
   if (!is.null(caption) && nzchar(caption)) {
     if (output == "html") {
       cat("<p><strong>", .report_html_esc(caption), "</strong></p>\n",
           sep = "")
-    } else if (output == "word") {
-      cat("**", caption, "**\n\n", sep = "")
     } else {
-      cat("{\\small\\bfseries ", .report_tex_esc(caption),
-          "}\\par\\vspace{1pt}\n", sep = "")
+      cat("**", caption, "**\n\n", sep = "")
     }
   }
   wrap <- output == "html" && isTRUE(scroll) && nrow(df) > 15
@@ -430,11 +435,8 @@ report_tbl <- function(df, caption = NULL, digits = 4L,
   k <- if (output == "html") {
     knitr::kable(df, format = "html", row.names = FALSE,
                  table.attr = "class='kable-table'")
-  } else if (output == "word") {
-    knitr::kable(df, format = "pipe", row.names = FALSE)
   } else {
-    knitr::kable(df, format = "latex", booktabs = TRUE, linesep = "",
-                 row.names = FALSE)
+    knitr::kable(df, format = "pipe", row.names = FALSE)
   }
   cat(k, sep = "\n")
   cat("\n")
@@ -444,13 +446,73 @@ report_tbl <- function(df, caption = NULL, digits = 4L,
     if (output == "html") {
       cat("<p class='en-gray'><small>", .report_html_esc(note),
           "</small></p>\n", sep = "")
-    } else if (output == "word") {
-      cat("*", note, "*\n\n", sep = "")
     } else {
-      cat("{\\small\\color{en_gray} ", .report_tex_esc(note), "}\\par\n",
-          sep = "")
+      cat("*", note, "*\n\n", sep = "")
     }
   }
+  invisible(NULL)
+}
+
+# One table in LaTeX. A `longtable`: it carries a numbered caption, breaks
+# across pages and does not float away from its heading. The whole table goes
+# out as a raw LaTeX block, so pandoc passes it through untouched.
+#
+# Width: the natural width is estimated in characters. A table wider than the
+# line is set in a smaller size, and if the smallest size is still too wide,
+# its long text columns become paragraph columns that share the room left by
+# the others and wrap.
+#' @noRd
+.report_tbl_latex <- function(df, caption = NULL, note = NULL) {
+  nc <- ncol(df)
+  is_num <- vapply(df, is.numeric, logical(1))
+  shown <- lapply(df, function(x) {
+    x <- if (is.numeric(x)) format(x) else as.character(x)
+    x[is.na(x)] <- "--"
+    x
+  })
+  w <- pmax(nchar(names(df)),
+            vapply(shown, function(x) max(nchar(x), 0L), numeric(1)))
+  natural <- sum(w) + 2 * nc
+  # characters a line holds at each size
+  sizes <- c(normalsize = 88, small = 98, footnotesize = 110, scriptsize = 128)
+  fits <- names(sizes)[natural <= sizes]
+  size <- if (length(fits)) fits[1] else "scriptsize"
+  room <- sizes[[size]]
+  align <- ifelse(is_num, "r", "l")
+  wrap <- rep(FALSE, nc)
+  if (natural > room && nc > 1L && any(!is_num)) {
+    cand <- which(!is_num & w > 20)
+    if (!length(cand)) cand <- which(!is_num)[which.max(w[!is_num])]
+    fixed <- sum(w[-cand]) + 2 * nc
+    left <- max(room - fixed, 12 * length(cand))
+    frac <- w[cand] / sum(w[cand]) * left / room
+    align[cand] <- sprintf(">{\\raggedright\\arraybackslash}p{%.3f\\linewidth}",
+                           frac)
+    wrap[cand] <- TRUE
+  }
+  for (i in which(!is_num)) {
+    x <- as.character(df[[i]])
+    x[is.na(x)] <- "--"
+    x <- vapply(x, .report_tex_esc, character(1), USE.NAMES = FALSE)
+    # a path or a mangled name has no space to break at
+    if (wrap[i]) x <- gsub("(/|\\\\_|,|;)", "\\1\\\\allowbreak{}", x)
+    df[[i]] <- x
+  }
+  has_cap <- !is.null(caption) && nzchar(caption)
+  k <- knitr::kable(
+    df, format = "latex", booktabs = TRUE, longtable = TRUE, linesep = "",
+    row.names = FALSE, escape = FALSE, align = align,
+    col.names = vapply(names(df), .report_tex_esc, character(1),
+                       USE.NAMES = FALSE),
+    caption = if (has_cap) .report_tex_esc(caption)
+  )
+  cat("\n```{=latex}\n\\begingroup\\", size, "\n",
+      "\\setlength{\\LTleft}{0pt}\\setlength{\\LTright}{\\fill}\n", sep = "")
+  cat(k, sep = "\n")
+  if (!is.null(note) && nzchar(note)) {
+    cat("\n\\noindent\\emph{", .report_tex_esc(note), "}\\par\n", sep = "")
+  }
+  cat("\n\\endgroup\n```\n\n")
   invisible(NULL)
 }
 

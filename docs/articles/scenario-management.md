@@ -79,21 +79,20 @@ cal <- newCalendar(
     struct = list(ANNUAL = "ANNUAL", PART = sprintf("t%02d", 1:4))),
   name = "smc")
 
-make_mod <- function(stock) {
-  TECH <- newTechnology(
-    "TECH", output = data.frame(comm = "ELC", unit = "GWh"), cap2act = 1,
-    capacity = data.frame(region = "R1", year = 2020:2022, stock = stock),
-    fixom = data.frame(fixom = 1),
-    vintage = data.frame(olife = 50L), optimizeRetirement = FALSE)
-  newModel(
-    name = "SM", region = "R1", discount = 0, calendar = cal,
-    horizon = newHorizon(2020:2022, intervals = c(1, 1, 1)),
-    repo = newRepository(
-      "smr", newCommodity("ELC", timeframe = "PART"), TECH,
-      newSupply("BACK", commodity = "ELC", supply = data.frame(cost = 1000)),
-      newDemand("DEM", commodity = "ELC", demand = data.frame(demand = 1))))
-}
-mod <- make_mod(stock = c(100, 100, 100))
+TECH <- newTechnology(
+  "TECH", output = data.frame(comm = "ELC", unit = "GWh"), cap2act = 1,
+  capacity = data.frame(region = "R1", year = 2020:2022,
+                        stock = c(100, 100, 100)),
+  fixom = data.frame(fixom = 1),
+  vintage = data.frame(olife = 50L), optimizeRetirement = FALSE)
+
+mod <- newModel(
+  name = "SM", region = "R1", discount = 0, calendar = cal,
+  horizon = newHorizon(2020:2022, intervals = c(1, 1, 1)),
+  repo = newRepository(
+    "smr", newCommodity("ELC", timeframe = "PART"), TECH,
+    newSupply("BACK", commodity = "ELC", supply = data.frame(cost = 1000)),
+    newDemand("DEM", commodity = "ELC", demand = data.frame(demand = 1))))
 ```
 
 ## The assembly path
@@ -346,7 +345,7 @@ list_versions("SM", type = "model")
 #> # A tibble: 1 × 7
 #>   status  name  type  version  sealed_at            refs size_mb
 #>   <chr>   <chr> <chr> <chr>    <dttm>              <int>   <dbl>
-#> 1 current SM    model 9ed078aa 2026-12-08 03:57:56     0       0
+#> 1 current SM    model 9ed078aa 2026-12-10 03:02:34     0       0
 ```
 
 **Only sealed versions are referenced.** A scenario records the model it
@@ -532,8 +531,11 @@ solves inside.
 
 ``` r
 
-scen_low <- interpolate_model(make_mod(c(50, 50, 50)), name = "REF",
-                              overwrite = TRUE)
+# the same model with half the stock
+TECH_LOW <- update(TECH, capacity = data.frame(region = "R1", year = 2020:2022,
+                                               stock = c(50, 50, 50)))
+mod_low <- add(mod, TECH_LOW, overwrite = TRUE)
+scen_low <- interpolate_model(mod_low, name = "REF", overwrite = TRUE)
 scen_low <- solve_scenario(scen_low, solver = solver_options$glpk,
                            variant = "low")
 scen_low <- save_scenario(scen_low)

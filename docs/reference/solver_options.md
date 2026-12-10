@@ -9,9 +9,21 @@ interior-point method rather than simplex. The matrix presets name the
 matrix writer, the solver and the place: `mm_cuopt_wsl` (cuOpt on a
 local GPU through WSL), `mm_cuopt_wsl_py` (the same through cuOpt's
 Python interface: a solution at any status, PDLP warm starts through
-`gpu_save_warm_start` and `gpu_warm_start`), `mm_cuopt_cloud` (cuOpt on
-a rented GPU), `pyomo_cuopt_cloud` (a Pyomo-written matrix on a rented
-GPU).
+`gpu_save_warm_start` and `gpu_warm_start`). `mmcloud` sends the matrix
+to the multimod.cloud GPU queue, which chooses the solver
+(`mm_solver = "auto"`; currently cuOpt PDLP); `gpu_*` settings set on it
+are passed on. It needs the 'mmcloud' package, which is not public yet,
+and an API token, both checked when the preset is chosen. Its `service`
+names where the matrix goes (one of
+[`mmcloud::cloud_services()`](https://rdrr.io/pkg/mmcloud/man/cloud_services.html)),
+and `service_args`, a list, is passed to
+[`mmcloud::cloud_solve_mps()`](https://rdrr.io/pkg/mmcloud/man/cloud_solve_mps.html)
+as it is: the other services and their settings are described there. A
+job that ends without a solution, or that the service refuses, leaves
+the scenario not solved with a warning. The service stops a solve that
+shows the signature of an infeasible model and reports it as suspected
+infeasible: the preset's `watchdog = "infeasibility"`;
+`watchdog = character()` lets such a solve run on to its time limit.
 
 ## Usage
 
@@ -41,9 +53,7 @@ blas, metis and rcm and silently reverts to `choose` when asked for
 `hipo`.
 
 These entries are data only – selecting one does not check that the
-solver is installed. The former names `mmcloud`, `mmcloud_crossover`,
-`mmcloud_pyomo` and `mmcloud_pyomo_crossover` remain as entries that
-stop a solve and name their replacement.
+solver is installed.
 
 ## See also
 
@@ -61,29 +71,25 @@ names(solver_options)
 #> [11] "mm_highs_barrier"            "mm_highs_barrier_bs3"       
 #> [13] "mm_julia_highs_barrier"      "mm_julia_highs_barrier_bs3" 
 #> [15] "mm_cuopt_wsl"                "mm_cuopt_wsl_crossover"     
-#> [17] "mm_cuopt_wsl_py"             "mm_cuopt_cloud"             
-#> [19] "mm_cuopt_cloud_crossover"    "pyomo_cuopt_cloud"          
-#> [21] "pyomo_cuopt_cloud_crossover" "julia_mps"                  
-#> [23] "julia_cuopt_cloud"           "mmcloud"                    
-#> [25] "mmcloud_crossover"           "mmcloud_pyomo"              
-#> [27] "mmcloud_pyomo_crossover"     "neos_pyomo_cplex"           
-#> [29] "neos_pyomo_cplex_barrier"    "neos_pyomo_cbc"             
-#> [31] "julia_cbc"                   "julia_cplex"                
-#> [33] "julia_cplex_barrier"         "julia_highs"                
-#> [35] "julia_highs_rdata"           "julia_highs_barrier"        
-#> [37] "julia_highs_barrier_bs3"     "julia_highs_hipo"           
-#> [39] "julia_highs_hipo_xover"      "julia_highs_hipo_bs3"       
-#> [41] "julia_highs_ipx"             "julia_glpk"                 
-#> [43] "julia_highs_simplex"         "julia_highs_parallel"       
-#> [45] "julia_highs_pdlp"            "julia_highs_hipdlp"         
-#> [47] "julia_cuopt"                 "julia_cuopt_concurrent"     
-#> [49] "julia_cuopt_pdlp"            "julia_cuopt_crossover"      
-#> [51] "gams_csv_cplex"              "gams_gdx_cplex"             
-#> [53] "gams_gdx_cplex_barrier"      "gams_gdx_cplex_parallel"    
-#> [55] "gams_csv_cbc"                "gams_gdx_cbc"               
-#> [57] "neos_gams_cplex"             "neos_gams_cplex_barrier"    
-#> [59] "neos_gams_cbc"               "neos_gams_gdx_cplex"        
-#> [61] "neos_gams_gdx_cplex_barrier" "neos_gams_gdx_cbc"          
+#> [17] "mm_cuopt_wsl_py"             "mmcloud"                    
+#> [19] "julia_mps"                   "neos_pyomo_cplex"           
+#> [21] "neos_pyomo_cplex_barrier"    "neos_pyomo_cbc"             
+#> [23] "julia_cbc"                   "julia_cplex"                
+#> [25] "julia_cplex_barrier"         "julia_highs"                
+#> [27] "julia_highs_rdata"           "julia_highs_barrier"        
+#> [29] "julia_highs_barrier_bs3"     "julia_highs_hipo"           
+#> [31] "julia_highs_hipo_xover"      "julia_highs_hipo_bs3"       
+#> [33] "julia_highs_ipx"             "julia_glpk"                 
+#> [35] "julia_highs_simplex"         "julia_highs_parallel"       
+#> [37] "julia_highs_pdlp"            "julia_highs_hipdlp"         
+#> [39] "julia_cuopt"                 "julia_cuopt_concurrent"     
+#> [41] "julia_cuopt_pdlp"            "julia_cuopt_crossover"      
+#> [43] "gams_csv_cplex"              "gams_gdx_cplex"             
+#> [45] "gams_gdx_cplex_barrier"      "gams_gdx_cplex_parallel"    
+#> [47] "gams_csv_cbc"                "gams_gdx_cbc"               
+#> [49] "neos_gams_cplex"             "neos_gams_cplex_barrier"    
+#> [51] "neos_gams_cbc"               "neos_gams_gdx_cplex"        
+#> [53] "neos_gams_gdx_cplex_barrier" "neos_gams_gdx_cbc"          
 solver_options[["glpk"]]
 #> $name
 #> [1] "glpk"

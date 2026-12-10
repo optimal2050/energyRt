@@ -64,26 +64,32 @@ The hours a timeslice stands for are `share` x `width` x `weight` x
 
 ``` r
 
-one_timeslice <- function(cal, timeslice) {
-  tt <- as.data.frame(cal@timetable)
-  row <- tt[tt[[cal@default_timeframe]] == timeslice, ]
-  data.frame(
-    calendar = cal@name, timeframe = cal@default_timeframe,
-    timeslice = timeslice, share_hours = row$share * 8760, width = row$width,
-    weight = row$weight, year_fraction = round(cal@year_fraction, 4)
-  )
-}
-rbind(
-  one_timeslice(calendars$d365_h24, "d015_h00"),
-  one_timeslice(calendars$d365_h24_1dps, "d015_h00"),
-  one_timeslice(calendars$s4_h24, "WIN_h00"),
-  one_timeslice(calendars$s4_hp3, "WIN_DAY")
-)
-#>        calendar timeframe timeslice share_hours width weight year_fraction
-#> 1      d365_h24      HOUR  d015_h00           1     1   1.00         1.000
-#> 2 d365_h24_1dps      HOUR  d015_h00           1     1  91.25         0.011
-#> 3        s4_h24      HOUR   WIN_h00           1     1  90.00         0.011
-#> 4        s4_hp3      HOUR   WIN_DAY           1    11  90.00         0.011
+# one timeslice of each design; a share of 0.000114 is one hour, 1/8760
+subset(calendars$d365_h24@timetable, HOUR == "d015_h00")       # full
+#>    ANNUAL   YDAY     HOUR        share weight width
+#>    <char> <char>   <char>        <num>  <num> <num>
+#> 1: ANNUAL   d015 d015_h00 0.0001141553      1     1
+subset(calendars$d365_h24_1dps@timetable, HOUR == "d015_h00")  # sampled
+#>    ANNUAL   YDAY     HOUR        share weight width
+#>    <char> <char>   <char>        <num>  <num> <num>
+#> 1: ANNUAL   d015 d015_h00 0.0001141553  91.25     1
+subset(calendars$s4_h24@timetable, HOUR == "WIN_h00")          # averaged
+#>    ANNUAL SEASON    HOUR        share weight width
+#>    <char> <char>  <char>        <num>  <num> <num>
+#> 1: ANNUAL    WIN WIN_h00 0.0001141553     90     1
+subset(calendars$s4_hp3@timetable, HOUR == "WIN_DAY")          # blocks
+#>    ANNUAL SEASON    HOUR        share weight width
+#>    <char> <char>  <char>        <num>  <num> <num>
+#> 1: ANNUAL    WIN WIN_DAY 0.0001141553     90    11
+
+# the part of the year the timeslices enumerate: 96/8760 in all three
+calendars$d365_h24_1dps@year_fraction
+#> [1] 0.0109589
+calendars$s4_h24@year_fraction
+#> [1] 0.0109589
+calendars$s4_hp3@year_fraction
+#> [1] 0.0109589
+
 calendars$d365_h24_1dps@misc$sample_of$name
 #> [1] "d365_h24"
 calendars$s4_h24@misc$sample_of
@@ -532,9 +538,8 @@ workflow and its diagnostics.
   sample of the hourly calendar (`d365_h24_1dps`, 96 hourly timeslices,
   or `d365_h24_1dpm`, 288).
 - Full-year hourly detail (`d365_h24`, 8,760) is for final runs; check
-  tractability with
-  [`model_size()`](https://energyRt.org/reference/model_size.md) first,
-  and iterate on a sample.
+  tractability with [`size()`](https://energyRt.org/reference/size.md)
+  first, and iterate on a sample.
 - On a **multi-year** horizon, interpolate with `fold = TRUE`. A weather
   series that is the same in every milestone year is stored once instead
   of once per year, which is usually the single largest saving in an

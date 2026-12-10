@@ -26,7 +26,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">energyRt</a>
 
-    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Unreleased version">0.91.5.9021</small>
+    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Unreleased version">0.91.5.9023</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -458,26 +458,24 @@ a coefficient named <code>&lt;driver&gt;2a&lt;out|inp&gt;</code>:</p>
 <strong>consumes</strong> it (water, materials, energy).</li>
 </ul>
 <p>Each tab isolates one driver on the same base technology
-(<code>GAS → ELC</code>).</p>
-<div class="sourceCode" id="cb13"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">aux_tech</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">param</span>, <span class="va">value</span>, <span class="va">acomm</span> <span class="op">=</span> <span class="st">"AUX"</span>, <span class="va">unit</span> <span class="op">=</span> <span class="st">"unit"</span><span class="op">)</span> <span class="op">{</span></span>
-<span>  <span class="va">aeff</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span>acomm <span class="op">=</span> <span class="va">acomm</span>, stringsAsFactors <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span>
-<span>  <span class="va">aeff</span><span class="op">[[</span><span class="va">param</span><span class="op">]</span><span class="op">]</span> <span class="op">&lt;-</span> <span class="va">value</span></span>
-<span>  <span class="fu"><a href="../reference/technology.html">newTechnology</a></span><span class="op">(</span></span>
-<span>    name <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/paste.html" class="external-link">paste0</a></span><span class="op">(</span><span class="st">"TECH_"</span>, <span class="va">param</span><span class="op">)</span>, desc <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/paste.html" class="external-link">paste0</a></span><span class="op">(</span><span class="st">"aux via "</span>, <span class="va">param</span><span class="op">)</span>,</span>
-<span>    input  <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span>comm <span class="op">=</span> <span class="st">"GAS"</span>, unit <span class="op">=</span> <span class="st">"PJ"</span><span class="op">)</span>,</span>
-<span>    output <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span>comm <span class="op">=</span> <span class="st">"ELC"</span>, unit <span class="op">=</span> <span class="st">"GWh"</span><span class="op">)</span>,</span>
-<span>    ceff   <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span>comm <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"GAS"</span>, <span class="st">"ELC"</span><span class="op">)</span>, cinp2use <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">1</span>, <span class="cn">NA</span><span class="op">)</span>, cact2cout <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="cn">NA</span>, <span class="fl">0.4</span><span class="op">)</span><span class="op">)</span>,</span>
-<span>    aux    <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span>acomm <span class="op">=</span> <span class="va">acomm</span>, unit <span class="op">=</span> <span class="va">unit</span><span class="op">)</span>,</span>
-<span>    aeff   <span class="op">=</span> <span class="va">aeff</span><span class="op">)</span></span>
-<span><span class="op">}</span></span></code></pre></div>
+(<code>GAS → ELC</code>); only the <code>aux</code> and
+<code>aeff</code> rows differ.</p>
 <div class="section level5">
 <h5 id="act2aout">act2aout<a class="anchor" aria-label="anchor" href="#act2aout"></a>
 </h5>
 <p>Produced <strong>per unit of activity</strong> — the usual way to
 attach combustion <code>NOx</code>.</p>
-<div class="sourceCode" id="cb14"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="../reference/draw.html">draw</a></span><span class="op">(</span><span class="fu">aux_tech</span><span class="op">(</span><span class="st">"act2aout"</span>, <span class="fl">0.20</span>, <span class="st">"NOx"</span>, <span class="st">"kt"</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
+<div class="sourceCode" id="cb13"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">TECH_ACT2AOUT</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/technology.html">newTechnology</a></span><span class="op">(</span></span>
+<span>  name <span class="op">=</span> <span class="st">"TECH_act2aout"</span>, desc <span class="op">=</span> <span class="st">"aux via act2aout"</span>,</span>
+<span>  input <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span>comm <span class="op">=</span> <span class="st">"GAS"</span>, unit <span class="op">=</span> <span class="st">"PJ"</span><span class="op">)</span>,</span>
+<span>  output <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span>comm <span class="op">=</span> <span class="st">"ELC"</span>, unit <span class="op">=</span> <span class="st">"GWh"</span><span class="op">)</span>,</span>
+<span>  ceff <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span>comm <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"GAS"</span>, <span class="st">"ELC"</span><span class="op">)</span>, cinp2use <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">1</span>, <span class="cn">NA</span><span class="op">)</span>,</span>
+<span>                    cact2cout <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="cn">NA</span>, <span class="fl">0.4</span><span class="op">)</span><span class="op">)</span>,</span>
+<span>  aux <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span>acomm <span class="op">=</span> <span class="st">"NOx"</span>, unit <span class="op">=</span> <span class="st">"kt"</span><span class="op">)</span>,</span>
+<span>  aeff <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span>acomm <span class="op">=</span> <span class="st">"NOx"</span>, act2aout <span class="op">=</span> <span class="fl">0.20</span><span class="op">)</span></span>
+<span><span class="op">)</span></span>
+<span><span class="fu"><a href="../reference/draw.html">draw</a></span><span class="op">(</span><span class="va">TECH_ACT2AOUT</span><span class="op">)</span></span></code></pre></div>
 <p><img src="model-bricks_files/figure-html/unnamed-chunk-2-1.png" class="r-plt" alt="" width="770"></p>
 </div>
 <div class="section level5">
@@ -485,8 +483,17 @@ attach combustion <code>NOx</code>.</p>
 </h5>
 <p>Produced <strong>per unit of output</strong> commodity —
 e.g. <code>SO2</code> scaling with generation.</p>
-<div class="sourceCode" id="cb15"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="../reference/draw.html">draw</a></span><span class="op">(</span><span class="fu">aux_tech</span><span class="op">(</span><span class="st">"cout2aout"</span>, <span class="fl">0.01</span>, <span class="st">"SO2"</span>, <span class="st">"kt"</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
+<div class="sourceCode" id="cb14"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">TECH_COUT2AOUT</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/technology.html">newTechnology</a></span><span class="op">(</span></span>
+<span>  name <span class="op">=</span> <span class="st">"TECH_cout2aout"</span>, desc <span class="op">=</span> <span class="st">"aux via cout2aout"</span>,</span>
+<span>  input <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span>comm <span class="op">=</span> <span class="st">"GAS"</span>, unit <span class="op">=</span> <span class="st">"PJ"</span><span class="op">)</span>,</span>
+<span>  output <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span>comm <span class="op">=</span> <span class="st">"ELC"</span>, unit <span class="op">=</span> <span class="st">"GWh"</span><span class="op">)</span>,</span>
+<span>  ceff <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span>comm <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"GAS"</span>, <span class="st">"ELC"</span><span class="op">)</span>, cinp2use <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">1</span>, <span class="cn">NA</span><span class="op">)</span>,</span>
+<span>                    cact2cout <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="cn">NA</span>, <span class="fl">0.4</span><span class="op">)</span><span class="op">)</span>,</span>
+<span>  aux <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span>acomm <span class="op">=</span> <span class="st">"SO2"</span>, unit <span class="op">=</span> <span class="st">"kt"</span><span class="op">)</span>,</span>
+<span>  aeff <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span>acomm <span class="op">=</span> <span class="st">"SO2"</span>, cout2aout <span class="op">=</span> <span class="fl">0.01</span><span class="op">)</span></span>
+<span><span class="op">)</span></span>
+<span><span class="fu"><a href="../reference/draw.html">draw</a></span><span class="op">(</span><span class="va">TECH_COUT2AOUT</span><span class="op">)</span></span></code></pre></div>
 <p><img src="model-bricks_files/figure-html/unnamed-chunk-3-1.png" class="r-plt" alt="" width="770"></p>
 </div>
 <div class="section level5">
@@ -494,8 +501,17 @@ e.g. <code>SO2</code> scaling with generation.</p>
 </h5>
 <p>Produced <strong>per unit of input</strong> commodity — e.g. fugitive
 <code>CH4</code> from the fuel feed.</p>
-<div class="sourceCode" id="cb16"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="../reference/draw.html">draw</a></span><span class="op">(</span><span class="fu">aux_tech</span><span class="op">(</span><span class="st">"cinp2aout"</span>, <span class="fl">0.001</span>, <span class="st">"CH4"</span>, <span class="st">"kt"</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
+<div class="sourceCode" id="cb15"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">TECH_CINP2AOUT</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/technology.html">newTechnology</a></span><span class="op">(</span></span>
+<span>  name <span class="op">=</span> <span class="st">"TECH_cinp2aout"</span>, desc <span class="op">=</span> <span class="st">"aux via cinp2aout"</span>,</span>
+<span>  input <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span>comm <span class="op">=</span> <span class="st">"GAS"</span>, unit <span class="op">=</span> <span class="st">"PJ"</span><span class="op">)</span>,</span>
+<span>  output <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span>comm <span class="op">=</span> <span class="st">"ELC"</span>, unit <span class="op">=</span> <span class="st">"GWh"</span><span class="op">)</span>,</span>
+<span>  ceff <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span>comm <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"GAS"</span>, <span class="st">"ELC"</span><span class="op">)</span>, cinp2use <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">1</span>, <span class="cn">NA</span><span class="op">)</span>,</span>
+<span>                    cact2cout <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="cn">NA</span>, <span class="fl">0.4</span><span class="op">)</span><span class="op">)</span>,</span>
+<span>  aux <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span>acomm <span class="op">=</span> <span class="st">"CH4"</span>, unit <span class="op">=</span> <span class="st">"kt"</span><span class="op">)</span>,</span>
+<span>  aeff <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span>acomm <span class="op">=</span> <span class="st">"CH4"</span>, cinp2aout <span class="op">=</span> <span class="fl">0.001</span><span class="op">)</span></span>
+<span><span class="op">)</span></span>
+<span><span class="fu"><a href="../reference/draw.html">draw</a></span><span class="op">(</span><span class="va">TECH_CINP2AOUT</span><span class="op">)</span></span></code></pre></div>
 <p><img src="model-bricks_files/figure-html/unnamed-chunk-4-1.png" class="r-plt" alt="" width="770"></p>
 </div>
 <div class="section level5">
@@ -503,8 +519,17 @@ e.g. <code>SO2</code> scaling with generation.</p>
 </h5>
 <p>Produced <strong>per unit of installed capacity</strong> (e.g. land
 occupied while the plant stands).</p>
-<div class="sourceCode" id="cb17"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="../reference/draw.html">draw</a></span><span class="op">(</span><span class="fu">aux_tech</span><span class="op">(</span><span class="st">"cap2aout"</span>, <span class="fl">10</span>, <span class="st">"LAND"</span>, <span class="st">"km2"</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
+<div class="sourceCode" id="cb16"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">TECH_CAP2AOUT</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/technology.html">newTechnology</a></span><span class="op">(</span></span>
+<span>  name <span class="op">=</span> <span class="st">"TECH_cap2aout"</span>, desc <span class="op">=</span> <span class="st">"aux via cap2aout"</span>,</span>
+<span>  input <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span>comm <span class="op">=</span> <span class="st">"GAS"</span>, unit <span class="op">=</span> <span class="st">"PJ"</span><span class="op">)</span>,</span>
+<span>  output <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span>comm <span class="op">=</span> <span class="st">"ELC"</span>, unit <span class="op">=</span> <span class="st">"GWh"</span><span class="op">)</span>,</span>
+<span>  ceff <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span>comm <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"GAS"</span>, <span class="st">"ELC"</span><span class="op">)</span>, cinp2use <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">1</span>, <span class="cn">NA</span><span class="op">)</span>,</span>
+<span>                    cact2cout <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="cn">NA</span>, <span class="fl">0.4</span><span class="op">)</span><span class="op">)</span>,</span>
+<span>  aux <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span>acomm <span class="op">=</span> <span class="st">"LAND"</span>, unit <span class="op">=</span> <span class="st">"km2"</span><span class="op">)</span>,</span>
+<span>  aeff <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span>acomm <span class="op">=</span> <span class="st">"LAND"</span>, cap2aout <span class="op">=</span> <span class="fl">10</span><span class="op">)</span></span>
+<span><span class="op">)</span></span>
+<span><span class="fu"><a href="../reference/draw.html">draw</a></span><span class="op">(</span><span class="va">TECH_CAP2AOUT</span><span class="op">)</span></span></code></pre></div>
 <p><img src="model-bricks_files/figure-html/unnamed-chunk-5-1.png" class="r-plt" alt="" width="770"></p>
 </div>
 <div class="section level5">
@@ -512,8 +537,17 @@ occupied while the plant stands).</p>
 </h5>
 <p>Produced <strong>per unit of new capacity</strong> — one-off,
 e.g. construction-dust <code>PM10</code>.</p>
-<div class="sourceCode" id="cb18"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="../reference/draw.html">draw</a></span><span class="op">(</span><span class="fu">aux_tech</span><span class="op">(</span><span class="st">"ncap2aout"</span>, <span class="fl">0.5</span>, <span class="st">"PM10"</span>, <span class="st">"kt"</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
+<div class="sourceCode" id="cb17"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">TECH_NCAP2AOUT</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/technology.html">newTechnology</a></span><span class="op">(</span></span>
+<span>  name <span class="op">=</span> <span class="st">"TECH_ncap2aout"</span>, desc <span class="op">=</span> <span class="st">"aux via ncap2aout"</span>,</span>
+<span>  input <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span>comm <span class="op">=</span> <span class="st">"GAS"</span>, unit <span class="op">=</span> <span class="st">"PJ"</span><span class="op">)</span>,</span>
+<span>  output <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span>comm <span class="op">=</span> <span class="st">"ELC"</span>, unit <span class="op">=</span> <span class="st">"GWh"</span><span class="op">)</span>,</span>
+<span>  ceff <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span>comm <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"GAS"</span>, <span class="st">"ELC"</span><span class="op">)</span>, cinp2use <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">1</span>, <span class="cn">NA</span><span class="op">)</span>,</span>
+<span>                    cact2cout <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="cn">NA</span>, <span class="fl">0.4</span><span class="op">)</span><span class="op">)</span>,</span>
+<span>  aux <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span>acomm <span class="op">=</span> <span class="st">"PM10"</span>, unit <span class="op">=</span> <span class="st">"kt"</span><span class="op">)</span>,</span>
+<span>  aeff <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span>acomm <span class="op">=</span> <span class="st">"PM10"</span>, ncap2aout <span class="op">=</span> <span class="fl">0.5</span><span class="op">)</span></span>
+<span><span class="op">)</span></span>
+<span><span class="fu"><a href="../reference/draw.html">draw</a></span><span class="op">(</span><span class="va">TECH_NCAP2AOUT</span><span class="op">)</span></span></code></pre></div>
 <p><img src="model-bricks_files/figure-html/unnamed-chunk-6-1.png" class="r-plt" alt="" width="770"></p>
 </div>
 <div class="section level5">
@@ -521,8 +555,17 @@ e.g. construction-dust <code>PM10</code>.</p>
 </h5>
 <p><strong>Consumed per unit of activity</strong> — e.g. cooling
 <code>WATER</code>.</p>
-<div class="sourceCode" id="cb19"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="../reference/draw.html">draw</a></span><span class="op">(</span><span class="fu">aux_tech</span><span class="op">(</span><span class="st">"act2ainp"</span>, <span class="fl">0.1</span>, <span class="st">"WATER"</span>, <span class="st">"Mm3"</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
+<div class="sourceCode" id="cb18"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">TECH_ACT2AINP</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/technology.html">newTechnology</a></span><span class="op">(</span></span>
+<span>  name <span class="op">=</span> <span class="st">"TECH_act2ainp"</span>, desc <span class="op">=</span> <span class="st">"aux via act2ainp"</span>,</span>
+<span>  input <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span>comm <span class="op">=</span> <span class="st">"GAS"</span>, unit <span class="op">=</span> <span class="st">"PJ"</span><span class="op">)</span>,</span>
+<span>  output <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span>comm <span class="op">=</span> <span class="st">"ELC"</span>, unit <span class="op">=</span> <span class="st">"GWh"</span><span class="op">)</span>,</span>
+<span>  ceff <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span>comm <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"GAS"</span>, <span class="st">"ELC"</span><span class="op">)</span>, cinp2use <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">1</span>, <span class="cn">NA</span><span class="op">)</span>,</span>
+<span>                    cact2cout <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="cn">NA</span>, <span class="fl">0.4</span><span class="op">)</span><span class="op">)</span>,</span>
+<span>  aux <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span>acomm <span class="op">=</span> <span class="st">"WATER"</span>, unit <span class="op">=</span> <span class="st">"Mm3"</span><span class="op">)</span>,</span>
+<span>  aeff <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span>acomm <span class="op">=</span> <span class="st">"WATER"</span>, act2ainp <span class="op">=</span> <span class="fl">0.1</span><span class="op">)</span></span>
+<span><span class="op">)</span></span>
+<span><span class="fu"><a href="../reference/draw.html">draw</a></span><span class="op">(</span><span class="va">TECH_ACT2AINP</span><span class="op">)</span></span></code></pre></div>
 <p><img src="model-bricks_files/figure-html/unnamed-chunk-7-1.png" class="r-plt" alt="" width="770"></p>
 </div>
 <div class="section level5">
@@ -530,8 +573,17 @@ e.g. construction-dust <code>PM10</code>.</p>
 </h5>
 <p><strong>Consumed per unit of capacity</strong> — a stock of
 <code>MAT</code>erial tied up in the plant.</p>
-<div class="sourceCode" id="cb20"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="../reference/draw.html">draw</a></span><span class="op">(</span><span class="fu">aux_tech</span><span class="op">(</span><span class="st">"cap2ainp"</span>, <span class="fl">4</span>, <span class="st">"MAT"</span>, <span class="st">"kt"</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
+<div class="sourceCode" id="cb19"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">TECH_CAP2AINP</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/technology.html">newTechnology</a></span><span class="op">(</span></span>
+<span>  name <span class="op">=</span> <span class="st">"TECH_cap2ainp"</span>, desc <span class="op">=</span> <span class="st">"aux via cap2ainp"</span>,</span>
+<span>  input <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span>comm <span class="op">=</span> <span class="st">"GAS"</span>, unit <span class="op">=</span> <span class="st">"PJ"</span><span class="op">)</span>,</span>
+<span>  output <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span>comm <span class="op">=</span> <span class="st">"ELC"</span>, unit <span class="op">=</span> <span class="st">"GWh"</span><span class="op">)</span>,</span>
+<span>  ceff <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span>comm <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"GAS"</span>, <span class="st">"ELC"</span><span class="op">)</span>, cinp2use <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">1</span>, <span class="cn">NA</span><span class="op">)</span>,</span>
+<span>                    cact2cout <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="cn">NA</span>, <span class="fl">0.4</span><span class="op">)</span><span class="op">)</span>,</span>
+<span>  aux <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span>acomm <span class="op">=</span> <span class="st">"MAT"</span>, unit <span class="op">=</span> <span class="st">"kt"</span><span class="op">)</span>,</span>
+<span>  aeff <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span>acomm <span class="op">=</span> <span class="st">"MAT"</span>, cap2ainp <span class="op">=</span> <span class="fl">4</span><span class="op">)</span></span>
+<span><span class="op">)</span></span>
+<span><span class="fu"><a href="../reference/draw.html">draw</a></span><span class="op">(</span><span class="va">TECH_CAP2AINP</span><span class="op">)</span></span></code></pre></div>
 <p><img src="model-bricks_files/figure-html/unnamed-chunk-8-1.png" class="r-plt" alt="" width="770"></p>
 </div>
 <div class="section level5">
@@ -540,8 +592,17 @@ e.g. construction-dust <code>PM10</code>.</p>
 <p><strong>Consumed per unit of new capacity</strong> —
 <code>MAT</code>erials used to build (as in the storage example
 above).</p>
-<div class="sourceCode" id="cb21"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="../reference/draw.html">draw</a></span><span class="op">(</span><span class="fu">aux_tech</span><span class="op">(</span><span class="st">"ncap2ainp"</span>, <span class="fl">2</span>, <span class="st">"MAT"</span>, <span class="st">"kt"</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
+<div class="sourceCode" id="cb20"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">TECH_NCAP2AINP</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/technology.html">newTechnology</a></span><span class="op">(</span></span>
+<span>  name <span class="op">=</span> <span class="st">"TECH_ncap2ainp"</span>, desc <span class="op">=</span> <span class="st">"aux via ncap2ainp"</span>,</span>
+<span>  input <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span>comm <span class="op">=</span> <span class="st">"GAS"</span>, unit <span class="op">=</span> <span class="st">"PJ"</span><span class="op">)</span>,</span>
+<span>  output <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span>comm <span class="op">=</span> <span class="st">"ELC"</span>, unit <span class="op">=</span> <span class="st">"GWh"</span><span class="op">)</span>,</span>
+<span>  ceff <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span>comm <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"GAS"</span>, <span class="st">"ELC"</span><span class="op">)</span>, cinp2use <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">1</span>, <span class="cn">NA</span><span class="op">)</span>,</span>
+<span>                    cact2cout <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="cn">NA</span>, <span class="fl">0.4</span><span class="op">)</span><span class="op">)</span>,</span>
+<span>  aux <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span>acomm <span class="op">=</span> <span class="st">"MAT"</span>, unit <span class="op">=</span> <span class="st">"kt"</span><span class="op">)</span>,</span>
+<span>  aeff <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span>acomm <span class="op">=</span> <span class="st">"MAT"</span>, ncap2ainp <span class="op">=</span> <span class="fl">2</span><span class="op">)</span></span>
+<span><span class="op">)</span></span>
+<span><span class="fu"><a href="../reference/draw.html">draw</a></span><span class="op">(</span><span class="va">TECH_NCAP2AINP</span><span class="op">)</span></span></code></pre></div>
 <p><img src="model-bricks_files/figure-html/unnamed-chunk-9-1.png" class="r-plt" alt="" width="770"></p>
 </div>
 </div>
@@ -556,7 +617,7 @@ by-product, and consume cooling <code>WATER</code> and construction
 <code>MAT</code>erials — all in a single
 <code>aux</code>/<code>aeff</code> pair, each row filling only the
 driver column that applies:</p>
-<div class="sourceCode" id="cb22"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb21"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">PLANT</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/technology.html">newTechnology</a></span><span class="op">(</span></span>
 <span>  name <span class="op">=</span> <span class="st">"PLANT"</span>, desc <span class="op">=</span> <span class="st">"Coal plant with a full aux inventory"</span>,</span>
 <span>  input  <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span>comm <span class="op">=</span> <span class="st">"COA"</span>, unit <span class="op">=</span> <span class="st">"PJ"</span><span class="op">)</span>,</span>
@@ -584,7 +645,7 @@ only annual <code>STEEL</code> runs annually. Set
 <code>timeframe =</code> to force a coarser level (e.g. run an
 electricity plant at <code>"SEASON"</code> rather than
 <code>"HOUR"</code> to shrink the model).</p>
-<div class="sourceCode" id="cb23"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb22"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/technology.html">newTechnology</a></span><span class="op">(</span></span>
 <span>  name <span class="op">=</span> <span class="st">"WIND"</span>, input <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span>comm <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/character.html" class="external-link">character</a></span><span class="op">(</span><span class="op">)</span><span class="op">)</span>,</span>
 <span>  output <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span>comm <span class="op">=</span> <span class="st">"ELC"</span>, unit <span class="op">=</span> <span class="st">"GWh"</span><span class="op">)</span>,</span>
@@ -619,7 +680,7 @@ that genuinely span several objects.</p>
 model variable, its dimension (<code>for.each</code>), the relation
 (<code>eq</code>) and a right-hand side (<code>rhs</code>). A classic
 use is an economy-wide <strong>emission cap</strong>:</p>
-<div class="sourceCode" id="cb24"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb23"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">CO2CAP</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/newConstraint.html">newConstraint</a></span><span class="op">(</span></span>
 <span>  name <span class="op">=</span> <span class="st">"CO2CAP"</span>, desc <span class="op">=</span> <span class="st">"Economy-wide CO2 cap"</span>, eq <span class="op">=</span> <span class="st">"&lt;="</span>,</span>
 <span>  for.each  <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span>year <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">2030</span>, <span class="fl">2040</span>, <span class="fl">2050</span><span class="op">)</span>, comm <span class="op">=</span> <span class="st">"CO2"</span><span class="op">)</span>,</span>
@@ -633,7 +694,7 @@ use is an economy-wide <strong>emission cap</strong>:</p>
 <p>Each left-hand term names the variable it constrains, and
 <code>for.sum</code> says which members to sum over — so capping the new
 capacity of one technology reads:</p>
-<div class="sourceCode" id="cb25"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb24"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="co"># limit total new coal capacity across the horizon</span></span>
 <span><span class="va">COALLIM</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/newConstraint.html">newConstraint</a></span><span class="op">(</span></span>
 <span>  name <span class="op">=</span> <span class="st">"COALLIM"</span>, desc <span class="op">=</span> <span class="st">"Cap on new coal capacity"</span>, eq <span class="op">=</span> <span class="st">"&lt;="</span>,</span>
@@ -649,7 +710,7 @@ process class — the same filters <code><a href="../reference/newTax.html">newT
 <code><a href="../reference/newSubsidy.html">newSubsidy()</a></code> take. A name in <code>for.sum</code> that
 matches nothing is an error, never a silent zero, and a declared (base)
 name expands to all of its realized variants:</p>
-<div class="sourceCode" id="cb26"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb25"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="co"># every vintage of ECOA built in 2030, by regex and by vintage</span></span>
 <span><span class="fu"><a href="../reference/newConstraint.html">newConstraint</a></span><span class="op">(</span></span>
 <span>  name <span class="op">=</span> <span class="st">"ECOA30"</span>, eq <span class="op">=</span> <span class="st">"&lt;="</span>,</span>
@@ -667,7 +728,7 @@ name expands to all of its realized variants:</p>
 processes — the reusable “parts library” you draw a model from. Pass
 objects straight to <code><a href="../reference/newRepository.html">newRepository()</a></code>, or <code><a href="../reference/add.html">add()</a></code>
 them later.</p>
-<div class="sourceCode" id="cb27"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb26"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">repo</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/newRepository.html">newRepository</a></span><span class="op">(</span><span class="st">"demo"</span>, <span class="va">COA</span>, <span class="va">GAS</span>, <span class="va">ELC</span>, <span class="va">HEAT</span>, <span class="va">CO2</span>,</span>
 <span>                      <span class="va">SUP_COA</span>, <span class="va">DEM_ELC</span>, <span class="va">IMP_GAS</span>, <span class="va">BOILER</span><span class="op">)</span></span>
 <span><span class="va">repo</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/add.html">add</a></span><span class="op">(</span><span class="va">repo</span>, <span class="va">PLANT</span><span class="op">)</span>          <span class="co"># add more parts later</span></span>
@@ -686,7 +747,7 @@ solved over: a <code>region</code> set, a <code>calendar</code> (the
 sub-annual structure — see the <a href="resolution.html">model-dimensions article</a>) and a
 <code>horizon</code> (the milestone years). See the <em>autoplot</em>
 article for plots of the calendar and horizon bricks.</p>
-<div class="sourceCode" id="cb28"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb27"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">mod</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/newModel.html">newModel</a></span><span class="op">(</span></span>
 <span>  name     <span class="op">=</span> <span class="st">"demo"</span>,</span>
 <span>  data     <span class="op">=</span> <span class="va">repo</span>,</span>
@@ -705,7 +766,7 @@ run — parameters interpolated onto the horizon, settings attached, and
 one without touching a solver; the actual optimisation is
 <code><a href="../reference/solve_model.html">solve_scenario()</a></code>, covered in the <em>solver backends</em>
 article.</p>
-<div class="sourceCode" id="cb29"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb28"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">scen</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/interpolate_model.html">interpolate_model</a></span><span class="op">(</span><span class="va">mod</span>, name <span class="op">=</span> <span class="st">"REF"</span><span class="op">)</span>   <span class="co"># no solver needed</span></span>
 <span><span class="co"># scen &lt;- solve_scenario(scen, solver = "GLPK") # the optimisation step</span></span></code></pre></div>
 </div>
@@ -720,7 +781,7 @@ commodities and supplies – and, from a model, the region / calendar /
 discount – from the container. On a <strong>solved scenario</strong> it
 instead reports the <em>realized</em> (ex-post) cost read from the
 solution.</p>
-<div class="sourceCode" id="cb30"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb29"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/levcost.html">levcost</a></span><span class="op">(</span><span class="va">mod</span>,  name <span class="op">=</span> <span class="st">"PLANT"</span><span class="op">)</span>                        <span class="co"># a-priori LCOE from the model</span></span>
 <span><span class="fu"><a href="../reference/levcost.html">levcost</a></span><span class="op">(</span><span class="va">mod</span>,  name <span class="op">=</span> <span class="st">"PLANT"</span>, autocomplete <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span>   <span class="co"># if an input lacks a supply</span></span>
 <span><span class="fu"><a href="../reference/levcost.html">levcost</a></span><span class="op">(</span><span class="va">scen</span>, name <span class="op">=</span> <span class="st">"PLANT"</span><span class="op">)</span>                        <span class="co"># ex-post cost (solved scenario)</span></span>

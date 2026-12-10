@@ -13,7 +13,7 @@ applied."><meta property="og:image" content="https://energyRt.org/logo.png"><scr
 
     <a class="navbar-brand me-2" href="../index.html">energyRt</a>
 
-    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Unreleased version">0.91.5.9021</small>
+    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Unreleased version">0.91.5.9023</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -156,9 +156,9 @@ objects are reported and left alone – and a real conversion when another
 <span class="r-wrn co"><span class="r-pr">#&gt;</span> <span class="warning">Warning: </span>EUR2015 -&gt; USD2020: the two routes differ by 3.3% (a factor of 1.033). Using deflate_then_fx.</span>
 <span class="r-wrn co"><span class="r-pr">#&gt;</span> The gap IS the change in the real exchange rate over the interval, so neither route is a rounding of the other.</span>
 <span class="r-wrn co"><span class="r-pr">#&gt;</span> Pass currency_route = "both" to see each, or raise options(energyRt.currency_route_tol=) to quieten this.</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> Currency normalisation -&gt; MUSD2020</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span>     PV        MEUR2015   × 1.241     (deflate_then_fx)</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span>     GAS_SUP   MUSD2015   × 1.0828    (USD gdp deflator)</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Currency normalisation -&gt; MUSD2020</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>     PV        MEUR2015   × 1.241     (deflate_then_fx)</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>     GAS_SUP   MUSD2015   × 1.0828    (USD gdp deflator)</span>
 <span class="r-in"><span><span class="va">mod</span><span class="op">@</span><span class="va">misc</span><span class="op">$</span><span class="va">currency</span><span class="op">$</span><span class="va">objects</span>          <span class="co"># one row per object, with its factor</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>          object      class     from declared   factor             note</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> PV           PV technology MEUR2015     TRUE 1.241012  deflate_then_fx</span>

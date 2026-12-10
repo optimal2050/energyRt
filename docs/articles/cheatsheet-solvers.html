@@ -29,7 +29,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">energyRt</a>
 
-    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Unreleased version">0.91.5.9021</small>
+    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Unreleased version">0.91.5.9023</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -228,7 +228,7 @@ body.cs-page { margin: 0; background: #F7F8FA; }
 <div class="cs" style="--accent:#424949">
 <div class="cs-sub">
 <p>From a scenario to a solver and back: routes, <code>solver_options</code> presets, paths, run folders and logs</p>
-<span><a class="cs-pdf" href="../cheatsheets/energyRt-cheatsheet-solvers.pdf">PDF, A4, 2 pages</a> · <span class="cs-ver">energyRt 0.91.5.9019 (dev)</span> · 2026-12-06</span>
+<span><a class="cs-pdf" href="../cheatsheets/energyRt-cheatsheet-solvers.pdf">PDF, A4, 2 pages</a> · <span class="cs-ver">energyRt 0.91.5.9023 (dev)</span> · 2026-12-09</span>
 </div>
 <div class="cs-main">
 <div class="band" style="--bw:2.6fr 1.2fr">
@@ -273,9 +273,9 @@ body.cs-page { margin: 0; background: #F7F8FA; }
 <td><code>neos_*</code></td>
 </tr>
 <tr>
-<td>cloud</td>
-<td>the <i>mmcloud</i> package and a token for the service: the matrix is built locally, solved by cuOpt on a rented GPU</td>
-<td><code>*_cuopt_cloud*</code></td>
+<td>multimod.cloud</td>
+<td>the <i>mmcloud</i> package and an API token: the matrix is built locally, solved on the GPU queue by the solver it chooses</td>
+<td><code>mmcloud</code></td>
 </tr>
 </table>
 <p>One formulation, maintained in each language. A preset is data only: choosing it does not check the toolchain -- <a href="https://energyRt.org/reference/en_check.html"><code>en_check_dependencies()</code></a> does.</p></section><section class="panel"><div class="ph">The round trip</div>
@@ -618,13 +618,12 @@ body.cs-page { margin: 0; background: #F7F8FA; }
 <tr>
 <td><code>mm_*</code></td>
 <td>
-<code>highs[_barrier[_bs3]]</code>, <code>julia_highs_barrier[_bs3]</code>, <code>cuopt_wsl[_crossover]</code>, <code>cuopt_wsl_py</code>, <code>cuopt_cloud[_crossover]</code>
+<code>highs[_barrier[_bs3]]</code>, <code>julia_highs_barrier[_bs3]</code>, <code>cuopt_wsl[_crossover]</code>, <code>cuopt_wsl_py</code>
 </td>
 </tr>
 <tr>
-<td><code>*_cuopt_cloud</code></td>
-<td>
-<code>pyomo_cuopt_cloud[_crossover]</code>, <code>julia_cuopt_cloud</code>: a matrix written by Pyomo or JuMP, solved on a rented GPU</td>
+<td><code>mmcloud</code></td>
+<td>the multimod.cloud GPU queue; <code>mm_solver = "auto"</code>, <code>gpu_*</code> settings passed on</td>
 </tr>
 <tr>
 <td><code>neos_*</code></td>
@@ -711,13 +710,18 @@ highs_options.run_crossover              off</pre>
 <tr>
 <td><code>mm_solver</code></td>
 <td>
-<code>"highs"</code>, <code>"julia_highs"</code>, <code>"cuopt"</code>
-</td>
+<code>"highs"</code>, <code>"julia_highs"</code>, <code>"cuopt"</code>; <code>"auto"</code> with <code>service</code>: the service chooses</td>
 </tr>
 <tr>
 <td><code>where</code></td>
 <td>
-<code>"local"</code>, <code>"wsl"</code>, <code>"remote"</code>
+<code>"local"</code>, <code>"wsl"</code>
+</td>
+</tr>
+<tr>
+<td><code>service</code></td>
+<td>
+<code>"multimod.cloud"</code>: the solve is sent to the GPU queue; <code>service_urgency</code>, <code>service_poll</code>, <code>service_max_wait</code>
 </td>
 </tr>
 <tr>
@@ -732,10 +736,6 @@ highs_options.run_crossover              off</pre>
 <tr>
 <td><code>gpu_*</code></td>
 <td>cuOpt: <code>gpu_method</code>, <code>gpu_time_limit</code>, <code>gpu_solver_options</code>, <code>gpu_api</code>, …</td>
-</tr>
-<tr>
-<td><code>cloud_*</code></td>
-<td>rented GPU: <code>cloud_flavor</code>, <code>cloud_timeout</code>, …</td>
 </tr>
 <tr>
 <td><code>neos_*</code></td>

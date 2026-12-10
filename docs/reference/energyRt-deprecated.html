@@ -9,7 +9,7 @@ forward. Removed before 1.0."><meta property="og:image" content="https://energyR
 
     <a class="navbar-brand me-2" href="../index.html">energyRt</a>
 
-    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Unreleased version">0.91.5.9021</small>
+    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Unreleased version">0.91.5.9023</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -101,7 +101,9 @@ forward. Removed before 1.0.</p>
 <span></span>
 <span><span class="fu">set_gdxlib_path</span><span class="op">(</span>path <span class="op">=</span> <span class="cn">NULL</span><span class="op">)</span></span>
 <span></span>
-<span><span class="fu">get_gdxlib_path</span><span class="op">(</span><span class="op">)</span></span></code></pre></div>
+<span><span class="fu">get_gdxlib_path</span><span class="op">(</span><span class="op">)</span></span>
+<span></span>
+<span><span class="fu">model_size</span><span class="op">(</span><span class="va">object</span>, top_n <span class="op">=</span> <span class="fl">15L</span><span class="op">)</span></span></code></pre></div>
     </div>
 
     <div class="section level2">
@@ -124,6 +126,10 @@ arguments.</p></dd>
 <dt id="arg-path">path<a class="anchor" aria-label="anchor" href="#arg-path"></a></dt>
 <dd><p>The former <code>set_gdxlib_path()</code> argument.</p></dd>
 
+
+<dt id="arg-top-n">top_n<a class="anchor" aria-label="anchor" href="#arg-top-n"></a></dt>
+<dd><p>The <code><a href="size.html">size()</a></code> argument.</p></dd>
+
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
@@ -144,6 +150,8 @@ reads and writes in-process, so there is no shared library to locate and
 nothing in energyRt reads the path. The GDX route is chosen by the solver
 spec (<code>export_format</code> / <code>import_format</code> = <code>"gdx"</code>), not by this setting.
 Use <code><a href="solver.html">set_gams_path()</a></code> to pick between installed GAMS versions.</p>
+<p><code>model_size()</code> is <code><a href="size.html">size()</a></code>, which measures any energyRt object; for a
+scenario it reports what <code>model_size()</code> did.</p>
     </div>
 
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>

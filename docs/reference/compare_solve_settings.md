@@ -70,7 +70,7 @@ table), plus `top` / `details` from the interpolation comparison.
 
 [`compare_interp_settings()`](https://energyRt.org/reference/compare_interp_settings.md),
 [`solve_scenario()`](https://energyRt.org/reference/solve_model.md),
-[`model_size()`](https://energyRt.org/reference/model_size.md)
+[`size()`](https://energyRt.org/reference/size.md)
 
 ## Examples
 

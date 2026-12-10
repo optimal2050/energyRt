@@ -26,7 +26,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">energyRt</a>
 
-    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Unreleased version">0.91.5.9021</small>
+    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Unreleased version">0.91.5.9023</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -192,6 +192,8 @@ seconds.</p>
 <span><span class="va">debug_project</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/file.path.html" class="external-link">file.path</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/tempfile.html" class="external-link">tempdir</a></span><span class="op">(</span><span class="op">)</span>, <span class="st">"debugging"</span><span class="op">)</span></span>
 <span><span class="fu"><a href="../reference/project.html">delete_project</a></span><span class="op">(</span><span class="va">debug_project</span><span class="op">)</span></span>
 <span><span class="fu"><a href="../reference/accessors.html">create_project</a></span><span class="op">(</span>path <span class="op">=</span> <span class="va">debug_project</span><span class="op">)</span></span>
+<span><span class="co">#&gt; energyRt project created: C:/Users/admin/AppData/Local/Temp/Rtmp4EYUPG/debugging</span></span>
+<span><span class="co">#&gt; energyRt project: C:/Users/admin/AppData/Local/Temp/Rtmp4EYUPG/debugging (0 registered scenarios, ondisk = auto)</span></span>
 <span></span>
 <span><span class="va">annual_timetable</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/calendar.html">make_timetable</a></span><span class="op">(</span>struct <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>ANNUAL <span class="op">=</span> <span class="st">"ANNUAL"</span><span class="op">)</span><span class="op">)</span></span>
 <span></span>
@@ -452,7 +454,7 @@ status records it.</p>
 <span><span class="op">)</span></span>
 <span><span class="co">#&gt; Warning: Scenario 'REF': the model is INFEASIBLE (glpsol: PROBLEM HAS NO PRIMAL</span></span>
 <span><span class="co">#&gt; FEASIBLE SOLUTION). No solution was written to</span></span>
-<span><span class="co">#&gt; C:/Users/admin/AppData/Local/Temp/RtmpgdcCt6/debugging/scenarios/REF-toy-annual/runs/glpk</span></span>
+<span><span class="co">#&gt; C:/Users/admin/AppData/Local/Temp/Rtmp4EYUPG/debugging/scenarios/REF-toy-annual/runs/glpk</span></span>
 <span></span>
 <span><span class="va">REF</span><span class="op">@</span><span class="va">status</span><span class="op">$</span><span class="va">optimal</span></span>
 <span><span class="co">#&gt; [1] FALSE</span></span></code></pre></div>
@@ -541,13 +543,13 @@ querying the variables:</p>
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary</a></span><span class="op">(</span>object <span class="op">=</span> <span class="va">SLACK</span><span class="op">)</span></span>
 <span><span class="co">#&gt; Scenario: SLACK</span></span>
 <span><span class="co">#&gt; Model:    toy_slack</span></span>
-<span><span class="co">#&gt; project:  C:/Users/admin/AppData/Local/Temp/RtmpgdcCt6/debugging</span></span>
+<span><span class="co">#&gt; project:  C:/Users/admin/AppData/Local/Temp/Rtmp4EYUPG/debugging</span></span>
 <span><span class="co">#&gt; scenario: scenarios/SLACK-toy_slack-annual</span></span>
 <span><span class="co">#&gt; Status:   interpolated, in memory, not saved</span></span>
 <span><span class="co">#&gt; Inputs:   sparse, pruned, not folded</span></span>
 <span><span class="co">#&gt; Solution: optimal, objective 5002.5  (run glpk)</span></span>
 <span><span class="co">#&gt; Dummy:    import/export costs 5000</span></span>
-<span><span class="co">#&gt; Runs:     glpk  solved, read  (objective 5002.5, 0.9s)</span></span>
+<span><span class="co">#&gt; Runs:     glpk  solved, read  (objective 5002.5, 1.2s)</span></span>
 <span><span class="co">#&gt; Size:     5.5 Mb</span></span></code></pre></div>
 <p>The price should be well above every real cost in the model, so that
 the slack is used only where nothing else can close the balance. The
@@ -633,7 +635,7 @@ and status for every combination and flags disagreement per solver.</p>
 <span></span>
 <span><span class="va">slack_compared</span><span class="op">$</span><span class="va">summary</span></span>
 <span><span class="co">#&gt;   setting solver   ok seconds objective error</span></span>
-<span><span class="co">#&gt; 1 default   glpk TRUE    0.72    5002.5  &lt;NA&gt;</span></span></code></pre></div>
+<span><span class="co">#&gt; 1 default   glpk TRUE    0.69    5002.5  &lt;NA&gt;</span></span></code></pre></div>
 <p>Further solvers are added to the <code>solvers</code> list, for
 example <code>solver_options$mm_highs</code> or
 <code>solver_options$julia_highs</code> where installed.</p>
