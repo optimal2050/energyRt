@@ -52,6 +52,15 @@ params:
   diagnostics_note: NULL
 header-includes:
   - \usepackage{booktabs}
+  - \usepackage{longtable}
+  - \usepackage{array}
+  - \usepackage{caption}
+  - \usepackage{needspace}
+  - \usepackage{float}
+  - \floatplacement{figure}{H}
+  - \usepackage{xcolor}
+  - \definecolor{en_blue}{RGB}{31,73,125}
+  - \definecolor{en_gray}{RGB}{128,128,128}
 ---
 
 ```{r en-setup, include=FALSE}
@@ -92,7 +101,7 @@ if (length(params$badges) > 0) {
 ## Overview
 
 ```{r en-status, results='asis'}
-tbl(params$status_df)
+tbl(params$status_df, caption = "Scenario and solve")
 ```
 
 ```{r en-size, results='asis', eval=!is.null(params$size_df)}
@@ -104,7 +113,7 @@ cat("## Runs\n")
 ```
 
 ```{r en-runs, results='asis', eval=!is.null(params$runs_df) && nrow(params$runs_df) > 0}
-tbl(params$runs_df)
+tbl(params$runs_df, caption = "Recorded runs")
 ```
 
 ```{r en-runs-plot, results='asis', eval=!is.null(params$runs_plot)}
@@ -244,7 +253,7 @@ energyRt::report_fig(params$costs_plot, 7, 4, caption = "Costs by component", ou
 ```
 
 ```{r en-costs, results='asis'}
-tbl(params$cost_df)
+tbl(params$cost_df, caption = "Costs by component and year")
 ```
 
 ```{r en-emis-header, results='asis', eval=!is.null(params$emis_df)}
@@ -252,7 +261,7 @@ cat("### Emissions\n")
 ```
 
 ```{r en-emis, results='asis', eval=!is.null(params$emis_df)}
-tbl(params$emis_df, max_rows = 30)
+tbl(params$emis_df, caption = "Emissions by commodity and year", max_rows = 30)
 ```
 
 ```{r en-verify, results='asis', eval=!is.null(params$verify_df)}

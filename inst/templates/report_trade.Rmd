@@ -29,6 +29,15 @@ params:
   levcost_df:  NULL
 header-includes:
   - \usepackage{booktabs}
+  - \usepackage{longtable}
+  - \usepackage{array}
+  - \usepackage{caption}
+  - \usepackage{needspace}
+  - \usepackage{float}
+  - \floatplacement{figure}{H}
+  - \usepackage{xcolor}
+  - \definecolor{en_blue}{RGB}{31,73,125}
+  - \definecolor{en_gray}{RGB}{128,128,128}
 ---
 
 ```{r en-setup, include=FALSE}

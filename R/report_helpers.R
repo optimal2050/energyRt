@@ -472,18 +472,36 @@ report_tbl <- function(df, caption = NULL, digits = 4L,
   })
   w <- pmax(nchar(names(df)),
             vapply(shown, function(x) max(nchar(x), 0L), numeric(1)))
-  natural <- sum(w) + 2 * nc
-  # characters a line holds at each size
-  sizes <- c(normalsize = 88, small = 98, footnotesize = 110, scriptsize = 128)
-  fits <- names(sizes)[natural <= sizes]
-  size <- if (length(fits)) fits[1] else "scriptsize"
-  room <- sizes[[size]]
+  natural <- sum(w) + 3 * nc
+  # characters a line holds at each size, column padding counted in `natural`
+  sizes <- c(normalsize = 78, small = 86, footnotesize = 96, scriptsize = 112,
+             tiny = 132)
   align <- ifelse(is_num, "r", "l")
   wrap <- rep(FALSE, nc)
-  if (natural > room && nc > 1L && any(!is_num)) {
-    cand <- which(!is_num & w > 20)
-    if (!length(cand)) cand <- which(!is_num)[which.max(w[!is_num])]
-    fixed <- sum(w[-cand]) + 2 * nc
+  # the long text columns, which can wrap
+  cand <- which(!is_num & w > 20)
+  if (!length(cand) && any(!is_num)) {
+    cand <- which(!is_num)[which.max(w[!is_num])]
+  }
+  if (nc == 1L) cand <- integer()
+  fixed <- sum(w[setdiff(seq_len(nc), cand)]) + 3 * nc
+  # The largest size at which the table fits as it is, or fits once its long
+  # columns wrap with a readable width each: wrapping is preferred to shrinking.
+  size <- "tiny"
+  wrapped <- length(cand) > 0L
+  for (s in names(sizes)) {
+    if (natural <= sizes[[s]]) {
+      size <- s
+      wrapped <- FALSE
+      break
+    }
+    if (length(cand) && fixed + 12 * length(cand) <= sizes[[s]]) {
+      size <- s
+      break
+    }
+  }
+  room <- sizes[[size]]
+  if (wrapped && natural > room) {
     left <- max(room - fixed, 12 * length(cand))
     frac <- w[cand] / sum(w[cand]) * left / room
     align[cand] <- sprintf(">{\\raggedright\\arraybackslash}p{%.3f\\linewidth}",
@@ -506,9 +524,22 @@ report_tbl <- function(df, caption = NULL, digits = 4L,
                        USE.NAMES = FALSE),
     caption = if (has_cap) .report_tex_esc(caption)
   )
-  cat("\n```{=latex}\n\\begingroup\\", size, "\n",
-      "\\setlength{\\LTleft}{0pt}\\setlength{\\LTright}{\\fill}\n", sep = "")
-  cat(k, sep = "\n")
+  k <- paste(as.character(k), collapse = "\n")
+  # no page break between the caption and the table
+  k <- sub("(\\\\caption\\{[^\n]*\\})\\\\\\\\", "\\1\\\\\\\\*", k)
+  # a short table moves to the next page whole
+  lines <- nrow(df) + 4L + if (has_cap) 2L else 0L
+  cat("\n```{=latex}\n",
+      if (lines <= 34L) paste0("\\Needspace{", lines, "\\baselineskip}\n"),
+      "\\begingroup\\", size, "\n",
+      if (size %in% c("scriptsize", "tiny")) "\\setlength{\\tabcolsep}{3pt}\n",
+      "\\setlength{\\LTleft}{0pt}\\setlength{\\LTright}{\\fill}",
+      "\\setlength{\\LTcapwidth}{\\linewidth}\n",
+      "\\captionsetup{justification=raggedright,singlelinecheck=false}\n",
+      sep = "")
+  cat(k, "\n", sep = "")
+  # a longtable takes a table number even without a caption
+  if (!has_cap) cat("\\addtocounter{table}{-1}\n")
   if (!is.null(note) && nzchar(note)) {
     cat("\n\\noindent\\emph{", .report_tex_esc(note), "}\\par\n", sep = "")
   }

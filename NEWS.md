@@ -1082,6 +1082,7 @@ continue. Upgrading from 0.50 is not a drop-in: see *Breaking changes*.
 
 ## Bug fixes
 
+* PDF reports: tables carry numbered captions, fit the page width and stay in normal weight; figures stay where they are placed; reports of single objects compile.
 * `report()` names the parts it could not compute in one closing line; `verbose = 2` gives the reasons.
 * A solution variable that cannot be read stops the base-year carry with an error; it was taken for a variable that is absent.
 * `solve_by_sample()`, `solve_by_region()`, `solve_recursive()` and the guided solve pass on the warnings of the scenarios they save.
