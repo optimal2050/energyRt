@@ -55,7 +55,6 @@ header-includes:
   - \usepackage{longtable}
   - \usepackage{array}
   - \usepackage{caption}
-  - \usepackage{needspace}
   - \usepackage{float}
   - \floatplacement{figure}{H}
   - \usepackage{xcolor}

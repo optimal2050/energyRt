@@ -525,12 +525,12 @@ report_tbl <- function(df, caption = NULL, digits = 4L,
     caption = if (has_cap) .report_tex_esc(caption)
   )
   k <- paste(as.character(k), collapse = "\n")
+  # kable labels a captioned table after its chunk, so several tables of one
+  # chunk would share a label; nothing refers to them
+  k <- gsub("\\\\label\\{tab:[^}]*\\}", "", k)
   # no page break between the caption and the table
   k <- sub("(\\\\caption\\{[^\n]*\\})\\\\\\\\", "\\1\\\\\\\\*", k)
-  # a short table moves to the next page whole
-  lines <- nrow(df) + 4L + if (has_cap) 2L else 0L
   cat("\n```{=latex}\n",
-      if (lines <= 34L) paste0("\\Needspace{", lines, "\\baselineskip}\n"),
       "\\begingroup\\", size, "\n",
       if (size %in% c("scriptsize", "tiny")) "\\setlength{\\tabcolsep}{3pt}\n",
       "\\setlength{\\LTleft}{0pt}\\setlength{\\LTright}{\\fill}",
