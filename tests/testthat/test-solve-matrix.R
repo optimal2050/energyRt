@@ -85,6 +85,23 @@ test_that("cuOpt settings travel to the queue in its parameter names", {
   expect_error(.service_params(list(options = "--crossover")), "pairs")
 })
 
+test_that("the service's watchdog is switched off from the preset", {
+  sent <- function(s) .service_params(.mm_solve_args(s, "C:/r")$control)$infeasibility_watchdog
+  s <- solver_options$mmcloud
+  expect_identical(s$watchdog, "infeasibility")
+  expect_null(sent(s))                    # on: the service's default, nothing sent
+  s$watchdog <- character()
+  expect_identical(sent(s), FALSE)
+  s$watchdog <- NULL                      # an earlier preset without the field
+  expect_null(sent(s))
+  s$watchdog <- c("infeasibility", "stall")
+  expect_error(.mm_solve_args(s, "C:/r"), "unknown watchdog 'stall'")
+  # a local cuOpt never sees the service's check
+  l <- solver_options$mm_cuopt_wsl
+  l$watchdog <- character()
+  expect_null(.mm_solve_args(l, "C:/r")$control$infeasibility_watchdog)
+})
+
 test_that("settings stored by earlier versions map to the same solver and place", {
   # the rented-GPU route is gone: a stored spec says so and names the queue preset
   old_cloud <- list(name = "mmcloud", lang = "mm", backend = "mmcloud", gpu_method = 1L)

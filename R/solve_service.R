@@ -54,6 +54,22 @@
   .need_mmcloud(paste0("solver preset '", s$name %||% svc, "'"), svc)
 }
 
+# The service's checks that stop a solve early, named on the preset as
+# `watchdog`: on unless the preset leaves "infeasibility" out, so only the
+# switch-off travels (FALSE) and an unset preset sends nothing.
+#' @noRd
+.service_watchdog <- function(s) {
+  if (!"watchdog" %in% names(s)) return(NULL)
+  w <- as.character(unlist(s$watchdog))
+  bad <- setdiff(w, "infeasibility")
+  if (length(bad)) {
+    stop("solver preset '", s$name %||% "?", "': unknown watchdog ",
+         paste0("'", bad, "'", collapse = ", "), "; known: 'infeasibility'.",
+         call. = FALSE)
+  }
+  if ("infeasibility" %in% w) NULL else FALSE
+}
+
 # cuOpt settings in the Python parameter names the service's workers take.
 # The same control fields as a local solve; `gpu_solver_options` is read as
 # `--name value` pairs, as multimod reads it for the Python interface. Local
@@ -65,7 +81,8 @@
   p <- list()
   if (!is.null(control$method)) p$method <- as.integer(control$method)
   if (!is.null(control$presolve)) p$presolve <- as.integer(control$presolve)
-  for (o in c("infeasibility_detection", "strict_infeasibility")) {
+  for (o in c("infeasibility_detection", "strict_infeasibility",
+              "infeasibility_watchdog")) {
     if (!is.null(control[[o]])) p[[o]] <- isTRUE(control[[o]])
   }
   if (!is.null(control$options)) {

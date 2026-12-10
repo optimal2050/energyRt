@@ -30,7 +30,10 @@ chosen. Its \code{service} names where the matrix goes (one of
 \code{mmcloud::cloud_services()}), and \code{service_args}, a list, is passed to
 \code{mmcloud::cloud_solve_mps()} as it is: the other services and their
 settings are described there. A job that ends without a solution, or that
-the service refuses, leaves the scenario not solved with a warning.
+the service refuses, leaves the scenario not solved with a warning. The
+service stops a solve that shows the signature of an infeasible model and
+reports it as suspected infeasible: the preset's \code{watchdog = "infeasibility"};
+\code{watchdog = character()} lets such a solve run on to its time limit.
 }
 \details{
 The \verb{julia_*} presets call Julia directly, building a JuMP model in a Julia

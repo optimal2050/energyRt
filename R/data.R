@@ -45,7 +45,10 @@
 #' `mmcloud::cloud_services()`), and `service_args`, a list, is passed to
 #' `mmcloud::cloud_solve_mps()` as it is: the other services and their
 #' settings are described there. A job that ends without a solution, or that
-#' the service refuses, leaves the scenario not solved with a warning.
+#' the service refuses, leaves the scenario not solved with a warning. The
+#' service stops a solve that shows the signature of an infeasible model and
+#' reports it as suspected infeasible: the preset's `watchdog = "infeasibility"`;
+#' `watchdog = character()` lets such a solve run on to its time limit.
 #'
 #' The `julia_*` presets call Julia directly, building a JuMP model in a Julia
 #' subprocess, and so reach the solvers Julia's HiGHS build carries and the R

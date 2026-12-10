@@ -369,6 +369,9 @@ mm_run <- function(dir = ".", verbose = TRUE, stream = TRUE) {
                     time_limit = s$gpu_time_limit,
                     presolve = s$gpu_presolve,
                     options = s$gpu_solver_options,
+                    # a check of the solve service, not a cuOpt setting
+                    infeasibility_watchdog = if (!is.null(s$service))
+                      .service_watchdog(s),
                     # cuOpt's Python interface: the solution at any status, and
                     # PDLP warm starts (remote runs)
                     api = s$gpu_api,
