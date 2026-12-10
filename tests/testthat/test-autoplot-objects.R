@@ -22,7 +22,7 @@ skip_if_not_installed("ggplot2")
 test_that("a year-less supply plots without the 'no data' message", {
   sup <- newSupply("SUP_COA", commodity = "COA",
                    supply = data.frame(region = "R1", cost = 2.5))
-  expect_no_message(p <- ggplot2::autoplot(sup))
+  expect_silent(p <- ggplot2::autoplot(sup))
   expect_s3_class(p, "ggplot")
   # constant series: dashed hline + the given point
   expect_true("GeomHline" %in% .ap_geoms(p))
@@ -38,7 +38,7 @@ test_that("a year-less demand declines the annual axis instead of erroring", {
                    demand = data.frame(region = c("R1", "R2"),
                                        timeslice = "ANNUAL",
                                        demand = c(10, 20)))
-  expect_message(p <- ggplot2::autoplot(dem, style = "area"), "names no year")
+  expect_output(p <- ggplot2::autoplot(dem, style = "area"), "names no year")
   expect_null(p)
 })
 
@@ -172,7 +172,7 @@ test_that("without a calendar the layout degrades instead of guessing", {
     weather = data.frame(region = rep(paste0("R", 1:2), each = 2),
                          timeslice = rep(c("s1_h01", "s1_h02"), 2),
                          wval = runif(4)))
-  expect_message(ggplot2::autoplot(w), "pass `calendar =`")
+  expect_output(ggplot2::autoplot(w), "pass `calendar =`")
 })
 
 test_that("report_fig_height follows the facet rows", {
@@ -231,11 +231,11 @@ test_that("the other process classes plot without messages", {
     invcost = data.frame(year = c(2020L, 2030L), invcost = c(1000, 800)),
     fixom = data.frame(fixom = 20),
     vintage = data.frame(olife = 20L), cap2act = 1)
-  expect_no_message(pt <- ggplot2::autoplot(tech))
+  expect_silent(pt <- ggplot2::autoplot(tech))
   expect_s3_class(pt, "ggplot")
   imp <- newImport("IMP_GAS", commodity = "GAS",
                    imp = data.frame(year = 2025L, imp.up = 100))
-  expect_no_message(pi <- ggplot2::autoplot(imp))
+  expect_silent(pi <- ggplot2::autoplot(imp))
   expect_s3_class(pi, "ggplot")
 })
 

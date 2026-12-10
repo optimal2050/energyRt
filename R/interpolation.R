@@ -399,7 +399,7 @@ interpolate_model <- function(object, name = NULL, ..., base = NULL,
   # and a plausible-looking, meaningless scenario. Rehydrate first — the
   # same contract model hashing uses (model_store.R).
   if (!isInMemory(object)) {
-    if (verbose) message("Model '", object@name,
+    if (verbose) .emit("Model '", object@name,
                          "' has on-disk slots; rehydrating with obj2mem()")
     object <- obj2mem(object, verbose = FALSE)
   }
@@ -464,7 +464,7 @@ interpolate_model <- function(object, name = NULL, ..., base = NULL,
   # `solve_model(object)` convenience path, so this is a message, not a warning
   if (is.null(name)) {
     name <- paste0("scen_", object@name)
-    if (verbose) message("Scenario name not provided; using default: ", name)
+    if (verbose) .emit("Scenario name not provided; using default: ", name)
   }
   .assert_object_name(name, what = "scenario")
   scen@name <- name
@@ -529,8 +529,9 @@ interpolate_model <- function(object, name = NULL, ..., base = NULL,
     scen <- mark_inMemory(scen)
   }
   .interp_banner(scen, sparse, prune, fold_dims, validate, ondisk, verbose,
-                 why = .od$why)
-  .step(verbose, "preparing the model: settings, regions, repositories")
+                 od = .od)
+  .step(verbose, "preparing the model: settings, regions, repositories",
+        draw = FALSE)
   # Parameter path resolver. In-memory scenarios (`ondisk = FALSE`, `mi_path`
   # NULL) must return NULL so `d2p` keeps parameters in memory rather than
   # marking them on-disk with a bare (non-existent) path. The `parameters`
@@ -902,6 +903,7 @@ interpolate_model <- function(object, name = NULL, ..., base = NULL,
         # `.baseyear_pin_capacity()`. Recorded here because this is where the
         # observed years are known.
         .pin <- list(years = .obs, relax = base_year_relax)
+        .step_plan_more(1L)
       }
       scen@misc$base_year <- list(year = .baseyear_mark, history = .hist,
                                   mode = "base",
@@ -911,15 +913,14 @@ interpolate_model <- function(object, name = NULL, ..., base = NULL,
       if (isTRUE(verbose)) {
         .n <- attr(object, "n_capacity_frozen") %||% 0L
         .r <- attr(object, "capacity_relaxed") %||% character()
-        .say("base year ", .baseyear_mark, ": solved ALONE; ",
-             if (identical(base_year_capacity, "fixed")) {
-               paste0("total capacity and retirement pinned at stock for ",
-                      .n, " process(es)",
-                      if (length(.r)) {
-                        paste0("; left free: ", paste(.r, collapse = ", "))
-                      } else "")
-             } else "capacity free",
-             ". Carry it forward with `base_year_scenario =`.")
+        .say_setting("base year", .baseyear_mark, ", this run",
+             .baseyear_capacity_note(base_year_capacity, .r))
+        .say2("base year ", .baseyear_mark, ": ",
+              if (identical(base_year_capacity, "fixed")) {
+                paste0("total capacity and retirement pinned at stock for ",
+                       .n, " process(es)")
+              } else "the LP may build and retire",
+              "; carry it forward with `base_year_scenario =`")
       }
       .baseyear_src <- NULL
     } else if (identical(.seg, "full")) {
@@ -948,18 +949,19 @@ interpolate_model <- function(object, name = NULL, ..., base = NULL,
         # Capacity is pinned by `.baseyear_pin_capacity()`, after the user
         # constraints; only the years and the relax list are decided here.
         .pin <- list(years = .obs, relax = base_year_relax)
+        .step_plan_more(1L)
         if (isTRUE(verbose)) {
-          .say("base year ", .baseyear_mark, ": solved WITH the projection; ",
-               "retirement pinned, and nothing is built in ",
-               paste(.obs, collapse = ", "),
-               if (length(base_year_relax)) {
-                 paste0("; left free: ", paste(base_year_relax, collapse = ", "))
-               } else "",
-               ". Pass `base_year_scenario =` to solve it separately instead.")
+          .say_setting("base year", .baseyear_mark, ", included",
+               .baseyear_capacity_note("fixed", base_year_relax))
+          .say2("base year ", .baseyear_mark, ": retirement pinned, and ",
+                "nothing is built in ", paste(.obs, collapse = ", "),
+                "; pass `base_year_scenario =` to solve it separately")
         }
       } else if (isTRUE(verbose)) {
-        .say("base year ", .baseyear_mark, ": solved WITH the projection, capacity ",
-             "free -- the LP may build and retire in an observed year.")
+        .say_setting("base year", .baseyear_mark, ", included",
+             .baseyear_capacity_note(base_year_capacity))
+        .say2("base year ", .baseyear_mark, ": the LP may build and retire ",
+              "in an observed year")
       }
       # recorded so a later solve can tell whether the knobs it was asked for
       # are the ones this scenario was actually built with
@@ -997,9 +999,10 @@ interpolate_model <- function(object, name = NULL, ..., base = NULL,
            "stock with horizon_segment = \"projection\".", call. = FALSE)
     }
     if (is.null(.baseyear_src)) {
-      .say("Base year ", .baseyear_mark, " is not in this LP and no base-year ",
-           "solution was given: the projection starts from the declared ",
-           "stock. base_year_scenario = carries a solved base year forward.")
+      .say_setting("base year", .baseyear_mark, ", excluded, not presolved, ",
+           "declared stock used")
+      .say2("base year ", .baseyear_mark, ": `base_year_scenario =` carries ",
+            "a solved base year forward")
     } else {
       .n_carry <- nrow(as.data.frame(.baseyear_src$ledger$newcap %||% data.frame()))
       object <- .baseyear_carry_newcap(object, .baseyear_src$ledger, .hh$main,
@@ -1011,21 +1014,21 @@ interpolate_model <- function(object, name = NULL, ..., base = NULL,
       scen@misc$base_year$project <- .baseyear_src$project
       scen@misc$base_year$run <- .baseyear_src$run
       scen@misc$base_year$hash <- .baseyear_src$hash
-      .say("Base year ", .baseyear_mark, " is taken from ",
+      .say_setting("base year", .baseyear_mark, ", presolved",
            if (!is.na(.baseyear_src$scenario)) {
-             paste0("'", .baseyear_link_spec(.baseyear_src, run = FALSE), "'")
-           } else {
-             "a solved base year"
+             paste0(" (", .baseyear_link_spec(.baseyear_src, run = FALSE), ")")
            },
-           if (.n_carry == 0L) {
-             paste0(". Nothing was built there, so the projection starts ",
-                    "from the declared stock.")
-           } else {
-             paste0(": ", .n_carry, " capacity vintage",
-                    if (.n_carry == 1L) "" else "s",
-                    " built there enter", if (.n_carry == 1L) "s" else "",
-                    " the projection as stock.")
-           })
+           ", excluded")
+      .say2("base year ", .baseyear_mark, ": ",
+            if (.n_carry == 0L) {
+              paste0("nothing was built there, the projection starts from ",
+                     "the declared stock")
+            } else {
+              paste0(.n_carry, " capacity vintage",
+                     if (.n_carry == 1L) "" else "s",
+                     " built there enter", if (.n_carry == 1L) "s" else "",
+                     " the projection as stock")
+            })
     }
     }
   }
@@ -1042,6 +1045,9 @@ interpolate_model <- function(object, name = NULL, ..., base = NULL,
   # (the `.declaration_calendar()` mirror): under a spatial sample the
   # data legitimately still names the full region set; the parameter
   # filter removes the out-of-sample rows later.
+  # the settings above, the processing below
+  .step_done(verbose)
+  if (isTRUE(verbose)) .say_rule()
   .step(verbose, "checking declarations")
   .known_regions <- .declaration_regions(scen)
   .check_declared_regions(scen@model, .known_regions,
@@ -1421,7 +1427,7 @@ interpolate_model <- function(object, name = NULL, ..., base = NULL,
 
   .n_obj <- sum(vapply(scen@model@data, function(r) length(r@data), integer(1)))
   .step(verbose, paste0("ob2mi: interpolating ", .n_obj, " model objects"),
-               oneline = FALSE)
+               oneline = !.prg_shown())
   .prg <- if (.n_obj > 0) .progressor(steps = .n_obj) else NULL
   # The grid the SCENARIO declares -- which a sampled calendar or a subset
   # geoscale narrows relative to the model.
@@ -1437,7 +1443,7 @@ interpolate_model <- function(object, name = NULL, ..., base = NULL,
                                  " timeslice(s), ", length(.pf_regions),
                                  " region(s) declared"))
     .step(verbose, paste0("ob2mi: interpolating ", .n_obj,
-                                 " model objects"), oneline = FALSE)
+                                 " model objects"), oneline = !.prg_shown())
   }
   # Built on a base (`.reuse`): the objects it holds are not re-read; their
   # interpolated rows join after EAC/stock. Levies are re-read, their rosters
@@ -1837,7 +1843,7 @@ interpolate_model <- function(object, name = NULL, ..., base = NULL,
   # aborting by default; the folded pipeline permits wildcard NAs in trimmable
   # dimensions.
   if (isTRUE(validate)) {
-    .step(verbose, "validating parameters", oneline = FALSE)
+    .step(verbose, "validating parameters", oneline = !.prg_shown())
     # Permit fold wildcards (NA) only in the dimensions actually folded this run.
     validate_scenario_parameters(scen, fold = fold_dims, action = "warn")
   }
@@ -1913,8 +1919,14 @@ interpolate_model <- function(object, name = NULL, ..., base = NULL,
   # on disk: the folder is complete and loadable from here on
   if (isTRUE(ondisk) && !.moved) scen <- .persist_stage(scen, full = TRUE)
   if (isTRUE(verbose)) {
+    # what the scenario takes where it is held: memory, or its folder
+    .bytes <- if (isOnDisk(scen)) {
+      tryCatch(.size_disk(scen), error = function(e) NA_real_)
+    } else {
+      as.numeric(utils::object.size(scen))
+    }
     .say_done(paste0("Scenario '", scen@name, "'"), "interpolated",
-              t0 = .log_t0, note = .mode_note(scen))
+              t0 = .log_t0, note = c(.mode_note(scen), .fmt_bytes(.bytes)))
   }
   scen
 }
@@ -4500,15 +4512,12 @@ get_process_inputs <- function(object, process = NULL, classes = NULL) {
   # list being rebuilt, not re-reported. One `.say()` per distinct list per
   # interpolation, keyed in the stage clock, which `.interp_stages_reset()`
   # empties at the start of every run.
-  if (isTRUE(isVerbose()) && length(.no_input_processes)) {
+  if (isTRUE(isVerbose(2L)) && length(.no_input_processes)) {
     .said <- paste(sort(unique(.no_input_processes)), collapse = ", ")
     if (!identical(.step_clock$said_no_input, .said)) {
       .step_clock$said_no_input <- .said
-      # `.said` stays the FULL list: it is the dedup key, and two different
-      # lists must not collapse to one because their first few names agree.
-      # Only what is printed is abbreviated.
-      .say("Processes with no input commodity (output is bounded, not ",
-           "fuelled): ", .brief_list(sort(unique(.no_input_processes))))
+      .say_act("No input commodity (output is bounded, not fuelled)", .said,
+               level = 2L)
     }
   }
   if (!is.null(process)) ll <- ll[names(ll) %in% process]
@@ -6001,7 +6010,7 @@ setMethod("interpolate", signature(object = "scenario"),
   }
   if (is.null(name)) {
     name <- paste0("scen_", base@model@name)
-    if (verbose) message("Scenario name not provided; using default: ", name)
+    if (verbose) .emit("Scenario name not provided; using default: ", name)
   }
   .assert_object_name(name, what = "scenario")
   add <- .base_additions(args)

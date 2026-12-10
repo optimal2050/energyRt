@@ -105,7 +105,7 @@ test_that("a covered group keeps its zone-level supply, and the model solves", {
 })
 
 test_that("the kept message counts regions, not the coarse codes", {
-  expect_message(subset_model_regions(mk_zoned(), c("R1", "R2")),
+  expect_output(subset_model_regions(mk_zoned(), c("R1", "R2")),
                  "kept 2 region\\(s\\) \\(whole: Z1\\)")
 })
 

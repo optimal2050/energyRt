@@ -161,7 +161,7 @@ guided_windows <- function(horizon, direction = c("backward", "forward"),
     }
     last_err <- sol
     if (verbose && length(ladder) > 1) {
-      message("  stage '", name, "' did not solve at slack = ", sl,
+      .emit("  stage '", name, "' did not solve at slack = ", sl,
               if (sl < 1) "; relaxing the guidance" else "")
     }
   }
@@ -328,7 +328,7 @@ solve_guided <- function(object, name = NULL, ...,
   run_stage <- function(stage, h, vlab, years, use_targets, cal) {
     .variant_guard(seq_path, vlab, "guided_stage", vparams, overwrite)
     if (verbose) {
-      message("guided stage '", stage, "': ",
+      .emit("guided stage '", stage, "': ",
               paste(years, collapse = ", "),
               if (!is.null(cal)) " (reduced calendar)" else "")
     }

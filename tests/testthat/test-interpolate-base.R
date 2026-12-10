@@ -107,15 +107,10 @@ test_that("anything beyond the supported additions is interpolated in full", {
   ref <- .ib_quiet(interpolate_model(mod, .ib_ref_add(), name = "REF",
                                      verbose = FALSE))
   msg <- function(...) {
-    m <- character()
-    withCallingHandlers(
-      suppressWarnings(interpolate_model(..., base = ref, verbose = TRUE)),
-      message = function(e) {
-        m <<- c(m, conditionMessage(e))
-        invokeRestart("muffleMessage")
-      })
+    m <- utils::capture.output(
+      suppressWarnings(interpolate_model(..., base = ref, verbose = TRUE)))
     # a long note is wrapped: the phrase is matched across the line break
-    gsub("\\s+", " ", paste(m, collapse = ""))
+    gsub("\\s+", " ", paste(m, collapse = " "))
   }
   expect_match(msg(mod, newTax("TCO2", comm = "CO2", tax = data.frame(out = 3)),
                    name = "X1"), "replaces an object")
@@ -310,16 +305,18 @@ test_that("a region sample on a base equals the full interpolation, stubs and al
   # a calendar that is not a sample of the base's falls back to a full run
   cal_other <- newCalendar(timetable = make_timetable(
     struct = list(ANNUAL = "ANNUAL", SL = c("x1", "x2"))), name = "other")
-  m2 <- character()
+  m2_file <- tempfile()
   # the full run then fails on its own (the calendar does not fit the model).
   # `verbose = TRUE` because the fallback is announced through `.say()`, which
   # is level-1 narration: a call that asks for silence now gets it, so asking
   # for silence and then expecting the announcement cannot both hold. This read
   # `verbose = FALSE` while the emitters still consulted the option alone.
-  tryCatch(withCallingHandlers(
+  # written to a file as it is printed: what was said before the error stays
+  tryCatch(utils::capture.output(
     .ib_quiet_w(interpolate_model(m$mod, cal_other, name = "X", base = ref, verbose = TRUE)),
-    message = function(e) { m2 <<- c(m2, conditionMessage(e)); invokeRestart("muffleMessage") }),
+    file = m2_file),
     error = function(e) NULL)
+  m2 <- readLines(m2_file, warn = FALSE)
   expect_true(any(grepl("not a sample of the base", m2)))
 })
 
@@ -371,7 +368,7 @@ test_that("the closing line of a derived scenario says where it lives", {
   for (od in c(TRUE, FALSE)) {
     ref <- suppressMessages(suppressWarnings(interpolate_model(
       mod, name = paste0("IBC_REF", od), ondisk = od, overwrite = TRUE)))
-    msg <- testthat::capture_messages(der <- suppressWarnings(interpolate_model(
+    msg <- utils::capture.output(der <- suppressWarnings(interpolate_model(
       mod, cap, name = paste0("IBC_CAP", od), base = ref, ondisk = od,
       overwrite = TRUE, verbose = TRUE)))
     line <- grep("derived from", msg, value = TRUE)

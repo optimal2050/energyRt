@@ -544,7 +544,7 @@ getData.scenario <- function(
       }
     }
     if (verbose && !any(avail)) {
-      message("Scenario '", sc, "' has no interpolated/solved data to extract.")
+      .emit("Scenario '", sc, "' has no interpolated/solved data to extract.")
     }
     for (datype in names(parvar)[parvar]) { # loop over data sources
       if (!isTRUE(avail[[datype]])) {
@@ -832,7 +832,7 @@ getData.scenario <- function(
   if (isTRUE(variants) && length(ll) > 0) {
     tv <- tryCatch(object[[1]]@modInp@sets$variant, error = function(e) NULL)
     if (is.null(tv) || NROW(tv) == 0) {
-      if (verbose) message("No technology variants in this scenario.")
+      if (verbose) .emit("No technology variants in this scenario.")
     } else {
       ll <- lapply(ll, function(x) .attach_variants(x, as.data.frame(tv)))
     }

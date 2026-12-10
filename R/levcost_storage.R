@@ -338,7 +338,7 @@
   if (!length(hit)) return(object)
   for (col in hit) cap[[col]] <- NA_real_
   object@capacity <- cap
-  if (verbose) message("Capacity constraints stripped for the ", what, ".")
+  if (verbose) .emit("Capacity constraints stripped for the ", what, ".")
   object
 }
 
@@ -471,7 +471,7 @@ levcost_storage_ <- function(
     cand <- .levcost_tech_regions(object)
     region <- if (length(cand)) cand[1] else "REGION"
     if (length(cand) > 1 && verbose)
-      message("Multiple regions in storage; using first: '", region, "'.")
+      .emit("Multiple regions in storage; using first: '", region, "'.")
   } else region <- region[1]
   if (length(.levcost_tech_regions(object)) > 1)
     object <- .levcost_subset_tech_region(object, region)
@@ -497,7 +497,7 @@ levcost_storage_ <- function(
   vfan <- .tech_variants(object)
   if (!is.null(vfan)) {
     if (verbose)
-      message("levcost(): '", name, "' has ", length(vfan$objects),
+      .emit("levcost(): '", name, "' has ", length(vfan$objects),
               " vintage/cluster cells; pricing each.")
     cells <- lapply(lapply(vfan$objects, .levcost_devintage, region = region),
                     .levcost_unwindow)
@@ -533,7 +533,7 @@ levcost_storage_ <- function(
   # built to answer. `cycles` is then the user's declaration of how often it
   # actually cycles, which is the only sizing a single-process metric can have.
   if (.cycle_is_year(.storage_cycle(object)) && verbose)
-    message("levcost(): '", name, "' cycles over the year; LCOS prices one ",
+    .emit("levcost(): '", name, "' cycles over the year; LCOS prices one ",
             "cycle scaled by cycles = ", cycles, ", not the annual cycle.")
 
   ctx <- list(object = object, hor_years = hor_years, region = region,
@@ -552,7 +552,7 @@ levcost_storage_ <- function(
     auto     = tryCatch(.levcost_storage_analytic(ctx),
                         levcost_analytic_unsupported = function(e) {
                           if (verbose)
-                            message("levcost(): ", conditionMessage(e),
+                            .emit("levcost(): ", conditionMessage(e),
                                     " -- falling back to the solver.")
                           run_solve()
                         }))

@@ -178,7 +178,7 @@ read_sequence <- function(object, sequence = NULL, type = NULL, verbose = isVerb
   params <- vs[[1]]$mf$params %||% list()
 
   if (verbose) {
-    message("Rebuilding ", tp, " sequence '", sq, "' from ", length(vs),
+    .emit("Rebuilding ", tp, " sequence '", sq, "' from ", length(vs),
             " variant(s) of '", object@name, "'.")
   }
   scens <- lapply(vs, function(v) .seq_load(object, v$run))
@@ -278,7 +278,7 @@ read_sequence <- function(object, sequence = NULL, type = NULL, verbose = isVerb
   cls <- c(recursive_step = "recursive", calendar_sample = "by_sample",
            region_sample = "by_region", guided_stage = "guided")[[tp]]
   if (verbose && length(out$missing)) {
-    message("  Not on disk, so not rebuilt: ", paste(out$missing, collapse = ", "),
+    .emit("  Not on disk, so not rebuilt: ", paste(out$missing, collapse = ", "),
             " (working state). The sequence can be read, not resumed.")
   }
   structure(out, class = cls)

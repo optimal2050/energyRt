@@ -201,7 +201,7 @@ test_that("newScenario returns the object and ignores registry args with a messa
   s <- newScenario("TESTSCEN", path = NULL)
   expect_s4_class(s, "scenario")
   expect_identical(s@name, "TESTSCEN")
-  expect_message(s2 <- newScenario("TESTSCEN2", path = NULL, registry = "x"),
+  expect_output(s2 <- newScenario("TESTSCEN2", path = NULL, registry = "x"),
                  "deprecated")
   expect_s4_class(s2, "scenario")
 })

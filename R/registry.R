@@ -587,7 +587,7 @@ refresh_registry <- function(root = get_project_root(),
                              write = TRUE, lazy = FALSE) {
   if (isTRUE(lazy) && !.registry_is_stale(file, root)) {
     if (isVerbose()) {
-      message("Registry is up to date with the stores; not rescanned ",
+      .emit("Registry is up to date with the stores; not rescanned ",
               "(lazy = TRUE).")
     }
     return(.registry_open(file))

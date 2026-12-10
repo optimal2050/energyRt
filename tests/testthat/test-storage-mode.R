@@ -187,7 +187,7 @@ test_that("overwrite replaces an on-disk scenario and names the runs removed", {
   sc <- suppressWarnings(solve_scenario(sc, verbose = FALSE))
   run <- sc@misc$run
   expect_error(build(verbose = FALSE), "overwrite = TRUE")
-  expect_message(sc2 <- build(overwrite = TRUE, verbose = 1),
+  expect_output(sc2 <- build(overwrite = TRUE, verbose = 1),
                  paste0("1 run removed: ", run))
   expect_false(dir.exists(fp(sc2@path, "runs", run)))
   expect_true(stm_loads(sc2))
@@ -267,13 +267,8 @@ test_that("a build under `auto` that outgrows its allowance continues on disk", 
       calls <<- calls + 1L
       if (calls == 1L) 0 else 2^30
     })
-  said <- character()
-  dyn <- withCallingHandlers(
-    interpolate_model(mod, name = "dyn", ondisk = "auto", verbose = 1),
-    message = function(m) {
-      said <<- c(said, conditionMessage(m))
-      invokeRestart("muffleMessage")
-    })
+  said <- utils::capture.output(
+    dyn <- interpolate_model(mod, name = "dyn", ondisk = "auto", verbose = 1))
   expect_true(any(grepl("continuing on disk", said)))
   expect_true(isOnDisk(dyn))
   expect_true(isOnDisk(dyn@modInp))
@@ -281,7 +276,7 @@ test_that("a build under `auto` that outgrows its allowance continues on disk", 
   expect_true(stm_loads(dyn))
   # a folder that exists is not taken over without `overwrite`
   calls <- 0L
-  expect_message(interpolate_model(mod, name = "dyn", ondisk = "auto",
+  expect_output(interpolate_model(mod, name = "dyn", ondisk = "auto",
                                    verbose = 1),
                  "stays in memory because")
 })
@@ -298,7 +293,7 @@ test_that("a scenario left in memory under `auto` moves once it has outgrown it"
   expect_null(interpolate_model(stm_model(), name = "stay", ondisk = FALSE,
                                 verbose = FALSE)@misc$ondisk_auto)
   sc@misc$ondisk_auto <- 1          # one byte: outgrown
-  expect_message(sol <- solve_scenario(sc, verbose = 1), "moving it to disk")
+  expect_output(sol <- solve_scenario(sc, verbose = 1), "moving it to disk")
   expect_true(isOnDisk(sol))
   expect_equal(stm_objective(sol), 300)
   expect_true(stm_loads(sol))
@@ -323,7 +318,7 @@ test_that("runs of earlier inputs are marked stale, or removed with overwrite", 
   s2 <- build(b)
   expect_false(identical(.inputs_id(s2), .inputs_id(s1)))
   s2 <- solve_scenario(s2, run = "second", verbose = FALSE)
-  expect_message(s2 <- save_scenario(s2, verbose = 1),
+  expect_output(s2 <- save_scenario(s2, verbose = 1),
                  "1 run of earlier inputs kept and marked stale .*: first")
   rr <- scenario_runs(s2)
   expect_identical(rr$stale[match(c("first", "second"), rr$run)],
@@ -335,7 +330,7 @@ test_that("runs of earlier inputs are marked stale, or removed with overwrite", 
                    c(TRUE, FALSE))
 
   # overwrite = TRUE starts the folder afresh, in memory too
-  expect_message(s3 <- build(a, overwrite = TRUE, verbose = 1),
+  expect_output(s3 <- build(a, overwrite = TRUE, verbose = 1),
                  "2 runs removed: first, second")
   expect_false(dir.exists(s2@path))
   # a folder given as `path` is the caller's
@@ -359,7 +354,7 @@ test_that("a second scenario of the same name is kept under a numbered key", {
   y <- mk("two")
   bank <- new.env()
   load_scenario(x@path, env = bank, verbose = FALSE)
-  expect_message(load_scenario(y@path, env = bank, verbose = TRUE),
+  expect_output(load_scenario(y@path, env = bank, verbose = TRUE),
                  "is kept as 'DUP_2'")
   expect_setequal(ls(bank), c("DUP", "DUP_2"))
   # the same folder again is the old refusal, and `name = ` picks the key
@@ -376,7 +371,7 @@ test_that("read_solution(dir = ) is the deprecated spelling of solver.dir", {
                                          ondisk = FALSE, verbose = FALSE),
                        verbose = FALSE)
   d <- fp(sc@path, "runs", sc@misc$run)
-  expect_message(a <- read_solution(sc, dir = d, verbose = 1),
+  expect_output(a <- read_solution(sc, dir = d, verbose = 1),
                  "`dir` is deprecated; use `solver.dir = `", fixed = TRUE)
   b <- read_solution(sc, solver.dir = d, verbose = FALSE)
   expect_equal(stm_objective(a), stm_objective(b))
@@ -395,7 +390,7 @@ test_that("a rebuild of the same inputs resumes the run already written", {
   expect_identical(.problem_fingerprint(s1), .problem_fingerprint(s2))
   s1 <- write_model(s1, solver = solver_options$glpk, verbose = FALSE)
   s2@settings@solver <- s1@settings@solver
-  expect_message(sol <- solve_scenario(s2, solver = solver_options$glpk,
+  expect_output(sol <- solve_scenario(s2, solver = solver_options$glpk,
                                        verbose = 1),
                  "Reusing the model already written")
   expect_equal(stm_objective(sol), 300)

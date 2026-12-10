@@ -1821,9 +1821,30 @@ expand_variants <- function(mod, prefix = .variant_prefix(mod),
   prov <- if (length(prov)) bind_rows(prov) else NULL
   if (!is.null(prov) && verbose) {
     n_base <- length(unique(paste(prov$class, prov$base)))
-    message("Expanded ", n_base, " process object",
-            if (n_base == 1L) "" else "s", " into ", nrow(prov),
-            " variants (vintage/cluster).")
+    # below the count, one line per process and three lines at most: all of
+    # them at level 2
+    base <- as.character(prov$base)
+    by <- split(as.character(prov$name), factor(base, levels = unique(base)))
+    all <- isVerbose(2L) || length(by) <= 3L
+    show <- if (all) by else by[seq_len(2L)]
+    .say_act("Expanding variants", n_base, " process",
+             if (n_base == 1L) "" else "es", " into ", nrow(prov),
+             if (!all) paste0(" (", .brief_list(names(by)), ")"))
+    # level 1: a process takes one line, shortened until it fits the console
+    width <- max(40L, getOption("width", 80L)) - 1L
+    for (b in names(show)) {
+      if (isVerbose(2L)) {
+        .say("  ", b, " into ", paste(show[[b]], collapse = ", "))
+        next
+      }
+      line <- paste0("  ", b, " into ", .brief_list(show[[b]], n = 2L))
+      if (nchar(line) > width) {
+        line <- paste0("  ", b, " into ", .brief_list(show[[b]], n = 1L))
+      }
+      if (nchar(line) > width) line <- paste0(substr(line, 1L, width - 3L), "...")
+      .say(line)
+    }
+    if (!all) .say("  ... ", length(by) - 2L, " more; verbose = 2 lists all")
   }
   list(model = mod, provenance = prov)
 }

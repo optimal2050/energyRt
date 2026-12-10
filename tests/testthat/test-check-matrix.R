@@ -128,13 +128,8 @@ test_that("write_model() checks the matrix it writes", {
   })
   mod <- sp_tech(c(100, 100, 100), optret = FALSE, name = "cmgen")
   sc <- suppressMessages(interpolate_model(mod, name = "cm1", verbose = FALSE))
-  said <- character()
-  sc <- withCallingHandlers(
-    write_model(sc, solver = solver_options$mm_highs, verbose = 1),
-    message = function(m) {
-      said <<- c(said, conditionMessage(m))
-      invokeRestart("muffleMessage")
-    })
+  said <- utils::capture.output(
+    sc <- write_model(sc, solver = solver_options$mm_highs, verbose = 1))
   expect_match(said, "Matrix check: [0-9,]+ rows, [0-9,]+ columns", all = FALSE)
   run <- .run_dirs(sc)$dir[1]
   expect_true(file.exists(file.path(run, "matrix_check.yml")))
@@ -148,12 +143,7 @@ test_that("write_model() checks the matrix it writes", {
   off <- solver_options$mm_highs
   off$check_matrix <- FALSE
   sc2 <- suppressMessages(interpolate_model(mod, name = "cm2", verbose = FALSE))
-  said <- character()
-  sc2 <- withCallingHandlers(
-    write_model(sc2, solver = off, verbose = 1),
-    message = function(m) {
-      said <<- c(said, conditionMessage(m))
-      invokeRestart("muffleMessage")
-    })
-  expect_no_match(said, "Matrix check")
+  said <- utils::capture.output(
+    sc2 <- write_model(sc2, solver = off, verbose = 1))
+  expect_false(any(grepl("Matrix check", said)))
 })

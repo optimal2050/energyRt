@@ -233,7 +233,7 @@ test_that("unsealed saves record a save id; sealing computes the content hash", 
   expect_true(isTRUE(mf$hashed))
   expect_identical(mf$hash, model_hash(m))
   # a sealed entry is hashed on save: identical content is a no-op
-  expect_message(save_model(m), "already in the store")
+  expect_output(save_model(m), "already in the store")
 })
 
 test_that("list_versions shows a status; marked unused versions are deleted on request", {

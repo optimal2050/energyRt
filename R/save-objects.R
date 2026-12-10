@@ -1358,7 +1358,7 @@ save_repository <- function(
   if (!is.null(prev)) {
     if (!overwrite && hashed && identical(prev$hash, h)) {
       if (verbose) {
-        message("Repository '", repo@name, "' (", h8,
+        .emit("Repository '", repo@name, "' (", h8,
                 ") is already in the store: ", path)
       }
       repo@misc$hash <- h
@@ -1903,7 +1903,7 @@ save_dataset <- function(
     versions <- .dataset_versions_of(path, prev %||% list())
     if (!overwrite && !is.null(prev) && identical(prev$hash, h)) {
       if (verbose) {
-        message("Dataset '", name, "' (", h8,
+        .emit("Dataset '", name, "' (", h8,
                 ") is already in the store: ", path)
       }
       return(invisible(list(name = name, hash = h, kind = prev$kind,
@@ -1928,7 +1928,7 @@ save_dataset <- function(
         list(hash = h), vf[setdiff(names(vf), c("legacy", "created", "memo"))],
         list(updated = .registry_now(), versions = versions)), mf_path)
       if (verbose) {
-        message("Dataset '", name, "' (", h8, ") is a stored version: made current.")
+        .emit("Dataset '", name, "' (", h8, ") is a stored version: made current.")
       }
       kind <- vf$kind
       if (isTRUE(registry)) {

@@ -560,7 +560,7 @@ setMethod("levcost", "trade", function(object, comm, name, ...) {
     wname <- as.character(wr$weather)
     wobj  <- wmap[[wname]]
     if (is.null(wobj)) {
-      if (verbose) message("levcost(): no weather object '", wname,
+      if (verbose) .emit("levcost(): no weather object '", wname,
                            "' for annual CF of '", tech@name, "'; skipping.")
       next
     }
@@ -716,7 +716,7 @@ setMethod("levcost", "trade", function(object, comm, name, ...) {
     max(olife_vals, na.rm = TRUE) else NA_real_
   if (!is.finite(olife_val) || olife_val <= 0) {
     olife_val <- 20
-    if (verbose) message("No olife found; using default horizon of 20 years.")
+    if (verbose) .emit("No olife found; using default horizon of 20 years.")
   }
   vin_years <- unlist(lapply(techs, function(t) {
     vt <- tryCatch(as.data.frame(t@vintage), error = function(e) NULL)
@@ -736,7 +736,7 @@ setMethod("levcost", "trade", function(object, comm, name, ...) {
     as.integer(olife_val) - 1L
   hor_years <- seq(by, end_y)
   if (verbose)
-    message("Auto-created horizon: ", min(hor_years), "–",
+    .emit("Auto-created horizon: ", min(hor_years), "–",
             max(hor_years), " (", length(hor_years),
             " years) from technology olife",
             if (length(vin_years) > 0) " and vintage windows" else "", ".")
@@ -1442,8 +1442,8 @@ levcost_chain_ <- function(
   terminal_outs <- setdiff(all_outputs, all_inputs)    # need demand
 
   if (verbose) {
-    message("Chain: ", chain_name)
-    if (length(intermediate)  > 0) message("  Intermediate:    ", paste(intermediate,  collapse = ", "))
+    .emit("Chain: ", chain_name)
+    if (length(intermediate)  > 0) .emit("  Intermediate:    ", paste(intermediate,  collapse = ", "))
     if (length(external_inps) > 0) .say("  External inputs: ", paste(external_inps, collapse = ", "))
     if (length(terminal_outs) > 0) .say("  Terminal outputs: ", paste(terminal_outs, collapse = ", "))
   }
@@ -1469,8 +1469,8 @@ levcost_chain_ <- function(
     reg_cands <- unique(unlist(lapply(object, .levcost_tech_regions)))
     region <- if (length(reg_cands) > 0) reg_cands[1] else "REGION"
     if (verbose) {
-      if (length(reg_cands) == 0)  message("No region found; using 'REGION'.")
-      else if (length(reg_cands) > 1) message("Multiple regions; using '", region, "'.")
+      if (length(reg_cands) == 0)  .emit("No region found; using 'REGION'.")
+      else if (length(reg_cands) > 1) .emit("Multiple regions; using '", region, "'.")
     }
   }
 
@@ -1528,7 +1528,7 @@ levcost_chain_ <- function(
       }
       commodity_objects[[cm]] <- newCommodity(name = cm, timeframe = "ANNUAL",
                                               unit = unit_val)
-      if (verbose) message("Created commodity '", cm, "'.")
+      if (verbose) .emit("Created commodity '", cm, "'.")
     }
   }
 
@@ -1553,7 +1553,7 @@ levcost_chain_ <- function(
         supply = data.frame(region = region, year = as.integer(base_year),
                                   cost = fc_val, stringsAsFactors = FALSE)
       )
-      if (verbose) message("Created supply for '", cm, "' (cost = ", fc_val, ").")
+      if (verbose) .emit("Created supply for '", cm, "' (cost = ", fc_val, ").")
     }
   }
 
@@ -1576,7 +1576,7 @@ levcost_chain_ <- function(
         demand       = data.frame(region = region, year = as.integer(base_year),
                                demand = 1, stringsAsFactors = FALSE)
       )
-      if (verbose) message("Created unit demand for '", cm, "'.")
+      if (verbose) .emit("Created unit demand for '", cm, "'.")
     } else {
       # by-product: zero-cost supply sink keeps model feasible
       supply_objects[[cm]] <- newSupply(
@@ -1586,7 +1586,7 @@ levcost_chain_ <- function(
         supply = data.frame(region = region, year = as.integer(base_year),
                                   cost = 0, stringsAsFactors = FALSE)
       )
-      if (verbose) message("Created supply sink for by-product '", cm, "'.")
+      if (verbose) .emit("Created supply sink for by-product '", cm, "'.")
     }
   }
 
@@ -2148,7 +2148,7 @@ levcost_technology_ <- function(
       stop("levcost(method = \"analytic\") does not support a technology ",
            "chain; the intermediate flows need the solver.", call. = FALSE)
     if (method == "auto" && verbose)
-      message("levcost(): a technology chain is priced with the solver.")
+      .emit("levcost(): a technology chain is priced with the solver.")
 
     return(levcost_chain_(
       object,
@@ -2193,11 +2193,11 @@ levcost_technology_ <- function(
     reg_candidates <- .levcost_tech_regions(object)
     if (length(reg_candidates) == 0) {
       region <- "REGION"
-      if (verbose) message("No region found in technology; using 'REGION'.")
+      if (verbose) .emit("No region found in technology; using 'REGION'.")
     } else {
       region <- reg_candidates[1]
       if (length(reg_candidates) > 1 && verbose)
-        message("Multiple regions in technology; using first: '", region, "'.")
+        .emit("Multiple regions in technology; using first: '", region, "'.")
     }
   } else {
     region <- region[1]
@@ -2231,7 +2231,7 @@ levcost_technology_ <- function(
     object_struct <- tech_objects[[1]]
     reg_all <- reg_v
     if (verbose)
-      message("Technology '", tech_name, "' has ", length(tech_objects),
+      .emit("Technology '", tech_name, "' has ", length(tech_objects),
               " variants; pricing each in its own region (",
               paste(utils::head(reg_v, 3), collapse = ", "),
               if (length(reg_v) > 3) ", …" else "", ").")
@@ -2443,7 +2443,7 @@ levcost_technology_ <- function(
   if (identical(timeframe, "auto")) {
     timeframe <- if (length(annual_blockers) > 0) "native" else "ANNUAL"
     if (identical(timeframe, "native") && verbose)
-      message("levcost(): pricing '", tech_name, "' on its native timeframe; it ",
+      .emit("levcost(): pricing '", tech_name, "' on its native timeframe; it ",
               "cannot be annualized -- ",
               paste(annual_blockers, collapse = "; "), ".")
   } else if (identical(timeframe, "ANNUAL") && length(annual_blockers) > 0) {
@@ -2553,7 +2553,7 @@ Price it with `timeframe = \"native\"` and a matching `calendar = `.",
         timeframe = "ANNUAL",
         unit      = if (!is.na(unit_val)) unit_val else ""
       )
-      if (verbose) message("Created commodity '", cm, "'.")
+      if (verbose) .emit("Created commodity '", cm, "'.")
     }
   }
 
@@ -2576,7 +2576,7 @@ Price it with `timeframe = \"native\"` and a matching `calendar = `.",
           cost   = fc_val, stringsAsFactors = FALSE
         )
       )
-      if (verbose) message("Created supply for '", cm, "' (cost = ", fc_val, ").")
+      if (verbose) .emit("Created supply for '", cm, "' (cost = ", fc_val, ").")
     }
   }
 
@@ -2600,7 +2600,7 @@ Price it with `timeframe = \"native\"` and a matching `calendar = `.",
           cost   = fc_val, stringsAsFactors = FALSE
         )
       )
-      if (verbose) message("Created aux supply for '", .cm, "' (cost = ",
+      if (verbose) .emit("Created aux supply for '", .cm, "' (cost = ",
                            fc_val, ").")
     }
   }
@@ -2643,14 +2643,14 @@ Price it with `timeframe = \"native\"` and a matching `calendar = `.",
       NULL
     })
     if (!is.null(res)) {
-      if (verbose) message("Levelized cost computed analytically (no solver).")
+      if (verbose) .emit("Levelized cost computed analytically (no solver).")
       return(res)
     }
     if (method == "analytic")
       stop("levcost(method = \"analytic\") cannot price '", tech_name, "': ",
            paste(blk, collapse = "; "), call. = FALSE)
     if (verbose)
-      message("levcost(): analytic path unavailable (",
+      .emit("levcost(): analytic path unavailable (",
               paste(blk, collapse = "; "), "); using the solver.")
   }
 
@@ -3030,7 +3030,7 @@ Price it with `timeframe = \"native\"` and a matching `calendar = `.",
   base_model_dvals <- setNames(rep(1, length(all_out_comms)), all_out_comms)
   base_lcoe_dvals  <- base_model_dvals[out_comms]
   demand_objects   <- make_demands_(base_model_dvals)
-  if (verbose) for (cm in all_out_comms) message("Created unit demand for '", cm, "'.")
+  if (verbose) for (cm in all_out_comms) .emit("Created unit demand for '", cm, "'.")
 
   # ── 12a. Per-variant path ──────────────────────────────────────────────────
   # All cells ride in ONE model (each in its own region), then each is extracted
@@ -3044,12 +3044,12 @@ Price it with `timeframe = \"native\"` and a matching `calendar = `.",
     if (run == "single") {
       scen_all <- tryCatch(build_and_solve_(demand_objects),
                            error = function(e) {
-                             if (verbose) message("Combined run errored: ",
+                             if (verbose) .emit("Combined run errored: ",
                                                   conditionMessage(e)); NULL })
       if (!okay(scen_all) && is.null(backstop_debug) && length(all_out_comms) > 0) {
         # Retry once with the dummy-import slack enabled, which is the usual cure
         # for a cell that cannot serve every timeslice on its own.
-        if (verbose) message("Combined run did not solve; retrying with dummy import.")
+        if (verbose) .emit("Combined run did not solve; retrying with dummy import.")
         retry_debug <- data.frame(
           comm = all_out_comms, region = NA_character_, year = NA_integer_,
           timeslice = NA_character_, dummyImport = BACKSTOP_PRICE, dummyExport = Inf,
@@ -3063,7 +3063,7 @@ Price it with `timeframe = \"native\"` and a matching `calendar = `.",
     var_scens <- NULL
     if (!okay(scen_all)) {
       if (run == "single" && verbose)
-        message("Falling back to one model per variant.")
+        .emit("Falling back to one model per variant.")
       var_scens <- vector("list", length(tech_objects))
       names(var_scens) <- names(tech_objects)
       consecutive <- 0L
@@ -3191,7 +3191,7 @@ Price it with `timeframe = \"native\"` and a matching `calendar = `.",
               c(ifr_res, list(primary_comm = prim_out,
                               primary_input = prim_inp,
                               dem_vals = dem_ifr))
-            if (verbose) message("Input frontier: max_", prim_out, "_max_", prim_inp)
+            if (verbose) .emit("Input frontier: max_", prim_out, "_max_", prim_inp)
           }
         }
       }
@@ -3568,7 +3568,7 @@ autoplot.levcost <- function(object,
   if (type == "frontier") {
     df <- object$frontier
     if (is.null(df) || nrow(df) == 0) {
-      message("No frontier data available. Run levcost() with frontier = TRUE ",
+      .emit("No frontier data available. Run levcost() with frontier = TRUE ",
               "and a grouped technology with >= 2 output commodities with grp.share.up.")
       return(invisible(NULL))
     }
@@ -3621,7 +3621,7 @@ autoplot.levcost <- function(object,
     df <- object$input_frontier
     p  <- gg_share_frontier(df, title = paste0("Share Mix: ", names(object$levcost_npv)))
     if (is.null(p)) {
-      message("No share constraint data available. The technology may have no ",
+      .emit("No share constraint data available. The technology may have no ",
               "grouped inputs or outputs with grp.share.up / grp.share.lo constraints.")
       return(invisible(NULL))
     }
@@ -3695,7 +3695,7 @@ autoplot.levcost <- function(object,
       }
       plot_df <- do.call(rbind, Filter(Negate(is.null), npv_rows))
       if (is.null(plot_df) || nrow(plot_df) == 0) {
-        message("No NPV data to plot."); return(invisible(NULL))
+        .emit("No NPV data to plot."); return(invisible(NULL))
       }
       rownames(plot_df) <- NULL
       comp_ord <- intersect(.levcost_comp_order, unique(plot_df$component))
@@ -3719,7 +3719,7 @@ autoplot.levcost <- function(object,
     # No frontier data – use base NPV breakdown
     cbd_npv <- object$cost_breakdown_npv
     if (is.null(cbd_npv) || nrow(cbd_npv) == 0) {
-      message("No NPV cost breakdown available.")
+      .emit("No NPV cost breakdown available.")
       return(invisible(NULL))
     }
     comp_ord <- intersect(.levcost_comp_order, unique(cbd_npv$component))
@@ -3738,7 +3738,7 @@ autoplot.levcost <- function(object,
   # ── components type (default) ────────────────────────────────────────────────
   cbd <- object$cost_breakdown
   if (is.null(cbd) || nrow(cbd) == 0) {
-    message("No cost breakdown data available.")
+    .emit("No cost breakdown data available.")
     return(invisible(NULL))
   }
   cbd <- cbd[!is.na(cbd$year), ]
@@ -3814,7 +3814,7 @@ autoplot.levcost_list <- function(object,
   })
   plot_df <- do.call(rbind, Filter(Negate(is.null), npv_rows))
   if (is.null(plot_df) || nrow(plot_df) == 0) {
-    message("No NPV data available for any technology."); return(invisible(NULL))
+    .emit("No NPV data available for any technology."); return(invisible(NULL))
   }
   comp_ord <- intersect(.levcost_comp_order, unique(plot_df$component))
   plot_df$component <- factor(plot_df$component,

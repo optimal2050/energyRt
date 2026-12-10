@@ -3207,7 +3207,7 @@ draw_process <- function(
       return(invisible(TRUE))
     },
     error = function(e) {
-      message("Error in draw_process: ", e)
+      .emit("Error in draw_process: ", e)
       # `on.exit()` above already pops the viewport this function pushed; do not
       # unwind the caller's stack as well.
       return(invisible(FALSE))

@@ -786,7 +786,7 @@ unfold_parameters <- function(scen, dims = .foldable_dims,
     p2 <- .fold_write_back(p, expanded)
     scen@modInp@parameters[[pn]] <- p2
     if (verbose) {
-      message(sprintf("  unfold %-20s %d -> %d rows [%s]", pn, before,
+      .say(sprintf("unfold %-20s %d -> %d rows [%s]", pn, before,
                       nrow(expanded), paste(names(ms), collapse = ", ")))
     }
   }
@@ -869,7 +869,7 @@ unfold_trade_routes <- function(scen, verbose = isVerbose(2)) {
     }
     scen@modInp@parameters[[pn]] <- p2
     if (verbose) {
-      message(sprintf("  unfold_routes %-20s %d -> %d rows", pn, before,
+      .emit(sprintf("  unfold_routes %-20s %d -> %d rows", pn, before,
                       nrow(out)))
     }
   }
@@ -1159,7 +1159,7 @@ unfold_trade_routes <- function(scen, verbose = isVerbose(2)) {
                     error = function(e) NULL)
     if (is.null(out) || nrow(out) == 0) next
     if (verbose) {
-      message(sprintf("  materialise partial wildcard %-22s %d -> %d rows",
+      .emit(sprintf("  materialise partial wildcard %-22s %d -> %d rows",
                       nm, nrow(d), nrow(out)))
     }
     scen@modInp@parameters[[nm]] <- .fold_write_back(p, as.data.frame(out))

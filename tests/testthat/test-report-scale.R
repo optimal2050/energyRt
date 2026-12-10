@@ -222,12 +222,13 @@ test_that("misc$report_groups is the default; groups = FALSE ignores it", {
   suppressMessages(suppressWarnings(report(
     mod, groups = list(A = "_coal_"), format = "html", file = fb,
     open = FALSE)))
-  expect_message(suppressWarnings(report(
+  expect_output(suppressWarnings(report(
     mod, groups = list(A = "_coal_"), format = "html", file = fb,
     open = FALSE)), "up to date")
-  expect_no_message(suppressWarnings(report(
-    mod, groups = list(B = "_gas_"), format = "html", file = fb,
-    open = FALSE)), message = "up to date")
+  expect_false(any(grepl("up to date", utils::capture.output(
+    suppressWarnings(report(
+      mod, groups = list(B = "_gas_"), format = "html", file = fb,
+      open = FALSE))))))
 })
 
 test_that("groups = 'topology' restores automatic grouping", {

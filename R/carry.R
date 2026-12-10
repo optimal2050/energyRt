@@ -537,7 +537,7 @@ apply_ledger <- function(mod, ledger, horizon,
       obj@capacity <- as.data.frame(cap)
       mod <- .model_replace_object(mod, hit$repo, obj)
       if (verbose) {
-        message("carry: ", fam$class, " '", base, "'",
+        .emit("carry: ", fam$class, " '", base, "'",
                 if (!is.na(region)) paste0(" [", region, "]"),
                 " stock <- ", paste(round(total, 4), collapse = ", "))
       }
@@ -567,7 +567,7 @@ apply_ledger <- function(mod, ledger, horizon,
       obj@reserve <- res
       mod <- .model_replace_object(mod, hit$repo, obj)
       if (verbose) {
-        message("carry: supply '", use$sup[i], "' reserve debited by ",
+        .emit("carry: supply '", use$sup[i], "' reserve debited by ",
                 round(use$consumed[i], 4))
       }
     }
@@ -845,7 +845,7 @@ apply_targets <- function(object, targets, horizon, slack = 0.2,
     }
     object <- .model_replace_object(object, hit$repo, obj)
     if (verbose) {
-      message("target: ", fam$class, " '", base, "'",
+      .emit("target: ", fam$class, " '", base, "'",
               if (!is.na(region)) paste0(" [", region, "]"),
               " ", bcol, " <- ", paste(round(val, 4), collapse = ", "))
     }

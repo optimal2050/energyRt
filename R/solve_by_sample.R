@@ -647,7 +647,7 @@ solve_by_sample <- function(object, name = NULL, ...,
     rows <- spec[spec$sample == sid, , drop = FALSE]
     cnt <- stats::setNames(rows$count, rows$timeslice)
     if (verbose) {
-      message("sample ", k, "/", length(ids), ": ", vlab, " (",
+      .emit("sample ", k, "/", length(ids), ": ", vlab, " (",
               nrow(rows), " slice(s)", if (nzchar(sfx)) ", floored" else "", ")")
     }
     sol <- tryCatch({
@@ -719,7 +719,7 @@ solve_by_sample <- function(object, name = NULL, ...,
               "consensus to floor; returning the free pass.", call. = FALSE)
     } else {
       if (verbose) {
-        message("consensus floor: ", ncap_floor, " x ", ncap_stat, " of ",
+        .emit("consensus floor: ", ncap_floor, " x ", ncap_stat, " of ",
                 nrow(tg), " (process, region, year) build rate(s)")
       }
       hz <- tryCatch(object@config@horizon, error = function(e) NULL)

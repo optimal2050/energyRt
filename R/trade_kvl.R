@@ -460,7 +460,7 @@ newDCLink <- function(name, commodity, from, to, resistance = NA_real_,
     if (methods::is(rp, "repository")) rp@data else list()), recursive = FALSE)
   lines <- .kvl_lines(objs, prov)
   if (!nrow(lines)) {
-    if (verbose) message("KVL: no trade object carries a reactance; nothing to do.")
+    if (verbose) .emit("KVL: no trade object carries a reactance; nothing to do.")
     return(list())
   }
   cyc <- .kvl_cycle_basis(lines)
@@ -471,13 +471,13 @@ newDCLink <- function(name, commodity, from, to, resistance = NA_real_,
     # This is not a failure and not a silent no-op either -- it is the sharpest
     # available confirmation that the basis is right.
     if (verbose) {
-      message("KVL: the network of ", nrow(lines), " line(s) over ", nnode,
+      .emit("KVL: the network of ", nrow(lines), " line(s) over ", nnode,
               " region(s) is radial, so it has no cycles and KVL is vacuous.")
     }
     return(list())
   }
   if (verbose) {
-    message("KVL: ", ncyc, " independent cycle(s) over ", nrow(lines),
+    .emit("KVL: ", ncyc, " independent cycle(s) over ", nrow(lines),
             " line(s) and ", nnode, " region(s).")
   }
   # Match on the MEMBERS, not on the line's base name: a tranched line's base is

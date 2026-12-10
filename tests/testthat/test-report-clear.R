@@ -111,7 +111,7 @@ test_that("with no object it targets every reports folder of the project", {
   z <- rc_scen("rc_all_sealed")
   rc_fake_report(file.path(z@path, "reports"), "kept")
   suppressMessages(seal_scenario(z, outputs = TRUE))
-  expect_message(
+  expect_output(
     out <- clear_report_cache(dry_run = FALSE, verbose = TRUE),
     "kept, the owner is sealed")
   expect_identical(unique(out$action[which(out$owner == basename(z@path))]),

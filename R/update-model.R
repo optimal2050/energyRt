@@ -491,7 +491,7 @@ setMethod("update", signature(object = "model"),
     if (isTRUE(verbose)) {
       rq <- rep$requests
       for (i in seq_len(nrow(rq))) {
-        message(rq$element[i], ": ", rq$axis[i], " ", rq$from[i], " -> ",
+        .emit(rq$element[i], ": ", rq$axis[i], " ", rq$from[i], " -> ",
                 rq$to[i], " (", rq$objects[i], " object",
                 if (rq$objects[i] == 1L) "" else "s", ")")
       }

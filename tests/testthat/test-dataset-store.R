@@ -46,7 +46,7 @@ test_that("a table round-trips through the store with column classes intact", {
   expect_true(dir.exists(fp(info$path, info$hash)))
 
   # identical content again is a no-op
-  expect_message(save_dataset(ds_table(), "wtest"), "already in the store")
+  expect_output(save_dataset(ds_table(), "wtest"), "already in the store")
 
   d <- load_dataset("wtest", verbose = FALSE)
   expect_identical(class(d$year), "integer")   # parquet round-trip pinned

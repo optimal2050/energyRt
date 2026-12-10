@@ -98,7 +98,7 @@ test_that("container name= reaches any element class", {
   h <- paste(readLines(f, warn = FALSE), collapse = "\n")
   expect_match(h, "Supply: SUP_COA")
   # unknown name: message + NULL
-  expect_message(
+  expect_output(
     r <- report(mod, name = "NOPE", format = "html", open = FALSE),
     "not found")
   expect_null(r)
@@ -120,7 +120,7 @@ test_that("container name= honours a class= filter", {
   h <- paste(readLines(f, warn = FALSE), collapse = "\n")
   expect_match(h, "Demand: DEM_ELC")
   # a class filter that excludes the name behaves as not-found
-  expect_message(
+  expect_output(
     r <- report(mod, name = "DEM_ELC", class = "supply", format = "html",
                 open = FALSE),
     "not found")
@@ -171,7 +171,7 @@ test_that("element reports are skip-if-current cached", {
   fb <- tempfile("re_cache_")
   f1 <- suppressMessages(suppressWarnings(report(
     fx$commodity, format = "html", file = fb, open = FALSE)))
-  expect_message(
+  expect_output(
     suppressWarnings(report(fx$commodity, format = "html", file = fb,
                             open = FALSE)),
     "up to date")

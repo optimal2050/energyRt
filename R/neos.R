@@ -474,7 +474,7 @@ neos_wait <- function(job, pw, poll = 5, max_wait = 600, verbose = isVerbose()) 
       cat("\r", msg, strrep(" ", 8), if (done) "\n" else "", sep = "")
       utils::flush.console()
     } else if (!identical(st, last) || done) {
-      message(msg)
+      .emit(msg)
     }
     last <<- st
     invisible(NULL)

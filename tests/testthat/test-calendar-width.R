@@ -174,7 +174,7 @@ test_that("upgrade: the block form becomes hours, other calendars get width and 
     o <- bf[[nm]]
     expect_identical(o@default_timeframe, "DAYHOUR", label = nm)
     expect_null(o@timetable[["width"]], label = nm)
-    expect_message(u <- upgrade_model_calendar(o), "HOUR", label = nm)
+    expect_output(u <- upgrade_model_calendar(o), "HOUR", label = nm)
     ut <- cw_tt(u)
     nt <- cw_tt(calendars[[nm]])
     expect_identical(names(u@timeframes), names(calendars[[nm]]@timeframes),

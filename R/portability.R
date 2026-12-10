@@ -334,7 +334,7 @@ drop_solver_outputs <- function(object, runs = NULL, dry_run = TRUE,
   art$action <- character(nrow(art))
   art$freed_mb <- numeric(nrow(art))
   if (!nrow(art)) {
-    if (verbose) message("No runs in scenario '", object@name, "'.")
+    if (verbose) .emit("No runs in scenario '", object@name, "'.")
     return(invisible(art))
   }
   sel <- if (is.null(runs)) art[nzchar(art$suggest), ] else {
@@ -347,7 +347,7 @@ drop_solver_outputs <- function(object, runs = NULL, dry_run = TRUE,
     art[art$run %in% runs, ]
   }
   if (!nrow(sel)) {
-    if (verbose) message("Nothing to clean in scenario '", object@name, "'.")
+    if (verbose) .emit("Nothing to clean in scenario '", object@name, "'.")
     return(invisible(sel))
   }
 
@@ -378,7 +378,7 @@ drop_solver_outputs <- function(object, runs = NULL, dry_run = TRUE,
 
   if (verbose) {
     if (dry_run) {
-      message("Dry run - nothing deleted. ",
+      .emit("Dry run - nothing deleted. ",
               sum(sel$action == "would_delete"), " of ", nrow(sel),
               " run(s) would free ",
               round(sum(sel$freed_mb[sel$action == "would_delete"]), 2),
@@ -682,7 +682,7 @@ strip_user_info <- function(object, path = NULL, scope = c("share", "store"),
 
   if (in_place && !isTRUE(confirm)) {
     if (verbose) {
-      message("Dry run - nothing changed. Stripping '", from, "' in place is ",
+      .emit("Dry run - nothing changed. Stripping '", from, "' in place is ",
               "irreversible: it clears
   the solver command line, the stored ",
               "paths",
@@ -711,7 +711,7 @@ strip_user_info <- function(object, path = NULL, scope = c("share", "store"),
   remaining <- .sui_scan_identity(out, .sui_identity())
 
   if (verbose) {
-    message("Stripped '", out, "' (scope = ", scope, "): ",
+    .emit("Stripped '", out, "' (scope = ", scope, "): ",
             n_run, " run record(s), ", n_csv, " solver file(s).")
     if (length(remaining)) {
       .say("  Still carrying the home directory or user name:
@@ -847,7 +847,7 @@ prepare_for_sharing <- function(object, path, scope = c("share", "store"),
 
   mb_after <- dir_size(out, missing = "zero") / 1024^2
   if (verbose) {
-    message("Prepared '", out, "' for sharing (scope = ", scope, "): ",
+    .emit("Prepared '", out, "' for sharing (scope = ", scope, "): ",
             round(mb_before, 2), " MB -> ", round(mb_after, 2), " MB.")
     if (length(r$remaining)) {
       .say("  WARNING - still carries the home directory or user name:\n   ",

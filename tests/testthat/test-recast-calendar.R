@@ -166,7 +166,7 @@ test_that("bad input is refused by name", {
 
 test_that("recasting onto the model's own calendar is a no-op", {
   mod <- mk_hourly()
-  expect_message(same <- recast_model_calendar(mod, calendar = calendars$s4_h24),
+  expect_output(same <- recast_model_calendar(mod, calendar = calendars$s4_h24),
                  "already carries this calendar")
   expect_equal(getObject(same, name = "DEM", drop = TRUE)@demand,
                getObject(mod, name = "DEM", drop = TRUE)@demand)

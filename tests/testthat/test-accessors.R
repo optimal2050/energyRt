@@ -127,10 +127,10 @@ test_that("create_project reports what it made and opened", {
   d <- gsub("[\\/]+", "/", file.path(tempdir(), "cp-say"))
   unlink(d, recursive = TRUE)
   old <- NULL
-  expect_message(old <- create_project(d, verbose = 1), "project created")
+  expect_output(old <- create_project(d, verbose = 1), "project created")
   on.exit(acc_restore(old), add = TRUE)
   expect_silent(open_project(d, verbose = 0))
-  expect_message(open_project(d, verbose = 1), "ondisk = auto")
+  expect_output(open_project(d, verbose = 1), "ondisk = auto")
 })
 
 test_that("open_project points the five options and reports them back", {

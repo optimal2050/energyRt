@@ -86,7 +86,7 @@ test_that("a payback off the milestone grid is reported, not silently rounded", 
   # `verbose = TRUE`: the advisory is a `.say()`, so it is level-1 narration,
   # and a call that asks for silence now gets it. This read `verbose = FALSE`
   # while the emitters still consulted the option alone.
-  expect_message(
+  expect_output(
     interpolate_model(rt_model(
       invcost = data.frame(invcost = 1000, payback = 10),
       name = "p7", discount = 0.05), name = "p7", fold = TRUE, verbose = TRUE),

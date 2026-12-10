@@ -18,8 +18,29 @@
 .say <- function(..., level = 1L) {
   if (!isVerbose(level)) return(invisible(NULL))
   .note_break()
-  message(.say_fmt(.makeMessage(...), indent = if (.in_stage()) 2L else 0L))
+  .emit(.say_fmt(.makeMessage(...), indent = if (.in_stage()) 2L else 0L))
+  .note_resume()
   invisible(NULL)
+}
+
+# The one channel every line goes out on: plain standard output, as `print()`
+# uses. The `verbose` level is the control; `suppressMessages()` is not.
+#' @noRd
+.emit <- function(...) {
+  cat(.makeMessage(...), "\n", sep = "")
+  invisible(NULL)
+}
+
+# The widest a rule is drawn.
+.RULE_WIDTH <- 70L
+
+# A horizontal rule the width of the console, with an optional title.
+#' @noRd
+.rule_line <- function(title = NULL) {
+  width <- max(20L, min(.RULE_WIDTH, getOption("width", 80L)))
+  if (is.null(title)) return(strrep("-", width))
+  head <- paste0("== ", title, " ")
+  paste0(head, strrep("=", max(3L, width - nchar(head))))
 }
 
 # A note emitted while a stage line is open (`i msg`, no newline yet) would be
@@ -27,15 +48,35 @@
 # a line of its own.
 #' @noRd
 .note_break <- function() {
-  if (isTRUE(.step_clock$open)) {
-    cat("\n")
+  if (identical(.step_clock$mode, "line")) {
+    if ((.step_clock$drawn %||% 0L) > 0L) {
+      .step_line_clear()
+      .step_clock$redraw <- TRUE
+    }
+  } else if (isTRUE(.step_clock$open)) {
+    .step_out("\n")
     .step_clock$open <- FALSE
   }
   invisible(NULL)
 }
 
+# The rewritten stage line is put back under a note that interrupted it.
 #' @noRd
-.in_stage <- function() !is.null(.step_clock$msg)
+.note_resume <- function() {
+  if (isTRUE(.step_clock$redraw)) {
+    .step_clock$redraw <- FALSE
+    if (identical(.step_clock$mode, "line") && !is.null(.step_clock$msg)) {
+      .step_line_draw()
+    }
+  }
+  invisible(NULL)
+}
+
+# A note is indented under its stage only where stages have lines of their own.
+#' @noRd
+.in_stage <- function() {
+  !is.null(.step_clock$msg) && identical(.step_clock$mode, "full")
+}
 
 # Lay a note out: `indent` spaces before every line (a note belongs to the
 # stage it is printed under), and a line wider than the console is wrapped
@@ -61,6 +102,46 @@
   if (endsWith(txt, "\n")) paste0(out, "\n") else out
 }
 
+# One line of a step's settings block: the key padded so the values of the
+# block start in one column.
+#' @noRd
+.say_setting <- function(key, ..., level = 1L) {
+  if (!isVerbose(level)) return(invisible(NULL))
+  .note_break()
+  .emit(paste0(
+    if (.in_stage()) "  ",
+    formatC(paste0(key, ":"), width = -.SETTING_KEY_WIDTH), " ",
+    .makeMessage(...)
+  ))
+  .note_resume()
+  invisible(NULL)
+}
+.SETTING_KEY_WIDTH <- 10L
+
+# A processing note: what was done, under a capitalised label.
+#' @noRd
+.say_act <- function(label, ..., level = 1L) {
+  if (!isVerbose(level)) return(invisible(NULL))
+  .note_break()
+  txt <- .say_fmt(
+    paste0(label, ": ", .makeMessage(...)),
+    indent = if (.in_stage()) 2L else 0L
+  )
+  .emit(txt)
+  .note_resume()
+  invisible(NULL)
+}
+
+# The line between a step's settings and its processing.
+#' @noRd
+.say_rule <- function(level = 1L) {
+  if (!isVerbose(level)) return(invisible(NULL))
+  .note_break()
+  .emit(.rule_line())
+  .note_resume()
+  invisible(NULL)
+}
+
 # Level-2 shorthand, so a call site reads as its level.
 #' @noRd
 .say2 <- function(...) .say(..., level = 2L)
@@ -74,6 +155,7 @@
   if (isVerbose(level)) {
     .note_break()
     cat(...)
+    .note_resume()
   }
   invisible(NULL)
 }
@@ -104,7 +186,8 @@
                              units = "auto"))
   }
   extra <- c(extra, .act_secs(t0))
-  message(what, " written to ", path,
+  .note_break()
+  .emit(what, " written to ", path,
           if (length(extra)) paste0("  (", paste(extra, collapse = ", "), ")"))
   invisible(NULL)
 }
@@ -122,7 +205,10 @@
 #' @noRd
 .act <- function(..., level = 1L, verbose = NULL) {
   on <- if (is.null(verbose)) isVerbose(level) else isTRUE(verbose)
-  if (on) message(...)
+  if (on) {
+    .note_break()
+    .emit(...)
+  }
   Sys.time()
 }
 
@@ -173,7 +259,8 @@
   on <- if (is.null(verbose)) isVerbose(level) else isTRUE(verbose)
   if (!on) return(invisible(NULL))
   extra <- c(as.character(note %||% character()), .act_secs(t0))
-  message(what, " ", did, if (!is.null(path)) paste0(" ", path),
+  .note_break()
+  .emit(what, " ", did, if (!is.null(path)) paste0(" ", path),
           if (length(extra)) paste0("  (", paste(extra, collapse = ", "), ")"))
   invisible(NULL)
 }
@@ -271,48 +358,59 @@
 # forwarded or a wrapped call would look for the variables in here.
 #' @noRd
 .alert_info <- function(..., level = 1L, .envir = parent.frame()) {
-  if (isVerbose(level)) cli::cli_alert_info(..., .envir = .envir)
+  if (isVerbose(level)) {
+    .note_break()
+    cli::cli_alert_info(..., .envir = .envir)
+    .note_resume()
+  }
   invisible(NULL)
 }
 
 #' @noRd
 .alert_success <- function(..., level = 1L, .envir = parent.frame()) {
-  if (isVerbose(level)) cli::cli_alert_success(..., .envir = .envir)
+  if (isVerbose(level)) {
+    .note_break()
+    cli::cli_alert_success(..., .envir = .envir)
+    .note_resume()
+  }
   invisible(NULL)
 }
 
 #' @noRd
 .alert_warning <- function(..., level = 1L, .envir = parent.frame()) {
-  if (isVerbose(level)) cli::cli_alert_warning(..., .envir = .envir)
+  if (isVerbose(level)) {
+    .note_break()
+    cli::cli_alert_warning(..., .envir = .envir)
+    .note_resume()
+  }
   invisible(NULL)
 }
 
 #' @noRd
 .alert_danger <- function(..., level = 1L, .envir = parent.frame()) {
-  if (isVerbose(level)) cli::cli_alert_danger(..., .envir = .envir)
+  if (isVerbose(level)) {
+    .note_break()
+    cli::cli_alert_danger(..., .envir = .envir)
+    .note_resume()
+  }
   invisible(NULL)
 }
 
 # Stage lines ##################################################################
 #
-# One pipeline step narrates itself as a sequence of stages:
+# One pipeline step narrates itself as a sequence of stages. What a stage
+# prints depends on the level:
 #
-#   > building maps: membership + closure          (while it runs)
-#   v building maps: membership + closure (2.4s)   (when it is done)
+#   level 1  one line, rewritten in place by each stage and gone when the last
+#            one closes: `(9/24) building maps: value`. Only where the console
+#            can rewrite a line; a log gets no stage lines. A stage that shows
+#            a progress bar keeps its line, as the heading of the bar.
+#   level 2  a line per stage, closed with its time:
+#            `building maps: value (2.4s)`.
 #
-# On a dynamic TTY the open line is rewritten in place; elsewhere (logs, tests,
-# a non-interactive run) the two forms print as two lines. Moved here from the
-# interpolation pipeline, which is where the shape was settled: every step --
-# interpolate, write, solve, read -- reports in it, so the machinery belongs
-# beside the emitters rather than inside one of its callers.
-#
-# The stage table is recorded even when quiet: a slow stage can be attributed
+# The stage table is recorded at every level: a slow stage can be attributed
 # after the fact, without re-running at a higher level.
 
-# Module clock so each stage reports its own elapsed time. The currently-running
-# stage is the last `>` (info) line with no matching `v` (done) line yet, so a
-# user always sees which stage is in progress -- important for the slow stages
-# (ob2mi, densify, the model-size summary) on large models.
 .step_clock <- new.env(parent = emptyenv())
 
 .step_fmt_secs <- function(s) {
@@ -321,22 +419,71 @@
   else sprintf("%dh %02dm", s %/% 3600, (s %% 3600) %/% 60)
 }
 
-# TRUE when we can rewrite the current terminal line in place (interactive TTY).
-# On a dynamic TTY the stage prints `> msg` with no newline and is completed in
-# place as `v msg (1.4s)`; otherwise (logs, tests, non-interactive) it falls back
-# to two separate lines.
+# TRUE when the current terminal line can be rewritten in place.
 .step_dyn_tty <- function() {
   tryCatch(isTRUE(cli::is_dynamic_tty()), error = function(e) interactive())
 }
 
-# Mark the currently-running stage (if any) as done, with elapsed time. On a
-# dynamic TTY this overwrites the open `> msg` line in place with `v msg (time)`.
+# The number of stages a run expects, for the `(k/N)` counter. Unset, the
+# stage line carries no counter. A run that meets more stages than it planned
+# raises `N` with `k`.
+#' @noRd
+.step_plan <- function(n) {
+  .step_clock$k <- 0L
+  .step_clock$n <- if (is.null(n)) NULL else as.integer(n)
+  invisible()
+}
+
+# A stage that turns out to be needed after the plan was made.
+#' @noRd
+.step_plan_more <- function(n = 1L) {
+  if (!is.null(.step_clock$n)) .step_clock$n <- .step_clock$n + as.integer(n)
+  invisible()
+}
+
+# Stage lines are written, not signalled: they rewrite themselves in place.
+# Standard output, as `.emit()` uses.
+#' @noRd
+.step_out <- function(...) {
+  cat(..., sep = "")
+  utils::flush.console()
+  invisible()
+}
+
+#' @noRd
+.step_label <- function() {
+  paste0(
+    if (!is.null(.step_clock$n)) {
+      sprintf("(%d/%d) ", .step_clock$k, .step_clock$n)
+    },
+    .step_clock$msg
+  )
+}
+
+#' @noRd
+.step_line_draw <- function() {
+  txt <- .step_label()
+  width <- tryCatch(cli::console_width(), error = function(e) 80L) - 1L
+  if (nchar(txt) > width) txt <- substr(txt, 1L, width)
+  pad <- max(0L, (.step_clock$drawn %||% 0L) - nchar(txt))
+  .step_out("\r", txt, strrep(" ", pad))
+  .step_clock$drawn <- nchar(txt)
+  invisible()
+}
+
+#' @noRd
+.step_line_clear <- function() {
+  n <- .step_clock$drawn %||% 0L
+  if (n > 0L) {
+    .step_out("\r", strrep(" ", n), "\r")
+  }
+  .step_clock$drawn <- 0L
+  invisible()
+}
+
+# Close the running stage: record it, and finish what it printed.
 .step_done <- function(verbose = TRUE) {
   if (is.null(.step_clock$msg)) return(invisible())
-  # The step that is open decides whether its tick prints: a caller's explicit
-  # `verbose` can silence it, but cannot make a step show a closing line whose
-  # opening line was suppressed by its own `level`.
-  verbose <- isTRUE(verbose) && isTRUE(.step_clock$shown %||% TRUE)
   dt <- as.numeric(Sys.time() - .step_clock$t, units = "secs")
 
   # Record before printing, so a non-verbose run still accounts for the stage.
@@ -354,21 +501,20 @@
     rss_mb = if (is.null(m1)) NA_real_ else m1$rss_mb,
     peak_rss_mb = if (is.null(m1)) NA_real_ else m1$peak_rss_mb)))
 
-  if (!isTRUE(verbose)) {
-    .step_clock$open <- FALSE
-    .step_clock$msg <- NULL
-    return(invisible())
-  }
-  done <- paste0(.step_clock$msg, " ",
-                 cli::col_grey("(", .step_fmt_secs(dt), ")"))
-  if (isTRUE(.step_clock$open)) {
-    # rewrite the open `> msg` line: `\r` to column 0, then `v msg (time)`. The
-    # done text is always longer than `> msg`, so it fully overwrites it.
-    cat("\r", cli::col_green(cli::symbol$tick), " ", done, "\n", sep = "")
-  } else {
-    .alert_success(done, .envir = emptyenv())
+  mode <- .step_clock$mode %||% "none"
+  if (identical(mode, "line")) {
+    .step_line_clear()
+  } else if (identical(mode, "full")) {
+    took <- paste0("(", .step_fmt_secs(dt), ")")
+    if (isTRUE(.step_clock$open)) {
+      .step_out(" ", took, "\n")
+    } else if (isTRUE(verbose)) {
+      .step_out(.step_clock$msg, " ", took, "\n")
+    }
   }
   .step_clock$open <- FALSE
+  .step_clock$mode <- NULL
+  .step_clock$redraw <- FALSE
   .step_clock$msg <- NULL
   invisible()
 }
@@ -393,32 +539,43 @@
          " (", length(x), " total)")
 }
 
-# `level` is the verbosity at which the step SHOWS. The clock runs either way,
-# so a step hidden at level 1 still appears in the stage table. The step's own
-# visibility is remembered, because `.step_done()` must close the step that is
-# actually open: a level-2 step closing a level-1 one with its own flag would
-# leave the level-1 line opened and never ticked.
-.step <- function(verbose, msg, oneline = TRUE, level = 1L) {
+# `level` is kept for the call sites that name it; every stage shows on the
+# level-1 line and has its own line at level 2.
+# `draw = FALSE` keeps the stage off the level-1 line: the stage that resolves
+# the settings prints them, and a line drawn and cleared in between would
+# split the settings block.
+.step <- function(verbose, msg, oneline = TRUE, level = 1L, draw = TRUE) {
   .step_done()                        # close prior stage with its timing
   .step_clock$t   <- Sys.time()
   .step_clock$msg <- msg
   # reset = TRUE re-arms the heap high-water mark, so this stage's closing
   # probe reports the stage's OWN peak, not the session's.
   .step_clock$m0  <- tryCatch(.en_mem(reset = TRUE), error = function(e) NULL)
-  if (!isTRUE(verbose) || !isVerbose(level)) {
-    .step_clock$open  <- FALSE
-    .step_clock$shown <- FALSE
-    return(invisible())
+  if (!is.null(.step_clock$n)) {
+    .step_clock$k <- (.step_clock$k %||% 0L) + 1L
+    if (.step_clock$k > .step_clock$n) .step_clock$n <- .step_clock$k
   }
-  .step_clock$shown <- TRUE
-  if (isTRUE(oneline) && .step_dyn_tty()) {
-    # open the line (no newline); .step_done() completes it in place
-    cat(cli::col_cyan(cli::symbol$info), " ", msg, sep = "")
-    utils::flush.console()
-    .step_clock$open <- TRUE
-  } else {
-    .alert_info(msg, .envir = emptyenv())
-    .step_clock$open <- FALSE
+  .step_clock$open <- FALSE
+  .step_clock$mode <- "none"
+  if (!isTRUE(verbose) || !isVerbose(1L)) return(invisible())
+  if (isVerbose(2L)) {
+    .step_clock$mode <- "full"
+    if (isTRUE(oneline)) {
+      # left open; `.step_done()` appends the time
+      .step_out(msg)
+      .step_clock$open <- TRUE
+    } else {
+      .step_out(msg, "\n")
+    }
+  } else if (!isTRUE(draw)) {
+    .step_clock$mode <- "none"
+  } else if (!isTRUE(oneline)) {
+    # the stage draws a progress bar of its own: a kept line names it
+    .step_clock$mode <- "head"
+    .step_out(.step_label(), "\n")
+  } else if (.step_dyn_tty()) {
+    .step_clock$mode <- "line"
+    .step_line_draw()
   }
   invisible()
 }
@@ -431,9 +588,17 @@
   if (!isTRUE(verbose)) return(invisible())
   .step_clock$msg  <- NULL
   .step_clock$open <- FALSE
+  .step_clock$mode <- NULL
+  .step_clock$drawn <- 0L
+  .step_clock$redraw <- FALSE
   .step_clock$t    <- Sys.time()
-  cli::cli_h1(title)
-  if (length(items)) cli::cli_dl(items)
+  .step_plan(NULL)
+  .emit("")
+  .emit(.rule_line(title))
+  if (length(items)) {
+    if (!is.null(names(items))) items <- paste0(names(items), ": ", items)
+    .emit(paste(items, collapse = "\n"))
+  }
   invisible()
 }
 

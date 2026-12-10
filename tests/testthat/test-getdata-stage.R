@@ -51,7 +51,7 @@ test_that("solved scenarios stay silent; valueless failed solves say why", {
     sol2@modOut@variables[[v]]@data <-
       sol2@modOut@variables[[v]]@data[0, ]
   }
-  expect_message(
+  expect_output(
     getData(sol2, name = "vTechOut", merge = TRUE),
     "carries no solution values")
 })

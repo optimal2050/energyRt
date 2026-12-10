@@ -165,7 +165,7 @@ test_that("stitching: each year exactly once, incl. with overlap", {
   # a decided year comes from the step that decided it, not from look-ahead
   expect_identical(unique(d$step[d$year == 2021]), 2L)
   # vObjective is excluded from stitching with a pointer to recursive_objective
-  expect_message(getData(res, "vObjective", merge = TRUE), "recursive_objective")
+  expect_output(getData(res, "vObjective", merge = TRUE), "recursive_objective")
   # the recomputed global objective is a finite scalar
   expect_true(is.finite(recursive_objective(res)))
 })

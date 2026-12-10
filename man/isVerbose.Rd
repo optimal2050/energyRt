@@ -30,9 +30,11 @@ The pipeline verbs — \code{interpolate_model()}, \code{write_model()},
 level as their \code{verbose} argument, and a call's level wins while it runs:
 \itemize{
 \item \code{0} (or \code{FALSE}) silent;
-\item \code{1} (or \code{TRUE}) one banner and one line per stage, each backend's own
-summary, the solver's verdict and objective;
-\item \code{2} per-object and per-parameter detail: the backend scripts' own
+\item \code{1} (or \code{TRUE}) one banner with the settings of the step, the stage in
+progress on a line that is rewritten in place, each backend's own summary,
+the solver's verdict and objective;
+\item \code{2} a line per stage with its time, and per-object and per-parameter
+detail: the backend scripts' own
 narration (one line per parameter in Julia, per equation in Pyomo), the
 matrix build block by block, the import's per-symbol accounting.
 }

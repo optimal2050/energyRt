@@ -227,8 +227,7 @@ test_that("verbose reports each check as it runs", {
   skip_if_no_fixtures()
   skip_if_no_solver()
   msg <- utils::capture.output(
-    verify_solution(.vs_solved("tm_core"), checks = "balance", verbose = TRUE),
-    type = "message")
+    verify_solution(.vs_solved("tm_core"), checks = "balance", verbose = TRUE))
   expect_true(any(grepl("balance", msg)))
 })
 

@@ -107,7 +107,7 @@ test_that("boundary-crossing trade routes are dropped with a message", {
                   trade = data.frame(src = "R2", dst = "R3", ava.up = 4),
                   invcost = data.frame(invcost = 10),
                   capacity = data.frame(year = 2020, cap.up = 100))
-  expect_message(
+  expect_output(
     scen <- suppressWarnings(interpolate_model(
       mk3(trade = trd), "drop23",
       geoscales::filter_geoscale(gs, "region", c("R1", "R2"),
@@ -179,10 +179,10 @@ test_that("a sub-territory solve announces itself at level 1", {
   # so it is an ordinary level-1 line and both halves are pinned here.
   gs12 <- geoscales::filter_geoscale(gs3(), "region", c("R1", "R2"),
                                      drop_empty_geoframes = TRUE)
-  expect_message(
+  expect_output(
     interpolate_model(mk3(), "smp_loud", gs12, ondisk = FALSE),
     "sub-territory solve on 2 of 3 regions")
-  msgs <- capture_messages(
+  msgs <- utils::capture.output(
     interpolate_model(mk3(), "smp_quiet", gs12, ondisk = FALSE, verbose = 0))
   expect_false(any(grepl("sub-territory solve", msgs)))
 })

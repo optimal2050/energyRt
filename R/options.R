@@ -748,9 +748,11 @@ get_solver_path <- function(backend) {
 #' level as their `verbose` argument, and a call's level wins while it runs:
 #'
 #' * `0` (or `FALSE`) silent;
-#' * `1` (or `TRUE`) one banner and one line per stage, each backend's own
-#'   summary, the solver's verdict and objective;
-#' * `2` per-object and per-parameter detail: the backend scripts' own
+#' * `1` (or `TRUE`) one banner with the settings of the step, the stage in
+#'   progress on a line that is rewritten in place, each backend's own summary,
+#'   the solver's verdict and objective;
+#' * `2` a line per stage with its time, and per-object and per-parameter
+#'   detail: the backend scripts' own
 #'   narration (one line per parameter in Julia, per equation in Pyomo), the
 #'   matrix build block by block, the import's per-symbol accounting.
 #'

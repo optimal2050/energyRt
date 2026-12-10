@@ -359,10 +359,10 @@ test_that("a storage cycle closes within the timeframe it names", {
 })
 
 test_that("newStorage(fullYear = ) is read as a cycle, with a message", {
-  expect_message(a <- newStorage("S1", commodity = "ELC", fullYear = FALSE),
+  expect_output(a <- newStorage("S1", commodity = "ELC", fullYear = FALSE),
                  "deprecated")
   expect_identical(a@cycle, "timeframe")
-  expect_message(b <- newStorage("S2", commodity = "ELC", fullYear = TRUE),
+  expect_output(b <- newStorage("S2", commodity = "ELC", fullYear = TRUE),
                  "deprecated")
   expect_identical(b@cycle, "ANNUAL")
   expect_identical(newStorage("S3", commodity = "ELC")@cycle, "ANNUAL")

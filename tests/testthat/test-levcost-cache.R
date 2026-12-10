@@ -61,7 +61,7 @@ test_that("an in-memory object caches in the temporary tier and hits", {
   expect_true(file.exists(sub("\\.rds$", ".yml", rds)))
 
   # a rebuilt-identical object hits the cache
-  expect_message(
+  expect_output(
     a2 <- levcost(lcc_tech(), fuel_costs = c(GAS = 15), discount = 0.06,
                   base_year = 2025, method = "analytic"),
     "cached result is current")
@@ -69,7 +69,7 @@ test_that("an in-memory object caches in the temporary tier and hits", {
   expect_equal(as.numeric(a2$levcost_npv), as.numeric(a1$levcost_npv))
 
   # force recomputes (no hit message), same single entry remains
-  expect_no_message(
+  expect_silent(
     levcost(lcc_tech(), fuel_costs = c(GAS = 15), discount = 0.06,
             base_year = 2025, method = "analytic", force = TRUE,
             verbose = FALSE))
@@ -102,7 +102,7 @@ test_that("solve-path results cache without $scenario; hits skip the solver", {
   cached <- readRDS(rds)
   expect_null(cached$scenario)               # the artifact does not
 
-  expect_message(
+  expect_output(
     s2 <- levcost(lcc_tech(), fuel_costs = c(GAS = 15), discount = 0.06,
                   base_year = 2025, method = "solve"),
     "cached result is current")

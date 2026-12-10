@@ -304,7 +304,7 @@ test_that("a name that is not a priceable process is reported, not crashed", {
   skip_if_no_solver()
   sc <- .lc_scen()
   skip_if_not(isTRUE(sc@status$optimal), "fixture did not solve")
-  expect_message(x <- levcost(sc, name = "SUP_GAS"), "not a technology")
+  expect_output(x <- levcost(sc, name = "SUP_GAS"), "not a technology")
   expect_null(x)
 })
 

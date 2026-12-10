@@ -192,7 +192,7 @@ solve_by_region <- function(object, name = NULL, ...,
     vlab <- .path_slug(rg)
     .variant_guard(seq_path, vlab, "region_sample", vparams, overwrite)
     if (verbose) {
-      message("region ", k, "/", length(groups), ": ",
+      .emit("region ", k, "/", length(groups), ": ",
               paste(rg, collapse = ", "))
     }
 

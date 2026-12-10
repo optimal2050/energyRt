@@ -812,7 +812,7 @@ materialize_commodity_clusters <- function(mod, verbose = isVerbose(2),
     .commodity_cluster_clone(cobjs[[p$commodity]], p$cluster, nm)
   })
   if (verbose) {
-    message("Materialized ", length(clones), " commodity cluster(s): ",
+    .say("Materialized ", length(clones), " commodity cluster(s): ",
             .brief_list(names(pending)),
             if (length(unused)) {
               paste0("; skipped ", length(unused),

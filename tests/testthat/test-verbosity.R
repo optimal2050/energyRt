@@ -77,11 +77,11 @@ test_that("a level reaches the emitters, which take no argument", {
     invisible()
   }
   vb_with(1, {
-    expect_message(expect_message(h(2), "action"), "detail")
-    expect_message(h(1), "action")
+    expect_output(h(2), "action\ndetail")
+    expect_output(h(1), "action")
     # the defect this closes: `.say2()` consulted the option alone, so a call
     # could not raise detail
-    expect_silent(suppressMessages(h(1)))
+    expect_false(any(grepl("detail", utils::capture.output(h(1)))))
     expect_silent(h(0))
   })
 })
@@ -117,14 +117,11 @@ test_that("a stage is accounted for even when it is not printed", {
 
 test_that("a printed stage names itself and closes with its time", {
   .interp_stages_reset()
-  msg <- character()
-  withCallingHandlers({
+  # a stage has a line of its own at level 2
+  vb_with(2, {
     out <- capture.output({ .step(TRUE, "loud stage"); .step_done(TRUE) })
-  }, message = function(m) {
-    msg[[length(msg) + 1L]] <<- conditionMessage(m)
-    invokeRestart("muffleMessage")
   })
-  expect_true(any(grepl("loud stage", c(out, msg))))
+  expect_match(out, "^loud stage \\([0-9.]+s\\)$", all = FALSE)
 })
 
 test_that("the import reports itself in one line", {

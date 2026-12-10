@@ -369,7 +369,7 @@ normalize_model_currency <- function(mod, target = NULL, basis = "gdp",
       if (u > 0L) sprintf(" (%d declaring no currency of their own)", u)
       else ""))
   }
-  message(paste(c(paste0("Currency normalisation -> ", rep$target), lines),
+  .emit(paste(c(paste0("Currency normalisation -> ", rep$target), lines),
                 collapse = "\n"))
   invisible(NULL)
 }

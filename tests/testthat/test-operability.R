@@ -143,7 +143,7 @@ test_that("on a sampled calendar, slices outside the sample are a warning", {
                   newDemand("D", commodity = "ELC",
                             demand = data.frame(timeslice = paste0("s", 1:4),
                                                 demand = 1))))
-  expect_message(interpolate_model(m, name = "op_samp", ondisk = FALSE,
+  expect_output(interpolate_model(m, name = "op_samp", ondisk = FALSE,
                                    verbose = TRUE),
                  "timeslice\\(s\\) outside it dropped")
 })

@@ -121,7 +121,7 @@ to_memory <- function(object, verbose = isVerbose()) {
        why = if (!is.na(est)) {
          paste0("auto: estimated ", gb(est), ", ", gb(lim), " allowed")
        },
-       auto = TRUE, limit = lim, base = .mem_used())
+       auto = TRUE, limit = lim, estimate = est, base = .mem_used())
 }
 
 # Memory R holds now, in bytes; NA when it cannot be read.

@@ -303,7 +303,7 @@ levcost_trade_ <- function(
   vo <- object@varom
   if (verbose && NROW(vo) > 0 && "markup" %in% names(vo) &&
       any(!is.na(vo$markup)))
-    message("levcost(): trade ", name, " sets @varom$markup; a markup is a ",
+    .emit("levcost(): trade ", name, " sets @varom$markup; a markup is a ",
             "transfer between the two regions and cancels system-wide, so it ",
             "is not part of the levelized cost. @varom$varom is priced.")
 
@@ -328,7 +328,7 @@ levcost_trade_ <- function(
   vfan <- .tech_variants(object)
   if (!is.null(vfan)) {
     if (verbose)
-      message("levcost(): '", name, "' has ", length(vfan$objects),
+      .emit("levcost(): '", name, "' has ", length(vfan$objects),
               " vintage/cluster cells; pricing each.")
     cells <- lapply(lapply(vfan$objects, .levcost_devintage, region = ends[1]),
                     .levcost_unwindow)
@@ -378,7 +378,7 @@ levcost_trade_ <- function(
     auto     = tryCatch(.levcost_trade_analytic(ctx),
                         levcost_analytic_unsupported = function(e) {
                           if (verbose)
-                            message("levcost(): ", conditionMessage(e),
+                            .emit("levcost(): ", conditionMessage(e),
                                     " -- falling back to the solver.")
                           run_solve()
                         }))

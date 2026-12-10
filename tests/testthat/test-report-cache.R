@@ -49,18 +49,18 @@ test_that("in-memory tech reports to the temporary tier and skips when current",
 
   # identical rebuild is current: no re-render, mtime untouched
   mt1 <- file.mtime(f1)
-  expect_message(
+  expect_output(
     f2 <- suppressWarnings(report(rpc_tech(), format = "html", open = FALSE)),
     "Report up to date")
   expect_identical(file.mtime(f1), mt1)
 
   # force re-renders
-  suppressWarnings(expect_message(
+  suppressWarnings(expect_output(
     report(rpc_tech(), format = "html", open = FALSE, force = TRUE),
     "Report written to"))
 
   # changed content invalidates
-  suppressWarnings(expect_message(
+  suppressWarnings(expect_output(
     report(rpc_tech(900), format = "html", open = FALSE),
     "Report written to"))
 })
@@ -73,7 +73,7 @@ test_that("file= is honored verbatim and still gets skip-if-current", {
     report(rpc_tech(), format = "html", file = fb, open = FALSE)))
   expect_identical(normalizePath(f1), normalizePath(paste0(fb, ".html")))
   expect_true(file.exists(paste0(fb, ".report.yml")))
-  expect_message(
+  expect_output(
     suppressWarnings(report(rpc_tech(), format = "html", file = fb,
                             open = FALSE)),
     "Report up to date")
@@ -89,7 +89,7 @@ test_that("a saved model's report lands in its store entry and skips", {
     report(m, format = "html", open = FALSE)))
   expect_true(startsWith(gsub("[\\/]+", "/", f1),
                          gsub("[\\/]+", "/", file.path(m@misc$path, "reports"))))
-  expect_message(
+  expect_output(
     suppressWarnings(report(m, format = "html", open = FALSE)),
     "Report up to date")
   # nothing in the temporary tier

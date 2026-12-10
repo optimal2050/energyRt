@@ -81,7 +81,8 @@ test_that("load_scenario() without model= resolves the recorded reference", {
   ha <- rl_store(a)
   s <- rl_scen(a, "rl_s")
   expect_identical(rl_manifest(s)$model$source, "ref")
-  expect_no_message(back <- rl_load(s@path), message = "opened with model")
+  expect_false(any(grepl("opened with model",
+                         utils::capture.output(back <- rl_load(s@path)))))
   expect_identical(back@model@name, "rl_a")
   expect_identical(model_hash(.deep_mem(back@model)), ha)
 })
@@ -96,22 +97,22 @@ test_that("load_scenario(model = ) attaches the given model and writes nothing",
   before <- rl_files(root)
 
   # the recorded model itself, as an object and by name: nothing to say
-  expect_no_message(same <- rl_load(s@path, model = a),
-                            message = "opened with model")
+  expect_false(any(grepl("opened with model", utils::capture.output(
+    same <- rl_load(s@path, model = a)))))
   expect_identical(model_hash(.deep_mem(same@model)), ha)
-  expect_no_message(rl_load(s@path, model = "rl_a"),
-                    message = "opened with model")
+  expect_false(any(grepl("opened with model", utils::capture.output(
+    rl_load(s@path, model = "rl_a")))))
 
   # another model: one message naming both, by name and short hash
   msg <- paste0("opened with model 'rl_b' @", substr(hb, 1, 8),
                 " in place of the referenced 'rl_a' @", substr(ha, 1, 8))
-  expect_message(by_obj <- rl_load(s@path, model = b), msg)
+  expect_output(by_obj <- rl_load(s@path, model = b), msg)
   expect_identical(by_obj@model@name, "rl_b")
   expect_identical(model_hash(.deep_mem(by_obj@model)), hb)
   expect_identical(by_obj@misc$model_id, list(name = "rl_b", hash = hb))
-  expect_message(by_name <- rl_load(s@path, model = "rl_b"), msg)
+  expect_output(by_name <- rl_load(s@path, model = "rl_b"), msg)
   expect_identical(by_name@model@name, "rl_b")
-  expect_message(
+  expect_output(
     by_ver <- rl_load(s@path, model = paste0("rl_b@", substr(hb, 1, 8))), msg)
   expect_identical(by_ver@model@name, "rl_b")
 
@@ -142,7 +143,7 @@ test_that("load_scenario(model = ) replaces an embedded model", {
   s <- rl_scen(a, "rl_emb", embed_model = TRUE)
   expect_identical(rl_manifest(s)$model$source, "embedded")
   before <- rl_files(root)
-  expect_message(back <- rl_load(s@path, model = b),
+  expect_output(back <- rl_load(s@path, model = b),
                          "opened with model 'rl_b'.*in place of the embedded 'rl_a'")
   expect_identical(back@model@name, "rl_b")
   expect_identical(back@model@data[[1]]@data[["TECH"]]@fixom$fixom[1], 7)
@@ -212,8 +213,8 @@ test_that("relink_scenario() to the same content under a new name reports no dif
   expect_identical(row$model, "rl_b")
   expect_identical(row$model_hash, hb)
 
-  expect_no_message(expect_no_warning(back <- rl_load("rl_s")),
-                            message = "opened with model")
+  expect_false(any(grepl("opened with model", utils::capture.output(
+    expect_no_warning(back <- rl_load("rl_s"))))))
   expect_identical(back@model@name, "rl_b")
   # a re-save keeps the new reference
   suppressMessages(save_scenario(back, verbose = FALSE))
@@ -318,7 +319,7 @@ test_that("relink_scenario(dry_run = TRUE) writes nothing", {
   s <- rl_scen(a, "rl_s")
   before <- rl_files(root)
 
-  expect_message(res <- relink_scenario(s@path, "rl_b", dry_run = TRUE),
+  expect_output(res <- relink_scenario(s@path, "rl_b", dry_run = TRUE),
                         "nothing written")
   expect_identical(rl_files(root), before)
   expect_true(res$dry_run)
@@ -424,11 +425,11 @@ test_that("check_scenario_models() reports each status and writes nothing", {
   expect_identical(row("s_rl_own")$model, "rl_own")
 
   # one scenario folder, and the summary
-  expect_message(
+  expect_output(
     one <- check_scenario_models(fp(get_scenarios_path(), "s_rl_gone"), verbose = TRUE),
     "1 scenario: 0 ok, 0 moved, 0 name_only, 1 missing, 0 embedded")
   expect_identical(one$status, "missing")
-  expect_message(check_scenario_models(verbose = TRUE), "relink_scenario\\(\\)")
+  expect_output(check_scenario_models(verbose = TRUE), "relink_scenario\\(\\)")
   expect_identical(rl_files(root), before)
 
   # the report agrees with what load_scenario() does

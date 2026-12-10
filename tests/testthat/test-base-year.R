@@ -87,7 +87,7 @@ test_that("the mark is a single year, or nothing", {
 
 test_that("the split is three-way and keeps the original period", {
   h <- newHorizon(intervals = .baseyear_iv(), base_year = 2025, name = "h25")
-  expect_message(energyRt:::.baseyear_split(h), "2020")
+  expect_output(energyRt:::.baseyear_split(h), "2020")
   hh <- suppressMessages(energyRt:::.baseyear_split(h))
 
   # both halves keep EVERY milestone, so a saved scenario can describe the
@@ -134,7 +134,7 @@ test_that("the split is three-way and keeps the original period", {
 test_that("a horizon with no history splits silently", {
   iv <- .baseyear_iv()[-1, , drop = FALSE]
   h <- newHorizon(intervals = iv, base_year = 2025, name = "h25b")
-  expect_no_message(hh <- energyRt:::.baseyear_split(h))
+  expect_silent(hh <- energyRt:::.baseyear_split(h))
   expect_identical(hh$history, integer(0))
 })
 
@@ -272,12 +272,12 @@ test_that("the carry respects the operating life", {
 })
 
 
-test_that("a marked horizon with no source is solved WITH the projection", {
+test_that("a marked horizon with no source is solved with the projection", {
   mk <- function() .baseyear_model(newHorizon(intervals = .baseyear_iv(),
                                         base_year = 2025, name = "h25"))
-  expect_message(
+  expect_output(
     s <- interpolate_model(mk(), name = "BY_prjn"),
-    "solved WITH the projection")
+    "base year: 2025, included, fixed capacity")
 
   # No split at all: every milestone the horizon declares is in this LP,
   # history included, each carrying its own period weight -- so observed
@@ -310,10 +310,10 @@ test_that("a marked horizon with no source is solved WITH the projection", {
 test_that("the base year may be left free with the projection", {
   mk <- function() .baseyear_model(newHorizon(intervals = .baseyear_iv(),
                                         base_year = 2025, name = "h25"))
-  expect_message(
+  expect_output(
     s <- interpolate_model(mk(), name = "BY_prjf",
                            base_year_capacity = "free"),
-    "capacity free")
+    "base year: 2025, included, capacity not fixed")
   expect_identical(s@misc$base_year$capacity, "free")
   # untouched: the caller owns the consequence
   expect_identical(mk()@data$byrepo@data$NEW@capacity,
@@ -488,7 +488,7 @@ test_that("a carried ledger is narrowed to the model's regions", {
   expect_setequal(as.character(cap$region), "R1")
   expect_true(all(cap$stock == 17))
   # the rows left out are named when the call is verbose
-  expect_message(.baseyear_carry_newcap(mod, led,
+  expect_output(.baseyear_carry_newcap(mod, led,
     newHorizon(c(2025, 2030), intervals = 5), verbose = TRUE),
     "does not declare")
 })
@@ -797,19 +797,13 @@ test_that("a pre-solved base year is carried however it is handed over", {
   }
 
   # one line says where the base year comes from and what it brings
-  said <- character()
-  withCallingHandlers(
-    utils::capture.output(interpolate_model(
-      mk(), name = "pj_said", ondisk = FALSE, base_year_scenario = "BY_staged",
-      verbose = TRUE)),
-    message = function(m) {
-      said <<- c(said, conditionMessage(m))
-      invokeRestart("muffleMessage")
-    })
-  about <- grep("taken from", said, value = TRUE)
+  said <- utils::capture.output(interpolate_model(
+    mk(), name = "pj_said", ondisk = FALSE, base_year_scenario = "BY_staged",
+    verbose = TRUE))
+  about <- grep("presolved", said, value = TRUE)
   expect_length(about, 1L)
   expect_false(any(grepl("not optimised|carried into|carried forward", said)))
-  expect_match(about, "Base year 2025 is taken from 'BY_staged': [0-9]+ capacity vintages? built there enters? the projection as stock")
+  expect_match(about, "base year: 2025, presolved (BY_staged), excluded", fixed = TRUE)
 })
 
 test_that("a source named without a solution in it is an error", {
@@ -825,10 +819,10 @@ test_that("a source named without a solution in it is an error", {
                                        verbose = FALSE)),
     "no base-year solution")
   # the projection alone, from the declared stock, is still there to ask for
-  expect_message(
+  expect_output(
     interpolate_model(mk(), name = "pj_stock", ondisk = FALSE,
                       horizon_segment = "projection", verbose = TRUE),
-    "the projection starts from the declared stock")
+    "base year: 2025, excluded, not presolved, declared stock used")
 })
 
 test_that("a solved projection is not a base-year source", {

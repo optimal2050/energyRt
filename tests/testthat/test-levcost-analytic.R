@@ -241,7 +241,7 @@ test_that("method = \"auto\" falls back to the solver with a message", {
     invcost = data.frame(invcost = 800),
     vintage = data.frame(olife = 20L), cap2act = 1,
     optimizeRetirement = TRUE)
-  expect_message(
+  expect_output(
     lc <- suppressWarnings(levcost(t_ret, fuel_costs = c(GAS = 10),
                                    discount = 0.05, base_year = 2025)),
     "analytic path unavailable")

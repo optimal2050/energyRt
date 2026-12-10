@@ -263,7 +263,7 @@ solve_recursive <- function(object, name = NULL, ...,
       sprintf("%s_s%02d_%d", name, k, min(w$decided))
     }
     if (verbose) {
-      message("recursive step ", k, "/", length(windows), ": ",
+      .emit("recursive step ", k, "/", length(windows), ": ",
               paste(w$decided, collapse = ", "),
               if (length(w$lookahead)) paste0(" (+ look-ahead ",
                                               paste(w$lookahead,

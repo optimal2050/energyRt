@@ -1010,16 +1010,50 @@ merge0 <- function(x, y,
 # Start-of-run banner: the resolved storage / sparse / prune / fold / validate
 # choices. No-op unless verbose. Also resets the stage clock.
 .interp_banner <- function(scen, sparse, prune, fold_dims, validate, ondisk,
-                           verbose, why = NULL) {
-  .step_banner(paste0("interpolate_model: ", scen@name), c(
-    storage  = paste0(
-      if (isTRUE(ondisk)) paste0("on-disk (", scen@path, ")") else "in-memory",
-      if (length(why)) paste0("  [", why, "]")),
+                           verbose, od = NULL) {
+  if (!isTRUE(verbose)) return(invisible())
+  gb <- function(v) sprintf("%.1f GB", v / 2^30)
+  auto <- isTRUE(od$auto) && !is.null(od$limit) && !is.na(od$limit)
+  est <- od$estimate %||% NA_real_
+  storage <- if (isTRUE(ondisk)) {
+    paste0("on disk",
+           if (auto && !is.na(est)) {
+             paste0(" (auto: estimated ", gb(est), ", over ", gb(od$limit), ")")
+           })
+  } else {
+    paste0("in memory",
+           if (auto) paste0(", auto-switch to disk at ", gb(od$limit)))
+  }
+  items <- c(
+    storage  = storage,
     sparse   = as.character(isTRUE(sparse)),
     prune    = as.character(isTRUE(prune)),
     fold     = if (length(fold_dims)) paste(fold_dims, collapse = ", ") else "none",
     validate = as.character(isTRUE(validate))
-  ), verbose = verbose)
+  )
+  title <- paste0("interpolate_model: ", scen@name)
+  if (isVerbose(2L)) {
+    more <- c(
+      if (isTRUE(ondisk)) paste0("path: ", scen@path),
+      if (auto) {
+        paste0(if (!is.na(est)) paste0("estimated ", gb(est), "; "),
+               "threshold from energyRt.ondisk_ram = ",
+               format(options::opt("ondisk_ram", env = "energyRt")))
+      }
+    )
+  } else {
+    more <- NULL
+  }
+  key <- formatC(paste0(names(items), ":"), width = -.SETTING_KEY_WIDTH)
+  lines <- paste(key, items)
+  if (length(more)) {
+    lines <- c(lines[1L], paste0(strrep(" ", .SETTING_KEY_WIDTH + 1L), more),
+               lines[-1L])
+  }
+  .step_banner(title, unname(lines), verbose = verbose)
+  .step_plan(26L + isTRUE(prune) + (!isTRUE(sparse)) +
+               (length(fold_dims) > 0L) + isTRUE(validate))
+  invisible()
 }
 
 # Stage accounting is ALWAYS on; `verbose` only controls whether it is printed.
@@ -1192,10 +1226,10 @@ merge0 <- function(x, y,
   .step(verbose, "computing model-size summary")
   ms <- .scenario_size(scen)             # the slow scan
   .step_done(verbose)          # close it with its own elapsed time
-  cli::cli_rule()
+  .say_rule()
   .interp_dims(scen)
-  print(ms)
-  cat("\n")
+  .emit(paste(utils::capture.output(print(ms)), collapse = "\n"))
+  .say_rule()
   invisible()
 }
 
@@ -1209,7 +1243,6 @@ merge0 <- function(x, y,
   n <- vapply(nm, function(k) length(st[[k]]), integer(1))
   n <- n[n > 0]
   if (!length(n)) return(invisible())
-  cli::cli_text("{.strong dimensions}: ",
-                paste0(n, " ", names(n), collapse = ", "))
+  .emit("dimensions: ", paste0(n, " ", names(n), collapse = ", "))
   invisible()
 }

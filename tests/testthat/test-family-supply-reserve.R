@@ -161,15 +161,10 @@ test_that("on the matrix route an excluded reserve takes its definition row with
 # @covers pSupReserve mSupAva vSupOut depth=S backends=glpk
 test_that("a zero reserve leaves the supply without output, and the result unchanged", {
   skip_if_no_solver()
-  said <- character()
-  scen <- withCallingHandlers(
-    suppressWarnings(interpolate_model(
+  said <- utils::capture.output(
+    scen <- suppressWarnings(interpolate_model(
       sr_build(cheap_reserve = data.frame(res.up = 0)),
-      name = "sr_zero", overwrite = TRUE, verbose = 1)),
-    message = function(m) {
-      said <<- c(said, conditionMessage(m))
-      invokeRestart("muffleMessage")
-    })
+      name = "sr_zero", overwrite = TRUE, verbose = 1)))
   expect_match(said, "zero reserve gets no output there: SCHEAP in 1 region", all = FALSE)
   ava <- ff_param(scen, "mSupAva")
   expect_false("SCHEAP" %in% as.character(ava$sup))

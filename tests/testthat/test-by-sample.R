@@ -253,7 +253,7 @@ test_that("sample_summary weights the mean by each sample's coverage", {
   expect_false(isTRUE(all.equal(s$mean[1], plain)))
 
   # unequal coverage is announced, because the quantiles stay unweighted
-  expect_message(sample_summary(ens, "vSupOut", by = "region"),
+  expect_output(sample_summary(ens, "vSupOut", by = "region"),
                  "unequal shares of the year")
 })
 

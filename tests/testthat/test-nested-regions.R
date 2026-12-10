@@ -499,7 +499,7 @@ nr_self_model <- function(nat_lu, name) {
 
 test_that("a code repeated across adjacent geoframes drops its self-pair", {
   skip_if_no_geoscales()
-  expect_message(
+  expect_output(
     h <- .geo_hierarchy(nr_selfscale(), c("FR1", "FR2", "LU")),
     "same code at two adjacent geoframes")
   # The poisoned row. Left in, eqOutTot reads

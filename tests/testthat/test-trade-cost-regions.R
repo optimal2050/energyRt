@@ -59,14 +59,13 @@ test_that("an unregioned trade cost is reported, and a named one is silent", {
   # Reported, not refused. An unregioned row is the rate applied at every
   # endpoint -- the same rate a region subset would see -- so it is a legitimate
   # declaration that is merely easy to misread as a corridor total.
-  expect_message(
+  expect_output(
     interpolate_model(tcr_model(data.frame(fixom = 1), "tcr4"), name = "tcr4"),
     "applies at every endpoint")
-  expect_no_message(
+  expect_false(any(grepl("applies at every endpoint", utils::capture.output(
     interpolate_model(
       tcr_model(data.frame(region = c("R1", "R2"), fixom = c(0.5, 0.5)), "tcr5"),
-      name = "tcr5"),
-    message = "applies at every endpoint")
+      name = "tcr5")))))
 })
 
 test_that("the per-endpoint rate is what makes a region subset bear its own share", {
@@ -89,7 +88,7 @@ test_that("a cost at a coarse geoscale level is charged once, at that cell", {
   # It now costs the same as naming one child region: charged once, at NAT.
   expect_equal(tcr_obj(data.frame(region = "NAT", fixom = 1), "tcr6", TRUE), 180)
   expect_equal(tcr_obj(data.frame(region = "R1", fixom = 1), "tcr6b", TRUE), 180)
-  expect_message(
+  expect_output(
     interpolate_model(tcr_model(data.frame(region = "NAT", fixom = 1), "tcr7", TRUE),
                       name = "tcr7"),
     "charged ONCE at that cell")

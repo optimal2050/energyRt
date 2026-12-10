@@ -1539,7 +1539,7 @@ setMethod("print", "calendar", function(x, ...) {
     } else {
       ""
     }
-    message("calendar", nm, ": the timeframe `DAYHOUR` held the hours of an ",
+    .emit("calendar", nm, ": the timeframe `DAYHOUR` held the hours of an ",
             "average day as blocks and is now `HOUR`, each timeslice one ",
             "hour with the hours it stands for in `weight`. Per-timeslice ",
             "data on this calendar is that of one hour, so a model built on ",

@@ -138,7 +138,7 @@ test_that("mark_delete reports the dependents but does not refuse", {
   sd_local_store()
   mod <- sp_tech(c(40, 40, 40), optret = FALSE, name = "sdnote")
   sd_scen(mod, "sd_note_dep")
-  expect_message(mark_delete("sdnote", type = "model"), "reference it")
+  expect_output(mark_delete("sdnote", type = "model"), "reference it")
   mf <- yaml::read_yaml(sd_root("models", "sdnote", "model.yml"))
   expect_true(isTRUE(mf$marked_delete))
 })

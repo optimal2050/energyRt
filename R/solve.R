@@ -958,7 +958,7 @@ get_tmp_dir <- function(scen = NULL, arg = NULL) {
   rs <- tryCatch(.neos_run_dir(dir, spec, a$name %||% "",
                                verbose = isTRUE(a$verbose)),
                  error = function(e) {
-                   message("NEOS: ", conditionMessage(e))
+                   .emit("NEOS: ", conditionMessage(e))
                    1L
                  })
   # `finished`, not `solved`: the solver ran, but nothing has read the solution

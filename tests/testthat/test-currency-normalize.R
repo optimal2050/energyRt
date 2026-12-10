@@ -129,9 +129,9 @@ test_that("the report is one row per object and one factor per declaration", {
 
 test_that("the report prints the factors it applied", {
   mod <- .cn_model("MUSD2020", "MEUR2015", "MUSD2020")
-  expect_message(suppressWarnings(normalize_model_currency(mod)),
+  expect_output(suppressWarnings(normalize_model_currency(mod)),
                  "Currency normalisation -> MUSD2020")
-  expect_message(suppressWarnings(normalize_model_currency(mod)), "MEUR2015")
+  expect_output(suppressWarnings(normalize_model_currency(mod)), "MEUR2015")
   expect_silent(suppressWarnings(
     normalize_model_currency(mod, verbose = FALSE)))
 })

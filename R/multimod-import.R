@@ -1575,8 +1575,8 @@ fill_variable_domains <- function(model, prefer = c("spec", "hint"),
   }
 
   if (verbose) {
-    message("fill_variable_domains(prefer = '", prefer, "'):")
-    message("  filled from .mapping_spec: ", length(filled))
+    .emit("fill_variable_domains(prefer = '", prefer, "'):")
+    .emit("  filled from .mapping_spec: ", length(filled))
     if (length(conflicts)) {
       .say("  hint/spec conflicts (", prefer, " wins): ", length(conflicts))
       for (x in conflicts) .say2("    ", x)

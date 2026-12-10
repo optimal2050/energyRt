@@ -1753,7 +1753,7 @@ upgrade_scenario_layout <- function(path, verbose = isVerbose()) {
   if (!dir.exists(path) || !file.exists(.scen_file_find(path))) {
     stop("'", path, "' is not a saved scenario directory")
   }
-  say <- function(...) if (verbose) message(...)
+  say <- function(...) if (verbose) .emit(...)
 
   scen <- load_scenario(path, env = NULL, verbose = FALSE)
 

@@ -245,7 +245,7 @@ test_that("a run still being written refuses to be dropped", {
   unlink(fp(s@path, "runs", run, "output"), recursive = TRUE)
   expect_error(drop_scenario_run(s, run), "still running")
   # force is the documented override
-  expect_message(drop_scenario_run(s, run, force = TRUE), "Dropped run")
+  expect_output(drop_scenario_run(s, run, force = TRUE), "Dropped run")
 })
 
 test_that("a run still being written refuses an output seal", {
@@ -345,7 +345,7 @@ test_that("clear_run says so rather than acting on a run it need not touch", {
   ds_local("clear2")
   s <- ds_solve(ds_scen("DSCLR2"))
   run <- scenario_runs(s)$run[1]
-  expect_message(clear_run(s, run), "not marked running")
+  expect_output(clear_run(s, run), "not marked running")
   expect_identical(ds_rec(s, run)$status, "solved")
   expect_error(clear_run(s, "no-such-run"), "No run record")
 })

@@ -118,12 +118,12 @@ test_that("a demand naming no year is checked, not dropped", {
 })
 
 test_that("a clean result is reported as no contradiction, not as feasible", {
-  expect_message(check_feasibility(.cf_model()),
+  expect_output(check_feasibility(.cf_model()),
                  "a solve can still be infeasible")
 })
 
 test_that("the report names which side was checked", {
-  expect_message(check_feasibility(.cf_model(land = 10, per_gw = 20)),
+  expect_output(check_feasibility(.cf_model(land = 10, per_gw = 20)),
                  "\\[declared\\]")
 })
 
@@ -309,9 +309,9 @@ test_that("a capacity ceiling given for no particular year applies to every year
 })
 
 test_that("the report names the live retirement setting", {
-  expect_message(check_feasibility(.cf_model(land = 100, per_gw = 20)),
+  expect_output(check_feasibility(.cf_model(land = 100, per_gw = 20)),
                  "retirement is off")
-  expect_message(
+  expect_output(
     check_feasibility(.cf_model(land = 100, per_gw = 20, opt_ret = TRUE)),
     "retirement is on")
 })

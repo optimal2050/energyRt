@@ -52,7 +52,7 @@ test_that("a changed model UPDATES IN PLACE: same folder, new hash", {
 
   # re-saving a LOADED model is a genuine no-op (rehydrate-before-hash)
   back <- load_model("ipm", verbose = FALSE)
-  expect_message(save_model(back), "already in the store")
+  expect_output(save_model(back), "already in the store")
   expect_length(list.dirs(sl_root("models"), recursive = FALSE), 1L)
 })
 
@@ -83,9 +83,9 @@ test_that("seal freezes an entry; unseal reopens it", {
   unlink(sl_root("models"), recursive = TRUE)
   m <- save_model(sl_mod("slm", fixom = 1), verbose = FALSE)
 
-  expect_message(expect_identical(seal_model("slm"), "slm"), "sealed")
+  expect_output(expect_identical(seal_model("slm"), "slm"), "sealed")
   # identical content: still a silent no-op
-  expect_message(save_model(sl_mod("slm", fixom = 1)),
+  expect_output(save_model(sl_mod("slm", fixom = 1)),
                  "already in the store")
   # changed content: refused, naming the unseal verb
   expect_error(save_model(sl_mod("slm", fixom = 2), verbose = FALSE),
@@ -95,7 +95,7 @@ test_that("seal freezes an entry; unseal reopens it", {
   expect_true(isTRUE(mf$sealed))
   expect_identical(mf$sealed_hash, m@misc$hash)
 
-  expect_message(unseal_model("slm"), "unsealed")
+  expect_output(unseal_model("slm"), "unsealed")
   m2 <- save_model(sl_mod("slm", fixom = 2), verbose = FALSE)
   expect_false(identical(m2@misc$hash, m@misc$hash))
 })
@@ -140,7 +140,7 @@ test_that("mark_delete queues; delete_marked honors importance and seals", {
   seal_model("keep", verbose = FALSE)     # sealed wins over the mark
 
   # loading a marked entry says so
-  expect_message(load_model("del5", verbose = FALSE), "marked for deletion")
+  expect_output(load_model("del5", verbose = FALSE), "marked for deletion")
 
   # dry run: nothing deleted, actions classified
   out <- suppressMessages(delete_marked(verbose = FALSE))

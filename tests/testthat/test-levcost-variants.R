@@ -658,7 +658,7 @@ test_that("one expanded name still returns a single levcost, unknown names repor
   one <- suppressMessages(levcost(scen, name = built))
   expect_s3_class(one, "levcost")
   expect_false(inherits(one, "levcost_variants"))
-  expect_message(levcost(scen, name = "NOPE"), "not a technology")
+  expect_output(levcost(scen, name = "NOPE"), "not a technology")
 })
 
 test_that("levcost: the region is taken from every slot that names one", {

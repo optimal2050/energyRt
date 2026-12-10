@@ -98,7 +98,7 @@ verify_solution <- function(object,
   has_sol <- .vs_has_solution(object)
   res <- lapply(checks, function(nm) {
     if (verbose) {
-      message("verify_solution: ", nm, " (", reg[[nm]]$group, ") ... ",
+      .emit("verify_solution: ", nm, " (", reg[[nm]]$group, ") ... ",
               appendLF = FALSE)
     }
     t0 <- proc.time()[["elapsed"]]
@@ -109,7 +109,7 @@ verify_solution <- function(object,
            reason = paste0("check errored: ", conditionMessage(e)))
     })
     if (verbose) {
-      message(r$status %||% "?", " (",
+      .emit(r$status %||% "?", " (",
               format(proc.time()[["elapsed"]] - t0, digits = 2), "s)")
     }
     r

@@ -372,7 +372,7 @@
       if (!ignore_errors) {
         stop(errorCondition(msg, class = c("energyRt_param_ref_missing", "energyRt_error")))
       }
-      if (verbose) message(msg)
+      if (verbose) .emit(msg)
       return(FALSE)
     }
     p@misc$param_ref$resolved <- dir
@@ -441,7 +441,7 @@
   }
   info <- save_dataset(tbl, ref$name, verbose = FALSE,
                        memo = paste0("recomputed for ", scen@name))
-  if (verbose) message("Recomputed '", pname, "' from the model: ", info$name, "@", substr(h, 1, 8))
+  if (verbose) .emit("Recomputed '", pname, "' from the model: ", info$name, "@", substr(h, 1, 8))
   .param_version_dir(info$path, h)
 }
 

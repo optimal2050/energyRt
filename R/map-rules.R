@@ -207,7 +207,9 @@
     scen@modInp@parameters[[nm]] <- p
   }
   if (isTRUE(verbose) && length(nms)) {
-    .say("Map rules: ", paste(nms, collapse = ", "), " kept as rules, tables dropped")
+    .say_act("Map rules", length(nms), " map", if (length(nms) != 1L) "s",
+             " calculated on the fly (", paste(nms, collapse = ", "), ")",
+             level = 2L)
   }
   scen
 }

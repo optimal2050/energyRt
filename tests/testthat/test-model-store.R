@@ -94,7 +94,7 @@ test_that("save_model / load_model round-trips; identical content is a no-op", {
   expect_identical(nrow(find_in_registry(reg, type = "model", name = "msm")), 1L)
 
   # re-saving identical content is a no-op with a message
-  expect_message(save_model(mod), "already in the store")
+  expect_output(save_model(mod), "already in the store")
 
   # load by name, by name@hash8, and by path
   back <- load_model("msm", verbose = FALSE)

@@ -391,7 +391,7 @@ test_that("gg_trade_map accepts a Geoscale and a coarser level", {
 
   only_internal <- newTrade("TRD2", commodity = "ELC",
                             routes = data.frame(src = "R02", dst = "R03"))
-  expect_message(gg_trade_map(only_internal, map = gs, level = "zone"),
+  expect_output(gg_trade_map(only_internal, map = gs, level = "zone"),
                  "cross a boundary")
 })
 

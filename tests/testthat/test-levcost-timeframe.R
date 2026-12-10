@@ -82,7 +82,7 @@ test_that("a sub-annual parameter row declines annualization, and is named", {
 test_that("auto falls back to the native timeframe instead of annualizing", {
   # and native then insists on a calendar rather than guessing one
   expect_error(tf_run(tf_tech(c("W_A", "W_B"))), "needs a `calendar")
-  expect_message(
+  expect_output(
     try(levcost(tf_tech(c("W_A", "W_B")), comm = "ELC",
                 weather = list(tf_weather("W_A", 0.25), tf_weather("W_B", 0.35)),
                 region = "R1", horizon = newHorizon(2020:2049), discount = 0.07,

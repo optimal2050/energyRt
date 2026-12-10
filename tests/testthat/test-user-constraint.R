@@ -168,7 +168,7 @@ test_that("a constraint row no term reaches is dropped when it cannot bind, else
   term <- list(variable = "vTechNewCap", for.sum = list(tech = "T1"))
   yrs <- data.frame(year = c(2025L, 2030L, 2040L))
   # <= 0: the 2025 row is dropped with a message, the others stay
-  expect_message(s <- interpolate_model(mk(newConstraint("COFF", eq = "<=", for.each = yrs, term1 = term,
+  expect_output(s <- interpolate_model(mk(newConstraint("COFF", eq = "<=", for.each = yrs, term1 = term,
                                                          rhs = 0, defVal = 0)), name = "c1"),
                  "1 row\\(s\\) dropped.*year 2025")
   fe <- as.data.frame(get_data_slot(s@modInp@parameters$mCnsForEachCOFF))

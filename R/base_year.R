@@ -213,6 +213,14 @@ NULL
     "round", "round_tol", "log", "exclude")
 }
 
+# The capacity part of the base-year note: what the base year's capacity does,
+# and the processes left out of the rule.
+#' @noRd
+.baseyear_capacity_note <- function(capacity, relax = character()) {
+  if (!identical(capacity, "fixed")) return(", capacity not fixed")
+  paste0(", fixed capacity",
+         if (length(relax)) paste0(" except ", .brief_list(relax)))
+}
 
 .baseyear_freeze_retirement <- function(mod) {
   objs <- tryCatch(.model_objects(mod), error = function(e) list())

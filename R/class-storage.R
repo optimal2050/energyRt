@@ -846,7 +846,7 @@ setMethod("initialize", "storage", function(.Object, ...) {
            "use `cycle`.", call. = FALSE)
     }
     cycle <- if (fullYear) "ANNUAL" else "timeframe"
-    message("newStorage('", name, "'): `fullYear` is deprecated, use ",
+    .emit("newStorage('", name, "'): `fullYear` is deprecated, use ",
             "`cycle = \"", cycle, "\"`.")
   }
   if (is.logical(cycle) && length(cycle) == 1L && !is.na(cycle)) {

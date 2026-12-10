@@ -59,16 +59,19 @@ test_that("each stage opens and closes with one line at level 1", {
                "energyRt project: ", all = FALSE)
 
   said <- sm_said(mod <- save_model(mod, verbose = 1))
-  expect_match(said, "^Saving model 'smgen'\n  project: +[^\n]+\n  model: +models/",
-               all = FALSE)
+  expect_match(paste(said, collapse = "\n"),
+               "Saving model 'smgen'\n  project: +[^\n]+\n  model: +models/")
   expect_match(said, "^Model 'smgen' .* saved  \\(.*s\\)$", all = FALSE)
 
   said <- sm_said(load_model("smgen", verbose = 1))
-  expect_match(said, "^Loading model\n  project: ", all = FALSE)
+  expect_match(paste(said, collapse = "\n"), "Loading model\n  project: ")
   expect_match(said, "^Model 'smgen' loaded  \\(", all = FALSE)
 
   said <- sm_said(sc <- interpolate_model(mod, name = "sm1", verbose = 1))
-  expect_match(said, "preparing the model", all = FALSE)
+  expect_match(said, "storage: +in memory", all = FALSE)
+  expect_false(any(grepl("preparing the model", said)))
+  said2 <- sm_said(interpolate_model(mod, name = "sm2", verbose = 2))
+  expect_match(said2, "^preparing the model.* \\([0-9.]+s\\)$", all = FALSE)
   expect_match(said, "^Scenario 'sm1' interpolated  \\(in memory, ",
                all = FALSE)
 
@@ -77,9 +80,8 @@ test_that("each stage opens and closes with one line at level 1", {
                all = FALSE)
 
   said <- sm_said(sc <- save_scenario(sc, verbose = 1))
-  expect_match(said,
-               "^Saving scenario 'sm1'\n  project: +[^\n]+\n  scenario: +scenarios/",
-               all = FALSE)
+  expect_match(paste(said, collapse = "\n"),
+               "Saving scenario 'sm1'\n  project: +[^\n]+\n  scenario: +scenarios/")
   expect_match(said, "^Scenario 'sm1' saved  \\(", all = FALSE)
 
   # the printed scenario: where it is, what it is, and its runs
@@ -100,7 +102,7 @@ test_that("each stage opens and closes with one line at level 1", {
                all = FALSE)
 
   said <- sm_said(load_scenario(sc@path, env = NULL, verbose = 1))
-  expect_match(said, "^Loading scenario\n  project: ", all = FALSE)
+  expect_match(paste(said, collapse = "\n"), "Loading scenario\n  project: ")
   expect_match(said, "^Scenario 'sm1' loaded  \\(", all = FALSE)
 })
 

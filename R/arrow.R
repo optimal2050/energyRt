@@ -1353,7 +1353,7 @@ load_scenario <- function(
         "  Run refresh_registry() to rescan the scenarios store ('",
         get_scenarios_path(), "'), or pass the folder path.")
       if (!ignore_errors) stop(msg)
-      if (verbose) message(msg)
+      if (verbose) .emit(msg)
       return(invisible(FALSE))
     }
     path <- resolved
@@ -1388,11 +1388,11 @@ load_scenario <- function(
         "  Re-run and re-save the scenario with this version."
       )
       if (!ignore_errors) stop(msg)
-      if (verbose) message(msg)
+      if (verbose) .emit(msg)
       return(invisible(FALSE))
     }
     if (ver == 2L && verbose) {
-      message(
+      .emit(
         "Scenario '", basename(path), "' uses on-disk layout 2; it loads ",
         "fine. Run upgrade_scenario_layout('", path, "') to migrate it to ",
         "layout 3 (per-run folders with provenance under runs/)."
@@ -1403,7 +1403,7 @@ load_scenario <- function(
     if (!file.exists(path)) {
       msg <- paste0("Scenario file '", path, "' has not been found.")
       if (!ignore_errors) stop(msg)
-      if (verbose) message(msg)
+      if (verbose) .emit(msg)
       return(invisible(FALSE))
     }
   } else {
@@ -1413,14 +1413,14 @@ load_scenario <- function(
   if (is.null(scen_obj)) {
     msg <- paste0("Scenario file '", path, "' could not be read.")
     if (!ignore_errors) stop(msg)
-    if (verbose) message(msg)
+    if (verbose) .emit(msg)
     return(invisible(FALSE))
   }
   if (!inherits(scen_obj, "scenario")) {
     msg <- paste0(path, " must contain a 'scenario' object; actual class: ",
                   class(scen_obj)[1])
     if (!ignore_errors) stop(msg)
-    if (verbose) message(msg)
+    if (verbose) .emit(msg)
     return(invisible(FALSE))
   }
 
@@ -1516,7 +1516,7 @@ load_scenario <- function(
         "the saved reference (check_scenario_models() lists the candidates)."
       )
       if (!ignore_errors) stop(msg)
-      if (verbose) message(msg)
+      if (verbose) .emit(msg)
       return(invisible(FALSE))
     }
     # the scenario's own repositories, saved with it, are added back
@@ -1553,7 +1553,7 @@ load_scenario <- function(
   ds_ok <- tryCatch(resolve_ds(), error = function(e) e)
   if (inherits(ds_ok, "error")) {
     if (!ignore_errors) stop(ds_ok)
-    if (verbose) message(conditionMessage(ds_ok))
+    if (verbose) .emit(conditionMessage(ds_ok))
     return(invisible(FALSE))
   }
 
@@ -1575,7 +1575,7 @@ load_scenario <- function(
                     verbose = FALSE),
       error = function(e) {
         if (verbose) {
-          message("Could not activate the default run '",
+          .emit("Could not activate the default run '",
                   .run_id(def$variant, def$solve), "': ",
                   conditionMessage(e))
         }
@@ -1624,7 +1624,7 @@ load_scenario <- function(
       "Use 'overwrite = TRUE' or different name"
     )
     if (!ignore_errors) stop(msg)
-    if (verbose) message(msg)
+    if (verbose) .emit(msg)
     return(invisible(FALSE))
   }
   if (!exists(name, envir = env) | overwrite) {

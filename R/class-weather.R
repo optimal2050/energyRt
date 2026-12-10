@@ -435,7 +435,7 @@ materialize_weather_transforms <- function(mod, verbose = isVerbose(2)) {
     .materialize_weather_clone(state$wobjs[[p$weather]], p$transform, p$args)
   })
   if (verbose) {
-    message("Materialized ", length(clones), " weather transform(s): ",
+    .say("Materialized ", length(clones), " weather transform(s): ",
             .brief_list(vapply(clones, slot, "", "name")))
   }
   clones
@@ -559,7 +559,7 @@ materialize_weather_clusters <- function(mod, verbose = isVerbose(2),
     .weather_cluster_clone(wobjs[[p$weather]], p$cluster, nm)
   })
   if (verbose) {
-    message("Materialized ", length(clones), " weather cluster(s): ",
+    .say("Materialized ", length(clones), " weather cluster(s): ",
             .brief_list(names(pending)))
   }
   do.call(add, c(list(mod), unname(clones)))

@@ -127,7 +127,7 @@ test_that("store_entry hook names store folders; name resolution still works", {
   set_path_builder(store_entry = function(type, name) {
     paste(substr(type, 1, 3), name, sep = "_")
   })
-  expect_message(save_model(mod), "already in the store")
+  expect_output(save_model(mod), "already in the store")
   mod2 <- sp_tech(c(100, 100, 90), optret = FALSE, name = "pbsm")
   up <- suppressMessages(save_model(mod2, verbose = FALSE))
   expect_identical(basename(up@misc$path), "mod_pbsm")

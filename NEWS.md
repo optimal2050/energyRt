@@ -808,6 +808,8 @@ continue. Upgrading from 0.50 is not a drop-in: see *Breaking changes*.
 
 ## Breaking changes
 
+* Progress and notes are printed to standard output, not signalled as messages: `verbose = 0` (or `options(energyRt.verbose = 0)`) silences them, `suppressMessages()` does not.
+* `interpolate_model()` at `verbose = 1` prints its settings, a rewritten `(k/N)` stage line and the closing size; the stage list, the process and map lists and the base-year detail are at `verbose = 2`.
 * The rented-GPU presets are removed: `mm_cuopt_cloud`, `pyomo_cuopt_cloud`, `julia_cuopt_cloud`, their `_crossover` variants and `mmcloud_crossover`, `mmcloud_pyomo*`; `mmcloud` is now the queue preset. A stored solver spec with `where = "remote"` stops and names `mmcloud`.
 
 * `ncap.*` and `ret.*` bounds of technologies, storage and trades are yearly rates; they carried the period length a second time (trade bounds were period totals).

@@ -50,7 +50,7 @@ test_that("save_repository / load_repository round-trips; identical content is a
   expect_identical(mf$class, "repository")
   expect_identical(substr(mf$hash, 1, 8), h8)
 
-  expect_message(save_repository(repo), "already in the store")
+  expect_output(save_repository(repo), "already in the store")
 
   back <- load_repository(repo@name, verbose = FALSE)
   expect_s4_class(back, "repository")

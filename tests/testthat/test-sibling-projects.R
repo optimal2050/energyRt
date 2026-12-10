@@ -145,16 +145,13 @@ test_that("a base year solved in a sibling project is carried and linked", {
   scen_BY <- suppressMessages(save_scenario(scen_BY, verbose = FALSE))
 
   open_project(pj$beta, verbose = FALSE)
-  said <- character()
-  ref <- withCallingHandlers(
-    interpolate_model(mk(), name = "REF", ondisk = FALSE,
-                      base_year_scenario = "alpha::BY2025", verbose = TRUE),
-    message = function(m) {
-      said <<- c(said, conditionMessage(m))
-      invokeRestart("muffleMessage")
-    })
-  expect_match(grep("taken from", said, value = TRUE),
-               "Base year 2025 is taken from 'alpha::BY2025'")
+  said <- utils::capture.output(
+    ref <- interpolate_model(mk(), name = "REF", ondisk = FALSE,
+                             base_year_scenario = "alpha::BY2025",
+                             verbose = TRUE))
+  expect_match(grep("presolved", said, value = TRUE),
+               "base year: 2025, presolved (alpha::BY2025), excluded",
+               fixed = TRUE)
   link <- ref@misc$base_year
   expect_identical(link$scenario, "BY2025")
   expect_identical(link$project, "alpha")
