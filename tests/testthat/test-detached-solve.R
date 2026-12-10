@@ -429,3 +429,18 @@ test_that("clear_run() takes a path, and mirrors the status into the registry", 
   expect_error(clear_run(42, "x"), "must be a scenario")
   expect_error(clear_run(file.path(root, "nope"), "x"), "no directory at")
 })
+
+test_that("a solution read that is not optimal clears an earlier optimal", {
+  ds_local("stale_opt")
+  s <- ds_solve(ds_scen("DSSTALE"))
+  run <- scenario_runs(s)$run[1]
+  expect_true(isTRUE(s@status$optimal))
+  # the solver's log of a time-limited solve: a status other than 1
+  lg_file <- fp(s@path, "runs", run, "output", "log.csv")
+  lg <- utils::read.csv(lg_file, stringsAsFactors = FALSE)
+  lg$value[lg$parameter == "solution status"] <- "0"
+  utils::write.csv(lg, lg_file, row.names = FALSE)
+  s2 <- suppressWarnings(suppressMessages(read_solution(s, run = run, verbose = FALSE)))
+  expect_false(isTRUE(s2@status$optimal))
+  expect_match(s2@modOut@stage, "not optimal")
+})

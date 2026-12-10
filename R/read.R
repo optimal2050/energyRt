@@ -907,6 +907,11 @@ read_solution <- function(object, run = NULL, dir = NULL, wait = FALSE,
     # run read afterwards kept `status: not-optimal` while the object said
     # solved. See `.run_record_read()` for why it is not a full record write.
     .run_record_read(scen, arg$solver.dir)
+  } else {
+    # The status describes THIS solution. Left as it was, an earlier `TRUE`
+    # (an earlier solve, or a base the scenario was derived from) called a
+    # time-limited iterate optimal, and solve_scenario() recorded it as solved.
+    scen@status$optimal <- FALSE
   }
 
   # Keeping the solution is available on BOTH branches -- a recorded run and an

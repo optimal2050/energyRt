@@ -1096,6 +1096,8 @@ continue. Upgrading from 0.50 is not a drop-in: see *Breaking changes*.
 
 ## Bug fixes
 
+* `read_solution()` clears the scenario's optimal status when the solution it reads is not optimal; an earlier optimal status called a time-limited iterate optimal and its run was recorded as solved.
+
 * A scenario derived from a solved base (`interpolate_model(..., base = REF)`) no longer carries the base's optimal status, which made `solve_scenario()` refuse it as already solved.
 
 * PDF reports: tables carry numbered captions, fit the page width and stay in normal weight; figures stay where they are placed; reports of single objects compile.
