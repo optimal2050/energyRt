@@ -226,7 +226,9 @@ mm_cuopt_wsl_py$gpu_api <- "python"
 # above 48 GB, ...) set the GPU the job needs, in place of the service's
 # estimate from the matrix size; NA leaves it to the service. `rounds`: up to
 # this many rounds of `gpu_time_limit` each; a round that reaches its limit is
-# queued again and continues where it stopped (PDLP Stable2).
+# queued again and continues where it stopped (PDLP Stable2). `diagnostics =
+# TRUE` asks for per-equation tables while it solves, named from the run's
+# matrix index, which is sent with the job (about the size of the matrix).
 #
 # Local build, remote solve -- not the other way round: measured on the 41-node
 # full-year model, rented cores are ~1.9x slower than a desktop and the build
@@ -242,7 +244,8 @@ mmcloud <- list(
   watchdog = "infeasibility",
   min_vram_gb = NA_real_,
   gpu_class = NA_character_,
-  rounds = 1L
+  rounds = 1L,
+  diagnostics = FALSE
 )
 
 ## Python/Pyomo via NEOS (remote solve; no local solver, needs env var NEOS_EMAIL)

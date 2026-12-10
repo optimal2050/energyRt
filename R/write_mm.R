@@ -135,7 +135,7 @@
   if (a$where %in% c("local", "wsl") || !is.null(a$service)) {
     keep <- c("solver", "where", "control", "service", "service_urgency",
               "service_poll", "service_max_wait", "service_gpu", "service_rounds",
-              "service_args",
+              "service_diagnostics", "service_args",
               "label", "size")
     yaml::write_yaml(a[intersect(keep, names(a))],
                      fp(arg$solver.dir, "solve.yml"))

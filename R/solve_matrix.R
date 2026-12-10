@@ -438,6 +438,7 @@ mm_run <- function(dir = ".", verbose = TRUE, stream = TRUE, resend = FALSE,
          service_urgency = s$service_urgency %||% "normal",
          service_poll = s$service_poll, service_max_wait = s$service_max_wait,
          service_gpu = .service_gpu(s), service_rounds = .service_rounds(s),
+         service_diagnostics = if (isTRUE(s$diagnostics)) TRUE,
          service_args = s$service_args, label = scen_name)
   }
   c(list(solver = solver, where = where, control = control,

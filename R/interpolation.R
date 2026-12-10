@@ -6028,7 +6028,10 @@ setMethod("interpolate", signature(object = "scenario"),
   scen@modInp <- .base_materialize(base@modInp,
                                    touched = c("levy", levy_par, levy_map, agg_map))
   scen@modOut <- new("modOut")
+  # nothing of the base's solve carries over: a stale `optimal` made
+  # solve_scenario() refuse the new scenario as already solved
   scen@status$solved <- FALSE
+  scen@status$optimal <- FALSE
   scen@status$script <- FALSE
   scen@misc$run <- NULL
   scen@misc$base <- list(name = base@name, path = base@path %||% "",

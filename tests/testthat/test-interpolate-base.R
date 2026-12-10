@@ -66,6 +66,21 @@ test_that("a derived scenario equals the full interpolation", {
   expect_match(shown, "^Inputs: +sparse, .*not folded$", all = FALSE)
 })
 
+test_that("a scenario derived from a solved base starts unsolved", {
+  mod <- ut_build("R1", "d365_h24_1dps")
+  ref <- .ib_quiet(interpolate_model(mod, .ib_ref_add(), name = "REF", verbose = FALSE))
+  # as a solved, read base carries them
+  ref@status$solved <- TRUE
+  ref@status$optimal <- TRUE
+  der <- .ib_quiet(do.call(interpolate_model,
+    c(list(mod), .ib_new(), list(name = "CAP", base = ref, verbose = FALSE))))
+  # a stale `optimal` made solve_scenario() refuse it as already solved
+  expect_false(isTRUE(der@status$optimal))
+  expect_false(isTRUE(der@status$solved))
+  # and no values of the base's solution
+  expect_true(all(vapply(der@modOut@variables, NROW, numeric(1)) == 0))
+})
+
 test_that("a folded base gives a folded derived scenario equal to the full one", {
   skip_if_tier_below("fast")
   p <- .ib_pair(ut_build("R3", "d365_h24_1dps"), fold = TRUE)

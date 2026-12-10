@@ -57,7 +57,10 @@
 #' rounds of `gpu_time_limit` each: a round that reaches its limit is queued
 #' again and continues where it stopped, on the GPU that ran it, with PDLP in
 #' its Stable2 mode. The run's matrix check, when it was made, goes with the
-#' job as numbers for the service's solve statistics.
+#' job as numbers for the service's solve statistics. `diagnostics = TRUE`
+#' asks for per-equation tables while it solves (by equation, variable and
+#' year, the worst rows and columns), named from the run's matrix index, which
+#' is sent with the job; they come back into the run's `diagnostics/` folder.
 #'
 #' The `julia_*` presets call Julia directly, building a JuMP model in a Julia
 #' subprocess, and so reach the solvers Julia's HiGHS build carries and the R

@@ -101,6 +101,8 @@ continue. Upgrading from 0.50 is not a drop-in: see *Breaking changes*.
 
 * `recast_object(as = "split")` inverts the cluster relabel, each cluster going back to the member it was, and `as = "objects"` mints one object per former member. A derived cluster is refused rather than divided.
 
+* `solver_options$mmcloud` gains `diagnostics`: `TRUE` asks the service for per-equation tables while it solves, named from the run's matrix index, which goes with the job.
+
 * `solver_options$mmcloud` gains `rounds`: a cloud solve that reaches its time limit is queued again and continues where it stopped, up to that many rounds. The run's matrix check goes with the job as numbers for the service's solve statistics.
 
 * `mm_run(dir, resend = TRUE)` solves a written matrix again on the solve service, from the copy the service holds when it still has one; `min_vram_gb` and `gpu_class` name the GPU for it. Nothing is interpolated or written again.
@@ -1093,6 +1095,8 @@ continue. Upgrading from 0.50 is not a drop-in: see *Breaking changes*.
   profiles are built for; `"m12_h24"` and `"topia_seasons"` are removed.
 
 ## Bug fixes
+
+* A scenario derived from a solved base (`interpolate_model(..., base = REF)`) no longer carries the base's optimal status, which made `solve_scenario()` refuse it as already solved.
 
 * PDF reports: tables carry numbered captions, fit the page width and stay in normal weight; figures stay where they are placed; reports of single objects compile.
 * `report()` names the parts it could not compute in one closing line; `verbose = 2` gives the reasons.

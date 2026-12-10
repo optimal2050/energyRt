@@ -192,7 +192,10 @@
       wait = TRUE, poll = poll, max_wait = max_wait, echo = verbose,
       # the size lets the service choose a GPU the matrix fits
       nnz = a$size$nnz, n_rows = a$size$n_rows, n_cols = a$size$n_cols,
-      rounds = a$service_rounds, client_stats = .service_client_stats(dir))
+      rounds = a$service_rounds, client_stats = .service_client_stats(dir),
+      # per-equation diagnostics, named from the matrix index beside it
+      diagnostics = if (isTRUE(a$service_diagnostics)) TRUE,
+      index_dir = if (isTRUE(a$service_diagnostics)) dir)
     # the preset's GPU, then `service_args`, which is the service's own
     # vocabulary and has the last word
     extra <- c(a$service_gpu, a$service_args)
