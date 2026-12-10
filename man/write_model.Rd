@@ -106,6 +106,7 @@ Other write scenario:
 \code{\link[=write]{write()}}
 
 Other solving:
+\code{\link[=commodity_balance]{commodity_balance()}},
 \code{\link[=dual_price]{dual_price()}},
 \code{\link[=mm_run]{mm_run()}},
 \code{\link[=read_solution]{read_solution()}},

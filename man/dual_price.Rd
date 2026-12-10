@@ -49,6 +49,7 @@ dual_price(scen, commodity = "ELC")
 \code{\link[=getData]{getData()}} for the duals themselves.
 
 Other solving:
+\code{\link[=commodity_balance]{commodity_balance()}},
 \code{\link[=mm_run]{mm_run()}},
 \code{\link[=read_solution]{read_solution()}},
 \code{\link[=solve_by_region]{solve_by_region()}},

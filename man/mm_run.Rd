@@ -39,6 +39,7 @@ one that wrote the matrix.
 collect it.
 
 Other solving:
+\code{\link[=commodity_balance]{commodity_balance()}},
 \code{\link[=dual_price]{dual_price()}},
 \code{\link[=read_solution]{read_solution()}},
 \code{\link[=solve_by_region]{solve_by_region()}},

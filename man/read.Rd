@@ -135,6 +135,7 @@ deprecated spelling of that);
 \code{\link[=save_scenario]{save_scenario()}}.
 
 Other solving:
+\code{\link[=commodity_balance]{commodity_balance()}},
 \code{\link[=dual_price]{dual_price()}},
 \code{\link[=mm_run]{mm_run()}},
 \code{\link[=solve_by_region]{solve_by_region()}},

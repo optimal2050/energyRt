@@ -27,6 +27,8 @@ continue. Upgrading from 0.50 is not a drop-in: see *Breaking changes*.
 
 ## New features
 
+* `commodity_balance()` reports the supply and use of one commodity as a long table, one row per balance variable, signed by the variable's role so a cell's rows sum to its `vBalance`. Losses are not a row: the terms are already net of them.
+
 * `solver_options$mmcloud` sends the matrix to the multimod.cloud GPU queue, which chooses the solver (`mm_solver = "auto"`), and decodes the solution locally; `gpu_*` settings on the preset are passed on. Needs the 'mmcloud' package and an API token, checked before the model is written.
 * `report()` re-renders a report that was rendered by different package code or another version of the palette package, instead of answering that it is up to date.
 * `clear_report_cache()` with no argument covers every reports folder of the project, as `list_reports()` does, and says what it did to each; it used to reach only the project-level folder.

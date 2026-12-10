@@ -293,6 +293,7 @@ reference:
   desc: Getting tidy data out of a solved scenario.
   contents:
   - getData
+  - commodity_balance
   - dual_price
   - get_variable
   - get_weather

@@ -576,16 +576,10 @@ print.solution_verification <- function(x, detail = c("full", "issues"), ...) {
   scen <- ctx$scen
   tot_var <- if (side == "out") "vOutTot" else "vInpTot"
   dom_map <- if (side == "out") "mvOutTot" else "mvInpTot"
-  components <- if (side == "out") {
-    c(mDummyImport = "vDummyImport", mSupOutTot = "vSupOutTot",
-      mEmsFuelTot = "vEmsFuelTot", mAggOut = "vAggOutTot",
-      mTechOutTot = "vTechOutTot", mStorageOutTot = "vStorageOutTot",
-      mImport = "vImportTot", mvTradeIrAOutTot = "vTradeIrAOutTot")
-  } else {
-    c(mvDemInp = "vDemInp", mDummyExport = "vDummyExport",
-      mTechInpTot = "vTechInpTot", mStorageInpTot = "vStorageInpTot",
-      mExport = "vExportTot", mvTradeIrAInpTot = "vTradeIrAInpTot")
-  }
+  # the component list is `.balance_components()` (R/balance.R), shared with
+  # `commodity_balance()` so the check and the reporter cannot name different
+  # sets of terms
+  components <- .balance_components()[[side]]
 
   dom <- .vs_par(scen, dom_map)
   if (is.null(dom) || nrow(dom) == 0) return(.vs_skip(paste(dom_map, "absent or empty")))

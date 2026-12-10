@@ -53,6 +53,7 @@ Encoding: UTF-8
 Collate: 
     'accessors.R'
     'arrow.R'
+    'balance.R'
     'carry.R'
     'utils.R'
     'zzz.R'

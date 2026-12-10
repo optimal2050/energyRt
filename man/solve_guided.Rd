@@ -119,6 +119,7 @@ sum(getData(res$final, "vObjective", merge = TRUE)$value)
 \code{\link[=solve_recursive]{solve_recursive()}}, \code{\link[=apply_targets]{apply_targets()}}, \code{\link[=guided_gap]{guided_gap()}}
 
 Other solving:
+\code{\link[=commodity_balance]{commodity_balance()}},
 \code{\link[=dual_price]{dual_price()}},
 \code{\link[=mm_run]{mm_run()}},
 \code{\link[=read_solution]{read_solution()}},
