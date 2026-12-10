@@ -355,7 +355,7 @@ rm(.cl)
 
 #' @method print energyRt_size
 #' @export
-print.energyRt_size <- function(x, ...) {
+print.energyRt_size <- function(x, tables = TRUE, ...) {
   mb <- function(b) format(structure(b, class = "object_size"), units = "auto")
   num <- function(v) format(v, big.mark = ",", scientific = FALSE, trim = TRUE)
   cat(sprintf("size: %s '%s'\n", x$class %||% "scenario", x$name))
@@ -395,10 +395,10 @@ print.energyRt_size <- function(x, ...) {
     }
     cat(sprintf("  estimate   : ~%s variables, ~%s constraints (from gating maps)\n",
                 num(x$n_var_est), num(x$n_con_est)))
-    cat("  top parameters by rows:\n")
+    if (isTRUE(tables)) cat("  top parameters by rows:\n")
   }
   tb <- x$tables
-  if (!is.null(tb) && nrow(tb)) {
+  if (isTRUE(tables) && !is.null(tb) && nrow(tb)) {
     isn <- vapply(tb, is.numeric, logical(1))
     hdr <- sum(isn) > 1L
     out <- format(c(if (hdr) "", as.character(tb[[1]])))

@@ -1010,7 +1010,7 @@ merge0 <- function(x, y,
 # Start-of-run banner: the resolved storage / sparse / prune / fold / validate
 # choices. No-op unless verbose. Also resets the stage clock.
 .interp_banner <- function(scen, sparse, prune, fold_dims, validate, ondisk,
-                           verbose, od = NULL) {
+                           verbose, od = NULL, model = NULL) {
   if (!isTRUE(verbose)) return(invisible())
   gb <- function(v) sprintf("%.1f GB", v / 2^30)
   auto <- isTRUE(od$auto) && !is.null(od$limit) && !is.na(od$limit)
@@ -1049,6 +1049,25 @@ merge0 <- function(x, y,
   if (length(more)) {
     lines <- c(lines[1L], paste0(strrep(" ", .SETTING_KEY_WIDTH + 1L), more),
                lines[-1L])
+  }
+  # where the run is, and the model it is built from: its store folder, or its
+  # name when it is held in memory
+  root <- tryCatch(get_project_root(), error = function(e) NULL)
+  mod <- model
+  mpath <- tryCatch(getObjPath(mod), error = function(e) NULL)
+  model <- if (length(mpath) == 1L && !is.na(mpath) && nzchar(mpath) &&
+               dir.exists(mpath)) {
+    it <- .path_items(mpath, "model")
+    if ("model" %in% names(it)) it[["model"]] else it[["path"]]
+  } else if (!is.null(mod) && length(mod@name) == 1L && nzchar(mod@name)) {
+    paste0(mod@name, " (in memory)")
+  }
+  where <- c(project = if (length(root) && nzchar(root[1])) {
+    gsub("[\\\\/]+", "/", root[1])
+  }, model = model)
+  if (length(where)) {
+    lines <- c(paste(formatC(paste0(names(where), ":"),
+                             width = -.SETTING_KEY_WIDTH), where), lines)
   }
   .step_banner(title, unname(lines), verbose = verbose)
   .step_plan(26L + isTRUE(prune) + (!isTRUE(sparse)) +
@@ -1228,7 +1247,9 @@ merge0 <- function(x, y,
   .step_done(verbose)          # close it with its own elapsed time
   .say_rule()
   .interp_dims(scen)
-  .emit(paste(utils::capture.output(print(ms)), collapse = "\n"))
+  # the largest parameters are level-2 detail; `size()` has them at any level
+  .emit(paste(utils::capture.output(print(ms, tables = isVerbose(2L))),
+              collapse = "\n"))
   .say_rule()
   invisible()
 }

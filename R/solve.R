@@ -450,7 +450,8 @@ get_tmp_dir <- function(scen = NULL, arg = NULL) {
     # "Writing files: " WITHOUT a newline, so a backend's own output landed
     # glued to the end of it.
     .step_banner(paste0("write_model: ", scen@name),
-                 .run_banner_items(scen, arg), verbose = arg$verbose)
+                 .run_banner_items(scen, arg), verbose = arg$verbose,
+                 rule = TRUE)
     .excl <- NULL
     if (length(arg$exclude)) {
       .excl <- .exclude_apply(scen, arg$exclude)

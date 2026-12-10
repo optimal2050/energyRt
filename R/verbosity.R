@@ -584,7 +584,8 @@
 # `cli_dl` renders a definition list, which is what `interpolate_model()` has
 # always printed; `items` is a named character vector.
 #' @noRd
-.step_banner <- function(title, items = character(), verbose = TRUE) {
+.step_banner <- function(title, items = character(), verbose = TRUE,
+                         rule = FALSE) {
   if (!isTRUE(verbose)) return(invisible())
   .step_clock$msg  <- NULL
   .step_clock$open <- FALSE
@@ -596,9 +597,13 @@
   .emit("")
   .emit(.rule_line(title))
   if (length(items)) {
-    if (!is.null(names(items))) items <- paste0(names(items), ": ", items)
+    if (!is.null(names(items))) {
+      items <- paste(formatC(paste0(names(items), ":"),
+                             width = -.SETTING_KEY_WIDTH), items)
+    }
     .emit(paste(items, collapse = "\n"))
   }
+  if (isTRUE(rule)) .emit(.rule_line())
   invisible()
 }
 

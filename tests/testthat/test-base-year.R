@@ -800,7 +800,7 @@ test_that("a pre-solved base year is carried however it is handed over", {
   said <- utils::capture.output(interpolate_model(
     mk(), name = "pj_said", ondisk = FALSE, base_year_scenario = "BY_staged",
     verbose = TRUE))
-  about <- grep("presolved", said, value = TRUE)
+  about <- grep("^base year:.*presolved", said, value = TRUE)
   expect_length(about, 1L)
   expect_false(any(grepl("not optimised|carried into|carried forward", said)))
   expect_match(about, "base year: 2025, presolved (BY_staged), excluded", fixed = TRUE)

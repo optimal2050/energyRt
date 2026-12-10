@@ -529,7 +529,7 @@ interpolate_model <- function(object, name = NULL, ..., base = NULL,
     scen <- mark_inMemory(scen)
   }
   .interp_banner(scen, sparse, prune, fold_dims, validate, ondisk, verbose,
-                 od = .od)
+                 od = .od, model = .model_given)
   .step(verbose, "preparing the model: settings, regions, repositories",
         draw = FALSE)
   # Parameter path resolver. In-memory scenarios (`ondisk = FALSE`, `mi_path`
