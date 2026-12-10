@@ -134,13 +134,17 @@
 # holds the handle of a job sent for THIS matrix -- collect that job instead of
 # sending it again. That is what makes `mm_run(dir)` a resume: a session that
 # ended during the wait loses nothing. A matrix written after the handle is a
-# new model, and is sent.
+# new model, and is sent. `resend` solves it again: a new round of the recorded
+# job from the matrix the service holds, or the matrix sent again when the
+# service no longer keeps it; with no job recorded it is simply sent.
 #' @noRd
-.mm_service_solve <- function(mps, dir, a, verbose = TRUE) {
+.mm_service_solve <- function(mps, dir, a, verbose = TRUE, resend = FALSE) {
   .need_mmcloud(paste0("the ", a$service, " solve"), a$service)
   handle <- fp(dir, "cloud_job.yml")
-  resume <- file.exists(handle) && file.mtime(handle) >= file.mtime(mps)
+  recorded <- file.exists(handle) && file.mtime(handle) >= file.mtime(mps)
   ctl <- a$control %||% list()
+  poll <- a$service_poll %||% 15
+  max_wait <- a$service_max_wait %||% Inf
   # A job that ends without a solution (cancelled, failed, nothing written), or
   # that the service refused or failed, is an outcome: reported like an
   # infeasible solve, the written model kept for sending again. mmcloud classes
@@ -153,19 +157,13 @@
     list(status_message = paste("not solved:", why),
          objective = NA_real_, sol_file = NA_character_, run_time = NA_real_)
   }
-  r <- tryCatch(if (resume) {
-    if (verbose) .cat("  resuming the job recorded in cloud_job.yml\n")
-    .mmcloud_fun("cloud_collect")(dir, poll = a$service_poll %||% 15,
-                                  max_wait = a$service_max_wait %||% Inf,
-                                  echo = verbose)
-  } else {
+  send <- function() {
     args <- list(
       mps, dir = dir, service = a$service, solver = a$solver,
       params = .service_params(ctl), time_limit = ctl$time_limit %||% 3600,
       urgency = a$service_urgency %||% "normal",
       label = a$label %||% basename(dir), sol_name = "model.sol.gz",
-      wait = TRUE, poll = a$service_poll %||% 15,
-      max_wait = a$service_max_wait %||% Inf, echo = verbose,
+      wait = TRUE, poll = poll, max_wait = max_wait, echo = verbose,
       # the size lets the service choose a GPU the matrix fits
       nnz = a$size$nnz, n_rows = a$size$n_rows, n_cols = a$size$n_cols)
     # the preset's GPU, then `service_args`, which is the service's own
@@ -173,6 +171,28 @@
     extra <- c(a$service_gpu, a$service_args)
     args[names(extra)] <- extra
     do.call(.mmcloud_fun("cloud_solve_mps"), args[!vapply(args, is.null, logical(1))])
+  }
+  # Again: a new round of the recorded job, from the matrix the service holds,
+  # so nothing is uploaded; sent again when the service no longer keeps it (410).
+  again <- function() {
+    if (verbose) .cat("  solving the matrix the service holds again\n")
+    tryCatch(
+      do.call(.mmcloud_fun("cloud_continue"), c(list(
+        dir, wait = TRUE, poll = poll, max_wait = max_wait, echo = verbose),
+        a$service_gpu)),
+      mmcloud_service_error = function(e) {
+        if (!identical(as.integer(e$status), 410L)) stop(e)
+        if (verbose) .cat("  the service no longer keeps the matrix: sending it again\n")
+        send()
+      })
+  }
+  r <- tryCatch(if (recorded && isTRUE(resend)) {
+    again()
+  } else if (recorded) {
+    if (verbose) .cat("  resuming the job recorded in cloud_job.yml\n")
+    .mmcloud_fun("cloud_collect")(dir, poll = poll, max_wait = max_wait, echo = verbose)
+  } else {
+    send()
   }, error = unsolved)
   # the shape multimod::solve_mps() returns, so the decode that follows is the
   # same for every place a matrix is solved, plus the solver the service ran

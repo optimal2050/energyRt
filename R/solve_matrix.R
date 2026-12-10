@@ -110,13 +110,30 @@
 #'   is written, which is the only live view of a HiGHS solve -- the `highs`
 #'   package surfaces none of the solver's own output. `FALSE` solves in this
 #'   process, leaving the log to be read afterwards (or followed by hand).
+#' @param resend for a solve service: solve the matrix again instead of
+#'   collecting the job already recorded in the directory (`cloud_job.yml`) --
+#'   after a job that failed, or ran out of time. The service solves the matrix
+#'   it still holds, so nothing is uploaded; one it no longer keeps is sent again.
+#' @param min_vram_gb,gpu_class for a solve service: the GPU the job needs, in
+#'   place of the preset's (see [solver_options]), e.g. `gpu_class = "V3"` after
+#'   a job ran out of memory. The service already queues such a job again for a
+#'   larger GPU when it has one.
+#'
+#' @section Solving a written matrix again:
+#' Nothing is interpolated or written again: the run directory holds the matrix
+#' and the solve settings.
+#' ```
+#' mm_run(dir, resend = TRUE, gpu_class = "V3")
+#' scen <- read_solution(scen, run = "<run>", save = TRUE)
+#' ```
 #'
 #' @returns the solver's status, invisibly.
 #' @seealso [write_model()] to produce the directory, [read_solution()] to
 #'   collect it.
 #' @family solving
 #' @export
-mm_run <- function(dir = ".", verbose = TRUE, stream = TRUE) {
+mm_run <- function(dir = ".", verbose = TRUE, stream = TRUE, resend = FALSE,
+                   min_vram_gb = NULL, gpu_class = NULL) {
   .need_multimod("mm_run()")
   verbose <- .verbose_publish(verbose)   # this call's level wins; see verbosity.R
   dir <- normalizePath(dir, winslash = "/", mustWork = TRUE)
@@ -126,6 +143,16 @@ mm_run <- function(dir = ".", verbose = TRUE, stream = TRUE) {
          "matrix by write_model(solver = <a matrix preset>).", call. = FALSE)
   }
   a <- yaml::read_yaml(spec)
+  gpu <- list(min_vram_gb = min_vram_gb, gpu_class = gpu_class)
+  gpu <- gpu[!vapply(gpu, is.null, logical(1))]
+  if ((isTRUE(resend) || length(gpu)) && is.null(a$service)) {
+    stop("mm_run(): `resend`, `min_vram_gb` and `gpu_class` are for a solve ",
+         "service; this matrix is solved on ", a$where %||% "this machine", ".",
+         call. = FALSE)
+  }
+  if (length(gpu)) {
+    a$service_gpu <- .service_gpu(c(list(name = "mm_run"), gpu))
+  }
   # Take ownership of the record before solving: the launcher's pid cannot
   # answer whether THIS solve is alive, so a child that dies otherwise leaves
   # the run unverifiable and blocked.
@@ -167,7 +194,8 @@ mm_run <- function(dir = ".", verbose = TRUE, stream = TRUE) {
   # was sent already (cloud_job.yml) -- so running mm_run() again after an
   # interrupted wait resumes instead of solving twice.
   if (!is.null(a$service)) {
-    r <- tryCatch(.mm_service_solve(mps, dir, a, verbose = isTRUE(verbose)),
+    r <- tryCatch(.mm_service_solve(mps, dir, a, verbose = isTRUE(verbose),
+                                    resend = isTRUE(resend)),
                   error = function(e) list(error = conditionMessage(e)))
   }
   # cuOpt prints its own log as it runs, so it is not streamed from a file

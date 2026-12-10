@@ -55,6 +55,16 @@ fake_mmcloud <- function(seen) {
         seen$collected <- x
         list(status_message = "optimal", objective = 1.5,
              sol_file = file.path(x, "model.sol.gz"), run_time = 2)
+      },
+      cloud_continue = function(x, ...) {
+        seen$continued <- list(x = x, ...)
+        if (isTRUE(seen$gone)) {
+          e <- classed("mmcloud_service_error", "410: the matrix is no longer kept")
+          e$status <- 410L
+          stop(e)
+        }
+        list(status_message = "optimal", objective = 1.5,
+             sol_file = file.path(x, "model.sol.gz"), run_time = 2)
       })
   }
 }
@@ -206,4 +216,50 @@ test_that("a refusal by the service is a warning too; a failure of R still stops
   expect_true(file.exists(mps))
   err <- simpleError("cannot open the connection")
   expect_error(.mm_service_solve(mps, dir, a, verbose = FALSE), "cannot open the connection")
+})
+
+
+test_that("resend solves the recorded job again from the matrix the service holds", {
+  seen <- new.env()
+  local_mocked_bindings(.mmcloud_available = function() TRUE,
+                        .mmcloud_fun = fake_mmcloud(seen))
+  dir <- withr::local_tempdir()
+  mps <- file.path(dir, "model.mps")
+  writeLines("NAME x", mps)
+  Sys.setFileTime(mps, Sys.time() - 60)
+  writeLines("id: j1", file.path(dir, "cloud_job.yml"))
+  a <- .mm_solve_args(solver_options$mmcloud, dir, "REF")
+  a$service_gpu <- list(gpu_class = "V3")
+  r <- .mm_service_solve(mps, dir, a, verbose = FALSE, resend = TRUE)
+  # a new round, not the old job collected, and nothing uploaded
+  expect_identical(seen$continued$x, dir)
+  expect_identical(seen$continued$gpu_class, "V3")
+  expect_null(seen$collected)
+  expect_null(seen$sent)
+  expect_identical(r$status_message, "optimal")
+  # a matrix the service no longer keeps is sent again, with the GPU asked for
+  seen$gone <- TRUE
+  .mm_service_solve(mps, dir, a, verbose = FALSE, resend = TRUE)
+  expect_identical(seen$sent$mps, mps)
+  expect_identical(seen$sent$gpu_class, "V3")
+  # no job recorded: resend is a send
+  seen$sent <- NULL
+  seen$continued <- NULL
+  unlink(file.path(dir, "cloud_job.yml"))
+  .mm_service_solve(mps, dir, a, verbose = FALSE, resend = TRUE)
+  expect_identical(seen$sent$mps, mps)
+  expect_null(seen$continued)
+})
+
+test_that("mm_run() takes resend and a GPU only for a solve service", {
+  skip_if_not_installed("multimod")
+  dir <- withr::local_tempdir()
+  writeLines("NAME x", file.path(dir, "model.mps"))
+  yaml::write_yaml(list(solver = "highs", where = "local"), file.path(dir, "solve.yml"))
+  expect_error(mm_run(dir, resend = TRUE, verbose = FALSE), "for a solve service")
+  expect_error(mm_run(dir, gpu_class = "V3", verbose = FALSE), "for a solve service")
+  # a GPU the service would refuse is refused before anything is sent
+  yaml::write_yaml(list(solver = "auto", where = "local", service = "multimod.cloud"),
+                   file.path(dir, "solve.yml"))
+  expect_error(mm_run(dir, gpu_class = "V9", verbose = FALSE), "gpu_class")
 })

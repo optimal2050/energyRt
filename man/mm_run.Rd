@@ -4,7 +4,14 @@
 \alias{mm_run}
 \title{Solve a written matrix in its own process}
 \usage{
-mm_run(dir = ".", verbose = TRUE, stream = TRUE)
+mm_run(
+  dir = ".",
+  verbose = TRUE,
+  stream = TRUE,
+  resend = FALSE,
+  min_vram_gb = NULL,
+  gpu_class = NULL
+)
 }
 \arguments{
 \item{dir}{the run directory, holding \code{model.mps} and \code{solve.yml}.}
@@ -15,6 +22,16 @@ mm_run(dir = ".", verbose = TRUE, stream = TRUE)
 is written, which is the only live view of a HiGHS solve -- the \code{highs}
 package surfaces none of the solver's own output. \code{FALSE} solves in this
 process, leaving the log to be read afterwards (or followed by hand).}
+
+\item{resend}{for a solve service: solve the matrix again instead of
+collecting the job already recorded in the directory (\code{cloud_job.yml}) --
+after a job that failed, or ran out of time. The service solves the matrix
+it still holds, so nothing is uploaded; one it no longer keeps is sent again.}
+
+\item{min_vram_gb, gpu_class}{for a solve service: the GPU the job needs, in
+place of the preset's (see \link{solver_options}), e.g. \code{gpu_class = "V3"} after
+a job ran out of memory. The service already queues such a job again for a
+larger GPU when it has one.}
 }
 \value{
 the solver's status, invisibly.
@@ -34,6 +51,16 @@ directory is the whole input -- so the solve does not sit on top of the
 build's heap. The process uses the INSTALLED energyRt, which need not be the
 one that wrote the matrix.
 }
+\section{Solving a written matrix again}{
+
+Nothing is interpolated or written again: the run directory holds the matrix
+and the solve settings.
+
+\if{html}{\out{<div class="sourceCode">}}\preformatted{mm_run(dir, resend = TRUE, gpu_class = "V3")
+scen <- read_solution(scen, run = "<run>", save = TRUE)
+}\if{html}{\out{</div>}}
+}
+
 \seealso{
 \code{\link[=write_model]{write_model()}} to produce the directory, \code{\link[=read_solution]{read_solution()}} to
 collect it.
