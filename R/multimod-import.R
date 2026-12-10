@@ -1703,11 +1703,7 @@ multimod_from_energyRt <- function(object, gms = NULL, prefer = c("spec", "hint"
          call. = FALSE)
   }
 
-  ms <- multimod::read_gams(code, include = FALSE)
-  ms <- extract_domains_from_comments(ms)
-  ms <- populate_defvals(ms)
-  m <- multimod::as_multimod(ms)
-  m <- fill_variable_domains(m, prefer = prefer, verbose = verbose)
+  m <- .mm_template(code, prefer = prefer, verbose = verbose)
 
   m <- multimod_import_data(m, object, inMemory = inMemory)
   m <- suppressWarnings(
@@ -1722,6 +1718,32 @@ multimod_from_energyRt <- function(object, gms = NULL, prefer = c("spec", "hint"
 
   attr(m, "energyRt_version") <- as.character(utils::packageVersion("energyRt"))
   attr(m, "energyRt_gms") <- src
+  m
+}
+
+# The equations of a model, parsed from its GAMS code, without data. The parse
+# takes ~10 s and depends only on the code, `prefer` and the multimod that
+# parses it, so it is kept for the session: every scenario written through the
+# matrix route would otherwise parse the same template again. The parsed model
+# is a plain list (no environments), so the copy handed out is independent.
+.mm_template_cache <- new.env(parent = emptyenv())
+
+.mm_template <- function(code, prefer = "spec", verbose = FALSE) {
+  # a path is keyed on what the file holds now, so an edited file is reparsed
+  src <- if (length(code) == 1L && file.exists(code)) readLines(code, warn = FALSE)
+         else code
+  key <- rlang::hash(list(src, prefer,
+                          as.character(utils::packageVersion("multimod"))))
+  m <- .mm_template_cache[[key]]
+  if (!is.null(m)) return(m)
+  ms <- multimod::read_gams(code, include = FALSE)
+  ms <- extract_domains_from_comments(ms)
+  ms <- populate_defvals(ms)
+  m <- multimod::as_multimod(ms)
+  m <- fill_variable_domains(m, prefer = prefer, verbose = verbose)
+  # one template per session in practice; a second key replaces the first
+  rm(list = ls(.mm_template_cache), envir = .mm_template_cache)
+  assign(key, m, envir = .mm_template_cache)
   m
 }
 

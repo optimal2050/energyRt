@@ -46,7 +46,8 @@ with a message.}
 \item{wait}{\code{FALSE} (default) reads what is there now. \code{TRUE} blocks until
 the run's \verb{output/} is complete, which is what a detached solve
 (\code{wait = FALSE} on the solve) needs; a number waits that many seconds and
-then gives up. Needs \code{run} or \code{dir}, to know what to wait for.}
+then gives up. It waits on \code{run}, or \code{solver.dir}, or else the scenario's
+active run -- the one a detached \code{solve_scenario()} returned.}
 
 \item{save}{logical. \code{TRUE} persists the solution with \code{\link[=save_scenario]{save_scenario()}},
 so it survives the session -- this is what \code{\link[=import_solution]{import_solution()}} did. A read

@@ -124,6 +124,31 @@ test_that("a detached solve returns the same answer, collected later", {
   expect_identical(scenario_runs(d)$status[1], "solved")
 })
 
+test_that("detached solves run side by side, each collected from its own object", {
+  ds_local("parallel")
+  obj_b <- getData(ds_solve(ds_scen("DSPREF")), "vObjective", merge = TRUE)$value
+  # built first, so the launches follow each other with nothing in between
+  B <- lapply(c("DSPAR1", "DSPAR2", "DSPAR3"), ds_scen)
+  S <- lapply(B, ds_solve, wait = FALSE)
+  # a second run of the same scenario, under another label, while the first
+  # may still be solving
+  S[[4]] <- ds_solve(S[[1]], wait = FALSE, run = "second", force = TRUE)
+  # `wait` without `run`: the active run each launch returned
+  got <- vapply(S, function(s) {
+    s <- suppressMessages(read_solution(s, wait = 60, verbose = FALSE))
+    getData(s, "vObjective", merge = TRUE)$value
+  }, numeric(1))
+  expect_equal(got, rep(obj_b, 4))
+  expect_setequal(scenario_runs(load_scenario("DSPAR1", verbose = FALSE))$run,
+                  c(scenario_runs(S[[1]])$run[1], "second"))
+})
+
+test_that("wait = TRUE with no run to wait on says so", {
+  ds_local("nowait")
+  s <- ds_scen("DSNOW")
+  expect_error(read_solution(s, wait = TRUE), "no active run")
+})
+
 test_that("wait = FALSE refuses what it cannot honour", {
   ds_local("refuse")
   s <- ds_scen("DSREF")

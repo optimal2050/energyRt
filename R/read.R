@@ -223,7 +223,8 @@
 #' @param wait `FALSE` (default) reads what is there now. `TRUE` blocks until
 #'   the run's `output/` is complete, which is what a detached solve
 #'   (`wait = FALSE` on the solve) needs; a number waits that many seconds and
-#'   then gives up. Needs `run` or `dir`, to know what to wait for.
+#'   then gives up. It waits on `run`, or `solver.dir`, or else the scenario's
+#'   active run -- the one a detached `solve_scenario()` returned.
 #' @param save logical. `TRUE` persists the solution with [save_scenario()],
 #'   so it survives the session -- this is what [import_solution()] did. A read
 #'   that produced no variables refuses to save rather than writing an empty
@@ -1028,12 +1029,17 @@ read_solution <- function(object, run = NULL, dir = NULL, wait = FALSE,
   } else if (!is.null(run)) {
     id <- tryCatch(.parse_run_id(run, scen), error = function(e) NULL)
     if (is.null(id)) NULL else .run_dir(scen, id$variant, id$solve)
+  } else if (nzchar(scen@misc$run %||% "")) {
+    # the scenario's active run: what `solve_scenario(wait = FALSE)` returned
+    tryCatch(.run_dir(scen, .run_variant(scen), scen@misc$run),
+             error = function(e) NULL)
   } else {
     NULL
   }
   if (is.null(d)) {
     stop("`wait` needs to know what to wait for: name the `run`, or the ",
-         "`dir` a solve is writing into.", call. = FALSE)
+         "`solver.dir` a solve is writing into; this scenario has no ",
+         "active run.", call. = FALSE)
   }
   t0 <- Sys.time()
   repeat {

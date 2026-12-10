@@ -99,6 +99,10 @@ continue. Upgrading from 0.50 is not a drop-in: see *Breaking changes*.
 
 * `recast_object(as = "split")` inverts the cluster relabel, each cluster going back to the member it was, and `as = "objects"` mints one object per former member. A derived cluster is refused rather than divided.
 
+* `read_solution(wait = TRUE)` waits on the scenario's active run when `run` is not given, so `read(scen, wait = TRUE)` collects a `solve_scenario(wait = FALSE)`.
+
+* The matrix route parses the model template once per session; launching several detached solves no longer re-parses it for each (~10 s each).
+
 * **The matrix backends solve in a process of their own.** The write leaves a `solve.R` driver beside `model.mps`, so `wait = FALSE` returns once the matrix is written; `mm_run(dir)` is that driver as a function. mmcloud stays in-process.
 
 * **A NEOS solve detaches too.** `solve_scenario(wait = FALSE)` returns once the job is launched, and a driver beside the model collects the result; `invisible = TRUE` keeps it quiet.

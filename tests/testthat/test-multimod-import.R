@@ -54,3 +54,31 @@ test_that("the unfold guard only fires for a wildcard fold", {
   # wildcard, so it must still expand rather than silently skip
   expect_true(f(mk(NULL)))
 })
+
+# Every scenario written through the matrix route used to parse the same GAMS
+# template again (~10 s), which made launching several detached solves wait on
+# the parse once per scenario.
+test_that("the parsed template is kept for the session and handed out as a copy", {
+  skip_if_no_multimod()
+  code <- .energyrt_model_code()
+  skip_if(is.null(code), "no shipped model code")
+  rm(list = ls(.mm_template_cache), envir = .mm_template_cache)
+  a <- .mm_template(code)
+  expect_length(ls(.mm_template_cache), 1L)
+  t0 <- Sys.time()
+  b <- .mm_template(code)
+  expect_lt(as.numeric(difftime(Sys.time(), t0, units = "secs")), 1)
+  expect_identical(a, b)
+  # a change to the returned model does not reach the cached one
+  b$equations <- NULL
+  expect_identical(.mm_template(code), a)
+  # other code is another template, parsed afresh
+  f <- withr::local_tempfile(fileext = ".gms")
+  writeLines(code, f)
+  expect_identical(.mm_template(f), a)
+  cat("* edited\n", file = f, append = TRUE)
+  expect_length({.mm_template(f); ls(.mm_template_cache)}, 1L)
+  expect_false(identical(ls(.mm_template_cache),
+                         rlang::hash(list(code, "spec",
+                           as.character(utils::packageVersion("multimod"))))))
+})
