@@ -454,8 +454,10 @@ report_tbl <- function(df, caption = NULL, digits = 4L,
 }
 
 # One table in LaTeX. A `longtable`: it carries a numbered caption, breaks
-# across pages and does not float away from its heading. The whole table goes
-# out as a raw LaTeX block, so pandoc passes it through untouched.
+# across pages and does not float away from its heading. Every line of the
+# output starts with a LaTeX command or environment, which pandoc passes
+# through both at the top level and inside a LaTeX environment (the two-column
+# layout of a process page); a fenced raw block is not read inside one.
 #
 # Width: the natural width is estimated in characters. A table wider than the
 # line is set in a smaller size, and if the smallest size is still too wide,
@@ -530,8 +532,7 @@ report_tbl <- function(df, caption = NULL, digits = 4L,
   k <- gsub("\\\\label\\{tab:[^}]*\\}", "", k)
   # no page break between the caption and the table
   k <- sub("(\\\\caption\\{[^\n]*\\})\\\\\\\\", "\\1\\\\\\\\*", k)
-  cat("\n```{=latex}\n",
-      "\\begingroup\\", size, "\n",
+  cat("\n\\begingroup\\", size, "\n",
       if (size %in% c("scriptsize", "tiny")) "\\setlength{\\tabcolsep}{3pt}\n",
       "\\setlength{\\LTleft}{0pt}\\setlength{\\LTright}{\\fill}",
       "\\setlength{\\LTcapwidth}{\\linewidth}\n",
@@ -543,7 +544,7 @@ report_tbl <- function(df, caption = NULL, digits = 4L,
   if (!is.null(note) && nzchar(note)) {
     cat("\n\\noindent\\emph{", .report_tex_esc(note), "}\\par\n", sep = "")
   }
-  cat("\n\\endgroup\n```\n\n")
+  cat("\n\\endgroup\n\n")
   invisible(NULL)
 }
 
