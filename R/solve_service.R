@@ -70,6 +70,32 @@
   if ("infeasibility" %in% w) NULL else FALSE
 }
 
+# Rounds a preset asks for: `rounds` time-limited rounds, each continuing the
+# last on the GPU that ran it. 1 (or unset) sends nothing.
+#' @noRd
+.service_rounds <- function(s) {
+  r <- s$rounds
+  if (!length(r) || all(is.na(r))) return(NULL)
+  r <- suppressWarnings(as.integer(r))
+  if (length(r) != 1L || is.na(r) || r < 1L || r > 24L) {
+    stop("solver preset '", s$name %||% "?", "': `rounds` must be a whole number ",
+         "from 1 to 24.", call. = FALSE)
+  }
+  if (r > 1L) r
+}
+
+# The numbers of the run's matrix check (write_model()), for the service's
+# solve statistics: scalars only, the names the service keeps.
+#' @noRd
+.service_client_stats <- function(dir) {
+  f <- fp(dir, "matrix_check.yml")
+  if (!file.exists(f)) return(NULL)
+  x <- tryCatch(yaml::read_yaml(f), error = function(e) NULL)
+  if (!is.list(x)) return(NULL)
+  x <- x[vapply(x, function(v) is.numeric(v) && length(v) == 1L && is.finite(v), logical(1))]
+  if (length(x)) x
+}
+
 # The GPU a preset asks for: `min_vram_gb` (GB) and/or `gpu_class` ("V1" any
 # card, "V2" above 16 GB, "V3" above 48 GB, ...). Either replaces the service's
 # estimate from the matrix size. NA or absent leaves the choice to the service.
@@ -165,7 +191,8 @@
       label = a$label %||% basename(dir), sol_name = "model.sol.gz",
       wait = TRUE, poll = poll, max_wait = max_wait, echo = verbose,
       # the size lets the service choose a GPU the matrix fits
-      nnz = a$size$nnz, n_rows = a$size$n_rows, n_cols = a$size$n_cols)
+      nnz = a$size$nnz, n_rows = a$size$n_rows, n_cols = a$size$n_cols,
+      rounds = a$service_rounds, client_stats = .service_client_stats(dir))
     # the preset's GPU, then `service_args`, which is the service's own
     # vocabulary and has the last word
     extra <- c(a$service_gpu, a$service_args)

@@ -101,6 +101,8 @@ continue. Upgrading from 0.50 is not a drop-in: see *Breaking changes*.
 
 * `recast_object(as = "split")` inverts the cluster relabel, each cluster going back to the member it was, and `as = "objects"` mints one object per former member. A derived cluster is refused rather than divided.
 
+* `solver_options$mmcloud` gains `rounds`: a cloud solve that reaches its time limit is queued again and continues where it stopped, up to that many rounds. The run's matrix check goes with the job as numbers for the service's solve statistics.
+
 * `mm_run(dir, resend = TRUE)` solves a written matrix again on the solve service, from the copy the service holds when it still has one; `min_vram_gb` and `gpu_class` name the GPU for it. Nothing is interpolated or written again.
 
 * A cloud solve sends the matrix's size, so the service chooses a GPU it fits; `solver_options$mmcloud` gains `min_vram_gb` and `gpu_class` to name the GPU instead.

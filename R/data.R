@@ -53,7 +53,11 @@
 #' enough memory by its own estimate; `min_vram_gb` (GB) or `gpu_class`
 #' (`"V1"` any card, `"V2"` above 16 GB, `"V3"` above 48 GB, ...) replaces that
 #' estimate, e.g. `solver_options$mmcloud$gpu_class <- "V3"`. `NA` (the
-#' default) leaves it to the service.
+#' default) leaves it to the service. `rounds` (default 1) allows that many
+#' rounds of `gpu_time_limit` each: a round that reaches its limit is queued
+#' again and continues where it stopped, on the GPU that ran it, with PDLP in
+#' its Stable2 mode. The run's matrix check, when it was made, goes with the
+#' job as numbers for the service's solve statistics.
 #'
 #' The `julia_*` presets call Julia directly, building a JuMP model in a Julia
 #' subprocess, and so reach the solvers Julia's HiGHS build carries and the R

@@ -437,8 +437,8 @@ mm_run <- function(dir = ".", verbose = TRUE, stream = TRUE, resend = FALSE,
     list(service = s$service,
          service_urgency = s$service_urgency %||% "normal",
          service_poll = s$service_poll, service_max_wait = s$service_max_wait,
-         service_gpu = .service_gpu(s), service_args = s$service_args,
-         label = scen_name)
+         service_gpu = .service_gpu(s), service_rounds = .service_rounds(s),
+         service_args = s$service_args, label = scen_name)
   }
   c(list(solver = solver, where = where, control = control,
          # `log` is resolved in `.executeScenario()` and mirrored onto the spec,

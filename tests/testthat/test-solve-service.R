@@ -263,3 +263,30 @@ test_that("mm_run() takes resend and a GPU only for a solve service", {
                    file.path(dir, "solve.yml"))
   expect_error(mm_run(dir, gpu_class = "V9", verbose = FALSE), "gpu_class")
 })
+
+test_that("rounds and the matrix check's numbers go with the job", {
+  seen <- new.env()
+  local_mocked_bindings(.mmcloud_available = function() TRUE,
+                        .mmcloud_fun = fake_mmcloud(seen))
+  dir <- withr::local_tempdir()
+  mps <- file.path(dir, "model.mps")
+  writeLines("NAME x", mps)
+  s <- solver_options$mmcloud
+  expect_identical(s$rounds, 1L)
+  .mm_service_solve(mps, dir, .mm_solve_args(s, dir, "REF"), verbose = FALSE)
+  # one round and no matrix check: nothing extra is sent
+  expect_false(any(c("rounds", "client_stats") %in% names(seen$sent)))
+  yaml::write_yaml(list(rows = 8L, columns = 9L, nonzeros = 16L, coef_orders = 1.3,
+                        single_entry_rows = 0L, hard = list("x"), tables = list(a = 1:2)),
+                   file.path(dir, "matrix_check.yml"))
+  s$rounds <- 4
+  a <- .mm_solve_args(s, dir, "REF")
+  expect_identical(a$service_rounds, 4L)
+  .mm_service_solve(mps, dir, a, verbose = FALSE)
+  expect_identical(seen$sent$rounds, 4L)
+  expect_identical(seen$sent$client_stats,
+                   list(rows = 8L, columns = 9L, nonzeros = 16L, coef_orders = 1.3,
+                        single_entry_rows = 0L))
+  s$rounds <- 30
+  expect_error(.mm_solve_args(s, dir, "REF"), "rounds")
+})

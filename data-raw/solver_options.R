@@ -224,7 +224,9 @@ mm_cuopt_wsl_py$gpu_api <- "python"
 # the signature of an infeasible model; `character()` lets it run on.
 # `min_vram_gb` (GB) and `gpu_class` ("V1" any card, "V2" above 16 GB, "V3"
 # above 48 GB, ...) set the GPU the job needs, in place of the service's
-# estimate from the matrix size; NA leaves it to the service.
+# estimate from the matrix size; NA leaves it to the service. `rounds`: up to
+# this many rounds of `gpu_time_limit` each; a round that reaches its limit is
+# queued again and continues where it stopped (PDLP Stable2).
 #
 # Local build, remote solve -- not the other way round: measured on the 41-node
 # full-year model, rented cores are ~1.9x slower than a desktop and the build
@@ -239,7 +241,8 @@ mmcloud <- list(
   service_urgency = "normal",
   watchdog = "infeasibility",
   min_vram_gb = NA_real_,
-  gpu_class = NA_character_
+  gpu_class = NA_character_,
+  rounds = 1L
 )
 
 ## Python/Pyomo via NEOS (remote solve; no local solver, needs env var NEOS_EMAIL)
