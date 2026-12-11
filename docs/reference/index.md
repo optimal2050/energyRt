@@ -419,6 +419,9 @@ Getting tidy data out of a solved scenario.
 - [`getData()`](https://energyRt.org/reference/getData.md) : Extract
   data from energyRt objects
 
+- [`commodity_balance()`](https://energyRt.org/reference/commodity_balance.md)
+  : Commodity balance of a solved scenario
+
 - [`dual_price()`](https://energyRt.org/reference/dual_price.md) :
   Prices of commodities from the duals of the balance
 

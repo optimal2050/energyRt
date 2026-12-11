@@ -29,7 +29,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">energyRt</a>
 
-    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Unreleased version">0.91.5.9023</small>
+    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Unreleased version">0.91.5.9024</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -243,7 +243,7 @@ body.cs-page { margin: 0; background: #F7F8FA; }
 <span>                          ondisk <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span></code></pre>
 <pre><code class="r"><span><span class="fu"><a href="../reference/getData.html">getData</a></span><span class="op">(</span><span class="va">scen</span>, name <span class="op">=</span> <span class="st">"pTechAf"</span>, tech <span class="op">=</span> <span class="st">"EWIN"</span>,</span>
 <span>        timeslice <span class="op">=</span> <span class="st">"WIN"</span>, merge <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span> <span class="op">|&gt;</span></span>
-<span>  <span class="fu">select</span><span class="op">(</span><span class="va">name</span>, <span class="va">year</span>, <span class="va">timeslice</span>, <span class="va">type</span>, <span class="va">value</span><span class="op">)</span></span></code></pre>
+<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/select.html" class="external-link">select</a></span><span class="op">(</span><span class="va">name</span>, <span class="va">year</span>, <span class="va">timeslice</span>, <span class="va">type</span>, <span class="va">value</span><span class="op">)</span></span></code></pre>
 <pre class="out"># A tibble: 3 × 5
   name     year timeslice type  value
   &lt;chr&gt;   &lt;int&gt; &lt;chr&gt;     &lt;chr&gt; &lt;dbl&gt;
@@ -1802,8 +1802,8 @@ vObjective = Σ(r,y) vTotalCost[r,y]
 <span><span class="va">scen2</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/interpolate_model.html">interpolate_model</a></span><span class="op">(</span><span class="va">mod2</span>,</span>
 <span>  name <span class="op">=</span> <span class="st">"P2"</span>, ondisk <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span>
 <span><span class="fu"><a href="../reference/compare_inputs.html">compare_inputs</a></span><span class="op">(</span><span class="va">scen</span>, <span class="va">scen2</span><span class="op">)</span><span class="op">$</span><span class="va">summary</span> <span class="op">|&gt;</span></span>
-<span>  <span class="fu"><a href="https://rdrr.io/r/stats/filter.html" class="external-link">filter</a></span><span class="op">(</span><span class="va">status</span> <span class="op">!=</span> <span class="st">"identical"</span><span class="op">)</span> <span class="op">|&gt;</span></span>
-<span>  <span class="fu">select</span><span class="op">(</span><span class="va">parameter</span>, <span class="va">status</span>, <span class="va">meta</span><span class="op">)</span></span></code></pre>
+<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/filter.html" class="external-link">filter</a></span><span class="op">(</span><span class="va">status</span> <span class="op">!=</span> <span class="st">"identical"</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/select.html" class="external-link">select</a></span><span class="op">(</span><span class="va">parameter</span>, <span class="va">status</span>, <span class="va">meta</span><span class="op">)</span></span></code></pre>
 <pre class="out">  parameter    status   meta
 1   pTechAf meta-diff defVal</pre>
 <div class="cnote">The same rows, another default: a <code>meta-diff</code> on <code>defVal</code>.</div>
@@ -1820,7 +1820,7 @@ vObjective = Σ(r,y) vTotalCost[r,y]
 <span>  name <span class="op">=</span> <span class="st">"P3"</span>, ondisk <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span>
 <span><span class="fu"><a href="../reference/getData.html">getData</a></span><span class="op">(</span><span class="va">s3</span>, name <span class="op">=</span> <span class="st">"pTechAf"</span>, year <span class="op">=</span> <span class="fl">2035</span>,</span>
 <span>        timeslice <span class="op">=</span> <span class="st">"WIN"</span>, merge <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span> <span class="op">|&gt;</span></span>
-<span>  <span class="fu">select</span><span class="op">(</span><span class="va">tech</span>, <span class="va">year</span>, <span class="va">type</span>, <span class="va">value</span><span class="op">)</span></span></code></pre>
+<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/select.html" class="external-link">select</a></span><span class="op">(</span><span class="va">tech</span>, <span class="va">year</span>, <span class="va">type</span>, <span class="va">value</span><span class="op">)</span></span></code></pre>
 <pre class="out"># A tibble: 2 × 4
   tech   year type  value
   &lt;chr&gt; &lt;int&gt; &lt;chr&gt; &lt;dbl&gt;
@@ -1830,7 +1830,7 @@ vObjective = Σ(r,y) vTotalCost[r,y]
 <code>af.fx</code> is stored as a <code>lo</code> and an <code>up</code> row.</div>
 <pre><code class="r"><span><span class="fu"><a href="../reference/getData.html">getData</a></span><span class="op">(</span><span class="va">s3</span>, name_ <span class="op">=</span> <span class="st">"^pTechStock"</span>,</span>
 <span>        merge <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span> <span class="op">|&gt;</span></span>
-<span>  <span class="fu">select</span><span class="op">(</span><span class="va">name</span>, <span class="va">tech</span>, <span class="va">year</span>, <span class="va">value</span><span class="op">)</span></span></code></pre>
+<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/select.html" class="external-link">select</a></span><span class="op">(</span><span class="va">name</span>, <span class="va">tech</span>, <span class="va">year</span>, <span class="va">value</span><span class="op">)</span></span></code></pre>
 <pre class="out"># A tibble: 2 × 4
   name           tech   year value
   &lt;chr&gt;          &lt;chr&gt; &lt;int&gt; &lt;dbl&gt;
@@ -1874,7 +1874,7 @@ vObjective = Σ(r,y) vTotalCost[r,y]
 <p>They decide the size of the problem: a variable exists only on its map.</p></section><section class="panel"><div class="ph">Reading parameters</div>
 <pre><code class="r"><span><span class="fu"><a href="../reference/getData.html">getData</a></span><span class="op">(</span><span class="va">scen</span>, name <span class="op">=</span> <span class="st">"pTechEac"</span>,</span>
 <span>        merge <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span> <span class="op">|&gt;</span></span>
-<span>  <span class="fu">select</span><span class="op">(</span><span class="va">tech</span>, <span class="va">year</span>, <span class="va">value</span><span class="op">)</span></span></code></pre>
+<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/select.html" class="external-link">select</a></span><span class="op">(</span><span class="va">tech</span>, <span class="va">year</span>, <span class="va">value</span><span class="op">)</span></span></code></pre>
 <pre class="out"># A tibble: 6 × 3
   tech   year value
   &lt;chr&gt; &lt;int&gt; &lt;dbl&gt;
@@ -1903,8 +1903,8 @@ vObjective = Σ(r,y) vTotalCost[r,y]
 <a href="https://energyRt.org/reference/findData.html"><code class="fname">findData</code></a><code class="fargs">(object, dataType, …)</code><div class="fdesc">What a scenario holds: each parameter's columns and row count.</div>
 </div>
 <pre><code class="r"><span><span class="va">model_structure</span> <span class="op">|&gt;</span></span>
-<span>  <span class="fu"><a href="https://rdrr.io/r/stats/filter.html" class="external-link">filter</a></span><span class="op">(</span><span class="va">name</span> <span class="op">==</span> <span class="st">"pTechAfUp"</span><span class="op">)</span> <span class="op">|&gt;</span></span>
-<span>  <span class="fu">pull</span><span class="op">(</span><span class="va">dim</span><span class="op">)</span></span></code></pre>
+<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/filter.html" class="external-link">filter</a></span><span class="op">(</span><span class="va">name</span> <span class="op">==</span> <span class="st">"pTechAfUp"</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/pull.html" class="external-link">pull</a></span><span class="op">(</span><span class="va">dim</span><span class="op">)</span></span></code></pre>
 <pre class="out">[1] "tech, region, year, timeslice"</pre>
 <div class="cnote">
 <code>model_structure</code>: every parameter, variable, set and map of the model, with its dimensions.</div>

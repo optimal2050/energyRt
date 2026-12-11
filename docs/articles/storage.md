@@ -22,8 +22,8 @@ The examples keep their scenarios and runs in a throwaway project.
 storage_project <- file.path(tempdir(), "storage")
 delete_project(storage_project)
 create_project(storage_project)
-#> energyRt project created: C:/Users/admin/AppData/Local/Temp/RtmpUxvgqw/storage
-#> energyRt project: C:/Users/admin/AppData/Local/Temp/RtmpUxvgqw/storage (0 registered scenarios, ondisk = auto)
+#> energyRt project created: C:/Users/admin/AppData/Local/Temp/Rtmp6r5KZ7/storage
+#> energyRt project: C:/Users/admin/AppData/Local/Temp/Rtmp6r5KZ7/storage (0 registered scenarios, ondisk = auto)
 ```
 
 ## What a storage is
@@ -320,9 +320,9 @@ mod_day <- newModel(
 scen_year <- solve_model(mod_year, name = "fy_year")
 #> 
 #> == interpolate_model: fy_year ========================================
-#> project:   C:/Users/admin/AppData/Local/Temp/RtmpUxvgqw/storage
+#> project:   C:/Users/admin/AppData/Local/Temp/Rtmp6r5KZ7/storage
 #> model:     fy_year (in memory)
-#> storage:   in memory, auto-switch to disk at 35.7 GB
+#> storage:   in memory, auto-switch to disk at 32.0 GB
 #> sparse:    TRUE
 #> prune:     TRUE
 #> fold:      none
@@ -335,10 +335,10 @@ scen_year <- solve_model(mod_year, name = "fy_year")
 #>   param rows : 319
 #>   estimate   : ~801 variables, ~887 constraints (from gating maps)
 #> ----------------------------------------------------------------------
-#> Scenario 'fy_year' interpolated  (in memory, 5.2 Mb, 3.4s)
+#> Scenario 'fy_year' interpolated  (in memory, 5.2 Mb, 2.8s)
 #> 
 #> == write_model: fy_year ==============================================
-#> project:   C:/Users/admin/AppData/Local/Temp/RtmpUxvgqw/storage
+#> project:   C:/Users/admin/AppData/Local/Temp/Rtmp6r5KZ7/storage
 #> scenario:  scenarios/fy_year-two_days
 #> run:       runs/glpk
 #> backend:   GLPK  preset glpk
@@ -353,9 +353,9 @@ scen_year <- solve_model(mod_year, name = "fy_year")
 scen_day <- solve_model(mod_day, name = "fy_day")
 #> 
 #> == interpolate_model: fy_day =========================================
-#> project:   C:/Users/admin/AppData/Local/Temp/RtmpUxvgqw/storage
+#> project:   C:/Users/admin/AppData/Local/Temp/Rtmp6r5KZ7/storage
 #> model:     fy_day (in memory)
-#> storage:   in memory, auto-switch to disk at 35.7 GB
+#> storage:   in memory, auto-switch to disk at 32.0 GB
 #> sparse:    TRUE
 #> prune:     TRUE
 #> fold:      none
@@ -368,10 +368,10 @@ scen_day <- solve_model(mod_day, name = "fy_day")
 #>   param rows : 319
 #>   estimate   : ~801 variables, ~887 constraints (from gating maps)
 #> ----------------------------------------------------------------------
-#> Scenario 'fy_day' interpolated  (in memory, 5.2 Mb, 3.1s)
+#> Scenario 'fy_day' interpolated  (in memory, 5.2 Mb, 3.0s)
 #> 
 #> == write_model: fy_day ===============================================
-#> project:   C:/Users/admin/AppData/Local/Temp/RtmpUxvgqw/storage
+#> project:   C:/Users/admin/AppData/Local/Temp/Rtmp6r5KZ7/storage
 #> scenario:  scenarios/fy_day-two_days
 #> run:       runs/glpk
 #> backend:   GLPK  preset glpk
@@ -1029,9 +1029,9 @@ sol_mod <- newModel(
 scen <- solve_model(sol_mod, name = "solar_battery")
 #> 
 #> == interpolate_model: solar_battery ==================================
-#> project:   C:/Users/admin/AppData/Local/Temp/RtmpUxvgqw/storage
+#> project:   C:/Users/admin/AppData/Local/Temp/Rtmp6r5KZ7/storage
 #> model:     solar_battery (in memory)
-#> storage:   in memory, auto-switch to disk at 35.7 GB
+#> storage:   in memory, auto-switch to disk at 32.0 GB
 #> sparse:    TRUE
 #> prune:     TRUE
 #> fold:      none
@@ -1044,10 +1044,10 @@ scen <- solve_model(sol_mod, name = "solar_battery")
 #>   param rows : 2,087
 #>   estimate   : ~6,415 variables, ~7,269 constraints (from gating maps)
 #> ----------------------------------------------------------------------
-#> Scenario 'solar_battery' interpolated  (in memory, 6.8 Mb, 3.4s)
+#> Scenario 'solar_battery' interpolated  (in memory, 6.8 Mb, 3.5s)
 #> 
 #> == write_model: solar_battery ========================================
-#> project:   C:/Users/admin/AppData/Local/Temp/RtmpUxvgqw/storage
+#> project:   C:/Users/admin/AppData/Local/Temp/Rtmp6r5KZ7/storage
 #> scenario:  scenarios/solar_battery-d365_h24_1dpm
 #> run:       runs/glpk
 #> backend:   GLPK  preset glpk

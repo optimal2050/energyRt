@@ -16,7 +16,14 @@ the one that wrote the matrix.
 ## Usage
 
 ``` r
-mm_run(dir = ".", verbose = TRUE, stream = TRUE)
+mm_run(
+  dir = ".",
+  verbose = TRUE,
+  stream = TRUE,
+  resend = FALSE,
+  min_vram_gb = NULL,
+  gpu_class = NULL
+)
 ```
 
 ## Arguments
@@ -37,9 +44,33 @@ mm_run(dir = ".", verbose = TRUE, stream = TRUE)
   this process, leaving the log to be read afterwards (or followed by
   hand).
 
+- resend:
+
+  for a solve service: solve the matrix again instead of collecting the
+  job already recorded in the directory (`cloud_job.yml`) – after a job
+  that failed, or ran out of time. The service solves the matrix it
+  still holds, so nothing is uploaded; one it no longer keeps is sent
+  again.
+
+- min_vram_gb, gpu_class:
+
+  for a solve service: the GPU the job needs, in place of the preset's
+  (see
+  [solver_options](https://energyRt.org/reference/solver_options.md)),
+  e.g. `gpu_class = "V3"` after a job ran out of memory. The service
+  already queues such a job again for a larger GPU when it has one.
+
 ## Value
 
 the solver's status, invisibly.
+
+## Solving a written matrix again
+
+Nothing is interpolated or written again: the run directory holds the
+matrix and the solve settings.
+
+    mm_run(dir, resend = TRUE, gpu_class = "V3")
+    scen <- read_solution(scen, run = "<run>", save = TRUE)
 
 ## See also
 
@@ -49,6 +80,7 @@ produce the directory,
 it.
 
 Other solving:
+[`commodity_balance()`](https://energyRt.org/reference/commodity_balance.md),
 [`dual_price()`](https://energyRt.org/reference/dual_price.md),
 [`read_solution()`](https://energyRt.org/reference/read.md),
 [`solve_by_region()`](https://energyRt.org/reference/solve_by_region.md),

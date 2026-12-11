@@ -61,7 +61,10 @@ read(
   `FALSE` (default) reads what is there now. `TRUE` blocks until the
   run's `output/` is complete, which is what a detached solve
   (`wait = FALSE` on the solve) needs; a number waits that many seconds
-  and then gives up. Needs `run` or `dir`, to know what to wait for.
+  and then gives up. It waits on `run`, or `solver.dir`, or else the
+  scenario's active run – the one a detached
+  [`solve_scenario()`](https://energyRt.org/reference/solve_model.md)
+  returned.
 
 - save:
 
@@ -168,6 +171,7 @@ to see what each run holds;
 [`save_scenario()`](https://energyRt.org/reference/save_scenario.md).
 
 Other solving:
+[`commodity_balance()`](https://energyRt.org/reference/commodity_balance.md),
 [`dual_price()`](https://energyRt.org/reference/dual_price.md),
 [`mm_run()`](https://energyRt.org/reference/mm_run.md),
 [`solve_by_region()`](https://energyRt.org/reference/solve_by_region.md),

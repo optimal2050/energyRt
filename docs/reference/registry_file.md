@@ -59,7 +59,7 @@ Other options:
 
 ``` r
 get_registry_file()
-#> [1] "C:/Users/admin/AppData/Local/Temp/RtmpeIh9Kq/energyRt/energyRt_registry.csv"
+#> [1] "C:/Users/admin/AppData/Local/Temp/RtmpqGB9Li/energyRt/energyRt_registry.csv"
 get_models_path()
-#> [1] "C:/Users/admin/AppData/Local/Temp/RtmpeIh9Kq/energyRt/models"
+#> [1] "C:/Users/admin/AppData/Local/Temp/RtmpqGB9Li/energyRt/models"
 ```

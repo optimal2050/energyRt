@@ -29,7 +29,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">energyRt</a>
 
-    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Unreleased version">0.91.5.9023</small>
+    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Unreleased version">0.91.5.9024</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -236,7 +236,7 @@ body.cs-page { margin: 0; background: #F7F8FA; }
 <p>A <b>variable</b> is a column of the LP: the solver chooses its values. <a href="https://energyRt.org/reference/read.html"><code>read_solution()</code></a> reads them into <code>scen@modOut</code>, one table per variable, on the domain its map allows (<code>mvTechAct</code>, <code>mTechSpan</code>, ...). Names follow the parameters: <code>vTech…</code>, <code>vStorage…</code>, <code>vTrade…</code>, <code>vSup…</code>; <code>…Tot</code> is a total over processes.</p>
 <pre><code class="r"><span><span class="fu"><a href="../reference/getData.html">getData</a></span><span class="op">(</span><span class="va">scen</span>, name <span class="op">=</span> <span class="st">"vTechCap"</span>,</span>
 <span>        merge <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span> <span class="op">|&gt;</span></span>
-<span>  <span class="fu">select</span><span class="op">(</span><span class="va">name</span>, <span class="va">tech</span>, <span class="va">region</span>, <span class="va">year</span>, <span class="va">value</span><span class="op">)</span></span></code></pre>
+<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/select.html" class="external-link">select</a></span><span class="op">(</span><span class="va">name</span>, <span class="va">tech</span>, <span class="va">region</span>, <span class="va">year</span>, <span class="va">value</span><span class="op">)</span></span></code></pre>
 <pre class="out"># A tibble: 6 × 5
   name     tech  region  year     value
   &lt;chr&gt;    &lt;chr&gt; &lt;chr&gt;  &lt;int&gt;     &lt;dbl&gt;
@@ -812,7 +812,7 @@ vTechInv[y] = pTechInvcost[y]
 <p>Two more come with a solution, built by <a href="https://energyRt.org/reference/read.html"><code>read_solution()</code></a> rather than the solver: <code>vTechEmsFuel</code> (emissions by technology) and <code>vUserCosts</code> (by <a href="https://energyRt.org/reference/newCosts.html"><code>newCosts()</code></a> object).</p>
 <pre><code class="r"><span><span class="fu"><a href="../reference/getData.html">getData</a></span><span class="op">(</span><span class="va">scen</span>, name <span class="op">=</span> <span class="st">"vTechEmsFuel"</span>,</span>
 <span>  year <span class="op">=</span> <span class="fl">2030</span>, merge <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span> <span class="op">|&gt;</span></span>
-<span>  <span class="fu">select</span><span class="op">(</span><span class="va">tech</span>, <span class="va">comm</span>, <span class="va">timeslice</span>, <span class="va">value</span><span class="op">)</span></span></code></pre>
+<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/select.html" class="external-link">select</a></span><span class="op">(</span><span class="va">tech</span>, <span class="va">comm</span>, <span class="va">timeslice</span>, <span class="va">value</span><span class="op">)</span></span></code></pre>
 <pre class="out"># A tibble: 1 × 4
   tech  comm  timeslice  value
   &lt;chr&gt; &lt;chr&gt; &lt;chr&gt;      &lt;dbl&gt;

@@ -45,9 +45,9 @@ mod <- setGeoscale(mod, topia_elc$geoscale)
 scen <- interpolate_model(mod, name = "EX")
 #> 
 #> == interpolate_model: EX =============================================
-#> project:   C:/Users/admin/AppData/Local/Temp/RtmpeIh9Kq/energyRt
+#> project:   C:/Users/admin/AppData/Local/Temp/RtmpqGB9Li/energyRt
 #> model:     TOPIA (in memory)
-#> storage:   in memory, auto-switch to disk at 35.9 GB
+#> storage:   in memory, auto-switch to disk at 32.1 GB
 #> sparse:    TRUE
 #> prune:     TRUE
 #> fold:      none
@@ -72,7 +72,7 @@ scen <- interpolate_model(mod, name = "EX")
 #>   param rows : 136,275
 #>   estimate   : ~267,445 variables, ~285,318 constraints (from gating maps)
 #> ----------------------------------------------------------------------
-#> Scenario 'EX' interpolated  (in memory, 42.2 Mb, 11.6s)
+#> Scenario 'EX' interpolated  (in memory, 42.2 Mb, 5.7s)
 
 # every commodity a process touches, whichever side it enters on
 get_process_comm(scen, process = c("ECOA", "STG_ELC"))

@@ -96,9 +96,9 @@ mod2 <- add(mod, sup_gas, overwrite = TRUE)
 a <- interpolate_model(mod,  name = "REF")
 #> 
 #> == interpolate_model: REF ============================================
-#> project:   C:/Users/admin/AppData/Local/Temp/RtmpeIh9Kq/energyRt
+#> project:   C:/Users/admin/AppData/Local/Temp/RtmpqGB9Li/energyRt
 #> model:     TOPIA (in memory)
-#> storage:   in memory, auto-switch to disk at 35.6 GB
+#> storage:   in memory, auto-switch to disk at 32.3 GB
 #> sparse:    TRUE
 #> prune:     TRUE
 #> fold:      none
@@ -123,13 +123,13 @@ a <- interpolate_model(mod,  name = "REF")
 #>   param rows : 136,275
 #>   estimate   : ~267,445 variables, ~285,318 constraints (from gating maps)
 #> ----------------------------------------------------------------------
-#> Scenario 'REF' interpolated  (in memory, 42.2 Mb, 13.4s)
+#> Scenario 'REF' interpolated  (in memory, 42.2 Mb, 6.7s)
 b <- interpolate_model(mod2, name = "DEAR_GAS")
 #> 
 #> == interpolate_model: DEAR_GAS =======================================
-#> project:   C:/Users/admin/AppData/Local/Temp/RtmpeIh9Kq/energyRt
+#> project:   C:/Users/admin/AppData/Local/Temp/RtmpqGB9Li/energyRt
 #> model:     TOPIA (in memory)
-#> storage:   in memory, auto-switch to disk at 35.6 GB
+#> storage:   in memory, auto-switch to disk at 32.2 GB
 #> sparse:    TRUE
 #> prune:     TRUE
 #> fold:      none
@@ -154,7 +154,7 @@ b <- interpolate_model(mod2, name = "DEAR_GAS")
 #>   param rows : 136,275
 #>   estimate   : ~267,445 variables, ~285,318 constraints (from gating maps)
 #> ----------------------------------------------------------------------
-#> Scenario 'DEAR_GAS' interpolated  (in memory, 42.2 Mb, 11.0s)
+#> Scenario 'DEAR_GAS' interpolated  (in memory, 42.2 Mb, 5.8s)
 
 cmp <- compare_inputs(a, b, names = c("base", "dear gas"))
 cmp

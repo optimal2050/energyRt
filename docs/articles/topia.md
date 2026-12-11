@@ -538,13 +538,13 @@ windows, then every process.
 ``` r
 
 create_project(file.path(tempdir(), "topia-reports"))
-#> energyRt project created: C:/Users/admin/AppData/Local/Temp/RtmpWgzuxU/topia-reports
-#> energyRt project: C:/Users/admin/AppData/Local/Temp/RtmpWgzuxU/topia-reports (0 registered scenarios, ondisk = auto)
+#> energyRt project created: C:/Users/admin/AppData/Local/Temp/RtmpMbaqWz/topia-reports
+#> energyRt project: C:/Users/admin/AppData/Local/Temp/RtmpMbaqWz/topia-reports (0 registered scenarios, ondisk = auto)
 
 report(ECOA, format = "html", open = FALSE)
-#> Report written to C:\Users\admin\AppData\Local\Temp\RtmpWgzuxU\topia-reports\reports\report_ECOA.html
+#> Report written to C:\Users\admin\AppData\Local\Temp\RtmpMbaqWz\topia-reports\reports\report_ECOA.html
 report(TOPIA_Z4, format = "html", open = FALSE)
-#> Report written to C:\Users\admin\AppData\Local\Temp\RtmpWgzuxU\topia-reports\reports\report_TOPIA_Z4.html
+#> Report written to C:\Users\admin\AppData\Local\Temp\RtmpMbaqWz\topia-reports\reports\report_TOPIA_Z4.html
 list_reports()
 #> # A tibble: 2 × 10
 #>   owner_type owner report    object class template formats size_mb created file 

@@ -23,7 +23,21 @@ job that ends without a solution, or that the service refuses, leaves
 the scenario not solved with a warning. The service stops a solve that
 shows the signature of an infeasible model and reports it as suspected
 infeasible: the preset's `watchdog = "infeasibility"`;
-`watchdog = character()` lets such a solve run on to its time limit.
+`watchdog = character()` lets such a solve run on to its time limit. The
+matrix's size goes with the job, so the service sends it to a GPU with
+enough memory by its own estimate; `min_vram_gb` (GB) or `gpu_class`
+(`"V1"` any card, `"V2"` above 16 GB, `"V3"` above 48 GB, ...) replaces
+that estimate, e.g. `solver_options$mmcloud$gpu_class <- "V3"`. `NA`
+(the default) leaves it to the service. `rounds` (default 1) allows that
+many rounds of `gpu_time_limit` each: a round that reaches its limit is
+queued again and continues where it stopped, on the GPU that ran it,
+with PDLP in its Stable2 mode. The run's matrix check, when it was made,
+goes with the job as numbers for the service's solve statistics.
+`diagnostics` (`TRUE` by default) asks for per-equation tables while it
+solves (by equation, variable and year, the worst rows and columns, how
+duals and values move), named from the run's matrix index, which is sent
+with the job; they come back into the run's `diagnostics/` folder.
+`FALSE` sends no index.
 
 ## Usage
 

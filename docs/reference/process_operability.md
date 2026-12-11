@@ -46,9 +46,9 @@ mod <- newModel(
 scen <- interpolate_model(mod, name = "op_example")
 #> 
 #> == interpolate_model: op_example =====================================
-#> project:   C:/Users/admin/AppData/Local/Temp/RtmpeIh9Kq/energyRt
+#> project:   C:/Users/admin/AppData/Local/Temp/RtmpqGB9Li/energyRt
 #> model:     op (in memory)
-#> storage:   in memory, auto-switch to disk at 35.9 GB
+#> storage:   in memory, auto-switch to disk at 32.2 GB
 #> sparse:    TRUE
 #> prune:     TRUE
 #> fold:      none

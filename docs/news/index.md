@@ -32,6 +32,12 @@ and debugging continue. Upgrading from 0.50 is not a drop-in: see
 
 ### New features
 
+- [`commodity_balance()`](https://energyRt.org/reference/commodity_balance.md)
+  reports the supply and use of one commodity as a long table, one row
+  per balance variable, signed by the variable’s role so a cell’s rows
+  sum to its `vBalance`. Losses are not a row: the terms are already net
+  of them.
+
 - `solver_options$mmcloud` sends the matrix to the multimod.cloud GPU
   queue, which chooses the solver (`mm_solver = "auto"`), and decodes
   the solution locally; `gpu_*` settings on the preset are passed on.
@@ -282,6 +288,36 @@ and debugging continue. Upgrading from 0.50 is not a drop-in: see
   cluster going back to the member it was, and `as = "objects"` mints
   one object per former member. A derived cluster is refused rather than
   divided.
+
+- A cloud solve returns the duals the run asked for
+  (`solve_scenario(duals = )`), decoded into `@modOut@duals` as on the
+  local routes.
+
+- `solver_options$mmcloud` gains `diagnostics`, on by default: the
+  service makes per-equation tables while it solves, named from the
+  run’s matrix index, which goes with the job. `diagnostics = FALSE`
+  switches it off.
+
+- `solver_options$mmcloud` gains `rounds`: a cloud solve that reaches
+  its time limit is queued again and continues where it stopped, up to
+  that many rounds. The run’s matrix check goes with the job as numbers
+  for the service’s solve statistics.
+
+- `mm_run(dir, resend = TRUE)` solves a written matrix again on the
+  solve service, from the copy the service holds when it still has one;
+  `min_vram_gb` and `gpu_class` name the GPU for it. Nothing is
+  interpolated or written again.
+
+- A cloud solve sends the matrix’s size, so the service chooses a GPU it
+  fits; `solver_options$mmcloud` gains `min_vram_gb` and `gpu_class` to
+  name the GPU instead.
+
+- `read_solution(wait = TRUE)` waits on the scenario’s active run when
+  `run` is not given, so `read(scen, wait = TRUE)` collects a
+  `solve_scenario(wait = FALSE)`.
+
+- The matrix route parses the model template once per session; launching
+  several detached solves no longer re-parses it for each (~10 s each).
 
 - **The matrix backends solve in a process of their own.** The write
   leaves a `solve.R` driver beside `model.mps`, so `wait = FALSE`
@@ -1859,6 +1895,26 @@ and debugging continue. Upgrading from 0.50 is not a drop-in: see
   profiles are built for; `"m12_h24"` and `"topia_seasons"` are removed.
 
 ### Bug fixes
+
+- A matrix solve keeps its matrix after the decode, gzipped
+  (`model.mps.gz`, about 7 times smaller), instead of deleting it:
+  `mm_run(dir)` solves the run again from it. `keep_mps = TRUE` keeps
+  the plain file too.
+
+- [`read_solution()`](https://energyRt.org/reference/read.md) clears the
+  scenario’s optimal status when the solution it reads is not optimal;
+  an earlier optimal status called a time-limited iterate optimal and
+  its run was recorded as solved.
+
+- A scenario derived from a solved base
+  (`interpolate_model(..., base = REF)`) no longer carries the base’s
+  optimal status, which made
+  [`solve_scenario()`](https://energyRt.org/reference/solve_model.md)
+  refuse it as already solved.
+
+- PDF reports: tables carry numbered captions, fit the page width and
+  stay in normal weight; figures stay where they are placed; reports of
+  single objects compile.
 
 - [`report()`](https://energyRt.org/reference/report.md) names the parts
   it could not compute in one closing line; `verbose = 2` gives the

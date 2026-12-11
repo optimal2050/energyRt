@@ -137,6 +137,7 @@ per-step results (each year contributed by the step that decided it).
 [`recursive_objective()`](https://energyRt.org/reference/recursive_objective.md)
 
 Other solving:
+[`commodity_balance()`](https://energyRt.org/reference/commodity_balance.md),
 [`dual_price()`](https://energyRt.org/reference/dual_price.md),
 [`mm_run()`](https://energyRt.org/reference/mm_run.md),
 [`read_solution()`](https://energyRt.org/reference/read.md),

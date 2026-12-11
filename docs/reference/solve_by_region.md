@@ -134,6 +134,7 @@ result's `additive` field records this.
 [`solve_guided()`](https://energyRt.org/reference/solve_guided.md)
 
 Other solving:
+[`commodity_balance()`](https://energyRt.org/reference/commodity_balance.md),
 [`dual_price()`](https://energyRt.org/reference/dual_price.md),
 [`mm_run()`](https://energyRt.org/reference/mm_run.md),
 [`read_solution()`](https://energyRt.org/reference/read.md),

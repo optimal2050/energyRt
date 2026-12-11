@@ -11,7 +11,7 @@ the raw output on disk, and nothing else reads it."><meta property="og:image" co
 
     <a class="navbar-brand me-2" href="../index.html">energyRt</a>
 
-    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Unreleased version">0.91.5.9023</small>
+    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Unreleased version">0.91.5.9024</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -132,7 +132,8 @@ with a message.</p></dd>
 <dd><p><code>FALSE</code> (default) reads what is there now. <code>TRUE</code> blocks until
 the run's <code>output/</code> is complete, which is what a detached solve
 (<code>wait = FALSE</code> on the solve) needs; a number waits that many seconds and
-then gives up. Needs <code>run</code> or <code>dir</code>, to know what to wait for.</p></dd>
+then gives up. It waits on <code>run</code>, or <code>solver.dir</code>, or else the scenario's
+active run – the one a detached <code><a href="solve_model.html">solve_scenario()</a></code> returned.</p></dd>
 
 
 <dt id="arg-save">save<a class="anchor" aria-label="anchor" href="#arg-save"></a></dt>
@@ -224,6 +225,7 @@ deprecated spelling of that);
 <code><a href="scenario_solutions.html">scenario_solutions()</a></code> to see what each run holds; <code><a href="solve_model.html">solve_scenario()</a></code>,
 <code><a href="save_scenario.html">save_scenario()</a></code>.</p>
 <p>Other solving:
+<code><a href="commodity_balance.html">commodity_balance()</a></code>,
 <code><a href="dual_price.html">dual_price()</a></code>,
 <code><a href="mm_run.html">mm_run()</a></code>,
 <code><a href="solve_by_region.html">solve_by_region()</a></code>,

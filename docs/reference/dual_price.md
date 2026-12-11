@@ -53,7 +53,9 @@ the run's `run.yml` (`duals_returned`) say which.
 [`getData()`](https://energyRt.org/reference/getData.md) for the duals
 themselves.
 
-Other solving: [`mm_run()`](https://energyRt.org/reference/mm_run.md),
+Other solving:
+[`commodity_balance()`](https://energyRt.org/reference/commodity_balance.md),
+[`mm_run()`](https://energyRt.org/reference/mm_run.md),
 [`read_solution()`](https://energyRt.org/reference/read.md),
 [`solve_by_region()`](https://energyRt.org/reference/solve_by_region.md),
 [`solve_by_sample()`](https://energyRt.org/reference/solve_by_sample.md),

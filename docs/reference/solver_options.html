@@ -18,7 +18,20 @@ settings are described there. A job that ends without a solution, or that
 the service refuses, leaves the scenario not solved with a warning. The
 service stops a solve that shows the signature of an infeasible model and
 reports it as suspected infeasible: the preset's watchdog = &quot;infeasibility&quot;;
-watchdog = character() lets such a solve run on to its time limit."><meta property="og:description" content="Ready-made solver configurations to pass to solve_scenario() as
+watchdog = character() lets such a solve run on to its time limit. The
+matrix's size goes with the job, so the service sends it to a GPU with
+enough memory by its own estimate; min_vram_gb (GB) or gpu_class
+(&quot;V1&quot; any card, &quot;V2&quot; above 16 GB, &quot;V3&quot; above 48 GB, ...) replaces that
+estimate, e.g. solver_options$mmcloud$gpu_class &amp;lt;- &quot;V3&quot;. NA (the
+default) leaves it to the service. rounds (default 1) allows that many
+rounds of gpu_time_limit each: a round that reaches its limit is queued
+again and continues where it stopped, on the GPU that ran it, with PDLP in
+its Stable2 mode. The run's matrix check, when it was made, goes with the
+job as numbers for the service's solve statistics. diagnostics (TRUE
+by default) asks for per-equation tables while it solves (by equation,
+variable and year, the worst rows and columns, how duals and values move),
+named from the run's matrix index, which is sent with the job; they come
+back into the run's diagnostics/ folder. FALSE sends no index."><meta property="og:description" content="Ready-made solver configurations to pass to solve_scenario() as
 solver = solver_options[[&quot;&amp;lt;name&amp;gt;&quot;]]. The name encodes the route and the
 algorithm: a bare backend (glpk), pyomo_* for the Python route, mm_*
 for the multimod matrix route, and a _barrier suffix for the interior-point
@@ -37,7 +50,20 @@ settings are described there. A job that ends without a solution, or that
 the service refuses, leaves the scenario not solved with a warning. The
 service stops a solve that shows the signature of an infeasible model and
 reports it as suspected infeasible: the preset's watchdog = &quot;infeasibility&quot;;
-watchdog = character() lets such a solve run on to its time limit."><meta property="og:image" content="https://energyRt.org/logo.png"><script data-goatcounter="https://energyrt.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script></head><body>
+watchdog = character() lets such a solve run on to its time limit. The
+matrix's size goes with the job, so the service sends it to a GPU with
+enough memory by its own estimate; min_vram_gb (GB) or gpu_class
+(&quot;V1&quot; any card, &quot;V2&quot; above 16 GB, &quot;V3&quot; above 48 GB, ...) replaces that
+estimate, e.g. solver_options$mmcloud$gpu_class &amp;lt;- &quot;V3&quot;. NA (the
+default) leaves it to the service. rounds (default 1) allows that many
+rounds of gpu_time_limit each: a round that reaches its limit is queued
+again and continues where it stopped, on the GPU that ran it, with PDLP in
+its Stable2 mode. The run's matrix check, when it was made, goes with the
+job as numbers for the service's solve statistics. diagnostics (TRUE
+by default) asks for per-equation tables while it solves (by equation,
+variable and year, the worst rows and columns, how duals and values move),
+named from the run's matrix index, which is sent with the job; they come
+back into the run's diagnostics/ folder. FALSE sends no index."><meta property="og:image" content="https://energyRt.org/logo.png"><script data-goatcounter="https://energyrt.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script></head><body>
     <a href="#main" class="visually-hidden-focusable">Skip to contents</a>
 
 
@@ -45,7 +71,7 @@ watchdog = character() lets such a solve run on to its time limit."><meta proper
 
     <a class="navbar-brand me-2" href="../index.html">energyRt</a>
 
-    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Unreleased version">0.91.5.9023</small>
+    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Unreleased version">0.91.5.9024</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -126,7 +152,20 @@ settings are described there. A job that ends without a solution, or that
 the service refuses, leaves the scenario not solved with a warning. The
 service stops a solve that shows the signature of an infeasible model and
 reports it as suspected infeasible: the preset's <code>watchdog = "infeasibility"</code>;
-<code>watchdog = character()</code> lets such a solve run on to its time limit.</p>
+<code>watchdog = character()</code> lets such a solve run on to its time limit. The
+matrix's size goes with the job, so the service sends it to a GPU with
+enough memory by its own estimate; <code>min_vram_gb</code> (GB) or <code>gpu_class</code>
+(<code>"V1"</code> any card, <code>"V2"</code> above 16 GB, <code>"V3"</code> above 48 GB, ...) replaces that
+estimate, e.g. <code>solver_options$mmcloud$gpu_class &lt;- "V3"</code>. <code>NA</code> (the
+default) leaves it to the service. <code>rounds</code> (default 1) allows that many
+rounds of <code>gpu_time_limit</code> each: a round that reaches its limit is queued
+again and continues where it stopped, on the GPU that ran it, with PDLP in
+its Stable2 mode. The run's matrix check, when it was made, goes with the
+job as numbers for the service's solve statistics. <code>diagnostics</code> (<code>TRUE</code>
+by default) asks for per-equation tables while it solves (by equation,
+variable and year, the worst rows and columns, how duals and values move),
+named from the run's matrix index, which is sent with the job; they come
+back into the run's <code>diagnostics/</code> folder. <code>FALSE</code> sends no index.</p>
     </div>
 
     <div class="section level2">

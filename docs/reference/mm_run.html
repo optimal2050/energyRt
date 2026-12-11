@@ -27,7 +27,7 @@ one that wrote the matrix."><meta property="og:image" content="https://energyRt.
 
     <a class="navbar-brand me-2" href="../index.html">energyRt</a>
 
-    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Unreleased version">0.91.5.9023</small>
+    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Unreleased version">0.91.5.9024</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -103,7 +103,14 @@ one that wrote the matrix.</p>
 
     <div class="section level2">
     <h2 id="ref-usage">Usage<a class="anchor" aria-label="anchor" href="#ref-usage"></a></h2>
-    <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">mm_run</span><span class="op">(</span>dir <span class="op">=</span> <span class="st">"."</span>, verbose <span class="op">=</span> <span class="cn">TRUE</span>, stream <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span></code></pre></div>
+    <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">mm_run</span><span class="op">(</span></span>
+<span>  dir <span class="op">=</span> <span class="st">"."</span>,</span>
+<span>  verbose <span class="op">=</span> <span class="cn">TRUE</span>,</span>
+<span>  stream <span class="op">=</span> <span class="cn">TRUE</span>,</span>
+<span>  resend <span class="op">=</span> <span class="cn">FALSE</span>,</span>
+<span>  min_vram_gb <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  gpu_class <span class="op">=</span> <span class="cn">NULL</span></span>
+<span><span class="op">)</span></span></code></pre></div>
     </div>
 
     <div class="section level2">
@@ -124,16 +131,40 @@ is written, which is the only live view of a HiGHS solve – the <code>highs</co
 package surfaces none of the solver's own output. <code>FALSE</code> solves in this
 process, leaving the log to be read afterwards (or followed by hand).</p></dd>
 
+
+<dt id="arg-resend">resend<a class="anchor" aria-label="anchor" href="#arg-resend"></a></dt>
+<dd><p>for a solve service: solve the matrix again instead of
+collecting the job already recorded in the directory (<code>cloud_job.yml</code>) –
+after a job that failed, or ran out of time. The service solves the matrix
+it still holds, so nothing is uploaded; one it no longer keeps is sent again.</p></dd>
+
+
+<dt id="arg-min-vram-gb-gpu-class">min_vram_gb, gpu_class<a class="anchor" aria-label="anchor" href="#arg-min-vram-gb-gpu-class"></a></dt>
+<dd><p>for a solve service: the GPU the job needs, in
+place of the preset's (see <a href="solver_options.html">solver_options</a>), e.g. <code>gpu_class = "V3"</code> after
+a job ran out of memory. The service already queues such a job again for a
+larger GPU when it has one.</p></dd>
+
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
     <p>the solver's status, invisibly.</p>
     </div>
     <div class="section level2">
+    <h2 id="solving-a-written-matrix-again">Solving a written matrix again<a class="anchor" aria-label="anchor" href="#solving-a-written-matrix-again"></a></h2>
+
+
+<p>Nothing is interpolated or written again: the run directory holds the matrix
+and the solve settings.</p>
+<p></p><div class="sourceCode"><pre><code><span id="cb1-1"><a href="#cb1-1" tabindex="-1"></a><span class="fu">mm_run</span>(dir, <span class="at">resend =</span> <span class="cn">TRUE</span>, <span class="at">gpu_class =</span> <span class="st">"V3"</span>)</span>
+<span id="cb1-2"><a href="#cb1-2" tabindex="-1"></a>scen <span class="ot">&lt;-</span> <span class="fu">read_solution</span>(scen, <span class="at">run =</span> <span class="st">"&lt;run&gt;"</span>, <span class="at">save =</span> <span class="cn">TRUE</span>)</span></code></pre><p></p></div>
+    </div>
+    <div class="section level2">
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>
     <div class="dont-index"><p><code><a href="write_model.html">write_model()</a></code> to produce the directory, <code><a href="read.html">read_solution()</a></code> to
 collect it.</p>
 <p>Other solving:
+<code><a href="commodity_balance.html">commodity_balance()</a></code>,
 <code><a href="dual_price.html">dual_price()</a></code>,
 <code><a href="read.html">read_solution()</a></code>,
 <code><a href="solve_by_region.html">solve_by_region()</a></code>,

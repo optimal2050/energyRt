@@ -415,9 +415,9 @@ mod <- setGeoscale(mod, topia_elc$geoscale)
 scen <- interpolate_model(mod, name = "REF")
 #> 
 #> == interpolate_model: REF ============================================
-#> project:   C:/Users/admin/AppData/Local/Temp/RtmpeIh9Kq/energyRt
+#> project:   C:/Users/admin/AppData/Local/Temp/RtmpqGB9Li/energyRt
 #> model:     TOPIA (in memory)
-#> storage:   in memory, auto-switch to disk at 36.0 GB
+#> storage:   in memory, auto-switch to disk at 32.3 GB
 #> sparse:    TRUE
 #> prune:     TRUE
 #> fold:      none
@@ -442,7 +442,7 @@ scen <- interpolate_model(mod, name = "REF")
 #>   param rows : 136,275
 #>   estimate   : ~267,445 variables, ~285,318 constraints (from gating maps)
 #> ----------------------------------------------------------------------
-#> Scenario 'REF' interpolated  (in memory, 42.2 Mb, 11.5s)
+#> Scenario 'REF' interpolated  (in memory, 42.2 Mb, 5.8s)
 scen
 #> Name:  REF 
 #> Model:
@@ -453,9 +453,9 @@ scen
 size(interpolate_model(mod, name = "FOLDED", fold = TRUE))
 #> 
 #> == interpolate_model: FOLDED =========================================
-#> project:   C:/Users/admin/AppData/Local/Temp/RtmpeIh9Kq/energyRt
+#> project:   C:/Users/admin/AppData/Local/Temp/RtmpqGB9Li/energyRt
 #> model:     TOPIA (in memory)
-#> storage:   in memory, auto-switch to disk at 35.9 GB
+#> storage:   in memory, auto-switch to disk at 32.2 GB
 #> sparse:    TRUE
 #> prune:     TRUE
 #> fold:      region, timeslice, year
@@ -481,7 +481,7 @@ size(interpolate_model(mod, name = "FOLDED", fold = TRUE))
 #>   folded dims: region=25  timeslice=15  year=17
 #>   estimate   : ~267,445 variables, ~285,318 constraints (from gating maps)
 #> ----------------------------------------------------------------------
-#> Scenario 'FOLDED' interpolated  (in memory, 36.8 Mb, 12.5s)
+#> Scenario 'FOLDED' interpolated  (in memory, 36.8 Mb, 6.5s)
 #> size: scenario 'FOLDED'
 #>   memory     : 36.8 Mb
 #>   dimensions : 203 parameters, 366 maps, 16 sets

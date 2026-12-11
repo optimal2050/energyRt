@@ -7,7 +7,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">energyRt</a>
 
-    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Unreleased version">0.91.5.9023</small>
+    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Unreleased version">0.91.5.9024</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -77,7 +77,8 @@
 </ul></div>
 <div class="section level3">
 <h3 id="new-features-0-90-0">New features<a class="anchor" aria-label="anchor" href="#new-features-0-90-0"></a></h3>
-<ul><li><p><code>solver_options$mmcloud</code> sends the matrix to the multimod.cloud GPU queue, which chooses the solver (<code>mm_solver = "auto"</code>), and decodes the solution locally; <code>gpu_*</code> settings on the preset are passed on. Needs the ‘mmcloud’ package and an API token, checked before the model is written.</p></li>
+<ul><li><p><code><a href="../reference/commodity_balance.html">commodity_balance()</a></code> reports the supply and use of one commodity as a long table, one row per balance variable, signed by the variable’s role so a cell’s rows sum to its <code>vBalance</code>. Losses are not a row: the terms are already net of them.</p></li>
+<li><p><code>solver_options$mmcloud</code> sends the matrix to the multimod.cloud GPU queue, which chooses the solver (<code>mm_solver = "auto"</code>), and decodes the solution locally; <code>gpu_*</code> settings on the preset are passed on. Needs the ‘mmcloud’ package and an API token, checked before the model is written.</p></li>
 <li><p><code><a href="../reference/report.html">report()</a></code> re-renders a report that was rendered by different package code or another version of the palette package, instead of answering that it is up to date.</p></li>
 <li><p><code><a href="../reference/clear_report_cache.html">clear_report_cache()</a></code> with no argument covers every reports folder of the project, as <code><a href="../reference/list_reports.html">list_reports()</a></code> does, and says what it did to each; it used to reach only the project-level folder.</p></li>
 <li><p><code><a href="../reference/size.html">size()</a></code> is a generic: it reports memory, the saved folder and the dimensions of a scenario, model, repository, calendar, horizon or a declared object; <code><a href="../reference/energyRt-deprecated.html">model_size()</a></code> is deprecated in its favour.</p></li>
@@ -126,6 +127,13 @@
 <li><p><code><a href="../reference/obj2mem.html">obj2mem()</a></code> reads a loaded scenario and one interpolated on disk.</p></li>
 <li><p>Every backend leaves <code>&lt;run&gt;/solver.log</code>. GLPK, GAMS, Pyomo, JuMP and the matrix route are each asked to log natively, and <code>log =</code> names the file or turns it off; glpsol’s log moves up from <code>output/</code>.</p></li>
 <li><p><code>recast_object(as = "split")</code> inverts the cluster relabel, each cluster going back to the member it was, and <code>as = "objects"</code> mints one object per former member. A derived cluster is refused rather than divided.</p></li>
+<li><p>A cloud solve returns the duals the run asked for (<code>solve_scenario(duals = )</code>), decoded into <code>@modOut@duals</code> as on the local routes.</p></li>
+<li><p><code>solver_options$mmcloud</code> gains <code>diagnostics</code>, on by default: the service makes per-equation tables while it solves, named from the run’s matrix index, which goes with the job. <code>diagnostics = FALSE</code> switches it off.</p></li>
+<li><p><code>solver_options$mmcloud</code> gains <code>rounds</code>: a cloud solve that reaches its time limit is queued again and continues where it stopped, up to that many rounds. The run’s matrix check goes with the job as numbers for the service’s solve statistics.</p></li>
+<li><p><code>mm_run(dir, resend = TRUE)</code> solves a written matrix again on the solve service, from the copy the service holds when it still has one; <code>min_vram_gb</code> and <code>gpu_class</code> name the GPU for it. Nothing is interpolated or written again.</p></li>
+<li><p>A cloud solve sends the matrix’s size, so the service chooses a GPU it fits; <code>solver_options$mmcloud</code> gains <code>min_vram_gb</code> and <code>gpu_class</code> to name the GPU instead.</p></li>
+<li><p><code>read_solution(wait = TRUE)</code> waits on the scenario’s active run when <code>run</code> is not given, so <code>read(scen, wait = TRUE)</code> collects a <code>solve_scenario(wait = FALSE)</code>.</p></li>
+<li><p>The matrix route parses the model template once per session; launching several detached solves no longer re-parses it for each (~10 s each).</p></li>
 <li><p><strong>The matrix backends solve in a process of their own.</strong> The write leaves a <code>solve.R</code> driver beside <code>model.mps</code>, so <code>wait = FALSE</code> returns once the matrix is written; <code>mm_run(dir)</code> is that driver as a function. mmcloud stays in-process.</p></li>
 <li><p><strong>A NEOS solve detaches too.</strong> <code>solve_scenario(wait = FALSE)</code> returns once the job is launched, and a driver beside the model collects the result; <code>invisible = TRUE</code> keeps it quiet.</p></li>
 <li><p><code>force = TRUE</code> claims a run whose <code>running</code> record this session cannot verify – a detached solve, or one from another machine – with a warning, and refuses one whose process is alive. A detached matrix solve claims its record with its own pid.</p></li>
@@ -487,7 +495,11 @@
 </ul></div>
 <div class="section level3">
 <h3 id="bug-fixes-0-90-0">Bug fixes<a class="anchor" aria-label="anchor" href="#bug-fixes-0-90-0"></a></h3>
-<ul><li><p><code><a href="../reference/report.html">report()</a></code> names the parts it could not compute in one closing line; <code>verbose = 2</code> gives the reasons.</p></li>
+<ul><li><p>A matrix solve keeps its matrix after the decode, gzipped (<code>model.mps.gz</code>, about 7 times smaller), instead of deleting it: <code>mm_run(dir)</code> solves the run again from it. <code>keep_mps = TRUE</code> keeps the plain file too.</p></li>
+<li><p><code><a href="../reference/read.html">read_solution()</a></code> clears the scenario’s optimal status when the solution it reads is not optimal; an earlier optimal status called a time-limited iterate optimal and its run was recorded as solved.</p></li>
+<li><p>A scenario derived from a solved base (<code>interpolate_model(..., base = REF)</code>) no longer carries the base’s optimal status, which made <code><a href="../reference/solve_model.html">solve_scenario()</a></code> refuse it as already solved.</p></li>
+<li><p>PDF reports: tables carry numbered captions, fit the page width and stay in normal weight; figures stay where they are placed; reports of single objects compile.</p></li>
+<li><p><code><a href="../reference/report.html">report()</a></code> names the parts it could not compute in one closing line; <code>verbose = 2</code> gives the reasons.</p></li>
 <li><p>A solution variable that cannot be read stops the base-year carry with an error; it was taken for a variable that is absent.</p></li>
 <li><p><code><a href="../reference/solve_by_sample.html">solve_by_sample()</a></code>, <code><a href="../reference/solve_by_region.html">solve_by_region()</a></code>, <code><a href="../reference/solve_recursive.html">solve_recursive()</a></code> and the guided solve pass on the warnings of the scenarios they save.</p></li>
 <li><p><code>report(levcost = TRUE)</code> passes <code>autocomplete</code> on to <code><a href="../reference/levcost.html">levcost()</a></code>; it was ignored with a warning.</p></li>
