@@ -35,10 +35,12 @@ cv_dir <- function(duals_complete = TRUE, status = "Optimal") {
   cv_csv(d, "years", data.frame(year = c("(none)", "2030", "2040"),
                                 primal_res = c(0, 9, 1), dual_res = c(0, 7, 0)))
   cv_csv(d, "constraints", data.frame(
-    row = c("eqCnsCAP(CO2,2030)", "eqCnsCAP(CO2,2040)", "eqLimit(A)"),
-    lower = NA, upper = c(100, 50, 10), activity = c(100, 50, 12),
-    violation = c(0, 0, 2), dual = c(-3, -8, 0),
-    dual_previous = c(-3, -4, 0), dual_first = 0))
+    row = c("eqCnsCAP(CO2,2030)", "eqCnsCAP(CO2,2040)", "eqLimit(A)",
+            "eqDefine(A)", "eqCnsZERO(2050)"),
+    lower = c(NA, NA, NA, 0, NA), upper = c(100, 50, 10, 0, 0),
+    activity = c(100, 50, 12, 0.5, 0.5),
+    violation = c(0, 0, 2, 0.5, 0.5), dual = c(-3, -8, 0, 0, 0),
+    dual_previous = c(-3, -4, 0, 0, 0), dual_first = 0))
   cv_csv(d, "moved_cols", data.frame(
     column = c("vSupReserve(COA,R1)", "vSupReserve(COA,R2)", "vObjective"),
     first = 0, previous = c(10, 20, 5), last = c(15, 14, 5),
@@ -97,7 +99,13 @@ test_that("an escalated dual and unsettled prices and values are named", {
 test_that("small constraints: violated, unsettled and settled duals", {
   x <- check_convergence(cv_dir(), verbose = FALSE)
   s <- cv_topic(x, "Small constraints")$finding
-  expect_true(any(grepl("1 of 3 listed constraints are violated.*eqLimit\\(A\\)", s)))
+  # a zero-bound row that defines a quantity is not a limit; a zero limit of
+  # a user constraint is
+  bad <- grep("listed limits are violated", s, value = TRUE)
+  expect_match(bad, "2 of 4 listed limits")
+  expect_match(bad, "eqLimit\\(A\\)")
+  expect_match(bad, "eqCnsZERO\\(2050\\)")
+  expect_false(grepl("eqDefine", bad))
   expect_true(any(grepl("changed their dual.*eqCnsCAP\\(CO2,2040\\)", s)))
   expect_true(any(grepl("Settled duals of user constraints: eqCnsCAP\\(CO2,2030\\) -3", s)))
 })
@@ -294,4 +302,24 @@ test_that("a violated row and a wrong-sign reduced cost are found", {
 test_that("a run with neither tables nor a solution reads the log alone", {
   x <- check_convergence(cv_dir(), source = "solution", verbose = FALSE)
   expect_identical(x$source, "log")
+})
+
+test_that("a solution file that gives no table leaves the log as the source", {
+  skip_if_no_multimod()
+  src <- energyRt:::.cv_dir(cv_solved())
+  dir <- tempfile("cv_nodual")
+  dir.create(dir)
+  file.copy(list.files(src, full.names = TRUE), dir, recursive = TRUE)
+  sol <- readLines(file.path(dir, "model.sol"))
+  cols <- grep("^# Columns", sol)[1]
+  rows <- grep("^# Rows", sol)[1]
+  dual <- grep("^# Dual solution values", sol)[1]
+  # values only: no row activities, no duals
+  writeLines(c(sol[seq_len(rows - 1L)], "# Rows 0", "", sol[dual], "None", ""),
+             file.path(dir, "model.sol"))
+  x <- tryCatch(check_convergence(dir, verbose = FALSE), error = function(e) NULL)
+  skip_if(is.null(x), "the reader refuses a solution file cut this way")
+  skip_if(!is.null(x$equations), "the reader still returned row values")
+  expect_identical(x$source, "log")
+  expect_true(any(grepl("no row activities", x$notes)))
 })

@@ -205,6 +205,10 @@ check_convergence <- function(object, run = NULL,
          "and no iteration table in solver.log.", call. = FALSE)
   }
   res <- res %||% list(source = "log", state = NULL, notes = character())
+  # a solution file that gave no table leaves the log as the source
+  if (identical(res$source, "solution") && is.null(res$equations)) {
+    res$source <- "log"
+  }
   res$dir <- dir
   res$run <- .cv_run_facts(dir, object)
   res$final <- log$final
@@ -662,14 +666,21 @@ check_convergence <- function(object, run = NULL,
   if (!is.null(cn) && nrow(cn)) {
     cn$symbol <- .cv_symbol(cn$row)
     cn <- cn[cn$symbol != "eqObjective", , drop = FALSE]
-    bound <- pmax(abs(cn$lower), abs(cn$upper), abs(cn$activity), 1, na.rm = TRUE)
-    bad <- cn[is.finite(cn$violation) & abs(cn$violation) > .CV$violated * bound,
+    # a limit is a row with a bound other than zero, or a user constraint: a
+    # row that defines a quantity (bound zero) is counted with its equation
+    # group above. A zero limit of a user constraint is measured against the
+    # largest limit of that constraint.
+    bound <- pmax(abs(cn$lower), abs(cn$upper), 0, na.rm = TRUE)
+    user <- grepl("^eqCns", cn$symbol)
+    ref <- stats::ave(bound, cn$symbol, FUN = max)
+    size <- ifelse(bound > 0, bound, ifelse(user, pmax(ref, 1), Inf))
+    bad <- cn[is.finite(cn$violation) & abs(cn$violation) > .CV$violated * size,
               , drop = FALSE]
     if (nrow(bad)) {
       bad <- bad[order(-abs(bad$violation)), , drop = FALSE]
       add(if (optimal) "note" else "attention", "Small constraints", paste0(
-        nrow(bad), " of ", nrow(cn), " listed constraints are violated beyond ",
-        .cv_num(.CV$violated, 1L), " of their size: ",
+        nrow(bad), " of ", sum(is.finite(size)), " listed limits are violated beyond ",
+        .cv_num(.CV$violated, 1L), " of their bound: ",
         paste0(utils::head(bad$row, top), " (", .cv_num(utils::head(bad$violation, top)),
                ")", collapse = "; "),
         if (nrow(bad) > top) paste0("; and ", nrow(bad) - top, " more"), "."),
