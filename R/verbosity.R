@@ -197,7 +197,7 @@
   }
   extra <- c(extra, .act_secs(t0))
   .note_break()
-  .emit(what, " written to ", path,
+  .emit(what, " written to ", .show_path(path),
           if (length(extra)) paste0("  (", paste(extra, collapse = ", "), ")"))
   invisible(NULL)
 }
@@ -228,9 +228,74 @@
   .step_fmt_secs(as.numeric(Sys.time() - t0, units = "secs"))
 }
 
+# Paths in what is printed and reported ########################################
+#
+# Output is short by default, so that it can be shared: a project is named,
+# not located, and a path is given relative to the project, the session's
+# temporary folder or the user's home. `options(energyRt.full_paths = TRUE)`
+# shows every path whole; `full_paths = ` on a function does so for one call.
+# Errors and warnings always give the whole path.
+
+#' @noRd
+.full_paths <- function(x = NULL) {
+  isTRUE(x %||% tryCatch(options::opt("full_paths", env = "energyRt"),
+                         error = function(e) FALSE))
+}
+
+# `full_paths = ` of a call, for the duration of the calling function.
+#' @noRd
+.full_paths_set <- function(x, envir = parent.frame()) {
+  if (is.null(x)) return(invisible(NULL))
+  old <- options(energyRt.full_paths = isTRUE(x))
+  do.call(on.exit, list(substitute(options(old), list(old = old)), add = TRUE),
+          envir = envir)
+  invisible(NULL)
+}
+
+#' @noRd
+.norm_path <- function(p) {
+  if (!length(p) || is.na(p[1]) || !nzchar(p[1])) return("")
+  sub("/$", "", gsub("[\\/]+", "/", normalizePath(p[1], winslash = "/",
+                                                 mustWork = FALSE)))
+}
+
+# The project as output names it: its folder name, or its path in full.
+#' @noRd
+.project_label <- function(root = NULL) {
+  root <- .norm_path(root %||% tryCatch(get_project_root(), error = function(e) ""))
+  if (!nzchar(root)) return("")
+  if (.full_paths()) root else basename(root)
+}
+
+# A path as output shows it. Short form: relative to the open project, else
+# `<tempdir>/...` or `~/...`; a path under none of them is given whole.
+#' @noRd
+.show_path <- function(path) {
+  if (!length(path) || is.na(path[1]) || !nzchar(path[1])) return(path)
+  if (.full_paths()) return(path)
+  # a path already given relative to something is left as it is
+  if (!grepl("^([A-Za-z]:|/|\\\\|~)", path[1])) return(path)
+  p <- .norm_path(path)
+  under <- function(parent) {
+    parent <- .norm_path(parent)
+    if (!nzchar(parent)) return(NULL)
+    if (identical(tolower(p), tolower(parent))) return("")
+    if (!startsWith(tolower(p), paste0(tolower(parent), "/"))) return(NULL)
+    substring(p, nchar(parent) + 2L)
+  }
+  rel <- under(tryCatch(get_project_root(), error = function(e) ""))
+  if (!is.null(rel)) return(if (nzchar(rel)) rel else ".")
+  rel <- under(tempdir())
+  if (!is.null(rel)) return(paste0("<tempdir>", if (nzchar(rel)) "/", rel))
+  home <- Sys.getenv("USERPROFILE", Sys.getenv("HOME", ""))
+  rel <- under(home)
+  if (!is.null(rel)) return(paste0("~", if (nzchar(rel)) "/", rel))
+  p
+}
+
 # A store path in parts short enough to read: the project and the entry's
 # folder relative to it, each on its own line. A path outside the open project
-# has no relative form and is given whole, as `path`.
+# has no relative form and is given as `path`.
 #' @noRd
 .path_items <- function(path, label = "scenario") {
   norm <- function(p) {
@@ -241,10 +306,10 @@
   if (!nzchar(p)) return(character())
   root <- norm(tryCatch(get_project_root(), error = function(e) ""))
   if (nzchar(root) && startsWith(tolower(p), paste0(tolower(root), "/"))) {
-    return(stats::setNames(c(root, substring(p, nchar(root) + 2L)),
+    return(stats::setNames(c(.project_label(root), substring(p, nchar(root) + 2L)),
                            c("project", label)))
   }
-  c(path = p)
+  c(path = .show_path(p))
 }
 
 # The same as indented lines, to follow an opening line.
@@ -270,7 +335,7 @@
   if (!on) return(invisible(NULL))
   extra <- c(as.character(note %||% character()), .act_secs(t0))
   .note_break()
-  .emit(what, " ", did, if (!is.null(path)) paste0(" ", path),
+  .emit(what, " ", did, if (!is.null(path)) paste0(" ", .show_path(path)),
           if (length(extra)) paste0("  (", paste(extra, collapse = ", "), ")"))
   invisible(NULL)
 }
@@ -683,10 +748,10 @@
             })
 
   items <- c(
-    project  = if (nzchar(nroot)) nroot else NULL,
-    scenario = if (!is.na(sc_rel)) sc_rel else if (nzchar(nscen)) nscen,
+    project  = if (nzchar(nroot)) .project_label(nroot) else NULL,
+    scenario = if (!is.na(sc_rel)) sc_rel else if (nzchar(nscen)) .show_path(nscen),
     run      = if (!is.na(run_rel)) run_rel else NULL,
-    dir      = if (is.na(run_rel) && nzchar(nrun)) nrun else NULL,
+    dir      = if (is.na(run_rel) && nzchar(nrun)) .show_path(nrun) else NULL,
     backend  = backend,
     record   = if (isTRUE(arg$run.record)) "run.yml" else NULL,
     logs     = paste(logs, collapse = ", ")

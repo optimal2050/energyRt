@@ -10,6 +10,7 @@ check_convergence(
   source = c("auto", "diagnostics", "solution"),
   matrix = FALSE,
   top = 10,
+  full_paths = NULL,
   verbose = isVerbose()
 )
 }
@@ -27,6 +28,10 @@ run has them and the solution otherwise.}
 activities a solution file lacks. Only with the solution as the source.}
 
 \item{top}{the number of groups named in a finding.}
+
+\item{full_paths}{\code{TRUE} prints the folder of the run in full; \code{FALSE}
+names the project and the run inside it. \code{options(energyRt.full_paths = )}
+by default.}
 
 \item{verbose}{\code{FALSE} returns the result without printing it.}
 }

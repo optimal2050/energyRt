@@ -456,6 +456,17 @@ options::define_option(
 }
 
 options::define_option(
+  "full_paths",
+  desc = paste(
+    "Show paths in full in printed output and in reports? `FALSE` (default)",
+    "names the project and gives paths relative to it, to the session's",
+    "temporary folder or to the user's home, and leaves the machine, the user",
+    "and the command line out of reports, so that both can be shared."
+  ),
+  default = FALSE
+)
+
+options::define_option(
   "ondisk_min_rows",
   desc = paste(
     "Smallest table written to its own file; a shorter one stays in",

@@ -1063,7 +1063,7 @@ merge0 <- function(x, y,
     paste0(mod@name, " (in memory)")
   }
   where <- c(project = if (length(root) && nzchar(root[1])) {
-    gsub("[\\\\/]+", "/", root[1])
+    .project_label(root[1])
   }, model = model)
   if (length(where)) {
     lines <- c(paste(formatC(paste0(names(where), ":"),

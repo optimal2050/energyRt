@@ -254,6 +254,12 @@ The memory a scenario may take before \code{ondisk = "auto"} puts it on disk: a 
 \item{envvar: }{ENERGYRT_ONDISK_RAM (evaluated if possible, raw string otherwise)}
 }}
 
+\item{full_paths}{\describe{
+Show paths in full in printed output and in reports? \code{FALSE} (default) names the project and gives paths relative to it, to the session's temporary folder or to the user's home, and leaves the machine, the user and the command line out of reports, so that both can be shared.\item{default: }{\preformatted{FALSE}}
+\item{option: }{energyRt.full_paths}
+\item{envvar: }{ENERGYRT_FULL_PATHS (evaluated if possible, raw string otherwise)}
+}}
+
 \item{ondisk_min_rows}{\describe{
 Smallest table written to its own file; a shorter one stays in scen.RData.\item{default: }{\preformatted{1e+05}}
 \item{option: }{energyRt.ondisk_min_rows}

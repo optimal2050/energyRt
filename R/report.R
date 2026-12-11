@@ -130,6 +130,11 @@
 #'   keeps its active run.
 #' @param verify Logical (\code{scenario} method), default \code{TRUE}:
 #'   include the \code{\link{verify_solution}} checks section.
+#' @param full_paths Logical or \code{NULL} (\code{scenario} method).
+#'   \code{TRUE} keeps the command line, the machine and the user of the run
+#'   in the report; \code{FALSE} leaves them out, so that the report can be
+#'   shared. \code{NULL} (default) takes
+#'   \code{getOption("energyRt.full_paths")}, which is \code{FALSE}.
 #' @param logos Character vector of image paths rendered as a banner row
 #'   (\code{model} / \code{repository} / \code{scenario} methods). Given
 #'   explicitly it REPLACES the \code{misc}-derived set entirely and every file
@@ -2422,6 +2427,10 @@ Levelized cost section will be omitted.")
   "interpolate"
 }
 
+# The fields of a run record that name the machine, the user or a path.
+.REPORT_RUN_PRIVATE <- c("cmdline", "hostname", "user", "pid", "pid_started",
+                         "pid_owner")
+
 .report_scenario <- function(scen, template, file, format, dots,
                              open = interactive(), reports_path = NULL,
                              force = FALSE, run = NULL, verify = TRUE,
@@ -2505,9 +2514,12 @@ Levelized cost section will be omitted.")
   status_df <- status_df[nzchar(status_df$value), , drop = FALSE]
 
   # -- run provenance ------------------------------------------------------
+  show_full <- .full_paths()
   run_info_df <- if (!is.na(run_id)) tryCatch({
     ri <- scenario_run_info(scen, run_id)
     ri <- ri[!vapply(ri, is.list, logical(1))]
+    # where and by whom the run was made stays out of a report to share
+    if (!show_full) ri <- ri[setdiff(names(ri), .REPORT_RUN_PRIVATE)]
     data.frame(item = names(ri),
                value = vapply(ri, function(z)
                  paste(format(z), collapse = ", "), character(1)),
@@ -2878,7 +2890,8 @@ Levelized cost section will be omitted.")
                  force = force, engine = "report/scenario",
                  key_args = c(.branding_key(logos_r, badges_r),
                               list(report_groups =
-                                     .report_groups_key(scen, groups)),
+                                     .report_groups_key(scen, groups),
+                                   full_paths = .full_paths()),
                               .cv_key(scen, if (is.na(run_id)) NULL else run_id)))
 }
 
@@ -2931,7 +2944,8 @@ setMethod("report", "scenario",
            format = "html", levcost = NULL, cost_unit = NULL,
            open = interactive(), reports_path = NULL, force = FALSE,
            run = NULL, verify = TRUE, logos = NULL, badges = NULL,
-           groups = NULL, ...) {
+           groups = NULL, full_paths = NULL, ...) {
+    .full_paths_set(full_paths)
     dots <- list(...); name <- dots[["name"]]; dots[["name"]] <- NULL
     if (is.null(name)) {
       return(.report_scenario(object, template, file, format, dots, open = open,

@@ -323,3 +323,40 @@ test_that("a solution file that gives no table leaves the log as the source", {
   expect_identical(x$source, "log")
   expect_true(any(grepl("no row activities", x$notes)))
 })
+
+test_that("the head names the project and the run, the folder only on request", {
+  root <- tempfile("cvproj")
+  run <- file.path(root, "scenarios", "REF-m-c", "runs", "cloud")
+  dir.create(dirname(run), recursive = TRUE)
+  file.copy(cv_dir(), dirname(run), recursive = TRUE)
+  file.rename(file.path(dirname(run), basename(list.files(dirname(run))[1])), run)
+  x <- check_convergence(run, verbose = FALSE)
+  expect_identical(x$where[["project"]], basename(root))
+  expect_identical(x$where[["run"]], "scenarios/REF-m-c/runs/cloud")
+  out <- utils::capture.output(print(x))
+  expect_true(any(grepl(paste0("^project: +", basename(root), "$"), out)))
+  expect_false(any(grepl(dirname(gsub("\\\\", "/", root)), out, fixed = TRUE)))
+  y <- check_convergence(run, verbose = FALSE, full_paths = TRUE)
+  expect_identical(y$where[["project"]], energyRt:::.norm_path(root))
+  expect_false(energyRt:::.full_paths())
+})
+
+test_that("paths are shown relative to the temporary folder and the home", {
+  expect_identical(energyRt:::.show_path(file.path(tempdir(), "a", "b.html")),
+                   "<tempdir>/a/b.html")
+  home <- Sys.getenv("USERPROFILE", Sys.getenv("HOME", ""))
+  skip_if(!nzchar(home) || startsWith(tolower(energyRt:::.norm_path(tempdir())),
+                                      "\001"))
+  far <- file.path(home, "zz_not_a_project", "x.R")
+  if (!startsWith(tolower(energyRt:::.norm_path(far)),
+                  tolower(energyRt:::.norm_path(tempdir())))) {
+    expect_identical(energyRt:::.show_path(far), "~/zz_not_a_project/x.R")
+  }
+  old <- options(energyRt.full_paths = TRUE)
+  on.exit(options(old))
+  expect_identical(energyRt:::.show_path(far), far)
+})
+
+test_that("a relative path is shown as it was given", {
+  expect_identical(energyRt:::.show_path("runs/glpk"), "runs/glpk")
+})

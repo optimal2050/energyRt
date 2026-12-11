@@ -262,7 +262,7 @@ open_project <- function(path, ondisk = NULL, verbose = isVerbose()) {
     n_scen <- tryCatch(
       nrow(find_in_registry(.registry_open(), type = "scenario")),
       error = function(e) 0L)
-    .say("energyRt project: ", path,
+    .say("energyRt project: ", .project_label(path),
             " (", n_scen, " registered scenario",
             if (n_scen == 1L) "" else "s", ", ondisk = ",
             options::opt("ondisk", env = "energyRt"), ")")

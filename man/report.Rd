@@ -125,6 +125,7 @@ report(
   logos = NULL,
   badges = NULL,
   groups = NULL,
+  full_paths = NULL,
   ...
 )
 
@@ -483,6 +484,12 @@ include the \code{\link{verify_solution}} checks section.}
 
 Branding content enters the render key, so a changed logo or figure
 re-renders an otherwise up-to-date report.}
+
+\item{full_paths}{Logical or \code{NULL} (\code{scenario} method).
+\code{TRUE} keeps the command line, the machine and the user of the run
+in the report; \code{FALSE} leaves them out, so that the report can be
+shared. \code{NULL} (default) takes
+\code{getOption("energyRt.full_paths")}, which is \code{FALSE}.}
 }
 \value{
 The path(s) to the generated output file(s) (invisibly).  A single

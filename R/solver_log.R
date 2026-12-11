@@ -168,6 +168,9 @@ with_solver_log <- function(opts, file = "highs.log") {
 #' @param matrix `TRUE` reads the matrix of the run to form the row
 #'   activities a solution file lacks. Only with the solution as the source.
 #' @param top the number of groups named in a finding.
+#' @param full_paths `TRUE` prints the folder of the run in full; `FALSE`
+#'   names the project and the run inside it. `options(energyRt.full_paths = )`
+#'   by default.
 #' @param verbose `FALSE` returns the result without printing it.
 #'
 #' @return an object of class `convergence_check`, invisibly: `findings` (a
@@ -191,7 +194,8 @@ with_solver_log <- function(opts, file = "highs.log") {
 check_convergence <- function(object, run = NULL,
                               source = c("auto", "diagnostics", "solution"),
                               matrix = FALSE, top = 10,
-                              verbose = isVerbose()) {
+                              full_paths = NULL, verbose = isVerbose()) {
+  .full_paths_set(full_paths)
   source <- match.arg(source)
   dir <- .cv_dir(object, run)
   res <- if (source != "solution") .cv_read_diagnostics(dir)
@@ -210,6 +214,7 @@ check_convergence <- function(object, run = NULL,
     res$source <- "log"
   }
   res$dir <- dir
+  res$where <- .cv_where(dir)
   res$run <- .cv_run_facts(dir, object)
   res$final <- log$final
   res$log_trend <- log$trend
@@ -264,6 +269,20 @@ check_convergence <- function(object, run = NULL,
          call. = FALSE)
   }
   .run_solver_dir(d$dir[k])
+}
+
+# Where the run is, for the head of the printed result: the project and the
+# run inside it. A run of a project that is not the open one is placed by the
+# `scenarios` folder in its path.
+#' @noRd
+.cv_where <- function(dir) {
+  it <- .path_items(dir, "run")
+  if ("project" %in% names(it)) return(it)
+  p <- .norm_path(dir)
+  k <- regexpr("/scenarios/[^/]+/runs/", p)
+  if (k < 2L) return(it)
+  c(project = .project_label(substring(p, 1L, k - 1L)),
+    run = substring(p, k + 1L))
 }
 
 #' @noRd
@@ -757,7 +776,7 @@ print.convergence_check <- function(x, ...) {
   if (!is.na(r$rows %||% NA)) {
     key("size", paste0(.cv_int(r$rows), " rows, ", .cv_int(r$columns), " columns"))
   }
-  key("folder", x$dir)
+  for (k in names(x$where)) key(k, x$where[[k]])
   wrap <- function(txt, indent) {
     cat(strwrap(txt, width = max(40L, min(.RULE_WIDTH, getOption("width", 80L))),
                 indent = indent, exdent = indent), sep = "\n")
