@@ -306,8 +306,14 @@ test_that("diagnostics are asked for with the run's index, unless switched off",
   .mm_service_solve(mps, dir, a, verbose = FALSE)
   expect_true(seen$sent$diagnostics)
   expect_identical(seen$sent$index_dir, dir)
+  # a solve.yml written before the setting existed: on as well
+  a$service_diagnostics <- NULL
+  .mm_service_solve(mps, dir, a, verbose = FALSE)
+  expect_true(seen$sent$diagnostics)
   s$diagnostics <- FALSE
-  .mm_service_solve(mps, dir, .mm_solve_args(s, dir, "REF"), verbose = FALSE)
+  a <- .mm_solve_args(s, dir, "REF")
+  expect_false(a$service_diagnostics)
+  .mm_service_solve(mps, dir, a, verbose = FALSE)
   expect_false(any(c("diagnostics", "index_dir") %in% names(seen$sent)))
 })
 

@@ -203,9 +203,10 @@
       # the duals the run asked for (`duals = `, in its record) come back
       # beside the solution, where the decode reads them
       duals = if (.service_wants_duals(dir)) TRUE,
-      # per-equation diagnostics, named from the matrix index beside it
-      diagnostics = if (isTRUE(a$service_diagnostics)) TRUE,
-      index_dir = if (isTRUE(a$service_diagnostics)) dir)
+      # per-equation diagnostics, named from the matrix index beside it; on
+      # unless switched off (a `solve.yml` without the entry asks for them)
+      diagnostics = if (!isFALSE(a$service_diagnostics)) TRUE,
+      index_dir = if (!isFALSE(a$service_diagnostics)) dir)
     # the preset's GPU, then `service_args`, which is the service's own
     # vocabulary and has the last word
     extra <- c(a$service_gpu, a$service_args)
