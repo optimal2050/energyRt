@@ -310,3 +310,21 @@ test_that("diagnostics are asked for with the run's index, unless switched off",
   .mm_service_solve(mps, dir, .mm_solve_args(s, dir, "REF"), verbose = FALSE)
   expect_false(any(c("diagnostics", "index_dir") %in% names(seen$sent)))
 })
+
+test_that("a run that asks for duals asks the service for them", {
+  seen <- new.env()
+  local_mocked_bindings(.mmcloud_available = function() TRUE,
+                        .mmcloud_fun = fake_mmcloud(seen))
+  dir <- withr::local_tempdir()
+  mps <- file.path(dir, "model.mps")
+  writeLines("NAME x", mps)
+  a <- .mm_solve_args(solver_options$mmcloud, dir, "REF")
+  .mm_service_solve(mps, dir, a, verbose = FALSE)
+  expect_null(seen$sent$duals)
+  yaml::write_yaml(list(status = "running", duals = "all"), file.path(dir, "run.yml"))
+  .mm_service_solve(mps, dir, a, verbose = FALSE)
+  expect_true(seen$sent$duals)
+  yaml::write_yaml(list(status = "running", duals = list("eqCnsCO2_CAP")), file.path(dir, "run.yml"))
+  .mm_service_solve(mps, dir, a, verbose = FALSE)
+  expect_true(seen$sent$duals)
+})

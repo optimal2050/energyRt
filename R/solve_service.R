@@ -84,6 +84,13 @@
   if (r > 1L) r
 }
 
+# Whether the run asked for duals: `solve_scenario(duals = )`, kept in its record.
+#' @noRd
+.service_wants_duals <- function(dir) {
+  du <- tryCatch(yaml::read_yaml(fp(dir, "run.yml"))$duals, error = function(e) NULL)
+  length(du) > 0 && !identical(du, FALSE)
+}
+
 # The numbers of the run's matrix check (write_model()), for the service's
 # solve statistics: scalars only, the names the service keeps.
 #' @noRd
@@ -193,6 +200,9 @@
       # the size lets the service choose a GPU the matrix fits
       nnz = a$size$nnz, n_rows = a$size$n_rows, n_cols = a$size$n_cols,
       rounds = a$service_rounds, client_stats = .service_client_stats(dir),
+      # the duals the run asked for (`duals = `, in its record) come back
+      # beside the solution, where the decode reads them
+      duals = if (.service_wants_duals(dir)) TRUE,
       # per-equation diagnostics, named from the matrix index beside it
       diagnostics = if (isTRUE(a$service_diagnostics)) TRUE,
       index_dir = if (isTRUE(a$service_diagnostics)) dir)
