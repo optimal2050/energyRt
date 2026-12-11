@@ -334,6 +334,16 @@ subset_model_regions <- function(object, region, boundary_prices = NULL,
   # in the slot walk below ("no slot of name"); same shim as interp_mod()
   mod <- .upgrade_model_storages(mod)
   keep <- as.character(keep)
+  # the geoscale the cut is made from: the one an earlier cut recorded, or the
+  # model's own. Kept with the record of the cut, so that a report can draw
+  # the subset on the whole.
+  gs_full <- tryCatch(mod@misc$subset$geoscale, error = function(e) NULL)
+  if (is.null(gs_full)) {
+    gs_full <- tryCatch(mod@config@geoscale, error = function(e) NULL)
+  }
+  if (!isTRUE(tryCatch(is_geoscale(gs_full), error = function(e) FALSE))) {
+    gs_full <- NULL
+  }
   # A coarse code every one of whose regions survives is kept as it stands: it
   # describes exactly the ground the subset holds. Codes the subset cuts in
   # half never reach here -- `.refuse_split_groups()` stops the call.
@@ -565,7 +575,8 @@ subset_model_regions <- function(object, region, boundary_prices = NULL,
     objects_dropped = n_objs_dropped,
     routes_dropped = n_routes_dropped,
     orphans = orphans,
-    stubs = vapply(stubs, function(x) x@name, character(1)))
+    stubs = vapply(stubs, function(x) x@name, character(1)),
+    geoscale = gs_full)
   mod
 }
 

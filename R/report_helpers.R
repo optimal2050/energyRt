@@ -341,6 +341,12 @@ report_plot_png <- function(p, w_in, h_in = NULL, dpi = 150) {
   pal
 }
 
+# The figure width, in inches, that fills a line of a report.
+.REPORT_LINE_IN <- 10
+
+# The share of the asked size a report figure is drawn at.
+.REPORT_FIG_DRAW <- 0.9
+
 #' @describeIn report_helpers Emit a ggplot as a report figure: in-plot
 #'   `title`/`subtitle` are dropped (the document names the figure), the
 #'   height follows the facet layout unless `h_in` is given, and `caption`
@@ -349,11 +355,22 @@ report_plot_png <- function(p, w_in, h_in = NULL, dpi = 150) {
 report_fig <- function(p, w_in = 7, h_in = NULL, caption = NULL, frac = 1,
                        dpi = 150, output = report_output()) {
   if (is.null(p)) return(invisible(NULL))
-  if (inherits(p, "ggplot"))
+  if (inherits(p, "ggplot")) {
+    # the legend of every report figure is on the right
     p <- .report_energy_palette(p) +
-      ggplot2::labs(title = NULL, subtitle = NULL)
-  report_img(report_plot_png(p, w_in, h_in, dpi = dpi), frac,
-             output = output, caption = caption)
+      ggplot2::labs(title = NULL, subtitle = NULL) +
+      ggplot2::theme(legend.position = "right",
+                     legend.direction = "vertical")
+  }
+  # shown at its own width relative to a full line of `.REPORT_LINE_IN`, so a
+  # narrow figure is not blown up to the line and figures keep one text size
+  frac <- frac * min(1, w_in / .REPORT_LINE_IN)
+  # drawn smaller than asked by the same measure, so that its text is not
+  # shrunk with it
+  if (is.null(h_in)) h_in <- report_fig_height(p)
+  report_img(report_plot_png(p, w_in * .REPORT_FIG_DRAW, h_in * .REPORT_FIG_DRAW,
+                             dpi = dpi),
+             frac, output = output, caption = caption)
 }
 
 #' @describeIn report_helpers Section divider + bold title (+ gray note);
@@ -424,8 +441,8 @@ report_tbl <- function(df, caption = NULL, digits = 4L,
   }
   if (!is.null(caption) && nzchar(caption)) {
     if (output == "html") {
-      cat("<p><strong>", .report_html_esc(caption), "</strong></p>\n",
-          sep = "")
+      cat("<p class='en-tbl-cap'><strong>", .report_html_esc(caption),
+          "</strong></p>\n", sep = "")
     } else {
       cat("**", caption, "**\n\n", sep = "")
     }
@@ -485,7 +502,8 @@ report_tbl <- function(df, caption = NULL, digits = 4L,
   if (!length(cand) && any(!is_num)) {
     cand <- which(!is_num)[which.max(w[!is_num])]
   }
-  if (nc == 1L) cand <- integer()
+  # a single column wraps only when it is wider than the line
+  if (nc == 1L && natural <= sizes[["normalsize"]]) cand <- integer()
   fixed <- sum(w[setdiff(seq_len(nc), cand)]) + 3 * nc
   # The largest size at which the table fits as it is, or fits once its long
   # columns wrap with a readable width each: wrapping is preferred to shrinking.
@@ -580,6 +598,16 @@ table.kable-table tbody tr:nth-child(odd) { background: #f7f7f7; }
 .en-scroll table.kable-table thead th { position: sticky; top: 0;
               background: #fff; z-index: 1; }
 .en-scroll table.kable-table tbody tr:last-child td { border-bottom: none; }
+body { counter-reset: en-fig en-tbl; }
+figure { margin: 10px 0 16px; }
+figure img { max-width: 100%; height: auto; }
+figcaption, p.en-tbl-cap { font-size: 12px; font-style: italic; color: #404040;
+                           margin: 6px 0 4px; }
+p.en-tbl-cap strong { font-weight: normal; }
+figcaption::before { counter-increment: en-fig; content: 'Figure ' counter(en-fig) '. ';
+                     font-weight: bold; font-style: normal; color: #1f497d; }
+p.en-tbl-cap::before { counter-increment: en-tbl; content: 'Table ' counter(en-tbl) '. ';
+                       font-weight: bold; font-style: normal; color: #1f497d; }
 </style>\n")
   invisible(NULL)
 }

@@ -423,7 +423,7 @@ autoplot.scenario <- function(object,
       bars, dem, title = ttl,
       caption = paste0("timeslices: ", timeslice, "  year: ",
                        paste(sort(unique(bars$year)), collapse = ", ")),
-      scen = object, palette = palette, order = order))
+      scen = object, palette = palette, order = order, comm = comm))
   }
 
   # annual stacked bars by milestone year
@@ -443,21 +443,28 @@ autoplot.scenario <- function(object,
       ggplot2::aes(factor(.data$year), .data$value,
                    fill = .data[[fill_var]])) +
     ggplot2::geom_col() +
-    ggplot2::labs(x = "year", y = "value", fill = fill_var, title = ttl) +
+    ggplot2::labs(x = "year", y = .mix_axis_label(object, gtype, comm),
+                  fill = fill_var, title = ttl) +
     theme_energyRt()
   for (comp in .legend_compact(length(unique(agg[[fill_var]])))) p <- p + comp
   if (identical(fill_var, "process"))
     p <- p + .process_fill_scale(object, agg$process, palette)
   if (nrow(dem) > 0 && gtype == "generation") {
     dby <- c("year", if (n_reg > 1) "region")
-    dl <- stats::aggregate(dem[["value"]], by = dem[dby], FUN = sum)
+    # the year's demand: the parameter holds one value per timeslice, which
+    # on a sampled calendar is not the year's total, so the demand served is
+    # read at the annual level where the solution has it
+    da <- .mix_annual_demand(object, comm, dem)
+    dsrc <- if (is.null(da)) dem else da
+    dl <- stats::aggregate(dsrc[["value"]], by = dsrc[dby], FUN = sum)
     names(dl)[ncol(dl)] <- "value"
     # the overlay must not resurrect panels the cap dropped
     if (!is.null(facet_var) && facet_var %in% names(dl))
       dl <- dl[dl[[facet_var]] %in% unique(agg[[facet_var]]), , drop = FALSE]
     p <- p + ggplot2::geom_point(data = dl,
-      ggplot2::aes(factor(.data$year), .data$value),
-      inherit.aes = FALSE, shape = 95, size = 8)
+      ggplot2::aes(factor(.data$year), .data$value, shape = "demand"),
+      inherit.aes = FALSE, size = 8) +
+      ggplot2::scale_shape_manual(values = c(demand = 95), name = NULL)
   }
   if (!is.null(facet_var) && facet_var %in% names(agg)) {
     p <- p + ggplot2::facet_wrap(stats::as.formula(paste("~", facet_var)))
@@ -604,11 +611,11 @@ autoplot.scenario <- function(object,
 .proc_stock_years <- function(p, region, vintage = NA_character_) {
   cap <- tryCatch(methods::slot(p, "capacity"), error = function(e) NULL)
   if (!is.data.frame(cap) || nrow(cap) == 0 || !"year" %in% names(cap)) {
-    return(list(NA_real_, NA_real_))
+    return(list(NA_real_, NA_real_, NA_real_))
   }
   cols <- intersect(c("stock", "out.stock", "inp.stock", "stg.stock"),
                     names(cap))
-  if (length(cols) == 0) return(list(NA_real_, NA_real_))
+  if (length(cols) == 0) return(list(NA_real_, NA_real_, NA_real_))
   has <- Reduce(`|`, lapply(cols, function(cc) {
     v <- suppressWarnings(as.numeric(cap[[cc]])); !is.na(v) & v != 0
   }))
@@ -621,11 +628,24 @@ autoplot.scenario <- function(object,
   if (!is.na(vintage) && "vintage" %in% names(cap)) {
     has <- has & (is.na(cap$vintage) | as.character(cap$vintage) == vintage)
   }
-  if (!any(has)) return(list(NA_real_, NA_real_))
+  if (!any(has)) return(list(NA_real_, NA_real_, NA_real_))
   yr <- suppressWarnings(as.numeric(cap$year[has]))
-  yr <- yr[is.finite(yr)]
-  if (length(yr) == 0) return(list(NA_real_, NA_real_))
-  list(min(yr), max(yr))
+  ok <- is.finite(yr)
+  yr <- yr[ok]
+  if (length(yr) == 0) return(list(NA_real_, NA_real_, NA_real_))
+  # the year from which the stock is below its level before: the start of its
+  # retirement. Summed over the rows of a year (regions, clusters).
+  tot <- Reduce(`+`, lapply(cols, function(cc) {
+    v <- suppressWarnings(as.numeric(cap[[cc]][has][ok])); ifelse(is.na(v), 0, v)
+  }))
+  by_year <- tapply(tot, yr, sum)
+  yy <- as.numeric(names(by_year))
+  o <- order(yy)
+  yy <- yy[o]
+  lv <- as.numeric(by_year)[o]
+  fall <- which(lv < cummax(lv) * (1 - 1e-9))
+  list(min(yr), max(yr),
+       if (length(fall)) yy[max(1L, fall[1] - 1L)] else NA_real_)
 }
 
 .proc_windows <- function(x, horizon = NULL) {
@@ -700,6 +720,14 @@ autoplot.scenario <- function(object,
                    else if (is.finite(ll)) b1 + ll
                    else if (is.finite(hend)) hend else b1,
         stock_start = sy[[1L]], stock_end = sy[[2L]],
+        # Retirement windows. Stock: from the year its declared level starts
+        # to fall to its last year. New capacity: from the end of life of the
+        # first cohort that can be built to that of the last; none when the
+        # life is unlimited.
+        ret_stock_start = sy[[3L]],
+        ret_stock_end = if (is.finite(sy[[3L]])) sy[[2L]] else NA_real_,
+        ret_new_start = if (is.finite(b0) && is.finite(ll)) b0 + ll else NA_real_,
+        ret_new_end = if (is.finite(b1) && is.finite(ll)) b1 + ll else NA_real_,
         stringsAsFactors = FALSE)
     }
   }
@@ -744,6 +772,58 @@ plot_process_windows <- function(object, region = NULL, horizon = NULL) {
   .plot_windows_df(w)
 }
 
+# The bars of a windows chart, one lane per value of `ycol`. Wide bars: the
+# exogenous stock, the years new capacity can be built, and the life of the
+# last cohort. Narrow bars on top: the retirement window of the stock and of
+# new capacity. `pt` holds the rows whose stock is declared for one year.
+#' @noRd
+.windows_plot <- function(d, ycol, pt = NULL, title = NULL, caption = NULL) {
+  kinds <- c("stock", "new capacity built", "last cohort operates",
+             "stock retires", "new capacity retires")
+  cols <- stats::setNames(c("grey35", "steelblue", "#B5CBE0", "firebrick",
+                            "darkorange"), kinds)
+  for (k in c("ret_stock_start", "ret_stock_end", "ret_new_start",
+              "ret_new_end")) {
+    if (is.null(d[[k]])) d[[k]] <- NA_real_
+  }
+  seg <- function(x0, x1, kind) {
+    out <- data.frame(y = d[[ycol]], x = d[[x0]], xend = d[[x1]],
+                      kind = factor(kind, kinds), stringsAsFactors = FALSE)
+    # the region of the row, for a chart faceted by it
+    if ("region" %in% names(d)) out$region <- d$region
+    out
+  }
+  wide <- rbind(seg("stock_start", "stock_end", kinds[1]),
+                seg("build_end", "oper_end", kinds[3]),
+                seg("build_start", "build_end", kinds[2]))
+  thin <- rbind(seg("ret_stock_start", "ret_stock_end", kinds[4]),
+                seg("ret_new_start", "ret_new_end", kinds[5]))
+  wide <- wide[is.finite(wide$x) & is.finite(wide$xend), , drop = FALSE]
+  thin <- thin[is.finite(thin$x) & is.finite(thin$xend), , drop = FALSE]
+  # the frame stays the plot's own data: the layers draw from their segments
+  p <- ggplot2::ggplot(d) +
+    ggplot2::geom_segment(
+      data = wide,
+      ggplot2::aes(x = .data$x, xend = .data$xend, y = .data$y,
+                   yend = .data$y, colour = .data$kind),
+      linewidth = 4) +
+    ggplot2::geom_segment(
+      data = thin,
+      ggplot2::aes(x = .data$x, xend = .data$xend, y = .data$y,
+                   yend = .data$y, colour = .data$kind),
+      linewidth = 1.4) +
+    ggplot2::scale_colour_manual(values = cols, breaks = kinds, drop = FALSE,
+                                 name = NULL) +
+    ggplot2::labs(x = "year", y = NULL, title = title, caption = caption) +
+    theme_energyRt()
+  if (!is.null(pt) && nrow(pt) > 0) {
+    p <- p + ggplot2::geom_point(
+      data = pt, ggplot2::aes(x = .data$stock_start, y = .data[[ycol]]),
+      size = 3, colour = "grey35", na.rm = TRUE)
+  }
+  p
+}
+
 # Draw a prepared windows frame (one row per process x region).
 #' @noRd
 .plot_windows_df <- function(w) {
@@ -765,31 +845,8 @@ plot_process_windows <- function(object, region = NULL, horizon = NULL) {
   pt <- w[is.finite(w$stock_start) & w$stock_start == w$stock_end, ,
           drop = FALSE]
 
-  p <- ggplot2::ggplot(w) +
-    ggplot2::geom_segment(
-      ggplot2::aes(x = .data$stock_start, xend = .data$stock_end,
-                   y = .data$label, yend = .data$label),
-      linewidth = 4, colour = "grey35", na.rm = TRUE) +
-    ggplot2::geom_segment(
-      ggplot2::aes(x = .data$build_end, xend = .data$oper_end,
-                   y = .data$label, yend = .data$label),
-      linewidth = 4, alpha = 0.3, colour = "steelblue", na.rm = TRUE) +
-    ggplot2::geom_segment(
-      ggplot2::aes(x = .data$build_start, xend = .data$build_end,
-                   y = .data$label, yend = .data$label),
-      linewidth = 4, colour = "steelblue", na.rm = TRUE) +
-    ggplot2::labs(x = "year", y = NULL,
-                  title = "Process investment and operating windows",
-                  caption = paste("grey: exogenous stock · solid: new",
-                                  "capacity can be built · translucent:",
-                                  "last vintage operates")) +
-    theme_energyRt()
-  if (nrow(pt) > 0) {
-    p <- p + ggplot2::geom_point(
-      data = pt,
-      ggplot2::aes(x = .data$stock_start, y = .data$label),
-      size = 3, colour = "grey35", na.rm = TRUE)
-  }
+  p <- .windows_plot(w, "label", pt,
+                     title = "Process investment and operating windows")
   if (vary) p <- p + ggplot2::facet_wrap(~region)
   .facet_caption(p, w)
 }
@@ -823,37 +880,18 @@ plot_process_windows <- function(object, region = NULL, horizon = NULL) {
     oper_end    = rng(d$oper_end, max),
     stock_start = rng(d$stock_start, min),
     stock_end   = rng(d$stock_end, max),
+    ret_stock_start = rng(d$ret_stock_start, min),
+    ret_stock_end   = rng(d$ret_stock_end, max),
+    ret_new_start   = rng(d$ret_new_start, min),
+    ret_new_end     = rng(d$ret_new_end, max),
     stringsAsFactors = FALSE)))
   agg$.ord <- pmin(agg$build_start, agg$stock_start, na.rm = TRUE)
   agg$grp <- stats::reorder(agg$grp, agg$.ord)
   pt <- agg[is.finite(agg$stock_start) & agg$stock_start == agg$stock_end, ,
             drop = FALSE]
-  p <- ggplot2::ggplot(agg) +
-    ggplot2::geom_segment(
-      ggplot2::aes(x = .data$stock_start, xend = .data$stock_end,
-                   y = .data$grp, yend = .data$grp),
-      linewidth = 4, colour = "grey35", na.rm = TRUE) +
-    ggplot2::geom_segment(
-      ggplot2::aes(x = .data$build_end, xend = .data$oper_end,
-                   y = .data$grp, yend = .data$grp),
-      linewidth = 4, alpha = 0.3, colour = "steelblue", na.rm = TRUE) +
-    ggplot2::geom_segment(
-      ggplot2::aes(x = .data$build_start, xend = .data$build_end,
-                   y = .data$grp, yend = .data$grp),
-      linewidth = 4, colour = "steelblue", na.rm = TRUE) +
-    ggplot2::labs(x = "year", y = NULL,
-                  title = "Process investment and operating windows (by structure)",
-                  caption = paste("grey: exogenous stock · solid: new",
-                                  "capacity can be built · translucent:",
-                                  "last vintage operates · (n) = processes ·",
-                                  "Gk = group, see index table")) +
-    theme_energyRt()
-  if (nrow(pt) > 0) {
-    p <- p + ggplot2::geom_point(
-      data = pt, ggplot2::aes(x = .data$stock_start, y = .data$grp),
-      size = 3, colour = "grey35", na.rm = TRUE)
-  }
-  p
+  .windows_plot(agg, "grp", pt,
+                title = "Process investment and operating windows (by structure)",
+                caption = "(n) = processes; Gk = group, see index table")
 }
 
 # `class`/`comm`/`by` belong to the object collection, so with `type` left at
@@ -909,11 +947,59 @@ autoplot.repository <- function(object, type = c("windows", "objects"),
   plot_process_windows(object, ...)
 }
 
+# The value axis of a scenario chart: the quantity and its unit, from the
+# commodity for flows and from the processes for capacities. "value" when the
+# model declares no unit.
+#' @noRd
+.mix_axis_label <- function(scen, type, comm = NULL) {
+  what <- switch(type, generation = "output", fuel = "input",
+                 capacity = "capacity", new_capacity = "new capacity", "value")
+  mod <- tryCatch(scen@model, error = function(e) NULL)
+  u <- NA_character_
+  if (!is.null(mod) && type %in% c("capacity", "new_capacity")) {
+    pr <- tryCatch(getObjects(mod, "technology"), error = function(e) list())
+    cu <- unlist(lapply(pr, function(p) {
+      d <- tryCatch(p@units, error = function(e) NULL)
+      if (is.data.frame(d) && nrow(d) && "capacity" %in% names(d)) {
+        as.character(d$capacity[1])
+      }
+    }))
+    cu <- cu[!is.na(cu) & nzchar(cu)]
+    if (length(cu)) u <- names(sort(table(cu), decreasing = TRUE))[1]
+  } else if (!is.null(mod) && length(comm) == 1L) {
+    cm <- tryCatch(getObjects(mod, "commodity"), error = function(e) list())
+    k <- which(vapply(cm, function(z) identical(z@name, comm), logical(1)))
+    if (length(k)) u <- tryCatch(getUnit(cm[[k[1]]]), error = function(e) NA_character_)
+  }
+  lab <- if (type %in% c("generation", "fuel") && length(comm) == 1L) {
+    paste(comm, what)
+  } else what
+  if (length(u) == 1L && !is.na(u) && nzchar(u)) paste0(lab, ", ", u) else lab
+}
+
+# The demand met in each year and region, at the annual level. NULL when the
+# solution does not hold it; the caller then falls back on the parameter.
+#' @noRd
+.mix_annual_demand <- function(scen, comm, like) {
+  d <- tryCatch(as.data.frame(getData(scen, "vDemInp", comm = comm, merge = TRUE,
+                                      timeframe = "ANNUAL")),
+                error = function(e) NULL)
+  if (is.null(d) || !nrow(d) || !all(c("year", "value") %in% names(d))) {
+    return(NULL)
+  }
+  if ("region" %in% names(d) && "region" %in% names(like)) {
+    d <- d[d$region %in% unique(like$region), , drop = FALSE]
+  }
+  d <- d[d$year %in% unique(like$year), , drop = FALSE]
+  if (!nrow(d)) NULL else d
+}
+
 # Hourly dispatch: stacked columns by process over the hour of the day, the
 # demand as a line. A `panel` column, when present, gives one facet per value.
 #' @noRd
 .dispatch_plot <- function(bars, dem, title = NULL, caption = NULL,
-                           scen = NULL, palette = NULL, order = "firmness") {
+                           scen = NULL, palette = NULL, order = "firmness",
+                           comm = NULL) {
   by <- intersect(c("process", "hour", "panel"), names(bars))
   agg <- stats::aggregate(bars[["value"]], by = bars[by], FUN = sum)
   names(agg)[ncol(agg)] <- "value"
@@ -921,8 +1007,8 @@ autoplot.repository <- function(object, type = c("windows", "objects"),
   p <- ggplot2::ggplot(agg, ggplot2::aes(.data$hour, .data$value,
                                          fill = .data$process)) +
     ggplot2::geom_col(width = 1) +
-    ggplot2::labs(x = "hour", y = "value", fill = "process",
-                  title = title, caption = caption) +
+    ggplot2::labs(x = "hour", y = .mix_axis_label(scen, "generation", comm),
+                  fill = "process", title = title, caption = caption) +
     theme_energyRt()
   for (comp in .legend_compact(length(unique(agg$process)))) p <- p + comp
   if (!is.null(scen)) p <- p + .process_fill_scale(scen, agg$process, palette)
@@ -931,8 +1017,9 @@ autoplot.repository <- function(object, type = c("windows", "objects"),
     dl <- stats::aggregate(dem[["value"]], by = dem[dby], FUN = sum)
     names(dl)[ncol(dl)] <- "value"
     p <- p + ggplot2::geom_line(data = dl,
-      ggplot2::aes(.data$hour, .data$value), inherit.aes = FALSE,
-      linewidth = 0.8)
+      ggplot2::aes(.data$hour, .data$value, linetype = "demand"),
+      inherit.aes = FALSE, linewidth = 0.8) +
+      ggplot2::scale_linetype_manual(values = c(demand = "solid"), name = NULL)
   }
   if ("panel" %in% names(agg)) {
     p <- p + ggplot2::facet_wrap(~panel)

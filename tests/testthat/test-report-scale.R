@@ -181,7 +181,8 @@ test_that("default model report shows a sample of processes", {
   f <- suppressMessages(suppressWarnings(report(
     mod, format = "html", file = tempfile("rs_model_"), open = FALSE)))
   h <- paste(gsub("\\s+", " ", readLines(f, warn = FALSE)), collapse = " ")
-  n_proc <- lengths(regmatches(h, gregexpr("_pp \\(technology\\)", h)))
+  # the section headings: the table of contents lists each of them once more
+  n_proc <- lengths(regmatches(h, gregexpr("_pp \\(technology\\)</h", h)))
   expect_equal(n_proc, 12L)                      # the sample, never all 16
   expect_match(h, "Sample of 12 of 16 processes")
   expect_false(grepl("Process-group index", h, fixed = TRUE))

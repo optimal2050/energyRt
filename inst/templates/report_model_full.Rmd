@@ -25,6 +25,10 @@ params:
   geoscale_df:   NULL
   geo_map:       NULL
   geo_stack:     NULL
+  geo_full_map: NULL
+  geo_note: NULL
+  calendar_full_plot: NULL
+  calendar_note: NULL
   counts_df:     NULL
   comm_df:       NULL
   sup_df:        NULL
@@ -104,8 +108,16 @@ tbl(params$discount_df, caption = "Discount rates (wacc / sdr)")
 tbl(params$geoscale_df, caption = "Geoscale (regions per geoframe)")
 ```
 
+```{r en-geo-note, results='asis', eval=!is.null(params$geo_note)}
+cat(params$geo_note, "\n\n")
+```
+
+```{r en-geo-full-map, results='asis', eval=!is.null(params$geo_full_map)}
+energyRt::report_fig(params$geo_full_map, 6, caption = "Geoscale, full", output = fmt)
+```
+
 ```{r en-geo-map, results='asis', eval=!is.null(params$geo_map)}
-energyRt::report_fig(params$geo_map, 7, caption = "Geoscale membership map", output = fmt)
+energyRt::report_fig(params$geo_map, 6, caption = "Geoscale, regions of the model", output = fmt)
 ```
 
 ```{r en-geo-stack, results='asis', eval=!is.null(params$geo_stack)}
@@ -128,8 +140,16 @@ tbl(params$year_calendars_df, caption = "Calendar by milestone year")
 energyRt::report_fig(params$year_calendars_plot, 7, 2.8, caption = "Timeslices solved in each milestone year, coloured by their weight", output = fmt)
 ```
 
+```{r en-calendar-note, results='asis', eval=!is.null(params$calendar_note)}
+cat(params$calendar_note, "\n\n")
+```
+
+```{r en-calendar-full-plot, results='asis', eval=!is.null(params$calendar_full_plot)}
+energyRt::report_fig(params$calendar_full_plot, 7, 3, caption = "Calendar, full", output = fmt)
+```
+
 ```{r en-calendar-plot, results='asis', eval=!is.null(params$calendar_plot)}
-energyRt::report_fig(params$calendar_plot, 7, 3.4, caption = "Calendar: timeslices per timeframe", output = fmt)
+energyRt::report_fig(params$calendar_plot, 7, 3, caption = "Calendar of the model: timeslices per timeframe", output = fmt)
 ```
 
 ## Contents
@@ -140,7 +160,7 @@ tbl(params$counts_df)
 
 ```{r en-windows-grp, results='asis', eval=!is.null(params$windows_group_plot)}
 energyRt::report_fig(params$windows_group_plot, 8,
-  h_in = min(9, max(2.5, 1.2 + 0.18 * params$windows_group_n)),
+  h_in = min(9, max(2.5, 1.4 + 0.24 * params$windows_group_n)),
   caption = if (!is.null(params$group_index_df))
     "Investment and operating windows by process group" else
     if (!is.null(params$procs_note))

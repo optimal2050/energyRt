@@ -22,6 +22,12 @@ params:
   run_info_df:  NULL
   size_df:      NULL
   verify_df:    NULL
+  calendar_model_plot: NULL
+  calendar_plot:       NULL
+  calendar_note:       NULL
+  geo_full_map:        NULL
+  geo_map:             NULL
+  geo_note:            NULL
   convergence:  NULL
   gen_plot:     NULL
   gen_day_plot: NULL
@@ -132,6 +138,16 @@ cat(params$runs_note, "\n")
 
 ```{r en-run-info, results='asis', eval=!is.null(params$run_info_df)}
 tbl(params$run_info_df, caption = "Reported run")
+```
+
+```{r en-scales, results='asis', eval=!is.null(params$calendar_model_plot) || !is.null(params$calendar_plot) || !is.null(params$geo_map) || !is.null(params$geo_full_map)}
+cat("## Time and space\n\n")
+if (!is.null(params$calendar_note)) cat(params$calendar_note, "\n\n")
+energyRt::report_fig(params$calendar_model_plot, 7, 3, caption = "Calendar, full", output = fmt)
+energyRt::report_fig(params$calendar_plot, 7, 3, caption = "Calendar, sample the scenario is solved on", output = fmt)
+if (!is.null(params$geo_note)) cat(params$geo_note, "\n\n")
+energyRt::report_fig(params$geo_full_map, 6, caption = "Geoscale, full", output = fmt)
+energyRt::report_fig(params$geo_map, 6, caption = "Geoscale, regions in the scenario", output = fmt)
 ```
 
 ## Results

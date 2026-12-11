@@ -32,6 +32,8 @@ params:
   geo_map:             NULL
   geo_stack:           NULL
   geo_note:            NULL
+  geo_full_map: NULL
+  calendar_note: NULL
   newcap_map:          NULL
   ret_map:             NULL
   gen_plot:            NULL
@@ -134,22 +136,20 @@ if (any_of(params$calendar_plot, params$calendar_model_plot,
            params$year_calendars_df)) pb()
 ```
 
-```{r en-time-header, results='asis', eval=any_of(params$calendar_plot, params$horizon_plot, params$horizon_df, params$year_calendars_df)}
+```{r en-time-header, results='asis', eval=any_of(params$calendar_plot, params$calendar_model_plot, params$horizon_plot, params$horizon_df, params$year_calendars_df)}
 cat("## Time structure\n")
 ```
 
-```{r en-cal-model-note, results='asis', eval=!is.null(params$calendar_model_plot)}
-cat("The scenario runs on a sampled calendar; the model's full calendar",
-    "is shown first, the scenario's sample (highlighted on the full grid)",
-    "below.\n")
+```{r en-cal-model-note, results='asis', eval=!is.null(params$calendar_note)}
+cat(params$calendar_note, "\n\n")
 ```
 
 ```{r en-cal-model, results='asis', eval=!is.null(params$calendar_model_plot)}
-energyRt::report_fig(params$calendar_model_plot, 8, 3.6, caption = "Model calendar (sampled by the scenario)", output = fmt)
+energyRt::report_fig(params$calendar_model_plot, 7, 3, caption = "Calendar, full", output = fmt)
 ```
 
 ```{r en-cal, results='asis', eval=!is.null(params$calendar_plot)}
-energyRt::report_fig(params$calendar_plot, 8, 3.6, caption = "Calendar: timeslices per timeframe", output = fmt)
+energyRt::report_fig(params$calendar_plot, 7, 3, caption = "Calendar, sample the scenario is solved on", output = fmt)
 ```
 
 ```{r en-horizon-plot, results='asis', eval=!is.null(params$horizon_plot)}
@@ -172,7 +172,7 @@ energyRt::report_fig(params$year_calendars_plot, 8, 2.8, caption = "Timeslices s
 if (any_of(params$geo_map, params$geo_stack, params$geo_note)) pb()
 ```
 
-```{r en-geo-header, results='asis', eval=any_of(params$geo_map, params$geo_stack)}
+```{r en-geo-header, results='asis', eval=any_of(params$geo_map, params$geo_full_map, params$geo_stack)}
 cat("## Geography\n")
 ```
 
@@ -180,8 +180,12 @@ cat("## Geography\n")
 cat(params$geo_note, "\n\n")
 ```
 
+```{r en-geo-full-map, results='asis', eval=!is.null(params$geo_full_map)}
+energyRt::report_fig(params$geo_full_map, 6, caption = "Geoscale, full", output = fmt)
+```
+
 ```{r en-geo-map, results='asis', eval=!is.null(params$geo_map)}
-energyRt::report_fig(params$geo_map, 7, caption = "Geoscale membership map", output = fmt)
+energyRt::report_fig(params$geo_map, 6, caption = "Geoscale, regions in the scenario", output = fmt)
 ```
 
 ```{r en-geo-stack, results='asis', eval=!is.null(params$geo_stack)}

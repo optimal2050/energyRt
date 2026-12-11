@@ -3196,15 +3196,15 @@ theme_energyRt <- function(base_size = 11, ...) {
 #' @noRd
 .legend_compact <- function(n_keys, base_size = 11) {
   if (!is.finite(n_keys) || n_keys <= 8) return(list())
+  # the legend stays on the right in one column; many keys get smaller ones
   list(
     ggplot2::theme(
-      legend.position = "bottom",
+      legend.position = "right",
       legend.text = ggplot2::element_text(
         size = if (n_keys > 15) base_size - 4 else base_size - 3),
       legend.key.size = ggplot2::unit(if (n_keys > 15) 3.5 else 4.5, "mm"),
       legend.margin = ggplot2::margin(0, 0, 0, 0)),
-    ggplot2::guides(fill = ggplot2::guide_legend(
-      ncol = if (n_keys > 15) 4L else 3L, byrow = TRUE)))
+    ggplot2::guides(fill = ggplot2::guide_legend(ncol = 1L)))
 }
 
 # Reorder a discrete fill column so the lump bucket stacks and lists last.

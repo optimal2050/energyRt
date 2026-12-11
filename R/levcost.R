@@ -3713,7 +3713,7 @@ autoplot.levcost <- function(object,
         ggplot2::labs(title = paste0("NPV LCOE breakdown: ", names(object$levcost_npv)),
                       x = "Metric", y = y_lbl_both, fill = "Component") +
         theme_energyRt() +
-        ggplot2::theme(axis.text.x = ggplot2::element_text(angle = 30, hjust = 1))
+        ggplot2::theme(axis.text.x = ggplot2::element_text(angle = 45, hjust = 1))
       return(p)
     }
     # No frontier data – use base NPV breakdown
@@ -3888,7 +3888,7 @@ autoplot.levcost_list <- function(object,
     ggplot2::labs(title = "NPV LCOE comparison", x = "Technology",
                   y = y_lbl, fill = "Component", caption = caption) +
     theme_energyRt() +
-    ggplot2::theme(axis.text.x = ggplot2::element_text(angle = 30, hjust = 1))
+    ggplot2::theme(axis.text.x = ggplot2::element_text(angle = 45, hjust = 1))
   if (!is.null(plot_df$group))
     p <- p + ggplot2::facet_wrap(~group, scales = "free_x")
   if (by_unit)

@@ -1434,9 +1434,14 @@ Levelized cost section will be omitted.")
     ext  <- switch(fmt, pdf = ".pdf", html = ".html", tex = ".tex",
                    docx = ".docx")
     fout <- paste0(file_base, ext)
+    # a table of contents in the reports that have sections to list
+    toc <- isTRUE(class %in% c("model", "scenario", "scenarios"))
     out_fmt <- switch(fmt,
-      pdf  = rmarkdown::pdf_document(latex_engine = .report_latex_engine()),
+      pdf  = rmarkdown::pdf_document(
+        latex_engine = .report_latex_engine(), toc = toc, toc_depth = 3,
+        includes = rmarkdown::includes(in_header = .report_latex_header())),
       html = rmarkdown::html_document(self_contained = TRUE,
+               toc = toc, toc_depth = 3,
                # pass hand-written <div>/<span> through as raw HTML: older pandoc
                # parses them as native divs and mis-balances them, swallowing the
                # rest of the document (chunks then leak as raw source).
@@ -1539,6 +1544,9 @@ Levelized cost section will be omitted.")
   if (nrow(ol) > 0) add("olife", ol$olife[1])
   st <- .lifespan_resolve(p, "start")
   if (nrow(st) > 0) add("start", st$start[1])
+  # retirement windows, the stock and new capacity apart
+  rw <- tryCatch(.proc_retirement_rows(p), error = function(e) NULL)
+  for (k in names(rw)) add(k, rw[[k]])
   # A clustered process is several parallel sub-processes -- resource grades,
   # mountings, loss tranches -- and a cluster may be declared only where it
   # exists. Naming them, with the count of regions each reaches, is the
@@ -2070,6 +2078,7 @@ Levelized cost section will be omitted.")
   horizon <- cal <- NULL
   discount_df <- calendar_df <- geoscale_df <- year_calendars_df <- NULL
   horizon_plot <- calendar_plot <- year_calendars_plot <- NULL
+  calendar_full_plot <- calendar_note <- NULL
   geo_ok <- requireNamespace("geoscales", quietly = TRUE) &&
     requireNamespace("sf", quietly = TRUE)
   if (is_model) {
@@ -2092,17 +2101,20 @@ Levelized cost section will be omitted.")
       horizon_plot <- tryCatch(ggplot2::autoplot(horizon),
                                error = function(e) NULL)
     }
-    if (!is.null(cal) && want("calendar_plot")) {
-      calendar_plot <- tryCatch(ggplot2::autoplot(cal),
-                                error = function(e) NULL)
+    if (!is.null(cal) && (want("calendar_plot") || want("calendar_full_plot"))) {
+      cc <- .report_calendar_pair(cal, cal)
+      calendar_full_plot <- cc$full
+      calendar_plot <- cc$sample
+      calendar_note <- cc$note
     }
   }
 
   # geoscale summary + figures: geoscales is Suggests, so everything crosses
   # through its exported accessors under a requireNamespace() guard
-  geo_map <- geo_stack <- NULL
+  geo_map <- geo_stack <- geo_full_map <- geo_note <- NULL
   if (is_model &&
-      (want("geoscale_df") || want("geo_map") || want("geo_stack"))) {
+      (want("geoscale_df") || want("geo_map") || want("geo_stack") ||
+         want("geo_full_map"))) {
     gs <- tryCatch(getGeoscale(object), error = function(e) NULL)
     if (!is.null(gs) && requireNamespace("geoscales", quietly = TRUE)) {
       if (want("geoscale_df")) {
@@ -2115,9 +2127,11 @@ Levelized cost section will be omitted.")
             stringsAsFactors = FALSE)
         }, error = function(e) NULL)
       }
-      if (geo_ok && want("geo_map")) {
-        geo_map <- tryCatch(.gg_membership_map(gs),
-                            error = function(e) NULL)
+      if (geo_ok && (want("geo_map") || want("geo_full_map"))) {
+        gg <- .report_geoscale_pair(.report_geoscale_full(object, gs), gs)
+        geo_full_map <- gg$full
+        geo_map <- gg$sample
+        geo_note <- gg$note
       }
       if (geo_ok && want("geo_stack")) {
         nfr <- tryCatch(length(geoscales::geoscale_geoframes(gs)),
@@ -2356,6 +2370,8 @@ Levelized cost section will be omitted.")
     levcost_df = levcost_df, levcost_cmp_plot = levcost_cmp_plot,
     levcost_group_plots = levcost_group_plots,
     geo_map = geo_map, geo_stack = geo_stack,
+    geo_full_map = geo_full_map, geo_note = geo_note,
+    calendar_full_plot = calendar_full_plot, calendar_note = calendar_note,
     operability_df = diag$df, operability_summary_df = diag$summary,
     diagnostics_note = diag$note)
   }
@@ -2430,6 +2446,153 @@ Levelized cost section will be omitted.")
 # The fields of a run record that name the machine, the user or a path.
 .REPORT_RUN_PRIVATE <- c("cmdline", "hostname", "user", "pid", "pid_started",
                          "pid_owner")
+
+# LaTeX preamble shared by every report: figures and their captions start at
+# the left margin, as the tables do.
+#' @noRd
+.report_latex_header <- function() {
+  f <- tempfile("report_header_", fileext = ".tex")
+  writeLines(c(
+    "\\usepackage{etoolbox}",
+    "\\usepackage{caption}",
+    "\\captionsetup[figure]{justification=raggedright,singlelinecheck=false}",
+    "\\AtBeginEnvironment{figure}{\\let\\centering\\raggedright}"), f)
+  f
+}
+
+# The full calendar and the sample of it in use, as two figures and a note.
+# `cal_model` is the model's calendar, whose source is the full one when it
+# is itself a sample; `cal_used` is the calendar the model or scenario runs
+# on, drawn on the grid of the full one.
+#' @noRd
+.report_calendar_pair <- function(cal_model, cal_used) {
+  out <- list(full = NULL, sample = NULL, note = NULL)
+  if (is.null(cal_used)) return(out)
+  full <- tryCatch(.calendar_source(cal_used), error = function(e) NULL) %||%
+    tryCatch(.calendar_source(cal_model), error = function(e) NULL) %||%
+    cal_model %||% cal_used
+  n <- function(cal) tryCatch(nrow(cal@timetable), error = function(e) NA_integer_)
+  same <- identical(full@name, cal_used@name) && identical(n(full), n(cal_used))
+  out$full <- tryCatch(ggplot2::autoplot(full), error = function(e) NULL)
+  # a calendar used whole is its own sample: one figure, and the note says so
+  if (!same) {
+    out$sample <- tryCatch(
+      ggplot2::autoplot(cal_used, reference = full),
+      error = function(e) tryCatch(ggplot2::autoplot(cal_used),
+                                   error = function(e) NULL))
+  }
+  out$note <- if (same) {
+    paste0("Calendar ", cal_used@name, ": the full calendar is used, ",
+           format(n(full), big.mark = ","), " timeslices.")
+  } else {
+    yf <- tryCatch(cal_used@year_fraction, error = function(e) NA_real_)
+    paste0("Calendar ", cal_used@name, " is a sample of ", full@name, ": ",
+           format(n(cal_used), big.mark = ","), " of ",
+           format(n(full), big.mark = ","), " timeslices",
+           if (is.finite(yf)) paste0(", ", signif(100 * yf, 3), "% of the year"),
+           ".")
+  }
+  out
+}
+
+# The geoscale a model was cut from: the one its subset record keeps, or the
+# geoscale given.
+#' @noRd
+.report_geoscale_full <- function(model, gs) {
+  rec <- tryCatch(model@misc$subset$geoscale, error = function(e) NULL)
+  if (isTRUE(tryCatch(is_geoscale(rec), error = function(e) FALSE))) rec else gs
+}
+
+# A geoscale whose geometry column lost its class (a region subset can leave
+# a bare list of shapes) with the column restored, so that it can be drawn.
+#' @noRd
+.report_geoscale_geometry <- function(gs) {
+  g <- tryCatch(gs@geometry, error = function(e) NULL)
+  if (is.list(g) && length(g) && !inherits(g, "sfc") &&
+      all(vapply(g, inherits, logical(1), what = "sfg"))) {
+    fixed <- tryCatch({
+      gs@geometry <- sf::st_sfc(g)
+      gs
+    }, error = function(e) NULL)
+    if (!is.null(fixed)) return(fixed)
+  }
+  gs
+}
+
+# The full geoscale and the part of it in use, as two maps and a note.
+#' @noRd
+.report_geoscale_pair <- function(gs_full, gs_used) {
+  out <- list(full = NULL, sample = NULL, note = NULL)
+  if (is.null(gs_used)) return(out)
+  gs_full <- .report_geoscale_geometry(gs_full %||% gs_used)
+  gs_used <- .report_geoscale_geometry(gs_used)
+  reg <- function(g) tryCatch(
+    as.character(geoscales::geoscale_regions(
+      g, geoscales::geoscale_geoframes(g, finest = TRUE))),
+    error = function(e) character())
+  rf <- reg(gs_full)
+  ru <- reg(gs_used)
+  same <- setequal(rf, ru)
+  used <- tryCatch(.gg_membership_map(gs_used), error = function(e) NULL)
+  parent <- tryCatch(gs_used@meta$parent_name, error = function(e) NULL)
+  cov <- tryCatch(gs_used@meta$coverage, error = function(e) NULL)
+  if (!same) {
+    # the part in use, and the whole it is taken from
+    out$full <- tryCatch(.gg_membership_map(gs_full), error = function(e) NULL)
+    out$sample <- used
+    out$note <- paste0("Regions in use: ", length(ru), " of ", length(rf), ".")
+  } else if (length(parent) == 1L && !is.na(parent) && length(cov)) {
+    # a subset whose whole was not kept: the part is all there is to draw
+    out$sample <- used
+    out$note <- paste0(
+      "The regions are a subset of ", parent, " (",
+      paste0(signif(100 * cov, 3), "% of ", names(cov), collapse = ", "),
+      "); the full geoscale is not stored with this model.")
+  } else {
+    out$full <- used
+    out$note <- paste0("All ", length(rf), " regions of the geoscale are in use.")
+  }
+  out
+}
+
+# The retirement windows of a process for its parameter table: the years over
+# which the declared stock is withdrawn, and the years in which new capacity
+# reaches the end of its life.
+#' @noRd
+.proc_retirement_rows <- function(p) {
+  rows <- list()
+  span <- function(a, b) if (identical(a, b)) as.character(a) else paste(a, "-", b)
+  regs <- "(all)"
+  sy <- .proc_stock_years(p, regs)
+  if (is.finite(sy[[3L]])) {
+    rows[["stock retires"]] <- span(sy[[3L]], sy[[2L]])
+  } else if (is.finite(sy[[1L]])) {
+    rows[["stock retires"]] <- paste0("not within its declared years (",
+                                      span(sy[[1L]], sy[[2L]]), ")")
+  }
+  ol <- .lifespan_resolve(p, "olife")
+  st <- .lifespan_resolve(p, "start")
+  en <- .lifespan_resolve(p, "end")
+  num <- function(d, col, f) {
+    v <- suppressWarnings(as.numeric(d[[col]]))
+    v <- v[is.finite(v)]
+    if (length(v)) f(v) else NA_real_
+  }
+  b0 <- num(st, "start", min)
+  b1 <- num(en, "end", max)
+  l0 <- num(ol, "olife", min)
+  l1 <- num(ol, "olife", max)
+  if (is.finite(b0) && is.finite(l0)) {
+    rows[["new capacity retires"]] <- if (is.finite(b1) && is.finite(l1)) {
+      span(b0 + l0, b1 + l1)
+    } else paste("from", b0 + l0)
+  }
+  opt <- tryCatch(methods::slot(p, "optimizeRetirement"), error = function(e) NULL)
+  if (length(opt) == 1L && !is.na(opt)) {
+    rows[["early retirement"]] <- if (isTRUE(opt)) "optimised" else "not allowed"
+  }
+  rows
+}
 
 .report_scenario <- function(scen, template, file, format, dots,
                              open = interactive(), reports_path = NULL,
@@ -2712,29 +2875,14 @@ Levelized cost section will be omitted.")
   }
 
   # -- time structure: calendars + horizon ---------------------------------
-  calendar_plot <- calendar_model_plot <- NULL
+  calendar_plot <- calendar_model_plot <- calendar_note <- NULL
   if (want("calendar_plot") || want("calendar_model_plot")) {
     scen_cal <- tryCatch(scen@settings@calendar, error = function(e) NULL)
     mod_cal <- tryCatch(scen@model@config@calendar, error = function(e) NULL)
-    cal_differs <- !is.null(scen_cal) && !is.null(mod_cal) &&
-      (!identical(scen_cal@name, mod_cal@name) ||
-         !identical(tryCatch(nrow(scen_cal@timeslice_share),
-                             error = function(e) NA),
-                    tryCatch(nrow(mod_cal@timeslice_share),
-                             error = function(e) NA)))
-    if (want("calendar_plot") && !is.null(scen_cal)) {
-      calendar_plot <- tryCatch({
-        if (cal_differs) {
-          ggplot2::autoplot(scen_cal, reference = mod_cal)
-        } else {
-          ggplot2::autoplot(scen_cal)
-        }
-      }, error = function(e) NULL)
-    }
-    if (want("calendar_model_plot") && cal_differs && !is.null(mod_cal)) {
-      calendar_model_plot <- tryCatch(ggplot2::autoplot(mod_cal),
-                                      error = function(e) NULL)
-    }
+    cc <- .report_calendar_pair(mod_cal %||% scen_cal, scen_cal %||% mod_cal)
+    calendar_model_plot <- cc$full
+    calendar_plot <- cc$sample
+    calendar_note <- cc$note
   }
   horizon_plot <- if (want("horizon_plot")) tryCatch(
     ggplot2::autoplot(scen@settings@horizon), error = function(e) NULL)
@@ -2750,13 +2898,17 @@ Levelized cost section will be omitted.")
     gg_year_calendars(scen), error = function(e) NULL) else NULL
 
   # -- geography: geoscale map + layered stack -----------------------------
-  geo_map <- geo_stack <- geo_note <- NULL
-  if (geo_ok && (want("geo_map") || want("geo_stack") || want("geo_note"))) {
+  geo_map <- geo_stack <- geo_note <- geo_full_map <- NULL
+  if (geo_ok && (want("geo_map") || want("geo_stack") || want("geo_note") ||
+                   want("geo_full_map"))) {
     gs <- tryCatch(getGeoscale(scen), error = function(e) NULL)
     if (!is.null(gs)) {
-      if (want("geo_map")) {
-        geo_map <- tryCatch(.gg_membership_map(gs),
-                            error = function(e) NULL)
+      if (want("geo_map") || want("geo_full_map")) {
+        gm <- tryCatch(getGeoscale(scen@model), error = function(e) NULL)
+        gg <- .report_geoscale_pair(
+          .report_geoscale_full(scen@model, gm %||% gs), gs)
+        geo_full_map <- gg$full
+        geo_map <- gg$sample
       }
       if (want("geo_stack")) {
         nfr <- tryCatch(length(geoscales::geoscale_geoframes(gs)),
@@ -2773,7 +2925,9 @@ Levelized cost section will be omitted.")
           mode <- .spatial_sample_mode(gs, scen@settings)
           paste0("geoframes: ",
                  paste(geoscales::geoscale_geoframes(gs), collapse = " > "),
-                 "; spatial sample: ", mode)
+                 "; spatial sample: ", mode,
+                 if (exists("gg", inherits = FALSE) && !is.null(gg$note))
+                   paste0(". ", gg$note))
         }, error = function(e) NULL)
       }
     }
@@ -2869,6 +3023,7 @@ Levelized cost section will be omitted.")
     year_calendars_df = year_calendars_df,
     year_calendars_plot = year_calendars_plot,
     geo_map = geo_map, geo_stack = geo_stack, geo_note = geo_note,
+    geo_full_map = geo_full_map, calendar_note = calendar_note,
     newcap_map = newcap_map, ret_map = ret_map,
     gen_plot = gen_plot, gen_day_plot = gen_day_plot,
     gen_day_plots = gen_day_plots,
