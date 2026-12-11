@@ -116,6 +116,7 @@ sample_summary(res, "vTechCap", by = "tech")
 \code{\link[=calendar_samples]{calendar_samples()}}, \code{\link[=sample_summary]{sample_summary()}}, \code{\link[=solve_by_region]{solve_by_region()}}
 
 Other solving:
+\code{\link[=check_convergence]{check_convergence()}},
 \code{\link[=commodity_balance]{commodity_balance()}},
 \code{\link[=dual_price]{dual_price()}},
 \code{\link[=mm_run]{mm_run()}},

@@ -199,6 +199,7 @@ scen <- solve_scenario(scen, solver = solver_options$glpk)
 \code{\link[=interpolate_model]{interpolate_model()}}, \code{\link[=read_solution]{read_solution()}}
 
 Other solving:
+\code{\link[=check_convergence]{check_convergence()}},
 \code{\link[=commodity_balance]{commodity_balance()}},
 \code{\link[=dual_price]{dual_price()}},
 \code{\link[=mm_run]{mm_run()}},

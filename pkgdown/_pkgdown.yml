@@ -422,6 +422,7 @@ reference:
   - process_operability
   - audit_coefficients
   - check_matrix
+  - check_convergence
   - is_folded
   - en_check
   - en_check_packages

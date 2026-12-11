@@ -111,11 +111,13 @@ NULL
 }
 
 # Everything in a run folder that regenerates, as absolute paths. `output/` is
-# included only when the solution has been imported.
+# included only when the solution has been imported. The convergence tables
+# (`diagnostics/`) are a record of the solve and do not regenerate.
 .art_scratch_paths <- function(dir, imported) {
   solver_dir <- .run_solver_dir(dir)
   ff <- list.files(dir, full.names = TRUE, all.files = TRUE, no.. = TRUE)
-  keep <- c(fp(dir, "run.yml"), fp(dir, "modOut"))
+  keep <- c(fp(dir, "run.yml"), fp(dir, "modOut"), fp(dir, "diagnostics"),
+            fp(solver_dir, "diagnostics"))
   if (!imported) keep <- c(keep, .art_output_dir(solver_dir, dir))
   if (!identical(solver_dir, gsub("[\\/]+", "/", dir))) {
     # layout 3/S2: the scratch is one level down, and the run folder itself

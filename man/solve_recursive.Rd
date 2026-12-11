@@ -111,6 +111,7 @@ recursive_objective(res, sdr = 0.05)
 \code{\link[=recursive_objective]{recursive_objective()}}
 
 Other solving:
+\code{\link[=check_convergence]{check_convergence()}},
 \code{\link[=commodity_balance]{commodity_balance()}},
 \code{\link[=dual_price]{dual_price()}},
 \code{\link[=mm_run]{mm_run()}},

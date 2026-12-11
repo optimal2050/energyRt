@@ -22,6 +22,7 @@ params:
   run_info_df:  NULL
   size_df:      NULL
   verify_df:    NULL
+  convergence:  NULL
   gen_plot:     NULL
   gen_day_plot: NULL
   cap_plot:     NULL
@@ -90,6 +91,18 @@ tbl(params$size_df, caption = "Problem size")
 
 ```{r en-verify, results='asis', eval=!is.null(params$verify_df)}
 tbl(params$verify_df, caption = "Solution checks (verify_solution)")
+```
+
+```{r en-convergence, results='asis', eval=!is.null(params$convergence)}
+cat("### Solver convergence\n\n")
+cv <- params$convergence
+if (!is.null(cv$findings)) tbl(cv$findings, caption = "Convergence findings")
+if (!is.null(cv$plot))
+  energyRt::report_fig(cv$plot, 6.5, 3, caption = "Residuals and gap by iteration", output = fmt)
+if (!is.null(cv$groups))
+  tbl(cv$groups, caption = "Equation groups holding the primal residual")
+if (!is.null(cv$years)) tbl(cv$years, caption = "Residual by year")
+cat("\n", cv$note, "\n\n", sep = "")
 ```
 
 ```{r en-operability, results='asis', eval=!is.null(params$operability_df) || !is.null(params$diagnostics_note)}

@@ -40,6 +40,7 @@ scen <- write_model(scen, solver = opt)
 \code{solver_options} (the shipped solver option sets)
 
 Other solving:
+\code{\link[=check_convergence]{check_convergence()}},
 \code{\link[=commodity_balance]{commodity_balance()}},
 \code{\link[=dual_price]{dual_price()}},
 \code{\link[=mm_run]{mm_run()}},

@@ -113,6 +113,7 @@ res$summary
 \code{\link[=subset_model_regions]{subset_model_regions()}}, \code{\link[=boundary_window]{boundary_window()}}, \code{\link[=solve_guided]{solve_guided()}}
 
 Other solving:
+\code{\link[=check_convergence]{check_convergence()}},
 \code{\link[=commodity_balance]{commodity_balance()}},
 \code{\link[=dual_price]{dual_price()}},
 \code{\link[=mm_run]{mm_run()}},

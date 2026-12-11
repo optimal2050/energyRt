@@ -516,6 +516,9 @@ report_tbl <- function(df, caption = NULL, digits = 4L,
     x <- vapply(x, .report_tex_esc, character(1), USE.NAMES = FALSE)
     # a path or a mangled name has no space to break at
     if (wrap[i]) x <- gsub("(/|\\\\_|,|;)", "\\1\\\\allowbreak{}", x)
+    # a row that opens with a bracket is read as the argument of the rule or
+    # line break before it
+    if (i == 1L) x <- sub("^([(\\[])", "{}\\1", x)
     df[[i]] <- x
   }
   has_cap <- !is.null(caption) && nzchar(caption)

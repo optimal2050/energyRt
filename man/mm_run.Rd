@@ -66,6 +66,7 @@ scen <- read_solution(scen, run = "<run>", save = TRUE)
 collect it.
 
 Other solving:
+\code{\link[=check_convergence]{check_convergence()}},
 \code{\link[=commodity_balance]{commodity_balance()}},
 \code{\link[=dual_price]{dual_price()}},
 \code{\link[=read_solution]{read_solution()}},

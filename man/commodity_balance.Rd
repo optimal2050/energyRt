@@ -85,6 +85,7 @@ commodity_balance(scen, "ELC", region = "R10", timeframe = "lowest")
 generation mix as a chart.
 
 Other solving:
+\code{\link[=check_convergence]{check_convergence()}},
 \code{\link[=dual_price]{dual_price()}},
 \code{\link[=mm_run]{mm_run()}},
 \code{\link[=read_solution]{read_solution()}},

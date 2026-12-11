@@ -2538,6 +2538,14 @@ Levelized cost section will be omitted.")
     }))
   }, error = function(e) NULL) else NULL
 
+  # -- solver convergence --------------------------------------------------
+  convergence <- if (want("convergence")) tryCatch({
+    cv_run <- if (is.na(run_id)) NULL else run_id
+    .cv_report_parts(check_convergence(
+      scen, run = cv_run, source = .cv_report_source(scen, cv_run),
+      verbose = FALSE))
+  }, error = function(e) NULL) else NULL
+
   ap <- function(...)
     tryCatch(ggplot2::autoplot(scen, ..., palette = .report_palette_name()),
              error = function(e) NULL)
@@ -2842,7 +2850,7 @@ Levelized cost section will be omitted.")
     logos = logos_r, badges = badges_r,
     status_df = status_df, runs_df = runs_df, run_info_df = run_info_df,
     runs_plot = runs_plot, runs_note = runs_note,
-    size_df = size_df, verify_df = verify_df,
+    size_df = size_df, verify_df = verify_df, convergence = convergence,
     calendar_plot = calendar_plot,
     calendar_model_plot = calendar_model_plot,
     horizon_plot = horizon_plot, horizon_df = horizon_df,
@@ -2870,7 +2878,8 @@ Levelized cost section will be omitted.")
                  force = force, engine = "report/scenario",
                  key_args = c(.branding_key(logos_r, badges_r),
                               list(report_groups =
-                                     .report_groups_key(scen, groups))))
+                                     .report_groups_key(scen, groups)),
+                              .cv_key(scen, if (is.na(run_id)) NULL else run_id)))
 }
 
 #' @rdname report
