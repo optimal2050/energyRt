@@ -101,7 +101,7 @@ continue. Upgrading from 0.50 is not a drop-in: see *Breaking changes*.
 
 * `recast_object(as = "split")` inverts the cluster relabel, each cluster going back to the member it was, and `as = "objects"` mints one object per former member. A derived cluster is refused rather than divided.
 
-* `solver_options$mmcloud` gains `diagnostics`: `TRUE` asks the service for per-equation tables while it solves, named from the run's matrix index, which goes with the job.
+* `solver_options$mmcloud` gains `diagnostics`, on by default: the service makes per-equation tables while it solves, named from the run's matrix index, which goes with the job. `diagnostics = FALSE` switches it off.
 
 * `solver_options$mmcloud` gains `rounds`: a cloud solve that reaches its time limit is queued again and continues where it stopped, up to that many rounds. The run's matrix check goes with the job as numbers for the service's solve statistics.
 

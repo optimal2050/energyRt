@@ -291,7 +291,7 @@ test_that("rounds and the matrix check's numbers go with the job", {
   expect_error(.mm_solve_args(s, dir, "REF"), "rounds")
 })
 
-test_that("diagnostics are asked for with the run's index, and only when set", {
+test_that("diagnostics are asked for with the run's index, unless switched off", {
   seen <- new.env()
   local_mocked_bindings(.mmcloud_available = function() TRUE,
                         .mmcloud_fun = fake_mmcloud(seen))
@@ -299,13 +299,14 @@ test_that("diagnostics are asked for with the run's index, and only when set", {
   mps <- file.path(dir, "model.mps")
   writeLines("NAME x", mps)
   s <- solver_options$mmcloud
-  expect_false(s$diagnostics)
-  .mm_service_solve(mps, dir, .mm_solve_args(s, dir, "REF"), verbose = FALSE)
-  expect_false(any(c("diagnostics", "index_dir") %in% names(seen$sent)))
-  s$diagnostics <- TRUE
+  # on by default
+  expect_true(s$diagnostics)
   a <- .mm_solve_args(s, dir, "REF")
   expect_true(a$service_diagnostics)
   .mm_service_solve(mps, dir, a, verbose = FALSE)
   expect_true(seen$sent$diagnostics)
   expect_identical(seen$sent$index_dir, dir)
+  s$diagnostics <- FALSE
+  .mm_service_solve(mps, dir, .mm_solve_args(s, dir, "REF"), verbose = FALSE)
+  expect_false(any(c("diagnostics", "index_dir") %in% names(seen$sent)))
 })
