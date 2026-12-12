@@ -404,6 +404,7 @@ reference:
   - drop_solver_outputs
   - upgrade_scenario_layout
   - strip_user_info
+  - check_user_info
   - prepare_for_sharing
   - matches("registry")
   - matches("dataset")
