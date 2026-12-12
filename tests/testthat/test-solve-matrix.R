@@ -13,7 +13,7 @@ test_that("each matrix preset maps to its solver and place", {
   expect_identical(m("mm_julia_highs_barrier"), list(solver = "julia_highs", where = "local"))
   expect_identical(m("mm_cuopt_wsl"), list(solver = "cuopt", where = "wsl"))
   expect_identical(.mm_solve_args(solver_options$mmcloud, "C:/r", "s")$service,
-                   "multimod.cloud")
+                   "default")
 })
 
 test_that("cuOpt options and the WSL install come from the preset, then ENERGYRT_*", {
@@ -54,7 +54,7 @@ test_that("the queue preset carries the service, its settings and the label", {
   # "auto": the service chooses, so nothing is set unless the preset sets it
   expect_identical(a$solver, "auto")
   expect_identical(a[c("service", "service_urgency", "label")],
-                   list(service = "multimod.cloud", service_urgency = "high", label = "BY25"))
+                   list(service = "default", service_urgency = "high", label = "BY25"))
   expect_length(a$control, 0)
   # fine settings on the preset travel as for a local cuOpt solve
   s$gpu_method <- 2L

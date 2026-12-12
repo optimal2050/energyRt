@@ -37,7 +37,9 @@
                         require_optimal = FALSE, verbose = isVerbose(2),
                         solver = a$solver, where = a$where)
   }
-  .cat2("  ", a$solver, " (", a$service %||% a$where, "): ", r$status_message,
+  .cat2("  ", a$solver, " (",
+        if (!is.null(a$service)) .service_label(a$service, r) else a$where,
+        "): ", r$status_message,
         ", objective ", format(r$objective, digits = 10), "\n")
   # every writer leaves index tables beside the matrix: multimod's place the
   # solution by position, Pyomo's and JuMP's carry each label and place it by name
@@ -196,7 +198,9 @@ mm_run <- function(dir = ".", verbose = TRUE, stream = TRUE, resend = FALSE,
     # of every solve was noise. The directory is split into its three parts
     # -- a run path is long enough to wrap a terminal on its own.
     rule()
-    .cat(paste0("mm_run | ", a$solver, " (", a$service %||% a$where, ")\n"))
+    .cat(paste0("mm_run | ", a$solver, " (",
+                if (!is.null(a$service)) .service_label(a$service) else a$where,
+                ")\n"))
     parts <- .run_dir_parts(dir)
     for (k in names(parts)) .cat(sprintf("  %-9s %s\n", k, parts[[k]]))
     rule()
@@ -250,7 +254,8 @@ mm_run <- function(dir = ".", verbose = TRUE, stream = TRUE, resend = FALSE,
   }
   if (isTRUE(verbose)) {
     rule()
-    .cat(paste0("Solved: ", r$status_message, ", objective ",
+    .cat(paste0("Solved", if (!is.null(r$service)) paste0(" on ", r$service),
+                ": ", r$status_message, ", objective ",
                 format(r$objective, digits = 10), " in ",
                 round(as.numeric(difftime(Sys.time(), t0, units = "secs")), 1),
                 " s\n"))
@@ -420,7 +425,7 @@ mm_run <- function(dir = ".", verbose = TRUE, stream = TRUE, resend = FALSE,
   auto <- identical(solver, "auto")
   if (auto && is.null(s$service)) {
     stop("solver preset '", s$name %||% "?", "': mm_solver = 'auto' needs a ",
-         "solve service (`service = \"multimod.cloud\"`).", call. = FALSE)
+         "solve service (`service = \"default\"`).", call. = FALSE)
   }
   if (identical(solver, "cuopt") || auto) {
     env <- function(v) { x <- Sys.getenv(v, ""); if (nzchar(x)) x else NULL }
@@ -455,7 +460,7 @@ mm_run <- function(dir = ".", verbose = TRUE, stream = TRUE, resend = FALSE,
   # about its own arguments.
   if (identical(where, "remote") && is.null(s$service)) {
     stop("solver preset '", s$name %||% "?", "': the 'remote' route is gone. ",
-         "Send the matrix to the multimod.cloud queue with ",
+         "Send the matrix to the solve service with ",
          "solver_options$mmcloud.", call. = FALSE)
   }
 

@@ -40,7 +40,7 @@ bands:
               - ['`PYOMO`', 'Python + pyomo, pandas, pyarrow; *highspy* for HiGHS; the `cbc` / `glpsol` executables; CPLEX', '`pyomo_*`']
               - ['`mm`', 'the *multimod* package (writes the MPS matrix) + the R *highs* package; Julia with HiGHS.jl for `mm_julia_*`; cuOpt in WSL on an NVIDIA GPU for `mm_cuopt_wsl*`', '`mm_*`']
               - ['NEOS', 'the R packages *httr2*, *xml2* and an email; a GAMS text job needs no local GAMS', '`neos_*`']
-              - ['multimod.cloud', 'the *mmcloud* package and an API token: the matrix is built locally, solved on the GPU queue by the solver it chooses', '`mmcloud`']
+              - ['solve service', 'the *mmcloud* package and an API token: the matrix is built locally, solved on the GPU queue by the solver it chooses', '`mmcloud`']
             columns: '(auto, 1fr, auto)'
           - text: 'One formulation, maintained in each language. A preset is data only: choosing it does not check the toolchain -- `en_check_dependencies()` does.'
       - title: The round trip
@@ -275,7 +275,7 @@ panels:
           - ['`julia_*`', '`highs` + `_simplex`, `_parallel`, `_barrier[_bs3]`, `_hipo[_xover|_bs3]`, `_ipx`, `_pdlp`, `_hipdlp`, `_rdata`; `cuopt` + `_concurrent`, `_pdlp`, `_crossover`; `cbc`, `glpk`, `cplex[_barrier]`, `mps`']
           - ['`gams_*`', '`csv_` or `gdx_` + `cplex`, `cbc`; `gdx_cplex_barrier`, `gdx_cplex_parallel`']
           - ['`mm_*`', '`highs[_barrier[_bs3]]`, `julia_highs_barrier[_bs3]`, `cuopt_wsl[_crossover]`, `cuopt_wsl_py`']
-          - ['`mmcloud`', 'the multimod.cloud GPU queue; `mm_solver = "auto"`, `gpu_*` settings passed on']
+          - ['`mmcloud`', 'the GPU queue *mmcloud* sends to; `mm_solver = "auto"`, `gpu_*` settings passed on']
           - ['`neos_*`', '`pyomo_cplex[_barrier]`, `pyomo_cbc`, `gams_[gdx_]cplex[_barrier]`, `gams_[gdx_]cbc`']
         columns: '(auto, 1fr)'
 
@@ -322,7 +322,7 @@ panels:
           - ['`wait`', 'default of `wait =`; likewise `invisible`, `log`']
           - ['`mm_solver`', '`"highs"`, `"julia_highs"`, `"cuopt"`; `"auto"` with `service`: the service chooses']
           - ['`where`', '`"local"`, `"wsl"`']
-          - ['`service`', '`"multimod.cloud"`: the solve is sent to the GPU queue; `service_urgency`, `service_poll`, `service_max_wait`']
+          - ['`service`', '`"default"`: the solve is sent to the GPU queue *mmcloud* chooses; `service_urgency`, `service_poll`, `service_max_wait`']
           - ['`highs_options`', 'named list handed to HiGHS as is']
           - ['`keep_mps`', '`TRUE` keeps the matrix after decoding']
           - ['`gpu_*`', 'cuOpt: `gpu_method`, `gpu_time_limit`, `gpu_solver_options`, `gpu_api`, …']

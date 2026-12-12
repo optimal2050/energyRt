@@ -123,8 +123,7 @@ install_energyRt <- function(ref = "optimal2050/energyRt",
          what = "the bundled glpsol binary, energyRt's default solver"),
     list(ref = "optimal2050/multimod",       required = FALSE,
          what = "Python/Pyomo setup and the lang = mm backend")
-    # mmcloud (the multimod.cloud transport) is not listed: it is not public
-    # yet and comes with a multimod.cloud account
+    # mmcloud (the solve-service transport) is not listed: it is not public yet
   )
   for (sib in siblings) {
     nm <- sub(".*/", "", sib$ref)

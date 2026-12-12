@@ -22,12 +22,12 @@ method rather than simplex. The matrix presets name the matrix writer, the
 solver and the place: \code{mm_cuopt_wsl} (cuOpt on a local GPU through WSL),
 \code{mm_cuopt_wsl_py} (the same through cuOpt's Python interface: a solution at
 any status, PDLP warm starts through \code{gpu_save_warm_start} and
-\code{gpu_warm_start}). \code{mmcloud} sends the matrix to the multimod.cloud GPU
-queue, which chooses the solver (\code{mm_solver = "auto"}; currently cuOpt PDLP);
+\code{gpu_warm_start}). \code{mmcloud} sends the matrix to a GPU solve service,
+which chooses the solver (\code{mm_solver = "auto"}; currently cuOpt PDLP);
 \verb{gpu_*} settings set on it are passed on. It needs the 'mmcloud' package,
 which is not public yet, and an API token, both checked when the preset is
-chosen. Its \code{service} names where the matrix goes (one of
-\code{mmcloud::cloud_services()}), and \code{service_args}, a list, is passed to
+chosen. Its \code{service} names where the matrix goes: \code{"default"} leaves the
+choice to 'mmcloud', or one of \code{mmcloud::cloud_services()}; and \code{service_args}, a list, is passed to
 \code{mmcloud::cloud_solve_mps()} as it is: the other services and their
 settings are described there. A job that ends without a solution, or that
 the service refuses, leaves the scenario not solved with a warning. The

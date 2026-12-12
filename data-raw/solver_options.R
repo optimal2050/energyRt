@@ -129,8 +129,8 @@ raise SystemExit(0)"}
 ## multimod matrix, solved locally by HiGHS, in-process ######################
 # Every matrix preset has `backend = "mm"`: the matrix is solved by
 # multimod::solve_mps(), with `mm_solver` ("highs", "julia_highs", "cuopt") and
-# `where` ("local", "wsl"), or `service` to send the solve to the
-# multimod.cloud queue (`mmcloud`). An optional `highs_options` field (named
+# `where` ("local", "wsl"), or `service` to send the solve to a solve
+# service (`mmcloud`). An optional `highs_options` field (named
 # list) is passed to HiGHS as is, e.g. `solver$highs_options <- list(presolve = "off")`.
 mm_highs <- list(
   name = "mm_highs",
@@ -203,13 +203,14 @@ mm_cuopt_wsl_py <- mm_cuopt_wsl
 mm_cuopt_wsl_py$name <- "mm_cuopt_wsl_py"
 mm_cuopt_wsl_py$gpu_api <- "python"
 
-## multimod matrix, sent to the multimod.cloud GPU queue ######################
-# The matrix is written here, solved on a GPU worker of the multimod.cloud
-# queue, and decoded here; nothing but the matrix and the solution travels.
-# Needs the 'mmcloud' package (not public yet; it comes with a multimod.cloud
-# account that has GPU solving granted) and an API token from the account page,
-# set as MULTIMOD_CLOUD_TOKEN. Checked when the preset is chosen, before the
-# model is written.
+## multimod matrix, sent to a GPU solve service ###############################
+# The matrix is written here, solved on a GPU worker of the service, and
+# decoded here; nothing but the matrix and the solution travels. Needs the
+# 'mmcloud' package (not public yet; it comes with an account that has GPU
+# solving granted) and the service's API token, set as mmcloud documents.
+# Checked when the preset is chosen, before the model is written.
+# `service = "default"`: mmcloud chooses where the matrix goes; a name from
+# `mmcloud::cloud_services()` sends it there.
 #
 # `mm_solver = "auto"`: the service chooses the solver and its settings (today
 # cuOpt PDLP) and reports what ran, so the solution is decoded in its format.
@@ -241,7 +242,7 @@ mmcloud <- list(
   solver = "auto",
   backend = "mm",
   mm_solver = "auto",
-  service = "multimod.cloud",
+  service = "default",
   service_urgency = "normal",
   watchdog = "infeasibility",
   min_vram_gb = NA_real_,
@@ -830,7 +831,7 @@ solver_options <- list(
   mm_cuopt_wsl = mm_cuopt_wsl,
   mm_cuopt_wsl_crossover = mm_cuopt_wsl_crossover,
   mm_cuopt_wsl_py = mm_cuopt_wsl_py,
-  # multimod matrix sent to the multimod.cloud GPU queue (needs mmcloud)
+  # multimod matrix sent to a GPU solve service (needs mmcloud)
   mmcloud = mmcloud,
   # JuMP-written matrix, written only
   julia_mps = julia_mps,

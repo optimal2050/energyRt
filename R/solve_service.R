@@ -1,5 +1,5 @@
-# Solving the matrix on a solve service (`service = "multimod.cloud"`, or any
-# other place mmcloud can send a matrix; see `mmcloud::cloud_services()`).
+# Solving the matrix on a solve service (`service = "default"`, or any place
+# mmcloud can send a matrix; see `mmcloud::cloud_services()`).
 #
 # The matrix route as before -- multimod writes the matrix, energyRt decodes the
 # solution into `output/` -- with the solve itself sent to the service instead
@@ -17,32 +17,35 @@
 # The functions of the not-yet-public transport, looked up by name.
 .mmcloud_fun <- function(name) getExportedValue("mmcloud", name)
 
-# Installed, and recent enough to name its services and check them: an older
-# mmcloud has the package name and not these functions.
+# Installed, and recent enough to check a service: an older mmcloud has the
+# package name and not these functions.
 #' @noRd
 .mmcloud_available <- function() {
   requireNamespace("mmcloud", quietly = TRUE) &&
-    all(c("cloud_solve_mps", "cloud_service_ready", "cloud_services") %in%
+    all(c("cloud_solve_mps", "cloud_service_ready") %in%
           getNamespaceExports("mmcloud"))
 }
 
 # mmcloud there, the service one it knows, and its token set -- mmcloud says
-# what is missing, in its own words.
+# what is missing, in its own words. Returns the name mmcloud resolves the
+# service to ("default" is its choice), or the name given when it reports none.
 #' @noRd
 .need_mmcloud <- function(what, service) {
   if (!.mmcloud_available()) {
     stop(what, " needs the 'mmcloud' package with solve-service support. ",
-         "It is not public yet; it comes with a multimod.cloud account that ",
-         "has GPU solving granted.", call. = FALSE)
+         "It is not public yet; it comes with an account that has GPU solving ",
+         "granted.", call. = FALSE)
   }
-  known <- .mmcloud_fun("cloud_services")()
-  if (!service %in% known) {
-    stop(what, ": unknown service '", service, "'. Known: ",
-         paste(known, collapse = ", "), ".", call. = FALSE)
-  }
-  tryCatch(.mmcloud_fun("cloud_service_ready")(service),
-           error = function(e) stop(what, ": ", conditionMessage(e), call. = FALSE))
-  invisible(TRUE)
+  r <- tryCatch(.mmcloud_fun("cloud_service_ready")(service),
+                error = function(e) stop(what, ": ", conditionMessage(e), call. = FALSE))
+  invisible(if (is.character(r) && length(r) == 1L) r else service)
+}
+
+# The service as a run shows it: the name the solve reports, else the one on
+# the preset, with "default" (mmcloud's choice, not yet known) spelled out.
+#' @noRd
+.service_label <- function(service, r = NULL) {
+  r$service %||% if (identical(service, "default")) "solve service" else service
 }
 
 # Called with the preset checks at the start of a solve: a missing transport or
@@ -172,7 +175,7 @@
 # service no longer keeps it; with no job recorded it is simply sent.
 #' @noRd
 .mm_service_solve <- function(mps, dir, a, verbose = TRUE, resend = FALSE) {
-  .need_mmcloud(paste0("the ", a$service, " solve"), a$service)
+  .need_mmcloud(paste0("the ", .service_label(a$service), " solve"), a$service)
   handle <- fp(dir, "cloud_job.yml")
   recorded <- file.exists(handle) && file.mtime(handle) >= file.mtime(mps)
   ctl <- a$control %||% list()
@@ -188,7 +191,8 @@
     warning(msg, call. = FALSE)
     why <- if (inherits(e, "mmcloud_unsolved")) sub("^[^:]*: ", "", msg) else msg
     list(status_message = paste("not solved:", why),
-         objective = NA_real_, sol_file = NA_character_, run_time = NA_real_)
+         objective = NA_real_, sol_file = NA_character_, run_time = NA_real_,
+         service = NULL)
   }
   send <- function() {
     args <- list(
@@ -238,5 +242,6 @@
   # the shape multimod::solve_mps() returns, so the decode that follows is the
   # same for every place a matrix is solved, plus the solver the service ran
   list(status_message = r$status_message, objective = r$objective,
-       sol_file = r$sol_file, run_time = r$run_time, solver = r$solver %||% "cuopt")
+       sol_file = r$sol_file, run_time = r$run_time, solver = r$solver %||% "cuopt",
+       service = r$service)
 }
