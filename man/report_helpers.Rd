@@ -189,7 +189,8 @@ via \code{\link[=report_fig_height]{report_fig_height()}}.
 \item \code{report_fig()}: Emit a ggplot as a report figure: in-plot
 \code{title}/\code{subtitle} are dropped (the document names the figure), the
 height follows the facet layout unless \code{h_in} is given, and \code{caption}
-becomes a pandoc figure caption. \code{NULL} plots emit nothing.
+becomes a pandoc figure caption. \code{NULL} plots emit nothing. A figure of
+several pages is emitted page by page, the caption numbered.
 
 \item \code{report_sec()}: Section divider + bold title (+ gray note);
 Word gets a markdown heading.

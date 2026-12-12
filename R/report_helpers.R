@@ -347,14 +347,37 @@ report_plot_png <- function(p, w_in, h_in = NULL, dpi = 150) {
 # The share of the asked size a report figure is drawn at.
 .REPORT_FIG_DRAW <- 0.9
 
+# Every page of a paged figure. `draw(page)` returns the plot of one page;
+# a figure of one page is returned as it is, one of several as a
+# `report_pages` list that report_fig() emits in turn.
+#' @noRd
+.report_pages <- function(draw) {
+  p <- draw(1L)
+  n <- attr(p, "n_pages") %||% 1L
+  if (is.null(p) || n <= 1L) return(p)
+  structure(c(list(p), lapply(seq_len(n)[-1L], draw)),
+            class = "report_pages")
+}
+
 #' @describeIn report_helpers Emit a ggplot as a report figure: in-plot
 #'   `title`/`subtitle` are dropped (the document names the figure), the
 #'   height follows the facet layout unless `h_in` is given, and `caption`
-#'   becomes a pandoc figure caption. `NULL` plots emit nothing.
+#'   becomes a pandoc figure caption. `NULL` plots emit nothing. A figure of
+#'   several pages is emitted page by page, the caption numbered.
 #' @export
 report_fig <- function(p, w_in = 7, h_in = NULL, caption = NULL, frac = 1,
                        dpi = 150, output = report_output()) {
   if (is.null(p)) return(invisible(NULL))
+  if (inherits(p, "report_pages")) {
+    p <- Filter(Negate(is.null), unclass(p))
+    for (i in seq_along(p)) {
+      report_fig(p[[i]], w_in = w_in, h_in = h_in, frac = frac, dpi = dpi,
+                 output = output,
+                 caption = if (!is.null(caption))
+                   paste0(caption, " (", i, " of ", length(p), ")"))
+    }
+    return(invisible(NULL))
+  }
   if (inherits(p, "ggplot")) {
     # the legend of every report figure is on the right
     p <- .report_energy_palette(p) +

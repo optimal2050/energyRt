@@ -499,3 +499,24 @@ test_that("the year legend breaks on whole years", {
   expect_true(all(.horizon_year_breaks(c(2030, 2032)) ==
                     as.integer(.horizon_year_breaks(c(2030, 2032)))))
 })
+
+test_that("a report figure of several pages is emitted page by page", {
+  d <- data.frame(region = rep(paste0("R", 1:20), each = 2),
+                  x = rep(1:2, 20), v = 1)
+  draw <- function(page) {
+    dc <- energyRt:::.facet_cap(d, "region", page = page)
+    energyRt:::.facet_caption(
+      ggplot2::ggplot(dc, ggplot2::aes(x, v)) + ggplot2::geom_col() +
+        ggplot2::facet_wrap(~region), dc)
+  }
+  pg <- energyRt:::.report_pages(draw)
+  expect_s3_class(pg, "report_pages")
+  expect_length(pg, 2L)
+  expect_match(pg[[2]]$labels$caption, "panels 13-20 of 20, page 2 of 2")
+  one <- energyRt:::.report_pages(function(page) ggplot2::ggplot())
+  expect_s3_class(one, "ggplot")
+  expect_null(energyRt:::.report_pages(function(page) NULL))
+  out <- capture.output(report_fig(pg, 6, caption = "Mix", output = "html"))
+  expect_equal(sum(grepl("Mix \\(1 of 2\\)", out)), 1L)
+  expect_equal(sum(grepl("Mix \\(2 of 2\\)", out)), 1L)
+})

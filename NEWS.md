@@ -28,6 +28,7 @@ continue. Upgrading from 0.50 is not a drop-in: see *Breaking changes*.
 ## New features
 
 * `autoplot()` of a scenario, a scenario comparison and an object collection gains `page`: a figure holds at most twelve panels, and the caption says which are shown and how many pages there are.
+* Reports emit every page of a mix figure that has more panels than one page holds.
 * `autoplot()` of a scenario and of a scenario comparison gains `scales`; the default `"auto"` frees the y scales when the tallest panel is more than five times the shortest.
 * The difference chart of a scenario comparison (`type = "delta"`) stacks its panels in one column and shortens the row labels; the keys a panel shares go to its title.
 * The object collection chart draws each commodity of a process as its own line; they were joined into one.

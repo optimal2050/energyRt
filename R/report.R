@@ -2721,9 +2721,10 @@ Levelized cost section will be omitted.")
       verbose = FALSE))
   }, error = function(e) NULL) else NULL
 
-  ap <- function(...)
-    tryCatch(ggplot2::autoplot(scen, ..., palette = .report_palette_name()),
-             error = function(e) NULL)
+  ap <- function(...) .report_pages(function(page)
+    tryCatch(ggplot2::autoplot(scen, ..., palette = .report_palette_name(),
+                               page = page),
+             error = function(e) NULL))
   # top_n pinned explicitly so report output never drifts with the
   # autoplot default; keeps legends readable on large models
   gen_plot    <- if (want("gen_plot")) ap("generation", top_n = 12) else NULL

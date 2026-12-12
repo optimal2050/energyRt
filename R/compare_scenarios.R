@@ -595,8 +595,9 @@ setMethod("report", "scenarios_cmp",
 
   # Everything below is deferred: built only when a render happens.
   params_fn <- function() {
-    ap <- function(...)
-      tryCatch(autoplot.scenarios_cmp(cmp, ...), error = function(e) NULL)
+    ap <- function(...) .report_pages(function(page)
+      tryCatch(autoplot.scenarios_cmp(cmp, ..., page = page),
+               error = function(e) NULL))
 
     # emissions comparison table
     emis_df <- tryCatch({
