@@ -87,7 +87,7 @@ test_that("type = windows with collection filters is a contradiction", {
   expect_s3_class(ggplot2::autoplot(pc_repo(), type = "objects"), "ggplot")
 })
 
-test_that("objects declaring different units in one facet are refused", {
+test_that("objects declaring different units get a facet per unit", {
   skip_if_not_installed("ggplot2")
   # `ava.up` of a PJ supply and of a km2 supply would share one facet
   repo <- newRepository(
@@ -98,7 +98,10 @@ test_that("objects declaring different units in one facet are refused", {
               supply = data.frame(region = "R1", year = 2020, ava.up = 1)),
     newSupply("SUP_LAND", commodity = "LAND", unit = "km2",
               supply = data.frame(region = "R1", year = 2020, ava.up = 2)))
-  expect_error(ggplot2::autoplot(repo, class = "supply"), "more than one unit")
+  p <- ggplot2::autoplot(repo, class = "supply")
+  b <- ggplot2::ggplot_build(p)
+  expect_setequal(as.character(b$layout$layout$base),
+                  c("ava [PJ]", "ava [km2]"))
 })
 
 test_that("an empty selection returns NULL rather than erroring", {

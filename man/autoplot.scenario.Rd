@@ -20,6 +20,7 @@
   order = NULL,
   scales = "auto",
   page = 1,
+  style = c("col", "area"),
   ...
 )
 }
@@ -67,12 +68,16 @@ energypal is not installed or does not declare the ordering.}
 
 \item{scales}{the y scales of a faceted figure: \code{"fixed"} (one scale),
 \code{"free_y"} (one per panel), or \code{"auto"} (default): one scale unless the
-tallest panel is more than five times the shortest, which the caption
+tallest panel is more than three times the shortest, which the caption
 then notes.}
 
 \item{page}{which page of panels to draw. A figure holds twelve panels;
 with more, the caption says which ones are shown and how many pages
 there are.}
+
+\item{style}{how the hourly dispatch profile is drawn: \code{"col"} (default),
+one stacked column per hour, or \code{"area"}, stacked areas joined from hour
+to hour. The annual charts are columns.}
 
 \item{...}{ignored.}
 }

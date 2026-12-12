@@ -356,8 +356,11 @@ getMix <- function(object,
 #'   energypal is not installed or does not declare the ordering.
 #' @param scales the y scales of a faceted figure: `"fixed"` (one scale),
 #'   `"free_y"` (one per panel), or `"auto"` (default): one scale unless the
-#'   tallest panel is more than five times the shortest, which the caption
+#'   tallest panel is more than three times the shortest, which the caption
 #'   then notes.
+#' @param style how the hourly dispatch profile is drawn: `"col"` (default),
+#'   one stacked column per hour, or `"area"`, stacked areas joined from hour
+#'   to hour. The annual charts are columns.
 #' @param page which page of panels to draw. A figure holds twelve panels;
 #'   with more, the caption says which ones are shown and how many pages
 #'   there are.
@@ -379,12 +382,14 @@ autoplot.scenario <- function(object,
     type = c("generation", "capacity", "new_capacity", "fuel", "storage"),
     comm = "ELC", region = NULL, year = NULL, timeslice = NULL,
     drop_small = 0, by = NULL, fill = NULL, facet = NULL, top_n = 12,
-    palette = NULL, order = NULL, scales = "auto", page = 1, ...) {
+    palette = NULL, order = NULL, scales = "auto", page = 1,
+    style = c("col", "area"), ...) {
   # ggplot2 is in Suggests. Without this the failure is R's bare "there is no
   # package called 'ggplot2'" from the first `ggplot2::` call, and R CMD check
   # flags a Suggests package used unconditionally. `R/plot.R` guards this way.
   check_package("ggplot2")
   type <- match.arg(type)
+  style <- match.arg(style)
   gtype <- if (type == "storage") "generation" else type
   by <- if (is.null(by)) character() else intersect(by, c("vintage", "cluster"))
   # `fill`/`facet` default to the historical behaviour: colour by process, facet
@@ -430,7 +435,8 @@ autoplot.scenario <- function(object,
       bars, dem, title = ttl,
       caption = paste0("timeslices: ", timeslice, "  year: ",
                        paste(sort(unique(bars$year)), collapse = ", ")),
-      scen = object, palette = palette, order = order, comm = comm))
+      scen = object, palette = palette, order = order, comm = comm,
+      style = style))
   }
 
   # annual stacked bars by milestone year
@@ -456,6 +462,10 @@ autoplot.scenario <- function(object,
   for (comp in .legend_compact(length(unique(agg[[fill_var]])))) p <- p + comp
   if (identical(fill_var, "process"))
     p <- p + .process_fill_scale(object, agg$process, palette)
+  if (identical(fill_var, "vintage"))
+    p <- p + .vintage_fill_scale(agg$vintage)
+  if (identical(fill_var, "cluster"))
+    p <- p + ggplot2::scale_fill_viridis_d(option = "D", name = "cluster")
   if (nrow(dem) > 0 && gtype == "generation") {
     dby <- c("year", if (n_reg > 1) "region")
     # the year's demand: the parameter holds one value per timeslice, which
@@ -486,6 +496,24 @@ autoplot.scenario <- function(object,
       p <- .caption_note(p, "y scales differ between panels")
   }
   .facet_caption(p, agg)
+}
+
+# The fill of vintages: a ramp from the oldest (weathered brown) to the newest
+# (fresh blue-green), in the order of the years; capacity of no vintage in
+# grey.
+#' @noRd
+.vintage_fill_scale <- function(vintage) {
+  lev <- sort(unique(as.character(vintage)))
+  yr <- suppressWarnings(as.numeric(lev))
+  dated <- lev[!is.na(yr)][order(yr[!is.na(yr)])]
+  plain <- lev[is.na(yr)]
+  ramp <- grDevices::colorRampPalette(
+    c("#6B4226", "#A9743A", "#D9B44A", "#9CC36B", "#3E9B7A", "#1F6F8B"))
+  vals <- stats::setNames(
+    c(rep("grey80", length(plain)), ramp(max(length(dated), 2L))[seq_along(dated)]),
+    c(plain, dated))
+  ggplot2::scale_fill_manual(values = vals, breaks = c(plain, dated),
+                             name = "vintage")
 }
 
 # Two legends in one column, the second directly under the first.
@@ -1023,14 +1051,40 @@ autoplot.repository <- function(object, type = c("windows", "objects"),
 #' @noRd
 .dispatch_plot <- function(bars, dem, title = NULL, caption = NULL,
                            scen = NULL, palette = NULL, order = "firmness",
-                           comm = NULL) {
+                           comm = NULL, style = "col") {
   by <- intersect(c("process", "hour", "panel"), names(bars))
   agg <- stats::aggregate(bars[["value"]], by = bars[by], FUN = sum)
   names(agg)[ncol(agg)] <- "value"
   agg$process <- .process_factor(scen, agg$process, palette, order)
+  mix_layer <- if (identical(style, "area")) {
+    # stacked areas need every process at every hour, and a process that
+    # both supplies and draws (a store) as two bands, one each side of zero
+    grid <- unique(agg[setdiff(by, "process")])
+    full <- merge(merge(grid, data.frame(process = levels(droplevels(agg$process))),
+                        by = NULL), agg, all.x = TRUE)
+    full$process <- factor(full$process, levels = levels(agg$process))
+    full$value[is.na(full$value)] <- 0
+    side <- function(f, tag) {
+      d <- full
+      d$value <- f(d$value, 0)
+      d$.band <- paste(d$process, tag)
+      d[order(d$hour), , drop = FALSE]
+    }
+    band <- rbind(side(pmax, "+"), side(pmin, "-"))
+    band <- band[band$.band %in% unique(band$.band[band$value != 0]), ,
+                 drop = FALSE]
+    # the bands stack in the order of the processes
+    lev <- levels(full$process)
+    band$.band <- factor(band$.band, levels = intersect(
+      c(paste(lev, "+"), paste(lev, "-")), band$.band))
+    ggplot2::geom_area(data = band, ggplot2::aes(group = .data$.band),
+                       position = "stack")
+  } else {
+    ggplot2::geom_col(width = 1)
+  }
   p <- ggplot2::ggplot(agg, ggplot2::aes(.data$hour, .data$value,
                                          fill = .data$process)) +
-    ggplot2::geom_col(width = 1) +
+    mix_layer +
     ggplot2::labs(x = "hour", y = .mix_axis_label(scen, "generation", comm),
                   fill = "process", title = title, caption = caption) +
     theme_energyRt()

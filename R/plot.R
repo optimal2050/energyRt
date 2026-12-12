@@ -312,8 +312,8 @@ gg_year_calendars <- function(object, fill = c("weight", "none"),
   n <- length(attr(d, "leaves"))
   # the calendar each row is solved on, written beside it
   lab <- attr(d, "labels")
-  lab$y <- factor(lab$year, levels = rev(years))
-  d$y <- factor(d$year, levels = rev(years))
+  # rows are numbered so the calendar names can sit on a second axis
+  d$y <- match(d$year, rev(years))
   p <- ggplot2::ggplot(d, ggplot2::aes(x = .data$x, y = .data$y))
   p <- if (identical(fill, "weight")) {
     p + ggplot2::geom_raster(ggplot2::aes(fill = .data$weight)) +
@@ -330,20 +330,23 @@ gg_year_calendars <- function(object, fill = c("weight", "none"),
   }
   brk <- attr(d, "breaks")
   p +
-    ggplot2::geom_text(data = lab, ggplot2::aes(x = n + 0.5 + 0.01 * n,
-                                                y = .data$y,
-                                                label = .data$label),
-                       hjust = 0, size = 3, inherit.aes = FALSE) +
     ggplot2::scale_x_continuous(breaks = brk$x, labels = brk$label,
                                 expand = c(0, 0)) +
-    ggplot2::coord_cartesian(xlim = c(0.5, n + 0.5), clip = "off") +
-    ggplot2::labs(x = NULL, y = NULL, title = "Calendars by milestone year",
-                  caption = paste0("grey: timeslices the year's calendar ",
-                                   "leaves out")) +
+    ggplot2::scale_y_continuous(
+      breaks = seq_along(years), labels = rev(years), expand = c(0, 0),
+      sec.axis = ggplot2::dup_axis(
+        labels = lab$label[match(rev(years), lab$year)])) +
+    ggplot2::coord_cartesian(xlim = c(0.5, n + 0.5)) +
+    ggplot2::labs(
+      x = NULL, y = NULL, title = "Calendars by milestone year",
+      caption = paste0(
+        if (identical(fill, "weight")) paste0(
+          "weight: the timeslices of the full calendar one solved ",
+          "timeslice stands for\n"),
+        "grey: timeslices the year's calendar leaves out")) +
     ggplot2::theme_minimal() +
     ggplot2::theme(panel.grid = ggplot2::element_blank(),
-                   legend.position = "bottom",
-                   plot.margin = ggplot2::margin(5.5, 150, 5.5, 5.5))
+                   legend.position = "right")
 }
 
 # The data behind gg_year_calendars(): one row per (milestone, leaf timeslice
@@ -429,7 +432,7 @@ plot_commodity <- function(object, ..., palette = "D") {
   df$commodity <- factor(df$commodity, levels = unique(df$commodity))
 
   units <- unique(stats::na.omit(df$unit))
-  y_lab <- if (length(units) == 1 && nzchar(units)) units else "NA"
+  y_lab <- if (length(units) == 1 && nzchar(units)) units else "value"
 
   p <- ggplot2::ggplot(df,
       ggplot2::aes(x = commodity, y = emis, fill = species)) +
@@ -647,7 +650,7 @@ plot_process_year <- function(object, year = NULL, interpolate = TRUE,
       data = raw_pt, ggplot2::aes(year, value, colour = param), size = 2, na.rm = TRUE) +
     ggplot2::facet_wrap(~ base, scales = "free_y",
                         labeller = .unit_labeller(object, raw, units)) +
-    ggplot2::labs(x = if (no_years) "year (not set)" else "year",
+    ggplot2::labs(x = "year",
                   y = NULL, colour = "param",
                   title = if (nzchar(obj_name)) obj_name else NULL,
                   subtitle = .desc_of(object),
@@ -660,8 +663,8 @@ plot_process_year <- function(object, year = NULL, interpolate = TRUE,
                         base = .carrier_colour(object, palette))
   }
   if (no_years) {
-    # No year axis to speak of: a single "NA" tick, constant value across it.
-    p <- p + ggplot2::scale_x_continuous(breaks = 0, labels = "NA",
+    # No year axis to speak of: a single tick, constant value across it.
+    p <- p + ggplot2::scale_x_continuous(breaks = 0, labels = "all years",
                                          limits = c(-1, 1))
   }
   p
@@ -753,18 +756,16 @@ plot_object_collection <- function(object, class = NULL, comm = NULL,
   ids <- unique(as.character(raw[["process"]]))
   all_objs <- tryCatch(getObjects(object, class = c()), error = function(e) list())
   un <- .coll_units(all_objs[intersect(names(all_objs), ids)])
-  if (length(un)) {
-    bad <- Filter(function(u) length(u) > 1L,
-                  lapply(split(as.character(raw[["process"]]), raw$base),
-                         function(p) unique(stats::na.omit(unname(un[unique(p)])))))
-    if (length(bad)) {
-      stop("plot_object_collection(): the objects selected for '",
-           names(bad)[1], "' declare more than one unit (",
-           paste(bad[[1]], collapse = ", "),
-           "). Narrow the selection, or convert them to one unit.",
-           call. = FALSE)
-    }
+  # a family whose objects declare several units gets a facet per unit
+  split_units <- function(d) {
+    if (is.null(d) || !nrow(d) || !length(un)) return(d)
+    u <- unname(un[as.character(d[["process"]])])
+    many <- tapply(u, d$base, function(z) length(unique(stats::na.omit(z))) > 1L)
+    i <- d$base %in% names(many)[many] & !is.na(u)
+    d$base[i] <- paste0(d$base[i], " [", u[i], "]")
+    d
   }
+  raw <- split_units(raw)
 
   year_target <- year
   if (is.null(year_target)) {
@@ -774,7 +775,7 @@ plot_object_collection <- function(object, class = NULL, comm = NULL,
   itp <- if (isTRUE(interpolate) && length(year_target)) {
     d <- gd(TRUE, year_target)
     if (is.null(d) || nrow(d) == 0) NULL else {
-      d$base <- base_of(d$param); d
+      d$base <- base_of(d$param); split_units(d)
     }
   } else {
     NULL
@@ -818,10 +819,13 @@ plot_object_collection <- function(object, class = NULL, comm = NULL,
       data = cst, ggplot2::aes(yintercept = .data$value, colour = .data[[".key"]]),
       linetype = "dashed", linewidth = 0.4)
   }
+  # a value given without a year has no place on the axis: it is the dashed
+  # line, and the key shows a point only when the page draws one
+  dated <- any(is.finite(suppressWarnings(as.numeric(raw$year))))
   p <- p +
     ggplot2::geom_point(
       data = raw, ggplot2::aes(.data$year, .data$value, colour = .data[[".key"]]),
-      size = 2, na.rm = TRUE) +
+      size = 2, na.rm = TRUE, show.legend = dated) +
     ggplot2::facet_wrap(~ base, scales = "free_y") +
     ggplot2::scale_x_continuous(
       guide = ggplot2::guide_axis(check.overlap = TRUE)) +
@@ -829,8 +833,10 @@ plot_object_collection <- function(object, class = NULL, comm = NULL,
     ggplot2::labs(x = "year", y = NULL,
                   title = if (nzchar(obj_name)) obj_name else NULL,
                   subtitle = paste(length(lev), by, "series"),
-                  caption = paste(c("points: given data",
-                                    if (!is.null(itp)) "lines: interpolated"),
+                  caption = paste(c(if (dated) "points: given data",
+                                    if (!is.null(itp)) "lines: interpolated",
+                                    if (nrow(cst) > 0)
+                                      "dashed: given for all years"),
                                   collapse = " · ")) +
     theme_energyRt() +
     ggplot2::theme(plot.title = ggplot2::element_text(face = "bold")) +
@@ -1019,7 +1025,8 @@ plot_supply_bar <- function(object, param = .supply_params,
               "': supply is uncapped.")
       return(invisible(NULL))
     }
-    a$year_f <- factor(ifelse(is.na(a$year), "all", as.character(a$year)))
+    a$year_f <- factor(ifelse(is.na(a$year), "all years",
+                              as.character(a$year)))
     fill_col <- if (has_cluster && "cluster" %in% names(a)) "cluster" else
       "region"
     if (fill_col == "cluster") a <- .facet_cap(a, "region")
@@ -1041,9 +1048,9 @@ plot_supply_bar <- function(object, param = .supply_params,
       subtitle = .desc_of(object),
       caption = "availability: ava.fx, else ava.up") +
       theme_energyRt() +
-      ggplot2::theme(plot.title = ggplot2::element_text(face = "bold"),
-                     axis.text.x = ggplot2::element_text(angle = 45,
-                                                         hjust = 1)) +
+      ggplot2::theme(plot.title = ggplot2::element_text(face = "bold")) +
+      ggplot2::scale_x_discrete(
+        guide = ggplot2::guide_axis(check.overlap = TRUE)) +
       .legend_compact(length(lev))
     .facet_caption(p, a)
   } else {
@@ -1740,6 +1747,9 @@ plot_object_map <- function(object, param = NULL, year = NULL,
 #' @param palette viridis palette option, as in [ggplot2::scale_fill_viridis_d()],
 #'   or the name of an energypal palette (`"combined"`): the chart is
 #'   then drawn in shades of the colour that palette gives the commodity.
+#' @param scales the y scales of the panels of the line and area styles:
+#'   `"fixed"` (default, one scale), `"free_y"` (one per panel), or `"auto"`
+#'   (free when the tallest panel is more than three times the shortest).
 #' @param region which regions to draw: a vector of region codes, or a number
 #'   to take that many in the order they appear. `NULL` (default) draws every
 #'   region the object carries.
@@ -1750,7 +1760,8 @@ plot_object_map <- function(object, param = NULL, year = NULL,
 #' @keywords internal
 plot_demand <- function(object, style = c("area", "line", "heatmap"),
                         year = NULL, interpolate = TRUE, palette = "D",
-                        calendar = NULL, region = NULL, ...) {
+                        calendar = NULL, region = NULL, scales = "fixed",
+                        ...) {
   check_package("ggplot2")
   style <- match.arg(style)
 
@@ -1789,7 +1800,7 @@ plot_demand <- function(object, style = c("area", "line", "heatmap"),
       base = .carrier_colour(object, palette),
       unit_lab = .unit_of(object),
       title = if (nzchar(obj_name)) obj_name else NULL,
-      subtitle = obj_desc))
+      subtitle = obj_desc, scales = scales))
   }
 
   if (style == "area") {
@@ -1838,7 +1849,7 @@ plot_demand <- function(object, style = c("area", "line", "heatmap"),
     # The unit goes on the y axis and the legend names the spatial level the
     # bands are, so a reader is told what is measured and over what.
     u <- tryCatch(getUnit(object), error = function(e) NA_character_)
-    y_lab <- if (length(u) == 1 && !is.na(u) && nzchar(u)) u else "NA"
+    y_lab <- if (length(u) == 1 && !is.na(u) && nzchar(u)) u else "demand"
     gf_lab <- .geoframe_name(object)
     # A key per region while they fit, a colour bar carrying a few region
     # labels once they do not -- forty keys is a list, not a legend.
@@ -1850,10 +1861,14 @@ plot_demand <- function(object, style = c("area", "line", "heatmap"),
                              base = .carrier_colour(object, palette))
     # The points share the fill scale (`shape = 21` fills), so each given value
     # carries its own band's colour and earns no legend of its own.
+    one_year <- length(unique(tot$year)) < 2L
     p <- ggplot2::ggplot(tot,
         ggplot2::aes(.data$year, .data$value, fill = .data$region,
                      group = .data$region)) +
-      ggplot2::geom_area() +
+      # one year has no extent to fill: a bar stands for it
+      (if (one_year) ggplot2::geom_col(width = 0.5) else ggplot2::geom_area()) +
+      (if (one_year) ggplot2::scale_x_continuous(
+        breaks = unique(tot$year), limits = unique(tot$year) + c(-1, 1))) +
       ggplot2::geom_point(data = pts,
         ggplot2::aes(.data$year, .data$stacked, fill = .data$region),
         inherit.aes = FALSE, shape = 21, colour = "grey25", size = 2,
@@ -2016,12 +2031,18 @@ plot_lever_year <- function(object, year = NULL, interpolate = TRUE, ...) {
   rownames(d) <- NULL
   d$year <- as.integer(d$year)
 
-  has_reg <- "region" %in% names(d) &&
-    length(unique(d$region[!is.na(d$region)])) > 1
-  has_base <- length(unique(d$base)) > 1
-  grp <- if (has_reg && has_base) {
-    d$.series <- paste(d$base, d$region, sep = " / "); ".series"
-  } else if (has_base) "base" else if (has_reg) "region" else NULL
+  # one series per combination of whatever else the rows are indexed by (a
+  # region, a technology, ...), so two of them are not joined into one path
+  dims <- setdiff(names(d), c("year", ".val"))
+  dims <- dims[vapply(dims, function(k)
+    length(unique(d[[k]][!is.na(d[[k]])])) > 1L, logical(1))]
+  dims <- c(intersect("base", dims), setdiff(dims, "base"))
+  grp <- if (length(dims) > 1L) {
+    d$.series <- do.call(paste, c(lapply(dims, function(k)
+      as.character(d[[k]])), sep = " / "))
+    ".series"
+  } else if (length(dims) == 1L) dims else NULL
+  grp_name <- if (length(dims)) paste(dims, collapse = " / ") else NULL
 
   # linear interpolation between the given control years (what the model uses)
   mkline <- function(s) {
@@ -2034,10 +2055,24 @@ plot_lever_year <- function(object, year = NULL, interpolate = TRUE, ...) {
     do.call(rbind, lapply(split(d, d[[grp]]),
                           function(s) { L <- mkline(s); L[[grp]] <- s[[grp]][1]; L }))
 
+  ylab <- spec$ylab
   if (cls == "constraint") {
     sub_txt <- c("<=" = "upper bound (≤)", ">=" = "lower bound (≥)",
                  "==" = "fixed (=)")[as.character(object@eq)]
     if (is.na(sub_txt)) sub_txt <- NULL
+    # what is bounded: the variables of the left-hand side and the sets each
+    # is summed over
+    lhs <- tryCatch(vapply(object@lhs, function(l) {
+      over <- names(l@for.sum)
+      paste0(l@variable, if (length(over))
+        paste0(" summed over ", paste(over, collapse = ", ")))
+    }, character(1)), error = function(e) character())
+    if (length(lhs)) {
+      ylab <- paste0("rhs of ", paste(vapply(object@lhs, function(l)
+        l@variable, character(1)), collapse = " + "))
+      sub_txt <- paste(c(paste(lhs, collapse = " + "), sub_txt),
+                       collapse = ": ")
+    }
   } else {
     cc <- tryCatch(object@comm, error = function(e) character())
     cc <- cc[nzchar(cc)]
@@ -2059,7 +2094,7 @@ plot_lever_year <- function(object, year = NULL, interpolate = TRUE, ...) {
   if (!is.null(line_df)) p <- p + ggplot2::geom_line(data = line_df, aes_xy, na.rm = TRUE)
   p +
     ggplot2::geom_point(data = d, aes_xy, size = 2, na.rm = TRUE) +
-    ggplot2::labs(x = "year", y = spec$ylab, colour = grp,
+    ggplot2::labs(x = "year", y = ylab, colour = grp_name,
                   title = if (nzchar(nm)) nm else NULL,
                   subtitle = .desc_of(object), caption = sub_txt) +
     theme_energyRt() +
@@ -2320,6 +2355,9 @@ gg_heatmap <- function(object, calendar = NULL, value = NULL, facet = NULL,
 #'   real datetime axis via [timescales::tsl2dtm()], which needs both a
 #'   `calendar` and a `year` column; without them the categorical axis is kept
 #'   (with a warning).
+#' @param scales the y scales of the panels of the line and area styles:
+#'   `"fixed"` (default, one scale), `"free_y"` (one per panel), or `"auto"`
+#'   (free when the tallest panel is more than three times the shortest).
 #' @param region Which regions to draw. `NULL` (default) draws them all. A
 #'   character vector names them; a single number takes that many, in the order
 #'   they appear. Useful on converted continental models, where a weather factor
@@ -2349,7 +2387,7 @@ gg_heatmap <- function(object, calendar = NULL, value = NULL, facet = NULL,
 plot_weather <- function(object, style = c("heatmap", "line", "area"),
                          calendar = NULL, palette = "D",
                          datetime = FALSE, angle = 45, region = NULL,
-                         group = NULL, facet = NULL, ...) {
+                         group = NULL, facet = NULL, scales = "fixed", ...) {
   check_package("ggplot2")
   style <- match.arg(style)
 
@@ -2365,7 +2403,8 @@ plot_weather <- function(object, style = c("heatmap", "line", "area"),
   if (nrow(d) == 0) return(invisible(NULL))
 
   u        <- getUnit(object)
-  unit_lab <- if (length(u) == 1 && !is.na(u) && nzchar(u)) u else "NA"
+  unit_lab <- if (length(u) == 1 && !is.na(u) && nzchar(u)) u else
+    "weather factor"
 
   ttl <- if (nzchar(nm)) nm else NULL
   dsc <- tryCatch(object@desc, error = function(e) "")
@@ -2375,7 +2414,7 @@ plot_weather <- function(object, style = c("heatmap", "line", "area"),
                        base = .carrier_colour(object, palette),
                        datetime = datetime, angle = angle,
                        unit_lab = unit_lab, title = ttl, subtitle = sub,
-                       group = group, facet = facet))
+                       group = group, facet = facet, scales = scales))
 }
 
 # Shared sub-annual profile engine behind plot_weather() and plot_demand()
@@ -2388,7 +2427,7 @@ plot_weather <- function(object, style = c("heatmap", "line", "area"),
                           base = NA_character_,
                           datetime = FALSE, angle = 45, unit_lab = "value",
                           title = NULL, subtitle = NULL,
-                          group = NULL, facet = NULL) {
+                          group = NULL, facet = NULL, scales = "fixed") {
   reg_multi <- "region" %in% names(d) && length(unique(d$region)) > 1
   yr_multi  <- "year" %in% names(d) &&
     length(unique(d$year[!is.na(d$year)])) > 1
@@ -2541,9 +2580,21 @@ plot_weather <- function(object, style = c("heatmap", "line", "area"),
         if (style == "area")
           p <- p + .value_scale(palette, nm_c, base, end = 0.9)
       } else {
-        p <- p + .key_scale(glev, palette, nm_c, aes = "colour", base = base)
-        if (style == "area")
-          p <- p + .key_scale(glev, palette, nm_c, base = base)
+        # overlaid areas mix their colours: a few keys take hues that stay
+        # apart, where the default palette is asked for
+        hues <- c("#0072B2", "#E69F00", "#009E73", "#CC79A7", "#D55E00",
+                  "#56B4E9", "#F0E442")
+        if (style == "area" && identical(palette, "D") &&
+            length(glev) <= length(hues)) {
+          vals <- stats::setNames(hues[seq_along(glev)], glev)
+          p <- p +
+            ggplot2::scale_colour_manual(values = vals, name = nm_c) +
+            ggplot2::scale_fill_manual(values = vals, name = nm_c)
+        } else {
+          p <- p + .key_scale(glev, palette, nm_c, aes = "colour", base = base)
+          if (style == "area")
+            p <- p + .key_scale(glev, palette, nm_c, base = base)
+        }
       }
     }
     xc <- fine
@@ -2560,8 +2611,14 @@ plot_weather <- function(object, style = c("heatmap", "line", "area"),
     else
       ggplot2::scale_x_discrete(guide = xguide, expand = xexp)
 
-  if (length(facets) > 0)
-    p <- p + ggplot2::facet_wrap(facets, scales = "free_x")
+  if (length(facets) > 0) {
+    fs <- if (style == "heatmap") "fixed" else
+      .facet_scales(d, facets, scales = scales, value = "wval")
+    p <- p + ggplot2::facet_wrap(
+      facets, scales = if (fs == "free_y") "free" else "free_x")
+    if (fs == "free_y" && identical(scales, "auto"))
+      p <- .caption_note(p, "y scales differ between panels")
+  }
   .facet_caption(p, d)
 }
 
@@ -2736,6 +2793,11 @@ autoplot.weather <- function(object, style = c("heatmap", "line", "area"),
 #'   (default) draws every one. A repository usually mixes commodities that
 #'   share neither a geoscale level nor a capacity unit, so one at a time is
 #'   the readable case.
+#' @param view how to draw routes declared on several geoframes of a
+#'   geoscale: `"stack"`, the planes of the geoscale one above another, each
+#'   with the routes between its own regions; `"flat"`, one map with the
+#'   routes coloured by geoframe; `"auto"` (default), the stack where the
+#'   routes are on more than one geoframe and it can be drawn.
 #' @param level When `map` is a `Geoscale`, which level to draw. Defaults to the
 #'   finest, i.e. the model's own regions.
 #' @param ... Unused.
@@ -2762,15 +2824,18 @@ autoplot.weather <- function(object, style = c("heatmap", "line", "area"),
 #' }
 gg_trade_map <- function(object, map = NULL, labels = TRUE,
                            route_color = "steelblue", level = NULL,
-                           comm = NULL, palette = NULL, ...) {
+                           comm = NULL, palette = NULL,
+                           view = c("auto", "stack", "flat"), ...) {
   check_package("ggplot2")
+  view <- match.arg(view)
   # A geoscale attached to the scenario/model is used when no map is given, so
   # `autoplot(scen)` and `gg_trade_map(repo)` work without one being passed.
   if (is.null(map)) map <- tryCatch(getGeoscale(object), error = function(e) NULL)
   if (is.null(map)) {
-    stop("gg_trade_map: pass a `map` (an sf object with `region`/`x`/`y` and ",
-         "polygon geometry, or a `geoscales::GeoScale`), e.g. ",
-         "`topia$geoscales$honeycomb`.", call. = FALSE)
+    # no geometry anywhere: the network diagram needs none
+    .say("No map for the trade routes; drawing the network diagram. Pass ",
+         "`map` (an sf object or a `geoscales::GeoScale`) for the map.")
+    return(gg_trade_network(object, comm = comm))
   }
   # Keep the geoscale: when a coarser level is drawn, the route endpoints have
   # to be lifted to it too, or nothing will match the map.
@@ -2896,6 +2961,21 @@ gg_trade_map <- function(object, map = NULL, labels = TRUE,
     }
   }
 
+  # Routes of several geoframes each on the plane of their own geoframe
+  if (by_level && view != "flat" && !is.null(route_gs)) {
+    ps <- tryCatch(
+      .trade_map_stack(route_gs, seg, lvls, labels = labels, arr = arr),
+      error = function(e) {
+        if (view == "stack") stop(e)
+        NULL
+      })
+    if (!is.null(ps)) {
+      return(ps + ggplot2::labs(title = ttl, subtitle = sub, caption = cap) +
+        ggplot2::theme(plot.title = ggplot2::element_text(face = "bold"),
+                       legend.position = "right"))
+    }
+  }
+
   p <- ggplot2::ggplot()
   if (have_sf) {
     p <- p + ggplot2::geom_sf(data = map, fill = "grey92", colour = "white",
@@ -2934,6 +3014,61 @@ gg_trade_map <- function(object, map = NULL, labels = TRUE,
     ggplot2::theme_void() +
     ggplot2::theme(plot.title = ggplot2::element_text(face = "bold"),
                    legend.position = "right")
+}
+
+# The trade map of routes on several geoframes: the geoscale's stack of
+# planes, one per geoframe that carries a route, and on each plane the routes
+# between its own regions. The region anchors are read from the planes the
+# stack has drawn, so they follow its view.
+#' @noRd
+.trade_map_stack <- function(gs, seg, lvls, labels = TRUE, arr) {
+  check_package("geoscales")
+  check_package("sf")
+  frames <- as.character(geoscales::geoscale_geoframes(gs))
+  frames <- frames[frames %in% lvls]
+  p <- geoscales::gg_geoscale(gs, type = "stack", geoframes = frames,
+                              palette = NA, labels = FALSE)
+  anchors <- do.call(rbind, lapply(p$layers, function(l) {
+    d <- l$data
+    if (!inherits(d, "sf") || !all(c("code", "gf") %in% names(d))) return(NULL)
+    xy <- sf::st_coordinates(suppressWarnings(sf::st_point_on_surface(
+      sf::st_geometry(d))))
+    data.frame(level = as.character(d$gf), region = as.character(d$code),
+               x = xy[, 1], y = xy[, 2], stringsAsFactors = FALSE)
+  }))
+  if (is.null(anchors) || !nrow(anchors)) stop("the stack has no planes")
+  anchors <- anchors[!duplicated(anchors[c("level", "region")]), , drop = FALSE]
+  at <- function(reg, col) anchors[[col]][
+    match(paste(seg$level, reg), paste(anchors$level, anchors$region))]
+  seg$xsrc <- at(seg$src, "x"); seg$ysrc <- at(seg$src, "y")
+  seg$xdst <- at(seg$dst, "x"); seg$ydst <- at(seg$dst, "y")
+  seg <- seg[stats::complete.cases(seg[c("xsrc", "ysrc", "xdst", "ydst")]), ,
+             drop = FALSE]
+  if (!nrow(seg)) stop("no route lies on a drawn plane")
+  seg$level <- factor(seg$level, levels = frames)
+  m <- ggplot2::aes(x = .data[["xsrc"]], y = .data[["ysrc"]],
+                    xend = .data[["xdst"]], yend = .data[["ydst"]],
+                    colour = .data[["level"]])
+  routes <- function(d, head) ggplot2::geom_segment(
+    data = d, mapping = m, inherit.aes = FALSE, linewidth = 1,
+    arrow = arr(head), lineend = "round", linejoin = "mitre")
+  bi <- seg[seg$bidir %in% TRUE, , drop = FALSE]
+  un <- seg[!(seg$bidir %in% TRUE), , drop = FALSE]
+  p <- p + ggplot2::discrete_scale(
+    "fill", palette = function(n) rep("grey92", n), guide = "none")
+  if (nrow(un)) p <- p + routes(un, "last")
+  if (nrow(bi)) p <- p + routes(bi, "both")
+  p <- p + ggplot2::geom_point(
+    data = anchors, ggplot2::aes(x = .data[["x"]], y = .data[["y"]]),
+    inherit.aes = FALSE, colour = "grey30", size = 1.2)
+  if (isTRUE(labels)) {
+    p <- p + ggplot2::geom_text(
+      data = anchors, ggplot2::aes(x = .data[["x"]], y = .data[["y"]],
+                                   label = .data[["region"]]),
+      inherit.aes = FALSE, vjust = -0.7, size = 2.6, colour = "grey20")
+  }
+  p + ggplot2::scale_colour_viridis_d(option = "D", end = 0.8,
+                                      name = "geoframe", drop = FALSE)
 }
 
 #' @rdname gg_trade_map
@@ -3274,7 +3409,7 @@ theme_energyRt <- function(base_size = 11, ...) {
 # the shortest. A panel's height is its largest positive stack over `x`, or
 # its largest absolute value without `x`.
 .facet_scales <- function(d, vars, x = NULL, scales = "auto", value = "value",
-                          ratio = 5) {
+                          ratio = 3) {
   scales <- match.arg(scales, c("auto", "fixed", "free_y"))
   if (scales != "auto") return(scales)
   vars <- intersect(vars, names(d))

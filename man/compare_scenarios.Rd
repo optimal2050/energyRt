@@ -33,6 +33,8 @@ compare_scenarios(
   top_n = 12,
   scales = "auto",
   page = 1,
+  palette = NULL,
+  order = NULL,
   ...
 )
 
@@ -86,11 +88,16 @@ scenario), or \code{"delta"} (largest value differences).}
 \item{scales}{the y scales of the mix charts drawn per region:
 \code{"fixed"}, \code{"free_y"} (one scale per region, shared by the scenarios),
 or \code{"auto"} (default): one scale unless the largest region is more than
-five times the smallest, which the caption then notes.}
+three times the smallest, which the caption then notes.}
 
 \item{page}{which page of panels to draw. A mix chart holds four regions,
 \code{type = "delta"} twelve variables; the caption says which are shown and
 how many pages there are.}
+
+\item{palette, order}{for the mix charts, as in \code{\link[=autoplot.scenario]{autoplot.scenario()}}: the
+energypal palette that colours each process by its carrier (default
+\code{"combined"} where energypal is installed, \code{FALSE} for the ggplot2
+hues) and the ordering of the stack.}
 
 \item{y}{ignored.}
 }

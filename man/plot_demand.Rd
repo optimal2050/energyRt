@@ -13,6 +13,7 @@ plot_demand(
   palette = "D",
   calendar = NULL,
   region = NULL,
+  scales = "fixed",
   ...
 )
 
@@ -56,6 +57,10 @@ timeslice axis.}
 \item{region}{which regions to draw: a vector of region codes, or a number
 to take that many in the order they appear. \code{NULL} (default) draws every
 region the object carries.}
+
+\item{scales}{the y scales of the panels of the line and area styles:
+\code{"fixed"} (default, one scale), \code{"free_y"} (one per panel), or \code{"auto"}
+(free when the tallest panel is more than three times the shortest).}
 
 \item{...}{Passed to \code{\link[=getData]{getData()}} by \code{style = "area"}, which interpolates;
 the \code{"line"} and \code{"heatmap"} styles read \verb{@demand} directly and ignore it.}

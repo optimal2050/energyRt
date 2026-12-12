@@ -374,7 +374,11 @@ print.scenarios_cmp <- function(x, top = 10L, ...) {
 #' @param scales the y scales of the mix charts drawn per region:
 #'   `"fixed"`, `"free_y"` (one scale per region, shared by the scenarios),
 #'   or `"auto"` (default): one scale unless the largest region is more than
-#'   five times the smallest, which the caption then notes.
+#'   three times the smallest, which the caption then notes.
+#' @param palette,order for the mix charts, as in [autoplot.scenario()]: the
+#'   energypal palette that colours each process by its carrier (default
+#'   `"combined"` where energypal is installed, `FALSE` for the ggplot2
+#'   hues) and the ordering of the stack.
 #' @param page which page of panels to draw. A mix chart holds four regions,
 #'   `type = "delta"` twelve variables; the caption says which are shown and
 #'   how many pages there are.
@@ -384,16 +388,20 @@ autoplot.scenarios_cmp <- function(object,
              "emissions", "cost", "delta"),
     comm = "ELC", region = NULL, year = NULL,
     position = c("facet", "dodge"), variable = NULL, top_n = 12,
-    scales = "auto", page = 1, ...) {
+    scales = "auto", page = 1, palette = NULL, order = NULL, ...) {
   check_package("ggplot2")
   type <- match.arg(type)
   position <- match.arg(position)
+  scen1 <- tryCatch(object$scen[[1L]], error = function(e) NULL)
 
   if (type == "objective") {
     ov <- object$overview
+    ov$scenario <- factor(ov$scenario, levels = unique(ov$scenario))
     return(ggplot2::ggplot(ov,
-             ggplot2::aes(.data$scenario, .data$objective)) +
-      ggplot2::geom_col(fill = "#1f497d") +
+             ggplot2::aes(.data$scenario, .data$objective,
+                          fill = .data$scenario)) +
+      ggplot2::geom_col(show.legend = FALSE) +
+      .scenario_fill_scale(object) +
       ggplot2::labs(x = NULL, y = "objective",
                     title = "Total discounted cost") +
       theme_energyRt())
@@ -403,16 +411,22 @@ autoplot.scenarios_cmp <- function(object,
     mx <- getMix(object$scen, type = type, comm = comm, region = region,
                  year = year, top_n = top_n)
     if (is.null(mx) || nrow(mx) == 0) stop("getMix() returned no data")
+    # the demand rows are not part of the mix
+    if ("flow" %in% names(mx)) mx <- mx[mx$flow != "demand", , drop = FALSE]
     if (position == "dodge") {
       agg <- stats::aggregate(value ~ scenario + year, mx, sum)
       return(ggplot2::ggplot(agg,
                ggplot2::aes(factor(.data$year), .data$value,
                             fill = .data$scenario)) +
         ggplot2::geom_col(position = "dodge") +
-        ggplot2::labs(x = NULL, y = type, fill = NULL) +
+        .scenario_fill_scale(object) +
+        ggplot2::labs(x = NULL, y = .mix_axis_label(scen1, type, comm),
+                      fill = NULL) +
         theme_energyRt())
     }
-    mx$process <- .mix_other_last(mx$process)
+    palette <- .default_process_palette(palette)
+    order <- order %||% if (type == "fuel") "carbon_intensity" else "firmness"
+    mx$process <- .process_factor(scen1, mx$process, palette, order)
     n_reg <- length(unique(mx$region))
     mx <- if (n_reg > 1) .facet_cap(mx, "region", max = 4L, page = page) else
       .facet_cap(mx, "scenario", page = page)
@@ -420,9 +434,11 @@ autoplot.scenarios_cmp <- function(object,
            ggplot2::aes(factor(.data$year), .data$value,
                         fill = .data$process)) +
       ggplot2::geom_col() +
-      ggplot2::labs(x = NULL, y = type, fill = NULL) +
+      ggplot2::labs(x = NULL, y = .mix_axis_label(scen1, type, comm),
+                    fill = "process") +
       theme_energyRt()
     for (comp in .legend_compact(length(unique(mx$process)))) p <- p + comp
+    p <- p + .process_fill_scale(scen1, mx$process, palette)
     if (n_reg > 1) {
       fs <- .facet_scales(mx, "region", x = c("scenario", "year"),
                           scales = scales)
@@ -445,6 +461,7 @@ autoplot.scenarios_cmp <- function(object,
              ggplot2::aes(factor(.data$year), .data$value,
                           fill = .data$scenario)) +
       ggplot2::geom_col(position = "dodge") +
+      .scenario_fill_scale(object) +
       ggplot2::labs(x = NULL, y = "emissions", fill = NULL) +
       theme_energyRt())
   }
@@ -474,6 +491,7 @@ autoplot.scenarios_cmp <- function(object,
              ggplot2::aes(.data$scenario, .data$value,
                           fill = .data$variable)) +
       ggplot2::geom_col() +
+      .cost_fill_scale(cd$variable) +
       ggplot2::labs(x = NULL, y = "cost", fill = NULL) +
       theme_energyRt())
   }
@@ -499,6 +517,61 @@ autoplot.scenarios_cmp <- function(object,
     ggplot2::labs(x = "difference vs base", y = NULL) +
     theme_energyRt()
   .facet_caption(p, tp)
+}
+
+# The fill of the scenarios: the base in grey, the others in hues of their
+# own, the same in every chart of a comparison.
+#' @noRd
+.scenario_fill_scale <- function(object) {
+  nm <- names(object$scen)
+  base <- intersect(as.character(object$base %||% nm[1L]), nm)
+  other <- setdiff(nm, base)
+  hues <- c("#0072B2", "#E69F00", "#009E73", "#CC79A7", "#D55E00", "#56B4E9",
+            "#F0E442")
+  vals <- stats::setNames(c(rep("grey55", length(base)),
+                            rep_len(hues, length(other))), c(base, other))
+  ggplot2::scale_fill_manual(values = vals[nm], breaks = nm, name = NULL)
+}
+
+# The cost component a cost variable stands for, in the terms of the
+# energypal `costs` palette.
+#' @noRd
+.cost_component <- function(v) {
+  rules <- c("Dummy" = "Penalty", "Tax" = "Taxes", "Subs" = "Subsidies",
+             "Import" = "Imports", "Export" = "Exports", "Trade" = "Network",
+             "Inv$" = "Investment", "Eac$" = "Annualised",
+             "Retirement|Salv" = "Decommissioning", "Fixom" = "FixedOM",
+             "Varom|Actom|Cvarom|Avarom" = "VariableOM", "SupCost" = "Fuel")
+  out <- rep("Other", length(v))
+  for (k in rev(names(rules))) out[grepl(k, v)] <- rules[[k]]
+  out
+}
+
+# The fill of cost variables: each in the colour of its cost component in the
+# energypal `costs` palette, variables of one component in shades of it,
+# ordered from capital to penalties. NULL (the ggplot2 hues) without
+# energypal.
+#' @noRd
+.cost_fill_scale <- function(variable) {
+  if (!requireNamespace("energypal", quietly = TRUE)) return(NULL)
+  v <- sort(unique(as.character(variable)))
+  comp <- .cost_component(v)
+  base <- .carrier_match(comp, "costs")
+  if (all(is.na(base))) return(NULL)
+  base[is.na(base)] <- "#8C8C8C"
+  seq_ids <- tryCatch(
+    as.character(energypal::energypal_table("costs",
+                                            order = "cost_structure")$name),
+    error = function(e) character())
+  o <- order(match(comp, seq_ids), v)
+  v <- v[o]; base <- base[o]
+  col <- base
+  for (b in unique(base)) {
+    i <- which(base == b)
+    if (length(i) > 1L) col[i] <- energypal::energypal_gradient(b, n = length(i))
+  }
+  ggplot2::scale_fill_manual(values = stats::setNames(col, v), breaks = v,
+                             name = NULL)
 }
 
 # Labels of the difference chart. `where` is a run of `key=value` pairs: the

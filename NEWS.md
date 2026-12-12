@@ -27,6 +27,17 @@ continue. Upgrading from 0.50 is not a drop-in: see *Breaking changes*.
 
 ## New features
 
+* `autoplot()` of a scenario gains `style`: `"area"` draws the hourly dispatch as stacked areas, `"col"` (default) as a column per hour.
+* Scenario comparison mixes are coloured by carrier and ordered as scenario plots are; `palette` and `order` set both. Scenarios keep one colour each across the charts, the base in grey, and costs take the energypal `costs` colours.
+* `autoplot()` of a scenario colours vintages on a ramp from the oldest to the newest and clusters in viridis.
+* `scales = "auto"` frees the y scales when the tallest panel is more than three times the shortest. `plot_demand()` and `plot_weather()` gain `scales` for their line and area styles.
+* The object collection chart gives a parameter family a panel per unit where its objects declare several; it stopped with an error.
+* A constraint chart names the bounded variable and what it is summed over, and draws one path per technology, region or other index of the right-hand side.
+* Ex-post `levcost()` returns the yearly cost breakdown per unit of output, as the levelized cost is; it held total costs. The chart lists the yearly total and the NPV in the legend.
+* Ex-post `levcost()` reports the units the model declares; they read MEUR and PJ whatever the model.
+* `gg_trade_map()` gains `view`: routes declared on several geoframes of a geoscale are drawn on a stack of planes, each geoframe with its own routes. `view = "flat"` gives the single map.
+* `gg_trade_map()` and `autoplot()` of a trade draw the network diagram where no map is available; they stopped with an error.
+* `gg_year_calendars()` puts the legend on the right and says what the weight is.
 * `autoplot()` of a scenario, a scenario comparison and an object collection gains `page`: a figure holds at most twelve panels, and the caption says which are shown and how many pages there are.
 * Reports emit every page of a mix figure that has more panels than one page holds.
 * `autoplot()` of a scenario and of a scenario comparison gains `scales`; the default `"auto"` frees the y scales when the tallest panel is more than five times the shortest.

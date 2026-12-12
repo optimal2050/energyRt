@@ -395,8 +395,29 @@ test_that("gg_trade_map accepts a Geoscale and a coarser level", {
                  "cross a boundary")
 })
 
-test_that("gg_trade_map still demands geometry when there is none", {
+test_that("gg_trade_map draws the network diagram when there is no geometry", {
   trd <- newTrade("TRD", commodity = "ELC",
                   routes = data.frame(src = "R1", dst = "R2"))
-  expect_error(gg_trade_map(trd), "pass a `map`")
+  # without a map the network diagram is drawn
+  out <- utils::capture.output(p <- gg_trade_map(trd))
+  expect_true(any(grepl("network diagram", out)))
+  # this trade declares no capacity, so the diagram has nothing to draw
+  expect_true(is.null(p) || inherits(p, "ggplot"))
+})
+
+test_that("routes on several geoframes are drawn on a stack of planes", {
+  skip_if_not_installed("sf")
+  skip_if_not_installed("geoscales")
+  TR <- topia$modules$electricity$repo
+  HEX <- topia$geoscales$honeycomb
+  p <- gg_trade_map(TR, map = HEX)
+  d <- Filter(function(z) is.data.frame(z) && "xsrc" %in% names(z),
+              lapply(p$layers, function(l) l$data))
+  seg <- do.call(rbind, lapply(d, function(z) z[c("level", "ysrc", "ydst")]))
+  expect_setequal(as.character(unique(seg$level)), c("province", "zone"))
+  # the planes do not share a height: the zone routes sit above the others
+  rng <- tapply(c(seg$ysrc, seg$ydst), rep(as.character(seg$level), 2), range)
+  expect_gt(rng$zone[1], rng$province[2])
+  flat <- gg_trade_map(TR, map = HEX, view = "flat")
+  expect_false(identical(length(flat$layers), length(p$layers)))
 })

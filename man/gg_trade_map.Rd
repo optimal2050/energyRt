@@ -13,6 +13,7 @@ gg_trade_map(
   level = NULL,
   comm = NULL,
   palette = NULL,
+  view = c("auto", "stack", "flat"),
   ...
 )
 
@@ -42,6 +43,12 @@ the readable case.}
 \item{palette}{\code{NULL} (default), or the name of an energypal palette
 (\code{"combined"}): the routes are then drawn in the colour that
 palette gives the traded commodity, where the trades carry one.}
+
+\item{view}{how to draw routes declared on several geoframes of a
+geoscale: \code{"stack"}, the planes of the geoscale one above another, each
+with the routes between its own regions; \code{"flat"}, one map with the
+routes coloured by geoframe; \code{"auto"} (default), the stack where the
+routes are on more than one geoframe and it can be drawn.}
 
 \item{...}{Unused.}
 }

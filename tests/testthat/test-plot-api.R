@@ -349,3 +349,52 @@ test_that("object and trade plots take an energypal palette", {
   expect_identical(.map_palette("D")$palette, "D")
   expect_true(is.na(.map_palette(pal, "#123456")$palette))
 })
+
+test_that("vintages are coloured from the oldest to the newest", {
+  sc <- .vintage_fill_scale(c("2030", "(none)", "2015", "2045"))
+  expect_identical(sc$breaks, c("(none)", "2015", "2030", "2045"))
+  v <- sc$palette(4)
+  expect_identical(unname(v[["(none)"]]), "grey80")
+  expect_length(unique(v), 4L)
+})
+
+test_that("a constraint chart draws one path per index of the right-hand side", {
+  cn <- newConstraint("RET", eq = "<=",
+    for.each = list(year = c(2030, 2040), tech = c("A", "B")),
+    term1 = list(variable = "vTechCap", for.sum = list(region = NULL)),
+    rhs = data.frame(tech = rep(c("A", "B"), each = 2),
+                     year = rep(c(2030, 2040), 2), rhs = c(4, 3, 2, 1)))
+  expect_no_warning(p <- ggplot2::autoplot(cn))
+  expect_identical(p$labels$colour, "tech")
+  expect_match(p$labels$y, "vTechCap")
+  expect_match(p$labels$caption, "summed over region")
+  ld <- ggplot2::ggplot_build(p)$data[[1]]
+  expect_equal(length(unique(ld$group)), 2L)
+})
+
+test_that("cost variables take the colours of their cost components", {
+  expect_identical(
+    .cost_component(c("vTechInv", "vTechEac", "vTechFixom", "vSupCost",
+                      "vImportRowCost", "vDummyImportCost", "vTaxCost", "vX")),
+    c("Investment", "Annualised", "FixedOM", "Fuel", "Imports", "Penalty",
+      "Taxes", "Other"))
+  skip_if_not_installed("energypal")
+  sc <- .cost_fill_scale(c("vTechFixom", "vTechInv", "vStorageInv"))
+  expect_identical(sc$breaks, c("vStorageInv", "vTechInv", "vTechFixom"))
+})
+
+test_that("the hourly dispatch is drawn as columns or as areas", {
+  bars <- data.frame(process = rep(c("A", "STG"), each = 4),
+                     hour = rep(0:3, 2),
+                     value = c(1, 2, 2, 1, -1, 0, 1, 0.5))
+  dem <- data.frame(hour = 0:3, value = c(0, 2, 3, 1.5))
+  col <- .dispatch_plot(bars, dem)
+  expect_s3_class(col$layers[[1]]$geom, "GeomCol")
+  ar <- .dispatch_plot(bars, dem, style = "area")
+  expect_s3_class(ar$layers[[1]]$geom, "GeomArea")
+  b <- ggplot2::ggplot_build(ar)$data[[1]]
+  # a store that supplies and draws is two bands, one each side of zero
+  expect_equal(length(unique(b$group)), 3L)
+  expect_equal(max(b$ymax), 3)
+  expect_equal(min(b$ymin, b$ymax), -1)
+})

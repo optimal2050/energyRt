@@ -1129,7 +1129,7 @@ setMethod("levcost", "scenario", function(object, comm, name, ...) {
   if (is.null(run_id)) return(compute(nms))
 
   dir <- .levcost_cache_dir(scen, list(...)[["cache_dir"]])
-  key <- rlang::hash(list(engine = "levcost/scenario", ver = 1L, run = run_id,
+  key <- rlang::hash(list(engine = "levcost/scenario", ver = 2L, run = run_id,
                           process = nms, comm = comm, discount = discount,
                           base_year = base_year,
                           args = if (length(dots)) dots[order(names(dots))]
@@ -1256,13 +1256,18 @@ setMethod("levcost", "scenario", function(object, comm, name, ...) {
     transform(breakdown, value = value / rep((1 + discount)^(comp$year - base_year), 4)),
     sum)
   bd_npv$value <- bd_npv$value / npv_out
+  # the yearly breakdown per unit of the year's output, as the levelized cost
+  # of the year is; the totals are in `cost_yearly`
+  breakdown$value <- breakdown$value /
+    rep(ifelse(comp$output > 0, comp$output, NA_real_), 4)
 
   structure(list(
     levcost = data.frame(tech = name, comm = paste(unique(out_all$comm), collapse = "+"),
                          year = comp$year, levcost = comp$levcost, stringsAsFactors = FALSE),
     levcost_npv = setNames(lcoe_npv, name),
     cost_breakdown = breakdown, cost_breakdown_npv = bd_npv,
-    cost_yearly = comp, units = list(costs = "MEUR", activity = "PJ"),
+    cost_yearly = comp,
+    units = .levcost_scen_units(scen, name, cls, unique(out_all$comm)),
     scenario = scen), class = "levcost")
 }
 
@@ -1947,6 +1952,34 @@ levcost_chain_ <- function(
   out$region <- rep(regions, each = nrow(base))
   rownames(out) <- NULL
   out
+}
+
+# Unit labels of an ex-post levelized cost: the currency the process declares
+# and the unit of the commodity its output is counted in (the process's own
+# activity unit where the commodities declare none or several). Empty where
+# the model does not say.
+#' @noRd
+.levcost_scen_units <- function(scen, name, cls, comms) {
+  mod <- tryCatch(.scen_build_model(scen), error = function(e) NULL)
+  obj <- tryCatch(getObjects(mod, cls)[[name]], error = function(e) NULL)
+  pick <- function(col) {
+    u <- tryCatch(as.data.frame(obj@units), error = function(e) NULL)
+    if (is.data.frame(u) && nrow(u) > 0 && col %in% names(u)) {
+      v <- as.character(u[[col]][1])
+      if (!is.na(v) && nzchar(v)) return(v)
+    }
+    ""
+  }
+  cst <- pick("currency")
+  if (!nzchar(cst)) cst <- pick("costs")
+  cm <- tryCatch(getObjects(mod, "commodity"), error = function(e) list())
+  cu <- unlist(lapply(cm, function(z) {
+    if (!as.character(z@name) %in% as.character(comms)) return(NULL)
+    u <- tryCatch(getUnit(z), error = function(e) NA_character_)
+    if (length(u) == 1L && !is.na(u) && nzchar(u)) as.character(u)
+  }))
+  cu <- unique(cu)
+  list(costs = cst, activity = if (length(cu) == 1L) cu else pick("activity"))
 }
 
 # Unit labels of a technology; shared by the plain and per-variant return paths.
@@ -3632,12 +3665,15 @@ autoplot.levcost <- function(object,
   if (type == "totals") {
     df <- object$levcost
     df <- df[!is.na(df$year) & !is.na(df$levcost), ]
+    npv_key <- paste0("NPV = ", signif(npv, 3))
     p <- ggplot2::ggplot(df, ggplot2::aes(x = factor(year), y = levcost)) +
       ggplot2::geom_col(fill = "#4E79A7") +
-      ggplot2::geom_hline(yintercept = npv, linetype = "dashed", colour = "red") +
-      ggplot2::annotate("text", x = Inf, y = npv,
-                        label = paste0("NPV LCOE = ", round(npv, 3)),
-                        hjust = 1.05, vjust = -0.4, size = 3, colour = "red") +
+      ggplot2::geom_hline(
+        data = data.frame(y = npv, key = npv_key),
+        ggplot2::aes(yintercept = .data$y, linetype = .data$key),
+        colour = "red") +
+      ggplot2::scale_linetype_manual(
+        values = stats::setNames("dashed", npv_key), name = NULL) +
       ggplot2::labs(title = title, x = "Year", y = y_lbl_act) +
       theme_energyRt() +
       ggplot2::theme(axis.text.x = ggplot2::element_text(angle = 45, hjust = 1))
@@ -3746,21 +3782,32 @@ autoplot.levcost <- function(object,
   cbd$component <- factor(cbd$component,
                           levels = c(comp_ord, setdiff(unique(cbd$component), comp_ord)))
   total_yr <- stats::aggregate(value ~ year, cbd, sum, na.rm = TRUE)
-  p <- ggplot2::ggplot(cbd[cbd$value > 0 | cbd$component == "export", ],
+  npv_key <- paste0("NPV = ", signif(npv, 3))
+  line_col <- stats::setNames(c("grey30", "red"),
+                              c("total of the year", npv_key))
+  line_lty <- stats::setNames(c("solid", "dashed"),
+                              c("total of the year", npv_key))
+  p <- ggplot2::ggplot(cbd[which(cbd$value > 0 | cbd$component == "export"), ],
                        ggplot2::aes(x = factor(year), y = value, fill = component)) +
     ggplot2::geom_col(position = "stack") +
-    ggplot2::geom_line(data = data.frame(year = factor(total_yr$year), value = total_yr$value),
-                       ggplot2::aes(x = year, y = value, group = 1),
-                       inherit.aes = FALSE, colour = "grey30", linewidth = 0.7) +
-    ggplot2::geom_hline(yintercept = npv, linetype = "dashed", colour = "red") +
-    ggplot2::annotate("text", x = Inf, y = npv,
-                      label = paste0("NPV = ", round(npv, 3)),
-                      hjust = 1.05, vjust = -0.4, size = 3, colour = "red") +
+    ggplot2::geom_line(data = data.frame(year = factor(total_yr$year), value = total_yr$value,
+                                         key = "total of the year"),
+                       ggplot2::aes(x = year, y = value, group = 1,
+                                    colour = .data$key, linetype = .data$key),
+                       inherit.aes = FALSE, linewidth = 0.7) +
+    ggplot2::geom_hline(
+      data = data.frame(y = npv, key = npv_key),
+      ggplot2::aes(yintercept = .data$y, colour = .data$key,
+                   linetype = .data$key)) +
+    ggplot2::scale_colour_manual(values = line_col, name = NULL) +
+    ggplot2::scale_linetype_manual(values = line_lty, name = NULL) +
     ggplot2::scale_fill_brewer(palette = "Set2",
                                labels = .levcost_comp_labels[levels(cbd$component)]) +
+    ggplot2::guides(fill = ggplot2::guide_legend(order = 1L)) +
     ggplot2::labs(title = title, x = "Year", y = y_lbl_act, fill = "Component") +
     theme_energyRt() +
-    ggplot2::theme(axis.text.x = ggplot2::element_text(angle = 45, hjust = 1))
+    ggplot2::theme(axis.text.x = ggplot2::element_text(angle = 45, hjust = 1)) +
+    .legend_stack()
   p
 }
 

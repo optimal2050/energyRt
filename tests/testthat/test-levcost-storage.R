@@ -269,6 +269,12 @@ test_that("a solved scenario prices technology, storage and trade alike", {
     expect_s3_class(lc, "levcost")
     expect_true(is.finite(unname(lc$levcost_npv)), info = nm)
     expect_gt(unname(lc$levcost_npv), 0)
+    # the yearly breakdown is per unit of output: it sums to the levelized
+    # cost of the year
+    bd <- stats::aggregate(value ~ year, lc$cost_breakdown, sum)
+    expect_equal(bd$value[match(lc$levcost$year, bd$year)],
+                 lc$levcost$levcost, tolerance = 1e-9, info = nm)
+    expect_false(identical(lc$units$costs, "MEUR"), info = nm)
   }
 })
 

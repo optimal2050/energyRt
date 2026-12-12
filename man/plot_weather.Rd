@@ -15,6 +15,7 @@ plot_weather(
   region = NULL,
   group = NULL,
   facet = NULL,
+  scales = "fixed",
   ...
 )
 
@@ -66,6 +67,10 @@ connects one series only, whatever this is set to.}
 \item{facet}{Faceting column(s), overriding the default of \code{region} and
 \code{year}. Set \code{facet = "cluster"} with \code{group = "region"} to swap the
 two, or \code{facet = character(0)} to draw a single panel.}
+
+\item{scales}{the y scales of the panels of the line and area styles:
+\code{"fixed"} (default, one scale), \code{"free_y"} (one per panel), or \code{"auto"}
+(free when the tallest panel is more than three times the shortest).}
 
 \item{...}{Reserved for future use.}
 }
