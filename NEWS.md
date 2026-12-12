@@ -840,7 +840,7 @@ continue. Upgrading from 0.50 is not a drop-in: see *Breaking changes*.
 * TOPIA (was UTOPIA) rebuilt as one 11-region model: land as the scarce
   resource (`LANDS`, `LANDW`) in place of `SOL`/`WIN`, wind site clusters,
   vintages, fuel supply curves, a transmission network from the geoscale, and
-  a hydrogen chain (`H2ELC`, `STG_H2`, `EXP_H2`). Tangled from
+  a hydrogen chain (`H2PEM`, `STG_H2`, `EXP_H2`). Tangled from
   `vignettes/topia-build.Rmd`.
 * New TOPIA lever `GREEN_H2`: electrolysis capped by renewable generation in
   the same region and timeslice (hourly matching, not unbundling).

@@ -50,7 +50,7 @@ refused, naming the slices that do not match.}
 \item{horizon}{\code{"BY2025_50_by10"}, \code{"BY2025"}, or a \code{horizon} object.}
 
 \item{techs}{which technologies to keep, or to drop with a leading \code{-}
-(\code{c("-EBIO", "-H2ELC")}). Two keywords are derived from the objects
+(\code{c("-EBIO", "-H2PEM")}). Two keywords are derived from the objects
 rather than listed: \code{"vre"} is a technology declaring a weather series,
 \code{"thermal"} one that burns its input. Keeps and drops cannot be mixed.}
 

@@ -199,7 +199,7 @@ carrier <- c(
   EWIN = "onwind",
   ESOL = "solar",
   STG_ELC = "battery",
-  H2ELC = "electrolysis",
+  H2PEM = "electrolysis",
   export = "electricity trade"
 )
 # Every electricity route is one legend key, however many the model carries:

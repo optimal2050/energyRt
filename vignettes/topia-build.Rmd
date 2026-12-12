@@ -1647,15 +1647,15 @@ summary(repo_generators)
 
 ## Hydrogen
 
-`H2ELC` is an electrolyser: it consumes electricity and produces hydrogen.
+`H2PEM` is an electrolyser: it consumes electricity and produces hydrogen.
 Three vintages become available from 2030, each cheaper and more efficient
 than the last. Having an hourly electricity input and an hourly hydrogen
 output, it can absorb surplus wind and solar in the hours when they are
 abundant, which is what makes `STG_H2` and `EXP_H2` below worth building.
 
 ```{r tech-h2}
-H2ELC <- newTechnology(
-  name = "H2ELC",
+H2PEM <- newTechnology(
+  name = "H2PEM",
   desc = "Water electrolyser, grid-connected",
   units = data.frame(
     capacity = "GW",
@@ -1691,7 +1691,7 @@ H2ELC <- newTechnology(
     fixom = c(40, 34, 30)
   )
 )
-draw(H2ELC)
+draw(H2PEM)
 ```
 
 # Storage
@@ -1777,7 +1777,7 @@ repo_storage <- newRepository(
 # the technologies, the store here, the export with the rest-of-world trade
 repo_hydrogen <- newRepository(
   name = "topia_hydrogen",
-  H2ELC, STG_H2, EXP_H2
+  H2PEM, STG_H2, EXP_H2
 )
 ```
 
@@ -2152,7 +2152,7 @@ GREEN_H2 <- newConstraint(
   ),
   term1 = list(
     variable = "vTechInp",
-    for.sum = list(tech = "H2ELC", comm = "ELC")
+    for.sum = list(tech = "H2PEM", comm = "ELC")
   ),
   term2 = list(
     variable = "vTechOut",

@@ -255,8 +255,8 @@ test_that("a store and a corridor do not keep their own commodity alive", {
   # H2 out, a coal corridor carries COA either way -- so counting them as
   # consumers or producers lets a commodity hold itself up after its last
   # real user is gone.
-  k <- build_topia(techs = "-H2ELC", quiet = TRUE)
-  expect_false(any(c("H2ELC", "H2", "STG_H2", "EXP_H2") %in% tb_names(k)))
+  k <- build_topia(techs = "-H2PEM", quiet = TRUE)
+  expect_false(any(c("H2PEM", "H2", "STG_H2", "EXP_H2") %in% tb_names(k)))
   # the electricity store survives: ELC has real producers and a real consumer
   expect_true("STG_ELC" %in% tb_names(k))
 })
@@ -288,7 +288,7 @@ test_that("modules use the article's own nine groups", {
   expect_equal(anyDuplicated(g), 0L)
 
   h <- build_topia(modules = "-hydrogen", quiet = TRUE)
-  expect_false(any(c("H2ELC", "STG_H2", "EXP_H2", "H2") %in% tb_names(h)))
+  expect_false(any(c("H2PEM", "STG_H2", "EXP_H2", "H2") %in% tb_names(h)))
   expect_true("STG_ELC" %in% tb_names(h))
 })
 
@@ -304,12 +304,12 @@ test_that("a keyword is derived from the objects, not from a list", {
 })
 
 test_that("a lever naming a process that is gone goes with it", {
-  # `EARLY_RET` caps ECOA and EGAS by name; `GREEN_H2` sums over H2ELC, ESOL,
+  # `EARLY_RET` caps ECOA and EGAS by name; `GREEN_H2` sums over H2PEM, ESOL,
   # EWIN and EHYD. Left in place they reference a process the model does not
   # declare, and the model is refused before it is ever interpolated.
   expect_false("EARLY_RET" %in% names(build_topia(techs = "-ECOA",
                                                   quiet = TRUE)))
-  expect_false("GREEN_H2" %in% names(build_topia(techs = "-H2ELC",
+  expect_false("GREEN_H2" %in% names(build_topia(techs = "-H2PEM",
                                                  quiet = TRUE)))
   expect_true(all(c("EARLY_RET", "GREEN_H2") %in%
                     names(build_topia(quiet = TRUE))))
@@ -447,7 +447,7 @@ test_that("a frame on another calendar than the model's is refused", {
 test_that("max_vintages = 1 leaves one un-vintaged member per process", {
   skip_if_not_installed("geoscales")
   r0 <- topia$modules$electricity$repo
-  vin <- c("ESOL", "EWIN", "H2ELC", "STG_ELC")
+  vin <- c("ESOL", "EWIN", "H2PEM", "STG_ELC")
   # the shipped model: three cohorts each
   for (nm in vin) expect_equal(nrow(r0[[nm]]@vintage), 3L, info = nm)
 
@@ -512,14 +512,14 @@ test_that("a cap above the count is a no-op, and NULL is the identity", {
 test_that("k > 1 splits the ordered vintages into contiguous blocks", {
   skip_if_not_installed("geoscales")
   k <- build_topia(max_vintages = 2, quiet = TRUE)
-  v <- k$repo[["H2ELC"]]@vintage
+  v <- k$repo[["H2PEM"]]@vintage
   expect_equal(nrow(v), 2L)
   # blocks are labelled by their earliest year, and chronology is kept
   expect_equal(sort(as.character(v$vintage)), c("2030", "2050"))
   # the first block merged 2030 and 2040, so its window opens at 2030 and the
   # cost is their mean
-  i0 <- topia$modules$electricity$repo[["H2ELC"]]@invcost
-  got <- k$repo[["H2ELC"]]@invcost
+  i0 <- topia$modules$electricity$repo[["H2PEM"]]@invcost
+  got <- k$repo[["H2PEM"]]@invcost
   expect_equal(got$invcost[as.character(got$vintage) == "2030"],
                mean(i0$invcost[as.character(i0$vintage) %in%
                                  c("2030", "2040")]))

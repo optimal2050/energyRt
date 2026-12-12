@@ -366,7 +366,7 @@
 #
 # A constraint keeps its terms nested -- `@lhs` is a list of terms, each a
 # list whose `for.sum` is another list naming the processes summed over -- so
-# a one-level scan never sees `H2ELC` and the lever survives a selection that
+# a one-level scan never sees `H2PEM` and the lever survives a selection that
 # removed it. `unique()` per column keeps the 315,360-row `for.each` cheap.
 #' @noRd
 .tb_chars <- function(x) {
@@ -392,7 +392,7 @@
 
 # A lever naming a process that is gone cannot be honoured.
 #
-# `GREEN_H2` sums over `H2ELC`, `ESOL`, `EWIN` and `EHYD` by name; with any of
+# `GREEN_H2` sums over `H2PEM`, `ESOL`, `EWIN` and `EHYD` by name; with any of
 # them dropped the constraint references a process the model does not declare
 # and the model is refused before it is ever interpolated. The lever goes
 # with them, and says so.
@@ -1295,7 +1295,7 @@
 #' @param level the geoframe the model's own regions are. Only `"province"` is
 #'   built so far.
 #' @param techs which technologies to keep, or to drop with a leading `-`
-#'   (`c("-EBIO", "-H2ELC")`). Two keywords are derived from the objects
+#'   (`c("-EBIO", "-H2PEM")`). Two keywords are derived from the objects
 #'   rather than listed: `"vre"` is a technology declaring a weather series,
 #'   `"thermal"` one that burns its input. Keeps and drops cannot be mixed.
 #' @param modules which of the article's nine sub-repositories to keep, or to

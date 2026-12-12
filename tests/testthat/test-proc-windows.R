@@ -90,7 +90,7 @@ test_that("the plot builds, and every drawn segment runs forwards", {
 # process showed only its earliest cohort -- which is the STOCK vintage, the
 # one cohort that by construction cannot be built. Every investable vintage was
 # hidden and the chart read as "no investment window from the base year on"
-# (TOPIA's EWIN, ESOL, H2ELC and STG_ELC, 2026-11-29).
+# (TOPIA's EWIN, ESOL, H2PEM and STG_ELC, 2026-11-29).
 # --------------------------------------------------------------------------- #
 
 pw_vintaged <- function() {

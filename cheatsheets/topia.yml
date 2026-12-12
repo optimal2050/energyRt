@@ -67,7 +67,7 @@ bands:
               - ['`LANDW`', 'land `RES_LANDW`, wind `WWIN`', '→ `EWIN`']
               - ['', 'no fuel', '→ `EGEO`']
               - ['`ELC`', '14 lines `TBD_ELC_Rxx_Ryy`, battery `STG_ELC` (4 h)', '→ `DEM_ELC`']
-              - ['`H2`', 'from `ELC` by `H2ELC`; `STG_H2` (200 h)', '→ `EXP_H2`']
+              - ['`H2`', 'from `ELC` by `H2PEM`; `STG_H2` (200 h)', '→ `EXP_H2`']
               - ['`CO2`', 'emitted by the fuels burnt', 'capped or taxed by a lever']
             columns: '(auto, 1fr, auto)'
           - text: 'Electricity only. 55 objects: 11 commodities, 8 supplies, 3 imports, 1 export, 3 weather series, 9 technologies, 2 storages, 17 trade objects, 1 demand. Wind sites come in grades `HI`, `MD`, `LO`, solar in `FL`, `TH`, as clusters of `EWIN` and `ESOL`. Base year 2025, milestones 2030, 2040, 2050; currency MUSD.'
