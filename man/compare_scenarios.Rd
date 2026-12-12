@@ -31,6 +31,8 @@ compare_scenarios(
   position = c("facet", "dodge"),
   variable = NULL,
   top_n = 12,
+  scales = "auto",
+  page = 1,
   ...
 )
 
@@ -80,6 +82,15 @@ scenario), or \code{"delta"} (largest value differences).}
 \code{"dodge"} (scenarios side by side, aggregated over process).}
 
 \item{variable}{for \code{type = "delta"}: restrict to one variable.}
+
+\item{scales}{the y scales of the mix charts drawn per region:
+\code{"fixed"}, \code{"free_y"} (one scale per region, shared by the scenarios),
+or \code{"auto"} (default): one scale unless the largest region is more than
+five times the smallest, which the caption then notes.}
+
+\item{page}{which page of panels to draw. A mix chart holds four regions,
+\code{type = "delta"} twelve variables; the caption says which are shown and
+how many pages there are.}
 
 \item{y}{ignored.}
 }

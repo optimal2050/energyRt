@@ -707,6 +707,8 @@ plot_process_year <- function(object, year = NULL, interpolate = TRUE,
 #' @param interpolate if `FALSE`, draw the declared points only.
 #' @param name character vector of slot names to restrict to (e.g. `"capacity"`).
 #' @param region,palette passed through as a row filter / to the colour scale.
+#' @param page which page of panels to draw: a figure holds twelve parameter
+#'   families, and the caption says which ones and how many pages there are.
 #' @param ... further filters for [getData()] (`year=`, `timeslice=`, `col_=`regex).
 #'
 #' @returns a `ggplot` object, or `NULL` (invisibly) when nothing is selected.
@@ -714,7 +716,8 @@ plot_process_year <- function(object, year = NULL, interpolate = TRUE,
 plot_object_collection <- function(object, class = NULL, comm = NULL,
                                    by = "process", year = NULL,
                                    interpolate = TRUE, name = NULL,
-                                   region = NULL, palette = "D", ...) {
+                                   region = NULL, palette = "D", page = 1,
+                                   ...) {
   check_package("ggplot2")
   obj_name <- tryCatch(object@name, error = function(e) "")
   if (!length(obj_name) || is.na(obj_name)) obj_name <- ""
@@ -777,10 +780,14 @@ plot_object_collection <- function(object, class = NULL, comm = NULL,
     NULL
   }
 
+  # One page of parameter families.
+  raw <- .facet_cap(raw[order(raw$base), , drop = FALSE], "base", page = page)
+  if (!is.null(itp)) itp <- itp[itp$base %in% raw$base, , drop = FALSE]
+
   # Series splits the colour key by everything else that varies, so two
   # declarations of one parameter do not join into one line.
-  grp_cols <- intersect(c(by, "param", "region", "timeslice", "cluster",
-                          "vintage"), names(raw))
+  grp_cols <- intersect(unique(c(by, "param", setdiff(.known_set_dims, "year"))),
+                        names(raw))
   mkg <- function(d) {
     cols <- intersect(grp_cols, names(d))
     if (nrow(d) == 0) character(0) else
@@ -816,6 +823,8 @@ plot_object_collection <- function(object, class = NULL, comm = NULL,
       data = raw, ggplot2::aes(.data$year, .data$value, colour = .data[[".key"]]),
       size = 2, na.rm = TRUE) +
     ggplot2::facet_wrap(~ base, scales = "free_y") +
+    ggplot2::scale_x_continuous(
+      guide = ggplot2::guide_axis(check.overlap = TRUE)) +
     .key_scale(lev, palette, by, aes = "colour") +
     ggplot2::labs(x = "year", y = NULL,
                   title = if (nzchar(obj_name)) obj_name else NULL,
@@ -826,7 +835,7 @@ plot_object_collection <- function(object, class = NULL, comm = NULL,
     theme_energyRt() +
     ggplot2::theme(plot.title = ggplot2::element_text(face = "bold")) +
     .legend_compact(length(lev))
-  p
+  .facet_caption(p, raw)
 }
 
 #' Visualize a process object over years
@@ -860,7 +869,7 @@ plot_object_collection <- function(object, class = NULL, comm = NULL,
 #'   without `ava.lo` shows its default of 0). Non-finite defaults (e.g.
 #'   `ava.up = Inf`) are listed in the caption instead of drawn.
 #' @param palette `NULL` (default) for the ggplot2 hues, a viridis option
-#'   (`"D"`), or the name of an energypal palette (`"combined_shades"`): the
+#'   (`"D"`), or the name of an energypal palette (`"combined"`): the
 #'   chart is then drawn in shades of the colour that palette gives the
 #'   carrier of the object -- the commodity it consumes or supplies, else a
 #'   carrier named in its description. A map takes viridis `"D"` by default.
@@ -1729,7 +1738,7 @@ plot_object_map <- function(object, param = NULL, year = NULL,
 #'   annual totals over the target years; `FALSE` aggregates only the given
 #'   data years.
 #' @param palette viridis palette option, as in [ggplot2::scale_fill_viridis_d()],
-#'   or the name of an energypal palette (`"combined_shades"`): the chart is
+#'   or the name of an energypal palette (`"combined"`): the chart is
 #'   then drawn in shades of the colour that palette gives the commodity.
 #' @param region which regions to draw: a vector of region codes, or a number
 #'   to take that many in the order they appear. `NULL` (default) draws every
@@ -2304,7 +2313,7 @@ gg_heatmap <- function(object, calendar = NULL, value = NULL, facet = NULL,
 #'   ordered axis. In every case region and year (when present) are drawn as
 #'   facets.
 #' @param palette Viridis color option for the heatmap fill, or the name of an
-#'   energypal palette (`"combined_shades"`): the chart is then drawn in
+#'   energypal palette (`"combined"`): the chart is then drawn in
 #'   shades of the colour that palette gives the factor's carrier, read from
 #'   the object's name or the first word of its description.
 #' @param datetime Logical (line/area only). If `TRUE`, place the profile on a
@@ -2721,7 +2730,7 @@ autoplot.weather <- function(object, style = c("heatmap", "line", "area"),
 #' @param labels Logical; label region centroids with their names (default `TRUE`).
 #' @param route_color Colour of the route arrows.
 #' @param palette `NULL` (default), or the name of an energypal palette
-#'   (`"combined_shades"`): the routes are then drawn in the colour that
+#'   (`"combined"`): the routes are then drawn in the colour that
 #'   palette gives the traded commodity, where the trades carry one.
 #' @param comm draw only the trades carrying this commodity (or these). `NULL`
 #'   (default) draws every one. A repository usually mixes commodities that
@@ -3209,31 +3218,87 @@ theme_energyRt <- function(base_size = 11, ...) {
 
 # Reorder a discrete fill column so the lump bucket stacks and lists last.
 #' @noRd
-# Cap the facet panels of a data frame: keep the first `max` distinct
-# combinations of `vars` (order of first appearance) and record the counts
-# as attributes for .facet_caption().
-.facet_cap <- function(d, vars, max = 16L) {
+# One figure holds at most this many facet panels; the rest go to further
+# pages.
+.FACET_MAX_PANELS <- 12L
+
+# The facet panels of one page: the distinct combinations of `vars` (order of
+# first appearance) are cut into pages of `max`, and the rows of page `page`
+# are kept. The counts are recorded as attributes for .facet_caption().
+.facet_cap <- function(d, vars, max = .FACET_MAX_PANELS, page = 1L) {
   vars <- intersect(vars, names(d))
   if (length(vars) == 0 || nrow(d) == 0) return(d)
   key <- do.call(paste, c(lapply(vars, function(v) as.character(d[[v]])),
                           sep = "\r"))
   keys <- unique(key)
   n_total <- length(keys)
-  if (n_total > max) d <- d[key %in% keys[seq_len(max)], , drop = FALSE]
-  attr(d, "n_panels") <- min(n_total, max)
+  n_pages <- as.integer(ceiling(n_total / max))
+  page <- suppressWarnings(as.integer(page %||% 1L))[1L]
+  if (is.na(page) || page < 1L || page > n_pages) {
+    stop("`page` must be a whole number from 1 to ", n_pages, ": the figure ",
+         "has ", n_total, " panels, ", max, " to a page.", call. = FALSE)
+  }
+  from <- (page - 1L) * max + 1L
+  to <- min(n_total, page * max)
+  if (n_total > max) d <- d[key %in% keys[from:to], , drop = FALSE]
+  attr(d, "n_panels") <- to - from + 1L
   attr(d, "n_total") <- n_total
+  attr(d, "panel_from") <- from
+  attr(d, "page") <- page
+  attr(d, "n_pages") <- n_pages
   d
 }
 
-# Append the "showing k of N panels" note to a plot's caption when
-# .facet_cap() dropped panels.
-.facet_caption <- function(p, d) {
-  n <- attr(d, "n_panels"); N <- attr(d, "n_total")
-  if (is.null(n) || is.null(N) || N <= n) return(p)
-  note <- paste0("showing ", n, " of ", N, " panels")
+# Append a note to a plot's caption.
+.caption_note <- function(p, note) {
   old <- tryCatch(p$labels$caption, error = function(e) NULL)
   p + ggplot2::labs(caption = if (is.null(old) || !nzchar(old)) note else
     paste(old, note, sep = " · "))
+}
+
+# Say which panels the figure shows when .facet_cap() cut them into pages; the
+# plot carries the page count as the attribute `n_pages`.
+.facet_caption <- function(p, d) {
+  n <- attr(d, "n_panels"); N <- attr(d, "n_total")
+  if (is.null(n) || is.null(N) || N <= n) return(p)
+  from <- attr(d, "panel_from") %||% 1L
+  p <- .caption_note(p, paste0(
+    "panels ", from, "-", from + n - 1L, " of ", N, ", page ",
+    attr(d, "page") %||% 1L, " of ", attr(d, "n_pages") %||% 1L))
+  attr(p, "n_pages") <- attr(d, "n_pages")
+  p
+}
+
+# The y scales of a faceted figure. "fixed" and "free_y" are taken as given;
+# "auto" frees the scales when the tallest panel is more than `ratio` times
+# the shortest. A panel's height is its largest positive stack over `x`, or
+# its largest absolute value without `x`.
+.facet_scales <- function(d, vars, x = NULL, scales = "auto", value = "value",
+                          ratio = 5) {
+  scales <- match.arg(scales, c("auto", "fixed", "free_y"))
+  if (scales != "auto") return(scales)
+  vars <- intersect(vars, names(d))
+  if (length(vars) == 0 || nrow(d) == 0) return("fixed")
+  v <- d[[value]]
+  v[!is.finite(v)] <- 0
+  f <- do.call(paste, c(lapply(vars, function(k) as.character(d[[k]])),
+                        sep = "\r"))
+  top <- if (is.null(x)) tapply(abs(v), f, max) else {
+    s <- stats::aggregate(
+      pmax(v, 0), FUN = sum,
+      by = c(list(.f = f), unname(lapply(x, function(k) as.character(d[[k]])))))
+    tapply(s$x, s$.f, max)
+  }
+  top <- top[is.finite(top) & top > 0]
+  if (length(top) > 1L && max(top) > ratio * min(top)) "free_y" else "fixed"
+}
+
+# Shorten axis labels to `width` characters, the cut marked by an ellipsis.
+.lab_short <- function(x, width = 32L) {
+  x <- as.character(x)
+  long <- !is.na(x) & nchar(x) > width
+  x[long] <- paste0(substr(x[long], 1L, width - 1L), "…")
+  x
 }
 
 .mix_other_last <- function(x, other = c("Other", "Other processes")) {

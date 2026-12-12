@@ -69,7 +69,7 @@ bands:
               T_ELC <- getObject(TR, name = "DEM_ELC",
                 drop = TRUE)
               D365 <- calendars$d365_h24
-              PAL <- "combined_shades"
+              PAL <- "combined"
             note: 'Objects of the TOPIA model. `palette =` takes a viridis option (the default) or an *energypal* palette, which draws the chart in shades of the commodity''s colour.'
           - bullets:
               - '**supply** `style`: `"profile"` (default), `"bar"`, `"regions"`, `"map"`; `param = "cost"` for the price.'

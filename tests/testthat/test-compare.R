@@ -184,6 +184,7 @@ test_that("compare_scenarios: print and autoplot", {
                   "ggplot")
   expect_s3_class(ggplot2::autoplot(cmp, "generation"), "ggplot")
   expect_s3_class(ggplot2::autoplot(cmp, "delta"), "ggplot")
+  expect_no_error(ggplot2::ggplot_build(ggplot2::autoplot(cmp, "delta")))
 })
 
 test_that("compare_scenarios: self-comparison has zero deltas", {
@@ -330,4 +331,18 @@ test_that("report(scenarios_cmp) renders the same report", {
 
 test_that("report(list) rejects non-scenario lists", {
   expect_error(report(list(1, 2)), "scenario")
+})
+
+test_that("the difference chart moves shared keys to the panel title", {
+  tp <- data.frame(
+    variable = c("vA", "vA", "vB"), scenario = "S",
+    where = c("comm=CO2 region=R1 year=2030", "comm=CO2 region=R2 year=2030",
+              "imp=IMP region=R1 year=2030"),
+    diff = c(-2, 1, 3), stringsAsFactors = FALSE)
+  d <- energyRt:::.delta_labels(tp)
+  expect_identical(d$label, c("R1", "R2", "IMP \u00b7 R1 \u00b7 2030"))
+  expect_identical(as.character(d$panel),
+                   c("vA, comm=CO2 year=2030", "vA, comm=CO2 year=2030", "vB"))
+  tp$scenario <- c("S", "T", "S")
+  expect_identical(energyRt:::.delta_labels(tp)$label[1:2], c("S: R1", "T: R2"))
 })

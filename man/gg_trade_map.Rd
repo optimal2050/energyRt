@@ -40,7 +40,7 @@ share neither a geoscale level nor a capacity unit, so one at a time is
 the readable case.}
 
 \item{palette}{\code{NULL} (default), or the name of an energypal palette
-(\code{"combined_shades"}): the routes are then drawn in the colour that
+(\code{"combined"}): the routes are then drawn in the colour that
 palette gives the traded commodity, where the trades carry one.}
 
 \item{...}{Unused.}

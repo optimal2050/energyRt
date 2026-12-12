@@ -69,7 +69,7 @@ bands:
               T_H2 <- getObject(TR, name = "STG_H2",
                                 drop = TRUE)
               HEX <- topia$geoscales$honeycomb
-              PAL <- "combined_shades"
+              PAL <- "combined"
             note: 'Storages of the TOPIA model. `palette =` takes a viridis option or an *energypal* palette, which draws the chart in the colour of the carrier.'
           - bullets:
               - '`autoplot(stg)`: stock and costs of each part over the years, a line per region and vintage; points are the given data, lines the interpolation.'

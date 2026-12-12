@@ -137,20 +137,39 @@ test_that("supply style='regions' draws uncapped availability full-height", {
   expect_no_error(ggplot2::ggplot_build(p))
 })
 
-test_that(".facet_cap keeps 16 panels and captions the rest", {
+test_that(".facet_cap cuts the panels into pages of 12 and captions them", {
   d <- data.frame(region = rep(paste0("R", 1:20), each = 2), v = 1)
   dc <- energyRt:::.facet_cap(d, "region")
-  expect_equal(attr(dc, "n_panels"), 16L)
+  expect_equal(attr(dc, "n_panels"), 12L)
   expect_equal(attr(dc, "n_total"), 20L)
-  expect_equal(unique(dc$region), paste0("R", 1:16))   # first appearance
+  expect_equal(unique(dc$region), paste0("R", 1:12))   # first appearance
   p <- energyRt:::.facet_caption(ggplot2::ggplot(dc), dc)
-  expect_match(p$labels$caption, "showing 16 of 20 panels")
+  expect_match(p$labels$caption, "panels 1-12 of 20, page 1 of 2")
+  expect_equal(attr(p, "n_pages"), 2L)
+  d2 <- energyRt:::.facet_cap(d, "region", page = 2)
+  expect_equal(unique(d2$region), paste0("R", 13:20))
+  expect_match(energyRt:::.facet_caption(ggplot2::ggplot(d2), d2)$labels$caption,
+               "panels 13-20 of 20, page 2 of 2")
+  expect_error(energyRt:::.facet_cap(d, "region", page = 3), "from 1 to 2")
   # untouched below the cap: no attributes-driven caption
   d5 <- energyRt:::.facet_cap(d[d$region %in% paste0("R", 1:5), ], "region")
   expect_null(energyRt:::.facet_caption(ggplot2::ggplot(d5), d5)$labels$caption)
 })
 
-test_that("a 20-region weather heatmap builds with 16 panels", {
+test_that(".facet_scales frees the y scales when the panels differ widely", {
+  d <- data.frame(region = rep(c("A", "B"), each = 4),
+                  year = rep(c(2030, 2040), 4),
+                  value = c(1, 1, 2, 2, 30, 30, 40, 40))
+  fs <- energyRt:::.facet_scales
+  expect_identical(fs(d, "region", x = "year"), "free_y")
+  expect_identical(fs(d, "region", x = "year", scales = "fixed"), "fixed")
+  d$value[5:8] <- c(3, 3, 4, 4)
+  expect_identical(fs(d, "region", x = "year"), "fixed")
+  expect_identical(fs(d, "region", x = "year", scales = "free_y"), "free_y")
+  expect_identical(fs(d, "none"), "fixed")
+})
+
+test_that("a 20-region weather heatmap builds with 12 panels", {
   # The structured layout is read from the calendar, so one is passed and the
   # timeslices are real d365_h24 labels. Without a calendar the timeslices are
   # drawn in order and there is nothing to facet -- see the test below.
@@ -160,8 +179,8 @@ test_that("a 20-region weather heatmap builds with 16 panels", {
                          wval = runif(40)))
   p <- ggplot2::autoplot(w, calendar = calendars$d365_h24)
   b <- ggplot2::ggplot_build(p)
-  expect_equal(length(unique(b$layout$layout$PANEL)), 16L)
-  expect_match(p$labels$caption, "showing 16 of 20 panels")
+  expect_equal(length(unique(b$layout$layout$PANEL)), 12L)
+  expect_match(p$labels$caption, "panels 1-12 of 20")
 })
 
 test_that("without a calendar the layout degrades instead of guessing", {

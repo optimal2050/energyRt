@@ -44,7 +44,7 @@
 #' @param curvature bend of the links as a share of their length (0 = straight).
 #' @param labels draw region names.
 #' @param palette `NULL` (default), or the name of an energypal palette
-#'   (`"combined_shades"`): the links are then drawn in the colour that
+#'   (`"combined"`): the links are then drawn in the colour that
 #'   palette gives each traded commodity; a commodity it does not know is
 #'   grey.
 #' @param node_size scale the node points by the capacity connected to each

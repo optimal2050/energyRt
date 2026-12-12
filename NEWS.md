@@ -27,6 +27,11 @@ continue. Upgrading from 0.50 is not a drop-in: see *Breaking changes*.
 
 ## New features
 
+* `autoplot()` of a scenario, a scenario comparison and an object collection gains `page`: a figure holds at most twelve panels, and the caption says which are shown and how many pages there are.
+* `autoplot()` of a scenario and of a scenario comparison gains `scales`; the default `"auto"` frees the y scales when the tallest panel is more than five times the shortest.
+* The difference chart of a scenario comparison (`type = "delta"`) stacks its panels in one column and shortens the row labels; the keys a panel shares go to its title.
+* The object collection chart draws each commodity of a process as its own line; they were joined into one.
+* The demand key of a scenario mix sits directly under the process legend.
 * `commodity_balance()` reports the supply and use of one commodity as a long table, one row per balance variable, signed by the variable's role so a cell's rows sum to its `vBalance`. Losses are not a row: the terms are already net of them.
 
 * `solver_options$mmcloud` sends the matrix to the multimod.cloud GPU queue, which chooses the solver (`mm_solver = "auto"`), and decodes the solution locally; `gpu_*` settings on the preset are passed on. Needs the 'mmcloud' package and an API token, checked before the model is written.

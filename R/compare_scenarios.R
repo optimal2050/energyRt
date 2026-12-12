@@ -371,12 +371,20 @@ print.scenarios_cmp <- function(x, top = 10L, ...) {
 #' @param top_n integer, passed to [getMix()] for the mix charts: keep the
 #'   `top_n` largest processes per scenario and lump the rest into
 #'   `"Other"`. `NULL`/`Inf` keeps all.
+#' @param scales the y scales of the mix charts drawn per region:
+#'   `"fixed"`, `"free_y"` (one scale per region, shared by the scenarios),
+#'   or `"auto"` (default): one scale unless the largest region is more than
+#'   five times the smallest, which the caption then notes.
+#' @param page which page of panels to draw. A mix chart holds four regions,
+#'   `type = "delta"` twelve variables; the caption says which are shown and
+#'   how many pages there are.
 #' @rdname compare_scenarios
 autoplot.scenarios_cmp <- function(object,
     type = c("objective", "generation", "capacity", "new_capacity", "fuel",
              "emissions", "cost", "delta"),
     comm = "ELC", region = NULL, year = NULL,
-    position = c("facet", "dodge"), variable = NULL, top_n = 12, ...) {
+    position = c("facet", "dodge"), variable = NULL, top_n = 12,
+    scales = "auto", page = 1, ...) {
   check_package("ggplot2")
   type <- match.arg(type)
   position <- match.arg(position)
@@ -406,8 +414,8 @@ autoplot.scenarios_cmp <- function(object,
     }
     mx$process <- .mix_other_last(mx$process)
     n_reg <- length(unique(mx$region))
-    mx <- .facet_cap(mx, if (n_reg > 1) c("region", "scenario") else
-                       "scenario")
+    mx <- if (n_reg > 1) .facet_cap(mx, "region", max = 4L, page = page) else
+      .facet_cap(mx, "scenario", page = page)
     p <- ggplot2::ggplot(mx,
            ggplot2::aes(factor(.data$year), .data$value,
                         fill = .data$process)) +
@@ -415,10 +423,14 @@ autoplot.scenarios_cmp <- function(object,
       ggplot2::labs(x = NULL, y = type, fill = NULL) +
       theme_energyRt()
     for (comp in .legend_compact(length(unique(mx$process)))) p <- p + comp
-    p <- if (n_reg > 1) {
-      p + ggplot2::facet_grid(region ~ scenario)
+    if (n_reg > 1) {
+      fs <- .facet_scales(mx, "region", x = c("scenario", "year"),
+                          scales = scales)
+      p <- p + ggplot2::facet_grid(region ~ scenario, scales = fs)
+      if (fs == "free_y" && identical(scales, "auto"))
+        p <- .caption_note(p, "y scales differ between regions")
     } else {
-      p + ggplot2::facet_wrap(~scenario)
+      p <- p + ggplot2::facet_wrap(~scenario)
     }
     return(.facet_caption(p, mx))
   }
@@ -470,14 +482,53 @@ autoplot.scenarios_cmp <- function(object,
   tp <- object$top
   if (!is.null(variable)) tp <- tp[tp$variable %in% variable, , drop = FALSE]
   if (is.null(tp) || nrow(tp) == 0) stop("no differences to plot")
-  tp$label <- paste0(tp$scenario, ": ", tp$where)
-  ggplot2::ggplot(tp,
+  tp <- .delta_labels(tp)
+  tp <- .facet_cap(tp, "panel", page = page)
+  # panels in one column share the label margin; their heights follow the
+  # number of bars where ggplot2 can do that
+  fw <- list(~panel, ncol = 1L, scales = "free")
+  if (utils::packageVersion("ggplot2") >= "4.0.0") fw$space <- "free_y"
+  p <- ggplot2::ggplot(tp,
     ggplot2::aes(.data$diff, stats::reorder(.data$label, abs(.data$diff)))) +
     ggplot2::geom_col(ggplot2::aes(fill = .data$diff > 0),
                       show.legend = FALSE) +
-    ggplot2::facet_wrap(~variable, scales = "free") +
+    do.call(ggplot2::facet_wrap, fw) +
+    ggplot2::scale_x_continuous(
+      guide = ggplot2::guide_axis(check.overlap = TRUE)) +
+    ggplot2::scale_y_discrete(labels = .lab_short) +
     ggplot2::labs(x = "difference vs base", y = NULL) +
     theme_energyRt()
+  .facet_caption(p, tp)
+}
+
+# Labels of the difference chart. `where` is a run of `key=value` pairs: the
+# pairs every row of a variable shares go to its panel title, the values of
+# the others make the row label, and the scenario is named when there are
+# several.
+#' @noRd
+.delta_labels <- function(tp) {
+  many <- length(unique(tp$scenario)) > 1L
+  tp$panel <- tp$label <- NA_character_
+  for (v in unique(tp$variable)) {
+    i <- which(tp$variable == v)
+    kv <- strsplit(as.character(tp$where[i]), " +")
+    keys <- unique(sub("=.*$", "", unlist(kv)))
+    val <- vapply(keys, function(k) vapply(kv, function(z) {
+      h <- z[sub("=.*$", "", z) == k]
+      if (length(h)) sub("^[^=]*=", "", h[1L]) else ""
+    }, character(1)), character(length(i)))
+    val <- matrix(val, nrow = length(i), dimnames = list(NULL, keys))
+    same <- length(i) > 1L &
+      apply(val, 2L, function(z) length(unique(z)) == 1L)
+    lab <- apply(val[, !same, drop = FALSE], 1L, function(z)
+      paste(z[nzchar(z)], collapse = " \u00b7 "))
+    lab[!nzchar(lab)] <- v
+    tp$label[i] <- if (many) paste0(tp$scenario[i], ": ", lab) else lab
+    tp$panel[i] <- paste(c(v, if (any(same)) paste0(
+      keys[same], "=", val[1L, same], collapse = " ")), collapse = ", ")
+  }
+  tp$panel <- factor(tp$panel, levels = unique(tp$panel))
+  tp
 }
 
 # =========================================================================== #

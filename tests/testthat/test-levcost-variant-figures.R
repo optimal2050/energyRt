@@ -69,8 +69,8 @@ test_that("panels are capped and the caption says so", {
   df <- .vf_df(vintage = as.character(2001:2020), cluster = "A")
   p  <- .vf_plot(df, x = "cluster", facet = "vintage")
 
-  expect_equal(attr(p, "n_panels"), 16L)       # .facet_cap()'s default
-  expect_match(p$labels$caption, "16 of 20 panels")
+  expect_equal(attr(p, "n_panels"), 12L)       # .facet_cap()'s default
+  expect_match(p$labels$caption, "panels 1-12 of 20")
 })
 
 test_that("x labels rotate once they would collide", {

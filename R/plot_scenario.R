@@ -343,7 +343,7 @@ getMix <- function(object,
 #'   the carrier it runs on: the commodity it consumes or supplies, else a
 #'   carrier named in its description, else its own name. Processes of one
 #'   carrier are drawn in shades of its colour, processes the palette has no
-#'   carrier for in grey. `NULL` (default) is `"combined_shades"` where
+#'   carrier for in grey. `NULL` (default) is `"combined"` where
 #'   energypal is installed and the ggplot2 hues where it is not; `FALSE`
 #'   always gives the ggplot2 hues. Used when the bars are coloured by process.
 #' @param order the order of the processes in the stack and the legend, by
@@ -354,6 +354,13 @@ getMix <- function(object,
 #'   `type = "fuel"`; `"alpha"` orders by process name. The carriers are read
 #'   from `palette`, or from `"carriers"` without one. Processes by name where
 #'   energypal is not installed or does not declare the ordering.
+#' @param scales the y scales of a faceted figure: `"fixed"` (one scale),
+#'   `"free_y"` (one per panel), or `"auto"` (default): one scale unless the
+#'   tallest panel is more than five times the shortest, which the caption
+#'   then notes.
+#' @param page which page of panels to draw. A figure holds twelve panels;
+#'   with more, the caption says which ones are shown and how many pages
+#'   there are.
 #' @param ... ignored.
 #'
 #' @return A `ggplot` object.
@@ -362,7 +369,7 @@ getMix <- function(object,
 #' autoplot(scen)                                    # annual generation mix
 #' autoplot(scen, "generation", timeslice = "^SUM_")     # summer-day dispatch
 #' autoplot(scen, "capacity")
-#' autoplot(scen, "capacity", palette = "combined_shades")  # by carrier
+#' autoplot(scen, "capacity", palette = "combined")  # by carrier
 #' autoplot(scen, "capacity", fill = "cluster")      # capacity by cluster
 #' autoplot(scen, "capacity", fill = "vintage", facet = "process")
 #' }
@@ -372,7 +379,7 @@ autoplot.scenario <- function(object,
     type = c("generation", "capacity", "new_capacity", "fuel", "storage"),
     comm = "ELC", region = NULL, year = NULL, timeslice = NULL,
     drop_small = 0, by = NULL, fill = NULL, facet = NULL, top_n = 12,
-    palette = NULL, order = NULL, ...) {
+    palette = NULL, order = NULL, scales = "auto", page = 1, ...) {
   # ggplot2 is in Suggests. Without this the failure is R's bare "there is no
   # package called 'ggplot2'" from the first `ggplot2::` call, and R CMD check
   # flags a Suggests package used unconditionally. `R/plot.R` guards this way.
@@ -438,7 +445,7 @@ autoplot.scenario <- function(object,
     agg$process <- .process_factor(object, agg$process, palette, order)
   }
   if (!is.null(facet_var) && facet_var %in% names(agg))
-    agg <- .facet_cap(agg, facet_var)
+    agg <- .facet_cap(agg, facet_var, page = page)
   p <- ggplot2::ggplot(agg,
       ggplot2::aes(factor(.data$year), .data$value,
                    fill = .data[[fill_var]])) +
@@ -464,25 +471,42 @@ autoplot.scenario <- function(object,
     p <- p + ggplot2::geom_point(data = dl,
       ggplot2::aes(factor(.data$year), .data$value, shape = "demand"),
       inherit.aes = FALSE, size = 8) +
-      ggplot2::scale_shape_manual(values = c(demand = 95), name = NULL)
+      ggplot2::scale_shape_manual(values = c(demand = 95), name = NULL) +
+      ggplot2::guides(
+        fill = ggplot2::guide_legend(order = 1L, ncol = 1L),
+        shape = ggplot2::guide_legend(order = 2L,
+                                      override.aes = list(size = 5))) +
+      .legend_stack()
   }
   if (!is.null(facet_var) && facet_var %in% names(agg)) {
-    p <- p + ggplot2::facet_wrap(stats::as.formula(paste("~", facet_var)))
+    fs <- .facet_scales(agg, facet_var, x = "year", scales = scales)
+    p <- p + ggplot2::facet_wrap(stats::as.formula(paste("~", facet_var)),
+                                 scales = fs)
+    if (fs == "free_y" && identical(scales, "auto"))
+      p <- .caption_note(p, "y scales differ between panels")
   }
   .facet_caption(p, agg)
 }
 
+# Two legends in one column, the second directly under the first.
+#' @noRd
+.legend_stack <- function() {
+  ggplot2::theme(legend.spacing.y = ggplot2::unit(0, "pt"),
+                 legend.margin = ggplot2::margin(1, 0, 1, 0),
+                 legend.box.just = "left")
+}
+
 # The palette of a process-keyed scenario plot: the one named; without one,
-# "combined_shades" where energypal is installed and has it; NULL (the ggplot2
+# "combined" where energypal is installed and has it; NULL (the ggplot2
 # hues) otherwise or on `FALSE`.
 #' @noRd
 .default_process_palette <- function(palette = NULL) {
   if (isFALSE(palette)) return(NULL)
   if (!is.null(palette)) return(palette)
   ok <- requireNamespace("energypal", quietly = TRUE) &&
-    tryCatch(is.data.frame(energypal::energypal_table("combined_shades")),
+    tryCatch(is.data.frame(energypal::energypal_table("combined")),
              error = function(e) FALSE)
-  if (ok) "combined_shades" else NULL
+  if (ok) "combined" else NULL
 }
 
 # The fill scale of a process-keyed scenario plot under an energypal palette;
@@ -1019,7 +1043,10 @@ autoplot.repository <- function(object, type = c("windows", "objects"),
     p <- p + ggplot2::geom_line(data = dl,
       ggplot2::aes(.data$hour, .data$value, linetype = "demand"),
       inherit.aes = FALSE, linewidth = 0.8) +
-      ggplot2::scale_linetype_manual(values = c(demand = "solid"), name = NULL)
+      ggplot2::scale_linetype_manual(values = c(demand = "solid"), name = NULL) +
+      ggplot2::guides(fill = ggplot2::guide_legend(order = 1L, ncol = 1L),
+                      linetype = ggplot2::guide_legend(order = 2L)) +
+      .legend_stack()
   }
   if ("panel" %in% names(agg)) {
     p <- p + ggplot2::facet_wrap(~panel)

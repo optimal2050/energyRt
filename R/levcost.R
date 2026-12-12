@@ -4025,7 +4025,8 @@ autoplot.levcost_list <- function(object,
   if (collapsed && length(drop) > 0)
     cap <- c(cap, paste0("averaged over ", paste(drop, collapse = ", ")))
   if (!is.null(facet) && n_total > n_panel)
-    cap <- c(cap, paste0("showing ", n_panel, " of ", n_total, " panels"))
+    cap <- c(cap, paste0("panels 1-", n_panel, " of ", n_total, ", page 1 of ",
+                         attr(d, "n_pages")))
 
   # A cell label is long, so rotate once there are more than a handful and let
   # ggplot drop colliding labels rather than overprint them.
@@ -4048,7 +4049,7 @@ autoplot.levcost_list <- function(object,
     theme_energyRt()
   if (!is.null(facet)) {
     # the facet strips already name the dimension; the caption is left free
-    # for `.facet_caption()`'s "showing N of M panels".
+    # for the note on which panels are shown.
     p <- p + ggplot2::facet_wrap(facet)
   }
   attr(p, "n_panels") <- n_panel

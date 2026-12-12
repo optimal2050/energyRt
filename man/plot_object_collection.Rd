@@ -14,6 +14,7 @@ plot_object_collection(
   name = NULL,
   region = NULL,
   palette = "D",
+  page = 1,
   ...
 )
 }
@@ -38,6 +39,9 @@ range of the declared data.}
 \item{name}{character vector of slot names to restrict to (e.g. \code{"capacity"}).}
 
 \item{region, palette}{passed through as a row filter / to the colour scale.}
+
+\item{page}{which page of panels to draw: a figure holds twelve parameter
+families, and the caption says which ones and how many pages there are.}
 
 \item{...}{further filters for \code{\link[=getData]{getData()}} (\verb{year=}, \verb{timeslice=}, \verb{col_=}regex).}
 }
