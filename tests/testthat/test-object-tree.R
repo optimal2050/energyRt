@@ -22,7 +22,7 @@ test_that("the tree lists every slot, empty ones included", {
   expect_gte(length(t), length(methods::slotNames(o)) + 1L)
   txt <- paste(t, collapse = "\n")
   # the slots ECOA does not use are the point: they say what may be declared
-  expect_match(txt, "af\\s+data.frame \\[0 x 10\\]")
+  expect_match(txt, "geff\\s+data.frame \\[0 x 7\\]")
   expect_match(txt, "empty: vintage, cluster, region, year, timeslice")
   # and the ones it does
   expect_match(txt, "capacity\\s+data.frame \\[24 x 14\\]")
