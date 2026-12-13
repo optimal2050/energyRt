@@ -1081,6 +1081,14 @@ against one apiece elsewhere -- which is what gives the coal corridors a
 direction to carry. It declines to 30% of 2025 capacity by 2050, may retire
 early, and cannot be built after 2030.
 
+A coal unit is not a peaking plant, and three bounds keep it from being
+dispatched as one. `af.lo = 0.4` is the minimum stable load: capacity that is
+kept runs at 40% or more in every hour. `rampup` and `rampdown` give the hours
+between zero and full output, eight each, so output moves by at most an eighth
+of capacity from one hour to the next. `afs.up = 0.85` caps the load factor of
+the year, for maintenance. The floor applies to the whole fleet, not to single
+units, so coal leaves the system by retiring capacity instead of by idling it.
+
 ```{r fleet-coal}
 # Capacity fleat: (arbitrary) assignment by region
 coal_fleet <- tibble::tribble(
@@ -1128,6 +1136,15 @@ ECOA <- newTechnology(
     comm     = c("COA", "ELC"),
     cinp2use = c(0.40, NA), # 40% conversion efficiency
     use2cact = c(NA, convert("PJ", "GWh", 1)) # the PJ -> GWh bridge
+  ),
+  af = data.frame(
+    af.lo = 0.40, # minimum stable load, every hour
+    rampup = 8, # hours from zero to full output
+    rampdown = 8 # hours from full output to zero
+  ),
+  afs = data.frame(
+    timeslice = "ANNUAL",
+    afs.up = 0.85 # load factor of the year
   ),
   cap2act = convert("GW*year", "GWh", 1),
   invcost = data.frame(
@@ -1220,8 +1237,9 @@ EGAS <- newTechnology(
 ## Nuclear
 
 `ENUC` is a 4 GW station in `R04`, the region that inherited the fleet, with
-35% conversion efficiency, a 70% minimum availability factor, a 50-year life,
-and new builds allowed from 2030.
+35% conversion efficiency, a 50-year life, and new builds allowed from 2030.
+It runs as baseload: `af.fx = 0.95` fixes its output at 95% of capacity in
+every hour, so it neither follows the load nor backs down for solar.
 
 ```{r tech-nuclear}
 ENUC <- newTechnology(
@@ -1241,7 +1259,7 @@ ENUC <- newTechnology(
     use2cact = c(NA, convert("PJ", "GWh", 1))
   ),
   af = data.frame(
-    af.lo = 0.7 # lower bound on hourly generation (must work)
+    af.fx = 0.95 # fixed hourly generation (baseload)
   ),
   cap2act = convert("GW*year", "GWh", 1),
   invcost = data.frame(
@@ -1544,9 +1562,12 @@ draw(EGEO)
 ## Solid fuels: biomass and waste
 
 `EBIO` is the one technology here that burns more than one thing. It is
-dispatchable, carbon-neutral, available for new builds from 2030, and it is a
+carbon-neutral, available for new builds from 2030, and it is a
 **single flexible plant**: biomass and waste both enter through one input
-group, and nothing obliges it to burn one rather than the other.
+group, and nothing obliges it to burn one rather than the other. Flexible in
+fuel, not in output: like coal it is a steam plant, with a minimum load of 30%
+(`af.lo`), six hours between zero and full output (`rampup`, `rampdown`) and
+a load factor of at most 85% over the year (`afs.up`).
 
 An input group is converted to *use* once, through `ginp2use` in `geff`, while
 each member commodity is converted into the group's own unit by `cinp2ginp`.
@@ -1626,6 +1647,15 @@ EBIO <- newTechnology(
   ceff = data.frame(
     comm = c("BIO", "WST"),
     cinp2ginp = c(1, 0.74)
+  ),
+  af = data.frame(
+    af.lo = 0.30, # minimum stable load, every hour
+    rampup = 6, # hours from zero to full output
+    rampdown = 6 # hours from full output to zero
+  ),
+  afs = data.frame(
+    timeslice = "ANNUAL",
+    afs.up = 0.85 # load factor of the year
   ),
   cap2act = convert("GW*year", "GWh", 1),
   invcost = list(invcost = convert("USD/kW", "MUSD/GW", 1600)),

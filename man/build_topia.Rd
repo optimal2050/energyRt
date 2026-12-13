@@ -17,6 +17,7 @@ build_topia(
   max_vintages = NULL,
   storage_duration = NULL,
   storage_inp2out = NULL,
+  thermal_limits = TRUE,
   demand = NULL,
   weather = NULL,
   levers = TRUE,
@@ -93,6 +94,13 @@ takes a list keyed by storage with an optional \code{"all"} entry.
 \code{"free"} writes an open range rather than clearing the slot: an
 empty slot falls back to the parameter default of \verb{[1, 1]}, which
 pins the ratio instead of freeing it.}
+
+\item{thermal_limits}{\code{TRUE} (the default) keeps the hourly limits of the
+steam plants as shipped: nuclear at a fixed output, coal and the
+solid-fuel plant with a minimum load and ramp times. \code{FALSE} lifts them,
+so coal and the solid-fuel plant dispatch freely between zero and full
+output and nuclear between 70\% and full output; the annual load-factor
+caps stay.}
 
 \item{weather, demand}{the name of the shipped dataset (\code{"sample"}) or a
 \code{data.frame} shaped like the matching element of \code{\link[=topia_profiles]{topia_profiles()}} or

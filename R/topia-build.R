@@ -1234,6 +1234,37 @@
   ob
 }
 
+# --- thermal limits ---------------------------------------------------------- #
+# The shipped steam plants are bounded in every hour: nuclear runs at a fixed
+# output, coal and the solid-fuel plant carry a minimum load and ramp times.
+# `thermal_limits = FALSE` writes the hourly availability below in their
+# place, which leaves the plants free to follow the load; the bounds summed
+# over a parent timeslice (`afs`) are not touched. One entry per plant: the
+# `af` columns it keeps, everything else in the slot cleared.
+.TB_THERMAL_FREE <- list(ENUC = list(af.lo = 0.7), ECOA = list(), EBIO = list())
+
+#' @noRd
+.tb_thermal_free <- function(ob) {
+  said <- character(0)
+  for (nm in intersect(names(.TB_THERMAL_FREE), names(ob))) {
+    o <- ob[[nm]]
+    keep <- .TB_THERMAL_FREE[[nm]]
+    d <- o@af[0, , drop = FALSE]
+    if (length(keep)) {
+      d[1L, ] <- NA
+      for (k in names(keep)) d[[k]] <- keep[[k]]
+    }
+    if (identical(d, o@af)) next
+    o@af <- d
+    ob[[nm]] <- o
+    said <- c(said, nm)
+  }
+  if (length(said)) {
+    .tb_note("changed", "hourly limits lifted: ", paste(said, collapse = ", "))
+  }
+  ob
+}
+
 #' TOPIA instances, cut from the shipped model
 #'
 #' @description
@@ -1348,6 +1379,12 @@
 #'   `"free"` writes an open range rather than clearing the slot: an
 #'   empty slot falls back to the parameter default of `[1, 1]`, which
 #'   pins the ratio instead of freeing it.
+#' @param thermal_limits `TRUE` (the default) keeps the hourly limits of the
+#'   steam plants as shipped: nuclear at a fixed output, coal and the
+#'   solid-fuel plant with a minimum load and ramp times. `FALSE` lifts them,
+#'   so coal and the solid-fuel plant dispatch freely between zero and full
+#'   output and nuclear between 70% and full output; the annual load-factor
+#'   caps stay.
 #' @param levers `TRUE` for all four, `FALSE` for none, or names.
 #' @param as `"kit"` (the named list the dataset itself uses, so the two are
 #'   interchangeable), `"model"` (a ready [newModel()] with the geoscale set),
@@ -1388,6 +1425,7 @@ build_topia <- function(regions = NULL,
                         max_vintages = NULL,
                         storage_duration = NULL,
                         storage_inp2out = NULL,
+                        thermal_limits = TRUE,
                         demand = NULL,
                         weather = NULL,
                         levers = TRUE,
@@ -1502,6 +1540,14 @@ build_topia <- function(regions = NULL,
     sp <- .tb_stg_spec(.sp[[1]], ob, .sp[[3]])
     if (!length(sp)) next
     ob2 <- .tb_stg_bound(ob, sp, .sp[[2]], .sp[[2]], quiet)
+    rewritten <- rewritten || !identical(ob2, ob)
+    ob <- ob2
+  }
+  if (!isTRUE(thermal_limits) && !isFALSE(thermal_limits)) {
+    stop("build_topia(thermal_limits = ) takes TRUE or FALSE.", call. = FALSE)
+  }
+  if (isFALSE(thermal_limits)) {
+    ob2 <- .tb_thermal_free(ob)
     rewritten <- rewritten || !identical(ob2, ob)
     ob <- ob2
   }

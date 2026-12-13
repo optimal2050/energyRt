@@ -230,7 +230,7 @@ get_region(TOPIA_TINY)
 
 | to do this | call | notes |
 |---|---|---|
-| build an instance | `build_topia()` | `regions`, `preset` (`full`, `island`, `zone`, `tiny`), `calendar`, `techs`, `clusters`, `max_vintages`; `as = "kit"`, `"model"` or `"repository"` |
+| build an instance | `build_topia()` | `regions`, `preset` (`full`, `island`, `zone`, `tiny`), `calendar`, `techs`, `clusters`, `max_vintages`, `thermal_limits`; `as = "kit"`, `"model"` or `"repository"` |
 | read the profiles | `topia_profiles()` | the measured weather and demand for a region set and calendar |
 | generate profiles | `topia_simulate()`, `topia_profile()` | closed-form series; feed them to `build_topia(weather = , demand = )` |
 | cut regions from a model | `subset_model_regions()` | a whole zone is a legal cut, the fuels balancing at the zone |

@@ -715,3 +715,31 @@ test_that("the storage ratios are keyed per store, and bad input is refused", {
   expect_error(build_topia(storage_inp2out = list(1), quiet = TRUE),
                "must be")
 })
+
+# ---- thermal_limits --------------------------------------------------------- #
+#
+# Covers the R API: build_topia(thermal_limits=)
+test_that("thermal_limits = FALSE lifts the hourly limits of the steam plants", {
+  k0 <- build_topia(quiet = TRUE)
+  af0 <- lapply(c(ENUC = "ENUC", ECOA = "ECOA", EBIO = "EBIO"), function(n) k0$repo[[n]]@af)
+  expect_equal(af0$ENUC$af.fx, 0.95)
+  expect_equal(af0$ECOA[, c("af.lo", "rampup", "rampdown")],
+               data.frame(af.lo = 0.4, rampup = 8, rampdown = 8))
+  expect_equal(af0$EBIO[, c("af.lo", "rampup", "rampdown")],
+               data.frame(af.lo = 0.3, rampup = 6, rampdown = 6))
+  k <- build_topia(thermal_limits = FALSE, quiet = TRUE)
+  expect_equal(nrow(k$repo[["ECOA"]]@af), 0L)
+  expect_equal(nrow(k$repo[["EBIO"]]@af), 0L)
+  nuc <- k$repo[["ENUC"]]@af
+  expect_equal(nuc$af.lo, 0.7)
+  expect_true(is.na(nuc$af.fx))
+  # the annual load-factor caps are not hourly limits: kept
+  expect_identical(k$repo[["ECOA"]]@afs, k0$repo[["ECOA"]]@afs)
+  expect_equal(k$repo[["EBIO"]]@afs$afs.up, 0.85)
+  # nothing else is rewritten
+  other <- setdiff(names(k0$repo@data), c("ENUC", "ECOA", "EBIO"))
+  expect_identical(k$repo@data[other], k0$repo@data[other])
+  # a plant that is dropped is skipped, and the argument is a switch
+  expect_no_error(build_topia(techs = "-ECOA", thermal_limits = FALSE, quiet = TRUE))
+  expect_error(build_topia(thermal_limits = "free", quiet = TRUE), "TRUE or FALSE")
+})

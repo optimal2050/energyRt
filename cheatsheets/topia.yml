@@ -153,6 +153,7 @@ panels:
           - ['`clusters`', '`FALSE`: one wind and one solar class, no grades']
           - ['`max_vintages`', '`1`: one vintage per technology']
           - ['`storage_duration`', 'a number, `c(lo, up)` or `"free"`; `storage_inp2out` alike']
+          - ['`thermal_limits`', '`FALSE`: no minimum load or ramps on coal, biomass, nuclear']
           - ['`demand`, `weather`', '`"sample"`, or a user table']
           - ['`levers`', '`TRUE`, `FALSE`, or lever names']
         columns: '(auto, 1fr)'
