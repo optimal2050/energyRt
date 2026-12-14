@@ -254,7 +254,7 @@ test_that("a cleaned copy has no paths, command line or provenance", {
   s <- su_scen("su_copy")
   out <- file.path(root, "share", "su_copy")
 
-  r <- strip_user_info(s, path = out, verbose = FALSE)
+  r <- strip_local_details(s, path = out, verbose = FALSE)
   expect_false(r$dry_run)
 
   o <- su_obj(out)
@@ -277,7 +277,7 @@ test_that("scope = 'store' keeps provenance and still fixes the paths", {
   s <- su_scen("su_store")
   out <- file.path(root, "share", "su_store")
 
-  strip_user_info(s, path = out, scope = "store", verbose = FALSE)
+  strip_local_details(s, path = out, scope = "store", verbose = FALSE)
   y <- su_run_yml(out)
   # who ran it is the point on a shared drive
   expect_true(nzchar(y$user %||% ""))
@@ -292,7 +292,7 @@ test_that("structural bookkeeping survives the strip", {
   root <- su_local("keep")
   s <- su_scen("su_keep")
   out <- file.path(root, "share", "su_keep")
-  strip_user_info(s, path = out, verbose = FALSE)
+  strip_local_details(s, path = out, verbose = FALSE)
 
   o <- su_obj(out)
   p <- o@modInp@parameters[[1]]
@@ -311,11 +311,11 @@ test_that("in place is a dry run unless confirmed", {
   s <- su_scen("su_dry")
   before <- su_obj(s@path)
 
-  r <- strip_user_info(s, verbose = FALSE)
+  r <- strip_local_details(s, verbose = FALSE)
   expect_true(r$dry_run)
   expect_identical(su_obj(s@path)@path, before@path)
 
-  strip_user_info(s, confirm = TRUE, verbose = FALSE)
+  strip_local_details(s, confirm = TRUE, verbose = FALSE)
   expect_identical(su_obj(s@path)@path, "")
 })
 
@@ -368,4 +368,65 @@ test_that("the shared copy loads in a different project and reads the same", {
                                merge = TRUE))
   expect_identical(nrow(got), nrow(ref))
   expect_equal(got$value, ref$value)
+})
+
+# --- the deep scrub and the private-information check --------------------- #
+
+test_that("the deep scrub clears decoder attributes, reference paths and source files", {
+  home <- energyRt:::.sld_identity()$home
+  root <- file.path(home, "proj")
+  df <- data.frame(a = 1)
+  attr(df, "subst") <- list(dir = file.path(home, "scratch", "model_subst"))
+  f <- eval(parse(text = "function(x) {\n  x + 1\n}", keep.source = TRUE),
+            envir = new.env(parent = baseenv()))
+  x <- list(data = df, fun = f,
+            param_ref = list(name = "BASE", path = file.path(root, "scenarios", "BASE")),
+            other_ref = list(path = "C:/elsewhere/store"),
+            cache = list(resolved = file.path(home, "cache")))
+  expect_true(length(grepRaw(home, serialize(x, NULL))) > 0)
+
+  y <- energyRt:::.sld_scrub_deep(x, root)
+  expect_null(attr(y$data, "subst"))
+  # a link inside the project stays, relative; one outside is cleared
+  expect_identical(y$param_ref$path, "scenarios/BASE")
+  expect_identical(y$other_ref$path, "")
+  expect_identical(y$cache$resolved, "")
+  # the function still works, and no longer names its source file
+  expect_identical(y$fun(1), 2)
+  expect_length(grepRaw(home, serialize(y, NULL), all = TRUE), 0L)
+})
+
+test_that("check_local_details() reports green, yellow and red, and reads inside .rds", {
+  d <- withr::local_tempdir()
+  writeLines("region,value\nR1,1", file.path(d, "plain.csv"))
+  expect_identical(check_local_details(d, verbose = FALSE)$status, "green")
+
+  writeLines("contact: someone@example.org", file.path(d, "note.txt"))
+  r <- check_local_details(d, verbose = FALSE)
+  expect_identical(r$status, "yellow")
+  expect_true("email address" %in% r$findings$kind)
+
+  # a path to the home directory, inside a compressed R object
+  saveRDS(list(p = normalizePath("~", winslash = "/", mustWork = FALSE)),
+          file.path(d, "obj.rds"), compress = "xz")
+  r <- check_local_details(d, verbose = FALSE)
+  expect_identical(r$status, "red")
+  expect_true(any(r$findings$file == "obj.rds" & r$findings$severity == "red"))
+
+  # anything the user lists is red too
+  writeLines("Project Nightingale", file.path(d, "plain2.csv"))
+  r <- check_local_details(d, extra = "Nightingale", verbose = FALSE)
+  expect_true(any(r$findings$kind == "listed by you"))
+  # the caveat must survive any rewording: green is not a clearance
+  expect_match(r$disclaimer, "cleared for release")
+})
+
+test_that("a stripped copy passes the check and keeps its base-year link", {
+  skip_if_no_solver()
+  root <- su_local("chk")
+  s <- su_scen("su_chk")
+  out <- file.path(root, "share", "su_chk")
+  r <- strip_local_details(s, path = out, verbose = FALSE)
+  expect_false(identical(r$check$status, "red"))
+  expect_false(any(r$check$findings$severity == "red"))
 })

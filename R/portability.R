@@ -6,7 +6,7 @@
 #
 #   scenario_artifacts()   what each solve left on disk, and what it costs
 #   drop_solver_outputs()  remove the part of it that regenerates
-#   strip_user_info()      remove the machine it was made on
+#   strip_local_details()      remove the machine it was made on
 #   prepare_for_sharing()  all of the above, into a copy
 #
 # Two invariants run through the file, and both exist because getting them
@@ -52,7 +52,7 @@
 # The stripping half works on the SAVED FOLDER, not on an in-memory object: it
 # copies the tree (or edits it in place) and rewrites what is inside. That is
 # deliberate -- `save_scenario(path = )` cannot write a copy of an already
-# stored scenario, see `.sui_copy_tree()`.
+# stored scenario, see `.sld_copy_tree()`.
 # =========================================================================== #
 
 #' @include arrow.R save-scenario.R utils.R
@@ -400,7 +400,7 @@ drop_solver_outputs <- function(object, runs = NULL, dry_run = TRUE,
 # Not `save_scenario(path = )`: for data already on disk that writes only
 # scen.RData and the manifest, leaving the stores behind, so the copy looks
 # like a scenario and has no data. A file-level copy is faster anyway.
-.sui_copy_tree <- function(from, to) {
+.sld_copy_tree <- function(from, to) {
   if (!dir.exists(from)) {
     stop("Scenario directory '", from, "' does not exist.", call. = FALSE)
   }
@@ -420,7 +420,7 @@ drop_solver_outputs <- function(object, runs = NULL, dry_run = TRUE,
 .SUI_MISC_DROP <- c("dirsize", "time.log", "approxim", "dropped_data")
 
 # The current user's home directory and login, as strings to scan for.
-.sui_identity <- function() {
+.sld_identity <- function() {
   home <- tryCatch(gsub("[\\/]+", "/", normalizePath(path.expand("~"),
                                                      winslash = "/",
                                                      mustWork = FALSE)),
@@ -429,9 +429,179 @@ drop_solver_outputs <- function(object, runs = NULL, dry_run = TRUE,
   list(home = home[nzchar(home)], user = user[nzchar(user)])
 }
 
-# Clear the machine-local parts of an in-memory scenario. Paths are left alone
-# here -- see the file header.
-.sui_strip_object <- function(scen, scope, keep_solver) {
+# A stored path made portable: relative to `root` (the project) when it lies
+# inside it, kept when already relative, "" when it points elsewhere on the
+# machine. A link between scenarios, models or datasets resolves by name and
+# hash first and by this relative path after (`.abs_store_path()`), so the
+# relative form keeps it working where deleting the path would not.
+.sld_rel <- function(p, root) {
+  p <- as.character(p %||% "")
+  if (!length(p) || !nzchar(p[1])) return(p)
+  p <- gsub("[\\/]+", "/", p[1])
+  if (!grepl("^([A-Za-z]:|/|~)", p)) return(p)
+  if (nzchar(root %||% "")) {
+    r <- sub("/+$", "", gsub("[\\/]+", "/", root))
+    pk <- if (.Platform$OS.type == "windows") tolower(p) else p
+    rk <- if (.Platform$OS.type == "windows") tolower(r) else r
+    if (startsWith(pk, paste0(rk, "/"))) return(substring(p, nchar(r) + 2L))
+  }
+  ""
+}
+
+# Attributes a solution decoder leaves on result tables. They describe the
+# solver scratch (`subst$dir` is its absolute path) and nothing the stored
+# result is read with.
+.SLD_DECODE_ATTRS <- c("subst", "dim_names", "codes")
+
+# Clear the machine-local strings that sit deeper in a scenario object than
+# its own path fields:
+#   * `misc$path` of every S4 object (parameters, variables, duals, the
+#     embedded model, its repositories and their objects) -- rebuilt from the
+#     folder at load (`.scenario_rebase_paths()`);
+#   * `path` of a reference list (`param_ref`, model/dataset refs) -- made
+#     relative to `root`; its cached `resolved` directory -- cleared;
+#   * the decoder's attributes on result tables;
+#   * source-file references (`srcfile`) that a package installed from source
+#     leaves on functions and classes -- reduced to the file name.
+# Walks S4 slots, lists, attributes and plain environments; package and
+# namespace environments are not entered, and a data frame's columns are not
+# walked (its attributes are). Environments are edited IN PLACE, so this is
+# only ever applied to an object just read back from disk, whose environments
+# are its own copies (`.sld_scrub_rdata()`), never to one in use.
+.sld_scrub_deep <- function(x, root) {
+  seen <- new.env(parent = emptyenv())
+  # identical() ignores srcref and bytecode by default; dropping either is a
+  # change that has to be written back
+  same <- function(a, b) {
+    identical(a, b, ignore.srcref = FALSE, ignore.bytecode = FALSE)
+  }
+  skip_attr <- c("names", "row.names", "class", "dim", "dimnames", "levels",
+                 ".S3Class", "package", "tsp", "comment", ".internal.selfref")
+  # by address: format() of an environment that carries a class prints no
+  # address, and every such environment would look already visited
+  env_key <- function(e) rlang::obj_address(e)
+  scrub_env <- function(e, depth) {
+    # package, namespace and session environments are not entered. Not
+    # `nzchar(environmentName(e))`: a class object's environment carries a
+    # `name` attribute, which environmentName() reports as well.
+    nm <- environmentName(e)
+    if (isNamespace(e) || startsWith(nm, "package:") ||
+        nm %in% c("R_GlobalEnv", "base", "R_EmptyEnv", "Autoloads") ||
+        identical(e, globalenv()) || identical(e, emptyenv())) return(invisible())
+    k <- env_key(e)
+    if (!is.null(seen[[k]])) return(invisible())
+    assign(k, TRUE, envir = seen)
+    if (inherits(e, "srcfile")) {
+      if (is.character(e$filename)) e$filename <- basename(e$filename)
+      if (!is.null(e$wd)) e$wd <- ""
+    }
+    for (n in ls(e, all.names = TRUE)) {
+      if (bindingIsActive(n, e)) next
+      # a promise is left unforced: forcing one may load a package
+      if (isTRUE(tryCatch(rlang::env_binding_are_lazy(e, n), error = function(err) TRUE))) next
+      v <- get(n, envir = e, inherits = FALSE)
+      v2 <- walk(v, depth + 1L)
+      if (same(v, v2)) next
+      # A class object keeps its definition in a locked binding. The
+      # environment is the copy read back with the scenario, not the package's
+      # own, so it is unlocked, written and locked again.
+      locked <- bindingIsLocked(n, e)
+      if (locked) unlockBinding(n, e)
+      assign(n, v2, envir = e)
+      if (locked) lockBinding(n, e)
+    }
+    invisible()
+  }
+  # srcref attributes sit on the calls inside a function body as well as on
+  # the function; both name the source file
+  strip_lang <- function(x) {
+    if (!is.call(x)) return(x)
+    for (k in c("srcref", "srcfile", "wholeSrcref")) attr(x, k) <- NULL
+    for (i in seq_along(x)) {
+      el <- tryCatch(x[[i]], error = function(e) NULL)
+      if (is.call(el)) x[[i]] <- strip_lang(el)
+    }
+    x
+  }
+  scrub_fun <- function(o, depth) {
+    o <- walk_attrs(o, depth)
+    keep <- attributes(o)
+    # always reassigned: a byte-compiled function keeps the source references
+    # in its constant pool too, and setting the body drops the bytecode
+    body(o) <- strip_lang(body(o))
+    attributes(o) <- keep
+    scrub_env(environment(o), depth)
+    o
+  }
+  walk_attrs <- function(o, depth) {
+    a <- attributes(o)
+    for (n in setdiff(names(a), skip_attr)) {
+      if (identical(n, "srcref") && is.function(o)) {
+        attr(o, "srcref") <- NULL
+        next
+      }
+      v2 <- walk(a[[n]], depth + 1L)
+      if (!same(a[[n]], v2)) attr(o, n) <- v2
+    }
+    o
+  }
+  walk <- function(o, depth) {
+    if (is.null(o) || depth > 60L) return(o)
+    if (is.environment(o)) {
+      scrub_env(o, depth)
+      return(o)
+    }
+    if (is.primitive(o)) return(o)
+    # before the S4 test: an S7 class is a function with the S4 bit set
+    if (is.function(o)) return(scrub_fun(o, depth))
+    # an S7 object has the S4 bit and no slots; its properties are attributes
+    if (isS4(o) && length(methods::slotNames(o))) {
+      for (sl in methods::slotNames(o)) {
+        # an object saved by an older version can lack a slot added since
+        if (!methods::.hasSlot(o, sl)) next
+        v <- methods::slot(o, sl)
+        v2 <- v
+        if (identical(sl, "misc") && is.list(v2) && is.character(v2$path)) {
+          v2$path <- ""
+        }
+        v2 <- walk(v2, depth + 1L)
+        if (!same(v, v2)) methods::slot(o, sl, check = FALSE) <- v2
+      }
+      return(o)
+    }
+    if (is.data.frame(o)) {
+      for (n in intersect(.SLD_DECODE_ATTRS, names(attributes(o)))) {
+        attr(o, n) <- NULL
+      }
+      return(walk_attrs(o, depth))
+    }
+    if (is.list(o)) {
+      nm <- names(o)
+      for (i in seq_along(o)) {
+        v <- o[[i]]
+        if (is.null(v)) next
+        key <- if (is.null(nm)) "" else nm[i]
+        v2 <- if (identical(key, "path") && is.character(v) && length(v) == 1L) {
+          .sld_rel(v, root)
+        } else if (identical(key, "resolved") && is.character(v)) {
+          ""
+        } else {
+          walk(v, depth + 1L)
+        }
+        if (!same(v, v2)) o[[i]] <- v2
+      }
+      return(walk_attrs(o, depth))
+    }
+    if (!is.null(attributes(o))) o <- walk_attrs(o, depth)
+    o
+  }
+  walk(x, 0L)
+}
+
+# Clear the machine-local parts of an in-memory scenario: the solver command
+# line, session caches and the paths of its references (made relative). The
+# storage paths deeper in the object are cleared by `.sld_scrub_deep()`.
+.sld_strip_object <- function(scen, scope, keep_solver) {
   # The solver command line is the one absolute path the load-time rebase does
   # not reconstruct, and every backend regenerates it when empty.
   if (is.list(scen@settings@solver)) {
@@ -458,14 +628,21 @@ drop_solver_outputs <- function(object, runs = NULL, dry_run = TRUE,
     scen@misc$tmp.dir <- NULL
   }
 
-  # Keep the name and hash of every reference -- they are what resolves it.
-  for (k in c("model_ref", "repo_ref")) {
-    if (!is.null(scen@misc[[k]]$path)) scen@misc[[k]]$path <- NULL
+  # Every reference keeps its name and hash, which resolve it first, and its
+  # path relative to the project, which resolves it after. A path outside the
+  # project identifies the machine and is cleared. `misc$base` (the scenario
+  # an interpolation was built on) is the same kind of link.
+  root <- tryCatch(dirname(get_registry_file()), error = function(e) "")
+  for (k in c("model_ref", "repo_ref", "base")) {
+    if (!is.null(scen@misc[[k]]$path)) {
+      scen@misc[[k]]$path <- .sld_rel(scen@misc[[k]]$path, root)
+    }
   }
   if (is.list(scen@misc$dataset_ref)) {
     for (i in seq_along(scen@misc$dataset_ref)) {
       if (!is.null(scen@misc$dataset_ref[[i]]$path)) {
-        scen@misc$dataset_ref[[i]]$path <- NULL
+        scen@misc$dataset_ref[[i]]$path <-
+          .sld_rel(scen@misc$dataset_ref[[i]]$path, root)
       }
     }
   }
@@ -492,31 +669,21 @@ drop_solver_outputs <- function(object, runs = NULL, dry_run = TRUE,
 # Rewrite a SAVED scen.RData: apply the object-level strip and blank the
 # machine paths. Blanking the paths is safe because
 # `.scenario_rebase_paths()` rebuilds each of them from the folder being read.
-.sui_scrub_rdata <- function(dir, scope = "share", keep_solver = FALSE) {
+.sld_scrub_rdata <- function(dir, scope = "share", keep_solver = FALSE) {
   f <- .scen_file_find(dir)
   if (!file.exists(f)) return(FALSE)
   obj <- .scen_file_read(f)
   if (is.null(obj) || !is(obj, "scenario")) return(FALSE)
 
-  obj <- .sui_strip_object(obj, scope, keep_solver)
+  obj <- .sld_strip_object(obj, scope, keep_solver)
   obj@path <- ""
-  blank <- function(x) {
-    if (isS4(x) && .hasSlot(x, "misc") && !is.null(x@misc$path)) {
-      x@misc$path <- ""
-    }
-    x
-  }
-  obj@modInp <- blank(obj@modInp)
-  for (p in names(obj@modInp@parameters)) {
-    obj@modInp@parameters[[p]] <- blank(obj@modInp@parameters[[p]])
-  }
-  if (isS4(obj@modOut)) {
-    obj@modOut <- blank(obj@modOut)
-    for (v in names(obj@modOut@variables)) {
-      obj@modOut@variables[[v]] <- blank(obj@modOut@variables[[v]])
+  root <- tryCatch(dirname(get_registry_file()), error = function(e) "")
+  for (sl in c("modInp", "modOut", "model", "settings")) {
+    if (.hasSlot(obj, sl)) {
+      methods::slot(obj, sl, check = FALSE) <-
+        .sld_scrub_deep(methods::slot(obj, sl), root)
     }
   }
-  if (isS4(obj@model)) obj@model <- blank(obj@model)
 
   # scrubbed in place, in the current format: a legacy .RData read here is
   # rewritten as .rds and the old file removed
@@ -531,7 +698,7 @@ drop_solver_outputs <- function(object, runs = NULL, dry_run = TRUE,
 # solve's `hostname` / `user` into its own manifest PRECISELY so they survive
 # the run folder being deleted -- which is also what makes them outlive a
 # scrub aimed only at runs.
-.sui_scrub_yml <- function(dir, keys, pattern = "^run[.]yml$") {
+.sld_scrub_yml <- function(dir, keys, pattern = "^run[.]yml$") {
   ff <- list.files(dir, pattern = pattern, recursive = TRUE,
                    full.names = TRUE)
   n <- 0L
@@ -548,7 +715,7 @@ drop_solver_outputs <- function(object, runs = NULL, dry_run = TRUE,
 }
 
 # Blank the cmdline row of every solver.csv (and its extension-less sibling).
-.sui_scrub_solver_csv <- function(dir) {
+.sld_scrub_solver_csv <- function(dir) {
   ff <- c(list.files(dir, pattern = "^solver\\.csv$", recursive = TRUE,
                      full.names = TRUE),
           list.files(dir, pattern = "^solver$", recursive = TRUE,
@@ -568,16 +735,22 @@ drop_solver_outputs <- function(object, runs = NULL, dry_run = TRUE,
   n
 }
 
-# Drop the path fields from scenario.yml, keeping name and hash.
-.sui_scrub_manifest <- function(dir) {
+# Make the path fields of scenario.yml portable, keeping name and hash: a
+# path inside the project becomes relative to it (the links to a base
+# scenario's tables resolve through it), any other absolute path is cleared.
+.sld_scrub_manifest <- function(dir) {
   f <- fp(dir, "scenario.yml")
   if (!file.exists(f)) return(FALSE)
   mf <- tryCatch(yaml::read_yaml(f), error = function(e) NULL)
   if (is.null(mf)) return(FALSE)
-  if (!is.null(mf$model$path)) mf$model$path <- NULL
+  root <- tryCatch(dirname(get_registry_file()), error = function(e) "")
+  if (!is.null(mf$model$path)) mf$model$path <- .sld_rel(mf$model$path, root)
+  if (!is.null(mf$base$path)) mf$base$path <- .sld_rel(mf$base$path, root)
   if (is.list(mf$datasets)) {
     for (i in seq_along(mf$datasets)) {
-      if (!is.null(mf$datasets[[i]]$path)) mf$datasets[[i]]$path <- NULL
+      if (!is.null(mf$datasets[[i]]$path)) {
+        mf$datasets[[i]]$path <- .sld_rel(mf$datasets[[i]]$path, root)
+      }
     }
   }
   tryCatch({ yaml::write_yaml(mf, f); TRUE }, error = function(e) FALSE)
@@ -589,7 +762,7 @@ drop_solver_outputs <- function(object, runs = NULL, dry_run = TRUE,
 # backend may too. Note what it CANNOT see -- `scen.RData` is xz-compressed,
 # so a byte search will not find a path inside it. That object is checked by
 # reading it back, not by scanning (see the tests).
-.sui_scan_identity <- function(dir, id) {
+.sld_scan_identity <- function(dir, id) {
   pats <- c(id$home, id$user)
   pats <- pats[nzchar(pats)]
   if (!length(pats)) return(character(0))
@@ -612,6 +785,253 @@ drop_solver_outputs <- function(object, runs = NULL, dry_run = TRUE,
     }
   }
   hit
+}
+
+# -- reporting what may still be private ---------------------------------- #
+
+# What identifies this machine and its user: home directory, login, host
+# name, and the name and email git is configured with.
+.cld_identity <- function() {
+  id <- .sld_identity()
+  host <- tryCatch(unname(Sys.info()["nodename"]), error = function(e) "")
+  git <- function(key) {
+    out <- tryCatch(suppressWarnings(system2("git", c("config", "--get", key),
+                                             stdout = TRUE, stderr = FALSE)),
+                    error = function(e) character(0))
+    trimws(out[nzchar(trimws(out))])[1]
+  }
+  list(home = id$home, user = id$user, host = host[nzchar(host %||% "")],
+       git_name = git("user.name") %||% NA_character_,
+       git_email = git("user.email") %||% NA_character_)
+}
+
+# The patterns searched for, with what a hit is and how serious it is.
+# red: a local system detail -- this machine, its login, its git identity --
+# or a string shaped like a credential.
+# yellow: unusual for model data -- any email address or absolute path.
+.cld_patterns <- function(id, extra = character()) {
+  esc <- function(x) gsub("([][{}()+*^$|\\\\.?])", "\\\\\\1", x)
+  pat <- function(kind, severity, regex, label = kind) {
+    data.frame(kind = kind, severity = severity, regex = regex, label = label,
+               stringsAsFactors = FALSE)
+  }
+  ok <- function(x) length(x) && !is.na(x[1]) && nchar(x[1]) >= 3
+  rows <- list(
+    if (ok(id$home)) pat("home directory", "red", esc(id$home)),
+    if (ok(id$home)) pat("home directory", "red",
+                         esc(gsub("/", "\\\\", id$home, fixed = TRUE))),
+    # a login is matched as a path component: as a bare word it is too common
+    if (ok(id$user)) pat("user login", "red",
+                         paste0("[\\\\/]", esc(id$user), "[\\\\/]")),
+    if (ok(id$host)) pat("host name", "red", paste0("\\b", esc(id$host), "\\b")),
+    if (ok(id$git_name)) pat("git user name", "red", esc(id$git_name)),
+    if (ok(id$git_email)) pat("git user email", "red", esc(id$git_email)),
+    pat("credential-like string", "red",
+        "(hf_[A-Za-z0-9]{30,}|sk-ant-[A-Za-z0-9_-]{20,}|gh[pousr]_[A-Za-z0-9]{30,}|AKIA[0-9A-Z]{16}|xox[baprs]-[A-Za-z0-9-]{10,})"),
+    # Text-shaped only: in a binary file (compressed Arrow, Parquet) random
+    # bytes match a loose pattern. A path needs two separators and plain
+    # path characters; an email, a dotted lower-case domain.
+    pat("email address", "yellow",
+        "[A-Za-z0-9._%+-]{2,}@[a-z0-9-]{2,}(\\.[a-z0-9-]{2,})*\\.[a-z]{2,6}([^A-Za-z0-9]|$)"),
+    pat("absolute path", "yellow",
+        "(^|[^A-Za-z0-9])([A-Za-z]:[\\\\/][A-Za-z0-9 ._~()&+-]{2,}[\\\\/][A-Za-z0-9 ._~()&+-]{2,}|/(home|Users|mnt|media|root)/[A-Za-z0-9._~-]{2,}/)"),
+    pat("URL with credentials", "yellow", "[a-z]+://[^/\\s:@]+:[^/\\s@]+@")
+  )
+  for (x in extra[nzchar(extra)]) {
+    rows <- c(rows, list(pat("listed by you", "red", esc(x), x)))
+  }
+  do.call(rbind, Filter(Negate(is.null), rows))
+}
+
+# The bytes of a file as stored, and decompressed when it is an R object file
+# (gzip, bzip2 or xz): a path inside scen.rds is invisible to a byte search
+# of the compressed file.
+.cld_bytes <- function(f, max_mb) {
+  sz <- file.size(f)
+  if (is.na(sz) || sz == 0) return(raw(0))
+  if (sz > max_mb * 1024^2) return(NULL)
+  # A table file is searched by its TEXT -- column names, metadata and the
+  # distinct string values -- not its bytes: compressed columns hide real
+  # strings from a byte search, and their random bytes look like matches.
+  if (grepl("\\.(arrow|feather|ipc|parquet)$", f, ignore.case = TRUE)) {
+    txt <- tryCatch(.cld_table_text(f), error = function(e) NULL)
+    if (!is.null(txt)) return(charToRaw(paste(txt, collapse = "\n")))
+  }
+  buf <- tryCatch(readBin(f, "raw", n = sz), error = function(e) raw(0))
+  if (grepl("\\.(rds|RData|rda)$", f, ignore.case = TRUE) && length(buf) > 3) {
+    un <- tryCatch(memDecompress(buf, type = "unknown"), error = function(e) NULL)
+    if (!is.null(un)) buf <- un
+  }
+  buf
+}
+
+# The text a table file holds: column names, schema metadata, and the
+# distinct values of its string and dictionary columns.
+.cld_table_text <- function(f) {
+  tb <- if (grepl("\\.parquet$", f, ignore.case = TRUE)) {
+    arrow::read_parquet(f, as_data_frame = FALSE)
+  } else {
+    arrow::read_ipc_file(f, as_data_frame = FALSE)
+  }
+  out <- c(names(tb), unlist(tb$schema$metadata, use.names = TRUE))
+  for (nm in names(tb)) {
+    ty <- tb[[nm]]$type
+    if (inherits(ty, c("Utf8", "LargeUtf8", "DictionaryType"))) {
+      # distinct values in arrow, before anything reaches R: a column can hold
+      # a hundred million rows and a few hundred distinct names
+      v <- arrow::call_function("unique", tb[[nm]])
+      if (inherits(ty, "DictionaryType")) v <- v$cast(arrow::utf8())
+      v <- as.vector(v)
+      out <- c(out, as.character(v[!is.na(v)]))
+    }
+  }
+  out
+}
+
+# Search `buf` for one pattern; the matches, as text, at most `n`.
+.cld_matches <- function(buf, regex, n = 3L) {
+  at <- tryCatch(suppressWarnings(grepRaw(regex, buf, all = TRUE, value = FALSE)),
+                 error = function(e) integer(0))
+  if (!length(at)) return(list(count = 0L, examples = character(0)))
+  ex <- vapply(utils::head(at, n), function(i) {
+    m <- tryCatch(suppressWarnings(grepRaw(regex, buf[i:min(length(buf), i + 199L)],
+                                           value = TRUE)),
+                  error = function(e) raw(0))
+    if (is.list(m)) m <- m[[1]]
+    # printable ASCII only: the bytes come from binary files as often as not
+    m[m < as.raw(0x20) | m > as.raw(0x7e)] <- charToRaw("?")
+    substr(rawToChar(m), 1, 120)
+  }, character(1))
+  list(count = length(at), examples = unique(ex))
+}
+
+#' Review the local system details a folder carries
+#'
+#' @description
+#' Looks through every file under a folder -- including the scenario objects
+#' stored inside compressed `.rds` / `.RData` files -- for local system
+#' details: the home directory, the login and host name, the name and email
+#' git is configured with, and absolute paths. It also flags anything shaped
+#' like a token or a password, and content that is unusual for model data,
+#' such as an email address or a URL carrying a password. It reports; it
+#' changes nothing. [strip_local_details()] removes the details energyRt itself
+#' writes.
+#'
+#' @details
+#' The result is `"green"` when nothing matched, `"yellow"` when only unusual
+#' content matched, and `"red"` when a local system detail or a
+#' credential-shaped string did. A publishing step is expected to pause on
+#' yellow or red so the findings can be read and a decision taken.
+#'
+#' **The review covers the patterns it knows**, which are the details a
+#' machine leaves behind. What a model's own data means is not among them, so
+#' green says that nothing matched rather than that the folder is cleared for
+#' release -- the decision to share stays with whoever shares it.
+#'
+#' Files larger than `max_mb` (after reading, before decompression) are
+#' listed as not checked.
+#'
+#' @param object a scenario object, or the path to a folder (a stored
+#'   scenario, a project, or any folder about to be published).
+#' @param extra character, further strings to look for (names of people,
+#'   organisations, project code names); anything matching is reported
+#'   as `"red"`.
+#' @param max_mb numeric, files above this size are not read.
+#' @param verbose logical, print the report.
+#'
+#' @return invisibly, a list of class `local_details_check`: `status`
+#'   (`"green"`, `"yellow"` or `"red"`), `findings` (a data frame: `file`,
+#'   `kind`, `severity`, `count`, `examples`), `skipped` (files not read),
+#'   `path` and `disclaimer`.
+#' @seealso [strip_local_details()], [prepare_for_sharing()]
+#' @export
+#' @examples
+#' \dontrun{
+#' r <- check_local_details("path/to/folder/to/publish")
+#' r$status
+#' r$findings
+#' }
+check_local_details <- function(object, extra = character(), max_mb = 2048,
+                            verbose = isVerbose()) {
+  dir <- if (is(object, "scenario")) object@path else as.character(object)
+  stopifnot(length(dir) == 1L, nzchar(dir))
+  if (!dir.exists(dir)) stop("No folder at '", dir, "'.", call. = FALSE)
+  dir <- gsub("[\\/]+", "/", dir)
+  pats <- .cld_patterns(.cld_identity(), extra)
+  ff <- list.files(dir, recursive = TRUE, full.names = TRUE, all.files = TRUE,
+                   no.. = TRUE)
+  ff <- ff[!dir.exists(ff)]
+  rows <- list()
+  skipped <- character(0)
+  for (f in ff) {
+    buf <- .cld_bytes(f, max_mb)
+    rel <- substring(gsub("[\\/]+", "/", f), nchar(dir) + 2L)
+    if (is.null(buf)) {
+      skipped <- c(skipped, rel)
+      next
+    }
+    if (!length(buf)) next
+    for (i in seq_len(nrow(pats))) {
+      m <- .cld_matches(buf, pats$regex[i])
+      if (m$count == 0L) next
+      rows[[length(rows) + 1L]] <- data.frame(
+        file = rel, kind = pats$kind[i], severity = pats$severity[i],
+        count = m$count, examples = paste(m$examples, collapse = " | "),
+        stringsAsFactors = FALSE)
+    }
+  }
+  findings <- if (length(rows)) do.call(rbind, rows) else data.frame(
+    file = character(), kind = character(), severity = character(),
+    count = integer(), examples = character(), stringsAsFactors = FALSE)
+  # a hit for the home directory is also an absolute path: report it once
+  if (nrow(findings)) {
+    red_files <- findings$file[findings$kind == "home directory"]
+    findings <- findings[!(findings$kind == "absolute path" &
+                             findings$file %in% red_files), , drop = FALSE]
+    findings <- unique(findings)
+    rownames(findings) <- NULL
+  }
+  status <- if (any(findings$severity == "red")) "red" else
+    if (nrow(findings) || length(skipped)) "yellow" else "green"
+  disclaimer <- paste(
+    "This review covers the local system details it knows how to look for,",
+    "and flags unusual content. Green means nothing matched, not that the",
+    "folder is cleared for release; the decision to share stays with whoever",
+    "shares it.")
+  out <- structure(list(status = status, findings = findings,
+                        skipped = skipped, path = dir, disclaimer = disclaimer),
+                   class = "local_details_check")
+  if (verbose) print(out)
+  invisible(out)
+}
+
+#' @exportS3Method base::print
+print.local_details_check <- function(x, n = 20L, ...) {
+  cat("Pre-sharing review of '", x$path, "': ", toupper(x$status),
+      "\n", sep = "")
+  f <- x$findings
+  if (nrow(f)) {
+    by_kind <- tapply(f$count, paste0(f$severity, ": ", f$kind), sum)
+    for (k in names(by_kind)) {
+      cat("  ", k, " -- ", by_kind[[k]], " match(es) in ",
+          length(unique(f$file[paste0(f$severity, ": ", f$kind) == k])),
+          " file(s)\n", sep = "")
+    }
+    cat("\n")
+    show <- utils::head(f[order(f$severity != "red"), ], n)
+    for (i in seq_len(nrow(show))) {
+      cat("  [", show$severity[i], "] ", show$file[i], " (", show$kind[i],
+          ", ", show$count[i], "): ", show$examples[i], "\n", sep = "")
+    }
+    if (nrow(f) > n) cat("  ... and ", nrow(f) - n, " more\n", sep = "")
+  }
+  if (length(x$skipped)) {
+    cat("  not checked (too large): ", paste(utils::head(x$skipped, 5),
+                                             collapse = ", "),
+        if (length(x$skipped) > 5) " ...", "\n", sep = "")
+  }
+  cat("\n", x$disclaimer, "\n", sep = "")
+  invisible(x)
 }
 
 #' Remove machine and user information from a stored scenario
@@ -654,11 +1074,22 @@ drop_solver_outputs <- function(object, runs = NULL, dry_run = TRUE,
 #' @param confirm logical, required to edit in place.
 #' @param verbose logical.
 #'
+#' Links to other scenarios, models and datasets keep their name and hash, and
+#' a path inside the project is made relative to it rather than removed, so a
+#' scenario built on a base still finds the base's tables. Paths deeper in the
+#' stored object are cleared as well: those of every stored table, the
+#' attributes a solution decoder leaves on results, and the source-file
+#' references of packages installed from source.
+#'
+#' After the pass the copy is checked with [check_local_details()], whose result
+#' is returned; it reports, it does not remove.
+#'
 #' @return invisibly, a list with `path`, `scope`, `run_yml` (run and solution
 #'   records scrubbed),
-#'   `solver_csv`, and `remaining` — files that still contain the home
-#'   directory or user name after the pass, which should be empty.
-#' @seealso [prepare_for_sharing()], [scenario_artifacts()]
+#'   `solver_csv`, `remaining` — files that still contain the home
+#'   directory or user name after the pass, which should be empty — and
+#'   `check`, the [check_local_details()] report on the result.
+#' @seealso [check_local_details()], [prepare_for_sharing()], [scenario_artifacts()]
 #' @export
 #' @examples
 #' \dontrun{
@@ -667,9 +1098,9 @@ drop_solver_outputs <- function(object, runs = NULL, dry_run = TRUE,
 #'
 #' # in place, on the scenario's own folder -- `confirm = TRUE` is required
 #' # because it rewrites what is on disk
-#' strip_user_info(scen, confirm = TRUE)
+#' strip_local_details(scen, confirm = TRUE)
 #' }
-strip_user_info <- function(object, path = NULL, scope = c("share", "store"),
+strip_local_details <- function(object, path = NULL, scope = c("share", "store"),
                             keep_solver = FALSE, confirm = FALSE,
                             verbose = isVerbose()) {
   from <- if (is(object, "scenario")) object@path else as.character(object)
@@ -699,18 +1130,19 @@ strip_user_info <- function(object, path = NULL, scope = c("share", "store"),
   }
 
   out <- if (in_place) gsub("[\\/]+", "/", from) else
-    .sui_copy_tree(from, path)
+    .sld_copy_tree(from, path)
 
-  .sui_scrub_rdata(out, scope, keep_solver)
-  .sui_scrub_manifest(out)
+  .sld_scrub_rdata(out, scope, keep_solver)
+  .sld_scrub_manifest(out)
   keys <- c("cmdline", "solver")
   if (identical(scope, "share")) keys <- c(keys, "hostname", "user")
-  n_run <- .sui_scrub_yml(out, keys, "^run[.]yml$") +
-    .sui_scrub_yml(out, keys, "^modOut[.]yml$")
-  n_csv <- .sui_scrub_solver_csv(out)
+  n_run <- .sld_scrub_yml(out, keys, "^run[.]yml$") +
+    .sld_scrub_yml(out, keys, "^modOut[.]yml$")
+  n_csv <- .sld_scrub_solver_csv(out)
   if (identical(scope, "share")) unlink(fp(out, "logfile.csv"), force = TRUE)
 
-  remaining <- .sui_scan_identity(out, .sui_identity())
+  remaining <- .sld_scan_identity(out, .sld_identity())
+  check <- check_local_details(out, verbose = FALSE)
 
   if (verbose) {
     .emit("Stripped '", out, "' (scope = ", scope, "): ",
@@ -724,9 +1156,13 @@ strip_user_info <- function(object, path = NULL, scope = c("share", "store"),
                 paste0("
    ... and ", length(remaining) - 5, " more"))
     }
+    .say("  Private-information check: ", toupper(check$status),
+         if (!identical(check$status, "green"))
+           " -- see check_local_details() for the findings")
   }
   invisible(list(path = out, scope = scope, run_yml = n_run,
-                 solver_csv = n_csv, remaining = remaining, dry_run = FALSE))
+                 solver_csv = n_csv, remaining = remaining, check = check,
+                 dry_run = FALSE))
 }
 
 #' Prepare a stored scenario for sharing
@@ -737,7 +1173,7 @@ strip_user_info <- function(object, path = NULL, scope = c("share", "store"),
 #' untouched.
 #'
 #' @details
-#' Runs [drop_solver_outputs()] then [strip_user_info()] on the copy, and
+#' Runs [drop_solver_outputs()] then [strip_local_details()] on the copy, and
 #' reports anything it could not make portable rather than producing a folder
 #' that fails on the recipient's machine.
 #'
@@ -753,7 +1189,7 @@ strip_user_info <- function(object, path = NULL, scope = c("share", "store"),
 #' @param object a scenario object, or the path to a stored scenario.
 #' @param path target directory. Required.
 #' @param scope `"share"` (default) or `"store"`, passed to
-#'   [strip_user_info()].
+#'   [strip_local_details()].
 #' @param keep_runs logical, keep the solver scratch. `FALSE` by default.
 #' @param keep_reports logical, keep rendered reports. `FALSE` by default:
 #'   they re-render from the object and the template, and are the one artifact
@@ -765,7 +1201,7 @@ strip_user_info <- function(object, path = NULL, scope = c("share", "store"),
 #' @return invisibly, a list: `path`, `mb_before`, `mb_after`, `freed_mb`,
 #'   `remaining` (files still carrying the home directory or user name) and
 #'   `unresolved` (references that will not travel).
-#' @seealso [strip_user_info()], [drop_solver_outputs()]
+#' @seealso [strip_local_details()], [drop_solver_outputs()]
 #' @export
 #' @examples
 #' \dontrun{
@@ -793,7 +1229,7 @@ prepare_for_sharing <- function(object, path, scope = c("share", "store"),
   }
   mb_before <- dir_size(from, missing = "zero") / 1024^2
 
-  out <- .sui_copy_tree(from, path)
+  out <- .sld_copy_tree(from, path)
 
   freed <- 0
   if (!keep_runs) {
@@ -826,7 +1262,7 @@ prepare_for_sharing <- function(object, path, scope = c("share", "store"),
     }
   }
 
-  r <- strip_user_info(out, path = NULL, scope = scope,
+  r <- strip_local_details(out, path = NULL, scope = scope,
                        keep_solver = keep_solver, confirm = TRUE,
                        verbose = FALSE)
 

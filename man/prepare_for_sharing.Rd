@@ -20,7 +20,7 @@ prepare_for_sharing(
 \item{path}{target directory. Required.}
 
 \item{scope}{\code{"share"} (default) or \code{"store"}, passed to
-\code{\link[=strip_user_info]{strip_user_info()}}.}
+\code{\link[=strip_local_details]{strip_local_details()}}.}
 
 \item{keep_runs}{logical, keep the solver scratch. \code{FALSE} by default.}
 
@@ -44,7 +44,7 @@ and removes the machine it was made on — in one call. The original is left
 untouched.
 }
 \details{
-Runs \code{\link[=drop_solver_outputs]{drop_solver_outputs()}} then \code{\link[=strip_user_info]{strip_user_info()}} on the copy, and
+Runs \code{\link[=drop_solver_outputs]{drop_solver_outputs()}} then \code{\link[=strip_local_details]{strip_local_details()}} on the copy, and
 reports anything it could not make portable rather than producing a folder
 that fails on the recipient's machine.
 
@@ -71,5 +71,5 @@ prepare_for_sharing(scen, path = file.path(tempdir(), "share"),
 }
 }
 \seealso{
-\code{\link[=strip_user_info]{strip_user_info()}}, \code{\link[=drop_solver_outputs]{drop_solver_outputs()}}
+\code{\link[=strip_local_details]{strip_local_details()}}, \code{\link[=drop_solver_outputs]{drop_solver_outputs()}}
 }

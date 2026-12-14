@@ -403,8 +403,8 @@ reference:
   - drop_scenario_run
   - drop_solver_outputs
   - upgrade_scenario_layout
-  - strip_user_info
-  - check_user_info
+  - strip_local_details
+  - check_local_details
   - prepare_for_sharing
   - matches("registry")
   - matches("dataset")

@@ -1329,7 +1329,7 @@ scenario_solutions <- function(object, peek = TRUE) {
 
 # The run's own solver identity, from the `solver.csv` it was solved with.
 # `cmdline` is deliberately excluded: it is an absolute, machine-local path
-# that every backend regenerates when empty, and `strip_user_info()` clears it
+# that every backend regenerates when empty, and `strip_local_details()` clears it
 # on purpose. Restoring it would put a username back into a saved object.
 .solver_identity <- function(solver_dir) {
   m <- tryCatch(.read_solver_meta(solver_dir), error = function(e) NULL)
@@ -1606,7 +1606,7 @@ promote_solution <- function(object, run = NULL, save = TRUE, verbose = isVerbos
   staging <- paste0(final, ".incoming")
   unlink(staging, recursive = TRUE, force = TRUE)
   on.exit(unlink(staging, recursive = TRUE, force = TRUE), add = TRUE)
-  .sui_copy_tree(src, staging)
+  .sld_copy_tree(src, staging)
   # a stale manifest copied from the source would claim the wrong provenance
   unlink(.modout_manifest_path(staging), force = TRUE)
 
