@@ -44,24 +44,25 @@ bands:
               D365 <- calendars$d365_h24
           - gallery:
               - figure: |
-                  autoplot(T_SOL, region = "R06", calendar = D365,
-                    palette = "combined") +
+                  autoplot(T_SOL, region = "R06", calendar = D365) +
+                    energypal::scale_fill_energy_c(
+                      palette = "solaratlas_ghi") +
                     ggplot2::labs(subtitle = NULL) +
                     ggplot2::guides(fill = ggplot2::guide_colourbar(
                       title = "factor"))
                 show_call: false
-                caption: '`autoplot(T_SOL, region = "R06", calendar = D365, palette = "combined")`: solar, hour by day of the year'
+                caption: '`autoplot(T_SOL, region = "R06", calendar = D365)`: solar, hour by day of the year, in the solar atlas colours'
               - figure: |
-                  autoplot(T_WIN, region = "R06", calendar = D365,
-                    palette = "combined") +
+                  autoplot(T_WIN, region = "R06", calendar = D365) +
+                    energypal::scale_fill_energy_c(
+                      palette = "windatlas_speed") +
                     ggplot2::labs(subtitle = NULL) +
                     ggplot2::guides(fill = ggplot2::guide_colourbar(
                       title = "factor"))
                 show_call: false
-                caption: '`autoplot(T_WIN, ...)`: wind'
+                caption: '`autoplot(T_WIN, ...)`: wind, in the wind atlas colours'
               - figure: |
-                  autoplot(T_HYD, region = "R06", calendar = D365,
-                    palette = "combined") +
+                  autoplot(T_HYD, region = "R06", calendar = D365) +
                     ggplot2::labs(subtitle = NULL) +
                     ggplot2::guides(fill = ggplot2::guide_colourbar(
                       title = "factor"))
@@ -69,14 +70,14 @@ bands:
                 caption: '`autoplot(T_HYD, ...)`: hydro inflow, constant within a day'
               - figure: |
                   autoplot(T_SOL, style = "line", region = "R06",
-                    calendar = D365, palette = "combined") +
+                    calendar = D365) +
                     ggplot2::labs(subtitle = NULL, y = "factor")
                 show_call: false
-                caption: '`autoplot(T_SOL, style = "line", ...)`: the days of the year over the hours, a shade per tier (`FL` fixed tilt, `TH` tracking)'
+                caption: '`autoplot(T_SOL, style = "line", ...)`: the days of the year over the hours, a colour per tier (`FL` fixed tilt, `TH` tracking)'
             ncol: 4
             w: 4.4
             h: 3.6
-          - text: '`autoplot()` of a `weather` object draws a heat map by default; `calendar =` lays the timeslices out, `region =` picks regions, `group =` and `facet =` choose what is coloured and what is split into panels. `palette = "combined"` (an *energypal* palette) draws the chart in the colour of the carrier, read from the name or the description of the series; a viridis option (`"D"`) is the default.'
+          - text: '`autoplot()` of a `weather` object draws a heat map by default; `calendar =` lays the timeslices out, `region =` picks regions, `group =` and `facet =` choose what is coloured and what is split into panels. `palette =` takes a viridis option (`"D"` by default) or an *energypal* palette such as `"carriers"`, which draws the chart in shades of the carrier''s colour; a continuous *energypal* scale replaces the fill, here `+ energypal::scale_fill_energy_c(palette = "solaratlas_ghi")` for solar and `"windatlas_speed"` for wind.'
 
 panels:
   - title: The weather class

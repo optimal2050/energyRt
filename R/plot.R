@@ -875,7 +875,7 @@ plot_object_collection <- function(object, class = NULL, comm = NULL,
 #'   without `ava.lo` shows its default of 0). Non-finite defaults (e.g.
 #'   `ava.up = Inf`) are listed in the caption instead of drawn.
 #' @param palette `NULL` (default) for the ggplot2 hues, a viridis option
-#'   (`"D"`), or the name of an energypal palette (`"combined"`): the
+#'   (`"D"`), or the name of an energypal palette (`"carriers"`): the
 #'   chart is then drawn in shades of the colour that palette gives the
 #'   carrier of the object -- the commodity it consumes or supplies, else a
 #'   carrier named in its description. A map takes viridis `"D"` by default.
@@ -1745,7 +1745,7 @@ plot_object_map <- function(object, param = NULL, year = NULL,
 #'   annual totals over the target years; `FALSE` aggregates only the given
 #'   data years.
 #' @param palette viridis palette option, as in [ggplot2::scale_fill_viridis_d()],
-#'   or the name of an energypal palette (`"combined"`): the chart is
+#'   or the name of an energypal palette (`"carriers"`): the chart is
 #'   then drawn in shades of the colour that palette gives the commodity.
 #' @param scales the y scales of the panels of the line and area styles:
 #'   `"fixed"` (default, one scale), `"free_y"` (one per panel), or `"auto"`
@@ -2348,7 +2348,7 @@ gg_heatmap <- function(object, calendar = NULL, value = NULL, facet = NULL,
 #'   ordered axis. In every case region and year (when present) are drawn as
 #'   facets.
 #' @param palette Viridis color option for the heatmap fill, or the name of an
-#'   energypal palette (`"combined"`): the chart is then drawn in
+#'   energypal palette (`"carriers"`): the chart is then drawn in
 #'   shades of the colour that palette gives the factor's carrier, read from
 #'   the object's name or the first word of its description.
 #' @param datetime Logical (line/area only). If `TRUE`, place the profile on a
@@ -2785,9 +2785,10 @@ autoplot.weather <- function(object, style = c("heatmap", "line", "area"),
 #'   geoscale attached to `object` is used. Region polygons need `sf`; without
 #'   it, only centroids and routes are drawn.
 #' @param labels Logical; label region centroids with their names (default `TRUE`).
-#' @param route_color Colour of the route arrows.
+#' @param route_color Colour of the route arrows. The regions a route reaches
+#'   are filled in wheat, the others in grey.
 #' @param palette `NULL` (default), or the name of an energypal palette
-#'   (`"combined"`): the routes are then drawn in the colour that
+#'   (`"carriers"`): the routes are then drawn in the colour that
 #'   palette gives the traded commodity, where the trades carry one.
 #' @param comm draw only the trades carrying this commodity (or these). `NULL`
 #'   (default) draws every one. A repository usually mixes commodities that
@@ -2799,7 +2800,8 @@ autoplot.weather <- function(object, style = c("heatmap", "line", "area"),
 #'   routes coloured by geoframe; `"auto"` (default), the stack where the
 #'   routes are on more than one geoframe and it can be drawn.
 #' @param level When `map` is a `Geoscale`, which level to draw. Defaults to the
-#'   finest, i.e. the model's own regions.
+#'   geoframe the routes are declared on where they share one, and to the
+#'   finest, i.e. the model's own regions, otherwise.
 #' @param ... Unused.
 #'
 #' @return A `ggplot` object (or `NULL`, invisibly, if there is nothing to plot).
@@ -2823,7 +2825,7 @@ autoplot.weather <- function(object, style = c("heatmap", "line", "area"),
 #' gg_trade_map(TRD, map = topia$geoscales$honeycomb, level = "zone")
 #' }
 gg_trade_map <- function(object, map = NULL, labels = TRUE,
-                           route_color = "steelblue", level = NULL,
+                           route_color = "dodgerblue", level = NULL,
                            comm = NULL, palette = NULL,
                            view = c("auto", "stack", "flat"), ...) {
   check_package("ggplot2")
@@ -2910,6 +2912,12 @@ gg_trade_map <- function(object, map = NULL, labels = TRUE,
     if (length(drawn)) {
       centers <- centers[centers$level %in% drawn, , drop = FALSE]
     }
+    # routes that share one geoframe are drawn on its regions, not on the
+    # finer ones beneath them
+    if (all_levels && length(drawn) == 1L &&
+        !identical(drawn, .geo_default_level(route_gs))) {
+      map <- .trade_map_normalise(route_gs, level = drawn)
+    }
   }
 
   have_sf <- requireNamespace("sf", quietly = TRUE) && methods::is(map, "sf")
@@ -2978,8 +2986,19 @@ gg_trade_map <- function(object, map = NULL, labels = TRUE,
 
   p <- ggplot2::ggplot()
   if (have_sf) {
-    p <- p + ggplot2::geom_sf(data = map, fill = "grey92", colour = "white",
-                              linewidth = 0.4)
+    linked <- as.character(map$region) %in% c(seg$src, seg$dst)
+    # on a map finer than a route, the regions under its ends are linked
+    if (!is.null(route_gs)) {
+      finest <- .geo_default_level(route_gs)
+      for (lv in setdiff(lvls, finest)) {
+        up <- tryCatch(unname(.geo_level_map(route_gs, from = finest,
+                                             to = lv)[as.character(map$region)]),
+                       error = function(e) NULL)
+        if (!is.null(up)) linked <- linked | up %in% c(seg$src, seg$dst)
+      }
+    }
+    p <- p + ggplot2::geom_sf(data = map, fill = .trade_fill(linked),
+                              colour = "white", linewidth = 0.4)
   } else {
     .say("Package 'sf' not available: drawing centroids and routes only, ",
             "without region shapes.")
@@ -3015,6 +3034,11 @@ gg_trade_map <- function(object, map = NULL, labels = TRUE,
     ggplot2::theme(plot.title = ggplot2::element_text(face = "bold"),
                    legend.position = "right")
 }
+
+# The fill of a region on a trade map: wheat where a route reaches it, grey
+# where none does.
+#' @noRd
+.trade_fill <- function(linked) ifelse(linked %in% TRUE, "wheat", "grey90")
 
 # The trade map of routes on several geoframes: the geoscale's stack of
 # planes, one per geoframe that carries a route, and on each plane the routes
@@ -3054,8 +3078,21 @@ gg_trade_map <- function(object, map = NULL, labels = TRUE,
     arrow = arr(head), lineend = "round", linejoin = "mitre")
   bi <- seg[seg$bidir %in% TRUE, , drop = FALSE]
   un <- seg[!(seg$bidir %in% TRUE), , drop = FALSE]
-  p <- p + ggplot2::discrete_scale(
-    "fill", palette = function(n) rep("grey92", n), guide = "none")
+  ends <- unique(c(paste(seg$level, seg$src), paste(seg$level, seg$dst)))
+  fills <- do.call(rbind, lapply(p$layers, function(l) {
+    d <- l$data
+    if (!inherits(d, "sf") || !all(c("code", "gf", ".grp") %in% names(d))) return(NULL)
+    data.frame(grp = as.character(d$.grp),
+               linked = paste(d$gf, d$code) %in% ends, stringsAsFactors = FALSE)
+  }))
+  p <- p + if (is.null(fills)) {
+    ggplot2::discrete_scale("fill", palette = function(n) rep(.trade_fill(TRUE), n),
+                            guide = "none")
+  } else {
+    fills <- fills[!duplicated(fills$grp), , drop = FALSE]
+    ggplot2::scale_fill_manual(values = stats::setNames(.trade_fill(fills$linked), fills$grp),
+                               guide = "none")
+  }
   if (nrow(un)) p <- p + routes(un, "last")
   if (nrow(bi)) p <- p + routes(bi, "both")
   p <- p + ggplot2::geom_point(

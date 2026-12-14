@@ -9,7 +9,7 @@ gg_trade_map(
   object,
   map = NULL,
   labels = TRUE,
-  route_color = "steelblue",
+  route_color = "dodgerblue",
   level = NULL,
   comm = NULL,
   palette = NULL,
@@ -30,10 +30,12 @@ it, only centroids and routes are drawn.}
 
 \item{labels}{Logical; label region centroids with their names (default \code{TRUE}).}
 
-\item{route_color}{Colour of the route arrows.}
+\item{route_color}{Colour of the route arrows. The regions a route reaches
+are filled in wheat, the others in grey.}
 
 \item{level}{When \code{map} is a \code{Geoscale}, which level to draw. Defaults to the
-finest, i.e. the model's own regions.}
+geoframe the routes are declared on where they share one, and to the
+finest, i.e. the model's own regions, otherwise.}
 
 \item{comm}{draw only the trades carrying this commodity (or these). \code{NULL}
 (default) draws every one. A repository usually mixes commodities that
@@ -41,7 +43,7 @@ share neither a geoscale level nor a capacity unit, so one at a time is
 the readable case.}
 
 \item{palette}{\code{NULL} (default), or the name of an energypal palette
-(\code{"combined"}): the routes are then drawn in the colour that
+(\code{"carriers"}): the routes are then drawn in the colour that
 palette gives the traded commodity, where the trades carry one.}
 
 \item{view}{how to draw routes declared on several geoframes of a

@@ -96,7 +96,7 @@ how many pages there are.}
 
 \item{palette, order}{for the mix charts, as in \code{\link[=autoplot.scenario]{autoplot.scenario()}}: the
 energypal palette that colours each process by its carrier (default
-\code{"combined"} where energypal is installed, \code{FALSE} for the ggplot2
+\code{"carriers"} where energypal is installed, \code{FALSE} for the ggplot2
 hues) and the ordering of the stack.}
 
 \item{y}{ignored.}

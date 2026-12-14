@@ -44,7 +44,7 @@
 #' @param curvature bend of the links as a share of their length (0 = straight).
 #' @param labels draw region names.
 #' @param palette `NULL` (default), or the name of an energypal palette
-#'   (`"combined"`): the links are then drawn in the colour that
+#'   (`"carriers"`): the links are then drawn in the colour that
 #'   palette gives each traded commodity; a commodity it does not know is
 #'   grey.
 #' @param node_size scale the node points by the capacity connected to each
@@ -357,7 +357,11 @@ gg_trade_network <- function(object, map = NULL,
                             mapping = utils::modifyList(ggplot2::aes(x = .data$x, y = .data$y, group = .data$id), mapping), ...)
   }
   p <- ggplot2::ggplot()
-  if (have_sf) p <- p + ggplot2::geom_sf(data = shapes, fill = "grey95", colour = "grey75", linewidth = 0.25)
+  if (have_sf) {
+    key <- intersect(c("region", "code"), names(shapes))
+    linked <- if (length(key)) as.character(shapes[[key[1]]]) %in% c(links$a, links$b) else TRUE
+    p <- p + ggplot2::geom_sf(data = shapes, fill = .trade_fill(linked), colour = "grey75", linewidth = 0.25)
+  }
   # headroom bands behind existing links (inputs)
   band <- paths[paths$id %in% links$id[!is.na(links$band %||% NA)], , drop = FALSE]
   if (nrow(band)) {
@@ -383,7 +387,7 @@ gg_trade_network <- function(object, map = NULL,
     names(comm_col) <- cm
   }
   if (is.null(colour_aes)) {
-    line_args$colour <- if (length(comm_col)) comm_col[[1]] else "#2C7FB8"
+    line_args$colour <- if (length(comm_col)) comm_col[[1]] else "dodgerblue"
   }
   std <- paths[paths$id %in% std_id, , drop = FALSE]
   undir <- std[!std$id %in% directed, , drop = FALSE]

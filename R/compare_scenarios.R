@@ -377,7 +377,7 @@ print.scenarios_cmp <- function(x, top = 10L, ...) {
 #'   three times the smallest, which the caption then notes.
 #' @param palette,order for the mix charts, as in [autoplot.scenario()]: the
 #'   energypal palette that colours each process by its carrier (default
-#'   `"combined"` where energypal is installed, `FALSE` for the ggplot2
+#'   `"carriers"` where energypal is installed, `FALSE` for the ggplot2
 #'   hues) and the ordering of the stack.
 #' @param page which page of panels to draw. A mix chart holds four regions,
 #'   `type = "delta"` twelve variables; the caption says which are shown and

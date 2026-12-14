@@ -324,8 +324,8 @@ test_that("scenario plots default to an energypal palette", {
   expect_null(.default_process_palette(FALSE))
   expect_identical(.default_process_palette("carriers"), "carriers")
   skip_if_not_installed("energypal")
-  skip_if_not("combined" %in% energypal::energypal_info()$name)
-  expect_identical(.default_process_palette(), "combined")
+  skip_if_not("carriers" %in% energypal::energypal_info()$name)
+  expect_identical(.default_process_palette(), "carriers")
 })
 
 test_that("object and trade plots take an energypal palette", {

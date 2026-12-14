@@ -69,7 +69,7 @@ touching a region is the links read a second way, and beside the
 corridors themselves it says the same thing twice.}
 
 \item{palette}{\code{NULL} (default), or the name of an energypal palette
-(\code{"combined"}): the links are then drawn in the colour that
+(\code{"carriers"}): the links are then drawn in the colour that
 palette gives each traded commodity; a commodity it does not know is
 grey.}
 

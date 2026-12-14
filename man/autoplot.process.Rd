@@ -115,7 +115,7 @@ of \verb{@supply}, so the argument, the legend title and the slot agree.}
 \item{type}{deprecated, use \code{param}.}
 
 \item{palette}{\code{NULL} (default) for the ggplot2 hues, a viridis option
-(\code{"D"}), or the name of an energypal palette (\code{"combined"}): the
+(\code{"D"}), or the name of an energypal palette (\code{"carriers"}): the
 chart is then drawn in shades of the colour that palette gives the
 carrier of the object -- the commodity it consumes or supplies, else a
 carrier named in its description. A map takes viridis \code{"D"} by default.}

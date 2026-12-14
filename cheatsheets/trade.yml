@@ -71,7 +71,7 @@ bands:
           - code: |
               TR <- topia$modules$electricity$repo
               HEX <- topia$geoscales$honeycomb
-              PAL <- "combined"
+              PAL <- "carriers"
             note: 'Trades of the TOPIA model: power lines between provinces, coal and gas corridors between zones. `palette =` names an *energypal* palette and draws the routes in the colour of the commodity.'
           - bullets:
               - '`gg_trade_map()`: the routes declared, on a map; `comm =` selects the commodity, `level =` the geoscale level.'

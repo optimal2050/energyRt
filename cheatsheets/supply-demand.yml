@@ -69,8 +69,7 @@ bands:
               T_ELC <- getObject(TR, name = "DEM_ELC",
                 drop = TRUE)
               D365 <- calendars$d365_h24
-              PAL <- "combined"
-            note: 'Objects of the TOPIA model. `palette =` takes a viridis option (the default) or an *energypal* palette, which draws the chart in shades of the commodity''s colour.'
+            note: 'Objects of the TOPIA model. `palette =` takes a viridis option (`"D"` by default) or an *energypal* palette, which draws the chart in shades of the commodity''s colour.'
           - bullets:
               - '**supply** `style`: `"profile"` (default), `"bar"`, `"regions"`, `"map"`; `param = "cost"` for the price.'
               - '**demand** `style`: `"area"` (default, totals by year), `"line"`, `"heatmap"`, `"map"`; `region =` picks regions.'
@@ -78,35 +77,34 @@ bands:
         items:
           - gallery:
               - figure: |
-                  autoplot(T_COA, style = "bar", palette = PAL) +
+                  autoplot(T_COA, style = "bar") +
                     ggplot2::labs(subtitle = NULL, caption = NULL)
                 show_call: false
-                caption: '`autoplot(T_COA, style = "bar", palette = PAL)`: coal available by year, stacked by price step'
+                caption: '`autoplot(T_COA, style = "bar")`: coal available by year, stacked by price step'
               - figure: |
-                  autoplot(T_GAS, style = "bar", palette = PAL) +
+                  autoplot(T_GAS, style = "bar") +
                     ggplot2::labs(subtitle = NULL, caption = NULL)
                 show_call: false
-                caption: '`autoplot(T_GAS, style = "bar", palette = PAL)`: gas'
+                caption: '`autoplot(T_GAS, style = "bar")`: gas'
               - figure: |
-                  autoplot(T_COA, style = "bar", param = "cost",
-                    palette = PAL) +
+                  autoplot(T_COA, style = "bar", param = "cost") +
                     ggplot2::labs(subtitle = NULL, caption = NULL)
                 show_call: false
                 caption: '`param = "cost"`: the price of each step over the years'
               - figure: |
-                  autoplot(DEM_ELC, palette = PAL) +
+                  autoplot(DEM_ELC) +
                     ggplot2::labs(subtitle = NULL)
                 show_call: false
-                caption: '`autoplot(DEM_ELC, palette = PAL)`: the demand built above, interpolated between its two given years (points)'
+                caption: '`autoplot(DEM_ELC)`: the demand built above, interpolated between its two given years (points)'
               - figure: |
                   autoplot(T_ELC, style = "line", region = "R06",
-                    calendar = D365, palette = PAL) +
+                    calendar = D365) +
                     ggplot2::labs(subtitle = NULL)
                 show_call: false
-                caption: '`autoplot(T_ELC, style = "line", region = "R06", calendar = D365, palette = PAL)`: load curves, a line per day'
+                caption: '`autoplot(T_ELC, style = "line", region = "R06", calendar = D365)`: load curves, a line per day'
               - figure: |
                   autoplot(T_ELC, style = "heatmap", region = "R06",
-                    calendar = D365, palette = PAL) +
+                    calendar = D365) +
                     ggplot2::labs(subtitle = NULL)
                 show_call: false
                 caption: '`style = "heatmap"`: the same year, hour by day'

@@ -343,7 +343,7 @@ getMix <- function(object,
 #'   the carrier it runs on: the commodity it consumes or supplies, else a
 #'   carrier named in its description, else its own name. Processes of one
 #'   carrier are drawn in shades of its colour, processes the palette has no
-#'   carrier for in grey. `NULL` (default) is `"combined"` where
+#'   carrier for in grey. `NULL` (default) is `"carriers"` where
 #'   energypal is installed and the ggplot2 hues where it is not; `FALSE`
 #'   always gives the ggplot2 hues. Used when the bars are coloured by process.
 #' @param order the order of the processes in the stack and the legend, by
@@ -372,7 +372,7 @@ getMix <- function(object,
 #' autoplot(scen)                                    # annual generation mix
 #' autoplot(scen, "generation", timeslice = "^SUM_")     # summer-day dispatch
 #' autoplot(scen, "capacity")
-#' autoplot(scen, "capacity", palette = "combined")  # by carrier
+#' autoplot(scen, "capacity", palette = "carriers")  # by carrier
 #' autoplot(scen, "capacity", fill = "cluster")      # capacity by cluster
 #' autoplot(scen, "capacity", fill = "vintage", facet = "process")
 #' }
@@ -480,7 +480,7 @@ autoplot.scenario <- function(object,
       dl <- dl[dl[[facet_var]] %in% unique(agg[[facet_var]]), , drop = FALSE]
     p <- p + ggplot2::geom_point(data = dl,
       ggplot2::aes(factor(.data$year), .data$value, shape = "demand"),
-      inherit.aes = FALSE, size = 8) +
+      inherit.aes = FALSE, size = 8, colour = .demand_colour) +
       ggplot2::scale_shape_manual(values = c(demand = 95), name = NULL) +
       ggplot2::guides(
         fill = ggplot2::guide_legend(order = 1L, ncol = 1L),
@@ -525,16 +525,16 @@ autoplot.scenario <- function(object,
 }
 
 # The palette of a process-keyed scenario plot: the one named; without one,
-# "combined" where energypal is installed and has it; NULL (the ggplot2
+# "carriers" where energypal is installed and has it; NULL (the ggplot2
 # hues) otherwise or on `FALSE`.
 #' @noRd
 .default_process_palette <- function(palette = NULL) {
   if (isFALSE(palette)) return(NULL)
   if (!is.null(palette)) return(palette)
   ok <- requireNamespace("energypal", quietly = TRUE) &&
-    tryCatch(is.data.frame(energypal::energypal_table("combined")),
+    tryCatch(is.data.frame(energypal::energypal_table("carriers")),
              error = function(e) FALSE)
-  if (ok) "combined" else NULL
+  if (ok) "carriers" else NULL
 }
 
 # The fill scale of a process-keyed scenario plot under an energypal palette;
@@ -581,8 +581,8 @@ autoplot.scenario <- function(object,
 # carrier of a process is looked up in this order: the commodities it consumes
 # (a technology) or carries (supply, import, export, trade); a word of its
 # description the palette knows exactly; the same commodities by an ambiguous
-# match; its own name. A storage with none of them takes the palette's
-# storage colour. Processes of one carrier get shades of its colour, the rest
+# match; its own name. A storage with none of them takes the storage colour
+# of the palette, or of the processes palette. Processes of one carrier get shades of its colour, the rest
 # shades of grey.
 #' @noRd
 .process_colours <- function(scen, process, palette) {
@@ -645,9 +645,13 @@ autoplot.scenario <- function(object,
     .carrier_match(words, palette, accept = c("exact", "alias"), what = what),
     .carrier_match(comm, palette, accept = .carrier_methods_any, what = what),
     .carrier_match(nm, palette, what = what),
-    if (methods::is(obj, "storage"))
+    # storage is a technology: where the palette has no entry for it, the
+    # processes palette has
+    if (methods::is(obj, "storage")) c(
       .carrier_match("Storage", palette, accept = c("exact", "alias"),
-                     what = what)))
+                     what = what),
+      .carrier_match("Storage", "processes", accept = c("exact", "alias"),
+                     what = what))))
 }
 
 # ── investment / availability windows ─────────────────────────────────────────
@@ -1029,6 +1033,9 @@ autoplot.repository <- function(object, type = c("windows", "objects"),
   if (length(u) == 1L && !is.na(u) && nzchar(u)) paste0(lab, ", ", u) else lab
 }
 
+# The colour of the demand overlay on the mix and dispatch charts.
+.demand_colour <- "red"
+
 # The demand met in each year and region, at the annual level. NULL when the
 # solution does not hold it; the caller then falls back on the parameter.
 #' @noRd
@@ -1096,7 +1103,7 @@ autoplot.repository <- function(object, type = c("windows", "objects"),
     names(dl)[ncol(dl)] <- "value"
     p <- p + ggplot2::geom_line(data = dl,
       ggplot2::aes(.data$hour, .data$value, linetype = "demand"),
-      inherit.aes = FALSE, linewidth = 0.8) +
+      inherit.aes = FALSE, linewidth = 0.8, colour = .demand_colour) +
       ggplot2::scale_linetype_manual(values = c(demand = "solid"), name = NULL) +
       ggplot2::guides(fill = ggplot2::guide_legend(order = 1L, ncol = 1L),
                       linetype = ggplot2::guide_legend(order = 2L)) +

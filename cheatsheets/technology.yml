@@ -80,7 +80,7 @@ bands:
               T_COA <- getObject(TR, name = "ECOA",
                                  drop = TRUE)
               HEX <- topia$geoscales$honeycomb
-              PAL <- "combined"
+              PAL <- "carriers"
             note: 'Technologies of the TOPIA model. `palette =` takes a viridis option or an *energypal* palette, which draws the chart in the colour of the fuel.'
           - bullets:
               - '`autoplot(tech)`: stock, capacity bounds and costs over the years; points are the given data, lines the interpolation.'

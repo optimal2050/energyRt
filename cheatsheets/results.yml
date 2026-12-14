@@ -118,7 +118,7 @@ panels:
         output: 9
         output_width: 46
         note: 'Storage charging is negative; `demand` closes the balance.'
-      - figure: autoplot(CO2CAP, "capacity", palette = "combined")
+      - figure: autoplot(CO2CAP, "capacity", palette = "carriers")
         w: 6
         h: 3
         alt: Installed capacity by province and milestone year, coloured by carrier

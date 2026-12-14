@@ -132,16 +132,13 @@ panels:
           )
         note: 'One call: interpolate, write, solve, read, save. The stages one by one, runs and scenarios: *Workflow & scenarios*.'
 
-  - title: '6 · Read and plot'
+  - title: '6 · Read'
     items:
       - code: |
           getData(BASE, name = "vTechCap",
                   merge = TRUE)
         output: 7
         output_width: 46
-      - figure: autoplot(BASE, type = "capacity")
-        h: 1.9
-        caption: '`autoplot()` reads the solved scenario'
       - bullets:
           - 'Every result is a table: `getData()` by variable name, `getMix()` for a commodity''s mix, `findData()` to search; `levcost()` and `report()` build on them.'
           - 'Names: `vTechCap`, `vTechNewCap`, `vTechOut`, `vTechInp`, `vObjective` -- all on the *Variables* sheet.'
@@ -151,8 +148,10 @@ panels:
       - code: |
           EWIN <- newTechnology(
             name = "EWIN",
+            desc = "Wind farm",
             output = list(comm = "ELC"),
             af = list(af.up = 0.35),
+            capacity = data.frame(cap.up = 2),
             invcost = data.frame(invcost = 1300),
             cap2act = 31.536,
             olife = 25L
@@ -163,11 +162,10 @@ panels:
             name = "WIND",
             solver = solver_options$glpk
           )
-          getData(WIND, name = "vTechCap",
-                  merge = TRUE, year = 2040)
-        output: 6
-        output_width: 46
-        note: 'The first model is untouched; the two scenarios can be compared (`compare_scenarios()`). `update()` changes a brick.'
+        note: 'Wind is the cheaper plant here, so it is capped at 2 GW and gas covers the rest. The first model is untouched; the two scenarios can be compared (`compare_scenarios()`). `update()` changes a brick.'
+      - figure: autoplot(WIND, type = "capacity")
+        h: 1.9
+        caption: '`autoplot()` reads the solved scenario: its capacity mix'
 
   - title: Further sheets
     items:

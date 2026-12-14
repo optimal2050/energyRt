@@ -53,7 +53,7 @@ multi-column layout automatically.}
 the carrier it runs on: the commodity it consumes or supplies, else a
 carrier named in its description, else its own name. Processes of one
 carrier are drawn in shades of its colour, processes the palette has no
-carrier for in grey. \code{NULL} (default) is \code{"combined"} where
+carrier for in grey. \code{NULL} (default) is \code{"carriers"} where
 energypal is installed and the ggplot2 hues where it is not; \code{FALSE}
 always gives the ggplot2 hues. Used when the bars are coloured by process.}
 
@@ -95,7 +95,7 @@ and exports plot below zero; demand is overlaid as a line.
 autoplot(scen)                                    # annual generation mix
 autoplot(scen, "generation", timeslice = "^SUM_")     # summer-day dispatch
 autoplot(scen, "capacity")
-autoplot(scen, "capacity", palette = "combined")  # by carrier
+autoplot(scen, "capacity", palette = "carriers")  # by carrier
 autoplot(scen, "capacity", fill = "cluster")      # capacity by cluster
 autoplot(scen, "capacity", fill = "vintage", facet = "process")
 }
