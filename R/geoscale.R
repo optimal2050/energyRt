@@ -42,9 +42,21 @@ NULL
 #' solves exactly as before. It is also the prerequisite for
 #' `newCommodity(geoframe = )`, which balances a commodity at a coarser level
 #' and does change the optimisation model -- see
-#' `vignette("space-resolution")`. The geoframes must NEST: adjacent levels
+#' `vignette("resolution")`. The geoframes must NEST: adjacent levels
 #' have to refine one another, or a region would be aggregated into two
 #' parents.
+#'
+#' It also SUPPLIES the region set when none is declared: the members of the
+#' geoscale's finest geoframe become `@region`, the way a calendar supplies the
+#' timeslices and a horizon the years, and one line at `verbose = 1` names the
+#' geoframe and the count. A region set given explicitly always wins, and
+#' clearing the geoscale afterwards does not clear the regions -- once filled
+#' they are declared. A geoscale with a single geoframe is therefore a way to
+#' declare a flat region set, and neither constructor needs geometry, so a map
+#' is not required: `geoscales::geoscale_from_leaftable()` takes one wide table
+#' (coarsest column first) and `geoscales::geoscale_build()` parent-child
+#' crosswalks. Without geometry the model side is unaffected, while maps and
+#' contiguity-constrained clustering are not available.
 #'
 #' `setGeoscale()` stores it on a `config` (and therefore on a `settings`, which
 #' inherits from `config`) or on a `model`. `getGeoscale()` reads it back;
@@ -183,6 +195,42 @@ check_geoscale_regions <- function(geoscale, region, level = NULL) {
 .geo_default_level <- function(geoscale) {
   check_package("geoscales")
   geoscales::geoscale_geoframes(geoscale, finest = TRUE)
+}
+
+# A geoscale's finest geoframe IS the model's atoms, so it can supply the
+# region set the way a calendar supplies the timeslices and a horizon supplies
+# the years. Without this, space was the one LP axis whose set had to be typed
+# out by hand: `.geo_hierarchy()` only appends ancestors to a set already
+# declared and returns NULL when nothing is.
+#
+# Fires only when nothing is declared, so an explicit `region` is never
+# touched. The geoscale's own member order is kept, which becomes declaration
+# order at the head of `sets$region`.
+#
+# The level-1 line is insurance against the opposite surprise: a geoscale
+# covering more ground than the objects use (a world map) now declares every
+# finest member where it used to error naming the undeclared ones.
+#' @noRd
+.geoscale_fill_region <- function(cfg, geoscale = NULL) {
+  gs <- geoscale
+  if (is.null(gs) && methods::.hasSlot(cfg, "geoscale")) gs <- cfg@geoscale
+  if (is.null(gs) || !is_geoscale(gs)) return(cfg)
+
+  declared <- as.character(cfg@region)
+  declared <- declared[!is.na(declared) & nzchar(declared)]
+  if (length(declared) > 0L) return(cfg)
+
+  check_package("geoscales")
+  level <- .geo_default_level(gs)
+  members <- as.character(geoscales::geoscale_regions(gs, level))
+  members <- members[!is.na(members) & nzchar(members)]
+  if (length(members) == 0L) return(cfg)
+
+  cfg@region <- members
+  .say("regions from the geoscale: ", length(members), " at geoframe '",
+       level, "' (", paste(utils::head(members, 4), collapse = ", "),
+       if (length(members) > 4) ", ..." else "", ")")
+  cfg
 }
 
 # Region hierarchy -------------------------------------------------------------

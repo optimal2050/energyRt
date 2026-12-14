@@ -70,6 +70,11 @@ newModel <- function(name = "", desc = "", ...) {
   # rather than surface a model later. The builder has several early returns,
   # so the check sits outside it.
   obj <- .newModel_build(name = name, desc = desc, ...)
+  # A geoscale supplies the region set when none is declared -- the spatial
+  # twin of a calendar supplying the timeslices. Here, after every argument
+  # has been routed, so an explicit `region =` is seen rather than filled over
+  # and then announced.
+  obj@config <- .geoscale_fill_region(obj@config)
   .check_model_currency(obj)
   .check_weather_units(obj)
   obj
@@ -156,6 +161,9 @@ newModel <- function(name = "", desc = "", ...) {
     arg$calendar <- NULL
   }
   ### @geoscale ####
+  # The slot only. A geoscale supplies the region set when none is declared,
+  # and that fill runs in `newModel()` once every argument has been routed --
+  # filling here would announce regions an explicit `region =` then replaces.
   if (!is.null(arg$geoscale)) {
     if (!is_geoscale(arg$geoscale)) {
       stop('"geoscale" argument must be a "geoscales::GeoScale" object')

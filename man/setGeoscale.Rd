@@ -46,9 +46,21 @@ coarser codes and enables level-aware plotting, reporting and subsetting
 solves exactly as before. It is also the prerequisite for
 \code{newCommodity(geoframe = )}, which balances a commodity at a coarser level
 and does change the optimisation model -- see
-\code{vignette("space-resolution")}. The geoframes must NEST: adjacent levels
+\code{vignette("resolution")}. The geoframes must NEST: adjacent levels
 have to refine one another, or a region would be aggregated into two
 parents.
+
+It also SUPPLIES the region set when none is declared: the members of the
+geoscale's finest geoframe become \verb{@region}, the way a calendar supplies the
+timeslices and a horizon the years, and one line at \code{verbose = 1} names the
+geoframe and the count. A region set given explicitly always wins, and
+clearing the geoscale afterwards does not clear the regions -- once filled
+they are declared. A geoscale with a single geoframe is therefore a way to
+declare a flat region set, and neither constructor needs geometry, so a map
+is not required: \code{geoscales::geoscale_from_leaftable()} takes one wide table
+(coarsest column first) and \code{geoscales::geoscale_build()} parent-child
+crosswalks. Without geometry the model side is unaffected, while maps and
+contiguity-constrained clustering are not available.
 
 \code{setGeoscale()} stores it on a \code{config} (and therefore on a \code{settings}, which
 inherits from \code{config}) or on a \code{model}. \code{getGeoscale()} reads it back;

@@ -255,6 +255,10 @@ setMethod("setGeoscale", signature(obj = "config"), function(obj, geoscale,
          class(geoscale)[1], ".", call. = FALSE)
   }
   obj@geoscale <- geoscale
+  # A geoscale supplies the region set when none is declared. Clearing one
+  # does NOT strip the regions: once filled they are DECLARED, and removing
+  # the structure above them does not un-declare the ground.
+  if (!is.null(geoscale)) obj <- .geoscale_fill_region(obj)
   obj
 })
 
@@ -331,6 +335,10 @@ setMethod("update", "config", function(object, ..., warn_nodata = TRUE) {
   # re-materialises the slot on a config serialised before it existed.
   cf@variant_prefix <- .variant_prefix_merge(args[["variant_prefix"]],
                                              .variant_prefix(object))
+  # `geoscale` is written raw by `.data2slots()`; route it through the setter
+  # so one given here supplies the region set exactly as `setGeoscale()` does.
+  # `region` was written above, so an explicit one in the same call wins.
+  if (!is.null(args[["geoscale"]])) cf <- setGeoscale(cf, args[["geoscale"]])
   cf@calendar <- do.call(.data2slots,
                          c(list("calendar", cf@calendar), args,
                            list(ignore_args = c("name", "desc", "misc"),

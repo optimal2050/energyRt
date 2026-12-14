@@ -639,6 +639,13 @@ interpolate_model <- function(object, name = NULL, ..., base = NULL,
            "already. To solve a sub-territory at the model's own resolution ",
            "instead, sample regions with geoscales::filter_geoscale().",
            call. = FALSE)
+    } else if (identical(.spatial_mode, "full")) {
+      # A geoscale supplied only here, on a model that declares no regions:
+      # its finest geoframe IS the region set. `.spatial_sample_mode()`
+      # already answers "full" for an empty region set, so filling here can
+      # never turn a full-territory build into a spurious sub-territory cut.
+      # A model that already declares its regions is left untouched.
+      scen@settings <- .geoscale_fill_region(scen@settings)
     }
   }
   if (!is.null(boundary_prices) && !identical(.spatial_mode, "filtered")) {

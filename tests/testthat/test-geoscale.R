@@ -75,6 +75,60 @@ test_that("update() and unnamed dispatch both reach the slot", {
   expect_true(energyRt:::is_geoscale(getGeoscale(mod)))
 })
 
+# A geoscale supplies the region set ------------------------------------------
+# Space was the one LP axis whose set had to be typed out: `timeslice` comes
+# from the calendar and `year` from the horizon, while `region` was declared.
+
+test_that("a geoscale supplies the region set when none is declared", {
+  skip_if_no_geoscales()
+  gs <- demo_gs()
+  all4 <- c("R1", "R2", "R3", "R4")
+
+  expect_equal(setGeoscale(new("config"), gs)@region, all4)
+  expect_equal(update(new("config"), geoscale = gs)@region, all4)
+  expect_equal(newModel("demo", geoscale = gs)@config@region, all4)
+  # unnamed dispatch: name and desc are positional
+  expect_equal(newModel("demo", "desc", gs)@config@region, all4)
+
+  # the one line at level 1, which is the insurance against the opposite
+  # surprise -- a world map silently declaring every country it carries
+  expect_output(setGeoscale(new("config"), gs),
+                "regions from the geoscale: 4 at geoframe 'region'")
+})
+
+test_that("an explicit region wins over the geoscale's", {
+  skip_if_no_geoscales()
+  gs <- demo_gs()
+  two <- c("R1", "R2")
+
+  expect_equal(newModel("demo", region = two, geoscale = gs)@config@region, two)
+  expect_equal(newModel("demo", "desc", gs, region = two)@config@region, two)
+  expect_equal(update(new("config"), geoscale = gs, region = two)@region, two)
+  # and nothing is announced, since nothing was filled
+  expect_silent(newModel("demo", region = two, geoscale = gs))
+})
+
+test_that("clearing the geoscale leaves the regions declared", {
+  skip_if_no_geoscales()
+  # Once filled they ARE declared: removing the structure above the ground
+  # does not un-declare the ground.
+  cfg <- setGeoscale(new("config"), demo_gs())
+  cleared <- setGeoscale(cfg, NULL)
+  expect_null(getGeoscale(cleared))
+  expect_equal(cleared@region, cfg@region)
+})
+
+test_that("a one-geoframe geoscale is a flat region declaration", {
+  skip_if_no_geoscales()
+  gs <- geoscales::geoscale_from_leaftable(
+    data.frame(region = c("R1", "R2", "R3")), geoframes = "region",
+    name = "flat")
+  cfg <- setGeoscale(new("config"), gs)
+  expect_equal(cfg@region, c("R1", "R2", "R3"))
+  # no structure above the atoms, so nothing is added to `sets$region`
+  expect_null(.geo_hierarchy(gs, cfg@region))
+})
+
 test_that("a model serialised before the slot existed still converts", {
   # `.config_to_settings()` skips slots the stored object does not carry, which
   # is what keeps models saved before a slot was added loadable.

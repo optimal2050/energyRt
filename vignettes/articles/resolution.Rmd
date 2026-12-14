@@ -347,10 +347,7 @@ and processes whose timeframes follow it — annual bookkeeping stays cheap.
 
 # Space: regions and geoscales
 
-A model's `region` vector is its finest spatial resolution. A `Geoscale` adds
-the hierarchy above those regions: for example, province inside zone inside
-nation. It is built from a leaf table with one row per finest region and one
-column per level:
+A model's `region` vector is its finest spatial resolution. Declared on its own it is also the only one: `newModel("demo", region = c("R1", "R2"))` is a one-level model, and `sets$region` holds exactly those two codes with nothing above them. A `Geoscale` is what makes a model multi-level, adding the hierarchy above those regions: for example, province inside zone inside nation. It is built from a leaf table with one row per finest region and one column per level:
 
 ```{r geoscale, fig.height = 3.2}
 gs <- geoscale_from_leaftable(
@@ -368,6 +365,12 @@ gs <- geoscale_from_leaftable(
 gg_geoscale(gs, type = "icicle", weight = "km2")
 ```
 
+## A geoscale without a map
+
+Nothing in that call is geographic. `geoscale_from_leaftable()` takes a plain wide table, coarsest column first, and its `geometry` argument is optional; `geoscale_build()`, which assembles ragged or cross-cutting hierarchies from parent--child crosswalks instead of one wide table, takes no geometry at all. So a multi-level model can be declared where no map exists: synthetic regions, administrative codes nobody has drawn, market zones that cut across borders. The optimisation side needs nothing further, because the region hierarchy is read off the crosswalk the leaf table already states, and a commodity's `geoframe` resolves against that.
+
+What a geometry-less geoscale gives up is drawing and adjacency. `gg_map()` requires geometry and says so, `gg_trade_map()` falls back to a network diagram, and contiguity-constrained clustering is unavailable, since `geoscale_adjacent()` asks `sf` which polygons touch. Weights are the other thing a map would otherwise supply: with no area to derive them from, pass `weights =` (as above) or add one later with `geoscale_add_weight()`. A weight is what apportions a quantity when a subset divides a coarse group, and it is what the icicle widths are drawn from.
+
 Attach the hierarchy when the model is created, or later with
 `setGeoscale()`:
 
@@ -375,6 +378,15 @@ Attach the hierarchy when the model is created, or later with
 mod <- newModel("demo", region = c("R1", "R2", "R3", "R4"), geoscale = gs)
 mod <- setGeoscale(mod, gs)
 ```
+
+The `region` argument is optional once a geoscale is attached: the members of its finest geoframe become the region set, the way a calendar supplies the timeslices and a horizon the years, and one line at `verbose = 1` names the geoframe and the count. A region set given explicitly always wins, so the call above declares `R1`--`R4` whether or not the geoscale carries more ground. One object can therefore carry the whole spatial declaration:
+
+```{r geoscale-only}
+mod <- newModel("demo", geoscale = gs)
+mod@config@region
+```
+
+A geoscale with a single geoframe is the degenerate case of this, and a legitimate way to declare a flat region set: it supplies the members and adds no hierarchy.
 
 Attaching a geoscale does not coarsen the model. It makes coarser cells
 available. A commodity opts into one with `geoframe`:
