@@ -39,7 +39,7 @@ mk_lvl <- function(regions = c("R1", "R2", "R3")) {
     newDemand("DEM_ELC", commodity = "ELC",
               demand = data.frame(region = regions, year = 2025L, demand = 10))
   )
-  mod <- newModel("LVL", data = repo, calendar = calendars$annual,
+  mod <- newModel("LVL", data = repo, calendar = en_calendars$annual,
                   region = regions, horizon = newHorizon(2025L, name = "Y2025"),
                   discount = 0.05)
   setGeoscale(mod, gs_lvl())

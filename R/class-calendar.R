@@ -48,7 +48,7 @@
 #' `width` and the days of the season in `weight`. The numbers do not tell an
 #' averaged calendar from a sample: a sample records the calendar it was drawn
 #' from in `misc$sample_of` (the `name` and `id` of the source, and the source
-#' `calendar` itself only when it is not one of the shipped [calendars]), or
+#' `calendar` itself only when it is not one of the shipped [en_calendars]), or
 #' holds timeslices of zero weight. A calendar with neither covers the year
 #' and has no gaps.
 #'
@@ -1736,10 +1736,10 @@ setMethod("print", "calendar", function(x, ...) {
 #'   years) are upgraded.
 #' @return An object of the class of `x` with its calendars in the current
 #'   form; `x` itself when they already are.
-#' @seealso [newCalendar()], [calendars]
+#' @seealso [newCalendar()], [en_calendars]
 #' @export
 #' @examples
-#' cal <- upgrade_model_calendar(calendars$s4_h24)
+#' cal <- upgrade_model_calendar(en_calendars$s4_h24)
 #' head(cal@timetable, 3)
 #' cal@tokens
 #' identical(upgrade_model_calendar(cal), cal)

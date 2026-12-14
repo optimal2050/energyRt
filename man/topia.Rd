@@ -82,7 +82,7 @@ the \code{topia-use} vignette).
 weather, and \code{d365_h24_1dps} (96), its sample of one day per season,
 which records \code{d365_h24} as its source. Both hold real hours at the
 timeframe \code{HOUR}. Another sample, \code{d365_h24_1dpm} (288), lives in
-\link{calendars}; samples keep \code{d365_h24}'s timeslice names, so the measured
+\link{en_calendars}; samples keep \code{d365_h24}'s timeslice names, so the measured
 grades survive being filtered onto them. The symmetric unit calendars
 (\code{unit_s4}, 4 equal seasons; \code{unit_s4h4}, 4x4) ship beside the unit
 kits under \verb{$unit$calendars}, not here.}
@@ -158,7 +158,7 @@ umod <- newModel("UNIT", data = uk$repo,
 }
 \seealso{
 \code{\link[=topia_profiles]{topia_profiles()}}, \code{\link[=topia_profile]{topia_profile()}},
-\link{calendars}, \link{horizons}, \code{\link[=asSupplyCurve]{asSupplyCurve()}}, the TOPIA vignettes, and
+\link{en_calendars}, \link{en_horizons}, \code{\link[=asSupplyCurve]{asSupplyCurve()}}, the TOPIA vignettes, and
 the article "TOPIA: the model" on the package website
 
 Other topia:

@@ -110,7 +110,7 @@ mod <- newModel(
   "study",
   repo = repo,
   region = regions,
-  calendar = calendars$s4_hp3,
+  calendar = en_calendars$s4_hp3,
   horizon = newHorizon(2025:2050, c(1, 5, 5, 5, 5, 5)),
   discount = 0.06
 )

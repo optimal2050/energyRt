@@ -44,7 +44,7 @@ tg_corridor <- function(nm, s, d, cap, teff, react = NA_real_) {
 # chooses between them; demand sits in Z5 and the cheap supply in Z2,
 # so everything must cross.
 tg_model <- function(dem = 50, react = NA_real_) {
-  cal <- energyRt::calendars$s4_hp3
+  cal <- energyRt::en_calendars$s4_hp3
   tt <- as.data.frame(cal@timetable)
   sh <- tt$share / sum(tt$share)
   newModel(

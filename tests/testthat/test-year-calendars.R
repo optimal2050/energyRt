@@ -15,7 +15,7 @@
 # these tests pin its refusals, not just its acceptances.
 # =========================================================================== #
 
-.yc_model <- function(cal = calendars$d365_h24) {
+.yc_model <- function(cal = en_calendars$d365_h24) {
   newModel("yc", calendar = cal,
            horizon = newHorizon(period = 2030:2044, intervals = c(5, 5, 5)))
 }
@@ -39,7 +39,7 @@ test_that("a model with no per-year calendar reads as one calendar for all", {
 test_that("getCalendar keeps answering the model calendar", {
   mod <- .yc_model()
   expect_equal(getCalendar(mod)@name, "d365_h24")
-  mod <- setCalendar(mod, calendars$d365_h24_1dpm, years = .yc_mid(mod)[2])
+  mod <- setCalendar(mod, en_calendars$d365_h24_1dpm, years = .yc_mid(mod)[2])
   expect_equal(getCalendar(mod)@name, "d365_h24")
 })
 
@@ -51,7 +51,7 @@ test_that("getCalendar keeps answering the model calendar", {
 test_that("setCalendar(years =) writes the name and registers the object", {
   mod <- .yc_model()
   y <- .yc_mid(mod)[2]
-  mod <- setCalendar(mod, calendars$d365_h24_1dpm, years = y)
+  mod <- setCalendar(mod, en_calendars$d365_h24_1dpm, years = y)
   iv <- mod@config@horizon@intervals
   expect_true("calendar" %in% names(iv))
   expect_equal(iv$calendar[iv$mid == y], "d365_h24_1dpm")
@@ -63,7 +63,7 @@ test_that("setCalendar(years =) writes the name and registers the object", {
 test_that("every milestone resolves to a calendar, named or inherited", {
   mod <- .yc_model()
   mid <- .yc_mid(mod)
-  mod <- setCalendar(mod, calendars$d365_h24_1dpm, years = mid[2])
+  mod <- setCalendar(mod, en_calendars$d365_h24_1dpm, years = mid[2])
   yc <- getYearCalendars(mod)
   expect_named(yc, as.character(mid))
   expect_equal(yc[[as.character(mid[2])]]@name, "d365_h24_1dpm")
@@ -76,7 +76,7 @@ test_that("every milestone resolves to a calendar, named or inherited", {
 test_that("two years can share one calendar, and a year can be reassigned", {
   mod <- .yc_model()
   mid <- .yc_mid(mod)
-  mod <- setCalendar(mod, calendars$d365_h24_1dpm, years = mid[c(2, 3)])
+  mod <- setCalendar(mod, en_calendars$d365_h24_1dpm, years = mid[c(2, 3)])
   iv <- mod@config@horizon@intervals
   expect_equal(sum(!is.na(iv$calendar)), 2L)
   expect_length(mod@config@misc$calendars, 1L)
@@ -86,11 +86,11 @@ test_that("two years can share one calendar, and a year can be reassigned", {
 })
 
 test_that("setCalendar without years sets the model calendar, as before", {
-  expect_equal(getCalendar(setCalendar(.yc_model(), calendars$m12_h24))@name,
+  expect_equal(getCalendar(setCalendar(.yc_model(), en_calendars$m12_h24))@name,
                "m12_h24")
   # and the pre-0.93 form -- newCalendar()'s own arguments -- still builds one
   mod <- setCalendar(.yc_model(), name = "built",
-                     timetable = calendars$m12@timetable)
+                     timetable = en_calendars$m12@timetable)
   expect_equal(getCalendar(mod)@name, "built")
   # a non-calendar first argument is refused rather than passed to newCalendar
   expect_error(setCalendar(.yc_model(), 42), "must be a calendar object")
@@ -99,7 +99,7 @@ test_that("setCalendar without years sets the model calendar, as before", {
 test_that("the config and scenario methods agree with the model one", {
   cfg <- .yc_model()@config
   y <- as.integer(cfg@horizon@intervals$mid[2])
-  cfg <- setCalendar(cfg, calendars$d365_h24_1dpm, years = y)
+  cfg <- setCalendar(cfg, en_calendars$d365_h24_1dpm, years = y)
   expect_equal(getYearCalendars(cfg)[[as.character(y)]]@name,
                "d365_h24_1dpm")
 })
@@ -113,24 +113,24 @@ test_that("a dropped timeframe level is refused, with the reason", {
   # `d365` is daily where the model is hourly: a level fewer, not a sample.
   # This is the silent one -- the leaf names would change.
   mod <- .yc_model()
-  expect_error(setCalendar(mod, calendars$d365, years = .yc_mid(mod)[2]),
+  expect_error(setCalendar(mod, en_calendars$d365, years = .yc_mid(mod)[2]),
                "must keep EVERY level")
-  expect_error(setCalendar(mod, calendars$d365, years = .yc_mid(mod)[2]),
+  expect_error(setCalendar(mod, en_calendars$d365, years = .yc_mid(mod)[2]),
                "ANNUAL > YDAY")
 })
 
 test_that("a calendar built on another universe is refused", {
-  mod <- .yc_model(calendars$m12_h24)
+  mod <- .yc_model(en_calendars$m12_h24)
   expect_error(
-    setCalendar(mod, calendars$d365_h24_1dpm, years = .yc_mid(mod)[2]),
+    setCalendar(mod, en_calendars$d365_h24_1dpm, years = .yc_mid(mod)[2]),
     "timeframe levels")
 })
 
 test_that("a slice outside the model calendar's universe is refused", {
   # Same levels, but a member the model calendar does not have. Reached by
   # hand because no shipped pair differs this way.
-  mod <- .yc_model(calendars$d365_h24)
-  cal <- calendars$d365_h24_1dpm
+  mod <- .yc_model(en_calendars$d365_h24)
+  cal <- en_calendars$d365_h24_1dpm
   ts <- cal@timeslice_share
   ts$timeslice[nrow(ts)] <- "d999_h99"
   cal@timeslice_share <- ts
@@ -145,8 +145,8 @@ test_that("a slice outside the model calendar's universe is refused", {
 test_that("a different share for a shared slice is refused", {
   # `share` is the slice's own duration and pTimesliceShare carries no year,
   # so a divergence here is silently wrong for one of the two years.
-  mod <- .yc_model(calendars$d365_h24)
-  cal <- calendars$d365_h24_1dpm
+  mod <- .yc_model(en_calendars$d365_h24)
+  cal <- en_calendars$d365_h24_1dpm
   ts <- cal@timeslice_share
   ts$share[nrow(ts)] <- ts$share[nrow(ts)] * 2
   cal@timeslice_share <- ts
@@ -168,9 +168,9 @@ test_that("a name the model does not carry is refused", {
 
 test_that("a year that is not a milestone, and an unnamed calendar, refuse", {
   mod <- .yc_model()
-  expect_error(setCalendar(mod, calendars$d365_h24_1dpm, years = 2033),
+  expect_error(setCalendar(mod, en_calendars$d365_h24_1dpm, years = 2033),
                "not a milestone year")
-  anon <- calendars$d365_h24_1dpm
+  anon <- en_calendars$d365_h24_1dpm
   anon@name <- ""
   expect_error(setCalendar(mod, anon, years = .yc_mid(mod)[2]),
                "needs a name")
@@ -500,12 +500,12 @@ test_that("interpolation refuses a per-year calendar it cannot resolve", {
 test_that("the report names the calendar each milestone is solved on", {
   mod <- .yc_model()
   yr <- .yc_mid(mod)[2]
-  mod <- setCalendar(mod, calendars$d365_h24_1dpm, years = yr)
+  mod <- setCalendar(mod, en_calendars$d365_h24_1dpm, years = yr)
   df <- energyRt:::.year_calendars_df(mod)
   expect_equal(nrow(df), length(.yc_mid(mod)))
   expect_equal(df$calendar[df$year == yr], "d365_h24_1dpm")
   expect_equal(df$timeslices[df$year == yr],
-               nrow(calendars$d365_h24_1dpm@timeslice_share))
+               nrow(en_calendars$d365_h24_1dpm@timeslice_share))
   # the years that name nothing are the model's own, and say so
   expect_equal(df$source[df$year != yr],
                rep("model", length(.yc_mid(mod)) - 1L))

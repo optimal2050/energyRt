@@ -82,7 +82,7 @@ dh_level_pairs <- function(scen) {
 # --------------------------------------------------------------------------- #
 
 test_that("HOUR is a real hour in every shipped calendar that holds it", {
-  with_hour <- names(calendars)[vapply(calendars, function(x) {
+  with_hour <- names(en_calendars)[vapply(calendars, function(x) {
     "HOUR" %in% names(x@timeframes)
   }, logical(1))]
   # `s4_hp3` holds blocks of hours at HOUR: the share is one hour there too
@@ -91,7 +91,7 @@ test_that("HOUR is a real hour in every shipped calendar that holds it", {
                                "d365_h24_1wps", "d365_h24_1wpm",
                                "m12_d365_h24_1dpm", dh_typical, "s4_hp3"))
   for (nm in with_hour) {
-    x <- calendars[[nm]]
+    x <- en_calendars[[nm]]
     tt <- as.data.frame(x@timetable)
     expect_equal(tt$share * 8760, rep(1, nrow(tt)), label = nm)
     expect_identical(x@units, list(HOUR = 1), label = nm)
@@ -118,10 +118,10 @@ test_that("HOUR is a real hour in every shipped calendar that holds it", {
 
 test_that("the coarser calendars carry no HOUR and are their own units", {
   for (nm in c("annual", "m12", "m12a", "q4", "s4", "d365")) {
-    fr <- names(calendars[[nm]]@timeframes)
+    fr <- names(en_calendars[[nm]]@timeframes)
     expect_false("HOUR" %in% fr, label = nm)
-    expect_identical(calendars[[nm]]@year_fraction, 1, label = nm)
-    expect_identical(calendars[[nm]]@units, list(), label = nm)
+    expect_identical(en_calendars[[nm]]@year_fraction, 1, label = nm)
+    expect_identical(en_calendars[[nm]]@units, list(), label = nm)
   }
 })
 
@@ -130,35 +130,35 @@ test_that("the coarser calendars carry no HOUR and are their own units", {
 # --------------------------------------------------------------------------- #
 
 dh_rec <- function(name) {
-  list(name = name, id = energyRt:::.calendar_id(calendars[[name]]))
+  list(name = name, id = energyRt:::.calendar_id(en_calendars[[name]]))
 }
 
 test_that("every shipped sample records its source by name and id alone", {
   # a sample is known by the source it records, not by its numbers
-  sampled <- names(calendars)[vapply(calendars, function(x) {
+  sampled <- names(en_calendars)[vapply(calendars, function(x) {
     !is.null(x@misc$sample_of)
   }, logical(1))]
   expect_setequal(sampled, names(dh_samples))
   for (nm in names(dh_samples)) {
-    rec <- calendars[[nm]]@misc$sample_of
+    rec <- en_calendars[[nm]]@misc$sample_of
     # the source is a shipped calendar, so the object is not stored
     expect_identical(rec, dh_rec(unname(dh_samples[nm])), label = nm)
-    src <- energyRt:::.calendar_source(calendars[[nm]])
-    expect_identical(src, calendars[[dh_samples[nm]]], label = nm)
+    src <- energyRt:::.calendar_source(en_calendars[[nm]])
+    expect_identical(src, en_calendars[[dh_samples[nm]]], label = nm)
     # the sample's timeslices are the source's
     leaf <- function(x) as.character(x@timeframes[[length(x@timeframes)]])
-    expect_true(all(leaf(calendars[[nm]]) %in% leaf(src)), label = nm)
+    expect_true(all(leaf(en_calendars[[nm]]) %in% leaf(src)), label = nm)
   }
   # a sample no larger in memory than its own tables
-  expect_lt(as.numeric(object.size(calendars$d365_h24_1dps)), 2e5)
+  expect_lt(as.numeric(object.size(en_calendars$d365_h24_1dps)), 2e5)
   # a calendar that covers the year records none
-  expect_null(calendars$d365_h24@misc$sample_of)
-  expect_null(calendars$s4_h24@misc$sample_of)
-  expect_null(energyRt:::.calendar_source(calendars$d365_h24))
+  expect_null(en_calendars$d365_h24@misc$sample_of)
+  expect_null(en_calendars$s4_h24@misc$sample_of)
+  expect_null(energyRt:::.calendar_source(en_calendars$d365_h24))
 })
 
 test_that("a sample of a shipped calendar records the name, of the first source", {
-  full <- calendars$d365_h24
+  full <- en_calendars$d365_h24
   hrs <- full@timeframes$HOUR
   four <- sample_calendar(full, grep("^d(015|105|196|288)_", hrs, value = TRUE),
                           name = "four")
@@ -172,7 +172,7 @@ test_that("a sample of a shipped calendar records the name, of the first source"
   # the shipped sample of the same days is the same calendar
   for (s in setdiff(methods::slotNames("calendar"), c("name", "desc"))) {
     expect_equal(dh_plain(methods::slot(four, s)),
-                 dh_plain(methods::slot(calendars$d365_h24_1dps, s)),
+                 dh_plain(methods::slot(en_calendars$d365_h24_1dps, s)),
                  label = s)
   }
   # a sample of the sample records the hourly year, not the four days
@@ -181,7 +181,7 @@ test_that("a sample of a shipped calendar records the name, of the first source"
   expect_identical(two@misc$sample_of, dh_rec("d365_h24"))
   expect_identical(energyRt:::.calendar_source(two), full)
   # a sample of a shipped averaged calendar records it the same way
-  cs <- calendars$s4_h24
+  cs <- en_calendars$s4_h24
   half <- sample_calendar(cs, grep("^(WIN|SUM)_", cs@timeframes$HOUR,
                                    value = TRUE), name = "half")
   expect_identical(half@misc$sample_of, dh_rec("s4_h24"))
@@ -213,26 +213,26 @@ test_that("a source that is not a shipped calendar is stored with the sample", {
   expect_identical(two@misc$sample_of$calendar, hand)
 
   # a shipped calendar changed in a way that affects results, under its name
-  cs <- calendars$s4
+  cs <- en_calendars$s4
   moved <- cs
   tt <- as.data.frame(moved@timetable)
   tt$share <- c(0.25, 0.25, 0.25, 0.25)
   tt$width <- NULL # the default of the new shares
   moved <- newCalendar(name = "s4", timetable = tt)
-  expect_false(energyRt:::.same_calendar(moved, calendars$s4))
+  expect_false(energyRt:::.same_calendar(moved, en_calendars$s4))
   sm <- sample_calendar(moved, c("WIN", "SUM"), name = "s4_half")
   expect_identical(names(sm@misc$sample_of), c("name", "id", "calendar"))
   expect_identical(sm@misc$sample_of$calendar, moved)
   expect_identical(energyRt:::.calendar_source(sm), moved)
   # ... and one changed in its anchor alone
-  anch <- calendars$m12
+  anch <- en_calendars$m12
   anch@year_start <- list(month = 4L, day = 1L)
-  expect_false(energyRt:::.same_calendar(anch, calendars$m12))
+  expect_false(energyRt:::.same_calendar(anch, en_calendars$m12))
   expect_identical(
     sample_calendar(anch, c("m01", "m02", "m03"))@misc$sample_of$calendar,
     anch)
   # a shipped calendar under another name is not found by that name
-  renamed <- calendars$m12
+  renamed <- en_calendars$m12
   renamed@name <- "my_months"
   expect_identical(
     names(sample_calendar(renamed, c("m01", "m02"))@misc$sample_of),
@@ -240,11 +240,11 @@ test_that("a source that is not a shipped calendar is stored with the sample", {
 })
 
 test_that("the source of a sample is found in the three cases", {
-  smp <- calendars$d365_h24_1dps
+  smp <- en_calendars$d365_h24_1dps
   # the name of a shipped calendar
-  expect_identical(energyRt:::.calendar_source(smp), calendars$d365_h24)
+  expect_identical(energyRt:::.calendar_source(smp), en_calendars$d365_h24)
   # a stored object, which takes precedence over the name
-  other <- calendars$m12_d365_h24
+  other <- en_calendars$m12_d365_h24
   kept <- smp
   kept@misc$sample_of <- list(name = "d365_h24", calendar = other)
   expect_identical(energyRt:::.calendar_source(kept), other)
@@ -263,12 +263,12 @@ test_that("the source of a sample is found in the three cases", {
                  "differs from the shipped calendar")
   noid <- smp
   noid@misc$sample_of$id <- NULL
-  expect_identical(energyRt:::.calendar_source(noid), calendars$d365_h24)
+  expect_identical(energyRt:::.calendar_source(noid), en_calendars$d365_h24)
   # the id ignores name, desc and misc
-  noted <- calendars$d365_h24
+  noted <- en_calendars$d365_h24
   noted@name <- "x"; noted@desc <- "y"; noted@misc$note <- "z"
   expect_identical(energyRt:::.calendar_id(noted),
-                   energyRt:::.calendar_id(calendars$d365_h24))
+                   energyRt:::.calendar_id(en_calendars$d365_h24))
   # an unknown name locates no gap, and says so at interpolation
   expect_null(energyRt:::.gap_ref_pairs(dh_model(lost, storage = TRUE)))
   w <- dh_warnings(dh_model(lost, storage = TRUE))$warnings
@@ -276,7 +276,7 @@ test_that("the source of a sample is found in the three cases", {
 })
 
 test_that("a draw with replacement scales the weight of a repeated hour", {
-  full <- calendars$d365_h24
+  full <- en_calendars$d365_h24
   pick <- grep("^d(015|196)_", full@timeframes$HOUR, value = TRUE)
   cnt <- stats::setNames(rep(1L, length(pick)), pick)
   cnt[grepl("^d015_", pick)] <- 2L
@@ -296,7 +296,7 @@ test_that("a draw with replacement scales the weight of a repeated hour", {
 # --------------------------------------------------------------------------- #
 
 test_that("gap blocks from the recorded source equal those from the two tables", {
-  smp <- calendars$d365_h24_1dps
+  smp <- en_calendars$d365_h24_1dps
   src <- energyRt:::.calendar_source(smp)
   # the record an earlier version wrote: the source's two successor relations
   old_form <- smp
@@ -340,7 +340,7 @@ test_that("gap blocks from the recorded source equal those from the two tables",
 })
 
 test_that("an averaged calendar is untouched by the gap logic", {
-  r <- dh_warnings(dh_model(calendars$s4_h24, storage = TRUE))
+  r <- dh_warnings(dh_model(en_calendars$s4_h24, storage = TRUE))
   expect_false(any(grepl("gaps cannot be located", r$warnings)))
   pr <- dh_level_pairs(r$scen)
   # the year cycle: the first hour of spring follows the last of winter
@@ -353,7 +353,7 @@ test_that("an averaged calendar is untouched by the gap logic", {
 # --------------------------------------------------------------------------- #
 
 test_that("an averaged calendar with storage or ramps raises no calendar warning", {
-  cal <- calendars$s4_h24
+  cal <- en_calendars$s4_h24
   n_dh <- function(w) sum(grepl("calendar|gaps", w))
   expect_equal(n_dh(dh_warnings(dh_model(cal))$warnings), 0L)
   expect_equal(n_dh(dh_warnings(dh_model(cal, storage = TRUE))$warnings), 0L)
@@ -474,12 +474,12 @@ test_that("an old sample without a source is left as it is", {
 
 test_that("the bridge to timescales hands hours over as HOUR", {
   skip_if_not_installed("timescales")
-  td <- energyRt:::.ts_calendar(calendars$s4_h24)
+  td <- energyRt:::.ts_calendar(en_calendars$s4_h24)
   expect_s3_class(td, "timescales::Calendar")
   expect_identical(timescales::calendar_timeframes(td), c("SEASON", "HOUR"))
   expect_identical(as.integer(timescales::tsl2hour(
     c("WIN_h00", "SUM_h13", "FAL_h23"), td)), c(0L, 13L, 23L))
-  hr <- energyRt:::.ts_calendar(calendars$d365_h24_1dps)
+  hr <- energyRt:::.ts_calendar(en_calendars$d365_h24_1dps)
   expect_identical(timescales::calendar_timeframes(hr), c("YDAY", "HOUR"))
   expect_identical(as.integer(timescales::tsl2hour(
     c("d015_h00", "d288_h23"), hr)), c(0L, 23L))
@@ -489,15 +489,15 @@ test_that("the bridge to timescales hands hours over as HOUR", {
   # the leaftable as labels
   lt <- energyRt:::.ts_leaftable(td)
   expect_setequal(unique(lt$HOUR), sprintf("h%02d", 0:23))
-  expect_setequal(lt$timeslice, calendars$s4_h24@timeframes$HOUR)
+  expect_setequal(lt$timeslice, en_calendars$s4_h24@timeframes$HOUR)
 })
 
 test_that("synthetic profiles are placed by the hour of the day", {
   a <- topia_simulate(regions = "R01", calendar = "s4_h24")
   expect_setequal(unique(a$demand$timeslice),
-                  calendars$s4_h24@timeframes$HOUR)
+                  en_calendars$s4_h24@timeframes$HOUR)
   b <- topia_simulate(regions = "R01", calendar = "d365_h24_1dps")
   expect_setequal(unique(b$demand$timeslice),
-                  calendars$d365_h24_1dps@timeframes$HOUR)
+                  en_calendars$d365_h24_1dps@timeframes$HOUR)
   expect_error(topia_simulate(regions = "R01", calendar = "m12"), "HOUR")
 })

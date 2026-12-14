@@ -9,7 +9,7 @@ skip_if_not_installed("ggplot2")
 # A by_sample shell carrying just what the plots read: the spec and the
 # calendar. Blocks of whole days, as `sequential` sampling records them.
 cov_bs <- function(cal_name = "d365_h24", n = 3L, keep = NULL) {
-  cal <- energyRt::calendars[[cal_name]]
+  cal <- energyRt::en_calendars[[cal_name]]
   tt <- as.data.frame(cal@timetable)
   # block on whole days where the calendar has them -- that is what a
   # `sequential` sample is -- and on the leaves themselves where it has not,

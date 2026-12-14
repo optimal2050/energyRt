@@ -253,7 +253,7 @@ autoplot.horizon <- function(object, ...) {
 #' autoplot(cal, fill = "share")
 #'
 #' # which timeslices a reduced calendar covers within the full one
-#' autoplot(calendars$d365_h24_1dpm, reference = calendars$d365_h24)
+#' autoplot(en_calendars$d365_h24_1dpm, reference = en_calendars$d365_h24)
 #' }
 #' @rdname plot_calendar_method
 #' @exportS3Method ggplot2::autoplot
@@ -298,7 +298,7 @@ autoplot.calendar <- function(object, ..., reference = NULL) {
 #' @export
 #' @examples
 #' \dontrun{
-#' mod <- setCalendar(mod, calendars$d365_h24_1dpm, years = 2035)
+#' mod <- setCalendar(mod, en_calendars$d365_h24_1dpm, years = 2035)
 #' gg_year_calendars(mod)
 #' }
 gg_year_calendars <- function(object, fill = c("weight", "none"),
@@ -2284,7 +2284,7 @@ autoplot.constraint <- function(object, year = NULL, interpolate = TRUE, ...) {
 #' @examples
 #' \dontrun{
 #' data("calendars", package = "energyRt")
-#' cal <- calendars$d365_h24
+#' cal <- en_calendars$d365_h24
 #' prof <- data.frame(timeslice = cal@timeframes$HOUR,
 #'                    load  = runif(nrow(cal@timetable)))
 #' gg_heatmap(prof, calendar = cal, value = "load")
@@ -2381,8 +2381,8 @@ gg_heatmap <- function(object, calendar = NULL, value = NULL, facet = NULL,
 #' \dontrun{
 #' data("calendars", package = "energyRt")
 #' W <- getObject(topia$modules$electricity$repo, name = "WSOL", drop = TRUE)
-#' autoplot(W, calendar = calendars$d365_h24)                   # heatmap
-#' autoplot(W, style = "line", calendar = calendars$d365_h24)
+#' autoplot(W, calendar = en_calendars$d365_h24)                   # heatmap
+#' autoplot(W, style = "line", calendar = en_calendars$d365_h24)
 #' }
 plot_weather <- function(object, style = c("heatmap", "line", "area"),
                          calendar = NULL, palette = "D",

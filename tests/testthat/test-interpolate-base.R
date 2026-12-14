@@ -268,7 +268,7 @@ test_that("a bound declared per region and one for all regions both bind", {
     data.frame(zone = c("Z12", "Z12", "Z3"), region = regions, km2 = 1),
     geoframes = c("zone", "region"), name = "g3")
   mod <- newModel("rs", region = regions, discount = 0.05,
-    horizon = newHorizon(2020:2030, intervals = 5), calendar = calendars$s4_h24,
+    horizon = newHorizon(2020:2030, intervals = 5), calendar = en_calendars$s4_h24,
     repo = newRepository("r",
       newCommodity("COA", timeframe = "ANNUAL"),
       newCommodity("ELC", timeframe = "HOUR"),
@@ -308,7 +308,7 @@ test_that("a region sample on a base equals the full interpolation, stubs and al
                                     drop_empty_geoframes = TRUE)
   bp <- data.frame(src = "R2", dst = "R3", price = 50, cap.up = 4)
   ref <- .ib_quiet(interpolate_model(m$mod, name = "REF", verbose = FALSE))
-  for (cal in list(NULL, .ib_sample(calendars$s4_h24, "^(WIN|SUM)_"))) {
+  for (cal in list(NULL, .ib_sample(en_calendars$s4_h24, "^(WIN|SUM)_"))) {
     full <- .ib_quiet(do.call(interpolate_model, c(list(m$mod, gs2), cal,
       list(name = "S12", boundary_prices = bp, verbose = FALSE))))
     der <- .ib_quiet(do.call(interpolate_model, c(list(m$mod, gs2), cal,

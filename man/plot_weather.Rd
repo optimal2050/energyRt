@@ -96,8 +96,8 @@ object's own unit (or \code{"capacity factor"} if unset).
 \dontrun{
 data("calendars", package = "energyRt")
 W <- getObject(topia$modules$electricity$repo, name = "WSOL", drop = TRUE)
-autoplot(W, calendar = calendars$d365_h24)                   # heatmap
-autoplot(W, style = "line", calendar = calendars$d365_h24)
+autoplot(W, calendar = en_calendars$d365_h24)                   # heatmap
+autoplot(W, style = "line", calendar = en_calendars$d365_h24)
 }
 }
 \keyword{internal}

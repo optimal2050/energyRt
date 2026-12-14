@@ -11,7 +11,7 @@
 #' height; each comes from a single resource cluster.
 #'
 #' `slice` is already in the `d365_h24` vocabulary, so the table joins directly
-#' onto `calendars$d365_h24` with no conversion.
+#' onto `en_calendars$d365_h24` with no conversion.
 #'
 #' @format A data.frame of 8760 rows and three columns:
 #' \describe{
@@ -21,7 +21,7 @@
 #' }
 #' @source Derived from the NASA MERRA-2 reanalysis with the `merra2ools`
 #'   package. See `data-raw/vre_cf.R` for the generating script.
-#' @seealso [calendars], [storage_duration()]
+#' @seealso [en_calendars], [storage_duration()]
 #' @examples
 #' str(vre_cf)
 #' # annual mean capacity factor of each resource
@@ -31,7 +31,7 @@
 #' Duration bands of a full-year battery, precomputed
 #'
 #' The [storage_duration()] decomposition of a battery in an hourly, full-year
-#' wind-solar model built on [vre_cf] and `calendars$d365_h24`. Duration bands
+#' wind-solar model built on [vre_cf] and `en_calendars$d365_h24`. Duration bands
 #' only say something when the model can hold energy for weeks, which needs all
 #' 8760 timeslices -- a solve of minutes, so it is done once and the result
 #' ships. `data-raw/vre_storage_duration.R` is the model, and the Storage

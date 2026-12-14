@@ -16,7 +16,7 @@ skip_if_not_installed("timescales")
 
 # A two-region hourly system: one dispatchable source, one demand with a shape,
 # and a fuel declared ANNUAL so there is a row that must NOT move.
-mk_hourly <- function(calendar = calendars$s4_h24, regions = c("R1", "R2")) {
+mk_hourly <- function(calendar = en_calendars$s4_h24, regions = c("R1", "R2")) {
   slices <- as.character(calendar@timetable[[calendar@default_timeframe]])
   dem <- expand.grid(region = regions, year = 2025L, timeslice = slices,
                      stringsAsFactors = FALSE)
@@ -55,30 +55,30 @@ wtot <- function(d, val, calendar) {
 
 test_that("aggregating conserves the weighted annual total", {
   mod <- mk_hourly()
-  light <- suppressMessages(recast_model_calendar(mod, calendar = calendars$s4))
+  light <- suppressMessages(recast_model_calendar(mod, calendar = en_calendars$s4))
 
   before <- getObject(mod, name = "DEM", drop = TRUE)@demand
   after <- getObject(light, name = "DEM", drop = TRUE)@demand
-  expect_equal(wtot(after, "demand", calendars$s4),
-               wtot(before, "demand", calendars$s4_h24),
+  expect_equal(wtot(after, "demand", en_calendars$s4),
+               wtot(before, "demand", en_calendars$s4_h24),
                tolerance = 1e-10)
   # and the shape genuinely collapsed: 4 timeslices per region, not 96
   expect_equal(sort(unique(as.character(after$timeslice))),
-               sort(as.character(calendars$s4@timetable$SEASON)))
+               sort(as.character(en_calendars$s4@timetable$SEASON)))
   expect_lt(nrow(after), nrow(before))
 })
 
 test_that("the model carries the target calendar and loses the parent hash", {
   mod <- mk_hourly()
   mod@misc$hash <- "stale"
-  light <- suppressMessages(recast_model_calendar(mod, calendar = calendars$s4))
-  expect_identical(getCalendar(light)@name, calendars$s4@name)
+  light <- suppressMessages(recast_model_calendar(mod, calendar = en_calendars$s4))
+  expect_identical(getCalendar(light)@name, en_calendars$s4@name)
   expect_null(light@misc$hash)
 })
 
 test_that("rows above the source's leaf timeframe are untouched", {
   mod <- mk_hourly()
-  light <- suppressMessages(recast_model_calendar(mod, calendar = calendars$s4))
+  light <- suppressMessages(recast_model_calendar(mod, calendar = en_calendars$s4))
   expect_equal(getObject(light, name = "SUP_COA", drop = TRUE)@supply,
                getObject(mod, name = "SUP_COA", drop = TRUE)@supply)
 })
@@ -86,7 +86,7 @@ test_that("rows above the source's leaf timeframe are untouched", {
 test_that("a dropped @timeframe falls back to the finest one that survives", {
   mod <- mk_hourly()
   expect_identical(getObject(mod, name = "ELC", drop = TRUE)@timeframe, "HOUR")
-  light <- suppressMessages(recast_model_calendar(mod, calendar = calendars$s4))
+  light <- suppressMessages(recast_model_calendar(mod, calendar = en_calendars$s4))
   expect_identical(getObject(light, name = "ELC", drop = TRUE)@timeframe,
                    "SEASON")
   # a timeframe the target keeps is not rewritten
@@ -97,15 +97,15 @@ test_that("a dropped @timeframe falls back to the finest one that survives", {
 test_that("the recast model interpolates and solves", {
   skip_on_cran()
   mod <- mk_hourly()
-  light <- suppressMessages(recast_model_calendar(mod, calendar = calendars$s4))
+  light <- suppressMessages(recast_model_calendar(mod, calendar = en_calendars$s4))
   scen <- suppressMessages(interpolate_model(light, name = "RCLIGHT"))
   # the hourly vocabulary is gone from the solver's set; ANNUAL stays, as the
   # root every calendar carries
   tsl <- as.character(scen@modInp@sets$timeslice)
   expect_false(any(tsl %in% setdiff(
-    as.character(calendars$s4_h24@timetable$HOUR),
-    as.character(calendars$s4@timetable$SEASON))))
-  expect_true(all(as.character(calendars$s4@timetable$SEASON) %in% tsl))
+    as.character(en_calendars$s4_h24@timetable$HOUR),
+    as.character(en_calendars$s4@timetable$SEASON))))
+  expect_true(all(as.character(en_calendars$s4@timetable$SEASON) %in% tsl))
   td <- file.path(tempdir(), "rc_light")
   unlink(td, recursive = TRUE)
   on.exit(unlink(td, recursive = TRUE), add = TRUE)
@@ -118,7 +118,7 @@ test_that("the recast model interpolates and solves", {
 test_that("a flat profile survives a round trip", {
   # with no variation inside a season there is nothing for the mean to lose,
   # so coarsening and re-expanding returns the values it started from
-  slices <- as.character(calendars$s4_h24@timetable$HOUR)
+  slices <- as.character(en_calendars$s4_h24@timetable$HOUR)
   mod <- mk_hourly()
   dem <- getObject(mod, name = "DEM", drop = TRUE)@demand
   dem$demand <- 12
@@ -127,12 +127,12 @@ test_that("a flat profile survives a round trip", {
     newCommodity("ELC", timeframe = "HOUR"),
     newDemand("DEM", commodity = "ELC", demand = dem)
   )
-  m2 <- newModel("FLAT", data = repo, calendar = calendars$s4_h24,
+  m2 <- newModel("FLAT", data = repo, calendar = en_calendars$s4_h24,
                  region = c("R1", "R2"),
                  horizon = newHorizon(2025L, name = "Y2025"))
-  coarse <- suppressMessages(recast_model_calendar(m2, calendar = calendars$s4))
+  coarse <- suppressMessages(recast_model_calendar(m2, calendar = en_calendars$s4))
   back <- suppressMessages(recast_model_calendar(coarse,
-                                                 calendar = calendars$s4_h24))
+                                                 calendar = en_calendars$s4_h24))
   d_back <- getObject(back, name = "DEM", drop = TRUE)@demand
   expect_equal(sort(unique(d_back$demand)), 12)
   expect_setequal(as.character(d_back$timeslice), slices)
@@ -142,31 +142,31 @@ test_that("rules= overrides the rate default per column", {
   mod <- mk_hourly()
   before <- getObject(mod, name = "DEM", drop = TRUE)@demand
   summed <- suppressMessages(
-    recast_model_calendar(mod, calendar = calendars$s4,
+    recast_model_calendar(mod, calendar = en_calendars$s4,
                           rules = c(demand = "sum")))
   after <- getObject(summed, name = "DEM", drop = TRUE)@demand
   # summing a rate does not conserve the weighted total -- which is the point
   # of making the override explicit
-  expect_gt(wtot(after, "demand", calendars$s4),
-            wtot(before, "demand", calendars$s4_h24))
+  expect_gt(wtot(after, "demand", en_calendars$s4),
+            wtot(before, "demand", en_calendars$s4_h24))
 })
 
 test_that("bad input is refused by name", {
   mod <- mk_hourly()
   expect_error(recast_model_calendar(mod, calendar = "s4"), "energyRt calendar")
-  expect_error(recast_model_calendar(mod, calendar = calendars$annual),
+  expect_error(recast_model_calendar(mod, calendar = en_calendars$annual),
                "below ANNUAL")
-  expect_error(recast_model_calendar(mod, calendar = calendars$s4,
+  expect_error(recast_model_calendar(mod, calendar = en_calendars$s4,
                                      rules = c("sum")),
                "named character vector")
-  expect_error(recast_model_calendar(mod, calendar = calendars$s4,
+  expect_error(recast_model_calendar(mod, calendar = en_calendars$s4,
                                      rules = c(demand = "average")),
                "unknown rule")
 })
 
 test_that("recasting onto the model's own calendar is a no-op", {
   mod <- mk_hourly()
-  expect_output(same <- recast_model_calendar(mod, calendar = calendars$s4_h24),
+  expect_output(same <- recast_model_calendar(mod, calendar = en_calendars$s4_h24),
                  "already carries this calendar")
   expect_equal(getObject(same, name = "DEM", drop = TRUE)@demand,
                getObject(mod, name = "DEM", drop = TRUE)@demand)

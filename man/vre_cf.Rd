@@ -32,7 +32,7 @@ about a particular place. Solar is a fixed-tilt profile, wind a 100 m hub
 height; each comes from a single resource cluster.
 
 \code{slice} is already in the \code{d365_h24} vocabulary, so the table joins directly
-onto \code{calendars$d365_h24} with no conversion.
+onto \code{en_calendars$d365_h24} with no conversion.
 }
 \examples{
 str(vre_cf)
@@ -40,6 +40,6 @@ str(vre_cf)
 colMeans(vre_cf[, c("solar", "wind")])
 }
 \seealso{
-\link{calendars}, \code{\link[=storage_duration]{storage_duration()}}
+\link{en_calendars}, \code{\link[=storage_duration]{storage_duration()}}
 }
 \keyword{datasets}

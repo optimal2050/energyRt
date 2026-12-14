@@ -11,7 +11,7 @@
 # every caller in the package already uses.
 # =========================================================================== #
 
-uc_cfg <- function() setCalendar(new("config"), calendars$s4)
+uc_cfg <- function() setCalendar(new("config"), en_calendars$s4)
 
 uc_tt <- function() make_timetable(struct = list(
   ANNUAL = "ANNUAL", SEASON = c("WIN", "SPR", "SUM", "FAL", "EXT", "XTR")))
@@ -35,7 +35,7 @@ test_that("update(config): the settable slots still update", {
   expect_setequal(cfg@region, c("R1", "R2"))
   expect_true(all(cfg@discount$wacc == 0.07))
   # and the calendar is untouched by a config-level update
-  expect_equal(nrow(cfg@calendar@timetable), nrow(calendars$s4@timetable))
+  expect_equal(nrow(cfg@calendar@timetable), nrow(en_calendars$s4@timetable))
 })
 
 test_that("setCalendar is the route, and rebuilds everything", {

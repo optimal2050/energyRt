@@ -251,7 +251,7 @@ calendar_samples <- function(calendar, level = NULL, sample_size = NULL,
 #'
 #' The sample records its source in `misc$sample_of`: the `name` and `id` of
 #' the source, and the source `calendar` itself only when it is not one of the
-#' shipped [calendars] (a calendar built by hand, or a shipped one that was
+#' shipped [en_calendars] (a calendar built by hand, or a shipped one that was
 #' changed in its timeframes, shares, weights or successor relations). A
 #' sample of a sample records the first source, the calendar that covers the
 #' year. [interpolate_model()] reads the source's chronology to find where
@@ -287,7 +287,7 @@ calendar_samples <- function(calendar, level = NULL, sample_size = NULL,
 #'   give one to particular milestone years.
 #' @export
 #' @examples
-#' cal <- calendars$s4_h24
+#' cal <- en_calendars$s4_h24
 #' # two of the four seasons, with every hour beneath them
 #' smp <- sample_calendar(cal, grep("^(WIN|SUM)", cal@timeslice_share$timeslice,
 #'                                  value = TRUE), name = "half")
@@ -296,7 +296,7 @@ calendar_samples <- function(calendar, level = NULL, sample_size = NULL,
 #' head(smp@timeslice_share, 3)
 #'
 #' # two days of the hourly year: each hour keeps the share of one hour
-#' hourly <- calendars$d365_h24
+#' hourly <- en_calendars$d365_h24
 #' days <- sample_calendar(hourly, grep("^d(015|196)_", hourly@timeframes$HOUR,
 #'                                      value = TRUE), name = "two_days")
 #' days@misc$sample_of$name
@@ -422,7 +422,7 @@ sample_calendar <- function(cal, slices, counts = NULL, name = "sample") {
       !nzchar(name)) {
     return(NULL)
   }
-  cal <- energyRt::calendars[[name]]
+  cal <- energyRt::en_calendars[[name]]
   if (methods::is(cal, "calendar")) cal else NULL
 }
 

@@ -191,7 +191,7 @@ not carried across the gap between them, whatever `@cycle` says, unless
 
 ```{r}
 # Two consecutive days of the hourly year, 24 hours each
-hourly <- calendars$d365_h24
+hourly <- en_calendars$d365_h24
 cal2 <- sample_calendar(
   hourly,
   grep("^d(015|016)_", hourly@timeframes$HOUR, value = TRUE),
@@ -202,7 +202,7 @@ feb <- grep("^d016_", cal2@timeframes$HOUR, value = TRUE)   # the second day
 
 # A bundled calendar for the sections below: one day per month, 24 hours
 # each. Its timeslices are DATED (`d015_h00`), which the reporting tools need.
-cal <- calendars$d365_h24_1dpm
+cal <- en_calendars$d365_h24_1dpm
 slices <- cal@timeframes$HOUR
 
 COA <- newCommodity(
@@ -930,7 +930,7 @@ does is forced by the resource rather than by the load.
 
 ```{r}
 #| eval: false
-cal <- calendars$d365_h24
+cal <- en_calendars$d365_h24
 
 # The capacity factor belongs on the TECHNOLOGY, as an hourly availability
 # bound. Putting it on a supply's `ava.up` instead caps the resource in

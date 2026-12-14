@@ -785,7 +785,7 @@ topia_modules <- list(
   # `$horizons$BY2025` and `discount = 0` so the objective stays an integer.
   unit = list(
     # the unit kits' own calendars live with the kits -- `unit_s4`/`unit_s4h4`
-    # are not shipped in `energyRt::calendars`
+    # are not shipped in `energyRt::en_calendars`
     calendars = unit_calendars,
     U1 = build_unit(.topia_regions[1],   calendar = "unit_s4"),
     U3 = build_unit(.topia_regions[1:3], calendar = "unit_s4")

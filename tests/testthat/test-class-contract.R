@@ -31,7 +31,7 @@ cc_bricks <- function() list(
 
 cc_model <- function() {
   newModel("CC_M", data = do.call(newRepository, c(list("cc_r"), cc_bricks())),
-           calendar = energyRt::calendars$annual,
+           calendar = energyRt::en_calendars$annual,
            horizon = newHorizon(2025), region = "R1")
 }
 
@@ -72,12 +72,12 @@ test_that("a repository keeps the behaviour a model now shares", {
 
 test_that("newModel accepts a list of objects, as its message promises", {
   from_list <- newModel("CC_L", data = cc_bricks(),
-                        calendar = energyRt::calendars$annual,
+                        calendar = energyRt::en_calendars$annual,
                         horizon = newHorizon(2025), region = "R1")
   expect_setequal(names(from_list), c("CC_C", "CC_G"))
   # a single object is accepted too, and a stray type is still refused
   one <- newModel("CC_1", data = newCommodity("CC_C"),
-                  calendar = energyRt::calendars$annual,
+                  calendar = energyRt::en_calendars$annual,
                   horizon = newHorizon(2025), region = "R1")
   expect_equal(names(one), "CC_C")
   expect_error(newModel("CC_B", data = 42), "repository")
@@ -223,7 +223,7 @@ cc_ctor_cases <- function() list(
   tax        = newTax("CC_X", desc = "d", comm = "CC_C"),
   subsidy    = newSubsidy("CC_B", desc = "d", comm = "CC_C"),
   horizon    = newHorizon(2025),
-  calendar   = energyRt::calendars$annual,
+  calendar   = energyRt::en_calendars$annual,
   repository = newRepository("cc_rp"),
   model      = cc_model(),
   scenario   = newScenario("CC_SV", path = NULL)

@@ -177,7 +177,7 @@ test_that("a 20-region weather heatmap builds with 12 panels", {
     weather = data.frame(region = rep(paste0("R", 1:20), each = 2),
                          timeslice = rep(c("d001_h01", "d001_h02"), 20),
                          wval = runif(40)))
-  p <- ggplot2::autoplot(w, calendar = calendars$d365_h24)
+  p <- ggplot2::autoplot(w, calendar = en_calendars$d365_h24)
   b <- ggplot2::ggplot_build(p)
   expect_equal(length(unique(b$layout$layout$PANEL)), 12L)
   expect_match(p$labels$caption, "panels 1-12 of 20")
@@ -489,7 +489,7 @@ test_that("a single-interval horizon shows both of its boundaries", {
   skip_if_not_installed("ggplot2")
   # the leading tick is the panel edge: unshifted it collapsed onto `mid`,
   # leaving one tick at the right edge and no way to see the width
-  p <- ggplot2::autoplot(horizons$Y2050)
+  p <- ggplot2::autoplot(en_horizons$Y2050)
   expect_equal(sort(p$scales$get_scales("x")$breaks), c(2049, 2050))
 })
 

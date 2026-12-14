@@ -182,7 +182,7 @@ test_that("family constraints-costs: an implicit multi-index sum carries coeffic
 
 cc_build_sampled <- function(extra = NULL) {
   utils::data("calendars", package = "energyRt", envir = environment())
-  cal <- calendars$m12_subset_q1
+  cal <- en_calendars$m12_subset_q1
   objs <- list(
     newCommodity("COA", timeframe = "ANNUAL"),
     newCommodity("ELC", timeframe = cal@default_timeframe),

@@ -40,7 +40,7 @@ scales the share of a timeslice and leaves its width.
 
 The sample records its source in \code{misc$sample_of}: the \code{name} and \code{id} of
 the source, and the source \code{calendar} itself only when it is not one of the
-shipped \link{calendars} (a calendar built by hand, or a shipped one that was
+shipped \link{en_calendars} (a calendar built by hand, or a shipped one that was
 changed in its timeframes, shares, weights or successor relations). A
 sample of a sample records the first source, the calendar that covers the
 year. \code{\link[=interpolate_model]{interpolate_model()}} reads the source's chronology to find where
@@ -62,7 +62,7 @@ parent and the coverage in the object's metadata. This one works on
 energyRt's own calendar class, which is why it exists separately.
 }
 \examples{
-cal <- calendars$s4_h24
+cal <- en_calendars$s4_h24
 # two of the four seasons, with every hour beneath them
 smp <- sample_calendar(cal, grep("^(WIN|SUM)", cal@timeslice_share$timeslice,
                                  value = TRUE), name = "half")
@@ -71,7 +71,7 @@ smp@year_fraction
 head(smp@timeslice_share, 3)
 
 # two days of the hourly year: each hour keeps the share of one hour
-hourly <- calendars$d365_h24
+hourly <- en_calendars$d365_h24
 days <- sample_calendar(hourly, grep("^d(015|196)_", hourly@timeframes$HOUR,
                                      value = TRUE), name = "two_days")
 days@misc$sample_of$name

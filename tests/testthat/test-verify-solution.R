@@ -638,7 +638,7 @@ test_that("no shipped fixture declares a unit, so D2-D4 have nothing to check", 
       invcost = list(invcost = 100), olife = list(olife = 30), cap2act = 1),
     newDemand("DEM", commodity = "ELC",
               demand = data.frame(demand = 10))),
-    calendar = calendars$s4, region = "R1",
+    calendar = en_calendars$s4, region = "R1",
     horizon = newHorizon(2025), discount = 0)
 }
 
@@ -714,7 +714,7 @@ test_that("flow_chain is sensitive to the group efficiency itself", {
       seff = data.frame(stg.eff = stg.eff, inp.eff = 0.95, out.eff = 0.95)),
     newDemand("DEM_ELC", commodity = "ELC",
               demand = data.frame(demand = 100))),
-    calendar = calendars$s4, region = "R1", discount = 0.05,
+    calendar = en_calendars$s4, region = "R1", discount = 0.05,
     horizon = newHorizon(period = 2020:2025, intervals = 1))
 }
 

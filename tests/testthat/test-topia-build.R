@@ -360,7 +360,7 @@ test_that("process selection composes with a region subset", {
 
 tb_annual <- function(k) {
   d <- getObject(k$repo)$DEM_ELC@demand
-  cal <- topia$modules$calendars[[k$calendar]] %||% calendars[[k$calendar]]
+  cal <- topia$modules$calendars[[k$calendar]] %||% en_calendars[[k$calendar]]
   w <- as.data.frame(cal@timeslice_share)
   sum(d$demand * stats::setNames(w$weight,
                                  as.character(w$timeslice))[

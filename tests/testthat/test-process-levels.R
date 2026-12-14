@@ -405,7 +405,7 @@ pl_sampled_model <- function(mill_tf = character()) {
     newDemand("DE", commodity = "ELC",
               demand = data.frame(timeslice = c("m01", "m02", "m03"),
                                   demand = 20))),
-    calendar = calendars$m12_subset_q1, region = "R1",
+    calendar = en_calendars$m12_subset_q1, region = "R1",
     horizon = newHorizon(2020:2030, intervals = 10), discount = 0)
 }
 
@@ -691,7 +691,7 @@ test_that("family process-levels: coarse storage holds on a SAMPLED calendar", {
       newDemand("DH2", commodity = "H2", region = "NAT",
                 demand = data.frame(demand = 3)),
       newDemand("DE", commodity = "ELC", demand = data.frame(demand = 30))),
-    calendar = calendars$m12_subset_q1, geoscale = gs,
+    calendar = en_calendars$m12_subset_q1, geoscale = gs,
     region = c("R1", "R2"), horizon = newHorizon(2025), discount = 0)
   s <- suppressMessages(suppressWarnings(solve_model(
     mod, name = "pl_ss", ondisk = FALSE, overwrite = TRUE)))

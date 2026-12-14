@@ -73,7 +73,7 @@ prof <- topia_profiles(c("R01", "R02"), calendar = "d365_h24_1dps")
 head(prof$weather, 3)
 }
 \seealso{
-\link{topia}, \code{\link[=topia_profile]{topia_profile()}}, \link{calendars}
+\link{topia}, \code{\link[=topia_profile]{topia_profile()}}, \link{en_calendars}
 
 Other topia:
 \code{\link{topia}},

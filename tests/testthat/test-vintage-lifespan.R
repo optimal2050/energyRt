@@ -153,7 +153,7 @@ test_that("a vintage's `end` closes its build window, not the capacity's life", 
     invcost = data.frame(vintage = c("2030", "2040", "2050"), invcost = 1000, wacc = 0.07),
     cap2act = 8760)
   m <- newModel("vl_end", data = newRepository("r", ELC, GAS, SG, D, T1), region = "R1",
-    calendar = calendars$annual,
+    calendar = en_calendars$annual,
     horizon = newHorizon(intervals = data.frame(start = c(2025, 2026, 2036, 2046),
                                                 mid = c(2025, 2030, 2040, 2050),
                                                 end = c(2025, 2035, 2045, 2055))))

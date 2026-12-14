@@ -44,7 +44,7 @@ mk_zoned <- function(regions = c("R1", "R2", "R3")) {
     newDemand("DEM", commodity = "ELC",
               demand = data.frame(region = regions, year = 2025L, demand = 10))
   )
-  mod <- newModel("ZONED", data = repo, calendar = calendars$annual,
+  mod <- newModel("ZONED", data = repo, calendar = en_calendars$annual,
                   region = regions, horizon = newHorizon(2025L, name = "Y2025"),
                   discount = 0.05)
   setGeoscale(mod, gs2())
@@ -65,7 +65,7 @@ mk_flat <- function(regions = c("R1", "R2", "R3")) {
     newDemand("DEM", commodity = "ELC",
               demand = data.frame(region = regions, year = 2025L, demand = 10))
   )
-  mod <- newModel("FLAT", data = repo, calendar = calendars$annual,
+  mod <- newModel("FLAT", data = repo, calendar = en_calendars$annual,
                   region = regions, horizon = newHorizon(2025L, name = "Y2025"),
                   discount = 0.05)
   setGeoscale(mod, gs2())
@@ -158,7 +158,7 @@ test_that("a coarse COST on a split group warns rather than stopping", {
              trade = data.frame(src = "R1", dst = "R2", teff = 1),
              invcost = data.frame(region = "Z1", invcost = 50))
   )
-  mod <- newModel("COST", data = repo, calendar = calendars$annual,
+  mod <- newModel("COST", data = repo, calendar = en_calendars$annual,
                   region = c("R1", "R2", "R3"),
                   horizon = newHorizon(2025L, name = "Y2025"))
   mod <- setGeoscale(mod, gs2())

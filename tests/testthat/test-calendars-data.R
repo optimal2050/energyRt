@@ -5,8 +5,8 @@
 # =========================================================================== #
 
 test_that("every shipped calendar is internally consistent", {
-  for (nm in names(calendars)) {
-    x <- calendars[[nm]]
+  for (nm in names(en_calendars)) {
+    x <- en_calendars[[nm]]
     expect_s4_class(x, "calendar")
     # the year fraction is the part of the year the timeslices enumerate
     expect_lt(abs(sum(x@timetable$share * x@timetable$width) -
@@ -34,7 +34,7 @@ test_that("the timescales imports ship with their catalog shapes", {
   # each timeslice is one hour, with the days it stands for in `weight`
   # (test-calendar-width.R). The others are their own units and cover the year.
   for (nm in names(rows)) {
-    x <- calendars[[nm]]
+    x <- en_calendars[[nm]]
     expect_false(is.null(x), label = paste0(nm, " present"))
     expect_equal(nrow(x@timetable), unname(rows[nm]),
                      label = paste0(nm, " row count"))
@@ -50,9 +50,9 @@ test_that("the timescales imports ship with their catalog shapes", {
     }
   }
   # day-proportional shares, not equal splits
-  s4 <- as.data.frame(calendars$s4@timetable)
+  s4 <- as.data.frame(en_calendars$s4@timetable)
   expect_equal(sort(round(s4$share * 365)), c(90, 91, 92, 92))
-  m12 <- as.data.frame(calendars$m12@timetable)
+  m12 <- as.data.frame(en_calendars$m12@timetable)
   expect_equal(round(m12$share * 365)[1:3], c(31, 28, 31))
   # unified season vocabulary, calendar order
   expect_identical(s4$SEASON, c("WIN", "SPR", "SUM", "FAL"))
@@ -61,21 +61,21 @@ test_that("the timescales imports ship with their catalog shapes", {
 test_that("sampled calendars carry the surviving year fraction", {
   # `m12_subset_q1` is the shipped sample of a coarse calendar;
   # `s4_h24_subset_2seasons` and `m12_h24_subset_4months` are not shipped.
-  expect_equal(calendars$m12_subset_q1@year_fraction, 90 / 365,
+  expect_equal(en_calendars$m12_subset_q1@year_fraction, 90 / 365,
                tolerance = 1e-9)
-  expect_lt(nrow(calendars$m12_subset_q1@timetable),
-            nrow(calendars$m12@timetable))
-  expect_null(calendars$s4_h24_subset_2seasons)
-  expect_null(calendars$m12_h24_subset_4months)
+  expect_lt(nrow(en_calendars$m12_subset_q1@timetable),
+            nrow(en_calendars$m12@timetable))
+  expect_null(en_calendars$s4_h24_subset_2seasons)
+  expect_null(en_calendars$m12_h24_subset_4months)
 })
 
 test_that("calendar chronology follows the year, not the alphabet", {
-  ny <- as.data.frame(calendars$s4_h24@next_in_year)
+  ny <- as.data.frame(en_calendars$s4_h24@next_in_year)
   succ <- function(x) ny[ny[[1]] == x, 2][1]
   expect_identical(succ("WIN_h23"), "SPR_h00")
   expect_identical(succ("SUM_h23"), "FAL_h00")
   expect_identical(succ("FAL_h23"), "WIN_h00")   # wraps the year
-  nm <- as.data.frame(calendars$m12_h24@next_in_year)
+  nm <- as.data.frame(en_calendars$m12_h24@next_in_year)
   expect_identical(nm[nm[[1]] == "m01_h23", 2][1], "m02_h00")
 })
 
@@ -116,16 +116,16 @@ test_that("a shipped sampled calendar reproduces the full objective", {
       force = TRUE)))
     getData(s, "vObjective", merge = TRUE)$value
   }
-  o_full <- obj(calendars$m12, "full")
-  o_smpl <- obj(calendars$m12_subset_q1, "smpl")
+  o_full <- obj(en_calendars$m12, "full")
+  o_smpl <- obj(en_calendars$m12_subset_q1, "smpl")
   expect_equal(o_smpl, o_full, tolerance = 1e-6)
 })
 
 test_that("the weekly samples hold whole weeks and contain the daily ones", {
-  days <- function(nm) unique(as.character(calendars[[nm]]@timetable$YDAY))
+  days <- function(nm) unique(as.character(en_calendars[[nm]]@timetable$YDAY))
   doy <- function(nm) as.integer(sub("^d", "", days(nm)))
   for (nm in c("d365_h24_1wps", "d365_h24_1wpm")) {
-    x <- calendars[[nm]]
+    x <- en_calendars[[nm]]
     expect_identical(nrow(x@timetable), 24L * length(days(nm)), label = nm)
     expect_equal(x@year_fraction, length(days(nm)) / 365, label = nm)
     # every block is seven days in a row

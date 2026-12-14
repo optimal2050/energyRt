@@ -13,7 +13,7 @@
 
 pkgload::load_all(".", quiet = TRUE)
 
-cal <- calendars$d365_h24
+cal <- en_calendars$d365_h24
 slices <- cal@timeframes$HOUR
 stopifnot(setequal(slices, vre_cf$slice))
 

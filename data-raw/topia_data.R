@@ -82,8 +82,8 @@ if (any(.ghit)) topia_grades$cluster[.ghit] <- unname(.SOL_MOUNTING[.gcl[.ghit]]
 }
 .w_full <- .tag(topia_sample$weather, "sample")[, .keep_w]
 .d_full <- .tag(topia_sample$demand, "sample")[, .keep_d]
-topia_weather <- rbind(.on_sample(.w_full, calendars[[.SAMPLED]]), .w_full)
-topia_demand <- rbind(.on_sample(.d_full, calendars[[.SAMPLED]]), .d_full)
+topia_weather <- rbind(.on_sample(.w_full, en_calendars[[.SAMPLED]]), .w_full)
+topia_demand <- rbind(.on_sample(.d_full, en_calendars[[.SAMPLED]]), .d_full)
 
 # 3 decimals, not 4: rounding to 4 put a floor of exactly 1e-4 on the
 # capacity factors, and that floor became the smallest coefficient in the LP
@@ -142,7 +142,7 @@ stopifnot(
   # each table covers exactly the finest timeslices of its calendar, in both
   # the weather and the demand
   all(vapply(names(topia_weather), function(nm) {
-    tf <- calendars[[nm]]@timeframes
+    tf <- en_calendars[[nm]]@timeframes
     leaf <- as.character(tf[[length(tf)]])
     setequal(unique(topia_weather[[nm]]$timeslice), leaf) &&
       setequal(unique(topia_demand[[nm]]$timeslice), leaf)

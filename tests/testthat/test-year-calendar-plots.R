@@ -176,7 +176,7 @@ test_that("the day and the step of a timeslice come from the calendar", {
   expect_identical(u$parent[1:5], c(rep("S1", 4), "S2"))
   expect_identical(u$step[1:5], c(1:4, 1L))
   # three levels: the day is the member just above the finest
-  m <- .slice_parts(calendars$m12_d365_h24_1dpm)
+  m <- .slice_parts(en_calendars$m12_d365_h24_1dpm)
   expect_true(all(endsWith(m$timeslice, sprintf("_h%02d", m$step))))
   expect_equal(length(unique(m$parent)), 12L)
   # a single level below ANNUAL has no day to draw a profile over

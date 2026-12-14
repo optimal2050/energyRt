@@ -84,7 +84,7 @@ un_build <- function(layout = "U1", module = NULL) {
   mod <- newModel(paste0("UN_", layout),
     data = if (identical(module, "SOLAR_only")) kit$SOLAR else kit$repo,
     # the unit kits carry their own calendars (`unit_s4`/`unit_s4h4` are
-    # not shipped in energyRt::calendars); fall back to the model bundle
+    # not shipped in energyRt::en_calendars); fall back to the model bundle
     calendar = topia$modules$unit$calendars[[kit$calendar]] %||%
       topia$modules$calendars[[kit$calendar]],
     region = kit$regions,

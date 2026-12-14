@@ -23,7 +23,7 @@ vre_storage_duration
 }
 \description{
 The \code{\link[=storage_duration]{storage_duration()}} decomposition of a battery in an hourly, full-year
-wind-solar model built on \link{vre_cf} and \code{calendars$d365_h24}. Duration bands
+wind-solar model built on \link{vre_cf} and \code{en_calendars$d365_h24}. Duration bands
 only say something when the model can hold energy for weeks, which needs all
 8760 timeslices -- a solve of minutes, so it is done once and the result
 ships. \code{data-raw/vre_storage_duration.R} is the model, and the Storage

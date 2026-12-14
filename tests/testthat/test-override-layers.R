@@ -34,7 +34,7 @@ ol_model <- function(..., techs = list(ol_tech("A"), ol_tech("B"))) {
                         demand = data.frame(year = 2030, demand = 10)))
   for (t in techs) repo <- add(repo, t)
   newModel("ol", data = repo, region = "R1",
-           calendar = calendars$d365_ANNUAL,
+           calendar = en_calendars$d365_ANNUAL,
            horizon = newHorizon(period = 2020:2040, intervals = rep(10, 2)),
            ...)
 }

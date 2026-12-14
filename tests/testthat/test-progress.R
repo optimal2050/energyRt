@@ -32,7 +32,7 @@ test_that("a sampled sweep reports every unit, without warning", {
   on.exit(set_scenarios_path(old_sp), add = TRUE)
   withr::local_options(progressr.enable = TRUE)
 
-  cal <- calendars$s4_h24
+  cal <- en_calendars$s4_h24
   leaf <- as.character(cal@timeframes[[length(cal@timeframes)]])
   mod <- newModel("pg", region = "R1", discount = 0, calendar = cal,
                   horizon = newHorizon(2020),

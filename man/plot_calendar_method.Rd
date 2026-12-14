@@ -34,6 +34,6 @@ plot(cal)
 autoplot(cal, fill = "share")
 
 # which timeslices a reduced calendar covers within the full one
-autoplot(calendars$d365_h24_1dpm, reference = calendars$d365_h24)
+autoplot(en_calendars$d365_h24_1dpm, reference = en_calendars$d365_h24)
 }
 }

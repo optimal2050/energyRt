@@ -273,7 +273,7 @@ storage_duration <- function(object,
     stop("`storage_duration()` could not place the storage level in time. ",
          "The scenario's calendar \"", cal_name,
          "\" carries no date. A dated calendar (day/hour, e.g. ",
-         "`calendars$d365_h24`, or month/hour) is required.", call. = FALSE)
+         "`en_calendars$d365_h24`, or month/hour) is required.", call. = FALSE)
   }
   out$duration <- factor(out$duration, levels = labels, ordered = TRUE)
   rownames(out) <- NULL

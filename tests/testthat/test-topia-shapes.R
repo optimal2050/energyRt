@@ -79,9 +79,9 @@ test_that("calendar argument accepts a name, an object, or a timetable", {
   # those; `unit_s4` is not shipped -- it travels with the unit kits
   by_name <- topia_profile("step", levels = 2, calendar = "s4_hp3")
   by_obj <- topia_profile("step", levels = 2,
-                          calendar = energyRt::calendars$s4_hp3)
+                          calendar = energyRt::en_calendars$s4_hp3)
   expect_identical(by_name, by_obj)
-  tt <- as.data.frame(energyRt::calendars$s4_hp3@timetable)
+  tt <- as.data.frame(energyRt::en_calendars$s4_hp3@timetable)
   by_tt <- topia_profile("step", levels = 2, calendar = tt)
   expect_identical(by_name$value, by_tt$value)
   expect_error(topia_profile(calendar = "no_such_calendar"),
@@ -100,8 +100,8 @@ test_that("unequal shares position the shape by cumulative share midpoints", {
   # `s4_hp3` splits each season into unequal dayparts (11/4/9 hours), so
   # positions must follow cumulative-share midpoints, not slice counts. It is a
   # catalogue calendar: TOPIA itself ships only `s4_h24` and `d365_h24`.
-  p <- topia_profile("sine", calendar = energyRt::calendars$s4_hp3)
-  shr <- as.data.frame(energyRt::calendars$s4_hp3@timeslice_share)
+  p <- topia_profile("sine", calendar = energyRt::en_calendars$s4_hp3)
+  shr <- as.data.frame(energyRt::en_calendars$s4_hp3@timeslice_share)
   sh <- shr$share[match(p$timeslice, shr$timeslice)]
   x <- (cumsum(sh) - sh / 2) / sum(sh)
   expect_equal(p$value, (1 + sin(2 * pi * x)) / 2)

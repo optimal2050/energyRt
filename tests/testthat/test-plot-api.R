@@ -92,7 +92,7 @@ test_that("plot() is a thin delegation, not a second implementation", {
   r <- withVisible(plot(h))
   expect_false(r$visible)
   expect_equal(class(r$value), class(ggplot2::autoplot(h)))
-  cal <- calendars[["s4_h24"]]
+  cal <- en_calendars[["s4_h24"]]
   expect_equal(class(plot(cal)), class(ggplot2::autoplot(cal)))
 })
 
@@ -221,7 +221,7 @@ test_that("draw/autoplot/plot all render without error", {
   expect_true(draw(tech))
   expect_gt(length(grid::grid.ls(print = FALSE)$name), 0L)
 
-  cal <- calendars[["s4_h24"]]
+  cal <- en_calendars[["s4_h24"]]
   expect_s3_class(ggplot2::autoplot(cal), "ggplot")
   expect_s3_class(plot(cal), "ggplot")
 })
@@ -266,7 +266,7 @@ test_that("faceting by month works from a calendar that has no MONTH column", {
   # d365_h24 has YDAY and HOUR only, so MONTH has to be derived from the
   # calendar. Passing the calendar as an object and by name must agree -- the
   # object route used to ignore the request and draw a single panel.
-  cal  <- calendars$d365_h24
+  cal  <- en_calendars$d365_h24
   prof <- data.frame(timeslice = cal@timetable[[cal@default_timeframe]],
                      load = seq_len(nrow(cal@timetable)))
   for (cl in list(cal, "d365_h24")) {

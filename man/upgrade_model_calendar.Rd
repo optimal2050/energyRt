@@ -63,11 +63,11 @@ The content hash of a model or scenario covers its calendar, so
 was saved in the earlier form.
 }
 \examples{
-cal <- upgrade_model_calendar(calendars$s4_h24)
+cal <- upgrade_model_calendar(en_calendars$s4_h24)
 head(cal@timetable, 3)
 cal@tokens
 identical(upgrade_model_calendar(cal), cal)
 }
 \seealso{
-\code{\link[=newCalendar]{newCalendar()}}, \link{calendars}
+\code{\link[=newCalendar]{newCalendar()}}, \link{en_calendars}
 }

@@ -103,27 +103,27 @@ test_that("a timeframe listed in units holds one unit per share", {
   expect_error(newCalendar(name = "bad", timetable = q,
                            year_fraction = 8 / 8760, units = c(NOPE = 1)),
                "units")
-  expect_output(print(calendars$s4_hp3), "HOUR = 1 h")
+  expect_output(print(en_calendars$s4_hp3), "HOUR = 1 h")
 })
 
 test_that("the shipped calendars state the three numbers", {
   for (nm in cw_averaged) {
-    tt <- cw_tt(calendars[[nm]])
-    expect_identical(calendars[[nm]]@default_timeframe, "HOUR", label = nm)
+    tt <- cw_tt(en_calendars[[nm]])
+    expect_identical(en_calendars[[nm]]@default_timeframe, "HOUR", label = nm)
     expect_equal(tt$share * 8760, rep(1, nrow(tt)), label = nm)
     expect_equal(tt$width, rep(1, nrow(tt)), label = nm)
     expect_equal(sum(tt$share * tt$width * tt$weight), 1, label = nm)
-    expect_null(calendars[[nm]]@misc$sample_of, label = nm)
-    expect_identical(calendars[[nm]]@units, list(HOUR = 1), label = nm)
+    expect_null(en_calendars[[nm]]@misc$sample_of, label = nm)
+    expect_identical(en_calendars[[nm]]@units, list(HOUR = 1), label = nm)
     # the form of the calendar before the block form, with the width
     old <- cw_tt(cw_old()[[nm]])
     expect_equal(tt$weight, old$weight, label = nm)
-    expect_equal(calendars[[nm]]@year_fraction, cw_old()[[nm]]@year_fraction,
+    expect_equal(en_calendars[[nm]]@year_fraction, cw_old()[[nm]]@year_fraction,
                  label = nm)
   }
-  expect_equal(sort(unique(cw_tt(calendars$s4_h24)$weight)), c(90, 91, 92))
-  hp <- cw_tt(calendars$s4_hp3)
-  expect_identical(calendars$s4_hp3@units, list(HOUR = 1))
+  expect_equal(sort(unique(cw_tt(en_calendars$s4_h24)$weight)), c(90, 91, 92))
+  hp <- cw_tt(en_calendars$s4_hp3)
+  expect_identical(en_calendars$s4_hp3@units, list(HOUR = 1))
   expect_equal(hp$share * 8760, rep(1, 12))
   # the day block is one piece: DAY, PEAK, NIGHT
   expect_identical(hp$HOUR[1:3], c("WIN_DAY", "WIN_PEAK", "WIN_NIGHT"))
@@ -131,19 +131,19 @@ test_that("the shipped calendars state the three numbers", {
   expect_equal(hp$width[1:3], c(11, 4, 9))
   expect_equal(hp$weight[1:3], rep(90, 3))
   expect_equal(sum(hp$share * hp$width * hp$weight), 1)
-  for (nm in setdiff(names(calendars), "s4_hp3")) {
-    expect_equal(cw_tt(calendars[[nm]])$width,
-                 rep(1, nrow(calendars[[nm]]@timetable)), label = nm)
+  for (nm in setdiff(names(en_calendars), "s4_hp3")) {
+    expect_equal(cw_tt(en_calendars[[nm]])$width,
+                 rep(1, nrow(en_calendars[[nm]]@timetable)), label = nm)
   }
   for (nm in c("m12", "s4", "q4", "d365", "annual")) {
-    expect_identical(calendars[[nm]]@units, list(), label = nm)
-    expect_equal(sum(cw_tt(calendars[[nm]])$share), 1, label = nm)
+    expect_identical(en_calendars[[nm]]@units, list(), label = nm)
+    expect_equal(sum(cw_tt(en_calendars[[nm]])$share), 1, label = nm)
   }
-  expect_identical(calendars$d365_h24@units, list(HOUR = 1))
+  expect_identical(en_calendars$d365_h24@units, list(HOUR = 1))
 })
 
 test_that("a sample keeps share, width and units, and scales the weights", {
-  cal <- calendars$s4_h24
+  cal <- en_calendars$s4_h24
   keep <- grep("^(WIN|SUM)_", cal@timeframes$HOUR, value = TRUE)
   smp <- sample_calendar(cal, keep, name = "half")
   st <- cw_tt(smp)
@@ -154,13 +154,13 @@ test_that("a sample keeps share, width and units, and scales the weights", {
   expect_equal(sum(st$share * st$width * st$weight), 1)
   expect_equal(st$weight[25] / st$weight[1], 92 / 90)
   expect_identical(smp@misc$sample_of$name, "s4_h24")
-  hp <- sample_calendar(calendars$s4_hp3,
-                        grep("^(WIN|SUM)_", calendars$s4_hp3@timeframes$HOUR,
+  hp <- sample_calendar(en_calendars$s4_hp3,
+                        grep("^(WIN|SUM)_", en_calendars$s4_hp3@timeframes$HOUR,
                              value = TRUE), name = "hp_half")
   expect_equal(cw_tt(hp)$width, rep(c(11, 4, 9), 2))
   expect_identical(hp@units, list(HOUR = 1))
   # a repeated draw scales the weight, not the share
-  hr <- calendars$d365_h24_1dps
+  hr <- en_calendars$d365_h24_1dps
   hk <- hr@timeframes$HOUR[1:48]
   rp <- sample_calendar(hr, hk, counts = stats::setNames(
     rep(c(2L, 1L), each = 24), hk), name = "rep")
@@ -176,17 +176,17 @@ test_that("upgrade: the block form becomes hours, other calendars get width and 
     expect_null(o@timetable[["width"]], label = nm)
     expect_output(u <- upgrade_model_calendar(o), "HOUR", label = nm)
     ut <- cw_tt(u)
-    nt <- cw_tt(calendars[[nm]])
-    expect_identical(names(u@timeframes), names(calendars[[nm]]@timeframes),
+    nt <- cw_tt(en_calendars[[nm]])
+    expect_identical(names(u@timeframes), names(en_calendars[[nm]]@timeframes),
                      label = nm)
     expect_identical(ut$HOUR, nt$HOUR, label = nm)
     expect_equal(ut$share, nt$share, label = nm)
     expect_equal(ut$weight, nt$weight, label = nm)
     expect_equal(ut$width, nt$width, label = nm)
-    expect_equal(u@year_fraction, calendars[[nm]]@year_fraction, label = nm)
+    expect_equal(u@year_fraction, en_calendars[[nm]]@year_fraction, label = nm)
     expect_identical(u@units, list(HOUR = 1), label = nm)
     expect_equal(as.data.frame(u@timeslice_share),
-                 as.data.frame(calendars[[nm]]@timeslice_share), label = nm)
+                 as.data.frame(en_calendars[[nm]]@timeslice_share), label = nm)
     expect_identical(upgrade_model_calendar(u), u, label = nm)
   }
   # any other calendar of that version: the column and the slot, nothing else
@@ -210,7 +210,7 @@ test_that("upgrade: the block form becomes hours, other calendars get width and 
     expect_equal(cw_tt(u)$width, rep(1, nrow(u@timetable)), label = nm)
   }
   # blocks counted in hours under a timeframe named HOURTYPE: it is HOUR
-  hp <- calendars$s4_hp3
+  hp <- en_calendars$s4_hp3
   ht <- cw_tt(hp)
   names(ht)[names(ht) == "HOUR"] <- "HOURTYPE"
   named <- newCalendar(name = "s4_hp3", timetable = ht,
@@ -364,7 +364,7 @@ cw_par <- function(scen, name) {
 }
 
 test_that("an object declared at HOURTYPE on the blocks calendar is refused, naming HOUR", {
-  cal <- calendars$s4_hp3
+  cal <- en_calendars$s4_hp3
   mod <- cw_build(cal, "cw_lv", dem = rep(5, 12), wv = rep(0.5, 12))
   mod@data[[1]]@data$ELC@timeframe <- "HOURTYPE"
   err <- tryCatch(
@@ -377,24 +377,24 @@ test_that("an object declared at HOURTYPE on the blocks calendar is refused, nam
 })
 
 test_that("blocks of hours are told from single hours by their width", {
-  expect_true(energyRt:::.hour_blocks(calendars$s4_hp3))
+  expect_true(energyRt:::.hour_blocks(en_calendars$s4_hp3))
   for (nm in c("s4_h24", "d365_h24", "d365_h24_1dps", "m12", "annual")) {
-    expect_false(energyRt:::.hour_blocks(calendars[[nm]]), label = nm)
+    expect_false(energyRt:::.hour_blocks(en_calendars[[nm]]), label = nm)
   }
   # an hourly shape is not placed on blocks
   expect_error(topia_simulate(regions = "R01", calendar = "s4_hp3"),
                "blocks of hours")
   # a block is written with a one-hour share, and the message says so
-  tt <- cw_tt(calendars$s4_hp3)
+  tt <- cw_tt(en_calendars$s4_hp3)
   tt$share <- tt$share * tt$width
   tt$width <- 1
   expect_error(newCalendar(name = "bad", timetable = tt,
-                           year_fraction = calendars$s4_hp3@year_fraction),
+                           year_fraction = en_calendars$s4_hp3@year_fraction),
                "its hours in `width` and its days in `weight`")
 })
 
 test_that("pTimesliceShare is share x width, and there is no width parameter", {
-  cal <- calendars$s4_hp3
+  cal <- en_calendars$s4_hp3
   tt <- cw_tt(cal)
   scen <- cw_interp(cw_build(cal, "cw_sh", dem = rep(5, 12) * tt$width,
                              wv = rep(c(0.6, 0.2, 0), 4)), "cw_sh")
@@ -412,7 +412,7 @@ test_that("pTimesliceShare is share x width, and there is no width parameter", {
 })
 
 test_that("a month as its own unit and as hours with a width write the same model", {
-  own <- calendars$m12
+  own <- en_calendars$m12
   tt <- cw_tt(own)
   hrs <- tt
   hrs$width <- tt$share * 8760
@@ -441,8 +441,8 @@ test_that("a month as its own unit and as hours with a width write the same mode
 # --------------------------------------------------------------------------- #
 
 cw_block_pair <- function() {
-  hp <- calendars$s4_hp3
-  hh <- calendars$s4_h24
+  hp <- en_calendars$s4_hp3
+  hh <- en_calendars$s4_h24
   bt <- cw_tt(hp)
   blk <- sub("^.*_", "", bt$HOUR)
   sea <- sub("_.*$", "", bt$HOUR)
@@ -497,7 +497,7 @@ for (.be in cw_backends) local({
 # --------------------------------------------------------------------------- #
 
 cw_calendars <- function(half = FALSE) {
-  averaged <- calendars$s4_h24
+  averaged <- en_calendars$s4_h24
   tt <- cw_tt(cw_old()$s4_h24)
   if (half) {
     keep <- grep("^(WIN|SUM)_", tt$HOUR, value = TRUE)
@@ -550,9 +550,9 @@ for (.case in cw_cases) for (.be in cw_backends) local({
 })
 
 test_that("an averaged calendar has no gaps and raises no gap warning", {
-  cal <- calendars$s4_h24
+  cal <- en_calendars$s4_h24
   expect_false(energyRt:::.calendar_has_gaps(cal))
-  expect_true(energyRt:::.calendar_has_gaps(calendars$d365_h24_1dps))
+  expect_true(energyRt:::.calendar_has_gaps(en_calendars$d365_h24_1dps))
   d <- cw_hour_data(cal@timeframes$HOUR)
   w <- character()
   withCallingHandlers(
@@ -572,8 +572,8 @@ test_that("an averaged calendar has no gaps and raises no gap warning", {
 
 test_that("zero weight leaves a timeslice out as a sample does", {
   skip_if_no_solver()
-  full <- calendars$d365_h24
-  smp <- calendars$d365_h24_1dps
+  full <- en_calendars$d365_h24
+  smp <- en_calendars$d365_h24_1dps
   keep <- smp@timeframes$HOUR
   tt <- cw_tt(full)
   tt$weight <- ifelse(tt$HOUR %in% keep, 1, 0)
@@ -652,7 +652,7 @@ cw_ramp_run <- function(cal, name, n) {
 test_that("a ramp of n hours allows 1/n of capacity per hour", {
   skip_if_no_solver()
   n <- 6
-  cal <- calendars$s4_h24
+  cal <- en_calendars$s4_h24
   hourly <- cw_ramp_run(cal, "cw_ramp_h", n)
   # the parameter is the time as a share of the year
   expect_equal(hourly$parameter, n / 8760)

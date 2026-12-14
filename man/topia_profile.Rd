@@ -25,7 +25,7 @@ ramp/plateau/ramp in equal thirds).}
 (ignored otherwise). \code{levels = 2} is the on/off case.}
 
 \item{calendar}{a \link[timescales:calendar]{calendar} object, the name of a shipped calendar (see
-\link{calendars}), or a timetable \code{data.frame}.}
+\link{en_calendars}), or a timetable \code{data.frame}.}
 
 \item{regions}{optional character vector. \code{NULL} returns the bare shape
 (\code{timeslice}, \code{step}, \code{value}); otherwise the shape is replicated per

@@ -329,8 +329,10 @@ test_that("gg_map delegates drawing to geoscales::gg_geoscale", {
   expect_true("GeomSf" %in% geoms)
   expect_equal(p$labels$title, "capacity")
   expect_null(p$labels$subtitle)
-  # the level names the legend instead of the subtitle
-  expect_equal(p$labels$fill, "province")
+  # the legend names the quantity mapped and its unit, not the level drawn
+  expect_equal(p$labels$fill, .mix_axis_label(sol, "capacity", "ELC"))
+  expect_match(p$labels$fill, "^capacity")
+  expect_true(inherits(p$scales$get_scales("fill")$name, "waiver"))
   # viridis, not ggplot's default blue gradient
   fills <- ggplot2::ggplot_build(p)$data[[1]]$fill
   expect_true(any(grepl("^#", fills)))
@@ -339,6 +341,7 @@ test_that("gg_map delegates drawing to geoscales::gg_geoscale", {
   # a coarser level aggregates first and yields one polygon per zone
   pz <- gg_map(sol, "capacity", level = "zone")
   expect_null(pz$labels$subtitle)
+  expect_equal(pz$labels$fill, p$labels$fill)
   expect_equal(nrow(ggplot2::ggplot_build(pz)$data[[1]]), 1L)
 })
 

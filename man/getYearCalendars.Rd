@@ -19,7 +19,7 @@ The calendar each milestone is solved on. Years that name one of their own
 get it; the rest get the model calendar.
 }
 \examples{
-mod <- newModel("m", calendar = calendars$d365_h24,
+mod <- newModel("m", calendar = en_calendars$d365_h24,
                 horizon = newHorizon(2030, intervals = 1))
 getYearCalendars(mod)   # NULL: one calendar for every year
 }

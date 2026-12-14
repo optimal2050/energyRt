@@ -111,19 +111,19 @@ The hours a timeslice stands for are `share` x `width` x `weight` x 8760, and on
 
 ```{r sampled-averaged}
 # one timeslice of each design; a share of 0.000114 is one hour, 1/8760
-subset(calendars$d365_h24@timetable, HOUR == "d015_h00")       # full
-subset(calendars$d365_h24_1dps@timetable, HOUR == "d015_h00")  # sampled
-subset(calendars$s4_h24@timetable, HOUR == "WIN_h00")          # averaged
-subset(calendars$s4_hp3@timetable, HOUR == "WIN_DAY")          # blocks
+subset(en_calendars$d365_h24@timetable, HOUR == "d015_h00")       # full
+subset(en_calendars$d365_h24_1dps@timetable, HOUR == "d015_h00")  # sampled
+subset(en_calendars$s4_h24@timetable, HOUR == "WIN_h00")          # averaged
+subset(en_calendars$s4_hp3@timetable, HOUR == "WIN_DAY")          # blocks
 
 # the part of the year the timeslices enumerate: 96/8760 in all three
-calendars$d365_h24_1dps@year_fraction
-calendars$s4_h24@year_fraction
-calendars$s4_hp3@year_fraction
+en_calendars$d365_h24_1dps@year_fraction
+en_calendars$s4_h24@year_fraction
+en_calendars$s4_hp3@year_fraction
 
-calendars$d365_h24_1dps@misc$sample_of$name
-calendars$s4_h24@misc$sample_of
-calendars$s4_hp3@units
+en_calendars$d365_h24_1dps@misc$sample_of$name
+en_calendars$s4_h24@misc$sample_of
+en_calendars$s4_hp3@units
 ```
 
 * **Full** (`d365_h24`): every timeslice is one hour of the year, 1 wide, with weight 1.
@@ -150,7 +150,7 @@ tt <- make_timetable(list(
 head(tt)          # 4 x 3 = 12 leaf timeslices, equal shares
 ```
 
-`make_timetable()` divides the year among the timeslices it is given, so each is its own unit: `share` is its length, and `width` and `weight` are 1. It does not build hours. The share of a timeslice of a level named `HOUR` is one hour of the year, and a table that gives it a longer share is refused; the hours of an average day are written as a table with `share = 1/8760` and the days in `weight`, as in `calendars$s4_h24@timetable`, and a block of hours with its hours in `width` as well, as in `calendars$s4_hp3@timetable`.
+`make_timetable()` divides the year among the timeslices it is given, so each is its own unit: `share` is its length, and `width` and `weight` are 1. It does not build hours. The share of a timeslice of a level named `HOUR` is one hour of the year, and a table that gives it a longer share is refused; the hours of an average day are written as a table with `share = 1/8760` and the days in `weight`, as in `en_calendars$s4_h24@timetable`, and a block of hours with its hours in `width` as well, as in `en_calendars$s4_hp3@timetable`.
 
 Unequal **shares** are given per timeslice; a nested `list(<share>, <LEVEL> = ...)`
 attaches child levels. TOPIA's 12-timeslice calendar makes peak hours short and
@@ -208,9 +208,9 @@ day-proportional shares (a month's share is its day count over 365;
 seasons are `WIN/SPR/SUM/FAL` in calendar order):
 
 ```{r calendars-data}
-names(calendars)
+names(en_calendars)
 topia$modules$calendars$d365_h24@desc
-s4 <- as.data.frame(calendars$s4@timetable)[, c("SEASON", "share")]
+s4 <- as.data.frame(en_calendars$s4@timetable)[, c("SEASON", "share")]
 s4$share <- round(s4$share, 4)
 s4
 ```
@@ -224,8 +224,8 @@ not carried from one sampled day to the next unless they are adjacent in the
 year (`bridge_storage_gaps`):
 
 ```{r calendars-sampled}
-calendars$d365_h24_1dpm@year_fraction   # one day per month
-calendars$d365_h24_1dpm@misc$sample_of$name
+en_calendars$d365_h24_1dpm@year_fraction   # one day per month
+en_calendars$d365_h24_1dpm@misc$sample_of$name
 ```
 
 Pick one and pass it to `newModel(calendar = ...)`. A calendar has to hold

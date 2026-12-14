@@ -26,7 +26,7 @@ rw_local <- function(name, env = parent.frame()) {
   invisible(NULL)
 }
 
-rw_cal <- function() calendars$s4_h24
+rw_cal <- function() en_calendars$s4_h24
 rw_leaf <- function() {
   cal <- rw_cal()
   cal@timeframes[[length(cal@timeframes)]]
@@ -139,7 +139,7 @@ test_that("boundary_window sizes the bound at `share` of demand", {
   # the per-timeslice bound, weighted over the year, is `share` of annual
   # demand
   ann <- .region_annual_demand(mod, "R2")$demand
-  cal <- calendars$s4_h24@timetable
+  cal <- en_calendars$s4_h24@timetable
   w <- cal$weight[match(as.character(bw$timeslice), cal$HOUR)]
   expect_equal(sum(bw$cap.up * w), 0.1 * ann)
 })

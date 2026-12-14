@@ -219,12 +219,14 @@ gg_map <- function(object,
   if (is.null(name)) {
     type <- match.arg(type)
     label <- type
+    legend <- .mix_axis_label(object, type, comm)
     d <- getMix(object, type = type, comm = comm, year = year)
     if (is.null(d) || nrow(d) == 0L) {
       stop("No results for type '", type, "'.", call. = FALSE)
     }
   } else {
     label <- name
+    legend <- name
     d <- tryCatch(as.data.frame(
       getData(object, name = name, merge = TRUE, drop.zeros = TRUE)),
       error = function(e) NULL)
@@ -279,7 +281,8 @@ gg_map <- function(object,
     } else {
       d <- .geo_net_trade(d, gs, from = finest, to = level)
     }
-    return(.plot_map_draw(d, gs, level, facet, palette, label, year, ...))
+    return(.plot_map_draw(d, gs, level, facet, palette, label, year, legend,
+                          ...))
   }
 
   # [nested-regions] A commodity balanced at a coarse `@geoframe` puts rows at
@@ -325,13 +328,15 @@ gg_map <- function(object,
     names(d)[names(d) == "region"] <- level
   }
 
-  .plot_map_draw(d, gs, level, facet, palette, label, year, ...)
+  .plot_map_draw(d, gs, level, facet, palette, label, year, legend, ...)
 }
 
 # Draw a prepared per-region table: a single geoscales choropleth, or a
 # year-faceted composition via geom_geoscale() (the map type cannot facet).
+# `legend` names the fill legend: the quantity mapped and its unit.
 #' @noRd
-.plot_map_draw <- function(d, gs, level, facet, palette, label, year, ...) {
+.plot_map_draw <- function(d, gs, level, facet, palette, label, year, legend,
+                           ...) {
   title <- paste0(label, if (!is.null(year) && length(year) == 1L)
     paste0(", ", year) else "")
   if (facet == "year") {
@@ -358,7 +363,7 @@ gg_map <- function(object,
                            inherit.aes = FALSE, ...) +
           ggplot2::facet_wrap(~year) +
           geoscales::theme_geoscale() +
-          .value_scale(palette, level, attr(palette, "base") %||% NA_character_,
+          .value_scale(palette, legend, attr(palette, "base") %||% NA_character_,
                        end = 0.9, na.value = "grey92") +
           ggplot2::labs(title = title))
     }
@@ -375,7 +380,7 @@ gg_map <- function(object,
     gs, type = "map", data = d, geoframe = level, z = "value",
     palette = mp$palette, ...
   ) + mp$scale +
-    ggplot2::labs(title = title, fill = level)
+    ggplot2::labs(title = title, fill = legend)
 }
 
 # The membership map of a geoscale: the atoms coloured by their group at

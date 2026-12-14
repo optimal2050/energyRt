@@ -14,7 +14,7 @@
 
 # @covers vSupOut vDemInp pTimesliceShare depth=S backends=glpk
 
-tw_cal <- function() calendars$s4_h24
+tw_cal <- function() en_calendars$s4_h24
 
 tw_leaf <- function() {
   cal <- tw_cal()

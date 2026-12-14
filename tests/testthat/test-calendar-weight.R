@@ -122,12 +122,12 @@ test_that("newCalendar() warns and still builds the right calendar", {
 })
 
 test_that("every shipped calendar satisfies the rule", {
-  for (nm in names(calendars)) {
-    tt <- calendars[[nm]]@timetable
+  for (nm in names(en_calendars)) {
+    tt <- en_calendars[[nm]]@timetable
     skip_if(is.null(tt[["weight"]]))
     expect_equal(sum(tt$share * tt$width * tt$weight), 1, tolerance = 1e-7,
                  label = paste0(nm, ": sum(share * width * weight)"))
     expect_silent(energyRt:::.check_timetable(
-      tt, year_fraction = calendars[[nm]]@year_fraction))
+      tt, year_fraction = en_calendars[[nm]]@year_fraction))
   }
 })

@@ -26,7 +26,7 @@ cr_model <- function(with_trade = TRUE) {
   # A 12-slice CATALOGUE calendar, so the fixture is small and independent of
   # what TOPIA ships (which is `s4_h24` and `d365_h24` only). The shape is
   # built here rather than borrowed, for the same reason.
-  cal <- energyRt::calendars$s4_hp3
+  cal <- energyRt::en_calendars$s4_hp3
   shape <- topia_profile("sine", calendar = cal)
   names(shape)[names(shape) == "value"] <- "load"
   shape$load <- 0.6 + 0.8 * shape$load
@@ -104,7 +104,7 @@ cr_graded <- function() {
     af = data.frame(cluster = c("GOOD", "POOR"), af.up = c(0.45, 0.25)),
     olife = data.frame(olife = 25))
   mod <- newModel("CRG", region = cr_regions,
-                  calendar = energyRt::calendars$s4_hp3,
+                  calendar = energyRt::en_calendars$s4_hp3,
                   horizon = newHorizon(2025), discount = 0.05,
                   data = newRepository("crg", list(
                     newCommodity("WIN", unit = "PJ"),
@@ -594,7 +594,7 @@ cr_graded_vintage <- function() {
     invcost = grid[, c("region", "cluster", "vintage", "invcost")])
 
   mod <- newModel("CRGV", region = cr_regions,
-                  calendar = energyRt::calendars$s4_hp3,
+                  calendar = energyRt::en_calendars$s4_hp3,
                   horizon = newHorizon(2025, 2050), discount = 0.05,
                   data = newRepository("crgv", list(
                     newCommodity("WIN", unit = "PJ"),
@@ -679,7 +679,7 @@ cr_supply_span <- function() {
                                      cost = unname(sup_cost),
                                      ava.up = unname(sup_ava)))
   mod <- newModel("CRS", region = cr_regions,
-                  calendar = energyRt::calendars$s4_hp3,
+                  calendar = energyRt::en_calendars$s4_hp3,
                   horizon = newHorizon(2025), discount = 0.05,
                   data = newRepository("crs", list(
                     newCommodity("COA", unit = "PJ"),
@@ -755,7 +755,7 @@ test_that("a storage clusters with its part-keyed columns intact", {
                capacity = data.frame(region = r, stg.cap.up = cap[[r]]),
                seff = data.frame(region = r, stg.eff = 0.9)))
   mod <- newModel("CRT", region = cr_regions,
-                  calendar = energyRt::calendars$s4_hp3,
+                  calendar = energyRt::en_calendars$s4_hp3,
                   horizon = newHorizon(2025), discount = 0.05,
                   data = newRepository("crt", c(
                     list(newCommodity("ELC", unit = "PJ",

@@ -184,7 +184,7 @@ setMethod("setCalendar", signature(obj = "config"),
 
 # The one implementation behind the three methods.
 #
-# `calendar` takes a calendar OBJECT -- which is what `calendars$d365_h24` and
+# `calendar` takes a calendar OBJECT -- which is what `en_calendars$d365_h24` and
 # `calendar_samples()` hand you, and what `timeslices.R` has documented all
 # along -- or is left out, in which case `...` builds one through
 # `newCalendar()`, the only thing this used to accept.

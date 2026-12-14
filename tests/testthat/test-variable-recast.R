@@ -110,7 +110,7 @@ test_that("the accessor refuses the down direction", {
 # --------------------------------------------------------------------------- #
 
 test_that("a quantity rolls up conserving the annual total", {
-  cal <- calendars$s4_h24
+  cal <- en_calendars$s4_h24
   rank <- cal@timeframe_rank
   season <- unname(rank[names(rank) == "SEASON"])
   skip_if(is.na(season) || !length(season))
@@ -127,7 +127,7 @@ test_that("a quantity rolls up conserving the annual total", {
 })
 
 test_that("a level takes its closing value and records the swing", {
-  cal <- calendars$s4_h24
+  cal <- en_calendars$s4_h24
   rank <- cal@timeframe_rank
   season <- unname(rank[names(rank) == "SEASON"])
   skip_if(is.na(season) || !length(season))
@@ -206,7 +206,7 @@ test_that("a corridor absent from the route table is left alone", {
 
 test_that("a frame holding several variables is left alone", {
   # the rule is per variable; a mixed frame has no single answer
-  cal <- calendars$s4_h24
+  cal <- en_calendars$s4_h24
   rank <- cal@timeframe_rank
   season <- unname(rank[names(rank) == "SEASON"])
   skip_if(is.na(season) || !length(season))

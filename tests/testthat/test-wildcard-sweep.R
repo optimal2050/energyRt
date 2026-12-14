@@ -123,7 +123,7 @@ WC_CASES <- list(
 
 wc_model <- function(case, wild, tag) {
   newModel(tag, region = WC_REGIONS, discount = 0.05,
-           calendar = energyRt::calendars$annual, horizon = wc_horizon(),
+           calendar = energyRt::en_calendars$annual, horizon = wc_horizon(),
            data = do.call(add, c(
              list(newRepository("wc")),
              list(newCommodity("ELC", desc = "Electricity", unit = "GWh"),
@@ -185,7 +185,7 @@ test_that("an explicit row beats a wildcard at the same cell", {
                     data.frame(region = WC_REGIONS, year = 2030L,
                                timeslice = "ANNUAL", demand = c(100, 200))))
   mod <- newModel("WCP", region = WC_REGIONS, discount = 0.05,
-                  calendar = energyRt::calendars$annual,
+                  calendar = energyRt::en_calendars$annual,
                   horizon = wc_horizon(),
                   data = newRepository("wcp") |>
                     add(newCommodity("ELC", desc = "Electricity",
@@ -208,7 +208,7 @@ test_that("a zero upper bound binds instead of reading as unbounded", {
   # parameter carried the zero, no equation read it, and the supply solved
   # UNBOUNDED: the opposite of the declaration.
   mod <- newModel("WCZ", region = "R1", discount = 0.05,
-                  calendar = energyRt::calendars$annual,
+                  calendar = energyRt::en_calendars$annual,
                   horizon = newHorizon(
                     intervals = data.frame(start = c(2025L, 2026L),
                                            mid = c(2025L, 2030L),

@@ -64,7 +64,7 @@ of truth.
 result objects. They return `ggplot` objects, so normal layers and themes work:
 
 ```{r calendar-plot, fig.height = 3.4}
-autoplot(calendars$s4_hp3, fill = "share", border = "grey50") +
+autoplot(en_calendars$s4_hp3, fill = "share", border = "grey50") +
   labs(title = "Four seasons with day, night, and peak slices") +
   theme_minimal()
 ```

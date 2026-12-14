@@ -85,7 +85,7 @@
 #'   diagnostics; \code{TRUE} interpolates the model in memory (nothing is
 #'   saved) and adds the processes that cannot operate and the interpolation's
 #'   warnings; a list passes further arguments to [interpolate_model()], e.g.
-#'   \code{list(calendars$d365_h24_1dpm)}. An interpolation that stops is
+#'   \code{list(en_calendars$d365_h24_1dpm)}. An interpolation that stops is
 #'   reported in the section instead of failing the report.
 #' @param levcost A \code{levcost} (or \code{levcost_list}) object returned by
 #'   \code{\link{levcost}}, or \code{NULL} (default).  When \code{NULL} and any

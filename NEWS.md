@@ -324,9 +324,9 @@ continue. Upgrading from 0.50 is not a drop-in: see *Breaking changes*.
   merging the cohorts it drops by each column's declared space rule.
 * **`build_topia(clusters = FALSE)` drops the weather clusters**, collapsing
   each resource to one member per region and leaving the supply tiers alone.
-* **`calendars$d365_h24_3dpm`**: three consecutive days per month at hourly
+* **`en_calendars$d365_h24_3dpm`**: three consecutive days per month at hourly
   resolution, so a sampled store cycles over 72 hours rather than 24.
-* **`calendars$d365_h24_1wps` and `calendars$d365_h24_1wpm`**: one week per season (672 timeslices) and one week per month (2016) at hourly resolution. Each week starts at the day the daily sample keeps, so the daily samples are subsets of the weekly ones.
+* **`en_calendars$d365_h24_1wps` and `en_calendars$d365_h24_1wpm`**: one week per season (672 timeslices) and one week per month (2016) at hourly resolution. Each week starts at the day the daily sample keeps, so the daily samples are subsets of the weekly ones.
 * **`build_topia(storage_duration = , storage_inp2out = )` set a store's
   shape**: a number pins the ratio, two give it a range, `"free"` unpins it.
 * **A ramp declared where the model does not step is reported.**
@@ -391,7 +391,7 @@ continue. Upgrading from 0.50 is not a drop-in: see *Breaking changes*.
   the trajectory between them:
 
   ```r
-  mod <- setCalendar(mod, calendars$d365_h24_1dpm, years = 2040)
+  mod <- setCalendar(mod, en_calendars$d365_h24_1dpm, years = 2040)
   getYearCalendars(mod)
   ```
 
@@ -851,6 +851,8 @@ continue. Upgrading from 0.50 is not a drop-in: see *Breaking changes*.
   the same region and timeslice (hourly matching, not unbundling).
 
 ## Breaking changes
+
+* The shipped calendar and horizon catalogues are `en_calendars` and `en_horizons`; they were `calendars` and `horizons`. `timescales` ships its own catalogue, and both packages called it `calendars` and both carried `d365_h24`, so whichever was attached second decided what the bare name meant -- `newModel()` then refused a `timescales::Calendar` as not being a `calendar`. There is no alias: the old names are gone.
 
 * Progress and notes are printed to standard output, not signalled as messages: `verbose = 0` (or `options(energyRt.verbose = 0)`) silences them, `suppressMessages()` does not.
 * `interpolate_model()` at `verbose = 1` prints its settings, a rewritten `(k/N)` stage line and the closing size; the stage list, the process and map lists and the base-year detail are at `verbose = 2`.

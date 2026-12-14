@@ -31,7 +31,7 @@ rq_local <- function(env = parent.frame()) {
 # A sampling fixture of its own: `bs_mod()` lives in test-by-sample.R, and
 # test files do not share definitions -- only helper-*.R files do.
 rq_mod <- function(name = "rqs", demand = 2) {
-  cal <- calendars$s4_h24
+  cal <- en_calendars$s4_h24
   leaf <- as.character(cal@timeframes[[length(cal@timeframes)]])
   newModel(name, region = "R1", discount = 0, calendar = cal,
            horizon = newHorizon(2020),

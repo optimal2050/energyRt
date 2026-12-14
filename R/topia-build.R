@@ -425,12 +425,12 @@
   }
   x <- as.character(x)[1]
   cal <- .upgrade_calendar(
-    ds$modules$calendars[[x]] %||% energyRt::calendars[[x]])
+    ds$modules$calendars[[x]] %||% energyRt::en_calendars[[x]])
   if (is.null(cal)) {
     stop("build_topia(calendar = ): unknown calendar \"", x, "\". TOPIA ",
          "ships ", paste(names(ds$modules$calendars), collapse = ", "),
          "; the catalogue adds ",
-         paste(setdiff(names(energyRt::calendars),
+         paste(setdiff(names(energyRt::en_calendars),
                        names(ds$modules$calendars)), collapse = ", "), ".",
          call. = FALSE)
   }
@@ -470,7 +470,7 @@
          " are unknown (e.g. ",
          paste(utils::head(setdiff(leaf, full), 3), collapse = ", "),
          "). Samples of the hourly year -- ",
-         paste(grep("^d365_h24", names(energyRt::calendars), value = TRUE),
+         paste(grep("^d365_h24", names(energyRt::en_calendars), value = TRUE),
                collapse = ", "),
          " -- keep the parent's timeslice names and do match.",
          call. = FALSE)

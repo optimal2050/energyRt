@@ -45,7 +45,7 @@ given to those milestone years alone, and the model keeps its own for the
 rest.
 }
 \details{
-Pass a calendar object — an element of \link{calendars}, or one from
+Pass a calendar object — an element of \link{en_calendars}, or one from
 \code{\link[=newCalendar]{newCalendar()}} or \code{\link[=calendar_samples]{calendar_samples()}}. Leaving \code{calendar} out and giving
 \code{newCalendar()}'s arguments instead builds one on the spot, which is all
 this accepted up to version 0.92.
@@ -66,16 +66,16 @@ then solve to zero in silence.
 \examples{
 # milestones 2030, 2035 and 2040: `period` is a span, so it is given in
 # full and the interval widths carve it up
-mod <- newModel("demo", calendar = calendars$d365_h24,
+mod <- newModel("demo", calendar = en_calendars$d365_h24,
                 horizon = newHorizon(2030:2040, intervals = c(1, 5, 5),
                                      mid_is_end = TRUE))
 getCalendar(mod)@name
 
 # 2035 on one day per month, the other two years hourly
-mod <- setCalendar(mod, calendars$d365_h24_1dpm, years = 2035)
+mod <- setCalendar(mod, en_calendars$d365_h24_1dpm, years = 2035)
 names(getYearCalendars(mod))
 mod@config@horizon@intervals$calendar
 }
 \seealso{
-\code{\link[=getYearCalendars]{getYearCalendars()}}, \code{\link[=calendar_samples]{calendar_samples()}}, \link{calendars}
+\code{\link[=getYearCalendars]{getYearCalendars()}}, \code{\link[=calendar_samples]{calendar_samples()}}, \link{en_calendars}
 }

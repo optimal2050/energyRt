@@ -21,7 +21,7 @@ sd_solved_scenario <- function() {
   # the first 21 days of the hourly year: a sample, so each timeslice is one
   # real hour and the store is sized in hours
   tsl <- as.vector(t(outer(days, hrs, paste, sep = "_")))
-  cal <- sample_calendar(calendars$d365_h24, tsl, name = "sd_cal")
+  cal <- sample_calendar(en_calendars$d365_h24, tsl, name = "sd_cal")
 
   hour_of <- as.integer(sub(".*_h", "", tsl))
   day_of <- as.integer(sub("^d0*([0-9]+)_.*", "\\1", tsl))

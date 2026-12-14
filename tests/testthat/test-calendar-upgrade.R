@@ -81,7 +81,7 @@ test_that("an upgraded calendar equals one built today, slot by slot", {
     # is counted in hours (share of one hour, width, weight); the stored one
     # holds its blocks as their own units and stays valid as it is.
     if (nm != "s4_hp3") {
-      cu_expect_same(up, calendars[[nm]], paste0("shipped ", nm),
+      cu_expect_same(up, en_calendars[[nm]], paste0("shipped ", nm),
                      skip = c("desc", "misc",
                               if (nm == "m12_d365_h24_1dpm") "tokens"))
     }
@@ -133,7 +133,7 @@ test_that("the upgrade rewrites the timetable and nothing else", {
 
 test_that("a current calendar comes back as it is", {
   for (nm in c("annual", "m12_h24", "m12_d365_h24")) {
-    expect_identical(upgrade_model_calendar(calendars[[nm]]), calendars[[nm]])
+    expect_identical(upgrade_model_calendar(en_calendars[[nm]]), en_calendars[[nm]])
   }
   up <- upgrade_model_calendar(cu_old()$m12_h24)
   expect_identical(upgrade_model_calendar(up), up)
@@ -151,9 +151,9 @@ test_that("labels of no registered token leave the entry out", {
   cu_expect_same(up, cal, "custom")
   # the round trip holds for shipped calendars of every shape
   for (nm in c("annual", "s4", "wd7_h24", "d365_h24_1dps", "m12_d365_h24")) {
-    old <- cu_as_old(calendars[[nm]])
+    old <- cu_as_old(en_calendars[[nm]])
     expect_true(cu_is_old(old), label = nm)
-    cu_expect_same(upgrade_model_calendar(old), calendars[[nm]], nm,
+    cu_expect_same(upgrade_model_calendar(old), en_calendars[[nm]], nm,
                    skip = if (nm == "d365_h24_1dps") "tokens" else character())
   }
 })
@@ -201,11 +201,11 @@ test_that("the TOPIA calendars are upgraded where they are taken out", {
   mod <- setCalendar(mod, topia$modules$unit$calendars$unit_s4h4)
   expect_true(energyRt:::.calendar_is_current(mod@config@calendar))
   # an averaged calendar: sampled by season, and the sample keeps HOUR
-  sam <- calendar_samples(calendars$s4_h24, n = 2)
-  expect_setequal(unique(sam$timeslice), calendars$s4_h24@timeframes$HOUR)
-  smp <- sample_calendar(calendars$s4_h24,
+  sam <- calendar_samples(en_calendars$s4_h24, n = 2)
+  expect_setequal(unique(sam$timeslice), en_calendars$s4_h24@timeframes$HOUR)
+  smp <- sample_calendar(en_calendars$s4_h24,
                          grep("^(WIN|SUM)",
-                              calendars$s4_h24@timeframes$HOUR,
+                              en_calendars$s4_h24@timeframes$HOUR,
                               value = TRUE))
   expect_true(energyRt:::.calendar_is_current(smp))
   expect_identical(smp@tokens, list(SEASON = "s4", HOUR = "h24"))
@@ -257,7 +257,7 @@ cu_inputs <- function(scen) {
 test_that("a model on an old-form calendar interpolates to the same inputs", {
   old <- cu_old()
   for (nm in c("m12_h24", "m12_d365_h24_1dpm")) {
-    new_cal <- calendars[[nm]]
+    new_cal <- en_calendars[[nm]]
     # the stored sample records no source, so the comparison is with the
     # shipped sample without its own
     new_cal@misc$sample_of <- NULL
@@ -292,7 +292,7 @@ test_that("a model on an old-form calendar interpolates to the same inputs", {
 
 test_that("calendars are upgraded as models and scenarios are read", {
   old <- cu_old()$m12_h24
-  mod <- cu_model(calendars$m12_h24, name = "cu_read")
+  mod <- cu_model(en_calendars$m12_h24, name = "cu_read")
   mod@config@calendar <- old
   mod@config@misc$calendars <- list(m12_subset_q1 = cu_old()$m12_subset_q1)
   up <- upgrade_model_calendar(mod)
@@ -303,7 +303,7 @@ test_that("calendars are upgraded as models and scenarios are read", {
 
   # a scenario file, as load_scenario() and the variant switch read it
   scen <- suppressWarnings(suppressMessages(
-    interpolate_model(cu_model(calendars$m12_h24, name = "cu_file"),
+    interpolate_model(cu_model(en_calendars$m12_h24, name = "cu_file"),
                       name = "cu_file")))
   scen@settings@calendar <- old
   scen@model@config@calendar <- old
@@ -343,12 +343,12 @@ test_that("calendars are upgraded as models and scenarios are read", {
   expect_true(cu_is_old(get(ls(e)[1], envir = e)@config@calendar))
   got <- suppressMessages(load_model("cu_read"))
   expect_true(energyRt:::.calendar_is_current(got@config@calendar))
-  cu_expect_same(got@config@calendar, calendars$m12_h24, "load_model",
+  cu_expect_same(got@config@calendar, en_calendars$m12_h24, "load_model",
                  skip = "desc")
 })
 
 test_that("sampling a level draws its labels unless told otherwise", {
-  cal <- calendars$m12_h24
+  cal <- en_calendars$m12_h24
   # by label: two hours of the day, kept in every month
   s <- calendar_samples(cal, level = "HOUR", sample_size = 2, n = 3,
                         method = "random", seed = 3)
@@ -380,7 +380,7 @@ test_that("sampling a level draws its labels unless told otherwise", {
 
 test_that("the bridge hands timescales the labels and the tokens", {
   skip_if_not_installed("timescales")
-  cal <- calendars$m12_d365_h24_1dpm
+  cal <- en_calendars$m12_d365_h24_1dpm
   tc <- energyRt:::.ts_calendar(cal)
   expect_s3_class(tc, "timescales::Calendar")
   expect_identical(timescales::calendar_timeframes(tc),

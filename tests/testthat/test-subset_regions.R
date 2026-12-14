@@ -260,7 +260,7 @@ test_that("a code at no geoframe is refused, naming the frames", {
 
 mk_topia_mod <- function() {
   k <- topia$modules$electricity
-  mod <- newModel("T", data = k$repo, calendar = calendars[["d365_h24_1dps"]],
+  mod <- newModel("T", data = k$repo, calendar = en_calendars[["d365_h24_1dps"]],
                   region = k$regions,
                   horizon = topia$modules$horizons$BY2025_50_by10,
                   discount = 0.05)

@@ -172,8 +172,8 @@ reference:
   contents:
   - newCalendar
   - newHorizon
-  - calendars
-  - horizons
+  - en_calendars
+  - en_horizons
   - tsl_sets
   - make_timetable
   - upgrade_model_calendar

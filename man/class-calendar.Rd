@@ -50,7 +50,7 @@ share of one hour, the hours of a block in
 \code{width} and the days of the season in \code{weight}. The numbers do not tell an
 averaged calendar from a sample: a sample records the calendar it was drawn
 from in \code{misc$sample_of} (the \code{name} and \code{id} of the source, and the source
-\code{calendar} itself only when it is not one of the shipped \link{calendars}), or
+\code{calendar} itself only when it is not one of the shipped \link{en_calendars}), or
 holds timeslices of zero weight. A calendar with neither covers the year
 and has no gaps.
 

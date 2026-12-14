@@ -41,7 +41,7 @@ NULL
 #' rest.
 #'
 #' @details
-#' Pass a calendar object — an element of [calendars], or one from
+#' Pass a calendar object — an element of [en_calendars], or one from
 #' [newCalendar()] or [calendar_samples()]. Leaving `calendar` out and giving
 #' `newCalendar()`'s arguments instead builds one on the spot, which is all
 #' this accepted up to version 0.92.
@@ -67,19 +67,19 @@ NULL
 #'
 #' @return `setCalendar()` returns the modified object; `getCalendar()` returns
 #'   a `calendar`.
-#' @seealso [getYearCalendars()], [calendar_samples()], [calendars]
+#' @seealso [getYearCalendars()], [calendar_samples()], [en_calendars]
 #' @name setCalendar
 #' @aliases setCalendar getCalendar
 #' @examples
 #' # milestones 2030, 2035 and 2040: `period` is a span, so it is given in
 #' # full and the interval widths carve it up
-#' mod <- newModel("demo", calendar = calendars$d365_h24,
+#' mod <- newModel("demo", calendar = en_calendars$d365_h24,
 #'                 horizon = newHorizon(2030:2040, intervals = c(1, 5, 5),
 #'                                      mid_is_end = TRUE))
 #' getCalendar(mod)@name
 #'
 #' # 2035 on one day per month, the other two years hourly
-#' mod <- setCalendar(mod, calendars$d365_h24_1dpm, years = 2035)
+#' mod <- setCalendar(mod, en_calendars$d365_h24_1dpm, years = 2035)
 #' names(getYearCalendars(mod))
 #' mod@config@horizon@intervals$calendar
 NULL
@@ -137,7 +137,7 @@ NULL
 #' @seealso [setCalendar()], [calendar_samples()]
 #' @export
 #' @examples
-#' mod <- newModel("m", calendar = calendars$d365_h24,
+#' mod <- newModel("m", calendar = en_calendars$d365_h24,
 #'                 horizon = newHorizon(2030, intervals = 1))
 #' getYearCalendars(mod)   # NULL: one calendar for every year
 getYearCalendars <- function(x) {

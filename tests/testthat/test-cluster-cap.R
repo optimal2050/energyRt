@@ -43,7 +43,7 @@ mc_model <- function(vary = TRUE) {
       olife = data.frame(olife = 30), cap2act = 1,
       capacity = data.frame(region = r, cap.up = 100))
   })
-  mod <- newModel("MC", region = mc_regions, calendar = calendars$annual,
+  mod <- newModel("MC", region = mc_regions, calendar = en_calendars$annual,
                   horizon = newHorizon(2025), discount = 0.05,
                   data = newRepository("mc", c(objs, techs)))
   setGeoscale(mod, mc_geoscale())

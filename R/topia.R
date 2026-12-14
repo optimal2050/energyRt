@@ -73,7 +73,7 @@
 #'     weather, and `d365_h24_1dps` (96), its sample of one day per season,
 #'     which records `d365_h24` as its source. Both hold real hours at the
 #'     timeframe `HOUR`. Another sample, `d365_h24_1dpm` (288), lives in
-#'     [calendars]; samples keep `d365_h24`'s timeslice names, so the measured
+#'     [en_calendars]; samples keep `d365_h24`'s timeslice names, so the measured
 #'     grades survive being filtered onto them. The symmetric unit calendars
 #'     (`unit_s4`, 4 equal seasons; `unit_s4h4`, 4x4) ship beside the unit
 #'     kits under `$unit$calendars`, not here.}
@@ -117,7 +117,7 @@
 #' }
 #'
 #' @seealso [topia_profiles()], [topia_profile()],
-#'   [calendars], [horizons], [asSupplyCurve()], the TOPIA vignettes, and
+#'   [en_calendars], [en_horizons], [asSupplyCurve()], the TOPIA vignettes, and
 #'   the article "TOPIA: the model" on the package website
 #' @family topia
 #' @examples
@@ -176,7 +176,7 @@
 # The aggregation helpers below also know "s4_h24", "m12_h24" and
 # "topia_seasons", because the `source = "ideea"` route reduces an hourly
 # IDEEA series onto a target calendar. None has saved profiles and
-# "topia_seasons" has no calendar object either (`calendars$s4_hp3` is its
+# "topia_seasons" has no calendar object either (`en_calendars$s4_hp3` is its
 # shape), so none is reachable through `topia_profiles()`.
 
 # ---- internal: map an IDEEA d365_h24 timeslice ("d001_h00") to a target timeslice -----
@@ -396,7 +396,7 @@
 #'   `timeslice`, `wval`), `demand` (`region`, `timeslice`, `load` -- a relative
 #'   load shape) and `stock` (`region`, `tech`, `gw` -- base-year capacity,
 #'   replicated across `regions`).
-#' @seealso [topia], [topia_profile()], [calendars]
+#' @seealso [topia], [topia_profile()], [en_calendars]
 #' @family topia
 #' @export
 #' @examples
@@ -506,10 +506,10 @@ topia_profiles <- function(regions,
 .shape_calendar <- function(calendar) {
   if (methods::is(calendar, "calendar")) return(.upgrade_calendar(calendar))
   if (is.character(calendar) && length(calendar) == 1) {
-    cal <- energyRt::calendars[[calendar]]
+    cal <- energyRt::en_calendars[[calendar]]
     if (is.null(cal)) {
       stop("unknown calendar '", calendar, "'; shipped names: ",
-           paste(names(energyRt::calendars), collapse = ", "),
+           paste(names(energyRt::en_calendars), collapse = ", "),
            ". Pass a calendar object or a timetable data.frame instead.",
            call. = FALSE)
     }
@@ -605,7 +605,7 @@ topia_profiles <- function(regions,
 #' @param levels integer >= 2, number of plateaus for `shape = "step"`
 #'   (ignored otherwise). `levels = 2` is the on/off case.
 #' @param calendar a [calendar] object, the name of a shipped calendar (see
-#'   [calendars]), or a timetable `data.frame`.
+#'   [en_calendars]), or a timetable `data.frame`.
 #' @param regions optional character vector. `NULL` returns the bare shape
 #'   (`timeslice`, `step`, `value`); otherwise the shape is replicated per
 #'   region with a leading `region` column.

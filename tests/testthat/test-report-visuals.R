@@ -135,6 +135,8 @@ test_that("gg_map(name=) maps any region-dim variable", {
   geoms <- vapply(p$layers, function(l) class(l$geom)[1], character(1))
   expect_true("GeomSf" %in% geoms)
   expect_equal(p$labels$title, "vTechCap")
+  # the legend names the variable, not the level drawn
+  expect_equal(p$labels$fill, "vTechCap")
 })
 
 test_that("gg_map(facet='year') panels the milestone years", {
@@ -151,6 +153,8 @@ test_that("gg_map(facet='year') panels the milestone years", {
   # fixture may put new capacity in a single year -- one panel is legal.)
   b <- ggplot2::ggplot_build(p)
   expect_gte(length(unique(b$layout$layout$PANEL)), 1L)
+  # the fill scale of the faceted map carries the legend's name
+  expect_equal(p$scales$get_scales("fill")$name, "vTechNewCap")
 })
 
 test_that("gg_map(name=) refuses region-less variables", {

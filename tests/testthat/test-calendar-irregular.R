@@ -55,8 +55,8 @@ test_that("an irregular calendar has the right structure", {
 })
 
 test_that("shipped regular calendars rebuild unchanged from their timetables", {
-  for (nm in names(calendars)) {
-    x <- calendars[[nm]]
+  for (nm in names(en_calendars)) {
+    x <- en_calendars[[nm]]
     y <- suppressMessages(newCalendar(name = x@name, desc = x@desc,
                                       timetable = x@timetable,
                                       year_fraction = x@year_fraction))

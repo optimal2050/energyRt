@@ -73,7 +73,7 @@ mod <- newModel("TOPIA", data = topia$modules$electricity$repo,
 
 # 96 hourly timeslices collapse to 4 seasons: the same model, small enough
 # to solve in a second
-light <- recast_model_calendar(mod, calendar = calendars$s4)
+light <- recast_model_calendar(mod, calendar = en_calendars$s4)
 getCalendar(light)
 
 # the hourly demand profile, and the four seasonal rates it becomes

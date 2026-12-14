@@ -644,8 +644,8 @@ Declare them at the commodity's level, or change the commodity's ",
 #'   newDemand("DEM", commodity = "ELC",
 #'             demand = data.frame(region = "R1", year = 2020, demand = 10))
 #' )
-#' mod <- newModel("MINI", data = repo, calendar = calendars$annual,
-#'                 region = "R1", horizon = horizons$Y2020_2060_by_5)
+#' mod <- newModel("MINI", data = repo, calendar = en_calendars$annual,
+#'                 region = "R1", horizon = en_horizons$Y2020_2060_by_5)
 #' check_model_levels(mod)
 check_model_levels <- function(object) {
   tab <- if (methods::is(object, "scenario")) .level_violations(object) else

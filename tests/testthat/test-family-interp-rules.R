@@ -26,7 +26,7 @@ ir_horizon <- function() newHorizon(
 # shipped default so the default itself is pinned.
 ir_model <- function(rule = NULL, anchors = 2030L, vals = 100) {
   m <- newModel("IR", region = "R1", discount = 0.05,
-                calendar = energyRt::calendars$annual, horizon = ir_horizon(),
+                calendar = energyRt::en_calendars$annual, horizon = ir_horizon(),
                 data = newRepository("ir") |> add(
                   newCommodity("ELC", desc = "Electricity", unit = "GWh"),
                   newImport("IMP", desc = "Backstop", commodity = "ELC",

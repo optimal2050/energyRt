@@ -467,7 +467,7 @@ Processes in no group form a final "Ungrouped" sample.}
 diagnostics; \code{TRUE} interpolates the model in memory (nothing is
 saved) and adds the processes that cannot operate and the interpolation's
 warnings; a list passes further arguments to \code{\link[=interpolate_model]{interpolate_model()}}, e.g.
-\code{list(calendars$d365_h24_1dpm)}. An interpolation that stops is
+\code{list(en_calendars$d365_h24_1dpm)}. An interpolation that stops is
 reported in the section instead of failing the report.}
 
 \item{run}{Character or \code{NULL} (\code{scenario} method). The run id to

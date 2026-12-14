@@ -29,7 +29,7 @@ leaves it out. A milestone gets a calendar of its own with
 }
 \examples{
 \dontrun{
-mod <- setCalendar(mod, calendars$d365_h24_1dpm, years = 2035)
+mod <- setCalendar(mod, en_calendars$d365_h24_1dpm, years = 2035)
 gg_year_calendars(mod)
 }
 }

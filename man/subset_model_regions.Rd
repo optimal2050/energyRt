@@ -116,8 +116,8 @@ repo <- newRepository(
   newDemand("DEM", commodity = "ELC",
             demand = data.frame(region = c("W1", "W2"), year = 2020, demand = 10))
 )
-mod <- newModel("MINI", data = repo, calendar = calendars$annual,
-                region = c("W1", "W2"), horizon = horizons$Y2020_2060_by_5)
+mod <- newModel("MINI", data = repo, calendar = en_calendars$annual,
+                region = c("W1", "W2"), horizon = en_horizons$Y2020_2060_by_5)
 
 # keep one region; demand, capacity and routes outside it are dropped
 sub <- subset_model_regions(mod, "W1")

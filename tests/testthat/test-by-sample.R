@@ -20,7 +20,7 @@ bs_local <- function(name, env = parent.frame()) {
   invisible(NULL)
 }
 
-bs_cal <- function() calendars$s4_h24
+bs_cal <- function() en_calendars$s4_h24
 bs_leaf <- function() {
   cal <- bs_cal()
   as.character(cal@timeframes[[length(cal@timeframes)]])

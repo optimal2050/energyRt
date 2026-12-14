@@ -162,7 +162,7 @@ test_that("a constraint row no term reaches is dropped when it cannot bind, else
                       vintage = data.frame(start = 2030L, olife = 30L),
                       invcost = data.frame(invcost = 900, wacc = 0.07), cap2act = 8760)
   mk <- function(cns) newModel("cns_empty", data = newRepository("r", ELC, GAS, SG, D, T0, T1, cns),
-    region = "R1", calendar = calendars$annual,
+    region = "R1", calendar = en_calendars$annual,
     horizon = newHorizon(intervals = data.frame(start = c(2025, 2026, 2036), mid = c(2025, 2030, 2040),
                                                 end = c(2025, 2035, 2045))))
   term <- list(variable = "vTechNewCap", for.sum = list(tech = "T1"))

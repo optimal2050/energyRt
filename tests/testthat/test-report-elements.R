@@ -11,7 +11,7 @@
   fx <- NULL
   function() {
     if (is.null(fx)) {
-      cal <- calendars[["s4_h24"]]
+      cal <- en_calendars[["s4_h24"]]
       hor <- newHorizon(2025:2040, intervals = 3)
       mod <- newModel("REFIX", region = c("R1", "R2"), horizon = hor,
                       discount = 0.05)

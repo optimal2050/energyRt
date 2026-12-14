@@ -116,20 +116,20 @@
 #' The record is how a gap between sampled days is located for storage. See
 #' `data-raw/calendars.R` for the generating script.
 #'
-#' @seealso [newCalendar()], [make_timetable()], [horizons]
+#' @seealso [newCalendar()], [make_timetable()], [en_horizons]
 #' @examples
-#' names(calendars)
-#' plot(calendars$s4_hp3)
+#' names(en_calendars)
+#' plot(en_calendars$s4_hp3)
 #' # an averaged calendar and a sample both hold single hours; the sample records its source
-#' head(calendars$s4_h24@timetable, 2)
-#' calendars$d365_h24_1dps@misc$sample_of$name
+#' head(en_calendars$s4_h24@timetable, 2)
+#' en_calendars$d365_h24_1dps@misc$sample_of$name
 #' # blocks of hours: the unit is the hour, the length is in `width`
-#' head(calendars$s4_hp3@timetable, 3)
-#' calendars$s4_hp3@units
-#' names(calendars$s4_h24@timeframes)
-#' names(calendars$d365_h24_1dps@timeframes)
-#' calendars$d365_h24_1dps@misc$sample_of$name
-"calendars"
+#' head(en_calendars$s4_hp3@timetable, 3)
+#' en_calendars$s4_hp3@units
+#' names(en_calendars$s4_h24@timeframes)
+#' names(en_calendars$d365_h24_1dps@timeframes)
+#' en_calendars$d365_h24_1dps@misc$sample_of$name
+"en_calendars"
 
 #' Example planning horizons
 #'
@@ -146,11 +146,11 @@
 #' Imported from the IDEEA package; see `data-raw/calendars.R` for the
 #' generating script.
 #'
-#' @seealso [newHorizon()], [calendars]
+#' @seealso [newHorizon()], [en_calendars]
 #' @examples
-#' names(horizons)
-#' plot(horizons$Y2020_2060_by_5)
-"horizons"
+#' names(en_horizons)
+#' plot(en_horizons$Y2020_2060_by_5)
+"en_horizons"
 
 
 
