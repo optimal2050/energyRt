@@ -29,6 +29,8 @@ continue. Upgrading from 0.50 is not a drop-in: see *Breaking changes*.
 
 * `demand@growth` scales a demand by year and region: the base-year shape times a factor per milestone, interpolated `back.inter.forth` like the demand itself and 1 where nothing is declared. `@units` says which side carries the measure, and the factor reaches no solver.
 
+* `plot_demand(style = "area")` applies `demand@growth`, so the annual band is the level the LP solves and the factor's own years extend the axis. The model report gains the chart beside the demand heatmaps, and a demand datasheet gains its growth table.
+
 * The shipped `topia` model declares its demand projection in `demand@growth` (1.0 in 2025 to 1.5 in 2050) instead of holding the base year flat across the milestones. Every result of it moves.
 
 * The TOPIA steam plants no longer dispatch as peakers: nuclear runs at a fixed 95% of capacity, and coal and the solid-fuel plant carry a minimum load (0.40, 0.30), ramp times (8 h, 6 h) and an annual load-factor cap of 0.85. `build_topia()` gains `thermal_limits`; `FALSE` lifts the hourly limits.
@@ -42,6 +44,7 @@ continue. Upgrading from 0.50 is not a drop-in: see *Breaking changes*.
 * Ex-post `levcost()` reports the units the model declares; they read MEUR and PJ whatever the model.
 * `gg_trade_map()` gains `view`: routes declared on several geoframes of a geoscale are drawn on a stack of planes, each geoframe with its own routes. `view = "flat"` gives the single map.
 * `gg_trade_map()` and `autoplot()` of a trade draw the network diagram where no map is available; they stopped with an error.
+* `gg_map()` names its legend by the quantity mapped and its unit (`ELC output, GWh`); it named the geoscale level.
 * `gg_year_calendars()` puts the legend on the right and says what the weight is.
 * `autoplot()` of a scenario, a scenario comparison and an object collection gains `page`: a figure holds at most twelve panels, and the caption says which are shown and how many pages there are.
 * Reports emit every page of a mix figure that has more panels than one page holds.
@@ -1126,6 +1129,8 @@ continue. Upgrading from 0.50 is not a drop-in: see *Breaking changes*.
   profiles are built for; `"m12_h24"` and `"topia_seasons"` are removed.
 
 ## Bug fixes
+
+* The demand total reported by `report()` is the annual total: weighted by the calendar and grown. It summed the declared timeslice rates, which is the annual total only where every weight is 1, and ignored `@growth` entirely.
 
 * A matrix solve keeps its matrix after the decode, gzipped (`model.mps.gz`, about 7 times smaller), instead of deleting it: `mm_run(dir)` solves the run again from it. `keep_mps = TRUE` keeps the plain file too.
 

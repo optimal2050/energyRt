@@ -37,6 +37,7 @@ params:
   weather_df:    NULL
   weather_cf_df:    NULL
   weather_heatmaps: NULL
+  demand_area_plots: NULL
   demand_heatmaps:  NULL
   policy_df:     NULL
   cns_df:        NULL
@@ -205,6 +206,12 @@ tbl(params$sup_df)
 
 ```{r en-dem, results='asis'}
 tbl(params$dem_df)
+```
+
+```{r en-dem-area, results='asis', eval=length(params$demand_area_plots) > 0}
+for (nm in names(params$demand_area_plots))
+  energyRt::report_fig(params$demand_area_plots[[nm]], 7.5,
+    caption = paste("Annual demand by region and year:", nm), output = fmt)
 ```
 
 ```{r en-dem-heat, results='asis', eval=length(params$demand_heatmaps) > 0}

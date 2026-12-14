@@ -231,6 +231,67 @@ newDemand <- function(
 # row; a year only in the slot is emitted from the BASE SHAPE -- the rows with
 # no year, else the earliest year declared; a year only in the data is left
 # alone, so a factor is an addition to a declaration and never a deletion.
+# Annual demand totals by year, as the LP reads them, for the reports.
+#
+# Two things a bare `sum(@demand$demand)` gets wrong. Timeslice values are
+# RATES, so a year's total is `sum(value * weight)` -- equal to the bare sum
+# only where every weight is 1, true on a full hourly calendar and wrong on
+# every sample of one. And `@growth` is a level the declaration does not
+# carry, so a demand that grows reports its base year for every year.
+#
+# Returns a (year, total) frame over the years either declaration names, or
+# NULL when there is nothing to total.
+.demand_annual_totals <- function(obj, calendar = NULL, years = NULL) {
+  d <- tryCatch(as.data.frame(obj@demand), error = function(e) NULL)
+  if (!NROW(d) || !"demand" %in% names(d)) return(NULL)
+  if (!"region" %in% names(d)) d$region <- NA_character_
+  if (!"year" %in% names(d)) d$year <- NA_integer_
+  w <- NULL
+  if (!is.null(calendar) && "timeslice" %in% names(d)) {
+    # A declaration carries the slices of the calendar it was written for. On
+    # a SAMPLE the rows outside the sample are dropped at interpolation, and
+    # `.timeslice_weight_vec()` would instead give them a weight of 1 -- so a
+    # 672-slice sample of an 8760-slice declaration would total both.
+    ks <- tryCatch(as.character(calendar@timeslice_share$timeslice),
+                   error = function(e) NULL)
+    if (length(ks)) {
+      keep <- is.na(d$timeslice) | as.character(d$timeslice) %in% ks
+      d <- d[keep, , drop = FALSE]
+      if (!NROW(d)) return(NULL)
+    }
+    w <- tryCatch(.timeslice_weight_vec(d, calendar), error = function(e) NULL)
+  }
+  v <- as.numeric(d$demand) * (if (is.null(w)) 1 else w)
+  # aggregate() drops NA groups, and `NA` is the wildcard on both keys here
+  key <- paste(as.character(d$region), as.character(d$year), sep = "\r")
+  s <- tapply(v, key, sum, na.rm = TRUE)
+  parts <- do.call(rbind, strsplit(names(s), "\r", fixed = TRUE))
+  ann <- data.frame(region = parts[, 1], year = parts[, 2],
+                    value = as.numeric(s), stringsAsFactors = FALSE)
+  ann$region[ann$region == "NA"] <- NA_character_
+  ann$year <- suppressWarnings(as.integer(ann$year))
+  regs <- tryCatch(as.character(obj@region), error = function(e) NULL)
+  if (!length(regs)) regs <- NULL
+  ann <- tryCatch(as.data.frame(.demand_apply_growth(
+    obj, ann, regions = regs, years = years, value_col = "value")),
+    error = function(e) ann)
+  ann <- ann[!is.na(ann$year), , drop = FALSE]
+  if (!NROW(ann)) return(NULL)
+  tot <- tapply(ann$value, ann$year, sum, na.rm = TRUE)
+  out <- data.frame(year = as.integer(names(tot)), total = as.numeric(tot),
+                    stringsAsFactors = FALSE)
+  out[order(out$year), , drop = FALSE]
+}
+
+# The years `@growth` declares. A demand may name one anchor year and leave the
+# path to the factor, so a reader of the year axis needs the slot's years too.
+.demand_growth_years <- function(obj) {
+  if (!methods::.hasSlot(obj, "growth")) return(integer(0))
+  g <- tryCatch(as.data.frame(obj@growth), error = function(e) NULL)
+  if (!NROW(g) || !"year" %in% names(g)) return(integer(0))
+  sort(unique(stats::na.omit(as.integer(g$year))))
+}
+
 .demand_apply_growth <- function(obj, dat, regions = NULL, years = NULL,
                                  value_col = "value") {
   # An object serialised before the slot existed has no `@growth` at all -- the

@@ -73,7 +73,14 @@ Two views of a \code{demand} object:
 \describe{
 \item{\code{style = "area"} (default)}{\strong{aggregated} demand -- timeslice values are
 summed to annual totals and drawn as an area over the years (stacked by
-region), with the given data years marked as points.}
+region), with the given data years marked as points. The \verb{@growth}
+factor is applied, so the band is the level the LP solves: a demand
+declaring one anchor year and a factor at a later one is drawn as the
+path between them, not as a flat band. The years the factor declares
+extend the axis, and the given points carry the factor of their own
+year. A factor keyed by region acts on a region wildcard only where the
+object declares its own \verb{@region}, that being the scope the chart can
+see; \code{pDemand} additionally falls back to the model's regions.}
 \item{\code{style = "line"}}{\strong{profiles} -- the within-year demand shape,
 drawn by the same engine as \code{\link[=plot_weather]{plot_weather()}}: the finest time level on
 \code{x}, one line per coarser level, faceted by region and year.}

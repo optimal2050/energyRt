@@ -2205,16 +2205,29 @@ Levelized cost section will be omitted.")
                stringsAsFactors = FALSE)
   })) else NULL
 
+  # Annual totals weighted by the model's calendar and grown, at both ends of
+  # the path: the timeslice values are rates, and `@growth` is a level the
+  # declaration does not carry. See `.demand_annual_totals()`.
   dem_df <- if (length(dems) > 0) do.call(rbind, lapply(dems, function(x) {
-    tot <- if (nrow(x@demand) > 0 && "demand" %in% names(x@demand)) {
-      v <- x@demand$demand[!is.na(x@demand$demand)]
-      if (length(v) > 0) signif(sum(v), 4) else NA
-    } else NA
+    ann <- tryCatch(.demand_annual_totals(x, calendar = cal),
+                    error = function(e) NULL)
+    tot <- if (!is.null(ann) && NROW(ann)) signif(ann$total[1], 4) else NA
+    last <- if (!is.null(ann) && NROW(ann) > 1L)
+      signif(ann$total[NROW(ann)], 4) else NA
+    yrs <- if (!is.null(ann) && NROW(ann)) {
+      if (NROW(ann) > 1L) paste0(ann$year[1], "-", ann$year[NROW(ann)]) else
+        as.character(ann$year[1])
+    } else ""
     data.frame(name = x@name, commodity = paste(x@commodity, collapse = ", "),
                geoframe = gf_of(x@commodity),
-               region = slot_chr(x, "region"), total = tot,
+               region = slot_chr(x, "region"), years = yrs,
+               total = tot, total_last = last,
                stringsAsFactors = FALSE)
   })) else NULL
+  # a model where nothing grows says so by not carrying the column
+  if (!is.null(dem_df) && all(is.na(dem_df$total_last))) {
+    dem_df$total_last <- NULL
+  }
 
   trd_df <- if (length(trds) > 0) do.call(rbind, lapply(trds, function(x) {
     rt <- tryCatch(x@routes, error = function(e) NULL)
@@ -2267,6 +2280,23 @@ Levelized cost section will be omitted.")
                  error = function(e) NULL)
       }
       if (!is.null(p)) ps[[ty]] <- p
+    }
+    if (length(ps) == 0) NULL else ps
+  }, error = function(e) NULL) else NULL
+
+  # The annual view: totals by region over the years, with `@growth` applied,
+  # so a demand that grows is visible as a path rather than only as a shape.
+  # A demand naming no year and no factor has no annual axis and is skipped.
+  demand_area_plots <- if (want("demand_area_plots") &&
+                           length(dems) > 0) tryCatch({
+    ps <- list()
+    for (x in dems) {
+      p <- tryCatch(.quiet(
+        ggplot2::autoplot(x, style = "area")),
+        error = function(e) {
+          .report_left_add(paste0("demand annual chart ", x@name), e)
+        })
+      if (!is.null(p)) ps[[x@name]] <- p
     }
     if (length(ps) == 0) NULL else ps
   }, error = function(e) NULL) else NULL
@@ -2360,6 +2390,7 @@ Levelized cost section will be omitted.")
     comm_df = comm_df, sup_df = sup_df, dem_df = dem_df,
     trd_df = trd_df, expimp_df = expimp_df, weather_df = weather_df,
     weather_cf_df = weather_cf_df, weather_heatmaps = weather_heatmaps,
+    demand_area_plots = demand_area_plots,
     demand_heatmaps = demand_heatmaps,
     policy_df = policy_df, cns_df = cns_df,
     windows_plot = windows_plot, techs = tech_list, procs_note = procs_note,

@@ -87,7 +87,11 @@ NULL
 
   extras <- switch(cls,
     supply = .el_params_supply(object, want),
-    demand = .el_params_demand(object, want),
+    # the container's calendar weights the demand's annual total; a bare
+    # object has none, and the total then reads the declared rates as given
+    demand = .el_params_demand(object, want,
+                               calendar = tryCatch(getCalendar(container),
+                                                   error = function(e) NULL)),
     import = .el_params_flowio(object, want, "import"),
     export = .el_params_flowio(object, want, "export"),
     commodity = .el_params_commodity(object, want),
@@ -176,18 +180,29 @@ NULL
          error = function(e) NULL))
 }
 
-.el_params_demand <- function(object, want) {
-  tot <- tryCatch({
-    v <- object@demand$demand
-    v <- v[!is.na(v)]
-    if (length(v) > 0) signif(sum(v), 4) else NA
-  }, error = function(e) NA)
+.el_params_demand <- function(object, want, calendar = NULL) {
+  # The annual total weighted by the calendar and grown, not the bare sum of
+  # the declared rates -- see `.demand_annual_totals()`. A demand that grows
+  # reports both ends of its path, since one number cannot say it grows.
+  ann <- tryCatch(.demand_annual_totals(object, calendar = calendar),
+                  error = function(e) NULL)
+  tot <- if (!is.null(ann) && NROW(ann)) {
+    f <- ann[1, ]
+    l <- ann[NROW(ann), ]
+    if (NROW(ann) > 1L && !isTRUE(all.equal(f$total, l$total))) {
+      paste0(signif(f$total, 4), " (", f$year, ") -> ",
+             signif(l$total, 4), " (", l$year, ")")
+    } else {
+      as.character(signif(f$total, 4))
+    }
+  } else ""
   info <- do.call(rbind, list(
     .el_pair("commodity", .slot_chr_report(object, "commodity")),
     .el_pair("unit", .slot_chr_report(object, "unit")),
     .el_pair("regions", .slot_chr_report(object, "region")),
-    .el_pair("total demand", if (is.na(tot)) "" else tot)))
+    .el_pair("annual demand", tot)))
   list(info_df = .report_drop_empty_cols(info),
+       growth_df = if (want("growth_df")) .el_slot_df(object, "growth"),
        demand_df = if (want("demand_df")) .el_slot_df(object, "demand"))
 }
 

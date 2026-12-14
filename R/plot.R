@@ -1721,7 +1721,14 @@ plot_object_map <- function(object, param = NULL, year = NULL,
 #' \describe{
 #'   \item{`style = "area"` (default)}{**aggregated** demand -- timeslice values are
 #'     summed to annual totals and drawn as an area over the years (stacked by
-#'     region), with the given data years marked as points.}
+#'     region), with the given data years marked as points. The `@growth`
+#'     factor is applied, so the band is the level the LP solves: a demand
+#'     declaring one anchor year and a factor at a later one is drawn as the
+#'     path between them, not as a flat band. The years the factor declares
+#'     extend the axis, and the given points carry the factor of their own
+#'     year. A factor keyed by region acts on a region wildcard only where the
+#'     object declares its own `@region`, that being the scope the chart can
+#'     see; `pDemand` additionally falls back to the model's regions.}
 #'   \item{`style = "line"`}{**profiles** -- the within-year demand shape,
 #'     drawn by the same engine as [plot_weather()]: the finest time level on
 #'     `x`, one line per coarser level, faceted by region and year.}
@@ -1805,6 +1812,16 @@ plot_demand <- function(object, style = c("area", "line", "heatmap"),
 
   if (style == "area") {
     # annual totals: interpolate per timeslice over the target years, sum timeslices
+    # `@growth` may supply years the demand table does not name -- one declared
+    # anchor plus a factor at a later year is already a path -- so the axis is
+    # the union of both declarations, while the per-timeslice interpolation
+    # grid stays the demand's own span. The factor scales a LEVEL, so growing
+    # the aggregated totals equals growing every timeslice and then summing,
+    # and it avoids expanding an hourly demand over the whole window.
+    gy <- .demand_growth_years(object)
+    # the scope a region-keyed factor is materialised over, as `pDemand` does
+    obj_regs <- tryCatch(as.character(object@region), error = function(e) NULL)
+    if (!length(obj_regs)) obj_regs <- NULL
     year_target <- year
     if (is.null(year_target)) {
       obsy <- sort(unique(stats::na.omit(as.integer(raw$year))))
@@ -1829,6 +1846,28 @@ plot_demand <- function(object, style = c("area", "line", "heatmap"),
       stats::aggregate(demand ~ region + year, raw, sum) |>
         stats::setNames(c("region", "year", "value"))
     }
+    # `@growth`, on the annual totals. Growing and then laying the result on
+    # the year axis is the order `pDemand` itself uses, so the band is the
+    # level the LP solves rather than the declared shape repeated.
+    # `.filter_region()` has already turned a region wildcard into "(all)";
+    # the factor keys on `NA`, so the substitution is undone across the call.
+    .grow <- function(df, vcol, yrs) {
+      if (!NROW(df)) return(df)
+      df$region <- as.character(df$region)
+      df$region[df$region == "(all)"] <- NA_character_
+      df <- as.data.frame(.demand_apply_growth(
+        object, df, regions = obj_regs, years = yrs, value_col = vcol))
+      df$region[is.na(df$region)] <- "(all)"
+      df
+    }
+    axis_y <- sort(unique(stats::na.omit(c(as.integer(year_target), gy))))
+    if (isTRUE(interpolate) && length(axis_y) >= 2L) {
+      axis_y <- seq(min(axis_y), max(axis_y))
+    }
+    tot <- .grow(tot, "value", axis_y)
+    tot <- tot[!is.na(tot$year), , drop = FALSE]
+    if (!nrow(tot)) return(invisible(NULL))
+
     # The points are the GIVEN values, and a row naming no year has no year to
     # sit at -- aggregate() would drop it, taking every other row with it.
     given <- raw[!is.na(raw$year), , drop = FALSE]
@@ -1836,6 +1875,14 @@ plot_demand <- function(object, style = c("area", "line", "heatmap"),
       stats::aggregate(demand ~ region + year, given, sum)
     } else {
       data.frame(region = character(), year = integer(), demand = numeric())
+    }
+    # The given values carry the factor too, so a point sits on its own band's
+    # edge rather than below it. Only the years actually declared are kept: the
+    # factor's own years are a path, not observations.
+    if (nrow(pts)) {
+      dy <- sort(unique(stats::na.omit(as.integer(pts$year))))
+      pts <- .grow(pts, "demand", dy)
+      pts <- pts[as.integer(pts$year) %in% dy, , drop = FALSE]
     }
     # `geom_area()` puts the LAST fill level at the bottom, so a band's upper
     # edge is the cumulative total from the last level up to and including its
