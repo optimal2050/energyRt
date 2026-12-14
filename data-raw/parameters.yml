@@ -3162,6 +3162,18 @@ columns:
     parameter: ~
     recast: {space: copy}
     why: "cluster-constraint input; the cluster parameters are not catalogued yet"
+  demand/growth/growth:
+    parameter: ~
+    recast: {space: weighted_mean}
+    why: >-
+      the multiplier `@growth` puts on `@demand`, by year and region. It owns
+      no parameter of its own and no backend sees it: it is multiplied into
+      `pDemand` before the model is written, so the matrix is the same as if
+      the product had been declared by hand. Aggregating regions takes the
+      weighted mean, weighted by the demand itself -- a factor on a small
+      region and one on a large region are not worth the same. No time rule:
+      the column carries no timeslice, and a `timeslice` column in the slot is
+      refused rather than recast
   export/cluster/act.share.fx:
     parameter: ~
     recast: {space: weighted_mean}

@@ -27,6 +27,10 @@ continue. Upgrading from 0.50 is not a drop-in: see *Breaking changes*.
 
 ## New features
 
+* `demand@growth` scales a demand by year and region: the base-year shape times a factor per milestone, interpolated `back.inter.forth` like the demand itself and 1 where nothing is declared. `@units` says which side carries the measure, and the factor reaches no solver.
+
+* The shipped `topia` model declares its demand projection in `demand@growth` (1.0 in 2025 to 1.5 in 2050) instead of holding the base year flat across the milestones. Every result of it moves.
+
 * The TOPIA steam plants no longer dispatch as peakers: nuclear runs at a fixed 95% of capacity, and coal and the solid-fuel plant carry a minimum load (0.40, 0.30), ramp times (8 h, 6 h) and an annual load-factor cap of 0.85. `build_topia()` gains `thermal_limits`; `FALSE` lifts the hourly limits.
 * `autoplot()` of a scenario gains `style`: `"area"` draws the hourly dispatch as stacked areas, `"col"` (default) as a column per hour.
 * Scenario comparison mixes are coloured by carrier and ordered as scenario plots are; `palette` and `order` set both. Scenarios keep one colour each across the charts, the base in grey, and costs take the energypal `costs` colours.

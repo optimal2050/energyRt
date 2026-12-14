@@ -576,6 +576,14 @@ setMethod(
       dat <- .expand_na_region(dat, dem_regions)
       dat <- dat[region %in% dem_regions]
     }
+    # `@growth` acts HERE and nowhere else: the factor is multiplied into the
+    # rows on their way to `pDemand`, so no backend sees it and the matrix is
+    # the same as if the product had been declared by hand.
+    dat <- .demand_apply_growth(
+      dem, dat,
+      regions = if (length(dem@region)) dem@region else .known_regions(scen),
+      years = scen@modInp@sets$year
+    )
     scen <- update_parameter(scen, "pDemand", dat)
 
     scen

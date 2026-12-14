@@ -972,8 +972,8 @@ knitr::kable(
 ```
 
 Each regional profile is normalized and scaled to its annual demand level in
-the base year. The model ships that year and nothing else; the next section
-grows it.
+the base year. One hourly year is all the shape the model needs: the path over
+the milestones is a scalar per year, declared beside it in `@growth`.
 
 ```{r demand}
 tsl_share <- calendar@timeslice_share |>
@@ -988,8 +988,7 @@ shape <- prof$demand |>
 # The BASE YEAR alone. One hourly year of demand for twelve regions is
 # already 105,120 numbers; carrying a milestone path would multiply that by
 # the number of milestones for no new information, since every later year is
-# this shape times a scalar. The projection is built below, in three lines,
-# and that is the part worth reading anyway.
+# this shape times a scalar. That scalar is `@growth`, declared below.
 dem_elc <- shape |>
   left_join(levels, by = "region") |>
   mutate(year = 2025, demand = annual_GWh * w) |>
@@ -1000,7 +999,10 @@ DEM_ELC <- newDemand(
   desc = "Electricity demand",
   commodity = "ELC",
   unit = "GWh",
-  demand = dem_elc
+  demand = dem_elc,
+  # the projection: the base-year shape times a scalar per milestone. Two
+  # anchors describe a straight path, and the rule fills what lies between.
+  growth = data.frame(year = c(2025, 2050), growth = c(1.0, 1.5))
 )
 
 repo_demand <- newRepository(
@@ -1009,42 +1011,31 @@ repo_demand <- newRepository(
 )
 ```
 
-## Growing it into a projection
+## The projection
 
-The shipped demand stops at the base year, so the model as it stands holds
-2025 demand in every milestone: `pDemand` is interpolated
-`back.inter.forth`, and with a single anchor there is nothing to interpolate
-between, so the value is carried forward.
-
-A projection is the base year times a path. Declaring the two ends is enough
-whenever the path is a straight line -- the rule fills what lies between, so
-1.1 in 2030 and 1.3 in 2040 come out of a table that never mentions them:
+A projection is the base year times a path, and `@growth` is where the path is
+declared. The factor is interpolated `back.inter.forth`, the rule `pDemand`
+itself carries, so declaring the two ends is enough wherever the path is a
+straight line: 1.1 in 2030 and 1.3 in 2040 follow from a table that never
+mentions them.
 
 ```{r demand-projection}
-growth <- tibble::tribble(
-  ~year, ~factor,
-  2025,     1.0,
-  2050,     1.5
-)
+DEM_ELC@growth
 
-DEM_ELC_GROWN <- update(
-  DEM_ELC,
-  demand = dem_elc |>
-    select(-year) |>
-    tidyr::crossing(growth) |>
-    mutate(demand = demand * factor) |>
-    select(region, year, timeslice, demand)
-)
-
-# swap it in wherever a projection is wanted, leaving the shipped object alone
-#   mod <- add(mod, DEM_ELC_GROWN, overwrite = TRUE)
-range(DEM_ELC_GROWN@demand$year)
+# the factor the milestones in between resolve to
+approx(DEM_ELC@growth$year, DEM_ELC@growth$growth,
+       xout = c(2025, 2030, 2040, 2050))$y
 ```
 
 A path with a bend needs its corners declared and nothing else: anchor the
 years where the slope changes and let the rule draw the straight pieces. What
 never needs declaring is the hourly shape, which is the part that costs
-105,120 numbers a year.
+105,120 numbers a year -- the slot leaves `@demand` at one year however long
+the horizon runs.
+
+The factor reaches no solver. It is multiplied into `pDemand` as the model is
+interpolated, so the matrix is the one the product would have written, and
+`@demand` beside `@growth` stays the pair of numbers worth reading.
 
 The projected demand, interpolated across years, can be displayed as an
 `"area"` plot of the annual totals stacked by region over every year between

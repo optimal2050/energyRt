@@ -10,8 +10,10 @@ newDemand(
   desc = character(),
   commodity = character(),
   unit = character(),
+  growth_unit = character(),
   units = data.frame(),
   demand = data.frame(),
+  growth = data.frame(),
   cluster = data.frame(),
   geoframe = character(),
   region = character(),
@@ -31,10 +33,17 @@ newDemand(
 \item{unit}{character, the object's own measure, stored in \verb{@units$comm}.
 See \code{\link[=getUnit]{getUnit()}}.}
 
+\item{growth_unit}{character, the measure of \verb{@growth$growth}, stored in
+\verb{@units$growth}. Give it when \verb{@demand} holds a dimensionless shape and
+the factor carries the quantity; leave it empty when \verb{@demand} is already
+in the commodity's unit and the factor is a plain multiplier.}
+
 \item{units}{data.frame. Units this object is measured in, for reference and for carrying them with it: an object moved between models is only meaningful where the units agree, and nothing else in the object records them. Up to version 0.91 the object's own measure was a slot of its own, \verb{@unit}.
 
 \describe{
 \item{comm}{character. The commodity this object is counted in, e.g. "GWh" or "PJ". Set by the \verb{unit =} argument of the constructor. Leave it empty to claim nothing: a unit is reported and cross-checked, never converted.
+}
+\item{growth}{character. The measure of \verb{@growth$growth}, set by the \verb{growth_unit =} argument. Empty where the factor is a plain multiplier and \verb{@demand} already carries the commodity's unit; the commodity's unit where \verb{@demand} holds a dimensionless shape and the factor carries the quantity. Exactly one of the two sides claims the unit, so that their product is the commodity: claiming it on both is refused, and on neither leaves the demand with no measure.
 }
 \item{currency}{character. Currency of the cost columns, optionally with a year (\code{MUSD2020}). One that disagrees with the model's own is converted at interpolation and reported, or refused where no conversion exists.
 }
@@ -47,6 +56,22 @@ See \code{\link[=getUnit]{getUnit()}}.}
 \item{timeslice}{character. Name of the timeslice for the demand value. NA for every timeslice.}
 \item{demand}{numeric. Value of the demand.}
 \item{cluster}{character. Cluster label of the row (see \verb{@cluster}), NA for the whole demand.
+}
+}}
+
+\item{growth}{data.frame. A multiplier on \verb{@demand}, by year and region -- the sibling of \verb{@cluster} on the YEAR axis, where that slot scales on the region axis. The base shape is the rows with no year, else the earliest year declared.
+The factor is INTERPOLATED onto every milestone by the rule \code{pDemand} itself carries, \code{back.inter.forth}: linear between the years declared here and constant beyond them. Declaring 1.1 at 2030 and 1.5 at 2050 therefore gives 1.3 at 2040 without 2040 being named, and a factor at a single year applies to the whole horizon. Where the slot says nothing about a key the factor is 1 -- no scaling. That default is structural rather than a catalogue \code{defVal}, since the column owns no parameter of its own.
+\verb{@units} says which side carries the measure, and the two readings are the reason the slot exists. With \code{units$comm} set and \code{units$growth} empty, \verb{@demand} is already in the commodity's unit and the factor is a plain multiplier -- a growth path, 1.0 then 1.1 then 1.3. With \code{units$growth} set and \code{units$comm} empty, \verb{@demand} is a dimensionless shape and the factor carries the quantity -- a level path, 100 then 110 then 130 GWh, where the name \code{growth} is a misnomer worth remembering. Exactly one side claims the unit, so their product is the commodity.
+LIMITATION -- no \code{timeslice} column, and one that is given is an ERROR rather than a warning: the slot scales a level and does not re-shape a year. A profile that changes with the year is a second \verb{@demand} table, not a factor.
+The factor is R-SIDE ONLY: it is multiplied into \code{pDemand} before the model is written, so no backend sees it and the matrix is the same as if the product had been declared by hand.
+
+\describe{
+\item{cluster}{character. Cluster the factor applies to (see \verb{@cluster}), NA for all of them.
+}
+\item{region}{character. Region the factor applies to. NA for every region.}
+\item{year}{integer. Year the factor applies to. The years named here are the anchors the demand is emitted at; the interpolation rule fills between.
+}
+\item{growth}{numeric. The multiplier, in the unit \verb{@units$growth} declares. Dimensionless where \verb{@demand} carries the commodity's unit.
 }
 }}
 

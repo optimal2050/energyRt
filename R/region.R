@@ -417,6 +417,9 @@ subset_model_regions <- function(object, region, boundary_prices = NULL,
       # object's own scope, and validation says so ("appear in a slot but are
       # not in its @region scope"). NA stays -- it is the wildcard.
       for (sl in methods::slotNames(el)) {
+        # `slotNames()` describes the CLASS; an object serialised before a slot
+        # was added does not carry it, and reading it would stop the cut
+        if (!.hasSlot(el, sl)) next
         v <- methods::slot(el, sl)
         if (is.data.frame(v) && nrow(v) && "region" %in% names(v)) {
           methods::slot(el, sl) <-
@@ -437,6 +440,7 @@ subset_model_regions <- function(object, region, boundary_prices = NULL,
         if (!length(live) && had_cl) return(NULL)        # no grade here at all
         for (sl in methods::slotNames(el)) {
           if (identical(sl, "cluster")) next
+          if (!.hasSlot(el, sl)) next
           v <- methods::slot(el, sl)
           if (!is.data.frame(v) || !nrow(v) || !"cluster" %in% names(v)) next
           lab <- as.character(v$cluster)
@@ -777,6 +781,11 @@ subset_model_regions <- function(object, region, boundary_prices = NULL,
       if (!is(o, "demand")) next
       d <- as.data.frame(o@demand)
       if (!nrow(d) || !"demand" %in% names(d)) next
+      # `@growth` is part of the declaration, so the annual figure this builds
+      # must include it: reading the slot alone reports the base year in every
+      # milestone and understates whatever path the factor describes.
+      d <- as.data.frame(.demand_apply_growth(o, d, regions = regions,
+                                              value_col = "demand"))
       d <- d[!is.na(d$demand), , drop = FALSE]
       if (!nrow(d)) next
       if (!"region" %in% names(d)) d$region <- NA_character_

@@ -8,6 +8,7 @@
 #' @slot commodity `r get_slot_doc("demand", "commodity")`
 #' @slot units `r get_slot_doc("demand", "units")`
 #' @slot demand `r get_slot_doc("demand", "demand")`
+#' @slot growth `r get_slot_doc("demand", "growth")`
 #' @slot cluster `r get_slot_doc("demand", "cluster")`
 #' @slot geoframe `r get_slot_doc("demand", "geoframe")`
 #' @slot region `r get_slot_doc("demand", "region")`
@@ -26,6 +27,7 @@ setClass("demand",
     commodity = "character",
     units = "data.frame",
     demand = "data.frame",
+    growth = "data.frame",
     cluster = "data.frame",
     geoframe = "character",
     region = "character",
@@ -38,6 +40,7 @@ setClass("demand",
     desc = "",
     units = data.frame(
       comm = character(),
+      growth = character(),
       currency = character(),
       stringsAsFactors = FALSE
     ),
@@ -49,6 +52,34 @@ setClass("demand",
       year = integer(),
       timeslice = character(),
       demand = numeric(),
+      stringsAsFactors = FALSE
+    ),
+    # A multiplier on `@demand`, by year and region -- the sibling of
+    # `@cluster` on the YEAR axis, where that slot scales on the region axis.
+    # The factor is interpolated onto EVERY milestone by the rule `pDemand`
+    # itself carries, `back.inter.forth`: linear between the years declared
+    # here, constant beyond them. So 1.1 at 2030 and 1.5 at 2050 gives 1.3 at
+    # 2040 without 2040 being named, and a key the slot says nothing about
+    # takes 1 -- no scaling. That default is structural, not a catalogue
+    # `defVal`: the column owns no parameter.
+    #
+    # NO `timeslice` column, and a given one is an error rather than a
+    # warning: the slot scales a level and does not re-shape a year. A profile
+    # that changes with the year is a second `@demand` table, not a factor.
+    #
+    # The factor is R-SIDE ONLY. It is multiplied into `pDemand` before the
+    # model is written, so no backend sees it, no template knows it and the
+    # matrix is the same as if the product had been declared by hand.
+    #
+    # `@units` says which side carries the measure: `units$comm` with a
+    # dimensionless factor is a growth path, `units$growth` over a
+    # dimensionless `@demand` shape is a level path in the commodity's own
+    # unit. Exactly one of the two, so that their product is the commodity.
+    growth = data.frame(
+      cluster = character(),
+      region = character(),
+      year = integer(),
+      growth = numeric(),
       stringsAsFactors = FALSE
     ),
     # Declaration of the demand's parallel parts. For demand a cluster is a
@@ -97,8 +128,13 @@ setMethod("initialize", "demand", function(.Object, ...) {
 #' @param commodity `r get_slot_doc("demand", "commodity")`
 #' @param unit character, the object's own measure, stored in `@units$comm`.
 #'   See [getUnit()].
+#' @param growth_unit character, the measure of `@growth$growth`, stored in
+#'   `@units$growth`. Give it when `@demand` holds a dimensionless shape and
+#'   the factor carries the quantity; leave it empty when `@demand` is already
+#'   in the commodity's unit and the factor is a plain multiplier.
 #' @param units `r get_slot_doc("demand", "units")`
 #' @param demand `r get_slot_doc("demand", "demand")`
+#' @param growth `r get_slot_doc("demand", "growth")`
 #' @param cluster `r get_slot_doc("demand", "cluster")`
 #' @param geoframe `r get_slot_doc("demand", "geoframe")`
 #' @param region `r get_slot_doc("demand", "region")`
@@ -133,8 +169,10 @@ newDemand <- function(
     desc = character(),
     commodity = character(),
     unit = character(),
+    growth_unit = character(),
     units = data.frame(),
     demand = data.frame(),
+    growth = data.frame(),
     cluster = data.frame(),
     geoframe = character(),
     region = character(),
@@ -145,14 +183,152 @@ newDemand <- function(
     desc = desc,
     commodity = commodity,
     unit = unit,
+    growth_unit = growth_unit,
     units = units,
     demand = demand,
+    growth = growth,
     cluster = cluster,
     geoframe = geoframe,
     region = region,
     misc = misc,
     ...
   )
+}
+
+# Which side of the declaration carries the commodity's unit. Exactly one of
+# them may: their product is what `pDemand` is written in, so a unit on both
+# squares it and a unit on neither leaves the demand unmeasured. Reported and
+# cross-checked, never converted, as every other unit in the package.
+.check_demand_growth_units <- function(obj) {
+  u <- as.data.frame(obj@units)
+  pick <- function(cc) {
+    if (!NROW(u) || !cc %in% names(u)) return(NA_character_)
+    v <- as.character(u[[cc]][1])
+    if (length(v) != 1 || is.na(v) || !nzchar(v)) NA_character_ else v
+  }
+  q <- pick("comm")
+  f <- pick("growth")
+  if (!is.na(q) && !is.na(f)) {
+    stop("Demand '", obj@name, "': both `unit` (", q, ") and `growth_unit` (",
+         f, ") claim a measure, so their product would be ", q, " times ", f,
+         ".\n  Exactly one side carries it: the quantity in `@demand`, or the ",
+         "factor in `@growth` over a dimensionless shape.", call. = FALSE)
+  }
+  # Claiming NEITHER is not an error. "Leave it empty to claim nothing" is the
+  # documented stance for every unit in the package, and the factor multiplies
+  # the same either way -- which side is the shape matters to a reader, not to
+  # the arithmetic. An unmeasured demand is reported by the `units` check of
+  # `verify_solution()`, which never fails, and that is the right place for it.
+  invisible(TRUE)
+}
+
+# Apply `@growth` to the demand rows, before `pDemand` is written. This is the
+# ONE place the factor acts -- it reaches no backend, so the written matrix is
+# the same as if the product had been declared by hand.
+#
+# `dat` is the (dem, comm, region, year, timeslice, value) table built by
+# `obj2modInp`. A year in both the slot and the data multiplies the declared
+# row; a year only in the slot is emitted from the BASE SHAPE -- the rows with
+# no year, else the earliest year declared; a year only in the data is left
+# alone, so a factor is an addition to a declaration and never a deletion.
+.demand_apply_growth <- function(obj, dat, regions = NULL, years = NULL,
+                                 value_col = "value") {
+  # An object serialised before the slot existed has no `@growth` at all -- the
+  # shipped datasets and any saved model predate it -- and that is simply a
+  # demand with no factor, not an error.
+  if (!methods::.hasSlot(obj, "growth")) return(dat)
+  g <- as.data.frame(obj@growth)
+  if (!NROW(g) || !"growth" %in% names(g)) return(dat)
+  if ("timeslice" %in% names(g)) {
+    stop("Demand '", obj@name, "': `@growth` carries a `timeslice` column. ",
+         "The slot scales a level by year and region; it does not re-shape a ",
+         "year.\n  A profile that changes with the year is a second `@demand` ",
+         "table, not a factor.", call. = FALSE)
+  }
+  g <- g[!is.na(g$growth), , drop = FALSE]
+  if (!NROW(g)) return(dat)
+  .check_demand_growth_units(obj)
+  d <- as.data.frame(dat)
+  if (!NROW(d) || !value_col %in% names(d)) return(dat)
+  # the caller's own columns, restored on the way out: `cluster` below is a
+  # grouping aid, and `pDemand` refuses a table carrying a column it has no dim
+  # for
+  cols0 <- names(d)
+  for (k in c("cluster", "region", "year")) if (!k %in% names(g)) g[[k]] <- NA
+  if (!"cluster" %in% names(d)) d$cluster <- NA_character_
+
+  # A factor that names regions cannot act on a region wildcard: scaling the
+  # `NA` row would scale every region at once. Materialise the wildcard over
+  # the object's own scope first -- the same expansion the region filter does.
+  if (any(!is.na(g$region)) && any(is.na(d$region)) && length(regions)) {
+    dat <- .expand_na_region(data.table::as.data.table(d), regions)
+    d <- as.data.frame(dat)
+    if (!"cluster" %in% names(d)) d$cluster <- NA_character_
+  }
+
+  # The years the factor is resolved on: the model's milestones, plus anything
+  # either declaration names, so nothing a user wrote is dropped.
+  yrs <- sort(unique(stats::na.omit(c(as.integer(years), as.integer(g$year),
+                                      as.integer(d$year)))))
+  if (!length(yrs)) return(dat)
+
+  base_rows <- if (any(is.na(d$year))) {
+    d[is.na(d$year), , drop = FALSE]
+  } else {
+    d[!is.na(d$year) & d$year == min(d$year, na.rm = TRUE), , drop = FALSE]
+  }
+  kof <- function(x) paste(x$cluster, x$region, sep = "\r")
+
+  # NA in a key is a wildcard, as everywhere else in the class
+  hit <- function(col, val) is.na(val) | is.na(col) | col == val
+
+  # `back.inter.forth`, the rule `pDemand` itself carries: linear between the
+  # declared years and constant beyond them (`rule = 2`). A key the slot says
+  # nothing about takes 1 -- the factor's default is no scaling, and it is
+  # structural rather than a catalogue `defVal`, the column owning no parameter.
+  fac_for <- function(clu, reg) {
+    gi <- g[hit(g$cluster, clu) & hit(g$region, reg), , drop = FALSE]
+    if (!NROW(gi)) return(stats::setNames(rep(1, length(yrs)), yrs))
+    if (all(is.na(gi$year))) {
+      return(stats::setNames(rep(as.numeric(gi$growth[1]), length(yrs)), yrs))
+    }
+    gi <- gi[!is.na(gi$year), , drop = FALSE]
+    v <- rep(NA_real_, length(yrs))
+    v[match(as.integer(gi$year), yrs)] <- as.numeric(gi$growth)
+    v <- if (sum(!is.na(v)) == 1L) rep(v[!is.na(v)][1], length(v)) else
+      .na_approx(v, x = yrs, rule = 2, na.rm = FALSE)
+    stats::setNames(v, yrs)
+  }
+
+  kd <- kof(d)
+  kb <- kof(base_rows)
+  out <- list()
+  for (k in unique(kd)) {
+    di <- d[kd == k, , drop = FALSE]
+    f <- fac_for(di$cluster[1], di$region[1])
+    bi <- base_rows[kb == k, , drop = FALSE]
+    for (y in yrs) {
+      src <- di[!is.na(di$year) & di$year == y, , drop = FALSE]
+      if (!NROW(src)) src <- bi
+      if (!NROW(src)) next
+      src$year <- as.integer(y)
+      src[[value_col]] <- src[[value_col]] * f[[as.character(y)]]
+      out[[length(out) + 1L]] <- src
+    }
+  }
+  if (!length(out)) return(dat)
+  res <- do.call(rbind, out)
+  res <- res[!duplicated(res[, intersect(c("dem", "comm", "cluster", "region",
+                                           "year", "timeslice"), names(res)),
+                            drop = FALSE], fromLast = TRUE), , drop = FALSE]
+  res <- res[, intersect(cols0, names(res)), drop = FALSE]
+  rownames(res) <- NULL
+  # give back the shape that came in: the readers hand it the slot's own table
+  if (data.table::is.data.table(dat)) {
+    force_cols_classes(data.table::as.data.table(res))
+  } else {
+    res
+  }
 }
 
 #' Update data in a demand object

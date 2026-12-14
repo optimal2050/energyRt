@@ -119,6 +119,7 @@ test_that("the columns no parameter owns are exactly the declared set", {
     "commodity/property/sd", "commodity/property/value",
     "config/objweight/weight",
     "demand/cluster/dem.share.fx", "demand/cluster/order",
+    "demand/growth/growth",
     "export/cluster/act.share.fx", "export/cluster/act.share.lo",
     "export/cluster/act.share.up", "export/cluster/order",
     "export/reserve/res.fx", "export/reserve/res.lo",
@@ -157,10 +158,12 @@ test_that("the columns no parameter owns are exactly the declared set", {
   u <- cp[is.na(cp$parameter), ]
   expect_setequal(paste(u$class, u$slot, u$column, sep = "/"), unbound)
   expect_true(all(nzchar(u$why)))
-  # three of them are declared but unreadable: the slot carries a bare column
-  # beside the .lo/.up/.fx triple a `bounds` parameter actually reads
+  # a slot whose value column carries the slot's own name, the `demand$demand`
+  # convention. Three are declared but unreadable -- the slot carries a bare
+  # column beside the .lo/.up/.fx triple a `bounds` parameter actually reads --
+  # and `growth` owns no parameter at all, being applied R-side before pDemand
   bare <- u[u$slot == u$column, ]
-  expect_setequal(bare$slot, c("duration", "inp2out", "inp2stg"))
+  expect_setequal(bare$slot, c("duration", "inp2out", "inp2stg", "growth"))
 })
 
 test_that("the columns no class documents are exactly the known four", {

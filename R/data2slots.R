@@ -69,6 +69,12 @@
 .unit_arg_folds <- function(class_name) {
   cl <- as.character(class_name)[1]
   if (cl %in% c("config", "settings")) return(c(currency = "currency"))
+  # a demand measures two of its own columns: the quantity in `@demand` and
+  # the multiplier in `@growth`. Exactly one of them carries the commodity's
+  # unit, which is what tells a shape from a level (see `@growth`).
+  if (identical(cl, "demand")) {
+    return(c(unit = .unit_arg_column(cl), growth_unit = "growth"))
+  }
   c(unit = .unit_arg_column(cl))
 }
 
@@ -81,17 +87,23 @@
   slots <- methods::getSlots(class_name)
   if (!("units" %in% names(slots))) return(arg)
   folds <- .unit_arg_folds(class_name)
-  nm <- intersect(names(folds), names(arg))
-  nm <- nm[!(nm %in% names(slots))]   # a real slot of that name wins
-  if (!length(nm)) return(arg)
-  nm <- nm[1]
-  v <- arg[[nm]]
-  arg[[nm]] <- NULL
-  if (length(v) != 1 || is.na(v) || !nzchar(as.character(v))) return(arg)
-  cc <- folds[[nm]]
+  nms <- intersect(names(folds), names(arg))
+  nms <- nms[!(nms %in% names(slots))]   # a real slot of that name wins
+  if (!length(nms)) return(arg)
   cur <- slot(obj, "units")
   u <- if (nrow(cur) > 0) as.list(cur[1, , drop = FALSE]) else list()
-  u[[cc]] <- as.character(v)
+  # EVERY fold-able argument of the call, not only the first: a class may
+  # measure more than one of its columns. Consuming just one left the other in
+  # `arg`, where it reached the slot loop and was reported as an unknown slot.
+  set <- FALSE
+  for (nm in nms) {
+    v <- arg[[nm]]
+    arg[[nm]] <- NULL
+    if (length(v) != 1 || is.na(v) || !nzchar(as.character(v))) next
+    u[[folds[[nm]]]] <- as.character(v)
+    set <- TRUE
+  }
+  if (!set) return(arg)
   if (!is.null(arg[["units"]])) {
     # an explicit `units =` in the same call wins: it names the column itself
     given <- as.list(arg[["units"]])
