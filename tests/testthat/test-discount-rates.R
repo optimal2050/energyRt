@@ -8,9 +8,9 @@
 test_that("`discount` is an argument, not a column", {
   expect_setequal(names(new("config")@discount),
                   c("region", "year", "wacc", "sdr"))
-  expect_false("pDiscount" %in% names(getFromNamespace(".modInp", "energyRt")))
+  expect_false("pDiscount" %in% names(utils::getFromNamespace(".modInp", "energyRt")))
   expect_true(all(c("pWacc", "pSdr") %in%
-                    names(getFromNamespace(".modInp", "energyRt"))))
+                    names(utils::getFromNamespace(".modInp", "energyRt"))))
 })
 
 test_that("the `discount` shorthand sets both rates", {

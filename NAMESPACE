@@ -618,7 +618,8 @@ importFrom(rlang,
 importFrom(stats,
   aggregate,
   end,
-  start
+  start,
+  update
 )
 importFrom(stringr,
   str_extract,

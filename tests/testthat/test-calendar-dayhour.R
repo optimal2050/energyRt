@@ -82,7 +82,7 @@ dh_level_pairs <- function(scen) {
 # --------------------------------------------------------------------------- #
 
 test_that("HOUR is a real hour in every shipped calendar that holds it", {
-  with_hour <- names(en_calendars)[vapply(calendars, function(x) {
+  with_hour <- names(en_calendars)[vapply(en_calendars, function(x) {
     "HOUR" %in% names(x@timeframes)
   }, logical(1))]
   # `s4_hp3` holds blocks of hours at HOUR: the share is one hour there too
@@ -135,7 +135,7 @@ dh_rec <- function(name) {
 
 test_that("every shipped sample records its source by name and id alone", {
   # a sample is known by the source it records, not by its numbers
-  sampled <- names(en_calendars)[vapply(calendars, function(x) {
+  sampled <- names(en_calendars)[vapply(en_calendars, function(x) {
     !is.null(x@misc$sample_of)
   }, logical(1))]
   expect_setequal(sampled, names(dh_samples))
@@ -150,7 +150,7 @@ test_that("every shipped sample records its source by name and id alone", {
     expect_true(all(leaf(en_calendars[[nm]]) %in% leaf(src)), label = nm)
   }
   # a sample no larger in memory than its own tables
-  expect_lt(as.numeric(object.size(en_calendars$d365_h24_1dps)), 2e5)
+  expect_lt(as.numeric(utils::object.size(en_calendars$d365_h24_1dps)), 2e5)
   # a calendar that covers the year records none
   expect_null(en_calendars$d365_h24@misc$sample_of)
   expect_null(en_calendars$s4_h24@misc$sample_of)

@@ -103,7 +103,7 @@ test_that("GAMS declares the same variables non-negative as GLPK", {
   # nothing. Latent (the tested optima never wanted more capacity) but real.
   # Written with fixed-string splits rather than regex: the point is the set
   # comparison, and escaping backslashes through the build is its own hazard.
-  code <- getFromNamespace(".modelCode", "energyRt")
+  code <- utils::getFromNamespace(".modelCode", "energyRt")
 
   glpk  <- grep("^var v", code[["GLPK"]], value = TRUE)
   parts <- strsplit(sub("^var ", "", glpk), "{", fixed = TRUE)

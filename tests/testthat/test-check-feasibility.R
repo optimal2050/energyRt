@@ -97,7 +97,7 @@ test_that("a declared demand above a bounded supply is reported", {
 })
 
 test_that("a demand naming no year is checked, not dropped", {
-  # `year` is NA in every row, and aggregate() drops NA groups: the
+  # `year` is NA in every row, and stats::aggregate() drops NA groups: the
   # requirement vanished and the contradiction was reported as clean.
   m <- newModel("CFN", region = c("R1", "R2"), data = newRepository("cfn", list(
     newCommodity("ELC", timeframe = "ANNUAL"),
@@ -270,16 +270,16 @@ test_that("a capacity ceiling given for no particular year applies to every year
   # against a region but no year, which is how an HVDC converter's `cap.up`
   # reaches the base-year problem. Such a bound holds in every year, so it is
   # spread over the years the stock stands in. Grouped with the dated rows
-  # instead it would hand aggregate() an all-NA key, which returns `cap` as a
+  # instead it would hand stats::aggregate() an all-NA key, which returns `cap` as a
   # list and errors on a non-numeric argument -- so the check used to die on
   # the models that carry one rather than report anything.
   ns <- asNamespace("energyRt")
   f <- get(".feas_stock_above_cap", envir = ns)
   cb <- NULL
   old <- get(".feas_par", envir = ns)
-  assignInNamespace(".feas_par", function(mi, k) if (k == "pTechCap") cb,
+  utils::assignInNamespace(".feas_par", function(mi, k) if (k == "pTechCap") cb,
                     ns = ns)
-  on.exit(assignInNamespace(".feas_par", old, ns = ns), add = TRUE)
+  on.exit(utils::assignInNamespace(".feas_par", old, ns = ns), add = TRUE)
 
   stock <- data.frame(tech = "ECONV", region = "R1",
                       year = c(2025L, 2030L, 2040L), value = 1)
@@ -391,7 +391,7 @@ test_that("interpolate_model(check=) stops only on the live setting", {
 })
 
 # A row declared with no region applies to every region -- the usual way to
-# write a one-region model. aggregate() drops NA keys, so such rows were
+# write a one-region model. stats::aggregate() drops NA keys, so such rows were
 # dropped (a supply ceiling silently vanished) or crashed the demand check.
 .cf_noregion <- function(ava = 6, dem = 10, import = FALSE,
                          regions = c("R1", "R2")) {

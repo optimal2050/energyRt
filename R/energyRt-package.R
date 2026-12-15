@@ -91,6 +91,7 @@
 #' @importFrom stats aggregate
 #' @importFrom stats end
 #' @importFrom stats start
+#' @importFrom stats update
 #' @importFrom stringr str_extract
 #' @importFrom stringr str_replace_all
 #' @importFrom stringr str_sub

@@ -1191,7 +1191,7 @@ interpolate_model <- function(object, name = NULL, ..., base = NULL,
            signif(.cal@timeslice_share$share[1], 6), " instead of 1 on a ",
            "sampled calendar (year_fraction = ", signif(.yf, 6), "). ",
            "Rebuild it with newCalendar() (or reload the shipped ",
-           "`calendars` catalog) before interpolating.")
+           "`en_calendars` catalog) before interpolating.")
     }
   }
   scen@modInp@sets$timeslice <- scen@settings@calendar@timeslice_share$timeslice

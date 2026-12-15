@@ -30,6 +30,7 @@ dr_repo <- function(wvals = c(1, 0.5, 0.25, 0.2)) {
                weather = data.frame(timeslice = dr_slices, wval = wvals)),
     newTechnology("WIND", output = list(comm = "ELC"),
                   weather = data.frame(weather = "WCF", waf.up = 1),
+                  af = data.frame(af.up = 1),
                   invcost = list(invcost = 1000), olife = list(olife = 30),
                   cap2act = 1),
     newDemand("DEM", commodity = "ELC",

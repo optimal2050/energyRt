@@ -94,23 +94,23 @@ test_that(".legend_compact thresholds", {
 # --------------------------------------------------------------------------- #
 
 test_that("report_tbl scrolls in html and caps elsewhere", {
-  d <- data.frame(i = 1:40, v = rnorm(40))
-  h <- paste(capture.output(report_tbl(d, output = "html")), collapse = "\n")
+  d <- data.frame(i = 1:40, v = stats::rnorm(40))
+  h <- paste(utils::capture.output(report_tbl(d, output = "html")), collapse = "\n")
   expect_match(h, "class='en-scroll'")
   expect_equal(lengths(regmatches(h, gregexpr("<tr", h))), 41L)  # 40 + head
-  h2 <- paste(capture.output(report_tbl(d, output = "html", scroll = FALSE)),
+  h2 <- paste(utils::capture.output(report_tbl(d, output = "html", scroll = FALSE)),
               collapse = "\n")
   expect_false(grepl("en-scroll", h2))
-  w <- paste(capture.output(report_tbl(d, output = "word", max_rows = 10)),
+  w <- paste(utils::capture.output(report_tbl(d, output = "word", max_rows = 10)),
              collapse = "\n")
   expect_match(w, "\\.\\.\\. 30 more rows \\(of 40\\)")
   # the non-html safety cap
   big <- data.frame(i = 1:250, v = 1)
-  l <- paste(capture.output(report_tbl(big, output = "latex")),
+  l <- paste(utils::capture.output(report_tbl(big, output = "latex")),
              collapse = "\n")
   expect_match(l, "50 more rows \\(of 250\\)")
   # no footer when nothing dropped
-  s <- paste(capture.output(report_tbl(head(d, 5), output = "word")),
+  s <- paste(utils::capture.output(report_tbl(utils::head(d, 5), output = "word")),
              collapse = "\n")
   expect_false(grepl("more rows", s))
 })

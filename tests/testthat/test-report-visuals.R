@@ -19,41 +19,41 @@ skip_if_no_geoscales <- function() skip_if_not_installed("geoscales")
 
 test_that("report_img_row renders a row per output and drops missing", {
   p1 <- .rv_png(); p2 <- .rv_png(); p3 <- .rv_png()
-  h <- paste(capture.output(
+  h <- paste(utils::capture.output(
     report_img_row(c(p1, p2, p3), frac_total = 0.9, output = "html")),
     collapse = "\n")
   expect_match(h, "display:flex")
   expect_equal(lengths(regmatches(h, gregexpr("<img ", h))), 3L)
 
-  w <- paste(capture.output(
+  w <- paste(utils::capture.output(
     report_img_row(c(p1, p2), output = "word")), collapse = "\n")
   expect_equal(lengths(regmatches(w, gregexpr("!\\[\\]\\(", w))), 2L)
   expect_match(w, "\\{width=49%\\}")            # (1 - 0.02) / 2
 
-  l <- paste(capture.output(
+  l <- paste(utils::capture.output(
     report_img_row(c(p1, p2), output = "latex")), collapse = "\n")
   expect_match(l, "includegraphics")
   expect_match(l, "hfill")
 
   # missing files dropped; all-missing emits nothing
-  m <- capture.output(report_img_row(c(p1, "no/such.png"), output = "html"))
+  m <- utils::capture.output(report_img_row(c(p1, "no/such.png"), output = "html"))
   expect_equal(lengths(regmatches(paste(m, collapse = ""),
                                   gregexpr("<img ", paste(m, collapse = "")))),
                1L)
-  expect_equal(capture.output(report_img_row("no/such.png", output = "html")),
+  expect_equal(utils::capture.output(report_img_row("no/such.png", output = "html")),
                character(0))
   # a lone image is capped at half the row
-  s <- paste(capture.output(
+  s <- paste(utils::capture.output(
     report_img_row(p1, frac_total = 0.9, output = "word")), collapse = "\n")
   expect_match(s, "\\{width=45%\\}")
 })
 
 test_that("report_pagebreak emits the right break per output", {
-  h <- paste(capture.output(report_pagebreak("html")), collapse = "\n")
+  h <- paste(utils::capture.output(report_pagebreak("html")), collapse = "\n")
   expect_match(h, "page-break-after: always")
-  l <- paste(capture.output(report_pagebreak("latex")), collapse = "\n")
+  l <- paste(utils::capture.output(report_pagebreak("latex")), collapse = "\n")
   expect_match(l, "\\\\newpage")
-  w <- capture.output(report_pagebreak("word"))
+  w <- utils::capture.output(report_pagebreak("word"))
   expect_true(any(w == "```{=openxml}"))       # fence at column 0, own line
   expect_true(any(grepl("w:br w:type=\"page\"", w)))
   expect_true(any(w == "```"))

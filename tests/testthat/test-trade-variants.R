@@ -132,9 +132,9 @@ test_that("a trade group bound spans years, and a region on it errors", {
 
 test_that("mTradeCapacityVariable is gone from the R side", {
   expect_false("mTradeCapacityVariable" %in%
-                 names(getFromNamespace(".modInp", "energyRt")))
+                 names(utils::getFromNamespace(".modInp", "energyRt")))
   expect_false("mTradeCapacityVariable" %in%
-                 names(getFromNamespace(".mapping_spec", "energyRt")))
+                 names(utils::getFromNamespace(".mapping_spec", "energyRt")))
 })
 
 test_that("per-region trade lifespan is refused (pTradeOlife has no region)", {

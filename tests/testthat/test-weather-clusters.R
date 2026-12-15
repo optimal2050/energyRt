@@ -49,6 +49,7 @@ wc_tech <- function(clusters = c("T1", "T2"), regions = NA_character_,
       capacity = data.frame(cap.up = 10),
       invcost = data.frame(invcost = 1),
       weather = data.frame(weather = weather_name, waf.up = 1),
+      af = data.frame(af.up = 1),
       vintage = data.frame(olife = 30L), cap2act = 1))
   }
   wl <- data.frame(cluster = clusters, weather = weather_name, waf.up = 1)
@@ -59,6 +60,7 @@ wc_tech <- function(clusters = c("T1", "T2"), regions = NA_character_,
     capacity = data.frame(cluster = clusters, cap.up = 10),
     invcost = data.frame(cluster = clusters, invcost = 1),
     weather = wl,
+    af = data.frame(af.up = 1),
     vintage = data.frame(olife = 30L), cap2act = 1)
 }
 
@@ -71,6 +73,7 @@ wc_tech_named <- function(names = c("WWIN_T1", "WWIN_T2"),
     capacity = data.frame(cluster = clusters, cap.up = 10),
     invcost = data.frame(cluster = clusters, invcost = 1),
     weather = data.frame(cluster = clusters, weather = names, waf.up = 1),
+    af = data.frame(af.up = 1),
     vintage = data.frame(olife = 30L), cap2act = 1)
 }
 

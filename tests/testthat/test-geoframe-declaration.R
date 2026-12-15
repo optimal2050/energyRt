@@ -71,7 +71,8 @@ gd_weather_model <- function(nm, wgf = character(0), wreg = character(0)) {
     newTechnology("ESOL", output = list(comm = "ELC"), cap2act = 1,
                   invcost = data.frame(invcost = 100),
                   vintage = data.frame(olife = 30L),
-                  weather = data.frame(weather = "WSUN", waf.up = 1)),
+                  weather = data.frame(weather = "WSUN", waf.up = 1),
+                  af = data.frame(af.up = 1)),
     newDemand("D", commodity = "ELC",
               demand = data.frame(region = rep(c("R1", "R2", "R3"), each = 2),
                                   timeslice = c("WIN", "SUM"), demand = 1)))

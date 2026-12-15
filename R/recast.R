@@ -507,7 +507,7 @@ recast_model_calendar <- function(object, calendar, rules = NULL, year = NULL,
   stopifnot(inherits(object, "model"))
   if (!methods::is(calendar, "calendar")) {
     stop("`calendar` must be an energyRt calendar; see newCalendar() and ",
-         "the `calendars` catalog.", call. = FALSE)
+         "the `en_calendars` catalog.", call. = FALSE)
   }
   check_package("timescales")
   if (!is.null(rules)) {

@@ -45,6 +45,7 @@ wu_model <- function(wreg, nm, in_data = FALSE, tech_regions = c("r1", "r7")) {
     newTechnology("WIND", input = list(comm = "COA"),
                   output = list(comm = "ELC"), region = tech_regions,
                   weather = data.frame(weather = "W_ON", waf.up = 1),
+                  af = data.frame(af.up = 1),
                   invcost = data.frame(invcost = 10),
                   vintage = data.frame(olife = 30L), cap2act = 1),
     newDemand("D", commodity = "ELC",

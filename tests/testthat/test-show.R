@@ -51,7 +51,7 @@ test_that("show no longer falls through to the default slot dump", {
 # @covers show
 test_that("the header is on stdout, so capture.output and knitr see it", {
   skip_if_no_topia()
-  # cli writes on a connection capture.output() cannot see; the header is
+  # cli writes on a connection utils::capture.output() cannot see; the header is
   # emitted with cat() for exactly this reason
   txt <- sh(topia$modules$electricity$repo[["ECOA"]])
   expect_match(txt[1], "ECOA")

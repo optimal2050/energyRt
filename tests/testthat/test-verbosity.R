@@ -119,7 +119,7 @@ test_that("a printed stage names itself and closes with its time", {
   .interp_stages_reset()
   # a stage has a line of its own at level 2
   vb_with(2, {
-    out <- capture.output({ .step(TRUE, "loud stage"); .step_done(TRUE) })
+    out <- utils::capture.output({ .step(TRUE, "loud stage"); .step_done(TRUE) })
   })
   expect_match(out, "^loud stage \\([0-9.]+s\\)$", all = FALSE)
 })
@@ -128,7 +128,7 @@ test_that("at level 1 a console that cannot redraw keeps the stage as a line", {
   .interp_stages_reset()
   local_mocked_bindings(.step_dyn_tty = function() FALSE)
   vb_with(1, {
-    out <- capture.output({ .step(TRUE, "plain stage"); .step_done(TRUE) })
+    out <- utils::capture.output({ .step(TRUE, "plain stage"); .step_done(TRUE) })
   })
   expect_length(out, 1L)
   expect_match(out, "plain stage$")

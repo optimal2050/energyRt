@@ -45,7 +45,7 @@ rc_model <- function(EWIN = rc_tech()) newModel(
 # @covers depth=I backends=none
 test_that("the context resolves, and conflicts are refused", {
   EWIN <- rc_tech(); mod <- rc_model(EWIN)
-  ctx <- getFromNamespace(".report_context", "energyRt")
+  ctx <- utils::getFromNamespace(".report_context", "energyRt")
 
   bare <- ctx(EWIN)
   expect_equal(bare$level, "declared")
@@ -71,15 +71,15 @@ test_that("a solved scenario gives the realized level, map data and comparison",
   scen <- suppressMessages(suppressWarnings(
     solve_model(mod, name = "rc_scen", solver = solver_options$glpk,
                 ondisk = FALSE, overwrite = TRUE, verbose = FALSE)))
-  ctx <- getFromNamespace(".report_context", "energyRt")(EWIN, scenario = scen)
+  ctx <- utils::getFromNamespace(".report_context", "energyRt")(EWIN, scenario = scen)
   expect_equal(ctx$level, "realized")
   expect_true(is_geoscale(ctx$geoscale))
 
-  loc <- getFromNamespace(".report_locations", "energyRt")(EWIN, ctx)
+  loc <- utils::getFromNamespace(".report_locations", "energyRt")(EWIN, ctx)
   expect_equal(loc$kind, "realized")
   expect_true(all(c("region", "value") %in% names(loc$data)))
 
-  cmp <- getFromNamespace(".report_levcost_compare", "energyRt")(EWIN, ctx)
+  cmp <- utils::getFromNamespace(".report_levcost_compare", "energyRt")(EWIN, ctx)
   expect_true(is.data.frame(cmp))
   expect_true(all(c("variant", "ex_ante") %in% names(cmp)))
   # a variant the solver never built is priced ex ante and has no realized cost
@@ -89,7 +89,7 @@ test_that("a solved scenario gives the realized level, map data and comparison",
   # a model that is not the scenario's is refused by name
   other <- rc_model(); other@name <- "other"
   expect_error(
-    getFromNamespace(".report_context", "energyRt")(EWIN, model = other,
+    utils::getFromNamespace(".report_context", "energyRt")(EWIN, model = other,
                                                     scenario = scen),
     "not the scenario's model")
 })
@@ -97,8 +97,8 @@ test_that("a solved scenario gives the realized level, map data and comparison",
 # @covers depth=I backends=none
 test_that("the map needs GEOMETRY, not just a geoscale", {
   EWIN <- rc_tech()
-  ctx <- getFromNamespace(".report_context", "energyRt")
-  plot_of <- getFromNamespace(".report_location_plot", "energyRt")
+  ctx <- utils::getFromNamespace(".report_context", "energyRt")
+  plot_of <- utils::getFromNamespace(".report_location_plot", "energyRt")
 
   # no spatial context at all
   expect_null(plot_of(EWIN, ctx(EWIN)))

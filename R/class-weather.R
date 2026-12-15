@@ -620,3 +620,143 @@ materialize_weather_clusters <- function(mod, verbose = isVerbose(2),
   }
   invisible(TRUE)
 }
+
+# weather bounds ############################################################
+
+# A weather factor is a multiplier INSIDE its family's bound equation, e.g.
+#   af.lo * cap2act * vTechCap * share * prod(waf.lo * weather) <= vTechAct
+# so it constrains nothing on its own: it scales whatever bound stands on that
+# side. A weather factor with no bound under it on the same side therefore
+# does nothing, or something other than it reads as. What exactly depends on
+# the family's defaults and on whether `.weather_bound_default()` fills the
+# missing side:
+#
+#   pTechAf        (0, 1)    lo filled   -> fx reads as fixed, holds only
+#                                           because the up default is 1
+#   pTechAfs       (0, Inf)  none        -> no bound on either side
+#   pTechAfc       (0, Inf)  lo and up   -> fixed
+#   pStorageAf     (0, 1)    lo filled   -> same reliance on the up default
+#   pSupAva        (0, Inf)  lo filled   -> a floor with no cap
+#   pTradeIrAf     (0, 1)    lo and up   -> fixed
+#
+# The bound is required explicitly on every side the weather factor touches:
+# an error at interpolation, a warning when the process is built.
+
+# weather column stem -> the bound that must accompany it, by class.
+#   wcol  the stem in @weather, without the `.lo`/`.up`/`.fx` suffix
+#   slot  the slot holding the bound
+#   bcol  the stem that must be set there
+.WEATHER_BOUND_PAIRS <- list(
+  technology = list(
+    c(wcol = "waf",      slot = "af",      bcol = "af"),
+    c(wcol = "wafs",     slot = "afs",     bcol = "afs"),
+    c(wcol = "wafc",     slot = "ceff",    bcol = "afc")
+  ),
+  storage = list(
+    c(wcol = "stg.waf",  slot = "af",      bcol = "stg.af"),
+    c(wcol = "inp.waf",  slot = "af",      bcol = "inp.af"),
+    c(wcol = "out.waf",  slot = "af",      bcol = "out.af")
+  ),
+  supply = list(
+    c(wcol = "wava",     slot = "supply",  bcol = "ava")
+  ),
+  trade = list(
+    c(wcol = "waf",      slot = "trade",   bcol = "af")
+  )
+)
+
+# The sides a stem is set on, as a subset of c("lo", "up"). `.fx` is both, so
+# `af.fx` covers a `waf.lo` and `af.lo` + `af.up` together cover a `waf.fx`.
+# A column absent from a deserialised object counts as unset.
+.bound_sides_set <- function(obj, slot_name, stem) {
+  if (!methods::.hasSlot(obj, slot_name)) return(character())
+  d <- methods::slot(obj, slot_name)
+  if (!is.data.frame(d) || !nrow(d)) return(character())
+  set <- function(sfx) {
+    cn <- paste0(stem, ".", sfx)
+    cn %in% colnames(d) && any(!is.na(d[[cn]]))
+  }
+  unique(c(if (set("lo") || set("fx")) "lo",
+           if (set("up") || set("fx")) "up"))
+}
+
+# The sides this object sets on the weather side and leaves unset on the bound
+# side. Returns a data.frame(process, class, wcol, slot, bcol, side), empty
+# when the object is in order.
+.weather_unbounded_sides <- function(obj) {
+  cls <- class(obj)[1]
+  pairs <- .WEATHER_BOUND_PAIRS[[cls]]
+  empty <- data.frame(process = character(), class = character(),
+                      wcol = character(), slot = character(),
+                      bcol = character(), side = character(),
+                      stringsAsFactors = FALSE)
+  if (is.null(pairs) || !methods::.hasSlot(obj, "weather")) return(empty)
+  nm <- if (methods::.hasSlot(obj, "name")) obj@name else NA_character_
+  out <- lapply(pairs, function(p) {
+    want <- .bound_sides_set(obj, "weather", p[["wcol"]])
+    if (!length(want)) return(NULL)
+    miss <- setdiff(want, .bound_sides_set(obj, p[["slot"]], p[["bcol"]]))
+    if (!length(miss)) return(NULL)
+    data.frame(process = nm, class = cls, wcol = p[["wcol"]],
+               slot = p[["slot"]], bcol = p[["bcol"]], side = miss,
+               stringsAsFactors = FALSE)
+  })
+  out <- Filter(Negate(is.null), out)
+  if (!length(out)) return(empty)
+  do.call(rbind, out)
+}
+
+# One line per (process, weather column), listing the sides left unbounded, so
+# a `.fx` missing both does not print twice.
+.weather_bound_lines <- function(bad) {
+  k <- paste(bad$process, bad$wcol, bad$slot, bad$bcol, sep = "\r")
+  vapply(split(seq_len(nrow(bad)), factor(k, levels = unique(k))), function(i) {
+    sd <- bad$side[i]
+    sprintf("%s@weather$%s needs %s", bad$process[i[1]], bad$wcol[i[1]],
+            paste0(bad$bcol[i[1]], ".", sd, collapse = " and "))
+  }, character(1), USE.NAMES = FALSE)
+}
+
+# Warning at construction: `.data2slots()` runs it for every class, so it
+# covers `new*()` and `update()` alike. A warning rather than an error, because
+# the bound may arrive in a later `update()`.
+.warn_weather_unbounded <- function(obj) {
+  bad <- .weather_unbounded_sides(obj)
+  if (!nrow(bad)) return(invisible(obj))
+  warning(
+    "A weather factor with no bound under it:\n   ",
+    paste(.weather_bound_lines(bad), collapse = "\n   "),
+    "\nThe weather factor multiplies the bound, so on its own it constrains ",
+    "nothing. Declare ",
+    paste(unique(paste0(bad$bcol, ".", bad$side)), collapse = " / "),
+    " as well (`.fx` covers both sides). Interpolation refuses this.",
+    call. = FALSE
+  )
+  invisible(obj)
+}
+
+# Error at interpolation. Read off the objects, so it does not depend on which
+# weather maps have been built.
+.assert_weather_bounded <- function(scen) {
+  res <- apply_to_scenario_data(
+    scen = scen, classes = names(.WEATHER_BOUND_PAIRS), as_list = TRUE,
+    func = function(x) {
+      b <- .weather_unbounded_sides(x)
+      if (!nrow(b)) return(NULL)
+      o <- list(); o[[x@name]] <- b
+      o
+    })
+  bad <- dplyr::bind_rows(res)
+  if (is.null(bad) || !nrow(bad)) return(invisible(NULL))
+  det <- .weather_bound_lines(bad)
+  stop("Weather factor(s) with no bound on the same side: ", length(det),
+       " declaration(s).\n   ",
+       paste(utils::head(det, 10), collapse = "\n   "),
+       if (length(det) > 10)
+         sprintf("\n   ... and %d more", length(det) - 10) else "",
+       "\nA weather factor multiplies its family's bound, so a weather bound ",
+       "alone constrains nothing: depending on the family it leaves the ",
+       "process unbounded, bounded on one side only, or bounded by accident ",
+       "of a default. Declare the matching bound; `.fx` covers both sides.",
+       call. = FALSE)
+}

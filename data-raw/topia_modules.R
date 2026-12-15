@@ -78,7 +78,7 @@ unit_calendars <- list(
 )
 
 # name -> object for the builders below: the shipped generic list plus TOPIA's
-topia_calendars <- c(calendars, unit_calendars)
+topia_calendars <- c(en_calendars, unit_calendars)
 
 # ── resource geography ───────────────────────────────────────────────────────
 # Each resource is CONCENTRATED rather than spread evenly: one zone dominates
@@ -366,6 +366,7 @@ build_topia <- function(regions = .topia_regions[1:3],
       input = list(comm = comm), output = list(comm = "ELC"),
       ceff = data.frame(comm = comm, cinp2use = 1),
       weather = list(weather = wname, comm = comm, waf.up = 1),
+      af = data.frame(af.up = 1),
       cap2act = 31.536, fixom = fixom, invcost = list(invcost = inv),
       olife = olife, start = start, ...)
   # Clustered VRE. Each grade is a parallel sub-process with its own series
@@ -400,6 +401,7 @@ build_topia <- function(regions = .topia_regions[1:3],
       ceff = data.frame(comm = comm, cinp2use = 1),
       weather = data.frame(cluster = cls, weather = wname(res, cls),
                            comm = comm, waf.up = 1, stringsAsFactors = FALSE),
+      af = data.frame(af.up = 1),
       capacity = vre_stock(res) %||% data.frame(),
       cap2act = 31.536, fixom = fixom, invcost = list(invcost = inv),
       olife = 25L, start = 2015L)
@@ -602,6 +604,7 @@ build_topia <- function(regions = .topia_regions[1:3],
     weather = data.frame(cluster = c("GOOD", "POOR"),
                          weather = c("WWIN_GOOD", "WWIN_POOR"),
                          comm = "WIN", waf.up = 1),
+    af = data.frame(af.up = 1),
     capacity = data.frame(cluster = "GOOD", year = years, cap.up = 5),
     cap2act = 31.536, fixom = 35, invcost = list(invcost = mg(1300)),
     olife = 25L, start = 2015L)
@@ -708,6 +711,7 @@ build_unit <- function(regions = .topia_regions[1], calendar = "unit_s4") {
     input = list(comm = "SUN"), output = list(comm = "ELC"),
     ceff = data.frame(comm = "SUN", cinp2use = 1),
     weather = list(weather = "WSUN", comm = "SUN", waf.up = 1),
+    af = data.frame(af.up = 1),
     cap2act = 1, invcost = list(invcost = 1), olife = 1L)
 
   STG_ELC <- newStorage("STG_ELC", commodity = "ELC", olife = 1L, cap2act = 1,
@@ -766,7 +770,7 @@ topia_modules <- list(
   # the two calendars TOPIA runs on, and nothing else: `d365_h24` because the
   # measured weather is hourly, and `d365_h24_1dps`, its sample of one day per
   # season, as the small case. The sample records `d365_h24` as its source.
-  calendars = calendars[c("d365_h24_1dps", "d365_h24")],
+  calendars = en_calendars[c("d365_h24_1dps", "d365_h24")],
   horizons  = list(BY2025_50_by10 = horizon_BY2025_50_by10,
                    BY2025         = horizon_BY2025),
   # Keyed `R<n>` for an n-region layout. `R12` covers the whole map; the

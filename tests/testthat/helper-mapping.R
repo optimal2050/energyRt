@@ -77,7 +77,7 @@ interp_tier <- function(tier) {
 
 # Row count of a single mapping parameter (0 when absent or empty).
 map_nrow <- function(scen, nm) {
-  gds <- getFromNamespace("get_data_slot", "energyRt")
+  gds <- utils::getFromNamespace("get_data_slot", "energyRt")
   p <- scen@modInp@parameters[[nm]]
   if (is.null(p)) {
     return(0L)

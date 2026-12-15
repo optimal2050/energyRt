@@ -158,7 +158,7 @@ test_that("generic docx renders as a real Word document", {
     paste(readLines(con, warn = FALSE, encoding = "UTF-8"), collapse = "")
   }, error = function(e) "")
   expect_match(xml, "by vintage")
-  media <- grep("^word/media/", unzip(f, list = TRUE)$Name, value = TRUE)
+  media <- grep("^word/media/", utils::unzip(f, list = TRUE)$Name, value = TRUE)
   expect_gte(length(media), 2L)
 })
 
@@ -260,27 +260,27 @@ test_that("report helpers: output detection, escaping, formatting, layout", {
 
 test_that("report helpers: emitters branch per output (pandoc-free)", {
   d <- data.frame(a = 1:2, b = c("x", "y"), stringsAsFactors = FALSE)
-  h <- paste(capture.output(report_tbl(d, caption = "Cap", output = "html")),
+  h <- paste(utils::capture.output(report_tbl(d, caption = "Cap", output = "html")),
              collapse = "\n")
   expect_match(h, "kable-table")
   expect_match(h, "<strong>Cap</strong>")
-  w <- paste(capture.output(report_tbl(d, output = "word")), collapse = "\n")
+  w <- paste(utils::capture.output(report_tbl(d, output = "word")), collapse = "\n")
   expect_match(w, "\\|\\s*a")                # pipe table
-  l <- paste(capture.output(report_tbl(d, output = "latex")), collapse = "\n")
+  l <- paste(utils::capture.output(report_tbl(d, output = "latex")), collapse = "\n")
   expect_match(l, "toprule")                 # booktabs
   # empty / all-NA tables emit nothing
-  expect_equal(capture.output(report_tbl(NULL)), character(0))
-  expect_equal(capture.output(report_tbl(data.frame(a = NA))), character(0))
+  expect_equal(utils::capture.output(report_tbl(NULL)), character(0))
+  expect_equal(utils::capture.output(report_tbl(data.frame(a = NA))), character(0))
 
-  s <- paste(capture.output(report_sec("T", "n", output = "word")),
+  s <- paste(utils::capture.output(report_sec("T", "n", output = "word")),
              collapse = "\n")
   expect_match(s, "## T \\(n\\)")
-  expect_equal(capture.output(report_img("no/such/file.png", output = "html")),
+  expect_equal(utils::capture.output(report_img("no/such/file.png", output = "html")),
                character(0))
-  css <- paste(capture.output(report_css("html")), collapse = "\n")
+  css <- paste(utils::capture.output(report_css("html")), collapse = "\n")
   expect_match(css, "kable-table")
-  expect_equal(capture.output(report_css("word")), character(0))
-  hd <- paste(capture.output(report_header("N", "d", output = "html")),
+  expect_equal(utils::capture.output(report_css("word")), character(0))
+  hd <- paste(utils::capture.output(report_header("N", "d", output = "html")),
               collapse = "\n")
   expect_match(hd, "<h1")
   expect_match(hd, "en-rule")

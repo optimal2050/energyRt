@@ -22,7 +22,7 @@
 # no-op, because the templates are baked into R/sysdata.rda. Reading .modelCode
 # tests what the package will actually emit.
 test_that("no eqXEac gates its annuity on the investment cost", {
-  mc <- getFromNamespace(".modelCode", "energyRt")
+  mc <- utils::getFromNamespace(".modelCode", "energyRt")
   blocks <- intersect(c("GLPK", "GAMS", "JuMP", "PYOMOConcrete"), names(mc))
   expect_gt(length(blocks), 0)
 
@@ -48,7 +48,7 @@ test_that("baked .modelCode matches the template files", {
   }
   skip_if(is.null(root), "template sources not available (installed package)")
 
-  mc <- getFromNamespace(".modelCode", "energyRt")
+  mc <- utils::getFromNamespace(".modelCode", "energyRt")
   files <- c(GLPK = "glpk/energyRt.mod", GAMS = "gams/energyRt.gms",
              JuMP = "julia/energyRt.jl", PYOMOConcrete = "pyomo/energyRtConcrete.py")
   for (blk in intersect(names(files), names(mc))) {

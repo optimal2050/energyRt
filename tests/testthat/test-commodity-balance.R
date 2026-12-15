@@ -116,7 +116,7 @@ test_that("rows come back one cell at a time, sources first", {
   expect_identical(cell, cell[order(match(cell, unique(cell)))])
   for (k in unique(cell)) {
     r <- b$role[cell == k]
-    expect_false(any(r == "source" & c(FALSE, head(r, -1) == "sink")), info = k)
+    expect_false(any(r == "source" & c(FALSE, utils::head(r, -1) == "sink")), info = k)
   }
 })
 

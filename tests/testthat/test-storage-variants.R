@@ -232,7 +232,7 @@ test_that("each seff coefficient is filed under its OWN role's commodity", {
 
   scen <- suppressMessages(suppressWarnings(
     interpolate_model(mod, name = "seff_roles", ondisk = FALSE)))
-  gds <- getFromNamespace("get_data_slot", "energyRt")
+  gds <- utils::getFromNamespace("get_data_slot", "energyRt")
   comm_of <- function(p) {
     d <- as.data.frame(gds(scen@modInp@parameters[[p]]))
     unique(as.character(d$comm))

@@ -510,6 +510,10 @@ map_mCommReg <- function(scen, fmp) {
   # series at. Checked here for the same reason: it needs process_region.
   .assert_weather_reachable(scen)
 
+  # A weather factor multiplies its family's bound, so every side it is set
+  # on needs that bound declared under it.
+  .assert_weather_bounded(scen)
+
   # Declared timeslices/regions must match the commodity's own level for every
   # class that has no aggregation path (see check_levels.R). Same reason for
   # checking here: it needs the collected process/commodity relations.
@@ -684,21 +688,6 @@ map_mCommReg <- function(scen, fmp) {
     stop("waf: the weather series has no value at the timeslices of the bound ",
          "it multiplies (", paste(utils::head(do.call(paste, c(bad, sep = "/")), 5), collapse = ", "),
          "). Give the weather the technology's timeframe or a coarser one.", call. = FALSE)
-  }
-  invisible()
-}
-
-# `wafs` multiplies `afs`: a weather side with no `afs` on that side is an error
-.wafs_needs_afs <- function(scen, side) {
-  w <- .gds(scen, paste0("mTechWeatherAfs", side))
-  if (is.null(w)) return(invisible())
-  m <- .gds(scen, paste0("meqTechAfs", side))
-  bad <- setdiff(unique(as.character(w$tech)),
-                 if (is.null(m)) character(0) else unique(as.character(m$tech)))
-  if (length(bad)) {
-    stop("wafs.", tolower(side), " is set without afs.", tolower(side), " on ",
-         paste(utils::head(bad, 5), collapse = ", "),
-         ": wafs multiplies afs and has no effect on its own.", call. = FALSE)
   }
   invisible()
 }
@@ -1022,13 +1011,11 @@ utils::globalVariables(c("vup", "vlo", "nL", "nUO", "nF", "k", "n", "type", "lo"
 }
 map_meqTechAfsLo    <- function(scen, fmp) {
   scen <- .cjoin(scen, "meqTechAfsLo", fmp)
-  .wafs_needs_afs(scen, "Lo")
   .weather_timeframe_check(scen, "meqTechAfsLo", "mTechWeatherAfsLo", "tech", "wafs.lo")
   scen
 }
 map_meqTechAfsUp    <- function(scen, fmp) {
   scen <- .cjoin(scen, "meqTechAfsUp", fmp)
-  .wafs_needs_afs(scen, "Up")
   .weather_timeframe_check(scen, "meqTechAfsUp", "mTechWeatherAfsUp", "tech", "wafs.up")
   scen
 }

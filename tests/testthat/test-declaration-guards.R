@@ -32,6 +32,7 @@ dg_weather_model <- function(with_weather) {
     newCommodity("ELC", timeframe = "SL"),
     newTechnology("WIND", output = list(comm = "ELC"),
                   weather = data.frame(weather = "WCF", waf.up = 1),
+                  af = data.frame(af.up = 1),
                   invcost = list(invcost = 1000), olife = list(olife = 30),
                   cap2act = 1),
     newDemand("DEM", commodity = "ELC",
@@ -64,7 +65,8 @@ test_that("the guard does not disturb a model whose weather is declared", {
 test_that("get_weather reads the reference from any object that carries one", {
   tech <- newTechnology("T", output = list(comm = "ELC"),
                         weather = data.frame(weather = c("W1", "W2"),
-                                             waf.up = 1))
+                                             waf.up = 1),
+                        af = data.frame(af.up = 1))
   expect_setequal(get_weather(tech), c("W1", "W2"))
   # A weather object refers to no other; its own `weather` slot is the profile.
   expect_length(get_weather(newWeather("W1", timeframe = "SL",

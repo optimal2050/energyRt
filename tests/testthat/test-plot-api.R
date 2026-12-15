@@ -130,7 +130,7 @@ test_that("the S3 levcost classes reach plot() too", {
   s3 <- pa_autoplot_classes(s4_only = FALSE)
   expect_true(all(c("levcost", "levcost_list") %in% s3))
   for (k in c("levcost", "levcost_list")) {
-    expect_false(is.null(getS3method("plot", k, optional = TRUE)), info = k)
+    expect_false(is.null(utils::getS3method("plot", k, optional = TRUE)), info = k)
   }
 })
 

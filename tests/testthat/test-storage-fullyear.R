@@ -77,7 +77,7 @@ fy_interp <- function(fullYear) {
 
 # (timeslicep, timeslice) pairs of the storage balance, as "prev>curr" strings.
 fy_pairs <- function(scen) {
-  gds <- getFromNamespace("get_data_slot", "energyRt")
+  gds <- utils::getFromNamespace("get_data_slot", "energyRt")
   d <- as.data.frame(gds(scen@modInp@parameters[["meqStorageLevel"]]))
   paste(d$timeslicep, d$timeslice, sep = ">")
 }

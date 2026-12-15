@@ -14,7 +14,7 @@
 # testing.
 # =========================================================================== #
 
-fl <- getFromNamespace(".sd_floor", "energyRt")
+fl <- utils::getFromNamespace(".sd_floor", "energyRt")
 
 # floor_w[i] = max, over every window of length w containing i, of the window's
 # minimum. Written the slow obvious way on purpose.
@@ -45,7 +45,7 @@ test_that(".sd_floor computes the committed-energy floor", {
 test_that(".sd_floor agrees with the brute-force definition", {
   set.seed(42)
   for (w in 2:6) {
-    z <- as.numeric(rpois(40, 5))
+    z <- as.numeric(stats::rpois(40, 5))
     got <- fl(z, w)
     want <- brute_floor(z, w)
     # the direct form has no windows fully inside the series near the edges;

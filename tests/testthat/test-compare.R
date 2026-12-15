@@ -123,7 +123,7 @@ test_that("compare_inputs: self-comparison is all-identical", {
 test_that("print.inputs_cmp reports the differing parameter", {
   pr <- .cc_interp_pair()
   cmp <- compare_inputs(pr$a, pr$b, names = c("REF", "HIGH"))
-  txt <- paste(capture.output(print(cmp, max_diffs = 2)), collapse = "\n")
+  txt <- paste(utils::capture.output(print(cmp, max_diffs = 2)), collapse = "\n")
   expect_match(txt, "compare_inputs")
   expect_match(txt, "Differing parameters")
   expect_match(txt, "REF")
@@ -174,7 +174,7 @@ test_that("compare_scenarios: print and autoplot", {
   skip_if_no_solver()
   pr <- .cc_solved_pair()
   cmp <- compare_scenarios(list(REF = pr$a, HIGH = pr$b))
-  txt <- paste(capture.output(print(cmp)), collapse = "\n")
+  txt <- paste(utils::capture.output(print(cmp)), collapse = "\n")
   expect_match(txt, "scenario comparison \\(base: REF\\)")
   expect_match(txt, "DIFFER")
   expect_match(txt, "Largest differences")
@@ -250,10 +250,10 @@ test_that("compare_models: changed and added objects are flagged", {
   expect_equal(inv$status[inv$name == "PP_COA"], "same")
   # drill-down exists for the changed object and mentions the supply slot
   expect_true(!is.null(cmp$details$SUP_COA))
-  txt <- paste(capture.output(print(cmp, name = "SUP_COA")), collapse = "\n")
+  txt <- paste(utils::capture.output(print(cmp, name = "SUP_COA")), collapse = "\n")
   expect_match(txt, "SUP_COA")
   # summary print
-  out <- paste(capture.output(print(cmp)), collapse = "\n")
+  out <- paste(utils::capture.output(print(cmp)), collapse = "\n")
   expect_match(out, "REF vs MOD")
   expect_match(out, "added: 1")
 })

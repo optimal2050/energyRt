@@ -9,10 +9,10 @@
 
 skip_if_not_installed("ggplot2")
 
-.vf_long <- function(...) getFromNamespace(".levcost_variants_long", "energyRt")(...)
-.vf_dims <- function(...) getFromNamespace(".levcost_variant_dims", "energyRt")(...)
-.vf_plot <- function(...) getFromNamespace(".levcost_variant_plot", "energyRt")(...)
-.vf_figs <- function(...) getFromNamespace(".levcost_report_dim_plots", "energyRt")(...)
+.vf_long <- function(...) utils::getFromNamespace(".levcost_variants_long", "energyRt")(...)
+.vf_dims <- function(...) utils::getFromNamespace(".levcost_variant_dims", "energyRt")(...)
+.vf_plot <- function(...) utils::getFromNamespace(".levcost_variant_plot", "energyRt")(...)
+.vf_figs <- function(...) utils::getFromNamespace(".levcost_report_dim_plots", "energyRt")(...)
 
 # A synthetic long frame, so the plot builder can be tested without a solve.
 .vf_df <- function(vintage = c("2020", "2030"), cluster = c("A", "B"),

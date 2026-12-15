@@ -99,9 +99,9 @@ vt_cap <- function(sol, base, region) {
 }
 
 # Internal helpers under test.
-vt_expand_one <- getFromNamespace(".expand_one_tech", "energyRt")
-vt_levels     <- getFromNamespace(".variant_levels", "energyRt")
-vt_prefix     <- getFromNamespace(".variant_prefix", "energyRt")
-vt_prefix_def <- getFromNamespace(".variant_prefix_default", "energyRt")
-vt_prefix_mrg <- getFromNamespace(".variant_prefix_merge", "energyRt")
-vt_cfg2set    <- getFromNamespace(".config_to_settings", "energyRt")
+vt_expand_one <- utils::getFromNamespace(".expand_one_tech", "energyRt")
+vt_levels     <- utils::getFromNamespace(".variant_levels", "energyRt")
+vt_prefix     <- utils::getFromNamespace(".variant_prefix", "energyRt")
+vt_prefix_def <- utils::getFromNamespace(".variant_prefix_default", "energyRt")
+vt_prefix_mrg <- utils::getFromNamespace(".variant_prefix_merge", "energyRt")
+vt_cfg2set    <- utils::getFromNamespace(".config_to_settings", "energyRt")

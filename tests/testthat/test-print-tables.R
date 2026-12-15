@@ -66,7 +66,7 @@ test_that("every declaration class has a print method of its own", {
   for (k in c("technology", "storage", "supply", "demand", "import",
               "export", "trade", "weather", "tax", "subsidy", "costs",
               "horizon")) {
-    expect_false(is.null(getS3method("print", k, optional = TRUE)),
+    expect_false(is.null(utils::getS3method("print", k, optional = TRUE)),
                  label = k)
   }
 })

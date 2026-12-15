@@ -121,7 +121,7 @@ test_that("refresh_registry rebuilds from on-disk markers and manifests", {
   old_sp <- set_scenarios_path("scenarios/")
   old_mp <- set_models_path("models/")
   on.exit({ set_scenarios_path(old_sp); set_models_path(old_mp) }, add = TRUE)
-  root <- file.path(tempdir(), paste0("regproj", as.integer(runif(1, 1, 1e6))))
+  root <- file.path(tempdir(), paste0("regproj", as.integer(stats::runif(1, 1, 1e6))))
   scen_root <- file.path(root, options::opt("scenarios_path", env = "energyRt"))
   mod_root <- file.path(root, options::opt("models_path", env = "energyRt"))
   reg_file <- file.path(root, "energyRt_registry.csv")
@@ -213,7 +213,7 @@ test_that("newScenario returns the object and ignores registry args with a messa
 
 test_that("getScenario() dispatches on a registry and on a name", {
   expect_true(all(c("getScenario.character", "getScenario.en_registry") %in%
-                    as.character(methods("getScenario"))))
+                    as.character(utils::methods("getScenario"))))
   reg <- add_to_registry(newRegistry(), "scenario", "NOPE", path = "x")
   # a name that is not in THIS registry is named, with what is
   expect_error(getScenario(reg, "missing_one"), "not in this registry")

@@ -31,7 +31,7 @@ test_that("a year-less supply plots without the 'no data' message", {
 
 # A demand that names no year is the base-year idiom: the observed level and
 # shape, with the milestone it lands on left to the horizon. The annual stack
-# has no window of its own to draw it on, and `aggregate()` drops NA groups,
+# has no window of its own to draw it on, and `stats::aggregate()` drops NA groups,
 # so both branches used to fail -- the area one by erroring.
 test_that("a year-less demand declines the annual axis instead of erroring", {
   dem <- newDemand("DEM_BY", commodity = "ELC", unit = "GWh",
@@ -176,7 +176,7 @@ test_that("a 20-region weather heatmap builds with 12 panels", {
   w <- newWeather("WBIG", unit = "1",
     weather = data.frame(region = rep(paste0("R", 1:20), each = 2),
                          timeslice = rep(c("d001_h01", "d001_h02"), 20),
-                         wval = runif(40)))
+                         wval = stats::runif(40)))
   p <- ggplot2::autoplot(w, calendar = en_calendars$d365_h24)
   b <- ggplot2::ggplot_build(p)
   expect_equal(length(unique(b$layout$layout$PANEL)), 12L)
@@ -190,7 +190,7 @@ test_that("without a calendar the layout degrades instead of guessing", {
   w <- newWeather("WODD", unit = "1",
     weather = data.frame(region = rep(paste0("R", 1:2), each = 2),
                          timeslice = rep(c("s1_h01", "s1_h02"), 2),
-                         wval = runif(4)))
+                         wval = stats::runif(4)))
   expect_output(ggplot2::autoplot(w), "pass `calendar =`")
 })
 
@@ -516,7 +516,7 @@ test_that("a report figure of several pages is emitted page by page", {
   one <- energyRt:::.report_pages(function(page) ggplot2::ggplot())
   expect_s3_class(one, "ggplot")
   expect_null(energyRt:::.report_pages(function(page) NULL))
-  out <- capture.output(report_fig(pg, 6, caption = "Mix", output = "html"))
+  out <- utils::capture.output(report_fig(pg, 6, caption = "Mix", output = "html"))
   expect_equal(sum(grepl("Mix \\(1 of 2\\)", out)), 1L)
   expect_equal(sum(grepl("Mix \\(2 of 2\\)", out)), 1L)
 })

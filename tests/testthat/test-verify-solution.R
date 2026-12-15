@@ -107,7 +107,7 @@ test_that("tolerances separate solver noise from real violations", {
 test_that("print method summarises statuses", {
   skip_if_no_fixtures()
   skip_if_no_solver()
-  out <- capture.output(print(verify_solution(.vs_solved("tm_core"))))
+  out <- utils::capture.output(print(verify_solution(.vs_solved("tm_core"))))
   expect_match(out[1], "verify_solution: scenario 'st_tm_core' -- OK")
   expect_true(any(grepl("balance\\s+ok", out)))
 })

@@ -17,7 +17,7 @@
 # Covers the R API: .solver_verdict().
 # NOT an `@covers` tag -- see the note in test-getdata-run.R.
 
-.sv <- function(...) getFromNamespace(".solver_verdict", "energyRt")(...)
+.sv <- function(...) utils::getFromNamespace(".solver_verdict", "energyRt")(...)
 
 # a run directory with whatever output/ files the case needs
 .sv_dir <- function(log_csv = NULL, solver_log = NULL) {

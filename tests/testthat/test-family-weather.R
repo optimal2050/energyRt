@@ -14,6 +14,15 @@ wf_slices <- paste0("s", 1:4)
 
 wf_build <- function(tech_weather, wvals = c(1, 0.5, 0.25, 0.2),
                      af = data.frame()) {
+  # a weather factor multiplies its bound, so every side `waf` is set on needs
+  # `af` set there too
+  if (!nrow(af)) {
+    for (sfx in c("lo", "up", "fx")) {
+      cn <- paste0("waf.", sfx)
+      if (cn %in% colnames(tech_weather) && any(!is.na(tech_weather[[cn]])))
+        af[1, paste0("af.", sfx)] <- 1
+    }
+  }
   newModel("wf",
     repo = newRepository("wf_repo",
       newCommodity("ELC", timeframe = "SL"),
@@ -79,7 +88,7 @@ test_that("family weather: wafs / wafc / supply wava multipliers land in modInp"
                    weather = data.frame(timeslice = wf_slices,
                                         wval = c(1, 0.5, 0.25, 0.2))),
         newSupply("SUP", commodity = "ELC",
-                  supply = data.frame(cost = 1, ava.up = 100),
+                  supply = data.frame(cost = 1, ava.up = 100, ava.lo = 0),
                   weather = data.frame(weather = "WCF", wava.up = 1, wava.lo = 0.1)),
         newTechnology("WIND", output = list(comm = "ELC"),
                       weather = data.frame(weather = c("WCF", "WCF"),
@@ -89,6 +98,8 @@ test_that("family weather: wafs / wafc / supply wava multipliers land in modInp"
                                            wafc.up = c(NA, 0.9)),
                       # wafs multiplies afs, at the weather's timeframe
                       afs = data.frame(timeslice = wf_slices, afs.lo = 1, afs.up = 1),
+                      # wafc multiplies afc, at the commodity's timeframe
+                      ceff = data.frame(comm = "ELC", afc.up = 1),
                       invcost = list(invcost = 1000), olife = list(olife = 30),
                       cap2act = 1),
         newDemand("DEM", commodity = "ELC",
@@ -144,6 +155,7 @@ wx_model <- function(wreg, nm, tech_regions = c("r1", "r7")) {
     newTechnology("WIND", input = list(comm = "COA"),
                   output = list(comm = "ELC"), region = tech_regions,
                   weather = data.frame(weather = "W_ON", waf.up = 1),
+                  af = data.frame(af.up = 1),
                   invcost = data.frame(invcost = 10),
                   vintage = data.frame(olife = 30L), cap2act = 1),
     newDemand("D", commodity = "ELC",
@@ -287,6 +299,7 @@ test_that("aggregating between two non-atom levels is refused", {
       newTechnology("WIND", input = list(comm = "COA"),
                     output = list(comm = "ELC"), region = c("r1", "r2"),
                     weather = data.frame(weather = "W_ON", waf.up = 1),
+                    af = data.frame(af.up = 1),
                     invcost = data.frame(invcost = 10),
                     vintage = data.frame(olife = 30L), cap2act = 1),
       newDemand("D", commodity = "ELC",

@@ -859,6 +859,8 @@ continue. Upgrading from 0.50 is not a drop-in: see *Breaking changes*.
 
 ## Breaking changes
 
+* A weather factor needs the bound it multiplies, declared on the same side: `waf`, `wafs`, `wafc` and `wava` without a matching `af`, `afs`, `afc` or `ava` are refused by `interpolate_model()` and warned about at construction (`.fx` covers both sides). A factor is a multiplier inside its family's bound equation, so on its own it constrained nothing: `wafs` was inert, a supply's `wava.up` left the supply uncapped, and `waf.fx` only looked like a fix because `pTechAf`'s upper default is 1. Declaring `af.fx = 1` (or `af.up = 1`) beside the factor reproduces the previous numbers exactly; the shipped `topia` model and the test goldens now do.
+
 * The shipped calendar and horizon catalogues are `en_calendars` and `en_horizons`; they were `calendars` and `horizons`. `timescales` ships its own catalogue, and both packages called it `calendars` and both carried `d365_h24`, so whichever was attached second decided what the bare name meant -- `newModel()` then refused a `timescales::Calendar` as not being a `calendar`. There is no alias: the old names are gone.
 
 * Progress and notes are printed to standard output, not signalled as messages: `verbose = 0` (or `options(energyRt.verbose = 0)`) silences them, `suppressMessages()` does not.
@@ -1133,6 +1135,8 @@ continue. Upgrading from 0.50 is not a drop-in: see *Breaking changes*.
   profiles are built for; `"m12_h24"` and `"topia_seasons"` are removed.
 
 ## Bug fixes
+
+* `stats::update` is imported, so the package loads in a session that does not attach `stats`: `setMethod("update", ...)` found no generic and `load_all()` stopped on `R/class-horizon.R`.
 
 * The demand total reported by `report()` is the annual total: weighted by the calendar and grown. It summed the declared timeslice rates, which is the annual total only where every weight is 1, and ignored `@growth` entirely.
 

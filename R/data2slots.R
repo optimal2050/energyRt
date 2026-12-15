@@ -506,6 +506,9 @@
         name = if (methods::.hasSlot(obj, "name")) obj@name else NULL)
     }
   }
+
+  # A weather factor needs a bound to multiply on every side it is set on.
+  .warn_weather_unbounded(obj)
   obj
 }
 

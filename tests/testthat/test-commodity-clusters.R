@@ -364,7 +364,7 @@ test_that("a tier no object references is not materialized", {
   # and no warning about an unused commodity
   w <- character()
   withCallingHandlers(
-    suppressMessages(capture.output(interpolate_model(
+    suppressMessages(utils::capture.output(interpolate_model(
       cc_model(cc_land(), cc_supply(ava = c(4, 4), tiers = two),
                cc_tech(tiers = two), name = "cc_narrow2"),
       name = "cc_narrow2_i", ondisk = FALSE))),

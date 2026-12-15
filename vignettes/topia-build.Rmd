@@ -1320,6 +1320,7 @@ ESOL <- newTechnology(
     weather = "WSOL", 
     waf.up = 1
   ),
+  af = data.frame(af.up = 1),
   cap2act = convert("GW*year", "GWh", 1),
   vintage = data.frame(
     vintage = c("2015", "2030", "2045"),
@@ -1422,6 +1423,7 @@ EWIN <- newTechnology(
   ),
   output = list(comm = "ELC", unit = "GWh"),
   weather = list(weather = "WWIN", waf.up = 1),
+  af = data.frame(af.up = 1),
   cap2act = convert("GW*year", "GWh", 1),
   vintage = data.frame(
     vintage = c("2015", "2030", "2045"),
@@ -1487,6 +1489,7 @@ EHYD <- newTechnology(
     weather = "WHYD", 
     comm = "HYD", 
     waf.up = 1),
+  af = data.frame(af.up = 1),
   cap2act = convert("GW*year", "GWh", 1),
   invcost = list(
     invcost = convert("USD/kW", "MUSD/GW", 3000)

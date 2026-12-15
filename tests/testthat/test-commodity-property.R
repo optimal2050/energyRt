@@ -248,8 +248,8 @@ test_that("getData() returns the property rows", {
 test_that("print.commodity is registered and shows the new slot", {
   # it was dead code before: `@export` alone does not register an S3 method on
   # an S4 generic, so dispatch fell through to the raw slot dump
-  expect_true(!is.null(getS3method("print", "commodity", optional = TRUE)))
-  out <- capture.output(print(new_coa(image = "https://example.org/c.png")))
+  expect_true(!is.null(utils::getS3method("print", "commodity", optional = TRUE)))
+  out <- utils::capture.output(print(new_coa(image = "https://example.org/c.png")))
   expect_true(any(grepl("unit:\\s+PJ", out)))
   expect_true(any(grepl("^ property", out)))
   expect_true(any(grepl("lhv", out)))

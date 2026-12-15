@@ -82,7 +82,7 @@ test_that("the region gate is present in every back-end template", {
   # Structural guard, checked as text so it needs no solver. Both fixes are a
   # membership test added to an inner sum; a template edit that drops one would
   # not produce a wrong number on GLPK, it would produce a silently cheaper one.
-  code <- getFromNamespace(".modelCode", "energyRt")
+  code <- utils::getFromNamespace(".modelCode", "energyRt")
   engines <- c("GLPK", "GAMS", "JuMP", "PYOMOConcrete")
   expect_true(all(engines %in% names(code)))
 

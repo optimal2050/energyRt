@@ -24,6 +24,11 @@ suppressMessages(pkgload::load_all(".", quiet = TRUE))
 args <- commandArgs(trailingOnly = TRUE)
 filter <- if (length(args)) paste(args, collapse = "|") else NULL
 
+# Probe once here, not once per worker: the verdict is published as
+# tools/test/.backend-probe.json and its path exported in
+# ENERGYRT_TEST_PROBE, which the parallel workers inherit.
+en_toolchains()
+
 # Progress so the run is readable as it goes, and a list so the per-test
 # timings survive to the end. See en_reporters() for why each option is set.
 lst <- testthat::ListReporter$new()

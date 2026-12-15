@@ -20,7 +20,7 @@
     varom = data.frame(inp.varom = 0.1, out.varom = 0.2, stg.varom = 0.05),
     seff = data.frame(inp.eff = 0.9, out.eff = 0.95),
     duration = 4, vintage = data.frame(olife = 10L))
-  # a plain replace, NOT modifyList(): a data.frame is a list, so modifyList()
+  # a plain replace, NOT utils::modifyList(): a data.frame is a list, so utils::modifyList()
   # would MERGE the columns of an override into the default and quietly keep
   # the very costs a test is trying to remove
   ov <- list(...)

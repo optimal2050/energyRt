@@ -390,7 +390,7 @@ test_that("clear_run warns when the process it releases is alive", {
 # a record from another machine, or a store in a layout this version no longer
 # loads -- can be cleared without a loadable scenario.
 test_that("clear_run() takes a path, and mirrors the status into the registry", {
-  root <- file.path(tempdir(), paste0("cr-", as.integer(runif(1, 1e5, 9e5))))
+  root <- file.path(tempdir(), paste0("cr-", as.integer(stats::runif(1, 1e5, 9e5))))
   dir.create(file.path(root, "scenarios"), recursive = TRUE)
   # only the registry file is needed, and it is restored from the value read
   # back rather than from open_project()'s return, which is empty on a fresh

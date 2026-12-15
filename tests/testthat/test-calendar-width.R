@@ -262,6 +262,7 @@ cw_build <- function(cal, name, dem, wv, ramp = FALSE, stgeff = 0.5) {
       do.call(newTechnology, ecoa),
       newTechnology("ESOL", output = list(comm = "ELC"), cap2act = 8760,
                     weather = data.frame(weather = "WSOL", waf.up = 1),
+                    af = data.frame(af.up = 1),
                     invcost = data.frame(region = "R1", invcost = 8000),
                     fixom = data.frame(region = "R1", fixom = 5),
                     olife = list(olife = 25)),

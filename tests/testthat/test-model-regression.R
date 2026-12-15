@@ -83,8 +83,8 @@ test_that("every model parameter is declared in the GLPK and GAMS templates", {
   # but a hard solver error on the next solve, in a model that never touches it.
   # Cheap to check statically, and it is the failure mode adding a parameter
   # invites.
-  mi <- getFromNamespace(".modInp", "energyRt")
-  mc <- getFromNamespace(".modelCode", "energyRt")
+  mi <- utils::getFromNamespace(".modInp", "energyRt")
+  mc <- utils::getFromNamespace(".modelCode", "energyRt")
   # `bounds` are declared under their .Lo/.Up names, not the base name.
   pars <- names(mi)[vapply(mi, function(p) !identical(p$type, "bounds"),
                            logical(1))]
@@ -106,12 +106,12 @@ test_that("every engine emits a parameter's full row count", {
   # pins the four emitters to the same row count.
   sc <- vt_interp(vt_model(name = "wr"), "wr")
 
-  gams0 <- getFromNamespace(".toGams0", "energyRt")   # .toGams is a local closure
+  gams0 <- utils::getFromNamespace(".toGams0", "energyRt")   # .toGams is a local closure
   emit <- list(
     GAMS   = function(p) gams0(p, FALSE),
-    Pyomo  = getFromNamespace(".toPyomo", "energyRt"),
-    Julia  = getFromNamespace(".toJuliaHead", "energyRt"),
-    GLPK   = getFromNamespace(".sm_to_glpk", "energyRt")
+    Pyomo  = utils::getFromNamespace(".toPyomo", "energyRt"),
+    Julia  = utils::getFromNamespace(".toJuliaHead", "energyRt"),
+    GLPK   = utils::getFromNamespace(".sm_to_glpk", "energyRt")
   )
   # A GAMS map is "set", "<name>( dims ) /", <one line per row>, "/;", "".
   gams_records <- function(x) {
@@ -121,7 +121,7 @@ test_that("every engine emits a parameter's full row count", {
   checked <- 0L
   for (nm in names(sc@modInp@parameters)) {
     p <- sc@modInp@parameters[[nm]]
-    n <- nrow(getFromNamespace("get_data_slot", "energyRt")(p))
+    n <- nrow(utils::getFromNamespace("get_data_slot", "energyRt")(p))
     if (n == 0) next
     checked <- checked + 1L
     for (eng in names(emit)) {

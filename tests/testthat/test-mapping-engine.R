@@ -146,7 +146,7 @@ test_that("tm_weather builds weather maps split by bound type", {
 test_that("mSupWeatherUp carries the expected weather/supply key", {
   skip_if_no_fixtures()
   scen <- interp_tier("tm_weather")
-  gds <- getFromNamespace("get_data_slot", "energyRt")
+  gds <- utils::getFromNamespace("get_data_slot", "energyRt")
   d <- as.data.frame(gds(scen@modInp@parameters[["mSupWeatherUp"]]))
   expect_true("WWIN" %in% d$weather)
   expect_true("SUP_COA" %in% d$sup)

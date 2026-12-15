@@ -47,8 +47,8 @@ vc_solve <- function(s) suppressMessages(suppressWarnings(
 # ---------------------------------------------------------------------------- #
 
 test_that("the spec covers every declared variable and nothing invented", {
-  V  <- getFromNamespace(".variables", "energyRt")
-  vm <- getFromNamespace(".variable_mapping", "energyRt")
+  V  <- utils::getFromNamespace(".variables", "energyRt")
+  vm <- utils::getFromNamespace(".variable_mapping", "energyRt")
   expect_true(all(names(vm) %in% names(V)))
   # Anything beyond the declared set must say it is computed in R.
   extra <- setdiff(names(V), names(vm))
@@ -59,14 +59,14 @@ test_that("the spec covers every declared variable and nothing invented", {
 test_that("@dimSets is byte-identical to .variable_set", {
   # Not a preference: `newCosts()` and `newConstraint()` consume these
   # positionally against the GAMS declaration string, duplicates and all.
-  V  <- getFromNamespace(".variables", "energyRt")
-  vs <- getFromNamespace(".variable_set", "energyRt")
+  V  <- utils::getFromNamespace(".variables", "energyRt")
+  vs <- utils::getFromNamespace(".variable_set", "energyRt")
   for (v in names(vs)) expect_identical(V[[v]]$dimSets, vs[[v]], info = v)
 })
 
 test_that("@colNames matches what the GLPK writer actually emits", {
-  V <- getFromNamespace(".variables", "energyRt")
-  mc <- getFromNamespace(".modelCode", "energyRt")
+  V <- utils::getFromNamespace(".variables", "energyRt")
+  mc <- utils::getFromNamespace(".modelCode", "energyRt")
   ln <- mc$GLPK
   i <- grep('^printf "[^"]*value\\\\n" > "output/v[A-Za-z0-9]+[.]csv";$', ln)
   hd <- sub('^printf "([^"]*)\\\\n".*$', "\\1", ln[i])
@@ -92,7 +92,7 @@ test_that("@colNames matches what the GLPK writer actually emits", {
 })
 
 test_that("a scalar variable has no dimensions", {
-  V <- getFromNamespace(".variables", "energyRt")
+  V <- utils::getFromNamespace(".variables", "energyRt")
   # `.variable_set` derives dims by stripping what is outside the parentheses,
   # and a scalar has none -- which used to yield the variable's own NAME as its
   # dimension, and would now fail every `new("modOut")`.
@@ -106,7 +106,7 @@ test_that("a scalar variable has no dimensions", {
 
 test_that("modOut pre-populates one typed variable per declared variable", {
   m <- new("modOut")
-  V <- getFromNamespace(".variables", "energyRt")
+  V <- utils::getFromNamespace(".variables", "energyRt")
   expect_length(m@variables, length(V))
   expect_true(all(vapply(m@variables, function(x) inherits(x, "variable"),
                          logical(1))))
@@ -137,7 +137,7 @@ test_that("the data skeleton disambiguates repeated dimensions", {
 })
 
 test_that("newVariable validates its inputs", {
-  nv <- getFromNamespace("newVariable", "energyRt")
+  nv <- utils::getFromNamespace("newVariable", "energyRt")
   expect_error(nv("vX", dimSets = "nosuchdim"), "Unknown dimSets")
   expect_error(nv("vX", dimSets = "tech", role = "nonsense"), "unknown role")
   expect_error(nv("vX", dimSets = "tech", unit = "furlongs"), "unknown unit")

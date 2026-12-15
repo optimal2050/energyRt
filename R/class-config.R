@@ -199,7 +199,7 @@ setMethod("setCalendar", signature(obj = "config"),
     .upgrade_calendar(calendar)
   } else {
     if (!is.null(calendar)) {
-      stop("`calendar` must be a calendar object (see `calendars`), or left ",
+      stop("`calendar` must be a calendar object (see `en_calendars`), or left ",
            "out to build one from the remaining arguments.", call. = FALSE)
     }
     newCalendar(...)

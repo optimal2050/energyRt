@@ -34,7 +34,7 @@ IR <- paste0(
 # The R7 fixture, plus the symbols a custom constraint brings with it.
 fixture_with_constraint <- function(mult = c(EBIO = 2, ECOA = 3),
                                     rhs_value = 100) {
-  data(example_models, package = "multimod")
+  utils::data(example_models, package = "multimod")
   m <- example_models$energyRt$multimod
 
   span <- as.data.frame(multimod::get_data(m, "mTechSpan", type = "mapping"))
@@ -79,7 +79,7 @@ test_that("a GAMS statement splits at the first '..'", {
 
 test_that("a custom-constraint IR string parses into an equation", {
   skip_if_not_installed("multimod")
-  data(example_models, package = "multimod")
+  utils::data(example_models, package = "multimod")
   m <- fixture_with_constraint()$model
   eq <- m$equations$eqCnsTEST
 
@@ -99,7 +99,7 @@ test_that("a custom-constraint IR string parses into an equation", {
 
 test_that("the constraint contributes exactly its domain's rows", {
   skip_if_not_installed("multimod")
-  data(example_models, package = "multimod")
+  utils::data(example_models, package = "multimod")
   f <- fixture_with_constraint()
   base <- multimod::build_row_index(example_models$energyRt$multimod)
   ri <- multimod::build_row_index(f$model)
@@ -112,7 +112,7 @@ test_that("the constraint contributes exactly its domain's rows", {
 test_that("coefficients and rhs match the constraint's own tables", {
   skip_if_not_installed("multimod")
   skip_if_not_installed("highs")
-  data(example_models, package = "multimod")
+  utils::data(example_models, package = "multimod")
   f <- fixture_with_constraint()
   lp <- multimod::model_to_lp(f$model)
 
@@ -155,7 +155,7 @@ test_that(".has_wildcard looks at index columns only", {
 
 test_that("a sum over a tuple of free indices carries coefficients", {
   skip_if_not_installed("multimod")
-  data(example_models, package = "multimod")
+  utils::data(example_models, package = "multimod")
   m <- example_models$energyRt$multimod
 
   # sum over (tech, region) -- two free indices -- gated by mTechSpan, with the
@@ -190,7 +190,7 @@ test_that("a sum over a tuple of free indices carries coefficients", {
 
 test_that("model_to_lp refuses a custom constraint that binds nothing", {
   skip_if_not_installed("multimod")
-  data(example_models, package = "multimod")
+  utils::data(example_models, package = "multimod")
   m <- example_models$energyRt$multimod
 
   span <- as.data.frame(multimod::get_data(m, "mTechSpan", type = "mapping"))

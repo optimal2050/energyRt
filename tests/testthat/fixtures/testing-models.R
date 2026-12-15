@@ -121,7 +121,7 @@ tm_SUP_COA_cap <- newSupply(
 tm_SUP_COA_weather <- newSupply(
   name = "SUP_COA",
   commodity = "COA",
-  supply = data.frame(region = "R1", cost = 1),
+  supply = data.frame(region = "R1", cost = 1, ava.up = Inf),
   weather = data.frame(weather = "WWIN", wava.up = 1)  # -> mSupWeatherUp
 )
 
@@ -183,8 +183,12 @@ tm_EWIN_weather <- newTechnology(
     wafs.up = c(0.8, NA),   # -> mTechWeatherAfsUp
     wafc.up = c(NA, 0.9)    # -> mTechWeatherAfcUp  (commodity-specific)
   ),
+  # every weather factor needs the bound it multiplies, on the same side
+  af = data.frame(af.lo = 1, af.up = 1),
   # wafs multiplies afs, at the weather's (SEASON) timeframe
   afs = data.frame(timeslice = c("WIN", "SUM"), afs.up = 1),
+  # wafc multiplies afc, at the commodity's timeframe
+  ceff = data.frame(comm = "ELC", afc.up = 1),
   invcost = data.frame(region = "R1", invcost = 1500),
   olife = list(olife = 25),
   cap2act = 1
@@ -264,6 +268,8 @@ tm_STG_ELC_weather <- newStorage(
     inp.waf.up = 0.9,  # -> mStorageWeatherInpAfUp
     out.waf.up = 0.8   # -> mStorageWeatherOutAfUp
   ),
+  # each weather factor needs its own part's bound on the same side
+  af = data.frame(stg.af.up = 1, inp.af.up = 1, out.af.up = 1),
   invcost = list(out.invcost = 50),
   # the reservoir is the anchor: one hour at the discharger's rating
   duration = 1,

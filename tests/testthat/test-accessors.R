@@ -61,7 +61,7 @@ test_that("open_project returns the settings it replaced, so they restore", {
                  levcost_cache_path = get_levcost_cache_path(),
                  project_root = get_project_root(),
                  ondisk = options::opt("ondisk", env = "energyRt"))
-  d <- file.path(tempdir(), paste0("op-", as.integer(runif(1, 1e5, 9e5))))
+  d <- file.path(tempdir(), paste0("op-", as.integer(stats::runif(1, 1e5, 9e5))))
   dir.create(d, recursive = TRUE, showWarnings = FALSE)
   old <- suppressMessages(open_project(d, verbose = FALSE))
 

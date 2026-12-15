@@ -161,8 +161,8 @@ test_that("artificial variant regions never reach the results", {
 
 test_that(".levcost_devintage() collapses a cell to a single un-vintaged row", {
   tech <- lv_tech(c(2020, 2030, 2040), invcost = c(300, 200, 100))
-  ex   <- getFromNamespace(".expand_one_process", "energyRt")(tech)
-  dv   <- getFromNamespace(".levcost_devintage", "energyRt")(ex$objects[[2]], "R1_VIN2030")
+  ex   <- utils::getFromNamespace(".expand_one_process", "energyRt")(tech)
+  dv   <- utils::getFromNamespace(".levcost_devintage", "energyRt")(ex$objects[[2]], "R1_VIN2030")
 
   expect_equal(nrow(dv@vintage), 1L)
   expect_true(is.na(dv@vintage$vintage))
@@ -178,11 +178,11 @@ test_that(".levcost_devintage() collapses a cell to a single un-vintaged row", {
   expect_true(all(is.na(dv@invcost$vintage)))
   expect_equal(dv@region, "R1_VIN2030")
   # and it will not be expanded a second time
-  expect_null(getFromNamespace(".tech_variants", "energyRt")(dv))
+  expect_null(utils::getFromNamespace(".tech_variants", "energyRt")(dv))
 })
 
 test_that("variant region names are built from the base region and validated", {
-  f <- getFromNamespace(".levcost_variant_regions", "energyRt")
+  f <- utils::getFromNamespace(".levcost_variant_regions", "energyRt")
   prov <- data.frame(vintage = c("2020", "2030"), cluster = c(NA, NA),
                      stringsAsFactors = FALSE)
   expect_equal(f("IND", prov), c("IND_VIN2020", "IND_VIN2030"))
@@ -482,9 +482,9 @@ test_that("each region-keyed cell priced alone reproduces its fan-out value", {
   tech <- lv_stamp(tech)
   fan  <- levcost(lv_run(tech, method = "analytic"), by_variant = "npv")
 
-  vinfo <- getFromNamespace(".tech_variants", "energyRt")(tech)
-  dv    <- getFromNamespace(".levcost_devintage", "energyRt")
-  uw    <- getFromNamespace(".levcost_unwindow", "energyRt")
+  vinfo <- utils::getFromNamespace(".tech_variants", "energyRt")(tech)
+  dv    <- utils::getFromNamespace(".levcost_devintage", "energyRt")
+  uw    <- utils::getFromNamespace(".levcost_unwindow", "energyRt")
   for (i in seq_along(vinfo$objects)) {
     cell <- uw(dv(vinfo$objects[[i]], "R1", real_region = "R1"))
     one  <- lv_run(cell, method = "analytic")
@@ -496,8 +496,8 @@ test_that("each region-keyed cell priced alone reproduces its fan-out value", {
 
 test_that(".levcost_devintage() relabels the region column, not just the slot", {
   tech <- lv_stamp(lv_tech(c(2020, 2030, 2040), invcost = c(300, 200, 100)))
-  ex   <- getFromNamespace(".expand_one_process", "energyRt")(tech)
-  dv   <- getFromNamespace(".levcost_devintage", "energyRt")(
+  ex   <- utils::getFromNamespace(".expand_one_process", "energyRt")(tech)
+  dv   <- utils::getFromNamespace(".levcost_devintage", "energyRt")(
             ex$objects[[2]], "R1_VIN2030", real_region = "R1")
 
   expect_equal(dv@region, "R1_VIN2030")
@@ -514,8 +514,8 @@ test_that(".levcost_devintage() does not promote a foreign region's row", {
   tech@invcost <- rbind(
     transform(tech@invcost, region = "R1"),
     transform(tech@invcost, region = "R2"))
-  ex <- getFromNamespace(".expand_one_process", "energyRt")(tech)
-  dv <- getFromNamespace(".levcost_devintage", "energyRt")(
+  ex <- utils::getFromNamespace(".expand_one_process", "energyRt")(tech)
+  dv <- utils::getFromNamespace(".levcost_devintage", "energyRt")(
           ex$objects[[1]], "R1_VIN2020", real_region = "R1")
 
   expect_true("R1_VIN2020" %in% dv@invcost$region)
@@ -525,8 +525,8 @@ test_that(".levcost_devintage() does not promote a foreign region's row", {
 
 test_that("an NA (broadcast) region row is left alone, not pinned", {
   tech <- lv_tech(c(2020, 2030), invcost = 300)
-  ex   <- getFromNamespace(".expand_one_process", "energyRt")(tech)
-  dv   <- getFromNamespace(".levcost_devintage", "energyRt")(ex$objects[[1]],
+  ex   <- utils::getFromNamespace(".expand_one_process", "energyRt")(tech)
+  dv   <- utils::getFromNamespace(".levcost_devintage", "energyRt")(ex$objects[[1]],
                                                              "R1_VIN2020")
   # `lv_tech()` leaves `region` NA; a broadcast row already applies everywhere
   # and must stay broadcast

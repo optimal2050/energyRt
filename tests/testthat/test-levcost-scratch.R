@@ -57,7 +57,7 @@ test_that("levcost storage/trade mini-solves leave the store untouched", {
 })
 
 test_that("refresh_registry skips dot-prefixed scenario dirs", {
-  root <- file.path(tempdir(), paste0("lc-reg", as.integer(runif(1, 1, 1e6))))
+  root <- file.path(tempdir(), paste0("lc-reg", as.integer(stats::runif(1, 1, 1e6))))
   # Set the store explicitly, as the two tests above do, rather than composing
   # `root` with get_scenarios_path(): the suite redirects that option to an
   # ABSOLUTE tempdir (setup-registry.R), and refresh_registry() deliberately

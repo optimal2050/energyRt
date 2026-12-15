@@ -65,7 +65,7 @@ test_that("an object whose @invcost predates the new columns still builds", {
 })
 
 test_that("pXEac reads the eac column, not invcost", {
-  mi <- getFromNamespace(".modInp", "energyRt")
+  mi <- utils::getFromNamespace(".modInp", "energyRt")
   for (p in c("pTechEac", "pTradeEac")) {
     expect_equal(mi[[p]]$colName, "eac", info = p)
   }

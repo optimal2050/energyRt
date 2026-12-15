@@ -7,7 +7,7 @@
 #     load time;
 #   * an EMBEDDED copy is not a dependency, and confusing the two would either
 #     block harmless deletions or permit harmful ones;
-#   * the prompt must never run in a non-interactive session: menu() reading
+#   * the prompt must never run in a non-interactive session: utils::menu() reading
 #     EOF would abort or hang a scripted sweep.
 
 # Covers the R API list_dependents(), delete_marked() and mark_delete().

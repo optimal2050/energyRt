@@ -432,7 +432,7 @@ test_that("no engine refuses a coarse commodity any more", {
                       envir = asNamespace("energyRt"), inherits = FALSE))
 
   # The equations themselves must carry the term, in every template.
-  code <- getFromNamespace(".modelCode", "energyRt")
+  code <- utils::getFromNamespace(".modelCode", "energyRt")
   for (eng in c("GLPK", "GAMS", "JuMP", "PYOMOConcrete")) {
     body <- paste(code[[eng]], collapse = "
 ")

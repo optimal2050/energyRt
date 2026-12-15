@@ -39,7 +39,7 @@ sl_model <- function(fullYear = TRUE, startLevel = 7, name = "sl") newModel(
 sl_param <- function(fullYear) {
   s <- suppressMessages(suppressWarnings(interpolate_model(
     sl_model(fullYear), name = "sl", ondisk = FALSE)))
-  gds <- getFromNamespace("get_data_slot", "energyRt")
+  gds <- utils::getFromNamespace("get_data_slot", "energyRt")
   as.data.frame(gds(s@modInp@parameters[["pStorageStartLevel"]]))
 }
 
@@ -97,7 +97,7 @@ test_that("a storage on a COARSE commodity still gets its startLevel", {
                  startLevel = data.frame(startLevel = 7))))
   s <- suppressMessages(suppressWarnings(
     interpolate_model(mod, name = "slc", ondisk = FALSE)))
-  gds <- getFromNamespace("get_data_slot", "energyRt")
+  gds <- utils::getFromNamespace("get_data_slot", "energyRt")
   d <- as.data.frame(gds(s@modInp@parameters[["pStorageStartLevel"]]))
   expect_equal(nrow(d), 1L)
   expect_equal(d$timeslice, "d1")        # the DAY level, not an hour
@@ -107,7 +107,7 @@ test_that("a storage on a COARSE commodity still gets its startLevel", {
 test_that("a zero or absent @startLevel writes nothing", {
   s <- suppressMessages(suppressWarnings(interpolate_model(
     sl_model(TRUE, startLevel = 0), name = "sl0", ondisk = FALSE)))
-  gds <- getFromNamespace("get_data_slot", "energyRt")
+  gds <- utils::getFromNamespace("get_data_slot", "energyRt")
   d <- as.data.frame(gds(s@modInp@parameters[["pStorageStartLevel"]]))
   expect_true(is.null(d) || nrow(d) == 0L)
 })

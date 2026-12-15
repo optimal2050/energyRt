@@ -1,13 +1,12 @@
 # =========================================================================== #
 # A fixed weather factor fixes the flow.
 #
-# The weather lower bound is a factor inside its family's lower-bound equation
+# The weather bound is a factor inside its family's bound equation
 # (af.lo * cap2act * vTechCap * share * prod(waf.lo * weather) <= vTechAct),
-# whose domain holds only rows with a non-zero `.lo` and which is multiplied by
-# that `.lo` (default 0). A technology with `waf.fx` and no `af.lo` had no lower
-# bound, so `.fx` fixed nothing: the solver curtailed by producing less and the
-# surplus never reached vBalance. `.weather_lo_default()` gives such a process
-# `.lo = 1` on its domain; a declared `.lo` is kept and multiplies.
+# so it constrains nothing on its own: it scales whatever bound stands on that
+# side. `waf.fx` therefore needs `af.fx`, or `af.lo` and `af.up` together, and
+# interpolation refuses a weather bound without one (.assert_weather_bounded).
+# A declared bound multiplies the weather factor rather than replacing it.
 # =========================================================================== #
 
 wx_model <- function(name, af_lo = NULL) {
@@ -18,7 +17,8 @@ wx_model <- function(name, af_lo = NULL) {
                   weather = data.frame(region = "R1", timeslice = hrs, wval = c(0.2, 0.9, 0.5, 0.1)))
   WIND <- newTechnology("WIND", output = list(comm = "ELC"), region = "R1", cap2act = 1,
                         weather = data.frame(weather = "W1", waf.fx = 1),
-                        af = if (is.null(af_lo)) NULL else data.frame(af.lo = af_lo),
+                        af = if (is.null(af_lo)) data.frame(af.fx = 1) else
+                          data.frame(af.lo = af_lo, af.up = 1),
                         capacity = data.frame(region = "R1", stock = 100, cap.up = 100))
   GAS <- newTechnology("GAS", output = list(comm = "ELC"), region = "R1", cap2act = 1,
                        capacity = data.frame(region = "R1", stock = 100, cap.up = 100),
@@ -41,7 +41,7 @@ wx_out <- function(scen) {
 }
 
 # @covers mTechWeatherAfLo meqTechAfLo pTechAf depth=I
-test_that("a technology with waf.fx gets a lower-bound row in every slice", {
+test_that("a declared af.fx gives waf.fx a lower bound in every slice", {
   scen <- suppressMessages(suppressWarnings(interpolate_model(wx_model("wx_map"), name = "wx_map", fx_equ = FALSE, overwrite = TRUE)))
   m <- as.data.frame(.gds(scen, "meqTechAfLo"))
   expect_setequal(m$timeslice[m$tech == "WIND"], sprintf("h%02d", 0:3))

@@ -97,7 +97,7 @@ test_that("payback is refused only by the engine that does not implement it", {
   skip_if_no_solver()
   sc <- rt_interp(rt_model(invcost = data.frame(invcost = 1000, payback = 10),
                            name = "p8", discount = 0.05), "p8")
-  guard <- getFromNamespace(".assert_payback_supported", "energyRt")
+  guard <- utils::getFromNamespace(".assert_payback_supported", "energyRt")
   # Pyomo-Abstract is still on the pre-vintaging `pXEac * vXCap` form, where a
   # cost-recovery window has nothing to narrow, so it alone refuses.
   expect_error(guard(sc, "Pyomo-Abstract"), "not implemented for Pyomo-Abstract")
@@ -110,7 +110,7 @@ test_that("payback is present in every backend template that claims to support i
   # A cheap structural guard: the eqXEac of each supported backend must
   # reference pXPayback. Catches a template edit that drops the disjunction, and
   # a `sysdata` that was not rebuilt after one. No solver needed.
-  code <- getFromNamespace(".modelCode", "energyRt")
+  code <- utils::getFromNamespace(".modelCode", "energyRt")
   strip <- function(x, cmt) x[!grepl(cmt, x)]
   cases <- list(
     list(nm = "GLPK",          cmt = "^[[:space:]]*#"),

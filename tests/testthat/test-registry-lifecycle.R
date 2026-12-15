@@ -262,7 +262,7 @@ test_that("summary() reports counts, lifecycle and drift", {
   rl_run(rl_scenario(root, "R"), "glpk", status = "solved")
   reg <- refresh_registry(root = root)
 
-  out <- capture.output(res <- summary(reg))
+  out <- utils::capture.output(res <- summary(reg))
   txt <- paste(out, collapse = "\n")
   expect_match(txt, "Entries: 5")
   expect_match(txt, "1 sealed")
@@ -276,6 +276,6 @@ test_that("summary() reports counts, lifecycle and drift", {
   # and it says so once the stores move on
   Sys.sleep(1.1)
   rl_scenario(root, "NEW")
-  expect_match(paste(capture.output(summary(reg)), collapse = "\n"),
+  expect_match(paste(utils::capture.output(summary(reg)), collapse = "\n"),
                "have changed since")
 })

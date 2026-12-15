@@ -1,11 +1,11 @@
 # =========================================================================== #
 # wafs and wafc: weather factors on the summed and the commodity availability.
 #
-# `wafs` multiplies `afs`: without `afs` it is an error, and the weather must
-# have a value at every timeslice `afs` is set on (ANNUAL -> one value a year,
-# DAY -> one a day). `wafc` acts like `waf` at the commodity's timeframe: with
-# no `afc` of its own on a side the commodity gets `afc = 1` there, and the
-# weather must have a value at each of the commodity's timeslices.
+# Both multiply the bound they are named for, so neither constrains anything on
+# its own: `wafs` needs `afs` and `wafc` needs `afc` on every side it is set on,
+# and interpolation refuses a weather bound without one. The weather must also
+# have a value at every timeslice the bound is set on (`afs` ANNUAL -> one value
+# a year, DAY -> one a day; `afc` at each of the commodity's timeslices).
 # =========================================================================== #
 
 ws_cal <- function(name) {
@@ -32,12 +32,19 @@ W_HOUR <- newWeather("WH", timeframe = "DAYHOUR", region = "R1",
 W_DAY <- newWeather("WD", timeframe = "DAY", region = "R1",
                     weather = data.frame(region = "R1", timeslice = c("d1", "d2"), wval = c(0.5, 0.3)))
 
+# `afc` mirrors whichever side `wafc` is given on, since the weather factor has
+# to have a bound to multiply.
 ws_tech <- function(weather, afs = NULL, wafs = NULL, wafc = NULL) {
   w <- data.frame(weather = weather)
   if (!is.null(wafs)) w[[names(wafs)]] <- wafs[[1]]
-  if (!is.null(wafc)) { w$comm <- "ELC"; w[[names(wafc)]] <- wafc[[1]] }
+  ceff <- NULL
+  if (!is.null(wafc)) {
+    w$comm <- "ELC"; w[[names(wafc)]] <- wafc[[1]]
+    ceff <- data.frame(comm = "ELC")
+    ceff[[sub("^w", "", names(wafc))]] <- 1
+  }
   newTechnology("WS", output = list(comm = "ELC"), region = "R1", cap2act = 1,
-                afs = afs, weather = w,
+                afs = afs, ceff = ceff, weather = w,
                 capacity = data.frame(region = "R1", stock = 100, cap.up = 100))
 }
 
@@ -56,7 +63,7 @@ ws_out <- function(scen) {
 # @covers mTechWeatherAfsUp meqTechAfsUp depth=I
 test_that("wafs without afs is an error", {
   expect_error(ws_interp("ws_noafs", ws_tech("WD", wafs = list(wafs.up = 1)), W_DAY),
-               "wafs.up is set without afs.up")
+               "needs afs.up")
 })
 
 # @covers mTechWeatherAfsUp meqTechAfsUp depth=I
@@ -78,7 +85,7 @@ test_that("wafs.fx with afs.fx fixes the daily totals to the daily weather", {
 })
 
 # @covers meqTechAfcOutLo meqTechAfcOutUp pTechAfc depth=I
-test_that("wafc without afc gets afc = 1 on the sides it sets", {
+test_that("wafc.fx with afc.fx sets both sides of the commodity bound", {
   scen <- ws_interp("ws_afcmap", ws_tech("WH", wafc = list(wafc.fx = 1)), W_HOUR)
   p <- .gds(scen, "pTechAfc")
   expect_setequal(as.character(p$type[p$tech == "WS"]), c("lo", "up"))
@@ -90,7 +97,7 @@ test_that("wafc without afc gets afc = 1 on the sides it sets", {
 })
 
 # @covers eqTechAfcOutLo eqTechAfcOutUp depth=S backends=glpk
-test_that("wafc.fx alone fixes the commodity flow to the weather", {
+test_that("wafc.fx fixes the commodity flow to the weather", {
   skip_if_no_solver()
   scen <- .fork_solve(ws_interp("ws_afc", ws_tech("WH", wafc = list(wafc.fx = 1)), W_HOUR),
                       solver_options$glpk)

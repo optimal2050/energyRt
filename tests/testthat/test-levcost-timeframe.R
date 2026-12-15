@@ -113,7 +113,7 @@ test_that("an annual technology needs no calendar from the caller", {
 })
 
 test_that(".levcost_annual_blockers() reports each reason and nothing else", {
-  f <- getFromNamespace(".levcost_annual_blockers", "energyRt")
+  f <- utils::getFromNamespace(".levcost_annual_blockers", "energyRt")
 
   expect_length(f(tf_tech()), 0L)
   expect_match(f(tf_tech(c("W_A", "W_B"))), "@weather factor", all = FALSE)

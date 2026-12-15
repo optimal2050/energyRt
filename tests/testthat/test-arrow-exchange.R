@@ -18,7 +18,7 @@
 test_that(".write/.read_exchange_table round-trips type-safely (feather + parquet)", {
   df <- data.frame(tech = rep(c("A", "B"), 50), region = "R1",
                    year = rep(2020:2024L, 20), timeslice = NA_character_,
-                   value = runif(100), stringsAsFactors = FALSE)
+                   value = stats::runif(100), stringsAsFactors = FALSE)
   d <- file.path(tempdir(), "axrt"); dir.create(d, showWarnings = FALSE)
   for (fmt in c("feather", "parquet")) {
     p <- .write_exchange_table(df, file.path(d, paste0("t_", fmt)), format = fmt)

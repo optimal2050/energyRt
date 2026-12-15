@@ -50,6 +50,7 @@ wrc_model <- function(weather_region, name = "wrc") {
                     output = list(comm = "ELC"),
                     ceff = data.frame(comm = "SUN", cinp2use = 1),
                     weather = list(weather = "WSUN", comm = "SUN", waf.up = 1),
+                    af = data.frame(af.up = 1),
                     cap2act = 1, invcost = list(invcost = 1), olife = 1L),
       newDemand("DEM", commodity = "ELC",
                 demand = expand.grid(region = c("R1", "R2"),

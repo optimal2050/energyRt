@@ -184,7 +184,8 @@ test_that("family trade-core: a weather factor rates a route by slice", {
   sl <- paste0("s", 1:4)
   w <- newWeather("WLINE", timeframe = "SL", weather = data.frame(region = "R1", timeslice = sl,
                                                 wval = c(1, 1, 0.5, 0.5)))
-  mod <- add(tr_afs_model(), newRepository("tw_repo", w))
+  mod <- add(tr_afs_model(data.frame(src = "R1", dst = "R2", af.up = 1)),
+             newRepository("tw_repo", w))
   trd <- mod@data[["tafs_repo"]]@data[["TRD"]]
   trd@weather <- data.frame(weather = "WLINE", src = "R1", dst = "R2", waf.up = 1)
   mod@data[["tafs_repo"]]@data[["TRD"]] <- trd

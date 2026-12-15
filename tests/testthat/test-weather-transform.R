@@ -38,6 +38,7 @@ wtf_model <- function(name, ...) {
 
 wtf_tech <- function(name, weather) {
   newTechnology(name, output = list(comm = "ELC"), weather = weather,
+                af = data.frame(af.up = 1),
                 invcost = list(invcost = 1000), olife = list(olife = 30),
                 cap2act = 1)
 }

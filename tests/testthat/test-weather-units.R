@@ -24,6 +24,7 @@ wu_tech <- function(expect = NA_character_, waf = 1.1) {
     name = "HP", desc = "heat pump",
     input  = data.frame(comm = "ELC", unit = "GWh"),
     output = data.frame(comm = "HET", unit = "GWh"),
+    af = data.frame(af.fx = 1),
     weather = data.frame(weather = "TEMP", unit = expect, waf.fx = waf))
 }
 
@@ -123,6 +124,7 @@ test_that("one process can expect different units from different series", {
     name = "HP", desc = "heat pump",
     input  = data.frame(comm = "ELC", unit = "GWh"),
     output = data.frame(comm = "HET", unit = "GWh"),
+    af = data.frame(af.fx = 1),
     weather = data.frame(weather = c("TEMP", "WSPD"),
                          unit = c("degC", "m/s"),
                          waf.fx = c(1.1, 0.9)))

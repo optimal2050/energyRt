@@ -205,6 +205,7 @@ mk3_hyd <- function(regions = c("R1", "R2", "R3")) {
     newTechnology("EHYD", region = "R3", input = list(comm = "HYD"),
                   output = list(comm = "ELC"),
                   weather = data.frame(weather = "WHYD", waf.up = 1),
+                  af = data.frame(af.up = 1),
                   invcost = list(invcost = 900), olife = list(olife = 50),
                   cap2act = 1)))
 }
@@ -403,6 +404,7 @@ test_that("a region-agnostic roster is pruned with its series", {
                           stock = 10),
     weather = data.frame(cluster = c("A", "B"), weather = "WSOL",
                          comm = "ELC", waf.up = 1),
+    af = data.frame(af.up = 1),
     invcost = data.frame(invcost = 900), olife = data.frame(olife = 25),
     cap2act = 1)
   mod <- setGeoscale(newModel("pr", calendar = cal, region = c("R1", "R2"),

@@ -15,6 +15,7 @@ fx_model <- function(name) {
                   weather = data.frame(region = "R1", timeslice = hrs, wval = c(0.2, 0.9, 0.5, 0.1)))
   # weather fixed: lo == up, same factor -> Fx
   WIND <- newTechnology("WIND", output = list(comm = "ELC"), region = "R1", cap2act = 1,
+                        af = data.frame(af.fx = 1),
                         weather = data.frame(weather = "W1", waf.fx = 1),
                         capacity = data.frame(region = "R1", stock = 100, cap.up = 100))
   # af fixed, no weather -> Fx

@@ -1,8 +1,8 @@
 Package: energyRt
 Type: Package
 Title: Energy Systems Modeling Toolbox
-Version: 0.91.5.9025
-Date: 2026-12-14
+Version: 0.91.5.9026
+Date: 2026-12-15
 Authors@R: 
   c(person(given = "Oleg", 
           family = "Lugovoy", 
@@ -202,6 +202,8 @@ Collate:
     'write_pyomo.R'
     'xlsx-technology.R'
 Config/testthat/edition: 3
-Config/testthat/parallel: false
+Config/testthat/parallel: true
+Config/testthat/start-first: topia-build, base-year, interpolate-base,
+    storage-mode, report-clear, report, runs, model-store
 Config/roxygen2/version: 8.1.2
 Roxygen: list(markdown = TRUE)

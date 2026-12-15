@@ -17,11 +17,33 @@ ut_golden_kits <- local({
   cache <- NULL
   function() {
     if (is.null(cache)) {
-      cache <<- readRDS(testthat::test_path("fixtures", "topia_golden.rds"))
+      cache <<- lapply(readRDS(testthat::test_path("fixtures", "topia_golden.rds")),
+                       ut_bound_weather)
     }
     cache
   }
 })
+
+# The kits predate the rule that a weather factor needs a bound on every side it
+# is set on: their VRE technologies carry `waf.up` and no `af.up`. The value 1 is
+# what `pTechAf` defaulted to on that side, so declaring it moves no golden.
+ut_bound_weather <- function(kit) {
+  for (r in seq_along(kit$repo@data)) {
+    x <- kit$repo@data[[r]]
+    miss <- energyRt:::.weather_unbounded_sides(x)
+    if (!nrow(miss)) next
+    for (i in seq_len(nrow(miss))) {
+      sl <- miss$slot[i]
+      col <- paste0(miss$bcol[i], ".", miss$side[i])
+      d <- methods::slot(x, sl)
+      if (!nrow(d)) d[1, ] <- NA
+      d[[col]] <- 1
+      methods::slot(x, sl) <- d
+    }
+    kit$repo@data[[r]] <- x
+  }
+  kit
+}
 
 ut_build <- function(layout = "R3", calendar = "d365_h24_1dps", lever = NULL) {
   um <- ut_golden_kits()[[layout]]

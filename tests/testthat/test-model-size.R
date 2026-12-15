@@ -166,7 +166,7 @@ test_that("size() measures models, repositories and declared objects", {
 test_that("size() keeps the footprint of other objects and refuses a bare scenario", {
   expect_type(size(1), "character")
   expect_named(size(list(a = 1, b = 1:10), level1 = TRUE), c("a", "b"))
-  expect_equal(size(1:10, asNumeric = TRUE), as.numeric(object.size(1:10)))
+  expect_equal(size(1:10, asNumeric = TRUE), as.numeric(utils::object.size(1:10)))
   expect_error(size(new("scenario")), "not interpolated")
   mod <- newModel("SZ2", data = topia$modules$electricity$repo)
   expect_error(suppressWarnings(model_size(mod)), NA)

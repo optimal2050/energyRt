@@ -20,7 +20,7 @@
 test_that("the non-CRAN sibling list covers every non-CRAN dependency", {
   sibs <- energyRt:::.en_sibling_pkgs()
   # geoscales/timescales are Imports; the rest are Suggests. None is on CRAN,
-  # so each must be in the sibling list or install.packages() would try CRAN.
+  # so each must be in the sibling list or utils::install.packages() would try CRAN.
   expect_true(all(c("geoscales", "timescales") %in% sibs))
   expect_true(all(c("nestedscales", "glpsol", "multimod") %in% sibs))
   # every entry is a GitHub ref under the org

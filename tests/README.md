@@ -78,6 +78,8 @@ cites a failed solve, never a guess. The verdict is published as
 instead of re-probing. Tier `check` probes nothing, so `R CMD check` starts no
 solver; `cross` and `full` probe GAMS too, since they own its cells.
 
+The suite runs test files **in parallel** (`Config/testthat/parallel: true`); `Config/testthat/start-first` puts the longest files in first so the tail does not decide the wall clock. Files are independent because every path the tests write to is under `tempdir()`, which is per worker -- see `setup-registry.R`. The one shared path, `ENERGYRT_TEST_SCENARIOS`, is opt-in and must stay unset for a parallel run. Caches that span test files (`solved_tier()`, `.fork_solve()`) are per worker, so a parallel run repeats some solves: it trades total work for wall clock.
+
 Key shared machinery: `helper-forks.R` (`run_family()` fork harness),
 `helper-goldens.R` + `tools/test/make_goldens.R` (tracked-value benchmarks,
 capture gated by `verify_solution()`), `helper-topia.R` (TOPIA reference

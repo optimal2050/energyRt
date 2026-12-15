@@ -22,6 +22,7 @@
     capacity = data.frame(cluster = cl, cap.up = 10),
     invcost = data.frame(cluster = cl, invcost = 1),
     weather = data.frame(cluster = cl, weather = "WWIN", waf.up = 1),
+    af = data.frame(af.up = 1),
     vintage = data.frame(olife = 30L), cap2act = 1)
   newModel("SM", calendar = cal, region = "R1",
            horizon = newHorizon(2025), discount = 0,

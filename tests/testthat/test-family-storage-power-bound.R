@@ -90,7 +90,7 @@ pb_max <- function(scen, variable) {
 }
 
 test_that("family storage-power-bound: the flow availabilities default to 1", {
-  mi <- getFromNamespace(".modInp", "energyRt")
+  mi <- utils::getFromNamespace(".modInp", "energyRt")
   expect_equal(as.numeric(unlist(mi$pStorageInpAf$defVal)), c(0, 1))
   expect_equal(as.numeric(unlist(mi$pStorageOutAf$defVal)), c(0, 1))
   # both flow maps are conditional outside their part's membership, so their
