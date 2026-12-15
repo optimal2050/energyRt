@@ -26,7 +26,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">energyRt</a>
 
-    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Unreleased version">0.91.5.9024</small>
+    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Unreleased version">0.91.5.9025</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -123,8 +123,8 @@ project.</p>
 <code class="sourceCode R"><span><span class="va">storage_project</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/file.path.html" class="external-link">file.path</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/tempfile.html" class="external-link">tempdir</a></span><span class="op">(</span><span class="op">)</span>, <span class="st">"storage"</span><span class="op">)</span></span>
 <span><span class="fu"><a href="../reference/project.html">delete_project</a></span><span class="op">(</span><span class="va">storage_project</span><span class="op">)</span></span>
 <span><span class="fu"><a href="../reference/accessors.html">create_project</a></span><span class="op">(</span><span class="va">storage_project</span><span class="op">)</span></span>
-<span><span class="co">#&gt; energyRt project created: C:/Users/admin/AppData/Local/Temp/Rtmp6r5KZ7/storage</span></span>
-<span><span class="co">#&gt; energyRt project: C:/Users/admin/AppData/Local/Temp/Rtmp6r5KZ7/storage (0 registered scenarios, ondisk = auto)</span></span></code></pre></div>
+<span><span class="co">#&gt; energyRt project created: C:/Users/admin/AppData/Local/Temp/RtmpKw63mh/storage</span></span>
+<span><span class="co">#&gt; energyRt project: storage (0 registered scenarios, ondisk = auto)</span></span></code></pre></div>
 <div class="section level2">
 <h2 id="what-a-storage-is">What a storage is<a class="anchor" aria-label="anchor" href="#what-a-storage-is"></a>
 </h2>
@@ -405,7 +405,7 @@ them, whatever <code>@cycle</code> says, unless
 it.</p>
 <div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="co"># Two consecutive days of the hourly year, 24 hours each</span></span>
-<span><span class="va">hourly</span> <span class="op">&lt;-</span> <span class="va">calendars</span><span class="op">$</span><span class="va">d365_h24</span></span>
+<span><span class="va">hourly</span> <span class="op">&lt;-</span> <span class="va">en_calendars</span><span class="op">$</span><span class="va">d365_h24</span></span>
 <span><span class="va">cal2</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/sample_calendar.html">sample_calendar</a></span><span class="op">(</span></span>
 <span>  <span class="va">hourly</span>,</span>
 <span>  <span class="fu"><a href="https://rdrr.io/r/base/grep.html" class="external-link">grep</a></span><span class="op">(</span><span class="st">"^d(015|016)_"</span>, <span class="va">hourly</span><span class="op">@</span><span class="va">timeframes</span><span class="op">$</span><span class="va">HOUR</span>, value <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span>,</span>
@@ -416,7 +416,7 @@ it.</p>
 <span></span>
 <span><span class="co"># A bundled calendar for the sections below: one day per month, 24 hours</span></span>
 <span><span class="co"># each. Its timeslices are DATED (`d015_h00`), which the reporting tools need.</span></span>
-<span><span class="va">cal</span> <span class="op">&lt;-</span> <span class="va">calendars</span><span class="op">$</span><span class="va">d365_h24_1dpm</span></span>
+<span><span class="va">cal</span> <span class="op">&lt;-</span> <span class="va">en_calendars</span><span class="op">$</span><span class="va">d365_h24_1dpm</span></span>
 <span><span class="va">slices</span> <span class="op">&lt;-</span> <span class="va">cal</span><span class="op">@</span><span class="va">timeframes</span><span class="op">$</span><span class="va">HOUR</span></span>
 <span></span>
 <span><span class="va">COA</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/newCommodity.html">newCommodity</a></span><span class="op">(</span></span>
@@ -516,9 +516,9 @@ gets its own repository and model:</p>
 <span><span class="va">scen_year</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/solve_model.html">solve_model</a></span><span class="op">(</span><span class="va">mod_year</span>, name <span class="op">=</span> <span class="st">"fy_year"</span><span class="op">)</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; == interpolate_model: fy_year ========================================</span></span>
-<span><span class="co">#&gt; project:   C:/Users/admin/AppData/Local/Temp/Rtmp6r5KZ7/storage</span></span>
+<span><span class="co">#&gt; project:   storage</span></span>
 <span><span class="co">#&gt; model:     fy_year (in memory)</span></span>
-<span><span class="co">#&gt; storage:   in memory, auto-switch to disk at 32.0 GB</span></span>
+<span><span class="co">#&gt; storage:   in memory, auto-switch to disk at 27.9 GB</span></span>
 <span><span class="co">#&gt; sparse:    TRUE</span></span>
 <span><span class="co">#&gt; prune:     TRUE</span></span>
 <span><span class="co">#&gt; fold:      none</span></span>
@@ -531,10 +531,10 @@ gets its own repository and model:</p>
 <span><span class="co">#&gt;   param rows : 319</span></span>
 <span><span class="co">#&gt;   estimate   : ~801 variables, ~887 constraints (from gating maps)</span></span>
 <span><span class="co">#&gt; ----------------------------------------------------------------------</span></span>
-<span><span class="co">#&gt; Scenario 'fy_year' interpolated  (in memory, 5.2 Mb, 2.8s)</span></span>
+<span><span class="co">#&gt; Scenario 'fy_year' interpolated  (in memory, 5.2 Mb, 3.1s)</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; == write_model: fy_year ==============================================</span></span>
-<span><span class="co">#&gt; project:   C:/Users/admin/AppData/Local/Temp/Rtmp6r5KZ7/storage</span></span>
+<span><span class="co">#&gt; project:   storage</span></span>
 <span><span class="co">#&gt; scenario:  scenarios/fy_year-two_days</span></span>
 <span><span class="co">#&gt; run:       runs/glpk</span></span>
 <span><span class="co">#&gt; backend:   GLPK  preset glpk</span></span>
@@ -549,9 +549,9 @@ gets its own repository and model:</p>
 <span><span class="va">scen_day</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/solve_model.html">solve_model</a></span><span class="op">(</span><span class="va">mod_day</span>, name <span class="op">=</span> <span class="st">"fy_day"</span><span class="op">)</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; == interpolate_model: fy_day =========================================</span></span>
-<span><span class="co">#&gt; project:   C:/Users/admin/AppData/Local/Temp/Rtmp6r5KZ7/storage</span></span>
+<span><span class="co">#&gt; project:   storage</span></span>
 <span><span class="co">#&gt; model:     fy_day (in memory)</span></span>
-<span><span class="co">#&gt; storage:   in memory, auto-switch to disk at 32.0 GB</span></span>
+<span><span class="co">#&gt; storage:   in memory, auto-switch to disk at 27.3 GB</span></span>
 <span><span class="co">#&gt; sparse:    TRUE</span></span>
 <span><span class="co">#&gt; prune:     TRUE</span></span>
 <span><span class="co">#&gt; fold:      none</span></span>
@@ -564,10 +564,10 @@ gets its own repository and model:</p>
 <span><span class="co">#&gt;   param rows : 319</span></span>
 <span><span class="co">#&gt;   estimate   : ~801 variables, ~887 constraints (from gating maps)</span></span>
 <span><span class="co">#&gt; ----------------------------------------------------------------------</span></span>
-<span><span class="co">#&gt; Scenario 'fy_day' interpolated  (in memory, 5.2 Mb, 3.0s)</span></span>
+<span><span class="co">#&gt; Scenario 'fy_day' interpolated  (in memory, 5.2 Mb, 3.3s)</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; == write_model: fy_day ===============================================</span></span>
-<span><span class="co">#&gt; project:   C:/Users/admin/AppData/Local/Temp/Rtmp6r5KZ7/storage</span></span>
+<span><span class="co">#&gt; project:   storage</span></span>
 <span><span class="co">#&gt; scenario:  scenarios/fy_day-two_days</span></span>
 <span><span class="co">#&gt; run:       runs/glpk</span></span>
 <span><span class="co">#&gt; backend:   GLPK  preset glpk</span></span>
@@ -1414,9 +1414,9 @@ in the evening.</p>
 <span><span class="va">scen</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/solve_model.html">solve_model</a></span><span class="op">(</span><span class="va">sol_mod</span>, name <span class="op">=</span> <span class="st">"solar_battery"</span><span class="op">)</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; == interpolate_model: solar_battery ==================================</span></span>
-<span><span class="co">#&gt; project:   C:/Users/admin/AppData/Local/Temp/Rtmp6r5KZ7/storage</span></span>
+<span><span class="co">#&gt; project:   storage</span></span>
 <span><span class="co">#&gt; model:     solar_battery (in memory)</span></span>
-<span><span class="co">#&gt; storage:   in memory, auto-switch to disk at 32.0 GB</span></span>
+<span><span class="co">#&gt; storage:   in memory, auto-switch to disk at 25.8 GB</span></span>
 <span><span class="co">#&gt; sparse:    TRUE</span></span>
 <span><span class="co">#&gt; prune:     TRUE</span></span>
 <span><span class="co">#&gt; fold:      none</span></span>
@@ -1429,10 +1429,10 @@ in the evening.</p>
 <span><span class="co">#&gt;   param rows : 2,087</span></span>
 <span><span class="co">#&gt;   estimate   : ~6,415 variables, ~7,269 constraints (from gating maps)</span></span>
 <span><span class="co">#&gt; ----------------------------------------------------------------------</span></span>
-<span><span class="co">#&gt; Scenario 'solar_battery' interpolated  (in memory, 6.8 Mb, 3.5s)</span></span>
+<span><span class="co">#&gt; Scenario 'solar_battery' interpolated  (in memory, 6.8 Mb, 2.2s)</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; == write_model: solar_battery ========================================</span></span>
-<span><span class="co">#&gt; project:   C:/Users/admin/AppData/Local/Temp/Rtmp6r5KZ7/storage</span></span>
+<span><span class="co">#&gt; project:   storage</span></span>
 <span><span class="co">#&gt; scenario:  scenarios/solar_battery-d365_h24_1dpm</span></span>
 <span><span class="co">#&gt; run:       runs/glpk</span></span>
 <span><span class="co">#&gt; backend:   GLPK  preset glpk</span></span>
@@ -1484,7 +1484,7 @@ backstop, a cheap store and a <strong>constant</strong> demand. With
 demand flat, everything the store does is forced by the resource rather
 than by the load.</p>
 <div class="sourceCode" id="cb22"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">cal</span> <span class="op">&lt;-</span> <span class="va">calendars</span><span class="op">$</span><span class="va">d365_h24</span></span>
+<code class="sourceCode R"><span><span class="va">cal</span> <span class="op">&lt;-</span> <span class="va">en_calendars</span><span class="op">$</span><span class="va">d365_h24</span></span>
 <span></span>
 <span><span class="co"># The capacity factor belongs on the TECHNOLOGY, as an hourly availability</span></span>
 <span><span class="co"># bound. Putting it on a supply's `ava.up` instead caps the resource in</span></span>

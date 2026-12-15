@@ -220,7 +220,8 @@ Emitters therefore branch on the three-value `output` returned by
 - `report_fig()`: Emit a ggplot as a report figure: in-plot
   `title`/`subtitle` are dropped (the document names the figure), the
   height follows the facet layout unless `h_in` is given, and `caption`
-  becomes a pandoc figure caption. `NULL` plots emit nothing.
+  becomes a pandoc figure caption. `NULL` plots emit nothing. A figure
+  of several pages is emitted page by page, the caption numbered.
 
 - `report_sec()`: Section divider + bold title (+ gray note); Word gets
   a markdown heading.

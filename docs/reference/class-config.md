@@ -58,8 +58,16 @@ settings.
 
 - `region`:
 
-  character. Coma separated string of all region names in the model. All
-  regions used in the model-objects should be listed here.
+  character. The region labels the model is built on, always at the
+  FINEST level – the atoms every other region code is a grouping of. A
+  model object may be declared at a coarser code (`commodity@geoframe`),
+  which is validated against the geoscale's widened set rather than
+  against this slot, so the coarse codes must NOT be listed here. When a
+  `geoscale` is attached and no region is given, this slot is filled
+  from the geoscale's finest geoframe, the way the calendar supplies the
+  timeslices and the horizon the years; a region set given explicitly
+  always wins. Clearing the geoscale afterwards does not clear the
+  regions.
 
 - `calendar`:
 
@@ -72,12 +80,14 @@ settings.
   object describing the model's regions – their nesting into coarser
   levels, weights, and (optionally) geometry. `region` remains
   authoritative: it is always the finest level, and the geoscale adds
-  the structure above it. Attaching one is inert on its own – it widens
-  the model's region set with the coarser codes and enables level-aware
-  plotting, reporting and subsetting – but it is also what makes
-  `commodity@geoframe` possible, and a commodity balanced at a coarser
-  level DOES change the optimisation model. `NULL` when unset. Typed
-  `ANY` because `geoscales` is an optional (Suggests) dependency.
+  the structure above it – but it also SUPPLIES it when no region is
+  declared, taking the members of its finest geoframe. Attaching one is
+  otherwise inert on its own – it widens the model's region set with the
+  coarser codes and enables level-aware plotting, reporting and
+  subsetting – but it is also what makes `commodity@geoframe` possible,
+  and a commodity balanced at a coarser level DOES change the
+  optimisation model. `NULL` when unset. Typed `ANY` because `geoscales`
+  is an optional (Suggests) dependency.
 
 - `horizon`:
 

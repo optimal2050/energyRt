@@ -10,12 +10,12 @@ matrix writer, the solver and the place: `mm_cuopt_wsl` (cuOpt on a
 local GPU through WSL), `mm_cuopt_wsl_py` (the same through cuOpt's
 Python interface: a solution at any status, PDLP warm starts through
 `gpu_save_warm_start` and `gpu_warm_start`). `mmcloud` sends the matrix
-to the multimod.cloud GPU queue, which chooses the solver
-(`mm_solver = "auto"`; currently cuOpt PDLP); `gpu_*` settings set on it
-are passed on. It needs the 'mmcloud' package, which is not public yet,
-and an API token, both checked when the preset is chosen. Its `service`
-names where the matrix goes (one of
-[`mmcloud::cloud_services()`](https://rdrr.io/pkg/mmcloud/man/cloud_services.html)),
+to a GPU solve service, which chooses the solver (`mm_solver = "auto"`;
+currently cuOpt PDLP); `gpu_*` settings set on it are passed on. It
+needs the 'mmcloud' package, which is not public yet, and an API token,
+both checked when the preset is chosen. Its `service` names where the
+matrix goes: `"default"` leaves the choice to 'mmcloud', or one of
+[`mmcloud::cloud_services()`](https://rdrr.io/pkg/mmcloud/man/cloud_services.html);
 and `service_args`, a list, is passed to
 [`mmcloud::cloud_solve_mps()`](https://rdrr.io/pkg/mmcloud/man/cloud_solve_mps.html)
 as it is: the other services and their settings are described there. A

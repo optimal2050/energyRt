@@ -41,11 +41,11 @@ not a claim about a particular place. Solar is a fixed-tilt profile,
 wind a 100 m hub height; each comes from a single resource cluster.
 
 `slice` is already in the `d365_h24` vocabulary, so the table joins
-directly onto `calendars$d365_h24` with no conversion.
+directly onto `en_calendars$d365_h24` with no conversion.
 
 ## See also
 
-[calendars](https://energyRt.org/reference/calendars.md),
+[en_calendars](https://energyRt.org/reference/en_calendars.md),
 [`storage_duration()`](https://energyRt.org/reference/storage_duration.md)
 
 ## Examples

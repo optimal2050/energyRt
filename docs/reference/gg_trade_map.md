@@ -20,10 +20,11 @@ gg_trade_map(
   object,
   map = NULL,
   labels = TRUE,
-  route_color = "steelblue",
+  route_color = "dodgerblue",
   level = NULL,
   comm = NULL,
   palette = NULL,
+  view = c("auto", "stack", "flat"),
   ...
 )
 
@@ -52,12 +53,14 @@ autoplot(object, map = NULL, ...)
 
 - route_color:
 
-  Colour of the route arrows.
+  Colour of the route arrows. The regions a route reaches are filled in
+  wheat, the others in grey.
 
 - level:
 
   When `map` is a `Geoscale`, which level to draw. Defaults to the
-  finest, i.e. the model's own regions.
+  geoframe the routes are declared on where they share one, and to the
+  finest, i.e. the model's own regions, otherwise.
 
 - comm:
 
@@ -68,9 +71,17 @@ autoplot(object, map = NULL, ...)
 
 - palette:
 
-  `NULL` (default), or the name of an energypal palette
-  (`"combined_shades"`): the routes are then drawn in the colour that
-  palette gives the traded commodity, where the trades carry one.
+  `NULL` (default), or the name of an energypal palette (`"carriers"`):
+  the routes are then drawn in the colour that palette gives the traded
+  commodity, where the trades carry one.
+
+- view:
+
+  how to draw routes declared on several geoframes of a geoscale:
+  `"stack"`, the planes of the geoscale one above another, each with the
+  routes between its own regions; `"flat"`, one map with the routes
+  coloured by geoframe; `"auto"` (default), the stack where the routes
+  are on more than one geoframe and it can be drawn.
 
 - ...:
 

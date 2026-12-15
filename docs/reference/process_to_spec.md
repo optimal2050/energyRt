@@ -47,8 +47,9 @@ names(spec)
 #>  [1] "techspec"           "class"              "name"              
 #>  [4] "desc"               "units"              "cap2act"           
 #>  [7] "optimizeRetirement" "inputs"             "outputs"           
-#> [10] "efficiency"         "invcost"            "fixom"             
-#> [13] "vintages"           "capacity"          
+#> [10] "efficiency"         "availability"       "afs"               
+#> [13] "invcost"            "fixom"              "vintages"          
+#> [16] "capacity"          
 spec$efficiency
 #> [[1]]
 #> [[1]]$comm

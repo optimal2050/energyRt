@@ -57,8 +57,8 @@ getCalendar(obj)
 ## Details
 
 Pass a calendar object — an element of
-[calendars](https://energyRt.org/reference/calendars.md), or one from
-[`newCalendar()`](https://energyRt.org/reference/newCalendar.md) or
+[en_calendars](https://energyRt.org/reference/en_calendars.md), or one
+from [`newCalendar()`](https://energyRt.org/reference/newCalendar.md) or
 [`calendar_samples()`](https://energyRt.org/reference/calendar_samples.md).
 Leaving `calendar` out and giving
 [`newCalendar()`](https://energyRt.org/reference/newCalendar.md)'s
@@ -83,21 +83,21 @@ leaf timeslice names and the year would then solve to zero in silence.
 
 [`getYearCalendars()`](https://energyRt.org/reference/getYearCalendars.md),
 [`calendar_samples()`](https://energyRt.org/reference/calendar_samples.md),
-[calendars](https://energyRt.org/reference/calendars.md)
+[en_calendars](https://energyRt.org/reference/en_calendars.md)
 
 ## Examples
 
 ``` r
 # milestones 2030, 2035 and 2040: `period` is a span, so it is given in
 # full and the interval widths carve it up
-mod <- newModel("demo", calendar = calendars$d365_h24,
+mod <- newModel("demo", calendar = en_calendars$d365_h24,
                 horizon = newHorizon(2030:2040, intervals = c(1, 5, 5),
                                      mid_is_end = TRUE))
 getCalendar(mod)@name
 #> [1] "d365_h24"
 
 # 2035 on one day per month, the other two years hourly
-mod <- setCalendar(mod, calendars$d365_h24_1dpm, years = 2035)
+mod <- setCalendar(mod, en_calendars$d365_h24_1dpm, years = 2035)
 names(getYearCalendars(mod))
 #> [1] "2030" "2035" "2040"
 mod@config@horizon@intervals$calendar

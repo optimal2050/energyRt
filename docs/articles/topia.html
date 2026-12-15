@@ -26,7 +26,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">energyRt</a>
 
-    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Unreleased version">0.91.5.9024</small>
+    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Unreleased version">0.91.5.9025</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -526,8 +526,9 @@ shipped, and every argument asks for less of it.</p>
 <code>regions</code>, <code>preset</code> (<code>full</code>,
 <code>island</code>, <code>zone</code>, <code>tiny</code>),
 <code>calendar</code>, <code>techs</code>, <code>clusters</code>,
-<code>max_vintages</code>; <code>as = "kit"</code>, <code>"model"</code>
-or <code>"repository"</code>
+<code>max_vintages</code>, <code>thermal_limits</code>;
+<code>as = "kit"</code>, <code>"model"</code> or
+<code>"repository"</code>
 </td>
 </tr>
 <tr class="even">
@@ -645,19 +646,19 @@ configuration, the inventory and the investment windows, then every
 process.</p>
 <div class="sourceCode" id="cb23"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/accessors.html">create_project</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/file.path.html" class="external-link">file.path</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/tempfile.html" class="external-link">tempdir</a></span><span class="op">(</span><span class="op">)</span>, <span class="st">"topia-reports"</span><span class="op">)</span><span class="op">)</span></span>
-<span><span class="co">#&gt; energyRt project created: C:/Users/admin/AppData/Local/Temp/RtmpMbaqWz/topia-reports</span></span>
-<span><span class="co">#&gt; energyRt project: C:/Users/admin/AppData/Local/Temp/RtmpMbaqWz/topia-reports (0 registered scenarios, ondisk = auto)</span></span>
+<span><span class="co">#&gt; energyRt project created: C:/Users/admin/AppData/Local/Temp/Rtmp4ElqUJ/topia-reports</span></span>
+<span><span class="co">#&gt; energyRt project: topia-reports (0 registered scenarios, ondisk = auto)</span></span>
 <span></span>
 <span><span class="fu"><a href="../reference/report.html">report</a></span><span class="op">(</span><span class="va">ECOA</span>, format <span class="op">=</span> <span class="st">"html"</span>, open <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span>
-<span><span class="co">#&gt; Report written to C:\Users\admin\AppData\Local\Temp\RtmpMbaqWz\topia-reports\reports\report_ECOA.html</span></span>
+<span><span class="co">#&gt; Report written to reports/report_ECOA.html</span></span>
 <span><span class="fu"><a href="../reference/report.html">report</a></span><span class="op">(</span><span class="va">TOPIA_Z4</span>, format <span class="op">=</span> <span class="st">"html"</span>, open <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span>
-<span><span class="co">#&gt; Report written to C:\Users\admin\AppData\Local\Temp\RtmpMbaqWz\topia-reports\reports\report_TOPIA_Z4.html</span></span>
+<span><span class="co">#&gt; Report written to reports/report_TOPIA_Z4.html</span></span>
 <span><span class="fu"><a href="../reference/list_reports.html">list_reports</a></span><span class="op">(</span><span class="op">)</span></span>
 <span><span class="co">#&gt; <span style="color: #949494;"># A tibble: 2 × 10</span></span></span>
 <span><span class="co">#&gt;   owner_type owner report    object class template formats size_mb created file </span></span>
 <span><span class="co">#&gt;   <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>      <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span> <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>     <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>  <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span> <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>    <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>     <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span> <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>   <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span></span></span>
-<span><span class="co">#&gt; <span style="color: #BCBCBC;">1</span> project    <span style="color: #BB0000;">NA</span>    report_E… ECOA   tech… generic  html      0.629 2026-1… C:/U…</span></span>
-<span><span class="co">#&gt; <span style="color: #BCBCBC;">2</span> project    <span style="color: #BB0000;">NA</span>    report_T… TOPIA… model model    html      0.941 2026-1… C:/U…</span></span></code></pre></div>
+<span><span class="co">#&gt; <span style="color: #BCBCBC;">1</span> project    <span style="color: #BB0000;">NA</span>    report_E… ECOA   tech… generic  html      0.63  2026-1… C:/U…</span></span>
+<span><span class="co">#&gt; <span style="color: #BCBCBC;">2</span> project    <span style="color: #BB0000;">NA</span>    report_T… TOPIA… model model    html      0.974 2026-1… C:/U…</span></span></code></pre></div>
 <div class="figure">
 <img src="topia_files/figure-html/report-pages-1.png" class="r-plt" alt="Two report pages side by side: the datasheet of ECOA and the report of the model of zone Z4." width="2400"><p class="caption">
 First pages of the report of the coal plant and of the model of one

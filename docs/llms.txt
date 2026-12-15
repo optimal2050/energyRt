@@ -451,10 +451,10 @@ your own.
   [`setHorizon(`*`<config>`*`)`](https://energyRt.org/reference/newHorizon.md)
   [`update(`*`<config>`*`)`](https://energyRt.org/reference/newHorizon.md)
   : Create a new object of class 'horizon'
-- [`calendars`](https://energyRt.org/reference/calendars.md) : Example
-  calendars
-- [`horizons`](https://energyRt.org/reference/horizons.md) : Example
-  planning horizons
+- [`en_calendars`](https://energyRt.org/reference/en_calendars.md) :
+  Example calendars
+- [`en_horizons`](https://energyRt.org/reference/en_horizons.md) :
+  Example planning horizons
 - [`tsl_sets`](https://energyRt.org/reference/timeslices.md)
   [`tsl_levels`](https://energyRt.org/reference/timeslices.md) : Sets of
   the common formats with structure
@@ -1053,8 +1053,10 @@ to hand a folder to somebody else.
   : Delete the regenerable part of a solve
 - [`upgrade_scenario_layout()`](https://energyRt.org/reference/upgrade_scenario_layout.md)
   : Upgrade a scenario folder to the current on-disk layout
-- [`strip_user_info()`](https://energyRt.org/reference/strip_user_info.md)
+- [`strip_local_details()`](https://energyRt.org/reference/strip_local_details.md)
   : Remove machine and user information from a stored scenario
+- [`check_local_details()`](https://energyRt.org/reference/check_local_details.md)
+  : Review the local system details a folder carries
 - [`prepare_for_sharing()`](https://energyRt.org/reference/prepare_for_sharing.md)
   : Prepare a stored scenario for sharing
 - [`getScenario()`](https://energyRt.org/reference/accessors.md)
@@ -1131,6 +1133,9 @@ re-derives the model’s identities from the results.
 
 - [`check_matrix()`](https://energyRt.org/reference/check_matrix.md) :
   Check a written matrix
+
+- [`check_convergence()`](https://energyRt.org/reference/check_convergence.md)
+  : Check how a solve converged
 
 - [`is_folded()`](https://energyRt.org/reference/is_folded.md)
   [`is_sparse()`](https://energyRt.org/reference/is_folded.md) : How a

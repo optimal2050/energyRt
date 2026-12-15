@@ -13,7 +13,7 @@ or use it as a template for
 ## Usage
 
 ``` r
-calendars
+en_calendars
 ```
 
 ## Format
@@ -153,12 +153,12 @@ Per-timeslice data is that of one step, `share` x `width`. See
 
 [`newCalendar()`](https://energyRt.org/reference/newCalendar.md),
 [`make_timetable()`](https://energyRt.org/reference/calendar.md),
-[horizons](https://energyRt.org/reference/horizons.md)
+[en_horizons](https://energyRt.org/reference/en_horizons.md)
 
 ## Examples
 
 ``` r
-names(calendars)
+names(en_calendars)
 #>  [1] "annual"            "m12"               "m12a"             
 #>  [4] "q4"                "s4"                "s4_h24"           
 #>  [7] "m12_h24"           "wd7_h24"           "w52_h24"          
@@ -166,31 +166,31 @@ names(calendars)
 #> [13] "m12_subset_q1"     "d365_h24_1dps"     "d365_h24_1dpm"    
 #> [16] "d365_h24_3dpm"     "d365_h24_1wps"     "d365_h24_1wpm"    
 #> [19] "m12_d365_h24"      "m12_d365_h24_1dpm"
-plot(calendars$s4_hp3)
+plot(en_calendars$s4_hp3)
 
 # an averaged calendar and a sample both hold single hours; the sample records its source
-head(calendars$s4_h24@timetable, 2)
+head(en_calendars$s4_h24@timetable, 2)
 #>    ANNUAL SEASON    HOUR        share weight width
 #>    <char> <char>  <char>        <num>  <num> <num>
 #> 1: ANNUAL    WIN WIN_h00 0.0001141553     90     1
 #> 2: ANNUAL    WIN WIN_h01 0.0001141553     90     1
-calendars$d365_h24_1dps@misc$sample_of$name
+en_calendars$d365_h24_1dps@misc$sample_of$name
 #> [1] "d365_h24"
 # blocks of hours: the unit is the hour, the length is in `width`
-head(calendars$s4_hp3@timetable, 3)
+head(en_calendars$s4_hp3@timetable, 3)
 #>    ANNUAL SEASON      HOUR        share weight width
 #>    <char> <char>    <char>        <num>  <num> <num>
 #> 1: ANNUAL    WIN   WIN_DAY 0.0001141553     90    11
 #> 2: ANNUAL    WIN  WIN_PEAK 0.0001141553     90     4
 #> 3: ANNUAL    WIN WIN_NIGHT 0.0001141553     90     9
-calendars$s4_hp3@units
+en_calendars$s4_hp3@units
 #> $HOUR
 #> [1] 1
 #> 
-names(calendars$s4_h24@timeframes)
+names(en_calendars$s4_h24@timeframes)
 #> [1] "ANNUAL" "SEASON" "HOUR"  
-names(calendars$d365_h24_1dps@timeframes)
+names(en_calendars$d365_h24_1dps@timeframes)
 #> [1] "ANNUAL" "YDAY"   "HOUR"  
-calendars$d365_h24_1dps@misc$sample_of$name
+en_calendars$d365_h24_1dps@misc$sample_of$name
 #> [1] "d365_h24"
 ```

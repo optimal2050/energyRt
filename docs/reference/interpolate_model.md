@@ -415,9 +415,9 @@ mod <- setGeoscale(mod, topia_elc$geoscale)
 scen <- interpolate_model(mod, name = "REF")
 #> 
 #> == interpolate_model: REF ============================================
-#> project:   C:/Users/admin/AppData/Local/Temp/RtmpqGB9Li/energyRt
+#> project:   energyRt
 #> model:     TOPIA (in memory)
-#> storage:   in memory, auto-switch to disk at 32.3 GB
+#> storage:   in memory, auto-switch to disk at 24.9 GB
 #> sparse:    TRUE
 #> prune:     TRUE
 #> fold:      none
@@ -430,7 +430,7 @@ scen <- interpolate_model(mod, name = "REF")
 #>   TBD_COA_Z4_Z5@invcost: Z4, Z5
 #>   TBD_GAS_Z2_Z3@invcost: Z2, Z3
 #> The cost is charged ONCE at that cell rather than at each child region, and is discounted at the children's rate. That is usually what a national cost datum means -- said here because it is a different number from naming the children individually.
-#> Expanding variants: 8 processes into 33 (SUP_COA, SUP_GAS, SUP_BIO, ..., H2ELC (8 total))
+#> Expanding variants: 8 processes into 33 (SUP_COA, SUP_GAS, SUP_BIO, ..., H2PEM (8 total))
 #>   SUP_COA into SUP_COA_CLS1, SUP_COA_CLS2, SUP_COA_CLS3
 #>   SUP_GAS into SUP_GAS_CLS1, SUP_GAS_CLS2, SUP_GAS_CLS3
 #>   ... 6 more; verbose = 2 lists all
@@ -439,10 +439,10 @@ scen <- interpolate_model(mod, name = "REF")
 #> dimensions: 18 regions, 13 commodities, 66 processes, 4 years, 101 timeslices
 #> size: scenario 'REF'
 #>   dimensions : 203 parameters, 366 maps, 16 sets
-#>   param rows : 136,275
-#>   estimate   : ~267,445 variables, ~285,318 constraints (from gating maps)
+#>   param rows : 164,403
+#>   estimate   : ~267,445 variables, ~309,210 constraints (from gating maps)
 #> ----------------------------------------------------------------------
-#> Scenario 'REF' interpolated  (in memory, 42.2 Mb, 5.8s)
+#> Scenario 'REF' interpolated  (in memory, 43.8 Mb, 13.9s)
 scen
 #> Name:  REF 
 #> Model:
@@ -453,9 +453,9 @@ scen
 size(interpolate_model(mod, name = "FOLDED", fold = TRUE))
 #> 
 #> == interpolate_model: FOLDED =========================================
-#> project:   C:/Users/admin/AppData/Local/Temp/RtmpqGB9Li/energyRt
+#> project:   energyRt
 #> model:     TOPIA (in memory)
-#> storage:   in memory, auto-switch to disk at 32.2 GB
+#> storage:   in memory, auto-switch to disk at 23.9 GB
 #> sparse:    TRUE
 #> prune:     TRUE
 #> fold:      region, timeslice, year
@@ -468,7 +468,7 @@ size(interpolate_model(mod, name = "FOLDED", fold = TRUE))
 #>   TBD_COA_Z4_Z5@invcost: Z4, Z5
 #>   TBD_GAS_Z2_Z3@invcost: Z2, Z3
 #> The cost is charged ONCE at that cell rather than at each child region, and is discounted at the children's rate. That is usually what a national cost datum means -- said here because it is a different number from naming the children individually.
-#> Expanding variants: 8 processes into 33 (SUP_COA, SUP_GAS, SUP_BIO, ..., H2ELC (8 total))
+#> Expanding variants: 8 processes into 33 (SUP_COA, SUP_GAS, SUP_BIO, ..., H2PEM (8 total))
 #>   SUP_COA into SUP_COA_CLS1, SUP_COA_CLS2, SUP_COA_CLS3
 #>   SUP_GAS into SUP_GAS_CLS1, SUP_GAS_CLS2, SUP_GAS_CLS3
 #>   ... 6 more; verbose = 2 lists all
@@ -477,20 +477,20 @@ size(interpolate_model(mod, name = "FOLDED", fold = TRUE))
 #> dimensions: 18 regions, 13 commodities, 66 processes, 4 years, 101 timeslices
 #> size: scenario 'FOLDED'
 #>   dimensions : 203 parameters, 366 maps, 16 sets
-#>   param rows : 6,930  (fold step: 23,587 -> 6,930, saved 16,657 = 71%)
-#>   folded dims: region=25  timeslice=15  year=17
-#>   estimate   : ~267,445 variables, ~285,318 constraints (from gating maps)
+#>   param rows : 10,422  (fold step: 23,623 -> 10,422, saved 13,201 = 56%)
+#>   folded dims: region=28  timeslice=17  year=16
+#>   estimate   : ~267,445 variables, ~309,210 constraints (from gating maps)
 #> ----------------------------------------------------------------------
-#> Scenario 'FOLDED' interpolated  (in memory, 36.8 Mb, 6.5s)
+#> Scenario 'FOLDED' interpolated  (in memory, 37.6 Mb, 14.4s)
 #> size: scenario 'FOLDED'
-#>   memory     : 36.8 Mb
+#>   memory     : 37.6 Mb
 #>   dimensions : 203 parameters, 366 maps, 16 sets
-#>   param rows : 6,930  (fold step: 23,587 -> 6,930, saved 16,657 = 71%)
-#>   folded dims: region=25  timeslice=15  year=17
-#>   estimate   : ~267,445 variables, ~285,318 constraints (from gating maps)
+#>   param rows : 10,422  (fold step: 23,623 -> 10,422, saved 13,201 = 56%)
+#>   folded dims: region=28  timeslice=17  year=16
+#>   estimate   : ~267,445 variables, ~309,210 constraints (from gating maps)
 #>   top parameters by rows:
+#>     pDemand           4,608
 #>     pWeather          3,587
-#>     pDemand           1,152
 #>     pSupAva             332
 #>     pTimesliceAgg       297
 #>     pTechStock          179

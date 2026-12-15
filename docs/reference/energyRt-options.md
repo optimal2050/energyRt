@@ -578,6 +578,20 @@ package name to `env`.
 
   : ENERGYRT_ONDISK_RAM (evaluated if possible, raw string otherwise)
 
+- full_paths:
+
+  default:
+
+  :     FALSE
+
+  option:
+
+  : energyRt.full_paths
+
+  envvar:
+
+  : ENERGYRT_FULL_PATHS (evaluated if possible, raw string otherwise)
+
 - ondisk_min_rows:
 
   default:

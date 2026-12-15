@@ -109,11 +109,11 @@ levers to run scenarios (see the `topia-use` vignette).
   `d365_h24_1dps` (96), its sample of one day per season, which records
   `d365_h24` as its source. Both hold real hours at the timeframe
   `HOUR`. Another sample, `d365_h24_1dpm` (288), lives in
-  [calendars](https://energyRt.org/reference/calendars.md); samples keep
-  `d365_h24`'s timeslice names, so the measured grades survive being
-  filtered onto them. The symmetric unit calendars (`unit_s4`, 4 equal
-  seasons; `unit_s4h4`, 4x4) ship beside the unit kits under
-  `$unit$calendars`, not here.
+  [en_calendars](https://energyRt.org/reference/en_calendars.md);
+  samples keep `d365_h24`'s timeslice names, so the measured grades
+  survive being filtered onto them. The symmetric unit calendars
+  (`unit_s4`, 4 equal seasons; `unit_s4h4`, 4x4) ship beside the unit
+  kits under `$unit$calendars`, not here.
 
 - horizons:
 
@@ -166,8 +166,8 @@ levers to run scenarios (see the `topia-use` vignette).
 
 [`topia_profiles()`](https://energyRt.org/reference/topia_profiles.md),
 [`topia_profile()`](https://energyRt.org/reference/topia_profile.md),
-[calendars](https://energyRt.org/reference/calendars.md),
-[horizons](https://energyRt.org/reference/horizons.md),
+[en_calendars](https://energyRt.org/reference/en_calendars.md),
+[en_horizons](https://energyRt.org/reference/en_horizons.md),
 [`asSupplyCurve()`](https://energyRt.org/reference/supply-curve.md), the
 TOPIA vignettes, and the article "TOPIA: the model" on the package
 website

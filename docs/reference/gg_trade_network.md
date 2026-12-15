@@ -104,10 +104,9 @@ gg_trade_network(
 
 - palette:
 
-  `NULL` (default), or the name of an energypal palette
-  (`"combined_shades"`): the links are then drawn in the colour that
-  palette gives each traded commodity; a commodity it does not know is
-  grey.
+  `NULL` (default), or the name of an energypal palette (`"carriers"`):
+  the links are then drawn in the colour that palette gives each traded
+  commodity; a commodity it does not know is grey.
 
 - ...:
 

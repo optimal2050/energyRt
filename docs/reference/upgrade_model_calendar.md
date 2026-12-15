@@ -79,12 +79,12 @@ earlier form.
 ## See also
 
 [`newCalendar()`](https://energyRt.org/reference/newCalendar.md),
-[calendars](https://energyRt.org/reference/calendars.md)
+[en_calendars](https://energyRt.org/reference/en_calendars.md)
 
 ## Examples
 
 ``` r
-cal <- upgrade_model_calendar(calendars$s4_h24)
+cal <- upgrade_model_calendar(en_calendars$s4_h24)
 head(cal@timetable, 3)
 #>    ANNUAL SEASON    HOUR        share weight width
 #>    <char> <char>  <char>        <num>  <num> <num>

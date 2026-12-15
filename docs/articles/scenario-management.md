@@ -124,7 +124,7 @@ mod <- newModel(
   "study",
   repo = repo,
   region = regions,
-  calendar = calendars$s4_hp3,
+  calendar = en_calendars$s4_hp3,
   horizon = newHorizon(2025:2050, c(1, 5, 5, 5, 5, 5)),
   discount = 0.06
 )
@@ -345,7 +345,7 @@ list_versions("SM", type = "model")
 #> # A tibble: 1 × 7
 #>   status  name  type  version  sealed_at            refs size_mb
 #>   <chr>   <chr> <chr> <chr>    <dttm>              <int>   <dbl>
-#> 1 current SM    model 9ed078aa 2026-12-11 03:33:42     0       0
+#> 1 current SM    model 8ab255fc 2026-12-15 04:05:08     0       0
 ```
 
 **Only sealed versions are referenced.** A scenario records the model it
@@ -367,7 +367,7 @@ list_dependents("SM", type = "model")[, c("type", "name", "version")]
 #> # A tibble: 1 × 3
 #>   type     name  version 
 #>   <chr>    <chr> <chr>   
-#> 1 scenario REF   9ed078aa
+#> 1 scenario REF   8ab255fc
 ```
 
 A model that is not sealed is copied into the scenario folder

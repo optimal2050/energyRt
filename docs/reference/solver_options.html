@@ -7,12 +7,12 @@ method rather than simplex. The matrix presets name the matrix writer, the
 solver and the place: mm_cuopt_wsl (cuOpt on a local GPU through WSL),
 mm_cuopt_wsl_py (the same through cuOpt's Python interface: a solution at
 any status, PDLP warm starts through gpu_save_warm_start and
-gpu_warm_start). mmcloud sends the matrix to the multimod.cloud GPU
-queue, which chooses the solver (mm_solver = &quot;auto&quot;; currently cuOpt PDLP);
+gpu_warm_start). mmcloud sends the matrix to a GPU solve service,
+which chooses the solver (mm_solver = &quot;auto&quot;; currently cuOpt PDLP);
 gpu_* settings set on it are passed on. It needs the 'mmcloud' package,
 which is not public yet, and an API token, both checked when the preset is
-chosen. Its service names where the matrix goes (one of
-mmcloud::cloud_services()), and service_args, a list, is passed to
+chosen. Its service names where the matrix goes: &quot;default&quot; leaves the
+choice to 'mmcloud', or one of mmcloud::cloud_services(); and service_args, a list, is passed to
 mmcloud::cloud_solve_mps() as it is: the other services and their
 settings are described there. A job that ends without a solution, or that
 the service refuses, leaves the scenario not solved with a warning. The
@@ -39,12 +39,12 @@ method rather than simplex. The matrix presets name the matrix writer, the
 solver and the place: mm_cuopt_wsl (cuOpt on a local GPU through WSL),
 mm_cuopt_wsl_py (the same through cuOpt's Python interface: a solution at
 any status, PDLP warm starts through gpu_save_warm_start and
-gpu_warm_start). mmcloud sends the matrix to the multimod.cloud GPU
-queue, which chooses the solver (mm_solver = &quot;auto&quot;; currently cuOpt PDLP);
+gpu_warm_start). mmcloud sends the matrix to a GPU solve service,
+which chooses the solver (mm_solver = &quot;auto&quot;; currently cuOpt PDLP);
 gpu_* settings set on it are passed on. It needs the 'mmcloud' package,
 which is not public yet, and an API token, both checked when the preset is
-chosen. Its service names where the matrix goes (one of
-mmcloud::cloud_services()), and service_args, a list, is passed to
+chosen. Its service names where the matrix goes: &quot;default&quot; leaves the
+choice to 'mmcloud', or one of mmcloud::cloud_services(); and service_args, a list, is passed to
 mmcloud::cloud_solve_mps() as it is: the other services and their
 settings are described there. A job that ends without a solution, or that
 the service refuses, leaves the scenario not solved with a warning. The
@@ -71,7 +71,7 @@ back into the run's diagnostics/ folder. FALSE sends no index."><meta property="
 
     <a class="navbar-brand me-2" href="../index.html">energyRt</a>
 
-    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Unreleased version">0.91.5.9024</small>
+    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Unreleased version">0.91.5.9025</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -141,12 +141,12 @@ method rather than simplex. The matrix presets name the matrix writer, the
 solver and the place: <code>mm_cuopt_wsl</code> (cuOpt on a local GPU through WSL),
 <code>mm_cuopt_wsl_py</code> (the same through cuOpt's Python interface: a solution at
 any status, PDLP warm starts through <code>gpu_save_warm_start</code> and
-<code>gpu_warm_start</code>). <code>mmcloud</code> sends the matrix to the multimod.cloud GPU
-queue, which chooses the solver (<code>mm_solver = "auto"</code>; currently cuOpt PDLP);
+<code>gpu_warm_start</code>). <code>mmcloud</code> sends the matrix to a GPU solve service,
+which chooses the solver (<code>mm_solver = "auto"</code>; currently cuOpt PDLP);
 <code>gpu_*</code> settings set on it are passed on. It needs the 'mmcloud' package,
 which is not public yet, and an API token, both checked when the preset is
-chosen. Its <code>service</code> names where the matrix goes (one of
-<code><a href="https://rdrr.io/pkg/mmcloud/man/cloud_services.html" class="external-link">mmcloud::cloud_services()</a></code>), and <code>service_args</code>, a list, is passed to
+chosen. Its <code>service</code> names where the matrix goes: <code>"default"</code> leaves the
+choice to 'mmcloud', or one of <code><a href="https://rdrr.io/pkg/mmcloud/man/cloud_services.html" class="external-link">mmcloud::cloud_services()</a></code>; and <code>service_args</code>, a list, is passed to
 <code><a href="https://rdrr.io/pkg/mmcloud/man/cloud_solve_mps.html" class="external-link">mmcloud::cloud_solve_mps()</a></code> as it is: the other services and their
 settings are described there. A job that ends without a solution, or that
 the service refuses, leaves the scenario not solved with a warning. The

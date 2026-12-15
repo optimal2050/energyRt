@@ -12,8 +12,10 @@ newDemand(
   desc = character(),
   commodity = character(),
   unit = character(),
+  growth_unit = character(),
   units = data.frame(),
   demand = data.frame(),
+  growth = data.frame(),
   cluster = data.frame(),
   geoframe = character(),
   region = character(),
@@ -45,6 +47,13 @@ update(object, ...)
   character, the object's own measure, stored in `@units$comm`. See
   [`getUnit()`](https://energyRt.org/reference/getUnit.md).
 
+- growth_unit:
+
+  character, the measure of `@growth$growth`, stored in `@units$growth`.
+  Give it when `@demand` holds a dimensionless shape and the factor
+  carries the quantity; leave it empty when `@demand` is already in the
+  commodity's unit and the factor is a plain multiplier.
+
 - units:
 
   data.frame. Units this object is measured in, for reference and for
@@ -59,6 +68,16 @@ update(object, ...)
     "PJ". Set by the `unit =` argument of the constructor. Leave it
     empty to claim nothing: a unit is reported and cross-checked, never
     converted.
+
+  growth
+
+  : character. The measure of `@growth$growth`, set by the
+    `growth_unit =` argument. Empty where the factor is a plain
+    multiplier and `@demand` already carries the commodity's unit; the
+    commodity's unit where `@demand` holds a dimensionless shape and the
+    factor carries the quantity. Exactly one of the two sides claims the
+    unit, so that their product is the commodity: claiming it on both is
+    refused, and on neither leaves the demand with no measure.
 
   currency
 
@@ -92,6 +111,54 @@ update(object, ...)
 
   : character. Cluster label of the row (see `@cluster`), NA for the
     whole demand.
+
+- growth:
+
+  data.frame. A multiplier on `@demand`, by year and region – the
+  sibling of `@cluster` on the YEAR axis, where that slot scales on the
+  region axis. The base shape is the rows with no year, else the
+  earliest year declared. The factor is INTERPOLATED onto every
+  milestone by the rule `pDemand` itself carries, `back.inter.forth`:
+  linear between the years declared here and constant beyond them.
+  Declaring 1.1 at 2030 and 1.5 at 2050 therefore gives 1.3 at 2040
+  without 2040 being named, and a factor at a single year applies to the
+  whole horizon. Where the slot says nothing about a key the factor is 1
+  – no scaling. That default is structural rather than a catalogue
+  `defVal`, since the column owns no parameter of its own. `@units` says
+  which side carries the measure, and the two readings are the reason
+  the slot exists. With `units$comm` set and `units$growth` empty,
+  `@demand` is already in the commodity's unit and the factor is a plain
+  multiplier – a growth path, 1.0 then 1.1 then 1.3. With `units$growth`
+  set and `units$comm` empty, `@demand` is a dimensionless shape and the
+  factor carries the quantity – a level path, 100 then 110 then 130 GWh,
+  where the name `growth` is a misnomer worth remembering. Exactly one
+  side claims the unit, so their product is the commodity. LIMITATION –
+  no `timeslice` column, and one that is given is an ERROR rather than a
+  warning: the slot scales a level and does not re-shape a year. A
+  profile that changes with the year is a second `@demand` table, not a
+  factor. The factor is R-SIDE ONLY: it is multiplied into `pDemand`
+  before the model is written, so no backend sees it and the matrix is
+  the same as if the product had been declared by hand.
+
+  cluster
+
+  : character. Cluster the factor applies to (see `@cluster`), NA for
+    all of them.
+
+  region
+
+  : character. Region the factor applies to. NA for every region.
+
+  year
+
+  : integer. Year the factor applies to. The years named here are the
+    anchors the demand is emitted at; the interpolation rule fills
+    between.
+
+  growth
+
+  : numeric. The multiplier, in the unit `@units$growth` declares.
+    Dimensionless where `@demand` carries the commodity's unit.
 
 - cluster:
 

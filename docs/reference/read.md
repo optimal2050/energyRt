@@ -171,6 +171,7 @@ to see what each run holds;
 [`save_scenario()`](https://energyRt.org/reference/save_scenario.md).
 
 Other solving:
+[`check_convergence()`](https://energyRt.org/reference/check_convergence.md),
 [`commodity_balance()`](https://energyRt.org/reference/commodity_balance.md),
 [`dual_price()`](https://energyRt.org/reference/dual_price.md),
 [`mm_run()`](https://energyRt.org/reference/mm_run.md),

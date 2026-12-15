@@ -90,9 +90,9 @@ getVariants(mod)
 #> 28   STG_ELC_VIN2025    storage   STG_ELC    2025    <NA>
 #> 29   STG_ELC_VIN2035    storage   STG_ELC    2035    <NA>
 #> 30   STG_ELC_VIN2045    storage   STG_ELC    2045    <NA>
-#> 31     H2ELC_VIN2030 technology     H2ELC    2030    <NA>
-#> 32     H2ELC_VIN2040 technology     H2ELC    2040    <NA>
-#> 33     H2ELC_VIN2050 technology     H2ELC    2050    <NA>
+#> 31     H2PEM_VIN2030 technology     H2PEM    2030    <NA>
+#> 32     H2PEM_VIN2040 technology     H2PEM    2040    <NA>
+#> 33     H2PEM_VIN2050 technology     H2PEM    2050    <NA>
 getVariants(mod, class = "technology")
 #>                 name      class  base vintage cluster
 #> 1  ESOL_VIN2015_CLFL technology  ESOL    2015      FL
@@ -110,9 +110,9 @@ getVariants(mod, class = "technology")
 #> 13 EWIN_VIN2015_CLLO technology  EWIN    2015      LO
 #> 14 EWIN_VIN2030_CLLO technology  EWIN    2030      LO
 #> 15 EWIN_VIN2045_CLLO technology  EWIN    2045      LO
-#> 16     H2ELC_VIN2030 technology H2ELC    2030    <NA>
-#> 17     H2ELC_VIN2040 technology H2ELC    2040    <NA>
-#> 18     H2ELC_VIN2050 technology H2ELC    2050    <NA>
+#> 16     H2PEM_VIN2030 technology H2PEM    2030    <NA>
+#> 17     H2PEM_VIN2040 technology H2PEM    2040    <NA>
+#> 18     H2PEM_VIN2050 technology H2PEM    2050    <NA>
 
 # a process gains variants from its own @cluster / @vintage tables
 getObject(topia_elc$repo, name = "EWIN", drop = TRUE)@cluster

@@ -25,6 +25,9 @@ autoplot(
   top_n = 12,
   palette = NULL,
   order = NULL,
+  scales = "auto",
+  page = 1,
+  style = c("col", "area"),
   ...
 )
 ```
@@ -79,7 +82,7 @@ autoplot(
   carrier it runs on: the commodity it consumes or supplies, else a
   carrier named in its description, else its own name. Processes of one
   carrier are drawn in shades of its colour, processes the palette has
-  no carrier for in grey. `NULL` (default) is `"combined_shades"` where
+  no carrier for in grey. `NULL` (default) is `"carriers"` where
   energypal is installed and the ggplot2 hues where it is not; `FALSE`
   always gives the ggplot2 hues. Used when the bars are coloured by
   process.
@@ -96,6 +99,24 @@ autoplot(
   without one. Processes by name where energypal is not installed or
   does not declare the ordering.
 
+- scales:
+
+  the y scales of a faceted figure: `"fixed"` (one scale), `"free_y"`
+  (one per panel), or `"auto"` (default): one scale unless the tallest
+  panel is more than three times the shortest, which the caption then
+  notes.
+
+- page:
+
+  which page of panels to draw. A figure holds twelve panels; with more,
+  the caption says which ones are shown and how many pages there are.
+
+- style:
+
+  how the hourly dispatch profile is drawn: `"col"` (default), one
+  stacked column per hour, or `"area"`, stacked areas joined from hour
+  to hour. The annual charts are columns.
+
 - ...:
 
   ignored.
@@ -111,7 +132,7 @@ if (FALSE) { # \dontrun{
 autoplot(scen)                                    # annual generation mix
 autoplot(scen, "generation", timeslice = "^SUM_")     # summer-day dispatch
 autoplot(scen, "capacity")
-autoplot(scen, "capacity", palette = "combined_shades")  # by carrier
+autoplot(scen, "capacity", palette = "carriers")  # by carrier
 autoplot(scen, "capacity", fill = "cluster")      # capacity by cluster
 autoplot(scen, "capacity", fill = "vintage", facet = "process")
 } # }

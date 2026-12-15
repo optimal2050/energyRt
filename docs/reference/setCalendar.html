@@ -13,7 +13,7 @@ rest."><meta property="og:image" content="https://energyRt.org/logo.png"><script
 
     <a class="navbar-brand me-2" href="../index.html">energyRt</a>
 
-    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Unreleased version">0.91.5.9024</small>
+    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Unreleased version">0.91.5.9025</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -130,7 +130,7 @@ a <code>calendar</code>.</p>
     </div>
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
-    <p>Pass a calendar object — an element of <a href="calendars.html">calendars</a>, or one from
+    <p>Pass a calendar object — an element of <a href="en_calendars.html">en_calendars</a>, or one from
 <code><a href="newCalendar.html">newCalendar()</a></code> or <code><a href="calendar_samples.html">calendar_samples()</a></code>. Leaving <code>calendar</code> out and giving
 <code><a href="newCalendar.html">newCalendar()</a></code>'s arguments instead builds one on the spot, which is all
 this accepted up to version 0.92.</p>
@@ -148,21 +148,21 @@ then solve to zero in silence.</p>
     </div>
     <div class="section level2">
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>
-    <div class="dont-index"><p><code><a href="getYearCalendars.html">getYearCalendars()</a></code>, <code><a href="calendar_samples.html">calendar_samples()</a></code>, <a href="calendars.html">calendars</a></p></div>
+    <div class="dont-index"><p><code><a href="getYearCalendars.html">getYearCalendars()</a></code>, <code><a href="calendar_samples.html">calendar_samples()</a></code>, <a href="en_calendars.html">en_calendars</a></p></div>
     </div>
 
     <div class="section level2">
     <h2 id="ref-examples">Examples<a class="anchor" aria-label="anchor" href="#ref-examples"></a></h2>
     <div class="sourceCode"><pre class="sourceCode r"><code><span class="r-in"><span><span class="co"># milestones 2030, 2035 and 2040: `period` is a span, so it is given in</span></span></span>
 <span class="r-in"><span><span class="co"># full and the interval widths carve it up</span></span></span>
-<span class="r-in"><span><span class="va">mod</span> <span class="op">&lt;-</span> <span class="fu"><a href="newModel.html">newModel</a></span><span class="op">(</span><span class="st">"demo"</span>, calendar <span class="op">=</span> <span class="va">calendars</span><span class="op">$</span><span class="va">d365_h24</span>,</span></span>
+<span class="r-in"><span><span class="va">mod</span> <span class="op">&lt;-</span> <span class="fu"><a href="newModel.html">newModel</a></span><span class="op">(</span><span class="st">"demo"</span>, calendar <span class="op">=</span> <span class="va">en_calendars</span><span class="op">$</span><span class="va">d365_h24</span>,</span></span>
 <span class="r-in"><span>                horizon <span class="op">=</span> <span class="fu"><a href="newHorizon.html">newHorizon</a></span><span class="op">(</span><span class="fl">2030</span><span class="op">:</span><span class="fl">2040</span>, intervals <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">1</span>, <span class="fl">5</span>, <span class="fl">5</span><span class="op">)</span>,</span></span>
 <span class="r-in"><span>                                     mid_is_end <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="fu">getCalendar</span><span class="op">(</span><span class="va">mod</span><span class="op">)</span><span class="op">@</span><span class="va">name</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> [1] "d365_h24"</span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="co"># 2035 on one day per month, the other two years hourly</span></span></span>
-<span class="r-in"><span><span class="va">mod</span> <span class="op">&lt;-</span> <span class="fu">setCalendar</span><span class="op">(</span><span class="va">mod</span>, <span class="va">calendars</span><span class="op">$</span><span class="va">d365_h24_1dpm</span>, years <span class="op">=</span> <span class="fl">2035</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="va">mod</span> <span class="op">&lt;-</span> <span class="fu">setCalendar</span><span class="op">(</span><span class="va">mod</span>, <span class="va">en_calendars</span><span class="op">$</span><span class="va">d365_h24_1dpm</span>, years <span class="op">=</span> <span class="fl">2035</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/base/names.html" class="external-link">names</a></span><span class="op">(</span><span class="fu"><a href="getYearCalendars.html">getYearCalendars</a></span><span class="op">(</span><span class="va">mod</span><span class="op">)</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> [1] "2030" "2035" "2040"</span>
 <span class="r-in"><span><span class="va">mod</span><span class="op">@</span><span class="va">config</span><span class="op">@</span><span class="va">horizon</span><span class="op">@</span><span class="va">intervals</span><span class="op">$</span><span class="va">calendar</span></span></span>

@@ -17,7 +17,7 @@ full join at an annual aggregation level."><meta property="og:image" content="ht
 
     <a class="navbar-brand me-2" href="../index.html">energyRt</a>
 
-    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Unreleased version">0.91.5.9024</small>
+    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Unreleased version">0.91.5.9025</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -115,6 +115,10 @@ full join at an annual aggregation level.</p>
 <span>  position <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"facet"</span>, <span class="st">"dodge"</span><span class="op">)</span>,</span>
 <span>  variable <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  top_n <span class="op">=</span> <span class="fl">12</span>,</span>
+<span>  scales <span class="op">=</span> <span class="st">"auto"</span>,</span>
+<span>  page <span class="op">=</span> <span class="fl">1</span>,</span>
+<span>  palette <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  order <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  <span class="va">...</span></span>
 <span><span class="op">)</span></span>
 <span></span>
@@ -198,6 +202,26 @@ scenario), or <code>"delta"</code> (largest value differences).</p></dd>
 
 <dt id="arg-variable">variable<a class="anchor" aria-label="anchor" href="#arg-variable"></a></dt>
 <dd><p>for <code>type = "delta"</code>: restrict to one variable.</p></dd>
+
+
+<dt id="arg-scales">scales<a class="anchor" aria-label="anchor" href="#arg-scales"></a></dt>
+<dd><p>the y scales of the mix charts drawn per region:
+<code>"fixed"</code>, <code>"free_y"</code> (one scale per region, shared by the scenarios),
+or <code>"auto"</code> (default): one scale unless the largest region is more than
+three times the smallest, which the caption then notes.</p></dd>
+
+
+<dt id="arg-page">page<a class="anchor" aria-label="anchor" href="#arg-page"></a></dt>
+<dd><p>which page of panels to draw. A mix chart holds four regions,
+<code>type = "delta"</code> twelve variables; the caption says which are shown and
+how many pages there are.</p></dd>
+
+
+<dt id="arg-palette-order">palette, order<a class="anchor" aria-label="anchor" href="#arg-palette-order"></a></dt>
+<dd><p>for the mix charts, as in <code><a href="autoplot.scenario.html">autoplot.scenario()</a></code>: the
+energypal palette that colours each process by its carrier (default
+<code>"carriers"</code> where energypal is installed, <code>FALSE</code> for the ggplot2
+hues) and the ordering of the stack.</p></dd>
 
 
 <dt id="arg-y">y<a class="anchor" aria-label="anchor" href="#arg-y"></a></dt>

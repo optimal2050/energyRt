@@ -89,7 +89,7 @@ cosine / hex shape over any calendar and returns a single data.frame.
 
 [topia](https://energyRt.org/reference/topia.md),
 [`topia_profile()`](https://energyRt.org/reference/topia_profile.md),
-[calendars](https://energyRt.org/reference/calendars.md)
+[en_calendars](https://energyRt.org/reference/en_calendars.md)
 
 Other topia: [`topia`](https://energyRt.org/reference/topia.md),
 [`topia_profile()`](https://energyRt.org/reference/topia_profile.md),

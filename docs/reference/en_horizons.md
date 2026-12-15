@@ -11,7 +11,7 @@ visualize it with [`plot()`](https://energyRt.org/reference/draw.md) /
 ## Usage
 
 ``` r
-horizons
+en_horizons
 ```
 
 ## Format
@@ -36,13 +36,13 @@ generating script.
 ## See also
 
 [`newHorizon()`](https://energyRt.org/reference/newHorizon.md),
-[calendars](https://energyRt.org/reference/calendars.md)
+[en_calendars](https://energyRt.org/reference/en_calendars.md)
 
 ## Examples
 
 ``` r
-names(horizons)
+names(en_horizons)
 #> [1] "Y2020_2060_by_5"  "Y2020_2060_by_10" "Y2020"            "Y2030"           
 #> [5] "Y2040"            "Y2050"            "Y2060"            "Y2070"           
-plot(horizons$Y2020_2060_by_5)
+plot(en_horizons$Y2020_2060_by_5)
 ```

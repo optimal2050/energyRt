@@ -51,6 +51,7 @@ en_config_show()
 #>   exchange_compression        "lz4"                       [default]
 #>   exchange_compression_level  15                          [default]
 #>   exchange_format             "feather"                   [default]
+#>   full_paths                  FALSE                       [default]
 #>   fx_equ                      TRUE                        [option]
 #>   gams_path                   "C:/GAMS/32/"               [config] C:\Users\admin\AppData\Roaming/R/config/R/energyRt/config.yml
 #>   gdxlib_path                 "C:/GAMS/54/"               [config] C:\Users\admin\AppData\Roaming/R/config/R/energyRt/config.yml

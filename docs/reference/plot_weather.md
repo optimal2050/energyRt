@@ -30,6 +30,7 @@ plot_weather(
   region = NULL,
   group = NULL,
   facet = NULL,
+  scales = "fixed",
   ...
 )
 
@@ -65,9 +66,9 @@ autoplot(
 - palette:
 
   Viridis color option for the heatmap fill, or the name of an energypal
-  palette (`"combined_shades"`): the chart is then drawn in shades of
-  the colour that palette gives the factor's carrier, read from the
-  object's name or the first word of its description.
+  palette (`"carriers"`): the chart is then drawn in shades of the
+  colour that palette gives the factor's carrier, read from the object's
+  name or the first word of its description.
 
 - datetime:
 
@@ -105,6 +106,12 @@ autoplot(
   `facet = "cluster"` with `group = "region"` to swap the two, or
   `facet = character(0)` to draw a single panel.
 
+- scales:
+
+  the y scales of the panels of the line and area styles: `"fixed"`
+  (default, one scale), `"free_y"` (one per panel), or `"auto"` (free
+  when the tallest panel is more than three times the shortest).
+
 - ...:
 
   Reserved for future use.
@@ -119,7 +126,7 @@ A `ggplot` object (or `NULL`, invisibly, if there is nothing to plot).
 if (FALSE) { # \dontrun{
 data("calendars", package = "energyRt")
 W <- getObject(topia$modules$electricity$repo, name = "WSOL", drop = TRUE)
-autoplot(W, calendar = calendars$d365_h24)                   # heatmap
-autoplot(W, style = "line", calendar = calendars$d365_h24)
+autoplot(W, calendar = en_calendars$d365_h24)                   # heatmap
+autoplot(W, style = "line", calendar = en_calendars$d365_h24)
 } # }
 ```

@@ -19,7 +19,10 @@ The other end of the lifecycle: `mark_delete(x, importance = )` queues
 an entry for deletion (HIGHER importance = more valuable = deleted
 later), `unmark_delete(x)` clears the mark, and `delete_marked()` —
 dry-run by default — actually removes marked entries up to an importance
-threshold. Sealed entries are never deleted, even when marked.
+threshold. Sealed entries are never deleted, even when marked, so
+marking one is a queue the sweep will keep reporting as
+`skipped_sealed`; `mark_delete(x, unseal = TRUE)` releases the seal as
+it marks.
 
 All lifecycle state lives in the entry's manifest, so it survives moves
 and syncs, and
@@ -64,7 +67,8 @@ mark_delete(
   importance = 0,
   type = NULL,
   verbose = isVerbose(),
-  version = NULL
+  version = NULL,
+  unseal = FALSE
 )
 
 unmark_delete(x, type = NULL, verbose = isVerbose(), version = NULL)
@@ -130,6 +134,17 @@ delete_marked(
   references (see
   [`list_versions()`](https://energyRt.org/reference/list_versions.md)).
   `delete_marked()` deletes marked versions that are still unreferenced.
+
+- unseal:
+
+  logical; for `mark_delete()`, release the seal as the mark is set, so
+  `delete_marked()` can take the entry. `FALSE` by default: a seal
+  outranks a mark, and marking a sealed entry otherwise queues something
+  the sweep will always report as `skipped_sealed`. The unseal happens
+  FIRST, so a referenced entry refuses and nothing is marked – the one
+  case in which `mark_delete()` can fail, and only because the caller
+  asked for it. For a scenario it releases both halves, inputs and
+  outputs.
 
 - types:
 

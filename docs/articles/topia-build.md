@@ -1204,8 +1204,9 @@ knitr::kable(
 Annual electricity demand in 2025, GWh {.table}
 
 Each regional profile is normalized and scaled to its annual demand
-level in the base year. The model ships that year and nothing else; the
-next section grows it.
+level in the base year. One hourly year is all the shape the model
+needs: the path over the milestones is a scalar per year, declared
+beside it in `@growth`.
 
 ``` r
 
@@ -1221,8 +1222,7 @@ shape <- prof$demand |>
 # The BASE YEAR alone. One hourly year of demand for twelve regions is
 # already 105,120 numbers; carrying a milestone path would multiply that by
 # the number of milestones for no new information, since every later year is
-# this shape times a scalar. The projection is built below, in three lines,
-# and that is the part worth reading anyway.
+# this shape times a scalar. That scalar is `@growth`, declared below.
 dem_elc <- shape |>
   left_join(levels, by = "region") |>
   mutate(year = 2025, demand = annual_GWh * w) |>
@@ -1233,7 +1233,10 @@ DEM_ELC <- newDemand(
   desc = "Electricity demand",
   commodity = "ELC",
   unit = "GWh",
-  demand = dem_elc
+  demand = dem_elc,
+  # the projection: the base-year shape times a scalar per milestone. Two
+  # anchors describe a straight path, and the rule fills what lies between.
+  growth = data.frame(year = c(2025, 2050), growth = c(1.0, 1.5))
 )
 
 repo_demand <- newRepository(
@@ -1242,45 +1245,37 @@ repo_demand <- newRepository(
 )
 ```
 
-### Growing it into a projection
+### The projection
 
-The shipped demand stops at the base year, so the model as it stands
-holds 2025 demand in every milestone: `pDemand` is interpolated
-`back.inter.forth`, and with a single anchor there is nothing to
-interpolate between, so the value is carried forward.
-
-A projection is the base year times a path. Declaring the two ends is
-enough whenever the path is a straight line – the rule fills what lies
-between, so 1.1 in 2030 and 1.3 in 2040 come out of a table that never
-mentions them:
+A projection is the base year times a path, and `@growth` is where the
+path is declared. The factor is interpolated `back.inter.forth`, the
+rule `pDemand` itself carries, so declaring the two ends is enough
+wherever the path is a straight line: 1.1 in 2030 and 1.3 in 2040 follow
+from a table that never mentions them.
 
 ``` r
 
-growth <- tibble::tribble(
-  ~year, ~factor,
-  2025,     1.0,
-  2050,     1.5
-)
+DEM_ELC@growth
+#>   cluster region year growth
+#> 1    <NA>   <NA> 2025    1.0
+#> 2    <NA>   <NA> 2050    1.5
 
-DEM_ELC_GROWN <- update(
-  DEM_ELC,
-  demand = dem_elc |>
-    select(-year) |>
-    tidyr::crossing(growth) |>
-    mutate(demand = demand * factor) |>
-    select(region, year, timeslice, demand)
-)
-
-# swap it in wherever a projection is wanted, leaving the shipped object alone
-#   mod <- add(mod, DEM_ELC_GROWN, overwrite = TRUE)
-range(DEM_ELC_GROWN@demand$year)
-#> [1] 2025 2050
+# the factor the milestones in between resolve to
+approx(DEM_ELC@growth$year, DEM_ELC@growth$growth,
+       xout = c(2025, 2030, 2040, 2050))$y
+#> [1] 1.0 1.1 1.3 1.5
 ```
 
 A path with a bend needs its corners declared and nothing else: anchor
 the years where the slope changes and let the rule draw the straight
 pieces. What never needs declaring is the hourly shape, which is the
-part that costs 105,120 numbers a year.
+part that costs 105,120 numbers a year – the slot leaves `@demand` at
+one year however long the horizon runs.
+
+The factor reaches no solver. It is multiplied into `pDemand` as the
+model is interpolated, so the matrix is the one the product would have
+written, and `@demand` beside `@growth` stays the pair of numbers worth
+reading.
 
 The projected demand, interpolated across years, can be displayed as an
 `"area"` plot of the annual totals stacked by region over every year
@@ -1331,6 +1326,15 @@ four, against one apiece elsewhere – which is what gives the coal
 corridors a direction to carry. It declines to 30% of 2025 capacity by
 2050, may retire early, and cannot be built after 2030.
 
+A coal unit is not a peaking plant, and three bounds keep it from being
+dispatched as one. `af.lo = 0.4` is the minimum stable load: capacity
+that is kept runs at 40% or more in every hour. `rampup` and `rampdown`
+give the hours between zero and full output, eight each, so output moves
+by at most an eighth of capacity from one hour to the next.
+`afs.up = 0.85` caps the load factor of the year, for maintenance. The
+floor applies to the whole fleet, not to single units, so coal leaves
+the system by retiring capacity instead of by idling it.
+
 ``` r
 
 # Capacity fleat: (arbitrary) assignment by region
@@ -1379,6 +1383,15 @@ ECOA <- newTechnology(
     comm     = c("COA", "ELC"),
     cinp2use = c(0.40, NA), # 40% conversion efficiency
     use2cact = c(NA, convert("PJ", "GWh", 1)) # the PJ -> GWh bridge
+  ),
+  af = data.frame(
+    af.lo = 0.40, # minimum stable load, every hour
+    rampup = 8, # hours from zero to full output
+    rampdown = 8 # hours from full output to zero
+  ),
+  afs = data.frame(
+    timeslice = "ANNUAL",
+    afs.up = 0.85 # load factor of the year
   ),
   cap2act = convert("GW*year", "GWh", 1),
   invcost = data.frame(
@@ -1474,8 +1487,10 @@ EGAS <- newTechnology(
 ### Nuclear
 
 `ENUC` is a 4 GW station in `R04`, the region that inherited the fleet,
-with 35% conversion efficiency, a 70% minimum availability factor, a
-50-year life, and new builds allowed from 2030.
+with 35% conversion efficiency, a 50-year life, and new builds allowed
+from 2030. It runs as baseload: `af.fx = 0.95` fixes its output at 95%
+of capacity in every hour, so it neither follows the load nor backs down
+for solar.
 
 ``` r
 
@@ -1496,7 +1511,7 @@ ENUC <- newTechnology(
     use2cact = c(NA, convert("PJ", "GWh", 1))
   ),
   af = data.frame(
-    af.lo = 0.7 # lower bound on hourly generation (must work)
+    af.fx = 0.95 # fixed hourly generation (baseload)
   ),
   cap2act = convert("GW*year", "GWh", 1),
   invcost = data.frame(
@@ -1838,9 +1853,12 @@ draw(EGEO)
 ### Solid fuels: biomass and waste
 
 `EBIO` is the one technology here that burns more than one thing. It is
-dispatchable, carbon-neutral, available for new builds from 2030, and it
-is a **single flexible plant**: biomass and waste both enter through one
-input group, and nothing obliges it to burn one rather than the other.
+carbon-neutral, available for new builds from 2030, and it is a **single
+flexible plant**: biomass and waste both enter through one input group,
+and nothing obliges it to burn one rather than the other. Flexible in
+fuel, not in output: like coal it is a steam plant, with a minimum load
+of 30% (`af.lo`), six hours between zero and full output (`rampup`,
+`rampdown`) and a load factor of at most 85% over the year (`afs.up`).
 
 An input group is converted to *use* once, through `ginp2use` in `geff`,
 while each member commodity is converted into the group’s own unit by
@@ -1924,6 +1942,15 @@ EBIO <- newTechnology(
     comm = c("BIO", "WST"),
     cinp2ginp = c(1, 0.74)
   ),
+  af = data.frame(
+    af.lo = 0.30, # minimum stable load, every hour
+    rampup = 6, # hours from zero to full output
+    rampdown = 6 # hours from full output to zero
+  ),
+  afs = data.frame(
+    timeslice = "ANNUAL",
+    afs.up = 0.85 # load factor of the year
+  ),
   cap2act = convert("GW*year", "GWh", 1),
   invcost = list(invcost = convert("USD/kW", "MUSD/GW", 1600)),
   fixom = 60,
@@ -1952,7 +1979,7 @@ summary(repo_generators)
 
 ### Hydrogen
 
-`H2ELC` is an electrolyser: it consumes electricity and produces
+`H2PEM` is an electrolyser: it consumes electricity and produces
 hydrogen. Three vintages become available from 2030, each cheaper and
 more efficient than the last. Having an hourly electricity input and an
 hourly hydrogen output, it can absorb surplus wind and solar in the
@@ -1961,8 +1988,8 @@ below worth building.
 
 ``` r
 
-H2ELC <- newTechnology(
-  name = "H2ELC",
+H2PEM <- newTechnology(
+  name = "H2PEM",
   desc = "Water electrolyser, grid-connected",
   units = data.frame(
     capacity = "GW",
@@ -1998,7 +2025,7 @@ H2ELC <- newTechnology(
     fixom = c(40, 34, 30)
   )
 )
-draw(H2ELC)
+draw(H2PEM)
 ```
 
 ![](topia-build_files/figure-html/tech-h2-1.png)
@@ -2099,7 +2126,7 @@ repo_storage <- newRepository(
 # the technologies, the store here, the export with the rest-of-world trade
 repo_hydrogen <- newRepository(
   name = "topia_hydrogen",
-  H2ELC, STG_H2, EXP_H2
+  H2PEM, STG_H2, EXP_H2
 )
 ```
 
@@ -2538,7 +2565,7 @@ GREEN_H2 <- newConstraint(
   ),
   term1 = list(
     variable = "vTechInp",
-    for.sum = list(tech = "H2ELC", comm = "ELC")
+    for.sum = list(tech = "H2PEM", comm = "ELC")
   ),
   term2 = list(
     variable = "vTechOut",

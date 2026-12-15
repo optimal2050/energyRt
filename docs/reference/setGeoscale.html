@@ -11,7 +11,7 @@ geoscales package."><meta property="og:image" content="https://energyRt.org/logo
 
     <a class="navbar-brand me-2" href="../index.html">energyRt</a>
 
-    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Unreleased version">0.91.5.9024</small>
+    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Unreleased version">0.91.5.9025</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -128,9 +128,20 @@ coarser codes and enables level-aware plotting, reporting and subsetting
 solves exactly as before. It is also the prerequisite for
 <code>newCommodity(geoframe = )</code>, which balances a commodity at a coarser level
 and does change the optimisation model – see
-<code>vignette("space-resolution")</code>. The geoframes must NEST: adjacent levels
+<code>vignette("resolution")</code>. The geoframes must NEST: adjacent levels
 have to refine one another, or a region would be aggregated into two
 parents.</p>
+<p>It also SUPPLIES the region set when none is declared: the members of the
+geoscale's finest geoframe become <code>@region</code>, the way a calendar supplies the
+timeslices and a horizon the years, and one line at <code>verbose = 1</code> names the
+geoframe and the count. A region set given explicitly always wins, and
+clearing the geoscale afterwards does not clear the regions – once filled
+they are declared. A geoscale with a single geoframe is therefore a way to
+declare a flat region set, and neither constructor needs geometry, so a map
+is not required: <code><a href="https://optimal2050.github.io/geoscales/r/reference/geoscale_from_leaftable.html" class="external-link">geoscales::geoscale_from_leaftable()</a></code> takes one wide table
+(coarsest column first) and <code><a href="https://optimal2050.github.io/geoscales/r/reference/geoscale_build.html" class="external-link">geoscales::geoscale_build()</a></code> parent-child
+crosswalks. Without geometry the model side is unaffected, while maps and
+contiguity-constrained clustering are not available.</p>
 <p><code>setGeoscale()</code> stores it on a <code>config</code> (and therefore on a <code>settings</code>, which
 inherits from <code>config</code>) or on a <code>model</code>. <code>getGeoscale()</code> reads it back;
 for a <code>scenario</code> it reads <code>@settings</code> first and falls back to the model's

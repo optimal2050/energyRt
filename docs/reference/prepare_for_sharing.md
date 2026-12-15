@@ -31,7 +31,7 @@ prepare_for_sharing(
 - scope:
 
   `"share"` (default) or `"store"`, passed to
-  [`strip_user_info()`](https://energyRt.org/reference/strip_user_info.md).
+  [`strip_local_details()`](https://energyRt.org/reference/strip_local_details.md).
 
 - keep_runs:
 
@@ -63,7 +63,7 @@ invisibly, a list: `path`, `mb_before`, `mb_after`, `freed_mb`,
 Runs
 [`drop_solver_outputs()`](https://energyRt.org/reference/drop_solver_outputs.md)
 then
-[`strip_user_info()`](https://energyRt.org/reference/strip_user_info.md)
+[`strip_local_details()`](https://energyRt.org/reference/strip_local_details.md)
 on the copy, and reports anything it could not make portable rather than
 producing a folder that fails on the recipient's machine.
 
@@ -79,7 +79,7 @@ store too.
 
 ## See also
 
-[`strip_user_info()`](https://energyRt.org/reference/strip_user_info.md),
+[`strip_local_details()`](https://energyRt.org/reference/strip_local_details.md),
 [`drop_solver_outputs()`](https://energyRt.org/reference/drop_solver_outputs.md)
 
 ## Examples

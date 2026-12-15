@@ -29,7 +29,7 @@ one-calendar-for-every-year case.
 ## Examples
 
 ``` r
-mod <- newModel("m", calendar = calendars$d365_h24,
+mod <- newModel("m", calendar = en_calendars$d365_h24,
                 horizon = newHorizon(2030, intervals = 1))
 getYearCalendars(mod)   # NULL: one calendar for every year
 #> NULL

@@ -6,7 +6,14 @@ Two views of a `demand` object:
 
   **aggregated** demand – timeslice values are summed to annual totals
   and drawn as an area over the years (stacked by region), with the
-  given data years marked as points.
+  given data years marked as points. The `@growth` factor is applied, so
+  the band is the level the LP solves: a demand declaring one anchor
+  year and a factor at a later one is drawn as the path between them,
+  not as a flat band. The years the factor declares extend the axis, and
+  the given points carry the factor of their own year. A factor keyed by
+  region acts on a region wildcard only where the object declares its
+  own `@region`, that being the scope the chart can see; `pDemand`
+  additionally falls back to the model's regions.
 
 - `style = "line"`:
 
@@ -33,6 +40,7 @@ plot_demand(
   palette = "D",
   calendar = NULL,
   region = NULL,
+  scales = "fixed",
   ...
 )
 
@@ -80,9 +88,8 @@ autoplot(
 
   viridis palette option, as in
   [`ggplot2::scale_fill_viridis_d()`](https://ggplot2.tidyverse.org/reference/scale_viridis.html),
-  or the name of an energypal palette (`"combined_shades"`): the chart
-  is then drawn in shades of the colour that palette gives the
-  commodity.
+  or the name of an energypal palette (`"carriers"`): the chart is then
+  drawn in shades of the colour that palette gives the commodity.
 
 - calendar:
 
@@ -93,6 +100,12 @@ autoplot(
   which regions to draw: a vector of region codes, or a number to take
   that many in the order they appear. `NULL` (default) draws every
   region the object carries.
+
+- scales:
+
+  the y scales of the panels of the line and area styles: `"fixed"`
+  (default, one scale), `"free_y"` (one per panel), or `"auto"` (free
+  when the tallest panel is more than three times the shortest).
 
 - ...:
 

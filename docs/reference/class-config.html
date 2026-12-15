@@ -11,7 +11,7 @@ scenario settings."><meta property="og:image" content="https://energyRt.org/logo
 
     <a class="navbar-brand me-2" href="../index.html">energyRt</a>
 
-    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Unreleased version">0.91.5.9024</small>
+    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Unreleased version">0.91.5.9025</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -113,7 +113,7 @@ scenario settings.</p>
 
 
 <dt><code>region</code></dt>
-<dd><p>character. Coma separated string of all region names in the model. All regions used in the model-objects should be listed here.</p></dd>
+<dd><p>character. The region labels the model is built on, always at the FINEST level – the atoms every other region code is a grouping of. A model object may be declared at a coarser code (<code>commodity@geoframe</code>), which is validated against the geoscale's widened set rather than against this slot, so the coarse codes must NOT be listed here. When a <code>geoscale</code> is attached and no region is given, this slot is filled from the geoscale's finest geoframe, the way the calendar supplies the timeslices and the horizon the years; a region set given explicitly always wins. Clearing the geoscale afterwards does not clear the regions.</p></dd>
 
 
 <dt><code>calendar</code></dt>
@@ -121,7 +121,7 @@ scenario settings.</p>
 
 
 <dt><code>geoscale</code></dt>
-<dd><p>ANY. Optional <code><a href="https://optimal2050.github.io/geoscales/r/reference/GeoScale.html" class="external-link">geoscales::GeoScale</a></code> object describing the model's regions – their nesting into coarser levels, weights, and (optionally) geometry. <code>region</code> remains authoritative: it is always the finest level, and the geoscale adds the structure above it. Attaching one is inert on its own – it widens the model's region set with the coarser codes and enables level-aware plotting, reporting and subsetting – but it is also what makes <code>commodity@geoframe</code> possible, and a commodity balanced at a coarser level DOES change the optimisation model. <code>NULL</code> when unset. Typed <code>ANY</code> because <code>geoscales</code> is an optional (Suggests) dependency.</p></dd>
+<dd><p>ANY. Optional <code><a href="https://optimal2050.github.io/geoscales/r/reference/GeoScale.html" class="external-link">geoscales::GeoScale</a></code> object describing the model's regions – their nesting into coarser levels, weights, and (optionally) geometry. <code>region</code> remains authoritative: it is always the finest level, and the geoscale adds the structure above it – but it also SUPPLIES it when no region is declared, taking the members of its finest geoframe. Attaching one is otherwise inert on its own – it widens the model's region set with the coarser codes and enables level-aware plotting, reporting and subsetting – but it is also what makes <code>commodity@geoframe</code> possible, and a commodity balanced at a coarser level DOES change the optimisation model. <code>NULL</code> when unset. Typed <code>ANY</code> because <code>geoscales</code> is an optional (Suggests) dependency.</p></dd>
 
 
 <dt><code>horizon</code></dt>

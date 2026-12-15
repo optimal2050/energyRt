@@ -44,7 +44,7 @@ topia_profile(
   a
   [calendar](https://optimal2050.github.io/timescales/r/reference/calendar_build.html)
   object, the name of a shipped calendar (see
-  [calendars](https://energyRt.org/reference/calendars.md)), or a
+  [en_calendars](https://energyRt.org/reference/en_calendars.md)), or a
   timetable `data.frame`.
 
 - regions:

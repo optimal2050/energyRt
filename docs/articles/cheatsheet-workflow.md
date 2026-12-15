@@ -5,7 +5,7 @@ and scope variants, the registry, and what changed between two models
 
 [PDF, A4, 2
 pages](https://energyRt.org/cheatsheets/energyRt-cheatsheet-workflow.pdf)
-· energyRt 0.91.5.9023 (dev) · 2026-12-09
+· energyRt 0.91.5.9025 (dev) · 2026-12-14
 
 The project
 
@@ -98,7 +98,7 @@ A model in the project
 
 ``` r
 REGIONS <- "R1"
-CALENDAR <- calendars$annual
+CALENDAR <- en_calendars$annual
 TOY_HORIZON <- newHorizon(
   name = "TOY_HORIZON",
   period = 2030:2040,

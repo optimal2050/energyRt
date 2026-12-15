@@ -15,7 +15,7 @@ the three supported outputs – HTML, Word (docx), and LaTeX/PDF."><meta propert
 
     <a class="navbar-brand me-2" href="../index.html">energyRt</a>
 
-    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Unreleased version">0.91.5.9024</small>
+    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Unreleased version">0.91.5.9025</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -288,7 +288,8 @@ via <code>report_fig_height()</code>.</p></li>
 <li><p><code>report_fig()</code>: Emit a ggplot as a report figure: in-plot
 <code>title</code>/<code>subtitle</code> are dropped (the document names the figure), the
 height follows the facet layout unless <code>h_in</code> is given, and <code>caption</code>
-becomes a pandoc figure caption. <code>NULL</code> plots emit nothing.</p></li>
+becomes a pandoc figure caption. <code>NULL</code> plots emit nothing. A figure of
+several pages is emitted page by page, the caption numbered.</p></li>
 <li><p><code>report_sec()</code>: Section divider + bold title (+ gray note);
 Word gets a markdown heading.</p></li>
 <li><p><code>report_tbl()</code>: One table pipeline: prune empty columns, round

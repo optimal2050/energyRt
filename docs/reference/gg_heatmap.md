@@ -61,7 +61,7 @@ A `ggplot` object.
 ``` r
 if (FALSE) { # \dontrun{
 data("calendars", package = "energyRt")
-cal <- calendars$d365_h24
+cal <- en_calendars$d365_h24
 prof <- data.frame(timeslice = cal@timeframes$HOUR,
                    load  = runif(nrow(cal@timetable)))
 gg_heatmap(prof, calendar = cal, value = "load")

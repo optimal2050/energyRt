@@ -32,17 +32,122 @@ and debugging continue. Upgrading from 0.50 is not a drop-in: see
 
 ### New features
 
+- A geoscale now supplies the region set: with `geoscale =` attached and
+  no `region =`, `config@region` takes the members of the geoscale’s
+  finest geoframe, the way a calendar supplies the timeslices and a
+  horizon the years. An explicit `region` wins, and clearing the
+  geoscale does not clear the regions. A one-geoframe
+  [`geoscale_from_leaftable()`](https://optimal2050.github.io/geoscales/r/reference/geoscale_from_leaftable.html)
+  is therefore a flat region declaration, and neither constructor needs
+  geometry.
+
+- `demand@growth` scales a demand by year and region: the base-year
+  shape times a factor per milestone, interpolated `back.inter.forth`
+  like the demand itself and 1 where nothing is declared. `@units` says
+  which side carries the measure, and the factor reaches no solver.
+
+- `plot_demand(style = "area")` applies `demand@growth`, so the annual
+  band is the level the LP solves and the factor’s own years extend the
+  axis. The model report gains the chart beside the demand heatmaps, and
+  a demand datasheet gains its growth table.
+
+- The shipped `topia` model declares its demand projection in
+  `demand@growth` (1.0 in 2025 to 1.5 in 2050) instead of holding the
+  base year flat across the milestones. Every result of it moves.
+
+- The TOPIA steam plants no longer dispatch as peakers: nuclear runs at
+  a fixed 95% of capacity, and coal and the solid-fuel plant carry a
+  minimum load (0.40, 0.30), ramp times (8 h, 6 h) and an annual
+  load-factor cap of 0.85.
+  [`build_topia()`](https://energyRt.org/reference/build_topia.md) gains
+  `thermal_limits`; `FALSE` lifts the hourly limits.
+
+- [`autoplot()`](https://ggplot2.tidyverse.org/reference/autoplot.html)
+  of a scenario gains `style`: `"area"` draws the hourly dispatch as
+  stacked areas, `"col"` (default) as a column per hour.
+
+- Scenario comparison mixes are coloured by carrier and ordered as
+  scenario plots are; `palette` and `order` set both. Scenarios keep one
+  colour each across the charts, the base in grey, and costs take the
+  energypal `costs` colours.
+
+- [`autoplot()`](https://ggplot2.tidyverse.org/reference/autoplot.html)
+  of a scenario colours vintages on a ramp from the oldest to the newest
+  and clusters in viridis.
+
+- `scales = "auto"` frees the y scales when the tallest panel is more
+  than three times the shortest.
+  [`plot_demand()`](https://energyRt.org/reference/plot_demand.md) and
+  [`plot_weather()`](https://energyRt.org/reference/plot_weather.md)
+  gain `scales` for their line and area styles.
+
+- The object collection chart gives a parameter family a panel per unit
+  where its objects declare several; it stopped with an error.
+
+- A constraint chart names the bounded variable and what it is summed
+  over, and draws one path per technology, region or other index of the
+  right-hand side.
+
+- Ex-post [`levcost()`](https://energyRt.org/reference/levcost.md)
+  returns the yearly cost breakdown per unit of output, as the levelized
+  cost is; it held total costs. The chart lists the yearly total and the
+  NPV in the legend.
+
+- Ex-post [`levcost()`](https://energyRt.org/reference/levcost.md)
+  reports the units the model declares; they read MEUR and PJ whatever
+  the model.
+
+- [`gg_trade_map()`](https://energyRt.org/reference/gg_trade_map.md)
+  gains `view`: routes declared on several geoframes of a geoscale are
+  drawn on a stack of planes, each geoframe with its own routes.
+  `view = "flat"` gives the single map.
+
+- [`gg_trade_map()`](https://energyRt.org/reference/gg_trade_map.md) and
+  [`autoplot()`](https://ggplot2.tidyverse.org/reference/autoplot.html)
+  of a trade draw the network diagram where no map is available; they
+  stopped with an error.
+
+- [`gg_map()`](https://energyRt.org/reference/gg_map.md) names its
+  legend by the quantity mapped and its unit (`ELC output, GWh`); it
+  named the geoscale level.
+
+- [`gg_year_calendars()`](https://energyRt.org/reference/gg_year_calendars.md)
+  puts the legend on the right and says what the weight is.
+
+- [`autoplot()`](https://ggplot2.tidyverse.org/reference/autoplot.html)
+  of a scenario, a scenario comparison and an object collection gains
+  `page`: a figure holds at most twelve panels, and the caption says
+  which are shown and how many pages there are.
+
+- Reports emit every page of a mix figure that has more panels than one
+  page holds.
+
+- [`autoplot()`](https://ggplot2.tidyverse.org/reference/autoplot.html)
+  of a scenario and of a scenario comparison gains `scales`; the default
+  `"auto"` frees the y scales when the tallest panel is more than five
+  times the shortest.
+
+- The difference chart of a scenario comparison (`type = "delta"`)
+  stacks its panels in one column and shortens the row labels; the keys
+  a panel shares go to its title.
+
+- The object collection chart draws each commodity of a process as its
+  own line; they were joined into one.
+
+- The demand key of a scenario mix sits directly under the process
+  legend.
+
 - [`commodity_balance()`](https://energyRt.org/reference/commodity_balance.md)
   reports the supply and use of one commodity as a long table, one row
   per balance variable, signed by the variable’s role so a cell’s rows
   sum to its `vBalance`. Losses are not a row: the terms are already net
   of them.
 
-- `solver_options$mmcloud` sends the matrix to the multimod.cloud GPU
-  queue, which chooses the solver (`mm_solver = "auto"`), and decodes
-  the solution locally; `gpu_*` settings on the preset are passed on.
-  Needs the ‘mmcloud’ package and an API token, checked before the model
-  is written.
+- `solver_options$mmcloud` sends the matrix to the GPU solve service
+  ‘mmcloud’ chooses (`service = "default"`), which chooses the solver
+  (`mm_solver = "auto"`), and decodes the solution locally; `gpu_*`
+  settings on the preset are passed on. Needs the ‘mmcloud’ package and
+  an API token, checked before the model is written.
 
 - [`report()`](https://energyRt.org/reference/report.md) re-renders a
   report that was rendered by different package code or another version
@@ -106,6 +211,42 @@ and debugging continue. Upgrading from 0.50 is not a drop-in: see
   written; `check_matrix = FALSE` in the solver options turns it off,
   and a file above `check_matrix_max_gb` (4 by default) is checked only
   on request.
+
+- [`check_local_details()`](https://energyRt.org/reference/check_local_details.md)
+  reviews the local system details a folder carries before it is shared
+  – the home directory, login, host name, git identity and absolute
+  paths – reading inside compressed `.rds` files too, and reports green,
+  yellow or red. It changes nothing, and green means nothing matched
+  rather than that the folder is cleared for release.
+
+- [`strip_local_details()`](https://energyRt.org/reference/strip_local_details.md)
+  also clears the paths of every stored table, the attributes a solution
+  decoder leaves on results and the source-file references of packages
+  installed from source; links to other scenarios, models and datasets
+  keep a project-relative path. It returns the
+  [`check_local_details()`](https://energyRt.org/reference/check_local_details.md)
+  report.
+
+- Printed output and reports can be shared as they are: a project is
+  named, not located, paths are given relative to the project, and
+  scenario reports leave out the command line, the machine and the user
+  of a run. `options(energyRt.full_paths = TRUE)`, or
+  `full_paths = TRUE` in
+  [`report()`](https://energyRt.org/reference/report.md) and
+  [`check_convergence()`](https://energyRt.org/reference/check_convergence.md),
+  shows them in full.
+
+- Model and scenario reports have a table of contents, numbered figure
+  and table captions in HTML, legends on the right, units on the axes of
+  the result charts, the full calendar and geoscale beside the sample in
+  use, and the retirement windows of stock and of new capacity in the
+  process tables and the windows chart. The demand marker of the
+  generation chart is the year’s demand also on a sampled calendar.
+
+- [`check_convergence()`](https://energyRt.org/reference/check_convergence.md)
+  reads the convergence tables and the solver log of a run and reports
+  where the remaining infeasibility sits, which prices and values had
+  not settled, and what to look at next.
 
 - Writing a matrix reports its phases at verbosity level 1: the build,
   the reductions, the file.
@@ -462,6 +603,10 @@ and debugging continue. Upgrading from 0.50 is not a drop-in: see
   keeps no `scenario.yml`, now says so instead of reporting the scenario
   missing.
 
+- `mark_delete(x, unseal = TRUE)` releases the entry’s seal as it marks
+  it, so a sealed entry is queued for deletion in one call; `FALSE` by
+  default, and it is refused on a version, which is immutable.
+
 - `interpolate_model(storage_cycle = )` overrides every storage’s own
   `@cycle` for one build: `"year"`, `"timeframe"`, or `NULL` (default)
   to honour the objects. The model is not changed and the override is
@@ -624,14 +769,14 @@ and debugging continue. Upgrading from 0.50 is not a drop-in: see
   collapsing each resource to one member per region and leaving the
   supply tiers alone.
 
-- **`calendars$d365_h24_3dpm`**: three consecutive days per month at
+- **`en_calendars$d365_h24_3dpm`**: three consecutive days per month at
   hourly resolution, so a sampled store cycles over 72 hours rather than
   24.
 
-- **`calendars$d365_h24_1wps` and `calendars$d365_h24_1wpm`**: one week
-  per season (672 timeslices) and one week per month (2016) at hourly
-  resolution. Each week starts at the day the daily sample keeps, so the
-  daily samples are subsets of the weekly ones.
+- **`en_calendars$d365_h24_1wps` and `en_calendars$d365_h24_1wpm`**: one
+  week per season (672 timeslices) and one week per month (2016) at
+  hourly resolution. Each week starts at the day the daily sample keeps,
+  so the daily samples are subsets of the weekly ones.
 
 - **`build_topia(storage_duration = , storage_inp2out = )` set a store’s
   shape**: a number pins the ratio, two give it a range, `"free"` unpins
@@ -708,7 +853,7 @@ and debugging continue. Upgrading from 0.50 is not a drop-in: see
 
   ``` r
 
-  mod <- setCalendar(mod, calendars$d365_h24_1dpm, years = 2040)
+  mod <- setCalendar(mod, en_calendars$d365_h24_1dpm, years = 2040)
   getYearCalendars(mod)
   ```
 
@@ -1166,7 +1311,7 @@ and debugging continue. Upgrading from 0.50 is not a drop-in: see
 
 - [`prepare_for_sharing()`](https://energyRt.org/reference/prepare_for_sharing.md)
   and
-  [`strip_user_info()`](https://energyRt.org/reference/strip_user_info.md).
+  [`strip_local_details()`](https://energyRt.org/reference/strip_local_details.md).
 
 - The dataset store keeps versions by content under one name
   (`datasets/<name>/<hash>/`): saving other content under a name adds a
@@ -1379,7 +1524,7 @@ and debugging continue. Upgrading from 0.50 is not a drop-in: see
 - TOPIA (was UTOPIA) rebuilt as one 11-region model: land as the scarce
   resource (`LANDS`, `LANDW`) in place of `SOL`/`WIN`, wind site
   clusters, vintages, fuel supply curves, a transmission network from
-  the geoscale, and a hydrogen chain (`H2ELC`, `STG_H2`, `EXP_H2`).
+  the geoscale, and a hydrogen chain (`H2PEM`, `STG_H2`, `EXP_H2`).
   Tangled from `vignettes/topia-build.Rmd`.
 
 - New TOPIA lever `GREEN_H2`: electrolysis capped by renewable
@@ -1387,6 +1532,16 @@ and debugging continue. Upgrading from 0.50 is not a drop-in: see
   unbundling).
 
 ### Breaking changes
+
+- The shipped calendar and horizon catalogues are `en_calendars` and
+  `en_horizons`; they were `calendars` and `horizons`. `timescales`
+  ships its own catalogue, and both packages called it `calendars` and
+  both carried `d365_h24`, so whichever was attached second decided what
+  the bare name meant –
+  [`newModel()`](https://energyRt.org/reference/newModel.md) then
+  refused a
+  [`timescales::Calendar`](https://optimal2050.github.io/timescales/r/reference/Calendar.html)
+  as not being a `calendar`. There is no alias: the old names are gone.
 
 - Progress and notes are printed to standard output, not signalled as
   messages: `verbose = 0` (or `options(energyRt.verbose = 0)`) silences
@@ -1895,6 +2050,12 @@ and debugging continue. Upgrading from 0.50 is not a drop-in: see
   profiles are built for; `"m12_h24"` and `"topia_seasons"` are removed.
 
 ### Bug fixes
+
+- The demand total reported by
+  [`report()`](https://energyRt.org/reference/report.md) is the annual
+  total: weighted by the calendar and grown. It summed the declared
+  timeslice rates, which is the annual total only where every weight is
+  1, and ignored `@growth` entirely.
 
 - A matrix solve keeps its matrix after the decode, gzipped
   (`model.mps.gz`, about 7 times smaller), instead of deleting it:

@@ -65,36 +65,36 @@ The hours a timeslice stands for are `share` x `width` x `weight` x
 ``` r
 
 # one timeslice of each design; a share of 0.000114 is one hour, 1/8760
-subset(calendars$d365_h24@timetable, HOUR == "d015_h00")       # full
+subset(en_calendars$d365_h24@timetable, HOUR == "d015_h00")       # full
 #>    ANNUAL   YDAY     HOUR        share weight width
 #>    <char> <char>   <char>        <num>  <num> <num>
 #> 1: ANNUAL   d015 d015_h00 0.0001141553      1     1
-subset(calendars$d365_h24_1dps@timetable, HOUR == "d015_h00")  # sampled
+subset(en_calendars$d365_h24_1dps@timetable, HOUR == "d015_h00")  # sampled
 #>    ANNUAL   YDAY     HOUR        share weight width
 #>    <char> <char>   <char>        <num>  <num> <num>
 #> 1: ANNUAL   d015 d015_h00 0.0001141553  91.25     1
-subset(calendars$s4_h24@timetable, HOUR == "WIN_h00")          # averaged
+subset(en_calendars$s4_h24@timetable, HOUR == "WIN_h00")          # averaged
 #>    ANNUAL SEASON    HOUR        share weight width
 #>    <char> <char>  <char>        <num>  <num> <num>
 #> 1: ANNUAL    WIN WIN_h00 0.0001141553     90     1
-subset(calendars$s4_hp3@timetable, HOUR == "WIN_DAY")          # blocks
+subset(en_calendars$s4_hp3@timetable, HOUR == "WIN_DAY")          # blocks
 #>    ANNUAL SEASON    HOUR        share weight width
 #>    <char> <char>  <char>        <num>  <num> <num>
 #> 1: ANNUAL    WIN WIN_DAY 0.0001141553     90    11
 
 # the part of the year the timeslices enumerate: 96/8760 in all three
-calendars$d365_h24_1dps@year_fraction
+en_calendars$d365_h24_1dps@year_fraction
 #> [1] 0.0109589
-calendars$s4_h24@year_fraction
+en_calendars$s4_h24@year_fraction
 #> [1] 0.0109589
-calendars$s4_hp3@year_fraction
+en_calendars$s4_hp3@year_fraction
 #> [1] 0.0109589
 
-calendars$d365_h24_1dps@misc$sample_of$name
+en_calendars$d365_h24_1dps@misc$sample_of$name
 #> [1] "d365_h24"
-calendars$s4_h24@misc$sample_of
+en_calendars$s4_h24@misc$sample_of
 #> NULL
-calendars$s4_hp3@units
+en_calendars$s4_hp3@units
 #> $HOUR
 #> [1] 1
 ```
@@ -166,9 +166,9 @@ the year among the timeslices it is given, so each is its own unit:
 hours. The share of a timeslice of a level named `HOUR` is one hour of
 the year, and a table that gives it a longer share is refused; the hours
 of an average day are written as a table with `share = 1/8760` and the
-days in `weight`, as in `calendars$s4_h24@timetable`, and a block of
+days in `weight`, as in `en_calendars$s4_h24@timetable`, and a block of
 hours with its hours in `width` as well, as in
-`calendars$s4_hp3@timetable`.
+`en_calendars$s4_hp3@timetable`.
 
 Unequal **shares** are given per timeslice; a nested
 `list(<share>, <LEVEL> = ...)` attaches child levels. TOPIA’s
@@ -251,7 +251,7 @@ seasons are `WIN/SPR/SUM/FAL` in calendar order):
 
 ``` r
 
-names(calendars)
+names(en_calendars)
 #>  [1] "annual"            "m12"               "m12a"             
 #>  [4] "q4"                "s4"                "s4_h24"           
 #>  [7] "m12_h24"           "wd7_h24"           "w52_h24"          
@@ -261,7 +261,7 @@ names(calendars)
 #> [19] "m12_d365_h24"      "m12_d365_h24_1dpm"
 topia$modules$calendars$d365_h24@desc
 #> [1] "YDAY/HOUR calendar (8760 timeslices; truncated, regular) (timescales 0.8.0)"
-s4 <- as.data.frame(calendars$s4@timetable)[, c("SEASON", "share")]
+s4 <- as.data.frame(en_calendars$s4@timetable)[, c("SEASON", "share")]
 s4$share <- round(s4$share, 4)
 s4
 #>   SEASON  share
@@ -283,9 +283,9 @@ one sampled day to the next unless they are adjacent in the year
 
 ``` r
 
-calendars$d365_h24_1dpm@year_fraction   # one day per month
+en_calendars$d365_h24_1dpm@year_fraction   # one day per month
 #> [1] 0.03287671
-calendars$d365_h24_1dpm@misc$sample_of$name
+en_calendars$d365_h24_1dpm@misc$sample_of$name
 #> [1] "d365_h24"
 ```
 
@@ -450,10 +450,14 @@ bookkeeping stays cheap.
 
 ## Space: regions and geoscales
 
-A model’s `region` vector is its finest spatial resolution. A `Geoscale`
-adds the hierarchy above those regions: for example, province inside
-zone inside nation. It is built from a leaf table with one row per
-finest region and one column per level:
+A model’s `region` vector is its finest spatial resolution. Declared on
+its own it is also the only one:
+`newModel("demo", region = c("R1", "R2"))` is a one-level model, and
+`sets$region` holds exactly those two codes with nothing above them. A
+`Geoscale` is what makes a model multi-level, adding the hierarchy above
+those regions: for example, province inside zone inside nation. It is
+built from a leaf table with one row per finest region and one column
+per level:
 
 ``` r
 
@@ -474,6 +478,35 @@ gg_geoscale(gs, type = "icicle", weight = "km2")
 
 ![](resolution_files/figure-html/geoscale-1.png)
 
+### A geoscale without a map
+
+Nothing in that call is geographic.
+[`geoscale_from_leaftable()`](https://optimal2050.github.io/geoscales/r/reference/geoscale_from_leaftable.html)
+takes a plain wide table, coarsest column first, and its `geometry`
+argument is optional;
+[`geoscale_build()`](https://optimal2050.github.io/geoscales/r/reference/geoscale_build.html),
+which assembles ragged or cross-cutting hierarchies from parent–child
+crosswalks instead of one wide table, takes no geometry at all. So a
+multi-level model can be declared where no map exists: synthetic
+regions, administrative codes nobody has drawn, market zones that cut
+across borders. The optimisation side needs nothing further, because the
+region hierarchy is read off the crosswalk the leaf table already
+states, and a commodity’s `geoframe` resolves against that.
+
+What a geometry-less geoscale gives up is drawing and adjacency.
+[`gg_map()`](https://energyRt.org/reference/gg_map.md) requires geometry
+and says so,
+[`gg_trade_map()`](https://energyRt.org/reference/gg_trade_map.md) falls
+back to a network diagram, and contiguity-constrained clustering is
+unavailable, since
+[`geoscale_adjacent()`](https://optimal2050.github.io/geoscales/r/reference/geoscale_adjacent.html)
+asks `sf` which polygons touch. Weights are the other thing a map would
+otherwise supply: with no area to derive them from, pass `weights =` (as
+above) or add one later with
+[`geoscale_add_weight()`](https://optimal2050.github.io/geoscales/r/reference/geoscale_add_weight.html).
+A weight is what apportions a quantity when a subset divides a coarse
+group, and it is what the icicle widths are drawn from.
+
 Attach the hierarchy when the model is created, or later with
 [`setGeoscale()`](https://energyRt.org/reference/setGeoscale.md):
 
@@ -482,6 +515,26 @@ Attach the hierarchy when the model is created, or later with
 mod <- newModel("demo", region = c("R1", "R2", "R3", "R4"), geoscale = gs)
 mod <- setGeoscale(mod, gs)
 ```
+
+The `region` argument is optional once a geoscale is attached: the
+members of its finest geoframe become the region set, the way a calendar
+supplies the timeslices and a horizon the years, and one line at
+`verbose = 1` names the geoframe and the count. A region set given
+explicitly always wins, so the call above declares `R1`–`R4` whether or
+not the geoscale carries more ground. One object can therefore carry the
+whole spatial declaration:
+
+``` r
+
+mod <- newModel("demo", geoscale = gs)
+#> regions from the geoscale: 4 at geoframe 'province' (R1, R2, R3, R4)
+mod@config@region
+#> [1] "R1" "R2" "R3" "R4"
+```
+
+A geoscale with a single geoframe is the degenerate case of this, and a
+legitimate way to declare a flat region set: it supplies the members and
+adds no hierarchy.
 
 Attaching a geoscale does not coarsen the model. It makes coarser cells
 available. A commodity opts into one with `geoframe`:

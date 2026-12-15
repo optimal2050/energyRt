@@ -40,7 +40,7 @@ own.
 
 ``` r
 if (FALSE) { # \dontrun{
-mod <- setCalendar(mod, calendars$d365_h24_1dpm, years = 2035)
+mod <- setCalendar(mod, en_calendars$d365_h24_1dpm, years = 2035)
 gg_year_calendars(mod)
 } # }
 ```

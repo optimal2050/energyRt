@@ -71,10 +71,11 @@
 <url><loc>https://energyRt.org/reference/build_mappings.html</loc></url>
 <url><loc>https://energyRt.org/reference/build_topia.html</loc></url>
 <url><loc>https://energyRt.org/reference/calendar.html</loc></url>
-<url><loc>https://energyRt.org/reference/calendars.html</loc></url>
 <url><loc>https://energyRt.org/reference/calendar_samples.html</loc></url>
+<url><loc>https://energyRt.org/reference/check_convergence.html</loc></url>
 <url><loc>https://energyRt.org/reference/check_feasibility.html</loc></url>
 <url><loc>https://energyRt.org/reference/check_geoscale_regions.html</loc></url>
+<url><loc>https://energyRt.org/reference/check_local_details.html</loc></url>
 <url><loc>https://energyRt.org/reference/check_matrix.html</loc></url>
 <url><loc>https://energyRt.org/reference/check_model_levels.html</loc></url>
 <url><loc>https://energyRt.org/reference/check_name.html</loc></url>
@@ -144,11 +145,13 @@
 <url><loc>https://energyRt.org/reference/energyRt-options.html</loc></url>
 <url><loc>https://energyRt.org/reference/energyRt-package.html</loc></url>
 <url><loc>https://energyRt.org/reference/energyRt-validity.html</loc></url>
+<url><loc>https://energyRt.org/reference/en_calendars.html</loc></url>
 <url><loc>https://energyRt.org/reference/en_characters_to_factors.html</loc></url>
 <url><loc>https://energyRt.org/reference/en_check.html</loc></url>
 <url><loc>https://energyRt.org/reference/en_check_packages.html</loc></url>
 <url><loc>https://energyRt.org/reference/en_config.html</loc></url>
 <url><loc>https://energyRt.org/reference/en_config_show.html</loc></url>
+<url><loc>https://energyRt.org/reference/en_horizons.html</loc></url>
 <url><loc>https://energyRt.org/reference/en_install_deps.html</loc></url>
 <url><loc>https://energyRt.org/reference/en_install_julia_pkgs.html</loc></url>
 <url><loc>https://energyRt.org/reference/en_install_python_deps.html</loc></url>
@@ -194,7 +197,6 @@
 <url><loc>https://energyRt.org/reference/ghost_options.html</loc></url>
 <url><loc>https://energyRt.org/reference/guided_gap.html</loc></url>
 <url><loc>https://energyRt.org/reference/guided_windows.html</loc></url>
-<url><loc>https://energyRt.org/reference/horizons.html</loc></url>
 <url><loc>https://energyRt.org/reference/horizon_windows.html</loc></url>
 <url><loc>https://energyRt.org/reference/import_solution.html</loc></url>
 <url><loc>https://energyRt.org/reference/index.html</loc></url>
@@ -343,7 +345,7 @@
 <url><loc>https://energyRt.org/reference/storage.html</loc></url>
 <url><loc>https://energyRt.org/reference/storage_duration.html</loc></url>
 <url><loc>https://energyRt.org/reference/storage_format.html</loc></url>
-<url><loc>https://energyRt.org/reference/strip_user_info.html</loc></url>
+<url><loc>https://energyRt.org/reference/strip_local_details.html</loc></url>
 <url><loc>https://energyRt.org/reference/subset_model_regions.html</loc></url>
 <url><loc>https://energyRt.org/reference/summary.html</loc></url>
 <url><loc>https://energyRt.org/reference/supply-class.html</loc></url>

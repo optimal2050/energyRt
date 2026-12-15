@@ -25,7 +25,7 @@ continent)."><meta property="og:image" content="https://energyRt.org/logo.png"><
 
     <a class="navbar-brand me-2" href="../index.html">energyRt</a>
 
-    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Unreleased version">0.91.5.9024</small>
+    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Unreleased version">0.91.5.9025</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -105,10 +105,11 @@ the <code>topia$geoscales</code> layouts (<code>squares</code>, <code>honeycomb<
 <span>  <span class="va">object</span>,</span>
 <span>  map <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  labels <span class="op">=</span> <span class="cn">TRUE</span>,</span>
-<span>  route_color <span class="op">=</span> <span class="st">"steelblue"</span>,</span>
+<span>  route_color <span class="op">=</span> <span class="st">"dodgerblue"</span>,</span>
 <span>  level <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  comm <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  palette <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  view <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"auto"</span>, <span class="st">"stack"</span>, <span class="st">"flat"</span><span class="op">)</span>,</span>
 <span>  <span class="va">...</span></span>
 <span><span class="op">)</span></span>
 <span></span>
@@ -137,12 +138,14 @@ it, only centroids and routes are drawn.</p></dd>
 
 
 <dt id="arg-route-color">route_color<a class="anchor" aria-label="anchor" href="#arg-route-color"></a></dt>
-<dd><p>Colour of the route arrows.</p></dd>
+<dd><p>Colour of the route arrows. The regions a route reaches
+are filled in wheat, the others in grey.</p></dd>
 
 
 <dt id="arg-level">level<a class="anchor" aria-label="anchor" href="#arg-level"></a></dt>
 <dd><p>When <code>map</code> is a <code>Geoscale</code>, which level to draw. Defaults to the
-finest, i.e. the model's own regions.</p></dd>
+geoframe the routes are declared on where they share one, and to the
+finest, i.e. the model's own regions, otherwise.</p></dd>
 
 
 <dt id="arg-comm">comm<a class="anchor" aria-label="anchor" href="#arg-comm"></a></dt>
@@ -154,8 +157,16 @@ the readable case.</p></dd>
 
 <dt id="arg-palette">palette<a class="anchor" aria-label="anchor" href="#arg-palette"></a></dt>
 <dd><p><code>NULL</code> (default), or the name of an energypal palette
-(<code>"combined_shades"</code>): the routes are then drawn in the colour that
+(<code>"carriers"</code>): the routes are then drawn in the colour that
 palette gives the traded commodity, where the trades carry one.</p></dd>
+
+
+<dt id="arg-view">view<a class="anchor" aria-label="anchor" href="#arg-view"></a></dt>
+<dd><p>how to draw routes declared on several geoframes of a
+geoscale: <code>"stack"</code>, the planes of the geoscale one above another, each
+with the routes between its own regions; <code>"flat"</code>, one map with the
+routes coloured by geoframe; <code>"auto"</code> (default), the stack where the
+routes are on more than one geoframe and it can be drawn.</p></dd>
 
 
 <dt id="arg--">...<a class="anchor" aria-label="anchor" href="#arg--"></a></dt>

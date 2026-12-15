@@ -54,6 +54,7 @@ the run's `run.yml` (`duals_returned`) say which.
 themselves.
 
 Other solving:
+[`check_convergence()`](https://energyRt.org/reference/check_convergence.md),
 [`commodity_balance()`](https://energyRt.org/reference/commodity_balance.md),
 [`mm_run()`](https://energyRt.org/reference/mm_run.md),
 [`read_solution()`](https://energyRt.org/reference/read.md),

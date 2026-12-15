@@ -6,7 +6,7 @@ derived values work
 
 [PDF, A4, 2
 pages](https://energyRt.org/cheatsheets/energyRt-cheatsheet-parameters.pdf)
-· energyRt 0.91.5.9023 (dev) · 2026-12-09
+· energyRt 0.91.5.9025 (dev) · 2026-12-14
 
 From a slot to a parameter
 

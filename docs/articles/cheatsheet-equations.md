@@ -5,7 +5,7 @@ equation of the model by the brick that generates it
 
 [PDF, A4, 2
 pages](https://energyRt.org/cheatsheets/energyRt-cheatsheet-equations.pdf)
-· energyRt 0.91.5.9023 (dev) · 2026-12-09
+· energyRt 0.91.5.9025 (dev) · 2026-12-14
 
 The objective
 

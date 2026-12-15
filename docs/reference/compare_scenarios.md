@@ -37,6 +37,10 @@ autoplot(
   position = c("facet", "dodge"),
   variable = NULL,
   top_n = 12,
+  scales = "auto",
+  page = 1,
+  palette = NULL,
+  order = NULL,
   ...
 )
 
@@ -124,6 +128,27 @@ plot(x, y, ...)
 - variable:
 
   for `type = "delta"`: restrict to one variable.
+
+- scales:
+
+  the y scales of the mix charts drawn per region: `"fixed"`, `"free_y"`
+  (one scale per region, shared by the scenarios), or `"auto"`
+  (default): one scale unless the largest region is more than three
+  times the smallest, which the caption then notes.
+
+- page:
+
+  which page of panels to draw. A mix chart holds four regions,
+  `type = "delta"` twelve variables; the caption says which are shown
+  and how many pages there are.
+
+- palette, order:
+
+  for the mix charts, as in
+  [`autoplot.scenario()`](https://energyRt.org/reference/autoplot.scenario.md):
+  the energypal palette that colours each process by its carrier
+  (default `"carriers"` where energypal is installed, `FALSE` for the
+  ggplot2 hues) and the ordering of the stack.
 
 - y:
 

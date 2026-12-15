@@ -7,7 +7,7 @@ folder can move between machines or leave the team.
 ## Usage
 
 ``` r
-strip_user_info(
+strip_local_details(
   object,
   path = NULL,
   scope = c("share", "store"),
@@ -44,12 +44,25 @@ strip_user_info(
 
   logical.
 
+  Links to other scenarios, models and datasets keep their name and
+  hash, and a path inside the project is made relative to it rather than
+  removed, so a scenario built on a base still finds the base's tables.
+  Paths deeper in the stored object are cleared as well: those of every
+  stored table, the attributes a solution decoder leaves on results, and
+  the source-file references of packages installed from source.
+
+  After the pass the copy is checked with
+  [`check_local_details()`](https://energyRt.org/reference/check_local_details.md),
+  whose result is returned; it reports, it does not remove.
+
 ## Value
 
 invisibly, a list with `path`, `scope`, `run_yml` (run and solution
-records scrubbed), `solver_csv`, and `remaining` — files that still
-contain the home directory or user name after the pass, which should be
-empty.
+records scrubbed), `solver_csv`, `remaining` — files that still contain
+the home directory or user name after the pass, which should be empty —
+and `check`, the
+[`check_local_details()`](https://energyRt.org/reference/check_local_details.md)
+report on the result.
 
 ## Details
 
@@ -82,6 +95,7 @@ unless `confirm = TRUE`.
 
 ## See also
 
+[`check_local_details()`](https://energyRt.org/reference/check_local_details.md),
 [`prepare_for_sharing()`](https://energyRt.org/reference/prepare_for_sharing.md),
 [`scenario_artifacts()`](https://energyRt.org/reference/scenario_artifacts.md)
 
@@ -94,6 +108,6 @@ scen <- getScenario("REF")
 
 # in place, on the scenario's own folder -- `confirm = TRUE` is required
 # because it rewrites what is on disk
-strip_user_info(scen, confirm = TRUE)
+strip_local_details(scen, confirm = TRUE)
 } # }
 ```

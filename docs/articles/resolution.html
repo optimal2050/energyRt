@@ -26,7 +26,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">energyRt</a>
 
-    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Unreleased version">0.91.5.9024</small>
+    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Unreleased version">0.91.5.9025</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -209,36 +209,36 @@ timeslice out.</li>
 model is <code>share</code> x <code>width</code>.</p>
 <div class="sourceCode" id="cb1"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="co"># one timeslice of each design; a share of 0.000114 is one hour, 1/8760</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/base/subset.html" class="external-link">subset</a></span><span class="op">(</span><span class="va">calendars</span><span class="op">$</span><span class="va">d365_h24</span><span class="op">@</span><span class="va">timetable</span>, <span class="va">HOUR</span> <span class="op">==</span> <span class="st">"d015_h00"</span><span class="op">)</span>       <span class="co"># full</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/subset.html" class="external-link">subset</a></span><span class="op">(</span><span class="va">en_calendars</span><span class="op">$</span><span class="va">d365_h24</span><span class="op">@</span><span class="va">timetable</span>, <span class="va">HOUR</span> <span class="op">==</span> <span class="st">"d015_h00"</span><span class="op">)</span>       <span class="co"># full</span></span>
 <span><span class="co">#&gt;    ANNUAL   YDAY     HOUR        share weight width</span></span>
 <span><span class="co">#&gt;    &lt;char&gt; &lt;char&gt;   &lt;char&gt;        &lt;num&gt;  &lt;num&gt; &lt;num&gt;</span></span>
 <span><span class="co">#&gt; 1: ANNUAL   d015 d015_h00 0.0001141553      1     1</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/base/subset.html" class="external-link">subset</a></span><span class="op">(</span><span class="va">calendars</span><span class="op">$</span><span class="va">d365_h24_1dps</span><span class="op">@</span><span class="va">timetable</span>, <span class="va">HOUR</span> <span class="op">==</span> <span class="st">"d015_h00"</span><span class="op">)</span>  <span class="co"># sampled</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/subset.html" class="external-link">subset</a></span><span class="op">(</span><span class="va">en_calendars</span><span class="op">$</span><span class="va">d365_h24_1dps</span><span class="op">@</span><span class="va">timetable</span>, <span class="va">HOUR</span> <span class="op">==</span> <span class="st">"d015_h00"</span><span class="op">)</span>  <span class="co"># sampled</span></span>
 <span><span class="co">#&gt;    ANNUAL   YDAY     HOUR        share weight width</span></span>
 <span><span class="co">#&gt;    &lt;char&gt; &lt;char&gt;   &lt;char&gt;        &lt;num&gt;  &lt;num&gt; &lt;num&gt;</span></span>
 <span><span class="co">#&gt; 1: ANNUAL   d015 d015_h00 0.0001141553  91.25     1</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/base/subset.html" class="external-link">subset</a></span><span class="op">(</span><span class="va">calendars</span><span class="op">$</span><span class="va">s4_h24</span><span class="op">@</span><span class="va">timetable</span>, <span class="va">HOUR</span> <span class="op">==</span> <span class="st">"WIN_h00"</span><span class="op">)</span>          <span class="co"># averaged</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/subset.html" class="external-link">subset</a></span><span class="op">(</span><span class="va">en_calendars</span><span class="op">$</span><span class="va">s4_h24</span><span class="op">@</span><span class="va">timetable</span>, <span class="va">HOUR</span> <span class="op">==</span> <span class="st">"WIN_h00"</span><span class="op">)</span>          <span class="co"># averaged</span></span>
 <span><span class="co">#&gt;    ANNUAL SEASON    HOUR        share weight width</span></span>
 <span><span class="co">#&gt;    &lt;char&gt; &lt;char&gt;  &lt;char&gt;        &lt;num&gt;  &lt;num&gt; &lt;num&gt;</span></span>
 <span><span class="co">#&gt; 1: ANNUAL    WIN WIN_h00 0.0001141553     90     1</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/base/subset.html" class="external-link">subset</a></span><span class="op">(</span><span class="va">calendars</span><span class="op">$</span><span class="va">s4_hp3</span><span class="op">@</span><span class="va">timetable</span>, <span class="va">HOUR</span> <span class="op">==</span> <span class="st">"WIN_DAY"</span><span class="op">)</span>          <span class="co"># blocks</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/subset.html" class="external-link">subset</a></span><span class="op">(</span><span class="va">en_calendars</span><span class="op">$</span><span class="va">s4_hp3</span><span class="op">@</span><span class="va">timetable</span>, <span class="va">HOUR</span> <span class="op">==</span> <span class="st">"WIN_DAY"</span><span class="op">)</span>          <span class="co"># blocks</span></span>
 <span><span class="co">#&gt;    ANNUAL SEASON    HOUR        share weight width</span></span>
 <span><span class="co">#&gt;    &lt;char&gt; &lt;char&gt;  &lt;char&gt;        &lt;num&gt;  &lt;num&gt; &lt;num&gt;</span></span>
 <span><span class="co">#&gt; 1: ANNUAL    WIN WIN_DAY 0.0001141553     90    11</span></span>
 <span></span>
 <span><span class="co"># the part of the year the timeslices enumerate: 96/8760 in all three</span></span>
-<span><span class="va">calendars</span><span class="op">$</span><span class="va">d365_h24_1dps</span><span class="op">@</span><span class="va">year_fraction</span></span>
+<span><span class="va">en_calendars</span><span class="op">$</span><span class="va">d365_h24_1dps</span><span class="op">@</span><span class="va">year_fraction</span></span>
 <span><span class="co">#&gt; [1] 0.0109589</span></span>
-<span><span class="va">calendars</span><span class="op">$</span><span class="va">s4_h24</span><span class="op">@</span><span class="va">year_fraction</span></span>
+<span><span class="va">en_calendars</span><span class="op">$</span><span class="va">s4_h24</span><span class="op">@</span><span class="va">year_fraction</span></span>
 <span><span class="co">#&gt; [1] 0.0109589</span></span>
-<span><span class="va">calendars</span><span class="op">$</span><span class="va">s4_hp3</span><span class="op">@</span><span class="va">year_fraction</span></span>
+<span><span class="va">en_calendars</span><span class="op">$</span><span class="va">s4_hp3</span><span class="op">@</span><span class="va">year_fraction</span></span>
 <span><span class="co">#&gt; [1] 0.0109589</span></span>
 <span></span>
-<span><span class="va">calendars</span><span class="op">$</span><span class="va">d365_h24_1dps</span><span class="op">@</span><span class="va">misc</span><span class="op">$</span><span class="va">sample_of</span><span class="op">$</span><span class="va">name</span></span>
+<span><span class="va">en_calendars</span><span class="op">$</span><span class="va">d365_h24_1dps</span><span class="op">@</span><span class="va">misc</span><span class="op">$</span><span class="va">sample_of</span><span class="op">$</span><span class="va">name</span></span>
 <span><span class="co">#&gt; [1] "d365_h24"</span></span>
-<span><span class="va">calendars</span><span class="op">$</span><span class="va">s4_h24</span><span class="op">@</span><span class="va">misc</span><span class="op">$</span><span class="va">sample_of</span></span>
+<span><span class="va">en_calendars</span><span class="op">$</span><span class="va">s4_h24</span><span class="op">@</span><span class="va">misc</span><span class="op">$</span><span class="va">sample_of</span></span>
 <span><span class="co">#&gt; NULL</span></span>
-<span><span class="va">calendars</span><span class="op">$</span><span class="va">s4_hp3</span><span class="op">@</span><span class="va">units</span></span>
+<span><span class="va">en_calendars</span><span class="op">$</span><span class="va">s4_hp3</span><span class="op">@</span><span class="va">units</span></span>
 <span><span class="co">#&gt; $HOUR</span></span>
 <span><span class="co">#&gt; [1] 1</span></span></code></pre></div>
 <ul>
@@ -315,9 +315,9 @@ hours. The share of a timeslice of a level named <code>HOUR</code> is
 one hour of the year, and a table that gives it a longer share is
 refused; the hours of an average day are written as a table with
 <code>share = 1/8760</code> and the days in <code>weight</code>, as in
-<code>calendars$s4_h24@timetable</code>, and a block of hours with its
-hours in <code>width</code> as well, as in
-<code>calendars$s4_hp3@timetable</code>.</p>
+<code>en_calendars$s4_h24@timetable</code>, and a block of hours with
+its hours in <code>width</code> as well, as in
+<code>en_calendars$s4_hp3@timetable</code>.</p>
 <p>Unequal <strong>shares</strong> are given per timeslice; a nested
 <code>list(&lt;share&gt;, &lt;LEVEL&gt; = ...)</code> attaches child
 levels. TOPIA’s 12-timeslice calendar makes peak hours short and winter
@@ -396,7 +396,7 @@ dependency — with day-proportional shares (a month’s share is its day
 count over 365; seasons are <code>WIN/SPR/SUM/FAL</code> in calendar
 order):</p>
 <div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/names.html" class="external-link">names</a></span><span class="op">(</span><span class="va">calendars</span><span class="op">)</span></span>
+<code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/names.html" class="external-link">names</a></span><span class="op">(</span><span class="va">en_calendars</span><span class="op">)</span></span>
 <span><span class="co">#&gt;  [1] "annual"            "m12"               "m12a"             </span></span>
 <span><span class="co">#&gt;  [4] "q4"                "s4"                "s4_h24"           </span></span>
 <span><span class="co">#&gt;  [7] "m12_h24"           "wd7_h24"           "w52_h24"          </span></span>
@@ -406,7 +406,7 @@ order):</p>
 <span><span class="co">#&gt; [19] "m12_d365_h24"      "m12_d365_h24_1dpm"</span></span>
 <span><span class="va">topia</span><span class="op">$</span><span class="va">modules</span><span class="op">$</span><span class="va">calendars</span><span class="op">$</span><span class="va">d365_h24</span><span class="op">@</span><span class="va">desc</span></span>
 <span><span class="co">#&gt; [1] "YDAY/HOUR calendar (8760 timeslices; truncated, regular) (timescales 0.8.0)"</span></span>
-<span><span class="va">s4</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/as.data.frame.html" class="external-link">as.data.frame</a></span><span class="op">(</span><span class="va">calendars</span><span class="op">$</span><span class="va">s4</span><span class="op">@</span><span class="va">timetable</span><span class="op">)</span><span class="op">[</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"SEASON"</span>, <span class="st">"share"</span><span class="op">)</span><span class="op">]</span></span>
+<span><span class="va">s4</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/as.data.frame.html" class="external-link">as.data.frame</a></span><span class="op">(</span><span class="va">en_calendars</span><span class="op">$</span><span class="va">s4</span><span class="op">@</span><span class="va">timetable</span><span class="op">)</span><span class="op">[</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"SEASON"</span>, <span class="st">"share"</span><span class="op">)</span><span class="op">]</span></span>
 <span><span class="va">s4</span><span class="op">$</span><span class="va">share</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="va">s4</span><span class="op">$</span><span class="va">share</span>, <span class="fl">4</span><span class="op">)</span></span>
 <span><span class="va">s4</span></span>
 <span><span class="co">#&gt;   SEASON  share</span></span>
@@ -423,9 +423,9 @@ reads where the sample leaves a gap: a storage level is not carried from
 one sampled day to the next unless they are adjacent in the year
 (<code>bridge_storage_gaps</code>):</p>
 <div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">calendars</span><span class="op">$</span><span class="va">d365_h24_1dpm</span><span class="op">@</span><span class="va">year_fraction</span>   <span class="co"># one day per month</span></span>
+<code class="sourceCode R"><span><span class="va">en_calendars</span><span class="op">$</span><span class="va">d365_h24_1dpm</span><span class="op">@</span><span class="va">year_fraction</span>   <span class="co"># one day per month</span></span>
 <span><span class="co">#&gt; [1] 0.03287671</span></span>
-<span><span class="va">calendars</span><span class="op">$</span><span class="va">d365_h24_1dpm</span><span class="op">@</span><span class="va">misc</span><span class="op">$</span><span class="va">sample_of</span><span class="op">$</span><span class="va">name</span></span>
+<span><span class="va">en_calendars</span><span class="op">$</span><span class="va">d365_h24_1dpm</span><span class="op">@</span><span class="va">misc</span><span class="op">$</span><span class="va">sample_of</span><span class="op">$</span><span class="va">name</span></span>
 <span><span class="co">#&gt; [1] "d365_h24"</span></span></code></pre></div>
 <p>Pick one and pass it to <code>newModel(calendar = ...)</code>. A
 calendar has to hold the timeslices the model’s own data is declared at:
@@ -562,10 +562,13 @@ follow it — annual bookkeeping stays cheap.</p>
 <h2 id="space-regions-and-geoscales">Space: regions and geoscales<a class="anchor" aria-label="anchor" href="#space-regions-and-geoscales"></a>
 </h2>
 <p>A model’s <code>region</code> vector is its finest spatial
-resolution. A <code>Geoscale</code> adds the hierarchy above those
-regions: for example, province inside zone inside nation. It is built
-from a leaf table with one row per finest region and one column per
-level:</p>
+resolution. Declared on its own it is also the only one:
+<code>newModel("demo", region = c("R1", "R2"))</code> is a one-level
+model, and <code>sets$region</code> holds exactly those two codes with
+nothing above them. A <code>Geoscale</code> is what makes a model
+multi-level, adding the hierarchy above those regions: for example,
+province inside zone inside nation. It is built from a leaf table with
+one row per finest region and one column per level:</p>
 <div class="sourceCode" id="cb15"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">gs</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://optimal2050.github.io/geoscales/r/reference/geoscale_from_leaftable.html" class="external-link">geoscale_from_leaftable</a></span><span class="op">(</span></span>
 <span>  <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span></span>
@@ -581,15 +584,55 @@ level:</p>
 <span></span>
 <span><span class="fu"><a href="https://optimal2050.github.io/geoscales/r/reference/gg_geoscale.html" class="external-link">gg_geoscale</a></span><span class="op">(</span><span class="va">gs</span>, type <span class="op">=</span> <span class="st">"icicle"</span>, weight <span class="op">=</span> <span class="st">"km2"</span><span class="op">)</span></span></code></pre></div>
 <p><img src="resolution_files/figure-html/geoscale-1.png"><!-- --></p>
+<div class="section level3">
+<h3 id="a-geoscale-without-a-map">A geoscale without a map<a class="anchor" aria-label="anchor" href="#a-geoscale-without-a-map"></a>
+</h3>
+<p>Nothing in that call is geographic.
+<code><a href="https://optimal2050.github.io/geoscales/r/reference/geoscale_from_leaftable.html" class="external-link">geoscale_from_leaftable()</a></code> takes a plain wide table,
+coarsest column first, and its <code>geometry</code> argument is
+optional; <code><a href="https://optimal2050.github.io/geoscales/r/reference/geoscale_build.html" class="external-link">geoscale_build()</a></code>, which assembles ragged or
+cross-cutting hierarchies from parent–child crosswalks instead of one
+wide table, takes no geometry at all. So a multi-level model can be
+declared where no map exists: synthetic regions, administrative codes
+nobody has drawn, market zones that cut across borders. The optimisation
+side needs nothing further, because the region hierarchy is read off the
+crosswalk the leaf table already states, and a commodity’s
+<code>geoframe</code> resolves against that.</p>
+<p>What a geometry-less geoscale gives up is drawing and adjacency.
+<code><a href="../reference/gg_map.html">gg_map()</a></code> requires geometry and says so,
+<code><a href="../reference/gg_trade_map.html">gg_trade_map()</a></code> falls back to a network diagram, and
+contiguity-constrained clustering is unavailable, since
+<code><a href="https://optimal2050.github.io/geoscales/r/reference/geoscale_adjacent.html" class="external-link">geoscale_adjacent()</a></code> asks <code>sf</code> which polygons
+touch. Weights are the other thing a map would otherwise supply: with no
+area to derive them from, pass <code>weights =</code> (as above) or add
+one later with <code><a href="https://optimal2050.github.io/geoscales/r/reference/geoscale_add_weight.html" class="external-link">geoscale_add_weight()</a></code>. A weight is what
+apportions a quantity when a subset divides a coarse group, and it is
+what the icicle widths are drawn from.</p>
 <p>Attach the hierarchy when the model is created, or later with
 <code><a href="../reference/setGeoscale.html">setGeoscale()</a></code>:</p>
 <div class="sourceCode" id="cb16"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">mod</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/newModel.html">newModel</a></span><span class="op">(</span><span class="st">"demo"</span>, region <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"R1"</span>, <span class="st">"R2"</span>, <span class="st">"R3"</span>, <span class="st">"R4"</span><span class="op">)</span>, geoscale <span class="op">=</span> <span class="va">gs</span><span class="op">)</span></span>
 <span><span class="va">mod</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/setGeoscale.html">setGeoscale</a></span><span class="op">(</span><span class="va">mod</span>, <span class="va">gs</span><span class="op">)</span></span></code></pre></div>
+<p>The <code>region</code> argument is optional once a geoscale is
+attached: the members of its finest geoframe become the region set, the
+way a calendar supplies the timeslices and a horizon the years, and one
+line at <code>verbose = 1</code> names the geoframe and the count. A
+region set given explicitly always wins, so the call above declares
+<code>R1</code>–<code>R4</code> whether or not the geoscale carries more
+ground. One object can therefore carry the whole spatial
+declaration:</p>
+<div class="sourceCode" id="cb17"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">mod</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/newModel.html">newModel</a></span><span class="op">(</span><span class="st">"demo"</span>, geoscale <span class="op">=</span> <span class="va">gs</span><span class="op">)</span></span>
+<span><span class="co">#&gt; regions from the geoscale: 4 at geoframe 'province' (R1, R2, R3, R4)</span></span>
+<span><span class="va">mod</span><span class="op">@</span><span class="va">config</span><span class="op">@</span><span class="va">region</span></span>
+<span><span class="co">#&gt; [1] "R1" "R2" "R3" "R4"</span></span></code></pre></div>
+<p>A geoscale with a single geoframe is the degenerate case of this, and
+a legitimate way to declare a flat region set: it supplies the members
+and adds no hierarchy.</p>
 <p>Attaching a geoscale does not coarsen the model. It makes coarser
 cells available. A commodity opts into one with
 <code>geoframe</code>:</p>
-<div class="sourceCode" id="cb17"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb18"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">ELC</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/newCommodity.html">newCommodity</a></span><span class="op">(</span><span class="st">"ELC"</span>, timeframe <span class="op">=</span> <span class="st">"HOUR"</span><span class="op">)</span></span>
 <span><span class="va">STL</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/newCommodity.html">newCommodity</a></span><span class="op">(</span><span class="st">"STL"</span>, timeframe <span class="op">=</span> <span class="st">"ANNUAL"</span>, geoframe <span class="op">=</span> <span class="st">"nation"</span><span class="op">)</span></span></code></pre></div>
 <p><code>ELC</code> is balanced separately in R1–R4. <code>STL</code> is
@@ -604,6 +647,7 @@ into a finer balance than its own location, because the destination
 would be ambiguous. Supply, demand, storage, import, export, weather,
 and trade declarations must likewise resolve to a level compatible with
 their commodity.</p>
+</div>
 <div class="section level3">
 <h3 id="changing-spatial-resolution">Changing spatial resolution<a class="anchor" aria-label="anchor" href="#changing-spatial-resolution"></a>
 </h3>

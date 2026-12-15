@@ -21,6 +21,7 @@ plot_object_collection(
   name = NULL,
   region = NULL,
   palette = "D",
+  page = 1,
   ...
 )
 ```
@@ -63,6 +64,12 @@ plot_object_collection(
 - region, palette:
 
   passed through as a row filter / to the colour scale.
+
+- page:
+
+  which page of panels to draw: a figure holds twelve parameter
+  families, and the caption says which ones and how many pages there
+  are.
 
 - ...:
 

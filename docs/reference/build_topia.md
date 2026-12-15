@@ -21,6 +21,7 @@ build_topia(
   max_vintages = NULL,
   storage_duration = NULL,
   storage_inp2out = NULL,
+  thermal_limits = TRUE,
   demand = NULL,
   weather = NULL,
   levers = TRUE,
@@ -70,7 +71,7 @@ build_topia(
 - techs:
 
   which technologies to keep, or to drop with a leading `-`
-  (`c("-EBIO", "-H2ELC")`). Two keywords are derived from the objects
+  (`c("-EBIO", "-H2PEM")`). Two keywords are derived from the objects
   rather than listed: `"vre"` is a technology declaring a weather
   series, `"thermal"` one that burns its input. Keeps and drops cannot
   be mixed.
@@ -121,6 +122,14 @@ build_topia(
   entry. `"free"` writes an open range rather than clearing the slot: an
   empty slot falls back to the parameter default of `[1, 1]`, which pins
   the ratio instead of freeing it.
+
+- thermal_limits:
+
+  `TRUE` (the default) keeps the hourly limits of the steam plants as
+  shipped: nuclear at a fixed output, coal and the solid-fuel plant with
+  a minimum load and ramp times. `FALSE` lifts them, so coal and the
+  solid-fuel plant dispatch freely between zero and full output and
+  nuclear between 70% and full output; the annual load-factor caps stay.
 
 - weather, demand:
 

@@ -658,7 +658,7 @@ mod <- newModel(
   name     = "demo",
   data     = repo,
   region   = "R1",
-  calendar = calendars$s4_hp3,
+  calendar = en_calendars$s4_hp3,
   horizon  = newHorizon(period = 2020:2050, intervals = c(1, 10, 10, 10)))
 mod
 #> Name:  demo

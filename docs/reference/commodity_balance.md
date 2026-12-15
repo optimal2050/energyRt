@@ -91,6 +91,7 @@ for the identity as a check,
 generation mix as a chart.
 
 Other solving:
+[`check_convergence()`](https://energyRt.org/reference/check_convergence.md),
 [`dual_price()`](https://energyRt.org/reference/dual_price.md),
 [`mm_run()`](https://energyRt.org/reference/mm_run.md),
 [`read_solution()`](https://energyRt.org/reference/read.md),

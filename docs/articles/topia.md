@@ -446,7 +446,7 @@ get_region(TOPIA_TINY)
 
 | to do this | call | notes |
 |----|----|----|
-| build an instance | [`build_topia()`](https://energyRt.org/reference/build_topia.md) | `regions`, `preset` (`full`, `island`, `zone`, `tiny`), `calendar`, `techs`, `clusters`, `max_vintages`; `as = "kit"`, `"model"` or `"repository"` |
+| build an instance | [`build_topia()`](https://energyRt.org/reference/build_topia.md) | `regions`, `preset` (`full`, `island`, `zone`, `tiny`), `calendar`, `techs`, `clusters`, `max_vintages`, `thermal_limits`; `as = "kit"`, `"model"` or `"repository"` |
 | read the profiles | [`topia_profiles()`](https://energyRt.org/reference/topia_profiles.md) | the measured weather and demand for a region set and calendar |
 | generate profiles | [`topia_simulate()`](https://energyRt.org/reference/topia_simulate.md), [`topia_profile()`](https://energyRt.org/reference/topia_profile.md) | closed-form series; feed them to `build_topia(weather = , demand = )` |
 | cut regions from a model | [`subset_model_regions()`](https://energyRt.org/reference/subset_model_regions.md) | a whole zone is a legal cut, the fuels balancing at the zone |
@@ -538,19 +538,19 @@ windows, then every process.
 ``` r
 
 create_project(file.path(tempdir(), "topia-reports"))
-#> energyRt project created: C:/Users/admin/AppData/Local/Temp/RtmpMbaqWz/topia-reports
-#> energyRt project: C:/Users/admin/AppData/Local/Temp/RtmpMbaqWz/topia-reports (0 registered scenarios, ondisk = auto)
+#> energyRt project created: C:/Users/admin/AppData/Local/Temp/Rtmp4ElqUJ/topia-reports
+#> energyRt project: topia-reports (0 registered scenarios, ondisk = auto)
 
 report(ECOA, format = "html", open = FALSE)
-#> Report written to C:\Users\admin\AppData\Local\Temp\RtmpMbaqWz\topia-reports\reports\report_ECOA.html
+#> Report written to reports/report_ECOA.html
 report(TOPIA_Z4, format = "html", open = FALSE)
-#> Report written to C:\Users\admin\AppData\Local\Temp\RtmpMbaqWz\topia-reports\reports\report_TOPIA_Z4.html
+#> Report written to reports/report_TOPIA_Z4.html
 list_reports()
 #> # A tibble: 2 × 10
 #>   owner_type owner report    object class template formats size_mb created file 
 #>   <chr>      <chr> <chr>     <chr>  <chr> <chr>    <chr>     <dbl> <chr>   <chr>
-#> 1 project    NA    report_E… ECOA   tech… generic  html      0.629 2026-1… C:/U…
-#> 2 project    NA    report_T… TOPIA… model model    html      0.941 2026-1… C:/U…
+#> 1 project    NA    report_E… ECOA   tech… generic  html      0.63  2026-1… C:/U…
+#> 2 project    NA    report_T… TOPIA… model model    html      0.974 2026-1… C:/U…
 ```
 
 ![Two report pages side by side: the datasheet of ECOA and the report of

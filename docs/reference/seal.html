@@ -14,7 +14,9 @@ The other end of the lifecycle: mark_delete(x, importance = ) queues an
 entry for deletion (HIGHER importance = more valuable = deleted later),
 unmark_delete(x) clears the mark, and delete_marked() — dry-run by
 default — actually removes marked entries up to an importance threshold.
-Sealed entries are never deleted, even when marked.
+Sealed entries are never deleted, even when marked, so marking one is a
+queue the sweep will keep reporting as skipped_sealed;
+mark_delete(x, unseal = TRUE) releases the seal as it marks.
 All lifecycle state lives in the entry's manifest, so it survives moves
 and syncs, and refresh_registry() never disturbs it.
 Scans the four stores for entries queued by mark_delete() and removes
@@ -38,7 +40,9 @@ The other end of the lifecycle: mark_delete(x, importance = ) queues an
 entry for deletion (HIGHER importance = more valuable = deleted later),
 unmark_delete(x) clears the mark, and delete_marked() — dry-run by
 default — actually removes marked entries up to an importance threshold.
-Sealed entries are never deleted, even when marked.
+Sealed entries are never deleted, even when marked, so marking one is a
+queue the sweep will keep reporting as skipped_sealed;
+mark_delete(x, unseal = TRUE) releases the seal as it marks.
 All lifecycle state lives in the entry's manifest, so it survives moves
 and syncs, and refresh_registry() never disturbs it.
 Scans the four stores for entries queued by mark_delete() and removes
@@ -55,7 +59,7 @@ is refreshed."><meta property="og:image" content="https://energyRt.org/logo.png"
 
     <a class="navbar-brand me-2" href="../index.html">energyRt</a>
 
-    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Unreleased version">0.91.5.9024</small>
+    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Unreleased version">0.91.5.9025</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -132,7 +136,9 @@ reference-mismatch warning — its content cannot drift.</p>
 entry for deletion (HIGHER importance = more valuable = deleted later),
 <code>unmark_delete(x)</code> clears the mark, and <code>delete_marked()</code> — dry-run by
 default — actually removes marked entries up to an importance threshold.
-Sealed entries are never deleted, even when marked.</p>
+Sealed entries are never deleted, even when marked, so marking one is a
+queue the sweep will keep reporting as <code>skipped_sealed</code>;
+<code>mark_delete(x, unseal = TRUE)</code> releases the seal as it marks.</p>
 <p>All lifecycle state lives in the entry's manifest, so it survives moves
 and syncs, and <code><a href="registry.html">refresh_registry()</a></code> never disturbs it.</p>
 <p>Scans the four stores for entries queued by <code>mark_delete()</code> and removes
@@ -173,7 +179,8 @@ is refreshed.</p>
 <span>  importance <span class="op">=</span> <span class="fl">0</span>,</span>
 <span>  type <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  verbose <span class="op">=</span> <span class="fu"><a href="isVerbose.html">isVerbose</a></span><span class="op">(</span><span class="op">)</span>,</span>
-<span>  version <span class="op">=</span> <span class="cn">NULL</span></span>
+<span>  version <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  unseal <span class="op">=</span> <span class="cn">FALSE</span></span>
 <span><span class="op">)</span></span>
 <span></span>
 <span><span class="fu">unmark_delete</span><span class="op">(</span><span class="va">x</span>, type <span class="op">=</span> <span class="cn">NULL</span>, verbose <span class="op">=</span> <span class="fu"><a href="isVerbose.html">isVerbose</a></span><span class="op">(</span><span class="op">)</span>, version <span class="op">=</span> <span class="cn">NULL</span><span class="op">)</span></span>
@@ -237,6 +244,16 @@ repository: mark (or unmark) superseded sealed versions instead of the
 whole entry – a hash or prefix, several, or <code>"unused"</code> for every version
 nothing references (see <code><a href="list_versions.html">list_versions()</a></code>). <code>delete_marked()</code> deletes
 marked versions that are still unreferenced.</p></dd>
+
+
+<dt id="arg-unseal">unseal<a class="anchor" aria-label="anchor" href="#arg-unseal"></a></dt>
+<dd><p>logical; for <code>mark_delete()</code>, release the seal as the mark is
+set, so <code>delete_marked()</code> can take the entry. <code>FALSE</code> by default: a seal
+outranks a mark, and marking a sealed entry otherwise queues something the
+sweep will always report as <code>skipped_sealed</code>. The unseal happens FIRST, so
+a referenced entry refuses and nothing is marked – the one case in which
+<code>mark_delete()</code> can fail, and only because the caller asked for it. For a
+scenario it releases both halves, inputs and outputs.</p></dd>
 
 
 <dt id="arg-types">types<a class="anchor" aria-label="anchor" href="#arg-types"></a></dt>

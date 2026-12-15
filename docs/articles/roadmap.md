@@ -22,10 +22,10 @@ planned.
 
 - \[✓\] Four solver backends — GLPK/MathProg, Julia/JuMP, Python/Pyomo,
   GAMS — from one model object, plus remote execution: the **NEOS**
-  server for GAMS and CPLEX without a local licence, and
-  `multimod_cloud` for GPU solves of models too large for a laptop.
-  `solver_options` carries presets for simplex, barrier, interior-point
-  and first-order (PDLP, cuOpt) methods.\
+  server for GAMS and CPLEX without a local licence, and `mmcloud` for
+  GPU solves of models too large for a laptop. `solver_options` carries
+  presets for simplex, barrier, interior-point and first-order (PDLP,
+  cuOpt) methods.\
 - \[✓\] Refactored interpolation pipeline
   ([`interpolate_model()`](https://energyRt.org/reference/interpolate_model.md),
   spec-driven recipe engine)\

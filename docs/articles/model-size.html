@@ -26,7 +26,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">energyRt</a>
 
-    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Unreleased version">0.91.5.9024</small>
+    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Unreleased version">0.91.5.9025</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -144,7 +144,7 @@ changes.</p>
 <span></span>
 <span><span class="va">topia_elc</span> <span class="op">&lt;-</span> <span class="va">topia</span><span class="op">$</span><span class="va">modules</span><span class="op">$</span><span class="va">electricity</span>   <span class="co"># twelve regions, five zones</span></span>
 <span><span class="va">mod</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/newModel.html">newModel</a></span><span class="op">(</span><span class="st">"TOPIA"</span>, data <span class="op">=</span> <span class="va">topia_elc</span><span class="op">$</span><span class="va">repo</span>,</span>
-<span>                calendar <span class="op">=</span> <span class="va">calendars</span><span class="op">[[</span><span class="st">"d365_h24_1dpm"</span><span class="op">]</span><span class="op">]</span>,</span>
+<span>                calendar <span class="op">=</span> <span class="va">en_calendars</span><span class="op">[[</span><span class="st">"d365_h24_1dpm"</span><span class="op">]</span><span class="op">]</span>,</span>
 <span>                region   <span class="op">=</span> <span class="va">topia_elc</span><span class="op">$</span><span class="va">regions</span>,</span>
 <span>                horizon  <span class="op">=</span> <span class="va">topia</span><span class="op">$</span><span class="va">modules</span><span class="op">$</span><span class="va">horizons</span><span class="op">$</span><span class="va">BY2025_50_by10</span>,</span>
 <span>                discount <span class="op">=</span> <span class="fl">0.05</span><span class="op">)</span></span>
@@ -192,7 +192,7 @@ own-problem variant of one scenario. <code><a href="../reference/sample_summary.
 the distribution back.</li>
 </ul>
 <div class="sourceCode" id="cb2"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">cal</span> <span class="op">&lt;-</span> <span class="va">calendars</span><span class="op">[[</span><span class="st">"d365_h24"</span><span class="op">]</span><span class="op">]</span></span>
+<code class="sourceCode R"><span><span class="va">cal</span> <span class="op">&lt;-</span> <span class="va">en_calendars</span><span class="op">[[</span><span class="st">"d365_h24"</span><span class="op">]</span><span class="op">]</span></span>
 <span></span>
 <span><span class="co"># consecutive blocks tiling the year: the deterministic, full-coverage crawl</span></span>
 <span><span class="va">sam</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/calendar_samples.html">calendar_samples</a></span><span class="op">(</span><span class="va">cal</span>, n <span class="op">=</span> <span class="fl">2</span>, seed <span class="op">=</span> <span class="fl">1</span><span class="op">)</span></span>
@@ -269,12 +269,12 @@ the level or the slice at fault.</li>
 <div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="co"># hourly throughout, except 2040 on one sampled day per month</span></span>
 <span><span class="va">hourly</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/newModel.html">newModel</a></span><span class="op">(</span><span class="st">"TOPIA_H"</span>, data <span class="op">=</span> <span class="va">topia_elc</span><span class="op">$</span><span class="va">repo</span>,</span>
-<span>                   calendar <span class="op">=</span> <span class="va">calendars</span><span class="op">[[</span><span class="st">"d365_h24"</span><span class="op">]</span><span class="op">]</span>,</span>
+<span>                   calendar <span class="op">=</span> <span class="va">en_calendars</span><span class="op">[[</span><span class="st">"d365_h24"</span><span class="op">]</span><span class="op">]</span>,</span>
 <span>                   region   <span class="op">=</span> <span class="va">topia_elc</span><span class="op">$</span><span class="va">regions</span>,</span>
 <span>                   horizon  <span class="op">=</span> <span class="va">topia</span><span class="op">$</span><span class="va">modules</span><span class="op">$</span><span class="va">horizons</span><span class="op">$</span><span class="va">BY2025_50_by10</span>,</span>
 <span>                   discount <span class="op">=</span> <span class="fl">0.05</span><span class="op">)</span></span>
 <span><span class="va">hourly</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/setGeoscale.html">setGeoscale</a></span><span class="op">(</span><span class="va">hourly</span>, <span class="va">topia_elc</span><span class="op">$</span><span class="va">geoscale</span><span class="op">)</span></span>
-<span><span class="va">hourly</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/setCalendar.html">setCalendar</a></span><span class="op">(</span><span class="va">hourly</span>, <span class="va">calendars</span><span class="op">[[</span><span class="st">"d365_h24_1dpm"</span><span class="op">]</span><span class="op">]</span>, years <span class="op">=</span> <span class="fl">2040</span><span class="op">)</span></span>
+<span><span class="va">hourly</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/setCalendar.html">setCalendar</a></span><span class="op">(</span><span class="va">hourly</span>, <span class="va">en_calendars</span><span class="op">[[</span><span class="st">"d365_h24_1dpm"</span><span class="op">]</span><span class="op">]</span>, years <span class="op">=</span> <span class="fl">2040</span><span class="op">)</span></span>
 <span></span>
 <span><span class="co"># 2025, 2030 and 2050 on 8760 timeslices; 2040 on 288</span></span>
 <span><span class="fu"><a href="../reference/getYearCalendars.html">getYearCalendars</a></span><span class="op">(</span><span class="va">hourly</span><span class="op">)</span></span>
@@ -326,10 +326,10 @@ and as the cheap intermediate stage of a guided solve.</li>
 over <code><a href="https://optimal2050.github.io/timescales/r/reference/recast_calendar.html" class="external-link">timescales::recast_calendar()</a></code>.</li>
 </ul>
 <div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">annual</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/recast_model_calendar.html">recast_model_calendar</a></span><span class="op">(</span><span class="va">mod</span>, <span class="va">calendars</span><span class="op">$</span><span class="va">annual</span><span class="op">)</span></span>
+<code class="sourceCode R"><span><span class="va">annual</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/recast_model_calendar.html">recast_model_calendar</a></span><span class="op">(</span><span class="va">mod</span>, <span class="va">en_calendars</span><span class="op">$</span><span class="va">annual</span><span class="op">)</span></span>
 <span></span>
 <span><span class="co"># monthly hours, with one column moved by a rule other than its declared one</span></span>
-<span><span class="va">monthly</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/recast_model_calendar.html">recast_model_calendar</a></span><span class="op">(</span><span class="va">mod</span>, <span class="va">calendars</span><span class="op">$</span><span class="va">m12_h24</span>,</span>
+<span><span class="va">monthly</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/recast_model_calendar.html">recast_model_calendar</a></span><span class="op">(</span><span class="va">mod</span>, <span class="va">en_calendars</span><span class="op">$</span><span class="va">m12_h24</span>,</span>
 <span>                                 rules <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>demand <span class="op">=</span> <span class="st">"sum"</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
 </div>
 <div class="section level3">
@@ -517,8 +517,8 @@ pruned geoscale.</li>
 <span>            demand <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span>region <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"R02"</span>, <span class="st">"R03"</span><span class="op">)</span>, year <span class="op">=</span> <span class="fl">2020</span>,</span>
 <span>                                demand <span class="op">=</span> <span class="fl">10</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="op">)</span></span>
-<span><span class="va">mini</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/newModel.html">newModel</a></span><span class="op">(</span><span class="st">"MINI"</span>, data <span class="op">=</span> <span class="va">repo</span>, calendar <span class="op">=</span> <span class="va">calendars</span><span class="op">$</span><span class="va">annual</span>,</span>
-<span>                 region <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"R02"</span>, <span class="st">"R03"</span><span class="op">)</span>, horizon <span class="op">=</span> <span class="va">horizons</span><span class="op">$</span><span class="va">Y2020_2060_by_5</span><span class="op">)</span></span>
+<span><span class="va">mini</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/newModel.html">newModel</a></span><span class="op">(</span><span class="st">"MINI"</span>, data <span class="op">=</span> <span class="va">repo</span>, calendar <span class="op">=</span> <span class="va">en_calendars</span><span class="op">$</span><span class="va">annual</span>,</span>
+<span>                 region <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"R02"</span>, <span class="st">"R03"</span><span class="op">)</span>, horizon <span class="op">=</span> <span class="va">en_horizons</span><span class="op">$</span><span class="va">Y2020_2060_by_5</span><span class="op">)</span></span>
 <span></span>
 <span><span class="co"># the two regions roll up into the zone they share</span></span>
 <span><span class="va">zones</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/aggregate_model_regions.html">aggregate_model_regions</a></span><span class="op">(</span><span class="va">mini</span>, geoscale <span class="op">=</span> <span class="va">topia</span><span class="op">$</span><span class="va">geoscales</span><span class="op">$</span><span class="va">squares</span>,</span>
@@ -655,7 +655,7 @@ price.</li>
 <div class="sourceCode" id="cb10"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">gdd</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/solve_guided.html">solve_guided</a></span><span class="op">(</span><span class="va">mod</span>, stages <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"endpoint"</span>, <span class="st">"pairs"</span>, <span class="st">"final"</span><span class="op">)</span>,</span>
 <span>                    slack <span class="op">=</span> <span class="fl">0.2</span>, mode <span class="op">=</span> <span class="st">"lo"</span>,</span>
-<span>                    calendar_guide <span class="op">=</span> <span class="va">calendars</span><span class="op">$</span><span class="va">annual</span>,</span>
+<span>                    calendar_guide <span class="op">=</span> <span class="va">en_calendars</span><span class="op">$</span><span class="va">annual</span>,</span>
 <span>                    solver <span class="op">=</span> <span class="va">solver_options</span><span class="op">$</span><span class="va">glpk</span><span class="op">)</span></span>
 <span></span>
 <span><span class="co"># What the guidance cost. Only measurable where the full problem is solvable</span></span>

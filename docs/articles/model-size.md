@@ -45,7 +45,7 @@ open_project(tempdir())   # every driver below writes scenarios to a project
 
 topia_elc <- topia$modules$electricity   # twelve regions, five zones
 mod <- newModel("TOPIA", data = topia_elc$repo,
-                calendar = calendars[["d365_h24_1dpm"]],
+                calendar = en_calendars[["d365_h24_1dpm"]],
                 region   = topia_elc$regions,
                 horizon  = topia$modules$horizons$BY2025_50_by10,
                 discount = 0.05)
@@ -87,7 +87,7 @@ mod <- setGeoscale(mod, topia_elc$geoscale)
 
 ``` r
 
-cal <- calendars[["d365_h24"]]
+cal <- en_calendars[["d365_h24"]]
 
 # consecutive blocks tiling the year: the deterministic, full-coverage crawl
 sam <- calendar_samples(cal, n = 2, seed = 1)
@@ -159,12 +159,12 @@ once.
 
 # hourly throughout, except 2040 on one sampled day per month
 hourly <- newModel("TOPIA_H", data = topia_elc$repo,
-                   calendar = calendars[["d365_h24"]],
+                   calendar = en_calendars[["d365_h24"]],
                    region   = topia_elc$regions,
                    horizon  = topia$modules$horizons$BY2025_50_by10,
                    discount = 0.05)
 hourly <- setGeoscale(hourly, topia_elc$geoscale)
-hourly <- setCalendar(hourly, calendars[["d365_h24_1dpm"]], years = 2040)
+hourly <- setCalendar(hourly, en_calendars[["d365_h24_1dpm"]], years = 2040)
 
 # 2025, 2030 and 2050 on 8760 timeslices; 2040 on 288
 getYearCalendars(hourly)
@@ -214,10 +214,10 @@ is applied afterwards.
 
 ``` r
 
-annual <- recast_model_calendar(mod, calendars$annual)
+annual <- recast_model_calendar(mod, en_calendars$annual)
 
 # monthly hours, with one column moved by a rule other than its declared one
-monthly <- recast_model_calendar(mod, calendars$m12_h24,
+monthly <- recast_model_calendar(mod, en_calendars$m12_h24,
                                  rules = c(demand = "sum"))
 ```
 
@@ -384,8 +384,8 @@ repo <- newRepository(
             demand = data.frame(region = c("R02", "R03"), year = 2020,
                                 demand = 10))
 )
-mini <- newModel("MINI", data = repo, calendar = calendars$annual,
-                 region = c("R02", "R03"), horizon = horizons$Y2020_2060_by_5)
+mini <- newModel("MINI", data = repo, calendar = en_calendars$annual,
+                 region = c("R02", "R03"), horizon = en_horizons$Y2020_2060_by_5)
 
 # the two regions roll up into the zone they share
 zones <- aggregate_model_regions(mini, geoscale = topia$geoscales$squares,
@@ -505,7 +505,7 @@ answer constrains the expensive one.
 
 gdd <- solve_guided(mod, stages = c("endpoint", "pairs", "final"),
                     slack = 0.2, mode = "lo",
-                    calendar_guide = calendars$annual,
+                    calendar_guide = en_calendars$annual,
                     solver = solver_options$glpk)
 
 # What the guidance cost. Only measurable where the full problem is solvable

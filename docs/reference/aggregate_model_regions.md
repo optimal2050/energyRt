@@ -203,8 +203,8 @@ repo <- newRepository(
   newDemand("DEM", commodity = "ELC",
             demand = data.frame(region = c("W1", "W2"), year = 2020, demand = 10))
 )
-mod <- newModel("MINI", data = repo, calendar = calendars$annual,
-                region = c("W1", "W2"), horizon = horizons$Y2020_2060_by_5)
+mod <- newModel("MINI", data = repo, calendar = en_calendars$annual,
+                region = c("W1", "W2"), horizon = en_horizons$Y2020_2060_by_5)
 
 # roll the two regions up into the zone they share
 agg <- aggregate_model_regions(mod, geoscale = topia$geoscales$squares,

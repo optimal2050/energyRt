@@ -29,7 +29,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">energyRt</a>
 
-    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Unreleased version">0.91.5.9024</small>
+    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Unreleased version">0.91.5.9025</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -228,7 +228,7 @@ body.cs-page { margin: 0; background: #F7F8FA; }
 <div class="cs" style="--accent:#424949">
 <div class="cs-sub">
 <p>From a scenario to a solver and back: routes, <code>solver_options</code> presets, paths, run folders and logs</p>
-<span><a class="cs-pdf" href="../cheatsheets/energyRt-cheatsheet-solvers.pdf">PDF, A4, 2 pages</a> · <span class="cs-ver">energyRt 0.91.5.9023 (dev)</span> · 2026-12-09</span>
+<span><a class="cs-pdf" href="../cheatsheets/energyRt-cheatsheet-solvers.pdf">PDF, A4, 2 pages</a> · <span class="cs-ver">energyRt 0.91.5.9025 (dev)</span> · 2026-12-14</span>
 </div>
 <div class="cs-main">
 <div class="band" style="--bw:2.6fr 1.2fr">
@@ -273,7 +273,7 @@ body.cs-page { margin: 0; background: #F7F8FA; }
 <td><code>neos_*</code></td>
 </tr>
 <tr>
-<td>multimod.cloud</td>
+<td>solve service</td>
 <td>the <i>mmcloud</i> package and an API token: the matrix is built locally, solved on the GPU queue by the solver it chooses</td>
 <td><code>mmcloud</code></td>
 </tr>
@@ -623,7 +623,7 @@ body.cs-page { margin: 0; background: #F7F8FA; }
 </tr>
 <tr>
 <td><code>mmcloud</code></td>
-<td>the multimod.cloud GPU queue; <code>mm_solver = "auto"</code>, <code>gpu_*</code> settings passed on</td>
+<td>the GPU queue <i>mmcloud</i> sends to; <code>mm_solver = "auto"</code>, <code>gpu_*</code> settings passed on</td>
 </tr>
 <tr>
 <td><code>neos_*</code></td>
@@ -642,7 +642,7 @@ python energyRt.py
 Rscript --vanilla solve.R     # mm</code></pre>
 <div class="cnote">GLPK, GAMS, JuMP, Pyomo, matrix: run in the run folder; the exact command is <code>scenario_run_info(scen, run)$cmdline</code>.</div>
 <div class="fn">
-<a href="https://energyRt.org/reference/mm_run.html"><code class="fname">mm_run</code></a><code class="fargs">(dir, verbose, stream)</code><div class="fdesc">Solve a written matrix from its <code>solve.yml</code>, in a process of its own.</div>
+<a href="https://energyRt.org/reference/mm_run.html"><code class="fname">mm_run</code></a><code class="fargs">(dir, verbose, stream, …)</code><div class="fdesc">Solve a written matrix from its <code>solve.yml</code>, in a process of its own.</div>
 </div>
 <pre><code class="r"><span><span class="va">scen</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/read.html">read_solution</a></span><span class="op">(</span><span class="va">scen</span>, run <span class="op">=</span> <span class="st">"glpk"</span>,</span>
 <span>  save <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span>
@@ -721,7 +721,7 @@ highs_options.run_crossover              off</pre>
 <tr>
 <td><code>service</code></td>
 <td>
-<code>"multimod.cloud"</code>: the solve is sent to the GPU queue; <code>service_urgency</code>, <code>service_poll</code>, <code>service_max_wait</code>
+<code>"default"</code>: the solve is sent to the GPU queue <i>mmcloud</i> chooses; <code>service_urgency</code>, <code>service_poll</code>, <code>service_max_wait</code>
 </td>
 </tr>
 <tr>

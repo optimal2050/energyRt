@@ -59,7 +59,7 @@ when the calendar has one, emissions and cost tables.
 
     <a class="navbar-brand me-2" href="../index.html">energyRt</a>
 
-    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Unreleased version">0.91.5.9024</small>
+    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Unreleased version">0.91.5.9025</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -253,6 +253,7 @@ when the calendar has one, emissions and cost tables.</p></dd>
 <span>  logos <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  badges <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  groups <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  full_paths <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  <span class="va">...</span></span>
 <span><span class="op">)</span></span>
 <span></span>
@@ -650,7 +651,7 @@ Processes in no group form a final "Ungrouped" sample.</p></dd>
 diagnostics; <code>TRUE</code> interpolates the model in memory (nothing is
 saved) and adds the processes that cannot operate and the interpolation's
 warnings; a list passes further arguments to <code><a href="interpolate_model.html">interpolate_model()</a></code>, e.g.
-<code>list(calendars$d365_h24_1dpm)</code>. An interpolation that stops is
+<code>list(en_calendars$d365_h24_1dpm)</code>. An interpolation that stops is
 reported in the section instead of failing the report.</p></dd>
 
 
@@ -672,6 +673,14 @@ include the <code><a href="verify_solution.html">verify_solution</a></code> chec
 <code>NULL</code> (default) takes <code>misc$badges</code>.</p>
 <p>Branding content enters the render key, so a changed logo or figure
 re-renders an otherwise up-to-date report.</p></dd>
+
+
+<dt id="arg-full-paths">full_paths<a class="anchor" aria-label="anchor" href="#arg-full-paths"></a></dt>
+<dd><p>Logical or <code>NULL</code> (<code>scenario</code> method).
+<code>TRUE</code> keeps the command line, the machine and the user of the run
+in the report; <code>FALSE</code> leaves them out, so that the report can be
+shared. <code>NULL</code> (default) takes
+<code>getOption("energyRt.full_paths")</code>, which is <code>FALSE</code>.</p></dd>
 
 </dl></div>
     <div class="section level2">

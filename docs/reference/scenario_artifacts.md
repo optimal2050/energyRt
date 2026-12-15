@@ -68,9 +68,9 @@ mod <- setGeoscale(mod, topia_elc$geoscale)
 scen <- interpolate_model(mod, name = "EX")
 #> 
 #> == interpolate_model: EX =============================================
-#> project:   C:/Users/admin/AppData/Local/Temp/RtmpqGB9Li/energyRt
+#> project:   energyRt
 #> model:     TOPIA (in memory)
-#> storage:   in memory, auto-switch to disk at 32.2 GB
+#> storage:   in memory, auto-switch to disk at 31.5 GB
 #> sparse:    TRUE
 #> prune:     TRUE
 #> fold:      none
@@ -83,7 +83,7 @@ scen <- interpolate_model(mod, name = "EX")
 #>   TBD_COA_Z4_Z5@invcost: Z4, Z5
 #>   TBD_GAS_Z2_Z3@invcost: Z2, Z3
 #> The cost is charged ONCE at that cell rather than at each child region, and is discounted at the children's rate. That is usually what a national cost datum means -- said here because it is a different number from naming the children individually.
-#> Expanding variants: 8 processes into 33 (SUP_COA, SUP_GAS, SUP_BIO, ..., H2ELC (8 total))
+#> Expanding variants: 8 processes into 33 (SUP_COA, SUP_GAS, SUP_BIO, ..., H2PEM (8 total))
 #>   SUP_COA into SUP_COA_CLS1, SUP_COA_CLS2, SUP_COA_CLS3
 #>   SUP_GAS into SUP_GAS_CLS1, SUP_GAS_CLS2, SUP_GAS_CLS3
 #>   ... 6 more; verbose = 2 lists all
@@ -92,10 +92,10 @@ scen <- interpolate_model(mod, name = "EX")
 #> dimensions: 18 regions, 13 commodities, 66 processes, 4 years, 101 timeslices
 #> size: scenario 'EX'
 #>   dimensions : 203 parameters, 366 maps, 16 sets
-#>   param rows : 136,275
-#>   estimate   : ~267,445 variables, ~285,318 constraints (from gating maps)
+#>   param rows : 164,403
+#>   estimate   : ~267,445 variables, ~309,210 constraints (from gating maps)
 #> ----------------------------------------------------------------------
-#> Scenario 'EX' interpolated  (in memory, 42.2 Mb, 6.6s)
+#> Scenario 'EX' interpolated  (in memory, 43.8 Mb, 15.0s)
 
 # what exists on disk for this scenario, and what could be dropped
 scenario_artifacts(scen)

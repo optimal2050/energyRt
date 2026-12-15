@@ -54,6 +54,15 @@ cat(process_spec_code(spec))
 #>     cinp2use = c(0.4, NA),
 #>     use2cact = c(NA, 277.7778),
 #>     stringsAsFactors = FALSE),
+#>   af = data.frame(
+#>     `af.lo` = c(0.4),
+#>     rampup = c(8),
+#>     rampdown = c(8),
+#>     stringsAsFactors = FALSE),
+#>   afs = data.frame(
+#>     timeslice = c("ANNUAL"),
+#>     `afs.up` = c(0.85),
+#>     stringsAsFactors = FALSE),
 #>   invcost = data.frame(
 #>     invcost = c(2000),
 #>     retcost = c(25),

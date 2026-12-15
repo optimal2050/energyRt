@@ -13,7 +13,7 @@ error-prone to do by hand."><meta property="og:image" content="https://energyRt.
 
     <a class="navbar-brand me-2" href="../index.html">energyRt</a>
 
-    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Unreleased version">0.91.5.9024</small>
+    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Unreleased version">0.91.5.9025</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -96,6 +96,7 @@ error-prone to do by hand.</p>
 <span>  max_vintages <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  storage_duration <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  storage_inp2out <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  thermal_limits <span class="op">=</span> <span class="cn">TRUE</span>,</span>
 <span>  demand <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  weather <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  levers <span class="op">=</span> <span class="cn">TRUE</span>,</span>
@@ -146,7 +147,7 @@ refused, naming the slices that do not match.</p></dd>
 
 <dt id="arg-techs">techs<a class="anchor" aria-label="anchor" href="#arg-techs"></a></dt>
 <dd><p>which technologies to keep, or to drop with a leading <code>-</code>
-(<code>c("-EBIO", "-H2ELC")</code>). Two keywords are derived from the objects
+(<code>c("-EBIO", "-H2PEM")</code>). Two keywords are derived from the objects
 rather than listed: <code>"vre"</code> is a technology declaring a weather series,
 <code>"thermal"</code> one that burns its input. Keeps and drops cannot be mixed.</p></dd>
 
@@ -197,6 +198,15 @@ takes a list keyed by storage with an optional <code>"all"</code> entry.
 <code>"free"</code> writes an open range rather than clearing the slot: an
 empty slot falls back to the parameter default of <code>[1, 1]</code>, which
 pins the ratio instead of freeing it.</p></dd>
+
+
+<dt id="arg-thermal-limits">thermal_limits<a class="anchor" aria-label="anchor" href="#arg-thermal-limits"></a></dt>
+<dd><p><code>TRUE</code> (the default) keeps the hourly limits of the
+steam plants as shipped: nuclear at a fixed output, coal and the
+solid-fuel plant with a minimum load and ramp times. <code>FALSE</code> lifts them,
+so coal and the solid-fuel plant dispatch freely between zero and full
+output and nuclear between 70% and full output; the annual load-factor
+caps stay.</p></dd>
 
 
 <dt id="arg-weather-demand">weather, demand<a class="anchor" aria-label="anchor" href="#arg-weather-demand"></a></dt>

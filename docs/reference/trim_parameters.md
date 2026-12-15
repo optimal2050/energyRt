@@ -56,9 +56,9 @@ mod <- setGeoscale(mod, topia_elc$geoscale)
 scen <- interpolate_model(mod, name = "EX")
 #> 
 #> == interpolate_model: EX =============================================
-#> project:   C:/Users/admin/AppData/Local/Temp/RtmpqGB9Li/energyRt
+#> project:   energyRt
 #> model:     TOPIA (in memory)
-#> storage:   in memory, auto-switch to disk at 32.2 GB
+#> storage:   in memory, auto-switch to disk at 30.5 GB
 #> sparse:    TRUE
 #> prune:     TRUE
 #> fold:      none
@@ -71,7 +71,7 @@ scen <- interpolate_model(mod, name = "EX")
 #>   TBD_COA_Z4_Z5@invcost: Z4, Z5
 #>   TBD_GAS_Z2_Z3@invcost: Z2, Z3
 #> The cost is charged ONCE at that cell rather than at each child region, and is discounted at the children's rate. That is usually what a national cost datum means -- said here because it is a different number from naming the children individually.
-#> Expanding variants: 8 processes into 33 (SUP_COA, SUP_GAS, SUP_BIO, ..., H2ELC (8 total))
+#> Expanding variants: 8 processes into 33 (SUP_COA, SUP_GAS, SUP_BIO, ..., H2PEM (8 total))
 #>   SUP_COA into SUP_COA_CLS1, SUP_COA_CLS2, SUP_COA_CLS3
 #>   SUP_GAS into SUP_GAS_CLS1, SUP_GAS_CLS2, SUP_GAS_CLS3
 #>   ... 6 more; verbose = 2 lists all
@@ -80,19 +80,19 @@ scen <- interpolate_model(mod, name = "EX")
 #> dimensions: 18 regions, 13 commodities, 66 processes, 4 years, 101 timeslices
 #> size: scenario 'EX'
 #>   dimensions : 203 parameters, 366 maps, 16 sets
-#>   param rows : 136,275
-#>   estimate   : ~267,445 variables, ~285,318 constraints (from gating maps)
+#>   param rows : 164,403
+#>   estimate   : ~267,445 variables, ~309,210 constraints (from gating maps)
 #> ----------------------------------------------------------------------
-#> Scenario 'EX' interpolated  (in memory, 42.2 Mb, 6.0s)
+#> Scenario 'EX' interpolated  (in memory, 43.8 Mb, 12.8s)
 
 # drop the approximation context the scenario no longer needs; the
 # parameters themselves are untouched
 size(scen)
 #> size: scenario 'EX'
-#>   memory     : 42.2 Mb
+#>   memory     : 43.8 Mb
 #>   dimensions : 203 parameters, 366 maps, 16 sets
-#>   param rows : 136,275
-#>   estimate   : ~267,445 variables, ~285,318 constraints (from gating maps)
+#>   param rows : 164,403
+#>   estimate   : ~267,445 variables, ~309,210 constraints (from gating maps)
 #>   top parameters by rows:
 #>     pTechCinp2use    23,424
 #>     pStorageInpEff   18,432
@@ -100,21 +100,21 @@ size(scen)
 #>     pWeather         14,348
 #>     pTradeIrVarom    10,772
 #>     pTradeIrEff      10,772
+#>     pTechAf          10,752
 #>     pTechUse2cact     9,600
+#>     pTechRampUp       9,216
+#>     pTechRampDown     9,216
 #>     pImportRowPrice   4,648
 #>     pDemand           4,608
 #>     pTechGinp2use     4,608
 #>     pTechCinp2ginp    4,608
 #>     pExportRowPrice   1,920
-#>     pExportRow        1,920
-#>     pTimesliceAgg     1,188
-#>     pTechAf           1,152
 size(trim_parameters(scen))
 #> size: scenario 'EX'
-#>   memory     : 42.1 Mb
+#>   memory     : 43.7 Mb
 #>   dimensions : 203 parameters, 366 maps, 16 sets
-#>   param rows : 135,418
-#>   estimate   : ~267,445 variables, ~285,318 constraints (from gating maps)
+#>   param rows : 163,546
+#>   estimate   : ~267,445 variables, ~309,210 constraints (from gating maps)
 #>   top parameters by rows:
 #>     pTechCinp2use    23,424
 #>     pStorageInpEff   18,432
@@ -122,14 +122,14 @@ size(trim_parameters(scen))
 #>     pWeather         14,348
 #>     pTradeIrVarom    10,772
 #>     pTradeIrEff      10,772
+#>     pTechAf          10,752
 #>     pTechUse2cact     9,600
+#>     pTechRampUp       9,216
+#>     pTechRampDown     9,216
 #>     pImportRowPrice   4,648
 #>     pDemand           4,608
 #>     pTechGinp2use     4,608
 #>     pTechCinp2ginp    4,608
 #>     pExportRowPrice   1,920
-#>     pExportRow        1,920
-#>     pTimesliceAgg     1,188
-#>     pTechAf           1,152
 # }
 ```

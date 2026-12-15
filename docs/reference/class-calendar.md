@@ -50,9 +50,9 @@ season in `weight`. The numbers do not tell an averaged calendar from a
 sample: a sample records the calendar it was drawn from in
 `misc$sample_of` (the `name` and `id` of the source, and the source
 `calendar` itself only when it is not one of the shipped
-[calendars](https://energyRt.org/reference/calendars.md)), or holds
-timeslices of zero weight. A calendar with neither covers the year and
-has no gaps.
+[en_calendars](https://energyRt.org/reference/en_calendars.md)), or
+holds timeslices of zero weight. A calendar with neither covers the year
+and has no gaps.
 
 The label of a timeslice inside its parent (`h00` for `m01_h00`) is not
 stored. It is the timeslice name without the leading part shared with

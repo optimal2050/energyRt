@@ -61,9 +61,9 @@ gg_map(
 - palette:
 
   viridis palette option, or the name of an energypal palette
-  (`"combined_shades"`): the map is then shaded in the colour of the
-  carrier the mapped processes share, else of `comm`; viridis where the
-  palette has neither.
+  (`"carriers"`): the map is then shaded in the colour of the carrier
+  the mapped processes share, else of `comm`; viridis where the palette
+  has neither.
 
 - name:
 

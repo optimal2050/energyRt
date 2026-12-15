@@ -56,9 +56,22 @@ subsetting (`getData(geoframe = )`), but the extra members stay unused
 and the model solves exactly as before. It is also the prerequisite for
 `newCommodity(geoframe = )`, which balances a commodity at a coarser
 level and does change the optimisation model – see
-`vignette("space-resolution")`. The geoframes must NEST: adjacent levels
-have to refine one another, or a region would be aggregated into two
-parents.
+`vignette("resolution")`. The geoframes must NEST: adjacent levels have
+to refine one another, or a region would be aggregated into two parents.
+
+It also SUPPLIES the region set when none is declared: the members of
+the geoscale's finest geoframe become `@region`, the way a calendar
+supplies the timeslices and a horizon the years, and one line at
+`verbose = 1` names the geoframe and the count. A region set given
+explicitly always wins, and clearing the geoscale afterwards does not
+clear the regions – once filled they are declared. A geoscale with a
+single geoframe is therefore a way to declare a flat region set, and
+neither constructor needs geometry, so a map is not required:
+[`geoscales::geoscale_from_leaftable()`](https://optimal2050.github.io/geoscales/r/reference/geoscale_from_leaftable.html)
+takes one wide table (coarsest column first) and
+[`geoscales::geoscale_build()`](https://optimal2050.github.io/geoscales/r/reference/geoscale_build.html)
+parent-child crosswalks. Without geometry the model side is unaffected,
+while maps and contiguity-constrained clustering are not available.
 
 `setGeoscale()` stores it on a `config` (and therefore on a `settings`,
 which inherits from `config`) or on a `model`. `getGeoscale()` reads it

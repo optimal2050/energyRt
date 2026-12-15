@@ -136,6 +136,7 @@ report(
   logos = NULL,
   badges = NULL,
   groups = NULL,
+  full_paths = NULL,
   ...
 )
 
@@ -541,8 +542,8 @@ report(
   processes that cannot operate and the interpolation's warnings; a list
   passes further arguments to
   [`interpolate_model()`](https://energyRt.org/reference/interpolate_model.md),
-  e.g. `list(calendars$d365_h24_1dpm)`. An interpolation that stops is
-  reported in the section instead of failing the report.
+  e.g. `list(en_calendars$d365_h24_1dpm)`. An interpolation that stops
+  is reported in the section instead of failing the report.
 
 - run:
 
@@ -566,6 +567,13 @@ report(
 
   Branding content enters the render key, so a changed logo or figure
   re-renders an otherwise up-to-date report.
+
+- full_paths:
+
+  Logical or `NULL` (`scenario` method). `TRUE` keeps the command line,
+  the machine and the user of the run in the report; `FALSE` leaves them
+  out, so that the report can be shared. `NULL` (default) takes
+  `getOption("energyRt.full_paths")`, which is `FALSE`.
 
 ## Value
 

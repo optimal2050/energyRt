@@ -109,26 +109,28 @@ topia_elc <- topia$modules$electricity
 size(topia_elc$repo)
 #> size: repository 'topia'
 #>   memory     : 21.3 Mb
-#>   dimensions : 55 objects, 526,410 rows
+#>   dimensions : 55 objects, 526,416 rows
 #>                 objects     rows
 #>     commodity        11       16
-#>     demand            1  105,123
+#>     demand            1  105,125
 #>     export            1        8
 #>     import            3       31
 #>     storage           2       30
 #>     supply            8      190
-#>     technology        9      272
+#>     technology        9      276
 #>     trade            17      218
 #>     weather           3  420,522
 size(topia_elc$repo@data$ECOA)
 #> size: technology 'ECOA'
-#>   memory     : 37.3 Kb
-#>   dimensions : 10 tables, 34 rows
+#>   memory     : 37.5 Kb
+#>   dimensions : 12 tables, 36 rows
 #>     capacity       24
 #>     ceff            2
 #>     input           1
 #>     output          1
 #>     units           1
+#>     af              1
+#>     afs             1
 #>     fixom           1
 #>     invcost         1
 #>     vintage         1
@@ -152,24 +154,24 @@ mod <- setGeoscale(mod, topia_elc$geoscale)
 size(mod)
 #> size: model 'TOPIA'
 #>   memory     : 21.4 Mb
-#>   dimensions : 12 regions, 96 timeslices, 4 milestone years, 55 objects, 526,410 rows
+#>   dimensions : 12 regions, 96 timeslices, 4 milestone years, 55 objects, 526,416 rows
 #>                 objects     rows
 #>     commodity        11       16
-#>     demand            1  105,123
+#>     demand            1  105,125
 #>     export            1        8
 #>     import            3       31
 #>     storage           2       30
 #>     supply            8      190
-#>     technology        9      272
+#>     technology        9      276
 #>     trade            17      218
 #>     weather           3  420,522
 
 scen <- interpolate_model(mod, name = "EX")
 #> 
 #> == interpolate_model: EX =============================================
-#> project:   C:/Users/admin/AppData/Local/Temp/RtmpqGB9Li/energyRt
+#> project:   energyRt
 #> model:     TOPIA (in memory)
-#> storage:   in memory, auto-switch to disk at 32.1 GB
+#> storage:   in memory, auto-switch to disk at 33.3 GB
 #> sparse:    TRUE
 #> prune:     TRUE
 #> fold:      none
@@ -182,7 +184,7 @@ scen <- interpolate_model(mod, name = "EX")
 #>   TBD_COA_Z4_Z5@invcost: Z4, Z5
 #>   TBD_GAS_Z2_Z3@invcost: Z2, Z3
 #> The cost is charged ONCE at that cell rather than at each child region, and is discounted at the children's rate. That is usually what a national cost datum means -- said here because it is a different number from naming the children individually.
-#> Expanding variants: 8 processes into 33 (SUP_COA, SUP_GAS, SUP_BIO, ..., H2ELC (8 total))
+#> Expanding variants: 8 processes into 33 (SUP_COA, SUP_GAS, SUP_BIO, ..., H2PEM (8 total))
 #>   SUP_COA into SUP_COA_CLS1, SUP_COA_CLS2, SUP_COA_CLS3
 #>   SUP_GAS into SUP_GAS_CLS1, SUP_GAS_CLS2, SUP_GAS_CLS3
 #>   ... 6 more; verbose = 2 lists all
@@ -191,16 +193,16 @@ scen <- interpolate_model(mod, name = "EX")
 #> dimensions: 18 regions, 13 commodities, 66 processes, 4 years, 101 timeslices
 #> size: scenario 'EX'
 #>   dimensions : 203 parameters, 366 maps, 16 sets
-#>   param rows : 136,275
-#>   estimate   : ~267,445 variables, ~285,318 constraints (from gating maps)
+#>   param rows : 164,403
+#>   estimate   : ~267,445 variables, ~309,210 constraints (from gating maps)
 #> ----------------------------------------------------------------------
-#> Scenario 'EX' interpolated  (in memory, 42.2 Mb, 6.0s)
+#> Scenario 'EX' interpolated  (in memory, 43.8 Mb, 12.9s)
 size(scen, top_n = 5)
 #> size: scenario 'EX'
-#>   memory     : 42.2 Mb
+#>   memory     : 43.8 Mb
 #>   dimensions : 203 parameters, 366 maps, 16 sets
-#>   param rows : 136,275
-#>   estimate   : ~267,445 variables, ~285,318 constraints (from gating maps)
+#>   param rows : 164,403
+#>   estimate   : ~267,445 variables, ~309,210 constraints (from gating maps)
 #>   top parameters by rows:
 #>     pTechCinp2use   23,424
 #>     pStorageInpEff  18,432
