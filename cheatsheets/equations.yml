@@ -30,7 +30,7 @@ setup: |
     invcost = list(invcost = 1300), olife = 25)
   DEM_ELC <- newDemand("DEM_ELC", commodity = "ELC",
     demand = data.frame(demand = 10))
-  mod <- newModel("eq", region = "R1", calendar = calendars$s4,
+  mod <- newModel("eq", region = "R1", calendar = en_calendars$s4,
     horizon = newHorizon(c(2030, 2040, 2050)), discount = 0.05,
     data = newRepository("r", ELC, GAS, CO2, SUP_GAS, EGAS, EWIN, DEM_ELC))
   scen <- interpolate_model(mod, name = "EQ", ondisk = FALSE)

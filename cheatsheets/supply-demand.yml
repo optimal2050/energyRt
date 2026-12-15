@@ -68,7 +68,7 @@ bands:
                 drop = TRUE)
               T_ELC <- getObject(TR, name = "DEM_ELC",
                 drop = TRUE)
-              D365 <- calendars$d365_h24
+              D365 <- en_calendars$d365_h24
             note: 'Objects of the TOPIA model. `palette =` takes a viridis option (`"D"` by default) or an *energypal* palette, which draws the chart in shades of the commodity''s colour.'
           - bullets:
               - '**supply** `style`: `"profile"` (default), `"bar"`, `"regions"`, `"map"`; `param = "cost"` for the price.'
@@ -162,6 +162,11 @@ panels:
         short: the amount, per region, year, timeslice
         cols:
           demand: amount per timeslice
+      - slot: growth
+        class: demand
+        short: factor by region and year, multiplied into `@demand`
+        cols:
+          growth: the factor; a level when `@demand` is a shape
       - slot: cluster
         class: demand
         short: 'sub-regional shares of one total'
@@ -176,6 +181,7 @@ panels:
         cols:
           comm: unit of the commodity
           currency: currency
+          growth: unit of `@growth` when `@demand` is a shape
 
   - title: Identity & scope
     items:

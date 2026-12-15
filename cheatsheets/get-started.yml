@@ -42,7 +42,7 @@ panels:
     items:
       - code: |
           REGIONS <- "R1"
-          CALENDAR <- calendars$annual
+          CALENDAR <- en_calendars$annual
           HELLO_HORIZON <- newHorizon(
             name = "HELLO_HORIZON",
             period = 2025:2040,
@@ -51,7 +51,7 @@ panels:
           )
       - table:
           - ['**regions**', 'names, or a geoscale with a map: `newModel(geoscale = )` -- *Spatial resolution*']
-          - ['**calendar**', 'time within a year: `calendars$annual` 1 timeslice, `s4_hp3` 12, `d365_h24` 8760 -- *Time resolution*']
+          - ['**calendar**', 'time within a year: `en_calendars$annual` 1 timeslice, `s4_hp3` 12, `d365_h24` 8760 -- *Time resolution*']
           - ['**horizon**', 'the milestone years and the years each stands for']
       - text: 'Decided before any brick: they set the size of the problem and the `region` and `timeslice` columns of every table.'
 

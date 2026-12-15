@@ -104,8 +104,8 @@ panels:
           ELC <- newCommodity("ELC")
           mini <- newModel("MINI",
             region = c("R02", "R03"),
-            calendar = calendars$annual,
-            horizon = horizons$Y2020_2060_by_5,
+            calendar = en_calendars$annual,
+            horizon = en_horizons$Y2020_2060_by_5,
             data = newRepository("r", ELC))
           zones <- aggregate_model_regions(mini,
             geoscale = topia$geoscales$squares,

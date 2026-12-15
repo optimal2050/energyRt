@@ -57,7 +57,7 @@ bands:
                 intervals = c(1, 5, 5, 5, 5, 5))
               DEMO <- newModel("DEMO", data = DEMO_REPO,
                 region = c("R1", "R2"), discount = 0.05,
-                calendar = calendars$s4_h24,
+                calendar = en_calendars$s4_h24,
                 horizon = DEMO_HORIZON)
             note: 'Two regions, six milestone years, 96 timeslices. Next: `interpolate_model()` and `solve_model()` -- the *Workflow & scenarios* sheet.'
       - title: 'The same bricks in `draw()`'
@@ -314,7 +314,7 @@ panels:
         output_width: 42
       - fn: newCalendar
         args: [name, timetable]
-        note: 'Time within a year; or one of the catalogue: `calendars$s4_h24`. *Time resolution*.'
+        note: 'Time within a year; or one of the catalogue: `en_calendars$s4_h24`. *Time resolution*.'
       - fn: newHorizon
         args: [period, intervals, mid_is_end]
         note: 'Milestone years and the years each stands for.'

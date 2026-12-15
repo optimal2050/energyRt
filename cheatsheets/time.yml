@@ -15,37 +15,37 @@ bands:
         items:
           - gallery:
               - figure: |
-                  autoplot(calendars$d365_h24) +
+                  autoplot(en_calendars$d365_h24) +
                     ggplot2::labs(subtitle = NULL) +
                     ggplot2::theme(legend.position = "none")
                 show_call: false
                 alt: Every day of the year and its 24 hours, 8760 timeslices
               - figure: |
-                  autoplot(calendars$m12_d365_h24) +
+                  autoplot(en_calendars$m12_d365_h24) +
                     ggplot2::labs(subtitle = NULL) +
                     ggplot2::theme(legend.position = "none")
                 show_call: false
                 alt: Months above the days of the year, the same 8760 hours
               - figure: |
-                  autoplot(calendars$d365_h24_1dps) +
+                  autoplot(en_calendars$d365_h24_1dps) +
                     ggplot2::labs(subtitle = NULL) +
                     ggplot2::theme(legend.position = "none")
                 show_call: false
                 alt: Four real days of the year, one per season, 24 hours each
               - figure: |
-                  autoplot(calendars$m12_h24) +
+                  autoplot(en_calendars$m12_h24) +
                     ggplot2::labs(subtitle = NULL) +
                     ggplot2::theme(legend.position = "none")
                 show_call: false
                 alt: Twelve months, each an average day of 24 hours
               - figure: |
-                  autoplot(calendars$s4_h24) +
+                  autoplot(en_calendars$s4_h24) +
                     ggplot2::labs(subtitle = NULL) +
                     ggplot2::theme(legend.position = "none")
                 show_call: false
                 alt: Four seasons, each an average day of 24 hours
               - figure: |
-                  autoplot(calendars$s4_hp3) +
+                  autoplot(en_calendars$s4_hp3) +
                     ggplot2::labs(subtitle = NULL) +
                     ggplot2::theme(legend.position = "none")
                 show_call: false
@@ -74,7 +74,7 @@ bands:
             h: 0.5
             width: 50%
             alt: 'The colour key of the calendar figures, from the first timeslice of a level to its last'
-          - text: '`names(calendars)` lists the shipped calendars; `autoplot(calendars$d365_h24)` draws one. Every calendar starts at `ANNUAL`; each level splits the one above. The finest level is the **timeslice** the model steps through; coarser ones are **timeframes** a commodity or a storage cycle can sit at. `m12_d365_h24` has the timeslices of `d365_h24` under one more level, so data keyed on either fits both.'
+          - text: '`names(en_calendars)` lists the shipped calendars; `autoplot(en_calendars$d365_h24)` draws one. Every calendar starts at `ANNUAL`; each level splits the one above. The finest level is the **timeslice** the model steps through; coarser ones are **timeframes** a commodity or a storage cycle can sit at. `m12_d365_h24` has the timeslices of `d365_h24` under one more level, so data keyed on either fits both.'
       - title: Horizons
         items:
           - gallery:
@@ -104,7 +104,7 @@ bands:
             ncol: 1
             w: 6.4
             h: 1.05
-          - text: 'Each period is represented by one **milestone year**; its length weights the costs and flows of that year. `names(horizons)` lists the shipped horizons; `autoplot(hor, legend = TRUE)` adds the colour bar.'
+          - text: 'Each period is represented by one **milestone year**; its length weights the costs and flows of that year. `names(en_horizons)` lists the shipped horizons; `autoplot(hor, legend = TRUE)` adds the colour bar.'
 
   - widths: [0.8fr, 2.2fr]
     panels:
@@ -117,9 +117,9 @@ bands:
                 region = "R1",
                 horizon = newHorizon(2025:2052,
                   intervals = c(1, 2, 5, 5, 5, 5, 5)),
-                calendar = calendars$d365_h24)
+                calendar = en_calendars$d365_h24)
               YC <- setCalendar(YC,
-                calendars$d365_h24_1wpm,
+                en_calendars$d365_h24_1wpm,
                 years = c(2026, 2035, 2045))
             note: '2026, 2035 and 2045 are solved on one week per month of the model calendar; the other milestones on every hour of it.'
       - title: The horizon with its calendars
@@ -240,8 +240,8 @@ panels:
           TIME_REPO <- newRepository("TIME_REPO",
             GAS, ELC, SUP_GAS, EGAS, DEM_ELC)
           TIME <- newModel("TIME", data = TIME_REPO,
-            region = "R1", horizon = horizons$Y2030,
-            calendar = calendars$s4_h24)
+            region = "R1", horizon = en_horizons$Y2030,
+            calendar = en_calendars$s4_h24)
       - bullets:
           - 'Every level of the calendar is a **timeframe**. A commodity names the one it is balanced at, one balance per member: on `s4_h24`, `HOUR` = 96 a year, `SEASON` = 4, `ANNUAL` = 1. Default: the finest.'
           - 'A **process** runs at the finest timeframe of its commodities (`timeframe =` overrides): `EGAS` burns gas in every timeslice, and its hours are aggregated into the one annual `GAS` balance.'
@@ -275,7 +275,7 @@ panels:
         args: [cal, slices, counts, name]
         note: 'The timeslices to keep → a calendar covering part of the year.'
       - code: |
-          S4H <- calendars$s4_h24
+          S4H <- en_calendars$s4_h24
           keep <- grep("^(WIN|SUM)_",
             S4H@timeframes$HOUR, value = TRUE)
           WINSUM <- sample_calendar(S4H, keep,

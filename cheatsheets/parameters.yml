@@ -26,7 +26,7 @@ setup: |
     cap2act = 8760, invcost = list(invcost = 900), olife = 30)
   DEM_ELC <- newDemand("DEM_ELC", commodity = "ELC",
     demand = data.frame(demand = 10))
-  mod0 <- newModel("par", region = "R1", calendar = calendars$s4,
+  mod0 <- newModel("par", region = "R1", calendar = en_calendars$s4,
     horizon = newHorizon(2030:2050, intervals = c(1, 10, 10)),
     discount = 0.05,
     data = newRepository("r", ELC, GAS, CO2, SUP_GAS, EGAS, DEM_ELC))

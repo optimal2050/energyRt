@@ -83,7 +83,7 @@ panels:
     items:
       - code: |
           REGIONS <- "R1"
-          CALENDAR <- calendars$annual
+          CALENDAR <- en_calendars$annual
           TOY_HORIZON <- newHorizon(
             name = "TOY_HORIZON",
             period = 2030:2040,

@@ -114,7 +114,7 @@ body.cs-page { margin: 0; background: #F7F8FA; }
 .template-article:has(.cs) > .row > main { flex: 0 0 100%; max-width: 100%; }
 .template-article:has(.cs) > .row > aside { display: none; }</style>
 <div class="cs" style="--accent:#6C3483">
-<div class="cs-sub"><p>From a project folder to stored results: projects, the round trip, runs and scope variants, the registry, and what changed between two models</p><span><a class="cs-pdf" href="../cheatsheets/energyRt-cheatsheet-workflow.pdf">PDF, A4, 2 pages</a> &middot; <span class="cs-ver">energyRt 0.91.5.9025 (dev)</span> &middot; 2026-12-13</span></div>
+<div class="cs-sub"><p>From a project folder to stored results: projects, the round trip, runs and scope variants, the registry, and what changed between two models</p><span><a class="cs-pdf" href="../cheatsheets/energyRt-cheatsheet-workflow.pdf">PDF, A4, 2 pages</a> &middot; <span class="cs-ver">energyRt 0.91.5.9025 (dev)</span> &middot; 2026-12-14</span></div>
 <div class="cs-main">
 <div class="band" style="--bw:1.45fr 1.2fr 1.35fr"><section class="panel"><div class="ph">The project</div><pre><code class="r">create_project("toy_project")
 list_projects()[, c("project", "scenarios", "open")]</code></pre><pre class="out"># A tibble: 1 × 3
@@ -144,7 +144,7 @@ delete_project("toy_project")</code></pre>
 <ul><li>A scenario folder is named after the scenario, the model, and its calendar and horizon when they have names.</li><li>A run owns its files: a second solver writes beside the first, never over it.</li><li>One solution is active in memory; switching is <code>read_solution(run = )</code>, not another solve.</li><li>In memory (<code>ondisk = FALSE</code>) the problem travels in <code>scen.rds</code>; there is no <code>modInp/</code>.</li></ul></section></div>
 <div class="flow">
 <section class="panel"><div class="ph">A model in the project</div><pre><code class="r">REGIONS &lt;- "R1"
-CALENDAR &lt;- calendars$annual
+CALENDAR &lt;- en_calendars$annual
 TOY_HORIZON &lt;- newHorizon(
   name = "TOY_HORIZON",
   period = 2030:2040,

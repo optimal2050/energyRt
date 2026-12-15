@@ -15,7 +15,7 @@ bands:
       - title: Build and link
         items:
           - code: |
-              tsl <- calendars$s4_h24@timeframes$HOUR
+              tsl <- en_calendars$s4_h24@timeframes$HOUR
               hour <- as.integer(sub(".*_h", "", tsl))
               WSOL <- newWeather("WSOL",
                 desc = "Solar capacity factor",
@@ -41,7 +41,7 @@ bands:
               T_SOL <- getObject(TR, name = "WSOL", drop = TRUE)
               T_WIN <- getObject(TR, name = "WWIN", drop = TRUE)
               T_HYD <- getObject(TR, name = "WHYD", drop = TRUE)
-              D365 <- calendars$d365_h24
+              D365 <- en_calendars$d365_h24
           - gallery:
               - figure: |
                   autoplot(T_SOL, region = "R06", calendar = D365) +
