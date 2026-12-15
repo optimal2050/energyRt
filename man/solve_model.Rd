@@ -26,7 +26,7 @@ solve_scenario(
   kvl = NULL,
   variant = NULL,
   wait = TRUE,
-  invisible = NULL,
+  invisible = FALSE,
   log = NULL,
   round = FALSE,
   round_tol = NULL,

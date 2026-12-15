@@ -512,7 +512,7 @@ ui <- fluidPage(
               h5("Design context"),
               selectInput("ctx_calendar", "Calendar",
                           choices = c("(none)" = "",
-                                      names(energyRt::calendars))),
+                                      names(energyRt::en_calendars))),
               fluidRow(
                 column(6, numericInput("ctx_from", "Horizon from", 2020,
                                        step = 5)),
@@ -935,7 +935,7 @@ server <- function(input, output, session) {
   })
   ctx <- reactive({
     cal <- if (nzchar(input$ctx_calendar %||% "")) {
-      energyRt::calendars[[input$ctx_calendar]]
+      energyRt::en_calendars[[input$ctx_calendar]]
     } else NULL
     list(calendar = cal,
          timeframes = if (!is.null(cal)) names(cal@timeframes) else

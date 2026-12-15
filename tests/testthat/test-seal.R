@@ -173,6 +173,37 @@ test_that("mark_delete queues; delete_marked honors importance and seals", {
   expect_identical(out3$action[out3$name == "del5"], "would_delete")
 })
 
+test_that("mark_delete(unseal = TRUE) releases the seal as it marks", {
+  sl_local()
+  unlink(sl_root("scenarios"), recursive = TRUE)
+  sc <- suppressMessages(interpolate_model(
+    sp_tech(c(50, 50, 50), optret = FALSE, name = "slmu"), name = "slmu",
+    verbose = FALSE))
+  sc <- suppressMessages(save_scenario(sc, verbose = FALSE))
+  seal_scenario("slmu", inputs = TRUE, outputs = TRUE, verbose = FALSE)
+
+  # the default leaves the seal standing, so the sweep keeps skipping it
+  mark_delete("slmu", type = "scenario", verbose = FALSE)
+  expect_identical(
+    suppressMessages(delete_marked(types = "scenario", verbose = FALSE)
+                     )$action, "skipped_sealed")
+
+  # unseal = TRUE clears BOTH halves and the sweep would now take it
+  mark_delete("slmu", type = "scenario", unseal = TRUE, verbose = FALSE)
+  mf <- yaml::read_yaml(fp(sc@path, "scenario.yml"))
+  expect_false(isTRUE(mf$sealed))
+  expect_false(isTRUE(mf$outputs_sealed))
+  expect_true(isTRUE(mf$marked_delete))
+  expect_identical(
+    suppressMessages(delete_marked(types = "scenario", verbose = FALSE)
+                     )$action, "would_delete")
+
+  # a version has no seal to release
+  expect_error(mark_delete("slmu", type = "scenario", version = "abc",
+                           unseal = TRUE, verbose = FALSE),
+               "does not apply to a version")
+})
+
 test_that("pinned-version load in plain layout errors when superseded", {
   withr::local_options(energyRt.lazy_hash = FALSE)  # content hashes on every save
   sl_local()

@@ -41,7 +41,8 @@ mark_delete(
   importance = 0,
   type = NULL,
   verbose = isVerbose(),
-  version = NULL
+  version = NULL,
+  unseal = FALSE
 )
 
 unmark_delete(x, type = NULL, verbose = isVerbose(), version = NULL)
@@ -89,6 +90,14 @@ whole entry -- a hash or prefix, several, or \code{"unused"} for every version
 nothing references (see \code{\link[=list_versions]{list_versions()}}). \code{\link[=delete_marked]{delete_marked()}} deletes
 marked versions that are still unreferenced.}
 
+\item{unseal}{logical; for \code{mark_delete()}, release the seal as the mark is
+set, so \code{\link[=delete_marked]{delete_marked()}} can take the entry. \code{FALSE} by default: a seal
+outranks a mark, and marking a sealed entry otherwise queues something the
+sweep will always report as \code{skipped_sealed}. The unseal happens FIRST, so
+a referenced entry refuses and nothing is marked -- the one case in which
+\code{mark_delete()} can fail, and only because the caller asked for it. For a
+scenario it releases both halves, inputs and outputs.}
+
 \item{types}{character, which stores to sweep (default: all four).}
 
 \item{max_importance}{numeric threshold; only marks at or below it are
@@ -124,7 +133,9 @@ The other end of the lifecycle: \code{mark_delete(x, importance = )} queues an
 entry for deletion (HIGHER importance = more valuable = deleted later),
 \code{unmark_delete(x)} clears the mark, and \code{\link[=delete_marked]{delete_marked()}} — dry-run by
 default — actually removes marked entries up to an importance threshold.
-Sealed entries are never deleted, even when marked.
+Sealed entries are never deleted, even when marked, so marking one is a
+queue the sweep will keep reporting as \code{skipped_sealed};
+\code{mark_delete(x, unseal = TRUE)} releases the seal as it marks.
 
 All lifecycle state lives in the entry's manifest, so it survives moves
 and syncs, and \code{refresh_registry()} never disturbs it.

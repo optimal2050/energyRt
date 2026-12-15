@@ -1405,9 +1405,10 @@ solve_model <- function(object, name = NULL, solver = NULL,
 
 #' @rdname solve_model
 #' @export
-solve_scenario <- function(object, name = object@name, solver = NULL, solver.dir = NULL,
+solve_scenario <- function(object, name = object@name,
+                           solver = NULL, solver.dir = NULL,
                        transient = FALSE, force = FALSE, kvl = NULL,
-                       variant = NULL, wait = TRUE, invisible = NULL,
+                       variant = NULL, wait = TRUE, invisible = FALSE,
                        log = NULL, round = FALSE, round_tol = NULL, ...,
                        tmp.dir = NULL, tmp.del = NULL, exclude = NULL,
                        duals = NULL) {

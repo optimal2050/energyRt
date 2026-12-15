@@ -200,6 +200,7 @@ continue. Upgrading from 0.50 is not a drop-in: see *Breaking changes*.
 
 * **The store lifecycle verbs take a folder path.** `seal_*()`, `unseal_*()` and `list_dependents()` accept a stored entry's directory as well as its registered name or the object itself, reaching an entry outside the project's store.
 * The entry's name is read from its manifest, so a registry row stays keyed on the name and never on the path; a layout-2 folder, which keeps no `scenario.yml`, now says so instead of reporting the scenario missing.
+* `mark_delete(x, unseal = TRUE)` releases the entry's seal as it marks it, so a sealed entry is queued for deletion in one call; `FALSE` by default, and it is refused on a version, which is immutable.
 
 * `interpolate_model(storage_cycle = )` overrides every storage's own `@cycle` for one build: `"year"`, `"timeframe"`, or `NULL` (default) to honour the objects. The model is not changed and the override is recorded in `scen@misc$storage`.
 

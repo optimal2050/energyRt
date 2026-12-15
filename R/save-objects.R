@@ -2509,7 +2509,9 @@ load_dataset <- function(name, hash = NULL, path = NULL, evaluate = FALSE,
 #' entry for deletion (HIGHER importance = more valuable = deleted later),
 #' `unmark_delete(x)` clears the mark, and [delete_marked()] — dry-run by
 #' default — actually removes marked entries up to an importance threshold.
-#' Sealed entries are never deleted, even when marked.
+#' Sealed entries are never deleted, even when marked, so marking one is a
+#' queue the sweep will keep reporting as `skipped_sealed`;
+#' `mark_delete(x, unseal = TRUE)` releases the seal as it marks.
 #'
 #' All lifecycle state lives in the entry's manifest, so it survives moves
 #' and syncs, and `refresh_registry()` never disturbs it.
@@ -2694,12 +2696,25 @@ unseal_scenario <- function(x, inputs = TRUE, outputs = TRUE, force = FALSE,
 #'   [delete_marked()] removes only marks with importance at or below its
 #'   `max_importance`.
 #' @param type character, the entry type when `x` is a bare name.
+#' @param unseal logical; for `mark_delete()`, release the seal as the mark is
+#'   set, so [delete_marked()] can take the entry. `FALSE` by default: a seal
+#'   outranks a mark, and marking a sealed entry otherwise queues something the
+#'   sweep will always report as `skipped_sealed`. The unseal happens FIRST, so
+#'   a referenced entry refuses and nothing is marked -- the one case in which
+#'   `mark_delete()` can fail, and only because the caller asked for it. For a
+#'   scenario it releases both halves, inputs and outputs.
 #' @rdname seal
 #' @export
 mark_delete <- function(x, importance = 0, type = NULL, verbose = isVerbose(),
-                        version = NULL) {
+                        version = NULL, unseal = FALSE) {
   verbose <- .verbose_publish(verbose)
   if (!is.null(version)) {
+    if (isTRUE(unseal)) {
+      stop("`unseal` does not apply to a version: a sealed version is ",
+           "immutable by definition, and delete_marked() deletes a marked ",
+           "version once nothing references it. Drop `unseal`.",
+           call. = FALSE)
+    }
     tp <- .entry_type_of(x, type)
     e <- .entry_resolve(tp, x)
     return(.mark_versions(tp, e$path, e$name, version,
@@ -2707,6 +2722,14 @@ mark_delete <- function(x, importance = 0, type = NULL, verbose = isVerbose(),
                                delete_importance = as.numeric(importance),
                                marked_at = .registry_now()),
                           verbose, paste0("marked for deletion (importance ", importance, ")")))
+  }
+  # Before the mark, so a refusal leaves nothing queued (see `unseal`).
+  if (isTRUE(unseal)) {
+    switch(.entry_type_of(x, type),
+           scenario   = unseal_scenario(x, verbose = verbose),
+           model      = unseal_model(x, verbose = verbose),
+           repository = unseal_repository(x, verbose = verbose),
+           dataset    = unseal_dataset(x, verbose = verbose))
   }
   p <- .mark_set(x, type,
                  list(marked_delete = TRUE,
@@ -2800,6 +2823,9 @@ delete_marked <- function(types = NULL, max_importance = 0, dry_run = TRUE,
                      error = function(e) NULL)
       if (is.null(mf) || !isTRUE(mf$marked_delete)) next
       imp <- as.numeric(mf$delete_importance %||% 0)
+      # `outputs_sealed` needs no test of its own: seal_scenario() refuses an
+      # outputs seal unless the inputs are already sealed, so a sealed-outputs
+      # scenario always carries `sealed` too.
       sealed <- isTRUE(mf$sealed)
       nm <- as.character(mf$name %||% basename(d))
       deps <- .dep_of(idx, tp, nm, as.character(mf$hash %||% ""))
