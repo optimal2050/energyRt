@@ -124,6 +124,16 @@ test_that("a printed stage names itself and closes with its time", {
   expect_match(out, "^loud stage \\([0-9.]+s\\)$", all = FALSE)
 })
 
+test_that("at level 1 a console that cannot redraw keeps the stage as a line", {
+  .interp_stages_reset()
+  local_mocked_bindings(.step_dyn_tty = function() FALSE)
+  vb_with(1, {
+    out <- capture.output({ .step(TRUE, "plain stage"); .step_done(TRUE) })
+  })
+  expect_length(out, 1L)
+  expect_match(out, "plain stage$")
+})
+
 test_that("the import reports itself in one line", {
   log <- list(
     sets = list(a = list(status = "populated"), b = list(status = "empty")),
@@ -136,7 +146,7 @@ test_that("the import reports itself in one line", {
   expect_match(ln, "1/1 mappings")
   expect_match(ln, "1/2 sets")
   expect_match(ln, "15 rows")
-  expect_match(ln, "2 reachable")
+  expect_match(ln, "2 symbols with data, 1 at their defaults")
 })
 
 # -----------------------------------------------------------------------------

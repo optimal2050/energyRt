@@ -1301,7 +1301,7 @@ find_unmatched_elements <- function(model, scenario, import_log) {
   }, numeric(1))
   empty <- sum(rows == 0)
   reachable <- vapply(linked, function(x) isTRUE(x$resolvable), logical(1))
-  cat(sprintf("            %s rows across %d linked %s, %d empty, %d reachable\n",
+  cat(sprintf("            %s rows across %d linked %s, %d empty, %d with data\n",
               format(sum(rows), big.mark = ","), length(linked), what, empty,
               sum(reachable)))
   # Not a warning. A model in which nothing is reachable still builds, still
@@ -1345,8 +1345,9 @@ find_unmatched_elements <- function(model, scenario, import_log) {
   mr <- rows_of(import_log$mappings)
   paste0("imported ", pa[1], "/", pa[2], " parameters and ", mp[1], "/", mp[2],
          " mappings into ", st[1], "/", st[2], " sets  (",
-         format(pr[1] + mr[1], big.mark = ","), " rows, ",
-         pr[2] + mr[2], " reachable)")
+         format(pr[1] + mr[1], big.mark = ","), " rows; ",
+         pr[2] + mr[2], " symbols with data, ",
+         pa[1] + mp[1] - pr[2] - mr[2], " at their defaults)")
 }
 
 #' Print import summary

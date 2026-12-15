@@ -449,6 +449,7 @@ get_tmp_dir <- function(scen = NULL, arg = NULL) {
     # resolved, then one stage line. The two `cat()`s this replaces printed
     # "Writing files: " WITHOUT a newline, so a backend's own output landed
     # glued to the end of it.
+    .write_t0 <- Sys.time()
     .step_banner(paste0("write_model: ", scen@name),
                  .run_banner_items(scen, arg), verbose = arg$verbose,
                  rule = TRUE)
@@ -532,7 +533,9 @@ get_tmp_dir <- function(scen = NULL, arg = NULL) {
       .say_written("Model files",
                    if ("run" %in% names(.rel)) .rel[["run"]] else arg$solver.dir,
                    n = length(.ff),
-                   bytes = sum(file.size(.ff), na.rm = TRUE))
+                   bytes = sum(file.size(.ff), na.rm = TRUE),
+                   note = scen@settings@solver$export_format,
+                   t0 = .write_t0)
     }
     scen@status$script <- TRUE
     # The artificial member belongs to the WRITTEN files only: put the NA

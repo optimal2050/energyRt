@@ -47,6 +47,7 @@ continue. Upgrading from 0.50 is not a drop-in: see *Breaking changes*.
 * `gg_trade_map()` gains `view`: routes declared on several geoframes of a geoscale are drawn on a stack of planes, each geoframe with its own routes. `view = "flat"` gives the single map.
 * `gg_trade_map()` and `autoplot()` of a trade draw the network diagram where no map is available; they stopped with an error.
 * `gg_map()` names its legend by the quantity mapped and its unit (`ELC output, GWh`); it named the geoscale level.
+* At verbose level 1, stages print as plain lines in logs, `write_model()` reports its format and time, and a solve reports its log, verdict and time; a service solve reports the job.
 * `gg_year_calendars()` puts the legend on the right and says what the weight is.
 * `autoplot()` of a scenario, a scenario comparison and an object collection gains `page`: a figure holds at most twelve panels, and the caption says which are shown and how many pages there are.
 * Reports emit every page of a mix figure that has more panels than one page holds.

@@ -27,20 +27,28 @@
     on.exit(options(op), add = TRUE)
   }
 
+  # a service reports the job (level 1) and the solver's log lines (level 2)
+  level <- if (!isTRUE(arg$verbose)) 0L else if (isVerbose(2)) 2L else
+    if (isVerbose(1)) 1L else 0L
+  t_solve <- Sys.time()
   r <- if (!is.null(a$service)) {
-    .mm_service_solve(mps, arg$solver.dir, a, verbose = isVerbose(2))
+    .mm_service_solve(mps, arg$solver.dir, a, verbose = level)
   } else {
-    multimod::solve_mps(mps, sol_file = a$sol_file,
-                        control = .mm_log_default(a$control,
-                                                  arg$solver.dir, a$solver,
-                                                  a$log),
+    ctl <- .mm_log_default(a$control, arg$solver.dir, a$solver, a$log)
+    if (level >= 1L && !is.null(ctl$log_file)) {
+      .cat("  solver log: ", .show_path(ctl$log_file), "\n")
+    }
+    multimod::solve_mps(mps, sol_file = a$sol_file, control = ctl,
                         require_optimal = FALSE, verbose = isVerbose(2),
                         solver = a$solver, where = a$where)
   }
-  .cat2("  ", a$solver, " (",
-        if (!is.null(a$service)) .service_label(a$service, r) else a$where,
-        "): ", r$status_message,
-        ", objective ", format(r$objective, digits = 10), "\n")
+  if (level >= 1L) {
+    .cat("  ", a$solver, " (",
+         if (!is.null(a$service)) .service_label(a$service, r) else a$where,
+         "): ", r$status_message,
+         ", objective ", format(r$objective, digits = 10),
+         ", ", .act_secs(t_solve), "\n")
+  }
   # every writer leaves index tables beside the matrix: multimod's place the
   # solution by position, Pyomo's and JuMP's carry each label and place it by name
   #

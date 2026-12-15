@@ -651,6 +651,10 @@
   } else if (.step_dyn_tty()) {
     .step_clock$mode <- "line"
     .step_line_draw()
+  } else {
+    # a log or a console that cannot redraw keeps the stage as a plain line
+    .step_clock$mode <- "head"
+    .step_out(.step_label(), "\n")
   }
   invisible()
 }
