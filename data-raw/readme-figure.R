@@ -14,6 +14,9 @@ suppressMessages({
   library(patchwork)
 })
 options(warn = 1)
+# Every colour resolved through energypal has its chroma scaled by 1.25, at
+# the same hue and lightness.
+options(energypal.adjust = list(chroma = 1.25))
 
 # The solve is kept in the package's own project store (gitignored), not in
 # tempdir(): iterating on the figure should not cost another eight-minute
@@ -136,7 +139,17 @@ sampled_day <- unique(data.frame(
 ))
 season_names <- c("winter", "spring", "summer", "autumn")
 sampled_day$season <- season_names[(sampled_day$month %% 12) %/% 3 + 1]
-summer_day <- sampled_day$day[sampled_day$season == "summer"]
+# The panels of an average day take a plain mean over the sampled days, which
+# is the year's mean only while the days weigh the same.
+sampled_day_weight <- tapply(
+  X = topia_calendar@timetable$weight,
+  INDEX = as.character(topia_calendar@timetable$YDAY),
+  FUN = sum
+)
+if (length(unique(round(sampled_day_weight, 6))) != 1L) {
+  stop("the sampled days differ in weight: an average day needs their weights")
+}
+sampled_days <- nrow(sampled_day)
 calendar_breaks <- seq(
   from = 0,
   to = 1,
@@ -231,6 +244,8 @@ carrier <- c(
   EWIN = "onwind",
   ESOL = "solar",
   STG_ELC = "battery",
+  # the hydrogen store shares the battery's key: one Storage entry on the legend
+  STG_H2 = "battery",
   H2PEM = "electrolysis",
   export = "electricity trade"
 )
@@ -257,19 +272,26 @@ carrier_label <- c(
 # (unserved electricity, a plant that is not built); a process below one
 # millionth of the largest is not a part of the mix.
 negligible_share <- 1e-6
+# 3a is the average day of 2030. autoplot() sums the timeslices it is given by
+# hour of the day; over every sampled day, divided by their number, that is
+# the mean.
+every_timeslice <- "."
 p_day <- autoplot(
   object = TOPIA_README,
   type = "generation",
-  timeslice = paste0("^", summer_day, "_"),
+  timeslice = every_timeslice,
   year = 2030,
   drop_small = negligible_share
 )
-# 3b draws the battery's LEVEL across the whole year, not its charge and
-# discharge on one day: on a summer day the fleet barely cycles and the panel
-# came out nearly empty. The calendar holds one day per season, 96 slices, so
-# one panel shows the daily cycle and lets the seasons be compared.
-# `autoplot(type = "storage")` gives the in/out flows only; the level is
-# `vStorageLevel`.
+p_day$data$value <- p_day$data$value / sampled_days
+day_load <- p_day$layers[[2]]$data
+day_load$value <- day_load$value / sampled_days
+p_day$layers[[2]]$data <- day_load
+# 3b draws the LEVEL of the two stores in 2030, each over its own cycle: the
+# battery over the average day, the hydrogen store over the sampled year, one
+# day per season. `autoplot(type = "storage")` gives the in/out flows only;
+# the level is `vStorageLevel`, whose `base` column names the store a vintage
+# belongs to.
 storage_level <- getData(
   object = TOPIA_README,
   name = "vStorageLevel",
@@ -277,7 +299,7 @@ storage_level <- getData(
   merge = TRUE
 )
 storage_level <- aggregate(
-  x = value ~ timeslice,
+  x = value ~ base + timeslice,
   data = storage_level,
   FUN = sum
 )
@@ -285,20 +307,44 @@ storage_level <- aggregate(
 # timetable names the day of every timeslice (its HOUR column), the day's
 # month gives the season, and tsl2hour() reads the hour off the calendar
 # rather than off the string.
-storage_level <- merge(
-  x = storage_level,
-  y = data.frame(timeslice = topia_calendar@timetable$HOUR,
-                 day = as.character(topia_calendar@timetable$YDAY)),
-  by = "timeslice"
+calendar_slice <- data.frame(
+  timeslice = as.character(topia_calendar@timetable$HOUR),
+  day = as.character(topia_calendar@timetable$YDAY)
 )
-storage_level$hour <- timescales::tsl2hour(
-  tsl = as.character(storage_level$timeslice),
+calendar_slice$hour <- timescales::tsl2hour(
+  tsl = calendar_slice$timeslice,
   calendar = timescales_calendar
 )
-storage_level$season <- factor(
-  x = sampled_day$season[match(storage_level$day, sampled_day$day)],
+calendar_slice$season <- factor(
+  x = sampled_day$season[match(calendar_slice$day, sampled_day$day)],
   levels = sampled_day$season
 )
+# A store at zero has no rows in the solution; every timeslice of the calendar
+# gets one, so an idle store is drawn as idle and a mean counts every day.
+level_of <- function(store) {
+  rows <- storage_level[storage_level$base == store, c("timeslice", "value")]
+  out <- merge(
+    x = calendar_slice,
+    y = rows,
+    by = "timeslice",
+    all.x = TRUE
+  )
+  out$value[is.na(out$value)] <- 0
+  out
+}
+battery_level <- level_of(store = "STG_ELC")
+battery_level <- aggregate(
+  x = value ~ hour,
+  data = battery_level,
+  FUN = sum
+)
+battery_level$value <- battery_level$value / sampled_days
+hydrogen_level <- level_of(store = "STG_H2")
+# the sampled days follow one another along the axis
+hours_per_day <- 24
+hydrogen_level$position <-
+  (as.integer(hydrogen_level$season) - 1) * hours_per_day + hydrogen_level$hour
+hydrogen_level <- hydrogen_level[order(hydrogen_level$position), ]
 p_year <- autoplot(
   object = TOPIA_README,
   type = "capacity",
@@ -400,8 +446,10 @@ p_day <- by_carrier(
   load_geom = day_load_geom
 ) +
   labs(
-    title = "3a  Dispatch: a summer day in 2030",
+    title = "3a  Dispatch: the average day of 2030",
     subtitle = NULL,
+    # the caption would print the pattern that selects every timeslice
+    caption = NULL,
     x = "hour",
     y = NULL
   ) +
@@ -417,32 +465,71 @@ battery_color <- energypal::energypal_colors(
   palette = energy_palette
 )
 battery_color <- unname(battery_color)
-storage_mapping <- aes(
+hydrogen_color <- energypal::energypal_colors(
+  sources = "hydrogen",
+  palette = energy_palette
+)
+hydrogen_color <- unname(hydrogen_color)
+battery_mapping <- aes(
   x = hour,
   y = value
 )
 storage_hour_breaks <- c(0, 6, 12, 18)
-p_storage <- ggplot(
-  data = storage_level,
-  mapping = storage_mapping
+storage_x_expansion <- expansion(mult = c(0, 0))
+p_battery <- ggplot(
+  data = battery_level,
+  mapping = battery_mapping
 ) +
   geom_area(fill = battery_color) +
-  # one typical day per season, named on top; the hours run along the axis
-  facet_wrap(
-    facets = vars(season),
-    nrow = 1
-  ) +
   scale_x_continuous(
     breaks = storage_hour_breaks,
-    expand = expansion(mult = c(0, 0))
+    expand = storage_x_expansion
   ) +
   labs(
-    title = "3b  Storage level",
-    subtitle = "four-hour battery, 1 GW stock per region · 2030, all regions",
+    title = "3b  Storage level, 2030",
+    subtitle = "four-hour battery · the average day",
     x = "hour",
     y = NULL
   ) +
+  # the theme of the autoplot panels above and below
+  theme_energyRt() +
   theme(legend.position = "none")
+
+hydrogen_mapping <- aes(
+  x = position,
+  y = value
+)
+# a tick in the middle of each sampled day, named by its season
+season_breaks <- (seq_len(sampled_days) - 0.5) * hours_per_day
+season_edges <- seq_len(sampled_days - 1) * hours_per_day
+p_hydrogen <- ggplot(
+  data = hydrogen_level,
+  mapping = hydrogen_mapping
+) +
+  geom_area(fill = hydrogen_color) +
+  geom_vline(
+    xintercept = season_edges,
+    colour = "grey70",
+    linetype = "dotted"
+  ) +
+  scale_x_continuous(
+    breaks = season_breaks,
+    labels = levels(hydrogen_level$season),
+    expand = storage_x_expansion
+  ) +
+  labs(
+    # an empty title keeps the two subtitles on one line
+    title = " ",
+    subtitle = "hydrogen store · the year, a day per season",
+    x = "season",
+    y = NULL
+  ) +
+  theme_energyRt() +
+  theme(legend.position = "none")
+
+storage_widths <- c(1, 1.5)
+p_storage <- p_battery | p_hydrogen
+p_storage <- p_storage + plot_layout(widths = storage_widths)
 
 p_year <- by_carrier(plot = p_year) +
   facet_null() +
