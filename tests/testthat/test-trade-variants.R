@@ -75,7 +75,7 @@ test_that("a vintaged corridor expands, keeping routes and per-vintage capex", {
 
   sc <- vt_interp(vt_trade_model(TBD, "tv"), "tv")
   expect_setequal(sc@modInp@sets$trade,
-                  c("TBD_ELC_VIN2020", "TBD_ELC_VIN2030"))
+                  c("TBD_ELC", "TBD_ELC_VIN2020", "TBD_ELC_VIN2030"))   # TBD_ELC: the shared base
   win <- sc@modInp@sets$process_invest_window
   w20 <- win[win$process == "TBD_ELC_VIN2020", ]
   expect_true(all(w20$start == 2020) && all(w20$end == 2020))

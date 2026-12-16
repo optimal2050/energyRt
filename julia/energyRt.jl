@@ -3746,6 +3746,17 @@ en_begin("eqStorageOutCap(stg, region, year)")
             ) &&
             (st1, r, yp) in mStorageOutNew
         )
+    ) + sum(
+        # a base storage: the weighted capacity of its variants
+        (
+            if haskey(pStorageVariantWeight, (st1p))
+                pStorageVariantWeight[(st1p)]
+            else
+                pStorageVariantWeightDef
+            end
+        ) * vStorageOutCap[(st1p, r, y)] for
+        st1p in stg if ((st1, st1p) in mStorageVariant && (st1p, r, y) in mStorageOutCap);
+        init = 0
     )
 );
 en_flush_item()
@@ -3784,6 +3795,17 @@ en_begin("eqStorageInpCap(stg, region, year)")
         end
     ) + ordYear[(yp)]
         );
+        init = 0
+    ) + sum(
+        # a base storage: the weighted capacity of its variants
+        (
+            if haskey(pStorageVariantWeight, (st1p))
+                pStorageVariantWeight[(st1p)]
+            else
+                pStorageVariantWeightDef
+            end
+        ) * vStorageInpCap[(st1p, r, y)] for
+        st1p in stg if ((st1, st1p) in mStorageVariant && (st1p, r, y) in mStorageInpCap);
         init = 0
     )
 );
@@ -3944,6 +3966,17 @@ en_begin("eqStorageStgCap(stg, region, year)")
                 end
             ) + ordYear[(yp)]
         );
+        init = 0
+    ) + sum(
+        # a base storage: the weighted capacity of its variants
+        (
+            if haskey(pStorageVariantWeight, (st1p))
+                pStorageVariantWeight[(st1p)]
+            else
+                pStorageVariantWeightDef
+            end
+        ) * vStorageStgCap[(st1p, r, y)] for
+        st1p in stg if ((st1, st1p) in mStorageVariant && (st1p, r, y) in mStorageStgCap);
         init = 0
     )
 );
@@ -5183,7 +5216,19 @@ en_begin("eqTradeCap(trade, year)")
                     end
                 ) + ordYear[(yp)] || t1 in mTradeOlifeInf
             )
-        )
+        );
+        init = 0
+    ) + sum(
+        # a base trade: the weighted capacity of its variants
+        (
+            if haskey(pTradeVariantWeight, (t1p))
+                pTradeVariantWeight[(t1p)]
+            else
+                pTradeVariantWeightDef
+            end
+        ) * vTradeCap[(t1p, y)] for
+        t1p in trade if ((t1, t1p) in mTradeVariant && (t1p, y) in mTradeSpan);
+        init = 0
     )
 );
 en_flush_item()

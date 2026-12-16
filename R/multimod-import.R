@@ -50,7 +50,7 @@
 #' Names must match the sets and aliases declared in energyRt's GAMS model.
 #' As of energyRt 0.89.5 those are: comm, region, year, timeslice, sup, dem,
 #' tech, stg, trade, expp, imp, group, weather; plus the alias families
-#' tech/techp, region/regionp/src/dst/region2, year/yearp/yeare/yearn/year2,
+#' tech/techp, stg/stgp, trade/tradep, region/regionp/src/dst/region2, year/yearp/yeare/yearn/year2,
 #' timeslice/timeslicep/timeslicepp/timeslice2, group/groupp,
 #' comm/commp/acomm/comme, sup/supp.
 #'
@@ -73,6 +73,8 @@ index_aliases_energyRt <- c(
   weather     = "w",   # weather
   # set aliases
   techp       = "hp",
+  stgp        = "sp",
+  tradep      = "zp",
   regionp     = "rp",
   region2     = "r2",
   src         = "rs",

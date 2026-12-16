@@ -609,6 +609,20 @@ pTechVariantWeight:
   dimSets: tech
   defVal: 1.0
   interpolation: ""
+# The same for a trade (mTradeVariant) and for a storage (mStorageVariant,
+# one weight for its reservoir, charger and discharger).
+pTradeVariantWeight:
+  name: pTradeVariantWeight
+  type: numpar
+  dimSets: trade
+  defVal: 1.0
+  interpolation: ""
+pStorageVariantWeight:
+  name: pStorageVariantWeight
+  type: numpar
+  dimSets: stg
+  defVal: 1.0
+  interpolation: ""
 pTechStockSurv:
   name: pTechStockSurv
   type: numpar

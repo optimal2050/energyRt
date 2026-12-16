@@ -1042,28 +1042,34 @@ setMethod("levcost", "scenario", function(object, comm, name, ...) {
 # whichever index column its class uses.
 # The part of its base's activity a capacity variant stands for: its weighted
 # capacity over the group's, per region and year. NULL for any other process.
-.levcost_shared <- function(scen, name) {
+# The capacity is the discharger's for a storage; a trade's has no region.
+.levcost_shared <- function(scen, name, cls = "technology") {
   pv <- tryCatch(scen@modInp@sets$variant, error = function(e) NULL)
   if (is.null(pv) || !"carrier" %in% names(pv)) return(NULL)
   i <- match(name, pv$name)
   if (is.na(i) || is.na(pv$carrier[i])) return(NULL)
   grp <- pv[pv$carrier %in% pv$carrier[i], , drop = FALSE]
-  cap <- tryCatch(getData(scen, "vTechCap", merge = TRUE, tech = as.character(grp$name)),
-                  error = function(e) NULL)
+  key <- c(technology = "tech", storage = "stg", trade = "trade")[[cls]]
+  var <- c(technology = "vTechCap", storage = "vStorageOutCap", trade = "vTradeCap")[[cls]]
+  args <- list(scen, var, merge = TRUE)
+  args[[key]] <- as.character(grp$name)
+  cap <- tryCatch(do.call(getData, args), error = function(e) NULL)
   if (is.null(cap) || !nrow(cap)) return(NULL)
-  cap$w <- cap$value * grp$weight[match(cap$tech, grp$name)]
-  tot <- stats::aggregate(w ~ region + year, cap, sum)
-  own <- cap[cap$tech == name, c("region", "year", "w"), drop = FALSE]
-  m <- merge(own, tot, by = c("region", "year"), suffixes = c("", ".tot"))
+  by <- intersect(c("region", "year"), names(cap))
+  cap$w <- cap$value * grp$weight[match(cap[[key]], grp$name)]
+  tot <- stats::aggregate(cap["w"], cap[by], sum)
+  own <- cap[cap[[key]] == name, c(by, "w"), drop = FALSE]
+  m <- merge(own, tot, by = by, suffixes = c("", ".tot"))
   m$share <- ifelse(m$w.tot > 0, m$w / m$w.tot, 0)
-  list(carrier = as.character(pv$carrier[i]), share = m[, c("region", "year", "share")])
+  list(carrier = as.character(pv$carrier[i]), share = m[, c(by, "share")])
 }
 
 # The rows of a base's variable scaled to a variant's share of it.
 .levcost_share_of <- function(df, sh) {
   if (is.null(sh) || is.null(df) || !nrow(df)) return(df)
-  k <- sh$share$share[match(paste(df$region, df$year),
-                            paste(sh$share$region, sh$share$year))]
+  by <- intersect(c("region", "year"), names(sh$share))
+  tag <- function(d) do.call(paste, unname(as.list(d[by])))
+  k <- sh$share$share[match(tag(df), tag(sh$share))]
   k[is.na(k)] <- 0
   df$value <- df$value * k
   df
@@ -1236,7 +1242,7 @@ setMethod("levcost", "scenario", function(object, comm, name, ...) {
   vars <- .LEVCOST_SCEN_VARS[[cls]]
   # a capacity variant has no activity of its own: its output, variable cost
   # and fuel are its share of the base's, by weighted capacity
-  sh <- if (identical(cls, "technology")) .levcost_shared(scen, name) else NULL
+  sh <- .levcost_shared(scen, name, cls)
   act <- if (is.null(sh)) name else sh$carrier
   out_all <- .levcost_share_of(.levcost_scen_get(scen, vars$out, vars$index, act), sh)
   if (!is.null(out_all)) out_all <- out_all[out_all$value != 0 | is.null(sh), , drop = FALSE]
@@ -1247,7 +1253,7 @@ setMethod("levcost", "scenario", function(object, comm, name, ...) {
   # levelized cost is per unit OF -- is that times the route's efficiency.
   if (identical(cls, "trade")) {
     teff <- tryCatch({
-      td <- getObjects(.scen_build_model(scen), "trade")[[name]]@trade
+      td <- getObjects(.scen_build_model(scen), "trade")[[act]]@trade
       if (NROW(td) && "teff" %in% names(td)) {
         v <- unique(stats::na.omit(as.numeric(td$teff)))
         if (length(v) == 1L) v else 1

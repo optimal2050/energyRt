@@ -2771,6 +2771,12 @@ model.eqStorageOutCap = Constraint(
             )
             and (st1, r, yp) in mStorageOutNew
         )
+    )
+    # a base storage: the weighted capacity of its variants
+    + sum(
+        pStorageVariantWeight.get((st1p)) * model.vStorageOutCap[st1p, r, y]
+        for st1p in stg
+        if (st1, st1p) in mStorageVariant and (st1p, r, y) in mStorageOutCap
     ),
 )
 if verbose2:
@@ -2807,6 +2813,12 @@ model.eqStorageInpCap = Constraint(
             (st1, r) in mStorageOlifeInf
             or ordYear.get((y)) < pStorageOlife.get((st1, r)) + ordYear.get((yp))
         )
+    )
+    # a base storage: the weighted capacity of its variants
+    + sum(
+        pStorageVariantWeight.get((st1p)) * model.vStorageInpCap[st1p, r, y]
+        for st1p in stg
+        if (st1, st1p) in mStorageVariant and (st1p, r, y) in mStorageInpCap
     ),
 )
 model.eqStorageInpCapLo = Constraint(
@@ -2896,6 +2908,12 @@ model.eqStorageStgCap = Constraint(
             (st1, r) in mStorageOlifeInf
             or ordYear.get((y)) < pStorageOlife.get((st1, r)) + ordYear.get((yp))
         )
+    )
+    # a base storage: the weighted capacity of its variants
+    + sum(
+        pStorageVariantWeight.get((st1p)) * model.vStorageStgCap[st1p, r, y]
+        for st1p in stg
+        if (st1, st1p) in mStorageVariant and (st1p, r, y) in mStorageStgCap
     ),
 )
 model.eqStorageStgCapLo = Constraint(
@@ -3780,6 +3798,12 @@ model.eqTradeCap = Constraint(
                 or t1 in mTradeOlifeInf
             )
         )
+    )
+    # a base trade: the weighted capacity of its variants
+    + sum(
+        pTradeVariantWeight.get((t1p)) * model.vTradeCap[t1p, y]
+        for t1p in trade
+        if (t1, t1p) in mTradeVariant and (t1p, y) in mTradeSpan
     ),
 )
 if verbose2:

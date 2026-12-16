@@ -289,10 +289,16 @@ map_mSupAva <- function(scen, fmp) {
 # commodity, so a coarse output commodity is produced at the storage's own
 # resolution and its balance aggregates it up -- the same way a technology with a
 # coarse output behaves today.
-.filter_storage_act <- function(scen) {
+# `variants`: with the capacity variants, which have no level and no flows
+# but keep the auxiliary flows their capacities drive.
+.filter_storage_act <- function(scen, variants = FALSE) {
   stg_span <- .gds(scen, "mStorageSpan")
   stg_timeslice <- .filter_timeslice(scen, "storage", "stg")
   if (is.null(stg_span) || is.null(stg_timeslice)) return(NULL)
+  pv <- scen@modInp@sets$variant
+  if (!variants && !is.null(pv) && "carrier" %in% names(pv)) {
+    stg_span <- stg_span[!stg_span$stg %in% pv$name[!is.na(pv$carrier)], , drop = FALSE]
+  }
   .drop_region_gaps(scen, as.data.frame(merge0(stg_span, stg_timeslice)),
                     "stg", "storage")
 }
@@ -300,8 +306,8 @@ map_mSupAva <- function(scen, fmp) {
 # `role_map` is one of mStorageStgComm / mStorageInpComm / mStorageOutComm. All
 # three default from `newStorage(commodity = )`, so a storage written the old way
 # yields three identical domains and the model is unchanged.
-.filter_storage_role <- function(scen, role_map) {
-  act <- .filter_storage_act(scen)
+.filter_storage_role <- function(scen, role_map, variants = FALSE) {
+  act <- .filter_storage_act(scen, variants)
   cm  <- .gds(scen, role_map)
   if (is.null(act) || is.null(cm)) return(NULL)
   as.data.frame(merge0(act, cm))
@@ -309,7 +315,7 @@ map_mSupAva <- function(scen, fmp) {
 
 # Kept for the aux maps below, which derive from the UNFILTERED store frame.
 .filter_storage_store <- function(scen) {
-  .filter_storage_role(scen, "mStorageStgComm")
+  .filter_storage_role(scen, "mStorageStgComm", variants = TRUE)
 }
 
 map_mvStorageLevel <- function(scen, fmp) {
@@ -909,6 +915,11 @@ map_mTradeIr <- function(scen, fmp) {
   mTradeIr <- .reduce_dup(do.call(rbind, ir_pieces))
   mTradeIr <- mTradeIr[, c("trade", "src", "dst", "year", "timeslice"),
                        drop = FALSE]
+  # a capacity variant has no flow: its base carries it
+  pv <- scen@modInp@sets$variant
+  if (!is.null(pv) && "carrier" %in% names(pv)) {
+    mTradeIr <- mTradeIr[!mTradeIr$trade %in% pv$name[!is.na(pv$carrier)], , drop = FALSE]
+  }
   scen <- .set_map(scen, "mTradeIr", mTradeIr, fmp)
   # value-recipe cost siblings (read mTradeIr back from scen)
   scen <- .trade_ir_cost(scen, "dst", "mImportIrCost", fmp)

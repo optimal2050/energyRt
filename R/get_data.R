@@ -806,11 +806,12 @@ getData.scenario <- function(
   if (length(hidden)) {
     for (i in seq_along(ll)) {
       x <- ll[[i]]
-      if (!"tech" %in% names(x)) next
+      key <- intersect(c("tech", "trade", "stg"), names(x))
+      if (!length(key)) next
       var <- if ("name" %in% names(x)) as.character(x$name) else
         rep(names(ll)[i] %||% "", nrow(x))
-      ll[[i]] <- x[!(var %in% .CAP_SIDE_VARS & as.character(x$tech) %in% hidden), ,
-                   drop = FALSE]
+      own <- Reduce(`|`, lapply(key, function(k) as.character(x[[k]]) %in% hidden))
+      ll[[i]] <- x[!(var %in% .CAP_SIDE_VARS & own), , drop = FALSE]
     }
   }
 
@@ -2355,7 +2356,7 @@ getObject.en_registry <- function(x, type = NULL, name = NULL, hash = NULL,
 # belong here because a slot keyed by either loses that key otherwise.
 .known_set_dims <- c(
   "region", "regionp", "year", "yearp", "timeslice", "timeslicep", "comm", "commp",
-  "acomm", "group", "tech", "techp", "stg", "sup", "dem", "trade", "expp",
+  "acomm", "group", "tech", "techp", "stg", "stgp", "sup", "dem", "trade", "tradep", "expp",
   "imp", "impp", "weather", "src", "dst", "process", "levy", "tier",
   "cluster", "vintage"
 )

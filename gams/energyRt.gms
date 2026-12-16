@@ -37,7 +37,7 @@ levy   tax or subsidy instrument
 tier   storage level-target tier
 ;
 
-alias (tech, techp), (region, regionp), (year, yearp), (year, yeare), (year, yearn);
+alias (tech, techp), (stg, stgp), (trade, tradep), (region, regionp), (year, yearp), (year, yeare), (year, yearn);
 alias (timeslice, timeslicep), (timeslice, timeslicepp), (group, groupp), (comm, commp), (comm, acomm), (comm, comme), (sup, supp);
 alias (region, src), (region, dst), (region, region2), (year, year2), (timeslice, timeslice2);
 
@@ -149,6 +149,8 @@ pYearFraction(year)   fraction of sum of sampled timeslices in year -- experimen
 * Technology parameters
 pTechOlife(tech, region)                           Operational life of technologies
 pTechVariantWeight(tech)                           Weight of a capacity variant in the effective capacity of its base
+pTradeVariantWeight(trade)                         Weight of a capacity variant in the effective capacity of its base trade
+pStorageVariantWeight(stg)                         Weight of a capacity variant in the effective capacities of its base storage
 pTechCinp2ginp(tech, comm, region, year, timeslice)    Commodity input to group input
 pTechGinp2use(tech, group, region, year, timeslice)    Group input into use
 pTechCinp2use(tech, comm, region, year, timeslice)     Commodity input to use
@@ -908,6 +910,8 @@ mTechCommOutTimesliceTimesliceP(tech, comm, timeslice, timeslicep)
 mTechCommAOutTimesliceTimesliceP(tech, comm, timeslice, timeslicep)
 mTechOlifeInf(tech, region)
 mTechVariant(tech, tech)                     The second technology is a capacity variant of the first (its base)
+mTradeVariant(trade, trade)                  The second trade is a capacity variant of the first (its base)
+mStorageVariant(stg, stg)                    The second storage is a capacity variant of the first (its base)
 mTechCohort(tech, region, year, year)        Capacity built in the first year stands in the second
 mTechEacCohort(tech, region, year, year)     Capacity built in the first year pays its annuity in the second
 mStorageOlifeInf(stg, region)
@@ -2494,7 +2498,10 @@ eqStorageOutCap(stg, region, year)$mStorageOutCap(stg, region, year)..
                               and ordYear(year) >= ordYear(yeare)),
                        vStorageOutRetiredNewCap(stg, region, yearp, yeare)
                        * pPeriodLen(yeare))
-         );
+         )
+* a base storage: the weighted capacity of its variants
+         + sum(stgp$(mStorageVariant(stg, stgp) and mStorageOutCap(stgp, region, year)),
+               pStorageVariantWeight(stgp) * vStorageOutCap(stgp, region, year));
 
 * [2c] The CHARGING side has its own capacity, in power, rated independently
 * of the discharger. Where the charging part carries no data this block emits
@@ -2510,7 +2517,10 @@ eqStorageInpCap(stg, region, year)$mStorageInpCap(stg, region, year)..
         - sum(yeare$(mvStorageRetiredNewCap(stg, region, yearp, yeare)
                     and ord(year) >= ord(yeare)),
               vStorageInpRetiredNewCap(stg, region, yearp, yeare)
-              * pPeriodLen(yeare)));
+              * pPeriodLen(yeare)))
+* a base storage: the weighted capacity of its variants
+         + sum(stgp$(mStorageVariant(stg, stgp) and mStorageInpCap(stgp, region, year)),
+               pStorageVariantWeight(stgp) * vStorageInpCap(stgp, region, year));
 
 eqStorageInpCapLo(stg, region, year)$mStorageInpCapLo(stg, region, year)..
   vStorageInpCap(stg, region, year) =g= pStorageInpCapLo(stg, region, year);
@@ -2569,7 +2579,10 @@ eqStorageStgCap(stg, region, year)$mStorageStgCap(stg, region, year)..
         - sum(yeare$(mvStorageRetiredNewCap(stg, region, yearp, yeare)
                     and ord(year) >= ord(yeare)),
               vStorageStgRetiredNewCap(stg, region, yearp, yeare)
-              * pPeriodLen(yeare)));
+              * pPeriodLen(yeare)))
+* a base storage: the weighted capacity of its variants
+         + sum(stgp$(mStorageVariant(stg, stgp) and mStorageStgCap(stgp, region, year)),
+               pStorageVariantWeight(stgp) * vStorageStgCap(stgp, region, year));
 
 eqStorageStgCapLo(stg, region, year)$mStorageStgCapLo(stg, region, year)..
   vStorageStgCap(stg, region, year) =g= pStorageStgCapLo(stg, region, year);
@@ -3000,7 +3013,10 @@ eqTradeCap(trade, year)$mTradeSpan(trade, year)..
                           and ordYear(year) >= ordYear(yeare)),
                    vTradeRetiredNewCap(trade, yearp, yeare)
                    * pPeriodLen(yeare))
-             );
+             )
+* a base trade: the weighted capacity of its variants
+         + sum(tradep$(mTradeVariant(trade, tradep) and mTradeSpan(tradep, year)),
+               pTradeVariantWeight(tradep) * vTradeCap(tradep, year));
 
 eqTradeCapLo(trade, year)$mTradeCapLo(trade, year)..
         vTradeCap(trade, year) =g= pTradeCapLo(trade, year);

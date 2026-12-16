@@ -2737,3 +2737,15 @@ mTechVariant:
   dimSets:
   - tech
   - techp
+mTradeVariant:
+  name: mTradeVariant
+  type: map
+  dimSets:
+  - trade
+  - tradep
+mStorageVariant:
+  name: mStorageVariant
+  type: map
+  dimSets:
+  - stg
+  - stgp

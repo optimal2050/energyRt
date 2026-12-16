@@ -82,8 +82,9 @@ test_that("matrix rows assemble from package metadata with expected arithmetic",
   # (363 maps, 163 numpars = + mTechVariant and pTechVariantWeight, the
   # capacity variants of a base technology and their weights, 2026-12-16)
   expect_equal(unname(counts[["set"]]), 16)
-  expect_equal(unname(counts[["map"]]), 363)
-  expect_equal(unname(counts[["numpar"]]), 163)
+  # (365 maps, 165 numpars = + the same pair for trades and for storages)
+  expect_equal(unname(counts[["map"]]), 365)
+  expect_equal(unname(counts[["numpar"]]), 165)
   expect_equal(unname(counts[["bounds"]]), 41)
   expect_equal(unname(counts[["equation"]]), 184)
   expect_gte(unname(counts[["variable"]]), 93)

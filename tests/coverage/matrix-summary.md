@@ -1,6 +1,6 @@
 # Coverage matrix summary
 
-Generated: 2026-12-16 09:30 | energyRt 0.91.5.9026
+Generated: 2026-12-16 14:28 | energyRt 0.91.5.9026
 
 ## Rows by kind x depth
 
@@ -10,8 +10,8 @@ Key: <kind>
    <char> <int> <int> <int> <int> <int> <int>
    bounds     2     0     1     5    22    11
  equation   121     0     2     2    37    22
-      map   200     0     3    59    70    31
-   numpar    20     0     1    21    78    43
+      map   197     0     2    56    79    31
+   numpar    22     0     0    21    79    43
      rapi     0     2     0    48    38     1
       set     0     0     0     0     2    14
  variable    16     0     1     0    53    27
@@ -32,7 +32,7 @@ Key: <family>
            import-export-row     0     0     1     1     4
            objective-weights     0     0     0     0     1
            storage-aux-flows     0     0     1    22     0
-           storage-costs-eac     9     0     4    10     5
+           storage-costs-eac    10     0     4    10     5
             storage-duration     0     0     0     0     1
           storage-efficiency     0     0     0     3     0
              storage-inp2out     0     0     0     1     0
@@ -46,7 +46,7 @@ Key: <family>
                  tax-subsidy     8     0     4     8     4
               tech-aux-flows     0     0     0    13     1
            tech-availability     0     0     1     1     2
-        tech-capacity-bounds     0     2     0     1     1
+        tech-capacity-bounds     0     1     0     2     1
                   tech-costs     0     0     2     2     1
        tech-eac-wacc-payback     0     0     0     0     3
              tech-efficiency     0     0     2     4     0
@@ -54,7 +54,7 @@ Key: <family>
            tech-share-bounds     0     0     0     0     1
        tech-stock-retirement     0     0     1     0     5
                 tech-weather     0     0     2     1     0
-      trade-capacity-vintage     2     0     1     5     8
+      trade-capacity-vintage     3     0     1     5     8
                   trade-core     0     0     0     2     1
                  trade-costs     0     0     2     3     2
                weather-class     0     0     0     1     0
@@ -62,35 +62,37 @@ Key: <family>
                       <char> <int> <int> <int> <int> <int>
 ```
 
-## Zero-coverage numeric parameters (22)
+## Zero-coverage numeric parameters (24)
 
 ```
-                 name                 family   class    slot     colName
-               <char>                 <char>  <char>  <char>      <char>
-             cardYear      horizon-periodlen                            
-   pStorageInpRetCost      storage-costs-eac storage invcost inp.retcost
-  pStorageInpStockNew      storage-costs-eac                            
- pStorageInpStockSurv      storage-costs-eac                            
-   pStorageOutRetCost      storage-costs-eac storage invcost out.retcost
-  pStorageOutStockNew      storage-costs-eac                            
- pStorageOutStockSurv      storage-costs-eac                            
-   pStorageStgRetCost      storage-costs-eac storage invcost stg.retcost
-  pStorageStgStockNew      storage-costs-eac                            
- pStorageStgStockSurv      storage-costs-eac                            
-    pStorageWeatherAf        storage-weather storage weather     stg.waf
- pStorageWeatherOutAf        storage-weather storage weather     out.waf
-          pSubProcAct            tax-subsidy                            
-          pSubProcCap            tax-subsidy                            
-          pSubProcInp            tax-subsidy                            
-       pSubProcInpCap            tax-subsidy                            
-      pSubProcInpNcap            tax-subsidy                            
-          pSubProcOut            tax-subsidy                            
-       pSubProcOutCap            tax-subsidy                            
-      pTaxProcOutNcap            tax-subsidy                            
-       pTradeStockNew trade-capacity-vintage                            
-      pTradeStockSurv trade-capacity-vintage                            
-                 name                 family   class    slot     colName
-               <char>                 <char>  <char>  <char>      <char>
+                  name                 family   class    slot     colName
+                <char>                 <char>  <char>  <char>      <char>
+              cardYear      horizon-periodlen                            
+    pStorageInpRetCost      storage-costs-eac storage invcost inp.retcost
+   pStorageInpStockNew      storage-costs-eac                            
+  pStorageInpStockSurv      storage-costs-eac                            
+    pStorageOutRetCost      storage-costs-eac storage invcost out.retcost
+   pStorageOutStockNew      storage-costs-eac                            
+  pStorageOutStockSurv      storage-costs-eac                            
+    pStorageStgRetCost      storage-costs-eac storage invcost stg.retcost
+   pStorageStgStockNew      storage-costs-eac                            
+  pStorageStgStockSurv      storage-costs-eac                            
+ pStorageVariantWeight      storage-costs-eac                            
+     pStorageWeatherAf        storage-weather storage weather     stg.waf
+  pStorageWeatherOutAf        storage-weather storage weather     out.waf
+           pSubProcAct            tax-subsidy                            
+           pSubProcCap            tax-subsidy                            
+           pSubProcInp            tax-subsidy                            
+        pSubProcInpCap            tax-subsidy                            
+       pSubProcInpNcap            tax-subsidy                            
+           pSubProcOut            tax-subsidy                            
+        pSubProcOutCap            tax-subsidy                            
+       pTaxProcOutNcap            tax-subsidy                            
+        pTradeStockNew trade-capacity-vintage                            
+       pTradeStockSurv trade-capacity-vintage                            
+   pTradeVariantWeight trade-capacity-vintage                            
+                  name                 family   class    slot     colName
+                <char>                 <char>  <char>  <char>      <char>
 ```
 
-Tagged rows: 370 | inferred: 224 | uncovered: 359 of 953
+Tagged rows: 370 | inferred: 229 | uncovered: 358 of 957

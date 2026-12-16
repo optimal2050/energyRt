@@ -4339,6 +4339,32 @@ mTechVariant:
   join_keys: []
   filter_by: []
   depends_on: []
+mTradeVariant:
+  name: mTradeVariant
+  dims:
+  - trade
+  - tradep
+  gates_var: []
+  gates_eq: []
+  recipe: value
+  source: derived
+  predicate: .na
+  join_keys: []
+  filter_by: []
+  depends_on: []
+mStorageVariant:
+  name: mStorageVariant
+  dims:
+  - stg
+  - stgp
+  gates_var: []
+  gates_eq: []
+  recipe: value
+  source: derived
+  predicate: .na
+  join_keys: []
+  filter_by: []
+  depends_on: []
 mTechVarom:
   name: mTechVarom
   dims:

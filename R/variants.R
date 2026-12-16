@@ -1531,6 +1531,24 @@ The roster is the authoritative set: a label that appears only in a data slot ',
                     "pho2ainp", "pho2aout", "ret2ainp", "ret2aout")
 .ACT_SIDE_SLOTS <- c("input", "output", "group", "geff", "ceff", "af", "afs",
                      "weather", "varom")
+# a trade: the flows, their costs and their auxiliary commodities are the
+# activity side; the routes and the commodity stay on every variant
+.ACT_SIDE_SLOTS_TRADE <- c("trade", "varom", "weather", "aeff", "aux")
+# a storage: its commodities and the ratios between its parts stay on every
+# variant, which keeps its three capacities and the links between them
+.ACT_SIDE_SLOTS_STORAGE <- c("startLevel", "seff", "af", "varom", "target", "weather")
+.act_side_slots <- function(v) {
+  if (methods::is(v, "trade")) return(.ACT_SIDE_SLOTS_TRADE)
+  if (methods::is(v, "storage")) return(.ACT_SIDE_SLOTS_STORAGE)
+  .ACT_SIDE_SLOTS
+}
+# the capacity-driven columns of an aeff table
+.cap_side_aeff <- function(v) {
+  if (methods::is(v, "storage")) {
+    return(grep("cap2a(inp|out)$|^(pho|ret)2a(inp|out)$", names(v@aeff), value = TRUE))
+  }
+  .CAP_SIDE_AEFF
+}
 .AEFF_KEYS <- c("vintage", "cluster", "acomm", "comm", "region", "year",
                 "timeslice")
 
@@ -1552,7 +1570,18 @@ The roster is the authoritative set: a label that appears only in a data slot ',
 .CAP_SIDE_VARS <- c("vTechCap", "vTechNewCap", "vTechStockCap",
                     "vTechRetiredStock", "vTechRetiredNewCap", "vTechPhaseOut",
                     "vTechStockPhaseOut", "vTechEac", "vTechInv", "vTechFixom",
-                    "vTechRetCost")
+                    "vTechRetCost",
+                    "vTradeCap", "vTradeNewCap", "vTradeStockCap",
+                    "vTradeRetiredStock", "vTradeRetiredNewCap", "vTradeEac",
+                    "vTradeInv", "vTradeFixom", "vTradeRetCost",
+                    "vStorageOutCap", "vStorageInpCap", "vStorageStgCap",
+                    "vStorageOutNewCap", "vStorageInpNewCap", "vStorageStgNewCap",
+                    "vStorageOutStockCap", "vStorageInpStockCap", "vStorageStgStockCap",
+                    "vStorageOutRetiredStock", "vStorageInpRetiredStock",
+                    "vStorageStgRetiredStock", "vStorageOutRetiredNewCap",
+                    "vStorageInpRetiredNewCap", "vStorageStgRetiredNewCap",
+                    "vStoragePhaseOut", "vStorageStockPhaseOut", "vStorageEac",
+                    "vStorageInv", "vStorageFixom", "vStorageRetCost")
 
 # Of the provenance rows `rows`, the names that hold variable `v`: the
 # capacity variants and the full ones for a capacity-side variable, the bases
@@ -1633,9 +1662,10 @@ The roster is the authoritative set: a label that appears only in a data slot ',
       for (tm in o@lhs) {
         if (!methods::is(tm, "summand")) next
         v <- chr(tm@variable)
-        if (!length(v) || !grepl("^vTech", v) || v %in% .CAP_SIDE_VARS) next
-        nm <- chr(tm@for.sum[["tech"]])
-        if (is.data.frame(each) && "tech" %in% names(each)) nm <- c(nm, chr(each$tech))
+        if (!length(v) || !grepl("^v(Tech|Trade|Storage)", v) || v %in% .CAP_SIDE_VARS) next
+        key <- if (grepl("^vTrade", v)) "trade" else if (grepl("^vStorage", v)) "stg" else "tech"
+        nm <- chr(tm@for.sum[[key]])
+        if (is.data.frame(each) && key %in% names(each)) nm <- c(nm, chr(each[[key]]))
         vin <- chr(tm@vintage)
         if (length(c(chr(tm@cluster), chr(tm@cluster_)))) {
           crules[[length(crules) + 1L]] <<- list(tech = nm, regex = chr(tm@process_))
@@ -1694,7 +1724,7 @@ The roster is the authoritative set: a label that appears only in a data slot ',
 .activity_side <- function(v, cluster = TRUE) {
   v@name <- ""
   for (s in .CAP_SIDE_SLOTS) slot(v, s) <- slot(v, s)[0, , drop = FALSE]
-  v@aeff <- .aeff_without(v@aeff, .CAP_SIDE_AEFF)
+  if (!methods::is(v, "trade")) v@aeff <- .aeff_without(v@aeff, .cap_side_aeff(v))
   drop <- c("vintage", if (!cluster) "cluster")
   for (s in methods::slotNames(v)) {
     d <- slot(v, s)
@@ -1712,6 +1742,7 @@ The roster is the authoritative set: a label that appears only in a data slot ',
 # the two cannot share an activity.
 .activity_weight <- function(a, ref) {
   if (identical(a, ref)) return(1)
+  if (!methods::is(a, "technology")) return(NA_real_)
   wa <- as.data.frame(a@weather)
   wr <- as.data.frame(ref@weather)
   cols <- grep("^waf[.]", names(wa), value = TRUE)
@@ -1742,9 +1773,11 @@ The roster is the authoritative set: a label that appears only in a data slot ',
 
 # A variant reduced to its capacity side.
 .capacity_side <- function(v) {
-  for (s in .ACT_SIDE_SLOTS) slot(v, s) <- slot(v, s)[0, , drop = FALSE]
+  for (s in .act_side_slots(v)) slot(v, s) <- slot(v, s)[0, , drop = FALSE]
+  v@misc$capacity_only <- TRUE
+  if (methods::is(v, "trade")) return(v)
   d <- as.data.frame(v@aeff)
-  d <- .aeff_without(d, setdiff(names(d), c(.AEFF_KEYS, .CAP_SIDE_AEFF)))
+  d <- .aeff_without(d, setdiff(names(d), c(.AEFF_KEYS, .cap_side_aeff(v))))
   if ("comm" %in% names(d)) d$comm <- rep(NA_character_, nrow(d))
   v@aeff <- d
   ax <- as.data.frame(v@aux)
@@ -1759,9 +1792,11 @@ The roster is the authoritative set: a label that appears only in a data slot ',
   b <- ref
   b@name <- name
   for (s in c("invcost", "fixom")) slot(b, s) <- slot(b, s)[0, , drop = FALSE]
-  b@aeff <- .aeff_without(b@aeff, .CAP_SIDE_AEFF)
-  ax <- as.data.frame(b@aux)
-  b@aux <- ax[ax$acomm %in% b@aeff$acomm, , drop = FALSE]
+  if (!methods::is(b, "trade")) {
+    b@aeff <- .aeff_without(b@aeff, .cap_side_aeff(b))
+    ax <- as.data.frame(b@aux)
+    b@aux <- ax[ax$acomm %in% b@aeff$acomm, , drop = FALSE]
+  }
   vn <- as.data.frame(ref@vintage)[1, , drop = FALSE]
   for (cn in setdiff(names(vn), "cluster")) vn[[cn]] <- NA
   rownames(vn) <- NULL
@@ -1771,51 +1806,27 @@ The roster is the authoritative set: a label that appears only in a data slot ',
   if (!nrow(as.data.frame(ref@capacity))) cp <- as.data.frame(ref@capacity)[NA_integer_, , drop = FALSE]
   cp$ncap.fx <- 0
   rownames(cp) <- NULL
-  b@capacity <- cp
+  # a storage base has no capacity row: its parts get no new-capacity
+  # variable at all (the part maps)
+  b@capacity <- if (methods::is(b, "storage")) as.data.frame(ref@capacity)[0, , drop = FALSE] else cp
   b
 }
 
-# A capacity limit that names no vintage is the limit of the group: its rows
-# are relabelled as group-aggregate bounds for the clusters in `clusters` (NA:
-# a technology without clusters), the stock and the retirement bounds of the
-# row staying where they were.
-.total_unvintaged_bounds <- function(tech, clusters) {
-  cap <- as.data.frame(tech@capacity)
-  if (!nrow(cap) || !"vintage" %in% names(cap)) return(tech)
-  bcols <- intersect(c("cap.lo", "cap.up", "cap.fx", "ncap.lo", "ncap.up", "ncap.fx"),
-                     names(cap))
-  bound <- Reduce(`|`, lapply(bcols, function(cn) {
-    !is.na(cap[[cn]]) & !(grepl("[.]lo$", cn) & cap[[cn]] == 0)
-  }), rep(FALSE, nrow(cap)))
-  hit <- is.na(cap$vintage) & bound
-  if (!any(hit)) return(tech)
-  clustered <- !all(is.na(clusters))
-  out <- list(cap[!hit, , drop = FALSE])
-  for (i in which(hit)) {
-    r <- cap[i, , drop = FALSE]
-    rest <- r
-    rest[bcols] <- NA_real_
-    other <- setdiff(names(r), c("vintage", "cluster", "region", "year", bcols))
-    if (any(!is.na(unlist(rest[other], use.names = FALSE)))) out <- c(out, list(rest))
-    b <- r
-    b[other] <- NA
-    if (!clustered) {
-      b$vintage <- .VARIANT_TOTAL
-      out <- c(out, list(b))
-    } else {
-      all_cl <- .variant_levels(tech, "cluster")
-      for (cl in if (is.na(r$cluster)) all_cl else as.character(r$cluster)) {
-        bc <- b
-        bc$cluster <- cl
-        if (cl %in% clusters) bc$vintage <- .VARIANT_TOTAL
-        out <- c(out, list(bc))
-      }
-    }
-  }
-  cap <- do.call(rbind, out)
-  rownames(cap) <- NULL
-  tech@capacity <- cap
-  tech
+# A trade whose vintages can share its flows: no absolute flow bound, which
+# is a bound of each object, and no electrical data, which describe one line.
+.trade_can_share <- function(x) {
+  if (!methods::is(x, "trade")) return(FALSE)
+  d <- as.data.frame(x@trade)
+  cols <- intersect(c("ava.up", "ava.fx", "ava.lo", "reactance", "resistance"), names(d))
+  !nrow(d) || !length(cols) || all(is.na(unlist(d[cols], use.names = FALSE)))
+}
+
+# A storage whose vintages can share its level and flows: no initial charge
+# brought by new capacity, which enters the level of the storage that is built.
+.storage_can_share <- function(x) {
+  if (!methods::is(x, "storage")) return(FALSE)
+  d <- as.data.frame(x@aeff)
+  !nrow(d) || !"ncap2stg" %in% names(d) || all(is.na(d$ncap2stg))
 }
 
 # Expand one process object into its variants. Returns a list of objects of the
@@ -1952,16 +1963,17 @@ The roster is the authoritative set: a label that appears only in a data slot ',
 
   # the variants that can share an activity: the vintages of a cluster, and
   # clusters with each other when nothing selects one by its label
-  if (methods::is(tech, "technology") &&
-      isTRUE(shared) &&
-      nrow(grid) > 1L) {
+  can <- methods::is(tech, "technology") || .trade_can_share(tech) ||
+    .storage_can_share(tech)
+  if (can && isTRUE(shared) && nrow(grid) > 1L) {
     cd <- as.data.frame(tech@cluster)
     tied <- nrow(cd) && any(!is.na(unlist(cd[intersect(
       c("cap.share.fx", "act.share.lo", "act.share.up", "act.share.fx"), names(cd))],
       use.names = FALSE)))
     groups <- list()
     if (!tied) {
-      across <- !all(is.na(grid$cluster)) && !.clusters_named(tech@name, named, tech)
+      across <- methods::is(tech, "technology") && !all(is.na(grid$cluster)) &&
+        !.clusters_named(tech@name, named, tech)
       pools <- if (across) list(seq_len(nrow(grid))) else
         lapply(unique(grid$cluster), function(cl) {
           which(if (is.na(cl)) is.na(grid$cluster) else grid$cluster %in% cl)
@@ -1993,12 +2005,6 @@ The roster is the authoritative set: a label that appears only in a data slot ',
       }
     }
     if (length(groups)) {
-      vintaged <- vapply(groups, function(g) !all(is.na(grid$vintage[g$cells])), logical(1))
-      if (any(vintaged)) source <- .total_unvintaged_bounds(
-        tech, unique(unlist(lapply(groups[vintaged], function(g) {
-          as.character(grid$cluster[g$cells])
-        }))))
-      objs <- build(source)
       prov$carrier <- NA_character_
       prov$weight <- NA_real_
       prov$role <- "variant"

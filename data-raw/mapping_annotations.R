@@ -71,6 +71,7 @@
 
     "mTechInv", "mTechFixom", "mTechVarom", "mTechRetCost", "mTechRetirement",
     "mTechCohort", "mTechEacCohort", "mTechVariant",
+    "mTradeVariant", "mStorageVariant",
     "mStorageRetCost", "mTradeRetCost",
     "mTechUpgrade", "mvSupCost", "mvSupReserve", "mSupSpan",
     "mTradeInv", "mTradeEac", "mTradeFixom",

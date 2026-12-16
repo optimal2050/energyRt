@@ -2764,22 +2764,55 @@ map_mStorageStgCap   <- function(scen, fmp) {
   scen@misc$.storage_stg_data <- if (is.null(d)) character(0) else unique(as.character(d$stg))
   .map_copy(scen, "mStorageStgCap", "mStorageSpan", fmp)
 }
-map_mStorageStgNew   <- function(scen, fmp) .map_copy(scen, "mStorageStgNew", "mStorageNew", fmp)
-map_mStorageOutCap   <- function(scen, fmp) {
-  scen <- .value_std(scen, "mStorageOutCap", fmp)
-  .map_part_declared(scen, "mStorageOutCap", "out", "mStorageSpan", fmp)
+map_mStorageStgNew   <- function(scen, fmp) {
+  d <- .map_part_shared(scen, .gds(scen, "mStorageNew"), "mStorageNew", new = TRUE)
+  if (is.null(d) || !nrow(d)) return(scen)
+  .set_map(scen, "mStorageStgNew", as.data.frame(d), fmp)
 }
-map_mStorageOutNew   <- function(scen, fmp) {
-  scen <- .value_std(scen, "mStorageOutNew", fmp)
-  .map_part_declared(scen, "mStorageOutNew", "out", "mStorageNew", fmp)
+map_mStorageOutCap   <- function(scen, fmp)
+  .map_part_built(scen, "mStorageOutCap", "out", "mStorageSpan", fmp)
+map_mStorageOutNew   <- function(scen, fmp)
+  .map_part_built(scen, "mStorageOutNew", "out", "mStorageNew", fmp, new = TRUE)
+map_mStorageInpCap   <- function(scen, fmp)
+  .map_part_built(scen, "mStorageInpCap", "inp", "mStorageSpan", fmp)
+map_mStorageInpNew   <- function(scen, fmp)
+  .map_part_built(scen, "mStorageInpNew", "inp", "mStorageNew", fmp, new = TRUE)
+
+# A part's map: the cells its sources and its declarations give, worked out
+# on a scratch copy, then made the same on both sides of a shared storage.
+.map_part_built <- function(scen, name, part, window, fmp, new = FALSE) {
+  nul <- function(x) NULL
+  tmp <- .value_std(scen, name, nul)
+  tmp <- .map_part_declared(tmp, name, part, window, nul)
+  scen@misc$.part_sized <- tmp@misc$.part_sized
+  d <- .map_part_shared(tmp, .gds(tmp, name), window, new)
+  if (is.null(d) || !nrow(d)) return(scen)
+  .set_map(scen, name, as.data.frame(d), fmp)
 }
-map_mStorageInpCap   <- function(scen, fmp) {
-  scen <- .value_std(scen, "mStorageInpCap", fmp)
-  .map_part_declared(scen, "mStorageInpCap", "inp", "mStorageSpan", fmp)
-}
-map_mStorageInpNew   <- function(scen, fmp) {
-  scen <- .value_std(scen, "mStorageInpNew", fmp)
-  .map_part_declared(scen, "mStorageInpNew", "inp", "mStorageNew", fmp)
+
+# Storages that share a level and flows. A part is declared by flow data,
+# which the base holds, or by capacity data, which the variants hold: in a
+# region where either side has the part, the base and every variant have it.
+# `new`: the new-capacity window, where a base has no cell at all -- it is
+# never built, its capacities are the sums of its variants'.
+.map_part_shared <- function(scen, cur, window, new = FALSE) {
+  pv <- scen@modInp@sets$variant
+  if (is.null(pv) || !"carrier" %in% names(pv)) return(cur)
+  pv <- pv[pv$class == "storage" & !is.na(pv$carrier), , drop = FALSE]
+  win <- .gds(scen, window)
+  if (!nrow(pv) || is.null(win) || !nrow(win)) return(cur)
+  keys <- c("stg", "region", "year")
+  win <- as.data.frame(win)[, keys, drop = FALSE]
+  cur <- if (is.null(cur)) win[0, , drop = FALSE] else as.data.frame(cur)[, keys, drop = FALSE]
+  bases <- unique(as.character(pv$carrier))
+  grp <- data.frame(stg = c(as.character(pv$name), bases),
+                    .base = c(as.character(pv$carrier), bases), stringsAsFactors = FALSE)
+  has <- dplyr::distinct(dplyr::inner_join(cur, grp, by = "stg")[, c(".base", "region")])
+  add <- dplyr::inner_join(dplyr::inner_join(win, grp, by = "stg"), has,
+                           by = c(".base", "region"))[, keys, drop = FALSE]
+  out <- dplyr::distinct(dplyr::bind_rows(cur, add))
+  if (new) out <- out[!as.character(out$stg) %in% bases, , drop = FALSE]
+  as.data.frame(out)
 }
 map_mStorageInpFixom <- function(scen, fmp) .value_std(scen, "mStorageInpFixom", fmp)
 map_mStorageInpEac   <- function(scen, fmp) .value_std(scen, "mStorageInpEac", fmp)
@@ -3306,20 +3339,33 @@ map_mTechEacCohort <- function(scen, fmp) {
 # whose capacity is the weighted sum of its variants' (eqTechCap). Read from
 # the variant provenance; the weights go to pTechVariantWeight.
 map_mTechVariant <- function(scen, fmp) {
+  .variant_map(scen, fmp, "technology", "mTechVariant", "pTechVariantWeight", "tech")
+}
+# mTradeVariant [trade, tradep], pTradeVariantWeight: the same for trades
+# (eqTradeCap).
+map_mTradeVariant <- function(scen, fmp) {
+  .variant_map(scen, fmp, "trade", "mTradeVariant", "pTradeVariantWeight", "trade")
+}
+# mStorageVariant [stg, stgp], pStorageVariantWeight: the same for the three
+# capacities of a storage (eqStorageStgCap, eqStorageInpCap, eqStorageOutCap).
+map_mStorageVariant <- function(scen, fmp) {
+  .variant_map(scen, fmp, "storage", "mStorageVariant", "pStorageVariantWeight", "stg")
+}
+.variant_map <- function(scen, fmp, cls, map, weight, key) {
   pv <- scen@modInp@sets$variant
   if (is.null(pv) || !"carrier" %in% names(pv)) return(scen)
-  pv <- pv[!is.na(pv$carrier), , drop = FALSE]
-  p <- scen@modInp@parameters[["mTechVariant"]]
+  pv <- pv[!is.na(pv$carrier) & pv$class == cls, , drop = FALSE]
+  p <- scen@modInp@parameters[[map]]
   if (!nrow(pv) || is.null(p)) return(scen)
   d <- data.frame(as.character(pv$carrier), as.character(pv$name),
                   stringsAsFactors = FALSE)
   names(d) <- colnames(p@data)[1:2]
-  scen@modInp@parameters[["mTechVariant"]] <- d2p(p, d, fmp("mTechVariant"))
-  w <- scen@modInp@parameters[["pTechVariantWeight"]]
+  scen@modInp@parameters[[map]] <- d2p(p, d, fmp(map))
+  w <- scen@modInp@parameters[[weight]]
   if (!is.null(w)) {
-    scen@modInp@parameters[["pTechVariantWeight"]] <- d2p(
-      w, data.frame(tech = as.character(pv$name), value = as.numeric(pv$weight),
-                    stringsAsFactors = FALSE), fmp("pTechVariantWeight"))
+    wd <- data.frame(as.character(pv$name), as.numeric(pv$weight), stringsAsFactors = FALSE)
+    names(wd) <- c(key, "value")
+    scen@modInp@parameters[[weight]] <- d2p(w, wd, fmp(weight))
   }
   scen
 }
@@ -3327,6 +3373,8 @@ map_mTechVariant <- function(scen, fmp) {
 # -- registry for the value family ----------------------------------------- #
 .value_builders <- list(
   mTechVariant  = map_mTechVariant,
+  mTradeVariant = map_mTradeVariant,
+  mStorageVariant = map_mStorageVariant,
   mTechCohort   = map_mTechCohort,
   mTechEacCohort = map_mTechEacCohort,
   mTechInv      = map_mTechInv,

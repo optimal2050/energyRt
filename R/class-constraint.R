@@ -1010,9 +1010,9 @@ addSummand <- function(
       sn <- sets[match(d, dims)]
       members <- as.character(prec@sets[[sn]])
       if (length(members) == 0) next
-      # a technology with variants that share an activity: the name stands
-      # for the technologies that hold this variable
-      if (identical(sn, "tech")) vals <- .shared_names(vals, prov, v)
+      # a process with variants that share an activity: the name stands
+      # for the processes that hold this variable
+      if (sn %in% c("tech", "trade", "stg")) vals <- .shared_names(vals, prov, v)
       vals <- .expand_for_sum(
         vals, members,
         function(x) {

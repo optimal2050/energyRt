@@ -104,7 +104,7 @@ test_that("storage vintages expand with per-vintage capex and windows", {
   prov <- getVariants(sc, class = "storage")
   expect_setequal(prov$name, c("BATT_VIN2020", "BATT_VIN2030"))
   expect_true(all(prov$class == "storage"))
-  expect_setequal(sc@modInp@sets$stg, c("BATT_VIN2020", "BATT_VIN2030"))
+  expect_setequal(sc@modInp@sets$stg, c("BATT", "BATT_VIN2020", "BATT_VIN2030"))   # BATT: the shared base
 
   win <- sc@modInp@sets$process_invest_window
   w20 <- win[win$process == "BATT_VIN2020", ]
