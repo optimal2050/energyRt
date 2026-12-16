@@ -1822,11 +1822,47 @@ The roster is the authoritative set: a label that appears only in a data slot ',
 }
 
 # A storage whose vintages can share its level and flows: no initial charge
-# brought by new capacity, which enters the level of the storage that is built.
+# brought by new capacity, which enters the level of the storage that is
+# built, and parts in one fixed proportion.
 .storage_can_share <- function(x) {
   if (!methods::is(x, "storage")) return(FALSE)
   d <- as.data.frame(x@aeff)
-  !nrow(d) || !"ncap2stg" %in% names(d) || all(is.na(d$ncap2stg))
+  if (nrow(d) && "ncap2stg" %in% names(d) && any(!is.na(d$ncap2stg))) return(FALSE)
+  .storage_parts_tied(x)
+}
+
+# The capacities of a storage's parts are in one fixed proportion: the
+# reservoir to the discharger by a fixed duration, the charger by a fixed
+# inp2out or inp2stg. Only then are the summed capacities of the vintages
+# those of one storage; with free proportions the sum would pair the power
+# of one vintage with the energy of another. A part with no data at all
+# does not exist and needs no tie; a ratio given as a range ties nothing.
+.storage_parts_tied <- function(x) {
+  has <- function(part) {
+    pre <- paste0("^", part, "[.]")
+    for (s in c("capacity", "invcost", "fixom", "seff", "af", "varom", "weather",
+                "aeff", "target")) {
+      d <- as.data.frame(slot(x, s))
+      cols <- grep(pre, names(d), value = TRUE)
+      if (nrow(d) && length(cols) && any(!is.na(unlist(d[cols], use.names = FALSE)))) return(TRUE)
+    }
+    FALSE
+  }
+  # TRUE: fixed in every row; FALSE: a range somewhere; NA: not declared
+  fixed <- function(nm) {
+    d <- as.data.frame(slot(x, nm))
+    g <- function(k) if (k %in% names(d)) as.numeric(d[[k]]) else rep(NA_real_, nrow(d))
+    fx <- g(paste0(nm, ".fx")); lo <- g(paste0(nm, ".lo")); up <- g(paste0(nm, ".up"))
+    bare <- g(nm)
+    set <- !is.na(fx) | !is.na(lo) | !is.na(up) | !is.na(bare)
+    if (!any(set)) return(NA)
+    all(!is.na(fx[set]) | (!is.na(lo[set]) & !is.na(up[set]) & lo[set] == up[set]))
+  }
+  dur <- fixed("duration"); i2o <- fixed("inp2out"); i2s <- fixed("inp2stg")
+  if (isFALSE(dur) || isFALSE(i2o) || isFALSE(i2s)) return(FALSE)
+  if (has("out") && !isTRUE(dur)) return(FALSE)
+  if (has("inp") && !(isTRUE(i2o) || isTRUE(i2s))) return(FALSE)
+  TRUE
 }
 
 # Expand one process object into its variants. Returns a list of objects of the

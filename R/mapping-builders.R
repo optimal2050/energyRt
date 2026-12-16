@@ -3077,6 +3077,11 @@ map_mStorageVarom <- function(scen, fmp) .value_std(scen, "mStorageVarom", fmp)
 
 .check_storage_parts <- function(scen) {
   all_stg <- .stg_of(scen, "mStorageSpan")
+  # the reservoir of a base is the sum of its variants', each checked itself
+  pv <- scen@modInp@sets$variant
+  if (!is.null(pv) && "role" %in% names(pv)) {
+    all_stg <- setdiff(all_stg, as.character(pv$name[pv$role %in% "base"]))
+  }
   if (!length(all_stg)) return(invisible())
   msg <- character(0)
   # 1. the reservoir is determined

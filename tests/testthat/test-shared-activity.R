@@ -337,7 +337,9 @@ sa_stg_model <- function(stg = list(), name = "SAST") {
                           out.stock = 1, stg.stock = 2),
     invcost = data.frame(vintage = c("2025", "2035"),
                          out.invcost = c(300, 150), stg.invcost = c(40, 20)),
-    duration = data.frame(duration.lo = 1, duration.up = 8),
+    # a two-hour store with a charger rated as the discharger: the parts in
+    # one fixed proportion, which is what lets the vintages share
+    duration = 2,
     inp2out = 1), stg)
   newModel(name, region = "R1", discount = 0.05,
     calendar = newCalendar(timetable = data.frame(
@@ -419,8 +421,7 @@ test_that("a storage with a priced charger shares the same way", {
                          out.invcost = c(300, 150), stg.invcost = c(40, 20),
                          inp.invcost = c(100, 60)),
     capacity = data.frame(vintage = "2025", year = 2025L,
-                          out.stock = 1, stg.stock = 2, inp.stock = 1),
-    inp2out = data.frame()), tag = "c")
+                          out.stock = 1, stg.stock = 2, inp.stock = 1)), tag = "c")
 })
 
 test_that("a capacity bound without a vintage bounds each vintage, shared or not", {
@@ -449,4 +450,23 @@ test_that("a capacity bound without a vintage bounds each vintage, shared or not
   expect_true("base" %in% on$roles)
   expect_equal(unname(on$by[c("TH_VIN2025", "TH_VIN2035")]), c(5, 5))
   expect_equal(on$by[c("TH_VIN2025", "TH_VIN2035")], off$by[c("TH_VIN2025", "TH_VIN2035")])
+})
+
+test_that("a storage whose parts are in no fixed proportion keeps its vintages apart", {
+  shares <- function(stg) {
+    pv <- getVariants(sa_stg_model(stg), class = "storage", base_process = TRUE)
+    any(pv$role %in% "base")
+  }
+  expect_true(shares(list()))
+  # the sum over vintages would pair the power of one with the energy of another:
+  # no duration, a duration the model chooses, a charger with no ratio
+  expect_false(shares(list(duration = data.frame())))
+  expect_false(shares(list(duration = data.frame(duration.lo = 1, duration.up = 8))))
+  expect_false(shares(list(
+    inp2out = data.frame(),
+    invcost = data.frame(vintage = c("2025", "2035"), out.invcost = c(300, 150),
+                         stg.invcost = c(40, 20), inp.invcost = c(100, 60)))))
+  # a duration of its own per vintage: the activity sides differ
+  expect_false(shares(list(
+    duration = data.frame(vintage = c("2025", "2035"), duration.fx = c(2, 8)))))
 })
