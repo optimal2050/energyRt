@@ -41,7 +41,9 @@ estimate, e.g. \code{solver_options$mmcloud$gpu_class <- "V3"}. \code{NA} (the
 default) leaves it to the service. \code{rounds} (default 1) allows that many
 rounds of \code{gpu_time_limit} each: a round that reaches its limit is queued
 again and continues where it stopped, on the GPU that ran it, with PDLP in
-its Stable2 mode. The run's matrix check, when it was made, goes with the
+its Stable2 mode. \code{mmcloud_fast1} is the same preset with PDLP in its
+Fast1 mode (\code{gpu_solver_options = "--pdlp_solver_mode 3"}), which
+continues the same way. The run's matrix check, when it was made, goes with the
 job as numbers for the service's solve statistics. \code{diagnostics} (\code{TRUE}
 by default) asks for per-equation tables while it solves (by equation,
 variable and year, the worst rows and columns, how duals and values move),

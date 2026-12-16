@@ -78,6 +78,7 @@ continue. Upgrading from 0.50 is not a drop-in: see *Breaking changes*.
 * A supply whose reserve is zero in a region gets no output variable there; it had one, held at zero by a row summing its output over the horizon. A supply with a positive lower limit keeps it.
 * On the matrix route, rows with a single entry are written as column bounds and columns fixed at zero are dropped, when the installed multimod supports it; `singletons = FALSE` in the solver options keeps them.
 * On the matrix route, columns proportional to each other within the rows of an equation, such as the capacities of a plant's vintages in the hours of a balance, are written on their sum, when the installed multimod supports it; `aggregate = FALSE` in the solver options keeps them apart.
+* `solver_options$mmcloud_fast1` sends the matrix to the solve service with PDLP in its Fast1 mode.
 * Vintages and clusters of a technology, storage or trade that differ only in capacity data share one activity, carried by a base process named without the vintage. The optimum is unchanged.
 * `newTechnology(shared_activity = FALSE)` keeps a technology's variants apart; `options(energyRt.shared_activity = FALSE)` expands every variant as before.
 * `getVariants(base_process = TRUE)` lists the base processes of shared variants.

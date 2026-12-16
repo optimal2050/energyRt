@@ -197,7 +197,7 @@ mm_cuopt_wsl_crossover$gpu_solver_options <- "--crossover 1"
 # where `cuopt_cli` writes none), and PDLP's warm-start data can be saved
 # (`gpu_save_warm_start = TRUE`, to warm_start.pkl beside the solution) and
 # continued from (`gpu_warm_start` = such a file; same matrix shape, PDLP in
-# its Stable2 mode). The Python is `python3` beside `cuopt_cli`, else
+# its Stable2 mode, or Fast1 with `--pdlp_solver_mode 3`). The Python is `python3` beside `cuopt_cli`, else
 # MULTIMOD_CUOPT_PYTHON.
 mm_cuopt_wsl_py <- mm_cuopt_wsl
 mm_cuopt_wsl_py$name <- "mm_cuopt_wsl_py"
@@ -227,7 +227,8 @@ mm_cuopt_wsl_py$gpu_api <- "python"
 # above 48 GB, ...) set the GPU the job needs, in place of the service's
 # estimate from the matrix size; NA leaves it to the service. `rounds`: up to
 # this many rounds of `gpu_time_limit` each; a round that reaches its limit is
-# queued again and continues where it stopped (PDLP Stable2). `diagnostics`
+# queued again and continues where it stopped (PDLP Stable2, or Fast1 when
+# `gpu_solver_options` asks for it, as `mmcloud_fast1` does). `diagnostics`
 # (on by default) asks for per-equation tables while it solves, named from the
 # run's matrix index, which is sent with the job (about the size of the
 # matrix; left out, with rows and columns by position, when the service or the
@@ -250,6 +251,11 @@ mmcloud <- list(
   rounds = 1L,
   diagnostics = TRUE
 )
+# the same with PDLP in its Fast1 mode
+mmcloud_fast1 <- utils::modifyList(mmcloud, list(
+  name = "mmcloud_fast1",
+  gpu_solver_options = "--pdlp_solver_mode 3"
+))
 
 ## Python/Pyomo via NEOS (remote solve; no local solver, needs env var NEOS_EMAIL)
 # The scenario is still BUILT locally (Pyomo reads the data into the
@@ -833,6 +839,7 @@ solver_options <- list(
   mm_cuopt_wsl_py = mm_cuopt_wsl_py,
   # multimod matrix sent to a GPU solve service (needs mmcloud)
   mmcloud = mmcloud,
+  mmcloud_fast1 = mmcloud_fast1,
   # JuMP-written matrix, written only
   julia_mps = julia_mps,
   # Python/Pyomo via NEOS (remote solve)
