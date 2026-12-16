@@ -1547,6 +1547,73 @@ The roster is the authoritative set: a label that appears only in a data slot ',
   d
 }
 
+# The variables a capacity variant holds; every other technology variable is
+# the base's.
+.CAP_SIDE_VARS <- c("vTechCap", "vTechNewCap", "vTechStockCap",
+                    "vTechRetiredStock", "vTechRetiredNewCap", "vTechPhaseOut",
+                    "vTechStockPhaseOut", "vTechEac", "vTechInv", "vTechFixom",
+                    "vTechRetCost")
+
+# Of the provenance rows `rows`, the names that hold variable `v`: the
+# capacity variants and the full ones for a capacity-side variable, the bases
+# and the full ones for any other.
+.shared_holders <- function(rows, v) {
+  if (v %in% .CAP_SIDE_VARS) return(as.character(rows$name[!rows$role %in% "base"]))
+  as.character(rows$name[is.na(rows$carrier)])
+}
+
+# The names `x` of a constraint term on variable `v`, where a declared
+# technology or a base stands for the technologies that hold `v`.
+.shared_names <- function(x, prov, v) {
+  if (is.null(prov) || !"role" %in% names(prov)) return(x)
+  unique(unlist(lapply(as.character(x), function(nm) {
+    d <- prov[as.character(prov$base) == nm, , drop = FALSE]
+    if (nrow(d)) return(.shared_holders(d, v))
+    if (any(prov$role %in% "base" & prov$name == nm)) {
+      return(.shared_holders(prov[prov$name == nm | prov$carrier %in% nm, , drop = FALSE], v))
+    }
+    nm
+  }), use.names = FALSE))
+}
+
+# `x` without the technologies that do not hold variable `v`.
+.shared_side <- function(x, prov, v) {
+  if (is.null(prov) || !"role" %in% names(prov)) return(x)
+  drop <- if (v %in% .CAP_SIDE_VARS) prov$name[prov$role %in% "base"] else
+    prov$name[!is.na(prov$carrier)]
+  setdiff(x, as.character(drop))
+}
+
+# The technologies a custom constraint names in a term on an activity-side
+# variable: a vintage among them keeps its own activity.
+.activity_named <- function(mod) {
+  out <- character()
+  walk <- function(r) {
+    if (!methods::is(r, "repository")) return(invisible())
+    for (o in r@data) {
+      if (methods::is(o, "repository")) { walk(o); next }
+      if (!methods::is(o, "constraint")) next
+      for (sn in methods::slotNames(o)) {
+        if (!grepl("^term", sn)) next
+        tm <- tryCatch(methods::slot(o, sn), error = function(e) NULL)
+        if (!methods::is(tm, "summand")) next
+        v <- tryCatch(as.character(tm@variable), error = function(e) "")
+        if (!length(v) || !grepl("^vTech", v) || v %in% .CAP_SIDE_VARS) next
+        for (sl in c("for.each", "for.sum")) {
+          d <- tryCatch(methods::slot(tm, sl), error = function(e) NULL)
+          for (k in c("tech", "process")) {
+            if ((is.list(d) || is.data.frame(d)) && !is.null(d[[k]])) {
+              out <<- c(out, as.character(unlist(d[[k]])))
+            }
+          }
+        }
+      }
+    }
+  }
+  for (r in mod@data) walk(r)
+  unique(out[!is.na(out) & nzchar(out)])
+}
+
 # A variant without its capacity side and its vintage label: what two variants
 # must have in common to share an activity.
 .activity_side <- function(v) {
@@ -1683,8 +1750,11 @@ The roster is the authoritative set: a label that appears only in a data slot ',
 # share one activity (a base and capacity-only variants). The model build asks
 # for it; the tools that look at one variant as a whole process -- its
 # drawing, its levelized cost -- take every variant complete.
+#
+# `apart`: names of variants that keep their own activity whatever they have
+# in common with the others.
 .expand_one_process <- function(tech, prefix = .variant_prefix_default(),
-                                shared = FALSE) {
+                                shared = FALSE, apart = character()) {
   if (is.null(.variant_def(tech))) {
     return(list(objects = list(tech), provenance = NULL))
   }
@@ -1805,6 +1875,7 @@ The roster is the authoritative set: a label that appears only in a data slot ',
     if (!tied) {
       for (cl in unique(grid$cluster)) {
         k <- which(if (is.na(cl)) is.na(grid$cluster) else grid$cluster %in% cl)
+        k <- k[!prov$name[k] %in% apart]
         if (length(k) < 2L) next
         act <- lapply(objs[k], .activity_side)
         w <- vapply(act, .activity_weight, numeric(1), ref = act[[1]])
@@ -1870,6 +1941,9 @@ expand_variants <- function(mod, prefix = .variant_prefix(mod),
                        error = function(e)
                          data.frame(parent = character(), child = character()))
 
+  shared <- isTRUE(getOption("energyRt.shared_activity", FALSE))
+  apart <- if (shared) .activity_named(mod) else character()
+
   # ---- 1. COLLECT ---------------------------------------------------------- #
   # Pure traversal: expand each object but mutate nothing yet. Inserting as we go
   # would hide collisions, because `out[[name]] <- obj` on a named list REPLACES
@@ -1892,7 +1966,7 @@ expand_variants <- function(mod, prefix = .variant_prefix(mod),
         next
       }
       res <- if (is.null(.variant_def(el))) NULL else .expand_one_process(
-        el, prefix, shared = isTRUE(getOption("energyRt.shared_activity", FALSE)))
+        el, prefix, shared = shared, apart = apart)
       if (is.null(res) || is.null(res$provenance)) {
         survivor[[length(survivor) + 1L]] <<- data.frame(
           name = el@name, class = class(el)[1], repo = path,
@@ -2101,6 +2175,10 @@ expand_tech_variants <- function(mod, prefix = .variant_prefix(mod),
 #' @param object a `scenario` object, or a `model` to expand on the fly.
 #' @param class optional character, keep only variants of these process classes
 #'   (e.g. `"technology"`, `"storage"`).
+#' @param base_process logical; `TRUE` also lists the processes that carry the
+#'   activity shared by a group of variants, with the columns `carrier` (the
+#'   process a variant shares its activity through), `weight` (the variant's
+#'   weight in that process's capacity) and `role` (`"variant"` or `"base"`).
 #'
 #' @return A data.frame with columns `name`, `class`, `base`, `vintage`,
 #'   `cluster`, or `NULL` when the model has no variants.
@@ -2123,7 +2201,7 @@ expand_tech_variants <- function(mod, prefix = .variant_prefix(mod),
 #'
 #' # a process gains variants from its own @cluster / @vintage tables
 #' getObject(topia_elc$repo, name = "EWIN", drop = TRUE)@cluster
-getVariants <- function(object, class = NULL) {
+getVariants <- function(object, class = NULL, base_process = FALSE) {
   tv <- if (methods::is(object, "model")) {
     # the same provenance the interpolation would record, from the model's own
     # `variant_prefix`; the expanded copy is discarded
@@ -2134,6 +2212,14 @@ getVariants <- function(object, class = NULL) {
   }
   if (is.null(tv) || NROW(tv) == 0) return(NULL)
   tv <- as.data.frame(tv)
+  if (!isTRUE(base_process)) {
+    # the processes that carry a shared activity are not variants themselves
+    if ("role" %in% names(tv)) tv <- tv[!tv$role %in% "base", , drop = FALSE]
+    tv <- tv[, intersect(c("name", "class", "base", "vintage", "cluster"), names(tv)),
+             drop = FALSE]
+    if (nrow(tv) == 0L) return(NULL)
+    rownames(tv) <- NULL
+  }
   if (!is.null(class)) {
     tv <- tv[tv$class %in% class, , drop = FALSE]
     if (nrow(tv) == 0L) return(NULL)

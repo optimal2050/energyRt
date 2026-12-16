@@ -4,13 +4,18 @@
 \alias{getVariants}
 \title{Process variants of a solved (or interpolated) scenario}
 \usage{
-getVariants(object, class = NULL)
+getVariants(object, class = NULL, base_process = FALSE)
 }
 \arguments{
 \item{object}{a \code{scenario} object, or a \code{model} to expand on the fly.}
 
 \item{class}{optional character, keep only variants of these process classes
 (e.g. \code{"technology"}, \code{"storage"}).}
+
+\item{base_process}{logical; \code{TRUE} also lists the processes that carry the
+activity shared by a group of variants, with the columns \code{carrier} (the
+process a variant shares its activity through), \code{weight} (the variant's
+weight in that process's capacity) and \code{role} (\code{"variant"} or \code{"base"}).}
 }
 \value{
 A data.frame with columns \code{name}, \code{class}, \code{base}, \code{vintage},

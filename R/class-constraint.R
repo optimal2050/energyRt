@@ -972,7 +972,8 @@ addSummand <- function(
       pool <- pool2
     }
     f$classes <- NULL
-    got <- .target_filter(pool, approxim$variant, f, label)
+    got <- .shared_side(.target_filter(pool, approxim$variant, f, label),
+                        approxim$variant, v)
     sm@for.sum[[pdim]] <- if (.for_sum_unrestricted(sm@for.sum[[pdim]])) got else {
       both <- intersect(as.character(sm@for.sum[[pdim]]), got)
       if (length(both) == 0) {
@@ -1009,6 +1010,9 @@ addSummand <- function(
       sn <- sets[match(d, dims)]
       members <- as.character(prec@sets[[sn]])
       if (length(members) == 0) next
+      # a technology with variants that share an activity: the name stands
+      # for the technologies that hold this variable
+      if (identical(sn, "tech")) vals <- .shared_names(vals, prov, v)
       vals <- .expand_for_sum(
         vals, members,
         function(x) {
