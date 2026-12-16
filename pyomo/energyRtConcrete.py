@@ -1371,6 +1371,12 @@ model.eqTechCap = Constraint(
         )
         for yp in year
         if (t, r, yp, y) in mTechCohort
+    )
+    # a base technology: the weighted capacity of its variants
+    + sum(
+        pTechVariantWeight.get((tp)) * model.vTechCap[tp, r, y]
+        for tp in tech
+        if (t, tp) in mTechVariant and (tp, r, y) in mTechSpan
     ),
 )
 if verbose2:

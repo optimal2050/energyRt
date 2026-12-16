@@ -1430,6 +1430,9 @@ The roster is the authoritative set: a label that appears only in a data slot ',
                      if (length(per)) paste0(vapply(per, function(d)
                        .variant_token(grid[[d]][g]), character(1)),
                        collapse = "") else "",
+                     if (length(fixed)) paste0(vapply(fixed, function(d)
+                       .variant_token(r[[d]]), character(1)),
+                       collapse = "") else "",
                      if (!is.na(rg)) paste0("R", .variant_token(rg)) else "",
                      if (!is.na(yr)) paste0("Y", .variant_token(yr)) else "")
 
@@ -1514,10 +1517,174 @@ The roster is the authoritative set: a label that appears only in a data slot ',
 # expansion
 # -------------------------------------------------------------------------- #
 
+# -- variants that share an activity ----------------------------------------- #
+# The vintages of a technology (within one cluster) that differ on the capacity
+# side only -- investment, lifetime, fixed O&M, capacity-based auxiliary flows,
+# stock and limits -- need one activity between them. Each such variant keeps
+# its capacity side and gives up its commodities, availability and weather; a
+# BASE technology carries those, and its capacity is the weighted sum of its
+# variants' (mTechVariant, pTechVariantWeight, eqTechCap). The weight is the
+# variant's weather factor relative to the first vintage's, so the base's
+# capacity is an effective one: capacity in its own units is the variants'.
+.CAP_SIDE_SLOTS <- c("vintage", "capacity", "invcost", "fixom")
+.CAP_SIDE_AEFF <- c("cap2ainp", "cap2aout", "ncap2ainp", "ncap2aout",
+                    "pho2ainp", "pho2aout", "ret2ainp", "ret2aout")
+.ACT_SIDE_SLOTS <- c("input", "output", "group", "geff", "ceff", "af", "afs",
+                     "weather", "varom")
+.AEFF_KEYS <- c("vintage", "cluster", "acomm", "comm", "region", "year",
+                "timeslice")
+
+# The rows of an aeff table that still carry a value once `drop` columns are
+# cleared.
+.aeff_without <- function(d, drop) {
+  d <- as.data.frame(d)
+  if (!nrow(d)) return(d)
+  for (cn in intersect(drop, names(d))) d[[cn]] <- NA_real_
+  val <- setdiff(names(d), .AEFF_KEYS)
+  keep <- Reduce(`|`, lapply(val, function(cn) !is.na(d[[cn]])), rep(FALSE, nrow(d)))
+  d <- d[keep, , drop = FALSE]
+  rownames(d) <- NULL
+  d
+}
+
+# A variant without its capacity side and its vintage label: what two variants
+# must have in common to share an activity.
+.activity_side <- function(v) {
+  v@name <- ""
+  for (s in .CAP_SIDE_SLOTS) slot(v, s) <- slot(v, s)[0, , drop = FALSE]
+  v@aeff <- .aeff_without(v@aeff, .CAP_SIDE_AEFF)
+  for (s in methods::slotNames(v)) {
+    d <- slot(v, s)
+    if (!is.data.frame(d) || !"vintage" %in% names(d)) next
+    d$vintage <- rep(NA_character_, nrow(d))
+    rownames(d) <- NULL
+    slot(v, s) <- d
+  }
+  v
+}
+
+# The weight of activity side `a` against the reference `ref`: 1 when they are
+# identical, the common ratio of the weather factors when only those differ and
+# every availability bound of the technology is a weather-driven one, NA when
+# the two cannot share an activity.
+.activity_weight <- function(a, ref) {
+  if (identical(a, ref)) return(1)
+  wa <- as.data.frame(a@weather)
+  wr <- as.data.frame(ref@weather)
+  cols <- grep("^waf[.]", names(wa), value = TRUE)
+  if (!nrow(wa) || nrow(wa) != nrow(wr)) return(NA_real_)
+  x <- unlist(wa[cols], use.names = FALSE)
+  y <- unlist(wr[cols], use.names = FALSE)
+  if (any(is.na(x) != is.na(y)) || !any(!is.na(x))) return(NA_real_)
+  k <- unique(signif((x / y)[!is.na(x)], 12))
+  if (length(k) != 1L || !is.finite(k) || k <= 0) return(NA_real_)
+  # the scale reaches the bounds only through the weather factor: no annual
+  # or commodity availability, no ramp limit, no weather on those
+  plain <- function(d, cols) {
+    d <- as.data.frame(d)
+    cols <- intersect(cols, names(d))
+    !nrow(d) || !length(cols) || all(is.na(unlist(d[cols], use.names = FALSE)))
+  }
+  if (nrow(as.data.frame(ref@afs)) ||
+      !plain(ref@af, c("rampup", "rampdown")) ||
+      !plain(ref@ceff, c("afc.lo", "afc.up", "afc.fx")) ||
+      !plain(ref@weather, grep("^waf[sc][.]", names(wr), value = TRUE))) {
+    return(NA_real_)
+  }
+  wa[cols] <- wr[cols]
+  a@weather <- wa
+  if (!identical(a, ref)) return(NA_real_)
+  k
+}
+
+# A variant reduced to its capacity side.
+.capacity_side <- function(v) {
+  for (s in .ACT_SIDE_SLOTS) slot(v, s) <- slot(v, s)[0, , drop = FALSE]
+  d <- as.data.frame(v@aeff)
+  d <- .aeff_without(d, setdiff(names(d), c(.AEFF_KEYS, .CAP_SIDE_AEFF)))
+  if ("comm" %in% names(d)) d$comm <- rep(NA_character_, nrow(d))
+  v@aeff <- d
+  ax <- as.data.frame(v@aux)
+  v@aux <- ax[ax$acomm %in% d$acomm, , drop = FALSE]
+  v@misc$capacity_only <- TRUE
+  v
+}
+
+# The base of a group: the reference variant's activity side under the name
+# the cluster alone gives, standing in every year and never built itself.
+.activity_base <- function(ref, name) {
+  b <- ref
+  b@name <- name
+  for (s in c("invcost", "fixom")) slot(b, s) <- slot(b, s)[0, , drop = FALSE]
+  b@aeff <- .aeff_without(b@aeff, .CAP_SIDE_AEFF)
+  ax <- as.data.frame(b@aux)
+  b@aux <- ax[ax$acomm %in% b@aeff$acomm, , drop = FALSE]
+  vn <- as.data.frame(ref@vintage)[1, , drop = FALSE]
+  for (cn in setdiff(names(vn), "cluster")) vn[[cn]] <- NA
+  rownames(vn) <- NULL
+  b@vintage <- vn
+  cp <- as.data.frame(ref@capacity)[1, , drop = FALSE]
+  for (cn in setdiff(names(cp), "cluster")) cp[[cn]] <- NA
+  if (!nrow(as.data.frame(ref@capacity))) cp <- as.data.frame(ref@capacity)[NA_integer_, , drop = FALSE]
+  cp$ncap.fx <- 0
+  rownames(cp) <- NULL
+  b@capacity <- cp
+  b
+}
+
+# A capacity limit that names no vintage is the limit of the group: its rows
+# are relabelled as group-aggregate bounds for the clusters in `clusters` (NA:
+# a technology without clusters), the stock and the retirement bounds of the
+# row staying where they were.
+.total_unvintaged_bounds <- function(tech, clusters) {
+  cap <- as.data.frame(tech@capacity)
+  if (!nrow(cap) || !"vintage" %in% names(cap)) return(tech)
+  bcols <- intersect(c("cap.lo", "cap.up", "cap.fx", "ncap.lo", "ncap.up", "ncap.fx"),
+                     names(cap))
+  bound <- Reduce(`|`, lapply(bcols, function(cn) {
+    !is.na(cap[[cn]]) & !(grepl("[.]lo$", cn) & cap[[cn]] == 0)
+  }), rep(FALSE, nrow(cap)))
+  hit <- is.na(cap$vintage) & bound
+  if (!any(hit)) return(tech)
+  clustered <- !all(is.na(clusters))
+  out <- list(cap[!hit, , drop = FALSE])
+  for (i in which(hit)) {
+    r <- cap[i, , drop = FALSE]
+    rest <- r
+    rest[bcols] <- NA_real_
+    other <- setdiff(names(r), c("vintage", "cluster", "region", "year", bcols))
+    if (any(!is.na(unlist(rest[other], use.names = FALSE)))) out <- c(out, list(rest))
+    b <- r
+    b[other] <- NA
+    if (!clustered) {
+      b$vintage <- .VARIANT_TOTAL
+      out <- c(out, list(b))
+    } else {
+      all_cl <- .variant_levels(tech, "cluster")
+      for (cl in if (is.na(r$cluster)) all_cl else as.character(r$cluster)) {
+        bc <- b
+        bc$cluster <- cl
+        if (cl %in% clusters) bc$vintage <- .VARIANT_TOTAL
+        out <- c(out, list(bc))
+      }
+    }
+  }
+  cap <- do.call(rbind, out)
+  rownames(cap) <- NULL
+  tech@capacity <- cap
+  tech
+}
+
 # Expand one process object into its variants. Returns a list of objects of the
 # same class (the original, unchanged, when there is nothing to expand) plus the
 # provenance rows.
-.expand_one_process <- function(tech, prefix = .variant_prefix_default()) {
+#
+# `shared`: whether the vintages that differ on the capacity side only are to
+# share one activity (a base and capacity-only variants). The model build asks
+# for it; the tools that look at one variant as a whole process -- its
+# drawing, its levelized cost -- take every variant complete.
+.expand_one_process <- function(tech, prefix = .variant_prefix_default(),
+                                shared = FALSE) {
   if (is.null(.variant_def(tech))) {
     return(list(objects = list(tech), provenance = NULL))
   }
@@ -1535,6 +1702,8 @@ The roster is the authoritative set: a label that appears only in a data slot ',
 
   dc <- .declared_clusters(tech)
 
+  source <- tech
+  build <- function(tech) {
   objs <- vector("list", nrow(grid))
   for (i in seq_len(nrow(grid))) {
     vin <- grid$vintage[i]
@@ -1611,6 +1780,9 @@ The roster is the authoritative set: a label that appears only in a data slot ',
     }
     objs[[i]] <- v
   }
+  objs
+  }
+  objs <- build(tech)
 
   prov <- data.frame(
     name = vapply(objs, function(z) z@name, character(1)),
@@ -1620,7 +1792,50 @@ The roster is the authoritative set: a label that appears only in a data slot ',
     cluster = grid$cluster,
     stringsAsFactors = FALSE
   )
-  list(objects = objs, provenance = prov)
+
+  # the vintages of a cluster that can share an activity
+  if (methods::is(tech, "technology") &&
+      isTRUE(shared) &&
+      !all(is.na(grid$vintage))) {
+    cd <- as.data.frame(tech@cluster)
+    tied <- nrow(cd) && any(!is.na(unlist(cd[intersect(
+      c("cap.share.fx", "act.share.lo", "act.share.up", "act.share.fx"), names(cd))],
+      use.names = FALSE)))
+    groups <- list()
+    if (!tied) {
+      for (cl in unique(grid$cluster)) {
+        k <- which(if (is.na(cl)) is.na(grid$cluster) else grid$cluster %in% cl)
+        if (length(k) < 2L) next
+        act <- lapply(objs[k], .activity_side)
+        w <- vapply(act, .activity_weight, numeric(1), ref = act[[1]])
+        if (!anyNA(w)) groups[[length(groups) + 1L]] <- list(cluster = cl, cells = k, weight = w)
+      }
+    }
+    if (length(groups)) {
+      source <- .total_unvintaged_bounds(
+        tech, vapply(groups, function(g) as.character(g$cluster), character(1)))
+      objs <- build(source)
+      prov$carrier <- NA_character_
+      prov$weight <- NA_real_
+      prov$role <- "variant"
+      bases <- list()
+      for (g in groups) {
+        nm <- .variant_name(tech@name, NA, g$cluster, prefix)
+        bases[[length(bases) + 1L]] <- .activity_base(objs[[g$cells[1]]], nm)
+        objs[g$cells] <- lapply(objs[g$cells], .capacity_side)
+        prov$carrier[g$cells] <- nm
+        prov$weight[g$cells] <- g$weight
+      }
+      prov <- rbind(prov, data.frame(
+        name = vapply(bases, function(z) z@name, character(1)),
+        class = class(tech)[1], base = tech@name, vintage = NA_character_,
+        cluster = vapply(groups, function(g) as.character(g$cluster), character(1)),
+        carrier = NA_character_, weight = NA_real_, role = "base",
+        stringsAsFactors = FALSE))
+      objs <- c(objs, bases)
+    }
+  }
+  list(objects = objs, provenance = prov, source = source)
 }
 
 # Back-compat wrapper: local scripts and downstream repos call this directly.
@@ -1676,7 +1891,8 @@ expand_variants <- function(mod, prefix = .variant_prefix(mod),
         walk(el, paste0(path, "/", nm))
         next
       }
-      res <- if (is.null(.variant_def(el))) NULL else .expand_one_process(el, prefix)
+      res <- if (is.null(.variant_def(el))) NULL else .expand_one_process(
+        el, prefix, shared = isTRUE(getOption("energyRt.shared_activity", FALSE)))
       if (is.null(res) || is.null(res$provenance)) {
         survivor[[length(survivor) + 1L]] <<- data.frame(
           name = el@name, class = class(el)[1], repo = path,
@@ -1760,6 +1976,12 @@ expand_variants <- function(mod, prefix = .variant_prefix(mod),
         res <- expanded[[path]][[nm]]
         for (v in res$objects) out[[v@name]] <- v
         prov[[length(prov) + 1L]] <<- res$provenance
+        # the bounds are read from the object as the expansion left it, and
+        # sum over the variants that hold capacity, not over a base
+        el <- res$source
+        if ("role" %in% names(res$provenance)) {
+          res$provenance <- res$provenance[res$provenance$role != "base", , drop = FALSE]
+        }
         gb <- .variant_group_constraints(el, res$provenance, regions, years)
         if (length(gb)) cns[[length(cns) + 1L]] <<- gb
         fb <- .variant_flow_group_constraints(el, res$provenance, regions,

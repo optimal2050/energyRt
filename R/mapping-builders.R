@@ -1783,6 +1783,13 @@ map_mvTradeRetiredNewCap    <- function(scen, fmp) .lifespan_retire_one(scen, "m
     dplyr::left_join(clsm, by = "process") |>
     dplyr::filter(.data$class == cls) |>
     dplyr::select(-"class")
+  # a base technology holds no capacity of its own, only the sum of its
+  # variants': nothing of it ages out, and the phase-out balance would keep its
+  # capacity from ever rising
+  pv <- scen@modInp@sets$variant
+  if (!is.null(pv) && "role" %in% names(pv)) {
+    win <- win[!win$process %in% pv$name[pv$role %in% "base"], , drop = FALSE]
+  }
   if (!NROW(win)) return(scen)
   win <- win |>
     dplyr::group_by(dplyr::across(dplyr::any_of(c("process", "region")))) |>
@@ -3295,8 +3302,31 @@ map_mTechEacCohort <- function(scen, fmp) {
                               ifelse(co$payback > 0, co$payback, co$olife)), fmp)
 }
 
+# mTechVariant [tech, techp]: `techp` is a capacity variant of the base `tech`,
+# whose capacity is the weighted sum of its variants' (eqTechCap). Read from
+# the variant provenance; the weights go to pTechVariantWeight.
+map_mTechVariant <- function(scen, fmp) {
+  pv <- scen@modInp@sets$variant
+  if (is.null(pv) || !"carrier" %in% names(pv)) return(scen)
+  pv <- pv[!is.na(pv$carrier), , drop = FALSE]
+  p <- scen@modInp@parameters[["mTechVariant"]]
+  if (!nrow(pv) || is.null(p)) return(scen)
+  d <- data.frame(as.character(pv$carrier), as.character(pv$name),
+                  stringsAsFactors = FALSE)
+  names(d) <- colnames(p@data)[1:2]
+  scen@modInp@parameters[["mTechVariant"]] <- d2p(p, d, fmp("mTechVariant"))
+  w <- scen@modInp@parameters[["pTechVariantWeight"]]
+  if (!is.null(w)) {
+    scen@modInp@parameters[["pTechVariantWeight"]] <- d2p(
+      w, data.frame(tech = as.character(pv$name), value = as.numeric(pv$weight),
+                    stringsAsFactors = FALSE), fmp("pTechVariantWeight"))
+  }
+  scen
+}
+
 # -- registry for the value family ----------------------------------------- #
 .value_builders <- list(
+  mTechVariant  = map_mTechVariant,
   mTechCohort   = map_mTechCohort,
   mTechEacCohort = map_mTechEacCohort,
   mTechInv      = map_mTechInv,

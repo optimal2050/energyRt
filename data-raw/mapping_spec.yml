@@ -4326,6 +4326,19 @@ mTechUpgrade:
   join_keys: []
   filter_by: []
   depends_on: []
+mTechVariant:
+  name: mTechVariant
+  dims:
+  - tech
+  - techp
+  gates_var: []
+  gates_eq: []
+  recipe: value
+  source: derived
+  predicate: .na
+  join_keys: []
+  filter_by: []
+  depends_on: []
 mTechVarom:
   name: mTechVarom
   dims:

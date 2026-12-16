@@ -1,6 +1,6 @@
 # Coverage matrix summary
 
-Generated: 2026-12-16 07:34 | energyRt 0.91.5.9026
+Generated: 2026-12-16 09:30 | energyRt 0.91.5.9026
 
 ## Rows by kind x depth
 
@@ -10,8 +10,8 @@ Key: <kind>
    <char> <int> <int> <int> <int> <int> <int>
    bounds     2     0     1     5    22    11
  equation   121     0     2     2    37    22
-      map   200     0     2    59    70    31
-   numpar    20     0     0    21    78    43
+      map   200     0     3    59    70    31
+   numpar    20     0     1    21    78    43
      rapi     0     2     0    48    38     1
       set     0     0     0     0     2    14
  variable    16     0     1     0    53    27
@@ -46,7 +46,7 @@ Key: <family>
                  tax-subsidy     8     0     4     8     4
               tech-aux-flows     0     0     0    13     1
            tech-availability     0     0     1     1     2
-        tech-capacity-bounds     0     1     0     1     1
+        tech-capacity-bounds     0     2     0     1     1
                   tech-costs     0     0     2     2     1
        tech-eac-wacc-payback     0     0     0     0     3
              tech-efficiency     0     0     2     4     0
@@ -93,4 +93,4 @@ Key: <family>
                <char>                 <char>  <char>  <char>      <char>
 ```
 
-Tagged rows: 370 | inferred: 222 | uncovered: 359 of 951
+Tagged rows: 370 | inferred: 224 | uncovered: 359 of 953

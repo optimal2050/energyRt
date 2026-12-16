@@ -2731,3 +2731,9 @@ mTechEacCohort:
   - region
   - year
   - year
+mTechVariant:
+  name: mTechVariant
+  type: map
+  dimSets:
+  - tech
+  - techp

@@ -583,7 +583,7 @@ checkInpOut <- function(tech) {
   ctype[acomm, "type"] <- "aux"
   ctype[icomm, c("group", "unit")] <- tech@input[, c("group", "unit")]
   ctype[ocomm, c("group", "unit")] <- tech@output[, c("group", "unit")]
-  ctype[, "comb"] <- 0
+  ctype[["comb"]] <- rep(0, nrow(ctype))
   tech@input$combustion[is.na(tech@input$combustion)] <- 1
   ctype[tech@input$comm, "comb"] <- tech@input$combustion
   aux <- data.frame(

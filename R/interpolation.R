@@ -3689,7 +3689,10 @@ validate_scenario_parameters <- function(object, fold = TRUE,
                  paste(utils::head(det, 5), collapse = ", ")),
           severity = "structural")
     }
-    same <- which(tv$name == tv$base)
+    # a base technology of capacity variants keeps the declared name when the
+    # object has no clusters
+    same <- which(tv$name == tv$base &
+                    !(if ("role" %in% names(tv)) tv$role %in% "base" else FALSE))
     if (length(same) > 0L) {
       add("variant", "variant_provenance",
           paste0(length(same), " variant(s) carry their base's own name, so the ",
@@ -4581,7 +4584,10 @@ get_process_outputs <- function(object, process = NULL, classes = NULL) {
           as.character() |>
           unique()
       } else {
-        warning("No outputs found for process ", x@name)
+        # a capacity variant has none: its base carries the commodities
+        if (!isTRUE(x@misc$capacity_only)) {
+          warning("No outputs found for process ", x@name)
+        }
         ll[[x@name]] <- character()
       }
       ll

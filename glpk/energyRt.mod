@@ -386,6 +386,7 @@ set mTechCommOutTimesliceTimesliceP dimen 4;
 set mTechCommAOutTimesliceTimesliceP dimen 4;
 set mTechOlifeInf dimen 2;
 set mTechCohort dimen 4;
+set mTechVariant dimen 2;
 set mTechEacCohort dimen 4;
 set mStorageOlifeInf dimen 2;
 set mTechAfcUp dimen 5;
@@ -465,6 +466,7 @@ set mTechCout2AOut dimen 6;
 
 param pYearFraction{year};
 param pTechOlife{tech, region};
+param pTechVariantWeight{tech};
 param pTechCinp2ginp{tech, comm, region, year, timeslice};
 param pTechGinp2use{tech, group, region, year, timeslice};
 param pTechCinp2use{tech, comm, region, year, timeslice};
@@ -882,7 +884,7 @@ s.t.  eqTechAfcInpFx{(t, r, c, y, s) in meqTechAfcInpFx}: pTechAfcLo[t,c,r,y,s]*
 
 s.t.  eqTechAfcInpUp{(t, r, c, y, s) in meqTechAfcInpUp}: vTechInp[t,c,r,y,s] <=  pTechAfcUp[t,c,r,y,s]*pTechCap2act[t]*vTechCap[t,r,y]*pTimesliceShare[s]*prod{(wth1,wtt,wcc) in mTechWeatherAfcUp: wtt == t and wcc == c}(pTechWeatherAfcUp[wth1,t,c]*sum{rw in region:((wth1,r,rw) in mWeatherRegionAt)}(sum{sw in mTimesliceAncestorE_ix[s]}(pWeather[wth1,rw,y,sw])));
 
-s.t.  eqTechCap{(t, r, y) in mTechSpan}: vTechCap[t,r,y]  =  vTechStockCap[t,r,y]+sum{yp in year:((t,r,yp,y) in mTechCohort)}(pPeriodLen[yp]*vTechNewCap[t,r,yp]-sum{ye in year:(((t,r,yp,ye) in mvTechRetiredNewCap and ordYear[y] >= ordYear[ye]))}(vTechRetiredNewCap[t,r,yp,ye]*pPeriodLen[ye]));
+s.t.  eqTechCap{(t, r, y) in mTechSpan}: vTechCap[t,r,y]  =  vTechStockCap[t,r,y]+sum{yp in year:((t,r,yp,y) in mTechCohort)}(pPeriodLen[yp]*vTechNewCap[t,r,yp]-sum{ye in year:(((t,r,yp,ye) in mvTechRetiredNewCap and ordYear[y] >= ordYear[ye]))}(vTechRetiredNewCap[t,r,yp,ye]*pPeriodLen[ye]))+sum{tp in tech:((t,tp) in mTechVariant and (tp,r,y) in mTechSpan)}(pTechVariantWeight[tp]*vTechCap[tp,r,y]);
 
 s.t.  eqTechCapLo{(t, r, y) in mTechCapLo}: vTechCap[t,r,y]  >=  pTechCapLo[t,r,y];
 s.t.  eqTechCapFx{(t, r, y) in mTechCapFx}: vTechCap[t,r,y]  =  pTechCapLo[t,r,y];

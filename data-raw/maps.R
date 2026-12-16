@@ -589,6 +589,7 @@
 .parameter_description = c(
   pYearFraction = "fraction of sum of sampled timeslices in year -- experimental",
   pTechOlife = "Operational life of technologies",
+  pTechVariantWeight = "Weight of a capacity variant in the effective capacity of its base technology",
   pTechCinp2ginp = "Commodity input to group input",
   pTechGinp2use = "Group input into use",
   pTechCinp2use = "Commodity input to use",
@@ -864,6 +865,7 @@
 .parameter_set = list(
   pYearFraction = c("year"),
   pTechOlife = c("tech", "region"),
+  pTechVariantWeight = c("tech"),
   pTechCinp2ginp = c("tech", "comm", "region", "year", "timeslice"),
   pTechGinp2use = c("tech", "group", "region", "year", "timeslice"),
   pTechCinp2use = c("tech", "comm", "region", "year", "timeslice"),
@@ -1442,6 +1444,7 @@
   mvTechRetiredNewCap = "",
   mTechCohort = "",
   mTechEacCohort = "",
+  mTechVariant = "",
   mvTechRetiredStock = "",
   mvTechAct = "",
   mvTechInpCommSameTimeslice = "",
@@ -1765,6 +1768,7 @@
   mvTechRetiredNewCap = c("tech", "region", "year", "year"),
   mTechCohort = c("tech", "region", "year", "year"),
   mTechEacCohort = c("tech", "region", "year", "year"),
+  mTechVariant = c("tech", "tech"),
   mvTechRetiredStock = c("tech", "region", "year"),
   mvTechAct = c("tech", "region", "year", "timeslice"),
   mvTechInpCommSameTimeslice = c("tech", "comm", "region", "year", "timeslice"),

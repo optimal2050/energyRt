@@ -1812,7 +1812,19 @@ en_begin("eqTechCap(tech, region, year)")
                 end
             ) for ye in year if
             ((t, r, yp, ye) in mvTechRetiredNewCap && ordYear[(y)] >= ordYear[(ye)])
-        ) for yp in year if (t, r, yp, y) in mTechCohort
+        ) for yp in year if (t, r, yp, y) in mTechCohort;
+        init = 0
+    ) + sum(
+        # a base technology: the weighted capacity of its variants
+        (
+            if haskey(pTechVariantWeight, (tp))
+                pTechVariantWeight[(tp)]
+            else
+                pTechVariantWeightDef
+            end
+        ) * vTechCap[(tp, r, y)] for
+        tp in tech if ((t, tp) in mTechVariant && (tp, r, y) in mTechSpan);
+        init = 0
     )
 );
 en_flush_item()

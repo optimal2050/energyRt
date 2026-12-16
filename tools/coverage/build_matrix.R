@@ -79,7 +79,7 @@ param_family <- function(name) {
     c("^pTech(Cinp|Cout|Cap|NCap|Pho|Ret|Act)2A(Inp|Out)", "tech-aux-flows"),
     c("^pTech(Invcost|Fixom|Varom|Cvarom|Avarom)$", "tech-costs"),
     c("^pTech(Eac|Wacc|Payback)", "tech-eac-wacc-payback"),
-    c("^pTech(Cap$|CapLo|CapUp|NewCap|Cap2act)", "tech-capacity-bounds"),
+    c("^pTech(Cap$|CapLo|CapUp|NewCap|Cap2act|VariantWeight)", "tech-capacity-bounds"),
     c("^pTech(Stock|Olife|Ret$|RetLo|RetUp|RetCost)", "tech-stock-retirement"),
     c("^pTechShare", "tech-share-bounds"),
     c("^pTechEmisComm", "tech-emis"),

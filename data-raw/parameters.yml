@@ -600,6 +600,15 @@ pTechStockNew:
 # decommissioning schedule keeps. 1 = nothing scheduled to leave. Derived
 # from pTechStock; depends only on CONSECUTIVE years, so it is invariant
 # under a change of base year.
+# The weight of a capacity variant in the effective capacity of its base
+# technology (mTechVariant): its availability relative to the base's. Set at
+# the variant expansion; 1 where the variants differ on the capacity side only.
+pTechVariantWeight:
+  name: pTechVariantWeight
+  type: numpar
+  dimSets: tech
+  defVal: 1.0
+  interpolation: ""
 pTechStockSurv:
   name: pTechStockSurv
   type: numpar

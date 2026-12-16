@@ -148,6 +148,7 @@ parameters
 pYearFraction(year)   fraction of sum of sampled timeslices in year -- experimental
 * Technology parameters
 pTechOlife(tech, region)                           Operational life of technologies
+pTechVariantWeight(tech)                           Weight of a capacity variant in the effective capacity of its base
 pTechCinp2ginp(tech, comm, region, year, timeslice)    Commodity input to group input
 pTechGinp2use(tech, group, region, year, timeslice)    Group input into use
 pTechCinp2use(tech, comm, region, year, timeslice)     Commodity input to use
@@ -906,6 +907,7 @@ mTechRampDown(tech, region, year, timeslice, timeslicep)
 mTechCommOutTimesliceTimesliceP(tech, comm, timeslice, timeslicep)
 mTechCommAOutTimesliceTimesliceP(tech, comm, timeslice, timeslicep)
 mTechOlifeInf(tech, region)
+mTechVariant(tech, tech)                     The second technology is a capacity variant of the first (its base)
 mTechCohort(tech, region, year, year)        Capacity built in the first year stands in the second
 mTechEacCohort(tech, region, year, year)     Capacity built in the first year pays its annuity in the second
 mStorageOlifeInf(stg, region)
@@ -1591,7 +1593,10 @@ eqTechCap(tech, region, year)$mTechSpan(tech, region, year)..
                        vTechRetiredNewCap(tech, region, yearp, yeare)
                        * pPeriodLen(yeare)
                        )
-         );
+         )
+* a base technology: the weighted capacity of its variants
+         + sum(techp$(mTechVariant(tech, techp) and mTechSpan(techp, region, year)),
+               pTechVariantWeight(techp) * vTechCap(techp, region, year));
 
 eqTechCapLo(tech, region, year)$mTechCapLo(tech, region, year)..
         vTechCap(tech, region, year) =g= pTechCapLo(tech, region, year);
