@@ -364,7 +364,7 @@
   positional <- identical(.mps_id(rows$V2), seq_len(m) - 1L)
   rm(rows)
 
-  ri <- .matrix_index(fr, "ired", c("symbol", "sense", "rhs"))
+  ri <- .matrix_index(fr, "ired", c("symbol", "sense", "rhs", "shift"))
   ci <- .matrix_index(fc, "jred", c("symbol", "lo", "up"))
   n <- nrow(ci)
   if (!positional) {
@@ -466,7 +466,10 @@
       if (d) hard <- c(hard, paste0(num(d), " row(s) whose sense differs from the row index"))
     }
     if ("rhs" %in% names(ri)) {
-      d <- sum(abs(ri$rhs - rhs) > 1e-9 * pmax(1, abs(rhs)), na.rm = TRUE)
+      # the entries of a column fixed at a value are written on the
+      # right-hand side: the index keeps what they moved there as `shift`
+      want <- if ("shift" %in% names(ri)) ri$rhs + ri$shift else ri$rhs
+      d <- sum(abs(want - rhs) > 1e-9 * pmax(1, abs(rhs)), na.rm = TRUE)
       if (d) hard <- c(hard, paste0(num(d), " row(s) whose right-hand side differs from the row index"))
     }
 
