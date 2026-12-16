@@ -1971,7 +1971,7 @@ expand_variants <- function(mod, prefix = .variant_prefix(mod),
                        error = function(e)
                          data.frame(parent = character(), child = character()))
 
-  shared <- isTRUE(getOption("energyRt.shared_activity", FALSE))
+  shared <- isTRUE(getOption("energyRt.shared_activity", TRUE))
   named <- if (shared) .activity_named(mod) else NULL
 
   # ---- 1. COLLECT ---------------------------------------------------------- #

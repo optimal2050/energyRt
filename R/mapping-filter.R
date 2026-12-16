@@ -31,12 +31,31 @@
 # inputs are unavailable are subtracted (region_gaps.R). Without that the
 # per-commodity domains below lose the input rows while activity and output
 # remain, and the technology produces from nothing.
-map_mvTechAct <- function(scen, fmp) {
+# `variants`: with the capacity variants, which have no activity but keep the
+# flows their capacity drives (cap2ainp, cap2aout).
+.tech_window <- function(scen, variants = FALSE) {
   tech_span  <- .gds(scen, "mTechSpan")
   tech_timeslice <- .filter_timeslice(scen, "technology", "tech")
-  if (is.null(tech_span) || is.null(tech_timeslice)) return(scen)
-  act <- .drop_region_gaps(scen, as.data.frame(merge0(tech_span, tech_timeslice)),
-                           "tech", "technology")
+  if (is.null(tech_span) || is.null(tech_timeslice)) return(NULL)
+  if (!variants) tech_span <- .drop_capacity_variants(scen, tech_span)
+  .drop_region_gaps(scen, as.data.frame(merge0(tech_span, tech_timeslice)),
+                    "tech", "technology")
+}
+
+# the activity domain plus the window of the capacity variants
+.tech_aux_window <- function(scen) {
+  act <- .gds(scen, "mvTechAct")
+  pv <- scen@modInp@sets$variant
+  if (is.null(act) || is.null(pv) || !"carrier" %in% names(pv) ||
+      all(is.na(pv$carrier))) return(act)
+  w <- .tech_window(scen, variants = TRUE)
+  w <- w[w$tech %in% pv$name[!is.na(pv$carrier)], colnames(act), drop = FALSE]
+  rbind(as.data.frame(act), w)
+}
+
+map_mvTechAct <- function(scen, fmp) {
+  act <- .tech_window(scen)
+  if (is.null(act)) return(scen)
   scen <- .set_map(scen, "mvTechAct", act, fmp)
   .set_map_rule(scen, "mvTechAct", .mvTechAct_rule(scen))
 }
@@ -152,7 +171,7 @@ map_mTechProcAggTimeslice <- function(scen, fmp)
 # it draws a main input (map_mvTechInp). Both are no-ops without a coarse
 # process.
 map_mvTechAInp <- function(scen, fmp) {
-  act <- .gds(scen, "mvTechAct"); ainp <- .gds(scen, "mTechAInp")
+  act <- .tech_aux_window(scen); ainp <- .gds(scen, "mTechAInp")
   if (is.null(act) || is.null(ainp)) return(scen)
   d <- .lift_to_comm_slice(scen, as.data.frame(merge0(act, ainp)))
   d <- .flow_region_spread(scen, d, "tech")
@@ -160,7 +179,7 @@ map_mvTechAInp <- function(scen, fmp) {
 }
 
 map_mvTechAOut <- function(scen, fmp) {
-  act <- .gds(scen, "mvTechAct"); aout <- .gds(scen, "mTechAOut")
+  act <- .tech_aux_window(scen); aout <- .gds(scen, "mTechAOut")
   if (is.null(act) || is.null(aout)) return(scen)
   d <- .lift_to_comm_slice(scen, as.data.frame(merge0(act, aout)))
   d <- .flow_region_spread(scen, d, "tech")

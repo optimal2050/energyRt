@@ -318,15 +318,18 @@
   region_ok && slice_ok
 }
 
+# a capacity variant has no activity: its base carries it
+.drop_capacity_variants <- function(scen, span) {
+  pv <- scen@modInp@sets$variant
+  if (is.null(pv) || !"carrier" %in% names(pv)) return(span)
+  span[!span$tech %in% pv$name[!is.na(pv$carrier)], , drop = FALSE]
+}
+
 .mvTechAct_rule <- function(scen) {
   span <- .gds(scen, "mTechSpan")
   ts <- .proc_timeslice_rule(scen, "technology", "tech")
   if (is.null(span) || is.null(ts)) return(NULL)
-  # a capacity variant has no activity: its base carries it
-  pv <- scen@modInp@sets$variant
-  if (!is.null(pv) && "carrier" %in% names(pv)) {
-    span <- span[!span$tech %in% pv$name[!is.na(pv$carrier)], , drop = FALSE]
-  }
+  span <- .drop_capacity_variants(scen, span)
   tables <- c(list(span = span[, c("tech", "region", "year"), drop = FALSE]), ts$tables)
   minus <- NULL
   gaps <- .region_gap_pairs(scen, "tech", "technology")

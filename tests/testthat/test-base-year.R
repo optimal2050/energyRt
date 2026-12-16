@@ -552,7 +552,10 @@ test_that("the pin leaves a narrower declared bound alone", {
   # route wrote a blank-key zero, which is the BROADER row and overrode it.
   v <- as.data.frame(energyRt:::get_lazy_data(
     pin@modInp@parameters[["pTechNewCap"]], slot = "data"))
-  v <- v[as.integer(v$year) == 2025L & v$type == "up", ]
+  # the shared base takes no build of its own
+  pv <- pin@modInp@sets$variant
+  v <- v[as.integer(v$year) == 2025L & v$type == "up" &
+           !v$tech %in% pv$name[pv$role %in% "base"], ]
   expect_true(all(v$value == 999))
   # and the object is still pinned, by the constraint
   expect_true(any(grepl("^TV", pin@misc$base_year$pin$objects)))

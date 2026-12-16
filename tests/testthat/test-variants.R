@@ -100,6 +100,7 @@ test_that("vintage x cluster produces the full grid", {
     cap2act = 1)
   sb <- vt_interp(vt_model(BOTH, name = "both"), "both")
   pb <- sb@modInp@sets$tech_variant
+  pb <- pb[!is.na(pb$vintage), ]   # without the bases, one per cluster
   expect_equal(nrow(pb), 4L)
   expect_true("ESOL_VIN2030_CLb" %in% pb$tech)
 

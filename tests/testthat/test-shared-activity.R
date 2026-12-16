@@ -2,7 +2,7 @@
 # keeps its capacity side as a technology of its own, and a base technology
 # carries the commodities, availability and weather, with the weighted sum of
 # their capacities as its capacity (mTechVariant, pTechVariantWeight,
-# eqTechCap). Opt-in for now: options(energyRt.shared_activity = TRUE).
+# eqTechCap). On by default; options(energyRt.shared_activity = FALSE) expands.
 
 sa_scen <- function(shared, name) {
   withr::local_options(energyRt.shared_activity = shared)
@@ -31,6 +31,9 @@ test_that("the vintages of a pinned plant get a base and keep their capacity sid
     d <- as.data.frame(get_data_slot(sc@modInp@parameters[[nm]]))
     expect_false(any(vr$name %in% d$tech), info = nm)
   }
+  # but keeps the flow its capacity drives
+  ai <- as.data.frame(get_data_slot(sc@modInp@parameters[["mTechCap2AInp"]]))
+  expect_true(all(vr$name %in% ai$tech))
   # a base holds no capacity of its own: nothing of it ages out
   po <- as.data.frame(get_data_slot(sc@modInp@parameters[["mvTechPhaseOut"]]))
   expect_false("ESOL_CLFL" %in% po$tech)

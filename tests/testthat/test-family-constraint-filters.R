@@ -73,7 +73,8 @@ cnf_techs <- function(scen) {
 
 test_that("family constraint-filters: the fixture realizes the vintages", {
   scen <- cnf_interp(NULL, "cnf_base")
-  expect_setequal(scen@modInp@sets$tech, c("TA_VIN2025", "TA_VIN2035", "TB"))
+  # TA: the base that carries the variants' activity
+  expect_setequal(scen@modInp@sets$tech, c("TA", "TA_VIN2025", "TA_VIN2035", "TB"))
   # the provenance table is what vintage/cluster filters join
   expect_true(!is.null(scen@modInp@sets$variant))
 })
