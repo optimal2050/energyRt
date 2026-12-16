@@ -1,6 +1,6 @@
 # Coverage matrix summary
 
-Generated: 2026-11-28 20:07 | energyRt 0.91.5.9015
+Generated: 2026-12-16 07:34 | energyRt 0.91.5.9026
 
 ## Rows by kind x depth
 
@@ -9,12 +9,12 @@ Key: <kind>
      kind  none     U     C     I     S     X
    <char> <int> <int> <int> <int> <int> <int>
    bounds     2     0     1     5    22    11
- equation   126     0     2     2    32    22
-      map   203     0     2    59    68    28
+ equation   121     0     2     2    37    22
+      map   200     0     2    59    70    31
    numpar    20     0     0    21    78    43
-     rapi     0     2     0    46    33     1
+     rapi     0     2     0    48    38     1
       set     0     0     0     0     2    14
- variable    21     0     1     0    48    27
+ variable    16     0     1     0    53    27
 ```
 
 ## Numeric parameters: family x depth
@@ -93,4 +93,4 @@ Key: <family>
                <char>                 <char>  <char>  <char>      <char>
 ```
 
-Tagged rows: 357 | inferred: 213 | uncovered: 372 of 942
+Tagged rows: 370 | inferred: 222 | uncovered: 359 of 951

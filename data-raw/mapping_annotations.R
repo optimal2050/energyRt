@@ -70,6 +70,7 @@
     "mStorageOutCap", "mStorageOutNew", "mStorageInpOutCap",
 
     "mTechInv", "mTechFixom", "mTechVarom", "mTechRetCost", "mTechRetirement",
+    "mTechCohort", "mTechEacCohort",
     "mStorageRetCost", "mTradeRetCost",
     "mTechUpgrade", "mvSupCost", "mvSupReserve", "mSupSpan",
     "mTradeInv", "mTradeEac", "mTradeFixom",

@@ -3,9 +3,10 @@
 # the annuity is charged (the eqXEac window); capacity keeps operating for its
 # full `olife` after the annuity stops.
 #
-# The GLPK equations take pXPayback where the user set one and fall back to
-# pXOlife otherwise, so a model without payback is unchanged by construction --
-# there is no R-side fill whose gaps could zero a technology's capital cost.
+# The storage and trade equations take pXPayback where the user set one and
+# fall back to pXOlife otherwise. A technology's two windows are maps built
+# from the same values: mTechCohort (the years its capacity stands) and
+# mTechEacCohort (the years it pays its annuity).
 
 test_that("no payback leaves the parameter empty and the model unchanged", {
   skip_if_no_solver()
@@ -106,10 +107,33 @@ test_that("payback is refused only by the engine that does not implement it", {
   expect_null(guard(ok, "Pyomo-Abstract"))
 })
 
+test_that("the cohort maps hold the life and the payback window of each build year", {
+  # Milestones 2020, 2025, 2035, 2045, 2051; a life of 40 years, a payback of 10.
+  sc <- rt_interp(rt_model(
+    invcost = data.frame(invcost = 1000, payback = 10),
+    name = "p10", discount = 0.05), "p10")
+  years_of <- function(map, built) {
+    d <- as.data.frame(get_data_slot(sc@modInp@parameters[[map]]))
+    sort(d[[4]][d[[3]] == built])
+  }
+  expect_equal(years_of("mTechCohort", 2020), c(2020, 2025, 2035, 2045, 2051))
+  expect_equal(years_of("mTechCohort", 2035), c(2035, 2045, 2051))
+  expect_equal(years_of("mTechEacCohort", 2020), c(2020, 2025))
+  expect_equal(years_of("mTechEacCohort", 2025), 2025)
+  # without a payback the annuity runs the whole life
+  s0 <- rt_interp(rt_model(name = "p11", discount = 0.05), "p11")
+  pairs <- function(map) {
+    d <- as.data.frame(get_data_slot(s0@modInp@parameters[[map]]))
+    sort(paste(d[[3]], d[[4]]))
+  }
+  expect_identical(pairs("mTechEacCohort"), pairs("mTechCohort"))
+})
+
 test_that("payback is present in every backend template that claims to support it", {
   # A cheap structural guard: the eqXEac of each supported backend must
-  # reference pXPayback. Catches a template edit that drops the disjunction, and
-  # a `sysdata` that was not rebuilt after one. No solver needed.
+  # reference pXPayback, or for a technology the mTechEacCohort map that
+  # carries its payback window. Catches a template edit that drops it, and a
+  # `sysdata` that was not rebuilt after one. No solver needed.
   code <- utils::getFromNamespace(".modelCode", "energyRt")
   strip <- function(x, cmt) x[!grepl(cmt, x)]
   cases <- list(
@@ -122,7 +146,7 @@ test_that("payback is present in every backend template that claims to support i
     src <- code[[cs$nm]]
     expect_true(!is.null(src), info = paste(cs$nm, "template missing"))
     body <- strip(src, cs$cmt)
-    for (par in c("pTechPayback", "pStorageOutPayback", "pTradePayback")) {
+    for (par in c("mTechEacCohort", "pStorageOutPayback", "pTradePayback")) {
       expect_true(any(grepl(par, body, fixed = TRUE)),
                   info = paste(cs$nm, "does not use", par))
     }

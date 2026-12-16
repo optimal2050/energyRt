@@ -3236,8 +3236,69 @@ map_mSubCost <- function(scen, fmp)
                      "pSubProcCap", "pSubProcNcap", "pSubProcInpCap",
                      "pSubProcInpNcap", "pSubProcOutCap", "pSubProcOutNcap"), fmp)
 
+# -- cohorts ----------------------------------------------------------------- #
+# mTechCohort [tech, region, year built, year]: the capacity built in a year of
+# the investment window stands in a year of the span from the build year until
+# its operational life ends; a technology in mTechOlifeInf never ages out.
+# mTechEacCohort: the years that capacity pays its annuity in, the payback
+# period where one is set (> 0), otherwise the operational life. eqTechCap and
+# eqTechEac sum over these pairs.
+.tech_cohorts <- function(scen) {
+  new <- .gds(scen, "mTechNew")
+  if (is.null(new)) return(NULL)
+  P <- scen@modInp@parameters
+  def <- function(nm) {
+    v <- P[[nm]]@defVal
+    if (length(v)) as.numeric(v)[1] else NA_real_
+  }
+  d <- new[, c("tech", "region", "year"), drop = FALSE]
+  d <- .eac_join(scen, d, "pTechOlife", "olife", c("tech", "region"))
+  d$olife[is.na(d$olife)] <- def("pTechOlife")
+  inf <- .gds(scen, "mTechOlifeInf")
+  if (!is.null(inf)) {
+    inf$.inf <- TRUE
+    d <- .eac_merge(d, inf, ".inf", c("tech", "region"))
+    d$olife[d$.inf %in% TRUE] <- Inf
+    d$.inf <- NULL
+  }
+  d <- .eac_join(scen, d, "pTechPayback", "payback", c("tech", "region", "year"))
+  d$payback[is.na(d$payback)] <- def("pTechPayback")
+  d
+}
+
+# The pairs of `cohorts` with the years of the `window` map the capacity is
+# counted in for `life` years from the build year.
+.tech_cohort_pairs <- function(scen, cohorts, window, life) {
+  win <- .gds(scen, window)
+  if (is.null(cohorts) || is.null(win)) return(NULL)
+  win <- data.frame(tech = win$tech, region = win$region, year.1 = win$year,
+                    stringsAsFactors = FALSE)
+  d <- dplyr::inner_join(cohorts, win, by = c("tech", "region"),
+                         relationship = "many-to-many")
+  d <- d[d$year.1 >= d$year & d$year.1 < d$year + life[match(
+    paste(d$tech, d$region, d$year),
+    paste(cohorts$tech, cohorts$region, cohorts$year))], , drop = FALSE]
+  d$year <- as.integer(d$year)
+  d$year.1 <- as.integer(d$year.1)
+  d[, c("tech", "region", "year", "year.1"), drop = FALSE]
+}
+
+map_mTechCohort <- function(scen, fmp) {
+  co <- .tech_cohorts(scen)
+  .set_map(scen, "mTechCohort",
+           .tech_cohort_pairs(scen, co, "mTechSpan", co$olife), fmp)
+}
+map_mTechEacCohort <- function(scen, fmp) {
+  co <- .tech_cohorts(scen)
+  .set_map(scen, "mTechEacCohort",
+           .tech_cohort_pairs(scen, co, "mTechEac",
+                              ifelse(co$payback > 0, co$payback, co$olife)), fmp)
+}
+
 # -- registry for the value family ----------------------------------------- #
 .value_builders <- list(
+  mTechCohort   = map_mTechCohort,
+  mTechEacCohort = map_mTechEacCohort,
   mTechInv      = map_mTechInv,
   mTechFixom    = map_mTechFixom,
   mTechVarom    = map_mTechVarom,

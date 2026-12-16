@@ -906,6 +906,8 @@ mTechRampDown(tech, region, year, timeslice, timeslicep)
 mTechCommOutTimesliceTimesliceP(tech, comm, timeslice, timeslicep)
 mTechCommAOutTimesliceTimesliceP(tech, comm, timeslice, timeslicep)
 mTechOlifeInf(tech, region)
+mTechCohort(tech, region, year, year)        Capacity built in the first year stands in the second
+mTechEacCohort(tech, region, year, year)     Capacity built in the first year pays its annuity in the second
 mStorageOlifeInf(stg, region)
 mTechAfcUp(tech, comm, region, year, timeslice)
 mSupAvaUp(sup, comm, region, year, timeslice)
@@ -1581,15 +1583,7 @@ eqTechCap(tech, region, year)$mTechSpan(tech, region, year)..
          vTechCap(tech, region, year)
          =e=
          vTechStockCap(tech, region, year) +
-         sum(yearp$(mTechNew(tech, region, yearp)
-                    and
-                    ordYear(year) >= ordYear(yearp)
-                    and
-                    (ordYear(year) < pTechOlife(tech, region) + ordYear(yearp)
-                     or
-                     mTechOlifeInf(tech, region)
-                     )
-                    ),
+         sum(yearp$mTechCohort(tech, region, yearp, year),
                  pPeriodLen(yearp) * vTechNewCap(tech, region, yearp)
                  - sum(yeare$(mvTechRetiredNewCap(tech, region, yearp, yeare)
                               and
@@ -1903,29 +1897,9 @@ eqTechEac(tech, region, year)$mTechEac(tech, region, year)..
          vTechEac(tech, region, year)
 * rewritten to include EAC for existing capacity
          =e=
-         sum(yearp$(mTechNew(tech, region, yearp)
-                    and
-                    ordYear(year) >= ordYear(yearp)
-                    and
-*                  [payback] the annuity is charged over the COST-RECOVERY period:
-*                  pTechPayback where the user set one, otherwise the operational
-*                  life as before. Ported from the GLPK model 2026-08-19; the
-*                  parameters were already declared here "for parity" (see above).
-                    (
-                     (pTechPayback(tech, region, yearp) > 0
-                      and
-                      ordYear(year) < pTechPayback(tech, region, yearp) + ordYear(yearp)
-                      )
-                     or
-                     (pTechPayback(tech, region, yearp) <= 0
-                      and
-                      (ordYear(year) < pTechOlife(tech, region) + ordYear(yearp)
-                       or
-                       mTechOlifeInf(tech, region)
-                       )
-                      )
-                     )
-                    ),
+*        the annuity is charged over the cost-recovery period: the payback
+*        where one is set, otherwise the operational life (mTechEacCohort)
+         sum(yearp$mTechEacCohort(tech, region, yearp, year),
 *             vTechNewCap is an annual build rate; pPeriodLen(yearp) converts
 *             it to the vintage's standing capacity (same accumulation as
 *             eqTechCap), so the annuity is charged per unit standing.

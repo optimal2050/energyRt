@@ -77,8 +77,10 @@ test_that("matrix rows assemble from package metadata with expected arithmetic",
   # applies beside pPeriodLen and pDiscountFactor, 2026-11-17)
   # (360 maps = - mStorageNoStgCap, which the reservoir anchor left permanently
   # empty: it is the span ANTI-JOIN the span, 2026-11-18)
+  # (362 maps = + mTechCohort, mTechEacCohort, the years a build year's
+  # capacity stands and pays its annuity in, 2026-12-16)
   expect_equal(unname(counts[["set"]]), 16)
-  expect_equal(unname(counts[["map"]]), 360)
+  expect_equal(unname(counts[["map"]]), 362)
   expect_equal(unname(counts[["numpar"]]), 162)
   expect_equal(unname(counts[["bounds"]]), 41)
   expect_equal(unname(counts[["equation"]]), 184)

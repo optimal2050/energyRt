@@ -1370,14 +1370,7 @@ model.eqTechCap = Constraint(
             )
         )
         for yp in year
-        if (
-            (t, r, yp) in mTechNew
-            and ordYear.get((y)) >= ordYear.get((yp))
-            and (
-                ordYear.get((y)) < pTechOlife.get((t, r)) + ordYear.get((yp))
-                or (t, r) in mTechOlifeInf
-            )
-        )
+        if (t, r, yp, y) in mTechCohort
     ),
 )
 if verbose2:
@@ -2055,28 +2048,9 @@ model.eqTechEac = Constraint(
             )
         )
         for yp in year
-        if (
-            (t, r, yp) in mTechNew
-            and ordYear.get((y)) >= ordYear.get((yp))
-            # [payback] the annuity is charged over the COST-RECOVERY period:
-            # pTechPayback where set (> 0), otherwise the operational life.
-            # eqTechCap deliberately keeps pTechOlife -- the technical life still
-            # governs when capacity OPERATES. Ported from GLPK 2026-08-19.
-            and (
-                (
-                    pTechPayback.get((t, r, yp)) > 0
-                    and ordYear.get((y))
-                    < pTechPayback.get((t, r, yp)) + ordYear.get((yp))
-                )
-                or (
-                    pTechPayback.get((t, r, yp)) <= 0
-                    and (
-                        ordYear.get((y)) < pTechOlife.get((t, r)) + ordYear.get((yp))
-                        or (t, r) in mTechOlifeInf
-                    )
-                )
-            )
-        )
+        # the annuity is charged over the cost-recovery period: the payback
+        # where one is set, otherwise the operational life (mTechEacCohort)
+        if (t, r, yp, y) in mTechEacCohort
     ),
 )
 if verbose2:

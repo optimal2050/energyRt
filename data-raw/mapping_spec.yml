@@ -3620,6 +3620,21 @@ mTechCinp2AOut:
   filter_by:
   - mCommReg
   depends_on: []
+mTechCohort:
+  name: mTechCohort
+  dims:
+  - tech
+  - region
+  - year
+  - year
+  gates_var: []
+  gates_eq: []
+  recipe: value
+  source: derived
+  predicate: .na
+  join_keys: []
+  filter_by: []
+  depends_on: []
 mTechCout2AInp:
   name: mTechCout2AInp
   dims:
@@ -3667,6 +3682,21 @@ mTechEac:
   gates_var: vTechEac
   gates_eq: []
   recipe: lifespan
+  source: derived
+  predicate: .na
+  join_keys: []
+  filter_by: []
+  depends_on: []
+mTechEacCohort:
+  name: mTechEacCohort
+  dims:
+  - tech
+  - region
+  - year
+  - year
+  gates_var: []
+  gates_eq: []
+  recipe: value
   source: derived
   predicate: .na
   join_keys: []

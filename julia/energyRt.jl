@@ -1812,19 +1812,7 @@ en_begin("eqTechCap(tech, region, year)")
                 end
             ) for ye in year if
             ((t, r, yp, ye) in mvTechRetiredNewCap && ordYear[(y)] >= ordYear[(ye)])
-        ) for yp in year if (
-            (t, r, yp) in mTechNew &&
-            ordYear[(y)] >= ordYear[(yp)] &&
-            (
-                ordYear[(y)] < (
-                    if haskey(pTechOlife, (t, r))
-                        pTechOlife[(t, r)]
-                    else
-                        pTechOlifeDef
-                    end
-                ) + ordYear[(yp)] || (t, r) in mTechOlifeInf
-            )
-        )
+        ) for yp in year if (t, r, yp, y) in mTechCohort
     )
 );
 en_flush_item()
@@ -2735,44 +2723,9 @@ en_begin("eqTechEac(tech, region, year)")
                 ((t, r, yp, ye) in mvTechRetiredNewCap && ordYear[(y)] >= ordYear[(ye)]);
                 init = 0
             )
-        ) for yp in year if (
-            (t, r, yp) in mTechNew &&
-            ordYear[(y)] >= ordYear[(yp)] &&
-            # [payback] the annuity is charged over the COST-RECOVERY period:
-            # pTechPayback where set (> 0), otherwise the operational life.
-            # eqTechCap deliberately keeps pTechOlife -- the technical life still
-            # governs when capacity OPERATES. Ported from GLPK 2026-08-19.
-            (
-                ((
-                    if haskey(pTechPayback, (t, r, yp))
-                        pTechPayback[(t, r, yp)]
-                    else
-                        pTechPaybackDef
-                    end
-                ) > 0 && ordYear[(y)] < (
-                    if haskey(pTechPayback, (t, r, yp))
-                        pTechPayback[(t, r, yp)]
-                    else
-                        pTechPaybackDef
-                    end
-                ) + ordYear[(yp)]) ||
-                ((
-                    if haskey(pTechPayback, (t, r, yp))
-                        pTechPayback[(t, r, yp)]
-                    else
-                        pTechPaybackDef
-                    end
-                ) <= 0 && (
-                    ordYear[(y)] < (
-                        if haskey(pTechOlife, (t, r))
-                            pTechOlife[(t, r)]
-                        else
-                            pTechOlifeDef
-                        end
-                    ) + ordYear[(yp)] || (t, r) in mTechOlifeInf
-                ))
-            )
-        );
+        # the annuity is charged over the cost-recovery period: the payback
+        # where one is set, otherwise the operational life (mTechEacCohort)
+        ) for yp in year if (t, r, yp, y) in mTechEacCohort;
         init = 0
     )
 );

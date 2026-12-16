@@ -2715,3 +2715,19 @@ mTradeRetUp:
   dimSets:
   - trade
   - year
+mTechCohort:
+  name: mTechCohort
+  type: map
+  dimSets:
+  - tech
+  - region
+  - year
+  - year
+mTechEacCohort:
+  name: mTechEacCohort
+  type: map
+  dimSets:
+  - tech
+  - region
+  - year
+  - year
