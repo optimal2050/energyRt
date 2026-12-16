@@ -366,6 +366,19 @@
 
   ri <- .matrix_index(fr, "ired", c("symbol", "sense", "rhs", "shift"))
   ci <- .matrix_index(fc, "jred", c("symbol", "lo", "up"))
+  # proportional columns written on their sum: one free column and the
+  # equality that defines it per group, after the model's own, not in the index
+  fa <- fp(dir, "model_aggregated.parquet")
+  if (file.exists(fa)) {
+    g <- length(unique(arrow::read_parquet(fa, col_select = "group")$group))
+    more <- function(d, vals) {
+      vals <- vals[intersect(names(vals), names(d))]
+      data.table::rbindlist(list(d, data.table::as.data.table(vals)[rep(1L, g)]),
+                            fill = TRUE)
+    }
+    ri <- more(ri, list(symbol = "(sum)", sense = "==", rhs = 0, shift = 0))
+    ci <- more(ci, list(symbol = "(sum)", lo = -Inf, up = Inf))
+  }
   n <- nrow(ci)
   if (!positional) {
     hard <- c(hard, "the rows of the matrix are not numbered r0, r1, ... in order")
