@@ -146,9 +146,10 @@ was excluded, and \code{\link[=verify_solution]{verify_solution()}} reports each
 solution exceeds (check \code{excluded_limits}). A solver preset may carry
 \code{exclude} too.}
 
-\item{duals}{the duals to keep from the solve: \code{FALSE} or \code{NULL} (default)
-none, \code{TRUE} the dual of every constraint and the reduced cost of
-every variable the solver returns, or a character vector of constraint
+\item{duals}{the duals to keep from the solve: \code{NULL} (default) takes the
+solver preset's \code{duals}, and \code{TRUE} when the preset has none; \code{TRUE} the
+dual of every constraint and the reduced cost of every variable the
+solver returns; \code{FALSE} none; or a character vector of constraint
 names (\code{"eqBal"}, the name of a custom constraint), with which the
 reduced costs are kept too. They are stored in \code{modOut@duals} and read
 with \code{\link[=getData]{getData()}}: a constraint by its name, a variable with

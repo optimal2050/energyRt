@@ -345,6 +345,7 @@ get_tmp_dir <- function(scen = NULL, arg = NULL) {
   arg$exclude <- .exclude_resolve(arg$exclude, scen)
   scen@misc$excluded <- if (length(arg$exclude)) arg$exclude else NULL
   if (is.null(arg$duals)) arg$duals <- scen@settings@solver$duals
+  if (is.null(arg$duals)) arg$duals <- TRUE
   arg$duals <- .duals_resolve(arg$duals, scen)
   scen@misc$duals <- arg$duals
   if (identical(arg$write, "auto")) {
@@ -1205,9 +1206,10 @@ get_tmp_dir <- function(scen = NULL, arg = NULL) {
 #'   was excluded, and [verify_solution()] reports each excluded limit the
 #'   solution exceeds (check `excluded_limits`). A solver preset may carry
 #'   `exclude` too.
-#' @param duals the duals to keep from the solve: `FALSE` or `NULL` (default)
-#'   none, `TRUE` the dual of every constraint and the reduced cost of
-#'   every variable the solver returns, or a character vector of constraint
+#' @param duals the duals to keep from the solve: `NULL` (default) takes the
+#'   solver preset's `duals`, and `TRUE` when the preset has none; `TRUE` the
+#'   dual of every constraint and the reduced cost of every variable the
+#'   solver returns; `FALSE` none; or a character vector of constraint
 #'   names (`"eqBal"`, the name of a custom constraint), with which the
 #'   reduced costs are kept too. They are stored in `modOut@duals` and read
 #'   with [getData()]: a constraint by its name, a variable with
