@@ -63,7 +63,8 @@ test_that("a custom prefix is used in the minted variant names", {
   expect_true("EWIN_VIN2030_RCbest" %in% sc@modInp@sets$tech)
   # reporting joins the provenance table, so it is unaffected by the prefix
   expect_true(all(sc@modInp@sets$tech_variant$base == "EWIN"))
-  expect_setequal(sc@modInp@sets$tech_variant$cluster, c("best", "mid"))
+  # the base the two clusters share carries no label
+  expect_setequal(stats::na.omit(sc@modInp@sets$tech_variant$cluster), c("best", "mid"))
 })
 
 test_that("model config and scenario settings must agree", {

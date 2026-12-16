@@ -1591,14 +1591,43 @@ The roster is the authoritative set: a label that appears only in a data slot ',
 .activity_named <- function(mod) {
   names_ <- character()
   rules <- list()
+  crules <- list()
+  linked <- character()
   chr <- function(x) {
     x <- as.character(unlist(x))
     x[!is.na(x) & nzchar(x)]
+  }
+  # a levy on the activity or the flows of a vintage, or of a variant by name
+  levy <- function(o) {
+    rt <- tryCatch(as.data.frame(get_lazy_data(o, class(o)[1])),
+                   error = function(e) NULL)
+    if (is.null(rt)) return(invisible())
+    set <- vapply(intersect(c("act", "inp", "out"), names(rt)),
+                  function(k) any(!is.na(rt[[k]])), logical(1))
+    if (!any(set)) return(invisible())
+    nm <- c(chr(.levy_slot(o, "process")), if ("process" %in% names(rt)) chr(rt$process))
+    vin <- chr(.levy_slot(o, "vintage"))
+    vrx <- chr(.levy_slot(o, "vintage_"))
+    if (length(c(chr(.levy_slot(o, "cluster")), chr(.levy_slot(o, "cluster_"))))) {
+      crules[[length(crules) + 1L]] <<- list(tech = nm, regex = chr(.levy_slot(o, "process_")))
+    }
+    if (length(vin) || length(vrx)) {
+      rules[[length(rules) + 1L]] <<- list(
+        tech = nm, regex = chr(.levy_slot(o, "process_")), vintage = vin, vintage_rx = vrx)
+    } else {
+      names_ <<- c(names_, nm)
+    }
   }
   walk <- function(r) {
     if (!methods::is(r, "repository")) return(invisible())
     for (o in r@data) {
       if (methods::is(o, "repository")) { walk(o); next }
+      if (methods::is(o, "tax") || methods::is(o, "subsidy")) { levy(o); next }
+      if (methods::is(o, "weather") || methods::is(o, "commodity")) {
+        ct <- .cluster_table(o)
+        if (!is.null(ct) && nrow(ct)) linked <<- c(linked, o@name)
+        next
+      }
       if (!methods::is(o, "constraint")) next
       each <- tryCatch(o@for.each, error = function(e) NULL)
       for (tm in o@lhs) {
@@ -1608,6 +1637,9 @@ The roster is the authoritative set: a label that appears only in a data slot ',
         nm <- chr(tm@for.sum[["tech"]])
         if (is.data.frame(each) && "tech" %in% names(each)) nm <- c(nm, chr(each$tech))
         vin <- chr(tm@vintage)
+        if (length(c(chr(tm@cluster), chr(tm@cluster_)))) {
+          crules[[length(crules) + 1L]] <<- list(tech = nm, regex = chr(tm@process_))
+        }
         rx <- c(chr(tm@process_), chr(tm@vintage_))
         if (length(vin)) {
           rules[[length(rules) + 1L]] <<- list(tech = nm, regex = chr(tm@process_), vintage = vin)
@@ -1618,7 +1650,27 @@ The roster is the authoritative set: a label that appears only in a data slot ',
     }
   }
   for (r in mod@data) walk(r)
-  list(names = unique(names_), rules = rules)
+  list(names = unique(names_), rules = rules, clusters = crules, linked = unique(linked))
+}
+
+# Whether an activity term or a levy selects clusters of process `name`, or
+# the process links a weather or a commodity that has clusters of its own
+# (the link goes by the cluster label): its clusters then keep their
+# activities apart from each other.
+.clusters_named <- function(name, named, tech = NULL) {
+  if (!is.null(tech) && length(named$linked)) {
+    refs <- unlist(lapply(c("weather", "input", "output", "aux"), function(s) {
+      d <- as.data.frame(slot(tech, s))
+      unlist(d[intersect(c("weather", "comm", "acomm"), names(d))], use.names = FALSE)
+    }))
+    if (any(as.character(refs) %in% named$linked)) return(TRUE)
+  }
+  for (r in named$clusters) {
+    if (!length(r$tech) && !length(r$regex)) return(TRUE)
+    if (name %in% r$tech) return(TRUE)
+    for (x in r$regex) if (grepl(x, name)) return(TRUE)
+  }
+  FALSE
 }
 
 # The variants of `prov` that `named` (from .activity_named()) keeps apart.
@@ -1627,6 +1679,7 @@ The roster is the authoritative set: a label that appears only in a data slot ',
   out <- intersect(as.character(prov$name), named$names)
   for (r in named$rules) {
     hit <- prov$vintage %in% r$vintage
+    for (x in r$vintage_rx) hit <- hit | (!is.na(prov$vintage) & grepl(x, prov$vintage))
     who <- rep(!length(r$tech) && !length(r$regex), nrow(prov))
     if (length(r$tech)) who <- who | prov$base %in% r$tech | prov$name %in% r$tech
     for (x in r$regex) who <- who | grepl(x, prov$name) | grepl(x, prov$base)
@@ -1637,14 +1690,16 @@ The roster is the authoritative set: a label that appears only in a data slot ',
 
 # A variant without its capacity side and its vintage label: what two variants
 # must have in common to share an activity.
-.activity_side <- function(v) {
+# `cluster = FALSE`: without the cluster label too, to compare across clusters.
+.activity_side <- function(v, cluster = TRUE) {
   v@name <- ""
   for (s in .CAP_SIDE_SLOTS) slot(v, s) <- slot(v, s)[0, , drop = FALSE]
   v@aeff <- .aeff_without(v@aeff, .CAP_SIDE_AEFF)
+  drop <- c("vintage", if (!cluster) "cluster")
   for (s in methods::slotNames(v)) {
     d <- slot(v, s)
-    if (!is.data.frame(d) || !"vintage" %in% names(d)) next
-    d$vintage <- rep(NA_character_, nrow(d))
+    if (!is.data.frame(d) || !any(drop %in% names(d))) next
+    for (k in intersect(drop, names(d))) d[[k]] <- rep(NA_character_, nrow(d))
     rownames(d) <- NULL
     slot(v, s) <- d
   }
@@ -1895,35 +1950,61 @@ The roster is the authoritative set: a label that appears only in a data slot ',
     apart <- c(apart, prov$name[prov$vintage %in% own | prov$cluster %in% own])
   }
 
-  # the vintages of a cluster that can share an activity
+  # the variants that can share an activity: the vintages of a cluster, and
+  # clusters with each other when nothing selects one by its label
   if (methods::is(tech, "technology") &&
       isTRUE(shared) &&
-      !all(is.na(grid$vintage))) {
+      nrow(grid) > 1L) {
     cd <- as.data.frame(tech@cluster)
     tied <- nrow(cd) && any(!is.na(unlist(cd[intersect(
       c("cap.share.fx", "act.share.lo", "act.share.up", "act.share.fx"), names(cd))],
       use.names = FALSE)))
     groups <- list()
     if (!tied) {
-      for (cl in unique(grid$cluster)) {
-        k <- which(if (is.na(cl)) is.na(grid$cluster) else grid$cluster %in% cl)
+      across <- !all(is.na(grid$cluster)) && !.clusters_named(tech@name, named, tech)
+      pools <- if (across) list(seq_len(nrow(grid))) else
+        lapply(unique(grid$cluster), function(cl) {
+          which(if (is.na(cl)) is.na(grid$cluster) else grid$cluster %in% cl)
+        })
+      for (k in pools) {
         k <- k[!prov$name[k] %in% apart]
-        if (length(k) < 2L) next
-        act <- lapply(objs[k], .activity_side)
-        w <- vapply(act, .activity_weight, numeric(1), ref = act[[1]])
-        if (!anyNA(w)) groups[[length(groups) + 1L]] <- list(cluster = cl, cells = k, weight = w)
+        act <- lapply(objs[k], .activity_side, cluster = !across)
+        left <- seq_along(k)
+        while (length(left) > 1L) {
+          w <- vapply(act[left], .activity_weight, numeric(1), ref = act[[left[1]]])
+          m <- left[!is.na(w)]
+          if (length(m) > 1L) {
+            cl <- unique(grid$cluster[k[m]])
+            groups[[length(groups) + 1L]] <- list(
+              cluster = if (length(cl) == 1L) cl else NA_character_,
+              label = if (length(cl) == 1L) cl else
+                if (setequal(cl, unique(grid$cluster))) NA_character_ else
+                  paste(cl, collapse = ""),
+              cells = k[m], weight = w[!is.na(w)])
+          }
+          left <- setdiff(left, m)
+        }
+      }
+      # a base takes a name no variant or other base holds
+      taken <- vapply(objs, function(z) z@name, character(1))
+      for (i in rev(seq_along(groups))) {
+        nm <- .variant_name(tech@name, NA, groups[[i]]$label, prefix)
+        if (nm %in% taken) groups[[i]] <- NULL else taken <- c(taken, nm)
       }
     }
     if (length(groups)) {
-      source <- .total_unvintaged_bounds(
-        tech, vapply(groups, function(g) as.character(g$cluster), character(1)))
+      vintaged <- vapply(groups, function(g) !all(is.na(grid$vintage[g$cells])), logical(1))
+      if (any(vintaged)) source <- .total_unvintaged_bounds(
+        tech, unique(unlist(lapply(groups[vintaged], function(g) {
+          as.character(grid$cluster[g$cells])
+        }))))
       objs <- build(source)
       prov$carrier <- NA_character_
       prov$weight <- NA_real_
       prov$role <- "variant"
       bases <- list()
       for (g in groups) {
-        nm <- .variant_name(tech@name, NA, g$cluster, prefix)
+        nm <- .variant_name(tech@name, NA, g$label, prefix)
         bases[[length(bases) + 1L]] <- .activity_base(objs[[g$cells[1]]], nm)
         objs[g$cells] <- lapply(objs[g$cells], .capacity_side)
         prov$carrier[g$cells] <- nm

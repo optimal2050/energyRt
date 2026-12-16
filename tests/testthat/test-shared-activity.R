@@ -155,3 +155,103 @@ test_that("sharing the activity leaves the optimum and the capacities unchanged"
   expect_equal(shared_out, as.numeric(tapply(o$value, o$year, sum)[yrs]),
                tolerance = 1e-6)
 })
+
+# -- levies ---------------------------------------------------------------- #
+sa_levy_scen <- function(shared, name, ...) {
+  withr::local_options(energyRt.shared_activity = shared)
+  mod <- suppressMessages(build_topia(preset = "tiny", as = "model",
+                                      name = "SA", quiet = TRUE))
+  for (o in list(...)) mod <- add(mod, o)
+  suppressMessages(suppressWarnings(interpolate_model(mod, name = name)))
+}
+
+test_that("a levy charges the activity on the base and the capacity on the variants", {
+  tx <- newTax("SA_TAX", process = "ESOL", tax = data.frame(act = 0.5, cap = 2))
+  sc <- sa_levy_scen(TRUE, "sa_tx", tx)
+  pv <- sc@modInp@sets$variant
+  base <- pv$name[pv$role %in% "base" & pv$base == "ESOL"]
+  vars <- pv$name[!is.na(pv$carrier) & pv$base == "ESOL"]
+  act <- as.data.frame(get_data_slot(sc@modInp@parameters[["pTaxProcAct"]]))
+  cap <- as.data.frame(get_data_slot(sc@modInp@parameters[["pTaxProcCap"]]))
+  expect_setequal(unique(as.character(act$process)), base)
+  expect_setequal(unique(as.character(cap$process)), vars)
+
+  skip_if_no_solver()
+  slv <- function(s) suppressMessages(suppressWarnings(
+    solve_scenario(s, solver = solver_options$glpk, wait = TRUE)))
+  obj <- function(s) suppressMessages(getData(s, "vObjective", merge = TRUE))$value
+  a <- slv(sa_levy_scen(FALSE, "sa_tx_a", tx))
+  b <- slv(sc)
+  expect_equal(obj(b), obj(a), tolerance = 1e-8)
+})
+
+test_that("a levy on the activity of one vintage keeps that vintage apart", {
+  tx <- newTax("SA_TAXV", process = "ESOL", vintage = "2045",
+               tax = data.frame(act = 0.5))
+  sc <- sa_levy_scen(TRUE, "sa_txv", tx)
+  pv <- sc@modInp@sets$variant
+  pv <- pv[pv$base == "ESOL", ]
+  expect_true(is.na(pv$carrier[pv$vintage %in% "2045"]))
+  expect_equal(sum(!is.na(pv$carrier)), 2L)
+  act <- as.data.frame(get_data_slot(sc@modInp@parameters[["pTaxProcAct"]]))
+  expect_setequal(unique(as.character(act$process)), pv$name[pv$vintage %in% "2045"])
+  # a capacity levy on a vintage leaves the group whole
+  cp <- newTax("SA_TAXC", process = "ESOL", vintage = "2045",
+               tax = data.frame(cap = 2))
+  pc <- sa_levy_scen(TRUE, "sa_txc", cp)@modInp@sets$variant
+  expect_equal(sum(!is.na(pc$carrier[pc$base == "ESOL"])), 3L)
+})
+
+# -- clusters -------------------------------------------------------------- #
+sa_cl_model <- function(..., name = "SACL") {
+  newModel(name, region = "R1", discount = 0.05,
+    calendar = newCalendar(timetable = data.frame(
+      ANNUAL = "ANNUAL", SL = c("S1", "S2"), share = c(0.5, 0.5))),
+    horizon = newHorizon(period = 2025:2040,
+      intervals = data.frame(start = c(2025L, 2030L), mid = c(2025L, 2035L),
+                             end = c(2029L, 2040L))),
+    repo = newRepository("r",
+      newCommodity("ELC", timeframe = "SL"),
+      newCommodity("GAS", timeframe = "ANNUAL"),
+      newSupply("SUP", commodity = "GAS",
+                supply = data.frame(region = "R1", cost = 5)),
+      newTechnology("TH", input = list(comm = "GAS"), output = list(comm = "ELC"),
+        ceff = data.frame(comm = "GAS", cinp2use = 0.5),
+        cluster = c("a", "b"),
+        capacity = data.frame(cluster = c("a", "b"), ncap.up = c(2, NA)),
+        invcost = data.frame(cluster = c("a", "b"), invcost = c(500, 900)),
+        vintage = data.frame(olife = 30L), cap2act = 1),
+      newDemand("DEM", commodity = "ELC",
+        demand = data.frame(region = "R1", year = c(2025L, 2035L),
+                            demand = c(4, 10))),
+      ...))
+}
+
+test_that("clusters that differ on the capacity side only share one activity", {
+  pv <- getVariants(sa_cl_model(), class = "technology", base_process = TRUE)
+  expect_equal(pv$name[pv$role %in% "base"], "TH")
+  expect_setequal(pv$name[pv$carrier %in% "TH"], c("TH_CLa", "TH_CLb"))
+  # an activity term that selects a cluster keeps the clusters apart
+  cns <- newConstraint("SACL_OUT", eq = "<=", rhs = 1e6,
+    term1 = list(variable = "vTechOut", cluster = "a",
+                 for.sum = list(tech = "TH")))
+  pc <- getVariants(sa_cl_model(cns), class = "technology", base_process = TRUE)
+  expect_false(any(pc$role %in% "base"))
+
+  skip_if_no_solver()
+  run <- function(shared, name) {
+    withr::local_options(energyRt.shared_activity = shared)
+    suppressMessages(suppressWarnings(solve_model(
+      sa_cl_model(), name = name, solver = solver_options$glpk, wait = TRUE)))
+  }
+  a <- run(FALSE, "sacl_a")
+  b <- run(TRUE, "sacl_b")
+  val <- function(s, v) suppressMessages(getData(s, v, merge = TRUE))
+  expect_equal(val(b, "vObjective")$value, val(a, "vObjective")$value, tolerance = 1e-8)
+  cap <- function(s) {
+    d <- val(s, "vTechCap")
+    d <- d[grepl("_CL", d$tech), ]
+    d$value[order(d$tech, d$year)]
+  }
+  expect_equal(cap(b), cap(a), tolerance = 1e-6)
+})

@@ -398,21 +398,32 @@
       stop("levy '", obj@name, "': selects trades and sets no `cap`/`ncap`; ",
            "a trade is levied on its capacity only.", call. = FALSE)
     }
+    # variants that share an activity: the base holds the activity and the
+    # flows, the variants the capacity
+    pv <- scen@modInp@sets$variant
+    bases <- carried <- character()
+    if (!is.null(pv) && "carrier" %in% names(pv)) {
+      bases <- as.character(pv$name[pv$role %in% "base"])
+      carried <- as.character(pv$name[!is.na(pv$carrier)])
+    }
     for (col in proc_cols) {
       par_name <- .levy_proc_params[[cls]][[col]]
-      rows <- rt_proc
+      skip <- if (col %in% c("cap", "ncap")) bases else
+        if (col %in% c("act", "inp", "out")) carried else character()
+      src <- rt_proc[!(as.character(rt_proc$process) %in% skip), , drop = FALSE]
+      rows <- src
       # `cap` / `ncap` charge technologies; a storage's capacity is levied by part
       if (col %in% c("cap", "ncap")) {
-        rows <- rt_proc[!(as.character(rt_proc$process) %in% stgs), , drop = FALSE]
+        rows <- src[!(as.character(src$process) %in% stgs), , drop = FALSE]
         if (!nrow(rows)) next
       } else if (!(col %in% .levy_part_cols)) {
         # flows and activity: technologies and storages
-        rows <- rt_proc[!(as.character(rt_proc$process) %in% trs), , drop = FALSE]
+        rows <- src[!(as.character(src$process) %in% trs), , drop = FALSE]
         if (!nrow(rows)) next
       }
       # a storage part exists only on storages
       if (col %in% .levy_part_cols) {
-        rows <- rt_proc[as.character(rt_proc$process) %in% stgs, , drop = FALSE]
+        rows <- src[as.character(src$process) %in% stgs, , drop = FALSE]
         if (!nrow(rows)) {
           stop("levy '", obj@name, "': `", col, "` applies to storages, and the ",
                "levy selects none. Name a storage in `process`, or set ",
