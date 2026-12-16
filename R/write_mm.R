@@ -89,6 +89,13 @@
       isTRUE(wargs$presolve) && !isFALSE(sv$singletons)) {
     wargs$singletons <- TRUE
   }
+  # columns proportional to each other within a block of rows (the vintages
+  # of a plant in the hours of a balance) written on their sum, when the
+  # installed multimod can; `aggregate = FALSE` in the preset keeps them apart
+  if ("aggregate" %in% names(formals(multimod::write_mps)) &&
+      isTRUE(wargs$presolve) && !isFALSE(sv$aggregate)) {
+    wargs$aggregate <- TRUE
+  }
   if (isVerbose(1) && !isVerbose(2)) {
     # level 1 follows the build by its phases: multimod narrates them among
     # several hundred per-symbol lines, of which only the time-stamped ones
