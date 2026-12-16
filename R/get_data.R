@@ -795,6 +795,25 @@ getData.scenario <- function(
   }
   ll <- lapply(ll, force_format) # Workaround for merging of inconsistent formats
 
+  # The capacity of a process that carries the activity its variants share is
+  # the weighted sum of theirs, an effective capacity and not one in the
+  # technology's units: capacity results are the variants'.
+  hidden <- unique(unlist(lapply(object, function(o) {
+    tv <- tryCatch(o@modInp@sets$variant, error = function(e) NULL)
+    if (is.null(tv) || !"role" %in% names(tv)) return(NULL)
+    as.character(tv$name[tv$role %in% "base"])
+  })))
+  if (length(hidden)) {
+    for (i in seq_along(ll)) {
+      x <- ll[[i]]
+      if (!"tech" %in% names(x)) next
+      var <- if ("name" %in% names(x)) as.character(x$name) else
+        rep(names(ll)[i] %||% "", nrow(x))
+      ll[[i]] <- x[!(var %in% .CAP_SIDE_VARS & as.character(x$tech) %in% hidden), ,
+                   drop = FALSE]
+    }
+  }
+
   # Round
   if (!is.null(digits)) {
     stopifnot(is.numeric(digits))

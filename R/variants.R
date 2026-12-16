@@ -1584,34 +1584,55 @@ The roster is the authoritative set: a label that appears only in a data slot ',
   setdiff(x, as.character(drop))
 }
 
-# The technologies a custom constraint names in a term on an activity-side
-# variable: a vintage among them keeps its own activity.
+# What the custom constraints name in terms on an activity-side variable: a
+# vintage among them keeps its own activity. `names` are technology names as
+# written; `rules` are terms that pick vintages of a technology (`tech`, as
+# written, or a `regex` on the name) through a `vintage` filter.
 .activity_named <- function(mod) {
-  out <- character()
+  names_ <- character()
+  rules <- list()
+  chr <- function(x) {
+    x <- as.character(unlist(x))
+    x[!is.na(x) & nzchar(x)]
+  }
   walk <- function(r) {
     if (!methods::is(r, "repository")) return(invisible())
     for (o in r@data) {
       if (methods::is(o, "repository")) { walk(o); next }
       if (!methods::is(o, "constraint")) next
-      for (sn in methods::slotNames(o)) {
-        if (!grepl("^term", sn)) next
-        tm <- tryCatch(methods::slot(o, sn), error = function(e) NULL)
+      each <- tryCatch(o@for.each, error = function(e) NULL)
+      for (tm in o@lhs) {
         if (!methods::is(tm, "summand")) next
-        v <- tryCatch(as.character(tm@variable), error = function(e) "")
+        v <- chr(tm@variable)
         if (!length(v) || !grepl("^vTech", v) || v %in% .CAP_SIDE_VARS) next
-        for (sl in c("for.each", "for.sum")) {
-          d <- tryCatch(methods::slot(tm, sl), error = function(e) NULL)
-          for (k in c("tech", "process")) {
-            if ((is.list(d) || is.data.frame(d)) && !is.null(d[[k]])) {
-              out <<- c(out, as.character(unlist(d[[k]])))
-            }
-          }
+        nm <- chr(tm@for.sum[["tech"]])
+        if (is.data.frame(each) && "tech" %in% names(each)) nm <- c(nm, chr(each$tech))
+        vin <- chr(tm@vintage)
+        rx <- c(chr(tm@process_), chr(tm@vintage_))
+        if (length(vin)) {
+          rules[[length(rules) + 1L]] <<- list(tech = nm, regex = chr(tm@process_), vintage = vin)
+        } else {
+          names_ <<- c(names_, nm)
         }
       }
     }
   }
   for (r in mod@data) walk(r)
-  unique(out[!is.na(out) & nzchar(out)])
+  list(names = unique(names_), rules = rules)
+}
+
+# The variants of `prov` that `named` (from .activity_named()) keeps apart.
+.apart_variants <- function(prov, named) {
+  if (is.null(named)) return(character())
+  out <- intersect(as.character(prov$name), named$names)
+  for (r in named$rules) {
+    hit <- prov$vintage %in% r$vintage
+    who <- rep(!length(r$tech) && !length(r$regex), nrow(prov))
+    if (length(r$tech)) who <- who | prov$base %in% r$tech | prov$name %in% r$tech
+    for (x in r$regex) who <- who | grepl(x, prov$name) | grepl(x, prov$base)
+    out <- c(out, as.character(prov$name[hit & who]))
+  }
+  unique(out)
 }
 
 # A variant without its capacity side and its vintage label: what two variants
@@ -1751,10 +1772,11 @@ The roster is the authoritative set: a label that appears only in a data slot ',
 # for it; the tools that look at one variant as a whole process -- its
 # drawing, its levelized cost -- take every variant complete.
 #
-# `apart`: names of variants that keep their own activity whatever they have
-# in common with the others.
+# `named`: what the constraints name on the activity side (.activity_named()):
+# those variants keep their own activity whatever they have in common with the
+# others.
 .expand_one_process <- function(tech, prefix = .variant_prefix_default(),
-                                shared = FALSE, apart = character()) {
+                                shared = FALSE, named = NULL) {
   if (is.null(.variant_def(tech))) {
     return(list(objects = list(tech), provenance = NULL))
   }
@@ -1863,6 +1885,14 @@ The roster is the authoritative set: a label that appears only in a data slot ',
     stringsAsFactors = FALSE
   )
 
+  # the object's own word: `misc$shared_activity = FALSE` keeps every variant
+  # complete, a character vector names the vintages that keep their own
+  # activity while the others share
+  own <- tech@misc$shared_activity
+  if (isFALSE(own)) shared <- FALSE
+  apart <- .apart_variants(prov, named)
+  if (is.character(own)) apart <- c(apart, prov$name[prov$vintage %in% own])
+
   # the vintages of a cluster that can share an activity
   if (methods::is(tech, "technology") &&
       isTRUE(shared) &&
@@ -1942,7 +1972,7 @@ expand_variants <- function(mod, prefix = .variant_prefix(mod),
                          data.frame(parent = character(), child = character()))
 
   shared <- isTRUE(getOption("energyRt.shared_activity", FALSE))
-  apart <- if (shared) .activity_named(mod) else character()
+  named <- if (shared) .activity_named(mod) else NULL
 
   # ---- 1. COLLECT ---------------------------------------------------------- #
   # Pure traversal: expand each object but mutate nothing yet. Inserting as we go
@@ -1966,7 +1996,7 @@ expand_variants <- function(mod, prefix = .variant_prefix(mod),
         next
       }
       res <- if (is.null(.variant_def(el))) NULL else .expand_one_process(
-        el, prefix, shared = shared, apart = apart)
+        el, prefix, shared = shared, named = named)
       if (is.null(res) || is.null(res$provenance)) {
         survivor[[length(survivor) + 1L]] <<- data.frame(
           name = el@name, class = class(el)[1], repo = path,
@@ -2212,6 +2242,11 @@ getVariants <- function(object, class = NULL, base_process = FALSE) {
   }
   if (is.null(tv) || NROW(tv) == 0) return(NULL)
   tv <- as.data.frame(tv)
+  if (isTRUE(base_process) && !"role" %in% names(tv)) {
+    tv$carrier <- NA_character_
+    tv$weight <- NA_real_
+    tv$role <- "variant"
+  }
   if (!isTRUE(base_process)) {
     # the processes that carry a shared activity are not variants themselves
     if ("role" %in% names(tv)) tv <- tv[!tv$role %in% "base", , drop = FALSE]

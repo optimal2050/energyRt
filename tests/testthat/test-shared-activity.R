@@ -31,6 +31,48 @@ test_that("the vintages of a pinned plant get a base and keep their capacity sid
   expect_false("ESOL_CLFL" %in% po$tech)
 })
 
+test_that("a technology can keep all or some of its vintages apart", {
+  withr::local_options(energyRt.shared_activity = TRUE)
+  mod <- suppressMessages(build_topia(preset = "tiny", as = "model",
+                                      name = "SA", quiet = TRUE))
+  roles <- function(m) {
+    pv <- getVariants(m, class = "technology", base_process = TRUE)
+    pv[pv$base == "ESOL", c("name", "vintage", "carrier", "role")]
+  }
+  find <- function(m) {
+    for (i in seq_along(m@data)) if ("ESOL" %in% names(m@data[[i]]@data)) return(i)
+  }
+  i <- find(mod)
+  off <- mod
+  off@data[[i]]@data$ESOL@misc$shared_activity <- FALSE
+  r <- roles(off)
+  expect_false(any(r$role %in% "base"))
+  expect_true(all(is.na(r$carrier)))
+  one <- mod
+  one@data[[i]]@data$ESOL@misc$shared_activity <- "2030"
+  r <- roles(one)
+  expect_true(is.na(r$carrier[r$vintage %in% "2030"]))
+  expect_equal(sum(!is.na(r$carrier)), 2L)
+  expect_equal(sum(r$role %in% "base"), 1L)
+})
+
+test_that("a vintage named in an activity term of a constraint keeps its own activity", {
+  withr::local_options(energyRt.shared_activity = TRUE)
+  mod <- suppressMessages(build_topia(preset = "tiny", as = "model",
+                                      name = "SA", quiet = TRUE))
+  cns <- newConstraint("SA_OUT", eq = "<=", rhs = 1e6,
+    term1 = list(variable = "vTechOut", for.sum = list(tech = "ESOL_VIN2045_CLFL")))
+  pv <- getVariants(add(mod, cns), class = "technology", base_process = TRUE)
+  pv <- pv[pv$base == "ESOL", ]
+  expect_true(is.na(pv$carrier[pv$vintage %in% "2045"]))
+  expect_equal(sum(!is.na(pv$carrier)), 2L)
+  # a capacity term leaves the group whole
+  cap <- newConstraint("SA_CAP", eq = "<=", rhs = 1e6,
+    term1 = list(variable = "vTechCap", for.sum = list(tech = "ESOL_VIN2045_CLFL")))
+  pv <- getVariants(add(mod, cap), class = "technology", base_process = TRUE)
+  expect_equal(sum(!is.na(pv$carrier[pv$base == "ESOL"])), 3L)
+})
+
 test_that("without the option every vintage is a full technology", {
   sc <- sa_scen(FALSE, "sa_off")
   pv <- sc@modInp@sets$variant
@@ -52,13 +94,17 @@ test_that("sharing the activity leaves the optimum and the capacities unchanged"
     d[order(d$tech, d$region, d$year), ]
   }
   expect_equal(cap(b)$value, cap(a)$value, tolerance = 1e-6)
-  # the base's capacity is the sum of its variants', and its output theirs
+  # the base's capacity is the sum of its variants'; it is an effective
+  # capacity, so capacity results show the variants only
   cb <- val(b, "vTechCap")
-  base <- cb[cb$tech == "ESOL_CLFL", ]
+  expect_false("ESOL_CLFL" %in% cb$tech)
+  raw <- as.data.frame(get_data_slot(b@modOut@variables[["vTechCap"]]))
+  base <- raw[raw$tech == "ESOL_CLFL", ]
   vars <- cb[grepl("^ESOL_VIN", cb$tech), ]
   tot <- tapply(vars$value, vars$year, sum)
   expect_equal(base$value[order(base$year)],
                as.numeric(tot[order(as.integer(names(tot)))]), tolerance = 1e-8)
+  # and its output is theirs
   out <- function(s) sum(val(s, "vTechOut")$value[grepl("^ESOL", val(s, "vTechOut")$tech)])
   expect_equal(out(b), out(a), tolerance = 1e-6)
 })
