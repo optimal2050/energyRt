@@ -1886,12 +1886,14 @@ The roster is the authoritative set: a label that appears only in a data slot ',
   )
 
   # the object's own word: `misc$shared_activity = FALSE` keeps every variant
-  # complete, a character vector names the vintages that keep their own
-  # activity while the others share
+  # complete, a character vector names the vintages or clusters that keep
+  # their own activity while the others share
   own <- tech@misc$shared_activity
   if (isFALSE(own)) shared <- FALSE
   apart <- .apart_variants(prov, named)
-  if (is.character(own)) apart <- c(apart, prov$name[prov$vintage %in% own])
+  if (is.character(own)) {
+    apart <- c(apart, prov$name[prov$vintage %in% own | prov$cluster %in% own])
+  }
 
   # the vintages of a cluster that can share an activity
   if (methods::is(tech, "technology") &&

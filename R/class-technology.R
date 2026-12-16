@@ -394,6 +394,13 @@ setMethod("initialize", "technology", function(.Object, ...) {
 #' @param fullYear `r get_slot_doc("technology", "fullYear")`
 #' @param optimizeRetirement `r get_slot_doc("technology", "optimizeRetirement")`
 #' @param misc `r get_slot_doc("technology", "misc")`
+#' @param shared_activity `TRUE` (default): vintages of a cluster that differ
+#'   only on the capacity side share one activity, carried by a base
+#'   technology; `FALSE`: every variant keeps its own activity; a character
+#'   vector of vintage or cluster labels: those variants keep their own
+#'   activity and the others share. Kept in `misc$shared_activity`;
+#'   `options(energyRt.shared_activity = FALSE)` switches sharing off for
+#'   every technology.
 #'
 #' @family technology process
 #' @rdname technology
@@ -499,6 +506,7 @@ newTechnology <- function(
     optimizeRetirement = FALSE,
     # upgrade.technology = character(),
     misc = list(),
+    shared_activity = TRUE,
     ...) {
   args <- list(
     desc = desc,
@@ -534,7 +542,34 @@ newTechnology <- function(
   )
   # fold the deprecated `start`/`end`/`olife` arguments into `vintage`
   args <- .tech_lifespan_args(args)
-  do.call(.data2slots, c(list("technology", name), args))
+  obj <- do.call(.data2slots, c(list("technology", name), args))
+  if (missing(shared_activity) && !is.null(obj@misc$shared_activity)) {
+    shared_activity <- obj@misc$shared_activity
+  }
+  .set_shared_activity(obj, shared_activity)
+}
+
+# `shared_activity` of a technology, kept in `misc`: TRUE (nothing stored),
+# FALSE, or the vintage / cluster labels whose variants keep their own activity
+.set_shared_activity <- function(obj, value) {
+  ok <- (is.logical(value) && length(value) == 1L && !is.na(value)) ||
+    (is.character(value) && length(value) > 0L && !anyNA(value))
+  if (!ok) {
+    stop("technology '", obj@name, "': shared_activity must be TRUE, FALSE, ",
+         "or the vintage or cluster labels to keep apart.", call. = FALSE)
+  }
+  if (is.character(value)) {
+    known <- c(as.character(obj@vintage[["vintage"]]),
+               as.character(obj@cluster[["cluster"]]))
+    bad <- setdiff(value, known)
+    if (length(bad)) {
+      stop("technology '", obj@name, "': shared_activity names ",
+           paste(bad, collapse = ", "), ", not a vintage or cluster of it.",
+           call. = FALSE)
+    }
+  }
+  obj@misc$shared_activity <- if (isTRUE(value)) NULL else value
+  obj
 }
 
 # methods ###################################################################
@@ -551,7 +586,11 @@ setMethod("update", "technology", function(object, ...) {
   # fold the deprecated `start`/`end`/`olife` arguments into `vintage` before
   # they reach `.data2slots()`, which no longer knows those slot names
   args <- .tech_lifespan_args(list(...))
-  do.call(.data2slots, c(list("technology", object), args))
+  shared <- args$shared_activity
+  args$shared_activity <- NULL
+  object <- do.call(.data2slots, c(list("technology", object), args))
+  if (is.null(shared)) shared <- object@misc$shared_activity %||% TRUE
+  .set_shared_activity(object, shared)
 })
 
 # internal functions ########################################################

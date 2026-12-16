@@ -35,6 +35,7 @@ newTechnology(
   fullYear = TRUE,
   optimizeRetirement = FALSE,
   misc = list(),
+  shared_activity = TRUE,
   ...
 )
 
@@ -300,6 +301,14 @@ Coarsening is a MODEL CHANGE, not a re-representation. The object's own constrai
 \item{optimizeRetirement}{logical. Incidates if the retirement of the technology should be optimized. Also requires the same parameter in the \code{model} or \code{scenario} class to be set to TRUE to be effective.}
 
 \item{misc}{list. List of additional parameters that are not used in the model but can be used for reference or user-defined functions. For example, links to the source of the technology data, or other metadata. Two names are conventional: \code{misc$image}, a path or URL to an illustration used in reports (the \code{image} scalar of a techspec YAML file lands here), and \code{misc$icon}, a path or URL to a small icon.}
+
+\item{shared_activity}{\code{TRUE} (default): vintages of a cluster that differ
+only on the capacity side share one activity, carried by a base
+technology; \code{FALSE}: every variant keeps its own activity; a character
+vector of vintage or cluster labels: those variants keep their own
+activity and the others share. Kept in \code{misc$shared_activity};
+\code{options(energyRt.shared_activity = FALSE)} switches sharing off for
+every technology.}
 
 \item{...}{slot-names with data to update (see \code{newTechnology})}
 

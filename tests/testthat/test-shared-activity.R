@@ -52,16 +52,31 @@ test_that("a technology can keep all or some of its vintages apart", {
   }
   i <- find(mod)
   off <- mod
-  off@data[[i]]@data$ESOL@misc$shared_activity <- FALSE
+  off@data[[i]]@data$ESOL <- update(off@data[[i]]@data$ESOL, shared_activity = FALSE)
+  expect_output(show(off@data[[i]]@data$ESOL), "shared activity: off")
   r <- roles(off)
   expect_false(any(r$role %in% "base"))
   expect_true(all(is.na(r$carrier)))
   one <- mod
-  one@data[[i]]@data$ESOL@misc$shared_activity <- "2030"
+  one@data[[i]]@data$ESOL <- update(one@data[[i]]@data$ESOL, shared_activity = "2030")
   r <- roles(one)
   expect_true(is.na(r$carrier[r$vintage %in% "2030"]))
   expect_equal(sum(!is.na(r$carrier)), 2L)
   expect_equal(sum(r$role %in% "base"), 1L)
+  # back to the default: nothing is kept
+  on <- update(one@data[[i]]@data$ESOL, shared_activity = TRUE)
+  expect_null(on@misc$shared_activity)
+})
+
+test_that("shared_activity is an argument of newTechnology()", {
+  mk <- function(...) newTechnology("TV", output = list(comm = "ELC"),
+    vintage = data.frame(vintage = c("2020", "2030"), olife = c(25L, 25L)), ...)
+  expect_null(mk()@misc$shared_activity)
+  expect_false(mk(shared_activity = FALSE)@misc$shared_activity)
+  expect_equal(mk(shared_activity = "2030")@misc$shared_activity, "2030")
+  expect_error(mk(shared_activity = "2040"), "not a vintage or cluster")
+  expect_error(mk(shared_activity = NA), "must be TRUE, FALSE")
+  expect_error(mk(shared_activity = 1), "must be TRUE, FALSE")
 })
 
 test_that("a vintage named in an activity term of a constraint keeps its own activity", {

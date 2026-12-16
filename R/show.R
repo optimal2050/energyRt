@@ -176,6 +176,11 @@
     l <- .brief_slot(as.data.frame(d), sl)
     if (!is.null(l)) lines <- c(lines, l)
   }
+  own <- tryCatch(x@misc$shared_activity, error = function(e) NULL)
+  if (isFALSE(own)) lines <- c(lines, "  shared activity: off")
+  if (is.character(own)) {
+    lines <- c(lines, paste0("  shared activity: apart ", paste(own, collapse = ", ")))
+  }
   if (length(lines)) {
     cat("\n")
     cat(lines, sep = "\n")
