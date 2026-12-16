@@ -26,7 +26,7 @@ setup: |
     ceff = list(comm = "ELC", cact2cout = 0.55),
     cap2act = 8760, invcost = list(invcost = 900), olife = 30)
   EWIN <- newTechnology("EWIN", output = list(comm = "ELC"),
-    cap2act = 8760, af = data.frame(af.up = 0.3),
+    cap2act = 8760, af = data.frame(af.fx = 0.3),
     invcost = list(invcost = 1300), olife = 25)
   DEM_ELC <- newDemand("DEM_ELC", commodity = "ELC",
     demand = data.frame(demand = 10))
@@ -71,7 +71,7 @@ bands:
               - ['import, export', '`eq…Row…`', 'limits and costs with the rest of the world']
               - ['commodity', '`eqBal…`, `eq…Tot`', 'the balance and its totals']
               - ['model', '`eqCost`, `eqObjective`', 'costs summed and discounted']
-          - text: 'A wind farm without `af.lo` has no `eqTechAfLo` row; a model without storage has no `eqStorage…` equations. Custom constraints (`newConstraint()`) add equations of their own, per scenario.'
+          - text: 'A wind farm with `af.fx` has an `eqTechAfFx` row and no `eqTechAfUp` row; a model without storage has no `eqStorage…` equations. Custom constraints (`newConstraint()`) add equations of their own, per scenario.'
 
 panels:
   - title: Technology

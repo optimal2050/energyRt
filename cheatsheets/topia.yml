@@ -14,13 +14,16 @@ fixture: topia
 setup: |
   open_project(file.path(fixture_dir, "project"))
   library(ggplot2)
+  TOPIA_KIT <- build_topia()
+  # the zones in the colours geoscales gives them by default, from the model's map
+  zone_fill <- geoscales:::.geo_region_fills(topia$geoscales$honeycomb, "zone")$zone
   four_maps <- function() {
     one <- function(layout) {
       gs <- topia$geoscales[[layout]]
       zone <- as.data.frame(geoscales::geoscale_leaftable(gs))
       p <- geoscales::gg_geoscale(gs, type = "map", data = zone, z = "zone",
                                   labels = TRUE, palette = NA) +
-        scale_fill_brewer(palette = "Set2") +
+        scale_fill_manual(values = zone_fill) +
         labs(title = layout, fill = NULL) +
         theme_void(base_size = 9) +
         theme(plot.title = element_text(hjust = 0.5))
@@ -92,22 +95,42 @@ bands:
               - 'All defaults: the nation, every hour of the year (8760 timeslices), the horizon 2025--2050.'
               - '`as = "model"` is ready to solve; `"kit"` (default) is the list of parts; `"repository"` the bricks alone.'
               - 'The *Results*, *Visualization*, *Reports* and *Levelized cost* sheets read zone `Z3`, solved on a horizon without the base year.'
+  - widths: [1fr, 2fr, 1fr]
+    panels:
+      - title: Regions and time
+        items:
+          - fn: build_topia
+            args: [regions, preset, layout, calendar, horizon, as]
+            note: ''
+          - table:
+              - ['`regions`', 'province codes, zone codes, `"TOPIA"`, or a count; a cut that splits a zone is refused']
+              - ['`layout`', '`"honeycomb"`, `"squares"`, `"island"`, `"continent"`: the map']
+              - ['`calendar`', '`"d365_h24"`, or a sample of it: `_1dps` (96 timeslices), `_1dpm`, `_3dpm`, `_1wps`, `_1wpm`']
+              - ['`horizon`', '`"BY2025_50_by10"`, `"BY2025"`, or a horizon object']
+              - ['`preset`', '`"full"`, `"zone"` (Z3), `"island"` (R01), `"tiny"` (R01, two plants: GLPK)']
+            columns: '(auto, 1fr)'
+
+      - title: Stock and investment windows
+        items:
+          - code: |
+              TOPIA <- build_topia(as = "model")
+          - figure: autoplot(TOPIA)
+            w: 9
+            h: 4.4
+            alt: Existing stock and the years each technology vintage can be built and operates
+          - text: 'Existing plants retire on schedule; new vintages open in 2025, 2030, 2040 and 2050.'
+
+      - title: The network
+        items:
+          - figure: gg_trade_map(TOPIA_KIT$repo, map = TOPIA_KIT$geoscale)
+            w: 5
+            h: 4
+            alt: Electricity lines between the provinces of TOPIA on the map
+          - text: 'One brick, as any other: `getObject(TOPIA_KIT$repo, name = "EWIN")`, then `draw()` or `autoplot()`.'
 
 panels:
-  - title: Regions and time
-    items:
-      - fn: build_topia
-        args: [regions, preset, layout, calendar, horizon, as]
-        note: ''
-      - table:
-          - ['`regions`', 'province codes, zone codes, `"TOPIA"`, or a count; a cut that splits a zone is refused']
-          - ['`layout`', '`"honeycomb"`, `"squares"`, `"island"`, `"continent"`: the map']
-          - ['`calendar`', '`"d365_h24"`, or a sample of it: `_1dps` (96 timeslices), `_1dpm`, `_3dpm`, `_1wps`, `_1wpm`']
-          - ['`horizon`', '`"BY2025_50_by10"`, `"BY2025"`, or a horizon object']
-          - ['`preset`', '`"full"`, `"zone"` (Z3), `"island"` (R01), `"tiny"` (R01, two plants: GLPK)']
-        columns: '(auto, 1fr)'
-
   - title: The kit
+    break: page
     items:
       - code: |
           TOPIA_KIT <- build_topia()
@@ -123,26 +146,7 @@ panels:
           - ['the other four', 'policy levers, kept out of the repository']
         columns: '(auto, 1fr)'
 
-  - title: Stock and investment windows
-    items:
-      - code: |
-          TOPIA <- build_topia(as = "model")
-      - figure: autoplot(TOPIA)
-        w: 6
-        h: 4.6
-        alt: Existing stock and the years each technology vintage can be built and operates
-      - text: 'Existing plants retire on schedule; new vintages open in 2025, 2030, 2040 and 2050.'
-
-  - title: The network
-    items:
-      - figure: gg_trade_map(TOPIA_KIT$repo, map = TOPIA_KIT$geoscale)
-        w: 5
-        h: 4
-        alt: Electricity lines between the provinces of TOPIA on the map
-      - text: 'One brick, as any other: `getObject(TOPIA_KIT$repo, name = "EWIN")`, then `draw()` or `autoplot()`.'
-
   - title: Reducing the model
-    break: page
     items:
       - fn: build_topia
         args: [techs, modules, clusters, max_vintages, levers]
@@ -214,7 +218,8 @@ panels:
         w: 7
         h: 2.6
         alt: Wind generation by province of zone Z3 in 2030, 2040 and 2050
-      - figure: autoplot(CO2CAP, "generation", region = "R05", year = 2050, timeslice = "^d196_")
+      - figure: autoplot(CO2CAP, "generation", region = "R05", year = 2050, timeslice = "^d196_") +
+          labs(caption = NULL)
         w: 6.6
         h: 3.2
         alt: Hourly dispatch in R05 on a July day of 2050

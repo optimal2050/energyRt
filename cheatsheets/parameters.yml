@@ -40,7 +40,7 @@ bands:
               EWIN <- newTechnology("EWIN",
                 output = list(comm = "ELC"), cap2act = 8760,
                 af = data.frame(year = c(2030, 2050),
-                                af.up = c(0.30, 0.40)),
+                                af.fx = c(0.30, 0.40)),
                 invcost = list(invcost = 1300), olife = 25)
               mod <- add(mod0, EWIN)  # milestones 2030/35/45
               scen <- interpolate_model(mod, name = "P",
@@ -48,10 +48,10 @@ bands:
           - code: |
               getData(scen, name = "pTechAf", tech = "EWIN",
                       timeslice = "WIN", merge = TRUE) |>
-                select(name, year, timeslice, type, value)
+                filter(type == "up") |> select(year, type, value)
             output: 7
             output_width: 60
-            note: '`af.up` is given for 2030 and 2050; 2035 and 2045 are interpolated. Both sides of a bound live in one table, told apart by `type`.'
+            note: '`af.fx` is given for 2030 and 2050; 2035 and 2045 are interpolated. Both sides of a bound live in one table, told apart by `type`.'
           - text: 'A **parameter** is the solver-facing form of slot data. `interpolate_model()` reads every object''s slots, fills the milestone years and the sets, and keeps one table per parameter in `scen@modInp`; the solver files are written from these tables, never from the slots.'
       - title: Naming
         items:

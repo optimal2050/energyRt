@@ -21,7 +21,7 @@ setup: |
     ceff = list(comm = "ELC", cact2cout = 0.55),
     cap2act = 8760, invcost = list(invcost = 900), olife = 30)
   EWIN <- newTechnology("EWIN", output = list(comm = "ELC"),
-    cap2act = 8760, af = list(af.up = 0.35),
+    cap2act = 8760, af = list(af.fx = 0.35),
     invcost = list(invcost = 1300), olife = 25)
   DEM_ELC <- newDemand("DEM_ELC", commodity = "ELC",
     demand = data.frame(demand = 10))

@@ -114,24 +114,24 @@ body.cs-page { margin: 0; background: #F7F8FA; }
 .template-article:has(.cs) > .row > main { flex: 0 0 100%; max-width: 100%; }
 .template-article:has(.cs) > .row > aside { display: none; }</style>
 <div class="cs" style="--accent:#AD1457">
-<div class="cs-sub"><p>The solver's input: every value parameter, the slot column it is read from, its default and dimensions -- and how defaults, interpolation and derived values work</p><span><a class="cs-pdf" href="../cheatsheets/energyRt-cheatsheet-parameters.pdf">PDF, A4, 2 pages</a> &middot; <span class="cs-ver">energyRt 0.91.5.9025 (dev)</span> &middot; 2026-12-14</span></div>
+<div class="cs-sub"><p>The solver's input: every value parameter, the slot column it is read from, its default and dimensions -- and how defaults, interpolation and derived values work</p><span><a class="cs-pdf" href="../cheatsheets/energyRt-cheatsheet-parameters.pdf">PDF, A4, 2 pages</a> &middot; <span class="cs-ver">energyRt 0.91.5.9026 (dev)</span> &middot; 2026-12-15</span></div>
 <div class="cs-main">
 <div class="band" style="--bw:1.3fr 1.25fr 1.45fr"><section class="panel"><div class="ph">From a slot to a parameter</div><pre><code class="r">EWIN &lt;- newTechnology("EWIN",
   output = list(comm = "ELC"), cap2act = 8760,
   af = data.frame(year = c(2030, 2050),
-                  af.up = c(0.30, 0.40)),
+                  af.fx = c(0.30, 0.40)),
   invcost = list(invcost = 1300), olife = 25)
 mod &lt;- add(mod0, EWIN)  # milestones 2030/35/45
 scen &lt;- interpolate_model(mod, name = "P",
                           ondisk = FALSE)</code></pre>
 <pre><code class="r">getData(scen, name = "pTechAf", tech = "EWIN",
         timeslice = "WIN", merge = TRUE) |&gt;
-  select(name, year, timeslice, type, value)</code></pre><pre class="out"># A tibble: 3 × 5
-  name     year timeslice type  value
-  &lt;chr&gt;   &lt;int&gt; &lt;chr&gt;     &lt;chr&gt; &lt;dbl&gt;
-1 pTechAf  2030 WIN       up    0.3  
-2 pTechAf  2035 WIN       up    0.325
-3 pTechAf  2045 WIN       up    0.375</pre><div class="cnote"><code>af.up</code> is given for 2030 and 2050; 2035 and 2045 are interpolated. Both sides of a bound live in one table, told apart by <code>type</code>.</div>
+  filter(type == "up") |&gt; select(year, type, value)</code></pre><pre class="out"># A tibble: 3 × 3
+   year type  value
+  &lt;int&gt; &lt;chr&gt; &lt;dbl&gt;
+1  2030 up    0.3  
+2  2035 up    0.325
+3  2045 up    0.375</pre><div class="cnote"><code>af.fx</code> is given for 2030 and 2050; 2035 and 2045 are interpolated. Both sides of a bound live in one table, told apart by <code>type</code>.</div>
 <p>A <b>parameter</b> is the solver-facing form of slot data. <a href="https://energyRt.org/reference/interpolate_model.html"><code>interpolate_model()</code></a> reads every object's slots, fills the milestone years and the sets, and keeps one table per parameter in <code>scen@modInp</code>; the solver files are written from these tables, never from the slots.</p></section><section class="panel"><div class="ph">Naming</div><table class="kv"><tr><td><code>pTech…</code></td><td>technology; <code>pStorage…</code>, <code>pTrade…</code>, <code>pSup…</code>, <code>pDemand</code>, <code>pImportRow…</code>, <code>pExportRow…</code>, <code>pTax…</code>, <code>pSub…</code> likewise</td></tr><tr><td><code>…Lo</code>, <code>…Up</code></td><td>the sides of a bound column <code>x.lo</code>, <code>x.up</code>; <code>x.fx</code> fills both</td></tr><tr><td><code>X2Y</code></td><td>a ratio: <code>pTechCinp2use</code> turns commodity input into <i>use</i></td></tr><tr><td><code>…AInp</code>, <code>…AOut</code></td><td>auxiliary input, output: <code>pTechAct2AInp</code> per unit of activity</td></tr><tr><td><code>Inp</code>, <code>Stg</code>, <code>Out</code></td><td>a storage's charger, reservoir, discharger</td></tr><tr><td><code>Ir</code>, <code>Row</code></td><td>trade between regions; the rest of the world</td></tr><tr><td><code>Eac</code>, <code>Wacc</code></td><td>annualised investment; cost of capital</td></tr><tr><td><code>m…</code></td><td>a map: membership, no value (below)</td></tr></table>
 <p>The tables use the solver's names. In the scenario a bound is one parameter, <code>pTechAf</code>, with a <code>type</code> column; the solver files split it into <code>pTechAfLo</code> and <code>pTechAfUp</code>. Where the two sides meet, one equality row is written (<code>fx_equ = TRUE</code>, the default).</p>
 <p><b>from</b> -- the slot and column the values are written in (<code>af$af.up</code>); blank: computed at interpolation (see <i>Derived</i>). <b>def</b> -- the default; <code>∞</code> is no bound. <b>dims</b> -- the index after the process:</p>

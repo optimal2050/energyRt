@@ -150,7 +150,7 @@ panels:
             name = "EWIN",
             desc = "Wind farm",
             output = list(comm = "ELC"),
-            af = list(af.up = 0.35),
+            af = list(af.fx = 0.35),
             capacity = data.frame(cap.up = 2),
             invcost = data.frame(invcost = 1300),
             cap2act = 31.536,

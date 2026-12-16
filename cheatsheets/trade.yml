@@ -29,7 +29,7 @@ bands:
           - code: |
               TBD_ELC_R1_R2 <- newACLine("TBD_ELC_R1_R2", commodity = "ELC",
                 from = "R1", to = "R2", reactance = 0.1,
-                trade = data.frame(teff = 0.98))
+                trade = data.frame(teff = 0.98, af.up = 1))
               TBD_ELC_R2_R3 <- newDCLink("TBD_ELC_R2_R3", commodity = "ELC",
                 from = "R2", to = "R3",
                 trade = data.frame(teff = 0.97))
@@ -307,7 +307,7 @@ panels:
             year = c(2025, 2050),
             price = c(8, 12), imp.up = 200))
       - code: |
-          # dynamic line rating from a weather series
+          # dynamic line rating: a weather series on `af.up`
           TBD_ELC_R1_R2 <- update(TBD_ELC_R1_R2, weather = data.frame(
             weather = "WIND_CF", waf.up = 1.2))
       - code: |

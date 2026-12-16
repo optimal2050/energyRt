@@ -100,7 +100,7 @@ bands:
                 caption: '`autoplot(TR)`: investment and operating windows'
             ncol: 3
             w: 5.4
-            h: 4.4
+            h: 6.8
 
 panels:
   - title: Constructor & conventions
@@ -310,20 +310,6 @@ panels:
       - slot: optimizeRetirement
         short: let the model retire capacity early (also set on the model)
 
-  - title: Drawing
-    items:
-      - fn: draw
-        sig: 'tech, vintage = NULL, cluster = NULL, cluster_style = "rail", ghost = ghost_options()'
-        note: 'Schematic of any process: technology, storage, supply, demand, trade, import, export.'
-      - bullets:
-          - '`vintage`: one to draw in full (default the newest); others fade behind as ghosts. `"all"` lays every vintage side by side.'
-          - '`cluster`: one to draw (default the first declared); the cluster axis shows as a `"rail"`, a `"deck"`, or `"none"`.'
-      - fn: ghost_options
-        names_only: true
-        note: 'Opacity and geometry of the ghost stack.'
-      - fn: object_image
-        note: 'Resolve `misc$image` / `misc$icon` and check it exists.'
-
   - title: 'Wind: weather and land'
     items:
       - figure: |
@@ -334,9 +320,8 @@ panels:
             aeff = list(acomm = "LAND",
                         cap2ainp = 120),
             weather = list(weather = "WIND_CF",
-                           waf.up = 1),
-            afs = list(timeslice = "ANNUAL",
-                       afs.up = 0.35),
+                           waf.fx = 1),
+            af = list(af.fx = 1),
             cap2act = 31.536, olife = 25)
           draw(EWIN)
         w: 4.6
@@ -410,6 +395,20 @@ panels:
         note: 'Ungrouped `HMT` and `BFG` share one activity: 1.3 `BFG` per `HMT`. Ore and the reductant group `r` each fix `use`.'
         alt: Blast furnace with ore, reductants, hot metal and blast-furnace gas
 
+  - title: Drawing
+    items:
+      - fn: draw
+        sig: 'tech, vintage = NULL, cluster = NULL, cluster_style = "rail", ghost = ghost_options()'
+        note: 'Schematic of any process: technology, storage, supply, demand, trade, import, export.'
+      - bullets:
+          - '`vintage`: one to draw in full (default the newest); others fade behind as ghosts. `"all"` lays every vintage side by side.'
+          - '`cluster`: one to draw (default the first declared); the cluster axis shows as a `"rail"`, a `"deck"`, or `"none"`.'
+      - fn: ghost_options
+        names_only: true
+        note: 'Opacity and geometry of the ghost stack.'
+      - fn: object_image
+        note: 'Resolve `misc$image` / `misc$icon` and check it exists.'
+
   - title: Specs, files and tools
     items:
       - fn: process_from_spec
@@ -474,7 +473,7 @@ panels:
           - '`cap2act` defaults to 1: with capacity in GW and activity in PJ it is 31.536; left at 1, a GW delivers 1 PJ a year.'
           - '`olife` defaults to 1 year: new capacity without it serves its build year only.'
           - '`af.*` binds in every timeslice; an annual capacity factor goes in `afs` with `timeslice = "ANNUAL"`. `afs.up` is unbounded by default.'
-          - '`waf.*` multiplies `af.*`, it does not replace it: the bound is `af.up × waf.up × weather`.'
+          - '`waf.*` multiplies `af.*`, it does not replace it: the bound is `af.up × waf.up × weather`. Wind and solar take `af.fx` with `waf.fx`: output follows the series, a surplus stays on the balance.'
           - '`combustion` defaults to 1: every input counts as burnt for emissions unless set to 0.'
           - '`update()` replaces a slot whole: an `af.lo` not restated is dropped without a message.'
 

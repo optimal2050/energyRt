@@ -29,7 +29,8 @@ bands:
                 desc = "Solar PV",
                 output = list(comm = "ELC"),
                 weather = list(weather = "WSOL",
-                  waf.up = 1),     # act <= cap * wval
+                  waf.fx = 1),     # act = cap * wval
+                af = list(af.fx = 1),
                 cap2act = 8760)
               get_weather(ESOL)
             output: 2
@@ -174,7 +175,8 @@ panels:
           EWIN <- newTechnology("EWIN",
             output = list(comm = "ELC"),
             weather = list(weather = "W_SPEED",
-              transform = "AF", waf.up = 1))
+              transform = "AF", waf.fx = 1),
+            af = list(af.fx = 1))
         note: 'The link selects the transform by name.'
 
   - title: Tiers and resolution

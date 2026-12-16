@@ -44,7 +44,7 @@ bands:
                   desc = c("best", "average", "leftovers"),
                   order = 1:3),
                 af = data.frame(cluster = c("01", "02", "03"),
-                  af.up = c(0.45, 0.33, 0.22)),
+                  af.fx = c(0.45, 0.33, 0.22)),
                 capacity = data.frame(
                   cluster = c("01", "02", "03"),
                   cap.up = c(8, 16, 40)),        # GW by grade
@@ -178,7 +178,7 @@ panels:
               wval = c(0.40, 0.30, 0.20)))
           EWIN2 <- update(EWIN,
             weather = data.frame(cluster = tiers,
-              weather = "WWIN", waf.up = 1))
+              weather = "WWIN", waf.fx = 1))
         note: 'One link row per tier, naming the same object.'
       - text: 'Commodity tiers may differ in data: `@emis`, `@agg`, `@property` take a `cluster` column (anthracite vs lignite).'
 
