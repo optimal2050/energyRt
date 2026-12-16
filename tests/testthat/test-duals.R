@@ -77,7 +77,7 @@ test_that("duals = names what it accepts", {
 
 test_that("a solve without duals holds none", {
   skip_if_no_dual_writer()
-  r <- du_solve(du_interp("du_none"))
+  r <- du_solve(du_interp("du_none"), duals = FALSE)
   expect_false(energyRt:::.has_duals(r))
   expect_error(getData(r, "vSupOut", duals = TRUE), "holds duals")
 })
@@ -112,7 +112,7 @@ test_that("the duals of the rows are the known prices", {
 test_that("with the writer's reduction on, what came back is reported", {
   skip_if_no_dual_writer()
   scen <- du_interp("du_pre")
-  msg <- testthat::capture_messages(
+  msg <- utils::capture.output(
     r <- suppressWarnings(solve_scenario(scen, solver = solver_options$mm_highs,
                                          wait = TRUE, force = TRUE, duals = TRUE)))
   expect_equal(.fork_objective(r), 300, tolerance = 1e-6)
@@ -240,7 +240,7 @@ test_that("the GLPK route returns the same duals", {
   expect_identical(names(energyRt:::.mo_duals(one@modOut)$constraints),
                    "eqCnsCAPCHEAP")
   # none asked, none written
-  none <- du_solve(scen, solver = solver_options$glpk)
+  none <- du_solve(scen, duals = FALSE, solver = solver_options$glpk)
   expect_false(energyRt:::.has_duals(none))
 })
 
