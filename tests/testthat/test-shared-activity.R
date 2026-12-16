@@ -26,6 +26,11 @@ test_that("the vintages of a pinned plant get a base and keep their capacity sid
   out <- as.data.frame(get_data_slot(sc@modInp@parameters[["mTechOutComm"]]))
   expect_true("ESOL_CLFL" %in% out$tech)
   expect_false(any(vr$name %in% out$tech))
+  # a capacity variant has no activity and no availability row
+  for (nm in c("mvTechAct", "meqTechAfUp", "meqTechAfFx")) {
+    d <- as.data.frame(get_data_slot(sc@modInp@parameters[[nm]]))
+    expect_false(any(vr$name %in% d$tech), info = nm)
+  }
   # a base holds no capacity of its own: nothing of it ages out
   po <- as.data.frame(get_data_slot(sc@modInp@parameters[["mvTechPhaseOut"]]))
   expect_false("ESOL_CLFL" %in% po$tech)
@@ -107,4 +112,28 @@ test_that("sharing the activity leaves the optimum and the capacities unchanged"
   # and its output is theirs
   out <- function(s) sum(val(s, "vTechOut")$value[grepl("^ESOL", val(s, "vTechOut")$tech)])
   expect_equal(out(b), out(a), tolerance = 1e-6)
+  # the land each vintage takes is unchanged
+  land <- function(s) {
+    d <- val(s, "vTechAInp")
+    d <- d[grepl("^ESOL", d$tech), ]
+    tapply(d$value, d$year, sum)
+  }
+  expect_equal(land(b), land(a), tolerance = 1e-6)
+  # levelized cost by vintage: each takes its share of the base's output, by
+  # capacity, and the shares add up to the output
+  lc <- suppressMessages(levcost(b, name = "ESOL"))
+  expect_s3_class(lc, "levcost_variants")
+  expect_true(all(grepl("^ESOL_VIN", names(lc))))
+  yrs <- c("2030", "2040", "2050")
+  shared_out <- Reduce(`+`, lapply(lc, function(x) {
+    y <- x$cost_yearly
+    v <- stats::setNames(y$output, y$year)[yrs]
+    v[is.na(v)] <- 0
+    unname(v)
+  }))
+  # annual totals, as levcost() reads them
+  o <- suppressMessages(getData(b, "vTechOut", merge = TRUE, timeframe = "lowest"))
+  o <- o[o$tech == "ESOL_CLFL", ]
+  expect_equal(shared_out, as.numeric(tapply(o$value, o$year, sum)[yrs]),
+               tolerance = 1e-6)
 })

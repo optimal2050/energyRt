@@ -1040,6 +1040,35 @@ setMethod("levcost", "scenario", function(object, comm, name, ...) {
 
 # One solved variable as an annual data.frame, filtered to the named process by
 # whichever index column its class uses.
+# The part of its base's activity a capacity variant stands for: its weighted
+# capacity over the group's, per region and year. NULL for any other process.
+.levcost_shared <- function(scen, name) {
+  pv <- tryCatch(scen@modInp@sets$variant, error = function(e) NULL)
+  if (is.null(pv) || !"carrier" %in% names(pv)) return(NULL)
+  i <- match(name, pv$name)
+  if (is.na(i) || is.na(pv$carrier[i])) return(NULL)
+  grp <- pv[pv$carrier %in% pv$carrier[i], , drop = FALSE]
+  cap <- tryCatch(getData(scen, "vTechCap", merge = TRUE, tech = as.character(grp$name)),
+                  error = function(e) NULL)
+  if (is.null(cap) || !nrow(cap)) return(NULL)
+  cap$w <- cap$value * grp$weight[match(cap$tech, grp$name)]
+  tot <- stats::aggregate(w ~ region + year, cap, sum)
+  own <- cap[cap$tech == name, c("region", "year", "w"), drop = FALSE]
+  m <- merge(own, tot, by = c("region", "year"), suffixes = c("", ".tot"))
+  m$share <- ifelse(m$w.tot > 0, m$w / m$w.tot, 0)
+  list(carrier = as.character(pv$carrier[i]), share = m[, c("region", "year", "share")])
+}
+
+# The rows of a base's variable scaled to a variant's share of it.
+.levcost_share_of <- function(df, sh) {
+  if (is.null(sh) || is.null(df) || !nrow(df)) return(df)
+  k <- sh$share$share[match(paste(df$region, df$year),
+                            paste(sh$share$region, sh$share$year))]
+  k[is.na(k)] <- 0
+  df$value <- df$value * k
+  df
+}
+
 .levcost_scen_get <- function(scen, var, index, name) {
   if (is.null(var)) return(NULL)
   args <- list(scen, var, merge = TRUE, timeframe = "lowest")
@@ -1080,8 +1109,13 @@ setMethod("levcost", "scenario", function(object, comm, name, ...) {
 #' @noRd
 .levcost_scen_names <- function(scen, name) {
   prov <- tryCatch(getVariants(scen), error = function(e) NULL)
+  shared <- tryCatch(getVariants(scen, base_process = TRUE), error = function(e) NULL)
   unlist(lapply(as.character(name), function(nm) {
-    if (!is.null(.levcost_scen_class(scen, nm))) return(nm)
+    # a declared name whose variants share an activity is itself a process of
+    # the scenario, the one that carries it: the name still means the variants
+    is_base <- !is.null(shared) && any(shared$role %in% "base" & shared$name == nm &
+                                         shared$base == nm)
+    if (!is_base && !is.null(.levcost_scen_class(scen, nm))) return(nm)
     if (is.null(prov) || !NROW(prov)) return(nm)
     v <- prov$name[!is.na(prov$base) & prov$base == nm]
     if (length(v)) v else nm
@@ -1200,7 +1234,12 @@ setMethod("levcost", "scenario", function(object, comm, name, ...) {
             "trade in the scenario's model."); return(invisible(NULL))
   }
   vars <- .LEVCOST_SCEN_VARS[[cls]]
-  out_all <- .levcost_scen_get(scen, vars$out, vars$index, name)
+  # a capacity variant has no activity of its own: its output, variable cost
+  # and fuel are its share of the base's, by weighted capacity
+  sh <- if (identical(cls, "technology")) .levcost_shared(scen, name) else NULL
+  act <- if (is.null(sh)) name else sh$carrier
+  out_all <- .levcost_share_of(.levcost_scen_get(scen, vars$out, vars$index, act), sh)
+  if (!is.null(out_all)) out_all <- out_all[out_all$value != 0 | is.null(sh), , drop = FALSE]
   if (is.null(out_all) || !nrow(out_all)) {
     .say("levcost(): process '", name, "' has no output in the solved scenario."); return(invisible(NULL))
   }
@@ -1228,8 +1267,11 @@ setMethod("levcost", "scenario", function(object, comm, name, ...) {
     setNames(a$x, as.character(a$year))
   }
   gy <- function(v) by_year(.levcost_scen_get(scen, v, vars$index, name))
-  eac <- gy(vars$eac); fixom <- gy(vars$fixom); varom <- gy(vars$varom)
-  fuel <- .levcost_scenario_fuel(scen, name, cls)
+  eac <- gy(vars$eac); fixom <- gy(vars$fixom)
+  varom <- by_year(.levcost_share_of(.levcost_scen_get(scen, vars$varom, vars$index, act), sh))
+  fuel <- if (is.null(sh)) .levcost_scenario_fuel(scen, name, cls) else
+    .levcost_scenario_fuel_(
+      .levcost_share_of(.levcost_scen_get(scen, vars$inp, vars$index, act), sh), scen)
   out  <- by_year(out_all)
 
   yrs <- sort(unique(as.integer(c(names(eac), names(fixom), names(varom),

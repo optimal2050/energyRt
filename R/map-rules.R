@@ -322,6 +322,11 @@
   span <- .gds(scen, "mTechSpan")
   ts <- .proc_timeslice_rule(scen, "technology", "tech")
   if (is.null(span) || is.null(ts)) return(NULL)
+  # a capacity variant has no activity: its base carries it
+  pv <- scen@modInp@sets$variant
+  if (!is.null(pv) && "carrier" %in% names(pv)) {
+    span <- span[!span$tech %in% pv$name[!is.na(pv$carrier)], , drop = FALSE]
+  }
   tables <- c(list(span = span[, c("tech", "region", "year"), drop = FALSE]), ts$tables)
   minus <- NULL
   gaps <- .region_gap_pairs(scen, "tech", "technology")
