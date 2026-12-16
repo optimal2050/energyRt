@@ -36,6 +36,7 @@ continue. Upgrading from 0.50 is not a drop-in: see *Breaking changes*.
 * The shipped `topia` model declares its demand projection in `demand@growth` (1.0 in 2025 to 1.5 in 2050) instead of holding the base year flat across the milestones. Every result of it moves.
 
 * The TOPIA steam plants no longer dispatch as peakers: nuclear runs at a fixed 95% of capacity, and coal and the solid-fuel plant carry a minimum load (0.40, 0.30), ramp times (8 h, 6 h) and an annual load-factor cap of 0.85. `build_topia()` gains `thermal_limits`; `FALSE` lifts the hourly limits.
+* TOPIA's wind and solar plants run at their weather profile in every hour (`af.fx` with `waf.fx`); a surplus stays on the electricity balance as curtailment, where the plants held back before. The TOPIA goldens are re-pinned: the objectives are unchanged, wind and solar output is up to 4% higher.
 * `autoplot()` of a scenario gains `style`: `"area"` draws the hourly dispatch as stacked areas, `"col"` (default) as a column per hour.
 * Scenario comparison mixes are coloured by carrier and ordered as scenario plots are; `palette` and `order` set both. Scenarios keep one colour each across the charts, the base in grey, and costs take the energypal `costs` colours.
 * `autoplot()` of a scenario colours vintages on a ramp from the oldest to the newest and clusters in viridis.
