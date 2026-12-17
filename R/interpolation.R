@@ -82,7 +82,10 @@
 #'   years in the `wyear` column of its table; the rows of the years named here
 #'   are used, together with the rows that name none. With several, the system
 #'   is operated in each weather year on the same capacities, and costs enter
-#'   the objective as their weighted mean. `NULL` (default) takes the years
+#'   the objective as their weighted mean. A list assigns them by milestone:
+#'   `list(2019:2024, `2025` = 2025)` operates the milestone 2025 in its own
+#'   weather year and every other one in 2019 to 2024; without the unnamed
+#'   element the others take the years the model declares. `NULL` (default) takes the years
 #'   the model declares (`newModel(wyear = )`); with none declared it reads an
 #'   object holding one weather year as it is and stops on one holding
 #'   several. Recorded in `scen@misc$wyear`.
@@ -1098,7 +1101,8 @@ interpolate_model <- function(object, name = NULL, ..., base = NULL,
   # object is untouched. The link back to each base object is kept in
   # `sets$variant` (see R/variants.R).
   wyear <- .build_wyear(wyear, .wyear(object))
-  scen@misc$wyear <- wyear
+  scen@misc$wyear <- if (!is.null(wyear)) as.integer(wyear)
+  scen@misc$wyear_spec <- wyear
   .tech_variants <- .build_model(object, prefix = .variant_prefix(scen@settings),
                                  wyear = wyear, verbose = verbose)
   object <- .tech_variants$model    # the sets below are collected from `object`
@@ -1287,9 +1291,15 @@ interpolate_model <- function(object, name = NULL, ..., base = NULL,
   scen@modInp@sets$wyear <- as.character(wyear %||% 0L)
   scen@modInp@parameters$wyear <-
     d2p(scen@modInp@parameters$wyear, scen@modInp@sets$wyear, fmp("wyear"))
+  # ... each milestone in its own weather years, weights summing to 1 there
+  scen@misc$milestone_wyear <- .wyear_pairs(scen@misc$wyear_spec,
+                                       .lp_years(scen@settings@horizon),
+                                       object@config@misc$wyear_weight)
+  scen@misc$wyear_spec <- NULL
   scen <- update_parameter(scen, "pWyearWeight", data.table::data.table(
-    wyear = scen@modInp@sets$wyear,
-    value = .build_wyear_weight(wyear, object@config@misc$wyear_weight)))
+    wyear = as.character(scen@misc$milestone_wyear$wyear),
+    year = as.integer(scen@misc$milestone_wyear$year),
+    value = scen@misc$milestone_wyear$weight))
 
   # Other sets (not from model objects) ####
   ## group - groups of commodities

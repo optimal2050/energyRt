@@ -98,7 +98,7 @@ test_that("the duals of the rows are the known prices", {
   expect_equal(bal$dual, c(-5, -5), tolerance = 1e-6)
   expect_equal(bal$value, c(-50, -50), tolerance = 1e-6)
   cap <- du_rows(getData(r, "eqCnsCAPCHEAP", merge = TRUE))
-  expect_identical(names(cap), c("year", "value", "dual", "decoded"))
+  expect_identical(names(cap), c("year", "wyear", "value", "dual", "decoded"))
   expect_equal(cap$dual, c(-4, -4), tolerance = 1e-6)
   expect_equal(cap$value, c(30, 20), tolerance = 1e-6)
   # a row with slack holds no dual: only binding rows are kept
@@ -231,7 +231,7 @@ test_that("the GLPK route returns the same duals", {
   expect_equal(du_rows(getData(r, "eqBal", merge = TRUE))$dual, c(-5, -5),
                tolerance = 1e-6)
   cap <- du_rows(getData(r, "eqCnsCAPCHEAP", merge = TRUE))
-  expect_identical(names(cap), c("year", "value", "dual", "decoded"))
+  expect_identical(names(cap), c("year", "wyear", "value", "dual", "decoded"))
   expect_equal(cap$dual, c(-4, -4), tolerance = 1e-6)
   expect_equal(cap$value, c(30, 20), tolerance = 1e-6)
   expect_false(any(cap$decoded))
@@ -258,7 +258,7 @@ test_that("the JuMP and Pyomo routes return the same duals", {
     expect_equal(du_rows(getData(r, "eqBal", merge = TRUE))$dual, c(-5, -5),
                  tolerance = 1e-6, info = pv)
     cap <- du_rows(getData(r, "eqCnsCAPCHEAP", merge = TRUE))
-    expect_identical(names(cap), c("year", "value", "dual", "decoded"), info = pv)
+    expect_identical(names(cap), c("year", "wyear", "value", "dual", "decoded"), info = pv)
     expect_equal(cap$dual, c(-4, -4), tolerance = 1e-6, info = pv)
     expect_equal(cap$value, c(30, 20), tolerance = 1e-6, info = pv)
     expect_equal(du_rows(dual_price(r))$price, c(5, 5), tolerance = 1e-6, info = pv)

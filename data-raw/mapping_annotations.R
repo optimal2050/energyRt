@@ -40,7 +40,7 @@
   calendar = c(
     "mTimesliceNext", "mTimesliceFYearNext", "mSameRegion", "mSameTimeslice",
     "mMilestoneFirst", "mMilestoneLast", "mMilestoneNext", "mMilestoneHasNext",
-    "mMidMilestone", "mCommTimeslice", "mCommTimesliceOrParent",
+    "mMidMilestone", "mWyearYear", "mCommTimeslice", "mCommTimesliceOrParent",
     "mTimesliceParentChild", "mTimesliceParentChildE", "mTimesliceFamily",
     "mRegionFamily", "mCommRegion",
     "mStorageFullYear", "mTechFullYear",

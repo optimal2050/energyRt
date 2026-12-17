@@ -227,7 +227,7 @@ test_that("`wyear_mean` writes one row over the weighted mean", {
   scen <- wy_interp(mod, wyear = 2019)
   eq <- scen@modInp@user_constraints$CAPACT$equation
   expect_match(eq, "^eqCnsCAPACT\\(year\\)")
-  expect_match(eq, "pWyearWeight(wyear) * vTechAct(tech, region, year, timeslice, wyear)",
+  expect_match(eq, "pWyearWeight(wyear, year) * vTechAct(tech, region, year, timeslice, wyear)",
                fixed = TRUE)
   expect_error(newConstraint("X", defVal = 1, wyear_mean = NA), "TRUE or FALSE")
 })
@@ -417,4 +417,85 @@ test_that("an annual availability bound holds in each weather year", {
                tolerance = 1e-8)
   expect_equal(unname(imp[["2020"]]), 6, tolerance = 1e-8)
   expect_equal(wy_obj(both), mean(c(wy_obj(s19), wy_obj(s20))), tolerance = 1e-8)
+})
+
+# --------------------------------------------------------------------------- #
+# weather years by milestone
+
+# The store model on two milestones. Capacities are given and nothing links
+# the milestones, so the objective is the sum of what each milestone costs.
+wy_two_milestones <- function(name) {
+  mod <- wy_store_model(name)
+  yrs <- c(2025L, 2030L)
+  mod@config@horizon <- suppressWarnings(newHorizon(
+    intervals = data.frame(start = yrs, mid = yrs, end = yrs)))
+  mod
+}
+
+test_that("a milestone can be operated in weather years of its own", {
+  mod <- wy_two_milestones("wypm")
+  scen <- wy_interp(mod, wyear = list(2019:2020, `2025` = 2020))
+  expect_identical(scen@misc$wyear, 2019:2020)
+  pairs <- as.data.frame(get_data_slot(scen@modInp@parameters$mWyearYear))
+  expect_setequal(paste(pairs$year, pairs$wyear),
+                  c("2025 2020", "2030 2019", "2030 2020"))
+  w <- as.data.frame(get_data_slot(scen@modInp@parameters$pWyearWeight))
+  expect_equal(w$value[w$year == 2025], 1)
+  expect_equal(sort(w$value[w$year == 2030]), c(0.5, 0.5))
+  expect_error(wy_interp(mod, wyear = list(2019:2020, `2040` = 2020)),
+               "not a milestone")
+  expect_error(wy_interp(mod, wyear = list(`2025` = 2020)),
+               "some milestones only")
+})
+
+test_that("each milestone costs what its own weather years cost", {
+  skip_if_no_solver()
+  mod <- wy_two_milestones("wypm2")
+  calm <- wy_obj(wy_solve(wy_interp(mod, wyear = 2020)))
+  both <- wy_obj(wy_solve(wy_interp(mod, wyear = 2019:2020)))
+  mixed <- wy_solve(wy_interp(mod, wyear = list(2019:2020, `2025` = 2020)))
+  # 2025 as in the calm scenario, 2030 as in the two-year one
+  expect_equal(wy_obj(mixed), (calm + both) / 2, tolerance = 1e-8)
+  imp <- getData(mixed, "vImportRow", merge = TRUE)
+  expect_setequal(as.character(imp$wyear[imp$year == 2025]), "2020")
+  act <- getData(mixed, "vTechAct", merge = TRUE)
+  expect_false(any(act$year == 2025 & as.character(act$wyear) == "2019"))
+})
+
+test_that("a constraint follows the weather years of its milestone", {
+  mod <- wy_two_milestones("wypm3")
+  by_year <- newConstraint("ACT", eq = "<=", defVal = 100,
+                           for.each = data.frame(year = c(2025L, 2030L)),
+                           act = list(variable = "vTechAct"))
+  scen <- wy_interp(add(mod, by_year), wyear = list(2019:2020, `2025` = 2020))
+  fe <- as.data.frame(get_data_slot(scen@modInp@parameters$mCnsForEachACT))
+  expect_setequal(paste(fe$year, fe$wyear),
+                  c("2025 2020", "2030 2019", "2030 2020"))
+  over_years <- newConstraint("ACTALL", eq = "<=", defVal = 100,
+                              act = list(variable = "vTechAct"))
+  expect_error(wy_interp(add(mod, over_years),
+                         wyear = list(2019:2020, `2025` = 2020)),
+               "different weather years")
+})
+
+test_that("the back-ends agree on milestones in different weather years", {
+  skip_if_tier_below("cross")
+  skip_if_no_solver()
+  mod <- wy_two_milestones("wypmx")
+  by_year <- newConstraint("ACT", eq = "<=", defVal = 5,
+                           for.each = data.frame(year = c(2025L, 2030L)),
+                           act = list(variable = "vTechAct"))
+  scen <- wy_interp(add(mod, by_year), wyear = list(2019:2020, `2025` = 2020))
+  engines <- c("glpk",
+               if (backend_usable("julia")) "julia_highs",
+               if (backend_usable("pyomo")) "pyomo_glpk",
+               if (has_multimod()) "mm_highs")
+  got <- vapply(engines, function(e) {
+    r <- try(wy_solve(scen, e), silent = TRUE)
+    if (inherits(r, "try-error")) NA_real_ else wy_obj(r)
+  }, numeric(1))
+  expect_gt(length(engines), 1L)
+  expect_false(anyNA(got))
+  expect_equal(unname(got), rep(got[[1]], length(engines)), tolerance = 1e-6,
+               info = toString(engines))
 })

@@ -639,7 +639,7 @@ select_weather_years <- function(mod, wyear = NULL, verbose = isVerbose(2)) {
 .wyear <- function(x) {
   if (methods::is(x, "scenario")) x <- x@settings
   else if (methods::is(x, "model")) x <- x@config
-  as.integer(x@misc$wyear)
+  as.integer(x@misc[["wyear"]])
 }
 
 # `wyear` as declared on a model: whole years, each once. Named, the names
@@ -671,9 +671,33 @@ select_weather_years <- function(mod, wyear = NULL, verbose = isVerbose(2)) {
 }
 
 # The weather years a build reads: those given, else all the model declares.
-# A year given must be one the model declares.
+# A year given must be one the model declares. A list assigns them by
+# milestone: `list(2019:2024, `2025` = 2025)` operates the milestone 2025 in
+# its own weather year and every other one in 2019 to 2024 (with no unnamed
+# element, in those the model declares). The result is the union, with the
+# assignment in the attributes `default` and `by`.
 #' @noRd
 .build_wyear <- function(wyear, declared = integer()) {
+  if (is.list(wyear)) {
+    nm <- names(wyear) %||% rep("", length(wyear))
+    by <- lapply(wyear[nzchar(nm)], .check_wyear)
+    if (any(vapply(by, is.null, logical(1))) ||
+        anyNA(suppressWarnings(as.integer(names(by)))) || anyDuplicated(names(by))) {
+      stop("`wyear` as a list names milestones, each once, with their weather ",
+           "years: list(2019:2024, `2025` = 2025).", call. = FALSE)
+    }
+    def <- unlist(wyear[!nzchar(nm)], use.names = FALSE)
+    def <- .build_wyear(if (length(def)) unique(def), declared)
+    if (is.null(def)) {
+      stop("`wyear` gives weather years to some milestones only; add those of ",
+           "the others as an unnamed element, or declare them on the model.",
+           call. = FALSE)
+    }
+    out <- sort(unique(c(def, unlist(by, use.names = FALSE))))
+    attr(out, "default") <- def
+    attr(out, "by") <- by
+    return(out)
+  }
   wyear <- .check_wyear(wyear)
   if (length(declared) == 0L) return(wyear)
   if (is.null(wyear)) return(declared)
@@ -683,6 +707,32 @@ select_weather_years <- function(mod, wyear = NULL, verbose = isVerbose(2)) {
          .brief_list(declared), ").", call. = FALSE)
   }
   wyear
+}
+
+# The weather years of each milestone and their weights: `year`, `wyear`,
+# `weight`. With no weather year named, every milestone has the one member
+# "0" at weight 1.
+#' @noRd
+.wyear_pairs <- function(wyear, milestones, declared = NULL) {
+  milestones <- as.integer(milestones)
+  if (is.null(wyear)) {
+    return(data.frame(year = milestones, wyear = "0", weight = 1,
+                      stringsAsFactors = FALSE))
+  }
+  def <- attr(wyear, "default") %||% as.integer(wyear)
+  by <- attr(wyear, "by") %||% list()
+  unknown <- setdiff(names(by), as.character(milestones))
+  if (length(unknown)) {
+    stop("`wyear` names ", .brief_list(unknown), ", which is not a milestone (",
+         .brief_list(milestones), ").", call. = FALSE)
+  }
+  out <- lapply(milestones, function(m) {
+    yrs <- by[[as.character(m)]] %||% def
+    data.frame(year = m, wyear = as.character(yrs),
+               weight = .build_wyear_weight(yrs, declared),
+               stringsAsFactors = FALSE)
+  })
+  do.call(rbind, out)
 }
 
 # The weights of the weather years of a build, summing to 1: the declared

@@ -163,6 +163,8 @@
 .mm_write_row_dim_names <- function(m, scen, solver.dir) {
   rows <- lapply(names(m$equations), function(nm) {
     dom <- m$equations[[nm]]$domain
+    # maps joined by `and`: the first one indexes the rows, the others filter
+    while (is.list(dom) && is.null(dom$name) && identical(dom$op, "and")) dom <- dom$lhs
     dn <- if (is.character(dom)) dom[1] else dom$name
     if (is.null(dn) || is.na(dn) || !nzchar(dn)) return(NULL)
     p <- scen@modInp@parameters[[dn]]

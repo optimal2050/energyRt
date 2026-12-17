@@ -571,7 +571,7 @@ en_begin_phase("constraints"; n = en_n_eq)
 en_begin("eqTechSng2Sng(tech, region, comm, commp, year, timeslice)")
 @constraint(
     model,
-    [(t, r, c, cp, y, s) in meqTechSng2Sng, wy in wyear],
+    [(t, r, c, cp, y, s) in meqTechSng2Sng, wy in wyear; (wy, y) in mWyearYear],
     (
         if (t, c, r, y, s) in mvTechInp
             vTechInp[(t, c, r, y, s), wy] * (
@@ -630,7 +630,7 @@ en_flush_item()
 en_begin("eqTechGrp2Sng(tech, region, group, commp, year, timeslice)")
 @constraint(
     model,
-    [(t, r, g, cp, y, s) in meqTechGrp2Sng, wy in wyear],
+    [(t, r, g, cp, y, s) in meqTechGrp2Sng, wy in wyear; (wy, y) in mWyearYear],
     (
         if haskey(pTechGinp2use, (t, g, r, y, s))
             pTechGinp2use[(t, g, r, y, s)]
@@ -699,7 +699,7 @@ en_flush_item()
 en_begin("eqTechSng2Grp(tech, region, comm, groupp, year, timeslice)")
 @constraint(
     model,
-    [(t, r, c, gp, y, s) in meqTechSng2Grp, wy in wyear],
+    [(t, r, c, gp, y, s) in meqTechSng2Grp, wy in wyear; (wy, y) in mWyearYear],
     vTechInp[(t, c, r, y, s), wy] * (
         if haskey(pTechCinp2use, (t, c, r, y, s))
             pTechCinp2use[(t, c, r, y, s)]
@@ -737,7 +737,7 @@ en_flush_item()
 en_begin("eqTechGrp2Grp(tech, region, group, groupp, year, timeslice)")
 @constraint(
     model,
-    [(t, r, g, gp, y, s) in meqTechGrp2Grp, wy in wyear],
+    [(t, r, g, gp, y, s) in meqTechGrp2Grp, wy in wyear; (wy, y) in mWyearYear],
     (
         if haskey(pTechGinp2use, (t, g, r, y, s))
             pTechGinp2use[(t, g, r, y, s)]
@@ -815,7 +815,7 @@ en_flush_item()
 en_begin("eqTechShareInpLo(tech, region, group, comm, year, timeslice)")
 @constraint(
     model,
-    [(t, r, g, c, y, s) in meqTechShareInpLo, wy in wyear],
+    [(t, r, g, c, y, s) in meqTechShareInpLo, wy in wyear; (wy, y) in mWyearYear],
     (
         if (t, c, r, y, s) in mvTechInp
             vTechInp[(t, c, r, y, s), wy]
@@ -864,7 +864,7 @@ en_begin("eqTechShareInpLo(tech, region, group, comm, year, timeslice)")
 en_begin("eqTechShareInpFx(tech, region, group, comm, year, timeslice)")
 @constraint(
     model,
-    [(t, r, g, c, y, s) in meqTechShareInpFx, wy in wyear],
+    [(t, r, g, c, y, s) in meqTechShareInpFx, wy in wyear; (wy, y) in mWyearYear],
     (
         if (t, c, r, y, s) in mvTechInp
             vTechInp[(t, c, r, y, s), wy]
@@ -915,7 +915,7 @@ en_flush_item()
 en_begin("eqTechShareInpUp(tech, region, group, comm, year, timeslice)")
 @constraint(
     model,
-    [(t, r, g, c, y, s) in meqTechShareInpUp, wy in wyear],
+    [(t, r, g, c, y, s) in meqTechShareInpUp, wy in wyear; (wy, y) in mWyearYear],
     (
         if (t, c, r, y, s) in mvTechInp
             vTechInp[(t, c, r, y, s), wy]
@@ -966,7 +966,7 @@ en_flush_item()
 en_begin("eqTechShareOutLo(tech, region, group, comm, year, timeslice)")
 @constraint(
     model,
-    [(t, r, g, c, y, s) in meqTechShareOutLo, wy in wyear],
+    [(t, r, g, c, y, s) in meqTechShareOutLo, wy in wyear; (wy, y) in mWyearYear],
     vTechOut[(t, c, r, y, s), wy] >=
     (
         if haskey(pTechShareLo, (t, c, r, y, s))
@@ -987,7 +987,7 @@ en_begin("eqTechShareOutLo(tech, region, group, comm, year, timeslice)")
 en_begin("eqTechShareOutFx(tech, region, group, comm, year, timeslice)")
 @constraint(
     model,
-    [(t, r, g, c, y, s) in meqTechShareOutFx, wy in wyear],
+    [(t, r, g, c, y, s) in meqTechShareOutFx, wy in wyear; (wy, y) in mWyearYear],
     vTechOut[(t, c, r, y, s), wy] ==
     (
         if haskey(pTechShareLo, (t, c, r, y, s))
@@ -1010,7 +1010,7 @@ en_flush_item()
 en_begin("eqTechShareOutUp(tech, region, group, comm, year, timeslice)")
 @constraint(
     model,
-    [(t, r, g, c, y, s) in meqTechShareOutUp, wy in wyear],
+    [(t, r, g, c, y, s) in meqTechShareOutUp, wy in wyear; (wy, y) in mWyearYear],
     vTechOut[(t, c, r, y, s), wy] <=
     (
         if haskey(pTechShareUp, (t, c, r, y, s))
@@ -1035,7 +1035,7 @@ en_flush_item()
 en_begin("eqTechAInp(tech, comm, region, year, timeslice)")
 @constraint(
     model,
-    [(t, c, r, y, s) in meqTechAInp, wy in wyear],
+    [(t, c, r, y, s) in meqTechAInp, wy in wyear; (wy, y) in mWyearYear],
     # a process coarser than this aux commodity holds the flow in the finer
     # cells beneath its own; the sum is empty at the commodity's own level
     (if (t, c, r, y, s) in mvTechAInp; vTechAInp[(t, c, r, y, s), wy]; else; 0; end) +
@@ -1063,7 +1063,7 @@ en_flush_item()
 en_begin("eqTechAOut(tech, comm, region, year, timeslice)")
 @constraint(
     model,
-    [(t, c, r, y, s) in meqTechAOut, wy in wyear],
+    [(t, c, r, y, s) in meqTechAOut, wy in wyear; (wy, y) in mWyearYear],
     # a process coarser than this aux commodity holds the flow in the finer
     # cells beneath its own; the sum is empty at the commodity's own level
     (if (t, c, r, y, s) in mvTechAOut; vTechAOut[(t, c, r, y, s), wy]; else; 0; end) +
@@ -1089,7 +1089,7 @@ en_flush_item()
 en_begin("eqTechAfLo(tech, region, year, timeslice)")
 @constraint(
     model,
-    [(t, r, y, s) in meqTechAfLo, wy in wyear],
+    [(t, r, y, s) in meqTechAfLo, wy in wyear; (wy, y) in mWyearYear],
     (
         if haskey(pTechAfLo, (t, r, y, s))
             pTechAfLo[(t, r, y, s)]
@@ -1131,7 +1131,7 @@ en_flush_item()
 en_begin("eqTechAfUp(tech, region, year, timeslice)")
 @constraint(
     model,
-    [(t, r, y, s) in meqTechAfUp, wy in wyear],
+    [(t, r, y, s) in meqTechAfUp, wy in wyear; (wy, y) in mWyearYear],
     vTechAct[(t, r, y, s), wy] <=
     (
         if haskey(pTechAfUp, (t, r, y, s))
@@ -1174,7 +1174,7 @@ en_flush_item()
 en_begin("eqTechAfFx(tech, region, year, timeslice)")
 @constraint(
     model,
-    [(t, r, y, s) in meqTechAfFx, wy in wyear],
+    [(t, r, y, s) in meqTechAfFx, wy in wyear; (wy, y) in mWyearYear],
     vTechAct[(t, r, y, s), wy] ==
     (
         if haskey(pTechAfLo, (t, r, y, s))
@@ -1217,7 +1217,7 @@ en_flush_item()
 en_begin("eqTechAfsLo(tech, region, year, timeslice)")
 @constraint(
     model,
-    [(t, r, y, s) in meqTechAfsLo, wy in wyear],
+    [(t, r, y, s) in meqTechAfsLo, wy in wyear; (wy, y) in mWyearYear],
     (
         if haskey(pTechAfsLo, (t, r, y, s))
             pTechAfsLo[(t, r, y, s)]
@@ -1271,7 +1271,7 @@ en_begin("eqTechAfsLo(tech, region, year, timeslice)")
 en_begin("eqTechAfsFx(tech, region, year, timeslice)")
 @constraint(
     model,
-    [(t, r, y, s) in meqTechAfsFx, wy in wyear],
+    [(t, r, y, s) in meqTechAfsFx, wy in wyear; (wy, y) in mWyearYear],
     (
         if haskey(pTechAfsLo, (t, r, y, s))
             pTechAfsLo[(t, r, y, s)]
@@ -1327,7 +1327,7 @@ en_flush_item()
 en_begin("eqTechAfsUp(tech, region, year, timeslice)")
 @constraint(
     model,
-    [(t, r, y, s) in meqTechAfsUp, wy in wyear],
+    [(t, r, y, s) in meqTechAfsUp, wy in wyear; (wy, y) in mWyearYear],
     sum(
         (
             if haskey(pTimesliceAgg, (y, s, sp))
@@ -1384,7 +1384,7 @@ en_flush_item()
 en_begin("eqTechRampUp(tech, region, year, timeslice, timeslicep)")
 @constraint(
     model,
-    [(t, r, y, s, sp) in mTechRampUp, wy in wyear],
+    [(t, r, y, s, sp) in mTechRampUp, wy in wyear; (wy, y) in mWyearYear],
     (vTechAct[(t, r, y, sp), wy]) * ((
         if haskey(pTimesliceShare, (s))
             pTimesliceShare[(s)]
@@ -1434,7 +1434,7 @@ en_flush_item()
 en_begin("eqTechRampDown(tech, region, year, timeslice, timeslicep)")
 @constraint(
     model,
-    [(t, r, y, s, sp) in mTechRampDown, wy in wyear],
+    [(t, r, y, s, sp) in mTechRampDown, wy in wyear; (wy, y) in mWyearYear],
     (vTechAct[(t, r, y, s), wy]) - (vTechAct[(t, r, y, sp), wy]) * ((
         if haskey(pTimesliceShare, (s))
             pTimesliceShare[(s)]
@@ -1484,7 +1484,7 @@ en_flush_item()
 en_begin("eqTechActSng(tech, comm, region, year, timeslice)")
 @constraint(
     model,
-    [(t, c, r, y, s) in meqTechActSng, wy in wyear],
+    [(t, c, r, y, s) in meqTechActSng, wy in wyear; (wy, y) in mWyearYear],
     vTechAct[(t, r, y, s), wy] ==
     (vTechOut[(t, c, r, y, s), wy]) / ((
         if haskey(pTechCact2cout, (t, c, r, y, s))
@@ -1499,7 +1499,7 @@ en_flush_item()
 en_begin("eqTechActGrp(tech, group, region, year, timeslice)")
 @constraint(
     model,
-    [(t, g, r, y, s) in meqTechActGrp, wy in wyear],
+    [(t, g, r, y, s) in meqTechActGrp, wy in wyear; (wy, y) in mWyearYear],
     vTechAct[(t, r, y, s), wy] == sum(
         (
             if (t, c, r, y, s) in mvTechOut
@@ -1523,7 +1523,7 @@ en_flush_item()
 en_begin("eqTechAfcOutLo(tech, region, comm, year, timeslice)")
 @constraint(
     model,
-    [(t, r, c, y, s) in meqTechAfcOutLo, wy in wyear],
+    [(t, r, c, y, s) in meqTechAfcOutLo, wy in wyear; (wy, y) in mWyearYear],
     (
         if haskey(pTechCact2cout, (t, c, r, y, s))
             pTechCact2cout[(t, c, r, y, s)]
@@ -1570,7 +1570,7 @@ en_begin("eqTechAfcOutLo(tech, region, comm, year, timeslice)")
 en_begin("eqTechAfcOutFx(tech, region, comm, year, timeslice)")
 @constraint(
     model,
-    [(t, r, c, y, s) in meqTechAfcOutFx, wy in wyear],
+    [(t, r, c, y, s) in meqTechAfcOutFx, wy in wyear; (wy, y) in mWyearYear],
     (
         if haskey(pTechCact2cout, (t, c, r, y, s))
             pTechCact2cout[(t, c, r, y, s)]
@@ -1619,7 +1619,7 @@ en_flush_item()
 en_begin("eqTechAfcOutUp(tech, region, comm, year, timeslice)")
 @constraint(
     model,
-    [(t, r, c, y, s) in meqTechAfcOutUp, wy in wyear],
+    [(t, r, c, y, s) in meqTechAfcOutUp, wy in wyear; (wy, y) in mWyearYear],
     vTechOut[(t, c, r, y, s), wy] <=
     (
         if haskey(pTechCact2cout, (t, c, r, y, s))
@@ -1669,7 +1669,7 @@ en_flush_item()
 en_begin("eqTechAfcInpLo(tech, region, comm, year, timeslice)")
 @constraint(
     model,
-    [(t, r, c, y, s) in meqTechAfcInpLo, wy in wyear],
+    [(t, r, c, y, s) in meqTechAfcInpLo, wy in wyear; (wy, y) in mWyearYear],
     (
         if haskey(pTechAfcLo, (t, c, r, y, s))
             pTechAfcLo[(t, c, r, y, s)]
@@ -1709,7 +1709,7 @@ en_begin("eqTechAfcInpLo(tech, region, comm, year, timeslice)")
 en_begin("eqTechAfcInpFx(tech, region, comm, year, timeslice)")
 @constraint(
     model,
-    [(t, r, c, y, s) in meqTechAfcInpFx, wy in wyear],
+    [(t, r, c, y, s) in meqTechAfcInpFx, wy in wyear; (wy, y) in mWyearYear],
     (
         if haskey(pTechAfcLo, (t, c, r, y, s))
             pTechAfcLo[(t, c, r, y, s)]
@@ -1751,7 +1751,7 @@ en_flush_item()
 en_begin("eqTechAfcInpUp(tech, region, comm, year, timeslice)")
 @constraint(
     model,
-    [(t, r, c, y, s) in meqTechAfcInpUp, wy in wyear],
+    [(t, r, c, y, s) in meqTechAfcInpUp, wy in wyear; (wy, y) in mWyearYear],
     vTechInp[(t, c, r, y, s), wy] <=
     (
         if haskey(pTechAfcUp, (t, c, r, y, s))
@@ -2791,7 +2791,7 @@ en_begin("eqTechVarom(tech, region, year)")
                 pTimesliceWeightDef
             end
         ) *
-        sum((haskey(pWyearWeight, (wy)) ? pWyearWeight[(wy)] : pWyearWeightDef) * vTechAct[(t, r, y, s), wy] for wy in wyear; init = 0) +
+        sum((haskey(pWyearWeight, (wy, y)) ? pWyearWeight[(wy, y)] : pWyearWeightDef) * vTechAct[(t, r, y, s), wy] for wy in wyear if (wy, y) in mWyearYear; init = 0) +
         sum(
             (
                 if haskey(pTechCvarom, (t, c, r, y, s))
@@ -2809,7 +2809,7 @@ en_begin("eqTechVarom(tech, region, year)")
             ) *
             (
                 if (t, c, r, y, s) in mvTechInp
-                    sum((haskey(pWyearWeight, (wy)) ? pWyearWeight[(wy)] : pWyearWeightDef) * vTechInp[(t, c, r, y, s), wy] for wy in wyear; init = 0)
+                    sum((haskey(pWyearWeight, (wy, y)) ? pWyearWeight[(wy, y)] : pWyearWeightDef) * vTechInp[(t, c, r, y, s), wy] for wy in wyear if (wy, y) in mWyearYear; init = 0)
                 else
                     0
                 end
@@ -2827,7 +2827,7 @@ en_begin("eqTechVarom(tech, region, year)")
                     else
                         pTimesliceWeightDef
                     end
-                ) * sum((haskey(pWyearWeight, (wy)) ? pWyearWeight[(wy)] : pWyearWeightDef) * vTechInp[(t, c, rp, y, s), wy] for wy in wyear; init = 0) for
+                ) * sum((haskey(pWyearWeight, (wy, y)) ? pWyearWeight[(wy, y)] : pWyearWeightDef) * vTechInp[(t, c, rp, y, s), wy] for wy in wyear if (wy, y) in mWyearYear; init = 0) for
                 rp in get(mTechProcAggRegion_ix, (t, c, r), ())
             ) +
             sum(
@@ -2843,7 +2843,7 @@ en_begin("eqTechVarom(tech, region, year)")
                     else
                         pTimesliceWeightDef
                     end
-                ) * sum((haskey(pWyearWeight, (wy)) ? pWyearWeight[(wy)] : pWyearWeightDef) * vTechInp[(t, c, r, y, sp), wy] for wy in wyear; init = 0) for
+                ) * sum((haskey(pWyearWeight, (wy, y)) ? pWyearWeight[(wy, y)] : pWyearWeightDef) * vTechInp[(t, c, r, y, sp), wy] for wy in wyear if (wy, y) in mWyearYear; init = 0) for
                 sp in get(mTechProcAggTimeslice_ix, (t, c, s), ())
             ) for c in get(mTechInpComm_ix1_0, t, ())
         ) +
@@ -2862,20 +2862,20 @@ en_begin("eqTechVarom(tech, region, year)")
                     pTimesliceWeightDef
                 end
             ) *
-            sum((haskey(pWyearWeight, (wy)) ? pWyearWeight[(wy)] : pWyearWeightDef) * vTechOut[(t, c, r, y, s), wy] for wy in wyear; init = 0) for c in get(mTechOutComm_ix, t, ())
+            sum((haskey(pWyearWeight, (wy, y)) ? pWyearWeight[(wy, y)] : pWyearWeightDef) * vTechOut[(t, c, r, y, s), wy] for wy in wyear if (wy, y) in mWyearYear; init = 0) for c in get(mTechOutComm_ix, t, ())
         ) for s in get(mTechTimeslice_ix, t, ())
     ) +
     # aux flows sit at their commodity's slices, not the technology's
     sum(
         (if haskey(pTechAvarom, (t, c, r, y, s)) pTechAvarom[(t, c, r, y, s)] else pTechAvaromDef end) *
         (if haskey(pTimesliceWeight, (y, s)) pTimesliceWeight[(y, s)] else pTimesliceWeightDef end) *
-        sum((haskey(pWyearWeight, (wy)) ? pWyearWeight[(wy)] : pWyearWeightDef) * vTechAOut[(t, c, r, y, s), wy] for wy in wyear; init = 0) for (c, s) in get(mvTechAOut_ix3, (t, r, y), ());
+        sum((haskey(pWyearWeight, (wy, y)) ? pWyearWeight[(wy, y)] : pWyearWeightDef) * vTechAOut[(t, c, r, y, s), wy] for wy in wyear if (wy, y) in mWyearYear; init = 0) for (c, s) in get(mvTechAOut_ix3, (t, r, y), ());
         init = 0
     ) +
     sum(
         (if haskey(pTechAvarom, (t, c, r, y, s)) pTechAvarom[(t, c, r, y, s)] else pTechAvaromDef end) *
         (if haskey(pTimesliceWeight, (y, s)) pTimesliceWeight[(y, s)] else pTimesliceWeightDef end) *
-        sum((haskey(pWyearWeight, (wy)) ? pWyearWeight[(wy)] : pWyearWeightDef) * vTechAInp[(t, c, r, y, s), wy] for wy in wyear; init = 0) for (c, s) in get(mvTechAInp_ix3, (t, r, y), ());
+        sum((haskey(pWyearWeight, (wy, y)) ? pWyearWeight[(wy, y)] : pWyearWeightDef) * vTechAInp[(t, c, r, y, s), wy] for wy in wyear if (wy, y) in mWyearYear; init = 0) for (c, s) in get(mvTechAInp_ix3, (t, r, y), ());
         init = 0
     )
 );
@@ -2884,7 +2884,7 @@ en_flush_item()
 en_begin("eqSupAvaUp(sup, comm, region, year, timeslice)")
 @constraint(
     model,
-    [(s1, c, r, y, s) in mSupAvaUp, wy in wyear],
+    [(s1, c, r, y, s) in mSupAvaUp, wy in wyear; (wy, y) in mWyearYear],
     vSupOut[(s1, c, r, y, s), wy] <=
     (
         if haskey(pSupAvaUp, (s1, c, r, y, s))
@@ -2911,7 +2911,7 @@ en_flush_item()
 en_begin("eqSupAvaLo(sup, comm, region, year, timeslice)")
 @constraint(
     model,
-    [(s1, c, r, y, s) in meqSupAvaLo, wy in wyear],
+    [(s1, c, r, y, s) in meqSupAvaLo, wy in wyear; (wy, y) in mWyearYear],
     vSupOut[(s1, c, r, y, s), wy] >=
     (
         if haskey(pSupAvaLo, (s1, c, r, y, s))
@@ -2936,7 +2936,7 @@ en_begin("eqSupAvaLo(sup, comm, region, year, timeslice)")
 en_begin("eqSupAvaFx(sup, comm, region, year, timeslice)")
 @constraint(
     model,
-    [(s1, c, r, y, s) in meqSupAvaFx, wy in wyear],
+    [(s1, c, r, y, s) in meqSupAvaFx, wy in wyear; (wy, y) in mWyearYear],
     vSupOut[(s1, c, r, y, s), wy] ==
     (
         if haskey(pSupAvaLo, (s1, c, r, y, s))
@@ -2979,7 +2979,7 @@ en_begin("eqSupReserve(sup, comm, region)")
                 pTimesliceWeightDef
             end
         ) *
-        sum((haskey(pWyearWeight, (wy)) ? pWyearWeight[(wy)] : pWyearWeightDef) * vSupOut[(s1, c, r, y, s), wy] for wy in wyear; init = 0) for y in year for
+        sum((haskey(pWyearWeight, (wy, y)) ? pWyearWeight[(wy, y)] : pWyearWeightDef) * vSupOut[(s1, c, r, y, s), wy] for wy in wyear if (wy, y) in mWyearYear; init = 0) for y in year for
         s in timeslice if (s1, c, r, y, s) in mSupAva
     )
 );
@@ -3044,7 +3044,7 @@ en_begin("eqSupCost(sup, region, year)")
                 pTimesliceWeightDef
             end
         ) *
-        sum((haskey(pWyearWeight, (wy)) ? pWyearWeight[(wy)] : pWyearWeightDef) * vSupOut[(s1, c, r, y, s), wy] for wy in wyear; init = 0) for c in comm for
+        sum((haskey(pWyearWeight, (wy, y)) ? pWyearWeight[(wy, y)] : pWyearWeightDef) * vSupOut[(s1, c, r, y, s), wy] for wy in wyear if (wy, y) in mWyearYear; init = 0) for c in comm for
         s in timeslice if (s1, c, r, y, s) in mSupAva
     )
 );
@@ -3053,7 +3053,7 @@ en_flush_item()
 en_begin("eqDemInp(comm, region, year, timeslice)")
 @constraint(
     model,
-    [(c, r, y, s) in mvDemInp, wy in wyear],
+    [(c, r, y, s) in mvDemInp, wy in wyear; (wy, y) in mWyearYear],
     vDemInp[(c, r, y, s), wy] == sum((
         if haskey(pDemand, (d, c, r, y, s))
             pDemand[(d, c, r, y, s)]
@@ -3067,7 +3067,7 @@ en_flush_item()
 en_begin("eqAggOutTot(comm, region, year, timeslice)")
 @constraint(
     model,
-    [(c, r, y, s) in mAggOut, wy in wyear],
+    [(c, r, y, s) in mAggOut, wy in wyear; (wy, y) in mWyearYear],
     vAggOutTot[(c, r, y, s), wy] == sum(
         (
             if haskey(pAggregateFactor, (c, cp))
@@ -3101,7 +3101,7 @@ en_flush_item()
 en_begin("eqEmsFuelTot(comm, region, year, timeslice)")
 @constraint(
     model,
-    [(c, r, y, s) in mEmsFuelTot, wy in wyear],
+    [(c, r, y, s) in mEmsFuelTot, wy in wyear; (wy, y) in mWyearYear],
     vEmsFuelTot[(c, r, y, s), wy] == sum(
         (
             if haskey(pEmissionFactor, (c, cp))
@@ -3148,7 +3148,7 @@ en_flush_item()
 en_begin("eqStorageAInp(stg, comm, region, year, timeslice)")
 @constraint(
     model,
-    [(st1, c, r, y, s) in meqStorageAInp, wy in wyear],
+    [(st1, c, r, y, s) in meqStorageAInp, wy in wyear; (wy, y) in mWyearYear],
     # a process coarser than this aux commodity holds the flow in the finer
     # cells beneath its own; the sum is empty at the commodity's own level
     (if (st1, c, r, y, s) in mvStorageAInp; vStorageAInp[(st1, c, r, y, s), wy]; else; 0; end) +
@@ -3181,7 +3181,7 @@ en_flush_item()
 en_begin("eqStorageAOut(stg, comm, region, year, timeslice)")
 @constraint(
     model,
-    [(st1, c, r, y, s) in meqStorageAOut, wy in wyear],
+    [(st1, c, r, y, s) in meqStorageAOut, wy in wyear; (wy, y) in mWyearYear],
     # a process coarser than this aux commodity holds the flow in the finer
     # cells beneath its own; the sum is empty at the commodity's own level
     (if (st1, c, r, y, s) in mvStorageAOut; vStorageAOut[(st1, c, r, y, s), wy]; else; 0; end) +
@@ -3211,7 +3211,7 @@ en_flush_item()
 en_begin("eqStorageLevel(stg, comm, region, year, timeslicep, timeslice)")
 @constraint(
     model,
-    [(st1, c, r, y, sp, s) in meqStorageLevel, wy in wyear],
+    [(st1, c, r, y, sp, s) in meqStorageLevel, wy in wyear; (wy, y) in mWyearYear],
     vStorageLevel[(st1, c, r, y, s), wy] ==
     (
         if haskey(pStorageStartLevel, (st1, c, r, y, s))
@@ -3293,7 +3293,7 @@ en_flush_item()
 en_begin("eqStorageAfLo(stg, comm, region, year, timeslice)")
 @constraint(
     model,
-    [(st1, c, r, y, s) in meqStorageAfLo, wy in wyear],
+    [(st1, c, r, y, s) in meqStorageAfLo, wy in wyear; (wy, y) in mWyearYear],
     vStorageLevel[(st1, c, r, y, s), wy] >=
     (
         if haskey(pStorageAfLo, (st1, r, y, s))
@@ -3320,7 +3320,7 @@ en_begin("eqStorageAfLo(stg, comm, region, year, timeslice)")
 en_begin("eqStorageAfFx(stg, comm, region, year, timeslice)")
 @constraint(
     model,
-    [(st1, c, r, y, s) in meqStorageAfFx, wy in wyear],
+    [(st1, c, r, y, s) in meqStorageAfFx, wy in wyear; (wy, y) in mWyearYear],
     vStorageLevel[(st1, c, r, y, s), wy] ==
     (
         if haskey(pStorageAfLo, (st1, r, y, s))
@@ -3349,7 +3349,7 @@ en_flush_item()
 en_begin("eqStorageAfUp(stg, comm, region, year, timeslice)")
 @constraint(
     model,
-    [(st1, c, r, y, s) in meqStorageAfUp, wy in wyear],
+    [(st1, c, r, y, s) in meqStorageAfUp, wy in wyear; (wy, y) in mWyearYear],
     vStorageLevel[(st1, c, r, y, s), wy] <=
     (
         if haskey(pStorageAfUp, (st1, r, y, s))
@@ -3381,7 +3381,7 @@ en_flush_item()
 en_begin("eqStorageTarget(stg, tier, comm, region, year, timeslice)")
 @constraint(
     model,
-    [(st1, tr, c, r, y, s) in meqStorageTarget, wy in wyear],
+    [(st1, tr, c, r, y, s) in meqStorageTarget, wy in wyear; (wy, y) in mWyearYear],
     vStorageLevel[(st1, c, r, y, s), wy] + vStorageShort[(st1, tr, c, r, y, s), wy] >=
     (
         if haskey(pStorageTarget, (st1, tr, r, y, s))
@@ -3397,7 +3397,7 @@ en_flush_item()
 en_begin("eqStorageOutLevel(stg, comm, region, year, timeslice)")
 @constraint(
     model,
-    [(st1, c, r, y, s) in mvStorageLevel, wy in wyear],
+    [(st1, c, r, y, s) in mvStorageLevel, wy in wyear; (wy, y) in mWyearYear],
     sum(
         (vStorageOut[(st1, co, r, y, s), wy]) / ((
             if haskey(pStorageOutEff, (st1, co, r, y, s))
@@ -3414,7 +3414,7 @@ en_flush_item()
 en_begin("eqStorageInpUp(stg, comm, region, year, timeslice)")
 @constraint(
     model,
-    [(st1, c, r, y, s) in meqStorageInpUp, wy in wyear],
+    [(st1, c, r, y, s) in meqStorageInpUp, wy in wyear; (wy, y) in mWyearYear],
     vStorageInp[(st1, c, r, y, s), wy] <=
     (
         # [2c] the charging side is its own variable where it carries data;
@@ -3472,7 +3472,7 @@ en_flush_item()
 en_begin("eqStorageInpLo(stg, comm, region, year, timeslice)")
 @constraint(
     model,
-    [(st1, c, r, y, s) in meqStorageInpLo, wy in wyear],
+    [(st1, c, r, y, s) in meqStorageInpLo, wy in wyear; (wy, y) in mWyearYear],
     vStorageInp[(st1, c, r, y, s), wy] >=
     (
         # [2c] the charging side is its own variable where it carries data;
@@ -3528,7 +3528,7 @@ en_begin("eqStorageInpLo(stg, comm, region, year, timeslice)")
 en_begin("eqStorageInpFx(stg, comm, region, year, timeslice)")
 @constraint(
     model,
-    [(st1, c, r, y, s) in meqStorageInpFx, wy in wyear],
+    [(st1, c, r, y, s) in meqStorageInpFx, wy in wyear; (wy, y) in mWyearYear],
     vStorageInp[(st1, c, r, y, s), wy] ==
     (
         # [2c] the charging side is its own variable where it carries data;
@@ -3586,7 +3586,7 @@ en_flush_item()
 en_begin("eqStorageOutUp(stg, comm, region, year, timeslice)")
 @constraint(
     model,
-    [(st1, c, r, y, s) in meqStorageOutUp, wy in wyear],
+    [(st1, c, r, y, s) in meqStorageOutUp, wy in wyear; (wy, y) in mWyearYear],
     vStorageOut[(st1, c, r, y, s), wy] <=
     vStorageOutCap[(st1, r, y)] *
     (
@@ -3629,7 +3629,7 @@ en_flush_item()
 en_begin("eqStorageOutLo(stg, comm, region, year, timeslice)")
 @constraint(
     model,
-    [(st1, c, r, y, s) in meqStorageOutLo, wy in wyear],
+    [(st1, c, r, y, s) in meqStorageOutLo, wy in wyear; (wy, y) in mWyearYear],
     vStorageOut[(st1, c, r, y, s), wy] >=
     vStorageOutCap[(st1, r, y)] *
     (
@@ -3670,7 +3670,7 @@ en_begin("eqStorageOutLo(stg, comm, region, year, timeslice)")
 en_begin("eqStorageOutFx(stg, comm, region, year, timeslice)")
 @constraint(
     model,
-    [(st1, c, r, y, s) in meqStorageOutFx, wy in wyear],
+    [(st1, c, r, y, s) in meqStorageOutFx, wy in wyear; (wy, y) in mWyearYear],
     vStorageOut[(st1, c, r, y, s), wy] ==
     vStorageOutCap[(st1, r, y)] *
     (
@@ -4369,7 +4369,7 @@ en_begin("eqStorageVarom(stg, region, year)")
                     pTimesliceWeightDef
                 end
             ) *
-            sum((haskey(pWyearWeight, (wy)) ? pWyearWeight[(wy)] : pWyearWeightDef) * vStorageInp[(st1, c, r, y, s), wy] for wy in wyear; init = 0) for s in get(mCommTimeslice_ix, c, ());
+            sum((haskey(pWyearWeight, (wy, y)) ? pWyearWeight[(wy, y)] : pWyearWeightDef) * vStorageInp[(st1, c, r, y, s), wy] for wy in wyear if (wy, y) in mWyearYear; init = 0) for s in get(mCommTimeslice_ix, c, ());
             init = 0
         ) for c in get(mStorageInpComm_ix, st1, ());
         init = 0
@@ -4389,7 +4389,7 @@ en_begin("eqStorageVarom(stg, region, year)")
                     else
                         pTimesliceWeightDef
                     end
-                ) * sum((haskey(pWyearWeight, (wy)) ? pWyearWeight[(wy)] : pWyearWeightDef) * vStorageInp[(st1, c, rp, y, s), wy] for wy in wyear; init = 0) for
+                ) * sum((haskey(pWyearWeight, (wy, y)) ? pWyearWeight[(wy, y)] : pWyearWeightDef) * vStorageInp[(st1, c, rp, y, s), wy] for wy in wyear if (wy, y) in mWyearYear; init = 0) for
                 s in get(mCommTimeslice_ix, c, ());
                 init = 0
             ) for rp in get(mStorageProcAggRegion_ix, (st1, c, r), ());
@@ -4413,7 +4413,7 @@ en_begin("eqStorageVarom(stg, region, year)")
                     pTimesliceWeightDef
                 end
             ) *
-            sum((haskey(pWyearWeight, (wy)) ? pWyearWeight[(wy)] : pWyearWeightDef) * vStorageOut[(st1, c, r, y, s), wy] for wy in wyear; init = 0) for s in get(mCommTimeslice_ix, c, ());
+            sum((haskey(pWyearWeight, (wy, y)) ? pWyearWeight[(wy, y)] : pWyearWeightDef) * vStorageOut[(st1, c, r, y, s), wy] for wy in wyear if (wy, y) in mWyearYear; init = 0) for s in get(mCommTimeslice_ix, c, ());
             init = 0
         ) for c in get(mStorageOutComm_ix, st1, ());
         init = 0
@@ -4434,7 +4434,7 @@ en_begin("eqStorageVarom(stg, region, year)")
                     pTimesliceWeightDef
                 end
             ) *
-            sum((haskey(pWyearWeight, (wy)) ? pWyearWeight[(wy)] : pWyearWeightDef) * vStorageLevel[(st1, c, r, y, s), wy] for wy in wyear; init = 0) for s in get(mCommTimeslice_ix, c, ());
+            sum((haskey(pWyearWeight, (wy, y)) ? pWyearWeight[(wy, y)] : pWyearWeightDef) * vStorageLevel[(st1, c, r, y, s), wy] for wy in wyear if (wy, y) in mWyearYear; init = 0) for s in get(mCommTimeslice_ix, c, ());
             init = 0
         ) for c in get(mStorageStgComm_ix, st1, ());
         init = 0
@@ -4463,7 +4463,7 @@ en_begin("eqStorageShortCost(stg, region, year)")
                     pTimesliceWeightDef
                 end
             ) *
-            sum((haskey(pWyearWeight, (wy)) ? pWyearWeight[(wy)] : pWyearWeightDef) * vStorageShort[(st1, tr, c, r, y, s), wy] for wy in wyear; init = 0) for tr in get(meqStorageTarget_ix, (st1, c, r, y), ()) for s in get(meqStorageTargetS_ix, (st1, tr, c, r, y), ());
+            sum((haskey(pWyearWeight, (wy, y)) ? pWyearWeight[(wy, y)] : pWyearWeightDef) * vStorageShort[(st1, tr, c, r, y, s), wy] for wy in wyear if (wy, y) in mWyearYear; init = 0) for tr in get(meqStorageTarget_ix, (st1, c, r, y), ()) for s in get(meqStorageTargetS_ix, (st1, tr, c, r, y), ());
             init = 0
         ) for c in get(mStorageStgComm_ix, st1, ());
         init = 0
@@ -4488,7 +4488,7 @@ _noRoutes = Tuple{Any,Any}[]
 en_begin("eqImportTot(comm, dst, year, timeslice)")
 @constraint(
     model,
-    [(c, dst, y, s) in mImport, wy in wyear],
+    [(c, dst, y, s) in mImport, wy in wyear; (wy, y) in mWyearYear],
     vImportTot[(c, dst, y, s), wy] ==
     sum(
         (
@@ -4521,7 +4521,7 @@ en_flush_item()
 en_begin("eqExportTot(comm, src, year, timeslice)")
 @constraint(
     model,
-    [(c, src, y, s) in mExport, wy in wyear],
+    [(c, src, y, s) in mExport, wy in wyear; (wy, y) in mWyearYear],
     vExportTot[(c, src, y, s), wy] ==
     sum(
         (
@@ -4546,7 +4546,7 @@ en_flush_item()
 en_begin("eqTradeFlowUp(trade, comm, src, dst, year, timeslice)")
 @constraint(
     model,
-    [(t1, c, src, dst, y, s) in meqTradeFlowUp, wy in wyear],
+    [(t1, c, src, dst, y, s) in meqTradeFlowUp, wy in wyear; (wy, y) in mWyearYear],
     vTradeIr[(t1, c, src, dst, y, s), wy] <= (
         if haskey(pTradeIrUp, (t1, src, dst, y, s))
             pTradeIrUp[(t1, src, dst, y, s)]
@@ -4560,7 +4560,7 @@ en_flush_item()
 en_begin("eqTradeFlowLo(trade, comm, src, dst, year, timeslice)")
 @constraint(
     model,
-    [(t1, c, src, dst, y, s) in meqTradeFlowLo, wy in wyear],
+    [(t1, c, src, dst, y, s) in meqTradeFlowLo, wy in wyear; (wy, y) in mWyearYear],
     vTradeIr[(t1, c, src, dst, y, s), wy] >= (
         if haskey(pTradeIrLo, (t1, src, dst, y, s))
             pTradeIrLo[(t1, src, dst, y, s)]
@@ -4572,7 +4572,7 @@ en_begin("eqTradeFlowLo(trade, comm, src, dst, year, timeslice)")
 en_begin("eqTradeFlowFx(trade, comm, src, dst, year, timeslice)")
 @constraint(
     model,
-    [(t1, c, src, dst, y, s) in meqTradeFlowFx, wy in wyear],
+    [(t1, c, src, dst, y, s) in meqTradeFlowFx, wy in wyear; (wy, y) in mWyearYear],
     vTradeIr[(t1, c, src, dst, y, s), wy] == (
         if haskey(pTradeIrLo, (t1, src, dst, y, s))
             pTradeIrLo[(t1, src, dst, y, s)]
@@ -4589,7 +4589,7 @@ en_flush_item()
 en_begin("eqTradeIrAfUp(trade, comm, src, dst, year, timeslice)")
 @constraint(
     model,
-    [(t1, c, src, dst, y, s) in meqTradeIrAfUp, wy in wyear],
+    [(t1, c, src, dst, y, s) in meqTradeIrAfUp, wy in wyear; (wy, y) in mWyearYear],
     vTradeIr[(t1, c, src, dst, y, s), wy] <= (
         if haskey(pTradeIrAfUp, (t1, src, dst, y, s))
             pTradeIrAfUp[(t1, src, dst, y, s)]
@@ -4634,7 +4634,7 @@ en_flush_item()
 en_begin("eqTradeIrAfLo(trade, comm, src, dst, year, timeslice)")
 @constraint(
     model,
-    [(t1, c, src, dst, y, s) in meqTradeIrAfLo, wy in wyear],
+    [(t1, c, src, dst, y, s) in meqTradeIrAfLo, wy in wyear; (wy, y) in mWyearYear],
     vTradeIr[(t1, c, src, dst, y, s), wy] >= (
         if haskey(pTradeIrAfLo, (t1, src, dst, y, s))
             pTradeIrAfLo[(t1, src, dst, y, s)]
@@ -4674,7 +4674,7 @@ en_begin("eqTradeIrAfLo(trade, comm, src, dst, year, timeslice)")
 en_begin("eqTradeIrAfFx(trade, comm, src, dst, year, timeslice)")
 @constraint(
     model,
-    [(t1, c, src, dst, y, s) in meqTradeIrAfFx, wy in wyear],
+    [(t1, c, src, dst, y, s) in meqTradeIrAfFx, wy in wyear; (wy, y) in mWyearYear],
     vTradeIr[(t1, c, src, dst, y, s), wy] == (
         if haskey(pTradeIrAfLo, (t1, src, dst, y, s))
             pTradeIrAfLo[(t1, src, dst, y, s)]
@@ -4714,7 +4714,7 @@ en_begin("eqTradeIrAfFx(trade, comm, src, dst, year, timeslice)")
 en_begin("eqTradeIrAfsUp(trade, src, dst, year, timeslice)")
 @constraint(
     model,
-    [(t1, src, dst, y, s) in meqTradeIrAfsUp, wy in wyear],
+    [(t1, src, dst, y, s) in meqTradeIrAfsUp, wy in wyear; (wy, y) in mWyearYear],
     sum(
         (
             if haskey(pTimesliceAgg, (y, s, sp))
@@ -4764,7 +4764,7 @@ en_begin("eqTradeIrAfsUp(trade, src, dst, year, timeslice)")
 en_begin("eqTradeIrAfsLo(trade, src, dst, year, timeslice)")
 @constraint(
     model,
-    [(t1, src, dst, y, s) in meqTradeIrAfsLo, wy in wyear],
+    [(t1, src, dst, y, s) in meqTradeIrAfsLo, wy in wyear; (wy, y) in mWyearYear],
     sum(
         (
             if haskey(pTimesliceAgg, (y, s, sp))
@@ -4814,7 +4814,7 @@ en_begin("eqTradeIrAfsLo(trade, src, dst, year, timeslice)")
 en_begin("eqTradeIrAfsFx(trade, src, dst, year, timeslice)")
 @constraint(
     model,
-    [(t1, src, dst, y, s) in meqTradeIrAfsFx, wy in wyear],
+    [(t1, src, dst, y, s) in meqTradeIrAfsFx, wy in wyear; (wy, y) in mWyearYear],
     sum(
         (
             if haskey(pTimesliceAgg, (y, s, sp))
@@ -4882,7 +4882,7 @@ en_begin("eqImportIrCost(trade, region, year)")
                                     end
                                 )
                             ) *
-                            sum((haskey(pWyearWeight, (wy)) ? pWyearWeight[(wy)] : pWyearWeightDef) * vTradeIr[(t1, c, src, r, y, s), wy] for wy in wyear; init = 0) *
+                            sum((haskey(pWyearWeight, (wy, y)) ? pWyearWeight[(wy, y)] : pWyearWeightDef) * vTradeIr[(t1, c, src, r, y, s), wy] for wy in wyear if (wy, y) in mWyearYear; init = 0) *
                             (
                                 if haskey(pTimesliceWeight, (y, s))
                                     pTimesliceWeight[(y, s)]
@@ -4927,7 +4927,7 @@ en_begin("eqExportIrCost(trade, region, year)")
                                     end
                                 )
                             ) *
-                            sum((haskey(pWyearWeight, (wy)) ? pWyearWeight[(wy)] : pWyearWeightDef) * vTradeIr[(t1, c, r, dst, y, s), wy] for wy in wyear; init = 0) *
+                            sum((haskey(pWyearWeight, (wy, y)) ? pWyearWeight[(wy, y)] : pWyearWeightDef) * vTradeIr[(t1, c, r, dst, y, s), wy] for wy in wyear if (wy, y) in mWyearYear; init = 0) *
                             (
                                 if haskey(pTimesliceWeight, (y, s))
                                     pTimesliceWeight[(y, s)]
@@ -4949,7 +4949,7 @@ en_flush_item()
 en_begin("eqExportRowUp(expp, comm, region, year, timeslice)")
 @constraint(
     model,
-    [(e, c, r, y, s) in mExportRowUp, wy in wyear],
+    [(e, c, r, y, s) in mExportRowUp, wy in wyear; (wy, y) in mWyearYear],
     vExportRow[(e, c, r, y, s), wy] <= (
         if haskey(pExportRowUp, (e, r, y, s))
             pExportRowUp[(e, r, y, s)]
@@ -4963,7 +4963,7 @@ en_flush_item()
 en_begin("eqExportRowLo(expp, comm, region, year, timeslice)")
 @constraint(
     model,
-    [(e, c, r, y, s) in meqExportRowLo, wy in wyear],
+    [(e, c, r, y, s) in meqExportRowLo, wy in wyear; (wy, y) in mWyearYear],
     vExportRow[(e, c, r, y, s), wy] >= (
         if haskey(pExportRowLo, (e, r, y, s))
             pExportRowLo[(e, r, y, s)]
@@ -4975,7 +4975,7 @@ en_begin("eqExportRowLo(expp, comm, region, year, timeslice)")
 en_begin("eqExportRowFx(expp, comm, region, year, timeslice)")
 @constraint(
     model,
-    [(e, c, r, y, s) in meqExportRowFx, wy in wyear],
+    [(e, c, r, y, s) in meqExportRowFx, wy in wyear; (wy, y) in mWyearYear],
     vExportRow[(e, c, r, y, s), wy] == (
         if haskey(pExportRowLo, (e, r, y, s))
             pExportRowLo[(e, r, y, s)]
@@ -5005,7 +5005,7 @@ en_begin("eqExportRowCum(expp, comm)")
                 pTimesliceWeightDef
             end
         ) *
-        sum((haskey(pWyearWeight, (wy)) ? pWyearWeight[(wy)] : pWyearWeightDef) * vExportRow[(e, c, r, y, s), wy] for wy in wyear; init = 0) for r in region for y in year for
+        sum((haskey(pWyearWeight, (wy, y)) ? pWyearWeight[(wy, y)] : pWyearWeightDef) * vExportRow[(e, c, r, y, s), wy] for wy in wyear if (wy, y) in mWyearYear; init = 0) for r in region for y in year for
         s in timeslice if (e, c, r, y, s) in mExportRow
     )
 );
@@ -5045,7 +5045,7 @@ en_begin("eqExportRowCost(expp, region, year)")
                 pTimesliceWeightDef
             end
         ) *
-        sum((haskey(pWyearWeight, (wy)) ? pWyearWeight[(wy)] : pWyearWeightDef) * vExportRow[(e, c, r, y, s), wy] for wy in wyear; init = 0) for c in comm for
+        sum((haskey(pWyearWeight, (wy, y)) ? pWyearWeight[(wy, y)] : pWyearWeightDef) * vExportRow[(e, c, r, y, s), wy] for wy in wyear if (wy, y) in mWyearYear; init = 0) for c in comm for
         s in timeslice if (e, c, r, y, s) in mExportRow
     )
 );
@@ -5054,7 +5054,7 @@ en_flush_item()
 en_begin("eqImportRowUp(imp, comm, region, year, timeslice)")
 @constraint(
     model,
-    [(i, c, r, y, s) in mImportRowUp, wy in wyear],
+    [(i, c, r, y, s) in mImportRowUp, wy in wyear; (wy, y) in mWyearYear],
     vImportRow[(i, c, r, y, s), wy] <= (
         if haskey(pImportRowUp, (i, r, y, s))
             pImportRowUp[(i, r, y, s)]
@@ -5068,7 +5068,7 @@ en_flush_item()
 en_begin("eqImportRowLo(imp, comm, region, year, timeslice)")
 @constraint(
     model,
-    [(i, c, r, y, s) in meqImportRowLo, wy in wyear],
+    [(i, c, r, y, s) in meqImportRowLo, wy in wyear; (wy, y) in mWyearYear],
     vImportRow[(i, c, r, y, s), wy] >= (
         if haskey(pImportRowLo, (i, r, y, s))
             pImportRowLo[(i, r, y, s)]
@@ -5080,7 +5080,7 @@ en_begin("eqImportRowLo(imp, comm, region, year, timeslice)")
 en_begin("eqImportRowFx(imp, comm, region, year, timeslice)")
 @constraint(
     model,
-    [(i, c, r, y, s) in meqImportRowFx, wy in wyear],
+    [(i, c, r, y, s) in meqImportRowFx, wy in wyear; (wy, y) in mWyearYear],
     vImportRow[(i, c, r, y, s), wy] == (
         if haskey(pImportRowLo, (i, r, y, s))
             pImportRowLo[(i, r, y, s)]
@@ -5110,7 +5110,7 @@ en_begin("eqImportRowCum(imp, comm)")
                 pTimesliceWeightDef
             end
         ) *
-        sum((haskey(pWyearWeight, (wy)) ? pWyearWeight[(wy)] : pWyearWeightDef) * vImportRow[(i, c, r, y, s), wy] for wy in wyear; init = 0) for r in region for y in year for
+        sum((haskey(pWyearWeight, (wy, y)) ? pWyearWeight[(wy, y)] : pWyearWeightDef) * vImportRow[(i, c, r, y, s), wy] for wy in wyear if (wy, y) in mWyearYear; init = 0) for r in region for y in year for
         s in timeslice if (i, c, r, y, s) in mImportRow
     )
 );
@@ -5149,7 +5149,7 @@ en_begin("eqImportRowCost(imp, region, year)")
                 pTimesliceWeightDef
             end
         ) *
-        sum((haskey(pWyearWeight, (wy)) ? pWyearWeight[(wy)] : pWyearWeightDef) * vImportRow[(i, c, r, y, s), wy] for wy in wyear; init = 0) for c in comm for
+        sum((haskey(pWyearWeight, (wy, y)) ? pWyearWeight[(wy, y)] : pWyearWeightDef) * vImportRow[(i, c, r, y, s), wy] for wy in wyear if (wy, y) in mWyearYear; init = 0) for c in comm for
         s in timeslice if (i, c, r, y, s) in mImportRow
     )
 );
@@ -5158,7 +5158,7 @@ en_flush_item()
 en_begin("eqTradeCapFlow(trade, comm, year, timeslice)")
 @constraint(
     model,
-    [(t1, c, y, s) in meqTradeCapFlow, wy in wyear],
+    [(t1, c, y, s) in meqTradeCapFlow, wy in wyear; (wy, y) in mWyearYear],
     (
         if haskey(pTimesliceShare, (s))
             pTimesliceShare[(s)]
@@ -5406,7 +5406,7 @@ en_flush_item()
 en_begin("eqTradeIrAInp(trade, comm, region, year, timeslice)")
 @constraint(
     model,
-    [(t1, c, r, y, s) in mvTradeIrAInp, wy in wyear],
+    [(t1, c, r, y, s) in mvTradeIrAInp, wy in wyear; (wy, y) in mWyearYear],
     vTradeIrAInp[(t1, c, r, y, s), wy] ==
     sum(
         (
@@ -5435,7 +5435,7 @@ en_flush_item()
 en_begin("eqTradeIrAOut(trade, comm, region, year, timeslice)")
 @constraint(
     model,
-    [(t1, c, r, y, s) in mvTradeIrAOut, wy in wyear],
+    [(t1, c, r, y, s) in mvTradeIrAOut, wy in wyear; (wy, y) in mWyearYear],
     vTradeIrAOut[(t1, c, r, y, s), wy] ==
     sum(
         (
@@ -5464,7 +5464,7 @@ en_flush_item()
 en_begin("eqTradeIrAInpTot(comm, region, year, timeslice)")
 @constraint(
     model,
-    [(c, r, y, s) in mvTradeIrAInpTot, wy in wyear],
+    [(c, r, y, s) in mvTradeIrAInpTot, wy in wyear; (wy, y) in mWyearYear],
     vTradeIrAInpTot[(c, r, y, s), wy] == sum(
         (
             if haskey(pTimesliceAgg, (y, s, sp))
@@ -5481,7 +5481,7 @@ en_flush_item()
 en_begin("eqTradeIrAOutTot(comm, region, year, timeslice)")
 @constraint(
     model,
-    [(c, r, y, s) in mvTradeIrAOutTot, wy in wyear],
+    [(c, r, y, s) in mvTradeIrAOutTot, wy in wyear; (wy, y) in mWyearYear],
     vTradeIrAOutTot[(c, r, y, s), wy] == sum(
         (
             if haskey(pTimesliceAgg, (y, s, sp))
@@ -5496,21 +5496,21 @@ en_begin("eqTradeIrAOutTot(comm, region, year, timeslice)")
 en_flush_item()
 # eqBalLo(comm, region, year, timeslice)$meqBalLo(comm, region, year, timeslice)
 en_begin("eqBalLo(comm, region, year, timeslice)")
-@constraint(model, [(c, r, y, s) in meqBalLo, wy in wyear], vBalance[(c, r, y, s), wy] >= 0);
+@constraint(model, [(c, r, y, s) in meqBalLo, wy in wyear; (wy, y) in mWyearYear], vBalance[(c, r, y, s), wy] >= 0);
 en_flush_item()
 # eqBalUp(comm, region, year, timeslice)$meqBalUp(comm, region, year, timeslice)
 en_begin("eqBalUp(comm, region, year, timeslice)")
-@constraint(model, [(c, r, y, s) in meqBalUp, wy in wyear], vBalance[(c, r, y, s), wy] <= 0);
+@constraint(model, [(c, r, y, s) in meqBalUp, wy in wyear; (wy, y) in mWyearYear], vBalance[(c, r, y, s), wy] <= 0);
 en_flush_item()
 # eqBalFx(comm, region, year, timeslice)$meqBalFx(comm, region, year, timeslice)
 en_begin("eqBalFx(comm, region, year, timeslice)")
-@constraint(model, [(c, r, y, s) in meqBalFx, wy in wyear], vBalance[(c, r, y, s), wy] == 0);
+@constraint(model, [(c, r, y, s) in meqBalFx, wy in wyear; (wy, y) in mWyearYear], vBalance[(c, r, y, s), wy] == 0);
 en_flush_item()
 # eqBal(comm, region, year, timeslice)$mvBalance(comm, region, year, timeslice)
 en_begin("eqBal(comm, region, year, timeslice)")
 @constraint(
     model,
-    [(c, r, y, s) in mvBalance, wy in wyear],
+    [(c, r, y, s) in mvBalance, wy in wyear; (wy, y) in mWyearYear],
     vBalance[(c, r, y, s), wy] ==
     (
         if (c, r, y, s) in mvOutTot
@@ -5532,7 +5532,7 @@ en_flush_item()
 en_begin("eqOutTot(comm, region, year, timeslice)")
 @constraint(
     model,
-    [(c, r, y, s) in mvOutTot, wy in wyear],
+    [(c, r, y, s) in mvOutTot, wy in wyear; (wy, y) in mWyearYear],
     vOutTot[(c, r, y, s), wy] ==
     (
         if (c, r, y, s) in mDummyImport
@@ -5621,7 +5621,7 @@ en_flush_item()
 en_begin("eqInpTot(comm, region, year, timeslice)")
 @constraint(
     model,
-    [(c, r, y, s) in mvInpTot, wy in wyear],
+    [(c, r, y, s) in mvInpTot, wy in wyear; (wy, y) in mWyearYear],
     vInpTot[(c, r, y, s), wy] ==
     (
         if (c, r, y, s) in mvDemInp
@@ -5700,7 +5700,7 @@ en_flush_item()
 en_begin("eqSupOutTot(comm, region, year, timeslice)")
 @constraint(
     model,
-    [(c, r, y, s) in mSupOutTot, wy in wyear],
+    [(c, r, y, s) in mSupOutTot, wy in wyear; (wy, y) in mWyearYear],
     vSupOutTot[(c, r, y, s), wy] ==
     sum(vSupOut[(s1, c, r, y, s), wy] for s1 in sup
         if ((s1, c) in mSupComm && (s1, c, r, y, s) in mSupAva))
@@ -5710,7 +5710,7 @@ en_flush_item()
 en_begin("eqTechInpTot(comm, region, year, timeslice)")
 @constraint(
     model,
-    [(c, r, y, s) in mTechInpTot, wy in wyear],
+    [(c, r, y, s) in mTechInpTot, wy in wyear; (wy, y) in mWyearYear],
     vTechInpTot[(c, r, y, s), wy] ==
     sum(
         (
@@ -5770,7 +5770,7 @@ en_flush_item()
 en_begin("eqTechOutTot(comm, region, year, timeslice)")
 @constraint(
     model,
-    [(c, r, y, s) in mTechOutTot, wy in wyear],
+    [(c, r, y, s) in mTechOutTot, wy in wyear; (wy, y) in mWyearYear],
     vTechOutTot[(c, r, y, s), wy] ==
     sum(
         (
@@ -5831,7 +5831,7 @@ en_flush_item()
 en_begin("eqStorageInpTot(comm, region, year, timeslice)")
 @constraint(
     model,
-    [(c, r, y, s) in mStorageInpTot, wy in wyear],
+    [(c, r, y, s) in mStorageInpTot, wy in wyear; (wy, y) in mWyearYear],
     vStorageInpTot[(c, r, y, s), wy] ==
     sum(
         (
@@ -5891,7 +5891,7 @@ en_flush_item()
 en_begin("eqStorageOutTot(comm, region, year, timeslice)")
 @constraint(
     model,
-    [(c, r, y, s) in mStorageOutTot, wy in wyear],
+    [(c, r, y, s) in mStorageOutTot, wy in wyear; (wy, y) in mWyearYear],
     vStorageOutTot[(c, r, y, s), wy] ==
     sum(
         (
@@ -5969,7 +5969,7 @@ en_begin("eqDummyImportCost(comm, region, year)")
         ) *
         (
             if (c, r, y, s) in mDummyImport
-                sum((haskey(pWyearWeight, (wy)) ? pWyearWeight[(wy)] : pWyearWeightDef) * vDummyImport[(c, r, y, s), wy] for wy in wyear; init = 0)
+                sum((haskey(pWyearWeight, (wy, y)) ? pWyearWeight[(wy, y)] : pWyearWeightDef) * vDummyImport[(c, r, y, s), wy] for wy in wyear if (wy, y) in mWyearYear; init = 0)
             else
                 0
             end
@@ -5999,7 +5999,7 @@ en_begin("eqDummyExportCost(comm, region, year)")
         ) *
         (
             if (c, r, y, s) in mDummyExport
-                sum((haskey(pWyearWeight, (wy)) ? pWyearWeight[(wy)] : pWyearWeightDef) * vDummyExport[(c, r, y, s), wy] for wy in wyear; init = 0)
+                sum((haskey(pWyearWeight, (wy, y)) ? pWyearWeight[(wy, y)] : pWyearWeightDef) * vDummyExport[(c, r, y, s), wy] for wy in wyear if (wy, y) in mWyearYear; init = 0)
             else
                 0
             end
@@ -6028,7 +6028,7 @@ en_begin("eqTaxCost(levy, region, year)")
                 pTimesliceWeightDef
             end
         ) *
-        sum((haskey(pWyearWeight, (wy)) ? pWyearWeight[(wy)] : pWyearWeightDef) * vOutTot[(c, r, y, s), wy] for wy in wyear; init = 0) for
+        sum((haskey(pWyearWeight, (wy, y)) ? pWyearWeight[(wy, y)] : pWyearWeightDef) * vOutTot[(c, r, y, s), wy] for wy in wyear if (wy, y) in mWyearYear; init = 0) for
         c in comm, s in timeslice if ((c, r, y, s) in mvOutTot && (c, s) in mCommTimeslice && (if haskey(pTaxCostOut, (lv, c, r, y, s)) pTaxCostOut[(lv, c, r, y, s)] else pTaxCostOutDef end) != 0)
     ) +
     sum(
@@ -6046,7 +6046,7 @@ en_begin("eqTaxCost(levy, region, year)")
                 pTimesliceWeightDef
             end
         ) *
-        sum((haskey(pWyearWeight, (wy)) ? pWyearWeight[(wy)] : pWyearWeightDef) * vInpTot[(c, r, y, s), wy] for wy in wyear; init = 0) for
+        sum((haskey(pWyearWeight, (wy, y)) ? pWyearWeight[(wy, y)] : pWyearWeightDef) * vInpTot[(c, r, y, s), wy] for wy in wyear if (wy, y) in mWyearYear; init = 0) for
         c in comm, s in timeslice if ((c, r, y, s) in mvInpTot && (c, s) in mCommTimeslice && (if haskey(pTaxCostInp, (lv, c, r, y, s)) pTaxCostInp[(lv, c, r, y, s)] else pTaxCostInpDef end) != 0)
     ) +
     sum(
@@ -6064,25 +6064,25 @@ en_begin("eqTaxCost(levy, region, year)")
                 pTimesliceWeightDef
             end
         ) *
-        sum((haskey(pWyearWeight, (wy)) ? pWyearWeight[(wy)] : pWyearWeightDef) * vBalance[(c, r, y, s), wy] for wy in wyear; init = 0) for
+        sum((haskey(pWyearWeight, (wy, y)) ? pWyearWeight[(wy, y)] : pWyearWeightDef) * vBalance[(c, r, y, s), wy] for wy in wyear if (wy, y) in mWyearYear; init = 0) for
         c in comm, s in timeslice if ((c, r, y, s) in mvBalance && (c, s) in mCommTimeslice && (if haskey(pTaxCostBal, (lv, c, r, y, s)) pTaxCostBal[(lv, c, r, y, s)] else pTaxCostBalDef end) != 0)
     )
     + sum(
         (if haskey(pTaxProcAct, (lv, t, r, y, s)) pTaxProcAct[(lv, t, r, y, s)] else pTaxProcActDef end) *
         (if haskey(pTimesliceWeight, (y, s)) pTimesliceWeight[(y, s)] else pTimesliceWeightDef end) *
-        sum((haskey(pWyearWeight, (wy)) ? pWyearWeight[(wy)] : pWyearWeightDef) * vTechAct[(t, r, y, s), wy] for wy in wyear; init = 0) for
+        sum((haskey(pWyearWeight, (wy, y)) ? pWyearWeight[(wy, y)] : pWyearWeightDef) * vTechAct[(t, r, y, s), wy] for wy in wyear if (wy, y) in mWyearYear; init = 0) for
         t in tech, s in timeslice if ((t, r, y, s) in mvTechAct && (if haskey(pTaxProcAct, (lv, t, r, y, s)) pTaxProcAct[(lv, t, r, y, s)] else pTaxProcActDef end) != 0)
     )
     + sum(
         (if haskey(pTaxProcInp, (lv, t, c, r, y, s)) pTaxProcInp[(lv, t, c, r, y, s)] else pTaxProcInpDef end) *
         (if haskey(pTimesliceWeight, (y, s)) pTimesliceWeight[(y, s)] else pTimesliceWeightDef end) *
-        sum((haskey(pWyearWeight, (wy)) ? pWyearWeight[(wy)] : pWyearWeightDef) * vTechInp[(t, c, r, y, s), wy] for wy in wyear; init = 0) for
+        sum((haskey(pWyearWeight, (wy, y)) ? pWyearWeight[(wy, y)] : pWyearWeightDef) * vTechInp[(t, c, r, y, s), wy] for wy in wyear if (wy, y) in mWyearYear; init = 0) for
         t in tech, c in comm, s in timeslice if ((t, c, r, y, s) in mvTechInp && (if haskey(pTaxProcInp, (lv, t, c, r, y, s)) pTaxProcInp[(lv, t, c, r, y, s)] else pTaxProcInpDef end) != 0)
     )
     + sum(
         (if haskey(pTaxProcOut, (lv, t, c, r, y, s)) pTaxProcOut[(lv, t, c, r, y, s)] else pTaxProcOutDef end) *
         (if haskey(pTimesliceWeight, (y, s)) pTimesliceWeight[(y, s)] else pTimesliceWeightDef end) *
-        sum((haskey(pWyearWeight, (wy)) ? pWyearWeight[(wy)] : pWyearWeightDef) * vTechOut[(t, c, r, y, s), wy] for wy in wyear; init = 0) for
+        sum((haskey(pWyearWeight, (wy, y)) ? pWyearWeight[(wy, y)] : pWyearWeightDef) * vTechOut[(t, c, r, y, s), wy] for wy in wyear if (wy, y) in mWyearYear; init = 0) for
         t in tech, c in comm, s in timeslice if ((t, c, r, y, s) in mvTechOut && (if haskey(pTaxProcOut, (lv, t, c, r, y, s)) pTaxProcOut[(lv, t, c, r, y, s)] else pTaxProcOutDef end) != 0)
     )
     + sum(
@@ -6108,13 +6108,13 @@ en_begin("eqTaxCost(levy, region, year)")
     + sum(
         (if haskey(pTaxProcInp, (lv, st1, c, r, y, s)) pTaxProcInp[(lv, st1, c, r, y, s)] else pTaxProcInpDef end) *
         (if haskey(pTimesliceWeight, (y, s)) pTimesliceWeight[(y, s)] else pTimesliceWeightDef end) *
-        sum((haskey(pWyearWeight, (wy)) ? pWyearWeight[(wy)] : pWyearWeightDef) * vStorageInp[(st1, c, r, y, s), wy] for wy in wyear; init = 0) for
+        sum((haskey(pWyearWeight, (wy, y)) ? pWyearWeight[(wy, y)] : pWyearWeightDef) * vStorageInp[(st1, c, r, y, s), wy] for wy in wyear if (wy, y) in mWyearYear; init = 0) for
         st1 in stg, c in comm, s in timeslice if ((st1, c) in mStorageInpComm && (c, s) in mCommTimeslice && (if haskey(pTaxProcInp, (lv, st1, c, r, y, s)) pTaxProcInp[(lv, st1, c, r, y, s)] else pTaxProcInpDef end) != 0)
     )
     + sum(
         (if haskey(pTaxProcOut, (lv, st1, c, r, y, s)) pTaxProcOut[(lv, st1, c, r, y, s)] else pTaxProcOutDef end) *
         (if haskey(pTimesliceWeight, (y, s)) pTimesliceWeight[(y, s)] else pTimesliceWeightDef end) *
-        sum((haskey(pWyearWeight, (wy)) ? pWyearWeight[(wy)] : pWyearWeightDef) * vStorageOut[(st1, c, r, y, s), wy] for wy in wyear; init = 0) for
+        sum((haskey(pWyearWeight, (wy, y)) ? pWyearWeight[(wy, y)] : pWyearWeightDef) * vStorageOut[(st1, c, r, y, s), wy] for wy in wyear if (wy, y) in mWyearYear; init = 0) for
         st1 in stg, c in comm, s in timeslice if ((st1, c) in mStorageOutComm && (c, s) in mCommTimeslice && (if haskey(pTaxProcOut, (lv, st1, c, r, y, s)) pTaxProcOut[(lv, st1, c, r, y, s)] else pTaxProcOutDef end) != 0)
     )
     + sum(
@@ -6170,7 +6170,7 @@ en_begin("eqSubsCost(levy, region, year)")
                 pTimesliceWeightDef
             end
         ) *
-        sum((haskey(pWyearWeight, (wy)) ? pWyearWeight[(wy)] : pWyearWeightDef) * vOutTot[(c, r, y, s), wy] for wy in wyear; init = 0) for
+        sum((haskey(pWyearWeight, (wy, y)) ? pWyearWeight[(wy, y)] : pWyearWeightDef) * vOutTot[(c, r, y, s), wy] for wy in wyear if (wy, y) in mWyearYear; init = 0) for
         c in comm, s in timeslice if ((c, r, y, s) in mvOutTot && (c, s) in mCommTimeslice && (if haskey(pSubCostOut, (lv, c, r, y, s)) pSubCostOut[(lv, c, r, y, s)] else pSubCostOutDef end) != 0)
     ) - sum(
         (
@@ -6187,7 +6187,7 @@ en_begin("eqSubsCost(levy, region, year)")
                 pTimesliceWeightDef
             end
         ) *
-        sum((haskey(pWyearWeight, (wy)) ? pWyearWeight[(wy)] : pWyearWeightDef) * vInpTot[(c, r, y, s), wy] for wy in wyear; init = 0) for
+        sum((haskey(pWyearWeight, (wy, y)) ? pWyearWeight[(wy, y)] : pWyearWeightDef) * vInpTot[(c, r, y, s), wy] for wy in wyear if (wy, y) in mWyearYear; init = 0) for
         c in comm, s in timeslice if ((c, r, y, s) in mvInpTot && (c, s) in mCommTimeslice && (if haskey(pSubCostInp, (lv, c, r, y, s)) pSubCostInp[(lv, c, r, y, s)] else pSubCostInpDef end) != 0)
     ) - sum(
         (
@@ -6204,25 +6204,25 @@ en_begin("eqSubsCost(levy, region, year)")
                 pTimesliceWeightDef
             end
         ) *
-        sum((haskey(pWyearWeight, (wy)) ? pWyearWeight[(wy)] : pWyearWeightDef) * vBalance[(c, r, y, s), wy] for wy in wyear; init = 0) for
+        sum((haskey(pWyearWeight, (wy, y)) ? pWyearWeight[(wy, y)] : pWyearWeightDef) * vBalance[(c, r, y, s), wy] for wy in wyear if (wy, y) in mWyearYear; init = 0) for
         c in comm, s in timeslice if ((c, r, y, s) in mvBalance && (c, s) in mCommTimeslice && (if haskey(pSubCostBal, (lv, c, r, y, s)) pSubCostBal[(lv, c, r, y, s)] else pSubCostBalDef end) != 0)
     )
     - sum(
         (if haskey(pSubProcAct, (lv, t, r, y, s)) pSubProcAct[(lv, t, r, y, s)] else pSubProcActDef end) *
         (if haskey(pTimesliceWeight, (y, s)) pTimesliceWeight[(y, s)] else pTimesliceWeightDef end) *
-        sum((haskey(pWyearWeight, (wy)) ? pWyearWeight[(wy)] : pWyearWeightDef) * vTechAct[(t, r, y, s), wy] for wy in wyear; init = 0) for
+        sum((haskey(pWyearWeight, (wy, y)) ? pWyearWeight[(wy, y)] : pWyearWeightDef) * vTechAct[(t, r, y, s), wy] for wy in wyear if (wy, y) in mWyearYear; init = 0) for
         t in tech, s in timeslice if ((t, r, y, s) in mvTechAct && (if haskey(pSubProcAct, (lv, t, r, y, s)) pSubProcAct[(lv, t, r, y, s)] else pSubProcActDef end) != 0)
     )
     - sum(
         (if haskey(pSubProcInp, (lv, t, c, r, y, s)) pSubProcInp[(lv, t, c, r, y, s)] else pSubProcInpDef end) *
         (if haskey(pTimesliceWeight, (y, s)) pTimesliceWeight[(y, s)] else pTimesliceWeightDef end) *
-        sum((haskey(pWyearWeight, (wy)) ? pWyearWeight[(wy)] : pWyearWeightDef) * vTechInp[(t, c, r, y, s), wy] for wy in wyear; init = 0) for
+        sum((haskey(pWyearWeight, (wy, y)) ? pWyearWeight[(wy, y)] : pWyearWeightDef) * vTechInp[(t, c, r, y, s), wy] for wy in wyear if (wy, y) in mWyearYear; init = 0) for
         t in tech, c in comm, s in timeslice if ((t, c, r, y, s) in mvTechInp && (if haskey(pSubProcInp, (lv, t, c, r, y, s)) pSubProcInp[(lv, t, c, r, y, s)] else pSubProcInpDef end) != 0)
     )
     - sum(
         (if haskey(pSubProcOut, (lv, t, c, r, y, s)) pSubProcOut[(lv, t, c, r, y, s)] else pSubProcOutDef end) *
         (if haskey(pTimesliceWeight, (y, s)) pTimesliceWeight[(y, s)] else pTimesliceWeightDef end) *
-        sum((haskey(pWyearWeight, (wy)) ? pWyearWeight[(wy)] : pWyearWeightDef) * vTechOut[(t, c, r, y, s), wy] for wy in wyear; init = 0) for
+        sum((haskey(pWyearWeight, (wy, y)) ? pWyearWeight[(wy, y)] : pWyearWeightDef) * vTechOut[(t, c, r, y, s), wy] for wy in wyear if (wy, y) in mWyearYear; init = 0) for
         t in tech, c in comm, s in timeslice if ((t, c, r, y, s) in mvTechOut && (if haskey(pSubProcOut, (lv, t, c, r, y, s)) pSubProcOut[(lv, t, c, r, y, s)] else pSubProcOutDef end) != 0)
     )
     - sum(
@@ -6248,13 +6248,13 @@ en_begin("eqSubsCost(levy, region, year)")
     - sum(
         (if haskey(pSubProcInp, (lv, st1, c, r, y, s)) pSubProcInp[(lv, st1, c, r, y, s)] else pSubProcInpDef end) *
         (if haskey(pTimesliceWeight, (y, s)) pTimesliceWeight[(y, s)] else pTimesliceWeightDef end) *
-        sum((haskey(pWyearWeight, (wy)) ? pWyearWeight[(wy)] : pWyearWeightDef) * vStorageInp[(st1, c, r, y, s), wy] for wy in wyear; init = 0) for
+        sum((haskey(pWyearWeight, (wy, y)) ? pWyearWeight[(wy, y)] : pWyearWeightDef) * vStorageInp[(st1, c, r, y, s), wy] for wy in wyear if (wy, y) in mWyearYear; init = 0) for
         st1 in stg, c in comm, s in timeslice if ((st1, c) in mStorageInpComm && (c, s) in mCommTimeslice && (if haskey(pSubProcInp, (lv, st1, c, r, y, s)) pSubProcInp[(lv, st1, c, r, y, s)] else pSubProcInpDef end) != 0)
     )
     - sum(
         (if haskey(pSubProcOut, (lv, st1, c, r, y, s)) pSubProcOut[(lv, st1, c, r, y, s)] else pSubProcOutDef end) *
         (if haskey(pTimesliceWeight, (y, s)) pTimesliceWeight[(y, s)] else pTimesliceWeightDef end) *
-        sum((haskey(pWyearWeight, (wy)) ? pWyearWeight[(wy)] : pWyearWeightDef) * vStorageOut[(st1, c, r, y, s), wy] for wy in wyear; init = 0) for
+        sum((haskey(pWyearWeight, (wy, y)) ? pWyearWeight[(wy, y)] : pWyearWeightDef) * vStorageOut[(st1, c, r, y, s), wy] for wy in wyear if (wy, y) in mWyearYear; init = 0) for
         st1 in stg, c in comm, s in timeslice if ((st1, c) in mStorageOutComm && (c, s) in mCommTimeslice && (if haskey(pSubProcOut, (lv, st1, c, r, y, s)) pSubProcOut[(lv, st1, c, r, y, s)] else pSubProcOutDef end) != 0)
     )
     - sum(

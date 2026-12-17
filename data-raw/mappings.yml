@@ -1200,6 +1200,12 @@ mMidMilestone:
   name: mMidMilestone
   type: map
   dimSets: year
+mWyearYear:
+  name: mWyearYear
+  type: map
+  dimSets:
+  - wyear
+  - year
 mMilestoneHasNext:
   name: mMilestoneHasNext
   type: map

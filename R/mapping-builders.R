@@ -124,6 +124,13 @@ map_mTimesliceFYearNext <- function(scen, fmp) {
 map_mMilestoneFirst   <- function(scen, fmp) .set_cal(scen, "mMilestoneFirst", dplyr::tibble(year = min(.cal_mid(scen))), fmp)
 map_mMilestoneLast    <- function(scen, fmp) .set_cal(scen, "mMilestoneLast",  dplyr::tibble(year = max(.cal_mid(scen))), fmp)
 map_mMidMilestone     <- function(scen, fmp) .set_cal(scen, "mMidMilestone",   dplyr::tibble(year = .cal_mid(scen)), fmp)
+# the weather years each milestone is operated in (`.wyear_pairs()`)
+map_mWyearYear <- function(scen, fmp) {
+  p <- scen@misc$milestone_wyear
+  if (is.null(p)) p <- .wyear_pairs(NULL, .cal_mid(scen))
+  .set_cal(scen, "mWyearYear", dplyr::tibble(wyear = as.character(p$wyear),
+                                              year = as.integer(p$year)), fmp)
+}
 map_mMilestoneNext    <- function(scen, fmp) {
   mid <- .cal_mid(scen)
   .set_cal(scen, "mMilestoneNext",
@@ -223,6 +230,7 @@ map_mWeatherTimeslice <- function(scen, fmp) {
   mMilestoneFirst    = map_mMilestoneFirst,
   mMilestoneLast     = map_mMilestoneLast,
   mMidMilestone      = map_mMidMilestone,
+  mWyearYear         = map_mWyearYear,
   mMilestoneNext     = map_mMilestoneNext,
   mMilestoneHasNext  = map_mMilestoneHasNext,
   mSameTimeslice         = map_mSameTimeslice,

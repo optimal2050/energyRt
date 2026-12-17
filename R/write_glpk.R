@@ -563,7 +563,7 @@ get_glpk_path <- function() {
   # the index of a row: the tuple of its map and, for an operating row, a
   # further iterator over a plain set, `{(t, r, y, s) in meqTechAfUp, wy in wyear}`
   rx <- paste0("^s[.]t[.]\\s+([A-Za-z0-9_]+)\\s*(\\{\\(?([^(){}]*?)\\)? in ([A-Za-z0-9_]+)",
-               "(, ([A-Za-z0-9_]+) in ([A-Za-z0-9_]+))?\\})?\\s*:")
+               "(, ([A-Za-z0-9_]+) in ([A-Za-z0-9_]+))?(: ([^{}]*))?\\})?\\s*:")
   for (l in grep("^s[.]t[.]\\s", code, value = TRUE)) {
     m <- regmatches(l, regexec(rx, l))[[1]]
     if (!length(m)) next
@@ -595,7 +595,10 @@ get_glpk_path <- function() {
     out <- c(out,
       sprintf('printf "%s,value,dual,decoded\\n" > "%s";',
               paste(cols, collapse = ","), f),
-      sprintf("for{%s : %s.dual <> 0} {", dom, ref),
+      # a condition on the row's index comes first: a row it excludes does
+      # not exist, and has no dual to read
+      sprintf("for{%s : %s%s.dual <> 0} {", dom,
+              if (length(m) >= 10L && nzchar(m[10])) paste0(m[10], " and ") else "", ref),
       sprintf('  printf "%s,%%.10g,%%.10g,FALSE\\n", %s,%s.val,%s.dual >> "%s";',
               paste(rep("%s", length(idx)), collapse = ","),
               paste(idx, collapse = ","), ref, ref, f),

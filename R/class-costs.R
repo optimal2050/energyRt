@@ -335,7 +335,11 @@ newCosts <- function(
     # custom cost by that factor on any sampled calendar.
     wgt_txt <- if ("timeslice" %in% sets) "pTimesliceWeight(year, timeslice) * " else ""
     # ... and a cost is the mean over the weather years
-    if ("wyear" %in% sets) wgt_txt <- paste0("pWyearWeight(wyear) * ", wgt_txt)
+    if ("wyear" %in% sets) {
+      wgt_txt <- paste0("pWyearWeight(wyear, year) * ", wgt_txt)
+      nkk <- sub("^[(](.*)[)]$", "\\1", nkk)
+      nkk <- paste0("(", nkk, " and mWyearYear(wyear, year))")
+    }
     costs <- paste0("sum(", nset, "$", nkk, ", ", mult_txt, wgt_txt,
                     gsub("[$].*", "", mps), ")")
   }

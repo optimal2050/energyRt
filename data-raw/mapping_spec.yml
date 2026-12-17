@@ -1474,6 +1474,20 @@ mMidMilestone:
   join_keys: []
   filter_by: []
   depends_on: []
+mWyearYear:
+  name: mWyearYear
+  dims:
+  - wyear
+  - year
+  gates_var: []
+  gates_eq: []
+  unreferenced: no
+  recipe: calendar
+  source: calendar
+  predicate: .na
+  join_keys: []
+  filter_by: []
+  depends_on: []
 mMilestoneFirst:
   name: mMilestoneFirst
   dims: year

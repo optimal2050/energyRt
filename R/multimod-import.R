@@ -1746,6 +1746,16 @@ multimod_from_energyRt <- function(object, gms = NULL, prefer = c("spec", "hint"
   ms <- populate_defvals(ms)
   m <- multimod::as_multimod(ms)
   m <- fill_variable_domains(m, prefer = prefer, verbose = verbose)
+  # an operating variable exists in the weather years of its milestone: its
+  # columns are its map's rows by the weather years, less the pairs
+  # `mWyearYear` does not hold
+  if (!is.null(m$mappings[["mWyearYear"]])) {
+    for (v in names(m$variables)) {
+      if (all(c("wyear", "year") %in% .variable_set[[v]])) {
+        m$variables[[v]]$domain_filter <- "mWyearYear"
+      }
+    }
+  }
   # one template per session in practice; a second key replaces the first
   rm(list = ls(.mm_template_cache), envir = .mm_template_cache)
   assign(key, m, envir = .mm_template_cache)

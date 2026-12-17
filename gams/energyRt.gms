@@ -62,6 +62,7 @@ mMilestoneHasNext(year)        Is there next period milestone
 mStartMilestone(year, year)    Start of the period
 mEndMilestone(year, year)      End of the period
 mMidMilestone(year)            Milestone year
+mWyearYear(wyear, year)        Weather years of a milestone
 mCommTimeslice(comm, timeslice)        Commodity to timeslice
 mCommTimesliceOrParent(comm, timeslice, timeslice)
 mTechRetirement(tech)          Early retirement option
@@ -263,7 +264,7 @@ pSubProcOutNcap(levy, process, region, year)               Process subsidy per u
 pAggregateFactor(comm, comm)                        Aggregation factor of commodities
 * System parameters
 pPeriodLen(year)        Length of milestone-year-period
-pWyearWeight(wyear)     Weight of a weather year
+pWyearWeight(wyear, year)   Weight of a weather year in a milestone
 pTimesliceShare(timeslice)      Timeslice share in year
 pTimesliceWeight(year, timeslice)     Timeslice weight
 pTimesliceAgg(year, timeslice, timeslice)   Intensive timeslice aggregation weight (parent from child) [agg-rewrite]
@@ -1019,7 +1020,7 @@ eqTechSng2Grp(tech, region, comm, groupp, year, timeslice, wyear)     Technology
 eqTechGrp2Grp(tech, region, group, groupp, year, timeslice, wyear)    Technology group input to group output
 ;
 
-eqTechSng2Sng(tech, region, comm, commp, year, timeslice, wyear)$meqTechSng2Sng(tech, region, comm, commp, year, timeslice)..
+eqTechSng2Sng(tech, region, comm, commp, year, timeslice, wyear)$(meqTechSng2Sng(tech, region, comm, commp, year, timeslice) and mWyearYear(wyear, year))..
   vTechOut(tech, commp, region, year, timeslice, wyear)
    =e=
    pTechUse2cact(tech, commp, region, year, timeslice)
@@ -1039,7 +1040,7 @@ eqTechSng2Sng(tech, region, comm, commp, year, timeslice, wyear)$meqTechSng2Sng(
    )
 ;
 
-eqTechGrp2Sng(tech, region, group, commp, year, timeslice, wyear)$meqTechGrp2Sng(tech, region, group, commp, year, timeslice)..
+eqTechGrp2Sng(tech, region, group, commp, year, timeslice, wyear)$(meqTechGrp2Sng(tech, region, group, commp, year, timeslice) and mWyearYear(wyear, year))..
    pTechGinp2use(tech, group, region, year, timeslice) *
    sum(comm$mTechGroupComm(tech, group, comm),
            (vTechInp(tech, comm, region, year, timeslice, wyear) *
@@ -1059,7 +1060,7 @@ eqTechGrp2Sng(tech, region, group, commp, year, timeslice, wyear)$meqTechGrp2Sng
            pTechCact2cout(tech, commp, region, year, timeslice);
 
 
-eqTechSng2Grp(tech, region, comm, groupp, year, timeslice, wyear)$meqTechSng2Grp(tech, region, comm, groupp, year, timeslice)..
+eqTechSng2Grp(tech, region, comm, groupp, year, timeslice, wyear)$(meqTechSng2Grp(tech, region, comm, groupp, year, timeslice) and mWyearYear(wyear, year))..
    (vTechInp(tech, comm, region, year, timeslice, wyear)
     * pTechCinp2use(tech, comm, region, year, timeslice)
    )$mvTechInp(tech, comm, region, year, timeslice)
@@ -1077,7 +1078,7 @@ eqTechSng2Grp(tech, region, comm, groupp, year, timeslice, wyear)$meqTechSng2Grp
            pTechCact2cout(tech, commp, region, year, timeslice))$mvTechOut(tech, commp, region, year, timeslice)
    );
 
-eqTechGrp2Grp(tech, region, group, groupp, year, timeslice, wyear)$meqTechGrp2Grp(tech, region, group, groupp, year, timeslice)..
+eqTechGrp2Grp(tech, region, group, groupp, year, timeslice, wyear)$(meqTechGrp2Grp(tech, region, group, groupp, year, timeslice) and mWyearYear(wyear, year))..
    pTechGinp2use(tech, group, region, year, timeslice) *
    sum(comm$mTechGroupComm(tech, group, comm),
            (vTechInp(tech, comm, region, year, timeslice, wyear) *
@@ -1115,7 +1116,7 @@ eqTechShareOutUp(tech, region, group, comm, year, timeslice, wyear)    Technolog
 ;
 
 * Lower bound on Input Share
-eqTechShareInpLo(tech, region, group, comm, year, timeslice, wyear)$meqTechShareInpLo(tech, region, group, comm, year, timeslice)..
+eqTechShareInpLo(tech, region, group, comm, year, timeslice, wyear)$(meqTechShareInpLo(tech, region, group, comm, year, timeslice) and mWyearYear(wyear, year))..
                   vTechInp(tech, comm, region, year, timeslice, wyear)$mvTechInp(tech, comm, region, year, timeslice)
                   + sum(regionp$mTechProcAggRegion(tech, comm, region, regionp),
                         vTechInp(tech, comm, regionp, year, timeslice, wyear))
@@ -1134,7 +1135,7 @@ eqTechShareInpLo(tech, region, group, comm, year, timeslice, wyear)$meqTechShare
                   );
 
 * TechShareInp fixed (lo = up)
-eqTechShareInpFx(tech, region, group, comm, year, timeslice, wyear)$meqTechShareInpFx(tech, region, group, comm, year, timeslice)..
+eqTechShareInpFx(tech, region, group, comm, year, timeslice, wyear)$(meqTechShareInpFx(tech, region, group, comm, year, timeslice) and mWyearYear(wyear, year))..
                   vTechInp(tech, comm, region, year, timeslice, wyear)$mvTechInp(tech, comm, region, year, timeslice)
                   + sum(regionp$mTechProcAggRegion(tech, comm, region, regionp),
                         vTechInp(tech, comm, regionp, year, timeslice, wyear))
@@ -1153,7 +1154,7 @@ eqTechShareInpFx(tech, region, group, comm, year, timeslice, wyear)$meqTechShare
                   );
 
 * Upper bound on Input Share
-eqTechShareInpUp(tech, region, group, comm, year, timeslice, wyear)$meqTechShareInpUp(tech, region, group, comm, year, timeslice)..
+eqTechShareInpUp(tech, region, group, comm, year, timeslice, wyear)$(meqTechShareInpUp(tech, region, group, comm, year, timeslice) and mWyearYear(wyear, year))..
                   vTechInp(tech, comm, region, year, timeslice, wyear)$mvTechInp(tech, comm, region, year, timeslice)
                   + sum(regionp$mTechProcAggRegion(tech, comm, region, regionp),
                         vTechInp(tech, comm, regionp, year, timeslice, wyear))
@@ -1172,7 +1173,7 @@ eqTechShareInpUp(tech, region, group, comm, year, timeslice, wyear)$meqTechShare
                   );
 
 * Lower bound on Output Share
-eqTechShareOutLo(tech, region, group, comm, year, timeslice, wyear)$meqTechShareOutLo(tech, region, group, comm, year, timeslice)..
+eqTechShareOutLo(tech, region, group, comm, year, timeslice, wyear)$(meqTechShareOutLo(tech, region, group, comm, year, timeslice) and mWyearYear(wyear, year))..
                   vTechOut(tech, comm, region, year, timeslice, wyear)
                   =g=
                   pTechShareLo(tech, comm, region, year, timeslice) *
@@ -1181,7 +1182,7 @@ eqTechShareOutLo(tech, region, group, comm, year, timeslice, wyear)$meqTechShare
                   );
 
 * TechShareOut fixed (lo = up)
-eqTechShareOutFx(tech, region, group, comm, year, timeslice, wyear)$meqTechShareOutFx(tech, region, group, comm, year, timeslice)..
+eqTechShareOutFx(tech, region, group, comm, year, timeslice, wyear)$(meqTechShareOutFx(tech, region, group, comm, year, timeslice) and mWyearYear(wyear, year))..
                   vTechOut(tech, comm, region, year, timeslice, wyear)
                   =e=
                   pTechShareLo(tech, comm, region, year, timeslice) *
@@ -1190,7 +1191,7 @@ eqTechShareOutFx(tech, region, group, comm, year, timeslice, wyear)$meqTechShare
                   );
 
 * Upper bound on Output Share
-eqTechShareOutUp(tech, region, group, comm, year, timeslice, wyear)$meqTechShareOutUp(tech, region, group, comm, year, timeslice)..
+eqTechShareOutUp(tech, region, group, comm, year, timeslice, wyear)$(meqTechShareOutUp(tech, region, group, comm, year, timeslice) and mWyearYear(wyear, year))..
                   vTechOut(tech, comm, region, year, timeslice, wyear)
                   =l=
                   pTechShareUp(tech, comm, region, year, timeslice) *
@@ -1211,7 +1212,7 @@ eqTechAOut(tech, comm, region, year, timeslice, wyear)   Technology auxiliary co
 * type terms are per-YEAR coefficients booked as the slice's share of the year;
 * flow-type terms are summed over the child slices (intensive weight
 * pTimesliceAgg, 1 on a full calendar). No coefficient is a division.
-eqTechAInp(tech, comm, region, year, timeslice, wyear)$meqTechAInp(tech, comm, region, year, timeslice)..
+eqTechAInp(tech, comm, region, year, timeslice, wyear)$(meqTechAInp(tech, comm, region, year, timeslice) and mWyearYear(wyear, year))..
   vTechAInp(tech, comm, region, year, timeslice, wyear)$mvTechAInp(tech, comm, region, year, timeslice)
 * A process COARSER than this aux commodity draws/emits it in every finer cell
 * beneath its own: the variables live there, the equation and its coefficients
@@ -1247,7 +1248,7 @@ eqTechAInp(tech, comm, region, year, timeslice, wyear)$meqTechAInp(tech, comm, r
 * type terms are per-YEAR coefficients booked as the slice's share of the year;
 * flow-type terms are summed over the child slices (intensive weight
 * pTimesliceAgg, 1 on a full calendar). No coefficient is a division.
-eqTechAOut(tech, comm, region, year, timeslice, wyear)$meqTechAOut(tech, comm, region, year, timeslice)..
+eqTechAOut(tech, comm, region, year, timeslice, wyear)$(meqTechAOut(tech, comm, region, year, timeslice) and mWyearYear(wyear, year))..
   vTechAOut(tech, comm, region, year, timeslice, wyear)$mvTechAOut(tech, comm, region, year, timeslice)
 * A process COARSER than this aux commodity draws/emits it in every finer cell
 * beneath its own: the variables live there, the equation and its coefficients
@@ -1300,7 +1301,7 @@ eqTechRampDown(tech, region, year, timeslice, timeslicep, wyear) Technology ramp
 ;
 
 * Availability factor LO
-eqTechAfLo(tech, region, year, timeslice, wyear)$meqTechAfLo(tech, region, year, timeslice)..
+eqTechAfLo(tech, region, year, timeslice, wyear)$(meqTechAfLo(tech, region, year, timeslice) and mWyearYear(wyear, year))..
          pTechAfLo(tech, region, year, timeslice) *
 *         pYearFraction(year) *
          pTechCap2act(tech) *
@@ -1315,7 +1316,7 @@ eqTechAfLo(tech, region, year, timeslice, wyear)$meqTechAfLo(tech, region, year,
          vTechAct(tech, region, year, timeslice, wyear);
 
 * Availability factor UP
-eqTechAfUp(tech, region, year, timeslice, wyear)$meqTechAfUp(tech, region, year, timeslice)..
+eqTechAfUp(tech, region, year, timeslice, wyear)$(meqTechAfUp(tech, region, year, timeslice) and mWyearYear(wyear, year))..
          vTechAct(tech, region, year, timeslice, wyear)
          =l=
          pTechAfUp(tech, region, year, timeslice) *
@@ -1330,7 +1331,7 @@ eqTechAfUp(tech, region, year, timeslice, wyear)$meqTechAfUp(tech, region, year,
               );
 
 * Availability factor FX (af.lo = af.up, same weather factors)
-eqTechAfFx(tech, region, year, timeslice, wyear)$meqTechAfFx(tech, region, year, timeslice)..
+eqTechAfFx(tech, region, year, timeslice, wyear)$(meqTechAfFx(tech, region, year, timeslice) and mWyearYear(wyear, year))..
          vTechAct(tech, region, year, timeslice, wyear)
          =e=
          pTechAfLo(tech, region, year, timeslice) *
@@ -1344,7 +1345,7 @@ eqTechAfFx(tech, region, year, timeslice, wyear)$meqTechAfFx(tech, region, year,
               );
 
 * Availability factor for sum LO
-eqTechAfsLo(tech, region, year, timeslice, wyear)$meqTechAfsLo(tech, region, year, timeslice)..
+eqTechAfsLo(tech, region, year, timeslice, wyear)$(meqTechAfsLo(tech, region, year, timeslice) and mWyearYear(wyear, year))..
          pTechAfsLo(tech, region, year, timeslice) *
 *         pYearFraction(year) *
          pTechCap2act(tech) *
@@ -1361,7 +1362,7 @@ eqTechAfsLo(tech, region, year, timeslice, wyear)$meqTechAfsLo(tech, region, yea
              vTechAct(tech, region, year, timeslicep, wyear)$mvTechAct(tech, region, year, timeslicep));
 
 * TechAfs fixed (lo = up)
-eqTechAfsFx(tech, region, year, timeslice, wyear)$meqTechAfsFx(tech, region, year, timeslice)..
+eqTechAfsFx(tech, region, year, timeslice, wyear)$(meqTechAfsFx(tech, region, year, timeslice) and mWyearYear(wyear, year))..
          pTechAfsLo(tech, region, year, timeslice) *
 *         pYearFraction(year) *
          pTechCap2act(tech) *
@@ -1378,7 +1379,7 @@ eqTechAfsFx(tech, region, year, timeslice, wyear)$meqTechAfsFx(tech, region, yea
              vTechAct(tech, region, year, timeslicep, wyear)$mvTechAct(tech, region, year, timeslicep));
 
 * Availability factor for sum UP
-eqTechAfsUp(tech, region, year, timeslice, wyear)$meqTechAfsUp(tech, region, year, timeslice)..
+eqTechAfsUp(tech, region, year, timeslice, wyear)$(meqTechAfsUp(tech, region, year, timeslice) and mWyearYear(wyear, year))..
          sum(timeslicep$mTimesliceParentChildE(timeslice, timeslicep),
          pTimesliceAgg(year, timeslice, timeslicep) *
          vTechAct(tech, region, year, timeslicep, wyear)$mvTechAct(tech, region, year, timeslicep))
@@ -1392,7 +1393,7 @@ eqTechAfsUp(tech, region, year, timeslice, wyear)$meqTechAfsUp(tech, region, yea
                   sum(timeslicepp$mTimesliceParentChildE(timeslicepp, timeslice), pWeather(weather, wyear, regionp, year, timeslicepp))));
 
 * Ramp Up factor - new mapping
-eqTechRampUp(tech, region, year, timeslice, timeslicep, wyear)$mTechRampUp(tech, region, year, timeslice, timeslicep)..
+eqTechRampUp(tech, region, year, timeslice, timeslicep, wyear)$(mTechRampUp(tech, region, year, timeslice, timeslicep) and mWyearYear(wyear, year))..
 * the row is in activity per slice, as the availability rows are: the rate form
 * (each activity over its share) times the share of `timeslice`
          vTechAct(tech, region, year, timeslicep, wyear)
@@ -1406,7 +1407,7 @@ eqTechRampUp(tech, region, year, timeslice, timeslicep, wyear)$mTechRampUp(tech,
          * vTechCap(tech, region, year);
 
 * Ramp Down factor - new mapping
-eqTechRampDown(tech, region, year, timeslice, timeslicep, wyear)$mTechRampDown(tech, region, year, timeslice, timeslicep)..
+eqTechRampDown(tech, region, year, timeslice, timeslicep, wyear)$(mTechRampDown(tech, region, year, timeslice, timeslicep) and mWyearYear(wyear, year))..
 * the row is in activity per slice, as the availability rows are: the rate form
 * (each activity over its share) times the share of `timeslice`
          vTechAct(tech, region, year, timeslice, wyear)
@@ -1429,12 +1430,12 @@ eqTechActGrp(tech, group, region, year, timeslice, wyear) Technology activity to
 ;
 
 * Connect activity with output
-eqTechActSng(tech, comm, region, year, timeslice, wyear)$meqTechActSng(tech, comm, region, year, timeslice)..
+eqTechActSng(tech, comm, region, year, timeslice, wyear)$(meqTechActSng(tech, comm, region, year, timeslice) and mWyearYear(wyear, year))..
   vTechAct(tech, region, year, timeslice, wyear) =e=
                  vTechOut(tech, comm, region, year, timeslice, wyear) /
                  pTechCact2cout(tech, comm, region, year, timeslice);
 
-eqTechActGrp(tech, group, region, year, timeslice, wyear)$meqTechActGrp(tech, group, region, year, timeslice)..
+eqTechActGrp(tech, group, region, year, timeslice, wyear)$(meqTechActGrp(tech, group, region, year, timeslice) and mWyearYear(wyear, year))..
     vTechAct(tech, region, year, timeslice, wyear) =e=
          sum(comm$mTechGroupComm(tech, group, comm),
                  (vTechOut(tech, comm, region, year, timeslice, wyear) /
@@ -1458,7 +1459,7 @@ eqTechAfcInpUp(tech, region, comm, year, timeslice, wyear) Technology commodity 
 ;
 
 * Availability commodity factor LO output equations
-eqTechAfcOutLo(tech, region, comm, year, timeslice, wyear)$meqTechAfcOutLo(tech, region, comm, year, timeslice)..
+eqTechAfcOutLo(tech, region, comm, year, timeslice, wyear)$(meqTechAfcOutLo(tech, region, comm, year, timeslice) and mWyearYear(wyear, year))..
          pTechCact2cout(tech, comm, region, year, timeslice) *
          pTechAfcLo(tech, comm, region, year, timeslice) *
 *         pYearFraction(year) *
@@ -1471,7 +1472,7 @@ eqTechAfcOutLo(tech, region, comm, year, timeslice, wyear)$meqTechAfcOutLo(tech,
          vTechOut(tech, comm, region, year, timeslice, wyear);
 
 * TechAfcOut fixed (lo = up)
-eqTechAfcOutFx(tech, region, comm, year, timeslice, wyear)$meqTechAfcOutFx(tech, region, comm, year, timeslice)..
+eqTechAfcOutFx(tech, region, comm, year, timeslice, wyear)$(meqTechAfcOutFx(tech, region, comm, year, timeslice) and mWyearYear(wyear, year))..
          pTechCact2cout(tech, comm, region, year, timeslice) *
          pTechAfcLo(tech, comm, region, year, timeslice) *
 *         pYearFraction(year) *
@@ -1484,7 +1485,7 @@ eqTechAfcOutFx(tech, region, comm, year, timeslice, wyear)$meqTechAfcOutFx(tech,
          vTechOut(tech, comm, region, year, timeslice, wyear);
 
 * Availability commodity factor UP output equations
-eqTechAfcOutUp(tech, region, comm, year, timeslice, wyear)$meqTechAfcOutUp(tech, region, comm, year, timeslice)..
+eqTechAfcOutUp(tech, region, comm, year, timeslice, wyear)$(meqTechAfcOutUp(tech, region, comm, year, timeslice) and mWyearYear(wyear, year))..
          vTechOut(tech, comm, region, year, timeslice, wyear)
          =l=
          pTechCact2cout(tech, comm, region, year, timeslice) *
@@ -1497,7 +1498,7 @@ eqTechAfcOutUp(tech, region, comm, year, timeslice, wyear)$meqTechAfcOutUp(tech,
                   sum(timeslicepp$mTimesliceParentChildE(timeslicepp, timeslice), pWeather(weather, wyear, regionp, year, timeslicepp))));
 
 * Availability commodity factor LO input equations
-eqTechAfcInpLo(tech, region, comm, year, timeslice, wyear)$meqTechAfcInpLo(tech, region, comm, year, timeslice)..
+eqTechAfcInpLo(tech, region, comm, year, timeslice, wyear)$(meqTechAfcInpLo(tech, region, comm, year, timeslice) and mWyearYear(wyear, year))..
          pTechAfcLo(tech, comm, region, year, timeslice) *
 *         pYearFraction(year) *
          pTechCap2act(tech) *
@@ -1509,7 +1510,7 @@ eqTechAfcInpLo(tech, region, comm, year, timeslice, wyear)$meqTechAfcInpLo(tech,
          vTechInp(tech, comm, region, year, timeslice, wyear);
 
 * TechAfcInp fixed (lo = up)
-eqTechAfcInpFx(tech, region, comm, year, timeslice, wyear)$meqTechAfcInpFx(tech, region, comm, year, timeslice)..
+eqTechAfcInpFx(tech, region, comm, year, timeslice, wyear)$(meqTechAfcInpFx(tech, region, comm, year, timeslice) and mWyearYear(wyear, year))..
          pTechAfcLo(tech, comm, region, year, timeslice) *
 *         pYearFraction(year) *
          pTechCap2act(tech) *
@@ -1521,7 +1522,7 @@ eqTechAfcInpFx(tech, region, comm, year, timeslice, wyear)$meqTechAfcInpFx(tech,
          vTechInp(tech, comm, region, year, timeslice, wyear);
 
 * Availability commodity factor UP input equations
-eqTechAfcInpUp(tech, region, comm, year, timeslice, wyear)$meqTechAfcInpUp(tech, region, comm, year, timeslice)..
+eqTechAfcInpUp(tech, region, comm, year, timeslice, wyear)$(meqTechAfcInpUp(tech, region, comm, year, timeslice) and mWyearYear(wyear, year))..
          vTechInp(tech, comm, region, year, timeslice, wyear)
          =l=
          pTechAfcUp(tech, comm, region, year, timeslice) *
@@ -1952,39 +1953,39 @@ eqTechVarom(tech, region, year)$mTechVarom(tech, region, year)..
         sum(timeslice$mTechTimeslice(tech, timeslice),
             pTechVarom(tech, region, year, timeslice)
             * pTimesliceWeight(year, timeslice)
-            * sum(wyear, pWyearWeight(wyear) * vTechAct(tech, region, year, timeslice, wyear))
+            * sum(wyear$mWyearYear(wyear, year), pWyearWeight(wyear, year) * vTechAct(tech, region, year, timeslice, wyear))
             +
             sum(comm$mTechInpComm(tech, comm),
                 pTechCvarom(tech, comm, region, year, timeslice)
                 * pTimesliceWeight(year, timeslice)
-                * sum(wyear, pWyearWeight(wyear) * vTechInp(tech, comm, region, year, timeslice, wyear)))
+                * sum(wyear$mWyearYear(wyear, year), pWyearWeight(wyear, year) * vTechInp(tech, comm, region, year, timeslice, wyear)))
             +
             sum((comm, regionp)$mTechProcAggRegion(tech, comm, region, regionp),
                 pTechCvarom(tech, comm, region, year, timeslice)
                 * pTimesliceWeight(year, timeslice)
-                * sum(wyear, pWyearWeight(wyear) * vTechInp(tech, comm, regionp, year, timeslice, wyear)))
+                * sum(wyear$mWyearYear(wyear, year), pWyearWeight(wyear, year) * vTechInp(tech, comm, regionp, year, timeslice, wyear)))
             +
             sum((comm, timeslicep)$mTechProcAggTimeslice(tech, comm, timeslice, timeslicep),
                 pTechCvarom(tech, comm, region, year, timeslice)
                 * pTimesliceWeight(year, timeslicep)
-                * sum(wyear, pWyearWeight(wyear) * vTechInp(tech, comm, region, year, timeslicep, wyear)))
+                * sum(wyear$mWyearYear(wyear, year), pWyearWeight(wyear, year) * vTechInp(tech, comm, region, year, timeslicep, wyear)))
             +
             sum(comm$mTechOutComm(tech, comm),
                 pTechCvarom(tech, comm, region, year, timeslice)
                 * pTimesliceWeight(year, timeslice)
-                * sum(wyear, pWyearWeight(wyear) * vTechOut(tech, comm, region, year, timeslice, wyear)))
+                * sum(wyear$mWyearYear(wyear, year), pWyearWeight(wyear, year) * vTechOut(tech, comm, region, year, timeslice, wyear)))
         )
 * aux flows sit at their commodity's slices, not the technology's
         +
         sum((comm, timeslice)$mvTechAOut(tech, comm, region, year, timeslice),
             pTechAvarom(tech, comm, region, year, timeslice)
             * pTimesliceWeight(year, timeslice)
-            * sum(wyear, pWyearWeight(wyear) * vTechAOut(tech, comm, region, year, timeslice, wyear)))
+            * sum(wyear$mWyearYear(wyear, year), pWyearWeight(wyear, year) * vTechAOut(tech, comm, region, year, timeslice, wyear)))
         +
         sum((comm, timeslice)$mvTechAInp(tech, comm, region, year, timeslice),
             pTechAvarom(tech, comm, region, year, timeslice)
             * pTimesliceWeight(year, timeslice)
-            * sum(wyear, pWyearWeight(wyear) * vTechAInp(tech, comm, region, year, timeslice, wyear)));
+            * sum(wyear$mWyearYear(wyear, year), pWyearWeight(wyear, year) * vTechAInp(tech, comm, region, year, timeslice, wyear)));
 
 
 **************************************
@@ -2001,7 +2002,7 @@ eqSupReserveFx(sup, comm, region)           Cumulative supply lower constraint f
 eqSupCost(sup, region, year)                Supply costs
 ;
 
-eqSupAvaUp(sup, comm, region, year, timeslice, wyear)$mSupAvaUp(sup, comm, region, year, timeslice)..
+eqSupAvaUp(sup, comm, region, year, timeslice, wyear)$(mSupAvaUp(sup, comm, region, year, timeslice) and mWyearYear(wyear, year))..
          vSupOut(sup, comm, region, year, timeslice, wyear)
          =l=
          pSupAvaUp(sup, comm, region, year, timeslice)
@@ -2010,7 +2011,7 @@ eqSupAvaUp(sup, comm, region, year, timeslice, wyear)$mSupAvaUp(sup, comm, regio
                 * sum(regionp$mWeatherRegionAt(weather, region, regionp),
                   sum(timeslicepp$mTimesliceParentChildE(timeslicepp, timeslice), pWeather(weather, wyear, regionp, year, timeslicepp))));
 
-eqSupAvaLo(sup, comm, region, year, timeslice, wyear)$meqSupAvaLo(sup, comm, region, year, timeslice)..
+eqSupAvaLo(sup, comm, region, year, timeslice, wyear)$(meqSupAvaLo(sup, comm, region, year, timeslice) and mWyearYear(wyear, year))..
          vSupOut(sup, comm, region, year, timeslice, wyear)
          =g=
          pSupAvaLo(sup, comm, region, year, timeslice)
@@ -2020,7 +2021,7 @@ eqSupAvaLo(sup, comm, region, year, timeslice, wyear)$meqSupAvaLo(sup, comm, reg
                   sum(timeslicepp$mTimesliceParentChildE(timeslicepp, timeslice), pWeather(weather, wyear, regionp, year, timeslicepp))));
 
 * SupAva fixed (lo = up)
-eqSupAvaFx(sup, comm, region, year, timeslice, wyear)$meqSupAvaFx(sup, comm, region, year, timeslice)..
+eqSupAvaFx(sup, comm, region, year, timeslice, wyear)$(meqSupAvaFx(sup, comm, region, year, timeslice) and mWyearYear(wyear, year))..
          vSupOut(sup, comm, region, year, timeslice, wyear)
          =e=
          pSupAvaLo(sup, comm, region, year, timeslice)
@@ -2034,7 +2035,7 @@ eqSupReserve(sup, comm, region)$mvSupReserve(sup, comm, region)..
          =e=
          sum((year, timeslice)$mSupAva(sup, comm, region, year, timeslice),
              pPeriodLen(year) * pTimesliceWeight(year, timeslice)
-             * sum(wyear, pWyearWeight(wyear) * vSupOut(sup, comm, region, year, timeslice, wyear))
+             * sum(wyear$mWyearYear(wyear, year), pWyearWeight(wyear, year) * vSupOut(sup, comm, region, year, timeslice, wyear))
 *              / pYearFraction(year)
          );
 
@@ -2054,7 +2055,7 @@ eqSupCost(sup, region, year)$mvSupCost(sup, region, year)..
          sum((comm, timeslice)$mSupAva(sup, comm, region, year, timeslice),
              pSupCost(sup, comm, region, year, timeslice)
              * pTimesliceWeight(year, timeslice)
-             * sum(wyear, pWyearWeight(wyear) * vSupOut(sup, comm, region, year, timeslice, wyear)));
+             * sum(wyear$mWyearYear(wyear, year), pWyearWeight(wyear, year) * vSupOut(sup, comm, region, year, timeslice, wyear)));
 
 **************************************
 ** Demand
@@ -2063,7 +2064,7 @@ Equation
 eqDemInp(comm, region, year, timeslice, wyear)  Demand equation
 ;
 
-eqDemInp(comm, region, year, timeslice, wyear)$mvDemInp(comm, region, year, timeslice)..
+eqDemInp(comm, region, year, timeslice, wyear)$(mvDemInp(comm, region, year, timeslice) and mWyearYear(wyear, year))..
          vDemInp(comm, region, year, timeslice, wyear)
          =e=
          sum(dem$mDemComm(dem, comm), pDemand(dem, comm, region, year, timeslice));
@@ -2076,7 +2077,7 @@ eqAggOutTot(comm, region, year, timeslice, wyear)         Aggregating-commodity 
 eqEmsFuelTot(comm, region, year, timeslice, wyear)        Total emissions from commodity consumption (weighted)
 ;
 
-eqAggOutTot(comm, region, year, timeslice, wyear)$mAggOut(comm, region, year, timeslice)..
+eqAggOutTot(comm, region, year, timeslice, wyear)$(mAggOut(comm, region, year, timeslice) and mWyearYear(wyear, year))..
          vAggOutTot(comm, region, year, timeslice, wyear)
          =e=
          sum(commp$mAggregateFactor(comm, commp),
@@ -2091,7 +2092,7 @@ eqAggOutTot(comm, region, year, timeslice, wyear)$mAggOut(comm, region, year, ti
                     )
             );
 
-eqEmsFuelTot(comm, region, year, timeslice, wyear)$mEmsFuelTot(comm, region, year, timeslice)..
+eqEmsFuelTot(comm, region, year, timeslice, wyear)$(mEmsFuelTot(comm, region, year, timeslice) and mWyearYear(wyear, year))..
      vEmsFuelTot(comm, region, year, timeslice, wyear)
          =e=
          sum(commp$(pEmissionFactor(comm, commp) > 0),
@@ -2147,7 +2148,7 @@ eqStorageOutFx(stg, comm, region, year, timeslice, wyear)  Storage output lower 
 * terms are per-YEAR (x pTimesliceShare), the flows (level, charge, discharge)
 * are summed over the storage's own child slices with pTimesliceAgg. Each flow
 * follows its OWN role's commodity set; the capacity terms sit outside the sums.
-eqStorageAInp(stg, comm, region, year, timeslice, wyear)$meqStorageAInp(stg, comm, region, year, timeslice)..
+eqStorageAInp(stg, comm, region, year, timeslice, wyear)$(meqStorageAInp(stg, comm, region, year, timeslice) and mWyearYear(wyear, year))..
   vStorageAInp(stg, comm, region, year, timeslice, wyear)$mvStorageAInp(stg, comm, region, year, timeslice)
 * A process COARSER than this aux commodity draws/emits it in every finer cell
 * beneath its own: the variables live there, the equation and its coefficients
@@ -2209,7 +2210,7 @@ eqStorageAInp(stg, comm, region, year, timeslice, wyear)$meqStorageAInp(stg, com
 * terms are per-YEAR (x pTimesliceShare), the flows (level, charge, discharge)
 * are summed over the storage's own child slices with pTimesliceAgg. Each flow
 * follows its OWN role's commodity set; the capacity terms sit outside the sums.
-eqStorageAOut(stg, comm, region, year, timeslice, wyear)$meqStorageAOut(stg, comm, region, year, timeslice)..
+eqStorageAOut(stg, comm, region, year, timeslice, wyear)$(meqStorageAOut(stg, comm, region, year, timeslice) and mWyearYear(wyear, year))..
   vStorageAOut(stg, comm, region, year, timeslice, wyear)$mvStorageAOut(stg, comm, region, year, timeslice)
 * A process COARSER than this aux commodity draws/emits it in every finer cell
 * beneath its own: the variables live there, the equation and its coefficients
@@ -2268,7 +2269,7 @@ eqStorageAOut(stg, comm, region, year, timeslice, wyear)$meqStorageAOut(stg, com
           )$mStorageCout2AOut(stg, comm, region, year, timeslicep))));
 
 * timeslicep == timeslice[-1]
-eqStorageLevel(stg, comm, region, year, timeslicep, timeslice, wyear)$meqStorageLevel(stg, comm, region, year, timeslicep, timeslice)..
+eqStorageLevel(stg, comm, region, year, timeslicep, timeslice, wyear)$(meqStorageLevel(stg, comm, region, year, timeslicep, timeslice) and mWyearYear(wyear, year))..
   vStorageLevel(stg, comm, region, year, timeslice, wyear)
   =e=
   pStorageStartLevel(stg, comm, region, year, timeslice)
@@ -2298,7 +2299,7 @@ eqStorageLevel(stg, comm, region, year, timeslicep, timeslice, wyear)$meqStorage
 *        )
 ;
 
-eqStorageAfLo(stg, comm, region, year, timeslice, wyear)$meqStorageAfLo(stg, comm, region, year, timeslice)..
+eqStorageAfLo(stg, comm, region, year, timeslice, wyear)$(meqStorageAfLo(stg, comm, region, year, timeslice) and mWyearYear(wyear, year))..
     vStorageLevel(stg, comm, region, year, timeslice, wyear)
     =g=
     pStorageAfLo(stg, region, year, timeslice) *
@@ -2309,7 +2310,7 @@ eqStorageAfLo(stg, comm, region, year, timeslice, wyear)$meqStorageAfLo(stg, com
                   sum(timeslicepp$mTimesliceParentChildE(timeslicepp, timeslice), pWeather(weather, wyear, regionp, year, timeslicepp))));
 
 * StorageAf fixed (lo = up)
-eqStorageAfFx(stg, comm, region, year, timeslice, wyear)$meqStorageAfFx(stg, comm, region, year, timeslice)..
+eqStorageAfFx(stg, comm, region, year, timeslice, wyear)$(meqStorageAfFx(stg, comm, region, year, timeslice) and mWyearYear(wyear, year))..
     vStorageLevel(stg, comm, region, year, timeslice, wyear)
     =e=
     pStorageAfLo(stg, region, year, timeslice) *
@@ -2319,7 +2320,7 @@ eqStorageAfFx(stg, comm, region, year, timeslice, wyear)$meqStorageAfFx(stg, com
              * sum(regionp$mWeatherRegionAt(weather, region, regionp),
                   sum(timeslicepp$mTimesliceParentChildE(timeslicepp, timeslice), pWeather(weather, wyear, regionp, year, timeslicepp))));
 
-eqStorageAfUp(stg, comm, region, year, timeslice, wyear)$meqStorageAfUp(stg, comm, region, year, timeslice)..
+eqStorageAfUp(stg, comm, region, year, timeslice, wyear)$(meqStorageAfUp(stg, comm, region, year, timeslice) and mWyearYear(wyear, year))..
     vStorageLevel(stg, comm, region, year, timeslice, wyear)
     =l=
     pStorageAfUp(stg, region, year, timeslice) *
@@ -2332,7 +2333,7 @@ eqStorageAfUp(stg, comm, region, year, timeslice, wyear)$meqStorageAfUp(stg, com
 * Soft floor, one row per tier: the level may fall below each tier's target and
 * each shortfall is priced in eqStorageShortCost, so the tier prices stack. Same
 * capacity term as eqStorageAfLo, no weather factor.
-eqStorageTarget(stg, tier, comm, region, year, timeslice, wyear)$meqStorageTarget(stg, tier, comm, region, year, timeslice)..
+eqStorageTarget(stg, tier, comm, region, year, timeslice, wyear)$(meqStorageTarget(stg, tier, comm, region, year, timeslice) and mWyearYear(wyear, year))..
     vStorageLevel(stg, comm, region, year, timeslice, wyear)
     + vStorageShort(stg, tier, comm, region, year, timeslice, wyear)
     =g=
@@ -2342,7 +2343,7 @@ eqStorageTarget(stg, tier, comm, region, year, timeslice, wyear)$meqStorageTarge
 * Draw only from what was ALREADY stored. This is stricter than the level's own
 * non-negativity, which would also permit discharging energy charged in the SAME
 * timeslice (pass-through) and would carry the decay factor; this does neither.
-eqStorageOutLevel(stg, comm, region, year, timeslice, wyear)$mvStorageLevel(stg, comm, region, year, timeslice)..
+eqStorageOutLevel(stg, comm, region, year, timeslice, wyear)$(mvStorageLevel(stg, comm, region, year, timeslice) and mWyearYear(wyear, year))..
   sum(commp$mvStorageOut(stg, commp, region, year, timeslice),
       vStorageOut(stg, commp, region, year, timeslice, wyear)
       / pStorageOutEff(stg, commp, region, year, timeslice))
@@ -2351,7 +2352,7 @@ eqStorageOutLevel(stg, comm, region, year, timeslice, wyear)$mvStorageLevel(stg,
    vStorageLevel(stg, comm, region, year, timeslice, wyear);
 
 * Input constraints
-eqStorageInpUp(stg, comm, region, year, timeslice, wyear)$meqStorageInpUp(stg, comm, region, year, timeslice)..
+eqStorageInpUp(stg, comm, region, year, timeslice, wyear)$(meqStorageInpUp(stg, comm, region, year, timeslice) and mWyearYear(wyear, year))..
   vStorageInp(stg, comm, region, year, timeslice, wyear) =l=
 *    pStorageDuration(stg) *
     (vStorageInpCap(stg, region, year)$mStorageInpCap(stg, region, year)
@@ -2367,7 +2368,7 @@ eqStorageInpUp(stg, comm, region, year, timeslice, wyear)$meqStorageInpUp(stg, c
            * sum(regionp$mWeatherRegionAt(weather, region, regionp),
                   sum(timeslicepp$mTimesliceParentChildE(timeslicepp, timeslice), pWeather(weather, wyear, regionp, year, timeslicepp))));
 
-eqStorageInpLo(stg, comm, region, year, timeslice, wyear)$meqStorageInpLo(stg, comm, region, year, timeslice)..
+eqStorageInpLo(stg, comm, region, year, timeslice, wyear)$(meqStorageInpLo(stg, comm, region, year, timeslice) and mWyearYear(wyear, year))..
   vStorageInp(stg, comm, region, year, timeslice, wyear) =g=
 *    pStorageDuration(stg) *
     (vStorageInpCap(stg, region, year)$mStorageInpCap(stg, region, year)
@@ -2384,7 +2385,7 @@ eqStorageInpLo(stg, comm, region, year, timeslice, wyear)$meqStorageInpLo(stg, c
                   sum(timeslicepp$mTimesliceParentChildE(timeslicepp, timeslice), pWeather(weather, wyear, regionp, year, timeslicepp))));
 
 * StorageInp fixed (lo = up)
-eqStorageInpFx(stg, comm, region, year, timeslice, wyear)$meqStorageInpFx(stg, comm, region, year, timeslice)..
+eqStorageInpFx(stg, comm, region, year, timeslice, wyear)$(meqStorageInpFx(stg, comm, region, year, timeslice) and mWyearYear(wyear, year))..
   vStorageInp(stg, comm, region, year, timeslice, wyear) =e=
 *    pStorageDuration(stg) *
     (vStorageInpCap(stg, region, year)$mStorageInpCap(stg, region, year)
@@ -2401,7 +2402,7 @@ eqStorageInpFx(stg, comm, region, year, timeslice, wyear)$meqStorageInpFx(stg, c
                   sum(timeslicepp$mTimesliceParentChildE(timeslicepp, timeslice), pWeather(weather, wyear, regionp, year, timeslicepp))));
 
 * Output constraints
-eqStorageOutUp(stg, comm, region, year, timeslice, wyear)$meqStorageOutUp(stg, comm, region, year, timeslice)..
+eqStorageOutUp(stg, comm, region, year, timeslice, wyear)$(meqStorageOutUp(stg, comm, region, year, timeslice) and mWyearYear(wyear, year))..
   vStorageOut(stg, comm, region, year, timeslice, wyear) =l=
 *    pStorageDuration(stg) *
     vStorageOutCap(stg, region, year)
@@ -2412,7 +2413,7 @@ eqStorageOutUp(stg, comm, region, year, timeslice, wyear)$meqStorageOutUp(stg, c
            * sum(regionp$mWeatherRegionAt(weather, region, regionp),
                   sum(timeslicepp$mTimesliceParentChildE(timeslicepp, timeslice), pWeather(weather, wyear, regionp, year, timeslicepp))));
 
-eqStorageOutLo(stg, comm, region, year, timeslice, wyear)$meqStorageOutLo(stg, comm, region, year, timeslice)..
+eqStorageOutLo(stg, comm, region, year, timeslice, wyear)$(meqStorageOutLo(stg, comm, region, year, timeslice) and mWyearYear(wyear, year))..
   vStorageOut(stg, comm, region, year, timeslice, wyear)  =g=
 *    pStorageDuration(stg) *
     vStorageOutCap(stg, region, year)
@@ -2424,7 +2425,7 @@ eqStorageOutLo(stg, comm, region, year, timeslice, wyear)$meqStorageOutLo(stg, c
                   sum(timeslicepp$mTimesliceParentChildE(timeslicepp, timeslice), pWeather(weather, wyear, regionp, year, timeslicepp))));
 
 * StorageOut fixed (lo = up)
-eqStorageOutFx(stg, comm, region, year, timeslice, wyear)$meqStorageOutFx(stg, comm, region, year, timeslice)..
+eqStorageOutFx(stg, comm, region, year, timeslice, wyear)$(meqStorageOutFx(stg, comm, region, year, timeslice) and mWyearYear(wyear, year))..
   vStorageOut(stg, comm, region, year, timeslice, wyear)  =e=
 *    pStorageDuration(stg) *
     vStorageOutCap(stg, region, year)
@@ -2717,22 +2718,22 @@ eqStorageVarom(stg, region, year)$mStorageVarom(stg, region, year)..
              sum(timeslice$mCommTimeslice(comm, timeslice),
                  pStorageCostInp(stg, region, year, timeslice)
                     * pTimesliceWeight(year, timeslice)
-                    * sum(wyear, pWyearWeight(wyear) * vStorageInp(stg, comm, region, year, timeslice, wyear))))
+                    * sum(wyear$mWyearYear(wyear, year), pWyearWeight(wyear, year) * vStorageInp(stg, comm, region, year, timeslice, wyear))))
           + sum((comm, regionp)$mStorageProcAggRegion(stg, comm, region, regionp),
              sum(timeslice$mCommTimeslice(comm, timeslice),
                  pStorageCostInp(stg, region, year, timeslice)
                     * pTimesliceWeight(year, timeslice)
-                    * sum(wyear, pWyearWeight(wyear) * vStorageInp(stg, comm, regionp, year, timeslice, wyear))))
+                    * sum(wyear$mWyearYear(wyear, year), pWyearWeight(wyear, year) * vStorageInp(stg, comm, regionp, year, timeslice, wyear))))
           + sum(comm$mStorageOutComm(stg, comm),
              sum(timeslice$mCommTimeslice(comm, timeslice),
                  pStorageCostOut(stg, region, year, timeslice)
                     * pTimesliceWeight(year, timeslice)
-                    * sum(wyear, pWyearWeight(wyear) * vStorageOut(stg, comm, region, year, timeslice, wyear))))
+                    * sum(wyear$mWyearYear(wyear, year), pWyearWeight(wyear, year) * vStorageOut(stg, comm, region, year, timeslice, wyear))))
           + sum(comm$mStorageStgComm(stg, comm),
              sum(timeslice$mCommTimeslice(comm, timeslice),
                  pStorageCostStore(stg, region, year, timeslice)
                     * pTimesliceWeight(year, timeslice)
-                    * sum(wyear, pWyearWeight(wyear) * vStorageLevel(stg, comm, region, year, timeslice, wyear))
+                    * sum(wyear$mWyearYear(wyear, year), pWyearWeight(wyear, year) * vStorageLevel(stg, comm, region, year, timeslice, wyear))
              )
          );
 
@@ -2744,7 +2745,7 @@ eqStorageShortCost(stg, region, year)$mStorageShortCost(stg, region, year)..
              sum((tier, timeslice)$meqStorageTarget(stg, tier, comm, region, year, timeslice),
                  pStorageTargetCost(stg, tier, region, year, timeslice)
                     * pTimesliceWeight(year, timeslice)
-                    * sum(wyear, pWyearWeight(wyear) * vStorageShort(stg, tier, comm, region, year, timeslice, wyear))
+                    * sum(wyear$mWyearYear(wyear, year), pWyearWeight(wyear, year) * vStorageShort(stg, tier, comm, region, year, timeslice, wyear))
              )
          );
 
@@ -2798,7 +2799,7 @@ eqExportIrCost(trade, region, year)               Interregional trade export cos
 
 * [moved] * rewritten (dropped sum(timeslicep$mCommTimesliceOrParent..
 
-eqImportTot(comm, dst, year, timeslice, wyear)$mImport(comm, dst, year, timeslice)..
+eqImportTot(comm, dst, year, timeslice, wyear)$(mImport(comm, dst, year, timeslice) and mWyearYear(wyear, year))..
   vImportTot(comm, dst, year, timeslice, wyear) =e=
     sum(trade$mTradeComm(trade, comm),
       sum(src$mTradeRoutes(trade, src, dst),
@@ -2816,7 +2817,7 @@ eqImportTot(comm, dst, year, timeslice, wyear)$mImport(comm, dst, year, timeslic
 
 * [moved] * rewritten (dropped sum(timeslicep$mCommTimesliceOrParent..
 
-eqExportTot(comm, src, year, timeslice, wyear)$mExport(comm, src, year, timeslice)..
+eqExportTot(comm, src, year, timeslice, wyear)$(mExport(comm, src, year, timeslice) and mWyearYear(wyear, year))..
 
   vExportTot(comm, src, year, timeslice, wyear)
   =e=
@@ -2832,27 +2833,27 @@ eqExportTot(comm, src, year, timeslice, wyear)$mExport(comm, src, year, timeslic
   );
 *  ) * pTimesliceWeight(year, timeslice);
 
-eqTradeFlowUp(trade, comm, src, dst, year, timeslice, wyear)$meqTradeFlowUp(trade, comm, src, dst, year, timeslice)..
+eqTradeFlowUp(trade, comm, src, dst, year, timeslice, wyear)$(meqTradeFlowUp(trade, comm, src, dst, year, timeslice) and mWyearYear(wyear, year))..
       vTradeIr(trade, comm, src, dst, year, timeslice, wyear) =l= pTradeIrUp(trade, src, dst, year, timeslice);
 
-eqTradeFlowLo(trade, comm, src, dst, year, timeslice, wyear)$meqTradeFlowLo(trade, comm, src, dst, year, timeslice)..
+eqTradeFlowLo(trade, comm, src, dst, year, timeslice, wyear)$(meqTradeFlowLo(trade, comm, src, dst, year, timeslice) and mWyearYear(wyear, year))..
       vTradeIr(trade, comm, src, dst, year, timeslice, wyear) =g= pTradeIrLo(trade, src, dst, year, timeslice);
 
 * TradeFlow fixed (lo = up)
-eqTradeFlowFx(trade, comm, src, dst, year, timeslice, wyear)$meqTradeFlowFx(trade, comm, src, dst, year, timeslice)..
+eqTradeFlowFx(trade, comm, src, dst, year, timeslice, wyear)$(meqTradeFlowFx(trade, comm, src, dst, year, timeslice) and mWyearYear(wyear, year))..
       vTradeIr(trade, comm, src, dst, year, timeslice, wyear) =e= pTradeIrLo(trade, src, dst, year, timeslice);
 
 * Relative flow bounds: a fraction of the object own capacity rather than an
 * absolute quantity, so one trade object carrying several routes can rate each
 * of them. Gated, hence absent unless af is declared.
-eqTradeIrAfUp(trade, comm, src, dst, year, timeslice, wyear)$meqTradeIrAfUp(trade, comm, src, dst, year, timeslice)..
+eqTradeIrAfUp(trade, comm, src, dst, year, timeslice, wyear)$(meqTradeIrAfUp(trade, comm, src, dst, year, timeslice) and mWyearYear(wyear, year))..
       vTradeIr(trade, comm, src, dst, year, timeslice, wyear) =l= pTradeIrAfUp(trade, src, dst, year, timeslice) * pTradeCap2Act(trade) * vTradeCap(trade, year) * pTimesliceShare(timeslice) *
          prod(weather$mTradeWeatherAfUp(weather, trade, src, dst),
               pTradeWeatherAfUp(weather, trade, src, dst) *
               sum(regionp$mWeatherRegionAt(weather, src, regionp),
                   sum(timeslicepp$mTimesliceParentChildE(timeslicepp, timeslice), pWeather(weather, wyear, regionp, year, timeslicepp))));
 
-eqTradeIrAfLo(trade, comm, src, dst, year, timeslice, wyear)$meqTradeIrAfLo(trade, comm, src, dst, year, timeslice)..
+eqTradeIrAfLo(trade, comm, src, dst, year, timeslice, wyear)$(meqTradeIrAfLo(trade, comm, src, dst, year, timeslice) and mWyearYear(wyear, year))..
       vTradeIr(trade, comm, src, dst, year, timeslice, wyear) =g= pTradeIrAfLo(trade, src, dst, year, timeslice) * pTradeCap2Act(trade) * vTradeCap(trade, year) * pTimesliceShare(timeslice) *
          prod(weather$mTradeWeatherAfLo(weather, trade, src, dst),
               pTradeWeatherAfLo(weather, trade, src, dst) *
@@ -2860,7 +2861,7 @@ eqTradeIrAfLo(trade, comm, src, dst, year, timeslice, wyear)$meqTradeIrAfLo(trad
                   sum(timeslicepp$mTimesliceParentChildE(timeslicepp, timeslice), pWeather(weather, wyear, regionp, year, timeslicepp))));
 
 * TradeIrAf fixed (lo = up)
-eqTradeIrAfFx(trade, comm, src, dst, year, timeslice, wyear)$meqTradeIrAfFx(trade, comm, src, dst, year, timeslice)..
+eqTradeIrAfFx(trade, comm, src, dst, year, timeslice, wyear)$(meqTradeIrAfFx(trade, comm, src, dst, year, timeslice) and mWyearYear(wyear, year))..
       vTradeIr(trade, comm, src, dst, year, timeslice, wyear) =e= pTradeIrAfLo(trade, src, dst, year, timeslice) * pTradeCap2Act(trade) * vTradeCap(trade, year) * pTimesliceShare(timeslice) *
          prod(weather$mTradeWeatherAfLo(weather, trade, src, dst),
               pTradeWeatherAfLo(weather, trade, src, dst) *
@@ -2868,7 +2869,7 @@ eqTradeIrAfFx(trade, comm, src, dst, year, timeslice, wyear)$meqTradeIrAfFx(trad
                   sum(timeslicepp$mTimesliceParentChildE(timeslicepp, timeslice), pWeather(weather, wyear, regionp, year, timeslicepp))));
 
 * TradeIrAfs: a route's flow over a timeframe, relative to capacity
-eqTradeIrAfsUp(trade, src, dst, year, timeslice, wyear)$meqTradeIrAfsUp(trade, src, dst, year, timeslice)..
+eqTradeIrAfsUp(trade, src, dst, year, timeslice, wyear)$(meqTradeIrAfsUp(trade, src, dst, year, timeslice) and mWyearYear(wyear, year))..
       sum((comm, timeslicep)$(mTimesliceParentChildE(timeslice, timeslicep) and mvTradeIr(trade, comm, src, dst, year, timeslicep)),
          pTimesliceAgg(year, timeslice, timeslicep) * vTradeIr(trade, comm, src, dst, year, timeslicep, wyear))
       =l= pTradeIrAfsUp(trade, src, dst, year, timeslice) * pTradeCap2Act(trade) * vTradeCap(trade, year) * pTimesliceShare(timeslice) *
@@ -2877,7 +2878,7 @@ eqTradeIrAfsUp(trade, src, dst, year, timeslice, wyear)$meqTradeIrAfsUp(trade, s
               sum(regionp$mWeatherRegionAt(weather, src, regionp),
                   sum(timeslicepp$mTimesliceParentChildE(timeslicepp, timeslice), pWeather(weather, wyear, regionp, year, timeslicepp))));
 
-eqTradeIrAfsLo(trade, src, dst, year, timeslice, wyear)$meqTradeIrAfsLo(trade, src, dst, year, timeslice)..
+eqTradeIrAfsLo(trade, src, dst, year, timeslice, wyear)$(meqTradeIrAfsLo(trade, src, dst, year, timeslice) and mWyearYear(wyear, year))..
       sum((comm, timeslicep)$(mTimesliceParentChildE(timeslice, timeslicep) and mvTradeIr(trade, comm, src, dst, year, timeslicep)),
          pTimesliceAgg(year, timeslice, timeslicep) * vTradeIr(trade, comm, src, dst, year, timeslicep, wyear))
       =g= pTradeIrAfsLo(trade, src, dst, year, timeslice) * pTradeCap2Act(trade) * vTradeCap(trade, year) * pTimesliceShare(timeslice) *
@@ -2886,7 +2887,7 @@ eqTradeIrAfsLo(trade, src, dst, year, timeslice, wyear)$meqTradeIrAfsLo(trade, s
               sum(regionp$mWeatherRegionAt(weather, src, regionp),
                   sum(timeslicepp$mTimesliceParentChildE(timeslicepp, timeslice), pWeather(weather, wyear, regionp, year, timeslicepp))));
 
-eqTradeIrAfsFx(trade, src, dst, year, timeslice, wyear)$meqTradeIrAfsFx(trade, src, dst, year, timeslice)..
+eqTradeIrAfsFx(trade, src, dst, year, timeslice, wyear)$(meqTradeIrAfsFx(trade, src, dst, year, timeslice) and mWyearYear(wyear, year))..
       sum((comm, timeslicep)$(mTimesliceParentChildE(timeslice, timeslicep) and mvTradeIr(trade, comm, src, dst, year, timeslicep)),
          pTimesliceAgg(year, timeslice, timeslicep) * vTradeIr(trade, comm, src, dst, year, timeslicep, wyear))
       =e= pTradeIrAfsLo(trade, src, dst, year, timeslice) * pTradeCap2Act(trade) * vTradeCap(trade, year) * pTimesliceShare(timeslice) *
@@ -2905,7 +2906,7 @@ eqImportIrCost(trade, region, year)$mImportIrCost(trade, region, year)..
         sum(comm$mTradeComm(trade, comm),
             sum(timeslice$mTradeTimeslice(trade, timeslice),
                 ((pTradeIrMarkup(trade, src, region, year, timeslice)
-                  ) * sum(wyear, pWyearWeight(wyear) * vTradeIr(trade, comm, src, region, year, timeslice, wyear)) * pTimesliceWeight(year, timeslice)
+                  ) * sum(wyear$mWyearYear(wyear, year), pWyearWeight(wyear, year) * vTradeIr(trade, comm, src, region, year, timeslice, wyear)) * pTimesliceWeight(year, timeslice)
                 )$mvTradeIr(trade, comm, src, region, year, timeslice)
             )
         )
@@ -2920,24 +2921,24 @@ eqExportIrCost(trade, region, year)$mExportIrCost(trade, region, year)..
             sum(timeslice$mTradeTimeslice(trade, timeslice),
                 ((pTradeIrVarom(trade, region, dst, year, timeslice)
                   - pTradeIrMarkup(trade, region, dst, year, timeslice)
-                  ) * sum(wyear, pWyearWeight(wyear) * vTradeIr(trade, comm, region, dst, year, timeslice, wyear)) * pTimesliceWeight(year, timeslice)
+                  ) * sum(wyear$mWyearYear(wyear, year), pWyearWeight(wyear, year) * vTradeIr(trade, comm, region, dst, year, timeslice, wyear)) * pTimesliceWeight(year, timeslice)
                  )$mvTradeIr(trade, comm, region, dst, year, timeslice)
             )
         )
     );
 
-eqExportRowUp(expp, comm, region, year, timeslice, wyear)$mExportRowUp(expp, comm, region, year, timeslice)..
+eqExportRowUp(expp, comm, region, year, timeslice, wyear)$(mExportRowUp(expp, comm, region, year, timeslice) and mWyearYear(wyear, year))..
   vExportRow(expp, comm, region, year, timeslice, wyear)
   =l=
   pExportRowUp(expp, region, year, timeslice);
 
-eqExportRowLo(expp, comm, region, year, timeslice, wyear)$meqExportRowLo(expp, comm, region, year, timeslice)..
+eqExportRowLo(expp, comm, region, year, timeslice, wyear)$(meqExportRowLo(expp, comm, region, year, timeslice) and mWyearYear(wyear, year))..
   vExportRow(expp, comm, region, year, timeslice, wyear)
   =g=
   pExportRowLo(expp, region, year, timeslice);
 
 * ExportRow fixed (lo = up)
-eqExportRowFx(expp, comm, region, year, timeslice, wyear)$meqExportRowFx(expp, comm, region, year, timeslice)..
+eqExportRowFx(expp, comm, region, year, timeslice, wyear)$(meqExportRowFx(expp, comm, region, year, timeslice) and mWyearYear(wyear, year))..
   vExportRow(expp, comm, region, year, timeslice, wyear)
   =e=
   pExportRowLo(expp, region, year, timeslice);
@@ -2947,7 +2948,7 @@ eqExportRowCum(expp, comm)$mExpComm(expp, comm)..
   =e=
   sum((region, year, timeslice)$mExportRow(expp, comm, region, year, timeslice),
       pPeriodLen(year) * pTimesliceWeight(year, timeslice)
-      * sum(wyear, pWyearWeight(wyear) * vExportRow(expp, comm, region, year, timeslice, wyear))
+      * sum(wyear$mWyearYear(wyear, year), pWyearWeight(wyear, year) * vExportRow(expp, comm, region, year, timeslice, wyear))
   );
 
 eqExportRowResUp(expp, comm)$mExportRowCumUp(expp, comm)..
@@ -2959,17 +2960,17 @@ eqExportRowCost(expp, region, year)$mExportRowCost(expp, region, year)..
   =e=
   - sum((comm, timeslice)$mExportRow(expp, comm, region, year, timeslice),
       pExportRowPrice(expp, region, year, timeslice) * pTimesliceWeight(year, timeslice)
-      * sum(wyear, pWyearWeight(wyear) * vExportRow(expp, comm, region, year, timeslice, wyear))
+      * sum(wyear$mWyearYear(wyear, year), pWyearWeight(wyear, year) * vExportRow(expp, comm, region, year, timeslice, wyear))
   );
 
-eqImportRowUp(imp, comm, region, year, timeslice, wyear)$mImportRowUp(imp, comm, region, year, timeslice)..
+eqImportRowUp(imp, comm, region, year, timeslice, wyear)$(mImportRowUp(imp, comm, region, year, timeslice) and mWyearYear(wyear, year))..
   vImportRow(imp, comm, region, year, timeslice, wyear)  =l= pImportRowUp(imp, region, year, timeslice);
 
-eqImportRowLo(imp, comm, region, year, timeslice, wyear)$meqImportRowLo(imp, comm, region, year, timeslice)..
+eqImportRowLo(imp, comm, region, year, timeslice, wyear)$(meqImportRowLo(imp, comm, region, year, timeslice) and mWyearYear(wyear, year))..
   vImportRow(imp, comm, region, year, timeslice, wyear)  =g= pImportRowLo(imp, region, year, timeslice);
 
 * ImportRow fixed (lo = up)
-eqImportRowFx(imp, comm, region, year, timeslice, wyear)$meqImportRowFx(imp, comm, region, year, timeslice)..
+eqImportRowFx(imp, comm, region, year, timeslice, wyear)$(meqImportRowFx(imp, comm, region, year, timeslice) and mWyearYear(wyear, year))..
   vImportRow(imp, comm, region, year, timeslice, wyear)  =e= pImportRowLo(imp, region, year, timeslice);
 
 eqImportRowCum(imp, comm)$mImpComm(imp, comm)..
@@ -2977,7 +2978,7 @@ eqImportRowCum(imp, comm)$mImpComm(imp, comm)..
   =e=
   sum((region, year, timeslice)$mImportRow(imp, comm, region, year, timeslice),
       pPeriodLen(year) * pTimesliceWeight(year, timeslice)
-      * sum(wyear, pWyearWeight(wyear) * vImportRow(imp, comm, region, year, timeslice, wyear))
+      * sum(wyear$mWyearYear(wyear, year), pWyearWeight(wyear, year) * vImportRow(imp, comm, region, year, timeslice, wyear))
   );
 
 eqImportRowResUp(imp, comm)$mImportRowCumUp(imp, comm)..
@@ -2989,7 +2990,7 @@ eqImportRowCost(imp, region, year)$mImportRowCost(imp, region, year)..
   =e=
   sum((comm, timeslice)$mImportRow(imp, comm, region, year, timeslice),
       pImportRowPrice(imp, region, year, timeslice) * pTimesliceWeight(year, timeslice)
-      * sum(wyear, pWyearWeight(wyear) * vImportRow(imp, comm, region, year, timeslice, wyear))
+      * sum(wyear$mWyearYear(wyear, year), pWyearWeight(wyear, year) * vImportRow(imp, comm, region, year, timeslice, wyear))
   );
 
 ********************************************************************************
@@ -2997,7 +2998,7 @@ eqImportRowCost(imp, region, year)$mImportRowCost(imp, region, year)..
 ********************************************************************************
 
 * Capacity to activity constraint
-eqTradeCapFlow(trade, comm, year, timeslice, wyear)$meqTradeCapFlow(trade, comm, year, timeslice)..
+eqTradeCapFlow(trade, comm, year, timeslice, wyear)$(meqTradeCapFlow(trade, comm, year, timeslice) and mWyearYear(wyear, year))..
          pTimesliceShare(timeslice) * pTradeCap2Act(trade) * vTradeCap(trade, year) =g=
                  sum((src, dst)$mvTradeIr(trade, comm, src, dst, year, timeslice),
                      vTradeIr(trade, comm, src, dst, year, timeslice, wyear)
@@ -3081,7 +3082,7 @@ eqTradeIrAInpTot(comm, region, year, timeslice, wyear) Trade auxiliary commodity
 eqTradeIrAOutTot(comm, region, year, timeslice, wyear) Trade auxiliary commodity output
 ;
 
-eqTradeIrAInp(trade, comm, region, year, timeslice, wyear)$mvTradeIrAInp(trade, comm, region, year, timeslice)..
+eqTradeIrAInp(trade, comm, region, year, timeslice, wyear)$(mvTradeIrAInp(trade, comm, region, year, timeslice) and mWyearYear(wyear, year))..
   vTradeIrAInp(trade, comm, region, year, timeslice, wyear)
   =e=
   sum(dst$mTradeIrCsrc2Ainp(trade, comm, region, dst, year, timeslice),
@@ -3099,7 +3100,7 @@ eqTradeIrAInp(trade, comm, region, year, timeslice, wyear)$mvTradeIrAInp(trade, 
         )
   );
 
-eqTradeIrAOut(trade, comm, region, year, timeslice, wyear)$mvTradeIrAOut(trade, comm, region, year, timeslice)..
+eqTradeIrAOut(trade, comm, region, year, timeslice, wyear)$(mvTradeIrAOut(trade, comm, region, year, timeslice) and mWyearYear(wyear, year))..
   vTradeIrAOut(trade, comm, region, year, timeslice, wyear)
   =e=
   sum(dst$mTradeIrCsrc2Aout(trade, comm, region, dst, year, timeslice),
@@ -3117,7 +3118,7 @@ eqTradeIrAOut(trade, comm, region, year, timeslice, wyear)$mvTradeIrAOut(trade, 
         )
   );
 
-eqTradeIrAInpTot(comm, region, year, timeslice, wyear)$mvTradeIrAInpTot(comm, region, year, timeslice)..
+eqTradeIrAInpTot(comm, region, year, timeslice, wyear)$(mvTradeIrAInpTot(comm, region, year, timeslice) and mWyearYear(wyear, year))..
   vTradeIrAInpTot(comm, region, year, timeslice, wyear)
   =e=
 *  pTimesliceWeight(year, timeslice) *
@@ -3128,7 +3129,7 @@ eqTradeIrAInpTot(comm, region, year, timeslice, wyear)$mvTradeIrAInpTot(comm, re
       vTradeIrAInp(trade, comm, region, year, timeslicep, wyear)
   );
 
-eqTradeIrAOutTot(comm, region, year, timeslice, wyear)$mvTradeIrAOutTot(comm, region, year, timeslice)..
+eqTradeIrAOutTot(comm, region, year, timeslice, wyear)$(mvTradeIrAOutTot(comm, region, year, timeslice) and mWyearYear(wyear, year))..
   vTradeIrAOutTot(comm, region, year, timeslice, wyear)
   =e=
 *  pTimesliceWeight(year, timeslice) *
@@ -3159,16 +3160,16 @@ eqStorageInpTot(comm, region, year, timeslice, wyear)  Storage total input
 eqStorageOutTot(comm, region, year, timeslice, wyear)  Storage total output
 ;
 
-eqBalLo(comm, region, year, timeslice, wyear)$meqBalLo(comm, region, year, timeslice)..
+eqBalLo(comm, region, year, timeslice, wyear)$(meqBalLo(comm, region, year, timeslice) and mWyearYear(wyear, year))..
   vBalance(comm, region, year, timeslice, wyear) =g= 0;
 
-eqBalUp(comm, region, year, timeslice, wyear)$meqBalUp(comm, region, year, timeslice)..
+eqBalUp(comm, region, year, timeslice, wyear)$(meqBalUp(comm, region, year, timeslice) and mWyearYear(wyear, year))..
   vBalance(comm, region, year, timeslice, wyear) =l= 0;
 
-eqBalFx(comm, region, year, timeslice, wyear)$meqBalFx(comm, region, year, timeslice)..
+eqBalFx(comm, region, year, timeslice, wyear)$(meqBalFx(comm, region, year, timeslice) and mWyearYear(wyear, year))..
   vBalance(comm, region, year, timeslice, wyear) =e= 0;
 
-eqBal(comm, region, year, timeslice, wyear)$mvBalance(comm, region, year, timeslice)..
+eqBal(comm, region, year, timeslice, wyear)$(mvBalance(comm, region, year, timeslice) and mWyearYear(wyear, year))..
   vBalance(comm, region, year, timeslice, wyear)
 * pTimesliceWeight(year, timeslice)
   =e=
@@ -3178,7 +3179,7 @@ eqBal(comm, region, year, timeslice, wyear)$mvBalance(comm, region, year, timesl
 
 * [agg-rewrite] eqBalanceRY/vBalanceRY retired (dead reporting)
 
-eqOutTot(comm, region, year, timeslice, wyear)$mvOutTot(comm, region, year, timeslice)..
+eqOutTot(comm, region, year, timeslice, wyear)$(mvOutTot(comm, region, year, timeslice) and mWyearYear(wyear, year))..
          vOutTot(comm, region, year, timeslice, wyear)
          =e=
            vDummyImport(comm, region, year, timeslice, wyear)$mDummyImport(comm, region, year, timeslice)
@@ -3212,7 +3213,7 @@ eqOutTot(comm, region, year, timeslice, wyear)$mvOutTot(comm, region, year, time
 * [agg-rewrite] eqOut2Lo removed (up-aggregation in eqOutTot; vOut2Lo retired)
 * [moved] eqOut2Lo(comm, region, year, timeslice)$mOut2Lo(comm, region
 
-eqInpTot(comm, region, year, timeslice, wyear)$mvInpTot(comm, region, year, timeslice)..
+eqInpTot(comm, region, year, timeslice, wyear)$(mvInpTot(comm, region, year, timeslice) and mWyearYear(wyear, year))..
         vInpTot(comm, region, year, timeslice, wyear)
         =e=
          vDemInp(comm, region, year, timeslice, wyear)$mvDemInp(comm, region, year, timeslice)
@@ -3244,7 +3245,7 @@ eqInpTot(comm, region, year, timeslice, wyear)$mvInpTot(comm, region, year, time
 * [agg-rewrite] eqInp2Lo removed (up-aggregation in eqInpTot; vInp2Lo retired)
 * [moved] eqInp2Lo(comm, region, year, timeslice)$mInp2Lo(comm, region
 
-eqSupOutTot(comm, region, year, timeslice, wyear)$mSupOutTot(comm, region, year, timeslice)..
+eqSupOutTot(comm, region, year, timeslice, wyear)$(mSupOutTot(comm, region, year, timeslice) and mWyearYear(wyear, year))..
           vSupOutTot(comm, region, year, timeslice, wyear)
           =e=
           sum(sup$(mSupComm(sup, comm)
@@ -3261,7 +3262,7 @@ eqSupOutTot(comm, region, year, timeslice, wyear)$mSupOutTot(comm, region, year,
 *          );
 
 *$ontext
-eqTechInpTot(comm, region, year, timeslice, wyear)$mTechInpTot(comm, region, year, timeslice)..
+eqTechInpTot(comm, region, year, timeslice, wyear)$(mTechInpTot(comm, region, year, timeslice) and mWyearYear(wyear, year))..
         vTechInpTot(comm, region, year, timeslice, wyear)
         =e=
 *        pTimesliceWeight(year, timeslice) *
@@ -3290,7 +3291,7 @@ eqTechInpTot(comm, region, year, timeslice, wyear)$mTechInpTot(comm, region, yea
             )
         );
 
-eqTechOutTot(comm, region, year, timeslice, wyear)$mTechOutTot(comm, region, year, timeslice)..
+eqTechOutTot(comm, region, year, timeslice, wyear)$(mTechOutTot(comm, region, year, timeslice) and mWyearYear(wyear, year))..
         vTechOutTot(comm, region, year, timeslice, wyear)
         =e=
 *        pTimesliceWeight(year, timeslice) *
@@ -3321,7 +3322,7 @@ eqTechOutTot(comm, region, year, timeslice, wyear)$mTechOutTot(comm, region, yea
 
 * [agg-rewrite] eqTechOutRY/vTechOutRY retired (dead reporting)
 
-eqStorageInpTot(comm, region, year, timeslice, wyear)$mStorageInpTot(comm, region, year, timeslice)..
+eqStorageInpTot(comm, region, year, timeslice, wyear)$(mStorageInpTot(comm, region, year, timeslice) and mWyearYear(wyear, year))..
         vStorageInpTot(comm, region, year, timeslice, wyear)
         =e=
         sum(stg$mStorageInpCommSameTimeslice(stg, comm),
@@ -3346,7 +3347,7 @@ eqStorageInpTot(comm, region, year, timeslice, wyear)$mStorageInpTot(comm, regio
             )
         );
 
-eqStorageOutTot(comm, region, year, timeslice, wyear)$mStorageOutTot(comm, region, year, timeslice)..
+eqStorageOutTot(comm, region, year, timeslice, wyear)$(mStorageOutTot(comm, region, year, timeslice) and mWyearYear(wyear, year))..
         vStorageOutTot(comm, region, year, timeslice, wyear)
         =e=
         sum(stg$mStorageOutCommSameTimeslice(stg, comm),
@@ -3392,7 +3393,7 @@ eqDummyImportCost(comm, region, year)$mDummyImportCost(comm, region, year)..
         sum(timeslice$mDummyImport(comm, region, year, timeslice),
             pTimesliceWeight(year, timeslice)
             * pDummyImportCost(comm, region, year, timeslice)
-            * sum(wyear, pWyearWeight(wyear) * vDummyImport(comm, region, year, timeslice, wyear))$mDummyImport(comm, region, year, timeslice)
+            * sum(wyear$mWyearYear(wyear, year), pWyearWeight(wyear, year) * vDummyImport(comm, region, year, timeslice, wyear))$mDummyImport(comm, region, year, timeslice)
             );
 
 * dummy export (to debug infesibility)
@@ -3402,7 +3403,7 @@ eqDummyExportCost(comm, region, year)$mDummyExportCost(comm, region, year)..
         sum(timeslice$mDummyExport(comm, region, year, timeslice),
             pTimesliceWeight(year, timeslice)
             * pDummyExportCost(comm, region, year, timeslice)
-            * sum(wyear, pWyearWeight(wyear) * vDummyExport(comm, region, year, timeslice, wyear))$mDummyExport(comm, region, year, timeslice)
+            * sum(wyear$mWyearYear(wyear, year), pWyearWeight(wyear, year) * vDummyExport(comm, region, year, timeslice, wyear))$mDummyExport(comm, region, year, timeslice)
             );
 
 * tax levies
@@ -3412,32 +3413,32 @@ eqTaxCost(levy, region, year)$mTaxCost(levy, region, year)..
          sum((comm, timeslice)$(mvOutTot(comm, region, year, timeslice) and mCommTimeslice(comm, timeslice) and pTaxCostOut(levy, comm, region, year, timeslice) <> 0),
              pTaxCostOut(levy, comm, region, year, timeslice)
              * pTimesliceWeight(year, timeslice)
-             * sum(wyear, pWyearWeight(wyear) * vOutTot(comm, region, year, timeslice, wyear))
+             * sum(wyear$mWyearYear(wyear, year), pWyearWeight(wyear, year) * vOutTot(comm, region, year, timeslice, wyear))
              )
        + sum((comm, timeslice)$(mvInpTot(comm, region, year, timeslice) and mCommTimeslice(comm, timeslice) and pTaxCostInp(levy, comm, region, year, timeslice) <> 0),
              pTaxCostInp(levy, comm, region, year, timeslice)
              * pTimesliceWeight(year, timeslice)
-             * sum(wyear, pWyearWeight(wyear) * vInpTot(comm, region, year, timeslice, wyear))
+             * sum(wyear$mWyearYear(wyear, year), pWyearWeight(wyear, year) * vInpTot(comm, region, year, timeslice, wyear))
              )
        + sum((comm, timeslice)$(mvBalance(comm, region, year, timeslice) and mCommTimeslice(comm, timeslice) and pTaxCostBal(levy, comm, region, year, timeslice) <> 0),
              pTaxCostBal(levy, comm, region, year, timeslice)
              * pTimesliceWeight(year, timeslice)
-             * sum(wyear, pWyearWeight(wyear) * vBalance(comm, region, year, timeslice, wyear))
+             * sum(wyear$mWyearYear(wyear, year), pWyearWeight(wyear, year) * vBalance(comm, region, year, timeslice, wyear))
              )
        + sum((tech, timeslice)$(mvTechAct(tech, region, year, timeslice) and pTaxProcAct(levy, tech, region, year, timeslice) <> 0),
              pTaxProcAct(levy, tech, region, year, timeslice)
              * pTimesliceWeight(year, timeslice)
-             * sum(wyear, pWyearWeight(wyear) * vTechAct(tech, region, year, timeslice, wyear))
+             * sum(wyear$mWyearYear(wyear, year), pWyearWeight(wyear, year) * vTechAct(tech, region, year, timeslice, wyear))
              )
        + sum((tech, comm, timeslice)$(mvTechInp(tech, comm, region, year, timeslice) and pTaxProcInp(levy, tech, comm, region, year, timeslice) <> 0),
              pTaxProcInp(levy, tech, comm, region, year, timeslice)
              * pTimesliceWeight(year, timeslice)
-             * sum(wyear, pWyearWeight(wyear) * vTechInp(tech, comm, region, year, timeslice, wyear))
+             * sum(wyear$mWyearYear(wyear, year), pWyearWeight(wyear, year) * vTechInp(tech, comm, region, year, timeslice, wyear))
              )
        + sum((tech, comm, timeslice)$(mvTechOut(tech, comm, region, year, timeslice) and pTaxProcOut(levy, tech, comm, region, year, timeslice) <> 0),
              pTaxProcOut(levy, tech, comm, region, year, timeslice)
              * pTimesliceWeight(year, timeslice)
-             * sum(wyear, pWyearWeight(wyear) * vTechOut(tech, comm, region, year, timeslice, wyear))
+             * sum(wyear$mWyearYear(wyear, year), pWyearWeight(wyear, year) * vTechOut(tech, comm, region, year, timeslice, wyear))
              )
        + sum((tech)$(mTechSpan(tech, region, year) and pTaxProcCap(levy, tech, region, year) <> 0),
              pTaxProcCap(levy, tech, region, year)
@@ -3458,12 +3459,12 @@ eqTaxCost(levy, region, year)$mTaxCost(levy, region, year)..
        + sum((stg, comm, timeslice)$(mStorageInpComm(stg, comm) and mCommTimeslice(comm, timeslice) and pTaxProcInp(levy, stg, comm, region, year, timeslice) <> 0),
              pTaxProcInp(levy, stg, comm, region, year, timeslice)
              * pTimesliceWeight(year, timeslice)
-             * sum(wyear, pWyearWeight(wyear) * vStorageInp(stg, comm, region, year, timeslice, wyear))
+             * sum(wyear$mWyearYear(wyear, year), pWyearWeight(wyear, year) * vStorageInp(stg, comm, region, year, timeslice, wyear))
              )
        + sum((stg, comm, timeslice)$(mStorageOutComm(stg, comm) and mCommTimeslice(comm, timeslice) and pTaxProcOut(levy, stg, comm, region, year, timeslice) <> 0),
              pTaxProcOut(levy, stg, comm, region, year, timeslice)
              * pTimesliceWeight(year, timeslice)
-             * sum(wyear, pWyearWeight(wyear) * vStorageOut(stg, comm, region, year, timeslice, wyear))
+             * sum(wyear$mWyearYear(wyear, year), pWyearWeight(wyear, year) * vStorageOut(stg, comm, region, year, timeslice, wyear))
              )
        + sum((stg)$(mStorageStgCap(stg, region, year) and pTaxProcCap(levy, stg, region, year) <> 0),
              pTaxProcCap(levy, stg, region, year)
@@ -3497,31 +3498,31 @@ eqSubsCost(levy, region, year)$mSubCost(levy, region, year)..
       - sum((comm, timeslice)$(mvOutTot(comm, region, year, timeslice) and mCommTimeslice(comm, timeslice) and pSubCostOut(levy, comm, region, year, timeslice) <> 0),
             pSubCostOut(levy, comm, region, year, timeslice)
             * pTimesliceWeight(year, timeslice)
-            * sum(wyear, pWyearWeight(wyear) * vOutTot(comm, region, year, timeslice, wyear))
+            * sum(wyear$mWyearYear(wyear, year), pWyearWeight(wyear, year) * vOutTot(comm, region, year, timeslice, wyear))
         )
       - sum((comm, timeslice)$(mvInpTot(comm, region, year, timeslice) and mCommTimeslice(comm, timeslice) and pSubCostInp(levy, comm, region, year, timeslice) <> 0),
             pSubCostInp(levy, comm, region, year, timeslice)
             * pTimesliceWeight(year, timeslice)
-            * sum(wyear, pWyearWeight(wyear) * vInpTot(comm, region, year, timeslice, wyear))
+            * sum(wyear$mWyearYear(wyear, year), pWyearWeight(wyear, year) * vInpTot(comm, region, year, timeslice, wyear))
         )
       - sum((comm, timeslice)$(mvBalance(comm, region, year, timeslice) and mCommTimeslice(comm, timeslice) and pSubCostBal(levy, comm, region, year, timeslice) <> 0),
             pSubCostBal(levy, comm, region, year, timeslice)
             * pTimesliceWeight(year, timeslice)
-            * sum(wyear, pWyearWeight(wyear) * vBalance(comm, region, year, timeslice, wyear)))
+            * sum(wyear$mWyearYear(wyear, year), pWyearWeight(wyear, year) * vBalance(comm, region, year, timeslice, wyear)))
        - sum((tech, timeslice)$(mvTechAct(tech, region, year, timeslice) and pSubProcAct(levy, tech, region, year, timeslice) <> 0),
              pSubProcAct(levy, tech, region, year, timeslice)
              * pTimesliceWeight(year, timeslice)
-             * sum(wyear, pWyearWeight(wyear) * vTechAct(tech, region, year, timeslice, wyear))
+             * sum(wyear$mWyearYear(wyear, year), pWyearWeight(wyear, year) * vTechAct(tech, region, year, timeslice, wyear))
              )
        - sum((tech, comm, timeslice)$(mvTechInp(tech, comm, region, year, timeslice) and pSubProcInp(levy, tech, comm, region, year, timeslice) <> 0),
              pSubProcInp(levy, tech, comm, region, year, timeslice)
              * pTimesliceWeight(year, timeslice)
-             * sum(wyear, pWyearWeight(wyear) * vTechInp(tech, comm, region, year, timeslice, wyear))
+             * sum(wyear$mWyearYear(wyear, year), pWyearWeight(wyear, year) * vTechInp(tech, comm, region, year, timeslice, wyear))
              )
        - sum((tech, comm, timeslice)$(mvTechOut(tech, comm, region, year, timeslice) and pSubProcOut(levy, tech, comm, region, year, timeslice) <> 0),
              pSubProcOut(levy, tech, comm, region, year, timeslice)
              * pTimesliceWeight(year, timeslice)
-             * sum(wyear, pWyearWeight(wyear) * vTechOut(tech, comm, region, year, timeslice, wyear))
+             * sum(wyear$mWyearYear(wyear, year), pWyearWeight(wyear, year) * vTechOut(tech, comm, region, year, timeslice, wyear))
              )
        - sum((tech)$(mTechSpan(tech, region, year) and pSubProcCap(levy, tech, region, year) <> 0),
              pSubProcCap(levy, tech, region, year)
@@ -3542,12 +3543,12 @@ eqSubsCost(levy, region, year)$mSubCost(levy, region, year)..
        - sum((stg, comm, timeslice)$(mStorageInpComm(stg, comm) and mCommTimeslice(comm, timeslice) and pSubProcInp(levy, stg, comm, region, year, timeslice) <> 0),
              pSubProcInp(levy, stg, comm, region, year, timeslice)
              * pTimesliceWeight(year, timeslice)
-             * sum(wyear, pWyearWeight(wyear) * vStorageInp(stg, comm, region, year, timeslice, wyear))
+             * sum(wyear$mWyearYear(wyear, year), pWyearWeight(wyear, year) * vStorageInp(stg, comm, region, year, timeslice, wyear))
              )
        - sum((stg, comm, timeslice)$(mStorageOutComm(stg, comm) and mCommTimeslice(comm, timeslice) and pSubProcOut(levy, stg, comm, region, year, timeslice) <> 0),
              pSubProcOut(levy, stg, comm, region, year, timeslice)
              * pTimesliceWeight(year, timeslice)
-             * sum(wyear, pWyearWeight(wyear) * vStorageOut(stg, comm, region, year, timeslice, wyear))
+             * sum(wyear$mWyearYear(wyear, year), pWyearWeight(wyear, year) * vStorageOut(stg, comm, region, year, timeslice, wyear))
              )
        - sum((stg)$(mStorageStgCap(stg, region, year) and pSubProcCap(levy, stg, region, year) <> 0),
              pSubProcCap(levy, stg, region, year)

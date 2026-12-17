@@ -1132,11 +1132,14 @@ get_python_path <- function() {
   st <- sub("^.*Constraint\\(\\s*([A-Za-z0-9_]+)\\s*,$", "\\1", m)
   cols <- lapply(st, function(s) .dual_map_cols(scen, s))
   names(cols) <- cn
-  # a row indexed by its map and by the weather years, `Constraint(meqX, wyear,`
-  wy <- regmatches(txt, gregexpr(
-    "model[.](eq[A-Za-z0-9_]+) = Constraint\\(\\s*[A-Za-z0-9_]+\\s*,\\s*wyear\\s*,", txt))[[1]]
-  for (nm in sub("^model[.](eq[A-Za-z0-9_]+) = .*$", "\\1", wy)) {
-    if (!is.null(cols[[nm]])) cols[[nm]] <- c(cols[[nm]], "wyear")
+  # a row indexed by its map and by the weather years of its milestone:
+  # `Constraint([(*k, wy) for k in meqX for wy in wyear if ...],`
+  wy_rx <- paste0("model[.](eq[A-Za-z0-9_]+) = Constraint\\(\\s*\\[\\(\\*k, wy\\) for k in ",
+                  "([A-Za-z0-9_]+) for wy in wyear")
+  for (w in regmatches(txt, gregexpr(wy_rx, txt))[[1]]) {
+    p <- regmatches(w, regexec(wy_rx, w))[[1]]
+    mc <- .dual_map_cols(scen, p[3])
+    if (!is.null(mc)) cols[[p[2]]] <- c(mc, "wyear")
   }
   for (nm in names(scen@modInp@user_constraints)) {
     cols[[paste0("eqCns", nm)]] <- .dual_map_cols(scen, paste0("mCnsForEach", nm))

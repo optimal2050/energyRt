@@ -694,6 +694,20 @@ addSummand <- function(
   if (!isTRUE(stm@misc$wyear_mean) && !"wyear" %in% colnames(stm@for.each) &&
       any(vapply(stm@lhs, function(s) "wyear" %in% .variable_set[[s@variable]],
                  logical(1)))) {
+    pairs <- approxim$milestone_wyear
+    uneven <- !is.null(pairs) &&
+      nrow(pairs) < length(unique(pairs$year)) * length(unique(pairs$wyear))
+    if (uneven) {
+      # milestones in different weather years: a row exists for the weather
+      # years of its milestone (the rows are filtered below), so the
+      # milestone has to be the row's too
+      if (!"year" %in% colnames(stm@for.each)) {
+        stop('Constraint "', stm@name, '" sums over milestones that are operated ',
+             "in different weather years. Write it by milestone (`year` in ",
+             "`for.each`), or on the mean of the weather years (`wyear_mean = TRUE`).",
+             call. = FALSE)
+      }
+    }
     if (ncol(stm@for.each) == 0L || nrow(stm@for.each) == 0L) {
       stm@for.each <- data.frame(wyear = NA_character_, stringsAsFactors = FALSE)
     } else {
@@ -1231,6 +1245,14 @@ addSummand <- function(
     }
     stm@for.each <- tmp_fe
   }
+  # a row over a weather year exists in the weather years of its milestone
+  if (all(c("year", "wyear") %in% colnames(stm@for.each)) &&
+      !is.null(approxim$milestone_wyear)) {
+    mw <- approxim$milestone_wyear
+    stm@for.each <- stm@for.each[
+      paste(stm@for.each$year, stm@for.each$wyear) %in% paste(mw$year, mw$wyear), ,
+      drop = FALSE]
+  }
   # kept for the diagnostic below: the requested domain, before horizon filtering
   fe_before_horizon <- stm@for.each
   if (!is.null(stm@for.each$year)) {
@@ -1558,10 +1580,20 @@ addSummand <- function(
         } else "",
         vrb.lhs)
     }
-    # a summand summed over the weather years is their weighted mean
-    wy.sum <- lhs.set2$alias[lhs.set2$set == "wyear" & lhs.set2$def.lhs]
-    if (length(wy.sum)) {
-      vrb.lhs <- paste0("pWyearWeight(", wy.sum[1], ") * ", vrb.lhs)
+    # a summand summed over the weather years is their weighted mean, over
+    # those of its milestone (`mWyearYear`). A summand read at the row's own
+    # weather year needs no filter: the row exists for those years only.
+    wy.al <- lhs.set2$alias[lhs.set2$set == "wyear" & lhs.set2$def.lhs]
+    yr.al <- lhs.set2$alias[lhs.set2$set == "year"]
+    if (length(wy.al) && length(yr.al)) {
+      gate <- paste0("mWyearYear(", wy.al[1], ", ", yr.al[1], ")")
+      if (grepl("$", vrb.lhs, fixed = TRUE)) {
+        vp <- strsplit(vrb.lhs, "$", fixed = TRUE)[[1]]
+        vrb.lhs <- paste0(vp[1], "$(", trimws(vp[2]), " and ", gate, ")")
+      } else {
+        vrb.lhs <- paste0(vrb.lhs, "$", gate)
+      }
+      vrb.lhs <- paste0("pWyearWeight(", wy.al[1], ", ", yr.al[1], ") * ", vrb.lhs)
     }
     vrb.lhs <- gsub(
       "[ ]*[$][ ]*", "$",

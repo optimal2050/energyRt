@@ -16,12 +16,15 @@ pPeriodLen:
   colName: ''
   class: horizon
   function: fn$pPeriodLen
-# Weight of a weather year in the objective and in annual means; sums to 1.
+# Weight of a weather year in the objective and in annual means of a
+# milestone; sums to 1 over the weather years of the milestone (mWyearYear).
 pWyearWeight:
   name: pWyearWeight
   type: numpar
-  dimSets: wyear
-  defVal: 1.0
+  dimSets:
+  - wyear
+  - year
+  defVal: 0.0
   interpolation: ""
 ordYear:
   name: ordYear

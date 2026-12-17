@@ -192,7 +192,10 @@ or \code{2019:2025}. A \code{weather} object may hold the series of several weat
 years in the \code{wyear} column of its table; the rows of the years named here
 are used, together with the rows that name none. With several, the system
 is operated in each weather year on the same capacities, and costs enter
-the objective as their weighted mean. \code{NULL} (default) takes the years
+the objective as their weighted mean. A list assigns them by milestone:
+\verb{list(2019:2024, }2025\verb{ = 2025)} operates the milestone 2025 in its own
+weather year and every other one in 2019 to 2024; without the unnamed
+element the others take the years the model declares. \code{NULL} (default) takes the years
 the model declares (\code{newModel(wyear = )}); with none declared it reads an
 object holding one weather year as it is and stops on one holding
 several. Recorded in \code{scen@misc$wyear}.}
