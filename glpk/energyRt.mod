@@ -21,6 +21,7 @@ set group;
 set weather;
 set levy;
 set tier;
+set wyear;
 set FORIF;
 
 
@@ -564,6 +565,7 @@ param pSubProcOutCap{levy, process, region, year};
 param pSubProcOutNcap{levy, process, region, year};
 param pAggregateFactor{comm, comm};
 param pPeriodLen{year};
+param pWyearWeight{wyear};
 param pTimesliceShare{timeslice};
 param pTimesliceWeight{year, timeslice};
 # [agg-rewrite] intensive aggregation weight (year, coarse parent, immediate child)
@@ -1804,6 +1806,9 @@ for {lv in levy} {
 }
 for {tr in tier} {
     printf "tier,%s\n", tr >> "output/raw_data_set.csv";
+}
+for {wy in wyear} {
+    printf "wyear,%s\n", wy >> "output/raw_data_set.csv";
 }
 printf  '"done",,"%s"\n', time2str(gmtime(), "%Y-%m-%d %M:%H:S %TZ") >> "output/log.csv";
 end;

@@ -144,3 +144,35 @@ test_that("a build takes the weather year from the model's declaration", {
   expect_equal(wy_values(wy_interp(mod, wyear = 2019)), c(0.6, 0.9))
   expect_error(wy_interp(mod, wyear = 2021), "not one the model declares")
 })
+
+test_that("a scenario carries one weather year as a set with weight 1", {
+  wy_weight <- function(scen) {
+    as.data.frame(get_data_slot(scen@modInp@parameters$pWyearWeight))
+  }
+  mod <- wy_model(two_years())
+  s19 <- wy_interp(mod, wyear = 2019)
+  expect_identical(as.character(s19@modInp@sets$wyear), "2019")
+  expect_equal(wy_weight(s19)$wyear, "2019")
+  expect_equal(wy_weight(s19)$value, 1)
+  # no weather year named: the member is "0"
+  plain <- wy_interp(wy_model(wy_weather(
+    wy_rows(2019L, 0.9, 0.6)[, c("region", "timeslice", "wval")])))
+  expect_identical(as.character(plain@modInp@sets$wyear), "0")
+  expect_equal(wy_weight(plain)$value, 1)
+})
+
+test_that("the weather year read decides the optimum", {
+  skip_if_no_solver()
+  solve1 <- function(wyear) {
+    s <- suppressMessages(suppressWarnings(solve_model(
+      wy_model(two_years(), name = paste0("wy", wyear)), name = "s",
+      wyear = wyear, ondisk = FALSE, overwrite = TRUE, verbose = FALSE)))
+    getData(s, "vObjective", merge = TRUE)$value[1]
+  }
+  # wind 10 at cap.up, demand 3 per season at slice weight 1/2:
+  # the better year covers more of it, imports at 100 fill the rest
+  o19 <- solve1(2019)
+  o20 <- solve1(2020)
+  expect_true(is.finite(o19) && is.finite(o20))
+  expect_lt(o19, o20)
+})

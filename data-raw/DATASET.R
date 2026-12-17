@@ -78,7 +78,8 @@ source("data-raw/recast_rules.R")
   "process", # union of the seven process classes; parent of tech/stg/... in GAMS
   "costs", # custom-cost object names; the `vUserCosts` dimension
   "levy", # tax/subsidy object names; one shared label space for both classes
-  "tier" # storage level-target tiers (storage@target$tier)
+  "tier", # storage level-target tiers (storage@target$tier)
+  "wyear" # weather years; one member, "0" when the scenario names none
 )
 
 # `.variable_set` (data-raw/maps.R) derives dims from `.variable_mapping` by

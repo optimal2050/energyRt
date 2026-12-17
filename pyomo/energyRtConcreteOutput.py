@@ -1546,5 +1546,7 @@ for i in levy:
     f.write("levy," + str(i) + "\n")
 for i in tier:
     f.write("tier," + str(i) + "\n")
+for i in wyear:
+    f.write("wyear," + str(i) + "\n")
 f.close()
 flist.close()

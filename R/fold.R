@@ -72,7 +72,9 @@ is_sparse <- function(x) {
   # the instrument's identity: folding it would merge two levies into one
   "levy",
   # a storage level-target tier: its price stacks per tier, never shared
-  "tier"
+  "tier",
+  # a weather year is a scenario of the operating year, never shared
+  "wyear"
 )
 
 # Unfold order: entity dims first (their membership is the full set), then

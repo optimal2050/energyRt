@@ -35,6 +35,7 @@ group  group of input or output commodities in technology
 weather weather
 levy   tax or subsidy instrument
 tier   storage level-target tier
+wyear  weather year
 ;
 
 alias (tech, techp), (stg, stgp), (trade, tradep), (region, regionp), (year, yearp), (year, yeare), (year, yearn);
@@ -262,6 +263,7 @@ pSubProcOutNcap(levy, process, region, year)               Process subsidy per u
 pAggregateFactor(comm, comm)                        Aggregation factor of commodities
 * System parameters
 pPeriodLen(year)        Length of milestone-year-period
+pWyearWeight(wyear)     Weight of a weather year
 pTimesliceShare(timeslice)      Timeslice share in year
 pTimesliceWeight(year, timeslice)     Timeslice weight
 pTimesliceAgg(year, timeslice, timeslice)   Intensive timeslice aggregation weight (parent from child) [agg-rewrite]

@@ -1601,5 +1601,8 @@ end
 for rr in tier
     println(raw_data, "tier,", rr)
 end
+for rr in wyear
+    println(raw_data, "wyear,", rr)
+end
 
 close(raw_data);

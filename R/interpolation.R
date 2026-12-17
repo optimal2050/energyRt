@@ -1280,6 +1280,14 @@ interpolate_model <- function(object, name = NULL, ..., base = NULL,
   scen@modInp@parameters$tier <-
     d2p(scen@modInp@parameters$tier, scen@modInp@sets$tier, fmp("tier"))
 
+  ## wyear - the weather year the scenario reads ####
+  # One member: the year read, "0" when the scenario names none.
+  scen@modInp@sets$wyear <- as.character(wyear %||% 0L)
+  scen@modInp@parameters$wyear <-
+    d2p(scen@modInp@parameters$wyear, scen@modInp@sets$wyear, fmp("wyear"))
+  scen <- update_parameter(scen, "pWyearWeight", data.table::data.table(
+    wyear = scen@modInp@sets$wyear, value = 1))
+
   # Other sets (not from model objects) ####
   ## group - groups of commodities
   scen@modInp@sets$group <- collect_set_elements(object, "group")

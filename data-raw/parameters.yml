@@ -16,6 +16,13 @@ pPeriodLen:
   colName: ''
   class: horizon
   function: fn$pPeriodLen
+# Weight of a weather year in the objective and in annual means; sums to 1.
+pWyearWeight:
+  name: pWyearWeight
+  type: numpar
+  dimSets: wyear
+  defVal: 1.0
+  interpolation: ""
 ordYear:
   name: ordYear
   dimSets: year

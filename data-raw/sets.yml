@@ -69,3 +69,7 @@ tier:
   name: tier
   type: set
   dimSets: tier
+wyear:
+  name: wyear
+  type: set
+  dimSets: wyear

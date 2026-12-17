@@ -106,7 +106,7 @@ param_family <- function(name) {
     c("^pObjWeight$", "objective-weights"),
     c("^pDummy", "dummy-debug"),
     c("^pEmissionFactor$|^pAggregateFactor$", "commodity"),
-    c("^pWeather$", "weather-class"),
+    c("^pWeather$|^pWyearWeight$", "weather-class"),
     c("^pPeriodLen$|^ordYear$|^cardYear$", "horizon-periodlen")
   )
   for (r in rules) if (grepl(r[1], name)) return(r[2])
