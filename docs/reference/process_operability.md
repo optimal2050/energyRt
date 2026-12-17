@@ -48,12 +48,25 @@ scen <- interpolate_model(mod, name = "op_example")
 #> == interpolate_model: op_example =====================================
 #> project:   energyRt
 #> model:     op (in memory)
-#> storage:   in memory, auto-switch to disk at 23.7 GB
+#> storage:   in memory, auto-switch to disk at 32.7 GB
 #> sparse:    TRUE
 #> prune:     TRUE
 #> fold:      none
 #> validate:  TRUE
 #> ----------------------------------------------------------------------
+#> (2/28) checking declarations
+#> (3/28) expanding vintage/cluster variants
+#> (4/28) deriving storage part stock from fixed ratios
+#> (5/28) materializing commodity clusters
+#> (6/28) materializing weather clusters
+#> (7/28) materializing weather transforms
+#> (8/28) collecting sets: object names
+#> (9/28) collecting sets: process classes
+#> (10/28) collecting sets: timeframes
+#> (11/28) collecting sets: process inputs/outputs
+#> (12/28) collecting sets: membership comm sets
+#> (13/28) collecting sets: process regions
+#> (14/28) building maps: membership + closure
 #> Warning: non-unique value when setting 'row.names': 'ELC'
 #> Error in `.rowNamesDF<-`(x, value = value): duplicate 'row.names' are not allowed
 process_operability(scen)

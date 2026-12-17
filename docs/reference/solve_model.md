@@ -211,9 +211,10 @@ solve(a, b, ...)
 
 - duals:
 
-  the duals to keep from the solve: `FALSE` or `NULL` (default) none,
-  `TRUE` the dual of every constraint and the reduced cost of every
-  variable the solver returns, or a character vector of constraint names
+  the duals to keep from the solve: `NULL` (default) takes the solver
+  preset's `duals`, and `TRUE` when the preset has none; `TRUE` the dual
+  of every constraint and the reduced cost of every variable the solver
+  returns; `FALSE` none; or a character vector of constraint names
   (`"eqBal"`, the name of a custom constraint), with which the reduced
   costs are kept too. They are stored in `modOut@duals` and read with
   [`getData()`](https://energyRt.org/reference/getData.md): a constraint

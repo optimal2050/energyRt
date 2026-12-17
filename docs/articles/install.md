@@ -212,7 +212,7 @@ pak::pkg_install("optimal2050/geoscales")
 ```
 
 (`timescales`, the other sibling, is a *build-time* dependency only: the
-shipped `calendars` are generated from its catalog by
+shipped `en_calendars` are generated from its catalog by
 `data-raw/calendars.R`. Nothing at run time needs it, so there is no
 reason to install it to use energyRt.)
 

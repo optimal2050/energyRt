@@ -39,6 +39,7 @@ newTechnology(
   fullYear = TRUE,
   optimizeRetirement = FALSE,
   misc = list(),
+  shared_activity = TRUE,
   ...
 )
 
@@ -1013,6 +1014,16 @@ update(object, ...)
   names are conventional: `misc$image`, a path or URL to an illustration
   used in reports (the `image` scalar of a techspec YAML file lands
   here), and `misc$icon`, a path or URL to a small icon.
+
+- shared_activity:
+
+  `TRUE` (default): vintages of a cluster that differ only on the
+  capacity side share one activity, carried by a base technology;
+  `FALSE`: every variant keeps its own activity; a character vector of
+  vintage or cluster labels: those variants keep their own activity and
+  the others share. Kept in `misc$shared_activity`;
+  `options(energyRt.shared_activity = FALSE)` switches sharing off for
+  every technology.
 
 - ...:
 

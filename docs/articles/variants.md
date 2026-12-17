@@ -276,7 +276,7 @@ EWIN <- newTechnology(
   ),
   af = data.frame(
     cluster = c("01", "02", "03"),
-    af.up = c(0.45, 0.33, 0.22)    # capacity factor by grade
+    af.fx = c(0.45, 0.33, 0.22)    # capacity factor by grade
   ),
   capacity = data.frame(
     cluster = c("01", "02", "03"),
@@ -366,7 +366,7 @@ EWIN_R <- newTechnology(
     cluster = c("01", "02"),
     region = c(NA, "R1")    # grade 02 exists in R1 only
   ),
-  af = data.frame(cluster = c("01", "02"), af.up = c(0.45, 0.33)),
+  af = data.frame(cluster = c("01", "02"), af.fx = c(0.45, 0.33)),
   capacity = data.frame(cluster = c("01", "02"), cap.up = 10),
   invcost = data.frame(cluster = c("01", "02"), invcost = c(600, 900)),
   vintage = data.frame(olife = 25L),
@@ -616,8 +616,9 @@ EWIN_W <- newTechnology(
   weather = data.frame(
     cluster = c("01", "02"),
     weather = "WWIN",
-    waf.up = 1
+    waf.fx = 1
   ),
+  af = data.frame(af.fx = 1),
   vintage = data.frame(olife = 25L),
   cap2act = 8.76
 )
@@ -651,7 +652,7 @@ link <- as.data.frame(link)
 unique(link[, c("tech", "weather", "cluster")])
 #>        tech   weather cluster
 #> 1 EWIN_CL01 WWIN_CL01      01
-#> 2 EWIN_CL02 WWIN_CL02      02
+#> 3 EWIN_CL02 WWIN_CL02      02
 ```
 
 The link shows up on the drawing as a weather box against the
@@ -1043,8 +1044,9 @@ EWIN_SITE <- newTechnology(
   weather = data.frame(
     cluster = c("01", "02", "03"),
     weather = c("WWIN_COAST", "WWIN_INLAND", "WWIN_COAST"),
-    waf.up = 1
+    waf.fx = 1
   ),
+  af = data.frame(af.fx = 1),
   cap2act = 8.76                    # GW -> GWh/year
 )
 ```
@@ -1147,8 +1149,8 @@ link <- as.data.frame(link)
 unique(link[, c("tech", "weather", "cluster")])
 #>             tech     weather cluster
 #> 1 EWIN_SITE_CL01  WWIN_COAST      01
-#> 2 EWIN_SITE_CL02 WWIN_INLAND      02
-#> 3 EWIN_SITE_CL03  WWIN_COAST      03
+#> 3 EWIN_SITE_CL02 WWIN_INLAND      02
+#> 5 EWIN_SITE_CL03  WWIN_COAST      03
 ```
 
 The solution shows both axes at work at once:

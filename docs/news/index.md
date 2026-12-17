@@ -62,6 +62,12 @@ and debugging continue. Upgrading from 0.50 is not a drop-in: see
   [`build_topia()`](https://energyRt.org/reference/build_topia.md) gains
   `thermal_limits`; `FALSE` lifts the hourly limits.
 
+- TOPIA’s wind and solar plants run at their weather profile in every
+  hour (`af.fx` with `waf.fx`); a surplus stays on the electricity
+  balance as curtailment, where the plants held back before. The TOPIA
+  goldens are re-pinned: the objectives are unchanged, wind and solar
+  output is up to 4% higher.
+
 - [`autoplot()`](https://ggplot2.tidyverse.org/reference/autoplot.html)
   of a scenario gains `style`: `"area"` draws the hourly dispatch as
   stacked areas, `"col"` (default) as a column per hour.
@@ -110,6 +116,11 @@ and debugging continue. Upgrading from 0.50 is not a drop-in: see
 - [`gg_map()`](https://energyRt.org/reference/gg_map.md) names its
   legend by the quantity mapped and its unit (`ELC output, GWh`); it
   named the geoscale level.
+
+- At verbose level 1, stages print as plain lines in logs,
+  [`write_model()`](https://energyRt.org/reference/write_model.md)
+  reports its format and time, and a solve reports its log, verdict and
+  time; a service solve reports the job.
 
 - [`gg_year_calendars()`](https://energyRt.org/reference/gg_year_calendars.md)
   puts the legend on the right and says what the weight is.
@@ -199,7 +210,8 @@ and debugging continue. Upgrading from 0.50 is not a drop-in: see
   `modOut@duals`;
   [`getData()`](https://energyRt.org/reference/getData.md) and the new
   [`dual_price()`](https://energyRt.org/reference/dual_price.md) read
-  them (GAMS: GDX output only).
+  them (GAMS: GDX output only). On by default; `duals = FALSE` turns it
+  off.
 
 - [`check_matrix()`](https://energyRt.org/reference/check_matrix.md)
   reads a written matrix back and reports its size, the range of its
@@ -259,6 +271,28 @@ and debugging continue. Upgrading from 0.50 is not a drop-in: see
   bounds and columns fixed at zero are dropped, when the installed
   multimod supports it; `singletons = FALSE` in the solver options keeps
   them.
+
+- On the matrix route, columns proportional to each other within the
+  rows of an equation, such as the capacities of a plant’s vintages in
+  the hours of a balance, are written on their sum, when the installed
+  multimod supports it; `aggregate = FALSE` in the solver options keeps
+  them apart.
+
+- `solver_options$mmcloud_fast1` and `solver_options$mmcloud_stable3`
+  send the matrix to the solve service with PDLP in its Fast1 or Stable3
+  mode. A later round of such a job continues in Stable2, the only mode
+  cuOpt resumes.
+
+- Vintages and clusters of a technology, storage or trade that differ
+  only in capacity data share one activity, carried by a base process
+  named without the vintage. The optimum is unchanged.
+
+- `newTechnology(shared_activity = FALSE)` keeps a technology’s variants
+  apart; `options(energyRt.shared_activity = FALSE)` expands every
+  variant as before.
+
+- `getVariants(base_process = TRUE)` lists the base processes of shared
+  variants.
 
 - Projects kept side by side under one parent folder read each other’s
   scenarios by name:
@@ -1533,6 +1567,18 @@ and debugging continue. Upgrading from 0.50 is not a drop-in: see
 
 ### Breaking changes
 
+- A weather factor needs the bound it multiplies, declared on the same
+  side: `waf`, `wafs`, `wafc` and `wava` without a matching `af`, `afs`,
+  `afc` or `ava` are refused by
+  [`interpolate_model()`](https://energyRt.org/reference/interpolate_model.md)
+  and warned about at construction (`.fx` covers both sides). A factor
+  is a multiplier inside its family’s bound equation, so on its own it
+  constrained nothing: `wafs` was inert, a supply’s `wava.up` left the
+  supply uncapped, and `waf.fx` only looked like a fix because
+  `pTechAf`’s upper default is 1. Declaring `af.fx = 1` (or `af.up = 1`)
+  beside the factor reproduces the previous numbers exactly; the shipped
+  `topia` model and the test goldens now do.
+
 - The shipped calendar and horizon catalogues are `en_calendars` and
   `en_horizons`; they were `calendars` and `horizons`. `timescales`
   ships its own catalogue, and both packages called it `calendars` and
@@ -2050,6 +2096,11 @@ and debugging continue. Upgrading from 0.50 is not a drop-in: see
   profiles are built for; `"m12_h24"` and `"topia_seasons"` are removed.
 
 ### Bug fixes
+
+- [`stats::update`](https://rdrr.io/r/stats/update.html) is imported, so
+  the package loads in a session that does not attach `stats`:
+  `setMethod("update", ...)` found no generic and `load_all()` stopped
+  on `R/class-horizon.R`.
 
 - The demand total reported by
   [`report()`](https://energyRt.org/reference/report.md) is the annual

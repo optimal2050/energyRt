@@ -26,7 +26,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">energyRt</a>
 
-    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Unreleased version">0.91.5.9025</small>
+    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Unreleased version">0.91.5.9026</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -99,7 +99,7 @@
   <main id="main" class="col-md-9"><div class="page-header">
       <img src="../logo.png" class="logo" alt=""><h1>TOPIA I: building the model</h1>
             
-            <h4 data-toc-skip class="date">2026-12-14</h4>
+            <h4 data-toc-skip class="date">2026-12-16</h4>
       
       <small class="dont-index">Source: <a href="https://github.com/optimal2050/energyRt/blob/HEAD/vignettes/topia-build.Rmd" class="external-link"><code>vignettes/topia-build.Rmd</code></a></small>
       <div class="d-none name"><code>topia-build.Rmd</code></div>
@@ -2070,10 +2070,12 @@ builds is a question about its terrain.</p>
 <span>    comm <span class="op">=</span> <span class="st">"ELC"</span>, </span>
 <span>    unit <span class="op">=</span> <span class="st">"GWh"</span></span>
 <span>  <span class="op">)</span>,</span>
+<span>  <span class="co"># output follows the profile in every hour; a surplus is left on the balance</span></span>
 <span>  weather <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span></span>
 <span>    weather <span class="op">=</span> <span class="st">"WSOL"</span>, </span>
-<span>    waf.up <span class="op">=</span> <span class="fl">1</span></span>
+<span>    waf.fx <span class="op">=</span> <span class="fl">1</span></span>
 <span>  <span class="op">)</span>,</span>
+<span>  af <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span>af.fx <span class="op">=</span> <span class="fl">1</span><span class="op">)</span>,</span>
 <span>  cap2act <span class="op">=</span> <span class="fu"><a href="../reference/convert.html">convert</a></span><span class="op">(</span><span class="st">"GW*year"</span>, <span class="st">"GWh"</span>, <span class="fl">1</span><span class="op">)</span>,</span>
 <span>  vintage <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span></span>
 <span>    vintage <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"2015"</span>, <span class="st">"2030"</span>, <span class="st">"2045"</span><span class="op">)</span>,</span>
@@ -2261,7 +2263,8 @@ builds is a question about its terrain.</p>
 <span>    costs <span class="op">=</span> <span class="st">"MUSD"</span></span>
 <span>  <span class="op">)</span>,</span>
 <span>  output <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>comm <span class="op">=</span> <span class="st">"ELC"</span>, unit <span class="op">=</span> <span class="st">"GWh"</span><span class="op">)</span>,</span>
-<span>  weather <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>weather <span class="op">=</span> <span class="st">"WWIN"</span>, waf.up <span class="op">=</span> <span class="fl">1</span><span class="op">)</span>,</span>
+<span>  weather <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>weather <span class="op">=</span> <span class="st">"WWIN"</span>, waf.fx <span class="op">=</span> <span class="fl">1</span><span class="op">)</span>,</span>
+<span>  af <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span>af.fx <span class="op">=</span> <span class="fl">1</span><span class="op">)</span>,</span>
 <span>  cap2act <span class="op">=</span> <span class="fu"><a href="../reference/convert.html">convert</a></span><span class="op">(</span><span class="st">"GW*year"</span>, <span class="st">"GWh"</span>, <span class="fl">1</span><span class="op">)</span>,</span>
 <span>  vintage <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span></span>
 <span>    vintage <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"2015"</span>, <span class="st">"2030"</span>, <span class="st">"2045"</span><span class="op">)</span>,</span>
@@ -2328,6 +2331,7 @@ run-of-river valley <code>R07</code>. The inherited plants have a
 <span>    weather <span class="op">=</span> <span class="st">"WHYD"</span>, </span>
 <span>    comm <span class="op">=</span> <span class="st">"HYD"</span>, </span>
 <span>    waf.up <span class="op">=</span> <span class="fl">1</span><span class="op">)</span>,</span>
+<span>  af <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span>af.up <span class="op">=</span> <span class="fl">1</span><span class="op">)</span>,</span>
 <span>  cap2act <span class="op">=</span> <span class="fu"><a href="../reference/convert.html">convert</a></span><span class="op">(</span><span class="st">"GW*year"</span>, <span class="st">"GWh"</span>, <span class="fl">1</span><span class="op">)</span>,</span>
 <span>  invcost <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span></span>
 <span>    invcost <span class="op">=</span> <span class="fu"><a href="../reference/convert.html">convert</a></span><span class="op">(</span><span class="st">"USD/kW"</span>, <span class="st">"MUSD/GW"</span>, <span class="fl">3000</span><span class="op">)</span></span>

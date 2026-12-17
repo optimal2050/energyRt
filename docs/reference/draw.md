@@ -195,6 +195,9 @@ TECH01 <- newTechnology(
     waf.up = .99
   )
 )
+#> Warning: A weather factor with no bound under it:
+#>    TECH01@weather$waf needs af.up
+#> The weather factor multiplies the bound, so on its own it constrains nothing. Declare af.up as well (`.fx` covers both sides). Interpolation refuses this.
 draw(TECH01)
 
 STG_ELC <- newStorage(

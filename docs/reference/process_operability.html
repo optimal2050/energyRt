@@ -19,7 +19,7 @@ not covered."><meta property="og:image" content="https://energyRt.org/logo.png">
 
     <a class="navbar-brand me-2" href="../index.html">energyRt</a>
 
-    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Unreleased version">0.91.5.9025</small>
+    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Unreleased version">0.91.5.9026</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -131,12 +131,25 @@ operate.</p>
 <span class="r-out co"><span class="r-pr">#&gt;</span> == interpolate_model: op_example =====================================</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> project:   energyRt</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> model:     op (in memory)</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> storage:   in memory, auto-switch to disk at 23.7 GB</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> storage:   in memory, auto-switch to disk at 32.7 GB</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> sparse:    TRUE</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> prune:     TRUE</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> fold:      none</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> validate:  TRUE</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> ----------------------------------------------------------------------</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> (2/28) checking declarations</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> (3/28) expanding vintage/cluster variants</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> (4/28) deriving storage part stock from fixed ratios</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> (5/28) materializing commodity clusters</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> (6/28) materializing weather clusters</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> (7/28) materializing weather transforms</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> (8/28) collecting sets: object names</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> (9/28) collecting sets: process classes</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> (10/28) collecting sets: timeframes</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> (11/28) collecting sets: process inputs/outputs</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> (12/28) collecting sets: membership comm sets</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> (13/28) collecting sets: process regions</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> (14/28) building maps: membership + closure</span>
 <span class="r-wrn co"><span class="r-pr">#&gt;</span> <span class="warning">Warning: </span>non-unique value when setting 'row.names': 'ELC'</span>
 <span class="r-err co"><span class="r-pr">#&gt;</span> <span class="error">Error in `.rowNamesDF&lt;-`(x, value = value):</span> duplicate 'row.names' are not allowed</span>
 <span class="r-in"><span><span class="fu">process_operability</span><span class="op">(</span><span class="va">scen</span><span class="op">)</span></span></span>

@@ -1580,10 +1580,12 @@ ESOL <- newTechnology(
     comm = "ELC", 
     unit = "GWh"
   ),
+  # output follows the profile in every hour; a surplus is left on the balance
   weather = list(
     weather = "WSOL", 
-    waf.up = 1
+    waf.fx = 1
   ),
+  af = data.frame(af.fx = 1),
   cap2act = convert("GW*year", "GWh", 1),
   vintage = data.frame(
     vintage = c("2015", "2030", "2045"),
@@ -1712,7 +1714,8 @@ EWIN <- newTechnology(
     costs = "MUSD"
   ),
   output = list(comm = "ELC", unit = "GWh"),
-  weather = list(weather = "WWIN", waf.up = 1),
+  weather = list(weather = "WWIN", waf.fx = 1),
+  af = data.frame(af.fx = 1),
   cap2act = convert("GW*year", "GWh", 1),
   vintage = data.frame(
     vintage = c("2015", "2030", "2045"),
@@ -1781,6 +1784,7 @@ EHYD <- newTechnology(
     weather = "WHYD", 
     comm = "HYD", 
     waf.up = 1),
+  af = data.frame(af.up = 1),
   cap2act = convert("GW*year", "GWh", 1),
   invcost = list(
     invcost = convert("USD/kW", "MUSD/GW", 3000)

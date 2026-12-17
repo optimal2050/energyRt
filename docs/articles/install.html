@@ -26,7 +26,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">energyRt</a>
 
-    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Unreleased version">0.91.5.9025</small>
+    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Unreleased version">0.91.5.9026</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -346,9 +346,9 @@ helpers:</p>
 <span><span class="co"># A sibling optimal2050 package, not on CRAN:</span></span>
 <span><span class="fu">pak</span><span class="fu">::</span><span class="fu"><a href="https://pak.r-lib.org/reference/pkg_install.html" class="external-link">pkg_install</a></span><span class="op">(</span><span class="st">"optimal2050/geoscales"</span><span class="op">)</span></span></code></pre></div>
 <p>(<code>timescales</code>, the other sibling, is a <em>build-time</em>
-dependency only: the shipped <code>calendars</code> are generated from
-its catalog by <code>data-raw/calendars.R</code>. Nothing at run time
-needs it, so there is no reason to install it to use energyRt.)</p>
+dependency only: the shipped <code>en_calendars</code> are generated
+from its catalog by <code>data-raw/calendars.R</code>. Nothing at run
+time needs it, so there is no reason to install it to use energyRt.)</p>
 <p>Julia layer — from the Julia REPL (or
 <code>julia -e "..."</code>):</p>
 <div class="sourceCode" id="cb10"><pre class="sourceCode julia"><code class="sourceCode julia"><span id="cb10-1"><a href="#cb10-1" tabindex="-1"></a><span class="im">using</span> <span class="bu">Pkg</span></span>

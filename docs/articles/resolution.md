@@ -240,10 +240,10 @@ autoplot(cal)
 
 ### Ready-made calendars
 
-The package ships a `calendars` list, built by `data-raw/calendars.R`. A
-few small designs use exactly the grammar above; the mainstream family
-(`m12`, `m12a`, `q4`, `s4`, `s4_h24`, `m12_h24`, `wd7_h24`, `w52_h24`)
-is generated from the
+The package ships an `en_calendars` list, built by
+`data-raw/calendars.R`. A few small designs use exactly the grammar
+above; the mainstream family (`m12`, `m12a`, `q4`, `s4`, `s4_h24`,
+`m12_h24`, `wd7_h24`, `w52_h24`) is generated from the
 [timescales](https://github.com/optimal2050/timescales) catalog at
 data-build time — timescales is **not** a runtime dependency — with
 day-proportional shares (a month’s share is its day count over 365;

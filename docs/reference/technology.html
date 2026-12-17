@@ -15,7 +15,7 @@ documentation."><meta property="og:image" content="https://energyRt.org/logo.png
 
     <a class="navbar-brand me-2" href="../index.html">energyRt</a>
 
-    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Unreleased version">0.91.5.9025</small>
+    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Unreleased version">0.91.5.9026</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -116,6 +116,7 @@ documentation.</p>
 <span>  fullYear <span class="op">=</span> <span class="cn">TRUE</span>,</span>
 <span>  optimizeRetirement <span class="op">=</span> <span class="cn">FALSE</span>,</span>
 <span>  misc <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span><span class="op">)</span>,</span>
+<span>  shared_activity <span class="op">=</span> <span class="cn">TRUE</span>,</span>
 <span>  <span class="va">...</span></span>
 <span><span class="op">)</span></span>
 <span></span>
@@ -698,6 +699,16 @@ Coarsening is a MODEL CHANGE, not a re-representation. The object's own constrai
 
 <dt id="arg-misc">misc<a class="anchor" aria-label="anchor" href="#arg-misc"></a></dt>
 <dd><p>list. List of additional parameters that are not used in the model but can be used for reference or user-defined functions. For example, links to the source of the technology data, or other metadata. Two names are conventional: <code>misc$image</code>, a path or URL to an illustration used in reports (the <code>image</code> scalar of a techspec YAML file lands here), and <code>misc$icon</code>, a path or URL to a small icon.</p></dd>
+
+
+<dt id="arg-shared-activity">shared_activity<a class="anchor" aria-label="anchor" href="#arg-shared-activity"></a></dt>
+<dd><p><code>TRUE</code> (default): vintages of a cluster that differ
+only on the capacity side share one activity, carried by a base
+technology; <code>FALSE</code>: every variant keeps its own activity; a character
+vector of vintage or cluster labels: those variants keep their own
+activity and the others share. Kept in <code>misc$shared_activity</code>;
+<code>options(energyRt.shared_activity = FALSE)</code> switches sharing off for
+every technology.</p></dd>
 
 
 <dt id="arg--">...<a class="anchor" aria-label="anchor" href="#arg--"></a></dt>

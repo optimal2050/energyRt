@@ -5,7 +5,7 @@ equation of the model by the brick that generates it
 
 [PDF, A4, 2
 pages](https://energyRt.org/cheatsheets/energyRt-cheatsheet-equations.pdf)
-· energyRt 0.91.5.9025 (dev) · 2026-12-14
+· energyRt 0.91.5.9026 (dev) · 2026-12-15
 
 The objective
 
@@ -84,8 +84,9 @@ is written only where its map has a row.
 | commodity | `eqBal…`, `eq…Tot` | the balance and its totals |
 | model | `eqCost`, `eqObjective` | costs summed and discounted |
 
-A wind farm without `af.lo` has no `eqTechAfLo` row; a model without
-storage has no `eqStorage…` equations. Custom constraints
+A wind farm with `af.fx` has an `eqTechAfFx` row and no `eqTechAfUp`
+row; a model without storage has no `eqStorage…` equations. Custom
+constraints
 ([`newConstraint()`](https://energyRt.org/reference/newConstraint.html))
 add equations of their own, per scenario.
 

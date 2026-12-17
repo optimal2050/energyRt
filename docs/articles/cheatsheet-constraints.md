@@ -5,7 +5,7 @@ and extra costs in the objective
 
 [PDF, A4, one
 page](https://energyRt.org/cheatsheets/energyRt-cheatsheet-constraints.pdf)
-· energyRt 0.91.5.9025 (dev) · 2026-12-14
+· energyRt 0.91.5.9026 (dev) · 2026-12-15
 
 Anatomy of a constraint
 

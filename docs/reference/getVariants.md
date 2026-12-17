@@ -17,7 +17,7 @@ unchanged.
 ## Usage
 
 ``` r
-getVariants(object, class = NULL)
+getVariants(object, class = NULL, base_process = FALSE)
 ```
 
 ## Arguments
@@ -30,6 +30,13 @@ getVariants(object, class = NULL)
 
   optional character, keep only variants of these process classes (e.g.
   `"technology"`, `"storage"`).
+
+- base_process:
+
+  logical; `TRUE` also lists the processes that carry the activity
+  shared by a group of variants, with the columns `carrier` (the process
+  a variant shares its activity through), `weight` (the variant's weight
+  in that process's capacity) and `role` (`"variant"` or `"base"`).
 
 ## Value
 

@@ -19,7 +19,7 @@ and the mm matrix route) work unchanged."><meta property="og:image" content="htt
 
     <a class="navbar-brand me-2" href="../index.html">energyRt</a>
 
-    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Unreleased version">0.91.5.9025</small>
+    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Unreleased version">0.91.5.9026</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -271,9 +271,10 @@ solution exceeds (check <code>excluded_limits</code>). A solver preset may carry
 
 
 <dt id="arg-duals">duals<a class="anchor" aria-label="anchor" href="#arg-duals"></a></dt>
-<dd><p>the duals to keep from the solve: <code>FALSE</code> or <code>NULL</code> (default)
-none, <code>TRUE</code> the dual of every constraint and the reduced cost of
-every variable the solver returns, or a character vector of constraint
+<dd><p>the duals to keep from the solve: <code>NULL</code> (default) takes the
+solver preset's <code>duals</code>, and <code>TRUE</code> when the preset has none; <code>TRUE</code> the
+dual of every constraint and the reduced cost of every variable the
+solver returns; <code>FALSE</code> none; or a character vector of constraint
 names (<code>"eqBal"</code>, the name of a custom constraint), with which the
 reduced costs are kept too. They are stored in <code>modOut@duals</code> and read
 with <code><a href="getData.html">getData()</a></code>: a constraint by its name, a variable with

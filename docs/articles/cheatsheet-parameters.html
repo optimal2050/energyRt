@@ -29,7 +29,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">energyRt</a>
 
-    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Unreleased version">0.91.5.9025</small>
+    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Unreleased version">0.91.5.9026</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -228,7 +228,7 @@ body.cs-page { margin: 0; background: #F7F8FA; }
 <div class="cs" style="--accent:#AD1457">
 <div class="cs-sub">
 <p>The solver's input: every value parameter, the slot column it is read from, its default and dimensions -- and how defaults, interpolation and derived values work</p>
-<span><a class="cs-pdf" href="../cheatsheets/energyRt-cheatsheet-parameters.pdf">PDF, A4, 2 pages</a> · <span class="cs-ver">energyRt 0.91.5.9025 (dev)</span> · 2026-12-14</span>
+<span><a class="cs-pdf" href="../cheatsheets/energyRt-cheatsheet-parameters.pdf">PDF, A4, 2 pages</a> · <span class="cs-ver">energyRt 0.91.5.9026 (dev)</span> · 2026-12-15</span>
 </div>
 <div class="cs-main">
 <div class="band" style="--bw:1.3fr 1.25fr 1.45fr">
@@ -236,22 +236,22 @@ body.cs-page { margin: 0; background: #F7F8FA; }
 <pre><code class="r"><span><span class="va">EWIN</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/technology.html">newTechnology</a></span><span class="op">(</span><span class="st">"EWIN"</span>,</span>
 <span>  output <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>comm <span class="op">=</span> <span class="st">"ELC"</span><span class="op">)</span>, cap2act <span class="op">=</span> <span class="fl">8760</span>,</span>
 <span>  af <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span>year <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">2030</span>, <span class="fl">2050</span><span class="op">)</span>,</span>
-<span>                  af.up <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0.30</span>, <span class="fl">0.40</span><span class="op">)</span><span class="op">)</span>,</span>
+<span>                  af.fx <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0.30</span>, <span class="fl">0.40</span><span class="op">)</span><span class="op">)</span>,</span>
 <span>  invcost <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>invcost <span class="op">=</span> <span class="fl">1300</span><span class="op">)</span>, olife <span class="op">=</span> <span class="fl">25</span><span class="op">)</span></span>
 <span><span class="va">mod</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/add.html">add</a></span><span class="op">(</span><span class="va">mod0</span>, <span class="va">EWIN</span><span class="op">)</span>  <span class="co"># milestones 2030/35/45</span></span>
 <span><span class="va">scen</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/interpolate_model.html">interpolate_model</a></span><span class="op">(</span><span class="va">mod</span>, name <span class="op">=</span> <span class="st">"P"</span>,</span>
 <span>                          ondisk <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span></code></pre>
 <pre><code class="r"><span><span class="fu"><a href="../reference/getData.html">getData</a></span><span class="op">(</span><span class="va">scen</span>, name <span class="op">=</span> <span class="st">"pTechAf"</span>, tech <span class="op">=</span> <span class="st">"EWIN"</span>,</span>
 <span>        timeslice <span class="op">=</span> <span class="st">"WIN"</span>, merge <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span> <span class="op">|&gt;</span></span>
-<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/select.html" class="external-link">select</a></span><span class="op">(</span><span class="va">name</span>, <span class="va">year</span>, <span class="va">timeslice</span>, <span class="va">type</span>, <span class="va">value</span><span class="op">)</span></span></code></pre>
-<pre class="out"># A tibble: 3 × 5
-  name     year timeslice type  value
-  &lt;chr&gt;   &lt;int&gt; &lt;chr&gt;     &lt;chr&gt; &lt;dbl&gt;
-1 pTechAf  2030 WIN       up    0.3  
-2 pTechAf  2035 WIN       up    0.325
-3 pTechAf  2045 WIN       up    0.375</pre>
+<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/filter.html" class="external-link">filter</a></span><span class="op">(</span><span class="va">type</span> <span class="op">==</span> <span class="st">"up"</span><span class="op">)</span> <span class="op">|&gt;</span> <span class="fu"><a href="https://dplyr.tidyverse.org/reference/select.html" class="external-link">select</a></span><span class="op">(</span><span class="va">year</span>, <span class="va">type</span>, <span class="va">value</span><span class="op">)</span></span></code></pre>
+<pre class="out"># A tibble: 3 × 3
+   year type  value
+  &lt;int&gt; &lt;chr&gt; &lt;dbl&gt;
+1  2030 up    0.3  
+2  2035 up    0.325
+3  2045 up    0.375</pre>
 <div class="cnote">
-<code>af.up</code> is given for 2030 and 2050; 2035 and 2045 are interpolated. Both sides of a bound live in one table, told apart by <code>type</code>.</div>
+<code>af.fx</code> is given for 2030 and 2050; 2035 and 2045 are interpolated. Both sides of a bound live in one table, told apart by <code>type</code>.</div>
 <p>A <b>parameter</b> is the solver-facing form of slot data. <a href="https://energyRt.org/reference/interpolate_model.html"><code>interpolate_model()</code></a> reads every object's slots, fills the milestone years and the sets, and keeps one table per parameter in <code>scen@modInp</code>; the solver files are written from these tables, never from the slots.</p></section><section class="panel"><div class="ph">Naming</div>
 <table class="table kv">
 <tr>

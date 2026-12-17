@@ -5,7 +5,7 @@ paths, run folders and logs
 
 [PDF, A4, 2
 pages](https://energyRt.org/cheatsheets/energyRt-cheatsheet-solvers.pdf)
-· energyRt 0.91.5.9025 (dev) · 2026-12-14
+· energyRt 0.91.5.9026 (dev) · 2026-12-15
 
 Routes and what each needs
 

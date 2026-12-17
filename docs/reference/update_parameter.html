@@ -7,7 +7,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">energyRt</a>
 
-    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Unreleased version">0.91.5.9025</small>
+    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Unreleased version">0.91.5.9026</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -119,32 +119,60 @@ parameters in <code>scen@modInp@parameters</code> and the name of the parameter.
 <span class="r-out co"><span class="r-pr">#&gt;</span> == interpolate_model: EX =============================================</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> project:   energyRt</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> model:     TOPIA (in memory)</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> storage:   in memory, auto-switch to disk at 28.7 GB</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> storage:   in memory, auto-switch to disk at 32.6 GB</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> sparse:    TRUE</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> prune:     TRUE</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> fold:      none</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> validate:  TRUE</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> base year: 2025, included, fixed capacity</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> ----------------------------------------------------------------------</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> (2/29) checking declarations</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> sampled calendar "d365_h24_1dps": rows of 8664 timeslice(s) outside it dropped, in 4 object(s)</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Cost declared at a coarse geoscale level:</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   TBD_COA_Z4_Z3@invcost: Z3, Z4</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   TBD_COA_Z4_Z5@invcost: Z4, Z5</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   TBD_GAS_Z2_Z3@invcost: Z2, Z3</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> The cost is charged ONCE at that cell rather than at each child region, and is discounted at the children's rate. That is usually what a national cost datum means -- said here because it is a different number from naming the children individually.</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Expanding variants: 8 processes into 33 (SUP_COA, SUP_GAS, SUP_BIO, ..., H2PEM (8 total))</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> (3/29) expanding vintage/cluster variants</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Expanding variants: 8 processes into 39 (SUP_COA, SUP_GAS, SUP_BIO, ..., H2PEM (8 total))</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   SUP_COA into SUP_COA_CLS1, SUP_COA_CLS2, SUP_COA_CLS3</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   SUP_GAS into SUP_GAS_CLS1, SUP_GAS_CLS2, SUP_GAS_CLS3</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   ... 6 more; verbose = 2 lists all</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> (4/29) deriving storage part stock from fixed ratios</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   4 part stock value(s) derived from fixed ratios in 1 storage object(s): STG_ELC_VIN2025</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> (5/29) materializing commodity clusters</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> (6/29) materializing weather clusters</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> (7/29) materializing weather transforms</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> (8/29) collecting sets: object names</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> (9/29) collecting sets: process classes</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> (10/29) collecting sets: timeframes</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> (11/29) collecting sets: process inputs/outputs</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> (12/29) collecting sets: membership comm sets</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> (13/29) collecting sets: process regions</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> (14/29) building maps: membership + closure</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> (15/29) collecting sets: invest/stock windows</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> (16/29) settings parameters (discount, period length, timeslice share)</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> (17/29) building maps: calendar + lifespan</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> (18/29) ob2mi: interpolating 91 model objects</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> (19/29) interpolating parameters over milestone years</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> (20/29) calendar-filter: restricting parameters to declared timeslices</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> (21/29) computing equivalent annual costs (EAC)</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> (22/29) building maps: value</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> (23/29) building maps: filter</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> (24/29) building maps: constraint</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> (25/29) base-year pin: 51 object(s) in 2025</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> (26/29) prune: dropping flagged default-valued rows</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> (27/29) building maps: cost aggregation</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> (28/29) validating parameters</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> (29/29) computing model-size summary</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> ----------------------------------------------------------------------</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> dimensions: 18 regions, 13 commodities, 66 processes, 4 years, 101 timeslices</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> dimensions: 18 regions, 13 commodities, 72 processes, 4 years, 101 timeslices</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> size: scenario 'EX'</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   dimensions : 203 parameters, 366 maps, 16 sets</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   param rows : 164,403</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   estimate   : ~267,445 variables, ~309,210 constraints (from gating maps)</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   dimensions : 206 parameters, 375 maps, 16 sets</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   param rows : 160,151</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   estimate   : ~238,645 variables, ~275,082 constraints (from gating maps)</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> ----------------------------------------------------------------------</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Scenario 'EX' interpolated  (in memory, 43.8 Mb, 12.9s)</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Scenario 'EX' interpolated  (in memory, 43 Mb, 7.1s)</span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="co"># write one parameter back after editing it outside the model. The data</span></span></span>
 <span class="r-in"><span><span class="co"># must carry exactly the parameter's own columns -- `getData()` adds the</span></span></span>

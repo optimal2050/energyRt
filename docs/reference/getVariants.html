@@ -25,7 +25,7 @@ The expansion runs on a throwaway copy, so the model passed in is unchanged."><m
 
     <a class="navbar-brand me-2" href="../index.html">energyRt</a>
 
-    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Unreleased version">0.91.5.9025</small>
+    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Unreleased version">0.91.5.9026</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -101,7 +101,7 @@ The expansion runs on a throwaway copy, so the model passed in is unchanged.</p>
 
     <div class="section level2">
     <h2 id="ref-usage">Usage<a class="anchor" aria-label="anchor" href="#ref-usage"></a></h2>
-    <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">getVariants</span><span class="op">(</span><span class="va">object</span>, class <span class="op">=</span> <span class="cn">NULL</span><span class="op">)</span></span></code></pre></div>
+    <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">getVariants</span><span class="op">(</span><span class="va">object</span>, class <span class="op">=</span> <span class="cn">NULL</span>, base_process <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span></code></pre></div>
     </div>
 
     <div class="section level2">
@@ -115,6 +115,13 @@ The expansion runs on a throwaway copy, so the model passed in is unchanged.</p>
 <dt id="arg-class">class<a class="anchor" aria-label="anchor" href="#arg-class"></a></dt>
 <dd><p>optional character, keep only variants of these process classes
 (e.g. <code>"technology"</code>, <code>"storage"</code>).</p></dd>
+
+
+<dt id="arg-base-process">base_process<a class="anchor" aria-label="anchor" href="#arg-base-process"></a></dt>
+<dd><p>logical; <code>TRUE</code> also lists the processes that carry the
+activity shared by a group of variants, with the columns <code>carrier</code> (the
+process a variant shares its activity through), <code>weight</code> (the variant's
+weight in that process's capacity) and <code>role</code> (<code>"variant"</code> or <code>"base"</code>).</p></dd>
 
 </dl></div>
     <div class="section level2">

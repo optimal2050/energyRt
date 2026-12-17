@@ -5,7 +5,7 @@ problem is solved, where results go, and the functions on each boundary
 
 [PDF, A4, one
 page](https://energyRt.org/cheatsheets/energyRt-cheatsheet-at-a-glance.pdf)
-· energyRt 0.91.5.9025 (dev) · 2026-12-14
+· energyRt 0.91.5.9026 (dev) · 2026-12-15
 
 energyRt and other software
 

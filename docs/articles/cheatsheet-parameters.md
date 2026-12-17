@@ -6,7 +6,7 @@ derived values work
 
 [PDF, A4, 2
 pages](https://energyRt.org/cheatsheets/energyRt-cheatsheet-parameters.pdf)
-· energyRt 0.91.5.9025 (dev) · 2026-12-14
+· energyRt 0.91.5.9026 (dev) · 2026-12-15
 
 From a slot to a parameter
 
@@ -14,7 +14,7 @@ From a slot to a parameter
 EWIN <- newTechnology("EWIN",
   output = list(comm = "ELC"), cap2act = 8760,
   af = data.frame(year = c(2030, 2050),
-                  af.up = c(0.30, 0.40)),
+                  af.fx = c(0.30, 0.40)),
   invcost = list(invcost = 1300), olife = 25)
 mod <- add(mod0, EWIN)  # milestones 2030/35/45
 scen <- interpolate_model(mod, name = "P",
@@ -24,19 +24,19 @@ scen <- interpolate_model(mod, name = "P",
 ``` r
 getData(scen, name = "pTechAf", tech = "EWIN",
         timeslice = "WIN", merge = TRUE) |>
-  select(name, year, timeslice, type, value)
+  filter(type == "up") |> select(year, type, value)
 ```
 
 ``` out
-# A tibble: 3 × 5
-  name     year timeslice type  value
-  <chr>   <int> <chr>     <chr> <dbl>
-1 pTechAf  2030 WIN       up    0.3  
-2 pTechAf  2035 WIN       up    0.325
-3 pTechAf  2045 WIN       up    0.375
+# A tibble: 3 × 3
+   year type  value
+  <int> <chr> <dbl>
+1  2030 up    0.3  
+2  2035 up    0.325
+3  2045 up    0.375
 ```
 
-`af.up` is given for 2030 and 2050; 2035 and 2045 are interpolated. Both
+`af.fx` is given for 2030 and 2050; 2035 and 2045 are interpolated. Both
 sides of a bound live in one table, told apart by `type`.
 
 A **parameter** is the solver-facing form of slot data.

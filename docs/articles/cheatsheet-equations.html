@@ -29,7 +29,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">energyRt</a>
 
-    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Unreleased version">0.91.5.9025</small>
+    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Unreleased version">0.91.5.9026</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -228,7 +228,7 @@ body.cs-page { margin: 0; background: #F7F8FA; }
 <div class="cs" style="--accent:#1B4F72">
 <div class="cs-sub">
 <p>The rows of the LP: the objective, the core equations in full, and every equation of the model by the brick that generates it</p>
-<span><a class="cs-pdf" href="../cheatsheets/energyRt-cheatsheet-equations.pdf">PDF, A4, 2 pages</a> · <span class="cs-ver">energyRt 0.91.5.9025 (dev)</span> · 2026-12-14</span>
+<span><a class="cs-pdf" href="../cheatsheets/energyRt-cheatsheet-equations.pdf">PDF, A4, 2 pages</a> · <span class="cs-ver">energyRt 0.91.5.9026 (dev)</span> · 2026-12-15</span>
 </div>
 <div class="cs-main">
 <div class="band" style="--bw:1.05fr 1.5fr 1.45fr">
@@ -343,7 +343,7 @@ body.cs-page { margin: 0; background: #F7F8FA; }
 <td>costs summed and discounted</td>
 </tr>
 </table>
-<p>A wind farm without <code>af.lo</code> has no <code>eqTechAfLo</code> row; a model without storage has no <code>eqStorage…</code> equations. Custom constraints (<a href="https://energyRt.org/reference/newConstraint.html"><code>newConstraint()</code></a>) add equations of their own, per scenario.</p></section>
+<p>A wind farm with <code>af.fx</code> has an <code>eqTechAfFx</code> row and no <code>eqTechAfUp</code> row; a model without storage has no <code>eqStorage…</code> equations. Custom constraints (<a href="https://energyRt.org/reference/newConstraint.html"><code>newConstraint()</code></a>) add equations of their own, per scenario.</p></section>
 </div>
 <div class="flow">
 <section class="panel"><div class="ph">Technology</div>
