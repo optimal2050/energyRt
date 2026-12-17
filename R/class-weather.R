@@ -59,6 +59,7 @@ setClass("weather",
     ),
     weather = data.frame(
       cluster = character(),
+      wyear = integer(),
       region = character(), #
       year = integer(),
       timeslice = character(),
@@ -563,6 +564,85 @@ materialize_weather_clusters <- function(mod, verbose = isVerbose(2),
             .brief_list(names(pending)))
   }
   do.call(add, c(list(mod), unname(clones)))
+}
+
+# Weather years. A weather table may hold one series per weather year, keyed by
+# the integer column `wyear`; a row with no `wyear` belongs to every weather
+# year. A build reads ONE weather year: the rows of the others are dropped
+# here, before the cluster and transform passes, so everything downstream sees
+# a table without the column. `wyear = NULL` reads an object holding a single
+# weather year as it is, and refuses one holding several.
+#' @noRd
+select_weather_years <- function(mod, wyear = NULL, verbose = isVerbose(2)) {
+  wyear <- .check_wyear(wyear)
+  picked <- list()
+  pick <- function(w) {
+    wt <- as.data.frame(w@weather)
+    if (!"wyear" %in% names(wt)) return(w)
+    wy <- suppressWarnings(as.integer(wt$wyear))
+    if (any(is.na(wy) & !is.na(wt$wyear))) {
+      stop('Weather "', w@name, '": `wyear` must be a whole year.',
+           call. = FALSE)
+    }
+    have <- sort(unique(wy[!is.na(wy)]))
+    use <- wyear
+    if (length(have) > 0L) {
+      if (is.null(use)) {
+        if (length(have) > 1L) {
+          stop('Weather "', w@name, '" holds ', length(have),
+               " weather years (", .brief_list(have), "); name the one to ",
+               "read with `interpolate_model(wyear = )`.", call. = FALSE)
+        }
+        use <- have
+      } else if (!use %in% have) {
+        stop('Weather "', w@name, '" has no rows for weather year ', use,
+             " (it holds ", .brief_list(have), ").", call. = FALSE)
+      }
+      picked[[w@name]] <<- use
+      wt <- wt[is.na(wy) | wy == use, , drop = FALSE]
+    }
+    wt <- wt[, setdiff(names(wt), "wyear"), drop = FALSE]
+    rownames(wt) <- NULL
+    w@weather <- wt
+    w
+  }
+  rewrite <- function(r) {
+    for (nm in names(r@data)) {
+      el <- r@data[[nm]]
+      if (methods::is(el, "repository")) {
+        r@data[[nm]] <- rewrite(el)
+      } else if (methods::is(el, "weather")) {
+        r@data[[nm]] <- pick(el)
+      }
+    }
+    r
+  }
+  for (i in seq_along(mod@data)) {
+    if (methods::is(mod@data[[i]], "repository")) {
+      mod@data[[i]] <- rewrite(mod@data[[i]])
+    }
+  }
+  if (verbose && length(picked)) {
+    .say("Weather year ", .brief_list(sort(unique(unlist(picked)))), ": ",
+         length(picked), " weather object(s)")
+  }
+  mod
+}
+
+# `wyear` as given to a build: NULL, or one whole year.
+#' @noRd
+.check_wyear <- function(wyear) {
+  if (is.null(wyear)) return(NULL)
+  if (!is.numeric(wyear) || length(wyear) == 0L || anyNA(wyear) ||
+      any(wyear != round(wyear))) {
+    stop("`wyear` is a weather year, a whole number such as 2019.",
+         call. = FALSE)
+  }
+  if (length(wyear) > 1L) {
+    stop("`wyear` takes one weather year; several weather years in one ",
+         "model are not available yet.", call. = FALSE)
+  }
+  as.integer(wyear)
 }
 
 # One tier as an ordinary weather object. Rows with NO cluster are shared by

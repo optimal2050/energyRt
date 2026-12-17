@@ -52,7 +52,8 @@ test_that("every column on an axis carries a declaration", {
   hit <- cand[file.exists(cand)]
   if (!length(hit)) testthat::skip("data-raw/classes-docs.yml not available")
   y <- yaml::read_yaml(hit[1])
-  ID <- c("region", "src", "dst", "year", "vintage", "cluster", "timeslice",
+  ID <- c("region", "src", "dst", "year", "wyear", "vintage", "cluster",
+          "timeslice",
           "comm", "acomm", "group", "desc", "property", "unit", "comment",
           "weather", "transform", "process", "cell", "name", "tier")
   missing <- NULL

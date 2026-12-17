@@ -3558,6 +3558,12 @@ class:
           description: >
             Tier this row belongs to, NA for every tier. See the `cluster`
             slot.
+        wyear:
+          type: integer
+          description: >
+            Weather year the row was observed in, NA for every weather year.
+            One object can hold the series of several weather years; a build
+            reads the one named by `interpolate_model(wyear = )`.
         region:
           type: character
           description: Region name to apply the parameter, NA for every region.

@@ -77,6 +77,12 @@
 #'   timeframe boundary, and a timeframe name closes it within each member of
 #'   that timeframe. The objects themselves are not changed; the override is
 #'   recorded in `scen@misc$storage`.
+#' @param wyear `NULL`, or the weather year this build reads. A `weather`
+#'   object may hold the series of several weather years in the `wyear` column
+#'   of its table; the rows of the year named here are used, together with the
+#'   rows that name none. `NULL` (default) reads an object holding one weather
+#'   year as it is and stops on one holding several. Recorded in
+#'   `scen@misc$wyear`.
 #' @param bridge_storage_gaps logical; may a storage level be carried across a
 #'   gap a SAMPLED calendar leaves in the year? A sample's successor relation
 #'   chains its blocks in order, so without this the level moves a season's
@@ -254,6 +260,7 @@ interpolate_model <- function(object, name = NULL, ..., base = NULL,
                        desc = NULL, ondisk = NULL, overwrite = FALSE,
                        fold = FALSE, sparse = TRUE, prune = TRUE,
                        storage_cycle = NULL,
+                       wyear = NULL,
                        bridge_storage_gaps =
                          options::opt("bridge_storage_gaps"),
                        validate = TRUE, code = NULL, kvl = FALSE,
@@ -292,6 +299,7 @@ interpolate_model <- function(object, name = NULL, ..., base = NULL,
   .given <- c(fold = !missing(fold), sparse = !missing(sparse),
               prune = !missing(prune), code = !missing(code), kvl = !missing(kvl),
               storage_cycle = !missing(storage_cycle),
+              wyear = !missing(wyear),
               bridge_storage_gaps = !missing(bridge_storage_gaps),
               boundary_prices = !missing(boundary_prices),
               .prefilter = !missing(.prefilter),
@@ -1086,8 +1094,10 @@ interpolate_model <- function(object, name = NULL, ..., base = NULL,
   # Non-destructive: only the internal build copy is expanded, the caller's model
   # object is untouched. The link back to each base object is kept in
   # `sets$variant` (see R/variants.R).
+  wyear <- .check_wyear(wyear)
+  scen@misc$wyear <- wyear
   .tech_variants <- .build_model(object, prefix = .variant_prefix(scen@settings),
-                                 verbose = verbose)
+                                 wyear = wyear, verbose = verbose)
   object <- .tech_variants$model    # the sets below are collected from `object`
   scen@model <- object              # ... while get_process_*() read scen@model
 
@@ -5792,7 +5802,7 @@ setMethod("interpolate", signature(object = "scenario"),
 # Arguments of interpolate_model() whose explicit use forces a full run.
 .base_full_args <- c("code", "kvl", "boundary_prices", ".prefilter",
                      "parent_levels", "fx_equ", "on_missing_input",
-                     "storage_cycle", "bridge_storage_gaps")
+                     "storage_cycle", "bridge_storage_gaps", "wyear")
 
 # Identity of the model a scenario was interpolated from. A model loaded thinned
 # from the store and not rehydrated is the stored version itself, so its
@@ -6194,7 +6204,11 @@ setMethod("interpolate", signature(object = "scenario"),
 #' @return `list(model =, provenance =)`; `provenance` is `sets$variant`.
 #' @keywords internal
 #' @noRd
-.build_model <- function(object, prefix, verbose = FALSE) {
+.build_model <- function(object, prefix, wyear = NULL, verbose = FALSE) {
+  # one weather year of every weather table; first, so the variant, cluster
+  # and transform passes below see tables without the `wyear` column
+  object <- select_weather_years(object, wyear = wyear,
+                                 verbose = isTRUE(verbose) && isVerbose(2))
   # one ordinary object per (vintage, cluster) cell of every variant-capable
   # process; the link back to the base object is the provenance
   .step(verbose, "expanding vintage/cluster variants")
@@ -6270,7 +6284,7 @@ setMethod("interpolate", signature(object = "scenario"),
   # or it disagrees with the scenario's own tables. `levcost()` reads this copy.
   m <- .currency_reapply(m, scen@misc$currency)
   b <- .build_model(m, prefix = .variant_prefix(scen@settings),
-                    verbose = verbose)
+                    wyear = scen@misc$wyear, verbose = verbose)
   out <- b$model
   if (isTRUE(scen@misc$kvl)) {
     cns <- .kvl_build(out, prov = b$provenance, settings = scen@settings,

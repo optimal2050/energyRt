@@ -232,7 +232,8 @@ sa_extra_formals <- list(
   export     = "unit",
   supply     = "unit",
   weather    = "unit",                             # folded into @units$wval
-  technology = c("olife", "start", "end"),         # folded into @vintage
+  # `olife`, `start`, `end` fold into @vintage, `shared_activity` into @misc
+  technology = c("olife", "start", "end", "shared_activity"),
   trade      = c("olife", "start", "end"),         # folded into @vintage
   # `fullYear` is the deprecated spelling of `cycle`
   storage    = c("commodity", "start", "end", "olife", "fullYear"),

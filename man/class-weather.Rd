@@ -47,6 +47,8 @@ LIMITATION -- there are deliberately no share columns. A share ties parallel par
 \describe{
 \item{cluster}{character. Tier this row belongs to, NA for every tier. See the \code{cluster} slot.
 }
+\item{wyear}{integer. Weather year the row was observed in, NA for every weather year. One object can hold the series of several weather years; a build reads the one named by \code{interpolate_model(wyear = )}.
+}
 \item{region}{character. Region name to apply the parameter, NA for every region.}
 \item{year}{integer. Year to apply the parameter, NA for every year.}
 \item{timeslice}{character. Time timeslice to apply the parameter, NA for every timeslice.}

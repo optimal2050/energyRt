@@ -530,11 +530,12 @@
 # keyed [acomm, region, year, timeslice] while `cinp2ainp` also keys on `comm`.
 # The parameter catalogue is the source of truth; `vintage` and `cluster` are
 # added because variants expand by suffixing the process NAME, so they never
-# appear in a parameter's dims but are keys in the object's slots.
+# appear in a parameter's dims but are keys in the object's slots. `wyear` is
+# a key of the weather table the same way: a build keeps one weather year.
 # Columns that resolve to no parameter are not checked.
 # =============================================================================#
 
-.KEY_EXTRA_DIMS <- c("vintage", "cluster")
+.KEY_EXTRA_DIMS <- c("vintage", "cluster", "wyear")
 
 # Key columns for one value column of one slot, or NULL when the column is not
 # a catalogued parameter (declaration columns, annotations, transform args).

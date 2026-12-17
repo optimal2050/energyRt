@@ -82,6 +82,7 @@ continue. Upgrading from 0.50 is not a drop-in: see *Breaking changes*.
 * Vintages and clusters of a technology, storage or trade that differ only in capacity data share one activity, carried by a base process named without the vintage. The optimum is unchanged.
 * `newTechnology(shared_activity = FALSE)` keeps a technology's variants apart; `options(energyRt.shared_activity = FALSE)` expands every variant as before.
 * `getVariants(base_process = TRUE)` lists the base processes of shared variants.
+* A weather object can hold several weather years in a `wyear` column of its table; `interpolate_model(wyear = )` names the one a scenario reads.
 * Projects kept side by side under one parent folder read each other's scenarios by name: `getScenario()`, `load_scenario()` and `base_year_scenario` take `"project::scenario"`, the first two also `project =`. `list_projects()` lists the projects next to the open one; `project_path()` and `scenario_path()` give the folders. A base year taken from a sibling project is recorded with its project.
 
 * `is_sparse()` and `is_folded()` tell how a scenario holds its interpolated parameters; a printed scenario shows it on a new `Inputs` line.

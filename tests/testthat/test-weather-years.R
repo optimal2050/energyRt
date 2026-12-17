@@ -1,0 +1,117 @@
+# =========================================================================== #
+# `wyear` -- several weather years in one weather object.
+#
+# A weather table may hold one series per weather year in the integer column
+# `wyear`. A build reads one of them: `interpolate_model(wyear = )` names it,
+# the rows of the other years are dropped before any other pass, and the rows
+# naming no weather year belong to every one.
+#
+# @covers pWeather depth=I backends=glpk
+# =========================================================================== #
+
+wy_cal <- function() {
+  newCalendar(timetable = make_timetable(
+    struct = list(ANNUAL = "ANNUAL", SEASON = c("WIN", "SUM"))), name = "wycal")
+}
+
+wy_rows <- function(wyear, win, sum) {
+  data.frame(wyear = wyear, region = "R1", timeslice = c("WIN", "SUM"),
+             wval = c(win, sum))
+}
+
+wy_weather <- function(rows) {
+  newWeather(name = "WWIN", timeframe = "SEASON", weather = rows)
+}
+
+wy_model <- function(w, name = "wy") {
+  newModel(name, calendar = wy_cal(), region = "R1",
+           horizon = newHorizon(2025), discount = 0,
+           repo = newRepository("r",
+             newCommodity("ELC", timeframe = "SEASON"),
+             newDemand("DE", commodity = "ELC",
+                       demand = data.frame(timeslice = c("WIN", "SUM"),
+                                           demand = 3)),
+             newImport("IMP", commodity = "ELC",
+                       import = data.frame(price = 100)),
+             newTechnology(
+               "EWIN", output = list(comm = "ELC"),
+               capacity = data.frame(cap.up = 10),
+               invcost = data.frame(invcost = 1),
+               weather = data.frame(weather = "WWIN", waf.up = 1),
+               af = data.frame(af.up = 1),
+               vintage = data.frame(olife = 30L), cap2act = 1),
+             w))
+}
+
+wy_interp <- function(mod, ...) {
+  suppressMessages(suppressWarnings(
+    interpolate_model(mod, name = "wy_i", ondisk = FALSE, ...)))
+}
+
+wy_values <- function(scen) {
+  pw <- as.data.frame(get_data_slot(scen@modInp@parameters$pWeather))
+  sort(pw$value[pw$weather == "WWIN"])
+}
+
+two_years <- function() {
+  wy_weather(rbind(wy_rows(2019L, 0.9, 0.6), wy_rows(2020L, 0.45, 0.3)))
+}
+
+# --------------------------------------------------------------------------- #
+
+test_that("the weather table carries an integer wyear column", {
+  w <- two_years()
+  expect_true("wyear" %in% colnames(w@weather))
+  expect_type(w@weather$wyear, "integer")
+  expect_equal(sort(unique(w@weather$wyear)), c(2019L, 2020L))
+  plain <- newWeather(name = "W", timeframe = "SEASON",
+                      weather = data.frame(timeslice = c("WIN", "SUM"),
+                                           wval = c(0.5, 0.4)))
+  expect_true(all(is.na(plain@weather$wyear)))
+})
+
+test_that("a build reads the weather year it is given", {
+  mod <- wy_model(two_years())
+  s19 <- wy_interp(mod, wyear = 2019)
+  expect_equal(wy_values(s19), c(0.6, 0.9))
+  expect_equal(s19@misc$wyear, 2019L)
+  s20 <- wy_interp(mod, wyear = 2020)
+  expect_equal(wy_values(s20), c(0.3, 0.45))
+})
+
+test_that("one stored weather year reads as a table without the column", {
+  with_col <- wy_interp(wy_model(wy_weather(wy_rows(2019L, 0.9, 0.6))))
+  without <- wy_interp(wy_model(wy_weather(
+    wy_rows(2019L, 0.9, 0.6)[, c("region", "timeslice", "wval")])))
+  expect_equal(wy_values(with_col), c(0.6, 0.9))
+  expect_equal(
+    as.data.frame(get_data_slot(with_col@modInp@parameters$pWeather)),
+    as.data.frame(get_data_slot(without@modInp@parameters$pWeather)))
+  expect_null(with_col@misc$wyear)
+})
+
+test_that("rows naming no weather year belong to every one", {
+  rows <- rbind(
+    data.frame(wyear = c(2019L, 2020L), region = "R1", timeslice = "WIN",
+               wval = c(0.9, 0.45)),
+    data.frame(wyear = NA_integer_, region = "R1", timeslice = "SUM",
+               wval = 0.5))
+  mod <- wy_model(wy_weather(rows))
+  expect_equal(wy_values(wy_interp(mod, wyear = 2019)), c(0.5, 0.9))
+  expect_equal(wy_values(wy_interp(mod, wyear = 2020)), c(0.45, 0.5))
+})
+
+test_that("several stored weather years need the year named", {
+  mod <- wy_model(two_years())
+  expect_error(wy_interp(mod), "holds 2 weather years")
+  expect_error(wy_interp(mod, wyear = 2021), "no rows for weather year 2021")
+  expect_error(wy_interp(mod, wyear = 2019:2020), "not available yet")
+  expect_error(wy_interp(mod, wyear = "2019"), "whole number")
+})
+
+test_that("the model the build was given keeps every weather year", {
+  mod <- wy_model(two_years())
+  scen <- wy_interp(mod, wyear = 2019)
+  w <- scen@model@data[[1]]@data$WWIN
+  expect_equal(sort(unique(w@weather$wyear)), c(2019L, 2020L))
+})

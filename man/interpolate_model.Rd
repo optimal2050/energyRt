@@ -23,6 +23,7 @@ interpolate_model(
   sparse = TRUE,
   prune = TRUE,
   storage_cycle = NULL,
+  wyear = NULL,
   bridge_storage_gaps = options::opt("bridge_storage_gaps"),
   validate = TRUE,
   code = NULL,
@@ -185,6 +186,13 @@ year-wide cycle, \code{"timeframe"} closes every cycle at its parent
 timeframe boundary, and a timeframe name closes it within each member of
 that timeframe. The objects themselves are not changed; the override is
 recorded in \code{scen@misc$storage}.}
+
+\item{wyear}{\code{NULL}, or the weather year this build reads. A \code{weather}
+object may hold the series of several weather years in the \code{wyear} column
+of its table; the rows of the year named here are used, together with the
+rows that name none. \code{NULL} (default) reads an object holding one weather
+year as it is and stops on one holding several. Recorded in
+\code{scen@misc$wyear}.}
 
 \item{bridge_storage_gaps}{logical; may a storage level be carried across a
 gap a SAMPLED calendar leaves in the year? A sample's successor relation

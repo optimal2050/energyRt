@@ -30,10 +30,11 @@ p$columns <- NULL
                    "settings/debug/dummyImport",
                    "settings/debug/dummyExport")
 
-# Numeric / integer columns that INDEX rather than measure. `year` is the only
-# one -- every other set dimension is character in the schema -- and the
-# assertion below holds that against `.dimSets` whenever it is in scope.
-.index_cols <- "year"
+# Numeric / integer columns that INDEX rather than measure: `year`, and the
+# weather year `wyear` of a weather table. Every other set dimension is
+# character in the schema, and the assertion below holds that against
+# `.dimSets` whenever it is in scope.
+.index_cols <- c("year", "wyear")
 
 key <- function(...) paste(..., sep = "/")
 `%|NA|%` <- function(a, b) ifelse(is.na(a), b, a)
