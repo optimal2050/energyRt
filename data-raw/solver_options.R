@@ -227,8 +227,11 @@ mm_cuopt_wsl_py$gpu_api <- "python"
 # above 48 GB, ...) set the GPU the job needs, in place of the service's
 # estimate from the matrix size; NA leaves it to the service. `rounds`: up to
 # this many rounds of `gpu_time_limit` each; a round that reaches its limit is
-# queued again and continues where it stopped (PDLP Stable2, or Fast1 when
-# `gpu_solver_options` asks for it, as `mmcloud_fast1` does). `diagnostics`
+# queued again and continues where it stopped in PDLP Stable2, the only mode
+# cuOpt resumes; a first round runs in the mode `gpu_solver_options` asks for
+# (Fast1 in `mmcloud_fast1`, Stable3 in `mmcloud_stable3`), and a later round
+# after it continues in Stable2, from the saved state where cuOpt accepts it
+# and afresh where it does not. `diagnostics`
 # (on by default) asks for per-equation tables while it solves, named from the
 # run's matrix index, which is sent with the job (about the size of the
 # matrix; left out, with rows and columns by position, when the service or the
@@ -255,6 +258,11 @@ mmcloud <- list(
 mmcloud_fast1 <- utils::modifyList(mmcloud, list(
   name = "mmcloud_fast1",
   gpu_solver_options = "--pdlp_solver_mode 3"
+))
+# the same with PDLP in its Stable3 mode
+mmcloud_stable3 <- utils::modifyList(mmcloud, list(
+  name = "mmcloud_stable3",
+  gpu_solver_options = "--pdlp_solver_mode 4"
 ))
 
 ## Python/Pyomo via NEOS (remote solve; no local solver, needs env var NEOS_EMAIL)
@@ -840,6 +848,7 @@ solver_options <- list(
   # multimod matrix sent to a GPU solve service (needs mmcloud)
   mmcloud = mmcloud,
   mmcloud_fast1 = mmcloud_fast1,
+  mmcloud_stable3 = mmcloud_stable3,
   # JuMP-written matrix, written only
   julia_mps = julia_mps,
   # Python/Pyomo via NEOS (remote solve)
