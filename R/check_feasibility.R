@@ -254,7 +254,7 @@ NULL
 # Columns of `pDemand` plus `wyear`, keys as character. NULL when there is no
 # demand.
 #' @noRd
-.demand_by_wyear <- function(mi) {
+.demand_by_wyear <- function(mi, weather = TRUE) {
   pd <- .feas_par(mi, "pDemand")
   if (is.null(pd)) return(NULL)
   chr <- function(d, cols = setdiff(names(d), "value")) {
@@ -281,7 +281,7 @@ NULL
   }
   out <- dplyr::inner_join(pd, chr(wyy)[, c("wyear", "year")], by = "year",
                            relationship = "many-to-many")
-  lk <- .feas_par(mi, "pDemWeather")
+  lk <- if (isTRUE(weather)) .feas_par(mi, "pDemWeather") else NULL
   if (is.null(lk)) return(out)
   lk <- chr(lk)
   names(lk)[names(lk) == "value"] <- "wdem"
@@ -328,6 +328,71 @@ NULL
   m <- match(ko, names(f))
   out$value[!is.na(m)] <- out$value[!is.na(m)] * as.numeric(f[m[!is.na(m)]])
   out
+}
+
+# The mean weather factor of each linked demand by weather year: its annual
+# demand with the factor over the one without, slices weighted as the
+# calendar weights them. data.frame(dem, wyear, mean), NULL with no link.
+#' @noRd
+.demand_factor_means <- function(mi) {
+  lk <- .feas_par(mi, "pDemWeather")
+  if (is.null(lk)) return(NULL)
+  a <- .demand_by_wyear(mi)
+  b <- .demand_by_wyear(mi, weather = FALSE)
+  if (is.null(a) || is.null(b) || !nrow(a) || nrow(a) != nrow(b)) return(NULL)
+  keep <- a$dem %in% as.character(lk$dem)
+  a <- a[keep, , drop = FALSE]; b <- b[keep, , drop = FALSE]
+  if (!nrow(a)) return(NULL)
+  w <- rep(1, nrow(a))
+  tw <- .feas_par(mi, "pTimesliceWeight")
+  if (!is.null(tw) && all(c("year", "timeslice") %in% names(tw)) && !anyNA(tw$year)) {
+    m <- match(paste(a$year, a$timeslice), paste(tw$year, tw$timeslice))
+    w <- ifelse(is.na(m), 1, tw$value[m])
+  }
+  k <- paste(a$dem, a$wyear, sep = "\r")
+  num <- tapply(a$value * w, k, sum); den <- tapply(b$value * w, k, sum)
+  first <- !duplicated(k)
+  out <- data.frame(dem = a$dem[first], wyear = a$wyear[first],
+                    mean = as.numeric(num[k[first]] / den[k[first]]),
+                    stringsAsFactors = FALSE)
+  # a demand of zero has no factor to report
+  out <- out[as.numeric(den[k[first]]) != 0, , drop = FALSE]
+  rownames(out) <- NULL
+  out
+}
+
+# What a build says about its demands: the mean weather factor by weather
+# year, a factor that removes a demand, and demands with no unit. Never stops
+# the build.
+#' @noRd
+.demand_build_report <- function(scen) {
+  nu <- tryCatch(unlist(apply_to_scenario_data(
+    scen = scen, classes = "demand", as_list = TRUE,
+    func = function(x) if (.demand_unit_missing(x)) x@name else NULL)),
+    error = function(e) NULL)
+  if (length(nu)) {
+    warning(length(nu), " demand(s) with a scale or a weather factor and no ",
+            "unit (", paste(utils::head(nu, 5), collapse = ", "),
+            if (length(nu) > 5) ", ..." else "",
+            "): the level is read as being in the commodity's unit. Give ",
+            "`unit =` or `scale_unit =`.", call. = FALSE)
+  }
+  fm <- tryCatch(.demand_factor_means(scen@modInp), error = function(e) NULL)
+  if (is.null(fm) || !nrow(fm)) return(invisible(fm))
+  by <- split(fm, fm$dem)
+  for (d in utils::head(names(by), 10)) {
+    .say("demand '", d, "', mean weather factor by weather year: ",
+         paste0(by[[d]]$wyear, " = ", format(round(by[[d]]$mean, 3)),
+                collapse = ", "), level = 2L)
+  }
+  bad <- fm[!is.finite(fm$mean) | fm$mean == 0, , drop = FALSE]
+  if (nrow(bad)) {
+    warning("The weather factor removes the demand of ",
+            paste(utils::head(unique(paste0(bad$dem, " (weather year ", bad$wyear, ")")), 5),
+                  collapse = ", "),
+            ": its mean is zero or not a number.", call. = FALSE)
+  }
+  invisible(fm)
 }
 
 # The same reduced to the columns of `pDemand`: the largest value over the

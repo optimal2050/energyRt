@@ -235,6 +235,44 @@ newDemand <- function(
   invisible(TRUE)
 }
 
+# A demand made of several pieces (a scale, a weather factor) with no unit on
+# any of them: nothing says which piece holds the level.
+.demand_unit_missing <- function(obj) {
+  u <- as.data.frame(obj@units)
+  has <- function(cc) NROW(u) && cc %in% names(u) && !is.na(u[[cc]][1]) &&
+    nzchar(as.character(u[[cc]][1]))
+  if (has("comm") || has("scale") || has("growth")) return(FALSE)
+  linked <- methods::.hasSlot(obj, "weather") && NROW(obj@weather) > 0
+  !is.null(.demand_scale(obj)) || linked
+}
+
+# Warnings at construction, run by `.data2slots()`.
+.warn_demand_units <- function(obj) {
+  if (.demand_unit_missing(obj)) {
+    warning("Demand '", obj@name, "' has a scale or a weather factor and no ",
+            "unit, so nothing says which part holds the level.\n  Give ",
+            "`unit =` when the demand table is in the commodity's unit, or ",
+            "`scale_unit =` when the scale is.", call. = FALSE)
+  }
+  # a weather series multiplies the demand, so it is a plain number unless a
+  # transform makes one of it
+  wt <- if (methods::.hasSlot(obj, "weather")) as.data.frame(obj@weather) else NULL
+  if (NROW(wt) && "unit" %in% names(wt)) {
+    tr <- if ("transform" %in% names(wt)) as.character(wt$transform) else
+      rep(NA_character_, nrow(wt))
+    bad <- !is.na(wt$unit) & nzchar(as.character(wt$unit)) &
+      (is.na(tr) | !nzchar(tr))
+    if (any(bad)) {
+      warning("Demand '", obj@name, "': the weather series ",
+              paste(unique(as.character(wt$weather[bad])), collapse = ", "),
+              " is expected in ", paste(unique(as.character(wt$unit[bad])), collapse = ", "),
+              " and multiplies the demand as it is.\n  A series with a unit ",
+              "needs a `transform` that turns it into a factor.", call. = FALSE)
+    }
+  }
+  invisible(obj)
+}
+
 # Annual demand totals by year, as the LP reads them, for the reports.
 #
 # Two things a bare `sum(@demand$demand)` gets wrong. Timeslice values are

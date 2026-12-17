@@ -1888,6 +1888,7 @@ interpolate_model <- function(object, name = NULL, ..., base = NULL,
     # Permit fold wildcards (NA) only in the dimensions actually folded this run.
     validate_scenario_parameters(scen, fold = fold_dims, action = "warn")
   }
+  .demand_build_report(scen)
 
   .interp_footer(scen, verbose)
   # Per-stage rows first, then the summary. The breakdown is the point: a single

@@ -342,7 +342,8 @@ test_that("a scale follows each cluster to its own region", {
   skip_if_no_geo()
   sc_of <- function(scale) {
     s <- suppressMessages(interpolate_model(
-      dc_model(update(dc_clustered(), scale = scale)), name = "DCSC",
+      dc_model(update(dc_clustered(), scale = scale, unit = "PJ")),
+      name = "DCSC",
       overwrite = TRUE))
     as.data.frame(get_data_slot(s@modInp@parameters[["pDemScale"]]))
   }

@@ -511,6 +511,7 @@
   .warn_weather_unbounded(obj)
   if (methods::is(obj, "demand")) {
     .check_demand_units(obj)
+    .warn_demand_units(obj)
   }
   obj
 }

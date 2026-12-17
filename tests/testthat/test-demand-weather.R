@@ -225,3 +225,78 @@ test_that("the back-ends agree on a weather factor on demand", {
   expect_equal(unname(got), rep(got[[1]], length(engines)), tolerance = 1e-6,
                info = toString(engines))
 })
+
+# --------------------------------------------------------------------------- #
+# Units and sanity checks
+# --------------------------------------------------------------------------- #
+
+test_that("a demand of several pieces and no unit gives a warning", {
+  expect_warning(
+    newDemand("DE", commodity = "ELC", demand = data.frame(demand = 1),
+              scale = data.frame(year = 2030, scale = 55)),
+    "no unit")
+  expect_warning(
+    newDemand("DE", commodity = "ELC", demand = data.frame(demand = 55),
+              weather = dw_link()),
+    "no unit")
+  # a unit on either side settles it
+  expect_no_warning(
+    newDemand("DE", commodity = "ELC", unit = "GWh",
+              demand = data.frame(demand = 55), weather = dw_link()))
+  expect_no_warning(
+    newDemand("DE", commodity = "ELC", scale_unit = "GWh",
+              demand = data.frame(demand = 1),
+              scale = data.frame(year = 2030, scale = 55)))
+  # a plain demand claims nothing and is not warned about
+  expect_no_warning(
+    newDemand("DE", commodity = "ELC", demand = data.frame(demand = 55)))
+})
+
+test_that("a unit on both the table and the scale is refused", {
+  expect_error(
+    newDemand("DE", commodity = "ELC", unit = "GWh", scale_unit = "GWh",
+              demand = data.frame(demand = 55),
+              scale = data.frame(year = 2030, scale = 1.1)),
+    "both")
+})
+
+test_that("a weather series with a unit needs a transform", {
+  expect_warning(
+    newDemand("DE", commodity = "ELC", unit = "GWh",
+              demand = data.frame(demand = 55),
+              weather = dw_link(unit = "degC")),
+    "transform")
+  expect_no_warning(
+    newDemand("DE", commodity = "ELC", unit = "GWh",
+              demand = data.frame(demand = 55),
+              weather = dw_link(unit = "degC", transform = "HDD")))
+})
+
+test_that("the build reports the mean weather factor by weather year", {
+  scen <- dw_interp(dw_model(two_loads(), dw_link()), wyear = 2019:2020)
+  fm <- .demand_factor_means(scen@modInp)
+  expect_equal(fm$mean[fm$wyear == "2019"], 1)
+  expect_equal(fm$mean[fm$wyear == "2020"], 1.75)   # (4.5 + 6) / (3 + 3)
+  expect_null(.demand_factor_means(dw_interp(dw_model())@modInp))
+})
+
+test_that("a build warns about a demand with no unit and a factor of zero", {
+  no_unit <- newModel(
+    "dwnu", calendar = dw_cal(), region = "R1",
+    horizon = suppressWarnings(newHorizon(2025)), discount = 0,
+    repo = newRepository(
+      "r", newCommodity("ELC", timeframe = "SEASON"),
+      suppressWarnings(newDemand(
+        "DE", commodity = "ELC",
+        demand = data.frame(timeslice = c("WIN", "SUM"), demand = 3),
+        weather = dw_link())),
+      newImport("IMP", commodity = "ELC", import = data.frame(price = 100)),
+      dw_load(dw_rows(NA_integer_, 1, 1))))
+  expect_warning(
+    suppressMessages(interpolate_model(no_unit, name = "nu", ondisk = FALSE)),
+    "no unit")
+  zero <- dw_model(dw_load(dw_rows(NA_integer_, 0, 0)), dw_link(), name = "dwz")
+  expect_warning(
+    suppressMessages(interpolate_model(zero, name = "z", ondisk = FALSE)),
+    "removes the demand")
+})
