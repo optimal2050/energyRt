@@ -319,6 +319,11 @@ setClass("summand",
 #' explicit, so a zero right-hand side reaches the solver as `0`.
 #' @param defVal `r get_slot_doc("constraint", "defVal")`
 #' @param interpolation `r get_slot_doc("constraint", "interpolation")`
+#' @param wyear_mean logical. A constraint over variables that carry the
+#'   weather year (`wyear`: activity, flows, storage levels) holds in each
+#'   weather year by default. `TRUE` writes one row over their weighted mean,
+#'   so that a poor weather year can be offset by a good one. A `wyear` column
+#'   in `for.each` restricts the constraint to the years it names.
 #' @param replace_zerros deprecated, `NULL`. Zeros no longer need replacing;
 #'   a value here substitutes it in `rhs` and in a zero `defVal` as before,
 #'   which also becomes the written parameter's default.
@@ -349,7 +354,8 @@ newConstraint <- function(
     rhs = data.frame(),
     defVal = NULL,
     interpolation = "inter",
-    replace_zerros = NULL
+    replace_zerros = NULL,
+    wyear_mean = FALSE
     ) {
   obj <- new("constraint")
   if (length(eq) != 1 || !(eq %in% levels(obj@eq))) {
@@ -428,6 +434,10 @@ newConstraint <- function(
   obj@name <- name
   obj@desc <- desc
   obj@interpolation <- interpolation
+  if (!is.logical(wyear_mean) || length(wyear_mean) != 1L || is.na(wyear_mean)) {
+    stop("`wyear_mean` is TRUE or FALSE.")
+  }
+  if (wyear_mean) obj@misc$wyear_mean <- TRUE
   if (!is.null(for.each)) {
     names(for.each) <- .rename_slice_compat(names(for.each), "for.each")
     if (!is.data.frame(for.each) && is.list(for.each)) {
@@ -676,6 +686,27 @@ addSummand <- function(
 }
 
 .getSetEquation <- function(prec, stm, approxim) {
+
+  # Weather years. A summand over a variable that carries `wyear` is written
+  # for each weather year: `wyear` joins `for.each` with no member named, which
+  # stands for all of them. `wyear_mean` leaves it out, and the summand is then
+  # summed over the weather years with their weights (below).
+  if (!isTRUE(stm@misc$wyear_mean) && !"wyear" %in% colnames(stm@for.each) &&
+      any(vapply(stm@lhs, function(s) "wyear" %in% .variable_set[[s@variable]],
+                 logical(1)))) {
+    if (ncol(stm@for.each) == 0L || nrow(stm@for.each) == 0L) {
+      stm@for.each <- data.frame(wyear = NA_character_, stringsAsFactors = FALSE)
+    } else {
+      stm@for.each$wyear <- NA_character_
+    }
+    # a summand states the dimensions it sums; `wyear` is now the row's
+    for (i in seq_along(stm@lhs)) {
+      fs <- stm@lhs[[i]]@for.sum
+      if ("wyear" %in% names(fs) && .for_sum_unrestricted(fs[["wyear"]])) {
+        stm@lhs[[i]]@for.sum <- fs[names(fs) != "wyear"]
+      }
+    }
+  }
 
   # A `for.each` row naming a member the model does not declare -- an hour of
   # a calendar the scenario was sampled from, a region outside a subset --
@@ -1526,6 +1557,11 @@ addSummand <- function(
                  " * ")
         } else "",
         vrb.lhs)
+    }
+    # a summand summed over the weather years is their weighted mean
+    wy.sum <- lhs.set2$alias[lhs.set2$set == "wyear" & lhs.set2$def.lhs]
+    if (length(wy.sum)) {
+      vrb.lhs <- paste0("pWyearWeight(", wy.sum[1], ") * ", vrb.lhs)
     }
     vrb.lhs <- gsub(
       "[ ]*[$][ ]*", "$",

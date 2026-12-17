@@ -39,7 +39,7 @@ dim_obj <- function(name, ...) getData(
 test_that("the two endpoints of `vTradeIr` get distinct index names", {
   eq <- dim_eq("dm1", eq = "<=", defVal = 6, t1 = list(variable = "vTradeIr"))
   # The sum tuple names each position once...
-  expect_match(eq, "sum((trade, src, dst, timeslice, wyear)", fixed = TRUE)
+  expect_match(eq, "sum((trade, src, dst, timeslice)", fixed = TRUE)
   # ... and the variable and its gating map agree on the order.
   expect_match(eq, "vTradeIr(trade, comm, src, dst, year, timeslice, wyear)", fixed = TRUE)
   expect_match(eq, "mvTradeIr(trade, comm, src, dst, year, timeslice)", fixed = TRUE)

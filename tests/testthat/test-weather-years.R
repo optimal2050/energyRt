@@ -203,3 +203,55 @@ test_that("the back-ends agree on a weather year", {
   expect_equal(unname(got), rep(got[[1]], length(engines)), tolerance = 1e-6,
                info = toString(engines))
 })
+
+wy_cap_act <- function(mean) {
+  newConstraint("CAPACT", eq = "<=", defVal = 4, wyear_mean = mean,
+                for.each = data.frame(year = 2025L),
+                act = list(variable = "vTechAct", for.sum = list(tech = "EWIN")))
+}
+
+test_that("a constraint over hourly variables holds in each weather year", {
+  mod <- add(wy_model(two_years(), name = "wyce"), wy_cap_act(FALSE))
+  scen <- wy_interp(mod, wyear = 2019)
+  eq <- scen@modInp@user_constraints$CAPACT$equation
+  # the row carries the weather year, and the summand reads it there
+  expect_match(eq, "^eqCnsCAPACT\\([a-z, ]*wyear[a-z, ]*\\)")
+  expect_match(eq, "vTechAct(tech, region, year, timeslice, wyear)", fixed = TRUE)
+  expect_false(grepl("pWyearWeight", eq, fixed = TRUE))
+  # the map of the variable keeps its own dimensions
+  expect_match(eq, "$mvTechAct(tech, region, year, timeslice)", fixed = TRUE)
+})
+
+test_that("`wyear_mean` writes one row over the weighted mean", {
+  mod <- add(wy_model(two_years(), name = "wycm"), wy_cap_act(TRUE))
+  scen <- wy_interp(mod, wyear = 2019)
+  eq <- scen@modInp@user_constraints$CAPACT$equation
+  expect_match(eq, "^eqCnsCAPACT\\(year\\)")
+  expect_match(eq, "pWyearWeight(wyear) * vTechAct(tech, region, year, timeslice, wyear)",
+               fixed = TRUE)
+  expect_error(newConstraint("X", defVal = 1, wyear_mean = NA), "TRUE or FALSE")
+})
+
+test_that("the back-ends agree on both readings of a constraint", {
+  skip_if_tier_below("cross")
+  skip_if_no_solver()
+  engines <- c("glpk",
+               if (backend_usable("julia")) "julia_highs",
+               if (backend_usable("pyomo")) "pyomo_glpk",
+               if (has_multimod()) "mm_highs")
+  for (mean in c(FALSE, TRUE)) {
+    mod <- add(wy_model(two_years(), name = paste0("wycx", mean)), wy_cap_act(mean))
+    scen <- wy_interp(mod, wyear = 2019)
+    got <- vapply(engines, function(e) {
+      r <- try(suppressMessages(solve_scenario(scen, solver = solver_options[[e]],
+                                               force = TRUE)),
+               silent = TRUE)
+      if (inherits(r, "try-error")) NA_real_
+      else getData(r, "vObjective", merge = TRUE)$value[1]
+    }, numeric(1))
+    # activity capped at 4 where 6 was free: the cap binds
+    expect_equal(unname(got), rep(got[[1]], length(engines)), tolerance = 1e-6,
+                 info = paste(mean, toString(engines)))
+    expect_false(anyNA(got))
+  }
+})

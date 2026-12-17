@@ -13,7 +13,8 @@ newConstraint(
   rhs = data.frame(),
   defVal = NULL,
   interpolation = "inter",
-  replace_zerros = NULL
+  replace_zerros = NULL,
+  wyear_mean = FALSE
 )
 }
 \arguments{
@@ -50,6 +51,12 @@ explicit, so a zero right-hand side reaches the solver as \code{0}.}
 \item{replace_zerros}{deprecated, \code{NULL}. Zeros no longer need replacing;
 a value here substitutes it in \code{rhs} and in a zero \code{defVal} as before,
 which also becomes the written parameter's default.}
+
+\item{wyear_mean}{logical. A constraint over variables that carry the
+weather year (\code{wyear}: activity, flows, storage levels) holds in each
+weather year by default. \code{TRUE} writes one row over their weighted mean,
+so that a poor weather year can be offset by a good one. A \code{wyear} column
+in \code{for.each} restricts the constraint to the years it names.}
 }
 \value{
 Object of class \code{constraint}.
