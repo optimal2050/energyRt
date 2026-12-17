@@ -328,6 +328,10 @@ setMethod("update", "config", function(object, ..., warn_nodata = TRUE) {
   # rows are rejected, so `.data2slots()` and everything downstream only ever
   # see the two rates the model actually uses.
   args <- .discount_args(list(...))
+  # `wyear` is an argument kept in `misc`, not a slot
+  set_wyear <- "wyear" %in% names(args)
+  wyear <- if (set_wyear) .check_wyear_set(args[["wyear"]])
+  args[["wyear"]] <- NULL
   cf <- do.call(.data2slots,
                 c(list("config", object), args, list(warn_nodata = FALSE)))
   # Normalise `variant_prefix`: merge a partial override over the previous value
@@ -335,6 +339,7 @@ setMethod("update", "config", function(object, ..., warn_nodata = TRUE) {
   # re-materialises the slot on a config serialised before it existed.
   cf@variant_prefix <- .variant_prefix_merge(args[["variant_prefix"]],
                                              .variant_prefix(object))
+  if (set_wyear) cf@misc$wyear <- if (length(wyear)) wyear
   # `geoscale` is written raw by `.data2slots()`; route it through the setter
   # so one given here supplies the region set exactly as `setGeoscale()` does.
   # `region` was written above, so an explicit one in the same call wins.

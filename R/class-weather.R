@@ -629,6 +629,50 @@ select_weather_years <- function(mod, wyear = NULL, verbose = isVerbose(2)) {
   mod
 }
 
+# The weather years a model, a configuration or a scenario declares, kept in
+# the configuration's `misc$wyear`.
+#' @noRd
+.wyear <- function(x) {
+  if (methods::is(x, "scenario")) x <- x@settings
+  else if (methods::is(x, "model")) x <- x@config
+  as.integer(x@misc$wyear)
+}
+
+# `wyear` as declared on a model: whole years, each once.
+#' @noRd
+.check_wyear_set <- function(wyear) {
+  if (is.null(wyear) || length(wyear) == 0L) return(integer())
+  if (!is.numeric(wyear) || anyNA(wyear) || any(wyear != round(wyear))) {
+    stop("`wyear` declares weather years, whole numbers such as 2019:2025.",
+         call. = FALSE)
+  }
+  if (anyDuplicated(wyear)) {
+    stop("`wyear` names a weather year more than once: ",
+         .brief_list(unique(wyear[duplicated(wyear)])), ".", call. = FALSE)
+  }
+  as.integer(wyear)
+}
+
+# The weather year a build reads: the one given, else the model's own when it
+# declares exactly one. A year given must be one the model declares.
+#' @noRd
+.build_wyear <- function(wyear, declared = integer()) {
+  wyear <- .check_wyear(wyear)
+  if (length(declared) == 0L) return(wyear)
+  if (is.null(wyear)) {
+    if (length(declared) == 1L) return(declared)
+    stop("The model declares ", length(declared), " weather years (",
+         .brief_list(declared), "); several weather years in one model are ",
+         "not available yet, name one with `interpolate_model(wyear = )`.",
+         call. = FALSE)
+  }
+  if (!wyear %in% declared) {
+    stop("Weather year ", wyear, " is not one the model declares (",
+         .brief_list(declared), ").", call. = FALSE)
+  }
+  wyear
+}
+
 # `wyear` as given to a build: NULL, or one whole year.
 #' @noRd
 .check_wyear <- function(wyear) {

@@ -115,3 +115,32 @@ test_that("the model the build was given keeps every weather year", {
   w <- scen@model@data[[1]]@data$WWIN
   expect_equal(sort(unique(w@weather$wyear)), c(2019L, 2020L))
 })
+
+test_that("a model declares its weather years", {
+  mod <- wy_model(two_years())
+  expect_null(mod@config@misc$wyear)
+  mod@config <- update(mod@config, wyear = 2019:2020)
+  expect_identical(mod@config@misc$wyear, 2019:2020)
+  # kept by an update that does not name it
+  mod@config <- update(mod@config, optimizeRetirement = FALSE)
+  expect_identical(mod@config@misc$wyear, 2019:2020)
+  expect_error(update(mod@config, wyear = c(2019, 2019)), "more than once")
+  expect_error(update(mod@config, wyear = 2019.5), "whole numbers")
+
+  one <- newModel("wy1", calendar = wy_cal(), region = "R1",
+                  horizon = newHorizon(2025), wyear = 2020)
+  expect_identical(one@config@misc$wyear, 2020L)
+})
+
+test_that("a build takes the weather year from the model's declaration", {
+  mod <- wy_model(two_years())
+  mod@config <- update(mod@config, wyear = 2020)
+  scen <- wy_interp(mod)
+  expect_equal(wy_values(scen), c(0.3, 0.45))
+  expect_equal(scen@misc$wyear, 2020L)
+
+  mod@config <- update(mod@config, wyear = 2019:2020)
+  expect_error(wy_interp(mod), "declares 2 weather years")
+  expect_equal(wy_values(wy_interp(mod, wyear = 2019)), c(0.6, 0.9))
+  expect_error(wy_interp(mod, wyear = 2021), "not one the model declares")
+})

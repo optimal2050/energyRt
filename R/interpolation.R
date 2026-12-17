@@ -80,8 +80,9 @@
 #' @param wyear `NULL`, or the weather year this build reads. A `weather`
 #'   object may hold the series of several weather years in the `wyear` column
 #'   of its table; the rows of the year named here are used, together with the
-#'   rows that name none. `NULL` (default) reads an object holding one weather
-#'   year as it is and stops on one holding several. Recorded in
+#'   rows that name none. `NULL` (default) takes the model's own `wyear` when
+#'   it declares one year; with none declared it reads an object holding one
+#'   weather year as it is and stops on one holding several. Recorded in
 #'   `scen@misc$wyear`.
 #' @param bridge_storage_gaps logical; may a storage level be carried across a
 #'   gap a SAMPLED calendar leaves in the year? A sample's successor relation
@@ -1094,7 +1095,7 @@ interpolate_model <- function(object, name = NULL, ..., base = NULL,
   # Non-destructive: only the internal build copy is expanded, the caller's model
   # object is untouched. The link back to each base object is kept in
   # `sets$variant` (see R/variants.R).
-  wyear <- .check_wyear(wyear)
+  wyear <- .build_wyear(wyear, .wyear(object))
   scen@misc$wyear <- wyear
   .tech_variants <- .build_model(object, prefix = .variant_prefix(scen@settings),
                                  wyear = wyear, verbose = verbose)
