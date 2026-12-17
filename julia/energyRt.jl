@@ -1121,7 +1121,7 @@ en_begin("eqTechAfLo(tech, region, year, timeslice)")
             end
         ) * (
             sum(
-                sum((haskey(pWeather, (wth1, rw, y, sw)) ? pWeather[(wth1, rw, y, sw)] : pWeatherDef) for sw in get(mTimesliceAncestorE_ix, s, ()); init = 0) for rw in get(mWeatherRegionAt_ix, (wth1, r), ())
+                sum(sum((haskey(pWyearWeight, (wy)) ? pWyearWeight[(wy)] : pWyearWeightDef) * (haskey(pWeather, (wth1, wy, rw, y, sw)) ? pWeather[(wth1, wy, rw, y, sw)] : pWeatherDef) for wy in wyear; init = 0) for sw in get(mTimesliceAncestorE_ix, s, ()); init = 0) for rw in get(mWeatherRegionAt_ix, (wth1, r), ())
             ; init = 0)
         ) for wth1 in get(mTechWeatherAfLo_ix, t, ())
     ; init = 1) <= vTechAct[(t, r, y, s)]
@@ -1164,7 +1164,7 @@ en_begin("eqTechAfUp(tech, region, year, timeslice)")
             end
         ) * (
             sum(
-                sum((haskey(pWeather, (wth1, rw, y, sw)) ? pWeather[(wth1, rw, y, sw)] : pWeatherDef) for sw in get(mTimesliceAncestorE_ix, s, ()); init = 0) for rw in get(mWeatherRegionAt_ix, (wth1, r), ())
+                sum(sum((haskey(pWyearWeight, (wy)) ? pWyearWeight[(wy)] : pWyearWeightDef) * (haskey(pWeather, (wth1, wy, rw, y, sw)) ? pWeather[(wth1, wy, rw, y, sw)] : pWeatherDef) for wy in wyear; init = 0) for sw in get(mTimesliceAncestorE_ix, s, ()); init = 0) for rw in get(mWeatherRegionAt_ix, (wth1, r), ())
             ; init = 0)
         ) for wth1 in get(mTechWeatherAfUp_ix, t, ())
     ; init = 1)
@@ -1207,7 +1207,7 @@ en_begin("eqTechAfFx(tech, region, year, timeslice)")
             end
         ) * (
             sum(
-                sum((haskey(pWeather, (wth1, rw, y, sw)) ? pWeather[(wth1, rw, y, sw)] : pWeatherDef) for sw in get(mTimesliceAncestorE_ix, s, ()); init = 0) for rw in get(mWeatherRegionAt_ix, (wth1, r), ())
+                sum(sum((haskey(pWyearWeight, (wy)) ? pWyearWeight[(wy)] : pWyearWeightDef) * (haskey(pWeather, (wth1, wy, rw, y, sw)) ? pWeather[(wth1, wy, rw, y, sw)] : pWeatherDef) for wy in wyear; init = 0) for sw in get(mTimesliceAncestorE_ix, s, ()); init = 0) for rw in get(mWeatherRegionAt_ix, (wth1, r), ())
             ; init = 0)
         ) for wth1 in get(mTechWeatherAfLo_ix, t, ())
     ; init = 1)
@@ -1249,7 +1249,7 @@ en_begin("eqTechAfsLo(tech, region, year, timeslice)")
             end
         ) * (
             sum(
-                sum((haskey(pWeather, (wth1, rw, y, sw)) ? pWeather[(wth1, rw, y, sw)] : pWeatherDef) for sw in get(mTimesliceAncestorE_ix, s, ()); init = 0) for rw in get(mWeatherRegionAt_ix, (wth1, r), ())
+                sum(sum((haskey(pWyearWeight, (wy)) ? pWyearWeight[(wy)] : pWyearWeightDef) * (haskey(pWeather, (wth1, wy, rw, y, sw)) ? pWeather[(wth1, wy, rw, y, sw)] : pWeatherDef) for wy in wyear; init = 0) for sw in get(mTimesliceAncestorE_ix, s, ()); init = 0) for rw in get(mWeatherRegionAt_ix, (wth1, r), ())
             ; init = 0)
         ) for wth1 in get(mTechWeatherAfsLo_ix, t, ())
     ; init = 1) <= sum(
@@ -1303,7 +1303,7 @@ en_begin("eqTechAfsFx(tech, region, year, timeslice)")
             end
         ) * (
             sum(
-                sum((haskey(pWeather, (wth1, rw, y, sw)) ? pWeather[(wth1, rw, y, sw)] : pWeatherDef) for sw in get(mTimesliceAncestorE_ix, s, ()); init = 0) for rw in get(mWeatherRegionAt_ix, (wth1, r), ())
+                sum(sum((haskey(pWyearWeight, (wy)) ? pWyearWeight[(wy)] : pWyearWeightDef) * (haskey(pWeather, (wth1, wy, rw, y, sw)) ? pWeather[(wth1, wy, rw, y, sw)] : pWeatherDef) for wy in wyear; init = 0) for sw in get(mTimesliceAncestorE_ix, s, ()); init = 0) for rw in get(mWeatherRegionAt_ix, (wth1, r), ())
             ; init = 0)
         ) for wth1 in get(mTechWeatherAfsLo_ix, t, ())
     ; init = 1) == sum(
@@ -1374,7 +1374,7 @@ en_begin("eqTechAfsUp(tech, region, year, timeslice)")
             end
         ) * (
             sum(
-                sum((haskey(pWeather, (wth1, rw, y, sw)) ? pWeather[(wth1, rw, y, sw)] : pWeatherDef) for sw in get(mTimesliceAncestorE_ix, s, ()); init = 0) for rw in get(mWeatherRegionAt_ix, (wth1, r), ())
+                sum(sum((haskey(pWyearWeight, (wy)) ? pWyearWeight[(wy)] : pWyearWeightDef) * (haskey(pWeather, (wth1, wy, rw, y, sw)) ? pWeather[(wth1, wy, rw, y, sw)] : pWeatherDef) for wy in wyear; init = 0) for sw in get(mTimesliceAncestorE_ix, s, ()); init = 0) for rw in get(mWeatherRegionAt_ix, (wth1, r), ())
             ; init = 0)
         ) for wth1 in get(mTechWeatherAfsUp_ix, t, ())
     ; init = 1)
@@ -1562,7 +1562,7 @@ en_begin("eqTechAfcOutLo(tech, region, comm, year, timeslice)")
             end
         ) * (
             sum(
-                sum((haskey(pWeather, (wth1, rw, y, sw)) ? pWeather[(wth1, rw, y, sw)] : pWeatherDef) for sw in get(mTimesliceAncestorE_ix, s, ()); init = 0) for rw in get(mWeatherRegionAt_ix, (wth1, r), ())
+                sum(sum((haskey(pWyearWeight, (wy)) ? pWyearWeight[(wy)] : pWyearWeightDef) * (haskey(pWeather, (wth1, wy, rw, y, sw)) ? pWeather[(wth1, wy, rw, y, sw)] : pWeatherDef) for wy in wyear; init = 0) for sw in get(mTimesliceAncestorE_ix, s, ()); init = 0) for rw in get(mWeatherRegionAt_ix, (wth1, r), ())
             ; init = 0)
         ) for wth1 in get(mTechWeatherAfcLo_ix, (t, c), ())
     ; init = 1) <= vTechOut[(t, c, r, y, s)]
@@ -1609,7 +1609,7 @@ en_begin("eqTechAfcOutFx(tech, region, comm, year, timeslice)")
             end
         ) * (
             sum(
-                sum((haskey(pWeather, (wth1, rw, y, sw)) ? pWeather[(wth1, rw, y, sw)] : pWeatherDef) for sw in get(mTimesliceAncestorE_ix, s, ()); init = 0) for rw in get(mWeatherRegionAt_ix, (wth1, r), ())
+                sum(sum((haskey(pWyearWeight, (wy)) ? pWyearWeight[(wy)] : pWyearWeightDef) * (haskey(pWeather, (wth1, wy, rw, y, sw)) ? pWeather[(wth1, wy, rw, y, sw)] : pWeatherDef) for wy in wyear; init = 0) for sw in get(mTimesliceAncestorE_ix, s, ()); init = 0) for rw in get(mWeatherRegionAt_ix, (wth1, r), ())
             ; init = 0)
         ) for wth1 in get(mTechWeatherAfcLo_ix, (t, c), ())
     ; init = 1) == vTechOut[(t, c, r, y, s)]
@@ -1659,7 +1659,7 @@ en_begin("eqTechAfcOutUp(tech, region, comm, year, timeslice)")
             end
         ) * (
             sum(
-                sum((haskey(pWeather, (wth1, rw, y, sw)) ? pWeather[(wth1, rw, y, sw)] : pWeatherDef) for sw in get(mTimesliceAncestorE_ix, s, ()); init = 0) for rw in get(mWeatherRegionAt_ix, (wth1, r), ())
+                sum(sum((haskey(pWyearWeight, (wy)) ? pWyearWeight[(wy)] : pWyearWeightDef) * (haskey(pWeather, (wth1, wy, rw, y, sw)) ? pWeather[(wth1, wy, rw, y, sw)] : pWeatherDef) for wy in wyear; init = 0) for sw in get(mTimesliceAncestorE_ix, s, ()); init = 0) for rw in get(mWeatherRegionAt_ix, (wth1, r), ())
             ; init = 0)
         ) for wth1 in get(mTechWeatherAfcUp_ix, (t, c), ())
     ; init = 1)
@@ -1701,7 +1701,7 @@ en_begin("eqTechAfcInpLo(tech, region, comm, year, timeslice)")
             end
         ) * (
             sum(
-                sum((haskey(pWeather, (wth1, rw, y, sw)) ? pWeather[(wth1, rw, y, sw)] : pWeatherDef) for sw in get(mTimesliceAncestorE_ix, s, ()); init = 0) for rw in get(mWeatherRegionAt_ix, (wth1, r), ())
+                sum(sum((haskey(pWyearWeight, (wy)) ? pWyearWeight[(wy)] : pWyearWeightDef) * (haskey(pWeather, (wth1, wy, rw, y, sw)) ? pWeather[(wth1, wy, rw, y, sw)] : pWeatherDef) for wy in wyear; init = 0) for sw in get(mTimesliceAncestorE_ix, s, ()); init = 0) for rw in get(mWeatherRegionAt_ix, (wth1, r), ())
             ; init = 0)
         ) for wth1 in get(mTechWeatherAfcLo_ix, (t, c), ())
     ; init = 1) <= vTechInp[(t, c, r, y, s)]
@@ -1741,7 +1741,7 @@ en_begin("eqTechAfcInpFx(tech, region, comm, year, timeslice)")
             end
         ) * (
             sum(
-                sum((haskey(pWeather, (wth1, rw, y, sw)) ? pWeather[(wth1, rw, y, sw)] : pWeatherDef) for sw in get(mTimesliceAncestorE_ix, s, ()); init = 0) for rw in get(mWeatherRegionAt_ix, (wth1, r), ())
+                sum(sum((haskey(pWyearWeight, (wy)) ? pWyearWeight[(wy)] : pWyearWeightDef) * (haskey(pWeather, (wth1, wy, rw, y, sw)) ? pWeather[(wth1, wy, rw, y, sw)] : pWeatherDef) for wy in wyear; init = 0) for sw in get(mTimesliceAncestorE_ix, s, ()); init = 0) for rw in get(mWeatherRegionAt_ix, (wth1, r), ())
             ; init = 0)
         ) for wth1 in get(mTechWeatherAfcLo_ix, (t, c), ())
     ; init = 1) == vTechInp[(t, c, r, y, s)]
@@ -1784,7 +1784,7 @@ en_begin("eqTechAfcInpUp(tech, region, comm, year, timeslice)")
             end
         ) * (
             sum(
-                sum((haskey(pWeather, (wth1, rw, y, sw)) ? pWeather[(wth1, rw, y, sw)] : pWeatherDef) for sw in get(mTimesliceAncestorE_ix, s, ()); init = 0) for rw in get(mWeatherRegionAt_ix, (wth1, r), ())
+                sum(sum((haskey(pWyearWeight, (wy)) ? pWyearWeight[(wy)] : pWyearWeightDef) * (haskey(pWeather, (wth1, wy, rw, y, sw)) ? pWeather[(wth1, wy, rw, y, sw)] : pWeatherDef) for wy in wyear; init = 0) for sw in get(mTimesliceAncestorE_ix, s, ()); init = 0) for rw in get(mWeatherRegionAt_ix, (wth1, r), ())
             ; init = 0)
         ) for wth1 in get(mTechWeatherAfcUp_ix, (t, c), ())
     ; init = 1)
@@ -2901,7 +2901,7 @@ en_begin("eqSupAvaUp(sup, comm, region, year, timeslice)")
             end
         ) * (
             sum(
-                sum((haskey(pWeather, (wth1, rw, y, sw)) ? pWeather[(wth1, rw, y, sw)] : pWeatherDef) for sw in get(mTimesliceAncestorE_ix, s, ()); init = 0) for rw in get(mWeatherRegionAt_ix, (wth1, r), ())
+                sum(sum((haskey(pWyearWeight, (wy)) ? pWyearWeight[(wy)] : pWyearWeightDef) * (haskey(pWeather, (wth1, wy, rw, y, sw)) ? pWeather[(wth1, wy, rw, y, sw)] : pWeatherDef) for wy in wyear; init = 0) for sw in get(mTimesliceAncestorE_ix, s, ()); init = 0) for rw in get(mWeatherRegionAt_ix, (wth1, r), ())
             ; init = 0)
         ) for wth1 in get(mSupWeatherUp_ix, s1, ())
     ; init = 1)
@@ -2928,7 +2928,7 @@ en_begin("eqSupAvaLo(sup, comm, region, year, timeslice)")
             end
         ) * (
             sum(
-                sum((haskey(pWeather, (wth1, rw, y, sw)) ? pWeather[(wth1, rw, y, sw)] : pWeatherDef) for sw in get(mTimesliceAncestorE_ix, s, ()); init = 0) for rw in get(mWeatherRegionAt_ix, (wth1, r), ())
+                sum(sum((haskey(pWyearWeight, (wy)) ? pWyearWeight[(wy)] : pWyearWeightDef) * (haskey(pWeather, (wth1, wy, rw, y, sw)) ? pWeather[(wth1, wy, rw, y, sw)] : pWeatherDef) for wy in wyear; init = 0) for sw in get(mTimesliceAncestorE_ix, s, ()); init = 0) for rw in get(mWeatherRegionAt_ix, (wth1, r), ())
             ; init = 0)
         ) for wth1 in get(mSupWeatherLo_ix, s1, ())
     ; init = 1)
@@ -2953,7 +2953,7 @@ en_begin("eqSupAvaFx(sup, comm, region, year, timeslice)")
             end
         ) * (
             sum(
-                sum((haskey(pWeather, (wth1, rw, y, sw)) ? pWeather[(wth1, rw, y, sw)] : pWeatherDef) for sw in get(mTimesliceAncestorE_ix, s, ()); init = 0) for rw in get(mWeatherRegionAt_ix, (wth1, r), ())
+                sum(sum((haskey(pWyearWeight, (wy)) ? pWyearWeight[(wy)] : pWyearWeightDef) * (haskey(pWeather, (wth1, wy, rw, y, sw)) ? pWeather[(wth1, wy, rw, y, sw)] : pWeatherDef) for wy in wyear; init = 0) for sw in get(mTimesliceAncestorE_ix, s, ()); init = 0) for rw in get(mWeatherRegionAt_ix, (wth1, r), ())
             ; init = 0)
         ) for wth1 in get(mSupWeatherLo_ix, s1, ())
     ; init = 1)
@@ -3312,7 +3312,7 @@ en_begin("eqStorageAfLo(stg, comm, region, year, timeslice)")
             end
         ) * (
             sum(
-                sum((haskey(pWeather, (wth1, rw, y, sw)) ? pWeather[(wth1, rw, y, sw)] : pWeatherDef) for sw in get(mTimesliceAncestorE_ix, s, ()); init = 0) for rw in get(mWeatherRegionAt_ix, (wth1, r), ())
+                sum(sum((haskey(pWyearWeight, (wy)) ? pWyearWeight[(wy)] : pWyearWeightDef) * (haskey(pWeather, (wth1, wy, rw, y, sw)) ? pWeather[(wth1, wy, rw, y, sw)] : pWeatherDef) for wy in wyear; init = 0) for sw in get(mTimesliceAncestorE_ix, s, ()); init = 0) for rw in get(mWeatherRegionAt_ix, (wth1, r), ())
             ; init = 0)
         ) for wth1 in get(mStorageWeatherAfLo_ix, st1, ())
     ; init = 1)
@@ -3339,7 +3339,7 @@ en_begin("eqStorageAfFx(stg, comm, region, year, timeslice)")
             end
         ) * (
             sum(
-                sum((haskey(pWeather, (wth1, rw, y, sw)) ? pWeather[(wth1, rw, y, sw)] : pWeatherDef) for sw in get(mTimesliceAncestorE_ix, s, ()); init = 0) for rw in get(mWeatherRegionAt_ix, (wth1, r), ())
+                sum(sum((haskey(pWyearWeight, (wy)) ? pWyearWeight[(wy)] : pWyearWeightDef) * (haskey(pWeather, (wth1, wy, rw, y, sw)) ? pWeather[(wth1, wy, rw, y, sw)] : pWeatherDef) for wy in wyear; init = 0) for sw in get(mTimesliceAncestorE_ix, s, ()); init = 0) for rw in get(mWeatherRegionAt_ix, (wth1, r), ())
             ; init = 0)
         ) for wth1 in get(mStorageWeatherAfLo_ix, st1, ())
     ; init = 1)
@@ -3368,7 +3368,7 @@ en_begin("eqStorageAfUp(stg, comm, region, year, timeslice)")
             end
         ) * (
             sum(
-                sum((haskey(pWeather, (wth1, rw, y, sw)) ? pWeather[(wth1, rw, y, sw)] : pWeatherDef) for sw in get(mTimesliceAncestorE_ix, s, ()); init = 0) for rw in get(mWeatherRegionAt_ix, (wth1, r), ())
+                sum(sum((haskey(pWyearWeight, (wy)) ? pWyearWeight[(wy)] : pWyearWeightDef) * (haskey(pWeather, (wth1, wy, rw, y, sw)) ? pWeather[(wth1, wy, rw, y, sw)] : pWeatherDef) for wy in wyear; init = 0) for sw in get(mTimesliceAncestorE_ix, s, ()); init = 0) for rw in get(mWeatherRegionAt_ix, (wth1, r), ())
             ; init = 0)
         ) for wth1 in get(mStorageWeatherAfUp_ix, st1, ())
     ; init = 1)
@@ -3462,7 +3462,7 @@ en_begin("eqStorageInpUp(stg, comm, region, year, timeslice)")
             end
         ) * (
             sum(
-                sum((haskey(pWeather, (wth1, rw, y, sw)) ? pWeather[(wth1, rw, y, sw)] : pWeatherDef) for sw in get(mTimesliceAncestorE_ix, s, ()); init = 0) for rw in get(mWeatherRegionAt_ix, (wth1, r), ())
+                sum(sum((haskey(pWyearWeight, (wy)) ? pWyearWeight[(wy)] : pWyearWeightDef) * (haskey(pWeather, (wth1, wy, rw, y, sw)) ? pWeather[(wth1, wy, rw, y, sw)] : pWeatherDef) for wy in wyear; init = 0) for sw in get(mTimesliceAncestorE_ix, s, ()); init = 0) for rw in get(mWeatherRegionAt_ix, (wth1, r), ())
             ; init = 0)
         ) for wth1 in get(mStorageWeatherInpAfUp_ix, st1, ())
     ; init = 1)
@@ -3520,7 +3520,7 @@ en_begin("eqStorageInpLo(stg, comm, region, year, timeslice)")
             end
         ) * (
             sum(
-                sum((haskey(pWeather, (wth1, rw, y, sw)) ? pWeather[(wth1, rw, y, sw)] : pWeatherDef) for sw in get(mTimesliceAncestorE_ix, s, ()); init = 0) for rw in get(mWeatherRegionAt_ix, (wth1, r), ())
+                sum(sum((haskey(pWyearWeight, (wy)) ? pWyearWeight[(wy)] : pWyearWeightDef) * (haskey(pWeather, (wth1, wy, rw, y, sw)) ? pWeather[(wth1, wy, rw, y, sw)] : pWeatherDef) for wy in wyear; init = 0) for sw in get(mTimesliceAncestorE_ix, s, ()); init = 0) for rw in get(mWeatherRegionAt_ix, (wth1, r), ())
             ; init = 0)
         ) for wth1 in get(mStorageWeatherInpAfLo_ix, st1, ())
     ; init = 1)
@@ -3576,7 +3576,7 @@ en_begin("eqStorageInpFx(stg, comm, region, year, timeslice)")
             end
         ) * (
             sum(
-                sum((haskey(pWeather, (wth1, rw, y, sw)) ? pWeather[(wth1, rw, y, sw)] : pWeatherDef) for sw in get(mTimesliceAncestorE_ix, s, ()); init = 0) for rw in get(mWeatherRegionAt_ix, (wth1, r), ())
+                sum(sum((haskey(pWyearWeight, (wy)) ? pWyearWeight[(wy)] : pWyearWeightDef) * (haskey(pWeather, (wth1, wy, rw, y, sw)) ? pWeather[(wth1, wy, rw, y, sw)] : pWeatherDef) for wy in wyear; init = 0) for sw in get(mTimesliceAncestorE_ix, s, ()); init = 0) for rw in get(mWeatherRegionAt_ix, (wth1, r), ())
             ; init = 0)
         ) for wth1 in get(mStorageWeatherInpAfLo_ix, st1, ())
     ; init = 1)
@@ -3619,7 +3619,7 @@ en_begin("eqStorageOutUp(stg, comm, region, year, timeslice)")
             end
         ) * (
             sum(
-                sum((haskey(pWeather, (wth1, rw, y, sw)) ? pWeather[(wth1, rw, y, sw)] : pWeatherDef) for sw in get(mTimesliceAncestorE_ix, s, ()); init = 0) for rw in get(mWeatherRegionAt_ix, (wth1, r), ())
+                sum(sum((haskey(pWyearWeight, (wy)) ? pWyearWeight[(wy)] : pWyearWeightDef) * (haskey(pWeather, (wth1, wy, rw, y, sw)) ? pWeather[(wth1, wy, rw, y, sw)] : pWeatherDef) for wy in wyear; init = 0) for sw in get(mTimesliceAncestorE_ix, s, ()); init = 0) for rw in get(mWeatherRegionAt_ix, (wth1, r), ())
             ; init = 0)
         ) for wth1 in get(mStorageWeatherOutAfUp_ix, st1, ())
     ; init = 1)
@@ -3662,7 +3662,7 @@ en_begin("eqStorageOutLo(stg, comm, region, year, timeslice)")
             end
         ) * (
             sum(
-                sum((haskey(pWeather, (wth1, rw, y, sw)) ? pWeather[(wth1, rw, y, sw)] : pWeatherDef) for sw in get(mTimesliceAncestorE_ix, s, ()); init = 0) for rw in get(mWeatherRegionAt_ix, (wth1, r), ())
+                sum(sum((haskey(pWyearWeight, (wy)) ? pWyearWeight[(wy)] : pWyearWeightDef) * (haskey(pWeather, (wth1, wy, rw, y, sw)) ? pWeather[(wth1, wy, rw, y, sw)] : pWeatherDef) for wy in wyear; init = 0) for sw in get(mTimesliceAncestorE_ix, s, ()); init = 0) for rw in get(mWeatherRegionAt_ix, (wth1, r), ())
             ; init = 0)
         ) for wth1 in get(mStorageWeatherOutAfLo_ix, st1, ())
     ; init = 1)
@@ -3703,7 +3703,7 @@ en_begin("eqStorageOutFx(stg, comm, region, year, timeslice)")
             end
         ) * (
             sum(
-                sum((haskey(pWeather, (wth1, rw, y, sw)) ? pWeather[(wth1, rw, y, sw)] : pWeatherDef) for sw in get(mTimesliceAncestorE_ix, s, ()); init = 0) for rw in get(mWeatherRegionAt_ix, (wth1, r), ())
+                sum(sum((haskey(pWyearWeight, (wy)) ? pWyearWeight[(wy)] : pWyearWeightDef) * (haskey(pWeather, (wth1, wy, rw, y, sw)) ? pWeather[(wth1, wy, rw, y, sw)] : pWeatherDef) for wy in wyear; init = 0) for sw in get(mTimesliceAncestorE_ix, s, ()); init = 0) for rw in get(mWeatherRegionAt_ix, (wth1, r), ())
             ; init = 0)
         ) for wth1 in get(mStorageWeatherOutAfLo_ix, st1, ())
     ; init = 1)
@@ -4621,7 +4621,7 @@ en_begin("eqTradeIrAfUp(trade, comm, src, dst, year, timeslice)")
             end
         ) * (
             sum(
-                sum((haskey(pWeather, (wth1, rw, y, sw)) ? pWeather[(wth1, rw, y, sw)] : pWeatherDef) for sw in get(mTimesliceAncestorE_ix, s, ()); init = 0) for rw in get(mWeatherRegionAt_ix, (wth1, src), ())
+                sum(sum((haskey(pWyearWeight, (wy)) ? pWyearWeight[(wy)] : pWyearWeightDef) * (haskey(pWeather, (wth1, wy, rw, y, sw)) ? pWeather[(wth1, wy, rw, y, sw)] : pWeatherDef) for wy in wyear; init = 0) for sw in get(mTimesliceAncestorE_ix, s, ()); init = 0) for rw in get(mWeatherRegionAt_ix, (wth1, src), ())
             ; init = 0)
         ) for wth1 in get(mTradeWeatherAfUp_ix, (t1, src, dst), ())
     ; init = 1)
@@ -4666,7 +4666,7 @@ en_begin("eqTradeIrAfLo(trade, comm, src, dst, year, timeslice)")
             end
         ) * (
             sum(
-                sum((haskey(pWeather, (wth1, rw, y, sw)) ? pWeather[(wth1, rw, y, sw)] : pWeatherDef) for sw in get(mTimesliceAncestorE_ix, s, ()); init = 0) for rw in get(mWeatherRegionAt_ix, (wth1, src), ())
+                sum(sum((haskey(pWyearWeight, (wy)) ? pWyearWeight[(wy)] : pWyearWeightDef) * (haskey(pWeather, (wth1, wy, rw, y, sw)) ? pWeather[(wth1, wy, rw, y, sw)] : pWeatherDef) for wy in wyear; init = 0) for sw in get(mTimesliceAncestorE_ix, s, ()); init = 0) for rw in get(mWeatherRegionAt_ix, (wth1, src), ())
             ; init = 0)
         ) for wth1 in get(mTradeWeatherAfLo_ix, (t1, src, dst), ())
     ; init = 1)
@@ -4706,7 +4706,7 @@ en_begin("eqTradeIrAfFx(trade, comm, src, dst, year, timeslice)")
             end
         ) * (
             sum(
-                sum((haskey(pWeather, (wth1, rw, y, sw)) ? pWeather[(wth1, rw, y, sw)] : pWeatherDef) for sw in get(mTimesliceAncestorE_ix, s, ()); init = 0) for rw in get(mWeatherRegionAt_ix, (wth1, src), ())
+                sum(sum((haskey(pWyearWeight, (wy)) ? pWyearWeight[(wy)] : pWyearWeightDef) * (haskey(pWeather, (wth1, wy, rw, y, sw)) ? pWeather[(wth1, wy, rw, y, sw)] : pWeatherDef) for wy in wyear; init = 0) for sw in get(mTimesliceAncestorE_ix, s, ()); init = 0) for rw in get(mWeatherRegionAt_ix, (wth1, src), ())
             ; init = 0)
         ) for wth1 in get(mTradeWeatherAfLo_ix, (t1, src, dst), ())
     ; init = 1)
@@ -4756,7 +4756,7 @@ en_begin("eqTradeIrAfsUp(trade, src, dst, year, timeslice)")
             end
         ) * (
             sum(
-                sum((haskey(pWeather, (wth1, rw, y, sw)) ? pWeather[(wth1, rw, y, sw)] : pWeatherDef) for sw in get(mTimesliceAncestorE_ix, s, ()); init = 0) for rw in get(mWeatherRegionAt_ix, (wth1, src), ())
+                sum(sum((haskey(pWyearWeight, (wy)) ? pWyearWeight[(wy)] : pWyearWeightDef) * (haskey(pWeather, (wth1, wy, rw, y, sw)) ? pWeather[(wth1, wy, rw, y, sw)] : pWeatherDef) for wy in wyear; init = 0) for sw in get(mTimesliceAncestorE_ix, s, ()); init = 0) for rw in get(mWeatherRegionAt_ix, (wth1, src), ())
             ; init = 0)
         ) for wth1 in get(mTradeWeatherAfsUp_ix, (t1, src, dst), ())
     ; init = 1)
@@ -4806,7 +4806,7 @@ en_begin("eqTradeIrAfsLo(trade, src, dst, year, timeslice)")
             end
         ) * (
             sum(
-                sum((haskey(pWeather, (wth1, rw, y, sw)) ? pWeather[(wth1, rw, y, sw)] : pWeatherDef) for sw in get(mTimesliceAncestorE_ix, s, ()); init = 0) for rw in get(mWeatherRegionAt_ix, (wth1, src), ())
+                sum(sum((haskey(pWyearWeight, (wy)) ? pWyearWeight[(wy)] : pWyearWeightDef) * (haskey(pWeather, (wth1, wy, rw, y, sw)) ? pWeather[(wth1, wy, rw, y, sw)] : pWeatherDef) for wy in wyear; init = 0) for sw in get(mTimesliceAncestorE_ix, s, ()); init = 0) for rw in get(mWeatherRegionAt_ix, (wth1, src), ())
             ; init = 0)
         ) for wth1 in get(mTradeWeatherAfsLo_ix, (t1, src, dst), ())
     ; init = 1)
@@ -4856,7 +4856,7 @@ en_begin("eqTradeIrAfsFx(trade, src, dst, year, timeslice)")
             end
         ) * (
             sum(
-                sum((haskey(pWeather, (wth1, rw, y, sw)) ? pWeather[(wth1, rw, y, sw)] : pWeatherDef) for sw in get(mTimesliceAncestorE_ix, s, ()); init = 0) for rw in get(mWeatherRegionAt_ix, (wth1, src), ())
+                sum(sum((haskey(pWyearWeight, (wy)) ? pWyearWeight[(wy)] : pWyearWeightDef) * (haskey(pWeather, (wth1, wy, rw, y, sw)) ? pWeather[(wth1, wy, rw, y, sw)] : pWeatherDef) for wy in wyear; init = 0) for sw in get(mTimesliceAncestorE_ix, s, ()); init = 0) for rw in get(mWeatherRegionAt_ix, (wth1, src), ())
             ; init = 0)
         ) for wth1 in get(mTradeWeatherAfsLo_ix, (t1, src, dst), ())
     ; init = 1)

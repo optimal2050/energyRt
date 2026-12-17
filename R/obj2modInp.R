@@ -842,8 +842,11 @@ setMethod(
 
   ## pWeather ####
   # scen@modInp@parameters$pWeather@data
+  # the build keeps one weather year of the table (`select_weather_years()`),
+  # so every row belongs to the scenario's single `wyear` member
   dat <- data.table(
     weather = wth@name,
+    wyear = as.character(scen@modInp@sets$wyear)[1],
     region = wth@weather$region,
     year = wth@weather$year,
     timeslice = wth@weather$timeslice,

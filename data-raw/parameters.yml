@@ -182,6 +182,7 @@ pWeather:
   name: pWeather
   dimSets:
   - weather
+  - wyear
   - region
   - year
   - timeslice

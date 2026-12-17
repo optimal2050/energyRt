@@ -1126,7 +1126,7 @@
   pTradeRetCost = c("trade", "region", "year"),
   pTradeFixom = c("trade", "region", "year"),
   pTradeCap2Act = c("trade"),
-  pWeather = c("weather", "region", "year", "timeslice"),
+  pWeather = c("weather", "wyear", "region", "year", "timeslice"),
   pSupWeatherUp = c("weather", "sup"),
   pSupWeatherLo = c("weather", "sup"),
   pTechWeatherAfLo = c("weather", "tech"),

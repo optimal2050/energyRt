@@ -176,3 +176,30 @@ test_that("the weather year read decides the optimum", {
   expect_true(is.finite(o19) && is.finite(o20))
   expect_lt(o19, o20)
 })
+
+test_that("the weather factor carries the weather year", {
+  s19 <- wy_interp(wy_model(two_years()), wyear = 2019)
+  pw <- as.data.frame(get_data_slot(s19@modInp@parameters$pWeather))
+  expect_true("wyear" %in% names(pw))
+  expect_identical(unique(pw$wyear), "2019")
+})
+
+test_that("the back-ends agree on a weather year", {
+  skip_if_tier_below("cross")
+  skip_if_no_solver()
+  scen <- wy_interp(wy_model(two_years(), name = "wyx"), wyear = 2020)
+  engines <- c("glpk",
+               if (backend_usable("julia")) "julia_highs",
+               if (backend_usable("pyomo")) "pyomo_glpk",
+               if (has_multimod()) "mm_highs")
+  got <- vapply(engines, function(e) {
+    r <- try(suppressMessages(solve_scenario(scen, solver = solver_options[[e]],
+                                             force = TRUE)),
+             silent = TRUE)
+    if (inherits(r, "try-error")) NA_real_
+    else getData(r, "vObjective", merge = TRUE)$value[1]
+  }, numeric(1))
+  expect_gt(length(engines), 1L)
+  expect_equal(unname(got), rep(got[[1]], length(engines)), tolerance = 1e-6,
+               info = toString(engines))
+})
