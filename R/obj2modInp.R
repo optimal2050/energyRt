@@ -1531,7 +1531,9 @@ force_cols_classes <- function(dtf) {
     "stg", "stgp",
     "group",
     "tech", "techp",
-    "dem", "comm", "sup", "trade", "weather"
+    "dem", "comm", "sup", "trade", "weather",
+    # a label inside the model, unlike the milestone `year`
+    "wyear"
   )
 
   for (s in unique(string_vars[string_vars %in% nm])) {

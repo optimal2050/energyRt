@@ -1592,7 +1592,8 @@ The roster is the authoritative set: a label that appears only in a data slot ',
 }
 
 # The names `x` of a constraint term on variable `v`, where a declared
-# technology or a base stands for the technologies that hold `v`.
+# technology or a base stands for the technologies that hold `v`, and a
+# capacity-only variant for the process that carries its activity.
 .shared_names <- function(x, prov, v) {
   if (is.null(prov) || !"role" %in% names(prov)) return(x)
   unique(unlist(lapply(as.character(x), function(nm) {
@@ -1600,6 +1601,11 @@ The roster is the authoritative set: a label that appears only in a data slot ',
     if (nrow(d)) return(.shared_holders(d, v))
     if (any(prov$role %in% "base" & prov$name == nm)) {
       return(.shared_holders(prov[prov$name == nm | prov$carrier %in% nm, , drop = FALSE], v))
+    }
+    # a variant named itself: its activity is its carrier's
+    own <- prov[prov$name == nm, , drop = FALSE]
+    if (nrow(own) && !is.na(own$carrier[1]) && !v %in% .CAP_SIDE_VARS) {
+      return(as.character(own$carrier[1]))
     }
     nm
   }), use.names = FALSE))

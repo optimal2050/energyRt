@@ -302,10 +302,11 @@ test_that("objects derived at interpolation are not reported as differences", {
   rl_store(a)
   rl_store(mk("rl_cb"))
   s <- rl_scen(a, "rl_cs")
-  # the scenario lists the cluster variants, the model the declared technology
+  # the scenario lists the cluster variants (beside the process that carries
+  # their shared activity), the model the declared technology
   stub <- .scen_file_read(.scen_file_find(s@path))
-  expect_false("EWIN" %in% as.character(stub@modInp@sets$tech))
-  expect_gt(length(stub@modInp@sets$tech), 1L)
+  expect_true(all(c("EWIN_CLT1", "EWIN_CLT2") %in%
+                    as.character(stub@modInp@sets$tech)))
   expect_no_warning(res <- suppressMessages(relink_scenario(s@path, "rl_cb")))
   expect_length(res$differences, 0L)
 })
