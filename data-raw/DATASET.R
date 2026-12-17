@@ -118,7 +118,8 @@ stopifnot(!any(.col_param$column %in% .dimSets))
 .variable_dim <- .variable_set
 local({
   fix <- list(
-    vTradeIr                 = c("trade", "comm", "src", "dst", "year", "timeslice"),
+    vTradeIr                 = c("trade", "comm", "src", "dst", "year", "timeslice",
+                                 "wyear"),
     vTechRetiredNewCap       = c("tech", "region", "vintage", "year"),
     vTradeRetiredNewCap      = c("trade", "vintage", "year"),
     vStorageOutRetiredNewCap = c("stg", "region", "vintage", "year"),

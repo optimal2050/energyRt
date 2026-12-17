@@ -560,7 +560,10 @@ get_glpk_path <- function() {
 #' @noRd
 .glpk_dual_output <- function(code, scen, duals) {
   out <- character()
-  rx <- "^s[.]t[.]\\s+([A-Za-z0-9_]+)\\s*(\\{\\(?([^(){}]*?)\\)? in ([A-Za-z0-9_]+)\\})?\\s*:"
+  # the index of a row: the tuple of its map and, for an operating row, a
+  # further iterator over a plain set, `{(t, r, y, s) in meqTechAfUp, wy in wyear}`
+  rx <- paste0("^s[.]t[.]\\s+([A-Za-z0-9_]+)\\s*(\\{\\(?([^(){}]*?)\\)? in ([A-Za-z0-9_]+)",
+               "(, ([A-Za-z0-9_]+) in ([A-Za-z0-9_]+))?\\})?\\s*:")
   for (l in grep("^s[.]t[.]\\s", code, value = TRUE)) {
     m <- regmatches(l, regexec(rx, l))[[1]]
     if (!length(m)) next
@@ -582,11 +585,17 @@ get_glpk_path <- function() {
     if (length(cols) != length(idx)) cols <- paste0("i", seq_along(idx))
     cols <- .dedup2(sub("[.][0-9]+$", "", cols))
     tup <- if (length(idx) == 1L) idx else paste0("(", paste(idx, collapse = ", "), ")")
+    dom <- paste(tup, "in", m[5])
+    if (nzchar(m[7])) {
+      dom <- paste0(dom, ", ", m[7], " in ", m[8])
+      idx <- c(idx, m[7])
+      cols <- c(cols, m[8])
+    }
     ref <- paste0(nm, "[", paste(idx, collapse = ","), "]")
     out <- c(out,
       sprintf('printf "%s,value,dual,decoded\\n" > "%s";',
               paste(cols, collapse = ","), f),
-      sprintf("for{%s in %s : %s.dual <> 0} {", tup, m[5], ref),
+      sprintf("for{%s : %s.dual <> 0} {", dom, ref),
       sprintf('  printf "%s,%%.10g,%%.10g,FALSE\\n", %s,%s.val,%s.dual >> "%s";',
               paste(rep("%s", length(idx)), collapse = ","),
               paste(idx, collapse = ","), ref, ref, f),

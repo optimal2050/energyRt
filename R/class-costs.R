@@ -325,7 +325,7 @@ newCosts <- function(
   } else {
     nset <- sets[!(sets %in% c("region", "year"))]
     if (length(nset) != 1) nset <- paste0("(", paste0(nset, collapse = ", "), ")")
-    mps <- gsub("[(][^(]*[)]", paste0("( ", paste0(sets, collapse = " , "), " )"), mps)
+    mps <- .sub_var_groups(mps, sets)
     nkk <- c(gsub(".*[$]", "", mps), subset_txt)
     if (length(nkk) != 1) nkk <- paste0("(", paste0(nkk, collapse = " and "), ")")
     # A per-timeslice variable is a RATE; `pTimesliceWeight` scales it to the
@@ -334,6 +334,8 @@ newCosts <- function(
     # `eqTechVarom` and `eqTaxCost` -- and omitting it here under-charged a
     # custom cost by that factor on any sampled calendar.
     wgt_txt <- if ("timeslice" %in% sets) "pTimesliceWeight(year, timeslice) * " else ""
+    # ... and a cost is the mean over the weather years
+    if ("wyear" %in% sets) wgt_txt <- paste0("pWyearWeight(wyear) * ", wgt_txt)
     costs <- paste0("sum(", nset, "$", nkk, ", ", mult_txt, wgt_txt,
                     gsub("[$].*", "", mps), ")")
   }

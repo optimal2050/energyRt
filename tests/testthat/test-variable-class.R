@@ -127,9 +127,11 @@ test_that("parameter and variable share the modelData contract", {
 test_that("the data skeleton disambiguates repeated dimensions", {
   v <- new("modOut")@variables$vTradeIr
   expect_identical(v@dimSets,
-                   c("trade", "comm", "region", "region", "year", "timeslice"))
+                   c("trade", "comm", "region", "region", "year", "timeslice",
+                     "wyear"))
   expect_identical(names(v),
-                   c("trade", "comm", "src", "dst", "year", "timeslice", "value"))
+                   c("trade", "comm", "src", "dst", "year", "timeslice",
+                     "wyear", "value"))
   y <- new("modOut")@variables$vTechRetiredNewCap
   expect_identical(names(y), c("tech", "region", "year", "yearp", "value"))
   # `yearp` stands for a `year` dimension, so it must be integer, not character

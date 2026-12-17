@@ -1487,10 +1487,9 @@ addSummand <- function(
       # refuses -- "duplicate dummy index r not allowed" -- so none of them
       # could appear in a custom constraint. Every parenthesised group in the
       # template is the variable's dimensions in order (the variable itself,
-      # then its gating map), so each is replaced wholesale.
-      vrb.lhs <- gsub("[(][^()]*[)]",
-                      paste0("( ", paste(lhs.set2$alias, collapse = " , "), " )"),
-                      vrb.lhs)
+      # then its gating map, which binds the leading ones), so each is replaced
+      # wholesale: see `.sub_var_groups()`.
+      vrb.lhs <- .sub_var_groups(vrb.lhs, lhs.set2$alias)
     } else {
       for (j in seq_len(nrow(lhs.set2))[lhs.set2$alias != lhs.set2$set]) {
         vrb.lhs <- gsub(paste0(" ", lhs.set2$set[j], " "), lhs.set2$alias[j], vrb.lhs)
@@ -1597,4 +1596,17 @@ addSummand <- function(
   prec
 }
 
-
+# A `.variable_mapping` entry reads `v( dims ) $ map( dims )`. Each index list
+# is replaced by `idx`, position by position. The map binds the variable's
+# leading dimensions only (an operating variable carries `wyear` and its map
+# does not), so each list takes as many names as it has.
+#' @noRd
+.sub_var_groups <- function(tpl, idx) {
+  one <- function(p) {
+    m <- regmatches(p, regexpr("[(][^()]*[)]", p))
+    if (!length(m)) return(p)
+    k <- min(length(strsplit(m, ",", fixed = TRUE)[[1]]), length(idx))
+    sub("[(][^()]*[)]", paste0("( ", paste(idx[seq_len(k)], collapse = " , "), " )"), p)
+  }
+  paste(vapply(strsplit(tpl, "$", fixed = TRUE)[[1]], one, ""), collapse = "$")
+}

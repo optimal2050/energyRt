@@ -90,7 +90,8 @@ capture_tracked_values <- function(scen, variables = .golden_default_vars,
     for (j in colnames(d)) {
       if (is.factor(d[[j]])) data.table::set(d, j = j, value = as.character(d[[j]]))
     }
-    grp_ar <- setdiff(colnames(d), c("timeslice", "value"))
+    # the tracked models hold one weather year, so `wyear` is not a key
+    grp_ar <- setdiff(colnames(d), c("timeslice", "wyear", "value"))
     ar <- d[, .(value = signif(sum(value), digits)), by = grp_ar]
     data.table::setorderv(ar, grp_ar)
     lv <- list(annual_region = ar)

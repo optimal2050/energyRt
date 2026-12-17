@@ -327,14 +327,14 @@ model.vTechVarom = Var(
 )
 model.vSupCost = Var(mvSupCost, doc="Supply costs (weighted)")
 model.vEmsFuelTot = Var(
-    mEmsFuelTot, doc="Total emissions from fuels combustion (technologies)"
+    mEmsFuelTot, wyear, doc="Total emissions from fuels combustion (technologies)"
 )
-model.vBalance = Var(mvBalance, doc="Net commodity balance (all sources)")
+model.vBalance = Var(mvBalance, wyear, doc="Net commodity balance (all sources)")
 model.vTotalCost = Var(mvTotalCost, doc="Regional annual total costs (weighted)")
 model.vObjective = Var(doc="Objective costs")
 model.vTaxCost = Var(mTaxCost, doc="Total tax levies (tax costs)")
 model.vSubsCost = Var(mSubCost, doc="Total subsidies (substracted from costs)")
-model.vAggOutTot = Var(mAggOut, doc="Aggregated commodity output (weighted)")
+model.vAggOutTot = Var(mAggOut, wyear, doc="Aggregated commodity output (weighted)")
 model.vDummyImportCost = Var(mDummyImportCost, doc="Dummy import costs (weighted)")
 model.vDummyExportCost = Var(mDummyExportCost, doc="Dummy export costs (weighted)")
 model.vStorageFixom = Var(mStorageFixom, doc="Storage fixed O&M costs")
@@ -431,82 +431,82 @@ model.vTechCap = Var(
     mTechSpan, domain=pyo.NonNegativeReals, doc="Total capacity of the technology"
 )
 model.vTechAct = Var(
-    mvTechAct, domain=pyo.NonNegativeReals, doc="Activity level of technology"
+    mvTechAct, wyear, domain=pyo.NonNegativeReals, doc="Activity level of technology"
 )
-model.vTechInp = Var(mvTechInp, domain=pyo.NonNegativeReals, doc="Input level")
+model.vTechInp = Var(mvTechInp, wyear, domain=pyo.NonNegativeReals, doc="Input level")
 model.vTechOut = Var(
-    mvTechOut,
+    mvTechOut, wyear,
     domain=pyo.NonNegativeReals,
     doc="Commodity output from technology - tech timeframe",
 )
 model.vTechAInp = Var(
-    mvTechAInp, domain=pyo.NonNegativeReals, doc="Auxiliary commodity input"
+    mvTechAInp, wyear, domain=pyo.NonNegativeReals, doc="Auxiliary commodity input"
 )
 model.vTechAOut = Var(
-    mvTechAOut, domain=pyo.NonNegativeReals, doc="Auxiliary commodity output"
+    mvTechAOut, wyear, domain=pyo.NonNegativeReals, doc="Auxiliary commodity output"
 )
-model.vSupOut = Var(mSupAva, domain=pyo.NonNegativeReals, doc="Output of supply")
+model.vSupOut = Var(mSupAva, wyear, domain=pyo.NonNegativeReals, doc="Output of supply")
 model.vSupReserve = Var(
     mvSupReserve, domain=pyo.NonNegativeReals, doc="Cumulative supply (weighted)"
 )
-model.vDemInp = Var(mvDemInp, domain=pyo.NonNegativeReals, doc="Input to demand")
+model.vDemInp = Var(mvDemInp, wyear, domain=pyo.NonNegativeReals, doc="Input to demand")
 model.vOutTot = Var(
-    mvOutTot,
+    mvOutTot, wyear,
     domain=pyo.NonNegativeReals,
     doc="Total commodity output (all processes) (weighted)",
 )
 model.vInpTot = Var(
-    mvInpTot,
+    mvInpTot, wyear,
     domain=pyo.NonNegativeReals,
     doc="Total commodity input (all processes) (weighted)",
 )
 # [agg-rewrite] vInp2Lo/vOut2Lo retired (up-aggregation in eqInpTot/eqOutTot)
 model.vSupOutTot = Var(
-    mSupOutTot, domain=pyo.NonNegativeReals, doc="Total commodity supply (weighted)"
+    mSupOutTot, wyear, domain=pyo.NonNegativeReals, doc="Total commodity supply (weighted)"
 )
 model.vTechInpTot = Var(
-    mTechInpTot,
+    mTechInpTot, wyear,
     domain=pyo.NonNegativeReals,
     doc="Total commodity (main & aux) input to technologies (weighted)",
 )
 model.vTechOutTot = Var(
-    mTechOutTot,
+    mTechOutTot, wyear,
     domain=pyo.NonNegativeReals,
     doc="Total commodity (main & aux) output from technologies (weighted)",
 )
 model.vStorageInpTot = Var(
-    mStorageInpTot,
+    mStorageInpTot, wyear,
     domain=pyo.NonNegativeReals,
     doc="Total commodity (main & aux) input to storage (weighted)",
 )
 model.vStorageOutTot = Var(
-    mStorageOutTot,
+    mStorageOutTot, wyear,
     domain=pyo.NonNegativeReals,
     doc="Total commodity (main & aux) output from storage (weighted)",
 )
 model.vStorageAInp = Var(
-    mvStorageAInp, domain=pyo.NonNegativeReals, doc="Aux-commodity input to storage"
+    mvStorageAInp, wyear, domain=pyo.NonNegativeReals, doc="Aux-commodity input to storage"
 )
 model.vStorageAOut = Var(
-    mvStorageAOut, domain=pyo.NonNegativeReals, doc="Aux-commodity input from storage"
+    mvStorageAOut, wyear, domain=pyo.NonNegativeReals, doc="Aux-commodity input from storage"
 )
 model.vDummyImport = Var(
-    mDummyImport, domain=pyo.NonNegativeReals, doc="Dummy import (for debugging)"
+    mDummyImport, wyear, domain=pyo.NonNegativeReals, doc="Dummy import (for debugging)"
 )
 model.vDummyExport = Var(
-    mDummyExport, domain=pyo.NonNegativeReals, doc="Dummy export (for debugging)"
+    mDummyExport, wyear, domain=pyo.NonNegativeReals, doc="Dummy export (for debugging)"
 )
 model.vStorageInp = Var(
-    mvStorageInp, domain=pyo.NonNegativeReals, doc="Storage input"
+    mvStorageInp, wyear, domain=pyo.NonNegativeReals, doc="Storage input"
 )
 model.vStorageOut = Var(
-    mvStorageOut, domain=pyo.NonNegativeReals, doc="Storage output"
+    mvStorageOut, wyear, domain=pyo.NonNegativeReals, doc="Storage output"
 )
 model.vStorageLevel = Var(
-    mvStorageLevel, domain=pyo.NonNegativeReals, doc="Storage level"
+    mvStorageLevel, wyear, domain=pyo.NonNegativeReals, doc="Storage level"
 )
 model.vStorageShort = Var(
-    meqStorageTarget, domain=pyo.NonNegativeReals,
+    meqStorageTarget, wyear, domain=pyo.NonNegativeReals,
     doc="Storage level shortfall below the target"
 )
 model.vStorageInv = Var(
@@ -540,45 +540,45 @@ model.vStorageOutNewCap = Var(
     doc="Storage new discharging (output) capacity"
 )
 model.vImportTot = Var(
-    mImport,
+    mImport, wyear,
     domain=pyo.NonNegativeReals,
     doc="Total regional import (Ir + ROW) (weighted)",
 )
 model.vExportTot = Var(
-    mExport,
+    mExport, wyear,
     domain=pyo.NonNegativeReals,
     doc="Total regional export (Ir + ROW) (weighted)",
 )
 model.vTradeIr = Var(
-    mvTradeIr,
+    mvTradeIr, wyear,
     domain=pyo.NonNegativeReals,
     doc="Total physical trade flows between regions",
 )
 model.vTradeIrAInp = Var(
-    mvTradeIrAInp, domain=pyo.NonNegativeReals, doc="Trade auxilari input"
+    mvTradeIrAInp, wyear, domain=pyo.NonNegativeReals, doc="Trade auxilari input"
 )
 model.vTradeIrAInpTot = Var(
-    mvTradeIrAInpTot,
+    mvTradeIrAInpTot, wyear,
     domain=pyo.NonNegativeReals,
     doc="Trade total auxilari input (weighted)",
 )
 model.vTradeIrAOut = Var(
-    mvTradeIrAOut, domain=pyo.NonNegativeReals, doc="Trade auxilari output"
+    mvTradeIrAOut, wyear, domain=pyo.NonNegativeReals, doc="Trade auxilari output"
 )
 model.vTradeIrAOutTot = Var(
-    mvTradeIrAOutTot,
+    mvTradeIrAOutTot, wyear,
     domain=pyo.NonNegativeReals,
     doc="Trade auxilari output total (weighted)",
 )
 model.vExportRowCum = Var(
     mExpComm, domain=pyo.NonNegativeReals, doc="Cumulative export to the ROW"
 )
-model.vExportRow = Var(mExportRow, domain=pyo.NonNegativeReals, doc="Export to the ROW")
+model.vExportRow = Var(mExportRow, wyear, domain=pyo.NonNegativeReals, doc="Export to the ROW")
 model.vImportRowCum = Var(
     mImpComm, domain=pyo.NonNegativeReals, doc="Cumulative import from the ROW"
 )
 model.vImportRow = Var(
-    mImportRow, domain=pyo.NonNegativeReals, doc="Import from the ROW"
+    mImportRow, wyear, domain=pyo.NonNegativeReals, doc="Import from the ROW"
 )
 model.vTradeCap = Var(mTradeSpan, domain=pyo.NonNegativeReals, doc="Trade capacity")
 model.vTradeInv = Var(
@@ -608,25 +608,25 @@ if verbose2:
     print("eqTechSng2Sng ", end="")
 sys.stdout.flush()
 model.eqTechSng2Sng = Constraint(
-    meqTechSng2Sng,
-    rule=lambda model, t, r, c, cp, y, s: (
-        model.vTechInp[t, c, r, y, s] * pTechCinp2use.get((t, c, r, y, s))
+    meqTechSng2Sng, wyear,
+    rule=lambda model, t, r, c, cp, y, s, wy: (
+        model.vTechInp[t, c, r, y, s, wy] * pTechCinp2use.get((t, c, r, y, s))
         if (t, c, r, y, s) in mvTechInp
         else 0
     )
     # a technology COARSER than this input draws it at the regions beneath its own
     + sum(
-        model.vTechInp[t, c, rp, y, s] * pTechCinp2use.get((t, c, r, y, s))
+        model.vTechInp[t, c, rp, y, s, wy] * pTechCinp2use.get((t, c, r, y, s))
         for rp in mTechProcAggRegion_ix.get((t, c, r), ())
     )
     # ... and the TIME twin: pTimesliceAgg renormalises the intensive rate
     + sum(
         pTimesliceAgg.get((y, s, sp))
-        * model.vTechInp[t, c, r, y, sp]
+        * model.vTechInp[t, c, r, y, sp, wy]
         * pTechCinp2use.get((t, c, r, y, s))
         for sp in mTechProcAggTimeslice_ix.get((t, c, s), ())
     )
-    == (model.vTechOut[t, cp, r, y, s])
+    == (model.vTechOut[t, cp, r, y, s, wy])
     / (pTechUse2cact.get((t, cp, r, y, s)) * pTechCact2cout.get((t, cp, r, y, s))),
 )
 if verbose2:
@@ -642,28 +642,28 @@ if verbose2:
     print("eqTechGrp2Sng ", end="")
 sys.stdout.flush()
 model.eqTechGrp2Sng = Constraint(
-    meqTechGrp2Sng,
-    rule=lambda model, t, r, g, cp, y, s: pTechGinp2use.get((t, g, r, y, s))
+    meqTechGrp2Sng, wyear,
+    rule=lambda model, t, r, g, cp, y, s, wy: pTechGinp2use.get((t, g, r, y, s))
     * sum(
         (
-            (model.vTechInp[t, c, r, y, s] * pTechCinp2ginp.get((t, c, r, y, s)))
+            (model.vTechInp[t, c, r, y, s, wy] * pTechCinp2ginp.get((t, c, r, y, s)))
             if (t, c, r, y, s) in mvTechInp
             else 0
         )
         # a process COARSER than this input draws it at the finer cells beneath
         + sum(
-            model.vTechInp[t, c, rp, y, s] * pTechCinp2ginp.get((t, c, r, y, s))
+            model.vTechInp[t, c, rp, y, s, wy] * pTechCinp2ginp.get((t, c, r, y, s))
             for rp in mTechProcAggRegion_ix.get((t, c, r), ())
         )
         + sum(
             pTimesliceAgg.get((y, s, sp))
-            * model.vTechInp[t, c, r, y, sp]
+            * model.vTechInp[t, c, r, y, sp, wy]
             * pTechCinp2ginp.get((t, c, r, y, s))
             for sp in mTechProcAggTimeslice_ix.get((t, c, s), ())
         )
         for c in mTechGroupComm_ix.get((t, g), ())
     )
-    == (model.vTechOut[t, cp, r, y, s])
+    == (model.vTechOut[t, cp, r, y, s, wy])
     / (pTechUse2cact.get((t, cp, r, y, s)) * pTechCact2cout.get((t, cp, r, y, s))),
 )
 if verbose2:
@@ -679,26 +679,26 @@ if verbose2:
     print("eqTechSng2Grp ", end="")
 sys.stdout.flush()
 model.eqTechSng2Grp = Constraint(
-    meqTechSng2Grp,
-    rule=lambda model, t, r, c, gp, y, s: (
-        model.vTechInp[t, c, r, y, s] * pTechCinp2use.get((t, c, r, y, s))
+    meqTechSng2Grp, wyear,
+    rule=lambda model, t, r, c, gp, y, s, wy: (
+        model.vTechInp[t, c, r, y, s, wy] * pTechCinp2use.get((t, c, r, y, s))
         if (t, c, r, y, s) in mvTechInp
         else 0
     )
     + sum(
-        model.vTechInp[t, c, rp, y, s] * pTechCinp2use.get((t, c, r, y, s))
+        model.vTechInp[t, c, rp, y, s, wy] * pTechCinp2use.get((t, c, r, y, s))
         for rp in mTechProcAggRegion_ix.get((t, c, r), ())
     )
     + sum(
         pTimesliceAgg.get((y, s, sp))
-        * model.vTechInp[t, c, r, y, sp]
+        * model.vTechInp[t, c, r, y, sp, wy]
         * pTechCinp2use.get((t, c, r, y, s))
         for sp in mTechProcAggTimeslice_ix.get((t, c, s), ())
     )
     == sum(
         (
             (
-                (model.vTechOut[t, cp, r, y, s])
+                (model.vTechOut[t, cp, r, y, s, wy])
                 / (
                     pTechUse2cact.get((t, cp, r, y, s))
                     * pTechCact2cout.get((t, cp, r, y, s))
@@ -723,22 +723,22 @@ if verbose2:
     print("eqTechGrp2Grp ", end="")
 sys.stdout.flush()
 model.eqTechGrp2Grp = Constraint(
-    meqTechGrp2Grp,
-    rule=lambda model, t, r, g, gp, y, s: pTechGinp2use.get((t, g, r, y, s))
+    meqTechGrp2Grp, wyear,
+    rule=lambda model, t, r, g, gp, y, s, wy: pTechGinp2use.get((t, g, r, y, s))
     * sum(
         (
-            (model.vTechInp[t, c, r, y, s] * pTechCinp2ginp.get((t, c, r, y, s)))
+            (model.vTechInp[t, c, r, y, s, wy] * pTechCinp2ginp.get((t, c, r, y, s)))
             if (t, c, r, y, s) in mvTechInp
             else 0
         )
         # a process COARSER than this input draws it at the finer cells beneath
         + sum(
-            model.vTechInp[t, c, rp, y, s] * pTechCinp2ginp.get((t, c, r, y, s))
+            model.vTechInp[t, c, rp, y, s, wy] * pTechCinp2ginp.get((t, c, r, y, s))
             for rp in mTechProcAggRegion_ix.get((t, c, r), ())
         )
         + sum(
             pTimesliceAgg.get((y, s, sp))
-            * model.vTechInp[t, c, r, y, sp]
+            * model.vTechInp[t, c, r, y, sp, wy]
             * pTechCinp2ginp.get((t, c, r, y, s))
             for sp in mTechProcAggTimeslice_ix.get((t, c, s), ())
         )
@@ -747,7 +747,7 @@ model.eqTechGrp2Grp = Constraint(
     == sum(
         (
             (
-                (model.vTechOut[t, cp, r, y, s])
+                (model.vTechOut[t, cp, r, y, s, wy])
                 / (
                     pTechUse2cact.get((t, cp, r, y, s))
                     * pTechCact2cout.get((t, cp, r, y, s))
@@ -772,50 +772,50 @@ if verbose2:
     print("eqTechShareInpLo ", end="")
 sys.stdout.flush()
 model.eqTechShareInpLo = Constraint(
-    meqTechShareInpLo,
-    rule=lambda model, t, r, g, c, y, s: (model.vTechInp[t, c, r, y, s] if (t, c, r, y, s) in mvTechInp else 0)
+    meqTechShareInpLo, wyear,
+    rule=lambda model, t, r, g, c, y, s, wy: (model.vTechInp[t, c, r, y, s, wy] if (t, c, r, y, s) in mvTechInp else 0)
         + sum(
-            model.vTechInp[t, c, rp, y, s]
+            model.vTechInp[t, c, rp, y, s, wy]
             for rp in mTechProcAggRegion_ix.get((t, c, r), ())
         )
         + sum(
-            pTimesliceAgg.get((y, s, sp)) * model.vTechInp[t, c, r, y, sp]
+            pTimesliceAgg.get((y, s, sp)) * model.vTechInp[t, c, r, y, sp, wy]
             for sp in mTechProcAggTimeslice_ix.get((t, c, s), ())
         )
     >= pTechShareLo.get((t, c, r, y, s))
     * sum(
-        (model.vTechInp[t, cp, r, y, s] if (t, cp, r, y, s) in mvTechInp else 0)
+        (model.vTechInp[t, cp, r, y, s, wy] if (t, cp, r, y, s) in mvTechInp else 0)
         + sum(
-            model.vTechInp[t, cp, rp, y, s]
+            model.vTechInp[t, cp, rp, y, s, wy]
             for rp in mTechProcAggRegion_ix.get((t, cp, r), ())
         )
         + sum(
-            pTimesliceAgg.get((y, s, sp)) * model.vTechInp[t, cp, r, y, sp]
+            pTimesliceAgg.get((y, s, sp)) * model.vTechInp[t, cp, r, y, sp, wy]
             for sp in mTechProcAggTimeslice_ix.get((t, cp, s), ())
         )
         for cp in mTechGroupComm_ix.get((t, g), ())
     ),
 )
 model.eqTechShareInpFx = Constraint(
-    meqTechShareInpFx,
-    rule=lambda model, t, r, g, c, y, s: (model.vTechInp[t, c, r, y, s] if (t, c, r, y, s) in mvTechInp else 0)
+    meqTechShareInpFx, wyear,
+    rule=lambda model, t, r, g, c, y, s, wy: (model.vTechInp[t, c, r, y, s, wy] if (t, c, r, y, s) in mvTechInp else 0)
         + sum(
-            model.vTechInp[t, c, rp, y, s]
+            model.vTechInp[t, c, rp, y, s, wy]
             for rp in mTechProcAggRegion_ix.get((t, c, r), ())
         )
         + sum(
-            pTimesliceAgg.get((y, s, sp)) * model.vTechInp[t, c, r, y, sp]
+            pTimesliceAgg.get((y, s, sp)) * model.vTechInp[t, c, r, y, sp, wy]
             for sp in mTechProcAggTimeslice_ix.get((t, c, s), ())
         )
     == pTechShareLo.get((t, c, r, y, s))
     * sum(
-        (model.vTechInp[t, cp, r, y, s] if (t, cp, r, y, s) in mvTechInp else 0)
+        (model.vTechInp[t, cp, r, y, s, wy] if (t, cp, r, y, s) in mvTechInp else 0)
         + sum(
-            model.vTechInp[t, cp, rp, y, s]
+            model.vTechInp[t, cp, rp, y, s, wy]
             for rp in mTechProcAggRegion_ix.get((t, cp, r), ())
         )
         + sum(
-            pTimesliceAgg.get((y, s, sp)) * model.vTechInp[t, cp, r, y, sp]
+            pTimesliceAgg.get((y, s, sp)) * model.vTechInp[t, cp, r, y, sp, wy]
             for sp in mTechProcAggTimeslice_ix.get((t, cp, s), ())
         )
         for cp in mTechGroupComm_ix.get((t, g), ())
@@ -834,25 +834,25 @@ if verbose2:
     print("eqTechShareInpUp ", end="")
 sys.stdout.flush()
 model.eqTechShareInpUp = Constraint(
-    meqTechShareInpUp,
-    rule=lambda model, t, r, g, c, y, s: (model.vTechInp[t, c, r, y, s] if (t, c, r, y, s) in mvTechInp else 0)
+    meqTechShareInpUp, wyear,
+    rule=lambda model, t, r, g, c, y, s, wy: (model.vTechInp[t, c, r, y, s, wy] if (t, c, r, y, s) in mvTechInp else 0)
         + sum(
-            model.vTechInp[t, c, rp, y, s]
+            model.vTechInp[t, c, rp, y, s, wy]
             for rp in mTechProcAggRegion_ix.get((t, c, r), ())
         )
         + sum(
-            pTimesliceAgg.get((y, s, sp)) * model.vTechInp[t, c, r, y, sp]
+            pTimesliceAgg.get((y, s, sp)) * model.vTechInp[t, c, r, y, sp, wy]
             for sp in mTechProcAggTimeslice_ix.get((t, c, s), ())
         )
     <= pTechShareUp.get((t, c, r, y, s))
     * sum(
-        (model.vTechInp[t, cp, r, y, s] if (t, cp, r, y, s) in mvTechInp else 0)
+        (model.vTechInp[t, cp, r, y, s, wy] if (t, cp, r, y, s) in mvTechInp else 0)
         + sum(
-            model.vTechInp[t, cp, rp, y, s]
+            model.vTechInp[t, cp, rp, y, s, wy]
             for rp in mTechProcAggRegion_ix.get((t, cp, r), ())
         )
         + sum(
-            pTimesliceAgg.get((y, s, sp)) * model.vTechInp[t, cp, r, y, sp]
+            pTimesliceAgg.get((y, s, sp)) * model.vTechInp[t, cp, r, y, sp, wy]
             for sp in mTechProcAggTimeslice_ix.get((t, cp, s), ())
         )
         for cp in mTechGroupComm_ix.get((t, g), ())
@@ -871,20 +871,20 @@ if verbose2:
     print("eqTechShareOutLo ", end="")
 sys.stdout.flush()
 model.eqTechShareOutLo = Constraint(
-    meqTechShareOutLo,
-    rule=lambda model, t, r, g, c, y, s: model.vTechOut[t, c, r, y, s]
+    meqTechShareOutLo, wyear,
+    rule=lambda model, t, r, g, c, y, s, wy: model.vTechOut[t, c, r, y, s, wy]
     >= pTechShareLo.get((t, c, r, y, s))
     * sum(
-        (model.vTechOut[t, cp, r, y, s] if (t, cp, r, y, s) in mvTechOut else 0)
+        (model.vTechOut[t, cp, r, y, s, wy] if (t, cp, r, y, s) in mvTechOut else 0)
         for cp in mTechGroupComm_ix.get((t, g), ())
     ),
 )
 model.eqTechShareOutFx = Constraint(
-    meqTechShareOutFx,
-    rule=lambda model, t, r, g, c, y, s: model.vTechOut[t, c, r, y, s]
+    meqTechShareOutFx, wyear,
+    rule=lambda model, t, r, g, c, y, s, wy: model.vTechOut[t, c, r, y, s, wy]
     == pTechShareLo.get((t, c, r, y, s))
     * sum(
-        (model.vTechOut[t, cp, r, y, s] if (t, cp, r, y, s) in mvTechOut else 0)
+        (model.vTechOut[t, cp, r, y, s, wy] if (t, cp, r, y, s) in mvTechOut else 0)
         for cp in mTechGroupComm_ix.get((t, g), ())
     ),
 )
@@ -901,11 +901,11 @@ if verbose2:
     print("eqTechShareOutUp ", end="")
 sys.stdout.flush()
 model.eqTechShareOutUp = Constraint(
-    meqTechShareOutUp,
-    rule=lambda model, t, r, g, c, y, s: model.vTechOut[t, c, r, y, s]
+    meqTechShareOutUp, wyear,
+    rule=lambda model, t, r, g, c, y, s, wy: model.vTechOut[t, c, r, y, s, wy]
     <= pTechShareUp.get((t, c, r, y, s))
     * sum(
-        (model.vTechOut[t, cp, r, y, s] if (t, cp, r, y, s) in mvTechOut else 0)
+        (model.vTechOut[t, cp, r, y, s, wy] if (t, cp, r, y, s) in mvTechOut else 0)
         for cp in mTechGroupComm_ix.get((t, g), ())
     ),
 )
@@ -924,11 +924,11 @@ if verbose2:
     print("eqTechAInp ", end="")
 sys.stdout.flush()
 model.eqTechAInp = Constraint(
-    meqTechAInp,
+    meqTechAInp, wyear,
     # a process coarser than this aux commodity holds the flow in the finer
     # cells beneath its own; the sum is empty at the commodity's own level
-    rule=lambda model, t, c, r, y, s: (model.vTechAInp[t, c, r, y, s] if (t, c, r, y, s) in mvTechAInp else 0)
-    + sum(model.vTechAInp[t, c, rp, y, s]
+    rule=lambda model, t, c, r, y, s, wy: (model.vTechAInp[t, c, r, y, s, wy] if (t, c, r, y, s) in mvTechAInp else 0)
+    + sum(model.vTechAInp[t, c, rp, y, s, wy]
           for rp in mTechProcAggRegion_ix.get((t, c, r), ())
           if (t, c, rp, y, s) in mvTechAInp)
     == pTimesliceShare.get((s)) * (
@@ -939,9 +939,9 @@ model.eqTechAInp = Constraint(
     )
     + sum(
         pTimesliceAgg.get((y, s, sp)) * (
-            ((model.vTechAct[t, r, y, sp] * pTechAct2AInp.get((t, c, r, y, sp))) if (t, c, r, y, sp) in mTechAct2AInp else 0)
-            + sum(pTechCinp2AInp.get((t, c, cp, r, y, sp)) * model.vTechInp[t, cp, r, y, sp] for cp in mTechCinp2AInp_ix.get((t, c, r, y, sp), ()))
-            + sum(pTechCout2AInp.get((t, c, cp, r, y, sp)) * model.vTechOut[t, cp, r, y, sp] for cp in mTechCout2AInp_ix.get((t, c, r, y, sp), ()))
+            ((model.vTechAct[t, r, y, sp, wy] * pTechAct2AInp.get((t, c, r, y, sp))) if (t, c, r, y, sp) in mTechAct2AInp else 0)
+            + sum(pTechCinp2AInp.get((t, c, cp, r, y, sp)) * model.vTechInp[t, cp, r, y, sp, wy] for cp in mTechCinp2AInp_ix.get((t, c, r, y, sp), ()))
+            + sum(pTechCout2AInp.get((t, c, cp, r, y, sp)) * model.vTechOut[t, cp, r, y, sp, wy] for cp in mTechCout2AInp_ix.get((t, c, r, y, sp), ()))
         )
         for sp in mCommTimesliceOrParent_ix.get((c, s), ())
     ),
@@ -961,11 +961,11 @@ if verbose2:
     print("eqTechAOut ", end="")
 sys.stdout.flush()
 model.eqTechAOut = Constraint(
-    meqTechAOut,
+    meqTechAOut, wyear,
     # a process coarser than this aux commodity holds the flow in the finer
     # cells beneath its own; the sum is empty at the commodity's own level
-    rule=lambda model, t, c, r, y, s: (model.vTechAOut[t, c, r, y, s] if (t, c, r, y, s) in mvTechAOut else 0)
-    + sum(model.vTechAOut[t, c, rp, y, s]
+    rule=lambda model, t, c, r, y, s, wy: (model.vTechAOut[t, c, r, y, s, wy] if (t, c, r, y, s) in mvTechAOut else 0)
+    + sum(model.vTechAOut[t, c, rp, y, s, wy]
           for rp in mTechProcAggRegion_ix.get((t, c, r), ())
           if (t, c, rp, y, s) in mvTechAOut)
     == pTimesliceShare.get((s)) * (
@@ -976,9 +976,9 @@ model.eqTechAOut = Constraint(
     )
     + sum(
         pTimesliceAgg.get((y, s, sp)) * (
-            ((model.vTechAct[t, r, y, sp] * pTechAct2AOut.get((t, c, r, y, sp))) if (t, c, r, y, sp) in mTechAct2AOut else 0)
-            + sum(pTechCinp2AOut.get((t, c, cp, r, y, sp)) * model.vTechInp[t, cp, r, y, sp] for cp in mTechCinp2AOut_ix.get((t, c, r, y, sp), ()))
-            + sum(pTechCout2AOut.get((t, c, cp, r, y, sp)) * model.vTechOut[t, cp, r, y, sp] for cp in mTechCout2AOut_ix.get((t, c, r, y, sp), ()))
+            ((model.vTechAct[t, r, y, sp, wy] * pTechAct2AOut.get((t, c, r, y, sp))) if (t, c, r, y, sp) in mTechAct2AOut else 0)
+            + sum(pTechCinp2AOut.get((t, c, cp, r, y, sp)) * model.vTechInp[t, cp, r, y, sp, wy] for cp in mTechCinp2AOut_ix.get((t, c, r, y, sp), ()))
+            + sum(pTechCout2AOut.get((t, c, cp, r, y, sp)) * model.vTechOut[t, cp, r, y, sp, wy] for cp in mTechCout2AOut_ix.get((t, c, r, y, sp), ()))
         )
         for sp in mCommTimesliceOrParent_ix.get((c, s), ())
     ),
@@ -996,16 +996,16 @@ if verbose2:
     print("eqTechAfLo ", end="")
 sys.stdout.flush()
 model.eqTechAfLo = Constraint(
-    meqTechAfLo,
-    rule=lambda model, t, r, y, s: pTechAfLo.get((t, r, y, s))
+    meqTechAfLo, wyear,
+    rule=lambda model, t, r, y, s, wy: pTechAfLo.get((t, r, y, s))
     * pTechCap2act.get((t))
     * model.vTechCap[t, r, y]
     * pTimesliceShare.get((s))
     * prod(
-        pTechWeatherAfLo.get((wth1, t)) * sum(sum(sum(pWyearWeight.get((wy)) * pWeather.get((wth1, wy, rw, y, sw)) for wy in wyear) for sw in mTimesliceAncestorE_ix.get(s, ())) for rw in mWeatherRegionAt_ix.get((wth1, r), ()))
+        pTechWeatherAfLo.get((wth1, t)) * sum(sum(pWeather.get((wth1, wy, rw, y, sw)) for sw in mTimesliceAncestorE_ix.get(s, ())) for rw in mWeatherRegionAt_ix.get((wth1, r), ()))
         for wth1 in mTechWeatherAfLo_ix.get(t, ())
     )
-    <= model.vTechAct[t, r, y, s],
+    <= model.vTechAct[t, r, y, s, wy],
 )
 if verbose2:
     print(
@@ -1020,14 +1020,14 @@ if verbose2:
     print("eqTechAfUp ", end="")
 sys.stdout.flush()
 model.eqTechAfUp = Constraint(
-    meqTechAfUp,
-    rule=lambda model, t, r, y, s: model.vTechAct[t, r, y, s]
+    meqTechAfUp, wyear,
+    rule=lambda model, t, r, y, s, wy: model.vTechAct[t, r, y, s, wy]
     <= pTechAfUp.get((t, r, y, s))
     * pTechCap2act.get((t))
     * model.vTechCap[t, r, y]
     * pTimesliceShare.get((s))
     * prod(
-        pTechWeatherAfUp.get((wth1, t)) * sum(sum(sum(pWyearWeight.get((wy)) * pWeather.get((wth1, wy, rw, y, sw)) for wy in wyear) for sw in mTimesliceAncestorE_ix.get(s, ())) for rw in mWeatherRegionAt_ix.get((wth1, r), ()))
+        pTechWeatherAfUp.get((wth1, t)) * sum(sum(pWeather.get((wth1, wy, rw, y, sw)) for sw in mTimesliceAncestorE_ix.get(s, ())) for rw in mWeatherRegionAt_ix.get((wth1, r), ()))
         for wth1 in mTechWeatherAfUp_ix.get(t, ())
     ),
 )
@@ -1044,14 +1044,14 @@ if verbose2:
     print("eqTechAfFx ", end="")
 sys.stdout.flush()
 model.eqTechAfFx = Constraint(
-    meqTechAfFx,
-    rule=lambda model, t, r, y, s: model.vTechAct[t, r, y, s]
+    meqTechAfFx, wyear,
+    rule=lambda model, t, r, y, s, wy: model.vTechAct[t, r, y, s, wy]
     == pTechAfLo.get((t, r, y, s))
     * pTechCap2act.get((t))
     * model.vTechCap[t, r, y]
     * pTimesliceShare.get((s))
     * prod(
-        pTechWeatherAfLo.get((wth1, t)) * sum(sum(sum(pWyearWeight.get((wy)) * pWeather.get((wth1, wy, rw, y, sw)) for wy in wyear) for sw in mTimesliceAncestorE_ix.get(s, ())) for rw in mWeatherRegionAt_ix.get((wth1, r), ()))
+        pTechWeatherAfLo.get((wth1, t)) * sum(sum(pWeather.get((wth1, wy, rw, y, sw)) for sw in mTimesliceAncestorE_ix.get(s, ())) for rw in mWeatherRegionAt_ix.get((wth1, r), ()))
         for wth1 in mTechWeatherAfLo_ix.get(t, ())
     ),
 )
@@ -1068,34 +1068,34 @@ if verbose2:
     print("eqTechAfsLo ", end="")
 sys.stdout.flush()
 model.eqTechAfsLo = Constraint(
-    meqTechAfsLo,
-    rule=lambda model, t, r, y, s: pTechAfsLo.get((t, r, y, s))
+    meqTechAfsLo, wyear,
+    rule=lambda model, t, r, y, s, wy: pTechAfsLo.get((t, r, y, s))
     * pTechCap2act.get((t))
     * model.vTechCap[t, r, y]
     * pTimesliceShare.get((s))
     * prod(
-        pTechWeatherAfsLo.get((wth1, t)) * sum(sum(sum(pWyearWeight.get((wy)) * pWeather.get((wth1, wy, rw, y, sw)) for wy in wyear) for sw in mTimesliceAncestorE_ix.get(s, ())) for rw in mWeatherRegionAt_ix.get((wth1, r), ()))
+        pTechWeatherAfsLo.get((wth1, t)) * sum(sum(pWeather.get((wth1, wy, rw, y, sw)) for sw in mTimesliceAncestorE_ix.get(s, ())) for rw in mWeatherRegionAt_ix.get((wth1, r), ()))
         for wth1 in mTechWeatherAfsLo_ix.get(t, ())
     )
     <= sum(
         pTimesliceAgg.get((y, s, sp))
-        * (model.vTechAct[t, r, y, sp] if (t, r, y, sp) in mvTechAct else 0)
+        * (model.vTechAct[t, r, y, sp, wy] if (t, r, y, sp) in mvTechAct else 0)
         for sp in mTimesliceParentChildE_ix.get(s, ())
     ),
 )
 model.eqTechAfsFx = Constraint(
-    meqTechAfsFx,
-    rule=lambda model, t, r, y, s: pTechAfsLo.get((t, r, y, s))
+    meqTechAfsFx, wyear,
+    rule=lambda model, t, r, y, s, wy: pTechAfsLo.get((t, r, y, s))
     * pTechCap2act.get((t))
     * model.vTechCap[t, r, y]
     * pTimesliceShare.get((s))
     * prod(
-        pTechWeatherAfsLo.get((wth1, t)) * sum(sum(sum(pWyearWeight.get((wy)) * pWeather.get((wth1, wy, rw, y, sw)) for wy in wyear) for sw in mTimesliceAncestorE_ix.get(s, ())) for rw in mWeatherRegionAt_ix.get((wth1, r), ()))
+        pTechWeatherAfsLo.get((wth1, t)) * sum(sum(pWeather.get((wth1, wy, rw, y, sw)) for sw in mTimesliceAncestorE_ix.get(s, ())) for rw in mWeatherRegionAt_ix.get((wth1, r), ()))
         for wth1 in mTechWeatherAfsLo_ix.get(t, ())
     )
     == sum(
         pTimesliceAgg.get((y, s, sp))
-        * (model.vTechAct[t, r, y, sp] if (t, r, y, sp) in mvTechAct else 0)
+        * (model.vTechAct[t, r, y, sp, wy] if (t, r, y, sp) in mvTechAct else 0)
         for sp in mTimesliceParentChildE_ix.get(s, ())
     ),
 )
@@ -1112,10 +1112,10 @@ if verbose2:
     print("eqTechAfsUp ", end="")
 sys.stdout.flush()
 model.eqTechAfsUp = Constraint(
-    meqTechAfsUp,
-    rule=lambda model, t, r, y, s: sum(
+    meqTechAfsUp, wyear,
+    rule=lambda model, t, r, y, s, wy: sum(
         pTimesliceAgg.get((y, s, sp))
-        * (model.vTechAct[t, r, y, sp] if (t, r, y, sp) in mvTechAct else 0)
+        * (model.vTechAct[t, r, y, sp, wy] if (t, r, y, sp) in mvTechAct else 0)
         for sp in mTimesliceParentChildE_ix.get(s, ())
     )
     <= pTechAfsUp.get((t, r, y, s))
@@ -1123,7 +1123,7 @@ model.eqTechAfsUp = Constraint(
     * model.vTechCap[t, r, y]
     * pTimesliceShare.get((s))
     * prod(
-        pTechWeatherAfsUp.get((wth1, t)) * sum(sum(sum(pWyearWeight.get((wy)) * pWeather.get((wth1, wy, rw, y, sw)) for wy in wyear) for sw in mTimesliceAncestorE_ix.get(s, ())) for rw in mWeatherRegionAt_ix.get((wth1, r), ()))
+        pTechWeatherAfsUp.get((wth1, t)) * sum(sum(pWeather.get((wth1, wy, rw, y, sw)) for sw in mTimesliceAncestorE_ix.get(s, ())) for rw in mWeatherRegionAt_ix.get((wth1, r), ()))
         for wth1 in mTechWeatherAfsUp_ix.get(t, ())
     ),
 )
@@ -1140,11 +1140,11 @@ if verbose2:
     print("eqTechRampUp ", end="")
 sys.stdout.flush()
 model.eqTechRampUp = Constraint(
-    mTechRampUp,
-    rule=lambda model, t, r, y, s, sp: (model.vTechAct[t, r, y, sp])
+    mTechRampUp, wyear,
+    rule=lambda model, t, r, y, s, sp, wy: (model.vTechAct[t, r, y, sp, wy])
     * (pTimesliceShare.get((s)))
     / (pTimesliceShare.get((sp)))
-    - (model.vTechAct[t, r, y, s])
+    - (model.vTechAct[t, r, y, s, wy])
     <= (
         pTimesliceShare.get((s))
         * pTimesliceShare.get((s))
@@ -1166,9 +1166,9 @@ if verbose2:
     print("eqTechRampDown ", end="")
 sys.stdout.flush()
 model.eqTechRampDown = Constraint(
-    mTechRampDown,
-    rule=lambda model, t, r, y, s, sp: (model.vTechAct[t, r, y, s])
-    - (model.vTechAct[t, r, y, sp])
+    mTechRampDown, wyear,
+    rule=lambda model, t, r, y, s, sp, wy: (model.vTechAct[t, r, y, s, wy])
+    - (model.vTechAct[t, r, y, sp, wy])
     * (pTimesliceShare.get((s)))
     / (pTimesliceShare.get((sp)))
     <= (
@@ -1192,9 +1192,9 @@ if verbose2:
     print("eqTechActSng ", end="")
 sys.stdout.flush()
 model.eqTechActSng = Constraint(
-    meqTechActSng,
-    rule=lambda model, t, c, r, y, s: model.vTechAct[t, r, y, s]
-    == (model.vTechOut[t, c, r, y, s]) / (pTechCact2cout.get((t, c, r, y, s))),
+    meqTechActSng, wyear,
+    rule=lambda model, t, c, r, y, s, wy: model.vTechAct[t, r, y, s, wy]
+    == (model.vTechOut[t, c, r, y, s, wy]) / (pTechCact2cout.get((t, c, r, y, s))),
 )
 if verbose2:
     print(
@@ -1209,11 +1209,11 @@ if verbose2:
     print("eqTechActGrp ", end="")
 sys.stdout.flush()
 model.eqTechActGrp = Constraint(
-    meqTechActGrp,
-    rule=lambda model, t, g, r, y, s: model.vTechAct[t, r, y, s]
+    meqTechActGrp, wyear,
+    rule=lambda model, t, g, r, y, s, wy: model.vTechAct[t, r, y, s, wy]
     == sum(
         (
-            ((model.vTechOut[t, c, r, y, s]) / (pTechCact2cout.get((t, c, r, y, s))))
+            ((model.vTechOut[t, c, r, y, s, wy]) / (pTechCact2cout.get((t, c, r, y, s))))
             if (t, c, r, y, s) in mvTechOut
             else 0
         )
@@ -1233,30 +1233,30 @@ if verbose2:
     print("eqTechAfcOutLo ", end="")
 sys.stdout.flush()
 model.eqTechAfcOutLo = Constraint(
-    meqTechAfcOutLo,
-    rule=lambda model, t, r, c, y, s: pTechCact2cout.get((t, c, r, y, s))
+    meqTechAfcOutLo, wyear,
+    rule=lambda model, t, r, c, y, s, wy: pTechCact2cout.get((t, c, r, y, s))
     * pTechAfcLo.get((t, c, r, y, s))
     * pTechCap2act.get((t))
     * model.vTechCap[t, r, y]
     * pTimesliceShare.get((s))
     * prod(
-        pTechWeatherAfcLo.get((wth1, t, c)) * sum(sum(sum(pWyearWeight.get((wy)) * pWeather.get((wth1, wy, rw, y, sw)) for wy in wyear) for sw in mTimesliceAncestorE_ix.get(s, ())) for rw in mWeatherRegionAt_ix.get((wth1, r), ()))
+        pTechWeatherAfcLo.get((wth1, t, c)) * sum(sum(pWeather.get((wth1, wy, rw, y, sw)) for sw in mTimesliceAncestorE_ix.get(s, ())) for rw in mWeatherRegionAt_ix.get((wth1, r), ()))
         for wth1 in mTechWeatherAfcLo_ix.get((t, c), ())
     )
-    <= model.vTechOut[t, c, r, y, s],
+    <= model.vTechOut[t, c, r, y, s, wy],
 )
 model.eqTechAfcOutFx = Constraint(
-    meqTechAfcOutFx,
-    rule=lambda model, t, r, c, y, s: pTechCact2cout.get((t, c, r, y, s))
+    meqTechAfcOutFx, wyear,
+    rule=lambda model, t, r, c, y, s, wy: pTechCact2cout.get((t, c, r, y, s))
     * pTechAfcLo.get((t, c, r, y, s))
     * pTechCap2act.get((t))
     * model.vTechCap[t, r, y]
     * pTimesliceShare.get((s))
     * prod(
-        pTechWeatherAfcLo.get((wth1, t, c)) * sum(sum(sum(pWyearWeight.get((wy)) * pWeather.get((wth1, wy, rw, y, sw)) for wy in wyear) for sw in mTimesliceAncestorE_ix.get(s, ())) for rw in mWeatherRegionAt_ix.get((wth1, r), ()))
+        pTechWeatherAfcLo.get((wth1, t, c)) * sum(sum(pWeather.get((wth1, wy, rw, y, sw)) for sw in mTimesliceAncestorE_ix.get(s, ())) for rw in mWeatherRegionAt_ix.get((wth1, r), ()))
         for wth1 in mTechWeatherAfcLo_ix.get((t, c), ())
     )
-    == model.vTechOut[t, c, r, y, s],
+    == model.vTechOut[t, c, r, y, s, wy],
 )
 if verbose2:
     print(
@@ -1271,15 +1271,15 @@ if verbose2:
     print("eqTechAfcOutUp ", end="")
 sys.stdout.flush()
 model.eqTechAfcOutUp = Constraint(
-    meqTechAfcOutUp,
-    rule=lambda model, t, r, c, y, s: model.vTechOut[t, c, r, y, s]
+    meqTechAfcOutUp, wyear,
+    rule=lambda model, t, r, c, y, s, wy: model.vTechOut[t, c, r, y, s, wy]
     <= pTechCact2cout.get((t, c, r, y, s))
     * pTechAfcUp.get((t, c, r, y, s))
     * pTechCap2act.get((t))
     * model.vTechCap[t, r, y]
     * pTimesliceShare.get((s))
     * prod(
-        pTechWeatherAfcUp.get((wth1, t, c)) * sum(sum(sum(pWyearWeight.get((wy)) * pWeather.get((wth1, wy, rw, y, sw)) for wy in wyear) for sw in mTimesliceAncestorE_ix.get(s, ())) for rw in mWeatherRegionAt_ix.get((wth1, r), ()))
+        pTechWeatherAfcUp.get((wth1, t, c)) * sum(sum(pWeather.get((wth1, wy, rw, y, sw)) for sw in mTimesliceAncestorE_ix.get(s, ())) for rw in mWeatherRegionAt_ix.get((wth1, r), ()))
         for wth1 in mTechWeatherAfcUp_ix.get((t, c), ())
     ),
 )
@@ -1296,28 +1296,28 @@ if verbose2:
     print("eqTechAfcInpLo ", end="")
 sys.stdout.flush()
 model.eqTechAfcInpLo = Constraint(
-    meqTechAfcInpLo,
-    rule=lambda model, t, r, c, y, s: pTechAfcLo.get((t, c, r, y, s))
+    meqTechAfcInpLo, wyear,
+    rule=lambda model, t, r, c, y, s, wy: pTechAfcLo.get((t, c, r, y, s))
     * pTechCap2act.get((t))
     * model.vTechCap[t, r, y]
     * pTimesliceShare.get((s))
     * prod(
-        pTechWeatherAfcLo.get((wth1, t, c)) * sum(sum(sum(pWyearWeight.get((wy)) * pWeather.get((wth1, wy, rw, y, sw)) for wy in wyear) for sw in mTimesliceAncestorE_ix.get(s, ())) for rw in mWeatherRegionAt_ix.get((wth1, r), ()))
+        pTechWeatherAfcLo.get((wth1, t, c)) * sum(sum(pWeather.get((wth1, wy, rw, y, sw)) for sw in mTimesliceAncestorE_ix.get(s, ())) for rw in mWeatherRegionAt_ix.get((wth1, r), ()))
         for wth1 in mTechWeatherAfcLo_ix.get((t, c), ())
     )
-    <= model.vTechInp[t, c, r, y, s],
+    <= model.vTechInp[t, c, r, y, s, wy],
 )
 model.eqTechAfcInpFx = Constraint(
-    meqTechAfcInpFx,
-    rule=lambda model, t, r, c, y, s: pTechAfcLo.get((t, c, r, y, s))
+    meqTechAfcInpFx, wyear,
+    rule=lambda model, t, r, c, y, s, wy: pTechAfcLo.get((t, c, r, y, s))
     * pTechCap2act.get((t))
     * model.vTechCap[t, r, y]
     * pTimesliceShare.get((s))
     * prod(
-        pTechWeatherAfcLo.get((wth1, t, c)) * sum(sum(sum(pWyearWeight.get((wy)) * pWeather.get((wth1, wy, rw, y, sw)) for wy in wyear) for sw in mTimesliceAncestorE_ix.get(s, ())) for rw in mWeatherRegionAt_ix.get((wth1, r), ()))
+        pTechWeatherAfcLo.get((wth1, t, c)) * sum(sum(pWeather.get((wth1, wy, rw, y, sw)) for sw in mTimesliceAncestorE_ix.get(s, ())) for rw in mWeatherRegionAt_ix.get((wth1, r), ()))
         for wth1 in mTechWeatherAfcLo_ix.get((t, c), ())
     )
-    == model.vTechInp[t, c, r, y, s],
+    == model.vTechInp[t, c, r, y, s, wy],
 )
 if verbose2:
     print(
@@ -1332,14 +1332,14 @@ if verbose2:
     print("eqTechAfcInpUp ", end="")
 sys.stdout.flush()
 model.eqTechAfcInpUp = Constraint(
-    meqTechAfcInpUp,
-    rule=lambda model, t, r, c, y, s: model.vTechInp[t, c, r, y, s]
+    meqTechAfcInpUp, wyear,
+    rule=lambda model, t, r, c, y, s, wy: model.vTechInp[t, c, r, y, s, wy]
     <= pTechAfcUp.get((t, c, r, y, s))
     * pTechCap2act.get((t))
     * model.vTechCap[t, r, y]
     * pTimesliceShare.get((s))
     * prod(
-        pTechWeatherAfcUp.get((wth1, t, c)) * sum(sum(sum(pWyearWeight.get((wy)) * pWeather.get((wth1, wy, rw, y, sw)) for wy in wyear) for sw in mTimesliceAncestorE_ix.get(s, ())) for rw in mWeatherRegionAt_ix.get((wth1, r), ()))
+        pTechWeatherAfcUp.get((wth1, t, c)) * sum(sum(pWeather.get((wth1, wy, rw, y, sw)) for sw in mTimesliceAncestorE_ix.get(s, ())) for rw in mWeatherRegionAt_ix.get((wth1, r), ()))
         for wth1 in mTechWeatherAfcUp_ix.get((t, c), ())
     ),
 )
@@ -2111,21 +2111,21 @@ model.eqTechVarom = Constraint(
     == sum(
         pTechVarom.get((t, r, y, s))
         * pTimesliceWeight.get((y, s))
-        * model.vTechAct[t, r, y, s]
+        * sum(pWyearWeight.get((wy)) * model.vTechAct[t, r, y, s, wy] for wy in wyear)
         + sum(
             pTechCvarom.get((t, c, r, y, s))
             * pTimesliceWeight.get((y, s))
-            * (model.vTechInp[t, c, r, y, s] if (t, c, r, y, s) in mvTechInp else 0)
+            * (sum(pWyearWeight.get((wy)) * model.vTechInp[t, c, r, y, s, wy] for wy in wyear) if (t, c, r, y, s) in mvTechInp else 0)
             + sum(
                 pTechCvarom.get((t, c, r, y, s))
                 * pTimesliceWeight.get((y, s))
-                * model.vTechInp[t, c, rp, y, s]
+                * sum(pWyearWeight.get((wy)) * model.vTechInp[t, c, rp, y, s, wy] for wy in wyear)
                 for rp in mTechProcAggRegion_ix.get((t, c, r), ())
             )
             + sum(
                 pTechCvarom.get((t, c, r, y, s))
                 * pTimesliceWeight.get((y, sp))
-                * model.vTechInp[t, c, r, y, sp]
+                * sum(pWyearWeight.get((wy)) * model.vTechInp[t, c, r, y, sp, wy] for wy in wyear)
                 for sp in mTechProcAggTimeslice_ix.get((t, c, s), ())
             )
             for c in mTechInpComm_ix1_0.get(t, ())
@@ -2133,7 +2133,7 @@ model.eqTechVarom = Constraint(
         + sum(
             pTechCvarom.get((t, c, r, y, s))
             * pTimesliceWeight.get((y, s))
-            * model.vTechOut[t, c, r, y, s]
+            * sum(pWyearWeight.get((wy)) * model.vTechOut[t, c, r, y, s, wy] for wy in wyear)
             for c in mTechOutComm_ix.get(t, ())
         )
         for s in mTechTimeslice_ix.get(t, ())
@@ -2142,13 +2142,13 @@ model.eqTechVarom = Constraint(
     + sum(
         pTechAvarom.get((t, c, r, y, s))
         * pTimesliceWeight.get((y, s))
-        * model.vTechAOut[t, c, r, y, s]
+        * sum(pWyearWeight.get((wy)) * model.vTechAOut[t, c, r, y, s, wy] for wy in wyear)
         for (c, s) in mvTechAOut_ix3.get((t, r, y), ())
     )
     + sum(
         pTechAvarom.get((t, c, r, y, s))
         * pTimesliceWeight.get((y, s))
-        * model.vTechAInp[t, c, r, y, s]
+        * sum(pWyearWeight.get((wy)) * model.vTechAInp[t, c, r, y, s, wy] for wy in wyear)
         for (c, s) in mvTechAInp_ix3.get((t, r, y), ())
     ),
 )
@@ -2165,11 +2165,11 @@ if verbose2:
     print("eqSupAvaUp ", end="")
 sys.stdout.flush()
 model.eqSupAvaUp = Constraint(
-    mSupAvaUp,
-    rule=lambda model, s1, c, r, y, s: model.vSupOut[s1, c, r, y, s]
+    mSupAvaUp, wyear,
+    rule=lambda model, s1, c, r, y, s, wy: model.vSupOut[s1, c, r, y, s, wy]
     <= pSupAvaUp.get((s1, c, r, y, s))
     * prod(
-        pSupWeatherUp.get((wth1, s1)) * sum(sum(sum(pWyearWeight.get((wy)) * pWeather.get((wth1, wy, rw, y, sw)) for wy in wyear) for sw in mTimesliceAncestorE_ix.get(s, ())) for rw in mWeatherRegionAt_ix.get((wth1, r), ()))
+        pSupWeatherUp.get((wth1, s1)) * sum(sum(pWeather.get((wth1, wy, rw, y, sw)) for sw in mTimesliceAncestorE_ix.get(s, ())) for rw in mWeatherRegionAt_ix.get((wth1, r), ()))
         for wth1 in mSupWeatherUp_ix.get(s1, ())
     ),
 )
@@ -2186,20 +2186,20 @@ if verbose2:
     print("eqSupAvaLo ", end="")
 sys.stdout.flush()
 model.eqSupAvaLo = Constraint(
-    meqSupAvaLo,
-    rule=lambda model, s1, c, r, y, s: model.vSupOut[s1, c, r, y, s]
+    meqSupAvaLo, wyear,
+    rule=lambda model, s1, c, r, y, s, wy: model.vSupOut[s1, c, r, y, s, wy]
     >= pSupAvaLo.get((s1, c, r, y, s))
     * prod(
-        pSupWeatherLo.get((wth1, s1)) * sum(sum(sum(pWyearWeight.get((wy)) * pWeather.get((wth1, wy, rw, y, sw)) for wy in wyear) for sw in mTimesliceAncestorE_ix.get(s, ())) for rw in mWeatherRegionAt_ix.get((wth1, r), ()))
+        pSupWeatherLo.get((wth1, s1)) * sum(sum(pWeather.get((wth1, wy, rw, y, sw)) for sw in mTimesliceAncestorE_ix.get(s, ())) for rw in mWeatherRegionAt_ix.get((wth1, r), ()))
         for wth1 in mSupWeatherLo_ix.get(s1, ())
     ),
 )
 model.eqSupAvaFx = Constraint(
-    meqSupAvaFx,
-    rule=lambda model, s1, c, r, y, s: model.vSupOut[s1, c, r, y, s]
+    meqSupAvaFx, wyear,
+    rule=lambda model, s1, c, r, y, s, wy: model.vSupOut[s1, c, r, y, s, wy]
     == pSupAvaLo.get((s1, c, r, y, s))
     * prod(
-        pSupWeatherLo.get((wth1, s1)) * sum(sum(sum(pWyearWeight.get((wy)) * pWeather.get((wth1, wy, rw, y, sw)) for wy in wyear) for sw in mTimesliceAncestorE_ix.get(s, ())) for rw in mWeatherRegionAt_ix.get((wth1, r), ()))
+        pSupWeatherLo.get((wth1, s1)) * sum(sum(pWeather.get((wth1, wy, rw, y, sw)) for sw in mTimesliceAncestorE_ix.get(s, ())) for rw in mWeatherRegionAt_ix.get((wth1, r), ()))
         for wth1 in mSupWeatherLo_ix.get(s1, ())
     ),
 )
@@ -2219,7 +2219,7 @@ model.eqSupReserve = Constraint(
     mvSupReserve,
     rule=lambda model, s1, c, r: model.vSupReserve[s1, c, r]
     == sum(
-        pPeriodLen.get((y)) * pTimesliceWeight.get((y, s)) * model.vSupOut[s1, c, r, y, s]
+        pPeriodLen.get((y)) * pTimesliceWeight.get((y, s)) * sum(pWyearWeight.get((wy)) * model.vSupOut[s1, c, r, y, s, wy] for wy in wyear)
         for y in year
         for s in mSupAva_ix.get((s1, c, r, y), ())
     ),
@@ -2281,7 +2281,7 @@ model.eqSupCost = Constraint(
     == sum(
         pSupCost.get((s1, c, r, y, s))
         * pTimesliceWeight.get((y, s))
-        * model.vSupOut[s1, c, r, y, s]
+        * sum(pWyearWeight.get((wy)) * model.vSupOut[s1, c, r, y, s, wy] for wy in wyear)
         for c in comm
         for s in mSupAva_ix.get((s1, c, r, y), ())
     ),
@@ -2299,8 +2299,8 @@ if verbose2:
     print("eqDemInp ", end="")
 sys.stdout.flush()
 model.eqDemInp = Constraint(
-    mvDemInp,
-    rule=lambda model, c, r, y, s: model.vDemInp[c, r, y, s]
+    mvDemInp, wyear,
+    rule=lambda model, c, r, y, s, wy: model.vDemInp[c, r, y, s, wy]
     == sum(pDemand.get((d, c, r, y, s)) for d in dem if (d, c) in mDemComm),
 )
 if verbose2:
@@ -2316,13 +2316,13 @@ if verbose2:
     print("eqAggOutTot ", end="")
 sys.stdout.flush()
 model.eqAggOutTot = Constraint(
-    mAggOut,
-    rule=lambda model, c, r, y, s: model.vAggOutTot[c, r, y, s]
+    mAggOut, wyear,
+    rule=lambda model, c, r, y, s, wy: model.vAggOutTot[c, r, y, s, wy]
     == sum(
         pAggregateFactor.get((c, cp))
         * sum(
             pTimesliceAgg.get((y, s, sp))
-            * (model.vOutTot[cp, r, y, sp] if (cp, r, y, sp) in mvOutTot else 0)
+            * (model.vOutTot[cp, r, y, sp, wy] if (cp, r, y, sp) in mvOutTot else 0)
             for sp in timeslice
             if (
                 (c, r, y, sp) in mvOutTot
@@ -2346,8 +2346,8 @@ if verbose2:
     print("eqEmsFuelTot ", end="")
 sys.stdout.flush()
 model.eqEmsFuelTot = Constraint(
-    mEmsFuelTot,
-    rule=lambda model, c, r, y, s: model.vEmsFuelTot[c, r, y, s]
+    mEmsFuelTot, wyear,
+    rule=lambda model, c, r, y, s, wy: model.vEmsFuelTot[c, r, y, s, wy]
     == sum(
         pEmissionFactor.get((c, cp))
         * sum(
@@ -2355,7 +2355,7 @@ model.eqEmsFuelTot = Constraint(
             * sum(
                 pTimesliceAgg.get((y, s, sp))
                 * (
-                    model.vTechInp[t, cp, r, y, sp]
+                    model.vTechInp[t, cp, r, y, sp, wy]
                     if (t, c, cp, r, y, sp) in mTechEmsFuel
                     else 0
                 )
@@ -2383,11 +2383,11 @@ if verbose2:
     print("eqStorageAInp ", end="")
 sys.stdout.flush()
 model.eqStorageAInp = Constraint(
-    meqStorageAInp,
+    meqStorageAInp, wyear,
     # a process coarser than this aux commodity holds the flow in the finer
     # cells beneath its own; the sum is empty at the commodity's own level
-    rule=lambda model, st1, c, r, y, s: (model.vStorageAInp[st1, c, r, y, s] if (st1, c, r, y, s) in mvStorageAInp else 0)
-    + sum(model.vStorageAInp[st1, c, rp, y, s]
+    rule=lambda model, st1, c, r, y, s, wy: (model.vStorageAInp[st1, c, r, y, s, wy] if (st1, c, r, y, s) in mvStorageAInp else 0)
+    + sum(model.vStorageAInp[st1, c, rp, y, s, wy]
           for rp in mStorageProcAggRegion_ix.get((st1, c, r), ())
           if (st1, c, rp, y, s) in mvStorageAInp)
     == pTimesliceShare.get((s)) * (
@@ -2402,9 +2402,9 @@ model.eqStorageAInp = Constraint(
     )
     + sum(
         pTimesliceAgg.get((y, s, sp)) * (
-            sum(((pStorageStg2AInp.get((st1, c, r, y, sp)) * model.vStorageLevel[st1, cp, r, y, sp]) if (st1, c, r, y, sp) in mStorageStg2AInp else 0) for cp in mStorageStgComm_ix.get(st1, ()))
-            + sum(((pStorageCinp2AInp.get((st1, c, r, y, sp)) * model.vStorageInp[st1, cp, r, y, sp]) if (st1, c, r, y, sp) in mStorageCinp2AInp else 0) for cp in mStorageInpComm_ix.get(st1, ()))
-            + sum(((pStorageCout2AInp.get((st1, c, r, y, sp)) * model.vStorageOut[st1, cp, r, y, sp]) if (st1, c, r, y, sp) in mStorageCout2AInp else 0) for cp in mStorageOutComm_ix.get(st1, ()))
+            sum(((pStorageStg2AInp.get((st1, c, r, y, sp)) * model.vStorageLevel[st1, cp, r, y, sp, wy]) if (st1, c, r, y, sp) in mStorageStg2AInp else 0) for cp in mStorageStgComm_ix.get(st1, ()))
+            + sum(((pStorageCinp2AInp.get((st1, c, r, y, sp)) * model.vStorageInp[st1, cp, r, y, sp, wy]) if (st1, c, r, y, sp) in mStorageCinp2AInp else 0) for cp in mStorageInpComm_ix.get(st1, ()))
+            + sum(((pStorageCout2AInp.get((st1, c, r, y, sp)) * model.vStorageOut[st1, cp, r, y, sp, wy]) if (st1, c, r, y, sp) in mStorageCout2AInp else 0) for cp in mStorageOutComm_ix.get(st1, ()))
         )
         for sp in mCommTimesliceOrParent_ix.get((c, s), ())
     ),
@@ -2425,11 +2425,11 @@ if verbose2:
     print("eqStorageAOut ", end="")
 sys.stdout.flush()
 model.eqStorageAOut = Constraint(
-    meqStorageAOut,
+    meqStorageAOut, wyear,
     # a process coarser than this aux commodity holds the flow in the finer
     # cells beneath its own; the sum is empty at the commodity's own level
-    rule=lambda model, st1, c, r, y, s: (model.vStorageAOut[st1, c, r, y, s] if (st1, c, r, y, s) in mvStorageAOut else 0)
-    + sum(model.vStorageAOut[st1, c, rp, y, s]
+    rule=lambda model, st1, c, r, y, s, wy: (model.vStorageAOut[st1, c, r, y, s, wy] if (st1, c, r, y, s) in mvStorageAOut else 0)
+    + sum(model.vStorageAOut[st1, c, rp, y, s, wy]
           for rp in mStorageProcAggRegion_ix.get((st1, c, r), ())
           if (st1, c, rp, y, s) in mvStorageAOut)
     == pTimesliceShare.get((s)) * (
@@ -2444,9 +2444,9 @@ model.eqStorageAOut = Constraint(
     )
     + sum(
         pTimesliceAgg.get((y, s, sp)) * (
-            sum(((pStorageStg2AOut.get((st1, c, r, y, sp)) * model.vStorageLevel[st1, cp, r, y, sp]) if (st1, c, r, y, sp) in mStorageStg2AOut else 0) for cp in mStorageStgComm_ix.get(st1, ()))
-            + sum(((pStorageCinp2AOut.get((st1, c, r, y, sp)) * model.vStorageInp[st1, cp, r, y, sp]) if (st1, c, r, y, sp) in mStorageCinp2AOut else 0) for cp in mStorageInpComm_ix.get(st1, ()))
-            + sum(((pStorageCout2AOut.get((st1, c, r, y, sp)) * model.vStorageOut[st1, cp, r, y, sp]) if (st1, c, r, y, sp) in mStorageCout2AOut else 0) for cp in mStorageOutComm_ix.get(st1, ()))
+            sum(((pStorageStg2AOut.get((st1, c, r, y, sp)) * model.vStorageLevel[st1, cp, r, y, sp, wy]) if (st1, c, r, y, sp) in mStorageStg2AOut else 0) for cp in mStorageStgComm_ix.get(st1, ()))
+            + sum(((pStorageCinp2AOut.get((st1, c, r, y, sp)) * model.vStorageInp[st1, cp, r, y, sp, wy]) if (st1, c, r, y, sp) in mStorageCinp2AOut else 0) for cp in mStorageInpComm_ix.get(st1, ()))
+            + sum(((pStorageCout2AOut.get((st1, c, r, y, sp)) * model.vStorageOut[st1, cp, r, y, sp, wy]) if (st1, c, r, y, sp) in mStorageCout2AOut else 0) for cp in mStorageOutComm_ix.get(st1, ()))
         )
         for sp in mCommTimesliceOrParent_ix.get((c, s), ())
     ),
@@ -2464,8 +2464,8 @@ if verbose2:
     print("eqStorageLevel ", end="")
 sys.stdout.flush()
 model.eqStorageLevel = Constraint(
-    meqStorageLevel,
-    rule=lambda model, st1, c, r, y, sp, s: model.vStorageLevel[st1, c, r, y, s]
+    meqStorageLevel, wyear,
+    rule=lambda model, st1, c, r, y, sp, s, wy: model.vStorageLevel[st1, c, r, y, s, wy]
     == pStorageStartLevel.get((st1, c, r, y, s))
     + (
         (pStorageNCap2Stg.get((st1, c, r, y, s)) * model.vStorageStgNewCap[st1, r, y])
@@ -2477,7 +2477,7 @@ model.eqStorageLevel = Constraint(
     # OWN role's commodities. With one commodity all three sets coincide, each sum
     # has a single term and this is the previous equation exactly.
     + sum(
-        pStorageInpEff.get((st1, ci, r, y, sp)) * model.vStorageInp[st1, ci, r, y, sp]
+        pStorageInpEff.get((st1, ci, r, y, sp)) * model.vStorageInp[st1, ci, r, y, sp, wy]
         for ci in mvStorageInp_ix.get((st1, r, y, sp), ())
     )
     # a storage COARSER than its charging commodity draws it at the regions
@@ -2485,15 +2485,15 @@ model.eqStorageLevel = Constraint(
     + sum(
         sum(
             pStorageInpEff.get((st1, ci, r, y, sp))
-            * model.vStorageInp[st1, ci, rp, y, sp]
+            * model.vStorageInp[st1, ci, rp, y, sp, wy]
             for rp in mStorageProcAggRegion_ix.get((st1, ci, r), ())
         )
         for ci in mStorageInpComm_ix.get(st1, ())
     )
     + ((pStorageStgEff.get((st1, c, r, y, s))) ** (pTimesliceShare.get((s))))
-    * model.vStorageLevel[st1, c, r, y, sp]
+    * model.vStorageLevel[st1, c, r, y, sp, wy]
     - sum(
-        (model.vStorageOut[st1, co, r, y, sp])
+        (model.vStorageOut[st1, co, r, y, sp, wy])
         / (pStorageOutEff.get((st1, co, r, y, sp)))
         for co in mvStorageOut_ix.get((st1, r, y, sp), ())
     ),
@@ -2511,22 +2511,22 @@ if verbose2:
     print("eqStorageAfLo ", end="")
 sys.stdout.flush()
 model.eqStorageAfLo = Constraint(
-    meqStorageAfLo,
-    rule=lambda model, st1, c, r, y, s: model.vStorageLevel[st1, c, r, y, s]
+    meqStorageAfLo, wyear,
+    rule=lambda model, st1, c, r, y, s, wy: model.vStorageLevel[st1, c, r, y, s, wy]
     >= pStorageAfLo.get((st1, r, y, s))
     * model.vStorageStgCap[st1, r, y]
     * prod(
-        pStorageWeatherAfLo.get((wth1, st1)) * sum(sum(sum(pWyearWeight.get((wy)) * pWeather.get((wth1, wy, rw, y, sw)) for wy in wyear) for sw in mTimesliceAncestorE_ix.get(s, ())) for rw in mWeatherRegionAt_ix.get((wth1, r), ()))
+        pStorageWeatherAfLo.get((wth1, st1)) * sum(sum(pWeather.get((wth1, wy, rw, y, sw)) for sw in mTimesliceAncestorE_ix.get(s, ())) for rw in mWeatherRegionAt_ix.get((wth1, r), ()))
         for wth1 in mStorageWeatherAfLo_ix.get(st1, ())
     ),
 )
 model.eqStorageAfFx = Constraint(
-    meqStorageAfFx,
-    rule=lambda model, st1, c, r, y, s: model.vStorageLevel[st1, c, r, y, s]
+    meqStorageAfFx, wyear,
+    rule=lambda model, st1, c, r, y, s, wy: model.vStorageLevel[st1, c, r, y, s, wy]
     == pStorageAfLo.get((st1, r, y, s))
     * model.vStorageStgCap[st1, r, y]
     * prod(
-        pStorageWeatherAfLo.get((wth1, st1)) * sum(sum(sum(pWyearWeight.get((wy)) * pWeather.get((wth1, wy, rw, y, sw)) for wy in wyear) for sw in mTimesliceAncestorE_ix.get(s, ())) for rw in mWeatherRegionAt_ix.get((wth1, r), ()))
+        pStorageWeatherAfLo.get((wth1, st1)) * sum(sum(pWeather.get((wth1, wy, rw, y, sw)) for sw in mTimesliceAncestorE_ix.get(s, ())) for rw in mWeatherRegionAt_ix.get((wth1, r), ()))
         for wth1 in mStorageWeatherAfLo_ix.get(st1, ())
     ),
 )
@@ -2543,12 +2543,12 @@ if verbose2:
     print("eqStorageAfUp ", end="")
 sys.stdout.flush()
 model.eqStorageAfUp = Constraint(
-    meqStorageAfUp,
-    rule=lambda model, st1, c, r, y, s: model.vStorageLevel[st1, c, r, y, s]
+    meqStorageAfUp, wyear,
+    rule=lambda model, st1, c, r, y, s, wy: model.vStorageLevel[st1, c, r, y, s, wy]
     <= pStorageAfUp.get((st1, r, y, s))
     * model.vStorageStgCap[st1, r, y]
     * prod(
-        pStorageWeatherAfUp.get((wth1, st1)) * sum(sum(sum(pWyearWeight.get((wy)) * pWeather.get((wth1, wy, rw, y, sw)) for wy in wyear) for sw in mTimesliceAncestorE_ix.get(s, ())) for rw in mWeatherRegionAt_ix.get((wth1, r), ()))
+        pStorageWeatherAfUp.get((wth1, st1)) * sum(sum(pWeather.get((wth1, wy, rw, y, sw)) for sw in mTimesliceAncestorE_ix.get(s, ())) for rw in mWeatherRegionAt_ix.get((wth1, r), ()))
         for wth1 in mStorageWeatherAfUp_ix.get(st1, ())
     ),
 )
@@ -2568,9 +2568,9 @@ if verbose2:
     print("eqStorageTarget ", end="")
 sys.stdout.flush()
 model.eqStorageTarget = Constraint(
-    meqStorageTarget,
-    rule=lambda model, st1, tr, c, r, y, s: model.vStorageLevel[st1, c, r, y, s]
-    + model.vStorageShort[st1, tr, c, r, y, s]
+    meqStorageTarget, wyear,
+    rule=lambda model, st1, tr, c, r, y, s, wy: model.vStorageLevel[st1, c, r, y, s, wy]
+    + model.vStorageShort[st1, tr, c, r, y, s, wy]
     >= pStorageTarget.get((st1, tr, r, y, s))
     * model.vStorageStgCap[st1, r, y],
 )
@@ -2587,13 +2587,13 @@ if verbose2:
     print("eqStorageOutLevel ", end="")
 sys.stdout.flush()
 model.eqStorageOutLevel = Constraint(
-    mvStorageLevel,
-    rule=lambda model, st1, c, r, y, s: sum(
-        (model.vStorageOut[st1, co, r, y, s])
+    mvStorageLevel, wyear,
+    rule=lambda model, st1, c, r, y, s, wy: sum(
+        (model.vStorageOut[st1, co, r, y, s, wy])
         / (pStorageOutEff.get((st1, co, r, y, s)))
         for co in mvStorageOut_ix.get((st1, r, y, s), ())
     )
-    <= model.vStorageLevel[st1, c, r, y, s],
+    <= model.vStorageLevel[st1, c, r, y, s, wy],
 )
 if verbose2:
     print(
@@ -2608,8 +2608,8 @@ if verbose2:
     print("eqStorageInpUp ", end="")
 sys.stdout.flush()
 model.eqStorageInpUp = Constraint(
-    meqStorageInpUp,
-    rule=lambda model, st1, c, r, y, s: model.vStorageInp[st1, c, r, y, s]
+    meqStorageInpUp, wyear,
+    rule=lambda model, st1, c, r, y, s, wy: model.vStorageInp[st1, c, r, y, s, wy]
     <= (
         # [2c] the charging side is its own variable where it carries data;
         # elsewhere inp2out is inlined onto the output capacity.
@@ -2622,7 +2622,7 @@ model.eqStorageInpUp = Constraint(
     * pTimesliceShare.get((s))
     * pStorageInpAfUp.get((st1, c, r, y, s))
     * prod(
-        pStorageWeatherInpAfUp.get((wth1, st1)) * sum(sum(sum(pWyearWeight.get((wy)) * pWeather.get((wth1, wy, rw, y, sw)) for wy in wyear) for sw in mTimesliceAncestorE_ix.get(s, ())) for rw in mWeatherRegionAt_ix.get((wth1, r), ()))
+        pStorageWeatherInpAfUp.get((wth1, st1)) * sum(sum(pWeather.get((wth1, wy, rw, y, sw)) for sw in mTimesliceAncestorE_ix.get(s, ())) for rw in mWeatherRegionAt_ix.get((wth1, r), ()))
         for wth1 in mStorageWeatherInpAfUp_ix.get(st1, ())
     ),
 )
@@ -2639,8 +2639,8 @@ if verbose2:
     print("eqStorageInpLo ", end="")
 sys.stdout.flush()
 model.eqStorageInpLo = Constraint(
-    meqStorageInpLo,
-    rule=lambda model, st1, c, r, y, s: model.vStorageInp[st1, c, r, y, s]
+    meqStorageInpLo, wyear,
+    rule=lambda model, st1, c, r, y, s, wy: model.vStorageInp[st1, c, r, y, s, wy]
     >= (
         # [2c] the charging side is its own variable where it carries data;
         # elsewhere inp2out is inlined onto the output capacity.
@@ -2653,13 +2653,13 @@ model.eqStorageInpLo = Constraint(
     * pTimesliceShare.get((s))
     * pStorageInpAfLo.get((st1, c, r, y, s))
     * prod(
-        pStorageWeatherInpAfLo.get((wth1, st1)) * sum(sum(sum(pWyearWeight.get((wy)) * pWeather.get((wth1, wy, rw, y, sw)) for wy in wyear) for sw in mTimesliceAncestorE_ix.get(s, ())) for rw in mWeatherRegionAt_ix.get((wth1, r), ()))
+        pStorageWeatherInpAfLo.get((wth1, st1)) * sum(sum(pWeather.get((wth1, wy, rw, y, sw)) for sw in mTimesliceAncestorE_ix.get(s, ())) for rw in mWeatherRegionAt_ix.get((wth1, r), ()))
         for wth1 in mStorageWeatherInpAfLo_ix.get(st1, ())
     ),
 )
 model.eqStorageInpFx = Constraint(
-    meqStorageInpFx,
-    rule=lambda model, st1, c, r, y, s: model.vStorageInp[st1, c, r, y, s]
+    meqStorageInpFx, wyear,
+    rule=lambda model, st1, c, r, y, s, wy: model.vStorageInp[st1, c, r, y, s, wy]
     == (
         # [2c] the charging side is its own variable where it carries data;
         # elsewhere inp2out is inlined onto the output capacity.
@@ -2672,7 +2672,7 @@ model.eqStorageInpFx = Constraint(
     * pTimesliceShare.get((s))
     * pStorageInpAfLo.get((st1, c, r, y, s))
     * prod(
-        pStorageWeatherInpAfLo.get((wth1, st1)) * sum(sum(sum(pWyearWeight.get((wy)) * pWeather.get((wth1, wy, rw, y, sw)) for wy in wyear) for sw in mTimesliceAncestorE_ix.get(s, ())) for rw in mWeatherRegionAt_ix.get((wth1, r), ()))
+        pStorageWeatherInpAfLo.get((wth1, st1)) * sum(sum(pWeather.get((wth1, wy, rw, y, sw)) for sw in mTimesliceAncestorE_ix.get(s, ())) for rw in mWeatherRegionAt_ix.get((wth1, r), ()))
         for wth1 in mStorageWeatherInpAfLo_ix.get(st1, ())
     ),
 )
@@ -2689,14 +2689,14 @@ if verbose2:
     print("eqStorageOutUp ", end="")
 sys.stdout.flush()
 model.eqStorageOutUp = Constraint(
-    meqStorageOutUp,
-    rule=lambda model, st1, c, r, y, s: model.vStorageOut[st1, c, r, y, s]
+    meqStorageOutUp, wyear,
+    rule=lambda model, st1, c, r, y, s, wy: model.vStorageOut[st1, c, r, y, s, wy]
     <= model.vStorageOutCap[st1, r, y]
     * pStorageOutCap2act.get((st1))
     * pTimesliceShare.get((s))
     * pStorageOutAfUp.get((st1, c, r, y, s))
     * prod(
-        pStorageWeatherOutAfUp.get((wth1, st1)) * sum(sum(sum(pWyearWeight.get((wy)) * pWeather.get((wth1, wy, rw, y, sw)) for wy in wyear) for sw in mTimesliceAncestorE_ix.get(s, ())) for rw in mWeatherRegionAt_ix.get((wth1, r), ()))
+        pStorageWeatherOutAfUp.get((wth1, st1)) * sum(sum(pWeather.get((wth1, wy, rw, y, sw)) for sw in mTimesliceAncestorE_ix.get(s, ())) for rw in mWeatherRegionAt_ix.get((wth1, r), ()))
         for wth1 in mStorageWeatherOutAfUp_ix.get(st1, ())
     ),
 )
@@ -2713,26 +2713,26 @@ if verbose2:
     print("eqStorageOutLo ", end="")
 sys.stdout.flush()
 model.eqStorageOutLo = Constraint(
-    meqStorageOutLo,
-    rule=lambda model, st1, c, r, y, s: model.vStorageOut[st1, c, r, y, s]
+    meqStorageOutLo, wyear,
+    rule=lambda model, st1, c, r, y, s, wy: model.vStorageOut[st1, c, r, y, s, wy]
     >= model.vStorageOutCap[st1, r, y]
     * pStorageOutCap2act.get((st1))
     * pTimesliceShare.get((s))
     * pStorageOutAfLo.get((st1, c, r, y, s))
     * prod(
-        pStorageWeatherOutAfLo.get((wth1, st1)) * sum(sum(sum(pWyearWeight.get((wy)) * pWeather.get((wth1, wy, rw, y, sw)) for wy in wyear) for sw in mTimesliceAncestorE_ix.get(s, ())) for rw in mWeatherRegionAt_ix.get((wth1, r), ()))
+        pStorageWeatherOutAfLo.get((wth1, st1)) * sum(sum(pWeather.get((wth1, wy, rw, y, sw)) for sw in mTimesliceAncestorE_ix.get(s, ())) for rw in mWeatherRegionAt_ix.get((wth1, r), ()))
         for wth1 in mStorageWeatherOutAfLo_ix.get(st1, ())
     ),
 )
 model.eqStorageOutFx = Constraint(
-    meqStorageOutFx,
-    rule=lambda model, st1, c, r, y, s: model.vStorageOut[st1, c, r, y, s]
+    meqStorageOutFx, wyear,
+    rule=lambda model, st1, c, r, y, s, wy: model.vStorageOut[st1, c, r, y, s, wy]
     == model.vStorageOutCap[st1, r, y]
     * pStorageOutCap2act.get((st1))
     * pTimesliceShare.get((s))
     * pStorageOutAfLo.get((st1, c, r, y, s))
     * prod(
-        pStorageWeatherOutAfLo.get((wth1, st1)) * sum(sum(sum(pWyearWeight.get((wy)) * pWeather.get((wth1, wy, rw, y, sw)) for wy in wyear) for sw in mTimesliceAncestorE_ix.get(s, ())) for rw in mWeatherRegionAt_ix.get((wth1, r), ()))
+        pStorageWeatherOutAfLo.get((wth1, st1)) * sum(sum(pWeather.get((wth1, wy, rw, y, sw)) for sw in mTimesliceAncestorE_ix.get(s, ())) for rw in mWeatherRegionAt_ix.get((wth1, r), ()))
         for wth1 in mStorageWeatherOutAfLo_ix.get(st1, ())
     ),
 )
@@ -3174,7 +3174,7 @@ model.eqStorageVarom = Constraint(
         sum(
             pStorageCostInp.get((st1, r, y, s))
             * pTimesliceWeight.get((y, s))
-            * model.vStorageInp[st1, c, r, y, s]
+            * sum(pWyearWeight.get((wy)) * model.vStorageInp[st1, c, r, y, s, wy] for wy in wyear)
             for s in mCommTimeslice_ix.get(c, ())
         )
         for c in mStorageInpComm_ix.get(st1, ())
@@ -3184,7 +3184,7 @@ model.eqStorageVarom = Constraint(
             sum(
                 pStorageCostInp.get((st1, r, y, s))
                 * pTimesliceWeight.get((y, s))
-                * model.vStorageInp[st1, c, rp, y, s]
+                * sum(pWyearWeight.get((wy)) * model.vStorageInp[st1, c, rp, y, s, wy] for wy in wyear)
                 for s in mCommTimeslice_ix.get(c, ())
             )
             for rp in mStorageProcAggRegion_ix.get((st1, c, r), ())
@@ -3196,7 +3196,7 @@ model.eqStorageVarom = Constraint(
         sum(
             pStorageCostOut.get((st1, r, y, s))
             * pTimesliceWeight.get((y, s))
-            * model.vStorageOut[st1, c, r, y, s]
+            * sum(pWyearWeight.get((wy)) * model.vStorageOut[st1, c, r, y, s, wy] for wy in wyear)
             for s in mCommTimeslice_ix.get(c, ())
         )
         for c in mStorageOutComm_ix.get(st1, ())
@@ -3206,7 +3206,7 @@ model.eqStorageVarom = Constraint(
         sum(
             pStorageCostStore.get((st1, r, y, s))
             * pTimesliceWeight.get((y, s))
-            * model.vStorageLevel[st1, c, r, y, s]
+            * sum(pWyearWeight.get((wy)) * model.vStorageLevel[st1, c, r, y, s, wy] for wy in wyear)
             for s in mCommTimeslice_ix.get(c, ())
         )
         for c in mStorageStgComm_ix.get(st1, ())
@@ -3231,7 +3231,7 @@ model.eqStorageShortCost = Constraint(
         sum(
             pStorageTargetCost.get((st1, tr, r, y, s))
             * pTimesliceWeight.get((y, s))
-            * model.vStorageShort[st1, tr, c, r, y, s]
+            * sum(pWyearWeight.get((wy)) * model.vStorageShort[st1, tr, c, r, y, s, wy] for wy in wyear)
             for tr in meqStorageTarget_ix.get((st1, c, r, y), ())
             for s in meqStorageTargetS_ix.get((st1, tr, c, r, y), ())
         )
@@ -3263,13 +3263,13 @@ if verbose2:
     print("eqImportTot ", end="")
 sys.stdout.flush()
 model.eqImportTot = Constraint(
-    mImport,
-    rule=lambda model, c, dst, y, s: model.vImportTot[c, dst, y, s]
+    mImport, wyear,
+    rule=lambda model, c, dst, y, s, wy: model.vImportTot[c, dst, y, s, wy]
     == sum(
         (
             (
                 pTradeIrEff.get((t1, src, dst, y, s))
-                * model.vTradeIr[t1, c, src, dst, y, s]
+                * model.vTradeIr[t1, c, src, dst, y, s, wy]
             )
             if (t1, c, src, dst, y, s) in mvTradeIr
             else 0
@@ -3278,7 +3278,7 @@ model.eqImportTot = Constraint(
         if (t1, c) in mTradeComm
     )
     + sum(
-        (model.vImportRow[i, c, dst, y, s] if (i, c, dst, y, s) in mImportRow else 0)
+        (model.vImportRow[i, c, dst, y, s, wy] if (i, c, dst, y, s) in mImportRow else 0)
         for i in mImpComm_ix.get(c, ())
     ),
 )
@@ -3295,11 +3295,11 @@ if verbose2:
     print("eqExportTot ", end="")
 sys.stdout.flush()
 model.eqExportTot = Constraint(
-    mExport,
-    rule=lambda model, c, src, y, s: model.vExportTot[c, src, y, s]
+    mExport, wyear,
+    rule=lambda model, c, src, y, s, wy: model.vExportTot[c, src, y, s, wy]
     == sum(
         (
-            model.vTradeIr[t1, c, src, dst, y, s]
+            model.vTradeIr[t1, c, src, dst, y, s, wy]
             if (t1, c, src, dst, y, s) in mvTradeIr
             else 0
         )
@@ -3307,7 +3307,7 @@ model.eqExportTot = Constraint(
         if (t1, c) in mTradeComm
     )
     + sum(
-        (model.vExportRow[e, c, src, y, s] if (e, c, src, y, s) in mExportRow else 0)
+        (model.vExportRow[e, c, src, y, s, wy] if (e, c, src, y, s) in mExportRow else 0)
         for e in mExpComm_ix.get(c, ())
     ),
 )
@@ -3324,8 +3324,8 @@ if verbose2:
     print("eqTradeFlowUp ", end="")
 sys.stdout.flush()
 model.eqTradeFlowUp = Constraint(
-    meqTradeFlowUp,
-    rule=lambda model, t1, c, src, dst, y, s: model.vTradeIr[t1, c, src, dst, y, s]
+    meqTradeFlowUp, wyear,
+    rule=lambda model, t1, c, src, dst, y, s, wy: model.vTradeIr[t1, c, src, dst, y, s, wy]
     <= pTradeIrUp.get((t1, src, dst, y, s)),
 )
 if verbose2:
@@ -3341,13 +3341,13 @@ if verbose2:
     print("eqTradeFlowLo ", end="")
 sys.stdout.flush()
 model.eqTradeFlowLo = Constraint(
-    meqTradeFlowLo,
-    rule=lambda model, t1, c, src, dst, y, s: model.vTradeIr[t1, c, src, dst, y, s]
+    meqTradeFlowLo, wyear,
+    rule=lambda model, t1, c, src, dst, y, s, wy: model.vTradeIr[t1, c, src, dst, y, s, wy]
     >= pTradeIrLo.get((t1, src, dst, y, s)),
 )
 model.eqTradeFlowFx = Constraint(
-    meqTradeFlowFx,
-    rule=lambda model, t1, c, src, dst, y, s: model.vTradeIr[t1, c, src, dst, y, s]
+    meqTradeFlowFx, wyear,
+    rule=lambda model, t1, c, src, dst, y, s, wy: model.vTradeIr[t1, c, src, dst, y, s, wy]
     == pTradeIrLo.get((t1, src, dst, y, s)),
 )
 if verbose2:
@@ -3366,14 +3366,14 @@ if verbose2:
     print("eqTradeIrAfUp ", end="")
 sys.stdout.flush()
 model.eqTradeIrAfUp = Constraint(
-    meqTradeIrAfUp,
-    rule=lambda model, t1, c, src, dst, y, s: model.vTradeIr[t1, c, src, dst, y, s]
+    meqTradeIrAfUp, wyear,
+    rule=lambda model, t1, c, src, dst, y, s, wy: model.vTradeIr[t1, c, src, dst, y, s, wy]
     <= pTradeIrAfUp.get((t1, src, dst, y, s))
     * pTradeCap2Act.get((t1))
     * model.vTradeCap[t1, y]
     * pTimesliceShare.get((s))
     * prod(
-        pTradeWeatherAfUp.get((wth1, t1, src, dst)) * sum(sum(sum(pWyearWeight.get((wy)) * pWeather.get((wth1, wy, rw, y, sw)) for wy in wyear) for sw in mTimesliceAncestorE_ix.get(s, ())) for rw in mWeatherRegionAt_ix.get((wth1, src), ()))
+        pTradeWeatherAfUp.get((wth1, t1, src, dst)) * sum(sum(pWeather.get((wth1, wy, rw, y, sw)) for sw in mTimesliceAncestorE_ix.get(s, ())) for rw in mWeatherRegionAt_ix.get((wth1, src), ()))
         for wth1 in mTradeWeatherAfUp_ix.get((t1, src, dst), ())
     ),
 )
@@ -3393,33 +3393,33 @@ if verbose2:
     print("eqTradeIrAfLo ", end="")
 sys.stdout.flush()
 model.eqTradeIrAfLo = Constraint(
-    meqTradeIrAfLo,
-    rule=lambda model, t1, c, src, dst, y, s: model.vTradeIr[t1, c, src, dst, y, s]
+    meqTradeIrAfLo, wyear,
+    rule=lambda model, t1, c, src, dst, y, s, wy: model.vTradeIr[t1, c, src, dst, y, s, wy]
     >= pTradeIrAfLo.get((t1, src, dst, y, s))
     * pTradeCap2Act.get((t1))
     * model.vTradeCap[t1, y]
     * pTimesliceShare.get((s))
     * prod(
-        pTradeWeatherAfLo.get((wth1, t1, src, dst)) * sum(sum(sum(pWyearWeight.get((wy)) * pWeather.get((wth1, wy, rw, y, sw)) for wy in wyear) for sw in mTimesliceAncestorE_ix.get(s, ())) for rw in mWeatherRegionAt_ix.get((wth1, src), ()))
+        pTradeWeatherAfLo.get((wth1, t1, src, dst)) * sum(sum(pWeather.get((wth1, wy, rw, y, sw)) for sw in mTimesliceAncestorE_ix.get(s, ())) for rw in mWeatherRegionAt_ix.get((wth1, src), ()))
         for wth1 in mTradeWeatherAfLo_ix.get((t1, src, dst), ())
     ),
 )
 model.eqTradeIrAfFx = Constraint(
-    meqTradeIrAfFx,
-    rule=lambda model, t1, c, src, dst, y, s: model.vTradeIr[t1, c, src, dst, y, s]
+    meqTradeIrAfFx, wyear,
+    rule=lambda model, t1, c, src, dst, y, s, wy: model.vTradeIr[t1, c, src, dst, y, s, wy]
     == pTradeIrAfLo.get((t1, src, dst, y, s))
     * pTradeCap2Act.get((t1))
     * model.vTradeCap[t1, y]
     * pTimesliceShare.get((s))
     * prod(
-        pTradeWeatherAfLo.get((wth1, t1, src, dst)) * sum(sum(sum(pWyearWeight.get((wy)) * pWeather.get((wth1, wy, rw, y, sw)) for wy in wyear) for sw in mTimesliceAncestorE_ix.get(s, ())) for rw in mWeatherRegionAt_ix.get((wth1, src), ()))
+        pTradeWeatherAfLo.get((wth1, t1, src, dst)) * sum(sum(pWeather.get((wth1, wy, rw, y, sw)) for sw in mTimesliceAncestorE_ix.get(s, ())) for rw in mWeatherRegionAt_ix.get((wth1, src), ()))
         for wth1 in mTradeWeatherAfLo_ix.get((t1, src, dst), ())
     ),
 )
 model.eqTradeIrAfsUp = Constraint(
-    meqTradeIrAfsUp,
-    rule=lambda model, t1, src, dst, y, s: sum(
-        pTimesliceAgg.get((y, s, sp)) * model.vTradeIr[t1, c, src, dst, y, sp]
+    meqTradeIrAfsUp, wyear,
+    rule=lambda model, t1, src, dst, y, s, wy: sum(
+        pTimesliceAgg.get((y, s, sp)) * model.vTradeIr[t1, c, src, dst, y, sp, wy]
         for c in comm
         for sp in mTimesliceParentChildE_ix.get(s, ())
         if (t1, c, src, dst, y, sp) in mvTradeIr
@@ -3429,14 +3429,14 @@ model.eqTradeIrAfsUp = Constraint(
     * model.vTradeCap[t1, y]
     * pTimesliceShare.get((s))
     * prod(
-        pTradeWeatherAfsUp.get((wth1, t1, src, dst)) * sum(sum(sum(pWyearWeight.get((wy)) * pWeather.get((wth1, wy, rw, y, sw)) for wy in wyear) for sw in mTimesliceAncestorE_ix.get(s, ())) for rw in mWeatherRegionAt_ix.get((wth1, src), ()))
+        pTradeWeatherAfsUp.get((wth1, t1, src, dst)) * sum(sum(pWeather.get((wth1, wy, rw, y, sw)) for sw in mTimesliceAncestorE_ix.get(s, ())) for rw in mWeatherRegionAt_ix.get((wth1, src), ()))
         for wth1 in mTradeWeatherAfsUp_ix.get((t1, src, dst), ())
     ),
 )
 model.eqTradeIrAfsLo = Constraint(
-    meqTradeIrAfsLo,
-    rule=lambda model, t1, src, dst, y, s: sum(
-        pTimesliceAgg.get((y, s, sp)) * model.vTradeIr[t1, c, src, dst, y, sp]
+    meqTradeIrAfsLo, wyear,
+    rule=lambda model, t1, src, dst, y, s, wy: sum(
+        pTimesliceAgg.get((y, s, sp)) * model.vTradeIr[t1, c, src, dst, y, sp, wy]
         for c in comm
         for sp in mTimesliceParentChildE_ix.get(s, ())
         if (t1, c, src, dst, y, sp) in mvTradeIr
@@ -3446,14 +3446,14 @@ model.eqTradeIrAfsLo = Constraint(
     * model.vTradeCap[t1, y]
     * pTimesliceShare.get((s))
     * prod(
-        pTradeWeatherAfsLo.get((wth1, t1, src, dst)) * sum(sum(sum(pWyearWeight.get((wy)) * pWeather.get((wth1, wy, rw, y, sw)) for wy in wyear) for sw in mTimesliceAncestorE_ix.get(s, ())) for rw in mWeatherRegionAt_ix.get((wth1, src), ()))
+        pTradeWeatherAfsLo.get((wth1, t1, src, dst)) * sum(sum(pWeather.get((wth1, wy, rw, y, sw)) for sw in mTimesliceAncestorE_ix.get(s, ())) for rw in mWeatherRegionAt_ix.get((wth1, src), ()))
         for wth1 in mTradeWeatherAfsLo_ix.get((t1, src, dst), ())
     ),
 )
 model.eqTradeIrAfsFx = Constraint(
-    meqTradeIrAfsFx,
-    rule=lambda model, t1, src, dst, y, s: sum(
-        pTimesliceAgg.get((y, s, sp)) * model.vTradeIr[t1, c, src, dst, y, sp]
+    meqTradeIrAfsFx, wyear,
+    rule=lambda model, t1, src, dst, y, s, wy: sum(
+        pTimesliceAgg.get((y, s, sp)) * model.vTradeIr[t1, c, src, dst, y, sp, wy]
         for c in comm
         for sp in mTimesliceParentChildE_ix.get(s, ())
         if (t1, c, src, dst, y, sp) in mvTradeIr
@@ -3463,7 +3463,7 @@ model.eqTradeIrAfsFx = Constraint(
     * model.vTradeCap[t1, y]
     * pTimesliceShare.get((s))
     * prod(
-        pTradeWeatherAfsLo.get((wth1, t1, src, dst)) * sum(sum(sum(pWyearWeight.get((wy)) * pWeather.get((wth1, wy, rw, y, sw)) for wy in wyear) for sw in mTimesliceAncestorE_ix.get(s, ())) for rw in mWeatherRegionAt_ix.get((wth1, src), ()))
+        pTradeWeatherAfsLo.get((wth1, t1, src, dst)) * sum(sum(pWeather.get((wth1, wy, rw, y, sw)) for sw in mTimesliceAncestorE_ix.get(s, ())) for rw in mWeatherRegionAt_ix.get((wth1, src), ()))
         for wth1 in mTradeWeatherAfsLo_ix.get((t1, src, dst), ())
     ),
 )
@@ -3490,7 +3490,7 @@ model.eqImportIrCost = Constraint(
                         (
                             pTradeIrMarkup.get((t1, src, r, y, s))
                         )
-                        * model.vTradeIr[t1, c, src, r, y, s]
+                        * sum(pWyearWeight.get((wy)) * model.vTradeIr[t1, c, src, r, y, s, wy] for wy in wyear)
                         * pTimesliceWeight.get((y, s))
                     )
                     if (t1, c, src, r, y, s) in mvTradeIr
@@ -3527,7 +3527,7 @@ model.eqExportIrCost = Constraint(
                             pTradeIrVarom.get((t1, r, dst, y, s))
                             - pTradeIrMarkup.get((t1, r, dst, y, s))
                         )
-                        * model.vTradeIr[t1, c, r, dst, y, s]
+                        * sum(pWyearWeight.get((wy)) * model.vTradeIr[t1, c, r, dst, y, s, wy] for wy in wyear)
                         * pTimesliceWeight.get((y, s))
                     )
                     if (t1, c, r, dst, y, s) in mvTradeIr
@@ -3553,8 +3553,8 @@ if verbose2:
     print("eqExportRowUp ", end="")
 sys.stdout.flush()
 model.eqExportRowUp = Constraint(
-    mExportRowUp,
-    rule=lambda model, e, c, r, y, s: model.vExportRow[e, c, r, y, s]
+    mExportRowUp, wyear,
+    rule=lambda model, e, c, r, y, s, wy: model.vExportRow[e, c, r, y, s, wy]
     <= pExportRowUp.get((e, r, y, s)),
 )
 if verbose2:
@@ -3570,13 +3570,13 @@ if verbose2:
     print("eqExportRowLo ", end="")
 sys.stdout.flush()
 model.eqExportRowLo = Constraint(
-    meqExportRowLo,
-    rule=lambda model, e, c, r, y, s: model.vExportRow[e, c, r, y, s]
+    meqExportRowLo, wyear,
+    rule=lambda model, e, c, r, y, s, wy: model.vExportRow[e, c, r, y, s, wy]
     >= pExportRowLo.get((e, r, y, s)),
 )
 model.eqExportRowFx = Constraint(
-    meqExportRowFx,
-    rule=lambda model, e, c, r, y, s: model.vExportRow[e, c, r, y, s]
+    meqExportRowFx, wyear,
+    rule=lambda model, e, c, r, y, s, wy: model.vExportRow[e, c, r, y, s, wy]
     == pExportRowLo.get((e, r, y, s)),
 )
 if verbose2:
@@ -3595,7 +3595,7 @@ model.eqExportRowCum = Constraint(
     mExpComm,
     rule=lambda model, e, c: model.vExportRowCum[e, c]
     == sum(
-        pPeriodLen.get((y)) * pTimesliceWeight.get((y, s)) * model.vExportRow[e, c, r, y, s]
+        pPeriodLen.get((y)) * pTimesliceWeight.get((y, s)) * sum(pWyearWeight.get((wy)) * model.vExportRow[e, c, r, y, s, wy] for wy in wyear)
         for r in region
         for y in year
         for s in mExportRow_ix.get((e, c, r, y), ())
@@ -3635,7 +3635,7 @@ model.eqExportRowCost = Constraint(
     == -sum(
         pExportRowPrice.get((e, r, y, s))
         * pTimesliceWeight.get((y, s))
-        * model.vExportRow[e, c, r, y, s]
+        * sum(pWyearWeight.get((wy)) * model.vExportRow[e, c, r, y, s, wy] for wy in wyear)
         for c in comm
         for s in mExportRow_ix.get((e, c, r, y), ())
     ),
@@ -3653,8 +3653,8 @@ if verbose2:
     print("eqImportRowUp ", end="")
 sys.stdout.flush()
 model.eqImportRowUp = Constraint(
-    mImportRowUp,
-    rule=lambda model, i, c, r, y, s: model.vImportRow[i, c, r, y, s]
+    mImportRowUp, wyear,
+    rule=lambda model, i, c, r, y, s, wy: model.vImportRow[i, c, r, y, s, wy]
     <= pImportRowUp.get((i, r, y, s)),
 )
 if verbose2:
@@ -3670,13 +3670,13 @@ if verbose2:
     print("eqImportRowLo ", end="")
 sys.stdout.flush()
 model.eqImportRowLo = Constraint(
-    meqImportRowLo,
-    rule=lambda model, i, c, r, y, s: model.vImportRow[i, c, r, y, s]
+    meqImportRowLo, wyear,
+    rule=lambda model, i, c, r, y, s, wy: model.vImportRow[i, c, r, y, s, wy]
     >= pImportRowLo.get((i, r, y, s)),
 )
 model.eqImportRowFx = Constraint(
-    meqImportRowFx,
-    rule=lambda model, i, c, r, y, s: model.vImportRow[i, c, r, y, s]
+    meqImportRowFx, wyear,
+    rule=lambda model, i, c, r, y, s, wy: model.vImportRow[i, c, r, y, s, wy]
     == pImportRowLo.get((i, r, y, s)),
 )
 if verbose2:
@@ -3695,7 +3695,7 @@ model.eqImportRowCum = Constraint(
     mImpComm,
     rule=lambda model, i, c: model.vImportRowCum[i, c]
     == sum(
-        pPeriodLen.get((y)) * pTimesliceWeight.get((y, s)) * model.vImportRow[i, c, r, y, s]
+        pPeriodLen.get((y)) * pTimesliceWeight.get((y, s)) * sum(pWyearWeight.get((wy)) * model.vImportRow[i, c, r, y, s, wy] for wy in wyear)
         for r in region
         for y in year
         for s in mImportRow_ix.get((i, c, r, y), ())
@@ -3735,7 +3735,7 @@ model.eqImportRowCost = Constraint(
     == sum(
         pImportRowPrice.get((i, r, y, s))
         * pTimesliceWeight.get((y, s))
-        * model.vImportRow[i, c, r, y, s]
+        * sum(pWyearWeight.get((wy)) * model.vImportRow[i, c, r, y, s, wy] for wy in wyear)
         for c in comm
         for s in mImportRow_ix.get((i, c, r, y), ())
     ),
@@ -3753,12 +3753,12 @@ if verbose2:
     print("eqTradeCapFlow ", end="")
 sys.stdout.flush()
 model.eqTradeCapFlow = Constraint(
-    meqTradeCapFlow,
-    rule=lambda model, t1, c, y, s: pTimesliceShare.get((s))
+    meqTradeCapFlow, wyear,
+    rule=lambda model, t1, c, y, s, wy: pTimesliceShare.get((s))
     * pTradeCap2Act.get((t1))
     * model.vTradeCap[t1, y]
     >= sum(
-        model.vTradeIr[t1, c, src, dst, y, s]
+        model.vTradeIr[t1, c, src, dst, y, s, wy]
         for (src, dst) in _routesByTrade.get(t1, ())
         if (t1, c, src, dst, y, s) in mvTradeIr
     ),
@@ -3969,12 +3969,12 @@ if verbose2:
     print("eqTradeIrAInp ", end="")
 sys.stdout.flush()
 model.eqTradeIrAInp = Constraint(
-    mvTradeIrAInp,
-    rule=lambda model, t1, c, r, y, s: model.vTradeIrAInp[t1, c, r, y, s]
+    mvTradeIrAInp, wyear,
+    rule=lambda model, t1, c, r, y, s, wy: model.vTradeIrAInp[t1, c, r, y, s, wy]
     == sum(
         pTradeIrCsrc2Ainp.get((t1, c, r, dst, y, s))
         * sum(
-            model.vTradeIr[t1, cp, r, dst, y, s]
+            model.vTradeIr[t1, cp, r, dst, y, s, wy]
             for cp in comm
             if ((t1, cp) in mTradeComm and (t1, cp, r, dst, y, s) in mvTradeIr)
         )
@@ -3983,7 +3983,7 @@ model.eqTradeIrAInp = Constraint(
     + sum(
         pTradeIrCdst2Ainp.get((t1, c, src, r, y, s))
         * sum(
-            model.vTradeIr[t1, cp, src, r, y, s]
+            model.vTradeIr[t1, cp, src, r, y, s, wy]
             for cp in comm
             if ((t1, cp) in mTradeComm and (t1, cp, src, r, y, s) in mvTradeIr)
         )
@@ -4003,12 +4003,12 @@ if verbose2:
     print("eqTradeIrAOut ", end="")
 sys.stdout.flush()
 model.eqTradeIrAOut = Constraint(
-    mvTradeIrAOut,
-    rule=lambda model, t1, c, r, y, s: model.vTradeIrAOut[t1, c, r, y, s]
+    mvTradeIrAOut, wyear,
+    rule=lambda model, t1, c, r, y, s, wy: model.vTradeIrAOut[t1, c, r, y, s, wy]
     == sum(
         pTradeIrCsrc2Aout.get((t1, c, r, dst, y, s))
         * sum(
-            model.vTradeIr[t1, cp, r, dst, y, s]
+            model.vTradeIr[t1, cp, r, dst, y, s, wy]
             for cp in comm
             if ((t1, cp) in mTradeComm and (t1, cp, r, dst, y, s) in mvTradeIr)
         )
@@ -4017,7 +4017,7 @@ model.eqTradeIrAOut = Constraint(
     + sum(
         pTradeIrCdst2Aout.get((t1, c, src, r, y, s))
         * sum(
-            model.vTradeIr[t1, cp, src, r, y, s]
+            model.vTradeIr[t1, cp, src, r, y, s, wy]
             for cp in comm
             if ((t1, cp) in mTradeComm and (t1, cp, src, r, y, s) in mvTradeIr)
         )
@@ -4037,10 +4037,10 @@ if verbose2:
     print("eqTradeIrAInpTot ", end="")
 sys.stdout.flush()
 model.eqTradeIrAInpTot = Constraint(
-    mvTradeIrAInpTot,
-    rule=lambda model, c, r, y, s: model.vTradeIrAInpTot[c, r, y, s]
+    mvTradeIrAInpTot, wyear,
+    rule=lambda model, c, r, y, s, wy: model.vTradeIrAInpTot[c, r, y, s, wy]
     == sum(
-        pTimesliceAgg.get((y, s, sp)) * model.vTradeIrAInp[t1, c, r, y, sp]
+        pTimesliceAgg.get((y, s, sp)) * model.vTradeIrAInp[t1, c, r, y, sp, wy]
         for t1 in trade
         for sp in timeslice
         if ((c, s, sp) in mCommTimesliceOrParent and (t1, c, r, y, sp) in mvTradeIrAInp)
@@ -4059,10 +4059,10 @@ if verbose2:
     print("eqTradeIrAOutTot ", end="")
 sys.stdout.flush()
 model.eqTradeIrAOutTot = Constraint(
-    mvTradeIrAOutTot,
-    rule=lambda model, c, r, y, s: model.vTradeIrAOutTot[c, r, y, s]
+    mvTradeIrAOutTot, wyear,
+    rule=lambda model, c, r, y, s, wy: model.vTradeIrAOutTot[c, r, y, s, wy]
     == sum(
-        pTimesliceAgg.get((y, s, sp)) * model.vTradeIrAOut[t1, c, r, y, sp]
+        pTimesliceAgg.get((y, s, sp)) * model.vTradeIrAOut[t1, c, r, y, sp, wy]
         for t1 in trade
         for sp in timeslice
         if ((c, s, sp) in mCommTimesliceOrParent and (t1, c, r, y, sp) in mvTradeIrAOut)
@@ -4081,7 +4081,7 @@ if verbose2:
     print("eqBalLo ", end="")
 sys.stdout.flush()
 model.eqBalLo = Constraint(
-    meqBalLo, rule=lambda model, c, r, y, s: model.vBalance[c, r, y, s] >= 0
+    meqBalLo, wyear, rule=lambda model, c, r, y, s, wy: model.vBalance[c, r, y, s, wy] >= 0
 )
 if verbose2:
     print(
@@ -4096,7 +4096,7 @@ if verbose2:
     print("eqBalUp ", end="")
 sys.stdout.flush()
 model.eqBalUp = Constraint(
-    meqBalUp, rule=lambda model, c, r, y, s: model.vBalance[c, r, y, s] <= 0
+    meqBalUp, wyear, rule=lambda model, c, r, y, s, wy: model.vBalance[c, r, y, s, wy] <= 0
 )
 if verbose2:
     print(
@@ -4111,7 +4111,7 @@ if verbose2:
     print("eqBalFx ", end="")
 sys.stdout.flush()
 model.eqBalFx = Constraint(
-    meqBalFx, rule=lambda model, c, r, y, s: model.vBalance[c, r, y, s] == 0
+    meqBalFx, wyear, rule=lambda model, c, r, y, s, wy: model.vBalance[c, r, y, s, wy] == 0
 )
 if verbose2:
     print(
@@ -4126,10 +4126,10 @@ if verbose2:
     print("eqBal ", end="")
 sys.stdout.flush()
 model.eqBal = Constraint(
-    mvBalance,
-    rule=lambda model, c, r, y, s: model.vBalance[c, r, y, s]
-    == (model.vOutTot[c, r, y, s] if (c, r, y, s) in mvOutTot else 0)
-    - (model.vInpTot[c, r, y, s] if (c, r, y, s) in mvInpTot else 0),
+    mvBalance, wyear,
+    rule=lambda model, c, r, y, s, wy: model.vBalance[c, r, y, s, wy]
+    == (model.vOutTot[c, r, y, s, wy] if (c, r, y, s) in mvOutTot else 0)
+    - (model.vInpTot[c, r, y, s, wy] if (c, r, y, s) in mvInpTot else 0),
 )
 if verbose2:
     print(
@@ -4145,19 +4145,19 @@ if verbose2:
     print("eqOutTot ", end="")
 sys.stdout.flush()
 model.eqOutTot = Constraint(
-    mvOutTot,
-    rule=lambda model, c, r, y, s: model.vOutTot[c, r, y, s]
-    == (model.vDummyImport[c, r, y, s] if (c, r, y, s) in mDummyImport else 0)
-    + (model.vSupOutTot[c, r, y, s] if (c, r, y, s) in mSupOutTot else 0)
-    + (model.vEmsFuelTot[c, r, y, s] if (c, r, y, s) in mEmsFuelTot else 0)
-    + (model.vAggOutTot[c, r, y, s] if (c, r, y, s) in mAggOut else 0)
-    + (model.vTechOutTot[c, r, y, s] if (c, r, y, s) in mTechOutTot else 0)
-    + (model.vStorageOutTot[c, r, y, s] if (c, r, y, s) in mStorageOutTot else 0)
-    + (model.vImportTot[c, r, y, s] if (c, r, y, s) in mImport else 0)
-    + (model.vTradeIrAOutTot[c, r, y, s] if (c, r, y, s) in mvTradeIrAOutTot else 0)
+    mvOutTot, wyear,
+    rule=lambda model, c, r, y, s, wy: model.vOutTot[c, r, y, s, wy]
+    == (model.vDummyImport[c, r, y, s, wy] if (c, r, y, s) in mDummyImport else 0)
+    + (model.vSupOutTot[c, r, y, s, wy] if (c, r, y, s) in mSupOutTot else 0)
+    + (model.vEmsFuelTot[c, r, y, s, wy] if (c, r, y, s) in mEmsFuelTot else 0)
+    + (model.vAggOutTot[c, r, y, s, wy] if (c, r, y, s) in mAggOut else 0)
+    + (model.vTechOutTot[c, r, y, s, wy] if (c, r, y, s) in mTechOutTot else 0)
+    + (model.vStorageOutTot[c, r, y, s, wy] if (c, r, y, s) in mStorageOutTot else 0)
+    + (model.vImportTot[c, r, y, s, wy] if (c, r, y, s) in mImport else 0)
+    + (model.vTradeIrAOutTot[c, r, y, s, wy] if (c, r, y, s) in mvTradeIrAOutTot else 0)
     # [agg-rewrite] up-aggregation of immediately-finer children (replaces vOut2Lo)
     + sum(
-        pTimesliceAgg.get((y, s, sp)) * model.vOutTot[c, r, y, sp]
+        pTimesliceAgg.get((y, s, sp)) * model.vOutTot[c, r, y, sp, wy]
         for sp in mTimesliceFamily_ix.get(s, ())
         if (c, r, y, sp) in mvOutTot
     )
@@ -4165,7 +4165,7 @@ model.eqOutTot = Constraint(
     # Plain sum: regional quantities are extensive, unlike the intensive
     # timeslice values above.
     + sum(
-        model.vOutTot[c, rp, y, s]
+        model.vOutTot[c, rp, y, s, wy]
         for rp in mRegionFamily_ix.get(r, ())
         if (c, rp, y, s) in mvOutTot and (c, s) in mCommTimeslice
     ),
@@ -4186,17 +4186,17 @@ if verbose2:
     print("eqInpTot ", end="")
 sys.stdout.flush()
 model.eqInpTot = Constraint(
-    mvInpTot,
-    rule=lambda model, c, r, y, s: model.vInpTot[c, r, y, s]
-    == (model.vDemInp[c, r, y, s] if (c, r, y, s) in mvDemInp else 0)
-    + (model.vDummyExport[c, r, y, s] if (c, r, y, s) in mDummyExport else 0)
-    + (model.vTechInpTot[c, r, y, s] if (c, r, y, s) in mTechInpTot else 0)
-    + (model.vStorageInpTot[c, r, y, s] if (c, r, y, s) in mStorageInpTot else 0)
-    + (model.vExportTot[c, r, y, s] if (c, r, y, s) in mExport else 0)
-    + (model.vTradeIrAInpTot[c, r, y, s] if (c, r, y, s) in mvTradeIrAInpTot else 0)
+    mvInpTot, wyear,
+    rule=lambda model, c, r, y, s, wy: model.vInpTot[c, r, y, s, wy]
+    == (model.vDemInp[c, r, y, s, wy] if (c, r, y, s) in mvDemInp else 0)
+    + (model.vDummyExport[c, r, y, s, wy] if (c, r, y, s) in mDummyExport else 0)
+    + (model.vTechInpTot[c, r, y, s, wy] if (c, r, y, s) in mTechInpTot else 0)
+    + (model.vStorageInpTot[c, r, y, s, wy] if (c, r, y, s) in mStorageInpTot else 0)
+    + (model.vExportTot[c, r, y, s, wy] if (c, r, y, s) in mExport else 0)
+    + (model.vTradeIrAInpTot[c, r, y, s, wy] if (c, r, y, s) in mvTradeIrAInpTot else 0)
     # [agg-rewrite] up-aggregation of immediately-finer children (replaces vInp2Lo)
     + sum(
-        pTimesliceAgg.get((y, s, sp)) * model.vInpTot[c, r, y, sp]
+        pTimesliceAgg.get((y, s, sp)) * model.vInpTot[c, r, y, sp, wy]
         for sp in mTimesliceFamily_ix.get(s, ())
         if (c, r, y, sp) in mvInpTot
     )
@@ -4204,7 +4204,7 @@ model.eqInpTot = Constraint(
     # Plain sum: regional quantities are extensive, unlike the intensive
     # timeslice values above.
     + sum(
-        model.vInpTot[c, rp, y, s]
+        model.vInpTot[c, rp, y, s, wy]
         for rp in mRegionFamily_ix.get(r, ())
         if (c, rp, y, s) in mvInpTot and (c, s) in mCommTimeslice
     ),
@@ -4229,10 +4229,10 @@ sys.stdout.flush()
 # domain: harmless in GLPK/GAMS (full-cube declarations, presolved away) and a
 # hard KeyError in Julia/Pyomo, which declare variables over their maps.
 model.eqSupOutTot = Constraint(
-    mSupOutTot,
-    rule=lambda model, c, r, y, s: model.vSupOutTot[c, r, y, s]
+    mSupOutTot, wyear,
+    rule=lambda model, c, r, y, s, wy: model.vSupOutTot[c, r, y, s, wy]
     == sum(
-        model.vSupOut[s1, c, r, y, s]
+        model.vSupOut[s1, c, r, y, s, wy]
         for s1 in sup
         if ((s1, c) in mSupComm and (s1, c, r, y, s) in mSupAva)
     ),
@@ -4250,28 +4250,28 @@ if verbose2:
     print("eqTechInpTot ", end="")
 sys.stdout.flush()
 model.eqTechInpTot = Constraint(
-    mTechInpTot,
-    rule=lambda model, c, r, y, s: model.vTechInpTot[c, r, y, s]
+    mTechInpTot, wyear,
+    rule=lambda model, c, r, y, s, wy: model.vTechInpTot[c, r, y, s, wy]
     == sum(
-        (model.vTechInp[t, c, r, y, s] if (t, c, r, y, s) in mvTechInp else 0)
+        (model.vTechInp[t, c, r, y, s, wy] if (t, c, r, y, s) in mvTechInp else 0)
         for t in mTechInpCommSameTimeslice_ix.get(c, ())
     )
     + sum(
         sum(
             pTimesliceAgg.get((y, s, sp))
-            * (model.vTechInp[t, c, r, y, sp] if (t, c, r, y, sp) in mvTechInp else 0)
+            * (model.vTechInp[t, c, r, y, sp, wy] if (t, c, r, y, sp) in mvTechInp else 0)
             for sp in mTechInpCommAggTimeslice_ix.get((t, c, s), ())
         )
         for t in mTechInpCommAgg_ix.get(c, ())
     )
     + sum(
-        (model.vTechAInp[t, c, r, y, s] if (t, c, r, y, s) in mvTechAInp else 0)
+        (model.vTechAInp[t, c, r, y, s, wy] if (t, c, r, y, s) in mvTechAInp else 0)
         for t in mTechAInpCommSameTimeslice_ix.get(c, ())
     )
     + sum(
         sum(
             pTimesliceAgg.get((y, s, sp))
-            * (model.vTechAInp[t, c, r, y, sp] if (t, c, r, y, sp) in mvTechAInp else 0)
+            * (model.vTechAInp[t, c, r, y, sp, wy] if (t, c, r, y, sp) in mvTechAInp else 0)
             for sp in mTechAInpCommAggTimeslice_ix.get((t, c, s), ())
         )
         for t in mTechAInpCommAgg_ix.get(c, ())
@@ -4290,28 +4290,28 @@ if verbose2:
     print("eqTechOutTot ", end="")
 sys.stdout.flush()
 model.eqTechOutTot = Constraint(
-    mTechOutTot,
-    rule=lambda model, c, r, y, s: model.vTechOutTot[c, r, y, s]
+    mTechOutTot, wyear,
+    rule=lambda model, c, r, y, s, wy: model.vTechOutTot[c, r, y, s, wy]
     == sum(
-        (model.vTechOut[t, c, r, y, s] if (t, c, r, y, s) in mvTechOut else 0)
+        (model.vTechOut[t, c, r, y, s, wy] if (t, c, r, y, s) in mvTechOut else 0)
         for t in mTechOutCommSameTimeslice_ix.get(c, ())
     )
     + sum(
         sum(
             pTimesliceAgg.get((y, s, sp))
-            * (model.vTechOut[t, c, r, y, sp] if (t, c, r, y, sp) in mvTechOut else 0)
+            * (model.vTechOut[t, c, r, y, sp, wy] if (t, c, r, y, sp) in mvTechOut else 0)
             for sp in mTechOutCommAggTimeslice_ix.get((t, c, s), ())
         )
         for t in mTechOutCommAgg_ix.get(c, ())
     )
     + sum(
-        (model.vTechAOut[t, c, r, y, s] if (t, c, r, y, s) in mvTechAOut else 0)
+        (model.vTechAOut[t, c, r, y, s, wy] if (t, c, r, y, s) in mvTechAOut else 0)
         for t in mTechAOutCommSameTimeslice_ix.get(c, ())
     )
     + sum(
         sum(
             pTimesliceAgg.get((y, s, sp))
-            * (model.vTechAOut[t, c, r, y, sp] if (t, c, r, y, sp) in mvTechAOut else 0)
+            * (model.vTechAOut[t, c, r, y, sp, wy] if (t, c, r, y, sp) in mvTechAOut else 0)
             for sp in mTechAOutCommAggTimeslice_ix.get((t, c, s), ())
         )
         for t in mTechAOutCommAgg_ix.get(c, ())
@@ -4331,28 +4331,28 @@ if verbose2:
     print("eqStorageInpTot ", end="")
 sys.stdout.flush()
 model.eqStorageInpTot = Constraint(
-    mStorageInpTot,
-    rule=lambda model, c, r, y, s: model.vStorageInpTot[c, r, y, s]
+    mStorageInpTot, wyear,
+    rule=lambda model, c, r, y, s, wy: model.vStorageInpTot[c, r, y, s, wy]
     == sum(
-        (model.vStorageInp[st1, c, r, y, s] if (st1, c, r, y, s) in mvStorageInp else 0)
+        (model.vStorageInp[st1, c, r, y, s, wy] if (st1, c, r, y, s) in mvStorageInp else 0)
         for st1 in mStorageInpCommSameTimeslice_ix.get(c, ())
     )
     + sum(
         sum(
             pTimesliceAgg.get((y, s, sp))
-            * (model.vStorageInp[st1, c, r, y, sp] if (st1, c, r, y, sp) in mvStorageInp else 0)
+            * (model.vStorageInp[st1, c, r, y, sp, wy] if (st1, c, r, y, sp) in mvStorageInp else 0)
             for sp in mStorageInpCommAggTimeslice_ix.get((st1, c, s), ())
         )
         for st1 in mStorageInpCommAgg_ix.get(c, ())
     )
     + sum(
-        (model.vStorageAInp[st1, c, r, y, s] if (st1, c, r, y, s) in mvStorageAInp else 0)
+        (model.vStorageAInp[st1, c, r, y, s, wy] if (st1, c, r, y, s) in mvStorageAInp else 0)
         for st1 in mStorageAInpCommSameTimeslice_ix.get(c, ())
     )
     + sum(
         sum(
             pTimesliceAgg.get((y, s, sp))
-            * (model.vStorageAInp[st1, c, r, y, sp] if (st1, c, r, y, sp) in mvStorageAInp else 0)
+            * (model.vStorageAInp[st1, c, r, y, sp, wy] if (st1, c, r, y, sp) in mvStorageAInp else 0)
             for sp in mStorageAInpCommAggTimeslice_ix.get((st1, c, s), ())
         )
         for st1 in mStorageAInpCommAgg_ix.get(c, ())
@@ -4371,28 +4371,28 @@ if verbose2:
     print("eqStorageOutTot ", end="")
 sys.stdout.flush()
 model.eqStorageOutTot = Constraint(
-    mStorageOutTot,
-    rule=lambda model, c, r, y, s: model.vStorageOutTot[c, r, y, s]
+    mStorageOutTot, wyear,
+    rule=lambda model, c, r, y, s, wy: model.vStorageOutTot[c, r, y, s, wy]
     == sum(
-        (model.vStorageOut[st1, c, r, y, s] if (st1, c, r, y, s) in mvStorageOut else 0)
+        (model.vStorageOut[st1, c, r, y, s, wy] if (st1, c, r, y, s) in mvStorageOut else 0)
         for st1 in mStorageOutCommSameTimeslice_ix.get(c, ())
     )
     + sum(
         sum(
             pTimesliceAgg.get((y, s, sp))
-            * (model.vStorageOut[st1, c, r, y, sp] if (st1, c, r, y, sp) in mvStorageOut else 0)
+            * (model.vStorageOut[st1, c, r, y, sp, wy] if (st1, c, r, y, sp) in mvStorageOut else 0)
             for sp in mStorageOutCommAggTimeslice_ix.get((st1, c, s), ())
         )
         for st1 in mStorageOutCommAgg_ix.get(c, ())
     )
     + sum(
-        (model.vStorageAOut[st1, c, r, y, s] if (st1, c, r, y, s) in mvStorageAOut else 0)
+        (model.vStorageAOut[st1, c, r, y, s, wy] if (st1, c, r, y, s) in mvStorageAOut else 0)
         for st1 in mStorageAOutCommSameTimeslice_ix.get(c, ())
     )
     + sum(
         sum(
             pTimesliceAgg.get((y, s, sp))
-            * (model.vStorageAOut[st1, c, r, y, sp] if (st1, c, r, y, sp) in mvStorageAOut else 0)
+            * (model.vStorageAOut[st1, c, r, y, sp, wy] if (st1, c, r, y, sp) in mvStorageAOut else 0)
             for sp in mStorageAOutCommAggTimeslice_ix.get((st1, c, s), ())
         )
         for st1 in mStorageAOutCommAgg_ix.get(c, ())
@@ -4416,7 +4416,7 @@ model.eqDummyImportCost = Constraint(
     == sum(
         pTimesliceWeight.get((y, s))
         * pDummyImportCost.get((c, r, y, s))
-        * (model.vDummyImport[c, r, y, s] if (c, r, y, s) in mDummyImport else 0)
+        * (sum(pWyearWeight.get((wy)) * model.vDummyImport[c, r, y, s, wy] for wy in wyear) if (c, r, y, s) in mDummyImport else 0)
         for s in mDummyImport_ix.get((c, r, y), ())
     ),
 )
@@ -4438,7 +4438,7 @@ model.eqDummyExportCost = Constraint(
     == sum(
         pTimesliceWeight.get((y, s))
         * pDummyExportCost.get((c, r, y, s))
-        * (model.vDummyExport[c, r, y, s] if (c, r, y, s) in mDummyExport else 0)
+        * (sum(pWyearWeight.get((wy)) * model.vDummyExport[c, r, y, s, wy] for wy in wyear) if (c, r, y, s) in mDummyExport else 0)
         for s in mDummyExport_ix.get((c, r, y), ())
     ),
 )
@@ -4460,7 +4460,7 @@ model.eqTaxCost = Constraint(
     == sum(
         pTaxCostOut.get((lv, c, r, y, s))
         * pTimesliceWeight.get((y, s))
-        * model.vOutTot[c, r, y, s]
+        * sum(pWyearWeight.get((wy)) * model.vOutTot[c, r, y, s, wy] for wy in wyear)
         for c in comm
         for s in timeslice
         if ((c, r, y, s) in mvOutTot and (c, s) in mCommTimeslice and pTaxCostOut.get((lv, c, r, y, s)) != 0)
@@ -4468,7 +4468,7 @@ model.eqTaxCost = Constraint(
     + sum(
         pTaxCostInp.get((lv, c, r, y, s))
         * pTimesliceWeight.get((y, s))
-        * model.vInpTot[c, r, y, s]
+        * sum(pWyearWeight.get((wy)) * model.vInpTot[c, r, y, s, wy] for wy in wyear)
         for c in comm
         for s in timeslice
         if ((c, r, y, s) in mvInpTot and (c, s) in mCommTimeslice and pTaxCostInp.get((lv, c, r, y, s)) != 0)
@@ -4476,7 +4476,7 @@ model.eqTaxCost = Constraint(
     + sum(
         pTaxCostBal.get((lv, c, r, y, s))
         * pTimesliceWeight.get((y, s))
-        * model.vBalance[c, r, y, s]
+        * sum(pWyearWeight.get((wy)) * model.vBalance[c, r, y, s, wy] for wy in wyear)
         for c in comm
         for s in timeslice
         if ((c, r, y, s) in mvBalance and (c, s) in mCommTimeslice and pTaxCostBal.get((lv, c, r, y, s)) != 0)
@@ -4484,7 +4484,7 @@ model.eqTaxCost = Constraint(
     + sum(
         pTaxProcAct.get((lv, t, r, y, s))
         * pTimesliceWeight.get((y, s))
-        * model.vTechAct[t, r, y, s]
+        * sum(pWyearWeight.get((wy)) * model.vTechAct[t, r, y, s, wy] for wy in wyear)
         for t in tech
         for s in timeslice
         if ((t, r, y, s) in mvTechAct and pTaxProcAct.get((lv, t, r, y, s)) != 0)
@@ -4492,7 +4492,7 @@ model.eqTaxCost = Constraint(
     + sum(
         pTaxProcInp.get((lv, t, c, r, y, s))
         * pTimesliceWeight.get((y, s))
-        * model.vTechInp[t, c, r, y, s]
+        * sum(pWyearWeight.get((wy)) * model.vTechInp[t, c, r, y, s, wy] for wy in wyear)
         for t in tech
         for c in comm
         for s in timeslice
@@ -4501,7 +4501,7 @@ model.eqTaxCost = Constraint(
     + sum(
         pTaxProcOut.get((lv, t, c, r, y, s))
         * pTimesliceWeight.get((y, s))
-        * model.vTechOut[t, c, r, y, s]
+        * sum(pWyearWeight.get((wy)) * model.vTechOut[t, c, r, y, s, wy] for wy in wyear)
         for t in tech
         for c in comm
         for s in timeslice
@@ -4534,7 +4534,7 @@ model.eqTaxCost = Constraint(
     + sum(
         pTaxProcInp.get((lv, st1, c, r, y, s))
         * pTimesliceWeight.get((y, s))
-        * model.vStorageInp[st1, c, r, y, s]
+        * sum(pWyearWeight.get((wy)) * model.vStorageInp[st1, c, r, y, s, wy] for wy in wyear)
         for st1 in stg
         for c in comm
         for s in timeslice
@@ -4543,7 +4543,7 @@ model.eqTaxCost = Constraint(
     + sum(
         pTaxProcOut.get((lv, st1, c, r, y, s))
         * pTimesliceWeight.get((y, s))
-        * model.vStorageOut[st1, c, r, y, s]
+        * sum(pWyearWeight.get((wy)) * model.vStorageOut[st1, c, r, y, s, wy] for wy in wyear)
         for st1 in stg
         for c in comm
         for s in timeslice
@@ -4604,7 +4604,7 @@ model.eqSubsCost = Constraint(
     == -sum(
         pSubCostOut.get((lv, c, r, y, s))
         * pTimesliceWeight.get((y, s))
-        * model.vOutTot[c, r, y, s]
+        * sum(pWyearWeight.get((wy)) * model.vOutTot[c, r, y, s, wy] for wy in wyear)
         for c in comm
         for s in timeslice
         if ((c, r, y, s) in mvOutTot and (c, s) in mCommTimeslice and pSubCostOut.get((lv, c, r, y, s)) != 0)
@@ -4612,7 +4612,7 @@ model.eqSubsCost = Constraint(
     - sum(
         pSubCostInp.get((lv, c, r, y, s))
         * pTimesliceWeight.get((y, s))
-        * model.vInpTot[c, r, y, s]
+        * sum(pWyearWeight.get((wy)) * model.vInpTot[c, r, y, s, wy] for wy in wyear)
         for c in comm
         for s in timeslice
         if ((c, r, y, s) in mvInpTot and (c, s) in mCommTimeslice and pSubCostInp.get((lv, c, r, y, s)) != 0)
@@ -4620,7 +4620,7 @@ model.eqSubsCost = Constraint(
     - sum(
         pSubCostBal.get((lv, c, r, y, s))
         * pTimesliceWeight.get((y, s))
-        * model.vBalance[c, r, y, s]
+        * sum(pWyearWeight.get((wy)) * model.vBalance[c, r, y, s, wy] for wy in wyear)
         for c in comm
         for s in timeslice
         if ((c, r, y, s) in mvBalance and (c, s) in mCommTimeslice and pSubCostBal.get((lv, c, r, y, s)) != 0)
@@ -4628,7 +4628,7 @@ model.eqSubsCost = Constraint(
     - sum(
         pSubProcAct.get((lv, t, r, y, s))
         * pTimesliceWeight.get((y, s))
-        * model.vTechAct[t, r, y, s]
+        * sum(pWyearWeight.get((wy)) * model.vTechAct[t, r, y, s, wy] for wy in wyear)
         for t in tech
         for s in timeslice
         if ((t, r, y, s) in mvTechAct and pSubProcAct.get((lv, t, r, y, s)) != 0)
@@ -4636,7 +4636,7 @@ model.eqSubsCost = Constraint(
     - sum(
         pSubProcInp.get((lv, t, c, r, y, s))
         * pTimesliceWeight.get((y, s))
-        * model.vTechInp[t, c, r, y, s]
+        * sum(pWyearWeight.get((wy)) * model.vTechInp[t, c, r, y, s, wy] for wy in wyear)
         for t in tech
         for c in comm
         for s in timeslice
@@ -4645,7 +4645,7 @@ model.eqSubsCost = Constraint(
     - sum(
         pSubProcOut.get((lv, t, c, r, y, s))
         * pTimesliceWeight.get((y, s))
-        * model.vTechOut[t, c, r, y, s]
+        * sum(pWyearWeight.get((wy)) * model.vTechOut[t, c, r, y, s, wy] for wy in wyear)
         for t in tech
         for c in comm
         for s in timeslice
@@ -4678,7 +4678,7 @@ model.eqSubsCost = Constraint(
     - sum(
         pSubProcInp.get((lv, st1, c, r, y, s))
         * pTimesliceWeight.get((y, s))
-        * model.vStorageInp[st1, c, r, y, s]
+        * sum(pWyearWeight.get((wy)) * model.vStorageInp[st1, c, r, y, s, wy] for wy in wyear)
         for st1 in stg
         for c in comm
         for s in timeslice
@@ -4687,7 +4687,7 @@ model.eqSubsCost = Constraint(
     - sum(
         pSubProcOut.get((lv, st1, c, r, y, s))
         * pTimesliceWeight.get((y, s))
-        * model.vStorageOut[st1, c, r, y, s]
+        * sum(pWyearWeight.get((wy)) * model.vStorageOut[st1, c, r, y, s, wy] for wy in wyear)
         for st1 in stg
         for c in comm
         for s in timeslice

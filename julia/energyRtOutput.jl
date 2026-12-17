@@ -72,10 +72,10 @@ close(fvSupCost);
 
 fvEmsFuelTot = open("output/vEmsFuelTot.csv", "w");
 
-println(fvEmsFuelTot, "comm,region,year,timeslice,value");
+println(fvEmsFuelTot, "comm,region,year,timeslice,wyear,value");
 
-for (c, r, y, s) in mEmsFuelTot
-    if JuMP.value(vEmsFuelTot[(c, r, y, s)]) != 0
+for (c, r, y, s) in mEmsFuelTot, wy in wyear
+    if JuMP.value(vEmsFuelTot[(c, r, y, s), wy]) != 0
         println(
             fvEmsFuelTot,
             c,
@@ -86,7 +86,9 @@ for (c, r, y, s) in mEmsFuelTot
             ",",
             s,
             ",",
-            JuMP.value(vEmsFuelTot[(c, r, y, s)]),
+            wy,
+            ",",
+            JuMP.value(vEmsFuelTot[(c, r, y, s), wy]),
         )
     end
 end;
@@ -95,10 +97,10 @@ close(fvEmsFuelTot);
 
 fvBalance = open("output/vBalance.csv", "w");
 
-println(fvBalance, "comm,region,year,timeslice,value");
+println(fvBalance, "comm,region,year,timeslice,wyear,value");
 
-for (c, r, y, s) in mvBalance
-    if JuMP.value(vBalance[(c, r, y, s)]) != 0
+for (c, r, y, s) in mvBalance, wy in wyear
+    if JuMP.value(vBalance[(c, r, y, s), wy]) != 0
         println(
             fvBalance,
             c,
@@ -109,7 +111,9 @@ for (c, r, y, s) in mvBalance
             ",",
             s,
             ",",
-            JuMP.value(vBalance[(c, r, y, s)]),
+            wy,
+            ",",
+            JuMP.value(vBalance[(c, r, y, s), wy]),
         )
     end
 end;
@@ -161,10 +165,10 @@ close(fvSubsCost);
 
 fvAggOutTot = open("output/vAggOutTot.csv", "w");
 
-println(fvAggOutTot, "comm,region,year,timeslice,value");
+println(fvAggOutTot, "comm,region,year,timeslice,wyear,value");
 
-for (c, r, y, s) in mAggOut
-    if JuMP.value(vAggOutTot[(c, r, y, s)]) != 0
+for (c, r, y, s) in mAggOut, wy in wyear
+    if JuMP.value(vAggOutTot[(c, r, y, s), wy]) != 0
         println(
             fvAggOutTot,
             c,
@@ -175,7 +179,9 @@ for (c, r, y, s) in mAggOut
             ",",
             s,
             ",",
-            JuMP.value(vAggOutTot[(c, r, y, s)]),
+            wy,
+            ",",
+            JuMP.value(vAggOutTot[(c, r, y, s), wy]),
         )
     end
 end;
@@ -467,9 +473,9 @@ end;
 close(fvTechCap);
 
 fvTechAct = open("output/vTechAct.csv", "w");
-println(fvTechAct, "tech,region,year,timeslice,value");
-for (t, r, y, s) in mvTechAct
-    if JuMP.value(vTechAct[(t, r, y, s)]) != 0
+println(fvTechAct, "tech,region,year,timeslice,wyear,value");
+for (t, r, y, s) in mvTechAct, wy in wyear
+    if JuMP.value(vTechAct[(t, r, y, s), wy]) != 0
         println(
             fvTechAct,
             t,
@@ -480,16 +486,18 @@ for (t, r, y, s) in mvTechAct
             ",",
             s,
             ",",
-            JuMP.value(vTechAct[(t, r, y, s)]),
+            wy,
+            ",",
+            JuMP.value(vTechAct[(t, r, y, s), wy]),
         )
     end
 end;
 close(fvTechAct);
 
 fvTechInp = open("output/vTechInp.csv", "w");
-println(fvTechInp, "tech,comm,region,year,timeslice,value");
-for (t, c, r, y, s) in mvTechInp
-    if JuMP.value(vTechInp[(t, c, r, y, s)]) != 0
+println(fvTechInp, "tech,comm,region,year,timeslice,wyear,value");
+for (t, c, r, y, s) in mvTechInp, wy in wyear
+    if JuMP.value(vTechInp[(t, c, r, y, s), wy]) != 0
         println(
             fvTechInp,
             t,
@@ -502,16 +510,18 @@ for (t, c, r, y, s) in mvTechInp
             ",",
             s,
             ",",
-            JuMP.value(vTechInp[(t, c, r, y, s)]),
+            wy,
+            ",",
+            JuMP.value(vTechInp[(t, c, r, y, s), wy]),
         )
     end
 end;
 close(fvTechInp);
 
 fvTechOut = open("output/vTechOut.csv", "w");
-println(fvTechOut, "tech,comm,region,year,timeslice,value");
-for (t, c, r, y, s) in mvTechOut
-    if JuMP.value(vTechOut[(t, c, r, y, s)]) != 0
+println(fvTechOut, "tech,comm,region,year,timeslice,wyear,value");
+for (t, c, r, y, s) in mvTechOut, wy in wyear
+    if JuMP.value(vTechOut[(t, c, r, y, s), wy]) != 0
         println(
             fvTechOut,
             t,
@@ -524,7 +534,9 @@ for (t, c, r, y, s) in mvTechOut
             ",",
             s,
             ",",
-            JuMP.value(vTechOut[(t, c, r, y, s)]),
+            wy,
+            ",",
+            JuMP.value(vTechOut[(t, c, r, y, s), wy]),
         )
     end
 end;
@@ -532,9 +544,9 @@ close(fvTechOut);
 
 # [agg-rewrite] vTechOutRY output retired
 fvTechAInp = open("output/vTechAInp.csv", "w");
-println(fvTechAInp, "tech,comm,region,year,timeslice,value");
-for (t, c, r, y, s) in mvTechAInp
-    if JuMP.value(vTechAInp[(t, c, r, y, s)]) != 0
+println(fvTechAInp, "tech,comm,region,year,timeslice,wyear,value");
+for (t, c, r, y, s) in mvTechAInp, wy in wyear
+    if JuMP.value(vTechAInp[(t, c, r, y, s), wy]) != 0
         println(
             fvTechAInp,
             t,
@@ -547,16 +559,18 @@ for (t, c, r, y, s) in mvTechAInp
             ",",
             s,
             ",",
-            JuMP.value(vTechAInp[(t, c, r, y, s)]),
+            wy,
+            ",",
+            JuMP.value(vTechAInp[(t, c, r, y, s), wy]),
         )
     end
 end;
 close(fvTechAInp);
 
 fvTechAOut = open("output/vTechAOut.csv", "w");
-println(fvTechAOut, "tech,comm,region,year,timeslice,value");
-for (t, c, r, y, s) in mvTechAOut
-    if JuMP.value(vTechAOut[(t, c, r, y, s)]) != 0
+println(fvTechAOut, "tech,comm,region,year,timeslice,wyear,value");
+for (t, c, r, y, s) in mvTechAOut, wy in wyear
+    if JuMP.value(vTechAOut[(t, c, r, y, s), wy]) != 0
         println(
             fvTechAOut,
             t,
@@ -569,16 +583,18 @@ for (t, c, r, y, s) in mvTechAOut
             ",",
             s,
             ",",
-            JuMP.value(vTechAOut[(t, c, r, y, s)]),
+            wy,
+            ",",
+            JuMP.value(vTechAOut[(t, c, r, y, s), wy]),
         )
     end
 end;
 close(fvTechAOut);
 
 fvSupOut = open("output/vSupOut.csv", "w");
-println(fvSupOut, "sup,comm,region,year,timeslice,value");
-for (s1, c, r, y, s) in mSupAva
-    if JuMP.value(vSupOut[(s1, c, r, y, s)]) != 0
+println(fvSupOut, "sup,comm,region,year,timeslice,wyear,value");
+for (s1, c, r, y, s) in mSupAva, wy in wyear
+    if JuMP.value(vSupOut[(s1, c, r, y, s), wy]) != 0
         println(
             fvSupOut,
             s1,
@@ -591,7 +607,9 @@ for (s1, c, r, y, s) in mSupAva
             ",",
             s,
             ",",
-            JuMP.value(vSupOut[(s1, c, r, y, s)]),
+            wy,
+            ",",
+            JuMP.value(vSupOut[(s1, c, r, y, s), wy]),
         )
     end
 end;
@@ -607,29 +625,29 @@ end;
 close(fvSupReserve);
 
 fvDemInp = open("output/vDemInp.csv", "w");
-println(fvDemInp, "comm,region,year,timeslice,value");
-for (c, r, y, s) in mvDemInp
-    if JuMP.value(vDemInp[(c, r, y, s)]) != 0
-        println(fvDemInp, c, ",", r, ",", y, ",", s, ",", JuMP.value(vDemInp[(c, r, y, s)]))
+println(fvDemInp, "comm,region,year,timeslice,wyear,value");
+for (c, r, y, s) in mvDemInp, wy in wyear
+    if JuMP.value(vDemInp[(c, r, y, s), wy]) != 0
+        println(fvDemInp, c, ",", r, ",", y, ",", s, ",", wy, ",", JuMP.value(vDemInp[(c, r, y, s), wy]))
     end
 end;
 close(fvDemInp);
 
 fvOutTot = open("output/vOutTot.csv", "w");
-println(fvOutTot, "comm,region,year,timeslice,value");
-for (c, r, y, s) in mvOutTot
-    if JuMP.value(vOutTot[(c, r, y, s)]) != 0
-        println(fvOutTot, c, ",", r, ",", y, ",", s, ",", JuMP.value(vOutTot[(c, r, y, s)]))
+println(fvOutTot, "comm,region,year,timeslice,wyear,value");
+for (c, r, y, s) in mvOutTot, wy in wyear
+    if JuMP.value(vOutTot[(c, r, y, s), wy]) != 0
+        println(fvOutTot, c, ",", r, ",", y, ",", s, ",", wy, ",", JuMP.value(vOutTot[(c, r, y, s), wy]))
     end
 end;
 close(fvOutTot);
 
 # [agg-rewrite] vOutTotRY output retired
 fvInpTot = open("output/vInpTot.csv", "w");
-println(fvInpTot, "comm,region,year,timeslice,value");
-for (c, r, y, s) in mvInpTot
-    if JuMP.value(vInpTot[(c, r, y, s)]) != 0
-        println(fvInpTot, c, ",", r, ",", y, ",", s, ",", JuMP.value(vInpTot[(c, r, y, s)]))
+println(fvInpTot, "comm,region,year,timeslice,wyear,value");
+for (c, r, y, s) in mvInpTot, wy in wyear
+    if JuMP.value(vInpTot[(c, r, y, s), wy]) != 0
+        println(fvInpTot, c, ",", r, ",", y, ",", s, ",", wy, ",", JuMP.value(vInpTot[(c, r, y, s), wy]))
     end
 end;
 close(fvInpTot);
@@ -637,9 +655,9 @@ close(fvInpTot);
 # [agg-rewrite] vInpTotRY output retired
 # [agg-rewrite] vInp2Lo/vOut2Lo output extraction removed (variables retired)
 fvSupOutTot = open("output/vSupOutTot.csv", "w");
-println(fvSupOutTot, "comm,region,year,timeslice,value");
-for (c, r, y, s) in mSupOutTot
-    if JuMP.value(vSupOutTot[(c, r, y, s)]) != 0
+println(fvSupOutTot, "comm,region,year,timeslice,wyear,value");
+for (c, r, y, s) in mSupOutTot, wy in wyear
+    if JuMP.value(vSupOutTot[(c, r, y, s), wy]) != 0
         println(
             fvSupOutTot,
             c,
@@ -650,16 +668,18 @@ for (c, r, y, s) in mSupOutTot
             ",",
             s,
             ",",
-            JuMP.value(vSupOutTot[(c, r, y, s)]),
+            wy,
+            ",",
+            JuMP.value(vSupOutTot[(c, r, y, s), wy]),
         )
     end
 end;
 close(fvSupOutTot);
 
 fvTechInpTot = open("output/vTechInpTot.csv", "w");
-println(fvTechInpTot, "comm,region,year,timeslice,value");
-for (c, r, y, s) in mTechInpTot
-    if JuMP.value(vTechInpTot[(c, r, y, s)]) != 0
+println(fvTechInpTot, "comm,region,year,timeslice,wyear,value");
+for (c, r, y, s) in mTechInpTot, wy in wyear
+    if JuMP.value(vTechInpTot[(c, r, y, s), wy]) != 0
         println(
             fvTechInpTot,
             c,
@@ -670,16 +690,18 @@ for (c, r, y, s) in mTechInpTot
             ",",
             s,
             ",",
-            JuMP.value(vTechInpTot[(c, r, y, s)]),
+            wy,
+            ",",
+            JuMP.value(vTechInpTot[(c, r, y, s), wy]),
         )
     end
 end;
 close(fvTechInpTot);
 
 fvTechOutTot = open("output/vTechOutTot.csv", "w");
-println(fvTechOutTot, "comm,region,year,timeslice,value");
-for (c, r, y, s) in mTechOutTot
-    if JuMP.value(vTechOutTot[(c, r, y, s)]) != 0
+println(fvTechOutTot, "comm,region,year,timeslice,wyear,value");
+for (c, r, y, s) in mTechOutTot, wy in wyear
+    if JuMP.value(vTechOutTot[(c, r, y, s), wy]) != 0
         println(
             fvTechOutTot,
             c,
@@ -690,16 +712,18 @@ for (c, r, y, s) in mTechOutTot
             ",",
             s,
             ",",
-            JuMP.value(vTechOutTot[(c, r, y, s)]),
+            wy,
+            ",",
+            JuMP.value(vTechOutTot[(c, r, y, s), wy]),
         )
     end
 end;
 close(fvTechOutTot);
 
 fvStorageInpTot = open("output/vStorageInpTot.csv", "w");
-println(fvStorageInpTot, "comm,region,year,timeslice,value");
-for (c, r, y, s) in mStorageInpTot
-    if JuMP.value(vStorageInpTot[(c, r, y, s)]) != 0
+println(fvStorageInpTot, "comm,region,year,timeslice,wyear,value");
+for (c, r, y, s) in mStorageInpTot, wy in wyear
+    if JuMP.value(vStorageInpTot[(c, r, y, s), wy]) != 0
         println(
             fvStorageInpTot,
             c,
@@ -710,16 +734,18 @@ for (c, r, y, s) in mStorageInpTot
             ",",
             s,
             ",",
-            JuMP.value(vStorageInpTot[(c, r, y, s)]),
+            wy,
+            ",",
+            JuMP.value(vStorageInpTot[(c, r, y, s), wy]),
         )
     end
 end;
 close(fvStorageInpTot);
 
 fvStorageOutTot = open("output/vStorageOutTot.csv", "w");
-println(fvStorageOutTot, "comm,region,year,timeslice,value");
-for (c, r, y, s) in mStorageOutTot
-    if JuMP.value(vStorageOutTot[(c, r, y, s)]) != 0
+println(fvStorageOutTot, "comm,region,year,timeslice,wyear,value");
+for (c, r, y, s) in mStorageOutTot, wy in wyear
+    if JuMP.value(vStorageOutTot[(c, r, y, s), wy]) != 0
         println(
             fvStorageOutTot,
             c,
@@ -730,16 +756,18 @@ for (c, r, y, s) in mStorageOutTot
             ",",
             s,
             ",",
-            JuMP.value(vStorageOutTot[(c, r, y, s)]),
+            wy,
+            ",",
+            JuMP.value(vStorageOutTot[(c, r, y, s), wy]),
         )
     end
 end;
 close(fvStorageOutTot);
 
 fvStorageAInp = open("output/vStorageAInp.csv", "w");
-println(fvStorageAInp, "stg,comm,region,year,timeslice,value");
-for (st1, c, r, y, s) in mvStorageAInp
-    if JuMP.value(vStorageAInp[(st1, c, r, y, s)]) != 0
+println(fvStorageAInp, "stg,comm,region,year,timeslice,wyear,value");
+for (st1, c, r, y, s) in mvStorageAInp, wy in wyear
+    if JuMP.value(vStorageAInp[(st1, c, r, y, s), wy]) != 0
         println(
             fvStorageAInp,
             st1,
@@ -752,16 +780,18 @@ for (st1, c, r, y, s) in mvStorageAInp
             ",",
             s,
             ",",
-            JuMP.value(vStorageAInp[(st1, c, r, y, s)]),
+            wy,
+            ",",
+            JuMP.value(vStorageAInp[(st1, c, r, y, s), wy]),
         )
     end
 end;
 close(fvStorageAInp);
 
 fvStorageAOut = open("output/vStorageAOut.csv", "w");
-println(fvStorageAOut, "stg,comm,region,year,timeslice,value");
-for (st1, c, r, y, s) in mvStorageAOut
-    if JuMP.value(vStorageAOut[(st1, c, r, y, s)]) != 0
+println(fvStorageAOut, "stg,comm,region,year,timeslice,wyear,value");
+for (st1, c, r, y, s) in mvStorageAOut, wy in wyear
+    if JuMP.value(vStorageAOut[(st1, c, r, y, s), wy]) != 0
         println(
             fvStorageAOut,
             st1,
@@ -774,16 +804,18 @@ for (st1, c, r, y, s) in mvStorageAOut
             ",",
             s,
             ",",
-            JuMP.value(vStorageAOut[(st1, c, r, y, s)]),
+            wy,
+            ",",
+            JuMP.value(vStorageAOut[(st1, c, r, y, s), wy]),
         )
     end
 end;
 close(fvStorageAOut);
 
 fvDummyImport = open("output/vDummyImport.csv", "w");
-println(fvDummyImport, "comm,region,year,timeslice,value");
-for (c, r, y, s) in mDummyImport
-    if JuMP.value(vDummyImport[(c, r, y, s)]) != 0
+println(fvDummyImport, "comm,region,year,timeslice,wyear,value");
+for (c, r, y, s) in mDummyImport, wy in wyear
+    if JuMP.value(vDummyImport[(c, r, y, s), wy]) != 0
         println(
             fvDummyImport,
             c,
@@ -794,16 +826,18 @@ for (c, r, y, s) in mDummyImport
             ",",
             s,
             ",",
-            JuMP.value(vDummyImport[(c, r, y, s)]),
+            wy,
+            ",",
+            JuMP.value(vDummyImport[(c, r, y, s), wy]),
         )
     end
 end;
 close(fvDummyImport);
 
 fvDummyExport = open("output/vDummyExport.csv", "w");
-println(fvDummyExport, "comm,region,year,timeslice,value");
-for (c, r, y, s) in mDummyExport
-    if JuMP.value(vDummyExport[(c, r, y, s)]) != 0
+println(fvDummyExport, "comm,region,year,timeslice,wyear,value");
+for (c, r, y, s) in mDummyExport, wy in wyear
+    if JuMP.value(vDummyExport[(c, r, y, s), wy]) != 0
         println(
             fvDummyExport,
             c,
@@ -814,16 +848,18 @@ for (c, r, y, s) in mDummyExport
             ",",
             s,
             ",",
-            JuMP.value(vDummyExport[(c, r, y, s)]),
+            wy,
+            ",",
+            JuMP.value(vDummyExport[(c, r, y, s), wy]),
         )
     end
 end;
 close(fvDummyExport);
 
 fvStorageInp = open("output/vStorageInp.csv", "w");
-println(fvStorageInp, "stg,comm,region,year,timeslice,value");
-for (st1, c, r, y, s) in mvStorageInp
-    if JuMP.value(vStorageInp[(st1, c, r, y, s)]) != 0
+println(fvStorageInp, "stg,comm,region,year,timeslice,wyear,value");
+for (st1, c, r, y, s) in mvStorageInp, wy in wyear
+    if JuMP.value(vStorageInp[(st1, c, r, y, s), wy]) != 0
         println(
             fvStorageInp,
             st1,
@@ -836,16 +872,18 @@ for (st1, c, r, y, s) in mvStorageInp
             ",",
             s,
             ",",
-            JuMP.value(vStorageInp[(st1, c, r, y, s)]),
+            wy,
+            ",",
+            JuMP.value(vStorageInp[(st1, c, r, y, s), wy]),
         )
     end
 end;
 close(fvStorageInp);
 
 fvStorageOut = open("output/vStorageOut.csv", "w");
-println(fvStorageOut, "stg,comm,region,year,timeslice,value");
-for (st1, c, r, y, s) in mvStorageOut
-    if JuMP.value(vStorageOut[(st1, c, r, y, s)]) != 0
+println(fvStorageOut, "stg,comm,region,year,timeslice,wyear,value");
+for (st1, c, r, y, s) in mvStorageOut, wy in wyear
+    if JuMP.value(vStorageOut[(st1, c, r, y, s), wy]) != 0
         println(
             fvStorageOut,
             st1,
@@ -858,16 +896,18 @@ for (st1, c, r, y, s) in mvStorageOut
             ",",
             s,
             ",",
-            JuMP.value(vStorageOut[(st1, c, r, y, s)]),
+            wy,
+            ",",
+            JuMP.value(vStorageOut[(st1, c, r, y, s), wy]),
         )
     end
 end;
 close(fvStorageOut);
 
 fvStorageLevel = open("output/vStorageLevel.csv", "w");
-println(fvStorageLevel, "stg,comm,region,year,timeslice,value");
-for (st1, c, r, y, s) in mvStorageLevel
-    if JuMP.value(vStorageLevel[(st1, c, r, y, s)]) != 0
+println(fvStorageLevel, "stg,comm,region,year,timeslice,wyear,value");
+for (st1, c, r, y, s) in mvStorageLevel, wy in wyear
+    if JuMP.value(vStorageLevel[(st1, c, r, y, s), wy]) != 0
         println(
             fvStorageLevel,
             st1,
@@ -880,16 +920,18 @@ for (st1, c, r, y, s) in mvStorageLevel
             ",",
             s,
             ",",
-            JuMP.value(vStorageLevel[(st1, c, r, y, s)]),
+            wy,
+            ",",
+            JuMP.value(vStorageLevel[(st1, c, r, y, s), wy]),
         )
     end
 end;
 close(fvStorageLevel);
 
 fvStorageShort = open("output/vStorageShort.csv", "w");
-println(fvStorageShort, "stg,tier,comm,region,year,timeslice,value");
-for (st1, tr, c, r, y, s) in meqStorageTarget
-    if JuMP.value(vStorageShort[(st1, tr, c, r, y, s)]) != 0
+println(fvStorageShort, "stg,tier,comm,region,year,timeslice,wyear,value");
+for (st1, tr, c, r, y, s) in meqStorageTarget, wy in wyear
+    if JuMP.value(vStorageShort[(st1, tr, c, r, y, s), wy]) != 0
         println(
             fvStorageShort,
             st1,
@@ -904,7 +946,9 @@ for (st1, tr, c, r, y, s) in meqStorageTarget
             ",",
             s,
             ",",
-            JuMP.value(vStorageShort[(st1, tr, c, r, y, s)]),
+            wy,
+            ",",
+            JuMP.value(vStorageShort[(st1, tr, c, r, y, s), wy]),
         )
     end
 end;
@@ -1055,9 +1099,9 @@ end;
 close(fvStorageNewCap);
 
 fvImportTot = open("output/vImportTot.csv", "w");
-println(fvImportTot, "comm,region,year,timeslice,value");
-for (c, r, y, s) in mImport
-    if JuMP.value(vImportTot[(c, r, y, s)]) != 0
+println(fvImportTot, "comm,region,year,timeslice,wyear,value");
+for (c, r, y, s) in mImport, wy in wyear
+    if JuMP.value(vImportTot[(c, r, y, s), wy]) != 0
         println(
             fvImportTot,
             c,
@@ -1068,16 +1112,18 @@ for (c, r, y, s) in mImport
             ",",
             s,
             ",",
-            JuMP.value(vImportTot[(c, r, y, s)]),
+            wy,
+            ",",
+            JuMP.value(vImportTot[(c, r, y, s), wy]),
         )
     end
 end;
 close(fvImportTot);
 
 fvExportTot = open("output/vExportTot.csv", "w");
-println(fvExportTot, "comm,region,year,timeslice,value");
-for (c, r, y, s) in mExport
-    if JuMP.value(vExportTot[(c, r, y, s)]) != 0
+println(fvExportTot, "comm,region,year,timeslice,wyear,value");
+for (c, r, y, s) in mExport, wy in wyear
+    if JuMP.value(vExportTot[(c, r, y, s), wy]) != 0
         println(
             fvExportTot,
             c,
@@ -1088,16 +1134,18 @@ for (c, r, y, s) in mExport
             ",",
             s,
             ",",
-            JuMP.value(vExportTot[(c, r, y, s)]),
+            wy,
+            ",",
+            JuMP.value(vExportTot[(c, r, y, s), wy]),
         )
     end
 end;
 close(fvExportTot);
 
 fvTradeIr = open("output/vTradeIr.csv", "w");
-println(fvTradeIr, "trade,comm,src,dst,year,timeslice,value");
-for (t1, c, r, rp, y, s) in mvTradeIr
-    if JuMP.value(vTradeIr[(t1, c, r, rp, y, s)]) != 0
+println(fvTradeIr, "trade,comm,src,dst,year,timeslice,wyear,value");
+for (t1, c, r, rp, y, s) in mvTradeIr, wy in wyear
+    if JuMP.value(vTradeIr[(t1, c, r, rp, y, s), wy]) != 0
         println(
             fvTradeIr,
             t1,
@@ -1112,16 +1160,18 @@ for (t1, c, r, rp, y, s) in mvTradeIr
             ",",
             s,
             ",",
-            JuMP.value(vTradeIr[(t1, c, r, rp, y, s)]),
+            wy,
+            ",",
+            JuMP.value(vTradeIr[(t1, c, r, rp, y, s), wy]),
         )
     end
 end;
 close(fvTradeIr);
 
 fvTradeIrAInp = open("output/vTradeIrAInp.csv", "w");
-println(fvTradeIrAInp, "trade,comm,region,year,timeslice,value");
-for (t1, c, r, y, s) in mvTradeIrAInp
-    if JuMP.value(vTradeIrAInp[(t1, c, r, y, s)]) != 0
+println(fvTradeIrAInp, "trade,comm,region,year,timeslice,wyear,value");
+for (t1, c, r, y, s) in mvTradeIrAInp, wy in wyear
+    if JuMP.value(vTradeIrAInp[(t1, c, r, y, s), wy]) != 0
         println(
             fvTradeIrAInp,
             t1,
@@ -1134,16 +1184,18 @@ for (t1, c, r, y, s) in mvTradeIrAInp
             ",",
             s,
             ",",
-            JuMP.value(vTradeIrAInp[(t1, c, r, y, s)]),
+            wy,
+            ",",
+            JuMP.value(vTradeIrAInp[(t1, c, r, y, s), wy]),
         )
     end
 end;
 close(fvTradeIrAInp);
 
 fvTradeIrAInpTot = open("output/vTradeIrAInpTot.csv", "w");
-println(fvTradeIrAInpTot, "comm,region,year,timeslice,value");
-for (c, r, y, s) in mvTradeIrAInpTot
-    if JuMP.value(vTradeIrAInpTot[(c, r, y, s)]) != 0
+println(fvTradeIrAInpTot, "comm,region,year,timeslice,wyear,value");
+for (c, r, y, s) in mvTradeIrAInpTot, wy in wyear
+    if JuMP.value(vTradeIrAInpTot[(c, r, y, s), wy]) != 0
         println(
             fvTradeIrAInpTot,
             c,
@@ -1154,16 +1206,18 @@ for (c, r, y, s) in mvTradeIrAInpTot
             ",",
             s,
             ",",
-            JuMP.value(vTradeIrAInpTot[(c, r, y, s)]),
+            wy,
+            ",",
+            JuMP.value(vTradeIrAInpTot[(c, r, y, s), wy]),
         )
     end
 end;
 close(fvTradeIrAInpTot);
 
 fvTradeIrAOut = open("output/vTradeIrAOut.csv", "w");
-println(fvTradeIrAOut, "trade,comm,region,year,timeslice,value");
-for (t1, c, r, y, s) in mvTradeIrAOut
-    if JuMP.value(vTradeIrAOut[(t1, c, r, y, s)]) != 0
+println(fvTradeIrAOut, "trade,comm,region,year,timeslice,wyear,value");
+for (t1, c, r, y, s) in mvTradeIrAOut, wy in wyear
+    if JuMP.value(vTradeIrAOut[(t1, c, r, y, s), wy]) != 0
         println(
             fvTradeIrAOut,
             t1,
@@ -1176,16 +1230,18 @@ for (t1, c, r, y, s) in mvTradeIrAOut
             ",",
             s,
             ",",
-            JuMP.value(vTradeIrAOut[(t1, c, r, y, s)]),
+            wy,
+            ",",
+            JuMP.value(vTradeIrAOut[(t1, c, r, y, s), wy]),
         )
     end
 end;
 close(fvTradeIrAOut);
 
 fvTradeIrAOutTot = open("output/vTradeIrAOutTot.csv", "w");
-println(fvTradeIrAOutTot, "comm,region,year,timeslice,value");
-for (c, r, y, s) in mvTradeIrAOutTot
-    if JuMP.value(vTradeIrAOutTot[(c, r, y, s)]) != 0
+println(fvTradeIrAOutTot, "comm,region,year,timeslice,wyear,value");
+for (c, r, y, s) in mvTradeIrAOutTot, wy in wyear
+    if JuMP.value(vTradeIrAOutTot[(c, r, y, s), wy]) != 0
         println(
             fvTradeIrAOutTot,
             c,
@@ -1196,7 +1252,9 @@ for (c, r, y, s) in mvTradeIrAOutTot
             ",",
             s,
             ",",
-            JuMP.value(vTradeIrAOutTot[(c, r, y, s)]),
+            wy,
+            ",",
+            JuMP.value(vTradeIrAOutTot[(c, r, y, s), wy]),
         )
     end
 end;
@@ -1212,9 +1270,9 @@ end;
 close(fvExportRowCum);
 
 fvExportRow = open("output/vExportRow.csv", "w");
-println(fvExportRow, "expp,comm,region,year,timeslice,value");
-for (e, c, r, y, s) in mExportRow
-    if JuMP.value(vExportRow[(e, c, r, y, s)]) != 0
+println(fvExportRow, "expp,comm,region,year,timeslice,wyear,value");
+for (e, c, r, y, s) in mExportRow, wy in wyear
+    if JuMP.value(vExportRow[(e, c, r, y, s), wy]) != 0
         println(
             fvExportRow,
             e,
@@ -1227,7 +1285,9 @@ for (e, c, r, y, s) in mExportRow
             ",",
             s,
             ",",
-            JuMP.value(vExportRow[(e, c, r, y, s)]),
+            wy,
+            ",",
+            JuMP.value(vExportRow[(e, c, r, y, s), wy]),
         )
     end
 end;
@@ -1243,9 +1303,9 @@ end;
 close(fvImportRowCum);
 
 fvImportRow = open("output/vImportRow.csv", "w");
-println(fvImportRow, "imp,comm,region,year,timeslice,value");
-for (i, c, r, y, s) in mImportRow
-    if JuMP.value(vImportRow[(i, c, r, y, s)]) != 0
+println(fvImportRow, "imp,comm,region,year,timeslice,wyear,value");
+for (i, c, r, y, s) in mImportRow, wy in wyear
+    if JuMP.value(vImportRow[(i, c, r, y, s), wy]) != 0
         println(
             fvImportRow,
             i,
@@ -1258,7 +1318,9 @@ for (i, c, r, y, s) in mImportRow
             ",",
             s,
             ",",
-            JuMP.value(vImportRow[(i, c, r, y, s)]),
+            wy,
+            ",",
+            JuMP.value(vImportRow[(i, c, r, y, s), wy]),
         )
     end
 end;

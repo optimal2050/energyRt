@@ -91,7 +91,8 @@ test_that("the duals of the rows are the known prices", {
   expect_true(energyRt:::.has_duals(r))
   bal <- du_rows(getData(r, "eqBal", merge = TRUE))
   expect_identical(names(bal),
-                   c("comm", "region", "year", "timeslice", "value", "dual",
+                   c("comm", "region", "year", "timeslice", "wyear", "value",
+                     "dual",
                      "decoded"))
   expect_false(any(bal$decoded))
   expect_equal(bal$dual, c(-5, -5), tolerance = 1e-6)

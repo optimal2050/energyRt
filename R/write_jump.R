@@ -632,7 +632,20 @@ names(.alias_set) <- .set_al
     ))
   }
   rs <- paste0(rs, .eqt.to.julia(gsub(".*[.][.][ ]*", "", eqt)))
-  rs
+  .jump_wyear_refs(rs)
+}
+
+# An operating variable is a container over two axes, the tuples of its map
+# and the weather years: `vTechAct[(t, r, y, s), wy]`. The translation above
+# writes one tuple, `vTechAct[(t, r, y, s, wy)]`; its last index is moved out.
+#' @noRd
+.jump_wyear_refs <- function(code) {
+  ov <- names(.variable_set)[vapply(.variable_set, function(d) "wyear" %in% d,
+                                    logical(1))]
+  if (!length(ov)) return(code)
+  gsub(paste0("(?<![A-Za-z0-9_])(", paste(ov, collapse = "|"),
+              ")\\[\\(([^()\\[\\]]*), ([A-Za-z0-9_]+)\\)\\]"),
+       "\\1[(\\2), \\3]", code, perl = TRUE)
 }
 
 # Julia `_VarFile` helper for DIRECT per-variable Arrow solution output. A drop-in
@@ -738,6 +751,15 @@ names(.alias_set) <- .set_al
     ix <- named[[nm]]
     cond <- if (grepl(";", ix, fixed = TRUE)) trimws(sub("^[^;]*;", "", ix)) else ""
     head <- trimws(sub(";.*$", "", ix))
+    # iterators after the map's tuple run over plain sets:
+    # `(t, r, y, s) in meqTechAfUp, wy in wyear`
+    more <- character()
+    more_rx <- ",\\s*([A-Za-z0-9_]+)\\s+in\\s+([A-Za-z0-9_]+)\\s*$"
+    while (grepl("^\\(", head) && grepl(more_rx, head)) {
+      it <- regmatches(head, regexec(more_rx, head))[[1]]
+      more <- c(stats::setNames(it[2], it[3]), more)
+      head <- trimws(sub(more_rx, "", head))
+    }
     tup <- trimws(sub("\\s+in\\s+.*$", "", head))
     set <- trimws(sub("^.*?\\s+in\\s+", "", head))
     vars <- trimws(strsplit(gsub("[()]", "", tup), ",")[[1]])
@@ -748,16 +770,21 @@ names(.alias_set) <- .set_al
     }
     if (length(cols) != length(vars)) cols <- paste0("i", seq_along(vars))
     cols <- .dedup2(sub("[.][0-9]+$", "", cols))
+    cols <- c(cols, names(more))
+    vars <- c(vars, unname(more))
+    ref <- paste(c(tup, unname(more)), collapse = ", ")
+    loop <- paste(c(paste(tup, "in", set), paste(more, "in", names(more))[nzchar(more)]),
+                  collapse = ", ")
     fh <- paste0("fd", nm)
     out <- c(out,
       sprintf('    %s = open("output/duals/constraints/%s.csv", "w");', fh, nm),
       sprintf('    println(%s, "%s,value,dual,decoded");', fh, paste(cols, collapse = ",")),
-      sprintf("    for %s in %s", tup, set),
+      sprintf("    for %s", loop),
       if (nzchar(cond)) sprintf("        (%s) || continue", cond),
-      sprintf("        _d = JuMP.dual(%s[%s])", nm, tup),
+      sprintf("        _d = JuMP.dual(%s[%s])", nm, ref),
       "        if _d != 0",
       sprintf('            println(%s, %s, ",", JuMP.value(%s[%s]), ",", _d, ",FALSE")',
-              fh, paste(vars, collapse = ', ",", '), nm, tup),
+              fh, paste(vars, collapse = ', ",", '), nm, ref),
       "        end",
       "    end;",
       sprintf("    close(%s);", fh))

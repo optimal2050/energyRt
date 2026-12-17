@@ -119,7 +119,7 @@ test_that("a `mult` data.frame works on a DOUBLE-INDEXED variable", {
   # The parameter keeps its OWN index list ...
   expect_match(eq, "pCnsMultMULTDF_1(year)", fixed = TRUE)
   # ... while the variable gets the aliased six.
-  expect_match(eq, "vTradeIr(trade, comm, src, dst, year, timeslice)",
+  expect_match(eq, "vTradeIr(trade, comm, src, dst, year, timeslice, wyear)",
                fixed = TRUE)
 
   # And it binds: 2 x total flow <= 6 caps the mesh at 3, so R3 buys 7 at 100.

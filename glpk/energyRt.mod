@@ -734,13 +734,13 @@ var vTechRetCost{tech, region, year};
 var vTechFixom{tech, region, year};
 var vTechVarom{tech, region, year};
 var vSupCost{sup, region, year};
-var vEmsFuelTot{comm, region, year, timeslice};
-var vBalance{comm, region, year, timeslice};
+var vEmsFuelTot{comm, region, year, timeslice, wyear};
+var vBalance{comm, region, year, timeslice, wyear};
 var vTotalCost{region, year};
 var vObjective;
 var vTaxCost{levy, region, year};
 var vSubsCost{levy, region, year};
-var vAggOutTot{comm, region, year, timeslice};
+var vAggOutTot{comm, region, year, timeslice, wyear};
 var vDummyImportCost{comm, region, year};
 var vDummyExportCost{comm, region, year};
 var vStorageFixom{stg, region, year};
@@ -781,34 +781,34 @@ var vTradeRetiredStock{trade, year} >= 0;
 var vTradeRetiredNewCap{trade, year, year} >= 0;
 var vTradeRetCost{trade, region, year};
 var vTechCap{tech, region, year} >= 0;
-var vTechAct{tech, region, year, timeslice} >= 0;
-var vTechInp{tech, comm, region, year, timeslice} >= 0;
-var vTechOut{tech, comm, region, year, timeslice} >= 0;
-var vTechAInp{tech, comm, region, year, timeslice} >= 0;
-var vTechAOut{tech, comm, region, year, timeslice} >= 0;
-var vSupOut{sup, comm, region, year, timeslice} >= 0;
+var vTechAct{tech, region, year, timeslice, wyear} >= 0;
+var vTechInp{tech, comm, region, year, timeslice, wyear} >= 0;
+var vTechOut{tech, comm, region, year, timeslice, wyear} >= 0;
+var vTechAInp{tech, comm, region, year, timeslice, wyear} >= 0;
+var vTechAOut{tech, comm, region, year, timeslice, wyear} >= 0;
+var vSupOut{sup, comm, region, year, timeslice, wyear} >= 0;
 var vSupReserve{sup, comm, region} >= 0;
-var vDemInp{comm, region, year, timeslice} >= 0;
-var vOutTot{comm, region, year, timeslice} >= 0;
-var vInpTot{comm, region, year, timeslice} >= 0;
+var vDemInp{comm, region, year, timeslice, wyear} >= 0;
+var vOutTot{comm, region, year, timeslice, wyear} >= 0;
+var vInpTot{comm, region, year, timeslice, wyear} >= 0;
 # [agg-rewrite] vInp2Lo/vOut2Lo removed: coarse-level flows are no longer split DOWN
 # to native timeslices. They now feed the commodity total at their OWN (coarse) balance
 # level, and finer levels aggregate UP (see eqOutTot/eqInpTot, mTimesliceFamily/pTimesliceAgg).
 # var vInp2Lo{comm, region, year, timeslice, timeslice} >= 0;
 # var vOut2Lo{comm, region, year, timeslice, timeslice} >= 0;
-var vSupOutTot{comm, region, year, timeslice} >= 0;
-var vTechInpTot{comm, region, year, timeslice} >= 0;
-var vTechOutTot{comm, region, year, timeslice} >= 0;
-var vStorageInpTot{comm, region, year, timeslice} >= 0;
-var vStorageOutTot{comm, region, year, timeslice} >= 0;
-var vStorageAInp{stg, comm, region, year, timeslice} >= 0;
-var vStorageAOut{stg, comm, region, year, timeslice} >= 0;
-var vDummyImport{comm, region, year, timeslice} >= 0;
-var vDummyExport{comm, region, year, timeslice} >= 0;
-var vStorageInp{stg, comm, region, year, timeslice} >= 0;
-var vStorageOut{stg, comm, region, year, timeslice} >= 0;
-var vStorageLevel{stg, comm, region, year, timeslice} >= 0;
-var vStorageShort{stg, tier, comm, region, year, timeslice} >= 0;
+var vSupOutTot{comm, region, year, timeslice, wyear} >= 0;
+var vTechInpTot{comm, region, year, timeslice, wyear} >= 0;
+var vTechOutTot{comm, region, year, timeslice, wyear} >= 0;
+var vStorageInpTot{comm, region, year, timeslice, wyear} >= 0;
+var vStorageOutTot{comm, region, year, timeslice, wyear} >= 0;
+var vStorageAInp{stg, comm, region, year, timeslice, wyear} >= 0;
+var vStorageAOut{stg, comm, region, year, timeslice, wyear} >= 0;
+var vDummyImport{comm, region, year, timeslice, wyear} >= 0;
+var vDummyExport{comm, region, year, timeslice, wyear} >= 0;
+var vStorageInp{stg, comm, region, year, timeslice, wyear} >= 0;
+var vStorageOut{stg, comm, region, year, timeslice, wyear} >= 0;
+var vStorageLevel{stg, comm, region, year, timeslice, wyear} >= 0;
+var vStorageShort{stg, tier, comm, region, year, timeslice, wyear} >= 0;
 var vStorageInv{stg, region, year} >= 0;
 var vStorageEac{stg, region, year} >= 0;
 var vStorageOutCap{stg, region, year} >= 0;
@@ -817,17 +817,17 @@ var vStorageInpCap{stg, region, year} >= 0;
 var vStorageInpNewCap{stg, region, year} >= 0;
 var vStorageStgNewCap{stg, region, year} >= 0;
 var vStorageOutNewCap{stg, region, year} >= 0;
-var vImportTot{comm, region, year, timeslice} >= 0;
-var vExportTot{comm, region, year, timeslice} >= 0;
-var vTradeIr{trade, comm, region, region, year, timeslice} >= 0;
-var vTradeIrAInp{trade, comm, region, year, timeslice} >= 0;
-var vTradeIrAInpTot{comm, region, year, timeslice} >= 0;
-var vTradeIrAOut{trade, comm, region, year, timeslice} >= 0;
-var vTradeIrAOutTot{comm, region, year, timeslice} >= 0;
+var vImportTot{comm, region, year, timeslice, wyear} >= 0;
+var vExportTot{comm, region, year, timeslice, wyear} >= 0;
+var vTradeIr{trade, comm, region, region, year, timeslice, wyear} >= 0;
+var vTradeIrAInp{trade, comm, region, year, timeslice, wyear} >= 0;
+var vTradeIrAInpTot{comm, region, year, timeslice, wyear} >= 0;
+var vTradeIrAOut{trade, comm, region, year, timeslice, wyear} >= 0;
+var vTradeIrAOutTot{comm, region, year, timeslice, wyear} >= 0;
 var vExportRowCum{expp, comm} >= 0;
-var vExportRow{expp, comm, region, year, timeslice} >= 0;
+var vExportRow{expp, comm, region, year, timeslice, wyear} >= 0;
 var vImportRowCum{imp, comm} >= 0;
-var vImportRow{imp, comm, region, year, timeslice} >= 0;
+var vImportRow{imp, comm, region, year, timeslice, wyear} >= 0;
 var vTradeCap{trade, year} >= 0;
 var vTradeInv{trade, region, year} >= 0;
 var vTradeNewCap{trade, year} >= 0;
@@ -839,56 +839,56 @@ var vTotalUserCosts{region, year};
 
 # Guid for add equation and add mapping & parameter to constrain
 # 22b584bd-a17a-4fa0-9cd9-f603ab684e47
-s.t.  eqTechSng2Sng{(t, r, c, cp, y, s) in meqTechSng2Sng}: sum{FORIF: (t,c,r,y,s) in mvTechInp} (vTechInp[t,c,r,y,s]*pTechCinp2use[t,c,r,y,s])+sum{rp in region:((t,c,r,rp) in mTechProcAggRegion)}(vTechInp[t,c,rp,y,s]*pTechCinp2use[t,c,r,y,s])+sum{sp in timeslice:((t,c,s,sp) in mTechProcAggTimeslice)}(pTimesliceAgg[y,s,sp]*vTechInp[t,c,r,y,sp]*pTechCinp2use[t,c,r,y,s])  =  (vTechOut[t,cp,r,y,s]) / (pTechUse2cact[t,cp,r,y,s]*pTechCact2cout[t,cp,r,y,s]);
+s.t.  eqTechSng2Sng{(t, r, c, cp, y, s) in meqTechSng2Sng, wy in wyear}: sum{FORIF: (t,c,r,y,s) in mvTechInp} (vTechInp[t,c,r,y,s,wy]*pTechCinp2use[t,c,r,y,s])+sum{rp in region:((t,c,r,rp) in mTechProcAggRegion)}(vTechInp[t,c,rp,y,s,wy]*pTechCinp2use[t,c,r,y,s])+sum{sp in timeslice:((t,c,s,sp) in mTechProcAggTimeslice)}(pTimesliceAgg[y,s,sp]*vTechInp[t,c,r,y,sp,wy]*pTechCinp2use[t,c,r,y,s])  =  (vTechOut[t,cp,r,y,s,wy]) / (pTechUse2cact[t,cp,r,y,s]*pTechCact2cout[t,cp,r,y,s]);
 
-s.t.  eqTechGrp2Sng{(t, r, g, cp, y, s) in meqTechGrp2Sng}: pTechGinp2use[t,g,r,y,s]*sum{c in comm:((t,g,c) in mTechGroupComm)}(sum{FORIF: (t,c,r,y,s) in mvTechInp} ((vTechInp[t,c,r,y,s]*pTechCinp2ginp[t,c,r,y,s]))+sum{rp in region:((t,c,r,rp) in mTechProcAggRegion)}(vTechInp[t,c,rp,y,s]*pTechCinp2ginp[t,c,r,y,s])+sum{sp in timeslice:((t,c,s,sp) in mTechProcAggTimeslice)}(pTimesliceAgg[y,s,sp]*vTechInp[t,c,r,y,sp]*pTechCinp2ginp[t,c,r,y,s]))  =  (vTechOut[t,cp,r,y,s]) / (pTechUse2cact[t,cp,r,y,s]*pTechCact2cout[t,cp,r,y,s]);
+s.t.  eqTechGrp2Sng{(t, r, g, cp, y, s) in meqTechGrp2Sng, wy in wyear}: pTechGinp2use[t,g,r,y,s]*sum{c in comm:((t,g,c) in mTechGroupComm)}(sum{FORIF: (t,c,r,y,s) in mvTechInp} ((vTechInp[t,c,r,y,s,wy]*pTechCinp2ginp[t,c,r,y,s]))+sum{rp in region:((t,c,r,rp) in mTechProcAggRegion)}(vTechInp[t,c,rp,y,s,wy]*pTechCinp2ginp[t,c,r,y,s])+sum{sp in timeslice:((t,c,s,sp) in mTechProcAggTimeslice)}(pTimesliceAgg[y,s,sp]*vTechInp[t,c,r,y,sp,wy]*pTechCinp2ginp[t,c,r,y,s]))  =  (vTechOut[t,cp,r,y,s,wy]) / (pTechUse2cact[t,cp,r,y,s]*pTechCact2cout[t,cp,r,y,s]);
 
-s.t.  eqTechSng2Grp{(t, r, c, gp, y, s) in meqTechSng2Grp}: sum{FORIF: (t,c,r,y,s) in mvTechInp} (vTechInp[t,c,r,y,s]*pTechCinp2use[t,c,r,y,s])+sum{rp in region:((t,c,r,rp) in mTechProcAggRegion)}(vTechInp[t,c,rp,y,s]*pTechCinp2use[t,c,r,y,s])+sum{sp in timeslice:((t,c,s,sp) in mTechProcAggTimeslice)}(pTimesliceAgg[y,s,sp]*vTechInp[t,c,r,y,sp]*pTechCinp2use[t,c,r,y,s])  =  sum{cp in comm:((t,gp,cp) in mTechGroupComm)}(sum{FORIF: (t,cp,r,y,s) in mvTechOut} (((vTechOut[t,cp,r,y,s]) / (pTechUse2cact[t,cp,r,y,s]*pTechCact2cout[t,cp,r,y,s]))));
+s.t.  eqTechSng2Grp{(t, r, c, gp, y, s) in meqTechSng2Grp, wy in wyear}: sum{FORIF: (t,c,r,y,s) in mvTechInp} (vTechInp[t,c,r,y,s,wy]*pTechCinp2use[t,c,r,y,s])+sum{rp in region:((t,c,r,rp) in mTechProcAggRegion)}(vTechInp[t,c,rp,y,s,wy]*pTechCinp2use[t,c,r,y,s])+sum{sp in timeslice:((t,c,s,sp) in mTechProcAggTimeslice)}(pTimesliceAgg[y,s,sp]*vTechInp[t,c,r,y,sp,wy]*pTechCinp2use[t,c,r,y,s])  =  sum{cp in comm:((t,gp,cp) in mTechGroupComm)}(sum{FORIF: (t,cp,r,y,s) in mvTechOut} (((vTechOut[t,cp,r,y,s,wy]) / (pTechUse2cact[t,cp,r,y,s]*pTechCact2cout[t,cp,r,y,s]))));
 
-s.t.  eqTechGrp2Grp{(t, r, g, gp, y, s) in meqTechGrp2Grp}: pTechGinp2use[t,g,r,y,s]*sum{c in comm:((t,g,c) in mTechGroupComm)}(sum{FORIF: (t,c,r,y,s) in mvTechInp} ((vTechInp[t,c,r,y,s]*pTechCinp2ginp[t,c,r,y,s]))+sum{rp in region:((t,c,r,rp) in mTechProcAggRegion)}(vTechInp[t,c,rp,y,s]*pTechCinp2ginp[t,c,r,y,s])+sum{sp in timeslice:((t,c,s,sp) in mTechProcAggTimeslice)}(pTimesliceAgg[y,s,sp]*vTechInp[t,c,r,y,sp]*pTechCinp2ginp[t,c,r,y,s]))  =  sum{cp in comm:((t,gp,cp) in mTechGroupComm)}(sum{FORIF: (t,cp,r,y,s) in mvTechOut} (((vTechOut[t,cp,r,y,s]) / (pTechUse2cact[t,cp,r,y,s]*pTechCact2cout[t,cp,r,y,s]))));
+s.t.  eqTechGrp2Grp{(t, r, g, gp, y, s) in meqTechGrp2Grp, wy in wyear}: pTechGinp2use[t,g,r,y,s]*sum{c in comm:((t,g,c) in mTechGroupComm)}(sum{FORIF: (t,c,r,y,s) in mvTechInp} ((vTechInp[t,c,r,y,s,wy]*pTechCinp2ginp[t,c,r,y,s]))+sum{rp in region:((t,c,r,rp) in mTechProcAggRegion)}(vTechInp[t,c,rp,y,s,wy]*pTechCinp2ginp[t,c,r,y,s])+sum{sp in timeslice:((t,c,s,sp) in mTechProcAggTimeslice)}(pTimesliceAgg[y,s,sp]*vTechInp[t,c,r,y,sp,wy]*pTechCinp2ginp[t,c,r,y,s]))  =  sum{cp in comm:((t,gp,cp) in mTechGroupComm)}(sum{FORIF: (t,cp,r,y,s) in mvTechOut} (((vTechOut[t,cp,r,y,s,wy]) / (pTechUse2cact[t,cp,r,y,s]*pTechCact2cout[t,cp,r,y,s]))));
 
-s.t.  eqTechShareInpLo{(t, r, g, c, y, s) in meqTechShareInpLo}: sum{FORIF: (t,c,r,y,s) in mvTechInp} (vTechInp[t,c,r,y,s])+sum{rp in region:((t,c,r,rp) in mTechProcAggRegion)}(vTechInp[t,c,rp,y,s])+sum{sp in timeslice:((t,c,s,sp) in mTechProcAggTimeslice)}(pTimesliceAgg[y,s,sp]*vTechInp[t,c,r,y,sp]) >= pTechShareLo[t,c,r,y,s]*sum{cp in comm:((t,g,cp) in mTechGroupComm)}(sum{FORIF: (t,cp,r,y,s) in mvTechInp} (vTechInp[t,cp,r,y,s])+sum{rp in region:((t,cp,r,rp) in mTechProcAggRegion)}(vTechInp[t,cp,rp,y,s])+sum{sp in timeslice:((t,cp,s,sp) in mTechProcAggTimeslice)}(pTimesliceAgg[y,s,sp]*vTechInp[t,cp,r,y,sp]));
-s.t.  eqTechShareInpFx{(t, r, g, c, y, s) in meqTechShareInpFx}: sum{FORIF: (t,c,r,y,s) in mvTechInp} (vTechInp[t,c,r,y,s])+sum{rp in region:((t,c,r,rp) in mTechProcAggRegion)}(vTechInp[t,c,rp,y,s])+sum{sp in timeslice:((t,c,s,sp) in mTechProcAggTimeslice)}(pTimesliceAgg[y,s,sp]*vTechInp[t,c,r,y,sp]) = pTechShareLo[t,c,r,y,s]*sum{cp in comm:((t,g,cp) in mTechGroupComm)}(sum{FORIF: (t,cp,r,y,s) in mvTechInp} (vTechInp[t,cp,r,y,s])+sum{rp in region:((t,cp,r,rp) in mTechProcAggRegion)}(vTechInp[t,cp,rp,y,s])+sum{sp in timeslice:((t,cp,s,sp) in mTechProcAggTimeslice)}(pTimesliceAgg[y,s,sp]*vTechInp[t,cp,r,y,sp]));
+s.t.  eqTechShareInpLo{(t, r, g, c, y, s) in meqTechShareInpLo, wy in wyear}: sum{FORIF: (t,c,r,y,s) in mvTechInp} (vTechInp[t,c,r,y,s,wy])+sum{rp in region:((t,c,r,rp) in mTechProcAggRegion)}(vTechInp[t,c,rp,y,s,wy])+sum{sp in timeslice:((t,c,s,sp) in mTechProcAggTimeslice)}(pTimesliceAgg[y,s,sp]*vTechInp[t,c,r,y,sp,wy]) >= pTechShareLo[t,c,r,y,s]*sum{cp in comm:((t,g,cp) in mTechGroupComm)}(sum{FORIF: (t,cp,r,y,s) in mvTechInp} (vTechInp[t,cp,r,y,s,wy])+sum{rp in region:((t,cp,r,rp) in mTechProcAggRegion)}(vTechInp[t,cp,rp,y,s,wy])+sum{sp in timeslice:((t,cp,s,sp) in mTechProcAggTimeslice)}(pTimesliceAgg[y,s,sp]*vTechInp[t,cp,r,y,sp,wy]));
+s.t.  eqTechShareInpFx{(t, r, g, c, y, s) in meqTechShareInpFx, wy in wyear}: sum{FORIF: (t,c,r,y,s) in mvTechInp} (vTechInp[t,c,r,y,s,wy])+sum{rp in region:((t,c,r,rp) in mTechProcAggRegion)}(vTechInp[t,c,rp,y,s,wy])+sum{sp in timeslice:((t,c,s,sp) in mTechProcAggTimeslice)}(pTimesliceAgg[y,s,sp]*vTechInp[t,c,r,y,sp,wy]) = pTechShareLo[t,c,r,y,s]*sum{cp in comm:((t,g,cp) in mTechGroupComm)}(sum{FORIF: (t,cp,r,y,s) in mvTechInp} (vTechInp[t,cp,r,y,s,wy])+sum{rp in region:((t,cp,r,rp) in mTechProcAggRegion)}(vTechInp[t,cp,rp,y,s,wy])+sum{sp in timeslice:((t,cp,s,sp) in mTechProcAggTimeslice)}(pTimesliceAgg[y,s,sp]*vTechInp[t,cp,r,y,sp,wy]));
 
-s.t.  eqTechShareInpUp{(t, r, g, c, y, s) in meqTechShareInpUp}: sum{FORIF: (t,c,r,y,s) in mvTechInp} (vTechInp[t,c,r,y,s])+sum{rp in region:((t,c,r,rp) in mTechProcAggRegion)}(vTechInp[t,c,rp,y,s])+sum{sp in timeslice:((t,c,s,sp) in mTechProcAggTimeslice)}(pTimesliceAgg[y,s,sp]*vTechInp[t,c,r,y,sp]) <= pTechShareUp[t,c,r,y,s]*sum{cp in comm:((t,g,cp) in mTechGroupComm)}(sum{FORIF: (t,cp,r,y,s) in mvTechInp} (vTechInp[t,cp,r,y,s])+sum{rp in region:((t,cp,r,rp) in mTechProcAggRegion)}(vTechInp[t,cp,rp,y,s])+sum{sp in timeslice:((t,cp,s,sp) in mTechProcAggTimeslice)}(pTimesliceAgg[y,s,sp]*vTechInp[t,cp,r,y,sp]));
+s.t.  eqTechShareInpUp{(t, r, g, c, y, s) in meqTechShareInpUp, wy in wyear}: sum{FORIF: (t,c,r,y,s) in mvTechInp} (vTechInp[t,c,r,y,s,wy])+sum{rp in region:((t,c,r,rp) in mTechProcAggRegion)}(vTechInp[t,c,rp,y,s,wy])+sum{sp in timeslice:((t,c,s,sp) in mTechProcAggTimeslice)}(pTimesliceAgg[y,s,sp]*vTechInp[t,c,r,y,sp,wy]) <= pTechShareUp[t,c,r,y,s]*sum{cp in comm:((t,g,cp) in mTechGroupComm)}(sum{FORIF: (t,cp,r,y,s) in mvTechInp} (vTechInp[t,cp,r,y,s,wy])+sum{rp in region:((t,cp,r,rp) in mTechProcAggRegion)}(vTechInp[t,cp,rp,y,s,wy])+sum{sp in timeslice:((t,cp,s,sp) in mTechProcAggTimeslice)}(pTimesliceAgg[y,s,sp]*vTechInp[t,cp,r,y,sp,wy]));
 
-s.t.  eqTechShareOutLo{(t, r, g, c, y, s) in meqTechShareOutLo}: vTechOut[t,c,r,y,s]  >=  pTechShareLo[t,c,r,y,s]*sum{cp in comm:((t,g,cp) in mTechGroupComm)}(sum{FORIF: (t,cp,r,y,s) in mvTechOut} (vTechOut[t,cp,r,y,s]));
-s.t.  eqTechShareOutFx{(t, r, g, c, y, s) in meqTechShareOutFx}: vTechOut[t,c,r,y,s]  =  pTechShareLo[t,c,r,y,s]*sum{cp in comm:((t,g,cp) in mTechGroupComm)}(sum{FORIF: (t,cp,r,y,s) in mvTechOut} (vTechOut[t,cp,r,y,s]));
+s.t.  eqTechShareOutLo{(t, r, g, c, y, s) in meqTechShareOutLo, wy in wyear}: vTechOut[t,c,r,y,s,wy]  >=  pTechShareLo[t,c,r,y,s]*sum{cp in comm:((t,g,cp) in mTechGroupComm)}(sum{FORIF: (t,cp,r,y,s) in mvTechOut} (vTechOut[t,cp,r,y,s,wy]));
+s.t.  eqTechShareOutFx{(t, r, g, c, y, s) in meqTechShareOutFx, wy in wyear}: vTechOut[t,c,r,y,s,wy]  =  pTechShareLo[t,c,r,y,s]*sum{cp in comm:((t,g,cp) in mTechGroupComm)}(sum{FORIF: (t,cp,r,y,s) in mvTechOut} (vTechOut[t,cp,r,y,s,wy]));
 
-s.t.  eqTechShareOutUp{(t, r, g, c, y, s) in meqTechShareOutUp}: vTechOut[t,c,r,y,s] <=  pTechShareUp[t,c,r,y,s]*sum{cp in comm:((t,g,cp) in mTechGroupComm)}(sum{FORIF: (t,cp,r,y,s) in mvTechOut} (vTechOut[t,cp,r,y,s]));
+s.t.  eqTechShareOutUp{(t, r, g, c, y, s) in meqTechShareOutUp, wy in wyear}: vTechOut[t,c,r,y,s,wy] <=  pTechShareUp[t,c,r,y,s]*sum{cp in comm:((t,g,cp) in mTechGroupComm)}(sum{FORIF: (t,cp,r,y,s) in mvTechOut} (vTechOut[t,cp,r,y,s,wy]));
 
-s.t.  eqTechAInp{(t, c, r, y, s) in meqTechAInp}: sum{FORIF: (t,c,r,y,s) in mvTechAInp} (vTechAInp[t,c,r,y,s])+sum{rp in region:((t,c,r,rp) in mTechProcAggRegion and (t,c,rp,y,s) in mvTechAInp)}(vTechAInp[t,c,rp,y,s])  =  pTimesliceShare[s]*(sum{FORIF: (t,c,r,y,s) in mTechCap2AInp} ((vTechCap[t,r,y]*pTechCap2AInp[t,c,r,y,s]))+sum{FORIF: (t,c,r,y,s) in mTechNCap2AInp} ((vTechNewCap[t,r,y]*pTechNCap2AInp[t,c,r,y,s]))+sum{FORIF: (t,c,r,y,s) in mTechPho2AInp} ((sum{FORIF: (t,r,y) in mvTechPhaseOut} (vTechPhaseOut[t,r,y])*pTechPho2AInp[t,c,r,y,s]))+sum{FORIF: (t,c,r,y,s) in mTechRet2AInp} (((sum{FORIF: (t,r,y) in mvTechRetiredStock} (vTechRetiredStock[t,r,y])+sum{yp in year:((t,r,yp,y) in mvTechRetiredNewCap)}(vTechRetiredNewCap[t,r,yp,y]))*pTechRet2AInp[t,c,r,y,s])))+sum{sp in timeslice:((c,s,sp) in mCommTimesliceOrParent)}(pTimesliceAgg[y,s,sp]*(sum{FORIF: (t,c,r,y,sp) in mTechAct2AInp} ((vTechAct[t,r,y,sp]*pTechAct2AInp[t,c,r,y,sp]))+sum{cp in comm:((t,c,cp,r,y,sp) in mTechCinp2AInp)}(pTechCinp2AInp[t,c,cp,r,y,sp]*vTechInp[t,cp,r,y,sp])+sum{cp in comm:((t,c,cp,r,y,sp) in mTechCout2AInp)}(pTechCout2AInp[t,c,cp,r,y,sp]*vTechOut[t,cp,r,y,sp])));
+s.t.  eqTechAInp{(t, c, r, y, s) in meqTechAInp, wy in wyear}: sum{FORIF: (t,c,r,y,s) in mvTechAInp} (vTechAInp[t,c,r,y,s,wy])+sum{rp in region:((t,c,r,rp) in mTechProcAggRegion and (t,c,rp,y,s) in mvTechAInp)}(vTechAInp[t,c,rp,y,s,wy])  =  pTimesliceShare[s]*(sum{FORIF: (t,c,r,y,s) in mTechCap2AInp} ((vTechCap[t,r,y]*pTechCap2AInp[t,c,r,y,s]))+sum{FORIF: (t,c,r,y,s) in mTechNCap2AInp} ((vTechNewCap[t,r,y]*pTechNCap2AInp[t,c,r,y,s]))+sum{FORIF: (t,c,r,y,s) in mTechPho2AInp} ((sum{FORIF: (t,r,y) in mvTechPhaseOut} (vTechPhaseOut[t,r,y])*pTechPho2AInp[t,c,r,y,s]))+sum{FORIF: (t,c,r,y,s) in mTechRet2AInp} (((sum{FORIF: (t,r,y) in mvTechRetiredStock} (vTechRetiredStock[t,r,y])+sum{yp in year:((t,r,yp,y) in mvTechRetiredNewCap)}(vTechRetiredNewCap[t,r,yp,y]))*pTechRet2AInp[t,c,r,y,s])))+sum{sp in timeslice:((c,s,sp) in mCommTimesliceOrParent)}(pTimesliceAgg[y,s,sp]*(sum{FORIF: (t,c,r,y,sp) in mTechAct2AInp} ((vTechAct[t,r,y,sp,wy]*pTechAct2AInp[t,c,r,y,sp]))+sum{cp in comm:((t,c,cp,r,y,sp) in mTechCinp2AInp)}(pTechCinp2AInp[t,c,cp,r,y,sp]*vTechInp[t,cp,r,y,sp,wy])+sum{cp in comm:((t,c,cp,r,y,sp) in mTechCout2AInp)}(pTechCout2AInp[t,c,cp,r,y,sp]*vTechOut[t,cp,r,y,sp,wy])));
 
-s.t.  eqTechAOut{(t, c, r, y, s) in meqTechAOut}: sum{FORIF: (t,c,r,y,s) in mvTechAOut} (vTechAOut[t,c,r,y,s])+sum{rp in region:((t,c,r,rp) in mTechProcAggRegion and (t,c,rp,y,s) in mvTechAOut)}(vTechAOut[t,c,rp,y,s])  =  pTimesliceShare[s]*(sum{FORIF: (t,c,r,y,s) in mTechCap2AOut} ((vTechCap[t,r,y]*pTechCap2AOut[t,c,r,y,s]))+sum{FORIF: (t,c,r,y,s) in mTechNCap2AOut} ((vTechNewCap[t,r,y]*pTechNCap2AOut[t,c,r,y,s]))+sum{FORIF: (t,c,r,y,s) in mTechPho2AOut} ((sum{FORIF: (t,r,y) in mvTechPhaseOut} (vTechPhaseOut[t,r,y])*pTechPho2AOut[t,c,r,y,s]))+sum{FORIF: (t,c,r,y,s) in mTechRet2AOut} (((sum{FORIF: (t,r,y) in mvTechRetiredStock} (vTechRetiredStock[t,r,y])+sum{yp in year:((t,r,yp,y) in mvTechRetiredNewCap)}(vTechRetiredNewCap[t,r,yp,y]))*pTechRet2AOut[t,c,r,y,s])))+sum{sp in timeslice:((c,s,sp) in mCommTimesliceOrParent)}(pTimesliceAgg[y,s,sp]*(sum{FORIF: (t,c,r,y,sp) in mTechAct2AOut} ((vTechAct[t,r,y,sp]*pTechAct2AOut[t,c,r,y,sp]))+sum{cp in comm:((t,c,cp,r,y,sp) in mTechCinp2AOut)}(pTechCinp2AOut[t,c,cp,r,y,sp]*vTechInp[t,cp,r,y,sp])+sum{cp in comm:((t,c,cp,r,y,sp) in mTechCout2AOut)}(pTechCout2AOut[t,c,cp,r,y,sp]*vTechOut[t,cp,r,y,sp])));
+s.t.  eqTechAOut{(t, c, r, y, s) in meqTechAOut, wy in wyear}: sum{FORIF: (t,c,r,y,s) in mvTechAOut} (vTechAOut[t,c,r,y,s,wy])+sum{rp in region:((t,c,r,rp) in mTechProcAggRegion and (t,c,rp,y,s) in mvTechAOut)}(vTechAOut[t,c,rp,y,s,wy])  =  pTimesliceShare[s]*(sum{FORIF: (t,c,r,y,s) in mTechCap2AOut} ((vTechCap[t,r,y]*pTechCap2AOut[t,c,r,y,s]))+sum{FORIF: (t,c,r,y,s) in mTechNCap2AOut} ((vTechNewCap[t,r,y]*pTechNCap2AOut[t,c,r,y,s]))+sum{FORIF: (t,c,r,y,s) in mTechPho2AOut} ((sum{FORIF: (t,r,y) in mvTechPhaseOut} (vTechPhaseOut[t,r,y])*pTechPho2AOut[t,c,r,y,s]))+sum{FORIF: (t,c,r,y,s) in mTechRet2AOut} (((sum{FORIF: (t,r,y) in mvTechRetiredStock} (vTechRetiredStock[t,r,y])+sum{yp in year:((t,r,yp,y) in mvTechRetiredNewCap)}(vTechRetiredNewCap[t,r,yp,y]))*pTechRet2AOut[t,c,r,y,s])))+sum{sp in timeslice:((c,s,sp) in mCommTimesliceOrParent)}(pTimesliceAgg[y,s,sp]*(sum{FORIF: (t,c,r,y,sp) in mTechAct2AOut} ((vTechAct[t,r,y,sp,wy]*pTechAct2AOut[t,c,r,y,sp]))+sum{cp in comm:((t,c,cp,r,y,sp) in mTechCinp2AOut)}(pTechCinp2AOut[t,c,cp,r,y,sp]*vTechInp[t,cp,r,y,sp,wy])+sum{cp in comm:((t,c,cp,r,y,sp) in mTechCout2AOut)}(pTechCout2AOut[t,c,cp,r,y,sp]*vTechOut[t,cp,r,y,sp,wy])));
 
-s.t.  eqTechAfLo{(t, r, y, s) in meqTechAfLo}: pTechAfLo[t,r,y,s]*pTechCap2act[t]*vTechCap[t,r,y]*pTimesliceShare[s]*prod{wth1 in mTechWeatherAfLo_ix[t]}(pTechWeatherAfLo[wth1,t]*sum{rw in region:((wth1,r,rw) in mWeatherRegionAt)}(sum{sw in mTimesliceAncestorE_ix[s]}(sum{wy in wyear}(pWyearWeight[wy]*pWeather[wth1,wy,rw,y,sw])))) <=  vTechAct[t,r,y,s];
+s.t.  eqTechAfLo{(t, r, y, s) in meqTechAfLo, wy in wyear}: pTechAfLo[t,r,y,s]*pTechCap2act[t]*vTechCap[t,r,y]*pTimesliceShare[s]*prod{wth1 in mTechWeatherAfLo_ix[t]}(pTechWeatherAfLo[wth1,t]*sum{rw in region:((wth1,r,rw) in mWeatherRegionAt)}(sum{sw in mTimesliceAncestorE_ix[s]}(pWeather[wth1,wy,rw,y,sw]))) <=  vTechAct[t,r,y,s,wy];
 
-s.t.  eqTechAfUp{(t, r, y, s) in meqTechAfUp}: vTechAct[t,r,y,s] <=  pTechAfUp[t,r,y,s]*pTechCap2act[t]*vTechCap[t,r,y]*pTimesliceShare[s]*prod{wth1 in mTechWeatherAfUp_ix[t]}(pTechWeatherAfUp[wth1,t]*sum{rw in region:((wth1,r,rw) in mWeatherRegionAt)}(sum{sw in mTimesliceAncestorE_ix[s]}(sum{wy in wyear}(pWyearWeight[wy]*pWeather[wth1,wy,rw,y,sw]))));
+s.t.  eqTechAfUp{(t, r, y, s) in meqTechAfUp, wy in wyear}: vTechAct[t,r,y,s,wy] <=  pTechAfUp[t,r,y,s]*pTechCap2act[t]*vTechCap[t,r,y]*pTimesliceShare[s]*prod{wth1 in mTechWeatherAfUp_ix[t]}(pTechWeatherAfUp[wth1,t]*sum{rw in region:((wth1,r,rw) in mWeatherRegionAt)}(sum{sw in mTimesliceAncestorE_ix[s]}(pWeather[wth1,wy,rw,y,sw])));
 
-s.t.  eqTechAfFx{(t, r, y, s) in meqTechAfFx}: vTechAct[t,r,y,s] =  pTechAfLo[t,r,y,s]*pTechCap2act[t]*vTechCap[t,r,y]*pTimesliceShare[s]*prod{wth1 in mTechWeatherAfLo_ix[t]}(pTechWeatherAfLo[wth1,t]*sum{rw in region:((wth1,r,rw) in mWeatherRegionAt)}(sum{sw in mTimesliceAncestorE_ix[s]}(sum{wy in wyear}(pWyearWeight[wy]*pWeather[wth1,wy,rw,y,sw]))));
+s.t.  eqTechAfFx{(t, r, y, s) in meqTechAfFx, wy in wyear}: vTechAct[t,r,y,s,wy] =  pTechAfLo[t,r,y,s]*pTechCap2act[t]*vTechCap[t,r,y]*pTimesliceShare[s]*prod{wth1 in mTechWeatherAfLo_ix[t]}(pTechWeatherAfLo[wth1,t]*sum{rw in region:((wth1,r,rw) in mWeatherRegionAt)}(sum{sw in mTimesliceAncestorE_ix[s]}(pWeather[wth1,wy,rw,y,sw])));
 
-s.t.  eqTechAfsLo{(t, r, y, s) in meqTechAfsLo}: pTechAfsLo[t,r,y,s]*pTechCap2act[t]*vTechCap[t,r,y]*pTimesliceShare[s]*prod{wth1 in mTechWeatherAfsLo_ix[t]}(pTechWeatherAfsLo[wth1,t]*sum{rw in region:((wth1,r,rw) in mWeatherRegionAt)}(sum{sw in mTimesliceAncestorE_ix[s]}(sum{wy in wyear}(pWyearWeight[wy]*pWeather[wth1,wy,rw,y,sw])))) <=  sum{sp in timeslice:((s,sp) in mTimesliceParentChildE)}(pTimesliceAgg[y,s,sp]*sum{FORIF: (t,r,y,sp) in mvTechAct} (vTechAct[t,r,y,sp]));
-s.t.  eqTechAfsFx{(t, r, y, s) in meqTechAfsFx}: pTechAfsLo[t,r,y,s]*pTechCap2act[t]*vTechCap[t,r,y]*pTimesliceShare[s]*prod{wth1 in mTechWeatherAfsLo_ix[t]}(pTechWeatherAfsLo[wth1,t]*sum{rw in region:((wth1,r,rw) in mWeatherRegionAt)}(sum{sw in mTimesliceAncestorE_ix[s]}(sum{wy in wyear}(pWyearWeight[wy]*pWeather[wth1,wy,rw,y,sw])))) =  sum{sp in timeslice:((s,sp) in mTimesliceParentChildE)}(pTimesliceAgg[y,s,sp]*sum{FORIF: (t,r,y,sp) in mvTechAct} (vTechAct[t,r,y,sp]));
+s.t.  eqTechAfsLo{(t, r, y, s) in meqTechAfsLo, wy in wyear}: pTechAfsLo[t,r,y,s]*pTechCap2act[t]*vTechCap[t,r,y]*pTimesliceShare[s]*prod{wth1 in mTechWeatherAfsLo_ix[t]}(pTechWeatherAfsLo[wth1,t]*sum{rw in region:((wth1,r,rw) in mWeatherRegionAt)}(sum{sw in mTimesliceAncestorE_ix[s]}(pWeather[wth1,wy,rw,y,sw]))) <=  sum{sp in timeslice:((s,sp) in mTimesliceParentChildE)}(pTimesliceAgg[y,s,sp]*sum{FORIF: (t,r,y,sp) in mvTechAct} (vTechAct[t,r,y,sp,wy]));
+s.t.  eqTechAfsFx{(t, r, y, s) in meqTechAfsFx, wy in wyear}: pTechAfsLo[t,r,y,s]*pTechCap2act[t]*vTechCap[t,r,y]*pTimesliceShare[s]*prod{wth1 in mTechWeatherAfsLo_ix[t]}(pTechWeatherAfsLo[wth1,t]*sum{rw in region:((wth1,r,rw) in mWeatherRegionAt)}(sum{sw in mTimesliceAncestorE_ix[s]}(pWeather[wth1,wy,rw,y,sw]))) =  sum{sp in timeslice:((s,sp) in mTimesliceParentChildE)}(pTimesliceAgg[y,s,sp]*sum{FORIF: (t,r,y,sp) in mvTechAct} (vTechAct[t,r,y,sp,wy]));
 
-s.t.  eqTechAfsUp{(t, r, y, s) in meqTechAfsUp}: sum{sp in timeslice:((s,sp) in mTimesliceParentChildE)}(pTimesliceAgg[y,s,sp]*sum{FORIF: (t,r,y,sp) in mvTechAct} (vTechAct[t,r,y,sp])) <= pTechAfsUp[t,r,y,s]*pTechCap2act[t]*vTechCap[t,r,y]*pTimesliceShare[s]*prod{wth1 in mTechWeatherAfsUp_ix[t]}(pTechWeatherAfsUp[wth1,t]*sum{rw in region:((wth1,r,rw) in mWeatherRegionAt)}(sum{sw in mTimesliceAncestorE_ix[s]}(sum{wy in wyear}(pWyearWeight[wy]*pWeather[wth1,wy,rw,y,sw]))));
+s.t.  eqTechAfsUp{(t, r, y, s) in meqTechAfsUp, wy in wyear}: sum{sp in timeslice:((s,sp) in mTimesliceParentChildE)}(pTimesliceAgg[y,s,sp]*sum{FORIF: (t,r,y,sp) in mvTechAct} (vTechAct[t,r,y,sp,wy])) <= pTechAfsUp[t,r,y,s]*pTechCap2act[t]*vTechCap[t,r,y]*pTimesliceShare[s]*prod{wth1 in mTechWeatherAfsUp_ix[t]}(pTechWeatherAfsUp[wth1,t]*sum{rw in region:((wth1,r,rw) in mWeatherRegionAt)}(sum{sw in mTimesliceAncestorE_ix[s]}(pWeather[wth1,wy,rw,y,sw])));
 
-s.t.  eqTechRampUp{(t, r, y, s, sp) in mTechRampUp}: (vTechAct[t,r,y,sp]) * (pTimesliceShare[s]) / (pTimesliceShare[sp])-(vTechAct[t,r,y,s]) <=  (pTimesliceShare[s]*pTimesliceShare[s]*pTechCap2act[t]*vTechCap[t,r,y]) / (pTechRampUp[t,r,y,s]);
+s.t.  eqTechRampUp{(t, r, y, s, sp) in mTechRampUp, wy in wyear}: (vTechAct[t,r,y,sp,wy]) * (pTimesliceShare[s]) / (pTimesliceShare[sp])-(vTechAct[t,r,y,s,wy]) <=  (pTimesliceShare[s]*pTimesliceShare[s]*pTechCap2act[t]*vTechCap[t,r,y]) / (pTechRampUp[t,r,y,s]);
 
-s.t.  eqTechRampDown{(t, r, y, s, sp) in mTechRampDown}: (vTechAct[t,r,y,s])-(vTechAct[t,r,y,sp]) * (pTimesliceShare[s]) / (pTimesliceShare[sp]) <=  (pTimesliceShare[s]*pTimesliceShare[s]*pTechCap2act[t]*vTechCap[t,r,y]) / (pTechRampDown[t,r,y,s]);
+s.t.  eqTechRampDown{(t, r, y, s, sp) in mTechRampDown, wy in wyear}: (vTechAct[t,r,y,s,wy])-(vTechAct[t,r,y,sp,wy]) * (pTimesliceShare[s]) / (pTimesliceShare[sp]) <=  (pTimesliceShare[s]*pTimesliceShare[s]*pTechCap2act[t]*vTechCap[t,r,y]) / (pTechRampDown[t,r,y,s]);
 
-s.t.  eqTechActSng{(t, c, r, y, s) in meqTechActSng}: vTechAct[t,r,y,s]  =  (vTechOut[t,c,r,y,s]) / (pTechCact2cout[t,c,r,y,s]);
+s.t.  eqTechActSng{(t, c, r, y, s) in meqTechActSng, wy in wyear}: vTechAct[t,r,y,s,wy]  =  (vTechOut[t,c,r,y,s,wy]) / (pTechCact2cout[t,c,r,y,s]);
 
-s.t.  eqTechActGrp{(t, g, r, y, s) in meqTechActGrp}: vTechAct[t,r,y,s]  =  sum{c in comm:((t,g,c) in mTechGroupComm)}(sum{FORIF: (t,c,r,y,s) in mvTechOut} (((vTechOut[t,c,r,y,s]) / (pTechCact2cout[t,c,r,y,s]))));
+s.t.  eqTechActGrp{(t, g, r, y, s) in meqTechActGrp, wy in wyear}: vTechAct[t,r,y,s,wy]  =  sum{c in comm:((t,g,c) in mTechGroupComm)}(sum{FORIF: (t,c,r,y,s) in mvTechOut} (((vTechOut[t,c,r,y,s,wy]) / (pTechCact2cout[t,c,r,y,s]))));
 
-s.t.  eqTechAfcOutLo{(t, r, c, y, s) in meqTechAfcOutLo}: pTechCact2cout[t,c,r,y,s]*pTechAfcLo[t,c,r,y,s]*pTechCap2act[t]*vTechCap[t,r,y]*pTimesliceShare[s]*prod{(wth1,wtt,wcc) in mTechWeatherAfcLo: wtt == t and wcc == c}(pTechWeatherAfcLo[wth1,t,c]*sum{rw in region:((wth1,r,rw) in mWeatherRegionAt)}(sum{sw in mTimesliceAncestorE_ix[s]}(sum{wy in wyear}(pWyearWeight[wy]*pWeather[wth1,wy,rw,y,sw])))) <=  vTechOut[t,c,r,y,s];
-s.t.  eqTechAfcOutFx{(t, r, c, y, s) in meqTechAfcOutFx}: pTechCact2cout[t,c,r,y,s]*pTechAfcLo[t,c,r,y,s]*pTechCap2act[t]*vTechCap[t,r,y]*pTimesliceShare[s]*prod{(wth1,wtt,wcc) in mTechWeatherAfcLo: wtt == t and wcc == c}(pTechWeatherAfcLo[wth1,t,c]*sum{rw in region:((wth1,r,rw) in mWeatherRegionAt)}(sum{sw in mTimesliceAncestorE_ix[s]}(sum{wy in wyear}(pWyearWeight[wy]*pWeather[wth1,wy,rw,y,sw])))) =  vTechOut[t,c,r,y,s];
+s.t.  eqTechAfcOutLo{(t, r, c, y, s) in meqTechAfcOutLo, wy in wyear}: pTechCact2cout[t,c,r,y,s]*pTechAfcLo[t,c,r,y,s]*pTechCap2act[t]*vTechCap[t,r,y]*pTimesliceShare[s]*prod{(wth1,wtt,wcc) in mTechWeatherAfcLo: wtt == t and wcc == c}(pTechWeatherAfcLo[wth1,t,c]*sum{rw in region:((wth1,r,rw) in mWeatherRegionAt)}(sum{sw in mTimesliceAncestorE_ix[s]}(pWeather[wth1,wy,rw,y,sw]))) <=  vTechOut[t,c,r,y,s,wy];
+s.t.  eqTechAfcOutFx{(t, r, c, y, s) in meqTechAfcOutFx, wy in wyear}: pTechCact2cout[t,c,r,y,s]*pTechAfcLo[t,c,r,y,s]*pTechCap2act[t]*vTechCap[t,r,y]*pTimesliceShare[s]*prod{(wth1,wtt,wcc) in mTechWeatherAfcLo: wtt == t and wcc == c}(pTechWeatherAfcLo[wth1,t,c]*sum{rw in region:((wth1,r,rw) in mWeatherRegionAt)}(sum{sw in mTimesliceAncestorE_ix[s]}(pWeather[wth1,wy,rw,y,sw]))) =  vTechOut[t,c,r,y,s,wy];
 
-s.t.  eqTechAfcOutUp{(t, r, c, y, s) in meqTechAfcOutUp}: vTechOut[t,c,r,y,s] <=  pTechCact2cout[t,c,r,y,s]*pTechAfcUp[t,c,r,y,s]*pTechCap2act[t]*vTechCap[t,r,y]*pTimesliceShare[s]*prod{(wth1,wtt,wcc) in mTechWeatherAfcUp: wtt == t and wcc == c}(pTechWeatherAfcUp[wth1,t,c]*sum{rw in region:((wth1,r,rw) in mWeatherRegionAt)}(sum{sw in mTimesliceAncestorE_ix[s]}(sum{wy in wyear}(pWyearWeight[wy]*pWeather[wth1,wy,rw,y,sw]))));
+s.t.  eqTechAfcOutUp{(t, r, c, y, s) in meqTechAfcOutUp, wy in wyear}: vTechOut[t,c,r,y,s,wy] <=  pTechCact2cout[t,c,r,y,s]*pTechAfcUp[t,c,r,y,s]*pTechCap2act[t]*vTechCap[t,r,y]*pTimesliceShare[s]*prod{(wth1,wtt,wcc) in mTechWeatherAfcUp: wtt == t and wcc == c}(pTechWeatherAfcUp[wth1,t,c]*sum{rw in region:((wth1,r,rw) in mWeatherRegionAt)}(sum{sw in mTimesliceAncestorE_ix[s]}(pWeather[wth1,wy,rw,y,sw])));
 
-s.t.  eqTechAfcInpLo{(t, r, c, y, s) in meqTechAfcInpLo}: pTechAfcLo[t,c,r,y,s]*pTechCap2act[t]*vTechCap[t,r,y]*pTimesliceShare[s]*prod{(wth1,wtt,wcc) in mTechWeatherAfcLo: wtt == t and wcc == c}(pTechWeatherAfcLo[wth1,t,c]*sum{rw in region:((wth1,r,rw) in mWeatherRegionAt)}(sum{sw in mTimesliceAncestorE_ix[s]}(sum{wy in wyear}(pWyearWeight[wy]*pWeather[wth1,wy,rw,y,sw])))) <=  vTechInp[t,c,r,y,s];
-s.t.  eqTechAfcInpFx{(t, r, c, y, s) in meqTechAfcInpFx}: pTechAfcLo[t,c,r,y,s]*pTechCap2act[t]*vTechCap[t,r,y]*pTimesliceShare[s]*prod{(wth1,wtt,wcc) in mTechWeatherAfcLo: wtt == t and wcc == c}(pTechWeatherAfcLo[wth1,t,c]*sum{rw in region:((wth1,r,rw) in mWeatherRegionAt)}(sum{sw in mTimesliceAncestorE_ix[s]}(sum{wy in wyear}(pWyearWeight[wy]*pWeather[wth1,wy,rw,y,sw])))) =  vTechInp[t,c,r,y,s];
+s.t.  eqTechAfcInpLo{(t, r, c, y, s) in meqTechAfcInpLo, wy in wyear}: pTechAfcLo[t,c,r,y,s]*pTechCap2act[t]*vTechCap[t,r,y]*pTimesliceShare[s]*prod{(wth1,wtt,wcc) in mTechWeatherAfcLo: wtt == t and wcc == c}(pTechWeatherAfcLo[wth1,t,c]*sum{rw in region:((wth1,r,rw) in mWeatherRegionAt)}(sum{sw in mTimesliceAncestorE_ix[s]}(pWeather[wth1,wy,rw,y,sw]))) <=  vTechInp[t,c,r,y,s,wy];
+s.t.  eqTechAfcInpFx{(t, r, c, y, s) in meqTechAfcInpFx, wy in wyear}: pTechAfcLo[t,c,r,y,s]*pTechCap2act[t]*vTechCap[t,r,y]*pTimesliceShare[s]*prod{(wth1,wtt,wcc) in mTechWeatherAfcLo: wtt == t and wcc == c}(pTechWeatherAfcLo[wth1,t,c]*sum{rw in region:((wth1,r,rw) in mWeatherRegionAt)}(sum{sw in mTimesliceAncestorE_ix[s]}(pWeather[wth1,wy,rw,y,sw]))) =  vTechInp[t,c,r,y,s,wy];
 
-s.t.  eqTechAfcInpUp{(t, r, c, y, s) in meqTechAfcInpUp}: vTechInp[t,c,r,y,s] <=  pTechAfcUp[t,c,r,y,s]*pTechCap2act[t]*vTechCap[t,r,y]*pTimesliceShare[s]*prod{(wth1,wtt,wcc) in mTechWeatherAfcUp: wtt == t and wcc == c}(pTechWeatherAfcUp[wth1,t,c]*sum{rw in region:((wth1,r,rw) in mWeatherRegionAt)}(sum{sw in mTimesliceAncestorE_ix[s]}(sum{wy in wyear}(pWyearWeight[wy]*pWeather[wth1,wy,rw,y,sw]))));
+s.t.  eqTechAfcInpUp{(t, r, c, y, s) in meqTechAfcInpUp, wy in wyear}: vTechInp[t,c,r,y,s,wy] <=  pTechAfcUp[t,c,r,y,s]*pTechCap2act[t]*vTechCap[t,r,y]*pTimesliceShare[s]*prod{(wth1,wtt,wcc) in mTechWeatherAfcUp: wtt == t and wcc == c}(pTechWeatherAfcUp[wth1,t,c]*sum{rw in region:((wth1,r,rw) in mWeatherRegionAt)}(sum{sw in mTimesliceAncestorE_ix[s]}(pWeather[wth1,wy,rw,y,sw])));
 
 s.t.  eqTechCap{(t, r, y) in mTechSpan}: vTechCap[t,r,y]  =  vTechStockCap[t,r,y]+sum{yp in year:((t,r,yp,y) in mTechCohort)}(pPeriodLen[yp]*vTechNewCap[t,r,yp]-sum{ye in year:(((t,r,yp,ye) in mvTechRetiredNewCap and ordYear[y] >= ordYear[ye]))}(vTechRetiredNewCap[t,r,yp,ye]*pPeriodLen[ye]))+sum{tp in tech:((t,tp) in mTechVariant and (tp,r,y) in mTechSpan)}(pTechVariantWeight[tp]*vTechCap[tp,r,y]);
 
@@ -983,61 +983,61 @@ s.t.  eqTechInv{(t, r, y) in mTechInv}: vTechInv[t,r,y]  =  pTechInvcost[t,r,y]*
 
 s.t.  eqTechFixom{(t, r, y) in mTechFixom}: vTechFixom[t,r,y]  =  pTechFixom[t,r,y]*vTechCap[t,r,y];
 
-s.t.  eqTechVarom{(t, r, y) in mTechVarom}: vTechVarom[t,r,y]  =  sum{s in timeslice:((t,s) in mTechTimeslice)}(pTechVarom[t,r,y,s]*pTimesliceWeight[y,s]*vTechAct[t,r,y,s]+sum{c in comm:((t,c) in mTechInpComm)}(pTechCvarom[t,c,r,y,s]*pTimesliceWeight[y,s]*vTechInp[t,c,r,y,s])+sum{c in comm:((t,c) in mTechOutComm)}(pTechCvarom[t,c,r,y,s]*pTimesliceWeight[y,s]*vTechOut[t,c,r,y,s])+sum{c in comm, rp in region:((t,c,r,rp) in mTechProcAggRegion)}(pTechCvarom[t,c,r,y,s]*pTimesliceWeight[y,s]*(sum{FORIF: (t,c,rp,y,s) in mvTechInp} (vTechInp[t,c,rp,y,s])+sum{FORIF: (t,c,rp,y,s) in mvTechOut} (vTechOut[t,c,rp,y,s])))+sum{c in comm, sp in timeslice:((t,c,s,sp) in mTechProcAggTimeslice)}(pTechCvarom[t,c,r,y,s]*pTimesliceWeight[y,sp]*sum{FORIF: (t,c,r,y,sp) in mvTechInp} (vTechInp[t,c,r,y,sp])))+sum{c in comm,s in timeslice:((t,c,r,y,s) in mvTechAOut)}(pTechAvarom[t,c,r,y,s]*pTimesliceWeight[y,s]*vTechAOut[t,c,r,y,s])+sum{c in comm,s in timeslice:((t,c,r,y,s) in mvTechAInp)}(pTechAvarom[t,c,r,y,s]*pTimesliceWeight[y,s]*vTechAInp[t,c,r,y,s]);
+s.t.  eqTechVarom{(t, r, y) in mTechVarom}: vTechVarom[t,r,y]  =  sum{s in timeslice:((t,s) in mTechTimeslice)}(pTechVarom[t,r,y,s]*pTimesliceWeight[y,s]*sum{wy in wyear}(pWyearWeight[wy]*vTechAct[t,r,y,s,wy])+sum{c in comm:((t,c) in mTechInpComm)}(pTechCvarom[t,c,r,y,s]*pTimesliceWeight[y,s]*sum{wy in wyear}(pWyearWeight[wy]*vTechInp[t,c,r,y,s,wy]))+sum{c in comm:((t,c) in mTechOutComm)}(pTechCvarom[t,c,r,y,s]*pTimesliceWeight[y,s]*sum{wy in wyear}(pWyearWeight[wy]*vTechOut[t,c,r,y,s,wy]))+sum{c in comm, rp in region:((t,c,r,rp) in mTechProcAggRegion)}(pTechCvarom[t,c,r,y,s]*pTimesliceWeight[y,s]*(sum{FORIF: (t,c,rp,y,s) in mvTechInp} (sum{wy in wyear}(pWyearWeight[wy]*vTechInp[t,c,rp,y,s,wy]))+sum{FORIF: (t,c,rp,y,s) in mvTechOut} (sum{wy in wyear}(pWyearWeight[wy]*vTechOut[t,c,rp,y,s,wy]))))+sum{c in comm, sp in timeslice:((t,c,s,sp) in mTechProcAggTimeslice)}(pTechCvarom[t,c,r,y,s]*pTimesliceWeight[y,sp]*sum{FORIF: (t,c,r,y,sp) in mvTechInp} (sum{wy in wyear}(pWyearWeight[wy]*vTechInp[t,c,r,y,sp,wy]))))+sum{c in comm,s in timeslice:((t,c,r,y,s) in mvTechAOut)}(pTechAvarom[t,c,r,y,s]*pTimesliceWeight[y,s]*sum{wy in wyear}(pWyearWeight[wy]*vTechAOut[t,c,r,y,s,wy]))+sum{c in comm,s in timeslice:((t,c,r,y,s) in mvTechAInp)}(pTechAvarom[t,c,r,y,s]*pTimesliceWeight[y,s]*sum{wy in wyear}(pWyearWeight[wy]*vTechAInp[t,c,r,y,s,wy]));
 
-s.t.  eqSupAvaUp{(s1, c, r, y, s) in mSupAvaUp}: vSupOut[s1,c,r,y,s] <=  pSupAvaUp[s1,c,r,y,s]*prod{wth1 in mSupWeatherUp_ix[s1]}(pSupWeatherUp[wth1,s1]*sum{rw in region:((wth1,r,rw) in mWeatherRegionAt)}(sum{sw in mTimesliceAncestorE_ix[s]}(sum{wy in wyear}(pWyearWeight[wy]*pWeather[wth1,wy,rw,y,sw]))));
+s.t.  eqSupAvaUp{(s1, c, r, y, s) in mSupAvaUp, wy in wyear}: vSupOut[s1,c,r,y,s,wy] <=  pSupAvaUp[s1,c,r,y,s]*prod{wth1 in mSupWeatherUp_ix[s1]}(pSupWeatherUp[wth1,s1]*sum{rw in region:((wth1,r,rw) in mWeatherRegionAt)}(sum{sw in mTimesliceAncestorE_ix[s]}(pWeather[wth1,wy,rw,y,sw])));
 
-s.t.  eqSupAvaLo{(s1, c, r, y, s) in meqSupAvaLo}: vSupOut[s1,c,r,y,s]  >=  pSupAvaLo[s1,c,r,y,s]*prod{wth1 in mSupWeatherLo_ix[s1]}(pSupWeatherLo[wth1,s1]*sum{rw in region:((wth1,r,rw) in mWeatherRegionAt)}(sum{sw in mTimesliceAncestorE_ix[s]}(sum{wy in wyear}(pWyearWeight[wy]*pWeather[wth1,wy,rw,y,sw]))));
-s.t.  eqSupAvaFx{(s1, c, r, y, s) in meqSupAvaFx}: vSupOut[s1,c,r,y,s]  =  pSupAvaLo[s1,c,r,y,s]*prod{wth1 in mSupWeatherLo_ix[s1]}(pSupWeatherLo[wth1,s1]*sum{rw in region:((wth1,r,rw) in mWeatherRegionAt)}(sum{sw in mTimesliceAncestorE_ix[s]}(sum{wy in wyear}(pWyearWeight[wy]*pWeather[wth1,wy,rw,y,sw]))));
+s.t.  eqSupAvaLo{(s1, c, r, y, s) in meqSupAvaLo, wy in wyear}: vSupOut[s1,c,r,y,s,wy]  >=  pSupAvaLo[s1,c,r,y,s]*prod{wth1 in mSupWeatherLo_ix[s1]}(pSupWeatherLo[wth1,s1]*sum{rw in region:((wth1,r,rw) in mWeatherRegionAt)}(sum{sw in mTimesliceAncestorE_ix[s]}(pWeather[wth1,wy,rw,y,sw])));
+s.t.  eqSupAvaFx{(s1, c, r, y, s) in meqSupAvaFx, wy in wyear}: vSupOut[s1,c,r,y,s,wy]  =  pSupAvaLo[s1,c,r,y,s]*prod{wth1 in mSupWeatherLo_ix[s1]}(pSupWeatherLo[wth1,s1]*sum{rw in region:((wth1,r,rw) in mWeatherRegionAt)}(sum{sw in mTimesliceAncestorE_ix[s]}(pWeather[wth1,wy,rw,y,sw])));
 
-s.t.  eqSupReserve{(s1, c, r) in mvSupReserve}: vSupReserve[s1,c,r]  =  sum{y in year,s in timeslice:((s1,c,r,y,s) in mSupAva)}(pPeriodLen[y]*pTimesliceWeight[y,s]*vSupOut[s1,c,r,y,s]);
+s.t.  eqSupReserve{(s1, c, r) in mvSupReserve}: vSupReserve[s1,c,r]  =  sum{y in year,s in timeslice:((s1,c,r,y,s) in mSupAva)}(pPeriodLen[y]*pTimesliceWeight[y,s]*sum{wy in wyear}(pWyearWeight[wy]*vSupOut[s1,c,r,y,s,wy]));
 
 s.t.  eqSupReserveUp{(s1, c, r) in mSupReserveUp}: vSupReserve[s1,c,r] <=  pSupReserveUp[s1,c,r];
 
 s.t.  eqSupReserveLo{(s1, c, r) in meqSupReserveLo}: vSupReserve[s1,c,r]  >=  pSupReserveLo[s1,c,r];
 s.t.  eqSupReserveFx{(s1, c, r) in meqSupReserveFx}: vSupReserve[s1,c,r]  =  pSupReserveLo[s1,c,r];
 
-s.t.  eqSupCost{(s1, r, y) in mvSupCost}: vSupCost[s1,r,y]  =  sum{c in comm,s in timeslice:((s1,c,r,y,s) in mSupAva)}(pSupCost[s1,c,r,y,s]*pTimesliceWeight[y,s]*vSupOut[s1,c,r,y,s]);
+s.t.  eqSupCost{(s1, r, y) in mvSupCost}: vSupCost[s1,r,y]  =  sum{c in comm,s in timeslice:((s1,c,r,y,s) in mSupAva)}(pSupCost[s1,c,r,y,s]*pTimesliceWeight[y,s]*sum{wy in wyear}(pWyearWeight[wy]*vSupOut[s1,c,r,y,s,wy]));
 
-s.t.  eqDemInp{(c, r, y, s) in mvDemInp}: vDemInp[c,r,y,s]  =  sum{d in dem:((d,c) in mDemComm)}(pDemand[d,c,r,y,s]);
+s.t.  eqDemInp{(c, r, y, s) in mvDemInp, wy in wyear}: vDemInp[c,r,y,s,wy]  =  sum{d in dem:((d,c) in mDemComm)}(pDemand[d,c,r,y,s]);
 
-s.t.  eqAggOutTot{(c, r, y, s) in mAggOut}: vAggOutTot[c,r,y,s]  =  sum{cp in comm:((c,cp) in mAggregateFactor)}(pAggregateFactor[c,cp]*sum{sp in timeslice:(((c,r,y,sp) in mvOutTot and (s,sp) in mTimesliceParentChildE and (cp,sp) in mCommTimeslice))}(pTimesliceAgg[y,s,sp]*sum{FORIF: (cp,r,y,sp) in mvOutTot} (vOutTot[cp,r,y,sp])));
+s.t.  eqAggOutTot{(c, r, y, s) in mAggOut, wy in wyear}: vAggOutTot[c,r,y,s,wy]  =  sum{cp in comm:((c,cp) in mAggregateFactor)}(pAggregateFactor[c,cp]*sum{sp in timeslice:(((c,r,y,sp) in mvOutTot and (s,sp) in mTimesliceParentChildE and (cp,sp) in mCommTimeslice))}(pTimesliceAgg[y,s,sp]*sum{FORIF: (cp,r,y,sp) in mvOutTot} (vOutTot[cp,r,y,sp,wy])));
 
-s.t.  eqEmsFuelTot{(c, r, y, s) in mEmsFuelTot}: vEmsFuelTot[c,r,y,s]  =  sum{cp in comm:((pEmissionFactor[c,cp]>0))}(pEmissionFactor[c,cp]*sum{t in tech:((t,cp) in mTechInpComm)}(pTechEmisComm[t,cp]*sum{sp in timeslice:((c,s,sp) in mCommTimesliceOrParent)}(pTimesliceAgg[y,s,sp]*sum{FORIF: (t,c,cp,r,y,sp) in mTechEmsFuel} (vTechInp[t,cp,r,y,sp]))));
+s.t.  eqEmsFuelTot{(c, r, y, s) in mEmsFuelTot, wy in wyear}: vEmsFuelTot[c,r,y,s,wy]  =  sum{cp in comm:((pEmissionFactor[c,cp]>0))}(pEmissionFactor[c,cp]*sum{t in tech:((t,cp) in mTechInpComm)}(pTechEmisComm[t,cp]*sum{sp in timeslice:((c,s,sp) in mCommTimesliceOrParent)}(pTimesliceAgg[y,s,sp]*sum{FORIF: (t,c,cp,r,y,sp) in mTechEmsFuel} (vTechInp[t,cp,r,y,sp,wy]))));
 
-s.t.  eqStorageAInp{(st1, c, r, y, s) in meqStorageAInp}: sum{FORIF: (st1,c,r,y,s) in mvStorageAInp} (vStorageAInp[st1,c,r,y,s])+sum{rp in region:((st1,c,r,rp) in mStorageProcAggRegion and (st1,c,rp,y,s) in mvStorageAInp)}(vStorageAInp[st1,c,rp,y,s])  =  pTimesliceShare[s]*(sum{FORIF: (st1,c,r,y,s) in mStorageOutCap2AInp} ((pStorageOutCap2AInp[st1,c,r,y,s]*vStorageOutCap[st1,r,y]))+sum{FORIF: (st1,c,r,y,s) in mStorageOutNCap2AInp} ((pStorageOutNCap2AInp[st1,c,r,y,s]*vStorageOutNewCap[st1,r,y]))+sum{FORIF: (st1,c,r,y,s) in mStorageInpCap2AInp} ((pStorageInpCap2AInp[st1,c,r,y,s]*vStorageInpCap[st1,r,y]))+sum{FORIF: (st1,c,r,y,s) in mStorageInpNCap2AInp} ((pStorageInpNCap2AInp[st1,c,r,y,s]*vStorageInpNewCap[st1,r,y]))+sum{FORIF: (st1,c,r,y,s) in mStorageStgCap2AInp} ((pStorageStgCap2AInp[st1,c,r,y,s]*vStorageStgCap[st1,r,y]))+sum{FORIF: (st1,c,r,y,s) in mStorageStgNCap2AInp} ((pStorageStgNCap2AInp[st1,c,r,y,s]*vStorageStgNewCap[st1,r,y]))+sum{FORIF: (st1,c,r,y,s) in mStoragePho2AInp} ((pStoragePho2AInp[st1,c,r,y,s]*sum{FORIF: (st1,r,y) in mvStoragePhaseOut} (vStoragePhaseOut[st1,r,y])))+sum{FORIF: (st1,c,r,y,s) in mStorageRet2AInp} ((pStorageRet2AInp[st1,c,r,y,s]*(sum{FORIF: (st1,r,y) in mvStorageRetiredStock} (vStorageOutRetiredStock[st1,r,y])+sum{yp in year:((st1,r,yp,y) in mvStorageRetiredNewCap)}(vStorageOutRetiredNewCap[st1,r,yp,y])))))+sum{sp in timeslice:((c,s,sp) in mCommTimesliceOrParent)}(pTimesliceAgg[y,s,sp]*(sum{cp in comm:((st1,cp) in mStorageStgComm)}(sum{FORIF: (st1,c,r,y,sp) in mStorageStg2AInp} ((pStorageStg2AInp[st1,c,r,y,sp]*vStorageLevel[st1,cp,r,y,sp])))+sum{cp in comm:((st1,cp) in mStorageInpComm)}(sum{FORIF: (st1,c,r,y,sp) in mStorageCinp2AInp} ((pStorageCinp2AInp[st1,c,r,y,sp]*vStorageInp[st1,cp,r,y,sp])))+sum{cp in comm:((st1,cp) in mStorageOutComm)}(sum{FORIF: (st1,c,r,y,sp) in mStorageCout2AInp} ((pStorageCout2AInp[st1,c,r,y,sp]*vStorageOut[st1,cp,r,y,sp])))));
+s.t.  eqStorageAInp{(st1, c, r, y, s) in meqStorageAInp, wy in wyear}: sum{FORIF: (st1,c,r,y,s) in mvStorageAInp} (vStorageAInp[st1,c,r,y,s,wy])+sum{rp in region:((st1,c,r,rp) in mStorageProcAggRegion and (st1,c,rp,y,s) in mvStorageAInp)}(vStorageAInp[st1,c,rp,y,s,wy])  =  pTimesliceShare[s]*(sum{FORIF: (st1,c,r,y,s) in mStorageOutCap2AInp} ((pStorageOutCap2AInp[st1,c,r,y,s]*vStorageOutCap[st1,r,y]))+sum{FORIF: (st1,c,r,y,s) in mStorageOutNCap2AInp} ((pStorageOutNCap2AInp[st1,c,r,y,s]*vStorageOutNewCap[st1,r,y]))+sum{FORIF: (st1,c,r,y,s) in mStorageInpCap2AInp} ((pStorageInpCap2AInp[st1,c,r,y,s]*vStorageInpCap[st1,r,y]))+sum{FORIF: (st1,c,r,y,s) in mStorageInpNCap2AInp} ((pStorageInpNCap2AInp[st1,c,r,y,s]*vStorageInpNewCap[st1,r,y]))+sum{FORIF: (st1,c,r,y,s) in mStorageStgCap2AInp} ((pStorageStgCap2AInp[st1,c,r,y,s]*vStorageStgCap[st1,r,y]))+sum{FORIF: (st1,c,r,y,s) in mStorageStgNCap2AInp} ((pStorageStgNCap2AInp[st1,c,r,y,s]*vStorageStgNewCap[st1,r,y]))+sum{FORIF: (st1,c,r,y,s) in mStoragePho2AInp} ((pStoragePho2AInp[st1,c,r,y,s]*sum{FORIF: (st1,r,y) in mvStoragePhaseOut} (vStoragePhaseOut[st1,r,y])))+sum{FORIF: (st1,c,r,y,s) in mStorageRet2AInp} ((pStorageRet2AInp[st1,c,r,y,s]*(sum{FORIF: (st1,r,y) in mvStorageRetiredStock} (vStorageOutRetiredStock[st1,r,y])+sum{yp in year:((st1,r,yp,y) in mvStorageRetiredNewCap)}(vStorageOutRetiredNewCap[st1,r,yp,y])))))+sum{sp in timeslice:((c,s,sp) in mCommTimesliceOrParent)}(pTimesliceAgg[y,s,sp]*(sum{cp in comm:((st1,cp) in mStorageStgComm)}(sum{FORIF: (st1,c,r,y,sp) in mStorageStg2AInp} ((pStorageStg2AInp[st1,c,r,y,sp]*vStorageLevel[st1,cp,r,y,sp,wy])))+sum{cp in comm:((st1,cp) in mStorageInpComm)}(sum{FORIF: (st1,c,r,y,sp) in mStorageCinp2AInp} ((pStorageCinp2AInp[st1,c,r,y,sp]*vStorageInp[st1,cp,r,y,sp,wy])))+sum{cp in comm:((st1,cp) in mStorageOutComm)}(sum{FORIF: (st1,c,r,y,sp) in mStorageCout2AInp} ((pStorageCout2AInp[st1,c,r,y,sp]*vStorageOut[st1,cp,r,y,sp,wy])))));
 
-s.t.  eqStorageAOut{(st1, c, r, y, s) in meqStorageAOut}: sum{FORIF: (st1,c,r,y,s) in mvStorageAOut} (vStorageAOut[st1,c,r,y,s])+sum{rp in region:((st1,c,r,rp) in mStorageProcAggRegion and (st1,c,rp,y,s) in mvStorageAOut)}(vStorageAOut[st1,c,rp,y,s])  =  pTimesliceShare[s]*(sum{FORIF: (st1,c,r,y,s) in mStorageOutCap2AOut} ((pStorageOutCap2AOut[st1,c,r,y,s]*vStorageOutCap[st1,r,y]))+sum{FORIF: (st1,c,r,y,s) in mStorageOutNCap2AOut} ((pStorageOutNCap2AOut[st1,c,r,y,s]*vStorageOutNewCap[st1,r,y]))+sum{FORIF: (st1,c,r,y,s) in mStorageInpCap2AOut} ((pStorageInpCap2AOut[st1,c,r,y,s]*vStorageInpCap[st1,r,y]))+sum{FORIF: (st1,c,r,y,s) in mStorageInpNCap2AOut} ((pStorageInpNCap2AOut[st1,c,r,y,s]*vStorageInpNewCap[st1,r,y]))+sum{FORIF: (st1,c,r,y,s) in mStorageStgCap2AOut} ((pStorageStgCap2AOut[st1,c,r,y,s]*vStorageStgCap[st1,r,y]))+sum{FORIF: (st1,c,r,y,s) in mStorageStgNCap2AOut} ((pStorageStgNCap2AOut[st1,c,r,y,s]*vStorageStgNewCap[st1,r,y]))+sum{FORIF: (st1,c,r,y,s) in mStoragePho2AOut} ((pStoragePho2AOut[st1,c,r,y,s]*sum{FORIF: (st1,r,y) in mvStoragePhaseOut} (vStoragePhaseOut[st1,r,y])))+sum{FORIF: (st1,c,r,y,s) in mStorageRet2AOut} ((pStorageRet2AOut[st1,c,r,y,s]*(sum{FORIF: (st1,r,y) in mvStorageRetiredStock} (vStorageOutRetiredStock[st1,r,y])+sum{yp in year:((st1,r,yp,y) in mvStorageRetiredNewCap)}(vStorageOutRetiredNewCap[st1,r,yp,y])))))+sum{sp in timeslice:((c,s,sp) in mCommTimesliceOrParent)}(pTimesliceAgg[y,s,sp]*(sum{cp in comm:((st1,cp) in mStorageStgComm)}(sum{FORIF: (st1,c,r,y,sp) in mStorageStg2AOut} ((pStorageStg2AOut[st1,c,r,y,sp]*vStorageLevel[st1,cp,r,y,sp])))+sum{cp in comm:((st1,cp) in mStorageInpComm)}(sum{FORIF: (st1,c,r,y,sp) in mStorageCinp2AOut} ((pStorageCinp2AOut[st1,c,r,y,sp]*vStorageInp[st1,cp,r,y,sp])))+sum{cp in comm:((st1,cp) in mStorageOutComm)}(sum{FORIF: (st1,c,r,y,sp) in mStorageCout2AOut} ((pStorageCout2AOut[st1,c,r,y,sp]*vStorageOut[st1,cp,r,y,sp])))));
+s.t.  eqStorageAOut{(st1, c, r, y, s) in meqStorageAOut, wy in wyear}: sum{FORIF: (st1,c,r,y,s) in mvStorageAOut} (vStorageAOut[st1,c,r,y,s,wy])+sum{rp in region:((st1,c,r,rp) in mStorageProcAggRegion and (st1,c,rp,y,s) in mvStorageAOut)}(vStorageAOut[st1,c,rp,y,s,wy])  =  pTimesliceShare[s]*(sum{FORIF: (st1,c,r,y,s) in mStorageOutCap2AOut} ((pStorageOutCap2AOut[st1,c,r,y,s]*vStorageOutCap[st1,r,y]))+sum{FORIF: (st1,c,r,y,s) in mStorageOutNCap2AOut} ((pStorageOutNCap2AOut[st1,c,r,y,s]*vStorageOutNewCap[st1,r,y]))+sum{FORIF: (st1,c,r,y,s) in mStorageInpCap2AOut} ((pStorageInpCap2AOut[st1,c,r,y,s]*vStorageInpCap[st1,r,y]))+sum{FORIF: (st1,c,r,y,s) in mStorageInpNCap2AOut} ((pStorageInpNCap2AOut[st1,c,r,y,s]*vStorageInpNewCap[st1,r,y]))+sum{FORIF: (st1,c,r,y,s) in mStorageStgCap2AOut} ((pStorageStgCap2AOut[st1,c,r,y,s]*vStorageStgCap[st1,r,y]))+sum{FORIF: (st1,c,r,y,s) in mStorageStgNCap2AOut} ((pStorageStgNCap2AOut[st1,c,r,y,s]*vStorageStgNewCap[st1,r,y]))+sum{FORIF: (st1,c,r,y,s) in mStoragePho2AOut} ((pStoragePho2AOut[st1,c,r,y,s]*sum{FORIF: (st1,r,y) in mvStoragePhaseOut} (vStoragePhaseOut[st1,r,y])))+sum{FORIF: (st1,c,r,y,s) in mStorageRet2AOut} ((pStorageRet2AOut[st1,c,r,y,s]*(sum{FORIF: (st1,r,y) in mvStorageRetiredStock} (vStorageOutRetiredStock[st1,r,y])+sum{yp in year:((st1,r,yp,y) in mvStorageRetiredNewCap)}(vStorageOutRetiredNewCap[st1,r,yp,y])))))+sum{sp in timeslice:((c,s,sp) in mCommTimesliceOrParent)}(pTimesliceAgg[y,s,sp]*(sum{cp in comm:((st1,cp) in mStorageStgComm)}(sum{FORIF: (st1,c,r,y,sp) in mStorageStg2AOut} ((pStorageStg2AOut[st1,c,r,y,sp]*vStorageLevel[st1,cp,r,y,sp,wy])))+sum{cp in comm:((st1,cp) in mStorageInpComm)}(sum{FORIF: (st1,c,r,y,sp) in mStorageCinp2AOut} ((pStorageCinp2AOut[st1,c,r,y,sp]*vStorageInp[st1,cp,r,y,sp,wy])))+sum{cp in comm:((st1,cp) in mStorageOutComm)}(sum{FORIF: (st1,c,r,y,sp) in mStorageCout2AOut} ((pStorageCout2AOut[st1,c,r,y,sp]*vStorageOut[st1,cp,r,y,sp,wy])))));
 
-s.t.  eqStorageLevel{(st1, c, r, y, sp, s) in meqStorageLevel}: vStorageLevel[st1,c,r,y,s]  =  pStorageStartLevel[st1,c,r,y,s]+sum{FORIF: (st1,r,y) in mStorageStgNew} ((pStorageNCap2Stg[st1,c,r,y,s]*vStorageStgNewCap[st1,r,y]))+sum{ci in comm:((st1,ci,r,y,sp) in mvStorageInp)}(pStorageInpEff[st1,ci,r,y,sp]*vStorageInp[st1,ci,r,y,sp])+sum{ci in comm, rp in region:((st1,ci,r,rp) in mStorageProcAggRegion)}(pStorageInpEff[st1,ci,rp,y,sp]*vStorageInp[st1,ci,rp,y,sp])+((pStorageStgEff[st1,c,r,y,s])^(pTimesliceShare[s]))*vStorageLevel[st1,c,r,y,sp]-sum{co in comm:((st1,co,r,y,sp) in mvStorageOut)}((vStorageOut[st1,co,r,y,sp]) / (pStorageOutEff[st1,co,r,y,sp]));
+s.t.  eqStorageLevel{(st1, c, r, y, sp, s) in meqStorageLevel, wy in wyear}: vStorageLevel[st1,c,r,y,s,wy]  =  pStorageStartLevel[st1,c,r,y,s]+sum{FORIF: (st1,r,y) in mStorageStgNew} ((pStorageNCap2Stg[st1,c,r,y,s]*vStorageStgNewCap[st1,r,y]))+sum{ci in comm:((st1,ci,r,y,sp) in mvStorageInp)}(pStorageInpEff[st1,ci,r,y,sp]*vStorageInp[st1,ci,r,y,sp,wy])+sum{ci in comm, rp in region:((st1,ci,r,rp) in mStorageProcAggRegion)}(pStorageInpEff[st1,ci,rp,y,sp]*vStorageInp[st1,ci,rp,y,sp,wy])+((pStorageStgEff[st1,c,r,y,s])^(pTimesliceShare[s]))*vStorageLevel[st1,c,r,y,sp,wy]-sum{co in comm:((st1,co,r,y,sp) in mvStorageOut)}((vStorageOut[st1,co,r,y,sp,wy]) / (pStorageOutEff[st1,co,r,y,sp]));
 
 # [duration] now a BOUND on (stg, region, year): AfLo takes the LOWER ratio,
 # AfUp the UPPER. defVal [1,1] keeps a storage that says nothing tied at 1 h.
-s.t.  eqStorageAfLo{(st1, c, r, y, s) in meqStorageAfLo}: vStorageLevel[st1,c,r,y,s]  >=  pStorageAfLo[st1,r,y,s]*(sum{FORIF: (st1,r,y) in mStorageStgCap} (vStorageStgCap[st1,r,y]))*prod{wth1 in mStorageWeatherAfLo_ix[st1]}(pStorageWeatherAfLo[wth1,st1]*sum{rw in region:((wth1,r,rw) in mWeatherRegionAt)}(sum{sw in mTimesliceAncestorE_ix[s]}(sum{wy in wyear}(pWyearWeight[wy]*pWeather[wth1,wy,rw,y,sw]))));
-s.t.  eqStorageAfFx{(st1, c, r, y, s) in meqStorageAfFx}: vStorageLevel[st1,c,r,y,s]  =  pStorageAfLo[st1,r,y,s]*(sum{FORIF: (st1,r,y) in mStorageStgCap} (vStorageStgCap[st1,r,y]))*prod{wth1 in mStorageWeatherAfLo_ix[st1]}(pStorageWeatherAfLo[wth1,st1]*sum{rw in region:((wth1,r,rw) in mWeatherRegionAt)}(sum{sw in mTimesliceAncestorE_ix[s]}(sum{wy in wyear}(pWyearWeight[wy]*pWeather[wth1,wy,rw,y,sw]))));
+s.t.  eqStorageAfLo{(st1, c, r, y, s) in meqStorageAfLo, wy in wyear}: vStorageLevel[st1,c,r,y,s,wy]  >=  pStorageAfLo[st1,r,y,s]*(sum{FORIF: (st1,r,y) in mStorageStgCap} (vStorageStgCap[st1,r,y]))*prod{wth1 in mStorageWeatherAfLo_ix[st1]}(pStorageWeatherAfLo[wth1,st1]*sum{rw in region:((wth1,r,rw) in mWeatherRegionAt)}(sum{sw in mTimesliceAncestorE_ix[s]}(pWeather[wth1,wy,rw,y,sw])));
+s.t.  eqStorageAfFx{(st1, c, r, y, s) in meqStorageAfFx, wy in wyear}: vStorageLevel[st1,c,r,y,s,wy]  =  pStorageAfLo[st1,r,y,s]*(sum{FORIF: (st1,r,y) in mStorageStgCap} (vStorageStgCap[st1,r,y]))*prod{wth1 in mStorageWeatherAfLo_ix[st1]}(pStorageWeatherAfLo[wth1,st1]*sum{rw in region:((wth1,r,rw) in mWeatherRegionAt)}(sum{sw in mTimesliceAncestorE_ix[s]}(pWeather[wth1,wy,rw,y,sw])));
 
-s.t.  eqStorageAfUp{(st1, c, r, y, s) in meqStorageAfUp}: vStorageLevel[st1,c,r,y,s] <=  pStorageAfUp[st1,r,y,s]*(sum{FORIF: (st1,r,y) in mStorageStgCap} (vStorageStgCap[st1,r,y]))*prod{wth1 in mStorageWeatherAfUp_ix[st1]}(pStorageWeatherAfUp[wth1,st1]*sum{rw in region:((wth1,r,rw) in mWeatherRegionAt)}(sum{sw in mTimesliceAncestorE_ix[s]}(sum{wy in wyear}(pWyearWeight[wy]*pWeather[wth1,wy,rw,y,sw]))));
+s.t.  eqStorageAfUp{(st1, c, r, y, s) in meqStorageAfUp, wy in wyear}: vStorageLevel[st1,c,r,y,s,wy] <=  pStorageAfUp[st1,r,y,s]*(sum{FORIF: (st1,r,y) in mStorageStgCap} (vStorageStgCap[st1,r,y]))*prod{wth1 in mStorageWeatherAfUp_ix[st1]}(pStorageWeatherAfUp[wth1,st1]*sum{rw in region:((wth1,r,rw) in mWeatherRegionAt)}(sum{sw in mTimesliceAncestorE_ix[s]}(pWeather[wth1,wy,rw,y,sw])));
 
 # Soft floor, one row per tier: the level may fall below each tier's target and
 # each shortfall is priced in eqStorageShortCost, so the tier prices stack. Same
 # capacity term as eqStorageAfLo, no weather factor.
-s.t.  eqStorageTarget{(st1, tr, c, r, y, s) in meqStorageTarget}: vStorageLevel[st1,c,r,y,s]+vStorageShort[st1,tr,c,r,y,s]  >=  pStorageTarget[st1,tr,r,y,s]*(sum{FORIF: (st1,r,y) in mStorageStgCap} (vStorageStgCap[st1,r,y]));
+s.t.  eqStorageTarget{(st1, tr, c, r, y, s) in meqStorageTarget, wy in wyear}: vStorageLevel[st1,c,r,y,s,wy]+vStorageShort[st1,tr,c,r,y,s,wy]  >=  pStorageTarget[st1,tr,r,y,s]*(sum{FORIF: (st1,r,y) in mStorageStgCap} (vStorageStgCap[st1,r,y]));
 
 # [rename] eqStorageClear -> eqStorageOutLevel. Draw only from what was ALREADY
 # stored: stricter than the level's non-negativity, which would also permit
 # discharging energy charged in the SAME timeslice. No Lo/Up suffix -- that marks
 # a paired bound, and this one has no partner (cf. eqTradeCapFlow).
-s.t.  eqStorageOutLevel{(st1, c, r, y, s) in mvStorageLevel}: sum{co in comm:((st1,co,r,y,s) in mvStorageOut)}((vStorageOut[st1,co,r,y,s]) / (pStorageOutEff[st1,co,r,y,s])) <=  vStorageLevel[st1,c,r,y,s];
+s.t.  eqStorageOutLevel{(st1, c, r, y, s) in mvStorageLevel, wy in wyear}: sum{co in comm:((st1,co,r,y,s) in mvStorageOut)}((vStorageOut[st1,co,r,y,s,wy]) / (pStorageOutEff[st1,co,r,y,s])) <=  vStorageLevel[st1,c,r,y,s,wy];
 
-s.t.  eqStorageInpUp{(st1, c, r, y, s) in meqStorageInpUp}: vStorageInp[st1,c,r,y,s] <=  (sum{FORIF: (st1,r,y) in mStorageInpCap} (vStorageInpCap[st1,r,y])+sum{FORIF: (st1,r,y) in mStorageNoInpCap} (pStorageInp2outUp[st1,r,y]*vStorageOutCap[st1,r,y]))*pStorageInpCap2act[st1]*pTimesliceShare[s]*pStorageInpAfUp[st1,c,r,y,s]*prod{wth1 in mStorageWeatherInpAfUp_ix[st1]}(pStorageWeatherInpAfUp[wth1,st1]*sum{rw in region:((wth1,r,rw) in mWeatherRegionAt)}(sum{sw in mTimesliceAncestorE_ix[s]}(sum{wy in wyear}(pWyearWeight[wy]*pWeather[wth1,wy,rw,y,sw]))));
+s.t.  eqStorageInpUp{(st1, c, r, y, s) in meqStorageInpUp, wy in wyear}: vStorageInp[st1,c,r,y,s,wy] <=  (sum{FORIF: (st1,r,y) in mStorageInpCap} (vStorageInpCap[st1,r,y])+sum{FORIF: (st1,r,y) in mStorageNoInpCap} (pStorageInp2outUp[st1,r,y]*vStorageOutCap[st1,r,y]))*pStorageInpCap2act[st1]*pTimesliceShare[s]*pStorageInpAfUp[st1,c,r,y,s]*prod{wth1 in mStorageWeatherInpAfUp_ix[st1]}(pStorageWeatherInpAfUp[wth1,st1]*sum{rw in region:((wth1,r,rw) in mWeatherRegionAt)}(sum{sw in mTimesliceAncestorE_ix[s]}(pWeather[wth1,wy,rw,y,sw])));
 
-s.t.  eqStorageInpLo{(st1, c, r, y, s) in meqStorageInpLo}: vStorageInp[st1,c,r,y,s]  >=  (sum{FORIF: (st1,r,y) in mStorageInpCap} (vStorageInpCap[st1,r,y])+sum{FORIF: (st1,r,y) in mStorageNoInpCap} (pStorageInp2outLo[st1,r,y]*vStorageOutCap[st1,r,y]))*pStorageInpCap2act[st1]*pTimesliceShare[s]*pStorageInpAfLo[st1,c,r,y,s]*prod{wth1 in mStorageWeatherInpAfLo_ix[st1]}(pStorageWeatherInpAfLo[wth1,st1]*sum{rw in region:((wth1,r,rw) in mWeatherRegionAt)}(sum{sw in mTimesliceAncestorE_ix[s]}(sum{wy in wyear}(pWyearWeight[wy]*pWeather[wth1,wy,rw,y,sw]))));
-s.t.  eqStorageInpFx{(st1, c, r, y, s) in meqStorageInpFx}: vStorageInp[st1,c,r,y,s]  =  (sum{FORIF: (st1,r,y) in mStorageInpCap} (vStorageInpCap[st1,r,y])+sum{FORIF: (st1,r,y) in mStorageNoInpCap} (pStorageInp2outLo[st1,r,y]*vStorageOutCap[st1,r,y]))*pStorageInpCap2act[st1]*pTimesliceShare[s]*pStorageInpAfLo[st1,c,r,y,s]*prod{wth1 in mStorageWeatherInpAfLo_ix[st1]}(pStorageWeatherInpAfLo[wth1,st1]*sum{rw in region:((wth1,r,rw) in mWeatherRegionAt)}(sum{sw in mTimesliceAncestorE_ix[s]}(sum{wy in wyear}(pWyearWeight[wy]*pWeather[wth1,wy,rw,y,sw]))));
+s.t.  eqStorageInpLo{(st1, c, r, y, s) in meqStorageInpLo, wy in wyear}: vStorageInp[st1,c,r,y,s,wy]  >=  (sum{FORIF: (st1,r,y) in mStorageInpCap} (vStorageInpCap[st1,r,y])+sum{FORIF: (st1,r,y) in mStorageNoInpCap} (pStorageInp2outLo[st1,r,y]*vStorageOutCap[st1,r,y]))*pStorageInpCap2act[st1]*pTimesliceShare[s]*pStorageInpAfLo[st1,c,r,y,s]*prod{wth1 in mStorageWeatherInpAfLo_ix[st1]}(pStorageWeatherInpAfLo[wth1,st1]*sum{rw in region:((wth1,r,rw) in mWeatherRegionAt)}(sum{sw in mTimesliceAncestorE_ix[s]}(pWeather[wth1,wy,rw,y,sw])));
+s.t.  eqStorageInpFx{(st1, c, r, y, s) in meqStorageInpFx, wy in wyear}: vStorageInp[st1,c,r,y,s,wy]  =  (sum{FORIF: (st1,r,y) in mStorageInpCap} (vStorageInpCap[st1,r,y])+sum{FORIF: (st1,r,y) in mStorageNoInpCap} (pStorageInp2outLo[st1,r,y]*vStorageOutCap[st1,r,y]))*pStorageInpCap2act[st1]*pTimesliceShare[s]*pStorageInpAfLo[st1,c,r,y,s]*prod{wth1 in mStorageWeatherInpAfLo_ix[st1]}(pStorageWeatherInpAfLo[wth1,st1]*sum{rw in region:((wth1,r,rw) in mWeatherRegionAt)}(sum{sw in mTimesliceAncestorE_ix[s]}(pWeather[wth1,wy,rw,y,sw])));
 
-s.t.  eqStorageOutUp{(st1, c, r, y, s) in meqStorageOutUp}: vStorageOut[st1,c,r,y,s] <=  vStorageOutCap[st1,r,y]*pStorageOutCap2act[st1]*pTimesliceShare[s]*pStorageOutAfUp[st1,c,r,y,s]*prod{wth1 in mStorageWeatherOutAfUp_ix[st1]}(pStorageWeatherOutAfUp[wth1,st1]*sum{rw in region:((wth1,r,rw) in mWeatherRegionAt)}(sum{sw in mTimesliceAncestorE_ix[s]}(sum{wy in wyear}(pWyearWeight[wy]*pWeather[wth1,wy,rw,y,sw]))));
+s.t.  eqStorageOutUp{(st1, c, r, y, s) in meqStorageOutUp, wy in wyear}: vStorageOut[st1,c,r,y,s,wy] <=  vStorageOutCap[st1,r,y]*pStorageOutCap2act[st1]*pTimesliceShare[s]*pStorageOutAfUp[st1,c,r,y,s]*prod{wth1 in mStorageWeatherOutAfUp_ix[st1]}(pStorageWeatherOutAfUp[wth1,st1]*sum{rw in region:((wth1,r,rw) in mWeatherRegionAt)}(sum{sw in mTimesliceAncestorE_ix[s]}(pWeather[wth1,wy,rw,y,sw])));
 
-s.t.  eqStorageOutLo{(st1, c, r, y, s) in meqStorageOutLo}: vStorageOut[st1,c,r,y,s]  >=  vStorageOutCap[st1,r,y]*pStorageOutCap2act[st1]*pTimesliceShare[s]*pStorageOutAfLo[st1,c,r,y,s]*prod{wth1 in mStorageWeatherOutAfLo_ix[st1]}(pStorageWeatherOutAfLo[wth1,st1]*sum{rw in region:((wth1,r,rw) in mWeatherRegionAt)}(sum{sw in mTimesliceAncestorE_ix[s]}(sum{wy in wyear}(pWyearWeight[wy]*pWeather[wth1,wy,rw,y,sw]))));
-s.t.  eqStorageOutFx{(st1, c, r, y, s) in meqStorageOutFx}: vStorageOut[st1,c,r,y,s]  =  vStorageOutCap[st1,r,y]*pStorageOutCap2act[st1]*pTimesliceShare[s]*pStorageOutAfLo[st1,c,r,y,s]*prod{wth1 in mStorageWeatherOutAfLo_ix[st1]}(pStorageWeatherOutAfLo[wth1,st1]*sum{rw in region:((wth1,r,rw) in mWeatherRegionAt)}(sum{sw in mTimesliceAncestorE_ix[s]}(sum{wy in wyear}(pWyearWeight[wy]*pWeather[wth1,wy,rw,y,sw]))));
+s.t.  eqStorageOutLo{(st1, c, r, y, s) in meqStorageOutLo, wy in wyear}: vStorageOut[st1,c,r,y,s,wy]  >=  vStorageOutCap[st1,r,y]*pStorageOutCap2act[st1]*pTimesliceShare[s]*pStorageOutAfLo[st1,c,r,y,s]*prod{wth1 in mStorageWeatherOutAfLo_ix[st1]}(pStorageWeatherOutAfLo[wth1,st1]*sum{rw in region:((wth1,r,rw) in mWeatherRegionAt)}(sum{sw in mTimesliceAncestorE_ix[s]}(pWeather[wth1,wy,rw,y,sw])));
+s.t.  eqStorageOutFx{(st1, c, r, y, s) in meqStorageOutFx, wy in wyear}: vStorageOut[st1,c,r,y,s,wy]  =  vStorageOutCap[st1,r,y]*pStorageOutCap2act[st1]*pTimesliceShare[s]*pStorageOutAfLo[st1,c,r,y,s]*prod{wth1 in mStorageWeatherOutAfLo_ix[st1]}(pStorageWeatherOutAfLo[wth1,st1]*sum{rw in region:((wth1,r,rw) in mWeatherRegionAt)}(sum{sw in mTimesliceAncestorE_ix[s]}(pWeather[wth1,wy,rw,y,sw])));
 
 s.t.  eqStorageOutCap{(st1, r, y) in mStorageOutCap}: vStorageOutCap[st1,r,y]  =  vStorageOutStockCap[st1,r,y]+sum{yp in year:((ordYear[y] >= ordYear[yp] and ((st1,r) in mStorageOlifeInf or ordYear[y]<pStorageOlife[st1,r]+ordYear[yp]) and (st1,r,yp) in mStorageOutNew))}(pPeriodLen[yp]*vStorageOutNewCap[st1,r,yp]-sum{ye in year:(((st1,r,yp,ye) in mvStorageRetiredNewCap and ordYear[y] >= ordYear[ye]))}(vStorageOutRetiredNewCap[st1,r,yp,ye]*pPeriodLen[ye]))+sum{st1p in stg:((st1,st1p) in mStorageVariant and (st1p,r,y) in mStorageOutCap)}(pStorageVariantWeight[st1p]*vStorageOutCap[st1p,r,y]);
 
@@ -1121,58 +1121,58 @@ s.t.  eqStorageEac{(st1, r, y) in mStorageEac}: vStorageEac[st1,r,y]  =  sum{yp 
 
 s.t.  eqStorageFixom{(st1, r, y) in mStorageFixom}: vStorageFixom[st1,r,y]  =  sum{FORIF: (st1,r,y) in mStorageOutCap} (pStorageOutFixom[st1,r,y]*vStorageOutCap[st1,r,y])+sum{FORIF: (st1,r,y) in mStorageStgFixom} (pStorageStgFixom[st1,r,y]*vStorageStgCap[st1,r,y])+sum{FORIF: (st1,r,y) in mStorageInpFixom} (pStorageInpFixom[st1,r,y]*vStorageInpCap[st1,r,y]);
 
-s.t.  eqStorageVarom{(st1, r, y) in mStorageVarom}: vStorageVarom[st1,r,y]  =  sum{c in comm:((st1,c) in mStorageInpComm)}(sum{s in timeslice:((c,s) in mCommTimeslice)}(pStorageCostInp[st1,r,y,s]*pTimesliceWeight[y,s]*vStorageInp[st1,c,r,y,s]))+sum{c in comm, rp in region:((st1,c,r,rp) in mStorageProcAggRegion)}(sum{s in timeslice:((c,s) in mCommTimeslice)}(pStorageCostInp[st1,r,y,s]*pTimesliceWeight[y,s]*vStorageInp[st1,c,rp,y,s]))+sum{c in comm:((st1,c) in mStorageOutComm)}(sum{s in timeslice:((c,s) in mCommTimeslice)}(pStorageCostOut[st1,r,y,s]*pTimesliceWeight[y,s]*vStorageOut[st1,c,r,y,s]))+sum{c in comm:((st1,c) in mStorageStgComm)}(sum{s in timeslice:((c,s) in mCommTimeslice)}(pStorageCostStore[st1,r,y,s]*pTimesliceWeight[y,s]*vStorageLevel[st1,c,r,y,s]));
+s.t.  eqStorageVarom{(st1, r, y) in mStorageVarom}: vStorageVarom[st1,r,y]  =  sum{c in comm:((st1,c) in mStorageInpComm)}(sum{s in timeslice:((c,s) in mCommTimeslice)}(pStorageCostInp[st1,r,y,s]*pTimesliceWeight[y,s]*sum{wy in wyear}(pWyearWeight[wy]*vStorageInp[st1,c,r,y,s,wy])))+sum{c in comm, rp in region:((st1,c,r,rp) in mStorageProcAggRegion)}(sum{s in timeslice:((c,s) in mCommTimeslice)}(pStorageCostInp[st1,r,y,s]*pTimesliceWeight[y,s]*sum{wy in wyear}(pWyearWeight[wy]*vStorageInp[st1,c,rp,y,s,wy])))+sum{c in comm:((st1,c) in mStorageOutComm)}(sum{s in timeslice:((c,s) in mCommTimeslice)}(pStorageCostOut[st1,r,y,s]*pTimesliceWeight[y,s]*sum{wy in wyear}(pWyearWeight[wy]*vStorageOut[st1,c,r,y,s,wy])))+sum{c in comm:((st1,c) in mStorageStgComm)}(sum{s in timeslice:((c,s) in mCommTimeslice)}(pStorageCostStore[st1,r,y,s]*pTimesliceWeight[y,s]*sum{wy in wyear}(pWyearWeight[wy]*vStorageLevel[st1,c,r,y,s,wy])));
 
-s.t.  eqStorageShortCost{(st1, r, y) in mStorageShortCost}: vStorageShortCost[st1,r,y]  =  sum{c in comm:((st1,c) in mStorageStgComm)}(sum{tr in tier, s in timeslice:((st1,tr,c,r,y,s) in meqStorageTarget)}(pStorageTargetCost[st1,tr,r,y,s]*pTimesliceWeight[y,s]*vStorageShort[st1,tr,c,r,y,s]));
+s.t.  eqStorageShortCost{(st1, r, y) in mStorageShortCost}: vStorageShortCost[st1,r,y]  =  sum{c in comm:((st1,c) in mStorageStgComm)}(sum{tr in tier, s in timeslice:((st1,tr,c,r,y,s) in meqStorageTarget)}(pStorageTargetCost[st1,tr,r,y,s]*pTimesliceWeight[y,s]*sum{wy in wyear}(pWyearWeight[wy]*vStorageShort[st1,tr,c,r,y,s,wy])));
 
-s.t.  eqImportTot{(c, dst, y, s) in mImport}: vImportTot[c,dst,y,s]  =  sum{(t1,src,d0) in mTradeRoutes: d0 == dst and ((t1,c) in mTradeComm)}((sum{FORIF: (t1,c,src,dst,y,s) in mvTradeIr} ((pTradeIrEff[t1,src,dst,y,s]*vTradeIr[t1,c,src,dst,y,s]))))+sum{i in imp:((i,c) in mImpComm)}(sum{FORIF: (i,c,dst,y,s) in mImportRow} (vImportRow[i,c,dst,y,s]));
+s.t.  eqImportTot{(c, dst, y, s) in mImport, wy in wyear}: vImportTot[c,dst,y,s,wy]  =  sum{(t1,src,d0) in mTradeRoutes: d0 == dst and ((t1,c) in mTradeComm)}((sum{FORIF: (t1,c,src,dst,y,s) in mvTradeIr} ((pTradeIrEff[t1,src,dst,y,s]*vTradeIr[t1,c,src,dst,y,s,wy]))))+sum{i in imp:((i,c) in mImpComm)}(sum{FORIF: (i,c,dst,y,s) in mImportRow} (vImportRow[i,c,dst,y,s,wy]));
 
-s.t.  eqExportTot{(c, src, y, s) in mExport}: vExportTot[c,src,y,s]  =  sum{(t1,s0,dst) in mTradeRoutes: s0 == src and ((t1,c) in mTradeComm)}((sum{FORIF: (t1,c,src,dst,y,s) in mvTradeIr} (vTradeIr[t1,c,src,dst,y,s])))+sum{e in expp:((e,c) in mExpComm)}(sum{FORIF: (e,c,src,y,s) in mExportRow} (vExportRow[e,c,src,y,s]));
+s.t.  eqExportTot{(c, src, y, s) in mExport, wy in wyear}: vExportTot[c,src,y,s,wy]  =  sum{(t1,s0,dst) in mTradeRoutes: s0 == src and ((t1,c) in mTradeComm)}((sum{FORIF: (t1,c,src,dst,y,s) in mvTradeIr} (vTradeIr[t1,c,src,dst,y,s,wy])))+sum{e in expp:((e,c) in mExpComm)}(sum{FORIF: (e,c,src,y,s) in mExportRow} (vExportRow[e,c,src,y,s,wy]));
 
-s.t.  eqTradeFlowUp{(t1, c, src, dst, y, s) in meqTradeFlowUp}: vTradeIr[t1,c,src,dst,y,s] <=  pTradeIrUp[t1,src,dst,y,s];
+s.t.  eqTradeFlowUp{(t1, c, src, dst, y, s) in meqTradeFlowUp, wy in wyear}: vTradeIr[t1,c,src,dst,y,s,wy] <=  pTradeIrUp[t1,src,dst,y,s];
 
-s.t.  eqTradeFlowLo{(t1, c, src, dst, y, s) in meqTradeFlowLo}: vTradeIr[t1,c,src,dst,y,s]  >=  pTradeIrLo[t1,src,dst,y,s];
-s.t.  eqTradeFlowFx{(t1, c, src, dst, y, s) in meqTradeFlowFx}: vTradeIr[t1,c,src,dst,y,s]  =  pTradeIrLo[t1,src,dst,y,s];
+s.t.  eqTradeFlowLo{(t1, c, src, dst, y, s) in meqTradeFlowLo, wy in wyear}: vTradeIr[t1,c,src,dst,y,s,wy]  >=  pTradeIrLo[t1,src,dst,y,s];
+s.t.  eqTradeFlowFx{(t1, c, src, dst, y, s) in meqTradeFlowFx, wy in wyear}: vTradeIr[t1,c,src,dst,y,s,wy]  =  pTradeIrLo[t1,src,dst,y,s];
 
 # Relative flow bounds: the same limit as above, but as a fraction of the
 # object's own capacity rather than an absolute quantity, so one trade object
 # carrying several routes can rate each of them. Gated, hence empty unless
 # `af` is declared.
-s.t.  eqTradeIrAfUp{(t1, c, src, dst, y, s) in meqTradeIrAfUp}: vTradeIr[t1,c,src,dst,y,s] <=  pTradeIrAfUp[t1,src,dst,y,s]*pTradeCap2Act[t1]*vTradeCap[t1,y]*pTimesliceShare[s]*prod{wth1 in mTradeWeatherAfUp_ix[t1,src,dst]}(pTradeWeatherAfUp[wth1,t1,src,dst]*sum{rw in region:((wth1,src,rw) in mWeatherRegionAt)}(sum{sw in mTimesliceAncestorE_ix[s]}(sum{wy in wyear}(pWyearWeight[wy]*pWeather[wth1,wy,rw,y,sw]))));
+s.t.  eqTradeIrAfUp{(t1, c, src, dst, y, s) in meqTradeIrAfUp, wy in wyear}: vTradeIr[t1,c,src,dst,y,s,wy] <=  pTradeIrAfUp[t1,src,dst,y,s]*pTradeCap2Act[t1]*vTradeCap[t1,y]*pTimesliceShare[s]*prod{wth1 in mTradeWeatherAfUp_ix[t1,src,dst]}(pTradeWeatherAfUp[wth1,t1,src,dst]*sum{rw in region:((wth1,src,rw) in mWeatherRegionAt)}(sum{sw in mTimesliceAncestorE_ix[s]}(pWeather[wth1,wy,rw,y,sw])));
 
-s.t.  eqTradeIrAfLo{(t1, c, src, dst, y, s) in meqTradeIrAfLo}: vTradeIr[t1,c,src,dst,y,s]  >=  pTradeIrAfLo[t1,src,dst,y,s]*pTradeCap2Act[t1]*vTradeCap[t1,y]*pTimesliceShare[s]*prod{wth1 in mTradeWeatherAfLo_ix[t1,src,dst]}(pTradeWeatherAfLo[wth1,t1,src,dst]*sum{rw in region:((wth1,src,rw) in mWeatherRegionAt)}(sum{sw in mTimesliceAncestorE_ix[s]}(sum{wy in wyear}(pWyearWeight[wy]*pWeather[wth1,wy,rw,y,sw]))));
-s.t.  eqTradeIrAfFx{(t1, c, src, dst, y, s) in meqTradeIrAfFx}: vTradeIr[t1,c,src,dst,y,s]  =  pTradeIrAfLo[t1,src,dst,y,s]*pTradeCap2Act[t1]*vTradeCap[t1,y]*pTimesliceShare[s]*prod{wth1 in mTradeWeatherAfLo_ix[t1,src,dst]}(pTradeWeatherAfLo[wth1,t1,src,dst]*sum{rw in region:((wth1,src,rw) in mWeatherRegionAt)}(sum{sw in mTimesliceAncestorE_ix[s]}(sum{wy in wyear}(pWyearWeight[wy]*pWeather[wth1,wy,rw,y,sw]))));
-s.t.  eqTradeIrAfsUp{(t1, src, dst, y, s) in meqTradeIrAfsUp}: sum{c in comm, sp in timeslice:(((s,sp) in mTimesliceParentChildE and (t1,c,src,dst,y,sp) in mvTradeIr))}(pTimesliceAgg[y,s,sp]*vTradeIr[t1,c,src,dst,y,sp])  <=  pTradeIrAfsUp[t1,src,dst,y,s]*pTradeCap2Act[t1]*vTradeCap[t1,y]*pTimesliceShare[s]*prod{wth1 in mTradeWeatherAfsUp_ix[t1,src,dst]}(pTradeWeatherAfsUp[wth1,t1,src,dst]*sum{rw in region:((wth1,src,rw) in mWeatherRegionAt)}(sum{sw in mTimesliceAncestorE_ix[s]}(sum{wy in wyear}(pWyearWeight[wy]*pWeather[wth1,wy,rw,y,sw]))));
-s.t.  eqTradeIrAfsLo{(t1, src, dst, y, s) in meqTradeIrAfsLo}: sum{c in comm, sp in timeslice:(((s,sp) in mTimesliceParentChildE and (t1,c,src,dst,y,sp) in mvTradeIr))}(pTimesliceAgg[y,s,sp]*vTradeIr[t1,c,src,dst,y,sp])  >=  pTradeIrAfsLo[t1,src,dst,y,s]*pTradeCap2Act[t1]*vTradeCap[t1,y]*pTimesliceShare[s]*prod{wth1 in mTradeWeatherAfsLo_ix[t1,src,dst]}(pTradeWeatherAfsLo[wth1,t1,src,dst]*sum{rw in region:((wth1,src,rw) in mWeatherRegionAt)}(sum{sw in mTimesliceAncestorE_ix[s]}(sum{wy in wyear}(pWyearWeight[wy]*pWeather[wth1,wy,rw,y,sw]))));
-s.t.  eqTradeIrAfsFx{(t1, src, dst, y, s) in meqTradeIrAfsFx}: sum{c in comm, sp in timeslice:(((s,sp) in mTimesliceParentChildE and (t1,c,src,dst,y,sp) in mvTradeIr))}(pTimesliceAgg[y,s,sp]*vTradeIr[t1,c,src,dst,y,sp])  =  pTradeIrAfsLo[t1,src,dst,y,s]*pTradeCap2Act[t1]*vTradeCap[t1,y]*pTimesliceShare[s]*prod{wth1 in mTradeWeatherAfsLo_ix[t1,src,dst]}(pTradeWeatherAfsLo[wth1,t1,src,dst]*sum{rw in region:((wth1,src,rw) in mWeatherRegionAt)}(sum{sw in mTimesliceAncestorE_ix[s]}(sum{wy in wyear}(pWyearWeight[wy]*pWeather[wth1,wy,rw,y,sw]))));
+s.t.  eqTradeIrAfLo{(t1, c, src, dst, y, s) in meqTradeIrAfLo, wy in wyear}: vTradeIr[t1,c,src,dst,y,s,wy]  >=  pTradeIrAfLo[t1,src,dst,y,s]*pTradeCap2Act[t1]*vTradeCap[t1,y]*pTimesliceShare[s]*prod{wth1 in mTradeWeatherAfLo_ix[t1,src,dst]}(pTradeWeatherAfLo[wth1,t1,src,dst]*sum{rw in region:((wth1,src,rw) in mWeatherRegionAt)}(sum{sw in mTimesliceAncestorE_ix[s]}(pWeather[wth1,wy,rw,y,sw])));
+s.t.  eqTradeIrAfFx{(t1, c, src, dst, y, s) in meqTradeIrAfFx, wy in wyear}: vTradeIr[t1,c,src,dst,y,s,wy]  =  pTradeIrAfLo[t1,src,dst,y,s]*pTradeCap2Act[t1]*vTradeCap[t1,y]*pTimesliceShare[s]*prod{wth1 in mTradeWeatherAfLo_ix[t1,src,dst]}(pTradeWeatherAfLo[wth1,t1,src,dst]*sum{rw in region:((wth1,src,rw) in mWeatherRegionAt)}(sum{sw in mTimesliceAncestorE_ix[s]}(pWeather[wth1,wy,rw,y,sw])));
+s.t.  eqTradeIrAfsUp{(t1, src, dst, y, s) in meqTradeIrAfsUp, wy in wyear}: sum{c in comm, sp in timeslice:(((s,sp) in mTimesliceParentChildE and (t1,c,src,dst,y,sp) in mvTradeIr))}(pTimesliceAgg[y,s,sp]*vTradeIr[t1,c,src,dst,y,sp,wy])  <=  pTradeIrAfsUp[t1,src,dst,y,s]*pTradeCap2Act[t1]*vTradeCap[t1,y]*pTimesliceShare[s]*prod{wth1 in mTradeWeatherAfsUp_ix[t1,src,dst]}(pTradeWeatherAfsUp[wth1,t1,src,dst]*sum{rw in region:((wth1,src,rw) in mWeatherRegionAt)}(sum{sw in mTimesliceAncestorE_ix[s]}(pWeather[wth1,wy,rw,y,sw])));
+s.t.  eqTradeIrAfsLo{(t1, src, dst, y, s) in meqTradeIrAfsLo, wy in wyear}: sum{c in comm, sp in timeslice:(((s,sp) in mTimesliceParentChildE and (t1,c,src,dst,y,sp) in mvTradeIr))}(pTimesliceAgg[y,s,sp]*vTradeIr[t1,c,src,dst,y,sp,wy])  >=  pTradeIrAfsLo[t1,src,dst,y,s]*pTradeCap2Act[t1]*vTradeCap[t1,y]*pTimesliceShare[s]*prod{wth1 in mTradeWeatherAfsLo_ix[t1,src,dst]}(pTradeWeatherAfsLo[wth1,t1,src,dst]*sum{rw in region:((wth1,src,rw) in mWeatherRegionAt)}(sum{sw in mTimesliceAncestorE_ix[s]}(pWeather[wth1,wy,rw,y,sw])));
+s.t.  eqTradeIrAfsFx{(t1, src, dst, y, s) in meqTradeIrAfsFx, wy in wyear}: sum{c in comm, sp in timeslice:(((s,sp) in mTimesliceParentChildE and (t1,c,src,dst,y,sp) in mvTradeIr))}(pTimesliceAgg[y,s,sp]*vTradeIr[t1,c,src,dst,y,sp,wy])  =  pTradeIrAfsLo[t1,src,dst,y,s]*pTradeCap2Act[t1]*vTradeCap[t1,y]*pTimesliceShare[s]*prod{wth1 in mTradeWeatherAfsLo_ix[t1,src,dst]}(pTradeWeatherAfsLo[wth1,t1,src,dst]*sum{rw in region:((wth1,src,rw) in mWeatherRegionAt)}(sum{sw in mTimesliceAncestorE_ix[s]}(pWeather[wth1,wy,rw,y,sw])));
 
-s.t.  eqImportIrCost{(t1, r, y) in mImportIrCost}: vImportIrCost[t1,r,y]  =  sum{src in region:((t1,src,r) in mTradeRoutes)}(sum{c in comm:((t1,c) in mTradeComm)}(sum{s in timeslice:((t1,s) in mTradeTimeslice)}(sum{FORIF: (t1,c,src,r,y,s) in mvTradeIr} (((pTradeIrMarkup[t1,src,r,y,s])*vTradeIr[t1,c,src,r,y,s]*pTimesliceWeight[y,s])))));
+s.t.  eqImportIrCost{(t1, r, y) in mImportIrCost}: vImportIrCost[t1,r,y]  =  sum{src in region:((t1,src,r) in mTradeRoutes)}(sum{c in comm:((t1,c) in mTradeComm)}(sum{s in timeslice:((t1,s) in mTradeTimeslice)}(sum{FORIF: (t1,c,src,r,y,s) in mvTradeIr} (((pTradeIrMarkup[t1,src,r,y,s])*sum{wy in wyear}(pWyearWeight[wy]*vTradeIr[t1,c,src,r,y,s,wy])*pTimesliceWeight[y,s])))));
 
-s.t.  eqExportIrCost{(t1, r, y) in mExportIrCost}: vExportIrCost[t1,r,y]  =  sum{dst in region:((t1,r,dst) in mTradeRoutes)}(sum{c in comm:((t1,c) in mTradeComm)}(sum{s in timeslice:((t1,s) in mTradeTimeslice)}(sum{FORIF: (t1,c,r,dst,y,s) in mvTradeIr} (((pTradeIrVarom[t1,r,dst,y,s]-pTradeIrMarkup[t1,r,dst,y,s])*vTradeIr[t1,c,r,dst,y,s]*pTimesliceWeight[y,s])))));
+s.t.  eqExportIrCost{(t1, r, y) in mExportIrCost}: vExportIrCost[t1,r,y]  =  sum{dst in region:((t1,r,dst) in mTradeRoutes)}(sum{c in comm:((t1,c) in mTradeComm)}(sum{s in timeslice:((t1,s) in mTradeTimeslice)}(sum{FORIF: (t1,c,r,dst,y,s) in mvTradeIr} (((pTradeIrVarom[t1,r,dst,y,s]-pTradeIrMarkup[t1,r,dst,y,s])*sum{wy in wyear}(pWyearWeight[wy]*vTradeIr[t1,c,r,dst,y,s,wy])*pTimesliceWeight[y,s])))));
 
-s.t.  eqExportRowUp{(e, c, r, y, s) in mExportRowUp}: vExportRow[e,c,r,y,s] <=  pExportRowUp[e,r,y,s];
+s.t.  eqExportRowUp{(e, c, r, y, s) in mExportRowUp, wy in wyear}: vExportRow[e,c,r,y,s,wy] <=  pExportRowUp[e,r,y,s];
 
-s.t.  eqExportRowLo{(e, c, r, y, s) in meqExportRowLo}: vExportRow[e,c,r,y,s]  >=  pExportRowLo[e,r,y,s];
-s.t.  eqExportRowFx{(e, c, r, y, s) in meqExportRowFx}: vExportRow[e,c,r,y,s]  =  pExportRowLo[e,r,y,s];
+s.t.  eqExportRowLo{(e, c, r, y, s) in meqExportRowLo, wy in wyear}: vExportRow[e,c,r,y,s,wy]  >=  pExportRowLo[e,r,y,s];
+s.t.  eqExportRowFx{(e, c, r, y, s) in meqExportRowFx, wy in wyear}: vExportRow[e,c,r,y,s,wy]  =  pExportRowLo[e,r,y,s];
 
-s.t.  eqExportRowCum{(e, c) in mExpComm}: vExportRowCum[e,c]  =  sum{r in region,y in year,s in timeslice:((e,c,r,y,s) in mExportRow)}(pPeriodLen[y]*pTimesliceWeight[y,s]*vExportRow[e,c,r,y,s]);
+s.t.  eqExportRowCum{(e, c) in mExpComm}: vExportRowCum[e,c]  =  sum{r in region,y in year,s in timeslice:((e,c,r,y,s) in mExportRow)}(pPeriodLen[y]*pTimesliceWeight[y,s]*sum{wy in wyear}(pWyearWeight[wy]*vExportRow[e,c,r,y,s,wy]));
 
 s.t.  eqExportRowResUp{(e, c) in mExportRowCumUp}: vExportRowCum[e,c] <=  pExportRowRes[e];
 
-s.t.  eqExportRowCost{(e, r, y) in mExportRowCost}: vExportRowCost[e,r,y]  =  -sum{c in comm,s in timeslice:((e,c,r,y,s) in mExportRow)}(pExportRowPrice[e,r,y,s]*pTimesliceWeight[y,s]*vExportRow[e,c,r,y,s]);
+s.t.  eqExportRowCost{(e, r, y) in mExportRowCost}: vExportRowCost[e,r,y]  =  -sum{c in comm,s in timeslice:((e,c,r,y,s) in mExportRow)}(pExportRowPrice[e,r,y,s]*pTimesliceWeight[y,s]*sum{wy in wyear}(pWyearWeight[wy]*vExportRow[e,c,r,y,s,wy]));
 
-s.t.  eqImportRowUp{(i, c, r, y, s) in mImportRowUp}: vImportRow[i,c,r,y,s] <=  pImportRowUp[i,r,y,s];
+s.t.  eqImportRowUp{(i, c, r, y, s) in mImportRowUp, wy in wyear}: vImportRow[i,c,r,y,s,wy] <=  pImportRowUp[i,r,y,s];
 
-s.t.  eqImportRowLo{(i, c, r, y, s) in meqImportRowLo}: vImportRow[i,c,r,y,s]  >=  pImportRowLo[i,r,y,s];
-s.t.  eqImportRowFx{(i, c, r, y, s) in meqImportRowFx}: vImportRow[i,c,r,y,s]  =  pImportRowLo[i,r,y,s];
+s.t.  eqImportRowLo{(i, c, r, y, s) in meqImportRowLo, wy in wyear}: vImportRow[i,c,r,y,s,wy]  >=  pImportRowLo[i,r,y,s];
+s.t.  eqImportRowFx{(i, c, r, y, s) in meqImportRowFx, wy in wyear}: vImportRow[i,c,r,y,s,wy]  =  pImportRowLo[i,r,y,s];
 
-s.t.  eqImportRowCum{(i, c) in mImpComm}: vImportRowCum[i,c]  =  sum{r in region,y in year,s in timeslice:((i,c,r,y,s) in mImportRow)}(pPeriodLen[y]*pTimesliceWeight[y,s]*vImportRow[i,c,r,y,s]);
+s.t.  eqImportRowCum{(i, c) in mImpComm}: vImportRowCum[i,c]  =  sum{r in region,y in year,s in timeslice:((i,c,r,y,s) in mImportRow)}(pPeriodLen[y]*pTimesliceWeight[y,s]*sum{wy in wyear}(pWyearWeight[wy]*vImportRow[i,c,r,y,s,wy]));
 
 s.t.  eqImportRowResUp{(i, c) in mImportRowCumUp}: vImportRowCum[i,c] <=  pImportRowRes[i];
 
-s.t.  eqImportRowCost{(i, r, y) in mImportRowCost}: vImportRowCost[i,r,y]  =  sum{c in comm,s in timeslice:((i,c,r,y,s) in mImportRow)}(pImportRowPrice[i,r,y,s]*pTimesliceWeight[y,s]*vImportRow[i,c,r,y,s]);
+s.t.  eqImportRowCost{(i, r, y) in mImportRowCost}: vImportRowCost[i,r,y]  =  sum{c in comm,s in timeslice:((i,c,r,y,s) in mImportRow)}(pImportRowPrice[i,r,y,s]*pTimesliceWeight[y,s]*sum{wy in wyear}(pWyearWeight[wy]*vImportRow[i,c,r,y,s,wy]));
 
-s.t.  eqTradeCapFlow{(t1, c, y, s) in meqTradeCapFlow}: pTimesliceShare[s]*pTradeCap2Act[t1]*vTradeCap[t1,y]  >=  sum{(tt,src,dst) in mTradeRoutes: tt == t1 and ((t1,c,src,dst,y,s) in mvTradeIr)}(vTradeIr[t1,c,src,dst,y,s]);
+s.t.  eqTradeCapFlow{(t1, c, y, s) in meqTradeCapFlow, wy in wyear}: pTimesliceShare[s]*pTradeCap2Act[t1]*vTradeCap[t1,y]  >=  sum{(tt,src,dst) in mTradeRoutes: tt == t1 and ((t1,c,src,dst,y,s) in mvTradeIr)}(vTradeIr[t1,c,src,dst,y,s,wy]);
 
 s.t.  eqTradeCap{(t1, y) in mTradeSpan}: vTradeCap[t1,y]  =  vTradeStockCap[t1,y]+sum{yp in year:(((t1,yp) in mTradeNew and ordYear[y] >= ordYear[yp] and (ordYear[y]<pTradeOlife[t1]+ordYear[yp] or t1 in mTradeOlifeInf)))}(pPeriodLen[yp]*vTradeNewCap[t1,yp]-sum{ye in year:(((t1,yp,ye) in mvTradeRetiredNewCap and ordYear[y] >= ordYear[ye]))}(vTradeRetiredNewCap[t1,yp,ye]*pPeriodLen[ye]))+sum{t1p in trade:((t1,t1p) in mTradeVariant and (t1p,y) in mTradeSpan)}(pTradeVariantWeight[t1p]*vTradeCap[t1p,y]);
 
@@ -1196,21 +1196,21 @@ s.t.  eqTradeEac{(t1, r, y) in mTradeEac}: vTradeEac[t1,r,y]  =  sum{yp in year:
 
 s.t.  eqTradeFixom{(t1, r, y) in mTradeFixom}: vTradeFixom[t1,r,y]  =  pTradeFixom[t1,r,y]*vTradeCap[t1,y];
 
-s.t.  eqTradeIrAInp{(t1, c, r, y, s) in mvTradeIrAInp}: vTradeIrAInp[t1,c,r,y,s]  =  sum{dst in region:((t1,c,r,dst,y,s) in mTradeIrCsrc2Ainp)}(pTradeIrCsrc2Ainp[t1,c,r,dst,y,s]*sum{cp in comm:(((t1,cp) in mTradeComm and (t1,cp,r,dst,y,s) in mvTradeIr))}(vTradeIr[t1,cp,r,dst,y,s]))+sum{src in region:((t1,c,src,r,y,s) in mTradeIrCdst2Ainp)}(pTradeIrCdst2Ainp[t1,c,src,r,y,s]*sum{cp in comm:(((t1,cp) in mTradeComm and (t1,cp,src,r,y,s) in mvTradeIr))}(vTradeIr[t1,cp,src,r,y,s]));
+s.t.  eqTradeIrAInp{(t1, c, r, y, s) in mvTradeIrAInp, wy in wyear}: vTradeIrAInp[t1,c,r,y,s,wy]  =  sum{dst in region:((t1,c,r,dst,y,s) in mTradeIrCsrc2Ainp)}(pTradeIrCsrc2Ainp[t1,c,r,dst,y,s]*sum{cp in comm:(((t1,cp) in mTradeComm and (t1,cp,r,dst,y,s) in mvTradeIr))}(vTradeIr[t1,cp,r,dst,y,s,wy]))+sum{src in region:((t1,c,src,r,y,s) in mTradeIrCdst2Ainp)}(pTradeIrCdst2Ainp[t1,c,src,r,y,s]*sum{cp in comm:(((t1,cp) in mTradeComm and (t1,cp,src,r,y,s) in mvTradeIr))}(vTradeIr[t1,cp,src,r,y,s,wy]));
 
-s.t.  eqTradeIrAOut{(t1, c, r, y, s) in mvTradeIrAOut}: vTradeIrAOut[t1,c,r,y,s]  =  sum{dst in region:((t1,c,r,dst,y,s) in mTradeIrCsrc2Aout)}(pTradeIrCsrc2Aout[t1,c,r,dst,y,s]*sum{cp in comm:(((t1,cp) in mTradeComm and (t1,cp,r,dst,y,s) in mvTradeIr))}(vTradeIr[t1,cp,r,dst,y,s]))+sum{src in region:((t1,c,src,r,y,s) in mTradeIrCdst2Aout)}(pTradeIrCdst2Aout[t1,c,src,r,y,s]*sum{cp in comm:(((t1,cp) in mTradeComm and (t1,cp,src,r,y,s) in mvTradeIr))}(vTradeIr[t1,cp,src,r,y,s]));
+s.t.  eqTradeIrAOut{(t1, c, r, y, s) in mvTradeIrAOut, wy in wyear}: vTradeIrAOut[t1,c,r,y,s,wy]  =  sum{dst in region:((t1,c,r,dst,y,s) in mTradeIrCsrc2Aout)}(pTradeIrCsrc2Aout[t1,c,r,dst,y,s]*sum{cp in comm:(((t1,cp) in mTradeComm and (t1,cp,r,dst,y,s) in mvTradeIr))}(vTradeIr[t1,cp,r,dst,y,s,wy]))+sum{src in region:((t1,c,src,r,y,s) in mTradeIrCdst2Aout)}(pTradeIrCdst2Aout[t1,c,src,r,y,s]*sum{cp in comm:(((t1,cp) in mTradeComm and (t1,cp,src,r,y,s) in mvTradeIr))}(vTradeIr[t1,cp,src,r,y,s,wy]));
 
-s.t.  eqTradeIrAInpTot{(c, r, y, s) in mvTradeIrAInpTot}: vTradeIrAInpTot[c,r,y,s]  =  sum{t1 in trade,sp in timeslice:(((c,s,sp) in mCommTimesliceOrParent and (t1,c,r,y,sp) in mvTradeIrAInp))}(pTimesliceAgg[y,s,sp]*vTradeIrAInp[t1,c,r,y,sp]);
+s.t.  eqTradeIrAInpTot{(c, r, y, s) in mvTradeIrAInpTot, wy in wyear}: vTradeIrAInpTot[c,r,y,s,wy]  =  sum{t1 in trade,sp in timeslice:(((c,s,sp) in mCommTimesliceOrParent and (t1,c,r,y,sp) in mvTradeIrAInp))}(pTimesliceAgg[y,s,sp]*vTradeIrAInp[t1,c,r,y,sp,wy]);
 
-s.t.  eqTradeIrAOutTot{(c, r, y, s) in mvTradeIrAOutTot}: vTradeIrAOutTot[c,r,y,s]  =  sum{t1 in trade,sp in timeslice:(((c,s,sp) in mCommTimesliceOrParent and (t1,c,r,y,sp) in mvTradeIrAOut))}(pTimesliceAgg[y,s,sp]*vTradeIrAOut[t1,c,r,y,sp]);
+s.t.  eqTradeIrAOutTot{(c, r, y, s) in mvTradeIrAOutTot, wy in wyear}: vTradeIrAOutTot[c,r,y,s,wy]  =  sum{t1 in trade,sp in timeslice:(((c,s,sp) in mCommTimesliceOrParent and (t1,c,r,y,sp) in mvTradeIrAOut))}(pTimesliceAgg[y,s,sp]*vTradeIrAOut[t1,c,r,y,sp,wy]);
 
-s.t.  eqBalLo{(c, r, y, s) in meqBalLo}: vBalance[c,r,y,s]  >=  0;
+s.t.  eqBalLo{(c, r, y, s) in meqBalLo, wy in wyear}: vBalance[c,r,y,s,wy]  >=  0;
 
-s.t.  eqBalUp{(c, r, y, s) in meqBalUp}: vBalance[c,r,y,s] <=  0;
+s.t.  eqBalUp{(c, r, y, s) in meqBalUp, wy in wyear}: vBalance[c,r,y,s,wy] <=  0;
 
-s.t.  eqBalFx{(c, r, y, s) in meqBalFx}: vBalance[c,r,y,s]  =  0;
+s.t.  eqBalFx{(c, r, y, s) in meqBalFx, wy in wyear}: vBalance[c,r,y,s,wy]  =  0;
 
-s.t.  eqBal{(c, r, y, s) in mvBalance}: vBalance[c,r,y,s]  =  sum{FORIF: (c,r,y,s) in mvOutTot} (vOutTot[c,r,y,s])-sum{FORIF: (c,r,y,s) in mvInpTot} (vInpTot[c,r,y,s]);
+s.t.  eqBal{(c, r, y, s) in mvBalance, wy in wyear}: vBalance[c,r,y,s,wy]  =  sum{FORIF: (c,r,y,s) in mvOutTot} (vOutTot[c,r,y,s,wy])-sum{FORIF: (c,r,y,s) in mvInpTot} (vInpTot[c,r,y,s,wy]);
 
 # [agg-rewrite] eqBalanceRY/vBalanceRY retired (dead reporting: weighted timeslice-sum, unused)
 
@@ -1219,7 +1219,7 @@ s.t.  eqBal{(c, r, y, s) in mvBalance}: vBalance[c,r,y,s]  =  sum{FORIF: (c,r,y,
 # The final term replaces the old mOutSub/vOut2Lo down-disaggregation collector.
 # OLD:
 # s.t.  eqOutTot{(c, r, y, s) in mvOutTot}: vOutTot[c,r,y,s]  =  sum{FORIF: (c,r,y,s) in mDummyImport} (vDummyImport[c,r,y,s])+sum{FORIF: (c,r,y,s) in mSupOutTot} (vSupOutTot[c,r,y,s])+sum{FORIF: (c,r,y,s) in mEmsFuelTot} (vEmsFuelTot[c,r,y,s])+sum{FORIF: (c,r,y,s) in mAggOut} (vAggOutTot[c,r,y,s])+sum{FORIF: (c,r,y,s) in mTechOutTot} (vTechOutTot[c,r,y,s])+sum{FORIF: (c,r,y,s) in mStorageOutTot} (vStorageOutTot[c,r,y,s])+sum{FORIF: (c,r,y,s) in mImport} (vImportTot[c,r,y,s])+sum{FORIF: (c,r,y,s) in mvTradeIrAOutTot} (vTradeIrAOutTot[c,r,y,s])+sum{FORIF: (c,r,y,s) in mOutSub} (sum{sp in timeslice:(((sp,s) in mTimesliceParentChild and (c,r,y,sp,s) in mvOut2Lo))}(vOut2Lo[c,r,y,sp,s]));
-s.t.  eqOutTot{(c, r, y, s) in mvOutTot}: vOutTot[c,r,y,s]  =  sum{FORIF: (c,r,y,s) in mDummyImport} (vDummyImport[c,r,y,s])+sum{FORIF: (c,r,y,s) in mSupOutTot} (vSupOutTot[c,r,y,s])+sum{FORIF: (c,r,y,s) in mEmsFuelTot} (vEmsFuelTot[c,r,y,s])+sum{FORIF: (c,r,y,s) in mAggOut} (vAggOutTot[c,r,y,s])+sum{FORIF: (c,r,y,s) in mTechOutTot} (vTechOutTot[c,r,y,s])+sum{FORIF: (c,r,y,s) in mStorageOutTot} (vStorageOutTot[c,r,y,s])+sum{FORIF: (c,r,y,s) in mImport} (vImportTot[c,r,y,s])+sum{FORIF: (c,r,y,s) in mvTradeIrAOutTot} (vTradeIrAOutTot[c,r,y,s])+sum{sp in mTimesliceFamily_ix[s]:((c,r,y,sp) in mvOutTot)}(pTimesliceAgg[y,s,sp]*vOutTot[c,r,y,sp])+sum{rp in mRegionFamily_ix[r]:((c,rp,y,s) in mvOutTot and (c,s) in mCommTimeslice)}(vOutTot[c,rp,y,s]);
+s.t.  eqOutTot{(c, r, y, s) in mvOutTot, wy in wyear}: vOutTot[c,r,y,s,wy]  =  sum{FORIF: (c,r,y,s) in mDummyImport} (vDummyImport[c,r,y,s,wy])+sum{FORIF: (c,r,y,s) in mSupOutTot} (vSupOutTot[c,r,y,s,wy])+sum{FORIF: (c,r,y,s) in mEmsFuelTot} (vEmsFuelTot[c,r,y,s,wy])+sum{FORIF: (c,r,y,s) in mAggOut} (vAggOutTot[c,r,y,s,wy])+sum{FORIF: (c,r,y,s) in mTechOutTot} (vTechOutTot[c,r,y,s,wy])+sum{FORIF: (c,r,y,s) in mStorageOutTot} (vStorageOutTot[c,r,y,s,wy])+sum{FORIF: (c,r,y,s) in mImport} (vImportTot[c,r,y,s,wy])+sum{FORIF: (c,r,y,s) in mvTradeIrAOutTot} (vTradeIrAOutTot[c,r,y,s,wy])+sum{sp in mTimesliceFamily_ix[s]:((c,r,y,sp) in mvOutTot)}(pTimesliceAgg[y,s,sp]*vOutTot[c,r,y,sp,wy])+sum{rp in mRegionFamily_ix[r]:((c,rp,y,s) in mvOutTot and (c,s) in mCommTimeslice)}(vOutTot[c,rp,y,s,wy]);
 
 # [agg-rewrite] eqOutTotRY/vOutTotRY retired (dead reporting)
 
@@ -1231,7 +1231,7 @@ s.t.  eqOutTot{(c, r, y, s) in mvOutTot}: vOutTot[c,r,y,s]  =  sum{FORIF: (c,r,y
 # immediately-finer children's totals. Final term replaces old mInpSub/vInp2Lo collector.
 # OLD:
 # s.t.  eqInpTot{(c, r, y, s) in mvInpTot}: vInpTot[c,r,y,s]  =  sum{FORIF: (c,r,y,s) in mvDemInp} (vDemInp[c,r,y,s])+sum{FORIF: (c,r,y,s) in mDummyExport} (vDummyExport[c,r,y,s])+sum{FORIF: (c,r,y,s) in mTechInpTot} (vTechInpTot[c,r,y,s])+sum{FORIF: (c,r,y,s) in mStorageInpTot} (vStorageInpTot[c,r,y,s])+sum{FORIF: (c,r,y,s) in mExport} (vExportTot[c,r,y,s])+sum{FORIF: (c,r,y,s) in mvTradeIrAInpTot} (vTradeIrAInpTot[c,r,y,s])+sum{FORIF: (c,r,y,s) in mInpSub} (sum{sp in timeslice:(((sp,s) in mTimesliceParentChild and (c,r,y,sp,s) in mvInp2Lo))}(vInp2Lo[c,r,y,sp,s]));
-s.t.  eqInpTot{(c, r, y, s) in mvInpTot}: vInpTot[c,r,y,s]  =  sum{FORIF: (c,r,y,s) in mvDemInp} (vDemInp[c,r,y,s])+sum{FORIF: (c,r,y,s) in mDummyExport} (vDummyExport[c,r,y,s])+sum{FORIF: (c,r,y,s) in mTechInpTot} (vTechInpTot[c,r,y,s])+sum{FORIF: (c,r,y,s) in mStorageInpTot} (vStorageInpTot[c,r,y,s])+sum{FORIF: (c,r,y,s) in mExport} (vExportTot[c,r,y,s])+sum{FORIF: (c,r,y,s) in mvTradeIrAInpTot} (vTradeIrAInpTot[c,r,y,s])+sum{sp in mTimesliceFamily_ix[s]:((c,r,y,sp) in mvInpTot)}(pTimesliceAgg[y,s,sp]*vInpTot[c,r,y,sp])+sum{rp in mRegionFamily_ix[r]:((c,rp,y,s) in mvInpTot and (c,s) in mCommTimeslice)}(vInpTot[c,rp,y,s]);
+s.t.  eqInpTot{(c, r, y, s) in mvInpTot, wy in wyear}: vInpTot[c,r,y,s,wy]  =  sum{FORIF: (c,r,y,s) in mvDemInp} (vDemInp[c,r,y,s,wy])+sum{FORIF: (c,r,y,s) in mDummyExport} (vDummyExport[c,r,y,s,wy])+sum{FORIF: (c,r,y,s) in mTechInpTot} (vTechInpTot[c,r,y,s,wy])+sum{FORIF: (c,r,y,s) in mStorageInpTot} (vStorageInpTot[c,r,y,s,wy])+sum{FORIF: (c,r,y,s) in mExport} (vExportTot[c,r,y,s,wy])+sum{FORIF: (c,r,y,s) in mvTradeIrAInpTot} (vTradeIrAInpTot[c,r,y,s,wy])+sum{sp in mTimesliceFamily_ix[s]:((c,r,y,sp) in mvInpTot)}(pTimesliceAgg[y,s,sp]*vInpTot[c,r,y,sp,wy])+sum{rp in mRegionFamily_ix[r]:((c,rp,y,s) in mvInpTot and (c,s) in mCommTimeslice)}(vInpTot[c,rp,y,s,wy]);
 
 # [agg-rewrite] eqInpTotRY/vInpTotRY retired (dead reporting)
 
@@ -1239,25 +1239,25 @@ s.t.  eqInpTot{(c, r, y, s) in mvInpTot}: vInpTot[c,r,y,s]  =  sum{FORIF: (c,r,y
 # up-aggregation in eqInpTot. Coarse input now lands in vInpTot at its own balance level.
 # s.t.  eqInp2Lo{(c, r, y, s) in mInp2Lo}: sum{sp in timeslice:((c,r,y,s,sp) in mvInp2Lo)}(vInp2Lo[c,r,y,s,sp])  =  sum{FORIF: (c,r,y,s) in mTechInpTot} (vTechInpTot[c,r,y,s])+sum{FORIF: (c,r,y,s) in mStorageInpTot} (vStorageInpTot[c,r,y,s])+sum{FORIF: (c,r,y,s) in mExport} (vExportTot[c,r,y,s])+sum{FORIF: (c,r,y,s) in mvTradeIrAInpTot} (vTradeIrAInpTot[c,r,y,s]);
 
-s.t.  eqSupOutTot{(c, r, y, s) in mSupOutTot}: vSupOutTot[c,r,y,s]  =  sum{s1 in sup:(((s1,c) in mSupComm and (s1,c,r,y,s) in mSupAva))}(vSupOut[s1,c,r,y,s]);
+s.t.  eqSupOutTot{(c, r, y, s) in mSupOutTot, wy in wyear}: vSupOutTot[c,r,y,s,wy]  =  sum{s1 in sup:(((s1,c) in mSupComm and (s1,c,r,y,s) in mSupAva))}(vSupOut[s1,c,r,y,s,wy]);
 
-s.t.  eqTechInpTot{(c, r, y, s) in mTechInpTot}: vTechInpTot[c,r,y,s]  =  sum{t in mTechInpCommSameTimeslice_ix[c]}(sum{FORIF: (t,c,r,y,s) in mvTechInp} (vTechInp[t,c,r,y,s]))+sum{t in mTechInpCommAgg_ix[c]}(sum{sp in timeslice:((t,c,sp,s) in mTechInpCommAggTimeslice)}(pTimesliceAgg[y,s,sp]*sum{FORIF: (t,c,r,y,sp) in mvTechInp} (vTechInp[t,c,r,y,sp])))+sum{t in mTechAInpCommSameTimeslice_ix[c]}(sum{FORIF: (t,c,r,y,s) in mvTechAInp} (vTechAInp[t,c,r,y,s]))+sum{t in mTechAInpCommAgg_ix[c]}(sum{sp in timeslice:((t,c,sp,s) in mTechAInpCommAggTimeslice)}(pTimesliceAgg[y,s,sp]*sum{FORIF: (t,c,r,y,sp) in mvTechAInp} (vTechAInp[t,c,r,y,sp])));
+s.t.  eqTechInpTot{(c, r, y, s) in mTechInpTot, wy in wyear}: vTechInpTot[c,r,y,s,wy]  =  sum{t in mTechInpCommSameTimeslice_ix[c]}(sum{FORIF: (t,c,r,y,s) in mvTechInp} (vTechInp[t,c,r,y,s,wy]))+sum{t in mTechInpCommAgg_ix[c]}(sum{sp in timeslice:((t,c,sp,s) in mTechInpCommAggTimeslice)}(pTimesliceAgg[y,s,sp]*sum{FORIF: (t,c,r,y,sp) in mvTechInp} (vTechInp[t,c,r,y,sp,wy])))+sum{t in mTechAInpCommSameTimeslice_ix[c]}(sum{FORIF: (t,c,r,y,s) in mvTechAInp} (vTechAInp[t,c,r,y,s,wy]))+sum{t in mTechAInpCommAgg_ix[c]}(sum{sp in timeslice:((t,c,sp,s) in mTechAInpCommAggTimeslice)}(pTimesliceAgg[y,s,sp]*sum{FORIF: (t,c,r,y,sp) in mvTechAInp} (vTechAInp[t,c,r,y,sp,wy])));
 
-s.t.  eqTechOutTot{(c, r, y, s) in mTechOutTot}: vTechOutTot[c,r,y,s]  =  sum{t in mTechOutCommSameTimeslice_ix[c]}(sum{FORIF: (t,c,r,y,s) in mvTechOut} (vTechOut[t,c,r,y,s]))+sum{t in mTechOutCommAgg_ix[c]}(sum{sp in timeslice:((t,c,sp,s) in mTechOutCommAggTimeslice)}(pTimesliceAgg[y,s,sp]*sum{FORIF: (t,c,r,y,sp) in mvTechOut} (vTechOut[t,c,r,y,sp])))+sum{t in mTechAOutCommSameTimeslice_ix[c]}(sum{FORIF: (t,c,r,y,s) in mvTechAOut} (vTechAOut[t,c,r,y,s]))+sum{t in mTechAOutCommAgg_ix[c]}(sum{sp in timeslice:((t,c,sp,s) in mTechAOutCommAggTimeslice)}(pTimesliceAgg[y,s,sp]*sum{FORIF: (t,c,r,y,sp) in mvTechAOut} (vTechAOut[t,c,r,y,sp])));
+s.t.  eqTechOutTot{(c, r, y, s) in mTechOutTot, wy in wyear}: vTechOutTot[c,r,y,s,wy]  =  sum{t in mTechOutCommSameTimeslice_ix[c]}(sum{FORIF: (t,c,r,y,s) in mvTechOut} (vTechOut[t,c,r,y,s,wy]))+sum{t in mTechOutCommAgg_ix[c]}(sum{sp in timeslice:((t,c,sp,s) in mTechOutCommAggTimeslice)}(pTimesliceAgg[y,s,sp]*sum{FORIF: (t,c,r,y,sp) in mvTechOut} (vTechOut[t,c,r,y,sp,wy])))+sum{t in mTechAOutCommSameTimeslice_ix[c]}(sum{FORIF: (t,c,r,y,s) in mvTechAOut} (vTechAOut[t,c,r,y,s,wy]))+sum{t in mTechAOutCommAgg_ix[c]}(sum{sp in timeslice:((t,c,sp,s) in mTechAOutCommAggTimeslice)}(pTimesliceAgg[y,s,sp]*sum{FORIF: (t,c,r,y,sp) in mvTechAOut} (vTechAOut[t,c,r,y,sp,wy])));
 
 # [agg-rewrite] eqTechOutRY/vTechOutRY retired (dead reporting)
 
-s.t.  eqStorageInpTot{(c, r, y, s) in mStorageInpTot}: vStorageInpTot[c,r,y,s]  =  sum{st1 in stg:((st1,c) in mStorageInpCommSameTimeslice)}(sum{FORIF: (st1,c,r,y,s) in mvStorageInp} (vStorageInp[st1,c,r,y,s]))+sum{st1 in stg:((st1,c) in mStorageInpCommAgg)}(sum{sp in timeslice:((st1,c,sp,s) in mStorageInpCommAggTimeslice)}(pTimesliceAgg[y,s,sp]*sum{FORIF: (st1,c,r,y,sp) in mvStorageInp} (vStorageInp[st1,c,r,y,sp])))+sum{st1 in stg:((st1,c) in mStorageAInpCommSameTimeslice)}(sum{FORIF: (st1,c,r,y,s) in mvStorageAInp} (vStorageAInp[st1,c,r,y,s]))+sum{st1 in stg:((st1,c) in mStorageAInpCommAgg)}(sum{sp in timeslice:((st1,c,sp,s) in mStorageAInpCommAggTimeslice)}(pTimesliceAgg[y,s,sp]*sum{FORIF: (st1,c,r,y,sp) in mvStorageAInp} (vStorageAInp[st1,c,r,y,sp])));
+s.t.  eqStorageInpTot{(c, r, y, s) in mStorageInpTot, wy in wyear}: vStorageInpTot[c,r,y,s,wy]  =  sum{st1 in stg:((st1,c) in mStorageInpCommSameTimeslice)}(sum{FORIF: (st1,c,r,y,s) in mvStorageInp} (vStorageInp[st1,c,r,y,s,wy]))+sum{st1 in stg:((st1,c) in mStorageInpCommAgg)}(sum{sp in timeslice:((st1,c,sp,s) in mStorageInpCommAggTimeslice)}(pTimesliceAgg[y,s,sp]*sum{FORIF: (st1,c,r,y,sp) in mvStorageInp} (vStorageInp[st1,c,r,y,sp,wy])))+sum{st1 in stg:((st1,c) in mStorageAInpCommSameTimeslice)}(sum{FORIF: (st1,c,r,y,s) in mvStorageAInp} (vStorageAInp[st1,c,r,y,s,wy]))+sum{st1 in stg:((st1,c) in mStorageAInpCommAgg)}(sum{sp in timeslice:((st1,c,sp,s) in mStorageAInpCommAggTimeslice)}(pTimesliceAgg[y,s,sp]*sum{FORIF: (st1,c,r,y,sp) in mvStorageAInp} (vStorageAInp[st1,c,r,y,sp,wy])));
 
-s.t.  eqStorageOutTot{(c, r, y, s) in mStorageOutTot}: vStorageOutTot[c,r,y,s]  =  sum{st1 in stg:((st1,c) in mStorageOutCommSameTimeslice)}(sum{FORIF: (st1,c,r,y,s) in mvStorageOut} (vStorageOut[st1,c,r,y,s]))+sum{st1 in stg:((st1,c) in mStorageOutCommAgg)}(sum{sp in timeslice:((st1,c,sp,s) in mStorageOutCommAggTimeslice)}(pTimesliceAgg[y,s,sp]*sum{FORIF: (st1,c,r,y,sp) in mvStorageOut} (vStorageOut[st1,c,r,y,sp])))+sum{st1 in stg:((st1,c) in mStorageAOutCommSameTimeslice)}(sum{FORIF: (st1,c,r,y,s) in mvStorageAOut} (vStorageAOut[st1,c,r,y,s]))+sum{st1 in stg:((st1,c) in mStorageAOutCommAgg)}(sum{sp in timeslice:((st1,c,sp,s) in mStorageAOutCommAggTimeslice)}(pTimesliceAgg[y,s,sp]*sum{FORIF: (st1,c,r,y,sp) in mvStorageAOut} (vStorageAOut[st1,c,r,y,sp])));
+s.t.  eqStorageOutTot{(c, r, y, s) in mStorageOutTot, wy in wyear}: vStorageOutTot[c,r,y,s,wy]  =  sum{st1 in stg:((st1,c) in mStorageOutCommSameTimeslice)}(sum{FORIF: (st1,c,r,y,s) in mvStorageOut} (vStorageOut[st1,c,r,y,s,wy]))+sum{st1 in stg:((st1,c) in mStorageOutCommAgg)}(sum{sp in timeslice:((st1,c,sp,s) in mStorageOutCommAggTimeslice)}(pTimesliceAgg[y,s,sp]*sum{FORIF: (st1,c,r,y,sp) in mvStorageOut} (vStorageOut[st1,c,r,y,sp,wy])))+sum{st1 in stg:((st1,c) in mStorageAOutCommSameTimeslice)}(sum{FORIF: (st1,c,r,y,s) in mvStorageAOut} (vStorageAOut[st1,c,r,y,s,wy]))+sum{st1 in stg:((st1,c) in mStorageAOutCommAgg)}(sum{sp in timeslice:((st1,c,sp,s) in mStorageAOutCommAggTimeslice)}(pTimesliceAgg[y,s,sp]*sum{FORIF: (st1,c,r,y,sp) in mvStorageAOut} (vStorageAOut[st1,c,r,y,sp,wy])));
 
-s.t.  eqDummyImportCost{(c, r, y) in mDummyImportCost}: vDummyImportCost[c,r,y]  =  sum{s in timeslice:((c,r,y,s) in mDummyImport)}(pTimesliceWeight[y,s]*pDummyImportCost[c,r,y,s]*sum{FORIF: (c,r,y,s) in mDummyImport} (vDummyImport[c,r,y,s]));
+s.t.  eqDummyImportCost{(c, r, y) in mDummyImportCost}: vDummyImportCost[c,r,y]  =  sum{s in timeslice:((c,r,y,s) in mDummyImport)}(pTimesliceWeight[y,s]*pDummyImportCost[c,r,y,s]*sum{FORIF: (c,r,y,s) in mDummyImport} (sum{wy in wyear}(pWyearWeight[wy]*vDummyImport[c,r,y,s,wy])));
 
-s.t.  eqDummyExportCost{(c, r, y) in mDummyExportCost}: vDummyExportCost[c,r,y]  =  sum{s in timeslice:((c,r,y,s) in mDummyExport)}(pTimesliceWeight[y,s]*pDummyExportCost[c,r,y,s]*sum{FORIF: (c,r,y,s) in mDummyExport} (vDummyExport[c,r,y,s]));
+s.t.  eqDummyExportCost{(c, r, y) in mDummyExportCost}: vDummyExportCost[c,r,y]  =  sum{s in timeslice:((c,r,y,s) in mDummyExport)}(pTimesliceWeight[y,s]*pDummyExportCost[c,r,y,s]*sum{FORIF: (c,r,y,s) in mDummyExport} (sum{wy in wyear}(pWyearWeight[wy]*vDummyExport[c,r,y,s,wy])));
 
-s.t.  eqTaxCost{(lv, r, y) in mTaxCost}: vTaxCost[lv,r,y]  =  sum{c in comm, s in timeslice:(((c,r,y,s) in mvOutTot and (c,s) in mCommTimeslice and pTaxCostOut[lv,c,r,y,s] <> 0))}(pTaxCostOut[lv,c,r,y,s]*pTimesliceWeight[y,s]*vOutTot[c,r,y,s])+sum{c in comm, s in timeslice:(((c,r,y,s) in mvInpTot and (c,s) in mCommTimeslice and pTaxCostInp[lv,c,r,y,s] <> 0))}(pTaxCostInp[lv,c,r,y,s]*pTimesliceWeight[y,s]*vInpTot[c,r,y,s])+sum{c in comm, s in timeslice:(((c,r,y,s) in mvBalance and (c,s) in mCommTimeslice and pTaxCostBal[lv,c,r,y,s] <> 0))}(pTaxCostBal[lv,c,r,y,s]*pTimesliceWeight[y,s]*vBalance[c,r,y,s])+sum{t in tech, s in timeslice:(((t,r,y,s) in mvTechAct and pTaxProcAct[lv,t,r,y,s] <> 0))}(pTaxProcAct[lv,t,r,y,s]*pTimesliceWeight[y,s]*vTechAct[t,r,y,s])+sum{t in tech, c in comm, s in timeslice:(((t,c,r,y,s) in mvTechInp and pTaxProcInp[lv,t,c,r,y,s] <> 0))}(pTaxProcInp[lv,t,c,r,y,s]*pTimesliceWeight[y,s]*vTechInp[t,c,r,y,s])+sum{t in tech, c in comm, s in timeslice:(((t,c,r,y,s) in mvTechOut and pTaxProcOut[lv,t,c,r,y,s] <> 0))}(pTaxProcOut[lv,t,c,r,y,s]*pTimesliceWeight[y,s]*vTechOut[t,c,r,y,s])+sum{t in tech:(((t,r,y) in mTechSpan and pTaxProcCap[lv,t,r,y] <> 0))}(pTaxProcCap[lv,t,r,y]*vTechCap[t,r,y])+sum{t in tech:(((t,r,y) in mTechNew and pTaxProcNcap[lv,t,r,y] <> 0))}(pTaxProcNcap[lv,t,r,y]*vTechNewCap[t,r,y])+sum{t1 in trade:(((t1,y) in mTradeSpan and pTaxProcCap[lv,t1,r,y] <> 0))}(pTaxProcCap[lv,t1,r,y]*vTradeCap[t1,y])+sum{t1 in trade:(((t1,y) in mTradeNew and pTaxProcNcap[lv,t1,r,y] <> 0))}(pTaxProcNcap[lv,t1,r,y]*vTradeNewCap[t1,y])+sum{st1 in stg, c in comm, s in timeslice:(((st1,c) in mStorageInpComm and (c,s) in mCommTimeslice and pTaxProcInp[lv,st1,c,r,y,s] <> 0))}(pTaxProcInp[lv,st1,c,r,y,s]*pTimesliceWeight[y,s]*vStorageInp[st1,c,r,y,s])+sum{st1 in stg, c in comm, s in timeslice:(((st1,c) in mStorageOutComm and (c,s) in mCommTimeslice and pTaxProcOut[lv,st1,c,r,y,s] <> 0))}(pTaxProcOut[lv,st1,c,r,y,s]*pTimesliceWeight[y,s]*vStorageOut[st1,c,r,y,s])+sum{st1 in stg:(((st1,r,y) in mStorageStgCap and pTaxProcCap[lv,st1,r,y] <> 0))}(pTaxProcCap[lv,st1,r,y]*vStorageStgCap[st1,r,y])+sum{st1 in stg:(((st1,r,y) in mStorageStgNew and pTaxProcNcap[lv,st1,r,y] <> 0))}(pTaxProcNcap[lv,st1,r,y]*vStorageStgNewCap[st1,r,y])+sum{st1 in stg:(((st1,r,y) in mStorageInpCap and pTaxProcInpCap[lv,st1,r,y] <> 0))}(pTaxProcInpCap[lv,st1,r,y]*vStorageInpCap[st1,r,y])+sum{st1 in stg:(((st1,r,y) in mStorageInpNew and pTaxProcInpNcap[lv,st1,r,y] <> 0))}(pTaxProcInpNcap[lv,st1,r,y]*vStorageInpNewCap[st1,r,y])+sum{st1 in stg:(((st1,r,y) in mStorageOutCap and pTaxProcOutCap[lv,st1,r,y] <> 0))}(pTaxProcOutCap[lv,st1,r,y]*vStorageOutCap[st1,r,y])+sum{st1 in stg:(((st1,r,y) in mStorageOutNew and pTaxProcOutNcap[lv,st1,r,y] <> 0))}(pTaxProcOutNcap[lv,st1,r,y]*vStorageOutNewCap[st1,r,y]);
+s.t.  eqTaxCost{(lv, r, y) in mTaxCost}: vTaxCost[lv,r,y]  =  sum{c in comm, s in timeslice:(((c,r,y,s) in mvOutTot and (c,s) in mCommTimeslice and pTaxCostOut[lv,c,r,y,s] <> 0))}(pTaxCostOut[lv,c,r,y,s]*pTimesliceWeight[y,s]*sum{wy in wyear}(pWyearWeight[wy]*vOutTot[c,r,y,s,wy]))+sum{c in comm, s in timeslice:(((c,r,y,s) in mvInpTot and (c,s) in mCommTimeslice and pTaxCostInp[lv,c,r,y,s] <> 0))}(pTaxCostInp[lv,c,r,y,s]*pTimesliceWeight[y,s]*sum{wy in wyear}(pWyearWeight[wy]*vInpTot[c,r,y,s,wy]))+sum{c in comm, s in timeslice:(((c,r,y,s) in mvBalance and (c,s) in mCommTimeslice and pTaxCostBal[lv,c,r,y,s] <> 0))}(pTaxCostBal[lv,c,r,y,s]*pTimesliceWeight[y,s]*sum{wy in wyear}(pWyearWeight[wy]*vBalance[c,r,y,s,wy]))+sum{t in tech, s in timeslice:(((t,r,y,s) in mvTechAct and pTaxProcAct[lv,t,r,y,s] <> 0))}(pTaxProcAct[lv,t,r,y,s]*pTimesliceWeight[y,s]*sum{wy in wyear}(pWyearWeight[wy]*vTechAct[t,r,y,s,wy]))+sum{t in tech, c in comm, s in timeslice:(((t,c,r,y,s) in mvTechInp and pTaxProcInp[lv,t,c,r,y,s] <> 0))}(pTaxProcInp[lv,t,c,r,y,s]*pTimesliceWeight[y,s]*sum{wy in wyear}(pWyearWeight[wy]*vTechInp[t,c,r,y,s,wy]))+sum{t in tech, c in comm, s in timeslice:(((t,c,r,y,s) in mvTechOut and pTaxProcOut[lv,t,c,r,y,s] <> 0))}(pTaxProcOut[lv,t,c,r,y,s]*pTimesliceWeight[y,s]*sum{wy in wyear}(pWyearWeight[wy]*vTechOut[t,c,r,y,s,wy]))+sum{t in tech:(((t,r,y) in mTechSpan and pTaxProcCap[lv,t,r,y] <> 0))}(pTaxProcCap[lv,t,r,y]*vTechCap[t,r,y])+sum{t in tech:(((t,r,y) in mTechNew and pTaxProcNcap[lv,t,r,y] <> 0))}(pTaxProcNcap[lv,t,r,y]*vTechNewCap[t,r,y])+sum{t1 in trade:(((t1,y) in mTradeSpan and pTaxProcCap[lv,t1,r,y] <> 0))}(pTaxProcCap[lv,t1,r,y]*vTradeCap[t1,y])+sum{t1 in trade:(((t1,y) in mTradeNew and pTaxProcNcap[lv,t1,r,y] <> 0))}(pTaxProcNcap[lv,t1,r,y]*vTradeNewCap[t1,y])+sum{st1 in stg, c in comm, s in timeslice:(((st1,c) in mStorageInpComm and (c,s) in mCommTimeslice and pTaxProcInp[lv,st1,c,r,y,s] <> 0))}(pTaxProcInp[lv,st1,c,r,y,s]*pTimesliceWeight[y,s]*sum{wy in wyear}(pWyearWeight[wy]*vStorageInp[st1,c,r,y,s,wy]))+sum{st1 in stg, c in comm, s in timeslice:(((st1,c) in mStorageOutComm and (c,s) in mCommTimeslice and pTaxProcOut[lv,st1,c,r,y,s] <> 0))}(pTaxProcOut[lv,st1,c,r,y,s]*pTimesliceWeight[y,s]*sum{wy in wyear}(pWyearWeight[wy]*vStorageOut[st1,c,r,y,s,wy]))+sum{st1 in stg:(((st1,r,y) in mStorageStgCap and pTaxProcCap[lv,st1,r,y] <> 0))}(pTaxProcCap[lv,st1,r,y]*vStorageStgCap[st1,r,y])+sum{st1 in stg:(((st1,r,y) in mStorageStgNew and pTaxProcNcap[lv,st1,r,y] <> 0))}(pTaxProcNcap[lv,st1,r,y]*vStorageStgNewCap[st1,r,y])+sum{st1 in stg:(((st1,r,y) in mStorageInpCap and pTaxProcInpCap[lv,st1,r,y] <> 0))}(pTaxProcInpCap[lv,st1,r,y]*vStorageInpCap[st1,r,y])+sum{st1 in stg:(((st1,r,y) in mStorageInpNew and pTaxProcInpNcap[lv,st1,r,y] <> 0))}(pTaxProcInpNcap[lv,st1,r,y]*vStorageInpNewCap[st1,r,y])+sum{st1 in stg:(((st1,r,y) in mStorageOutCap and pTaxProcOutCap[lv,st1,r,y] <> 0))}(pTaxProcOutCap[lv,st1,r,y]*vStorageOutCap[st1,r,y])+sum{st1 in stg:(((st1,r,y) in mStorageOutNew and pTaxProcOutNcap[lv,st1,r,y] <> 0))}(pTaxProcOutNcap[lv,st1,r,y]*vStorageOutNewCap[st1,r,y]);
 
-s.t.  eqSubsCost{(lv, r, y) in mSubCost}: vSubsCost[lv,r,y]  =  -sum{c in comm, s in timeslice:(((c,r,y,s) in mvOutTot and (c,s) in mCommTimeslice and pSubCostOut[lv,c,r,y,s] <> 0))}(pSubCostOut[lv,c,r,y,s]*pTimesliceWeight[y,s]*vOutTot[c,r,y,s])-sum{c in comm, s in timeslice:(((c,r,y,s) in mvInpTot and (c,s) in mCommTimeslice and pSubCostInp[lv,c,r,y,s] <> 0))}(pSubCostInp[lv,c,r,y,s]*pTimesliceWeight[y,s]*vInpTot[c,r,y,s])-sum{c in comm, s in timeslice:(((c,r,y,s) in mvBalance and (c,s) in mCommTimeslice and pSubCostBal[lv,c,r,y,s] <> 0))}(pSubCostBal[lv,c,r,y,s]*pTimesliceWeight[y,s]*vBalance[c,r,y,s])-sum{t in tech, s in timeslice:(((t,r,y,s) in mvTechAct and pSubProcAct[lv,t,r,y,s] <> 0))}(pSubProcAct[lv,t,r,y,s]*pTimesliceWeight[y,s]*vTechAct[t,r,y,s])-sum{t in tech, c in comm, s in timeslice:(((t,c,r,y,s) in mvTechInp and pSubProcInp[lv,t,c,r,y,s] <> 0))}(pSubProcInp[lv,t,c,r,y,s]*pTimesliceWeight[y,s]*vTechInp[t,c,r,y,s])-sum{t in tech, c in comm, s in timeslice:(((t,c,r,y,s) in mvTechOut and pSubProcOut[lv,t,c,r,y,s] <> 0))}(pSubProcOut[lv,t,c,r,y,s]*pTimesliceWeight[y,s]*vTechOut[t,c,r,y,s])-sum{t in tech:(((t,r,y) in mTechSpan and pSubProcCap[lv,t,r,y] <> 0))}(pSubProcCap[lv,t,r,y]*vTechCap[t,r,y])-sum{t in tech:(((t,r,y) in mTechNew and pSubProcNcap[lv,t,r,y] <> 0))}(pSubProcNcap[lv,t,r,y]*vTechNewCap[t,r,y])-sum{t1 in trade:(((t1,y) in mTradeSpan and pSubProcCap[lv,t1,r,y] <> 0))}(pSubProcCap[lv,t1,r,y]*vTradeCap[t1,y])-sum{t1 in trade:(((t1,y) in mTradeNew and pSubProcNcap[lv,t1,r,y] <> 0))}(pSubProcNcap[lv,t1,r,y]*vTradeNewCap[t1,y])-sum{st1 in stg, c in comm, s in timeslice:(((st1,c) in mStorageInpComm and (c,s) in mCommTimeslice and pSubProcInp[lv,st1,c,r,y,s] <> 0))}(pSubProcInp[lv,st1,c,r,y,s]*pTimesliceWeight[y,s]*vStorageInp[st1,c,r,y,s])-sum{st1 in stg, c in comm, s in timeslice:(((st1,c) in mStorageOutComm and (c,s) in mCommTimeslice and pSubProcOut[lv,st1,c,r,y,s] <> 0))}(pSubProcOut[lv,st1,c,r,y,s]*pTimesliceWeight[y,s]*vStorageOut[st1,c,r,y,s])-sum{st1 in stg:(((st1,r,y) in mStorageStgCap and pSubProcCap[lv,st1,r,y] <> 0))}(pSubProcCap[lv,st1,r,y]*vStorageStgCap[st1,r,y])-sum{st1 in stg:(((st1,r,y) in mStorageStgNew and pSubProcNcap[lv,st1,r,y] <> 0))}(pSubProcNcap[lv,st1,r,y]*vStorageStgNewCap[st1,r,y])-sum{st1 in stg:(((st1,r,y) in mStorageInpCap and pSubProcInpCap[lv,st1,r,y] <> 0))}(pSubProcInpCap[lv,st1,r,y]*vStorageInpCap[st1,r,y])-sum{st1 in stg:(((st1,r,y) in mStorageInpNew and pSubProcInpNcap[lv,st1,r,y] <> 0))}(pSubProcInpNcap[lv,st1,r,y]*vStorageInpNewCap[st1,r,y])-sum{st1 in stg:(((st1,r,y) in mStorageOutCap and pSubProcOutCap[lv,st1,r,y] <> 0))}(pSubProcOutCap[lv,st1,r,y]*vStorageOutCap[st1,r,y])-sum{st1 in stg:(((st1,r,y) in mStorageOutNew and pSubProcOutNcap[lv,st1,r,y] <> 0))}(pSubProcOutNcap[lv,st1,r,y]*vStorageOutNewCap[st1,r,y]);
+s.t.  eqSubsCost{(lv, r, y) in mSubCost}: vSubsCost[lv,r,y]  =  -sum{c in comm, s in timeslice:(((c,r,y,s) in mvOutTot and (c,s) in mCommTimeslice and pSubCostOut[lv,c,r,y,s] <> 0))}(pSubCostOut[lv,c,r,y,s]*pTimesliceWeight[y,s]*sum{wy in wyear}(pWyearWeight[wy]*vOutTot[c,r,y,s,wy]))-sum{c in comm, s in timeslice:(((c,r,y,s) in mvInpTot and (c,s) in mCommTimeslice and pSubCostInp[lv,c,r,y,s] <> 0))}(pSubCostInp[lv,c,r,y,s]*pTimesliceWeight[y,s]*sum{wy in wyear}(pWyearWeight[wy]*vInpTot[c,r,y,s,wy]))-sum{c in comm, s in timeslice:(((c,r,y,s) in mvBalance and (c,s) in mCommTimeslice and pSubCostBal[lv,c,r,y,s] <> 0))}(pSubCostBal[lv,c,r,y,s]*pTimesliceWeight[y,s]*sum{wy in wyear}(pWyearWeight[wy]*vBalance[c,r,y,s,wy]))-sum{t in tech, s in timeslice:(((t,r,y,s) in mvTechAct and pSubProcAct[lv,t,r,y,s] <> 0))}(pSubProcAct[lv,t,r,y,s]*pTimesliceWeight[y,s]*sum{wy in wyear}(pWyearWeight[wy]*vTechAct[t,r,y,s,wy]))-sum{t in tech, c in comm, s in timeslice:(((t,c,r,y,s) in mvTechInp and pSubProcInp[lv,t,c,r,y,s] <> 0))}(pSubProcInp[lv,t,c,r,y,s]*pTimesliceWeight[y,s]*sum{wy in wyear}(pWyearWeight[wy]*vTechInp[t,c,r,y,s,wy]))-sum{t in tech, c in comm, s in timeslice:(((t,c,r,y,s) in mvTechOut and pSubProcOut[lv,t,c,r,y,s] <> 0))}(pSubProcOut[lv,t,c,r,y,s]*pTimesliceWeight[y,s]*sum{wy in wyear}(pWyearWeight[wy]*vTechOut[t,c,r,y,s,wy]))-sum{t in tech:(((t,r,y) in mTechSpan and pSubProcCap[lv,t,r,y] <> 0))}(pSubProcCap[lv,t,r,y]*vTechCap[t,r,y])-sum{t in tech:(((t,r,y) in mTechNew and pSubProcNcap[lv,t,r,y] <> 0))}(pSubProcNcap[lv,t,r,y]*vTechNewCap[t,r,y])-sum{t1 in trade:(((t1,y) in mTradeSpan and pSubProcCap[lv,t1,r,y] <> 0))}(pSubProcCap[lv,t1,r,y]*vTradeCap[t1,y])-sum{t1 in trade:(((t1,y) in mTradeNew and pSubProcNcap[lv,t1,r,y] <> 0))}(pSubProcNcap[lv,t1,r,y]*vTradeNewCap[t1,y])-sum{st1 in stg, c in comm, s in timeslice:(((st1,c) in mStorageInpComm and (c,s) in mCommTimeslice and pSubProcInp[lv,st1,c,r,y,s] <> 0))}(pSubProcInp[lv,st1,c,r,y,s]*pTimesliceWeight[y,s]*sum{wy in wyear}(pWyearWeight[wy]*vStorageInp[st1,c,r,y,s,wy]))-sum{st1 in stg, c in comm, s in timeslice:(((st1,c) in mStorageOutComm and (c,s) in mCommTimeslice and pSubProcOut[lv,st1,c,r,y,s] <> 0))}(pSubProcOut[lv,st1,c,r,y,s]*pTimesliceWeight[y,s]*sum{wy in wyear}(pWyearWeight[wy]*vStorageOut[st1,c,r,y,s,wy]))-sum{st1 in stg:(((st1,r,y) in mStorageStgCap and pSubProcCap[lv,st1,r,y] <> 0))}(pSubProcCap[lv,st1,r,y]*vStorageStgCap[st1,r,y])-sum{st1 in stg:(((st1,r,y) in mStorageStgNew and pSubProcNcap[lv,st1,r,y] <> 0))}(pSubProcNcap[lv,st1,r,y]*vStorageStgNewCap[st1,r,y])-sum{st1 in stg:(((st1,r,y) in mStorageInpCap and pSubProcInpCap[lv,st1,r,y] <> 0))}(pSubProcInpCap[lv,st1,r,y]*vStorageInpCap[st1,r,y])-sum{st1 in stg:(((st1,r,y) in mStorageInpNew and pSubProcInpNcap[lv,st1,r,y] <> 0))}(pSubProcInpNcap[lv,st1,r,y]*vStorageInpNewCap[st1,r,y])-sum{st1 in stg:(((st1,r,y) in mStorageOutCap and pSubProcOutCap[lv,st1,r,y] <> 0))}(pSubProcOutCap[lv,st1,r,y]*vStorageOutCap[st1,r,y])-sum{st1 in stg:(((st1,r,y) in mStorageOutNew and pSubProcOutNcap[lv,st1,r,y] <> 0))}(pSubProcOutNcap[lv,st1,r,y]*vStorageOutNewCap[st1,r,y]);
 
 s.t.  eqCost{(r, y) in mvTotalCost}: vTotalCost[r,y]  =  +sum{s1 in sup:((s1,r,y) in mvSupCost)}(sum{FORIF: (s1,r,y) in mvSupCost} (vSupCost[s1,r,y]))+sum{t in tech:((t,r,y) in mTechEac)}(sum{FORIF: (t,r,y) in mTechEac} (vTechEac[t,r,y]))+sum{t in tech:((t,r,y) in mTechRetCost)}(sum{FORIF: (t,r,y) in mTechRetCost} (vTechRetCost[t,r,y]))+sum{st1 in stg:((st1,r,y) in mStorageRetCost)}(sum{FORIF: (st1,r,y) in mStorageRetCost} (vStorageRetCost[st1,r,y]))+sum{t1 in trade:((t1,r,y) in mTradeRetCost)}(sum{FORIF: (t1,r,y) in mTradeRetCost} (vTradeRetCost[t1,r,y]))+sum{t in tech:((t,r,y) in mTechFixom)}(sum{FORIF: (t,r,y) in mTechFixom} (vTechFixom[t,r,y]))+sum{t in tech:((t,r,y) in mTechVarom)}(sum{FORIF: (t,r,y) in mTechVarom} (vTechVarom[t,r,y]))+sum{st1 in stg:((st1,r,y) in mStorageEac)}(sum{FORIF: (st1,r,y) in mStorageEac} (vStorageEac[st1,r,y]))+sum{st1 in stg:((st1,r,y) in mStorageFixom)}(sum{FORIF: (st1,r,y) in mStorageFixom} (vStorageFixom[st1,r,y]))+sum{st1 in stg:((st1,r,y) in mStorageVarom)}(sum{FORIF: (st1,r,y) in mStorageVarom} (vStorageVarom[st1,r,y]))+sum{st1 in stg:((st1,r,y) in mStorageShortCost)}(sum{FORIF: (st1,r,y) in mStorageShortCost} (vStorageShortCost[st1,r,y]))+sum{i in imp:((i,r,y) in mImportRowCost)}(sum{FORIF: (i,r,y) in mImportRowCost} (vImportRowCost[i,r,y]))+sum{e in expp:((e,r,y) in mExportRowCost)}(sum{FORIF: (e,r,y) in mExportRowCost} (vExportRowCost[e,r,y]))+sum{t1 in trade:((t1,r,y) in mTradeEac)}(sum{FORIF: (t1,r,y) in mTradeEac} (vTradeEac[t1,r,y]))+sum{t1 in trade:((t1,r,y) in mTradeFixom)}(sum{FORIF: (t1,r,y) in mTradeFixom} (vTradeFixom[t1,r,y]))+sum{t1 in trade:((t1,r,y) in mImportIrCost)}(sum{FORIF: (t1,r,y) in mImportIrCost} (vImportIrCost[t1,r,y]))+sum{t1 in trade:((t1,r,y) in mExportIrCost)}(sum{FORIF: (t1,r,y) in mExportIrCost} (vExportIrCost[t1,r,y]))+sum{lv in levy:((lv,r,y) in mTaxCost)}(sum{FORIF: (lv,r,y) in mTaxCost} (vTaxCost[lv,r,y]))+sum{lv in levy:((lv,r,y) in mSubCost)}(sum{FORIF: (lv,r,y) in mSubCost} (vSubsCost[lv,r,y]))+sum{FORIF: (r,y) in mvTotalUserCosts} (vTotalUserCosts[r,y])+sum{c in comm:((c,r,y) in mDummyImportCost)}(sum{FORIF: (c,r,y) in mDummyImportCost} (vDummyImportCost[c,r,y]))+sum{c in comm:((c,r,y) in mDummyExportCost)}(sum{FORIF: (c,r,y) in mDummyExportCost} (vDummyExportCost[c,r,y]));
 
@@ -1372,25 +1372,25 @@ printf "tech,region,year,value\n" > "output/vTechCap.csv";
 for{(t, r, y) in mTechSpan : vTechCap[t,r,y] <> 0} {
   printf "%s,%s,%s,%.10g\n", t,r,y,vTechCap[t,r,y] >> "output/vTechCap.csv";
 }
-printf "tech,region,year,timeslice,value\n" > "output/vTechAct.csv";
-for{(t, r, y, s) in mvTechAct : vTechAct[t,r,y,s] <> 0} {
-  printf "%s,%s,%s,%s,%.10g\n", t,r,y,s,vTechAct[t,r,y,s] >> "output/vTechAct.csv";
+printf "tech,region,year,timeslice,wyear,value\n" > "output/vTechAct.csv";
+for{(t, r, y, s) in mvTechAct, wy in wyear : vTechAct[t,r,y,s,wy] <> 0} {
+  printf "%s,%s,%s,%s,%s,%.10g\n", t,r,y,s,wy,vTechAct[t,r,y,s,wy] >> "output/vTechAct.csv";
 }
-printf "tech,comm,region,year,timeslice,value\n" > "output/vTechInp.csv";
-for{(t, c, r, y, s) in mvTechInp : vTechInp[t,c,r,y,s] <> 0} {
-  printf "%s,%s,%s,%s,%s,%.10g\n", t,c,r,y,s,vTechInp[t,c,r,y,s] >> "output/vTechInp.csv";
+printf "tech,comm,region,year,timeslice,wyear,value\n" > "output/vTechInp.csv";
+for{(t, c, r, y, s) in mvTechInp, wy in wyear : vTechInp[t,c,r,y,s,wy] <> 0} {
+  printf "%s,%s,%s,%s,%s,%s,%.10g\n", t,c,r,y,s,wy,vTechInp[t,c,r,y,s,wy] >> "output/vTechInp.csv";
 }
-printf "tech,comm,region,year,timeslice,value\n" > "output/vTechOut.csv";
-for{(t, c, r, y, s) in mvTechOut : vTechOut[t,c,r,y,s] <> 0} {
-  printf "%s,%s,%s,%s,%s,%.10g\n", t,c,r,y,s,vTechOut[t,c,r,y,s] >> "output/vTechOut.csv";
+printf "tech,comm,region,year,timeslice,wyear,value\n" > "output/vTechOut.csv";
+for{(t, c, r, y, s) in mvTechOut, wy in wyear : vTechOut[t,c,r,y,s,wy] <> 0} {
+  printf "%s,%s,%s,%s,%s,%s,%.10g\n", t,c,r,y,s,wy,vTechOut[t,c,r,y,s,wy] >> "output/vTechOut.csv";
 }
-printf "tech,comm,region,year,timeslice,value\n" > "output/vTechAInp.csv";
-for{(t, c, r, y, s) in mvTechAInp : vTechAInp[t,c,r,y,s] <> 0} {
-  printf "%s,%s,%s,%s,%s,%.10g\n", t,c,r,y,s,vTechAInp[t,c,r,y,s] >> "output/vTechAInp.csv";
+printf "tech,comm,region,year,timeslice,wyear,value\n" > "output/vTechAInp.csv";
+for{(t, c, r, y, s) in mvTechAInp, wy in wyear : vTechAInp[t,c,r,y,s,wy] <> 0} {
+  printf "%s,%s,%s,%s,%s,%s,%.10g\n", t,c,r,y,s,wy,vTechAInp[t,c,r,y,s,wy] >> "output/vTechAInp.csv";
 }
-printf "tech,comm,region,year,timeslice,value\n" > "output/vTechAOut.csv";
-for{(t, c, r, y, s) in mvTechAOut : vTechAOut[t,c,r,y,s] <> 0} {
-  printf "%s,%s,%s,%s,%s,%.10g\n", t,c,r,y,s,vTechAOut[t,c,r,y,s] >> "output/vTechAOut.csv";
+printf "tech,comm,region,year,timeslice,wyear,value\n" > "output/vTechAOut.csv";
+for{(t, c, r, y, s) in mvTechAOut, wy in wyear : vTechAOut[t,c,r,y,s,wy] <> 0} {
+  printf "%s,%s,%s,%s,%s,%s,%.10g\n", t,c,r,y,s,wy,vTechAOut[t,c,r,y,s,wy] >> "output/vTechAOut.csv";
 }
 printf "tech,region,year,value\n" > "output/vTechInv.csv";
 for{(t, r, y) in mTechInv : vTechInv[t,r,y] <> 0} {
@@ -1412,9 +1412,9 @@ printf "tech,region,year,value\n" > "output/vTechVarom.csv";
 for{(t, r, y) in mTechVarom : vTechVarom[t,r,y] <> 0} {
   printf "%s,%s,%s,%.10g\n", t,r,y,vTechVarom[t,r,y] >> "output/vTechVarom.csv";
 }
-printf "sup,comm,region,year,timeslice,value\n" > "output/vSupOut.csv";
-for{(s1, c, r, y, s) in mSupAva : vSupOut[s1,c,r,y,s] <> 0} {
-  printf "%s,%s,%s,%s,%s,%.10g\n", s1,c,r,y,s,vSupOut[s1,c,r,y,s] >> "output/vSupOut.csv";
+printf "sup,comm,region,year,timeslice,wyear,value\n" > "output/vSupOut.csv";
+for{(s1, c, r, y, s) in mSupAva, wy in wyear : vSupOut[s1,c,r,y,s,wy] <> 0} {
+  printf "%s,%s,%s,%s,%s,%s,%.10g\n", s1,c,r,y,s,wy,vSupOut[s1,c,r,y,s,wy] >> "output/vSupOut.csv";
 }
 printf "sup,comm,region,value\n" > "output/vSupReserve.csv";
 for{(s1, c, r) in mvSupReserve : vSupReserve[s1,c,r] <> 0} {
@@ -1424,25 +1424,25 @@ printf "sup,region,year,value\n" > "output/vSupCost.csv";
 for{(s1, r, y) in mvSupCost : vSupCost[s1,r,y] <> 0} {
   printf "%s,%s,%s,%.10g\n", s1,r,y,vSupCost[s1,r,y] >> "output/vSupCost.csv";
 }
-printf "comm,region,year,timeslice,value\n" > "output/vDemInp.csv";
-for{(c, r, y, s) in mvDemInp : vDemInp[c,r,y,s] <> 0} {
-  printf "%s,%s,%s,%s,%.10g\n", c,r,y,s,vDemInp[c,r,y,s] >> "output/vDemInp.csv";
+printf "comm,region,year,timeslice,wyear,value\n" > "output/vDemInp.csv";
+for{(c, r, y, s) in mvDemInp, wy in wyear : vDemInp[c,r,y,s,wy] <> 0} {
+  printf "%s,%s,%s,%s,%s,%.10g\n", c,r,y,s,wy,vDemInp[c,r,y,s,wy] >> "output/vDemInp.csv";
 }
-printf "comm,region,year,timeslice,value\n" > "output/vEmsFuelTot.csv";
-for{(c, r, y, s) in mEmsFuelTot : vEmsFuelTot[c,r,y,s] <> 0} {
-  printf "%s,%s,%s,%s,%.10g\n", c,r,y,s,vEmsFuelTot[c,r,y,s] >> "output/vEmsFuelTot.csv";
+printf "comm,region,year,timeslice,wyear,value\n" > "output/vEmsFuelTot.csv";
+for{(c, r, y, s) in mEmsFuelTot, wy in wyear : vEmsFuelTot[c,r,y,s,wy] <> 0} {
+  printf "%s,%s,%s,%s,%s,%.10g\n", c,r,y,s,wy,vEmsFuelTot[c,r,y,s,wy] >> "output/vEmsFuelTot.csv";
 }
-printf "comm,region,year,timeslice,value\n" > "output/vBalance.csv";
-for{(c, r, y, s) in mvBalance : vBalance[c,r,y,s] <> 0} {
-  printf "%s,%s,%s,%s,%.10g\n", c,r,y,s,vBalance[c,r,y,s] >> "output/vBalance.csv";
+printf "comm,region,year,timeslice,wyear,value\n" > "output/vBalance.csv";
+for{(c, r, y, s) in mvBalance, wy in wyear : vBalance[c,r,y,s,wy] <> 0} {
+  printf "%s,%s,%s,%s,%s,%.10g\n", c,r,y,s,wy,vBalance[c,r,y,s,wy] >> "output/vBalance.csv";
 }
-printf "comm,region,year,timeslice,value\n" > "output/vOutTot.csv";
-for{(c, r, y, s) in mvOutTot : vOutTot[c,r,y,s] <> 0} {
-  printf "%s,%s,%s,%s,%.10g\n", c,r,y,s,vOutTot[c,r,y,s] >> "output/vOutTot.csv";
+printf "comm,region,year,timeslice,wyear,value\n" > "output/vOutTot.csv";
+for{(c, r, y, s) in mvOutTot, wy in wyear : vOutTot[c,r,y,s,wy] <> 0} {
+  printf "%s,%s,%s,%s,%s,%.10g\n", c,r,y,s,wy,vOutTot[c,r,y,s,wy] >> "output/vOutTot.csv";
 }
-printf "comm,region,year,timeslice,value\n" > "output/vInpTot.csv";
-for{(c, r, y, s) in mvInpTot : vInpTot[c,r,y,s] <> 0} {
-  printf "%s,%s,%s,%s,%.10g\n", c,r,y,s,vInpTot[c,r,y,s] >> "output/vInpTot.csv";
+printf "comm,region,year,timeslice,wyear,value\n" > "output/vInpTot.csv";
+for{(c, r, y, s) in mvInpTot, wy in wyear : vInpTot[c,r,y,s,wy] <> 0} {
+  printf "%s,%s,%s,%s,%s,%.10g\n", c,r,y,s,wy,vInpTot[c,r,y,s,wy] >> "output/vInpTot.csv";
 }
 # [agg-rewrite] vInp2Lo/vOut2Lo output writers removed (variables retired).
 # printf "comm,region,year,timeslice,timeslicep,value\n" > "output/vInp2Lo.csv";
@@ -1453,45 +1453,45 @@ for{(c, r, y, s) in mvInpTot : vInpTot[c,r,y,s] <> 0} {
 # for{(c, r, y, s, sp) in mvOut2Lo : vOut2Lo[c,r,y,s,sp] <> 0} {
 #   printf "%s,%s,%s,%s,%s,%.10g\n", c,r,y,s,sp,vOut2Lo[c,r,y,s,sp] >> "output/vOut2Lo.csv";
 # }
-printf "comm,region,year,timeslice,value\n" > "output/vSupOutTot.csv";
-for{(c, r, y, s) in mSupOutTot : vSupOutTot[c,r,y,s] <> 0} {
-  printf "%s,%s,%s,%s,%.10g\n", c,r,y,s,vSupOutTot[c,r,y,s] >> "output/vSupOutTot.csv";
+printf "comm,region,year,timeslice,wyear,value\n" > "output/vSupOutTot.csv";
+for{(c, r, y, s) in mSupOutTot, wy in wyear : vSupOutTot[c,r,y,s,wy] <> 0} {
+  printf "%s,%s,%s,%s,%s,%.10g\n", c,r,y,s,wy,vSupOutTot[c,r,y,s,wy] >> "output/vSupOutTot.csv";
 }
-printf "comm,region,year,timeslice,value\n" > "output/vTechInpTot.csv";
-for{(c, r, y, s) in mTechInpTot : vTechInpTot[c,r,y,s] <> 0} {
-  printf "%s,%s,%s,%s,%.10g\n", c,r,y,s,vTechInpTot[c,r,y,s] >> "output/vTechInpTot.csv";
+printf "comm,region,year,timeslice,wyear,value\n" > "output/vTechInpTot.csv";
+for{(c, r, y, s) in mTechInpTot, wy in wyear : vTechInpTot[c,r,y,s,wy] <> 0} {
+  printf "%s,%s,%s,%s,%s,%.10g\n", c,r,y,s,wy,vTechInpTot[c,r,y,s,wy] >> "output/vTechInpTot.csv";
 }
-printf "comm,region,year,timeslice,value\n" > "output/vTechOutTot.csv";
-for{(c, r, y, s) in mTechOutTot : vTechOutTot[c,r,y,s] <> 0} {
-  printf "%s,%s,%s,%s,%.10g\n", c,r,y,s,vTechOutTot[c,r,y,s] >> "output/vTechOutTot.csv";
+printf "comm,region,year,timeslice,wyear,value\n" > "output/vTechOutTot.csv";
+for{(c, r, y, s) in mTechOutTot, wy in wyear : vTechOutTot[c,r,y,s,wy] <> 0} {
+  printf "%s,%s,%s,%s,%s,%.10g\n", c,r,y,s,wy,vTechOutTot[c,r,y,s,wy] >> "output/vTechOutTot.csv";
 }
-printf "comm,region,year,timeslice,value\n" > "output/vStorageInpTot.csv";
-for{(c, r, y, s) in mStorageInpTot : vStorageInpTot[c,r,y,s] <> 0} {
-  printf "%s,%s,%s,%s,%.10g\n", c,r,y,s,vStorageInpTot[c,r,y,s] >> "output/vStorageInpTot.csv";
+printf "comm,region,year,timeslice,wyear,value\n" > "output/vStorageInpTot.csv";
+for{(c, r, y, s) in mStorageInpTot, wy in wyear : vStorageInpTot[c,r,y,s,wy] <> 0} {
+  printf "%s,%s,%s,%s,%s,%.10g\n", c,r,y,s,wy,vStorageInpTot[c,r,y,s,wy] >> "output/vStorageInpTot.csv";
 }
-printf "comm,region,year,timeslice,value\n" > "output/vStorageOutTot.csv";
-for{(c, r, y, s) in mStorageOutTot : vStorageOutTot[c,r,y,s] <> 0} {
-  printf "%s,%s,%s,%s,%.10g\n", c,r,y,s,vStorageOutTot[c,r,y,s] >> "output/vStorageOutTot.csv";
+printf "comm,region,year,timeslice,wyear,value\n" > "output/vStorageOutTot.csv";
+for{(c, r, y, s) in mStorageOutTot, wy in wyear : vStorageOutTot[c,r,y,s,wy] <> 0} {
+  printf "%s,%s,%s,%s,%s,%.10g\n", c,r,y,s,wy,vStorageOutTot[c,r,y,s,wy] >> "output/vStorageOutTot.csv";
 }
-printf "stg,comm,region,year,timeslice,value\n" > "output/vStorageAInp.csv";
-for{(st1, c, r, y, s) in mvStorageAInp : vStorageAInp[st1,c,r,y,s] <> 0} {
-  printf "%s,%s,%s,%s,%s,%.10g\n", st1,c,r,y,s,vStorageAInp[st1,c,r,y,s] >> "output/vStorageAInp.csv";
+printf "stg,comm,region,year,timeslice,wyear,value\n" > "output/vStorageAInp.csv";
+for{(st1, c, r, y, s) in mvStorageAInp, wy in wyear : vStorageAInp[st1,c,r,y,s,wy] <> 0} {
+  printf "%s,%s,%s,%s,%s,%s,%.10g\n", st1,c,r,y,s,wy,vStorageAInp[st1,c,r,y,s,wy] >> "output/vStorageAInp.csv";
 }
-printf "stg,comm,region,year,timeslice,value\n" > "output/vStorageAOut.csv";
-for{(st1, c, r, y, s) in mvStorageAOut : vStorageAOut[st1,c,r,y,s] <> 0} {
-  printf "%s,%s,%s,%s,%s,%.10g\n", st1,c,r,y,s,vStorageAOut[st1,c,r,y,s] >> "output/vStorageAOut.csv";
+printf "stg,comm,region,year,timeslice,wyear,value\n" > "output/vStorageAOut.csv";
+for{(st1, c, r, y, s) in mvStorageAOut, wy in wyear : vStorageAOut[st1,c,r,y,s,wy] <> 0} {
+  printf "%s,%s,%s,%s,%s,%s,%.10g\n", st1,c,r,y,s,wy,vStorageAOut[st1,c,r,y,s,wy] >> "output/vStorageAOut.csv";
 }
 printf "region,year,value\n" > "output/vTotalCost.csv";
 for{(r, y) in mvTotalCost : vTotalCost[r,y] <> 0} {
   printf "%s,%s,%.10g\n", r,y,vTotalCost[r,y] >> "output/vTotalCost.csv";
 }
-printf "comm,region,year,timeslice,value\n" > "output/vDummyImport.csv";
-for{(c, r, y, s) in mDummyImport : vDummyImport[c,r,y,s] <> 0} {
-  printf "%s,%s,%s,%s,%.10g\n", c,r,y,s,vDummyImport[c,r,y,s] >> "output/vDummyImport.csv";
+printf "comm,region,year,timeslice,wyear,value\n" > "output/vDummyImport.csv";
+for{(c, r, y, s) in mDummyImport, wy in wyear : vDummyImport[c,r,y,s,wy] <> 0} {
+  printf "%s,%s,%s,%s,%s,%.10g\n", c,r,y,s,wy,vDummyImport[c,r,y,s,wy] >> "output/vDummyImport.csv";
 }
-printf "comm,region,year,timeslice,value\n" > "output/vDummyExport.csv";
-for{(c, r, y, s) in mDummyExport : vDummyExport[c,r,y,s] <> 0} {
-  printf "%s,%s,%s,%s,%.10g\n", c,r,y,s,vDummyExport[c,r,y,s] >> "output/vDummyExport.csv";
+printf "comm,region,year,timeslice,wyear,value\n" > "output/vDummyExport.csv";
+for{(c, r, y, s) in mDummyExport, wy in wyear : vDummyExport[c,r,y,s,wy] <> 0} {
+  printf "%s,%s,%s,%s,%s,%.10g\n", c,r,y,s,wy,vDummyExport[c,r,y,s,wy] >> "output/vDummyExport.csv";
 }
 printf "levy,region,year,value\n" > "output/vTaxCost.csv";
 for{(lv, r, y) in mTaxCost : vTaxCost[lv,r,y] <> 0} {
@@ -1501,9 +1501,9 @@ printf "levy,region,year,value\n" > "output/vSubsCost.csv";
 for{(lv, r, y) in mSubCost : vSubsCost[lv,r,y] <> 0} {
   printf "%s,%s,%s,%.10g\n", lv,r,y,vSubsCost[lv,r,y] >> "output/vSubsCost.csv";
 }
-printf "comm,region,year,timeslice,value\n" > "output/vAggOutTot.csv";
-for{(c, r, y, s) in mAggOut : vAggOutTot[c,r,y,s] <> 0} {
-  printf "%s,%s,%s,%s,%.10g\n", c,r,y,s,vAggOutTot[c,r,y,s] >> "output/vAggOutTot.csv";
+printf "comm,region,year,timeslice,wyear,value\n" > "output/vAggOutTot.csv";
+for{(c, r, y, s) in mAggOut, wy in wyear : vAggOutTot[c,r,y,s,wy] <> 0} {
+  printf "%s,%s,%s,%s,%s,%.10g\n", c,r,y,s,wy,vAggOutTot[c,r,y,s,wy] >> "output/vAggOutTot.csv";
 }
 printf "comm,region,year,value\n" > "output/vDummyImportCost.csv";
 for{(c, r, y) in mDummyImportCost : vDummyImportCost[c,r,y] <> 0} {
@@ -1513,21 +1513,21 @@ printf "comm,region,year,value\n" > "output/vDummyExportCost.csv";
 for{(c, r, y) in mDummyExportCost : vDummyExportCost[c,r,y] <> 0} {
   printf "%s,%s,%s,%.10g\n", c,r,y,vDummyExportCost[c,r,y] >> "output/vDummyExportCost.csv";
 }
-printf "stg,comm,region,year,timeslice,value\n" > "output/vStorageInp.csv";
-for{(st1, c, r, y, s) in mvStorageInp : vStorageInp[st1,c,r,y,s] <> 0} {
-  printf "%s,%s,%s,%s,%s,%.10g\n", st1,c,r,y,s,vStorageInp[st1,c,r,y,s] >> "output/vStorageInp.csv";
+printf "stg,comm,region,year,timeslice,wyear,value\n" > "output/vStorageInp.csv";
+for{(st1, c, r, y, s) in mvStorageInp, wy in wyear : vStorageInp[st1,c,r,y,s,wy] <> 0} {
+  printf "%s,%s,%s,%s,%s,%s,%.10g\n", st1,c,r,y,s,wy,vStorageInp[st1,c,r,y,s,wy] >> "output/vStorageInp.csv";
 }
-printf "stg,comm,region,year,timeslice,value\n" > "output/vStorageOut.csv";
-for{(st1, c, r, y, s) in mvStorageOut : vStorageOut[st1,c,r,y,s] <> 0} {
-  printf "%s,%s,%s,%s,%s,%.10g\n", st1,c,r,y,s,vStorageOut[st1,c,r,y,s] >> "output/vStorageOut.csv";
+printf "stg,comm,region,year,timeslice,wyear,value\n" > "output/vStorageOut.csv";
+for{(st1, c, r, y, s) in mvStorageOut, wy in wyear : vStorageOut[st1,c,r,y,s,wy] <> 0} {
+  printf "%s,%s,%s,%s,%s,%s,%.10g\n", st1,c,r,y,s,wy,vStorageOut[st1,c,r,y,s,wy] >> "output/vStorageOut.csv";
 }
-printf "stg,comm,region,year,timeslice,value\n" > "output/vStorageLevel.csv";
-for{(st1, c, r, y, s) in mvStorageLevel : vStorageLevel[st1,c,r,y,s] <> 0} {
-  printf "%s,%s,%s,%s,%s,%.10g\n", st1,c,r,y,s,vStorageLevel[st1,c,r,y,s] >> "output/vStorageLevel.csv";
+printf "stg,comm,region,year,timeslice,wyear,value\n" > "output/vStorageLevel.csv";
+for{(st1, c, r, y, s) in mvStorageLevel, wy in wyear : vStorageLevel[st1,c,r,y,s,wy] <> 0} {
+  printf "%s,%s,%s,%s,%s,%s,%.10g\n", st1,c,r,y,s,wy,vStorageLevel[st1,c,r,y,s,wy] >> "output/vStorageLevel.csv";
 }
-printf "stg,tier,comm,region,year,timeslice,value\n" > "output/vStorageShort.csv";
-for{(st1, tr, c, r, y, s) in meqStorageTarget : vStorageShort[st1,tr,c,r,y,s] <> 0} {
-  printf "%s,%s,%s,%s,%s,%s,%.10g\n", st1,tr,c,r,y,s,vStorageShort[st1,tr,c,r,y,s] >> "output/vStorageShort.csv";
+printf "stg,tier,comm,region,year,timeslice,wyear,value\n" > "output/vStorageShort.csv";
+for{(st1, tr, c, r, y, s) in meqStorageTarget, wy in wyear : vStorageShort[st1,tr,c,r,y,s,wy] <> 0} {
+  printf "%s,%s,%s,%s,%s,%s,%s,%.10g\n", st1,tr,c,r,y,s,wy,vStorageShort[st1,tr,c,r,y,s,wy] >> "output/vStorageShort.csv";
 }
 printf "stg,region,year,value\n" > "output/vStorageInv.csv";
 for{(st1, r, y) in mStorageNew : vStorageInv[st1,r,y] <> 0} {
@@ -1573,49 +1573,49 @@ printf "stg,region,year,value\n" > "output/vStorageShortCost.csv";
 for{(st1, r, y) in mStorageShortCost : vStorageShortCost[st1,r,y] <> 0} {
   printf "%s,%s,%s,%.10g\n", st1,r,y,vStorageShortCost[st1,r,y] >> "output/vStorageShortCost.csv";
 }
-printf "comm,region,year,timeslice,value\n" > "output/vImportTot.csv";
-for{(c, r, y, s) in mImport : vImportTot[c,r,y,s] <> 0} {
-  printf "%s,%s,%s,%s,%.10g\n", c,r,y,s,vImportTot[c,r,y,s] >> "output/vImportTot.csv";
+printf "comm,region,year,timeslice,wyear,value\n" > "output/vImportTot.csv";
+for{(c, r, y, s) in mImport, wy in wyear : vImportTot[c,r,y,s,wy] <> 0} {
+  printf "%s,%s,%s,%s,%s,%.10g\n", c,r,y,s,wy,vImportTot[c,r,y,s,wy] >> "output/vImportTot.csv";
 }
-printf "comm,region,year,timeslice,value\n" > "output/vExportTot.csv";
-for{(c, r, y, s) in mExport : vExportTot[c,r,y,s] <> 0} {
-  printf "%s,%s,%s,%s,%.10g\n", c,r,y,s,vExportTot[c,r,y,s] >> "output/vExportTot.csv";
+printf "comm,region,year,timeslice,wyear,value\n" > "output/vExportTot.csv";
+for{(c, r, y, s) in mExport, wy in wyear : vExportTot[c,r,y,s,wy] <> 0} {
+  printf "%s,%s,%s,%s,%s,%.10g\n", c,r,y,s,wy,vExportTot[c,r,y,s,wy] >> "output/vExportTot.csv";
 }
-printf "trade,comm,src,dst,year,timeslice,value\n" > "output/vTradeIr.csv";
-for{(t1, c, src, dst, y, s) in mvTradeIr : vTradeIr[t1,c,src,dst,y,s] <> 0} {
-  printf "%s,%s,%s,%s,%s,%s,%.10g\n", t1,c,src,dst,y,s,vTradeIr[t1,c,src,dst,y,s] >> "output/vTradeIr.csv";
+printf "trade,comm,src,dst,year,timeslice,wyear,value\n" > "output/vTradeIr.csv";
+for{(t1, c, src, dst, y, s) in mvTradeIr, wy in wyear : vTradeIr[t1,c,src,dst,y,s,wy] <> 0} {
+  printf "%s,%s,%s,%s,%s,%s,%s,%.10g\n", t1,c,src,dst,y,s,wy,vTradeIr[t1,c,src,dst,y,s,wy] >> "output/vTradeIr.csv";
 }
-printf "trade,comm,region,year,timeslice,value\n" > "output/vTradeIrAInp.csv";
-for{(t1, c, r, y, s) in mvTradeIrAInp : vTradeIrAInp[t1,c,r,y,s] <> 0} {
-  printf "%s,%s,%s,%s,%s,%.10g\n", t1,c,r,y,s,vTradeIrAInp[t1,c,r,y,s] >> "output/vTradeIrAInp.csv";
+printf "trade,comm,region,year,timeslice,wyear,value\n" > "output/vTradeIrAInp.csv";
+for{(t1, c, r, y, s) in mvTradeIrAInp, wy in wyear : vTradeIrAInp[t1,c,r,y,s,wy] <> 0} {
+  printf "%s,%s,%s,%s,%s,%s,%.10g\n", t1,c,r,y,s,wy,vTradeIrAInp[t1,c,r,y,s,wy] >> "output/vTradeIrAInp.csv";
 }
-printf "comm,region,year,timeslice,value\n" > "output/vTradeIrAInpTot.csv";
-for{(c, r, y, s) in mvTradeIrAInpTot : vTradeIrAInpTot[c,r,y,s] <> 0} {
-  printf "%s,%s,%s,%s,%.10g\n", c,r,y,s,vTradeIrAInpTot[c,r,y,s] >> "output/vTradeIrAInpTot.csv";
+printf "comm,region,year,timeslice,wyear,value\n" > "output/vTradeIrAInpTot.csv";
+for{(c, r, y, s) in mvTradeIrAInpTot, wy in wyear : vTradeIrAInpTot[c,r,y,s,wy] <> 0} {
+  printf "%s,%s,%s,%s,%s,%.10g\n", c,r,y,s,wy,vTradeIrAInpTot[c,r,y,s,wy] >> "output/vTradeIrAInpTot.csv";
 }
-printf "trade,comm,region,year,timeslice,value\n" > "output/vTradeIrAOut.csv";
-for{(t1, c, r, y, s) in mvTradeIrAOut : vTradeIrAOut[t1,c,r,y,s] <> 0} {
-  printf "%s,%s,%s,%s,%s,%.10g\n", t1,c,r,y,s,vTradeIrAOut[t1,c,r,y,s] >> "output/vTradeIrAOut.csv";
+printf "trade,comm,region,year,timeslice,wyear,value\n" > "output/vTradeIrAOut.csv";
+for{(t1, c, r, y, s) in mvTradeIrAOut, wy in wyear : vTradeIrAOut[t1,c,r,y,s,wy] <> 0} {
+  printf "%s,%s,%s,%s,%s,%s,%.10g\n", t1,c,r,y,s,wy,vTradeIrAOut[t1,c,r,y,s,wy] >> "output/vTradeIrAOut.csv";
 }
-printf "comm,region,year,timeslice,value\n" > "output/vTradeIrAOutTot.csv";
-for{(c, r, y, s) in mvTradeIrAOutTot : vTradeIrAOutTot[c,r,y,s] <> 0} {
-  printf "%s,%s,%s,%s,%.10g\n", c,r,y,s,vTradeIrAOutTot[c,r,y,s] >> "output/vTradeIrAOutTot.csv";
+printf "comm,region,year,timeslice,wyear,value\n" > "output/vTradeIrAOutTot.csv";
+for{(c, r, y, s) in mvTradeIrAOutTot, wy in wyear : vTradeIrAOutTot[c,r,y,s,wy] <> 0} {
+  printf "%s,%s,%s,%s,%s,%.10g\n", c,r,y,s,wy,vTradeIrAOutTot[c,r,y,s,wy] >> "output/vTradeIrAOutTot.csv";
 }
 printf "expp,comm,value\n" > "output/vExportRowCum.csv";
 for{(e, c) in mExpComm : vExportRowCum[e,c] <> 0} {
   printf "%s,%s,%.10g\n", e,c,vExportRowCum[e,c] >> "output/vExportRowCum.csv";
 }
-printf "expp,comm,region,year,timeslice,value\n" > "output/vExportRow.csv";
-for{(e, c, r, y, s) in mExportRow : vExportRow[e,c,r,y,s] <> 0} {
-  printf "%s,%s,%s,%s,%s,%.10g\n", e,c,r,y,s,vExportRow[e,c,r,y,s] >> "output/vExportRow.csv";
+printf "expp,comm,region,year,timeslice,wyear,value\n" > "output/vExportRow.csv";
+for{(e, c, r, y, s) in mExportRow, wy in wyear : vExportRow[e,c,r,y,s,wy] <> 0} {
+  printf "%s,%s,%s,%s,%s,%s,%.10g\n", e,c,r,y,s,wy,vExportRow[e,c,r,y,s,wy] >> "output/vExportRow.csv";
 }
 printf "imp,comm,value\n" > "output/vImportRowCum.csv";
 for{(i, c) in mImpComm : vImportRowCum[i,c] <> 0} {
   printf "%s,%s,%.10g\n", i,c,vImportRowCum[i,c] >> "output/vImportRowCum.csv";
 }
-printf "imp,comm,region,year,timeslice,value\n" > "output/vImportRow.csv";
-for{(i, c, r, y, s) in mImportRow : vImportRow[i,c,r,y,s] <> 0} {
-  printf "%s,%s,%s,%s,%s,%.10g\n", i,c,r,y,s,vImportRow[i,c,r,y,s] >> "output/vImportRow.csv";
+printf "imp,comm,region,year,timeslice,wyear,value\n" > "output/vImportRow.csv";
+for{(i, c, r, y, s) in mImportRow, wy in wyear : vImportRow[i,c,r,y,s,wy] <> 0} {
+  printf "%s,%s,%s,%s,%s,%s,%.10g\n", i,c,r,y,s,wy,vImportRow[i,c,r,y,s,wy] >> "output/vImportRow.csv";
 }
 printf "trade,region,year,value\n" > "output/vTradeEac.csv";
 for{(t1, r, y) in mTradeEac : vTradeEac[t1,r,y] <> 0} {

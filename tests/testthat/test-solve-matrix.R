@@ -125,7 +125,8 @@ test_that("the output templates give every variable's dimensions in order", {
   d <- .template_dim_names(.modelCode[["PYOMOConcreteOutput"]])
   expect_identical(d$dim[d$symbol == "vTechCap"], c("tech", "region", "year"))
   expect_identical(d$dim[d$symbol == "vTradeIr"],
-                   c("trade", "comm", "src", "dst", "year", "timeslice"))
+                   c("trade", "comm", "src", "dst", "year", "timeslice",
+                     "wyear"))
   expect_false("vObjective" %in% d$symbol)   # a scalar: no dimensions
   expect_true(all(tapply(d$position, d$symbol, function(p) identical(p, seq_along(p)))))
   expect_error(.template_dim_names(c('f = open("output/vX.csv", "w")', 'g()')),

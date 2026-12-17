@@ -1132,6 +1132,12 @@ get_python_path <- function() {
   st <- sub("^.*Constraint\\(\\s*([A-Za-z0-9_]+)\\s*,$", "\\1", m)
   cols <- lapply(st, function(s) .dual_map_cols(scen, s))
   names(cols) <- cn
+  # a row indexed by its map and by the weather years, `Constraint(meqX, wyear,`
+  wy <- regmatches(txt, gregexpr(
+    "model[.](eq[A-Za-z0-9_]+) = Constraint\\(\\s*[A-Za-z0-9_]+\\s*,\\s*wyear\\s*,", txt))[[1]]
+  for (nm in sub("^model[.](eq[A-Za-z0-9_]+) = .*$", "\\1", wy)) {
+    if (!is.null(cols[[nm]])) cols[[nm]] <- c(cols[[nm]], "wyear")
+  }
   for (nm in names(scen@modInp@user_constraints)) {
     cols[[paste0("eqCns", nm)]] <- .dual_map_cols(scen, paste0("mCnsForEach", nm))
   }

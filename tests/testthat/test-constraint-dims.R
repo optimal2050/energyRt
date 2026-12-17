@@ -39,9 +39,9 @@ dim_obj <- function(name, ...) getData(
 test_that("the two endpoints of `vTradeIr` get distinct index names", {
   eq <- dim_eq("dm1", eq = "<=", defVal = 6, t1 = list(variable = "vTradeIr"))
   # The sum tuple names each position once...
-  expect_match(eq, "sum((trade, src, dst, timeslice)", fixed = TRUE)
+  expect_match(eq, "sum((trade, src, dst, timeslice, wyear)", fixed = TRUE)
   # ... and the variable and its gating map agree on the order.
-  expect_match(eq, "vTradeIr(trade, comm, src, dst, year, timeslice)", fixed = TRUE)
+  expect_match(eq, "vTradeIr(trade, comm, src, dst, year, timeslice, wyear)", fixed = TRUE)
   expect_match(eq, "mvTradeIr(trade, comm, src, dst, year, timeslice)", fixed = TRUE)
   # The defect this replaces, spelled out so a regression is recognisable.
   expect_false(grepl("region, region", eq, fixed = TRUE))
@@ -150,5 +150,6 @@ test_that("the vintaging variables get `vintage` and `year`", {
                           function(x) any(duplicated(x)), logical(1))))
   # ... while `.variable_set` keeps reporting the SET, which domain lookups need.
   expect_equal(energyRt:::.variable_set[["vTradeIr"]],
-               c("trade", "comm", "region", "region", "year", "timeslice"))
+               c("trade", "comm", "region", "region", "year", "timeslice",
+                 "wyear"))
 })

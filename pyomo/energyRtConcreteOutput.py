@@ -98,9 +98,9 @@ for s1, r, y in mvSupCost:
 f.close()
 flist.write("vEmsFuelTot\n")
 f = open("output/vEmsFuelTot.csv", "w")
-f.write("comm,region,year,timeslice,value\n")
-for c, r, y, s in mEmsFuelTot:
-    if model.vEmsFuelTot[(c, r, y, s)].value != 0:
+f.write("comm,region,year,timeslice,wyear,value\n")
+for c, r, y, s, wy in ((*k, wy) for k in mEmsFuelTot for wy in wyear):
+    if model.vEmsFuelTot[(c, r, y, s), wy].value != 0:
         f.write(
             str(c)
             + ","
@@ -110,15 +110,17 @@ for c, r, y, s in mEmsFuelTot:
             + ","
             + str(s)
             + ","
-            + str(model.vEmsFuelTot[(c, r, y, s)].value)
+            + str(wy)
+            + ","
+            + str(model.vEmsFuelTot[(c, r, y, s), wy].value)
             + "\n"
         )
 f.close()
 flist.write("vBalance\n")
 f = open("output/vBalance.csv", "w")
-f.write("comm,region,year,timeslice,value\n")
-for c, r, y, s in mvBalance:
-    if model.vBalance[(c, r, y, s)].value != 0:
+f.write("comm,region,year,timeslice,wyear,value\n")
+for c, r, y, s, wy in ((*k, wy) for k in mvBalance for wy in wyear):
+    if model.vBalance[(c, r, y, s), wy].value != 0:
         f.write(
             str(c)
             + ","
@@ -128,7 +130,9 @@ for c, r, y, s in mvBalance:
             + ","
             + str(s)
             + ","
-            + str(model.vBalance[(c, r, y, s)].value)
+            + str(wy)
+            + ","
+            + str(model.vBalance[(c, r, y, s), wy].value)
             + "\n"
         )
 f.close()
@@ -180,9 +184,9 @@ for lv, r, y in mSubCost:
 f.close()
 flist.write("vAggOutTot\n")
 f = open("output/vAggOutTot.csv", "w")
-f.write("comm,region,year,timeslice,value\n")
-for c, r, y, s in mAggOut:
-    if model.vAggOutTot[(c, r, y, s)].value != 0:
+f.write("comm,region,year,timeslice,wyear,value\n")
+for c, r, y, s, wy in ((*k, wy) for k in mAggOut for wy in wyear):
+    if model.vAggOutTot[(c, r, y, s), wy].value != 0:
         f.write(
             str(c)
             + ","
@@ -192,7 +196,9 @@ for c, r, y, s in mAggOut:
             + ","
             + str(s)
             + ","
-            + str(model.vAggOutTot[(c, r, y, s)].value)
+            + str(wy)
+            + ","
+            + str(model.vAggOutTot[(c, r, y, s), wy].value)
             + "\n"
         )
 f.close()
@@ -708,9 +714,9 @@ for t, r, y in mTechSpan:
 f.close()
 flist.write("vTechAct\n")
 f = open("output/vTechAct.csv", "w")
-f.write("tech,region,year,timeslice,value\n")
-for t, r, y, s in mvTechAct:
-    if model.vTechAct[(t, r, y, s)].value != 0:
+f.write("tech,region,year,timeslice,wyear,value\n")
+for t, r, y, s, wy in ((*k, wy) for k in mvTechAct for wy in wyear):
+    if model.vTechAct[(t, r, y, s), wy].value != 0:
         f.write(
             str(t)
             + ","
@@ -720,15 +726,17 @@ for t, r, y, s in mvTechAct:
             + ","
             + str(s)
             + ","
-            + str(model.vTechAct[(t, r, y, s)].value)
+            + str(wy)
+            + ","
+            + str(model.vTechAct[(t, r, y, s), wy].value)
             + "\n"
         )
 f.close()
 flist.write("vTechInp\n")
 f = open("output/vTechInp.csv", "w")
-f.write("tech,comm,region,year,timeslice,value\n")
-for t, c, r, y, s in mvTechInp:
-    if model.vTechInp[(t, c, r, y, s)].value != 0:
+f.write("tech,comm,region,year,timeslice,wyear,value\n")
+for t, c, r, y, s, wy in ((*k, wy) for k in mvTechInp for wy in wyear):
+    if model.vTechInp[(t, c, r, y, s), wy].value != 0:
         f.write(
             str(t)
             + ","
@@ -740,15 +748,17 @@ for t, c, r, y, s in mvTechInp:
             + ","
             + str(s)
             + ","
-            + str(model.vTechInp[(t, c, r, y, s)].value)
+            + str(wy)
+            + ","
+            + str(model.vTechInp[(t, c, r, y, s), wy].value)
             + "\n"
         )
 f.close()
 flist.write("vTechOut\n")
 f = open("output/vTechOut.csv", "w")
-f.write("tech,comm,region,year,timeslice,value\n")
-for t, c, r, y, s in mvTechOut:
-    if model.vTechOut[(t, c, r, y, s)].value != 0:
+f.write("tech,comm,region,year,timeslice,wyear,value\n")
+for t, c, r, y, s, wy in ((*k, wy) for k in mvTechOut for wy in wyear):
+    if model.vTechOut[(t, c, r, y, s), wy].value != 0:
         f.write(
             str(t)
             + ","
@@ -760,16 +770,18 @@ for t, c, r, y, s in mvTechOut:
             + ","
             + str(s)
             + ","
-            + str(model.vTechOut[(t, c, r, y, s)].value)
+            + str(wy)
+            + ","
+            + str(model.vTechOut[(t, c, r, y, s), wy].value)
             + "\n"
         )
 f.close()
 # [agg-rewrite] vTechOutRY output retired
 flist.write("vTechAInp\n")
 f = open("output/vTechAInp.csv", "w")
-f.write("tech,comm,region,year,timeslice,value\n")
-for t, c, r, y, s in mvTechAInp:
-    if model.vTechAInp[(t, c, r, y, s)].value != 0:
+f.write("tech,comm,region,year,timeslice,wyear,value\n")
+for t, c, r, y, s, wy in ((*k, wy) for k in mvTechAInp for wy in wyear):
+    if model.vTechAInp[(t, c, r, y, s), wy].value != 0:
         f.write(
             str(t)
             + ","
@@ -781,15 +793,17 @@ for t, c, r, y, s in mvTechAInp:
             + ","
             + str(s)
             + ","
-            + str(model.vTechAInp[(t, c, r, y, s)].value)
+            + str(wy)
+            + ","
+            + str(model.vTechAInp[(t, c, r, y, s), wy].value)
             + "\n"
         )
 f.close()
 flist.write("vTechAOut\n")
 f = open("output/vTechAOut.csv", "w")
-f.write("tech,comm,region,year,timeslice,value\n")
-for t, c, r, y, s in mvTechAOut:
-    if model.vTechAOut[(t, c, r, y, s)].value != 0:
+f.write("tech,comm,region,year,timeslice,wyear,value\n")
+for t, c, r, y, s, wy in ((*k, wy) for k in mvTechAOut for wy in wyear):
+    if model.vTechAOut[(t, c, r, y, s), wy].value != 0:
         f.write(
             str(t)
             + ","
@@ -801,15 +815,17 @@ for t, c, r, y, s in mvTechAOut:
             + ","
             + str(s)
             + ","
-            + str(model.vTechAOut[(t, c, r, y, s)].value)
+            + str(wy)
+            + ","
+            + str(model.vTechAOut[(t, c, r, y, s), wy].value)
             + "\n"
         )
 f.close()
 flist.write("vSupOut\n")
 f = open("output/vSupOut.csv", "w")
-f.write("sup,comm,region,year,timeslice,value\n")
-for s1, c, r, y, s in mSupAva:
-    if model.vSupOut[(s1, c, r, y, s)].value != 0:
+f.write("sup,comm,region,year,timeslice,wyear,value\n")
+for s1, c, r, y, s, wy in ((*k, wy) for k in mSupAva for wy in wyear):
+    if model.vSupOut[(s1, c, r, y, s), wy].value != 0:
         f.write(
             str(s1)
             + ","
@@ -821,7 +837,9 @@ for s1, c, r, y, s in mSupAva:
             + ","
             + str(s)
             + ","
-            + str(model.vSupOut[(s1, c, r, y, s)].value)
+            + str(wy)
+            + ","
+            + str(model.vSupOut[(s1, c, r, y, s), wy].value)
             + "\n"
         )
 f.close()
@@ -843,9 +861,9 @@ for s1, c, r in mvSupReserve:
 f.close()
 flist.write("vDemInp\n")
 f = open("output/vDemInp.csv", "w")
-f.write("comm,region,year,timeslice,value\n")
-for c, r, y, s in mvDemInp:
-    if model.vDemInp[(c, r, y, s)].value != 0:
+f.write("comm,region,year,timeslice,wyear,value\n")
+for c, r, y, s, wy in ((*k, wy) for k in mvDemInp for wy in wyear):
+    if model.vDemInp[(c, r, y, s), wy].value != 0:
         f.write(
             str(c)
             + ","
@@ -855,15 +873,17 @@ for c, r, y, s in mvDemInp:
             + ","
             + str(s)
             + ","
-            + str(model.vDemInp[(c, r, y, s)].value)
+            + str(wy)
+            + ","
+            + str(model.vDemInp[(c, r, y, s), wy].value)
             + "\n"
         )
 f.close()
 flist.write("vOutTot\n")
 f = open("output/vOutTot.csv", "w")
-f.write("comm,region,year,timeslice,value\n")
-for c, r, y, s in mvOutTot:
-    if model.vOutTot[(c, r, y, s)].value != 0:
+f.write("comm,region,year,timeslice,wyear,value\n")
+for c, r, y, s, wy in ((*k, wy) for k in mvOutTot for wy in wyear):
+    if model.vOutTot[(c, r, y, s), wy].value != 0:
         f.write(
             str(c)
             + ","
@@ -873,16 +893,18 @@ for c, r, y, s in mvOutTot:
             + ","
             + str(s)
             + ","
-            + str(model.vOutTot[(c, r, y, s)].value)
+            + str(wy)
+            + ","
+            + str(model.vOutTot[(c, r, y, s), wy].value)
             + "\n"
         )
 f.close()
 # [agg-rewrite] vOutTotRY output retired
 flist.write("vInpTot\n")
 f = open("output/vInpTot.csv", "w")
-f.write("comm,region,year,timeslice,value\n")
-for c, r, y, s in mvInpTot:
-    if model.vInpTot[(c, r, y, s)].value != 0:
+f.write("comm,region,year,timeslice,wyear,value\n")
+for c, r, y, s, wy in ((*k, wy) for k in mvInpTot for wy in wyear):
+    if model.vInpTot[(c, r, y, s), wy].value != 0:
         f.write(
             str(c)
             + ","
@@ -892,7 +914,9 @@ for c, r, y, s in mvInpTot:
             + ","
             + str(s)
             + ","
-            + str(model.vInpTot[(c, r, y, s)].value)
+            + str(wy)
+            + ","
+            + str(model.vInpTot[(c, r, y, s), wy].value)
             + "\n"
         )
 f.close()
@@ -900,9 +924,9 @@ f.close()
 # [agg-rewrite] vInp2Lo/vOut2Lo output extraction removed (variables retired)
 flist.write("vSupOutTot\n")
 f = open("output/vSupOutTot.csv", "w")
-f.write("comm,region,year,timeslice,value\n")
-for c, r, y, s in mSupOutTot:
-    if model.vSupOutTot[(c, r, y, s)].value != 0:
+f.write("comm,region,year,timeslice,wyear,value\n")
+for c, r, y, s, wy in ((*k, wy) for k in mSupOutTot for wy in wyear):
+    if model.vSupOutTot[(c, r, y, s), wy].value != 0:
         f.write(
             str(c)
             + ","
@@ -912,15 +936,17 @@ for c, r, y, s in mSupOutTot:
             + ","
             + str(s)
             + ","
-            + str(model.vSupOutTot[(c, r, y, s)].value)
+            + str(wy)
+            + ","
+            + str(model.vSupOutTot[(c, r, y, s), wy].value)
             + "\n"
         )
 f.close()
 flist.write("vTechInpTot\n")
 f = open("output/vTechInpTot.csv", "w")
-f.write("comm,region,year,timeslice,value\n")
-for c, r, y, s in mTechInpTot:
-    if model.vTechInpTot[(c, r, y, s)].value != 0:
+f.write("comm,region,year,timeslice,wyear,value\n")
+for c, r, y, s, wy in ((*k, wy) for k in mTechInpTot for wy in wyear):
+    if model.vTechInpTot[(c, r, y, s), wy].value != 0:
         f.write(
             str(c)
             + ","
@@ -930,15 +956,17 @@ for c, r, y, s in mTechInpTot:
             + ","
             + str(s)
             + ","
-            + str(model.vTechInpTot[(c, r, y, s)].value)
+            + str(wy)
+            + ","
+            + str(model.vTechInpTot[(c, r, y, s), wy].value)
             + "\n"
         )
 f.close()
 flist.write("vTechOutTot\n")
 f = open("output/vTechOutTot.csv", "w")
-f.write("comm,region,year,timeslice,value\n")
-for c, r, y, s in mTechOutTot:
-    if model.vTechOutTot[(c, r, y, s)].value != 0:
+f.write("comm,region,year,timeslice,wyear,value\n")
+for c, r, y, s, wy in ((*k, wy) for k in mTechOutTot for wy in wyear):
+    if model.vTechOutTot[(c, r, y, s), wy].value != 0:
         f.write(
             str(c)
             + ","
@@ -948,15 +976,17 @@ for c, r, y, s in mTechOutTot:
             + ","
             + str(s)
             + ","
-            + str(model.vTechOutTot[(c, r, y, s)].value)
+            + str(wy)
+            + ","
+            + str(model.vTechOutTot[(c, r, y, s), wy].value)
             + "\n"
         )
 f.close()
 flist.write("vStorageInpTot\n")
 f = open("output/vStorageInpTot.csv", "w")
-f.write("comm,region,year,timeslice,value\n")
-for c, r, y, s in mStorageInpTot:
-    if model.vStorageInpTot[(c, r, y, s)].value != 0:
+f.write("comm,region,year,timeslice,wyear,value\n")
+for c, r, y, s, wy in ((*k, wy) for k in mStorageInpTot for wy in wyear):
+    if model.vStorageInpTot[(c, r, y, s), wy].value != 0:
         f.write(
             str(c)
             + ","
@@ -966,15 +996,17 @@ for c, r, y, s in mStorageInpTot:
             + ","
             + str(s)
             + ","
-            + str(model.vStorageInpTot[(c, r, y, s)].value)
+            + str(wy)
+            + ","
+            + str(model.vStorageInpTot[(c, r, y, s), wy].value)
             + "\n"
         )
 f.close()
 flist.write("vStorageOutTot\n")
 f = open("output/vStorageOutTot.csv", "w")
-f.write("comm,region,year,timeslice,value\n")
-for c, r, y, s in mStorageOutTot:
-    if model.vStorageOutTot[(c, r, y, s)].value != 0:
+f.write("comm,region,year,timeslice,wyear,value\n")
+for c, r, y, s, wy in ((*k, wy) for k in mStorageOutTot for wy in wyear):
+    if model.vStorageOutTot[(c, r, y, s), wy].value != 0:
         f.write(
             str(c)
             + ","
@@ -984,15 +1016,17 @@ for c, r, y, s in mStorageOutTot:
             + ","
             + str(s)
             + ","
-            + str(model.vStorageOutTot[(c, r, y, s)].value)
+            + str(wy)
+            + ","
+            + str(model.vStorageOutTot[(c, r, y, s), wy].value)
             + "\n"
         )
 f.close()
 flist.write("vStorageAInp\n")
 f = open("output/vStorageAInp.csv", "w")
-f.write("stg,comm,region,year,timeslice,value\n")
-for st1, c, r, y, s in mvStorageAInp:
-    if model.vStorageAInp[(st1, c, r, y, s)].value != 0:
+f.write("stg,comm,region,year,timeslice,wyear,value\n")
+for st1, c, r, y, s, wy in ((*k, wy) for k in mvStorageAInp for wy in wyear):
+    if model.vStorageAInp[(st1, c, r, y, s), wy].value != 0:
         f.write(
             str(st1)
             + ","
@@ -1004,15 +1038,17 @@ for st1, c, r, y, s in mvStorageAInp:
             + ","
             + str(s)
             + ","
-            + str(model.vStorageAInp[(st1, c, r, y, s)].value)
+            + str(wy)
+            + ","
+            + str(model.vStorageAInp[(st1, c, r, y, s), wy].value)
             + "\n"
         )
 f.close()
 flist.write("vStorageAOut\n")
 f = open("output/vStorageAOut.csv", "w")
-f.write("stg,comm,region,year,timeslice,value\n")
-for st1, c, r, y, s in mvStorageAOut:
-    if model.vStorageAOut[(st1, c, r, y, s)].value != 0:
+f.write("stg,comm,region,year,timeslice,wyear,value\n")
+for st1, c, r, y, s, wy in ((*k, wy) for k in mvStorageAOut for wy in wyear):
+    if model.vStorageAOut[(st1, c, r, y, s), wy].value != 0:
         f.write(
             str(st1)
             + ","
@@ -1024,15 +1060,17 @@ for st1, c, r, y, s in mvStorageAOut:
             + ","
             + str(s)
             + ","
-            + str(model.vStorageAOut[(st1, c, r, y, s)].value)
+            + str(wy)
+            + ","
+            + str(model.vStorageAOut[(st1, c, r, y, s), wy].value)
             + "\n"
         )
 f.close()
 flist.write("vDummyImport\n")
 f = open("output/vDummyImport.csv", "w")
-f.write("comm,region,year,timeslice,value\n")
-for c, r, y, s in mDummyImport:
-    if model.vDummyImport[(c, r, y, s)].value != 0:
+f.write("comm,region,year,timeslice,wyear,value\n")
+for c, r, y, s, wy in ((*k, wy) for k in mDummyImport for wy in wyear):
+    if model.vDummyImport[(c, r, y, s), wy].value != 0:
         f.write(
             str(c)
             + ","
@@ -1042,15 +1080,17 @@ for c, r, y, s in mDummyImport:
             + ","
             + str(s)
             + ","
-            + str(model.vDummyImport[(c, r, y, s)].value)
+            + str(wy)
+            + ","
+            + str(model.vDummyImport[(c, r, y, s), wy].value)
             + "\n"
         )
 f.close()
 flist.write("vDummyExport\n")
 f = open("output/vDummyExport.csv", "w")
-f.write("comm,region,year,timeslice,value\n")
-for c, r, y, s in mDummyExport:
-    if model.vDummyExport[(c, r, y, s)].value != 0:
+f.write("comm,region,year,timeslice,wyear,value\n")
+for c, r, y, s, wy in ((*k, wy) for k in mDummyExport for wy in wyear):
+    if model.vDummyExport[(c, r, y, s), wy].value != 0:
         f.write(
             str(c)
             + ","
@@ -1060,15 +1100,17 @@ for c, r, y, s in mDummyExport:
             + ","
             + str(s)
             + ","
-            + str(model.vDummyExport[(c, r, y, s)].value)
+            + str(wy)
+            + ","
+            + str(model.vDummyExport[(c, r, y, s), wy].value)
             + "\n"
         )
 f.close()
 flist.write("vStorageInp\n")
 f = open("output/vStorageInp.csv", "w")
-f.write("stg,comm,region,year,timeslice,value\n")
-for st1, c, r, y, s in mvStorageInp:
-    if model.vStorageInp[(st1, c, r, y, s)].value != 0:
+f.write("stg,comm,region,year,timeslice,wyear,value\n")
+for st1, c, r, y, s, wy in ((*k, wy) for k in mvStorageInp for wy in wyear):
+    if model.vStorageInp[(st1, c, r, y, s), wy].value != 0:
         f.write(
             str(st1)
             + ","
@@ -1080,15 +1122,17 @@ for st1, c, r, y, s in mvStorageInp:
             + ","
             + str(s)
             + ","
-            + str(model.vStorageInp[(st1, c, r, y, s)].value)
+            + str(wy)
+            + ","
+            + str(model.vStorageInp[(st1, c, r, y, s), wy].value)
             + "\n"
         )
 f.close()
 flist.write("vStorageOut\n")
 f = open("output/vStorageOut.csv", "w")
-f.write("stg,comm,region,year,timeslice,value\n")
-for st1, c, r, y, s in mvStorageOut:
-    if model.vStorageOut[(st1, c, r, y, s)].value != 0:
+f.write("stg,comm,region,year,timeslice,wyear,value\n")
+for st1, c, r, y, s, wy in ((*k, wy) for k in mvStorageOut for wy in wyear):
+    if model.vStorageOut[(st1, c, r, y, s), wy].value != 0:
         f.write(
             str(st1)
             + ","
@@ -1100,15 +1144,17 @@ for st1, c, r, y, s in mvStorageOut:
             + ","
             + str(s)
             + ","
-            + str(model.vStorageOut[(st1, c, r, y, s)].value)
+            + str(wy)
+            + ","
+            + str(model.vStorageOut[(st1, c, r, y, s), wy].value)
             + "\n"
         )
 f.close()
 flist.write("vStorageLevel\n")
 f = open("output/vStorageLevel.csv", "w")
-f.write("stg,comm,region,year,timeslice,value\n")
-for st1, c, r, y, s in mvStorageLevel:
-    if model.vStorageLevel[(st1, c, r, y, s)].value != 0:
+f.write("stg,comm,region,year,timeslice,wyear,value\n")
+for st1, c, r, y, s, wy in ((*k, wy) for k in mvStorageLevel for wy in wyear):
+    if model.vStorageLevel[(st1, c, r, y, s), wy].value != 0:
         f.write(
             str(st1)
             + ","
@@ -1120,15 +1166,17 @@ for st1, c, r, y, s in mvStorageLevel:
             + ","
             + str(s)
             + ","
-            + str(model.vStorageLevel[(st1, c, r, y, s)].value)
+            + str(wy)
+            + ","
+            + str(model.vStorageLevel[(st1, c, r, y, s), wy].value)
             + "\n"
         )
 f.close()
 flist.write("vStorageShort\n")
 f = open("output/vStorageShort.csv", "w")
-f.write("stg,tier,comm,region,year,timeslice,value\n")
-for st1, tr, c, r, y, s in meqStorageTarget:
-    if model.vStorageShort[(st1, tr, c, r, y, s)].value != 0:
+f.write("stg,tier,comm,region,year,timeslice,wyear,value\n")
+for st1, tr, c, r, y, s, wy in ((*k, wy) for k in meqStorageTarget for wy in wyear):
+    if model.vStorageShort[(st1, tr, c, r, y, s), wy].value != 0:
         f.write(
             str(st1)
             + ","
@@ -1142,7 +1190,9 @@ for st1, tr, c, r, y, s in meqStorageTarget:
             + ","
             + str(s)
             + ","
-            + str(model.vStorageShort[(st1, tr, c, r, y, s)].value)
+            + str(wy)
+            + ","
+            + str(model.vStorageShort[(st1, tr, c, r, y, s), wy].value)
             + "\n"
         )
 f.close()
@@ -1276,9 +1326,9 @@ for st1, r, y in mStorageOutNew:
 f.close()
 flist.write("vImportTot\n")
 f = open("output/vImportTot.csv", "w")
-f.write("comm,region,year,timeslice,value\n")
-for c, r, y, s in mImport:
-    if model.vImportTot[(c, r, y, s)].value != 0:
+f.write("comm,region,year,timeslice,wyear,value\n")
+for c, r, y, s, wy in ((*k, wy) for k in mImport for wy in wyear):
+    if model.vImportTot[(c, r, y, s), wy].value != 0:
         f.write(
             str(c)
             + ","
@@ -1288,15 +1338,17 @@ for c, r, y, s in mImport:
             + ","
             + str(s)
             + ","
-            + str(model.vImportTot[(c, r, y, s)].value)
+            + str(wy)
+            + ","
+            + str(model.vImportTot[(c, r, y, s), wy].value)
             + "\n"
         )
 f.close()
 flist.write("vExportTot\n")
 f = open("output/vExportTot.csv", "w")
-f.write("comm,region,year,timeslice,value\n")
-for c, r, y, s in mExport:
-    if model.vExportTot[(c, r, y, s)].value != 0:
+f.write("comm,region,year,timeslice,wyear,value\n")
+for c, r, y, s, wy in ((*k, wy) for k in mExport for wy in wyear):
+    if model.vExportTot[(c, r, y, s), wy].value != 0:
         f.write(
             str(c)
             + ","
@@ -1306,15 +1358,17 @@ for c, r, y, s in mExport:
             + ","
             + str(s)
             + ","
-            + str(model.vExportTot[(c, r, y, s)].value)
+            + str(wy)
+            + ","
+            + str(model.vExportTot[(c, r, y, s), wy].value)
             + "\n"
         )
 f.close()
 flist.write("vTradeIr\n")
 f = open("output/vTradeIr.csv", "w")
-f.write("trade,comm,src,dst,year,timeslice,value\n")
-for t1, c, r, rp, y, s in mvTradeIr:
-    if model.vTradeIr[(t1, c, r, rp, y, s)].value != 0:
+f.write("trade,comm,src,dst,year,timeslice,wyear,value\n")
+for t1, c, r, rp, y, s, wy in ((*k, wy) for k in mvTradeIr for wy in wyear):
+    if model.vTradeIr[(t1, c, r, rp, y, s), wy].value != 0:
         f.write(
             str(t1)
             + ","
@@ -1328,15 +1382,17 @@ for t1, c, r, rp, y, s in mvTradeIr:
             + ","
             + str(s)
             + ","
-            + str(model.vTradeIr[(t1, c, r, rp, y, s)].value)
+            + str(wy)
+            + ","
+            + str(model.vTradeIr[(t1, c, r, rp, y, s), wy].value)
             + "\n"
         )
 f.close()
 flist.write("vTradeIrAInp\n")
 f = open("output/vTradeIrAInp.csv", "w")
-f.write("trade,comm,region,year,timeslice,value\n")
-for t1, c, r, y, s in mvTradeIrAInp:
-    if model.vTradeIrAInp[(t1, c, r, y, s)].value != 0:
+f.write("trade,comm,region,year,timeslice,wyear,value\n")
+for t1, c, r, y, s, wy in ((*k, wy) for k in mvTradeIrAInp for wy in wyear):
+    if model.vTradeIrAInp[(t1, c, r, y, s), wy].value != 0:
         f.write(
             str(t1)
             + ","
@@ -1348,15 +1404,17 @@ for t1, c, r, y, s in mvTradeIrAInp:
             + ","
             + str(s)
             + ","
-            + str(model.vTradeIrAInp[(t1, c, r, y, s)].value)
+            + str(wy)
+            + ","
+            + str(model.vTradeIrAInp[(t1, c, r, y, s), wy].value)
             + "\n"
         )
 f.close()
 flist.write("vTradeIrAInpTot\n")
 f = open("output/vTradeIrAInpTot.csv", "w")
-f.write("comm,region,year,timeslice,value\n")
-for c, r, y, s in mvTradeIrAInpTot:
-    if model.vTradeIrAInpTot[(c, r, y, s)].value != 0:
+f.write("comm,region,year,timeslice,wyear,value\n")
+for c, r, y, s, wy in ((*k, wy) for k in mvTradeIrAInpTot for wy in wyear):
+    if model.vTradeIrAInpTot[(c, r, y, s), wy].value != 0:
         f.write(
             str(c)
             + ","
@@ -1366,15 +1424,17 @@ for c, r, y, s in mvTradeIrAInpTot:
             + ","
             + str(s)
             + ","
-            + str(model.vTradeIrAInpTot[(c, r, y, s)].value)
+            + str(wy)
+            + ","
+            + str(model.vTradeIrAInpTot[(c, r, y, s), wy].value)
             + "\n"
         )
 f.close()
 flist.write("vTradeIrAOut\n")
 f = open("output/vTradeIrAOut.csv", "w")
-f.write("trade,comm,region,year,timeslice,value\n")
-for t1, c, r, y, s in mvTradeIrAOut:
-    if model.vTradeIrAOut[(t1, c, r, y, s)].value != 0:
+f.write("trade,comm,region,year,timeslice,wyear,value\n")
+for t1, c, r, y, s, wy in ((*k, wy) for k in mvTradeIrAOut for wy in wyear):
+    if model.vTradeIrAOut[(t1, c, r, y, s), wy].value != 0:
         f.write(
             str(t1)
             + ","
@@ -1386,15 +1446,17 @@ for t1, c, r, y, s in mvTradeIrAOut:
             + ","
             + str(s)
             + ","
-            + str(model.vTradeIrAOut[(t1, c, r, y, s)].value)
+            + str(wy)
+            + ","
+            + str(model.vTradeIrAOut[(t1, c, r, y, s), wy].value)
             + "\n"
         )
 f.close()
 flist.write("vTradeIrAOutTot\n")
 f = open("output/vTradeIrAOutTot.csv", "w")
-f.write("comm,region,year,timeslice,value\n")
-for c, r, y, s in mvTradeIrAOutTot:
-    if model.vTradeIrAOutTot[(c, r, y, s)].value != 0:
+f.write("comm,region,year,timeslice,wyear,value\n")
+for c, r, y, s, wy in ((*k, wy) for k in mvTradeIrAOutTot for wy in wyear):
+    if model.vTradeIrAOutTot[(c, r, y, s), wy].value != 0:
         f.write(
             str(c)
             + ","
@@ -1404,7 +1466,9 @@ for c, r, y, s in mvTradeIrAOutTot:
             + ","
             + str(s)
             + ","
-            + str(model.vTradeIrAOutTot[(c, r, y, s)].value)
+            + str(wy)
+            + ","
+            + str(model.vTradeIrAOutTot[(c, r, y, s), wy].value)
             + "\n"
         )
 f.close()
@@ -1419,9 +1483,9 @@ for e, c in mExpComm:
 f.close()
 flist.write("vExportRow\n")
 f = open("output/vExportRow.csv", "w")
-f.write("expp,comm,region,year,timeslice,value\n")
-for e, c, r, y, s in mExportRow:
-    if model.vExportRow[(e, c, r, y, s)].value != 0:
+f.write("expp,comm,region,year,timeslice,wyear,value\n")
+for e, c, r, y, s, wy in ((*k, wy) for k in mExportRow for wy in wyear):
+    if model.vExportRow[(e, c, r, y, s), wy].value != 0:
         f.write(
             str(e)
             + ","
@@ -1433,7 +1497,9 @@ for e, c, r, y, s in mExportRow:
             + ","
             + str(s)
             + ","
-            + str(model.vExportRow[(e, c, r, y, s)].value)
+            + str(wy)
+            + ","
+            + str(model.vExportRow[(e, c, r, y, s), wy].value)
             + "\n"
         )
 f.close()
@@ -1448,9 +1514,9 @@ for i, c in mImpComm:
 f.close()
 flist.write("vImportRow\n")
 f = open("output/vImportRow.csv", "w")
-f.write("imp,comm,region,year,timeslice,value\n")
-for i, c, r, y, s in mImportRow:
-    if model.vImportRow[(i, c, r, y, s)].value != 0:
+f.write("imp,comm,region,year,timeslice,wyear,value\n")
+for i, c, r, y, s, wy in ((*k, wy) for k in mImportRow for wy in wyear):
+    if model.vImportRow[(i, c, r, y, s), wy].value != 0:
         f.write(
             str(i)
             + ","
@@ -1462,7 +1528,9 @@ for i, c, r, y, s in mImportRow:
             + ","
             + str(s)
             + ","
-            + str(model.vImportRow[(i, c, r, y, s)].value)
+            + str(wy)
+            + ","
+            + str(model.vImportRow[(i, c, r, y, s), wy].value)
             + "\n"
         )
 f.close()
