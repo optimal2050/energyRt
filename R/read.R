@@ -516,6 +516,16 @@ read_solution <- function(object, run = NULL, dir = NULL, wait = FALSE,
         nm, dimSets = intersect(setdiff(colnames(dat), "value"), .dimSets),
         origin = "solver", declared = FALSE)
     }
+    # A variable the solved template indexes by weather year while the
+    # catalogue does not: the scenario holds one weather year, so the column
+    # carries nothing and is dropped.
+    if ("wyear" %in% colnames(dat) && !"wyear" %in% v@dimSets) {
+      if (length(unique(dat$wyear)) > 1L) {
+        stop("Variable '", nm, "' was solved over several weather years; ",
+             "reading them is not available yet.", call. = FALSE)
+      }
+      dat$wyear <- NULL
+    }
     v <- d2v(v, dat)
     if (!is.null(.stream_path)) {
       v <- obj2disk(v, path = fp(.stream_path, "variables", nm),

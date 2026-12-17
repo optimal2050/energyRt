@@ -423,6 +423,9 @@ get_variable <- function(object, name, data = TRUE) {
       nm <- tools::file_path_sans_ext(basename(f))
       d <- .read_exchange_table(f)
       if (!"dual" %in% names(d)) next
+      # one weather year: the column carries nothing (as `read_solution()`
+      # does for the variables)
+      if ("wyear" %in% names(d) && length(unique(d$wyear)) <= 1L) d$wyear <- NULL
       seen[[length(seen) + 1L]] <- data.frame(
         kind = sub("s$", "", k), name = nm, rows = nrow(d), written = nrow(d),
         missing = 0L, decoded = 0L)

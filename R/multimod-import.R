@@ -293,8 +293,10 @@ parse_domain_hint <- function(hint, dims) {
       mapping_name <- result[2]
       hint_dims <- trimws(unlist(strsplit(result[3], ",")))
 
-      # Validate dimensions match
-      if (length(dims) != length(hint_dims)) {
+      # The mapping binds the variable's leading dimensions; a variable may
+      # declare further ones, which run over their sets (`wyear`). A mapping
+      # wider than the variable cannot be its domain.
+      if (length(dims) < length(hint_dims)) {
         warning(sprintf("Dimension mismatch for mapping %s: expected %d, got %d",
                         mapping_name, length(dims), length(hint_dims)))
       }

@@ -171,6 +171,13 @@
                      error = function(e) NULL)
     cols <- setdiff(as.character(cols %||% p@dimSets), "value")
     if (!length(cols)) return(NULL)
+    # dimensions the equation declares beyond its map's (`wyear`) follow it
+    decl <- tryCatch(vapply(m$equations[[nm]]$dims, function(d) {
+      if (is.character(d)) d[1] else as.character(d$name)[1]
+    }, character(1)), error = function(e) character())
+    if (length(decl) > length(cols)) {
+      cols <- c(cols, unname(decl[seq.int(length(cols) + 1L, length(decl))]))
+    }
     data.frame(symbol = nm, position = seq_along(cols), dim = cols)
   })
   rows <- do.call(rbind, rows)
