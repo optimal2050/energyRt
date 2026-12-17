@@ -592,6 +592,41 @@ class:
           description: >
             The multiplier, in the unit `@units$growth` declares. Dimensionless
             where `@demand` carries the commodity's unit.
+    weather:
+      type: data.frame
+      description: >
+        Weather factors on the demand. The value of each timeslice is
+        multiplied by `wdem` times the weather series at that slice, in each
+        weather year of the scenario, so a load profile that changes with the
+        weather year is a weather object linked here, and `@demand` holds the
+        level it multiplies. A demand with no link is the same in every
+        weather year.
+      columns:
+        cluster:
+          type: character
+          description: Cluster this row applies to, NA for every cluster. See the `cluster` slot.
+        weather:
+          type: character
+          description: >
+            Name of the weather factor to apply. Must match the name of a
+            `weather` object in the model.
+        unit:
+          type: character
+          description: >
+            Optional. The unit this demand EXPECTS from the series named in
+            `weather`. Where this and the weather object's own `@units$wval`
+            are both declared and differ, that is an error.
+        transform:
+          type: character
+          description: >
+            Optional name of a function in the weather object's
+            `@misc$transform`: the factor reads the series that function derives
+            from the raw one, materialised at interpolation. NA reads the raw
+            series.
+        wdem:
+          type: numeric
+          description: >
+            Multiplier on the weather series, 1 when not given.
     cluster:
       type: data.frame
       description: >

@@ -154,6 +154,7 @@ mTechWeatherAfcLo_ix = _weather_index(mTechWeatherAfcLo)
 mTechWeatherAfcUp_ix = _weather_index(mTechWeatherAfcUp)
 mSupWeatherLo_ix = _weather_index(mSupWeatherLo)
 mSupWeatherUp_ix = _weather_index(mSupWeatherUp)
+mDemWeather_ix = _weather_index(mDemWeather)
 mStorageWeatherAfLo_ix = _weather_index(mStorageWeatherAfLo)
 mStorageWeatherAfUp_ix = _weather_index(mStorageWeatherAfUp)
 mStorageWeatherInpAfLo_ix = _weather_index(mStorageWeatherInpAfLo)
@@ -2301,7 +2302,15 @@ sys.stdout.flush()
 model.eqDemInp = Constraint(
     [(*k, wy) for k in mvDemInp for wy in wyear if (wy, k[2]) in mWyearYear],
     rule=lambda model, c, r, y, s, wy: model.vDemInp[c, r, y, s, wy]
-    == sum(pDemand.get((d, c, r, y, s)) for d in dem if (d, c) in mDemComm),
+    == sum(
+        pDemand.get((d, c, r, y, s))
+        * prod(
+            pDemWeather.get((wth1, d)) * sum(sum(pWeather.get((wth1, wy, rw, y, sw)) for sw in mTimesliceAncestorE_ix.get(s, ())) for rw in mWeatherRegionAt_ix.get((wth1, r), ()))
+            for wth1 in mDemWeather_ix.get(d, ())
+        )
+        for d in dem
+        if (d, c) in mDemComm
+    ),
 )
 if verbose2:
     print(

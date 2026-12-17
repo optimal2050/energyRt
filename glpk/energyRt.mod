@@ -121,6 +121,7 @@ set mWeatherRegion dimen 2;
 set mWeatherRegionAt dimen 3;
 set mSupWeatherLo dimen 2;
 set mSupWeatherUp dimen 2;
+set mDemWeather dimen 2;
 set mTechWeatherAfLo dimen 2;
 set mTechWeatherAfUp dimen 2;
 set mTechWeatherAfsLo dimen 2;
@@ -155,6 +156,7 @@ set mTradeWeatherAfsLo_ix{t1 in trade, a in region, b in region} := setof{(w, k,
 set mTradeWeatherAfsUp_ix{t1 in trade, a in region, b in region} := setof{(w, k, i, j) in mTradeWeatherAfsUp: k == t1 and i == a and j == b} w;
 set mSupWeatherLo_ix{s1 in sup} := setof{(w, k) in mSupWeatherLo: k == s1} w;
 set mSupWeatherUp_ix{s1 in sup} := setof{(w, k) in mSupWeatherUp: k == s1} w;
+set mDemWeather_ix{d1 in dem} := setof{(w, k) in mDemWeather: k == d1} w;
 # the slice and its ancestors: a weather is read at the level it is given
 set mTimesliceAncestorE_ix{s in timeslice} := setof{(p, c) in mTimesliceParentChildE: c == s} p;
 set mStorageWeatherAfLo_ix{st1 in stg} := setof{(w, k) in mStorageWeatherAfLo: k == st1} w;
@@ -713,6 +715,7 @@ param pTradeCap2Act{trade};
 param pWeather{weather, wyear, region, year, timeslice};
 param pSupWeatherUp{weather, sup};
 param pSupWeatherLo{weather, sup};
+param pDemWeather{weather, dem};
 param pTechWeatherAfLo{weather, tech};
 param pTechWeatherAfUp{weather, tech};
 param pTechWeatherAfsLo{weather, tech};
@@ -1000,7 +1003,7 @@ s.t.  eqSupReserveFx{(s1, c, r) in meqSupReserveFx}: vSupReserve[s1,c,r]  =  pSu
 
 s.t.  eqSupCost{(s1, r, y) in mvSupCost}: vSupCost[s1,r,y]  =  sum{c in comm,s in timeslice:((s1,c,r,y,s) in mSupAva)}(pSupCost[s1,c,r,y,s]*pTimesliceWeight[y,s]*sum{wy in wyear: (wy,y) in mWyearYear}(pWyearWeight[wy,y]*vSupOut[s1,c,r,y,s,wy]));
 
-s.t.  eqDemInp{(c, r, y, s) in mvDemInp, wy in wyear: (wy,y) in mWyearYear}: vDemInp[c,r,y,s,wy]  =  sum{d in dem:((d,c) in mDemComm)}(pDemand[d,c,r,y,s]);
+s.t.  eqDemInp{(c, r, y, s) in mvDemInp, wy in wyear: (wy,y) in mWyearYear}: vDemInp[c,r,y,s,wy]  =  sum{d in dem:((d,c) in mDemComm)}(pDemand[d,c,r,y,s]*prod{wth1 in mDemWeather_ix[d]}(pDemWeather[wth1,d]*sum{rw in region:((wth1,r,rw) in mWeatherRegionAt)}(sum{sw in mTimesliceAncestorE_ix[s]}(pWeather[wth1,wy,rw,y,sw]))));
 
 s.t.  eqAggOutTot{(c, r, y, s) in mAggOut, wy in wyear: (wy,y) in mWyearYear}: vAggOutTot[c,r,y,s,wy]  =  sum{cp in comm:((c,cp) in mAggregateFactor)}(pAggregateFactor[c,cp]*sum{sp in timeslice:(((c,r,y,sp) in mvOutTot and (s,sp) in mTimesliceParentChildE and (cp,sp) in mCommTimeslice))}(pTimesliceAgg[y,s,sp]*sum{FORIF: (cp,r,y,sp) in mvOutTot} (vOutTot[cp,r,y,sp,wy])));
 

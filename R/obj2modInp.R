@@ -586,6 +586,21 @@ setMethod(
     )
     scen <- update_parameter(scen, "pDemand", dat)
 
+    ## pDemWeather ####
+    # a demand saved before the slot existed has no link
+    wt <- if (methods::.hasSlot(dem, "weather")) as.data.frame(dem@weather) else NULL
+    if (NROW(wt) && "weather" %in% names(wt)) {
+      wd <- if ("wdem" %in% names(wt)) as.numeric(wt$wdem) else rep(NA_real_, nrow(wt))
+      # a link row with no multiplier reads the series as it is
+      wd[is.na(wd)] <- 1
+      dat <- data.table(weather = as.character(wt$weather), dem = dem@name,
+                        value = wd)
+      dat <- dat[!is.na(weather) & nzchar(weather)]
+      if (nrow(dat)) {
+        scen <- update_parameter(scen, "pDemWeather", force_cols_classes(dat))
+      }
+    }
+
     scen
   }
 )

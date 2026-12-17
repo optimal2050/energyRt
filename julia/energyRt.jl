@@ -365,6 +365,7 @@ mTechWeatherAfcLo_ix = _weather_index(mTechWeatherAfcLo);
 mTechWeatherAfcUp_ix = _weather_index(mTechWeatherAfcUp);
 mSupWeatherLo_ix = _weather_index(mSupWeatherLo);
 mSupWeatherUp_ix = _weather_index(mSupWeatherUp);
+mDemWeather_ix = _weather_index(mDemWeather);
 mStorageWeatherAfLo_ix = _weather_index(mStorageWeatherAfLo);
 mStorageWeatherAfUp_ix = _weather_index(mStorageWeatherAfUp);
 mStorageWeatherInpAfLo_ix = _weather_index(mStorageWeatherInpAfLo);
@@ -3060,7 +3061,19 @@ en_begin("eqDemInp(comm, region, year, timeslice)")
         else
             pDemandDef
         end
-    ) for d in get(mDemComm_ix, c, ()))
+    ) * prod(
+        (
+            if haskey(pDemWeather, (wth1, d))
+                pDemWeather[(wth1, d)]
+            else
+                pDemWeatherDef
+            end
+        ) * (
+            sum(
+                sum((haskey(pWeather, (wth1, wy, rw, y, sw)) ? pWeather[(wth1, wy, rw, y, sw)] : pWeatherDef) for sw in get(mTimesliceAncestorE_ix, s, ()); init = 0) for rw in get(mWeatherRegionAt_ix, (wth1, r), ())
+            ; init = 0)
+        ) for wth1 in get(mDemWeather_ix, d, ())
+    ; init = 1) for d in get(mDemComm_ix, c, ()))
 );
 en_flush_item()
 # eqAggOutTot(comm, region, year, timeslice)$mAggOut(comm, region, year, timeslice)

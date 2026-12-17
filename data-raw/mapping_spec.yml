@@ -3291,6 +3291,20 @@ mSupTimeslice:
   join_keys: []
   filter_by: []
   depends_on: []
+mDemWeather:
+  name: mDemWeather
+  dims:
+  - weather
+  - dem
+  gates_var: []
+  gates_eq: []
+  unreferenced: yes
+  recipe: value
+  source: param
+  predicate: '!is.na(value)'
+  join_keys: []
+  filter_by: []
+  depends_on: []
 mSupWeatherLo:
   name: mSupWeatherLo
   dims:

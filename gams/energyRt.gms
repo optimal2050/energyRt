@@ -423,6 +423,7 @@ mWeatherRegion(weather, region)
 mWeatherRegionAt(weather, region, region)
 mSupWeatherLo(weather, sup)
 mSupWeatherUp(weather, sup)
+mDemWeather(weather, dem)
 mTechWeatherAfLo(weather, tech)
 mTechWeatherAfUp(weather, tech)
 mTechWeatherAfsLo(weather, tech)
@@ -441,6 +442,7 @@ parameters
 pWeather(weather, wyear, region, year, timeslice)          weather factors
 pSupWeatherUp(weather, sup)                     weather factor for supply upper value (ava.up)
 pSupWeatherLo(weather, sup)                     weather factor for supply lower value (ava.lo)
+pDemWeather(weather, dem)                       weather factor for demand
 pTechWeatherAfLo(weather, tech)                 weather factor for technology availability lower value (af.lo)
 pTechWeatherAfUp(weather, tech)                 weather factor for technology availability upper value (af.up)
 pTechWeatherAfsLo(weather, tech)                weather factor for technology availability lower value (af.lo)
@@ -2067,7 +2069,12 @@ eqDemInp(comm, region, year, timeslice, wyear)  Demand equation
 eqDemInp(comm, region, year, timeslice, wyear)$(mvDemInp(comm, region, year, timeslice) and mWyearYear(wyear, year))..
          vDemInp(comm, region, year, timeslice, wyear)
          =e=
-         sum(dem$mDemComm(dem, comm), pDemand(dem, comm, region, year, timeslice));
+         sum(dem$mDemComm(dem, comm),
+             pDemand(dem, comm, region, year, timeslice)
+             * prod(weather$mDemWeather(weather, dem),
+                    pDemWeather(weather, dem)
+                    * sum(regionp$mWeatherRegionAt(weather, region, regionp),
+                      sum(timeslicepp$mTimesliceParentChildE(timeslicepp, timeslice), pWeather(weather, wyear, regionp, year, timeslicepp)))));
 
 ********************************************************************************
 ** Emission & Aggregating commodity equation

@@ -9,6 +9,7 @@
 #' @slot units `r get_slot_doc("demand", "units")`
 #' @slot demand `r get_slot_doc("demand", "demand")`
 #' @slot growth `r get_slot_doc("demand", "growth")`
+#' @slot weather `r get_slot_doc("demand", "weather")`
 #' @slot cluster `r get_slot_doc("demand", "cluster")`
 #' @slot geoframe `r get_slot_doc("demand", "geoframe")`
 #' @slot region `r get_slot_doc("demand", "region")`
@@ -28,6 +29,7 @@ setClass("demand",
     units = "data.frame",
     demand = "data.frame",
     growth = "data.frame",
+    weather = "data.frame",
     cluster = "data.frame",
     geoframe = "character",
     region = "character",
@@ -80,6 +82,18 @@ setClass("demand",
       region = character(),
       year = integer(),
       growth = numeric(),
+      stringsAsFactors = FALSE
+    ),
+    # A weather factor on the demand: the value of each slice is multiplied by
+    # `wdem` times the weather series at that slice, in the weather year the
+    # row of `eqDemInp` belongs to. One multiplier and no `.lo`/`.up`/`.fx`:
+    # demand is a value, not a bound.
+    weather = data.frame(
+      cluster = character(),
+      weather = character(),
+      unit = character(),
+      transform = character(),
+      wdem = numeric(),
       stringsAsFactors = FALSE
     ),
     # Declaration of the demand's parallel parts. For demand a cluster is a
@@ -135,6 +149,7 @@ setMethod("initialize", "demand", function(.Object, ...) {
 #' @param units `r get_slot_doc("demand", "units")`
 #' @param demand `r get_slot_doc("demand", "demand")`
 #' @param growth `r get_slot_doc("demand", "growth")`
+#' @param weather `r get_slot_doc("demand", "weather")`
 #' @param cluster `r get_slot_doc("demand", "cluster")`
 #' @param geoframe `r get_slot_doc("demand", "geoframe")`
 #' @param region `r get_slot_doc("demand", "region")`
@@ -173,6 +188,7 @@ newDemand <- function(
     units = data.frame(),
     demand = data.frame(),
     growth = data.frame(),
+    weather = data.frame(),
     cluster = data.frame(),
     geoframe = character(),
     region = character(),
@@ -187,6 +203,7 @@ newDemand <- function(
     units = units,
     demand = demand,
     growth = growth,
+    weather = weather,
     cluster = cluster,
     geoframe = geoframe,
     region = region,

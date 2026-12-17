@@ -2431,7 +2431,7 @@ map_mCommRegion <- function(scen, fmp) {
   # (process, weather) links, read off the objects so this does not depend on
   # which weather maps have been built yet.
   res <- apply_to_scenario_data(
-    scen = scen, classes = c("technology", "storage", "supply"),
+    scen = scen, classes = c("technology", "storage", "supply", "demand"),
     as_list = TRUE,
     func = function(x) {
       w <- get_weather(x)
@@ -2698,7 +2698,9 @@ Declare the weather at that region, or at a COARSER region of the ",
   mTradeWeatherAfsUp    = list(source = "pTradeWeatherAfs",    types = c("up", "fx")),
   mTradeWeatherAfsLo    = list(source = "pTradeWeatherAfs",    types = c("lo", "fx")),
   mSupWeatherUp         = list(source = "pSupWeather",         types = c("up", "fx")),
-  mSupWeatherLo         = list(source = "pSupWeather",         types = c("lo", "fx"))
+  mSupWeatherLo         = list(source = "pSupWeather",         types = c("lo", "fx")),
+  # a plain parameter, no bound sides: every row is a link
+  mDemWeather           = list(source = "pDemWeather",         types = character())
 )
 
 .value_std     <- function(scen, name, fmp) {
@@ -3171,6 +3173,51 @@ map_mStorageWeatherOutAfUp <- function(scen, fmp) .value_weather(scen, "mStorage
 map_mStorageWeatherOutAfLo <- function(scen, fmp) .value_weather(scen, "mStorageWeatherOutAfLo", fmp)
 map_mSupWeatherUp         <- function(scen, fmp) .value_weather(scen, "mSupWeatherUp", fmp)
 map_mSupWeatherLo         <- function(scen, fmp) .value_weather(scen, "mSupWeatherLo", fmp)
+map_mDemWeather           <- function(scen, fmp) {
+  scen <- .value_weather(scen, "mDemWeather", fmp)
+  .dem_weather_timeframe_check(scen)
+  scen
+}
+
+# A demand's weather factor is read at every timeslice of the demand's
+# commodity, or at the nearest ancestor that holds the series. A series with
+# no value there would read as 0 and remove the demand at that slice, so it is
+# an error. The slices a series holds are those its object gives (`pWeather`
+# drops zero values, and a factor of zero is a legitimate value); a series
+# with rows of no timeslice holds at all of them.
+.dem_weather_timeframe_check <- function(scen) {
+  w <- .gds(scen, "mDemWeather"); d <- .gds(scen, "pDemand")
+  ct <- .gds(scen, "mCommTimeslice")
+  if (is.null(w) || !nrow(w) || is.null(d) || is.null(ct)) return(invisible())
+  wt <- dplyr::bind_rows(apply_to_scenario_data(
+    scen = scen, classes = "weather", as_list = TRUE,
+    func = function(x) {
+      sl <- if ("timeslice" %in% names(x@weather)) unique(as.character(x@weather$timeslice)) else character()
+      o <- list()
+      o[[x@name]] <- data.frame(weather = x@name, timeslice = if (length(sl)) sl else NA_character_,
+                                stringsAsFactors = FALSE)
+      o
+    }))
+  if (is.null(wt) || !nrow(wt)) return(invisible())
+  chr <- function(x) { x <- as.data.frame(x); for (j in names(x)) x[[j]] <- as.character(x[[j]]); x }
+  w <- dplyr::distinct(chr(w[, c("weather", "dem")]))
+  w <- w[!w$weather %in% unique(wt$weather[is.na(wt$timeslice)]), , drop = FALSE]
+  if (!nrow(w)) return(invisible())
+  x <- dplyr::inner_join(w, dplyr::distinct(chr(d[, c("dem", "comm")])), by = "dem")
+  x <- dplyr::inner_join(x, dplyr::distinct(chr(ct[, c("comm", "timeslice")])), by = "comm",
+                         relationship = "many-to-many")
+  x <- dplyr::distinct(x[, c("dem", "weather", "timeslice")])
+  if (!nrow(x)) return(invisible())
+  miss <- .weather_uncovered(scen, x, wt)
+  if (nrow(miss)) {
+    bad <- dplyr::distinct(miss[, c("dem", "weather")])
+    stop("wdem: the weather series has no value at the timeslices of the demand ",
+         "it multiplies (", paste(utils::head(do.call(paste, c(bad, sep = "/")), 5), collapse = ", "),
+         "). Give the weather the timeframe of the demand's commodity or a coarser one.",
+         call. = FALSE)
+  }
+  invisible()
+}
 
 # Regions named in an object's own data slots. Empty when the object names
 # none, and empty when any row leaves `region` NA: an NA row is a wildcard
@@ -3434,6 +3481,7 @@ map_mStorageVariant <- function(scen, fmp) {
   mStorageWeatherOutAfLo = map_mStorageWeatherOutAfLo,
   mSupWeatherUp         = map_mSupWeatherUp,
   mSupWeatherLo         = map_mSupWeatherLo,
+  mDemWeather           = map_mDemWeather,
   mSupSpan        = map_mSupSpan,
   mTechRetirement = map_mTechRetirement,
   mTaxCost        = map_mTaxCost,

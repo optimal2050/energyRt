@@ -14,6 +14,7 @@ newDemand(
   units = data.frame(),
   demand = data.frame(),
   growth = data.frame(),
+  weather = data.frame(),
   cluster = data.frame(),
   geoframe = character(),
   region = character(),
@@ -72,6 +73,20 @@ The factor is R-SIDE ONLY: it is multiplied into \code{pDemand} before the model
 \item{year}{integer. Year the factor applies to. The years named here are the anchors the demand is emitted at; the interpolation rule fills between.
 }
 \item{growth}{numeric. The multiplier, in the unit \verb{@units$growth} declares. Dimensionless where \verb{@demand} carries the commodity's unit.
+}
+}}
+
+\item{weather}{data.frame. Weather factors on the demand. The value of each timeslice is multiplied by \code{wdem} times the weather series at that slice, in each weather year of the scenario, so a load profile that changes with the weather year is a weather object linked here, and \verb{@demand} holds the level it multiplies. A demand with no link is the same in every weather year.
+
+\describe{
+\item{cluster}{character. Cluster this row applies to, NA for every cluster. See the \code{cluster} slot.}
+\item{weather}{character. Name of the weather factor to apply. Must match the name of a \code{weather} object in the model.
+}
+\item{unit}{character. Optional. The unit this demand EXPECTS from the series named in \code{weather}. Where this and the weather object's own \verb{@units$wval} are both declared and differ, that is an error.
+}
+\item{transform}{character. Optional name of a function in the weather object's \verb{@misc$transform}: the factor reads the series that function derives from the raw one, materialised at interpolation. NA reads the raw series.
+}
+\item{wdem}{numeric. Multiplier on the weather series, 1 when not given.
 }
 }}
 

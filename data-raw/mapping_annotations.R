@@ -78,7 +78,7 @@
     "mImportIrCost", "mExportIrCost", "mImportRowCost", "mExportRowCost",
     "mDummyImportCost", "mDummyExportCost", "mTaxCost", "mSubCost",
     "mStorageFixom", "mStorageVarom",
-    "mSupWeatherLo", "mSupWeatherUp",
+    "mSupWeatherLo", "mSupWeatherUp", "mDemWeather",
     "mTechWeatherAfLo", "mTechWeatherAfUp", "mTechWeatherAfsLo",
     "mTechWeatherAfsUp", "mTechWeatherAfcLo", "mTechWeatherAfcUp",
     "mStorageWeatherAfLo", "mStorageWeatherAfUp",

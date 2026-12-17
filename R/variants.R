@@ -158,7 +158,7 @@
   demand = list(
     key = "dem",
     dims = "cluster",
-    slots = "demand",
+    slots = c("demand", "weather"),
     bound_var = list(),
     bound_dims = character(),
     share_col = "dem.share.fx",
@@ -187,7 +187,9 @@
 # class, so the generic helpers degrade to no-ops).
 .variant_slots_of <- function(obj) {
   d <- .variant_def(obj)
-  if (is.null(d)) character() else d$slots
+  if (is.null(d)) return(character())
+  # an object saved before its class gained a slot does not carry it
+  d$slots[vapply(d$slots, function(s) methods::.hasSlot(obj, s), logical(1))]
 }
 .variant_dims_of <- function(obj) {
   d <- .variant_def(obj)

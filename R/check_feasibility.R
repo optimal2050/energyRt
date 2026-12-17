@@ -248,6 +248,103 @@ NULL
   if (is.null(d) || !nrow(d)) NULL else d
 }
 
+# Demand as the model reads it, by weather year: `pDemand` times the weather
+# factor of each linked demand (`pDemWeather` over `pWeather`, read through
+# `mWeatherRegionAt` at the slice or its ancestors, as `eqDemInp` does).
+# Columns of `pDemand` plus `wyear`, keys as character. NULL when there is no
+# demand.
+#' @noRd
+.demand_by_wyear <- function(mi) {
+  pd <- .feas_par(mi, "pDemand")
+  if (is.null(pd)) return(NULL)
+  chr <- function(d, cols = setdiff(names(d), "value")) {
+    d <- as.data.frame(d)
+    for (j in intersect(cols, names(d))) d[[j]] <- as.character(d[[j]])
+    d
+  }
+  pd <- chr(pd)
+  wyy <- .feas_par(mi, "mWyearYear")
+  if (is.null(wyy)) {
+    pd$wyear <- NA_character_
+    return(pd)
+  }
+  out <- dplyr::inner_join(pd, chr(wyy)[, c("wyear", "year")], by = "year",
+                           relationship = "many-to-many")
+  lk <- .feas_par(mi, "pDemWeather")
+  if (is.null(lk)) return(out)
+  lk <- chr(lk)
+  names(lk)[names(lk) == "value"] <- "wdem"
+  x <- dplyr::inner_join(out, lk[, c("weather", "dem", "wdem")], by = "dem",
+                         relationship = "many-to-many")
+  if (!nrow(x)) return(out)
+  key <- c("dem", "comm", "region", "year", "timeslice", "wyear")
+  x$.id <- seq_len(nrow(x))
+  at <- .feas_par(mi, "mWeatherRegionAt")
+  pw <- .feas_par(mi, "pWeather")
+  ser <- rep(0, nrow(x))
+  if (!is.null(at) && !is.null(pw)) {
+    pw <- chr(pw)
+    names(pw)[names(pw) == "region"] <- "regionp"
+    names(pw)[names(pw) == "timeslice"] <- "parent"
+    names(pw)[names(pw) == "value"] <- "wval"
+    y <- dplyr::inner_join(x[, c(".id", "weather", key)], chr(at),
+                           by = c("weather", "region"),
+                           relationship = "many-to-many")
+    # the slice itself and every ancestor of it
+    pc <- .feas_par(mi, "mTimesliceParentChildE")
+    anc <- if (is.null(pc)) {
+      data.frame(timeslice = unique(y$timeslice), parent = unique(y$timeslice),
+                 stringsAsFactors = FALSE)
+    } else {
+      data.frame(timeslice = as.character(pc$timeslicep),
+                 parent = as.character(pc$timeslice), stringsAsFactors = FALSE)
+    }
+    y <- dplyr::inner_join(y, anc, by = "timeslice", relationship = "many-to-many")
+    by <- intersect(c("weather", "wyear", "regionp", "year", "parent"), names(pw))
+    # a key the series leaves empty holds at every member of it
+    by <- by[vapply(by, function(k) !anyNA(pw[[k]]), logical(1))]
+    y <- dplyr::inner_join(y, pw[, c(by, "wval")], by = by,
+                           relationship = "many-to-many")
+    if (nrow(y)) {
+      s <- tapply(y$wval, y$.id, sum)
+      ser[as.integer(names(s))] <- as.numeric(s)
+    }
+  }
+  x$.f <- x$wdem * ser
+  k <- do.call(paste, c(x[key], sep = "\r"))
+  f <- tapply(x$.f, k, prod)
+  ko <- do.call(paste, c(out[key], sep = "\r"))
+  m <- match(ko, names(f))
+  out$value[!is.na(m)] <- out$value[!is.na(m)] * as.numeric(f[m[!is.na(m)]])
+  out
+}
+
+# The same reduced to the columns of `pDemand`: the largest value over the
+# weather years (what the capacities must serve), or their weighted mean.
+#' @noRd
+.demand_over_wyears <- function(mi, how = c("max", "mean")) {
+  how <- match.arg(how)
+  d <- .demand_by_wyear(mi)
+  if (is.null(d)) return(NULL)
+  d$year <- as.integer(d$year)
+  key <- c("dem", "comm", "region", "year", "timeslice")
+  if (all(is.na(d$wyear))) return(d[, c(key, "value")])
+  w <- rep(1, nrow(d))
+  ww <- .feas_par(mi, "pWyearWeight")
+  if (identical(how, "mean") && !is.null(ww)) {
+    m <- match(paste(d$wyear, d$year), paste(ww$wyear, ww$year))
+    w <- ifelse(is.na(m), 0, ww$value[m])
+  }
+  k <- do.call(paste, c(d[key], sep = "\r"))
+  v <- if (identical(how, "max")) tapply(d$value, k, max) else
+    tapply(d$value * w, k, sum) / tapply(w, k, sum)
+  first <- !duplicated(k)
+  out <- d[first, key, drop = FALSE]
+  out$value <- as.numeric(v[k[first]])
+  rownames(out) <- NULL
+  out
+}
+
 # The same for a slot of a DECLARED object, which may equally be on disk.
 # Shaped like `as.data.frame(o@slot)` so the callers' own emptiness checks
 # keep working.
@@ -481,7 +578,7 @@ NULL
                     stringsAsFactors = FALSE)
   ucs <- tryCatch(mi@user_constraints, error = function(e) NULL)
   fac <- .feas_par(mi, "pEmissionFactor")
-  dem <- .feas_par(mi, "pDemand")
+  dem <- .demand_over_wyears(mi, "mean")
   outc <- .feas_par(mi, "mTechOutComm")
   inpc <- .feas_par(mi, "mTechInpComm")
   eff <- .feas_par(mi, "pTechCinp2use")
@@ -908,7 +1005,7 @@ NULL
   # forced: declared demand. Independent of retirement -- a demand is a
   # requirement whatever happens to capacity -- so it enters both settings,
   # which keeps each setting's report complete on its own.
-  dm <- .feas_par(mi, "pDemand")
+  dm <- .demand_over_wyears(mi, "max")
   dem_req <- if (is.null(dm)) NULL else data.frame(
     check = "demand-vs-supply", comm = dm$comm, region = dm$region,
     year = dm$year, timeslice = dm$timeslice, value = dm$value,

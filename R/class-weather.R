@@ -223,7 +223,8 @@ setMethod("update", "weather", function(object, ...) {
               "inp.waf.lo", "inp.waf.up", "inp.waf.fx",
               "out.waf.lo", "out.waf.up", "out.waf.fx"),
   supply = c("cluster", "weather", "transform",
-             "wava.lo", "wava.up", "wava.fx")
+             "wava.lo", "wava.up", "wava.fx"),
+  demand = c("cluster", "weather", "transform", "wdem")
 )
 
 #' Register a weather transform for the session
@@ -349,6 +350,7 @@ materialize_weather <- function(weather, transform, ...) {
 # (weather, transform, args) tuples in `state`, repoint the rows. Returns the
 # modified object, or NULL when it declares no transform.
 .harvest_weather_links <- function(el, state) {
+  if (!methods::.hasSlot(el, "weather")) return(NULL)
   wt <- el@weather
   if (is.null(wt) || !nrow(wt) || !"transform" %in% names(wt)) return(NULL)
   act <- which(!is.na(wt$transform) & wt$transform != "")
@@ -510,6 +512,7 @@ materialize_weather_clusters <- function(mod, verbose = isVerbose(2),
   }
 
   rewrite_el <- function(el) {
+    if (!methods::.hasSlot(el, "weather")) return(NULL)
     wt <- as.data.frame(el@weather)
     if (nrow(wt) == 0L || !"weather" %in% names(wt)) return(NULL)
     clu <- if ("cluster" %in% names(wt)) as.character(wt$cluster) else
@@ -798,7 +801,8 @@ select_weather_years <- function(mod, wyear = NULL, verbose = isVerbose(2)) {
       el <- r@data[[nm]]
       if (methods::is(el, "repository")) {
         scan(el)
-      } else if (class(el)[1] %in% names(.weather_link_structural)) {
+      } else if (class(el)[1] %in% names(.weather_link_structural) &&
+                 methods::.hasSlot(el, "weather")) {
         wt <- el@weather
         if (!is.null(wt) && nrow(wt) && "transform" %in% names(wt) &&
             any(!is.na(wt$transform) & wt$transform != "")) {

@@ -215,6 +215,18 @@ pSupWeather:
   class: supply
   slot: weather
   colName: wava
+pDemWeather:
+  name: pDemWeather
+  dimSets:
+  - weather
+  - dem
+  type: numpar
+  defVal: 1.0
+  interpolation: back.inter.forth
+  unit: "factor"
+  class: demand
+  slot: weather
+  colName: wdem
 pSupCost:
   name: pSupCost
   dimSets:

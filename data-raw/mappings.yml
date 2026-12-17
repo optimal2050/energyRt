@@ -44,6 +44,12 @@ mSupWeatherUp:
   dimSets:
   - weather
   - sup
+mDemWeather:
+  name: mDemWeather
+  type: map
+  dimSets:
+  - weather
+  - dem
 mTechWeatherAfLo:
   name: mTechWeatherAfLo
   type: map

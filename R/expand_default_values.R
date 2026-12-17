@@ -62,6 +62,7 @@
   pTradeWeatherAfs    = "mTradeWeatherAfsUp",
   pTechWeatherAfc     = "mTechWeatherAfcUp",
   pSupWeather         = "mSupWeatherUp",
+  pDemWeather         = "mDemWeather",
   pStorageWeatherAf   = "mStorageWeatherAfUp",
   pStorageWeatherInpAf = "mStorageWeatherInpAfUp",
   pStorageWeatherOutAf = "mStorageWeatherOutAfUp"

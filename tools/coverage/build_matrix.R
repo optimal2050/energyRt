@@ -98,7 +98,7 @@ param_family <- function(name) {
     c("^pTradeIr", "trade-costs"),
     c("^pTrade", "trade-capacity-vintage"),
     c("^pSup", "supply"),
-    c("^pDemand$", "demand"),
+    c("^pDem", "demand"),
     c("^p(Export|Import)Row", "import-export-row"),
     c("^p(Tax|Sub)", "tax-subsidy"),
     c("^pTimeslice|^pYearFraction$", "calendar-timeslices"),

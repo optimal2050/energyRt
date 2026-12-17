@@ -627,7 +627,7 @@
     "pSupReserve", "pDemand", "pEmissionFactor", "pDummyImportCost",
     "pDummyExportCost", "pTaxCostInp", "pSubCostInp", "pTaxCostOut",
     "pSubCostOut", "pTaxCostBal", "pSubCostBal",
-    "pWeather", "pSupWeather", "pSupWeather", "pTechWeatherAf",
+    "pWeather", "pSupWeather", "pSupWeather", "pDemWeather", "pTechWeatherAf",
     "pTechWeatherAf", "pTechWeatherAfs", "pTechWeatherAfs",
     "pTechWeatherAfc", "pTechWeatherAfc", "pStorageWeatherAf",
     "pStorageWeatherAf", "pStorageWeatherInpAf", "pStorageWeatherInpAf",

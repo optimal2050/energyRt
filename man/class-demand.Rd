@@ -53,6 +53,20 @@ The factor is R-SIDE ONLY: it is multiplied into \code{pDemand} before the model
 }
 }}
 
+\item{\code{weather}}{data.frame. Weather factors on the demand. The value of each timeslice is multiplied by \code{wdem} times the weather series at that slice, in each weather year of the scenario, so a load profile that changes with the weather year is a weather object linked here, and \verb{@demand} holds the level it multiplies. A demand with no link is the same in every weather year.
+
+\describe{
+\item{cluster}{character. Cluster this row applies to, NA for every cluster. See the \code{cluster} slot.}
+\item{weather}{character. Name of the weather factor to apply. Must match the name of a \code{weather} object in the model.
+}
+\item{unit}{character. Optional. The unit this demand EXPECTS from the series named in \code{weather}. Where this and the weather object's own \verb{@units$wval} are both declared and differ, that is an error.
+}
+\item{transform}{character. Optional name of a function in the weather object's \verb{@misc$transform}: the factor reads the series that function derives from the raw one, materialised at interpolation. NA reads the raw series.
+}
+\item{wdem}{numeric. Multiplier on the weather series, 1 when not given.
+}
+}}
+
 \item{\code{cluster}}{data.frame. Declaration of the demand's parallel parts. REQUIRED whenever \code{demand} carries a \code{cluster} label, and authoritative: labels are never harvested from the data slot.
 For demand a cluster is a SUB-REGIONAL SHARE: the object carries one total, declared at a coarse region, and each cluster takes a fixed fraction of it in one finer region. Variant expansion mints one \code{dem} set member per cluster and \code{pDemand} is indexed by \code{dem}, so \code{eqDemInp} sums the parts back -- the coarse figure is the AGGREGATE of its children and stays the number you edit.
 LIMITATION -- only \code{dem.share.fx}, deliberately. A \code{lo}/\code{up} split would need the LP to CHOOSE where load sits inside the region, and nothing indexed by \code{dem} is a variable for such a bound to act on: \code{pDemand} sits on the right-hand side of an equality. There is no \code{cap.share.fx} either (a demand has no capacity) and no \verb{act.share.*} (same reason -- no variable per demand object).

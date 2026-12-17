@@ -1775,6 +1775,12 @@ plot_demand <- function(object, style = c("area", "line", "heatmap"),
   obj_name <- tryCatch(object@name, error = function(e) "")
   obj_desc <- tryCatch(object@desc, error = function(e) NULL)
   if (is_empty(obj_desc)) obj_desc <- NULL
+  # the weather factor needs a scenario's weather years, which an object lacks
+  if (methods::.hasSlot(object, "weather") && NROW(object@weather)) {
+    .say("'", obj_name, "' carries a weather factor (",
+         paste(unique(as.character(object@weather$weather)), collapse = ", "),
+         "): the chart shows the demand before it.")
+  }
   # Given data through `getData()`, as every other per-class chart does; the
   # melt returns it as `value`, and the rest of this function reads `demand`.
   raw <- .obj_long_get(object, "demand", FALSE, NULL, ...)
