@@ -582,7 +582,6 @@ setMethod(
     # `@scale` is a parameter of its own, multiplied with `pDemand` in
     # `eqDemInp`, so the demand table stays the same in every year.
     .check_demand_units(dem)
-    .check_demand_scale_years(dem)
     sc <- .demand_scale(dem)
     if (!is.null(sc)) {
       if ("timeslice" %in% names(sc)) {

@@ -63,7 +63,8 @@ setClass("demand",
     # `back.inter.forth`: linear between the years declared here, constant
     # beyond them, and 1 where the slot says nothing.
     #
-    # With a scale the demand table names no year, and the slot has no
+    # The demand of a year is the table at that year times the scale of that
+    # year; the table may name years of its own or none. The slot has no
     # `timeslice` column: it scales a level and does not re-shape a year.
     #
     # `@units` says which side carries the measure: `units$comm` with a
@@ -312,31 +313,16 @@ newDemand <- function(
   sort(unique(stats::na.omit(as.integer(g$year))))
 }
 
-# With a `@scale`, the demand table is the shape or level the scale multiplies
-# and names no year: a table with years of its own would leave open which of
-# them the scale of a year applies to.
-.check_demand_scale_years <- function(obj) {
-  if (is.null(.demand_scale(obj))) return(invisible(TRUE))
-  d <- tryCatch(as.data.frame(obj@demand), error = function(e) NULL)
-  if (!NROW(d) || !"year" %in% names(d) || all(is.na(d$year))) {
-    return(invisible(TRUE))
-  }
-  stop("Demand '", obj@name, "': `@demand` names years (",
-       paste(utils::head(sort(unique(stats::na.omit(d$year))), 5), collapse = ", "),
-       ") and `@scale` is set.\n  With a scale the demand table holds the ",
-       "shape for every year: leave its `year` empty, or drop the scale and ",
-       "declare each year in the table.", call. = FALSE)
-}
-
 # The demand table times `@scale`, for the readers that total a demand OBJECT
 # (plots, reports, region totals). The model itself keeps the two apart, as
 # `pDemand` and `pDemScale`, and multiplies them in `eqDemInp`.
 #
 # `dat` holds rows of the table or totals of them (region, year, value, ...).
-# A row with a year is multiplied by the scale of that year; a row with none
-# is returned once for each year of `years` and of the slot. The scale is
-# linear between the declared years, constant beyond them, and 1 for a key the
-# slot says nothing about.
+# The demand of a year is the table at that year times the scale of that year,
+# each brought to the year by the same rule: linear between the years it
+# declares, constant beyond them. A table naming no year is the same in every
+# year, and the scale is 1 for a key the slot says nothing about. The result
+# has one row for each year of `years`, of the slot and of the table.
 .demand_apply_scale <- function(obj, dat, regions = NULL, years = NULL,
                                 value_col = "value") {
   g <- .demand_scale(obj)
@@ -347,7 +333,6 @@ newDemand <- function(
          "year.", call. = FALSE)
   }
   .check_demand_units(obj)
-  .check_demand_scale_years(obj)
   d <- as.data.frame(dat)
   if (!NROW(d) || !value_col %in% names(d)) return(dat)
   cols0 <- names(d)
@@ -381,19 +366,29 @@ newDemand <- function(
   for (k in unique(kd)) {
     di <- d[kd == k, , drop = FALSE]
     f <- fac_for(di$cluster[1], di$region[1])
-    # a row with a year of its own is scaled at that year; one with none is
-    # the shape of every year
-    own <- di[!is.na(di$year), , drop = FALSE]
-    if (NROW(own)) {
-      own[[value_col]] <- own[[value_col]] * f[as.character(own$year)]
-      out[[length(out) + 1L]] <- own
-    }
+    # the table at each year: rows naming no year hold in all of them, rows
+    # by year are interpolated per key of the remaining columns
     any_y <- di[is.na(di$year), , drop = FALSE]
     for (y in if (NROW(any_y)) yrs) {
       src <- any_y
       src$year <- as.integer(y)
       src[[value_col]] <- src[[value_col]] * f[[as.character(y)]]
       out[[length(out) + 1L]] <- src
+    }
+    own <- di[!is.na(di$year), , drop = FALSE]
+    if (NROW(own)) {
+      kc <- setdiff(names(own), c("year", value_col))
+      ko <- if (length(kc)) do.call(paste, c(own[kc], sep = "\r")) else rep("", nrow(own))
+      for (kk in unique(ko)) {
+        oi <- own[ko == kk, , drop = FALSE]
+        v <- if (nrow(oi) == 1L) rep(oi[[value_col]], length(yrs)) else
+          stats::approx(oi$year, oi[[value_col]], xout = yrs, rule = 2,
+                        ties = mean)$y
+        src <- oi[rep(1L, length(yrs)), , drop = FALSE]
+        src$year <- as.integer(yrs)
+        src[[value_col]] <- v * as.numeric(f[as.character(yrs)])
+        out[[length(out) + 1L]] <- src
+      }
     }
   }
   res <- do.call(rbind, out)

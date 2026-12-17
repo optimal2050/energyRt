@@ -548,10 +548,11 @@ class:
         equation, so an hourly demand table is the same in every year and
         `interpolate_model(fold = "year")` stores it once.
 
-        With a scale the demand table names no year: it holds the shape, or
-        the level, of every year, and a table with years of its own is
-        refused. A demand that differs by year in shape is declared by year
-        in the table, with no scale.
+        The rule is a plain product: the demand table at a year times the
+        scale of that year. The table may name no year, and is then the same
+        in every year, or years of its own, interpolated by its own rule. A
+        table that already carries the growth of the demand over the years
+        needs no scale, and one given on top multiplies it again.
 
         The scale is interpolated `back.inter.forth`: linear between the
         years declared here and constant beyond them. Declaring 1.1 at 2030

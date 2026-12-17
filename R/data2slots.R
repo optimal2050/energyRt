@@ -511,7 +511,6 @@
   .warn_weather_unbounded(obj)
   if (methods::is(obj, "demand")) {
     .check_demand_units(obj)
-    .check_demand_scale_years(obj)
   }
   obj
 }

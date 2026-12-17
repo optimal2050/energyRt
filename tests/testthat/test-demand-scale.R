@@ -2,8 +2,8 @@
 # demand@scale: a multiplier on @demand by year and region.
 #
 # The scale is a model parameter of its own, `pDemScale(dem, region, year)`,
-# multiplied with `pDemand` in `eqDemInp`. The demand table names no year when
-# a scale is set, so it is the same in every year and folds to one copy.
+# multiplied with `pDemand` in `eqDemInp`: the demand of a year is the table at
+# that year times the scale of that year. A table naming no year folds to one copy.
 #
 # @covers pDemScale depth=X backends=glpk,julia,pyomo,mm
 # =========================================================================== #
@@ -89,20 +89,30 @@ test_that("a timeslice column in the slot is refused", {
   )
 })
 
-test_that("a demand table that names years takes no scale", {
-  by_year <- data.frame(region = "R1", year = c(2025L, 2030L),
-                        timeslice = "WIN", demand = c(100, 120))
-  expect_error(
-    newDemand("DEM", commodity = "ELC", unit = "GWh", demand = by_year,
-              scale = data.frame(year = 2040, scale = 1.5)),
-    "names years")
-  # either alone is a declaration
-  expect_s4_class(newDemand("DEM", commodity = "ELC", unit = "GWh",
-                            demand = by_year), "demand")
-  # and the scale cannot be added afterwards
-  obj <- newDemand("DEM", commodity = "ELC", unit = "GWh", demand = by_year)
-  expect_error(update(obj, scale = data.frame(year = 2040, scale = 1.5)),
-               "names years")
+test_that("a table by year and a scale by year multiply", {
+  obj <- newDemand("DEM", commodity = "ELC", unit = "GWh",
+                   demand = data.frame(region = "R1", year = c(2025L, 2030L),
+                                       timeslice = "WIN", demand = c(100, 120)),
+                   scale = data.frame(year = c(2025, 2040), scale = c(1, 1.5)))
+  d <- data.frame(region = "R1", year = c(2025L, 2030L), value = c(100, 120))
+  out <- as.data.frame(.demand_apply_scale(obj, d, "R1",
+                                           years = c(2025L, 2030L, 2040L)))
+  at <- function(y) out$value[out$year == y]
+  expect_equal(at(2025), 100)
+  expect_equal(at(2030), 120 * (1 + 0.5 / 3))   # the scale is 1.1667 in 2030
+  expect_equal(at(2040), 120 * 1.5)             # the table holds at 120
+})
+
+test_that("one year in the table is the shape of every year", {
+  obj <- newDemand("DEM", commodity = "ELC", unit = "GWh",
+                   demand = data.frame(region = "R1", year = 2025L,
+                                       timeslice = "WIN", demand = 10),
+                   scale = data.frame(year = c(2025, 2050), scale = c(1, 1.5)))
+  d <- data.frame(region = "R1", year = 2025L, value = 10)
+  out <- as.data.frame(.demand_apply_scale(obj, d, "R1",
+                                           years = c(2025L, 2050L)))
+  expect_equal(out$value[out$year == 2025], 10)
+  expect_equal(out$value[out$year == 2050], 15)
 })
 
 test_that("the two sides of the unit cannot both claim a measure", {
@@ -236,6 +246,19 @@ test_that("demand of a year is the table times the scale of that year", {
   expect_equal(val(2030, "WIN"), 4.8)
   expect_equal(val(2040, "WIN"), 6.4)
   expect_equal(val(2040, "SUM"), 3.2)
+})
+
+test_that("the model multiplies a table by year and a scale by year", {
+  skip_if_no_solver()
+  dem <- newDemand("DE", commodity = "ELC", unit = "GWh",
+                   demand = data.frame(year = c(2025L, 2030L),
+                                       timeslice = "WIN", demand = c(100, 120)),
+                   scale = data.frame(year = c(2025, 2040), scale = c(1, 1.5)))
+  d <- ds_dem(ds_solve(ds_interp(ds_model(dem, name = "dsyy"))))
+  val <- function(y) d$value[d$year == y & d$timeslice == "WIN"]
+  expect_equal(val(2025), 100)
+  expect_equal(val(2030), 120 * (1 + 0.5 / 3))
+  expect_equal(val(2040), 180)
 })
 
 test_that("a scale equals the product declared by year in the table", {

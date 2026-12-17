@@ -87,8 +87,7 @@ continue. Upgrading from 0.50 is not a drop-in: see *Breaking changes*.
 * Operating variables and their duals carry a `wyear` dimension, the weather year, in every backend, `0` when none is named. Results gain the column.
 * A constraint over hourly variables holds in each weather year; `newConstraint(wyear_mean = TRUE)` writes it on their weighted mean.
 * A demand can follow the weather years: `newDemand(weather = )` links a weather series that multiplies the demand in each timeslice.
-* The `growth` slot of a demand is renamed `scale` (`newDemand(scale = , scale_unit = )`) and is now a model parameter, `pDemScale`, multiplied with the demand in the equation; `growth` and `growth_unit` are deprecated.
-* A demand with a `scale` must name no year in its demand table.
+* The `growth` slot of a demand is renamed `scale` (`newDemand(scale = , scale_unit = )`) and is now a model parameter, `pDemScale`, multiplied with the demand in the equation: the demand of a year is the table at that year times the scale of that year. `growth` and `growth_unit` are deprecated.
 * Projects kept side by side under one parent folder read each other's scenarios by name: `getScenario()`, `load_scenario()` and `base_year_scenario` take `"project::scenario"`, the first two also `project =`. `list_projects()` lists the projects next to the open one; `project_path()` and `scenario_path()` give the folders. A base year taken from a sibling project is recorded with its project.
 
 * `is_sparse()` and `is_folded()` tell how a scenario holds its interpolated parameters; a printed scenario shows it on a new `Inputs` line.
