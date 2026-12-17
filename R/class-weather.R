@@ -568,10 +568,11 @@ materialize_weather_clusters <- function(mod, verbose = isVerbose(2),
 
 # Weather years. A weather table may hold one series per weather year, keyed by
 # the integer column `wyear`; a row with no `wyear` belongs to every weather
-# year. A build reads ONE weather year: the rows of the others are dropped
-# here, before the cluster and transform passes, so everything downstream sees
-# a table without the column. `wyear = NULL` reads an object holding a single
-# weather year as it is, and refuses one holding several.
+# year. A build reads the weather years it is given: the rows of the others
+# are dropped here, before the cluster and transform passes, and the column
+# stays, to label the rows of `pWeather`. `wyear = NULL` reads an object
+# holding a single weather year as it is, without the column, and refuses one
+# holding several.
 #' @noRd
 select_weather_years <- function(mod, wyear = NULL, verbose = isVerbose(2)) {
   wyear <- .check_wyear(wyear)
@@ -585,23 +586,26 @@ select_weather_years <- function(mod, wyear = NULL, verbose = isVerbose(2)) {
            call. = FALSE)
     }
     have <- sort(unique(wy[!is.na(wy)]))
-    use <- wyear
-    if (length(have) > 0L) {
-      if (is.null(use)) {
-        if (length(have) > 1L) {
-          stop('Weather "', w@name, '" holds ', length(have),
-               " weather years (", .brief_list(have), "); name the one to ",
-               "read with `interpolate_model(wyear = )`.", call. = FALSE)
-        }
-        use <- have
-      } else if (!use %in% have) {
-        stop('Weather "', w@name, '" has no rows for weather year ', use,
-             " (it holds ", .brief_list(have), ").", call. = FALSE)
+    if (length(have) == 0L || is.null(wyear)) {
+      # no weather year named: an object holding one is read as it is
+      if (length(have) > 1L) {
+        stop('Weather "', w@name, '" holds ', length(have),
+             " weather years (", .brief_list(have), "); name the ones to ",
+             "read with `interpolate_model(wyear = )`.", call. = FALSE)
       }
-      picked[[w@name]] <<- use
-      wt <- wt[is.na(wy) | wy == use, , drop = FALSE]
+      if (length(have)) picked[[w@name]] <<- have
+      wt <- wt[, setdiff(names(wt), "wyear"), drop = FALSE]
+    } else {
+      miss <- setdiff(wyear, have)
+      if (length(miss)) {
+        stop('Weather "', w@name, '" has no rows for weather year ',
+             .brief_list(miss), " (it holds ", .brief_list(have), ").",
+             call. = FALSE)
+      }
+      picked[[w@name]] <<- wyear
+      wt <- wt[is.na(wy) | wy %in% wyear, , drop = FALSE]
+      wt$wyear <- wy[is.na(wy) | wy %in% wyear]
     }
-    wt <- wt[, setdiff(names(wt), "wyear"), drop = FALSE]
     rownames(wt) <- NULL
     w@weather <- wt
     w
@@ -638,10 +642,23 @@ select_weather_years <- function(mod, wyear = NULL, verbose = isVerbose(2)) {
   as.integer(x@misc$wyear)
 }
 
-# `wyear` as declared on a model: whole years, each once.
+# `wyear` as declared on a model: whole years, each once. Named, the names
+# are the years and the values their weights, `c(`2019` = 1, `2020` = 3)`;
+# the weights come back in the attribute `weight`.
 #' @noRd
 .check_wyear_set <- function(wyear) {
   if (is.null(wyear) || length(wyear) == 0L) return(integer())
+  if (!is.null(names(wyear))) {
+    w <- as.numeric(wyear)
+    yr <- suppressWarnings(as.numeric(names(wyear)))
+    if (anyNA(yr) || anyNA(w) || any(w <= 0)) {
+      stop("`wyear` with weights is named by the weather years and holds ",
+           "positive numbers, c(`2019` = 1, `2020` = 3).", call. = FALSE)
+    }
+    out <- .check_wyear_set(yr)
+    attr(out, "weight") <- stats::setNames(w / sum(w), out)
+    return(out)
+  }
   if (!is.numeric(wyear) || anyNA(wyear) || any(wyear != round(wyear))) {
     stop("`wyear` declares weather years, whole numbers such as 2019:2025.",
          call. = FALSE)
@@ -653,38 +670,44 @@ select_weather_years <- function(mod, wyear = NULL, verbose = isVerbose(2)) {
   as.integer(wyear)
 }
 
-# The weather year a build reads: the one given, else the model's own when it
-# declares exactly one. A year given must be one the model declares.
+# The weather years a build reads: those given, else all the model declares.
+# A year given must be one the model declares.
 #' @noRd
 .build_wyear <- function(wyear, declared = integer()) {
   wyear <- .check_wyear(wyear)
   if (length(declared) == 0L) return(wyear)
-  if (is.null(wyear)) {
-    if (length(declared) == 1L) return(declared)
-    stop("The model declares ", length(declared), " weather years (",
-         .brief_list(declared), "); several weather years in one model are ",
-         "not available yet, name one with `interpolate_model(wyear = )`.",
-         call. = FALSE)
-  }
-  if (!wyear %in% declared) {
-    stop("Weather year ", wyear, " is not one the model declares (",
+  if (is.null(wyear)) return(declared)
+  miss <- setdiff(wyear, declared)
+  if (length(miss)) {
+    stop("Weather year ", .brief_list(miss), " is not one the model declares (",
          .brief_list(declared), ").", call. = FALSE)
   }
   wyear
 }
 
-# `wyear` as given to a build: NULL, or one whole year.
+# The weights of the weather years of a build, summing to 1: the declared
+# ones over the years read, equal ones without a declaration.
+#' @noRd
+.build_wyear_weight <- function(wyear, declared = NULL) {
+  n <- max(length(wyear), 1L)
+  if (is.null(wyear) || is.null(declared)) return(rep(1 / n, n))
+  w <- as.numeric(declared[as.character(wyear)])
+  if (anyNA(w)) return(rep(1 / n, n))
+  w / sum(w)
+}
+
+# `wyear` as given to a build: NULL, or whole years, each once.
 #' @noRd
 .check_wyear <- function(wyear) {
   if (is.null(wyear)) return(NULL)
   if (!is.numeric(wyear) || length(wyear) == 0L || anyNA(wyear) ||
       any(wyear != round(wyear))) {
-    stop("`wyear` is a weather year, a whole number such as 2019.",
+    stop("`wyear` names weather years, whole numbers such as 2019.",
          call. = FALSE)
   }
-  if (length(wyear) > 1L) {
-    stop("`wyear` takes one weather year; several weather years in one ",
-         "model are not available yet.", call. = FALSE)
+  if (anyDuplicated(wyear)) {
+    stop("`wyear` names a weather year more than once: ",
+         .brief_list(unique(wyear[duplicated(wyear)])), ".", call. = FALSE)
   }
   as.integer(wyear)
 }

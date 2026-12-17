@@ -187,13 +187,15 @@ timeframe boundary, and a timeframe name closes it within each member of
 that timeframe. The objects themselves are not changed; the override is
 recorded in \code{scen@misc$storage}.}
 
-\item{wyear}{\code{NULL}, or the weather year this build reads. A \code{weather}
-object may hold the series of several weather years in the \code{wyear} column
-of its table; the rows of the year named here are used, together with the
-rows that name none. \code{NULL} (default) takes the model's own \code{wyear} when
-it declares one year; with none declared it reads an object holding one
-weather year as it is and stops on one holding several. Recorded in
-\code{scen@misc$wyear}.}
+\item{wyear}{\code{NULL}, or the weather years this build reads, such as \code{2019}
+or \code{2019:2025}. A \code{weather} object may hold the series of several weather
+years in the \code{wyear} column of its table; the rows of the years named here
+are used, together with the rows that name none. With several, the system
+is operated in each weather year on the same capacities, and costs enter
+the objective as their weighted mean. \code{NULL} (default) takes the years
+the model declares (\code{newModel(wyear = )}); with none declared it reads an
+object holding one weather year as it is and stops on one holding
+several. Recorded in \code{scen@misc$wyear}.}
 
 \item{bridge_storage_gaps}{logical; may a storage level be carried across a
 gap a SAMPLED calendar leaves in the year? A sample's successor relation

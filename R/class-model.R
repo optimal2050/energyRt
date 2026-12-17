@@ -44,7 +44,7 @@ setMethod("initialize", "model", function(.Object, ...) {
 #' @param name name of the model
 #' @param desc free-text description of the model.
 #' @param obj a `model` object (the `setHorizon` / `getHorizon` methods).
-#' @param ... configuration parameters (see class config) and model elements (classes commodity, technology, etc.). `wyear = 2019:2025` declares the weather years of the model, whose series the `weather` objects hold in the `wyear` column of their tables; see `interpolate_model(wyear = )`.
+#' @param ... configuration parameters (see class config) and model elements (classes commodity, technology, etc.). `wyear = 2019:2025` declares the weather years of the model, whose series the `weather` objects hold in the `wyear` column of their tables; named, `c(`2019` = 1, `2020` = 3)`, the values are their weights. See `interpolate_model(wyear = )`.
 #'
 #' @return model object containing model elements (`@data`) and configuration (`@config`)
 #' @rdname newModel

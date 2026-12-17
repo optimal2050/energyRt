@@ -82,8 +82,9 @@ continue. Upgrading from 0.50 is not a drop-in: see *Breaking changes*.
 * Vintages and clusters of a technology, storage or trade that differ only in capacity data share one activity, carried by a base process named without the vintage. The optimum is unchanged.
 * `newTechnology(shared_activity = FALSE)` keeps a technology's variants apart; `options(energyRt.shared_activity = FALSE)` expands every variant as before.
 * `getVariants(base_process = TRUE)` lists the base processes of shared variants.
-* A weather object can hold several weather years in a `wyear` column of its table; `interpolate_model(wyear = )` names the one a scenario reads.
-* Operating variables and their duals carry a `wyear` dimension, the weather year, in every backend: one value per scenario, `0` when none is named. Results gain the column.
+* A weather object can hold several weather years in a `wyear` column of its table; `interpolate_model(wyear = )` names the ones a scenario reads.
+* A scenario can hold several weather years, `interpolate_model(wyear = 2019:2025)`: one set of capacities is operated in each, and costs enter the objective as their mean. `newModel(wyear = )` declares them, with weights when named.
+* Operating variables and their duals carry a `wyear` dimension, the weather year, in every backend, `0` when none is named. Results gain the column.
 * A constraint over hourly variables holds in each weather year; `newConstraint(wyear_mean = TRUE)` writes it on their weighted mean.
 * Projects kept side by side under one parent folder read each other's scenarios by name: `getScenario()`, `load_scenario()` and `base_year_scenario` take `"project::scenario"`, the first two also `project =`. `list_projects()` lists the projects next to the open one; `project_path()` and `scenario_path()` give the folders. A base year taken from a sibling project is recorded with its project.
 

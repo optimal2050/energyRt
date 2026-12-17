@@ -77,13 +77,15 @@
 #'   timeframe boundary, and a timeframe name closes it within each member of
 #'   that timeframe. The objects themselves are not changed; the override is
 #'   recorded in `scen@misc$storage`.
-#' @param wyear `NULL`, or the weather year this build reads. A `weather`
-#'   object may hold the series of several weather years in the `wyear` column
-#'   of its table; the rows of the year named here are used, together with the
-#'   rows that name none. `NULL` (default) takes the model's own `wyear` when
-#'   it declares one year; with none declared it reads an object holding one
-#'   weather year as it is and stops on one holding several. Recorded in
-#'   `scen@misc$wyear`.
+#' @param wyear `NULL`, or the weather years this build reads, such as `2019`
+#'   or `2019:2025`. A `weather` object may hold the series of several weather
+#'   years in the `wyear` column of its table; the rows of the years named here
+#'   are used, together with the rows that name none. With several, the system
+#'   is operated in each weather year on the same capacities, and costs enter
+#'   the objective as their weighted mean. `NULL` (default) takes the years
+#'   the model declares (`newModel(wyear = )`); with none declared it reads an
+#'   object holding one weather year as it is and stops on one holding
+#'   several. Recorded in `scen@misc$wyear`.
 #' @param bridge_storage_gaps logical; may a storage level be carried across a
 #'   gap a SAMPLED calendar leaves in the year? A sample's successor relation
 #'   chains its blocks in order, so without this the level moves a season's
@@ -1281,12 +1283,13 @@ interpolate_model <- function(object, name = NULL, ..., base = NULL,
     d2p(scen@modInp@parameters$tier, scen@modInp@sets$tier, fmp("tier"))
 
   ## wyear - the weather year the scenario reads ####
-  # One member: the year read, "0" when the scenario names none.
+  # The years read; one member, "0", when the scenario names none.
   scen@modInp@sets$wyear <- as.character(wyear %||% 0L)
   scen@modInp@parameters$wyear <-
     d2p(scen@modInp@parameters$wyear, scen@modInp@sets$wyear, fmp("wyear"))
   scen <- update_parameter(scen, "pWyearWeight", data.table::data.table(
-    wyear = scen@modInp@sets$wyear, value = 1))
+    wyear = scen@modInp@sets$wyear,
+    value = .build_wyear_weight(wyear, object@config@misc$wyear_weight)))
 
   # Other sets (not from model objects) ####
   ## group - groups of commodities

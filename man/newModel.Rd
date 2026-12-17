@@ -19,7 +19,7 @@ newModel(name = "", desc = "", ...)
 
 \item{desc}{free-text description of the model.}
 
-\item{...}{configuration parameters (see class config) and model elements (classes commodity, technology, etc.). \code{wyear = 2019:2025} declares the weather years of the model, whose series the \code{weather} objects hold in the \code{wyear} column of their tables; see \code{interpolate_model(wyear = )}.}
+\item{...}{configuration parameters (see class config) and model elements (classes commodity, technology, etc.). \code{wyear = 2019:2025} declares the weather years of the model, whose series the \code{weather} objects hold in the \code{wyear} column of their tables; named, \verb{c(}2019\verb{= 1,}2020\verb{ = 3)}, the values are their weights. See \code{interpolate_model(wyear = )}.}
 
 \item{obj}{a \code{model} object (the \code{setHorizon} / \code{getHorizon} methods).}
 }

@@ -842,17 +842,29 @@ setMethod(
 
   ## pWeather ####
   # scen@modInp@parameters$pWeather@data
-  # the build keeps one weather year of the table (`select_weather_years()`),
-  # so every row belongs to the scenario's single `wyear` member
+  # the build left the rows of the weather years it reads, labelled in
+  # `wyear` (`select_weather_years()`); a row naming none, and a table without
+  # the column, belongs to every weather year of the scenario
   dat <- data.table(
     weather = wth@name,
-    wyear = as.character(scen@modInp@sets$wyear)[1],
+    wyear = if ("wyear" %in% names(wth@weather)) {
+      as.character(wth@weather$wyear)
+    } else {
+      NA_character_
+    },
     region = wth@weather$region,
     year = wth@weather$year,
     timeslice = wth@weather$timeslice,
     value = as.numeric(wth@weather$wval)
   ) |>
     force_cols_classes()
+  wy_all <- is.na(dat$wyear)
+  if (any(wy_all)) {
+    members <- as.character(scen@modInp@sets$wyear)
+    every <- dat[wy_all][rep(seq_len(sum(wy_all)), times = length(members))]
+    every[, wyear := rep(members, each = sum(wy_all))]
+    dat <- rbind(dat[!wy_all], every)
+  }
   # A row leaving `region` NA is a wildcard, and it is the obvious way to write
   # a region-agnostic profile. Resolve it to the object's OWN scope -- the same
   # `.weather_scope()` the two weather maps use -- not to every region: left NA

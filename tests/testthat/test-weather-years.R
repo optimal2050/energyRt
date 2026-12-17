@@ -105,7 +105,7 @@ test_that("several stored weather years need the year named", {
   mod <- wy_model(two_years())
   expect_error(wy_interp(mod), "holds 2 weather years")
   expect_error(wy_interp(mod, wyear = 2021), "no rows for weather year 2021")
-  expect_error(wy_interp(mod, wyear = 2019:2020), "not available yet")
+  expect_error(wy_interp(mod, wyear = c(2019, 2019)), "more than once")
   expect_error(wy_interp(mod, wyear = "2019"), "whole number")
 })
 
@@ -140,7 +140,7 @@ test_that("a build takes the weather year from the model's declaration", {
   expect_equal(scen@misc$wyear, 2020L)
 
   mod@config <- update(mod@config, wyear = 2019:2020)
-  expect_error(wy_interp(mod), "declares 2 weather years")
+  expect_setequal(as.character(wy_interp(mod)@modInp@sets$wyear), c("2019", "2020"))
   expect_equal(wy_values(wy_interp(mod, wyear = 2019)), c(0.6, 0.9))
   expect_error(wy_interp(mod, wyear = 2021), "not one the model declares")
 })
@@ -254,4 +254,167 @@ test_that("the back-ends agree on both readings of a constraint", {
                  info = paste(mean, toString(engines)))
     expect_false(anyNA(got))
   }
+})
+
+# --------------------------------------------------------------------------- #
+# several weather years in one scenario
+
+test_that("a scenario reads several weather years", {
+  scen <- wy_interp(wy_model(two_years()), wyear = 2019:2020)
+  expect_identical(scen@misc$wyear, 2019:2020)
+  expect_setequal(as.character(scen@modInp@sets$wyear), c("2019", "2020"))
+  w <- as.data.frame(get_data_slot(scen@modInp@parameters$pWyearWeight))
+  expect_equal(w$value[order(w$wyear)], c(0.5, 0.5))
+  pw <- as.data.frame(get_data_slot(scen@modInp@parameters$pWeather))
+  expect_equal(sort(pw$value[pw$wyear == "2019"]), c(0.6, 0.9))
+  expect_equal(sort(pw$value[pw$wyear == "2020"]), c(0.3, 0.45))
+})
+
+test_that("a row naming no weather year is read in each of them", {
+  rows <- rbind(
+    data.frame(wyear = c(2019L, 2020L), region = "R1", timeslice = "WIN",
+               wval = c(0.9, 0.45)),
+    data.frame(wyear = NA_integer_, region = "R1", timeslice = "SUM",
+               wval = 0.5))
+  scen <- wy_interp(wy_model(wy_weather(rows)), wyear = 2019:2020)
+  pw <- as.data.frame(get_data_slot(scen@modInp@parameters$pWeather))
+  expect_equal(nrow(pw), 4L)
+  expect_equal(pw$value[pw$timeslice == "SUM"], c(0.5, 0.5))
+})
+
+test_that("declared weights reach the model, over the years read", {
+  mod <- wy_model(two_years())
+  mod@config <- update(mod@config, wyear = c(`2019` = 1, `2020` = 3))
+  expect_identical(mod@config@misc$wyear, 2019:2020)
+  w <- as.data.frame(get_data_slot(wy_interp(mod)@modInp@parameters$pWyearWeight))
+  expect_equal(w$value[order(w$wyear)], c(0.25, 0.75))
+  one <- as.data.frame(get_data_slot(
+    wy_interp(mod, wyear = 2020)@modInp@parameters$pWyearWeight))
+  expect_equal(one$value, 1)
+  expect_error(update(mod@config, wyear = c(`2019` = 1, `2020` = -1)), "positive")
+})
+
+wy_solve <- function(scen, engine = "glpk") {
+  suppressMessages(suppressWarnings(solve_scenario(
+    scen, solver = solver_options[[engine]], force = TRUE)))
+}
+wy_obj <- function(s) getData(s, "vObjective", merge = TRUE)$value[1]
+
+test_that("two weather years cost the mean of each solved alone", {
+  skip_if_no_solver()
+  mod <- wy_model(two_years(), name = "wy2")
+  s19 <- wy_solve(wy_interp(mod, wyear = 2019))
+  s20 <- wy_solve(wy_interp(mod, wyear = 2020))
+  both <- wy_solve(wy_interp(mod, wyear = 2019:2020))
+  # the wind is built to its limit in either year, so the capacity is shared
+  # and only the operating cost differs
+  expect_equal(wy_obj(both), mean(c(wy_obj(s19), wy_obj(s20))), tolerance = 1e-8)
+  act <- getData(both, "vTechAct", merge = TRUE)
+  expect_setequal(as.character(act$wyear), c("2019", "2020"))
+  alone <- function(s) sum(getData(s, "vTechAct", merge = TRUE)$value)
+  by_wy <- tapply(act$value, as.character(act$wyear), sum)
+  expect_equal(unname(by_wy[["2020"]]), alone(s20), tolerance = 1e-8)
+  # capacity has no weather year
+  expect_false("wyear" %in% names(getData(both, "vTechCap", merge = TRUE)))
+})
+
+test_that("two identical weather years cost what one does", {
+  skip_if_no_solver()
+  same <- wy_weather(rbind(wy_rows(2019L, 0.9, 0.6), wy_rows(2021L, 0.9, 0.6)))
+  mod <- wy_model(same, name = "wysame")
+  expect_equal(wy_obj(wy_solve(wy_interp(mod, wyear = c(2019, 2021)))),
+               wy_obj(wy_solve(wy_interp(mod, wyear = 2019))), tolerance = 1e-8)
+})
+
+test_that("the weights decide the mean", {
+  skip_if_no_solver()
+  mod <- wy_model(two_years(), name = "wyw")
+  o19 <- wy_obj(wy_solve(wy_interp(mod, wyear = 2019)))
+  o20 <- wy_obj(wy_solve(wy_interp(mod, wyear = 2020)))
+  mod@config <- update(mod@config, wyear = c(`2019` = 1, `2020` = 3))
+  expect_equal(wy_obj(wy_solve(wy_interp(mod))), 0.25 * o19 + 0.75 * o20,
+               tolerance = 1e-8)
+})
+
+test_that("the back-ends agree on two weather years", {
+  skip_if_tier_below("cross")
+  skip_if_no_solver()
+  scen <- wy_interp(wy_model(two_years(), name = "wy2x"), wyear = 2019:2020)
+  engines <- c("glpk",
+               if (backend_usable("julia")) "julia_highs",
+               if (backend_usable("pyomo")) "pyomo_glpk",
+               if (has_multimod()) "mm_highs")
+  got <- vapply(engines, function(e) {
+    r <- try(wy_solve(scen, e), silent = TRUE)
+    if (inherits(r, "try-error")) NA_real_ else wy_obj(r)
+  }, numeric(1))
+  expect_gt(length(engines), 1L)
+  expect_equal(unname(got), rep(got[[1]], length(engines)), tolerance = 1e-6,
+               info = toString(engines))
+})
+
+# A windy year (all of it in WIN) and a calm one, fixed capacities, a store
+# large enough to carry WIN into SUM. With the capacities given, the weather
+# years are independent, so anything carried from one into the other would
+# show as a cost below the mean.
+wy_store_model <- function(name, afs = data.frame()) {
+  w <- wy_weather(rbind(wy_rows(2019L, 1, 0), wy_rows(2020L, 0, 0)))
+  newModel(name, calendar = wy_cal(), region = "R1",
+           horizon = newHorizon(2025), discount = 0,
+           repo = newRepository("r",
+             newCommodity("ELC", timeframe = "SEASON"),
+             newDemand("DE", commodity = "ELC",
+                       demand = data.frame(timeslice = c("WIN", "SUM"),
+                                           demand = 3)),
+             newImport("IMP", commodity = "ELC",
+                       import = data.frame(price = 100)),
+             newTechnology(
+               "EWIN", output = list(comm = "ELC"),
+               capacity = data.frame(stock = 12, cap.up = 12),
+               weather = data.frame(weather = "WWIN", waf.up = 1),
+               af = data.frame(af.up = 1), afs = afs, cap2act = 1),
+             newStorage("STG", commodity = "ELC",
+                        capacity = data.frame(stg.stock = 100)),
+             w))
+}
+wy_by <- function(s, variable) {
+  d <- getData(s, variable, merge = TRUE)
+  if (!nrow(d)) return(numeric())
+  x <- tapply(d$value, as.character(d$wyear), sum)
+  stats::setNames(as.numeric(x), names(x))
+}
+
+test_that("a store closes its cycle inside each weather year", {
+  skip_if_no_solver()
+  mod <- wy_store_model("wystg")
+  o19 <- wy_obj(wy_solve(wy_interp(mod, wyear = 2019)))
+  o20 <- wy_obj(wy_solve(wy_interp(mod, wyear = 2020)))
+  both <- wy_solve(wy_interp(mod, wyear = 2019:2020))
+  expect_equal(c(o19, o20), c(0, 600), tolerance = 1e-8)
+  expect_equal(wy_obj(both), 300, tolerance = 1e-8)
+  # the store works in the windy year only, the import in the calm one only
+  expect_equal(names(wy_by(both, "vStorageLevel")), "2019")
+  imp <- wy_by(both, "vImportRow")
+  expect_equal(names(imp), "2020")
+  expect_equal(unname(imp), 6, tolerance = 1e-8)
+})
+
+test_that("an annual availability bound holds in each weather year", {
+  skip_if_no_solver()
+  # 12 of capacity at 0.3 of the year: 3.6 of wind a year at most, where the
+  # windy year offers 6, so 2.4 is imported there. On the mean of
+  # the two years (3 of wind) the ceiling would not bind at all.
+  mod <- wy_store_model("wyafs",
+                        afs = data.frame(timeslice = "ANNUAL", afs.up = 0.3))
+  free <- wy_solve(wy_interp(wy_store_model("wyfree"), wyear = 2019))
+  s19 <- wy_solve(wy_interp(mod, wyear = 2019))
+  s20 <- wy_solve(wy_interp(mod, wyear = 2020))
+  both <- wy_solve(wy_interp(mod, wyear = 2019:2020))
+  expect_gt(wy_obj(s19), wy_obj(free))
+  expect_equal(unname(wy_by(s19, "vImportRow")[["2019"]]), 2.4, tolerance = 1e-8)
+  imp <- wy_by(both, "vImportRow")
+  expect_equal(unname(imp[["2019"]]), unname(wy_by(s19, "vImportRow")[["2019"]]),
+               tolerance = 1e-8)
+  expect_equal(unname(imp[["2020"]]), 6, tolerance = 1e-8)
+  expect_equal(wy_obj(both), mean(c(wy_obj(s19), wy_obj(s20))), tolerance = 1e-8)
 })

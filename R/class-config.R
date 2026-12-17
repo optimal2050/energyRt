@@ -339,7 +339,10 @@ setMethod("update", "config", function(object, ..., warn_nodata = TRUE) {
   # re-materialises the slot on a config serialised before it existed.
   cf@variant_prefix <- .variant_prefix_merge(args[["variant_prefix"]],
                                              .variant_prefix(object))
-  if (set_wyear) cf@misc$wyear <- if (length(wyear)) wyear
+  if (set_wyear) {
+    cf@misc$wyear <- if (length(wyear)) as.integer(wyear)
+    cf@misc$wyear_weight <- attr(wyear, "weight")
+  }
   # `geoscale` is written raw by `.data2slots()`; route it through the setter
   # so one given here supplies the region set exactly as `setGeoscale()` does.
   # `region` was written above, so an explicit one in the same call wins.
