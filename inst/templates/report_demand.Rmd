@@ -18,7 +18,7 @@ params:
   info_df:    NULL
   main_plot:  NULL
   draw_file:  NULL
-  growth_df:  NULL
+  scale_df:  NULL
   demand_df:  NULL
   
 header-includes:
@@ -72,8 +72,8 @@ energyRt::report_sec("Year profile", output = fmt)
 energyRt::report_fig(params$main_plot, 7, caption = paste("Annual demand of", params$name, "by region"), output = fmt)
 ```
 
-```{r en-growth, results='asis', eval=!is.null(params$growth_df)}
-tbl(params$growth_df, caption = "Growth factor: the level is scaled by year and region", max_rows = 25)
+```{r en-scale, results='asis', eval=!is.null(params$scale_df)}
+tbl(params$scale_df, caption = "Scale: the level is scaled by year and region", max_rows = 25)
 ```
 
 ```{r en-data, results='asis', eval=!is.null(params$demand_df)}

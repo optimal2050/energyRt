@@ -337,6 +337,26 @@ test_that("a coarse total is scaled and relocated by its clusters", {
   expect_equal(sum(pd$value), 150)
 })
 
+# @covers pDemScale
+test_that("a scale follows each cluster to its own region", {
+  skip_if_no_geo()
+  sc_of <- function(scale) {
+    s <- suppressMessages(interpolate_model(
+      dc_model(update(dc_clustered(), scale = scale)), name = "DCSC",
+      overwrite = TRUE))
+    as.data.frame(get_data_slot(s@modInp@parameters[["pDemScale"]]))
+  }
+  # keyed by the coarse region the demand is declared at
+  a <- sc_of(data.frame(region = "TOPIA", scale = 2))
+  expect_equal(a$value[a$dem == "DEM_ELC_CLR01" & a$region == "R01"], 2)
+  expect_equal(a$value[a$dem == "DEM_ELC_CLR03" & a$region == "R03"], 2)
+  expect_false("TOPIA" %in% a$region)
+  # keyed by cluster: the other one keeps the default, 1
+  b <- sc_of(data.frame(cluster = "R01", scale = 3))
+  expect_equal(b$value[b$dem == "DEM_ELC_CLR01" & b$region == "R01"], 3)
+  expect_false(any(b$dem == "DEM_ELC_CLR03" & b$value != 1))
+})
+
 # @covers vObjective depth=S backends=glpk
 test_that("the clustered split solves to the coarse total", {
   skip_if_no_geo()

@@ -21,7 +21,7 @@ An S4 class to declare a demand in the model
 \describe{
 \item{comm}{character. The commodity this object is counted in, e.g. "GWh" or "PJ". Set by the \verb{unit =} argument of the constructor. Leave it empty to claim nothing: a unit is reported and cross-checked, never converted.
 }
-\item{growth}{character. The measure of \verb{@growth$growth}, set by the \verb{growth_unit =} argument. Empty where the factor is a plain multiplier and \verb{@demand} already carries the commodity's unit; the commodity's unit where \verb{@demand} holds a dimensionless shape and the factor carries the quantity. Exactly one of the two sides claims the unit, so that their product is the commodity: claiming it on both is refused, and on neither leaves the demand with no measure.
+\item{scale}{character. The measure of \verb{@scale$scale}, set by the \verb{scale_unit =} argument. Empty where the scale is a plain multiplier and \verb{@demand} already carries the commodity's unit; the commodity's unit where \verb{@demand} holds a dimensionless shape and the scale carries the level. Exactly one of the two sides claims the unit, so that their product is the commodity: claiming it on both is refused.
 }
 \item{currency}{character. Currency of the cost columns, optionally with a year (\code{MUSD2020}). One that disagrees with the model's own is converted at interpolation and reported, or refused where no conversion exists.
 }
@@ -37,19 +37,19 @@ An S4 class to declare a demand in the model
 }
 }}
 
-\item{\code{growth}}{data.frame. A multiplier on \verb{@demand}, by year and region -- the sibling of \verb{@cluster} on the YEAR axis, where that slot scales on the region axis. The base shape is the rows with no year, else the earliest year declared.
-The factor is INTERPOLATED onto every milestone by the rule \code{pDemand} itself carries, \code{back.inter.forth}: linear between the years declared here and constant beyond them. Declaring 1.1 at 2030 and 1.5 at 2050 therefore gives 1.3 at 2040 without 2040 being named, and a factor at a single year applies to the whole horizon. Where the slot says nothing about a key the factor is 1 -- no scaling. That default is structural rather than a catalogue \code{defVal}, since the column owns no parameter of its own.
-\verb{@units} says which side carries the measure, and the two readings are the reason the slot exists. With \code{units$comm} set and \code{units$growth} empty, \verb{@demand} is already in the commodity's unit and the factor is a plain multiplier -- a growth path, 1.0 then 1.1 then 1.3. With \code{units$growth} set and \code{units$comm} empty, \verb{@demand} is a dimensionless shape and the factor carries the quantity -- a level path, 100 then 110 then 130 GWh, where the name \code{growth} is a misnomer worth remembering. Exactly one side claims the unit, so their product is the commodity.
-LIMITATION -- no \code{timeslice} column, and one that is given is an ERROR rather than a warning: the slot scales a level and does not re-shape a year. A profile that changes with the year is a second \verb{@demand} table, not a factor.
-The factor is R-SIDE ONLY: it is multiplied into \code{pDemand} before the model is written, so no backend sees it and the matrix is the same as if the product had been declared by hand.
+\item{\code{scale}}{data.frame. A multiplier on \verb{@demand}, by year and region: the demand of a year is the demand table times the scale of that year. It is a model parameter of its own, \code{pDemScale}, multiplied with \code{pDemand} in the demand equation, so an hourly demand table is the same in every year and \code{interpolate_model(fold = "year")} stores it once.
+With a scale the demand table names no year: it holds the shape, or the level, of every year, and a table with years of its own is refused. A demand that differs by year in shape is declared by year in the table, with no scale.
+The scale is interpolated \code{back.inter.forth}: linear between the years declared here and constant beyond them. Declaring 1.1 at 2030 and 1.5 at 2050 gives 1.3 at 2040, and a scale at a single year applies to the whole horizon. Where the slot says nothing the scale is 1.
+\verb{@units} says which side carries the measure. With \code{units$comm} set and \code{units$scale} empty, \verb{@demand} is in the commodity's unit and the scale is a plain multiplier, 1.0 then 1.1 then 1.3. With \code{units$scale} set and \code{units$comm} empty, \verb{@demand} is a dimensionless shape and the scale carries the level, 100 then 110 then 130 GWh. Both are amounts per timeslice.
+The slot has no \code{timeslice} column, and one that is given is an error: it scales a level and does not re-shape a year.
 
 \describe{
-\item{cluster}{character. Cluster the factor applies to (see \verb{@cluster}), NA for all of them.
+\item{cluster}{character. Cluster the scale applies to (see \verb{@cluster}), NA for all of them.
 }
-\item{region}{character. Region the factor applies to. NA for every region.}
-\item{year}{integer. Year the factor applies to. The years named here are the anchors the demand is emitted at; the interpolation rule fills between.
+\item{region}{character. Region the scale applies to. NA for every region.}
+\item{year}{integer. Year the scale applies to; the interpolation rule fills between the years named. NA for every year.
 }
-\item{growth}{numeric. The multiplier, in the unit \verb{@units$growth} declares. Dimensionless where \verb{@demand} carries the commodity's unit.
+\item{scale}{numeric. The multiplier, in the unit \verb{@units$scale} declares. Dimensionless where \verb{@demand} carries the commodity's unit.
 }
 }}
 

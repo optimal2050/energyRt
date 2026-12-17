@@ -503,16 +503,17 @@
         # same year, not a smaller year, and cases are only comparable if the
         # demand they must meet is the same. Scaling per (region, year) keeps
         # the shape the sample does carry.
-        key <- interaction(d$region, d$year, drop = TRUE)
+        # a table naming no year is one shape for all of them
+        yk <- function(y) ifelse(is.na(y), "(all)", as.character(y))
+        key <- factor(paste(d$region, yk(d$year), sep = "\r"))
         tot <- tapply(d$demand * wf[as.character(d$timeslice)], key, sum)
         dc <- cut(d)
         if (!nrow(dc)) {
           stop("build_topia(calendar = \"", cal@name, "\"): \"", nm,
                "\" has no row left on it.", call. = FALSE)
         }
-        keyc <- interaction(dc$region, dc$year, drop = FALSE,
-                            lex.order = FALSE)
-        keyc <- factor(as.character(keyc), levels = levels(key))
+        keyc <- factor(paste(dc$region, yk(dc$year), sep = "\r"),
+                       levels = levels(key))
         cur <- tapply(dc$demand * ws[as.character(dc$timeslice)], keyc, sum)
         f <- as.numeric(tot[as.character(keyc)]) /
              as.numeric(cur[as.character(keyc)])
@@ -654,15 +655,18 @@
              call. = FALSE)
       }
       if (!is.null(src$load)) {
+        # a table naming no year is one shape for all of them
+        yk <- function(y) ifelse(is.na(y), "(all)", as.character(y))
         ann <- tapply(cur$demand * wt[as.character(cur$timeslice)],
-                      list(as.character(cur$region), cur$year), sum)
+                      list(as.character(cur$region), yk(cur$year)), sum)
         den <- tapply(src$load * wt[as.character(src$timeslice)],
                       as.character(src$region), sum)
-        yrs <- sort(unique(cur$year))
+        yrs <- unique(cur$year)
+        yrs <- c(sort(yrs), if (anyNA(yrs)) NA_integer_)
         src <- do.call(rbind, lapply(yrs, function(y) {
           r <- as.character(src$region)
           data.frame(region = r, year = y, timeslice = as.character(src$timeslice),
-                     demand = as.numeric(ann[cbind(r, as.character(y))]) *
+                     demand = as.numeric(ann[cbind(r, yk(y))]) *
                        src$load / as.numeric(den[r]),
                      stringsAsFactors = FALSE)
         }))

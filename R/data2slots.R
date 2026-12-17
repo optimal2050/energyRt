@@ -70,10 +70,10 @@
   cl <- as.character(class_name)[1]
   if (cl %in% c("config", "settings")) return(c(currency = "currency"))
   # a demand measures two of its own columns: the quantity in `@demand` and
-  # the multiplier in `@growth`. Exactly one of them carries the commodity's
-  # unit, which is what tells a shape from a level (see `@growth`).
+  # the multiplier in `@scale`. Exactly one of them carries the commodity's
+  # unit, which is what tells a shape from a level (see `@scale`).
   if (identical(cl, "demand")) {
-    return(c(unit = .unit_arg_column(cl), growth_unit = "growth"))
+    return(c(unit = .unit_arg_column(cl), scale_unit = "scale"))
   }
   c(unit = .unit_arg_column(cl))
 }
@@ -509,6 +509,10 @@
 
   # A weather factor needs a bound to multiply on every side it is set on.
   .warn_weather_unbounded(obj)
+  if (methods::is(obj, "demand")) {
+    .check_demand_units(obj)
+    .check_demand_scale_years(obj)
+  }
   obj
 }
 

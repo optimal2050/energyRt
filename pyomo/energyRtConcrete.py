@@ -2304,6 +2304,7 @@ model.eqDemInp = Constraint(
     rule=lambda model, c, r, y, s, wy: model.vDemInp[c, r, y, s, wy]
     == sum(
         pDemand.get((d, c, r, y, s))
+        * pDemScale.get((d, r, y))
         * prod(
             pDemWeather.get((wth1, d)) * sum(sum(pWeather.get((wth1, wy, rw, y, sw)) for sw in mTimesliceAncestorE_ix.get(s, ())) for rw in mWeatherRegionAt_ix.get((wth1, r), ()))
             for wth1 in mDemWeather_ix.get(d, ())

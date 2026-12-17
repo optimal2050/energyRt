@@ -230,6 +230,7 @@ pSupReserveUp(sup, comm, region)                    Upper constraint on cumulati
 pSupReserveLo(sup, comm, region)                    Lower constraint on cumulative supply
 * Demand
 pDemand(dem, comm, region, year, timeslice)             Exogenous demand
+pDemScale(dem, region, year)                            Demand scale by year
 * Emissions
 pEmissionFactor(comm, comm)                         Emission factor
 * Dummy import
@@ -2071,6 +2072,7 @@ eqDemInp(comm, region, year, timeslice, wyear)$(mvDemInp(comm, region, year, tim
          =e=
          sum(dem$mDemComm(dem, comm),
              pDemand(dem, comm, region, year, timeslice)
+             * pDemScale(dem, region, year)
              * prod(weather$mDemWeather(weather, dem),
                     pDemWeather(weather, dem)
                     * sum(regionp$mWeatherRegionAt(weather, region, regionp),

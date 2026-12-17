@@ -225,9 +225,10 @@ test_that("the column exemptions name real slots", {
 # slot was removed in 0.92, the argument was not.
 sa_extra_formals <- list(
   commodity  = c("image", "icon", "unit"),         # @misc, @units$comm
-  # `unit` folds into @units$comm, `growth_unit` into @units$factor -- which
-  # side carries the measure is what tells a quantity from a shape (@growth)
-  demand     = c("unit", "growth_unit"),
+  # `unit` folds into @units$comm, `scale_unit` into @units$scale -- which
+  # side carries the measure is what tells a quantity from a shape (@scale);
+  # `growth` and `growth_unit` are the deprecated names of the pair
+  demand     = c("unit", "scale_unit", "growth", "growth_unit"),
   import     = "unit",
   export     = "unit",
   supply     = "unit",

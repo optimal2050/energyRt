@@ -248,8 +248,8 @@ NULL
   if (is.null(d) || !nrow(d)) NULL else d
 }
 
-# Demand as the model reads it, by weather year: `pDemand` times the weather
-# factor of each linked demand (`pDemWeather` over `pWeather`, read through
+# Demand as the model reads it, by weather year: `pDemand` times `pDemScale`
+# times the weather factor of each linked demand (`pDemWeather` over `pWeather`, read through
 # `mWeatherRegionAt` at the slice or its ancestors, as `eqDemInp` does).
 # Columns of `pDemand` plus `wyear`, keys as character. NULL when there is no
 # demand.
@@ -263,6 +263,17 @@ NULL
     d
   }
   pd <- chr(pd)
+  # `pDemScale`, 1 where it has no row; a key it leaves empty holds for all
+  sc <- .feas_par(mi, "pDemScale")
+  if (!is.null(sc)) {
+    sc <- chr(sc)
+    by <- intersect(c("dem", "region", "year"), names(sc))
+    by <- by[vapply(by, function(k) !anyNA(sc[[k]]), logical(1))]
+    names(sc)[names(sc) == "value"] <- ".sc"
+    pd <- dplyr::left_join(pd, dplyr::distinct(sc[, c(by, ".sc")]), by = by)
+    pd$value <- pd$value * ifelse(is.na(pd$.sc), 1, pd$.sc)
+    pd$.sc <- NULL
+  }
   wyy <- .feas_par(mi, "mWyearYear")
   if (is.null(wyy)) {
     pd$wyear <- NA_character_

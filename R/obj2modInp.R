@@ -576,15 +576,26 @@ setMethod(
       dat <- .expand_na_region(dat, dem_regions)
       dat <- dat[region %in% dem_regions]
     }
-    # `@growth` acts HERE and nowhere else: the factor is multiplied into the
-    # rows on their way to `pDemand`, so no backend sees it and the matrix is
-    # the same as if the product had been declared by hand.
-    dat <- .demand_apply_growth(
-      dem, dat,
-      regions = if (length(dem@region)) dem@region else .known_regions(scen),
-      years = scen@modInp@sets$year
-    )
     scen <- update_parameter(scen, "pDemand", dat)
+
+    ## pDemScale ####
+    # `@scale` is a parameter of its own, multiplied with `pDemand` in
+    # `eqDemInp`, so the demand table stays the same in every year.
+    .check_demand_units(dem)
+    .check_demand_scale_years(dem)
+    sc <- .demand_scale(dem)
+    if (!is.null(sc)) {
+      if ("timeslice" %in% names(sc)) {
+        stop("Demand '", dem@name, "': `@scale` carries a `timeslice` column. ",
+             "The slot scales a level by year and region; it does not ",
+             "re-shape a year.", call. = FALSE)
+      }
+      dat <- data.table(dem = dem@name, region = as.character(sc$region),
+                        year = as.integer(sc$year),
+                        value = as.numeric(sc$scale)) |>
+        force_cols_classes()
+      scen <- update_parameter(scen, "pDemScale", dat)
+    }
 
     ## pDemWeather ####
     # a demand saved before the slot existed has no link

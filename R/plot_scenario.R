@@ -108,7 +108,7 @@ getMix <- function(object,
       list(var = "vStorageInp",  flow = "storage-in",  comm = comm),
       list(var = "vImportRow",   flow = "import",      comm = comm),
       list(var = "vExportRow",   flow = "export",      comm = comm),
-      list(var = "pDemand",      flow = "demand",      comm = comm)
+      list(var = "vDemInp",      flow = "demand",      comm = comm)
     ),
     capacity = list(
       list(var = "vTechCap",       flow = "capacity", comm = NULL),
@@ -287,10 +287,10 @@ getMix <- function(object,
 
 # Sign of a series in a chart. Only a commodity BALANCE has two directions, so
 # only there does a `sink` plot negative; a fuel-use or capacity chart plots
-# every series positive even though `vTechInp` is a sink. A parameter
-# (`pDemand`) has no role and plots positive.
+# every series positive even though `vTechInp` is a sink. The demand met
+# (`vDemInp`) is the line the mix is read against and plots positive.
 .mix_sign <- function(var, type) {
-  if (!identical(type, "generation")) return(1)
+  if (!identical(type, "generation") || identical(var, "vDemInp")) return(1)
   role <- tryCatch(.variables[[var]]$role, error = function(e) NULL)
   if (identical(role, "sink")) -1 else 1
 }

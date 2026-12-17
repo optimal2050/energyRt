@@ -158,12 +158,14 @@
   demand = list(
     key = "dem",
     dims = "cluster",
-    slots = c("demand", "weather"),
+    slots = c("demand", "scale", "weather"),
     bound_var = list(),
     bound_dims = character(),
     share_col = "dem.share.fx",
     share_scales = "demand",
-    share_region = TRUE
+    share_region = TRUE,
+    # rows keyed by the coarse region follow their cluster to its own region
+    region_follows = "scale"
   ),
   import = list(
     key = "imp",
@@ -1037,6 +1039,16 @@ The roster is the authoritative set: a label that appears only in a data slot ',
 .variant_share_scale <- function(d, tech, slot_name, cluster) {
   def <- .variant_def(tech)
   if (is.null(def) || is.null(def$share_scales)) return(d)
+  if (slot_name %in% def$region_follows) {
+    if (!is.data.frame(d) || !nrow(d) || is.na(cluster)) return(d)
+    dc <- .declared_clusters(tech)
+    i <- if (is.null(dc)) NA else match(cluster, as.character(dc$cluster))
+    if (!is.na(i) && "region" %in% names(dc) && "region" %in% names(d)) {
+      r <- as.character(dc$region[i])
+      if (length(r) == 1L && !is.na(r) && nzchar(r)) d$region <- r
+    }
+    return(d)
+  }
   if (!identical(slot_name, def$share_scales)) return(d)
   if (!is.data.frame(d) || !nrow(d) || is.na(cluster)) return(d)
   dc <- .declared_clusters(tech)

@@ -284,7 +284,9 @@ test_that("the sweep's cases are real catalogue entries, and the gap is stated",
   # count is pinned so that growth in the catalogue shows up here as a
   # deliberate edit rather than silent dilution.
   # (+2: `storage@target` target and cost, 2026-11-16)
-  expect_equal(nrow(wildcardable), 197L)
-  expect_equal(nrow(cat_tbl), 246L)
+  # (248, 198 wildcardable: + `demand@weather` wdem and `demand@scale` scale,
+  # the second by year and region)
+  expect_equal(nrow(wildcardable), 198L)
+  expect_equal(nrow(cat_tbl), 248L)
   expect_gte(length(driven), 6L)
 })

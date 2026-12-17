@@ -2206,7 +2206,7 @@ Levelized cost section will be omitted.")
   })) else NULL
 
   # Annual totals weighted by the model's calendar and grown, at both ends of
-  # the path: the timeslice values are rates, and `@growth` is a level the
+  # the path: the timeslice values are rates, and `@scale` is a level the
   # declaration does not carry. See `.demand_annual_totals()`.
   dem_df <- if (length(dems) > 0) do.call(rbind, lapply(dems, function(x) {
     ann <- tryCatch(.demand_annual_totals(x, calendar = cal),
@@ -2284,7 +2284,7 @@ Levelized cost section will be omitted.")
     if (length(ps) == 0) NULL else ps
   }, error = function(e) NULL) else NULL
 
-  # The annual view: totals by region over the years, with `@growth` applied,
+  # The annual view: totals by region over the years, with `@scale` applied,
   # so a demand that grows is visible as a path rather than only as a shape.
   # A demand naming no year and no factor has no annual axis and is skipped.
   demand_area_plots <- if (want("demand_area_plots") &&

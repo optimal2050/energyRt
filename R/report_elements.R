@@ -202,7 +202,7 @@ NULL
     .el_pair("regions", .slot_chr_report(object, "region")),
     .el_pair("annual demand", tot)))
   list(info_df = .report_drop_empty_cols(info),
-       growth_df = if (want("growth_df")) .el_slot_df(object, "growth"),
+       scale_df = if (want("scale_df")) .el_slot_df(object, "scale"),
        demand_df = if (want("demand_df")) .el_slot_df(object, "demand"))
 }
 

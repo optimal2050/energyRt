@@ -88,8 +88,9 @@ test_that("matrix rows assemble from package metadata with expected arithmetic",
   # (366 maps = + mWyearYear, the weather years of each milestone)
   # (367 maps, 167 numpars = + mDemWeather and pDemWeather, the weather
   # factor on demand)
+  # (168 numpars = + pDemScale, the scale of a demand by year)
   expect_equal(unname(counts[["map"]]), 367)
-  expect_equal(unname(counts[["numpar"]]), 167)
+  expect_equal(unname(counts[["numpar"]]), 168)
   expect_equal(unname(counts[["bounds"]]), 41)
   expect_equal(unname(counts[["equation"]]), 184)
   expect_gte(unname(counts[["variable"]]), 93)

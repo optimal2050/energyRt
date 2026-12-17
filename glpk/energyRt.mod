@@ -539,6 +539,7 @@ param pSupAvaLo{sup, comm, region, year, timeslice};
 param pSupReserveUp{sup, comm, region};
 param pSupReserveLo{sup, comm, region};
 param pDemand{dem, comm, region, year, timeslice};
+param pDemScale{dem, region, year};
 param pEmissionFactor{comm, comm};
 param pDummyImportCost{comm, region, year, timeslice};
 param pDummyExportCost{comm, region, year, timeslice};
@@ -1003,7 +1004,7 @@ s.t.  eqSupReserveFx{(s1, c, r) in meqSupReserveFx}: vSupReserve[s1,c,r]  =  pSu
 
 s.t.  eqSupCost{(s1, r, y) in mvSupCost}: vSupCost[s1,r,y]  =  sum{c in comm,s in timeslice:((s1,c,r,y,s) in mSupAva)}(pSupCost[s1,c,r,y,s]*pTimesliceWeight[y,s]*sum{wy in wyear: (wy,y) in mWyearYear}(pWyearWeight[wy,y]*vSupOut[s1,c,r,y,s,wy]));
 
-s.t.  eqDemInp{(c, r, y, s) in mvDemInp, wy in wyear: (wy,y) in mWyearYear}: vDemInp[c,r,y,s,wy]  =  sum{d in dem:((d,c) in mDemComm)}(pDemand[d,c,r,y,s]*prod{wth1 in mDemWeather_ix[d]}(pDemWeather[wth1,d]*sum{rw in region:((wth1,r,rw) in mWeatherRegionAt)}(sum{sw in mTimesliceAncestorE_ix[s]}(pWeather[wth1,wy,rw,y,sw]))));
+s.t.  eqDemInp{(c, r, y, s) in mvDemInp, wy in wyear: (wy,y) in mWyearYear}: vDemInp[c,r,y,s,wy]  =  sum{d in dem:((d,c) in mDemComm)}(pDemand[d,c,r,y,s]*pDemScale[d,r,y]*prod{wth1 in mDemWeather_ix[d]}(pDemWeather[wth1,d]*sum{rw in region:((wth1,r,rw) in mWeatherRegionAt)}(sum{sw in mTimesliceAncestorE_ix[s]}(pWeather[wth1,wy,rw,y,sw]))));
 
 s.t.  eqAggOutTot{(c, r, y, s) in mAggOut, wy in wyear: (wy,y) in mWyearYear}: vAggOutTot[c,r,y,s,wy]  =  sum{cp in comm:((c,cp) in mAggregateFactor)}(pAggregateFactor[c,cp]*sum{sp in timeslice:(((c,r,y,sp) in mvOutTot and (s,sp) in mTimesliceParentChildE and (cp,sp) in mCommTimeslice))}(pTimesliceAgg[y,s,sp]*sum{FORIF: (cp,r,y,sp) in mvOutTot} (vOutTot[cp,r,y,sp,wy])));
 

@@ -3061,6 +3061,12 @@ en_begin("eqDemInp(comm, region, year, timeslice)")
         else
             pDemandDef
         end
+    ) * (
+        if haskey(pDemScale, (d, r, y))
+            pDemScale[(d, r, y)]
+        else
+            pDemScaleDef
+        end
     ) * prod(
         (
             if haskey(pDemWeather, (wth1, d))

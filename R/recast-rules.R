@@ -14,7 +14,7 @@ NULL
   "demand",     "cluster",    "dem.share.fx",  "weighted_mean", NA,
   "demand",     "cluster",    "order",         "copy",          NA,
   "demand",     "demand",     "demand",        "sum",           "weighted_mean",
-  "demand",     "growth",     "growth",        "weighted_mean", NA,
+  "demand",     "scale",      "scale",         "weighted_mean", NA,
   "export",     "cluster",    "act.share.fx",  "weighted_mean", NA,
   "export",     "cluster",    "act.share.lo",  "weighted_mean", NA,
   "export",     "cluster",    "act.share.up",  "weighted_mean", NA,

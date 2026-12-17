@@ -436,6 +436,8 @@ interpolate_model <- function(object, name = NULL, ..., base = NULL,
   object <- .upgrade_model_summands(object)
   # Same for storages serialized before the `inp2stg` slot.
   object <- .upgrade_model_storages(object)
+  # And for demands saved when `@scale` was `@growth`.
+  object <- .upgrade_model_demands(object)
   # And for calendars saved with labels in the timetable and no `tokens`.
   object <- .upgrade_calendars(object)
   # A timeslice of zero weight is left out: the model is built on the sample

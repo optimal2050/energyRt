@@ -1721,7 +1721,7 @@ plot_object_map <- function(object, param = NULL, year = NULL,
 #' \describe{
 #'   \item{`style = "area"` (default)}{**aggregated** demand -- timeslice values are
 #'     summed to annual totals and drawn as an area over the years (stacked by
-#'     region), with the given data years marked as points. The `@growth`
+#'     region), with the given data years marked as points. The `@scale`
 #'     factor is applied, so the band is the level the LP solves: a demand
 #'     declaring one anchor year and a factor at a later one is drawn as the
 #'     path between them, not as a flat band. The years the factor declares
@@ -1818,13 +1818,12 @@ plot_demand <- function(object, style = c("area", "line", "heatmap"),
 
   if (style == "area") {
     # annual totals: interpolate per timeslice over the target years, sum timeslices
-    # `@growth` may supply years the demand table does not name -- one declared
-    # anchor plus a factor at a later year is already a path -- so the axis is
+    # `@scale` supplies years the demand table does not name, so the axis is
     # the union of both declarations, while the per-timeslice interpolation
     # grid stays the demand's own span. The factor scales a LEVEL, so growing
     # the aggregated totals equals growing every timeslice and then summing,
     # and it avoids expanding an hourly demand over the whole window.
-    gy <- .demand_growth_years(object)
+    gy <- .demand_scale_years(object)
     # the scope a region-keyed factor is materialised over, as `pDemand` does
     obj_regs <- tryCatch(as.character(object@region), error = function(e) NULL)
     if (!length(obj_regs)) obj_regs <- NULL
@@ -1835,6 +1834,10 @@ plot_demand <- function(object, style = c("area", "line", "heatmap"),
     }
     # A value given for no year applies to every year, so an object that names
     # none carries no window of its own to lay on an annual axis.
+    # With a scale the table names no year and the scale's years are the axis.
+    if (!length(year_target) && length(gy)) {
+      year_target <- if (length(gy) >= 2) seq(min(gy), max(gy)) else gy
+    }
     if (!length(year_target)) {
       .say("'", obj_name, "' names no year: pass `year =` for an annual ",
               "axis, or style = \"line\"/\"heatmap\" to read its shape.")
@@ -1852,7 +1855,7 @@ plot_demand <- function(object, style = c("area", "line", "heatmap"),
       stats::aggregate(demand ~ region + year, raw, sum) |>
         stats::setNames(c("region", "year", "value"))
     }
-    # `@growth`, on the annual totals. Growing and then laying the result on
+    # `@scale`, on the annual totals. Growing and then laying the result on
     # the year axis is the order `pDemand` itself uses, so the band is the
     # level the LP solves rather than the declared shape repeated.
     # `.filter_region()` has already turned a region wildcard into "(all)";
@@ -1861,7 +1864,7 @@ plot_demand <- function(object, style = c("area", "line", "heatmap"),
       if (!NROW(df)) return(df)
       df$region <- as.character(df$region)
       df$region[df$region == "(all)"] <- NA_character_
-      df <- as.data.frame(.demand_apply_growth(
+      df <- as.data.frame(.demand_apply_scale(
         object, df, regions = obj_regs, years = yrs, value_col = vcol))
       df$region[is.na(df$region)] <- "(all)"
       df

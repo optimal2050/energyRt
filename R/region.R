@@ -333,6 +333,7 @@ subset_model_regions <- function(object, region, boundary_prices = NULL,
   # legacy models: storages serialized before the `inp2stg` slot would error
   # in the slot walk below ("no slot of name"); same shim as interp_mod()
   mod <- .upgrade_model_storages(mod)
+  mod <- .upgrade_model_demands(mod)
   keep <- as.character(keep)
   # the geoscale the cut is made from: the one an earlier cut recorded, or the
   # model's own. Kept with the record of the cut, so that a report can draw
@@ -781,10 +782,9 @@ subset_model_regions <- function(object, region, boundary_prices = NULL,
       if (!is(o, "demand")) next
       d <- as.data.frame(o@demand)
       if (!nrow(d) || !"demand" %in% names(d)) next
-      # `@growth` is part of the declaration, so the annual figure this builds
-      # must include it: reading the slot alone reports the base year in every
-      # milestone and understates whatever path the factor describes.
-      d <- as.data.frame(.demand_apply_growth(o, d, regions = regions,
+      # `@scale` is part of the declaration, so the annual figure this builds
+      # must include it.
+      d <- as.data.frame(.demand_apply_scale(o, d, regions = regions,
                                               value_col = "demand"))
       d <- d[!is.na(d$demand), , drop = FALSE]
       if (!nrow(d)) next

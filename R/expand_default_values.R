@@ -63,6 +63,9 @@
   pTechWeatherAfc     = "mTechWeatherAfcUp",
   pSupWeather         = "mSupWeatherUp",
   pDemWeather         = "mDemWeather",
+  # read in `eqDemInp` for each demand of the commodity: no single map holds
+  # (dem, region, year), so the domain is the two joined
+  pDemScale           = list(join = c("mDemComm", "mvDemInp")),
   pStorageWeatherAf   = "mStorageWeatherAfUp",
   pStorageWeatherInpAf = "mStorageWeatherInpAfUp",
   pStorageWeatherOutAf = "mStorageWeatherOutAfUp"
@@ -96,6 +99,19 @@
   # parameter densifies to nothing — never falling through to the over-covering
   # union below.
   ov <- if (!is.null(pn)) .densify_domain_map[[pn]] else NULL
+  if (is.list(ov) && !is.null(ov$join)) {
+    dom <- NULL
+    for (o in ov$join) {
+      mp <- pool[[o]]
+      if (is.null(mp)) return(NULL)
+      dom <- if (is.null(dom)) mp$data else
+        dplyr::inner_join(dom, mp$data, by = intersect(names(dom), names(mp$data)),
+                          relationship = "many-to-many")
+    }
+    if (!all(dims %in% names(dom))) return(NULL)
+    dom <- dplyr::distinct(dom[, dims, drop = FALSE])
+    return(dom[stats::complete.cases(dom), , drop = FALSE])
+  }
   if (!is.null(ov)) {
     # SEVERAL maps may be named: a parameter read in more than one term of an
     # equation is gated by each of them, and the domain is their union. (The
