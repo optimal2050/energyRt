@@ -11,7 +11,13 @@ commodity_balance(
   year = NULL,
   timeslice = NULL,
   timeframe = "highest",
-  detail = c("components", "totals")
+  detail = c("components", "totals", "variables", "process"),
+  group = FALSE,
+  by = c("region", "year", "timeslice"),
+  losses = FALSE,
+  view = c("long", "wide", "matrix"),
+  wyear = "mean",
+  run = NULL
 )
 }
 \arguments{
@@ -26,43 +32,103 @@ resolution), \code{"lowest"} (normally \code{ANNUAL}), \code{"all"}, or a calend
 such as \code{"HOUR"}. A roll-up keeps the identity -- it applies the weight
 ratio the equation applies through \code{pTimesliceAgg}.}
 
-\item{detail}{\code{"components"}, the fourteen \code{eqOutTot} / \code{eqInpTot}
-variables, or \code{"totals"}, just \code{vOutTot} and \code{vInpTot}.}
+\item{detail}{\code{"components"} (default), \code{"totals"}, \code{"variables"} or
+\code{"process"}; see Details.}
+
+\item{group}{logical, sum the rows by type instead of by variable:
+\code{technology}, \code{storage}, \code{supply}, \code{trade}, \code{row_trade}, \code{trade_aux},
+\code{demand}, \code{dummy}, \code{emissions}, \code{aggregate}.}
+
+\item{by}{the dimensions kept, any of \code{"region"}, \code{"year"}, \code{"timeslice"};
+\code{NULL} or \code{character(0)} for one total. Without \code{"timeslice"} the balance
+is read at the coarsest timeframe, since slice values are weighted.
+Without \code{"region"} the regions of one geoframe level are summed. Without
+\code{"year"} the milestone years are added as they are, not weighted by the
+length of their periods.}
+
+\item{losses}{logical, show losses: the line loss of an import as a row of
+the balance, and the losses inside stores and technologies beside it; see
+Details.}
+
+\item{view}{\code{"long"}, one row per cell and variable; \code{"wide"}, one row per
+cell and one column per variable, process or group, then \code{balance},
+\code{vBalance}, \code{residual} and the columns that are not part of the balance;
+\code{"matrix"}, the balance rows of the written matrix.}
+
+\item{wyear}{\code{"mean"} (default), the mean over the weather years of the
+scenario, or one weather year; see \code{\link[=getData]{getData()}}.}
+
+\item{run}{for \code{view = "matrix"}, the run that holds the written matrix,
+when it is not the one the scenario was read from.}
 }
 \value{
-a data.frame with one row per cell and variable: \code{scenario},
-\code{name} (the variable), \code{comm}, \code{region}, \code{year}, \code{timeslice}, \code{role}
-(\code{"source"} or \code{"sink"}) and \code{value}, signed so that sinks are negative
-and \code{sum(value)} over a cell is that cell's \code{vBalance}. A commodity with
-no flows gives a zero-row data.frame with the same columns.
+For \code{view = "long"}, a data.frame with \code{scenario}, \code{name} (the
+variable), \code{group}, \code{process}, \code{partner}, \code{comm}, the dimensions in \code{by},
+\code{role} (\code{"source"}, \code{"sink"} or \code{"loss"}), \code{in_balance} and \code{value},
+signed so that the rows with \code{in_balance = TRUE} sum to \code{vBalance}; with
+\code{group = TRUE} it has no \code{name}, \code{process} or \code{partner}. For
+\code{view = "wide"}, one row per cell. For \code{view = "matrix"}, a data.frame
+with \code{equation}, the cell, \code{sense}, \code{rhs}, \code{written}, \code{variable}, \code{index}
+(the set elements of the column), \code{coef}, \code{level} and \code{activity}.
+\code{attr(, "check")} holds, per cell, the sum of the rows, the solver's
+\code{vBalance} and their difference; for the matrix view, each row's
+activity against its right-hand side. A commodity with no flows gives a
+zero-row data.frame with the same columns.
 }
 \description{
 The supply and use of one commodity, as the model's own balance equation
-writes it: one row per variable per \verb{(comm, region, year, timeslice)} cell,
-with \code{value} signed by the variable's role, so the rows of a cell sum to
-that cell's \code{vBalance}.
+writes it, with \code{value} signed so that the rows of a
+\verb{(comm, region, year, timeslice)} cell sum to that cell's \code{vBalance}. The
+arguments choose how far the balance is taken apart (\code{detail}, \code{group},
+\code{losses}), over which dimensions it is kept (\code{by}) and in which shape it
+is returned (\code{view}).
 }
 \details{
-\code{eqBal} is two-term -- \code{vBalance = vOutTot - vInpTot} -- and the detail sits
-one layer below, in \code{eqOutTot} / \code{eqInpTot}. \code{detail = "components"} returns
-those fourteen variables, \code{detail = "totals"} the two; both sum to the same
-\code{vBalance}. The rows are the solver's own output, so the sum reproduces
-\code{vBalance} to solver tolerance rather than exactly, and a commodity whose
-\code{limtype} is \code{LO} may legitimately show a surplus.
-
-Three things the balance does not say, each because the model does not put
-it there:
+\code{eqBal} is two-term -- \code{vBalance = vOutTot - vInpTot} -- and each level of
+\code{detail} opens one more layer of it:
 \itemize{
-\item \strong{Losses do not appear as a row.} \code{vImportTot} is already net of a
-corridor's efficiency and \code{vStorageOutTot} of a store's round trip, so a
-loss row would double-count what these terms have already netted out.
-\item \strong{Interregional and rest-of-world flows share two variables.}
-\code{vImportTot} and \code{vExportTot} carry both, so summing a balance over
-regions nets the interregional pair away -- the system balance, in which
-trade no longer appears.
-\item \strong{\code{vTradeIrAOutTot} / \code{vTradeIrAInpTot} are a corridor's own auxiliary
-consumption}, not the traded commodity.
+\item \code{"totals"}: \code{vOutTot} and \code{vInpTot}.
+\item \code{"components"}: the fourteen variables of \code{eqOutTot} / \code{eqInpTot}.
+\item \code{"variables"}: the variables those totals sum, such as \code{vTechOut} and
+\code{vTechAOut} for \code{vTechOutTot}, added over the processes.
+\item \code{"process"}: the same, one row per technology, storage, supply, trade
+object or rest-of-world flow, named in \code{process}; a flow between regions
+names the other region in \code{partner}.
 }
+
+Every level sums to the same \code{vBalance}. The rows are the solver's own
+output, so the sum reproduces \code{vBalance} to solver tolerance, and a
+commodity whose \code{limtype} is \code{LO} may legitimately show a surplus. The
+solver's \code{vBalance} is returned beside the sum: as the columns \code{vBalance}
+and \code{residual} of the wide view, and as \code{attr(, "check")} of every result.
+
+\strong{Trade.} A flow between regions is one variable, \code{vTradeIr}, on both
+sides: the source is debited all of it and the destination credited
+\code{pTradeIrEff * vTradeIr}. The import row holds what arrives; with
+\code{losses = TRUE} it holds the whole flow, followed by a row of role \code{"loss"}
+for what the line keeps. When \code{region} is not in \code{by}, a flow between two
+of the regions summed is internal and only its loss remains.
+\code{vTradeIrAOut} / \code{vTradeIrAInp} are a corridor's own auxiliary consumption,
+not the traded commodity.
+
+\strong{Losses inside a process} are not part of the balance, which holds what a
+store takes and what it returns. \code{losses = TRUE} appends them as rows with
+\code{in_balance = FALSE}, named by the variable each is computed from:
+\code{vStorageInp} (charging, \code{1 - pStorageInpEff}), \code{vStorageOut} (discharging,
+\code{1 / pStorageOutEff - 1}), \code{vStorageLevel} (standing, \code{1 - pStorageStgEff ^ pTimesliceShare} of the level carried into the slice) and \code{vTechInp} (input
+less output of a technology with the commodity on both sides). A store
+that holds another commodity than this one is left out and named in
+\code{attr(, "skipped")}. Conversion to another commodity is a use, not a loss.
+
+\strong{The matrix view} reads the rows a matrix-route run wrote for \code{eqBal},
+\code{eqBalLo}, \code{eqBalUp}, \code{eqBalFx}, \code{eqOutTot} and \code{eqInpTot}: one row per
+entry, with the coefficient, the solved level of the column and their
+product. The matrix is shown as written. A variable the writer substituted
+is not a column, so a row carries what stands for it (a capacity in place
+of a fixed output, a demand in the right-hand side); a row written as a
+bound on one column has \code{written = "bound"}, and one that was substituted
+away is listed without entries. The whole matrix file is read, which takes
+memory in proportion to its size.
 }
 \examples{
 \dontrun{
@@ -70,19 +136,31 @@ consumption}, not the traded commodity.
 b <- commodity_balance(scen, "ELC", region = "R10", year = 2050)
 
 # the identity the table is built on
-library(dplyr)
-b |>
-  group_by(comm, region, year, timeslice) |>
-  summarise(balance = sum(value), .groups = "drop")
+attr(b, "check")
 
-# the annual budget instead
-commodity_balance(scen, "ELC", region = "R10", timeframe = "lowest")
+# the balance of each year in the model's variables, against vBalance
+commodity_balance(scen, "ELC", detail = "variables", by = "year",
+                  view = "wide")
+
+# every process of one region, with the losses
+commodity_balance(scen, "ELC", region = "R10", year = 2050,
+                  detail = "process", by = c("region", "year"),
+                  losses = TRUE)
+
+# the system by type, one row per year
+commodity_balance(scen, "ELC", detail = "process", group = TRUE,
+                  by = "year", losses = TRUE, view = "wide")
+
+# the rows of the written matrix for one hour
+commodity_balance(scen, "ELC", region = "R10", year = 2050,
+                  timeslice = "d001_h12", view = "matrix")
 }
 }
 \seealso{
 \code{\link[=dual_price]{dual_price()}} for the price of the same balance row,
-\code{\link[=verify_solution]{verify_solution()}} for the identity as a check, \code{\link[=getMix]{getMix()}} for the
-generation mix as a chart.
+\code{\link[=verify_solution]{verify_solution()}} for the identity as a check, \code{\link[=check_matrix]{check_matrix()}} for
+the written matrix as a whole, \code{\link[=getMix]{getMix()}} for the generation mix as a
+chart.
 
 Other solving:
 \code{\link[=check_convergence]{check_convergence()}},
