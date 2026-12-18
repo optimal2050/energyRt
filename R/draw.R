@@ -621,7 +621,7 @@ utils::globalVariables(
 #' @noRd
 .draw_geom <- list(
   storage = c(w = 0.4, h = 0.6),
-  trade = c(w = 0.3, h = 0.6),
+  trade = c(w = 0.4, h = 0.6),
   supply = c(w = 0.25, h = 0.6),
   demand = c(w = 0.2, h = 0.6),
   export = c(w = 0.2, h = 0.6),

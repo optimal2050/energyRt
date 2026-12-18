@@ -1,8 +1,8 @@
 # Builds man/figures/readme-model.png: the README's central argument as a
 # three-stage figure - declare reusable bricks, choose the model's time and
 # space axes, then solve and analyze. TOPIA supplies a real multi-region model
-# for every panel. Run from the package root; the solve is written to a scratch
-# project so nothing lands in the repository.
+# for every panel. Run from the package root. The driver solves nothing: the
+# result panels read two solved scenarios of a TOPIA project.
 suppressMessages({
   # load_all(), not library(): `data(package = "energyRt")` reads the INSTALLED
   # copy, so after a `data/topia.rda` rebuild this driver silently drew the
@@ -18,84 +18,34 @@ options(warn = 1)
 # the same hue and lightness.
 options(energypal.adjust = list(chroma = 1.25))
 
-# The solve is kept in the package's own project store (gitignored), not in
-# tempdir(): iterating on the figure should not cost another eight-minute
-# solve. It is reused only when it came from the same model -- reusing a solve
-# that no longer matches is the same class of error as reading a stale
-# dataset, which this driver has already made once.
-open_project(path = ".")
-readme_scenario <- "README_FIGURE"
-# PDLP in its Stable3 mode on the cloud service. Without an account,
-# `solver_options$mm_highs_barrier` solves this model locally in about a
-# minute.
-readme_solver <- solver_options$mmcloud_stable3
-
-# The whole shipped model, all eleven regions, at hourly resolution: a summer
-# day's dispatch and the battery's cycle are two of the three result panels,
-# so the time axis cannot be coarsened, and the map panel draws the full
-# island. The calendar is the shipped sample of the hourly year, one day per
-# season. The solve takes a few minutes; this driver is run by hand.
+# The results come from the scenarios of "TOPIA II: running scenarios", solved
+# on the full hourly year: the base year, and the reference projection that
+# starts from it. `ENERGYRT_README_PROJECT` names the project that holds them.
+readme_project <- Sys.getenv(
+  x = "ENERGYRT_README_PROJECT",
+  unset = file.path("dev-local", "topia-test", "projects", "topia-newvin")
+)
 topia_electricity <- topia$modules$electricity
-topia_calendar <- topia$modules$calendars$d365_h24_1dps
+topia_calendar <- topia$modules$calendars$d365_h24
 # The model's own horizon: the base year, the two years after it, then a
 # milestone every five years to 2050.
 topia_horizon <- topia$modules$horizons$BY2025_2050_by5
 
-# Keep storage visible in this compact demonstration. A 1 GW existing battery
-# in each region is a sunk asset, so the dispatch exposes charging and
-# discharging even when TOPIA would not choose to invest in a new battery at
-# the reference costs.
-readme_repository <- topia_electricity$repo
-readme_storage <- readme_repository@data$STG_ELC
-readme_storage_capacity <- data.frame(
-  out.stock = 1
+base_year_folder <- file.path(
+  readme_project, "scenarios", "BY2025-TOPIA_WY-d365_h24"
 )
-readme_storage <- update(
-  object = readme_storage,
-  desc = "Lithium-ion battery, four-hour reservoir",
-  capacity = readme_storage_capacity
+reference_folder <- file.path(
+  readme_project, "scenarios", "REF-TOPIA_WY-d365_h24-BY2025_2050_by5-plan"
 )
-readme_repository@data$STG_ELC <- readme_storage
-
-TOPIA <- newModel(
-  name = "TOPIA",
-  data = readme_repository,
-  calendar = topia_calendar,
-  region = topia_electricity$regions,
-  horizon = topia_horizon,
-  discount = 0.05
-)
-# The model needs its geoscale: COA and GAS are balanced per zone, so their
-# supply, imports and fuel trades are declared on zone codes.
-TOPIA <- setGeoscale(
-  obj = TOPIA,
-  geoscale = topia_electricity$geoscale
-)
-
-stored_runs <- tryCatch(
-  load_scenarios(names = readme_scenario, verbose = FALSE),
-  error = function(e) list()
-)
-TOPIA_README <- NULL
-if (length(stored_runs) >= 1L && methods::is(stored_runs[[1]], "scenario")) {
-  stored_scenario <- stored_runs[[1]]
-  stored_matches <- isTRUE(stored_scenario@status$solved) &&
-    identical(model_hash(stored_scenario@model), model_hash(TOPIA))
-  if (stored_matches) {
-    message("reusing the stored solve '", readme_scenario, "'")
-    TOPIA_README <- stored_scenario
-  } else {
-    message("the stored solve is from another model; solving again")
-  }
+missing_folder <- c(base_year_folder, reference_folder)
+missing_folder <- missing_folder[!dir.exists(missing_folder)]
+if (length(missing_folder) > 0L) {
+  stop("solved scenario not found: ", paste(missing_folder, collapse = ", "),
+       ". Solve the base year and the reference projection of TOPIA II on ",
+       "the full year first.", call. = FALSE)
 }
-if (is.null(TOPIA_README)) {
-  TOPIA_README <- solve_model(
-    object = TOPIA,
-    name = readme_scenario,
-    solver = readme_solver
-  )
-  TOPIA_README <- save_scenario(TOPIA_README)
-}
+TOPIA_BASE_YEAR <- load_scenario(path = base_year_folder)
+TOPIA_README <- load_scenario(path = reference_folder)
 
 # Space axis: one map plane per geoframe, nation on top, every unit named.
 map_geoframes <- geoscales::geoscale_geoframes(topia$geoscales$island)
@@ -112,39 +62,149 @@ p_map <- autoplot(
 map_label_layer <- 7L
 map_label_data <- p_map$layers[[map_label_layer]]$data
 map_label_data$gf[map_label_data$gf == "nation"] <- "island"
+# The geoframe names sit inside the bottom left corner of their own plane.
+# Beside the planes they took a fifth of the panel's width, which pushed the
+# map to the right and made it smaller.
+frame_layer <- c(province = 1L, zone = 3L, nation = 5L)
+label_inset <- c(x = 0.03, y = 0.015)
+for (geoframe_name in names(frame_layer)) {
+  frame_corner <- p_map$layers[[frame_layer[[geoframe_name]]]]$data
+  frame_corner <- frame_corner[which.min(frame_corner$y + frame_corner$x), ]
+  label_row <- p_map$layers[[map_label_layer]]$data$gf == geoframe_name
+  map_label_data$x[label_row] <- frame_corner$x + label_inset[["x"]]
+  map_label_data$y[label_row] <- frame_corner$y + label_inset[["y"]]
+}
 p_map$layers[[map_label_layer]]$data <- map_label_data
+p_map$layers[[map_label_layer]]$aes_params$hjust <- 0
+p_map$layers[[map_label_layer]]$aes_params$vjust <- 0
+# the panel ends where the planes end
+frame_x <- unlist(lapply(frame_layer, function(layer) p_map$layers[[layer]]$data$x))
+map_x_margin <- 0.015
+p_map$coordinates$limits$x <- range(frame_x) + c(-map_x_margin, map_x_margin)
+
+# Trade routes: one line for every pair of provinces joined by an electricity
+# link, between the provinces' centroids on the province plane.
+province_layer <- 2L
+province_plane <- p_map$layers[[province_layer]]$data
+province_centroid <- suppressWarnings(
+  sf::st_centroid(x = province_plane$geometry)
+)
+province_xy <- sf::st_coordinates(x = province_centroid)
+rownames(province_xy) <- as.character(province_plane$code)
+linked <- topia$links & upper.tri(topia$links)
+link_pair <- which(linked, arr.ind = TRUE)
+link_from <- rownames(topia$links)[link_pair[, "row"]]
+link_to <- colnames(topia$links)[link_pair[, "col"]]
+route <- data.frame(
+  x = province_xy[link_from, "X"],
+  y = province_xy[link_from, "Y"],
+  xend = province_xy[link_to, "X"],
+  yend = province_xy[link_to, "Y"]
+)
+route_mapping <- aes(
+  x = x,
+  y = y,
+  xend = xend,
+  yend = yend
+)
+route_layer <- geom_segment(
+  data = route,
+  mapping = route_mapping,
+  inherit.aes = FALSE,
+  colour = "grey15",
+  linewidth = 0.45
+)
+node <- data.frame(
+  x = province_xy[, "X"],
+  y = province_xy[, "Y"]
+)
+node_mapping <- aes(
+  x = x,
+  y = y
+)
+node_layer <- geom_point(
+  data = node,
+  mapping = node_mapping,
+  inherit.aes = FALSE,
+  colour = "grey15",
+  size = 0.9
+)
+# Fuel corridors: coal and gas move between zones, drawn dashed on the zone
+# plane. A trade named on zone codes is one of them.
+zone_layer <- 4L
+zone_plane <- p_map$layers[[zone_layer]]$data
+zone_centroid <- suppressWarnings(
+  sf::st_centroid(x = zone_plane$geometry)
+)
+zone_xy <- sf::st_coordinates(x = zone_centroid)
+rownames(zone_xy) <- as.character(zone_plane$code)
+fuel_route <- lapply(
+  X = topia_electricity$repo@data[topia_electricity$groups$fuel_trade],
+  FUN = function(trade) trade@routes[, c("src", "dst")]
+)
+fuel_route <- do.call(rbind, fuel_route)
+fuel_pair <- t(apply(fuel_route, 1, sort))
+fuel_pair <- unique(as.data.frame(fuel_pair))
+names(fuel_pair) <- c("from", "to")
+corridor <- data.frame(
+  x = zone_xy[fuel_pair$from, "X"],
+  y = zone_xy[fuel_pair$from, "Y"],
+  xend = zone_xy[fuel_pair$to, "X"],
+  yend = zone_xy[fuel_pair$to, "Y"]
+)
+corridor_layer <- geom_segment(
+  data = corridor,
+  mapping = route_mapping,
+  inherit.aes = FALSE,
+  colour = "grey15",
+  linewidth = 0.45,
+  linetype = "dashed"
+)
+# the zone plane first: inserting above it does not move the province plane
+p_map$layers <- append(
+  x = p_map$layers,
+  values = list(corridor_layer),
+  after = zone_layer
+)
+# above the province plane, below the planes and labels drawn after it
+p_map$layers <- append(
+  x = p_map$layers,
+  values = list(route_layer, node_layer),
+  after = province_layer
+)
 
 # Time axis: the model's nested calendar, with the planning horizon below it.
-# The calendar is the timescales catalog entry `d365_h24` sampled to one day
-# per season; neither the hierarchy nor the number of slices is fixed here.
+# The calendar is the timescales catalog entry `d365_h24`; neither the
+# hierarchy nor the number of slices is fixed here.
 timescales_calendar <- timescales::calendar(name = "d365_h24")
-# The sampled days by season, from the months the calendar gives them.
-sampled_day <- unique(data.frame(
+# The days of the calendar, each with its month.
+calendar_day <- unique(data.frame(
   day = as.character(topia_calendar@timetable$YDAY),
   month = timescales::tsl2month(
     tsl = as.character(topia_calendar@timetable$HOUR),
     calendar = timescales_calendar
   )
 ))
-season_names <- c("winter", "spring", "summer", "autumn")
-sampled_day$season <- season_names[(sampled_day$month %% 12) %/% 3 + 1]
-# The panels of an average day take a plain mean over the sampled days, which
-# is the year's mean only while the days weigh the same.
-sampled_day_weight <- tapply(
+# The panels of an average day take a plain mean over the days, which is the
+# year's mean only while the days weigh the same.
+calendar_day_weight <- tapply(
   X = topia_calendar@timetable$weight,
   INDEX = as.character(topia_calendar@timetable$YDAY),
   FUN = sum
 )
-if (length(unique(round(sampled_day_weight, 6))) != 1L) {
-  stop("the sampled days differ in weight: an average day needs their weights")
+if (length(unique(round(calendar_day_weight, 6))) != 1L) {
+  stop("the days differ in weight: an average day needs their weights")
 }
-sampled_days <- nrow(sampled_day)
+days_in_year <- nrow(calendar_day)
 calendar_breaks <- seq(
   from = 0,
   to = 1,
   by = 0.25
 )
-calendar_x_expansion <- expansion(mult = c(0, 0.06))
+# one expansion for the calendar and the horizon, so their bars start and end
+# on the same vertical lines
+time_x_expansion <- expansion(mult = c(0, 0.06))
+calendar_x_expansion <- time_x_expansion
 p_cal <- autoplot(object = topia_calendar) +
   labs(
     title = "2b  Time: nested calendar and horizon",
@@ -165,7 +225,7 @@ horizon_breaks <- seq(
   to = 2050,
   by = 5
 )
-horizon_x_expansion <- expansion(mult = c(0.03, 0.07))
+horizon_x_expansion <- time_x_expansion
 p_hor <- autoplot(object = topia_horizon) +
   labs(
     title = NULL,
@@ -180,7 +240,8 @@ horizon_x_scale$breaks <- horizon_breaks
 # the horizon plot labels its own ticks; the decade ticks carry their years
 horizon_x_scale$labels <- as.character(horizon_breaks)
 horizon_x_scale$expand <- horizon_x_expansion
-time_heights <- c(0.72, 0.18)
+# three calendar rows above one horizon row of the same height
+time_heights <- c(3, 1)
 p_time <- p_cal / p_hor
 p_time <- p_time + plot_layout(heights = time_heights)
 
@@ -236,7 +297,10 @@ carrier <- c(
   # the hydrogen store shares the battery's key: one Storage entry on the legend
   STG_H2 = "battery",
   H2PEM = "electrolysis",
-  export = "electricity trade"
+  export = "electricity trade",
+  # not processes: electricity nobody takes, and demand nobody serves
+  curtailed = "curtailed",
+  VOLL = "unserved"
 )
 # Every electricity route is one legend key, however many the model carries:
 # naming them one by one left the other nine unmapped and their rows NA.
@@ -254,16 +318,24 @@ carrier_label <- c(
   solar = "Solar",
   battery = "Storage",
   electrolysis = "Electrolysis",
-  "electricity trade" = "Trade"
+  "electricity trade" = "Trade",
+  curtailed = "Curtailed",
+  unserved = "Unserved"
+)
+# the two keys the palette of processes does not hold
+extra_fill <- c(
+  curtailed = "grey75",
+  unserved = "#B2182B"
 )
 
-# A barrier solution leaves numerical zeros on processes that do not run
-# (unserved electricity, a plant that is not built); a process below one
-# millionth of the largest is not a part of the mix.
-negligible_share <- 1e-6
+# A first-order solution leaves numerical zeros on processes that do not run
+# (a plant that is not built), and the full year has a few hours of unserved
+# electricity, some gigawatt-hours in hundreds of thousands; a process below
+# one ten-thousandth of the largest is not a part of the mix.
+negligible_share <- 1e-4
 # 3a is the average day of 2030. autoplot() sums the timeslices it is given by
-# hour of the day; over every sampled day, divided by their number, that is
-# the mean.
+# hour of the day; over every day of the year, divided by their number, that
+# is the mean.
 every_timeslice <- "."
 p_day <- autoplot(
   object = TOPIA_README,
@@ -272,13 +344,13 @@ p_day <- autoplot(
   year = 2030,
   drop_small = negligible_share
 )
-p_day$data$value <- p_day$data$value / sampled_days
+p_day$data$value <- p_day$data$value / days_in_year
 day_load <- p_day$layers[[2]]$data
-day_load$value <- day_load$value / sampled_days
+day_load$value <- day_load$value / days_in_year
 p_day$layers[[2]]$data <- day_load
 # 3b draws the LEVEL of the two stores in 2030, each over its own cycle: the
-# battery over the average day, the hydrogen store over the sampled year, one
-# day per season. `autoplot(type = "storage")` gives the in/out flows only;
+# battery over the average day, the hydrogen store over the year, hour by
+# hour. `autoplot(type = "storage")` gives the in/out flows only;
 # the level is `vStorageLevel`, whose `base` column names the store a vintage
 # belongs to.
 storage_level <- getData(
@@ -287,15 +359,20 @@ storage_level <- getData(
   year = 2030,
   merge = TRUE
 )
+# a store with no vintages has no base name: it is its own
+storage_level$base <- ifelse(
+  test = is.na(storage_level$base),
+  yes = as.character(storage_level$stg),
+  no = as.character(storage_level$base)
+)
 storage_level <- aggregate(
   x = value ~ base + timeslice,
   data = storage_level,
   FUN = sum
 )
-# Season and hour come from the calendar, not from the label text: the
-# timetable names the day of every timeslice (its HOUR column), the day's
-# month gives the season, and tsl2hour() reads the hour off the calendar
-# rather than off the string.
+# Day and hour come from the calendar, not from the label text: the timetable
+# names the day of every timeslice (its HOUR column), and tsl2hour() reads the
+# hour off the calendar rather than off the string.
 calendar_slice <- data.frame(
   timeslice = as.character(topia_calendar@timetable$HOUR),
   day = as.character(topia_calendar@timetable$YDAY)
@@ -304,10 +381,8 @@ calendar_slice$hour <- timescales::tsl2hour(
   tsl = calendar_slice$timeslice,
   calendar = timescales_calendar
 )
-calendar_slice$season <- factor(
-  x = sampled_day$season[match(calendar_slice$day, sampled_day$day)],
-  levels = sampled_day$season
-)
+calendar_slice$day_index <- match(calendar_slice$day, calendar_day$day)
+calendar_slice$month <- calendar_day$month[calendar_slice$day_index]
 # A store at zero has no rows in the solution; every timeslice of the calendar
 # gets one, so an idle store is drawn as idle and a mean counts every day.
 level_of <- function(store) {
@@ -327,13 +402,78 @@ battery_level <- aggregate(
   data = battery_level,
   FUN = sum
 )
-battery_level$value <- battery_level$value / sampled_days
+battery_level$value <- battery_level$value / days_in_year
 hydrogen_level <- level_of(store = "STG_H2")
-# the sampled days follow one another along the axis
+# the days follow one another along the axis
 hours_per_day <- 24
 hydrogen_level$position <-
-  (as.integer(hydrogen_level$season) - 1) * hours_per_day + hydrogen_level$hour
+  (hydrogen_level$day_index - 1) * hours_per_day + hydrogen_level$hour
 hydrogen_level <- hydrogen_level[order(hydrogen_level$position), ]
+# Curtailed and unserved electricity. Wind and solar are drawn at their full
+# weather output, so what the balance leaves over -- everything given to it
+# less everything taken from it, in each region and hour -- is the curtailed
+# part; it is drawn below zero, beside the other takers. Unserved demand is
+# the import of last resort.
+electricity_left_over <- function(scenario) {
+  # the balance by year and hour; summing the total-flow variables themselves
+  # would count every regional level they are kept at
+  balance <- commodity_balance(
+    object = scenario,
+    commodity = "ELC",
+    by = c("year", "timeslice")
+  )
+  balance <- as.data.frame(balance)
+  balance <- balance[balance$in_balance, ]
+  out <- aggregate(
+    x = value ~ year + timeslice,
+    data = balance,
+    FUN = sum
+  )
+  out$value <- -out$value
+  out$process <- "curtailed"
+  out[, c("process", "year", "timeslice", "value")]
+}
+electricity_unserved <- function(scenario) {
+  unserved <- suppressWarnings(getData(
+    object = scenario,
+    name = "vImportRow",
+    imp = "VOLL",
+    merge = TRUE
+  ))
+  unserved <- as.data.frame(unserved)
+  if (nrow(unserved) == 0L || is.null(unserved$value)) {
+    return(NULL)
+  }
+  out <- aggregate(x = value ~ year + timeslice, data = unserved, FUN = sum)
+  out$process <- "VOLL"
+  out[, c("process", "year", "timeslice", "value")]
+}
+outside_the_mix <- rbind(
+  electricity_left_over(scenario = TOPIA_BASE_YEAR),
+  electricity_unserved(scenario = TOPIA_BASE_YEAR),
+  electricity_left_over(scenario = TOPIA_README),
+  electricity_unserved(scenario = TOPIA_README)
+)
+# 3a: the same average day as the mix it joins
+day_outside <- outside_the_mix[outside_the_mix$year == 2030, ]
+day_outside$hour <- calendar_slice$hour[
+  match(day_outside$timeslice, calendar_slice$timeslice)
+]
+day_outside <- aggregate(
+  x = value ~ process + hour,
+  data = day_outside,
+  FUN = sum
+)
+day_outside$value <- day_outside$value / days_in_year
+day_mix <- p_day$data[, c("process", "hour", "value")]
+day_mix$process <- as.character(day_mix$process)
+p_day$data <- rbind(day_mix, day_outside)
+# 3c: annual totals
+year_outside <- aggregate(
+  x = value ~ process + year,
+  data = outside_the_mix,
+  FUN = sum
+)
 p_year <- autoplot(
   object = TOPIA_README,
   type = "generation",
@@ -353,9 +493,30 @@ drop_region <- function(d) {
   d$region <- NULL
   d
 }
-p_year$data <- drop_region(p_year$data)
+# The projection starts after the base year, which is a scenario of its own:
+# its bar and its demand mark are read from there and put in front.
+p_base_year <- autoplot(
+  object = TOPIA_BASE_YEAR,
+  type = "generation",
+  drop_small = negligible_share
+)
+mix_columns <- c("process", "year", "value")
+base_year_mix <- drop_region(p_base_year$data)[, mix_columns]
+projection_mix <- drop_region(p_year$data)[, mix_columns]
+base_year_mix$process <- as.character(base_year_mix$process)
+projection_mix$process <- as.character(projection_mix$process)
+p_year$data <- rbind(base_year_mix, projection_mix, year_outside[, mix_columns])
+# The panel shows the base year and the decades; the horizon has more
+# milestones than a third of the figure's width reads well.
+shown_years <- c(2025, 2030, 2040, 2050)
+p_year$data <- p_year$data[p_year$data$year %in% shown_years, ]
 # the demand marks come one per region as well: one national mark a year
-year_load <- p_year$layers[[2]]$data
+load_columns <- c("year", "value")
+year_load <- rbind(
+  p_base_year$layers[[2]]$data[, load_columns],
+  p_year$layers[[2]]$data[, load_columns]
+)
+year_load <- year_load[year_load$year %in% shown_years, ]
 year_load <- aggregate(
   x = value ~ year,
   data = year_load,
@@ -401,10 +562,13 @@ by_carrier <- function(plot, load_geom = NULL) {
   # legends are identical.
   plot$layers[[1]]$show.legend <- c(fill = TRUE, colour = FALSE)
   # Use one fill scale in both panels so patchwork collects a single legend.
+  palette_keys <- setdiff(levels_shared, names(extra_fill))
   fill_values <- energypal::energypal_colors(
-    sources = levels_shared,
+    sources = palette_keys,
     palette = energy_palette
   )
+  fill_values <- stats::setNames(unname(fill_values), palette_keys)
+  fill_values <- c(fill_values, extra_fill)[levels_shared]
   fill_labels <- carrier_label[levels_shared]
   fill_scale <- scale_fill_manual(
     values = fill_values,
@@ -447,7 +611,7 @@ p_day <- by_carrier(
   load_geom = day_load_geom
 ) +
   labs(
-    title = "3a  Dispatch: the average day of 2030",
+    title = "3a  Dispatch: the average day of the year, 2030",
     subtitle = NULL,
     # the caption would print the pattern that selects every timeslice
     caption = NULL,
@@ -460,6 +624,49 @@ p_day <- by_carrier(
     fill = guide_legend(ncol = 1, order = 2),
     colour = guide_legend(ncol = 1, order = 1)
   )
+
+# 3a as areas. A carrier that both gives and takes over the day (the battery)
+# is split by sign, and every carrier gets every hour, so an area never
+# crosses zero between two hours.
+day_area <- p_day$data
+day_grid <- expand.grid(
+  process = levels(day_area$process),
+  hour = sort(unique(day_area$hour)),
+  stringsAsFactors = FALSE
+)
+day_area <- merge(
+  x = day_grid,
+  y = day_area,
+  by = c("process", "hour"),
+  all.x = TRUE
+)
+day_area$value[is.na(day_area$value)] <- 0
+day_area$process <- factor(
+  x = day_area$process,
+  levels = levels(p_day$data$process)
+)
+day_given <- day_area
+day_given$value <- pmax(day_given$value, 0)
+day_given$side <- "given"
+day_taken <- day_area
+day_taken$value <- pmin(day_taken$value, 0)
+day_taken$side <- "taken"
+day_area <- rbind(day_given, day_taken)
+day_area_mapping <- aes(
+  x = hour,
+  y = value,
+  fill = process,
+  group = interaction(process, side)
+)
+day_area_position <- position_stack(reverse = TRUE)
+day_area_legend <- c(fill = TRUE, colour = FALSE)
+p_day$layers[[1]] <- geom_area(
+  data = day_area,
+  mapping = day_area_mapping,
+  position = day_area_position,
+  inherit.aes = FALSE,
+  show.legend = day_area_legend
+)
 
 battery_color <- energypal::energypal_colors(
   sources = "battery",
@@ -500,29 +707,39 @@ hydrogen_mapping <- aes(
   x = position,
   y = value
 )
-# a tick in the middle of each sampled day, named by its season
-season_breaks <- (seq_len(sampled_days) - 0.5) * hours_per_day
-season_edges <- seq_len(sampled_days - 1) * hours_per_day
+# a tick in the middle of each month, a dotted line where one ends
+month_middle <- tapply(
+  X = hydrogen_level$position,
+  INDEX = hydrogen_level$month,
+  FUN = mean
+)
+month_end <- tapply(
+  X = hydrogen_level$position,
+  INDEX = hydrogen_level$month,
+  FUN = max
+)
+month_edges <- month_end[-length(month_end)]
+month_labels <- substr(month.abb[as.integer(names(month_middle))], 1, 1)
 p_hydrogen <- ggplot(
   data = hydrogen_level,
   mapping = hydrogen_mapping
 ) +
   geom_area(fill = hydrogen_color) +
   geom_vline(
-    xintercept = season_edges,
+    xintercept = month_edges,
     colour = "grey70",
     linetype = "dotted"
   ) +
   scale_x_continuous(
-    breaks = season_breaks,
-    labels = levels(hydrogen_level$season),
+    breaks = month_middle,
+    labels = month_labels,
     expand = storage_x_expansion
   ) +
   labs(
     # an empty title keeps the two subtitles on one line
     title = " ",
-    subtitle = "hydrogen store · the year, a day per season",
-    x = "season",
+    subtitle = "hydrogen store · the year, hour by hour",
+    x = "month",
     y = NULL
   ) +
   theme_energyRt() +
@@ -573,27 +790,6 @@ p_mix <- p_day / p_storage / p_year
 # beside its own panel.
 p_mix <- p_mix + plot_layout(heights = mix_heights)
 
-# The README now explains energyRt as a flow: reusable components are combined
-# with independent time and space axes, then compiled, solved and analyzed.
-# Preserve that reading order rather than presenting four unrelated quadrants.
-axes_heights <- c(1.2, 0.8)
-p_axes <- p_map / p_time
-p_axes <- p_axes + plot_layout(heights = axes_heights)
-
-figure_widths <- c(0.72, 1.08, 1.28)
-fig <- p_bricks | p_axes | p_mix
-fig <- fig + plot_layout(widths = figure_widths, guides = "keep")
-
-figure_subtitle <- paste(
-  "TOPIA in energyRt: reusable components × modeler-defined time and space",
-  "→ capacity expansion and dispatch"
-)
-figure_annotation <- plot_annotation(
-  title = "Build once, vary the axes, solve and analyze",
-  subtitle = figure_subtitle
-)
-fig <- fig + figure_annotation
-
 panel_margin <- margin(
   t = 4,
   r = 4,
@@ -629,6 +825,31 @@ figure_theme <- theme(
   legend.box = "vertical",
   legend.justification = "center"
 )
+# The README now explains energyRt as a flow: reusable components are combined
+# with independent time and space axes, then compiled, solved and analyzed.
+# Preserve that reading order rather than presenting four unrelated quadrants.
+axes_heights <- c(1.45, 0.55)
+# The map has no axes, so it is given the whole cell: aligned with the time
+# panels it would leave their axis-label margin empty and sit to the right.
+# A wrapped plot is out of reach of the `&` below, so it takes the theme here.
+p_map_cell <- wrap_elements(full = p_map + figure_theme)
+p_axes <- p_map_cell / p_time
+p_axes <- p_axes + plot_layout(heights = axes_heights)
+
+figure_widths <- c(0.72, 1.08, 1.28)
+fig <- p_bricks | p_axes | p_mix
+fig <- fig + plot_layout(widths = figure_widths, guides = "keep")
+
+figure_subtitle <- paste(
+  "TOPIA in energyRt: reusable components × modeler-defined time and space",
+  "→ capacity expansion and dispatch"
+)
+figure_annotation <- plot_annotation(
+  title = "Build once, vary the axes, solve and analyze",
+  subtitle = figure_subtitle
+)
+fig <- fig + figure_annotation
+
 fig <- fig & figure_theme
 
 # What the results panel drew, so a stale dataset or a changed aggregation is
