@@ -26,7 +26,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">energyRt</a>
 
-    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Unreleased version">0.91.5.9025</small>
+    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Unreleased version">0.91.5.9027</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -99,7 +99,7 @@
   <main id="main" class="col-md-9"><div class="page-header">
       <img src="../logo.png" class="logo" alt=""><h1>TOPIA II: running scenarios</h1>
             
-            <h4 data-toc-skip class="date">2026-12-14</h4>
+            <h4 data-toc-skip class="date">2026-12-18</h4>
       
       <small class="dont-index">Source: <a href="https://github.com/optimal2050/energyRt/blob/HEAD/vignettes/topia-use.Rmd" class="external-link"><code>vignettes/topia-use.Rmd</code></a></small>
       <div class="d-none name"><code>topia-use.Rmd</code></div>
@@ -173,7 +173,7 @@ model in one call and takes arguments that cut it down. They are used in
 the last section.</p>
 <div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">mod_built</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/build_topia.html">build_topia</a></span><span class="op">(</span>as <span class="op">=</span> <span class="st">"model"</span><span class="op">)</span></span>
-<span><span class="fu"><a href="https://generics.r-lib.org/reference/setops.html" class="external-link">setequal</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/names.html" class="external-link">names</a></span><span class="op">(</span><span class="fu"><a href="../reference/getObject.html">getObject</a></span><span class="op">(</span><span class="va">mod</span><span class="op">)</span><span class="op">)</span>, <span class="fu"><a href="https://rdrr.io/r/base/names.html" class="external-link">names</a></span><span class="op">(</span><span class="fu"><a href="../reference/getObject.html">getObject</a></span><span class="op">(</span><span class="va">mod_built</span><span class="op">)</span><span class="op">)</span><span class="op">)</span>   <span class="co"># TRUE</span></span></code></pre></div>
+<span><span class="fu"><a href="https://rdrr.io/r/base/sets.html" class="external-link">setequal</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/names.html" class="external-link">names</a></span><span class="op">(</span><span class="fu"><a href="../reference/getObject.html">getObject</a></span><span class="op">(</span><span class="va">mod</span><span class="op">)</span><span class="op">)</span>, <span class="fu"><a href="https://rdrr.io/r/base/names.html" class="external-link">names</a></span><span class="op">(</span><span class="fu"><a href="../reference/getObject.html">getObject</a></span><span class="op">(</span><span class="va">mod_built</span><span class="op">)</span><span class="op">)</span><span class="op">)</span>   <span class="co"># TRUE</span></span></code></pre></div>
 <p>The vignette continues with <code>mod</code>, the full model: twelve
 provinces, 8,760 hourly timeslices, milestone years 2025 to 2050. It is
 saved to the project, and <code><a href="../reference/size.html">size()</a></code> reports what it holds.</p>
@@ -426,6 +426,75 @@ pandoc.</p>
 </div>
 </div>
 <div class="section level2">
+<h2 id="several-weather-years">Several weather years<a class="anchor" aria-label="anchor" href="#several-weather-years"></a>
+</h2>
+<p>The scenarios above see one year of weather, 2025. Capacity sized on
+one year is sized for that year’s wind, sun, water and load. The dataset
+holds two more weather years, 2019 and 2022, and a scenario can be run
+on all three: one set of capacities is chosen, it is operated in each
+weather year, and the operating costs enter the objective as their
+mean.</p>
+<p><code>build_topia(wyear = )</code> writes the weather years side by
+side into the weather objects. That includes <code>WLOAD</code>, the
+load shape that <code>DEM_ELC</code> multiplies in, so each weather year
+has its own hourly load next to its own wind and sun. The demand level
+and its path over the milestones are not changed.</p>
+<div class="sourceCode" id="cb23"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">topia_wy</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/build_topia.html">build_topia</a></span><span class="op">(</span>wyear <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">2019</span>, <span class="fl">2022</span>, <span class="fl">2025</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="va">topia_wy</span><span class="op">$</span><span class="va">wyear</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="fu"><a href="../reference/getObject.html">getObject</a></span><span class="op">(</span><span class="va">topia_wy</span><span class="op">$</span><span class="va">repo</span><span class="op">)</span><span class="op">$</span><span class="va">WLOAD</span><span class="op">@</span><span class="va">weather</span><span class="op">)</span></span></code></pre></div>
+<p>The model is assembled as before, with the weather years declared in
+<code><a href="../reference/newModel.html">newModel()</a></code>. Named numbers give them weights,
+<code>wyear = c("2019" = 1, "2022" = 2, "2025" = 1)</code>; plain years
+weigh the same.</p>
+<div class="sourceCode" id="cb24"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">mod_wy</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/newModel.html">newModel</a></span><span class="op">(</span><span class="st">"TOPIA_WY"</span>, data <span class="op">=</span> <span class="va">topia_wy</span><span class="op">$</span><span class="va">repo</span>,</span>
+<span>                   calendar <span class="op">=</span> <span class="va">topia</span><span class="op">$</span><span class="va">modules</span><span class="op">$</span><span class="va">calendars</span><span class="op">$</span><span class="va">d365_h24</span>,</span>
+<span>                   region <span class="op">=</span> <span class="va">topia_wy</span><span class="op">$</span><span class="va">regions</span>,</span>
+<span>                   horizon <span class="op">=</span> <span class="va">topia</span><span class="op">$</span><span class="va">modules</span><span class="op">$</span><span class="va">horizons</span><span class="op">$</span><span class="va">BY2025_50_by10</span>,</span>
+<span>                   discount <span class="op">=</span> <span class="fl">0.05</span>,</span>
+<span>                   optimizeRetirement <span class="op">=</span> <span class="cn">TRUE</span>,</span>
+<span>                   wyear <span class="op">=</span> <span class="va">topia_wy</span><span class="op">$</span><span class="va">wyear</span><span class="op">)</span></span>
+<span><span class="va">mod_wy</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/setGeoscale.html">setGeoscale</a></span><span class="op">(</span><span class="va">mod_wy</span>, <span class="va">topia_wy</span><span class="op">$</span><span class="va">geoscale</span><span class="op">)</span></span>
+<span><span class="va">mod_wy</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/model_store.html">save_model</a></span><span class="op">(</span><span class="va">mod_wy</span><span class="op">)</span></span></code></pre></div>
+<p>The projection starts from the same solved base year and uses the
+same sampled calendar. The problem is about three times the size of the
+reference projection, because every hourly variable exists once per
+weather year.</p>
+<div class="sourceCode" id="cb25"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">scen_REF_WY_1wps</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/interpolate_model.html">interpolate_model</a></span><span class="op">(</span><span class="va">mod_wy</span>,</span>
+<span>                                      name <span class="op">=</span> <span class="st">"REF_WY"</span>,</span>
+<span>                                      <span class="va">cal_1wps</span>,</span>
+<span>                                      base_year_scenario <span class="op">=</span> <span class="va">scen_BY2025</span><span class="op">)</span></span>
+<span><span class="va">scen_REF_WY_1wps</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/save_scenario.html">save_scenario</a></span><span class="op">(</span><span class="va">scen_REF_WY_1wps</span><span class="op">)</span></span>
+<span><span class="va">scen_REF_WY_1wps</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/solve_model.html">solve_scenario</a></span><span class="op">(</span><span class="va">scen_REF_WY_1wps</span><span class="op">)</span></span>
+<span><span class="va">scen_REF_WY_1wps</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/save_scenario.html">save_scenario</a></span><span class="op">(</span><span class="va">scen_REF_WY_1wps</span><span class="op">)</span></span>
+<span><span class="fu"><a href="../reference/getData.html">getData</a></span><span class="op">(</span><span class="va">scen_REF_WY_1wps</span>, <span class="st">"vObjective"</span>, merge <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span></code></pre></div>
+<p>Capacity has no weather year; hourly results have one.
+<code><a href="../reference/getData.html">getData()</a></code> returns the weather years apart with
+<code>wyear = NULL</code>, one of them by name, or their weighted mean
+with <code>wyear = "mean"</code>.</p>
+<div class="sourceCode" id="cb26"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="../reference/getData.html">getData</a></span><span class="op">(</span><span class="va">scen_REF_WY_1wps</span>, <span class="st">"vTechNewCap"</span>, merge <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span>      <span class="co"># one decision</span></span>
+<span></span>
+<span><span class="va">out</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/getData.html">getData</a></span><span class="op">(</span><span class="va">scen_REF_WY_1wps</span>, <span class="st">"vTechOut"</span>, comm <span class="op">=</span> <span class="st">"ELC"</span>, year <span class="op">=</span> <span class="fl">2050</span>,</span>
+<span>               wyear <span class="op">=</span> <span class="cn">NULL</span>, merge <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span>                  <span class="co"># by weather year</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/unique.html" class="external-link">unique</a></span><span class="op">(</span><span class="va">out</span><span class="op">$</span><span class="va">wyear</span><span class="op">)</span></span></code></pre></div>
+<p><code><a href="../reference/commodity_balance.html">commodity_balance()</a></code> gives the sources and sinks of a
+commodity, here by process and year. It reads the mean year by default
+and one weather year when it is named, so the same system can be
+compared in a windy and in a calm year.</p>
+<div class="sourceCode" id="cb27"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="../reference/commodity_balance.html">commodity_balance</a></span><span class="op">(</span><span class="va">scen_REF_WY_1wps</span>, <span class="st">"ELC"</span>, detail <span class="op">=</span> <span class="st">"process"</span>, by <span class="op">=</span> <span class="st">"year"</span><span class="op">)</span></span>
+<span><span class="fu"><a href="../reference/commodity_balance.html">commodity_balance</a></span><span class="op">(</span><span class="va">scen_REF_WY_1wps</span>, <span class="st">"ELC"</span>, detail <span class="op">=</span> <span class="st">"process"</span>, by <span class="op">=</span> <span class="st">"year"</span>,</span>
+<span>                  wyear <span class="op">=</span> <span class="fl">2022</span><span class="op">)</span></span></code></pre></div>
+<p>The charts show the mean year. An hourly dispatch belongs to one
+weather year, which is named.</p>
+<div class="sourceCode" id="cb28"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="va">scen_REF_WY_1wps</span>, <span class="st">"generation"</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="va">scen_REF_WY_1wps</span>, <span class="st">"generation"</span>, timeslice <span class="op">=</span> <span class="st">"^d19[3-9]"</span>, wyear <span class="op">=</span> <span class="fl">2022</span><span class="op">)</span></span></code></pre></div>
+</div>
+<div class="section level2">
 <h2 id="sampling-regions">Sampling regions<a class="anchor" aria-label="anchor" href="#sampling-regions"></a>
 </h2>
 <p>A model is also reduced in space. <code><a href="../reference/subset_model_regions.html">subset_model_regions()</a></code>
@@ -436,7 +505,7 @@ only legal cut, because the fuels balance at the zone.</p>
 coal supply, hydro at <code>R07</code>, the wind coast at
 <code>R10</code> and two of the five hydrogen ports, so the whole chain
 is visible in four provinces.</p>
-<div class="sourceCode" id="cb23"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb29"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">mod_Z4</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/subset_model_regions.html">subset_model_regions</a></span><span class="op">(</span><span class="va">mod</span>, region <span class="op">=</span> <span class="st">"Z4"</span>, name <span class="op">=</span> <span class="st">"TOPIA_Z4"</span><span class="op">)</span></span>
 <span><span class="va">mod_Z4</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/model_store.html">save_model</a></span><span class="op">(</span><span class="va">mod_Z4</span><span class="op">)</span></span>
 <span><span class="fu"><a href="../reference/get_region.html">get_region</a></span><span class="op">(</span><span class="va">mod_Z4</span><span class="op">)</span></span>
@@ -444,7 +513,7 @@ is visible in four provinces.</p>
 <p>The regional model runs the same scenarios. The base year solved for
 the whole country serves it as well: the carried capacity is narrowed to
 the regions the model keeps.</p>
-<div class="sourceCode" id="cb24"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb30"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">scen_REF_Z4_1wps</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/interpolate_model.html">interpolate_model</a></span><span class="op">(</span><span class="va">mod_Z4</span>, <span class="va">cal_1wps</span>, name <span class="op">=</span> <span class="st">"REF"</span>,</span>
 <span>                                      base_year_scenario <span class="op">=</span> <span class="va">scen_BY2025</span><span class="op">)</span></span>
 <span><span class="va">scen_REF_Z4_1wps</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/save_scenario.html">save_scenario</a></span><span class="op">(</span><span class="va">scen_REF_Z4_1wps</span><span class="op">)</span></span>
@@ -455,7 +524,7 @@ the regions the model keeps.</p>
 scenarios belong to the twelve-region model. <code><a href="../reference/gg_trade_map.html">gg_trade_map()</a></code>
 reads a repository, not a solution, and draws the network the cut was
 taken from.</p>
-<div class="sourceCode" id="cb25"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb31"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/gg_trade_map.html">gg_trade_map</a></span><span class="op">(</span><span class="va">topia_elc</span><span class="op">$</span><span class="va">repo</span>, map <span class="op">=</span> <span class="va">topia</span><span class="op">$</span><span class="va">geoscales</span><span class="op">$</span><span class="va">honeycomb</span><span class="op">)</span></span></code></pre></div>
 </div>
 <div class="section level2">
@@ -468,7 +537,7 @@ name.</p>
 <code><a href="../reference/aggregate_model_regions.html">aggregate_model_regions()</a></code> merges the provinces of each zone
 into one region. The network inside a zone disappears; the corridors
 between zones remain.</p>
-<div class="sourceCode" id="cb26"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb32"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">mod_zones</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/aggregate_model_regions.html">aggregate_model_regions</a></span><span class="op">(</span><span class="va">mod</span>, level <span class="op">=</span> <span class="st">"zone"</span>, name <span class="op">=</span> <span class="st">"TOPIA_ZONES"</span><span class="op">)</span></span>
 <span><span class="fu"><a href="../reference/get_region.html">get_region</a></span><span class="op">(</span><span class="va">mod_zones</span><span class="op">)</span></span>
 <span><span class="fu"><a href="../reference/size.html">size</a></span><span class="op">(</span><span class="va">mod_zones</span><span class="op">)</span></span></code></pre></div>
@@ -479,7 +548,7 @@ three build-year cohorts. <code>clusters = FALSE</code> keeps one wind
 resource and one solar type per province in place of the grades
 <code>HI</code>, <code>MD</code>, <code>LO</code> and the types
 <code>FL</code>, <code>TH</code>.</p>
-<div class="sourceCode" id="cb27"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb33"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">mod_1vin</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/build_topia.html">build_topia</a></span><span class="op">(</span>max_vintages <span class="op">=</span> <span class="fl">1</span>, as <span class="op">=</span> <span class="st">"model"</span>, name <span class="op">=</span> <span class="st">"TOPIA_1VIN"</span><span class="op">)</span></span>
 <span><span class="va">mod_1cl</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/build_topia.html">build_topia</a></span><span class="op">(</span>clusters <span class="op">=</span> <span class="cn">FALSE</span>, as <span class="op">=</span> <span class="st">"model"</span>, name <span class="op">=</span> <span class="st">"TOPIA_1CL"</span><span class="op">)</span></span>
 <span><span class="fu"><a href="../reference/size.html">size</a></span><span class="op">(</span><span class="va">mod_1vin</span><span class="op">)</span></span>
@@ -493,7 +562,7 @@ supply tiers.</p>
 <code><a href="../reference/build_topia.html">build_topia()</a></code> combine, and <code>preset = "tiny"</code> is
 the smallest instance: one province, two technologies and one day per
 season. It is the one case GLPK suits.</p>
-<div class="sourceCode" id="cb28"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb34"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">mod_Z4_min</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/build_topia.html">build_topia</a></span><span class="op">(</span>regions <span class="op">=</span> <span class="st">"Z4"</span>, calendar <span class="op">=</span> <span class="st">"d365_h24_1dps"</span>,</span>
 <span>                          max_vintages <span class="op">=</span> <span class="fl">1</span>, clusters <span class="op">=</span> <span class="cn">FALSE</span>,</span>
 <span>                          as <span class="op">=</span> <span class="st">"model"</span>, name <span class="op">=</span> <span class="st">"TOPIA_Z4_MIN"</span><span class="op">)</span></span>

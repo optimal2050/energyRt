@@ -43,7 +43,7 @@ scen <- interpolate_model(mod, name = "EX")
 #> == interpolate_model: EX =============================================
 #> project:   energyRt
 #> model:     TOPIA (in memory)
-#> storage:   in memory, auto-switch to disk at 32.8 GB
+#> storage:   in memory, auto-switch to disk at 34.4 GB
 #> sparse:    TRUE
 #> prune:     TRUE
 #> fold:      none
@@ -77,7 +77,7 @@ scen <- interpolate_model(mod, name = "EX")
 #> (15/29) collecting sets: invest/stock windows
 #> (16/29) settings parameters (discount, period length, timeslice share)
 #> (17/29) building maps: calendar + lifespan
-#> (18/29) ob2mi: interpolating 91 model objects
+#> (18/29) ob2mi: interpolating 92 model objects
 #> (19/29) interpolating parameters over milestone years
 #> (20/29) calendar-filter: restricting parameters to declared timeslices
 #> (21/29) computing equivalent annual costs (EAC)
@@ -92,11 +92,11 @@ scen <- interpolate_model(mod, name = "EX")
 #> ----------------------------------------------------------------------
 #> dimensions: 18 regions, 13 commodities, 72 processes, 4 years, 101 timeslices
 #> size: scenario 'EX'
-#>   dimensions : 206 parameters, 375 maps, 16 sets
-#>   param rows : 160,151
+#>   dimensions : 209 parameters, 377 maps, 17 sets
+#>   param rows : 164,886
 #>   estimate   : ~238,645 variables, ~275,082 constraints (from gating maps)
 #> ----------------------------------------------------------------------
-#> Scenario 'EX' interpolated  (in memory, 43 Mb, 14.0s)
+#> Scenario 'EX' interpolated  (in memory, 45.4 Mb, 12.8s)
 
 # the class of the processes asked for, or of every one of them
 get_process_class(scen, process = c("ECOA", "STG_ELC"))

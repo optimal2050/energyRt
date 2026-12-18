@@ -24,6 +24,7 @@ build_topia(
   thermal_limits = TRUE,
   demand = NULL,
   weather = NULL,
+  wyear = NULL,
   levers = TRUE,
   as = c("kit", "model", "repository"),
   boundary_prices = NULL,
@@ -143,7 +144,19 @@ build_topia(
   and timeframe. A weather frame must cover every `(cluster, region)`
   pair the object's roster declares; a demand frame carrying `load` is a
   relative shape and is scaled to the annual energy the shipped object
-  holds, one carrying `demand` is taken as given.
+  holds, one carrying `demand` is taken as given. The shape of a demand
+  is the weather series it multiplies in (`WLOAD`), so a `load` frame is
+  written there and the demand table keeps the level.
+
+- wyear:
+
+  the weather years of the model, of those
+  [`topia_profiles()`](https://energyRt.org/reference/topia_profiles.md)
+  holds. `NULL` (the default) is the shipped model, on 2025. One year
+  puts that year's wind, sun, inflow and load shape in its place;
+  several are written into the weather objects side by side and declared
+  on the model (`as = "model"`), or returned as the kit's `wyear` for
+  [`newModel()`](https://energyRt.org/reference/newModel.md).
 
 - levers:
 

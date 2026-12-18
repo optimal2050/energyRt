@@ -48,7 +48,7 @@ scen <- interpolate_model(mod, name = "op_example")
 #> == interpolate_model: op_example =====================================
 #> project:   energyRt
 #> model:     op (in memory)
-#> storage:   in memory, auto-switch to disk at 32.7 GB
+#> storage:   in memory, auto-switch to disk at 34.7 GB
 #> sparse:    TRUE
 #> prune:     TRUE
 #> fold:      none

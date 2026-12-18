@@ -15,7 +15,7 @@ folded together by data-raw/topia_assemble.R.'><meta property="og:image" content
 
     <a class="navbar-brand me-2" href="../index.html">energyRt</a>
 
-    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Unreleased version">0.91.5.9026</small>
+    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Unreleased version">0.91.5.9027</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -116,20 +116,22 @@ nation has none. A map draws them with <code>labels = TRUE</code>.</p></dd>
 two provinces are joined by an electricity line.</p></dd>
 
 <dt>weather</dt>
-<dd><p>solar / wind / hydro capacity factors for the two
-calendars TOPIA runs on: a list with one table per calendar,
-<code>topia$weather$d365_h24</code> and <code>topia$weather$d365_h24_1dps</code>. Columns
-<code>dataset</code>, <code>resource</code> (<code>WSOL</code>/<code>WWIN</code>/<code>WHYD</code>), <code>region</code>, <code>cluster</code> (the
-resource grade, <code>NA</code> where ungraded), <code>timeslice</code> and <code>wval</code> (capacity
-factor, 0-1). <code>timeslice</code> holds the labels of the table's calendar and
-<code>region</code> the province codes. The one dataset, <code>sample</code>, is the measured
+<dd><p>solar / wind / hydro capacity factors and load shapes for
+the two calendars TOPIA runs on, in three weather years: a list with
+one table per calendar, <code>topia$weather$d365_h24</code> and
+<code>topia$weather$d365_h24_1dps</code>. Columns <code>dataset</code>, <code>resource</code>
+(<code>WSOL</code>/<code>WWIN</code>/<code>WHYD</code>/<code>WLOAD</code>), <code>region</code>, <code>cluster</code> (the resource grade,
+<code>NA</code> where ungraded), <code>wyear</code> (the weather year: 2019, 2022 or 2025),
+<code>timeslice</code> and <code>wval</code> (capacity factor, 0-1; for <code>WLOAD</code> the load
+relative to the average hour of its year). <code>timeslice</code> holds the labels
+of the table's calendar and <code>region</code> the province codes. The one dataset, <code>sample</code>, is the measured
 graded hourly series on <code>d365_h24</code> – wind in <code>HI</code>/<code>MD</code>/<code>LO</code>, solar in
 <code>FL</code>/<code>TH</code>. The <code>d365_h24_1dps</code> table holds the rows of the hourly one
 on the timeslices of that sample (one day per season), so it carries
 the same grades.</p></dd>
 
 <dt>demand</dt>
-<dd><p>relative electricity-load shapes by province and timeslice,
+<dd><p>relative electricity-load shapes of 2025 by province and timeslice,
 one table per calendar as in <code>weather</code>. Columns <code>dataset</code>, <code>region</code>,
 <code>timeslice</code> and <code>load</code> (relative, mean ~1); scale by a province's annual
 demand and the timeslice shares to get energy per timeslice.</p></dd>
@@ -243,13 +245,13 @@ the article "TOPIA: the model" on the package website</p>
 <span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/base/names.html" class="external-link">names</a></span><span class="op">(</span><span class="va">topia</span><span class="op">$</span><span class="va">weather</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> [1] "d365_h24"      "d365_h24_1dps"</span>
 <span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="va">topia</span><span class="op">$</span><span class="va">weather</span><span class="op">$</span><span class="va">d365_h24_1dps</span><span class="op">)</span></span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   dataset resource region cluster timeslice wval</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 1  sample     WSOL    R01      FL  d015_h00    0</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 2  sample     WSOL    R01      FL  d015_h01    0</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 3  sample     WSOL    R01      FL  d015_h02    0</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 4  sample     WSOL    R01      FL  d015_h03    0</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 5  sample     WSOL    R01      FL  d015_h04    0</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 6  sample     WSOL    R01      FL  d015_h05    0</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   dataset resource region cluster wyear timeslice wval</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1  sample     WSOL    R01      FL  2019  d015_h00    0</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 2  sample     WSOL    R01      FL  2019  d015_h01    0</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 3  sample     WSOL    R01      FL  2019  d015_h02    0</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 4  sample     WSOL    R01      FL  2019  d015_h03    0</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 5  sample     WSOL    R01      FL  2019  d015_h04    0</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 6  sample     WSOL    R01      FL  2019  d015_h05    0</span>
 <span class="r-in"><span><span class="va">topia</span><span class="op">$</span><span class="va">stock</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   tech gw</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 1 ECOA  6</span>

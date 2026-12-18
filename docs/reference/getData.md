@@ -67,6 +67,7 @@ getData(
   run = NULL,
   base_year = FALSE,
   duals = FALSE,
+  wyear = NULL,
   verbose = FALSE
 )
 
@@ -104,6 +105,7 @@ getData(
   run = NULL,
   base_year = FALSE,
   duals = FALSE,
+  wyear = NULL,
   verbose = FALSE
 )
 
@@ -518,6 +520,15 @@ getData(
   reduced cost, the row having been written as a bound on that
   variable). The values are the solver's own and carry the period length
   and the discount factor of their year.
+
+- wyear:
+
+  the weather years of the results, for a scenario operated in several.
+  `NULL` (default) returns every weather year, in the `wyear` column. A
+  weather year, `wyear = 2019`, returns that one. `"mean"` returns the
+  mean over the weather years, weighted as the scenario weighs them,
+  without the column: the expected year, which the objective counts.
+  Meant for annual totals; an hourly profile is one weather year's.
 
 - verbose:
 

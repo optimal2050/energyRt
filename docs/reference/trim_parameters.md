@@ -58,7 +58,7 @@ scen <- interpolate_model(mod, name = "EX")
 #> == interpolate_model: EX =============================================
 #> project:   energyRt
 #> model:     TOPIA (in memory)
-#> storage:   in memory, auto-switch to disk at 32.5 GB
+#> storage:   in memory, auto-switch to disk at 34.4 GB
 #> sparse:    TRUE
 #> prune:     TRUE
 #> fold:      none
@@ -92,7 +92,7 @@ scen <- interpolate_model(mod, name = "EX")
 #> (15/29) collecting sets: invest/stock windows
 #> (16/29) settings parameters (discount, period length, timeslice share)
 #> (17/29) building maps: calendar + lifespan
-#> (18/29) ob2mi: interpolating 91 model objects
+#> (18/29) ob2mi: interpolating 92 model objects
 #> (19/29) interpolating parameters over milestone years
 #> (20/29) calendar-filter: restricting parameters to declared timeslices
 #> (21/29) computing equivalent annual costs (EAC)
@@ -107,24 +107,24 @@ scen <- interpolate_model(mod, name = "EX")
 #> ----------------------------------------------------------------------
 #> dimensions: 18 regions, 13 commodities, 72 processes, 4 years, 101 timeslices
 #> size: scenario 'EX'
-#>   dimensions : 206 parameters, 375 maps, 16 sets
-#>   param rows : 160,151
+#>   dimensions : 209 parameters, 377 maps, 17 sets
+#>   param rows : 164,886
 #>   estimate   : ~238,645 variables, ~275,082 constraints (from gating maps)
 #> ----------------------------------------------------------------------
-#> Scenario 'EX' interpolated  (in memory, 43 Mb, 7.0s)
+#> Scenario 'EX' interpolated  (in memory, 45.4 Mb, 6.1s)
 
 # drop the approximation context the scenario no longer needs; the
 # parameters themselves are untouched
 size(scen)
 #> size: scenario 'EX'
-#>   memory     : 43 Mb
-#>   dimensions : 206 parameters, 375 maps, 16 sets
-#>   param rows : 160,151
+#>   memory     : 45.4 Mb
+#>   dimensions : 209 parameters, 377 maps, 17 sets
+#>   param rows : 164,886
 #>   estimate   : ~238,645 variables, ~275,082 constraints (from gating maps)
 #>   top parameters by rows:
 #>     pTechAf          24,576
 #>     pTechCinp2use    23,424
-#>     pWeather         14,348
+#>     pWeather         19,024
 #>     pTradeIrVarom    10,772
 #>     pTradeIrEff      10,772
 #>     pTechUse2cact     9,600
@@ -139,14 +139,14 @@ size(scen)
 #>     pExportRowPrice   1,920
 size(trim_parameters(scen))
 #> size: scenario 'EX'
-#>   memory     : 43 Mb
-#>   dimensions : 206 parameters, 375 maps, 16 sets
-#>   param rows : 159,294
+#>   memory     : 45.4 Mb
+#>   dimensions : 209 parameters, 377 maps, 17 sets
+#>   param rows : 164,029
 #>   estimate   : ~238,645 variables, ~275,082 constraints (from gating maps)
 #>   top parameters by rows:
 #>     pTechAf          24,576
 #>     pTechCinp2use    23,424
-#>     pWeather         14,348
+#>     pWeather         19,024
 #>     pTradeIrVarom    10,772
 #>     pTradeIrEff      10,772
 #>     pTechUse2cact     9,600

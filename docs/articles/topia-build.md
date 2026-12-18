@@ -138,8 +138,7 @@ The honeycomb layout.
 ### Zones: the province hierarchy
 
 The provinces nest into five zones of uneven size and one nation.
-[`geoscale_leaftable()`](https://optimal2050.github.io/geoscales/r/reference/geoscale_leaftable.html)
-returns this hierarchy.
+`geoscale_leaftable()` returns this hierarchy.
 
 ``` r
 
@@ -272,20 +271,16 @@ region set and calendar.
 
 ``` r
 
-# `d365_h24` is the hourly year of the MEASURED dataset: hourly 2025 series,
-# with wind in three site grades and solar in two mountings. Its sample
-# `d365_h24_1dps` carries the same series on one day per season.
+# `d365_h24` is the hourly year of the MEASURED dataset, with wind in three
+# site grades and solar in two mountings. Its sample `d365_h24_1dps` carries
+# the same series on one day per season. The dataset holds three weather
+# years, 2019, 2022 and 2025; the model is built on 2025, the default.
 prof <- topia_profiles(regions = regions, calendar = "d365_h24")
 head(prof$weather, 3)
 #>   resource cluster region timeslice wval
 #> 1     WHYD    <NA>    R01  d001_h00    1
 #> 2     WHYD    <NA>    R01  d001_h01    1
 #> 3     WHYD    <NA>    R01  d001_h02    1
-head(prof$demand, 3)
-#>   region timeslice   load
-#> 1    R01  d001_h00 1.1518
-#> 2    R01  d001_h01 1.1474
-#> 3    R01  d001_h02 1.1385
 # head(prof$stock, 3) # !!! should not be here, stock is not a profile
 ```
 
@@ -793,23 +788,23 @@ knitr::kable(
 
 | region | cluster |  km2 |   GW |
 |:-------|:--------|-----:|-----:|
-| R01    | HI      |  200 |  1.7 |
-| R01    | MD      |  130 |  1.4 |
-| R02    | LO      | 1250 | 17.9 |
-| R02    | MD      |   90 |  0.9 |
-| R03    | LO      | 2080 | 29.7 |
-| R04    | LO      | 2550 | 36.4 |
-| R05    | LO      | 1710 | 24.4 |
-| R06    | LO      | 1250 | 17.9 |
-| R07    | LO      | 1760 | 25.1 |
-| R08    | LO      | 1710 | 24.4 |
-| R09    | HI      |  200 |  1.7 |
-| R09    | LO      | 1460 | 20.9 |
-| R10    | HI      |  480 |  4.0 |
-| R11    | HI      |  400 |  3.3 |
-| R11    | MD      |  880 |  9.3 |
-| R12    | HI      |  290 |  2.4 |
-| R12    | MD      |  620 |  6.5 |
+| R01    | HI      |  290 |  2.4 |
+| R01    | MD      |  180 |  1.9 |
+| R02    | LO      | 1820 | 26.0 |
+| R02    | MD      |  110 |  1.2 |
+| R03    | LO      | 2920 | 41.7 |
+| R04    | LO      | 3710 | 53.0 |
+| R05    | LO      | 2540 | 36.3 |
+| R06    | LO      | 1830 | 26.1 |
+| R07    | LO      | 2500 | 35.7 |
+| R08    | LO      | 2480 | 35.4 |
+| R09    | HI      |  380 |  3.2 |
+| R09    | LO      | 2060 | 29.4 |
+| R10    | HI      |  610 |  5.1 |
+| R11    | HI      |  670 |  5.6 |
+| R11    | MD      | 1180 | 12.4 |
+| R12    | HI      |  440 |  3.7 |
+| R12    | MD      |  860 |  9.1 |
 
 Wind land by region and grade, and the capacity it supports (GW)
 {.table}
@@ -1055,7 +1050,9 @@ repo_supply <- newRepository(
 ## Weather
 
 `WSOL`, `WWIN`, and `WHYD` contain hourly capacity factors by region and
-timeslice for solar, wind, and hydro.
+timeslice for solar, wind, and hydro. `WLOAD` is the fourth series of
+the weather year: the hourly shape of the electricity load, relative to
+the average hour.
 
 ``` r
 
@@ -1108,9 +1105,23 @@ WHYD <- newWeather(
   weather = whyd
 )
 
+# The load follows the weather as wind and sun do, so its shape is a weather
+# series as well: 1 is the average hour of the year, and the mean over the
+# year is 1.
+wload <- prof$weather |>
+  filter(resource == "WLOAD") |>
+  select(region, timeslice, wval)
+
+WLOAD <- newWeather(
+  name = "WLOAD",
+  desc = "Load shape by timeslice and region, relative to the average hour",
+  timeframe = "HOUR",
+  weather = wload
+)
+
 repo_weather <- newRepository(
   name = "topia_weather",
-  WSOL, WWIN, WHYD
+  WSOL, WWIN, WHYD, WLOAD
 )
 ```
 
@@ -1131,18 +1142,18 @@ knitr::kable(cf_summary, digits = 3, caption = "Annual mean capacity factor by r
 
 | region |  WSOL |  WWIN |
 |:-------|------:|------:|
-| R01    | 0.105 | 0.488 |
-| R02    | 0.198 | 0.305 |
-| R03    | 0.213 | 0.215 |
-| R04    | 0.156 | 0.210 |
-| R05    | 0.192 | 0.095 |
-| R06    | 0.181 | 0.213 |
-| R07    | 0.185 | 0.122 |
-| R08    | 0.183 | 0.166 |
-| R09    | 0.125 | 0.408 |
-| R10    | 0.123 | 0.544 |
-| R11    | 0.116 | 0.512 |
-| R12    | 0.120 | 0.496 |
+| R01    | 0.125 | 0.507 |
+| R02    | 0.204 | 0.315 |
+| R03    | 0.223 | 0.204 |
+| R04    | 0.168 | 0.216 |
+| R05    | 0.206 | 0.149 |
+| R06    | 0.190 | 0.239 |
+| R07    | 0.189 | 0.148 |
+| R08    | 0.184 | 0.184 |
+| R09    | 0.137 | 0.416 |
+| R10    | 0.136 | 0.565 |
+| R11    | 0.131 | 0.516 |
+| R12    | 0.129 | 0.517 |
 
 Annual mean capacity factor by region {.table}
 
@@ -1155,7 +1166,7 @@ autoplot(WSOL, calendar = calendar, region = c("R02", "R10"))
 
 ## Demand
 
-`DEM_ELC` defines hourly electricity demand for twelve regions and four
+`DEM_ELC` defines electricity demand for twelve regions and four
 milestone years. The arid west peaks in the evening; the firm and
 industrial north-east is flatter. `R11` is the load centre and `R06` the
 industrial one, between them a third of the system’s demand; `R01`, the
@@ -1203,40 +1214,27 @@ knitr::kable(
 
 Annual electricity demand in 2025, GWh {.table}
 
-Each regional profile is normalized and scaled to its annual demand
-level in the base year. One hourly year is all the shape the model
-needs: the path over the milestones is a scalar per year, declared
-beside it in `@growth`.
+The demand of an hour is the product of three pieces, each declared
+once: the level of the region, the path over the milestones, and the
+hourly shape of the weather year.
 
 ``` r
-
-tsl_share <- calendar@timeslice_share |>
-  as.data.frame() |>
-  select(timeslice, share)
-
-shape <- prof$demand |>
-  left_join(tsl_share, by = "timeslice") |>
-  mutate(w = load * share) |>
-  mutate(w = w / sum(w), .by = region)
-
-# The BASE YEAR alone. One hourly year of demand for twelve regions is
-# already 105,120 numbers; carrying a milestone path would multiply that by
-# the number of milestones for no new information, since every later year is
-# this shape times a scalar. That scalar is `@growth`, declared below.
-dem_elc <- shape |>
-  left_join(levels, by = "region") |>
-  mutate(year = 2025, demand = annual_GWh * w) |>
-  select(region, year, timeslice, demand)
 
 DEM_ELC <- newDemand(
   name = "DEM_ELC",
   desc = "Electricity demand",
   commodity = "ELC",
   unit = "GWh",
-  demand = dem_elc,
-  # the projection: the base-year shape times a scalar per milestone. Two
-  # anchors describe a straight path, and the rule fills what lies between.
-  growth = data.frame(year = c(2025, 2050), growth = c(1.0, 1.5))
+  # the level: the energy of an average hour, one number per region. The
+  # table names no timeslice and no year, so it holds in every one of them.
+  demand = levels |>
+    mutate(demand = annual_GWh / 8760) |>
+    select(region, demand),
+  # the path: a scalar per milestone. Two anchors describe a straight line,
+  # and the rule fills what lies between.
+  scale = data.frame(year = c(2025, 2050), scale = c(1.0, 1.5)),
+  # the shape: the load series of the weather year, multiplied in hour by hour
+  weather = data.frame(weather = "WLOAD", wdem = 1)
 )
 
 repo_demand <- newRepository(
@@ -1245,37 +1243,49 @@ repo_demand <- newRepository(
 )
 ```
 
+| Piece | Slot | Size |
+|----|----|----|
+| level per region | `DEM_ELC@demand` | 12 numbers |
+| path over the milestones | `DEM_ELC@scale` | 2 numbers |
+| hourly shape | `WLOAD@weather` | 12 x 8,760 numbers per weather year |
+
+In region `R11` the average hour of 2025 carries 48,000 / 8,760 = 5.48
+GWh. In 2030 the scale is 1.1, and an hour where `WLOAD` reads 1.3 then
+asks for 5.48 x 1.1 x 1.3 = 7.84 GWh.
+
+The shape is kept out of the demand table because it belongs to the
+weather year. A scenario run on several weather years reads a load shape
+for each of them from `WLOAD`, next to that year’s wind and sun, while
+the level and the path stay as declared here.
+
 ### The projection
 
-A projection is the base year times a path, and `@growth` is where the
-path is declared. The factor is interpolated `back.inter.forth`, the
-rule `pDemand` itself carries, so declaring the two ends is enough
-wherever the path is a straight line: 1.1 in 2030 and 1.3 in 2040 follow
-from a table that never mentions them.
+A projection is the base year times a path, and `@scale` is where the
+path is declared. The scale is interpolated `back.inter.forth`, linear
+between the years declared, so declaring the two ends is enough wherever
+the path is a straight line: 1.1 in 2030 and 1.3 in 2040 follow from a
+table that never mentions them.
 
 ``` r
 
-DEM_ELC@growth
-#>   cluster region year growth
-#> 1    <NA>   <NA> 2025    1.0
-#> 2    <NA>   <NA> 2050    1.5
+DEM_ELC@scale
+#>   cluster region year scale
+#> 1    <NA>   <NA> 2025   1.0
+#> 2    <NA>   <NA> 2050   1.5
 
-# the factor the milestones in between resolve to
-approx(DEM_ELC@growth$year, DEM_ELC@growth$growth,
+# the scale the milestones in between resolve to
+approx(DEM_ELC@scale$year, DEM_ELC@scale$scale,
        xout = c(2025, 2030, 2040, 2050))$y
 #> [1] 1.0 1.1 1.3 1.5
 ```
 
 A path with a bend needs its corners declared and nothing else: anchor
 the years where the slope changes and let the rule draw the straight
-pieces. What never needs declaring is the hourly shape, which is the
-part that costs 105,120 numbers a year – the slot leaves `@demand` at
-one year however long the horizon runs.
+pieces.
 
-The factor reaches no solver. It is multiplied into `pDemand` as the
-model is interpolated, so the matrix is the one the product would have
-written, and `@demand` beside `@growth` stays the pair of numbers worth
-reading.
+The scale is a model parameter of its own, `pDemScale`, multiplied with
+the demand in the demand equation; the weather factor is another,
+`pDemWeather`.
 
 The projected demand, interpolated across years, can be displayed as an
 `"area"` plot of the annual totals stacked by region over every year
@@ -1286,29 +1296,19 @@ band.
 ``` r
 
 autoplot(DEM_ELC, style = "area")
+#> 'DEM_ELC' carries a weather factor (WLOAD): the chart shows the demand before it.
 ```
 
 ![](topia-build_files/figure-html/demand-annual-1.png)
 
-Sub-annual profiles can be displayed by changing the style to `"line"`
-or `"heatmap"`, filtered by region and year.
+The hourly shape is read off the weather series.
 
 ``` r
 
-autoplot(DEM_ELC, calendar = calendar, style = "line", 
-         region = c("R06", "R11"), year = 2025)
+autoplot(WLOAD, calendar = calendar, region = c("R06", "R11"))
 ```
 
 ![](topia-build_files/figure-html/demand-plot-1.png)
-
-``` r
-
-
-autoplot(DEM_ELC, calendar = calendar, style = "heatmap", 
-         region = c("R11"), year = 2025)
-```
-
-![](topia-build_files/figure-html/demand-plot-2.png)
 
 ## Technologies
 
@@ -2456,7 +2456,7 @@ repo <- newRepository(
   repo_demand
 )
 repo
-#> repository 'topia': 55 objects.
+#> repository 'topia': 56 objects.
 ```
 
 ## The model

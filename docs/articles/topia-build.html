@@ -26,7 +26,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">energyRt</a>
 
-    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Unreleased version">0.91.5.9026</small>
+    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Unreleased version">0.91.5.9027</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -99,7 +99,7 @@
   <main id="main" class="col-md-9"><div class="page-header">
       <img src="../logo.png" class="logo" alt=""><h1>TOPIA I: building the model</h1>
             
-            <h4 data-toc-skip class="date">2026-12-16</h4>
+            <h4 data-toc-skip class="date">2026-12-18</h4>
       
       <small class="dont-index">Source: <a href="https://github.com/optimal2050/energyRt/blob/HEAD/vignettes/topia-build.Rmd" class="external-link"><code>vignettes/topia-build.Rmd</code></a></small>
       <div class="d-none name"><code>topia-build.Rmd</code></div>
@@ -298,13 +298,13 @@ four layouts and carries no transmission at all, so it has to meet its
 own demand in every hour from what it holds locally.</p>
 <div class="sourceCode" id="cb2"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">gs</span> <span class="op">&lt;-</span> <span class="va">topia</span><span class="op">$</span><span class="va">geoscales</span><span class="op">$</span><span class="va">honeycomb</span></span>
-<span><span class="va">regions</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://optimal2050.github.io/geoscales/r/reference/geoscale_regions.html" class="external-link">geoscale_regions</a></span><span class="op">(</span><span class="va">gs</span>, geoframe <span class="op">=</span> <span class="st">"province"</span><span class="op">)</span></span>
+<span><span class="va">regions</span> <span class="op">&lt;-</span> <span class="fu">geoscale_regions</span><span class="op">(</span><span class="va">gs</span>, geoframe <span class="op">=</span> <span class="st">"province"</span><span class="op">)</span></span>
 <span><span class="va">regions</span></span>
 <span><span class="co">#&gt;  [1] "R01" "R02" "R03" "R04" "R05" "R06" "R07" "R08" "R09" "R10" "R11" "R12"</span></span>
 <span></span>
 <span><span class="co"># the zones the fossil fuels balance on, and where the rest of the world</span></span>
 <span><span class="co"># reaches the model</span></span>
-<span><span class="va">zones</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://optimal2050.github.io/geoscales/r/reference/geoscale_regions.html" class="external-link">geoscale_regions</a></span><span class="op">(</span><span class="va">gs</span>, geoframe <span class="op">=</span> <span class="st">"zone"</span><span class="op">)</span></span>
+<span><span class="va">zones</span> <span class="op">&lt;-</span> <span class="fu">geoscale_regions</span><span class="op">(</span><span class="va">gs</span>, geoframe <span class="op">=</span> <span class="st">"zone"</span><span class="op">)</span></span>
 <span><span class="va">zones</span></span>
 <span><span class="co">#&gt; [1] "Z1" "Z2" "Z3" "Z4" "Z5"</span></span></code></pre></div>
 <div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
@@ -316,14 +316,14 @@ own demand in every hour from what it holds locally.</p>
 <h3 id="zones-the-province-hierarchy">Zones: the province hierarchy<a class="anchor" aria-label="anchor" href="#zones-the-province-hierarchy"></a>
 </h3>
 <p>The provinces nest into five zones of uneven size and one nation.
-<code><a href="https://optimal2050.github.io/geoscales/r/reference/geoscale_leaftable.html" class="external-link">geoscale_leaftable()</a></code> returns this hierarchy.</p>
+<code>geoscale_leaftable()</code> returns this hierarchy.</p>
 <div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">geo</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/as.data.frame.html" class="external-link">as.data.frame</a></span><span class="op">(</span><span class="fu"><a href="https://optimal2050.github.io/geoscales/r/reference/geoscale_leaftable.html" class="external-link">geoscale_leaftable</a></span><span class="op">(</span><span class="va">gs</span><span class="op">)</span><span class="op">)</span></span>
+<code class="sourceCode R"><span><span class="va">geo</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/as.data.frame.html" class="external-link">as.data.frame</a></span><span class="op">(</span><span class="fu">geoscale_leaftable</span><span class="op">(</span><span class="va">gs</span><span class="op">)</span><span class="op">)</span></span>
 <span></span>
 <span><span class="co"># `region` is the ATOM KEY the constructor adds -- a copy of the finest</span></span>
 <span><span class="co"># geoframe, so a downstream model can always join on one name. It is dropped</span></span>
 <span><span class="co"># from the printed table because it repeats `province`.</span></span>
-<span><span class="fu">knitr</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/pkg/knitr/man/kable.html" class="external-link">kable</a></span><span class="op">(</span><span class="va">geo</span><span class="op">[</span>, <span class="fu"><a href="https://generics.r-lib.org/reference/setops.html" class="external-link">setdiff</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/names.html" class="external-link">names</a></span><span class="op">(</span><span class="va">geo</span><span class="op">)</span>, <span class="st">"region"</span><span class="op">)</span><span class="op">]</span>,</span>
+<span><span class="fu">knitr</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/pkg/knitr/man/kable.html" class="external-link">kable</a></span><span class="op">(</span><span class="va">geo</span><span class="op">[</span>, <span class="fu"><a href="https://rdrr.io/r/base/sets.html" class="external-link">setdiff</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/names.html" class="external-link">names</a></span><span class="op">(</span><span class="va">geo</span><span class="op">)</span>, <span class="st">"region"</span><span class="op">)</span><span class="op">]</span>,</span>
 <span>             caption <span class="op">=</span> <span class="st">"The province hierarchy"</span><span class="op">)</span></span></code></pre></div>
 <table class="table">
 <caption>The province hierarchy</caption>
@@ -485,7 +485,7 @@ the wind coast.</p>
 own weather delivers. The grades are measured rather than assigned: see
 “Input profiles” below.</p>
 <div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="https://optimal2050.github.io/geoscales/r/reference/gg_geoscale.html" class="external-link">gg_geoscale</a></span><span class="op">(</span><span class="va">gs</span>,</span>
+<code class="sourceCode R"><span><span class="fu">gg_geoscale</span><span class="op">(</span><span class="va">gs</span>,</span>
 <span>  type <span class="op">=</span> <span class="st">"stack"</span>, view <span class="op">=</span> <span class="st">"pyramid"</span>, direction <span class="op">=</span> <span class="st">"up"</span>,</span>
 <span>  outline <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"zone"</span><span class="op">)</span>, outline_colour <span class="op">=</span> <span class="st">"black"</span>,</span>
 <span>  frame <span class="op">=</span> <span class="cn">TRUE</span>, frame_fill <span class="op">=</span> <span class="fu"><a href="https://scales.r-lib.org/reference/alpha.html" class="external-link">alpha</a></span><span class="op">(</span><span class="st">"grey60"</span>, <span class="fl">0.10</span><span class="op">)</span></span>
@@ -550,20 +550,16 @@ about the system.</p>
 <p><code><a href="../reference/topia_profiles.html">topia_profiles()</a></code> returns weather, demand, and base-year
 stock profiles for a selected region set and calendar.</p>
 <div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="co"># `d365_h24` is the hourly year of the MEASURED dataset: hourly 2025 series,</span></span>
-<span><span class="co"># with wind in three site grades and solar in two mountings. Its sample</span></span>
-<span><span class="co"># `d365_h24_1dps` carries the same series on one day per season.</span></span>
+<code class="sourceCode R"><span><span class="co"># `d365_h24` is the hourly year of the MEASURED dataset, with wind in three</span></span>
+<span><span class="co"># site grades and solar in two mountings. Its sample `d365_h24_1dps` carries</span></span>
+<span><span class="co"># the same series on one day per season. The dataset holds three weather</span></span>
+<span><span class="co"># years, 2019, 2022 and 2025; the model is built on 2025, the default.</span></span>
 <span><span class="va">prof</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/topia_profiles.html">topia_profiles</a></span><span class="op">(</span>regions <span class="op">=</span> <span class="va">regions</span>, calendar <span class="op">=</span> <span class="st">"d365_h24"</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="va">prof</span><span class="op">$</span><span class="va">weather</span>, <span class="fl">3</span><span class="op">)</span></span>
 <span><span class="co">#&gt;   resource cluster region timeslice wval</span></span>
 <span><span class="co">#&gt; 1     WHYD    &lt;NA&gt;    R01  d001_h00    1</span></span>
 <span><span class="co">#&gt; 2     WHYD    &lt;NA&gt;    R01  d001_h01    1</span></span>
 <span><span class="co">#&gt; 3     WHYD    &lt;NA&gt;    R01  d001_h02    1</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="va">prof</span><span class="op">$</span><span class="va">demand</span>, <span class="fl">3</span><span class="op">)</span></span>
-<span><span class="co">#&gt;   region timeslice   load</span></span>
-<span><span class="co">#&gt; 1    R01  d001_h00 1.1518</span></span>
-<span><span class="co">#&gt; 2    R01  d001_h01 1.1474</span></span>
-<span><span class="co">#&gt; 3    R01  d001_h02 1.1385</span></span>
 <span><span class="co"># head(prof$stock, 3) # !!! should not be here, stock is not a profile</span></span></code></pre></div>
 </div>
 <div class="section level2">
@@ -753,13 +749,13 @@ because anything orders it to.</p>
 <span><span class="co"># every step meets every year, which is the expansion wanted here -- said</span></span>
 <span><span class="co"># out loud, because dplyr warns about a many-to-many join it has to infer</span></span>
 <span><span class="va">fuel_supply</span> <span class="op">&lt;-</span> <span class="va">fuel_base</span> <span class="op">|&gt;</span></span>
-<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/mutate-joins.html" class="external-link">left_join</a></span><span class="op">(</span><span class="va">fuel_path</span>, by <span class="op">=</span> <span class="st">"fuel"</span>, relationship <span class="op">=</span> <span class="st">"many-to-many"</span><span class="op">)</span> <span class="op">|&gt;</span></span>
-<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/mutate.html" class="external-link">mutate</a></span><span class="op">(</span>cost <span class="op">=</span> <span class="va">price0</span> <span class="op">*</span> <span class="va">price_x</span>, ava.up <span class="op">=</span> <span class="va">ava0</span> <span class="op">*</span> <span class="va">volume_x</span><span class="op">)</span> <span class="op">|&gt;</span></span>
-<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/select.html" class="external-link">select</a></span><span class="op">(</span><span class="va">fuel</span>, <span class="va">region</span>, <span class="va">cluster</span>, <span class="va">year</span>, <span class="va">ava.up</span>, <span class="va">cost</span><span class="op">)</span> <span class="op">|&gt;</span></span>
-<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/arrange.html" class="external-link">arrange</a></span><span class="op">(</span><span class="va">fuel</span>, <span class="va">cluster</span>, <span class="va">year</span><span class="op">)</span></span>
+<span>  <span class="fu">left_join</span><span class="op">(</span><span class="va">fuel_path</span>, by <span class="op">=</span> <span class="st">"fuel"</span>, relationship <span class="op">=</span> <span class="st">"many-to-many"</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu">mutate</span><span class="op">(</span>cost <span class="op">=</span> <span class="va">price0</span> <span class="op">*</span> <span class="va">price_x</span>, ava.up <span class="op">=</span> <span class="va">ava0</span> <span class="op">*</span> <span class="va">volume_x</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu">select</span><span class="op">(</span><span class="va">fuel</span>, <span class="va">region</span>, <span class="va">cluster</span>, <span class="va">year</span>, <span class="va">ava.up</span>, <span class="va">cost</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu">arrange</span><span class="op">(</span><span class="va">fuel</span>, <span class="va">cluster</span>, <span class="va">year</span><span class="op">)</span></span>
 <span></span>
-<span><span class="va">coa_supply</span> <span class="op">&lt;-</span> <span class="va">fuel_supply</span> <span class="op">|&gt;</span> <span class="fu"><a href="https://dplyr.tidyverse.org/reference/filter.html" class="external-link">filter</a></span><span class="op">(</span><span class="va">fuel</span> <span class="op">==</span> <span class="st">"COA"</span><span class="op">)</span> <span class="op">|&gt;</span> <span class="fu"><a href="https://dplyr.tidyverse.org/reference/select.html" class="external-link">select</a></span><span class="op">(</span><span class="op">-</span><span class="va">fuel</span><span class="op">)</span></span>
-<span><span class="va">gas_supply</span> <span class="op">&lt;-</span> <span class="va">fuel_supply</span> <span class="op">|&gt;</span> <span class="fu"><a href="https://dplyr.tidyverse.org/reference/filter.html" class="external-link">filter</a></span><span class="op">(</span><span class="va">fuel</span> <span class="op">==</span> <span class="st">"GAS"</span><span class="op">)</span> <span class="op">|&gt;</span> <span class="fu"><a href="https://dplyr.tidyverse.org/reference/select.html" class="external-link">select</a></span><span class="op">(</span><span class="op">-</span><span class="va">fuel</span><span class="op">)</span></span>
+<span><span class="va">coa_supply</span> <span class="op">&lt;-</span> <span class="va">fuel_supply</span> <span class="op">|&gt;</span> <span class="fu"><a href="https://rdrr.io/r/stats/filter.html" class="external-link">filter</a></span><span class="op">(</span><span class="va">fuel</span> <span class="op">==</span> <span class="st">"COA"</span><span class="op">)</span> <span class="op">|&gt;</span> <span class="fu">select</span><span class="op">(</span><span class="op">-</span><span class="va">fuel</span><span class="op">)</span></span>
+<span><span class="va">gas_supply</span> <span class="op">&lt;-</span> <span class="va">fuel_supply</span> <span class="op">|&gt;</span> <span class="fu"><a href="https://rdrr.io/r/stats/filter.html" class="external-link">filter</a></span><span class="op">(</span><span class="va">fuel</span> <span class="op">==</span> <span class="st">"GAS"</span><span class="op">)</span> <span class="op">|&gt;</span> <span class="fu">select</span><span class="op">(</span><span class="op">-</span><span class="va">fuel</span><span class="op">)</span></span>
 <span></span>
 <span><span class="fu">knitr</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/pkg/knitr/man/kable.html" class="external-link">kable</a></span><span class="op">(</span></span>
 <span>  <span class="va">coa_supply</span>,</span>
@@ -876,7 +872,7 @@ horizon</caption>
 <span>  unit <span class="op">=</span> <span class="st">"PJ"</span>,</span>
 <span>  region <span class="op">=</span> <span class="st">"Z4"</span>,</span>
 <span>  cluster <span class="op">=</span> <span class="va">fuel_steps</span> <span class="op">|&gt;</span></span>
-<span>    <span class="fu"><a href="https://dplyr.tidyverse.org/reference/mutate.html" class="external-link">mutate</a></span><span class="op">(</span>desc <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"open cast"</span>, <span class="st">"shallow seam"</span>, <span class="st">"deep seam"</span><span class="op">)</span><span class="op">)</span>,</span>
+<span>    <span class="fu">mutate</span><span class="op">(</span>desc <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"open cast"</span>, <span class="st">"shallow seam"</span>, <span class="st">"deep seam"</span><span class="op">)</span><span class="op">)</span>,</span>
 <span>  supply <span class="op">=</span> <span class="va">coa_supply</span></span>
 <span><span class="op">)</span></span>
 <span></span>
@@ -891,7 +887,7 @@ horizon</caption>
 <span>  unit <span class="op">=</span> <span class="st">"PJ"</span>,</span>
 <span>  region <span class="op">=</span> <span class="st">"Z2"</span>,</span>
 <span>  cluster <span class="op">=</span> <span class="va">fuel_steps</span> <span class="op">|&gt;</span></span>
-<span>    <span class="fu"><a href="https://dplyr.tidyverse.org/reference/mutate.html" class="external-link">mutate</a></span><span class="op">(</span>desc <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"associated gas"</span>, <span class="st">"conventional"</span>, <span class="st">"tight"</span><span class="op">)</span><span class="op">)</span>,</span>
+<span>    <span class="fu">mutate</span><span class="op">(</span>desc <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"associated gas"</span>, <span class="st">"conventional"</span>, <span class="st">"tight"</span><span class="op">)</span><span class="op">)</span>,</span>
 <span>  supply <span class="op">=</span> <span class="va">gas_supply</span></span>
 <span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="va">SUP_GAS</span>, style <span class="op">=</span> <span class="st">"map"</span>, map <span class="op">=</span> <span class="va">gs</span><span class="op">)</span></span></code></pre></div>
@@ -930,14 +926,14 @@ horizon</caption>
 <span><span class="co"># own price level and the three steps scale around it.</span></span>
 <span><span class="va">bio_supply</span> <span class="op">&lt;-</span> <span class="va">bio</span> <span class="op">|&gt;</span></span>
 <span>  <span class="fu">tidyr</span><span class="fu">::</span><span class="fu"><a href="https://tidyr.tidyverse.org/reference/expand.html" class="external-link">crossing</a></span><span class="op">(</span><span class="va">bio_steps</span><span class="op">[</span><span class="st">"cluster"</span><span class="op">]</span><span class="op">)</span> <span class="op">|&gt;</span></span>
-<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/mutate.html" class="external-link">mutate</a></span><span class="op">(</span></span>
+<span>  <span class="fu">mutate</span><span class="op">(</span></span>
 <span>    share <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>S1 <span class="op">=</span> <span class="fl">0.25</span>, S2 <span class="op">=</span> <span class="fl">0.45</span>, S3 <span class="op">=</span> <span class="fl">0.30</span><span class="op">)</span><span class="op">[</span><span class="va">cluster</span><span class="op">]</span>,</span>
 <span>    mult  <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>S1 <span class="op">=</span> <span class="fl">0.75</span>, S2 <span class="op">=</span> <span class="fl">1.00</span>, S3 <span class="op">=</span> <span class="fl">1.50</span><span class="op">)</span><span class="op">[</span><span class="va">cluster</span><span class="op">]</span>,</span>
 <span>    ava.up <span class="op">=</span> <span class="va">bio_PJ</span> <span class="op">*</span> <span class="va">share</span>,</span>
 <span>    cost <span class="op">=</span> <span class="va">bio_cost</span> <span class="op">*</span> <span class="va">mult</span></span>
 <span>  <span class="op">)</span> <span class="op">|&gt;</span></span>
-<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/select.html" class="external-link">select</a></span><span class="op">(</span><span class="va">region</span>, <span class="va">cluster</span>, <span class="va">ava.up</span>, <span class="va">cost</span><span class="op">)</span> <span class="op">|&gt;</span></span>
-<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/arrange.html" class="external-link">arrange</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/match.html" class="external-link">match</a></span><span class="op">(</span><span class="va">region</span>, <span class="va">regions</span><span class="op">)</span>, <span class="va">cluster</span><span class="op">)</span></span>
+<span>  <span class="fu">select</span><span class="op">(</span><span class="va">region</span>, <span class="va">cluster</span>, <span class="va">ava.up</span>, <span class="va">cost</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu">arrange</span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/match.html" class="external-link">match</a></span><span class="op">(</span><span class="va">region</span>, <span class="va">regions</span><span class="op">)</span>, <span class="va">cluster</span><span class="op">)</span></span>
 <span></span>
 <span><span class="fu">knitr</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/pkg/knitr/man/kable.html" class="external-link">kable</a></span><span class="op">(</span></span>
 <span>  <span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="va">bio_supply</span>, <span class="fl">6</span><span class="op">)</span>,</span>
@@ -1050,8 +1046,8 @@ horizon</caption>
 <span><span class="co"># `EBIO`'s vintage opens in 2030.</span></span>
 <span><span class="va">wst_supply</span> <span class="op">&lt;-</span> <span class="va">wst</span> <span class="op">|&gt;</span></span>
 <span>  <span class="fu">tidyr</span><span class="fu">::</span><span class="fu"><a href="https://tidyr.tidyverse.org/reference/expand.html" class="external-link">crossing</a></span><span class="op">(</span>year <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">2025L</span>, <span class="fl">2030L</span>, <span class="fl">2040L</span>, <span class="fl">2050L</span><span class="op">)</span><span class="op">)</span> <span class="op">|&gt;</span></span>
-<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/mutate.html" class="external-link">mutate</a></span><span class="op">(</span>ava.up <span class="op">=</span> <span class="va">wst_PJ</span>, cost <span class="op">=</span> <span class="fl">0</span><span class="op">)</span> <span class="op">|&gt;</span></span>
-<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/select.html" class="external-link">select</a></span><span class="op">(</span><span class="va">region</span>, <span class="va">year</span>, <span class="va">ava.up</span>, <span class="va">cost</span><span class="op">)</span></span>
+<span>  <span class="fu">mutate</span><span class="op">(</span>ava.up <span class="op">=</span> <span class="va">wst_PJ</span>, cost <span class="op">=</span> <span class="fl">0</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu">select</span><span class="op">(</span><span class="va">region</span>, <span class="va">year</span>, <span class="va">ava.up</span>, <span class="va">cost</span><span class="op">)</span></span>
 <span></span>
 <span><span class="va">SUP_WST</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/newSupply.html">newSupply</a></span><span class="op">(</span></span>
 <span>  name <span class="op">=</span> <span class="st">"SUP_WST"</span>,</span>
@@ -1131,22 +1127,22 @@ kilometres.</p>
 <span><span class="va">SOL_KM2_PER_GW</span> <span class="op">&lt;-</span> <span class="fl">20</span></span>
 <span></span>
 <span><span class="va">grades</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/as.data.frame.html" class="external-link">as.data.frame</a></span><span class="op">(</span><span class="va">topia</span><span class="op">$</span><span class="va">grades</span><span class="op">)</span> <span class="op">|&gt;</span></span>
-<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/filter.html" class="external-link">filter</a></span><span class="op">(</span><span class="va">region</span> <span class="op"><a href="https://rdrr.io/r/base/match.html" class="external-link">%in%</a></span> <span class="va">regions</span><span class="op">)</span></span>
+<span>  <span class="fu"><a href="https://rdrr.io/r/stats/filter.html" class="external-link">filter</a></span><span class="op">(</span><span class="va">region</span> <span class="op"><a href="https://rdrr.io/r/base/match.html" class="external-link">%in%</a></span> <span class="va">regions</span><span class="op">)</span></span>
 <span></span>
 <span><span class="va">land_w</span> <span class="op">&lt;-</span> <span class="va">grades</span> <span class="op">|&gt;</span></span>
-<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/filter.html" class="external-link">filter</a></span><span class="op">(</span><span class="va">resource</span> <span class="op">==</span> <span class="st">"WWIN"</span><span class="op">)</span> <span class="op">|&gt;</span></span>
-<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/transmute.html" class="external-link">transmute</a></span><span class="op">(</span><span class="va">region</span>, <span class="va">cluster</span>,</span>
+<span>  <span class="fu"><a href="https://rdrr.io/r/stats/filter.html" class="external-link">filter</a></span><span class="op">(</span><span class="va">resource</span> <span class="op">==</span> <span class="st">"WWIN"</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu">transmute</span><span class="op">(</span><span class="va">region</span>, <span class="va">cluster</span>,</span>
 <span>            ava.up <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="va">avail</span> <span class="op">*</span> <span class="va">WIND_KM2_PER_CELL</span>, <span class="fl">1</span><span class="op">)</span><span class="op">)</span></span>
 <span></span>
 <span><span class="va">land_s</span> <span class="op">&lt;-</span> <span class="va">grades</span> <span class="op">|&gt;</span></span>
-<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/filter.html" class="external-link">filter</a></span><span class="op">(</span><span class="va">resource</span> <span class="op">==</span> <span class="st">"WSOL"</span>, <span class="va">cluster</span> <span class="op">==</span> <span class="st">"FL"</span><span class="op">)</span> <span class="op">|&gt;</span></span>
-<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/transmute.html" class="external-link">transmute</a></span><span class="op">(</span><span class="va">region</span>, ava.up <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="va">avail</span> <span class="op">*</span> <span class="va">SOL_KM2_PER_CELL</span>, <span class="fl">1</span><span class="op">)</span><span class="op">)</span></span>
+<span>  <span class="fu"><a href="https://rdrr.io/r/stats/filter.html" class="external-link">filter</a></span><span class="op">(</span><span class="va">resource</span> <span class="op">==</span> <span class="st">"WSOL"</span>, <span class="va">cluster</span> <span class="op">==</span> <span class="st">"FL"</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu">transmute</span><span class="op">(</span><span class="va">region</span>, ava.up <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="va">avail</span> <span class="op">*</span> <span class="va">SOL_KM2_PER_CELL</span>, <span class="fl">1</span><span class="op">)</span><span class="op">)</span></span>
 <span></span>
 <span><span class="co"># what that land is worth in GW, which is the number to sanity-check</span></span>
 <span><span class="va">siting</span> <span class="op">&lt;-</span> <span class="va">land_w</span> <span class="op">|&gt;</span></span>
-<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/mutate.html" class="external-link">mutate</a></span><span class="op">(</span>GW <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="va">ava.up</span> <span class="op">/</span> <span class="va">WIND_KM2_PER_GW</span><span class="op">[</span><span class="va">cluster</span><span class="op">]</span>, <span class="fl">1</span><span class="op">)</span><span class="op">)</span> <span class="op">|&gt;</span></span>
-<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/select.html" class="external-link">select</a></span><span class="op">(</span><span class="va">region</span>, <span class="va">cluster</span>, km2 <span class="op">=</span> <span class="va">ava.up</span>, <span class="va">GW</span><span class="op">)</span> <span class="op">|&gt;</span></span>
-<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/arrange.html" class="external-link">arrange</a></span><span class="op">(</span><span class="va">region</span>, <span class="va">cluster</span><span class="op">)</span></span>
+<span>  <span class="fu">mutate</span><span class="op">(</span>GW <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="va">ava.up</span> <span class="op">/</span> <span class="va">WIND_KM2_PER_GW</span><span class="op">[</span><span class="va">cluster</span><span class="op">]</span>, <span class="fl">1</span><span class="op">)</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu">select</span><span class="op">(</span><span class="va">region</span>, <span class="va">cluster</span>, km2 <span class="op">=</span> <span class="va">ava.up</span>, <span class="va">GW</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu">arrange</span><span class="op">(</span><span class="va">region</span>, <span class="va">cluster</span><span class="op">)</span></span>
 <span></span>
 <span><span class="fu">knitr</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/pkg/knitr/man/kable.html" class="external-link">kable</a></span><span class="op">(</span></span>
 <span>  <span class="va">siting</span>,</span>
@@ -1165,104 +1161,104 @@ kilometres.</p>
 <tr class="odd">
 <td align="left">R01</td>
 <td align="left">HI</td>
-<td align="right">200</td>
-<td align="right">1.7</td>
+<td align="right">290</td>
+<td align="right">2.4</td>
 </tr>
 <tr class="even">
 <td align="left">R01</td>
 <td align="left">MD</td>
-<td align="right">130</td>
-<td align="right">1.4</td>
+<td align="right">180</td>
+<td align="right">1.9</td>
 </tr>
 <tr class="odd">
 <td align="left">R02</td>
 <td align="left">LO</td>
-<td align="right">1250</td>
-<td align="right">17.9</td>
+<td align="right">1820</td>
+<td align="right">26.0</td>
 </tr>
 <tr class="even">
 <td align="left">R02</td>
 <td align="left">MD</td>
-<td align="right">90</td>
-<td align="right">0.9</td>
+<td align="right">110</td>
+<td align="right">1.2</td>
 </tr>
 <tr class="odd">
 <td align="left">R03</td>
 <td align="left">LO</td>
-<td align="right">2080</td>
-<td align="right">29.7</td>
+<td align="right">2920</td>
+<td align="right">41.7</td>
 </tr>
 <tr class="even">
 <td align="left">R04</td>
 <td align="left">LO</td>
-<td align="right">2550</td>
-<td align="right">36.4</td>
+<td align="right">3710</td>
+<td align="right">53.0</td>
 </tr>
 <tr class="odd">
 <td align="left">R05</td>
 <td align="left">LO</td>
-<td align="right">1710</td>
-<td align="right">24.4</td>
+<td align="right">2540</td>
+<td align="right">36.3</td>
 </tr>
 <tr class="even">
 <td align="left">R06</td>
 <td align="left">LO</td>
-<td align="right">1250</td>
-<td align="right">17.9</td>
+<td align="right">1830</td>
+<td align="right">26.1</td>
 </tr>
 <tr class="odd">
 <td align="left">R07</td>
 <td align="left">LO</td>
-<td align="right">1760</td>
-<td align="right">25.1</td>
+<td align="right">2500</td>
+<td align="right">35.7</td>
 </tr>
 <tr class="even">
 <td align="left">R08</td>
 <td align="left">LO</td>
-<td align="right">1710</td>
-<td align="right">24.4</td>
+<td align="right">2480</td>
+<td align="right">35.4</td>
 </tr>
 <tr class="odd">
 <td align="left">R09</td>
 <td align="left">HI</td>
-<td align="right">200</td>
-<td align="right">1.7</td>
+<td align="right">380</td>
+<td align="right">3.2</td>
 </tr>
 <tr class="even">
 <td align="left">R09</td>
 <td align="left">LO</td>
-<td align="right">1460</td>
-<td align="right">20.9</td>
+<td align="right">2060</td>
+<td align="right">29.4</td>
 </tr>
 <tr class="odd">
 <td align="left">R10</td>
 <td align="left">HI</td>
-<td align="right">480</td>
-<td align="right">4.0</td>
+<td align="right">610</td>
+<td align="right">5.1</td>
 </tr>
 <tr class="even">
 <td align="left">R11</td>
 <td align="left">HI</td>
-<td align="right">400</td>
-<td align="right">3.3</td>
+<td align="right">670</td>
+<td align="right">5.6</td>
 </tr>
 <tr class="odd">
 <td align="left">R11</td>
 <td align="left">MD</td>
-<td align="right">880</td>
-<td align="right">9.3</td>
+<td align="right">1180</td>
+<td align="right">12.4</td>
 </tr>
 <tr class="even">
 <td align="left">R12</td>
 <td align="left">HI</td>
-<td align="right">290</td>
-<td align="right">2.4</td>
+<td align="right">440</td>
+<td align="right">3.7</td>
 </tr>
 <tr class="odd">
 <td align="left">R12</td>
 <td align="left">MD</td>
-<td align="right">620</td>
-<td align="right">6.5</td>
+<td align="right">860</td>
+<td align="right">9.1</td>
 </tr>
 </tbody>
 </table>
@@ -1283,22 +1279,22 @@ compared.</p>
 <span>     <span class="st">"MD"</span>,            <span class="st">"open country"</span>,      <span class="fl">2</span>,</span>
 <span>     <span class="st">"LO"</span>,          <span class="st">"inland terrain"</span>,      <span class="fl">3</span></span>
 <span><span class="op">)</span> <span class="op">|&gt;</span></span>
-<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/mutate-joins.html" class="external-link">inner_join</a></span><span class="op">(</span><span class="fu"><a href="https://dplyr.tidyverse.org/reference/distinct.html" class="external-link">distinct</a></span><span class="op">(</span><span class="va">land_w</span>, <span class="va">cluster</span>, <span class="va">region</span><span class="op">)</span>, by <span class="op">=</span> <span class="st">"cluster"</span><span class="op">)</span> <span class="op">|&gt;</span></span>
-<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/select.html" class="external-link">select</a></span><span class="op">(</span><span class="va">cluster</span>, <span class="va">desc</span>, <span class="va">region</span>, <span class="va">order</span><span class="op">)</span></span>
+<span>  <span class="fu">inner_join</span><span class="op">(</span><span class="fu">distinct</span><span class="op">(</span><span class="va">land_w</span>, <span class="va">cluster</span>, <span class="va">region</span><span class="op">)</span>, by <span class="op">=</span> <span class="st">"cluster"</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu">select</span><span class="op">(</span><span class="va">cluster</span>, <span class="va">desc</span>, <span class="va">region</span>, <span class="va">order</span><span class="op">)</span></span>
 <span></span>
 <span><span class="va">sol_cl</span> <span class="op">&lt;-</span> <span class="fu">tibble</span><span class="fu">::</span><span class="fu"><a href="https://tibble.tidyverse.org/reference/tribble.html" class="external-link">tribble</a></span><span class="op">(</span></span>
 <span>  <span class="op">~</span><span class="va">cluster</span>,                 <span class="op">~</span><span class="va">desc</span>, <span class="op">~</span><span class="va">order</span>,</span>
 <span>     <span class="st">"FL"</span>,                   <span class="st">"fixed tilt"</span>,      <span class="fl">1</span>,</span>
 <span>     <span class="st">"TH"</span>, <span class="st">"horizontal single-axis track"</span>,      <span class="fl">2</span></span>
 <span><span class="op">)</span> <span class="op">|&gt;</span></span>
-<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/mutate-joins.html" class="external-link">inner_join</a></span><span class="op">(</span></span>
-<span>    <span class="va">grades</span> <span class="op">|&gt;</span> <span class="fu"><a href="https://dplyr.tidyverse.org/reference/filter.html" class="external-link">filter</a></span><span class="op">(</span><span class="va">resource</span> <span class="op">==</span> <span class="st">"WSOL"</span><span class="op">)</span> <span class="op">|&gt;</span> <span class="fu"><a href="https://dplyr.tidyverse.org/reference/distinct.html" class="external-link">distinct</a></span><span class="op">(</span><span class="va">cluster</span>, <span class="va">region</span><span class="op">)</span>,</span>
+<span>  <span class="fu">inner_join</span><span class="op">(</span></span>
+<span>    <span class="va">grades</span> <span class="op">|&gt;</span> <span class="fu"><a href="https://rdrr.io/r/stats/filter.html" class="external-link">filter</a></span><span class="op">(</span><span class="va">resource</span> <span class="op">==</span> <span class="st">"WSOL"</span><span class="op">)</span> <span class="op">|&gt;</span> <span class="fu">distinct</span><span class="op">(</span><span class="va">cluster</span>, <span class="va">region</span><span class="op">)</span>,</span>
 <span>    by <span class="op">=</span> <span class="st">"cluster"</span></span>
 <span>  <span class="op">)</span> <span class="op">|&gt;</span></span>
-<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/select.html" class="external-link">select</a></span><span class="op">(</span><span class="va">cluster</span>, <span class="va">desc</span>, <span class="va">region</span>, <span class="va">order</span><span class="op">)</span></span>
+<span>  <span class="fu">select</span><span class="op">(</span><span class="va">cluster</span>, <span class="va">desc</span>, <span class="va">region</span>, <span class="va">order</span><span class="op">)</span></span>
 <span></span>
 <span><span class="fu">knitr</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/pkg/knitr/man/kable.html" class="external-link">kable</a></span><span class="op">(</span></span>
-<span>  <span class="va">win_cl</span> <span class="op">|&gt;</span> <span class="fu"><a href="https://dplyr.tidyverse.org/reference/count.html" class="external-link">count</a></span><span class="op">(</span><span class="va">cluster</span>, name <span class="op">=</span> <span class="st">"regions"</span><span class="op">)</span>,</span>
+<span>  <span class="va">win_cl</span> <span class="op">|&gt;</span> <span class="fu">count</span><span class="op">(</span><span class="va">cluster</span>, name <span class="op">=</span> <span class="st">"regions"</span><span class="op">)</span>,</span>
 <span>  caption <span class="op">=</span> <span class="st">"Regions offering each wind grade"</span></span>
 <span><span class="op">)</span></span></code></pre></div>
 <table class="table">
@@ -1472,7 +1468,7 @@ unbounded export there was never a reason to store anything.</p>
 <span>  commodity <span class="op">=</span> <span class="st">"H2"</span>,</span>
 <span>  unit <span class="op">=</span> <span class="st">"GWh"</span>,</span>
 <span>  region <span class="op">=</span> <span class="va">h2_ports</span><span class="op">$</span><span class="va">region</span>,</span>
-<span>  export <span class="op">=</span> <span class="va">h2_ports</span> <span class="op">|&gt;</span> <span class="fu"><a href="https://dplyr.tidyverse.org/reference/mutate.html" class="external-link">mutate</a></span><span class="op">(</span>price <span class="op">=</span> <span class="fl">0.09</span><span class="op">)</span></span>
+<span>  export <span class="op">=</span> <span class="va">h2_ports</span> <span class="op">|&gt;</span> <span class="fu">mutate</span><span class="op">(</span>price <span class="op">=</span> <span class="fl">0.09</span><span class="op">)</span></span>
 <span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="va">EXP_H2</span>, style <span class="op">=</span> <span class="st">"map"</span>, map <span class="op">=</span> <span class="va">gs</span><span class="op">)</span></span></code></pre></div>
 <p><img src="topia-build_files/figure-html/imports-3.png"><!-- --></p>
@@ -1491,7 +1487,8 @@ unbounded export there was never a reason to store anything.</p>
 </h2>
 <p><code>WSOL</code>, <code>WWIN</code>, and <code>WHYD</code> contain
 hourly capacity factors by region and timeslice for solar, wind, and
-hydro.</p>
+hydro. <code>WLOAD</code> is the fourth series of the weather year: the
+hourly shape of the electricity load, relative to the average hour.</p>
 <div class="sourceCode" id="cb27"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="co"># The grades are MEASURED, not derived. Each series is the mean of the</span></span>
 <span><span class="co"># weather cells whose own annual capacity factor falls in that band, so the</span></span>
@@ -1502,20 +1499,20 @@ hydro.</p>
 <span><span class="co"># A region carries only the grades its own ground reaches: the island and the</span></span>
 <span><span class="co"># north coast have no inland tier, and the becalmed interior has nothing else.</span></span>
 <span><span class="va">wwin</span> <span class="op">&lt;-</span> <span class="va">prof</span><span class="op">$</span><span class="va">weather</span> <span class="op">|&gt;</span></span>
-<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/filter.html" class="external-link">filter</a></span><span class="op">(</span><span class="va">resource</span> <span class="op">==</span> <span class="st">"WWIN"</span><span class="op">)</span> <span class="op">|&gt;</span></span>
-<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/select.html" class="external-link">select</a></span><span class="op">(</span><span class="va">region</span>, <span class="va">cluster</span>, <span class="va">timeslice</span>, <span class="va">wval</span><span class="op">)</span></span>
+<span>  <span class="fu"><a href="https://rdrr.io/r/stats/filter.html" class="external-link">filter</a></span><span class="op">(</span><span class="va">resource</span> <span class="op">==</span> <span class="st">"WWIN"</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu">select</span><span class="op">(</span><span class="va">region</span>, <span class="va">cluster</span>, <span class="va">timeslice</span>, <span class="va">wval</span><span class="op">)</span></span>
 <span></span>
 <span><span class="co"># Solar is graded by MOUNTING rather than by site: within a territory the best</span></span>
 <span><span class="co"># and the median cell differ by a few per cent, while single-axis tracking on</span></span>
 <span><span class="co"># the same ground is worth about a fifth more energy and moves the peak into</span></span>
 <span><span class="co"># the morning. Tracking is offered only where the resource repays it.</span></span>
 <span><span class="va">wsol</span> <span class="op">&lt;-</span> <span class="va">prof</span><span class="op">$</span><span class="va">weather</span> <span class="op">|&gt;</span></span>
-<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/filter.html" class="external-link">filter</a></span><span class="op">(</span><span class="va">resource</span> <span class="op">==</span> <span class="st">"WSOL"</span><span class="op">)</span> <span class="op">|&gt;</span></span>
-<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/select.html" class="external-link">select</a></span><span class="op">(</span><span class="va">region</span>, <span class="va">cluster</span>, <span class="va">timeslice</span>, <span class="va">wval</span><span class="op">)</span></span>
+<span>  <span class="fu"><a href="https://rdrr.io/r/stats/filter.html" class="external-link">filter</a></span><span class="op">(</span><span class="va">resource</span> <span class="op">==</span> <span class="st">"WSOL"</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu">select</span><span class="op">(</span><span class="va">region</span>, <span class="va">cluster</span>, <span class="va">timeslice</span>, <span class="va">wval</span><span class="op">)</span></span>
 <span></span>
 <span><span class="va">whyd</span> <span class="op">&lt;-</span> <span class="va">prof</span><span class="op">$</span><span class="va">weather</span> <span class="op">|&gt;</span></span>
-<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/filter.html" class="external-link">filter</a></span><span class="op">(</span><span class="va">resource</span> <span class="op">==</span> <span class="st">"WHYD"</span><span class="op">)</span> <span class="op">|&gt;</span></span>
-<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/select.html" class="external-link">select</a></span><span class="op">(</span><span class="va">region</span>, <span class="va">timeslice</span>, <span class="va">wval</span><span class="op">)</span></span>
+<span>  <span class="fu"><a href="https://rdrr.io/r/stats/filter.html" class="external-link">filter</a></span><span class="op">(</span><span class="va">resource</span> <span class="op">==</span> <span class="st">"WHYD"</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu">select</span><span class="op">(</span><span class="va">region</span>, <span class="va">timeslice</span>, <span class="va">wval</span><span class="op">)</span></span>
 <span></span>
 <span><span class="va">WSOL</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/newWeather.html">newWeather</a></span><span class="op">(</span></span>
 <span>  name <span class="op">=</span> <span class="st">"WSOL"</span>,</span>
@@ -1542,19 +1539,33 @@ hydro.</p>
 <span>  weather <span class="op">=</span> <span class="va">whyd</span></span>
 <span><span class="op">)</span></span>
 <span></span>
+<span><span class="co"># The load follows the weather as wind and sun do, so its shape is a weather</span></span>
+<span><span class="co"># series as well: 1 is the average hour of the year, and the mean over the</span></span>
+<span><span class="co"># year is 1.</span></span>
+<span><span class="va">wload</span> <span class="op">&lt;-</span> <span class="va">prof</span><span class="op">$</span><span class="va">weather</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="https://rdrr.io/r/stats/filter.html" class="external-link">filter</a></span><span class="op">(</span><span class="va">resource</span> <span class="op">==</span> <span class="st">"WLOAD"</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu">select</span><span class="op">(</span><span class="va">region</span>, <span class="va">timeslice</span>, <span class="va">wval</span><span class="op">)</span></span>
+<span></span>
+<span><span class="va">WLOAD</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/newWeather.html">newWeather</a></span><span class="op">(</span></span>
+<span>  name <span class="op">=</span> <span class="st">"WLOAD"</span>,</span>
+<span>  desc <span class="op">=</span> <span class="st">"Load shape by timeslice and region, relative to the average hour"</span>,</span>
+<span>  timeframe <span class="op">=</span> <span class="st">"HOUR"</span>,</span>
+<span>  weather <span class="op">=</span> <span class="va">wload</span></span>
+<span><span class="op">)</span></span>
+<span></span>
 <span><span class="va">repo_weather</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/newRepository.html">newRepository</a></span><span class="op">(</span></span>
 <span>  name <span class="op">=</span> <span class="st">"topia_weather"</span>,</span>
-<span>  <span class="va">WSOL</span>, <span class="va">WWIN</span>, <span class="va">WHYD</span></span>
+<span>  <span class="va">WSOL</span>, <span class="va">WWIN</span>, <span class="va">WHYD</span>, <span class="va">WLOAD</span></span>
 <span><span class="op">)</span></span></code></pre></div>
 <p>The series are measured, so the capacity factors follow no designed
 gradient: the summary below is what each province’s own weather
 delivers.</p>
 <div class="sourceCode" id="cb28"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">cf_summary</span> <span class="op">&lt;-</span> <span class="va">prof</span><span class="op">$</span><span class="va">weather</span> <span class="op">|&gt;</span></span>
-<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/filter.html" class="external-link">filter</a></span><span class="op">(</span><span class="va">resource</span> <span class="op"><a href="https://rdrr.io/r/base/match.html" class="external-link">%in%</a></span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"WSOL"</span>, <span class="st">"WWIN"</span><span class="op">)</span><span class="op">)</span> <span class="op">|&gt;</span></span>
-<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/summarise.html" class="external-link">summarise</a></span><span class="op">(</span>cf <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/mean.html" class="external-link">mean</a></span><span class="op">(</span><span class="va">wval</span><span class="op">)</span>, .by <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="va">resource</span>, <span class="va">region</span><span class="op">)</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="https://rdrr.io/r/stats/filter.html" class="external-link">filter</a></span><span class="op">(</span><span class="va">resource</span> <span class="op"><a href="https://rdrr.io/r/base/match.html" class="external-link">%in%</a></span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"WSOL"</span>, <span class="st">"WWIN"</span><span class="op">)</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu">summarise</span><span class="op">(</span>cf <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/mean.html" class="external-link">mean</a></span><span class="op">(</span><span class="va">wval</span><span class="op">)</span>, .by <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="va">resource</span>, <span class="va">region</span><span class="op">)</span><span class="op">)</span> <span class="op">|&gt;</span></span>
 <span>  <span class="fu">tidyr</span><span class="fu">::</span><span class="fu"><a href="https://tidyr.tidyverse.org/reference/pivot_wider.html" class="external-link">pivot_wider</a></span><span class="op">(</span>names_from <span class="op">=</span> <span class="va">resource</span>, values_from <span class="op">=</span> <span class="va">cf</span><span class="op">)</span> <span class="op">|&gt;</span></span>
-<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/arrange.html" class="external-link">arrange</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/match.html" class="external-link">match</a></span><span class="op">(</span><span class="va">region</span>, <span class="va">regions</span><span class="op">)</span><span class="op">)</span></span>
+<span>  <span class="fu">arrange</span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/match.html" class="external-link">match</a></span><span class="op">(</span><span class="va">region</span>, <span class="va">regions</span><span class="op">)</span><span class="op">)</span></span>
 <span></span>
 <span><span class="fu">knitr</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/pkg/knitr/man/kable.html" class="external-link">kable</a></span><span class="op">(</span><span class="va">cf_summary</span>, digits <span class="op">=</span> <span class="fl">3</span>, caption <span class="op">=</span> <span class="st">"Annual mean capacity factor by region"</span><span class="op">)</span></span></code></pre></div>
 <table class="table">
@@ -1567,63 +1578,63 @@ delivers.</p>
 <tbody>
 <tr class="odd">
 <td align="left">R01</td>
-<td align="right">0.105</td>
-<td align="right">0.488</td>
+<td align="right">0.125</td>
+<td align="right">0.507</td>
 </tr>
 <tr class="even">
 <td align="left">R02</td>
-<td align="right">0.198</td>
-<td align="right">0.305</td>
+<td align="right">0.204</td>
+<td align="right">0.315</td>
 </tr>
 <tr class="odd">
 <td align="left">R03</td>
-<td align="right">0.213</td>
-<td align="right">0.215</td>
+<td align="right">0.223</td>
+<td align="right">0.204</td>
 </tr>
 <tr class="even">
 <td align="left">R04</td>
-<td align="right">0.156</td>
-<td align="right">0.210</td>
+<td align="right">0.168</td>
+<td align="right">0.216</td>
 </tr>
 <tr class="odd">
 <td align="left">R05</td>
-<td align="right">0.192</td>
-<td align="right">0.095</td>
+<td align="right">0.206</td>
+<td align="right">0.149</td>
 </tr>
 <tr class="even">
 <td align="left">R06</td>
-<td align="right">0.181</td>
-<td align="right">0.213</td>
+<td align="right">0.190</td>
+<td align="right">0.239</td>
 </tr>
 <tr class="odd">
 <td align="left">R07</td>
-<td align="right">0.185</td>
-<td align="right">0.122</td>
+<td align="right">0.189</td>
+<td align="right">0.148</td>
 </tr>
 <tr class="even">
 <td align="left">R08</td>
-<td align="right">0.183</td>
-<td align="right">0.166</td>
+<td align="right">0.184</td>
+<td align="right">0.184</td>
 </tr>
 <tr class="odd">
 <td align="left">R09</td>
-<td align="right">0.125</td>
-<td align="right">0.408</td>
+<td align="right">0.137</td>
+<td align="right">0.416</td>
 </tr>
 <tr class="even">
 <td align="left">R10</td>
-<td align="right">0.123</td>
-<td align="right">0.544</td>
+<td align="right">0.136</td>
+<td align="right">0.565</td>
 </tr>
 <tr class="odd">
 <td align="left">R11</td>
-<td align="right">0.116</td>
-<td align="right">0.512</td>
+<td align="right">0.131</td>
+<td align="right">0.516</td>
 </tr>
 <tr class="even">
 <td align="left">R12</td>
-<td align="right">0.120</td>
-<td align="right">0.496</td>
+<td align="right">0.129</td>
+<td align="right">0.517</td>
 </tr>
 </tbody>
 </table>
@@ -1634,13 +1645,13 @@ delivers.</p>
 <div class="section level2">
 <h2 id="demand">Demand<a class="anchor" aria-label="anchor" href="#demand"></a>
 </h2>
-<p><code>DEM_ELC</code> defines hourly electricity demand for twelve
-regions and four milestone years. The arid west peaks in the evening;
-the firm and industrial north-east is flatter. <code>R11</code> is the
-load centre and <code>R06</code> the industrial one, between them a
-third of the system’s demand; <code>R01</code>, the island, is the
-smallest, and <code>R10</code>, where the wind is, is land-rich and
-lightly loaded.</p>
+<p><code>DEM_ELC</code> defines electricity demand for twelve regions
+and four milestone years. The arid west peaks in the evening; the firm
+and industrial north-east is flatter. <code>R11</code> is the load
+centre and <code>R06</code> the industrial one, between them a third of
+the system’s demand; <code>R01</code>, the island, is the smallest, and
+<code>R10</code>, where the wind is, is land-rich and lightly
+loaded.</p>
 <div class="sourceCode" id="cb30"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">levels</span> <span class="op">&lt;-</span> <span class="fu">tibble</span><span class="fu">::</span><span class="fu"><a href="https://tibble.tidyverse.org/reference/tribble.html" class="external-link">tribble</a></span><span class="op">(</span></span>
 <span>  <span class="op">~</span><span class="va">region</span>, <span class="op">~</span><span class="va">annual_GWh</span>,</span>
@@ -1719,92 +1730,101 @@ lightly loaded.</p>
 </tr>
 </tbody>
 </table>
-<p>Each regional profile is normalized and scaled to its annual demand
-level in the base year. One hourly year is all the shape the model
-needs: the path over the milestones is a scalar per year, declared
-beside it in <code>@growth</code>.</p>
+<p>The demand of an hour is the product of three pieces, each declared
+once: the level of the region, the path over the milestones, and the
+hourly shape of the weather year.</p>
 <div class="sourceCode" id="cb31"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">tsl_share</span> <span class="op">&lt;-</span> <span class="va">calendar</span><span class="op">@</span><span class="va">timeslice_share</span> <span class="op">|&gt;</span></span>
-<span>  <span class="fu"><a href="https://rdrr.io/r/base/as.data.frame.html" class="external-link">as.data.frame</a></span><span class="op">(</span><span class="op">)</span> <span class="op">|&gt;</span></span>
-<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/select.html" class="external-link">select</a></span><span class="op">(</span><span class="va">timeslice</span>, <span class="va">share</span><span class="op">)</span></span>
-<span></span>
-<span><span class="va">shape</span> <span class="op">&lt;-</span> <span class="va">prof</span><span class="op">$</span><span class="va">demand</span> <span class="op">|&gt;</span></span>
-<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/mutate-joins.html" class="external-link">left_join</a></span><span class="op">(</span><span class="va">tsl_share</span>, by <span class="op">=</span> <span class="st">"timeslice"</span><span class="op">)</span> <span class="op">|&gt;</span></span>
-<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/mutate.html" class="external-link">mutate</a></span><span class="op">(</span>w <span class="op">=</span> <span class="va">load</span> <span class="op">*</span> <span class="va">share</span><span class="op">)</span> <span class="op">|&gt;</span></span>
-<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/mutate.html" class="external-link">mutate</a></span><span class="op">(</span>w <span class="op">=</span> <span class="va">w</span> <span class="op">/</span> <span class="fu"><a href="https://rdrr.io/r/base/sum.html" class="external-link">sum</a></span><span class="op">(</span><span class="va">w</span><span class="op">)</span>, .by <span class="op">=</span> <span class="va">region</span><span class="op">)</span></span>
-<span></span>
-<span><span class="co"># The BASE YEAR alone. One hourly year of demand for twelve regions is</span></span>
-<span><span class="co"># already 105,120 numbers; carrying a milestone path would multiply that by</span></span>
-<span><span class="co"># the number of milestones for no new information, since every later year is</span></span>
-<span><span class="co"># this shape times a scalar. That scalar is `@growth`, declared below.</span></span>
-<span><span class="va">dem_elc</span> <span class="op">&lt;-</span> <span class="va">shape</span> <span class="op">|&gt;</span></span>
-<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/mutate-joins.html" class="external-link">left_join</a></span><span class="op">(</span><span class="va">levels</span>, by <span class="op">=</span> <span class="st">"region"</span><span class="op">)</span> <span class="op">|&gt;</span></span>
-<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/mutate.html" class="external-link">mutate</a></span><span class="op">(</span>year <span class="op">=</span> <span class="fl">2025</span>, demand <span class="op">=</span> <span class="va">annual_GWh</span> <span class="op">*</span> <span class="va">w</span><span class="op">)</span> <span class="op">|&gt;</span></span>
-<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/select.html" class="external-link">select</a></span><span class="op">(</span><span class="va">region</span>, <span class="va">year</span>, <span class="va">timeslice</span>, <span class="va">demand</span><span class="op">)</span></span>
-<span></span>
-<span><span class="va">DEM_ELC</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/newDemand.html">newDemand</a></span><span class="op">(</span></span>
+<code class="sourceCode R"><span><span class="va">DEM_ELC</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/newDemand.html">newDemand</a></span><span class="op">(</span></span>
 <span>  name <span class="op">=</span> <span class="st">"DEM_ELC"</span>,</span>
 <span>  desc <span class="op">=</span> <span class="st">"Electricity demand"</span>,</span>
 <span>  commodity <span class="op">=</span> <span class="st">"ELC"</span>,</span>
 <span>  unit <span class="op">=</span> <span class="st">"GWh"</span>,</span>
-<span>  demand <span class="op">=</span> <span class="va">dem_elc</span>,</span>
-<span>  <span class="co"># the projection: the base-year shape times a scalar per milestone. Two</span></span>
-<span>  <span class="co"># anchors describe a straight path, and the rule fills what lies between.</span></span>
-<span>  growth <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span>year <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">2025</span>, <span class="fl">2050</span><span class="op">)</span>, growth <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">1.0</span>, <span class="fl">1.5</span><span class="op">)</span><span class="op">)</span></span>
+<span>  <span class="co"># the level: the energy of an average hour, one number per region. The</span></span>
+<span>  <span class="co"># table names no timeslice and no year, so it holds in every one of them.</span></span>
+<span>  demand <span class="op">=</span> <span class="va">levels</span> <span class="op">|&gt;</span></span>
+<span>    <span class="fu">mutate</span><span class="op">(</span>demand <span class="op">=</span> <span class="va">annual_GWh</span> <span class="op">/</span> <span class="fl">8760</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>    <span class="fu">select</span><span class="op">(</span><span class="va">region</span>, <span class="va">demand</span><span class="op">)</span>,</span>
+<span>  <span class="co"># the path: a scalar per milestone. Two anchors describe a straight line,</span></span>
+<span>  <span class="co"># and the rule fills what lies between.</span></span>
+<span>  scale <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span>year <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">2025</span>, <span class="fl">2050</span><span class="op">)</span>, scale <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">1.0</span>, <span class="fl">1.5</span><span class="op">)</span><span class="op">)</span>,</span>
+<span>  <span class="co"># the shape: the load series of the weather year, multiplied in hour by hour</span></span>
+<span>  weather <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span>weather <span class="op">=</span> <span class="st">"WLOAD"</span>, wdem <span class="op">=</span> <span class="fl">1</span><span class="op">)</span></span>
 <span><span class="op">)</span></span>
 <span></span>
 <span><span class="va">repo_demand</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/newRepository.html">newRepository</a></span><span class="op">(</span></span>
 <span>  name <span class="op">=</span> <span class="st">"topia_demand"</span>,</span>
 <span>  <span class="va">DEM_ELC</span></span>
 <span><span class="op">)</span></span></code></pre></div>
+<table class="table">
+<thead><tr class="header">
+<th>Piece</th>
+<th>Slot</th>
+<th>Size</th>
+</tr></thead>
+<tbody>
+<tr class="odd">
+<td>level per region</td>
+<td><code>DEM_ELC@demand</code></td>
+<td>12 numbers</td>
+</tr>
+<tr class="even">
+<td>path over the milestones</td>
+<td><code>DEM_ELC@scale</code></td>
+<td>2 numbers</td>
+</tr>
+<tr class="odd">
+<td>hourly shape</td>
+<td><code>WLOAD@weather</code></td>
+<td>12 x 8,760 numbers per weather year</td>
+</tr>
+</tbody>
+</table>
+<p>In region <code>R11</code> the average hour of 2025 carries 48,000 /
+8,760 = 5.48 GWh. In 2030 the scale is 1.1, and an hour where
+<code>WLOAD</code> reads 1.3 then asks for 5.48 x 1.1 x 1.3 = 7.84
+GWh.</p>
+<p>The shape is kept out of the demand table because it belongs to the
+weather year. A scenario run on several weather years reads a load shape
+for each of them from <code>WLOAD</code>, next to that year’s wind and
+sun, while the level and the path stay as declared here.</p>
 <div class="section level3">
 <h3 id="the-projection">The projection<a class="anchor" aria-label="anchor" href="#the-projection"></a>
 </h3>
-<p>A projection is the base year times a path, and <code>@growth</code>
-is where the path is declared. The factor is interpolated
-<code>back.inter.forth</code>, the rule <code>pDemand</code> itself
-carries, so declaring the two ends is enough wherever the path is a
-straight line: 1.1 in 2030 and 1.3 in 2040 follow from a table that
-never mentions them.</p>
+<p>A projection is the base year times a path, and <code>@scale</code>
+is where the path is declared. The scale is interpolated
+<code>back.inter.forth</code>, linear between the years declared, so
+declaring the two ends is enough wherever the path is a straight line:
+1.1 in 2030 and 1.3 in 2040 follow from a table that never mentions
+them.</p>
 <div class="sourceCode" id="cb32"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">DEM_ELC</span><span class="op">@</span><span class="va">growth</span></span>
-<span><span class="co">#&gt;   cluster region year growth</span></span>
-<span><span class="co">#&gt; 1    &lt;NA&gt;   &lt;NA&gt; 2025    1.0</span></span>
-<span><span class="co">#&gt; 2    &lt;NA&gt;   &lt;NA&gt; 2050    1.5</span></span>
+<code class="sourceCode R"><span><span class="va">DEM_ELC</span><span class="op">@</span><span class="va">scale</span></span>
+<span><span class="co">#&gt;   cluster region year scale</span></span>
+<span><span class="co">#&gt; 1    &lt;NA&gt;   &lt;NA&gt; 2025   1.0</span></span>
+<span><span class="co">#&gt; 2    &lt;NA&gt;   &lt;NA&gt; 2050   1.5</span></span>
 <span></span>
-<span><span class="co"># the factor the milestones in between resolve to</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/stats/approxfun.html" class="external-link">approx</a></span><span class="op">(</span><span class="va">DEM_ELC</span><span class="op">@</span><span class="va">growth</span><span class="op">$</span><span class="va">year</span>, <span class="va">DEM_ELC</span><span class="op">@</span><span class="va">growth</span><span class="op">$</span><span class="va">growth</span>,</span>
+<span><span class="co"># the scale the milestones in between resolve to</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/stats/approxfun.html" class="external-link">approx</a></span><span class="op">(</span><span class="va">DEM_ELC</span><span class="op">@</span><span class="va">scale</span><span class="op">$</span><span class="va">year</span>, <span class="va">DEM_ELC</span><span class="op">@</span><span class="va">scale</span><span class="op">$</span><span class="va">scale</span>,</span>
 <span>       xout <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">2025</span>, <span class="fl">2030</span>, <span class="fl">2040</span>, <span class="fl">2050</span><span class="op">)</span><span class="op">)</span><span class="op">$</span><span class="va">y</span></span>
 <span><span class="co">#&gt; [1] 1.0 1.1 1.3 1.5</span></span></code></pre></div>
 <p>A path with a bend needs its corners declared and nothing else:
 anchor the years where the slope changes and let the rule draw the
-straight pieces. What never needs declaring is the hourly shape, which
-is the part that costs 105,120 numbers a year – the slot leaves
-<code>@demand</code> at one year however long the horizon runs.</p>
-<p>The factor reaches no solver. It is multiplied into
-<code>pDemand</code> as the model is interpolated, so the matrix is the
-one the product would have written, and <code>@demand</code> beside
-<code>@growth</code> stays the pair of numbers worth reading.</p>
+straight pieces.</p>
+<p>The scale is a model parameter of its own, <code>pDemScale</code>,
+multiplied with the demand in the demand equation; the weather factor is
+another, <code>pDemWeather</code>.</p>
 <p>The projected demand, interpolated across years, can be displayed as
 an <code>"area"</code> plot of the annual totals stacked by region over
 every year between the first and last milestone. The bands are
 interpolated, the points are the milestone years as given, drawn on the
 edge of their own band.</p>
 <div class="sourceCode" id="cb33"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="va">DEM_ELC</span>, style <span class="op">=</span> <span class="st">"area"</span><span class="op">)</span></span></code></pre></div>
+<code class="sourceCode R"><span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="va">DEM_ELC</span>, style <span class="op">=</span> <span class="st">"area"</span><span class="op">)</span></span>
+<span><span class="co">#&gt; 'DEM_ELC' carries a weather factor (WLOAD): the chart shows the demand before it.</span></span></code></pre></div>
 <p><img src="topia-build_files/figure-html/demand-annual-1.png"><!-- --></p>
-<p>Sub-annual profiles can be displayed by changing the style to
-<code>"line"</code> or <code>"heatmap"</code>, filtered by region and
-year.</p>
+<p>The hourly shape is read off the weather series.</p>
 <div class="sourceCode" id="cb34"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="va">DEM_ELC</span>, calendar <span class="op">=</span> <span class="va">calendar</span>, style <span class="op">=</span> <span class="st">"line"</span>, </span>
-<span>         region <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"R06"</span>, <span class="st">"R11"</span><span class="op">)</span>, year <span class="op">=</span> <span class="fl">2025</span><span class="op">)</span></span></code></pre></div>
+<code class="sourceCode R"><span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="va">WLOAD</span>, calendar <span class="op">=</span> <span class="va">calendar</span>, region <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"R06"</span>, <span class="st">"R11"</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
 <p><img src="topia-build_files/figure-html/demand-plot-1.png"><!-- --></p>
-<div class="sourceCode" id="cb35"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span></span>
-<span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="va">DEM_ELC</span>, calendar <span class="op">=</span> <span class="va">calendar</span>, style <span class="op">=</span> <span class="st">"heatmap"</span>, </span>
-<span>         region <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"R11"</span><span class="op">)</span>, year <span class="op">=</span> <span class="fl">2025</span><span class="op">)</span></span></code></pre></div>
-<p><img src="topia-build_files/figure-html/demand-plot-2.png"><!-- --></p>
 </div>
 </div>
 <div class="section level2">
@@ -1833,7 +1853,7 @@ of capacity from one hour to the next. <code>afs.up = 0.85</code> caps
 the load factor of the year, for maintenance. The floor applies to the
 whole fleet, not to single units, so coal leaves the system by retiring
 capacity instead of by idling it.</p>
-<div class="sourceCode" id="cb36"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb35"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="co"># Capacity fleat: (arbitrary) assignment by region</span></span>
 <span><span class="va">coal_fleet</span> <span class="op">&lt;-</span> <span class="fu">tibble</span><span class="fu">::</span><span class="fu"><a href="https://tibble.tidyverse.org/reference/tribble.html" class="external-link">tribble</a></span><span class="op">(</span></span>
 <span>  <span class="op">~</span><span class="va">region</span>, <span class="op">~</span><span class="va">GW</span>,</span>
@@ -1852,11 +1872,11 @@ capacity instead of by idling it.</p>
 <span><span class="op">)</span></span>
 <span></span>
 <span><span class="co"># Explicit retirement of existing capacity is set by defining the stock by year</span></span>
-<span><span class="va">coal_cap</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://dplyr.tidyverse.org/reference/bind_rows.html" class="external-link">bind_rows</a></span><span class="op">(</span></span>
-<span>  <span class="va">coal_fleet</span> <span class="op">|&gt;</span> <span class="fu"><a href="https://dplyr.tidyverse.org/reference/mutate.html" class="external-link">mutate</a></span><span class="op">(</span>year <span class="op">=</span> <span class="fl">2025</span>, stock <span class="op">=</span> <span class="va">GW</span><span class="op">)</span>,</span>
-<span>  <span class="va">coal_fleet</span> <span class="op">|&gt;</span> <span class="fu"><a href="https://dplyr.tidyverse.org/reference/mutate.html" class="external-link">mutate</a></span><span class="op">(</span>year <span class="op">=</span> <span class="fl">2050</span>, stock <span class="op">=</span> <span class="va">GW</span> <span class="op">*</span> <span class="fl">0.3</span><span class="op">)</span></span>
+<span><span class="va">coal_cap</span> <span class="op">&lt;-</span> <span class="fu">bind_rows</span><span class="op">(</span></span>
+<span>  <span class="va">coal_fleet</span> <span class="op">|&gt;</span> <span class="fu">mutate</span><span class="op">(</span>year <span class="op">=</span> <span class="fl">2025</span>, stock <span class="op">=</span> <span class="va">GW</span><span class="op">)</span>,</span>
+<span>  <span class="va">coal_fleet</span> <span class="op">|&gt;</span> <span class="fu">mutate</span><span class="op">(</span>year <span class="op">=</span> <span class="fl">2050</span>, stock <span class="op">=</span> <span class="va">GW</span> <span class="op">*</span> <span class="fl">0.3</span><span class="op">)</span></span>
 <span><span class="op">)</span> <span class="op">|&gt;</span></span>
-<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/select.html" class="external-link">select</a></span><span class="op">(</span><span class="va">region</span>, <span class="va">year</span>, <span class="va">stock</span><span class="op">)</span></span>
+<span>  <span class="fu">select</span><span class="op">(</span><span class="va">region</span>, <span class="va">year</span>, <span class="va">stock</span><span class="op">)</span></span>
 <span></span>
 <span><span class="co"># Technological process is defined for each type of technology with unique name</span></span>
 <span><span class="va">ECOA</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/technology.html">newTechnology</a></span><span class="op">(</span></span>
@@ -1918,7 +1938,7 @@ fleet follows the domestic gas: <code>R03</code> sits on the field, and
 itself – carries four gigawatts of it. The fleet declines to 60% of 2025
 capacity by 2050, may retire early, and remains available for new
 construction throughout the horizon.</p>
-<div class="sourceCode" id="cb37"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb36"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="co"># Gas sits where the gas is, plus a peaker at the load centre. The base-year</span></span>
 <span><span class="co"># solve is what sized this: a plant that runs no hour in 2025 is not a fleet,</span></span>
 <span><span class="co"># it is an assumption, so the regions whose gas never started -- the lignite</span></span>
@@ -1938,11 +1958,11 @@ construction throughout the horizon.</p>
 <span>  <span class="st">"R12"</span>,     <span class="fl">1</span></span>
 <span><span class="op">)</span></span>
 <span></span>
-<span><span class="va">gas_cap</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://dplyr.tidyverse.org/reference/bind_rows.html" class="external-link">bind_rows</a></span><span class="op">(</span></span>
-<span>  <span class="va">gas_fleet</span> <span class="op">|&gt;</span> <span class="fu"><a href="https://dplyr.tidyverse.org/reference/mutate.html" class="external-link">mutate</a></span><span class="op">(</span>year <span class="op">=</span> <span class="fl">2025</span>, stock <span class="op">=</span> <span class="va">GW</span><span class="op">)</span>,</span>
-<span>  <span class="va">gas_fleet</span> <span class="op">|&gt;</span> <span class="fu"><a href="https://dplyr.tidyverse.org/reference/mutate.html" class="external-link">mutate</a></span><span class="op">(</span>year <span class="op">=</span> <span class="fl">2050</span>, stock <span class="op">=</span> <span class="va">GW</span> <span class="op">*</span> <span class="fl">0.6</span><span class="op">)</span></span>
+<span><span class="va">gas_cap</span> <span class="op">&lt;-</span> <span class="fu">bind_rows</span><span class="op">(</span></span>
+<span>  <span class="va">gas_fleet</span> <span class="op">|&gt;</span> <span class="fu">mutate</span><span class="op">(</span>year <span class="op">=</span> <span class="fl">2025</span>, stock <span class="op">=</span> <span class="va">GW</span><span class="op">)</span>,</span>
+<span>  <span class="va">gas_fleet</span> <span class="op">|&gt;</span> <span class="fu">mutate</span><span class="op">(</span>year <span class="op">=</span> <span class="fl">2050</span>, stock <span class="op">=</span> <span class="va">GW</span> <span class="op">*</span> <span class="fl">0.6</span><span class="op">)</span></span>
 <span><span class="op">)</span> <span class="op">|&gt;</span></span>
-<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/select.html" class="external-link">select</a></span><span class="op">(</span><span class="va">region</span>, <span class="va">year</span>, <span class="va">stock</span><span class="op">)</span></span>
+<span>  <span class="fu">select</span><span class="op">(</span><span class="va">region</span>, <span class="va">year</span>, <span class="va">stock</span><span class="op">)</span></span>
 <span></span>
 <span><span class="va">EGAS</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/technology.html">newTechnology</a></span><span class="op">(</span></span>
 <span>  name <span class="op">=</span> <span class="st">"EGAS"</span>,</span>
@@ -1985,7 +2005,7 @@ that inherited the fleet, with 35% conversion efficiency, a 50-year
 life, and new builds allowed from 2030. It runs as baseload:
 <code>af.fx = 0.95</code> fixes its output at 95% of capacity in every
 hour, so it neither follows the load nor backs down for solar.</p>
-<div class="sourceCode" id="cb38"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb37"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">ENUC</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/technology.html">newTechnology</a></span><span class="op">(</span></span>
 <span>  name <span class="op">=</span> <span class="st">"ENUC"</span>,</span>
 <span>  desc <span class="op">=</span> <span class="st">"Nuclear power plant"</span>,</span>
@@ -2047,7 +2067,7 @@ cluster name.</p>
 more energy per GW and occupies more land per GW, and its land is the
 scarce kind; <code>LO</code> is weaker but plentiful. Which one a region
 builds is a question about its terrain.</p>
-<div class="sourceCode" id="cb39"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb38"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="co"># Everything standing in 2025 is fixed tilt: tracking is new in this horizon</span></span>
 <span><span class="co"># and has no legacy fleet.</span></span>
 <span><span class="va">sol_cap</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span></span>
@@ -2118,7 +2138,7 @@ builds is a question about its terrain.</p>
 <span></span>
 <span><span class="fu"><a href="../reference/draw.html">draw</a></span><span class="op">(</span><span class="va">ESOL</span><span class="op">)</span></span></code></pre></div>
 <p><img src="topia-build_files/figure-html/tech-solar-1.png"><!-- --></p>
-<div class="sourceCode" id="cb40"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb39"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span></span>
 <span><span class="co"># A clustered technology cannot broadcast one stock across its clusters, so</span></span>
 <span><span class="co"># each grade is named. Every region inherits 1 GW of inland (`LO`) turbines;</span></span>
@@ -2157,13 +2177,13 @@ builds is a question about its terrain.</p>
 <span>  <span class="st">"R05"</span>,   <span class="st">"LO"</span>,       <span class="fl">0.2</span>,</span>
 <span>  <span class="st">"R02"</span>,   <span class="st">"LO"</span>,       <span class="fl">0.2</span></span>
 <span><span class="op">)</span> <span class="op">|&gt;</span></span>
-<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/filter-joins.html" class="external-link">semi_join</a></span><span class="op">(</span><span class="va">land_w</span>, by <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"region"</span>, <span class="st">"cluster"</span><span class="op">)</span><span class="op">)</span></span>
+<span>  <span class="fu">semi_join</span><span class="op">(</span><span class="va">land_w</span>, by <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"region"</span>, <span class="st">"cluster"</span><span class="op">)</span><span class="op">)</span></span>
 <span></span>
-<span><span class="va">win_cap</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://dplyr.tidyverse.org/reference/bind_rows.html" class="external-link">bind_rows</a></span><span class="op">(</span></span>
-<span>  <span class="va">win_stock</span> <span class="op">|&gt;</span> <span class="fu"><a href="https://dplyr.tidyverse.org/reference/mutate.html" class="external-link">mutate</a></span><span class="op">(</span>vintage <span class="op">=</span> <span class="st">"2015"</span>, year <span class="op">=</span> <span class="fl">2025</span><span class="op">)</span>,</span>
-<span>  <span class="va">win_stock</span> <span class="op">|&gt;</span> <span class="fu"><a href="https://dplyr.tidyverse.org/reference/mutate.html" class="external-link">mutate</a></span><span class="op">(</span>vintage <span class="op">=</span> <span class="st">"2015"</span>, year <span class="op">=</span> <span class="fl">2050</span>, stock <span class="op">=</span> <span class="fl">0</span><span class="op">)</span></span>
+<span><span class="va">win_cap</span> <span class="op">&lt;-</span> <span class="fu">bind_rows</span><span class="op">(</span></span>
+<span>  <span class="va">win_stock</span> <span class="op">|&gt;</span> <span class="fu">mutate</span><span class="op">(</span>vintage <span class="op">=</span> <span class="st">"2015"</span>, year <span class="op">=</span> <span class="fl">2025</span><span class="op">)</span>,</span>
+<span>  <span class="va">win_stock</span> <span class="op">|&gt;</span> <span class="fu">mutate</span><span class="op">(</span>vintage <span class="op">=</span> <span class="st">"2015"</span>, year <span class="op">=</span> <span class="fl">2050</span>, stock <span class="op">=</span> <span class="fl">0</span><span class="op">)</span></span>
 <span><span class="op">)</span> <span class="op">|&gt;</span></span>
-<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/select.html" class="external-link">select</a></span><span class="op">(</span><span class="va">vintage</span>, <span class="va">cluster</span>, <span class="va">region</span>, <span class="va">year</span>, <span class="va">stock</span><span class="op">)</span></span>
+<span>  <span class="fu">select</span><span class="op">(</span><span class="va">vintage</span>, <span class="va">cluster</span>, <span class="va">region</span>, <span class="va">year</span>, <span class="va">stock</span><span class="op">)</span></span>
 <span></span>
 <span><span class="fu">knitr</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/pkg/knitr/man/kable.html" class="external-link">kable</a></span><span class="op">(</span></span>
 <span>  <span class="va">win_stock</span> <span class="op">|&gt;</span> <span class="fu">tidyr</span><span class="fu">::</span><span class="fu"><a href="https://tidyr.tidyverse.org/reference/pivot_wider.html" class="external-link">pivot_wider</a></span><span class="op">(</span>names_from <span class="op">=</span> <span class="va">cluster</span>, values_from <span class="op">=</span> <span class="va">stock</span><span class="op">)</span>,</span>
@@ -2252,7 +2272,7 @@ builds is a question about its terrain.</p>
 </tr>
 </tbody>
 </table>
-<div class="sourceCode" id="cb41"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb40"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span></span>
 <span><span class="va">EWIN</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/technology.html">newTechnology</a></span><span class="op">(</span></span>
 <span>  name <span class="op">=</span> <span class="st">"EWIN"</span>,</span>
@@ -2308,7 +2328,7 @@ builds is a question about its terrain.</p>
 GW at the mountain reservoir in <code>R05</code> and 6 GW in the
 run-of-river valley <code>R07</code>. The inherited plants have a
 60-year life and cannot be expanded.</p>
-<div class="sourceCode" id="cb42"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb41"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">EHYD</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/technology.html">newTechnology</a></span><span class="op">(</span></span>
 <span>  name <span class="op">=</span> <span class="st">"EHYD"</span>,</span>
 <span>  desc <span class="op">=</span> <span class="st">"Reservoir hydropower plant"</span>,</span>
@@ -2364,7 +2384,7 @@ plant larger than the island’s minimum load (0.767 GW) would have
 nowhere to send its output. <code>cap.up</code> is therefore the size of
 the field, and the plant is investable from 2030 rather than standing in
 the 2025 fleet.</p>
-<div class="sourceCode" id="cb43"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb42"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">EGEO</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/technology.html">newTechnology</a></span><span class="op">(</span></span>
 <span>  name <span class="op">=</span> <span class="st">"EGEO"</span>,</span>
 <span>  desc <span class="op">=</span> <span class="st">"Geothermal plant"</span>,</span>
@@ -2463,7 +2483,7 @@ same per PJ at their cheapest, 3.6 against 3.2, but burning at 0.35
 where gas burns at 0.58 adds about 15 USD/MWh, and that is most of the
 gap. Carbon being free in the reference case, the top-up is nowhere;
 under <code>CT_CO2</code> it appears in the forestry province first.</p>
-<div class="sourceCode" id="cb44"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb43"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">EBIO</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/technology.html">newTechnology</a></span><span class="op">(</span></span>
 <span>  name <span class="op">=</span> <span class="st">"EBIO"</span>,</span>
 <span>  desc <span class="op">=</span> <span class="st">"Solid-fuel plant, biomass and waste, carbon-neutral"</span>,</span>
@@ -2528,7 +2548,7 @@ under <code>CT_CO2</code> it appears in the forestry province first.</p>
 <span><span class="op">)</span></span>
 <span><span class="fu"><a href="../reference/draw.html">draw</a></span><span class="op">(</span><span class="va">EBIO</span><span class="op">)</span></span></code></pre></div>
 <p><img src="topia-build_files/figure-html/tech-biomass-1.png"><!-- --></p>
-<div class="sourceCode" id="cb45"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb44"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span></span>
 <span><span class="va">repo_generators</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/newRepository.html">newRepository</a></span><span class="op">(</span></span>
 <span>  name <span class="op">=</span> <span class="st">"topia_generators"</span>,</span>
@@ -2547,7 +2567,7 @@ cheaper and more efficient than the last. Having an hourly electricity
 input and an hourly hydrogen output, it can absorb surplus wind and
 solar in the hours when they are abundant, which is what makes
 <code>STG_H2</code> and <code>EXP_H2</code> below worth building.</p>
-<div class="sourceCode" id="cb46"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb45"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">H2PEM</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/technology.html">newTechnology</a></span><span class="op">(</span></span>
 <span>  name <span class="op">=</span> <span class="st">"H2PEM"</span>,</span>
 <span>  desc <span class="op">=</span> <span class="st">"Water electrolyser, grid-connected"</span>,</span>
@@ -2599,7 +2619,7 @@ MUSD/GW. <code>inp2out = 1</code> rates the charger as the discharger;
 without it nothing sizes the charger and charging power is unbounded.
 Three vintages become available over the horizon, each cheaper than the
 last.</p>
-<div class="sourceCode" id="cb47"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb46"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">STG_ELC</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/storage.html">newStorage</a></span><span class="op">(</span></span>
 <span>  name <span class="op">=</span> <span class="st">"STG_ELC"</span>,</span>
 <span>  desc <span class="op">=</span> <span class="st">"Lithium-ion battery, four-hour reservoir"</span>,</span>
@@ -2643,7 +2663,7 @@ last.</p>
 <span><span class="op">)</span></span>
 <span><span class="fu"><a href="../reference/draw.html">draw</a></span><span class="op">(</span><span class="va">STG_ELC</span><span class="op">)</span></span></code></pre></div>
 <p><img src="topia-build_files/figure-html/storage-1.png"><!-- --></p>
-<div class="sourceCode" id="cb48"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb47"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span></span>
 <span><span class="va">STG_H2</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/storage.html">newStorage</a></span><span class="op">(</span></span>
 <span>  name <span class="op">=</span> <span class="st">"STG_H2"</span>,</span>
@@ -2666,7 +2686,7 @@ last.</p>
 <span><span class="op">)</span></span>
 <span><span class="fu"><a href="../reference/draw.html">draw</a></span><span class="op">(</span><span class="va">STG_H2</span><span class="op">)</span></span></code></pre></div>
 <p><img src="topia-build_files/figure-html/storage-2.png"><!-- --></p>
-<div class="sourceCode" id="cb49"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb48"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span></span>
 <span><span class="va">repo_storage</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/newRepository.html">newRepository</a></span><span class="op">(</span></span>
 <span>  name <span class="op">=</span> <span class="st">"topia_storage"</span>,</span>
@@ -2690,7 +2710,7 @@ never crosses another on the map it was taken from. <code>R01</code> is
 the exception that is not an exception – it has no link at all. It is
 the remote region, and a model in which it balances locally is the point
 of it rather than an oversight.</p>
-<div class="sourceCode" id="cb50"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb49"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">links</span> <span class="op">&lt;-</span> <span class="va">topia</span><span class="op">$</span><span class="va">links</span><span class="op">[</span><span class="va">regions</span>, <span class="va">regions</span><span class="op">]</span></span>
 <span></span>
 <span><span class="fu">knitr</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/pkg/knitr/man/kable.html" class="external-link">kable</a></span><span class="op">(</span></span>
@@ -2911,7 +2931,7 @@ grades wherever a rebuild puts them. Its practical effect is that the
 base year installs nothing – at a flat 3 GW the 2025 run buys 3.1 GW of
 extra wire between the two windiest regions, which would make the base
 year a forecast rather than an observation of a fleet that exists.</p>
-<div class="sourceCode" id="cb51"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb50"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">pairs</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/which.html" class="external-link">which</a></span><span class="op">(</span><span class="va">links</span> <span class="op">&amp;</span> <span class="fu"><a href="https://rdrr.io/r/base/lower.tri.html" class="external-link">upper.tri</a></span><span class="op">(</span><span class="va">links</span><span class="op">)</span>, arr.ind <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span>
 <span></span>
 <span><span class="va">hi_wind</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/unique.html" class="external-link">unique</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/character.html" class="external-link">as.character</a></span><span class="op">(</span></span>
@@ -2984,7 +3004,7 @@ at all: the remote zone buys from the rest of the world instead, which
 is what the import objects are for. Coal corridors carry 60 PJ/year at
 99% efficiency, the gas pipe 40 PJ/year at 98%. Their capacity unit is
 PJ/year, so <code>cap2act = 1</code>.</p>
-<div class="sourceCode" id="cb52"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb51"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">TBD_COA_Z4_Z3</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/newTrade.html">newTrade</a></span><span class="op">(</span></span>
 <span>  name <span class="op">=</span> <span class="st">"TBD_COA_Z4_Z3"</span>,</span>
 <span>  desc <span class="op">=</span> <span class="st">"Coal rail corridor Z4 - Z3"</span>,</span>
@@ -3099,28 +3119,28 @@ PJ/year, so <code>cap2act = 1</code>.</p>
 centroids; <code><a href="../reference/energyRt-deprecated.html">plot_trade_network()</a></code> curves the edges and scales
 them by capacity, which separates the links that are not borders on this
 particular layout.</p>
-<div class="sourceCode" id="cb53"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb52"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/energyRt-deprecated.html">plot_trade_map</a></span><span class="op">(</span><span class="va">repo_transmission</span>, map <span class="op">=</span> <span class="va">gs</span><span class="op">)</span></span></code></pre></div>
 <p><img src="topia-build_files/figure-html/trade-plot-map-1.png"><!-- --></p>
-<div class="sourceCode" id="cb54"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb53"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/energyRt-deprecated.html">plot_trade_map</a></span><span class="op">(</span><span class="va">repo_fuel_trade</span>, map <span class="op">=</span> <span class="va">gs</span>, comm <span class="op">=</span> <span class="st">"GAS"</span>, level <span class="op">=</span> <span class="st">"zone"</span><span class="op">)</span></span></code></pre></div>
 <p><img src="topia-build_files/figure-html/trade-plot-map-2.png"><!-- --></p>
-<div class="sourceCode" id="cb55"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb54"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/energyRt-deprecated.html">plot_trade_map</a></span><span class="op">(</span><span class="va">repo_fuel_trade</span>, map <span class="op">=</span> <span class="va">gs</span>, comm <span class="op">=</span> <span class="st">"COA"</span>, level <span class="op">=</span> <span class="st">"zone"</span><span class="op">)</span></span></code></pre></div>
 <p><img src="topia-build_files/figure-html/trade-plot-map-3.png"><!-- --></p>
-<div class="sourceCode" id="cb56"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb55"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/energyRt-deprecated.html">plot_trade_network</a></span><span class="op">(</span><span class="va">repo_transmission</span>, map <span class="op">=</span> <span class="va">gs</span><span class="op">)</span></span></code></pre></div>
 <p><img src="topia-build_files/figure-html/trade-plot-network-1.png"><!-- --></p>
 <p>The fuel corridors run zone to zone, so they are absent from a
 region-level drawing and need <code>level =</code> to appear at all:</p>
-<div class="sourceCode" id="cb57"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb56"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/energyRt-deprecated.html">plot_trade_network</a></span><span class="op">(</span><span class="va">repo_transmission</span>, map <span class="op">=</span> <span class="va">gs</span>, level <span class="op">=</span> <span class="st">"zone"</span><span class="op">)</span></span></code></pre></div>
 <p><img src="topia-build_files/figure-html/trade-plot-zone-1.png"><!-- --></p>
 <p>A single corridor draws on its own. <code>R10</code>-<code>R11</code>
 is the one worth looking at: both its endpoints carry the
 <code>HI</code> wind grade, so it is one of the three built out to 8 GW
 rather than 3.</p>
-<div class="sourceCode" id="cb58"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb57"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="fu"><a href="../reference/getObject.html">getObject</a></span><span class="op">(</span><span class="va">repo_transmission</span>, name <span class="op">=</span> <span class="st">"TBD_ELC_R10_R11"</span>, drop <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span>,</span>
 <span>         map <span class="op">=</span> <span class="va">gs</span><span class="op">)</span></span></code></pre></div>
 <p><img src="topia-build_files/figure-html/trade-plot-one-1.png"><!-- --></p>
@@ -3141,7 +3161,7 @@ three sections, and <code>repo_transmission</code> the electricity grid
 kept apart from <code>repo_fuel_trade</code> because the two sit at
 different geoframes and carry different units. Combining them gives the
 model’s repository:</p>
-<div class="sourceCode" id="cb59"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb58"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">repo</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/newRepository.html">newRepository</a></span><span class="op">(</span></span>
 <span>  name <span class="op">=</span> <span class="st">"topia"</span>,</span>
 <span>  <span class="va">repo_commodities</span>,</span>
@@ -3155,14 +3175,14 @@ model’s repository:</p>
 <span>  <span class="va">repo_demand</span></span>
 <span><span class="op">)</span></span>
 <span><span class="va">repo</span></span>
-<span><span class="co">#&gt; repository 'topia': 55 objects.</span></span></code></pre></div>
+<span><span class="co">#&gt; repository 'topia': 56 objects.</span></span></code></pre></div>
 </div>
 <div class="section level2">
 <h2 id="the-model">The model<a class="anchor" aria-label="anchor" href="#the-model"></a>
 </h2>
 <p><code>TOPIA</code> combines the repository with the region set,
 calendar, horizon, 5% discount rate, and spatial hierarchy.</p>
-<div class="sourceCode" id="cb60"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb59"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">TOPIA</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/newModel.html">newModel</a></span><span class="op">(</span></span>
 <span>  name <span class="op">=</span> <span class="st">"TOPIA"</span>,</span>
 <span>  currency <span class="op">=</span> <span class="st">"MUSD"</span>,</span>
@@ -3190,7 +3210,7 @@ calendar, horizon, 5% discount rate, and spatial hierarchy.</p>
 <p>Four optional scenario levers are defined but not added to the base
 repository: an emissions cap, a carbon tax, early-retirement limits, and
 a renewable-hydrogen rule.</p>
-<div class="sourceCode" id="cb61"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb60"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">CO2_CAP</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/newConstraint.html">newConstraint</a></span><span class="op">(</span></span>
 <span>  name <span class="op">=</span> <span class="st">"CO2_CAP"</span>,</span>
 <span>  eq <span class="op">=</span> <span class="st">"&lt;="</span>,</span>
@@ -3216,7 +3236,7 @@ a renewable-hydrogen rule.</p>
 <span><span class="op">)</span></span></code></pre></div>
 <p><code>CT_CO2</code> raises the carbon price from 20 USD/t in 2025 to
 80 USD/t in 2050.</p>
-<div class="sourceCode" id="cb62"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb61"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">EARLY_RET</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/newConstraint.html">newConstraint</a></span><span class="op">(</span></span>
 <span>  name <span class="op">=</span> <span class="st">"EARLY_RET"</span>,</span>
 <span>  eq <span class="op">=</span> <span class="st">"&lt;="</span>,</span>
@@ -3244,7 +3264,7 @@ so each ceiling applies to the country’s whole fleet rather than to each
 region – unlike <code>CO2_CAP</code> above, whose <code>rhs</code> is
 multiplied by <code>length(regions)</code> to build a national budget
 out of a per-region figure.</p>
-<div class="sourceCode" id="cb63"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb62"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">GREEN_H2</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/newConstraint.html">newConstraint</a></span><span class="op">(</span></span>
 <span>  name <span class="op">=</span> <span class="st">"GREEN_H2"</span>,</span>
 <span>  desc <span class="op">=</span> <span class="st">"Electrolysis capped by renewable generation in the same hour"</span>,</span>

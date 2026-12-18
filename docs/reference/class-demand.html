@@ -7,7 +7,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">energyRt</a>
 
-    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Unreleased version">0.91.5.9026</small>
+    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Unreleased version">0.91.5.9027</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -94,8 +94,8 @@
 <dl><dt>comm</dt>
 <dd><p>character. The commodity this object is counted in, e.g. "GWh" or "PJ". Set by the <code>unit =</code> argument of the constructor. Leave it empty to claim nothing: a unit is reported and cross-checked, never converted.</p></dd>
 
-<dt>growth</dt>
-<dd><p>character. The measure of <code>@growth$growth</code>, set by the <code>growth_unit =</code> argument. Empty where the factor is a plain multiplier and <code>@demand</code> already carries the commodity's unit; the commodity's unit where <code>@demand</code> holds a dimensionless shape and the factor carries the quantity. Exactly one of the two sides claims the unit, so that their product is the commodity: claiming it on both is refused, and on neither leaves the demand with no measure.</p></dd>
+<dt>scale</dt>
+<dd><p>character. The measure of <code>@scale$scale</code>, set by the <code>scale_unit =</code> argument. Empty where the scale is a plain multiplier and <code>@demand</code> already carries the commodity's unit; the commodity's unit where <code>@demand</code> holds a dimensionless shape and the scale carries the level. Exactly one of the two sides claims the unit, so that their product is the commodity: claiming it on both is refused.</p></dd>
 
 <dt>currency</dt>
 <dd><p>character. Currency of the cost columns, optionally with a year (<code>MUSD2020</code>). One that disagrees with the model's own is converted at interpolation and reported, or refused where no conversion exists.</p></dd>
@@ -124,23 +124,44 @@
 </dl></dd>
 
 
-<dt><code>growth</code></dt>
-<dd><p>data.frame. A multiplier on <code>@demand</code>, by year and region – the sibling of <code>@cluster</code> on the YEAR axis, where that slot scales on the region axis. The base shape is the rows with no year, else the earliest year declared.
-The factor is INTERPOLATED onto every milestone by the rule <code>pDemand</code> itself carries, <code>back.inter.forth</code>: linear between the years declared here and constant beyond them. Declaring 1.1 at 2030 and 1.5 at 2050 therefore gives 1.3 at 2040 without 2040 being named, and a factor at a single year applies to the whole horizon. Where the slot says nothing about a key the factor is 1 – no scaling. That default is structural rather than a catalogue <code>defVal</code>, since the column owns no parameter of its own.
-<code>@units</code> says which side carries the measure, and the two readings are the reason the slot exists. With <code>units$comm</code> set and <code>units$growth</code> empty, <code>@demand</code> is already in the commodity's unit and the factor is a plain multiplier – a growth path, 1.0 then 1.1 then 1.3. With <code>units$growth</code> set and <code>units$comm</code> empty, <code>@demand</code> is a dimensionless shape and the factor carries the quantity – a level path, 100 then 110 then 130 GWh, where the name <code>growth</code> is a misnomer worth remembering. Exactly one side claims the unit, so their product is the commodity.
-LIMITATION – no <code>timeslice</code> column, and one that is given is an ERROR rather than a warning: the slot scales a level and does not re-shape a year. A profile that changes with the year is a second <code>@demand</code> table, not a factor.
-The factor is R-SIDE ONLY: it is multiplied into <code>pDemand</code> before the model is written, so no backend sees it and the matrix is the same as if the product had been declared by hand.</p>
+<dt><code>scale</code></dt>
+<dd><p>data.frame. A multiplier on <code>@demand</code>, by year and region: the demand of a year is the demand table times the scale of that year. It is a model parameter of its own, <code>pDemScale</code>, multiplied with <code>pDemand</code> in the demand equation, so an hourly demand table is the same in every year and <code>interpolate_model(fold = "year")</code> stores it once.
+The rule is a plain product: the demand table at a year times the scale of that year. The table may name no year, and is then the same in every year, or years of its own, interpolated by its own rule. A table that already carries the growth of the demand over the years needs no scale, and one given on top multiplies it again.
+The scale is interpolated <code>back.inter.forth</code>: linear between the years declared here and constant beyond them. Declaring 1.1 at 2030 and 1.5 at 2050 gives 1.3 at 2040, and a scale at a single year applies to the whole horizon. Where the slot says nothing the scale is 1.
+<code>@units</code> says which side carries the measure. With <code>units$comm</code> set and <code>units$scale</code> empty, <code>@demand</code> is in the commodity's unit and the scale is a plain multiplier, 1.0 then 1.1 then 1.3. With <code>units$scale</code> set and <code>units$comm</code> empty, <code>@demand</code> is a dimensionless shape and the scale carries the level, 100 then 110 then 130 GWh. Both are amounts per timeslice.
+The slot has no <code>timeslice</code> column, and one that is given is an error: it scales a level and does not re-shape a year.</p>
 <dl><dt>cluster</dt>
-<dd><p>character. Cluster the factor applies to (see <code>@cluster</code>), NA for all of them.</p></dd>
+<dd><p>character. Cluster the scale applies to (see <code>@cluster</code>), NA for all of them.</p></dd>
 
 <dt>region</dt>
-<dd><p>character. Region the factor applies to. NA for every region.</p></dd>
+<dd><p>character. Region the scale applies to. NA for every region.</p></dd>
 
 <dt>year</dt>
-<dd><p>integer. Year the factor applies to. The years named here are the anchors the demand is emitted at; the interpolation rule fills between.</p></dd>
+<dd><p>integer. Year the scale applies to; the interpolation rule fills between the years named. NA for every year.</p></dd>
 
-<dt>growth</dt>
-<dd><p>numeric. The multiplier, in the unit <code>@units$growth</code> declares. Dimensionless where <code>@demand</code> carries the commodity's unit.</p></dd>
+<dt>scale</dt>
+<dd><p>numeric. The multiplier, in the unit <code>@units$scale</code> declares. Dimensionless where <code>@demand</code> carries the commodity's unit.</p></dd>
+
+
+</dl></dd>
+
+
+<dt><code>weather</code></dt>
+<dd><p>data.frame. Weather factors on the demand. The value of each timeslice is multiplied by <code>wdem</code> times the weather series at that slice, in each weather year of the scenario, so a load profile that changes with the weather year is a weather object linked here, and <code>@demand</code> holds the level it multiplies. A demand with no link is the same in every weather year.</p>
+<dl><dt>cluster</dt>
+<dd><p>character. Cluster this row applies to, NA for every cluster. See the <code>cluster</code> slot.</p></dd>
+
+<dt>weather</dt>
+<dd><p>character. Name of the weather factor to apply. Must match the name of a <code>weather</code> object in the model.</p></dd>
+
+<dt>unit</dt>
+<dd><p>character. Optional. The unit this demand EXPECTS from the series named in <code>weather</code>. Where this and the weather object's own <code>@units$wval</code> are both declared and differ, that is an error.</p></dd>
+
+<dt>transform</dt>
+<dd><p>character. Optional name of a function in the weather object's <code>@misc$transform</code>: the factor reads the series that function derives from the raw one, materialised at interpolation. NA reads the raw series.</p></dd>
+
+<dt>wdem</dt>
+<dd><p>numeric. Multiplier on the weather series, 1 when not given.</p></dd>
 
 
 </dl></dd>

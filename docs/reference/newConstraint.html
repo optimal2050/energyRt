@@ -9,7 +9,7 @@ to add custom constraints to the model."><meta property="og:image" content="http
 
     <a class="navbar-brand me-2" href="../index.html">energyRt</a>
 
-    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Unreleased version">0.91.5.9026</small>
+    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Unreleased version">0.91.5.9027</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -86,7 +86,8 @@ to add custom constraints to the model.</p>
 <span>  rhs <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span><span class="op">)</span>,</span>
 <span>  defVal <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  interpolation <span class="op">=</span> <span class="st">"inter"</span>,</span>
-<span>  replace_zerros <span class="op">=</span> <span class="cn">NULL</span></span>
+<span>  replace_zerros <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  wyear_mean <span class="op">=</span> <span class="cn">FALSE</span></span>
 <span><span class="op">)</span></span></code></pre></div>
     </div>
 
@@ -142,6 +143,14 @@ explicit, so a zero right-hand side reaches the solver as <code>0</code>.</p></d
 <dd><p>deprecated, <code>NULL</code>. Zeros no longer need replacing;
 a value here substitutes it in <code>rhs</code> and in a zero <code>defVal</code> as before,
 which also becomes the written parameter's default.</p></dd>
+
+
+<dt id="arg-wyear-mean">wyear_mean<a class="anchor" aria-label="anchor" href="#arg-wyear-mean"></a></dt>
+<dd><p>logical. A constraint over variables that carry the
+weather year (<code>wyear</code>: activity, flows, storage levels) holds in each
+weather year by default. <code>TRUE</code> writes one row over their weighted mean,
+so that a poor weather year can be offset by a good one. A <code>wyear</code> column
+in <code>for.each</code> restricts the constraint to the years it names.</p></dd>
 
 </dl></div>
     <div class="section level2">
@@ -208,6 +217,9 @@ for which the summand is defined.</p>
 <span class="r-out co"><span class="r-pr">#&gt;</span> [1] NA</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> $timeslice</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [1] NA</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> $wyear</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> [1] NA</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-in"><span></span></span>

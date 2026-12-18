@@ -32,15 +32,14 @@ An S4 class to declare a demand in the model
     empty to claim nothing: a unit is reported and cross-checked, never
     converted.
 
-  growth
+  scale
 
-  : character. The measure of `@growth$growth`, set by the
-    `growth_unit =` argument. Empty where the factor is a plain
-    multiplier and `@demand` already carries the commodity's unit; the
-    commodity's unit where `@demand` holds a dimensionless shape and the
-    factor carries the quantity. Exactly one of the two sides claims the
-    unit, so that their product is the commodity: claiming it on both is
-    refused, and on neither leaves the demand with no measure.
+  : character. The measure of `@scale$scale`, set by the `scale_unit =`
+    argument. Empty where the scale is a plain multiplier and `@demand`
+    already carries the commodity's unit; the commodity's unit where
+    `@demand` holds a dimensionless shape and the scale carries the
+    level. Exactly one of the two sides claims the unit, so that their
+    product is the commodity: claiming it on both is refused.
 
   currency
 
@@ -75,53 +74,84 @@ An S4 class to declare a demand in the model
   : character. Cluster label of the row (see `@cluster`), NA for the
     whole demand.
 
-- `growth`:
+- `scale`:
 
-  data.frame. A multiplier on `@demand`, by year and region – the
-  sibling of `@cluster` on the YEAR axis, where that slot scales on the
-  region axis. The base shape is the rows with no year, else the
-  earliest year declared. The factor is INTERPOLATED onto every
-  milestone by the rule `pDemand` itself carries, `back.inter.forth`:
-  linear between the years declared here and constant beyond them.
-  Declaring 1.1 at 2030 and 1.5 at 2050 therefore gives 1.3 at 2040
-  without 2040 being named, and a factor at a single year applies to the
-  whole horizon. Where the slot says nothing about a key the factor is 1
-  – no scaling. That default is structural rather than a catalogue
-  `defVal`, since the column owns no parameter of its own. `@units` says
-  which side carries the measure, and the two readings are the reason
-  the slot exists. With `units$comm` set and `units$growth` empty,
-  `@demand` is already in the commodity's unit and the factor is a plain
-  multiplier – a growth path, 1.0 then 1.1 then 1.3. With `units$growth`
+  data.frame. A multiplier on `@demand`, by year and region: the demand
+  of a year is the demand table times the scale of that year. It is a
+  model parameter of its own, `pDemScale`, multiplied with `pDemand` in
+  the demand equation, so an hourly demand table is the same in every
+  year and `interpolate_model(fold = "year")` stores it once. The rule
+  is a plain product: the demand table at a year times the scale of that
+  year. The table may name no year, and is then the same in every year,
+  or years of its own, interpolated by its own rule. A table that
+  already carries the growth of the demand over the years needs no
+  scale, and one given on top multiplies it again. The scale is
+  interpolated `back.inter.forth`: linear between the years declared
+  here and constant beyond them. Declaring 1.1 at 2030 and 1.5 at 2050
+  gives 1.3 at 2040, and a scale at a single year applies to the whole
+  horizon. Where the slot says nothing the scale is 1. `@units` says
+  which side carries the measure. With `units$comm` set and
+  `units$scale` empty, `@demand` is in the commodity's unit and the
+  scale is a plain multiplier, 1.0 then 1.1 then 1.3. With `units$scale`
   set and `units$comm` empty, `@demand` is a dimensionless shape and the
-  factor carries the quantity – a level path, 100 then 110 then 130 GWh,
-  where the name `growth` is a misnomer worth remembering. Exactly one
-  side claims the unit, so their product is the commodity. LIMITATION –
-  no `timeslice` column, and one that is given is an ERROR rather than a
-  warning: the slot scales a level and does not re-shape a year. A
-  profile that changes with the year is a second `@demand` table, not a
-  factor. The factor is R-SIDE ONLY: it is multiplied into `pDemand`
-  before the model is written, so no backend sees it and the matrix is
-  the same as if the product had been declared by hand.
+  scale carries the level, 100 then 110 then 130 GWh. Both are amounts
+  per timeslice. The slot has no `timeslice` column, and one that is
+  given is an error: it scales a level and does not re-shape a year.
 
   cluster
 
-  : character. Cluster the factor applies to (see `@cluster`), NA for
-    all of them.
+  : character. Cluster the scale applies to (see `@cluster`), NA for all
+    of them.
 
   region
 
-  : character. Region the factor applies to. NA for every region.
+  : character. Region the scale applies to. NA for every region.
 
   year
 
-  : integer. Year the factor applies to. The years named here are the
-    anchors the demand is emitted at; the interpolation rule fills
-    between.
+  : integer. Year the scale applies to; the interpolation rule fills
+    between the years named. NA for every year.
 
-  growth
+  scale
 
-  : numeric. The multiplier, in the unit `@units$growth` declares.
+  : numeric. The multiplier, in the unit `@units$scale` declares.
     Dimensionless where `@demand` carries the commodity's unit.
+
+- `weather`:
+
+  data.frame. Weather factors on the demand. The value of each timeslice
+  is multiplied by `wdem` times the weather series at that slice, in
+  each weather year of the scenario, so a load profile that changes with
+  the weather year is a weather object linked here, and `@demand` holds
+  the level it multiplies. A demand with no link is the same in every
+  weather year.
+
+  cluster
+
+  : character. Cluster this row applies to, NA for every cluster. See
+    the `cluster` slot.
+
+  weather
+
+  : character. Name of the weather factor to apply. Must match the name
+    of a `weather` object in the model.
+
+  unit
+
+  : character. Optional. The unit this demand EXPECTS from the series
+    named in `weather`. Where this and the weather object's own
+    `@units$wval` are both declared and differ, that is an error.
+
+  transform
+
+  : character. Optional name of a function in the weather object's
+    `@misc$transform`: the factor reads the series that function derives
+    from the raw one, materialised at interpolation. NA reads the raw
+    series.
+
+  wdem
+
+  : numeric. Multiplier on the weather series, 1 when not given.
 
 - `cluster`:
 

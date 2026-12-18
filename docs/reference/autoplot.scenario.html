@@ -13,7 +13,7 @@ and exports plot below zero; demand is overlaid as a line."><meta property="og:i
 
     <a class="navbar-brand me-2" href="../index.html">energyRt</a>
 
-    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Unreleased version">0.91.5.9026</small>
+    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Unreleased version">0.91.5.9027</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -101,6 +101,7 @@ and exports plot below zero; demand is overlaid as a line.</p>
 <span>  scales <span class="op">=</span> <span class="st">"auto"</span>,</span>
 <span>  page <span class="op">=</span> <span class="fl">1</span>,</span>
 <span>  style <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"col"</span>, <span class="st">"area"</span><span class="op">)</span>,</span>
+<span>  wyear <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  <span class="va">...</span></span>
 <span><span class="op">)</span></span></code></pre></div>
     </div>
@@ -185,6 +186,12 @@ there are.</p></dd>
 <dd><p>how the hourly dispatch profile is drawn: <code>"col"</code> (default),
 one stacked column per hour, or <code>"area"</code>, stacked areas joined from hour
 to hour. The annual charts are columns.</p></dd>
+
+
+<dt id="arg-wyear">wyear<a class="anchor" aria-label="anchor" href="#arg-wyear"></a></dt>
+<dd><p>passed to <code><a href="getMix.html">getMix()</a></code>: the weather year to draw. By default the
+annual bars are the weighted mean over the weather years and a dispatch
+profile is the first weather year's, named in the caption.</p></dd>
 
 
 <dt id="arg--">...<a class="anchor" aria-label="anchor" href="#arg--"></a></dt>

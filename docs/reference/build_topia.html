@@ -13,7 +13,7 @@ error-prone to do by hand."><meta property="og:image" content="https://energyRt.
 
     <a class="navbar-brand me-2" href="../index.html">energyRt</a>
 
-    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Unreleased version">0.91.5.9026</small>
+    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Unreleased version">0.91.5.9027</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -99,6 +99,7 @@ error-prone to do by hand.</p>
 <span>  thermal_limits <span class="op">=</span> <span class="cn">TRUE</span>,</span>
 <span>  demand <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  weather <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  wyear <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  levers <span class="op">=</span> <span class="cn">TRUE</span>,</span>
 <span>  as <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"kit"</span>, <span class="st">"model"</span>, <span class="st">"repository"</span><span class="op">)</span>,</span>
 <span>  boundary_prices <span class="op">=</span> <span class="cn">NULL</span>,</span>
@@ -217,7 +218,17 @@ frames are written into the shipped objects, which keeps each series'
 name, units and timeframe. A weather frame must cover every
 <code>(cluster, region)</code> pair the object's roster declares; a demand frame
 carrying <code>load</code> is a relative shape and is scaled to the annual energy
-the shipped object holds, one carrying <code>demand</code> is taken as given.</p></dd>
+the shipped object holds, one carrying <code>demand</code> is taken as given.
+The shape of a demand is the weather series it multiplies in (<code>WLOAD</code>),
+so a <code>load</code> frame is written there and the demand table keeps the level.</p></dd>
+
+
+<dt id="arg-wyear">wyear<a class="anchor" aria-label="anchor" href="#arg-wyear"></a></dt>
+<dd><p>the weather years of the model, of those <code><a href="topia_profiles.html">topia_profiles()</a></code>
+holds. <code>NULL</code> (the default) is the shipped model, on 2025. One year puts
+that year's wind, sun, inflow and load shape in its place; several are
+written into the weather objects side by side and declared on the model
+(<code>as = "model"</code>), or returned as the kit's <code>wyear</code> for <code><a href="newModel.html">newModel()</a></code>.</p></dd>
 
 
 <dt id="arg-levers">levers<a class="anchor" aria-label="anchor" href="#arg-levers"></a></dt>

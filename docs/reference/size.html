@@ -9,7 +9,7 @@ and the dimensions that matter for its class."><meta property="og:image" content
 
     <a class="navbar-brand me-2" href="../index.html">energyRt</a>
 
-    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Unreleased version">0.91.5.9026</small>
+    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Unreleased version">0.91.5.9027</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -174,18 +174,18 @@ count recorded when it was saved, so nothing is read back.</p>
     <div class="sourceCode"><pre class="sourceCode r"><code><span class="r-in"><span><span class="va">topia_elc</span> <span class="op">&lt;-</span> <span class="va">topia</span><span class="op">$</span><span class="va">modules</span><span class="op">$</span><span class="va">electricity</span></span></span>
 <span class="r-in"><span><span class="fu">size</span><span class="op">(</span><span class="va">topia_elc</span><span class="op">$</span><span class="va">repo</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> size: repository 'topia'</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   memory     : 21.3 Mb</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   dimensions : 55 objects, 526,419 rows</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   memory     : 23.3 Mb</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   dimensions : 56 objects, 526,434 rows</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>                 objects     rows</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>     commodity        11       16</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>     demand            1  105,125</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>     demand            1       18</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>     export            1        8</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>     import            3       31</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>     storage           2       30</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>     supply            8      190</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>     technology        9      279</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>     trade            17      218</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>     weather           3  420,522</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>     weather           4  525,644</span>
 <span class="r-in"><span><span class="fu">size</span><span class="op">(</span><span class="va">topia_elc</span><span class="op">$</span><span class="va">repo</span><span class="op">@</span><span class="va">data</span><span class="op">$</span><span class="va">ECOA</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> size: technology 'ECOA'</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   memory     : 37.5 Kb</span>
@@ -219,25 +219,25 @@ count recorded when it was saved, so nothing is read back.</p>
 <span class="r-in"><span><span class="va">mod</span> <span class="op">&lt;-</span> <span class="fu"><a href="setGeoscale.html">setGeoscale</a></span><span class="op">(</span><span class="va">mod</span>, <span class="va">topia_elc</span><span class="op">$</span><span class="va">geoscale</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="fu">size</span><span class="op">(</span><span class="va">mod</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> size: model 'TOPIA'</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   memory     : 21.4 Mb</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   dimensions : 12 regions, 96 timeslices, 4 milestone years, 55 objects, 526,419 rows</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   memory     : 23.4 Mb</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   dimensions : 12 regions, 96 timeslices, 4 milestone years, 56 objects, 526,434 rows</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>                 objects     rows</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>     commodity        11       16</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>     demand            1  105,125</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>     demand            1       18</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>     export            1        8</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>     import            3       31</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>     storage           2       30</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>     supply            8      190</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>     technology        9      279</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>     trade            17      218</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>     weather           3  420,522</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>     weather           4  525,644</span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="va">scen</span> <span class="op">&lt;-</span> <span class="fu"><a href="interpolate_model.html">interpolate_model</a></span><span class="op">(</span><span class="va">mod</span>, name <span class="op">=</span> <span class="st">"EX"</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> == interpolate_model: EX =============================================</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> project:   energyRt</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> model:     TOPIA (in memory)</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> storage:   in memory, auto-switch to disk at 32.7 GB</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> storage:   in memory, auto-switch to disk at 34.6 GB</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> sparse:    TRUE</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> prune:     TRUE</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> fold:      none</span>
@@ -271,7 +271,7 @@ count recorded when it was saved, so nothing is read back.</p>
 <span class="r-out co"><span class="r-pr">#&gt;</span> (15/29) collecting sets: invest/stock windows</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> (16/29) settings parameters (discount, period length, timeslice share)</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> (17/29) building maps: calendar + lifespan</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> (18/29) ob2mi: interpolating 91 model objects</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> (18/29) ob2mi: interpolating 92 model objects</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> (19/29) interpolating parameters over milestone years</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> (20/29) calendar-filter: restricting parameters to declared timeslices</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> (21/29) computing equivalent annual costs (EAC)</span>
@@ -286,21 +286,21 @@ count recorded when it was saved, so nothing is read back.</p>
 <span class="r-out co"><span class="r-pr">#&gt;</span> ----------------------------------------------------------------------</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> dimensions: 18 regions, 13 commodities, 72 processes, 4 years, 101 timeslices</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> size: scenario 'EX'</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   dimensions : 206 parameters, 375 maps, 16 sets</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   param rows : 160,151</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   dimensions : 209 parameters, 377 maps, 17 sets</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   param rows : 164,886</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   estimate   : ~238,645 variables, ~275,082 constraints (from gating maps)</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> ----------------------------------------------------------------------</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Scenario 'EX' interpolated  (in memory, 43 Mb, 7.2s)</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Scenario 'EX' interpolated  (in memory, 45.4 Mb, 6.4s)</span>
 <span class="r-in"><span><span class="fu">size</span><span class="op">(</span><span class="va">scen</span>, top_n <span class="op">=</span> <span class="fl">5</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> size: scenario 'EX'</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   memory     : 43 Mb</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   dimensions : 206 parameters, 375 maps, 16 sets</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   param rows : 160,151</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   memory     : 45.4 Mb</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   dimensions : 209 parameters, 377 maps, 17 sets</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   param rows : 164,886</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   estimate   : ~238,645 variables, ~275,082 constraints (from gating maps)</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   top parameters by rows:</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>     pTechAf        24,576</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>     pTechCinp2use  23,424</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>     pWeather       14,348</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>     pWeather       19,024</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>     pTradeIrVarom  10,772</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>     pTradeIrEff    10,772</span>
 <span class="r-in"><span><span class="co"># }</span></span></span>

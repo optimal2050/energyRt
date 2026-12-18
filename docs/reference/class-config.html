@@ -11,7 +11,7 @@ scenario settings."><meta property="og:image" content="https://energyRt.org/logo
 
     <a class="navbar-brand me-2" href="../index.html">energyRt</a>
 
-    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Unreleased version">0.91.5.9026</small>
+    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Unreleased version">0.91.5.9027</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -185,6 +185,21 @@ As an ARGUMENT (<code>newModel(objweight = )</code>, <code>update(cfg, objweight
 
 <dt><code>variant_prefix</code></dt>
 <dd><p>character. Named character vector giving the prefixes inserted into the names of expanded technology variants, keyed by variant dimension: <code>c(vintage = "_VIN", cluster = "_CL")</code>. A technology <code>WIND</code> with vintage 2030 and cluster "01" then becomes the set member <code>WIND_VIN2030_CL01</code>. Number the clusters rather than labelling them ("01", not "best"): the prefix already says what the axis is, so a label that repeats it reads as <code>WIND_VIN2030_CLCL01</code>. Model-wide, because these become solver set-member names; the scenario settings inherit the value and must agree with it. Each prefix must be non-empty, match <code>^[[:alnum:]_]+$</code>, and the two must differ. A partial value such as <code>c(cluster = "_RC")</code> is merged over the defaults.</p></dd>
+
+
+<dt><code>wyear</code></dt>
+<dd><p>data.frame. The weather years the model is operated in, on one set of capacities. Set by the <code>wyear =</code> argument: whole years (<code>2019:2025</code>), named weights (<code>c(</code>2019<code>= 1,</code>2020<code> = 3)</code>), a list that gives milestones weather years of their own (<code>list(2019:2024, </code>2025<code> = 2025)</code>), or this table. Empty when the model names none.
+In a scenario's <code>settings</code> the table is what that scenario reads, which may be other years than the model declares (<code>interpolate_model(wyear = )</code>): one row for each milestone and weather year, the weights of a milestone summing to 1.</p><dl><dt>year</dt>
+<dd><p>integer. Milestone the row applies to. NA for every milestone that has no rows of its own.</p></dd>
+
+<dt>wyear</dt>
+<dd><p>integer. The weather year.</p></dd>
+
+<dt>weight</dt>
+<dd><p>numeric. Weight of the weather year in the costs of its milestone. NA for equal weights; normalised to sum to 1 over the weather years of a milestone when the scenario is built.</p></dd>
+
+
+</dl></dd>
 
 
 <dt><code>misc</code></dt>

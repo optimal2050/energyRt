@@ -15,7 +15,7 @@ autoplot(scenario, ...), the scenario report, and any custom analysis
 
     <a class="navbar-brand me-2" href="../index.html">energyRt</a>
 
-    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Unreleased version">0.91.5.9026</small>
+    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Unreleased version">0.91.5.9027</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -95,7 +95,8 @@ and rest-of-world trade, and demand. The same extractor feeds
 <span>  timeslice <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  drop_small <span class="op">=</span> <span class="fl">0</span>,</span>
 <span>  by <span class="op">=</span> <span class="cn">NULL</span>,</span>
-<span>  top_n <span class="op">=</span> <span class="cn">NULL</span></span>
+<span>  top_n <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  wyear <span class="op">=</span> <span class="cn">NULL</span></span>
 <span><span class="op">)</span></span></code></pre></div>
     </div>
 
@@ -159,6 +160,13 @@ Mass-preserving – lumped rows are re-aggregated, not dropped – and the
 demand overlay is never lumped. <code>NULL</code> (default) or <code>Inf</code> keeps every
 process. Applied after <code>drop_small</code>. On a list of scenarios the lumping
 runs per scenario, so each keeps its own top set.</p></dd>
+
+
+<dt id="arg-wyear">wyear<a class="anchor" aria-label="anchor" href="#arg-wyear"></a></dt>
+<dd><p>the weather year to read, for a scenario operated in several.
+By default annual totals are the mean over the weather years, weighted as
+the scenario weighs them, and a profile over timeslices is the first
+weather year's. See <code><a href="getData.html">getData()</a></code>.</p></dd>
 
 </dl></div>
     <div class="section level2">

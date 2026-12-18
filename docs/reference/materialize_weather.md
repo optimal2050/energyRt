@@ -44,7 +44,7 @@ w <- newWeather("W_SPEED", weather = data.frame(
   timeslice = c("s1", "s2"), wval = c(4, 12)))
 w@misc$transform <- list(AF = function(weather, ...) pmin(weather / 10, 1))
 materialize_weather(w, "AF")@weather
-#>   cluster region year timeslice wval
-#> 1    <NA>   <NA>   NA        s1  0.4
-#> 2    <NA>   <NA>   NA        s2  1.0
+#>   cluster wyear region year timeslice wval
+#> 1    <NA>    NA   <NA>   NA        s1  0.4
+#> 2    <NA>    NA   <NA>   NA        s2  1.0
 ```

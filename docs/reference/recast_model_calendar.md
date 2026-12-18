@@ -99,7 +99,7 @@ mod <- newModel("TOPIA", data = topia$modules$electricity$repo,
 # 96 hourly timeslices collapse to 4 seasons: the same model, small enough
 # to solve in a second
 light <- recast_model_calendar(mod, calendar = en_calendars$s4)
-#> recast onto calendar 's4' (96 -> 4 timeslices): 4 table(s), 525,600 -> 520,080 row(s), 519,840 row(s) kept at their declared timeframe; 6 timeframe declaration(s) -> SEASON: HYD@timeframe (HOUR); H2@timeframe (HOUR); ELC@timeframe (HOUR); WSOL@timeframe (HOUR); WWIN@timeframe (HOUR); WHYD@timeframe (HOUR).
+#> recast onto calendar 's4' (96 -> 4 timeslices): 4 table(s), 525,600 -> 520,080 row(s), 519,840 row(s) kept at their declared timeframe; 7 timeframe declaration(s) -> SEASON: HYD@timeframe (HOUR); H2@timeframe (HOUR); ELC@timeframe (HOUR); WSOL@timeframe (HOUR); WWIN@timeframe (HOUR); WHYD@timeframe (HOUR); WLOAD@timeframe (HOUR).
 #> Dispatch, costs and the objective are the recast model's own, not the source model's.
 getCalendar(light)
 #> An object of class "calendar"
@@ -109,11 +109,11 @@ getCalendar(light)
 # the hourly demand profile, and the four seasonal rates it becomes
 dem <- getObject(light, name = "DEM_ELC", drop = TRUE)
 head(dem@demand)
-#>   cluster region year timeslice    demand
-#> 1    <NA>    R01 2025       WIN 1.3869961
-#> 2    <NA>    R01 2025       SPR 1.1058222
-#> 3    <NA>    R01 2025       SUM 0.8748432
-#> 4    <NA>    R01 2025       FAL 1.0865204
-#> 5    <NA>    R02 2025       WIN 2.4418070
-#> 6    <NA>    R02 2025       SPR 2.0730998
+#>   cluster region year timeslice   demand
+#> 1    <NA>    R01   NA      <NA> 1.141553
+#> 2    <NA>    R02   NA      <NA> 2.054795
+#> 3    <NA>    R03   NA      <NA> 2.283105
+#> 4    <NA>    R04   NA      <NA> 3.652968
+#> 5    <NA>    R05   NA      <NA> 3.196347
+#> 6    <NA>    R06   NA      <NA> 5.251142
 ```

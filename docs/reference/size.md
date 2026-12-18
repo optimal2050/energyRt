@@ -108,18 +108,18 @@ Other model size:
 topia_elc <- topia$modules$electricity
 size(topia_elc$repo)
 #> size: repository 'topia'
-#>   memory     : 21.3 Mb
-#>   dimensions : 55 objects, 526,419 rows
+#>   memory     : 23.3 Mb
+#>   dimensions : 56 objects, 526,434 rows
 #>                 objects     rows
 #>     commodity        11       16
-#>     demand            1  105,125
+#>     demand            1       18
 #>     export            1        8
 #>     import            3       31
 #>     storage           2       30
 #>     supply            8      190
 #>     technology        9      279
 #>     trade            17      218
-#>     weather           3  420,522
+#>     weather           4  525,644
 size(topia_elc$repo@data$ECOA)
 #> size: technology 'ECOA'
 #>   memory     : 37.5 Kb
@@ -153,25 +153,25 @@ mod <- newModel("TOPIA", data = topia_elc$repo,
 mod <- setGeoscale(mod, topia_elc$geoscale)
 size(mod)
 #> size: model 'TOPIA'
-#>   memory     : 21.4 Mb
-#>   dimensions : 12 regions, 96 timeslices, 4 milestone years, 55 objects, 526,419 rows
+#>   memory     : 23.4 Mb
+#>   dimensions : 12 regions, 96 timeslices, 4 milestone years, 56 objects, 526,434 rows
 #>                 objects     rows
 #>     commodity        11       16
-#>     demand            1  105,125
+#>     demand            1       18
 #>     export            1        8
 #>     import            3       31
 #>     storage           2       30
 #>     supply            8      190
 #>     technology        9      279
 #>     trade            17      218
-#>     weather           3  420,522
+#>     weather           4  525,644
 
 scen <- interpolate_model(mod, name = "EX")
 #> 
 #> == interpolate_model: EX =============================================
 #> project:   energyRt
 #> model:     TOPIA (in memory)
-#> storage:   in memory, auto-switch to disk at 32.7 GB
+#> storage:   in memory, auto-switch to disk at 34.6 GB
 #> sparse:    TRUE
 #> prune:     TRUE
 #> fold:      none
@@ -205,7 +205,7 @@ scen <- interpolate_model(mod, name = "EX")
 #> (15/29) collecting sets: invest/stock windows
 #> (16/29) settings parameters (discount, period length, timeslice share)
 #> (17/29) building maps: calendar + lifespan
-#> (18/29) ob2mi: interpolating 91 model objects
+#> (18/29) ob2mi: interpolating 92 model objects
 #> (19/29) interpolating parameters over milestone years
 #> (20/29) calendar-filter: restricting parameters to declared timeslices
 #> (21/29) computing equivalent annual costs (EAC)
@@ -220,21 +220,21 @@ scen <- interpolate_model(mod, name = "EX")
 #> ----------------------------------------------------------------------
 #> dimensions: 18 regions, 13 commodities, 72 processes, 4 years, 101 timeslices
 #> size: scenario 'EX'
-#>   dimensions : 206 parameters, 375 maps, 16 sets
-#>   param rows : 160,151
+#>   dimensions : 209 parameters, 377 maps, 17 sets
+#>   param rows : 164,886
 #>   estimate   : ~238,645 variables, ~275,082 constraints (from gating maps)
 #> ----------------------------------------------------------------------
-#> Scenario 'EX' interpolated  (in memory, 43 Mb, 7.2s)
+#> Scenario 'EX' interpolated  (in memory, 45.4 Mb, 6.4s)
 size(scen, top_n = 5)
 #> size: scenario 'EX'
-#>   memory     : 43 Mb
-#>   dimensions : 206 parameters, 375 maps, 16 sets
-#>   param rows : 160,151
+#>   memory     : 45.4 Mb
+#>   dimensions : 209 parameters, 377 maps, 17 sets
+#>   param rows : 164,886
 #>   estimate   : ~238,645 variables, ~275,082 constraints (from gating maps)
 #>   top parameters by rows:
 #>     pTechAf        24,576
 #>     pTechCinp2use  23,424
-#>     pWeather       14,348
+#>     pWeather       19,024
 #>     pTradeIrVarom  10,772
 #>     pTradeIrEff    10,772
 # }

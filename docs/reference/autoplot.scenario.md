@@ -28,6 +28,7 @@ autoplot(
   scales = "auto",
   page = 1,
   style = c("col", "area"),
+  wyear = NULL,
   ...
 )
 ```
@@ -116,6 +117,13 @@ autoplot(
   how the hourly dispatch profile is drawn: `"col"` (default), one
   stacked column per hour, or `"area"`, stacked areas joined from hour
   to hour. The annual charts are columns.
+
+- wyear:
+
+  passed to [`getMix()`](https://energyRt.org/reference/getMix.md): the
+  weather year to draw. By default the annual bars are the weighted mean
+  over the weather years and a dispatch profile is the first weather
+  year's, named in the caption.
 
 - ...:
 

@@ -55,7 +55,7 @@ commodity's emitted species does not select the commodity that emits it."><meta 
 
     <a class="navbar-brand me-2" href="../index.html">energyRt</a>
 
-    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Unreleased version">0.91.5.9026</small>
+    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Unreleased version">0.91.5.9027</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -179,6 +179,7 @@ commodity's emitted species does not select the commodity that emits it.</p>
 <span>  run <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  base_year <span class="op">=</span> <span class="cn">FALSE</span>,</span>
 <span>  duals <span class="op">=</span> <span class="cn">FALSE</span>,</span>
+<span>  wyear <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  verbose <span class="op">=</span> <span class="cn">FALSE</span></span>
 <span><span class="op">)</span></span>
 <span></span>
@@ -216,6 +217,7 @@ commodity's emitted species does not select the commodity that emits it.</p>
 <span>  run <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  base_year <span class="op">=</span> <span class="cn">FALSE</span>,</span>
 <span>  duals <span class="op">=</span> <span class="cn">FALSE</span>,</span>
+<span>  wyear <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  verbose <span class="op">=</span> <span class="cn">FALSE</span></span>
 <span><span class="op">)</span></span>
 <span></span>
@@ -585,6 +587,15 @@ where the dual was filled in from a variable's reduced cost, the row
 having been written as a bound on that variable). The values are the
 solver's own and carry the period length and the discount factor of
 their year.</p></dd>
+
+
+<dt id="arg-wyear">wyear<a class="anchor" aria-label="anchor" href="#arg-wyear"></a></dt>
+<dd><p>the weather years of the results, for a scenario operated in
+several. <code>NULL</code> (default) returns every weather year, in the <code>wyear</code>
+column. A weather year, <code>wyear = 2019</code>, returns that one. <code>"mean"</code>
+returns the mean over the weather years, weighted as the scenario weighs
+them, without the column: the expected year, which the objective counts.
+Meant for annual totals; an hourly profile is one weather year's.</p></dd>
 
 
 <dt id="arg-verbose">verbose<a class="anchor" aria-label="anchor" href="#arg-verbose"></a></dt>

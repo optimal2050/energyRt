@@ -11,6 +11,7 @@ topia_profiles(
   regions,
   calendar = c("d365_h24_1dps", "d365_h24"),
   dataset = NULL,
+  wyear = 2025,
   source = c("saved", "ideea"),
   resources = c(WSOL = "WSOL", WWIN = "WWIN", WHYD = "WHYD"),
   cluster = 1L,
@@ -37,6 +38,13 @@ topia_profiles(
 
   `"sample"`, the one shipped set; `NULL` (the default) is the same.
 
+- wyear:
+
+  the weather year or years to return, of those the dataset holds (2019,
+  2022 and 2025). One year, the default 2025, gives tables with no
+  `wyear` column; several keep the column, which is what a weather
+  object reads as weather years.
+
 - source:
 
   `"saved"` (packaged data, default) or `"ideea"` (re-aggregate from
@@ -61,10 +69,12 @@ topia_profiles(
 
 ## Value
 
-a list of tidy data.frames: `weather` (`resource`, `region`,
-`timeslice`, `wval`), `demand` (`region`, `timeslice`, `load` – a
-relative load shape) and `stock` (`region`, `tech`, `gw` – base-year
-capacity, replicated across `regions`).
+a list of tidy data.frames: `weather` (`resource`, `cluster`, `region`,
+`timeslice`, `wval`, and `wyear` when several weather years are asked
+for), `demand` (`region`, `timeslice`, `load` – the relative load shape
+of 2025) and `stock` (`region`, `tech`, `gw` – base-year capacity,
+replicated across `regions`). The resource `WLOAD` of `weather` is the
+load shape of each weather year, relative to its average hour.
 
 ## Details
 
@@ -102,7 +112,7 @@ Other topia: [`topia`](https://energyRt.org/reference/topia.md),
 prof <- topia_profiles(c("R01", "R02"), calendar = "d365_h24_1dps")
 head(prof$weather, 3)
 #>   resource cluster region timeslice  wval
-#> 1     WHYD    <NA>    R01  d015_h00 0.516
-#> 2     WHYD    <NA>    R01  d015_h01 0.516
-#> 3     WHYD    <NA>    R01  d015_h02 0.516
+#> 1     WHYD    <NA>    R01  d015_h00 0.942
+#> 2     WHYD    <NA>    R01  d015_h01 0.942
+#> 3     WHYD    <NA>    R01  d015_h02 0.942
 ```

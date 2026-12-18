@@ -9,7 +9,7 @@ used to influence operation of processes in the model."><meta property="og:image
 
     <a class="navbar-brand me-2" href="../index.html">energyRt</a>
 
-    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Unreleased version">0.91.5.9026</small>
+    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Unreleased version">0.91.5.9027</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -137,6 +137,9 @@ LIMITATION – there are deliberately no share columns. A share ties parallel pa
 <dt><code>weather</code></dt>
 <dd><p>data.frame. Weather factor values.</p><dl><dt>cluster</dt>
 <dd><p>character. Tier this row belongs to, NA for every tier. See the <code>cluster</code> slot.</p></dd>
+
+<dt>wyear</dt>
+<dd><p>integer. Weather year the row was observed in, NA for every weather year. One object can hold the series of several weather years; a build reads the one named by <code>interpolate_model(wyear = )</code>.</p></dd>
 
 <dt>region</dt>
 <dd><p>character. Region name to apply the parameter, NA for every region.</p></dd>

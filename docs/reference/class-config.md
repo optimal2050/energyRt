@@ -217,6 +217,33 @@ settings.
   non-empty, match `^[[:alnum:]_]+$`, and the two must differ. A partial
   value such as `c(cluster = "_RC")` is merged over the defaults.
 
+- `wyear`:
+
+  data.frame. The weather years the model is operated in, on one set of
+  capacities. Set by the `wyear =` argument: whole years (`2019:2025`),
+  named weights (`c(`2019`= 1,`2020` = 3)`), a list that gives
+  milestones weather years of their own
+  (`list(2019:2024, `2025` = 2025)`), or this table. Empty when the
+  model names none. In a scenario's `settings` the table is what that
+  scenario reads, which may be other years than the model declares
+  (`interpolate_model(wyear = )`): one row for each milestone and
+  weather year, the weights of a milestone summing to 1.
+
+  year
+
+  : integer. Milestone the row applies to. NA for every milestone that
+    has no rows of its own.
+
+  wyear
+
+  : integer. The weather year.
+
+  weight
+
+  : numeric. Weight of the weather year in the costs of its milestone.
+    NA for equal weights; normalised to sum to 1 over the weather years
+    of a milestone when the scenario is built.
+
 - `misc`:
 
   list. Any additional data or information to store in the object. One

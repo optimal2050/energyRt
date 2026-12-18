@@ -31,6 +31,7 @@ interpolate_model(
   sparse = TRUE,
   prune = TRUE,
   storage_cycle = NULL,
+  wyear = NULL,
   bridge_storage_gaps = options::opt("bridge_storage_gaps"),
   validate = TRUE,
   code = NULL,
@@ -252,6 +253,22 @@ interpolate(object, ...)
   objects themselves are not changed; the override is recorded in
   `scen@misc$storage`.
 
+- wyear:
+
+  `NULL`, or the weather years this build reads, such as `2019` or
+  `2019:2025`. A `weather` object may hold the series of several weather
+  years in the `wyear` column of its table; the rows of the years named
+  here are used, together with the rows that name none. With several,
+  the system is operated in each weather year on the same capacities,
+  and costs enter the objective as their weighted mean. A list assigns
+  them by milestone: `list(2019:2024, `2025` = 2025)` operates the
+  milestone 2025 in its own weather year and every other one in 2019 to
+  2024; without the unnamed element the others take the years the model
+  declares. `NULL` (default) takes the years the model declares
+  (`newModel(wyear = )`); with none declared it reads an object holding
+  one weather year as it is and stops on one holding several. Recorded
+  in `scen@settings@wyear`, by milestone and with the weights.
+
 - bridge_storage_gaps:
 
   logical; may a storage level be carried across a gap a SAMPLED
@@ -417,7 +434,7 @@ scen <- interpolate_model(mod, name = "REF")
 #> == interpolate_model: REF ============================================
 #> project:   energyRt
 #> model:     TOPIA (in memory)
-#> storage:   in memory, auto-switch to disk at 32.6 GB
+#> storage:   in memory, auto-switch to disk at 34.6 GB
 #> sparse:    TRUE
 #> prune:     TRUE
 #> fold:      none
@@ -451,7 +468,7 @@ scen <- interpolate_model(mod, name = "REF")
 #> (15/29) collecting sets: invest/stock windows
 #> (16/29) settings parameters (discount, period length, timeslice share)
 #> (17/29) building maps: calendar + lifespan
-#> (18/29) ob2mi: interpolating 91 model objects
+#> (18/29) ob2mi: interpolating 92 model objects
 #> (19/29) interpolating parameters over milestone years
 #> (20/29) calendar-filter: restricting parameters to declared timeslices
 #> (21/29) computing equivalent annual costs (EAC)
@@ -466,11 +483,11 @@ scen <- interpolate_model(mod, name = "REF")
 #> ----------------------------------------------------------------------
 #> dimensions: 18 regions, 13 commodities, 72 processes, 4 years, 101 timeslices
 #> size: scenario 'REF'
-#>   dimensions : 206 parameters, 375 maps, 16 sets
-#>   param rows : 160,151
+#>   dimensions : 209 parameters, 377 maps, 17 sets
+#>   param rows : 164,886
 #>   estimate   : ~238,645 variables, ~275,082 constraints (from gating maps)
 #> ----------------------------------------------------------------------
-#> Scenario 'REF' interpolated  (in memory, 43 Mb, 13.5s)
+#> Scenario 'REF' interpolated  (in memory, 45.4 Mb, 12.1s)
 scen
 #> Name:  REF 
 #> Model:
@@ -483,7 +500,7 @@ size(interpolate_model(mod, name = "FOLDED", fold = TRUE))
 #> == interpolate_model: FOLDED =========================================
 #> project:   energyRt
 #> model:     TOPIA (in memory)
-#> storage:   in memory, auto-switch to disk at 32.7 GB
+#> storage:   in memory, auto-switch to disk at 34.5 GB
 #> sparse:    TRUE
 #> prune:     TRUE
 #> fold:      region, timeslice, year
@@ -517,7 +534,7 @@ size(interpolate_model(mod, name = "FOLDED", fold = TRUE))
 #> (15/30) collecting sets: invest/stock windows
 #> (16/30) settings parameters (discount, period length, timeslice share)
 #> (17/30) building maps: calendar + lifespan
-#> (18/30) ob2mi: interpolating 91 model objects
+#> (18/30) ob2mi: interpolating 92 model objects
 #> (19/30) interpolating parameters over milestone years
 #> (20/30) calendar-filter: restricting parameters to declared timeslices
 #> (21/30) computing equivalent annual costs (EAC)
@@ -533,21 +550,20 @@ size(interpolate_model(mod, name = "FOLDED", fold = TRUE))
 #> ----------------------------------------------------------------------
 #> dimensions: 18 regions, 13 commodities, 72 processes, 4 years, 101 timeslices
 #> size: scenario 'FOLDED'
-#>   dimensions : 206 parameters, 375 maps, 16 sets
-#>   param rows : 10,455  (fold step: 23,683 -> 10,455, saved 13,228 = 56%)
-#>   folded dims: region=29  timeslice=17  year=19
+#>   dimensions : 209 parameters, 377 maps, 17 sets
+#>   param rows : 7,033  (fold step: 23,807 -> 7,033, saved 16,774 = 70%)
+#>   folded dims: region=30  timeslice=18  year=21
 #>   estimate   : ~238,645 variables, ~275,082 constraints (from gating maps)
 #> ----------------------------------------------------------------------
-#> Scenario 'FOLDED' interpolated  (in memory, 37.1 Mb, 15.4s)
+#> Scenario 'FOLDED' interpolated  (in memory, 39.1 Mb, 12.5s)
 #> size: scenario 'FOLDED'
-#>   memory     : 37.1 Mb
-#>   dimensions : 206 parameters, 375 maps, 16 sets
-#>   param rows : 10,455  (fold step: 23,683 -> 10,455, saved 13,228 = 56%)
-#>   folded dims: region=29  timeslice=17  year=19
+#>   memory     : 39.1 Mb
+#>   dimensions : 209 parameters, 377 maps, 17 sets
+#>   param rows : 7,033  (fold step: 23,807 -> 7,033, saved 16,774 = 70%)
+#>   folded dims: region=30  timeslice=18  year=21
 #>   estimate   : ~238,645 variables, ~275,082 constraints (from gating maps)
 #>   top parameters by rows:
-#>     pDemand           4,608
-#>     pWeather          3,587
+#>     pWeather          4,756
 #>     pSupAva             332
 #>     pTimesliceAgg       297
 #>     pTechStock          179
@@ -561,5 +577,6 @@ size(interpolate_model(mod, name = "FOLDED", fold = TRUE))
 #>     pDiscountFactor      51
 #>     pTechAf              44
 #>     pStorageInp2out      40
+#>     pStorageDuration     40
 # }
 ```

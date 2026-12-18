@@ -44,24 +44,27 @@ A named list of seven elements:
 
 - weather:
 
-  solar / wind / hydro capacity factors for the two calendars TOPIA runs
-  on: a list with one table per calendar, `topia$weather$d365_h24` and
+  solar / wind / hydro capacity factors and load shapes for the two
+  calendars TOPIA runs on, in three weather years: a list with one table
+  per calendar, `topia$weather$d365_h24` and
   `topia$weather$d365_h24_1dps`. Columns `dataset`, `resource`
-  (`WSOL`/`WWIN`/`WHYD`), `region`, `cluster` (the resource grade, `NA`
-  where ungraded), `timeslice` and `wval` (capacity factor, 0-1).
-  `timeslice` holds the labels of the table's calendar and `region` the
-  province codes. The one dataset, `sample`, is the measured graded
-  hourly series on `d365_h24` – wind in `HI`/`MD`/`LO`, solar in
-  `FL`/`TH`. The `d365_h24_1dps` table holds the rows of the hourly one
-  on the timeslices of that sample (one day per season), so it carries
-  the same grades.
+  (`WSOL`/`WWIN`/`WHYD`/`WLOAD`), `region`, `cluster` (the resource
+  grade, `NA` where ungraded), `wyear` (the weather year: 2019, 2022 or
+  2025), `timeslice` and `wval` (capacity factor, 0-1; for `WLOAD` the
+  load relative to the average hour of its year). `timeslice` holds the
+  labels of the table's calendar and `region` the province codes. The
+  one dataset, `sample`, is the measured graded hourly series on
+  `d365_h24` – wind in `HI`/`MD`/`LO`, solar in `FL`/`TH`. The
+  `d365_h24_1dps` table holds the rows of the hourly one on the
+  timeslices of that sample (one day per season), so it carries the same
+  grades.
 
 - demand:
 
-  relative electricity-load shapes by province and timeslice, one table
-  per calendar as in `weather`. Columns `dataset`, `region`, `timeslice`
-  and `load` (relative, mean ~1); scale by a province's annual demand
-  and the timeslice shares to get energy per timeslice.
+  relative electricity-load shapes of 2025 by province and timeslice,
+  one table per calendar as in `weather`. Columns `dataset`, `region`,
+  `timeslice` and `load` (relative, mean ~1); scale by a province's
+  annual demand and the timeslice shares to get energy per timeslice.
 
 - stock:
 
@@ -188,13 +191,13 @@ names(topia$geoscales)
 names(topia$weather)
 #> [1] "d365_h24"      "d365_h24_1dps"
 head(topia$weather$d365_h24_1dps)
-#>   dataset resource region cluster timeslice wval
-#> 1  sample     WSOL    R01      FL  d015_h00    0
-#> 2  sample     WSOL    R01      FL  d015_h01    0
-#> 3  sample     WSOL    R01      FL  d015_h02    0
-#> 4  sample     WSOL    R01      FL  d015_h03    0
-#> 5  sample     WSOL    R01      FL  d015_h04    0
-#> 6  sample     WSOL    R01      FL  d015_h05    0
+#>   dataset resource region cluster wyear timeslice wval
+#> 1  sample     WSOL    R01      FL  2019  d015_h00    0
+#> 2  sample     WSOL    R01      FL  2019  d015_h01    0
+#> 3  sample     WSOL    R01      FL  2019  d015_h02    0
+#> 4  sample     WSOL    R01      FL  2019  d015_h03    0
+#> 5  sample     WSOL    R01      FL  2019  d015_h04    0
+#> 6  sample     WSOL    R01      FL  2019  d015_h05    0
 topia$stock
 #>   tech gw
 #> 1 ECOA  6

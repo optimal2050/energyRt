@@ -15,7 +15,8 @@ newConstraint(
   rhs = data.frame(),
   defVal = NULL,
   interpolation = "inter",
-  replace_zerros = NULL
+  replace_zerros = NULL,
+  wyear_mean = FALSE
 )
 ```
 
@@ -84,6 +85,14 @@ newConstraint(
   substitutes it in `rhs` and in a zero `defVal` as before, which also
   becomes the written parameter's default.
 
+- wyear_mean:
+
+  logical. A constraint over variables that carry the weather year
+  (`wyear`: activity, flows, storage levels) holds in each weather year
+  by default. `TRUE` writes one row over their weighted mean, so that a
+  poor weather year can be offset by a good one. A `wyear` column in
+  `for.each` restricts the constraint to the years it names.
+
 ## Value
 
 Object of class `constraint`.
@@ -147,6 +156,9 @@ cnst
 #> [1] NA
 #> 
 #> $timeslice
+#> [1] NA
+#> 
+#> $wyear
 #> [1] NA
 #> 
 ```

@@ -37,9 +37,8 @@ and debugging continue. Upgrading from 0.50 is not a drop-in: see
   finest geoframe, the way a calendar supplies the timeslices and a
   horizon the years. An explicit `region` wins, and clearing the
   geoscale does not clear the regions. A one-geoframe
-  [`geoscale_from_leaftable()`](https://optimal2050.github.io/geoscales/r/reference/geoscale_from_leaftable.html)
-  is therefore a flat region declaration, and neither constructor needs
-  geometry.
+  `geoscale_from_leaftable()` is therefore a flat region declaration,
+  and neither constructor needs geometry.
 
 - `demand@growth` scales a demand by year and region: the base-year
   shape times a factor per milestone, interpolated `back.inter.forth`
@@ -149,10 +148,13 @@ and debugging continue. Upgrading from 0.50 is not a drop-in: see
   legend.
 
 - [`commodity_balance()`](https://energyRt.org/reference/commodity_balance.md)
-  reports the supply and use of one commodity as a long table, one row
-  per balance variable, signed by the variable’s role so a cell’s rows
-  sum to its `vBalance`. Losses are not a row: the terms are already net
-  of them.
+  reports the supply and use of one commodity, signed so that the rows
+  of a cell sum to its `vBalance`, which is returned beside the sum.
+  `detail` takes the balance apart down to the single process, `group`
+  sums it by type, `by` keeps any of region, year and timeslice,
+  `losses = TRUE` shows line losses and the losses inside stores, and
+  `view` returns a long table, a wide one or the balance rows of the
+  written matrix.
 
 - `solver_options$mmcloud` sends the matrix to the GPU solve service
   ‘mmcloud’ chooses (`service = "default"`), which chooses the solver
@@ -293,6 +295,63 @@ and debugging continue. Upgrading from 0.50 is not a drop-in: see
 
 - `getVariants(base_process = TRUE)` lists the base processes of shared
   variants.
+
+- TOPIA holds three weather years, 2019, 2022 and 2025: `topia$weather`
+  gains a `wyear` column, and `topia_profiles(wyear = )` and
+  `build_topia(wyear = )` read one or several. The shipped model stays
+  on 2025, with series from the same source as the other two years, so
+  its results differ from earlier ones.
+
+- TOPIA’s load shape is a weather series, `WLOAD`, which `DEM_ELC`
+  multiplies in; the demand table holds the level of each region.
+  `build_topia(demand = )` writes a `load` frame into `WLOAD`.
+
+- A weather object can hold several weather years in a `wyear` column of
+  its table; `interpolate_model(wyear = )` names the ones a scenario
+  reads.
+
+- A scenario can hold several weather years,
+  `interpolate_model(wyear = 2019:2025)`: one set of capacities is
+  operated in each, and costs enter the objective as their mean.
+  `newModel(wyear = )` declares them, with weights when named. A list
+  gives a milestone weather years of its own,
+  `wyear = list(2019:2024,`2025`= 2025)`.
+
+- Operating variables and their duals carry a `wyear` dimension, the
+  weather year, in every backend, `0` when none is named. Results gain
+  the column.
+
+- A constraint over hourly variables holds in each weather year;
+  `newConstraint(wyear_mean = TRUE)` writes it on their weighted mean.
+
+- A demand can follow the weather years: `newDemand(weather = )` links a
+  weather series that multiplies the demand in each timeslice.
+
+- The `growth` slot of a demand is renamed `scale`
+  (`newDemand(scale = , scale_unit = )`) and is now a model parameter,
+  `pDemScale`, multiplied with the demand in the equation: the demand of
+  a year is the table at that year times the scale of that year.
+  `growth` and `growth_unit` are deprecated.
+
+- A demand with a scale or a weather factor and no unit gives a warning,
+  as does a weather factor whose mean is zero.
+
+- `getData(wyear = )` reads one weather year or, with `"mean"`, the
+  weighted mean over the weather years of a scenario.
+
+- Mixes, maps, trade networks, reports and levelised costs of a scenario
+  with several weather years show the mean year; they added the weather
+  years together. A dispatch profile is one weather year’s,
+  `autoplot(scen, timeslice = , wyear = )`.
+
+- [`verify_solution()`](https://energyRt.org/reference/verify_solution.md)
+  checks a scenario with several weather years one weather year at a
+  time; two of its checks errored.
+
+- The weather years of a model are the `wyear` slot of its
+  configuration, a table of milestone, weather year and weight, and a
+  scenario’s own are in `scen@settings@wyear`; `newModel(wyear = )` also
+  takes the list by milestone and the table.
 
 - Projects kept side by side under one parent folder read each other’s
   scenarios by name:
@@ -2691,8 +2750,7 @@ and debugging continue. Upgrading from 0.50 is not a drop-in: see
   defined by a rule, and nothing of an object saved on disk – and
   reported “no contradiction” instead of checking, silently, on exactly
   the large models where it matters. Every query now goes through
-  `get_data_slot()` and
-  [`get_lazy_data()`](https://optimal2050.github.io/multimod/r/reference/get_lazy_data.html).
+  `get_data_slot()` and `get_lazy_data()`.
 
 - [`open_project()`](https://energyRt.org/reference/accessors.md)
   returns the option values it replaced, as documented. It collected
@@ -2938,8 +2996,8 @@ and debugging continue. Upgrading from 0.50 is not a drop-in: see
   longer repeats arrows.
 - [`newCosts()`](https://energyRt.org/reference/newCosts.md) is
   debugged, with an example in the Topia tutorial.
-- [`tsl2hour()`](https://optimal2050.github.io/timescales/r/reference/timeslice_conversions.html)
-  identifies n-digit hours; it previously worked for two only.
+- `tsl2hour()` identifies n-digit hours; it previously worked for two
+  only.
 
 ## energyRt 0.50.7-dev
 

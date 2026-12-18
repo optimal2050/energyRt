@@ -18,7 +18,8 @@ getMix(
   timeslice = NULL,
   drop_small = 0,
   by = NULL,
-  top_n = NULL
+  top_n = NULL,
+  wyear = NULL
 )
 ```
 
@@ -82,6 +83,14 @@ getMix(
   lumped. `NULL` (default) or `Inf` keeps every process. Applied after
   `drop_small`. On a list of scenarios the lumping runs per scenario, so
   each keeps its own top set.
+
+- wyear:
+
+  the weather year to read, for a scenario operated in several. By
+  default annual totals are the mean over the weather years, weighted as
+  the scenario weighs them, and a profile over timeslices is the first
+  weather year's. See
+  [`getData()`](https://energyRt.org/reference/getData.md).
 
 ## Value
 

@@ -138,6 +138,12 @@ update(object, ...)
   : character. Tier this row belongs to, NA for every tier. See the
     `cluster` slot.
 
+  wyear
+
+  : integer. Weather year the row was observed in, NA for every weather
+    year. One object can hold the series of several weather years; a
+    build reads the one named by `interpolate_model(wyear = )`.
+
   region
 
   : character. Region name to apply the parameter, NA for every region.
