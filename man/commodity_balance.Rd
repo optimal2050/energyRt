@@ -48,7 +48,7 @@ Without \code{"region"} the regions of one geoframe level are summed. Without
 length of their periods.}
 
 \item{losses}{logical, show losses: the line loss of an import as a row of
-the balance, and the losses inside stores and technologies beside it; see
+the balance, and the losses inside stores beside it; see
 Details.}
 
 \item{view}{\code{"long"}, one row per cell and variable; \code{"wide"}, one row per
@@ -115,14 +115,14 @@ coarser levels keep both sides.
 \code{vTradeIrAOut} / \code{vTradeIrAInp} are a corridor's own auxiliary consumption,
 not the traded commodity.
 
-\strong{Losses inside a process} are not part of the balance, which holds what a
+\strong{Losses inside a store} are not part of the balance, which holds what a
 store takes and what it returns. \code{losses = TRUE} appends them as rows with
 \code{in_balance = FALSE}, named by the variable each is computed from:
 \code{vStorageInp} (charging, \code{1 - pStorageInpEff}), \code{vStorageOut} (discharging,
-\code{1 / pStorageOutEff - 1}), \code{vStorageLevel} (standing, \code{1 - pStorageStgEff ^ pTimesliceShare} of the level carried into the slice) and \code{vTechInp} (input
-less output of a technology with the commodity on both sides). A store
-that holds another commodity than this one is left out and named in
-\code{attr(, "skipped")}. Conversion to another commodity is a use, not a loss.
+\code{1 / pStorageOutEff - 1}), \code{vStorageLevel} (standing, \code{1 - pStorageStgEff ^ pTimesliceShare} of the level carried into the slice). A store that holds
+another commodity than this one is left out and named in
+\code{attr(, "skipped")}. A technology converts one commodity to another, which
+is a use of the first, not a loss.
 
 \strong{The matrix view} reads the rows a matrix-route run wrote for \code{eqBal},
 \code{eqBalLo}, \code{eqBalUp}, \code{eqBalFx}, \code{eqOutTot} and \code{eqInpTot}: one row per

@@ -202,14 +202,13 @@
   rbind(shape(v, FALSE), shape(l[l$value != 0, , drop = FALSE], TRUE))
 }
 
-# Losses inside a process, which the balance does not see: it holds what a
+# Losses inside a store, which the balance does not see: it holds what a
 # store takes and what it returns, not what happens between the two. Each row
 # is named by the variable it is computed from and is negative.
 #   charge     (1 - pStorageInpEff) * vStorageInp
 #   discharge  (1 / pStorageOutEff - 1) * vStorageOut
 #   standing   (1 - pStorageStgEff ^ pTimesliceShare) * vStorageLevel, the
 #              level being the one eqStorageLevel carries into the slice
-#   technology vTechInp - vTechOut, where one commodity is on both sides
 # A store that holds another commodity than the one it is charged with or
 # returns is left out: its efficiencies are then conversion factors.
 .balance_memo <- function(object, commodity, flt, slices) {
@@ -276,29 +275,6 @@
         d$name <- "vStorageInp"
         add(d, "vStorageLevel", "stg")
       }
-    }
-  }
-
-  ti <- .balance_get(object, "vTechInp", commodity, fm, "highest")
-  to <- .balance_get(object, "vTechOut", commodity, fm, "highest")
-  kt <- c("tech", "comm", "region", "year", "timeslice")
-  if (!is.null(ti) && !is.null(to) && all(kt %in% names(ti)) &&
-      all(kt %in% names(to))) {
-    both <- intersect(unique(paste(ti$tech, ti$comm)),
-                      unique(paste(to$tech, to$comm)))
-    ti <- ti[paste(ti$tech, ti$comm) %in% both, , drop = FALSE]
-    to <- to[paste(to$tech, to$comm) %in% both, , drop = FALSE]
-    if (nrow(ti)) {
-      ti$value <- -as.numeric(ti$value)
-      to$value <- as.numeric(to$value)
-      ti$name <- "vTechInp"
-      to$name <- "vTechInp"
-      d <- rbind(ti[, c("scenario", "name", kt, "value")],
-                 to[, c("scenario", "name", kt, "value")]) |>
-        dplyr::group_by(dplyr::across(dplyr::all_of(
-          c("scenario", "name", kt)))) |>
-        dplyr::summarise(value = sum(value), .groups = "drop")
-      add(as.data.frame(d, stringsAsFactors = FALSE), "vTechInp", "tech")
     }
   }
 
@@ -693,15 +669,15 @@
 #' `vTradeIrAOut` / `vTradeIrAInp` are a corridor's own auxiliary consumption,
 #' not the traded commodity.
 #'
-#' **Losses inside a process** are not part of the balance, which holds what a
+#' **Losses inside a store** are not part of the balance, which holds what a
 #' store takes and what it returns. `losses = TRUE` appends them as rows with
 #' `in_balance = FALSE`, named by the variable each is computed from:
 #' `vStorageInp` (charging, `1 - pStorageInpEff`), `vStorageOut` (discharging,
 #' `1 / pStorageOutEff - 1`), `vStorageLevel` (standing, `1 - pStorageStgEff ^
-#' pTimesliceShare` of the level carried into the slice) and `vTechInp` (input
-#' less output of a technology with the commodity on both sides). A store
-#' that holds another commodity than this one is left out and named in
-#' `attr(, "skipped")`. Conversion to another commodity is a use, not a loss.
+#' pTimesliceShare` of the level carried into the slice). A store that holds
+#' another commodity than this one is left out and named in
+#' `attr(, "skipped")`. A technology converts one commodity to another, which
+#' is a use of the first, not a loss.
 #'
 #' **The matrix view** reads the rows a matrix-route run wrote for `eqBal`,
 #' `eqBalLo`, `eqBalUp`, `eqBalFx`, `eqOutTot` and `eqInpTot`: one row per
@@ -735,7 +711,7 @@
 #'   `"year"` the milestone years are added as they are, not weighted by the
 #'   length of their periods.
 #' @param losses logical, show losses: the line loss of an import as a row of
-#'   the balance, and the losses inside stores and technologies beside it; see
+#'   the balance, and the losses inside stores beside it; see
 #'   Details.
 #' @param view `"long"`, one row per cell and variable; `"wide"`, one row per
 #'   cell and one column per variable, process or group, then `balance`,
