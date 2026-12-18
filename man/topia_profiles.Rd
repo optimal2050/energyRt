@@ -8,6 +8,7 @@ topia_profiles(
   regions,
   calendar = c("d365_h24_1dps", "d365_h24"),
   dataset = NULL,
+  wyear = 2025,
   source = c("saved", "ideea"),
   resources = c(WSOL = "WSOL", WWIN = "WWIN", WHYD = "WHYD"),
   cluster = 1L,
@@ -27,6 +28,11 @@ profiles are built for.}
 \item{dataset}{\code{"sample"}, the one shipped set; \code{NULL} (the default) is
 the same.}
 
+\item{wyear}{the weather year or years to return, of those the dataset
+holds (2019, 2022 and 2025). One year, the default 2025, gives tables with
+no \code{wyear} column; several keep the column, which is what a weather
+object reads as weather years.}
+
 \item{source}{\code{"saved"} (packaged data, default) or \code{"ideea"} (re-aggregate
 from \code{IDEEA::ideea_modules} if installed). The IDEEA route yields one
 region-agnostic shape per resource and replicates it to every region.}
@@ -41,10 +47,12 @@ copies of one shape, so there is nothing to diversify; passing it warns
 and changes nothing.}
 }
 \value{
-a list of tidy data.frames: \code{weather} (\code{resource}, \code{region},
-\code{timeslice}, \code{wval}), \code{demand} (\code{region}, \code{timeslice}, \code{load} -- a relative
-load shape) and \code{stock} (\code{region}, \code{tech}, \code{gw} -- base-year capacity,
-replicated across \code{regions}).
+a list of tidy data.frames: \code{weather} (\code{resource}, \code{cluster},
+\code{region}, \code{timeslice}, \code{wval}, and \code{wyear} when several weather years are
+asked for), \code{demand} (\code{region}, \code{timeslice}, \code{load} -- the relative load
+shape of 2025) and \code{stock} (\code{region}, \code{tech}, \code{gw} -- base-year capacity,
+replicated across \code{regions}). The resource \code{WLOAD} of \code{weather} is the
+load shape of each weather year, relative to its average hour.
 }
 \description{
 Expand TOPIA's per-region profiles (\code{topia$weather}, \code{topia$demand},

@@ -27,18 +27,20 @@ spatial dimension, so a geoframe of that name would make
 nation has none. A map draws them with \code{labels = TRUE}.}
 \item{links}{a 12 x 12 logical matrix over the provinces: \code{TRUE} where
 two provinces are joined by an electricity line.}
-\item{weather}{solar / wind / hydro capacity factors for the two
-calendars TOPIA runs on: a list with one table per calendar,
-\code{topia$weather$d365_h24} and \code{topia$weather$d365_h24_1dps}. Columns
-\code{dataset}, \code{resource} (\code{WSOL}/\code{WWIN}/\code{WHYD}), \code{region}, \code{cluster} (the
-resource grade, \code{NA} where ungraded), \code{timeslice} and \code{wval} (capacity
-factor, 0-1). \code{timeslice} holds the labels of the table's calendar and
-\code{region} the province codes. The one dataset, \code{sample}, is the measured
+\item{weather}{solar / wind / hydro capacity factors and load shapes for
+the two calendars TOPIA runs on, in three weather years: a list with
+one table per calendar, \code{topia$weather$d365_h24} and
+\code{topia$weather$d365_h24_1dps}. Columns \code{dataset}, \code{resource}
+(\code{WSOL}/\code{WWIN}/\code{WHYD}/\code{WLOAD}), \code{region}, \code{cluster} (the resource grade,
+\code{NA} where ungraded), \code{wyear} (the weather year: 2019, 2022 or 2025),
+\code{timeslice} and \code{wval} (capacity factor, 0-1; for \code{WLOAD} the load
+relative to the average hour of its year). \code{timeslice} holds the labels
+of the table's calendar and \code{region} the province codes. The one dataset, \code{sample}, is the measured
 graded hourly series on \code{d365_h24} -- wind in \code{HI}/\code{MD}/\code{LO}, solar in
 \code{FL}/\code{TH}. The \code{d365_h24_1dps} table holds the rows of the hourly one
 on the timeslices of that sample (one day per season), so it carries
 the same grades.}
-\item{demand}{relative electricity-load shapes by province and timeslice,
+\item{demand}{relative electricity-load shapes of 2025 by province and timeslice,
 one table per calendar as in \code{weather}. Columns \code{dataset}, \code{region},
 \code{timeslice} and \code{load} (relative, mean ~1); scale by a province's annual
 demand and the timeslice shares to get energy per timeslice.}

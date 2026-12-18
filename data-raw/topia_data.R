@@ -2,7 +2,8 @@
 ## TOPIA's input profiles, as the dataset `topia_profiles()` serves, plus the
 ## calendar-agnostic base-year capacity:
 ##   topia_weather - one table per calendar:
-##                   dataset/resource/region/cluster/timeslice/wval
+##                   dataset/resource/region/cluster/wyear/timeslice/wval;
+##                   `WLOAD` is the load shape, mean 1 in each weather year
 ##   topia_demand  - one table per calendar: dataset/region/timeslice/load
 ##   topia_stock   - tech/gw
 ##
@@ -43,7 +44,7 @@ topia_sample <- readRDS(.sample_rds)
 .SOL_MOUNTING <- c(FIX = "FL", TRK = "TH")
 
 .keep_w <- c("dataset", "calendar", "resource", "region", "cluster",
-             "timeslice", "wval")
+             "wyear", "timeslice", "wval")
 .keep_d <- c("dataset", "calendar", "region", "timeslice", "load")
 .tag <- function(x, tag) {
   x <- as.data.frame(x)
@@ -91,9 +92,12 @@ topia_demand <- rbind(.on_sample(.d_full, en_calendars[[.SAMPLED]]), .d_full)
 # carrying no physical content, and widening the matrix range an interior
 # point method has to work across. At 3 decimals the floor is 1e-3 and the
 # ~1.5% of values below it round to zero, where they are dropped as sparse.
-topia_weather$wval <- round(as.numeric(topia_weather$wval), 3)
+.is_load <- as.character(topia_weather$resource) == "WLOAD"
+topia_weather$wval <- round(as.numeric(topia_weather$wval),
+                            ifelse(.is_load, 4, 3))
+topia_weather$wyear <- as.integer(topia_weather$wyear)
 topia_demand$load <- round(as.numeric(topia_demand$load), 4)
-for (.k in setdiff(.keep_w, "wval")) {
+for (.k in setdiff(.keep_w, c("wval", "wyear"))) {
   topia_weather[[.k]] <- factor(as.character(topia_weather[[.k]]))
 }
 for (.k in setdiff(.keep_d, "load")) {
@@ -109,11 +113,13 @@ stopifnot(
   !any(.banned %in% names(topia_weather)),
   !any(.banned %in% names(topia_demand)),
   !anyNA(topia_weather$wval), !anyNA(topia_demand$load),
-  max(topia_weather$wval) <= 1, min(topia_weather$wval) >= 0,
+  max(topia_weather$wval[!.is_load]) <= 1, min(topia_weather$wval) >= 0,
+  min(topia_weather$wval[.is_load]) > 0,
   min(topia_demand$load) > 0,
+  !anyNA(topia_weather$wyear),
   identical(levels(topia_weather$dataset), "sample"),
   identical(levels(topia_demand$dataset), "sample"),
-  setequal(levels(topia_weather$resource), c("WHYD", "WSOL", "WWIN"))
+  setequal(levels(topia_weather$resource), c("WHYD", "WLOAD", "WSOL", "WWIN"))
 )
 message("topia_weather: ", nrow(topia_weather), " rows (",
         paste(levels(topia_weather$calendar), collapse = ", "), ")")
@@ -177,5 +183,5 @@ options(energyRt.topia_data = list(geoscales = topia_geoscales,
 
 # ── 5. Store ─────────────────────────────────────────────────────────────────
 # (no use_data here: data-raw/topia_assemble.R writes the single dataset)
-rm(.sample_rds, .keep_w, .keep_d, .tag, .k, .banned, .per_calendar,
+rm(.sample_rds, .keep_w, .keep_d, .tag, .k, .banned, .per_calendar, .is_load,
    .SAMPLED, .on_sample, .w_full, .d_full)

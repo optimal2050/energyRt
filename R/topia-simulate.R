@@ -147,6 +147,10 @@
   w$resource <- as.character(w$resource)
   w$cluster <- as.character(w$cluster)
   d$region <- as.character(d$region)
+  # the levels are those of the year the model is built on; a load shape is
+  # not a capacity factor
+  if (!is.null(w$wyear)) w <- w[w$wyear == 2025L, , drop = FALSE]
+  w <- w[w$resource != "WLOAD", , drop = FALSE]
   key <- paste(w$resource, ifelse(is.na(w$cluster), "", w$cluster), w$region)
   cf <- tapply(w$wval, key, mean)
   # an ungraded request takes the resource's level in that province, pooled
@@ -362,7 +366,9 @@ topia_simulate <- function(regions = NULL,
   } else if (is.null(clusters)) {
     ob <- getObject(kit$repo)
     cls <- vapply(ob, function(x) class(x)[1], character(1))
-    rs <- lapply(names(ob)[cls == "weather"], function(nm) {
+    # a demand's shape is generated as `demand`, not as a weather series
+    rs <- lapply(setdiff(names(ob)[cls == "weather"],
+                         .tb_demand_shapes(ob)), function(nm) {
       r <- ob[[nm]]@cluster
       if (!nrow(r)) {
         data.frame(resource = nm, cluster = NA_character_, region = regions,

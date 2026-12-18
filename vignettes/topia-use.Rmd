@@ -285,6 +285,70 @@ report(scen_REF_1wps, name = "ENUC", format = "html")
 report(scen_REF_1wps)
 ```
 
+# Several weather years
+
+The scenarios above see one year of weather, 2025. Capacity sized on one year is sized for that year's wind, sun, water and load. The dataset holds two more weather years, 2019 and 2022, and a scenario can be run on all three: one set of capacities is chosen, it is operated in each weather year, and the operating costs enter the objective as their mean.
+
+`build_topia(wyear = )` writes the weather years side by side into the weather objects. That includes `WLOAD`, the load shape that `DEM_ELC` multiplies in, so each weather year has its own hourly load next to its own wind and sun. The demand level and its path over the milestones are not changed.
+
+```{r wyear-kit}
+topia_wy <- build_topia(wyear = c(2019, 2022, 2025))
+topia_wy$wyear
+head(getObject(topia_wy$repo)$WLOAD@weather)
+```
+
+The model is assembled as before, with the weather years declared in `newModel()`. Named numbers give them weights, `wyear = c("2019" = 1, "2022" = 2, "2025" = 1)`; plain years weigh the same.
+
+```{r wyear-model}
+mod_wy <- newModel("TOPIA_WY", data = topia_wy$repo,
+                   calendar = topia$modules$calendars$d365_h24,
+                   region = topia_wy$regions,
+                   horizon = topia$modules$horizons$BY2025_50_by10,
+                   discount = 0.05,
+                   optimizeRetirement = TRUE,
+                   wyear = topia_wy$wyear)
+mod_wy <- setGeoscale(mod_wy, topia_wy$geoscale)
+mod_wy <- save_model(mod_wy)
+```
+
+The projection starts from the same solved base year and uses the same sampled calendar. The problem is about three times the size of the reference projection, because every hourly variable exists once per weather year.
+
+```{r wyear-reference}
+scen_REF_WY_1wps <- interpolate_model(mod_wy,
+                                      name = "REF_WY",
+                                      cal_1wps,
+                                      base_year_scenario = scen_BY2025)
+scen_REF_WY_1wps <- save_scenario(scen_REF_WY_1wps)
+scen_REF_WY_1wps <- solve_scenario(scen_REF_WY_1wps)
+scen_REF_WY_1wps <- save_scenario(scen_REF_WY_1wps)
+getData(scen_REF_WY_1wps, "vObjective", merge = TRUE)
+```
+
+Capacity has no weather year; hourly results have one. `getData()` returns the weather years apart with `wyear = NULL`, one of them by name, or their weighted mean with `wyear = "mean"`.
+
+```{r wyear-results}
+getData(scen_REF_WY_1wps, "vTechNewCap", merge = TRUE)      # one decision
+
+out <- getData(scen_REF_WY_1wps, "vTechOut", comm = "ELC", year = 2050,
+               wyear = NULL, merge = TRUE)                  # by weather year
+unique(out$wyear)
+```
+
+`commodity_balance()` gives the sources and sinks of a commodity, here by process and year. It reads the mean year by default and one weather year when it is named, so the same system can be compared in a windy and in a calm year.
+
+```{r wyear-balance}
+commodity_balance(scen_REF_WY_1wps, "ELC", detail = "process", by = "year")
+commodity_balance(scen_REF_WY_1wps, "ELC", detail = "process", by = "year",
+                  wyear = 2022)
+```
+
+The charts show the mean year. An hourly dispatch belongs to one weather year, which is named.
+
+```{r wyear-plots}
+autoplot(scen_REF_WY_1wps, "generation")
+autoplot(scen_REF_WY_1wps, "generation", timeslice = "^d19[3-9]", wyear = 2022)
+```
+
 # Sampling regions
 
 A model is also reduced in space. `subset_model_regions()` keeps a part of the country: it drops the objects and trade routes outside the kept regions and filters the geoscale. A whole zone is the only legal cut, because the fuels balance at the zone.

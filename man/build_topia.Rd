@@ -20,6 +20,7 @@ build_topia(
   thermal_limits = TRUE,
   demand = NULL,
   weather = NULL,
+  wyear = NULL,
   levers = TRUE,
   as = c("kit", "model", "repository"),
   boundary_prices = NULL,
@@ -109,7 +110,15 @@ frames are written into the shipped objects, which keeps each series'
 name, units and timeframe. A weather frame must cover every
 \verb{(cluster, region)} pair the object's roster declares; a demand frame
 carrying \code{load} is a relative shape and is scaled to the annual energy
-the shipped object holds, one carrying \code{demand} is taken as given.}
+the shipped object holds, one carrying \code{demand} is taken as given.
+The shape of a demand is the weather series it multiplies in (\code{WLOAD}),
+so a \code{load} frame is written there and the demand table keeps the level.}
+
+\item{wyear}{the weather years of the model, of those \code{\link[=topia_profiles]{topia_profiles()}}
+holds. \code{NULL} (the default) is the shipped model, on 2025. One year puts
+that year's wind, sun, inflow and load shape in its place; several are
+written into the weather objects side by side and declared on the model
+(\code{as = "model"}), or returned as the kit's \code{wyear} for \code{\link[=newModel]{newModel()}}.}
 
 \item{levers}{\code{TRUE} for all four, \code{FALSE} for none, or names.}
 

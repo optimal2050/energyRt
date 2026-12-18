@@ -82,6 +82,8 @@ continue. Upgrading from 0.50 is not a drop-in: see *Breaking changes*.
 * Vintages and clusters of a technology, storage or trade that differ only in capacity data share one activity, carried by a base process named without the vintage. The optimum is unchanged.
 * `newTechnology(shared_activity = FALSE)` keeps a technology's variants apart; `options(energyRt.shared_activity = FALSE)` expands every variant as before.
 * `getVariants(base_process = TRUE)` lists the base processes of shared variants.
+* TOPIA holds three weather years, 2019, 2022 and 2025: `topia$weather` gains a `wyear` column, and `topia_profiles(wyear = )` and `build_topia(wyear = )` read one or several. The shipped model stays on 2025, with series from the same source as the other two years, so its results differ from earlier ones.
+* TOPIA's load shape is a weather series, `WLOAD`, which `DEM_ELC` multiplies in; the demand table holds the level of each region. `build_topia(demand = )` writes a `load` frame into `WLOAD`.
 * A weather object can hold several weather years in a `wyear` column of its table; `interpolate_model(wyear = )` names the ones a scenario reads.
 * A scenario can hold several weather years, `interpolate_model(wyear = 2019:2025)`: one set of capacities is operated in each, and costs enter the objective as their mean. `newModel(wyear = )` declares them, with weights when named. A list gives a milestone weather years of its own, `wyear = list(2019:2024, `2025` = 2025)`.
 * Operating variables and their duals carry a `wyear` dimension, the weather year, in every backend, `0` when none is named. Results gain the column.

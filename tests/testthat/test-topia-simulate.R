@@ -11,7 +11,8 @@ ts_meas <- function() {
   w <- as.data.frame(topia$weather$d365_h24)
   w$region <- as.character(w$region)
   w$timeslice <- as.character(w$timeslice)
-  w[as.character(w$dataset) == "sample", , drop = FALSE]
+  w[as.character(w$dataset) == "sample" & w$wyear == 2025L &
+      as.character(w$resource) != "WLOAD", , drop = FALSE]
 }
 
 ts_key <- function(df) {

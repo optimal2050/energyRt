@@ -37,18 +37,20 @@
 #'     nation has none. A map draws them with `labels = TRUE`.}
 #'   \item{links}{a 12 x 12 logical matrix over the provinces: `TRUE` where
 #'     two provinces are joined by an electricity line.}
-#'   \item{weather}{solar / wind / hydro capacity factors for the two
-#'     calendars TOPIA runs on: a list with one table per calendar,
-#'     `topia$weather$d365_h24` and `topia$weather$d365_h24_1dps`. Columns
-#'     `dataset`, `resource` (`WSOL`/`WWIN`/`WHYD`), `region`, `cluster` (the
-#'     resource grade, `NA` where ungraded), `timeslice` and `wval` (capacity
-#'     factor, 0-1). `timeslice` holds the labels of the table's calendar and
-#'     `region` the province codes. The one dataset, `sample`, is the measured
+#'   \item{weather}{solar / wind / hydro capacity factors and load shapes for
+#'     the two calendars TOPIA runs on, in three weather years: a list with
+#'     one table per calendar, `topia$weather$d365_h24` and
+#'     `topia$weather$d365_h24_1dps`. Columns `dataset`, `resource`
+#'     (`WSOL`/`WWIN`/`WHYD`/`WLOAD`), `region`, `cluster` (the resource grade,
+#'     `NA` where ungraded), `wyear` (the weather year: 2019, 2022 or 2025),
+#'     `timeslice` and `wval` (capacity factor, 0-1; for `WLOAD` the load
+#'     relative to the average hour of its year). `timeslice` holds the labels
+#'     of the table's calendar and `region` the province codes. The one dataset, `sample`, is the measured
 #'     graded hourly series on `d365_h24` -- wind in `HI`/`MD`/`LO`, solar in
 #'     `FL`/`TH`. The `d365_h24_1dps` table holds the rows of the hourly one
 #'     on the timeslices of that sample (one day per season), so it carries
 #'     the same grades.}
-#'   \item{demand}{relative electricity-load shapes by province and timeslice,
+#'   \item{demand}{relative electricity-load shapes of 2025 by province and timeslice,
 #'     one table per calendar as in `weather`. Columns `dataset`, `region`,
 #'     `timeslice` and `load` (relative, mean ~1); scale by a province's annual
 #'     demand and the timeslice shares to get energy per timeslice.}
@@ -381,6 +383,10 @@
 #'   profiles are built for.
 #' @param dataset `"sample"`, the one shipped set; `NULL` (the default) is
 #'   the same.
+#' @param wyear the weather year or years to return, of those the dataset
+#'   holds (2019, 2022 and 2025). One year, the default 2025, gives tables with
+#'   no `wyear` column; several keep the column, which is what a weather
+#'   object reads as weather years.
 #' @param source `"saved"` (packaged data, default) or `"ideea"` (re-aggregate
 #'   from `IDEEA::ideea_modules` if installed). The IDEEA route yields one
 #'   region-agnostic shape per resource and replicates it to every region.
@@ -392,10 +398,12 @@
 #'   copies of one shape, so there is nothing to diversify; passing it warns
 #'   and changes nothing.
 #'
-#' @return a list of tidy data.frames: `weather` (`resource`, `region`,
-#'   `timeslice`, `wval`), `demand` (`region`, `timeslice`, `load` -- a relative
-#'   load shape) and `stock` (`region`, `tech`, `gw` -- base-year capacity,
-#'   replicated across `regions`).
+#' @return a list of tidy data.frames: `weather` (`resource`, `cluster`,
+#'   `region`, `timeslice`, `wval`, and `wyear` when several weather years are
+#'   asked for), `demand` (`region`, `timeslice`, `load` -- the relative load
+#'   shape of 2025) and `stock` (`region`, `tech`, `gw` -- base-year capacity,
+#'   replicated across `regions`). The resource `WLOAD` of `weather` is the
+#'   load shape of each weather year, relative to its average hour.
 #' @seealso [topia], [topia_profile()], [en_calendars]
 #' @family topia
 #' @export
@@ -406,6 +414,7 @@
 topia_profiles <- function(regions,
                            calendar = c("d365_h24_1dps", "d365_h24"),
                            dataset = NULL,
+                           wyear = 2025,
                            source = c("saved", "ideea"),
                            resources = c(WSOL = "WSOL", WWIN = "WWIN",
                                          WHYD = "WHYD"),
@@ -442,23 +451,33 @@ topia_profiles <- function(regions,
     w$region <- as.character(w$region)
     w$timeslice <- as.character(w$timeslice)
     w$cluster <- if (is.null(w$cluster)) NA_character_ else as.character(w$cluster)
-    # one series per (resource, cluster): a wind grade or a solar mounting.
-    # `NA` is the single series of a set that has no clusters.
-    keys <- unique(w[, c("resource", "cluster")])
-    keys <- keys[order(keys$resource, keys$cluster), , drop = FALSE]
+    if (is.null(w$wyear)) w$wyear <- 2025L
+    have <- sort(unique(w$wyear))
+    if (!is.numeric(wyear) || !length(wyear) || anyNA(wyear) ||
+        !all(wyear %in% have)) {
+      stop("topia_profiles(wyear = ): the dataset holds the weather years ",
+           paste(have, collapse = ", "), ".", call. = FALSE)
+    }
+    wyear <- sort(unique(as.integer(wyear)))
+    w <- w[w$wyear %in% wyear, , drop = FALSE]
+    # one series per (resource, cluster, weather year): a wind grade or a
+    # solar mounting. `NA` is the single series of a set that has no clusters.
+    keys <- unique(w[, c("resource", "cluster", "wyear")])
+    keys <- keys[order(keys$resource, keys$cluster, keys$wyear), , drop = FALSE]
     weather <- do.call(rbind, lapply(seq_len(nrow(keys)), function(i) {
       cl <- keys$cluster[i]
-      sel <- w$resource == keys$resource[i] &
+      sel <- w$resource == keys$resource[i] & w$wyear == keys$wyear[i] &
         (if (is.na(cl)) is.na(w$cluster) else !is.na(w$cluster) & w$cluster == cl)
       v <- .topia_lookup(w[sel, ], regions, "wval", gm)
       # No requested region carries this grade, so the series does not exist
       # here: dropping the key keeps it out, while cbind() onto nothing would
       # yield a two-column frame and fail the rbind below.
       if (is.null(v) || !nrow(v)) return(NULL)
-      cbind(resource = keys$resource[i], cluster = cl, v,
-            stringsAsFactors = FALSE, row.names = NULL)
+      cbind(resource = keys$resource[i], cluster = cl, wyear = keys$wyear[i],
+            v, stringsAsFactors = FALSE, row.names = NULL)
     }))
-    weather <- weather[, c("resource", "cluster", "region", "timeslice",
+    weather <- weather[, c("resource", "cluster", "region",
+                           if (length(wyear) > 1L) "wyear", "timeslice",
                            "wval")]
   }
 

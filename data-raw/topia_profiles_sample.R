@@ -1,9 +1,15 @@
-# Build TOPIA's per-region input profiles from measured 2025 series.
+# Build TOPIA's per-region input profiles for three weather years.
 #
 # Sources (maintainer's machine only; the built object is committed):
-#   wind, solar  reneuro cf-workflow cf_cells_{onwind,solar}.parquet, hourly
+#   wind, solar  reneuro cf-workflow cf_cells_{onwind,solar}_eu[_<year>].parquet,
+#                hourly; tracking solar is the year's fixed-tilt series times a
+#                month-by-hour tracking gain read off the reference year
 #   inflow       GloFAS avg_dis, daily, five largest rivers per territory
-#   load         reneuro load_base_2025 per country, hourly
+#   load         hourly national series: reneuro load_base_2025 for the
+#                reference year, modelled hourly demand for the others
+#
+# Cells and rivers are picked once, on the reference year, and kept in every
+# weather year, so a year changes the series and never the sites.
 #
 # Geography: twelve sites. Eleven lie on a land transect from the Black Sea
 # coast to the Irish Sea; the twelfth sits well to the south-west of them, the
@@ -20,8 +26,14 @@
 # the windy end. `R01` is the remote region and carries no transmission.
 
 CFDIR <- "C:/Users/admin/Documents/R/reneuro/data-raw/cf-workflow/outputs"
-GFDIR <- "C:/Users/admin/Documents/R/reneuro/data-raw/glofas"
+GFDIR <- "C:/Users/admin/Documents/R/reneuro/data-raw/glofas_v5"
+UPAREA <- "C:/Users/admin/Documents/R/reneuro/data-raw/glofas/uparea_glofas_v4_0.nc"
 LDDIR <- "C:/Users/admin/Documents/R/reneuro/projects/countries/inputs"
+LDMOD <- paste0("C:/Users/admin/Documents/R/reneuro/data-raw/load/demandcast/",
+                "raw/forecasts_on_historical_period.parquet")
+
+YEARS <- c(2019L, 2022L, 2025L)   # weather years; none is a leap year
+REF <- 2025L                      # the year cells, rivers and grades are read on
 
 REG <- sprintf("R%02d", 1:12)
 
@@ -38,6 +50,8 @@ SITE <- data.frame(
   # distinct shape rather than to match the cell territory exactly: the island
   # takes a northern winter-peaking profile, and no two regions share one.
   cc = c("NO", "PT", "ES", "CZ", "CH", "IT", "RS", "BG", "PL", "DK", "GB", "IE"),
+  cc3 = c("NOR", "PRT", "ESP", "CZE", "CHE", "ITA", "SRB", "BGR", "POL", "DNK",
+          "GBR", "IRL"),
   stringsAsFactors = FALSE)
 stopifnot(nrow(SITE) == 12L, !anyDuplicated(SITE$cc))
 
@@ -79,10 +93,16 @@ NRIV <- 5     # rivers per territory
 HYDCF <- 0.354  # annual mean inflow factor; GloFAS gives the shape, not a level
 SEP <- 0.5    # deg, minimum separation between rivers
 
-HOURS <- seq(as.POSIXct("2025-01-01 00:00", tz = "UTC"),
-             as.POSIXct("2025-12-31 23:00", tz = "UTC"), by = "hour")
-DAYS <- seq(as.Date("2025-01-01"), as.Date("2025-12-31"), by = "day")
-stopifnot(length(HOURS) == 8760L, length(DAYS) == 365L)
+.hours <- function(y) seq(as.POSIXct(sprintf("%d-01-01 00:00", y), tz = "UTC"),
+                          as.POSIXct(sprintf("%d-12-31 23:00", y), tz = "UTC"),
+                          by = "hour")
+.days <- function(y) seq(as.Date(sprintf("%d-01-01", y)),
+                         as.Date(sprintf("%d-12-31", y)), by = "day")
+stopifnot(all(vapply(YEARS, function(y) length(.hours(y)), 0L) == 8760L))
+HOURS <- .hours(REF)
+
+.cf_file <- function(nm, y = REF) file.path(CFDIR, paste0(
+  "cf_cells_", nm, "_eu", if (y != REF) paste0("_", y), ".parquet"))
 
 .own <- function(lon, lat) {
   d <- sqrt(((SITE$lon - lon) * cospi(lat / 180))^2 + (SITE$lat - lat)^2)
@@ -100,12 +120,15 @@ stopifnot(length(HOURS) == 8760L, length(DAYS) == 365L)
 .cf_sites <- function() {
   cells <- as.data.frame(arrow::read_parquet(
     file.path(CFDIR, "cells_eu.parquet")))
-  src <- unique(c("onwind", unname(SOLAR_SRC)))
-  ok <- Reduce(intersect, lapply(src, function(nm)
-    as.data.frame(dplyr::collect(dplyr::distinct(arrow::open_dataset(
-      file.path(CFDIR, paste0("cf_cells_", nm, ".parquet"))),
-      cell_id)))$cell_id))
-  cells <- cells[cells$cell_id %in% ok, ]
+  # land only: the cell table covers the sea as well, and a territory's best
+  # cells would otherwise all be offshore. A cell is kept when it falls in a
+  # 0.3 degree box of the onshore availability table.
+  land <- as.data.frame(arrow::read_parquet(
+    file.path(CFDIR, "availability_cells_onwind.parquet"),
+    col_select = c("lon", "lat")))
+  box <- function(lon, lat) paste(round((lon + 12) / 0.3),
+                                  round((lat - 33) / 0.3))
+  cells <- cells[box(cells$lon, cells$lat) %in% box(land$lon, land$lat), ]
   D <- sapply(seq_len(nrow(SITE)), function(i)
     sqrt(((cells$lon - SITE$lon[i]) * cospi(SITE$lat[i] / 180))^2 +
            (cells$lat - SITE$lat[i])^2))
@@ -113,16 +136,22 @@ stopifnot(length(HOURS) == 8760L, length(DAYS) == 365L)
   cells$dmin <- apply(D, 1, min)
   cells <- cells[cells$dmin <= MAXD, ]
 
+  own <- cells$cell_id
   ann <- function(nm) as.data.frame(dplyr::collect(dplyr::summarise(
-    dplyr::group_by(arrow::open_dataset(
-      file.path(CFDIR, paste0("cf_cells_", nm, ".parquet"))), cell_id),
+    dplyr::group_by(dplyr::filter(arrow::open_dataset(.cf_file(nm)),
+                                  cell_id %in% own), cell_id),
     cf = mean(cf))))
+  aw <- ann("onwind")
+  as_ <- ann(SOLAR_SRC[["FL"]])
+  ok <- intersect(aw$cell_id, as_$cell_id)
+  cells <- cells[cells$cell_id %in% ok, ]
+  aw <- aw[aw$cell_id %in% ok, ]
+  as_ <- as_[as_$cell_id %in% ok, ]
 
   # WIND: band every owned cell by its own annual CF, then take the best NTOP
   # within each band the region is declared to offer. A declared band with
   # fewer than NMIN cells is dropped and reported -- an empty cluster would
   # reach the model as a technology that can never run.
-  aw <- ann("onwind")
   wsel <- list()
   for (i in seq_len(nrow(SITE))) {
     r <- SITE$region[i]
@@ -147,7 +176,6 @@ stopifnot(length(HOURS) == 8760L, length(DAYS) == 365L)
   # SOLAR: the same cells under two technologies. The cell pick is made once,
   # on the fixed-tilt file, so FIX and TRK stand on the same ground and differ
   # only by what is mounted there.
-  as_ <- ann(SOLAR_SRC[["FL"]])
   ssel <- list()
   for (i in seq_len(nrow(SITE))) {
     r <- SITE$region[i]
@@ -166,10 +194,11 @@ stopifnot(length(HOURS) == 8760L, length(DAYS) == 365L)
 
 # Hourly mean over each (region, cluster) cell set. Columns are keyed
 # "<region>.<cluster>"; `.reduce()` splits them back out.
-.cf_series <- function(nm, map) {
+.cf_series <- function(nm, map, y = REF, file = .cf_file(nm, y)) {
+  ids <- unique(map$cell_id)
   x <- as.data.frame(dplyr::collect(dplyr::select(dplyr::filter(
-    arrow::open_dataset(file.path(CFDIR, paste0("cf_cells_", nm, ".parquet"))),
-    cell_id %in% unique(map$cell_id)), cell_id, time, cf)))
+    arrow::open_dataset(file), cell_id %in% ids), cell_id, time, cf)))
+  hh <- .hours(y)
   key <- paste(map$region, map$cluster, sep = ".")
   out <- NULL
   for (k in unique(key)) {
@@ -177,17 +206,43 @@ stopifnot(length(HOURS) == 8760L, length(DAYS) == 365L)
     v <- x[x$cell_id %in% ids, ]
     a <- stats::aggregate(cf ~ time, data = v, FUN = mean)
     col <- rep(NA_real_, 8760L)
-    col[match(as.POSIXct(a$time, tz = "UTC"), HOURS)] <- a$cf
+    col[match(as.POSIXct(a$time, tz = "UTC"), hh)] <- a$cf
     out <- cbind(out, .fill(col))
     colnames(out)[ncol(out)] <- k
   }
   out
 }
 
+# Tracking gain per region, by month and hour of day: tracking over fixed
+# energy in each bin, read on the reference year from the one grid that holds
+# both arrays (0.3 degree, cell_id = iy * 1000 + ix from -12 E, 33 N). A bin
+# with no fixed output has gain 1.
+.track_gain <- function() {
+  f <- function(nm) file.path(CFDIR, paste0("cf_cells_", nm, ".parquet"))
+  ids <- as.data.frame(dplyr::collect(dplyr::distinct(
+    arrow::open_dataset(f("hsat")), cell_id)))$cell_id
+  lon <- -12 + 0.3 * (ids %% 1000L)
+  lat <- 33 + 0.3 * (ids %/% 1000L)
+  map <- do.call(rbind, lapply(seq_len(nrow(SITE)), function(i) {
+    d <- sqrt(((lon - SITE$lon[i]) * cospi(SITE$lat[i] / 180))^2 +
+                (lat - SITE$lat[i])^2)
+    k <- order(d)[seq_len(NTOP)]
+    stopifnot(max(d[k]) <= MAXD)
+    data.frame(region = SITE$region[i], cluster = "g", cell_id = ids[k])
+  }))
+  fx <- .cf_series("solar", map, file = f("solar"))
+  tr <- .cf_series("hsat", map, file = f("hsat"))
+  bin <- paste(format(HOURS, "%m"), format(HOURS, "%H"))
+  g <- rowsum(tr, bin) / rowsum(fx, bin)
+  g[!is.finite(g)] <- 1
+  colnames(g) <- sub(".g", "", colnames(g), fixed = TRUE)
+  g
+}
+
 # ---- inflow -----------------------------------------------------------------
 
 .rivers <- function() {
-  u <- ncdf4::nc_open(file.path(GFDIR, "uparea_glofas_v4_0.nc"))
+  u <- ncdf4::nc_open(UPAREA)
   on.exit(ncdf4::nc_close(u))
   ULON <- u$dim$longitude$vals
   ULAT <- u$dim$latitude$vals
@@ -222,8 +277,9 @@ stopifnot(length(HOURS) == 8760L, length(DAYS) == 365L)
   do.call(rbind, out)
 }
 
-.inflow_series <- function(rv) {
-  n1 <- ncdf4::nc_open(file.path(GFDIR, "glofas_dis24_2025_01.nc"))
+.inflow_series <- function(rv, y = REF) {
+  dd <- .days(y)
+  n1 <- ncdf4::nc_open(file.path(GFDIR, sprintf("glofas_dis24_%d_01.nc", y)))
   GLON <- n1$dim$longitude$vals
   GLAT <- n1$dim$latitude$vals
   ncdf4::nc_close(n1)
@@ -233,7 +289,7 @@ stopifnot(length(HOURS) == 8760L, length(DAYS) == 365L)
   acc <- list()
   for (m in 1:12) {
     n <- ncdf4::nc_open(file.path(GFDIR,
-                                  sprintf("glofas_dis24_2025_%02d.nc", m)))
+                                  sprintf("glofas_dis24_%d_%02d.nc", y, m)))
     tv <- as.Date(as.POSIXct(n$dim$valid_time$vals, origin = "1970-01-01",
                              tz = "UTC"))
     for (j in rv$riv) {
@@ -245,13 +301,13 @@ stopifnot(length(HOURS) == 8760L, length(DAYS) == 365L)
     ncdf4::nc_close(n)
   }
   d <- do.call(rbind, acc)
-  d <- d[d$date %in% DAYS, ]
+  d <- d[d$date %in% dd, ]
   d$sh <- stats::ave(d$dis, d$riv, FUN = function(x) x / mean(x))
   a <- stats::aggregate(sh ~ region + date, data = d, FUN = mean)
   m <- matrix(NA_real_, 365L, length(REG), dimnames = list(NULL, REG))
   for (r in REG) {
     v <- a[a$region == r, ]
-    m[match(v$date, DAYS), r] <- v$sh
+    m[match(v$date, dd), r] <- v$sh
     m[, r] <- .fill(m[, r])
     # inflow above nameplate is spilled, so the factor is capped rather than
     # rescaled; the annual mean then falls below HYDCF in flashy regions
@@ -262,12 +318,23 @@ stopifnot(length(HOURS) == 8760L, length(DAYS) == 365L)
 
 # ---- load -------------------------------------------------------------------
 
-.load_series <- function() {
+.load_series <- function(y = REF) {
+  hh <- .hours(y)
   m <- matrix(NA_real_, 8760L, length(REG), dimnames = list(NULL, REG))
+  if (y != REF) {
+    x <- as.data.frame(dplyr::collect(dplyr::filter(
+      arrow::open_dataset(LDMOD), `Entity code` %in% SITE$cc3)))
+    names(x) <- c("t", "cc3", "mw")
+  }
   for (i in seq_len(nrow(SITE))) {
-    v <- utils::read.csv(file.path(LDDIR, SITE$cc[i], "load_base_2025.csv"))
-    tt <- as.POSIXct(v$utc, tz = "UTC", format = "%Y-%m-%dT%H:%M:%SZ")
-    m[match(tt, HOURS), i] <- v$mw
+    if (y == REF) {
+      v <- utils::read.csv(file.path(LDDIR, SITE$cc[i], "load_base_2025.csv"))
+      tt <- as.POSIXct(v$utc, tz = "UTC", format = "%Y-%m-%dT%H:%M:%SZ")
+    } else {
+      v <- x[x$cc3 == SITE$cc3[i], ]
+      tt <- as.POSIXct(v$t, tz = "UTC")
+    }
+    m[, i] <- v$mw[match(hh, tt)]
     m[, i] <- .fill(m[, i])
     m[, i] <- m[, i] / mean(m[, i])
   }
@@ -305,28 +372,40 @@ HOUR <- as.integer(format(HOURS, "%H"))
 topia_real_profiles <- function(
     calendars = "d365_h24") {
   maps <- .cf_sites()
-  W <- .cf_series("onwind", maps$onwind)
-  # one read per solar technology; both stand on the same cells
-  S <- NULL
-  for (cl in names(SOLAR_SRC)) {
-    mp <- maps$solar[maps$solar$cluster == cl, , drop = FALSE]
-    if (!nrow(mp)) next
-    S <- cbind(S, .cf_series(SOLAR_SRC[[cl]], mp))
-  }
   rv <- .rivers()
-  Hd <- .inflow_series(rv)
-  H <- Hd[YDAY, , drop = FALSE]        # daily inflow held over the day
-  L <- .load_series()
+  gain <- .track_gain()
+  bin <- paste(format(HOURS, "%m"), format(HOURS, "%H"))
+  fl <- maps$solar[maps$solar$cluster == "FL", , drop = FALSE]
+  th <- unique(maps$solar$region[maps$solar$cluster == "TH"])
   wx <- list()
   dx <- list()
-  for (cal in calendars) {
-    wx[[cal]] <- rbind(
-      data.frame(calendar = cal, resource = "WSOL", .reduce(S, cal)),
-      data.frame(calendar = cal, resource = "WWIN", .reduce(W, cal)),
-      data.frame(calendar = cal, resource = "WHYD", .reduce(H, cal)))
-    dx[[cal]] <- data.frame(calendar = cal, .reduce(L, cal))
+  hourly <- list()
+  for (y in YEARS) {
+    W <- .cf_series("onwind", maps$onwind, y)
+    S <- .cf_series(SOLAR_SRC[["FL"]], fl, y)
+    # tracking stands on the fixed-tilt cells: the year's own fixed series
+    # times the region's gain for that month and hour
+    for (r in th) {
+      S <- cbind(S, pmin(1, S[, paste0(r, ".FL")] * gain[bin, r]))
+      colnames(S)[ncol(S)] <- paste0(r, ".TH")
+    }
+    Hd <- .inflow_series(rv, y)
+    H <- Hd[YDAY, , drop = FALSE]        # daily inflow held over the day
+    L <- .load_series(y)
+    for (cal in calendars) {
+      k <- paste(cal, y)
+      wx[[k]] <- data.frame(calendar = cal, wyear = y, rbind(
+        data.frame(resource = "WSOL", .reduce(S, cal)),
+        data.frame(resource = "WWIN", .reduce(W, cal)),
+        data.frame(resource = "WHYD", .reduce(H, cal)),
+        data.frame(resource = "WLOAD", .reduce(L, cal))))
+      if (y == REF) dx[[cal]] <- data.frame(calendar = cal, .reduce(L, cal))
+    }
+    hourly[[as.character(y)]] <- list(WSOL = S, WWIN = W, WHYD = H, load = L,
+                                      hours = .hours(y))
   }
   weather <- do.call(rbind, wx)
+  rownames(weather) <- NULL
   names(weather)[names(weather) == "value"] <- "wval"
   demand <- do.call(rbind, dx)
   names(demand)[names(demand) == "value"] <- "load"
@@ -344,12 +423,12 @@ topia_real_profiles <- function(
   sites <- SITE
   list(
     weather = weather[, c("calendar", "resource", "region", "cluster",
-                          "timeslice", "wval")],
+                          "wyear", "timeslice", "wval")],
     demand = demand[, c("calendar", "region", "timeslice", "load")],
     sites = sites,
     grades = grades,
     rivers = rv,
-    hourly = list(WSOL = S, WWIN = W, WHYD = H, load = L, hours = HOURS))
+    hourly = hourly)
 }
 
 # ── the committed artefact ──────────────────────────────────────────────────
@@ -363,6 +442,9 @@ if (identical(Sys.getenv("ENERGYRT_TOPIA_SAMPLE"), "refresh")) {
   # with its mean capacity factor and the number of cells behind it, which is
   # what the model's potential caps are sized from. It names no place -- only
   # the model's own region codes.
+  # four decimals: one more than the dataset keeps
+  .p$weather$wval <- round(.p$weather$wval, 4)
+  .p$demand$load <- round(.p$demand$load, 4)
   topia_sample <- list(weather = .p$weather, demand = .p$demand,
                        grades = .p$grades)
   saveRDS(topia_sample,

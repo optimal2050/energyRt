@@ -175,11 +175,14 @@ test_that("the series can be replaced by name or by frame", {
   o1 <- getObject(k$repo)
   o0 <- getObject(kit$repo)
   expect_equal(o1$WSOL@weather$wval, o0$WSOL@weather$wval)
+  # the level of the demand table times the hours of its shape
   ann <- function(o) {
     d <- o$DEM_ELC@demand
-    as.numeric(tapply(d$demand, as.character(d$region), sum))
+    s <- o$WLOAD@weather
+    h <- tapply(s$wval, as.character(s$region), sum)
+    as.numeric(d$demand * h[as.character(d$region)])
   }
-  expect_equal(ann(o1), ann(o0))
+  expect_equal(ann(o1), ann(o0), tolerance = 1e-5)
 
   # A name that is not a shipped set is refused naming the one that is,
   # rather than silently leaving the shipped series in place. The generated
@@ -194,11 +197,20 @@ test_that("the series can be replaced by name or by frame", {
   bad$timeslice <- "WIN_h01"
   expect_error(build_topia(demand = bad, quiet = TRUE), "d365_h24")
 
-  # A `load` column is a relative shape and is scaled to the annual energy the
-  # shipped object already holds.
+  # A `load` column is a relative shape: it goes into the series the demand
+  # multiplies in, and the table keeps the level.
   shape <- topia_profiles(kit$regions, calendar = "d365_h24")$demand
-  expect_equal(ann(getObject(build_topia(demand = shape, quiet = TRUE)$repo)),
-               ann(o0))
+  o2 <- getObject(build_topia(demand = shape, quiet = TRUE)$repo)
+  expect_equal(o2$DEM_ELC@demand, o0$DEM_ELC@demand)
+  expect_equal(ann(o2), ann(o0), tolerance = 1e-5)
+
+  # A table given in full carries its own shape, so the link is dropped.
+  full <- shape
+  full$demand <- full$load
+  full$load <- NULL
+  o3 <- getObject(build_topia(demand = full, quiet = TRUE)$repo)
+  expect_equal(nrow(o3$DEM_ELC@weather), 0L)
+  expect_equal(nrow(o3$DEM_ELC@demand), nrow(full))
 
   # A weather frame that covers none of a technology's declared grades is
   # refused: a clustered technology left with no weather row runs unbounded.
@@ -360,11 +372,13 @@ test_that("process selection composes with a region subset", {
 
 tb_annual <- function(k) {
   d <- getObject(k$repo)$DEM_ELC@demand
+  s <- getObject(k$repo)$WLOAD@weather
   cal <- topia$modules$calendars[[k$calendar]] %||% en_calendars[[k$calendar]]
   w <- as.data.frame(cal@timeslice_share)
-  sum(d$demand * stats::setNames(w$weight,
-                                 as.character(w$timeslice))[
-                                   as.character(d$timeslice)])
+  wt <- stats::setNames(w$weight, as.character(w$timeslice))
+  h <- tapply(s$wval * wt[as.character(s$timeslice)], as.character(s$region),
+              sum)
+  sum(d$demand * h[as.character(d$region)])
 }
 
 # Covers the R API: build_topia(calendar=)
@@ -374,8 +388,8 @@ test_that("a sample of the hourly year keeps the annual energy", {
     k <- build_topia(calendar = nm, quiet = TRUE)
     expect_equal(k$calendar, nm)
     # fewer rows...
-    expect_lt(nrow(getObject(k$repo)$DEM_ELC@demand),
-              nrow(getObject(full$repo)$DEM_ELC@demand))
+    expect_lt(nrow(getObject(k$repo)$WLOAD@weather),
+              nrow(getObject(full$repo)$WLOAD@weather))
     # ...but the same year. A sample is a cheaper VIEW of the year, not a
     # smaller year: two cases are only comparable if the demand they must
     # meet is the same.
@@ -742,4 +756,49 @@ test_that("thermal_limits = FALSE lifts the hourly limits of the steam plants", 
   # a plant that is dropped is skipped, and the argument is a switch
   expect_no_error(build_topia(techs = "-ECOA", thermal_limits = FALSE, quiet = TRUE))
   expect_error(build_topia(thermal_limits = "free", quiet = TRUE), "TRUE or FALSE")
+})
+
+# --------------------------------------------------------------------------- #
+# Weather years: the dataset holds three, the shipped model is built on one.
+# --------------------------------------------------------------------------- #
+
+# Covers the R API: topia_profiles(wyear=), build_topia(wyear=)
+test_that("the weather years of the dataset can be asked for", {
+  skip_if_not_installed("geoscales")
+  p1 <- topia_profiles("R01")
+  expect_false("wyear" %in% names(p1$weather))
+  p3 <- topia_profiles("R01", wyear = c(2019, 2022, 2025))
+  expect_setequal(p3$weather$wyear, c(2019L, 2022L, 2025L))
+  expect_equal(nrow(p3$weather), 3L * nrow(p1$weather))
+  expect_equal(p3$weather$wval[p3$weather$wyear == 2025L], p1$weather$wval)
+  expect_error(topia_profiles("R01", wyear = 2000), "2019, 2022, 2025")
+
+  # 2025 is what the shipped objects hold
+  expect_identical(build_topia(wyear = 2025, quiet = TRUE), tb_kit())
+
+  k <- build_topia(wyear = c(2019, 2025), calendar = "d365_h24_1dps",
+                   quiet = TRUE)
+  expect_equal(k$wyear, c(2019L, 2025L))
+  ob <- getObject(k$repo)
+  for (nm in c("WSOL", "WWIN", "WHYD", "WLOAD")) {
+    expect_setequal(ob[[nm]]@weather$wyear, c(2019L, 2025L))
+  }
+  # the load shape of each weather year carries the same annual energy
+  s <- ob$WLOAD@weather
+  w <- as.data.frame(en_calendars$d365_h24_1dps@timeslice_share)
+  wt <- stats::setNames(w$weight, as.character(w$timeslice))
+  h <- tapply(s$wval * wt[as.character(s$timeslice)],
+              list(as.character(s$region), s$wyear), sum)
+  expect_equal(unname(h[, "2019"]), unname(h[, "2025"]), tolerance = 1e-5)
+
+  m <- build_topia("Z3", wyear = c(2019, 2025), calendar = "d365_h24_1dps",
+                   horizon = "BY2025", as = "model", quiet = TRUE)
+  expect_equal(.wyear(m@config), c(2019L, 2025L))
+
+  # one other year takes the place of 2025
+  one <- getObject(build_topia(wyear = 2019, quiet = TRUE)$repo)
+  expect_false("wyear" %in% names(one$WWIN@weather)[
+    colSums(!is.na(one$WWIN@weather)) > 0])
+  expect_false(isTRUE(all.equal(one$WWIN@weather$wval,
+                                getObject(tb_kit()$repo)$WWIN@weather$wval)))
 })

@@ -486,6 +486,7 @@
       return(df)
     df[as.character(df$timeslice) %in% leaf, , drop = FALSE]
   }
+  shapes <- .tb_demand_shapes(ob)
   for (nm in names(ob)) {
     o <- ob[[nm]]
     if (methods::is(o, "weather")) {
@@ -494,11 +495,26 @@
         stop("build_topia(calendar = \"", cal@name, "\"): the series \"", nm,
              "\" has no row left on it.", call. = FALSE)
       }
+      if (nm %in% shapes) {
+        # a demand's shape: its weighted sum over the year is what the annual
+        # energy rests on, so it is held per region and weather year
+        f <- o@weather
+        key <- function(x) paste(x$region, x$year,
+                                 if (is.null(x$wyear)) NA else x$wyear,
+                                 sep = "\r")
+        tot <- tapply(f$wval * wf[as.character(f$timeslice)], key(f), sum)
+        cur <- tapply(d$wval * ws[as.character(d$timeslice)], key(d), sum)
+        r <- as.numeric(tot[key(d)]) / as.numeric(cur[key(d)])
+        r[!is.finite(r)] <- 1
+        d$wval <- d$wval * r
+      }
       o@weather <- d
       ob[[nm]] <- o
     } else if (methods::is(o, "demand")) {
       d <- o@demand
-      if (is.data.frame(d) && nrow(d) && "timeslice" %in% names(d)) {
+      # a table naming no timeslice is a level and holds on any calendar
+      if (is.data.frame(d) && nrow(d) && "timeslice" %in% names(d) &&
+          !all(is.na(d$timeslice))) {
         # The annual energy is held FIXED: a sample is a cheaper view of the
         # same year, not a smaller year, and cases are only comparable if the
         # demand they must meet is the same. Scaling per (region, year) keeps
@@ -529,6 +545,14 @@
   ob
 }
 
+# Weather series a demand multiplies in: the shape of its load.
+#' @noRd
+.tb_demand_shapes <- function(ob) {
+  unique(unlist(lapply(ob, function(o) {
+    if (methods::is(o, "demand")) as.character(o@weather$weather)
+  }), use.names = FALSE))
+}
+
 # ---- where the series come from -------------------------------------------
 #
 # `weather` and `demand` take the name of a shipped dataset or a data frame
@@ -552,7 +576,11 @@
 # A frame the caller supplies is used as given, matched to the model by its
 # region and timeslice labels; code columns go on as plain strings.
 #' @noRd
-.tb_source <- function(x, what, regions, model_cal, ds) {
+.tb_source <- function(x, what, regions, model_cal, ds, wyear = NULL) {
+  if (is.null(x) && !is.null(wyear) && what == "weather") {
+    return(topia_profiles(regions, calendar = model_cal@name,
+                          wyear = wyear)[[what]])
+  }
   if (is.null(x)) return(NULL)
   if (is.data.frame(x)) return(.tb_unbind(x))
   if (!is.character(x) || length(x) != 1L) {
@@ -575,7 +603,8 @@
          "the shipped objects. Pass the frame itself to use it.",
          call. = FALSE)
   }
-  topia_profiles(regions, calendar = model_cal@name, dataset = x)[[what]]
+  topia_profiles(regions, calendar = model_cal@name, dataset = x,
+                 wyear = if (is.null(wyear)) 2025 else wyear)[[what]]
 }
 
 # Replace the weather series and the demand curve in place.
@@ -631,7 +660,8 @@
       }
       src$year <- if (is.null(src$year)) NA_integer_ else src$year
       ob[[nm]]@weather <-
-        src[, c("cluster", "region", "year", "timeslice", "wval")]
+        src[, c("cluster", if (!is.null(src$wyear)) "wyear", "region", "year",
+                "timeslice", "wval")]
     }
     .tb_note("changed", "weather replaced: ", nrow(w), " rows")
   }
@@ -653,6 +683,22 @@
              "not in the model's calendar \"", model_cal@name, "\" (e.g. ",
              paste(utils::head(unknown, 3), collapse = ", "), ").",
              call. = FALSE)
+      }
+      shp <- as.character(o@weather$weather)
+      if (!is.null(src$load) && length(shp)) {
+        # the shape lives in the weather series the demand multiplies in,
+        # relative to the average hour; the table keeps the level
+        wts <- wt[as.character(src$timeslice)]
+        mu <- tapply(src$load * wts, as.character(src$region), sum) /
+          tapply(wts, as.character(src$region), sum)
+        for (sn in shp) {
+          ob[[sn]]@weather <- data.frame(
+            cluster = NA_character_, region = as.character(src$region),
+            year = NA_integer_, timeslice = as.character(src$timeslice),
+            wval = src$load / as.numeric(mu[as.character(src$region)]),
+            stringsAsFactors = FALSE)
+        }
+        next
       }
       if (!is.null(src$load)) {
         # a table naming no year is one shape for all of them
@@ -677,9 +723,11 @@
       if (is.null(src$year)) src$year <- sort(unique(cur$year))[1]
       if (is.null(src$cluster)) src$cluster <- NA_character_
       o@demand <- src[, c("cluster", "region", "year", "timeslice", "demand")]
+      # a table given in full carries its own shape
+      o@weather <- o@weather[0, , drop = FALSE]
       ob[[nm]] <- o
     }
-    .tb_note("changed", "demand replaced: ", nrow(ob[[dn[1]]]@demand),
+    .tb_note("changed", "demand replaced: ", nrow(d),
              " rows, annual energy per region held fixed")
   }
   ob
@@ -1352,6 +1400,13 @@
 #'   `(cluster, region)` pair the object's roster declares; a demand frame
 #'   carrying `load` is a relative shape and is scaled to the annual energy
 #'   the shipped object holds, one carrying `demand` is taken as given.
+#'   The shape of a demand is the weather series it multiplies in (`WLOAD`),
+#'   so a `load` frame is written there and the demand table keeps the level.
+#' @param wyear the weather years of the model, of those [topia_profiles()]
+#'   holds. `NULL` (the default) is the shipped model, on 2025. One year puts
+#'   that year's wind, sun, inflow and load shape in its place; several are
+#'   written into the weather objects side by side and declared on the model
+#'   (`as = "model"`), or returned as the kit's `wyear` for [newModel()].
 #' @param clusters `TRUE` (the default) keeps the measured grades as
 #'   shipped. `FALSE` collapses every weather-driven cluster to one
 #'   member per resource and region -- the wind grades and the solar
@@ -1432,6 +1487,7 @@ build_topia <- function(regions = NULL,
                         thermal_limits = TRUE,
                         demand = NULL,
                         weather = NULL,
+                        wyear = NULL,
                         levers = TRUE,
                         as = c("kit", "model", "repository"),
                         boundary_prices = NULL,
@@ -1584,7 +1640,17 @@ build_topia <- function(regions = NULL,
 
   # Replacing the series runs BEFORE re-timing, so a dataset fetched at the
   # model's calendar is sampled by the same path as the shipped one.
-  src_w <- .tb_source(weather, "weather", keep, model_cal, ds)
+  if (!is.null(wyear)) {
+    if (!is.numeric(wyear) || anyNA(wyear) || anyDuplicated(wyear)) {
+      stop("build_topia(wyear = ) takes weather years, such as ",
+           "c(2019, 2022, 2025).", call. = FALSE)
+    }
+    wyear <- sort(as.integer(wyear))
+    # the shipped objects already hold 2025
+    if (identical(wyear, 2025L) && is.null(weather)) wyear <- NULL
+  }
+  # the objects still hold every region here; the cut to `keep` comes later
+  src_w <- .tb_source(weather, "weather", all_r, model_cal, ds, wyear)
   src_d <- .tb_source(demand, "demand", keep, model_cal, ds)
   reprofiled <- !is.null(src_w) || !is.null(src_d)
   if (reprofiled) ob <- .tb_reprofile(ob, src_w, src_d, model_cal, quiet)
@@ -1647,7 +1713,12 @@ build_topia <- function(regions = NULL,
   out <- c(list(regions = keep),
            if (is.null(grp)) NULL else list(groups = grp),
            list(calendar = cal@name, repo = repo, geoscale = geo),
+           if (length(wyear) > 1L) list(wyear = wyear),
            lv)
+  if (!is.null(wyear)) {
+    .tb_note("changed", "weather year", if (length(wyear) > 1L) "s", " ",
+             paste(wyear, collapse = ", "))
+  }
 
   if (!nzchar(head)) {
     head <- if (is.null(mod)) "the shipped model" else "selection"
@@ -1665,6 +1736,7 @@ build_topia <- function(regions = NULL,
         mod <- setGeoscale(mod, geo)
       }
       mod@name <- name
+      if (length(wyear) > 1L) mod@config@wyear <- .wyear_declare(wyear)
       mod
     })
 }
