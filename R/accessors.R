@@ -73,7 +73,9 @@
 #'   current.
 #' @param hash character, content hash to pin a stored version.
 #' @param path character, project root directory. `open_project()` needs an
-#'   existing one; `create_project()` creates it.
+#'   existing one; `create_project()` creates it. The root of an R package (a
+#'   folder holding a `DESCRIPTION` file) is refused by both: a project keeps
+#'   its stores in a folder of its own.
 #' @param ondisk where a scenario built in this project keeps its tables:
 #'   `TRUE` on disk, `FALSE` in memory, `"auto"` by the size of the model.
 #'   `NULL` in `open_project()` leaves the session's setting as it is.
@@ -214,6 +216,22 @@ getDataset <- function(name, hash = NULL, verbose = FALSE) {
   load_dataset(name, hash = hash, verbose = verbose)
 }
 
+# A project keeps its scenarios, models and registry in its own folder. The
+# root of an R package is not one: opened there, a project writes its stores
+# into the package tree, some of them into the built package.
+#' @noRd
+.refuse_package_root <- function(path, fn) {
+  d <- file.path(path, "DESCRIPTION")
+  if (!file.exists(d)) return(invisible(path))
+  first <- tryCatch(readLines(d, n = 40L, warn = FALSE),
+                    error = function(e) character())
+  if (!any(grepl("^Package:", first))) return(invisible(path))
+  stop(fn, "(): '", path, "' is the root of an R package (it holds a ",
+       "DESCRIPTION file). A project keeps its scenarios, models and ",
+       "registry in a folder of its own: name one, such as a subfolder, or ",
+       "`tempdir()` for a throwaway project.", call. = FALSE)
+}
+
 #' @rdname accessors
 #' @export
 open_project <- function(path, ondisk = NULL, verbose = isVerbose()) {
@@ -231,6 +249,7 @@ open_project <- function(path, ondisk = NULL, verbose = isVerbose()) {
   verbose <- .verbose_publish(verbose)
   path <- gsub("[\\/]+", "/",
                normalizePath(path[1], winslash = "/", mustWork = TRUE))
+  .refuse_package_root(path, "open_project")
   # The settings in force BEFORE this call, so a caller can put them back the
   # way `options()` and `par()` allow -- which is what the returned list is
   # for. They are read with the getters, not taken from the setters' return
@@ -287,6 +306,7 @@ create_project <- function(path, ondisk = "auto", verbose = isVerbose()) {
   if (file.exists(path) && !dir.exists(path)) {
     stop("'", path, "' is a file, not a directory.", call. = FALSE)
   }
+  .refuse_package_root(path, "create_project")
   reg <- fp(path, "energyRt_registry.csv")
   verbose <- .verbose_publish(verbose)
   if (file.exists(reg)) {

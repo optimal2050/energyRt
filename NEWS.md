@@ -82,6 +82,7 @@ continue. Upgrading from 0.50 is not a drop-in: see *Breaking changes*.
 * Vintages and clusters of a technology, storage or trade that differ only in capacity data share one activity, carried by a base process named without the vintage. The optimum is unchanged.
 * `newTechnology(shared_activity = FALSE)` keeps a technology's variants apart; `options(energyRt.shared_activity = FALSE)` expands every variant as before.
 * `getVariants(base_process = TRUE)` lists the base processes of shared variants.
+* `open_project()` and `create_project()` refuse the root of an R package: a project keeps its scenarios, models and registry in a folder of its own.
 * TOPIA has a fifth lever, `FINANCE`: investment money supplied in three priced tiers and a constraint tying total investment to it, which spreads investment over the periods. `build_topia(levers = )` carries it, with its volumes scaled to the provinces kept.
 * A trade can take or release an auxiliary commodity per unit of new capacity, of capacity reaching the end of its life and of capacity retired early: `ncap2ainp`, `ncap2aout`, `pho2ainp`, `pho2aout`, `ret2ainp` and `ret2aout` in `trade@aeff`, with the `region` where it lands.
 * TOPIA runs on a new horizon, `BY2025_2050_by5`: the base year, 2026-2027, then five-year periods to 2050. It is the default of `build_topia()`; `BY2025_50_by10` stays shipped. Solar, wind and the first electrolyser vintage are on offer from 2026.

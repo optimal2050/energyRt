@@ -194,3 +194,26 @@ test_that("delete_marked() skips a scenario with a run in flight", {
   expect_identical(out$action[out$name == "S1"], "skipped_running")
   expect_true(dir.exists(sp))
 })
+
+# Covers the R API: open_project(), create_project()
+test_that("the root of an R package is refused as a project", {
+  pkg <- withr::local_tempdir()
+  writeLines(c("Package: somepkg", "Version: 0.1"), file.path(pkg, "DESCRIPTION"))
+  expect_error(create_project(pkg, verbose = FALSE), "root of an R package")
+  expect_false(file.exists(file.path(pkg, "energyRt_registry.csv")))
+  expect_false(dir.exists(file.path(pkg, "scenarios")))
+  expect_error(open_project(pkg, verbose = FALSE), "root of an R package")
+
+  # a folder inside the package is a folder of its own
+  old <- create_project(file.path(pkg, "work"), verbose = FALSE)
+  withr::defer({
+    .project_unregister()
+    pj_restore(old)
+  })
+  expect_true(file.exists(file.path(pkg, "work", "energyRt_registry.csv")))
+
+  # a file of that name that is not a package description does not count
+  plain <- withr::local_tempdir()
+  writeLines("notes", file.path(plain, "DESCRIPTION"))
+  expect_no_error(.refuse_package_root(plain, "open_project"))
+})

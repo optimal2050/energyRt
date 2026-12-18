@@ -75,7 +75,9 @@ scenario \code{"project::scenario"}.}
 \item{hash}{character, content hash to pin a stored version.}
 
 \item{path}{character, project root directory. \code{open_project()} needs an
-existing one; \code{create_project()} creates it.}
+existing one; \code{create_project()} creates it. The root of an R package (a
+folder holding a \code{DESCRIPTION} file) is refused by both: a project keeps
+its stores in a folder of its own.}
 
 \item{ondisk}{where a scenario built in this project keeps its tables:
 \code{TRUE} on disk, \code{FALSE} in memory, \code{"auto"} by the size of the model.
