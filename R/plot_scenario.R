@@ -32,6 +32,10 @@
 #' @param drop_small numeric in `[0, 1)`: drop processes whose total absolute
 #'   value is below this share of the largest process (default `0`, keep all).
 #'   Unlike `top_n` this DELETES rows -- stacked charts lose that mass.
+#' @param wyear the weather year to read, for a scenario operated in several.
+#'   By default annual totals are the mean over the weather years, weighted as
+#'   the scenario weighs them, and a profile over timeslices is the first
+#'   weather year's. See [getData()].
 #' @param top_n integer: keep the `top_n` largest processes (by summed
 #'   absolute value) and lump the rest into one `"Other"` series.
 #'   Mass-preserving -- lumped rows are re-aggregated, not dropped -- and the
@@ -63,7 +67,7 @@
 getMix <- function(object,
                    type = c("generation", "capacity", "new_capacity", "fuel"),
                    comm = "ELC", region = NULL, year = NULL, timeslice = NULL,
-                   drop_small = 0, by = NULL, top_n = NULL) {
+                   drop_small = 0, by = NULL, top_n = NULL, wyear = NULL) {
   type <- match.arg(type)
   by <- if (is.null(by)) character() else intersect(by, c("vintage", "cluster"))
   # named list of scenarios -> row-bind (lumping applied per scenario, so
@@ -72,7 +76,7 @@ getMix <- function(object,
     out <- lapply(seq_along(object), function(i) {
       d <- getMix(object[[i]], type = type, comm = comm, region = region,
                   year = year, timeslice = timeslice, drop_small = drop_small,
-                  by = by, top_n = top_n)
+                  by = by, top_n = top_n, wyear = wyear)
       if (!is.null(d) && nrow(d) > 0) {
         nm <- names(object)[i]
         if (!is.null(nm) && nzchar(nm)) d$scenario <- nm
@@ -84,6 +88,9 @@ getMix <- function(object,
     return(out)
   }
   stopifnot(inherits(object, "scenario"))
+  # refuses a mean over weather years for a profile, before the reads below
+  # (which return nothing on an error)
+  .mix_wyear(object, wyear, native = !is.null(timeslice))
 
   # `by` is shadowed by a local further down, so keep a copy under another name
   by_dims <- by
@@ -125,7 +132,7 @@ getMix <- function(object,
 
   rows <- list()
   for (p in pieces) {
-    d <- .mix_fetch(object, p$var, native = !is.null(timeslice))
+    d <- .mix_fetch(object, p$var, native = !is.null(timeslice), wyear = wyear)
     if (is.null(d) || nrow(d) == 0) next
     # commodity filter (balanced commodity of the mix)
     if (!is.null(p$comm) && "comm" %in% names(d))
@@ -303,9 +310,33 @@ getMix <- function(object,
 # it was "lowest" up to v0.80 and is "highest" from v0.80 on, so an inherited
 # value would silently flip these plots from annual totals to whichever timeslice
 # happened to sort first.
-.mix_fetch <- function(scen, vname, native = FALSE) {
+# The weather years a view reads, for a scenario operated in several. An
+# annual view reads their weighted mean, the expected year; a profile over
+# timeslices is one weather year's, the first unless one is named.
+# The weather years a scenario is operated in, as the labels of its results;
+# empty for a scenario operated in one.
+.scen_wyears <- function(scen) {
+  wy <- tryCatch(as.character(scen@modInp@sets$wyear), error = function(e) NULL)
+  if (length(wy) > 1L) wy else character(0)
+}
+
+.mix_wyear <- function(scen, wyear = NULL, native = FALSE) {
+  if (!is.null(wyear)) {
+    if (native && identical(wyear, "mean")) {
+      stop("A profile over timeslices is one weather year's: name it, ",
+           "`wyear = ", .scen_wyears(scen)[1], "`.", call. = FALSE)
+    }
+    return(wyear[1])
+  }
+  if (!native) return("mean")
+  wy <- .scen_wyears(scen)
+  if (length(wy)) wy[1] else NULL
+}
+
+.mix_fetch <- function(scen, vname, native = FALSE, wyear = NULL) {
   d <- tryCatch(
     getData(scen, name = vname, merge = TRUE, drop.zeros = FALSE,
+            wyear = .mix_wyear(scen, wyear, native),
             timeframe = if (native) "highest" else "lowest"),
     error = function(e) NULL)
   if (is.null(d) || nrow(d) == 0) return(NULL)
@@ -332,6 +363,9 @@ getMix <- function(object,
 #'   columns. Implied automatically by `fill`/`facet`.
 #' @param fill name of the column to colour the bars by (default `"process"`);
 #'   `"vintage"` or `"cluster"` shows the composition of a variant group.
+#' @param wyear passed to [getMix()]: the weather year to draw. By default the
+#'   annual bars are the weighted mean over the weather years and a dispatch
+#'   profile is the first weather year's, named in the caption.
 #' @param top_n integer, passed to [getMix()]: keep the `top_n` largest
 #'   processes and lump the rest into `"Other"` (mass-preserving). Default
 #'   `12` keeps legends readable on large models; `NULL`/`Inf` shows every
@@ -383,7 +417,7 @@ autoplot.scenario <- function(object,
     comm = "ELC", region = NULL, year = NULL, timeslice = NULL,
     drop_small = 0, by = NULL, fill = NULL, facet = NULL, top_n = 12,
     palette = NULL, order = NULL, scales = "auto", page = 1,
-    style = c("col", "area"), ...) {
+    style = c("col", "area"), wyear = NULL, ...) {
   # ggplot2 is in Suggests. Without this the failure is R's bare "there is no
   # package called 'ggplot2'" from the first `ggplot2::` call, and R CMD check
   # flags a Suggests package used unconditionally. `R/plot.R` guards this way.
@@ -409,7 +443,7 @@ autoplot.scenario <- function(object,
   }
   mx <- getMix(object, type = gtype, comm = comm, region = region,
                year = year, timeslice = timeslice, drop_small = drop_small,
-               by = by, top_n = top_n)
+               by = by, top_n = top_n, wyear = wyear)
   if (type == "storage")
     mx <- mx[grepl("^storage", mx$flow), , drop = FALSE]
   if (nrow(mx) == 0) stop("No '", type, "' data found in scenario '",
@@ -434,7 +468,9 @@ autoplot.scenario <- function(object,
     return(.dispatch_plot(
       bars, dem, title = ttl,
       caption = paste0("timeslices: ", timeslice, "  year: ",
-                       paste(sort(unique(bars$year)), collapse = ", ")),
+                       paste(sort(unique(bars$year)), collapse = ", "),
+                       if (length(.scen_wyears(object))) paste0(
+                         "  weather year: ", .mix_wyear(object, wyear, TRUE))),
       scen = object, palette = palette, order = order, comm = comm,
       style = style))
   }
@@ -471,7 +507,7 @@ autoplot.scenario <- function(object,
     # the year's demand: the parameter holds one value per timeslice, which
     # on a sampled calendar is not the year's total, so the demand served is
     # read at the annual level where the solution has it
-    da <- .mix_annual_demand(object, comm, dem)
+    da <- .mix_annual_demand(object, comm, dem, wyear = wyear)
     dsrc <- if (is.null(da)) dem else da
     dl <- stats::aggregate(dsrc[["value"]], by = dsrc[dby], FUN = sum)
     names(dl)[ncol(dl)] <- "value"
@@ -1039,9 +1075,10 @@ autoplot.repository <- function(object, type = c("windows", "objects"),
 # The demand met in each year and region, at the annual level. NULL when the
 # solution does not hold it; the caller then falls back on the parameter.
 #' @noRd
-.mix_annual_demand <- function(scen, comm, like) {
+.mix_annual_demand <- function(scen, comm, like, wyear = NULL) {
   d <- tryCatch(as.data.frame(getData(scen, "vDemInp", comm = comm, merge = TRUE,
-                                      timeframe = "ANNUAL")),
+                                      timeframe = "ANNUAL",
+                                      wyear = .mix_wyear(scen, wyear))),
                 error = function(e) NULL)
   if (is.null(d) || !nrow(d) || !all(c("year", "value") %in% names(d))) {
     return(NULL)

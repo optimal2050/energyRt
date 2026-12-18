@@ -248,7 +248,10 @@ gg_trade_network <- function(object, map = NULL,
 #' @noRd
 .tn_flow <- function(scen, routes, year, timeslice) {
   annual <- identical(toupper(timeslice), "ANNUAL")
+  # an annual flow is the mean over the weather years, an hourly one is the
+  # first weather year's
   d <- as.data.frame(getData(scen, "vTradeIr", merge = TRUE,
+                             wyear = .mix_wyear(scen, native = !annual),
                              timeframe = if (annual) "lowest" else "all"))
   if (!nrow(d)) stop("gg_trade_network: no vTradeIr in the scenario.", call. = FALSE)
   # decoders differ: multimod writes src/dst, the Pyomo route region/regionp

@@ -290,7 +290,7 @@
   years <- ctx$hor_years
   get <- function(v) tryCatch({
     d <- getData(sc, name = v, merge = TRUE, drop.zeros = FALSE,
-                 timeframe = "highest")
+                 timeframe = "highest", wyear = "mean")
     if (is.null(d) || nrow(d) == 0) return(NULL)
     as.data.frame(d)
   }, error = function(e) NULL)

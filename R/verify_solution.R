@@ -96,6 +96,8 @@ verify_solution <- function(object,
   # solution being present. Checking inputs WITHOUT solving is `validate_*`'s
   # half of the verb split, not `verify_*`'s.
   has_sol <- .vs_has_solution(object)
+  # several weather years: each check runs once per weather year
+  wys <- .scen_wyears(object)
   res <- lapply(checks, function(nm) {
     if (verbose) {
       .emit("verify_solution: ", nm, " (", reg[[nm]]$group, ") ... ",
@@ -104,10 +106,17 @@ verify_solution <- function(object,
     t0 <- proc.time()[["elapsed"]]
     r <- if (isTRUE(reg[[nm]]$needs_solution) && !has_sol) {
       .vs_skip("scenario carries no solution")
-    } else tryCatch(reg[[nm]]$run(ctx), error = function(e) {
-      list(status = "skipped", n = 0L, violations = NULL,
-           reason = paste0("check errored: ", conditionMessage(e)))
-    })
+    } else {
+      run1 <- function(cx) tryCatch(reg[[nm]]$run(cx), error = function(e) {
+        list(status = "skipped", n = 0L, violations = NULL,
+             reason = paste0("check errored: ", conditionMessage(e)))
+      })
+      if (!length(wys)) run1(ctx) else .vs_merge_wyears(lapply(wys, function(wy) {
+        cx <- ctx
+        cx$scen@misc[[".vs_wyear"]] <- wy
+        run1(cx)
+      }), wys)
+    }
     if (verbose) {
       .emit(r$status %||% "?", " (",
               format(proc.time()[["elapsed"]] - t0, digits = 2), "s)")
@@ -348,6 +357,42 @@ print.solution_verification <- function(x, detail = c("full", "issues"), ...) {
 # accessors: solution variables and parameters as data.tables
 # --------------------------------------------------------------------------- #
 
+# One result from the results of a check in each weather year. A check that
+# does not read the weather year gives the same result in each and is
+# returned once; otherwise the worst status stands, the rows add up and the
+# violations name their weather year.
+.vs_merge_wyears <- function(rs, wys) {
+  same <- all(vapply(rs[-1], function(r) isTRUE(all.equal(r, rs[[1]])), logical(1)))
+  if (same) return(rs[[1]])
+  st <- vapply(rs, function(r) r$status %||% "skipped", "")
+  pick <- if (any(st == "violated")) which(st == "violated")[1] else
+    if (any(st == "ok")) which(st == "ok")[1] else 1L
+  out <- rs[[pick]]
+  out$n <- sum(vapply(rs, function(r) as.numeric(r$n %||% 0), 0))
+  vio <- lapply(seq_along(rs), function(i) {
+    v <- rs[[i]]$violations
+    if (is.null(v) || !NROW(v)) return(NULL)
+    v <- data.table::as.data.table(v)
+    v[["wyear"]] <- wys[i]
+    v
+  })
+  vio <- Filter(Negate(is.null), vio)
+  out$violations <- if (length(vio)) data.table::rbindlist(vio, fill = TRUE) else NULL
+  out
+}
+
+# A scenario operated in several weather years is verified one weather year at
+# a time: `verify_solution()` marks the year in `misc`, and a table carrying
+# `wyear` is cut to it here and loses the column, so each check reads the
+# solution of one weather year as it reads any other. A new table is made;
+# the stored one is not touched.
+.vs_one_wyear <- function(scen, d) {
+  wy <- scen@misc[[".vs_wyear"]]
+  if (is.null(wy) || !"wyear" %in% colnames(d)) return(d)
+  keep <- as.character(d[["wyear"]]) == wy
+  d[keep, setdiff(colnames(d), "wyear"), with = FALSE]
+}
+
 # Solution variable table (dims + value), NULL when the variable is absent
 # from modOut. Zero rows are a legal empty solution (solvers export non-zeros
 # only), so callers must treat missing rows as 0.
@@ -357,7 +402,7 @@ print.solution_verification <- function(x, detail = c("full", "issues"), ...) {
   d <- get_data_slot(v, optional = TRUE)
   if (is.null(d)) return(NULL)
   d <- data.table::as.data.table(d)
-  .vs_dechar(d)
+  .vs_dechar(.vs_one_wyear(scen, d))
 }
 
 # Parameter/map table from modInp; for maps a membership table, for numpars a
@@ -373,7 +418,10 @@ print.solution_verification <- function(x, detail = c("full", "issues"), ...) {
   if (!is.null(fi) && isTRUE(fi[["folded"]])) {
     d <- unfold_scenario_parameter(scen, p)
   }
-  .vs_dechar(data.table::as.data.table(d))
+  d <- data.table::as.data.table(d)
+  # the weather series of the weather year being verified
+  if (identical(name, "pWeather")) d <- .vs_one_wyear(scen, d)
+  .vs_dechar(d)
 }
 
 .vs_defval <- function(scen, name) {

@@ -1680,7 +1680,7 @@ levcost_chain_ <- function(
   # ── 12. Extract results ───────────────────────────────────────────────────
   sfget <- function(v) tryCatch({
     d <- getData(scen, name = v, merge = TRUE, drop.zeros = FALSE,
-                 timeframe = "lowest")   # annual totals; see .levcost_scenario_fuel
+                 timeframe = "lowest", wyear = "mean")   # annual totals; see .levcost_scenario_fuel
     if (is.null(d) || nrow(d) == 0) return(NULL)
     as.data.frame(d)
   }, error = function(e) NULL)
@@ -2819,7 +2819,7 @@ Price it with `timeframe = \"native\"` and a matching `calendar = `.",
                                region_label = region) {
     sfget <- function(v) tryCatch({
       d <- getData(sc, name = v, merge = TRUE, drop.zeros = FALSE,
-                   timeframe = "lowest")   # annual totals; see .levcost_scenario_fuel
+                   timeframe = "lowest", wyear = "mean")   # annual totals; see .levcost_scenario_fuel
       if (is.null(d) || nrow(d) == 0) return(NULL)
       d <- as.data.frame(d)
       if (!is.null(reg_filter) && "region" %in% names(d)) {
@@ -3337,7 +3337,7 @@ Price it with `timeframe = \"native\"` and a matching `calendar = `.",
       c1 <- out_comms[1]; c2 <- out_comms[2]
       sfget_fr <- function(sc, v) tryCatch({
         d <- getData(sc, name = v, merge = TRUE, drop.zeros = FALSE,
-                   timeframe = "lowest")   # annual totals; see .levcost_scenario_fuel
+                   timeframe = "lowest", wyear = "mean")   # annual totals; see .levcost_scenario_fuel
         if (is.null(d) || nrow(d) == 0) return(NULL); as.data.frame(d)
       }, error = function(e) NULL)
 

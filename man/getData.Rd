@@ -56,6 +56,7 @@ getData(object, ...)
   run = NULL,
   base_year = FALSE,
   duals = FALSE,
+  wyear = NULL,
   verbose = FALSE
 )
 
@@ -92,6 +93,7 @@ getData(object, ...)
   run = NULL,
   base_year = FALSE,
   duals = FALSE,
+  wyear = NULL,
   verbose = FALSE
 )
 
@@ -383,6 +385,13 @@ where the dual was filled in from a variable's reduced cost, the row
 having been written as a bound on that variable). The values are the
 solver's own and carry the period length and the discount factor of
 their year.}
+
+\item{wyear}{the weather years of the results, for a scenario operated in
+several. \code{NULL} (default) returns every weather year, in the \code{wyear}
+column. A weather year, \code{wyear = 2019}, returns that one. \code{"mean"}
+returns the mean over the weather years, weighted as the scenario weighs
+them, without the column: the expected year, which the objective counts.
+Meant for annual totals; an hourly profile is one weather year's.}
 
 \item{verbose}{logical, print progress and diagnostic messages.}
 

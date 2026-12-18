@@ -21,6 +21,7 @@
   scales = "auto",
   page = 1,
   style = c("col", "area"),
+  wyear = NULL,
   ...
 )
 }
@@ -78,6 +79,10 @@ there are.}
 \item{style}{how the hourly dispatch profile is drawn: \code{"col"} (default),
 one stacked column per hour, or \code{"area"}, stacked areas joined from hour
 to hour. The annual charts are columns.}
+
+\item{wyear}{passed to \code{\link[=getMix]{getMix()}}: the weather year to draw. By default the
+annual bars are the weighted mean over the weather years and a dispatch
+profile is the first weather year's, named in the caption.}
 
 \item{...}{ignored.}
 }

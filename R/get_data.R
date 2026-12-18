@@ -230,6 +230,12 @@ findData <- function(object,
 #'   `pPeriodLen(year)`, the number of years the milestone stands for.
 #'   Flow-like results only (roles `source`, `sink`, `activity`,
 #'   `balance`, `interregional`, `cost`), never a capacity or a stock.
+#' @param wyear the weather years of the results, for a scenario operated in
+#'   several. `NULL` (default) returns every weather year, in the `wyear`
+#'   column. A weather year, `wyear = 2019`, returns that one. `"mean"`
+#'   returns the mean over the weather years, weighted as the scenario weighs
+#'   them, without the column: the expected year, which the objective counts.
+#'   Meant for annual totals; an hourly profile is one weather year's.
 #' @param duals logical, for a scenario solved with `duals = `: return
 #'   each named variable with its reduced cost in a `dual` column beside
 #'   `value`, including the rows where the level is zero. A constraint's
@@ -289,8 +295,13 @@ getData.scenario <- function(
     run = NULL,
     base_year = FALSE,
     duals = FALSE,
+    wyear = NULL,
     verbose = FALSE) {
   arg <- list(...)
+  # `wyear`: a weather year selects, as any set does; "mean" is applied to
+  # the results at the end
+  wyear_mean <- identical(wyear, "mean")
+  if (!is.null(wyear) && !wyear_mean) arg$wyear <- as.character(wyear)
   argnam <- names(arg)
   stopifnot(!any(duplicated(argnam)))
   # `process` takes either a logical -- rename the class id column to `process`
@@ -886,6 +897,10 @@ getData.scenario <- function(
                               add_period_length = add_period_length,
                               apply_period_length = apply_period_length)
   }
+
+  # The weighted mean over the weather years, see `wyear`. After the
+  # roll-ups: they are linear, and each weather year is rolled up on its own.
+  if (wyear_mean && length(ll) > 0) ll <- .apply_wyear_mean(ll, object)
 
   if (merge) {
     if (length(ll) == 1) {
@@ -1521,6 +1536,60 @@ getData.default <- function(object, ...) {
   x <- v[[nm]]
   if (is.null(x)) return(NA_character_)
   as.character(x$role)[1]
+}
+
+# The weight of each weather year in each milestone, per scenario:
+# data.frame(scenario, wyear, year, w). A scenario with no weights weighs its
+# weather years equally.
+.wyear_weight_tbl <- function(scens) {
+  out <- lapply(names(scens), function(nm) {
+    p <- tryCatch(scens[[nm]]@modInp@parameters[["pWyearWeight"]],
+                  error = function(e) NULL)
+    d <- if (is.null(p)) NULL else tryCatch(
+      as.data.frame(get_data_slot(p, optional = TRUE)), error = function(e) NULL)
+    if (is.null(d) || !nrow(d)) return(NULL)
+    data.frame(scenario = nm, wyear = as.character(d$wyear),
+               year = as.integer(d$year), w = as.numeric(d$value),
+               stringsAsFactors = FALSE)
+  })
+  do.call(rbind, out)
+}
+
+# `getData(wyear = "mean")`: every table that carries `wyear` and `value` is
+# reduced to the weighted mean over the weather years, and loses the column.
+# A weather year with no row holds a zero, so the mean is the weighted SUM of
+# the rows there are; the weights of a milestone sum to 1.
+.apply_wyear_mean <- function(ll, scens) {
+  wt <- .wyear_weight_tbl(scens)
+  one <- function(x) {
+    if (!is.data.frame(x) || !all(c("wyear", "value") %in% names(x)) ||
+        !is.numeric(x$value) || !nrow(x)) return(x)
+    cls <- class(x)
+    d <- as.data.frame(x)
+    sc <- if ("scenario" %in% names(d)) as.character(d$scenario) else
+      rep(names(scens)[1], nrow(d))
+    w <- rep(NA_real_, nrow(d))
+    if (!is.null(wt) && "year" %in% names(d)) {
+      m <- match(paste(sc, d$wyear, d$year), paste(wt$scenario, wt$wyear, wt$year))
+      w <- wt$w[m]
+    }
+    if (anyNA(w)) {
+      # no weight for the row: its weather years count equally
+      n <- length(unique(as.character(d$wyear)))
+      w[is.na(w)] <- 1 / n
+    }
+    keys <- setdiff(names(d), c("wyear", "value", "dual"))
+    k <- if (length(keys)) do.call(paste, c(lapply(d[keys], as.character), sep = "\r")) else
+      rep("", nrow(d))
+    first <- !duplicated(k)
+    out <- d[first, setdiff(names(d), "wyear"), drop = FALSE]
+    out$value <- as.numeric(tapply(d$value * w, k, sum)[k[first]])
+    if ("dual" %in% names(d)) out$dual <- as.numeric(tapply(d$dual, k, sum)[k[first]])
+    rownames(out) <- NULL
+    if (inherits(x, "data.table")) data.table::as.data.table(out) else
+      if (inherits(x, "tbl_df")) dplyr::as_tibble(out) else out
+  }
+  lapply(ll, one)
 }
 
 # The weight of every ROW, from that year's own calendar where the model

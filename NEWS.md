@@ -56,7 +56,7 @@ continue. Upgrading from 0.50 is not a drop-in: see *Breaking changes*.
 * The difference chart of a scenario comparison (`type = "delta"`) stacks its panels in one column and shortens the row labels; the keys a panel shares go to its title.
 * The object collection chart draws each commodity of a process as its own line; they were joined into one.
 * The demand key of a scenario mix sits directly under the process legend.
-* `commodity_balance()` reports the supply and use of one commodity as a long table, one row per balance variable, signed by the variable's role so a cell's rows sum to its `vBalance`. Losses are not a row: the terms are already net of them.
+* `commodity_balance()` reports the supply and use of one commodity, signed so that the rows of a cell sum to its `vBalance`, which is returned beside the sum. `detail` takes the balance apart down to the single process, `group` sums it by type, `by` keeps any of region, year and timeslice, `losses = TRUE` shows line losses and the losses inside stores, and `view` returns a long table, a wide one or the balance rows of the written matrix.
 
 * `solver_options$mmcloud` sends the matrix to the GPU solve service 'mmcloud' chooses (`service = "default"`), which chooses the solver (`mm_solver = "auto"`), and decodes the solution locally; `gpu_*` settings on the preset are passed on. Needs the 'mmcloud' package and an API token, checked before the model is written.
 * `report()` re-renders a report that was rendered by different package code or another version of the palette package, instead of answering that it is up to date.
@@ -89,6 +89,9 @@ continue. Upgrading from 0.50 is not a drop-in: see *Breaking changes*.
 * A demand can follow the weather years: `newDemand(weather = )` links a weather series that multiplies the demand in each timeslice.
 * The `growth` slot of a demand is renamed `scale` (`newDemand(scale = , scale_unit = )`) and is now a model parameter, `pDemScale`, multiplied with the demand in the equation: the demand of a year is the table at that year times the scale of that year. `growth` and `growth_unit` are deprecated.
 * A demand with a scale or a weather factor and no unit gives a warning, as does a weather factor whose mean is zero.
+* `getData(wyear = )` reads one weather year or, with `"mean"`, the weighted mean over the weather years of a scenario.
+* Mixes, maps, trade networks, reports and levelised costs of a scenario with several weather years show the mean year; they added the weather years together. A dispatch profile is one weather year's, `autoplot(scen, timeslice = , wyear = )`.
+* `verify_solution()` checks a scenario with several weather years one weather year at a time; two of its checks errored.
 * Projects kept side by side under one parent folder read each other's scenarios by name: `getScenario()`, `load_scenario()` and `base_year_scenario` take `"project::scenario"`, the first two also `project =`. `list_projects()` lists the projects next to the open one; `project_path()` and `scenario_path()` give the folders. A base year taken from a sibling project is recorded with its project.
 
 * `is_sparse()` and `is_folded()` tell how a scenario holds its interpolated parameters; a printed scenario shows it on a new `Inputs` line.
