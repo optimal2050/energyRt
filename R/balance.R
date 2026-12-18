@@ -88,6 +88,33 @@
     "year", "timeslice", "role", "in_balance", "value")
 }
 
+# A name the scenario does not hold is an error, not an empty balance.
+.balance_known <- function(object, commodity, flt) {
+  sets <- tryCatch(object@modInp@sets, error = function(e) NULL)
+  if (!length(sets)) return(invisible())
+  geo <- tryCatch(unlist(.scen_geo_hierarchy(object)$members, use.names = FALSE),
+                  error = function(e) NULL)
+  cal <- tryCatch(names(.timeslice_rank_map(object@settings@calendar)),
+                  error = function(e) NULL)
+  has <- list(commodity = sets$comm, region = c(sets$region, geo),
+              year = sets$year, timeslice = c(sets$timeslice, cal),
+              wyear = sets$wyear)
+  got <- c(list(commodity = commodity), flt)
+  if (identical(got$wyear, "mean")) got$wyear <- NULL
+  for (k in intersect(names(got), names(has))) {
+    all_k <- unique(as.character(has[[k]]))
+    if (!length(all_k)) next
+    bad <- setdiff(as.character(got[[k]]), all_k)
+    if (length(bad)) {
+      stop("commodity_balance(): `", k, "` \"", paste(bad, collapse = "\", \""),
+           "\" is not in scenario '", object@name, "'. It holds: ",
+           paste(utils::head(all_k, 12), collapse = ", "),
+           if (length(all_k) > 12) ", ..." else "", ".", call. = FALSE)
+    }
+  }
+  invisible()
+}
+
 # One getData() read, NULL when it holds nothing. The filters travel as set
 # arguments, and only when given: a NULL `region` must mean "every region".
 .balance_get <- function(object, vars, commodity, flt, timeframe) {
@@ -409,7 +436,8 @@
 
 # Sum over the dimensions not kept. `region` is summed on one geoframe level
 # only: getData() returns every level a nested model reports.
-.balance_aggregate <- function(object, d, by, keep, force = FALSE) {
+.balance_aggregate <- function(object, d, by, keep, force = FALSE,
+                               partner = TRUE) {
   drop <- setdiff(c("region", "year", "timeslice"), by)
   if (!nrow(d) || (!force && !length(drop) && identical(keep, names(d)))) {
     return(d)
@@ -423,6 +451,7 @@
       d$partner <- NA_character_
     }
   }
+  if (!partner && "partner" %in% names(d)) d$partner <- NA_character_
   grp <- setdiff(keep, c(drop, "value"))
   r <- d |>
     dplyr::group_by(dplyr::across(dplyr::all_of(grp))) |>
@@ -496,8 +525,27 @@
   ri$symbol <- as.character(ri$symbol)
   ix <- intersect(paste0("i", seq_along(dims)), names(ri))
   ix <- ix[vapply(ix, function(k) !all(is.na(ri[[k]])), logical(1))]
-  cell <- dims[seq_along(ix)]
-  for (k in seq_along(ix)) ri[[cell[k]]] <- lab(ri[[ix[k]]])
+  # the names of a row's dimensions, where the run recorded them; else the
+  # order the equations declare
+  rd <- fp(dir, "model_row_dim_names.csv")
+  rd <- if (file.exists(rd)) utils::read.csv(rd, stringsAsFactors = FALSE) else NULL
+  cell <- character()
+  for (s in unique(ri$symbol)) {
+    w <- which(ri$symbol == s)
+    ds <- if (is.null(rd)) character() else
+      as.character(rd$dim[rd$symbol == s][order(rd$position[rd$symbol == s])])
+    if (!length(ds) || !all(ds %in% dims)) ds <- dims[seq_along(ix)]
+    for (k in seq_along(ds)) {
+      col <- paste0("i", k)
+      if (!(col %in% names(ri))) next
+      if (!(ds[k] %in% names(ri))) ri[[ds[k]]] <- NA_character_
+      ri[[ds[k]]][w] <- lab(ri[[col]][w])
+    }
+    cell <- union(cell, ds)
+  }
+  if (!length(cell)) cell <- dims[seq_along(ix)]
+  cell <- intersect(dims, cell)
+  for (k in setdiff(cell, names(ri))) ri[[k]] <- NA_character_
   keep <- ri$comm %in% commodity
   for (k in intersect(names(flt), cell)) {
     if (identical(k, "wyear") && identical(flt[[k]], "mean")) next
@@ -639,7 +687,9 @@
 #' `pTradeIrEff * vTradeIr`. The import row holds what arrives; with
 #' `losses = TRUE` it holds the whole flow, followed by a row of role `"loss"`
 #' for what the line keeps. When `region` is not in `by`, a flow between two
-#' of the regions summed is internal and only its loss remains.
+#' of the regions summed is internal and, at `detail = "variables"` and
+#' `"process"`, only its loss remains; `vImportTot` and `vExportTot` of the
+#' coarser levels keep both sides.
 #' `vTradeIrAOut` / `vTradeIrAInp` are a corridor's own auxiliary consumption,
 #' not the traded commodity.
 #'
@@ -667,7 +717,8 @@
 #'
 #' @param object a solved `scenario`.
 #' @param commodity character, the commodity to balance.
-#' @param region,year,timeslice optional filters, as in [getData()].
+#' @param region,year,timeslice optional filters, as in [getData()]. A name
+#'   the scenario does not hold is an error, here and in `commodity`.
 #' @param timeframe passed to [getData()]: `"highest"` (the default, native
 #'   resolution), `"lowest"` (normally `ANNUAL`), `"all"`, or a calendar level
 #'   such as `"HOUR"`. A roll-up keeps the identity -- it applies the weight
@@ -689,7 +740,8 @@
 #' @param view `"long"`, one row per cell and variable; `"wide"`, one row per
 #'   cell and one column per variable, process or group, then `balance`,
 #'   `vBalance`, `residual` and the columns that are not part of the balance;
-#'   `"matrix"`, the balance rows of the written matrix.
+#'   `"matrix"`, the balance rows of the written matrix, which `timeframe`,
+#'   `detail`, `group`, `by` and `losses` do not shape.
 #' @param wyear `"mean"` (default), the mean over the weather years of the
 #'   scenario, or one weather year; see [getData()].
 #' @param run for `view = "matrix"`, the run that holds the written matrix,
@@ -705,8 +757,8 @@
 #'   (the set elements of the column), `coef`, `level` and `activity`.
 #'   `attr(, "check")` holds, per cell, the sum of the rows, the solver's
 #'   `vBalance` and their difference; for the matrix view, each row's
-#'   activity against its right-hand side. A commodity with no flows gives a
-#'   zero-row data.frame with the same columns.
+#'   activity against its right-hand side. A commodity of the scenario with
+#'   no flows gives a zero-row data.frame with the same columns.
 #'
 #' @examples
 #' \dontrun{
@@ -748,6 +800,9 @@ commodity_balance <- function(object, commodity, region = NULL, year = NULL,
                               losses = FALSE,
                               view = c("long", "wide", "matrix"),
                               wyear = "mean", run = NULL) {
+  given <- c("timeframe", "detail", "group", "by", "losses")[
+    c(!missing(timeframe), !missing(detail), !missing(group), !missing(by),
+      !missing(losses))]
   detail <- match.arg(detail)
   view <- match.arg(view)
   if (!methods::is(object, "scenario")) {
@@ -788,7 +843,13 @@ commodity_balance <- function(object, commodity, region = NULL, year = NULL,
     stop("`wyear` takes \"mean\" or one weather year.", call. = FALSE)
   }
   flt$wyear <- wyear
+  .balance_known(object, commodity, flt)
   if (identical(view, "matrix")) {
+    # the rows are listed as written: the arguments that shape a table do nothing
+    if (length(given)) {
+      warning("commodity_balance(view = \"matrix\") does not use `",
+              paste(given, collapse = "`, `"), "`.", call. = FALSE)
+    }
     return(.balance_matrix(object, commodity, flt, run))
   }
 
@@ -813,10 +874,8 @@ commodity_balance <- function(object, commodity, region = NULL, year = NULL,
     # the side of the balance is the total's, whatever the member is
     rl <- .balance_roles(d$total)
     rl$role[d$loss] <- "loss"
-    if (identical(detail, "variables")) {
-      d$process <- NA_character_
-      d$partner <- NA_character_
-    }
+    # the partner stays until the regions are summed: it tells an internal flow
+    if (identical(detail, "variables")) d$process <- NA_character_
   } else {
     d <- base
     d$process <- NA_character_
@@ -868,7 +927,9 @@ commodity_balance <- function(object, commodity, region = NULL, year = NULL,
 
   keep <- names(d)
   if (group) keep <- setdiff(keep, c("name", "process", "partner"))
-  d <- .balance_aggregate(object, d, by, keep, force = detail == "variables" || losses)
+  d <- .balance_aggregate(object, d, by, keep,
+                          force = detail == "variables" || losses,
+                          partner = identical(detail, "process"))
 
   # one block per cell, sources before sinks, so a cell reads as a balance
   ord <- intersect(c("comm", dims), names(d))

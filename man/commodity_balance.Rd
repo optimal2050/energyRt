@@ -25,7 +25,8 @@ commodity_balance(
 
 \item{commodity}{character, the commodity to balance.}
 
-\item{region, year, timeslice}{optional filters, as in \code{\link[=getData]{getData()}}.}
+\item{region, year, timeslice}{optional filters, as in \code{\link[=getData]{getData()}}. A name
+the scenario does not hold is an error, here and in \code{commodity}.}
 
 \item{timeframe}{passed to \code{\link[=getData]{getData()}}: \code{"highest"} (the default, native
 resolution), \code{"lowest"} (normally \code{ANNUAL}), \code{"all"}, or a calendar level
@@ -53,7 +54,8 @@ Details.}
 \item{view}{\code{"long"}, one row per cell and variable; \code{"wide"}, one row per
 cell and one column per variable, process or group, then \code{balance},
 \code{vBalance}, \code{residual} and the columns that are not part of the balance;
-\code{"matrix"}, the balance rows of the written matrix.}
+\code{"matrix"}, the balance rows of the written matrix, which \code{timeframe},
+\code{detail}, \code{group}, \code{by} and \code{losses} do not shape.}
 
 \item{wyear}{\code{"mean"} (default), the mean over the weather years of the
 scenario, or one weather year; see \code{\link[=getData]{getData()}}.}
@@ -72,8 +74,8 @@ with \code{equation}, the cell, \code{sense}, \code{rhs}, \code{written}, \code{
 (the set elements of the column), \code{coef}, \code{level} and \code{activity}.
 \code{attr(, "check")} holds, per cell, the sum of the rows, the solver's
 \code{vBalance} and their difference; for the matrix view, each row's
-activity against its right-hand side. A commodity with no flows gives a
-zero-row data.frame with the same columns.
+activity against its right-hand side. A commodity of the scenario with
+no flows gives a zero-row data.frame with the same columns.
 }
 \description{
 The supply and use of one commodity, as the model's own balance equation
@@ -107,7 +109,9 @@ sides: the source is debited all of it and the destination credited
 \code{pTradeIrEff * vTradeIr}. The import row holds what arrives; with
 \code{losses = TRUE} it holds the whole flow, followed by a row of role \code{"loss"}
 for what the line keeps. When \code{region} is not in \code{by}, a flow between two
-of the regions summed is internal and only its loss remains.
+of the regions summed is internal and, at \code{detail = "variables"} and
+\code{"process"}, only its loss remains; \code{vImportTot} and \code{vExportTot} of the
+coarser levels keep both sides.
 \code{vTradeIrAOut} / \code{vTradeIrAInp} are a corridor's own auxiliary consumption,
 not the traded commodity.
 

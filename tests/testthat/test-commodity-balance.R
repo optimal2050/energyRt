@@ -120,18 +120,29 @@ test_that("rows come back one cell at a time, sources first", {
   }
 })
 
-test_that("a commodity with no flows gives a zero-row frame with the schema", {
+test_that("a name the scenario does not hold is an error", {
   skip_if_no_fixtures()
   skip_if_no_solver()
   scen <- .cb_solved("tm_core")
-  b <- commodity_balance(scen, "NOSUCHCOMMODITY")
+  cm <- .cb_comms(scen)[1]
+  expect_error(commodity_balance(scen, "NOSUCHCOMMODITY"), "`commodity`")
+  expect_error(commodity_balance(scen, cm, region = "NOSUCHREGION"), "`region`")
+  expect_error(commodity_balance(scen, cm, year = 1900), "`year`")
+  expect_error(commodity_balance(scen, cm, timeslice = "NOSLICE"), "`timeslice`")
+  expect_error(commodity_balance(scen, cm, wyear = 1900), "`wyear`")
+})
+
+test_that("a balance with no flows is a zero-row frame with the schema", {
+  b <- energyRt:::.balance_schema()
   expect_equal(nrow(b), 0L)
   expect_identical(names(b),
                    c("scenario", "name", "group", "process", "partner", "comm",
                      "region", "year", "timeslice", "role", "in_balance",
                      "value"))
   # the columns follow the arguments, on an empty result too
-  z <- commodity_balance(scen, "NOSUCHCOMMODITY", by = "year", group = TRUE)
+  z <- energyRt:::.balance_schema(by = "year", group = TRUE)
+  expect_equal(nrow(energyRt:::.balance_wide(b, c("region", "year",
+                                                  "timeslice"))), 0L)
   expect_identical(names(z), c("scenario", "group", "comm", "year", "role",
                                "in_balance", "value"))
 })
@@ -345,13 +356,18 @@ test_that("an import is shown whole, with what the line keeps beside it", {
                los$value, tolerance = 1e-9)
   expect_lt(max(abs(attr(cp, "check")$residual)), 1e-6)
   # with the regions summed, a corridor is its loss and nothing else
-  for (ls in c(FALSE, TRUE)) {
-    tot <- commodity_balance(scen, "ELC", detail = "process", by = "year",
+  for (ls in c(FALSE, TRUE)) for (dt in c("process", "variables")) {
+    tot <- commodity_balance(scen, "ELC", detail = dt, by = "year",
                              losses = ls)
     tr <- tot[tot$name == "vTradeIr", ]
     expect_identical(tr$role, "loss")
     expect_equal(tr$value, los$value, tolerance = 1e-9)
+    expect_lt(max(abs(attr(tot, "check")$residual)), 1e-6)
   }
+  # with the regions kept, the variables level names no partner
+  vr <- commodity_balance(scen, "ELC", detail = "variables")
+  expect_true(all(is.na(vr$partner)))
+  expect_setequal(vr$role[vr$name == "vTradeIr"], c("source", "sink"))
 })
 
 .cb_store <- function(seff) {
@@ -475,8 +491,10 @@ test_that("the matrix view reads the balance rows as they were written", {
   # the filters reach the rows
   expect_equal(nrow(commodity_balance(scen, "ELC", region = "R1",
                                       view = "matrix", run = "any")), 0L)
-  expect_equal(nrow(commodity_balance(scen, "GAS", view = "matrix",
-                                      run = "any")), 0L)
+  expect_error(commodity_balance(scen, "GAS", view = "matrix", run = "any"),
+               "`commodity`")
+  expect_warning(commodity_balance(scen, "ELC", view = "matrix", run = "any",
+                                   by = "year"), "does not use `by`")
 })
 
 test_that("the matrix view says what it needs", {
