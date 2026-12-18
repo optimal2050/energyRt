@@ -88,7 +88,8 @@
 #'   element the others take the years the model declares. `NULL` (default) takes the years
 #'   the model declares (`newModel(wyear = )`); with none declared it reads an
 #'   object holding one weather year as it is and stops on one holding
-#'   several. Recorded in `scen@misc$wyear`.
+#'   several. Recorded in `scen@settings@wyear`, by milestone and with the
+#'   weights.
 #' @param bridge_storage_gaps logical; may a storage level be carried across a
 #'   gap a SAMPLED calendar leaves in the year? A sample's successor relation
 #'   chains its blocks in order, so without this the level moves a season's
@@ -1102,8 +1103,10 @@ interpolate_model <- function(object, name = NULL, ..., base = NULL,
   # Non-destructive: only the internal build copy is expanded, the caller's model
   # object is untouched. The link back to each base object is kept in
   # `sets$variant` (see R/variants.R).
-  wyear <- .build_wyear(wyear, .wyear(object))
-  scen@misc$wyear <- if (!is.null(wyear)) as.integer(wyear)
+  # the weather years given, else those the model declares, with their
+  # assignment to milestones
+  wyear <- if (is.null(wyear)) .wyear_spec(.wyear_tbl(object)) else
+    .build_wyear(wyear, .wyear(object))
   scen@misc$wyear_spec <- wyear
   .tech_variants <- .build_model(object, prefix = .variant_prefix(scen@settings),
                                  wyear = wyear, verbose = verbose)
@@ -1294,14 +1297,24 @@ interpolate_model <- function(object, name = NULL, ..., base = NULL,
   scen@modInp@parameters$wyear <-
     d2p(scen@modInp@parameters$wyear, scen@modInp@sets$wyear, fmp("wyear"))
   # ... each milestone in its own weather years, weights summing to 1 there
-  scen@misc$milestone_wyear <- .wyear_pairs(scen@misc$wyear_spec,
-                                       .lp_years(scen@settings@horizon),
-                                       object@config@misc$wyear_weight)
+  .wy_pairs <- .wyear_pairs(scen@misc$wyear_spec,
+                            .lp_years(scen@settings@horizon),
+                            .wyear_weights(.wyear_tbl(object)))
+  # the scenario's own record, in its settings: empty when it names none
+  scen@settings@wyear <- if (is.null(scen@misc$wyear_spec)) {
+    methods::new("config")@wyear
+  } else {
+    data.frame(year = as.integer(.wy_pairs$year),
+               wyear = as.integer(.wy_pairs$wyear),
+               weight = as.numeric(.wy_pairs$weight), stringsAsFactors = FALSE)
+  }
+  scen@settings@misc[["wyear"]] <- NULL
+  scen@settings@misc[["wyear_weight"]] <- NULL
   scen@misc$wyear_spec <- NULL
   scen <- update_parameter(scen, "pWyearWeight", data.table::data.table(
-    wyear = as.character(scen@misc$milestone_wyear$wyear),
-    year = as.integer(scen@misc$milestone_wyear$year),
-    value = scen@misc$milestone_wyear$weight))
+    wyear = as.character(.wy_pairs$wyear),
+    year = as.integer(.wy_pairs$year),
+    value = .wy_pairs$weight))
 
   # Other sets (not from model objects) ####
   ## group - groups of commodities
@@ -6309,7 +6322,8 @@ setMethod("interpolate", signature(object = "scenario"),
   # or it disagrees with the scenario's own tables. `levcost()` reads this copy.
   m <- .currency_reapply(m, scen@misc$currency)
   b <- .build_model(m, prefix = .variant_prefix(scen@settings),
-                    wyear = scen@misc$wyear, verbose = verbose)
+                    wyear = if (length(.wyear(scen))) .wyear(scen),
+                    verbose = verbose)
   out <- b$model
   if (isTRUE(scen@misc$kvl)) {
     cns <- .kvl_build(out, prov = b$provenance, settings = scen@settings,

@@ -126,7 +126,7 @@ map_mMilestoneLast    <- function(scen, fmp) .set_cal(scen, "mMilestoneLast",  d
 map_mMidMilestone     <- function(scen, fmp) .set_cal(scen, "mMidMilestone",   dplyr::tibble(year = .cal_mid(scen)), fmp)
 # the weather years each milestone is operated in (`.wyear_pairs()`)
 map_mWyearYear <- function(scen, fmp) {
-  p <- scen@misc$milestone_wyear
+  p <- .scen_wyear_pairs(scen)
   if (is.null(p)) p <- .wyear_pairs(NULL, .cal_mid(scen))
   .set_cal(scen, "mWyearYear", dplyr::tibble(wyear = as.character(p$wyear),
                                               year = as.integer(p$year)), fmp)

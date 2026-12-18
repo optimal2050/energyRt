@@ -68,6 +68,16 @@ As an ARGUMENT (\code{newModel(objweight = )}, \code{update(cfg, objweight = )},
 
 \item{\code{variant_prefix}}{character. Named character vector giving the prefixes inserted into the names of expanded technology variants, keyed by variant dimension: \code{c(vintage = "_VIN", cluster = "_CL")}. A technology \code{WIND} with vintage 2030 and cluster "01" then becomes the set member \code{WIND_VIN2030_CL01}. Number the clusters rather than labelling them ("01", not "best"): the prefix already says what the axis is, so a label that repeats it reads as \code{WIND_VIN2030_CLCL01}. Model-wide, because these become solver set-member names; the scenario settings inherit the value and must agree with it. Each prefix must be non-empty, match \verb{^[[:alnum:]_]+$}, and the two must differ. A partial value such as \code{c(cluster = "_RC")} is merged over the defaults.}
 
+\item{\code{wyear}}{data.frame. The weather years the model is operated in, on one set of capacities. Set by the \verb{wyear =} argument: whole years (\code{2019:2025}), named weights (\verb{c(}2019\verb{= 1,}2020\verb{ = 3)}), a list that gives milestones weather years of their own (\verb{list(2019:2024, }2025\verb{ = 2025)}), or this table. Empty when the model names none.
+In a scenario's \code{settings} the table is what that scenario reads, which may be other years than the model declares (\code{interpolate_model(wyear = )}): one row for each milestone and weather year, the weights of a milestone summing to 1.
+\describe{
+\item{year}{integer. Milestone the row applies to. NA for every milestone that has no rows of its own.
+}
+\item{wyear}{integer. The weather year.}
+\item{weight}{numeric. Weight of the weather year in the costs of its milestone. NA for equal weights; normalised to sum to 1 over the weather years of a milestone when the scenario is built.
+}
+}}
+
 \item{\code{misc}}{list. Any additional data or information to store in the object. One entry is read by the model: \code{misc$calendars}, a named list of \code{calendar} objects a milestone year may be solved on instead of the model calendar. The assignment itself is the \code{calendar} column of \code{horizon@intervals}, which holds a name from this list or \code{NA} for the model calendar; \code{setCalendar(mod, cal, years = ...)} writes both and checks that each is a sample of the model calendar - same timeframe levels, slices from its universe, the same share per slice.}
 }}
 

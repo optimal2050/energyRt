@@ -636,13 +636,138 @@ select_weather_years <- function(mod, wyear = NULL, verbose = isVerbose(2)) {
   mod
 }
 
-# The weather years a model, a configuration or a scenario declares, kept in
-# the configuration's `misc$wyear`.
+# The weather-year table of a model, a configuration or a scenario: `year`,
+# `wyear`, `weight`, as kept in the slot `wyear` of `config` and `settings`.
+# An object saved when the declaration was in `misc` is read from there.
 #' @noRd
-.wyear <- function(x) {
+.wyear_tbl <- function(x) {
   if (methods::is(x, "scenario")) x <- x@settings
   else if (methods::is(x, "model")) x <- x@config
-  as.integer(x@misc[["wyear"]])
+  d <- if (methods::.hasSlot(x, "wyear")) as.data.frame(x@wyear) else NULL
+  if (NROW(d)) return(d)
+  old <- x@misc[["wyear"]]
+  if (length(old)) {
+    w <- x@misc[["wyear_weight"]]
+    return(data.frame(
+      year = NA_integer_, wyear = as.integer(old),
+      weight = if (is.null(w)) NA_real_ else as.numeric(w[as.character(old)]),
+      stringsAsFactors = FALSE))
+  }
+  data.frame(year = integer(), wyear = integer(), weight = numeric(),
+             stringsAsFactors = FALSE)
+}
+
+# The weather years of a model, a configuration or a scenario.
+#' @noRd
+.wyear <- function(x) {
+  sort(unique(as.integer(.wyear_tbl(x)$wyear)))
+}
+
+# `wyear` as declared on a model, brought to the table of the slot. Whole
+# years; named values are weights, `c(`2019` = 1, `2020` = 3)`; a list gives
+# milestones weather years of their own, `list(2019:2024, `2025` = 2025)`; a
+# data frame with the columns `wyear` and optionally `year` and `weight` is
+# the table itself.
+#' @noRd
+.wyear_declare <- function(wyear) {
+  empty <- data.frame(year = integer(), wyear = integer(), weight = numeric(),
+                      stringsAsFactors = FALSE)
+  if (is.null(wyear) || length(wyear) == 0L) return(empty)
+  if (is.data.frame(wyear)) {
+    if (!"wyear" %in% names(wyear)) {
+      stop("`wyear` as a table needs a column `wyear`.", call. = FALSE)
+    }
+    if (!nrow(wyear)) return(empty)
+    d <- data.frame(
+      year = if ("year" %in% names(wyear)) as.integer(wyear$year) else NA_integer_,
+      wyear = .check_wyear(unique(wyear$wyear))[match(wyear$wyear, unique(wyear$wyear))],
+      weight = if ("weight" %in% names(wyear)) as.numeric(wyear$weight) else NA_real_,
+      stringsAsFactors = FALSE)
+  } else if (is.list(wyear)) {
+    nm <- names(wyear) %||% rep("", length(wyear))
+    yr <- suppressWarnings(as.integer(nm))
+    if (anyNA(yr[nzchar(nm)]) || anyDuplicated(nm[nzchar(nm)])) {
+      stop("`wyear` as a list names milestones, each once, with their weather ",
+           "years: list(2019:2024, `2025` = 2025).", call. = FALSE)
+    }
+    d <- do.call(rbind, lapply(seq_along(wyear), function(i) {
+      w <- .check_wyear_set(wyear[[i]])
+      ww <- attr(w, "weight")
+      data.frame(year = if (nzchar(nm[i])) yr[i] else NA_integer_,
+                 wyear = as.integer(w),
+                 weight = if (is.null(ww)) NA_real_ else as.numeric(ww),
+                 stringsAsFactors = FALSE)
+    }))
+  } else {
+    w <- .check_wyear_set(wyear)
+    ww <- attr(w, "weight")
+    d <- data.frame(year = NA_integer_, wyear = as.integer(w),
+                    weight = if (is.null(ww)) NA_real_ else as.numeric(ww),
+                    stringsAsFactors = FALSE)
+  }
+  if (anyDuplicated(d[, c("year", "wyear")])) {
+    stop("`wyear` names a weather year more than once for a milestone.",
+         call. = FALSE)
+  }
+  if (any(!is.na(d$weight) & d$weight <= 0)) {
+    stop("`wyear` weights are positive numbers.", call. = FALSE)
+  }
+  # weights are given for all the weather years of a milestone or for none
+  k <- ifelse(is.na(d$year), "", as.character(d$year))
+  part <- tapply(is.na(d$weight), k, function(z) any(z) && !all(z))
+  if (any(part)) {
+    stop("`wyear` gives weights to some weather years only.", call. = FALSE)
+  }
+  rownames(d) <- NULL
+  d
+}
+
+# The declaration as a build reads it: the weather years of the rows with no
+# year, with the milestones' own in the attributes `by` (years) and
+# `by_weight` (weights, where given). NULL when nothing is declared.
+#' @noRd
+.wyear_spec <- function(tbl) {
+  if (!NROW(tbl)) return(NULL)
+  own <- tbl[!is.na(tbl$year), , drop = FALSE]
+  def <- as.integer(tbl$wyear[is.na(tbl$year)])
+  if (!nrow(own)) return(def)
+  by <- split(as.integer(own$wyear), as.character(own$year))
+  byw <- lapply(split(own, as.character(own$year)), function(z) {
+    if (anyNA(z$weight)) NULL else stats::setNames(z$weight, z$wyear)
+  })
+  out <- sort(unique(as.integer(tbl$wyear)))
+  attr(out, "default") <- if (length(def)) def
+  attr(out, "by") <- by
+  attr(out, "by_weight") <- byw[!vapply(byw, is.null, logical(1))]
+  out
+}
+
+# The declared weights of the weather years that hold for every milestone,
+# named by weather year; NULL when none are given.
+#' @noRd
+.wyear_weights <- function(tbl) {
+  d <- tbl[is.na(tbl$year) & !is.na(tbl$weight), , drop = FALSE]
+  if (!NROW(d)) return(NULL)
+  stats::setNames(as.numeric(d$weight), as.character(d$wyear))
+}
+
+# The weather years of each milestone of a scenario, as its `settings` hold
+# them: `year`, `wyear` (the labels of the model's set), `weight`. A table
+# that still has rows with no year is resolved over the milestones. NULL for a
+# scenario operated in no named weather year.
+#' @noRd
+.scen_wyear_pairs <- function(scen) {
+  d <- .wyear_tbl(scen)
+  if (!nrow(d)) {
+    old <- scen@misc[["milestone_wyear"]]
+    return(if (is.data.frame(old)) old else NULL)
+  }
+  if (anyNA(d$year) || anyNA(d$weight)) {
+    return(.wyear_pairs(.wyear_spec(d), .lp_years(scen@settings@horizon),
+                        .wyear_weights(d)))
+  }
+  data.frame(year = as.integer(d$year), wyear = as.character(d$wyear),
+             weight = as.numeric(d$weight), stringsAsFactors = FALSE)
 }
 
 # `wyear` as declared on a model: whole years, each once. Named, the names
@@ -722,8 +847,9 @@ select_weather_years <- function(mod, wyear = NULL, verbose = isVerbose(2)) {
     return(data.frame(year = milestones, wyear = "0", weight = 1,
                       stringsAsFactors = FALSE))
   }
-  def <- attr(wyear, "default") %||% as.integer(wyear)
   by <- attr(wyear, "by") %||% list()
+  byw <- attr(wyear, "by_weight") %||% list()
+  def <- if (length(by)) attr(wyear, "default") else as.integer(wyear)
   unknown <- setdiff(names(by), as.character(milestones))
   if (length(unknown)) {
     stop("`wyear` names ", .brief_list(unknown), ", which is not a milestone (",
@@ -731,8 +857,13 @@ select_weather_years <- function(mod, wyear = NULL, verbose = isVerbose(2)) {
   }
   out <- lapply(milestones, function(m) {
     yrs <- by[[as.character(m)]] %||% def
+    if (is.null(yrs)) {
+      stop("`wyear` gives weather years to some milestones only (not to ",
+           m, "); add those of the others.", call. = FALSE)
+    }
     data.frame(year = m, wyear = as.character(yrs),
-               weight = .build_wyear_weight(yrs, declared),
+               weight = .build_wyear_weight(
+                 yrs, byw[[as.character(m)]] %||% declared),
                stringsAsFactors = FALSE)
   })
   do.call(rbind, out)

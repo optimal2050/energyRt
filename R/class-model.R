@@ -210,8 +210,6 @@ newModel <- function(name = "", desc = "", ...) {
   # `currency =` is an ARGUMENT, folded into `@units$currency` by
   # `.fold_unit_arg()`; routing by slot name alone would drop it here
   config_slots <- c(config_slots, names(.unit_arg_folds("config")))
-  # ... and `wyear =`, kept in the configuration's `misc`
-  config_slots <- c(config_slots, "wyear")
   config_slots <- config_slots[!(config_slots %in% ex_slots)]
   ii <- names(arg) %in% config_slots
   if (any(ii)) {

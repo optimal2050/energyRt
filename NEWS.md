@@ -92,6 +92,7 @@ continue. Upgrading from 0.50 is not a drop-in: see *Breaking changes*.
 * `getData(wyear = )` reads one weather year or, with `"mean"`, the weighted mean over the weather years of a scenario.
 * Mixes, maps, trade networks, reports and levelised costs of a scenario with several weather years show the mean year; they added the weather years together. A dispatch profile is one weather year's, `autoplot(scen, timeslice = , wyear = )`.
 * `verify_solution()` checks a scenario with several weather years one weather year at a time; two of its checks errored.
+* The weather years of a model are the `wyear` slot of its configuration, a table of milestone, weather year and weight, and a scenario's own are in `scen@settings@wyear`; `newModel(wyear = )` also takes the list by milestone and the table.
 * Projects kept side by side under one parent folder read each other's scenarios by name: `getScenario()`, `load_scenario()` and `base_year_scenario` take `"project::scenario"`, the first two also `project =`. `list_projects()` lists the projects next to the open one; `project_path()` and `scenario_path()` give the folders. A base year taken from a sibling project is recorded with its project.
 
 * `is_sparse()` and `is_folded()` tell how a scenario holds its interpolated parameters; a printed scenario shows it on a new `Inputs` line.

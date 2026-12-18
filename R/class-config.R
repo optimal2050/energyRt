@@ -23,6 +23,7 @@
 #' @slot interpolation `r get_slot_doc("config", "interpolation")`
 #' @slot debug `r get_slot_doc("config", "debug")`
 #' @slot variant_prefix `r get_slot_doc("config", "variant_prefix")`
+#' @slot wyear `r get_slot_doc("config", "wyear")`
 #' @slot misc `r get_slot_doc("config", "misc")`
 #'
 #' @include class-calendar.R class-horizon.R
@@ -50,6 +51,7 @@ setClass("config",
     interpolation = "data.frame",
     debug = "data.frame",
     variant_prefix = "character",
+    wyear = "data.frame",
     misc = "list"
   ),
   prototype(
@@ -99,6 +101,16 @@ setClass("config",
     objweight = data.frame(
       region = character(),
       year = integer(),
+      weight = numeric(),
+      stringsAsFactors = FALSE
+    ),
+    # The weather years the model is operated in. A row with no `year` holds
+    # for every milestone; a row with one gives that milestone weather years
+    # of its own. In a scenario's `settings` the table is resolved: one row
+    # per milestone and weather year, the weights of a milestone summing to 1.
+    wyear = data.frame(
+      year = integer(),
+      wyear = integer(),
       weight = numeric(),
       stringsAsFactors = FALSE
     ),
@@ -328,9 +340,10 @@ setMethod("update", "config", function(object, ..., warn_nodata = TRUE) {
   # rows are rejected, so `.data2slots()` and everything downstream only ever
   # see the two rates the model actually uses.
   args <- .discount_args(list(...))
-  # `wyear` is an argument kept in `misc`, not a slot
+  # `wyear` is given as years, named weights, a list by milestone or a table,
+  # and stored as a table
   set_wyear <- "wyear" %in% names(args)
-  wyear <- if (set_wyear) .check_wyear_set(args[["wyear"]])
+  wyear <- if (set_wyear) .wyear_declare(args[["wyear"]])
   args[["wyear"]] <- NULL
   cf <- do.call(.data2slots,
                 c(list("config", object), args, list(warn_nodata = FALSE)))
@@ -340,9 +353,13 @@ setMethod("update", "config", function(object, ..., warn_nodata = TRUE) {
   cf@variant_prefix <- .variant_prefix_merge(args[["variant_prefix"]],
                                              .variant_prefix(object))
   if (set_wyear) {
-    cf@misc$wyear <- if (length(wyear)) as.integer(wyear)
-    cf@misc$wyear_weight <- attr(wyear, "weight")
+    cf@wyear <- wyear
+  } else if (!nrow(cf@wyear) && length(object@misc[["wyear"]])) {
+    # a configuration saved when the declaration was kept in `misc`
+    cf@wyear <- .wyear_tbl(object)
   }
+  cf@misc[["wyear"]] <- NULL
+  cf@misc[["wyear_weight"]] <- NULL
   # `geoscale` is written raw by `.data2slots()`; route it through the setter
   # so one given here supplies the region set exactly as `setGeoscale()` does.
   # `region` was written above, so an explicit one in the same call wins.

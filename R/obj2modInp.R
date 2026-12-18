@@ -1129,7 +1129,7 @@ setMethod(
     # `.getSetEquation` can read `@timeframe` without erroring on old models.
     obj@lhs <- lapply(obj@lhs, .upgrade_summand)
 
-    approxim$milestone_wyear <- scen@misc$milestone_wyear
+    approxim$milestone_wyear <- .scen_wyear_pairs(scen)
     scen@modInp <- .getSetEquation(scen@modInp, obj, approxim)
     scen
   }

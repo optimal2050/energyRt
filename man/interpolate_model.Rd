@@ -198,7 +198,8 @@ weather year and every other one in 2019 to 2024; without the unnamed
 element the others take the years the model declares. \code{NULL} (default) takes the years
 the model declares (\code{newModel(wyear = )}); with none declared it reads an
 object holding one weather year as it is and stops on one holding
-several. Recorded in \code{scen@misc$wyear}.}
+several. Recorded in \code{scen@settings@wyear}, by milestone and with the
+weights.}
 
 \item{bridge_storage_gaps}{logical; may a storage level be carried across a
 gap a SAMPLED calendar leaves in the year? A sample's successor relation
