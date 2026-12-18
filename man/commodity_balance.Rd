@@ -127,8 +127,10 @@ product. The matrix is shown as written. A variable the writer substituted
 is not a column, so a row carries what stands for it (a capacity in place
 of a fixed output, a demand in the right-hand side); a row written as a
 bound on one column has \code{written = "bound"}, and one that was substituted
-away is listed without entries. The whole matrix file is read, which takes
-memory in proportion to its size.
+away is listed without entries. A row belongs to one weather year: \code{wyear}
+selects the rows of one, and \code{"mean"} lists those of every weather year.
+The whole matrix file is read, which takes memory in proportion to its
+size; a matrix kept compressed is unpacked to a temporary file first.
 }
 \examples{
 \dontrun{

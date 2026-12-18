@@ -480,7 +480,12 @@
          paste(basename(need[!file.exists(need)]), collapse = ", "),
          " not found in ", dir, call. = FALSE)
   }
-  f <- fp(dir, "model.mps")
+  f <- .mps_plain(dir)
+  if (is.null(f)) {
+    stop("commodity_balance(view = \"matrix\"): model.mps not found in ", dir,
+         call. = FALSE)
+  }
+  if (isTRUE(attr(f, "tmp"))) on.exit(unlink(f), add = TRUE)
   codes <- utils::read.csv(need[3], stringsAsFactors = FALSE)
   lab <- function(x) as.character(codes$label)[match(x, codes$code)]
   dims <- c("comm", "region", "year", "timeslice", "wyear")
@@ -552,8 +557,9 @@
   ent$variable <- as.character(ci$symbol)[ent$col]
   ent$index <- NA_character_
   ent$level <- NA_real_
-  arg0 <- list(object, merge = TRUE)
-  if (!is.null(flt$wyear)) arg0$wyear <- flt$wyear
+  # a column is one weather year's, so the levels are read with the weather
+  # years apart, whatever `wyear` selects among the rows
+  arg0 <- list(object, merge = TRUE, wyear = NULL)
   for (sym in unique(stats::na.omit(ent$variable))) {
     w <- which(ent$variable == sym)
     d <- dn$dim[dn$symbol == sym][order(dn$position[dn$symbol == sym])]
@@ -654,8 +660,10 @@
 #' is not a column, so a row carries what stands for it (a capacity in place
 #' of a fixed output, a demand in the right-hand side); a row written as a
 #' bound on one column has `written = "bound"`, and one that was substituted
-#' away is listed without entries. The whole matrix file is read, which takes
-#' memory in proportion to its size.
+#' away is listed without entries. A row belongs to one weather year: `wyear`
+#' selects the rows of one, and `"mean"` lists those of every weather year.
+#' The whole matrix file is read, which takes memory in proportion to its
+#' size; a matrix kept compressed is unpacked to a temporary file first.
 #'
 #' @param object a solved `scenario`.
 #' @param commodity character, the commodity to balance.

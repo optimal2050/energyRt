@@ -1110,24 +1110,9 @@ print.convergence_check <- function(x, ...) {
 # NULL when the run folder holds no matrix.
 #' @noRd
 .cv_row_activity <- function(dir, cl, rw) {
-  f <- fp(dir, c("model.mps", "model.mps.gz"))
-  f <- f[file.exists(f)]
-  if (!length(f)) return(NULL)
-  f <- f[1]
-  if (grepl("\\.gz$", f)) {
-    tmp <- tempfile("cv_mps_", fileext = ".mps")
-    on.exit(unlink(tmp), add = TRUE)
-    inp <- gzfile(f, "rb")
-    out <- file(tmp, "wb")
-    repeat {
-      b <- readBin(inp, "raw", 2^24)
-      if (!length(b)) break
-      writeBin(b, out)
-    }
-    close(inp)
-    close(out)
-    f <- tmp
-  }
+  f <- .mps_plain(dir)
+  if (is.null(f)) return(NULL)
+  if (isTRUE(attr(f, "tmp"))) on.exit(unlink(f), add = TRUE)
   sec <- .mps_sections(f)
   rows <- .mps_section(f, sec, "ROWS")
   obj_name <- rows$V2[rows$V1 == "N"][1]

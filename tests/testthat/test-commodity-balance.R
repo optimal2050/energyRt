@@ -485,3 +485,39 @@ test_that("the matrix view says what it needs", {
   expect_error(commodity_balance(.cb_solved("tm_core"), "ELC", view = "matrix"),
                "commodity_balance\\(view = \"matrix\"\\)")
 })
+
+test_that("the matrix view reads a solved run's own matrix", {
+  skip_if_no_solver()
+  skip_if_no_multimod()
+  skip_if_not_installed("arrow")
+  old <- suppressMessages(open_project(withr::local_tempdir(), verbose = FALSE))
+  withr::defer({
+    set_registry_file(old$registry_file)
+    set_scenarios_path(old$scenarios_path)
+    set_models_path(old$models_path)
+    set_repositories_path(old$repositories_path)
+    set_datasets_path(old$datasets_path)
+    set_reports_path(old$reports_path)
+    set_levcost_cache_path(old$levcost_cache_path)
+  })
+  mod <- tr_model(TR_ONE_WAY, trade = data.frame(src = "R1", dst = "R2",
+                                                 teff = 0.9), name = "cbm")
+  sc <- suppressMessages(interpolate_model(mod, name = "cbm1", verbose = FALSE))
+  utils::capture.output(
+    sc <- suppressMessages(solve_scenario(sc, solver = solver_options$mm_highs)))
+  # the solve keeps the matrix compressed
+  run <- .run_dirs(sc)$dir[1]
+  expect_true(file.exists(file.path(run, "model.mps.gz")))
+  expect_false(file.exists(file.path(run, "model.mps")))
+  m <- commodity_balance(sc, "ELC", view = "matrix")
+  # a column with a weather year and one without both carry their level
+  expect_equal(unique(m$level[m$variable == "vTradeIr"]), 10 / 0.9,
+               tolerance = 1e-6)
+  expect_true(any(m$level[m$variable != "vTradeIr"] > 0))
+  ch <- attr(m, "check")
+  expect_equal(ch$residual[ch$equation == "eqBal"], c(0, 0), tolerance = 1e-6)
+  wy <- unique(m$wyear)
+  expect_equal(commodity_balance(sc, "ELC", view = "matrix", wyear = wy)$level,
+               m$level)
+  expect_no_error(check_matrix(sc, verbose = FALSE))
+})

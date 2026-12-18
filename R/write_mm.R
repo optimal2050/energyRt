@@ -335,6 +335,28 @@
   data.table::rbindlist(out)
 }
 
+# The matrix of a run folder as a plain file the readers can scan: the `.mps`
+# where it stands, else the `.mps.gz` unpacked to a temporary file, marked
+# with `attr(, "tmp")` for the caller to remove. NULL when there is neither.
+#' @noRd
+.mps_plain <- function(dir) {
+  f <- fp(dir, "model.mps")
+  if (file.exists(f)) return(f)
+  gz <- paste0(f, ".gz")
+  if (!file.exists(gz)) return(NULL)
+  tmp <- tempfile("model_", fileext = ".mps")
+  inp <- gzfile(gz, "rb")
+  on.exit(close(inp), add = TRUE)
+  out <- file(tmp, "wb")
+  on.exit(close(out), add = TRUE)
+  repeat {
+    b <- readBin(inp, "raw", 2^24)
+    if (!length(b)) break
+    writeBin(b, out)
+  }
+  structure(tmp, tmp = TRUE)
+}
+
 # A positional name (`r12`, `c7`) to its number; NA for anything else.
 #' @noRd
 .mps_id <- function(x) suppressWarnings(as.integer(substring(x, 2L)))
@@ -355,12 +377,13 @@
 #' @noRd
 .matrix_check <- function(dir, small = 1e-4, large = 1e6, top = 8L) {
   t0 <- Sys.time()
-  f <- fp(dir, "model.mps")
   fr <- fp(dir, "model_row_index.parquet")
   fc <- fp(dir, "model_col_index.parquet")
-  miss <- c(f, fr, fc)[!file.exists(c(f, fr, fc))]
+  f <- .mps_plain(dir)
+  if (isTRUE(attr(f, "tmp"))) on.exit(unlink(f), add = TRUE)
+  miss <- c(if (is.null(f)) "model.mps", basename(c(fr, fc)[!file.exists(c(fr, fc))]))
   if (length(miss)) {
-    stop("check_matrix(): ", paste(basename(miss), collapse = ", "),
+    stop("check_matrix(): ", paste(miss, collapse = ", "),
          " not found in ", dir, call. = FALSE)
   }
   hard <- character()
@@ -644,7 +667,8 @@ check_matrix <- function(x, run = NULL, small = 1e-4, large = 1e6,
 .matrix_check_dir <- function(scen, run = NULL) {
   stopifnot(is(scen, "scenario"))
   d <- .run_dirs(scen)
-  d <- d[file.exists(fp(d$dir, "model.mps")), , drop = FALSE]
+  d <- d[file.exists(fp(d$dir, "model.mps")) |
+           file.exists(fp(d$dir, "model.mps.gz")), , drop = FALSE]
   if (!nrow(d)) {
     stop("check_matrix(): scenario '", scen@name, "' has no run with a written ",
          "matrix. write_model() with an `mm_*` solver writes one.", call. = FALSE)
