@@ -27,15 +27,18 @@ readme_project <- Sys.getenv(
 )
 topia_electricity <- topia$modules$electricity
 topia_calendar <- topia$modules$calendars$d365_h24
-# The model's own horizon: the base year, the two years after it, then a
-# milestone every five years to 2050.
-topia_horizon <- topia$modules$horizons$BY2025_2050_by5
+# The horizon of the scenarios read below: the base year, then three decades
+# with the milestone in the middle of each.
+topia_horizon <- topia$modules$horizons$BY2025_50_by10
+# Panel 2b draws the sample of the calendar, one day per season: on the full
+# year the hours of 365 days are too fine to show the nesting.
+topia_calendar_sample <- topia$modules$calendars$d365_h24_1dps
 
 base_year_folder <- file.path(
   readme_project, "scenarios", "BY2025-TOPIA_WY-d365_h24"
 )
 reference_folder <- file.path(
-  readme_project, "scenarios", "REF-TOPIA_WY-d365_h24-BY2025_2050_by5-plan"
+  readme_project, "scenarios", "REF-TOPIA_WY-d365_h24-BY2025_50_by10-plan"
 )
 missing_folder <- c(base_year_folder, reference_folder)
 missing_folder <- missing_folder[!dir.exists(missing_folder)]
@@ -74,9 +77,10 @@ for (geoframe_name in names(frame_layer)) {
   map_label_data$x[label_row] <- frame_corner$x + label_inset[["x"]]
   map_label_data$y[label_row] <- frame_corner$y + label_inset[["y"]]
 }
-# each plane is tinted, so the three geoframes read as three sheets
-frame_fill <- "grey40"
-frame_fill_alpha <- 0.1
+# each plane is tinted, so the three geoframes read as three sheets; the blue
+# of the geoscales README
+frame_fill <- "#6FA8DC"
+frame_fill_alpha <- 0.12
 for (layer in frame_layer) {
   p_map$layers[[layer]]$aes_params$fill <- frame_fill
   p_map$layers[[layer]]$aes_params$alpha <- frame_fill_alpha
@@ -180,6 +184,39 @@ p_map$layers <- append(
   after = province_layer
 )
 
+# Region names go on top of everything, the routes included, each on a small
+# pale pad so a line passing under a name does not cross its letters.
+is_name_layer <- vapply(
+  X = p_map$layers,
+  FUN = function(layer) is.data.frame(layer$data) && ".label" %in% names(layer$data),
+  FUN.VALUE = logical(1)
+)
+name_layer <- p_map$layers[[which(is_name_layer)]]
+name_mapping <- aes(
+  x = x,
+  y = y,
+  label = .label
+)
+name_pad <- unit(
+  x = 0.1,
+  units = "lines"
+)
+name_pad_fill <- alpha(
+  colour = "white",
+  alpha = 0.65
+)
+name_labels <- geom_label(
+  data = name_layer$data,
+  mapping = name_mapping,
+  inherit.aes = FALSE,
+  size = name_layer$aes_params$size,
+  colour = name_layer$aes_params$colour,
+  fill = name_pad_fill,
+  label.padding = name_pad,
+  border.colour = NA
+)
+p_map$layers <- c(p_map$layers[!is_name_layer], list(name_labels))
+
 # Time axis: the model's nested calendar, with the planning horizon below it.
 # The calendar is the timescales catalog entry `d365_h24`; neither the
 # hierarchy nor the number of slices is fixed here.
@@ -212,7 +249,7 @@ calendar_breaks <- seq(
 # on the same vertical lines
 time_x_expansion <- expansion(mult = c(0, 0.06))
 calendar_x_expansion <- time_x_expansion
-p_cal <- autoplot(object = topia_calendar) +
+p_cal <- autoplot(object = topia_calendar_sample) +
   labs(
     title = "2b  Time: nested calendar and horizon",
     subtitle = NULL,
@@ -227,11 +264,7 @@ horizontal_year_text <- element_text(
   hjust = 0.5,
   vjust = 0.5
 )
-horizon_breaks <- seq(
-  from = 2025,
-  to = 2050,
-  by = 5
-)
+horizon_breaks <- topia_horizon@intervals$mid
 horizon_x_expansion <- time_x_expansion
 p_hor <- autoplot(object = topia_horizon) +
   labs(
