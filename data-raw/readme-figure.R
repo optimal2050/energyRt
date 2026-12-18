@@ -74,6 +74,13 @@ for (geoframe_name in names(frame_layer)) {
   map_label_data$x[label_row] <- frame_corner$x + label_inset[["x"]]
   map_label_data$y[label_row] <- frame_corner$y + label_inset[["y"]]
 }
+# each plane is tinted, so the three geoframes read as three sheets
+frame_fill <- "grey40"
+frame_fill_alpha <- 0.1
+for (layer in frame_layer) {
+  p_map$layers[[layer]]$aes_params$fill <- frame_fill
+  p_map$layers[[layer]]$aes_params$alpha <- frame_fill_alpha
+}
 p_map$layers[[map_label_layer]]$data <- map_label_data
 p_map$layers[[map_label_layer]]$aes_params$hjust <- 0
 p_map$layers[[map_label_layer]]$aes_params$vjust <- 0

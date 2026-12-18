@@ -102,8 +102,9 @@ for the unit kits.}
 (the name of the calendar it was built for), \code{geoscale} (its
 \code{nation -> zone -> province} hierarchy, without geometry -- a model MUST
 carry it, see the examples), and the scenario levers \code{CO2_CAP},
-\code{CT_CO2}, \code{EARLY_RET} and \code{GREEN_H2}, which are NOT in \code{repo} and
-are added to a scenario on top of it. Built by
+\code{CT_CO2}, \code{EARLY_RET}, \code{GREEN_H2} and \code{FINANCE} (a repository of
+three objects: investment money in priced tiers), which are NOT in
+\code{repo} and are added to a scenario on top of it. Built by
 \code{data-raw/topia_model.R}, which
 tangles \code{vignettes/topia-build.Rmd} -- the vignette is the source, so
 what it documents and what ships cannot drift apart. Smaller cases come

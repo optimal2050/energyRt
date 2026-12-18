@@ -121,7 +121,7 @@ that year's wind, sun, inflow and load shape in its place; several are
 written into the weather objects side by side and declared on the model
 (\code{as = "model"}), or returned as the kit's \code{wyear} for \code{\link[=newModel]{newModel()}}.}
 
-\item{levers}{\code{TRUE} for all four, \code{FALSE} for none, or names.}
+\item{levers}{\code{TRUE} for all five, \code{FALSE} for none, or names.}
 
 \item{as}{\code{"kit"} (the named list the dataset itself uses, so the two are
 interchangeable), \code{"model"} (a ready \code{\link[=newModel]{newModel()}} with the geoscale set),
@@ -185,7 +185,9 @@ clustered technology with no weather row and running unbounded.
 The two levers that carry a spatial shape are narrowed with the model:
 \code{GREEN_H2}, whose \code{for.each} names every province, and \code{CO2_CAP}, whose cap
 is a per-province allowance times the province count and so is rescaled by
-the count kept. \code{CT_CO2} and \code{EARLY_RET} have no province dimension.
+the count kept. The volumes of \code{FINANCE}'s money sources are national and
+shrink by the same count. \code{CT_CO2} and \code{EARLY_RET} have no province
+dimension.
 
 \code{layout} chooses which of the four pictures the model is drawn on. The
 corridor network is the SAME on all four -- fourteen corridors frozen in

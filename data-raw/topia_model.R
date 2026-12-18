@@ -66,7 +66,7 @@ for (.i in seq_along(.exprs)) {
                   "hydrogen", "transmission", "fuel_trade", "demand")
 
 .need <- c("regions", "repo", "gs", "CO2_CAP", "CT_CO2", "EARLY_RET",
-           "GREEN_H2", paste0("repo_", .repo_groups))
+           "GREEN_H2", "FINANCE", paste0("repo_", .repo_groups))
 .miss <- .need[!vapply(.need, exists, logical(1), envir = .env, inherits = FALSE)]
 if (length(.miss)) {
   stop("the vignette did not leave: ", paste(.miss, collapse = ", "),
@@ -86,7 +86,8 @@ topia_model <- list(
   CO2_CAP   = .env$CO2_CAP,
   CT_CO2    = .env$CT_CO2,
   EARLY_RET = .env$EARLY_RET,
-  GREEN_H2  = .env$GREEN_H2
+  GREEN_H2  = .env$GREEN_H2,
+  FINANCE   = .env$FINANCE
 )
 
 stopifnot(

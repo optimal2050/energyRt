@@ -93,8 +93,9 @@
 #'     (the name of the calendar it was built for), `geoscale` (its
 #'     `nation -> zone -> province` hierarchy, without geometry -- a model MUST
 #'     carry it, see the examples), and the scenario levers `CO2_CAP`,
-#'     `CT_CO2`, `EARLY_RET` and `GREEN_H2`, which are NOT in `repo` and
-#'     are added to a scenario on top of it. Built by
+#'     `CT_CO2`, `EARLY_RET`, `GREEN_H2` and `FINANCE` (a repository of
+#'     three objects: investment money in priced tiers), which are NOT in
+#'     `repo` and are added to a scenario on top of it. Built by
 #'     `data-raw/topia_model.R`, which
 #'     tangles `vignettes/topia-build.Rmd` -- the vignette is the source, so
 #'     what it documents and what ships cannot drift apart. Smaller cases come

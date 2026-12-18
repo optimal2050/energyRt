@@ -802,3 +802,22 @@ test_that("the weather years of the dataset can be asked for", {
   expect_false(isTRUE(all.equal(one$WWIN@weather$wval,
                                 getObject(tb_kit()$repo)$WWIN@weather$wval)))
 })
+
+# Covers the R API: build_topia(levers=)
+test_that("the money lever ships as one repository and shrinks with the model", {
+  skip_if_not_installed("geoscales")
+  k <- build_topia(quiet = TRUE)
+  expect_s4_class(k$FINANCE, "repository")
+  expect_setequal(names(k$FINANCE@data), c("FIN", "SUP_FIN", "FIN_LINK"))
+  full <- k$FINANCE@data$SUP_FIN@supply$ava.up
+  expect_equal(full, c(3000, 1500, Inf))
+
+  # a part of the country takes its share of the national volumes
+  z <- build_topia("Z3", quiet = TRUE)
+  share <- length(z$regions) / length(k$regions)
+  expect_equal(z$FINANCE@data$SUP_FIN@supply$ava.up, full * share)
+  expect_identical(z$FINANCE@data$FIN_LINK, k$FINANCE@data$FIN_LINK)
+
+  expect_false("FINANCE" %in% names(build_topia(levers = "CO2_CAP",
+                                                quiet = TRUE)))
+})

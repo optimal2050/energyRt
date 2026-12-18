@@ -15,7 +15,7 @@
 
 # The four levers, in the order the shipped kit carries them.
 #' @noRd
-.TB_LEVERS <- c("CO2_CAP", "CT_CO2", "EARLY_RET", "GREEN_H2")
+.TB_LEVERS <- c("CO2_CAP", "CT_CO2", "EARLY_RET", "GREEN_H2", "FINANCE")
 
 # preset -> the arguments it stands for. A preset is sugar: it expands and
 # says so, so it cannot hide a choice.
@@ -118,6 +118,8 @@
 # not a measured share of emissions or demand, and a case that needs one
 # should say so rather than inherit this.
 #
+#   FINANCE   the volumes of the money sources are national, rescaled by the
+#             same count.
 #   CT_CO2    `region` is NA, the wildcard -- unchanged.
 #   EARLY_RET `for.each` is year x tech, a per-province ceiling -- unchanged.
 #' @noRd
@@ -151,6 +153,17 @@
     if (is.data.frame(r) && "rhs" %in% names(r)) {
       r$rhs <- r$rhs * length(keep) / n_all
       lv$CO2_CAP@rhs <- r
+    }
+  }
+  # the volumes of the money sources are national: a part of the country
+  # takes its share of them
+  if (!is.null(lv$FINANCE)) {
+    for (nm in names(lv$FINANCE@data)) {
+      o <- lv$FINANCE@data[[nm]]
+      if (methods::is(o, "supply") && "ava.up" %in% names(o@supply)) {
+        o@supply$ava.up <- o@supply$ava.up * length(keep) / n_all
+        lv$FINANCE@data[[nm]] <- o
+      }
     }
   }
   lv
@@ -1361,7 +1374,9 @@
 #' The two levers that carry a spatial shape are narrowed with the model:
 #' `GREEN_H2`, whose `for.each` names every province, and `CO2_CAP`, whose cap
 #' is a per-province allowance times the province count and so is rescaled by
-#' the count kept. `CT_CO2` and `EARLY_RET` have no province dimension.
+#' the count kept. The volumes of `FINANCE`'s money sources are national and
+#' shrink by the same count. `CT_CO2` and `EARLY_RET` have no province
+#' dimension.
 #'
 #' `layout` chooses which of the four pictures the model is drawn on. The
 #' corridor network is the SAME on all four -- fourteen corridors frozen in
@@ -1445,7 +1460,7 @@
 #'   so coal and the solid-fuel plant dispatch freely between zero and full
 #'   output and nuclear between 70% and full output; the annual load-factor
 #'   caps stay.
-#' @param levers `TRUE` for all four, `FALSE` for none, or names.
+#' @param levers `TRUE` for all five, `FALSE` for none, or names.
 #' @param as `"kit"` (the named list the dataset itself uses, so the two are
 #'   interchangeable), `"model"` (a ready [newModel()] with the geoscale set),
 #'   or `"repository"`.

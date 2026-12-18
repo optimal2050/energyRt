@@ -769,8 +769,9 @@ horizon_BY2025 <- newHorizon(
 topia_modules <- list(
   info = paste("TOPIA teaching-model modules. `$electricity` is ONE model --",
                "twelve provinces `R01`..`R12` in five zones, hourly, with a",
-               "ready repository `$repo`, the `$geoscale` hierarchy and four",
-               "scenario levers (CO2_CAP, CT_CO2, EARLY_RET, GREEN_H2) --",
+               "ready repository `$repo`, the `$geoscale` hierarchy and five",
+               "scenario levers (CO2_CAP, CT_CO2, EARLY_RET, GREEN_H2,",
+               "FINANCE) --",
                "tangled from the TOPIA I vignette, which is its only authoring",
                "site. `build_topia()` cuts smaller cases out of it.",
                "`$calendars` holds the hourly calendar it runs on and a",

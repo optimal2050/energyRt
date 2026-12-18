@@ -2133,9 +2133,9 @@ TOPIA
 
 # Scenario levers
 
-Four optional scenario levers are defined but not added to the base
-repository: an emissions cap, a carbon tax, early-retirement limits, and a
-renewable-hydrogen rule.
+Five optional scenario levers are defined but not added to the base
+repository: an emissions cap, a carbon tax, early-retirement limits, a
+renewable-hydrogen rule, and a limited supply of investment money.
 
 ```{r levers}
 CO2_CAP <- newConstraint(
@@ -2236,6 +2236,90 @@ reported as wholly green by an average attribution: that convention divides
 the draw among everything generating in the hour, and fossil plants are still
 serving other loads at the time. The constraint and the attribution answer two
 different questions, which *TOPIA II* takes up with the solved results.
+
+## Investment money
+
+The reference projection invests unevenly: a great deal in the first years it
+may build, little in some periods, and again a great deal when a cheaper
+vintage arrives. Nothing in the model so far says that money is harder to find
+in a year when everybody builds. `FINANCE` says it, with three objects.
+
+`FIN` is investment money, in MUSD a year, balanced for the whole country.
+`SUP_FIN` supplies it from three sources, each with a volume a year and a
+premium: the first 3,000 MUSD cost nothing extra, the next 1,500 cost 10% on
+top, and anything beyond costs 30%. `FIN_LINK` ties the two sides together:
+in every milestone year the investment of all technologies, storages and
+trade routes may not exceed the money taken.
+
+```{r levers-finance}
+FIN <- newCommodity(
+  name = "FIN",
+  desc = "Investment money",
+  unit = "MUSD",
+  timeframe = "ANNUAL",
+  geoframe = "nation"
+)
+
+fin_sources <- tibble::tribble(
+  ~cluster, ~desc,                          ~ava.up, ~cost,
+  "T1",     "domestic and public funds",       3000,  0.00,
+  "T2",     "commercial loans",                1500,  0.10,
+  "T3",     "foreign and high-risk capital",    Inf,  0.30
+)
+
+SUP_FIN <- newSupply(
+  name = "SUP_FIN",
+  desc = "Sources of investment money",
+  units = data.frame(
+    activity = "MUSD",
+    costs = "MUSD"
+  ),
+  commodity = "FIN",
+  unit = "MUSD",
+  region = "TOPIA",
+  cluster = fin_sources |>
+    mutate(order = 1:3) |>
+    select(cluster, desc, order),
+  supply = fin_sources |>
+    mutate(region = "TOPIA") |>
+    select(region, cluster, ava.up, cost)
+)
+
+# The model already has the investment of every process as a variable, in
+# MUSD a year, so the constraint needs no table of costs: it sums the three
+# and takes the money supplied off.
+FIN_LINK <- newConstraint(
+  name = "FIN_LINK",
+  desc = "Investment covered by the money taken",
+  eq = "<=",
+  for.each = data.frame(year = c(2027, 2030, 2035, 2040, 2045, 2050)),
+  tech = list(variable = "vTechInv"),
+  stg = list(variable = "vStorageInv"),
+  trade = list(variable = "vTradeInv"),
+  money = list(
+    variable = "vSupOut",
+    for.sum = list(sup = "SUP_FIN"),
+    mult = -1
+  ),
+  rhs = 0,
+  defVal = 0
+)
+
+FINANCE <- newRepository(
+  name = "finance",
+  FIN, SUP_FIN, FIN_LINK
+)
+```
+
+The premium is not a ceiling. Investment above 4,500 MUSD a year stays
+possible, at 30% more, and the model takes it where waiting would cost more.
+None of the processes is changed: the constraint reads their investment and
+the lever is added to a scenario, or left out, as a whole.
+
+One difference from a higher `invcost` is worth knowing. An investment cost is
+spread over the life of the plant; the premium is the price of a commodity and
+is paid once, in the period the plant is built. It therefore weighs somewhat
+more than its percentage suggests, most of all late in the horizon.
 
 # Next steps
 
