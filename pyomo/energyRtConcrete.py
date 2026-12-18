@@ -3998,6 +3998,12 @@ model.eqTradeIrAInp = Constraint(
             if ((t1, cp) in mTradeComm and (t1, cp, src, r, y, s) in mvTradeIr)
         )
         for src in mTradeIrCdst2Ainp_ix.get((t1, c, r, y, s), ())
+    )
+    # capacity terms land in the region the row names, per year x share
+    + pTimesliceShare.get((s)) * (
+        (model.vTradeNewCap[t1, y] if (t1, y) in mTradeNew else 0) * pTradeNCap2AInp.get((t1, c, r, y, s))
+        + (model.vTradePhaseOut[t1, y] if (t1, y) in mvTradePhaseOut else 0) * pTradePho2AInp.get((t1, c, r, y, s))
+        + ((model.vTradeRetiredStock[t1, y] if (t1, y) in mvTradeRetiredStock else 0) + sum(model.vTradeRetiredNewCap[t1, yp, y] for yp in year if (t1, yp, y) in mvTradeRetiredNewCap)) * pTradeRet2AInp.get((t1, c, r, y, s))
     ),
 )
 if verbose2:
@@ -4032,6 +4038,12 @@ model.eqTradeIrAOut = Constraint(
             if ((t1, cp) in mTradeComm and (t1, cp, src, r, y, s) in mvTradeIr)
         )
         for src in mTradeIrCdst2Aout_ix.get((t1, c, r, y, s), ())
+    )
+    # capacity terms land in the region the row names, per year x share
+    + pTimesliceShare.get((s)) * (
+        (model.vTradeNewCap[t1, y] if (t1, y) in mTradeNew else 0) * pTradeNCap2AOut.get((t1, c, r, y, s))
+        + (model.vTradePhaseOut[t1, y] if (t1, y) in mvTradePhaseOut else 0) * pTradePho2AOut.get((t1, c, r, y, s))
+        + ((model.vTradeRetiredStock[t1, y] if (t1, y) in mvTradeRetiredStock else 0) + sum(model.vTradeRetiredNewCap[t1, yp, y] for yp in year if (t1, yp, y) in mvTradeRetiredNewCap)) * pTradeRet2AOut.get((t1, c, r, y, s))
     ),
 )
 if verbose2:

@@ -10,7 +10,7 @@ build_topia(
   layout = "honeycomb",
   level = "province",
   calendar = "d365_h24",
-  horizon = "BY2025_50_by10",
+  horizon = "BY2025_2050_by5",
   techs = NULL,
   modules = NULL,
   clusters = TRUE,
@@ -49,7 +49,8 @@ shipped sample of it is (\code{d365_h24_1dps}, \code{d365_h24_1dpm},
 \code{d365_h24_3dpm}, \code{d365_h24_1wps}, \code{d365_h24_1wpm}). Anything else is
 refused, naming the slices that do not match.}
 
-\item{horizon}{\code{"BY2025_50_by10"}, \code{"BY2025"}, or a \code{horizon} object.}
+\item{horizon}{\code{"BY2025_2050_by5"} (the default), \code{"BY2025_50_by10"},
+\code{"BY2025"}, or a \code{horizon} object.}
 
 \item{techs}{which technologies to keep, or to drop with a leading \code{-}
 (\code{c("-EBIO", "-H2PEM")}). Two keywords are derived from the objects

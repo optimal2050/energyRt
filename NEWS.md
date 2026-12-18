@@ -82,6 +82,9 @@ continue. Upgrading from 0.50 is not a drop-in: see *Breaking changes*.
 * Vintages and clusters of a technology, storage or trade that differ only in capacity data share one activity, carried by a base process named without the vintage. The optimum is unchanged.
 * `newTechnology(shared_activity = FALSE)` keeps a technology's variants apart; `options(energyRt.shared_activity = FALSE)` expands every variant as before.
 * `getVariants(base_process = TRUE)` lists the base processes of shared variants.
+* A trade can take or release an auxiliary commodity per unit of new capacity, of capacity reaching the end of its life and of capacity retired early: `ncap2ainp`, `ncap2aout`, `pho2ainp`, `pho2aout`, `ret2ainp` and `ret2aout` in `trade@aeff`, with the `region` where it lands.
+* TOPIA runs on a new horizon, `BY2025_2050_by5`: the base year, 2026-2027, then five-year periods to 2050. It is the default of `build_topia()`; `BY2025_50_by10` stays shipped. Solar, wind and the first electrolyser vintage are on offer from 2026.
+* TOPIA's hydrogen export market grows from 5% of the terminals' throughput in 2027 to all of it in 2050; `CO2_CAP`, `EARLY_RET` and `GREEN_H2` cover every milestone.
 * TOPIA holds three weather years, 2019, 2022 and 2025: `topia$weather` gains a `wyear` column, and `topia_profiles(wyear = )` and `build_topia(wyear = )` read one or several. The shipped model stays on 2025, with series from the same source as the other two years, so its results differ from earlier ones.
 * TOPIA's load shape is a weather series, `WLOAD`, which `DEM_ELC` multiplies in; the demand table holds the level of each region. `build_topia(demand = )` writes a `load` frame into `WLOAD`.
 * A weather object can hold several weather years in a `wyear` column of its table; `interpolate_model(wyear = )` names the ones a scenario reads.

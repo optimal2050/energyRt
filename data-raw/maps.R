@@ -826,6 +826,12 @@
   pTradeIrCsrc2Aout = "Auxiliary output commodity in source region",
   pTradeIrCdst2Ainp = "Auxiliary input commodity in destination region",
   pTradeIrCdst2Aout = "Auxiliary output commodity in destination region",
+  pTradeNCap2AInp = "New trade capacity to aux-commodity inpput",
+  pTradeNCap2AOut = "New trade capacity to aux-commodity output",
+  pTradePho2AInp = "Trade end-of-life aux inpput",
+  pTradePho2AOut = "Trade end-of-life aux output",
+  pTradeRet2AInp = "Trade early-retirement aux inpput",
+  pTradeRet2AOut = "Trade early-retirement aux output",
   pExportRowRes = "Upper bound on cumulative export to the ROW",
   pExportRowUp = "Upper bound on export to the ROW",
   pExportRowLo = "Lower bound on export to the ROW",
@@ -1107,6 +1113,12 @@
   pTradeIrCsrc2Aout = c("trade", "comm", "region", "region", "year", "timeslice"),
   pTradeIrCdst2Ainp = c("trade", "comm", "region", "region", "year", "timeslice"),
   pTradeIrCdst2Aout = c("trade", "comm", "region", "region", "year", "timeslice"),
+  pTradeNCap2AInp = c("trade", "comm", "region", "year", "timeslice"),
+  pTradeNCap2AOut = c("trade", "comm", "region", "year", "timeslice"),
+  pTradePho2AInp = c("trade", "comm", "region", "year", "timeslice"),
+  pTradePho2AOut = c("trade", "comm", "region", "year", "timeslice"),
+  pTradeRet2AInp = c("trade", "comm", "region", "year", "timeslice"),
+  pTradeRet2AOut = c("trade", "comm", "region", "year", "timeslice"),
   pExportRowRes = c("expp"),
   pExportRowUp = c("expp", "region", "year", "timeslice"),
   pExportRowLo = c("expp", "region", "year", "timeslice"),
@@ -2375,6 +2387,11 @@
 .equation_variable <- rbind(.equation_variable, data.frame(
   equation = c("eqStorageTarget", "eqStorageTarget", "eqStorageTarget", "eqStorageTarget", "eqStorageShortCost", "eqStorageShortCost", "eqCost"),
   variable = c("vStorageLevel", "vStorageShort", "vStorageStgCap", "vStorageOutCap", "vStorageShortCost", "vStorageShort", "vStorageShortCost"),
+  stringsAsFactors = FALSE))
+# Trade capacity terms of the auxiliary flows.
+.equation_variable <- rbind(.equation_variable, data.frame(
+  equation = rep(c("eqTradeIrAInp", "eqTradeIrAOut"), each = 4),
+  variable = rep(c("vTradeNewCap", "vTradePhaseOut", "vTradeRetiredStock", "vTradeRetiredNewCap"), times = 2),
   stringsAsFactors = FALSE))
 .equation_variable <- .equation_variable[!is.na(.equation_variable$equation), ]
 # fx_equ: each eq<Fam>Fx reads the variables of its eq<Fam>Lo

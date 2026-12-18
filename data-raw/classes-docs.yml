@@ -2700,6 +2700,31 @@ class:
           description: >
             Auxiliary output released in the destination region per unit of flow
             on the route.
+        region:
+          type: character
+          description: >
+            Region where a capacity link takes or releases the auxiliary
+            commodity (`ncap2*`, `pho2*`, `ret2*`). Trade capacity has no region
+            of its own, so the row names one, as `invcost` does; `src` and `dst`
+            stay NA on such a row.
+        ncap2ainp:
+          type: numeric
+          description: Auxiliary input taken in `region` per unit of NEW trade capacity, once, at construction.
+        ncap2aout:
+          type: numeric
+          description: Auxiliary output released in `region` per unit of NEW trade capacity, once, at construction.
+        pho2ainp:
+          type: numeric
+          description: Auxiliary input taken in `region` per unit of trade capacity reaching the end of its life.
+        pho2aout:
+          type: numeric
+          description: Auxiliary output released in `region` per unit of trade capacity reaching the end of its life.
+        ret2ainp:
+          type: numeric
+          description: Auxiliary input taken in `region` per unit of trade capacity retired early.
+        ret2aout:
+          type: numeric
+          description: Auxiliary output released in `region` per unit of trade capacity retired early.
     weather:
       type: data.frame
       description: >

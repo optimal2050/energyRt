@@ -25,11 +25,10 @@ options(energypal.adjust = list(chroma = 1.25))
 # dataset, which this driver has already made once.
 open_project(path = ".")
 readme_scenario <- "README_FIGURE"
-# HiGHS barrier through multimod: 72 s against glpsol's 450 on this model, and
-# GLPK is for small models by the stack's own guidance -- this is the eleven
-# region hourly case. cuOpt on a local GPU (`mm_cuopt_wsl_py`) is roughly
-# twice as fast again where WSL has it installed.
-readme_solver <- solver_options$mm_highs_barrier
+# PDLP in its Stable3 mode on the cloud service. Without an account,
+# `solver_options$mm_highs_barrier` solves this model locally in about a
+# minute.
+readme_solver <- solver_options$mmcloud_stable3
 
 # The whole shipped model, all eleven regions, at hourly resolution: a summer
 # day's dispatch and the battery's cycle are two of the three result panels,
@@ -38,19 +37,9 @@ readme_solver <- solver_options$mm_highs_barrier
 # season. The solve takes a few minutes; this driver is run by hand.
 topia_electricity <- topia$modules$electricity
 topia_calendar <- topia$modules$calendars$d365_h24_1dps
-# A milestone every five years to 2050, so that the capacity panel has six
-# bars. As in the shipped horizon, 2025 alone is the base year and each later
-# milestone stands in the middle of its period.
-topia_horizon <- newHorizon(
-  intervals = data.frame(
-    start = c(2025, 2026, 2033, 2038, 2043, 2048),
-    mid = c(2025, 2030, 2035, 2040, 2045, 2050),
-    end = c(2025, 2032, 2037, 2042, 2047, 2052)
-  ),
-  base_year = 2025,
-  name = "BY2025_50_by5",
-  desc = "base year 2025, then a milestone every five years to 2050"
-)
+# The model's own horizon: the base year, the two years after it, then a
+# milestone every five years to 2050.
+topia_horizon <- topia$modules$horizons$BY2025_2050_by5
 
 # Keep storage visible in this compact demonstration. A 1 GW existing battery
 # in each region is a sunk asset, so the dispatch exposes charging and
@@ -347,7 +336,7 @@ hydrogen_level$position <-
 hydrogen_level <- hydrogen_level[order(hydrogen_level$position), ]
 p_year <- autoplot(
   object = TOPIA_README,
-  type = "capacity",
+  type = "generation",
   drop_small = negligible_share
 )
 # 3c is faceted by region by default, and eleven panels in a third of the
@@ -365,6 +354,18 @@ drop_region <- function(d) {
   d
 }
 p_year$data <- drop_region(p_year$data)
+# the demand marks come one per region as well: one national mark a year
+year_load <- p_year$layers[[2]]$data
+year_load <- aggregate(
+  x = value ~ year,
+  data = year_load,
+  FUN = sum
+)
+# the panel reads in TWh
+gwh_per_twh <- 1000
+p_year$data$value <- p_year$data$value / gwh_per_twh
+year_load$value <- year_load$value / gwh_per_twh
+p_year$layers[[2]]$data <- year_load
 
 # one level set for both panels, so the collected legend is shared
 day_process <- as.character(p_day$data$process)
@@ -531,15 +532,33 @@ storage_widths <- c(1, 1.5)
 p_storage <- p_battery | p_hydrogen
 p_storage <- p_storage + plot_layout(widths = storage_widths)
 
-p_year <- by_carrier(plot = p_year) +
+year_load_mapping <- aes(
+  x = factor(year),
+  y = value,
+  colour = "Load"
+)
+year_load_geom <- function(data) {
+  geom_point(
+    data = data,
+    mapping = year_load_mapping,
+    inherit.aes = FALSE,
+    shape = 95,
+    size = 12
+  )
+}
+p_year <- by_carrier(
+  plot = p_year,
+  load_geom = year_load_geom
+) +
   facet_null() +
   # one column: `legend.direction = "vertical"` stacks the two guides but lets
   # the fill guide itself wrap, which gave three columns
   guides(
-    fill = guide_legend(ncol = 1, order = 2)
+    fill = guide_legend(ncol = 1, order = 2),
+    colour = guide_legend(ncol = 1, order = 1)
   ) +
   labs(
-    title = "3c  Capacity mix over the horizon, GW",
+    title = "3c  Generation mix over the horizon, TWh",
     # the note on panel scales belongs to the regional facets dropped above
     caption = NULL,
     y = NULL
@@ -614,7 +633,7 @@ fig <- fig & figure_theme
 
 # What the results panel drew, so a stale dataset or a changed aggregation is
 # visible in the log rather than only in the picture.
-cat("\n3c capacity by carrier and year (GW):\n")
+cat("\n3c generation by carrier and year (TWh):\n")
 print(aggregate(value ~ process + year, data = p_year$data, FUN = sum),
       row.names = FALSE)
 

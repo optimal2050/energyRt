@@ -1391,7 +1391,8 @@
 #'   shipped sample of it is (`d365_h24_1dps`, `d365_h24_1dpm`,
 #'   `d365_h24_3dpm`, `d365_h24_1wps`, `d365_h24_1wpm`). Anything else is
 #'   refused, naming the slices that do not match.
-#' @param horizon `"BY2025_50_by10"`, `"BY2025"`, or a `horizon` object.
+#' @param horizon `"BY2025_2050_by5"` (the default), `"BY2025_50_by10"`,
+#'   `"BY2025"`, or a `horizon` object.
 #' @param weather,demand the name of the shipped dataset (`"sample"`) or a
 #'   `data.frame` shaped like the matching element of [topia_profiles()] or
 #'   [topia_simulate()] -- so the output of one is the input of the other. The
@@ -1477,7 +1478,7 @@ build_topia <- function(regions = NULL,
                         layout = "honeycomb",
                         level = "province",
                         calendar = "d365_h24",
-                        horizon = "BY2025_50_by10",
+                        horizon = "BY2025_2050_by5",
                         techs = NULL,
                         modules = NULL,
                         clusters = TRUE,

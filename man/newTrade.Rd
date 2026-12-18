@@ -239,6 +239,14 @@ REQUIRED whenever any other slot carries a \code{cluster} label, and AUTHORITATI
 }
 \item{cdst2aout}{numeric. Auxiliary output released in the destination region per unit of flow on the route.
 }
+\item{region}{character. Region where a capacity link takes or releases the auxiliary commodity (\verb{ncap2*}, \verb{pho2*}, \verb{ret2*}). Trade capacity has no region of its own, so the row names one, as \code{invcost} does; \code{src} and \code{dst} stay NA on such a row.
+}
+\item{ncap2ainp}{numeric. Auxiliary input taken in \code{region} per unit of NEW trade capacity, once, at construction.}
+\item{ncap2aout}{numeric. Auxiliary output released in \code{region} per unit of NEW trade capacity, once, at construction.}
+\item{pho2ainp}{numeric. Auxiliary input taken in \code{region} per unit of trade capacity reaching the end of its life.}
+\item{pho2aout}{numeric. Auxiliary output released in \code{region} per unit of trade capacity reaching the end of its life.}
+\item{ret2ainp}{numeric. Auxiliary input taken in \code{region} per unit of trade capacity retired early.}
+\item{ret2aout}{numeric. Auxiliary output released in \code{region} per unit of trade capacity retired early.}
 }}
 
 \item{weather}{data.frame. Weather factors of a route's rating: \verb{waf.*} multiplies \verb{@trade$af.*}, \verb{wafs.*} multiplies \verb{@trade$afs.*} (e.g. a dynamic line rating). The series is read at the route's source region, or at the nearest ancestor region the weather serves. A route with a \code{waf} and no \code{af} of its own takes the bound 1, so the weather binds; \code{wafs} needs an \code{afs} on the same side.

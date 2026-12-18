@@ -652,6 +652,8 @@
     "pTradeIrAfs", "pTradeWeatherAf", "pTradeWeatherAfs",
     "pTradeIrVarom", "pTradeIrMarkup", "pTradeIrCsrc2Ainp",
     "pTradeIrCsrc2Aout", "pTradeIrCdst2Ainp", "pTradeIrCdst2Aout",
+    "pTradeNCap2AInp", "pTradeNCap2AOut", "pTradePho2AInp", "pTradePho2AOut",
+    "pTradeRet2AInp", "pTradeRet2AOut",
     "pExportRowRes", "pExportRow",
     # "pExportRowPrice",
     "pImportRowRes", "pImportRow",

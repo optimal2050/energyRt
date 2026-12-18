@@ -751,6 +751,17 @@ horizon_BY2025_50_by10 <- newHorizon(
   period = 2025:2055, intervals = c(1, 10, 10, 10), base_year = 2025,
   name = "BY2025_50_by10",
   desc = "base year 2025, then 10-year intervals; milestones 2025/2030/2040/2050")
+# The model's own horizon: a short first step, 2026-2027, then five-year
+# periods with the milestone in the middle.
+horizon_BY2025_2050_by5 <- newHorizon(
+  intervals = data.frame(
+    start = c(2025, 2026, 2028, 2033, 2038, 2043, 2048),
+    mid   = c(2025, 2027, 2030, 2035, 2040, 2045, 2050),
+    end   = c(2025, 2027, 2032, 2037, 2042, 2047, 2052)),
+  base_year = 2025,
+  name = "BY2025_2050_by5",
+  desc = paste("base year 2025, 2026-2027, then 5-year intervals;",
+               "milestones 2025/2027/2030/2035/2040/2045/2050"))
 horizon_BY2025 <- newHorizon(
   period = 2025, name = "BY2025",
   desc = "base year 2025 alone, the single-year horizon for the unit kits")
@@ -764,15 +775,16 @@ topia_modules <- list(
                "site. `build_topia()` cuts smaller cases out of it.",
                "`$calendars` holds the hourly calendar it runs on and a",
                "sample of it (one day per season), and",
-               "`$horizons` the two horizons; `$unit` holds the all-unit-input",
+               "`$horizons` the three horizons; `$unit` holds the all-unit-input",
                "models with hand-checkable integer objectives. Mirrors",
                "IDEEA::ideea_modules."),
   # the two calendars TOPIA runs on, and nothing else: `d365_h24` because the
   # measured weather is hourly, and `d365_h24_1dps`, its sample of one day per
   # season, as the small case. The sample records `d365_h24` as its source.
   calendars = en_calendars[c("d365_h24_1dps", "d365_h24")],
-  horizons  = list(BY2025_50_by10 = horizon_BY2025_50_by10,
-                   BY2025         = horizon_BY2025),
+  horizons  = list(BY2025_2050_by5 = horizon_BY2025_2050_by5,
+                   BY2025_50_by10  = horizon_BY2025_50_by10,
+                   BY2025          = horizon_BY2025),
   # Keyed `R<n>` for an n-region layout. `R12` covers the whole map; the
   # smaller kits are PREFIXES of the canonical order, which since the
   # twelve-region freeze means they fill up zone by zone: `R1` is the remote

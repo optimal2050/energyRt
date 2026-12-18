@@ -688,6 +688,12 @@ param pTradeIrCsrc2Ainp{trade, comm, region, region, year, timeslice};
 param pTradeIrCsrc2Aout{trade, comm, region, region, year, timeslice};
 param pTradeIrCdst2Ainp{trade, comm, region, region, year, timeslice};
 param pTradeIrCdst2Aout{trade, comm, region, region, year, timeslice};
+param pTradeNCap2AInp{trade, comm, region, year, timeslice};
+param pTradeNCap2AOut{trade, comm, region, year, timeslice};
+param pTradePho2AInp{trade, comm, region, year, timeslice};
+param pTradePho2AOut{trade, comm, region, year, timeslice};
+param pTradeRet2AInp{trade, comm, region, year, timeslice};
+param pTradeRet2AOut{trade, comm, region, year, timeslice};
 param pExportRowRes{expp};
 param pExportRowUp{expp, region, year, timeslice};
 param pExportRowLo{expp, region, year, timeslice};
@@ -1201,9 +1207,9 @@ s.t.  eqTradeEac{(t1, r, y) in mTradeEac}: vTradeEac[t1,r,y]  =  sum{yp in year:
 
 s.t.  eqTradeFixom{(t1, r, y) in mTradeFixom}: vTradeFixom[t1,r,y]  =  pTradeFixom[t1,r,y]*vTradeCap[t1,y];
 
-s.t.  eqTradeIrAInp{(t1, c, r, y, s) in mvTradeIrAInp, wy in wyear: (wy,y) in mWyearYear}: vTradeIrAInp[t1,c,r,y,s,wy]  =  sum{dst in region:((t1,c,r,dst,y,s) in mTradeIrCsrc2Ainp)}(pTradeIrCsrc2Ainp[t1,c,r,dst,y,s]*sum{cp in comm:(((t1,cp) in mTradeComm and (t1,cp,r,dst,y,s) in mvTradeIr))}(vTradeIr[t1,cp,r,dst,y,s,wy]))+sum{src in region:((t1,c,src,r,y,s) in mTradeIrCdst2Ainp)}(pTradeIrCdst2Ainp[t1,c,src,r,y,s]*sum{cp in comm:(((t1,cp) in mTradeComm and (t1,cp,src,r,y,s) in mvTradeIr))}(vTradeIr[t1,cp,src,r,y,s,wy]));
+s.t.  eqTradeIrAInp{(t1, c, r, y, s) in mvTradeIrAInp, wy in wyear: (wy,y) in mWyearYear}: vTradeIrAInp[t1,c,r,y,s,wy]  =  sum{dst in region:((t1,c,r,dst,y,s) in mTradeIrCsrc2Ainp)}(pTradeIrCsrc2Ainp[t1,c,r,dst,y,s]*sum{cp in comm:(((t1,cp) in mTradeComm and (t1,cp,r,dst,y,s) in mvTradeIr))}(vTradeIr[t1,cp,r,dst,y,s,wy]))+sum{src in region:((t1,c,src,r,y,s) in mTradeIrCdst2Ainp)}(pTradeIrCdst2Ainp[t1,c,src,r,y,s]*sum{cp in comm:(((t1,cp) in mTradeComm and (t1,cp,src,r,y,s) in mvTradeIr))}(vTradeIr[t1,cp,src,r,y,s,wy]))+pTimesliceShare[s]*(sum{FORIF: (t1,y) in mTradeNew} (vTradeNewCap[t1,y])*pTradeNCap2AInp[t1,c,r,y,s]+sum{FORIF: (t1,y) in mvTradePhaseOut} (vTradePhaseOut[t1,y])*pTradePho2AInp[t1,c,r,y,s]+(sum{FORIF: (t1,y) in mvTradeRetiredStock} (vTradeRetiredStock[t1,y])+sum{yp in year:((t1,yp,y) in mvTradeRetiredNewCap)}(vTradeRetiredNewCap[t1,yp,y]))*pTradeRet2AInp[t1,c,r,y,s]);
 
-s.t.  eqTradeIrAOut{(t1, c, r, y, s) in mvTradeIrAOut, wy in wyear: (wy,y) in mWyearYear}: vTradeIrAOut[t1,c,r,y,s,wy]  =  sum{dst in region:((t1,c,r,dst,y,s) in mTradeIrCsrc2Aout)}(pTradeIrCsrc2Aout[t1,c,r,dst,y,s]*sum{cp in comm:(((t1,cp) in mTradeComm and (t1,cp,r,dst,y,s) in mvTradeIr))}(vTradeIr[t1,cp,r,dst,y,s,wy]))+sum{src in region:((t1,c,src,r,y,s) in mTradeIrCdst2Aout)}(pTradeIrCdst2Aout[t1,c,src,r,y,s]*sum{cp in comm:(((t1,cp) in mTradeComm and (t1,cp,src,r,y,s) in mvTradeIr))}(vTradeIr[t1,cp,src,r,y,s,wy]));
+s.t.  eqTradeIrAOut{(t1, c, r, y, s) in mvTradeIrAOut, wy in wyear: (wy,y) in mWyearYear}: vTradeIrAOut[t1,c,r,y,s,wy]  =  sum{dst in region:((t1,c,r,dst,y,s) in mTradeIrCsrc2Aout)}(pTradeIrCsrc2Aout[t1,c,r,dst,y,s]*sum{cp in comm:(((t1,cp) in mTradeComm and (t1,cp,r,dst,y,s) in mvTradeIr))}(vTradeIr[t1,cp,r,dst,y,s,wy]))+sum{src in region:((t1,c,src,r,y,s) in mTradeIrCdst2Aout)}(pTradeIrCdst2Aout[t1,c,src,r,y,s]*sum{cp in comm:(((t1,cp) in mTradeComm and (t1,cp,src,r,y,s) in mvTradeIr))}(vTradeIr[t1,cp,src,r,y,s,wy]))+pTimesliceShare[s]*(sum{FORIF: (t1,y) in mTradeNew} (vTradeNewCap[t1,y])*pTradeNCap2AOut[t1,c,r,y,s]+sum{FORIF: (t1,y) in mvTradePhaseOut} (vTradePhaseOut[t1,y])*pTradePho2AOut[t1,c,r,y,s]+(sum{FORIF: (t1,y) in mvTradeRetiredStock} (vTradeRetiredStock[t1,y])+sum{yp in year:((t1,yp,y) in mvTradeRetiredNewCap)}(vTradeRetiredNewCap[t1,yp,y]))*pTradeRet2AOut[t1,c,r,y,s]);
 
 s.t.  eqTradeIrAInpTot{(c, r, y, s) in mvTradeIrAInpTot, wy in wyear: (wy,y) in mWyearYear}: vTradeIrAInpTot[c,r,y,s,wy]  =  sum{t1 in trade,sp in timeslice:(((c,s,sp) in mCommTimesliceOrParent and (t1,c,r,y,sp) in mvTradeIrAInp))}(pTimesliceAgg[y,s,sp]*vTradeIrAInp[t1,c,r,y,sp,wy]);
 

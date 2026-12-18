@@ -90,10 +90,13 @@ grades survive being filtered onto them. The symmetric unit calendars
 kits under \verb{$unit$calendars}, not here.}
 \item{horizons}{planning horizons, named for their MILESTONES rather
 than the period end, with \code{BY} marking a one-year base year at the
-front. \code{BY2025_50_by10} = milestones 2025/2030/2040/2050, a base year
-then 10-year intervals (its periods run to 2055). Each milestone is the
-MID-point of its period, so that is where its costs are discounted
-from. \code{BY2025} = the base year alone, for the unit kits.}
+front. \code{BY2025_2050_by5}, the model's own = milestones 2025, 2027 and
+every fifth year from 2030 to 2050: a base year, the two years after
+it, then 5-year intervals. \code{BY2025_50_by10} = milestones
+2025/2030/2040/2050, a base year then 10-year intervals (its periods
+run to 2055). Each milestone is the MID-point of its period, so that is
+where its costs are discounted from. \code{BY2025} = the base year alone,
+for the unit kits.}
 \item{electricity}{THE model, over all twelve provinces
 \code{R01}..\code{R12}: \code{repo} (the repository), \code{regions}, \code{calendar}
 (the name of the calendar it was built for), \code{geoscale} (its
@@ -144,7 +147,7 @@ um <- topia$modules$electricity
 mod <- newModel("TOPIA", data = um$repo,
                 calendar = topia$modules$calendars$d365_h24_1dps,
                 region = um$regions,
-                horizon = topia$modules$horizons$BY2025_50_by10,
+                horizon = topia$modules$horizons$BY2025_2050_by5,
                 discount = 0.05)
 mod <- setGeoscale(mod, um$geoscale)
 scen <- solve_scenario(interpolate_model(mod, "REF"),

@@ -2542,6 +2542,103 @@ pTradeIrCsrc2Aout:
   unit: "{comm}/{acomm}"
   class: trade
   slot: aeff
+# Capacity links of a trade: the charge lands in the region the row names.
+pTradeNCap2AInp:
+  name: pTradeNCap2AInp
+  dimSets:
+  - trade
+  - acomm
+  - region
+  - year
+  - timeslice
+  type: numpar
+  defVal: 0.0
+  interpolation: back.inter.forth
+  colName: ncap2ainp
+  recast: {space: weighted_mean, time: weighted_mean}
+  unit: "{capacity}/{acomm}"
+  class: trade
+  slot: aeff
+pTradeNCap2AOut:
+  name: pTradeNCap2AOut
+  dimSets:
+  - trade
+  - acomm
+  - region
+  - year
+  - timeslice
+  type: numpar
+  defVal: 0.0
+  interpolation: back.inter.forth
+  colName: ncap2aout
+  recast: {space: weighted_mean, time: weighted_mean}
+  unit: "{capacity}/{acomm}"
+  class: trade
+  slot: aeff
+pTradePho2AInp:
+  name: pTradePho2AInp
+  dimSets:
+  - trade
+  - acomm
+  - region
+  - year
+  - timeslice
+  type: numpar
+  defVal: 0.0
+  interpolation: back.inter.forth
+  colName: pho2ainp
+  recast: {space: weighted_mean, time: weighted_mean}
+  unit: "{capacity}/{acomm}"
+  class: trade
+  slot: aeff
+pTradePho2AOut:
+  name: pTradePho2AOut
+  dimSets:
+  - trade
+  - acomm
+  - region
+  - year
+  - timeslice
+  type: numpar
+  defVal: 0.0
+  interpolation: back.inter.forth
+  colName: pho2aout
+  recast: {space: weighted_mean, time: weighted_mean}
+  unit: "{capacity}/{acomm}"
+  class: trade
+  slot: aeff
+pTradeRet2AInp:
+  name: pTradeRet2AInp
+  dimSets:
+  - trade
+  - acomm
+  - region
+  - year
+  - timeslice
+  type: numpar
+  defVal: 0.0
+  interpolation: back.inter.forth
+  colName: ret2ainp
+  recast: {space: weighted_mean, time: weighted_mean}
+  unit: "{capacity}/{acomm}"
+  class: trade
+  slot: aeff
+pTradeRet2AOut:
+  name: pTradeRet2AOut
+  dimSets:
+  - trade
+  - acomm
+  - region
+  - year
+  - timeslice
+  type: numpar
+  defVal: 0.0
+  interpolation: back.inter.forth
+  colName: ret2aout
+  recast: {space: weighted_mean, time: weighted_mean}
+  unit: "{capacity}/{acomm}"
+  class: trade
+  slot: aeff
 pTradeIrCsrc2Ainp:
   name: pTradeIrCsrc2Ainp
   dimSets:

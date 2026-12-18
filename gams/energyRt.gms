@@ -387,6 +387,12 @@ pTradeIrCsrc2Ainp(trade, comm, region, region, year, timeslice)   Auxiliary inpu
 pTradeIrCsrc2Aout(trade, comm, region, region, year, timeslice)   Auxiliary output commodity in source region
 pTradeIrCdst2Ainp(trade, comm, region, region, year, timeslice)   Auxiliary input commodity in destination region
 pTradeIrCdst2Aout(trade, comm, region, region, year, timeslice)   Auxiliary output commodity in destination region
+pTradeNCap2AInp(trade, comm, region, year, timeslice)   New trade capacity to aux-commodity input
+pTradeNCap2AOut(trade, comm, region, year, timeslice)   New trade capacity to aux-commodity output
+pTradePho2AInp(trade, comm, region, year, timeslice)    Trade end-of-life aux input
+pTradePho2AOut(trade, comm, region, year, timeslice)    Trade end-of-life aux output
+pTradeRet2AInp(trade, comm, region, year, timeslice)    Trade early-retirement aux input
+pTradeRet2AOut(trade, comm, region, year, timeslice)    Trade early-retirement aux output
 pExportRowRes(expp)                                  Upper bound on cumulative export to the ROW
 pExportRowUp(expp, region, year, timeslice)              Upper bound on export to the ROW
 pExportRowLo(expp, region, year, timeslice)              Lower bound on export to the ROW
@@ -3107,6 +3113,17 @@ eqTradeIrAInp(trade, comm, region, year, timeslice, wyear)$(mvTradeIrAInp(trade,
                      and mvTradeIr(trade, commp, src, region, year, timeslice)),
             vTradeIr(trade, commp, src, region, year, timeslice, wyear)
         )
+  ) +
+* capacity terms land in the region the row names, per year x share
+  pTimesliceShare(timeslice) * (
+    vTradeNewCap(trade, year)$mTradeNew(trade, year) *
+      pTradeNCap2AInp(trade, comm, region, year, timeslice) +
+    vTradePhaseOut(trade, year)$mvTradePhaseOut(trade, year) *
+      pTradePho2AInp(trade, comm, region, year, timeslice) +
+    ( vTradeRetiredStock(trade, year)$mvTradeRetiredStock(trade, year)
+      + sum(yearp$mvTradeRetiredNewCap(trade, yearp, year),
+            vTradeRetiredNewCap(trade, yearp, year)) ) *
+      pTradeRet2AInp(trade, comm, region, year, timeslice)
   );
 
 eqTradeIrAOut(trade, comm, region, year, timeslice, wyear)$(mvTradeIrAOut(trade, comm, region, year, timeslice) and mWyearYear(wyear, year))..
@@ -3125,6 +3142,17 @@ eqTradeIrAOut(trade, comm, region, year, timeslice, wyear)$(mvTradeIrAOut(trade,
                      and mvTradeIr(trade, commp, src, region, year, timeslice)),
             vTradeIr(trade, commp, src, region, year, timeslice, wyear)
         )
+  ) +
+* capacity terms land in the region the row names, per year x share
+  pTimesliceShare(timeslice) * (
+    vTradeNewCap(trade, year)$mTradeNew(trade, year) *
+      pTradeNCap2AOut(trade, comm, region, year, timeslice) +
+    vTradePhaseOut(trade, year)$mvTradePhaseOut(trade, year) *
+      pTradePho2AOut(trade, comm, region, year, timeslice) +
+    ( vTradeRetiredStock(trade, year)$mvTradeRetiredStock(trade, year)
+      + sum(yearp$mvTradeRetiredNewCap(trade, yearp, year),
+            vTradeRetiredNewCap(trade, yearp, year)) ) *
+      pTradeRet2AOut(trade, comm, region, year, timeslice)
   );
 
 eqTradeIrAInpTot(comm, region, year, timeslice, wyear)$(mvTradeIrAInpTot(comm, region, year, timeslice) and mWyearYear(wyear, year))..

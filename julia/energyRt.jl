@@ -5447,6 +5447,12 @@ en_begin("eqTradeIrAInp(trade, comm, region, year, timeslice)")
         ) * sum(vTradeIr[(t1, cp, src, r, y, s), wy] for cp in comm
               if ((t1, cp) in mTradeComm && (t1, cp, src, r, y, s) in mvTradeIr))
         for src in get(mTradeIrCdst2Ainp_ix, (t1, c, r, y, s), ())
+    ) +
+    # capacity terms land in the region the row names, per year x share
+    (if haskey(pTimesliceShare, (s)) pTimesliceShare[(s)] else pTimesliceShareDef end) * (
+        (if (t1, y) in mTradeNew; vTradeNewCap[(t1, y)]; else; 0; end) * (if haskey(pTradeNCap2AInp, (t1, c, r, y, s)) pTradeNCap2AInp[(t1, c, r, y, s)] else pTradeNCap2AInpDef end) +
+        (if (t1, y) in mvTradePhaseOut; vTradePhaseOut[(t1, y)]; else; 0; end) * (if haskey(pTradePho2AInp, (t1, c, r, y, s)) pTradePho2AInp[(t1, c, r, y, s)] else pTradePho2AInpDef end) +
+        ((if (t1, y) in mvTradeRetiredStock; vTradeRetiredStock[(t1, y)]; else; 0; end) + sum(vTradeRetiredNewCap[(t1, yp, y)] for yp in year if (t1, yp, y) in mvTradeRetiredNewCap; init = 0)) * (if haskey(pTradeRet2AInp, (t1, c, r, y, s)) pTradeRet2AInp[(t1, c, r, y, s)] else pTradeRet2AInpDef end)
     )
 );
 en_flush_item()
@@ -5476,6 +5482,12 @@ en_begin("eqTradeIrAOut(trade, comm, region, year, timeslice)")
         ) * sum(vTradeIr[(t1, cp, src, r, y, s), wy] for cp in comm
               if ((t1, cp) in mTradeComm && (t1, cp, src, r, y, s) in mvTradeIr))
         for src in get(mTradeIrCdst2Aout_ix, (t1, c, r, y, s), ())
+    ) +
+    # capacity terms land in the region the row names, per year x share
+    (if haskey(pTimesliceShare, (s)) pTimesliceShare[(s)] else pTimesliceShareDef end) * (
+        (if (t1, y) in mTradeNew; vTradeNewCap[(t1, y)]; else; 0; end) * (if haskey(pTradeNCap2AOut, (t1, c, r, y, s)) pTradeNCap2AOut[(t1, c, r, y, s)] else pTradeNCap2AOutDef end) +
+        (if (t1, y) in mvTradePhaseOut; vTradePhaseOut[(t1, y)]; else; 0; end) * (if haskey(pTradePho2AOut, (t1, c, r, y, s)) pTradePho2AOut[(t1, c, r, y, s)] else pTradePho2AOutDef end) +
+        ((if (t1, y) in mvTradeRetiredStock; vTradeRetiredStock[(t1, y)]; else; 0; end) + sum(vTradeRetiredNewCap[(t1, yp, y)] for yp in year if (t1, yp, y) in mvTradeRetiredNewCap; init = 0)) * (if haskey(pTradeRet2AOut, (t1, c, r, y, s)) pTradeRet2AOut[(t1, c, r, y, s)] else pTradeRet2AOutDef end)
     )
 );
 en_flush_item()

@@ -954,10 +954,14 @@ map_mvTradeIr <- function(scen, fmp) {
 }
 map_mTradeIrAInp <- function(scen, fmp)
   .trade_aux_membership(scen, "mTradeIrAInp",
-                        c("pTradeIrCsrc2Ainp", "pTradeIrCdst2Ainp"), fmp)
+                        c("pTradeIrCsrc2Ainp", "pTradeIrCdst2Ainp",
+                          "pTradeNCap2AInp", "pTradePho2AInp", "pTradeRet2AInp"),
+                        fmp)
 map_mTradeIrAOut <- function(scen, fmp)
   .trade_aux_membership(scen, "mTradeIrAOut",
-                        c("pTradeIrCsrc2Aout", "pTradeIrCdst2Aout"), fmp)
+                        c("pTradeIrCsrc2Aout", "pTradeIrCdst2Aout",
+                          "pTradeNCap2AOut", "pTradePho2AOut", "pTradeRet2AOut"),
+                        fmp)
 
 # per-route aux-coefficient domains: project the interpolated coefficient param
 # onto mTradeIr (.trade_aux_derived). Empty -> NULL -> no-op.
@@ -986,16 +990,46 @@ map_mTradeIrCdst2Aout <- function(scen, fmp)
   names(a)[names(a) == dim_col] <- "region"
   a
 }
+# cells a capacity link (new capacity, end of life, early retirement) charges:
+# the region the row names, wherever the coefficient is not zero. A year or a
+# timeslice the row leaves open is every year the trade spans and every slice
+# of the auxiliary commodity.
+.trade_cap_aux_cells <- function(scen, ps) {
+  span <- .gds(scen, "mTradeSpan")
+  ctp <- .gds(scen, "mCommTimesliceOrParent")
+  if (is.null(span) || is.null(ctp)) return(NULL)
+  slices <- .reduce_dup(as.data.frame(ctp)[, c("comm", "timeslice"), drop = FALSE])
+  .reduce_dup(do.call(rbind, lapply(ps, function(pn) {
+    p <- .gds(scen, pn)
+    if (is.null(p)) return(NULL)
+    p <- as.data.frame(p)
+    p <- p[!is.na(p$value) & p$value != 0 & !is.na(p$region), , drop = FALSE]
+    if (nrow(p) == 0) return(NULL)
+    a <- p[, c("trade", "acomm", "region", "year", "timeslice"), drop = FALSE]
+    names(a)[names(a) == "acomm"] <- "comm"
+    open <- vapply(a, function(col) {
+      inherits(col, "vctrs_unspecified") || all(is.na(col))
+    }, logical(1))
+    a <- .reduce_dup(a[, !open, drop = FALSE])
+    a <- merge0(a, as.data.frame(span)[, c("trade", "year"), drop = FALSE])
+    a <- as.data.frame(merge0(a, slices))
+    a[, c("trade", "comm", "region", "year", "timeslice"), drop = FALSE]
+  })))
+}
 map_mvTradeIrAInp <- function(scen, fmp) {
   mv <- .reduce_dup(do.call(rbind, list(
     .trade_proj_region(.gds(scen, "mTradeIrCsrc2Ainp"), "src"),
-    .trade_proj_region(.gds(scen, "mTradeIrCdst2Ainp"), "dst"))))
+    .trade_proj_region(.gds(scen, "mTradeIrCdst2Ainp"), "dst"),
+    .filt_cr(scen, .trade_cap_aux_cells(scen,
+      c("pTradeNCap2AInp", "pTradePho2AInp", "pTradeRet2AInp"))))))
   .set_map(scen, "mvTradeIrAInp", mv, fmp)
 }
 map_mvTradeIrAOut <- function(scen, fmp) {
   mv <- .reduce_dup(do.call(rbind, list(
     .trade_proj_region(.gds(scen, "mTradeIrCsrc2Aout"), "src"),
-    .trade_proj_region(.gds(scen, "mTradeIrCdst2Aout"), "dst"))))
+    .trade_proj_region(.gds(scen, "mTradeIrCdst2Aout"), "dst"),
+    .filt_cr(scen, .trade_cap_aux_cells(scen,
+      c("pTradeNCap2AOut", "pTradePho2AOut", "pTradeRet2AOut"))))))
   .set_map(scen, "mvTradeIrAOut", mv, fmp)
 }
 
