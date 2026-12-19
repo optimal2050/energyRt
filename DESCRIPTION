@@ -182,6 +182,7 @@ Collate:
     'status.R'
     'storage-mode.R'
     'storage_duration.R'
+    'store-copy.R'
     'techspec.R'
     'topia-build.R'
     'topia-simulate.R'

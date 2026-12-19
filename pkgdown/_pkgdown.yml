@@ -371,6 +371,8 @@ reference:
   - save_scenario
   - load_scenario
   - relink_scenario
+  - copy_entry
+  - copy_project
   - seal_model
   - get_status
   - clear_run
