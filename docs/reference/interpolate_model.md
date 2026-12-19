@@ -434,7 +434,7 @@ scen <- interpolate_model(mod, name = "REF")
 #> == interpolate_model: REF ============================================
 #> project:   energyRt
 #> model:     TOPIA (in memory)
-#> storage:   in memory, auto-switch to disk at 34.6 GB
+#> storage:   in memory, auto-switch to disk at 29.1 GB
 #> sparse:    TRUE
 #> prune:     TRUE
 #> fold:      none
@@ -483,11 +483,11 @@ scen <- interpolate_model(mod, name = "REF")
 #> ----------------------------------------------------------------------
 #> dimensions: 18 regions, 13 commodities, 72 processes, 4 years, 101 timeslices
 #> size: scenario 'REF'
-#>   dimensions : 209 parameters, 377 maps, 17 sets
+#>   dimensions : 215 parameters, 377 maps, 17 sets
 #>   param rows : 164,886
 #>   estimate   : ~238,645 variables, ~275,082 constraints (from gating maps)
 #> ----------------------------------------------------------------------
-#> Scenario 'REF' interpolated  (in memory, 45.4 Mb, 12.1s)
+#> Scenario 'REF' interpolated  (in memory, 45.5 Mb, 7.4s)
 scen
 #> Name:  REF 
 #> Model:
@@ -500,7 +500,7 @@ size(interpolate_model(mod, name = "FOLDED", fold = TRUE))
 #> == interpolate_model: FOLDED =========================================
 #> project:   energyRt
 #> model:     TOPIA (in memory)
-#> storage:   in memory, auto-switch to disk at 34.5 GB
+#> storage:   in memory, auto-switch to disk at 29.1 GB
 #> sparse:    TRUE
 #> prune:     TRUE
 #> fold:      region, timeslice, year
@@ -550,17 +550,17 @@ size(interpolate_model(mod, name = "FOLDED", fold = TRUE))
 #> ----------------------------------------------------------------------
 #> dimensions: 18 regions, 13 commodities, 72 processes, 4 years, 101 timeslices
 #> size: scenario 'FOLDED'
-#>   dimensions : 209 parameters, 377 maps, 17 sets
-#>   param rows : 7,033  (fold step: 23,807 -> 7,033, saved 16,774 = 70%)
-#>   folded dims: region=30  timeslice=18  year=21
+#>   dimensions : 215 parameters, 377 maps, 17 sets
+#>   param rows : 7,048  (fold step: 23,807 -> 7,048, saved 16,759 = 70%)
+#>   folded dims: region=30  timeslice=18  year=20
 #>   estimate   : ~238,645 variables, ~275,082 constraints (from gating maps)
 #> ----------------------------------------------------------------------
-#> Scenario 'FOLDED' interpolated  (in memory, 39.1 Mb, 12.5s)
+#> Scenario 'FOLDED' interpolated  (in memory, 39.1 Mb, 7.6s)
 #> size: scenario 'FOLDED'
 #>   memory     : 39.1 Mb
-#>   dimensions : 209 parameters, 377 maps, 17 sets
-#>   param rows : 7,033  (fold step: 23,807 -> 7,033, saved 16,774 = 70%)
-#>   folded dims: region=30  timeslice=18  year=21
+#>   dimensions : 215 parameters, 377 maps, 17 sets
+#>   param rows : 7,048  (fold step: 23,807 -> 7,048, saved 16,759 = 70%)
+#>   folded dims: region=30  timeslice=18  year=20
 #>   estimate   : ~238,645 variables, ~275,082 constraints (from gating maps)
 #>   top parameters by rows:
 #>     pWeather          4,756

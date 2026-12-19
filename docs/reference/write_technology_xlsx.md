@@ -91,5 +91,5 @@ f <- tempfile(fileext = ".xlsx")
 # one sheet per slot that carries data, plus an `info` sheet
 write_technology_xlsx(tech, f)
 basename(f)
-#> [1] "filef7501f712103.xlsx"
+#> [1] "file8bbc5da16a2a.xlsx"
 ```

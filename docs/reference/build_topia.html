@@ -143,7 +143,8 @@ refused, naming the slices that do not match.</p></dd>
 
 
 <dt id="arg-horizon">horizon<a class="anchor" aria-label="anchor" href="#arg-horizon"></a></dt>
-<dd><p><code>"BY2025_50_by10"</code>, <code>"BY2025"</code>, or a <code>horizon</code> object.</p></dd>
+<dd><p><code>"BY2025_50_by10"</code> (the default), <code>"BY2025_2050_by5"</code>,
+<code>"BY2025"</code>, or a <code>horizon</code> object.</p></dd>
 
 
 <dt id="arg-techs">techs<a class="anchor" aria-label="anchor" href="#arg-techs"></a></dt>
@@ -232,7 +233,7 @@ written into the weather objects side by side and declared on the model
 
 
 <dt id="arg-levers">levers<a class="anchor" aria-label="anchor" href="#arg-levers"></a></dt>
-<dd><p><code>TRUE</code> for all four, <code>FALSE</code> for none, or names.</p></dd>
+<dd><p><code>TRUE</code> for all five, <code>FALSE</code> for none, or names.</p></dd>
 
 
 <dt id="arg-as">as<a class="anchor" aria-label="anchor" href="#arg-as"></a></dt>
@@ -298,7 +299,9 @@ clustered technology with no weather row and running unbounded.</p>
 <p>The two levers that carry a spatial shape are narrowed with the model:
 <code>GREEN_H2</code>, whose <code>for.each</code> names every province, and <code>CO2_CAP</code>, whose cap
 is a per-province allowance times the province count and so is rescaled by
-the count kept. <code>CT_CO2</code> and <code>EARLY_RET</code> have no province dimension.</p>
+the count kept. The volumes of <code>FINANCE</code>'s money sources are national and
+shrink by the same count. <code>CT_CO2</code> and <code>EARLY_RET</code> have no province
+dimension.</p>
 <p><code>layout</code> chooses which of the four pictures the model is drawn on. The
 corridor network is the SAME on all four – fourteen corridors frozen in
 <code>data-raw/topia_links.R</code>, not derived from any one layout – so a layout

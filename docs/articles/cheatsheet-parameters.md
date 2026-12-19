@@ -6,7 +6,7 @@ derived values work
 
 [PDF, A4, 2
 pages](https://energyRt.org/cheatsheets/energyRt-cheatsheet-parameters.pdf)
-· energyRt 0.91.5.9026 (dev) · 2026-12-15
+· energyRt 0.91.5.9027 (dev) · 2026-12-18
 
 From a slot to a parameter
 
@@ -139,34 +139,35 @@ Technology: conversion and auxiliary flows
 
 Technology: capacity, availability, costs
 
-| name            | from               | def | dims |
-|-----------------|--------------------|-----|------|
-| `pTechOlife`    | `vintage$olife`    | 1   | r    |
-| `pTechFixom`    | `fixom$fixom`      | 0   | ry   |
-| `pTechVarom`    | `varom$varom`      | 0   | ryt  |
-| `pTechInvcost`  | `invcost$invcost`  | 0   | ry   |
-| `pTechEac`      | `invcost$eac`      | 0   | ry   |
-| `pTechRetCost`  | `invcost$retcost`  | 0   | ry   |
-| `pTechAfLo`     | `af$af.lo`         | 0   | ryt  |
-| `pTechAfUp`     | `af$af.up`         | 1   | ryt  |
-| `pTechRampUp`   | `af$rampup`        | ∞   | ryt  |
-| `pTechRampDown` | `af$rampdown`      | ∞   | ryt  |
-| `pTechAfsLo`    | `afs$afs.lo`       | 0   | ryt  |
-| `pTechAfsUp`    | `afs$afs.up`       | ∞   | ryt  |
-| `pTechAfcLo`    | `ceff$afc.lo`      | 0   | cryt |
-| `pTechAfcUp`    | `ceff$afc.up`      | ∞   | cryt |
-| `pTechStock`    | `capacity$stock`   | 0   | ry   |
-| `pTechCapUp`    | `capacity$cap.up`  | ∞   | ry   |
-| `pTechCapLo`    | `capacity$cap.lo`  | 0   | ry   |
-| `pTechNewCapUp` | `capacity$ncap.up` | ∞   | ry   |
-| `pTechNewCapLo` | `capacity$ncap.lo` | 0   | ry   |
-| `pTechRetUp`    | `capacity$ret.up`  | ∞   | ry   |
-| `pTechRetLo`    | `capacity$ret.lo`  | 0   | ry   |
-| `pTechCap2act`  | `cap2act`          | 1   |      |
-| `pTechCvarom`   | `varom$cvarom`     | 0   | cryt |
-| `pTechAvarom`   | `varom$avarom`     | 0   | cryt |
-| `pTechWacc`     | `invcost$wacc`     | 0   | ry   |
-| `pTechPayback`  | `invcost$payback`  | 0   | ry   |
+| name                 | from               | def | dims |
+|----------------------|--------------------|-----|------|
+| `pTechOlife`         | `vintage$olife`    | 1   | r    |
+| `pTechVariantWeight` |                    |     |      |
+| `pTechFixom`         | `fixom$fixom`      | 0   | ry   |
+| `pTechVarom`         | `varom$varom`      | 0   | ryt  |
+| `pTechInvcost`       | `invcost$invcost`  | 0   | ry   |
+| `pTechEac`           | `invcost$eac`      | 0   | ry   |
+| `pTechRetCost`       | `invcost$retcost`  | 0   | ry   |
+| `pTechAfLo`          | `af$af.lo`         | 0   | ryt  |
+| `pTechAfUp`          | `af$af.up`         | 1   | ryt  |
+| `pTechRampUp`        | `af$rampup`        | ∞   | ryt  |
+| `pTechRampDown`      | `af$rampdown`      | ∞   | ryt  |
+| `pTechAfsLo`         | `afs$afs.lo`       | 0   | ryt  |
+| `pTechAfsUp`         | `afs$afs.up`       | ∞   | ryt  |
+| `pTechAfcLo`         | `ceff$afc.lo`      | 0   | cryt |
+| `pTechAfcUp`         | `ceff$afc.up`      | ∞   | cryt |
+| `pTechStock`         | `capacity$stock`   | 0   | ry   |
+| `pTechCapUp`         | `capacity$cap.up`  | ∞   | ry   |
+| `pTechCapLo`         | `capacity$cap.lo`  | 0   | ry   |
+| `pTechNewCapUp`      | `capacity$ncap.up` | ∞   | ry   |
+| `pTechNewCapLo`      | `capacity$ncap.lo` | 0   | ry   |
+| `pTechRetUp`         | `capacity$ret.up`  | ∞   | ry   |
+| `pTechRetLo`         | `capacity$ret.lo`  | 0   | ry   |
+| `pTechCap2act`       | `cap2act`          | 1   |      |
+| `pTechCvarom`        | `varom$cvarom`     | 0   | cryt |
+| `pTechAvarom`        | `varom$avarom`     | 0   | cryt |
+| `pTechWacc`          | `invcost$wacc`     | 0   | ry   |
+| `pTechPayback`       | `invcost$payback`  | 0   | ry   |
 
 `pTechEac` is computed when `invcost$eac` is not given: `invcost`
 annuitised at `wacc` (else the model's `pWacc`) over `payback` (else
@@ -174,23 +175,25 @@ annuitised at `wacc` (else the model's `pWacc`) over `payback` (else
 
 Weather factors
 
-| name                     | from                 | def | dims |
-|--------------------------|----------------------|-----|------|
-| `pWeather`               | `weather$wval`       | 0   | ryt  |
-| `pSupWeatherUp`          | `weather$wava.up`    | 1   |      |
-| `pSupWeatherLo`          | `weather$wava.lo`    | 1   |      |
-| `pTechWeatherAfLo`       | `weather$waf.lo`     | 1   |      |
-| `pTechWeatherAfUp`       | `weather$waf.up`     | 1   |      |
-| `pTechWeatherAfsLo`      | `weather$wafs.lo`    | 1   |      |
-| `pTechWeatherAfsUp`      | `weather$wafs.up`    | 1   |      |
-| `pTechWeatherAfcLo`      | `weather$wafc.lo`    | 1   | c    |
-| `pTechWeatherAfcUp`      | `weather$wafc.up`    | 1   | c    |
-| `pStorageWeatherAfLo`    | `weather$stg.waf.lo` | 1   |      |
-| `pStorageWeatherAfUp`    | `weather$stg.waf.up` | 1   |      |
-| `pStorageWeatherInpAfUp` | `weather$inp.waf.up` | 1   |      |
-| `pStorageWeatherInpAfLo` | `weather$inp.waf.lo` | 1   |      |
-| `pStorageWeatherOutAfUp` | `weather$out.waf.up` | 1   |      |
-| `pStorageWeatherOutAfLo` | `weather$out.waf.lo` | 1   |      |
+| name                     | from                 | def | dims        |
+|--------------------------|----------------------|-----|-------------|
+| `pWyearWeight`           |                      |     | wyear,y     |
+| `pWeather`               | `weather$wval`       | 0   | wyear,r,y,t |
+| `pSupWeatherUp`          | `weather$wava.up`    | 1   |             |
+| `pSupWeatherLo`          | `weather$wava.lo`    | 1   |             |
+| `pDemWeather`            | `weather$wdem`       | 1   |             |
+| `pTechWeatherAfLo`       | `weather$waf.lo`     | 1   |             |
+| `pTechWeatherAfUp`       | `weather$waf.up`     | 1   |             |
+| `pTechWeatherAfsLo`      | `weather$wafs.lo`    | 1   |             |
+| `pTechWeatherAfsUp`      | `weather$wafs.up`    | 1   |             |
+| `pTechWeatherAfcLo`      | `weather$wafc.lo`    | 1   | c           |
+| `pTechWeatherAfcUp`      | `weather$wafc.up`    | 1   | c           |
+| `pStorageWeatherAfLo`    | `weather$stg.waf.lo` | 1   |             |
+| `pStorageWeatherAfUp`    | `weather$stg.waf.up` | 1   |             |
+| `pStorageWeatherInpAfUp` | `weather$inp.waf.up` | 1   |             |
+| `pStorageWeatherInpAfLo` | `weather$inp.waf.lo` | 1   |             |
+| `pStorageWeatherOutAfUp` | `weather$out.waf.up` | 1   |             |
+| `pStorageWeatherOutAfLo` | `weather$out.waf.lo` | 1   |             |
 
 A bound with a weather factor is multiplied by `factor × pWeather` of
 the weather series (in its region and timeslice).
@@ -260,33 +263,34 @@ Storage: parts, capacity, costs
 
 Storage: operation
 
-| name                 | from                    | def  | dims       |
-|----------------------|-------------------------|------|------------|
-| `pStorageInpEff`     | `seff$inp.eff`          | 1    | cryt       |
-| `pStorageOutEff`     | `seff$out.eff`          | 1    | cryt       |
-| `pStorageStgEff`     | `seff$stg.eff`          | 1    | cryt       |
-| `pStorageInpCap2act` | `input$cap2act`         | 8760 |            |
-| `pStorageOutCap2act` | `output$cap2act`        | 8760 |            |
-| `pStorageInp2outLo`  | `inp2out$inp2out.lo`    | 0    | ry         |
-| `pStorageInp2outUp`  | `inp2out$inp2out.up`    | ∞    | ry         |
-| `pStorageInp2stgLo`  | `inp2stg$inp2stg.lo`    | 0    | ry         |
-| `pStorageInp2stgUp`  | `inp2stg$inp2stg.up`    | ∞    | ry         |
-| `pStorageOlife`      | `vintage$olife`         | 1    | r          |
-| `pStorageCostStore`  | `varom$stg.varom`       | 0    | ryt        |
-| `pStorageCostInp`    | `varom$inp.varom`       | 0    | ryt        |
-| `pStorageCostOut`    | `varom$out.varom`       | 0    | ryt        |
-| `pStorageTargetCost` | `target$stg.af.cost`    | 0    | tier,r,y,t |
-| `pStorageDurationUp` | `duration$duration.up`  | ∞    | ry         |
-| `pStorageDurationLo` | `duration$duration.lo`  | 0    | ry         |
-| `pStorageAfLo`       | `af$stg.af.lo`          | 0    | ryt        |
-| `pStorageAfUp`       | `af$stg.af.up`          | 1    | ryt        |
-| `pStorageTarget`     | `target$stg.af.target`  | 0    | tier,r,y,t |
-| `pStorageInpAfUp`    | `af$inp.af.up`          | 1    | cryt       |
-| `pStorageInpAfLo`    | `af$inp.af.lo`          | 0    | cryt       |
-| `pStorageOutAfUp`    | `af$out.af.up`          | 1    | cryt       |
-| `pStorageOutAfLo`    | `af$out.af.lo`          | 0    | cryt       |
-| `pStorageNCap2Stg`   | `aeff$ncap2stg`         | 0    | cryt       |
-| `pStorageStartLevel` | `startLevel$startLevel` | 0    | cryt       |
+| name                    | from                    | def  | dims       |
+|-------------------------|-------------------------|------|------------|
+| `pStorageVariantWeight` |                         |      |            |
+| `pStorageInpEff`        | `seff$inp.eff`          | 1    | cryt       |
+| `pStorageOutEff`        | `seff$out.eff`          | 1    | cryt       |
+| `pStorageStgEff`        | `seff$stg.eff`          | 1    | cryt       |
+| `pStorageInpCap2act`    | `input$cap2act`         | 8760 |            |
+| `pStorageOutCap2act`    | `output$cap2act`        | 8760 |            |
+| `pStorageInp2outLo`     | `inp2out$inp2out.lo`    | 0    | ry         |
+| `pStorageInp2outUp`     | `inp2out$inp2out.up`    | ∞    | ry         |
+| `pStorageInp2stgLo`     | `inp2stg$inp2stg.lo`    | 0    | ry         |
+| `pStorageInp2stgUp`     | `inp2stg$inp2stg.up`    | ∞    | ry         |
+| `pStorageOlife`         | `vintage$olife`         | 1    | r          |
+| `pStorageCostStore`     | `varom$stg.varom`       | 0    | ryt        |
+| `pStorageCostInp`       | `varom$inp.varom`       | 0    | ryt        |
+| `pStorageCostOut`       | `varom$out.varom`       | 0    | ryt        |
+| `pStorageTargetCost`    | `target$stg.af.cost`    | 0    | tier,r,y,t |
+| `pStorageDurationUp`    | `duration$duration.up`  | ∞    | ry         |
+| `pStorageDurationLo`    | `duration$duration.lo`  | 0    | ry         |
+| `pStorageAfLo`          | `af$stg.af.lo`          | 0    | ryt        |
+| `pStorageAfUp`          | `af$stg.af.up`          | 1    | ryt        |
+| `pStorageTarget`        | `target$stg.af.target`  | 0    | tier,r,y,t |
+| `pStorageInpAfUp`       | `af$inp.af.up`          | 1    | cryt       |
+| `pStorageInpAfLo`       | `af$inp.af.lo`          | 0    | cryt       |
+| `pStorageOutAfUp`       | `af$out.af.up`          | 1    | cryt       |
+| `pStorageOutAfLo`       | `af$out.af.lo`          | 0    | cryt       |
+| `pStorageNCap2Stg`      | `aeff$ncap2stg`         | 0    | cryt       |
+| `pStorageStartLevel`    | `startLevel$startLevel` | 0    | cryt       |
 
 Storage: auxiliary flows
 
@@ -317,32 +321,39 @@ Storage: auxiliary flows
 
 Trade
 
-| name                | from               | def | dims  |
-|---------------------|--------------------|-----|-------|
-| `pTradeWacc`        | `invcost$wacc`     | 0   | ry    |
-| `pTradePayback`     | `invcost$payback`  | 0   | ry    |
-| `pTradeIrEff`       | `trade$teff`       | 1   | rryt  |
-| `pTradeIrUp`        | `trade$ava.up`     | ∞   | rryt  |
-| `pTradeIrLo`        | `trade$ava.lo`     | 0   | rryt  |
-| `pTradeIrVarom`     | `varom$varom`      | 0   | rryt  |
-| `pTradeIrMarkup`    | `varom$markup`     | 0   | rryt  |
-| `pTradeIrCsrc2Ainp` | `aeff$csrc2ainp`   | 0   | crryt |
-| `pTradeIrCsrc2Aout` | `aeff$csrc2aout`   | 0   | crryt |
-| `pTradeIrCdst2Ainp` | `aeff$cdst2ainp`   | 0   | crryt |
-| `pTradeIrCdst2Aout` | `aeff$cdst2aout`   | 0   | crryt |
-| `pTradeStock`       | `capacity$stock`   | 0   | y     |
-| `pTradeCapUp`       | `capacity$cap.up`  | ∞   | y     |
-| `pTradeCapLo`       | `capacity$cap.lo`  | 0   | y     |
-| `pTradeNewCapUp`    | `capacity$ncap.up` | ∞   | y     |
-| `pTradeNewCapLo`    | `capacity$ncap.lo` | 0   | y     |
-| `pTradeRetUp`       | `capacity$ret.up`  | ∞   | y     |
-| `pTradeRetLo`       | `capacity$ret.lo`  | 0   | y     |
-| `pTradeOlife`       | `vintage$olife`    | 1   |       |
-| `pTradeInvcost`     | `invcost$invcost`  | 0   | ry    |
-| `pTradeEac`         | `invcost$eac`      | 0   | ry    |
-| `pTradeRetCost`     | `invcost$retcost`  | 0   | ry    |
-| `pTradeFixom`       | `fixom$fixom`      | 0   | ry    |
-| `pTradeCap2Act`     | `cap2act`          | 1   |       |
+| name                  | from               | def | dims  |
+|-----------------------|--------------------|-----|-------|
+| `pTradeVariantWeight` |                    |     |       |
+| `pTradeWacc`          | `invcost$wacc`     | 0   | ry    |
+| `pTradePayback`       | `invcost$payback`  | 0   | ry    |
+| `pTradeIrEff`         | `trade$teff`       | 1   | rryt  |
+| `pTradeIrUp`          | `trade$ava.up`     | ∞   | rryt  |
+| `pTradeIrLo`          | `trade$ava.lo`     | 0   | rryt  |
+| `pTradeIrVarom`       | `varom$varom`      | 0   | rryt  |
+| `pTradeIrMarkup`      | `varom$markup`     | 0   | rryt  |
+| `pTradeIrCsrc2Ainp`   | `aeff$csrc2ainp`   | 0   | crryt |
+| `pTradeIrCsrc2Aout`   | `aeff$csrc2aout`   | 0   | crryt |
+| `pTradeIrCdst2Ainp`   | `aeff$cdst2ainp`   | 0   | crryt |
+| `pTradeIrCdst2Aout`   | `aeff$cdst2aout`   | 0   | crryt |
+| `pTradeNCap2AInp`     | `aeff$ncap2ainp`   | 0   | cryt  |
+| `pTradeNCap2AOut`     | `aeff$ncap2aout`   | 0   | cryt  |
+| `pTradePho2AInp`      | `aeff$pho2ainp`    | 0   | cryt  |
+| `pTradePho2AOut`      | `aeff$pho2aout`    | 0   | cryt  |
+| `pTradeRet2AInp`      | `aeff$ret2ainp`    | 0   | cryt  |
+| `pTradeRet2AOut`      | `aeff$ret2aout`    | 0   | cryt  |
+| `pTradeStock`         | `capacity$stock`   | 0   | y     |
+| `pTradeCapUp`         | `capacity$cap.up`  | ∞   | y     |
+| `pTradeCapLo`         | `capacity$cap.lo`  | 0   | y     |
+| `pTradeNewCapUp`      | `capacity$ncap.up` | ∞   | y     |
+| `pTradeNewCapLo`      | `capacity$ncap.lo` | 0   | y     |
+| `pTradeRetUp`         | `capacity$ret.up`  | ∞   | y     |
+| `pTradeRetLo`         | `capacity$ret.lo`  | 0   | y     |
+| `pTradeOlife`         | `vintage$olife`    | 1   |       |
+| `pTradeInvcost`       | `invcost$invcost`  | 0   | ry    |
+| `pTradeEac`           | `invcost$eac`      | 0   | ry    |
+| `pTradeRetCost`       | `invcost$retcost`  | 0   | ry    |
+| `pTradeFixom`         | `fixom$fixom`      | 0   | ry    |
+| `pTradeCap2Act`       | `cap2act`          | 1   |       |
 
 Also in the model, not yet listed in `model_structure`:
 `pTradeIrAfLo`/`Up` (`trade$af.lo`/`.up`), `pTradeIrAfsLo`/`Up` (`afs`),
@@ -367,6 +378,7 @@ Supply, demand, rest of the world
 | `pImportRowUp`    | `import$imp.up`  | ∞   | ryt  |
 | `pImportRowLo`    | `import$imp.lo`  | 0   | ryt  |
 | `pImportRowPrice` | `import$price`   | 0   | ryt  |
+| `pDemScale`       | `scale$scale`    | 1   | ry   |
 
 Commodities, taxes, subsidies
 

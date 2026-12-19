@@ -238,6 +238,27 @@ Create separate trade objects to optimize different parts of the trade network
 <dt>cdst2aout</dt>
 <dd><p>numeric. Auxiliary output released in the destination region per unit of flow on the route.</p></dd>
 
+<dt>region</dt>
+<dd><p>character. Region where a capacity link takes or releases the auxiliary commodity (<code>ncap2*</code>, <code>pho2*</code>, <code>ret2*</code>). Trade capacity has no region of its own, so the row names one, as <code>invcost</code> does; <code>src</code> and <code>dst</code> stay NA on such a row.</p></dd>
+
+<dt>ncap2ainp</dt>
+<dd><p>numeric. Auxiliary input taken in <code>region</code> per unit of NEW trade capacity, once, at construction.</p></dd>
+
+<dt>ncap2aout</dt>
+<dd><p>numeric. Auxiliary output released in <code>region</code> per unit of NEW trade capacity, once, at construction.</p></dd>
+
+<dt>pho2ainp</dt>
+<dd><p>numeric. Auxiliary input taken in <code>region</code> per unit of trade capacity reaching the end of its life.</p></dd>
+
+<dt>pho2aout</dt>
+<dd><p>numeric. Auxiliary output released in <code>region</code> per unit of trade capacity reaching the end of its life.</p></dd>
+
+<dt>ret2ainp</dt>
+<dd><p>numeric. Auxiliary input taken in <code>region</code> per unit of trade capacity retired early.</p></dd>
+
+<dt>ret2aout</dt>
+<dd><p>numeric. Auxiliary output released in <code>region</code> per unit of trade capacity retired early.</p></dd>
+
 
 </dl></dd>
 

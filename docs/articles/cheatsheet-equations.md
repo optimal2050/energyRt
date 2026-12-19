@@ -5,7 +5,7 @@ equation of the model by the brick that generates it
 
 [PDF, A4, 2
 pages](https://energyRt.org/cheatsheets/energyRt-cheatsheet-equations.pdf)
-· energyRt 0.91.5.9026 (dev) · 2026-12-15
+· energyRt 0.91.5.9027 (dev) · 2026-12-18
 
 The objective
 
@@ -32,12 +32,12 @@ written out on the *Variables* sheet.
 
 Reading an equation
 
-`eqTechAfUp` *Technology availability factor upper bound* for h, r, y, t
-in meqTechAfUp
+`eqTechAfUp` *Technology availability factor upper bound* for h, r, y,
+t, w1
 
 \\\begin{aligned}
-&\textbf{vTechAct}\_{\texttt{h},\texttt{r},\texttt{y},\texttt{t}} \le \\
-&\qquad\qquad
+&\textbf{vTechAct}\_{\texttt{h},\texttt{r},\texttt{y},\texttt{t},\texttt{w1}}
+\le \\ &\qquad\qquad
 \textsf{pTechAfUp}\_{\texttt{h},\texttt{r},\texttt{y},\texttt{t}} \cdot
 \textsf{pTechCap2act}\_{\texttt{h}} \cdot
 \textbf{vTechCap}\_{\texttt{h},\texttt{r},\texttt{y}} \\ &\qquad\qquad
@@ -46,13 +46,13 @@ in meqTechAfUp
 \left\\\textnormal{weather,tech}\right\\ \in \psi\_{1}\right\]}
 \textsf{pTechWeatherAfUp}\_{\texttt{w},\texttt{h}} \\ &\qquad\qquad
 \cdot \sum\_{regionp \in \psi\_{2}} \sum\_{timeslicepp \in \psi\_{3}}
-\textsf{pWeather}\_{\texttt{w},\texttt{rp},\texttt{y},\texttt{tpp}} \\
-\end{aligned}\\
+\textsf{pWeather}\_{\texttt{w},\texttt{w1},\texttt{rp},\texttt{y},\texttt{tpp}}
+\\ \end{aligned}\\
 
 where \\\psi\_{1} :=
-\texttt{mTechWeatherAfUp}\_{\texttt{weather},\texttt{tech}}\\\
+\texttt{mTechWeatherAfUp}\_{\texttt{weather},\texttt{tech}}\\  
 \\\psi\_{2} :=
-\texttt{mWeatherRegionAt}\_{\texttt{weather},\texttt{region},\texttt{regionp}}\\\
+\texttt{mWeatherRegionAt}\_{\texttt{weather},\texttt{region},\texttt{regionp}}\\  
 \\\psi\_{3} :=
 \texttt{mTimesliceParentChildE}\_{\texttt{timeslicepp},\texttt{timeslice}}\\
 
@@ -92,23 +92,22 @@ add equations of their own, per scenario.
 
 Technology
 
-`eqTechActSng` *activity to output: the efficiency* for h, c, r, y, t in
-meqTechActSng
+`eqTechActSng` *activity to output: the efficiency* for h, c, r, y, t,
+w1
 
 \\\begin{aligned}
-&\textbf{vTechAct}\_{\texttt{h},\texttt{r},\texttt{y},\texttt{t}} = \\
-&\qquad\qquad
-\textbf{vTechOut}\_{\texttt{h},\texttt{c},\texttt{r},\texttt{y},\texttt{t}}
+&\textbf{vTechAct}\_{\texttt{h},\texttt{r},\texttt{y},\texttt{t},\texttt{w1}}
+= \\ &\qquad\qquad
+\textbf{vTechOut}\_{\texttt{h},\texttt{c},\texttt{r},\texttt{y},\texttt{t},\texttt{w1}}
 \div
 \textsf{pTechCact2cout}\_{\texttt{h},\texttt{c},\texttt{r},\texttt{y},\texttt{t}}
 \\ \end{aligned}\\
 
-`eqTechAfUp` *activity within the available capacity* for h, r, y, t in
-meqTechAfUp
+`eqTechAfUp` *activity within the available capacity* for h, r, y, t, w1
 
 \\\begin{aligned}
-&\textbf{vTechAct}\_{\texttt{h},\texttt{r},\texttt{y},\texttt{t}} \le \\
-&\qquad\qquad
+&\textbf{vTechAct}\_{\texttt{h},\texttt{r},\texttt{y},\texttt{t},\texttt{w1}}
+\le \\ &\qquad\qquad
 \textsf{pTechAfUp}\_{\texttt{h},\texttt{r},\texttt{y},\texttt{t}} \cdot
 \textsf{pTechCap2act}\_{\texttt{h}} \cdot
 \textbf{vTechCap}\_{\texttt{h},\texttt{r},\texttt{y}} \\ &\qquad\qquad
@@ -116,8 +115,8 @@ meqTechAfUp
 \prod\_{\text{weather}}
 \textsf{pTechWeatherAfUp}\_{\texttt{w},\texttt{h}} \\ &\qquad\qquad
 \cdot \sum\_{\texttt{regionp}} \sum\_{\texttt{timeslicepp}}
-\textsf{pWeather}\_{\texttt{w},\texttt{rp},\texttt{y},\texttt{tpp}} \\
-\end{aligned}\\
+\textsf{pWeather}\_{\texttt{w},\texttt{w1},\texttt{rp},\texttt{y},\texttt{tpp}}
+\\ \end{aligned}\\
 
 `eqTechCap` *capacity = stock + new capacity still in operation* for h,
 r, y in mTechSpan
@@ -129,7 +128,10 @@ r, y in mTechSpan
 \textbf{vTechNewCap}\_{\texttt{h},\texttt{r},\texttt{yp}} \\
 &\qquad\qquad - \sum\_{\texttt{yeare}}
 \textbf{vTechRetiredNewCap}\_{\texttt{h},\texttt{r},\texttt{yp},\texttt{ye}}
-\cdot \textsf{pPeriodLen}\_{\texttt{ye}} \\ \end{aligned}\\
+\cdot \textsf{pPeriodLen}\_{\texttt{ye}} \\ &\qquad\qquad +
+\sum\_{\texttt{techp}} \textsf{pTechVariantWeight}\_{\texttt{hp}} \cdot
+\textbf{vTechCap}\_{\texttt{hp},\texttt{r},\texttt{y}} \\
+\end{aligned}\\
 
 `eqTechNewCapUp` *new capacity and its bound: both per year* for h, r, y
 in mTechNewCapUp
@@ -146,14 +148,14 @@ in mTechNewCapUp
 \textsf{pTechFixom}\_{\texttt{h},\texttt{r},\texttt{y}} \cdot
 \textbf{vTechCap}\_{\texttt{h},\texttt{r},\texttt{y}} \\ \end{aligned}\\
 
-`eqTechRampUp` *Technology ramp up* for h, r, y, t, tp in mTechRampUp
+`eqTechRampUp` *Technology ramp up* for h, r, y, t, tp, w1
 
 \\\begin{aligned}
-&\textbf{vTechAct}\_{\texttt{h},\texttt{r},\texttt{y},\texttt{tp}} \cdot
-\textsf{pTimesliceShare}\_{\texttt{t}} \div
+&\textbf{vTechAct}\_{\texttt{h},\texttt{r},\texttt{y},\texttt{tp},\texttt{w1}}
+\cdot \textsf{pTimesliceShare}\_{\texttt{t}} \div
 \textsf{pTimesliceShare}\_{\texttt{tp}} \\ &\qquad\qquad -
-\textbf{vTechAct}\_{\texttt{h},\texttt{r},\texttt{y},\texttt{t}} \\
-&\qquad\qquad \le \textsf{pTimesliceShare}\_{\texttt{t}} \cdot
+\textbf{vTechAct}\_{\texttt{h},\texttt{r},\texttt{y},\texttt{t},\texttt{w1}}
+\\ &\qquad\qquad \le \textsf{pTimesliceShare}\_{\texttt{t}} \cdot
 \textsf{pTimesliceShare}\_{\texttt{t}} \\ &\qquad\qquad \cdot
 \textsf{pTechCap2act}\_{\texttt{h}} \div
 \textsf{pTechRampUp}\_{\texttt{h},\texttt{r},\texttt{y},\texttt{t}}
@@ -163,10 +165,10 @@ in mTechNewCapUp
 Storage
 
 `eqStorageLevel` *the level, from one timeslice to the next* for s, c,
-r, y, tp, t in meqStorageLevel
+r, y, tp, t, w1
 
 \\\begin{aligned}
-&\textbf{vStorageLevel}\_{\texttt{s},\texttt{c},\texttt{r},\texttt{y},\texttt{t}}
+&\textbf{vStorageLevel}\_{\texttt{s},\texttt{c},\texttt{r},\texttt{y},\texttt{t},\texttt{w1}}
 = \\ &\qquad\qquad
 \textsf{pStorageStartLevel}\_{\texttt{s},\texttt{c},\texttt{r},\texttt{y},\texttt{t}}
 \\ &\qquad\qquad + \bigl\[
@@ -175,30 +177,30 @@ r, y, tp, t in meqStorageLevel
 \bigr\] \\ &\qquad\qquad + \sum\_{\texttt{commp}}
 \textsf{pStorageInpEff}\_{\texttt{s},\texttt{cp},\texttt{r},\texttt{y},\texttt{tp}}
 \cdot
-\textbf{vStorageInp}\_{\texttt{s},\texttt{cp},\texttt{r},\texttt{y},\texttt{tp}}
+\textbf{vStorageInp}\_{\texttt{s},\texttt{cp},\texttt{r},\texttt{y},\texttt{tp},\texttt{w1}}
 \\ &\qquad\qquad + \sum\_{\texttt{commp}, \texttt{regionp}}
 \textsf{pStorageInpEff}\_{\texttt{s},\texttt{cp},\texttt{r},\texttt{y},\texttt{tp}}
 \cdot
-\textbf{vStorageInp}\_{\texttt{s},\texttt{cp},\texttt{rp},\texttt{y},\texttt{tp}}
+\textbf{vStorageInp}\_{\texttt{s},\texttt{cp},\texttt{rp},\texttt{y},\texttt{tp},\texttt{w1}}
 \\ &\qquad\qquad + \bigl\[
 \textsf{pStorageStgEff}\_{\texttt{s},\texttt{c},\texttt{r},\texttt{y},\texttt{t}}
 ^ {\textsf{pTimesliceShare}\_{\texttt{t}}} \bigr\] \cdot
-\textbf{vStorageLevel}\_{\texttt{s},\texttt{c},\texttt{r},\texttt{y},\texttt{tp}}
+\textbf{vStorageLevel}\_{\texttt{s},\texttt{c},\texttt{r},\texttt{y},\texttt{tp},\texttt{w1}}
 \\ &\qquad\qquad - \sum\_{\texttt{commp}}
-\textbf{vStorageOut}\_{\texttt{s},\texttt{cp},\texttt{r},\texttt{y},\texttt{tp}}
-\div
+\textbf{vStorageOut}\_{\texttt{s},\texttt{cp},\texttt{r},\texttt{y},\texttt{tp},\texttt{w1}}
+\\ &\qquad\qquad \div
 \textsf{pStorageOutEff}\_{\texttt{s},\texttt{cp},\texttt{r},\texttt{y},\texttt{tp}}
 \\ \end{aligned}\\
 
 `eqStorageOutLevel` *Storage output limited by the level* for s, c, r,
-y, t in mvStorageLevel
+y, t, w1
 
 \\\begin{aligned} &\sum\_{\texttt{commp}}
-\textbf{vStorageOut}\_{\texttt{s},\texttt{cp},\texttt{r},\texttt{y},\texttt{t}}
+\textbf{vStorageOut}\_{\texttt{s},\texttt{cp},\texttt{r},\texttt{y},\texttt{t},\texttt{w1}}
 \div
 \textsf{pStorageOutEff}\_{\texttt{s},\texttt{cp},\texttt{r},\texttt{y},\texttt{t}}
 \\ &\qquad\qquad \le
-\textbf{vStorageLevel}\_{\texttt{s},\texttt{c},\texttt{r},\texttt{y},\texttt{t}}
+\textbf{vStorageLevel}\_{\texttt{s},\texttt{c},\texttt{r},\texttt{y},\texttt{t},\texttt{w1}}
 \\ \end{aligned}\\
 
 `eqStorageDurationUp` *energy capacity against power capacity* for s, r,
@@ -222,7 +224,10 @@ alike* for s, r, y in mStorageOutCap
 \textbf{vStorageOutNewCap}\_{\texttt{s},\texttt{r},\texttt{yp}} \\
 &\qquad\qquad - \sum\_{\texttt{yeare}}
 \textbf{vStorageOutRetiredNewCap}\_{\texttt{s},\texttt{r},\texttt{yp},\texttt{ye}}
-\cdot \textsf{pPeriodLen}\_{\texttt{ye}} \\ \end{aligned}\\
+\cdot \textsf{pPeriodLen}\_{\texttt{ye}} \\ &\qquad\qquad +
+\sum\_{\texttt{stgp}} \textsf{pStorageVariantWeight}\_{\texttt{sp}}
+\cdot \textbf{vStorageOutCap}\_{\texttt{sp},\texttt{r},\texttt{y}} \\
+\end{aligned}\\
 
 Equations in R
 
@@ -240,32 +245,35 @@ and conditions.
 
 Supply, demand, trade
 
-`eqSupAvaUp` *Supply availability upper bound* for u, c, r, y, t in
-mSupAvaUp
+`eqSupAvaUp` *Supply availability upper bound* for u, c, r, y, t, w1
 
 \\\begin{aligned}
-&\textbf{vSupOut}\_{\texttt{u},\texttt{c},\texttt{r},\texttt{y},\texttt{t}}
+&\textbf{vSupOut}\_{\texttt{u},\texttt{c},\texttt{r},\texttt{y},\texttt{t},\texttt{w1}}
 \le \\ &\qquad\qquad
 \textsf{pSupAvaUp}\_{\texttt{u},\texttt{c},\texttt{r},\texttt{y},\texttt{t}}
 \cdot \prod\_{\text{weather}}
 \textsf{pSupWeatherUp}\_{\texttt{w},\texttt{u}} \\ &\qquad\qquad \cdot
 \sum\_{\texttt{regionp}} \sum\_{\texttt{timeslicepp}}
-\textsf{pWeather}\_{\texttt{w},\texttt{rp},\texttt{y},\texttt{tpp}} \\
-\end{aligned}\\
-
-`eqDemInp` *demand is met* for c, r, y, t in mvDemInp
-
-\\\begin{aligned}
-&\textbf{vDemInp}\_{\texttt{c},\texttt{r},\texttt{y},\texttt{t}} =
-\sum\_{\text{dem}}
-\textsf{pDemand}\_{\texttt{d},\texttt{c},\texttt{r},\texttt{y},\texttt{t}}
+\textsf{pWeather}\_{\texttt{w},\texttt{w1},\texttt{rp},\texttt{y},\texttt{tpp}}
 \\ \end{aligned}\\
 
-`eqTradeIrAfUp` *flow within the line capacity* for z, c, rs, rd, y, t
-in meqTradeIrAfUp
+`eqDemInp` *demand is met* for c, r, y, t, w1
 
 \\\begin{aligned}
-&\textbf{vTradeIr}\_{\texttt{z},\texttt{c},\texttt{rs},\texttt{rd},\texttt{y},\texttt{t}}
+&\textbf{vDemInp}\_{\texttt{c},\texttt{r},\texttt{y},\texttt{t},\texttt{w1}}
+= \\ &\qquad\qquad \sum\_{\text{dem}}
+\textsf{pDemand}\_{\texttt{d},\texttt{c},\texttt{r},\texttt{y},\texttt{t}}
+\cdot \textsf{pDemScale}\_{\texttt{d},\texttt{r},\texttt{y}} \\
+&\qquad\qquad \cdot \prod\_{\text{weather}}
+\textsf{pDemWeather}\_{\texttt{w},\texttt{d}} \cdot
+\sum\_{\texttt{regionp}} \sum\_{\texttt{timeslicepp}}
+\textsf{pWeather}\_{\texttt{w},\texttt{w1},\texttt{rp},\texttt{y},\texttt{tpp}}
+\\ \end{aligned}\\
+
+`eqTradeIrAfUp` *flow within the line capacity* for z, c, r, r, y, t, w1
+
+\\\begin{aligned}
+&\textbf{vTradeIr}\_{\texttt{z},\texttt{c},\texttt{rs},\texttt{rd},\texttt{y},\texttt{t},\texttt{w1}}
 \le \\ &\qquad\qquad
 \textsf{pTradeIrAfUp}\_{\texttt{z},\texttt{rs},\texttt{rd},\texttt{y},\texttt{t}}
 \cdot \textsf{pTradeCap2Act}\_{\texttt{z}} \cdot
@@ -274,8 +282,8 @@ in meqTradeIrAfUp
 \textsf{pTradeWeatherAfUp}\_{\texttt{w},\texttt{z},\texttt{rs},\texttt{rd}}
 \\ &\qquad\qquad \cdot \sum\_{\texttt{regionp}}
 \sum\_{\texttt{timeslicepp}}
-\textsf{pWeather}\_{\texttt{w},\texttt{rp},\texttt{y},\texttt{tpp}} \\
-\end{aligned}\\
+\textsf{pWeather}\_{\texttt{w},\texttt{w1},\texttt{rp},\texttt{y},\texttt{tpp}}
+\\ \end{aligned}\\
 
 `eqSupReserve` *Cumulative supply (use of reserve)* for u, c, r in
 mvSupReserve
@@ -284,8 +292,10 @@ mvSupReserve
 &\textbf{vSupReserve}\_{\texttt{u},\texttt{c},\texttt{r}} = \\
 &\qquad\qquad \sum\_{\texttt{y}, \texttt{t}}
 \textsf{pPeriodLen}\_{\texttt{y}} \cdot
-\textsf{pTimesliceWeight}\_{\texttt{y},\texttt{t}} \cdot
-\textbf{vSupOut}\_{\texttt{u},\texttt{c},\texttt{r},\texttt{y},\texttt{t}}
+\textsf{pTimesliceWeight}\_{\texttt{y},\texttt{t}} \\ &\qquad\qquad
+\cdot \sum\_{\text{wyear}}
+\textsf{pWyearWeight}\_{\texttt{w1},\texttt{y}} \cdot
+\textbf{vSupOut}\_{\texttt{u},\texttt{c},\texttt{r},\texttt{y},\texttt{t},\texttt{w1}}
 \\ \end{aligned}\\
 
 `eqSupCost` *Supply costs* for u, r, y in mvSupCost
@@ -294,71 +304,72 @@ mvSupReserve
 = \\ &\qquad\qquad \sum\_{\texttt{c}, \texttt{t}}
 \textsf{pSupCost}\_{\texttt{u},\texttt{c},\texttt{r},\texttt{y},\texttt{t}}
 \cdot \textsf{pTimesliceWeight}\_{\texttt{y},\texttt{t}} \\
-&\qquad\qquad \cdot
-\textbf{vSupOut}\_{\texttt{u},\texttt{c},\texttt{r},\texttt{y},\texttt{t}}
+&\qquad\qquad \cdot \sum\_{\text{wyear}}
+\textsf{pWyearWeight}\_{\texttt{w1},\texttt{y}} \cdot
+\textbf{vSupOut}\_{\texttt{u},\texttt{c},\texttt{r},\texttt{y},\texttt{t},\texttt{w1}}
 \\ \end{aligned}\\
 
-`eqTradeCapFlow` *Trade capacity to activity* for z, c, y, t in
-meqTradeCapFlow
+`eqTradeCapFlow` *Trade capacity to activity* for z, c, y, t, w1
 
 \\\begin{aligned} &\textsf{pTimesliceShare}\_{\texttt{t}} \cdot
 \textsf{pTradeCap2Act}\_{\texttt{z}} \cdot
 \textbf{vTradeCap}\_{\texttt{z},\texttt{y}} \\ &\qquad\qquad \ge
 \sum\_{\texttt{src}, \texttt{dst}}
-\textbf{vTradeIr}\_{\texttt{z},\texttt{c},\texttt{rs},\texttt{rd},\texttt{y},\texttt{t}}
+\textbf{vTradeIr}\_{\texttt{z},\texttt{c},\texttt{rs},\texttt{rd},\texttt{y},\texttt{t},\texttt{w1}}
 \\ \end{aligned}\\
 
 Balance and emissions
 
-`eqBal` *Commodity balance* for c, r, y, t in mvBalance
+`eqBal` *Commodity balance* for c, r, y, t, w1
 
 \\\begin{aligned}
-&\textbf{vBalance}\_{\texttt{c},\texttt{r},\texttt{y},\texttt{t}} =
-\textbf{vOutTot}\_{\texttt{c},\texttt{r},\texttt{y},\texttt{t}} -
-\textbf{vInpTot}\_{\texttt{c},\texttt{r},\texttt{y},\texttt{t}} \\
-\end{aligned}\\
+&\textbf{vBalance}\_{\texttt{c},\texttt{r},\texttt{y},\texttt{t},\texttt{w1}}
+= \\ &\qquad\qquad
+\textbf{vOutTot}\_{\texttt{c},\texttt{r},\texttt{y},\texttt{t},\texttt{w1}} -
+\textbf{vInpTot}\_{\texttt{c},\texttt{r},\texttt{y},\texttt{t},\texttt{w1}}
+\\ \end{aligned}\\
 
 `eqOutTot` *everything that supplies a commodity; `eqInpTot` everything
-that takes it* for c, r, y, t in mvOutTot
+that takes it* for c, r, y, t, w1
 
 \\\begin{aligned}
-&\textbf{vOutTot}\_{\texttt{c},\texttt{r},\texttt{y},\texttt{t}} = \\
-&\qquad\qquad
-\textbf{vDummyImport}\_{\texttt{c},\texttt{r},\texttt{y},\texttt{t}} +
-\textbf{vSupOutTot}\_{\texttt{c},\texttt{r},\texttt{y},\texttt{t}} \\
-&\qquad\qquad +
-\textbf{vEmsFuelTot}\_{\texttt{c},\texttt{r},\texttt{y},\texttt{t}} +
-\textbf{vAggOutTot}\_{\texttt{c},\texttt{r},\texttt{y},\texttt{t}} \\
-&\qquad\qquad +
-\textbf{vTechOutTot}\_{\texttt{c},\texttt{r},\texttt{y},\texttt{t}} +
-\textbf{vStorageOutTot}\_{\texttt{c},\texttt{r},\texttt{y},\texttt{t}}
+&\textbf{vOutTot}\_{\texttt{c},\texttt{r},\texttt{y},\texttt{t},\texttt{w1}}
+= \\ &\qquad\qquad
+\textbf{vDummyImport}\_{\texttt{c},\texttt{r},\texttt{y},\texttt{t},\texttt{w1}} +
+\textbf{vSupOutTot}\_{\texttt{c},\texttt{r},\texttt{y},\texttt{t},\texttt{w1}}
 \\ &\qquad\qquad +
-\textbf{vImportTot}\_{\texttt{c},\texttt{r},\texttt{y},\texttt{t}} +
-\textbf{vTradeIrAOutTot}\_{\texttt{c},\texttt{r},\texttt{y},\texttt{t}}
+\textbf{vEmsFuelTot}\_{\texttt{c},\texttt{r},\texttt{y},\texttt{t},\texttt{w1}} +
+\textbf{vAggOutTot}\_{\texttt{c},\texttt{r},\texttt{y},\texttt{t},\texttt{w1}}
+\\ &\qquad\qquad +
+\textbf{vTechOutTot}\_{\texttt{c},\texttt{r},\texttt{y},\texttt{t},\texttt{w1}} +
+\textbf{vStorageOutTot}\_{\texttt{c},\texttt{r},\texttt{y},\texttt{t},\texttt{w1}}
+\\ &\qquad\qquad +
+\textbf{vImportTot}\_{\texttt{c},\texttt{r},\texttt{y},\texttt{t},\texttt{w1}} +
+\textbf{vTradeIrAOutTot}\_{\texttt{c},\texttt{r},\texttt{y},\texttt{t},\texttt{w1}}
 \\ &\qquad\qquad + \sum\_{\texttt{timeslicep}}
 \textsf{pTimesliceAgg}\_{\texttt{y},\texttt{t},\texttt{tp}} \cdot
-\textbf{vOutTot}\_{\texttt{c},\texttt{r},\texttt{y},\texttt{tp}} \\
-&\qquad\qquad + \sum\_{\texttt{regionp}}
-\textbf{vOutTot}\_{\texttt{c},\texttt{rp},\texttt{y},\texttt{t}} \\
-\end{aligned}\\
+\textbf{vOutTot}\_{\texttt{c},\texttt{r},\texttt{y},\texttt{tp},\texttt{w1}}
+\\ &\qquad\qquad + \sum\_{\texttt{regionp}}
+\textbf{vOutTot}\_{\texttt{c},\texttt{rp},\texttt{y},\texttt{t},\texttt{w1}}
+\\ \end{aligned}\\
 
 `eqBalFx` *no excess, no deficit (`…Lo`: excess allowed, `…Up`: deficit
-allowed)* for c, r, y, t in meqBalFx
+allowed)* for c, r, y, t, w1
 
 \\\begin{aligned}
-&\textbf{vBalance}\_{\texttt{c},\texttt{r},\texttt{y},\texttt{t}} = 0 \\
-\end{aligned}\\
+&\textbf{vBalance}\_{\texttt{c},\texttt{r},\texttt{y},\texttt{t},\texttt{w1}}
+= 0 \\ \end{aligned}\\
 
-`eqEmsFuelTot` *emissions from fuels used* for c, r, y, t in mEmsFuelTot
+`eqEmsFuelTot` *emissions from fuels used* for c, r, y, t, w1
 
 \\\begin{aligned}
-&\textbf{vEmsFuelTot}\_{\texttt{c},\texttt{r},\texttt{y},\texttt{t}} =
-\\ &\qquad\qquad \sum\_{\texttt{commp}}
+&\textbf{vEmsFuelTot}\_{\texttt{c},\texttt{r},\texttt{y},\texttt{t},\texttt{w1}}
+= \\ &\qquad\qquad \sum\_{\texttt{commp}}
 \textsf{pEmissionFactor}\_{\texttt{c},\texttt{cp}} \cdot
 \sum\_{\text{tech}} \textsf{pTechEmisComm}\_{\texttt{h},\texttt{cp}} \\
 &\qquad\qquad \cdot \sum\_{\texttt{timeslicep}}
 \textsf{pTimesliceAgg}\_{\texttt{y},\texttt{t},\texttt{tp}} \cdot
-\textbf{vTechInp}\_{\texttt{h},\texttt{cp},\texttt{r},\texttt{y},\texttt{tp}}
+\textbf{vTechInp}\_{\texttt{h},\texttt{cp},\texttt{r},\texttt{y},\texttt{tp},\texttt{w1}}
 \\ \end{aligned}\\
 
 All equations: objective and costs

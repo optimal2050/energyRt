@@ -202,7 +202,7 @@ panels:
           unit: its unit
       - slot: aeff
         class: trade
-        short: aux flow per unit of flow on a route
+        short: aux flow per unit of flow on a route, or of capacity in `region`
         cols:
           acomm: auxiliary commodity
           src: source region
@@ -211,6 +211,12 @@ panels:
           csrc2aout: aux output at the source
           cdst2ainp: aux input at the destination
           cdst2aout: aux output at the destination
+          ncap2ainp: aux input per new capacity
+          ncap2aout: aux output per new capacity
+          pho2ainp: aux input at the end of life
+          pho2aout: aux output at the end of life
+          ret2ainp: aux input at early retirement
+          ret2aout: aux output at early retirement
       - slot: weather
         class: trade
         short: route rating from a `weather` series

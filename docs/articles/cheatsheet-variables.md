@@ -5,7 +5,7 @@ are free, and how the costs add up to the objective
 
 [PDF, A4, one
 page](https://energyRt.org/cheatsheets/energyRt-cheatsheet-variables.pdf)
-· energyRt 0.91.5.9026 (dev) · 2026-12-15
+· energyRt 0.91.5.9027 (dev) · 2026-12-18
 
 Variables are the solution
 
@@ -93,13 +93,13 @@ factor is its default, 1. No weight is set, so `pObjWeight` is 1.
 
 Technology
 
-|             |                       |      |
-|-------------|-----------------------|------|
-| `vTechAct`  | activity              | ryt  |
-| `vTechInp`  | input of a commodity  | cryt |
-| `vTechOut`  | output of a commodity | cryt |
-| `vTechAInp` | auxiliary input       | cryt |
-| `vTechAOut` | auxiliary output      | cryt |
+|             |                       |               |
+|-------------|-----------------------|---------------|
+| `vTechAct`  | activity              | r,y,t,wyear   |
+| `vTechInp`  | input of a commodity  | c,r,y,t,wyear |
+| `vTechOut`  | output of a commodity | c,r,y,t,wyear |
+| `vTechAInp` | auxiliary input       | c,r,y,t,wyear |
+| `vTechAOut` | auxiliary output      | c,r,y,t,wyear |
 
 |                      |                                        |     |
 |----------------------|----------------------------------------|-----|
@@ -129,14 +129,14 @@ follow the same pattern.
 
 Storage
 
-|                 |                                       |              |
-|-----------------|---------------------------------------|--------------|
-| `vStorageAInp`  | auxiliary input                       | cryt         |
-| `vStorageAOut`  | auxiliary output                      | cryt         |
-| `vStorageInp`   | charging                              | cryt         |
-| `vStorageOut`   | discharging                           | cryt         |
-| `vStorageLevel` | stored amount (a level)               | cryt         |
-| `vStorageShort` | shortfall below a tier's level target | tier,c,r,y,t |
+|                 |                                       |                    |
+|-----------------|---------------------------------------|--------------------|
+| `vStorageAInp`  | auxiliary input                       | c,r,y,t,wyear      |
+| `vStorageAOut`  | auxiliary output                      | c,r,y,t,wyear      |
+| `vStorageInp`   | charging                              | c,r,y,t,wyear      |
+| `vStorageOut`   | discharging                           | c,r,y,t,wyear      |
+| `vStorageLevel` | stored amount (a level)               | c,r,y,t,wyear      |
+| `vStorageShort` | shortfall below a tier's level target | tier,c,r,y,t,wyear |
 
 |                            |                                       |     |
 |----------------------------|---------------------------------------|-----|
@@ -160,54 +160,54 @@ Storage
 
 Trade
 
-|                       |                                       |       |
-|-----------------------|---------------------------------------|-------|
-| `vTradeRetiredStock`  | stock retired early                   | y     |
-| `vTradeRetiredNewCap` | new capacity retired early            | yy    |
-| `vTradeStockCap`      | surviving stock                       | y     |
-| `vTradePhaseOut`      | capacity reaching the end of its life | y     |
-| `vTradeStockPhaseOut` | stock leaving on its schedule         | y     |
-| `vTradeIr`            | flow on a route, at the sender        | crryt |
-| `vTradeIrAInp`        | auxiliary input                       | cryt  |
-| `vTradeIrAOut`        | auxiliary output                      | cryt  |
-| `vTradeCap`           | route capacity                        | y     |
-| `vTradeNewCap`        | new route capacity                    | y     |
+|  |  |  |
+|----|----|----|
+| `vTradeRetiredStock` | stock retired early | y |
+| `vTradeRetiredNewCap` | new capacity retired early | yy |
+| `vTradeStockCap` | surviving stock | y |
+| `vTradePhaseOut` | capacity reaching the end of its life | y |
+| `vTradeStockPhaseOut` | stock leaving on its schedule | y |
+| `vTradeIr` | flow on a route, at the sender | c,r,r,y,t,wyear |
+| `vTradeIrAInp` | auxiliary input | c,r,y,t,wyear |
+| `vTradeIrAOut` | auxiliary output | c,r,y,t,wyear |
+| `vTradeCap` | route capacity | y |
+| `vTradeNewCap` | new route capacity | y |
 
 `vTradeIr` is indexed by `src` and `dst`; the receiver gets it times
 `pTradeIrEff`.
 
 Supply, demand, rest of the world
 
-|                 |                                    |      |
-|-----------------|------------------------------------|------|
-| `vSupOut`       | supply used                        | cryt |
-| `vSupReserve`   | cumulative supply over the horizon | cr   |
-| `vDemInp`       | demand met (equals pDemand)        | cryt |
-| `vExportRowCum` | cumulative export                  | c    |
-| `vExportRow`    | export to the rest of the world    | cryt |
-| `vImportRowCum` | cumulative import                  | c    |
-| `vImportRow`    | import from the rest of the world  | cryt |
+|                 |                                    |               |
+|-----------------|------------------------------------|---------------|
+| `vSupOut`       | supply used                        | c,r,y,t,wyear |
+| `vSupReserve`   | cumulative supply over the horizon | cr            |
+| `vDemInp`       | demand met (equals pDemand)        | c,r,y,t,wyear |
+| `vExportRowCum` | cumulative export                  | c             |
+| `vExportRow`    | export to the rest of the world    | c,r,y,t,wyear |
+| `vImportRowCum` | cumulative import                  | c             |
+| `vImportRow`    | import from the rest of the world  | c,r,y,t,wyear |
 
 Balances, totals, emissions
 
-|                   |                                  |      |
-|-------------------|----------------------------------|------|
-| `vEmsFuelTot`     | emissions from fuel burnt        | cryt |
-| `vBalance`        | output − input of a commodity    | cryt |
-| `vAggOutTot`      | output of an aggregate commodity | cryt |
-| `vOutTot`         | total output, all sources        | cryt |
-| `vInpTot`         | total input, all uses            | cryt |
-| `vSupOutTot`      | total supply                     | cryt |
-| `vTechInpTot`     | technology input, main + aux     | cryt |
-| `vTechOutTot`     | technology output, main + aux    | cryt |
-| `vStorageInpTot`  | input to storages                | cryt |
-| `vStorageOutTot`  | output of storages               | cryt |
-| `vDummyImport`    | balance slack, import (debug)    | cryt |
-| `vDummyExport`    | balance slack, export (debug)    | cryt |
-| `vImportTot`      | trade received + ROW import      | cryt |
-| `vExportTot`      | trade sent + ROW export          | cryt |
-| `vTradeIrAInpTot` | auxiliary input to trade         | cryt |
-| `vTradeIrAOutTot` | auxiliary output of trade        | cryt |
+|                   |                                  |               |
+|-------------------|----------------------------------|---------------|
+| `vEmsFuelTot`     | emissions from fuel burnt        | c,r,y,t,wyear |
+| `vBalance`        | output − input of a commodity    | c,r,y,t,wyear |
+| `vAggOutTot`      | output of an aggregate commodity | c,r,y,t,wyear |
+| `vOutTot`         | total output, all sources        | c,r,y,t,wyear |
+| `vInpTot`         | total input, all uses            | c,r,y,t,wyear |
+| `vSupOutTot`      | total supply                     | c,r,y,t,wyear |
+| `vTechInpTot`     | technology input, main + aux     | c,r,y,t,wyear |
+| `vTechOutTot`     | technology output, main + aux    | c,r,y,t,wyear |
+| `vStorageInpTot`  | input to storages                | c,r,y,t,wyear |
+| `vStorageOutTot`  | output of storages               | c,r,y,t,wyear |
+| `vDummyImport`    | balance slack, import (debug)    | c,r,y,t,wyear |
+| `vDummyExport`    | balance slack, export (debug)    | c,r,y,t,wyear |
+| `vImportTot`      | trade received + ROW import      | c,r,y,t,wyear |
+| `vExportTot`      | trade sent + ROW export          | c,r,y,t,wyear |
+| `vTradeIrAInpTot` | auxiliary input to trade         | c,r,y,t,wyear |
+| `vTradeIrAOutTot` | auxiliary output of trade        | c,r,y,t,wyear |
 
 `vBalance = vOutTot − vInpTot`, kept `>= 0` (commodity `limtype` `"LO"`,
 the default), `<= 0` (`"UP"`) or `= 0` (`"FX"`). `vEmsFuelTot` =

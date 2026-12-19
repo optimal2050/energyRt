@@ -253,7 +253,7 @@ TOPIA <- build_topia(calendar = "d365_h24_1dps", as = "model")
 #> build_topia: selection
 #>   regions    12 of 12
 #>   calendar   d365_h24_1dps, 96 of 8760 timeslices, annual energy held fixed
-#>   objects    55: trade 17, commodity 11, technology 9, supply 8, import 3, weather 3, storage 2, demand 1, export 1
+#>   objects    56: trade 17, commodity 11, technology 9, supply 8, weather 4, import 3, storage 2, demand 1, export 1
 autoplot(TOPIA)
 ```
 
@@ -273,14 +273,14 @@ grade.
 
 subset(topia$grades, region %in% c("R01", "R10", "R11"))
 #>    resource region cluster    ann_cf avail cells
-#> 18     WSOL    R01      FL 0.1047453    36    12
-#> 1      WWIN    R01      HI 0.6041933    20    12
-#> 14     WWIN    R01      MD 0.3714845    13    12
-#> 27     WSOL    R10      FL 0.1232228   151    12
-#> 3      WWIN    R10      HI 0.5436481    48    12
-#> 28     WSOL    R11      FL 0.1161487   191    12
-#> 4      WWIN    R11      HI 0.5858087    40    12
-#> 16     WWIN    R11      MD 0.4376893    88    12
+#> 18     WSOL    R01      FL 0.1247703    54    12
+#> 1      WWIN    R01      HI 0.6271208    29    12
+#> 14     WWIN    R01      MD 0.3867426    18    12
+#> 27     WSOL    R10      FL 0.1356600   209    12
+#> 3      WWIN    R10      HI 0.5654671    61    12
+#> 28     WSOL    R11      FL 0.1306185   273    12
+#> 4      WWIN    R11      HI 0.5979233    67    12
+#> 16     WWIN    R11      MD 0.4332940   118    12
 ```
 
 `ann_cf` is the capacity factor of the grade’s series over the year, and
@@ -389,12 +389,13 @@ dimensions](https://energyRt.org/articles/resolution.md) describes how
 they are made.
 
 The horizon has four milestones. 2025 is the base year, one year wide
-and solved on its own; 2030, 2040 and 2050 each stand for a decade.
+and solved on its own; 2030, 2040 and 2050 each stand for a decade. A
+finer one ships beside it, `BY2025_2050_by5`.
 
 ``` r
 
 names(topia$modules$horizons)
-#> [1] "BY2025_50_by10" "BY2025"
+#> [1] "BY2025_50_by10"  "BY2025_2050_by5" "BY2025"
 autoplot(topia$modules$horizons$BY2025_50_by10)
 ```
 
@@ -422,7 +423,7 @@ TOPIA_Z4 <- build_topia(regions = "Z4", calendar = "d365_h24_1dps",
 #> build_topia: selection
 #>   regions    4 of 12 (R07, R08, R09, R10)
 #>   calendar   d365_h24_1dps, 96 of 8760 timeslices, annual energy held fixed
-#>   objects    36: commodity 10, technology 7, supply 6, import 3, trade 3, weather 3, storage 2, demand 1, export 1
+#>   objects    37: commodity 10, technology 7, supply 6, weather 4, import 3, trade 3, storage 2, demand 1, export 1
 #>   dropped    19 objects and 27 trade routes outside the regions (1 left with nothing to do)
 get_region(TOPIA_Z4)
 #> [1] "R07" "R08" "R09" "R10"
@@ -436,7 +437,7 @@ TOPIA_TINY <- build_topia(preset = "tiny", as = "model", name = "TOPIA_TINY")
 #>   regions    1 of 12 (R01)
 #>   calendar   d365_h24_1dps, 96 of 8760 timeslices, annual energy held fixed
 #>   techs      EGAS, ESOL
-#>   objects    12: commodity 4, import 2, technology 2, demand 1, storage 1, supply 1, weather 1
+#>   objects    13: commodity 4, import 2, technology 2, weather 2, demand 1, storage 1, supply 1
 #>   dropped    27 by selection: COA, BIO, WST, NUC, LANDW, HYD, H2, SUP_COA, ...
 #>              16 objects and 29 trade routes outside the regions
 #>              levers EARLY_RET, GREEN_H2 (name a process that is gone)
@@ -446,8 +447,8 @@ get_region(TOPIA_TINY)
 
 | to do this | call | notes |
 |----|----|----|
-| build an instance | [`build_topia()`](https://energyRt.org/reference/build_topia.md) | `regions`, `preset` (`full`, `island`, `zone`, `tiny`), `calendar`, `techs`, `clusters`, `max_vintages`, `thermal_limits`; `as = "kit"`, `"model"` or `"repository"` |
-| read the profiles | [`topia_profiles()`](https://energyRt.org/reference/topia_profiles.md) | the measured weather and demand for a region set and calendar |
+| build an instance | [`build_topia()`](https://energyRt.org/reference/build_topia.md) | `regions`, `preset` (`full`, `island`, `zone`, `tiny`), `calendar`, `techs`, `clusters`, `max_vintages`, `thermal_limits`, `wyear`; `as = "kit"`, `"model"` or `"repository"` |
+| read the profiles | [`topia_profiles()`](https://energyRt.org/reference/topia_profiles.md) | the measured weather and load shapes for a region set and calendar, in one or several of the weather years 2019, 2022 and 2025 |
 | generate profiles | [`topia_simulate()`](https://energyRt.org/reference/topia_simulate.md), [`topia_profile()`](https://energyRt.org/reference/topia_profile.md) | closed-form series; feed them to `build_topia(weather = , demand = )` |
 | cut regions from a model | [`subset_model_regions()`](https://energyRt.org/reference/subset_model_regions.md) | a whole zone is a legal cut, the fuels balancing at the zone |
 | merge regions | [`aggregate_model_regions()`](https://energyRt.org/reference/aggregate_model_regions.md) | provinces to zones or to the nation, along the geoscale |
@@ -538,7 +539,7 @@ windows, then every process.
 ``` r
 
 create_project(file.path(tempdir(), "topia-reports"))
-#> energyRt project created: C:/Users/admin/AppData/Local/Temp/Rtmp4ElqUJ/topia-reports
+#> energyRt project created: C:/Users/admin/AppData/Local/Temp/Rtmpe8IokM/topia-reports
 #> energyRt project: topia-reports (0 registered scenarios, ondisk = auto)
 
 report(ECOA, format = "html", open = FALSE)
@@ -549,8 +550,8 @@ list_reports()
 #> # A tibble: 2 × 10
 #>   owner_type owner report    object class template formats size_mb created file 
 #>   <chr>      <chr> <chr>     <chr>  <chr> <chr>    <chr>     <dbl> <chr>   <chr>
-#> 1 project    NA    report_E… ECOA   tech… generic  html      0.63  2026-1… C:/U…
-#> 2 project    NA    report_T… TOPIA… model model    html      0.974 2026-1… C:/U…
+#> 1 project    NA    report_E… ECOA   tech… generic  html      0.614 2026-1… C:/U…
+#> 2 project    NA    report_T… TOPIA… model model    html      0.96  2026-1… C:/U…
 ```
 
 ![Two report pages side by side: the datasheet of ECOA and the report of

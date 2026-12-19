@@ -37,8 +37,9 @@ and debugging continue. Upgrading from 0.50 is not a drop-in: see
   finest geoframe, the way a calendar supplies the timeslices and a
   horizon the years. An explicit `region` wins, and clearing the
   geoscale does not clear the regions. A one-geoframe
-  `geoscale_from_leaftable()` is therefore a flat region declaration,
-  and neither constructor needs geometry.
+  [`geoscale_from_leaftable()`](https://optimal2050.github.io/geoscales/r/reference/geoscale_from_leaftable.html)
+  is therefore a flat region declaration, and neither constructor needs
+  geometry.
 
 - `demand@growth` scales a demand by year and region: the base-year
   shape times a factor per milestone, interpolated `back.inter.forth`
@@ -295,6 +296,55 @@ and debugging continue. Upgrading from 0.50 is not a drop-in: see
 
 - `getVariants(base_process = TRUE)` lists the base processes of shared
   variants.
+
+- Stored entries can be copied and moved between projects:
+  [`copy_scenario()`](https://energyRt.org/reference/copy_entry.md),
+  [`move_scenario()`](https://energyRt.org/reference/copy_entry.md) and
+  the same pair for `_model`, `_repository` and `_dataset`, with
+  `name =` for a copy under another name. `copy_scenario(model = )`
+  renames the model a scenario embeds.
+  [`copy_project()`](https://energyRt.org/reference/copy_project.md) and
+  [`move_project()`](https://energyRt.org/reference/copy_project.md) do
+  the same for a whole project.
+
+- A cloud solver preset takes `keep_state = TRUE`: the service keeps the
+  solver state of a run that ends at an optimum, and
+  [`mmcloud::cloud_continue()`](https://rdrr.io/pkg/mmcloud/man/cloud_continue.html)
+  on the run folder starts a new solve from that point.
+
+- `solve_scenario(wait = FALSE, invisible = FALSE)` in an interactive
+  session on Windows leaves the solver’s console window open after the
+  solve ends, to be read and closed by hand. `invisible = FALSE` is the
+  default of
+  [`solve_scenario()`](https://energyRt.org/reference/solve_model.md).
+
+- A technology with the same commodity as input and output is refused at
+  interpolation with a message naming it; it used to stop later with an
+  unrelated error.
+
+- [`open_project()`](https://energyRt.org/reference/accessors.md) and
+  [`create_project()`](https://energyRt.org/reference/accessors.md)
+  refuse the root of an R package: a project keeps its scenarios, models
+  and registry in a folder of its own.
+
+- TOPIA has a fifth lever, `FINANCE`: investment money supplied in three
+  priced tiers and a constraint tying total investment to it, which
+  spreads investment over the periods. `build_topia(levers = )` carries
+  it, with its volumes scaled to the provinces kept.
+
+- A trade can take or release an auxiliary commodity per unit of new
+  capacity, of capacity reaching the end of its life and of capacity
+  retired early: `ncap2ainp`, `ncap2aout`, `pho2ainp`, `pho2aout`,
+  `ret2ainp` and `ret2aout` in `trade@aeff`, with the `region` where it
+  lands.
+
+- TOPIA ships a second horizon, `BY2025_2050_by5`: the base year,
+  2026-2027, then five-year periods to 2050. The model stays on
+  `BY2025_50_by10`. Solar, wind and the first electrolyser vintage are
+  on offer from 2026.
+
+- TOPIA’s hydrogen export market grows from 5% of the terminals’
+  throughput in 2027 to all of it in 2050.
 
 - TOPIA holds three weather years, 2019, 2022 and 2025: `topia$weather`
   gains a `wyear` column, and `topia_profiles(wyear = )` and
@@ -2750,7 +2800,8 @@ and debugging continue. Upgrading from 0.50 is not a drop-in: see
   defined by a rule, and nothing of an object saved on disk – and
   reported “no contradiction” instead of checking, silently, on exactly
   the large models where it matters. Every query now goes through
-  `get_data_slot()` and `get_lazy_data()`.
+  `get_data_slot()` and
+  [`get_lazy_data()`](https://optimal2050.github.io/multimod/r/reference/get_lazy_data.html).
 
 - [`open_project()`](https://energyRt.org/reference/accessors.md)
   returns the option values it replaced, as documented. It collected
@@ -2996,8 +3047,8 @@ and debugging continue. Upgrading from 0.50 is not a drop-in: see
   longer repeats arrows.
 - [`newCosts()`](https://energyRt.org/reference/newCosts.md) is
   debugged, with an example in the Topia tutorial.
-- `tsl2hour()` identifies n-digit hours; it previously worked for two
-  only.
+- [`tsl2hour()`](https://optimal2050.github.io/timescales/r/reference/timeslice_conversions.html)
+  identifies n-digit hours; it previously worked for two only.
 
 ## energyRt 0.50.7-dev
 

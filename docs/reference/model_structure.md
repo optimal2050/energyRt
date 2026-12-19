@@ -47,7 +47,7 @@ re-attached by name in `data-raw/DATASET.R`.
 table(model_structure$type)
 #> 
 #> parameter       set  variable 
-#>       277       325        95 
+#>       283       325        95 
 head(model_structure[model_structure$type == "variable", ])
 #>                      name                                     description
 #> vTechInv         vTechInv                      Overnight investment costs

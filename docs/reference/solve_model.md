@@ -75,12 +75,15 @@ solve(a, b, ...)
 
 - invisible:
 
-  logical; whether the launched solver gets a console of its own. `NULL`
-  (the default) takes the solver preset's own `$invisible`, and `TRUE`
-  when it sets none. It is independent of `wait`: on Windows a detached
-  solver's console is how the run is watched, so
-  `wait = FALSE, invisible = FALSE` is the combination that shows its
-  progress.
+  logical; whether the launched solver is kept from having a console of
+  its own. `FALSE` (the default of `solve_scenario()`) lets it show one,
+  `TRUE` hides it, and `NULL` (the default of `solve_model()`) takes the
+  solver preset's own `$invisible`, and `TRUE` when it sets none. It is
+  independent of `wait`: on Windows a detached solver's console is how
+  the run is watched, so `wait = FALSE, invisible = FALSE` is the
+  combination that shows its progress. In an interactive session that
+  window stays open after the solver ends, to be read and closed by
+  hand.
 
 - ...:
 

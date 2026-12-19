@@ -183,10 +183,13 @@ kits under <code>$unit$calendars</code>, not here.</p></dd>
 <dt>horizons</dt>
 <dd><p>planning horizons, named for their MILESTONES rather
 than the period end, with <code>BY</code> marking a one-year base year at the
-front. <code>BY2025_50_by10</code> = milestones 2025/2030/2040/2050, a base year
-then 10-year intervals (its periods run to 2055). Each milestone is the
-MID-point of its period, so that is where its costs are discounted
-from. <code>BY2025</code> = the base year alone, for the unit kits.</p></dd>
+front. <code>BY2025_50_by10</code>, the model's own = milestones
+2025/2030/2040/2050, a base year then 10-year intervals (its periods
+run to 2055). <code>BY2025_2050_by5</code> = milestones 2025, 2027 and every fifth
+year from 2030 to 2050: a base year, the two years after it, then
+5-year intervals. Each milestone is the MID-point of its period, so
+that is where its costs are discounted from. <code>BY2025</code> = the base year
+alone, for the unit kits.</p></dd>
 
 <dt>electricity</dt>
 <dd><p>THE model, over all twelve provinces
@@ -194,8 +197,9 @@ from. <code>BY2025</code> = the base year alone, for the unit kits.</p></dd>
 (the name of the calendar it was built for), <code>geoscale</code> (its
 <code>nation -&gt; zone -&gt; province</code> hierarchy, without geometry – a model MUST
 carry it, see the examples), and the scenario levers <code>CO2_CAP</code>,
-<code>CT_CO2</code>, <code>EARLY_RET</code> and <code>GREEN_H2</code>, which are NOT in <code>repo</code> and
-are added to a scenario on top of it. Built by
+<code>CT_CO2</code>, <code>EARLY_RET</code>, <code>GREEN_H2</code> and <code>FINANCE</code> (a repository of
+three objects: investment money in priced tiers), which are NOT in
+<code>repo</code> and are added to a scenario on top of it. Built by
 <code>data-raw/topia_model.R</code>, which
 tangles <code>vignettes/topia-build.Rmd</code> – the vignette is the source, so
 what it documents and what ships cannot drift apart. Smaller cases come

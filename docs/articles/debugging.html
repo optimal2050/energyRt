@@ -26,7 +26,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">energyRt</a>
 
-    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Unreleased version">0.91.5.9025</small>
+    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Unreleased version">0.91.5.9027</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -192,7 +192,7 @@ seconds.</p>
 <span><span class="va">debug_project</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/file.path.html" class="external-link">file.path</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/tempfile.html" class="external-link">tempdir</a></span><span class="op">(</span><span class="op">)</span>, <span class="st">"debugging"</span><span class="op">)</span></span>
 <span><span class="fu"><a href="../reference/project.html">delete_project</a></span><span class="op">(</span><span class="va">debug_project</span><span class="op">)</span></span>
 <span><span class="fu"><a href="../reference/accessors.html">create_project</a></span><span class="op">(</span>path <span class="op">=</span> <span class="va">debug_project</span><span class="op">)</span></span>
-<span><span class="co">#&gt; energyRt project created: C:/Users/admin/AppData/Local/Temp/RtmpKOQgO7/debugging</span></span>
+<span><span class="co">#&gt; energyRt project created: C:/Users/admin/AppData/Local/Temp/Rtmp6tkrRB/debugging</span></span>
 <span><span class="co">#&gt; energyRt project: debugging (0 registered scenarios, ondisk = auto)</span></span>
 <span></span>
 <span><span class="va">annual_timetable</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/calendar.html">make_timetable</a></span><span class="op">(</span>struct <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>ANNUAL <span class="op">=</span> <span class="st">"ANNUAL"</span><span class="op">)</span><span class="op">)</span></span>
@@ -454,7 +454,7 @@ status records it.</p>
 <span><span class="op">)</span></span>
 <span><span class="co">#&gt; Warning: Scenario 'REF': the model is INFEASIBLE (glpsol: PROBLEM HAS NO PRIMAL</span></span>
 <span><span class="co">#&gt; FEASIBLE SOLUTION). No solution was written to</span></span>
-<span><span class="co">#&gt; C:/Users/admin/AppData/Local/Temp/RtmpKOQgO7/debugging/scenarios/REF-toy-annual/runs/glpk</span></span>
+<span><span class="co">#&gt; C:/Users/admin/AppData/Local/Temp/Rtmp6tkrRB/debugging/scenarios/REF-toy-annual/runs/glpk</span></span>
 <span></span>
 <span><span class="va">REF</span><span class="op">@</span><span class="va">status</span><span class="op">$</span><span class="va">optimal</span></span>
 <span><span class="co">#&gt; [1] FALSE</span></span></code></pre></div>
@@ -523,6 +523,7 @@ balance could not close and by how much:</p>
 <th align="left">region</th>
 <th align="right">year</th>
 <th align="left">timeslice</th>
+<th align="left">wyear</th>
 <th align="right">value</th>
 </tr></thead>
 <tbody><tr class="odd">
@@ -532,6 +533,7 @@ balance could not close and by how much:</p>
 <td align="left">R1</td>
 <td align="right">2030</td>
 <td align="left">ANNUAL</td>
+<td align="left">0</td>
 <td align="right">5</td>
 </tr></tbody>
 </table>
@@ -549,8 +551,9 @@ querying the variables:</p>
 <span><span class="co">#&gt; Inputs:   sparse, pruned, not folded</span></span>
 <span><span class="co">#&gt; Solution: optimal, objective 5002.5  (run glpk)</span></span>
 <span><span class="co">#&gt; Dummy:    import/export costs 5000</span></span>
-<span><span class="co">#&gt; Runs:     glpk  solved, read  (objective 5002.5, 0.5s)</span></span>
-<span><span class="co">#&gt; Size:     5.5 Mb</span></span></code></pre></div>
+<span><span class="co">#&gt; Duals:    18 constraint(s), 3 variable(s); vertex</span></span>
+<span><span class="co">#&gt; Runs:     glpk  solved, read  (objective 5002.5, 0.6s)</span></span>
+<span><span class="co">#&gt; Size:     5.8 Mb</span></span></code></pre></div>
 <p>The price should be well above every real cost in the model, so that
 the slack is used only where nothing else can close the balance. The
 slack does not cover custom constraints (<code><a href="../reference/newConstraint.html">newConstraint()</a></code>)
@@ -578,10 +581,14 @@ their bounds.</p>
 <code class="sourceCode R"><span><span class="va">infeasible_rows</span> <span class="op">&lt;-</span> <span class="va">toy_bounds</span><span class="op">$</span><span class="va">bounds</span><span class="op">$</span><span class="va">infeasible</span></span>
 <span></span>
 <span><span class="va">toy_lp</span><span class="op">$</span><span class="va">row_index</span><span class="op">[</span><span class="va">infeasible_rows</span>, <span class="op">]</span></span>
-<span><span class="co">#&gt;        i       symbol     i1     i2     i3     i4     i5     i6  sense   rhs</span></span>
-<span><span class="co">#&gt;    &lt;int&gt;       &lt;char&gt; &lt;char&gt; &lt;char&gt; &lt;char&gt; &lt;char&gt; &lt;char&gt; &lt;char&gt; &lt;char&gt; &lt;num&gt;</span></span>
-<span><span class="co">#&gt; 1:    23     eqOutTot    ELC     R1   2030 ANNUAL   &lt;NA&gt;   &lt;NA&gt;     ==     0</span></span>
-<span><span class="co">#&gt; 2:    29 eqTechOutTot    ELC     R1   2030 ANNUAL   &lt;NA&gt;   &lt;NA&gt;     ==     0</span></span></code></pre></div>
+<span><span class="co">#&gt;        i       symbol     i1     i2     i3     i4     i5     i6     i7  sense</span></span>
+<span><span class="co">#&gt;    &lt;int&gt;       &lt;char&gt; &lt;char&gt; &lt;char&gt; &lt;char&gt; &lt;char&gt; &lt;char&gt; &lt;char&gt; &lt;char&gt; &lt;char&gt;</span></span>
+<span><span class="co">#&gt; 1:    23     eqOutTot    ELC     R1   2030 ANNUAL      0   &lt;NA&gt;   &lt;NA&gt;     ==</span></span>
+<span><span class="co">#&gt; 2:    29 eqTechOutTot    ELC     R1   2030 ANNUAL      0   &lt;NA&gt;   &lt;NA&gt;     ==</span></span>
+<span><span class="co">#&gt;      rhs</span></span>
+<span><span class="co">#&gt;    &lt;num&gt;</span></span>
+<span><span class="co">#&gt; 1:     0</span></span>
+<span><span class="co">#&gt; 2:     0</span></span></code></pre></div>
 <p>The flagged rows are the electricity output totals of region
 <code>R1</code> in 2030: the output that the capped plant can deliver
 does not reach what the balance requires. Propagation is row by row, so
@@ -612,7 +619,7 @@ and reports any row that does not close.</p>
 <span><span class="co">#&gt; verify_solution: scenario 'SLACK' -- OK</span></span>
 <span><span class="co">#&gt;   9 check(s) ran, 2 skipped</span></span>
 <span><span class="co">#&gt;   user_costs       skipped   (vTotalUserCosts not in solution) </span></span>
-<span><span class="co">#&gt;   units            ok        rows=143 reported=81 </span></span>
+<span><span class="co">#&gt;   units            ok        rows=145 reported=81 </span></span>
 <span><span class="co">#&gt;       technology 80/130  supply 1/10</span></span>
 <span><span class="co">#&gt;   excluded_limits  skipped   (no limit was excluded from this run)</span></span></code></pre></div>
 <p><code><a href="../reference/verify_checks.html">verify_checks()</a></code> lists the available checks;

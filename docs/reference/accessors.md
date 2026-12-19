@@ -124,7 +124,9 @@ create_project(path, ondisk = "auto", verbose = isVerbose())
 - path:
 
   character, project root directory. `open_project()` needs an existing
-  one; `create_project()` creates it.
+  one; `create_project()` creates it. The root of an R package (a folder
+  holding a `DESCRIPTION` file) is refused by both: a project keeps its
+  stores in a folder of its own.
 
 - ondisk:
 

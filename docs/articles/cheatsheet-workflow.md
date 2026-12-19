@@ -5,7 +5,7 @@ and scope variants, the registry, and what changed between two models
 
 [PDF, A4, 2
 pages](https://energyRt.org/cheatsheets/energyRt-cheatsheet-workflow.pdf)
-· energyRt 0.91.5.9026 (dev) · 2026-12-15
+· energyRt 0.91.5.9027 (dev) · 2026-12-18
 
 The project
 
@@ -322,7 +322,7 @@ inputs$summary |>
 
 ``` out
    parameter     status
-34  pSupCost value-diff
+38  pSupCost value-diff
 ```
 
 [`compare_inputs`](https://energyRt.org/reference/compare_inputs.html)`(a, b, tol, …)`

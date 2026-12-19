@@ -174,8 +174,8 @@ getData(scen_REF_1wps, "vObjective", merge = TRUE)      # projection cost, MUSD
 
 ### Policy scenarios
 
-The module ships four policy objects, described in *TOPIA I: building
-the model*.
+The module ships five levers, described in *TOPIA I: building the
+model*.
 
 | Scenario | Object | What it does |
 |----|----|----|
@@ -183,6 +183,7 @@ the model*.
 | `CO2TAX` | `CT_CO2` | prices CO2 from 20 USD/t in 2025 to 80 USD/t in 2050 |
 | `EARLY_RET` | `EARLY_RET` | limits national coal and gas capacity in 2030, 2040 and 2050 |
 | `GREEN_H2` | `GREEN_H2` | keeps the electrolyser’s electricity use within renewable generation in every region and timeslice |
+| `FINANCE` | `FINANCE` | supplies investment money in three tiers, dearer above 3,000 and above 4,500 MUSD a year |
 
 Each scenario adds one of these objects to the model and starts from the
 same solved base year. The call differs from the reference projection in
@@ -250,6 +251,29 @@ scen_GRN_1wps <- interpolate_model(mod,
 scen_GRN_1wps <- save_scenario(scen_GRN_1wps)
 scen_GRN_1wps <- solve_scenario(scen_GRN_1wps)
 scen_GRN_1wps <- save_scenario(scen_GRN_1wps)
+```
+
+**Limited investment money.** `FINANCE` is a repository of three
+objects: the money, its sources in three priced tiers, and a constraint
+that total investment may not exceed the money taken. The reference
+projection invests in bursts, in the first years it may build and again
+when a cheaper vintage arrives; with dearer money above a level, the
+same investment is spread over the periods. Investment by period is read
+from `vTechInv`, `vStorageInv` and `vTradeInv`, and the money taken from
+each tier from the supply.
+
+``` r
+
+scen_FIN_1wps <- interpolate_model(mod,
+                                   name = "FINANCE",
+                                   cal_1wps,               # the sampled calendar
+                                   topia_elc$FINANCE,      # money in tiers
+                                   base_year_scenario = scen_BY2025)
+scen_FIN_1wps <- save_scenario(scen_FIN_1wps)
+scen_FIN_1wps <- solve_scenario(scen_FIN_1wps)
+scen_FIN_1wps <- save_scenario(scen_FIN_1wps)
+getData(scen_FIN_1wps, "vTechInv", merge = TRUE)           # MUSD a year
+getData(scen_FIN_1wps, "vSupOut", comm = "FIN", merge = TRUE)   # by tier
 ```
 
 ## Results

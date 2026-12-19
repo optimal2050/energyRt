@@ -8,7 +8,7 @@ title: Parameters
 subtitle: 'The solver''s input: every value parameter, the slot column it is read from, its default and dimensions -- and how defaults, interpolation and derived values work'
 accent: '#AD1457'
 pages: 2
-base: 6.8
+base: 6.4
 names_only: true
 full_params: true
 setup: |
@@ -110,7 +110,7 @@ panels:
     breakable: true
     break: ~
     items:
-      - params: '^p(Weather$|TechWeather|SupWeather|StorageWeather)'
+      - params: '^p(Weather$|WyearWeight$|TechWeather|SupWeather|StorageWeather|DemWeather)'
       - text: 'A bound with a weather factor is multiplied by `factor × pWeather` of the weather series (in its region and timeslice).'
 
   - title: Where parameters meet
@@ -161,7 +161,7 @@ panels:
     breakable: true
     break: ~
     items:
-      - params: '^p(Sup|Demand|ImportRow|ExportRow)'
+      - params: '^p(Sup|Demand|DemScale|ImportRow|ExportRow)'
         drop: 'Weather'
 
   - title: Commodities, taxes, subsidies

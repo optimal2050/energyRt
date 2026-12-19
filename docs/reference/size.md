@@ -109,11 +109,11 @@ topia_elc <- topia$modules$electricity
 size(topia_elc$repo)
 #> size: repository 'topia'
 #>   memory     : 23.3 Mb
-#>   dimensions : 56 objects, 526,434 rows
+#>   dimensions : 56 objects, 526,459 rows
 #>                 objects     rows
 #>     commodity        11       16
 #>     demand            1       18
-#>     export            1        8
+#>     export            1       33
 #>     import            3       31
 #>     storage           2       30
 #>     supply            8      190
@@ -154,11 +154,11 @@ mod <- setGeoscale(mod, topia_elc$geoscale)
 size(mod)
 #> size: model 'TOPIA'
 #>   memory     : 23.4 Mb
-#>   dimensions : 12 regions, 96 timeslices, 4 milestone years, 56 objects, 526,434 rows
+#>   dimensions : 12 regions, 96 timeslices, 4 milestone years, 56 objects, 526,459 rows
 #>                 objects     rows
 #>     commodity        11       16
 #>     demand            1       18
-#>     export            1        8
+#>     export            1       33
 #>     import            3       31
 #>     storage           2       30
 #>     supply            8      190
@@ -171,7 +171,7 @@ scen <- interpolate_model(mod, name = "EX")
 #> == interpolate_model: EX =============================================
 #> project:   energyRt
 #> model:     TOPIA (in memory)
-#> storage:   in memory, auto-switch to disk at 34.6 GB
+#> storage:   in memory, auto-switch to disk at 29.5 GB
 #> sparse:    TRUE
 #> prune:     TRUE
 #> fold:      none
@@ -220,15 +220,15 @@ scen <- interpolate_model(mod, name = "EX")
 #> ----------------------------------------------------------------------
 #> dimensions: 18 regions, 13 commodities, 72 processes, 4 years, 101 timeslices
 #> size: scenario 'EX'
-#>   dimensions : 209 parameters, 377 maps, 17 sets
+#>   dimensions : 215 parameters, 377 maps, 17 sets
 #>   param rows : 164,886
 #>   estimate   : ~238,645 variables, ~275,082 constraints (from gating maps)
 #> ----------------------------------------------------------------------
-#> Scenario 'EX' interpolated  (in memory, 45.4 Mb, 6.4s)
+#> Scenario 'EX' interpolated  (in memory, 45.5 Mb, 8.0s)
 size(scen, top_n = 5)
 #> size: scenario 'EX'
-#>   memory     : 45.4 Mb
-#>   dimensions : 209 parameters, 377 maps, 17 sets
+#>   memory     : 45.5 Mb
+#>   dimensions : 215 parameters, 377 maps, 17 sets
 #>   param rows : 164,886
 #>   estimate   : ~238,645 variables, ~275,082 constraints (from gating maps)
 #>   top parameters by rows:

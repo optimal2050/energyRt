@@ -122,10 +122,13 @@ levers to run scenarios (see the `topia-use` vignette).
 
   planning horizons, named for their MILESTONES rather than the period
   end, with `BY` marking a one-year base year at the front.
-  `BY2025_50_by10` = milestones 2025/2030/2040/2050, a base year then
-  10-year intervals (its periods run to 2055). Each milestone is the
-  MID-point of its period, so that is where its costs are discounted
-  from. `BY2025` = the base year alone, for the unit kits.
+  `BY2025_50_by10`, the model's own = milestones 2025/2030/2040/2050, a
+  base year then 10-year intervals (its periods run to 2055).
+  `BY2025_2050_by5` = milestones 2025, 2027 and every fifth year from
+  2030 to 2050: a base year, the two years after it, then 5-year
+  intervals. Each milestone is the MID-point of its period, so that is
+  where its costs are discounted from. `BY2025` = the base year alone,
+  for the unit kits.
 
 - electricity:
 
@@ -133,11 +136,12 @@ levers to run scenarios (see the `topia-use` vignette).
   repository), `regions`, `calendar` (the name of the calendar it was
   built for), `geoscale` (its `nation -> zone -> province` hierarchy,
   without geometry – a model MUST carry it, see the examples), and the
-  scenario levers `CO2_CAP`, `CT_CO2`, `EARLY_RET` and `GREEN_H2`, which
-  are NOT in `repo` and are added to a scenario on top of it. Built by
-  `data-raw/topia_model.R`, which tangles `vignettes/topia-build.Rmd` –
-  the vignette is the source, so what it documents and what ships cannot
-  drift apart. Smaller cases come from
+  scenario levers `CO2_CAP`, `CT_CO2`, `EARLY_RET`, `GREEN_H2` and
+  `FINANCE` (a repository of three objects: investment money in priced
+  tiers), which are NOT in `repo` and are added to a scenario on top of
+  it. Built by `data-raw/topia_model.R`, which tangles
+  `vignettes/topia-build.Rmd` – the vignette is the source, so what it
+  documents and what ships cannot drift apart. Smaller cases come from
   [`subset_model_regions()`](https://energyRt.org/reference/subset_model_regions.md),
   not from a saved layout.
 

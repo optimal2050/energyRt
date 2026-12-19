@@ -91,6 +91,7 @@ panels:
         short: 'the series, by region, year and timeslice'
         cols:
           wval: the value of the factor
+          wyear: weather year of the row
       - slot: timeframe
         class: weather
         short: 'calendar level of the series (`"HOUR"`, `"YDAY"`, `"ANNUAL"`)'

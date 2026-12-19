@@ -42,7 +42,7 @@ scen <- interpolate_model(mod, name = "EX")
 #> == interpolate_model: EX =============================================
 #> project:   energyRt
 #> model:     TOPIA (in memory)
-#> storage:   in memory, auto-switch to disk at 34.6 GB
+#> storage:   in memory, auto-switch to disk at 29.3 GB
 #> sparse:    TRUE
 #> prune:     TRUE
 #> fold:      none
@@ -91,11 +91,11 @@ scen <- interpolate_model(mod, name = "EX")
 #> ----------------------------------------------------------------------
 #> dimensions: 18 regions, 13 commodities, 72 processes, 4 years, 101 timeslices
 #> size: scenario 'EX'
-#>   dimensions : 209 parameters, 377 maps, 17 sets
+#>   dimensions : 215 parameters, 377 maps, 17 sets
 #>   param rows : 164,886
 #>   estimate   : ~238,645 variables, ~275,082 constraints (from gating maps)
 #> ----------------------------------------------------------------------
-#> Scenario 'EX' interpolated  (in memory, 45.4 Mb, 12.9s)
+#> Scenario 'EX' interpolated  (in memory, 45.5 Mb, 7.1s)
 
 # the years a process may be invested in, by region
 get_process_invest_window(scen, process = c("ECOA", "EWIN"))
@@ -116,9 +116,9 @@ get_process_invest_window(scen, process = c("ECOA", "EWIN"))
 #> 13:    EWIN   <NA>  2015  2020
 #> 14:    EWIN   <NA>  2015  2040
 #> 15:    EWIN   <NA>  2015  2050
-#> 16:    EWIN   <NA>  2030  2020
-#> 17:    EWIN   <NA>  2030  2040
-#> 18:    EWIN   <NA>  2030  2050
+#> 16:    EWIN   <NA>  2026  2020
+#> 17:    EWIN   <NA>  2026  2040
+#> 18:    EWIN   <NA>  2026  2050
 #> 19:    EWIN   <NA>  2045  2020
 #> 20:    EWIN   <NA>  2045  2040
 #> 21:    EWIN   <NA>  2045  2050

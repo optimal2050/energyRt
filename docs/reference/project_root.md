@@ -42,5 +42,5 @@ Other options:
 
 ``` r
 get_project_root()
-#> [1] "C:/Users/admin/AppData/Local/Temp/RtmpewaBxb/energyRt"
+#> [1] "C:/Users/admin/AppData/Local/Temp/RtmpumWKiF/energyRt"
 ```

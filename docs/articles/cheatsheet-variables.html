@@ -29,7 +29,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">energyRt</a>
 
-    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Unreleased version">0.91.5.9026</small>
+    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Unreleased version">0.91.5.9027</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -228,7 +228,7 @@ body.cs-page { margin: 0; background: #F7F8FA; }
 <div class="cs" style="--accent:#283593">
 <div class="cs-sub">
 <p>The solver's unknowns: every model variable by what it belongs to, which are free, and how the costs add up to the objective</p>
-<span><a class="cs-pdf" href="../cheatsheets/energyRt-cheatsheet-variables.pdf">PDF, A4, one page</a> · <span class="cs-ver">energyRt 0.91.5.9026 (dev)</span> · 2026-12-15</span>
+<span><a class="cs-pdf" href="../cheatsheets/energyRt-cheatsheet-variables.pdf">PDF, A4, one page</a> · <span class="cs-ver">energyRt 0.91.5.9027 (dev)</span> · 2026-12-18</span>
 </div>
 <div class="cs-main">
 <div class="band" style="--bw:1.3fr 1.35fr 1.35fr">
@@ -236,7 +236,7 @@ body.cs-page { margin: 0; background: #F7F8FA; }
 <p>A <b>variable</b> is a column of the LP: the solver chooses its values. <a href="https://energyRt.org/reference/read.html"><code>read_solution()</code></a> reads them into <code>scen@modOut</code>, one table per variable, on the domain its map allows (<code>mvTechAct</code>, <code>mTechSpan</code>, ...). Names follow the parameters: <code>vTech…</code>, <code>vStorage…</code>, <code>vTrade…</code>, <code>vSup…</code>; <code>…Tot</code> is a total over processes.</p>
 <pre><code class="r"><span><span class="fu"><a href="../reference/getData.html">getData</a></span><span class="op">(</span><span class="va">scen</span>, name <span class="op">=</span> <span class="st">"vTechCap"</span>,</span>
 <span>        merge <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span> <span class="op">|&gt;</span></span>
-<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/select.html" class="external-link">select</a></span><span class="op">(</span><span class="va">name</span>, <span class="va">tech</span>, <span class="va">region</span>, <span class="va">year</span>, <span class="va">value</span><span class="op">)</span></span></code></pre>
+<span>  <span class="fu">select</span><span class="op">(</span><span class="va">name</span>, <span class="va">tech</span>, <span class="va">region</span>, <span class="va">year</span>, <span class="va">value</span><span class="op">)</span></span></code></pre>
 <pre class="out"># A tibble: 6 × 5
   name     tech  region  year     value
   &lt;chr&gt;    &lt;chr&gt; &lt;chr&gt;  &lt;int&gt;     &lt;dbl&gt;
@@ -289,27 +289,27 @@ vObjective = Σ(r,y) vTotalCost[r,y] × pPeriodLen[y]
 <tr>
 <td><code>vTechAct</code></td>
 <td>activity</td>
-<td class="unit">ryt</td>
+<td class="unit">r,y,t,wyear</td>
 </tr>
 <tr>
 <td><code>vTechInp</code></td>
 <td>input of a commodity</td>
-<td class="unit">cryt</td>
+<td class="unit">c,r,y,t,wyear</td>
 </tr>
 <tr>
 <td><code>vTechOut</code></td>
 <td>output of a commodity</td>
-<td class="unit">cryt</td>
+<td class="unit">c,r,y,t,wyear</td>
 </tr>
 <tr>
 <td><code>vTechAInp</code></td>
 <td>auxiliary input</td>
-<td class="unit">cryt</td>
+<td class="unit">c,r,y,t,wyear</td>
 </tr>
 <tr>
 <td><code>vTechAOut</code></td>
 <td>auxiliary output</td>
-<td class="unit">cryt</td>
+<td class="unit">c,r,y,t,wyear</td>
 </tr>
 </table>
 <table class="table cols">
@@ -361,32 +361,32 @@ vTechInv[y] = pTechInvcost[y]
 <tr>
 <td><code>vStorageAInp</code></td>
 <td>auxiliary input</td>
-<td class="unit">cryt</td>
+<td class="unit">c,r,y,t,wyear</td>
 </tr>
 <tr>
 <td><code>vStorageAOut</code></td>
 <td>auxiliary output</td>
-<td class="unit">cryt</td>
+<td class="unit">c,r,y,t,wyear</td>
 </tr>
 <tr>
 <td><code>vStorageInp</code></td>
 <td>charging</td>
-<td class="unit">cryt</td>
+<td class="unit">c,r,y,t,wyear</td>
 </tr>
 <tr>
 <td><code>vStorageOut</code></td>
 <td>discharging</td>
-<td class="unit">cryt</td>
+<td class="unit">c,r,y,t,wyear</td>
 </tr>
 <tr>
 <td><code>vStorageLevel</code></td>
 <td>stored amount (a level)</td>
-<td class="unit">cryt</td>
+<td class="unit">c,r,y,t,wyear</td>
 </tr>
 <tr>
 <td><code>vStorageShort</code></td>
 <td>shortfall below a tier's level target</td>
-<td class="unit">tier,c,r,y,t</td>
+<td class="unit">tier,c,r,y,t,wyear</td>
 </tr>
 </table>
 <table class="table cols">
@@ -505,17 +505,17 @@ vTechInv[y] = pTechInvcost[y]
 <tr>
 <td><code>vTradeIr</code></td>
 <td>flow on a route, at the sender</td>
-<td class="unit">crryt</td>
+<td class="unit">c,r,r,y,t,wyear</td>
 </tr>
 <tr>
 <td><code>vTradeIrAInp</code></td>
 <td>auxiliary input</td>
-<td class="unit">cryt</td>
+<td class="unit">c,r,y,t,wyear</td>
 </tr>
 <tr>
 <td><code>vTradeIrAOut</code></td>
 <td>auxiliary output</td>
-<td class="unit">cryt</td>
+<td class="unit">c,r,y,t,wyear</td>
 </tr>
 <tr>
 <td><code>vTradeCap</code></td>
@@ -533,7 +533,7 @@ vTechInv[y] = pTechInvcost[y]
 <tr>
 <td><code>vSupOut</code></td>
 <td>supply used</td>
-<td class="unit">cryt</td>
+<td class="unit">c,r,y,t,wyear</td>
 </tr>
 <tr>
 <td><code>vSupReserve</code></td>
@@ -543,7 +543,7 @@ vTechInv[y] = pTechInvcost[y]
 <tr>
 <td><code>vDemInp</code></td>
 <td>demand met (equals pDemand)</td>
-<td class="unit">cryt</td>
+<td class="unit">c,r,y,t,wyear</td>
 </tr>
 <tr>
 <td><code>vExportRowCum</code></td>
@@ -553,7 +553,7 @@ vTechInv[y] = pTechInvcost[y]
 <tr>
 <td><code>vExportRow</code></td>
 <td>export to the rest of the world</td>
-<td class="unit">cryt</td>
+<td class="unit">c,r,y,t,wyear</td>
 </tr>
 <tr>
 <td><code>vImportRowCum</code></td>
@@ -563,89 +563,89 @@ vTechInv[y] = pTechInvcost[y]
 <tr>
 <td><code>vImportRow</code></td>
 <td>import from the rest of the world</td>
-<td class="unit">cryt</td>
+<td class="unit">c,r,y,t,wyear</td>
 </tr>
 </table></section><section class="panel"><div class="ph">Balances, totals, emissions</div>
 <table class="table cols">
 <tr>
 <td><code>vEmsFuelTot</code></td>
 <td>emissions from fuel burnt</td>
-<td class="unit">cryt</td>
+<td class="unit">c,r,y,t,wyear</td>
 </tr>
 <tr>
 <td><code>vBalance</code></td>
 <td>output − input of a commodity</td>
-<td class="unit">cryt</td>
+<td class="unit">c,r,y,t,wyear</td>
 </tr>
 <tr>
 <td><code>vAggOutTot</code></td>
 <td>output of an aggregate commodity</td>
-<td class="unit">cryt</td>
+<td class="unit">c,r,y,t,wyear</td>
 </tr>
 <tr>
 <td><code>vOutTot</code></td>
 <td>total output, all sources</td>
-<td class="unit">cryt</td>
+<td class="unit">c,r,y,t,wyear</td>
 </tr>
 <tr>
 <td><code>vInpTot</code></td>
 <td>total input, all uses</td>
-<td class="unit">cryt</td>
+<td class="unit">c,r,y,t,wyear</td>
 </tr>
 <tr>
 <td><code>vSupOutTot</code></td>
 <td>total supply</td>
-<td class="unit">cryt</td>
+<td class="unit">c,r,y,t,wyear</td>
 </tr>
 <tr>
 <td><code>vTechInpTot</code></td>
 <td>technology input, main + aux</td>
-<td class="unit">cryt</td>
+<td class="unit">c,r,y,t,wyear</td>
 </tr>
 <tr>
 <td><code>vTechOutTot</code></td>
 <td>technology output, main + aux</td>
-<td class="unit">cryt</td>
+<td class="unit">c,r,y,t,wyear</td>
 </tr>
 <tr>
 <td><code>vStorageInpTot</code></td>
 <td>input to storages</td>
-<td class="unit">cryt</td>
+<td class="unit">c,r,y,t,wyear</td>
 </tr>
 <tr>
 <td><code>vStorageOutTot</code></td>
 <td>output of storages</td>
-<td class="unit">cryt</td>
+<td class="unit">c,r,y,t,wyear</td>
 </tr>
 <tr>
 <td><code>vDummyImport</code></td>
 <td>balance slack, import (debug)</td>
-<td class="unit">cryt</td>
+<td class="unit">c,r,y,t,wyear</td>
 </tr>
 <tr>
 <td><code>vDummyExport</code></td>
 <td>balance slack, export (debug)</td>
-<td class="unit">cryt</td>
+<td class="unit">c,r,y,t,wyear</td>
 </tr>
 <tr>
 <td><code>vImportTot</code></td>
 <td>trade received + ROW import</td>
-<td class="unit">cryt</td>
+<td class="unit">c,r,y,t,wyear</td>
 </tr>
 <tr>
 <td><code>vExportTot</code></td>
 <td>trade sent + ROW export</td>
-<td class="unit">cryt</td>
+<td class="unit">c,r,y,t,wyear</td>
 </tr>
 <tr>
 <td><code>vTradeIrAInpTot</code></td>
 <td>auxiliary input to trade</td>
-<td class="unit">cryt</td>
+<td class="unit">c,r,y,t,wyear</td>
 </tr>
 <tr>
 <td><code>vTradeIrAOutTot</code></td>
 <td>auxiliary output of trade</td>
-<td class="unit">cryt</td>
+<td class="unit">c,r,y,t,wyear</td>
 </tr>
 </table>
 <p><code>vBalance = vOutTot − vInpTot</code>, kept <code>&gt;= 0</code> (commodity <code>limtype</code> <code>"LO"</code>, the default), <code>&lt;= 0</code> (<code>"UP"</code>) or <code>= 0</code> (<code>"FX"</code>). <code>vEmsFuelTot</code> = <code>pEmissionFactor</code> × <code>pTechEmisComm</code> × fuel input.</p></section><section class="panel"><div class="ph">Costs of processes</div>
@@ -812,7 +812,7 @@ vTechInv[y] = pTechInvcost[y]
 <p>Two more come with a solution, built by <a href="https://energyRt.org/reference/read.html"><code>read_solution()</code></a> rather than the solver: <code>vTechEmsFuel</code> (emissions by technology) and <code>vUserCosts</code> (by <a href="https://energyRt.org/reference/newCosts.html"><code>newCosts()</code></a> object).</p>
 <pre><code class="r"><span><span class="fu"><a href="../reference/getData.html">getData</a></span><span class="op">(</span><span class="va">scen</span>, name <span class="op">=</span> <span class="st">"vTechEmsFuel"</span>,</span>
 <span>  year <span class="op">=</span> <span class="fl">2030</span>, merge <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span> <span class="op">|&gt;</span></span>
-<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/select.html" class="external-link">select</a></span><span class="op">(</span><span class="va">tech</span>, <span class="va">comm</span>, <span class="va">timeslice</span>, <span class="va">value</span><span class="op">)</span></span></code></pre>
+<span>  <span class="fu">select</span><span class="op">(</span><span class="va">tech</span>, <span class="va">comm</span>, <span class="va">timeslice</span>, <span class="va">value</span><span class="op">)</span></span></code></pre>
 <pre class="out"># A tibble: 1 × 4
   tech  comm  timeslice  value
   &lt;chr&gt; &lt;chr&gt; &lt;chr&gt;      &lt;dbl&gt;

@@ -6,7 +6,7 @@ title: Variables
 subtitle: 'The solver''s unknowns: every model variable by what it belongs to, which are free, and how the costs add up to the objective'
 accent: '#283593'
 pages: 1
-base: 7.0
+base: 6.8
 names_only: true
 setup: |
   library(dplyr)

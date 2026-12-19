@@ -114,7 +114,7 @@ body.cs-page { margin: 0; background: #F7F8FA; }
 .template-article:has(.cs) > .row > main { flex: 0 0 100%; max-width: 100%; }
 .template-article:has(.cs) > .row > aside { display: none; }</style>
 <div class="cs" style="--accent:#6C3483">
-<div class="cs-sub"><p>From a project folder to stored results: projects, the round trip, runs and scope variants, the registry, and what changed between two models</p><span><a class="cs-pdf" href="../cheatsheets/energyRt-cheatsheet-workflow.pdf">PDF, A4, 2 pages</a> &middot; <span class="cs-ver">energyRt 0.91.5.9026 (dev)</span> &middot; 2026-12-15</span></div>
+<div class="cs-sub"><p>From a project folder to stored results: projects, the round trip, runs and scope variants, the registry, and what changed between two models</p><span><a class="cs-pdf" href="../cheatsheets/energyRt-cheatsheet-workflow.pdf">PDF, A4, 2 pages</a> &middot; <span class="cs-ver">energyRt 0.91.5.9027 (dev)</span> &middot; 2026-12-18</span></div>
 <div class="cs-main">
 <div class="band" style="--bw:1.45fr 1.2fr 1.35fr"><section class="panel"><div class="ph">The project</div><pre><code class="r">create_project("toy_project")
 list_projects()[, c("project", "scenarios", "open")]</code></pre><pre class="out"># A tibble: 1 × 3
@@ -249,7 +249,7 @@ inputs &lt;- compare_inputs(BASE, DEAR)
 inputs$summary |&gt;
   subset(status != "identical",
          c(parameter, status))</code></pre><pre class="out">   parameter     status
-34  pSupCost value-diff</pre>
+38  pSupCost value-diff</pre>
 <div class="fn"><a href="https://energyRt.org/reference/compare_inputs.html"><code class="fname">compare_inputs</code></a><code class="fargs">(a, b, tol, …)</code><div class="fdesc">Interpolated parameters, sets and constraints of two scenarios: why two solves differ.</div></div></section>
 <section class="panel"><div class="ph">Adjust horizon and parameters</div><div class="fn"><a href="https://energyRt.org/reference/newModel.html"><code class="fname">getHorizon</code></a><code class="fargs">(obj)</code><div class="fdesc"></div></div>
 <div class="fn"><a href="https://energyRt.org/reference/newModel.html"><code class="fname">setHorizon</code></a><code class="fargs">(obj, period, intervals)</code><div class="fdesc">Read, or replace, the horizon of a model or scenario.</div></div>

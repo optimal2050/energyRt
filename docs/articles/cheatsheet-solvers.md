@@ -5,7 +5,7 @@ paths, run folders and logs
 
 [PDF, A4, 2
 pages](https://energyRt.org/cheatsheets/energyRt-cheatsheet-solvers.pdf)
-· energyRt 0.91.5.9026 (dev) · 2026-12-15
+· energyRt 0.91.5.9027 (dev) · 2026-12-18
 
 Routes and what each needs
 
@@ -368,9 +368,9 @@ run("mm_highs")
  [5] "model_dim_names.csv"     
  [6] "model_eliminated.parquet"
  [7] "model_objective.csv"     
- [8] "model_row_index.parquet" 
- [9] "model_subst"             
-[10] "model_symbols.csv"       
+ [8] "model_row_dim_names.csv" 
+ [9] "model_row_index.parquet" 
+[10] "model_subst"             
 …
 ```
 

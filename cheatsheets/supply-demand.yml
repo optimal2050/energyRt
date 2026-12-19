@@ -66,7 +66,7 @@ bands:
                 drop = TRUE)
               T_GAS <- getObject(TR, name = "SUP_GAS",
                 drop = TRUE)
-              T_ELC <- getObject(TR, name = "DEM_ELC",
+              T_LOAD <- getObject(TR, name = "WLOAD",
                 drop = TRUE)
               D365 <- en_calendars$d365_h24
             note: 'Objects of the TOPIA model. `palette =` takes a viridis option (`"D"` by default) or an *energypal* palette, which draws the chart in shades of the commodity''s colour.'
@@ -97,13 +97,13 @@ bands:
                 show_call: false
                 caption: '`autoplot(DEM_ELC)`: the demand built above, interpolated between its two given years (points)'
               - figure: |
-                  autoplot(T_ELC, style = "line", region = "R06",
+                  autoplot(T_LOAD, style = "line", region = "R06",
                     calendar = D365) +
                     ggplot2::labs(subtitle = NULL)
                 show_call: false
-                caption: '`autoplot(T_ELC, style = "line", region = "R06", calendar = D365)`: load curves, a line per day'
+                caption: '`autoplot(T_LOAD, style = "line", region = "R06", calendar = D365)`: the load shape `DEM_ELC` multiplies in, a line per day'
               - figure: |
-                  autoplot(T_ELC, style = "heatmap", region = "R06",
+                  autoplot(T_LOAD, style = "heatmap", region = "R06",
                     calendar = D365) +
                     ggplot2::labs(subtitle = NULL)
                 show_call: false
@@ -162,11 +162,19 @@ panels:
         short: the amount, per region, year, timeslice
         cols:
           demand: amount per timeslice
-      - slot: growth
+      - slot: scale
         class: demand
         short: factor by region and year, multiplied into `@demand`
         cols:
-          growth: the factor; a level when `@demand` is a shape
+          scale: the factor; a level when `@demand` is a shape
+      - slot: weather
+        class: demand
+        short: a weather series multiplied in, by weather year
+        cols:
+          weather: name of the series
+          unit: unit of a measured series
+          transform: turns a measured series into a factor
+          wdem: multiplier on the series
       - slot: cluster
         class: demand
         short: 'sub-regional shares of one total'
@@ -181,7 +189,7 @@ panels:
         cols:
           comm: unit of the commodity
           currency: currency
-          growth: unit of `@growth` when `@demand` is a shape
+          scale: unit of `@scale` when `@demand` is a shape
 
   - title: Identity & scope
     items:

@@ -225,7 +225,9 @@ scenario <code>"project::scenario"</code>.</p></dd>
 
 <dt id="arg-path">path<a class="anchor" aria-label="anchor" href="#arg-path"></a></dt>
 <dd><p>character, project root directory. <code>open_project()</code> needs an
-existing one; <code>create_project()</code> creates it.</p></dd>
+existing one; <code>create_project()</code> creates it. The root of an R package (a
+folder holding a <code>DESCRIPTION</code> file) is refused by both: a project keeps
+its stores in a folder of its own.</p></dd>
 
 
 <dt id="arg-ondisk">ondisk<a class="anchor" aria-label="anchor" href="#arg-ondisk"></a></dt>

@@ -1,4 +1,4 @@
-pandoc: '3.10'
+pandoc: 3.8.3
 pkgdown: 2.2.1
 pkgdown_sha: ~
 articles:
@@ -42,7 +42,7 @@ articles:
   articles/units: units.html
   articles/variants: variants.html
   articles/workflow: workflow.html
-last_built: 2026-12-15T03:51Z
+last_built: 2026-12-19T02:35Z
 urls:
   reference: https://energyRt.org/reference
   article: https://energyRt.org/articles

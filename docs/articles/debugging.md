@@ -42,7 +42,7 @@ library(energyRt)
 debug_project <- file.path(tempdir(), "debugging")
 delete_project(debug_project)
 create_project(path = debug_project)
-#> energyRt project created: C:/Users/admin/AppData/Local/Temp/RtmpKOQgO7/debugging
+#> energyRt project created: C:/Users/admin/AppData/Local/Temp/Rtmp6tkrRB/debugging
 #> energyRt project: debugging (0 registered scenarios, ondisk = auto)
 
 annual_timetable <- make_timetable(struct = list(ANNUAL = "ANNUAL"))
@@ -326,7 +326,7 @@ REF <- solve_scenario(
 )
 #> Warning: Scenario 'REF': the model is INFEASIBLE (glpsol: PROBLEM HAS NO PRIMAL
 #> FEASIBLE SOLUTION). No solution was written to
-#> C:/Users/admin/AppData/Local/Temp/RtmpKOQgO7/debugging/scenarios/REF-toy-annual/runs/glpk
+#> C:/Users/admin/AppData/Local/Temp/Rtmp6tkrRB/debugging/scenarios/REF-toy-annual/runs/glpk
 
 REF@status$optimal
 #> [1] FALSE
@@ -396,9 +396,9 @@ knitr::kable(
 )
 ```
 
-| scenario | name         | comm | region | year | timeslice | value |
-|:---------|:-------------|:-----|:-------|-----:|:----------|------:|
-| SLACK    | vDummyImport | ELC  | R1     | 2030 | ANNUAL    |     5 |
+| scenario | name         | comm | region | year | timeslice | wyear | value |
+|:---------|:-------------|:-----|:-------|-----:|:----------|:------|------:|
+| SLACK    | vDummyImport | ELC  | R1     | 2030 | ANNUAL    | 0     |     5 |
 
 Dummy import, PJ {.table}
 
@@ -419,8 +419,9 @@ summary(object = SLACK)
 #> Inputs:   sparse, pruned, not folded
 #> Solution: optimal, objective 5002.5  (run glpk)
 #> Dummy:    import/export costs 5000
-#> Runs:     glpk  solved, read  (objective 5002.5, 0.5s)
-#> Size:     5.5 Mb
+#> Duals:    18 constraint(s), 3 variable(s); vertex
+#> Runs:     glpk  solved, read  (objective 5002.5, 0.6s)
+#> Size:     5.8 Mb
 ```
 
 The price should be well above every real cost in the model, so that the
@@ -456,10 +457,14 @@ toy_bounds <- multimod::lp_bounds(lp = toy_lp)
 infeasible_rows <- toy_bounds$bounds$infeasible
 
 toy_lp$row_index[infeasible_rows, ]
-#>        i       symbol     i1     i2     i3     i4     i5     i6  sense   rhs
-#>    <int>       <char> <char> <char> <char> <char> <char> <char> <char> <num>
-#> 1:    23     eqOutTot    ELC     R1   2030 ANNUAL   <NA>   <NA>     ==     0
-#> 2:    29 eqTechOutTot    ELC     R1   2030 ANNUAL   <NA>   <NA>     ==     0
+#>        i       symbol     i1     i2     i3     i4     i5     i6     i7  sense
+#>    <int>       <char> <char> <char> <char> <char> <char> <char> <char> <char>
+#> 1:    23     eqOutTot    ELC     R1   2030 ANNUAL      0   <NA>   <NA>     ==
+#> 2:    29 eqTechOutTot    ELC     R1   2030 ANNUAL      0   <NA>   <NA>     ==
+#>      rhs
+#>    <num>
+#> 1:     0
+#> 2:     0
 ```
 
 The flagged rows are the electricity output totals of region `R1` in
@@ -493,7 +498,7 @@ print(
 #> verify_solution: scenario 'SLACK' -- OK
 #>   9 check(s) ran, 2 skipped
 #>   user_costs       skipped   (vTotalUserCosts not in solution) 
-#>   units            ok        rows=143 reported=81 
+#>   units            ok        rows=145 reported=81 
 #>       technology 80/130  supply 1/10
 #>   excluded_limits  skipped   (no limit was excluded from this run)
 ```

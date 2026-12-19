@@ -29,7 +29,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">energyRt</a>
 
-    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Unreleased version">0.91.5.9026</small>
+    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Unreleased version">0.91.5.9027</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -228,7 +228,7 @@ body.cs-page { margin: 0; background: #F7F8FA; }
 <div class="cs" style="--accent:#1B4F72">
 <div class="cs-sub">
 <p>The rows of the LP: the objective, the core equations in full, and every equation of the model by the brick that generates it</p>
-<span><a class="cs-pdf" href="../cheatsheets/energyRt-cheatsheet-equations.pdf">PDF, A4, 2 pages</a> · <span class="cs-ver">energyRt 0.91.5.9026 (dev)</span> · 2026-12-15</span>
+<span><a class="cs-pdf" href="../cheatsheets/energyRt-cheatsheet-equations.pdf">PDF, A4, 2 pages</a> · <span class="cs-ver">energyRt 0.91.5.9027 (dev)</span> · 2026-12-18</span>
 </div>
 <div class="cs-main">
 <div class="band" style="--bw:1.05fr 1.5fr 1.45fr">
@@ -264,13 +264,13 @@ body.cs-page { margin: 0; background: #F7F8FA; }
 <p>Every other equation is a constraint. "Equation" is used here for any row of the model, equality or inequality, as in the <code>eq…</code> names; elsewhere such rows are called constraints. The terms of <code>eqCost</code> are written out on the <i>Variables</i> sheet.</p></section><section class="panel"><div class="ph">Reading an equation</div>
 <div class="eqn">
 <div class="eqh">
-<code>eqTechAfUp</code> <em>Technology availability factor upper bound</em> <span class="eqd">for h, r, y, t in meqTechAfUp</span>
+<code>eqTechAfUp</code> <em>Technology availability factor upper bound</em> <span class="eqd">for h, r, y, t, w1</span>
 </div>
 <div class="eqb">\[\begin{aligned}
-&amp;\textbf{vTechAct}_{\texttt{h},\texttt{r},\texttt{y},\texttt{t}} \le \\
+&amp;\textbf{vTechAct}_{\texttt{h},\texttt{r},\texttt{y},\texttt{t},\texttt{w1}} \le \\
 &amp;\qquad\qquad  \textsf{pTechAfUp}_{\texttt{h},\texttt{r},\texttt{y},\texttt{t}}  \cdot  \textsf{pTechCap2act}_{\texttt{h}}  \cdot  \textbf{vTechCap}_{\texttt{h},\texttt{r},\texttt{y}} \\
 &amp;\qquad\qquad  \cdot \textsf{pTimesliceShare}_{\texttt{t}}  \cdot  \prod_{\left[\text{weather}\mid \left\{\textnormal{weather,tech}\right\} \in \psi_{1}\right]} \textsf{pTechWeatherAfUp}_{\texttt{w},\texttt{h}} \\
-&amp;\qquad\qquad  \cdot   \sum_{regionp \in \psi_{2}} \sum_{timeslicepp \in \psi_{3}} \textsf{pWeather}_{\texttt{w},\texttt{rp},\texttt{y},\texttt{tpp}} \\
+&amp;\qquad\qquad  \cdot   \sum_{regionp \in \psi_{2}} \sum_{timeslicepp \in \psi_{3}} \textsf{pWeather}_{\texttt{w},\texttt{w1},\texttt{rp},\texttt{y},\texttt{tpp}} \\
 \end{aligned}\]</div>
 <div class="eqw">where \(\psi_{1} := \texttt{mTechWeatherAfUp}_{\texttt{weather},\texttt{tech}}\)<br>\(\psi_{2} := \texttt{mWeatherRegionAt}_{\texttt{weather},\texttt{region},\texttt{regionp}}\)<br>\(\psi_{3} := \texttt{mTimesliceParentChildE}_{\texttt{timeslicepp},\texttt{timeslice}}\)</div>
 </div>
@@ -349,22 +349,22 @@ body.cs-page { margin: 0; background: #F7F8FA; }
 <section class="panel"><div class="ph">Technology</div>
 <div class="eqn">
 <div class="eqh">
-<code>eqTechActSng</code> <em>activity to output: the efficiency</em> <span class="eqd">for h, c, r, y, t in meqTechActSng</span>
+<code>eqTechActSng</code> <em>activity to output: the efficiency</em> <span class="eqd">for h, c, r, y, t, w1</span>
 </div>
 <div class="eqb">\[\begin{aligned}
-&amp;\textbf{vTechAct}_{\texttt{h},\texttt{r},\texttt{y},\texttt{t}} = \\
-&amp;\qquad\qquad  \textbf{vTechOut}_{\texttt{h},\texttt{c},\texttt{r},\texttt{y},\texttt{t}}  \div  \textsf{pTechCact2cout}_{\texttt{h},\texttt{c},\texttt{r},\texttt{y},\texttt{t}} \\
+&amp;\textbf{vTechAct}_{\texttt{h},\texttt{r},\texttt{y},\texttt{t},\texttt{w1}} = \\
+&amp;\qquad\qquad  \textbf{vTechOut}_{\texttt{h},\texttt{c},\texttt{r},\texttt{y},\texttt{t},\texttt{w1}}  \div  \textsf{pTechCact2cout}_{\texttt{h},\texttt{c},\texttt{r},\texttt{y},\texttt{t}} \\
 \end{aligned}\]</div>
 </div>
 <div class="eqn">
 <div class="eqh">
-<code>eqTechAfUp</code> <em>activity within the available capacity</em> <span class="eqd">for h, r, y, t in meqTechAfUp</span>
+<code>eqTechAfUp</code> <em>activity within the available capacity</em> <span class="eqd">for h, r, y, t, w1</span>
 </div>
 <div class="eqb">\[\begin{aligned}
-&amp;\textbf{vTechAct}_{\texttt{h},\texttt{r},\texttt{y},\texttt{t}} \le \\
+&amp;\textbf{vTechAct}_{\texttt{h},\texttt{r},\texttt{y},\texttt{t},\texttt{w1}} \le \\
 &amp;\qquad\qquad  \textsf{pTechAfUp}_{\texttt{h},\texttt{r},\texttt{y},\texttt{t}}  \cdot  \textsf{pTechCap2act}_{\texttt{h}}  \cdot  \textbf{vTechCap}_{\texttt{h},\texttt{r},\texttt{y}} \\
 &amp;\qquad\qquad  \cdot \textsf{pTimesliceShare}_{\texttt{t}}  \cdot  \prod_{\text{weather}} \textsf{pTechWeatherAfUp}_{\texttt{w},\texttt{h}} \\
-&amp;\qquad\qquad  \cdot   \sum_{\texttt{regionp}} \sum_{\texttt{timeslicepp}} \textsf{pWeather}_{\texttt{w},\texttt{rp},\texttt{y},\texttt{tpp}} \\
+&amp;\qquad\qquad  \cdot   \sum_{\texttt{regionp}} \sum_{\texttt{timeslicepp}} \textsf{pWeather}_{\texttt{w},\texttt{w1},\texttt{rp},\texttt{y},\texttt{tpp}} \\
 \end{aligned}\]</div>
 </div>
 <div class="eqn">
@@ -374,7 +374,8 @@ body.cs-page { margin: 0; background: #F7F8FA; }
 <div class="eqb">\[\begin{aligned}
 &amp;\textbf{vTechCap}_{\texttt{h},\texttt{r},\texttt{y}} = \\
 &amp;\qquad\qquad  \textbf{vTechStockCap}_{\texttt{h},\texttt{r},\texttt{y}}  +  \sum_{\texttt{yearp}} \textsf{pPeriodLen}_{\texttt{yp}}  \cdot  \textbf{vTechNewCap}_{\texttt{h},\texttt{r},\texttt{yp}} \\
-&amp;\qquad\qquad  -   \sum_{\texttt{yeare}} \textbf{vTechRetiredNewCap}_{\texttt{h},\texttt{r},\texttt{yp},\texttt{ye}}  \cdot  \textsf{pPeriodLen}_{\texttt{ye}} \\
+&amp;\qquad\qquad  - \sum_{\texttt{yeare}} \textbf{vTechRetiredNewCap}_{\texttt{h},\texttt{r},\texttt{yp},\texttt{ye}}  \cdot  \textsf{pPeriodLen}_{\texttt{ye}} \\
+&amp;\qquad\qquad  +   \sum_{\texttt{techp}} \textsf{pTechVariantWeight}_{\texttt{hp}}  \cdot  \textbf{vTechCap}_{\texttt{hp},\texttt{r},\texttt{y}} \\
 \end{aligned}\]</div>
 </div>
 <div class="eqn">
@@ -395,36 +396,37 @@ body.cs-page { margin: 0; background: #F7F8FA; }
 </div>
 <div class="eqn">
 <div class="eqh">
-<code>eqTechRampUp</code> <em>Technology ramp up</em> <span class="eqd">for h, r, y, t, tp in mTechRampUp</span>
+<code>eqTechRampUp</code> <em>Technology ramp up</em> <span class="eqd">for h, r, y, t, tp, w1</span>
 </div>
 <div class="eqb">\[\begin{aligned}
-&amp;\textbf{vTechAct}_{\texttt{h},\texttt{r},\texttt{y},\texttt{tp}}  \cdot  \textsf{pTimesliceShare}_{\texttt{t}}  \div  \textsf{pTimesliceShare}_{\texttt{tp}} \\
-&amp;\qquad\qquad  -   \textbf{vTechAct}_{\texttt{h},\texttt{r},\texttt{y},\texttt{t}} \\
+&amp;\textbf{vTechAct}_{\texttt{h},\texttt{r},\texttt{y},\texttt{tp},\texttt{w1}}  \cdot  \textsf{pTimesliceShare}_{\texttt{t}}  \div  \textsf{pTimesliceShare}_{\texttt{tp}} \\
+&amp;\qquad\qquad  -   \textbf{vTechAct}_{\texttt{h},\texttt{r},\texttt{y},\texttt{t},\texttt{w1}} \\
 &amp;\qquad\qquad \le \textsf{pTimesliceShare}_{\texttt{t}}  \cdot  \textsf{pTimesliceShare}_{\texttt{t}} \\
 &amp;\qquad\qquad  \cdot   \textsf{pTechCap2act}_{\texttt{h}}  \div  \textsf{pTechRampUp}_{\texttt{h},\texttt{r},\texttt{y},\texttt{t}}  \cdot  \textbf{vTechCap}_{\texttt{h},\texttt{r},\texttt{y}} \\
 \end{aligned}\]</div>
 </div></section><section class="panel"><div class="ph">Storage</div>
 <div class="eqn">
 <div class="eqh">
-<code>eqStorageLevel</code> <em>the level, from one timeslice to the next</em> <span class="eqd">for s, c, r, y, tp, t in meqStorageLevel</span>
+<code>eqStorageLevel</code> <em>the level, from one timeslice to the next</em> <span class="eqd">for s, c, r, y, tp, t, w1</span>
 </div>
 <div class="eqb">\[\begin{aligned}
-&amp;\textbf{vStorageLevel}_{\texttt{s},\texttt{c},\texttt{r},\texttt{y},\texttt{t}} = \\
+&amp;\textbf{vStorageLevel}_{\texttt{s},\texttt{c},\texttt{r},\texttt{y},\texttt{t},\texttt{w1}} = \\
 &amp;\qquad\qquad  \textsf{pStorageStartLevel}_{\texttt{s},\texttt{c},\texttt{r},\texttt{y},\texttt{t}} \\
 &amp;\qquad\qquad  + \bigl[ \textsf{pStorageNCap2Stg}_{\texttt{s},\texttt{c},\texttt{r},\texttt{y},\texttt{t}}  \cdot  \textbf{vStorageStgNewCap}_{\texttt{s},\texttt{r},\texttt{y}} \bigr] \\
-&amp;\qquad\qquad  + \sum_{\texttt{commp}} \textsf{pStorageInpEff}_{\texttt{s},\texttt{cp},\texttt{r},\texttt{y},\texttt{tp}}  \cdot  \textbf{vStorageInp}_{\texttt{s},\texttt{cp},\texttt{r},\texttt{y},\texttt{tp}} \\
-&amp;\qquad\qquad  + \sum_{\texttt{commp}, \texttt{regionp}} \textsf{pStorageInpEff}_{\texttt{s},\texttt{cp},\texttt{r},\texttt{y},\texttt{tp}}  \cdot  \textbf{vStorageInp}_{\texttt{s},\texttt{cp},\texttt{rp},\texttt{y},\texttt{tp}} \\
-&amp;\qquad\qquad  + \bigl[ \textsf{pStorageStgEff}_{\texttt{s},\texttt{c},\texttt{r},\texttt{y},\texttt{t}}  ^  {\textsf{pTimesliceShare}_{\texttt{t}}} \bigr]  \cdot  \textbf{vStorageLevel}_{\texttt{s},\texttt{c},\texttt{r},\texttt{y},\texttt{tp}} \\
-&amp;\qquad\qquad  -   \sum_{\texttt{commp}} \textbf{vStorageOut}_{\texttt{s},\texttt{cp},\texttt{r},\texttt{y},\texttt{tp}}  \div  \textsf{pStorageOutEff}_{\texttt{s},\texttt{cp},\texttt{r},\texttt{y},\texttt{tp}} \\
+&amp;\qquad\qquad  + \sum_{\texttt{commp}} \textsf{pStorageInpEff}_{\texttt{s},\texttt{cp},\texttt{r},\texttt{y},\texttt{tp}}  \cdot  \textbf{vStorageInp}_{\texttt{s},\texttt{cp},\texttt{r},\texttt{y},\texttt{tp},\texttt{w1}} \\
+&amp;\qquad\qquad  + \sum_{\texttt{commp}, \texttt{regionp}} \textsf{pStorageInpEff}_{\texttt{s},\texttt{cp},\texttt{r},\texttt{y},\texttt{tp}}  \cdot  \textbf{vStorageInp}_{\texttt{s},\texttt{cp},\texttt{rp},\texttt{y},\texttt{tp},\texttt{w1}} \\
+&amp;\qquad\qquad  + \bigl[ \textsf{pStorageStgEff}_{\texttt{s},\texttt{c},\texttt{r},\texttt{y},\texttt{t}}  ^  {\textsf{pTimesliceShare}_{\texttt{t}}} \bigr]  \cdot  \textbf{vStorageLevel}_{\texttt{s},\texttt{c},\texttt{r},\texttt{y},\texttt{tp},\texttt{w1}} \\
+&amp;\qquad\qquad  - \sum_{\texttt{commp}} \textbf{vStorageOut}_{\texttt{s},\texttt{cp},\texttt{r},\texttt{y},\texttt{tp},\texttt{w1}} \\
+&amp;\qquad\qquad  \div   \textsf{pStorageOutEff}_{\texttt{s},\texttt{cp},\texttt{r},\texttt{y},\texttt{tp}} \\
 \end{aligned}\]</div>
 </div>
 <div class="eqn">
 <div class="eqh">
-<code>eqStorageOutLevel</code> <em>Storage output limited by the level</em> <span class="eqd">for s, c, r, y, t in mvStorageLevel</span>
+<code>eqStorageOutLevel</code> <em>Storage output limited by the level</em> <span class="eqd">for s, c, r, y, t, w1</span>
 </div>
 <div class="eqb">\[\begin{aligned}
-&amp;\sum_{\texttt{commp}} \textbf{vStorageOut}_{\texttt{s},\texttt{cp},\texttt{r},\texttt{y},\texttt{t}}  \div  \textsf{pStorageOutEff}_{\texttt{s},\texttt{cp},\texttt{r},\texttt{y},\texttt{t}} \\
-&amp;\qquad\qquad \le \textbf{vStorageLevel}_{\texttt{s},\texttt{c},\texttt{r},\texttt{y},\texttt{t}} \\
+&amp;\sum_{\texttt{commp}} \textbf{vStorageOut}_{\texttt{s},\texttt{cp},\texttt{r},\texttt{y},\texttt{t},\texttt{w1}}  \div  \textsf{pStorageOutEff}_{\texttt{s},\texttt{cp},\texttt{r},\texttt{y},\texttt{t}} \\
+&amp;\qquad\qquad \le \textbf{vStorageLevel}_{\texttt{s},\texttt{c},\texttt{r},\texttt{y},\texttt{t},\texttt{w1}} \\
 \end{aligned}\]</div>
 </div>
 <div class="eqn">
@@ -443,7 +445,8 @@ body.cs-page { margin: 0; background: #F7F8FA; }
 &amp;\textbf{vStorageOutCap}_{\texttt{s},\texttt{r},\texttt{y}} = \\
 &amp;\qquad\qquad  \textbf{vStorageOutStockCap}_{\texttt{s},\texttt{r},\texttt{y}} \\
 &amp;\qquad\qquad  + \sum_{\texttt{yearp}} \textsf{pPeriodLen}_{\texttt{yp}}  \cdot  \textbf{vStorageOutNewCap}_{\texttt{s},\texttt{r},\texttt{yp}} \\
-&amp;\qquad\qquad  -   \sum_{\texttt{yeare}} \textbf{vStorageOutRetiredNewCap}_{\texttt{s},\texttt{r},\texttt{yp},\texttt{ye}}  \cdot  \textsf{pPeriodLen}_{\texttt{ye}} \\
+&amp;\qquad\qquad  - \sum_{\texttt{yeare}} \textbf{vStorageOutRetiredNewCap}_{\texttt{s},\texttt{r},\texttt{yp},\texttt{ye}}  \cdot  \textsf{pPeriodLen}_{\texttt{ye}} \\
+&amp;\qquad\qquad  +   \sum_{\texttt{stgp}} \textsf{pStorageVariantWeight}_{\texttt{sp}}  \cdot  \textbf{vStorageOutCap}_{\texttt{sp},\texttt{r},\texttt{y}} \\
 \end{aligned}\]</div>
 </div></section><section class="panel"><div class="ph">Equations in R</div>
 <pre><code class="r"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://optimal2050.github.io/multimod/r/" class="external-link">multimod</a></span><span class="op">)</span></span>
@@ -455,31 +458,33 @@ body.cs-page { margin: 0; background: #F7F8FA; }
 <code>scen</code> is an interpolated scenario. <code>as_latex()</code> typesets one equation; <code>write_latex()</code> writes the whole model, with sets, parameters, variables and conditions.</div></section><section class="panel"><div class="ph">Supply, demand, trade</div>
 <div class="eqn">
 <div class="eqh">
-<code>eqSupAvaUp</code> <em>Supply availability upper bound</em> <span class="eqd">for u, c, r, y, t in mSupAvaUp</span>
+<code>eqSupAvaUp</code> <em>Supply availability upper bound</em> <span class="eqd">for u, c, r, y, t, w1</span>
 </div>
 <div class="eqb">\[\begin{aligned}
-&amp;\textbf{vSupOut}_{\texttt{u},\texttt{c},\texttt{r},\texttt{y},\texttt{t}} \le \\
+&amp;\textbf{vSupOut}_{\texttt{u},\texttt{c},\texttt{r},\texttt{y},\texttt{t},\texttt{w1}} \le \\
 &amp;\qquad\qquad  \textsf{pSupAvaUp}_{\texttt{u},\texttt{c},\texttt{r},\texttt{y},\texttt{t}}  \cdot  \prod_{\text{weather}} \textsf{pSupWeatherUp}_{\texttt{w},\texttt{u}} \\
-&amp;\qquad\qquad  \cdot   \sum_{\texttt{regionp}} \sum_{\texttt{timeslicepp}} \textsf{pWeather}_{\texttt{w},\texttt{rp},\texttt{y},\texttt{tpp}} \\
+&amp;\qquad\qquad  \cdot   \sum_{\texttt{regionp}} \sum_{\texttt{timeslicepp}} \textsf{pWeather}_{\texttt{w},\texttt{w1},\texttt{rp},\texttt{y},\texttt{tpp}} \\
 \end{aligned}\]</div>
 </div>
 <div class="eqn">
 <div class="eqh">
-<code>eqDemInp</code> <em>demand is met</em> <span class="eqd">for c, r, y, t in mvDemInp</span>
+<code>eqDemInp</code> <em>demand is met</em> <span class="eqd">for c, r, y, t, w1</span>
 </div>
 <div class="eqb">\[\begin{aligned}
-&amp;\textbf{vDemInp}_{\texttt{c},\texttt{r},\texttt{y},\texttt{t}} = \sum_{\text{dem}} \textsf{pDemand}_{\texttt{d},\texttt{c},\texttt{r},\texttt{y},\texttt{t}} \\
+&amp;\textbf{vDemInp}_{\texttt{c},\texttt{r},\texttt{y},\texttt{t},\texttt{w1}} = \\
+&amp;\qquad\qquad  \sum_{\text{dem}} \textsf{pDemand}_{\texttt{d},\texttt{c},\texttt{r},\texttt{y},\texttt{t}}  \cdot  \textsf{pDemScale}_{\texttt{d},\texttt{r},\texttt{y}} \\
+&amp;\qquad\qquad  \cdot   \prod_{\text{weather}} \textsf{pDemWeather}_{\texttt{w},\texttt{d}}  \cdot  \sum_{\texttt{regionp}} \sum_{\texttt{timeslicepp}} \textsf{pWeather}_{\texttt{w},\texttt{w1},\texttt{rp},\texttt{y},\texttt{tpp}} \\
 \end{aligned}\]</div>
 </div>
 <div class="eqn">
 <div class="eqh">
-<code>eqTradeIrAfUp</code> <em>flow within the line capacity</em> <span class="eqd">for z, c, rs, rd, y, t in meqTradeIrAfUp</span>
+<code>eqTradeIrAfUp</code> <em>flow within the line capacity</em> <span class="eqd">for z, c, r, r, y, t, w1</span>
 </div>
 <div class="eqb">\[\begin{aligned}
-&amp;\textbf{vTradeIr}_{\texttt{z},\texttt{c},\texttt{rs},\texttt{rd},\texttt{y},\texttt{t}} \le \\
+&amp;\textbf{vTradeIr}_{\texttt{z},\texttt{c},\texttt{rs},\texttt{rd},\texttt{y},\texttt{t},\texttt{w1}} \le \\
 &amp;\qquad\qquad  \textsf{pTradeIrAfUp}_{\texttt{z},\texttt{rs},\texttt{rd},\texttt{y},\texttt{t}}  \cdot  \textsf{pTradeCap2Act}_{\texttt{z}}  \cdot  \textbf{vTradeCap}_{\texttt{z},\texttt{y}} \\
 &amp;\qquad\qquad  \cdot \textsf{pTimesliceShare}_{\texttt{t}}  \cdot  \prod_{\text{weather}} \textsf{pTradeWeatherAfUp}_{\texttt{w},\texttt{z},\texttt{rs},\texttt{rd}} \\
-&amp;\qquad\qquad  \cdot   \sum_{\texttt{regionp}} \sum_{\texttt{timeslicepp}} \textsf{pWeather}_{\texttt{w},\texttt{rp},\texttt{y},\texttt{tpp}} \\
+&amp;\qquad\qquad  \cdot   \sum_{\texttt{regionp}} \sum_{\texttt{timeslicepp}} \textsf{pWeather}_{\texttt{w},\texttt{w1},\texttt{rp},\texttt{y},\texttt{tpp}} \\
 \end{aligned}\]</div>
 </div>
 <div class="eqn">
@@ -488,7 +493,8 @@ body.cs-page { margin: 0; background: #F7F8FA; }
 </div>
 <div class="eqb">\[\begin{aligned}
 &amp;\textbf{vSupReserve}_{\texttt{u},\texttt{c},\texttt{r}} = \\
-&amp;\qquad\qquad  \sum_{\texttt{y}, \texttt{t}} \textsf{pPeriodLen}_{\texttt{y}}  \cdot  \textsf{pTimesliceWeight}_{\texttt{y},\texttt{t}}  \cdot  \textbf{vSupOut}_{\texttt{u},\texttt{c},\texttt{r},\texttt{y},\texttt{t}} \\
+&amp;\qquad\qquad  \sum_{\texttt{y}, \texttt{t}} \textsf{pPeriodLen}_{\texttt{y}}  \cdot  \textsf{pTimesliceWeight}_{\texttt{y},\texttt{t}} \\
+&amp;\qquad\qquad  \cdot   \sum_{\text{wyear}} \textsf{pWyearWeight}_{\texttt{w1},\texttt{y}}  \cdot  \textbf{vSupOut}_{\texttt{u},\texttt{c},\texttt{r},\texttt{y},\texttt{t},\texttt{w1}} \\
 \end{aligned}\]</div>
 </div>
 <div class="eqn">
@@ -498,56 +504,57 @@ body.cs-page { margin: 0; background: #F7F8FA; }
 <div class="eqb">\[\begin{aligned}
 &amp;\textbf{vSupCost}_{\texttt{u},\texttt{r},\texttt{y}} = \\
 &amp;\qquad\qquad  \sum_{\texttt{c}, \texttt{t}} \textsf{pSupCost}_{\texttt{u},\texttt{c},\texttt{r},\texttt{y},\texttt{t}}  \cdot  \textsf{pTimesliceWeight}_{\texttt{y},\texttt{t}} \\
-&amp;\qquad\qquad  \cdot   \textbf{vSupOut}_{\texttt{u},\texttt{c},\texttt{r},\texttt{y},\texttt{t}} \\
+&amp;\qquad\qquad  \cdot   \sum_{\text{wyear}} \textsf{pWyearWeight}_{\texttt{w1},\texttt{y}}  \cdot  \textbf{vSupOut}_{\texttt{u},\texttt{c},\texttt{r},\texttt{y},\texttt{t},\texttt{w1}} \\
 \end{aligned}\]</div>
 </div>
 <div class="eqn">
 <div class="eqh">
-<code>eqTradeCapFlow</code> <em>Trade capacity to activity</em> <span class="eqd">for z, c, y, t in meqTradeCapFlow</span>
+<code>eqTradeCapFlow</code> <em>Trade capacity to activity</em> <span class="eqd">for z, c, y, t, w1</span>
 </div>
 <div class="eqb">\[\begin{aligned}
 &amp;\textsf{pTimesliceShare}_{\texttt{t}}  \cdot  \textsf{pTradeCap2Act}_{\texttt{z}}  \cdot  \textbf{vTradeCap}_{\texttt{z},\texttt{y}} \\
-&amp;\qquad\qquad \ge \sum_{\texttt{src}, \texttt{dst}} \textbf{vTradeIr}_{\texttt{z},\texttt{c},\texttt{rs},\texttt{rd},\texttt{y},\texttt{t}} \\
+&amp;\qquad\qquad \ge \sum_{\texttt{src}, \texttt{dst}} \textbf{vTradeIr}_{\texttt{z},\texttt{c},\texttt{rs},\texttt{rd},\texttt{y},\texttt{t},\texttt{w1}} \\
 \end{aligned}\]</div>
 </div></section><section class="panel"><div class="ph">Balance and emissions</div>
 <div class="eqn">
 <div class="eqh">
-<code>eqBal</code> <em>Commodity balance</em> <span class="eqd">for c, r, y, t in mvBalance</span>
+<code>eqBal</code> <em>Commodity balance</em> <span class="eqd">for c, r, y, t, w1</span>
 </div>
 <div class="eqb">\[\begin{aligned}
-&amp;\textbf{vBalance}_{\texttt{c},\texttt{r},\texttt{y},\texttt{t}} = \textbf{vOutTot}_{\texttt{c},\texttt{r},\texttt{y},\texttt{t}}  -  \textbf{vInpTot}_{\texttt{c},\texttt{r},\texttt{y},\texttt{t}} \\
+&amp;\textbf{vBalance}_{\texttt{c},\texttt{r},\texttt{y},\texttt{t},\texttt{w1}} = \\
+&amp;\qquad\qquad  \textbf{vOutTot}_{\texttt{c},\texttt{r},\texttt{y},\texttt{t},\texttt{w1}}  -  \textbf{vInpTot}_{\texttt{c},\texttt{r},\texttt{y},\texttt{t},\texttt{w1}} \\
 \end{aligned}\]</div>
 </div>
 <div class="eqn">
 <div class="eqh">
-<code>eqOutTot</code> <em>everything that supplies a commodity; <code>eqInpTot</code> everything that takes it</em> <span class="eqd">for c, r, y, t in mvOutTot</span>
+<code>eqOutTot</code> <em>everything that supplies a commodity; <code>eqInpTot</code> everything that takes it</em> <span class="eqd">for c, r, y, t, w1</span>
 </div>
 <div class="eqb">\[\begin{aligned}
-&amp;\textbf{vOutTot}_{\texttt{c},\texttt{r},\texttt{y},\texttt{t}} = \\
-&amp;\qquad\qquad  \textbf{vDummyImport}_{\texttt{c},\texttt{r},\texttt{y},\texttt{t}}  +  \textbf{vSupOutTot}_{\texttt{c},\texttt{r},\texttt{y},\texttt{t}} \\
-&amp;\qquad\qquad  + \textbf{vEmsFuelTot}_{\texttt{c},\texttt{r},\texttt{y},\texttt{t}}  +  \textbf{vAggOutTot}_{\texttt{c},\texttt{r},\texttt{y},\texttt{t}} \\
-&amp;\qquad\qquad  + \textbf{vTechOutTot}_{\texttt{c},\texttt{r},\texttt{y},\texttt{t}}  +  \textbf{vStorageOutTot}_{\texttt{c},\texttt{r},\texttt{y},\texttt{t}} \\
-&amp;\qquad\qquad  + \textbf{vImportTot}_{\texttt{c},\texttt{r},\texttt{y},\texttt{t}}  +  \textbf{vTradeIrAOutTot}_{\texttt{c},\texttt{r},\texttt{y},\texttt{t}} \\
-&amp;\qquad\qquad  + \sum_{\texttt{timeslicep}} \textsf{pTimesliceAgg}_{\texttt{y},\texttt{t},\texttt{tp}}  \cdot  \textbf{vOutTot}_{\texttt{c},\texttt{r},\texttt{y},\texttt{tp}} \\
-&amp;\qquad\qquad  +   \sum_{\texttt{regionp}} \textbf{vOutTot}_{\texttt{c},\texttt{rp},\texttt{y},\texttt{t}} \\
+&amp;\textbf{vOutTot}_{\texttt{c},\texttt{r},\texttt{y},\texttt{t},\texttt{w1}} = \\
+&amp;\qquad\qquad  \textbf{vDummyImport}_{\texttt{c},\texttt{r},\texttt{y},\texttt{t},\texttt{w1}}  +  \textbf{vSupOutTot}_{\texttt{c},\texttt{r},\texttt{y},\texttt{t},\texttt{w1}} \\
+&amp;\qquad\qquad  + \textbf{vEmsFuelTot}_{\texttt{c},\texttt{r},\texttt{y},\texttt{t},\texttt{w1}}  +  \textbf{vAggOutTot}_{\texttt{c},\texttt{r},\texttt{y},\texttt{t},\texttt{w1}} \\
+&amp;\qquad\qquad  + \textbf{vTechOutTot}_{\texttt{c},\texttt{r},\texttt{y},\texttt{t},\texttt{w1}}  +  \textbf{vStorageOutTot}_{\texttt{c},\texttt{r},\texttt{y},\texttt{t},\texttt{w1}} \\
+&amp;\qquad\qquad  + \textbf{vImportTot}_{\texttt{c},\texttt{r},\texttt{y},\texttt{t},\texttt{w1}}  +  \textbf{vTradeIrAOutTot}_{\texttt{c},\texttt{r},\texttt{y},\texttt{t},\texttt{w1}} \\
+&amp;\qquad\qquad  + \sum_{\texttt{timeslicep}} \textsf{pTimesliceAgg}_{\texttt{y},\texttt{t},\texttt{tp}}  \cdot  \textbf{vOutTot}_{\texttt{c},\texttt{r},\texttt{y},\texttt{tp},\texttt{w1}} \\
+&amp;\qquad\qquad  +   \sum_{\texttt{regionp}} \textbf{vOutTot}_{\texttt{c},\texttt{rp},\texttt{y},\texttt{t},\texttt{w1}} \\
 \end{aligned}\]</div>
 </div>
 <div class="eqn">
 <div class="eqh">
-<code>eqBalFx</code> <em>no excess, no deficit (<code>…Lo</code>: excess allowed, <code>…Up</code>: deficit allowed)</em> <span class="eqd">for c, r, y, t in meqBalFx</span>
+<code>eqBalFx</code> <em>no excess, no deficit (<code>…Lo</code>: excess allowed, <code>…Up</code>: deficit allowed)</em> <span class="eqd">for c, r, y, t, w1</span>
 </div>
 <div class="eqb">\[\begin{aligned}
-&amp;\textbf{vBalance}_{\texttt{c},\texttt{r},\texttt{y},\texttt{t}} = 0 \\
+&amp;\textbf{vBalance}_{\texttt{c},\texttt{r},\texttt{y},\texttt{t},\texttt{w1}} = 0 \\
 \end{aligned}\]</div>
 </div>
 <div class="eqn">
 <div class="eqh">
-<code>eqEmsFuelTot</code> <em>emissions from fuels used</em> <span class="eqd">for c, r, y, t in mEmsFuelTot</span>
+<code>eqEmsFuelTot</code> <em>emissions from fuels used</em> <span class="eqd">for c, r, y, t, w1</span>
 </div>
 <div class="eqb">\[\begin{aligned}
-&amp;\textbf{vEmsFuelTot}_{\texttt{c},\texttt{r},\texttt{y},\texttt{t}} = \\
+&amp;\textbf{vEmsFuelTot}_{\texttt{c},\texttt{r},\texttt{y},\texttt{t},\texttt{w1}} = \\
 &amp;\qquad\qquad  \sum_{\texttt{commp}} \textsf{pEmissionFactor}_{\texttt{c},\texttt{cp}}  \cdot  \sum_{\text{tech}} \textsf{pTechEmisComm}_{\texttt{h},\texttt{cp}} \\
-&amp;\qquad\qquad  \cdot   \sum_{\texttt{timeslicep}} \textsf{pTimesliceAgg}_{\texttt{y},\texttt{t},\texttt{tp}}  \cdot  \textbf{vTechInp}_{\texttt{h},\texttt{cp},\texttt{r},\texttt{y},\texttt{tp}} \\
+&amp;\qquad\qquad  \cdot   \sum_{\texttt{timeslicep}} \textsf{pTimesliceAgg}_{\texttt{y},\texttt{t},\texttt{tp}}  \cdot  \textbf{vTechInp}_{\texttt{h},\texttt{cp},\texttt{r},\texttt{y},\texttt{tp},\texttt{w1}} \\
 \end{aligned}\]</div>
 </div></section><section class="panel"><div class="ph">All equations: objective and costs</div>
 <table class="table cols">

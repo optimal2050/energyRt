@@ -67,7 +67,8 @@ build_topia(
 
 - horizon:
 
-  `"BY2025_50_by10"`, `"BY2025"`, or a `horizon` object.
+  `"BY2025_50_by10"` (the default), `"BY2025_2050_by5"`, `"BY2025"`, or
+  a `horizon` object.
 
 - techs:
 
@@ -160,7 +161,7 @@ build_topia(
 
 - levers:
 
-  `TRUE` for all four, `FALSE` for none, or names.
+  `TRUE` for all five, `FALSE` for none, or names.
 
 - as:
 
@@ -236,8 +237,9 @@ unbounded.
 The two levers that carry a spatial shape are narrowed with the model:
 `GREEN_H2`, whose `for.each` names every province, and `CO2_CAP`, whose
 cap is a per-province allowance times the province count and so is
-rescaled by the count kept. `CT_CO2` and `EARLY_RET` have no province
-dimension.
+rescaled by the count kept. The volumes of `FINANCE`'s money sources are
+national and shrink by the same count. `CT_CO2` and `EARLY_RET` have no
+province dimension.
 
 `layout` chooses which of the four pictures the model is drawn on. The
 corridor network is the SAME on all four – fourteen corridors frozen in

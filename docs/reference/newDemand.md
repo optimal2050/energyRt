@@ -67,26 +67,27 @@ update(object, ...)
 
   comm
 
-  : character. The commodity this object is counted in, e.g. "GWh" or
-    "PJ". Set by the `unit =` argument of the constructor. Leave it
-    empty to claim nothing: a unit is reported and cross-checked, never
-    converted.
+  :   character. The commodity this object is counted in, e.g. "GWh" or
+      "PJ". Set by the `unit =` argument of the constructor. Leave it
+      empty to claim nothing: a unit is reported and cross-checked,
+      never converted.
 
   scale
 
-  : character. The measure of `@scale$scale`, set by the `scale_unit =`
-    argument. Empty where the scale is a plain multiplier and `@demand`
-    already carries the commodity's unit; the commodity's unit where
-    `@demand` holds a dimensionless shape and the scale carries the
-    level. Exactly one of the two sides claims the unit, so that their
-    product is the commodity: claiming it on both is refused.
+  :   character. The measure of `@scale$scale`, set by the
+      `scale_unit =` argument. Empty where the scale is a plain
+      multiplier and `@demand` already carries the commodity's unit; the
+      commodity's unit where `@demand` holds a dimensionless shape and
+      the scale carries the level. Exactly one of the two sides claims
+      the unit, so that their product is the commodity: claiming it on
+      both is refused.
 
   currency
 
-  : character. Currency of the cost columns, optionally with a year
-    (`MUSD2020`). One that disagrees with the model's own is converted
-    at interpolation and reported, or refused where no conversion
-    exists.
+  :   character. Currency of the cost columns, optionally with a year
+      (`MUSD2020`). One that disagrees with the model's own is converted
+      at interpolation and reported, or refused where no conversion
+      exists.
 
 - demand:
 
@@ -94,25 +95,26 @@ update(object, ...)
 
   region
 
-  : character. Name of region for the demand value. NA for every region.
+  :   character. Name of region for the demand value. NA for every
+      region.
 
   year
 
-  : integer. Year of the demand. NA for every year.
+  :   integer. Year of the demand. NA for every year.
 
   timeslice
 
-  : character. Name of the timeslice for the demand value. NA for every
-    timeslice.
+  :   character. Name of the timeslice for the demand value. NA for
+      every timeslice.
 
   demand
 
-  : numeric. Value of the demand.
+  :   numeric. Value of the demand.
 
   cluster
 
-  : character. Cluster label of the row (see `@cluster`), NA for the
-    whole demand.
+  :   character. Cluster label of the row (see `@cluster`), NA for the
+      whole demand.
 
 - scale:
 
@@ -140,22 +142,22 @@ update(object, ...)
 
   cluster
 
-  : character. Cluster the scale applies to (see `@cluster`), NA for all
-    of them.
+  :   character. Cluster the scale applies to (see `@cluster`), NA for
+      all of them.
 
   region
 
-  : character. Region the scale applies to. NA for every region.
+  :   character. Region the scale applies to. NA for every region.
 
   year
 
-  : integer. Year the scale applies to; the interpolation rule fills
-    between the years named. NA for every year.
+  :   integer. Year the scale applies to; the interpolation rule fills
+      between the years named. NA for every year.
 
   scale
 
-  : numeric. The multiplier, in the unit `@units$scale` declares.
-    Dimensionless where `@demand` carries the commodity's unit.
+  :   numeric. The multiplier, in the unit `@units$scale` declares.
+      Dimensionless where `@demand` carries the commodity's unit.
 
 - weather:
 
@@ -168,30 +170,30 @@ update(object, ...)
 
   cluster
 
-  : character. Cluster this row applies to, NA for every cluster. See
-    the `cluster` slot.
+  :   character. Cluster this row applies to, NA for every cluster. See
+      the `cluster` slot.
 
   weather
 
-  : character. Name of the weather factor to apply. Must match the name
-    of a `weather` object in the model.
+  :   character. Name of the weather factor to apply. Must match the
+      name of a `weather` object in the model.
 
   unit
 
-  : character. Optional. The unit this demand EXPECTS from the series
-    named in `weather`. Where this and the weather object's own
-    `@units$wval` are both declared and differ, that is an error.
+  :   character. Optional. The unit this demand EXPECTS from the series
+      named in `weather`. Where this and the weather object's own
+      `@units$wval` are both declared and differ, that is an error.
 
   transform
 
-  : character. Optional name of a function in the weather object's
-    `@misc$transform`: the factor reads the series that function derives
-    from the raw one, materialised at interpolation. NA reads the raw
-    series.
+  :   character. Optional name of a function in the weather object's
+      `@misc$transform`: the factor reads the series that function
+      derives from the raw one, materialised at interpolation. NA reads
+      the raw series.
 
   wdem
 
-  : numeric. Multiplier on the weather series, 1 when not given.
+  :   numeric. Multiplier on the weather series, 1 when not given.
 
 - cluster:
 
@@ -219,27 +221,28 @@ update(object, ...)
 
   cluster
 
-  : character. Cluster label, referenced by the `cluster` column of
-    `@demand`.
+  :   character. Cluster label, referenced by the `cluster` column of
+      `@demand`.
 
   desc
 
-  : character. Optional description of the share.
+  :   character. Optional description of the share.
 
   region
 
-  : character. The finer region this share lands in. Required – it is
-    where the share of the demand goes.
+  :   character. The finer region this share lands in. Required – it is
+      where the share of the demand goes.
 
   dem.share.fx
 
-  : numeric. This cluster's fixed fraction of the object's total demand.
-    Must be positive, and the shares of one object must sum to 1.
+  :   numeric. This cluster's fixed fraction of the object's total
+      demand. Must be positive, and the shares of one object must sum to
+      1.
 
   order
 
-  : integer. Optional ordering for reporting. Without it labels sort
-    alphabetically and "R10" would precede "R2".
+  :   integer. Optional ordering for reporting. Without it labels sort
+      alphabetically and "R10" would precede "R2".
 
 - geoframe:
 

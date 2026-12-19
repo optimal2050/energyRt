@@ -29,7 +29,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">energyRt</a>
 
-    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Unreleased version">0.91.5.9026</small>
+    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Unreleased version">0.91.5.9027</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -228,7 +228,7 @@ body.cs-page { margin: 0; background: #F7F8FA; }
 <div class="cs" style="--accent:#6E2C00">
 <div class="cs-sub">
 <p>Linear rules across the model's variables -- caps, shares, targets -- and extra costs in the objective</p>
-<span><a class="cs-pdf" href="../cheatsheets/energyRt-cheatsheet-constraints.pdf">PDF, A4, one page</a> · <span class="cs-ver">energyRt 0.91.5.9026 (dev)</span> · 2026-12-15</span>
+<span><a class="cs-pdf" href="../cheatsheets/energyRt-cheatsheet-constraints.pdf">PDF, A4, one page</a> · <span class="cs-ver">energyRt 0.91.5.9027 (dev)</span> · 2026-12-18</span>
 </div>
 <div class="cs-main">
 <div class="band" style="--bw:1.25fr 1.2fr 1.55fr">
@@ -416,12 +416,12 @@ body.cs-page { margin: 0; background: #F7F8FA; }
 <tr>
 <td><code>vEmsFuelTot</code></td>
 <td>Emissions from fuel combustion</td>
-<td class="unit">cryt</td>
+<td class="unit">c,r,y,t,wyear</td>
 </tr>
 <tr>
 <td><code>vBalance</code></td>
 <td>Net commodity balance (all sources)</td>
-<td class="unit">cryt</td>
+<td class="unit">c,r,y,t,wyear</td>
 </tr>
 <tr>
 <td><code>vTechNewCap</code></td>
@@ -436,52 +436,52 @@ body.cs-page { margin: 0; background: #F7F8FA; }
 <tr>
 <td><code>vTechAct</code></td>
 <td>Activity level of technology</td>
-<td class="unit">ryt</td>
+<td class="unit">r,y,t,wyear</td>
 </tr>
 <tr>
 <td><code>vTechInp</code></td>
 <td>Input level</td>
-<td class="unit">cryt</td>
+<td class="unit">c,r,y,t,wyear</td>
 </tr>
 <tr>
 <td><code>vTechOut</code></td>
 <td>Output of a main commodity</td>
-<td class="unit">cryt</td>
+<td class="unit">c,r,y,t,wyear</td>
 </tr>
 <tr>
 <td><code>vSupOut</code></td>
 <td>Output of supply</td>
-<td class="unit">cryt</td>
+<td class="unit">c,r,y,t,wyear</td>
 </tr>
 <tr>
 <td><code>vDemInp</code></td>
 <td>Input to demand</td>
-<td class="unit">cryt</td>
+<td class="unit">c,r,y,t,wyear</td>
 </tr>
 <tr>
 <td><code>vStorageOut</code></td>
 <td>Storage output</td>
-<td class="unit">cryt</td>
+<td class="unit">c,r,y,t,wyear</td>
 </tr>
 <tr>
 <td><code>vStorageLevel</code></td>
 <td>Storage level</td>
-<td class="unit">cryt</td>
+<td class="unit">c,r,y,t,wyear</td>
 </tr>
 <tr>
 <td><code>vTradeIr</code></td>
 <td>Trade flow between regions</td>
-<td class="unit">crryt</td>
+<td class="unit">c,r,r,y,t,wyear</td>
 </tr>
 <tr>
 <td><code>vExportRow</code></td>
 <td>Export to the rest of the world</td>
-<td class="unit">cryt</td>
+<td class="unit">c,r,y,t,wyear</td>
 </tr>
 <tr>
 <td><code>vImportRow</code></td>
 <td>Import from the rest of the world</td>
-<td class="unit">cryt</td>
+<td class="unit">c,r,y,t,wyear</td>
 </tr>
 </table>
 <p>Two sets with the same name (<code>vTradeIr</code> has two regions) are addressed as <code>src</code>, <code>dst</code> in <code>for.each</code> and <code>for.sum</code>.</p></section><section class="panel"><div class="ph">Pitfalls</div>

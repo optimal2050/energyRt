@@ -298,13 +298,13 @@ four layouts and carries no transmission at all, so it has to meet its
 own demand in every hour from what it holds locally.</p>
 <div class="sourceCode" id="cb2"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">gs</span> <span class="op">&lt;-</span> <span class="va">topia</span><span class="op">$</span><span class="va">geoscales</span><span class="op">$</span><span class="va">honeycomb</span></span>
-<span><span class="va">regions</span> <span class="op">&lt;-</span> <span class="fu">geoscale_regions</span><span class="op">(</span><span class="va">gs</span>, geoframe <span class="op">=</span> <span class="st">"province"</span><span class="op">)</span></span>
+<span><span class="va">regions</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://optimal2050.github.io/geoscales/r/reference/geoscale_regions.html" class="external-link">geoscale_regions</a></span><span class="op">(</span><span class="va">gs</span>, geoframe <span class="op">=</span> <span class="st">"province"</span><span class="op">)</span></span>
 <span><span class="va">regions</span></span>
 <span><span class="co">#&gt;  [1] "R01" "R02" "R03" "R04" "R05" "R06" "R07" "R08" "R09" "R10" "R11" "R12"</span></span>
 <span></span>
 <span><span class="co"># the zones the fossil fuels balance on, and where the rest of the world</span></span>
 <span><span class="co"># reaches the model</span></span>
-<span><span class="va">zones</span> <span class="op">&lt;-</span> <span class="fu">geoscale_regions</span><span class="op">(</span><span class="va">gs</span>, geoframe <span class="op">=</span> <span class="st">"zone"</span><span class="op">)</span></span>
+<span><span class="va">zones</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://optimal2050.github.io/geoscales/r/reference/geoscale_regions.html" class="external-link">geoscale_regions</a></span><span class="op">(</span><span class="va">gs</span>, geoframe <span class="op">=</span> <span class="st">"zone"</span><span class="op">)</span></span>
 <span><span class="va">zones</span></span>
 <span><span class="co">#&gt; [1] "Z1" "Z2" "Z3" "Z4" "Z5"</span></span></code></pre></div>
 <div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
@@ -316,9 +316,9 @@ own demand in every hour from what it holds locally.</p>
 <h3 id="zones-the-province-hierarchy">Zones: the province hierarchy<a class="anchor" aria-label="anchor" href="#zones-the-province-hierarchy"></a>
 </h3>
 <p>The provinces nest into five zones of uneven size and one nation.
-<code>geoscale_leaftable()</code> returns this hierarchy.</p>
+<code><a href="https://optimal2050.github.io/geoscales/r/reference/geoscale_leaftable.html" class="external-link">geoscale_leaftable()</a></code> returns this hierarchy.</p>
 <div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">geo</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/as.data.frame.html" class="external-link">as.data.frame</a></span><span class="op">(</span><span class="fu">geoscale_leaftable</span><span class="op">(</span><span class="va">gs</span><span class="op">)</span><span class="op">)</span></span>
+<code class="sourceCode R"><span><span class="va">geo</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/as.data.frame.html" class="external-link">as.data.frame</a></span><span class="op">(</span><span class="fu"><a href="https://optimal2050.github.io/geoscales/r/reference/geoscale_leaftable.html" class="external-link">geoscale_leaftable</a></span><span class="op">(</span><span class="va">gs</span><span class="op">)</span><span class="op">)</span></span>
 <span></span>
 <span><span class="co"># `region` is the ATOM KEY the constructor adds -- a copy of the finest</span></span>
 <span><span class="co"># geoframe, so a downstream model can always join on one name. It is dropped</span></span>
@@ -485,7 +485,7 @@ the wind coast.</p>
 own weather delivers. The grades are measured rather than assigned: see
 “Input profiles” below.</p>
 <div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu">gg_geoscale</span><span class="op">(</span><span class="va">gs</span>,</span>
+<code class="sourceCode R"><span><span class="fu"><a href="https://optimal2050.github.io/geoscales/r/reference/gg_geoscale.html" class="external-link">gg_geoscale</a></span><span class="op">(</span><span class="va">gs</span>,</span>
 <span>  type <span class="op">=</span> <span class="st">"stack"</span>, view <span class="op">=</span> <span class="st">"pyramid"</span>, direction <span class="op">=</span> <span class="st">"up"</span>,</span>
 <span>  outline <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"zone"</span><span class="op">)</span>, outline_colour <span class="op">=</span> <span class="st">"black"</span>,</span>
 <span>  frame <span class="op">=</span> <span class="cn">TRUE</span>, frame_fill <span class="op">=</span> <span class="fu"><a href="https://scales.r-lib.org/reference/alpha.html" class="external-link">alpha</a></span><span class="op">(</span><span class="st">"grey60"</span>, <span class="fl">0.10</span><span class="op">)</span></span>
@@ -515,9 +515,11 @@ weights it, which is the same year seen through 96 timeslices.</p>
 </h2>
 <p>The horizon contains four milestone years: 2025, 2030, 2040, and
 2050. The first of them is one year wide and the rest stand for ten,
-with the milestone in the MIDDLE of its period – so costs are discounted
-from the middle of the decade they represent rather than from its
-end.</p>
+2026-2035, 2036-2045 and 2046-2055, with the milestone in the MIDDLE of
+its period – so costs are discounted from the middle of the decade they
+represent rather than from its end. A finer horizon ships beside it,
+<code>BY2025_2050_by5</code>: the base year, 2026-2027, then five-year
+periods to 2050.</p>
 <p>2025 is the <strong>base year</strong>, declared with
 <code>base_year =</code>. A base year is given rather than decided: it
 is solved on its own with
@@ -1407,6 +1409,11 @@ them — and each has a throughput, 0.3 to 1.2 GWh per timeslice, sized on
 the province. That caps the business at 31,536 GWh a year, about a tenth
 of domestic electricity: visible, and no longer the system’s main
 purpose.</p>
+<p>A market of that size does not open in one year. The terminals start
+in 2027 at 5% of their throughput, 1,577 GWh a year, and grow on a
+straight line to all of it in 2050, so the electrolyser fleet and the
+generation behind it are built up over the horizon rather than in the
+first year the model may build.</p>
 <p>Cutting the price instead was tried, and is the wrong instrument.
 Nothing in the shipped lever set pays for hydrogen —
 <code>GREEN_H2</code> is a constraint that caps electrolysis by
@@ -1462,13 +1469,21 @@ unbounded export there was never a reason to store anything.</p>
 <span>  <span class="st">"R12"</span>,      <span class="fl">1.0</span>    <span class="co"># the second wind peak</span></span>
 <span><span class="op">)</span></span>
 <span></span>
+<span><span class="co"># A market that grows: the terminals open in 2027 at 5% of their throughput</span></span>
+<span><span class="co"># and reach all of it in 2050, on a straight line.</span></span>
+<span><span class="va">h2_market</span> <span class="op">&lt;-</span> <span class="fu">tibble</span><span class="fu">::</span><span class="fu"><a href="https://tibble.tidyverse.org/reference/tibble.html" class="external-link">tibble</a></span><span class="op">(</span>year <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">2027</span>, <span class="fl">2030</span>, <span class="fl">2035</span>, <span class="fl">2040</span>, <span class="fl">2045</span>, <span class="fl">2050</span><span class="op">)</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu">mutate</span><span class="op">(</span>share <span class="op">=</span> <span class="fl">0.05</span> <span class="op">+</span> <span class="fl">0.95</span> <span class="op">*</span> <span class="op">(</span><span class="va">year</span> <span class="op">-</span> <span class="fl">2027</span><span class="op">)</span> <span class="op">/</span> <span class="op">(</span><span class="fl">2050</span> <span class="op">-</span> <span class="fl">2027</span><span class="op">)</span><span class="op">)</span></span>
+<span></span>
 <span><span class="va">EXP_H2</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/newExport.html">newExport</a></span><span class="op">(</span></span>
 <span>  name <span class="op">=</span> <span class="st">"EXP_H2"</span>,</span>
 <span>  desc <span class="op">=</span> <span class="st">"Hydrogen export to the rest of the world"</span>,</span>
 <span>  commodity <span class="op">=</span> <span class="st">"H2"</span>,</span>
 <span>  unit <span class="op">=</span> <span class="st">"GWh"</span>,</span>
 <span>  region <span class="op">=</span> <span class="va">h2_ports</span><span class="op">$</span><span class="va">region</span>,</span>
-<span>  export <span class="op">=</span> <span class="va">h2_ports</span> <span class="op">|&gt;</span> <span class="fu">mutate</span><span class="op">(</span>price <span class="op">=</span> <span class="fl">0.09</span><span class="op">)</span></span>
+<span>  export <span class="op">=</span> <span class="va">h2_ports</span> <span class="op">|&gt;</span></span>
+<span>    <span class="fu">tidyr</span><span class="fu">::</span><span class="fu"><a href="https://tidyr.tidyverse.org/reference/expand.html" class="external-link">crossing</a></span><span class="op">(</span><span class="va">h2_market</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>    <span class="fu">mutate</span><span class="op">(</span>exp.up <span class="op">=</span> <span class="va">exp.up</span> <span class="op">*</span> <span class="va">share</span>, price <span class="op">=</span> <span class="fl">0.09</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>    <span class="fu">select</span><span class="op">(</span><span class="va">region</span>, <span class="va">year</span>, <span class="va">exp.up</span>, <span class="va">price</span><span class="op">)</span></span>
 <span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="va">EXP_H2</span>, style <span class="op">=</span> <span class="st">"map"</span>, map <span class="op">=</span> <span class="va">gs</span><span class="op">)</span></span></code></pre></div>
 <p><img src="topia-build_files/figure-html/imports-3.png"><!-- --></p>
@@ -1804,7 +1819,7 @@ them.</p>
 <span></span>
 <span><span class="co"># the scale the milestones in between resolve to</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/stats/approxfun.html" class="external-link">approx</a></span><span class="op">(</span><span class="va">DEM_ELC</span><span class="op">@</span><span class="va">scale</span><span class="op">$</span><span class="va">year</span>, <span class="va">DEM_ELC</span><span class="op">@</span><span class="va">scale</span><span class="op">$</span><span class="va">scale</span>,</span>
-<span>       xout <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">2025</span>, <span class="fl">2030</span>, <span class="fl">2040</span>, <span class="fl">2050</span><span class="op">)</span><span class="op">)</span><span class="op">$</span><span class="va">y</span></span>
+<span>       xout <span class="op">=</span> <span class="va">horizon</span><span class="op">@</span><span class="va">intervals</span><span class="op">$</span><span class="va">mid</span><span class="op">)</span><span class="op">$</span><span class="va">y</span></span>
 <span><span class="co">#&gt; [1] 1.0 1.1 1.3 1.5</span></span></code></pre></div>
 <p>A path with a bend needs its corners declared and nothing else:
 anchor the years where the slope changes and let the rule draw the
@@ -2099,7 +2114,8 @@ builds is a question about its terrain.</p>
 <span>  cap2act <span class="op">=</span> <span class="fu"><a href="../reference/convert.html">convert</a></span><span class="op">(</span><span class="st">"GW*year"</span>, <span class="st">"GWh"</span>, <span class="fl">1</span><span class="op">)</span>,</span>
 <span>  vintage <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span></span>
 <span>    vintage <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"2015"</span>, <span class="st">"2030"</span>, <span class="st">"2045"</span><span class="op">)</span>,</span>
-<span>    start <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">2015L</span>, <span class="fl">2030L</span>, <span class="fl">2045L</span><span class="op">)</span>,</span>
+<span>    <span class="co"># the 2030 vintage is on offer from the first year after the base year</span></span>
+<span>    start <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">2015L</span>, <span class="fl">2026L</span>, <span class="fl">2045L</span><span class="op">)</span>,</span>
 <span>    <span class="co"># The legacy vintage closes to investment BEFORE the base year: 2025 is</span></span>
 <span>    <span class="co"># observed, so what stands in it is stock and not a decision. Left open to</span></span>
 <span>    <span class="co"># 2025 the base-year solve bought legacy turbines at legacy prices, up to</span></span>
@@ -2288,7 +2304,8 @@ builds is a question about its terrain.</p>
 <span>  cap2act <span class="op">=</span> <span class="fu"><a href="../reference/convert.html">convert</a></span><span class="op">(</span><span class="st">"GW*year"</span>, <span class="st">"GWh"</span>, <span class="fl">1</span><span class="op">)</span>,</span>
 <span>  vintage <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span></span>
 <span>    vintage <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"2015"</span>, <span class="st">"2030"</span>, <span class="st">"2045"</span><span class="op">)</span>,</span>
-<span>    start <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">2015L</span>, <span class="fl">2030L</span>, <span class="fl">2045L</span><span class="op">)</span>,</span>
+<span>    <span class="co"># the 2030 vintage is on offer from the first year after the base year</span></span>
+<span>    start <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">2015L</span>, <span class="fl">2026L</span>, <span class="fl">2045L</span><span class="op">)</span>,</span>
 <span>    <span class="co"># The legacy vintage closes to investment BEFORE the base year: 2025 is</span></span>
 <span>    <span class="co"># observed, so what stands in it is stock and not a decision. Left open to</span></span>
 <span>    <span class="co"># 2025 the base-year solve bought legacy turbines at legacy prices, up to</span></span>
@@ -2562,10 +2579,10 @@ under <code>CT_CO2</code> it appears in the forestry province first.</p>
 <h3 id="hydrogen">Hydrogen<a class="anchor" aria-label="anchor" href="#hydrogen"></a>
 </h3>
 <p><code>H2PEM</code> is an electrolyser: it consumes electricity and
-produces hydrogen. Three vintages become available from 2030, each
-cheaper and more efficient than the last. Having an hourly electricity
-input and an hourly hydrogen output, it can absorb surplus wind and
-solar in the hours when they are abundant, which is what makes
+produces hydrogen. Three vintages become available, the first from 2026,
+each cheaper and more efficient than the last. Having an hourly
+electricity input and an hourly hydrogen output, it can absorb surplus
+wind and solar in the hours when they are abundant, which is what makes
 <code>STG_H2</code> and <code>EXP_H2</code> below worth building.</p>
 <div class="sourceCode" id="cb45"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">H2PEM</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/technology.html">newTechnology</a></span><span class="op">(</span></span>
@@ -2592,7 +2609,8 @@ solar in the hours when they are abundant, which is what makes
 <span>  cap2act <span class="op">=</span> <span class="fu"><a href="../reference/convert.html">convert</a></span><span class="op">(</span><span class="st">"GW*year"</span>, <span class="st">"GWh"</span>, <span class="fl">1</span><span class="op">)</span>,</span>
 <span>  vintage <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span></span>
 <span>    vintage <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"2030"</span>, <span class="st">"2040"</span>, <span class="st">"2050"</span><span class="op">)</span>,</span>
-<span>    start <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">2030L</span>, <span class="fl">2040L</span>, <span class="fl">2050L</span><span class="op">)</span>,</span>
+<span>    <span class="co"># the first vintage is on offer from the first year after the base year</span></span>
+<span>    start <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">2026L</span>, <span class="fl">2040L</span>, <span class="fl">2050L</span><span class="op">)</span>,</span>
 <span>    end <span class="op">=</span> <span class="fl">2050L</span>,</span>
 <span>    olife <span class="op">=</span> <span class="fl">25L</span></span>
 <span>  <span class="op">)</span>,</span>
@@ -3207,15 +3225,15 @@ calendar, horizon, 5% discount rate, and spatial hierarchy.</p>
 <div class="section level2">
 <h2 id="scenario-levers">Scenario levers<a class="anchor" aria-label="anchor" href="#scenario-levers"></a>
 </h2>
-<p>Four optional scenario levers are defined but not added to the base
-repository: an emissions cap, a carbon tax, early-retirement limits, and
-a renewable-hydrogen rule.</p>
+<p>Five optional scenario levers are defined but not added to the base
+repository: an emissions cap, a carbon tax, early-retirement limits, a
+renewable-hydrogen rule, and a limited supply of investment money.</p>
 <div class="sourceCode" id="cb60"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">CO2_CAP</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/newConstraint.html">newConstraint</a></span><span class="op">(</span></span>
 <span>  name <span class="op">=</span> <span class="st">"CO2_CAP"</span>,</span>
 <span>  eq <span class="op">=</span> <span class="st">"&lt;="</span>,</span>
 <span>  for.each <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span></span>
-<span>    year <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">2025</span>, <span class="fl">2030</span>, <span class="fl">2040</span>, <span class="fl">2050</span><span class="op">)</span>,</span>
+<span>    year <span class="op">=</span> <span class="va">horizon</span><span class="op">@</span><span class="va">intervals</span><span class="op">$</span><span class="va">mid</span>,</span>
 <span>    comm <span class="op">=</span> <span class="st">"CO2"</span></span>
 <span>  <span class="op">)</span>,</span>
 <span>  term1 <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>variable <span class="op">=</span> <span class="st">"vEmsFuelTot"</span><span class="op">)</span>,</span>
@@ -3306,6 +3324,90 @@ attribution: that convention divides the draw among everything
 generating in the hour, and fossil plants are still serving other loads
 at the time. The constraint and the attribution answer two different
 questions, which <em>TOPIA II</em> takes up with the solved results.</p>
+<div class="section level3">
+<h3 id="investment-money">Investment money<a class="anchor" aria-label="anchor" href="#investment-money"></a>
+</h3>
+<p>The reference projection invests unevenly: a great deal in the first
+years it may build, little in some periods, and again a great deal when
+a cheaper vintage arrives. Nothing in the model so far says that money
+is harder to find in a year when everybody builds. <code>FINANCE</code>
+says it, with three objects.</p>
+<p><code>FIN</code> is investment money, in MUSD a year, balanced for
+the whole country. <code>SUP_FIN</code> supplies it from three sources,
+each with a volume a year and a premium: the first 3,000 MUSD cost
+nothing extra, the next 1,500 cost 10% on top, and anything beyond costs
+30%. <code>FIN_LINK</code> ties the two sides together: in every
+milestone year the investment of all technologies, storages and trade
+routes may not exceed the money taken.</p>
+<div class="sourceCode" id="cb63"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">FIN</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/newCommodity.html">newCommodity</a></span><span class="op">(</span></span>
+<span>  name <span class="op">=</span> <span class="st">"FIN"</span>,</span>
+<span>  desc <span class="op">=</span> <span class="st">"Investment money"</span>,</span>
+<span>  unit <span class="op">=</span> <span class="st">"MUSD"</span>,</span>
+<span>  timeframe <span class="op">=</span> <span class="st">"ANNUAL"</span>,</span>
+<span>  geoframe <span class="op">=</span> <span class="st">"nation"</span></span>
+<span><span class="op">)</span></span>
+<span></span>
+<span><span class="va">fin_sources</span> <span class="op">&lt;-</span> <span class="fu">tibble</span><span class="fu">::</span><span class="fu"><a href="https://tibble.tidyverse.org/reference/tribble.html" class="external-link">tribble</a></span><span class="op">(</span></span>
+<span>  <span class="op">~</span><span class="va">cluster</span>, <span class="op">~</span><span class="va">desc</span>,                          <span class="op">~</span><span class="va">ava.up</span>, <span class="op">~</span><span class="va">cost</span>,</span>
+<span>  <span class="st">"T1"</span>,     <span class="st">"domestic and public funds"</span>,       <span class="fl">3000</span>,  <span class="fl">0.00</span>,</span>
+<span>  <span class="st">"T2"</span>,     <span class="st">"commercial loans"</span>,                <span class="fl">1500</span>,  <span class="fl">0.10</span>,</span>
+<span>  <span class="st">"T3"</span>,     <span class="st">"foreign and high-risk capital"</span>,    <span class="cn">Inf</span>,  <span class="fl">0.30</span></span>
+<span><span class="op">)</span></span>
+<span></span>
+<span><span class="va">SUP_FIN</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/newSupply.html">newSupply</a></span><span class="op">(</span></span>
+<span>  name <span class="op">=</span> <span class="st">"SUP_FIN"</span>,</span>
+<span>  desc <span class="op">=</span> <span class="st">"Sources of investment money"</span>,</span>
+<span>  units <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span></span>
+<span>    activity <span class="op">=</span> <span class="st">"MUSD"</span>,</span>
+<span>    costs <span class="op">=</span> <span class="st">"MUSD"</span></span>
+<span>  <span class="op">)</span>,</span>
+<span>  commodity <span class="op">=</span> <span class="st">"FIN"</span>,</span>
+<span>  unit <span class="op">=</span> <span class="st">"MUSD"</span>,</span>
+<span>  region <span class="op">=</span> <span class="st">"TOPIA"</span>,</span>
+<span>  cluster <span class="op">=</span> <span class="va">fin_sources</span> <span class="op">|&gt;</span></span>
+<span>    <span class="fu">mutate</span><span class="op">(</span>order <span class="op">=</span> <span class="fl">1</span><span class="op">:</span><span class="fl">3</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>    <span class="fu">select</span><span class="op">(</span><span class="va">cluster</span>, <span class="va">desc</span>, <span class="va">order</span><span class="op">)</span>,</span>
+<span>  supply <span class="op">=</span> <span class="va">fin_sources</span> <span class="op">|&gt;</span></span>
+<span>    <span class="fu">mutate</span><span class="op">(</span>region <span class="op">=</span> <span class="st">"TOPIA"</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>    <span class="fu">select</span><span class="op">(</span><span class="va">region</span>, <span class="va">cluster</span>, <span class="va">ava.up</span>, <span class="va">cost</span><span class="op">)</span></span>
+<span><span class="op">)</span></span>
+<span></span>
+<span><span class="co"># The model already has the investment of every process as a variable, in</span></span>
+<span><span class="co"># MUSD a year, so the constraint needs no table of costs: it sums the three</span></span>
+<span><span class="co"># and takes the money supplied off.</span></span>
+<span><span class="va">FIN_LINK</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/newConstraint.html">newConstraint</a></span><span class="op">(</span></span>
+<span>  name <span class="op">=</span> <span class="st">"FIN_LINK"</span>,</span>
+<span>  desc <span class="op">=</span> <span class="st">"Investment covered by the money taken"</span>,</span>
+<span>  eq <span class="op">=</span> <span class="st">"&lt;="</span>,</span>
+<span>  for.each <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span>year <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">2030</span>, <span class="fl">2040</span>, <span class="fl">2050</span><span class="op">)</span><span class="op">)</span>,</span>
+<span>  tech <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>variable <span class="op">=</span> <span class="st">"vTechInv"</span><span class="op">)</span>,</span>
+<span>  stg <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>variable <span class="op">=</span> <span class="st">"vStorageInv"</span><span class="op">)</span>,</span>
+<span>  trade <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>variable <span class="op">=</span> <span class="st">"vTradeInv"</span><span class="op">)</span>,</span>
+<span>  money <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span></span>
+<span>    variable <span class="op">=</span> <span class="st">"vSupOut"</span>,</span>
+<span>    for.sum <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>sup <span class="op">=</span> <span class="st">"SUP_FIN"</span><span class="op">)</span>,</span>
+<span>    mult <span class="op">=</span> <span class="op">-</span><span class="fl">1</span></span>
+<span>  <span class="op">)</span>,</span>
+<span>  rhs <span class="op">=</span> <span class="fl">0</span>,</span>
+<span>  defVal <span class="op">=</span> <span class="fl">0</span></span>
+<span><span class="op">)</span></span>
+<span></span>
+<span><span class="va">FINANCE</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/newRepository.html">newRepository</a></span><span class="op">(</span></span>
+<span>  name <span class="op">=</span> <span class="st">"finance"</span>,</span>
+<span>  <span class="va">FIN</span>, <span class="va">SUP_FIN</span>, <span class="va">FIN_LINK</span></span>
+<span><span class="op">)</span></span></code></pre></div>
+<p>The premium is not a ceiling. Investment above 4,500 MUSD a year
+stays possible, at 30% more, and the model takes it where waiting would
+cost more. None of the processes is changed: the constraint reads their
+investment and the lever is added to a scenario, or left out, as a
+whole.</p>
+<p>One difference from a higher <code>invcost</code> is worth knowing.
+An investment cost is spread over the life of the plant; the premium is
+the price of a commodity and is paid once, in the period the plant is
+built. It therefore weighs somewhat more than its percentage suggests,
+most of all late in the horizon.</p>
+</div>
 </div>
 <div class="section level2">
 <h2 id="next-steps">Next steps<a class="anchor" aria-label="anchor" href="#next-steps"></a>

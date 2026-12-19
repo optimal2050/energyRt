@@ -138,7 +138,8 @@ The honeycomb layout.
 ### Zones: the province hierarchy
 
 The provinces nest into five zones of uneven size and one nation.
-`geoscale_leaftable()` returns this hierarchy.
+[`geoscale_leaftable()`](https://optimal2050.github.io/geoscales/r/reference/geoscale_leaftable.html)
+returns this hierarchy.
 
 ``` r
 
@@ -230,9 +231,12 @@ autoplot(calendar)
 ## Horizon
 
 The horizon contains four milestone years: 2025, 2030, 2040, and 2050.
-The first of them is one year wide and the rest stand for ten, with the
-milestone in the MIDDLE of its period – so costs are discounted from the
-middle of the decade they represent rather than from its end.
+The first of them is one year wide and the rest stand for ten,
+2026-2035, 2036-2045 and 2046-2055, with the milestone in the MIDDLE of
+its period – so costs are discounted from the middle of the decade they
+represent rather than from its end. A finer horizon ships beside it,
+`BY2025_2050_by5`: the base year, 2026-2027, then five-year periods to
+2050.
 
 2025 is the **base year**, declared with `base_year =`. A base year is
 given rather than decided: it is solved on its own with
@@ -957,6 +961,12 @@ the province. That caps the business at 31,536 GWh a year, about a tenth
 of domestic electricity: visible, and no longer the system’s main
 purpose.
 
+A market of that size does not open in one year. The terminals start in
+2027 at 5% of their throughput, 1,577 GWh a year, and grow on a straight
+line to all of it in 2050, so the electrolyser fleet and the generation
+behind it are built up over the horizon rather than in the first year
+the model may build.
+
 Cutting the price instead was tried, and is the wrong instrument.
 Nothing in the shipped lever set pays for hydrogen — `GREEN_H2` is a
 constraint that caps electrolysis by renewable generation, and a carbon
@@ -1022,13 +1032,21 @@ h2_ports <- tibble::tribble(
   "R12",      1.0    # the second wind peak
 )
 
+# A market that grows: the terminals open in 2027 at 5% of their throughput
+# and reach all of it in 2050, on a straight line.
+h2_market <- tibble::tibble(year = c(2027, 2030, 2035, 2040, 2045, 2050)) |>
+  mutate(share = 0.05 + 0.95 * (year - 2027) / (2050 - 2027))
+
 EXP_H2 <- newExport(
   name = "EXP_H2",
   desc = "Hydrogen export to the rest of the world",
   commodity = "H2",
   unit = "GWh",
   region = h2_ports$region,
-  export = h2_ports |> mutate(price = 0.09)
+  export = h2_ports |>
+    tidyr::crossing(h2_market) |>
+    mutate(exp.up = exp.up * share, price = 0.09) |>
+    select(region, year, exp.up, price)
 )
 autoplot(EXP_H2, style = "map", map = gs)
 ```
@@ -1275,7 +1293,7 @@ DEM_ELC@scale
 
 # the scale the milestones in between resolve to
 approx(DEM_ELC@scale$year, DEM_ELC@scale$scale,
-       xout = c(2025, 2030, 2040, 2050))$y
+       xout = horizon@intervals$mid)$y
 #> [1] 1.0 1.1 1.3 1.5
 ```
 
@@ -1589,7 +1607,8 @@ ESOL <- newTechnology(
   cap2act = convert("GW*year", "GWh", 1),
   vintage = data.frame(
     vintage = c("2015", "2030", "2045"),
-    start = c(2015L, 2030L, 2045L),
+    # the 2030 vintage is on offer from the first year after the base year
+    start = c(2015L, 2026L, 2045L),
     # The legacy vintage closes to investment BEFORE the base year: 2025 is
     # observed, so what stands in it is stock and not a decision. Left open to
     # 2025 the base-year solve bought legacy turbines at legacy prices, up to
@@ -1719,7 +1738,8 @@ EWIN <- newTechnology(
   cap2act = convert("GW*year", "GWh", 1),
   vintage = data.frame(
     vintage = c("2015", "2030", "2045"),
-    start = c(2015L, 2030L, 2045L),
+    # the 2030 vintage is on offer from the first year after the base year
+    start = c(2015L, 2026L, 2045L),
     # The legacy vintage closes to investment BEFORE the base year: 2025 is
     # observed, so what stands in it is stock and not a decision. Left open to
     # 2025 the base-year solve bought legacy turbines at legacy prices, up to
@@ -1984,11 +2004,11 @@ summary(repo_generators)
 ### Hydrogen
 
 `H2PEM` is an electrolyser: it consumes electricity and produces
-hydrogen. Three vintages become available from 2030, each cheaper and
-more efficient than the last. Having an hourly electricity input and an
-hourly hydrogen output, it can absorb surplus wind and solar in the
-hours when they are abundant, which is what makes `STG_H2` and `EXP_H2`
-below worth building.
+hydrogen. Three vintages become available, the first from 2026, each
+cheaper and more efficient than the last. Having an hourly electricity
+input and an hourly hydrogen output, it can absorb surplus wind and
+solar in the hours when they are abundant, which is what makes `STG_H2`
+and `EXP_H2` below worth building.
 
 ``` r
 
@@ -2016,7 +2036,8 @@ H2PEM <- newTechnology(
   cap2act = convert("GW*year", "GWh", 1),
   vintage = data.frame(
     vintage = c("2030", "2040", "2050"),
-    start = c(2030L, 2040L, 2050L),
+    # the first vintage is on offer from the first year after the base year
+    start = c(2026L, 2040L, 2050L),
     end = 2050L,
     olife = 25L
   ),
@@ -2490,9 +2511,9 @@ TOPIA
 
 ## Scenario levers
 
-Four optional scenario levers are defined but not added to the base
-repository: an emissions cap, a carbon tax, early-retirement limits, and
-a renewable-hydrogen rule.
+Five optional scenario levers are defined but not added to the base
+repository: an emissions cap, a carbon tax, early-retirement limits, a
+renewable-hydrogen rule, and a limited supply of investment money.
 
 ``` r
 
@@ -2500,7 +2521,7 @@ CO2_CAP <- newConstraint(
   name = "CO2_CAP",
   eq = "<=",
   for.each = data.frame(
-    year = c(2025, 2030, 2040, 2050),
+    year = horizon@intervals$mid,
     comm = "CO2"
   ),
   term1 = list(variable = "vEmsFuelTot"),
@@ -2600,6 +2621,94 @@ that convention divides the draw among everything generating in the
 hour, and fossil plants are still serving other loads at the time. The
 constraint and the attribution answer two different questions, which
 *TOPIA II* takes up with the solved results.
+
+### Investment money
+
+The reference projection invests unevenly: a great deal in the first
+years it may build, little in some periods, and again a great deal when
+a cheaper vintage arrives. Nothing in the model so far says that money
+is harder to find in a year when everybody builds. `FINANCE` says it,
+with three objects.
+
+`FIN` is investment money, in MUSD a year, balanced for the whole
+country. `SUP_FIN` supplies it from three sources, each with a volume a
+year and a premium: the first 3,000 MUSD cost nothing extra, the next
+1,500 cost 10% on top, and anything beyond costs 30%. `FIN_LINK` ties
+the two sides together: in every milestone year the investment of all
+technologies, storages and trade routes may not exceed the money taken.
+
+``` r
+
+FIN <- newCommodity(
+  name = "FIN",
+  desc = "Investment money",
+  unit = "MUSD",
+  timeframe = "ANNUAL",
+  geoframe = "nation"
+)
+
+fin_sources <- tibble::tribble(
+  ~cluster, ~desc,                          ~ava.up, ~cost,
+  "T1",     "domestic and public funds",       3000,  0.00,
+  "T2",     "commercial loans",                1500,  0.10,
+  "T3",     "foreign and high-risk capital",    Inf,  0.30
+)
+
+SUP_FIN <- newSupply(
+  name = "SUP_FIN",
+  desc = "Sources of investment money",
+  units = data.frame(
+    activity = "MUSD",
+    costs = "MUSD"
+  ),
+  commodity = "FIN",
+  unit = "MUSD",
+  region = "TOPIA",
+  cluster = fin_sources |>
+    mutate(order = 1:3) |>
+    select(cluster, desc, order),
+  supply = fin_sources |>
+    mutate(region = "TOPIA") |>
+    select(region, cluster, ava.up, cost)
+)
+
+# The model already has the investment of every process as a variable, in
+# MUSD a year, so the constraint needs no table of costs: it sums the three
+# and takes the money supplied off.
+FIN_LINK <- newConstraint(
+  name = "FIN_LINK",
+  desc = "Investment covered by the money taken",
+  eq = "<=",
+  for.each = data.frame(year = c(2030, 2040, 2050)),
+  tech = list(variable = "vTechInv"),
+  stg = list(variable = "vStorageInv"),
+  trade = list(variable = "vTradeInv"),
+  money = list(
+    variable = "vSupOut",
+    for.sum = list(sup = "SUP_FIN"),
+    mult = -1
+  ),
+  rhs = 0,
+  defVal = 0
+)
+
+FINANCE <- newRepository(
+  name = "finance",
+  FIN, SUP_FIN, FIN_LINK
+)
+```
+
+The premium is not a ceiling. Investment above 4,500 MUSD a year stays
+possible, at 30% more, and the model takes it where waiting would cost
+more. None of the processes is changed: the constraint reads their
+investment and the lever is added to a scenario, or left out, as a
+whole.
+
+One difference from a higher `invcost` is worth knowing. An investment
+cost is spread over the life of the plant; the premium is the price of a
+commodity and is paid once, in the period the plant is built. It
+therefore weighs somewhat more than its percentage suggests, most of all
+late in the horizon.
 
 ## Next steps
 

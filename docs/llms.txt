@@ -960,6 +960,20 @@ larger than memory stay readable.
 - [`relink_scenario()`](https://energyRt.org/reference/relink_scenario.md)
   : Point a saved scenario at another model in the model store
 
+- [`copy_scenario()`](https://energyRt.org/reference/copy_entry.md)
+  [`move_scenario()`](https://energyRt.org/reference/copy_entry.md)
+  [`copy_model()`](https://energyRt.org/reference/copy_entry.md)
+  [`move_model()`](https://energyRt.org/reference/copy_entry.md)
+  [`copy_repository()`](https://energyRt.org/reference/copy_entry.md)
+  [`move_repository()`](https://energyRt.org/reference/copy_entry.md)
+  [`copy_dataset()`](https://energyRt.org/reference/copy_entry.md)
+  [`move_dataset()`](https://energyRt.org/reference/copy_entry.md) :
+  Copy or move a stored scenario, model, repository or dataset
+
+- [`copy_project()`](https://energyRt.org/reference/copy_project.md)
+  [`move_project()`](https://energyRt.org/reference/copy_project.md) :
+  Copy or move a project
+
 - [`seal_model()`](https://energyRt.org/reference/seal.md)
   [`unseal_model()`](https://energyRt.org/reference/seal.md)
   [`seal_repository()`](https://energyRt.org/reference/seal.md)
@@ -1087,6 +1101,15 @@ to hand a folder to somebody else.
   [`set_datasets_path()`](https://energyRt.org/reference/registry_file.md)
   [`get_datasets_path()`](https://energyRt.org/reference/registry_file.md)
   : Registry file and model store locations
+- [`copy_scenario()`](https://energyRt.org/reference/copy_entry.md)
+  [`move_scenario()`](https://energyRt.org/reference/copy_entry.md)
+  [`copy_model()`](https://energyRt.org/reference/copy_entry.md)
+  [`move_model()`](https://energyRt.org/reference/copy_entry.md)
+  [`copy_repository()`](https://energyRt.org/reference/copy_entry.md)
+  [`move_repository()`](https://energyRt.org/reference/copy_entry.md)
+  [`copy_dataset()`](https://energyRt.org/reference/copy_entry.md)
+  [`move_dataset()`](https://energyRt.org/reference/copy_entry.md) :
+  Copy or move a stored scenario, model, repository or dataset
 - [`dataset_hash()`](https://energyRt.org/reference/dataset_store.md)
   [`save_dataset()`](https://energyRt.org/reference/dataset_store.md)
   [`load_dataset()`](https://energyRt.org/reference/dataset_store.md) :

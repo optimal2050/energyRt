@@ -5,7 +5,7 @@ and extra costs in the objective
 
 [PDF, A4, one
 page](https://energyRt.org/cheatsheets/energyRt-cheatsheet-constraints.pdf)
-· energyRt 0.91.5.9026 (dev) · 2026-12-15
+· energyRt 0.91.5.9027 (dev) · 2026-12-18
 
 Anatomy of a constraint
 
@@ -205,22 +205,22 @@ CO2TAX <- newTax("CO2TAX", comm = "CO2",
 
 Variables to constrain
 
-|                 |                                     |       |
-|-----------------|-------------------------------------|-------|
-| `vEmsFuelTot`   | Emissions from fuel combustion      | cryt  |
-| `vBalance`      | Net commodity balance (all sources) | cryt  |
-| `vTechNewCap`   | New capacity                        | ry    |
-| `vTechCap`      | Total capacity of the technology    | ry    |
-| `vTechAct`      | Activity level of technology        | ryt   |
-| `vTechInp`      | Input level                         | cryt  |
-| `vTechOut`      | Output of a main commodity          | cryt  |
-| `vSupOut`       | Output of supply                    | cryt  |
-| `vDemInp`       | Input to demand                     | cryt  |
-| `vStorageOut`   | Storage output                      | cryt  |
-| `vStorageLevel` | Storage level                       | cryt  |
-| `vTradeIr`      | Trade flow between regions          | crryt |
-| `vExportRow`    | Export to the rest of the world     | cryt  |
-| `vImportRow`    | Import from the rest of the world   | cryt  |
+|                 |                                     |                 |
+|-----------------|-------------------------------------|-----------------|
+| `vEmsFuelTot`   | Emissions from fuel combustion      | c,r,y,t,wyear   |
+| `vBalance`      | Net commodity balance (all sources) | c,r,y,t,wyear   |
+| `vTechNewCap`   | New capacity                        | ry              |
+| `vTechCap`      | Total capacity of the technology    | ry              |
+| `vTechAct`      | Activity level of technology        | r,y,t,wyear     |
+| `vTechInp`      | Input level                         | c,r,y,t,wyear   |
+| `vTechOut`      | Output of a main commodity          | c,r,y,t,wyear   |
+| `vSupOut`       | Output of supply                    | c,r,y,t,wyear   |
+| `vDemInp`       | Input to demand                     | c,r,y,t,wyear   |
+| `vStorageOut`   | Storage output                      | c,r,y,t,wyear   |
+| `vStorageLevel` | Storage level                       | c,r,y,t,wyear   |
+| `vTradeIr`      | Trade flow between regions          | c,r,r,y,t,wyear |
+| `vExportRow`    | Export to the rest of the world     | c,r,y,t,wyear   |
+| `vImportRow`    | Import from the rest of the world   | c,r,y,t,wyear   |
 
 Two sets with the same name (`vTradeIr` has two regions) are addressed
 as `src`, `dst` in `for.each` and `for.sum`.

@@ -151,10 +151,14 @@ scenario's own solver settings or <code><a href="default_solver.html">get_defaul
 
 
 <dt id="arg-invisible">invisible<a class="anchor" aria-label="anchor" href="#arg-invisible"></a></dt>
-<dd><p>logical; whether the launched solver gets a console of its
-own. <code>NULL</code> (the default) takes the solver preset's own <code>$invisible</code>, and
-<code>TRUE</code> when it sets none. It is independent of <code>wait</code>: on Windows a
-detached solver's console is how the run is watched, so <code>wait = FALSE, invisible = FALSE</code> is the combination that shows its progress.</p></dd>
+<dd><p>logical; whether the launched solver is kept from having a
+console of its own. <code>FALSE</code> (the default of <code>solve_scenario()</code>) lets it
+show one, <code>TRUE</code> hides it, and <code>NULL</code> (the default of <code>solve_model()</code>)
+takes the solver preset's own <code>$invisible</code>, and <code>TRUE</code> when it sets
+none. It is independent of <code>wait</code>: on Windows a detached solver's console
+is how the run is watched, so <code>wait = FALSE, invisible = FALSE</code> is the
+combination that shows its progress. In an interactive session that
+window stays open after the solver ends, to be read and closed by hand.</p></dd>
 
 
 <dt id="arg--">...<a class="anchor" aria-label="anchor" href="#arg--"></a></dt>

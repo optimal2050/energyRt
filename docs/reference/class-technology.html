@@ -303,22 +303,22 @@ shocks (weather factors).</p>
 <dd><p>numeric. Technology-capacity-to-auxilary-commodity-output coefficient, ignored if NA.</p></dd>
 
 <dt>ncap2ainp</dt>
-<dd><p>numeric. Aux commodity consumed per unit of NEW capacity – a one-time charge at construction (materials, embodied energy), ignored if NA. NO <code>pTimesliceShare</code> is applied and the aux balance is PER TIMESLICE, so a value given with <code>timeslice = NA</code> applies in EVERY slice and the annual total comes out multiplied by the slice count – 8760x on an hourly calendar. Give a per-slice value, or name a single slice.</p></dd>
+<dd><p>numeric. Aux commodity consumed per unit of NEW capacity – a one-time charge at construction (materials, embodied energy), ignored if NA. The value is per YEAR: it is spread over the auxiliary commodity's timeslices by their share of the year, so the slices add up to it.</p></dd>
 
 <dt>ncap2aout</dt>
 <dd><p>numeric. Technology-new-capacity-to-auxilary-commodity-output coefficient, ignored if NA.</p></dd>
 
 <dt>pho2ainp</dt>
-<dd><p>numeric. Aux commodity CONSUMED when capacity reaches the END OF ITS LIFE (demolition energy, labour). Multiplies the per-year phase-out FLOW, so the charge lands ONCE – in the milestone where the capacity disappears – not every year it stood. NO <code>pTimesliceShare</code> is applied and the aux balance is PER TIMESLICE, so a value given with <code>timeslice = NA</code> applies in EVERY slice and the annual total comes out multiplied by the slice count – 8760x on an hourly calendar. Give a per-slice value, or name a single slice.</p></dd>
+<dd><p>numeric. Aux commodity CONSUMED when capacity reaches the END OF ITS LIFE (demolition energy, labour). Multiplies the per-year phase-out FLOW, so the charge lands ONCE – in the milestone where the capacity disappears – not every year it stood. The value is per YEAR: it is spread over the auxiliary commodity's timeslices by their share of the year, so the slices add up to it.</p></dd>
 
 <dt>pho2aout</dt>
-<dd><p>numeric. Aux commodity RELEASED when capacity reaches the END OF ITS LIFE (demolition waste, recovered material). Fires even when <code>optimizeRetirement</code> is FALSE, which is the usual case. NO <code>pTimesliceShare</code> is applied and the aux balance is PER TIMESLICE, so a value given with <code>timeslice = NA</code> applies in EVERY slice and the annual total comes out multiplied by the slice count – 8760x on an hourly calendar. Give a per-slice value, or name a single slice.</p></dd>
+<dd><p>numeric. Aux commodity RELEASED when capacity reaches the END OF ITS LIFE (demolition waste, recovered material). Fires even when <code>optimizeRetirement</code> is FALSE, which is the usual case. The value is per YEAR: it is spread over the auxiliary commodity's timeslices by their share of the year, so the slices add up to it.</p></dd>
 
 <dt>ret2ainp</dt>
-<dd><p>numeric. Aux commodity CONSUMED when capacity is retired EARLY. Separate from <code>pho2ainp</code> because the two differ physically: scrapping an intact plant is not the same job as demolishing a worn-out one. NO <code>pTimesliceShare</code> is applied and the aux balance is PER TIMESLICE, so a value given with <code>timeslice = NA</code> applies in EVERY slice and the annual total comes out multiplied by the slice count – 8760x on an hourly calendar. Give a per-slice value, or name a single slice.</p></dd>
+<dd><p>numeric. Aux commodity CONSUMED when capacity is retired EARLY. Separate from <code>pho2ainp</code> because the two differ physically: scrapping an intact plant is not the same job as demolishing a worn-out one. The value is per YEAR: it is spread over the auxiliary commodity's timeslices by their share of the year, so the slices add up to it.</p></dd>
 
 <dt>ret2aout</dt>
-<dd><p>numeric. Aux commodity RELEASED when capacity is retired EARLY (scrap). Usually LARGER than <code>pho2aout</code>: a plant retired before its time is still largely intact, so more material is recoverable. NO <code>pTimesliceShare</code> is applied and the aux balance is PER TIMESLICE, so a value given with <code>timeslice = NA</code> applies in EVERY slice and the annual total comes out multiplied by the slice count – 8760x on an hourly calendar. Give a per-slice value, or name a single slice.</p></dd>
+<dd><p>numeric. Aux commodity RELEASED when capacity is retired EARLY (scrap). Usually LARGER than <code>pho2aout</code>: a plant retired before its time is still largely intact, so more material is recoverable. The value is per YEAR: it is spread over the auxiliary commodity's timeslices by their share of the year, so the slices add up to it.</p></dd>
 
 
 </dl></dd>
