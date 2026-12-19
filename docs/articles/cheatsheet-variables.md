@@ -5,15 +5,9 @@ are free, and how the costs add up to the objective
 
 [PDF, A4, one
 page](https://energyRt.org/cheatsheets/energyRt-cheatsheet-variables.pdf)
-· energyRt 0.91.5.9027 (dev) · 2026-12-18
+· energyRt 0.91.5.9028 (dev) · 2026-12-19
 
 Variables are the solution
-
-A **variable** is a column of the LP: the solver chooses its values.
-[`read_solution()`](https://energyRt.org/reference/read.html) reads them
-into `scen@modOut`, one table per variable, on the domain its map allows
-(`mvTechAct`, `mTechSpan`, ...). Names follow the parameters: `vTech…`,
-`vStorage…`, `vTrade…`, `vSup…`; `…Tot` is a total over processes.
 
 ``` r
 getData(scen, name = "vTechCap",
@@ -33,12 +27,6 @@ getData(scen, name = "vTechCap",
 6 vTechCap EWIN  R1      2045 0.0153   
 ```
 
-A one-region model with gas (`EGAS`) and wind (`EWIN`), milestones 2030,
-2035, 2045, solved with GLPK. Results are read as on the *Results*
-sheet: [`getData()`](https://energyRt.org/reference/getData.html),
-[`get_variable()`](https://energyRt.org/reference/get_variable.html),
-`timeframe`, `apply_weights`.
-
 From costs to the objective
 
 ``` r
@@ -54,13 +42,6 @@ vTotalCost[r,y] = vSupCost + vTechEac + vTechFixom
 vObjective = Σ(r,y) vTotalCost[r,y] × pPeriodLen[y]
   × pDiscountFactor[r,y] × pObjWeight[r,y]
 ```
-
-- Each term is the cost of one milestone year, its flows summed over the
-  timeslices with their weights: annual, undiscounted.
-- Revenues enter with a minus: `vExportRowCost` (exports to the rest of
-  the world), `vSubsCost` (subsidies).
-- `vTechInv`, `vStorageInv`, `vTradeInv` (overnight investment) are
-  reported only: investment reaches the objective as `…Eac`.
 
 Verification
 
@@ -81,35 +62,25 @@ c(sum = sum(tc$value * f),
   19.36555   19.36555 
 ```
 
-`apply_period_length` multiplies by `pPeriodLen`; a missing discount
-factor is its default, 1. No weight is set, so `pObjWeight` is 1.
-
-- **Free** (may be negative): the cost variables except `vStorageInv`,
-  `vStorageEac`, `vTradeInv`, and `vBalance`, `vEmsFuelTot`,
-  `vAggOutTot`. All others are `>= 0`.
-- Flows (`vTechOut`, `vSupOut`, ...) are per occurrence of a timeslice;
-  capacities per milestone year; `vStorageLevel` is a level, never
-  summed over timeslices.
-
 Technology
 
-|             |                       |               |
-|-------------|-----------------------|---------------|
-| `vTechAct`  | activity              | r,y,t,wyear   |
-| `vTechInp`  | input of a commodity  | c,r,y,t,wyear |
-| `vTechOut`  | output of a commodity | c,r,y,t,wyear |
-| `vTechAInp` | auxiliary input       | c,r,y,t,wyear |
-| `vTechAOut` | auxiliary output      | c,r,y,t,wyear |
+|  |  |  |
+|----|----|----|
+| `vTechAct` | Activity level of technology | r,y,t,wyear |
+| `vTechInp` | Input level | c,r,y,t,wyear |
+| `vTechOut` | Commodity output from technology - tech timeframe | c,r,y,t,wyear |
+| `vTechAInp` | Auxiliary commodity input | c,r,y,t,wyear |
+| `vTechAOut` | Auxiliary commodity output | c,r,y,t,wyear |
 
-|                      |                                        |     |
-|----------------------|----------------------------------------|-----|
-| `vTechNewCap`        | new capacity, per year of the period   | ry  |
-| `vTechRetiredStock`  | stock retired early                    | ry  |
-| `vTechRetiredNewCap` | new capacity retired early, by vintage | ryy |
-| `vTechPhaseOut`      | capacity reaching the end of its life  | ry  |
-| `vTechStockCap`      | surviving exogenous capacity (stock)   | ry  |
-| `vTechStockPhaseOut` | stock leaving on its schedule          | ry  |
-| `vTechCap`           | installed capacity                     | ry  |
+|  |  |  |
+|----|----|----|
+| `vTechNewCap` | New capacity | ry |
+| `vTechRetiredStock` | Early retired stock | ry |
+| `vTechRetiredNewCap` | Early retired new capacity | ryy |
+| `vTechPhaseOut` | Capacity reaching the end of its operational life | ry |
+| `vTechStockCap` | Surviving exogenous (legacy) capacity, after scheduled departures and early retirement | ry |
+| `vTechStockPhaseOut` | Exogenous capacity leaving on the decommissioning schedule | ry |
+| `vTechCap` | Total capacity of the technology | ry |
 
 Capacity accounting
 
@@ -123,132 +94,121 @@ vTechInv[y] = pTechInvcost[y]
   × vTechNewCap[y]
 ```
 
-*v* runs over the milestones built so far: *alive* within `olife`,
-*paying* within `payback` (else `olife`). Storage and trade capacities
-follow the same pattern.
-
 Storage
 
-|                 |                                       |                    |
-|-----------------|---------------------------------------|--------------------|
-| `vStorageAInp`  | auxiliary input                       | c,r,y,t,wyear      |
-| `vStorageAOut`  | auxiliary output                      | c,r,y,t,wyear      |
-| `vStorageInp`   | charging                              | c,r,y,t,wyear      |
-| `vStorageOut`   | discharging                           | c,r,y,t,wyear      |
-| `vStorageLevel` | stored amount (a level)               | c,r,y,t,wyear      |
-| `vStorageShort` | shortfall below a tier's level target | tier,c,r,y,t,wyear |
+|  |  |  |
+|----|----|----|
+| `vStorageAInp` | Aux-commodity input to storage | c,r,y,t,wyear |
+| `vStorageAOut` | Aux-commodity input from storage | c,r,y,t,wyear |
+| `vStorageInp` | Storage input | c,r,y,t,wyear |
+| `vStorageOut` | Storage output | c,r,y,t,wyear |
+| `vStorageLevel` | Storage level | c,r,y,t,wyear |
+| `vStorageShort` | Storage level shortfall below a tier's target | tier,c,r,y,t,wyear |
 
-|                            |                                       |     |
-|----------------------------|---------------------------------------|-----|
-| `vStorageOutStockCap`      | surviving discharger stock            | ry  |
-| `vStorageInpStockCap`      | surviving charger stock               | ry  |
-| `vStorageStgStockCap`      | surviving reservoir stock             | ry  |
-| `vStorageStockPhaseOut`    | stock leaving on its schedule         | ry  |
-| `vStoragePhaseOut`         | capacity reaching the end of its life | ry  |
-| `vStorageOutRetiredStock`  | discharger stock retired early        | ry  |
-| `vStorageOutRetiredNewCap` | new discharger capacity retired early | ryy |
-| `vStorageInpRetiredStock`  | charger stock retired early           | ry  |
-| `vStorageInpRetiredNewCap` | new charger capacity retired early    | ryy |
-| `vStorageStgRetiredStock`  | reservoir stock retired early         | ry  |
-| `vStorageStgRetiredNewCap` | new reservoir capacity retired early  | ryy |
-| `vStorageOutCap`           | discharger capacity                   | ry  |
-| `vStorageOutNewCap`        | new discharger capacity               | ry  |
-| `vStorageStgCap`           | reservoir (energy) capacity           | ry  |
-| `vStorageInpCap`           | charger capacity                      | ry  |
-| `vStorageInpNewCap`        | new charger capacity                  | ry  |
-| `vStorageStgNewCap`        | new reservoir capacity                | ry  |
+|  |  |  |
+|----|----|----|
+| `vStorageOutStockCap` | Surviving exogenous (legacy) storage discharging capacity | ry |
+| `vStorageInpStockCap` | Surviving exogenous (legacy) storage charging capacity | ry |
+| `vStorageStgStockCap` | Surviving exogenous (legacy) storage energy (reservoir) capacity | ry |
+| `vStorageStockPhaseOut` | Exogenous storage capacity leaving on the decommissioning schedule | ry |
+| `vStoragePhaseOut` | Storage capacity reaching the end of its operational life | ry |
+| `vStorageOutRetiredStock` | Early retired storage discharging stock | ry |
+| `vStorageOutRetiredNewCap` | Early retired new storage discharging capacity | ryy |
+| `vStorageInpRetiredStock` | Early retired storage charging stock | ry |
+| `vStorageInpRetiredNewCap` | Early retired new storage charging capacity | ryy |
+| `vStorageStgRetiredStock` | Early retired storage energy (reservoir) stock | ry |
+| `vStorageStgRetiredNewCap` | Early retired new storage energy (reservoir) capacity | ryy |
+| `vStorageOutCap` | Storage capacity | ry |
+| `vStorageOutNewCap` | Storage new capacity | ry |
+| `vStorageStgCap` | Storage energy (storing) capacity | ry |
+| `vStorageInpCap` | Storage charging (input) capacity | ry |
+| `vStorageInpNewCap` | Storage new charging (input) capacity | ry |
+| `vStorageStgNewCap` | Storage new energy (storing) capacity | ry |
 
 Trade
 
 |  |  |  |
 |----|----|----|
-| `vTradeRetiredStock` | stock retired early | y |
-| `vTradeRetiredNewCap` | new capacity retired early | yy |
-| `vTradeStockCap` | surviving stock | y |
-| `vTradePhaseOut` | capacity reaching the end of its life | y |
-| `vTradeStockPhaseOut` | stock leaving on its schedule | y |
-| `vTradeIr` | flow on a route, at the sender | c,r,r,y,t,wyear |
-| `vTradeIrAInp` | auxiliary input | c,r,y,t,wyear |
-| `vTradeIrAOut` | auxiliary output | c,r,y,t,wyear |
-| `vTradeCap` | route capacity | y |
-| `vTradeNewCap` | new route capacity | y |
-
-`vTradeIr` is indexed by `src` and `dst`; the receiver gets it times
-`pTradeIrEff`.
+| `vTradeRetiredStock` | Early retired trade stock | y |
+| `vTradeRetiredNewCap` | Early retired new trade capacity | yy |
+| `vTradeStockCap` | Surviving exogenous (legacy) trade capacity | y |
+| `vTradePhaseOut` | Trade capacity reaching the end of its operational life | y |
+| `vTradeStockPhaseOut` | Exogenous trade capacity leaving on the decommissioning schedule | y |
+| `vTradeIr` | Total physical trade flows between regions | c,r,r,y,t,wyear |
+| `vTradeIrAInp` | Trade auxilari input | c,r,y,t,wyear |
+| `vTradeIrAOut` | Trade auxilari output | c,r,y,t,wyear |
+| `vTradeCap` | Trade capacity | y |
+| `vTradeNewCap` | New trade capacity | y |
 
 Supply, demand, rest of the world
 
-|                 |                                    |               |
-|-----------------|------------------------------------|---------------|
-| `vSupOut`       | supply used                        | c,r,y,t,wyear |
-| `vSupReserve`   | cumulative supply over the horizon | cr            |
-| `vDemInp`       | demand met (equals pDemand)        | c,r,y,t,wyear |
-| `vExportRowCum` | cumulative export                  | c             |
-| `vExportRow`    | export to the rest of the world    | c,r,y,t,wyear |
-| `vImportRowCum` | cumulative import                  | c             |
-| `vImportRow`    | import from the rest of the world  | c,r,y,t,wyear |
+|                 |                                |               |
+|-----------------|--------------------------------|---------------|
+| `vSupOut`       | Output of supply               | c,r,y,t,wyear |
+| `vSupReserve`   | Cumulative supply (weighted)   | cr            |
+| `vDemInp`       | Input to demand                | c,r,y,t,wyear |
+| `vExportRowCum` | Cumulative export to the ROW   | c             |
+| `vExportRow`    | Export to the ROW              | c,r,y,t,wyear |
+| `vImportRowCum` | Cumulative import from the ROW | c             |
+| `vImportRow`    | Import from the ROW            | c,r,y,t,wyear |
 
 Balances, totals, emissions
 
-|                   |                                  |               |
-|-------------------|----------------------------------|---------------|
-| `vEmsFuelTot`     | emissions from fuel burnt        | c,r,y,t,wyear |
-| `vBalance`        | output − input of a commodity    | c,r,y,t,wyear |
-| `vAggOutTot`      | output of an aggregate commodity | c,r,y,t,wyear |
-| `vOutTot`         | total output, all sources        | c,r,y,t,wyear |
-| `vInpTot`         | total input, all uses            | c,r,y,t,wyear |
-| `vSupOutTot`      | total supply                     | c,r,y,t,wyear |
-| `vTechInpTot`     | technology input, main + aux     | c,r,y,t,wyear |
-| `vTechOutTot`     | technology output, main + aux    | c,r,y,t,wyear |
-| `vStorageInpTot`  | input to storages                | c,r,y,t,wyear |
-| `vStorageOutTot`  | output of storages               | c,r,y,t,wyear |
-| `vDummyImport`    | balance slack, import (debug)    | c,r,y,t,wyear |
-| `vDummyExport`    | balance slack, export (debug)    | c,r,y,t,wyear |
-| `vImportTot`      | trade received + ROW import      | c,r,y,t,wyear |
-| `vExportTot`      | trade sent + ROW export          | c,r,y,t,wyear |
-| `vTradeIrAInpTot` | auxiliary input to trade         | c,r,y,t,wyear |
-| `vTradeIrAOutTot` | auxiliary output of trade        | c,r,y,t,wyear |
-
-`vBalance = vOutTot − vInpTot`, kept `>= 0` (commodity `limtype` `"LO"`,
-the default), `<= 0` (`"UP"`) or `= 0` (`"FX"`). `vEmsFuelTot` =
-`pEmissionFactor` × `pTechEmisComm` × fuel input.
+|  |  |  |
+|----|----|----|
+| `vEmsFuelTot` | Total emissions from fuels combustion (technologies) | c,r,y,t,wyear |
+| `vBalance` | Net commodity balance (all sources) | c,r,y,t,wyear |
+| `vAggOutTot` | Aggregated commodity output (weighted) | c,r,y,t,wyear |
+| `vOutTot` | Total commodity output (all processes) (weighted) | c,r,y,t,wyear |
+| `vInpTot` | Total commodity input (all processes) (weighted) | c,r,y,t,wyear |
+| `vSupOutTot` | Total commodity supply (weighted) | c,r,y,t,wyear |
+| `vTechInpTot` | Total commodity (main & aux) input to technologies (weighted) | c,r,y,t,wyear |
+| `vTechOutTot` | Total commodity (main & aux) output from technologies (weighted) | c,r,y,t,wyear |
+| `vStorageInpTot` | Total commodity (main & aux) input to storage (weighted) | c,r,y,t,wyear |
+| `vStorageOutTot` | Total commodity (main & aux) output from storage (weighted) | c,r,y,t,wyear |
+| `vDummyImport` | Dummy import (for debugging) | c,r,y,t,wyear |
+| `vDummyExport` | Dummy export (for debugging) | c,r,y,t,wyear |
+| `vImportTot` | Total regional import (Ir + ROW) (weighted) | c,r,y,t,wyear |
+| `vExportTot` | Total regional export (Ir + ROW) (weighted) | c,r,y,t,wyear |
+| `vTradeIrAInpTot` | Trade total auxilari input (weighted) | c,r,y,t,wyear |
+| `vTradeIrAOutTot` | Trade auxilari output total (weighted) | c,r,y,t,wyear |
 
 Costs of processes
 
-|                     |                                 |     |
-|---------------------|---------------------------------|-----|
-| `vTechInv`          | overnight investment (reported) | ry  |
-| `vTechEac`          | annualised investment           | ry  |
-| `vTechRetCost`      | early retirement cost           | ry  |
-| `vTechFixom`        | fixed O&M                       | ry  |
-| `vTechVarom`        | variable O&M                    | ry  |
-| `vStorageFixom`     | fixed O&M                       | ry  |
-| `vStorageVarom`     | variable O&M                    | ry  |
-| `vStorageShortCost` | cost of level shortfalls        | ry  |
-| `vTradeEac`         | annualised investment           | ry  |
-| `vTradeFixom`       | fixed O&M                       | ry  |
-| `vTradeRetCost`     | early retirement cost           | ry  |
-| `vStorageRetCost`   | early retirement cost           | ry  |
-| `vStorageInv`       | overnight investment (reported) | ry  |
-| `vStorageEac`       | annualised investment           | ry  |
-| `vTradeInv`         | overnight investment (reported) | ry  |
+|  |  |  |
+|----|----|----|
+| `vTechInv` | Overnight investment costs | ry |
+| `vTechEac` | Annualized investment costs | ry |
+| `vTechRetCost` | Early retirement costs | ry |
+| `vTechFixom` | Fixed O&M costs | ry |
+| `vTechVarom` | Variable O&M costs (AVarom + CVarom + ActVarom) | ry |
+| `vStorageFixom` | Storage fixed O&M costs | ry |
+| `vStorageVarom` | Storage variable O&M costs | ry |
+| `vStorageShortCost` | Storage level shortfall costs (weighted) | ry |
+| `vTradeEac` | Annualized investments in Interregional trade capacity | ry |
+| `vTradeFixom` | Interregional trade fixed O&M costs | ry |
+| `vTradeRetCost` | Trade early retirement costs | ry |
+| `vStorageRetCost` | Storage early retirement costs | ry |
+| `vStorageInv` | Storage investments | ry |
+| `vStorageEac` | Storage EAC investments | ry |
+| `vTradeInv` | Investment in trade capacity (overnight) | ry |
 
 Other costs and the objective
 
-|                    |                                |          |
-|--------------------|--------------------------------|----------|
-| `vSupCost`         | supply cost                    | ry       |
-| `vTotalCost`       | all costs of a region and year | ry       |
-| `vObjective`       | the objective, minimised       |          |
-| `vTaxCost`         | taxes, by levy                 | levy,r,y |
-| `vSubsCost`        | subsidies, by levy (negative)  | levy,r,y |
-| `vDummyImportCost` | cost of the import slack       | cry      |
-| `vDummyExportCost` | cost of the export slack       | cry      |
-| `vImportIrCost`    | markup paid by the receiver    | ry       |
-| `vExportIrCost`    | sender: flow cost − markup     | ry       |
-| `vImportRowCost`   | import bill, rest of the world | ry       |
-| `vExportRowCost`   | export revenue (negative)      | ry       |
-| `vTotalUserCosts`  | newCosts() terms               | ry       |
+|                    |                                               |          |
+|--------------------|-----------------------------------------------|----------|
+| `vSupCost`         | Supply costs (weighted)                       | ry       |
+| `vTotalCost`       | Regional annual total costs (weighted)        | ry       |
+| `vObjective`       | Objective costs                               |          |
+| `vTaxCost`         | Total tax levies (tax costs)                  | levy,r,y |
+| `vSubsCost`        | Total subsidies (substracted from costs)      | levy,r,y |
+| `vDummyImportCost` | Dummy import costs (weighted)                 | cry      |
+| `vDummyExportCost` | Dummy export costs (weighted)                 | cry      |
+| `vImportIrCost`    | Import costs from other regions               | ry       |
+| `vExportIrCost`    | Credits (revenue) for export to other regions | ry       |
+| `vImportRowCost`   | Import costs from the ROW                     | ry       |
+| `vExportRowCost`   | Credits for export to the ROW                 | ry       |
+| `vTotalUserCosts`  | Total additional costs (set by user)          | ry       |
 
 Reading variables
 
@@ -263,26 +223,13 @@ get_variable(scen, "vTechNewCap")
 …
 ```
 
-One variable as stored: no filters, no labels.
-[`getData()`](https://energyRt.org/reference/getData.html) adds the
-scenario, names and filters.
-
 |                               |                         |
 |-------------------------------|-------------------------|
 | `parameters = FALSE`          | variables only          |
 | `name_ = "Cost$"`             | by regular expression   |
 | `findData(scen, "variables")` | what the solution holds |
 
-Annual totals, weights, aggregation and comparisons: see the *Results*
-sheet.
-
 Computed in R
-
-Two more come with a solution, built by
-[`read_solution()`](https://energyRt.org/reference/read.html) rather
-than the solver: `vTechEmsFuel` (emissions by technology) and
-`vUserCosts` (by
-[`newCosts()`](https://energyRt.org/reference/newCosts.html) object).
 
 ``` r
 getData(scen, name = "vTechEmsFuel",
@@ -297,22 +244,11 @@ getData(scen, name = "vTechEmsFuel",
 1 EGAS  CO2   WIN       0.0400
 ```
 
-Pitfalls
-
-- Costs are per milestone year and undiscounted; only `vObjective` is
-  discounted and summed over the horizon.
-- `v…NewCap` is a yearly rate, as its `ncap.*` bounds: × `pPeriodLen`
-  for what a period adds.
-- Summing a capacity over years, or `vStorageLevel` over timeslices, has
-  no meaning.
-
 Dimensions
 
-|                 |                 |                       |
-|-----------------|-----------------|-----------------------|
-| **r** region    | **y** year      | **t** timeslice       |
-| **c** commodity | **rr** src, dst | **yy** built, retired |
-| `levy`, `tier`  | spelled out     | process: dropped      |
+|                |             |                  |
+|----------------|-------------|------------------|
+| `levy`, `tier` | spelled out | process: dropped |
 
 See also:
 [Parameters](https://energyRt.org/articles/cheatsheet-parameters.html) ·

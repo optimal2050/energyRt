@@ -604,11 +604,14 @@ item_slot <- function(it, where) {
       }
       g <- gl[[st]]
       if (is.null(g) && isTRUE(it$only)) next
+      # a column with no gloss is listed by name, default and unit alone;
+      # `auto_gloss: true` takes the first sentence of the class documentation
       if (is.null(g)) {
-        if (!isTRUE(it$auto_gloss)) {
-          stop(where, ": no gloss for `", cls, "@", s, "$", st, "` -- add it under `cols:`", call. = FALSE)
+        g <- if (isTRUE(it$auto_gloss)) {
+          first_sentence(cd$col.description[match(members[1], cd$col.name)])
+        } else {
+          ""
         }
-        g <- first_sentence(cd$col.description[match(members[1], cd$col.name)])
       }
       in_cp <- members %in% cp$column
       def <- if (any(in_cp)) {
@@ -644,8 +647,7 @@ item_slot <- function(it, where) {
   }
   short <- it$short
   if (is.null(short)) {
-    if (!isTRUE(it$auto_gloss)) stop(where, ": `", cls, "@", s, "` needs `short:`", call. = FALSE)
-    short <- first_sentence(cd$description[1])
+    short <- if (isTRUE(it$auto_gloss)) first_sentence(cd$description[1]) else ""
   }
   type_short <- c(data.frame = "df", character = "chr", numeric = "num", logical = "lgl", list = "list")
   ty <- if (type %in% names(type_short)) type_short[[type]] else type

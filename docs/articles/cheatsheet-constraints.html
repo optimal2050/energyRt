@@ -29,7 +29,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">energyRt</a>
 
-    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Unreleased version">0.91.5.9027</small>
+    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Unreleased version">0.91.5.9028</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -228,7 +228,7 @@ body.cs-page { margin: 0; background: #F7F8FA; }
 <div class="cs" style="--accent:#6E2C00">
 <div class="cs-sub">
 <p>Linear rules across the model's variables -- caps, shares, targets -- and extra costs in the objective</p>
-<span><a class="cs-pdf" href="../cheatsheets/energyRt-cheatsheet-constraints.pdf">PDF, A4, one page</a> · <span class="cs-ver">energyRt 0.91.5.9027 (dev)</span> · 2026-12-18</span>
+<span><a class="cs-pdf" href="../cheatsheets/energyRt-cheatsheet-constraints.pdf">PDF, A4, one page</a> · <span class="cs-ver">energyRt 0.91.5.9028 (dev)</span> · 2026-12-19</span>
 </div>
 <div class="cs-main">
 <div class="band" style="--bw:1.25fr 1.2fr 1.55fr">
@@ -265,11 +265,8 @@ body.cs-page { margin: 0; background: #F7F8FA; }
 <td>the right-hand side where <code>rhs</code> has no row; set it</td>
 </tr>
 </table></section><section class="panel"><div class="ph">The resulting equations</div>
-<p>For each row of <code>for.each</code> (here: CO2 in 2030, 2040, 2050):</p>
 <pre><code class="r">Σ(region, timeslice) vEmsFuelTot[CO2, y]
      &lt;= rhs[y]       # 500, 300, 100</code></pre>
-<p>Each term is <code>Σ mult × variable</code>, summed over the sets that <code>for.each</code> does not fix and narrowed by <code>for.sum</code>. Several terms add up on the left.</p>
-<p>Verification without a solver:</p>
 <pre><code class="r"><span><span class="va">scen</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/interpolate_model.html">interpolate_model</a></span><span class="op">(</span><span class="va">mod</span>, <span class="va">CO2CAP</span>,</span>
 <span>  name <span class="op">=</span> <span class="st">"POL"</span>, ondisk <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span></code></pre></section><section class="panel"><div class="ph">A term in full</div>
 <div class="slot"><div class="shead">
@@ -318,7 +315,7 @@ body.cs-page { margin: 0; background: #F7F8FA; }
 <div class="flow">
 <section class="panel"><div class="ph">newConstraint()</div>
 <div class="fn">
-<a href="https://energyRt.org/reference/newConstraint.html"><code class="fname">newConstraint</code></a><code class="fargs">(name, desc, ..., eq, for.each, rhs, defVal, interpolation)</code><div class="fdesc">Each <code>...</code> argument is one left-hand term, a <code><a href="https://rdrr.io/r/base/list.html" class="external-link">list()</a></code>; its name is a label.</div>
+<a href="https://energyRt.org/reference/newConstraint.html"><code class="fname">newConstraint</code></a><code class="fargs">(name, desc, ..., eq, for.each, rhs, defVal, interpolation)</code><div class="fdesc">Create constraint object to add custom constraints to the model.</div>
 </div>
 <div class="slot"><div class="shead">
 <code class="sname">name</code> <span class="stype">chr</span> <span class="sdesc">set name</span>
@@ -357,29 +354,23 @@ body.cs-page { margin: 0; background: #F7F8FA; }
 <span>  all <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>variable <span class="op">=</span> <span class="st">"vTechOut"</span>,</span>
 <span>    for.sum <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>comm <span class="op">=</span> <span class="st">"ELC"</span><span class="op">)</span>,</span>
 <span>    mult <span class="op">=</span> <span class="op">-</span><span class="fl">0.3</span><span class="op">)</span>,</span>
-<span>  rhs <span class="op">=</span> <span class="fl">0</span>, defVal <span class="op">=</span> <span class="fl">0</span><span class="op">)</span></span></code></pre>
-<div class="cnote">
-<code>wind − 0.3 × all ≥ 0</code>: at least 30% of power from wind, per year.</div></section><section class="panel"><div class="ph">A total over the horizon</div>
+<span>  rhs <span class="op">=</span> <span class="fl">0</span>, defVal <span class="op">=</span> <span class="fl">0</span><span class="op">)</span></span></code></pre></section><section class="panel"><div class="ph">A total over the horizon</div>
 <pre><code class="r"><span><span class="va">NEWGAS</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/newConstraint.html">newConstraint</a></span><span class="op">(</span><span class="st">"NEWGAS"</span>,</span>
 <span>  eq <span class="op">=</span> <span class="st">"&lt;="</span>,</span>
 <span>  cap <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>variable <span class="op">=</span> <span class="st">"vTechNewCap"</span>,</span>
 <span>    for.sum <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>tech <span class="op">=</span> <span class="st">"EGAS"</span><span class="op">)</span><span class="op">)</span>,</span>
-<span>  rhs <span class="op">=</span> <span class="fl">2</span>, defVal <span class="op">=</span> <span class="fl">2</span><span class="op">)</span></span></code></pre>
-<div class="cnote">No <code>for.each</code>: one equation, summed over everything -- regions and years. <code>vTechNewCap</code> is a yearly rate: a milestone enters once, whatever the length of its period.</div></section><section class="panel"><div class="ph">Targeting families</div>
+<span>  rhs <span class="op">=</span> <span class="fl">2</span>, defVal <span class="op">=</span> <span class="fl">2</span><span class="op">)</span></span></code></pre></section><section class="panel"><div class="ph">Targeting families</div>
 <pre><code class="r"><span><span class="va">SEL</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/newConstraint.html">newConstraint</a></span><span class="op">(</span><span class="st">"SEL"</span>, eq <span class="op">=</span> <span class="st">"&lt;="</span>,</span>
 <span>  for.each <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span>year <span class="op">=</span> <span class="fl">2050</span><span class="op">)</span>,</span>
 <span>  cap <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>variable <span class="op">=</span> <span class="st">"vTechCap"</span>,</span>
 <span>    process_ <span class="op">=</span> <span class="st">"^EW"</span>,</span>
 <span>    classes <span class="op">=</span> <span class="st">"technology"</span><span class="op">)</span>,</span>
 <span>  rhs <span class="op">=</span> <span class="fl">50</span>, defVal <span class="op">=</span> <span class="fl">50</span><span class="op">)</span></span></code></pre>
-<div class="cnote">
-<code>process_</code>, <code>classes</code>, <code>vintage</code>, <code>cluster</code>: select processes without listing them.</div>
 <pre><code class="r"><span><span class="va">scen</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/interpolate_model.html">interpolate_model</a></span><span class="op">(</span><span class="va">mod</span>, <span class="va">RES30</span>,</span>
 <span>  <span class="va">NEWGAS</span>, <span class="va">SEL</span>, name <span class="op">=</span> <span class="st">"POL2"</span>,</span>
-<span>  ondisk <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span></code></pre>
-<div class="cnote">All three accepted by the model.</div></section><section class="panel"><div class="ph">Extra costs</div>
+<span>  ondisk <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span></code></pre></section><section class="panel"><div class="ph">Extra costs</div>
 <div class="fn">
-<a href="https://energyRt.org/reference/newCosts.html"><code class="fname">newCosts</code></a><code class="fargs">(name, variable, mult, subset, …)</code><div class="fdesc">Adds <code>Σ mult × variable</code> to the objective.</div>
+<a href="https://energyRt.org/reference/newCosts.html"><code class="fname">newCosts</code></a><code class="fargs">(name, variable, mult, subset, …)</code><div class="fdesc">Create new costs object</div>
 </div>
 <div class="slot"><div class="shead">
 <code class="sname">name</code> <span class="stype">chr</span> <span class="sdesc">set name</span>
@@ -406,7 +397,6 @@ body.cs-page { margin: 0; background: #F7F8FA; }
 <span>  variable <span class="op">=</span> <span class="st">"vTechAct"</span>,</span>
 <span>  mult <span class="op">=</span> <span class="fl">2</span>,</span>
 <span>  subset <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>tech <span class="op">=</span> <span class="st">"EGAS"</span><span class="op">)</span><span class="op">)</span></span></code></pre></section><section class="panel"><div class="ph">Taxes and subsidies</div>
-<p>For a price on a flow, a capacity or an emission, <a href="https://energyRt.org/reference/newTax.html"><code>newTax()</code></a> and <a href="https://energyRt.org/reference/newSubsidy.html"><code>newSubsidy()</code></a> are shorter than a constraint -- see <i>Model bricks</i>.</p>
 <pre><code class="r"><span><span class="va">CO2TAX</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/newTax.html">newTax</a></span><span class="op">(</span><span class="st">"CO2TAX"</span>, comm <span class="op">=</span> <span class="st">"CO2"</span>,</span>
 <span>  tax <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span>bal <span class="op">=</span> <span class="fl">50</span><span class="op">)</span><span class="op">)</span></span></code></pre>
 <div class="fn">
@@ -415,7 +405,7 @@ body.cs-page { margin: 0; background: #F7F8FA; }
 <table class="table cols">
 <tr>
 <td><code>vEmsFuelTot</code></td>
-<td>Emissions from fuel combustion</td>
+<td>Total emissions from fuels combustion (technologies)</td>
 <td class="unit">c,r,y,t,wyear</td>
 </tr>
 <tr>
@@ -445,7 +435,7 @@ body.cs-page { margin: 0; background: #F7F8FA; }
 </tr>
 <tr>
 <td><code>vTechOut</code></td>
-<td>Output of a main commodity</td>
+<td>Commodity output from technology - tech timeframe</td>
 <td class="unit">c,r,y,t,wyear</td>
 </tr>
 <tr>
@@ -470,30 +460,20 @@ body.cs-page { margin: 0; background: #F7F8FA; }
 </tr>
 <tr>
 <td><code>vTradeIr</code></td>
-<td>Trade flow between regions</td>
+<td>Total physical trade flows between regions</td>
 <td class="unit">c,r,r,y,t,wyear</td>
 </tr>
 <tr>
 <td><code>vExportRow</code></td>
-<td>Export to the rest of the world</td>
+<td>Export to the ROW</td>
 <td class="unit">c,r,y,t,wyear</td>
 </tr>
 <tr>
 <td><code>vImportRow</code></td>
-<td>Import from the rest of the world</td>
+<td>Import from the ROW</td>
 <td class="unit">c,r,y,t,wyear</td>
 </tr>
-</table>
-<p>Two sets with the same name (<code>vTradeIr</code> has two regions) are addressed as <code>src</code>, <code>dst</code> in <code>for.each</code> and <code>for.sum</code>.</p></section><section class="panel"><div class="ph">Pitfalls</div>
-<ul>
-<li>Always set <code>defVal</code>: without it a missing <code>rhs</code> row is 0, and a <code>&lt;=</code> cap at zero disables the constrained variables.</li>
-<li>A <code>for.sum</code> name that matches nothing is an error, not a silent zero.</li>
-<li>A year outside the horizon drops the row, with a warning.</li>
-<li>A variable present at several time levels: pin one with <code>timeframe =</code> (and <code>geoframe =</code> for regions), so levels are not summed together.</li>
-<li>Use the owning process's own bounds (<code>cap.up</code>, <code>af.up</code>) where they suffice; constraints are for rules across objects.</li>
-<li>A term with <code>lag.year</code> or <code>lead.year</code> reads the previous or the next milestone; its <code>mult</code> is raised to the years between them.</li>
-<li>To see what a constraint costs, solve with <code>duals = "&lt;name&gt;"</code>; to see how far the model would go without it, with <code>exclude = "&lt;name&gt;"</code>.</li>
-</ul></section>
+</table></section>
 </div>
 <footer class="cs-foot"><span class="cs-see">See also: <a href="https://energyRt.org/articles/cheatsheet-bricks.html">Model bricks</a> · <a href="https://energyRt.org/articles/cheatsheet-variables.html">Variables</a> · <a href="https://energyRt.org/articles/cheatsheet-workflow.html">Workflow &amp; scenarios</a></span>
 </footer>

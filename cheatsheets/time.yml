@@ -74,7 +74,6 @@ bands:
             h: 0.5
             width: 50%
             alt: 'The colour key of the calendar figures, from the first timeslice of a level to its last'
-          - text: '`names(en_calendars)` lists the shipped calendars; `autoplot(en_calendars$d365_h24)` draws one. Every calendar starts at `ANNUAL`; each level splits the one above. The finest level is the **timeslice** the model steps through; coarser ones are **timeframes** a commodity or a storage cycle can sit at. `m12_d365_h24` has the timeslices of `d365_h24` under one more level, so data keyed on either fits both.'
       - title: Horizons
         items:
           - gallery:
@@ -104,7 +103,6 @@ bands:
             ncol: 1
             w: 6.4
             h: 1.05
-          - text: 'Each period is represented by one **milestone year**; its length weights the costs and flows of that year. `names(en_horizons)` lists the shipped horizons; `autoplot(hor, legend = TRUE)` adds the colour bar.'
 
   - widths: [0.8fr, 2.2fr]
     panels:
@@ -121,7 +119,6 @@ bands:
               YC <- setCalendar(YC,
                 en_calendars$d365_h24_1wpm,
                 years = c(2026, 2035, 2045))
-            note: '2026, 2035 and 2045 are solved on one week per month of the model calendar; the other milestones on every hour of it.'
       - title: The horizon with its calendars
         items:
           - gallery:
@@ -150,13 +147,6 @@ panels:
           - ['`width`', 'how long it is on the time axis, in those units (1 by default)']
           - ['`weight`', 'how many times it repeats in the year; 0 leaves it out']
         columns: '(auto, 1fr)'
-      - text: 'Hours it stands for: `share × width × weight × 8760`. One model step: `share × width`.'
-      - table:
-          - ['**full**', '`d365_h24`', 'every hour of the year, weight 1']
-          - ['**sampled**', '`d365_h24_1dps`', 'real hours of kept days; weight scales to the year; the gaps are known']
-          - ['**averaged**', '`s4_h24`', 'an average day per season; weight = days it stands for']
-          - ['**blocks**', '`s4_hp3`', 'hours of 11 / 4 / 9 width (day, peak, night), weight = days']
-        columns: '(auto, auto, 1fr)'
 
   - title: The catalogue
     items:
@@ -170,19 +160,10 @@ panels:
           - ['`d365_h24`', '8760', 'every hour of the year']
         columns: '(auto, auto, 1fr)'
 
-  - title: Choosing a resolution
-    items:
-      - bullets:
-          - 'While the structure changes: `s4_hp3` (12), solved in seconds.'
-          - 'Profiles and peaks matter: `s4_h24` (96), `m12_h24` (288).'
-          - 'Storage or ramps: real consecutive hours -- `d365_h24_1dps`, `d365_h24_1dpm`.'
-          - 'Final runs: `d365_h24` (8760); check `model_size()` first, iterate on a sample.'
-
   - title: The horizon
     items:
       - fn: newHorizon
         args: [period, intervals, mid_is_end, mid_is_start, base_year]
-        note: 'Milestone years and the years each stands for; `intervals` are the period lengths in years, or a table of `start`, `mid`, `end`.'
       - code: |
           hor <- newHorizon(period = 2025:2052,
             intervals = c(1, 2, 5, 5, 5, 5, 5))
@@ -198,7 +179,6 @@ panels:
             PART = c("NIGHT", "DAY", "EVENING")))
           cal <- newCalendar(timetable = tt,
             name = "s4p3")
-        note: 'Nested levels, coarse to fine: 4 × 3 = 12 timeslices, equal shares.'
       - figure: |
           autoplot(cal) +
             ggplot2::theme(legend.position = "none")
@@ -213,13 +193,10 @@ panels:
                 NGT = 12/24, PK = 3/24)),
               SUM = list(3/4, PART = list(DAY = 12/24,
                 NGT = 9/24, PK = 3/24)))))
-        note: 'Unequal shares: a number before the level gives each member''s share.'
       - fn: make_timetable
         args: [struct, year_fraction]
-        note: 'The nested levels and their shares → a timetable.'
       - fn: newCalendar
         args: [name, timetable, year_start, default_timeframe]
-        note: 'A calendar from a timetable; `year_start = list(month = 4, day = 1)` for a fiscal year.'
 
   - title: Timeframe of a commodity
     items:
@@ -242,38 +219,24 @@ panels:
           TIME <- newModel("TIME", data = TIME_REPO,
             region = "R1", horizon = en_horizons$Y2030,
             calendar = en_calendars$s4_h24)
-      - bullets:
-          - 'Every level of the calendar is a **timeframe**. A commodity names the one it is balanced at, one balance per member: on `s4_h24`, `HOUR` = 96 a year, `SEASON` = 4, `ANNUAL` = 1. Default: the finest.'
-          - 'A **process** runs at the finest timeframe of its commodities (`timeframe =` overrides): `EGAS` burns gas in every timeslice, and its hours are aggregated into the one annual `GAS` balance.'
-          - 'A coarser timeframe is free storage inside each member: right for a stockpiled fuel or a yearly CO2 budget, wrong for electricity.'
-          - 'Slot data follow the commodity: `demand` and `ava.up` are per timeslice of its timeframe.'
-          - 'A **storage** level closes at its `cycle` (`"ANNUAL"` by default); a weather series has a `timeframe` of its own.'
-      - text: 'The balance itself: *Model bricks*; cycles: *Storage*.'
 
   - title: Changing a model's time
     items:
       - fn: setCalendar
         args: [obj, '...']
-        note: 'A model (or scenario) on another calendar; `years =` for some milestone years only.'
       - fn: recast_model_calendar
         args: [object, calendar]
-        note: 'Move the model''s timeslice data to another calendar: values are rates, re-aggregated.'
       - fn: upgrade_model_calendar
         args: [x]
-        note: 'Bring a model saved with an older calendar format up to date.'
       - fn: getYearCalendars
         args: [x]
-        note: 'The calendar of each milestone year, where years differ.'
       - fn: year_label
         args: [object]
-        note: 'Milestone labels, e.g. `FY2025-26` on a fiscal year.'
 
   - title: Sampled calendars
     items:
-      - text: 'A **sample** keeps whole members of one level (seasons, weeks, days) with every timeslice beneath them; `weight` rescales them to the year.'
       - fn: sample_calendar
         args: [cal, slices, counts, name]
-        note: 'The timeslices to keep → a calendar covering part of the year.'
       - code: |
           S4H <- en_calendars$s4_h24
           keep <- grep("^(WIN|SUM)_",
@@ -283,7 +246,6 @@ panels:
           WINSUM@year_fraction * 8760 # 48 hours
           TIME_WS <- interpolate_model(TIME, WINSUM,
             name = "TIME_WS")
-        note: 'Two seasons of four; a calendar given to `interpolate_model()` applies to that scenario only.'
       - figure: |
           autoplot(WINSUM) +
             ggplot2::theme(legend.position = "none")
@@ -293,13 +255,10 @@ panels:
         alt: The sampled calendar, winter and summer kept
       - fn: calendar_samples
         args: [calendar, level, sample_size, 'n', method, seed]   # quoted: YAML reads a bare n as FALSE
-        note: 'A plan of several samples, an editable table: `"sequential"` blocks tiling the year, `"random"` or `"bootstrap"` draws.'
       - fn: solve_by_sample
         args: [object, name, samples, solver]
-        note: 'Interpolates and solves every sample, each a variant of one scenario.'
       - fn: sample_summary
         args: [x, name, probs, by]
-        note: 'Mean and quantiles of a variable across the samples.'
       - code: |
           PAIRS <- calendar_samples(S4H,
             level = "SEASON", sample_size = 2)

@@ -7,7 +7,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">energyRt</a>
 
-    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Unreleased version">0.91.5.9027</small>
+    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Unreleased version">0.91.5.9028</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -414,6 +414,13 @@
 <li><p><code><a href="../reference/levcost.html">levcost()</a></code> on a storage takes <code>by_variant =</code> and <code>by_region =</code>, as on a technology: the table per vintage and cluster, or one result per region.</p></li>
 <li><p><code><a href="../reference/draw.html">draw()</a></code> process diagrams; <code><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot()</a></code> for objects, calendars, horizons, scenarios and comparisons; <code><a href="../reference/energyRt-deprecated.html">plot_map()</a></code>, <code><a href="../reference/energyRt-deprecated.html">plot_trade_map()</a></code>, <code><a href="../reference/energyRt-deprecated.html">plot_trade_network()</a></code>.</p></li>
 <li><p><code><a href="../reference/draw.html">draw()</a></code> takes <code>vintage =</code> and <code>cluster =</code> on storage and trade, and <code>cluster =</code> on supply, demand, import and export: each member is drawn with its own values.</p></li>
+<li><p><code><a href="../reference/draw.html">draw()</a></code> on a trade draws one route with both of its ends; <code>route =</code> picks it, <code>node =</code> gives the view from one region.</p></li>
+<li><p><code><a href="../reference/draw.html">draw()</a></code> marks a burnt input with a flame, or with <code>icons = FALSE</code> a circle filled by the <code>combustion</code> factor; commodities given after the technology tell which inputs emit.</p></li>
+<li><p><code>draw(brackets = )</code> on a technology: <code>"rounded"</code> brackets, <code>"bars"</code> or <code>"flow"</code> lines.</p></li>
+<li><p><code><a href="../reference/draw.html">draw()</a></code> keeps the box ratio on any device; <code>box_width</code> and <code>box_height</code> set it for every class.</p></li>
+<li><p><code><a href="../reference/draw.html">draw()</a></code> shows a demand’s <code>scale</code> and weather link, the reserve of an export and an import, the weather link and capacity links of a trade.</p></li>
+<li><p><code><a href="../reference/draw.html">draw()</a></code> on a storage always draws the reservoir, flags one that nothing sizes, and shows the start level and the level targets.</p></li>
+<li><p><code><a href="../reference/draw.html">draw()</a></code> writes the stock, the retirement bounds and whether early retirement is on: at the bottom of a technology or trade, under each part of a storage.</p></li>
 <li><p><code>getMix("generation")</code> includes technology consumption, so a process that consumes the balanced commodity appears as a sink instead of vanishing.</p></li>
 <li><p><code>style = "map"</code> for supply, import, export, demand, technology and storage; trade maps take <code>comm</code> and any geoscale level, and separate stock from investable capacity.</p></li>
 <li><p>Shared <code><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot()</a></code> settings: <code>@desc</code> as subtitle, the object’s unit on the y axis, legends titled by the key they show.</p></li>

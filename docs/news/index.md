@@ -1599,6 +1599,33 @@ and debugging continue. Upgrading from 0.50 is not a drop-in: see
   and `cluster =` on storage and trade, and `cluster =` on supply,
   demand, import and export: each member is drawn with its own values.
 
+- [`draw()`](https://energyRt.org/reference/draw.md) on a trade draws
+  one route with both of its ends; `route =` picks it, `node =` gives
+  the view from one region.
+
+- [`draw()`](https://energyRt.org/reference/draw.md) marks a burnt input
+  with a flame, or with `icons = FALSE` a circle filled by the
+  `combustion` factor; commodities given after the technology tell which
+  inputs emit.
+
+- `draw(brackets = )` on a technology: `"rounded"` brackets, `"bars"` or
+  `"flow"` lines.
+
+- [`draw()`](https://energyRt.org/reference/draw.md) keeps the box ratio
+  on any device; `box_width` and `box_height` set it for every class.
+
+- [`draw()`](https://energyRt.org/reference/draw.md) shows a demand’s
+  `scale` and weather link, the reserve of an export and an import, the
+  weather link and capacity links of a trade.
+
+- [`draw()`](https://energyRt.org/reference/draw.md) on a storage always
+  draws the reservoir, flags one that nothing sizes, and shows the start
+  level and the level targets.
+
+- [`draw()`](https://energyRt.org/reference/draw.md) writes the stock,
+  the retirement bounds and whether early retirement is on: at the
+  bottom of a technology or trade, under each part of a storage.
+
 - `getMix("generation")` includes technology consumption, so a process
   that consumes the balanced commodity appears as a sink instead of
   vanishing.

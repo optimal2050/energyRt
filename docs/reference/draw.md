@@ -15,7 +15,8 @@ draw.technology(
   cluster = NULL,
   ghost = ghost_options(),
   cluster_style = c("rail", "deck", "none"),
-  box_width = 0.4,
+  box_width = 0.46,
+  box_height = box_width * .draw_ratio,
   max_facets = 24L
 )
 
@@ -30,7 +31,9 @@ draw(
   cluster = NULL,
   ghost = ghost_options(),
   cluster_style = c("rail", "deck", "none"),
-  max_facets = 24L
+  max_facets = 24L,
+  box_width = .draw_geom$storage[["w"]],
+  box_height = .draw_geom$storage[["h"]]
 )
 
 # S4 method for class 'supply'
@@ -39,7 +42,9 @@ draw(
   ...,
   cluster = NULL,
   cluster_style = c("rail", "deck", "none"),
-  max_facets = 24L
+  max_facets = 24L,
+  box_width = .draw_geom$supply[["w"]],
+  box_height = .draw_geom$supply[["h"]]
 )
 
 # S4 method for class 'demand'
@@ -51,7 +56,9 @@ draw(
   ...,
   cluster = NULL,
   cluster_style = c("rail", "deck", "none"),
-  max_facets = 24L
+  max_facets = 24L,
+  box_width = .draw_geom$export[["w"]],
+  box_height = .draw_geom$export[["h"]]
 )
 
 # S4 method for class 'import'
@@ -60,7 +67,9 @@ draw(
   ...,
   cluster = NULL,
   cluster_style = c("rail", "deck", "none"),
-  max_facets = 24L
+  max_facets = 24L,
+  box_width = .draw_geom$import[["w"]],
+  box_height = .draw_geom$import[["h"]]
 )
 
 # S4 method for class 'trade'
@@ -71,7 +80,9 @@ draw(
   cluster = NULL,
   ghost = ghost_options(),
   cluster_style = c("rail", "deck", "none"),
-  max_facets = 24L
+  max_facets = 24L,
+  box_width = .draw_geom$trade[["w"]],
+  box_height = .draw_geom$trade[["h"]]
 )
 ```
 
@@ -119,15 +130,44 @@ draw(
   with the selection filled, `"deck"` slivers at the box edge suggesting
   a stack of cards, or `"none"`.
 
-- box_width:
+- box_width, box_height:
 
-  width of the process box, in plot units.
+  width and height of the process box, as shares of the figure's square
+  area. The defaults depend on the class.
 
 - max_facets:
 
   refuse to lay out more than this many panels for `vintage = "all"` /
   `cluster = "all"`. A full 11 x 4 grid is unreadable, and silently
   drawing it is worse than saying so.
+
+- route, node:
+
+  for a trade, the view to draw (passed in `...`). The default is one
+  route, with both of its ends: `route` is an index into `@routes` (the
+  first one when not given) or `c(src, dst)`. `node` (alias `region`)
+  draws the view from one region instead: every route arriving at it and
+  leaving it.
+
+- icons:
+
+  for a technology (passed in `...`): how an input that is burnt
+  (`combustion` in `@input`) is marked where its arrow meets the box.
+  `TRUE` (the default) draws a flame in a circle, `FALSE` a circle whose
+  fill tells the factor: white to red over (0, 1\], brown-red above 1,
+  purple below 0. A factor other than 1 is printed under the arrow; a
+  factor of 0 is not marked. A commodity given after the technology,
+  `draw(tech, COA)`, marks its input when it carries emission factors
+  and unmarks it when it has none.
+
+- brackets:
+
+  for a technology (passed in `...`): the marks tying the flows inside
+  the box. `"rounded"` (the default) draws brackets around the grouped
+  inputs, all inputs (`use`), all outputs (`act`) and the grouped
+  outputs; `"bars"` draws them as translucent bars; `"flow"` draws lines
+  from each input through its group to `use`, on to `act` and out to
+  each output.
 
 ## Value
 
@@ -346,9 +386,9 @@ PIPELINE2 <- newTrade(
   ),
   olife = list(olife = 60)
 )
-draw(PIPELINE2, node = "R1")
+draw(PIPELINE2) # the first route
 
-draw(PIPELINE2, node = "R2")
+draw(PIPELINE2, route = c("R3", "R2"))
 
-draw(PIPELINE2, node = "R3")
+draw(PIPELINE2, node = "R2") # every route arriving at and leaving R2
 ```

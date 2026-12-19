@@ -51,13 +51,10 @@ bands:
               - ['`defVal`', 'the right-hand side where `rhs` has no row; set it']
       - title: The resulting equations
         items:
-          - text: 'For each row of `for.each` (here: CO2 in 2030, 2040, 2050):'
           - code: |
               Σ(region, timeslice) vEmsFuelTot[CO2, y]
                    <= rhs[y]       # 500, 300, 100
             lang: text
-          - text: 'Each term is `Σ mult × variable`, summed over the sets that `for.each` does not fix and narrowed by `for.sum`. Several terms add up on the left.'
-          - text: 'Verification without a solver:'
           - code: |
               scen <- interpolate_model(mod, CO2CAP,
                 name = "POL", ondisk = FALSE)
@@ -111,7 +108,6 @@ panels:
     items:
       - fn: newConstraint
         args: [name, desc, '...', eq, for.each, rhs, defVal, interpolation]
-        note: 'Each `...` argument is one left-hand term, a `list()`; its name is a label.'
       - slot: name
         class: constraint
         short: set name
@@ -154,7 +150,6 @@ panels:
               for.sum = list(comm = "ELC"),
               mult = -0.3),
             rhs = 0, defVal = 0)
-        note: '`wind − 0.3 × all ≥ 0`: at least 30% of power from wind, per year.'
 
   - title: A total over the horizon
     items:
@@ -164,7 +159,6 @@ panels:
             cap = list(variable = "vTechNewCap",
               for.sum = list(tech = "EGAS")),
             rhs = 2, defVal = 2)
-        note: 'No `for.each`: one equation, summed over everything -- regions and years. `vTechNewCap` is a yearly rate: a milestone enters once, whatever the length of its period.'
 
   - title: Targeting families
     items:
@@ -175,18 +169,15 @@ panels:
               process_ = "^EW",
               classes = "technology"),
             rhs = 50, defVal = 50)
-        note: '`process_`, `classes`, `vintage`, `cluster`: select processes without listing them.'
       - code: |
           scen <- interpolate_model(mod, RES30,
             NEWGAS, SEL, name = "POL2",
             ondisk = FALSE)
-        note: 'All three accepted by the model.'
 
   - title: Extra costs
     items:
       - fn: newCosts
         args: [name, variable, mult, subset]
-        note: 'Adds `Σ mult × variable` to the objective.'
       - slot: name
         class: costs
         short: set name
@@ -216,7 +207,6 @@ panels:
 
   - title: Taxes and subsidies
     items:
-      - text: 'For a price on a flow, a capacity or an emission, `newTax()` and `newSubsidy()` are shorter than a constraint -- see *Model bricks*.'
       - code: |
           CO2TAX <- newTax("CO2TAX", comm = "CO2",
             tax = data.frame(bal = 50))
@@ -227,24 +217,5 @@ panels:
   - title: Variables to constrain
     items:
       - vars: '^v(TechCap|TechNewCap|TechAct|TechOut|TechInp|EmsFuelTot|SupOut|StorageOut|StorageLevel|ImportRow|ExportRow|TradeIr|Balance|DemInp)$'
-        desc:
-          vTechOut: Output of a main commodity
-          vEmsFuelTot: Emissions from fuel combustion
-          vTradeIr: Trade flow between regions
-          vImportRow: Import from the rest of the world
-          vExportRow: Export to the rest of the world
-      - text: 'Two sets with the same name (`vTradeIr` has two regions) are addressed as `src`, `dst` in `for.each` and `for.sum`.'
-
-  - title: Pitfalls
-    items:
-      - bullets:
-          - 'Always set `defVal`: without it a missing `rhs` row is 0, and a `<=` cap at zero disables the constrained variables.'
-          - 'A `for.sum` name that matches nothing is an error, not a silent zero.'
-          - 'A year outside the horizon drops the row, with a warning.'
-          - 'A variable present at several time levels: pin one with `timeframe =` (and `geoframe =` for regions), so levels are not summed together.'
-          - 'Use the owning process''s own bounds (`cap.up`, `af.up`) where they suffice; constraints are for rules across objects.'
-          - 'A term with `lag.year` or `lead.year` reads the previous or the next milestone; its `mult` is raised to the years between them.'
-          - 'To see what a constraint costs, solve with `duals = "<name>"`; to see how far the model would go without it, with `exclude = "<name>"`.'
-
 
 see_also: [bricks, variables, workflow]

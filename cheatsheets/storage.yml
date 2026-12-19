@@ -35,7 +35,6 @@ bands:
                                stg.invcost = 1),
                 cycle = "ANNUAL",           # seasonal
                 vintage = data.frame(olife = 25))
-            note: '`commodity =` fills `input`, `storage` and `output`; naming a role overrides it for that role.'
       - title: Anatomy
         items:
           - figure: draw(STG_H2)
@@ -44,19 +43,16 @@ bands:
             height: 60mm
             caption: '`draw(STG_H2)`'
             alt: The hydrogen store drawn with its electrolyser, cavern and fuel cell
-          - text: 'Three parts, each with its own capacity and cost: **charger** (`input`, `inp.*`), **reservoir** (`storage`, `stg.*`), **discharger** (`output`, `out.*`). A part with nothing declared is not built. When the three commodities differ, `inp.eff`/`out.eff` are conversion factors (ELC → H2 → ELC).'
       - title: Identities
         items:
           - table:
-              - ['`level(t) = stg.eff^share(t)·level(t−1)` `+ inp·inp.eff − out/out.eff + start` -- the level carries across timeslices']
-              - ['`level ≤ stg.af.up·stgCap` -- state-of-charge range, also `stg.af.lo`']
-              - ['`out ≤ out.af.up·cap2act·outCap·share(t)` -- discharging; × weather `out.waf.*`']
-              - ['`inp ≤ inp.af.up·cap2act·inpCap·share(t)` -- charging; × weather `inp.waf.*`']
-              - ['`stgCap = duration·outCap` -- energy per power (`.lo/.up/.fx`)']
-              - ['`inpCap = inp2out·outCap` -- charger vs discharger']
-              - ['`inpCap = inp2stg·stgCap` -- charging C-rate']
-            columns: '(1fr,)'
-          - text: '`duration` is energy per power **in the stored commodity''s units**: hours only when the commodity is in GWh and capacity in GW. `level`, `inp`, `out` = `vStorageLevel`, `vStorageInp`, `vStorageOut`.'
+              - ['`level(t) = stg.eff^share(t)·level(t−1)` `+ inp·inp.eff − out/out.eff + start`']
+              - ['`level ≤ stg.af.up·stgCap`']
+              - ['`out ≤ out.af.up·cap2act·outCap·share(t)`']
+              - ['`inp ≤ inp.af.up·cap2act·inpCap·share(t)`']
+              - ['`stgCap = duration·outCap`']
+              - ['`inpCap = inp2out·outCap`']
+              - ['`inpCap = inp2stg·stgCap`']
 
   - widths: [1fr, 3fr]
     panels:
@@ -70,11 +66,6 @@ bands:
                                 drop = TRUE)
               HEX <- topia$geoscales$honeycomb
               PAL <- "carriers"
-            note: 'Storages of the TOPIA model. `palette =` takes a viridis option or an *energypal* palette, which draws the chart in the colour of the carrier.'
-          - bullets:
-              - '`autoplot(stg)`: stock and costs of each part over the years, a line per region and vintage; points are the given data, lines the interpolation.'
-              - '`style = "map"`: one parameter by region on a geoscale; `param =` picks it.'
-              - 'A parameter given without a year is a constant: one point, a dashed line.'
       - title: Parameters over the years and by region
         items:
           - gallery:
@@ -96,12 +87,10 @@ panels:
     break: page
     items:
       - fn: newStorage
-        note: 'One argument per slot, plus `commodity` (all roles) and `olife`, `start`, `end` (fill `@vintage`).'
       - table:
           - ['`inp.` `stg.` `out.`', 'the part a column applies to: charger, reservoir, discharger']
           - ['`v c r y t`', 'key columns: vintage, cluster, region, year, timeslice']
           - ['`x.lo/up/fx`', 'lower, upper, fixed bound; `x[.lo/up/fx]` = value or bounds']
-          - ['default', 'used where a row is missing; `–` = not set, `∞` = unbounded']
 
   - title: Identity & scope
     items:
@@ -363,19 +352,7 @@ panels:
         eval: false
       - fn: storage_duration
         args: [object, width]
-        note: 'How long energy stays stored, in bands of duration, from a solved scenario.'
       - fn: levcost
         args: [object, comm, name, '...']
-        note: 'Levelized cost of storage (LCOS) per vintage and cluster.'
-
-  - title: Pitfalls
-    items:
-      - bullets:
-          - '`duration` is in commodity units per unit of capacity, not hours: with PJ and GW, an h-hour store is `h × 0.0036`.'
-          - '`cap2act` (on `input`, `output`) defaults to 8760, so capacity reads as commodity per hour; with GW and PJ it is 31.536.'
-          - '`stg.eff` is the share of the level kept per **year**, not per timeslice or per cycle.'
-          - 'A charger or discharger exists only with non-zero `inp.*` / `out.*` data: `out.invcost = 0` creates no discharger, and `duration` then has nothing to link.'
-          - '`startLevel` is added once per cycle, at its first timeslice; with `cycle = "YDAY"` that is every day.'
-          - '`update()` replaces a slot whole: columns not restated return to their defaults.'
 
 see_also: [bricks, technology, time]

@@ -6,7 +6,7 @@ derived values work
 
 [PDF, A4, 2
 pages](https://energyRt.org/cheatsheets/energyRt-cheatsheet-parameters.pdf)
-· energyRt 0.91.5.9027 (dev) · 2026-12-18
+· energyRt 0.91.5.9028 (dev) · 2026-12-19
 
 From a slot to a parameter
 
@@ -36,15 +36,6 @@ getData(scen, name = "pTechAf", tech = "EWIN",
 3  2045 up    0.375
 ```
 
-`af.fx` is given for 2030 and 2050; 2035 and 2045 are interpolated. Both
-sides of a bound live in one table, told apart by `type`.
-
-A **parameter** is the solver-facing form of slot data.
-[`interpolate_model()`](https://energyRt.org/reference/interpolate_model.html)
-reads every object's slots, fills the milestone years and the sets, and
-keeps one table per parameter in `scen@modInp`; the solver files are
-written from these tables, never from the slots.
-
 Naming
 
 |  |  |
@@ -58,25 +49,7 @@ Naming
 | `Eac`, `Wacc` | annualised investment; cost of capital |
 | `m…` | a map: membership, no value (below) |
 
-The tables use the solver's names. In the scenario a bound is one
-parameter, `pTechAf`, with a `type` column; the solver files split it
-into `pTechAfLo` and `pTechAfUp`. Where the two sides meet, one equality
-row is written (`fx_equ = TRUE`, the default).
-
-**from** -- the slot and column the values are written in (`af$af.up`);
-blank: computed at interpolation (see *Derived*). **def** -- the
-default; `∞` is no bound. **dims** -- the index after the process:
-
-|  |  |  |  |
-|----|----|----|----|
-| **r** region | **y** year | **t** timeslice | **c** commodity |
-| **g** group | **cc** two commodities | **rr** source, destination | **ytt** year, parent, child |
-
 Defaults and interpolation
-
-Every parameter has a default (`defVal`) and a rule over the years
-(`interpolation`), declared once in the catalogue
-(`data-raw/parameters.yml`). A rule joins three directions:
 
 |         |                                                        |
 |---------|--------------------------------------------------------|
@@ -84,18 +57,6 @@ Every parameter has a default (`defVal`) and a rule over the years
 | `inter` | between given years: linear                            |
 | `forth` | after the last given year: the last value              |
 | `""`    | none: the given years stand, the rest take the default |
-
-- Most parameters: `back.inter.forth`. Capacity, new-capacity and
-  retirement bounds, `inp2out`, `inp2stg` and `duration`: `inter.forth`,
-  so a bound first given for 2040 does not bind 2030. `pTechStock`:
-  `inter`.
-- A cell no row reaches takes `defVal`. With `sparse = TRUE` (the
-  default) rows equal to it are dropped: an absent row reads as the
-  default.
-- Overrides, last one wins: the catalogue, then `config@defVal` /
-  `config@interpolation` for the model (keyed by parameter:
-  `pTechAf.up`), then an object's own `@defVal` / `@interpolation`
-  (keyed by column: `af.up`).
 
 ``` r
 get_default_value(pname = "pTechAf",
@@ -107,8 +68,6 @@ $pTechAf
 [1] 0 1
 …
 ```
-
-A bound has two defaults: `lo`, `up`.
 
 Technology: conversion and auxiliary flows
 
@@ -169,10 +128,6 @@ Technology: capacity, availability, costs
 | `pTechWacc`          | `invcost$wacc`     | 0   | ry   |
 | `pTechPayback`       | `invcost$payback`  | 0   | ry   |
 
-`pTechEac` is computed when `invcost$eac` is not given: `invcost`
-annuitised at `wacc` (else the model's `pWacc`) over `payback` (else
-`olife`).
-
 Weather factors
 
 | name                     | from                 | def | dims        |
@@ -195,9 +150,6 @@ Weather factors
 | `pStorageWeatherOutAfUp` | `weather$out.waf.up` | 1   |             |
 | `pStorageWeatherOutAfLo` | `weather$out.waf.lo` | 1   |             |
 
-A bound with a weather factor is multiplied by `factor × pWeather` of
-the weather series (in its region and timeslice).
-
 Where parameters meet
 
 ``` r
@@ -212,10 +164,6 @@ vObjective = Σ(r,y) vTotalCost[r,y]
   × pPeriodLen[y] × pDiscountFactor[r,y]
   × pObjWeight[r,y]
 ```
-
-Parameters are coefficients and right-hand sides. `pDiscountFactor` and
-`pObjWeight` enter the objective only; `pPeriodLen` also turns yearly
-new capacity into installed capacity.
 
 Storage: parts, capacity, costs
 
@@ -355,11 +303,6 @@ Trade
 | `pTradeFixom`         | `fixom$fixom`      | 0   | ry    |
 | `pTradeCap2Act`       | `cap2act`          | 1   |       |
 
-Also in the model, not yet listed in `model_structure`:
-`pTradeIrAfLo`/`Up` (`trade$af.lo`/`.up`), `pTradeIrAfsLo`/`Up` (`afs`),
-`pTradeWeatherAfLo`/`Up`, `pTradeWeatherAfsLo`/`Up` (`weather$waf`,
-`wafs`).
-
 Supply, demand, rest of the world
 
 | name              | from             | def | dims |
@@ -393,83 +336,58 @@ Commodities, taxes, subsidies
 | `pSubCostBal`      | `subsidy$bal` | 0   |
 | `pAggregateFactor` | `agg$agg`     | 0   |
 
-Dimensions: `pEmissionFactor`, `pAggregateFactor` c × c; the levies
-`levy` × c r y t. Without process targeting, a levy's `inp`/`out`/`bal`
-is charged on the commodity totals (above). With it, and always for
-`act`, `cap`, `ncap`, the rates go to the process route:
-
-| name              | desc                                          |
-|-------------------|-----------------------------------------------|
-| `pTaxProcAct`     | tax\$act: per unit of activity                |
-| `pTaxProcInp`     | tax\$inp: per unit a process consumes         |
-| `pTaxProcOut`     | tax\$out: per unit a process produces         |
-| `pTaxProcCap`     | tax\$cap, stg.cap: per unit of capacity       |
-| `pTaxProcNcap`    | tax\$ncap, stg.ncap: per unit of new capacity |
-| `pTaxProcInpCap`  | tax\$inp.cap: storage charger capacity        |
-| `pTaxProcInpNcap` | tax\$inp.ncap: new charger capacity           |
-| `pTaxProcOutCap`  | tax\$out.cap: storage discharger capacity     |
-| `pTaxProcOutNcap` | tax\$out.ncap: new discharger capacity        |
-| `pSubProcAct`     | the same columns of subsidy\$…                |
-| `pSubProcInp`     | …                                             |
-| `pSubProcOut`     | …                                             |
-| `pSubProcCap`     | …                                             |
-| `pSubProcNcap`    | …                                             |
-| `pSubProcInpCap`  | …                                             |
-| `pSubProcInpNcap` | …                                             |
-| `pSubProcOutCap`  | …                                             |
-| `pSubProcOutNcap` | …                                             |
-
-Dimensions: `levy` × `process` × r y, with c and t for flows.
+| name | desc |
+|----|----|
+| `pTaxProcAct` | Process tax: per unit of process activity |
+| `pTaxProcInp` | Process tax: per unit consumed by a process |
+| `pTaxProcOut` | Process tax: per unit produced by a process |
+| `pTaxProcCap` | Process tax: per unit of process capacity (a storage's reservoir) |
+| `pTaxProcNcap` | Process tax: per unit of new process capacity (a storage's reservoir) |
+| `pTaxProcInpCap` | Process tax: per unit of storage charger capacity |
+| `pTaxProcInpNcap` | Process tax: per unit of new storage charger capacity |
+| `pTaxProcOutCap` | Process tax: per unit of storage discharger capacity |
+| `pTaxProcOutNcap` | Process tax: per unit of new storage discharger capacity |
+| `pSubProcAct` | Process subsidy: per unit of process activity |
+| `pSubProcInp` | Process subsidy: per unit consumed by a process |
+| `pSubProcOut` | Process subsidy: per unit produced by a process |
+| `pSubProcCap` | Process subsidy: per unit of process capacity (a storage's reservoir) |
+| `pSubProcNcap` | Process subsidy: per unit of new process capacity (a storage's reservoir) |
+| `pSubProcInpCap` | Process subsidy: per unit of storage charger capacity |
+| `pSubProcInpNcap` | Process subsidy: per unit of new storage charger capacity |
+| `pSubProcOutCap` | Process subsidy: per unit of storage discharger capacity |
+| `pSubProcOutNcap` | Process subsidy: per unit of new storage discharger capacity |
 
 Time, discounting, settings
 
-| name                       | desc                     |
-|----------------------------|--------------------------|
-| `pYearFraction`            | share sampled; unused    |
-| `pWacc`                    | cost of capital → p…Eac  |
-| `pSdr`                     | social discount rate     |
-| `pDiscountFactor`          | Π 1/(1+sdr), 1 at start  |
-| `pObjWeight`               | year × region weight     |
-| `pDiscountFactorMileStone` | declared, unused         |
-| `pDummyImportCost`         | price of vDummyImport    |
-| `pDummyExportCost`         | price of vDummyExport    |
-| `pPeriodLen`               | years a milestone covers |
-| `pTimesliceShare`          | share of the year        |
-| `pTimesliceWeight`         | occurrences per year     |
-| `pTimesliceAgg`            | child weight / parent    |
-
-From the horizon (`pPeriodLen`, the year weight), the calendar
-(`pTimeslice…`, `pYearFraction`), `discount =` (`config@discount`:
-`pWacc`, `pSdr`), `config@objweight` (the region weight) and `debug =`
-(`pDummy…`, `∞`: no slack). `pWacc` and `pSdr` are spent in R, on
-`p…Eac` and `pDiscountFactor`; no equation reads them.
-
-Dimensions: y; t, y t, y t t for timeslices; r y for the rates, factors
-and weight; c r y t for `pDummy…`.
+| name | desc |
+|----|----|
+| `pYearFraction` | fraction of sum of sampled timeslices in year -- experimental |
+| `pWacc` | Weighted average cost of capital, used to annuitise investment (can be region and year specific) |
+| `pSdr` | Social discount rate, used to discount the objective (can be region and year specific) |
+| `pDiscountFactor` | Discount factor (cumulative) |
+| `pObjWeight` | Objective weight (year quality x region priority) |
+| `pDiscountFactorMileStone` | Discount factor (cumulative) sum for MileStone |
+| `pDummyImportCost` | Dummy costs parameters (for debugging) |
+| `pDummyExportCost` | Dummy costs parameters (for debuging) |
+| `pPeriodLen` | Length of milestone-year-period |
+| `pTimesliceShare` | Timeslice share in year |
+| `pTimesliceWeight` | Timeslice weight |
+| `pTimesliceAgg` | Intensive timeslice aggregation weight (parent\<-child) |
 
 Derived at interpolation
 
-Existing capacity (`stock`) is turned into a commissioning stream and a
-survival share by
-[`compute_stock_parameters()`](https://energyRt.org/reference/compute_stock_parameters.md);
-nothing is declared on a slot.
-
 | name | desc | dims |
 |----|----|----|
-| `pTechStockNew` | stock commissioned at this milestone: the rise in stock (all of it at the first) | ry |
-| `pTechStockSurv` | share of the previous milestone's surviving stock kept | ry |
-| `pStorageOutStockNew` | the same for the discharger | ry |
-| `pStorageOutStockSurv` | … | ry |
-| `pStorageInpStockNew` | the charger | ry |
-| `pStorageInpStockSurv` | … | ry |
-| `pStorageStgStockNew` | the reservoir | ry |
-| `pStorageStgStockSurv` | … | ry |
-| `pTradeStockNew` | trade capacity | y |
-| `pTradeStockSurv` | … | y |
-
-Also computed: `p…Eac` (from `invcost`, unless `eac` is given),
-`pTaxProc…`/`pSubProc…` (a levy's rates and targeting) and the time
-parameters.
+| `pTechStockNew` | Exogenous capacity commissioned at this milestone (derived from pTechStock) | ry |
+| `pTechStockSurv` | Share of the previous milestone's surviving stock kept by the exogenous schedule (derived) | ry |
+| `pStorageOutStockNew` | Exogenous storage discharging capacity commissioned at this milestone (derived from pStorageOutStock) | ry |
+| `pStorageOutStockSurv` | Share of the previous milestone's surviving storage discharging stock kept by the exogenous schedule (derived) | ry |
+| `pStorageInpStockNew` | Exogenous storage charging capacity commissioned at this milestone (derived from pStorageInpStock) | ry |
+| `pStorageInpStockSurv` | Share of the previous milestone's surviving storage charging stock kept by the exogenous schedule (derived) | ry |
+| `pStorageStgStockNew` | Exogenous storage energy (reservoir) capacity commissioned at this milestone (derived from pStorageStgStock) | ry |
+| `pStorageStgStockSurv` | Share of the previous milestone's surviving storage energy (reservoir) stock kept by the exogenous schedule (derived) | ry |
+| `pTradeStockNew` | Exogenous trade capacity commissioned at this milestone (derived from pTradeStock) | y |
+| `pTradeStockSurv` | Share of the previous milestone's surviving trade stock kept by the exogenous schedule (derived) | y |
 
 Overriding a default
 
@@ -488,15 +406,10 @@ compare_inputs(scen, scen2)$summary |>
 1   pTechAf meta-diff defVal
 ```
 
-The same rows, another default: a `meta-diff` on `defVal`.
-
 ``` r
 EWIN@defVal$af.up <- 0.9          # one object
 EWIN@interpolation$af.up <- "inter"
 ```
-
-On an object the key is the column; the rule `inter` stops at the last
-given year.
 
 A fixed bound, a stock
 
@@ -522,8 +435,6 @@ getData(s3, name = "pTechAf", year = 2035,
 2 EFIX   2035 up      0.5
 ```
 
-`af.fx` is stored as a `lo` and an `up` row.
-
 ``` r
 getData(s3, name_ = "^pTechStock",
         merge = TRUE) |>
@@ -538,15 +449,7 @@ getData(s3, name_ = "^pTechStock",
 2 pTechStockSurv EFIX   2035     0
 ```
 
-`stock` interpolates by `inter` alone: given for 2030 only, it is absent
-in 2035 (survival 0). Give every year it stands, or `year = NA`.
-
 Maps and sets
-
-**Sets** hold the names: `tech`, `stg`, `trade`, `sup`, `dem`, `imp`,
-`expp`, `comm`, `region`, `year`, `timeslice`, `group`, `weather`,
-`process`, `levy`, `tier`. **Maps** (`m…`) are membership tables with no
-value, built at interpolation: what exists where and when.
 
 ``` r
 getData(scen, name = "mTechSpan",
@@ -570,8 +473,6 @@ getData(scen, name = "mTechSpan",
 | `mv…`, `m…`      | the domain of a variable                |
 | `meq…`           | the rows of an equation (`meqTechAfUp`) |
 
-They decide the size of the problem: a variable exists only on its map.
-
 Reading parameters
 
 ``` r
@@ -588,8 +489,6 @@ getData(scen, name = "pTechEac",
 …
 ```
 
-1300 annuitised at 5% over 25 years.
-
 |                     |                       |
 |---------------------|-----------------------|
 | `name_ = "^pTech"`  | by regular expression |
@@ -599,7 +498,7 @@ getData(scen, name = "pTechEac",
 
 [`findData`](https://energyRt.org/reference/findData.html)`(object, dataType, …)`
 
-What a scenario holds: each parameter's columns and row count.
+Performs search for available data in list("scenario") object.
 
 ``` r
 model_structure |>
@@ -611,12 +510,9 @@ model_structure |>
 [1] "tech, region, year, timeslice"
 ```
 
-`model_structure`: every parameter, variable, set and map of the model,
-with its dimensions.
-
 [`model_size`](https://energyRt.org/reference/energyRt-deprecated.html)`(object, top_n)`
 
-Counts of value parameters, maps, sets and rows; the largest parameters.
+Deprecated names
 
 How they are stored
 
@@ -626,17 +522,6 @@ How they are stored
 | `fold = TRUE` | a uniform `region`, `timeslice`, `year` kept as one `NA` row |
 | `unfold = TRUE` | a folded parameter comes back expanded |
 | `variants = TRUE` | adds `base`, `vintage`, `cluster` to variant rows |
-
-`sparse`, `fold`:
-[`interpolate_model()`](https://energyRt.org/reference/interpolate_model.html);
-the others: [`getData()`](https://energyRt.org/reference/getData.html).
-
-Pitfalls
-
-- `name = "pTechAfUp"` finds nothing in a scenario: ask for `pTechAf`.
-- Only milestone years reach the solver; other years count through
-  interpolation.
-- A given `invcost$eac` is used as is: `wacc` is ignored.
 
 See also:
 [Variables](https://energyRt.org/articles/cheatsheet-variables.html) ·

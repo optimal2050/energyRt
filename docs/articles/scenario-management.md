@@ -345,7 +345,7 @@ list_versions("SM", type = "model")
 #> # A tibble: 1 × 7
 #>   status  name  type  version  sealed_at            refs size_mb
 #>   <chr>   <chr> <chr> <chr>    <dttm>              <int>   <dbl>
-#> 1 current SM    model 41ae540f 2026-12-19 02:45:35     0       0
+#> 1 current SM    model 41ae540f 2026-12-19 19:52:23     0       0
 ```
 
 **Only sealed versions are referenced.** A scenario records the model it

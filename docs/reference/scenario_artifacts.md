@@ -70,7 +70,7 @@ scen <- interpolate_model(mod, name = "EX")
 #> == interpolate_model: EX =============================================
 #> project:   energyRt
 #> model:     TOPIA (in memory)
-#> storage:   in memory, auto-switch to disk at 29.1 GB
+#> storage:   in memory, auto-switch to disk at 34.9 GB
 #> sparse:    TRUE
 #> prune:     TRUE
 #> fold:      none
@@ -123,7 +123,7 @@ scen <- interpolate_model(mod, name = "EX")
 #>   param rows : 164,886
 #>   estimate   : ~238,645 variables, ~275,082 constraints (from gating maps)
 #> ----------------------------------------------------------------------
-#> Scenario 'EX' interpolated  (in memory, 45.5 Mb, 8.0s)
+#> Scenario 'EX' interpolated  (in memory, 45.5 Mb, 6.3s)
 
 # what exists on disk for this scenario, and what could be dropped
 scenario_artifacts(scen)

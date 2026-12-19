@@ -90,7 +90,7 @@ list_project_users(proj)
 #> # A tibble: 1 × 9
 #>   kind      pid hostname        user  since           state scenario run   self 
 #>   <chr>   <int> <chr>           <chr> <chr>           <chr> <chr>    <chr> <lgl>
-#> 1 session 35772 DESKTOP-GGPFUTO admin 2026-12-19T02:… alive NA       NA    TRUE 
+#> 1 session 45344 DESKTOP-GGPFUTO admin 2026-12-19T19:… alive NA       NA    TRUE 
 close_project(verbose = FALSE)
 delete_project(proj, verbose = FALSE)
 ```

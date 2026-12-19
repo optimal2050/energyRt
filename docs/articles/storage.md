@@ -22,7 +22,7 @@ The examples keep their scenarios and runs in a throwaway project.
 storage_project <- file.path(tempdir(), "storage")
 delete_project(storage_project)
 create_project(storage_project)
-#> energyRt project created: C:/Users/admin/AppData/Local/Temp/RtmpqM076e/storage
+#> energyRt project created: C:/Users/admin/AppData/Local/Temp/RtmpKuuk8A/storage
 #> energyRt project: storage (0 registered scenarios, ondisk = auto)
 ```
 
@@ -322,7 +322,7 @@ scen_year <- solve_model(mod_year, name = "fy_year")
 #> == interpolate_model: fy_year ========================================
 #> project:   storage
 #> model:     fy_year (in memory)
-#> storage:   in memory, auto-switch to disk at 28.8 GB
+#> storage:   in memory, auto-switch to disk at 34.8 GB
 #> sparse:    TRUE
 #> prune:     TRUE
 #> fold:      none
@@ -362,7 +362,7 @@ scen_year <- solve_model(mod_year, name = "fy_year")
 #>   param rows : 320
 #>   estimate   : ~801 variables, ~887 constraints (from gating maps)
 #> ----------------------------------------------------------------------
-#> Scenario 'fy_year' interpolated  (in memory, 5.4 Mb, 2.9s)
+#> Scenario 'fy_year' interpolated  (in memory, 5.4 Mb, 2.0s)
 #> 
 #> == write_model: fy_year ==============================================
 #> project:   storage
@@ -373,7 +373,7 @@ scen_year <- solve_model(mod_year, name = "fy_year")
 #> logs:      output/log.csv, solver.log
 #> ----------------------------------------------------------------------
 #> writing GLPK files
-#> Model files written to runs/glpk  (8 files, 319.3 Kb, 0.4s)
+#> Model files written to runs/glpk  (8 files, 319.3 Kb, 0.3s)
 #> solving with GLPK
 #> reading the solution
 #> Duals: 25 constraint(s) in 740 row(s), reduced costs of 2 variable(s).
@@ -383,7 +383,7 @@ scen_day <- solve_model(mod_day, name = "fy_day")
 #> == interpolate_model: fy_day =========================================
 #> project:   storage
 #> model:     fy_day (in memory)
-#> storage:   in memory, auto-switch to disk at 28.7 GB
+#> storage:   in memory, auto-switch to disk at 34.8 GB
 #> sparse:    TRUE
 #> prune:     TRUE
 #> fold:      none
@@ -423,7 +423,7 @@ scen_day <- solve_model(mod_day, name = "fy_day")
 #>   param rows : 320
 #>   estimate   : ~801 variables, ~887 constraints (from gating maps)
 #> ----------------------------------------------------------------------
-#> Scenario 'fy_day' interpolated  (in memory, 5.4 Mb, 2.2s)
+#> Scenario 'fy_day' interpolated  (in memory, 5.4 Mb, 1.8s)
 #> 
 #> == write_model: fy_day ===============================================
 #> project:   storage
@@ -434,7 +434,7 @@ scen_day <- solve_model(mod_day, name = "fy_day")
 #> logs:      output/log.csv, solver.log
 #> ----------------------------------------------------------------------
 #> writing GLPK files
-#> Model files written to runs/glpk  (8 files, 319 Kb, 0.3s)
+#> Model files written to runs/glpk  (8 files, 319 Kb, 0.2s)
 #> solving with GLPK
 #> reading the solution
 #> Duals: 24 constraint(s) in 451 row(s), reduced costs of 3 variable(s).
@@ -1087,7 +1087,7 @@ scen <- solve_model(sol_mod, name = "solar_battery")
 #> == interpolate_model: solar_battery ==================================
 #> project:   storage
 #> model:     solar_battery (in memory)
-#> storage:   in memory, auto-switch to disk at 29.2 GB
+#> storage:   in memory, auto-switch to disk at 34.8 GB
 #> sparse:    TRUE
 #> prune:     TRUE
 #> fold:      none
@@ -1127,7 +1127,7 @@ scen <- solve_model(sol_mod, name = "solar_battery")
 #>   param rows : 2,088
 #>   estimate   : ~6,415 variables, ~7,269 constraints (from gating maps)
 #> ----------------------------------------------------------------------
-#> Scenario 'solar_battery' interpolated  (in memory, 6.9 Mb, 2.4s)
+#> Scenario 'solar_battery' interpolated  (in memory, 6.9 Mb, 2.1s)
 #> 
 #> == write_model: solar_battery ========================================
 #> project:   storage

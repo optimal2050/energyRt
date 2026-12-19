@@ -51,8 +51,6 @@ bands:
                 filter(type == "up") |> select(year, type, value)
             output: 7
             output_width: 60
-            note: '`af.fx` is given for 2030 and 2050; 2035 and 2045 are interpolated. Both sides of a bound live in one table, told apart by `type`.'
-          - text: 'A **parameter** is the solver-facing form of slot data. `interpolate_model()` reads every object''s slots, fills the milestone years and the sets, and keeps one table per parameter in `scen@modInp`; the solver files are written from these tables, never from the slots.'
       - title: Naming
         items:
           - table:
@@ -65,31 +63,19 @@ bands:
               - ['`Eac`, `Wacc`', 'annualised investment; cost of capital']
               - ['`m…`', 'a map: membership, no value (below)']
             columns: '(auto, 1fr)'
-          - text: 'The tables use the solver''s names. In the scenario a bound is one parameter, `pTechAf`, with a `type` column; the solver files split it into `pTechAfLo` and `pTechAfUp`. Where the two sides meet, one equality row is written (`fx_equ = TRUE`, the default).'
-          - text: '**from** -- the slot and column the values are written in (`af$af.up`); blank: computed at interpolation (see *Derived*). **def** -- the default; `∞` is no bound. **dims** -- the index after the process:'
-          - table:
-              - ['**r** region', '**y** year', '**t** timeslice', '**c** commodity']
-              - ['**g** group', '**cc** two commodities', '**rr** source, destination', '**ytt** year, parent, child']
-            columns: '(auto, auto, auto, auto)'
       - title: Defaults and interpolation
         items:
-          - text: 'Every parameter has a default (`defVal`) and a rule over the years (`interpolation`), declared once in the catalogue (`data-raw/parameters.yml`). A rule joins three directions:'
           - table:
               - ['`back`', 'before the first given year: the first value']
               - ['`inter`', 'between given years: linear']
               - ['`forth`', 'after the last given year: the last value']
               - ['`""`', 'none: the given years stand, the rest take the default']
             columns: '(auto, 1fr)'
-          - bullets:
-              - 'Most parameters: `back.inter.forth`. Capacity, new-capacity and retirement bounds, `inp2out`, `inp2stg` and `duration`: `inter.forth`, so a bound first given for 2040 does not bind 2030. `pTechStock`: `inter`.'
-              - 'A cell no row reaches takes `defVal`. With `sparse = TRUE` (the default) rows equal to it are dropped: an absent row reads as the default.'
-              - 'Overrides, last one wins: the catalogue, then `config@defVal` / `config@interpolation` for the model (keyed by parameter: `pTechAf.up`), then an object''s own `@defVal` / `@interpolation` (keyed by column: `af.up`).'
           - code: |
               get_default_value(pname = "pTechAf",
                                 global = TRUE)
             output: 2
             output_width: 60
-            note: 'A bound has two defaults: `lo`, `up`.'
 
 panels:
   - title: 'Technology: conversion and auxiliary flows'
@@ -104,14 +90,12 @@ panels:
     items:
       - params: '^pTech'
         drop: 'Weather|Stock(New|Surv)$|Cinp2ginp|Ginp2use|Cinp2use|Use2cact|Cact2cout|EmisComm|Share(Lo|Up)|2A(Inp|Out)$'
-      - text: '`pTechEac` is computed when `invcost$eac` is not given: `invcost` annuitised at `wacc` (else the model''s `pWacc`) over `payback` (else `olife`).'
 
   - title: Weather factors
     breakable: true
     break: ~
     items:
       - params: '^p(Weather$|WyearWeight$|TechWeather|SupWeather|StorageWeather|DemWeather)'
-      - text: 'A bound with a weather factor is multiplied by `factor × pWeather` of the weather series (in its region and timeslice).'
 
   - title: Where parameters meet
     items:
@@ -127,7 +111,6 @@ panels:
             × pPeriodLen[y] × pDiscountFactor[r,y]
             × pObjWeight[r,y]
         lang: text
-      - text: 'Parameters are coefficients and right-hand sides. `pDiscountFactor` and `pObjWeight` enter the objective only; `pPeriodLen` also turns yearly new capacity into installed capacity.'
 
   - title: 'Storage: parts, capacity, costs'
     breakable: true
@@ -155,7 +138,6 @@ panels:
     items:
       - params: '^pTrade'
         drop: 'Stock(New|Surv)$'
-      - text: 'Also in the model, not yet listed in `model_structure`: `pTradeIrAfLo`/`Up` (`trade$af.lo`/`.up`), `pTradeIrAfsLo`/`Up` (`afs`), `pTradeWeatherAfLo`/`Up`, `pTradeWeatherAfsLo`/`Up` (`weather$waf`, `wafs`).'
 
   - title: Supply, demand, rest of the world
     breakable: true
@@ -170,29 +152,8 @@ panels:
     items:
       - params: '^p(EmissionFactor|AggregateFactor|TaxCost|SubCost)'
         show: [name, from, def]
-      - text: 'Dimensions: `pEmissionFactor`, `pAggregateFactor` c × c; the levies `levy` × c r y t. Without process targeting, a levy''s `inp`/`out`/`bal` is charged on the commodity totals (above). With it, and always for `act`, `cap`, `ncap`, the rates go to the process route:'
       - params: '^p(TaxProc|SubProc)'
         show: [name, desc]
-        desc:
-          pTaxProcAct: 'tax$act: per unit of activity'
-          pTaxProcInp: 'tax$inp: per unit a process consumes'
-          pTaxProcOut: 'tax$out: per unit a process produces'
-          pTaxProcCap: 'tax$cap, stg.cap: per unit of capacity'
-          pTaxProcNcap: 'tax$ncap, stg.ncap: per unit of new capacity'
-          pTaxProcInpCap: 'tax$inp.cap: storage charger capacity'
-          pTaxProcInpNcap: 'tax$inp.ncap: new charger capacity'
-          pTaxProcOutCap: 'tax$out.cap: storage discharger capacity'
-          pTaxProcOutNcap: 'tax$out.ncap: new discharger capacity'
-          pSubProcAct: 'the same columns of subsidy$…'
-          pSubProcInp: '…'
-          pSubProcOut: '…'
-          pSubProcCap: '…'
-          pSubProcNcap: '…'
-          pSubProcInpCap: '…'
-          pSubProcInpNcap: '…'
-          pSubProcOutCap: '…'
-          pSubProcOutNcap: '…'
-      - text: 'Dimensions: `levy` × `process` × r y, with c and t for flows.'
 
   - title: Time, discounting, settings
     breakable: true
@@ -200,41 +161,13 @@ panels:
     items:
       - params: '^p(PeriodLen|Timeslice|YearFraction|Wacc|Sdr|DiscountFactor|ObjWeight|Dummy)'
         show: [name, desc]
-        desc:
-          pPeriodLen: 'years a milestone covers'
-          pTimesliceShare: 'share of the year'
-          pTimesliceWeight: 'occurrences per year'
-          pTimesliceAgg: 'child weight / parent'
-          pYearFraction: 'share sampled; unused'
-          pWacc: 'cost of capital → p…Eac'
-          pSdr: 'social discount rate'
-          pDiscountFactor: 'Π 1/(1+sdr), 1 at start'
-          pDiscountFactorMileStone: 'declared, unused'
-          pObjWeight: 'year × region weight'
-          pDummyImportCost: 'price of vDummyImport'
-          pDummyExportCost: 'price of vDummyExport'
-      - text: 'From the horizon (`pPeriodLen`, the year weight), the calendar (`pTimeslice…`, `pYearFraction`), `discount =` (`config@discount`: `pWacc`, `pSdr`), `config@objweight` (the region weight) and `debug =` (`pDummy…`, `∞`: no slack). `pWacc` and `pSdr` are spent in R, on `p…Eac` and `pDiscountFactor`; no equation reads them.'
-      - text: 'Dimensions: y; t, y t, y t t for timeslices; r y for the rates, factors and weight; c r y t for `pDummy…`.'
 
   - title: Derived at interpolation
     breakable: true
     break: ~
     items:
-      - text: 'Existing capacity (`stock`) is turned into a commissioning stream and a survival share by `compute_stock_parameters()`; nothing is declared on a slot.'
       - params: 'Stock(New|Surv)$'
         show: [name, desc, dims]
-        desc:
-          pTechStockNew: 'stock commissioned at this milestone: the rise in stock (all of it at the first)'
-          pTechStockSurv: 'share of the previous milestone''s surviving stock kept'
-          pStorageOutStockNew: 'the same for the discharger'
-          pStorageOutStockSurv: '…'
-          pStorageInpStockNew: 'the charger'
-          pStorageInpStockSurv: '…'
-          pStorageStgStockNew: 'the reservoir'
-          pStorageStgStockSurv: '…'
-          pTradeStockNew: 'trade capacity'
-          pTradeStockSurv: '…'
-      - text: 'Also computed: `p…Eac` (from `invcost`, unless `eac` is given), `pTaxProc…`/`pSubProc…` (a levy''s rates and targeting) and the time parameters.'
 
   - title: Overriding a default
     items:
@@ -248,11 +181,9 @@ panels:
             select(parameter, status, meta)
         output: 2
         output_width: 46
-        note: 'The same rows, another default: a `meta-diff` on `defVal`.'
       - code: |
           EWIN@defVal$af.up <- 0.9          # one object
           EWIN@interpolation$af.up <- "inter"
-        note: 'On an object the key is the column; the rule `inter` stops at the last given year.'
 
   - title: A fixed bound, a stock
     items:
@@ -270,18 +201,15 @@ panels:
             select(tech, year, type, value)
         output: 5
         output_width: 46
-        note: '`af.fx` is stored as a `lo` and an `up` row.'
       - code: |
           getData(s3, name_ = "^pTechStock",
                   merge = TRUE) |>
             select(name, tech, year, value)
         output: 5
         output_width: 46
-        note: '`stock` interpolates by `inter` alone: given for 2030 only, it is absent in 2035 (survival 0). Give every year it stands, or `year = NA`.'
 
   - title: Maps and sets
     items:
-      - text: '**Sets** hold the names: `tech`, `stg`, `trade`, `sup`, `dem`, `imp`, `expp`, `comm`, `region`, `year`, `timeslice`, `group`, `weather`, `process`, `levy`, `tier`. **Maps** (`m…`) are membership tables with no value, built at interpolation: what exists where and when.'
       - code: |
           getData(scen, name = "mTechSpan",
                   maps = TRUE, merge = TRUE)
@@ -294,7 +222,6 @@ panels:
           - ['`mv…`, `m…`', 'the domain of a variable']
           - ['`meq…`', 'the rows of an equation (`meqTechAfUp`)']
         columns: '(auto, 1fr)'
-      - text: 'They decide the size of the problem: a variable exists only on its map.'
 
   - title: Reading parameters
     items:
@@ -304,7 +231,6 @@ panels:
             select(tech, year, value)
         output: 4
         output_width: 46
-        note: '1300 annuitised at 5% over 25 years.'
       - table:
           - ['`name_ = "^pTech"`', 'by regular expression']
           - ['`sets = TRUE`', 'add the sets']
@@ -313,17 +239,14 @@ panels:
         columns: '(auto, 1fr)'
       - fn: findData
         args: [object, dataType]
-        note: 'What a scenario holds: each parameter''s columns and row count.'
       - code: |
           model_structure |>
             filter(name == "pTechAfUp") |>
             pull(dim)
         output: 1
         output_width: 46
-        note: '`model_structure`: every parameter, variable, set and map of the model, with its dimensions.'
       - fn: model_size
         args: [object, top_n]
-        note: 'Counts of value parameters, maps, sets and rows; the largest parameters.'
 
   - title: How they are stored
     items:
@@ -333,13 +256,5 @@ panels:
           - ['`unfold = TRUE`', 'a folded parameter comes back expanded']
           - ['`variants = TRUE`', 'adds `base`, `vintage`, `cluster` to variant rows']
         columns: '(auto, 1fr)'
-      - text: '`sparse`, `fold`: `interpolate_model()`; the others: `getData()`.'
-
-  - title: Pitfalls
-    items:
-      - bullets:
-          - '`name = "pTechAfUp"` finds nothing in a scenario: ask for `pTechAf`.'
-          - 'Only milestone years reach the solver; other years count through interpolation.'
-          - 'A given `invcost$eac` is used as is: `wacc` is ignored.'
 
 see_also: [variables, equations, bricks, technology]
