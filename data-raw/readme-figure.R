@@ -60,7 +60,6 @@ p_map <- autoplot(
   labels = map_geoframes,
   frame = TRUE
 ) +
-  labs(title = "2a  Space: nested geographies") +
   theme(legend.position = "none")
 map_label_layer <- 7L
 map_label_data <- p_map$layers[[map_label_layer]]$data
@@ -269,7 +268,8 @@ horizon_x_expansion <- time_x_expansion
 p_hor <- autoplot(object = topia_horizon) +
   labs(
     title = NULL,
-    subtitle = NULL
+    subtitle = NULL,
+    caption = NULL
   ) +
   theme(
     axis.text.x = horizontal_year_text,
@@ -287,25 +287,42 @@ p_time <- p_time + plot_layout(heights = time_heights)
 
 # Bricks: draw() lays out each process on a device; rendered separately and
 # placed as rasters so labels keep their size in the left stage of the figure.
+# draw() takes a square area in the middle of the device, which is a little
+# wider than tall so the arrow labels have room; the empty rows above
+# and below each figure are cut off, and the bricks are stacked with heights
+# in proportion to what is left, so all four keep one scale and no row of the
+# column is spent on white. The titles are set smaller than the default so
+# the longest one fits the device.
 brick <- function(object) {
   image_file <- tempfile(fileext = ".png")
   ragg::agg_png(
     filename = image_file,
-    width = 1200,
-    height = 800,
+    width = 1040,
+    height = 980,
     res = 300,
     background = "white"
   )
-  draw(object = object)
+  draw(
+    object = object,
+    process_name_fontsize = 10,
+    process_desc_fontsize = 7
+  )
   closed_device <- dev.off()
 
   image <- png::readPNG(source = image_file)
-  image_grob <- grid::rasterGrob(
-    image = image,
-    interpolate = TRUE
+  inked_rows <- which(apply(X = image[, , 1:3] < 0.98, MARGIN = 1, FUN = any))
+  row_pad <- round(0.03 * nrow(image))
+  kept_rows <- seq(
+    from = max(1, min(inked_rows) - row_pad),
+    to = min(nrow(image), max(inked_rows) + row_pad)
   )
+  image <- image[kept_rows, , , drop = FALSE]
   unlink(x = image_file)
-  wrap_elements(full = image_grob)
+  inked_columns <- which(apply(X = image[, , 1:3] < 0.98, MARGIN = 2, FUN = any))
+  list(
+    image = image,
+    columns = range(inked_columns)
+  )
 }
 
 brick_solar <- brick(object = topia_electricity$repo@data$ESOL)
@@ -318,8 +335,28 @@ brick_trade <- brick(
   object = topia_electricity$repo@data[[electricity_links[1]]]
 )
 
-p_bricks <- brick_solar / brick_gas / brick_storage / brick_trade
-p_bricks <- wrap_elements(p_bricks) +
+bricks <- list(brick_solar, brick_gas, brick_storage, brick_trade)
+# one cut of the white columns for all four, so the boxes stay in line
+brick_columns <- vapply(X = bricks, FUN = function(b) b$columns,
+                        FUN.VALUE = numeric(2))
+column_pad <- 12
+kept_columns <- seq(
+  from = max(1, min(brick_columns[1, ]) - column_pad),
+  to = min(ncol(bricks[[1]]$image), max(brick_columns[2, ]) + column_pad)
+)
+brick_panels <- lapply(X = bricks, FUN = function(b) {
+  image_grob <- grid::rasterGrob(
+    image = b$image[, kept_columns, , drop = FALSE],
+    interpolate = TRUE
+  )
+  wrap_elements(full = image_grob)
+})
+brick_rows <- vapply(X = bricks, FUN = function(b) nrow(b$image),
+                     FUN.VALUE = numeric(1))
+p_bricks <- wrap_plots(brick_panels, ncol = 1, heights = brick_rows)
+# `plot =` and not the panel: the bricks have no axes, so they take the rows
+# the neighbouring panels give to theirs
+p_bricks <- wrap_elements(plot = p_bricks) +
   ggtitle("1  Declare reusable bricks")
 
 # Results. Processes are relabelled with keys that energypal's `processes`
@@ -655,7 +692,7 @@ p_day <- by_carrier(
     subtitle = NULL,
     # the caption would print the pattern that selects every timeslice
     caption = NULL,
-    x = "hour",
+    x = "hour of the day",
     y = NULL
   ) +
   # 3a and 3c each keep their legend beside them: the load line belongs to
@@ -818,6 +855,7 @@ p_year <- by_carrier(
     title = "3c  Generation mix over the horizon, TWh",
     # the note on panel scales belongs to the regional facets dropped above
     caption = NULL,
+    x = NULL,
     y = NULL
   ) +
   theme(
@@ -872,23 +910,17 @@ axes_heights <- c(1.45, 0.55)
 # The map has no axes, so it is given the whole cell: aligned with the time
 # panels it would leave their axis-label margin empty and sit to the right.
 # A wrapped plot is out of reach of the `&` below, so it takes the theme here.
-p_map_cell <- wrap_elements(full = p_map + figure_theme)
+# The title goes on the cell and not on the map: a map keeps its shape, so
+# its own title sits just above it, below the line of the other panels'.
+p_map_cell <- wrap_elements(full = p_map + figure_theme) +
+  ggtitle("2a  Space: nested geographies") +
+  figure_theme
 p_axes <- p_map_cell / p_time
 p_axes <- p_axes + plot_layout(heights = axes_heights)
 
-figure_widths <- c(0.72, 1.08, 1.28)
+figure_widths <- c(0.68, 1.14, 1.28)
 fig <- p_bricks | p_axes | p_mix
 fig <- fig + plot_layout(widths = figure_widths, guides = "keep")
-
-figure_subtitle <- paste(
-  "TOPIA in energyRt: reusable components × modeler-defined time and space",
-  "→ capacity expansion and dispatch"
-)
-figure_annotation <- plot_annotation(
-  title = "Build once, vary the axes, solve and analyze",
-  subtitle = figure_subtitle
-)
-fig <- fig + figure_annotation
 
 fig <- fig & figure_theme
 

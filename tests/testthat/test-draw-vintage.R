@@ -65,8 +65,8 @@ test_that("a technology with no vintages draws the plain figure", {
   g <- dv_grobs(draw(dv_plain()))
   kinds <- table(sub("[.][0-9]+$", "", g))
   expect_equal(as.integer(kinds[["GRID.rect"]]), 4L)   # background, box, 2 pads
-  expect_equal(as.integer(kinds[["GRID.lines"]]), 8L)  # arrows
-  expect_equal(length(g), 23L)
+  expect_equal(as.integer(kinds[["GRID.lines"]]), 5L)  # arrows, brackets, the edge over the arrow starts
+  expect_equal(length(g), 20L)
 })
 
 test_that("a vintaged technology draws more as vintages are added", {

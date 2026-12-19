@@ -356,9 +356,9 @@ setMethod("initialize", "trade", function(.Object, ...) {
 #'   ),
 #'   olife = list(olife = 60)
 #' )
-#' draw(PIPELINE2, node = "R1")
-#' draw(PIPELINE2, node = "R2")
-#' draw(PIPELINE2, node = "R3")
+#' draw(PIPELINE2) # the first route
+#' draw(PIPELINE2, route = c("R3", "R2"))
+#' draw(PIPELINE2, node = "R2") # every route arriving at and leaving R2
 newTrade <- function(
     name = "",
     desc = "",

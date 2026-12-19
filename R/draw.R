@@ -104,6 +104,11 @@ utils::globalVariables(
 # unchanged except that it now forwards `...` (and therefore `newpage`) to
 # `draw_process()`. `draw.technology()` below wraps it to handle vintages.
 .draw_technology_one <- function(object, ..., .ghost = FALSE) {
+  # commodities given after the technology tell which inputs emit when burnt
+  dots <- list(...)
+  is_comm <- vapply(dots, function(d) methods::is(d, "commodity"), logical(1))
+  combustion <- .draw_combustion(object, dots[is_comm])
+  dots <- dots[!is_comm]
   com_inp <- object@input |>
     mutate(io = "cinp", .before = 1) |>
     rowwise() |>
@@ -541,7 +546,7 @@ utils::globalVariables(
   # what carries "how many, and where in the sequence") and drop the flows.
   gh <- isTRUE(.ghost)
   try(
-    draw_process(
+    do.call(draw_process, c(list(
       process_name = if (gh) "" else object@name,
       process_desc = if (gh) "" else object@desc,
       grouped_com_inputs = grouped_com_inputs,
@@ -552,12 +557,16 @@ utils::globalVariables(
       single_com_outputs = single_com_outputs,
       aux_outputs = aux_outputs,
       arrow_labels = arrow_labels,
-      center_label = cap2act_label,
+      center_label = if (gh) NULL else {
+        paste(c(cap2act_label,
+                .draw_stock(object@capacity, retire = object@optimizeRetirement)),
+              collapse = "\n")
+      },
       show_iuao_labels = !gh,
       show_inputs = !gh, show_outputs = !gh,
       show_use_bar = !gh, show_act_bar = !gh,
-      ...
-    )
+      combustion = if (gh) NULL else combustion
+    ), dots))
   )
 } # end of .draw_technology_one
 
@@ -617,16 +626,179 @@ utils::globalVariables(
 # Box geometry of each class's figure: what its draw method hands to
 # `draw_process()`, read again by the variant wrapper to place the ghost boxes,
 # the vintage stamps and the cluster deck. A technology takes `box_width` as an
-# argument (height 1.5 x width).
+# argument (height `.draw_ratio` x width).
 #' @noRd
 .draw_geom <- list(
-  storage = c(w = 0.4, h = 0.6),
-  trade = c(w = 0.4, h = 0.6),
-  supply = c(w = 0.25, h = 0.6),
-  demand = c(w = 0.2, h = 0.6),
-  export = c(w = 0.2, h = 0.6),
-  import = c(w = 0.2, h = 0.6)
+  storage = c(w = 0.46, h = 0.56),
+  trade = c(w = 0.46, h = 0.56),
+  supply = c(w = 0.25, h = 0.56),
+  demand = c(w = 0.2, h = 0.56),
+  export = c(w = 0.2, h = 0.56),
+  import = c(w = 0.2, h = 0.56)
 )
+
+# Combustion factors of a technology's inputs, named by commodity; NULL when
+# nothing burns. An input is marked when its `combustion` is declared and not 0.
+# Commodities given to `draw()` refine this: one with emission factors is
+# marked at the default factor of 1 too, one without them is not marked.
+#' @noRd
+.draw_combustion <- function(object, comms = list()) {
+  inp <- object@input
+  if (nrow(inp) == 0) return(NULL)
+  v <- stats::setNames(as.numeric(inp$combustion), inp$comm)
+  if (length(comms)) {
+    emits <- vapply(comms, function(cm) nrow(cm@emis) > 0, logical(1))
+    names(emits) <- vapply(comms, function(cm) cm@name, character(1))
+    known <- names(v) %in% names(emits)
+    v[known & is.na(v)] <- 1
+    v[known][!emits[names(v)[known]]] <- 0
+  }
+  v <- v[!is.na(v) & v != 0]
+  if (length(v)) v else NULL
+}
+
+# The combustion mark: a circle of radius `size` (snpc, so it stays round on
+# any device) centred on (x, y) in npc, with a flame fitted inside; `label` is
+# the combustion factor, printed under the arrow. With `icon = FALSE` the
+# circle carries no flame and its fill tells the factor `value`: white to red
+# over (0, 1], brown-red above 1, purple below 0.
+#' @noRd
+.draw_flame <- function(x, y, size = 0.016, label = NULL, icon = TRUE,
+                        value = 1, col = "red3") {
+  at <- function(v, d) grid::unit(v, "npc") + grid::unit(d * size, "snpc")
+  fill <- if (icon) {
+    "white"
+  } else if (value < 0) {
+    "purple3"
+  } else if (value > 1) {
+    "#7A2A12"
+  } else {
+    grDevices::rgb(grDevices::colorRamp(c("white", col))(value),
+                   maxColorValue = 255)
+  }
+  grid::grid.circle(x, y, r = grid::unit(size, "snpc"),
+    gp = grid::gpar(fill = fill, col = col, lwd = 1.2))
+  if (!icon) {
+    if (!is.null(label)) {
+      grid::grid.text(label, x = at(x, -1.2), y = at(y, -1.7), just = "right",
+        gp = grid::gpar(fontsize = 6, col = col))
+    }
+    return(invisible(NULL))
+  }
+  ox <- c(.05, .33, .52, .48, .25, 0, -.25, -.48, -.52, -.38, -.22, -.14)
+  oy <- c(.74, .36, -.02, -.4, -.62, -.68, -.62, -.4, -.02, .3, .12, .48)
+  grid::grid.xspline(at(x, ox), at(y, oy), shape = -0.5, open = FALSE,
+    gp = grid::gpar(fill = col, col = NA))
+  ix <- c(0, .22, .2, 0, -.2, -.22)
+  iy <- c(.12, -.2, -.46, -.58, -.46, -.2)
+  grid::grid.xspline(at(x, ix), at(y, iy), shape = -0.5, open = FALSE,
+    gp = grid::gpar(fill = "white", col = NA))
+  if (!is.null(label)) {
+    grid::grid.text(label, x = at(x, -1.2), y = at(y, -1.7), just = "right",
+      gp = grid::gpar(fontsize = 6, col = col))
+  }
+}
+
+# Height of a process box over the width of the widest one (technology,
+# storage, trade); every class shares the height.
+#' @noRd
+.draw_ratio <- 0.56 / 0.46
+
+# One mark tying a set of flows inside the box, spanning y0..y1 at x. `dir`
+# is the side the flows come from (+1 the left, -1 the right). "rounded" is a
+# bracket with rounded corners, "bars" a translucent bar; "flow" draws
+# nothing here, its lines are drawn by `.draw_flow()`.
+#' @noRd
+.draw_bracket <- function(x, y0, y1, dir = 1, style = "rounded", col = "red3") {
+  if (identical(style, "bars")) {
+    grid::grid.lines(c(x, x), c(y0, y1),
+      gp = grid::gpar(col = col, lwd = 4.5, lineend = "round", alpha = 0.55))
+  } else if (identical(style, "rounded")) {
+    rad <- min(0.012, (y1 - y0) / 2)
+    a <- seq(0, pi / 2, length.out = 12)
+    grid::grid.lines(
+      x = c(x - dir * rad, x - dir * rad + dir * rad * sin(a),
+            x - dir * rad + dir * rad * sin(rev(a)), x - dir * rad),
+      y = c(y1, y1 - rad + rad * cos(a), y0 + rad - rad * cos(rev(a)), y0),
+      gp = grid::gpar(col = col, lwd = 1.4, lineend = "round",
+                      linejoin = "round"))
+  }
+  invisible(NULL)
+}
+
+# A flow line of the "flow" style: a smooth curve leaving and arriving
+# horizontally.
+#' @noRd
+.draw_flow <- function(x0, y0, x1, y1, col = "red3") {
+  m <- (x0 + x1) / 2
+  grid::grid.bezier(c(x0, m, m, x1), c(y0, y0, y1, y1),
+    gp = grid::gpar(col = col, lwd = 1.5, alpha = 0.7))
+}
+
+# A named node on the flow lines (`use`, `act`).
+#' @noRd
+.draw_flow_node <- function(x, y, label, col = "red3") {
+  grid::grid.circle(x, y, r = grid::unit(0.006, "snpc"),
+    gp = grid::gpar(fill = col, col = NA))
+  grid::grid.text(label, x, y - 0.025, gp = grid::gpar(fontsize = 6, col = "grey35"))
+}
+
+# The square drawing area of one figure, centred in the current viewport.
+#' @noRd
+.draw_square_viewport <- function() {
+  grid::viewport(width = grid::unit(1, "snpc"), height = grid::unit(1, "snpc"))
+}
+
+# What a capacity table says about the existing stock and its retirement, one
+# line each: the stock, the retirement bounds, and whether early retirement
+# is optimised. `prefix` picks a storage part (`"inp."`, `"stg."`, `"out."`).
+# Nothing when there is no stock, no bound and retirement is off.
+#' @noRd
+.draw_stock <- function(capacity, prefix = "", retire = FALSE) {
+  val <- function(k) {
+    v <- capacity[[paste0(prefix, k)]]
+    v <- unique(v[!is.na(v)])
+    if (!length(v)) return(NULL)
+    if (length(v) == 1) return(format(signif(v, 4)))
+    paste0(format(signif(min(v), 4)), "-", format(signif(max(v), 4)))
+  }
+  stock <- val("stock")
+  ret <- unlist(lapply(c("ret.lo", "ret.up", "ret.fx"), function(k) {
+    v <- val(k)
+    if (is.null(v)) NULL else paste0(k, ": ", v)
+  }))
+  if (is.null(stock) && !length(ret) && !isTRUE(retire)) return(character(0))
+  c(if (!is.null(stock)) paste0("stock: ", stock),
+    if (length(ret)) paste(ret, collapse = ", "),
+    paste0("retirement: ", if (isTRUE(retire)) "on" else "off"))
+}
+
+# "name: value" lines, one per column of `d` matching `pattern` that holds a
+# value (several values give a range); NULL when there is none.
+#' @noRd
+.draw_par_lines <- function(d, pattern) {
+  if (is.null(d) || nrow(d) == 0) return(NULL)
+  l <- unlist(lapply(grep(pattern, names(d), value = TRUE), function(p) {
+    v <- d[[p]][!is.na(d[[p]])]
+    if (!length(v)) return(NULL)
+    make_label(paste0(p, ":"), in_brackets = v, two_lines = FALSE,
+               bracket_type = "square")
+  }))
+  if (length(l)) paste(l, collapse = "\n") else NULL
+}
+
+# Weather arrows of a process: one row per weather series named in the
+# `@weather` slot, labelled with its factor columns (those matching `pattern`).
+#' @noRd
+.draw_weather_rows <- function(wea, pattern) {
+  if (is.null(wea) || nrow(wea) == 0) return(NULL)
+  do.call(rbind, lapply(unique(wea$weather), function(w) {
+    lab <- .draw_par_lines(wea[wea$weather == w, , drop = FALSE], pattern)
+    data.frame(ioname = w, iotype = "winp", group = NA_character_,
+               lab_par = if (is.null(lab)) "" else lab, lab_txt = w,
+               parameter = "weather", stringsAsFactors = FALSE)
+  }))
+}
 
 # A ghost: the bare box of a member, no title, flows or labels. Technologies
 # draw their own (same result through `.draw_technology_one(.ghost = TRUE)`);
@@ -779,21 +951,45 @@ ghost_options <- function(alpha = 0.45, alpha_min = 0.12, scale = 0.72,
 #' @param max_facets refuse to lay out more than this many panels for
 #'   `vintage = "all"` / `cluster = "all"`. A full 11 x 4 grid is unreadable, and
 #'   silently drawing it is worse than saying so.
-#' @param box_width width of the process box, in plot units.
+#' @param route,node for a trade, the view to draw (passed in `...`). The
+#'   default is one route, with both of its ends: `route` is an index into
+#'   `@routes` (the first one when not given) or `c(src, dst)`. `node` (alias
+#'   `region`) draws the view from one region instead: every route arriving at
+#'   it and leaving it.
+#' @param icons for a technology (passed in `...`): how an input that is
+#'   burnt (`combustion` in `@input`) is marked where its arrow meets the box.
+#'   `TRUE` (the default) draws a flame in a circle, `FALSE` a circle whose
+#'   fill tells the factor: white to red over (0, 1], brown-red above 1,
+#'   purple below 0. A factor other than 1 is printed under the arrow; a
+#'   factor of 0 is not marked. A commodity given after the technology,
+#'   `draw(tech, COA)`, marks its input when it carries emission factors
+#'   and unmarks it when it has none.
+#' @param brackets for a technology (passed in `...`): the marks tying the
+#'   flows inside the box. `"rounded"` (the default) draws brackets around the
+#'   grouped inputs, all inputs (`use`), all outputs (`act`) and the grouped
+#'   outputs; `"bars"` draws them as translucent bars; `"flow"` draws lines
+#'   from each input through its group to `use`, on to `act` and out to each
+#'   output.
+#' @param box_width,box_height width and height of the process box, as shares
+#'   of the figure's square area. The defaults depend on the class.
 draw.technology <- function(object, ..., vintage = NULL, cluster = NULL,
                             ghost = ghost_options(),
                             cluster_style = c("rail", "deck", "none"),
-                            box_width = 0.4, max_facets = 24L) {
+                            box_width = 0.46, box_height = box_width * .draw_ratio,
+                            max_facets = 24L) {
   .draw_variants(
     object,
-    draw_one = function(o, ...) .draw_technology_one(o, ..., box_width = box_width),
+    draw_one = function(o, ...) {
+      .draw_technology_one(o, ..., box_width = box_width, box_height = box_height)
+    },
     draw_ghost = function(o, ...) {
-      .draw_technology_one(o, ..., box_width = box_width, .ghost = TRUE)
+      .draw_technology_one(o, ..., box_width = box_width,
+                           box_height = box_height, .ghost = TRUE)
     },
     ...,
     vintage = vintage, cluster = cluster, ghost = ghost,
     cluster_style = match.arg(cluster_style), max_facets = max_facets,
-    box_width = box_width, box_height = box_width * 1.5
+    box_width = box_width, box_height = box_height
   )
 }
 
@@ -810,7 +1006,7 @@ draw.technology <- function(object, ..., vintage = NULL, cluster = NULL,
                            ghost = ghost_options(),
                            cluster_style = c("rail", "deck", "none"),
                            max_facets = 24L,
-                           box_width = 0.4, box_height = box_width * 1.5) {
+                           box_width = 0.46, box_height = box_width * .draw_ratio) {
   gh <- .as_ghost_options(ghost)
   cluster_style <- match.arg(cluster_style)
   if (is.null(draw_ghost)) {
@@ -862,6 +1058,8 @@ draw.technology <- function(object, ..., vintage = NULL, cluster = NULL,
   }
 
   grid::grid.newpage()
+  grid::pushViewport(.draw_square_viewport())
+  on.exit(grid::popViewport(1), add = TRUE)
   # Back to front: the furthest ghosts first, the selected variant last, so the
   # painter's algorithm leaves the selection on top and fully opaque.
   for (i in order(-abs(seq_len(n) - pick))) {
@@ -914,8 +1112,8 @@ draw.technology <- function(object, ..., vintage = NULL, cluster = NULL,
 
 #' @noRd
 .draw_vintage_stamps <- function(levels, pick, xyzs, min_gap = 0.075,
-                                 box_width = 0.4, prefix = NULL,
-                                 box_height = box_width * 1.5) {
+                                 box_width = 0.46, prefix = NULL,
+                                 box_height = box_width * .draw_ratio) {
   n <- length(levels)
   x <- xyzs[1, ]; y <- xyzs[2, ]; size <- xyzs[3, ]; side <- xyzs[4, ]
 
@@ -1024,8 +1222,8 @@ draw.technology <- function(object, ..., vintage = NULL, cluster = NULL,
 # The residual overlap with a right-hand ghost is inherent to putting anything
 # to the right of the box, and is the reason `"rail"` is the default.
 #' @noRd
-.draw_cluster_deck <- function(levels, pick, box_width = 0.4, max_slivers = 4L,
-                               frac = 0.34, box_height = box_width * 1.5) {
+.draw_cluster_deck <- function(levels, pick, box_width = 0.46, max_slivers = 4L,
+                               frac = 0.34, box_height = box_width * .draw_ratio) {
   n <- length(levels)
   if (n < 2L) return(invisible(NULL))
   k <- min(n - 1L, max_slivers)
@@ -1047,7 +1245,7 @@ draw.technology <- function(object, ..., vintage = NULL, cluster = NULL,
 # Draw the cluster axis in the requested style, below the vintage stamps.
 #' @noRd
 .draw_cluster_axis <- function(levels, pick, style = "rail", below = NULL,
-                               box_width = 0.4, prefix = NULL) {
+                               box_width = 0.46, prefix = NULL) {
   if (identical(style, "none") || length(levels) < 2L) return(invisible(NULL))
   if (identical(style, "deck")) {
     # the slivers themselves are drawn earlier (under the box); only the
@@ -1107,8 +1305,9 @@ draw.technology <- function(object, ..., vintage = NULL, cluster = NULL,
       i <- which(hit)
       if (length(i) == 0L) next
       grid::pushViewport(grid::viewport(layout.pos.row = r, layout.pos.col = cc))
+      grid::pushViewport(.draw_square_viewport())
       draw_one(v$objects[[i[1]]], ..., newpage = FALSE)
-      grid::popViewport()
+      grid::popViewport(2)
     }
   }
   invisible(TRUE)
@@ -1180,17 +1379,22 @@ setMethod("draw", "technology", function(object, ...) {
 draw.storage <- function(object, ..., vintage = NULL, cluster = NULL,
                          ghost = ghost_options(),
                          cluster_style = c("rail", "deck", "none"),
-                         max_facets = 24L) {
-  g <- .draw_geom$storage
-  .draw_variants(object, .draw_storage_one, ...,
+                         max_facets = 24L,
+    box_width = .draw_geom$storage[["w"]],
+    box_height = .draw_geom$storage[["h"]]) {
+  .draw_variants(object, function(o, ...) {
+    .draw_storage_one(o, ..., box_width = box_width, box_height = box_height)
+  }, ...,
                  vintage = vintage, cluster = cluster, ghost = ghost,
                  cluster_style = match.arg(cluster_style), max_facets = max_facets,
-                 box_width = g[["w"]], box_height = g[["h"]])
+                 box_width = box_width, box_height = box_height)
 }
 
 # One storage (one member of a vintaged/clustered family), one figure.
 #' @noRd
-.draw_storage_one <- function(object, ...) {
+.draw_storage_one <- function(object, ...,
+    box_width = .draw_geom$storage[["w"]],
+    box_height = .draw_geom$storage[["h"]]) {
   object <- .upgrade_storage_inp2stg(object)
   # A storage has three commodity ROLES rather than one `@commodity`: what fills
   # it, what it holds, and what it releases. For a battery all three are the same
@@ -1306,12 +1510,8 @@ draw.storage <- function(object, ..., vintage = NULL, cluster = NULL,
     mutate(
       iotype = if_else(grepl("ainp$", parameter), "ainp", "aout"),
       ioname = acomm,
-      lab_txt = make_label(
-        acomm,
-        in_brackets = unit,
-        return_name_if_empty = TRUE,
-        two_lines = FALSE
-      )
+      lab_txt = if_else(is.na(unit) | unit == "", acomm,
+                        paste0(acomm, " (", unit, ")"))
     )
   aux
   aux_inputs <- aux |> filter(iotype == "ainp")
@@ -1409,7 +1609,7 @@ draw.storage <- function(object, ..., vintage = NULL, cluster = NULL,
     add(paste0(part, ".eac"), .vals(object@invcost, paste0(part, ".eac")))
     add(paste0(part, ".fixom"), .vals(object@fixom, paste0(part, ".fixom")))
     add(varom_col, .vals(object@varom, varom_col))
-    for (b in c("stock", "cap.lo", "cap.up", "cap.fx",
+    for (b in c("cap.lo", "cap.up", "cap.fx",
                 "ncap.lo", "ncap.up", "ncap.fx")) {
       cn <- paste0(part, ".", b)
       add(cn, .vals(object@capacity, cn))
@@ -1430,7 +1630,6 @@ draw.storage <- function(object, ..., vintage = NULL, cluster = NULL,
         }
       }
     }
-    if (part == "stg") add("startLevel", .vals(object@startLevel, "startLevel"))
     out
   }
 
@@ -1470,11 +1669,59 @@ draw.storage <- function(object, ..., vintage = NULL, cluster = NULL,
     list(id = "inp", slot = 1L, title = "charger",    lines = .part_lines("inp")),
     list(id = "stg", slot = 2L, title = "reservoir",  lines = .part_lines("stg")),
     list(id = "out", slot = 3L, title = "discharger", lines = .part_lines("out")))
-  # the reservoir is drawn whenever the storage declares a stored commodity:
-  # a store with no reservoir box reads as a converter
-  has_stg_comm <- nrow(object@storage) > 0 && any(!is.na(object@storage$comm))
+  for (k in seq_along(parts)) {
+    parts[[k]]$stock <- .draw_stock(object@capacity, paste0(parts[[k]]$id, "."),
+                                    retire = object@optimizeRetirement)
+  }
+  # every storage has a reservoir in the model, so its box is always drawn.
+  # One that nothing sizes -- no stock, capacity bound or price of its own and
+  # no link to the discharger (duration) or the charger (inp2stg) -- is refused
+  # at interpolation; its box says so.
+  stg_cols <- function(df) {
+    k <- grep("^stg[.]", colnames(df), value = TRUE)
+    length(k) > 0 && any(!is.na(as.matrix(df[, k, drop = FALSE])))
+  }
+  stg_sized <- identical(.storage_part_decl(object, "stg"), "sized") ||
+    stg_cols(object@capacity) || stg_cols(object@invcost) ||
+    stg_cols(object@fixom)
+  # the initial charge is drawn as a filled level in the reservoir: its share
+  # of the reservoir's capacity where a stock or a fixed / upper bound gives
+  # one, a nominal quarter otherwise
+  start <- .vals(object@startLevel, "startLevel")
+  if (!is.null(start)) {
+    num <- function(df, k) {
+      v <- if (k %in% colnames(df)) suppressWarnings(as.numeric(df[[k]])) else NULL
+      v[!is.na(v) & v > 0]
+    }
+    cap <- c(num(object@capacity, "stg.stock"), num(object@capacity, "stg.cap.fx"),
+             num(object@capacity, "stg.cap.up"))
+    lev <- num(object@startLevel, "startLevel")
+    parts[[2]]$level <- list(
+      share = if (length(cap) && length(lev)) min(1, max(lev) / max(cap)) else NA_real_,
+      label = paste0("startLevel: ", start))
+  }
+  # the priced floors on the level: one line per tier, at the target's share
+  # of the reservoir
+  tgt <- object@target
+  if (nrow(tgt) > 0 && any(!is.na(tgt$stg.af.target))) {
+    tgt <- tgt[!is.na(tgt$stg.af.target), , drop = FALSE]
+    tier <- ifelse(is.na(tgt$tier), "1", as.character(tgt$tier))
+    parts[[2]]$targets <- lapply(unique(tier), function(k) {
+      d <- tgt[tier == k, , drop = FALSE]
+      cost <- .vals(d, "stg.af.cost")
+      list(share = min(1, max(0, max(d$stg.af.target))),
+           label = paste0(
+             if (length(unique(tier)) > 1) paste0("target ", k, ": ") else "target: ",
+             .vals(d, "stg.af.target"),
+             if (is.null(cost)) " (no cost)" else paste0(" @ ", cost)))
+    })
+  }
+  if (!stg_sized) {
+    parts[[2]]$warn <- c("not determined:", "give stg.* (stock,",
+                         "bound or price)", "or duration /", "inp2stg")
+  }
   keep <- vapply(parts, function(p)
-    p$id == "out" || (p$id == "stg" && has_stg_comm) ||
+    p$id %in% c("out", "stg") ||
       length(p$lines) > 0 || p$id %in% linked ||
       .lcs_has_part(object, p$id),
     logical(1))
@@ -1502,8 +1749,8 @@ draw.storage <- function(object, ..., vintage = NULL, cluster = NULL,
     show_use_bar = FALSE,
     show_act_bar = FALSE,
     show_iuao_labels = FALSE,
-    box_width = .draw_geom$storage[["w"]],
-    box_height = .draw_geom$storage[["h"]]
+    box_width = box_width,
+    box_height = box_height
   )
 }
 #' @export
@@ -1572,16 +1819,21 @@ setMethod("draw", "storage", draw.storage)
 ## draw.supply ####
 draw.supply <- function(object, ..., cluster = NULL,
                         cluster_style = c("rail", "deck", "none"),
-                        max_facets = 24L) {
-  g <- .draw_geom$supply
-  .draw_variants(object, .draw_supply_one, ..., cluster = cluster,
+                        max_facets = 24L,
+    box_width = .draw_geom$supply[["w"]],
+    box_height = .draw_geom$supply[["h"]]) {
+  .draw_variants(object, function(o, ...) {
+    .draw_supply_one(o, ..., box_width = box_width, box_height = box_height)
+  }, ..., cluster = cluster,
                  cluster_style = match.arg(cluster_style), max_facets = max_facets,
-                 box_width = g[["w"]], box_height = g[["h"]])
+                 box_width = box_width, box_height = box_height)
 }
 
 # One supply (one cluster of a tiered resource), one figure.
 #' @noRd
-.draw_supply_one <- function(object, ...) {
+.draw_supply_one <- function(object, ...,
+    box_width = .draw_geom$supply[["w"]],
+    box_height = .draw_geom$supply[["h"]]) {
   if (nrow(object@supply) == 0) {
     sup_par <- data.frame(
       lab_par = "",
@@ -1727,8 +1979,13 @@ draw.supply <- function(object, ..., cluster = NULL,
     wea <- NULL
   }
 
-  draw_process(
-    ...,
+  if (!is.null(wea)) {
+    arrow_labels <- c(arrow_labels, stats::setNames(wea$lab_txt, wea$ioname))
+  }
+
+  dots <- list(...)
+  if (is.null(dots$box_open)) dots$box_open <- "left"
+  do.call(draw_process, c(dots, list(
     process_name = object@name,
     process_desc = object@desc,
     single_com_outputs = sup_par,
@@ -1740,9 +1997,9 @@ draw.supply <- function(object, ..., cluster = NULL,
     show_use_bar = FALSE,
     show_act_bar = FALSE,
     show_iuao_labels = FALSE,
-    box_width = .draw_geom$supply[["w"]],
-    box_height = .draw_geom$supply[["h"]]
-  )
+    box_width = box_width,
+    box_height = box_height
+  )))
 }
 #' @family draw supply
 #' @rdname draw
@@ -1774,16 +2031,21 @@ setMethod("draw", "supply", draw.supply)
 ## draw.demand ####
 draw.demand <- function(object, ..., cluster = NULL,
                         cluster_style = c("rail", "deck", "none"),
-                        max_facets = 24L) {
-  g <- .draw_geom$demand
-  .draw_variants(object, .draw_demand_one, ..., cluster = cluster,
+                        max_facets = 24L,
+    box_width = .draw_geom$demand[["w"]],
+    box_height = .draw_geom$demand[["h"]]) {
+  .draw_variants(object, function(o, ...) {
+    .draw_demand_one(o, ..., box_width = box_width, box_height = box_height)
+  }, ..., cluster = cluster,
                  cluster_style = match.arg(cluster_style), max_facets = max_facets,
-                 box_width = g[["w"]], box_height = g[["h"]])
+                 box_width = box_width, box_height = box_height)
 }
 
 # One demand (one cluster of a clustered demand), one figure.
 #' @noRd
-.draw_demand_one <- function(object, ...) {
+.draw_demand_one <- function(object, ...,
+    box_width = .draw_geom$demand[["w"]],
+    box_height = .draw_geom$demand[["h"]]) {
   dem_par <- object@demand |>
     pivot_longer(
       cols = matches("demand"),
@@ -1836,19 +2098,27 @@ draw.demand <- function(object, ..., cluster = NULL,
   )
   names(arrow_labels) <- object@commodity
 
+  dem_wea <- .draw_weather_rows(object@weather, "^wdem")
+  if (!is.null(dem_wea)) {
+    arrow_labels <- c(arrow_labels,
+                      stats::setNames(dem_wea$lab_txt, dem_wea$ioname))
+  }
+
   draw_process(
     ...,
     process_name = object@name,
     process_desc = object@desc,
     single_com_inputs = dem_par,
+    weather_factors = dem_wea,
+    center_label = .draw_par_lines(object@scale, "^scale$"),
     arrow_labels = arrow_labels,
     show_inputs = TRUE,
     show_outputs = FALSE,
     show_use_bar = FALSE,
     show_act_bar = FALSE,
     show_iuao_labels = FALSE,
-    box_width = .draw_geom$demand[["w"]],
-    box_height = .draw_geom$demand[["h"]]
+    box_width = box_width,
+    box_height = box_height
   )
 }
 
@@ -1879,16 +2149,21 @@ setMethod(
 ## draw.export ####
 draw.export <- function(object, ..., cluster = NULL,
                         cluster_style = c("rail", "deck", "none"),
-                        max_facets = 24L) {
-  g <- .draw_geom$export
-  .draw_variants(object, .draw_export_one, ..., cluster = cluster,
+                        max_facets = 24L,
+    box_width = .draw_geom$export[["w"]],
+    box_height = .draw_geom$export[["h"]]) {
+  .draw_variants(object, function(o, ...) {
+    .draw_export_one(o, ..., box_width = box_width, box_height = box_height)
+  }, ..., cluster = cluster,
                  cluster_style = match.arg(cluster_style), max_facets = max_facets,
-                 box_width = g[["w"]], box_height = g[["h"]])
+                 box_width = box_width, box_height = box_height)
 }
 
 # One export (one cluster of a clustered export), one figure.
 #' @noRd
-.draw_export_one <- function(object, ...) {
+.draw_export_one <- function(object, ...,
+    box_width = .draw_geom$export[["w"]],
+    box_height = .draw_geom$export[["h"]]) {
 
   # key columns
 
@@ -1937,6 +2212,7 @@ draw.export <- function(object, ..., cluster = NULL,
   arrow_labels <- make_label(
     object@commodity,
     in_brackets = getUnit(object),
+    return_name_if_empty = TRUE,
     two_lines = FALSE
   )
   names(arrow_labels) <- object@commodity
@@ -1946,14 +2222,15 @@ draw.export <- function(object, ..., cluster = NULL,
     process_name = object@name,
     process_desc = object@desc,
     single_com_inputs = exp_par,
+    center_label = .draw_par_lines(object@reserve, "^res[.]"),
     arrow_labels = arrow_labels,
     show_inputs = TRUE,
     show_outputs = FALSE,
     show_use_bar = FALSE,
     show_act_bar = FALSE,
     show_iuao_labels = FALSE,
-    box_width = .draw_geom$export[["w"]],
-    box_height = .draw_geom$export[["h"]]
+    box_width = box_width,
+    box_height = box_height
   )
 }
 #' @exportMethod draw
@@ -1983,16 +2260,21 @@ setMethod("draw", "export", draw.export)
 ## draw.import ####
 draw.import <- function(object, ..., cluster = NULL,
                         cluster_style = c("rail", "deck", "none"),
-                        max_facets = 24L) {
-  g <- .draw_geom$import
-  .draw_variants(object, .draw_import_one, ..., cluster = cluster,
+                        max_facets = 24L,
+    box_width = .draw_geom$import[["w"]],
+    box_height = .draw_geom$import[["h"]]) {
+  .draw_variants(object, function(o, ...) {
+    .draw_import_one(o, ..., box_width = box_width, box_height = box_height)
+  }, ..., cluster = cluster,
                  cluster_style = match.arg(cluster_style), max_facets = max_facets,
-                 box_width = g[["w"]], box_height = g[["h"]])
+                 box_width = box_width, box_height = box_height)
 }
 
 # One import (one cluster of a clustered import), one figure.
 #' @noRd
-.draw_import_one <- function(object, ...) {
+.draw_import_one <- function(object, ...,
+    box_width = .draw_geom$import[["w"]],
+    box_height = .draw_geom$import[["h"]]) {
   # key columns
   # import parameters
   imp_par <-
@@ -2049,13 +2331,14 @@ draw.import <- function(object, ..., cluster = NULL,
     process_name = object@name,
     process_desc = object@desc,
     single_com_outputs = imp_par,
+    center_label = .draw_par_lines(object@reserve, "^res[.]"),
     arrow_labels = arrow_labels,
     show_inputs = FALSE,
     show_outputs = TRUE,
     show_use_bar = FALSE,
     show_act_bar = FALSE,
-    box_width = .draw_geom$import[["w"]],
-    box_height = .draw_geom$import[["h"]]
+    box_width = box_width,
+    box_height = box_height
   )
 }
 #' @return
@@ -2087,225 +2370,210 @@ setMethod("draw", "import", draw.import)
 draw.trade <- function(object, ..., vintage = NULL, cluster = NULL,
                        ghost = ghost_options(),
                        cluster_style = c("rail", "deck", "none"),
-                       max_facets = 24L) {
-  g <- .draw_geom$trade
-  .draw_variants(object, .draw_trade_one, ...,
+                       max_facets = 24L,
+    box_width = .draw_geom$trade[["w"]],
+    box_height = .draw_geom$trade[["h"]]) {
+  .draw_variants(object, function(o, ...) {
+    .draw_trade_one(o, ..., box_width = box_width, box_height = box_height)
+  }, ...,
                  vintage = vintage, cluster = cluster, ghost = ghost,
                  cluster_style = match.arg(cluster_style), max_facets = max_facets,
-                 box_width = g[["w"]], box_height = g[["h"]])
+                 box_width = box_width, box_height = box_height)
 }
 
-# One trade (one vintage or loss tranche of a family), seen from one `node`
-# (alias `region`; default the first source region).
+# One trade (one vintage or loss tranche of a family). The default view is one
+# `route` (an index into `@routes`, or `c(src, dst)`): the commodity enters at
+# the source and leaves at the destination, with every auxiliary flow named by
+# the region it belongs to. `node` (alias `region`) gives the view from one
+# region instead: every route arriving at it and leaving it.
 #' @noRd
-.draw_trade_one <- function(object, ..., node = NULL, region = NULL) {
-  if (!is.null(region)) {
-    node <- region
-  } else if (is.null(node)) {
-    node <- unique(object@routes$src)[1]
+.draw_trade_one <- function(object, ..., route = NULL, node = NULL,
+                            region = NULL,
+                            box_width = .draw_geom$trade[["w"]],
+                            box_height = .draw_geom$trade[["h"]]) {
+  if (!is.null(region)) node <- region
+  routes <- unique(object@routes[, c("src", "dst"), drop = FALSE])
+  by_node <- !is.null(node)
+  if (!by_node && nrow(routes) > 0) {
+    if (is.null(route)) route <- 1L
+    if (is.character(route)) {
+      stopifnot(length(route) == 2L)
+      i <- which(routes$src == route[1] & routes$dst == route[2])
+      if (!length(i)) {
+        stop("trade '", object@name, "' has no route ", route[1], " -> ",
+             route[2], call. = FALSE)
+      }
+      route <- i[1]
+    }
+    if (route < 1 || route > nrow(routes)) {
+      stop("trade '", object@name, "' has ", nrow(routes), " route(s)",
+           call. = FALSE)
+    }
+    r_src <- routes$src[route]
+    r_dst <- routes$dst[route]
+  }
+  arrow <- " \u2192 "
+  # a row of a route-keyed table belongs to a route when its ends match or
+  # are left open
+  on_route <- function(d, s, e) {
+    (is.na(d$src) | d$src == s) & (is.na(d$dst) | d$dst == e)
+  }
+  par_lines <- function(d, cols) {
+    d <- d[, intersect(cols, names(d)), drop = FALSE]
+    l <- vapply(names(d), function(p) {
+      v <- d[[p]][!is.na(d[[p]])]
+      if (!length(v)) return(NA_character_)
+      make_label(paste0(p, ":"), in_brackets = v, two_lines = FALSE,
+                 bracket_type = "square")
+    }, character(1))
+    l <- l[!is.na(l)]
+    if (!length(l)) return("")
+    paste(l, collapse = "\n")
+  }
+  io_row <- function(ioname, iotype, lab_par, lab_txt, parameter) {
+    data.frame(ioname = ioname, iotype = iotype, group = NA_character_,
+               lab_par = lab_par, lab_txt = lab_txt, parameter = parameter,
+               stringsAsFactors = FALSE)
+  }
+  trade_cols <- grep("ava|eff", names(object@trade), value = TRUE)
+  comm_row <- function(s, e, side) {
+    nm <- make_label(object@commodity, in_brackets = if (side == "inp") s else e,
+                     two_lines = FALSE)
+    # in the route view the parameters sit on the delivery side only
+    lab <- if (by_node || side == "out") {
+      par_lines(object@trade[on_route(object@trade, s, e), , drop = FALSE],
+                trade_cols)
+    } else {
+      ""
+    }
+    io_row(nm, if (side == "inp") "cinp" else "cout", lab, nm,
+           paste0("trade_", side))
+  }
+  if (by_node) {
+    r_in <- routes[routes$dst == node, , drop = FALSE]
+    r_out <- routes[routes$src == node, , drop = FALSE]
+    inp_par <- do.call(rbind, lapply(seq_len(nrow(r_in)), function(i) {
+      comm_row(r_in$src[i], r_in$dst[i], "inp")
+    }))
+    out_par <- do.call(rbind, lapply(seq_len(nrow(r_out)), function(i) {
+      comm_row(r_out$src[i], r_out$dst[i], "out")
+    }))
+  } else if (nrow(routes) > 0) {
+    inp_par <- comm_row(r_src, r_dst, "inp")
+    out_par <- comm_row(r_src, r_dst, "out")
+  } else {
+    inp_par <- out_par <- NULL
   }
 
-  inp_par <- object@routes |>
-    filter(dst == node) |>
-    left_join(object@trade, by = c("src", "dst")) |>
-    pivot_longer(
-      cols = matches("ava|eff"),
-      names_to = "parameter",
-      values_to = "value"
-    ) |>
-    filter(!is.na(value)) |>
-    group_by(src, parameter) |>
-    summarize(
-      lab_par = make_label(
-        paste0(unique(parameter), ":"),
-        in_brackets = value,
-        two_lines = FALSE,
-        bracket_type = "square"
-      ),
-      .groups = "drop"
-    ) |>
-    group_by(src) |>
-    summarize(
-      lab_par = paste0(lab_par, collapse = "\n"),
-      parameter = "trade_inp",
-      .groups = "drop"
-    ) |>
-    rowwise() |>
-    mutate(
-      comm = object@commodity,
-      iotype = "cinp",
-      ioname = make_label(
-        object@commodity,
-        in_brackets = src,
-        two_lines = F
-      ),
-      group = NA_character_,
-      lab_txt = ioname # `unit` is NA here
-    )
-  inp_par
-
-  out_par <- object@routes |>
-    filter(src == node) |>
-    left_join(object@trade, by = c("src", "dst")) |>
-    pivot_longer(
-      cols = matches("ava|eff"),
-      names_to = "parameter",
-      values_to = "value"
-    ) |>
-    filter(!is.na(value)) |>
-    group_by(dst, parameter) |>
-    summarize(
-      lab_par = make_label(
-        paste0(unique(parameter), ":"),
-        in_brackets = value,
-        two_lines = FALSE,
-        bracket_type = "square"
-      ),
-      .groups = "drop"
-    ) |>
-    group_by(dst) |>
-    summarize(
-      lab_par = paste0(lab_par, collapse = "\n"),
-      parameter = "trade_out",
-      .groups = "drop"
-    ) |>
-    rowwise() |>
-    mutate(
-      comm = object@commodity,
-      iotype = "cout",
-      ioname = make_label(
-        object@commodity,
-        in_brackets = dst,
-        two_lines = FALSE
-      ),
-      group = NA_character_,
-      lab_txt = ioname # `unit` is NA here
-    )
-  out_par
-
-  # aux
-  aux_inp <-
-    object@aux |>
-    full_join(object@aeff, by = "acomm") |>
-    filter(dst == node) |>
-    pivot_longer(
-      cols = matches("2"), # non-grouped-comm-params have "2" in their names
-      names_to = "parameter",
-      values_to = "value"
-    ) |>
-    filter(!is.na(value)) |>
-    group_by(parameter, acomm, unit, src) |>
-    summarize(
-      lab_par = make_label(
-        paste0(unique(parameter), ":"),
-        in_brackets = value,
-        two_lines = FALSE,
-        bracket_type = "square"
-      ),
-      .groups = "drop"
-    ) |>
-    filter(grepl("ainp", parameter)) |>
-    rowwise() |>
-    mutate(
-      iotype = "ainp",
-      ioname = paste0(acomm, ", ", src),
-      lab_txt = make_label(
-        ioname,
-        in_brackets = unit,
-        return_name_if_empty = TRUE,
-        two_lines = FALSE
+  # auxiliary flows: `csrc2*` belong to the source region, `cdst2*` to the
+  # destination, the capacity links to the `region` of their row
+  aux <- NULL
+  if (nrow(object@aeff) > 0) {
+    aux <- object@aeff |>
+      pivot_longer(cols = matches("2a(inp|out)$"), names_to = "parameter",
+                   values_to = "value") |>
+      filter(!is.na(value)) |>
+      left_join(object@aux, by = "acomm") |>
+      mutate(
+        flow = grepl("^c(src|dst)2", parameter),
+        at = case_when(grepl("^csrc2", parameter) ~ src,
+                       grepl("^cdst2", parameter) ~ dst,
+                       TRUE ~ region)
       )
-    )
-  aux_inp
-  aux_inp$lab_txt
-  aux_inp$lab_par
-
-  aux_out <-
-    object@aux |>
-    full_join(object@aeff, by = "acomm") |>
-    filter(src == node) |>
-    pivot_longer(
-      cols = matches("2"), # non-grouped-comm-params have "2" in their names
-      names_to = "parameter",
-      values_to = "value"
-    ) |>
-    filter(!is.na(value)) |>
-    group_by(parameter, acomm, unit, dst) |>
-    summarize(
-      lab_par = make_label(
-        paste0(unique(parameter), ":"),
-        in_brackets = value,
-        two_lines = FALSE,
-        bracket_type = "square"
-      ),
-      .groups = "drop"
-    ) |>
-    filter(grepl("aout", parameter)) |>
+    if (by_node) {
+      aux <- aux |>
+        filter(is.na(at) | at == node) |>
+        mutate(where = if_else(flow & !is.na(src) & !is.na(dst),
+                               paste0(src, arrow, dst), NA_character_))
+    } else {
+      aux <- aux[!aux$flow | on_route(aux, r_src, r_dst), , drop = FALSE] |>
+        mutate(where = at)
+    }
+    aux <- aux |>
+      mutate(ioname = if_else(is.na(where), acomm,
+                              paste0(acomm, ", ", where))) |>
+      group_by(ioname, parameter, unit) |>
+      summarize(
+        lab_par = make_label(paste0(unique(parameter), ":"),
+                             in_brackets = value, two_lines = FALSE,
+                             bracket_type = "square"),
+        .groups = "drop"
+      ) |>
       rowwise() |>
       mutate(
-        iotype = "aout",
-        ioname = paste0(acomm, ", ", dst),
-        lab_txt = make_label(
-          ioname,
-          in_brackets = unit,
-          return_name_if_empty = TRUE,
-          two_lines = FALSE
-        )
-      )
-  aux_out
+        iotype = if_else(grepl("ainp$", parameter), "ainp", "aout"),
+        group = NA_character_,
+        lab_txt = make_label(ioname, in_brackets = unit,
+                             return_name_if_empty = TRUE, two_lines = FALSE)
+      ) |>
+      ungroup()
+  }
+  aux_inp <- if (is.null(aux)) NULL else filter(aux, iotype == "ainp")
+  aux_out <- if (is.null(aux)) NULL else filter(aux, iotype == "aout")
+  if (!is.null(aux_inp) && nrow(aux_inp) == 0) aux_inp <- NULL
+  if (!is.null(aux_out) && nrow(aux_out) == 0) aux_out <- NULL
 
-  cap2act_label <- make_label(
-    "cap2act:",
-    in_brackets = object@cap2act,
-    two_lines = FALSE,
-    bracket_type = "square"
-  )
+  # weather factors on the route's (or the node's routes') availability
+  wea <- object@weather
+  if (nrow(wea) > 0) {
+    keep <- if (by_node) {
+      is.na(wea$src) | is.na(wea$dst) | wea$src == node | wea$dst == node
+    } else {
+      on_route(wea, r_src, r_dst)
+    }
+    wea <- wea[keep, , drop = FALSE]
+  }
+  if (nrow(wea) > 0) {
+    waf_cols <- grep("^wafs?[.]", names(wea), value = TRUE)
+    wea <- do.call(rbind, lapply(unique(wea$weather), function(w) {
+      io_row(w, "winp", par_lines(wea[wea$weather == w, , drop = FALSE], waf_cols),
+             w, "weather")
+    }))
+  } else {
+    wea <- NULL
+  }
 
-  all_nodes <- unique(object@routes$src, object@routes$dst)
+  center_label <- make_label("cap2act:", in_brackets = object@cap2act,
+                             two_lines = FALSE, bracket_type = "square")
+  if (by_node) {
+    all_nodes <- unique(c(object@routes$src, object@routes$dst))
+    center_label <- paste0(center_label, "\n", make_label(
+      "Nodes:", in_brackets = paste0(all_nodes, collapse = ", "),
+      two_lines = FALSE, bracket_type = "square"))
+  } else if (nrow(routes) > 1) {
+    center_label <- paste0(center_label, "\nroute ", route, " of ", nrow(routes))
+  }
 
-  center_label <- paste0(
-    cap2act_label,
-    "\n",
-    make_label(
-      "Nodes:",
-      in_brackets = paste0(all_nodes, collapse = ", "),
-      two_lines = FALSE,
-      bracket_type = "square"
-    )
-  )
-
-  arrow_labels <- c(
-    inp_par$lab_txt,
-    out_par$lab_txt,
-    aux_inp$lab_txt,
-    aux_out$lab_txt
-  )
-
-  names(arrow_labels) <- c(
-    inp_par$ioname,
-    out_par$ioname,
-    aux_inp$ioname,
-    aux_out$ioname
-  )
-
-  arrow_labels <- arrow_labels[!duplicated(arrow_labels)]
-
+  rows <- list(inp_par, out_par, aux_inp, aux_out, wea)
+  arrow_labels <- unlist(lapply(rows, function(d) d$lab_txt))
+  names(arrow_labels) <- unlist(lapply(rows, function(d) d$ioname))
+  arrow_labels <- arrow_labels[!duplicated(names(arrow_labels))]
 
   draw_process(
     ...,
-    process_name = paste0(object@name, ", node: ", node),
+    process_name = if (by_node) {
+      paste0(object@name, ", node: ", node)
+    } else if (nrow(routes) > 0) {
+      paste0(object@name, ", route: ", r_src, arrow, r_dst)
+    } else {
+      object@name
+    },
     process_desc = object@desc,
     single_com_inputs = inp_par,
     single_com_outputs = out_par,
     aux_inputs = aux_inp,
     aux_outputs = aux_out,
+    weather_factors = wea,
     arrow_labels = arrow_labels,
-    center_label = center_label,
+    center_label = paste(c(center_label,
+                           .draw_stock(object@capacity,
+                                       retire = object@optimizeRetirement)),
+                         collapse = "\n"),
     show_use_bar = FALSE,
     show_act_bar = FALSE,
     show_iuao_labels = FALSE,
-    box_width = .draw_geom$trade[["w"]],
-    box_height = .draw_geom$trade[["h"]]
+    box_width = box_width,
+    box_height = box_height
   )
 }
 #' @export
@@ -2341,9 +2609,9 @@ draw.trade <- function(object, ..., vintage = NULL, cluster = NULL,
 #'   ),
 #'   olife = list(olife = 60)
 #' )
-#' draw(PIPELINE2, node = "R1")
-#' draw(PIPELINE2, node = "R2")
-#' draw(PIPELINE2, node = "R3")
+#' draw(PIPELINE2) # the first route
+#' draw(PIPELINE2, route = c("R3", "R2"))
+#' draw(PIPELINE2, node = "R2") # every route arriving at and leaving R2
 setMethod("draw", "trade", draw.trade)
 
 ## draw.weather ####
@@ -2483,14 +2751,57 @@ make_label <- function(
   for (k in seq_along(part_boxes)) {
     b <- part_boxes[[k]]
     cx <- slot_x(slot_of[[b$id]])
+    undetermined <- length(b$warn) > 0
     grid::grid.roundrect(
       x = cx, y = y_mid, width = w, height = h,
       r = grid::unit(0.8, "mm"),
-      gp = gpar(fill = grDevices::rgb(1, 1, 1, 0.65), col = box_border,
+      gp = gpar(fill = grDevices::rgb(1, 1, 1, 0.65),
+                col = if (undetermined) "red3" else box_border,
+                lty = if (undetermined) "dashed" else "solid",
                 lwd = 1))
     grid::grid.text(b$title, x = cx, y = y_mid + h / 2 - 0.02,
                     gp = gpar(fontsize = 7, fontface = "bold"))
+    if (!is.null(b$level)) {
+      share <- if (is.na(b$level$share)) 0.25 else b$level$share
+      inset <- 0.003
+      top <- y_mid - h / 2 + inset + share * (h - 2 * inset)
+      if (share > 0) {
+        grid::grid.rect(
+          x = cx, y = y_mid - h / 2 + inset, width = w - 2 * inset,
+          height = top - (y_mid - h / 2 + inset), just = c("centre", "bottom"),
+          gp = gpar(fill = grDevices::adjustcolor("#6FA8DC", alpha.f = 0.45),
+                    col = NA))
+      }
+      grid::grid.lines(
+        x = c(cx - w / 2 + inset, cx + w / 2 - inset), y = c(top, top),
+        gp = gpar(col = "#3D7AB8", lwd = 1,
+                  lty = if (is.na(b$level$share)) "dashed" else "solid"))
+      grid::grid.text(b$level$label, x = cx, y = top + 0.004,
+                      just = c("centre", "bottom"),
+                      gp = gpar(fontsize = 5.5, col = "#2B5F94"))
+    }
+    for (tg in b$targets) {
+      inset <- 0.003
+      y_tg <- y_mid - h / 2 + inset + tg$share * (h - 2 * inset)
+      grid::grid.lines(
+        x = c(cx - w / 2 + inset, cx + w / 2 - inset), y = c(y_tg, y_tg),
+        gp = gpar(col = "darkorange3", lwd = 1, lty = "22"))
+      grid::grid.text(tg$label, x = cx, y = y_tg + 0.004,
+                      just = c("centre", "bottom"),
+                      gp = gpar(fontsize = 5.5, col = "darkorange4"))
+    }
+    if (length(b$stock)) {
+      grid::grid.text(paste(b$stock, collapse = "\n"), x = cx,
+                      y = y_mid - h / 2 - 0.006, just = c("centre", "top"),
+                      gp = gpar(fontsize = 5.5, lineheight = 1.1))
+    }
     lines <- b$lines
+    if (undetermined) {
+      grid::grid.text(
+        paste(b$warn, collapse = "\n"),
+        x = cx, y = y_mid - h / 2 + 0.012, just = c("centre", "bottom"),
+        gp = gpar(fontsize = 5.5, lineheight = 1.1, col = "red3"))
+    }
     max_lines <- 8L
     if (length(lines) > max_lines) {
       lines <- c(lines[seq_len(max_lines - 1L)], "...")
@@ -2506,7 +2817,10 @@ make_label <- function(
 
   # Link brackets: down from the FROM slot, across, up to the TO slot; each
   # subsequent link one step deeper so the labels never overlap.
-  depth0 <- 0.022
+  # the links start below the stock lines written under the boxes
+  stock_lines <- max(0L, vapply(part_boxes, function(b) length(b$stock),
+                               integer(1)))
+  depth0 <- 0.022 + stock_lines * 0.017
   step <- 0.026
   li <- 0L
   for (lk in part_links) {
@@ -2536,6 +2850,15 @@ draw_process <- function(
     single_com_inputs = NULL,
     aux_inputs = NULL,
     weather_factors = NULL,
+    # combustion factors of the inputs that burn, named by commodity
+    combustion = NULL,
+    # TRUE marks a burnt input with a flame, FALSE with a circle filled by
+    # its combustion factor
+    icons = TRUE,
+    # the marks tying the flows inside a technology: "rounded" brackets,
+    # translucent "bars", or "flow" lines running through the group, use and
+    # act nodes
+    brackets = c("rounded", "bars", "flow"),
     # outputs
     grouped_com_outputs = NULL,
     single_com_outputs = NULL,
@@ -2571,8 +2894,8 @@ draw_process <- function(
     show_iuao_labels = FALSE,
     show_all = NULL,
     # draw parameters
-    box_width = 0.4,
-    box_height = box_width * 1.5,
+    box_width = 0.46,
+    box_height = box_width * .draw_ratio,
     arrow_length = 0.175,
     box_fill = rgb(220 / 255, 230 / 255, 242 / 255),
     box_border = "royalblue4",
@@ -2595,10 +2918,12 @@ draw_process <- function(
     # demand or export on the right, and a technology/storage/trade -- which
     # flows both ways -- stays fully closed. The open edge makes the box read as
     # a flow entering or leaving the system rather than a sealed container.
-    # "none" always draws the closed rectangle.
+    # "none" always draws the closed rectangle; "left" / "right" open that
+    # edge whatever the arrows (a supply stays open on the left when a weather
+    # arrow enters there: the resource still comes from outside the model).
     # NB an open edge implies a straight outline, so `box_round` is ignored
     # while one is open (a corner radius only makes sense on a closed shape).
-    box_open = c("auto", "none"),
+    box_open = c("auto", "none", "left", "right"),
     # `newpage = FALSE` draws into whatever viewport is already current instead
     # of clearing the device. That is what lets several processes be composed on
     # one figure -- the faded "ghost" vintages behind a selected one, and the
@@ -2606,6 +2931,7 @@ draw_process <- function(
     # which would otherwise paint over anything already drawn.
     newpage = TRUE) {
   box_open <- match.arg(box_open)
+  brackets <- match.arg(brackets)
   # The "use" and "act" bracket abscissae are pure geometry. They are read
   # again by the use2cact label, which is drawn whether or not either bracket
   # was, so they cannot live inside the blocks that draw them.
@@ -2632,10 +2958,12 @@ draw_process <- function(
           )
         }
       }
-      # Set a viewport
+      # Set a viewport. On a page of its own the figure takes a square area,
+      # so the box keeps its ratio on any device; composed into a caller's
+      # viewport it takes that viewport, which the caller makes square.
       vp <- grid::viewport(
-        width = grid::unit(1, "npc"),
-        height = grid::unit(1, "npc"),
+        width = grid::unit(1, if (isTRUE(newpage)) "snpc" else "npc"),
+        height = grid::unit(1, if (isTRUE(newpage)) "snpc" else "npc"),
         just = "center"
       )
       grid::pushViewport(vp)
@@ -2643,6 +2971,58 @@ draw_process <- function(
       # unwinds the WHOLE stack, including any viewport the caller pushed, which
       # is what previously made this function impossible to compose.
       on.exit(grid::popViewport(1))
+
+      # Columns inside the box, placed from the measured width of the labels
+      # they must clear: the input group bracket and `use` to the right of the
+      # input labels, the output group bracket and `act` to the left of the
+      # output labels.
+      lab_w <- function(lab, fontsize = 6) {
+        lab <- lab[!is.na(lab) & nzchar(lab)]
+        if (!length(lab)) return(0)
+        max(vapply(lab, function(s) grid::convertWidth(grid::grobWidth(
+          grid::textGrob(s, gp = gpar(fontsize = fontsize))), "npc",
+          valueOnly = TRUE), numeric(1)))
+      }
+      flame_r <- grid::convertWidth(grid::unit(0.016, "snpc"), "npc",
+                                    valueOnly = TRUE)
+      inp_lab_x <- function(lab, ioname = NULL) {
+        burns <- !is.null(combustion) && !is.null(ioname) &&
+          ioname %in% names(combustion)
+        0.5 - box_width * 0.48 + (if (burns) flame_r * 0.8 else 0) +
+          lab_w(lab) + 0.006
+      }
+      out_lab_x <- function(lab) 0.5 + box_width * 0.48 - lab_w(lab) - 0.006
+      g_in <- grouped_com_inputs
+      g_out <- grouped_com_outputs
+      group_w <- function(d, skip) {
+        if (is.null(d) || !all(c("lab_par", "parameter") %in% names(d))) return(0)
+        lab_w(as.character(d$lab_par[d$parameter != skip]))
+      }
+      w_gin <- group_w(g_in, "ginp2use")
+      w_gout <- group_w(g_out, "use2cact")
+      shift_in <- if (is.null(combustion)) 0 else flame_r * 0.8
+      gin_x <- min(max(0.5 - box_width * 0.23,
+                       0.5 - box_width * 0.48 + shift_in + w_gin + 0.014),
+                   0.5 - 0.07)
+      gout_x <- max(min(0.5 + box_width * 0.25,
+                        0.5 + box_width * 0.48 - w_gout - 0.014),
+                    0.5 + 0.07)
+      if (identical(brackets, "flow")) {
+        # room for the curves between the labels and the group nodes
+        gin_x <- gin_x + 0.03
+        gout_x <- gout_x - 0.03
+      }
+      if (w_gin > 0) use_x <- max(use_x, gin_x + 0.04)
+      if (w_gout > 0) act_x <- min(act_x, gout_x - 0.04)
+      if (act_x - use_x < 0.04) {
+        mid <- (use_x + act_x) / 2
+        use_x <- mid - 0.02
+        act_x <- mid + 0.02
+      }
+      if (identical(brackets, "flow")) show_iuao_labels <- FALSE
+      # with inner part boxes the inside of the box is taken: the values of
+      # the arrows go outside, under each arrow
+      lab_outside <- !is.null(part_boxes)
 
       # NB this IGNORES `fontsize` and returns the constant `font_spacing`. It
       # is a layout nudge, not a font metric -- do not use it to clear something
@@ -2658,7 +3038,7 @@ draw_process <- function(
       )
 
       # Which vertical edge is open: the side with no arrows on it.
-      open_side <- if (identical(box_open, "none")) "none" else {
+      open_side <- if (box_open %in% c("none", "left", "right")) box_open else {
         if (!isTRUE(show_inputs) && isTRUE(show_outputs)) "left"
         else if (isTRUE(show_inputs) && !isTRUE(show_outputs)) "right"
         else "none"
@@ -2745,6 +3125,8 @@ draw_process <- function(
           weather_factors
         )
 
+        if (is.null(inputs[["group"]])) inputs$group <- NA_character_
+
         # arrow colors
         inputs <- inputs |>
           filter(!is.na(ioname)) |>
@@ -2788,9 +3170,9 @@ draw_process <- function(
             # Add 'inp' label
             grid::grid.text(
               label = "inp",
-              x = 0.5 - box_width / 2 + 0.02,
+              x = 0.5 - box_width / 2 + 0.008,
               y = y_inp_use_act,
-              just = "bottom",
+              just = c("left", "bottom"),
               gp = gpar(fontsize = 8)
             )
           }
@@ -2802,9 +3184,15 @@ draw_process <- function(
             inputs$x[i] <- x_pos
             inputs$y[i] <- y_pos
 
+            # a burnt input carries the combustion mark on the border; its
+            # arrow ends at the mark
+            burns <- !is.null(combustion) && grepl("cinp", inputs$iotype[i]) &&
+              inputs$ioname[i] %in% names(combustion)
+
             # draw arrow i
             grid::grid.lines(
-              x = c(0.5 - 0.5 * box_width - arrow_length, x_pos),
+              x = c(0.5 - 0.5 * box_width - arrow_length,
+                    if (burns) x_pos - flame_r else x_pos),
               y = c(y_pos, y_pos),
               arrow = grid::arrow(
                 type = "closed", angle = 15,
@@ -2813,6 +3201,15 @@ draw_process <- function(
               ),
               gp = gpar(col = inputs$arrow_color[i], lwd = 2)
             )
+            if (burns) {
+              cf <- combustion[[inputs$ioname[i]]]
+              .draw_flame(x_pos, y_pos, icon = isTRUE(icons), value = cf,
+                          col = arrow_comm_color,
+                          label = if (cf != 1) {
+                            format(signif(cf, 3), scientific = FALSE,
+                                   drop0trailing = TRUE)
+                          })
+            }
 
             # Centred along the arrow, sitting just above the line
             .draw_arrow_label(
@@ -2823,13 +3220,23 @@ draw_process <- function(
 
 
             # Add label near the dot, inside the box
-            grid::grid.text(
-              inputs$lab_par[i],
-              x = 0.5 - box_width * 0.48 + inputs$label_hjust[i],
-              y = y_pos + inputs$label_vjust[i] + .00,
-              just = "left",
-              gp = gpar(fontsize = inputs$label_font[i])
-            )
+            if (lab_outside) {
+              grid::grid.text(
+                inputs$lab_par[i],
+                x = x_pos - 0.008, y = y_pos - 0.01,
+                just = c("right", "top"),
+                gp = gpar(fontsize = inputs$label_font[i])
+              )
+            } else {
+              grid::grid.text(
+                inputs$lab_par[i],
+                x = 0.5 - box_width * 0.48 + inputs$label_hjust[i] +
+                  if (burns) flame_r * 0.8 else 0,
+                y = y_pos + inputs$label_vjust[i] + .00,
+                just = "left",
+                gp = gpar(fontsize = inputs$label_font[i])
+              )
+            }
           } # end for (i in seq_len(n_inputs))
 
           inp_arrow_spacing <- diff(inputs$y) |> mean(na.rm = TRUE)
@@ -2850,34 +3257,19 @@ draw_process <- function(
 
               y1 <- min(ginp$y[ii]) - .4 * inp_arrow_spacing
               y2 <- max(ginp$y[ii]) + .4 * inp_arrow_spacing
-              bracket_x <- 0.5 - box_width * 0.23
+              bracket_x <- gin_x
 
               # group bracket ####
-              grid::grid.lines(
-                x = c(
-                  bracket_x,
-                  bracket_x
-                ),
-                y = c(y1, y2),
-                gp = gpar(lwd = 1.25, col = "red3")
-              )
-
-              grid::grid.lines(
-                x = c(
-                  bracket_x - box_width * 0.02,
-                  bracket_x
-                ),
-                y = c(y1, y1),
-                gp = gpar(lwd = 1.25, col = "red3")
-              )
-              grid::grid.lines(
-                x = c(
-                  bracket_x - box_width * 0.02,
-                  bracket_x
-                ),
-                y = c(y2, y2),
-                gp = gpar(lwd = 1.25, col = "red3")
-              )
+              .draw_bracket(bracket_x, y1, y2, dir = 1, style = brackets,
+                            col = arrow_comm_color)
+              if (identical(brackets, "flow")) {
+                for (j in ii) {
+                  .draw_flow(inp_lab_x(ginp$lab_par[j], ginp$ioname[j]),
+                             ginp$y[j], bracket_x, (y1 + y2) / 2,
+                             arrow_comm_color)
+                }
+                .draw_flow(bracket_x, (y1 + y2) / 2, use_x, 0.5, arrow_comm_color)
+              }
 
               # group circle ####
               circle_y <- (y1 + y2) / 2
@@ -2910,6 +3302,7 @@ draw_process <- function(
               }
             } # end for (g in unique(ginp$group))
             # Add 'ginp' label
+            if (!identical(brackets, "flow")) {
             grid::grid.text(
               label = "ginp",
               x = bracket_x,
@@ -2917,6 +3310,7 @@ draw_process <- function(
               just = "bottom",
               gp = gpar(fontsize = 8)
             )
+            }
           } # end of groups
 
           ## "use" bracket #####
@@ -2927,21 +3321,18 @@ draw_process <- function(
           if (show_use_bar && nrow(cinp) > 0) {
             y_use <- range(cinp$y, na.rm = TRUE) + 0.4 * inp_arrow_spacing * c(-1, 1)
 
-            grid::grid.lines(
-              x = c(use_x, use_x),
-              y = y_use,
-              gp = gpar(lwd = 1.25, col = "red3", lty = "solid")
-            )
-            grid::grid.lines(
-              x = c(use_x - box_width * 0.02, use_x),
-              y = c(y_use[1], y_use[1]),
-              gp = gpar(lwd = 1.25, col = "red3", lty = "solid")
-            )
-            grid::grid.lines(
-              x = c(use_x - box_width * 0.02, use_x),
-              y = c(y_use[2], y_use[2]),
-              gp = gpar(lwd = 1.25, col = "red3", lty = "solid")
-            )
+            .draw_bracket(use_x, y_use[1], y_use[2], dir = 1, style = brackets,
+                          col = arrow_comm_color)
+            if (identical(brackets, "flow")) {
+              for (j in seq_len(nrow(cinp))) {
+                grouped <- !is.na(cinp$group[j]) &&
+                  sum(ginp$group == cinp$group[j]) > 1
+                if (!grouped) {
+                  .draw_flow(inp_lab_x(cinp$lab_par[j], cinp$ioname[j]),
+                             cinp$y[j], use_x, 0.5, arrow_comm_color)
+                }
+              }
+            }
 
             ## "use" label ####
             if (show_iuao_labels) {
@@ -2965,6 +3356,8 @@ draw_process <- function(
           single_com_outputs,
           aux_outputs
         )
+
+        if (is.null(outputs[["group"]])) outputs$group <- NA_character_
 
         # arrow colors
         outputs <- outputs |>
@@ -3018,16 +3411,16 @@ draw_process <- function(
             # Add 'out' label
             grid::grid.text(
               label = "out",
-              x = 0.5 + box_width / 2 - 0.02,
+              x = 0.5 + box_width / 2 - 0.008,
               y = y_inp_use_act,
-              just = "bottom",
+              just = c("right", "bottom"),
               gp = gpar(fontsize = 8)
             )
 
             # add 'act' label
             grid::grid.text(
               label = "act",
-              x = 0.5 + box_width * 0.22,
+              x = act_x,
               y = y_inp_use_act,
               just = "bottom",
               gp = gpar(fontsize = 8)
@@ -3063,21 +3456,42 @@ draw_process <- function(
             )
 
             # Add label near the dot, inside the box
-            grid::grid.text(
-              out_pars$lab_par[i],
-              x = 0.5 + box_width * 0.48 + out_pars$label_hjust[i],
-              y = y_pos + out_pars$label_vjust[i] + .00,
-              just = "right",
-              gp = gpar(fontsize = out_pars$label_font[i])
-            )
+            if (lab_outside) {
+              grid::grid.text(
+                out_pars$lab_par[i],
+                x = x_pos + 0.008, y = y_pos - 0.01,
+                just = c("left", "top"),
+                gp = gpar(fontsize = out_pars$label_font[i])
+              )
+            } else {
+              grid::grid.text(
+                out_pars$lab_par[i],
+                x = 0.5 + box_width * 0.48 + out_pars$label_hjust[i],
+                y = y_pos + out_pars$label_vjust[i] + .00,
+                just = "right",
+                gp = gpar(fontsize = out_pars$label_font[i])
+              )
+            }
           } # end for (i in seq_len(n_outputs))
+
+          # the arrows leave from under the border: the edge is stroked again
+          # over their starts
+          if (n_outputs > 0 && !identical(open_side, "right")) {
+            grid::grid.lines(
+              x = rep(0.5 + box_width / 2, 2),
+              y = c(0.5 - box_height / 2 + box_round,
+                    0.5 + box_height / 2 - box_round),
+              gp = gpar(col = box_border, lty = "solid", lwd = box_lwd,
+                        lineend = "butt")
+            )
+          }
 
           out_arrow_spacing <- diff(unique(outputs$y)) |> mean(na.rm = TRUE)
 
           # Draw grouping brackets for outputs
           gout <- outputs |>
             filter(!is.na(group)) |>
-            select(group, ioname, y, lab_txt, x, y)
+            select(group, ioname, y, lab_txt, lab_par, parameter, x, y)
 
           if (nrow(gout) > 1) {
             for (g in unique(gout$group)) {
@@ -3089,34 +3503,20 @@ draw_process <- function(
 
               y1 <- min(gout$y[ii], na.rm = TRUE) - .4 * out_arrow_spacing
               y2 <- max(gout$y[ii], na.rm = TRUE) + .4 * out_arrow_spacing
-              bracket_x <- 0.5 + box_width * 0.25
+              bracket_x <- gout_x
 
               # group bracket ####
-              grid::grid.lines(
-                x = c(
-                  bracket_x,
-                  bracket_x
-                ),
-                y = c(y1, y2),
-                gp = gpar(lwd = 1.25, col = "red3")
-              )
-
-              grid::grid.lines(
-                x = c(
-                  bracket_x + box_width * 0.02,
-                  bracket_x
-                ),
-                y = c(y1, y1),
-                gp = gpar(lwd = 1.25, col = "red3")
-              )
-              grid::grid.lines(
-                x = c(
-                  bracket_x + box_width * 0.02,
-                  bracket_x
-                ),
-                y = c(y2, y2),
-                gp = gpar(lwd = 1.25, col = "red3")
-              )
+              .draw_bracket(bracket_x, y1, y2, dir = -1, style = brackets,
+                            col = arrow_comm_color)
+              if (identical(brackets, "flow")) {
+                .draw_flow(act_x, 0.5, bracket_x, (y1 + y2) / 2, arrow_comm_color)
+                for (j in ii[!duplicated(gout$ioname[ii])]) {
+                  labs <- gout$lab_par[gout$ioname == gout$ioname[j] &
+                                         gout$parameter != "use2cact"]
+                  .draw_flow(bracket_x, (y1 + y2) / 2, out_lab_x(labs),
+                             gout$y[j], arrow_comm_color)
+                }
+              }
 
               # group circle ####
               circle_y <- (y1 + y2) / 2
@@ -3140,22 +3540,23 @@ draw_process <- function(
             filter(grepl("cout", iotype))
           if (show_act_bar && nrow(cout) > 0) {
             y_act <- range(cout$y, na.rm = TRUE) + 0.42 * out_arrow_spacing * c(-1, 1)
-
-            grid::grid.lines(
-              x = c(act_x, act_x),
-              y = y_act,
-              gp = gpar(lwd = 1.25, col = "red3", lty = "solid")
-            )
-            grid::grid.lines(
-              x = c(act_x + box_width * 0.02, act_x),
-              y = c(y_act[1], y_act[1]),
-              gp = gpar(lwd = 1.25, col = "red3", lty = "solid")
-            )
-            grid::grid.lines(
-              x = c(act_x + box_width * 0.02, act_x),
-              y = c(y_act[2], y_act[2]),
-              gp = gpar(lwd = 1.25, col = "red3", lty = "solid")
-            )
+            .draw_bracket(act_x, y_act[1], y_act[2], dir = -1, style = brackets,
+                          col = arrow_comm_color)
+            if (identical(brackets, "flow")) {
+              # the process line: use to act, then on to each output
+              .draw_flow(use_x, 0.5, act_x, 0.5, arrow_comm_color)
+              for (j in which(!duplicated(cout$ioname))) {
+                grouped <- !is.na(cout$group[j]) &&
+                  length(unique(gout$ioname[gout$group == cout$group[j]])) > 1
+                if (!grouped) {
+                  labs <- cout$lab_par[cout$ioname == cout$ioname[j]]
+                  .draw_flow(act_x, 0.5, out_lab_x(labs), cout$y[j],
+                             arrow_comm_color)
+                }
+              }
+              .draw_flow_node(use_x, 0.5, "use", arrow_comm_color)
+              .draw_flow_node(act_x, 0.5, "act", arrow_comm_color)
+            }
           } # end of show_act_bar
 
           ## use2cact labels ####
@@ -3192,15 +3593,23 @@ draw_process <- function(
 
       # cap2act ####
       if (!is.null(center_label)) {
+        # a block of more than two lines (stock, retirement) stands on the
+        # bottom edge; a shorter one keeps its place above it
+        tall <- lengths(strsplit(center_label, "\n", fixed = TRUE)) > 2
         grid::grid.text(
           label = center_label,
           x = 0.5,
           # with part boxes the bottom belongs to the link brackets; the
           # label moves just under the top edge of the main box
-          y = if (is.null(part_boxes)) 0.5 - box_height / 2 + 0.05 else
-            0.5 + box_height / 2 - 0.03,
-          just = "center",
-          gp = gpar(fontsize = 6)
+          y = if (!is.null(part_boxes)) {
+            0.5 + box_height / 2 - 0.03
+          } else if (tall) {
+            0.5 - box_height / 2 + 0.012
+          } else {
+            0.5 - box_height / 2 + 0.05
+          },
+          just = if (is.null(part_boxes) && tall) c("centre", "bottom") else "center",
+          gp = gpar(fontsize = 6, lineheight = 1.1)
         )
       } # end of cap2act
 
@@ -3289,10 +3698,10 @@ format_number <- function(x, accuracy = .01) {
       "0"
     } else if (value == 1) {
       "1"
-    } else if (value >= 1e4) {
+    } else if (abs(value) >= 1e4) {
       # For large numbers, show fewer digits with scale suffix
       scales::label_scientific(accuracy = 0)(value)
-    } else if (value <= accuracy) {
+    } else if (abs(value) < accuracy) {
       # For smaller numbers, allow more precision
       scales::label_scientific(accuracy = accuracy)(value)
     } else {

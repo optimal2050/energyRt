@@ -94,6 +94,33 @@ test_that("trade: each loss tranche is drawn with its own teff", {
   expect_true(has(t3, "AC12_CLT3, node: R2"))
 })
 
+test_that("trade: one route with both ends by default, one node on request", {
+  tr <- newTrade("TRD", commodity = "ELC",
+    routes = data.frame(src = c("R1", "R2"), dst = c("R2", "R3")),
+    trade = data.frame(src = c("R1", "R2"), dst = c("R2", "R3"),
+                       teff = c(0.95, 0.9)),
+    aux = data.frame(acomm = c("LOSS", "STEEL"), unit = c("PJ", "kt")),
+    aeff = data.frame(acomm = c("LOSS", "STEEL"), src = c("R1", NA),
+                      dst = c("R2", NA), region = c(NA, "R1"),
+                      csrc2aout = c(0.05, NA), ncap2ainp = c(NA, 10)),
+    weather = data.frame(weather = "ICE", waf.up = 1))
+  r1 <- df_text(draw(tr))
+  expect_true(has(r1, "TRD, route: R1"))
+  expect_true(all(c("ELC (R1)", "ELC (R2)", "LOSS, R1 (PJ)",
+                    "STEEL, R1 (kt)", "ICE") %in% r1))
+  expect_true(has(r1, "teff: 0.95"))
+  expect_true(has(r1, "ncap2ainp: 10"))
+  expect_true(has(r1, "route 1 of 2"))
+  r2 <- df_text(draw(tr, route = c("R2", "R3")))
+  expect_true(has(r2, "teff: 0.90"))
+  expect_false("LOSS, R1 (PJ)" %in% r2)
+  expect_error(draw(tr, route = c("R3", "R1")), "no route")
+  n2 <- df_text(draw(tr, node = "R2"))
+  expect_true(has(n2, "TRD, node: R2"))
+  expect_true(all(c("ELC (R1)", "ELC (R3)") %in% n2))
+  expect_false(has(n2, "STEEL"))
+})
+
 test_that("supply, demand, import, export: one cluster, its own values", {
   sup <- df_text(draw(df_supply(), cluster = "02"))
   expect_true(has(sup, "RES_LAND_CL02"))

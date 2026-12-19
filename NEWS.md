@@ -831,6 +831,13 @@ continue. Upgrading from 0.50 is not a drop-in: see *Breaking changes*.
   scenarios and comparisons; `plot_map()`, `plot_trade_map()`,
   `plot_trade_network()`.
 * `draw()` takes `vintage =` and `cluster =` on storage and trade, and `cluster =` on supply, demand, import and export: each member is drawn with its own values.
+* `draw()` on a trade draws one route with both of its ends; `route =` picks it, `node =` gives the view from one region.
+* `draw()` marks a burnt input with a flame, or with `icons = FALSE` a circle filled by the `combustion` factor; commodities given after the technology tell which inputs emit.
+* `draw(brackets = )` on a technology: `"rounded"` brackets, `"bars"` or `"flow"` lines.
+* `draw()` keeps the box ratio on any device; `box_width` and `box_height` set it for every class.
+* `draw()` shows a demand's `scale` and weather link, the reserve of an export and an import, the weather link and capacity links of a trade.
+* `draw()` on a storage always draws the reservoir, flags one that nothing sizes, and shows the start level and the level targets.
+* `draw()` writes the stock, the retirement bounds and whether early retirement is on: at the bottom of a technology or trade, under each part of a storage.
 * `getMix("generation")` includes technology consumption, so a process that
   consumes the balanced commodity appears as a sink instead of vanishing.
 * `style = "map"` for supply, import, export, demand, technology and storage;

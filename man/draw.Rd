@@ -22,7 +22,8 @@ draw.technology(
   cluster = NULL,
   ghost = ghost_options(),
   cluster_style = c("rail", "deck", "none"),
-  box_width = 0.4,
+  box_width = 0.46,
+  box_height = box_width * .draw_ratio,
   max_facets = 24L
 )
 
@@ -35,7 +36,9 @@ draw.technology(
   cluster = NULL,
   ghost = ghost_options(),
   cluster_style = c("rail", "deck", "none"),
-  max_facets = 24L
+  max_facets = 24L,
+  box_width = .draw_geom$storage[["w"]],
+  box_height = .draw_geom$storage[["h"]]
 )
 
 \S4method{draw}{supply}(
@@ -43,7 +46,9 @@ draw.technology(
   ...,
   cluster = NULL,
   cluster_style = c("rail", "deck", "none"),
-  max_facets = 24L
+  max_facets = 24L,
+  box_width = .draw_geom$supply[["w"]],
+  box_height = .draw_geom$supply[["h"]]
 )
 
 \S4method{draw}{demand}(object, ...)
@@ -53,7 +58,9 @@ draw.technology(
   ...,
   cluster = NULL,
   cluster_style = c("rail", "deck", "none"),
-  max_facets = 24L
+  max_facets = 24L,
+  box_width = .draw_geom$export[["w"]],
+  box_height = .draw_geom$export[["h"]]
 )
 
 \S4method{draw}{import}(
@@ -61,7 +68,9 @@ draw.technology(
   ...,
   cluster = NULL,
   cluster_style = c("rail", "deck", "none"),
-  max_facets = 24L
+  max_facets = 24L,
+  box_width = .draw_geom$import[["w"]],
+  box_height = .draw_geom$import[["h"]]
 )
 
 \S4method{draw}{trade}(
@@ -71,7 +80,9 @@ draw.technology(
   cluster = NULL,
   ghost = ghost_options(),
   cluster_style = c("rail", "deck", "none"),
-  max_facets = 24L
+  max_facets = 24L,
+  box_width = .draw_geom$trade[["w"]],
+  box_height = .draw_geom$trade[["h"]]
 )
 }
 \arguments{
@@ -104,11 +115,34 @@ named list of overrides.}
 strip of ticks with the selection filled, \code{"deck"} slivers at the box edge
 suggesting a stack of cards, or \code{"none"}.}
 
-\item{box_width}{width of the process box, in plot units.}
+\item{box_width, box_height}{width and height of the process box, as shares
+of the figure's square area. The defaults depend on the class.}
 
 \item{max_facets}{refuse to lay out more than this many panels for
 \code{vintage = "all"} / \code{cluster = "all"}. A full 11 x 4 grid is unreadable, and
 silently drawing it is worse than saying so.}
+
+\item{route, node}{for a trade, the view to draw (passed in \code{...}). The
+default is one route, with both of its ends: \code{route} is an index into
+\verb{@routes} (the first one when not given) or \code{c(src, dst)}. \code{node} (alias
+\code{region}) draws the view from one region instead: every route arriving at
+it and leaving it.}
+
+\item{icons}{for a technology (passed in \code{...}): how an input that is
+burnt (\code{combustion} in \verb{@input}) is marked where its arrow meets the box.
+\code{TRUE} (the default) draws a flame in a circle, \code{FALSE} a circle whose
+fill tells the factor: white to red over (0, 1], brown-red above 1,
+purple below 0. A factor other than 1 is printed under the arrow; a
+factor of 0 is not marked. A commodity given after the technology,
+\code{draw(tech, COA)}, marks its input when it carries emission factors
+and unmarks it when it has none.}
+
+\item{brackets}{for a technology (passed in \code{...}): the marks tying the
+flows inside the box. \code{"rounded"} (the default) draws brackets around the
+grouped inputs, all inputs (\code{use}), all outputs (\code{act}) and the grouped
+outputs; \code{"bars"} draws them as translucent bars; \code{"flow"} draws lines
+from each input through its group to \code{use}, on to \code{act} and out to each
+output.}
 }
 \value{
 displays a schematic representation of the process, returns \code{NULL}.
@@ -313,9 +347,9 @@ PIPELINE2 <- newTrade(
   ),
   olife = list(olife = 60)
 )
-draw(PIPELINE2, node = "R1")
-draw(PIPELINE2, node = "R2")
-draw(PIPELINE2, node = "R3")
+draw(PIPELINE2) # the first route
+draw(PIPELINE2, route = c("R3", "R2"))
+draw(PIPELINE2, node = "R2") # every route arriving at and leaving R2
 }
 \seealso{
 Other draw:
