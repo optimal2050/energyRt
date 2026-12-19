@@ -231,7 +231,10 @@ mm_cuopt_wsl_py$gpu_api <- "python"
 # cuOpt resumes; a first round runs in the mode `gpu_solver_options` asks for
 # (Fast1 in `mmcloud_fast1`, Stable3 in `mmcloud_stable3`), and a later round
 # after it continues in Stable2, from the saved state where cuOpt accepts it
-# and afresh where it does not. `diagnostics`
+# and afresh where it does not. `keep_state = TRUE` asks the GPU to keep the
+# solver state of a run that ends at an optimum too, so that
+# `mmcloud::cloud_continue(<run dir>)` starts a new solve from the solved
+# point, in Stable2, on the same GPU. `diagnostics`
 # (on by default) asks for per-equation tables while it solves, named from the
 # run's matrix index, which is sent with the job (about the size of the
 # matrix; left out, with rows and columns by position, when the service or the

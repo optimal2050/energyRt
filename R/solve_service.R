@@ -207,6 +207,9 @@
       # the duals the run asked for (`duals = `, in its record) come back
       # beside the solution, where the decode reads them
       duals = if (.service_wants_duals(dir)) TRUE,
+      # the solver state kept at the end, for a later start from the solved
+      # point (`keep_state` on the preset)
+      keep_state = if (isTRUE(a$service_keep_state)) TRUE,
       # per-equation diagnostics, named from the matrix index beside it; on
       # unless switched off (a `solve.yml` without the entry asks for them)
       diagnostics = if (!isFALSE(a$service_diagnostics)) TRUE,

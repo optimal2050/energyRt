@@ -361,3 +361,21 @@ test_that("\"default\" is passed on as it is, and the name mmcloud reports is sh
   local_mocked_bindings(.mmcloud_fun = function(name) function(service) invisible(TRUE))
   expect_identical(.need_mmcloud("x", "svc_b"), "svc_b")
 })
+
+test_that("a preset that keeps the solver state says so to the service", {
+  seen <- new.env()
+  local_mocked_bindings(.mmcloud_available = function() TRUE,
+                        .mmcloud_fun = fake_mmcloud(seen))
+  dir <- withr::local_tempdir()
+  mps <- file.path(dir, "model.mps")
+  writeLines("NAME x", mps)
+  s <- solver_options$mmcloud_stable3
+  .mm_service_solve(mps, dir, .mm_solve_args(s, dir, "REF"), verbose = FALSE)
+  # not asked for: not sent
+  expect_false("keep_state" %in% names(seen$sent))
+  s$keep_state <- TRUE
+  a <- .mm_solve_args(s, dir, "REF")
+  expect_true(a$service_keep_state)
+  .mm_service_solve(mps, dir, a, verbose = FALSE)
+  expect_true(seen$sent$keep_state)
+})

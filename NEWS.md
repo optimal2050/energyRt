@@ -83,6 +83,7 @@ continue. Upgrading from 0.50 is not a drop-in: see *Breaking changes*.
 * `newTechnology(shared_activity = FALSE)` keeps a technology's variants apart; `options(energyRt.shared_activity = FALSE)` expands every variant as before.
 * `getVariants(base_process = TRUE)` lists the base processes of shared variants.
 * Stored entries can be copied and moved between projects: `copy_scenario()`, `move_scenario()` and the same pair for `_model`, `_repository` and `_dataset`, with `name =` for a copy under another name. `copy_scenario(model = )` renames the model a scenario embeds. `copy_project()` and `move_project()` do the same for a whole project.
+* A cloud solver preset takes `keep_state = TRUE`: the service keeps the solver state of a run that ends at an optimum, and `mmcloud::cloud_continue()` on the run folder starts a new solve from that point.
 * `solve_scenario(wait = FALSE, invisible = FALSE)` in an interactive session on Windows leaves the solver's console window open after the solve ends, to be read and closed by hand. `invisible = FALSE` is the default of `solve_scenario()`.
 * A technology with the same commodity as input and output is refused at interpolation with a message naming it; it used to stop later with an unrelated error.
 * `open_project()` and `create_project()` refuse the root of an R package: a project keeps its scenarios, models and registry in a folder of its own.
