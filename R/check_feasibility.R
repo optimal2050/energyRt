@@ -240,12 +240,24 @@ NULL
 # by a RULE and so held as no table at all. Reading `@data` saw none of those
 # and reported "no contradiction" instead of checking.
 #' @noRd
+# A folded parameter stores NA where a value holds for every member. The
+# checks join on real keys, so such a table is read spelled out over its
+# members; `check_feasibility()` names the scenario for the time of its call,
+# and a table read twice is spelled out once.
+.feas_env <- new.env(parent = emptyenv())
 .feas_par <- function(mi, k) {
   prm <- tryCatch(mi@parameters[[k]], error = function(e) NULL)
   if (is.null(prm)) return(NULL)
-  d <- tryCatch(as.data.frame(get_data_slot(prm, optional = TRUE)),
-                error = function(e) NULL)
-  if (is.null(d) || !nrow(d)) NULL else d
+  scen <- .feas_env$scen
+  folded <- !is.null(scen) && isTRUE(prm@misc$fold_info$folded)
+  if (folded && !is.null(.feas_env$read[[k]])) return(.feas_env$read[[k]])
+  d <- tryCatch(as.data.frame(
+    if (folded) unfold_scenario_parameter(scen, prm) else
+      get_data_slot(prm, optional = TRUE)),
+    error = function(e) NULL)
+  d <- if (is.null(d) || !nrow(d)) NULL else d
+  if (folded && !is.null(d)) .feas_env$read[[k]] <- d
+  d
 }
 
 # Demand as the model reads it, by weather year: `pDemand` times `pDemScale`
@@ -1082,7 +1094,7 @@ NULL
   # requirement whatever happens to capacity -- so it enters both settings,
   # which keeps each setting's report complete on its own.
   dm <- .demand_over_wyears(mi, "max")
-  dem_req <- if (is.null(dm)) NULL else data.frame(
+  dem_req <- if (is.null(dm) || !nrow(dm)) NULL else data.frame(
     check = "demand-vs-supply", comm = dm$comm, region = dm$region,
     year = dm$year, timeslice = dm$timeslice, value = dm$value,
     forced_by = dm$dem, stringsAsFactors = FALSE)
@@ -1275,6 +1287,12 @@ check_feasibility <- function(object, years = NULL, verbose = isVerbose()) {
   # actually read; check those, since they answer the stronger question.
   mi <- tryCatch(object@modInp, error = function(e) NULL)
   if (!is.null(mi) && length(tryCatch(mi@sets$year, error = function(e) NULL))) {
+    .feas_env$scen <- object
+    .feas_env$read <- list()
+    on.exit({
+      .feas_env$scen <- NULL
+      .feas_env$read <- NULL
+    }, add = TRUE)
     out <- .feas_interp(mi, years)
     ra <- attr(out, "retirement_actual")
     rownames(out) <- NULL

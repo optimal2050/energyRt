@@ -497,3 +497,36 @@ test_that("a surplus is only contradicted when the balance is an equality", {
   f <- check_feasibility(.cf_waste(limtype = "LO"), verbose = FALSE)
   expect_equal(sum(f$check == "forced-supply-no-sink"), 0L)
 })
+
+test_that("a folded demand is checked like the unfolded one", {
+  # `fold = TRUE` stores a demand that is the same in every region, year and
+  # timeslice as one row with NA keys; the check must read it over its domain.
+  sl <- paste0("s", 1:4)
+  mod <- newModel("cf_fold",
+    repo = newRepository("r",
+      newCommodity("ELC", timeframe = "SL"),
+      newSupply("SUP", commodity = "ELC",
+                supply = data.frame(cost = 1, ava.up = 5)),
+      newDemand("DEM", commodity = "ELC", demand = data.frame(demand = 20))),
+    calendar = newCalendar(
+      timetable = make_timetable(struct = list(ANNUAL = "ANNUAL", SL = sl)),
+      name = "cf_cal"),
+    region = c("R1", "R2"), horizon = newHorizon(2025:2027), discount = 0)
+  rows <- function(fold) {
+    scen <- suppressMessages(suppressWarnings(interpolate_model(
+      mod, name = paste0("cf_fold_", fold), overwrite = TRUE, fold = fold)))
+    f <- as.data.frame(check_feasibility(scen, verbose = FALSE))
+    f <- f[f$check == "demand-vs-supply",
+           c("commodity", "region", "year", "required", "available")]
+    f <- f[order(f$region, f$year), ]
+    rownames(f) <- NULL
+    list(scen = scen, found = f)
+  }
+  plain <- rows(FALSE)
+  folded <- rows(TRUE)
+  pd <- as.data.frame(get_data_slot(folded$scen@modInp@parameters$pDemand,
+                                    optional = TRUE))
+  expect_true(all(is.na(pd$year)))          # the demand really is folded
+  expect_equal(nrow(plain$found), 24L)      # two regions, three years, four slices
+  expect_equal(folded$found, plain$found)
+})
