@@ -96,7 +96,9 @@ test_that("wait returns at once on a complete run and times out otherwise", {
   expect_error(read_solution(sol, dir = empty, wait = 1),
                "still incomplete")
 
-  expect_error(read_solution(sol, wait = 1), "needs to know what to wait for")
+  # a solved scenario carries its active run, which is what `wait` waits
+  # for; one that was never solved has nothing to wait for
+  expect_error(read_solution(sc, wait = 1), "needs to know what to wait for")
 })
 
 test_that("save refuses when nothing was read", {

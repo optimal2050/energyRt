@@ -51,10 +51,14 @@ scenario's own solver settings or \code{get_default_solver()} are used.}
 \item{ondisk, fold}{passed to \code{\link[=interpolate_model]{interpolate_model()}}. \code{ondisk = NULL} takes the
 \code{ondisk} option; \code{fold = FALSE} keeps the parameters unfolded.}
 
-\item{invisible}{logical; whether the launched solver gets a console of its
-own. \code{NULL} (the default) takes the solver preset's own \verb{$invisible}, and
-\code{TRUE} when it sets none. It is independent of \code{wait}: on Windows a
-detached solver's console is how the run is watched, so \verb{wait = FALSE, invisible = FALSE} is the combination that shows its progress.}
+\item{invisible}{logical; whether the launched solver is kept from having a
+console of its own. \code{FALSE} (the default of \code{solve_scenario()}) lets it
+show one, \code{TRUE} hides it, and \code{NULL} (the default of \code{solve_model()})
+takes the solver preset's own \verb{$invisible}, and \code{TRUE} when it sets
+none. It is independent of \code{wait}: on Windows a detached solver's console
+is how the run is watched, so \verb{wait = FALSE, invisible = FALSE} is the
+combination that shows its progress. In an interactive session that
+window stays open after the solver ends, to be read and closed by hand.}
 
 \item{...}{for \code{solve_model()}, arguments are routed to
 \code{\link[=interpolate_model]{interpolate_model()}} (settings / calendar / horizon / model data) or to

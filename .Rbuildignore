@@ -58,3 +58,4 @@ __pycache__
 ^cheatsheets$
 ^projects$
 projects/
+^models$

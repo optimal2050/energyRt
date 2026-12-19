@@ -2386,6 +2386,37 @@ get_weather <- function(object) {
   invisible(TRUE)
 }
 
+# A technology may not take and give the same commodity: its input and output
+# tables are keyed on the commodity, so one name on both sides is one row
+# asked to be two. A store or a trade route is the object for a commodity that
+# comes out as it went in.
+#' @noRd
+.check_in_out_commodity <- function(model) {
+  bad <- list()
+  for (rp in model@data) {
+    objs <- if (methods::is(rp, "repository")) rp@data else list(rp)
+    for (o in objs) {
+      if (!methods::is(o, "technology")) next
+      both <- intersect(.nonblank(.slot_col(o, "input", "comm")),
+                        .nonblank(.slot_col(o, "output", "comm")))
+      if (length(both) > 0L) {
+        bad[[length(bad) + 1L]] <- sprintf("%s: %s", .object_label(o),
+                                           paste(sort(both), collapse = ", "))
+      }
+    }
+  }
+  if (length(bad) > 0L) {
+    stop(
+      "A technology cannot have the same commodity as input and output: ",
+      paste(unlist(bad), collapse = "; "),
+      ".\nUse a storage for a commodity kept over time, a trade for one ",
+      "moved between regions, or give the output its own commodity.",
+      call. = FALSE
+    )
+  }
+  invisible(TRUE)
+}
+
 # Guard: error if a technology's `geff` names an input group that no commodity
 # belongs to.
 #

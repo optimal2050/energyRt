@@ -280,3 +280,22 @@ test_that("an empty name warns for a storable brick and not for a container", {
   expect_silent(newRepository(""))
   expect_silent(new("commodity"))
 })
+
+test_that("a technology with one commodity as input and output is refused", {
+  mod <- newModel(
+    "loop", region = "R1", discount = 0,
+    calendar = newCalendar(
+      timetable = make_timetable(struct = list(ANNUAL = "ANNUAL")),
+      name = "loop_cal"),
+    horizon = newHorizon(2020, intervals = 1),
+    repo = newRepository("loop_repo",
+      newCommodity("ELC", timeframe = "ANNUAL"),
+      newSupply("SUP", commodity = "ELC", supply = data.frame(cost = 1)),
+      newTechnology("LOOP", input = list(comm = "ELC"),
+                    output = list(comm = "ELC")),
+      newDemand("DEM", commodity = "ELC", demand = data.frame(demand = 1))))
+  expect_error(
+    suppressMessages(suppressWarnings(interpolate_model(
+      mod, name = "loop", ondisk = FALSE, verbose = FALSE))),
+    "same commodity as input and output: .*LOOP.*ELC")
+})

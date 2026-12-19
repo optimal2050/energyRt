@@ -73,7 +73,7 @@ bands:
               - ['`H2`', 'from `ELC` by `H2PEM`; `STG_H2` (200 h)', '→ `EXP_H2`']
               - ['`CO2`', 'emitted by the fuels burnt', 'capped or taxed by a lever']
             columns: '(auto, 1fr, auto)'
-          - text: 'Electricity only. 55 objects: 11 commodities, 8 supplies, 3 imports, 1 export, 3 weather series, 9 technologies, 2 storages, 17 trade objects, 1 demand. Wind sites come in grades `HI`, `MD`, `LO`, solar in `FL`, `TH`, as clusters of `EWIN` and `ESOL`. Base year 2025, milestones 2030, 2040, 2050; currency MUSD.'
+          - text: 'Electricity only. 56 objects: 11 commodities, 8 supplies, 3 imports, 1 export, 4 weather series (wind, solar, inflow, load), 9 technologies, 2 storages, 17 trade objects, 1 demand. Wind sites come in grades `HI`, `MD`, `LO`, solar in `FL`, `TH`, as clusters of `EWIN` and `ESOL`. Base year 2025, milestones 2030, 2040, 2050; currency MUSD.'
       - title: Build and solve
         items:
           - code: |
@@ -138,12 +138,12 @@ panels:
         output: 4
         output_width: 42
       - table:
-          - ['`repo`', 'the repository: 55 objects']
+          - ['`repo`', 'the repository: 56 objects']
           - ['`regions`', 'the provinces kept']
           - ['`calendar`', 'the calendar, by name']
           - ['`geoscale`', 'the hierarchy and its map']
           - ['`groups`', 'the objects by module']
-          - ['the other four', 'policy levers, kept out of the repository']
+          - ['the other five', 'levers, kept out of the repository']
         columns: '(auto, 1fr)'
 
   - title: Reducing the model
@@ -159,6 +159,7 @@ panels:
           - ['`storage_duration`', 'a number, `c(lo, up)` or `"free"`; `storage_inp2out` alike']
           - ['`thermal_limits`', '`FALSE`: no minimum load or ramps on coal, biomass, nuclear']
           - ['`demand`, `weather`', '`"sample"`, or a user table']
+          - ['`wyear`', 'weather years: one of 2019, 2022, 2025, or several side by side']
           - ['`levers`', '`TRUE`, `FALSE`, or lever names']
         columns: '(auto, 1fr)'
       - code: |
@@ -202,6 +203,7 @@ panels:
           - ['`CO2TAX`', '`CT_CO2`', 'a CO2 price, 20 USD/t in 2025 to 80 in 2050']
           - ['`EARLY_RET`', '`EARLY_RET`', 'limits on coal and gas capacity in 2030, 2040, 2050']
           - ['`GREEN_H2`', '`GREEN_H2`', 'the electrolyser runs within renewable generation, per region and timeslice']
+          - ['`FINANCE`', '`FINANCE`', 'investment money in three tiers, dearer above a level']
         columns: '(auto, auto, 1fr)'
       - code: |
           CO2CAP <- interpolate_model(TOPIA_Z4,
@@ -229,8 +231,8 @@ panels:
     items:
       - table:
           - ['`geoscales`', 'the four maps, with geometry']
-          - ['`weather`', 'hourly wind, solar and hydro profiles']
-          - ['`demand`', 'hourly load']
+          - ['`weather`', 'hourly wind, solar, inflow and load shapes, three weather years']
+          - ['`demand`', 'the 2025 load shape']
           - ['`stock`', 'the existing fleet']
           - ['`links`', 'the lines']
           - ['`grades`', 'wind and solar site grades']

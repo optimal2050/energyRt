@@ -1081,6 +1081,7 @@ interpolate_model <- function(object, name = NULL, ..., base = NULL,
   # Unlike a stray region this one never surfaces later -- the reference is
   # simply dropped and the process loses its availability limit.
   .check_declared_objects(scen@model)
+  .check_in_out_commodity(scen@model)
   .check_group_members(scen@model)
   .check_declared_names(scen@model, .declaration_calendar(scen))
   .check_unused_names(scen@model)

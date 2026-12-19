@@ -705,8 +705,21 @@ get_tmp_dir <- function(scen = NULL, arg = NULL) {
         # `invisible = FALSE` solve. `invisible = FALSE` alone gives the single
         # console it asks for, and what `/k` kept a window open to read now
         # outlives the window in the run's `solver.log`.
-        rs <- system(scen@settings@solver$cmdline,
-          invisible = arg$invisible, wait = arg$wait,
+        # A detached solve with a console of its own, in a session somebody
+        # is sitting at: the window stays after the solver ends, to be read
+        # and closed by hand.
+        keep_console <- !isTRUE(arg$wait) && !isTRUE(arg$invisible) &&
+          interactive()
+        rs <- system(
+          if (keep_console) {
+            .solver_console_cmd(scen@settings@solver$cmdline,
+                                paste("energyRt", scen@name))
+          } else {
+            scen@settings@solver$cmdline
+          },
+          # the launcher of a kept console is not the window to show
+          invisible = if (keep_console) TRUE else arg$invisible,
+          wait = arg$wait,
           # `verbose = FALSE` silences the solver's own console output too
           # NB a DETACHED child keeps the caller's console on Windows whatever
           # this says: measured 2026-11-26, neither `ignore.stdout`,
@@ -740,6 +753,17 @@ get_tmp_dir <- function(scen = NULL, arg = NULL) {
   # The generic launch waited iff it was asked to; `wait = FALSE` returned as
   # soon as the process started and the solve is still someone else's.
   invisible(isTRUE(arg$wait))
+}
+
+# A command that opens ONE console window for `cmdline` and leaves it open
+# when the command ends: `start` gives the window, `cmd /k` keeps it. The
+# outer quotes around the command are the ones `cmd` strips, so quotes inside
+# it survive.
+#' @noRd
+.solver_console_cmd <- function(cmdline, title = "energyRt") {
+  title <- gsub("[^A-Za-z0-9 _.-]", "_", paste(title, collapse = " "))
+  paste0('cmd /c start "', title, '" cmd /k "',
+         paste(cmdline, collapse = " "), '"')
 }
 
 # Submit a written GAMS scenario to NEOS and stage the results for read_solution.
@@ -1191,11 +1215,14 @@ get_tmp_dir <- function(scen = NULL, arg = NULL) {
 #'   GAMS, Pyomo and JuMP -- and is refused together with `read.solution =
 #'   TRUE`, `transient = TRUE` or an external `solver.dir`, none of which can
 #'   be honoured once the call returns before the solve does.
-#' @param invisible logical; whether the launched solver gets a console of its
-#'   own. `NULL` (the default) takes the solver preset's own `$invisible`, and
-#'   `TRUE` when it sets none. It is independent of `wait`: on Windows a
-#'   detached solver's console is how the run is watched, so `wait = FALSE,
-#'   invisible = FALSE` is the combination that shows its progress.
+#' @param invisible logical; whether the launched solver is kept from having a
+#'   console of its own. `FALSE` (the default of `solve_scenario()`) lets it
+#'   show one, `TRUE` hides it, and `NULL` (the default of `solve_model()`)
+#'   takes the solver preset's own `$invisible`, and `TRUE` when it sets
+#'   none. It is independent of `wait`: on Windows a detached solver's console
+#'   is how the run is watched, so `wait = FALSE, invisible = FALSE` is the
+#'   combination that shows its progress. In an interactive session that
+#'   window stays open after the solver ends, to be read and closed by hand.
 #' @param exclude limits to leave out of the written model: `"cumulative"`
 #'   (supply reserves and the cumulative import and export limits),
 #'   constraint names among `eqSupReserveUp`, `eqSupReserveLo`,

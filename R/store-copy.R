@@ -161,9 +161,42 @@
   invisible(path)
 }
 
+# Give the model inside a copied scenario another name: in the manifest, in
+# the stored scenario, and in the folder name. Only a scenario that embeds
+# its model; one that refers to a stored model is pointed elsewhere with
+# relink_scenario().
+#' @noRd
+.sc_remodel <- function(path, model, fn) {
+  mf <- .entry_manifest("scenario", path)
+  if (identical(mf$model$source, "ref")) {
+    stop(fn, "(model = ): the scenario refers to a stored model; ",
+         "relink_scenario() points it at another one.", call. = FALSE)
+  }
+  f <- .scen_file_find(path)
+  stub <- .scen_file_read(f)
+  if (is.null(stub) || !is(stub, "scenario")) {
+    stop(fn, "(): the scenario file '", f, "' could not be read, so the ",
+         "copy keeps its model's name.", call. = FALSE)
+  }
+  stub@model@name <- model
+  if (!is.null(stub@misc$model_id)) stub@misc$model_id$name <- model
+  if (grepl("[.]rds$", f, ignore.case = TRUE)) {
+    saveRDS(stub, f)
+  } else {
+    object <- stub
+    save(object, file = f)
+  }
+  ref <- mf$model %||% list()
+  ref$name <- model
+  .entry_manifest_update("scenario", path, list(model = ref,
+                                                updated = .registry_now()))
+  invisible(path)
+}
+
 # One entry, copied or moved.
 #' @noRd
-.sc_entry <- function(type, object, to, name, overwrite, move, fn) {
+.sc_entry <- function(type, object, to, name, overwrite, move, fn,
+                      model = NULL) {
   root <- .sc_target(to, fn)
   e <- .entry_resolve(type, object)
   src <- gsub("[\\/]+", "/", normalizePath(e$path, winslash = "/",
@@ -189,7 +222,25 @@
          .entry_kinds()[[type]]$unseal, "() it to move it, or copy it.",
          call. = FALSE)
   }
-  dst <- fp(root, .SC_STORE[[type]], .sc_folder(src, old, name))
+  old_model <- as.character(mf$model$name %||% "")[1]
+  if (!is.null(model)) {
+    if (!is.character(model) || length(model) != 1L || is.na(model) ||
+        !nzchar(model)) {
+      stop(fn, "(model = ) takes one name.", call. = FALSE)
+    }
+    if (identical(mf$model$source, "ref")) {
+      stop(fn, "(model = ): the scenario refers to a stored model; ",
+           "relink_scenario() points it at another one.", call. = FALSE)
+    }
+  }
+  folder <- .sc_folder(src, old, name)
+  if (!is.null(model) && nzchar(old_model) && !identical(model, old_model)) {
+    # the model's name is a part of the folder's: "-<model>-" or "-<model>"
+    om <- .path_slug(old_model)
+    nm <- .path_slug(model)
+    folder <- sub(paste0("-", om, "(-|$)"), paste0("-", nm, "\\1"), folder)
+  }
+  dst <- fp(root, .SC_STORE[[type]], folder)
   if (identical(.project_name_key(dst), .project_name_key(src))) {
     stop(fn, "(): '", src, "' is already there. Give `name` for a second ",
          "copy in the same project.", call. = FALSE)
@@ -208,6 +259,9 @@
   n <- .sc_copy_tree(src, dst, fn = fn)
   if (!is.null(name) && !identical(name, old)) {
     .sc_inside(root, .sc_rename(type, dst, name, fn))
+  }
+  if (!is.null(model) && !identical(model, old_model)) {
+    .sc_inside(root, .sc_remodel(dst, model, fn))
   }
   # a scenario that refers to a stored model needs that model where it goes
   if (identical(type, "scenario") && identical(mf$model$source, "ref")) {
@@ -265,7 +319,9 @@
 #' entry (copy it, or unseal it first); a target that is not a project; a
 #' target entry that exists, unless `overwrite = TRUE`.
 #'
-#' The name of the model inside a scenario is not changed by a copy.
+#' @param model for a scenario that embeds its model: a new name for that
+#'   model in the copy. `NULL` (the default) keeps it. A scenario that refers
+#'   to a stored model is pointed at another one with [relink_scenario()].
 #'
 #' @return the path of the entry where it landed, invisibly.
 #' @seealso [copy_project()] for a whole project; [relink_scenario()] to
@@ -287,14 +343,18 @@ NULL
 
 #' @rdname copy_entry
 #' @export
-copy_scenario <- function(object, to, name = NULL, overwrite = FALSE) {
-  .sc_entry("scenario", object, to, name, overwrite, FALSE, "copy_scenario")
+copy_scenario <- function(object, to, name = NULL, overwrite = FALSE,
+                          model = NULL) {
+  .sc_entry("scenario", object, to, name, overwrite, FALSE, "copy_scenario",
+            model = model)
 }
 
 #' @rdname copy_entry
 #' @export
-move_scenario <- function(object, to, name = NULL, overwrite = FALSE) {
-  .sc_entry("scenario", object, to, name, overwrite, TRUE, "move_scenario")
+move_scenario <- function(object, to, name = NULL, overwrite = FALSE,
+                          model = NULL) {
+  .sc_entry("scenario", object, to, name, overwrite, TRUE, "move_scenario",
+            model = model)
 }
 
 #' @rdname copy_entry

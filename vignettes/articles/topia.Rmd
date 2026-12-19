@@ -199,7 +199,7 @@ autoplot(topia$modules$calendars$d365_h24_1dps)
 
 `build_topia()` accepts `d365_h24` and its samples. A sample keeps measured hours, so every weather series stays a real series; an averaged calendar such as `s4_h24` has no measured hour to read and is refused. The calendars shipped with the package are listed in `calendars`, and [Model dimensions](resolution.html) describes how they are made.
 
-The horizon has four milestones. 2025 is the base year, one year wide and solved on its own; 2030, 2040 and 2050 each stand for a decade.
+The horizon has four milestones. 2025 is the base year, one year wide and solved on its own; 2030, 2040 and 2050 each stand for a decade. A finer one ships beside it, `BY2025_2050_by5`.
 
 ```{r horizon, fig.height = 2.2}
 names(topia$modules$horizons)
@@ -230,8 +230,8 @@ get_region(TOPIA_TINY)
 
 | to do this | call | notes |
 |---|---|---|
-| build an instance | `build_topia()` | `regions`, `preset` (`full`, `island`, `zone`, `tiny`), `calendar`, `techs`, `clusters`, `max_vintages`, `thermal_limits`; `as = "kit"`, `"model"` or `"repository"` |
-| read the profiles | `topia_profiles()` | the measured weather and demand for a region set and calendar |
+| build an instance | `build_topia()` | `regions`, `preset` (`full`, `island`, `zone`, `tiny`), `calendar`, `techs`, `clusters`, `max_vintages`, `thermal_limits`, `wyear`; `as = "kit"`, `"model"` or `"repository"` |
+| read the profiles | `topia_profiles()` | the measured weather and load shapes for a region set and calendar, in one or several of the weather years 2019, 2022 and 2025 |
 | generate profiles | `topia_simulate()`, `topia_profile()` | closed-form series; feed them to `build_topia(weather = , demand = )` |
 | cut regions from a model | `subset_model_regions()` | a whole zone is a legal cut, the fuels balancing at the zone |
 | merge regions | `aggregate_model_regions()` | provinces to zones or to the nation, along the geoscale |

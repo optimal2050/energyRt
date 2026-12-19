@@ -167,3 +167,21 @@ test_that("a project is copied and moved as a whole", {
   expect_equal(normalizePath(get_project_root(), winslash = "/"),
                normalizePath(mv, winslash = "/"))
 })
+
+# Covers the R API: copy_scenario(model=)
+test_that("a copy can rename the model a scenario embeds", {
+  p <- sc_projects()
+  scen <- sc_quiet(interpolate_model(sc_model(), name = "REF",
+                                     ondisk = FALSE, verbose = FALSE))
+  scen <- sc_quiet(save_scenario(scen))
+  dst <- sc_quiet(copy_scenario("REF", to = p$b, model = "OTHER"))
+  expect_true(grepl("OTHER", basename(dst), fixed = TRUE))
+  expect_false(grepl("SCM", basename(dst), fixed = TRUE))
+  there <- sc_quiet(load_scenario(dst))
+  expect_equal(there@model@name, "OTHER")
+  expect_equal(there@name, "REF")
+  reg <- load_registry(file.path(p$b, "energyRt_registry.csv"))
+  expect_equal(find_in_registry(reg, type = "scenario")$model, "OTHER")
+  # the source keeps its own
+  expect_equal(sc_quiet(load_scenario(scen@path))@model@name, "SCM")
+})

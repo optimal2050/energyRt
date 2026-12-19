@@ -163,17 +163,18 @@ test_that("wait = FALSE refuses what it cannot honour", {
 test_that("invisible no longer tracks wait, and is an argument of its own", {
   ds_local("invis")
   s <- ds_solve(ds_scen("DSINV"), wait = TRUE)
-  # it used to be forced to `wait`, tying "don't block" to "show the console"
-  expect_true(isTRUE(s@settings@solver$invisible))
+  # it used to be forced to `wait`, tying "don't block" to "show the console";
+  # a solve shows its console unless told otherwise
+  expect_false(isTRUE(s@settings@solver$invisible))
 
   # declared, not reached through `...`: the console is the only way to watch
   # a detached run, so it needs a name a caller can find
   expect_true("invisible" %in% names(formals(solve_scenario)))
   expect_true("invisible" %in% names(formals(solve_model)))
 
-  # an explicit value wins; unset keeps the chain (the preset, then TRUE)
-  s2 <- ds_solve(s, run = "shown", force = TRUE, invisible = FALSE)
-  expect_false(isTRUE(s2@settings@solver$invisible))
+  # an explicit value wins
+  s2 <- ds_solve(s, run = "hidden", force = TRUE, invisible = TRUE)
+  expect_true(isTRUE(s2@settings@solver$invisible))
 })
 
 # --- stage 2: pid state ------------------------------------------------------ #
@@ -443,4 +444,13 @@ test_that("a solution read that is not optimal clears an earlier optimal", {
   s2 <- suppressWarnings(suppressMessages(read_solution(s, run = run, verbose = FALSE)))
   expect_false(isTRUE(s2@status$optimal))
   expect_match(s2@modOut@stage, "not optimal")
+})
+
+test_that("a kept console is one window that outlives its command", {
+  cmd <- .solver_console_cmd('"C:/Program Files/solver.exe" -m "a b.mod"',
+                             title = 'energyRt "REF" & more')
+  # `start` gives the window, `cmd /k` keeps it, and the quotes of the
+  # command survive inside the pair `cmd` strips
+  expect_equal(cmd, paste0('cmd /c start "energyRt _REF_ _ more" cmd /k ',
+                           '""C:/Program Files/solver.exe" -m "a b.mod""'))
 })

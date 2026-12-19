@@ -12,9 +12,9 @@
 \alias{move_dataset}
 \title{Copy or move a stored scenario, model, repository or dataset}
 \usage{
-copy_scenario(object, to, name = NULL, overwrite = FALSE)
+copy_scenario(object, to, name = NULL, overwrite = FALSE, model = NULL)
 
-move_scenario(object, to, name = NULL, overwrite = FALSE)
+move_scenario(object, to, name = NULL, overwrite = FALSE, model = NULL)
 
 copy_model(object, to, name = NULL, overwrite = FALSE)
 
@@ -40,6 +40,10 @@ keeps its name. A dataset is not renamed on the way.}
 
 \item{overwrite}{\code{TRUE} replaces an entry already at the target, unless it
 is sealed.}
+
+\item{model}{for a scenario that embeds its model: a new name for that
+model in the copy. \code{NULL} (the default) keeps it. A scenario that refers
+to a stored model is pointed at another one with \code{\link[=relink_scenario]{relink_scenario()}}.}
 }
 \value{
 the path of the entry where it landed, invisibly.
@@ -59,8 +63,6 @@ embedding it, needs that model in the target project too, and says so.
 Refused: a scenario with a solve still being written; a move of a sealed
 entry (copy it, or unseal it first); a target that is not a project; a
 target entry that exists, unless \code{overwrite = TRUE}.
-
-The name of the model inside a scenario is not changed by a copy.
 }
 \examples{
 \dontrun{
