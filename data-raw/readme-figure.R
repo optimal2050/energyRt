@@ -23,7 +23,7 @@ options(energypal.adjust = list(chroma = 1.25))
 # starts from it. `ENERGYRT_README_PROJECT` names the project that holds them.
 readme_project <- Sys.getenv(
   x = "ENERGYRT_README_PROJECT",
-  unset = file.path("dev-local", "topia-test", "projects", "topia-newvin")
+  unset = file.path("projects", "topia")
 )
 topia_electricity <- topia$modules$electricity
 topia_calendar <- topia$modules$calendars$d365_h24
@@ -35,10 +35,10 @@ topia_horizon <- topia$modules$horizons$BY2025_50_by10
 topia_calendar_sample <- topia$modules$calendars$d365_h24_1dps
 
 base_year_folder <- file.path(
-  readme_project, "scenarios", "BY2025-TOPIA_WY-d365_h24"
+  readme_project, "scenarios", "BY2025-TOPIA-d365_h24"
 )
 reference_folder <- file.path(
-  readme_project, "scenarios", "REF-TOPIA_WY-d365_h24-BY2025_50_by10-plan"
+  readme_project, "scenarios", "REF-TOPIA-d365_h24-BY2025_50_by10-plan"
 )
 missing_folder <- c(base_year_folder, reference_folder)
 missing_folder <- missing_folder[!dir.exists(missing_folder)]

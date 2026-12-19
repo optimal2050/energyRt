@@ -59,7 +59,7 @@ topia_elc <- topia$modules$electricity
 mod <- newModel("TOPIA", data = topia_elc$repo,
                 calendar = topia$modules$calendars$d365_h24,
                 region = topia_elc$regions,
-                horizon = topia$modules$horizons$BY2025_2050_by5,
+                horizon = topia$modules$horizons$BY2025_50_by10,
                 discount = 0.05,
                 # Retirement is switched on twice, by the plant and by the
                 # model. Unset here, `EARLY_RET` below is infeasible.
@@ -110,7 +110,7 @@ seal_scenario(scen_BY2025, outputs = TRUE)
 
 # A sampled calendar for the projections
 
-A projection covers six milestone years and adds investment, so the full hourly year is about six times the base-year problem. A sampled calendar keeps part of the year at full hourly detail. The one below keeps one week per season: 672 hours, 7.7% of the year. `sample_calendar()` records the calendar it was taken from, so the kept hours are weighted back to a full year and storage cycles within each kept day.
+A projection covers three milestone years and adds investment, so the full hourly year is about three times the base-year problem. A sampled calendar keeps part of the year at full hourly detail. The one below keeps one week per season: 672 hours, 7.7% of the year. `sample_calendar()` records the calendar it was taken from, so the kept hours are weighted back to a full year and storage cycles within each kept day.
 
 ```{r calendar}
 cal <- topia$modules$calendars$d365_h24
@@ -128,7 +128,7 @@ scen_REF_1wps <- interpolate_model(mod,
                                    cal_1wps,               # the sampled calendar
                                    base_year_scenario = scen_BY2025)
 scen_REF_1wps <- save_scenario(scen_REF_1wps)
-scen_REF_1wps@modInp@sets$year                          # 2027, 2030, ..., 2050
+scen_REF_1wps@modInp@sets$year                          # 2030, 2040, 2050
 scen_REF_1wps <- solve_scenario(scen_REF_1wps)
 scen_REF_1wps <- save_scenario(scen_REF_1wps)
 getData(scen_REF_1wps, "vObjective", merge = TRUE)      # projection cost, MUSD
@@ -142,7 +142,7 @@ The module ships five levers, described in *TOPIA I: building the model*.
 |---|---|---|
 | `CO2CAP` | `CO2_CAP` | limits national CO2 emissions in each year |
 | `CO2TAX` | `CT_CO2` | prices CO2 from 20 USD/t in 2025 to 80 USD/t in 2050 |
-| `EARLY_RET` | `EARLY_RET` | limits national coal and gas capacity in every milestone from 2030 to 2050 |
+| `EARLY_RET` | `EARLY_RET` | limits national coal and gas capacity in 2030, 2040 and 2050 |
 | `GREEN_H2` | `GREEN_H2` | keeps the electrolyser's electricity use within renewable generation in every region and timeslice |
 | `FINANCE` | `FINANCE` | supplies investment money in three tiers, dearer above 3,000 and above 4,500 MUSD a year |
 
@@ -174,7 +174,7 @@ scen_CO2TAX_1wps <- solve_scenario(scen_CO2TAX_1wps)
 scen_CO2TAX_1wps <- save_scenario(scen_CO2TAX_1wps)
 ```
 
-**Early retirement.** `EARLY_RET` limits the national coal and gas capacity in every milestone from 2030 to 2050. Existing plants above the limit are retired before the end of their life, which is why the model was assembled with `optimizeRetirement = TRUE`.
+**Early retirement.** `EARLY_RET` limits the national coal and gas capacity in 2030, 2040 and 2050. Existing plants above the limit are retired before the end of their life, which is why the model was assembled with `optimizeRetirement = TRUE`.
 
 ```{r scenario-eret}
 scen_ERET_1wps <- interpolate_model(mod,
@@ -319,7 +319,7 @@ The model is assembled as before, with the weather years declared in `newModel()
 mod_wy <- newModel("TOPIA_WY", data = topia_wy$repo,
                    calendar = topia$modules$calendars$d365_h24,
                    region = topia_wy$regions,
-                   horizon = topia$modules$horizons$BY2025_2050_by5,
+                   horizon = topia$modules$horizons$BY2025_50_by10,
                    discount = 0.05,
                    optimizeRetirement = TRUE,
                    wyear = topia_wy$wyear)

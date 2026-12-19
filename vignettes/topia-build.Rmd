@@ -206,17 +206,17 @@ autoplot(calendar)
 
 # Horizon
 
-The horizon contains seven milestone years: 2025, 2027, and every fifth year
-from 2030 to 2050. The first is one year wide. The second stands for the two
-years after it, 2026 and 2027, so that the first steps away from the base year
-are seen on their own. The rest stand for five years each, with the milestone
-in the MIDDLE of its period -- so costs are discounted from the middle of the
-years they represent rather than from their end.
+The horizon contains four milestone years: 2025, 2030, 2040, and 2050. The
+first of them is one year wide and the rest stand for ten, 2026-2035,
+2036-2045 and 2046-2055, with the milestone in the MIDDLE of its period -- so
+costs are discounted from the middle of the decade they represent rather than
+from its end. A finer horizon ships beside it, `BY2025_2050_by5`: the base
+year, 2026-2027, then five-year periods to 2050.
 
 2025 is the **base year**, declared with `base_year =`. A base year is given
 rather than decided: it is solved on its own with `interpolate_model(horizon_segment = "base_year")`, and what
 it holds crosses into the projection as stock. The projection then optimises
-2027 to 2050. *TOPIA II: running scenarios* runs both halves.
+2030, 2040 and 2050. *TOPIA II: running scenarios* runs both halves.
 
 Marking it also disciplines the input data. Everything standing in 2025 has to
 be stated as capacity, because the base-year solve will otherwise build
@@ -224,7 +224,7 @@ whatever the fleet is short of -- and any capacity it builds, or leaves idle,
 is a statement about the assumptions rather than about the system.
 
 ```{r horizon, fig.height=1}
-horizon <- topia$modules$horizons$BY2025_2050_by5
+horizon <- topia$modules$horizons$BY2025_50_by10
 horizon@base_year
 horizon@intervals
 autoplot(horizon)
@@ -2170,25 +2170,25 @@ EARLY_RET <- newConstraint(
   name = "EARLY_RET",
   eq = "<=",
   for.each = expand.grid(
-    year = c(2030, 2035, 2040, 2045, 2050),
+    year = c(2030, 2040, 2050),
     tech = c("ECOA", "EGAS"),
     stringsAsFactors = FALSE
   ),
   term1 = list(variable = "vTechCap"),
   rhs = data.frame(
-    tech = rep(c("ECOA", "EGAS"), each = 5),
-    year = rep(c(2030, 2035, 2040, 2045, 2050), times = 2),
+    tech = rep(c("ECOA", "EGAS"), each = 3),
+    year = rep(c(2030, 2040, 2050), times = 2),
     rhs = c(
-      12, 11, 10, 9, 8, # coal ceiling, GW nationally
-      7, 6.5, 6, 5.5, 5
+      12, 10, 8, # coal ceiling, GW nationally
+      7, 6, 5
     ) # gas ceiling, GW nationally
   ),
   defVal = Inf
 )
 ```
 
-`EARLY_RET` sets national coal and gas capacity ceilings for every milestone
-from 2030 to 2050. Neither `for.each` nor `rhs` carries a region, and `newConstraint()`
+`EARLY_RET` sets national coal and gas capacity ceilings for 2030, 2040 and
+2050. Neither `for.each` nor `rhs` carries a region, and `newConstraint()`
 collapses the region dimension when it interpolates the right-hand side, so
 each ceiling applies to the country's whole fleet rather than to each region
 -- unlike `CO2_CAP` above, whose `rhs` is multiplied by `length(regions)` to
@@ -2201,7 +2201,7 @@ GREEN_H2 <- newConstraint(
   eq = "<=",
   for.each = expand.grid(
     region = regions,
-    year = c(2027, 2030, 2035, 2040, 2045, 2050),
+    year = c(2030, 2040, 2050),
     timeslice = calendar@timeframes$HOUR,
     stringsAsFactors = FALSE
   ),
@@ -2292,7 +2292,7 @@ FIN_LINK <- newConstraint(
   name = "FIN_LINK",
   desc = "Investment covered by the money taken",
   eq = "<=",
-  for.each = data.frame(year = c(2027, 2030, 2035, 2040, 2045, 2050)),
+  for.each = data.frame(year = c(2030, 2040, 2050)),
   tech = list(variable = "vTechInv"),
   stg = list(variable = "vStorageInv"),
   trade = list(variable = "vTradeInv"),
