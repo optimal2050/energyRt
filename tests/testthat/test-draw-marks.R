@@ -1,0 +1,180 @@
+# =========================================================================== #
+# draw(): what each class writes and marks.
+#
+# The combustion mark and its two styles, the bracket styles, the box size,
+# the demand's scale and weather link, the reserves of an export and an
+# import, a supply's weather link, and the storage reservoir: always drawn,
+# flagged when nothing sizes it, with the start level, the level targets and
+# the stock lines.
+# =========================================================================== #
+
+dm_text <- function(expr) {
+  grDevices::pdf(NULL)
+  on.exit(grDevices::dev.off(), add = TRUE)
+  grid::grid.newpage()
+  force(expr)
+  out <- character()
+  walk <- function(x) {
+    if (inherits(x, "text")) out <<- c(out, as.character(x$label))
+    if (!is.null(x$children)) for (ch in x$children) walk(ch)
+  }
+  walk(grid::grid.grab())
+  out
+}
+dm_has <- function(txt, s) any(grepl(s, txt, fixed = TRUE))
+
+# Grob names of one figure.
+dm_grobs <- function(expr) {
+  grDevices::pdf(NULL)
+  on.exit(grDevices::dev.off(), add = TRUE)
+  grid::grid.newpage()
+  force(expr)
+  sub("[.][0-9]+$", "", grid::grid.ls(print = FALSE)$name)
+}
+
+dm_tech <- function(combustion = c(1, 0.5, 0)) {
+  newTechnology("ECOA",
+    input = data.frame(comm = c("COA", "BIO", "WAT"), unit = c("PJ", "PJ", "kt"),
+                       group = c("f", "f", NA), combustion = combustion),
+    output = data.frame(comm = c("ELC", "HEAT"), unit = "PJ", group = "o"),
+    ceff = data.frame(comm = c("COA", "BIO", "WAT", "ELC", "HEAT"),
+                      cinp2ginp = c(0.4, 0.35, NA, NA, NA),
+                      cinp2use = c(NA, NA, 0.1, NA, NA),
+                      cact2cout = c(NA, NA, NA, 1, 0.5)))
+}
+
+test_that("a burnt input is marked, and the factor is written when not 1", {
+  none <- dm_grobs(draw(dm_tech(rep(NA_real_, 3))))
+  two <- dm_grobs(draw(dm_tech()))
+  # a mark is a circle and two splines; COA and BIO burn, WAT (0) does not
+  expect_equal(sum(two == "GRID.xspline") - sum(none == "GRID.xspline"), 4L)
+  expect_equal(sum(two == "GRID.circle") - sum(none == "GRID.circle"), 2L)
+  txt <- dm_text(draw(dm_tech()))
+  expect_true("0.5" %in% txt)
+  expect_false("1" %in% txt)
+})
+
+test_that("icons = FALSE fills the circle instead of drawing a flame", {
+  flat <- dm_grobs(draw(dm_tech(), icons = FALSE))
+  none <- dm_grobs(draw(dm_tech(rep(NA_real_, 3))))
+  expect_equal(sum(flat == "GRID.xspline"), sum(none == "GRID.xspline"))
+  expect_equal(sum(flat == "GRID.circle") - sum(none == "GRID.circle"), 2L)
+})
+
+test_that("commodities given to draw() tell which inputs emit", {
+  bare <- dm_tech(rep(NA_real_, 3))
+  coa <- newCommodity("COA", emis = data.frame(comm = "CO2", emis = 94))
+  wat <- newCommodity("WAT")
+  none <- dm_grobs(draw(bare))
+  with <- dm_grobs(draw(bare, coa, wat))
+  expect_equal(sum(with == "GRID.circle") - sum(none == "GRID.circle"), 1L)
+  # a declared factor on a commodity without emission factors is not marked
+  declared <- dm_grobs(draw(dm_tech(c(1, NA, 1)), wat))
+  expect_equal(sum(declared == "GRID.circle") - sum(none == "GRID.circle"), 1L)
+})
+
+test_that("every bracket style draws, and flow lines drop the column headers", {
+  for (b in c("rounded", "bars", "flow")) {
+    expect_silent(dm_text(draw(dm_tech(), brackets = b)))
+  }
+  rounded <- dm_text(draw(dm_tech()))
+  flow <- dm_text(draw(dm_tech(), brackets = "flow"))
+  expect_true(all(c("inp", "ginp", "use", "act", "out") %in% rounded))
+  expect_false(any(c("inp", "ginp", "out") %in% flow))
+  expect_true(all(c("use", "act") %in% flow))
+  expect_true(any(grepl("bezier", dm_grobs(draw(dm_tech(), brackets = "flow")))))
+  expect_false(any(grepl("bezier", dm_grobs(draw(dm_tech())))))
+})
+
+test_that("the box keeps its shape on any device and takes a given size", {
+  skip_if_not_installed("png")
+  # the size of the box in pixels, read off the rendered fill
+  box <- function(w, h, ...) {
+    file <- tempfile(fileext = ".png")
+    on.exit(unlink(file), add = TRUE)
+    grDevices::png(file, width = w, height = h, res = 72)
+    draw(dm_tech(rep(NA_real_, 3)), ...)
+    grDevices::dev.off()
+    img <- png::readPNG(file)
+    fill <- abs(img[, , 1] - 220 / 255) < 0.02 & abs(img[, , 2] - 230 / 255) < 0.02 &
+      abs(img[, , 3] - 242 / 255) < 0.02
+    c(diff(range(which(colSums(fill) > 0))), diff(range(which(rowSums(fill) > 0))))
+  }
+  wide <- box(900, 400)
+  tall <- box(400, 900)
+  expect_equal(wide[1] / wide[2], 0.46 / 0.56, tolerance = 0.03)
+  expect_equal(wide, tall, tolerance = 0.02)
+  sized <- box(600, 600, box_width = 0.5, box_height = 0.4)
+  expect_equal(sized[1] / sized[2], 0.5 / 0.4, tolerance = 0.03)
+})
+
+test_that("a demand shows its scale and its weather link", {
+  dem <- newDemand("DEM", commodity = "ELC",
+    demand = data.frame(demand = 55), unit = "GWh",
+    scale = data.frame(year = c(2025, 2050), scale = c(1, 1.5)),
+    weather = data.frame(weather = "WLOAD", wdem = 1))
+  txt <- dm_text(draw(dem))
+  expect_true(dm_has(txt, "scale: [1,1.50]"))
+  expect_true("WLOAD" %in% txt)
+  expect_true(dm_has(txt, "wdem: 1"))
+})
+
+test_that("export and import show their reserve, a supply its weather link", {
+  ex <- newExport("EXP", commodity = "H2",
+    exp = data.frame(exp.up = 10), reserve = data.frame(res.up = 100))
+  txt <- dm_text(draw(ex))
+  expect_true("H2" %in% txt)
+  expect_true(dm_has(txt, "res.up: 100"))
+  im <- newImport("IMP", commodity = "OIL",
+    imp = data.frame(imp.up = 10), reserve = data.frame(res.up = 100))
+  expect_true(dm_has(dm_text(draw(im)), "res.up: 100"))
+  sup <- newSupply("SUP", commodity = "GAS", supply = data.frame(ava.up = 100),
+    weather = data.frame(weather = "RIVER", wava.up = 1))
+  txt <- dm_text(draw(sup))
+  expect_true("RIVER" %in% txt)
+  expect_true(dm_has(txt, "wava.up: 1"))
+  # the weather arrow does not close the box: a supply stays open on the left
+  expect_equal(sum(dm_grobs(draw(sup)) == "GRID.segments"), 1L)
+})
+
+test_that("the reservoir is always drawn and flagged when nothing sizes it", {
+  bare <- newStorage("BAT", commodity = "ELC",
+                     seff = data.frame(inp.eff = 0.9, out.eff = 0.95))
+  txt <- dm_text(draw(bare))
+  expect_true("reservoir" %in% txt)
+  expect_true(dm_has(txt, "not determined"))
+  free <- newStorage("BAT", commodity = "ELC",
+                     invcost = data.frame(stg.invcost = 0))
+  expect_false(dm_has(dm_text(draw(free)), "not determined"))
+  linked <- newStorage("BAT", commodity = "ELC",
+                       invcost = data.frame(out.invcost = 300),
+                       duration = data.frame(duration = 4))
+  expect_false(dm_has(dm_text(draw(linked)), "not determined"))
+})
+
+test_that("the reservoir shows the start level, the targets and the stock", {
+  stg <- newStorage("HYDRO", commodity = "WAT",
+    capacity = data.frame(stg.stock = 200, out.stock = 3, out.ret.up = 1),
+    startLevel = data.frame(startLevel = 120),
+    target = data.frame(tier = c("1", "2"), stg.af.target = c(0.5, 0.2),
+                        stg.af.cost = c(10, 100)))
+  txt <- dm_text(draw(stg))
+  expect_true("startLevel: 120" %in% txt)
+  expect_true("target 1: 0.5 @ 10" %in% txt)
+  expect_true("target 2: 0.2 @ 100" %in% txt)
+  expect_true("stock: 200\nretirement: off" %in% txt)
+  expect_true("stock: 3\nret.up: 1\nretirement: off" %in% txt)
+})
+
+test_that("a technology writes its stock and retirement at the bottom", {
+  tec <- newTechnology("ECOA",
+    input = data.frame(comm = "COA"), output = data.frame(comm = "ELC"),
+    capacity = data.frame(year = c(2025, 2040), stock = c(12, 4),
+                          ret.up = c(NA, 2)),
+    optimizeRetirement = TRUE)
+  txt <- dm_text(draw(tec))
+  expect_true(dm_has(txt, "stock: 4-12\nret.up: 2\nretirement: on"))
+  plain <- newTechnology("ECOA", input = data.frame(comm = "COA"),
+                         output = data.frame(comm = "ELC"))
+  expect_false(dm_has(dm_text(draw(plain)), "retirement"))
+})
