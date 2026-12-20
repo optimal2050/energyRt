@@ -33,6 +33,7 @@ bands:
             h: 3.4
             height: 40mm
             alt: Vintage 2035 of EGAS in full, the 2025 and 2045 vintages as faded ghosts
+          - text: '**Sequential**: a vintage differs in *when* it is built. `start`/`end` is the investment window, `olife` the life after. Windows may overlap; the model chooses.'
       - title: 'Clusters: parallel grades of one family'
         items:
           - code: |
@@ -57,6 +58,7 @@ bands:
             h: 3.4
             height: 44mm
             alt: The wind family with cluster 02 selected on the rail
+          - text: '**Simultaneous**: clusters coexist and differ in *what* they are -- a grade, a site class, a tranche. Labels are zero-padded ordinals for tiers; `desc` says what one means.'
       - title: Both axes and the names
         items:
           - code: |
@@ -78,12 +80,21 @@ bands:
             h: 3.4
             height: 40mm
             alt: ECOA vintage 2035, cluster CCS, other vintages as ghosts and the cluster deck
+          - table:
+              - ['`EGAS` + vintage 2035', '`EGAS_VIN2035`']
+              - ['`EWIN` + cluster 01', '`EWIN_CL01`']
+              - ['`ECOA` + 2035 + CCS', '`ECOA_VIN2035_CLCCS`']
+          - text: 'Expanded at interpolation into one ordinary process per member; the solver never sees the family. Prefixes: `newModel(variant_prefix = c(cluster = "_T"))`.'
 
 panels:
   - title: Rules
     items:
       - table:
+          - ['roster', 'every label used in a slot must be declared in `@vintage` / `@cluster`; a typo is an error, not a free extra member']
+          - ['`NA` selector', 'the row applies to every member on that axis']
           - ['`"TOTAL"`', 'a selector of `"TOTAL"` bounds the *family*, across its members']
+          - ['labels', '`"01"`, `"02"` for tiers (sort, and tie objects of one tier together); kinds may be words (`"CCS"`)']
+          - ['names', 'member names are data: pick `variant_prefix` once per model']
       - has_slot: vintage
       - has_slot: cluster
 
@@ -96,6 +107,7 @@ panels:
           start: first year it can be built (`NA` = from the start)
           end: last year it can be built
           olife: operational life, years
+      - text: 'Every data slot of a vintaged object takes a `vintage` column. `newTechnology(olife =, start =, end =)` fill a one-row table.'
 
   - title: The cluster table
     items:
@@ -110,6 +122,7 @@ panels:
       - table:
           - ['`cap.share.fx`', 'ties capacities: loss tranches, where each tranche''s efficiency belongs to its place in the stack']
           - ['`act.share.*`', 'ties throughput: stops a family collapsing onto its cheapest member']
+      - text: 'A `region` column scopes a member (intersected with the object''s `region`): grade 02 in R1 only = one row `cluster = "02", region = "R1"`. `supply`, `demand`, `import`, `export` have no capacity, so no `cap.share.fx`.'
 
   - title: Policies on a family
     items:
@@ -119,25 +132,31 @@ panels:
               process_ = "^ECOA", vintage = "2035"),
             for.each = data.frame(year = 2040),
             rhs = 100)
+      - text: 'A base name expands to all its members; terms and levies (`newTax()`, `newSubsidy()`) select by `vintage`, `cluster`, or the regex forms `vintage_`, `cluster_`, `process_`.'
 
   - title: Reading a family
     items:
       - fn: getVariants
+        note: 'Provenance: every member, its base, vintage and cluster. Works on a model too (names before solving).'
       - fn: variantSummary
         args: [object, name, by]
+        note: 'Fold a result along `by = "vintage"` or `"cluster"`.'
       - code: |
           getData(scen, name = "vTechCap",
                   variants = TRUE, merge = TRUE)
           autoplot(scen, type = "capacity",
                    comm = "ELC", by = "cluster")
         eval: false
+        note: '`variants = TRUE` adds `base`, `vintage`, `cluster` columns.'
       - code: |
           levcost(EWIN, by_variant = TRUE)
         eval: false
+        note: 'LCOE per member, before any solve: the build order in one table.'
 
   - title: Tiered resources
     break: page
     items:
+      - text: 'The commodity balance has no cluster key: three supply grades of one `LAND` pool together. Put the tiers on the **resource** -- commodity or weather -- and the consumers read theirs by label.'
       - code: |
           LAND <- newCommodity("LAND", unit = "kha",
             timeframe = "ANNUAL",
@@ -150,6 +169,7 @@ panels:
             supply = data.frame(
               cluster = c("01", "02", "03"),
               ava.up = 4, cost = c(1, 2, 3)))
+        note: '→ `LAND_CL01..03`, each with its own balance; `EWIN_CL01` draws only `LAND_CL01`.'
       - code: |
           tiers <- c("01", "02", "03")
           WWIN <- newWeather("WWIN",
@@ -159,6 +179,8 @@ panels:
           EWIN2 <- update(EWIN,
             weather = data.frame(cluster = tiers,
               weather = "WWIN", waf.fx = 1))
+        note: 'One link row per tier, naming the same object.'
+      - text: 'Commodity tiers may differ in data: `@emis`, `@agg`, `@property` take a `cluster` column (anthracite vs lignite).'
 
   - title: Storage and trade families
     items:
@@ -174,6 +196,7 @@ panels:
             invcost = data.frame(
               vintage = vin,
               stg.invcost = c(300, 150, 100)))
+        note: 'Storage and trade take `@vintage` and `@cluster` like a technology; storage columns keep their `inp.`/`stg.`/`out.` prefix.'
       - code: |
           lt <- lossTranches(
             shares = c(0.4, 0.35, 0.25),
@@ -181,17 +204,30 @@ panels:
           TBD_ELC_R1_R2 <- newACLine("TBD_ELC_R1_R2", commodity = "ELC",
             from = "R1", to = "R2", reactance = 0.1,
             cluster = lt$cluster, trade = lt$trade)
+        note: 'Quadratic losses as three parallel tranches with rising loss rates; their capacities stay in proportion (`cap.share.fx`).'
 
   - title: Building families
     items:
       - fn: combine_vintages
         args: [techs, vintages, name]
+        note: 'A list of per-year technologies → one vintaged object.'
       - fn: lossTranches
         args: [shares, loss, resistance, capacity]
+        note: 'Quadratic line losses as parallel clusters with rising loss rates (for `cap.share.fx`).'
       - fn: get_process_groups
         args: [x, regions]
+        note: 'Technologies with the same structure -- the ones that may merge into one clustered object.'
       - fn: process_cluster_sweep
         args: [object, group, ks]
+        note: 'Cluster a family over a range of k and compare, before choosing.'
+
+  - title: Pitfalls
+    items:
+      - bullets:
+          - 'A tier roster must cover every tier a consumer asks for; asking a clustered weather or commodity for an undeclared tier is an error.'
+          - 'A link to a clustered resource **without** a cluster is an error: a multiplicative factor has no "all tiers" reading.'
+          - '`aggregate_model_regions(clusters = )` groups **regions**; it does not affect process clusters.'
+          - 'Per-member results come from `getData()`; fold them with `variantSummary()` or the `variants = TRUE` columns, never by parsing names.'
 
   - title: Family diagrams
     items:

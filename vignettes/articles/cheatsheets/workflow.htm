@@ -114,17 +114,18 @@ body.cs-page { margin: 0; background: #F7F8FA; }
 .template-article:has(.cs) > .row > main { flex: 0 0 100%; max-width: 100%; }
 .template-article:has(.cs) > .row > aside { display: none; }</style>
 <div class="cs" style="--accent:#6C3483">
-<div class="cs-sub"><p>From a project folder to stored results: projects, the round trip, runs and scope variants, the registry, and what changed between two models</p><span><a class="cs-pdf" href="../cheatsheets/energyRt-cheatsheet-workflow.pdf">PDF, A4, 2 pages</a> &middot; <span class="cs-ver">energyRt 0.91.5.9028 (dev)</span> &middot; 2026-12-19</span></div>
+<div class="cs-sub"><p>From a project folder to stored results: projects, the round trip, runs and scope variants, the registry, and what changed between two models</p><span><a class="cs-pdf" href="../cheatsheets/energyRt-cheatsheet-workflow.pdf">PDF, A4, 2 pages</a> &middot; <span class="cs-ver">energyRt 0.91.5.9027 (dev)</span> &middot; 2026-12-18</span></div>
 <div class="cs-main">
 <div class="band" style="--bw:1.45fr 1.2fr 1.35fr"><section class="panel"><div class="ph">The project</div><pre><code class="r">create_project("toy_project")
 list_projects()[, c("project", "scenarios", "open")]</code></pre><pre class="out"># A tibble: 1 × 3
   project     scenarios open 
   &lt;chr&gt;           &lt;int&gt; &lt;lgl&gt;
-1 toy_project         0 TRUE </pre>
+1 toy_project         0 TRUE </pre><div class="cnote">Once: the folder, its stores and an empty registry; the project is opened. Everything below is stored in it.</div>
 <pre><code class="r">open_project("toy_project")    # a later session
 close_project()                # a temporary folder again
 delete_project("toy_project")</code></pre>
-<table class="kv"><tr><td><code>create_project(path, ondisk)</code></td><td>once; <code>ondisk</code>: tables in Arrow files, <code>TRUE</code>, <code>FALSE</code> or <code>"auto"</code> by size</td></tr><tr><td><code>open_project(path)</code></td><td>every later session: everything is stored and found under it</td></tr><tr><td><code>list_projects(parent)</code></td><td>the projects in one parent folder, the open one marked</td></tr><tr><td><code>delete_project(path, force)</code></td><td>refused while another session uses it or it holds sealed entries</td></tr><tr><td><a href="https://energyRt.org/reference/project.html"><code>list_project_users()</code></a></td><td>sessions that have it open, runs still being written</td></tr><tr><td><a href="https://energyRt.org/reference/sibling_projects.html"><code>project_path()</code></a>, <a href="https://energyRt.org/reference/sibling_projects.html"><code>scenario_path()</code></a></td><td>the folder of a project, of a scenario</td></tr></table></section><section class="panel"><div class="ph">Project → model → scenario → run</div><table class="kv"><tr><td>↓ <a href="https://energyRt.org/reference/interpolate_model.html"><code>interpolate_model()</code></a></td><td>every parameter on the horizon</td></tr><tr><td>↓ <a href="https://energyRt.org/reference/write_model.html"><code>write_model()</code></a></td><td>solver files in a run folder</td></tr><tr><td>↓ <a href="https://energyRt.org/reference/solve_model.html"><code>solve_scenario()</code></a></td><td>the solver runs (or <code>wait = FALSE</code>)</td></tr><tr><td>↓ <a href="https://energyRt.org/reference/read.html"><code>read_solution()</code></a></td><td><code>@modOut</code>: the solution, in memory</td></tr><tr><td>↓ <a href="https://energyRt.org/reference/save_scenario.html"><code>save_scenario()</code></a></td><td>to the project folder and the registry</td></tr></table></section><section class="panel"><div class="ph">The folders</div><pre><code class="r">toy_project/
+<table class="kv"><tr><td><code>create_project(path, ondisk)</code></td><td>once; <code>ondisk</code>: tables in Arrow files, <code>TRUE</code>, <code>FALSE</code> or <code>"auto"</code> by size</td></tr><tr><td><code>open_project(path)</code></td><td>every later session: everything is stored and found under it</td></tr><tr><td><code>list_projects(parent)</code></td><td>the projects in one parent folder, the open one marked</td></tr><tr><td><code>delete_project(path, force)</code></td><td>refused while another session uses it or it holds sealed entries</td></tr><tr><td><a href="https://energyRt.org/reference/project.html"><code>list_project_users()</code></a></td><td>sessions that have it open, runs still being written</td></tr><tr><td><a href="https://energyRt.org/reference/sibling_projects.html"><code>project_path()</code></a>, <a href="https://energyRt.org/reference/sibling_projects.html"><code>scenario_path()</code></a></td><td>the folder of a project, of a scenario</td></tr></table></section><section class="panel"><div class="ph">Project → model → scenario → run</div><table class="kv"><tr><td><b>project</b></td><td>a folder: the registry and the stores</td></tr><tr><td><b>model</b></td><td>bricks, regions, calendar, horizon</td></tr><tr><td>↓ <a href="https://energyRt.org/reference/interpolate_model.html"><code>interpolate_model()</code></a></td><td>every parameter on the horizon</td></tr><tr><td><b>scenario</b></td><td><code>@modInp</code>: the problem</td></tr><tr><td>↓ <a href="https://energyRt.org/reference/write_model.html"><code>write_model()</code></a></td><td>solver files in a run folder</td></tr><tr><td>↓ <a href="https://energyRt.org/reference/solve_model.html"><code>solve_scenario()</code></a></td><td>the solver runs (or <code>wait = FALSE</code>)</td></tr><tr><td><b>run</b></td><td>one solve of the problem, by one solver</td></tr><tr><td>↓ <a href="https://energyRt.org/reference/read.html"><code>read_solution()</code></a></td><td><code>@modOut</code>: the solution, in memory</td></tr><tr><td>↓ <a href="https://energyRt.org/reference/save_scenario.html"><code>save_scenario()</code></a></td><td>to the project folder and the registry</td></tr></table>
+<ul><li>Projects side by side under one parent folder read each other's scenarios by name: <code>getScenario("other::BASE")</code>, or <code>project = "other"</code>.</li><li><a href="https://energyRt.org/reference/scenarios_path.html"><code>set_scenarios_path()</code></a> moves the scenario store alone, to a larger disk; <a href="https://energyRt.org/reference/project_root.html"><code>set_project_root()</code></a> moves the root that relative store paths start at.</li><li><a href="https://energyRt.org/reference/to_disk.html"><code>to_disk()</code></a> and <a href="https://energyRt.org/reference/to_disk.html"><code>to_memory()</code></a> move one scenario between Arrow files and memory.</li></ul></section><section class="panel"><div class="ph">The folders</div><pre><code class="r">toy_project/
   energyRt_registry.csv  # the registry
   models/  repositories/  datasets/
   reports/  levcosts/
@@ -139,7 +140,8 @@ delete_project("toy_project")</code></pre>
                     # solver files, modOut/
         y2030/      # a scope variant:
           modInp/   # its own problem
-          glpk/     # and its runs</code></pre></section></div>
+          glpk/     # and its runs</code></pre>
+<ul><li>A scenario folder is named after the scenario, the model, and its calendar and horizon when they have names.</li><li>A run owns its files: a second solver writes beside the first, never over it.</li><li>One solution is active in memory; switching is <code>read_solution(run = )</code>, not another solve.</li><li>In memory (<code>ondisk = FALSE</code>) the problem travels in <code>scen.rds</code>; there is no <code>modInp/</code>.</li></ul></section></div>
 <div class="flow">
 <section class="panel"><div class="ph">A model in the project</div><pre><code class="r">REGIONS &lt;- "R1"
 CALENDAR &lt;- en_calendars$annual
@@ -147,7 +149,7 @@ TOY_HORIZON &lt;- newHorizon(
   name = "TOY_HORIZON",
   period = 2030:2040,
   intervals = c(1, 10)
-)</code></pre>
+)</code></pre><div class="cnote">Two decisions first: the regions and the time resolution (<i>Spatial resolution</i>, <i>Time resolution</i>).</div>
 <pre><code class="r">ELC &lt;- newCommodity(
   name = "ELC",
   timeframe = "ANNUAL"
@@ -173,10 +175,10 @@ TOY &lt;- newModel(
   calendar = CALENDAR,
   horizon = TOY_HORIZON,
   discount = 0.05
-)</code></pre></section>
+)</code></pre><div class="cnote">Small enough for GLPK; every block of the sheet runs on it, in reading order.</div></section>
 <section class="panel"><div class="ph">The round trip</div><pre><code class="r">glpk &lt;- solver_options$glpk
 BASE &lt;- solve_model(TOY,
-  name = "BASE", solver = glpk)</code></pre>
+  name = "BASE", solver = glpk)</code></pre><div class="cnote">One call.</div>
 <pre><code class="r">BASE &lt;- interpolate_model(TOY,
   name = "BASE")
 BASE &lt;- write_model(BASE,
@@ -184,13 +186,14 @@ BASE &lt;- write_model(BASE,
 BASE &lt;- solve_scenario(BASE,
   solver = glpk)
 BASE &lt;- read_solution(BASE)
-BASE &lt;- save_scenario(BASE)</code></pre>
+BASE &lt;- save_scenario(BASE)</code></pre><div class="cnote">Stage by stage, each result assigned: a stage can be inspected, repeated, or handed to a solver outside R.</div>
 <pre><code class="r">scenario_runs(BASE)[,
   c("run", "status", "active")]</code></pre><pre class="out"># A tibble: 1 × 3
   run   status active
   &lt;chr&gt; &lt;chr&gt;  &lt;lgl&gt; 
-1 glpk  solved TRUE  </pre></section>
-<section class="panel"><div class="ph">Run, scope variant or scenario</div><pre><code class="r">TOY_2030 &lt;- setHorizon(TOY,
+1 glpk  solved TRUE  </pre><div class="cnote">A scenario holds any number of runs; one is active.</div></section>
+<section class="panel"><div class="ph">Run, scope variant or scenario</div><table class="kv"><tr><td>solver, tolerance, method</td><td><b>run</b> of the same problem, in <code>runs/&lt;label&gt;/</code></td></tr><tr><td>the <i>scope</i>: a sampled calendar, a region subset, a horizon window</td><td><b>scope variant</b>: a problem of its own inside the scenario, in <code>runs/&lt;variant&gt;/</code></td></tr><tr><td>an assumption: a price, a cap, a cost</td><td><b>scenario</b>: a folder of its own; <code>base =</code> builds it on a reference</td></tr></table>
+<pre><code class="r">TOY_2030 &lt;- setHorizon(TOY,
   period = 2030)
 BASE &lt;- interpolate_model(TOY_2030,
   name = "BASE", path = BASE@path)
@@ -198,17 +201,19 @@ BASE &lt;- solve_scenario(BASE,
   solver = glpk, variant = "y2030")
 BASE &lt;- save_scenario(BASE)
 BASE &lt;- read_solution(BASE,
-  run = "glpk")</code></pre></section>
-<section class="panel"><div class="ph">Interpolate</div><div class="fn"><a href="https://energyRt.org/reference/interpolate_model.html"><code class="fname">interpolate_model</code></a><code class="fargs">(object, name, ..., base, overwrite)</code><div class="fdesc">Interpolate a model into a solver-ready scenario</div></div>
+  run = "glpk")</code></pre><div class="cnote">A scope variant: the base year alone, stored beside the full problem. The last line switches back, problem and solution together.</div>
+<p>"Variant" has two meanings. Here a <b>scope variant</b> is another problem of one scenario. The vintage and cluster <i>variants</i> of a process (<a href="https://energyRt.org/reference/getVariants.html"><code>getVariants()</code></a>, sheet <i>Vintages &amp; clusters</i>) live inside one problem and are unrelated.</p></section>
+<section class="panel"><div class="ph">Interpolate</div><div class="fn"><a href="https://energyRt.org/reference/interpolate_model.html"><code class="fname">interpolate_model</code></a><code class="fargs">(object, name, ..., base, overwrite)</code><div class="fdesc">Bricks, a calendar or a horizon in <code>...</code> belong to this scenario only.</div></div>
 <pre><code class="r">TAX_ELC &lt;- newTax("TAX_ELC",
   comm = "ELC",
   tax = data.frame(out = 0.5))
 TAX &lt;- interpolate_model(TOY, TAX_ELC,
-  name = "TAX", base = BASE)</code></pre>
+  name = "TAX", base = BASE)</code></pre><div class="cnote"><code>base =</code>: the tables of a reference scenario are reused, only what the new bricks add is built.</div>
 <pre><code class="r">SHORT &lt;- interpolate_model(TOY,
   newHorizon(period = 2030),
-  name = "SHORT")</code></pre></section>
-<section class="panel"><div class="ph">Runs</div><div class="fn"><a href="https://energyRt.org/reference/solve_model.html"><code class="fname">solve_scenario</code></a><code class="fargs">(object, solver, force, variant, wait, …)</code><div class="fdesc">Solve a model or an interpolated scenario</div></div>
+  name = "SHORT")</code></pre><div class="cnote">A horizon or a calendar in <code>...</code> replaces the model's own.</div>
+<ul><li>A horizon with a marked base year: <code>horizon_segment = "base_year"</code> builds that year alone, <code>base_year_scenario =</code> projects from its solution.</li><li><code>check = TRUE</code> stops on a contradiction in the declarations.</li><li><code>overwrite = TRUE</code> clears the scenario folder, runs included.</li></ul></section>
+<section class="panel"><div class="ph">Runs</div><div class="fn"><a href="https://energyRt.org/reference/solve_model.html"><code class="fname">solve_scenario</code></a><code class="fargs">(object, solver, force, variant, wait, …)</code><div class="fdesc"><code>run =</code> labels the run (default: the preset name); <code>variant =</code> solves a scope variant.</div></div>
 <pre><code class="r">BASE &lt;- solve_scenario(BASE,
   solver = glpk, run = "glpk-2",
   force = TRUE)
@@ -219,13 +224,13 @@ scenario_runs(BASE)[,
 1 glpk       solved FALSE 
 2 glpk-2     solved TRUE  
 3 y2030/glpk solved FALSE </pre>
-<div class="fn"><a href="https://energyRt.org/reference/read.html"><code class="fname">read_solution</code></a><code class="fargs">(object, run, …)</code><div class="fdesc">Read a solved run's solution into a scenario</div></div>
-<div class="fn"><a href="https://energyRt.org/reference/scenario_solutions.html"><code class="fname">scenario_solutions</code></a><code class="fargs">(object, …)</code><div class="fdesc">What solutions does this scenario have, and which is worth importing?</div></div>
-<div class="fn"><a href="https://energyRt.org/reference/promote_solution.html"><code class="fname">promote_solution</code></a><code class="fargs">(object, run, …)</code><div class="fdesc">Make a run's solution the scenario's own</div></div>
-<div class="fn"><a href="https://energyRt.org/reference/scenario_runs.html"><code class="fname">drop_scenario_run</code></a><code class="fargs">(object, run, force)</code><div class="fdesc">List, inspect, and drop a scenario's runs</div></div>
+<div class="fn"><a href="https://energyRt.org/reference/read.html"><code class="fname">read_solution</code></a><code class="fargs">(object, run, …)</code><div class="fdesc">Activate a run: its solution and, for a scope variant, its problem.</div></div>
+<div class="fn"><a href="https://energyRt.org/reference/scenario_solutions.html"><code class="fname">scenario_solutions</code></a><code class="fargs">(object, …)</code><div class="fdesc">The runs that hold a solution.</div></div>
+<div class="fn"><a href="https://energyRt.org/reference/promote_solution.html"><code class="fname">promote_solution</code></a><code class="fargs">(object, run, …)</code><div class="fdesc">Copy a run's solution to the scenario itself.</div></div>
+<div class="fn"><a href="https://energyRt.org/reference/scenario_runs.html"><code class="fname">drop_scenario_run</code></a><code class="fargs">(object, run, force)</code><div class="fdesc">Delete a run, or a whole scope variant.</div></div>
 <pre><code class="r">BASE &lt;- read_solution(BASE,
   run = "glpk")
-BASE &lt;- save_scenario(BASE)</code></pre></section>
+BASE &lt;- save_scenario(BASE)</code></pre><div class="cnote">The run active at saving is the default at loading.</div></section>
 <section class="panel"><div class="ph">Change and compare</div><pre><code class="r">SUP_ELC &lt;- update(SUP_ELC,
   supply = data.frame(cost = 2))
 TOY_DEAR &lt;- add(TOY, SUP_ELC,
@@ -236,7 +241,7 @@ cmp$inventory[, c("name", "status")]</code></pre><pre class="out">     name  sta
 1     ELC    same
 2 SUP_ELC changed
 3 DEM_ELC    same</pre>
-<div class="fn"><a href="https://energyRt.org/reference/compare_models.html"><code class="fname">compare_models</code></a><code class="fargs">(a, b, names, …)</code><div class="fdesc">Compare two models' contents</div></div>
+<div class="fn"><a href="https://energyRt.org/reference/compare_models.html"><code class="fname">compare_models</code></a><code class="fargs">(a, b, names, …)</code><div class="fdesc">Declarations of two models or repositories: bricks added, removed, changed; <code>print(x, name = )</code> drills into one.</div></div>
 <pre><code class="r">DEAR &lt;- solve_model(TOY_DEAR,
   name = "DEAR", solver = glpk)
 DEAR &lt;- save_scenario(DEAR)
@@ -245,28 +250,28 @@ inputs$summary |&gt;
   subset(status != "identical",
          c(parameter, status))</code></pre><pre class="out">   parameter     status
 38  pSupCost value-diff</pre>
-<div class="fn"><a href="https://energyRt.org/reference/compare_inputs.html"><code class="fname">compare_inputs</code></a><code class="fargs">(a, b, tol, …)</code><div class="fdesc">Compare two scenarios' model inputs</div></div></section>
+<div class="fn"><a href="https://energyRt.org/reference/compare_inputs.html"><code class="fname">compare_inputs</code></a><code class="fargs">(a, b, tol, …)</code><div class="fdesc">Interpolated parameters, sets and constraints of two scenarios: why two solves differ.</div></div></section>
 <section class="panel"><div class="ph">Adjust horizon and parameters</div><div class="fn"><a href="https://energyRt.org/reference/newModel.html"><code class="fname">getHorizon</code></a><code class="fargs">(obj)</code><div class="fdesc"></div></div>
-<div class="fn"><a href="https://energyRt.org/reference/newModel.html"><code class="fname">setHorizon</code></a><code class="fargs">(obj, period, intervals)</code><div class="fdesc">Create new model object</div></div>
+<div class="fn"><a href="https://energyRt.org/reference/newModel.html"><code class="fname">setHorizon</code></a><code class="fargs">(obj, period, intervals)</code><div class="fdesc">Read, or replace, the horizon of a model or scenario.</div></div>
 <pre><code class="r">getHorizon(TOY)@intervals</code></pre><pre class="out">   start   mid   end  label
    &lt;num&gt; &lt;num&gt; &lt;num&gt; &lt;char&gt;
 1:  2030  2030  2030   2030
 2:  2031  2035  2040   2035</pre>
-<div class="fn"><a href="https://energyRt.org/reference/update_parameter.html"><code class="fname">update_parameter</code></a><code class="fargs">(object, param, data, …)</code><div class="fdesc">Update parameter in the scenario by adding data to it</div></div>
-<div class="fn"><a href="https://energyRt.org/reference/round-scenario.html"><code class="fname">round_scenario</code></a><code class="fargs">(x, digits, tol, …)</code><div class="fdesc">Round an interpolated scenario's numbers, and strip the ones too small to mean</div></div></section>
-<section class="panel"><div class="ph">Save, load, share</div><div class="fn"><a href="https://energyRt.org/reference/save_scenario.html"><code class="fname">save_scenario</code></a><code class="fargs">(object, path, …)</code><div class="fdesc">Save scenario object on disk in parquet format using list("arrow") package.</div></div>
-<div class="fn"><a href="https://energyRt.org/reference/load_scenario.html"><code class="fname">load_scenario</code></a><code class="fargs">(path, name, …)</code><div class="fdesc">Load scenario (in progress)</div></div>
-<div class="fn"><a href="https://energyRt.org/reference/model_store.html"><code class="fname">save_model</code></a><code class="fargs">(object, …)</code><div class="fdesc">Save a model to / load a model from the model store</div></div>
-<div class="fn"><a href="https://energyRt.org/reference/accessors.html"><code class="fname">getModel</code></a><code class="fargs">(name, hash, …)</code><div class="fdesc">Access registered scenarios, models, repositories, and datasets by name</div></div>
-<div class="fn"><a href="https://energyRt.org/reference/prepare_for_sharing.html"><code class="fname">prepare_for_sharing</code></a><code class="fargs">(object, path, …)</code><div class="fdesc">Prepare a stored scenario for sharing</div></div></section>
-<section class="panel"><div class="ph">Sealing, tracking, clean-up</div><div class="fn"><a href="https://energyRt.org/reference/seal.html"><code class="fname">seal_model</code></a><code class="fargs">(x, …)</code><div class="fdesc">Seal and unseal store entries; mark them for deletion</div></div>
-<div class="fn"><a href="https://energyRt.org/reference/seal.html"><code class="fname">seal_scenario</code></a><code class="fargs">(x, inputs, outputs, …)</code><div class="fdesc">Seal and unseal store entries; mark them for deletion</div></div>
-<div class="fn"><a href="https://energyRt.org/reference/get_status.html"><code class="fname">get_status</code></a><code class="fargs">(x, type, …)</code><div class="fdesc">Seal, mark, runs, storage and lineage of a saved object</div></div>
+<div class="fn"><a href="https://energyRt.org/reference/update_parameter.html"><code class="fname">update_parameter</code></a><code class="fargs">(object, param, data, …)</code><div class="fdesc">Append rows to one interpolated parameter, without a rebuild; <code>data</code> has exactly the parameter's columns.</div></div>
+<div class="fn"><a href="https://energyRt.org/reference/round-scenario.html"><code class="fname">round_scenario</code></a><code class="fargs">(x, digits, tol, …)</code><div class="fdesc">Zero the values below <code>tol</code>, round the rest. It changes the problem, and records what it changed.</div></div></section>
+<section class="panel"><div class="ph">Save, load, share</div><div class="fn"><a href="https://energyRt.org/reference/save_scenario.html"><code class="fname">save_scenario</code></a><code class="fargs">(object, path, …)</code><div class="fdesc">Identical content is a no-op; changed content updates in place.</div></div>
+<div class="fn"><a href="https://energyRt.org/reference/load_scenario.html"><code class="fname">load_scenario</code></a><code class="fargs">(path, name, …)</code><div class="fdesc">One scenario, from its folder or by registered name.</div></div>
+<div class="fn"><a href="https://energyRt.org/reference/model_store.html"><code class="fname">save_model</code></a><code class="fargs">(object, …)</code><div class="fdesc">Models and repositories are stored once and referenced by their scenarios.</div></div>
+<div class="fn"><a href="https://energyRt.org/reference/accessors.html"><code class="fname">getModel</code></a><code class="fargs">(name, hash, …)</code><div class="fdesc">A stored model by name; <a href="https://energyRt.org/reference/accessors.html"><code>getRepository()</code></a> alike.</div></div>
+<div class="fn"><a href="https://energyRt.org/reference/prepare_for_sharing.html"><code class="fname">prepare_for_sharing</code></a><code class="fargs">(object, path, …)</code><div class="fdesc">A self-contained copy for transfer.</div></div></section>
+<section class="panel"><div class="ph">Sealing, tracking, clean-up</div><div class="fn"><a href="https://energyRt.org/reference/seal.html"><code class="fname">seal_model</code></a><code class="fargs">(x, …)</code><div class="fdesc">Freeze a stored model: changed content is refused until <a href="https://energyRt.org/reference/seal.html"><code>unseal_model()</code></a>.</div></div>
+<div class="fn"><a href="https://energyRt.org/reference/seal.html"><code class="fname">seal_scenario</code></a><code class="fargs">(x, inputs, outputs, …)</code><div class="fdesc">Inputs frozen, new runs still allowed; <code>outputs = TRUE</code> makes an archive.</div></div>
+<div class="fn"><a href="https://energyRt.org/reference/get_status.html"><code class="fname">get_status</code></a><code class="fargs">(x, type, …)</code><div class="fdesc">Sealed, marked, runs, size on disk and lineage of a saved object.</div></div>
 <div class="fn"><a href="https://energyRt.org/reference/list_versions.html"><code class="fname">list_versions</code></a><code class="fargs">(x, type, …)</code><div class="fdesc"></div></div>
-<div class="fn"><a href="https://energyRt.org/reference/list_dependents.html"><code class="fname">list_dependents</code></a><code class="fargs">(x, type, …)</code><div class="fdesc">What depends on a stored model, repository or dataset</div></div>
-<div class="fn"><a href="https://energyRt.org/reference/relink_scenario.html"><code class="fname">relink_scenario</code></a><code class="fargs">(scenario, model, …)</code><div class="fdesc">Point a saved scenario at another model in the model store</div></div>
-<div class="fn"><a href="https://energyRt.org/reference/seal.html"><code class="fname">mark_delete</code></a><code class="fargs">(x, importance, type, …)</code><div class="fdesc">Seal and unseal store entries; mark them for deletion</div></div>
-<div class="fn"><a href="https://energyRt.org/reference/seal.html"><code class="fname">delete_marked</code></a><code class="fargs">(types, max_importance, dry_run, …)</code><div class="fdesc">Seal and unseal store entries; mark them for deletion</div></div></section>
+<div class="fn"><a href="https://energyRt.org/reference/list_dependents.html"><code class="fname">list_dependents</code></a><code class="fargs">(x, type, …)</code><div class="fdesc">What references a model or scenario.</div></div>
+<div class="fn"><a href="https://energyRt.org/reference/relink_scenario.html"><code class="fname">relink_scenario</code></a><code class="fargs">(scenario, model, …)</code><div class="fdesc">Point a saved scenario at another stored model.</div></div>
+<div class="fn"><a href="https://energyRt.org/reference/seal.html"><code class="fname">mark_delete</code></a><code class="fargs">(x, importance, type, …)</code><div class="fdesc">Queue an entry for deletion.</div></div>
+<div class="fn"><a href="https://energyRt.org/reference/seal.html"><code class="fname">delete_marked</code></a><code class="fargs">(types, max_importance, dry_run, …)</code><div class="fdesc">Remove the queued entries: a dry run by default; sealed and referenced entries stay.</div></div></section>
 <section class="panel"><div class="ph">The registry</div><pre><code class="r">reg &lt;- load_registry()
 runs &lt;- find_in_registry(reg,
   type = "run", parent = "BASE")
@@ -275,11 +280,11 @@ runs[, c("name", "variant")]</code></pre><pre class="out"># A tibble: 3 × 2
   &lt;chr&gt;  &lt;chr&gt;  
 1 glpk   ""     
 2 glpk-2 ""     
-3 glpk   "y2030"</pre>
-<div class="fn"><a href="https://energyRt.org/reference/registry.html"><code class="fname">find_in_registry</code></a><code class="fargs">(reg, type, name, parent, variant, …)</code><div class="fdesc">Project registry of models, scenarios, and runs</div></div>
-<div class="fn"><a href="https://energyRt.org/reference/registry.html"><code class="fname">refresh_registry</code></a><code class="fargs">(root, write, …)</code><div class="fdesc">Project registry of models, scenarios, and runs</div></div>
-<div class="fn"><a href="https://energyRt.org/reference/registry.html"><code class="fname">newRegistry</code></a><code class="fargs">()</code><div class="fdesc">Project registry of models, scenarios, and runs</div></div></section>
-<section class="panel"><div class="ph">Finding and loading</div><div class="fn"><a href="https://energyRt.org/reference/load_scenario.html"><code class="fname">load_scenarios</code></a><code class="fargs">(names, run, …)</code><div class="fdesc">Load scenario (in progress)</div></div>
+3 glpk   "y2030"</pre><div class="cnote">The registry: one row per saved model, repository, scenario and run of the project.</div>
+<div class="fn"><a href="https://energyRt.org/reference/registry.html"><code class="fname">find_in_registry</code></a><code class="fargs">(reg, type, name, parent, variant, …)</code><div class="fdesc">Rows by exact match.</div></div>
+<div class="fn"><a href="https://energyRt.org/reference/registry.html"><code class="fname">refresh_registry</code></a><code class="fargs">(root, write, …)</code><div class="fdesc">Rebuild the index from the folders on disk.</div></div>
+<div class="fn"><a href="https://energyRt.org/reference/registry.html"><code class="fname">newRegistry</code></a><code class="fargs">()</code><div class="fdesc">An empty one; <a href="https://energyRt.org/reference/accessors.html"><code>create_project()</code></a> writes it.</div></div></section>
+<section class="panel"><div class="ph">Finding and loading</div><div class="fn"><a href="https://energyRt.org/reference/load_scenario.html"><code class="fname">load_scenarios</code></a><code class="fargs">(names, run, …)</code><div class="fdesc">Registered scenarios as a named list.</div></div>
 <pre><code class="r">scens &lt;- load_scenarios()
 getData(scens, name = "vObjective",
   merge = TRUE)</code></pre><pre class="out"># A tibble: 2 × 3
@@ -287,17 +292,20 @@ getData(scens, name = "vObjective",
   &lt;chr&gt;    &lt;chr&gt;      &lt;dbl&gt;
 1 BASE     vObjective  88.4
 2 DEAR     vObjective 177. </pre>
-<div class="fn"><a href="https://energyRt.org/reference/accessors.html"><code class="fname">getScenario</code></a><code class="fargs">(name, …)</code><div class="fdesc">Access registered scenarios, models, repositories, and datasets by name</div></div>
-<div class="fn"><a href="https://energyRt.org/reference/getObject.html"><code class="fname">getObject</code></a><code class="fargs">(x, class, name, region, ..., drop)</code><div class="fdesc">Retrieve model objects from a repository, model or scenario</div></div>
-<div class="fn"><a href="https://energyRt.org/reference/find_in_model.html"><code class="fname">find_in_model</code></a><code class="fargs">(x, pattern, fixed, …)</code><div class="fdesc">Find where value(s) are stored across a model's objects</div></div>
+<div class="fn"><a href="https://energyRt.org/reference/accessors.html"><code class="fname">getScenario</code></a><code class="fargs">(name, …)</code><div class="fdesc">One scenario by name, cached in the session; <code>"project::scenario"</code> reads a neighbouring project. <a href="https://energyRt.org/reference/getData.html"><code>getData()</code></a> takes names too: <code>getData(c("BASE", "DEAR"), ...)</code>.</div></div>
+<div class="fn"><a href="https://energyRt.org/reference/getObject.html"><code class="fname">getObject</code></a><code class="fargs">(x, class, name, region, ..., drop)</code><div class="fdesc">Bricks of a repository, model or scenario, by class, name, region or any slot.</div></div>
+<div class="fn"><a href="https://energyRt.org/reference/find_in_model.html"><code class="fname">find_in_model</code></a><code class="fargs">(x, pattern, fixed, …)</code><div class="fdesc">Where a label is used: object, slot, column.</div></div>
 <pre><code class="r">find_in_model(TOY_DEAR, "ELC")[, 1:3]</code></pre><pre class="out">   object     class      slot
 1     ELC commodity      name
 2 SUP_ELC    supply commodity
 3 DEM_ELC    demand commodity</pre></section>
-<section class="panel"><div class="ph">Sequences of solves</div><div class="fn"><a href="https://energyRt.org/reference/solve_recursive.html"><code class="fname">solve_recursive</code></a><code class="fargs">(object, name, horizon, step, …)</code><div class="fdesc">Solve a model recursively, milestone by milestone</div></div>
-<div class="fn"><a href="https://energyRt.org/reference/solve_by_sample.html"><code class="fname">solve_by_sample</code></a><code class="fargs">(object, name, samples, …)</code><div class="fdesc">Solve a model on samples of its calendar</div></div>
-<div class="fn"><a href="https://energyRt.org/reference/solve_by_region.html"><code class="fname">solve_by_region</code></a><code class="fargs">(object, name, regions, …)</code><div class="fdesc">Solve a model region by region</div></div>
-<div class="fn"><a href="https://energyRt.org/reference/solve_guided.html"><code class="fname">solve_guided</code></a><code class="fargs">(object, name, stages, …)</code><div class="fdesc">Solve a model with guided perfect foresight</div></div></section>
+<section class="panel"><div class="ph">Sequences of solves</div><div class="fn"><a href="https://energyRt.org/reference/solve_recursive.html"><code class="fname">solve_recursive</code></a><code class="fargs">(object, name, horizon, step, …)</code><div class="fdesc">Milestone by milestone (myopic), carrying capacity forward.</div></div>
+<div class="fn"><a href="https://energyRt.org/reference/solve_by_sample.html"><code class="fname">solve_by_sample</code></a><code class="fargs">(object, name, samples, …)</code><div class="fdesc">On sampled calendars, then the full one.</div></div>
+<div class="fn"><a href="https://energyRt.org/reference/solve_by_region.html"><code class="fname">solve_by_region</code></a><code class="fargs">(object, name, regions, …)</code><div class="fdesc">Region by region, with boundary prices.</div></div>
+<div class="fn"><a href="https://energyRt.org/reference/solve_guided.html"><code class="fname">solve_guided</code></a><code class="fargs">(object, name, stages, …)</code><div class="fdesc">A coarse solve guides the fine one.</div></div>
+<p>Each keeps its steps in one scenario, as scope variants.</p></section>
+<section class="panel"><div class="ph">Related sheets</div><table class="kv"><tr><td><i>Backends &amp; solvers</i></td><td>presets, the default solver, toolchains, run status and logs</td></tr><tr><td><i>Results</i></td><td><a href="https://energyRt.org/reference/getData.html"><code>getData()</code></a> and its filters, mixes, variable names</td></tr><tr><td><i>Visualization</i></td><td><a href="https://energyRt.org/reference/reexports.html"><code>autoplot()</code></a>, maps, heat maps, networks</td></tr><tr><td><i>Diagnostics</i></td><td>checks before a solve, the balance slack, <a href="https://energyRt.org/reference/verify_solution.html"><code>verify_solution()</code></a></td></tr><tr><td><i>Reports</i></td><td><a href="https://energyRt.org/reference/report.html"><code>report()</code></a> of a scenario, model or brick</td></tr></table></section>
+<section class="panel"><div class="ph">Pitfalls</div><ul><li>A project is created before the first brick. With none open, scenarios are written to a temporary folder and are lost with the session.</li><li>Interpolating under an existing name keeps the folder: the next <a href="https://energyRt.org/reference/save_scenario.html"><code>save_scenario()</code></a> marks the earlier runs <code>stale</code>. <code>overwrite = TRUE</code> deletes them.</li><li>A new price or cap is a scenario, not a run and not a scope variant: runs of one problem share every input.</li><li>A scope variant cannot be promoted: its problem stays in <code>runs/&lt;variant&gt;/</code>.</li><li>The slots of a loaded scenario read empty: its tables stay in the Arrow store. <a href="https://energyRt.org/reference/getData.html"><code>getData()</code></a> reads them.</li><li>Folders moved or deleted by hand leave the registry out of date: <a href="https://energyRt.org/reference/registry.html"><code>refresh_registry()</code></a>.</li></ul></section>
 </div>
 <footer class="cs-foot">
 <span class="cs-see">See also: <a href="https://energyRt.org/articles/cheatsheet-get-started.html">Get started</a> &middot; <a href="https://energyRt.org/articles/cheatsheet-solvers.html">Backends &amp; solvers</a> &middot; <a href="https://energyRt.org/articles/cheatsheet-results.html">Results</a> &middot; <a href="https://energyRt.org/articles/cheatsheet-at-a-glance.html">At a glance</a></span>

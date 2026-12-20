@@ -51,15 +51,18 @@ bands:
             w: 4.6
             h: 3.4
             height: 46mm
+          - text: 'A trade is drawn from one `node =` (default the first source). Import and export have no capacity: a price and bounds per timeslice.'
       - title: The identities
         items:
           - table:
-              - ['`Σroutes flow ≤ cap2act·cap·share(t)`']
-              - ['`flow ≤ af.up·cap2act·cap·share(t)`']
-              - ['`flow ≤ ava.up`']
-              - ['`received(dst) = Σ teff·flow + import`']
-              - ['`imp ≤ imp.up`, `Σ imp ≤ res.up`']
-              - ['`cost += price·imp − price·exp`']
+              - ['`Σroutes flow ≤ cap2act·cap·share(t)` -- one capacity for all the routes of an object']
+              - ['`flow ≤ af.up·cap2act·cap·share(t)` -- per route, a share of capacity; × weather `waf.*`']
+              - ['`flow ≤ ava.up` -- per route, an absolute amount per timeslice']
+              - ['`received(dst) = Σ teff·flow + import` -- losses on the way']
+              - ['`imp ≤ imp.up`, `Σ imp ≤ res.up` -- per timeslice, and over the horizon']
+              - ['`cost += price·imp − price·exp` -- the rest of the world at a price']
+            columns: '(1fr,)'
+          - text: '`flow`, `cap`, `imp`, `exp` = `vTradeIr`, `vTradeCap`, `vImportRow`, `vExportRow`. Inter-regional trade enters the balance as imports and exports, like the rest of the world.'
 
   - widths: [1fr, 3fr]
     panels:
@@ -69,6 +72,11 @@ bands:
               TR <- topia$modules$electricity$repo
               HEX <- topia$geoscales$honeycomb
               PAL <- "carriers"
+            note: 'Trades of the TOPIA model: power lines between provinces, coal and gas corridors between zones. `palette =` names an *energypal* palette and draws the routes in the colour of the commodity.'
+          - bullets:
+              - '`gg_trade_map()`: the routes declared, on a map; `comm =` selects the commodity, `level =` the geoscale level.'
+              - '`gg_trade_network()`: link width is the capacity declared; on a solved scenario `value = "capacity"` or `"flow"` draws the result.'
+              - '`autoplot(trade)` is `gg_trade_map()` of one object.'
       - title: Routes and capacities
         items:
           - gallery:
@@ -90,6 +98,7 @@ panels:
     break: page
     items:
       - fn: newTrade
+        note: 'One commodity on directed routes, with one shared capacity.'
       - slot: routes
         class: trade
         short: the directed routes
@@ -119,10 +128,13 @@ panels:
     items:
       - fn: newACLine
         args: [name, commodity, from, to, reactance, resistance]
+        note: 'An AC line: both directions, one route pair, its reactance (for `kvl = TRUE` power flow).'
       - fn: newDCLink
         args: [name, commodity, from, to, bidirectional]
+        note: 'A DC link, one or both directions.'
       - fn: lossTranches
         args: [shares, loss]
+        note: 'Quadratic losses as parallel tranches; pass `cluster =` and `trade =` to a line.'
 
   - title: Costs
     items:
@@ -219,6 +231,7 @@ panels:
   - title: The rest of the world
     items:
       - fn: newImport
+        note: 'From outside the model, at a price.'
       - slot: import
         class: import
         short: price and bounds per timeslice
@@ -226,6 +239,7 @@ panels:
           imp: bounds on the import flow
           price: price per unit
       - fn: newExport
+        note: 'To outside the model; the price is revenue.'
       - slot: export
         class: export
         short: price and bounds per timeslice
@@ -278,10 +292,13 @@ panels:
       - vars: '^v(TradeIr|TradeCap|TradeNewCap|ImportRow|ExportRow|ImportTot|ExportTot|ImportIrCost|ExportIrCost)$'
       - fn: gg_trade_network
         args: [object, value, year]
+        note: 'Flows between regions, as a network.'
       - fn: gg_trade_map
         args: [object, map, level]
+        note: 'Routes on the regions'' map.'
       - fn: levcost
         args: [object, comm, name, '...']
+        note: 'Levelized cost of transport (LCOT) of a trade object.'
 
   - title: Recipes
     items:
@@ -304,6 +321,7 @@ panels:
           scen <- interpolate_model(mod,
             name = "KVL", kvl = TRUE)
         eval: false
+        note: '`kvl = TRUE` adds the voltage-law cycle constraints over AC lines with a `reactance`.'
 
   - title: Line diagrams
     items:
@@ -316,5 +334,15 @@ panels:
         w: 5
         h: 3.4
         height: 40mm
+
+  - title: Pitfalls
+    items:
+      - bullets:
+          - 'Routes are directed: `R1 → R2` does not open `R2 → R1`. List both, or use `newACLine()` / `newDCLink()`.'
+          - 'One capacity serves every route of an object: their flows add up against it.'
+          - '`ava.*` are absolute amounts per timeslice, `af.*` shares of capacity.'
+          - '`invcost` is given per endpoint region.'
+          - 'Import and export have no capacity: only `imp.*` / `exp.*` and the price limit them.'
+          - '`markup` moves money between regions, cost-neutral; `varom` is a cost.'
 
 see_also: [bricks, space, geoscales]

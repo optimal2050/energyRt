@@ -19,11 +19,18 @@ bands:
     panels:
       - title: Definition
         items:
+          - text: 'The discounted cost of a process over its years, divided by its discounted output:'
           - code: |
               LCOE = Σ_y df_y (EAC_y + FOM_y + VOM_y + Fuel_y)
                      -----------------------------------------
                          Σ_y df_y · Output_y
             lang: text
+          - text: '`EAC` annualised investment, `FOM`/`VOM` fixed and variable O&M, `Fuel` inputs at their price, `df` the discount factor. A `storage` adds its charging cost; a `trade` divides by what **arrives**.'
+          - table:
+              - ['**ex-ante**', '`technology`, `storage`, `trade`', 'a mini-model around the object: unit demand, the given prices']
+              - ['', '`model`, `repository`', 'the same, with the container''s supplies, calendar, region, horizon and discount']
+              - ['**ex-post**', 'solved `scenario`', 'what the process cost and produced in the solution']
+            columns: '(auto, auto, 1fr)'
       - title: In its model, before solving
         items:
           - code: |
@@ -35,27 +42,32 @@ bands:
             w: 5.4
             h: 2.6
             alt: Levelized cost of the coal plant by year, split into annualised investment, fixed O&M and fuel
+          - text: 'Calendar, region, years, discount rate and the supplies of its inputs come from the model.'
       - title: By vintage
         items:
           - code: |
               lv <- levcost(mod, name = "EWIN",
                             by_variant = TRUE)
+            note: 'Each vintage or cluster priced in its own region, so they cannot compete.'
           - figure: autoplot(lv)
             w: 5.6
             h: 2.6
             alt: Levelized cost of each wind vintage, split into investment and fixed O&M
+          - text: '`levcost(lv, by_variant = "npv")` or `"components"` returns the table without solving again.'
 
 panels:
   - title: The function
     items:
       - fn: levcost
         args: [object, comm, name, '...']
+        note: '`comm`: the output to divide by (default: all of the output group); `name`: the process in a container.'
       - code: |
           lg <- levcost(EGAS, fuel_costs = c(GAS = 8),
                         discount = 0.07)
           lg$levcost_npv
         output: 2
         output_width: 44
+        note: 'One object, no container: inputs priced by `fuel_costs`.'
 
   - title: Options (ex-ante)
     items:
@@ -80,11 +92,14 @@ panels:
               name = p)$levcost_npv))
         output: 2
         output_width: 44
+        note: 'The cost of each plant per unit produced under the CO2 cap.'
       - code: |
           ls <- levcost(CO2CAP, name = "STG_ELC")
           sapply(ls, \(x) unname(x$levcost_npv))
         output: 2
         output_width: 44
+        note: 'A storage: one result per vintage, its charging electricity priced in.'
+      - text: 'Ex-post: idle capacity raises it, a high load factor lowers it; ex-ante assumes the plant runs as its availability allows.'
 
   - title: The result
     items:
@@ -98,6 +113,7 @@ panels:
           - ['`$scenario`', 'the solved mini-model (solver path)']
           - ['`$units`', 'the cost and activity units']
         columns: '(auto, 1fr)'
+      - text: '`autoplot(lc)`: by year; `autoplot(lc, type = "npv")`: one bar. A list of results plots side by side.'
 
   - title: Grouped inputs and outputs
     items:
@@ -116,17 +132,31 @@ panels:
         h: 3
         width: 70%
         alt: The feasible biomass share of the fuel group, from 0 to 30 percent
+        note: 'Biomass may cover up to 30% of the fuel group: the red segment is the feasible mix the cost is taken along.'
       - fn: tech_share_frontier
         args: [object]
+        note: 'The share polytope of each group, as a table.'
 
   - title: Caches, reports
     items:
       - fn: set_levcost_cache_path
         args: [path]
+        note: 'Where mini-model results are kept and reused.'
       - fn: clear_levcost_cache
         args: [x]
+        note: 'Removes them, for one object or all.'
       - code: |
           report(ECOA, levcost = lc)
         eval: false
+        note: 'The technology report with this cost in it (*Reports*).'
+
+  - title: Pitfalls
+    items:
+      - bullets:
+          - 'Ex-ante and ex-post answer different questions: what a plant would cost if run as assumed, and what it did cost in this system.'
+          - 'Capacity bounds are stripped from the mini-model: it sizes the plant to the unit demand.'
+          - 'A weather-driven plant needs its weather, or its availability is that of `af` alone.'
+          - 'A multi-region process is priced in its first region unless `by_region = TRUE`.'
+          - 'The units are the model''s: cost unit per activity unit (`$units`).'
 
 see_also: [technology, results, reports]

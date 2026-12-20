@@ -50,6 +50,15 @@ bands:
             w: 5.6
             h: 5
             alt: The twelve provinces of TOPIA on its four map layouts, squares, honeycomb, island and continent, coloured by zone
+          - table:
+              - ['`Z1` Caldera', '`R01` Geysia, an island: no line']
+              - ['`Z2` Capital', '`R02` Metropia, `R03` Solaria']
+              - ['`Z3` Highlands', '`R04` Nuclia, `R05` Alpinia, `R06` Coalia']
+              - ['`Z4` Lowlands', '`R07` Torrentia, `R08` Lignia, `R09` Silvania, `R10` Industria']
+              - ['`Z5` Coastlands', '`R11` Windia, `R12` Maritia']
+            columns: '(auto, 1fr)'
+          - text: 'Nation `TOPIA` → 5 zones → 12 provinces; the model runs on provinces. Four maps of the same hierarchy, `topia$geoscales`; the model carries `honeycomb`.'
+          - text: 'TOPIA, /ˈtoʊpiə/: Latin *topia*, from Greek *tópos*, "place".'
       - title: The system
         items:
           - table:
@@ -59,10 +68,12 @@ bands:
               - ['`HYD`', 'resource `RES_HYD`, inflow `WHYD`', '→ `EHYD`']
               - ['`LANDS`', 'land `RES_LANDS`, sun `WSOL`', '→ `ESOL`']
               - ['`LANDW`', 'land `RES_LANDW`, wind `WWIN`', '→ `EWIN`']
+              - ['', 'no fuel', '→ `EGEO`']
               - ['`ELC`', '14 lines `TBD_ELC_Rxx_Ryy`, battery `STG_ELC` (4 h)', '→ `DEM_ELC`']
               - ['`H2`', 'from `ELC` by `H2PEM`; `STG_H2` (200 h)', '→ `EXP_H2`']
               - ['`CO2`', 'emitted by the fuels burnt', 'capped or taxed by a lever']
             columns: '(auto, 1fr, auto)'
+          - text: 'Electricity only. 56 objects: 11 commodities, 8 supplies, 3 imports, 1 export, 4 weather series (wind, solar, inflow, load), 9 technologies, 2 storages, 17 trade objects, 1 demand. Wind sites come in grades `HI`, `MD`, `LO`, solar in `FL`, `TH`, as clusters of `EWIN` and `ESOL`. Base year 2025, milestones 2030, 2040, 2050; currency MUSD.'
       - title: Build and solve
         items:
           - code: |
@@ -79,6 +90,11 @@ bands:
                 solver = solver_options$mm_highs
               )
             eval: false
+            note: 'A project first. Then the two decisions: `regions =` (one zone of four provinces) and `calendar =` (one real day per season, 96 hourly timeslices).'
+          - bullets:
+              - 'All defaults: the nation, every hour of the year (8760 timeslices), the horizon 2025--2050.'
+              - '`as = "model"` is ready to solve; `"kit"` (default) is the list of parts; `"repository"` the bricks alone.'
+              - 'The *Results*, *Visualization*, *Reports* and *Levelized cost* sheets read zone `Z3`, solved on a horizon without the base year.'
   - widths: [1fr, 2fr, 1fr]
     panels:
       - title: Regions and time
@@ -102,6 +118,7 @@ bands:
             w: 9
             h: 4.4
             alt: Existing stock and the years each technology vintage can be built and operates
+          - text: 'Existing plants retire on schedule; new vintages open in 2025, 2030, 2040 and 2050.'
 
       - title: The network
         items:
@@ -109,6 +126,7 @@ bands:
             w: 5
             h: 4
             alt: Electricity lines between the provinces of TOPIA on the map
+          - text: 'One brick, as any other: `getObject(TOPIA_KIT$repo, name = "EWIN")`, then `draw()` or `autoplot()`.'
 
 panels:
   - title: The kit
@@ -125,6 +143,7 @@ panels:
           - ['`calendar`', 'the calendar, by name']
           - ['`geoscale`', 'the hierarchy and its map']
           - ['`groups`', 'the objects by module']
+          - ['the other five', 'levers, kept out of the repository']
         columns: '(auto, 1fr)'
 
   - title: Reducing the model
@@ -157,7 +176,11 @@ panels:
     items:
       - table:
           - ['`preset = "tiny"`', 'one province, two plants, 96 timeslices: GLPK']
+          - ['a zone, `_1dps`', 'about half a minute with HiGHS (`mm_highs`)']
+          - ['the nation, `_1dps`', 'HiGHS']
+          - ['the nation, `d365_h24`', '8760 timeslices: a large LP, see *Backends & solvers*']
         columns: '(auto, 1fr)'
+      - text: '`model_size()` counts the rows and columns before anything is solved.'
 
   - title: Base year, then the horizon
     items:
@@ -171,6 +194,7 @@ panels:
             base_year_scenario = BY2025)
           REF <- solve_scenario(REF)
         eval: false
+        note: '2025 is given, so it is solved alone; its solution enters the projection as stock, and 2030, 2040, 2050 are solved.'
 
   - title: Policy scenarios
     items:
@@ -188,6 +212,7 @@ panels:
             base_year_scenario = BY2025)
           CO2CAP <- solve_scenario(CO2CAP)
         eval: false
+        note: 'A lever is a brick added at interpolation: the scenario is named after it, the model stays as it is.'
 
   - title: Results on the map
     items:
@@ -200,6 +225,7 @@ panels:
         w: 6.6
         h: 3.2
         alt: Hourly dispatch in R05 on a July day of 2050
+      - text: 'Zone `Z3` under the CO2 cap. The sampled days are `d015`, `d105`, `d196`, `d288`. More on *Visualization* and *Results*.'
 
   - title: The underlying data
     items:
@@ -212,11 +238,25 @@ panels:
           - ['`grades`', 'wind and solar site grades']
           - ['`modules`', 'the model itself, its calendars and horizons']
         columns: '(auto, 1fr)'
+      - text: 'All in the dataset `topia`: `topia$weather`, ...'
       - fn: topia_profiles
         args: [regions, calendar]
+        note: 'Weather, demand and stock tables for a set of regions.'
       - fn: topia_simulate
         args: [regions, calendar]
+        note: 'Synthetic weather and demand of a chosen shape.'
       - fn: topia_profile
         args: [shape, levels, calendar]
+        note: 'One simple profile: step, sine, cosine, hex.'
+
+  - title: Pitfalls
+    items:
+      - bullets:
+          - 'The calendar is `d365_h24` or a sample of it; an averaged one (`s4_h24`) is refused.'
+          - 'GLPK suits `preset = "tiny"` only; everything else needs HiGHS or larger.'
+          - '`EARLY_RET` is infeasible without endogenous retirement (`optimizeRetirement = TRUE`, the model''s default here).'
+          - '`CO2_CAP` is rescaled with the number of provinces kept; a lever that names a dropped process is dropped with it.'
+          - '`R01` has no line: alone it is an island system.'
+          - 'With the 2025 base year, zones `Z3` and `Z5` are infeasible alone: they rely on their neighbours. `Z4` stands alone; a horizon without a base year relaxes it.'
 
 see_also: [get-started, workflow, results, visualization, space, time]

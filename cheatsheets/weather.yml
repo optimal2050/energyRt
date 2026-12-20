@@ -23,6 +23,7 @@ bands:
                 weather = data.frame(timeslice = tsl,
                   wval = pmax(0,
                     sin(pi * (hour - 6) / 12))))
+            note: 'One value `wval` per timeslice; add `region` and `year` columns where the series differs by them.'
           - code: |
               ESOL <- newTechnology("ESOL",
                 desc = "Solar PV",
@@ -33,6 +34,7 @@ bands:
                 cap2act = 8760)
               get_weather(ESOL)
             output: 2
+            note: 'The process names the series; the series itself is a separate object of the repository.'
       - title: Series of the TOPIA model
         items:
           - code: |
@@ -76,12 +78,14 @@ bands:
             ncol: 4
             w: 4.4
             h: 3.6
+          - text: '`autoplot()` of a `weather` object draws a heat map by default; `calendar =` lays the timeslices out, `region =` picks regions, `group =` and `facet =` choose what is coloured and what is split into panels. `palette =` takes a viridis option (`"D"` by default) or an *energypal* palette such as `"carriers"`, which draws the chart in shades of the carrier''s colour; a continuous *energypal* scale replaces the fill, here `+ energypal::scale_fill_energy_c(palette = "solaratlas_ghi")` for solar and `"windatlas_speed"` for wind.'
 
 panels:
   - title: The weather class
     items:
       - fn: newWeather
         args: [name, desc, unit, timeframe, region, defVal, cluster, weather]
+        note: 'An exogenous series; not a flow and not a commodity.'
       - slot: weather
         class: weather
         short: 'the series, by region, year and timeslice'
@@ -127,17 +131,31 @@ panels:
 
   - title: How a process reads it
     items:
+      - text: 'A process names the series in its own `weather` slot and gives a multiplier for one of its bounds. In each timeslice the bound is then multiplied by that multiplier and by `wval`.'
+      - table:
+          - ['**technology**', '`waf.*`', 'on `af.*`, availability per timeslice']
+          - ['', '`wafs.*`', 'on `afs.*`, availability over a parent timeslice']
+          - ['', '`wafc.*`', 'on `afc.*`, availability of one commodity (`comm`)']
+          - ['**supply**', '`wava.*`', 'on `ava.*`, the amount available']
+          - ['**storage**', '`stg.waf.*`', 'on `stg.af.*`, the level']
+          - ['', '`inp.waf.*`', 'on `inp.af.*`, charging']
+          - ['', '`out.waf.*`', 'on `out.af.*`, discharging']
+        columns: '(auto, auto, 1fr)'
+      - text: 'Each comes as `.lo`, `.up` and `.fx`. `waf.up = 1` caps output at the factor; `waf.fx = 1` pins it, so the plant must run at the factor.'
       - code: |
           RES_HYD <- newSupply("RES_HYD",
             commodity = "HYD",
             supply = data.frame(ava.up = 50),
             weather = data.frame(
               weather = "WHYD", wava.up = 1))
+        note: 'Inflow: 50 per timeslice × the factor.'
       - fn: get_weather
         args: [object]
+        note: 'The series a process refers to.'
 
   - title: Transforms
     items:
+      - text: 'A link can ask for a **transform** of the series: wind speed to capacity factor through a power curve, a scaled copy for another hub height. The transformed series is a derived `weather` object named `<WEATHER>_<transform>`.'
       - code: |
           W_SPEED <- newWeather("W_SPEED",
             unit = "m/s", weather = data.frame(
@@ -150,13 +168,24 @@ panels:
         output: 4
       - fn: materialize_weather
         args: [weather, transform, '...']
+        note: 'The derived series of one transform, for inspection.'
       - fn: register_weather_transform
         args: [name, fun]
+        note: 'A transform for the session; one in `misc$transform` travels with the model and wins. `identity` and `scale` are built in.'
       - code: |
           EWIN <- newTechnology("EWIN",
             output = list(comm = "ELC"),
             weather = list(weather = "W_SPEED",
               transform = "AF", waf.fx = 1),
             af = list(af.fx = 1))
+        note: 'The link selects the transform by name.'
+
+  - title: Tiers and resolution
+    items:
+      - bullets:
+          - 'One series can carry several **tiers** in `cluster`: mountings of solar, site grades of wind. A process cluster reads the tier of the same name; see *Vintages & clusters*.'
+          - 'The `timeframe` of a series is the calendar level its timeslices belong to.'
+          - 'A series with a `year` column changes over the horizon; without one it repeats in every year.'
+          - 'The series is data apart from the processes: replace the `weather` object in the repository and the same technologies run on another weather year.'
 
 see_also: [technology, supply-demand, storage, variants, time]

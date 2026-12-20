@@ -22,6 +22,7 @@ bands:
                 geoframes = c("nation", "province"),
                 weights = "km2", default_weight = "km2",
                 name = "demo")
+            note: 'One row per finest region, one column per level, coarse to fine.'
           - figure: gg_geoscale(gs, type = "icicle", weight = "km2")
             w: 5
             h: 2.4
@@ -39,8 +40,15 @@ bands:
             h: 4.4
             height: 58mm
             alt: TOPIA's island geoscale, nation over zones over provinces
+          - text: 'A model''s `region` vector is its finest resolution. The geoscale adds the levels above it -- it makes coarser cells **available**, it does not coarsen the model.'
       - title: Levels of commodities and processes
         items:
+          - table:
+              - ['**commodity** `geoframe =` -- the level it is balanced at; coarser = free, lossless transport inside each cell']
+              - ['**process** `region =` -- any level: a regional mill can feed a national balance, never a finer one']
+              - ['**supply, demand, storage, import, export, weather** -- a level compatible with their commodity']
+              - ['**trade** -- routes between cells of one level: congestion, cost and loss need it']
+            columns: '(1fr,)'
           - code: |
               ELC <- newCommodity("ELC")      # per province
               STL <- newCommodity("STL",
@@ -51,27 +59,44 @@ panels:
     items:
       - fn: setGeoscale
         args: [obj, geoscale, '...']
+        note: 'Attach a hierarchy to a model or scenario.'
       - fn: get_region
         args: [object]
+        note: 'The regions of a model.'
       - fn: check_geoscale_regions
         args: [geoscale, region, level]
+        note: 'Whether the regions belong to the level.'
       - fn: check_model_levels
         args: [object]
+        note: 'Every object''s level against its commodities'' -- before interpolation.'
       - fn: plot_geoscale
         args: [object, type, geoframe]
+        note: '`"stack"`, `"icicle"`, maps of one level.'
+
+  - title: Three ways to change resolution
+    items:
+      - table:
+          - ['**study a part in full detail** -- `subset_model_regions()`: drops regions and the routes leaving them']
+          - ['**solve all of it, coarser** -- `aggregate_model_regions()`: fine regions become coarse cells']
+          - ['**coarser, keeping variety** -- `aggregate_model_regions(clusters =)`: k process archetypes per cell']
+        columns: '(1fr,)'
+      - text: 'Aggregation is lossy: a coarse balance assumes unlimited transport inside the cell, which the fine model did not have. Compare with a fine benchmark.'
 
   - title: Subsetting
     items:
       - fn: subset_model_regions
         args: [object, region, boundary_prices]
+        note: 'A sub-territory; `boundary_prices =` gives severed routes a priced stub instead of an edge.'
       - code: |
           west <- subset_model_regions(mod,
             region = c("R02", "R03"))
         eval: false
       - fn: is_separable
         args: [object, region]
+        note: 'Whether the cut is exact: no route crosses it.'
       - fn: solve_by_region
         args: [object, name, regions, trade]
+        note: 'Cut, solve and store each region in turn.'
 
   - title: Aggregation
     items:
@@ -86,12 +111,16 @@ panels:
             geoscale = topia$geoscales$squares,
             level = "zone")
           get_region(zones)
+        note: 'R02 and R03 are aggregated into their common zone.'
       - fn: aggregate_model_regions
         args: [object, geoscale, level, clusters]
+        note: 'Returns a model on the coarse regions, with the pruned geoscale.'
       - fn: verify_aggregation
         args: [fine, coarse, tol]
+        note: 'What the aggregation conserved: totals of capacity, demand, resource.'
       - fn: model_clusters
         args: [object]
+        note: 'The clustering behind an aggregated model.'
 
   - title: Clusters within aggregated regions
     items:
@@ -104,20 +133,33 @@ panels:
                 features = c("invcost", "eff")),
               EWIN = 8))
         eval: false
+        note: 'Per technology family, never one k for the model; `k = "auto"` takes the best silhouette.'
       - fn: get_process_groups
         args: [x, regions]
+        note: 'Families of the same structure -- what can merge.'
       - fn: process_cluster_sweep
         args: [object, group, ks]
+        note: 'Dispersion and silhouette over a range of k, for a visual choice.'
 
   - title: Maps of results
     items:
       - fn: gg_map
         args: [object, type, level, comm, year]
+        note: 'Results by region on the map, at any level.'
       - fn: gg_trade_map
         args: [object, map, level]
+        note: 'Routes and flows between regions.'
       - code: |
           gg_map(scen, type = "capacity",
                  level = "zone", comm = "ELC")
         eval: false
+
+  - title: Pitfalls
+    items:
+      - bullets:
+          - 'A process cannot produce into a finer balance than its own location: the destination would be ambiguous.'
+          - 'A cost declared once on a coarse cell does not shrink when only some of its child regions are kept.'
+          - 'A coarse commodity balance is free transport inside the cell -- never use it for a network-constrained carrier like electricity.'
+          - '"Cluster" here groups regions; process clusters (*Vintages & clusters*) are a different concept.'
 
 see_also: [time, trade, geoscales]
