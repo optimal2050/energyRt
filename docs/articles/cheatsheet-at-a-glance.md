@@ -20,17 +20,35 @@ routes: a preset can name any solver its route supports.
 
 Backends
 
+|  |  |  |
+|----|----|----|
+| **software** | **install** | **check** |
+| GLPK | the R package *glpsol* from CRAN: it bundles the solver | [`en_check_glpk()`](https://energyRt.org/reference/en_check.html) |
+| GAMS | [gams.com/download](https://www.gams.com/download/), a licence, then [`set_gams_path()`](https://energyRt.org/reference/solver.html) | [`en_check_gams()`](https://energyRt.org/reference/en_check.html) |
+| JuMP | [juliaup](https://github.com/JuliaLang/juliaup), then [`en_install_julia_pkgs()`](https://energyRt.org/reference/en_install_julia_pkgs.html) | [`en_check_julia()`](https://energyRt.org/reference/en_check.html), [`en_check_julia_pkgs()`](https://energyRt.org/reference/en_check.html) |
+| Pyomo | [Miniforge](https://github.com/conda-forge/miniforge), then [`en_install_python_deps()`](https://energyRt.org/reference/en_install_python_deps.html) | [`en_check_python()`](https://energyRt.org/reference/en_check.html), [`en_check_pyomo()`](https://energyRt.org/reference/en_check.html) |
+| multimod | the R package, from GitHub: `optimal2050/multimod` | [`en_check_packages()`](https://energyRt.org/reference/en_check_packages.html) |
+| NEOS | nothing to install: [`set_neos_email()`](https://energyRt.org/reference/neos_email.html) | [`neos_ping()`](https://energyRt.org/reference/neos.html) |
+
 [`en_install_deps`](https://energyRt.org/reference/en_install_deps.html)`(julia, python, r, …)`
 
-Install the energyRt dependency library layer
+The Julia, Python and R libraries for the runtimes found.
 
 [`en_check_dependencies`](https://energyRt.org/reference/en_check.html)`(solver_pkgs, solve)`
 
-Detect external solver software and dependencies
+A status table for every route: found, version, path, next step.
 
 [`en_check_solve`](https://energyRt.org/reference/en_check.html)`(backends, timeout)`
 
-Detect external solver software and dependencies
+Solves a tiny model on each configured route.
+
+**Full installation.** The script
+[install.R](https://raw.githubusercontent.com/optimal2050/energyRt/master/inst/install.R)
+installs energyRt and its R dependencies:
+[`source()`](https://rdrr.io/r/base/source.html) it, then call
+`install_energyRt()`. Steps by operating system:
+[energyRt.org/articles/install](https://energyRt.org/articles/install.html).
+One solver route is enough.
 
 Data in
 
@@ -42,6 +60,16 @@ Data in
 | [`process_designer()`](https://energyRt.org/reference/process_designer.html) | a browser form that edits a spec (*shiny*) |
 | [`load_dataset()`](https://energyRt.org/reference/dataset_store.html) | a stored table, or the call that makes it, from the project |
 | [`load_model()`](https://energyRt.org/reference/model_store.html), [`load_repository()`](https://energyRt.org/reference/repo_store.html) | a model or its bricks from the project stores |
+
+**Calendars and regions.**
+[`newCalendar()`](https://energyRt.org/reference/newCalendar.html)
+builds on *timescales*; `newModel(geoscale = )` attaches a *geoscales*
+scale.
+[`recast_model_calendar()`](https://energyRt.org/reference/recast_model_calendar.html),
+[`aggregate_model_regions()`](https://energyRt.org/reference/aggregate_model_regions.html)
+and
+[`subset_model_regions()`](https://energyRt.org/reference/subset_model_regions.html)
+move a model to another resolution.
 
 Project storage
 
@@ -55,6 +83,9 @@ Project storage
 | [`set_storage_format()`](https://energyRt.org/reference/storage_format.html) | `"feather"` (Arrow IPC), `"parquet"`, `"csv"` |
 | [`set_storage_compression()`](https://energyRt.org/reference/storage_format.html) | `"zstd"`, `"lz4"`, `"uncompressed"` |
 | [`prepare_for_sharing()`](https://energyRt.org/reference/prepare_for_sharing.html) | a copy without machine and user information |
+
+Stored tables are plain Arrow, Parquet or CSV files: any program that
+reads those formats reads a scenario.
 
 To the solver and back
 
@@ -75,6 +106,18 @@ scen <- write_model(scen,
 scen <- solve_scenario(scen)
 scen <- read_solution(scen)
 ```
+
+A written run can be solved on another machine and read with
+`read_solution(solver.dir = )`.
+[`solve_model()`](https://energyRt.org/reference/solve_model.html) is
+the three stages in one call.
+
+**Matrix route.**
+[`multimod_from_energyRt()`](https://energyRt.org/reference/multimod_from_energyRt.html)
+builds a *multimod* model from an interpolated scenario and
+[`multimod_import_data()`](https://energyRt.org/reference/multimod_import_data.html)
+fills it; the `mm_*` presets do both, write the MPS file and decode the
+solution.
 
 Results out
 

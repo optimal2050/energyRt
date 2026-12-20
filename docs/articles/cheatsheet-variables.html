@@ -233,6 +233,7 @@ body.cs-page { margin: 0; background: #F7F8FA; }
 <div class="cs-main">
 <div class="band" style="--bw:1.3fr 1.35fr 1.35fr">
 <section class="panel"><div class="ph">Variables are the solution</div>
+<p>A <b>variable</b> is a column of the LP: the solver chooses its values. <a href="https://energyRt.org/reference/read.html"><code>read_solution()</code></a> reads them into <code>scen@modOut</code>, one table per variable, on the domain its map allows (<code>mvTechAct</code>, <code>mTechSpan</code>, ...). Names follow the parameters: <code>vTech…</code>, <code>vStorage…</code>, <code>vTrade…</code>, <code>vSup…</code>; <code>…Tot</code> is a total over processes.</p>
 <pre><code class="r"><span><span class="fu"><a href="../reference/getData.html">getData</a></span><span class="op">(</span><span class="va">scen</span>, name <span class="op">=</span> <span class="st">"vTechCap"</span>,</span>
 <span>        merge <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span> <span class="op">|&gt;</span></span>
 <span>  <span class="fu">select</span><span class="op">(</span><span class="va">name</span>, <span class="va">tech</span>, <span class="va">region</span>, <span class="va">year</span>, <span class="va">value</span><span class="op">)</span></span></code></pre>
@@ -244,7 +245,8 @@ body.cs-page { margin: 0; background: #F7F8FA; }
 3 vTechCap EGAS  R1      2045 0.0000925
 4 vTechCap EWIN  R1      2030 0.0153   
 5 vTechCap EWIN  R1      2035 0.0153   
-6 vTechCap EWIN  R1      2045 0.0153   </pre></section><section class="panel"><div class="ph">From costs to the objective</div>
+6 vTechCap EWIN  R1      2045 0.0153   </pre>
+<div class="cnote">A one-region model with gas (<code>EGAS</code>) and wind (<code>EWIN</code>), milestones 2030, 2035, 2045, solved with GLPK. Results are read as on the <i>Results</i> sheet: <a href="https://energyRt.org/reference/getData.html"><code>getData()</code></a>, <a href="https://energyRt.org/reference/get_variable.html"><code>get_variable()</code></a>, <code>timeframe</code>, <code>apply_weights</code>.</div></section><section class="panel"><div class="ph">From costs to the objective</div>
 <pre><code class="r">vTotalCost[r,y] = vSupCost + vTechEac + vTechFixom
   + vTechVarom + vTechRetCost + vStorageEac
   + vStorageFixom + vStorageVarom
@@ -255,7 +257,13 @@ body.cs-page { margin: 0; background: #F7F8FA; }
   + vTaxCost + vSubsCost + vTotalUserCosts
   + vDummyImportCost + vDummyExportCost
 vObjective = Σ(r,y) vTotalCost[r,y] × pPeriodLen[y]
-  × pDiscountFactor[r,y] × pObjWeight[r,y]</code></pre></section><section class="panel"><div class="ph">Verification</div>
+  × pDiscountFactor[r,y] × pObjWeight[r,y]</code></pre>
+<ul>
+<li>Each term is the cost of one milestone year, its flows summed over the timeslices with their weights: annual, undiscounted.</li>
+<li>Revenues enter with a minus: <code>vExportRowCost</code> (exports to the rest of the world), <code>vSubsCost</code> (subsidies).</li>
+<li>
+<code>vTechInv</code>, <code>vStorageInv</code>, <code>vTradeInv</code> (overnight investment) are reported only: investment reaches the objective as <code>…Eac</code>.</li>
+</ul></section><section class="panel"><div class="ph">Verification</div>
 <pre><code class="r"><span><span class="va">tc</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/getData.html">getData</a></span><span class="op">(</span><span class="va">scen</span>, name <span class="op">=</span> <span class="st">"vTotalCost"</span>,</span>
 <span>  apply_period_length <span class="op">=</span> <span class="cn">TRUE</span>, merge <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span>
 <span><span class="va">df</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/getData.html">getData</a></span><span class="op">(</span><span class="va">scen</span>, name <span class="op">=</span> <span class="st">"pDiscountFactor"</span>,</span>
@@ -266,71 +274,78 @@ vObjective = Σ(r,y) vTotalCost[r,y] × pPeriodLen[y]
 <span>  vObjective <span class="op">=</span> <span class="fu"><a href="../reference/get_variable.html">get_variable</a></span><span class="op">(</span><span class="va">scen</span>,</span>
 <span>    <span class="st">"vObjective"</span><span class="op">)</span><span class="op">$</span><span class="va">value</span><span class="op">)</span></span></code></pre>
 <pre class="out">       sum vObjective 
-  19.36555   19.36555 </pre></section>
+  19.36555   19.36555 </pre>
+<div class="cnote">
+<code>apply_period_length</code> multiplies by <code>pPeriodLen</code>; a missing discount factor is its default, 1. No weight is set, so <code>pObjWeight</code> is 1.</div>
+<ul>
+<li>
+<b>Free</b> (may be negative): the cost variables except <code>vStorageInv</code>, <code>vStorageEac</code>, <code>vTradeInv</code>, and <code>vBalance</code>, <code>vEmsFuelTot</code>, <code>vAggOutTot</code>. All others are <code>&gt;= 0</code>.</li>
+<li>Flows (<code>vTechOut</code>, <code>vSupOut</code>, ...) are per occurrence of a timeslice; capacities per milestone year; <code>vStorageLevel</code> is a level, never summed over timeslices.</li>
+</ul></section>
 </div>
 <div class="flow">
 <section class="panel"><div class="ph">Technology</div>
 <table class="table cols">
 <tr>
 <td><code>vTechAct</code></td>
-<td>Activity level of technology</td>
+<td>activity</td>
 <td class="unit">r,y,t,wyear</td>
 </tr>
 <tr>
 <td><code>vTechInp</code></td>
-<td>Input level</td>
+<td>input of a commodity</td>
 <td class="unit">c,r,y,t,wyear</td>
 </tr>
 <tr>
 <td><code>vTechOut</code></td>
-<td>Commodity output from technology - tech timeframe</td>
+<td>output of a commodity</td>
 <td class="unit">c,r,y,t,wyear</td>
 </tr>
 <tr>
 <td><code>vTechAInp</code></td>
-<td>Auxiliary commodity input</td>
+<td>auxiliary input</td>
 <td class="unit">c,r,y,t,wyear</td>
 </tr>
 <tr>
 <td><code>vTechAOut</code></td>
-<td>Auxiliary commodity output</td>
+<td>auxiliary output</td>
 <td class="unit">c,r,y,t,wyear</td>
 </tr>
 </table>
 <table class="table cols">
 <tr>
 <td><code>vTechNewCap</code></td>
-<td>New capacity</td>
+<td>new capacity, per year of the period</td>
 <td class="unit">ry</td>
 </tr>
 <tr>
 <td><code>vTechRetiredStock</code></td>
-<td>Early retired stock</td>
+<td>stock retired early</td>
 <td class="unit">ry</td>
 </tr>
 <tr>
 <td><code>vTechRetiredNewCap</code></td>
-<td>Early retired new capacity</td>
+<td>new capacity retired early, by vintage</td>
 <td class="unit">ryy</td>
 </tr>
 <tr>
 <td><code>vTechPhaseOut</code></td>
-<td>Capacity reaching the end of its operational life</td>
+<td>capacity reaching the end of its life</td>
 <td class="unit">ry</td>
 </tr>
 <tr>
 <td><code>vTechStockCap</code></td>
-<td>Surviving exogenous (legacy) capacity, after scheduled departures and early retirement</td>
+<td>surviving exogenous capacity (stock)</td>
 <td class="unit">ry</td>
 </tr>
 <tr>
 <td><code>vTechStockPhaseOut</code></td>
-<td>Exogenous capacity leaving on the decommissioning schedule</td>
+<td>stock leaving on its schedule</td>
 <td class="unit">ry</td>
 </tr>
 <tr>
 <td><code>vTechCap</code></td>
-<td>Total capacity of the technology</td>
+<td>installed capacity</td>
 <td class="unit">ry</td>
 </tr>
 </table></section><section class="panel"><div class="ph">Capacity accounting</div>
@@ -340,433 +355,436 @@ vObjective = Σ(r,y) vTotalCost[r,y] × pPeriodLen[y]
 vTechEac[y] = Σ(v paying) pTechEac[v]
   × pPeriodLen[v] × vTechNewCap[v]  − …
 vTechInv[y] = pTechInvcost[y]
-  × vTechNewCap[y]</code></pre></section><section class="panel"><div class="ph">Storage</div>
+  × vTechNewCap[y]</code></pre>
+<p><i>v</i> runs over the milestones built so far: <i>alive</i> within <code>olife</code>, <i>paying</i> within <code>payback</code> (else <code>olife</code>). Storage and trade capacities follow the same pattern.</p></section><section class="panel"><div class="ph">Storage</div>
 <table class="table cols">
 <tr>
 <td><code>vStorageAInp</code></td>
-<td>Aux-commodity input to storage</td>
+<td>auxiliary input</td>
 <td class="unit">c,r,y,t,wyear</td>
 </tr>
 <tr>
 <td><code>vStorageAOut</code></td>
-<td>Aux-commodity input from storage</td>
+<td>auxiliary output</td>
 <td class="unit">c,r,y,t,wyear</td>
 </tr>
 <tr>
 <td><code>vStorageInp</code></td>
-<td>Storage input</td>
+<td>charging</td>
 <td class="unit">c,r,y,t,wyear</td>
 </tr>
 <tr>
 <td><code>vStorageOut</code></td>
-<td>Storage output</td>
+<td>discharging</td>
 <td class="unit">c,r,y,t,wyear</td>
 </tr>
 <tr>
 <td><code>vStorageLevel</code></td>
-<td>Storage level</td>
+<td>stored amount (a level)</td>
 <td class="unit">c,r,y,t,wyear</td>
 </tr>
 <tr>
 <td><code>vStorageShort</code></td>
-<td>Storage level shortfall below a tier's target</td>
+<td>shortfall below a tier's level target</td>
 <td class="unit">tier,c,r,y,t,wyear</td>
 </tr>
 </table>
 <table class="table cols">
 <tr>
 <td><code>vStorageOutStockCap</code></td>
-<td>Surviving exogenous (legacy) storage discharging capacity</td>
+<td>surviving discharger stock</td>
 <td class="unit">ry</td>
 </tr>
 <tr>
 <td><code>vStorageInpStockCap</code></td>
-<td>Surviving exogenous (legacy) storage charging capacity</td>
+<td>surviving charger stock</td>
 <td class="unit">ry</td>
 </tr>
 <tr>
 <td><code>vStorageStgStockCap</code></td>
-<td>Surviving exogenous (legacy) storage energy (reservoir) capacity</td>
+<td>surviving reservoir stock</td>
 <td class="unit">ry</td>
 </tr>
 <tr>
 <td><code>vStorageStockPhaseOut</code></td>
-<td>Exogenous storage capacity leaving on the decommissioning schedule</td>
+<td>stock leaving on its schedule</td>
 <td class="unit">ry</td>
 </tr>
 <tr>
 <td><code>vStoragePhaseOut</code></td>
-<td>Storage capacity reaching the end of its operational life</td>
+<td>capacity reaching the end of its life</td>
 <td class="unit">ry</td>
 </tr>
 <tr>
 <td><code>vStorageOutRetiredStock</code></td>
-<td>Early retired storage discharging stock</td>
+<td>discharger stock retired early</td>
 <td class="unit">ry</td>
 </tr>
 <tr>
 <td><code>vStorageOutRetiredNewCap</code></td>
-<td>Early retired new storage discharging capacity</td>
+<td>new discharger capacity retired early</td>
 <td class="unit">ryy</td>
 </tr>
 <tr>
 <td><code>vStorageInpRetiredStock</code></td>
-<td>Early retired storage charging stock</td>
+<td>charger stock retired early</td>
 <td class="unit">ry</td>
 </tr>
 <tr>
 <td><code>vStorageInpRetiredNewCap</code></td>
-<td>Early retired new storage charging capacity</td>
+<td>new charger capacity retired early</td>
 <td class="unit">ryy</td>
 </tr>
 <tr>
 <td><code>vStorageStgRetiredStock</code></td>
-<td>Early retired storage energy (reservoir) stock</td>
+<td>reservoir stock retired early</td>
 <td class="unit">ry</td>
 </tr>
 <tr>
 <td><code>vStorageStgRetiredNewCap</code></td>
-<td>Early retired new storage energy (reservoir) capacity</td>
+<td>new reservoir capacity retired early</td>
 <td class="unit">ryy</td>
 </tr>
 <tr>
 <td><code>vStorageOutCap</code></td>
-<td>Storage capacity</td>
+<td>discharger capacity</td>
 <td class="unit">ry</td>
 </tr>
 <tr>
 <td><code>vStorageOutNewCap</code></td>
-<td>Storage new capacity</td>
+<td>new discharger capacity</td>
 <td class="unit">ry</td>
 </tr>
 <tr>
 <td><code>vStorageStgCap</code></td>
-<td>Storage energy (storing) capacity</td>
+<td>reservoir (energy) capacity</td>
 <td class="unit">ry</td>
 </tr>
 <tr>
 <td><code>vStorageInpCap</code></td>
-<td>Storage charging (input) capacity</td>
+<td>charger capacity</td>
 <td class="unit">ry</td>
 </tr>
 <tr>
 <td><code>vStorageInpNewCap</code></td>
-<td>Storage new charging (input) capacity</td>
+<td>new charger capacity</td>
 <td class="unit">ry</td>
 </tr>
 <tr>
 <td><code>vStorageStgNewCap</code></td>
-<td>Storage new energy (storing) capacity</td>
+<td>new reservoir capacity</td>
 <td class="unit">ry</td>
 </tr>
 </table></section><section class="panel"><div class="ph">Trade</div>
 <table class="table cols">
 <tr>
 <td><code>vTradeRetiredStock</code></td>
-<td>Early retired trade stock</td>
+<td>stock retired early</td>
 <td class="unit">y</td>
 </tr>
 <tr>
 <td><code>vTradeRetiredNewCap</code></td>
-<td>Early retired new trade capacity</td>
+<td>new capacity retired early</td>
 <td class="unit">yy</td>
 </tr>
 <tr>
 <td><code>vTradeStockCap</code></td>
-<td>Surviving exogenous (legacy) trade capacity</td>
+<td>surviving stock</td>
 <td class="unit">y</td>
 </tr>
 <tr>
 <td><code>vTradePhaseOut</code></td>
-<td>Trade capacity reaching the end of its operational life</td>
+<td>capacity reaching the end of its life</td>
 <td class="unit">y</td>
 </tr>
 <tr>
 <td><code>vTradeStockPhaseOut</code></td>
-<td>Exogenous trade capacity leaving on the decommissioning schedule</td>
+<td>stock leaving on its schedule</td>
 <td class="unit">y</td>
 </tr>
 <tr>
 <td><code>vTradeIr</code></td>
-<td>Total physical trade flows between regions</td>
+<td>flow on a route, at the sender</td>
 <td class="unit">c,r,r,y,t,wyear</td>
 </tr>
 <tr>
 <td><code>vTradeIrAInp</code></td>
-<td>Trade auxilari input</td>
+<td>auxiliary input</td>
 <td class="unit">c,r,y,t,wyear</td>
 </tr>
 <tr>
 <td><code>vTradeIrAOut</code></td>
-<td>Trade auxilari output</td>
+<td>auxiliary output</td>
 <td class="unit">c,r,y,t,wyear</td>
 </tr>
 <tr>
 <td><code>vTradeCap</code></td>
-<td>Trade capacity</td>
+<td>route capacity</td>
 <td class="unit">y</td>
 </tr>
 <tr>
 <td><code>vTradeNewCap</code></td>
-<td>New trade capacity</td>
+<td>new route capacity</td>
 <td class="unit">y</td>
 </tr>
-</table></section><section class="panel"><div class="ph">Supply, demand, rest of the world</div>
+</table>
+<p><code>vTradeIr</code> is indexed by <code>src</code> and <code>dst</code>; the receiver gets it times <code>pTradeIrEff</code>.</p></section><section class="panel"><div class="ph">Supply, demand, rest of the world</div>
 <table class="table cols">
 <tr>
 <td><code>vSupOut</code></td>
-<td>Output of supply</td>
+<td>supply used</td>
 <td class="unit">c,r,y,t,wyear</td>
 </tr>
 <tr>
 <td><code>vSupReserve</code></td>
-<td>Cumulative supply (weighted)</td>
+<td>cumulative supply over the horizon</td>
 <td class="unit">cr</td>
 </tr>
 <tr>
 <td><code>vDemInp</code></td>
-<td>Input to demand</td>
+<td>demand met (equals pDemand)</td>
 <td class="unit">c,r,y,t,wyear</td>
 </tr>
 <tr>
 <td><code>vExportRowCum</code></td>
-<td>Cumulative export to the ROW</td>
+<td>cumulative export</td>
 <td class="unit">c</td>
 </tr>
 <tr>
 <td><code>vExportRow</code></td>
-<td>Export to the ROW</td>
+<td>export to the rest of the world</td>
 <td class="unit">c,r,y,t,wyear</td>
 </tr>
 <tr>
 <td><code>vImportRowCum</code></td>
-<td>Cumulative import from the ROW</td>
+<td>cumulative import</td>
 <td class="unit">c</td>
 </tr>
 <tr>
 <td><code>vImportRow</code></td>
-<td>Import from the ROW</td>
+<td>import from the rest of the world</td>
 <td class="unit">c,r,y,t,wyear</td>
 </tr>
 </table></section><section class="panel"><div class="ph">Balances, totals, emissions</div>
 <table class="table cols">
 <tr>
 <td><code>vEmsFuelTot</code></td>
-<td>Total emissions from fuels combustion (technologies)</td>
+<td>emissions from fuel burnt</td>
 <td class="unit">c,r,y,t,wyear</td>
 </tr>
 <tr>
 <td><code>vBalance</code></td>
-<td>Net commodity balance (all sources)</td>
+<td>output − input of a commodity</td>
 <td class="unit">c,r,y,t,wyear</td>
 </tr>
 <tr>
 <td><code>vAggOutTot</code></td>
-<td>Aggregated commodity output (weighted)</td>
+<td>output of an aggregate commodity</td>
 <td class="unit">c,r,y,t,wyear</td>
 </tr>
 <tr>
 <td><code>vOutTot</code></td>
-<td>Total commodity output (all processes) (weighted)</td>
+<td>total output, all sources</td>
 <td class="unit">c,r,y,t,wyear</td>
 </tr>
 <tr>
 <td><code>vInpTot</code></td>
-<td>Total commodity input (all processes) (weighted)</td>
+<td>total input, all uses</td>
 <td class="unit">c,r,y,t,wyear</td>
 </tr>
 <tr>
 <td><code>vSupOutTot</code></td>
-<td>Total commodity supply (weighted)</td>
+<td>total supply</td>
 <td class="unit">c,r,y,t,wyear</td>
 </tr>
 <tr>
 <td><code>vTechInpTot</code></td>
-<td>Total commodity (main &amp; aux) input to technologies (weighted)</td>
+<td>technology input, main + aux</td>
 <td class="unit">c,r,y,t,wyear</td>
 </tr>
 <tr>
 <td><code>vTechOutTot</code></td>
-<td>Total commodity (main &amp; aux) output from technologies (weighted)</td>
+<td>technology output, main + aux</td>
 <td class="unit">c,r,y,t,wyear</td>
 </tr>
 <tr>
 <td><code>vStorageInpTot</code></td>
-<td>Total commodity (main &amp; aux) input to storage (weighted)</td>
+<td>input to storages</td>
 <td class="unit">c,r,y,t,wyear</td>
 </tr>
 <tr>
 <td><code>vStorageOutTot</code></td>
-<td>Total commodity (main &amp; aux) output from storage (weighted)</td>
+<td>output of storages</td>
 <td class="unit">c,r,y,t,wyear</td>
 </tr>
 <tr>
 <td><code>vDummyImport</code></td>
-<td>Dummy import (for debugging)</td>
+<td>balance slack, import (debug)</td>
 <td class="unit">c,r,y,t,wyear</td>
 </tr>
 <tr>
 <td><code>vDummyExport</code></td>
-<td>Dummy export (for debugging)</td>
+<td>balance slack, export (debug)</td>
 <td class="unit">c,r,y,t,wyear</td>
 </tr>
 <tr>
 <td><code>vImportTot</code></td>
-<td>Total regional import (Ir + ROW) (weighted)</td>
+<td>trade received + ROW import</td>
 <td class="unit">c,r,y,t,wyear</td>
 </tr>
 <tr>
 <td><code>vExportTot</code></td>
-<td>Total regional export (Ir + ROW) (weighted)</td>
+<td>trade sent + ROW export</td>
 <td class="unit">c,r,y,t,wyear</td>
 </tr>
 <tr>
 <td><code>vTradeIrAInpTot</code></td>
-<td>Trade total auxilari input (weighted)</td>
+<td>auxiliary input to trade</td>
 <td class="unit">c,r,y,t,wyear</td>
 </tr>
 <tr>
 <td><code>vTradeIrAOutTot</code></td>
-<td>Trade auxilari output total (weighted)</td>
+<td>auxiliary output of trade</td>
 <td class="unit">c,r,y,t,wyear</td>
 </tr>
-</table></section><section class="panel"><div class="ph">Costs of processes</div>
+</table>
+<p><code>vBalance = vOutTot − vInpTot</code>, kept <code>&gt;= 0</code> (commodity <code>limtype</code> <code>"LO"</code>, the default), <code>&lt;= 0</code> (<code>"UP"</code>) or <code>= 0</code> (<code>"FX"</code>). <code>vEmsFuelTot</code> = <code>pEmissionFactor</code> × <code>pTechEmisComm</code> × fuel input.</p></section><section class="panel"><div class="ph">Costs of processes</div>
 <table class="table cols">
 <tr>
 <td><code>vTechInv</code></td>
-<td>Overnight investment costs</td>
+<td>overnight investment (reported)</td>
 <td class="unit">ry</td>
 </tr>
 <tr>
 <td><code>vTechEac</code></td>
-<td>Annualized investment costs</td>
+<td>annualised investment</td>
 <td class="unit">ry</td>
 </tr>
 <tr>
 <td><code>vTechRetCost</code></td>
-<td>Early retirement costs</td>
+<td>early retirement cost</td>
 <td class="unit">ry</td>
 </tr>
 <tr>
 <td><code>vTechFixom</code></td>
-<td>Fixed O&amp;M costs</td>
+<td>fixed O&amp;M</td>
 <td class="unit">ry</td>
 </tr>
 <tr>
 <td><code>vTechVarom</code></td>
-<td>Variable O&amp;M costs (AVarom + CVarom + ActVarom)</td>
+<td>variable O&amp;M</td>
 <td class="unit">ry</td>
 </tr>
 <tr>
 <td><code>vStorageFixom</code></td>
-<td>Storage fixed O&amp;M costs</td>
+<td>fixed O&amp;M</td>
 <td class="unit">ry</td>
 </tr>
 <tr>
 <td><code>vStorageVarom</code></td>
-<td>Storage variable O&amp;M costs</td>
+<td>variable O&amp;M</td>
 <td class="unit">ry</td>
 </tr>
 <tr>
 <td><code>vStorageShortCost</code></td>
-<td>Storage level shortfall costs (weighted)</td>
+<td>cost of level shortfalls</td>
 <td class="unit">ry</td>
 </tr>
 <tr>
 <td><code>vTradeEac</code></td>
-<td>Annualized investments in Interregional trade capacity</td>
+<td>annualised investment</td>
 <td class="unit">ry</td>
 </tr>
 <tr>
 <td><code>vTradeFixom</code></td>
-<td>Interregional trade fixed O&amp;M costs</td>
+<td>fixed O&amp;M</td>
 <td class="unit">ry</td>
 </tr>
 <tr>
 <td><code>vTradeRetCost</code></td>
-<td>Trade early retirement costs</td>
+<td>early retirement cost</td>
 <td class="unit">ry</td>
 </tr>
 <tr>
 <td><code>vStorageRetCost</code></td>
-<td>Storage early retirement costs</td>
+<td>early retirement cost</td>
 <td class="unit">ry</td>
 </tr>
 <tr>
 <td><code>vStorageInv</code></td>
-<td>Storage investments</td>
+<td>overnight investment (reported)</td>
 <td class="unit">ry</td>
 </tr>
 <tr>
 <td><code>vStorageEac</code></td>
-<td>Storage EAC investments</td>
+<td>annualised investment</td>
 <td class="unit">ry</td>
 </tr>
 <tr>
 <td><code>vTradeInv</code></td>
-<td>Investment in trade capacity (overnight)</td>
+<td>overnight investment (reported)</td>
 <td class="unit">ry</td>
 </tr>
 </table></section><section class="panel"><div class="ph">Other costs and the objective</div>
 <table class="table cols">
 <tr>
 <td><code>vSupCost</code></td>
-<td>Supply costs (weighted)</td>
+<td>supply cost</td>
 <td class="unit">ry</td>
 </tr>
 <tr>
 <td><code>vTotalCost</code></td>
-<td>Regional annual total costs (weighted)</td>
+<td>all costs of a region and year</td>
 <td class="unit">ry</td>
 </tr>
 <tr>
 <td><code>vObjective</code></td>
-<td>Objective costs</td>
+<td>the objective, minimised</td>
 <td class="unit"></td>
 </tr>
 <tr>
 <td><code>vTaxCost</code></td>
-<td>Total tax levies (tax costs)</td>
+<td>taxes, by levy</td>
 <td class="unit">levy,r,y</td>
 </tr>
 <tr>
 <td><code>vSubsCost</code></td>
-<td>Total subsidies (substracted from costs)</td>
+<td>subsidies, by levy (negative)</td>
 <td class="unit">levy,r,y</td>
 </tr>
 <tr>
 <td><code>vDummyImportCost</code></td>
-<td>Dummy import costs (weighted)</td>
+<td>cost of the import slack</td>
 <td class="unit">cry</td>
 </tr>
 <tr>
 <td><code>vDummyExportCost</code></td>
-<td>Dummy export costs (weighted)</td>
+<td>cost of the export slack</td>
 <td class="unit">cry</td>
 </tr>
 <tr>
 <td><code>vImportIrCost</code></td>
-<td>Import costs from other regions</td>
+<td>markup paid by the receiver</td>
 <td class="unit">ry</td>
 </tr>
 <tr>
 <td><code>vExportIrCost</code></td>
-<td>Credits (revenue) for export to other regions</td>
+<td>sender: flow cost − markup</td>
 <td class="unit">ry</td>
 </tr>
 <tr>
 <td><code>vImportRowCost</code></td>
-<td>Import costs from the ROW</td>
+<td>import bill, rest of the world</td>
 <td class="unit">ry</td>
 </tr>
 <tr>
 <td><code>vExportRowCost</code></td>
-<td>Credits for export to the ROW</td>
+<td>export revenue (negative)</td>
 <td class="unit">ry</td>
 </tr>
 <tr>
 <td><code>vTotalUserCosts</code></td>
-<td>Total additional costs (set by user)</td>
+<td>newCosts() terms</td>
 <td class="unit">ry</td>
 </tr>
 </table></section><section class="panel"><div class="ph">Reading variables</div>
@@ -775,6 +793,7 @@ vTechInv[y] = pTechInvcost[y]
    &lt;fctr&gt; &lt;fctr&gt; &lt;int&gt;        &lt;num&gt;
 1:   EGAS     R1  2030 9.250009e-05
 …</pre>
+<div class="cnote">One variable as stored: no filters, no labels. <a href="https://energyRt.org/reference/getData.html"><code>getData()</code></a> adds the scenario, names and filters.</div>
 <table class="table kv">
 <tr>
 <td><code>parameters = FALSE</code></td>
@@ -788,21 +807,47 @@ vTechInv[y] = pTechInvcost[y]
 <td><code>findData(scen, "variables")</code></td>
 <td>what the solution holds</td>
 </tr>
-</table></section><section class="panel"><div class="ph">Computed in R</div>
+</table>
+<p>Annual totals, weights, aggregation and comparisons: see the <i>Results</i> sheet.</p></section><section class="panel"><div class="ph">Computed in R</div>
+<p>Two more come with a solution, built by <a href="https://energyRt.org/reference/read.html"><code>read_solution()</code></a> rather than the solver: <code>vTechEmsFuel</code> (emissions by technology) and <code>vUserCosts</code> (by <a href="https://energyRt.org/reference/newCosts.html"><code>newCosts()</code></a> object).</p>
 <pre><code class="r"><span><span class="fu"><a href="../reference/getData.html">getData</a></span><span class="op">(</span><span class="va">scen</span>, name <span class="op">=</span> <span class="st">"vTechEmsFuel"</span>,</span>
 <span>  year <span class="op">=</span> <span class="fl">2030</span>, merge <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span> <span class="op">|&gt;</span></span>
 <span>  <span class="fu">select</span><span class="op">(</span><span class="va">tech</span>, <span class="va">comm</span>, <span class="va">timeslice</span>, <span class="va">value</span><span class="op">)</span></span></code></pre>
 <pre class="out"># A tibble: 1 × 4
   tech  comm  timeslice  value
   &lt;chr&gt; &lt;chr&gt; &lt;chr&gt;      &lt;dbl&gt;
-1 EGAS  CO2   WIN       0.0400</pre></section><section class="panel"><div class="ph">Dimensions</div>
-<table class="table kv"><tr>
+1 EGAS  CO2   WIN       0.0400</pre></section><section class="panel"><div class="ph">Pitfalls</div>
+<ul>
+<li>Costs are per milestone year and undiscounted; only <code>vObjective</code> is discounted and summed over the horizon.</li>
+<li>
+<code>v…NewCap</code> is a yearly rate, as its <code>ncap.*</code> bounds: × <code>pPeriodLen</code> for what a period adds.</li>
+<li>Summing a capacity over years, or <code>vStorageLevel</code> over timeslices, has no meaning.</li>
+</ul></section><section class="panel"><div class="ph">Dimensions</div>
+<table class="table kv">
+<tr>
+<td>
+<b>r</b> region</td>
+<td>
+<b>y</b> year</td>
+<td>
+<b>t</b> timeslice</td>
+</tr>
+<tr>
+<td>
+<b>c</b> commodity</td>
+<td>
+<b>rr</b> src, dst</td>
+<td>
+<b>yy</b> built, retired</td>
+</tr>
+<tr>
 <td>
 <code>levy</code>, <code>tier</code>
 </td>
 <td>spelled out</td>
 <td>process: dropped</td>
-</tr></table></section>
+</tr>
+</table></section>
 </div>
 <footer class="cs-foot"><span class="cs-see">See also: <a href="https://energyRt.org/articles/cheatsheet-parameters.html">Parameters</a> · <a href="https://energyRt.org/articles/cheatsheet-equations.html">Equations</a> · <a href="https://energyRt.org/articles/cheatsheet-results.html">Results</a> · <a href="https://energyRt.org/articles/cheatsheet-constraints.html">Custom constraints</a></span>
 </footer>

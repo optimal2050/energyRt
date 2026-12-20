@@ -41,7 +41,8 @@ solve_scenario(
   tmp.dir = NULL,
   tmp.del = NULL,
   exclude = NULL,
-  duals = NULL
+  duals = NULL,
+  continue = FALSE
 )
 
 # S4 method for class 'model,character'
@@ -230,6 +231,18 @@ solve(a, b, ...)
   Pyomo routes return the duals of every row; a GAMS run returns them
   with GDX output (`gams_gdx_*` presets). A solver preset may carry
   `duals` too.
+
+- continue:
+
+  logical, for a run solved on a solve service: go on from the job the
+  service ran for it instead of writing and sending the matrix again. A
+  job that stopped at its time limit runs its next round from where it
+  stopped; one that finished with its solver state kept (`keep_state` on
+  the preset) is followed by a job that starts from that solved point;
+  any other is run once more from the start. The solver settings are the
+  first job's; the preset's GPU and time limit apply. The new solution
+  replaces the run's. A run with no such job is refused. See
+  [`mm_run()`](https://energyRt.org/reference/mm_run.md).
 
 - a, b:
 

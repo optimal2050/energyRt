@@ -132,8 +132,8 @@ draw(
 
 - box_width, box_height:
 
-  width and height of the process box, as shares of the figure's square
-  area. The defaults depend on the class.
+  width and height of the process box, as shares of the width and the
+  height of the drawing area. The defaults depend on the class.
 
 - max_facets:
 
@@ -168,6 +168,14 @@ draw(
   outputs; `"bars"` draws them as translucent bars; `"flow"` draws lines
   from each input through its group to `use`, on to `act` and out to
   each output.
+
+- area:
+
+  the drawing area of the figure, as width over height: `"auto"` (the
+  default) follows the shape of the device from square up to 1.5, so the
+  box widens in a wide figure and its labels keep their room; `"square"`
+  keeps the box the same shape on any device; `"fill"` takes the whole
+  device; a number is that ratio.
 
 ## Value
 

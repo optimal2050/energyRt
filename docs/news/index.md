@@ -587,10 +587,11 @@ and debugging continue. Upgrading from 0.50 is not a drop-in: see
   that many rounds. The run’s matrix check goes with the job as numbers
   for the service’s solve statistics.
 
-- `mm_run(dir, resend = TRUE)` solves a written matrix again on the
-  solve service, from the copy the service holds when it still has one;
-  `min_vram_gb` and `gpu_class` name the GPU for it. Nothing is
-  interpolated or written again.
+- `solve_scenario(continue = TRUE)` and `mm_run(dir, continue = TRUE)`
+  go on from a job already solved on the solve service, on the matrix
+  the service holds: the next round, a start from the kept solved point,
+  or the same solve again; `min_vram_gb` and `gpu_class` name the GPU
+  for it. Nothing is interpolated or written again.
 
 - A cloud solve sends the matrix’s size, so the service chooses a GPU it
   fits; `solver_options$mmcloud` gains `min_vram_gb` and `gpu_class` to
@@ -1611,8 +1612,10 @@ and debugging continue. Upgrading from 0.50 is not a drop-in: see
 - `draw(brackets = )` on a technology: `"rounded"` brackets, `"bars"` or
   `"flow"` lines.
 
-- [`draw()`](https://energyRt.org/reference/draw.md) keeps the box ratio
-  on any device; `box_width` and `box_height` set it for every class.
+- `draw(area = )`: the figure follows the shape of the device from
+  square to 1.5 times as wide (`"auto"`), keeps the box’s shape on any
+  device (`"square"`), or fills the device; `box_width` and `box_height`
+  size the box for every class.
 
 - [`draw()`](https://energyRt.org/reference/draw.md) shows a demand’s
   `scale` and weather link, the reserve of an export and an import, the
@@ -3074,8 +3077,8 @@ and debugging continue. Upgrading from 0.50 is not a drop-in: see
   longer repeats arrows.
 - [`newCosts()`](https://energyRt.org/reference/newCosts.md) is
   debugged, with an example in the Topia tutorial.
-- [`tsl2hour()`](https://optimal2050.github.io/timescales/r/reference/timeslice_conversions.html)
-  identifies n-digit hours; it previously worked for two only.
+- `tsl2hour()` identifies n-digit hours; it previously worked for two
+  only.
 
 ## energyRt 0.50.7-dev
 

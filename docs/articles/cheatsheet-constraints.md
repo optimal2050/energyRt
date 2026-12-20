@@ -30,10 +30,18 @@ CO2CAP <- newConstraint("CO2CAP",
 
 The resulting equations
 
+For each row of `for.each` (here: CO2 in 2030, 2040, 2050):
+
 ``` r
 Σ(region, timeslice) vEmsFuelTot[CO2, y]
      <= rhs[y]       # 500, 300, 100
 ```
+
+Each term is `Σ mult × variable`, summed over the sets that `for.each`
+does not fix and narrowed by `for.sum`. Several terms add up on the
+left.
+
+Verification without a solver:
 
 ``` r
 scen <- interpolate_model(mod, CO2CAP,
@@ -77,7 +85,8 @@ newConstraint()
 
 [`newConstraint`](https://energyRt.org/reference/newConstraint.html)`(name, desc, ..., eq, for.each, rhs, defVal, interpolation)`
 
-Create constraint object to add custom constraints to the model.
+Each `...` argument is one left-hand term, a
+[`list()`](https://rdrr.io/r/base/list.html); its name is a label.
 
 `name` chr set name
 
@@ -115,6 +124,8 @@ RES30 <- newConstraint("RES30",
   rhs = 0, defVal = 0)
 ```
 
+`wind − 0.3 × all ≥ 0`: at least 30% of power from wind, per year.
+
 A total over the horizon
 
 ``` r
@@ -124,6 +135,10 @@ NEWGAS <- newConstraint("NEWGAS",
     for.sum = list(tech = "EGAS")),
   rhs = 2, defVal = 2)
 ```
+
+No `for.each`: one equation, summed over everything -- regions and
+years. `vTechNewCap` is a yearly rate: a milestone enters once, whatever
+the length of its period.
 
 Targeting families
 
@@ -136,17 +151,22 @@ SEL <- newConstraint("SEL", eq = "<=",
   rhs = 50, defVal = 50)
 ```
 
+`process_`, `classes`, `vintage`, `cluster`: select processes without
+listing them.
+
 ``` r
 scen <- interpolate_model(mod, RES30,
   NEWGAS, SEL, name = "POL2",
   ondisk = FALSE)
 ```
 
+All three accepted by the model.
+
 Extra costs
 
 [`newCosts`](https://energyRt.org/reference/newCosts.html)`(name, variable, mult, subset, …)`
 
-Create new costs object
+Adds `Σ mult × variable` to the objective.
 
 `name` chr set name
 
@@ -171,6 +191,11 @@ FEE <- newCosts("FEE",
 
 Taxes and subsidies
 
+For a price on a flow, a capacity or an emission,
+[`newTax()`](https://energyRt.org/reference/newTax.html) and
+[`newSubsidy()`](https://energyRt.org/reference/newSubsidy.html) are
+shorter than a constraint -- see *Model bricks*.
+
 ``` r
 CO2TAX <- newTax("CO2TAX", comm = "CO2",
   tax = data.frame(bal = 50))
@@ -180,22 +205,40 @@ CO2TAX <- newTax("CO2TAX", comm = "CO2",
 
 Variables to constrain
 
-|  |  |  |
-|----|----|----|
-| `vEmsFuelTot` | Total emissions from fuels combustion (technologies) | c,r,y,t,wyear |
-| `vBalance` | Net commodity balance (all sources) | c,r,y,t,wyear |
-| `vTechNewCap` | New capacity | ry |
-| `vTechCap` | Total capacity of the technology | ry |
-| `vTechAct` | Activity level of technology | r,y,t,wyear |
-| `vTechInp` | Input level | c,r,y,t,wyear |
-| `vTechOut` | Commodity output from technology - tech timeframe | c,r,y,t,wyear |
-| `vSupOut` | Output of supply | c,r,y,t,wyear |
-| `vDemInp` | Input to demand | c,r,y,t,wyear |
-| `vStorageOut` | Storage output | c,r,y,t,wyear |
-| `vStorageLevel` | Storage level | c,r,y,t,wyear |
-| `vTradeIr` | Total physical trade flows between regions | c,r,r,y,t,wyear |
-| `vExportRow` | Export to the ROW | c,r,y,t,wyear |
-| `vImportRow` | Import from the ROW | c,r,y,t,wyear |
+|                 |                                     |                 |
+|-----------------|-------------------------------------|-----------------|
+| `vEmsFuelTot`   | Emissions from fuel combustion      | c,r,y,t,wyear   |
+| `vBalance`      | Net commodity balance (all sources) | c,r,y,t,wyear   |
+| `vTechNewCap`   | New capacity                        | ry              |
+| `vTechCap`      | Total capacity of the technology    | ry              |
+| `vTechAct`      | Activity level of technology        | r,y,t,wyear     |
+| `vTechInp`      | Input level                         | c,r,y,t,wyear   |
+| `vTechOut`      | Output of a main commodity          | c,r,y,t,wyear   |
+| `vSupOut`       | Output of supply                    | c,r,y,t,wyear   |
+| `vDemInp`       | Input to demand                     | c,r,y,t,wyear   |
+| `vStorageOut`   | Storage output                      | c,r,y,t,wyear   |
+| `vStorageLevel` | Storage level                       | c,r,y,t,wyear   |
+| `vTradeIr`      | Trade flow between regions          | c,r,r,y,t,wyear |
+| `vExportRow`    | Export to the rest of the world     | c,r,y,t,wyear   |
+| `vImportRow`    | Import from the rest of the world   | c,r,y,t,wyear   |
+
+Two sets with the same name (`vTradeIr` has two regions) are addressed
+as `src`, `dst` in `for.each` and `for.sum`.
+
+Pitfalls
+
+- Always set `defVal`: without it a missing `rhs` row is 0, and a `<=`
+  cap at zero disables the constrained variables.
+- A `for.sum` name that matches nothing is an error, not a silent zero.
+- A year outside the horizon drops the row, with a warning.
+- A variable present at several time levels: pin one with `timeframe =`
+  (and `geoframe =` for regions), so levels are not summed together.
+- Use the owning process's own bounds (`cap.up`, `af.up`) where they
+  suffice; constraints are for rules across objects.
+- A term with `lag.year` or `lead.year` reads the previous or the next
+  milestone; its `mult` is raised to the years between them.
+- To see what a constraint costs, solve with `duals = "<name>"`; to see
+  how far the model would go without it, with `exclude = "<name>"`.
 
 See also: [Model
 bricks](https://energyRt.org/articles/cheatsheet-bricks.html) ·

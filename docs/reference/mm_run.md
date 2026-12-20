@@ -20,7 +20,7 @@ mm_run(
   dir = ".",
   verbose = TRUE,
   stream = TRUE,
-  resend = FALSE,
+  continue = FALSE,
   min_vram_gb = NULL,
   gpu_class = NULL
 )
@@ -44,13 +44,17 @@ mm_run(
   this process, leaving the log to be read afterwards (or followed by
   hand).
 
-- resend:
+- continue:
 
-  for a solve service: solve the matrix again instead of collecting the
-  job already recorded in the directory (`cloud_job.yml`) – after a job
-  that failed, or ran out of time. The service solves the matrix it
-  still holds, so nothing is uploaded; one it no longer keeps is sent
-  again.
+  for a solve service: go on from the job already recorded in the
+  directory (`cloud_job.yml`) instead of collecting its result. A job
+  that stopped at its time limit runs its next round from where it
+  stopped; one that finished with its solver state kept (`keep_state` on
+  the preset) is followed by a job that starts from that solved point;
+  any other is run once more from the start. The service solves the
+  matrix it holds, so nothing is uploaded; a matrix it no longer keeps
+  is sent and solved from the start. `FALSE` (the default) collects the
+  recorded job, or sends the matrix when no job is recorded for it.
 
 - min_vram_gb, gpu_class:
 
@@ -69,7 +73,7 @@ the solver's status, invisibly.
 Nothing is interpolated or written again: the run directory holds the
 matrix and the solve settings.
 
-    mm_run(dir, resend = TRUE, gpu_class = "V3")
+    mm_run(dir, continue = TRUE, gpu_class = "V3")
     scen <- read_solution(scen, run = "<run>", save = TRUE)
 
 ## See also

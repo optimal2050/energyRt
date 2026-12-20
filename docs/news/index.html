@@ -187,7 +187,7 @@
 <li><p>A cloud solve returns the duals the run asked for (<code>solve_scenario(duals = )</code>), decoded into <code>@modOut@duals</code> as on the local routes.</p></li>
 <li><p><code>solver_options$mmcloud</code> gains <code>diagnostics</code>, on by default: the service makes per-equation tables while it solves, named from the run’s matrix index, which goes with the job. <code>diagnostics = FALSE</code> switches it off.</p></li>
 <li><p><code>solver_options$mmcloud</code> gains <code>rounds</code>: a cloud solve that reaches its time limit is queued again and continues where it stopped, up to that many rounds. The run’s matrix check goes with the job as numbers for the service’s solve statistics.</p></li>
-<li><p><code>mm_run(dir, resend = TRUE)</code> solves a written matrix again on the solve service, from the copy the service holds when it still has one; <code>min_vram_gb</code> and <code>gpu_class</code> name the GPU for it. Nothing is interpolated or written again.</p></li>
+<li><p><code>solve_scenario(continue = TRUE)</code> and <code>mm_run(dir, continue = TRUE)</code> go on from a job already solved on the solve service, on the matrix the service holds: the next round, a start from the kept solved point, or the same solve again; <code>min_vram_gb</code> and <code>gpu_class</code> name the GPU for it. Nothing is interpolated or written again.</p></li>
 <li><p>A cloud solve sends the matrix’s size, so the service chooses a GPU it fits; <code>solver_options$mmcloud</code> gains <code>min_vram_gb</code> and <code>gpu_class</code> to name the GPU instead.</p></li>
 <li><p><code>read_solution(wait = TRUE)</code> waits on the scenario’s active run when <code>run</code> is not given, so <code>read(scen, wait = TRUE)</code> collects a <code>solve_scenario(wait = FALSE)</code>.</p></li>
 <li><p>The matrix route parses the model template once per session; launching several detached solves no longer re-parses it for each (~10 s each).</p></li>
@@ -417,7 +417,7 @@
 <li><p><code><a href="../reference/draw.html">draw()</a></code> on a trade draws one route with both of its ends; <code>route =</code> picks it, <code>node =</code> gives the view from one region.</p></li>
 <li><p><code><a href="../reference/draw.html">draw()</a></code> marks a burnt input with a flame, or with <code>icons = FALSE</code> a circle filled by the <code>combustion</code> factor; commodities given after the technology tell which inputs emit.</p></li>
 <li><p><code>draw(brackets = )</code> on a technology: <code>"rounded"</code> brackets, <code>"bars"</code> or <code>"flow"</code> lines.</p></li>
-<li><p><code><a href="../reference/draw.html">draw()</a></code> keeps the box ratio on any device; <code>box_width</code> and <code>box_height</code> set it for every class.</p></li>
+<li><p><code>draw(area = )</code>: the figure follows the shape of the device from square to 1.5 times as wide (<code>"auto"</code>), keeps the box’s shape on any device (<code>"square"</code>), or fills the device; <code>box_width</code> and <code>box_height</code> size the box for every class.</p></li>
 <li><p><code><a href="../reference/draw.html">draw()</a></code> shows a demand’s <code>scale</code> and weather link, the reserve of an export and an import, the weather link and capacity links of a trade.</p></li>
 <li><p><code><a href="../reference/draw.html">draw()</a></code> on a storage always draws the reservoir, flags one that nothing sizes, and shows the start level and the level targets.</p></li>
 <li><p><code><a href="../reference/draw.html">draw()</a></code> writes the stock, the retirement bounds and whether early retirement is on: at the bottom of a technology or trade, under each part of a storage.</p></li>
@@ -734,7 +734,7 @@
 <li>
 <code><a href="../reference/newCosts.html">newCosts()</a></code> is debugged, with an example in the Topia tutorial.</li>
 <li>
-<code><a href="https://optimal2050.github.io/timescales/r/reference/timeslice_conversions.html" class="external-link">tsl2hour()</a></code> identifies n-digit hours; it previously worked for two only.</li>
+<code>tsl2hour()</code> identifies n-digit hours; it previously worked for two only.</li>
 </ul></div>
 </div>
     <div class="section level2">

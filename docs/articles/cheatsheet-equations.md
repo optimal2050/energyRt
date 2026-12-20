@@ -9,7 +9,7 @@ pages](https://energyRt.org/cheatsheets/energyRt-cheatsheet-equations.pdf)
 
 The objective
 
-`eqObjective` *Objective equation NPV of total costs*
+`eqObjective` *the discounted total cost, minimised*
 
 \\\begin{aligned} &\textbf{vObjective}\_{} = \\ &\qquad\qquad
 \sum\_{\texttt{r}, \texttt{y}}
@@ -24,6 +24,11 @@ The objective
 | `pPeriodLen` | the years the milestone stands for |
 | `pDiscountFactor` | the discount factor of the year |
 | `pObjWeight` | the weight of the region, 1 by default |
+
+Every other equation is a constraint. "Equation" is used here for any
+row of the model, equality or inequality, as in the `eq…` names;
+elsewhere such rows are called constraints. The terms of `eqCost` are
+written out on the *Variables* sheet.
 
 Reading an equation
 
@@ -45,9 +50,9 @@ t, w1
 \\ \end{aligned}\\
 
 where \\\psi\_{1} :=
-\texttt{mTechWeatherAfUp}\_{\texttt{weather},\texttt{tech}}\\  
+\texttt{mTechWeatherAfUp}\_{\texttt{weather},\texttt{tech}}\\\
 \\\psi\_{2} :=
-\texttt{mWeatherRegionAt}\_{\texttt{weather},\texttt{region},\texttt{regionp}}\\  
+\texttt{mWeatherRegionAt}\_{\texttt{weather},\texttt{region},\texttt{regionp}}\\\
 \\\psi\_{3} :=
 \texttt{mTimesliceParentChildE}\_{\texttt{timeslicepp},\texttt{timeslice}}\\
 
@@ -56,11 +61,39 @@ where \\\psi\_{1} :=
 | `eqTechAfUp` | the name: `eq` + the brick + its role; `…Lo`, `…Up`, `…Fx` are bounds |
 | `for h, r, y, t` | one row of the LP per technology, region, year and timeslice |
 | `in meqTechAfUp` | only for the combinations the map lists: without a map row there is no equation |
+| **bold** | a variable (a column of the LP); sans is a parameter, `mono` a map |
+| ψ | a condition on a term or a sum, written separately; the equations below are shown without conditions |
+
+Indices: `h` technology, `s` storage, `c` commodity, `r` region, `y`
+year, `t` timeslice, `w` weather; a `p` marks a second index of the same
+set (`yp`, `tp`).
+
+Bricks and rows
+
+The equations are fixed; the **data** determine which rows exist. A
+brick adds members to the sets and rows to the maps, and each equation
+is written only where its map has a row.
+
+|  |  |  |
+|----|----|----|
+| technology | `eqTech…` | conversion, availability, capacity, costs |
+| storage | `eqStorage…` | level, charge and discharge, three capacities |
+| trade | `eqTrade…`, `eq…Ir…` | flows, line capacity, costs |
+| supply, demand | `eqSup…`, `eqDemInp` | availability, reserve, demand met |
+| import, export | `eq…Row…` | limits and costs with the rest of the world |
+| commodity | `eqBal…`, `eq…Tot` | the balance and its totals |
+| model | `eqCost`, `eqObjective` | costs summed and discounted |
+
+A wind farm with `af.fx` has an `eqTechAfFx` row and no `eqTechAfUp`
+row; a model without storage has no `eqStorage…` equations. Custom
+constraints
+([`newConstraint()`](https://energyRt.org/reference/newConstraint.html))
+add equations of their own, per scenario.
 
 Technology
 
-`eqTechActSng` *Technology activity to commodity output* for h, c, r, y,
-t, w1
+`eqTechActSng` *activity to output: the efficiency* for h, c, r, y, t,
+w1
 
 \\\begin{aligned}
 &\textbf{vTechAct}\_{\texttt{h},\texttt{r},\texttt{y},\texttt{t},\texttt{w1}}
@@ -70,8 +103,7 @@ t, w1
 \textsf{pTechCact2cout}\_{\texttt{h},\texttt{c},\texttt{r},\texttt{y},\texttt{t}}
 \\ \end{aligned}\\
 
-`eqTechAfUp` *Technology availability factor upper bound* for h, r, y,
-t, w1
+`eqTechAfUp` *activity within the available capacity* for h, r, y, t, w1
 
 \\\begin{aligned}
 &\textbf{vTechAct}\_{\texttt{h},\texttt{r},\texttt{y},\texttt{t},\texttt{w1}}
@@ -86,7 +118,8 @@ t, w1
 \textsf{pWeather}\_{\texttt{w},\texttt{w1},\texttt{rp},\texttt{y},\texttt{tpp}}
 \\ \end{aligned}\\
 
-`eqTechCap` *Technology capacity* for h, r, y in mTechSpan
+`eqTechCap` *capacity = stock + new capacity still in operation* for h,
+r, y in mTechSpan
 
 \\\begin{aligned} &\textbf{vTechCap}\_{\texttt{h},\texttt{r},\texttt{y}}
 = \\ &\qquad\qquad
@@ -100,8 +133,8 @@ t, w1
 \textbf{vTechCap}\_{\texttt{hp},\texttt{r},\texttt{y}} \\
 \end{aligned}\\
 
-`eqTechNewCapUp` *Upper bound on new capacity* for h, r, y in
-mTechNewCapUp
+`eqTechNewCapUp` *new capacity and its bound: both per year* for h, r, y
+in mTechNewCapUp
 
 \\\begin{aligned}
 &\textbf{vTechNewCap}\_{\texttt{h},\texttt{r},\texttt{y}} \le
@@ -131,7 +164,8 @@ mTechNewCapUp
 
 Storage
 
-`eqStorageLevel` *Storage level* for s, c, r, y, tp, t, w1
+`eqStorageLevel` *the level, from one timeslice to the next* for s, c,
+r, y, tp, t, w1
 
 \\\begin{aligned}
 &\textbf{vStorageLevel}\_{\texttt{s},\texttt{c},\texttt{r},\texttt{y},\texttt{t},\texttt{w1}}
@@ -169,8 +203,8 @@ y, t, w1
 \textbf{vStorageLevel}\_{\texttt{s},\texttt{c},\texttt{r},\texttt{y},\texttt{t},\texttt{w1}}
 \\ \end{aligned}\\
 
-`eqStorageDurationUp` *Storage energy-to-power ratio upper bound* for s,
-r, y in mStorageDurationUp
+`eqStorageDurationUp` *energy capacity against power capacity* for s, r,
+y in mStorageDurationUp
 
 \\\begin{aligned}
 &\textbf{vStorageStgCap}\_{\texttt{s},\texttt{r},\texttt{y}} \le
@@ -178,7 +212,8 @@ r, y in mStorageDurationUp
 \textbf{vStorageOutCap}\_{\texttt{s},\texttt{r},\texttt{y}} \\
 \end{aligned}\\
 
-`eqStorageOutCap` *Storage capacity* for s, r, y in mStorageOutCap
+`eqStorageOutCap` *discharge capacity; charging and energy capacity
+alike* for s, r, y in mStorageOutCap
 
 \\\begin{aligned}
 &\textbf{vStorageOutCap}\_{\texttt{s},\texttt{r},\texttt{y}} = \\
@@ -204,6 +239,10 @@ cat(as_latex(eq, model = mm))
 write_latex(mm, "model.tex")
 ```
 
+`scen` is an interpolated scenario. `as_latex()` typesets one equation;
+`write_latex()` writes the whole model, with sets, parameters, variables
+and conditions.
+
 Supply, demand, trade
 
 `eqSupAvaUp` *Supply availability upper bound* for u, c, r, y, t, w1
@@ -218,7 +257,7 @@ Supply, demand, trade
 \textsf{pWeather}\_{\texttt{w},\texttt{w1},\texttt{rp},\texttt{y},\texttt{tpp}}
 \\ \end{aligned}\\
 
-`eqDemInp` *Demand equation* for c, r, y, t, w1
+`eqDemInp` *demand is met* for c, r, y, t, w1
 
 \\\begin{aligned}
 &\textbf{vDemInp}\_{\texttt{c},\texttt{r},\texttt{y},\texttt{t},\texttt{w1}}
@@ -231,8 +270,7 @@ Supply, demand, trade
 \textsf{pWeather}\_{\texttt{w},\texttt{w1},\texttt{rp},\texttt{y},\texttt{tpp}}
 \\ \end{aligned}\\
 
-`eqTradeIrAfUp` *Trade upper bound relative to capacity* for z, c, r, r,
-y, t, w1
+`eqTradeIrAfUp` *flow within the line capacity* for z, c, r, r, y, t, w1
 
 \\\begin{aligned}
 &\textbf{vTradeIr}\_{\texttt{z},\texttt{c},\texttt{rs},\texttt{rd},\texttt{y},\texttt{t},\texttt{w1}}
@@ -291,7 +329,8 @@ Balance and emissions
 \textbf{vInpTot}\_{\texttt{c},\texttt{r},\texttt{y},\texttt{t},\texttt{w1}}
 \\ \end{aligned}\\
 
-`eqOutTot` *Total commodity output* for c, r, y, t, w1
+`eqOutTot` *everything that supplies a commodity; `eqInpTot` everything
+that takes it* for c, r, y, t, w1
 
 \\\begin{aligned}
 &\textbf{vOutTot}\_{\texttt{c},\texttt{r},\texttt{y},\texttt{t},\texttt{w1}}
@@ -314,15 +353,14 @@ Balance and emissions
 \textbf{vOutTot}\_{\texttt{c},\texttt{rp},\texttt{y},\texttt{t},\texttt{w1}}
 \\ \end{aligned}\\
 
-`eqBalFx` *Commodity balance == 0 (neither excess nor deficit is
+`eqBalFx` *no excess, no deficit (`…Lo`: excess allowed, `…Up`: deficit
 allowed)* for c, r, y, t, w1
 
 \\\begin{aligned}
 &\textbf{vBalance}\_{\texttt{c},\texttt{r},\texttt{y},\texttt{t},\texttt{w1}}
 = 0 \\ \end{aligned}\\
 
-`eqEmsFuelTot` *Total emissions from commodity consumption (weighted)*
-for c, r, y, t, w1
+`eqEmsFuelTot` *emissions from fuels used* for c, r, y, t, w1
 
 \\\begin{aligned}
 &\textbf{vEmsFuelTot}\_{\texttt{c},\texttt{r},\texttt{y},\texttt{t},\texttt{w1}}
@@ -475,15 +513,26 @@ Supply and demand
 
 Balance and totals
 
-|                 |                                                           |
-|-----------------|-----------------------------------------------------------|
-| `eqAggOutTot`   | Aggregating-commodity output (weighted)                   |
-| `eqEmsFuelTot`  | Total emissions from commodity consumption (weighted)     |
-| `eqBalUp/Lo/Fx` | Commodity balance \<= 0 (e.g. limit - deficit is allowed) |
-| `eqBal`         | Commodity balance                                         |
-| `eqOutTot`      | Total commodity output                                    |
-| `eqInpTot`      | Total commodity input                                     |
-| `eqSupOutTot`   | Supply total output                                       |
+|  |  |
+|----|----|
+| `eqAggOutTot` | Aggregating-commodity output (weighted) |
+| `eqEmsFuelTot` | Total emissions from commodity consumption (weighted) |
+| `eqBalUp/Lo/Fx` | Balance sign: deficit allowed (Up), excess allowed (Lo), neither (Fx) |
+| `eqBal` | Commodity balance |
+| `eqOutTot` | Total commodity output |
+| `eqInpTot` | Total commodity input |
+| `eqSupOutTot` | Supply total output |
+
+Pitfalls
+
+- The typeset equations omit their conditions; `maps = "where"` or
+  `write_latex()` shows them.
+- An equation with no row in its map is absent from the LP: the cause is
+  in the data.
+- A folded scenario has fewer indices on some parameters; the equations
+  are the same.
+- Custom constraints and costs are per scenario: see *Custom
+  constraints*.
 
 See also:
 [Variables](https://energyRt.org/articles/cheatsheet-variables.html) ·

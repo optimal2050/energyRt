@@ -232,7 +232,55 @@ body.cs-page { margin: 0; background: #F7F8FA; }
 </div>
 <div class="cs-main">
 <div class="band" style="--bw:1.6fr 1.15fr 1.25fr">
-<section class="panel"><div class="ph">Example: a defect in the data</div>
+<section class="panel"><div class="ph">Checks by stage</div>
+<table class="table kv">
+<tr>
+<td><b>stage</b></td>
+<td><b>check</b></td>
+<td><b>finds</b></td>
+</tr>
+<tr>
+<td>declared model</td>
+<td><a href="https://energyRt.org/reference/check_feasibility.html"><code>check_feasibility()</code></a></td>
+<td>forced requirements above ceilings no decision can raise</td>
+</tr>
+<tr>
+<td>interpolated</td>
+<td><a href="https://energyRt.org/reference/validate_scenario_parameters.html"><code>validate_scenario_parameters()</code></a></td>
+<td>missing, duplicated or out-of-domain rows; storages, lines without their equations</td>
+</tr>
+<tr>
+<td></td>
+<td><a href="https://energyRt.org/reference/process_operability.html"><code>process_operability()</code></a></td>
+<td>processes that cannot run, and why</td>
+</tr>
+<tr>
+<td></td>
+<td><a href="https://energyRt.org/reference/audit_coefficients.html"><code>audit_coefficients()</code></a></td>
+<td>coefficient range of each equation family</td>
+</tr>
+<tr>
+<td>infeasible</td>
+<td>balance slack (<code>debug =</code>)</td>
+<td>which balance cannot close, where, when</td>
+</tr>
+<tr>
+<td></td>
+<td><code><a href="https://optimal2050.github.io/multimod/r/reference/lp_bounds.html" class="external-link">multimod::lp_bounds()</a></code></td>
+<td>matrix rows that cannot meet their bounds</td>
+</tr>
+<tr>
+<td>solved</td>
+<td><a href="https://energyRt.org/reference/verify_solution.html"><code>verify_solution()</code></a></td>
+<td>accounting identities recomputed from the results</td>
+</tr>
+<tr>
+<td></td>
+<td><a href="https://energyRt.org/reference/compare_solve_settings.html"><code>compare_solve_settings()</code></a></td>
+<td>disagreement between solvers or settings</td>
+</tr>
+</table>
+<p>Most of them need no solver. A clean check does not prove feasibility: what depends on decisions is left to the solver.</p></section><section class="panel"><div class="ph">Example: a defect in the data</div>
 <pre><code class="r"><span><span class="va">ann</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/newCalendar.html">newCalendar</a></span><span class="op">(</span>name <span class="op">=</span> <span class="st">"annual"</span>,</span>
 <span>  timetable <span class="op">=</span> <span class="fu"><a href="../reference/calendar.html">make_timetable</a></span><span class="op">(</span></span>
 <span>    struct <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>ANNUAL <span class="op">=</span> <span class="st">"ANNUAL"</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span>
@@ -247,7 +295,8 @@ body.cs-page { margin: 0; background: #F7F8FA; }
 <span>  calendar <span class="op">=</span> <span class="va">ann</span>, discount <span class="op">=</span> <span class="fl">0.05</span>,</span>
 <span>  horizon <span class="op">=</span> <span class="fu"><a href="../reference/newHorizon.html">newHorizon</a></span><span class="op">(</span>period <span class="op">=</span> <span class="fl">2030</span><span class="op">)</span>,</span>
 <span>  data <span class="op">=</span> <span class="fu"><a href="../reference/newRepository.html">newRepository</a></span><span class="op">(</span><span class="st">"r"</span>, <span class="va">ELC</span>, <span class="va">SUP_ELC</span>, <span class="va">DEM_ELC</span><span class="op">)</span><span class="op">)</span></span>
-<span><span class="fu"><a href="../reference/check_feasibility.html">check_feasibility</a></span><span class="op">(</span><span class="va">short</span><span class="op">)</span></span></code></pre></section><section class="panel"><div class="ph">After interpolation</div>
+<span><span class="fu"><a href="../reference/check_feasibility.html">check_feasibility</a></span><span class="op">(</span><span class="va">short</span><span class="op">)</span></span></code></pre>
+<div class="cnote">Supply capped at 6 against a demand of 10: found before any solve, with the shortfall and the object that forces it.</div></section><section class="panel"><div class="ph">After interpolation</div>
 <pre><code class="r"><span><span class="va">EOCGT</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/technology.html">newTechnology</a></span><span class="op">(</span><span class="st">"EOCGT"</span>,</span>
 <span>  output <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>comm <span class="op">=</span> <span class="st">"ELC"</span><span class="op">)</span>,</span>
 <span>  cap2act <span class="op">=</span> <span class="fl">1</span>,</span>
@@ -258,30 +307,34 @@ body.cs-page { margin: 0; background: #F7F8FA; }
 <span><span class="fu"><a href="../reference/validate_scenario_parameters.html">validate_scenario_parameters</a></span><span class="op">(</span><span class="va">BASE</span>,</span>
 <span>  action <span class="op">=</span> <span class="st">"silent"</span><span class="op">)</span></span>
 <span><span class="fu"><a href="../reference/process_operability.html">process_operability</a></span><span class="op">(</span><span class="va">BASE</span><span class="op">)</span></span></code></pre>
+<div class="cnote">
+<code>EOCGT</code> is capped at zero: <a href="https://energyRt.org/reference/process_operability.html"><code>process_operability()</code></a> names it and the reason.</div>
 <pre><code class="r"><span><span class="fu"><a href="../reference/interpolate_model.html">interpolate_model</a></span><span class="op">(</span><span class="va">short</span>, name <span class="op">=</span> <span class="st">"S"</span>,</span>
 <span>  check <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span>   <span class="co"># stops, naming SUP_ELC</span></span></code></pre>
 <div class="fn">
-<a href="https://energyRt.org/reference/audit_coefficients.html"><code class="fname">audit_coefficients</code></a><code class="fargs">(x, …)</code><div class="fdesc">Coefficient-range audit of a written model</div>
+<a href="https://energyRt.org/reference/audit_coefficients.html"><code class="fname">audit_coefficients</code></a><code class="fargs">(x, …)</code><div class="fdesc">Writes the scenario, reads the matrix back, summarises coefficient ranges per equation family -- for numerical difficulties.</div>
 </div></section>
 </div>
 <div class="flow">
 <section class="panel"><div class="ph">Declared model</div>
 <div class="fn">
-<a href="https://energyRt.org/reference/check_feasibility.html"><code class="fname">check_feasibility</code></a><code class="fargs">(object, years, …)</code><div class="fdesc">Check a model for contradictions that need no solver</div>
+<a href="https://energyRt.org/reference/check_feasibility.html"><code class="fname">check_feasibility</code></a><code class="fargs">(object, years, …)</code><div class="fdesc">Requirements above ceilings, per commodity, region, year.</div>
 </div>
 <pre><code class="r"><span><span class="fu"><a href="../reference/interpolate_model.html">interpolate_model</a></span><span class="op">(</span><span class="va">mod</span>, name <span class="op">=</span> <span class="st">"X"</span>,</span>
-<span>  check <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span></code></pre></section><section class="panel"><div class="ph">Interpolated scenario</div>
+<span>  check <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span></code></pre>
+<div class="cnote">The same check inside interpolation: stops instead of building a scenario that cannot solve.</div></section><section class="panel"><div class="ph">Interpolated scenario</div>
 <div class="fn">
-<a href="https://energyRt.org/reference/validate_scenario_parameters.html"><code class="fname">validate_scenario_parameters</code></a><code class="fargs">(object, action, …)</code><div class="fdesc">Validate interpolated scenario parameters</div>
+<a href="https://energyRt.org/reference/validate_scenario_parameters.html"><code class="fname">validate_scenario_parameters</code></a><code class="fargs">(object, action, …)</code><div class="fdesc">
+<code>action = "silent"</code> returns the findings as a table; interpolation runs it by default (<code>validate = TRUE</code>).</div>
 </div>
 <div class="fn">
-<a href="https://energyRt.org/reference/process_operability.html"><code class="fname">process_operability</code></a><code class="fargs">(object)</code><div class="fdesc">Declared processes that cannot operate</div>
+<a href="https://energyRt.org/reference/process_operability.html"><code class="fname">process_operability</code></a><code class="fargs">(object)</code><div class="fdesc">No source for an input, no capacity and no investment window, a bound at zero.</div>
 </div>
 <div class="fn">
-<a href="https://energyRt.org/reference/energyRt-deprecated.html"><code class="fname">model_size</code></a><code class="fargs">(object, top_n)</code><div class="fdesc">Deprecated names</div>
+<a href="https://energyRt.org/reference/energyRt-deprecated.html"><code class="fname">model_size</code></a><code class="fargs">(object, top_n)</code><div class="fdesc">Rows and columns by equation and variable, before solving.</div>
 </div>
 <div class="fn">
-<a href="https://energyRt.org/reference/trim_parameters.html"><code class="fname">trim_parameters</code></a><code class="fargs">(object, …)</code><div class="fdesc">Trim numeric/bounds parameters to the domain of the maps that index them</div>
+<a href="https://energyRt.org/reference/trim_parameters.html"><code class="fname">trim_parameters</code></a><code class="fargs">(object, …)</code><div class="fdesc">Drop parameter rows outside their maps.</div>
 </div></section><section class="panel"><div class="ph">Infeasible</div>
 <pre><code class="r"><span><span class="va">mod</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/newModel.html">newModel</a></span><span class="op">(</span><span class="st">"demo"</span>, data <span class="op">=</span> <span class="va">repo</span>,</span>
 <span>  region <span class="op">=</span> <span class="st">"R1"</span>, calendar <span class="op">=</span> <span class="va">cal</span>,</span>
@@ -291,40 +344,78 @@ body.cs-page { margin: 0; background: #F7F8FA; }
 <span>    timeslice <span class="op">=</span> <span class="cn">NA</span>,</span>
 <span>    dummyImport <span class="op">=</span> <span class="fl">1e3</span>,</span>
 <span>    dummyExport <span class="op">=</span> <span class="fl">1e3</span><span class="op">)</span><span class="op">)</span></span></code></pre>
+<div class="cnote">A priced slack on every balance: the model solves, and the slack names the commodity, region, year and timeslice that cannot close.</div>
 <pre><code class="r"><span><span class="fu"><a href="../reference/getData.html">getData</a></span><span class="op">(</span><span class="va">scen</span>, name <span class="op">=</span> <span class="st">"vDummyImport"</span>,</span>
 <span>        merge <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary</a></span><span class="op">(</span><span class="va">scen</span><span class="op">)</span>   <span class="co"># includes the slack's cost</span></span></code></pre>
+<ul>
+<li>Price it well above every real cost, so it is used only where nothing else closes the balance.</li>
+<li>Infeasible with the slack as well: a custom constraint or two contradicting bounds, which the slack does not relax.</li>
+</ul>
 <pre><code class="r"><span><span class="va">mm</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/multimod_from_energyRt.html">multimod_from_energyRt</a></span><span class="op">(</span><span class="va">scen</span><span class="op">)</span></span>
 <span><span class="va">lp</span> <span class="op">&lt;-</span> <span class="fu">multimod</span><span class="fu">::</span><span class="fu"><a href="https://optimal2050.github.io/multimod/r/reference/model_to_lp.html" class="external-link">model_to_lp</a></span><span class="op">(</span>model <span class="op">=</span> <span class="va">mm</span><span class="op">)</span></span>
-<span><span class="fu">multimod</span><span class="fu">::</span><span class="fu"><a href="https://optimal2050.github.io/multimod/r/reference/lp_bounds.html" class="external-link">lp_bounds</a></span><span class="op">(</span>lp <span class="op">=</span> <span class="va">lp</span><span class="op">)</span></span></code></pre></section><section class="panel"><div class="ph">Solved, with doubtful results</div>
+<span><span class="fu">multimod</span><span class="fu">::</span><span class="fu"><a href="https://optimal2050.github.io/multimod/r/reference/lp_bounds.html" class="external-link">lp_bounds</a></span><span class="op">(</span>lp <span class="op">=</span> <span class="va">lp</span><span class="op">)</span></span></code></pre>
+<div class="cnote">Rows whose possible activity cannot reach their bounds, found without a solver.</div></section><section class="panel"><div class="ph">Solved, with doubtful results</div>
 <div class="fn">
-<a href="https://energyRt.org/reference/verify_solution.html"><code class="fname">verify_solution</code></a><code class="fargs">(object, checks, tol_rel, …)</code><div class="fdesc">Verify accounting identities of a solved scenario</div>
+<a href="https://energyRt.org/reference/verify_solution.html"><code class="fname">verify_solution</code></a><code class="fargs">(object, checks, tol_rel, …)</code><div class="fdesc">Recomputes the balance and its sign, source and sink totals, the cost decomposition and the objective from the results.</div>
 </div>
 <div class="fn">
-<a href="https://energyRt.org/reference/verify_checks.html"><code class="fname">verify_checks</code></a><code class="fargs">()</code><div class="fdesc">Checks available to list("verify_solution()")</div>
+<a href="https://energyRt.org/reference/verify_checks.html"><code class="fname">verify_checks</code></a><code class="fargs">()</code><div class="fdesc">The checks available; <code>checks = "all"</code> adds the costlier ones.</div>
 </div>
 <div class="fn">
-<a href="https://energyRt.org/reference/compare_solve_settings.html"><code class="fname">compare_solve_settings</code></a><code class="fargs">(object, settings, solvers, …)</code><div class="fdesc">Compare interpolation settings AND solvers for a model</div>
+<a href="https://energyRt.org/reference/compare_solve_settings.html"><code class="fname">compare_solve_settings</code></a><code class="fargs">(object, settings, solvers, …)</code><div class="fdesc">The same scenario on several solvers or settings: objective, time, status, disagreement.</div>
 </div>
 <pre><code class="r"><span><span class="fu"><a href="../reference/compare_solve_settings.html">compare_solve_settings</a></span><span class="op">(</span><span class="va">mod</span>,</span>
 <span>  settings <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>default <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span><span class="op">)</span><span class="op">)</span>,</span>
 <span>  solvers <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span></span>
 <span>    glpk <span class="op">=</span> <span class="va">solver_options</span><span class="op">$</span><span class="va">glpk</span>,</span>
-<span>    highs <span class="op">=</span> <span class="va">solver_options</span><span class="op">$</span><span class="va">mm_highs</span><span class="op">)</span><span class="op">)</span></span></code></pre></section><section class="panel"><div class="ph">Runs, logs, environment</div>
+<span>    highs <span class="op">=</span> <span class="va">solver_options</span><span class="op">$</span><span class="va">mm_highs</span><span class="op">)</span><span class="op">)</span></span></code></pre></section><section class="panel"><div class="ph">A sequence for a failing model</div>
+<ul>
+<li>
+<a href="https://energyRt.org/reference/check_feasibility.html"><code>check_feasibility()</code></a>, or <code>interpolate_model(check = TRUE)</code>.</li>
+<li>
+<a href="https://energyRt.org/reference/validate_scenario_parameters.html"><code>validate_scenario_parameters()</code></a> and <a href="https://energyRt.org/reference/process_operability.html"><code>process_operability()</code></a> on the scenario.</li>
+<li>INFEASIBLE: the balance slack; then <code><a href="https://optimal2050.github.io/multimod/r/reference/lp_bounds.html" class="external-link">multimod::lp_bounds()</a></code> on the matrix.</li>
+<li>OPTIMAL with implausible results: <a href="https://energyRt.org/reference/verify_solution.html"><code>verify_solution()</code></a>, then a second solver.</li>
+<li>Slow or numerically unstable: <a href="https://energyRt.org/reference/audit_coefficients.html"><code>audit_coefficients()</code></a>, then units and <code>cap2act</code>.</li>
+</ul></section><section class="panel"><div class="ph">Runs, logs, environment</div>
 <div class="fn">
-<a href="https://energyRt.org/reference/get_status.html"><code class="fname">get_status</code></a><code class="fargs">(x, type, …)</code><div class="fdesc">Seal, mark, runs, storage and lineage of a saved object</div>
+<a href="https://energyRt.org/reference/get_status.html"><code class="fname">get_status</code></a><code class="fargs">(x, type, …)</code><div class="fdesc">Status, solver, objective and sizes of saved scenarios and runs.</div>
 </div>
 <div class="fn">
-<a href="https://energyRt.org/reference/with_solver_log.html"><code class="fname">with_solver_log</code></a><code class="fargs">(opts, file)</code><div class="fdesc">Send the solver's progress log to a file</div>
+<a href="https://energyRt.org/reference/with_solver_log.html"><code class="fname">with_solver_log</code></a><code class="fargs">(opts, file)</code><div class="fdesc">Keep the solver log in the run folder.</div>
 </div>
 <div class="fn">
-<a href="https://energyRt.org/reference/check_scenario_models.html"><code class="fname">check_scenario_models</code></a><code class="fargs">(path, …)</code><div class="fdesc">Check the model references of saved scenarios</div>
+<a href="https://energyRt.org/reference/check_scenario_models.html"><code class="fname">check_scenario_models</code></a><code class="fargs">(path, …)</code><div class="fdesc">Whether the saved scenarios still find their models.</div>
 </div>
 <div class="fn">
-<a href="https://energyRt.org/reference/en_check_packages.html"><code class="fname">en_check_packages</code></a><code class="fargs">(extras, external)</code><div class="fdesc">Check R package and external-tool dependencies</div>
+<a href="https://energyRt.org/reference/en_check_packages.html"><code class="fname">en_check_packages</code></a><code class="fargs">(extras, external)</code><div class="fdesc">Which optional packages and solver toolchains are installed.</div>
 </div>
 <pre><code class="r"><span><span class="fu"><a href="../reference/scenario_runs.html">scenario_runs</a></span><span class="op">(</span><span class="va">scen</span><span class="op">)</span><span class="op">[</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"run"</span>,</span>
-<span>  <span class="st">"status"</span>, <span class="st">"objective"</span><span class="op">)</span><span class="op">]</span></span></code></pre></section>
+<span>  <span class="st">"status"</span>, <span class="st">"objective"</span><span class="op">)</span><span class="op">]</span></span></code></pre></section><section class="panel"><div class="ph">Common causes</div>
+<table class="table kv">
+<tr>
+<td>demand with no route to it</td>
+<td>a commodity with demand but no supply, process or import in that region</td>
+</tr>
+<tr>
+<td>a timeframe mismatch</td>
+<td>a commodity balanced at a level the calendar does not have</td>
+</tr>
+<tr>
+<td>units</td>
+<td>capacity in GW, activity in PJ: <code>cap2act</code> converts; a wrong one shrinks or inflates every plant</td>
+</tr>
+<tr>
+<td>a bound at zero</td>
+<td>
+<code>cap.up = 0</code>, <code>af.up = 0</code>, or a <code>&lt;=</code> constraint whose <code>rhs</code> defaulted to 0</td>
+</tr>
+<tr>
+<td>the base year</td>
+<td>stock that cannot meet base-year demand when investment is frozen</td>
+</tr>
+</table></section>
 </div>
 <footer class="cs-foot"><span class="cs-see">See also: <a href="https://energyRt.org/articles/cheatsheet-workflow.html">Workflow &amp; scenarios</a> · <a href="https://energyRt.org/articles/cheatsheet-solvers.html">Backends &amp; solvers</a> · <a href="https://energyRt.org/articles/cheatsheet-variables.html">Variables</a></span>
 </footer>

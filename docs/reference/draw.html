@@ -204,7 +204,8 @@ suggesting a stack of cards, or <code>"none"</code>.</p></dd>
 
 <dt id="arg-box-width-box-height">box_width, box_height<a class="anchor" aria-label="anchor" href="#arg-box-width-box-height"></a></dt>
 <dd><p>width and height of the process box, as shares
-of the figure's square area. The defaults depend on the class.</p></dd>
+of the width and the height of the drawing area. The defaults depend on
+the class.</p></dd>
 
 
 <dt id="arg-max-facets">max_facets<a class="anchor" aria-label="anchor" href="#arg-max-facets"></a></dt>
@@ -239,6 +240,14 @@ grouped inputs, all inputs (<code>use</code>), all outputs (<code>act</code>) an
 outputs; <code>"bars"</code> draws them as translucent bars; <code>"flow"</code> draws lines
 from each input through its group to <code>use</code>, on to <code>act</code> and out to each
 output.</p></dd>
+
+
+<dt id="arg-area">area<a class="anchor" aria-label="anchor" href="#arg-area"></a></dt>
+<dd><p>the drawing area of the figure, as width over height:
+<code>"auto"</code> (the default) follows the shape of the device from square up
+to 1.5, so the box widens in a wide figure and its labels keep their
+room; <code>"square"</code> keeps the box the same shape on any device; <code>"fill"</code>
+takes the whole device; a number is that ratio.</p></dd>
 
 </dl></div>
     <div class="section level2">

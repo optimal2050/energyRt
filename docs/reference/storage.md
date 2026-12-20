@@ -68,11 +68,11 @@ newStorage(
 
   acomm
 
-  :   character. Name of the auxiliary commodity (used in sets).
+  : character. Name of the auxiliary commodity (used in sets).
 
   unit
 
-  :   character. Unit of the auxiliary commodity.
+  : character. Unit of the auxiliary commodity.
 
 - geoframe:
 
@@ -127,29 +127,29 @@ newStorage(
 
   comm
 
-  :   character. Commodity consumed to fill the store.
+  : character. Commodity consumed to fill the store.
 
   unit
 
-  :   character. Unit of `comm` on this side, exactly as on
-      `technology@input`/ `@output`. Descriptive only: it is carried for
-      reporting and
-      [`convert()`](https://energyRt.org/reference/convert.md) and never
-      reaches the solver. It is the unit of the COMMODITY (e.g. MWh),
-      not of the capacity – capacity units follow from `cap2act`, and
-      the storing side has no `cap2act` because a reservoir is an amount
-      rather than a rate.
+  : character. Unit of `comm` on this side, exactly as on
+    `technology@input`/ `@output`. Descriptive only: it is carried for
+    reporting and
+    [`convert()`](https://energyRt.org/reference/convert.md) and never
+    reaches the solver. It is the unit of the COMMODITY (e.g. MWh), not
+    of the capacity – capacity units follow from `cap2act`, and the
+    storing side has no `cap2act` because a reservoir is an amount
+    rather than a rate.
 
   cap2act
 
-  :   numeric. Capacity to ANNUAL flow, exactly as `technology@cap2act`.
-      The flow bound is `inp.af.up * cap2act * cap * pTimesliceShare`,
-      so `cap` is a RATE and means the same physical thing on any
-      calendar. Defaults to 8760 (hours in a year), which makes `cap`
-      read as commodity per HOUR; an hourly full-year model is unchanged
-      because 8760 \* (1/8760) = 1. Assumes commodity unit = capacity
-      unit x hour (GW with GWh); GW with TWh wants 8.76. The STORING
-      side has no cap2act – energy is energy at any resolution.
+  : numeric. Capacity to ANNUAL flow, exactly as `technology@cap2act`.
+    The flow bound is `inp.af.up * cap2act * cap * pTimesliceShare`, so
+    `cap` is a RATE and means the same physical thing on any calendar.
+    Defaults to 8760 (hours in a year), which makes `cap` read as
+    commodity per HOUR; an hourly full-year model is unchanged because
+    8760 \* (1/8760) = 1. Assumes commodity unit = capacity unit x hour
+    (GW with GWh); GW with TWh wants 8.76. The STORING side has no
+    cap2act – energy is energy at any resolution.
 
 - output:
 
@@ -162,29 +162,29 @@ newStorage(
 
   comm
 
-  :   character. Commodity produced when the store discharges.
+  : character. Commodity produced when the store discharges.
 
   unit
 
-  :   character. Unit of `comm` on this side, exactly as on
-      `technology@input`/ `@output`. Descriptive only: it is carried for
-      reporting and
-      [`convert()`](https://energyRt.org/reference/convert.md) and never
-      reaches the solver. It is the unit of the COMMODITY (e.g. MWh),
-      not of the capacity – capacity units follow from `cap2act`, and
-      the storing side has no `cap2act` because a reservoir is an amount
-      rather than a rate.
+  : character. Unit of `comm` on this side, exactly as on
+    `technology@input`/ `@output`. Descriptive only: it is carried for
+    reporting and
+    [`convert()`](https://energyRt.org/reference/convert.md) and never
+    reaches the solver. It is the unit of the COMMODITY (e.g. MWh), not
+    of the capacity – capacity units follow from `cap2act`, and the
+    storing side has no `cap2act` because a reservoir is an amount
+    rather than a rate.
 
   cap2act
 
-  :   numeric. Capacity to ANNUAL flow, exactly as `technology@cap2act`.
-      The flow bound is `inp.af.up * cap2act * cap * pTimesliceShare`,
-      so `cap` is a RATE and means the same physical thing on any
-      calendar. Defaults to 8760 (hours in a year), which makes `cap`
-      read as commodity per HOUR; an hourly full-year model is unchanged
-      because 8760 \* (1/8760) = 1. Assumes commodity unit = capacity
-      unit x hour (GW with GWh); GW with TWh wants 8.76. The STORING
-      side has no cap2act – energy is energy at any resolution.
+  : numeric. Capacity to ANNUAL flow, exactly as `technology@cap2act`.
+    The flow bound is `inp.af.up * cap2act * cap * pTimesliceShare`, so
+    `cap` is a RATE and means the same physical thing on any calendar.
+    Defaults to 8760 (hours in a year), which makes `cap` read as
+    commodity per HOUR; an hourly full-year model is unchanged because
+    8760 \* (1/8760) = 1. Assumes commodity unit = capacity unit x hour
+    (GW with GWh); GW with TWh wants 8.76. The STORING side has no
+    cap2act – energy is energy at any resolution.
 
 - storage:
 
@@ -208,15 +208,15 @@ newStorage(
 
   comm
 
-  :   character. Commodity the store HOLDS – what `vStorageLevel` is
-      measured in.
+  : character. Commodity the store HOLDS – what `vStorageLevel` is
+    measured in.
 
   unit
 
-  :   character. Unit of `comm`. Descriptive only, carried for reporting
-      and [`convert()`](https://energyRt.org/reference/convert.md) and
-      never reaching the solver. There is no `cap2act` on this side –
-      energy is energy at any resolution.
+  : character. Unit of `comm`. Descriptive only, carried for reporting
+    and [`convert()`](https://energyRt.org/reference/convert.md) and
+    never reaching the solver. There is no `cap2act` on this side –
+    energy is energy at any resolution.
 
 - startLevel:
 
@@ -243,27 +243,26 @@ newStorage(
 
   vintage
 
-  :   character. Vintage label selecting the variant this row applies
-      to, NA for every vintage. See the `vintage` slot.
+  : character. Vintage label selecting the variant this row applies to,
+    NA for every vintage. See the `vintage` slot.
 
   cluster
 
-  :   character. Cluster label selecting the variant this row applies
-      to, NA for every cluster. See the `cluster` slot.
+  : character. Cluster label selecting the variant this row applies to,
+    NA for every cluster. See the `cluster` slot.
 
   region
 
-  :   character. Region name to apply the parameter, NA for every
-      region.
+  : character. Region name to apply the parameter, NA for every region.
 
   year
 
-  :   integer. Year to apply the parameter, NA for every year.
+  : integer. Year to apply the parameter, NA for every year.
 
   startLevel
 
-  :   numeric. Energy added to the level at the first timeslice of each
-      cycle.
+  : numeric. Energy added to the level at the first timeslice of each
+    cycle.
 
 - seff:
 
@@ -271,39 +270,38 @@ newStorage(
 
   vintage
 
-  :   character. Vintage label selecting the variant this row applies
-      to, NA for every vintage. See the `vintage` slot.
+  : character. Vintage label selecting the variant this row applies to,
+    NA for every vintage. See the `vintage` slot.
 
   cluster
 
-  :   character. Cluster label selecting the variant this row applies
-      to, NA for every cluster. See the `cluster` slot.
+  : character. Cluster label selecting the variant this row applies to,
+    NA for every cluster. See the `cluster` slot.
 
   region
 
-  :   character. Region name to apply the parameter, NA for every
-      region.
+  : character. Region name to apply the parameter, NA for every region.
 
   year
 
-  :   integer. Year to apply the parameter, NA for every year.
+  : integer. Year to apply the parameter, NA for every year.
 
   timeslice
 
-  :   character. Time timeslice to apply the parameter, NA for every
-      timeslice.
+  : character. Time timeslice to apply the parameter, NA for every
+    timeslice.
 
   stg.eff
 
-  :   numeric. Storage decay annual rate.
+  : numeric. Storage decay annual rate.
 
   inp.eff
 
-  :   numeric. Input efficiency rate.
+  : numeric. Input efficiency rate.
 
   out.eff
 
-  :   numeric. Output efficiency rate.
+  : numeric. Output efficiency rate.
 
 - aeff:
 
@@ -313,165 +311,164 @@ newStorage(
 
   vintage
 
-  :   character. Vintage label selecting the variant this row applies
-      to, NA for every vintage. See the `vintage` slot.
+  : character. Vintage label selecting the variant this row applies to,
+    NA for every vintage. See the `vintage` slot.
 
   cluster
 
-  :   character. Cluster label selecting the variant this row applies
-      to, NA for every cluster. See the `cluster` slot.
+  : character. Cluster label selecting the variant this row applies to,
+    NA for every cluster. See the `cluster` slot.
 
   acomm
 
-  :   character. Name of the auxiliary commodity (used in sets).
+  : character. Name of the auxiliary commodity (used in sets).
 
   region
 
-  :   character. Region name to apply the parameter, NA for every
-      region.
+  : character. Region name to apply the parameter, NA for every region.
 
   year
 
-  :   integer. Year to apply the parameter, NA for every year.
+  : integer. Year to apply the parameter, NA for every year.
 
   timeslice
 
-  :   character. Time timeslice to apply the parameter, NA for every
-      timeslice.
+  : character. Time timeslice to apply the parameter, NA for every
+    timeslice.
 
   stg2ainp
 
-  :   numeric. Storaage-level-to-auxiliary-input-commodity coefficient
-      (multiplier).
+  : numeric. Storaage-level-to-auxiliary-input-commodity coefficient
+    (multiplier).
 
   cinp2ainp
 
-  :   numeric. Input-commodity-to-auxiliary-input-commodity coefficient
-      (multiplier).
+  : numeric. Input-commodity-to-auxiliary-input-commodity coefficient
+    (multiplier).
 
   cout2ainp
 
-  :   numeric. Output-commodity-to-auxiliary-input-commodity coefficient
-      (multiplier).
+  : numeric. Output-commodity-to-auxiliary-input-commodity coefficient
+    (multiplier).
 
   stg2aout
 
-  :   numeric. Storage-level-to-auxiliary-output-commodity coefficient
-      (multiplier).
+  : numeric. Storage-level-to-auxiliary-output-commodity coefficient
+    (multiplier).
 
   cinp2aout
 
-  :   numeric. Input-commodity-to-auxiliary-output-commodity coefficient
-      (multiplier).
+  : numeric. Input-commodity-to-auxiliary-output-commodity coefficient
+    (multiplier).
 
   cout2aout
 
-  :   numeric. Output-commodity-to-auxiliary-output-commodity
-      coefficient (multiplier).
+  : numeric. Output-commodity-to-auxiliary-output-commodity coefficient
+    (multiplier).
 
   inp.cap2ainp
 
-  :   numeric. Charging (input-part) capacity to auxiliary input, per
-      unit of vStorageInpCap.
+  : numeric. Charging (input-part) capacity to auxiliary input, per unit
+    of vStorageInpCap.
 
   inp.cap2aout
 
-  :   numeric. Charging (input-part) capacity to auxiliary output, per
-      unit of vStorageInpCap.
+  : numeric. Charging (input-part) capacity to auxiliary output, per
+    unit of vStorageInpCap.
 
   inp.ncap2ainp
 
-  :   numeric. NEW charging capacity to auxiliary input, per unit of
-      vStorageInpNewCap (lands once, at construction).
+  : numeric. NEW charging capacity to auxiliary input, per unit of
+    vStorageInpNewCap (lands once, at construction).
 
   inp.ncap2aout
 
-  :   numeric. NEW charging capacity to auxiliary output, per unit of
-      vStorageInpNewCap (lands once, at construction).
+  : numeric. NEW charging capacity to auxiliary output, per unit of
+    vStorageInpNewCap (lands once, at construction).
 
   stg.cap2ainp
 
-  :   numeric. Energy (storing-part) capacity to auxiliary input, per
-      unit of vStorageStgCap.
+  : numeric. Energy (storing-part) capacity to auxiliary input, per unit
+    of vStorageStgCap.
 
   stg.cap2aout
 
-  :   numeric. Energy (storing-part) capacity to auxiliary output, per
-      unit of vStorageStgCap.
+  : numeric. Energy (storing-part) capacity to auxiliary output, per
+    unit of vStorageStgCap.
 
   stg.ncap2ainp
 
-  :   numeric. NEW energy capacity to auxiliary input, per unit of
-      vStorageStgNewCap (lands once, at construction) – e.g. battery
-      material per GWh of reservoir. This is what the pre-rename
-      `ncap2ainp` was often ASSUMED to mean; that column actually
-      coupled the discharger and is now `out.ncap2ainp`.
+  : numeric. NEW energy capacity to auxiliary input, per unit of
+    vStorageStgNewCap (lands once, at construction) – e.g. battery
+    material per GWh of reservoir. This is what the pre-rename
+    `ncap2ainp` was often ASSUMED to mean; that column actually coupled
+    the discharger and is now `out.ncap2ainp`.
 
   stg.ncap2aout
 
-  :   numeric. NEW energy capacity to auxiliary output, per unit of
-      vStorageStgNewCap (lands once, at construction).
+  : numeric. NEW energy capacity to auxiliary output, per unit of
+    vStorageStgNewCap (lands once, at construction).
 
   out.cap2ainp
 
-  :   numeric. Discharging (output-part) capacity to auxiliary input,
-      per unit of vStorageOutCap. RENAMED from `cap2ainp`, which coupled
-      only this part; the bare name is refused with a rename hint.
+  : numeric. Discharging (output-part) capacity to auxiliary input, per
+    unit of vStorageOutCap. RENAMED from `cap2ainp`, which coupled only
+    this part; the bare name is refused with a rename hint.
 
   out.cap2aout
 
-  :   numeric. Discharging (output-part) capacity to auxiliary output,
-      per unit of vStorageOutCap. Renamed from `cap2aout`.
+  : numeric. Discharging (output-part) capacity to auxiliary output, per
+    unit of vStorageOutCap. Renamed from `cap2aout`.
 
   out.ncap2ainp
 
-  :   numeric. NEW discharging capacity to auxiliary input, per unit of
-      vStorageOutNewCap (lands once, at construction). Renamed from
-      `ncap2ainp`.
+  : numeric. NEW discharging capacity to auxiliary input, per unit of
+    vStorageOutNewCap (lands once, at construction). Renamed from
+    `ncap2ainp`.
 
   out.ncap2aout
 
-  :   numeric. NEW discharging capacity to auxiliary output, per unit of
-      vStorageOutNewCap (lands once, at construction). Renamed from
-      `ncap2aout`.
+  : numeric. NEW discharging capacity to auxiliary output, per unit of
+    vStorageOutNewCap (lands once, at construction). Renamed from
+    `ncap2aout`.
 
   pho2ainp
 
-  :   numeric. Aux commodity CONSUMED when capacity reaches the END OF
-      ITS LIFE (demolition energy, labour). Multiplies the per-year
-      phase-out FLOW, so the charge lands ONCE – in the milestone where
-      the capacity disappears – not every year it stood. The value is
-      per YEAR: it is spread over the auxiliary commodity's timeslices
-      by their share of the year, so the slices add up to it.
+  : numeric. Aux commodity CONSUMED when capacity reaches the END OF ITS
+    LIFE (demolition energy, labour). Multiplies the per-year phase-out
+    FLOW, so the charge lands ONCE – in the milestone where the capacity
+    disappears – not every year it stood. The value is per YEAR: it is
+    spread over the auxiliary commodity's timeslices by their share of
+    the year, so the slices add up to it.
 
   pho2aout
 
-  :   numeric. Aux commodity RELEASED when capacity reaches the END OF
-      ITS LIFE (demolition waste, recovered material). Fires even when
-      `optimizeRetirement` is FALSE, which is the usual case. The value
-      is per YEAR: it is spread over the auxiliary commodity's
-      timeslices by their share of the year, so the slices add up to it.
+  : numeric. Aux commodity RELEASED when capacity reaches the END OF ITS
+    LIFE (demolition waste, recovered material). Fires even when
+    `optimizeRetirement` is FALSE, which is the usual case. The value is
+    per YEAR: it is spread over the auxiliary commodity's timeslices by
+    their share of the year, so the slices add up to it.
 
   ret2ainp
 
-  :   numeric. Aux commodity CONSUMED when capacity is retired EARLY.
-      Separate from `pho2ainp` because the two differ physically:
-      scrapping an intact plant is not the same job as demolishing a
-      worn-out one. The value is per YEAR: it is spread over the
-      auxiliary commodity's timeslices by their share of the year, so
-      the slices add up to it.
+  : numeric. Aux commodity CONSUMED when capacity is retired EARLY.
+    Separate from `pho2ainp` because the two differ physically:
+    scrapping an intact plant is not the same job as demolishing a
+    worn-out one. The value is per YEAR: it is spread over the auxiliary
+    commodity's timeslices by their share of the year, so the slices add
+    up to it.
 
   ret2aout
 
-  :   numeric. Aux commodity RELEASED when capacity is retired EARLY
-      (scrap). Usually LARGER than `pho2aout`: a plant retired before
-      its time is still largely intact, so more material is recoverable.
-      The value is per YEAR: it is spread over the auxiliary commodity's
-      timeslices by their share of the year, so the slices add up to it.
+  : numeric. Aux commodity RELEASED when capacity is retired EARLY
+    (scrap). Usually LARGER than `pho2aout`: a plant retired before its
+    time is still largely intact, so more material is recoverable. The
+    value is per YEAR: it is spread over the auxiliary commodity's
+    timeslices by their share of the year, so the slices add up to it.
 
   ncap2stg
 
-  :   numeric. New-capacity-to-storage-level coefficient (multiplier).
+  : numeric. New-capacity-to-storage-level coefficient (multiplier).
 
 - af:
 
@@ -490,74 +487,73 @@ newStorage(
 
   vintage
 
-  :   character. Vintage label selecting the variant this row applies
-      to, NA for every vintage. See the `vintage` slot.
+  : character. Vintage label selecting the variant this row applies to,
+    NA for every vintage. See the `vintage` slot.
 
   cluster
 
-  :   character. Cluster label selecting the variant this row applies
-      to, NA for every cluster. See the `cluster` slot.
+  : character. Cluster label selecting the variant this row applies to,
+    NA for every cluster. See the `cluster` slot.
 
   region
 
-  :   character. Region name to apply the parameter, NA for every
-      region.
+  : character. Region name to apply the parameter, NA for every region.
 
   year
 
-  :   integer. Year to apply the parameter, NA for every year.
+  : integer. Year to apply the parameter, NA for every year.
 
   timeslice
 
-  :   character. Time timeslice to apply the parameter, NA for every
-      timeslice.
+  : character. Time timeslice to apply the parameter, NA for every
+    timeslice.
 
   stg.af.lo
 
-  :   numeric. Lower bound of the stored level as a fraction of storing
-      capacity (minimum state of charge).
+  : numeric. Lower bound of the stored level as a fraction of storing
+    capacity (minimum state of charge).
 
   stg.af.up
 
-  :   numeric. Upper bound of the stored level as a fraction of storing
-      capacity (maximum state of charge).
+  : numeric. Upper bound of the stored level as a fraction of storing
+    capacity (maximum state of charge).
 
   stg.af.fx
 
-  :   numeric. Fixed value of the stored-level fraction. This parameter
-      overrides `stg.af.lo` and `stg.af.up`.
+  : numeric. Fixed value of the stored-level fraction. This parameter
+    overrides `stg.af.lo` and `stg.af.up`.
 
   inp.af.lo
 
-  :   numeric. Lower bound of the charging (input) flow relative to
-      charger capacity per timeslice.
+  : numeric. Lower bound of the charging (input) flow relative to
+    charger capacity per timeslice.
 
   inp.af.up
 
-  :   numeric. Upper bound of the charging (input) flow relative to
-      charger capacity per timeslice.
+  : numeric. Upper bound of the charging (input) flow relative to
+    charger capacity per timeslice.
 
   inp.af.fx
 
-  :   numeric. Fixed value of the charging (input) flow relative to
-      charger capacity per timeslice. This parameter overrides
-      `inp.af.lo` and `inp.af.up`.
+  : numeric. Fixed value of the charging (input) flow relative to
+    charger capacity per timeslice. This parameter overrides `inp.af.lo`
+    and `inp.af.up`.
 
   out.af.lo
 
-  :   numeric. Lower bound of the discharging (output) flow relative to
-      discharger capacity per timeslice.
+  : numeric. Lower bound of the discharging (output) flow relative to
+    discharger capacity per timeslice.
 
   out.af.up
 
-  :   numeric. Upper bound of the discharging (output) flow relative to
-      discharger capacity per timeslice.
+  : numeric. Upper bound of the discharging (output) flow relative to
+    discharger capacity per timeslice.
 
   out.af.fx
 
-  :   numeric. Fixed value of the discharging (output) flow relative to
-      discharger capacity per timeslice. This parameter overrides
-      `out.af.lo` and `out.af.up`.
+  : numeric. Fixed value of the discharging (output) flow relative to
+    discharger capacity per timeslice. This parameter overrides
+    `out.af.lo` and `out.af.up`.
 
 - fixom:
 
@@ -565,40 +561,36 @@ newStorage(
 
   vintage
 
-  :   character. Vintage label selecting the variant this row applies
-      to, NA for every vintage. See the `vintage` slot.
+  : character. Vintage label selecting the variant this row applies to,
+    NA for every vintage. See the `vintage` slot.
 
   cluster
 
-  :   character. Cluster label selecting the variant this row applies
-      to, NA for every cluster. See the `cluster` slot.
+  : character. Cluster label selecting the variant this row applies to,
+    NA for every cluster. See the `cluster` slot.
 
   region
 
-  :   character. Region name to apply the parameter, NA for every
-      region.
+  : character. Region name to apply the parameter, NA for every region.
 
   year
 
-  :   integer. Year to apply the parameter, NA for every year.
+  : integer. Year to apply the parameter, NA for every year.
 
   out.fixom
 
-  :   numeric. Fixed operation and maintenance cost per unit of
-      installed capacity of the discharging part – the power the store
-      can deliver.
+  : numeric. Fixed operation and maintenance cost per unit of installed
+    capacity of the discharging part – the power the store can deliver.
 
   inp.fixom
 
-  :   numeric. Fixed operation and maintenance cost per unit of
-      installed capacity of the charging part – the power the store can
-      absorb.
+  : numeric. Fixed operation and maintenance cost per unit of installed
+    capacity of the charging part – the power the store can absorb.
 
   stg.fixom
 
-  :   numeric. Fixed operation and maintenance cost per unit of
-      installed capacity of the reservoir itself – the energy the store
-      can hold.
+  : numeric. Fixed operation and maintenance cost per unit of installed
+    capacity of the reservoir itself – the energy the store can hold.
 
 - varom:
 
@@ -606,40 +598,39 @@ newStorage(
 
   vintage
 
-  :   character. Vintage label selecting the variant this row applies
-      to, NA for every vintage. See the `vintage` slot.
+  : character. Vintage label selecting the variant this row applies to,
+    NA for every vintage. See the `vintage` slot.
 
   cluster
 
-  :   character. Cluster label selecting the variant this row applies
-      to, NA for every cluster. See the `cluster` slot.
+  : character. Cluster label selecting the variant this row applies to,
+    NA for every cluster. See the `cluster` slot.
 
   region
 
-  :   character. Region name to apply the parameter, NA for every
-      region.
+  : character. Region name to apply the parameter, NA for every region.
 
   year
 
-  :   integer. Year to apply the parameter, NA for every year.
+  : integer. Year to apply the parameter, NA for every year.
 
   timeslice
 
-  :   character. Time timeslice to apply the parameter, NA for every
-      timeslice.
+  : character. Time timeslice to apply the parameter, NA for every
+    timeslice.
 
   inp.varom
 
-  :   numeric. Costs associated with the input commodity.
+  : numeric. Costs associated with the input commodity.
 
   out.varom
 
-  :   numeric. Costs associated with the output commodity.
+  : numeric. Costs associated with the output commodity.
 
   stg.varom
 
-  :   numeric. Costs associated with the storage level. A negative value
-      rewards holding a charged store.
+  : numeric. Costs associated with the storage level. A negative value
+    rewards holding a charged store.
 
 - target:
 
@@ -651,43 +642,42 @@ newStorage(
 
   vintage
 
-  :   character. Vintage label selecting the variant this row applies
-      to, NA for every vintage. See the `vintage` slot.
+  : character. Vintage label selecting the variant this row applies to,
+    NA for every vintage. See the `vintage` slot.
 
   cluster
 
-  :   character. Cluster label selecting the variant this row applies
-      to, NA for every cluster. See the `cluster` slot.
+  : character. Cluster label selecting the variant this row applies to,
+    NA for every cluster. See the `cluster` slot.
 
   region
 
-  :   character. Region name to apply the parameter, NA for every
-      region.
+  : character. Region name to apply the parameter, NA for every region.
 
   year
 
-  :   integer. Year to apply the parameter, NA for every year.
+  : integer. Year to apply the parameter, NA for every year.
 
   timeslice
 
-  :   character. Time timeslice to apply the parameter, NA for every
-      timeslice. An end-of-season target names its slice.
+  : character. Time timeslice to apply the parameter, NA for every
+    timeslice. An end-of-season target names its slice.
 
   tier
 
-  :   character. Tier label; a missing or NA tier is the tier "1". Never
-      a wildcard.
+  : character. Tier label; a missing or NA tier is the tier "1". Never a
+    wildcard.
 
   stg.af.target
 
-  :   numeric. Soft floor on the stored level as a fraction of storing
-      capacity (the base of `stg.af.lo`), not an absolute level.
+  : numeric. Soft floor on the stored level as a fraction of storing
+    capacity (the base of `stg.af.lo`), not an absolute level.
 
   stg.af.cost
 
-  :   numeric. Cost per unit the level falls short of `stg.af.target`,
-      on the same annual basis as `varom$stg.varom`. Without it the
-      target has no effect.
+  : numeric. Cost per unit the level falls short of `stg.af.target`, on
+    the same annual basis as `varom$stg.varom`. Without it the target
+    has no effect.
 
 - invcost:
 
@@ -695,103 +685,102 @@ newStorage(
 
   vintage
 
-  :   character. Vintage label selecting the variant this row applies
-      to, NA for every vintage. See the `vintage` slot.
+  : character. Vintage label selecting the variant this row applies to,
+    NA for every vintage. See the `vintage` slot.
 
   cluster
 
-  :   character. Cluster label selecting the variant this row applies
-      to, NA for every cluster. See the `cluster` slot.
+  : character. Cluster label selecting the variant this row applies to,
+    NA for every cluster. See the `cluster` slot.
 
   region
 
-  :   character. Region name to apply the parameter, NA for every
-      region.
+  : character. Region name to apply the parameter, NA for every region.
 
   year
 
-  :   integer. Year to apply the parameter, NA for every year.
+  : integer. Year to apply the parameter, NA for every year.
 
   out.invcost
 
-  :   numeric. Investment cost per unit of new capacity of the
-      discharging part – the power the store can deliver.
+  : numeric. Investment cost per unit of new capacity of the discharging
+    part – the power the store can deliver.
 
   out.wacc
 
-  :   numeric. Cost of capital used to annuitise the discharging part –
-      the power the store can deliver investment (overrides `pWacc`).
+  : numeric. Cost of capital used to annuitise the discharging part –
+    the power the store can deliver investment (overrides `pWacc`).
 
   out.payback
 
-  :   numeric. Cost-recovery period of the discharging part – the power
-      the store can deliver, in years (overrides the operational life in
-      the EAC charge).
+  : numeric. Cost-recovery period of the discharging part – the power
+    the store can deliver, in years (overrides the operational life in
+    the EAC charge).
 
   out.eac
 
-  :   numeric. Equivalent annual cost of the discharging part – the
-      power the store can deliver, supplied directly instead of being
-      annuitised from `invcost`.
+  : numeric. Equivalent annual cost of the discharging part – the power
+    the store can deliver, supplied directly instead of being annuitised
+    from `invcost`.
 
   out.retcost
 
-  :   numeric. Cost of retiring the discharging part – the power the
-      store can deliver early.
+  : numeric. Cost of retiring the discharging part – the power the store
+    can deliver early.
 
   inp.invcost
 
-  :   numeric. Investment cost per unit of new capacity of the charging
-      part – the power the store can absorb.
+  : numeric. Investment cost per unit of new capacity of the charging
+    part – the power the store can absorb.
 
   inp.wacc
 
-  :   numeric. Cost of capital used to annuitise the charging part – the
-      power the store can absorb investment (overrides `pWacc`).
+  : numeric. Cost of capital used to annuitise the charging part – the
+    power the store can absorb investment (overrides `pWacc`).
 
   inp.payback
 
-  :   numeric. Cost-recovery period of the charging part – the power the
-      store can absorb, in years (overrides the operational life in the
-      EAC charge).
+  : numeric. Cost-recovery period of the charging part – the power the
+    store can absorb, in years (overrides the operational life in the
+    EAC charge).
 
   inp.eac
 
-  :   numeric. Equivalent annual cost of the charging part – the power
-      the store can absorb, supplied directly instead of being
-      annuitised from `invcost`.
+  : numeric. Equivalent annual cost of the charging part – the power the
+    store can absorb, supplied directly instead of being annuitised from
+    `invcost`.
 
   inp.retcost
 
-  :   numeric. Cost of retiring the charging part – the power the store
-      can absorb early.
+  : numeric. Cost of retiring the charging part – the power the store
+    can absorb early.
 
   stg.invcost
 
-  :   numeric. Investment cost per unit of new capacity of the reservoir
-      itself – the energy the store can hold.
+  : numeric. Investment cost per unit of new capacity of the reservoir
+    itself – the energy the store can hold.
 
   stg.wacc
 
-  :   numeric. Cost of capital used to annuitise the reservoir itself –
-      the energy the store can hold investment (overrides `pWacc`).
+  : numeric. Cost of capital used to annuitise the reservoir itself –
+    the energy the store can hold investment (overrides `pWacc`).
 
   stg.payback
 
-  :   numeric. Cost-recovery period of the reservoir itself – the energy
-      the store can hold, in years (overrides the operational life in
-      the EAC charge).
+  : numeric. Cost-recovery period of the reservoir itself – the energy
+    the store can hold, in years (overrides the operational life in the
+    EAC charge).
 
   stg.eac
 
-  :   numeric. Equivalent annual cost of the reservoir itself – the
-      energy the store can hold, supplied directly instead of being
-      annuitised from `invcost`.
+  : numeric. Equivalent annual cost of the reservoir itself – the energy
+    the store can hold, supplied directly instead of being annuitised
+    from `invcost`.
 
   stg.retcost
 
-  :   numeric. Cost of retiring the reservoir itself – the energy the
-      store can hold early.
+  : numeric. Cost of retiring the reservoir itself – the energy the
+    store can hold early.
 
 - capacity:
 
@@ -816,178 +805,177 @@ newStorage(
 
   vintage
 
-  :   character. Vintage label selecting the variant this row applies
-      to, NA for every vintage. See the `vintage` slot.
+  : character. Vintage label selecting the variant this row applies to,
+    NA for every vintage. See the `vintage` slot.
 
   cluster
 
-  :   character. Cluster label selecting the variant this row applies
-      to, NA for every cluster. See the `cluster` slot.
+  : character. Cluster label selecting the variant this row applies to,
+    NA for every cluster. See the `cluster` slot.
 
   region
 
-  :   character. Region name to apply the parameter, NA for every
-      region.
+  : character. Region name to apply the parameter, NA for every region.
 
   year
 
-  :   integer. Year to apply the parameter, NA for every year.
+  : integer. Year to apply the parameter, NA for every year.
 
   out.stock
 
-  :   numeric. Existing (exogenous) capacity of the discharging part –
-      the power the store can deliver, in power units.
+  : numeric. Existing (exogenous) capacity of the discharging part – the
+    power the store can deliver, in power units.
 
   out.cap.lo
 
-  :   numeric. Lower bound of the discharging part – the power the store
-      can deliver capacity.
+  : numeric. Lower bound of the discharging part – the power the store
+    can deliver capacity.
 
   out.cap.up
 
-  :   numeric. Upper bound of the discharging part – the power the store
-      can deliver capacity.
+  : numeric. Upper bound of the discharging part – the power the store
+    can deliver capacity.
 
   out.cap.fx
 
-  :   numeric. Fixed value of the discharging part – the power the store
-      can deliver capacity. Overrides `out.cap.lo` and `out.cap.up`.
+  : numeric. Fixed value of the discharging part – the power the store
+    can deliver capacity. Overrides `out.cap.lo` and `out.cap.up`.
 
   out.ncap.lo
 
-  :   numeric. Lower bound of the discharging part – the power the store
-      can deliver new capacity per year.
+  : numeric. Lower bound of the discharging part – the power the store
+    can deliver new capacity per year.
 
   out.ncap.up
 
-  :   numeric. Upper bound of the discharging part – the power the store
-      can deliver new capacity per year.
+  : numeric. Upper bound of the discharging part – the power the store
+    can deliver new capacity per year.
 
   out.ncap.fx
 
-  :   numeric. Fixed value of the discharging part – the power the store
-      can deliver new capacity per year. Overrides `out.ncap.lo` and
-      `out.ncap.up`.
+  : numeric. Fixed value of the discharging part – the power the store
+    can deliver new capacity per year. Overrides `out.ncap.lo` and
+    `out.ncap.up`.
 
   out.ret.lo
 
-  :   numeric. Lower bound of the discharging part – the power the store
-      can deliver capacity retirement per year.
+  : numeric. Lower bound of the discharging part – the power the store
+    can deliver capacity retirement per year.
 
   out.ret.up
 
-  :   numeric. Upper bound of the discharging part – the power the store
-      can deliver capacity retirement per year.
+  : numeric. Upper bound of the discharging part – the power the store
+    can deliver capacity retirement per year.
 
   out.ret.fx
 
-  :   numeric. Fixed value of the discharging part – the power the store
-      can deliver capacity retirement per year. Overrides `out.ret.lo`
-      and `out.ret.up`.
+  : numeric. Fixed value of the discharging part – the power the store
+    can deliver capacity retirement per year. Overrides `out.ret.lo` and
+    `out.ret.up`.
 
   inp.stock
 
-  :   numeric. Existing (exogenous) capacity of the charging part – the
-      power the store can absorb, in power units.
+  : numeric. Existing (exogenous) capacity of the charging part – the
+    power the store can absorb, in power units.
 
   inp.cap.lo
 
-  :   numeric. Lower bound of the charging part – the power the store
-      can absorb capacity.
+  : numeric. Lower bound of the charging part – the power the store can
+    absorb capacity.
 
   inp.cap.up
 
-  :   numeric. Upper bound of the charging part – the power the store
-      can absorb capacity.
+  : numeric. Upper bound of the charging part – the power the store can
+    absorb capacity.
 
   inp.cap.fx
 
-  :   numeric. Fixed value of the charging part – the power the store
-      can absorb capacity. Overrides `inp.cap.lo` and `inp.cap.up`.
+  : numeric. Fixed value of the charging part – the power the store can
+    absorb capacity. Overrides `inp.cap.lo` and `inp.cap.up`.
 
   inp.ncap.lo
 
-  :   numeric. Lower bound of the charging part – the power the store
-      can absorb new capacity per year.
+  : numeric. Lower bound of the charging part – the power the store can
+    absorb new capacity per year.
 
   inp.ncap.up
 
-  :   numeric. Upper bound of the charging part – the power the store
-      can absorb new capacity per year.
+  : numeric. Upper bound of the charging part – the power the store can
+    absorb new capacity per year.
 
   inp.ncap.fx
 
-  :   numeric. Fixed value of the charging part – the power the store
-      can absorb new capacity per year. Overrides `inp.ncap.lo` and
-      `inp.ncap.up`.
+  : numeric. Fixed value of the charging part – the power the store can
+    absorb new capacity per year. Overrides `inp.ncap.lo` and
+    `inp.ncap.up`.
 
   inp.ret.lo
 
-  :   numeric. Lower bound of the charging part – the power the store
-      can absorb capacity retirement per year.
+  : numeric. Lower bound of the charging part – the power the store can
+    absorb capacity retirement per year.
 
   inp.ret.up
 
-  :   numeric. Upper bound of the charging part – the power the store
-      can absorb capacity retirement per year.
+  : numeric. Upper bound of the charging part – the power the store can
+    absorb capacity retirement per year.
 
   inp.ret.fx
 
-  :   numeric. Fixed value of the charging part – the power the store
-      can absorb capacity retirement per year. Overrides `inp.ret.lo`
-      and `inp.ret.up`.
+  : numeric. Fixed value of the charging part – the power the store can
+    absorb capacity retirement per year. Overrides `inp.ret.lo` and
+    `inp.ret.up`.
 
   stg.stock
 
-  :   numeric. Existing (exogenous) capacity of the reservoir itself –
-      the energy the store can hold, in energy units.
+  : numeric. Existing (exogenous) capacity of the reservoir itself – the
+    energy the store can hold, in energy units.
 
   stg.cap.lo
 
-  :   numeric. Lower bound of the reservoir itself – the energy the
-      store can hold capacity.
+  : numeric. Lower bound of the reservoir itself – the energy the store
+    can hold capacity.
 
   stg.cap.up
 
-  :   numeric. Upper bound of the reservoir itself – the energy the
-      store can hold capacity.
+  : numeric. Upper bound of the reservoir itself – the energy the store
+    can hold capacity.
 
   stg.cap.fx
 
-  :   numeric. Fixed value of the reservoir itself – the energy the
-      store can hold capacity. Overrides `stg.cap.lo` and `stg.cap.up`.
+  : numeric. Fixed value of the reservoir itself – the energy the store
+    can hold capacity. Overrides `stg.cap.lo` and `stg.cap.up`.
 
   stg.ncap.lo
 
-  :   numeric. Lower bound of the reservoir itself – the energy the
-      store can hold new capacity per year.
+  : numeric. Lower bound of the reservoir itself – the energy the store
+    can hold new capacity per year.
 
   stg.ncap.up
 
-  :   numeric. Upper bound of the reservoir itself – the energy the
-      store can hold new capacity per year.
+  : numeric. Upper bound of the reservoir itself – the energy the store
+    can hold new capacity per year.
 
   stg.ncap.fx
 
-  :   numeric. Fixed value of the reservoir itself – the energy the
-      store can hold new capacity per year. Overrides `stg.ncap.lo` and
-      `stg.ncap.up`.
+  : numeric. Fixed value of the reservoir itself – the energy the store
+    can hold new capacity per year. Overrides `stg.ncap.lo` and
+    `stg.ncap.up`.
 
   stg.ret.lo
 
-  :   numeric. Lower bound of the reservoir itself – the energy the
-      store can hold capacity retirement per year.
+  : numeric. Lower bound of the reservoir itself – the energy the store
+    can hold capacity retirement per year.
 
   stg.ret.up
 
-  :   numeric. Upper bound of the reservoir itself – the energy the
-      store can hold capacity retirement per year.
+  : numeric. Upper bound of the reservoir itself – the energy the store
+    can hold capacity retirement per year.
 
   stg.ret.fx
 
-  :   numeric. Fixed value of the reservoir itself – the energy the
-      store can hold capacity retirement per year. Overrides
-      `stg.ret.lo` and `stg.ret.up`.
+  : numeric. Fixed value of the reservoir itself – the energy the store
+    can hold capacity retirement per year. Overrides `stg.ret.lo` and
+    `stg.ret.up`.
 
 - cluster:
 
@@ -1009,43 +997,43 @@ newStorage(
 
   cluster
 
-  :   character. Cluster label. Must match the `cluster` column values
-      used in the other slots.
+  : character. Cluster label. Must match the `cluster` column values
+    used in the other slots.
 
   desc
 
-  :   character. Human-readable description of the cluster, used in
-      reports.
+  : character. Human-readable description of the cluster, used in
+    reports.
 
   cap.share.fx
 
-  :   numeric. Fixed share of the family's capacity this variant holds,
-      in every year. Ties the variants' capacities to fixed proportions
-      (e.g. loss tranches).
+  : numeric. Fixed share of the family's capacity this variant holds, in
+    every year. Ties the variants' capacities to fixed proportions (e.g.
+    loss tranches).
 
   act.share.lo
 
-  :   numeric. Lower bound on the share of the family's throughput this
-      variant carries.
+  : numeric. Lower bound on the share of the family's throughput this
+    variant carries.
 
   act.share.up
 
-  :   numeric. Upper bound on the share of the family's throughput this
-      variant carries.
+  : numeric. Upper bound on the share of the family's throughput this
+    variant carries.
 
   act.share.fx
 
-  :   numeric. Fixed share of the family's throughput this variant
-      carries.
+  : numeric. Fixed share of the family's throughput this variant
+    carries.
 
   region
 
-  :   character. Region the cluster exists in, NA for every region.
+  : character. Region the cluster exists in, NA for every region.
 
   order
 
-  :   integer. Optional display/ranking order; controls the order
-      variants are created and reported in.
+  : integer. Optional display/ranking order; controls the order variants
+    are created and reported in.
 
 - vintage:
 
@@ -1057,32 +1045,31 @@ newStorage(
 
   vintage
 
-  :   character. Vintage label, normally the build year as a string. NA
-      for an un-vintaged storage.
+  : character. Vintage label, normally the build year as a string. NA
+    for an un-vintaged storage.
 
   region
 
-  :   character. Region name to apply the parameter, NA for every
-      region.
+  : character. Region name to apply the parameter, NA for every region.
 
   cluster
 
-  :   character. Cluster label, NA for every cluster.
+  : character. Cluster label, NA for every cluster.
 
   start
 
-  :   integer. The first year the storage can be installed. NA means
-      unbounded (up to `end`).
+  : integer. The first year the storage can be installed. NA means
+    unbounded (up to `end`).
 
   end
 
-  :   integer. The last year the storage can be installed. NA means
-      unbounded (from `start` on).
+  : integer. The last year the storage can be installed. NA means
+    unbounded (from `start` on).
 
   olife
 
-  :   integer. Operational life of the storage in years, applicable to
-      new investment only.
+  : integer. Operational life of the storage in years, applicable to new
+    investment only.
 
 - duration:
 
@@ -1104,41 +1091,40 @@ newStorage(
 
   vintage
 
-  :   character. Vintage label selecting the variant this row applies
-      to, NA for every vintage.
+  : character. Vintage label selecting the variant this row applies to,
+    NA for every vintage.
 
   cluster
 
-  :   character. Cluster label selecting the variant this row applies
-      to, NA for every cluster.
+  : character. Cluster label selecting the variant this row applies to,
+    NA for every cluster.
 
   region
 
-  :   character. Region name to apply the parameter, NA for every
-      region.
+  : character. Region name to apply the parameter, NA for every region.
 
   year
 
-  :   integer. Year to apply the parameter, NA for every year.
+  : integer. Year to apply the parameter, NA for every year.
 
   duration
 
-  :   numeric. Capacity-to-storage ratio (storage duration).
+  : numeric. Capacity-to-storage ratio (storage duration).
 
   duration.lo
 
-  :   numeric. Lower bound on the energy-to-power ratio, in energy per
-      power in the stored commodity's own units (PJ/GW for an ELC
-      store), not hours. See the slot description.
+  : numeric. Lower bound on the energy-to-power ratio, in energy per
+    power in the stored commodity's own units (PJ/GW for an ELC store),
+    not hours. See the slot description.
 
   duration.up
 
-  :   numeric. Upper bound on the energy-to-power ratio, in hours.
+  : numeric. Upper bound on the energy-to-power ratio, in hours.
 
   duration.fx
 
-  :   numeric. Fixed energy-to-power ratio, in hours. The scalar
-      shorthand `duration = 6` normalises to this.
+  : numeric. Fixed energy-to-power ratio, in hours. The scalar shorthand
+    `duration = 6` normalises to this.
 
 - inp2out:
 
@@ -1156,37 +1142,37 @@ newStorage(
 
   vintage
 
-  :   character. Vintage label selecting the variant this row applies
-      to, NA for all.
+  : character. Vintage label selecting the variant this row applies to,
+    NA for all.
 
   cluster
 
-  :   character. Cluster label selecting the variant this row applies
-      to, NA for all.
+  : character. Cluster label selecting the variant this row applies to,
+    NA for all.
 
   region
 
-  :   character. Region the row applies to, NA for all.
+  : character. Region the row applies to, NA for all.
 
   year
 
-  :   integer. Year the row applies to, NA for all.
+  : integer. Year the row applies to, NA for all.
 
   inp2out
 
-  :   numeric. Scalar shorthand, normalised to `inp2out.fx`.
+  : numeric. Scalar shorthand, normalised to `inp2out.fx`.
 
   inp2out.lo
 
-  :   numeric. Lower bound on the charge-to-discharge capacity ratio.
+  : numeric. Lower bound on the charge-to-discharge capacity ratio.
 
   inp2out.up
 
-  :   numeric. Upper bound on the charge-to-discharge capacity ratio.
+  : numeric. Upper bound on the charge-to-discharge capacity ratio.
 
   inp2out.fx
 
-  :   numeric. Fixed charge-to-discharge capacity ratio.
+  : numeric. Fixed charge-to-discharge capacity ratio.
 
 - inp2stg:
 
@@ -1205,37 +1191,37 @@ newStorage(
 
   vintage
 
-  :   character. Vintage label selecting the variant this row applies
-      to, NA for all.
+  : character. Vintage label selecting the variant this row applies to,
+    NA for all.
 
   cluster
 
-  :   character. Cluster label selecting the variant this row applies
-      to, NA for all.
+  : character. Cluster label selecting the variant this row applies to,
+    NA for all.
 
   region
 
-  :   character. Region the row applies to, NA for all.
+  : character. Region the row applies to, NA for all.
 
   year
 
-  :   integer. Year the row applies to, NA for all.
+  : integer. Year the row applies to, NA for all.
 
   inp2stg
 
-  :   numeric. Scalar shorthand, normalised to `inp2stg.fx`.
+  : numeric. Scalar shorthand, normalised to `inp2stg.fx`.
 
   inp2stg.lo
 
-  :   numeric. Lower bound on the charging C-rate, 1/hours.
+  : numeric. Lower bound on the charging C-rate, 1/hours.
 
   inp2stg.up
 
-  :   numeric. Upper bound on the charging C-rate, 1/hours.
+  : numeric. Upper bound on the charging C-rate, 1/hours.
 
   inp2stg.fx
 
-  :   numeric. Fixed charging C-rate, 1/hours.
+  : numeric. Fixed charging C-rate, 1/hours.
 
 - cycle:
 
@@ -1262,83 +1248,83 @@ newStorage(
 
   vintage
 
-  :   character. Vintage label selecting the variant this row applies
-      to, NA for every vintage. See the `vintage` slot.
+  : character. Vintage label selecting the variant this row applies to,
+    NA for every vintage. See the `vintage` slot.
 
   cluster
 
-  :   character. Cluster label selecting the variant this row applies
-      to, NA for every cluster. See the `cluster` slot.
+  : character. Cluster label selecting the variant this row applies to,
+    NA for every cluster. See the `cluster` slot.
 
   weather
 
-  :   character. Name of the weather factor to apply.
+  : character. Name of the weather factor to apply.
 
   unit
 
-  :   character. Optional. The unit this process EXPECTS from the series
-      named in `weather`, e.g. "degC". Per row, because one process may
-      read a temperature from one series and a wind speed from another.
-      Where this and the weather object's own `@units$wval` are both
-      declared and differ, that is an error: nothing in the model
-      converts between weather units, so a coefficient fitted to one
-      measure and applied to another is wrong in a way no output
-      reveals. Empty on either side claims nothing and is not checked.
+  : character. Optional. The unit this process EXPECTS from the series
+    named in `weather`, e.g. "degC". Per row, because one process may
+    read a temperature from one series and a wind speed from another.
+    Where this and the weather object's own `@units$wval` are both
+    declared and differ, that is an error: nothing in the model converts
+    between weather units, so a coefficient fitted to one measure and
+    applied to another is wrong in a way no output reveals. Empty on
+    either side claims nothing and is not checked.
 
   transform
 
-  :   character. Optional name of a function in the weather object's
-      `@misc$transform`: the factor reads the series that function
-      derives from the raw one, materialised at interpolation. NA reads
-      the raw series.
+  : character. Optional name of a function in the weather object's
+    `@misc$transform`: the factor reads the series that function derives
+    from the raw one, materialised at interpolation. NA reads the raw
+    series.
 
   stg.waf.lo
 
-  :   numeric. Coefficient that links the weather factor with the lower
-      bound of the availability factor.
+  : numeric. Coefficient that links the weather factor with the lower
+    bound of the availability factor.
 
   stg.waf.up
 
-  :   numeric. Coefficient that links the weather factor with the upper
-      bound of the availability factor.
+  : numeric. Coefficient that links the weather factor with the upper
+    bound of the availability factor.
 
   stg.waf.fx
 
-  :   numeric. Coefficient that links the weather factor with the fixed
-      value of the availability factor. This parameter overrides
-      `stg.waf.lo` and `stg.waf.up`.
+  : numeric. Coefficient that links the weather factor with the fixed
+    value of the availability factor. This parameter overrides
+    `stg.waf.lo` and `stg.waf.up`.
 
   inp.waf.lo
 
-  :   numeric. Coefficient that links the weather factor with the lower
-      bound of the input commodity availability factor.
+  : numeric. Coefficient that links the weather factor with the lower
+    bound of the input commodity availability factor.
 
   inp.waf.up
 
-  :   numeric. Coefficient that links the weather factor with the upper
-      bound of the input commodity availability factor.
+  : numeric. Coefficient that links the weather factor with the upper
+    bound of the input commodity availability factor.
 
   inp.waf.fx
 
-  :   numeric. Coefficient that links the weather factor with the fixed
-      value of the input commodity availability factor. This parameter
-      overrides `inp.waf.lo` and `inp.waf.up`.
+  : numeric. Coefficient that links the weather factor with the fixed
+    value of the input commodity availability factor. This parameter
+    overrides `inp.waf.lo` and `inp.waf.up`.
 
   out.waf.lo
 
-  :   numeric. Coefficient that links the weather factor with the lower
-      bound of the output commodity availability factor.
+  : numeric. Coefficient that links the weather factor with the lower
+    bound of the output commodity availability factor.
 
   out.waf.up
 
-  :   numeric. Coefficient that links the weather factor with the upper
-      bound of the output commodity availability factor.
+  : numeric. Coefficient that links the weather factor with the upper
+    bound of the output commodity availability factor.
 
   out.waf.fx
 
-  :   numeric. Coefficient that links the weather factor with the fixed
-      value of the output commodity availability factor. This parameter
-      overrides `out.waf.lo` and `out.waf.up`.
+  : numeric. Coefficient that links the weather factor with the fixed
+    value of the output commodity availability factor. This parameter
+    overrides `out.waf.lo` and `out.waf.up`.
 
 - optimizeRetirement:
 
@@ -1360,15 +1346,15 @@ newStorage(
 
   capacity
 
-  :   character. Unit of capacity.
+  : character. Unit of capacity.
 
   activity
 
-  :   character. Unit of the activity variable.
+  : character. Unit of the activity variable.
 
   currency
 
-  :   character. Currency of the cost columns.
+  : character. Currency of the cost columns.
 
 - misc:
 

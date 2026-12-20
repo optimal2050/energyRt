@@ -249,7 +249,10 @@ body.cs-page { margin: 0; background: #F7F8FA; }
   &lt;int&gt; &lt;chr&gt; &lt;dbl&gt;
 1  2030 up    0.3  
 2  2035 up    0.325
-3  2045 up    0.375</pre></section><section class="panel"><div class="ph">Naming</div>
+3  2045 up    0.375</pre>
+<div class="cnote">
+<code>af.fx</code> is given for 2030 and 2050; 2035 and 2045 are interpolated. Both sides of a bound live in one table, told apart by <code>type</code>.</div>
+<p>A <b>parameter</b> is the solver-facing form of slot data. <a href="https://energyRt.org/reference/interpolate_model.html"><code>interpolate_model()</code></a> reads every object's slots, fills the milestone years and the sets, and keeps one table per parameter in <code>scen@modInp</code>; the solver files are written from these tables, never from the slots.</p></section><section class="panel"><div class="ph">Naming</div>
 <table class="table kv">
 <tr>
 <td><code>pTech…</code></td>
@@ -294,7 +297,32 @@ body.cs-page { margin: 0; background: #F7F8FA; }
 <td><code>m…</code></td>
 <td>a map: membership, no value (below)</td>
 </tr>
+</table>
+<p>The tables use the solver's names. In the scenario a bound is one parameter, <code>pTechAf</code>, with a <code>type</code> column; the solver files split it into <code>pTechAfLo</code> and <code>pTechAfUp</code>. Where the two sides meet, one equality row is written (<code>fx_equ = TRUE</code>, the default).</p>
+<p><b>from</b> -- the slot and column the values are written in (<code>af$af.up</code>); blank: computed at interpolation (see <i>Derived</i>). <b>def</b> -- the default; <code>∞</code> is no bound. <b>dims</b> -- the index after the process:</p>
+<table class="table kv">
+<tr>
+<td>
+<b>r</b> region</td>
+<td>
+<b>y</b> year</td>
+<td>
+<b>t</b> timeslice</td>
+<td>
+<b>c</b> commodity</td>
+</tr>
+<tr>
+<td>
+<b>g</b> group</td>
+<td>
+<b>cc</b> two commodities</td>
+<td>
+<b>rr</b> source, destination</td>
+<td>
+<b>ytt</b> year, parent, child</td>
+</tr>
 </table></section><section class="panel"><div class="ph">Defaults and interpolation</div>
+<p>Every parameter has a default (<code>defVal</code>) and a rule over the years (<code>interpolation</code>), declared once in the catalogue (<code>data-raw/parameters.yml</code>). A rule joins three directions:</p>
 <table class="table kv">
 <tr>
 <td><code>back</code></td>
@@ -313,11 +341,17 @@ body.cs-page { margin: 0; background: #F7F8FA; }
 <td>none: the given years stand, the rest take the default</td>
 </tr>
 </table>
+<ul>
+<li>Most parameters: <code>back.inter.forth</code>. Capacity, new-capacity and retirement bounds, <code>inp2out</code>, <code>inp2stg</code> and <code>duration</code>: <code>inter.forth</code>, so a bound first given for 2040 does not bind 2030. <code>pTechStock</code>: <code>inter</code>.</li>
+<li>A cell no row reaches takes <code>defVal</code>. With <code>sparse = TRUE</code> (the default) rows equal to it are dropped: an absent row reads as the default.</li>
+<li>Overrides, last one wins: the catalogue, then <code>config@defVal</code> / <code>config@interpolation</code> for the model (keyed by parameter: <code>pTechAf.up</code>), then an object's own <code>@defVal</code> / <code>@interpolation</code> (keyed by column: <code>af.up</code>).</li>
+</ul>
 <pre><code class="r"><span><span class="fu"><a href="../reference/get_default_value.html">get_default_value</a></span><span class="op">(</span>pname <span class="op">=</span> <span class="st">"pTechAf"</span>,</span>
 <span>                  global <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span></code></pre>
 <pre class="out">$pTechAf
 [1] 0 1
-…</pre></section>
+…</pre>
+<div class="cnote">A bound has two defaults: <code>lo</code>, <code>up</code>.</div></section>
 </div>
 <div class="flow">
 <section class="panel"><div class="ph">Technology: conversion and auxiliary flows</div>
@@ -630,7 +664,8 @@ body.cs-page { margin: 0; background: #F7F8FA; }
 <td>0</td>
 <td>ry</td>
 </tr>
-</table></section><section class="panel"><div class="ph">Weather factors</div>
+</table>
+<p><code>pTechEac</code> is computed when <code>invcost$eac</code> is not given: <code>invcost</code> annuitised at <code>wacc</code> (else the model's <code>pWacc</code>) over <code>payback</code> (else <code>olife</code>).</p></section><section class="panel"><div class="ph">Weather factors</div>
 <table class="table cols">
 <tr>
 <th>name</th>
@@ -740,7 +775,8 @@ body.cs-page { margin: 0; background: #F7F8FA; }
 <td>1</td>
 <td></td>
 </tr>
-</table></section><section class="panel"><div class="ph">Where parameters meet</div>
+</table>
+<p>A bound with a weather factor is multiplied by <code>factor × pWeather</code> of the weather series (in its region and timeslice).</p></section><section class="panel"><div class="ph">Where parameters meet</div>
 <pre><code class="r">eqTechAfUp:
 vTechAct[t,r,y,s] &lt;= pTechAfUp
   × pTechCap2act × vTechCap[t,r,y]
@@ -750,7 +786,8 @@ vTechAct[t,r,y,s] &lt;= pTechAfUp
 eqObjective:
 vObjective = Σ(r,y) vTotalCost[r,y]
   × pPeriodLen[y] × pDiscountFactor[r,y]
-  × pObjWeight[r,y]</code></pre></section><section class="panel"><div class="ph">Storage: parts, capacity, costs</div>
+  × pObjWeight[r,y]</code></pre>
+<p>Parameters are coefficients and right-hand sides. <code>pDiscountFactor</code> and <code>pObjWeight</code> enter the objective only; <code>pPeriodLen</code> also turns yearly new capacity into installed capacity.</p></section><section class="panel"><div class="ph">Storage: parts, capacity, costs</div>
 <table class="table cols">
 <tr>
 <th>name</th>
@@ -1490,7 +1527,8 @@ vObjective = Σ(r,y) vTotalCost[r,y]
 <td>1</td>
 <td></td>
 </tr>
-</table></section><section class="panel"><div class="ph">Supply, demand, rest of the world</div>
+</table>
+<p>Also in the model, not yet listed in <code>model_structure</code>: <code>pTradeIrAfLo</code>/<code>Up</code> (<code>trade$af.lo</code>/<code>.up</code>), <code>pTradeIrAfsLo</code>/<code>Up</code> (<code>afs</code>), <code>pTradeWeatherAfLo</code>/<code>Up</code>, <code>pTradeWeatherAfsLo</code>/<code>Up</code> (<code>weather$waf</code>, <code>wafs</code>).</p></section><section class="panel"><div class="ph">Supply, demand, rest of the world</div>
 <table class="table cols">
 <tr>
 <th>name</th>
@@ -1636,6 +1674,7 @@ vObjective = Σ(r,y) vTotalCost[r,y]
 <td>0</td>
 </tr>
 </table>
+<p>Dimensions: <code>pEmissionFactor</code>, <code>pAggregateFactor</code> c × c; the levies <code>levy</code> × c r y t. Without process targeting, a levy's <code>inp</code>/<code>out</code>/<code>bal</code> is charged on the commodity totals (above). With it, and always for <code>act</code>, <code>cap</code>, <code>ncap</code>, the rates go to the process route:</p>
 <table class="table cols">
 <tr>
 <th>name</th>
@@ -1643,77 +1682,78 @@ vObjective = Σ(r,y) vTotalCost[r,y]
 </tr>
 <tr>
 <td><code>pTaxProcAct</code></td>
-<td>Process tax: per unit of process activity</td>
+<td>tax$act: per unit of activity</td>
 </tr>
 <tr>
 <td><code>pTaxProcInp</code></td>
-<td>Process tax: per unit consumed by a process</td>
+<td>tax$inp: per unit a process consumes</td>
 </tr>
 <tr>
 <td><code>pTaxProcOut</code></td>
-<td>Process tax: per unit produced by a process</td>
+<td>tax$out: per unit a process produces</td>
 </tr>
 <tr>
 <td><code>pTaxProcCap</code></td>
-<td>Process tax: per unit of process capacity (a storage's reservoir)</td>
+<td>tax$cap, stg.cap: per unit of capacity</td>
 </tr>
 <tr>
 <td><code>pTaxProcNcap</code></td>
-<td>Process tax: per unit of new process capacity (a storage's reservoir)</td>
+<td>tax$ncap, stg.ncap: per unit of new capacity</td>
 </tr>
 <tr>
 <td><code>pTaxProcInpCap</code></td>
-<td>Process tax: per unit of storage charger capacity</td>
+<td>tax$inp.cap: storage charger capacity</td>
 </tr>
 <tr>
 <td><code>pTaxProcInpNcap</code></td>
-<td>Process tax: per unit of new storage charger capacity</td>
+<td>tax$inp.ncap: new charger capacity</td>
 </tr>
 <tr>
 <td><code>pTaxProcOutCap</code></td>
-<td>Process tax: per unit of storage discharger capacity</td>
+<td>tax$out.cap: storage discharger capacity</td>
 </tr>
 <tr>
 <td><code>pTaxProcOutNcap</code></td>
-<td>Process tax: per unit of new storage discharger capacity</td>
+<td>tax$out.ncap: new discharger capacity</td>
 </tr>
 <tr>
 <td><code>pSubProcAct</code></td>
-<td>Process subsidy: per unit of process activity</td>
+<td>the same columns of subsidy$…</td>
 </tr>
 <tr>
 <td><code>pSubProcInp</code></td>
-<td>Process subsidy: per unit consumed by a process</td>
+<td>…</td>
 </tr>
 <tr>
 <td><code>pSubProcOut</code></td>
-<td>Process subsidy: per unit produced by a process</td>
+<td>…</td>
 </tr>
 <tr>
 <td><code>pSubProcCap</code></td>
-<td>Process subsidy: per unit of process capacity (a storage's reservoir)</td>
+<td>…</td>
 </tr>
 <tr>
 <td><code>pSubProcNcap</code></td>
-<td>Process subsidy: per unit of new process capacity (a storage's reservoir)</td>
+<td>…</td>
 </tr>
 <tr>
 <td><code>pSubProcInpCap</code></td>
-<td>Process subsidy: per unit of storage charger capacity</td>
+<td>…</td>
 </tr>
 <tr>
 <td><code>pSubProcInpNcap</code></td>
-<td>Process subsidy: per unit of new storage charger capacity</td>
+<td>…</td>
 </tr>
 <tr>
 <td><code>pSubProcOutCap</code></td>
-<td>Process subsidy: per unit of storage discharger capacity</td>
+<td>…</td>
 </tr>
 <tr>
 <td><code>pSubProcOutNcap</code></td>
-<td>Process subsidy: per unit of new storage discharger capacity</td>
+<td>…</td>
 </tr>
-</table></section><section class="panel"><div class="ph">Time, discounting, settings</div>
+</table>
+<p>Dimensions: <code>levy</code> × <code>process</code> × r y, with c and t for flows.</p></section><section class="panel"><div class="ph">Time, discounting, settings</div>
 <table class="table cols">
 <tr>
 <th>name</th>
@@ -1721,53 +1761,56 @@ vObjective = Σ(r,y) vTotalCost[r,y]
 </tr>
 <tr>
 <td><code>pYearFraction</code></td>
-<td>fraction of sum of sampled timeslices in year -- experimental</td>
+<td>share sampled; unused</td>
 </tr>
 <tr>
 <td><code>pWacc</code></td>
-<td>Weighted average cost of capital, used to annuitise investment (can be region and year specific)</td>
+<td>cost of capital → p…Eac</td>
 </tr>
 <tr>
 <td><code>pSdr</code></td>
-<td>Social discount rate, used to discount the objective (can be region and year specific)</td>
+<td>social discount rate</td>
 </tr>
 <tr>
 <td><code>pDiscountFactor</code></td>
-<td>Discount factor (cumulative)</td>
+<td>Π 1/(1+sdr), 1 at start</td>
 </tr>
 <tr>
 <td><code>pObjWeight</code></td>
-<td>Objective weight (year quality x region priority)</td>
+<td>year × region weight</td>
 </tr>
 <tr>
 <td><code>pDiscountFactorMileStone</code></td>
-<td>Discount factor (cumulative) sum for MileStone</td>
+<td>declared, unused</td>
 </tr>
 <tr>
 <td><code>pDummyImportCost</code></td>
-<td>Dummy costs parameters (for debugging)</td>
+<td>price of vDummyImport</td>
 </tr>
 <tr>
 <td><code>pDummyExportCost</code></td>
-<td>Dummy costs parameters (for debuging)</td>
+<td>price of vDummyExport</td>
 </tr>
 <tr>
 <td><code>pPeriodLen</code></td>
-<td>Length of milestone-year-period</td>
+<td>years a milestone covers</td>
 </tr>
 <tr>
 <td><code>pTimesliceShare</code></td>
-<td>Timeslice share in year</td>
+<td>share of the year</td>
 </tr>
 <tr>
 <td><code>pTimesliceWeight</code></td>
-<td>Timeslice weight</td>
+<td>occurrences per year</td>
 </tr>
 <tr>
 <td><code>pTimesliceAgg</code></td>
-<td>Intensive timeslice aggregation weight (parent&lt;-child)</td>
+<td>child weight / parent</td>
 </tr>
-</table></section><section class="panel"><div class="ph">Derived at interpolation</div>
+</table>
+<p>From the horizon (<code>pPeriodLen</code>, the year weight), the calendar (<code>pTimeslice…</code>, <code>pYearFraction</code>), <code>discount =</code> (<code>config@discount</code>: <code>pWacc</code>, <code>pSdr</code>), <code>config@objweight</code> (the region weight) and <code>debug =</code> (<code>pDummy…</code>, <code>∞</code>: no slack). <code>pWacc</code> and <code>pSdr</code> are spent in R, on <code>p…Eac</code> and <code>pDiscountFactor</code>; no equation reads them.</p>
+<p>Dimensions: y; t, y t, y t t for timeslices; r y for the rates, factors and weight; c r y t for <code>pDummy…</code>.</p></section><section class="panel"><div class="ph">Derived at interpolation</div>
+<p>Existing capacity (<code>stock</code>) is turned into a commissioning stream and a survival share by <code><a href="../reference/compute_stock_parameters.html">compute_stock_parameters()</a></code>; nothing is declared on a slot.</p>
 <table class="table cols">
 <tr>
 <th>name</th>
@@ -1776,55 +1819,56 @@ vObjective = Σ(r,y) vTotalCost[r,y]
 </tr>
 <tr>
 <td><code>pTechStockNew</code></td>
-<td>Exogenous capacity commissioned at this milestone (derived from pTechStock)</td>
+<td>stock commissioned at this milestone: the rise in stock (all of it at the first)</td>
 <td>ry</td>
 </tr>
 <tr>
 <td><code>pTechStockSurv</code></td>
-<td>Share of the previous milestone's surviving stock kept by the exogenous schedule (derived)</td>
+<td>share of the previous milestone's surviving stock kept</td>
 <td>ry</td>
 </tr>
 <tr>
 <td><code>pStorageOutStockNew</code></td>
-<td>Exogenous storage discharging capacity commissioned at this milestone (derived from pStorageOutStock)</td>
+<td>the same for the discharger</td>
 <td>ry</td>
 </tr>
 <tr>
 <td><code>pStorageOutStockSurv</code></td>
-<td>Share of the previous milestone's surviving storage discharging stock kept by the exogenous schedule (derived)</td>
+<td>…</td>
 <td>ry</td>
 </tr>
 <tr>
 <td><code>pStorageInpStockNew</code></td>
-<td>Exogenous storage charging capacity commissioned at this milestone (derived from pStorageInpStock)</td>
+<td>the charger</td>
 <td>ry</td>
 </tr>
 <tr>
 <td><code>pStorageInpStockSurv</code></td>
-<td>Share of the previous milestone's surviving storage charging stock kept by the exogenous schedule (derived)</td>
+<td>…</td>
 <td>ry</td>
 </tr>
 <tr>
 <td><code>pStorageStgStockNew</code></td>
-<td>Exogenous storage energy (reservoir) capacity commissioned at this milestone (derived from pStorageStgStock)</td>
+<td>the reservoir</td>
 <td>ry</td>
 </tr>
 <tr>
 <td><code>pStorageStgStockSurv</code></td>
-<td>Share of the previous milestone's surviving storage energy (reservoir) stock kept by the exogenous schedule (derived)</td>
+<td>…</td>
 <td>ry</td>
 </tr>
 <tr>
 <td><code>pTradeStockNew</code></td>
-<td>Exogenous trade capacity commissioned at this milestone (derived from pTradeStock)</td>
+<td>trade capacity</td>
 <td>y</td>
 </tr>
 <tr>
 <td><code>pTradeStockSurv</code></td>
-<td>Share of the previous milestone's surviving trade stock kept by the exogenous schedule (derived)</td>
+<td>…</td>
 <td>y</td>
 </tr>
-</table></section><section class="panel"><div class="ph">Overriding a default</div>
+</table>
+<p>Also computed: <code>p…Eac</code> (from <code>invcost</code>, unless <code>eac</code> is given), <code>pTaxProc…</code>/<code>pSubProc…</code> (a levy's rates and targeting) and the time parameters.</p></section><section class="panel"><div class="ph">Overriding a default</div>
 <pre><code class="r"><span><span class="va">mod2</span> <span class="op">&lt;-</span> <span class="va">mod</span></span>
 <span><span class="va">mod2</span><span class="op">@</span><span class="va">config</span><span class="op">@</span><span class="va">defVal</span><span class="op">$</span><span class="va">pTechAf.up</span> <span class="op">&lt;-</span> <span class="fl">0.5</span></span>
 <span><span class="va">scen2</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/interpolate_model.html">interpolate_model</a></span><span class="op">(</span><span class="va">mod2</span>,</span>
@@ -1834,8 +1878,10 @@ vObjective = Σ(r,y) vTotalCost[r,y]
 <span>  <span class="fu">select</span><span class="op">(</span><span class="va">parameter</span>, <span class="va">status</span>, <span class="va">meta</span><span class="op">)</span></span></code></pre>
 <pre class="out">  parameter    status   meta
 1   pTechAf meta-diff defVal</pre>
+<div class="cnote">The same rows, another default: a <code>meta-diff</code> on <code>defVal</code>.</div>
 <pre><code class="r"><span><span class="va">EWIN</span><span class="op">@</span><span class="va">defVal</span><span class="op">$</span><span class="va">af.up</span> <span class="op">&lt;-</span> <span class="fl">0.9</span>          <span class="co"># one object</span></span>
-<span><span class="va">EWIN</span><span class="op">@</span><span class="va">interpolation</span><span class="op">$</span><span class="va">af.up</span> <span class="op">&lt;-</span> <span class="st">"inter"</span></span></code></pre></section><section class="panel"><div class="ph">A fixed bound, a stock</div>
+<span><span class="va">EWIN</span><span class="op">@</span><span class="va">interpolation</span><span class="op">$</span><span class="va">af.up</span> <span class="op">&lt;-</span> <span class="st">"inter"</span></span></code></pre>
+<div class="cnote">On an object the key is the column; the rule <code>inter</code> stops at the last given year.</div></section><section class="panel"><div class="ph">A fixed bound, a stock</div>
 <pre><code class="r"><span><span class="va">EFIX</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/technology.html">newTechnology</a></span><span class="op">(</span><span class="st">"EFIX"</span>,</span>
 <span>  output <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>comm <span class="op">=</span> <span class="st">"ELC"</span><span class="op">)</span>,</span>
 <span>  cap2act <span class="op">=</span> <span class="fl">8760</span>, af <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>af.fx <span class="op">=</span> <span class="fl">0.5</span><span class="op">)</span>,</span>
@@ -1852,6 +1898,8 @@ vObjective = Σ(r,y) vTotalCost[r,y]
   &lt;chr&gt; &lt;int&gt; &lt;chr&gt; &lt;dbl&gt;
 1 EFIX   2035 lo      0.5
 2 EFIX   2035 up      0.5</pre>
+<div class="cnote">
+<code>af.fx</code> is stored as a <code>lo</code> and an <code>up</code> row.</div>
 <pre><code class="r"><span><span class="fu"><a href="../reference/getData.html">getData</a></span><span class="op">(</span><span class="va">s3</span>, name_ <span class="op">=</span> <span class="st">"^pTechStock"</span>,</span>
 <span>        merge <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span> <span class="op">|&gt;</span></span>
 <span>  <span class="fu">select</span><span class="op">(</span><span class="va">name</span>, <span class="va">tech</span>, <span class="va">year</span>, <span class="va">value</span><span class="op">)</span></span></code></pre>
@@ -1859,7 +1907,10 @@ vObjective = Σ(r,y) vTotalCost[r,y]
   name           tech   year value
   &lt;chr&gt;          &lt;chr&gt; &lt;int&gt; &lt;dbl&gt;
 1 pTechStock     EFIX   2030     1
-2 pTechStockSurv EFIX   2035     0</pre></section><section class="panel"><div class="ph">Maps and sets</div>
+2 pTechStockSurv EFIX   2035     0</pre>
+<div class="cnote">
+<code>stock</code> interpolates by <code>inter</code> alone: given for 2030 only, it is absent in 2035 (survival 0). Give every year it stands, or <code>year = NA</code>.</div></section><section class="panel"><div class="ph">Maps and sets</div>
+<p><b>Sets</b> hold the names: <code>tech</code>, <code>stg</code>, <code>trade</code>, <code>sup</code>, <code>dem</code>, <code>imp</code>, <code>expp</code>, <code>comm</code>, <code>region</code>, <code>year</code>, <code>timeslice</code>, <code>group</code>, <code>weather</code>, <code>process</code>, <code>levy</code>, <code>tier</code>. <b>Maps</b> (<code>m…</code>) are membership tables with no value, built at interpolation: what exists where and when.</p>
 <pre><code class="r"><span><span class="fu"><a href="../reference/getData.html">getData</a></span><span class="op">(</span><span class="va">scen</span>, name <span class="op">=</span> <span class="st">"mTechSpan"</span>,</span>
 <span>        maps <span class="op">=</span> <span class="cn">TRUE</span>, merge <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span></code></pre>
 <pre class="out"># A tibble: 6 × 5
@@ -1891,7 +1942,8 @@ vObjective = Σ(r,y) vTotalCost[r,y]
 <td><code>meq…</code></td>
 <td>the rows of an equation (<code>meqTechAfUp</code>)</td>
 </tr>
-</table></section><section class="panel"><div class="ph">Reading parameters</div>
+</table>
+<p>They decide the size of the problem: a variable exists only on its map.</p></section><section class="panel"><div class="ph">Reading parameters</div>
 <pre><code class="r"><span><span class="fu"><a href="../reference/getData.html">getData</a></span><span class="op">(</span><span class="va">scen</span>, name <span class="op">=</span> <span class="st">"pTechEac"</span>,</span>
 <span>        merge <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span> <span class="op">|&gt;</span></span>
 <span>  <span class="fu">select</span><span class="op">(</span><span class="va">tech</span>, <span class="va">year</span>, <span class="va">value</span><span class="op">)</span></span></code></pre>
@@ -1900,6 +1952,7 @@ vObjective = Σ(r,y) vTotalCost[r,y]
   &lt;chr&gt; &lt;int&gt; &lt;dbl&gt;
 1 EGAS   2030  58.5
 …</pre>
+<div class="cnote">1300 annuitised at 5% over 25 years.</div>
 <table class="table kv">
 <tr>
 <td><code>name_ = "^pTech"</code></td>
@@ -1919,14 +1972,16 @@ vObjective = Σ(r,y) vTotalCost[r,y]
 </tr>
 </table>
 <div class="fn">
-<a href="https://energyRt.org/reference/findData.html"><code class="fname">findData</code></a><code class="fargs">(object, dataType, …)</code><div class="fdesc">Performs search for available data in list("scenario") object.</div>
+<a href="https://energyRt.org/reference/findData.html"><code class="fname">findData</code></a><code class="fargs">(object, dataType, …)</code><div class="fdesc">What a scenario holds: each parameter's columns and row count.</div>
 </div>
 <pre><code class="r"><span><span class="va">model_structure</span> <span class="op">|&gt;</span></span>
 <span>  <span class="fu"><a href="https://rdrr.io/r/stats/filter.html" class="external-link">filter</a></span><span class="op">(</span><span class="va">name</span> <span class="op">==</span> <span class="st">"pTechAfUp"</span><span class="op">)</span> <span class="op">|&gt;</span></span>
 <span>  <span class="fu">pull</span><span class="op">(</span><span class="va">dim</span><span class="op">)</span></span></code></pre>
 <pre class="out">[1] "tech, region, year, timeslice"</pre>
+<div class="cnote">
+<code>model_structure</code>: every parameter, variable, set and map of the model, with its dimensions.</div>
 <div class="fn">
-<a href="https://energyRt.org/reference/energyRt-deprecated.html"><code class="fname">model_size</code></a><code class="fargs">(object, top_n)</code><div class="fdesc">Deprecated names</div>
+<a href="https://energyRt.org/reference/energyRt-deprecated.html"><code class="fname">model_size</code></a><code class="fargs">(object, top_n)</code><div class="fdesc">Counts of value parameters, maps, sets and rows; the largest parameters.</div>
 </div></section><section class="panel"><div class="ph">How they are stored</div>
 <table class="table kv">
 <tr>
@@ -1945,7 +2000,14 @@ vObjective = Σ(r,y) vTotalCost[r,y]
 <td><code>variants = TRUE</code></td>
 <td>adds <code>base</code>, <code>vintage</code>, <code>cluster</code> to variant rows</td>
 </tr>
-</table></section>
+</table>
+<p><code>sparse</code>, <code>fold</code>: <a href="https://energyRt.org/reference/interpolate_model.html"><code>interpolate_model()</code></a>; the others: <a href="https://energyRt.org/reference/getData.html"><code>getData()</code></a>.</p></section><section class="panel"><div class="ph">Pitfalls</div>
+<ul>
+<li>
+<code>name = "pTechAfUp"</code> finds nothing in a scenario: ask for <code>pTechAf</code>.</li>
+<li>Only milestone years reach the solver; other years count through interpolation.</li>
+<li>A given <code>invcost$eac</code> is used as is: <code>wacc</code> is ignored.</li>
+</ul></section>
 </div>
 <footer class="cs-foot"><span class="cs-see">See also: <a href="https://energyRt.org/articles/cheatsheet-variables.html">Variables</a> · <a href="https://energyRt.org/articles/cheatsheet-equations.html">Equations</a> · <a href="https://energyRt.org/articles/cheatsheet-bricks.html">Model bricks</a> · <a href="https://energyRt.org/articles/cheatsheet-technology.html">Technology</a></span>
 </footer>

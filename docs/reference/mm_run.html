@@ -107,7 +107,7 @@ one that wrote the matrix.</p>
 <span>  dir <span class="op">=</span> <span class="st">"."</span>,</span>
 <span>  verbose <span class="op">=</span> <span class="cn">TRUE</span>,</span>
 <span>  stream <span class="op">=</span> <span class="cn">TRUE</span>,</span>
-<span>  resend <span class="op">=</span> <span class="cn">FALSE</span>,</span>
+<span>  continue <span class="op">=</span> <span class="cn">FALSE</span>,</span>
 <span>  min_vram_gb <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  gpu_class <span class="op">=</span> <span class="cn">NULL</span></span>
 <span><span class="op">)</span></span></code></pre></div>
@@ -132,11 +132,16 @@ package surfaces none of the solver's own output. <code>FALSE</code> solves in t
 process, leaving the log to be read afterwards (or followed by hand).</p></dd>
 
 
-<dt id="arg-resend">resend<a class="anchor" aria-label="anchor" href="#arg-resend"></a></dt>
-<dd><p>for a solve service: solve the matrix again instead of
-collecting the job already recorded in the directory (<code>cloud_job.yml</code>) –
-after a job that failed, or ran out of time. The service solves the matrix
-it still holds, so nothing is uploaded; one it no longer keeps is sent again.</p></dd>
+<dt id="arg-continue">continue<a class="anchor" aria-label="anchor" href="#arg-continue"></a></dt>
+<dd><p>for a solve service: go on from the job already recorded in
+the directory (<code>cloud_job.yml</code>) instead of collecting its result. A job
+that stopped at its time limit runs its next round from where it stopped;
+one that finished with its solver state kept (<code>keep_state</code> on the preset)
+is followed by a job that starts from that solved point; any other is run
+once more from the start. The service solves the matrix it holds, so
+nothing is uploaded; a matrix it no longer keeps is sent and solved from
+the start. <code>FALSE</code> (the default) collects the recorded job, or sends the
+matrix when no job is recorded for it.</p></dd>
 
 
 <dt id="arg-min-vram-gb-gpu-class">min_vram_gb, gpu_class<a class="anchor" aria-label="anchor" href="#arg-min-vram-gb-gpu-class"></a></dt>
@@ -156,7 +161,7 @@ larger GPU when it has one.</p></dd>
 
 <p>Nothing is interpolated or written again: the run directory holds the matrix
 and the solve settings.</p>
-<p></p><div class="sourceCode"><pre><code><span id="cb1-1"><a href="#cb1-1" tabindex="-1"></a><span class="fu">mm_run</span>(dir, <span class="at">resend =</span> <span class="cn">TRUE</span>, <span class="at">gpu_class =</span> <span class="st">"V3"</span>)</span>
+<p></p><div class="sourceCode"><pre><code><span id="cb1-1"><a href="#cb1-1" tabindex="-1"></a><span class="fu">mm_run</span>(dir, <span class="at">continue =</span> <span class="cn">TRUE</span>, <span class="at">gpu_class =</span> <span class="st">"V3"</span>)</span>
 <span id="cb1-2"><a href="#cb1-2" tabindex="-1"></a>scen <span class="ot">&lt;-</span> <span class="fu">read_solution</span>(scen, <span class="at">run =</span> <span class="st">"&lt;run&gt;"</span>, <span class="at">save =</span> <span class="cn">TRUE</span>)</span></code></pre><p></p></div>
     </div>
     <div class="section level2">

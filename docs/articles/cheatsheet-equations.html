@@ -235,7 +235,7 @@ body.cs-page { margin: 0; background: #F7F8FA; }
 <section class="panel"><div class="ph">The objective</div>
 <div class="eqn">
 <div class="eqh">
-<code>eqObjective</code> <em>Objective equation NPV of total costs</em>
+<code>eqObjective</code> <em>the discounted total cost, minimised</em>
 </div>
 <div class="eqb">\[\begin{aligned}
 &amp;\textbf{vObjective}_{} = \\
@@ -260,7 +260,8 @@ body.cs-page { margin: 0; background: #F7F8FA; }
 <td><code>pObjWeight</code></td>
 <td>the weight of the region, 1 by default</td>
 </tr>
-</table></section><section class="panel"><div class="ph">Reading an equation</div>
+</table>
+<p>Every other equation is a constraint. "Equation" is used here for any row of the model, equality or inequality, as in the <code>eq…</code> names; elsewhere such rows are called constraints. The terms of <code>eqCost</code> are written out on the <i>Variables</i> sheet.</p></section><section class="panel"><div class="ph">Reading an equation</div>
 <div class="eqn">
 <div class="eqh">
 <code>eqTechAfUp</code> <em>Technology availability factor upper bound</em> <span class="eqd">for h, r, y, t, w1</span>
@@ -286,13 +287,69 @@ body.cs-page { margin: 0; background: #F7F8FA; }
 <td><code>in meqTechAfUp</code></td>
 <td>only for the combinations the map lists: without a map row there is no equation</td>
 </tr>
-</table></section>
+<tr>
+<td><b>bold</b></td>
+<td>a variable (a column of the LP); sans is a parameter, <code>mono</code> a map</td>
+</tr>
+<tr>
+<td>ψ</td>
+<td>a condition on a term or a sum, written separately; the equations below are shown without conditions</td>
+</tr>
+</table>
+<p>Indices: <code>h</code> technology, <code>s</code> storage, <code>c</code> commodity, <code>r</code> region, <code>y</code> year, <code>t</code> timeslice, <code>w</code> weather; a <code>p</code> marks a second index of the same set (<code>yp</code>, <code>tp</code>).</p></section><section class="panel"><div class="ph">Bricks and rows</div>
+<p>The equations are fixed; the <b>data</b> determine which rows exist. A brick adds members to the sets and rows to the maps, and each equation is written only where its map has a row.</p>
+<table class="table kv">
+<tr>
+<td>technology</td>
+<td><code>eqTech…</code></td>
+<td>conversion, availability, capacity, costs</td>
+</tr>
+<tr>
+<td>storage</td>
+<td><code>eqStorage…</code></td>
+<td>level, charge and discharge, three capacities</td>
+</tr>
+<tr>
+<td>trade</td>
+<td>
+<code>eqTrade…</code>, <code>eq…Ir…</code>
+</td>
+<td>flows, line capacity, costs</td>
+</tr>
+<tr>
+<td>supply, demand</td>
+<td>
+<code>eqSup…</code>, <code>eqDemInp</code>
+</td>
+<td>availability, reserve, demand met</td>
+</tr>
+<tr>
+<td>import, export</td>
+<td><code>eq…Row…</code></td>
+<td>limits and costs with the rest of the world</td>
+</tr>
+<tr>
+<td>commodity</td>
+<td>
+<code>eqBal…</code>, <code>eq…Tot</code>
+</td>
+<td>the balance and its totals</td>
+</tr>
+<tr>
+<td>model</td>
+<td>
+<code>eqCost</code>, <code>eqObjective</code>
+</td>
+<td>costs summed and discounted</td>
+</tr>
+</table>
+<p>A wind farm with <code>af.fx</code> has an <code>eqTechAfFx</code> row and no <code>eqTechAfUp</code> row; a model without storage has no <code>eqStorage…</code> equations. Custom constraints (<a href="https://energyRt.org/reference/newConstraint.html"><code>newConstraint()</code></a>) add equations of their own, per scenario.</p></section>
 </div>
 <div class="flow">
 <section class="panel"><div class="ph">Technology</div>
 <div class="eqn">
 <div class="eqh">
-<code>eqTechActSng</code> <em>Technology activity to commodity output</em> <span class="eqd">for h, c, r, y, t, w1</span>
+<code>eqTechActSng</code> <em>activity to output: the efficiency</em> <span class="eqd">for h, c, r, y, t, w1</span>
 </div>
 <div class="eqb">\[\begin{aligned}
 &amp;\textbf{vTechAct}_{\texttt{h},\texttt{r},\texttt{y},\texttt{t},\texttt{w1}} = \\
@@ -301,7 +358,7 @@ body.cs-page { margin: 0; background: #F7F8FA; }
 </div>
 <div class="eqn">
 <div class="eqh">
-<code>eqTechAfUp</code> <em>Technology availability factor upper bound</em> <span class="eqd">for h, r, y, t, w1</span>
+<code>eqTechAfUp</code> <em>activity within the available capacity</em> <span class="eqd">for h, r, y, t, w1</span>
 </div>
 <div class="eqb">\[\begin{aligned}
 &amp;\textbf{vTechAct}_{\texttt{h},\texttt{r},\texttt{y},\texttt{t},\texttt{w1}} \le \\
@@ -312,7 +369,7 @@ body.cs-page { margin: 0; background: #F7F8FA; }
 </div>
 <div class="eqn">
 <div class="eqh">
-<code>eqTechCap</code> <em>Technology capacity</em> <span class="eqd">for h, r, y in mTechSpan</span>
+<code>eqTechCap</code> <em>capacity = stock + new capacity still in operation</em> <span class="eqd">for h, r, y in mTechSpan</span>
 </div>
 <div class="eqb">\[\begin{aligned}
 &amp;\textbf{vTechCap}_{\texttt{h},\texttt{r},\texttt{y}} = \\
@@ -323,7 +380,7 @@ body.cs-page { margin: 0; background: #F7F8FA; }
 </div>
 <div class="eqn">
 <div class="eqh">
-<code>eqTechNewCapUp</code> <em>Upper bound on new capacity</em> <span class="eqd">for h, r, y in mTechNewCapUp</span>
+<code>eqTechNewCapUp</code> <em>new capacity and its bound: both per year</em> <span class="eqd">for h, r, y in mTechNewCapUp</span>
 </div>
 <div class="eqb">\[\begin{aligned}
 &amp;\textbf{vTechNewCap}_{\texttt{h},\texttt{r},\texttt{y}} \le \textsf{pTechNewCapUp}_{\texttt{h},\texttt{r},\texttt{y}} \\
@@ -350,7 +407,7 @@ body.cs-page { margin: 0; background: #F7F8FA; }
 </div></section><section class="panel"><div class="ph">Storage</div>
 <div class="eqn">
 <div class="eqh">
-<code>eqStorageLevel</code> <em>Storage level</em> <span class="eqd">for s, c, r, y, tp, t, w1</span>
+<code>eqStorageLevel</code> <em>the level, from one timeslice to the next</em> <span class="eqd">for s, c, r, y, tp, t, w1</span>
 </div>
 <div class="eqb">\[\begin{aligned}
 &amp;\textbf{vStorageLevel}_{\texttt{s},\texttt{c},\texttt{r},\texttt{y},\texttt{t},\texttt{w1}} = \\
@@ -374,7 +431,7 @@ body.cs-page { margin: 0; background: #F7F8FA; }
 </div>
 <div class="eqn">
 <div class="eqh">
-<code>eqStorageDurationUp</code> <em>Storage energy-to-power ratio upper bound</em> <span class="eqd">for s, r, y in mStorageDurationUp</span>
+<code>eqStorageDurationUp</code> <em>energy capacity against power capacity</em> <span class="eqd">for s, r, y in mStorageDurationUp</span>
 </div>
 <div class="eqb">\[\begin{aligned}
 &amp;\textbf{vStorageStgCap}_{\texttt{s},\texttt{r},\texttt{y}} \le \textsf{pStorageDurationUp}_{\texttt{s},\texttt{r},\texttt{y}}  \cdot  \textbf{vStorageOutCap}_{\texttt{s},\texttt{r},\texttt{y}} \\
@@ -382,7 +439,7 @@ body.cs-page { margin: 0; background: #F7F8FA; }
 </div>
 <div class="eqn">
 <div class="eqh">
-<code>eqStorageOutCap</code> <em>Storage capacity</em> <span class="eqd">for s, r, y in mStorageOutCap</span>
+<code>eqStorageOutCap</code> <em>discharge capacity; charging and energy capacity alike</em> <span class="eqd">for s, r, y in mStorageOutCap</span>
 </div>
 <div class="eqb">\[\begin{aligned}
 &amp;\textbf{vStorageOutCap}_{\texttt{s},\texttt{r},\texttt{y}} = \\
@@ -396,7 +453,9 @@ body.cs-page { margin: 0; background: #F7F8FA; }
 <span><span class="va">mm</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/multimod_from_energyRt.html">multimod_from_energyRt</a></span><span class="op">(</span><span class="va">scen</span><span class="op">)</span></span>
 <span><span class="va">eq</span> <span class="op">&lt;-</span> <span class="va">mm</span><span class="op">$</span><span class="va">equations</span><span class="op">$</span><span class="va">eqTechCap</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/cat.html" class="external-link">cat</a></span><span class="op">(</span><span class="fu"><a href="https://optimal2050.github.io/multimod/r/reference/as_latex.html" class="external-link">as_latex</a></span><span class="op">(</span><span class="va">eq</span>, model <span class="op">=</span> <span class="va">mm</span><span class="op">)</span><span class="op">)</span></span>
-<span><span class="fu"><a href="https://optimal2050.github.io/multimod/r/reference/write_latex.html" class="external-link">write_latex</a></span><span class="op">(</span><span class="va">mm</span>, <span class="st">"model.tex"</span><span class="op">)</span></span></code></pre></section><section class="panel"><div class="ph">Supply, demand, trade</div>
+<span><span class="fu"><a href="https://optimal2050.github.io/multimod/r/reference/write_latex.html" class="external-link">write_latex</a></span><span class="op">(</span><span class="va">mm</span>, <span class="st">"model.tex"</span><span class="op">)</span></span></code></pre>
+<div class="cnote">
+<code>scen</code> is an interpolated scenario. <code>as_latex()</code> typesets one equation; <code>write_latex()</code> writes the whole model, with sets, parameters, variables and conditions.</div></section><section class="panel"><div class="ph">Supply, demand, trade</div>
 <div class="eqn">
 <div class="eqh">
 <code>eqSupAvaUp</code> <em>Supply availability upper bound</em> <span class="eqd">for u, c, r, y, t, w1</span>
@@ -409,7 +468,7 @@ body.cs-page { margin: 0; background: #F7F8FA; }
 </div>
 <div class="eqn">
 <div class="eqh">
-<code>eqDemInp</code> <em>Demand equation</em> <span class="eqd">for c, r, y, t, w1</span>
+<code>eqDemInp</code> <em>demand is met</em> <span class="eqd">for c, r, y, t, w1</span>
 </div>
 <div class="eqb">\[\begin{aligned}
 &amp;\textbf{vDemInp}_{\texttt{c},\texttt{r},\texttt{y},\texttt{t},\texttt{w1}} = \\
@@ -419,7 +478,7 @@ body.cs-page { margin: 0; background: #F7F8FA; }
 </div>
 <div class="eqn">
 <div class="eqh">
-<code>eqTradeIrAfUp</code> <em>Trade upper bound relative to capacity</em> <span class="eqd">for z, c, r, r, y, t, w1</span>
+<code>eqTradeIrAfUp</code> <em>flow within the line capacity</em> <span class="eqd">for z, c, r, r, y, t, w1</span>
 </div>
 <div class="eqb">\[\begin{aligned}
 &amp;\textbf{vTradeIr}_{\texttt{z},\texttt{c},\texttt{rs},\texttt{rd},\texttt{y},\texttt{t},\texttt{w1}} \le \\
@@ -468,7 +527,7 @@ body.cs-page { margin: 0; background: #F7F8FA; }
 </div>
 <div class="eqn">
 <div class="eqh">
-<code>eqOutTot</code> <em>Total commodity output</em> <span class="eqd">for c, r, y, t, w1</span>
+<code>eqOutTot</code> <em>everything that supplies a commodity; <code>eqInpTot</code> everything that takes it</em> <span class="eqd">for c, r, y, t, w1</span>
 </div>
 <div class="eqb">\[\begin{aligned}
 &amp;\textbf{vOutTot}_{\texttt{c},\texttt{r},\texttt{y},\texttt{t},\texttt{w1}} = \\
@@ -482,7 +541,7 @@ body.cs-page { margin: 0; background: #F7F8FA; }
 </div>
 <div class="eqn">
 <div class="eqh">
-<code>eqBalFx</code> <em>Commodity balance == 0 (neither excess nor deficit is allowed)</em> <span class="eqd">for c, r, y, t, w1</span>
+<code>eqBalFx</code> <em>no excess, no deficit (<code>…Lo</code>: excess allowed, <code>…Up</code>: deficit allowed)</em> <span class="eqd">for c, r, y, t, w1</span>
 </div>
 <div class="eqb">\[\begin{aligned}
 &amp;\textbf{vBalance}_{\texttt{c},\texttt{r},\texttt{y},\texttt{t},\texttt{w1}} = 0 \\
@@ -490,7 +549,7 @@ body.cs-page { margin: 0; background: #F7F8FA; }
 </div>
 <div class="eqn">
 <div class="eqh">
-<code>eqEmsFuelTot</code> <em>Total emissions from commodity consumption (weighted)</em> <span class="eqd">for c, r, y, t, w1</span>
+<code>eqEmsFuelTot</code> <em>emissions from fuels used</em> <span class="eqd">for c, r, y, t, w1</span>
 </div>
 <div class="eqb">\[\begin{aligned}
 &amp;\textbf{vEmsFuelTot}_{\texttt{c},\texttt{r},\texttt{y},\texttt{t},\texttt{w1}} = \\
@@ -975,7 +1034,7 @@ body.cs-page { margin: 0; background: #F7F8FA; }
 </tr>
 <tr>
 <td><code>eqBalUp/Lo/Fx</code></td>
-<td>Commodity balance &lt;= 0 (e.g. limit - deficit is allowed)</td>
+<td>Balance sign: deficit allowed (Up), excess allowed (Lo), neither (Fx)</td>
 </tr>
 <tr>
 <td><code>eqBal</code></td>
@@ -993,7 +1052,13 @@ body.cs-page { margin: 0; background: #F7F8FA; }
 <td><code>eqSupOutTot</code></td>
 <td>Supply total output</td>
 </tr>
-</table></section>
+</table></section><section class="panel"><div class="ph">Pitfalls</div>
+<ul>
+<li>The typeset equations omit their conditions; <code>maps = "where"</code> or <code>write_latex()</code> shows them.</li>
+<li>An equation with no row in its map is absent from the LP: the cause is in the data.</li>
+<li>A folded scenario has fewer indices on some parameters; the equations are the same.</li>
+<li>Custom constraints and costs are per scenario: see <i>Custom constraints</i>.</li>
+</ul></section>
 </div>
 <footer class="cs-foot"><span class="cs-see">See also: <a href="https://energyRt.org/articles/cheatsheet-variables.html">Variables</a> · <a href="https://energyRt.org/articles/cheatsheet-parameters.html">Parameters</a> · <a href="https://energyRt.org/articles/cheatsheet-constraints.html">Custom constraints</a> · <a href="https://energyRt.org/articles/cheatsheet-diagnostics.html">Diagnostics</a> · <a href="https://optimal2050.github.io/multimod/r/articles/cheatsheet-multimod.html" class="external-link">multimod</a></span>
 </footer>

@@ -28,33 +28,33 @@ settings.
 
   comm
 
-  :   character. The model's generic unit for a commodity flow, e.g.
-      "GWh".
+  : character. The model's generic unit for a commodity flow, e.g.
+    "GWh".
 
   capacity
 
-  :   character. The model's generic unit of capacity, e.g. "GW".
+  : character. The model's generic unit of capacity, e.g. "GW".
 
   activity
 
-  :   character. The model's generic unit of activity.
+  : character. The model's generic unit of activity.
 
   use
 
-  :   character. The model's generic unit of use; falls back to
-      `activity` when empty.
+  : character. The model's generic unit of use; falls back to `activity`
+    when empty.
 
   currency
 
-  :   character. The currency every cost in the model is stated in, and
-      the unit of the objective. Declared, it is checked against each
-      object's own `@units$currency`: an object naming a different
-      currency is an error, not a conversion, because there is no
-      exchange rate in the model to convert with. The point is objects
-      moving between models – a technology priced in `MUSD` added to a
-      model counting `bnEUR` is a mistake that no number in the output
-      reveals. It was the `@currency` slot up to version 0.91;
-      `currency =` is still the argument that sets it.
+  : character. The currency every cost in the model is stated in, and
+    the unit of the objective. Declared, it is checked against each
+    object's own `@units$currency`: an object naming a different
+    currency is an error, not a conversion, because there is no exchange
+    rate in the model to convert with. The point is objects moving
+    between models – a technology priced in `MUSD` added to a model
+    counting `bnEUR` is a mistake that no number in the output reveals.
+    It was the `@currency` slot up to version 0.91; `currency =` is
+    still the argument that sets it.
 
 - `region`:
 
@@ -110,26 +110,23 @@ settings.
 
   region
 
-  :   character. Region name to apply the parameter, NA for every
-      region.
+  : character. Region name to apply the parameter, NA for every region.
 
   year
 
-  :   integer. Year to apply the parameter, NA for every year.
+  : integer. Year to apply the parameter, NA for every year.
 
   wacc
 
-  :   numeric. Weighted average cost of capital, used to annuitise
-      investment costs into `pTechEac` / `pStorageOutEac` / `pTradeEac`.
-      A process may override it with its own `@invcost$wacc`. Default is
-      0.
+  : numeric. Weighted average cost of capital, used to annuitise
+    investment costs into `pTechEac` / `pStorageOutEac` / `pTradeEac`. A
+    process may override it with its own `@invcost$wacc`. Default is 0.
 
   sdr
 
-  :   numeric. Social discount rate, used to build the cumulative
-      discount factor applied to total system costs in the objective. A
-      property of the model, never of an individual process. Default is
-      0.
+  : numeric. Social discount rate, used to build the cumulative discount
+    factor applied to total system costs in the objective. A property of
+    the model, never of an individual process. Default is 0.
 
 - `objweight`:
 
@@ -155,19 +152,18 @@ settings.
 
   region
 
-  :   character. Region name to apply the weight to, NA for every
-      region.
+  : character. Region name to apply the weight to, NA for every region.
 
   year
 
-  :   integer. Year to apply the weight to, NA for every year.
+  : integer. Year to apply the weight to, NA for every year.
 
   weight
 
-  :   numeric. Strictly positive multiplier on the region's total cost
-      in the objective. Default 1. Zero is refused: it would leave the
-      cell's dispatch cost-free and the solution arbitrary among many,
-      and a negative weight would reward cost.
+  : numeric. Strictly positive multiplier on the region's total cost in
+    the objective. Default 1. Zero is refused: it would leave the cell's
+    dispatch cost-free and the solution arbitrary among many, and a
+    negative weight would reward cost.
 
 - `discountFirstYear`:
 
@@ -235,18 +231,18 @@ settings.
 
   year
 
-  :   integer. Milestone the row applies to. NA for every milestone that
-      has no rows of its own.
+  : integer. Milestone the row applies to. NA for every milestone that
+    has no rows of its own.
 
   wyear
 
-  :   integer. The weather year.
+  : integer. The weather year.
 
   weight
 
-  :   numeric. Weight of the weather year in the costs of its milestone.
-      NA for equal weights; normalised to sum to 1 over the weather
-      years of a milestone when the scenario is built.
+  : numeric. Weight of the weather year in the costs of its milestone.
+    NA for equal weights; normalised to sum to 1 over the weather years
+    of a milestone when the scenario is built.
 
 - `misc`:
 
