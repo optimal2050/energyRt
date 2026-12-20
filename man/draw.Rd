@@ -116,7 +116,8 @@ strip of ticks with the selection filled, \code{"deck"} slivers at the box edge
 suggesting a stack of cards, or \code{"none"}.}
 
 \item{box_width, box_height}{width and height of the process box, as shares
-of the figure's square area. The defaults depend on the class.}
+of the width and the height of the drawing area. The defaults depend on
+the class.}
 
 \item{max_facets}{refuse to lay out more than this many panels for
 \code{vintage = "all"} / \code{cluster = "all"}. A full 11 x 4 grid is unreadable, and
@@ -143,6 +144,12 @@ grouped inputs, all inputs (\code{use}), all outputs (\code{act}) and the groupe
 outputs; \code{"bars"} draws them as translucent bars; \code{"flow"} draws lines
 from each input through its group to \code{use}, on to \code{act} and out to each
 output.}
+
+\item{area}{the drawing area of the figure, as width over height:
+\code{"auto"} (the default) follows the shape of the device from square up
+to 1.5, so the box widens in a wide figure and its labels keep their
+room; \code{"square"} keeps the box the same shape on any device; \code{"fill"}
+takes the whole device; a number is that ratio.}
 }
 \value{
 displays a schematic representation of the process, returns \code{NULL}.

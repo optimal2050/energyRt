@@ -86,7 +86,7 @@ test_that("every bracket style draws, and flow lines drop the column headers", {
   expect_false(any(grepl("bezier", dm_grobs(draw(dm_tech())))))
 })
 
-test_that("the box keeps its shape on any device and takes a given size", {
+test_that("the drawing area follows the device, or keeps the box's shape", {
   skip_if_not_installed("png")
   # the size of the box in pixels, read off the rendered fill
   box <- function(w, h, ...) {
@@ -100,12 +100,20 @@ test_that("the box keeps its shape on any device and takes a given size", {
       abs(img[, , 3] - 242 / 255) < 0.02
     c(diff(range(which(colSums(fill) > 0))), diff(range(which(rowSums(fill) > 0))))
   }
-  wide <- box(900, 400)
+  # "square": the same box on any device
+  wide_sq <- box(900, 400, area = "square")
   tall <- box(400, 900)
-  expect_equal(wide[1] / wide[2], 0.46 / 0.56, tolerance = 0.03)
-  expect_equal(wide, tall, tolerance = 0.02)
+  expect_equal(wide_sq[1] / wide_sq[2], 0.46 / 0.56, tolerance = 0.03)
+  expect_equal(wide_sq, tall, tolerance = 0.02)
+  # "auto": a wide device widens the area up to 1.5, a tall one keeps it square
+  wide <- box(900, 400)
+  expect_equal(wide[1] / wide[2], 1.5 * 0.46 / 0.56, tolerance = 0.03)
+  expect_equal(wide[2], wide_sq[2], tolerance = 0.02)
+  expect_equal(box(500, 400)[1] / box(500, 400)[2], 1.25 * 0.46 / 0.56,
+               tolerance = 0.03)
   sized <- box(600, 600, box_width = 0.5, box_height = 0.4)
   expect_equal(sized[1] / sized[2], 0.5 / 0.4, tolerance = 0.03)
+  expect_error(box(600, 600, area = "wide"), "`area` must be")
 })
 
 test_that("a demand shows its scale and its weather link", {

@@ -743,11 +743,42 @@ utils::globalVariables(
   grid::grid.text(label, x, y - 0.025, gp = grid::gpar(fontsize = 6, col = "grey35"))
 }
 
-# The square drawing area of one figure, centred in the current viewport.
+# The drawing area of one figure, centred in the current viewport: a
+# rectangle of the ratio `area` asks for (see `.draw_area_ratio()`), as large
+# as the viewport allows. The box is placed in shares of it.
 #' @noRd
-.draw_square_viewport <- function() {
-  grid::viewport(width = grid::unit(1, "snpc"), height = grid::unit(1, "snpc"))
+.draw_area_viewport <- function(area = "auto") {
+  w <- grid::convertWidth(grid::unit(1, "npc"), "in", valueOnly = TRUE)
+  h <- grid::convertHeight(grid::unit(1, "npc"), "in", valueOnly = TRUE)
+  r <- .draw_area_ratio(area, w / h)
+  aw <- min(w, r * h)
+  grid::viewport(width = grid::unit(aw, "in"),
+                 height = grid::unit(min(h, aw / r), "in"))
 }
+
+# Width over height of the drawing area. "auto" follows the device from
+# square up to `.draw_area_max`; "square" is 1; "fill" takes the device as
+# it is; a number is that ratio.
+#' @noRd
+.draw_area_ratio <- function(area, device_ratio) {
+  if (is.numeric(area) && length(area) == 1L && is.finite(area) && area > 0) {
+    return(area)
+  }
+  if (!is.character(area) || length(area) != 1L ||
+      !area %in% c("auto", "square", "fill")) {
+    stop("`area` must be \"auto\", \"square\", \"fill\" or a positive number ",
+         "(the width over the height of the drawing area).", call. = FALSE)
+  }
+  switch(area,
+    auto = min(max(device_ratio, 1), .draw_area_max),
+    square = 1,
+    fill = device_ratio)
+}
+
+# The widest drawing area "auto" takes, as width over height: wider, and the
+# labels inside the box no longer grow with it.
+#' @noRd
+.draw_area_max <- 1.5
 
 # What a capacity table says about the existing stock and its retirement, one
 # line each: the stock, the retirement bounds, and whether early retirement
@@ -970,8 +1001,14 @@ ghost_options <- function(alpha = 0.45, alpha_min = 0.12, scale = 0.72,
 #'   outputs; `"bars"` draws them as translucent bars; `"flow"` draws lines
 #'   from each input through its group to `use`, on to `act` and out to each
 #'   output.
+#' @param area the drawing area of the figure, as width over height:
+#'   `"auto"` (the default) follows the shape of the device from square up
+#'   to 1.5, so the box widens in a wide figure and its labels keep their
+#'   room; `"square"` keeps the box the same shape on any device; `"fill"`
+#'   takes the whole device; a number is that ratio.
 #' @param box_width,box_height width and height of the process box, as shares
-#'   of the figure's square area. The defaults depend on the class.
+#'   of the width and the height of the drawing area. The defaults depend on
+#'   the class.
 draw.technology <- function(object, ..., vintage = NULL, cluster = NULL,
                             ghost = ghost_options(),
                             cluster_style = c("rail", "deck", "none"),
@@ -1005,16 +1042,18 @@ draw.technology <- function(object, ..., vintage = NULL, cluster = NULL,
                            vintage = NULL, cluster = NULL,
                            ghost = ghost_options(),
                            cluster_style = c("rail", "deck", "none"),
-                           max_facets = 24L,
+                           max_facets = 24L, area = "auto",
                            box_width = 0.46, box_height = box_width * .draw_ratio) {
   gh <- .as_ghost_options(ghost)
   cluster_style <- match.arg(cluster_style)
+  # checked here: an error inside the drawing is reported, not raised
+  .draw_area_ratio(area, 1)
   if (is.null(draw_ghost)) {
     draw_ghost <- function(o, ...) .draw_ghost_box(box_width, box_height)
   }
 
   v <- .process_variants(object)
-  if (is.null(v)) return(draw_one(object, ...))
+  if (is.null(v)) return(draw_one(object, ..., area = area))
 
   is_all <- function(x) is.character(x) && identical(as.character(x)[1], "all")
   if (is_all(vintage) || is_all(cluster)) {
@@ -1022,7 +1061,7 @@ draw.technology <- function(object, ..., vintage = NULL, cluster = NULL,
                                 facet_cluster = is_all(cluster),
                                 vintage = if (is_all(vintage)) NULL else vintage,
                                 cluster = if (is_all(cluster)) NULL else cluster,
-                                max_facets = max_facets))
+                                max_facets = max_facets, area = area))
   }
 
   cell <- .resolve_cell(v, vintage, cluster)
@@ -1058,7 +1097,7 @@ draw.technology <- function(object, ..., vintage = NULL, cluster = NULL,
   }
 
   grid::grid.newpage()
-  grid::pushViewport(.draw_square_viewport())
+  grid::pushViewport(.draw_area_viewport(area))
   on.exit(grid::popViewport(1), add = TRUE)
   # Back to front: the furthest ghosts first, the selected variant last, so the
   # painter's algorithm leaves the selection on top and fully opaque.
@@ -1279,7 +1318,7 @@ draw.technology <- function(object, ..., vintage = NULL, cluster = NULL,
 .draw_variants_facet <- function(v, draw_one, ..., facet_vintage = FALSE,
                                  facet_cluster = FALSE,
                                  vintage = NULL, cluster = NULL,
-                                 max_facets = 24L) {
+                                 max_facets = 24L, area = "auto") {
   cols <- if (facet_vintage || is.null(v$vintages)) v$vintages else
     v$vintages[.resolve_axis_pick(vintage, v$vintages, "vintage",
                                   default = length(v$vintages))]
@@ -1305,7 +1344,7 @@ draw.technology <- function(object, ..., vintage = NULL, cluster = NULL,
       i <- which(hit)
       if (length(i) == 0L) next
       grid::pushViewport(grid::viewport(layout.pos.row = r, layout.pos.col = cc))
-      grid::pushViewport(.draw_square_viewport())
+      grid::pushViewport(.draw_area_viewport(area))
       draw_one(v$objects[[i[1]]], ..., newpage = FALSE)
       grid::popViewport(2)
     }
@@ -2929,7 +2968,9 @@ draw_process <- function(
     # one figure -- the faded "ghost" vintages behind a selected one, and the
     # `vintage = "all"` facet layout. It also suppresses the background rect,
     # which would otherwise paint over anything already drawn.
-    newpage = TRUE) {
+    newpage = TRUE,
+    # the drawing area on a page of its own: see `.draw_area_ratio()`
+    area = "auto") {
   box_open <- match.arg(box_open)
   brackets <- match.arg(brackets)
   # The "use" and "act" bracket abscissae are pure geometry. They are read
@@ -2958,14 +2999,10 @@ draw_process <- function(
           )
         }
       }
-      # Set a viewport. On a page of its own the figure takes a square area,
-      # so the box keeps its ratio on any device; composed into a caller's
-      # viewport it takes that viewport, which the caller makes square.
-      vp <- grid::viewport(
-        width = grid::unit(1, if (isTRUE(newpage)) "snpc" else "npc"),
-        height = grid::unit(1, if (isTRUE(newpage)) "snpc" else "npc"),
-        just = "center"
-      )
+      # Set a viewport. On a page of its own the figure takes the drawing
+      # area `area` asks for; composed into a caller's viewport it takes that
+      # viewport, which the caller has shaped the same way.
+      vp <- if (isTRUE(newpage)) .draw_area_viewport(area) else grid::viewport()
       grid::pushViewport(vp)
       # Pop exactly the one viewport pushed above, not `popViewport(0)` -- that
       # unwinds the WHOLE stack, including any viewport the caller pushed, which
@@ -3001,12 +3038,22 @@ draw_process <- function(
       w_gin <- group_w(g_in, "ginp2use")
       w_gout <- group_w(g_out, "use2cact")
       shift_in <- if (is.null(combustion)) 0 else flame_r * 0.8
-      gin_x <- min(max(0.5 - box_width * 0.23,
-                       0.5 - box_width * 0.48 + shift_in + w_gin + 0.014),
-                   0.5 - 0.07)
-      gout_x <- max(min(0.5 + box_width * 0.25,
-                        0.5 + box_width * 0.48 - w_gout - 0.014),
-                    0.5 + 0.07)
+      # a group whose flows print nothing has its bracket at the box edge,
+      # leaving the middle of the box to the labels of `use` and `act`
+      gin_x <- if (w_gin > 0) {
+        min(max(0.5 - box_width * 0.23,
+                0.5 - box_width * 0.48 + shift_in + w_gin + 0.014),
+            0.5 - 0.07)
+      } else {
+        0.5 - box_width * 0.48 + shift_in + 0.03
+      }
+      gout_x <- if (w_gout > 0) {
+        max(min(0.5 + box_width * 0.25,
+                0.5 + box_width * 0.48 - w_gout - 0.014),
+            0.5 + 0.07)
+      } else {
+        0.5 + box_width * 0.48 - 0.03
+      }
       if (identical(brackets, "flow")) {
         # room for the curves between the labels and the group nodes
         gin_x <- gin_x + 0.03
@@ -3255,8 +3302,10 @@ draw_process <- function(
                 next
               }
 
-              y1 <- min(ginp$y[ii]) - .4 * inp_arrow_spacing
-              y2 <- max(ginp$y[ii]) + .4 * inp_arrow_spacing
+              # at the box edge the bracket keeps to its own rows, as below
+              reach <- if (w_gin > 0) 0.4 else 0.25
+              y1 <- min(ginp$y[ii]) - reach * inp_arrow_spacing
+              y2 <- max(ginp$y[ii]) + reach * inp_arrow_spacing
               bracket_x <- gin_x
 
               # group bracket ####
@@ -3501,8 +3550,11 @@ draw_process <- function(
                 next
               }
 
-              y1 <- min(gout$y[ii], na.rm = TRUE) - .4 * out_arrow_spacing
-              y2 <- max(gout$y[ii], na.rm = TRUE) + .4 * out_arrow_spacing
+              # at the box edge the bracket shares the column with the labels
+              # of the neighbouring outputs, so it keeps to its own rows
+              reach <- if (w_gout > 0) 0.4 else 0.25
+              y1 <- min(gout$y[ii], na.rm = TRUE) - reach * out_arrow_spacing
+              y2 <- max(gout$y[ii], na.rm = TRUE) + reach * out_arrow_spacing
               bracket_x <- gout_x
 
               # group bracket ####
