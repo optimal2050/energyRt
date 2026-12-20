@@ -223,7 +223,7 @@ test_that("a refusal by the service is a warning too; a failure of R still stops
 })
 
 
-test_that("resend solves the recorded job again from the matrix the service holds", {
+test_that("continue goes on from the recorded job, on the matrix the service holds", {
   seen <- new.env()
   local_mocked_bindings(.mmcloud_available = function() TRUE,
                         .mmcloud_fun = fake_mmcloud(seen))
@@ -234,7 +234,7 @@ test_that("resend solves the recorded job again from the matrix the service hold
   writeLines("id: j1", file.path(dir, "cloud_job.yml"))
   a <- .mm_solve_args(solver_options$mmcloud, dir, "REF")
   a$service_gpu <- list(gpu_class = "V3")
-  r <- .mm_service_solve(mps, dir, a, verbose = FALSE, resend = TRUE)
+  r <- .mm_service_solve(mps, dir, a, verbose = FALSE, continue = TRUE)
   # a new round, not the old job collected, and nothing uploaded
   expect_identical(seen$continued$x, dir)
   expect_identical(seen$continued$gpu_class, "V3")
@@ -243,24 +243,24 @@ test_that("resend solves the recorded job again from the matrix the service hold
   expect_identical(r$status_message, "optimal")
   # a matrix the service no longer keeps is sent again, with the GPU asked for
   seen$gone <- TRUE
-  .mm_service_solve(mps, dir, a, verbose = FALSE, resend = TRUE)
+  .mm_service_solve(mps, dir, a, verbose = FALSE, continue = TRUE)
   expect_identical(seen$sent$mps, mps)
   expect_identical(seen$sent$gpu_class, "V3")
-  # no job recorded: resend is a send
+  # no job recorded: the matrix is sent
   seen$sent <- NULL
   seen$continued <- NULL
   unlink(file.path(dir, "cloud_job.yml"))
-  .mm_service_solve(mps, dir, a, verbose = FALSE, resend = TRUE)
+  .mm_service_solve(mps, dir, a, verbose = FALSE, continue = TRUE)
   expect_identical(seen$sent$mps, mps)
   expect_null(seen$continued)
 })
 
-test_that("mm_run() takes resend and a GPU only for a solve service", {
+test_that("mm_run() takes continue and a GPU only for a solve service", {
   skip_if_not_installed("multimod")
   dir <- withr::local_tempdir()
   writeLines("NAME x", file.path(dir, "model.mps"))
   yaml::write_yaml(list(solver = "highs", where = "local"), file.path(dir, "solve.yml"))
-  expect_error(mm_run(dir, resend = TRUE, verbose = FALSE), "for a solve service")
+  expect_error(mm_run(dir, continue = TRUE, verbose = FALSE), "for a solve service")
   expect_error(mm_run(dir, gpu_class = "V3", verbose = FALSE), "for a solve service")
   # a GPU the service would refuse is refused before anything is sent
   yaml::write_yaml(list(solver = "auto", where = "local", service = "default"),
@@ -378,4 +378,31 @@ test_that("a preset that keeps the solver state says so to the service", {
   expect_true(a$service_keep_state)
   .mm_service_solve(mps, dir, a, verbose = FALSE)
   expect_true(seen$sent$keep_state)
+})
+
+test_that("continue = TRUE needs a run with a service job for this problem", {
+  root <- tempfile("cont_")
+  dir.create(root)
+  on.exit(unlink(root, recursive = TRUE), add = TRUE)
+  arg <- function(d) list(run.dir = d, run.label = basename(d))
+  # no run at all
+  expect_error(.run_continuable(NULL, arg(file.path(root, "none"))),
+               "does not exist")
+  # a run solved on this machine: no job to go on from
+  local_run <- file.path(root, "glpk")
+  dir.create(local_run)
+  expect_error(.run_continuable(NULL, arg(local_run)),
+               "no job on a solve service")
+  # a service run: the write is skipped
+  cloud_run <- file.path(root, "mmcloud")
+  dir.create(cloud_run)
+  writeLines("id: abc", file.path(cloud_run, "cloud_job.yml"))
+  expect_false(.run_continuable(NULL, arg(cloud_run)))
+  # ... unless the run was written for another problem
+  yaml::write_yaml(list(status = "solved", fingerprint = "was"),
+                   file.path(cloud_run, "run.yml"))
+  testthat::local_mocked_bindings(.problem_fingerprint = function(scen) "is")
+  expect_error(.run_continuable(NULL, arg(cloud_run)), "different problem")
+  testthat::local_mocked_bindings(.problem_fingerprint = function(scen) "was")
+  expect_false(.run_continuable(NULL, arg(cloud_run)))
 })

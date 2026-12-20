@@ -18,6 +18,10 @@
     mm = .mm_matrix_file(arg$solver.dir),
     .write_matrix_script(arg, scen, writer))
   a <- .mm_solve_args(s, arg$solver.dir, scen@name)
+  if (isTRUE(arg$continue) && is.null(a$service)) {
+    stop("continue = TRUE is for a run solved on a solve service; this ",
+         "preset solves on this machine.", call. = FALSE)
+  }
 
   # multimod resolves Julia itself; a path set through energyRt's options is
   # handed over for this call
@@ -32,7 +36,8 @@
     if (isVerbose(1)) 1L else 0L
   t_solve <- Sys.time()
   r <- if (!is.null(a$service)) {
-    .mm_service_solve(mps, arg$solver.dir, a, verbose = level)
+    .mm_service_solve(mps, arg$solver.dir, a, verbose = level,
+                      continue = isTRUE(arg$continue))
   } else {
     ctl <- .mm_log_default(a$control, arg$solver.dir, a$solver, a$log)
     if (level >= 1L && !is.null(ctl$log_file)) {
@@ -151,10 +156,15 @@
 #'   is written, which is the only live view of a HiGHS solve -- the `highs`
 #'   package surfaces none of the solver's own output. `FALSE` solves in this
 #'   process, leaving the log to be read afterwards (or followed by hand).
-#' @param resend for a solve service: solve the matrix again instead of
-#'   collecting the job already recorded in the directory (`cloud_job.yml`) --
-#'   after a job that failed, or ran out of time. The service solves the matrix
-#'   it still holds, so nothing is uploaded; one it no longer keeps is sent again.
+#' @param continue for a solve service: go on from the job already recorded in
+#'   the directory (`cloud_job.yml`) instead of collecting its result. A job
+#'   that stopped at its time limit runs its next round from where it stopped;
+#'   one that finished with its solver state kept (`keep_state` on the preset)
+#'   is followed by a job that starts from that solved point; any other is run
+#'   once more from the start. The service solves the matrix it holds, so
+#'   nothing is uploaded; a matrix it no longer keeps is sent and solved from
+#'   the start. `FALSE` (the default) collects the recorded job, or sends the
+#'   matrix when no job is recorded for it.
 #' @param min_vram_gb,gpu_class for a solve service: the GPU the job needs, in
 #'   place of the preset's (see [solver_options]), e.g. `gpu_class = "V3"` after
 #'   a job ran out of memory. The service already queues such a job again for a
@@ -164,7 +174,7 @@
 #' Nothing is interpolated or written again: the run directory holds the matrix
 #' and the solve settings.
 #' ```
-#' mm_run(dir, resend = TRUE, gpu_class = "V3")
+#' mm_run(dir, continue = TRUE, gpu_class = "V3")
 #' scen <- read_solution(scen, run = "<run>", save = TRUE)
 #' ```
 #'
@@ -173,7 +183,7 @@
 #'   collect it.
 #' @family solving
 #' @export
-mm_run <- function(dir = ".", verbose = TRUE, stream = TRUE, resend = FALSE,
+mm_run <- function(dir = ".", verbose = TRUE, stream = TRUE, continue = FALSE,
                    min_vram_gb = NULL, gpu_class = NULL) {
   .need_multimod("mm_run()")
   verbose <- .verbose_publish(verbose)   # this call's level wins; see verbosity.R
@@ -186,8 +196,8 @@ mm_run <- function(dir = ".", verbose = TRUE, stream = TRUE, resend = FALSE,
   a <- yaml::read_yaml(spec)
   gpu <- list(min_vram_gb = min_vram_gb, gpu_class = gpu_class)
   gpu <- gpu[!vapply(gpu, is.null, logical(1))]
-  if ((isTRUE(resend) || length(gpu)) && is.null(a$service)) {
-    stop("mm_run(): `resend`, `min_vram_gb` and `gpu_class` are for a solve ",
+  if ((isTRUE(continue) || length(gpu)) && is.null(a$service)) {
+    stop("mm_run(): `continue`, `min_vram_gb` and `gpu_class` are for a solve ",
          "service; this matrix is solved on ", a$where %||% "this machine", ".",
          call. = FALSE)
   }
@@ -238,7 +248,7 @@ mm_run <- function(dir = ".", verbose = TRUE, stream = TRUE, resend = FALSE,
   # interrupted wait resumes instead of solving twice.
   if (!is.null(a$service)) {
     r <- tryCatch(.mm_service_solve(mps, dir, a, verbose = isTRUE(verbose),
-                                    resend = isTRUE(resend)),
+                                    continue = isTRUE(continue)),
                   error = function(e) list(error = conditionMessage(e)))
   }
   # cuOpt prints its own log as it runs, so it is not streamed from a file

@@ -168,7 +168,7 @@ continue. Upgrading from 0.50 is not a drop-in: see *Breaking changes*.
 
 * `solver_options$mmcloud` gains `rounds`: a cloud solve that reaches its time limit is queued again and continues where it stopped, up to that many rounds. The run's matrix check goes with the job as numbers for the service's solve statistics.
 
-* `mm_run(dir, resend = TRUE)` solves a written matrix again on the solve service, from the copy the service holds when it still has one; `min_vram_gb` and `gpu_class` name the GPU for it. Nothing is interpolated or written again.
+* `solve_scenario(continue = TRUE)` and `mm_run(dir, continue = TRUE)` go on from a job already solved on the solve service, on the matrix the service holds: the next round, a start from the kept solved point, or the same solve again; `min_vram_gb` and `gpu_class` name the GPU for it. Nothing is interpolated or written again.
 
 * A cloud solve sends the matrix's size, so the service chooses a GPU it fits; `solver_options$mmcloud` gains `min_vram_gb` and `gpu_class` to name the GPU instead.
 

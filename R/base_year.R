@@ -210,7 +210,7 @@ NULL
     "show.output.on.console", "open.folder",
     # write-stage arguments: without them here, `solve_model(round = )` is
     # routed to `interpolate_model()`, which has no such argument
-    "round", "round_tol", "log", "exclude")
+    "round", "round_tol", "log", "exclude", "continue")
 }
 
 # The capacity part of the base-year note: what the base year's capacity does,

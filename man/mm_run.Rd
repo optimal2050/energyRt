@@ -8,7 +8,7 @@ mm_run(
   dir = ".",
   verbose = TRUE,
   stream = TRUE,
-  resend = FALSE,
+  continue = FALSE,
   min_vram_gb = NULL,
   gpu_class = NULL
 )
@@ -23,10 +23,15 @@ is written, which is the only live view of a HiGHS solve -- the \code{highs}
 package surfaces none of the solver's own output. \code{FALSE} solves in this
 process, leaving the log to be read afterwards (or followed by hand).}
 
-\item{resend}{for a solve service: solve the matrix again instead of
-collecting the job already recorded in the directory (\code{cloud_job.yml}) --
-after a job that failed, or ran out of time. The service solves the matrix
-it still holds, so nothing is uploaded; one it no longer keeps is sent again.}
+\item{continue}{for a solve service: go on from the job already recorded in
+the directory (\code{cloud_job.yml}) instead of collecting its result. A job
+that stopped at its time limit runs its next round from where it stopped;
+one that finished with its solver state kept (\code{keep_state} on the preset)
+is followed by a job that starts from that solved point; any other is run
+once more from the start. The service solves the matrix it holds, so
+nothing is uploaded; a matrix it no longer keeps is sent and solved from
+the start. \code{FALSE} (the default) collects the recorded job, or sends the
+matrix when no job is recorded for it.}
 
 \item{min_vram_gb, gpu_class}{for a solve service: the GPU the job needs, in
 place of the preset's (see \link{solver_options}), e.g. \code{gpu_class = "V3"} after
@@ -56,7 +61,7 @@ one that wrote the matrix.
 Nothing is interpolated or written again: the run directory holds the matrix
 and the solve settings.
 
-\if{html}{\out{<div class="sourceCode">}}\preformatted{mm_run(dir, resend = TRUE, gpu_class = "V3")
+\if{html}{\out{<div class="sourceCode">}}\preformatted{mm_run(dir, continue = TRUE, gpu_class = "V3")
 scen <- read_solution(scen, run = "<run>", save = TRUE)
 }\if{html}{\out{</div>}}
 }

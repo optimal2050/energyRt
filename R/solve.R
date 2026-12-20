@@ -348,6 +348,14 @@ get_tmp_dir <- function(scen = NULL, arg = NULL) {
   if (is.null(arg$duals)) arg$duals <- TRUE
   arg$duals <- .duals_resolve(arg$duals, scen)
   scen@misc$duals <- arg$duals
+  # `continue = TRUE` goes on from the job a solve service already ran for
+  # this run: the matrix the run holds is the one the service holds, so nothing
+  # is written again. A run with no such job, or one written for a problem
+  # that has since changed, has nothing to go on from.
+  if (isTRUE(arg$continue)) {
+    arg$write <- .run_continuable(scen, arg)
+    scen <- .restore_write_settings(scen, arg)
+  }
   if (identical(arg$write, "auto")) {
     arg$write <- !.run_resumable(scen, arg)
     if (!isTRUE(arg$write)) {
@@ -1135,6 +1143,27 @@ get_tmp_dir <- function(scen = NULL, arg = NULL) {
   scen
 }
 
+# May `solve(continue = TRUE)` go on from this run? It answers the `write`
+# flag, FALSE, or stops with the reason: the run must hold the handle of a job
+# sent to a solve service, and its fingerprint must still be this problem's.
+.run_continuable <- function(scen, arg) {
+  rd <- arg$run.dir
+  label <- arg$run.label %||% basename(rd %||% "")
+  no <- function(why) {
+    stop("continue = TRUE: run '", label, "' ", why, call. = FALSE)
+  }
+  if (is_empty(rd) || !dir.exists(rd)) no("does not exist; solve it first")
+  if (!file.exists(fp(rd, "cloud_job.yml"))) {
+    no("has no job on a solve service to go on from")
+  }
+  rec <- tryCatch(yaml::read_yaml(fp(rd, "run.yml")), error = function(e) NULL)
+  want <- as.character(rec$fingerprint %||% "")
+  if (nzchar(want) && !identical(want, .problem_fingerprint(scen))) {
+    no("was written for a different problem; solve the scenario again")
+  }
+  FALSE
+}
+
 # May `solve()` skip the write and run what is already in the run directory?
 #
 # Only for a run that was WRITTEN and not yet solved, and only when its
@@ -1264,6 +1293,14 @@ get_tmp_dir <- function(scen = NULL, arg = NULL) {
 #'   natively rather than having its console redirected, so the log and a
 #'   visible console are not alternatives.
 #' @param tmp.dir,tmp.del deprecated aliases of `solver.dir` / `transient`.
+#' @param continue logical, for a run solved on a solve service: go on from
+#'   the job the service ran for it instead of writing and sending the matrix
+#'   again. A job that stopped at its time limit runs its next round from where
+#'   it stopped; one that finished with its solver state kept (`keep_state` on
+#'   the preset) is followed by a job that starts from that solved point; any
+#'   other is run once more from the start. The solver settings are the first
+#'   job's; the preset's GPU and time limit apply. The new solution replaces
+#'   the run's. A run with no such job is refused. See [mm_run()].
 #' @param force logical, re-solve a scenario already solved to optimal; and
 #'   claim a run whose `running` record this session cannot verify -- a
 #'   detached solve it cannot see, a record from another machine, one written
@@ -1443,7 +1480,7 @@ solve_scenario <- function(object, name = object@name,
                        variant = NULL, wait = TRUE, invisible = FALSE,
                        log = NULL, round = FALSE, round_tol = NULL, ...,
                        tmp.dir = NULL, tmp.del = NULL, exclude = NULL,
-                       duals = NULL) {
+                       duals = NULL, continue = FALSE) {
   if (!is.null(variant)) {
     # own-problem variant: the interpolated problem in `object` belongs to this
     # named variant — its solves land in runs/<variant>/<solve>/ and
@@ -1478,7 +1515,7 @@ solve_scenario <- function(object, name = object@name,
   # difference is silent otherwise: a scenario built without it simply solves
   # the transport relaxation and reports nothing unusual.
   .kvl_guard(object, kvl)
-  if (isTRUE(object@status$optimal) && !isTRUE(force)) {
+  if (isTRUE(object@status$optimal) && !isTRUE(force) && !isTRUE(continue)) {
     .say("The scenario is already solved to optimal.\n",
             "Use 'force = TRUE' to solve it again.")
     return(object)
@@ -1519,6 +1556,7 @@ solve_scenario <- function(object, name = object@name,
   arg$round_tol <- round_tol
   arg$exclude <- exclude
   arg$duals <- duals
+  arg$continue <- isTRUE(continue)
   arg$wait <- wait
   # `NULL` leaves the chain in `.executeScenario()` intact: this argument, then
   # the preset's own `$invisible`, then TRUE. Declared rather than left to

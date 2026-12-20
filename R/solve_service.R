@@ -170,11 +170,11 @@
 # holds the handle of a job sent for THIS matrix -- collect that job instead of
 # sending it again. That is what makes `mm_run(dir)` a resume: a session that
 # ended during the wait loses nothing. A matrix written after the handle is a
-# new model, and is sent. `resend` solves it again: a new round of the recorded
+# new model, and is sent. `continue` goes on from it: a new round of the recorded
 # job from the matrix the service holds, or the matrix sent again when the
 # service no longer keeps it; with no job recorded it is simply sent.
 #' @noRd
-.mm_service_solve <- function(mps, dir, a, verbose = TRUE, resend = FALSE) {
+.mm_service_solve <- function(mps, dir, a, verbose = TRUE, continue = FALSE) {
   .need_mmcloud(paste0("the ", .service_label(a$service), " solve"), a$service)
   handle <- fp(dir, "cloud_job.yml")
   recorded <- file.exists(handle) && file.mtime(handle) >= file.mtime(mps)
@@ -234,7 +234,7 @@
         send()
       })
   }
-  r <- tryCatch(if (recorded && isTRUE(resend)) {
+  r <- tryCatch(if (recorded && isTRUE(continue)) {
     again()
   } else if (recorded) {
     if (verbose) .cat("  resuming the job recorded in cloud_job.yml\n")
