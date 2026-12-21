@@ -82,6 +82,7 @@
   if (!is.null(sub) && is.character(arg$duals)) sub <- setdiff(sub, arg$duals)
   if (!is.null(sub)) wargs$substitute <- sub
   if (!is.null(arg$duals)) .mm_write_row_dim_names(m, scen, arg$solver.dir)
+  .mm_write_weights(scen, arg$solver.dir)
   # single-entry rows written as column bounds, and the columns they fix at
   # zero dropped, when the installed multimod can; `singletons = FALSE` in the
   # preset keeps them as rows
@@ -185,6 +186,38 @@
   rows <- do.call(rbind, rows)
   if (is.null(rows)) rows <- data.frame(symbol = character(), position = integer(), dim = character())
   utils::write.csv(rows, fp(solver.dir, "model_row_dim_names.csv"),
+                   row.names = FALSE)
+}
+
+# The weights the objective puts on a year's costs, beside the matrix: a dual
+# carries them, so a reader of the duals without the scenario (a solve
+# service's diagnostics) divides them out with this. A cost in region r, year
+# y, timeslice s and weather year w enters the objective times
+# pPeriodLen[y] * pDiscountFactor[r, y] * pObjWeight[r, y] *
+# pTimesliceWeight[y, s] * pWyearWeight[w, y]. Long form: parameter, region,
+# year, timeslice, wyear, value; a parameter's explicit rows, and a row with
+# no keys for its default.
+#' @noRd
+.mm_write_weights <- function(scen, solver.dir) {
+  pars <- c("pPeriodLen", "pDiscountFactor", "pObjWeight", "pTimesliceWeight",
+            "pWyearWeight")
+  keys <- c("region", "year", "timeslice", "wyear")
+  out <- lapply(pars, function(nm) {
+    d <- .vs_par(scen, nm)
+    dv <- .vs_defval(scen, nm)
+    rows <- NULL
+    if (!is.null(d) && nrow(d) > 0) {
+      d <- as.data.frame(d)
+      rows <- data.frame(parameter = rep(nm, nrow(d)))
+      for (k in keys) rows[[k]] <- if (k %in% names(d)) as.character(d[[k]]) else ""
+      rows$value <- as.numeric(d$value)
+    }
+    def <- if (!is.na(dv)) {
+      data.frame(parameter = nm, region = "", year = "", timeslice = "", wyear = "", value = dv)
+    }
+    rbind(def, rows)
+  })
+  utils::write.csv(do.call(rbind, out), fp(solver.dir, "model_weights.csv"),
                    row.names = FALSE)
 }
 

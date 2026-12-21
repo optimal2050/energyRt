@@ -222,6 +222,25 @@ test_that("dual_price() divides out the period length and turns the sign", {
   expect_identical(energyRt:::.duals_basis(solver_options$mm_cuopt_wsl_crossover), "vertex")
 })
 
+test_that("the matrix carries the objective's weights beside it", {
+  skip_if_no_dual_writer()
+  r <- du_solve(du_interp("du_w5", du_model(newHorizon(
+    2021:2030, intervals = c(5, 5), force_BY_interval_to_1_year = FALSE))))
+  f <- list.files(energyRt:::.run_dirs(r)$dir[1], "^model_weights[.]csv$",
+                  recursive = TRUE, full.names = TRUE)
+  expect_length(f, 1L)
+  w <- utils::read.csv(f, colClasses = "character")
+  expect_named(w, c("parameter", "region", "year", "timeslice", "wyear", "value"))
+  expect_setequal(unique(w$parameter), c("pPeriodLen", "pDiscountFactor",
+                                         "pObjWeight", "pTimesliceWeight",
+                                         "pWyearWeight"))
+  plen <- w[w$parameter == "pPeriodLen" & nzchar(w$year), ]
+  expect_equal(as.numeric(plen$value[order(plen$year)]), c(5, 5))
+  # a row with no keys is the parameter's default
+  tsw <- w[w$parameter == "pTimesliceWeight" & !nzchar(w$year), ]
+  expect_equal(as.numeric(tsw$value), 1)
+})
+
 # @covers depth=S backends=glpk
 test_that("the GLPK route returns the same duals", {
   skip_if_no_solver()
