@@ -503,7 +503,7 @@ utils::globalVariables(c(".fg", ".fv", ".n", ".mx", ".mn", ".nall"))
     }
     data_dir <- file.path(ppath, "data")
     # Keep the store's own codec (see .interp_write_param): re-deriving it
-    # recognised only parquet-or-csv, so a feather store got CSV written
+    # recognised only parquet-or-csv, so an arrow store got CSV written
     # beside its `.arrow` files and stopped being a readable dataset.
     fmt <- .store_format(data_dir)
     unlink(data_dir, recursive = TRUE)

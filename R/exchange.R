@@ -9,7 +9,7 @@
 # scenario STORAGE (R/arrow.R): here a single data.frame maps to a single file.
 #
 # Format / compression come from the EXCHANGE options (R/options.R):
-# `exchange_format` (feather | parquet | csv), `exchange_compression` (zstd |
+# `exchange_format` (arrow | parquet | csv), `exchange_compression` (zstd |
 # lz4 | uncompressed), `exchange_compression_level` (ZSTD: 1-22). These are
 # separate from the storage options: an exchange file is written and read
 # within one solve, so it favours a cheap codec. The solver's
@@ -21,15 +21,25 @@
 # reachable, but no longer the default -- see `exchange_format`.
 .exchange_legacy_in <- c("sqlite", "rdata")
 
+# The Arrow IPC format is called "arrow". "feather" (its former name) and
+# "ipc" are accepted and mean the same; every other name is returned as given.
+#' @noRd
+.arrow_format <- function(x) {
+  if (is.null(x)) return(x)
+  x <- as.character(x)
+  x[tolower(x) %in% c("feather", "ipc", "arrow")] <- "arrow"
+  x
+}
+
 # Resolve a JuMP/Pyomo solver's exchange formats before writing. A preset that
 # names neither follows the `exchange_format` option; one that asks for a
 # legacy input keeps the historical CSV output unless it says otherwise. The
 # resolved values are written back onto the solver list so read_solution()
 # sees a concrete format instead of guessing.
 .resolve_exchange_formats <- function(solver) {
-  ex <- solver$export_format
+  ex <- .arrow_format(solver$export_format)
   if (is.null(ex) || !nzchar(ex)) ex <- get_exchange_format()
-  im <- solver$import_format
+  im <- .arrow_format(solver$import_format)
   if (is.null(im) || !nzchar(im)) {
     im <- if (tolower(ex) %in% .exchange_legacy_in) "csv" else ex
   }
@@ -55,8 +65,8 @@
 
 # Map an exchange format name to its file extension.
 .exchange_ext <- function(format) {
-  switch(tolower(format),
-    feather = "arrow", ipc = "arrow", arrow = "arrow",
+  switch(tolower(.arrow_format(format)),
+    arrow = "arrow",
     parquet = "parquet",
     csv = "csv",
     stop("Unknown arrow exchange format: '", format, "'")

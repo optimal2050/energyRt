@@ -81,11 +81,11 @@ test_that("declared defaults are what the getters return", {
     expect_identical(get_scenarios_path(),
                      file.path(get_project_root(), "scenarios"))
     expect_true(startsWith(get_project_root(), .fix_path(tempdir())))
-    expect_identical(get_storage_format(), "feather")
+    expect_identical(get_storage_format(), "arrow")
     expect_identical(get_storage_compression(), "zstd")
     expect_identical(get_storage_compression_level(), 15L)
     # exchange files live for one solve: cheaper codec by default
-    expect_identical(get_exchange_format(), "feather")
+    expect_identical(get_exchange_format(), "arrow")
     expect_identical(get_exchange_compression(), "lz4")
     expect_identical(get_exchange_compression_level(), 15L)
     expect_identical(get_default_solver(), list(name = "glpk", lang = "GLPK"))
@@ -124,7 +124,7 @@ test_that("an R option beats an environment variable beats the default", {
 
     Sys.unsetenv("ENERGYRT_STORAGE_FORMAT")
     expect_identical(.en_opt_source("storage_format"), "default")
-    expect_identical(get_storage_format(), "feather")
+    expect_identical(get_storage_format(), "arrow")
 
     Sys.setenv(ENERGYRT_STORAGE_FORMAT = "csv")
     expect_identical(.en_opt_source("storage_format"), "envvar")

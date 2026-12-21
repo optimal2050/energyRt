@@ -13,7 +13,7 @@
 \usage{
 get_storage_format()
 
-set_storage_format(format = c("feather", "parquet", "csv"))
+set_storage_format(format = c("arrow", "parquet", "csv"))
 
 get_storage_compression()
 
@@ -28,7 +28,8 @@ get_storage_dictionary()
 set_storage_dictionary(dictionary = TRUE)
 }
 \arguments{
-\item{format}{one of \code{"feather"}, \code{"parquet"}, \code{"csv"}.}
+\item{format}{one of \code{"arrow"}, \code{"parquet"}, \code{"csv"} (\code{"feather"} is
+deprecated and means \code{"arrow"}).}
 
 \item{codec}{compression codec, e.g. \code{"zstd"}, \code{"lz4"}, \code{"uncompressed"}.}
 
@@ -40,9 +41,10 @@ the option value (getters) or the previous value, invisibly (setters).
 \description{
 Getters / setters for the codec of the tables energyRt writes to disk: a
 scenario's parameter and variable stores, and the model / repository /
-dataset stores. \code{"feather"} (Arrow IPC) and \code{"parquet"} both compress and
+dataset stores. \code{"arrow"} (Arrow IPC) and \code{"parquet"} both compress and
 both support lazy, filtered reads through \code{open_dataset()}; parquet is
-smaller, feather reads faster. \code{"csv"} is uncompressed and loses column
+smaller, arrow reads faster. \code{"feather"}, the former name of the IPC
+format, is still accepted and means \code{"arrow"}. \code{"csv"} is uncompressed and loses column
 types on the round trip.
 
 The format is recorded in the store's manifest and is authoritative when an

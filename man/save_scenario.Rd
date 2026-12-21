@@ -46,7 +46,8 @@ when its exact content is a SEALED version in the model store
 and the datasets in (a self-contained folder). An explicit
 \code{embed_model} / \code{embed_datasets} overrides the mode for its level.}
 
-\item{format}{file format (currently \code{parquet} only, arrow or feather will be implemented in further releases).}
+\item{format}{the storage format: \code{"arrow"} (IPC; \code{"feather"} and \code{"ipc"}
+mean the same), \code{"parquet"} or \code{"csv"}. Defaults to \code{\link[=get_storage_format]{get_storage_format()}}.}
 
 \item{overwrite}{logical. Overwrite existing scenario directory.}
 

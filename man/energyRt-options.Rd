@@ -129,7 +129,7 @@ Named list of user functions overriding the built-in folder-name derivations (se
 }}
 
 \item{storage_format}{\describe{
-On-disk table storage format: 'feather' (IPC), 'parquet', or 'csv'; 'arrow' and 'ipc' are aliases for feather. Both support lazy filtered reads. Size depends far more on DICTIONARY ENCODING than on the container: parquet dictionary-encodes repeated strings itself, feather only if the caller passes factors. Measured on a 543k-row table with zstd-15: plain feather 11.8 MB, parquet 1.10 MB either way, feather with factor columns 1.03 MB and 4.5x faster to read.\item{default: }{\preformatted{"feather"}}
+On-disk table storage format: 'arrow' (IPC), 'parquet', or 'csv'; 'feather' and 'ipc' mean arrow. Both support lazy filtered reads. Size depends far more on DICTIONARY ENCODING than on the container: parquet dictionary-encodes repeated strings itself, arrow only if the caller passes factors. Measured on a 543k-row table with zstd-15: plain arrow 11.8 MB, parquet 1.10 MB either way, arrow with factor columns 1.03 MB and 4.5x faster to read.\item{default: }{\preformatted{"arrow"}}
 \item{option: }{energyRt.storage_format}
 \item{envvar: }{ENERGYRT_STORAGE_FORMAT (evaluated if possible, raw string otherwise)}
 }}
@@ -153,7 +153,7 @@ Storage compression level (codec-dependent; ZSTD supports 1-22).\item{default: }
 }}
 
 \item{exchange_format}{\describe{
-Data-exchange format for the JuMP/Pyomo solvers: 'feather' (IPC), 'parquet', or 'csv'. Julia's Arrow.jl reads IPC only. A solver's \code{export_format}/\code{import_format} overrides this per solve.\item{default: }{\preformatted{"feather"}}
+Data-exchange format for the JuMP/Pyomo solvers: 'arrow' (IPC), 'parquet', or 'csv'; 'feather' and 'ipc' mean arrow. Julia's Arrow.jl reads IPC only. A solver's \code{export_format}/\code{import_format} overrides this per solve.\item{default: }{\preformatted{"arrow"}}
 \item{option: }{energyRt.exchange_format}
 \item{envvar: }{ENERGYRT_EXCHANGE_FORMAT (evaluated if possible, raw string otherwise)}
 }}

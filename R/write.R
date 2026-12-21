@@ -1,3 +1,7 @@
+# The run states in which the write stage keeps a run of the same problem: its
+# files are this problem's model, whether or not it has been solved since.
+.write_resume_status <- c("written", "solved", "finished", "not-optimal")
+
 #' Write a scenario's model and data files for a solver
 #'
 #' @description
@@ -11,7 +15,9 @@
 #' `run = "<label>"`, or an external directory with `solver.dir`. A run written
 #' into the scenario is recorded with `status: "written"`, so [scenario_runs()]
 #' lists it and [solve_scenario()] runs it later without writing it again --
-#' provided the problem has not changed since.
+#' provided the problem has not changed since. Written again by
+#' `write_model()` it is skipped too: a run already written, or solved, from
+#' the same problem keeps its files unless `overwrite = TRUE`.
 #'
 #' The parameter data is read through `get_data_slot()` by each backend's
 #' writer, so an on-disk scenario (`interpolate_model(ondisk = TRUE)`) is
@@ -47,6 +53,9 @@
 #'   names the file instead, `FALSE` asks the backend not to log. The write
 #'   stage is where it lands, because every backend but the matrix one is told
 #'   to log on its command line or in its generated script.
+#' @param overwrite logical. `FALSE` (default) skips the write when the run
+#'   already holds this problem, written or solved (its recorded fingerprint
+#'   matches); `TRUE` writes it again.
 #' @param ... additional solver parameters
 #' @return The scenario, with `@status$script` set and `@misc$run` naming the
 #'   run that was written.
@@ -80,7 +89,7 @@
 #' @family solving
 write_model <- function(object, solver.dir = NULL, solver = NULL,
                         round = FALSE, round_tol = NULL, log = NULL, ...,
-                        exclude = NULL) {
+                        exclude = NULL, overwrite = FALSE) {
   if (!isTRUE(object@status$interpolated)) {
     stop("Scenario must be interpolated before writing the model.")
   }
@@ -106,7 +115,10 @@ write_model <- function(object, solver.dir = NULL, solver = NULL,
             list(solver.dir = solver.dir, solver = solver,
                  round = round, round_tol = round_tol,
                  exclude = exclude,
-                 run = FALSE, write = TRUE),
+                 run = FALSE,
+                 # "auto": a run that already holds this problem is kept
+                 write = if (isTRUE(overwrite)) TRUE else "auto",
+                 resume_status = .write_resume_status),
             if (!is.null(log)) list(log = log)))
 }
 

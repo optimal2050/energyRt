@@ -1,4 +1,4 @@
-# Apache Arrow (IPC/feather) data exchange for the JuMP / Pyomo solvers: model
+# Apache Arrow (IPC) data exchange for the JuMP / Pyomo solvers: model
 # data (input) and the solution (output) are exchanged as compressed Arrow files
 # -- the DEFAULT since the exchange/storage option split -- with RData (Julia)
 # and SQLite (Pyomo) reachable as the legacy fallback via the solver's
@@ -15,12 +15,12 @@
   NULL
 }
 
-test_that(".write/.read_exchange_table round-trips type-safely (feather + parquet)", {
+test_that(".write/.read_exchange_table round-trips type-safely (arrow + parquet)", {
   df <- data.frame(tech = rep(c("A", "B"), 50), region = "R1",
                    year = rep(2020:2024L, 20), timeslice = NA_character_,
                    value = stats::runif(100), stringsAsFactors = FALSE)
   d <- file.path(tempdir(), "axrt"); dir.create(d, showWarnings = FALSE)
-  for (fmt in c("feather", "parquet")) {
+  for (fmt in c("arrow", "parquet")) {
     p <- .write_exchange_table(df, file.path(d, paste0("t_", fmt)), format = fmt)
     expect_true(file.exists(p))
     back <- .read_exchange_table(p)
@@ -56,16 +56,16 @@ test_that("arrow exchange solves identically to the legacy format (Julia + Pyomo
   g <- obj(solve1(solver_options$glpk, "g"))
   expect_false(is.na(g))
 
-  # JuMP: input feather (Arrow.jl) + solution feather. FAILS without the arrow path.
+  # JuMP: input arrow (Arrow.jl) + solution arrow. FAILS without the arrow path.
   if (!is.null(get_julia_path()) && nzchar(get_julia_path())) {
     sj <- solver_options$julia_highs
-    sj$export_format <- "feather"; sj$import_format <- "feather"
+    sj$export_format <- "arrow"; sj$import_format <- "arrow"
     expect_equal(obj(solve1(sj, "jl")), g, tolerance = 1e-6)
   }
-  # Pyomo: input feather (pyarrow) + solution feather.
+  # Pyomo: input arrow (pyarrow) + solution arrow.
   if (!is.null(get_python_path()) && nzchar(get_python_path())) {
     sp <- solver_options$pyomo_cbc
-    sp$export_format <- "feather"; sp$import_format <- "feather"
+    sp$export_format <- "arrow"; sp$import_format <- "arrow"
     expect_equal(obj(solve1(sp, "py")), g, tolerance = 1e-6)
   }
 })
@@ -87,9 +87,9 @@ ax_local_opts <- function(env = parent.frame()) {
 
 test_that("storage and exchange codecs are independent options", {
   ax_local_opts()
-  set_storage_format("parquet"); set_exchange_format("feather")
+  set_storage_format("parquet"); set_exchange_format("arrow")
   expect_identical(get_storage_format(), "parquet")
-  expect_identical(get_exchange_format(), "feather")
+  expect_identical(get_exchange_format(), "arrow")
 
   # each writer reads its own family
   expect_identical(formals(save_scenario)$format, quote(get_storage_format()))
@@ -122,10 +122,10 @@ test_that("a non-zstd codec never receives a compression level", {
 
 test_that("a preset naming no format follows the exchange option", {
   ax_local_opts()
-  set_exchange_format("feather")
+  set_exchange_format("arrow")
   r <- .resolve_exchange_formats(list(lang = "JuMP", solver = "HiGHS"))
-  expect_identical(r$export_format, "feather")
-  expect_identical(r$import_format, "feather")
+  expect_identical(r$export_format, "arrow")
+  expect_identical(r$import_format, "arrow")
 
   # a legacy INPUT keeps the historical csv OUTPUT
   r <- .resolve_exchange_formats(list(export_format = "SQLite"))
@@ -221,17 +221,18 @@ test_that(".store_format prefers the files, then the manifest, then the option",
   # empty store -> manifest, then option
   mf <- file.path(d, "scenario.yml")
   expect_identical(.store_format(file.path(d, "data")), "parquet")  # option
+  # a manifest written before the rename says feather: read as arrow
   yaml::write_yaml(list(format = "feather"), mf)
-  expect_identical(.store_format(file.path(d, "data"), mf), "feather")
+  expect_identical(.store_format(file.path(d, "data"), mf), "arrow")
 
   # files present -> they decide, whatever the manifest or option says
   writeLines("x", file.path(d, "data", "part-0.csv"))
   expect_identical(.store_format(file.path(d, "data"), mf), "csv")
 
-  # `arrow`/`ipc` spellings normalise onto feather
+  # the `ipc` spelling normalises onto arrow
   yaml::write_yaml(list(format = "ipc"), mf)
   unlink(file.path(d, "data", "part-0.csv"))
-  expect_identical(.store_format(file.path(d, "data"), mf), "feather")
+  expect_identical(.store_format(file.path(d, "data"), mf), "arrow")
 })
 
 test_that("en_open_dataset verifies a declared format against the files", {
@@ -260,7 +261,7 @@ test_that("an interpolation write-back keeps the store's codec", {
   skip_if(is.null(tm), "fixtures/testing-models.R not available")
   source(tm, local = TRUE)
 
-  set_storage_format("feather")
+  set_storage_format("arrow")
   store <- file.path(tempdir(), "ax_wb"); unlink(store, recursive = TRUE)
   on.exit(unlink(store, recursive = TRUE), add = TRUE)
   sc <- suppressWarnings(suppressMessages(
@@ -278,4 +279,15 @@ test_that("an interpolation write-back keeps the store's codec", {
   md <- .materialize_modInp(sc)
   expect_true(all(vapply(md@modInp@parameters,
                          function(p) !is.null(get_data_slot(p)), logical(1))))
+})
+
+test_that("'feather' is the deprecated name of the arrow format", {
+  ax_local_opts()
+  expect_message(set_storage_format("feather"), "deprecated; use 'arrow'")
+  expect_identical(get_storage_format(), "arrow")
+  expect_message(set_exchange_format("feather"), "deprecated; use 'arrow'")
+  expect_identical(get_exchange_format(), "arrow")
+  expect_identical(.arrow_format(c("feather", "IPC", "arrow", "parquet", "SQLite")),
+                   c("arrow", "arrow", "arrow", "parquet", "SQLite"))
+  expect_identical(.exchange_ext("feather"), "arrow")
 })

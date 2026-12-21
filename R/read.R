@@ -602,7 +602,7 @@ read_solution <- function(object, run = NULL, dir = NULL, wait = FALSE,
       }
     }
   } else {
-    # Read variables from CSV or Arrow (feather/parquet) per import_format. The
+    # Read variables from CSV or Arrow (IPC/parquet) per import_format. The
     # solver writes one file per variable to `output/`; the per-variable post-
     # processing (column de-suffixing + factor levels) is shared across formats.
     # Resolved above (from the scenario, else the run's solver.csv, else csv);

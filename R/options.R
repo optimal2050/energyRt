@@ -245,15 +245,15 @@ options::define_option(
 options::define_option(
   "storage_format",
   desc = paste(
-    "On-disk table storage format: 'feather' (IPC), 'parquet', or 'csv';",
-    "'arrow' and 'ipc' are aliases for feather. Both support lazy filtered",
+    "On-disk table storage format: 'arrow' (IPC), 'parquet', or 'csv';",
+    "'feather' and 'ipc' mean arrow. Both support lazy filtered",
     "reads. Size depends far more on DICTIONARY ENCODING than on the",
-    "container: parquet dictionary-encodes repeated strings itself, feather",
+    "container: parquet dictionary-encodes repeated strings itself, arrow",
     "only if the caller passes factors. Measured on a 543k-row table with",
-    "zstd-15: plain feather 11.8 MB, parquet 1.10 MB either way, feather with",
+    "zstd-15: plain arrow 11.8 MB, parquet 1.10 MB either way, arrow with",
     "factor columns 1.03 MB and 4.5x faster to read."
   ),
-  default = "feather"
+  default = "arrow"
 )
 
 options::define_option(
@@ -287,11 +287,12 @@ options::define_option(
 options::define_option(
   "exchange_format",
   desc = paste(
-    "Data-exchange format for the JuMP/Pyomo solvers: 'feather' (IPC),",
-    "'parquet', or 'csv'. Julia's Arrow.jl reads IPC only. A solver's",
-    "`export_format`/`import_format` overrides this per solve."
+    "Data-exchange format for the JuMP/Pyomo solvers: 'arrow' (IPC),",
+    "'parquet', or 'csv'; 'feather' and 'ipc' mean arrow. Julia's Arrow.jl",
+    "reads IPC only. A solver's `export_format`/`import_format` overrides",
+    "this per solve."
   ),
-  default = "feather"
+  default = "arrow"
 )
 
 options::define_option(
@@ -1098,9 +1099,10 @@ get_profile_dir <- function() {
 #' @description
 #' Getters / setters for the codec of the tables energyRt writes to disk: a
 #' scenario's parameter and variable stores, and the model / repository /
-#' dataset stores. `"feather"` (Arrow IPC) and `"parquet"` both compress and
+#' dataset stores. `"arrow"` (Arrow IPC) and `"parquet"` both compress and
 #' both support lazy, filtered reads through `open_dataset()`; parquet is
-#' smaller, feather reads faster. `"csv"` is uncompressed and loses column
+#' smaller, arrow reads faster. `"feather"`, the former name of the IPC
+#' format, is still accepted and means `"arrow"`. `"csv"` is uncompressed and loses column
 #' types on the round trip.
 #'
 #' The format is recorded in the store's manifest and is authoritative when an
@@ -1111,7 +1113,8 @@ get_profile_dir <- function() {
 #'
 #' For the files handed to a solver, see [get_exchange_format()].
 #'
-#' @param format one of `"feather"`, `"parquet"`, `"csv"`.
+#' @param format one of `"arrow"`, `"parquet"`, `"csv"` (`"feather"` is
+#'   deprecated and means `"arrow"`).
 #' @param codec compression codec, e.g. `"zstd"`, `"lz4"`, `"uncompressed"`.
 #' @param level integer compression level (ZSTD: 1-22; ignored for lz4).
 #'
@@ -1122,13 +1125,25 @@ get_profile_dir <- function() {
 #' @export
 #' @examples
 #' get_storage_format()
-get_storage_format <- function() options::opt("storage_format")
+get_storage_format <- function() .arrow_format(options::opt("storage_format"))
+
+# A format argument of the setters: "arrow", "parquet" or "csv". "feather",
+# the former name of "arrow", is accepted with a note.
+#' @noRd
+.format_arg <- function(format) {
+  format <- tolower(format[1])
+  if (format %in% c("feather", "ipc")) {
+    message("The format name '", format, "' is deprecated; use 'arrow'.")
+    format <- "arrow"
+  }
+  match.arg(format, c("arrow", "parquet", "csv"))
+}
 
 #' @family options
 #' @rdname storage_format
 #' @export
-set_storage_format <- function(format = c("feather", "parquet", "csv")) {
-  format <- match.arg(format)
+set_storage_format <- function(format = c("arrow", "parquet", "csv")) {
+  format <- .format_arg(format)
   options::opt_set("storage_format", format)
 }
 
@@ -1203,13 +1218,13 @@ set_storage_dictionary <- function(dictionary = TRUE) {
 #' @export
 #' @examples
 #' get_exchange_format()
-get_exchange_format <- function() options::opt("exchange_format")
+get_exchange_format <- function() .arrow_format(options::opt("exchange_format"))
 
 #' @family options
 #' @rdname exchange_format
 #' @export
-set_exchange_format <- function(format = c("feather", "parquet", "csv")) {
-  format <- match.arg(format)
+set_exchange_format <- function(format = c("arrow", "parquet", "csv")) {
+  format <- .format_arg(format)
   options::opt_set("exchange_format", format)
 }
 

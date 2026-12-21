@@ -361,9 +361,14 @@ get_tmp_dir <- function(scen = NULL, arg = NULL) {
     if (!isTRUE(arg$write)) {
       scen <- .restore_write_settings(scen, arg)
       if (isTRUE(arg$verbose)) {
-        .say("Reusing the model already written in '",
-             arg$run.label %||% basename(arg$run.dir %||% ""), "'",
-             if (nzchar(arg$solver.dir %||% "")) paste0(": ", arg$solver.dir))
+        .lbl <- paste0("'", arg$run.label %||% basename(arg$run.dir %||% ""), "'",
+                       if (nzchar(arg$solver.dir %||% "")) paste0(": ", arg$solver.dir))
+        if (isTRUE(arg[["run"]])) {
+          .say("Reusing the model already written in ", .lbl)
+        } else {
+          .say("The model is already written in ", .lbl,
+               "; not written again (overwrite = TRUE writes it)")
+        }
       }
     }
   }
@@ -1078,6 +1083,34 @@ get_tmp_dir <- function(scen = NULL, arg = NULL) {
 #' @noRd
 .rows_text <- function(rows) paste(names(rows), rows, collapse = "\r")
 
+# The exchange formats as the writer of the solver's language sets them. A
+# preset may leave `import_format` / `export_format` empty and the writer fills
+# them while it writes, so the fingerprint recorded with a written run carries
+# the filled values. Resolved here the same way, a preset that leaves them
+# empty fingerprints to the run it wrote and the run is resumed, not written
+# again.
+#' @noRd
+.fingerprint_formats <- function(sv) {
+  if (!is.list(sv)) return(sv)
+  blk <- .fold_code_block(sv$lang %||% character())
+  if (is.na(blk)) {
+    sv$export_format <- "arrow"
+    sv$import_format <- "arrow"
+  } else if (blk %in% c("JuMP", "PYOMOConcrete")) {
+    sv <- .resolve_exchange_formats(sv)
+  } else if (blk == "GAMS") {
+    # the GAMS writer: none named -> gms; any other name -> gdx. A value it
+    # has already set (gms, gdx) stays, so a written run resolves to itself.
+    sv$export_format <- sv$export_format %||% "gms"
+    im <- sv$import_format
+    sv$import_format <- if (is.null(im)) "gms" else
+      if (tolower(im) %in% c("gms", "gdx")) im else "gdx"
+  }
+  sv$export_format <- .arrow_format(sv$export_format)
+  sv$import_format <- .arrow_format(sv$import_format)
+  sv
+}
+
 # A cheap fingerprint of the PROBLEM a run was written from.
 #
 # `model_hash()` covers every declared value, so what the shape adds is the
@@ -1101,7 +1134,7 @@ get_tmp_dir <- function(scen = NULL, arg = NULL) {
   # whether multimod presolves while streaming, so the same scenario under a
   # different value of either writes a different matrix. Resuming onto files
   # written with the other value would solve a different problem.
-  sv <- scen@settings@solver
+  sv <- .fingerprint_formats(scen@settings@solver)
   keep <- c("name", "lang", "solver", "method", "backend",
             "import_format", "export_format", "substitute", "presolve")
   parts <- list(model = as.character(mh)[1],
@@ -1178,7 +1211,10 @@ get_tmp_dir <- function(scen = NULL, arg = NULL) {
   if (!file.exists(ry)) return(FALSE)
   rec <- tryCatch(yaml::read_yaml(ry), error = function(e) NULL)
   if (is.null(rec)) return(FALSE)
-  if (!identical(as.character(rec$status %||% ""), "written")) return(FALSE)
+  # the solve stage resumes a run only while it is written; the write stage
+  # (write_model) also keeps one that has been solved since
+  ok <- arg$resume_status %||% "written"
+  if (!as.character(rec$status %||% "") %in% ok) return(FALSE)
   want <- as.character(rec$fingerprint %||% "")
   if (!nzchar(want)) return(FALSE)
   identical(want, .problem_fingerprint(scen))

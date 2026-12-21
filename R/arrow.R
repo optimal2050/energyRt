@@ -26,7 +26,8 @@
 #'   [save_dataset()]). `NULL` (default) references whatever identical
 #'   content is already in the dataset store; `TRUE` always embeds; `FALSE`
 #'   requires a store hit.
-#' @param format file format (currently `parquet` only, arrow or feather will be implemented in further releases).
+#' @param format the storage format: `"arrow"` (IPC; `"feather"` and `"ipc"`
+#'   mean the same), `"parquet"` or `"csv"`. Defaults to [get_storage_format()].
 #' @param overwrite logical. Overwrite existing scenario directory.
 #' @param clean_start logical. Clean scenario directory before saving.
 #' @param write_log logical. Write (update) logfile.
@@ -67,15 +68,11 @@ save_scenario <- function(
     verbose = isVerbose(),
     thin = FALSE) {
   verbose <- .verbose_publish(verbose)   # this call's level wins; see verbosity.R
-  # On-disk STORAGE format. feather/IPC and parquet are both compressible and
+  # On-disk STORAGE format. arrow (IPC) and parquet are both compressible and
   # both support lazy, filtered reads through open_dataset(); they trade off
-  # differently -- parquet is smaller, feather reads faster. "arrow" and "ipc"
-  # are aliases for feather; "csv" stays csv.
-  format <- if (tolower(format) %in% c("arrow", "ipc")) {
-    "feather"
-  } else {
-    tolower(format)
-  }
+  # differently -- parquet is smaller, arrow reads faster. "feather" and "ipc"
+  # mean arrow; "csv" stays csv.
+  format <- tolower(.arrow_format(format))
   # identify directories
   if (is.null(path)) {
     object@path <- fp(get_scenarios_path(), object@name)
@@ -498,13 +495,13 @@ save_scenario <- function(
 # mem_to_disk
 # disk2mem
 
-# Target rows per row group (parquet) / record batch (feather) when writing a
+# Target rows per row group (parquet) / record batch (arrow) when writing a
 # store. arrow's own default is one group per incoming batch, which for a
 # data.table is 32,768 rows regardless of table size; see the note at the
 # write_dataset() calls below for what that costs.
 .EN_ROWS_PER_GROUP <- 1000000L
 
-# Compression codec for feather/IPC datasets. `write_dataset(format = "ipc")`
+# Compression codec for arrow (IPC) datasets. `write_dataset(format = "ipc")`
 # takes a Codec object as `codec`, not the `compression` string parquet uses;
 # passing the string errors. Falls back to no compression when the codec is
 # unavailable in this arrow build.
@@ -538,7 +535,7 @@ data2disk <- function(
 
   # One writer for both shapes: an atomic vector becomes a one-column table
   # named after the slot. It used to be written as csv unconditionally, which
-  # put csv files in a store whose other slots were feather/parquet -- a
+  # put csv files in a store whose other slots were arrow/parquet -- a
   # directory arrow refuses to open as one dataset.
   if (inherits(obj, c("character", "numeric", "logical")) &&
       !inherits(obj, "data.frame")) {
@@ -559,7 +556,7 @@ data2disk <- function(
     }
     dir.create(path, recursive = TRUE, showWarnings = FALSE)
     # Compression is spelled differently per format: parquet takes
-    # `compression` + `compression_level`, feather/IPC takes a `codec` object.
+    # `compression` + `compression_level`, arrow (IPC) takes a `codec` object.
     # csv takes neither.
     .cmp <- !identical(tolower(compression), "uncompressed")
     # Row group size is load-bearing and the default is wrong. write_dataset()
@@ -570,7 +567,7 @@ data2disk <- function(
     # run of a sorted key, which makes its dictionary 1:1 and useless.
     # Measured on a 2.9M-row hourly table: 33.1 MB at the default against
     # 15.1 MB here, and 1.95x across a 49 MB set. The same argument applies to
-    # feather, where a row group is a record batch.
+    # arrow, where a row group is a record batch.
     if (format == "parquet" && .cmp) {
       arrow::write_dataset(obj, path = path, format = "parquet",
                            compression = compression,
@@ -821,11 +818,11 @@ anyDuplicatedSets <- function(x) {
   any(duplicated(colnames(x)))
 }
 
-# The extensions each dataset format writes. `write_dataset(format =
-# "feather")` names its files `.arrow`, so feather owns three spellings.
+# The extensions each dataset format writes. `write_dataset(format = "ipc")`
+# names its files `.arrow`; `.feather` and `.ipc` are read as the same format.
 .en_format_ext <- list(
   csv = "csv", parquet = "parquet",
-  feather = c("arrow", "feather", "ipc"), RData = "RData"
+  arrow = c("arrow", "feather", "ipc"), RData = "RData"
 )
 
 # Infer a dataset's format from the extensions present; NULL when they are
@@ -866,7 +863,7 @@ anyDuplicatedSets <- function(x) {
     mf <- tryCatch(yaml::read_yaml(manifest), error = function(e) NULL)
     fmt <- tolower(as.character(mf$format %||% ""))
     if (length(fmt) == 1L && nzchar(fmt)) {
-      if (fmt %in% c("arrow", "ipc")) fmt <- "feather"
+      fmt <- .arrow_format(fmt)
       if (fmt %in% names(.en_format_ext)) return(fmt)
     }
   }
@@ -889,10 +886,10 @@ en_open_dataset <- function(path, format = NULL, engine = "arrow") {
     format <- sniffed
   } else {
     # A declared format must match what is on disk: reading parquet files as
-    # feather fails deep inside arrow with an opaque message, and a directory
-    # that mixes codecs cannot be one dataset whatever the caller declares.
-    format <- tolower(format)
-    if (format %in% c("arrow", "ipc")) format <- "feather"
+    # arrow fails deep inside the arrow package with an opaque message, and a
+    # directory that mixes codecs cannot be one dataset whatever the caller
+    # declares.
+    format <- tolower(.arrow_format(format))
     if (!format %in% names(.en_format_ext)) {
       stop("Unknown dataset format: '", format, "'.")
     }

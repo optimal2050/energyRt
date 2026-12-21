@@ -28,14 +28,14 @@ get_julia_path <- function() {
 }
 
 # Functions to write Julia/JuMP model and data files
-# Arrow.jl reads and writes the IPC ("feather") format only -- it has no
-# parquet reader or writer. Refuse a parquet request loudly: served silently as
-# feather, R would then look for `output/<var>.parquet`, find nothing, and read
+# Arrow.jl reads and writes the Arrow IPC format only -- it has no parquet
+# reader or writer. Refuse a parquet request loudly: served silently as
+# arrow, R would then look for `output/<var>.parquet`, find nothing, and read
 # the scenario back empty.
 .assert_julia_arrow_format <- function(fmt, what) {
   if (identical(tolower(fmt), "parquet")) {
     stop("The Julia/JuMP backend cannot exchange parquet: Arrow.jl reads and ",
-         "writes IPC only. Set `", what, "` to \"feather\" (or use the Pyomo ",
+         "writes IPC only. Set `", what, "` to \"arrow\" (or use the Pyomo ",
          "backend, which supports parquet).", call. = FALSE)
   }
   invisible(TRUE)
@@ -203,10 +203,10 @@ get_julia_path <- function() {
     if (is.data.table(x)) as.data.frame(x) else x
     })
 
-  # Data exchange: Arrow IPC/feather (one file per table in `input/`, read in
+  # Data exchange: Arrow IPC (one file per table in `input/`, read in
   # Julia via Arrow.jl) by default, else the legacy single `data.RData` (read
   # via RData.jl). Arrow.jl reads IPC only, so a `parquet` request is refused
-  # here rather than silently served as feather -- the two sides would then
+  # here rather than silently served as arrow -- the two sides would then
   # disagree about the extension and the solve would read nothing.
   .ex_fmt <- scen@settings@solver$export_format
   .use_arrow <- .is_arrow_exchange(.ex_fmt)
@@ -216,13 +216,13 @@ get_julia_path <- function() {
     dir.create(in_dir, showWarnings = FALSE, recursive = TRUE)
     .check_exchange_path_len(
       in_dir, names(dat)[vapply(dat, function(d) nrow(d) > 0L, logical(1))],
-      "feather")
+      "arrow")
     for (i in names(dat)) {
       # An empty table is never read by the generated code (see .toJuliaHead),
       # so writing it is pure overhead -- on a TOPIA-size model most tables
       # are empty.
       if (!nrow(dat[[i]])) next
-      .write_exchange_table(dat[[i]], fp(in_dir, i), format = "feather")
+      .write_exchange_table(dat[[i]], fp(in_dir, i), format = "arrow")
     }
     cat(paste(
       # A missing Arrow.jl otherwise fails as a bare `ArgumentError: Package

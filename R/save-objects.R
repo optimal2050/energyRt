@@ -219,18 +219,14 @@ save_model <- function(
     embed_repos <- embed_repos %||% TRUE
     embed_datasets <- embed_datasets %||% TRUE
   }
-  # "arrow" and "ipc" are aliases for feather, as in save_scenario(). These
-  # stores used to pin parquet here for hash stability; they no longer do.
+  # "feather" and "ipc" mean arrow, as in save_scenario(). These stores used
+  # to pin parquet here for hash stability; they no longer do.
   # dataset_hash()/model_hash() run .dataset_canonical() over the payload,
   # which reduces a data.frame to class + column values + nrow, so the on-disk
-  # container cannot reach the hash: a feather and a parquet round-trip of the
+  # container cannot reach the hash: an arrow and a parquet round-trip of the
   # same frame were measured to give the identical digest. Reads sniff the
   # extension, so stores already written as parquet keep loading.
-  format <- if (tolower(format) %in% c("arrow", "ipc")) {
-    "feather"
-  } else {
-    tolower(format)
-  }
+  format <- tolower(.arrow_format(format))
   # A thinned (on-disk) model hashes by its EMPTY slots — rehydrate first,
   # so re-saving a just-saved/just-loaded model is a genuine no-op and an
   # edited one a clean update (never a spurious new entry, never an entry
@@ -1848,18 +1844,14 @@ save_dataset <- function(
     hash = NULL,
     verbose = isVerbose()) {
   stopifnot(is.character(name), length(name) == 1L, nzchar(name))
-  # "arrow" and "ipc" are aliases for feather, as in save_scenario(). These
-  # stores used to pin parquet here for hash stability; they no longer do.
+  # "feather" and "ipc" mean arrow, as in save_scenario(). These stores used
+  # to pin parquet here for hash stability; they no longer do.
   # dataset_hash()/model_hash() run .dataset_canonical() over the payload,
   # which reduces a data.frame to class + column values + nrow, so the on-disk
-  # container cannot reach the hash: a feather and a parquet round-trip of the
+  # container cannot reach the hash: an arrow and a parquet round-trip of the
   # same frame were measured to give the identical digest. Reads sniff the
   # extension, so stores already written as parquet keep loading.
-  format <- if (tolower(format) %in% c("arrow", "ipc")) {
-    "feather"
-  } else {
-    tolower(format)
-  }
+  format <- tolower(.arrow_format(format))
 
   fun_fields <- list()
   if (!is.null(fun)) {

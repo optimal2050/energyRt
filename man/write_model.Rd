@@ -12,7 +12,8 @@ write_model(
   round_tol = NULL,
   log = NULL,
   ...,
-  exclude = NULL
+  exclude = NULL,
+  overwrite = FALSE
 )
 }
 \arguments{
@@ -54,6 +55,10 @@ limits are not changed: the rows are not written, the run records what
 was excluded, and \code{\link[=verify_solution]{verify_solution()}} reports each excluded limit the
 solution exceeds (check \code{excluded_limits}). A solver preset may carry
 \code{exclude} too.}
+
+\item{overwrite}{logical. \code{FALSE} (default) skips the write when the run
+already holds this problem, written or solved (its recorded fingerprint
+matches); \code{TRUE} writes it again.}
 }
 \value{
 The scenario, with \verb{@status$script} set and \verb{@misc$run} naming the
@@ -70,7 +75,9 @@ The destination is the scenario's own run directory, named with
 \code{run = "<label>"}, or an external directory with \code{solver.dir}. A run written
 into the scenario is recorded with \code{status: "written"}, so \code{\link[=scenario_runs]{scenario_runs()}}
 lists it and \code{\link[=solve_scenario]{solve_scenario()}} runs it later without writing it again --
-provided the problem has not changed since.
+provided the problem has not changed since. Written again by
+\code{write_model()} it is skipped too: a run already written, or solved, from
+the same problem keeps its files unless \code{overwrite = TRUE}.
 
 The parameter data is read through \code{get_data_slot()} by each backend's
 writer, so an on-disk scenario (\code{interpolate_model(ondisk = TRUE)}) is

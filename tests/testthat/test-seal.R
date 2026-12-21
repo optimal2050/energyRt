@@ -230,11 +230,16 @@ test_that("the write stage answers to the outputs seal, not the inputs seal", {
     write_model(sc, solver = solver_options$glpk)))
   expect_identical(scenario_run_info(w, w@misc$run)$status, "written")
 
-  # outputs sealed: the run this would add is refused, naming the way out
+  # outputs sealed: a write of the same problem is skipped and touches
+  # nothing, so it passes; a forced write is refused, naming the way out
   seal_scenario("slw", inputs = FALSE, outputs = TRUE, verbose = FALSE)
-  expect_error(
+  expect_s4_class(
     suppressWarnings(suppressMessages(
       write_model(sc, solver = solver_options$glpk))),
+    "scenario")
+  expect_error(
+    suppressWarnings(suppressMessages(
+      write_model(sc, solver = solver_options$glpk, overwrite = TRUE))),
     "unseal_scenario")
 
   unseal_scenario("slw", verbose = FALSE)

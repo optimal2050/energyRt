@@ -51,7 +51,7 @@ exec(open("inc1.py").read())
 model = ConcreteModel()
 import pandas as pd
 
-# Data source: "sqlite" (input/data.db), "feather" (input/<name>.arrow) or
+# Data source: "sqlite" (input/data.db), "arrow" (input/<name>.arrow) or
 # "parquet" (input/<name>.parquet). The R writer (energyRt) rewrites this line
 # at write time from the solver's export_format. A table with no rows is not
 # written at all -- the model code never reads those -- so a missing table

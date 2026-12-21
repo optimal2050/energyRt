@@ -662,6 +662,7 @@ continue. Upgrading from 0.50 is not a drop-in: see *Breaking changes*.
 ### Solving
 
 * `solve_scenario()` resumes a scenario already written to a run, solving the files on disk instead of writing them again. A fingerprint in `run.yml` guards it: a changed model, or a run written before fingerprints existed, is rewritten.
+* `write_model()` skips a run that already holds the same problem, written or solved since; `overwrite = TRUE` writes it again.
 * The write stage records its run with `status: "written"`, so a written-but-unsolved directory is addressable by label and `scenario_run_info()` no longer errors on it.
 * `write_model(run = "<label>")` writes into that run. The label was silently dropped and the run named after the solver instead.
 * A write that is refused leaves nothing behind: the run directory is claimed before the solver files are written, not after. Sealed outputs, and a run another session is still solving, were both refused with the files already on disk.
@@ -902,6 +903,7 @@ continue. Upgrading from 0.50 is not a drop-in: see *Breaking changes*.
 * Progress and notes are printed to standard output, not signalled as messages: `verbose = 0` (or `options(energyRt.verbose = 0)`) silences them, `suppressMessages()` does not.
 * `interpolate_model()` at `verbose = 1` prints its settings, a rewritten `(k/N)` stage line and the closing size; the stage list, the process and map lists and the base-year detail are at `verbose = 2`.
 * The rented-GPU presets are removed: `mm_cuopt_cloud`, `pyomo_cuopt_cloud`, `julia_cuopt_cloud`, their `_crossover` variants and `mmcloud_crossover`, `mmcloud_pyomo*`; `mmcloud` is now the queue preset. A stored solver spec with `where = "remote"` stops and names `mmcloud`.
+* The Arrow IPC format is called `"arrow"` in `storage_format`, `exchange_format` and a solver's `export_format`/`import_format`; it was `"feather"`. `"feather"` is still accepted, with a note, and stores and runs written under that name read as before.
 
 * `ncap.*` and `ret.*` bounds of technologies, storage and trades are yearly rates; they carried the period length a second time (trade bounds were period totals).
 
@@ -1175,6 +1177,8 @@ continue. Upgrading from 0.50 is not a drop-in: see *Breaking changes*.
 * `stats::update` is imported, so the package loads in a session that does not attach `stats`: `setMethod("update", ...)` found no generic and `load_all()` stopped on `R/class-horizon.R`.
 
 * The demand total reported by `report()` is the annual total: weighted by the calendar and grown. It summed the declared timeslice rates, which is the annual total only where every weight is 1, and ignored `@growth` entirely.
+
+* A run written with a preset that names no exchange format is resumed by a later `solve_scenario()`, not written again. The writer fills the formats, and the run's fingerprint carried the filled values, so the bare preset of a new session never matched it.
 
 * A matrix solve keeps its matrix after the decode, gzipped (`model.mps.gz`, about 7 times smaller), instead of deleting it: `mm_run(dir)` solves the run again from it. `keep_mps = TRUE` keeps the plain file too.
 

@@ -11,7 +11,7 @@
 \usage{
 get_exchange_format()
 
-set_exchange_format(format = c("feather", "parquet", "csv"))
+set_exchange_format(format = c("arrow", "parquet", "csv"))
 
 get_exchange_compression()
 
@@ -22,7 +22,8 @@ get_exchange_compression_level()
 set_exchange_compression_level(level = 15L)
 }
 \arguments{
-\item{format}{one of \code{"feather"}, \code{"parquet"}, \code{"csv"}.}
+\item{format}{one of \code{"arrow"}, \code{"parquet"}, \code{"csv"} (\code{"feather"} is
+deprecated and means \code{"arrow"}).}
 
 \item{codec}{compression codec, e.g. \code{"zstd"}, \code{"lz4"}, \code{"uncompressed"}.}
 

@@ -18,8 +18,8 @@
   # `multimod::write_energyrt_output()` writes `.arrow`. Recording the format
   # here is what keeps the reader and the writer agreeing.
   scen@settings@solver <- .resolve_exchange_formats(scen@settings@solver)
-  scen@settings@solver$export_format <- "feather"
-  scen@settings@solver$import_format <- "feather"
+  scen@settings@solver$export_format <- "arrow"
+  scen@settings@solver$import_format <- "arrow"
 
   dir.create(fp(arg$solver.dir, "output"), recursive = TRUE,
              showWarnings = FALSE)

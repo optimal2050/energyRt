@@ -3049,7 +3049,7 @@ interpolate_numpar <- function(
     }
     data_dir <- file.path(ppath, "data")
     # Keep the store's own codec: re-deriving it used to recognize only
-    # parquet-or-csv, so a feather store got CSV written beside its `.arrow`
+    # parquet-or-csv, so an arrow store got CSV written beside its `.arrow`
     # files and became unreadable (a dataset cannot mix codecs).
     fmt <- .store_format(data_dir, fp(scen@path, "scenario.yml"))
     unlink(data_dir, recursive = TRUE)

@@ -144,7 +144,7 @@ get_python_path <- function() {
     # .py) read them per `_DATA_FORMAT`. Coerce factors to plain strings so
     # pyarrow returns the labels (not categorical codes). pyarrow reads parquet
     # as happily as IPC, so an explicit `parquet` request is honoured here.
-    .in_fmt <- if (identical(tolower(.ex_fmt), "parquet")) "parquet" else "feather"
+    .in_fmt <- if (identical(tolower(.ex_fmt), "parquet")) "parquet" else "arrow"
     .dat <- .drop_empty_tables(.get_scen_data(scen))
     .check_exchange_path_len(fp(arg$solver.dir, "input"), names(.dat), .in_fmt)
     for (.i in names(.dat)) {

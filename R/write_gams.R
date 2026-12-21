@@ -682,7 +682,7 @@ get_gams_path <- function() {
     stop('packages "DBI" and "RSQLite" are required for the "sqlite" ',
          "exchange format.\n",
          'To install: install.packages(c("DBI", "RSQLite"))\n',
-         'Or choose another format, e.g. export_format = "feather".',
+         'Or choose another format, e.g. export_format = "arrow".',
          call. = FALSE)
   }
   invisible(TRUE)
