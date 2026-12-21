@@ -671,12 +671,15 @@ get_variable <- function(object, name, data = TRUE) {
 #'
 #' @description
 #' The dual of the commodity balance (`eqBal`) is the change of the objective
-#' per unit of the commodity in a region, year and timeslice. The objective
-#' sums each year's cost times the length of its period, its discount factor
-#' and its objective weight, so a dual carries those factors and duals of
-#' different years do not compare. `dual_price()` divides them out and turns
-#' the sign, giving the marginal cost of the commodity in the model's currency
-#' per unit, undiscounted.
+#' per unit of the commodity in a region, year, timeslice and weather year.
+#' The objective counts a timeslice's cost as many times as the slice occurs
+#' in its year (its weight, above 1 on a sampled calendar), weighs each
+#' weather year by its share, and sums each year's cost times the length of
+#' its period, its discount factor and its objective weight. A dual carries
+#' all five factors, so duals of different slices, weather years and years do
+#' not compare. `dual_price()` divides them out and turns the sign, giving the
+#' marginal cost of the commodity in the model's currency per unit,
+#' undiscounted.
 #'
 #' @details
 #' The scenario must have been solved with `duals = TRUE` or with `"eqBal"`
@@ -684,7 +687,8 @@ get_variable <- function(object, name, data = TRUE) {
 #' are stored, so a commodity, region, year and timeslice that is absent has a
 #' zero price, or belongs to a row the solve returned no dual for (the solve
 #' names those). The timeslice share is not divided out: the balance is
-#' written in the units of the commodity in that timeslice.
+#' written in the units of the commodity in that timeslice. A timeslice or
+#' weather year of weight zero has no price (`NA`).
 #'
 #' How exact a price is depends on the solve: at a vertex (simplex or
 #' crossover) it is one of the corner's prices; an interior or first-order
@@ -695,9 +699,10 @@ get_variable <- function(object, name, data = TRUE) {
 #' @param scen a solved scenario holding the duals of `eqBal`.
 #' @param commodity,region,year optional, keep only these.
 #'
-#' @return a tibble: `comm`, `region`, `year`, `timeslice`, `price`, and the
-#'   terms it was computed from: `dual`, `period_length`, `discount_factor`,
-#'   `objective_weight`, and `decoded` (see [getData()]).
+#' @return a tibble: `comm`, `region`, `year`, `timeslice`, `wyear`, `price`,
+#'   and the terms it was computed from: `dual`, `period_length`,
+#'   `discount_factor`, `objective_weight`, `timeslice_weight`, `wyear_weight`,
+#'   and `decoded` (see [getData()]).
 #'
 #' @examples
 #' \dontrun{
@@ -724,9 +729,21 @@ dual_price <- function(scen, commodity = NULL, region = NULL, year = NULL) {
   d$period_length <- .vs_par_at(scen, "pPeriodLen", dom)
   d$discount_factor <- .vs_par_at(scen, "pDiscountFactor", dom)
   d$objective_weight <- .vs_par_at(scen, "pObjWeight", dom)
-  d$price <- -d$dual / (d$period_length * d$discount_factor * d$objective_weight)
-  cols <- c("comm", "region", "year", "timeslice", "price", "dual",
-            "period_length", "discount_factor", "objective_weight", "decoded")
+  d$timeslice_weight <- .vs_par_at(scen, "pTimesliceWeight",
+    data.table::as.data.table(d[, c("year", "timeslice"), drop = FALSE]))
+  d$wyear_weight <- if ("wyear" %in% names(d)) {
+    .vs_par_at(scen, "pWyearWeight",
+      data.table::as.data.table(d[, c("wyear", "year"), drop = FALSE]))
+  } else {
+    1
+  }
+  w <- d$period_length * d$discount_factor * d$objective_weight *
+    d$timeslice_weight * d$wyear_weight
+  # a slice or weather year of weight zero is not in the objective: no price
+  d$price <- ifelse(w != 0, -d$dual / w, NA_real_)
+  cols <- c("comm", "region", "year", "timeslice", "wyear", "price", "dual",
+            "period_length", "discount_factor", "objective_weight",
+            "timeslice_weight", "wyear_weight", "decoded")
   tibble::as_tibble(d[, intersect(cols, names(d)), drop = FALSE])
 }
 

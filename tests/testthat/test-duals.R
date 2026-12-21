@@ -222,6 +222,58 @@ test_that("dual_price() divides out the period length and turns the sign", {
   expect_identical(energyRt:::.duals_basis(solver_options$mm_cuopt_wsl_crossover), "vertex")
 })
 
+# One supply at cost 5 for a seasonal GAS, on the seasons kept, with a weather
+# object that only carries two weather years: every price is 5.
+du_seasons <- c("WIN", "SPR", "SUM", "AUT")
+du_season_model <- function(name, keep = du_seasons) {
+  tt <- make_timetable(struct = list(ANNUAL = "ANNUAL", SEASON = du_seasons))
+  tt <- tt[tt$SEASON %in% keep, ]
+  newModel(name,
+    repo = newRepository(paste0(name, "_repo"),
+      newCommodity("GAS", timeframe = "SEASON"),
+      newSupply("SEXP", commodity = "GAS", supply = data.frame(cost = 5)),
+      newDemand("DEM", commodity = "GAS",
+        demand = data.frame(timeslice = keep, demand = 10)),
+      newWeather(name = "WDUM", timeframe = "SEASON",
+        weather = data.frame(wyear = rep(c(2019L, 2020L), each = 4),
+                             region = "R1", timeslice = rep(du_seasons, 2),
+                             wval = 1))),
+    calendar = newCalendar(timetable = tt, name = paste0(name, "_cal"),
+                           year_fraction = sum(tt$share)),
+    region = "R1", horizon = newHorizon(2025), discount = 0)
+}
+
+du_season_prices <- function(name, keep = du_seasons, wyear = 2019L) {
+  mod <- du_season_model(name, keep)
+  # named values are weights, declared on the model
+  if (!is.null(names(wyear))) {
+    mod@config <- update(mod@config, wyear = wyear)
+    wyear <- NULL
+  }
+  scen <- suppressMessages(suppressWarnings(
+    interpolate_model(mod, name = name, overwrite = TRUE, wyear = wyear)))
+  as.data.frame(dual_price(du_solve(scen, duals = "eqBal")))
+}
+
+test_that("dual_price() divides out the timeslice and weather-year weights", {
+  skip_if_no_dual_writer()
+  # two of four seasons: each stands for two, and its dual carries the 2
+  s <- du_season_prices("du_samp", keep = c("WIN", "SUM"))
+  expect_setequal(s$timeslice, c("WIN", "SUM"))
+  expect_equal(s$timeslice_weight, c(2, 2))
+  expect_equal(s$dual, c(-10, -10), tolerance = 1e-6)
+  expect_equal(s$price, c(5, 5), tolerance = 1e-6)
+  # two weather years weighed 1 to 3: each dual carries its year's share
+  w <- du_season_prices("du_wy13", wyear = c(`2019` = 1, `2020` = 3))
+  w <- w[order(w$timeslice, w$wyear), ]
+  expect_equal(nrow(w), 8L)
+  expect_setequal(as.character(w$wyear), c("2019", "2020"))
+  expect_equal(w$wyear_weight[w$wyear == "2019"], rep(0.25, 4))
+  expect_equal(w$wyear_weight[w$wyear == "2020"], rep(0.75, 4))
+  expect_equal(w$dual[w$wyear == "2019"], rep(-1.25, 4), tolerance = 1e-6)
+  expect_equal(w$price, rep(5, 8), tolerance = 1e-6)
+})
+
 test_that("the matrix carries the objective's weights beside it", {
   skip_if_no_dual_writer()
   r <- du_solve(du_interp("du_w5", du_model(newHorizon(
