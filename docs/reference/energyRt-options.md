@@ -275,7 +275,7 @@ package name to `env`.
 
   default:
 
-  :     "feather"
+  :     "arrow"
 
   option:
 
@@ -335,7 +335,7 @@ package name to `env`.
 
   default:
 
-  :     "feather"
+  :     "arrow"
 
   option:
 

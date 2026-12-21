@@ -21,7 +21,7 @@ legacy exchange.
 ``` r
 get_exchange_format()
 
-set_exchange_format(format = c("feather", "parquet", "csv"))
+set_exchange_format(format = c("arrow", "parquet", "csv"))
 
 get_exchange_compression()
 
@@ -36,7 +36,8 @@ set_exchange_compression_level(level = 15L)
 
 - format:
 
-  one of `"feather"`, `"parquet"`, `"csv"`.
+  one of `"arrow"`, `"parquet"`, `"csv"` (`"feather"` is deprecated and
+  means `"arrow"`).
 
 - codec:
 
@@ -71,5 +72,5 @@ Other options:
 
 ``` r
 get_exchange_format()
-#> [1] "feather"
+#> [1] "arrow"
 ```

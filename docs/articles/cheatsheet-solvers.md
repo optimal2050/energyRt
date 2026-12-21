@@ -5,7 +5,7 @@ paths, run folders and logs
 
 [PDF, A4, 2
 pages](https://energyRt.org/cheatsheets/energyRt-cheatsheet-solvers.pdf)
-· energyRt 0.91.5.9028 (dev) · 2026-12-19
+· energyRt 0.91.5.9029 (dev) · 2026-12-20
 
 Routes and what each needs
 
@@ -554,7 +554,7 @@ get_exchange_format()
 ```
 
 ``` out
-[1] "feather"
+[1] "arrow"
 ```
 
 See also: [Workflow &

@@ -18,7 +18,8 @@ write_model(
   round_tol = NULL,
   log = NULL,
   ...,
-  exclude = NULL
+  exclude = NULL,
+  overwrite = FALSE
 )
 ```
 
@@ -83,6 +84,12 @@ write_model(
   reports each excluded limit the solution exceeds (check
   `excluded_limits`). A solver preset may carry `exclude` too.
 
+- overwrite:
+
+  logical. `FALSE` (default) skips the write when the run already holds
+  this problem, written or solved (its recorded fingerprint matches);
+  `TRUE` writes it again.
+
 ## Value
 
 The scenario, with `@status$script` set and `@misc$run` naming the run
@@ -97,7 +104,9 @@ written into the scenario is recorded with `status: "written"`, so
 lists it and
 [`solve_scenario()`](https://energyRt.org/reference/solve_model.md) runs
 it later without writing it again – provided the problem has not changed
-since.
+since. Written again by `write_model()` it is skipped too: a run already
+written, or solved, from the same problem keeps its files unless
+`overwrite = TRUE`.
 
 The parameter data is read through `get_data_slot()` by each backend's
 writer, so an on-disk scenario (`interpolate_model(ondisk = TRUE)`) is

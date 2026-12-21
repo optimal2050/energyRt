@@ -65,8 +65,9 @@ save_scenario(
 
 - format:
 
-  file format (currently `parquet` only, arrow or feather will be
-  implemented in further releases).
+  the storage format: `"arrow"` (IPC; `"feather"` and `"ipc"` mean the
+  same), `"parquet"` or `"csv"`. Defaults to
+  [`get_storage_format()`](https://energyRt.org/reference/storage_format.md).
 
 - overwrite:
 

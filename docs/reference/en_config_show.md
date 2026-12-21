@@ -50,7 +50,7 @@ en_config_show()
 #>   debug                       0                           [default]
 #>   exchange_compression        "lz4"                       [default]
 #>   exchange_compression_level  15                          [default]
-#>   exchange_format             "feather"                   [default]
+#>   exchange_format             "arrow"                     [default]
 #>   full_paths                  FALSE                       [default]
 #>   fx_equ                      TRUE                        [option]
 #>   gams_path                   "C:/GAMS/32/"               [config] C:\Users\admin\AppData\Roaming/R/config/R/energyRt/config.yml
@@ -89,7 +89,7 @@ en_config_show()
 #>   storage_compression         "zstd"                      [default]
 #>   storage_compression_level   15                          [default]
 #>   storage_dictionary          TRUE                        [default]
-#>   storage_format              "feather"                   [default]
+#>   storage_format              "arrow"                     [default]
 #>   threads                     0                           [default]
 #>   verbose                     1                           [option]
 #> 

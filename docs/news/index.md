@@ -37,9 +37,8 @@ and debugging continue. Upgrading from 0.50 is not a drop-in: see
   finest geoframe, the way a calendar supplies the timeslices and a
   horizon the years. An explicit `region` wins, and clearing the
   geoscale does not clear the regions. A one-geoframe
-  [`geoscale_from_leaftable()`](https://optimal2050.github.io/geoscales/r/reference/geoscale_from_leaftable.html)
-  is therefore a flat region declaration, and neither constructor needs
-  geometry.
+  `geoscale_from_leaftable()` is therefore a flat region declaration,
+  and neither constructor needs geometry.
 
 - `demand@growth` scales a demand by year and region: the base-year
   shape times a factor per milestone, interpolated `back.inter.forth`
@@ -215,6 +214,11 @@ and debugging continue. Upgrading from 0.50 is not a drop-in: see
   [`dual_price()`](https://energyRt.org/reference/dual_price.md) read
   them (GAMS: GDX output only). On by default; `duals = FALSE` turns it
   off.
+
+- [`dual_price()`](https://energyRt.org/reference/dual_price.md) divides
+  out the timeslice and weather-year weights, so a price from a sampled
+  calendar or from several weather years is per unit of the commodity;
+  it returns the weather year and both weights.
 
 - [`check_matrix()`](https://energyRt.org/reference/check_matrix.md)
   reads a written matrix back and reports its size, the range of its
@@ -1295,6 +1299,10 @@ and debugging continue. Upgrading from 0.50 is not a drop-in: see
   changed model, or a run written before fingerprints existed, is
   rewritten.
 
+- [`write_model()`](https://energyRt.org/reference/write_model.md) skips
+  a run that already holds the same problem, written or solved since;
+  `overwrite = TRUE` writes it again.
+
 - The write stage records its run with `status: "written"`, so a
   written-but-unsolved directory is addressable by label and
   [`scenario_run_info()`](https://energyRt.org/reference/scenario_runs.md)
@@ -1743,6 +1751,11 @@ and debugging continue. Upgrading from 0.50 is not a drop-in: see
   and `mmcloud_crossover`, `mmcloud_pyomo*`; `mmcloud` is now the queue
   preset. A stored solver spec with `where = "remote"` stops and names
   `mmcloud`.
+
+- The Arrow IPC format is called `"arrow"` in `storage_format`,
+  `exchange_format` and a solver’s `export_format`/`import_format`; it
+  was `"feather"`. `"feather"` is still accepted, with a note, and
+  stores and runs written under that name read as before.
 
 - `ncap.*` and `ret.*` bounds of technologies, storage and trades are
   yearly rates; they carried the period length a second time (trade
@@ -2246,6 +2259,13 @@ and debugging continue. Upgrading from 0.50 is not a drop-in: see
   total: weighted by the calendar and grown. It summed the declared
   timeslice rates, which is the annual total only where every weight is
   1, and ignored `@growth` entirely.
+
+- A run written with a preset that names no exchange format is resumed
+  by a later
+  [`solve_scenario()`](https://energyRt.org/reference/solve_model.md),
+  not written again. The writer fills the formats, and the run’s
+  fingerprint carried the filled values, so the bare preset of a new
+  session never matched it.
 
 - A matrix solve keeps its matrix after the decode, gzipped
   (`model.mps.gz`, about 7 times smaller), instead of deleting it:
@@ -2830,8 +2850,7 @@ and debugging continue. Upgrading from 0.50 is not a drop-in: see
   defined by a rule, and nothing of an object saved on disk – and
   reported “no contradiction” instead of checking, silently, on exactly
   the large models where it matters. Every query now goes through
-  `get_data_slot()` and
-  [`get_lazy_data()`](https://optimal2050.github.io/multimod/r/reference/get_lazy_data.html).
+  `get_data_slot()` and `get_lazy_data()`.
 
 - [`open_project()`](https://energyRt.org/reference/accessors.md)
   returns the option values it replaced, as documented. It collected

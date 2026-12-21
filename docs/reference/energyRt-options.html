@@ -7,7 +7,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">energyRt</a>
 
-    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Unreleased version">0.91.5.9028</small>
+    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Unreleased version">0.91.5.9029</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -359,8 +359,8 @@ Named list of user functions overriding the built-in folder-name derivations (se
 
 <dt>storage_format</dt>
 <dd><dl>
-On-disk table storage format: 'feather' (IPC), 'parquet', or 'csv'; 'arrow' and 'ipc' are aliases for feather. Both support lazy filtered reads. Size depends far more on DICTIONARY ENCODING than on the container: parquet dictionary-encodes repeated strings itself, feather only if the caller passes factors. Measured on a 543k-row table with zstd-15: plain feather 11.8 MB, parquet 1.10 MB either way, feather with factor columns 1.03 MB and 4.5x faster to read.<dt>default: </dt>
-<dd><div class="sourceCode"><pre><code><span><span class="st">"feather"</span></span></code></pre></div></dd>
+On-disk table storage format: 'arrow' (IPC), 'parquet', or 'csv'; 'feather' and 'ipc' mean arrow. Both support lazy filtered reads. Size depends far more on DICTIONARY ENCODING than on the container: parquet dictionary-encodes repeated strings itself, arrow only if the caller passes factors. Measured on a 543k-row table with zstd-15: plain arrow 11.8 MB, parquet 1.10 MB either way, arrow with factor columns 1.03 MB and 4.5x faster to read.<dt>default: </dt>
+<dd><div class="sourceCode"><pre><code><span><span class="st">"arrow"</span></span></code></pre></div></dd>
 
 <dt>option: </dt>
 <dd><p>energyRt.storage_format</p></dd>
@@ -419,8 +419,8 @@ Storage compression level (codec-dependent; ZSTD supports 1-22).<dt>default: </d
 
 <dt>exchange_format</dt>
 <dd><dl>
-Data-exchange format for the JuMP/Pyomo solvers: 'feather' (IPC), 'parquet', or 'csv'. Julia's Arrow.jl reads IPC only. A solver's export_format/import_format overrides this per solve.<dt>default: </dt>
-<dd><div class="sourceCode"><pre><code><span><span class="st">"feather"</span></span></code></pre></div></dd>
+Data-exchange format for the JuMP/Pyomo solvers: 'arrow' (IPC), 'parquet', or 'csv'; 'feather' and 'ipc' mean arrow. Julia's Arrow.jl reads IPC only. A solver's export_format/import_format overrides this per solve.<dt>default: </dt>
+<dd><div class="sourceCode"><pre><code><span><span class="st">"arrow"</span></span></code></pre></div></dd>
 
 <dt>option: </dt>
 <dd><p>energyRt.exchange_format</p></dd>

@@ -2,10 +2,11 @@
 
 Getters / setters for the codec of the tables energyRt writes to disk: a
 scenario's parameter and variable stores, and the model / repository /
-dataset stores. `"feather"` (Arrow IPC) and `"parquet"` both compress
-and both support lazy, filtered reads through `open_dataset()`; parquet
-is smaller, feather reads faster. `"csv"` is uncompressed and loses
-column types on the round trip.
+dataset stores. `"arrow"` (Arrow IPC) and `"parquet"` both compress and
+both support lazy, filtered reads through `open_dataset()`; parquet is
+smaller, arrow reads faster. `"feather"`, the former name of the IPC
+format, is still accepted and means `"arrow"`. `"csv"` is uncompressed
+and loses column types on the round trip.
 
 The format is recorded in the store's manifest and is authoritative when
 an existing store is rewritten, so changing this option never mixes
@@ -24,7 +25,7 @@ For the files handed to a solver, see
 ``` r
 get_storage_format()
 
-set_storage_format(format = c("feather", "parquet", "csv"))
+set_storage_format(format = c("arrow", "parquet", "csv"))
 
 get_storage_compression()
 
@@ -43,7 +44,8 @@ set_storage_dictionary(dictionary = TRUE)
 
 - format:
 
-  one of `"feather"`, `"parquet"`, `"csv"`.
+  one of `"arrow"`, `"parquet"`, `"csv"` (`"feather"` is deprecated and
+  means `"arrow"`).
 
 - codec:
 
@@ -78,5 +80,5 @@ Other options:
 
 ``` r
 get_storage_format()
-#> [1] "feather"
+#> [1] "arrow"
 ```

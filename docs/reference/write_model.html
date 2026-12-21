@@ -13,7 +13,7 @@ does not solve it. This is the WRITE stage of interpolate -&amp;gt; write -&amp;
 
     <a class="navbar-brand me-2" href="../index.html">energyRt</a>
 
-    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Unreleased version">0.91.5.9028</small>
+    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Unreleased version">0.91.5.9029</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -91,7 +91,8 @@ does not solve it. This is the WRITE stage of interpolate -&gt; write -&gt; solv
 <span>  round_tol <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  log <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  <span class="va">...</span>,</span>
-<span>  exclude <span class="op">=</span> <span class="cn">NULL</span></span>
+<span>  exclude <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  overwrite <span class="op">=</span> <span class="cn">FALSE</span></span>
 <span><span class="op">)</span></span></code></pre></div>
     </div>
 
@@ -153,6 +154,12 @@ was excluded, and <code><a href="verify_solution.html">verify_solution()</a></co
 solution exceeds (check <code>excluded_limits</code>). A solver preset may carry
 <code>exclude</code> too.</p></dd>
 
+
+<dt id="arg-overwrite">overwrite<a class="anchor" aria-label="anchor" href="#arg-overwrite"></a></dt>
+<dd><p>logical. <code>FALSE</code> (default) skips the write when the run
+already holds this problem, written or solved (its recorded fingerprint
+matches); <code>TRUE</code> writes it again.</p></dd>
+
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
@@ -165,7 +172,9 @@ run that was written.</p>
 <code>run = "&lt;label&gt;"</code>, or an external directory with <code>solver.dir</code>. A run written
 into the scenario is recorded with <code>status: "written"</code>, so <code><a href="scenario_runs.html">scenario_runs()</a></code>
 lists it and <code><a href="solve_model.html">solve_scenario()</a></code> runs it later without writing it again –
-provided the problem has not changed since.</p>
+provided the problem has not changed since. Written again by
+<code>write_model()</code> it is skipped too: a run already written, or solved, from
+the same problem keeps its files unless <code>overwrite = TRUE</code>.</p>
 <p>The parameter data is read through <code>get_data_slot()</code> by each backend's
 writer, so an on-disk scenario (<code>interpolate_model(ondisk = TRUE)</code>) is
 written from its store and the result does not depend on the storage mode.</p>

@@ -27,7 +27,7 @@ CSV output is a legal combination. Setting a preset's export_format to
 
     <a class="navbar-brand me-2" href="../index.html">energyRt</a>
 
-    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Unreleased version">0.91.5.9028</small>
+    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Unreleased version">0.91.5.9029</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -106,7 +106,7 @@ CSV output is a legal combination. Setting a preset's <code>export_format</code>
     <h2 id="ref-usage">Usage<a class="anchor" aria-label="anchor" href="#ref-usage"></a></h2>
     <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">get_exchange_format</span><span class="op">(</span><span class="op">)</span></span>
 <span></span>
-<span><span class="fu">set_exchange_format</span><span class="op">(</span>format <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"feather"</span>, <span class="st">"parquet"</span>, <span class="st">"csv"</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="fu">set_exchange_format</span><span class="op">(</span>format <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"arrow"</span>, <span class="st">"parquet"</span>, <span class="st">"csv"</span><span class="op">)</span><span class="op">)</span></span>
 <span></span>
 <span><span class="fu">get_exchange_compression</span><span class="op">(</span><span class="op">)</span></span>
 <span></span>
@@ -122,7 +122,8 @@ CSV output is a legal combination. Setting a preset's <code>export_format</code>
 
 
 <dl><dt id="arg-format">format<a class="anchor" aria-label="anchor" href="#arg-format"></a></dt>
-<dd><p>one of <code>"feather"</code>, <code>"parquet"</code>, <code>"csv"</code>.</p></dd>
+<dd><p>one of <code>"arrow"</code>, <code>"parquet"</code>, <code>"csv"</code> (<code>"feather"</code> is
+deprecated and means <code>"arrow"</code>).</p></dd>
 
 
 <dt id="arg-codec">codec<a class="anchor" aria-label="anchor" href="#arg-codec"></a></dt>
@@ -158,7 +159,7 @@ CSV output is a legal combination. Setting a preset's <code>export_format</code>
     <div class="section level2">
     <h2 id="ref-examples">Examples<a class="anchor" aria-label="anchor" href="#ref-examples"></a></h2>
     <div class="sourceCode"><pre class="sourceCode r"><code><span class="r-in"><span><span class="fu">get_exchange_format</span><span class="op">(</span><span class="op">)</span></span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> [1] "feather"</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [1] "arrow"</span>
 </code></pre></div>
     </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>

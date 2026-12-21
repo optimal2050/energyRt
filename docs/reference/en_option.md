@@ -60,5 +60,5 @@ Other options:
 
 ``` r
 get_option("storage_format")
-#> [1] "feather"
+#> [1] "arrow"
 ```
