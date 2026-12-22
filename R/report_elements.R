@@ -234,6 +234,7 @@ NULL
                "(free disposal)"),
     UP = "limtype UP: consumption may exceed production",
     FX = "limtype FX: strict balance, production equals consumption",
+    FREE = "limtype FREE: no limit on the balance, surplus and shortage allowed",
     NULL)
   info <- do.call(rbind, list(
     .el_pair("unit", .slot_chr_report(object, "unit")),

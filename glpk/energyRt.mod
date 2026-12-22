@@ -818,7 +818,7 @@ var vTechAOut{tech, comm, region, year, timeslice, wyear} >= 0;
 var vSupOut{sup, comm, region, year, timeslice, wyear} >= 0;
 var vSupReserve{sup, comm, region} >= 0;
 var vDemInp{comm, region, year, timeslice, wyear} >= 0;
-var vOutTot{comm, region, year, timeslice, wyear} >= 0;
+var vOutTot{comm, region, year, timeslice, wyear};
 var vInpTot{comm, region, year, timeslice, wyear} >= 0;
 # [agg-rewrite] vInp2Lo/vOut2Lo removed: coarse-level flows are no longer split DOWN
 # to native timeslices. They now feed the commodity total at their OWN (coarse) balance

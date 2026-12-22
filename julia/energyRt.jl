@@ -513,7 +513,7 @@ en_begin("vSupReserve")
 en_begin("vDemInp")
 @variable(model, vDemInp[mvDemInp, wyear] >= 0);
 en_begin("vOutTot")
-@variable(model, vOutTot[mvOutTot, wyear] >= 0);
+@variable(model, vOutTot[mvOutTot, wyear]);
 en_begin("vInpTot")
 @variable(model, vInpTot[mvInpTot, wyear] >= 0);
 # [agg-rewrite] vInp2Lo/vOut2Lo retired (up-aggregation in eqInpTot/eqOutTot)

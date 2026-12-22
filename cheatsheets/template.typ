@@ -2,7 +2,8 @@
 // file and calls the functions below; nothing here knows about a package.
 // Body sizes are relative (em) to `base`, so one number scales a sheet.
 
-#let ink = rgb("#2C3E50")
+#let ink = rgb("#555555")       // narrative text
+#let codeink = rgb("#2C3E50")   // code
 #let muted = rgb("#5D6D7E")
 #let faint = rgb("#EEF1F4")
 #let codebg = rgb("#F3F5F8")
@@ -14,7 +15,7 @@
            accent: ink, logo: none, ncol: 4, base: 6.8pt, seealso: (), body) = {
   let ver = pkg + " " + version + if dev { " (dev)" } else { "" }
   let see-line = if seealso.len() > 0 [See also: #seealso.map(s => link(s.at(1), s.at(0))).join([ #sym.dot.c ])]
-  set document(title: pkg + " :: " + title, keywords: (pkg, version),
+  set document(title: pkg + " - " + title, keywords: (pkg, version),
                description: "Cheat sheet for " + ver + ", built " + date)
   // The version as a label: outlined for a development version, filled for a release.
   let ver-tag = box(inset: (x: 4pt, y: 2.2pt), radius: 2pt, baseline: 2pt,
@@ -35,8 +36,9 @@
       grid(columns: (auto, 1fr, auto), column-gutter: 6pt,
         align: (left + horizon, left + horizon, right + horizon),
         if logo != none { image(logo, height: 10.5mm) },
-        [#text(size: 15pt, weight: "bold")[#pkg]#h(4pt)#text(size: 15pt, fill: accent)[:: #title] \
-         #text(size: 7.4pt, fill: muted, subtitle)],
+        stack(spacing: 5.5pt,
+          [#text(size: 15pt, weight: "bold")[#pkg]#h(4pt)#text(size: 15pt, fill: accent)[#"- "#title]],
+          text(size: 7.4pt, fill: muted, subtitle)),
         align(right, stack(spacing: 3.5pt, ver-tag,
           text(size: 6.4pt, fill: muted)[
             #link(url)[#url.replace(regex("^https?://"), "")] #sym.dot.c #date]))
@@ -64,7 +66,10 @@
   let edge = 0.6pt + c.lighten(55%)
   block(width: 100%, breakable: breakable, above: 0pt, below: 3mm, {
     block(width: 100%, fill: c, inset: (x: 4pt, y: 2.4pt), radius: (top: 2pt),
-      below: 0pt, sticky: true, text(fill: white, weight: "bold", size: 1.12em, title))
+      below: 0pt, sticky: true, {
+        show link: set text(fill: white)   // a function link on the bar
+        text(fill: white, weight: "bold", size: 1.12em, title)
+      })
     block(width: 100%, inset: (x: 3.5pt, y: 3pt), above: 0pt,
       stroke: (left: edge, right: edge, bottom: edge), radius: (bottom: 2pt), {
         body
@@ -73,9 +78,21 @@
   })
 }
 
-#let para(body) = block(above: 0.45em, below: 0.45em, body)
+// Comments (paragraphs, leads, notes): smaller than the code (0.91 of base).
+#let comment(body) = {
+  set text(size: 0.86em)
+  context {
+    let s = text.size
+    show raw: set text(size: 0.95 * s)
+    body
+  }
+}
+#let para(body) = block(above: 0.45em, below: 0.45em, comment(body))
+// A heading inside a panel, in the accent colour, with an optional remark.
+#let subhead(head, body) = context block(above: 0.8em, below: 0.45em,
+  comment([#text(fill: accent-st.get(), weight: "bold", head) #body]))
 
-#let bullets(..items) = list(..items.pos())
+#let bullets(..items) = comment(list(..items.pos()))
 
 // `py`: the Python twin -- `true` for the same name and arguments (a badge),
 // or a string `alias.name(args)` when they differ (a line of its own).
@@ -98,9 +115,9 @@
 #let codeblk(src, lang: "r", note: none) = {
   block(width: 100%, fill: codebg, inset: (x: 3pt, y: 2.5pt), radius: 1.5pt,
     above: 0.45em, below: if note == none { 0.5em } else { 0.2em }, breakable: false,
-    raw(src, lang: lang, block: true))
+    text(fill: codeink, raw(src, lang: lang, block: true)))   // code chunks
   if note != none {
-    block(above: 0.2em, below: 0.5em, text(size: 0.88em, fill: muted, style: "italic", note))
+    block(above: 0.2em, below: 0.4em, comment(note))
   }
 }
 
@@ -118,7 +135,7 @@
     else { image(path, width: width, height: height, fit: "contain") }))
   if call != none {
     block(width: 100%, fill: codebg, inset: (x: 3pt, y: 1.6pt), radius: 1.5pt,
-      above: 0.2em, below: 0.3em, raw(call, lang: "r"))
+      above: 0.2em, below: 0.3em, text(fill: codeink, raw(call, lang: "r")))
   }
   if caption != none { block(above: 0.2em, below: 0.4em, text(size: 0.9em, fill: muted, caption)) }
 }

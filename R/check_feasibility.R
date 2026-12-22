@@ -554,8 +554,7 @@ NULL
   "vStorageInpNewCap", "vStorageOutNewCap", "vStorageStgNewCap",
   "vStorageInpCap", "vStorageOutCap", "vStorageStgCap", "vStorageInp",
   "vStorageOut", "vStorageLevel", "vTradeNewCap", "vTradeCap", "vTradeIr",
-  "vSupOut", "vSupReserve", "vImportRow", "vDemInp", "vEmsFuelTot",
-  "vOutTot", "vInpTot")
+  "vSupOut", "vSupReserve", "vImportRow", "vDemInp", "vInpTot")
 
 # Every (variable, for.each tuple) a constraint pins to zero. Returned as a
 # list keyed by variable name, each element the right-hand side's own tuples
@@ -666,6 +665,10 @@ NULL
                     stringsAsFactors = FALSE)
   ucs <- tryCatch(mi@user_constraints, error = function(e) NULL)
   fac <- .feas_par(mi, "pEmissionFactor")
+  # the share of each input burnt; an input without one emits nothing
+  burn <- .feas_par(mi, "pTechEmisComm")
+  if (!is.null(burn)) burn <- burn[!is.na(burn$value) & burn$value != 0, , drop = FALSE]
+  if (is.null(burn) || !nrow(burn)) return(out)
   dem <- .demand_over_wyears(mi, "mean")
   outc <- .feas_par(mi, "mTechOutComm")
   inpc <- .feas_par(mi, "mTechInpComm")
@@ -796,7 +799,9 @@ NULL
       if (!length(ev) || !length(fv) || any(ev <= 0, na.rm = TRUE)) {
         return(NA_real_)
       }
-      max(fv) / min(ev)
+      bv <- burn$value[burn$tech == t & burn$comm == f]
+      if (!length(bv)) return(0)
+      max(fv) / min(ev) * min(bv)
     }, numeric(1))
     if (anyNA(vals)) NA_real_ else min(vals)
   }
@@ -820,6 +825,11 @@ NULL
     for (ec in ecs) {
       fuels <- unique(as.character(fac$commp[fac$comm == ec]))
       if (!length(fuels)) next
+      # a removal elsewhere may offset any forced emission
+      if (any(burn$comm %in% fuels & burn$value < 0)) {
+        for (y in rhs$year) note(nm, y, paste0("some input removes ", ec, " (negative combustion)"))
+        next
+      }
       for (i in seq_len(nrow(rhs))) {
         y <- rhs$year[i]
         cap <- rhs$value[i]
@@ -830,7 +840,7 @@ NULL
         for (dc in unique(as.character(dy$comm))) {
           prod <- unique(as.character(outc$tech[outc$comm == dc]))
           if (!length(prod)) next
-          emitters <- unique(as.character(inpc$tech[inpc$comm %in% fuels]))
+          emitters <- unique(as.character(burn$tech[burn$comm %in% fuels]))
           emitting <- intersect(prod, emitters)
           clean <- setdiff(prod, emitting)
           # A technology whose every input is an INTERMEDIATE -- a commodity

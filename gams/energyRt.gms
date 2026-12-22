@@ -723,10 +723,10 @@ variables
 * Ballance
 *@ mvBalance(comm, region, year, timeslice)
 vBalance(comm, region, year, timeslice, wyear)                  Net commodity balance (all sources)
-;
-positive variables
 *@ mvOutTot(comm, region, year, timeslice)
 vOutTot(comm, region, year, timeslice, wyear)                   Total commodity output (all processes) (weighted)
+;
+positive variables
 *@ mvInpTot(comm, region, year, timeslice)
 vInpTot(comm, region, year, timeslice, wyear)                   Total commodity input (all processes) (weighted)
 * [agg-rewrite] vInp2Lo/vOut2Lo retired (up-aggregation in eqInpTot/eqOutTot)

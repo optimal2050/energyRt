@@ -475,7 +475,6 @@ model.vSupReserve = Var(
 model.vDemInp = Var(mvDemInp, wyear, domain=pyo.NonNegativeReals, doc="Input to demand")
 model.vOutTot = Var(
     mvOutTot, wyear,
-    domain=pyo.NonNegativeReals,
     doc="Total commodity output (all processes) (weighted)",
 )
 model.vInpTot = Var(

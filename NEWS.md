@@ -27,6 +27,8 @@ continue. Upgrading from 0.50 is not a drop-in: see *Breaking changes*.
 
 ## New features
 
+* `combustion` may be negative: the process removes the emission, as biomass with carbon capture does. `newCommodity(limtype = "FREE")` sets no limit on a balance, so the total of a region can go below zero. `interpolate_model()` names a removed emission that still has a limit.
+
 * Efficiencies can follow a weather series: `wcinp2use`, `wuse2cact`, `wcact2cout`, `wcinp2ginp`, `wginp2use` in a technology's `@weather`, `inp.weff`, `out.weff`, `stg.weff` in a storage's and `wteff` in a trade's multiply the efficiency by coefficient × series in each timeslice, with several weather years too.
 * Any other parameter with a timeslice dimension can follow a weather series too: a `w` + column in a process's `@weather` (`wvarom`, `wcost`, `stg.wvarom`, `wact2aout` with `acomm`) scales it at interpolation, by coefficient × series in each timeslice. It reads one weather year.
 * `interpolate_model(fold = )` takes `"wyear"`: `pWeather` keeps one row instead of one per weather year where every series is the same in each of them.
@@ -1182,6 +1184,8 @@ continue. Upgrading from 0.50 is not a drop-in: see *Breaking changes*.
   profiles are built for; `"m12_h24"` and `"topia_seasons"` are removed.
 
 ## Bug fixes
+
+* `check_feasibility()` counts in an emission cap only the inputs that burn, at their `combustion`; it took every input with an emission factor in full.
 
 * `getUnits()` gives the unit of a conversion parameter as its result per its base: `cinp2use` in use per commodity, `cinp2aout` in `kt/PJ`; they were inverted.
 

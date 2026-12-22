@@ -669,8 +669,8 @@ map_mDummyExport <- function(scen, fmp) {
 
 # -- emission-fuel domains -------------------------------------------------- #
 # Links each technology's input commodity (commp) to the emission commodity it
-# generates (comm) via pEmissionFactor; only an input with a positive combustion
-# coeff (pTechEmisComm, default 0) burns. Builds mTechEmsFuel (membership-tagged, produced here) and its
+# generates (comm) via pEmissionFactor; only an input with a non-zero combustion
+# coeff (pTechEmisComm, default 0) burns; a negative one removes the emission. Builds mTechEmsFuel (membership-tagged, produced here) and its
 # aggregate mEmsFuelTot. Registered under mEmsFuelTot; mTechEmsFuel is its
 # side-effect (matches the legacy `if mEmsFuelTot %in% want` block).
 map_mEmsFuelTot <- function(scen, fmp) {
@@ -682,7 +682,7 @@ map_mEmsFuelTot <- function(scen, fmp) {
   ti <- dplyr::rename(mvTechInp, commp = "comm")   # input fuel -> commp for join
   emis <- .gds(scen, "pTechEmisComm")
   if (is.null(emis)) return(scen)
-  burnt <- emis[!is.na(emis$value) & emis$value > 0, c("tech", "comm"), drop = FALSE]
+  burnt <- emis[!is.na(emis$value) & emis$value != 0, c("tech", "comm"), drop = FALSE]
   if (nrow(burnt) == 0) return(scen)
   burnt <- dplyr::distinct(dplyr::rename(burnt, commp = "comm"))
   ti <- dplyr::semi_join(ti, burnt, by = c("tech", "commp"))

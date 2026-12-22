@@ -19,6 +19,7 @@ Lists the technology inputs whose commodity has emission factors
 (\code{commodity@emis}) but whose \code{combustion} is 0 or not declared, so they emit
 nothing. \code{combustion} defaults to 0: an input emits only where it is
 declared, for example \code{input = list(comm = "COA", combustion = 1)}.
+A negative value removes the emission, as biomass with carbon capture does.
 }
 \examples{
 COA <- newCommodity("COA", emis = list(comm = "CO2", emis = 0.0946))

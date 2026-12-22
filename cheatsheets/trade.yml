@@ -227,6 +227,7 @@ panels:
           dst: destination region
           waf: multiplier on `af.*`
           wafs: multiplier on `afs.*`
+          wteff: multiplier on `teff`
 
   - title: The rest of the world
     items:

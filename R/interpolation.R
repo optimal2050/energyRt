@@ -1102,6 +1102,7 @@ interpolate_model <- function(object, name = NULL, ..., base = NULL,
                       .known_regions)
   # inputs with emission factors that do not burn (combustion defaults to 0)
   .say_combustion(scen@model)
+  .say_net_removal(scen@model)
 
   # Every model region must be in the geoscale, at its levels.
   .gs <- getGeoscale(scen)

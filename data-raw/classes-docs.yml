@@ -18,11 +18,13 @@ class:
     limtype:
       type: factor or character
       description: >
-        The limit type of the commodity in balance equation, "LO", "UP", or "FX".
+        The limit type of the commodity in balance equation, "LO", "UP", "FX" or "FREE".
         "LO" by default, meaning that the level of commodity in the model is restricted
         with the lower bound, excess is allowed. "UP" means that the level of commodity
         cannot exceed the upper bound. "FX" means that total commudity supply and demand
-        are equal, no excess or deficit is allowed.
+        are equal, no excess or deficit is allowed. "FREE" sets no limit: the balance is
+        reported and may take either sign, as net emissions of CO2 do when a process
+        removes it.
     timeframe:
       type: character
       description: >
@@ -737,6 +739,9 @@ class:
           description: >
             Share of the input burnt, from 0 to 1, for the emissions of its
             commodity (`emis`). Default 0: an input emits only when declared.
+            Negative where the process removes the emission, as biomass with
+            carbon capture does; net removal in a region needs the emission
+            commodity to have `limtype = "FREE"`.
     output:
       type: data.frame
       description: Main commodities output. Main commodities are linked to the process capacity and activity. Their parameters are defined in the `ceff` slot.

@@ -4,6 +4,7 @@
 #' (`commodity@emis`) but whose `combustion` is 0 or not declared, so they emit
 #' nothing. `combustion` defaults to 0: an input emits only where it is
 #' declared, for example `input = list(comm = "COA", combustion = 1)`.
+#' A negative value removes the emission, as biomass with carbon capture does.
 #'
 #' @param x a `model` or a `scenario`.
 #' @return A data frame with columns `tech`, `comm` and `combustion` (`0`, or
@@ -60,4 +61,33 @@ check_combustion <- function(x) {
        "\nThey emit nothing. Declare `combustion` on the input to count ",
        "their emissions, e.g. input = list(comm = \"COA\", combustion = 1).")
   invisible(cb)
+}
+
+# The interpolation note: an emission some process removes (negative
+# `combustion`) whose balance may not go below zero, on the commodity itself or
+# on an aggregate that counts it.
+#' @noRd
+.say_net_removal <- function(model) {
+  objs <- tryCatch(.model_objects(model), error = function(e) list())
+  is_c <- vapply(objs, methods::is, logical(1), "commodity")
+  comms <- objs[is_c]
+  names(comms) <- vapply(comms, function(o) o@name, character(1))
+  fuel <- unlist(lapply(objs[!is_c], function(o) {
+    if (!methods::is(o, "technology") || !nrow(o@input)) return(NULL)
+    as.character(o@input$comm[!is.na(o@input$combustion) & o@input$combustion < 0])
+  }))
+  fuel <- intersect(fuel, names(comms))
+  if (!length(fuel)) return(invisible(NULL))
+  ems <- unique(unlist(lapply(comms[fuel], function(o) as.character(o@emis$comm))))
+  up <- names(comms)[vapply(comms, function(o) any(o@agg$comm %in% ems), logical(1))]
+  lim <- intersect(unique(c(ems, up)), names(comms))
+  lim <- lim[vapply(comms[lim], function(o) !identical(as.character(o@limtype), "FREE"),
+                    logical(1))]
+  if (!length(lim)) return(invisible(NULL))
+  .say("Removed by a process (negative combustion), with a limit on the balance: ",
+       paste(sort(lim), collapse = ", "),
+       "\nThe total of a region cannot go below zero, which can make the model ",
+       "infeasible. Where a net removal is meant, declare the commodity with ",
+       "limtype = \"FREE\".")
+  invisible(lim)
 }

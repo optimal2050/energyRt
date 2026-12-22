@@ -18,6 +18,7 @@ bands:
           - table:
               - ['**stage**', '**check**', '**finds**']
               - ['declared model', '`check_feasibility()`', 'forced requirements above ceilings no decision can raise']
+              - ['', '`check_combustion()`', 'inputs with emission factors that are not burnt']
               - ['interpolated', '`validate_scenario_parameters()`', 'missing, duplicated or out-of-domain rows; storages, lines without their equations']
               - ['', '`process_operability()`', 'processes that cannot run, and why']
               - ['', '`audit_coefficients()`', 'coefficient range of each equation family']

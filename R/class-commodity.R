@@ -43,7 +43,7 @@ setClass("commodity",
   prototype(
     name = character(),
     desc = character(),
-    limtype = factor("LO", levels = c("FX", "UP", "LO")),
+    limtype = factor("LO", levels = c("FX", "UP", "LO", "FREE")),
     timeframe = character(),
     geoframe = character(),
     units = data.frame(

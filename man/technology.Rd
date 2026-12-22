@@ -51,7 +51,7 @@ newTechnology(
 \item{comm}{character. Name of the input commodity.}
 \item{unit}{character. Unit of the input commodity.}
 \item{group}{character. Name of input-commodities-group.}
-\item{combustion}{numeric. Share of the input burnt, from 0 to 1, for the emissions of its commodity (\code{emis}). Default 0: an input emits only when declared.
+\item{combustion}{numeric. Share of the input burnt, from 0 to 1, for the emissions of its commodity (\code{emis}). Default 0: an input emits only when declared. Negative where the process removes the emission, as biomass with carbon capture does; net removal in a region needs the emission commodity to have \code{limtype = "FREE"}.
 }
 }}
 

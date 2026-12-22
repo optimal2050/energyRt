@@ -199,6 +199,9 @@ panels:
           stg.waf: multiplier on `stg.af.*`
           inp.waf: multiplier on `inp.af.*`
           out.waf: multiplier on `out.af.*`
+          inp.weff: multiplier on `inp.eff`
+          out.weff: multiplier on `out.eff`
+          stg.weff: multiplier on `stg.eff`
 
   - title: Costs
     items:

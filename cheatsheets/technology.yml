@@ -1,30 +1,588 @@
-# Sheet: the technology class. Page 1 builds a technology up, one feature
-# per step; page 2 is the reference, every slot and column. Slot and column
-# descriptions come from the package help (`auto_gloss`).
+# Sheet: the technology class. Page 1 shows every parameter in one figure
+# (`bands`); page 2 builds a technology up, one feature per step; the rest is
+# the reference, every slot and column. Slot and column descriptions come from
+# the package help (`auto_gloss`).
 # Code lines: <= 42 characters in a column.
 title: Technology
-subtitle: 'A conversion process: every slot, every column, and how `draw()` shows them'
+subtitle: '**technology**: the energyRt class of processes that convert input commodities into outputs, with their parameters, auxiliary flows, weather factors, and emissions from fuel combustion'
 class: technology
 full_class: true   # report and require every slot of the class
 accent: '#A93226'
-pages: 2
-base: 7.4   # body text size, pt
+pages: 4
+columns: 5   # page columns
+base: 7.0   # body text size, pt
+
+# figures take the whole canvas: wide boxes, the call printed as `draw(X)`
+setup: |
+  draw <- function(...) energyRt::draw(
+    ..., area = "fill", box_width = 0.58, box_height = 0.7,
+    box_lwd = 2,
+    process_name_fontsize = 10.5, process_desc_fontsize = 7.2)
+
+# Page 1: every parameter in one figure, explained around it.
+bands:
+  - widths: [1.25fr, 1fr]
+    panels:
+      - title: How to read the figure
+        items:
+          - side:
+              - - text: ''
+                  head: Arrows
+                - table:
+                    - ['**red**', 'main commodities']
+                    - ['**blue**', 'auxiliary commodities']
+                    - ['**green**', 'weather series']
+                    - ['**dashed**', 'emissions from combustion']
+                  small: true
+              - - text: ''
+                  head: Marks
+                - table:
+                    - ['**bracket**', 'group, named in the circle']
+                    - ['**flame**', 'burnt input, **combustion** > 0']
+                    - ['**[0,1]**', 'range of the share in the group']
+                    - ['**× wth4**', 'scaled by a weather series']
+                  small: true
+              - - text: ''
+                  head: Numbers
+                - table:
+                    - ['**in the figure**', 'default values']
+                    - ['**in the tabs**', 'default values, last column']
+                    - ['**lo/up/fx**', 'lower, upper, fixed (both) bound']
+                    - ['**–**', 'not set']
+                  small: true
+      - title: 'Parameter names - `x2y`'
+        items:
+          - side:
+              - - text: '- a multiplier from **x** to **y**'
+                  head: x2y
+                - table:
+                    - ['**value**', '**y** = **x** × **x2y**']
+                    - ['**unit**', '**y** per **x**']
+                    - ['**c, g, a**', 'commodity, group, auxiliary']
+                    - ['**w...**', 'weather factor']
+                  small: true
+              - - text: ''
+                  head: x and y
+                - table:
+                    - ['**inp, out**', 'input, output']
+                    - ['**use, act**', 'stages between, one level each']
+                    - ['**cap, ncap**', 'capacity, new capacity']
+                    - ['**pho, ret**', 'phased out, retired early']
+                  small: true
+  - widths: [1fr, 2.5fr, 1fr]
+    panels:
+      - stack:
+          - title: '`@input`, `@output` - main flows'
+            items:
+              - text: 'Declare the main commodities, the red arrows.'
+              - table:
+                  - ['**comm**', 'commodity', '–']
+                  - ['**unit**', 'its unit', '–']
+                  - ['**group**', 'group it belongs to', '–']
+                  - ['**combustion**', 'share burnt, × **emis** of the commodity', '0']
+                columns: '(auto, 1fr, auto)'
+                small: true
+          - title: '`@geff` - group efficiency'
+            items:
+              - table:
+                  - ['**ginp2use**', 'group input to use', '1']
+                columns: '(auto, 1fr, auto)'
+                small: true
+          - title: '`@ceff` - commodity efficiency'
+            items:
+              - table:
+                  - ['**cinp2ginp**', 'grouped input to group input', '1']
+                  - ['**cinp2use**', 'ungrouped input to use', '1']
+                  - ['**use2cact**', 'use to activity, per output', '1']
+                  - ['**cact2cout**', 'activity to output', '1']
+                  - ['**grp.share.lo/up/fx**', 'share in the group', '0/1/–']
+                  - ['**afc.lo/up/fx**', 'availability by commodity', '0/∞/–']
+                columns: '(auto, 1fr, auto)'
+                small: true
+              - text: '- members substitute'
+                head: Grouped inputs
+              - code: |
+                  (inp1 * cinp2ginp[inp1] +
+                   inp2 * cinp2ginp[inp2]) *
+                         ginp2use        # = use
+                eval: false
+              - text: '- each gives the same **use**'
+                head: Ungrouped inputs
+              - code: |
+                  inp3 * cinp2use[inp3]  # = use
+                  inp4 * cinp2use[inp4]  # = same use
+                eval: false
+              - text: '- members substitute'
+                head: Grouped outputs
+              - code: |
+                  act1 = out1 / cact2cout[out1]
+                  act2 = out2 / cact2cout[out2]
+                  act1 + act2            # = act
+                  act1 / use2cact[out1] +
+                    act2 / use2cact[out2]  # = use
+                eval: false
+              - text: '- each gives the same **act**'
+                head: Ungrouped outputs
+              - code: |
+                  use * use2cact[out3]   # = act
+                  use * use2cact[out4]   # = same act
+                  act * cact2cout[out3]  # = out3
+                eval: false
+          - title: '`@weather` - weather factors'
+            items:
+              - text: 'Scale the named parameter by a weather series.'
+              - table:
+                  - ['**waf.lo/up/fx**', 'of **af**', '1/1/–']
+                  - ['**wafs.lo/up/fx**', 'of **afs**', '1/1/–']
+                  - ['**wafc.lo/up/fx**', 'of **afc**', '1/1/–']
+                  - ['**wcinp2ginp**', 'of **cinp2ginp**', '1']
+                  - ['**wginp2use**', 'of **ginp2use**', '1']
+                  - ['**wcinp2use**', 'of **cinp2use**', '1']
+                  - ['**wuse2cact**', 'of **use2cact**', '1']
+                  - ['**wcact2cout**', 'of **cact2cout**', '1']
+                columns: '(auto, 1fr, auto)'
+                small: true
+      - title: 'All parameters that `draw()` shows - not a real process'
+        items:
+          - figure: |
+              local({
+                N <- NA_real_
+                C <- NA_character_
+                x <- c("cinp", "cout", "act", "cap", "ncap", "pho", "ret")
+                ai <- paste0("ainp", 1:7)
+                ao <- paste0("aout", 1:7)
+                ae <- data.frame(acomm = c(ai, ao),
+                                 comm = rep(c("inp1", "out1", rep(C, 5)), 2))
+                for (k in 1:7) {
+                  ae[[paste0(x[k], "2ainp")]] <- ifelse(ae$acomm == ai[k], 0, N)
+                  ae[[paste0(x[k], "2aout")]] <- ifelse(ae$acomm == ao[k], 0, N)
+                }
+                g <- function(...) { v <- rep(N, 8); v[c(...)] <- 1; v }
+                r <- function(v) { z <- rep(N, 8); z[c(1, 2, 5, 6)] <- v; z }
+                o3 <- function(v) { z <- rep(N, 8); z[7] <- v; z }
+                TECH <- newTechnology("TECH",
+                  desc = "all parameters that draw() shows",
+                  input = data.frame(comm = paste0("inp", 1:4),
+                    group = c("i", "i", C, C), combustion = c(N, 1, N, N)),
+                  output = data.frame(comm = paste0("out", 1:4),
+                    group = c("o", "o", C, C)),
+                  aux = data.frame(acomm = c(ai, ao)),
+                  group = data.frame(group = c("i", "o")),
+                  geff = data.frame(group = "i", ginp2use = 1),
+                  ceff = data.frame(
+                    comm = c(paste0("inp", 1:4), paste0("out", 1:4)),
+                    cinp2ginp = g(1, 2), cinp2use = g(3, 4),
+                    use2cact = g(5:8), cact2cout = g(5:8),
+                    grp.share.lo = r(0), grp.share.up = r(1),
+                    afc.lo = o3(0), afc.up = o3(1)),
+                  aeff = ae,
+                  af = data.frame(af.lo = 0, af.up = 1),
+                  afs = data.frame(timeslice = "ANNUAL", afs.lo = 0, afs.up = 1),
+                  weather = data.frame(
+                    weather = paste0("wth", c(1:3, 4, 4, 5, 6, 6)),
+                    comm = c(C, C, "out3", "inp2", C, "inp3", "out3", "out3"),
+                    group = c(rep(C, 4), "i", rep(C, 3)),
+                    waf.lo = g(1), waf.up = g(1), wafs.lo = g(2), wafs.up = g(2),
+                    wafc.lo = g(3), wafc.up = g(3), wcinp2ginp = g(4),
+                    wginp2use = g(5), wcinp2use = g(6), wuse2cact = g(7),
+                    wcact2cout = g(8)),
+                  cap2act = 1,
+                  capacity = data.frame(year = 2025, stock = 0,
+                                        ret.lo = 0, ret.up = Inf))
+                inp2 <- newCommodity("inp2",
+                  emis = list(comm = "ems", unit = "kt/PJ", emis = 0))
+                energyRt::draw(TECH, inp2, area = "fill", box_width = 0.62,
+                  box_height = 0.86, font_spacing = 0.028,
+                  process_name_fontsize = 10, process_desc_fontsize = 7.5)
+              })
+            w: 6.15
+            h: 5.95
+            height: 135mm
+            show_call: false
+            alt: A made-up technology with every parameter that draw() can label, at its default
+      - stack:
+          - title: '`@aux` - auxiliary flows'
+            items:
+              - text: 'Declares the auxiliary commodities, the blue arrows.'
+              - table:
+                  - ['**acomm**', 'auxiliary commodity', '–']
+                  - ['**unit**', 'its unit', '–']
+                columns: '(auto, 1fr, auto)'
+                small: true
+          - title: '`@aeff` - auxiliary efficiency'
+            items:
+              - text: 'Links each flow to a driver: **aux** = **driver** × **x2ainp** or **x2aout**. Several drivers of one flow add up.'
+              - text: '- named in **comm**'
+                head: Main input or output
+              - table:
+                  - ['**cinp2ainp**', 'aux input per unit of main input', '0']
+                  - ['**cinp2aout**', 'aux output per unit of main input', '0']
+                  - ['**cout2ainp**', 'aux input per unit of main output', '0']
+                  - ['**cout2aout**', 'aux output per unit of main output', '0']
+                columns: '(auto, 1fr, auto)'
+                small: true
+              - text: ''
+                head: Activity
+              - table:
+                  - ['**act2ainp**', 'aux input per unit of activity', '0']
+                  - ['**act2aout**', 'aux output per unit of activity', '0']
+                columns: '(auto, 1fr, auto)'
+                small: true
+              - text: '- every year'
+                head: Capacity
+              - table:
+                  - ['**cap2ainp**', 'aux input per unit of capacity', '0']
+                  - ['**cap2aout**', 'aux output per unit of capacity', '0']
+                columns: '(auto, 1fr, auto)'
+                small: true
+              - text: '- once'
+                head: New capacity
+              - table:
+                  - ['**ncap2ainp**', 'aux input per unit built', '0']
+                  - ['**ncap2aout**', 'aux output per unit built', '0']
+                columns: '(auto, 1fr, auto)'
+                small: true
+              - text: '- once'
+                head: End of life, early retirement
+              - table:
+                  - ['**pho2ainp**', 'aux input per unit phased out', '0']
+                  - ['**pho2aout**', 'aux output per unit phased out', '0']
+                  - ['**ret2ainp**', 'aux input per unit retired early', '0']
+                  - ['**ret2aout**', 'aux output per unit retired early', '0']
+                columns: '(auto, 1fr, auto)'
+                small: true
+              - code: |
+                  inp1 * cinp2ainp[ainp1]  # = ainp1
+                  act * act2aout[aout3]    # = aout3
+                  cap * cap2ainp[ainp4]    # = ainp4
+                  ncap * ncap2aout[aout5]  # = aout5
+                eval: false
+              - code: |
+                  aeff = list(
+                    acomm = c("WAT", "SOX"),
+                    comm = c(NA, "COA"),
+                    act2ainp = c(1.5, NA),
+                    cinp2aout = c(NA, 0.5)
+                  )
+                eval: false
+          - title: Settings
+            items:
+              - table:
+                  - ['**@region**', 'where it can be used', 'all']
+                  - ['**@timeframe**', 'level it operates at', 'finest']
+                  - ['**@geoframe**', 'level of its regions', 'derived']
+                  - ['**@fullYear**', 'ramp across the year', 'TRUE']
+                  - ['**@optimizeRetirement**', 'allow early retirement', 'FALSE']
+                  - ['**@defVal**', 'own default values', '–']
+                  - ['**@interpolation**', 'own interpolation rules', '–']
+                columns: '(auto, 1fr, auto)'
+                small: true
+  - panels:
+      - title: '`@af`, `@afs` - availability'
+        items:
+          - text: 'Share of **cap** × **cap2act**. Not in the figure.'
+          - table:
+              - ['**af.lo/up/fx**', 'in each timeslice', '0/1/–']
+              - ['**afs.lo/up/fx**', 'over a parent timeslice', '0/∞/–']
+              - ['**rampup**', 'hours from zero to full', '∞']
+              - ['**rampdown**', 'hours from full to zero', '∞']
+            columns: '(auto, 1fr, auto)'
+            small: true
+      - title: '`@capacity`, `@cap2act` - capacity'
+        items:
+          - text: '**cap** and **ncap** are not in the figure.'
+          - table:
+              - ['**cap2act**', 'activity per unit of capacity a year', '1']
+              - ['**stock**', 'existing capacity, by year', '0']
+              - ['**cap.lo/up/fx**', 'total capacity', '0/∞/–']
+              - ['**ncap.lo/up/fx**', 'new capacity', '0/∞/–']
+              - ['**ret.lo/up/fx**', 'retirement', '0/∞/–']
+            columns: '(auto, 1fr, auto)'
+            small: true
+      - title: '`@vintage`, `@cluster` - life, variants'
+        items:
+          - text: 'Not in the figure.'
+          - table:
+              - ['**start, end**', 'years when it can be built', '–']
+              - ['**olife**', 'years of operation, new capacity', '1']
+              - ['**cap.share.fx**', 'share of a variant in capacity', '–']
+              - ['**act.share.lo/up/fx**', 'share of a variant in activity', '–']
+            columns: '(auto, 1fr, auto)'
+            small: true
+      - title: '`@invcost`, `@fixom`, `@varom` - costs'
+        items:
+          - text: 'Not in the figure.'
+          - table:
+              - ['**invcost, retcost**', 'per unit built, retired early', '0']
+              - ['**wacc, payback, eac**', 'how **invcost** is annualised', '0']
+              - ['**fixom**', 'per unit of capacity a year', '0']
+              - ['**varom**', 'per unit of activity', '0']
+              - ['**cvarom, avarom**', 'per unit of commodity, aux flow', '0']
+            columns: '(auto, 1fr, auto)'
+            small: true
 
 panels:
-  - title: A technology, all it offers
+  - title: '1. `newTechnology()` - constructor'
+    break: page
+    columns: 5
     items:
+      - text: 'Creates an object of class **technology**.'
+      - figure: |
+          ECOA <- newTechnology(
+            name = "ECOA",
+            desc = "Coal power plant",
+            input = list(
+              comm = "COA", unit = "PJ"
+            ),
+            output = list(
+              comm = "ELC", unit = "GWh"
+            ),
+            units = list(
+              capacity = "GW",
+              activity = "GWh",
+              currency = "MUSD"
+            )
+          )
+          draw(ECOA)
+        w: 4.4
+        h: 2.3
+        height: 22mm
+        show_code: true
+        show_draw: true
+        note: 'With the default **cap2act** = 1, 1 GW of **ECOA** can make 1 GWh of **ELC** a year, from 1 PJ of **COA**.'
+        alt: ECOA with one input, one output and its capacity-to-activity factor
+
+  - title: '2. `@cap2act` - capacity to activity'
+    items:
+      - text: '**cap2act**: activity yield per unit of capacity a year.'
+      - figure: |
+          ECOA <- update( # replaces slots
+            object = ECOA,
+            cap2act = 8760   # GWh per GW
+          )
+          draw(ECOA)
+        w: 4.4
+        h: 2.3
+        height: 22mm
+        show_code: true
+        alt: ECOA with its capacity-to-activity factor, 8760 GWh per GW-year
+
+  - title: '3. `@ceff` - commodity efficiency'
+    items:
+      - text: 'Parameters of **@input** and **@output** commodities.'
+      - figure: |
+          ECOA <- update(ECOA,
+            ceff = list(
+              comm = c("COA", "ELC"),
+              cinp2use = c(277.8, NA), # GWh/PJ
+              use2cact = c(NA, 0.35)
+            )
+          )
+          draw(ECOA)
+        w: 4.4
+        h: 2.3
+        height: 22mm
+        show_code: true
+        alt: ECOA with the conversion efficiency from use to activity
+      - text: 'Or both in one factor:'
+      - code: |
+          ceff = list(comm = "ELC",
+                      use2cact = 0.35 * 277.8)
+
+  - title: '4. `@emis`, `combustion` - emissions'
+    break: column
+    items:
+      - text: 'Two ways to model emissions:'
+      - bullets:
+          - '**fuel combustion** - depend on the burnt fuel and its **emis** factor'
+          - '**process related** - **@aux** flows, linked to process activity stages, input, or output (see 5)'
       - figure: |
           COA <- newCommodity(
             name = "COA",
+            unit = "PJ",
             emis = list(
               comm = "CO2",
               unit = "kt/PJ",
               emis = 0.0946
             )
           )
+          ECOA <- update(ECOA,
+            input = list(
+              comm = "COA", unit = "PJ",
+              combustion = 1
+            )
+          )
+          draw(ECOA, COA)
+        w: 4.4
+        h: 2.3
+        height: 22mm
+        show_code: true
+        show_draw: true
+        alt: ECOA burning coal, with CO2 from the commodity's emission factor
+
+  - title: '5. `@aux`, `@aeff` - auxiliary flows'
+    items:
+      - text: '**@aux** lists the flows, **@aeff** their rates.'
+      - text: '**SOX** follows the coal, **NOX** and **WAT** the activity.'
+      - figure: |
+          ECOA <- update(ECOA,
+            aux = list(
+              acomm = c("SOX", "NOX", "WAT"),
+              unit = c("kt", "kt", "Mm3")
+            ),
+            aeff = list(
+              acomm = c("SOX", "NOX", "WAT"),
+              comm = c("COA", NA, NA),
+              cinp2aout = c(0.5, NA, NA),
+              act2aout = c(NA, 0.2, NA),
+              act2ainp = c(NA, NA, 1.5)
+            )
+          )
+          draw(ECOA, COA)
+        w: 4.4
+        h: 2.3
+        height: 22mm
+        show_code: true
+        alt: ECOA emitting SOX per unit of coal and NOX per unit of activity, and using water per unit of activity
+
+  - title: '6. `olife`, `@capacity` - life, stock'
+    break: column
+    items:
+      - text: '**stock** is interpolated between years, 0 outside.'
+      - figure: |
+          ECOA <- update(ECOA,
+            olife = 30,
+            capacity = list(
+              year = c(2025, 2055),
+              stock = c(2, 0) # phase-out
+            )
+          )
+          draw(ECOA, COA)
+        w: 4.4
+        h: 2.3
+        height: 22mm
+        show_code: true
+        alt: ECOA with an operational life of 30 years and 2 GW in stock in 2025, phased out by 2055
+
+  - title: '7. `@invcost`, `@fixom` - costs'
+    items:
+      - text: '**invcost** per new GW, **fixom** per GW a year.'
+      - figure: |
+          ECOA <- update(ECOA,
+            invcost = list(
+              year = c(2025, 2050),
+              invcost = c(1800, 1500)
+            ),
+            fixom = list(fixom = 40)
+          )
+          draw(ECOA, COA)
+        w: 4.4
+        h: 2.3
+        height: 22mm
+        show_code: true
+        alt: ECOA with an investment cost falling from 1800 to 1500 and a fixed O&M cost
+
+  - title: '8. `region`, `year` - where, when'
+    items:
+      - text: 'No **region** means every region, each in full.'
+      - figure: |
+          ECOA <- update(ECOA,
+            capacity = data.frame(
+              region = rep(c("R1", "R2"), 2),
+              year = c(2025, 2025, 2055, 2055),
+              stock = c(2, 1, 0, 0)
+            )
+          )
+          draw(ECOA, COA)
+        w: 4.4
+        h: 2.3
+        height: 22mm
+        show_code: true
+        alt: ECOA with 2 GW in stock in R1 and 1 GW in R2 in 2025, phased out by 2055
+
+  - title: '9. `@af`, `@weather` - availability'
+    break: column
+    items:
+      - text: '**waf.up** × the weather series scales **af.up**.'
+      - figure: |
+          ECOA <- update(ECOA,
+            af = list(af.up = 0.9),
+            weather = list(weather = "WTMP",
+                           waf.up = 1)
+          )
+          draw(ECOA, COA)
+        w: 4.4
+        h: 2.3
+        height: 22mm
+        show_code: true
+        alt: ECOA with an availability cap scaled by an air-temperature weather factor
+
+  - title: '10. `@group`, `@geff` - input groups'
+    items:
+      - text: 'Fuels in group **f** substitute, **BIO** up to 30%.'
+      - figure: |
+          ECOA <- update(ECOA,
+            input = list(
+              comm = c("COA", "BIO"),
+              unit = c("PJ", "PJ"),
+              group = c("f", "f"),
+              combustion = c(1, 1)
+            ),
+            group = list(group = "f"),
+            geff = list(group = "f",
+                        ginp2use = 277.8),
+            ceff = list(
+              comm = c("COA", "BIO", "ELC"),
+              cinp2ginp = c(1, 1, NA),
+              use2cact = c(NA, NA, 0.35),
+              grp.share.up = c(NA, 0.3, NA)
+            )
+          )
+          draw(ECOA, COA)
+        w: 4.9
+        h: 2.56
+        height: 22mm
+        show_code: true
+        alt: ECOA burning coal and up to 30% biomass in one fuel group
+
+  - title: '11. `update(name = )` - a new name'
+    break: column
+    items:
+      - text: 'The updated **ECOA** under a new name, as a CHP.'
+      - figure: |
+          ECHP <- update(ECOA,
+            name = "ECHP",
+            desc = "Coal-biomass CHP",
+            output = list(
+              comm = c("ELC", "HEAT"),
+              unit = c("GWh", "GWh"),
+              group = c("o", "o")
+            ),
+            group = list(group = c("f", "o")),
+            ceff = list(
+              comm = c("COA", "BIO",
+                       "ELC", "HEAT"),
+              cinp2ginp = c(1, 1, NA, NA),
+              use2cact = c(NA, NA, 0.35, 0.5),
+              grp.share.up = c(NA, 0.3, NA, NA)
+            )
+          )
+          draw(ECHP, COA)
+        w: 4.9
+        h: 2.56
+        height: 22mm
+        show_code: true
+        alt: ECHP, the same plant with electricity and heat in one output group
+
+  - title: 12. All steps in one call
+    break: page
+    columns: 4   # page 2 on, back to four columns
+    items:
+      - text: 'The same **ECHP** from a single call.'
+      - figure: |
           ECHP <- newTechnology(
             name = "ECHP",
-            desc = "Coal CHP, biomass co-firing",
+            desc = "Coal-biomass CHP",
             input = list(
               comm = c("COA", "BIO"),
               unit = c("PJ", "PJ"),
@@ -33,7 +591,7 @@ panels:
             ),
             output = list(
               comm = c("ELC", "HEAT"),
-              unit = c("PJ", "PJ"),
+              unit = c("GWh", "GWh"),
               group = c("o", "o")
             ),
             aux = list(
@@ -41,144 +599,52 @@ panels:
               unit = c("kt", "kt", "Mm3")
             ),
             group = list(group = c("f", "o")),
-            geff = list(group = "f", ginp2use = 1),
+            geff = list(group = "f",
+                        ginp2use = 277.8),
             ceff = list(
-              comm = c("COA", "BIO", "ELC", "HEAT"),
+              comm = c("COA", "BIO",
+                       "ELC", "HEAT"),
               cinp2ginp = c(1, 1, NA, NA),
               use2cact = c(NA, NA, 0.35, 0.5),
               grp.share.up = c(NA, 0.3, NA, NA)
             ),
             aeff = list(
               acomm = c("SOX", "NOX", "WAT"),
-              comm = c("COA", "COA", NA),
-              cinp2aout = c(0.5, 0.2, NA),
+              comm = c("COA", NA, NA),
+              cinp2aout = c(0.5, NA, NA),
+              act2aout = c(NA, 0.2, NA),
               act2ainp = c(NA, NA, 1.5)
             ),
             af = list(af.up = 0.9),
-            cap2act = 31.536,
+            weather = list(weather = "WTMP",
+                           waf.up = 1),
+            cap2act = 8760,
             units = list(
               capacity = "GW",
-              activity = "PJ",
+              activity = "GWh",
               currency = "MUSD"
             ),
             invcost = list(
               year = c(2025, 2050),
               invcost = c(1800, 1500)
             ),
-            fixom = list(
-              year = c(2025, 2050),
-              fixom = c(40, 35)
-            ),
-            capacity = list(
-              year = c(2025, 2040),
-              stock = c(2, 1)
+            fixom = list(fixom = 40),
+            capacity = data.frame(
+              region = rep(c("R1", "R2"), 2),
+              year = c(2025, 2025, 2055, 2055),
+              stock = c(2, 1, 0, 0)
             ),
             olife = 30
           )
           draw(ECHP, COA)
-        w: 5.6
-        h: 3.6
+        w: 5
+        h: 2.75
+        height: 26mm
         show_code: true
+        show_draw: true
         alt: Schematic of the ECHP technology drawn by draw()
 
-  - title: Two fuels in an input group
-    items:
-      - figure: |
-          ECOF <- newTechnology(
-            name = "ECOF",
-            input = list(
-              comm = c("COA", "BIO"),
-              group = c("f", "f")
-            ),
-            output = list(comm = "ELC"),
-            group = list(group = "f"),
-            geff = list(group = "f", ginp2use = 0.4),
-            ceff = list(
-              comm = c("COA", "BIO"),
-              cinp2ginp = c(1, 1),
-              grp.share.up = c(NA, 0.3)
-            ),
-            cap2act = 31.536
-          )
-          draw(ECOF)
-        w: 5
-        h: 3.2
-        height: 36mm
-        show_code: true
-        alt: A plant burning coal and up to 30% biomass from one fuel group
-
-  - title: Two outputs
-    items:
-      - figure: |
-          EGHP <- newTechnology(
-            name = "EGHP",
-            input = list(comm = "GAS"),
-            output = list(comm = c("ELC", "HEAT")),
-            ceff = list(
-              comm = c("GAS", "ELC", "HEAT"),
-              cinp2use = c(0.85, NA, NA),
-              cact2cout = c(NA, 0.45, 0.55)
-            ),
-            cap2act = 31.536
-          )
-          draw(EGHP)
-        w: 5
-        h: 3.2
-        height: 36mm
-        show_code: true
-        alt: A gas CHP plant with electricity and heat in fixed proportion
-
-  - title: Emissions per input
-    items:
-      - figure: |
-          ECOA <- newTechnology(
-            name = "ECOA",
-            input = list(comm = "COA", combustion = 1),
-            output = list(comm = "ELC"),
-            aux = list(acomm = c("SOX", "NOX")),
-            aeff = list(
-              acomm = c("SOX", "NOX"),
-              comm = c("COA", "COA"),
-              cinp2aout = c(0.5, 0.2)
-            ),
-            ceff = list(comm = "COA", cinp2use = 0.38),
-            cap2act = 31.536
-          )
-          draw(ECOA)
-        w: 5
-        h: 3.2
-        height: 36mm
-        show_code: true
-        alt: A coal plant emitting SOX and NOX per unit of coal
-
-  - title: Weather and land
-    items:
-      - figure: |
-          EWIN <- newTechnology(
-            name = "EWIN",
-            output = list(comm = "ELC"),
-            aux = list(acomm = "LAND"),
-            aeff = list(
-              acomm = "LAND",
-              cap2ainp = 120
-            ),
-            weather = list(
-              weather = "WWIN",
-              waf.fx = 1
-            ),
-            af = list(af.fx = 1),
-            cap2act = 31.536,
-            olife = 25
-          )
-          draw(EWIN)
-        w: 5
-        h: 3.2
-        height: 36mm
-        show_code: true
-        alt: A wind plant following a weather series and using land per capacity
-
   - title: Constructor & conventions
-    break: page
     items:
       - fn: newTechnology
         names_only: true
@@ -206,7 +672,7 @@ panels:
           - ['`Σt′⊂t act ≤ afs.up·cap2act·cap·share(t)`', 'parent timeslice']
           - ['`out ≤ afc.up·cact2cout·cap2act·cap·share(t)`', 'per commodity']
           - ['`aux = Σ coef·driver`', '`aeff`']
-        columns: '(auto, 1fr)'
+        columns: '(2.6fr, 1fr)'
 
   - title: Identity & scope
     items:
@@ -285,29 +751,6 @@ panels:
         auto_gloss: true
       - slot: afs
         auto_gloss: true
-      - slot: weather
-        auto_gloss: true
-
-  - title: Stock & life
-    items:
-      - slot: capacity
-        auto_gloss: true
-      - slot: vintage
-        auto_gloss: true
-      - slot: cluster
-        auto_gloss: true
-      - slot: optimizeRetirement
-        auto_gloss: true
-
-  - title: Drawing & charts
-    items:
-      - fn: draw
-        sig: 'tech, vintage = NULL, cluster = NULL, cluster_style = "rail", ghost = ghost_options()'
-      - fn: ghost_options
-        names_only: true
-      - fn: object_image
-      - fn: autoplot.technology
-        args: [object, year, style, param, map, palette]
 
   - title: Specs, files and tools
     items:
@@ -335,5 +778,31 @@ panels:
           getData(scen, name = "vTechOut",
                   tech = "ECHP", merge = TRUE)
         eval: false
+
+  - title: Weather factors
+    items:
+      - slot: weather
+        auto_gloss: true
+
+  - title: Stock & life
+    items:
+      - slot: capacity
+        auto_gloss: true
+      - slot: vintage
+        auto_gloss: true
+      - slot: cluster
+        auto_gloss: true
+      - slot: optimizeRetirement
+        auto_gloss: true
+
+  - title: Drawing & charts
+    items:
+      - fn: draw
+        sig: 'tech, vintage = NULL, cluster = NULL, cluster_style = "rail", ghost = ghost_options()'
+      - fn: ghost_options
+        names_only: true
+      - fn: object_image
+      - fn: autoplot.technology
+        args: [object, year, style, param, map, palette]
 
 see_also: [bricks, variants, levcost]

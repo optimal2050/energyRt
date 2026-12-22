@@ -18,7 +18,7 @@ The creation of a commodity object is done with the \code{newCommodity} function
 
 \item{\code{desc}}{character. Optional description of the commodity for reference.}
 
-\item{\code{limtype}}{factor or character. The limit type of the commodity in balance equation, "LO", "UP", or "FX". "LO" by default, meaning that the level of commodity in the model is restricted with the lower bound, excess is allowed. "UP" means that the level of commodity cannot exceed the upper bound. "FX" means that total commudity supply and demand are equal, no excess or deficit is allowed.}
+\item{\code{limtype}}{factor or character. The limit type of the commodity in balance equation, "LO", "UP", "FX" or "FREE". "LO" by default, meaning that the level of commodity in the model is restricted with the lower bound, excess is allowed. "UP" means that the level of commodity cannot exceed the upper bound. "FX" means that total commudity supply and demand are equal, no excess or deficit is allowed. "FREE" sets no limit: the balance is reported and may take either sign, as net emissions of CO2 do when a process removes it.}
 
 \item{\code{timeframe}}{character. The default time-frame this commodity operates in the model. The lowest timeframe in the model is used by default.}
 

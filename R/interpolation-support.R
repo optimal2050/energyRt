@@ -617,7 +617,7 @@
   non_negative <- unique(c(
     "pTimesliceShare", "pTimesliceWeight", "pTechOlife", "pTechCinp2ginp",
     "pTechGinp2use", "pTechCinp2use", "pTechUse2cact", "pTechCact2cout",
-    "pTechEmisComm", "pTechAct2AInp", "pTechCap2AInp", "pTechNCap2AInp",
+    "pTechAct2AInp", "pTechCap2AInp", "pTechNCap2AInp",
     "pTechCinp2AInp", "pTechCout2AInp",
     "pTechAct2AOut", "pTechCap2AOut", "pTechNCap2AOut", "pTechCinp2AOut",
     "pTechCout2AOut", "pTechFixom", "pTechShare",

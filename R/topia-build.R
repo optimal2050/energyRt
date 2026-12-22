@@ -280,7 +280,7 @@
     thermal = vapply(tech, function(o) {
       v <- tryCatch(methods::slot(o, "input"), error = function(e) NULL)
       is.data.frame(v) && "combustion" %in% names(v) &&
-        any(!is.na(v$combustion) & v$combustion > 0)
+        any(!is.na(v$combustion) & v$combustion != 0)
     }, logical(1)),
     stop("build_topia(techs = ): unknown keyword \"", kw, "\". Built: ",
          "\"vre\" (declares a weather series), \"thermal\" (burns its ",

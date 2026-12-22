@@ -482,17 +482,21 @@ setMethod(
       force_cols_classes()
     scen <- update_parameter(scen, "pAggregateFactor", dat)
 
-    ## mUpComm | mLoComm | mFxComm ####
+    ## mUpComm | mLoComm | mFxComm; none for "FREE" ####
     if (obj@limtype == "UP") {
       param <- "mUpComm"
     } else if (obj@limtype == "LO") {
       param <- "mLoComm"
     } else if (obj@limtype == "FX") {
       param <- "mFxComm"
+    } else if (obj@limtype == "FREE") {
+      param <- NULL
     } else {
       stop("Unrecognized commodity type: ", obj@limtype, " in ", obj@name)
     }
-    scen <- update_parameter(scen, param, data.table(comm = obj@name))
+    if (!is.null(param)) {
+      scen <- update_parameter(scen, param, data.table(comm = obj@name))
+    }
 
     ## mCommTimeslice ####
     comm_timeframe <- obj@timeframe

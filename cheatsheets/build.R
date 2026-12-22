@@ -185,7 +185,12 @@ md_typ <- function(x) {
   parts <- vapply(tokens(x), function(t) {
     switch(t[[1]],
       t = paste0("#", typ_str(t[[2]])),
-      b = paste0("#strong(", typ_str(t[[2]]), ")"),
+      b = {   # a bold `**fun()**` links to its help page, in the text colour
+        u <- fun_link(t[[2]])
+        if (!is.null(u)) note_fun(sub("\\(.*$", "", t[[2]]))
+        r <- paste0("#strong(", typ_str(t[[2]]), ")")
+        if (is.null(u)) r else paste0("#link(", typ_str(u), ")[#text(fill: ink)[", r, "]]")
+      },
       i = paste0("#emph(", typ_str(t[[2]]), ")"),
       l = paste0("#link(", typ_str(t[[3]]), ")[#", typ_str(t[[2]]), "]"),
       c = {
@@ -206,7 +211,12 @@ md_html <- function(x) {
   if (is.null(x) || !length(x)) return("")
   paste(vapply(tokens(x), function(t) {
     s <- html_esc(t[[2]])
-    switch(t[[1]], t = s, b = paste0("<b>", s, "</b>"), i = paste0("<i>", s, "</i>"),
+    switch(t[[1]], t = s, i = paste0("<i>", s, "</i>"),
+      b = {
+        u <- fun_link(t[[2]])
+        if (is.null(u)) paste0("<b>", s, "</b>")
+        else paste0("<a style=\"color:inherit\" href=\"", u, "\"><b>", s, "</b></a>")
+      },
       l = paste0("<a href=\"", t[[3]], "\">", s, "</a>"),
       c = {
         u <- fun_link(t[[2]])
@@ -294,8 +304,23 @@ parse_only <- function(code, where) {
 # Each resolver returns list(typ = <Typst code>, html = <HTML>).
 
 item_text <- function(it, where) {
+  # `head:` starts the line with a heading in the accent colour
+  if (!is.null(it$head)) {
+    return(list(typ = paste0("#subhead(", md_typ(it$head), ", ", if (nzchar(it$text)) md_typ(it$text) else "[]", ")"),
+                html = paste0("<p><b style=\"color:var(--accent)\">", md_html(it$head), "</b> ", md_html(it$text), "</p>")))
+  }
   list(typ = paste0("#para(", md_typ(it$text), ")"),
        html = paste0("<p>", md_html(it$text), "</p>"))
+}
+
+# `side:` lists of items set side by side, in columns of equal width.
+item_side <- function(it, where) {
+  cols <- lapply(it$side, function(cl) lapply(cl, resolve_item, where = where))
+  cell <- function(k) vapply(cols, function(cl) paste(vapply(cl, `[[`, "", k), collapse = "\n"), "")
+  list(typ = sprintf("#grid(columns: (%s), column-gutter: 4mm, %s)", paste(rep("1fr", length(cols)), collapse = ", "),
+                     paste0("[", cell("typ"), "]", collapse = ", ")),
+       html = sprintf("<div class=\"gallery\" style=\"--gc:%d\">%s</div>", length(cols),
+                      paste0("<div>", cell("html"), "</div>", collapse = "")))
 }
 
 item_bullets <- function(it, where) {
@@ -468,8 +493,14 @@ item_figure <- function(it, where) {
   # `show_code: true` prints the figure's code under it (already evaluated).
   if (isTRUE(it$show_code)) {
     code <- sub("\n+$", "", it$figure)
-    code <- sub("\n\\s*draw\\([^\n]*\\)\\s*$", "", code)
+    # the closing `draw()` is dropped unless `show_draw: true`
+    if (!isTRUE(it$show_draw)) code <- sub("\n\\s*draw\\([^\n]*\\)\\s*$", "", code)
     note <- if (is.null(it$note)) "none" else md_typ(it$note)
+    # `lead:` text between the figure and its code
+    if (!is.null(it$lead)) {
+      res$typ <- paste0(res$typ, "\n#para(", md_typ(it$lead), ")")
+      res$html <- paste0(res$html, "<p>", md_html(it$lead), "</p>")
+    }
     res$typ <- paste0(res$typ, "\n", sprintf("#codeblk(%s, note: %s)", typ_str(code), note))
     res$html <- paste0(res$html, "<pre><code class=\"r\">", html_esc(code), "</code></pre>",
                        if (!is.null(it$note)) paste0("<div class=\"cnote\">", md_html(it$note), "</div>") else "")
@@ -541,8 +572,11 @@ item_table <- function(it, where) {
   cells_t <- unlist(lapply(rows, function(r) vapply(r, md_typ, "")))
   cells_h <- vapply(rows, function(r) paste0("<tr>", paste0("<td>", vapply(r, md_html, ""), "</td>", collapse = ""), "</tr>"), "")
   cols <- if (is.null(it$columns)) paste0("(auto, ", paste(rep("1fr", ncol - 1), collapse = ", "), ")") else it$columns
-  list(typ = sprintf("#kvtable(columns: %s, %s)", cols, paste(cells_t, collapse = ", ")),
-       html = paste0("<table class=\"kv\">", paste(cells_h, collapse = ""), "</table>"))
+  # `small: true` sets the table in the size of the comments
+  typ <- sprintf("kvtable(columns: %s, %s)", cols, paste(cells_t, collapse = ", "))
+  list(typ = if (isTRUE(it$small)) paste0("#comment(", typ, ")") else paste0("#", typ),
+       html = paste0("<table class=\"kv\"", if (isTRUE(it$small)) " style=\"font-size:12px\"", ">",
+                     paste(cells_h, collapse = ""), "</table>"))
 }
 
 # A slot of a class, with its columns read from the class catalogue and the
@@ -897,11 +931,11 @@ item_equation <- function(it, where) {
 }
 
 resolve_item <- function(it, where) {
-  kinds <- c("text", "bullets", "fn", "code", "figure", "image", "gallery", "table", "slot", "vars", "params", "has_slot",
+  kinds <- c("side", "text", "bullets", "fn", "code", "figure", "image", "gallery", "table", "slot", "vars", "params", "has_slot",
              "covers", "equations", "equation")
   kind <- intersect(kinds, names(it))
   if (length(kind) != 1) stop(where, ": an item needs exactly one of ", paste(kinds, collapse = "/"))
-  switch(kind, text = item_text(it, where), bullets = item_bullets(it, where),
+  switch(kind, side = item_side(it, where), text = item_text(it, where), bullets = item_bullets(it, where),
          fn = item_fn(it, where), code = item_code(it, where),
          figure = item_figure(it, where), image = item_image(it, where),
          gallery = item_gallery(it, where),
@@ -919,7 +953,10 @@ resolve_panel <- function(p, where) {
   items <- lapply(seq_along(p$items), function(i) resolve_item(p$items[[i]], paste0(where, " #", i)))
   body_t <- paste(vapply(items, `[[`, "", "typ"), collapse = "\n")
   body_h <- paste(vapply(items, `[[`, "", "html"), collapse = "\n")
-  brk <- if (is.null(p$`break`)) "" else switch(p$`break`, column = "#colbreak()\n", page = "#pagebreak()\n",
+  # `break: page` with `columns: n` starts the new page with n columns
+  page_brk <- if (is.null(p$columns)) "#pagebreak()\n" else
+    sprintf("#set page(columns: %d)\n", as.integer(p$columns))
+  brk <- if (is.null(p$`break`)) "" else switch(p$`break`, column = "#colbreak()\n", page = page_brk,
                                                 stop(where, ": break must be column or page"))
   list(typ = sprintf("%s#panel(title: %s, id: %s, colour: %s, breakable: %s)[\n%s\n]\n",
                      brk, md_typ(p$title), typ_str(p$title), colour_typ(p$colour),
@@ -1006,7 +1043,13 @@ build_sheet <- function(spec_file) {
   # through the page columns.
   band_t <- band_h <- character()
   for (b in spec$bands) {
-    cells <- lapply(b$panels, resolve_panel, where = where)
+    # a cell is a panel, or a `stack:` of panels one under another
+    cells <- lapply(b$panels, function(p) {
+      if (is.null(p$stack)) return(resolve_panel(p, where))
+      s <- lapply(p$stack, resolve_panel, where = where)
+      list(typ = paste(vapply(s, `[[`, "", "typ"), collapse = "\n"),
+           html = paste0("<div>", paste(vapply(s, `[[`, "", "html"), collapse = ""), "</div>"))
+    })
     widths <- if (is.null(b$widths)) rep("1fr", length(cells)) else unlist(b$widths)
     band_t <- c(band_t, sprintf("#band((%s), %s)", paste(widths, collapse = ", "),
                                 paste0("[", vapply(cells, `[[`, "", "typ"), "]", collapse = ", ")))
@@ -1077,7 +1120,7 @@ build_sheet <- function(spec_file) {
                                     pkg, base64enc::base64encode(logo)) else ""
   body <- function(standalone, pdf_href) {
     head <- if (standalone) {
-      sprintf("<header>%s<div class=\"titles\"><h1>%s <span>:: %s</span></h1><p>%s</p></div><div class=\"meta\"><a href=\"%s\">PDF</a> &middot; <span class=\"cs-ver\">%s</span> &middot; %s &middot; <a href=\"%s\">%s</a></div></header>",
+      sprintf("<header>%s<div class=\"titles\"><h1>%s <span>- %s</span></h1><p>%s</p></div><div class=\"meta\"><a href=\"%s\">PDF</a> &middot; <span class=\"cs-ver\">%s</span> &middot; %s &middot; <a href=\"%s\">%s</a></div></header>",
               logo_tag, pkg, html_esc(spec$title), md_html(spec$subtitle), pdf_href,
               ver_label, format(Sys.Date()), pkg_url, sub("^https?://", "", pkg_url))
     } else {
@@ -1095,7 +1138,7 @@ build_sheet <- function(spec_file) {
     "<script async src=\"https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-chtml.js\"></script>")
   html <- c("<!doctype html>", "<html lang=\"en\"><head><meta charset=\"utf-8\">",
             "<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">",
-            sprintf("<title>%s :: %s</title>", pkg, html_esc(spec$title)), math_js,
+            sprintf("<title>%s - %s</title>", pkg, html_esc(spec$title)), math_js,
             sprintf("<style>%s</style></head><body class=\"cs-page\">", css),
             body(TRUE, pdf_name(current_sheet)), "</body></html>")
   writeLines(enc2utf8(html), file.path(build_dir, paste0(current_sheet, ".html")), useBytes = TRUE)
