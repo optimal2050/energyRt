@@ -735,8 +735,8 @@ class:
         combustion:
           type: numeric
           description: >
-            combustion factor from 0 to 1 (default 1) to calculate emissions
-            from fuels combustion (commodities intermediate consumption, more broadly)
+            Share of the input burnt, from 0 to 1, for the emissions of its
+            commodity (`emis`). Default 0: an input emits only when declared.
     output:
       type: data.frame
       description: Main commodities output. Main commodities are linked to the process capacity and activity. Their parameters are defined in the `ceff` slot.

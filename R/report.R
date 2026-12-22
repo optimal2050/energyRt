@@ -2072,6 +2072,7 @@ Levelized cost section will be omitted.")
   # -- diagnostics: an interpolation (in memory, discarded) or a given scenario
   diag <- if (is_model && (want("operability_df") || want("diagnostics_note")))
     .report_diagnostics(object, interpolate, scenario) else list()
+  combustion_df <- if (is_model && want("combustion_df")) .report_combustion(object)
 
   # -- configuration (model only) ------------------------------------------
   config_df <- NULL
@@ -2404,7 +2405,7 @@ Levelized cost section will be omitted.")
     geo_full_map = geo_full_map, geo_note = geo_note,
     calendar_full_plot = calendar_full_plot, calendar_note = calendar_note,
     operability_df = diag$df, operability_summary_df = diag$summary,
-    diagnostics_note = diag$note)
+    diagnostics_note = diag$note, combustion_df = combustion_df)
   }
 
   tmpl <- template %||% .report_misc_template(object) %||% "model"
@@ -2466,6 +2467,15 @@ Levelized cost section will be omitted.")
   }
   list(df = if (nrow(op)) op, summary = summary,
        note = if (length(note)) paste(note, collapse = "\n\n"))
+}
+
+# Inputs with emission factors that are not burnt (`check_combustion()`);
+# NULL when there are none or the check fails.
+.report_combustion <- function(x) {
+  cb <- tryCatch(check_combustion(x), error = function(e) NULL)
+  if (is.null(cb) || !nrow(cb)) return(NULL)
+  cb$combustion <- ifelse(is.na(cb$combustion), "not declared", "0")
+  cb
 }
 
 .report_diag_key <- function(interpolate, scenario) {
@@ -3027,6 +3037,7 @@ Levelized cost section will be omitted.")
 
   diag <- if (want("operability_df") || want("diagnostics_note"))
     .report_operability(scen) else list()
+  combustion_df <- if (want("combustion_df")) .report_combustion(scen)
 
   desc <- tryCatch(scen@desc, error = function(e) "")
   if (is.null(desc) || length(desc) == 0) desc <- ""
@@ -3069,7 +3080,7 @@ Levelized cost section will be omitted.")
     levcost_cmp_plot = levcost_cmp_plot,
     levcost_group_plots = levcost_group_plots,
     operability_df = diag$df, operability_summary_df = diag$summary,
-    diagnostics_note = diag$note)
+    diagnostics_note = diag$note, combustion_df = combustion_df)
   }
 
   tmpl <- template %||% .report_misc_template(scen) %||% "scenario"

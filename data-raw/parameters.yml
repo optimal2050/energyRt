@@ -598,6 +598,7 @@ pTradeWeatherIrEff:
   - dst
   defVal: 1.0
   interpolation: back.inter.forth
+  recast: {space: weighted_mean}
   unit: "factor"
   class: trade
   slot: weather
@@ -667,7 +668,7 @@ pTechEmisComm:
   dimSets:
   - tech
   - comm
-  defVal: 1.0
+  defVal: 0.0
   interpolation: back.inter.forth
   unit: "fraction"
   class: technology

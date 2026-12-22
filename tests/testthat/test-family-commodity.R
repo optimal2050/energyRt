@@ -17,7 +17,8 @@ cm_build <- function(tax = NULL, agg_factor = NULL, limtype_extra = NULL) {
     newCommodity("ELC", timeframe = "ANNUAL"),
     newCommodity("CO2", timeframe = "ANNUAL"),
     newSupply("SUP", commodity = "COA", supply = data.frame(cost = 1)),
-    newTechnology("ECOA", input = list(comm = "COA"), output = list(comm = "ELC"),
+    newTechnology("ECOA", input = list(comm = "COA", combustion = 1),
+                  output = list(comm = "ELC"),
                   invcost = list(invcost = 1000), olife = list(olife = 30),
                   cap2act = 1),
     newDemand("DEM", commodity = "ELC", demand = data.frame(demand = 40)))

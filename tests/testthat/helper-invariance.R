@@ -60,7 +60,7 @@ iv_model <- function(..., g = 1, name = "iv", fuel_cost = 0) {
 # long-lived by default. Cost/capacity slots come from `...`.
 iv_tech <- function(name = "E1", input_comm = "GAS", olife = 100L, ...) {
   newTechnology(
-    name, input = list(comm = input_comm), output = list(comm = "ELC"),
+    name, input = list(comm = input_comm, combustion = 1), output = list(comm = "ELC"),
     ceff = data.frame(comm = input_comm, cinp2use = 1),
     cap2act = 1, vintage = data.frame(olife = olife), ...
   )

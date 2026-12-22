@@ -669,8 +669,8 @@ map_mDummyExport <- function(scen, fmp) {
 
 # -- emission-fuel domains -------------------------------------------------- #
 # Links each technology's input commodity (commp) to the emission commodity it
-# generates (comm) via pEmissionFactor; a zero combustion coeff (pTechEmisComm)
-# excludes a tech. Builds mTechEmsFuel (membership-tagged, produced here) and its
+# generates (comm) via pEmissionFactor; only an input with a positive combustion
+# coeff (pTechEmisComm, default 0) burns. Builds mTechEmsFuel (membership-tagged, produced here) and its
 # aggregate mEmsFuelTot. Registered under mEmsFuelTot; mTechEmsFuel is its
 # side-effect (matches the legacy `if mEmsFuelTot %in% want` block).
 map_mEmsFuelTot <- function(scen, fmp) {
@@ -681,13 +681,11 @@ map_mEmsFuelTot <- function(scen, fmp) {
   if (nrow(effac) == 0) return(scen)
   ti <- dplyr::rename(mvTechInp, commp = "comm")   # input fuel -> commp for join
   emis <- .gds(scen, "pTechEmisComm")
-  if (!is.null(emis)) {
-    zero <- emis[!is.na(emis$value) & emis$value == 0, c("tech", "comm"), drop = FALSE]
-    if (nrow(zero) > 0) {
-      zero <- dplyr::rename(zero, commp = "comm")
-      ti <- dplyr::anti_join(ti, zero, by = c("tech", "commp"))
-    }
-  }
+  if (is.null(emis)) return(scen)
+  burnt <- emis[!is.na(emis$value) & emis$value > 0, c("tech", "comm"), drop = FALSE]
+  if (nrow(burnt) == 0) return(scen)
+  burnt <- dplyr::distinct(dplyr::rename(burnt, commp = "comm"))
+  ti <- dplyr::semi_join(ti, burnt, by = c("tech", "commp"))
   ems  <- merge0(effac, ti, by = "commp")
   keep <- intersect(c("tech", "comm", "commp", "region", "year", "timeslice"),
                     colnames(ems))

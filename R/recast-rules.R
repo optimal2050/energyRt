@@ -273,6 +273,7 @@ NULL
   "trade",      "weather",          "wafs.fx",       "weighted_mean", NA,
   "trade",      "weather",          "wafs.lo",       "weighted_mean", NA,
   "trade",      "weather",          "wafs.up",       "weighted_mean", NA,
+  "trade",      "weather",          "wteff",         "weighted_mean", NA,
   "weather",    "cluster",          "order",         "copy",          NA,
   "weather",    "weather",          "wval",          "weighted_mean", "weighted_mean"
 )

@@ -239,7 +239,7 @@ utils::globalVariables(
       lab_par = make_label(
         paste0(unique(parameter), ":"),
         in_brackets = format_value_range(value),
-        two_lines = FALSE
+        two_lines = FALSE, bracket_type = NULL
       ),
       .groups = "drop"
     ) |>
@@ -249,6 +249,10 @@ utils::globalVariables(
   # auxiliary inputs ####
   aux_tbl <- object@aux |>
     full_join(object@aeff, by = "acomm")
+  # a flow declared at a rate of 0 only is drawn, at 0; a zero beside another
+  # rate of the same flow is not
+  rate <- rowSums(abs(as.matrix(select(aux_tbl, matches("ainp|aout")))), na.rm = TRUE)
+  zero_aux <- setdiff(aux_tbl$acomm, aux_tbl$acomm[rate != 0])
 
   ainp <- aux_tbl |>
     select(
@@ -258,11 +262,12 @@ utils::globalVariables(
     ) |>
     rowwise() |>
     mutate(
+      declared = any(!is.na(c_across(matches("ainp")))),
       ainp = sum(abs(c_across(matches("ainp"))), na.rm = TRUE)
     ) |>
-    filter(ainp != 0) |>
+    filter(ainp != 0 | (declared & acomm %in% zero_aux)) |>
     # drop numeric columns columns with all NAs
-    select(-where(~ all(is.na(.)) & is.numeric(.)), -ainp) |>
+    select(-where(~ all(is.na(.)) & is.numeric(.)), -ainp, -declared) |>
     mutate(io = "ainp", .before = 1)
   ainp
 
@@ -275,11 +280,12 @@ utils::globalVariables(
     ) |>
     rowwise() |>
     mutate(
+      declared = any(!is.na(c_across(matches("aout")))),
       aout = sum(abs(c_across(matches("aout"))), na.rm = TRUE)
     ) |>
-    filter(aout != 0) |>
+    filter(aout != 0 | (declared & acomm %in% zero_aux)) |>
     # drop numeric columns columns with all NAs
-    select(-where(~ all(is.na(.)) & is.numeric(.)), -aout) |>
+    select(-where(~ all(is.na(.)) & is.numeric(.)), -aout, -declared) |>
     mutate(io = "aout", .before = 1)
   aout
 
@@ -302,7 +308,7 @@ utils::globalVariables(
           paste0(unique(parameter), ":"),
           in_brackets = format_value_range(value),
           two_lines = FALSE,
-          bracket_type = "square"
+          bracket_type = NULL
         ),
         .groups = "keep"
       ) |>
@@ -666,9 +672,9 @@ utils::globalVariables(
 )
 
 # Combustion factors of a technology's inputs, named by commodity; NULL when
-# nothing burns. An input is marked when its `combustion` is declared and not 0.
-# Commodities given to `draw()` refine this: one with emission factors is
-# marked at the default factor of 1 too, one without them is not marked.
+# nothing burns. An input is marked when its `combustion` is declared and not 0
+# (the default is 0). A commodity given to `draw()` without emission factors is
+# not marked.
 #' @noRd
 .draw_combustion <- function(object, comms = list()) {
   inp <- object@input
@@ -678,7 +684,6 @@ utils::globalVariables(
     emits <- vapply(comms, function(cm) nrow(cm@emis) > 0, logical(1))
     names(emits) <- vapply(comms, function(cm) cm@name, character(1))
     known <- names(v) %in% names(emits)
-    v[known & is.na(v)] <- 1
     v[known][!emits[names(v)[known]]] <- 0
   }
   v <- v[!is.na(v) & v != 0]
@@ -712,7 +717,7 @@ utils::globalVariables(
         if (any(!is.na(funit) & nzchar(funit))) {
           paste0(" ", paste(unique(funit[!is.na(funit)]), collapse = "/"))
         } else ""),
-        two_lines = FALSE, bracket_type = "square"),
+        two_lines = FALSE, bracket_type = NULL),
       unit = {
         fu <- unique(funit[!is.na(funit) & grepl("/", funit, fixed = TRUE)])
         if (length(fu)) sub("/.*$", "", fu[1]) else NA_character_
@@ -729,6 +734,7 @@ utils::globalVariables(
     ungroup() |>
     select(io, acomm, comm, unit, parameter, lab_par, lab_txt)
 }
+
 # The weather links on a technology's efficiencies: one row per efficiency,
 # commodity or group, and series (`wcinp2use` ... `wginp2use` in `@weather`).
 #' @noRd
@@ -763,7 +769,6 @@ utils::globalVariables(
   }
   tbl
 }
-
 
 # The combustion mark: a circle of radius `size` inches (an absolute size, so
 # it keeps its proportion to the arrows and labels on any figure size) centred
@@ -3289,7 +3294,8 @@ draw_process <- function(
       )
 
 
-      y_inp_use_act <- 0.5 + box_height / 2 - 0.03
+      # headers hang a fixed distance under the top edge, whatever the figure size
+      y_inp_use_act <- grid::unit(0.5 + box_height / 2, "npc") - grid::unit(10, "pt")
 
       # Inputs ####
 

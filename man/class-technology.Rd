@@ -24,7 +24,7 @@ shocks (weather factors).
 \item{comm}{character. Name of the input commodity.}
 \item{unit}{character. Unit of the input commodity.}
 \item{group}{character. Name of input-commodities-group.}
-\item{combustion}{numeric. combustion factor from 0 to 1 (default 1) to calculate emissions from fuels combustion (commodities intermediate consumption, more broadly)
+\item{combustion}{numeric. Share of the input burnt, from 0 to 1, for the emissions of its commodity (\code{emis}). Default 0: an input emits only when declared.
 }
 }}
 

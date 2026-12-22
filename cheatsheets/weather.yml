@@ -188,4 +188,19 @@ panels:
           - 'A series with a `year` column changes over the horizon; without one it repeats in every year.'
           - 'The series is data apart from the processes: replace the `weather` object in the repository and the same technologies run on another weather year.'
 
+  - title: Efficiencies and other parameters
+    items:
+      - table:
+          - ['`wcinp2use`', 'technology `ceff$cinp2use`, of `comm`']
+          - ['`wuse2cact`', 'technology `ceff$use2cact`, of `comm`']
+          - ['`wcact2cout`', 'technology `ceff$cact2cout`, of `comm`']
+          - ['`wcinp2ginp`', 'technology `ceff$cinp2ginp`, of `comm`']
+          - ['`wginp2use`', 'technology `geff$ginp2use`, of `group`']
+          - ['`inp.weff`', 'storage `seff$inp.eff`']
+          - ['`out.weff`', 'storage `seff$out.eff`']
+          - ['`stg.weff`', 'storage `seff$stg.eff`']
+          - ['`wteff`', 'trade `trade$teff`, of `src`, `dst`']
+          - ['`w` + column', 'any other timeslice parameter: `wvarom`, `wcost`, `stg.wvarom`; one weather year']
+        columns: '(auto, 1fr)'
+
 see_also: [technology, supply-demand, storage, variants, time]

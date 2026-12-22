@@ -287,7 +287,8 @@ test_that("the sweep's cases are real catalogue entries, and the gap is stated",
   # (248, 198 wildcardable: + `demand@weather` wdem and `demand@scale` scale,
   # the second by year and region)
   # (254, 204 wildcardable: + the six capacity links of `trade@aeff`)
+  # (263: + the nine weather factors on efficiencies, not wildcardable)
   expect_equal(nrow(wildcardable), 204L)
-  expect_equal(nrow(cat_tbl), 254L)
+  expect_equal(nrow(cat_tbl), 263L)
   expect_gte(length(driven), 6L)
 })

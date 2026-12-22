@@ -48,6 +48,7 @@ why it is named rather than hidden.
 \code{\link[=verify_solution]{verify_solution()}}
 
 Other validation:
+\code{\link[=check_combustion]{check_combustion()}},
 \code{\link[=check_model_levels]{check_model_levels()}}
 }
 \concept{validation}

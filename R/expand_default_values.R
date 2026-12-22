@@ -41,10 +41,8 @@
   pTechUse2cact  = "mvTechOut",        # use->activity domain is the OUTPUT comm
   pTechCact2cout = "mvTechOut",
   pStorageAf     = "mvStorageLevel",
-  # combustion factor (defVal 1) is read only on the tech input-commodity set;
-  # GAMS has no native default, so absent tuples read as 0 and zero out all
-  # fuel-combustion emissions. Materialise 1.0 over mTechInpComm (explicit 0s,
-  # e.g. non-combusting feedstock, are preserved by .densify_one).
+  # combustion factor (defVal 0) is read only on the tech input-commodity set;
+  # densified over mTechInpComm, declared values preserved by .densify_one.
   pTechEmisComm  = "mTechInpComm",
   # Each efficiency is read on the domain of the flow it scales, NOT the level's.
   # `inp.eff`/`out.eff` are indexed by the INPUT / OUTPUT commodity (they are
@@ -61,6 +59,8 @@
   pTradeWeatherAf     = "mTradeWeatherAfUp",
   pTradeWeatherAfs    = "mTradeWeatherAfsUp",
   pTechWeatherAfc     = "mTechWeatherAfcUp",
+  pSupWeather         = "mSupWeatherUp",
+  pDemWeather         = "mDemWeather",
   pTechWeatherCinp2use = "mTechWeatherCinp2use",
   pTechWeatherUse2cact = "mTechWeatherUse2cact",
   pTechWeatherCact2cout = "mTechWeatherCact2cout",
@@ -70,8 +70,6 @@
   pStorageWeatherOutEff = "mStorageWeatherOutEff",
   pStorageWeatherStgEff = "mStorageWeatherStgEff",
   pTradeWeatherIrEff = "mTradeWeatherIrEff",
-  pSupWeather         = "mSupWeatherUp",
-  pDemWeather         = "mDemWeather",
   # read in `eqDemInp` for each demand of the commodity: no single map holds
   # (dem, region, year), so the domain is the two joined
   pDemScale           = list(join = c("mDemComm", "mvDemInp")),

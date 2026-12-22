@@ -421,8 +421,8 @@ setMethod("initialize", "technology", function(.Object, ...) {
 #'   input = data.frame(
 #'     comm = "COAL", # name of input commodity
 #'     unit = "MMBtu", # unit of the input commodity
-#'     # combustion factor from 0 to 1 (default 1) to calculate emissions
-#'     # from fuels combustion (commodities intermediate consumption, more broadly)
+#'     # share of the input burnt (0-1, default 0); emissions follow the
+#'     # commodity's emission factors only where it is declared
 #'     combustion = 1
 #'   ),
 #'   output = data.frame(
@@ -629,7 +629,7 @@ checkInpOut <- function(tech) {
   ctype[icomm, c("group", "unit")] <- tech@input[, c("group", "unit")]
   ctype[ocomm, c("group", "unit")] <- tech@output[, c("group", "unit")]
   ctype[["comb"]] <- rep(0, nrow(ctype))
-  tech@input$combustion[is.na(tech@input$combustion)] <- 1
+  tech@input$combustion[is.na(tech@input$combustion)] <- 0
   ctype[tech@input$comm, "comb"] <- tech@input$combustion
   aux <- data.frame(
     input = logical(),

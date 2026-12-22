@@ -48,6 +48,7 @@ check_model_levels(mod)
 \code{\link[=aggregate_model_regions]{aggregate_model_regions()}}
 
 Other validation:
+\code{\link[=check_combustion]{check_combustion()}},
 \code{\link[=verify_aggregation]{verify_aggregation()}}
 }
 \concept{validation}

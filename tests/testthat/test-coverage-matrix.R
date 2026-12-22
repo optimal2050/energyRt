@@ -91,8 +91,10 @@ test_that("matrix rows assemble from package metadata with expected arithmetic",
   # (168 numpars = + pDemScale, the scale of a demand by year)
   # (174 numpars = + the six capacity links of a trade, pTradeNCap2AInp and
   # its siblings)
-  expect_equal(unname(counts[["map"]]), 367)
-  expect_equal(unname(counts[["numpar"]]), 174)
+  # (376 maps, 183 numpars = + the nine weather factors on efficiencies,
+  # pTechWeatherCinp2use ... pTradeWeatherIrEff, and their maps)
+  expect_equal(unname(counts[["map"]]), 376)
+  expect_equal(unname(counts[["numpar"]]), 183)
   expect_equal(unname(counts[["bounds"]]), 41)
   expect_equal(unname(counts[["equation"]]), 184)
   expect_gte(unname(counts[["variable"]]), 93)

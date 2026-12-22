@@ -143,7 +143,7 @@ tm_ECOA <- newTechnology(
 # activity. Replaces tm_ECOA in the tm_flows tier and above.
 tm_ECOA_aux <- newTechnology(
   name = "ECOA",
-  input = list(comm = "COA"),
+  input = list(comm = "COA", combustion = 1),
   output = list(comm = "ELC"),
   aux = data.frame(acomm = "WAT", unit = "Mm3"),
   aeff = rbind(

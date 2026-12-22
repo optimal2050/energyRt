@@ -281,7 +281,8 @@ test_that("trade carries units, where it carried none", {
   t <- cp[cp$class == "trade" & !is.na(cp$column) & !is.na(cp$parameter), ]
   expect_equal(sum(is.na(t$unit)), 0L)
   # (45 = + the six capacity links of `@aeff`: ncap, pho and ret, in and out)
-  expect_equal(nrow(t), 45L)
+  # (46 = + `@weather$wteff`, the weather factor on the trade efficiency)
+  expect_equal(nrow(t), 46L)
   u <- function(sl, co) t$unit[t$slot == sl & t$column == co]
   # ruled from the class documentation rather than by analogy
   expect_equal(u("trade", "teff"), "fraction")        # a delivered fraction

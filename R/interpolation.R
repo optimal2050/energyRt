@@ -1100,10 +1100,10 @@ interpolate_model <- function(object, name = NULL, ..., base = NULL,
   # endpoint. Name both edges rather than silently mis-charging.
   .check_cost_regions(scen@model, as.character(scen@settings@region),
                       .known_regions)
+  # inputs with emission factors that do not burn (combustion defaults to 0)
+  .say_combustion(scen@model)
 
-  # Advisory only: a geoscale is presentation metadata, so a region it does not
-  # cover is a warning (that region simply will not appear on a map), never an
-  # error. `@region` stays authoritative.
+  # Every model region must be in the geoscale, at its levels.
   .gs <- getGeoscale(scen)
   if (!is.null(.gs)) check_geoscale_regions(.gs, scen@settings@region)
 

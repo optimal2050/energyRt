@@ -27,7 +27,7 @@ continue. Upgrading from 0.50 is not a drop-in: see *Breaking changes*.
 
 ## New features
 
-* Efficiencies can follow a weather series: `wcinp2use`, `wuse2cact`, `wcact2cout`, `wcinp2ginp`, `wginp2use` in a technology's `@weather`, `inp.weff`, `out.weff`, `stg.weff` in a storage's and `wteff` in a trade's multiply the efficiency by coefficient Ã— series in each timeslice, with several weather years too.
+* Efficiencies can follow a weather series: `wcinp2use`, `wuse2cact`, `wcact2cout`, `wcinp2ginp`, `wginp2use` in a technology's `@weather`, `inp.weff`, `out.weff`, `stg.weff` in a storage's and `wteff` in a trade's multiply the efficiency by coefficient × series in each timeslice, with several weather years too.
 * Any other parameter with a timeslice dimension can follow a weather series too: a `w` + column in a process's `@weather` (`wvarom`, `wcost`, `stg.wvarom`, `wact2aout` with `acomm`) scales it at interpolation, by coefficient × series in each timeslice. It reads one weather year.
 * `interpolate_model(fold = )` takes `"wyear"`: `pWeather` keeps one row instead of one per weather year where every series is the same in each of them.
 * A geoscale now supplies the region set: with `geoscale =` attached and no `region =`, `config@region` takes the members of the geoscale's finest geoframe, the way a calendar supplies the timeslices and a horizon the years. An explicit `region` wins, and clearing the geoscale does not clear the regions. A one-geoframe `geoscale_from_leaftable()` is therefore a flat region declaration, and neither constructor needs geometry.
@@ -903,6 +903,8 @@ continue. Upgrading from 0.50 is not a drop-in: see *Breaking changes*.
 
 * `check_geoscale_regions()` stops with an error on a model region the geoscale lacks; it warned.
 
+* `technology@input$combustion` defaults to 0: an input emits only where `combustion` is declared, `input = list(comm = "COA", combustion = 1)`. It was 1, so every input with emission factors emitted, fuel used as feedstock included. A model that left it unset loses those emissions: `interpolate_model()` lists the inputs with emission factors that are not burnt, and `check_combustion()` returns them, as do the model and scenario reports.
+
 * A weather factor needs the bound it multiplies, declared on the same side: `waf`, `wafs`, `wafc` and `wava` without a matching `af`, `afs`, `afc` or `ava` are refused by `interpolate_model()` and warned about at construction (`.fx` covers both sides). A factor is a multiplier inside its family's bound equation, so on its own it constrained nothing: `wafs` was inert, a supply's `wava.up` left the supply uncapped, and `waf.fx` only looked like a fix because `pTechAf`'s upper default is 1. Declaring `af.fx = 1` (or `af.up = 1`) beside the factor reproduces the previous numbers exactly; the shipped `topia` model and the test goldens now do.
 
 * The shipped calendar and horizon catalogues are `en_calendars` and `en_horizons`; they were `calendars` and `horizons`. `timescales` ships its own catalogue, and both packages called it `calendars` and both carried `d365_h24`, so whichever was attached second decided what the bare name meant -- `newModel()` then refused a `timescales::Calendar` as not being a `calendar`. There is no alias: the old names are gone.
@@ -1180,6 +1182,12 @@ continue. Upgrading from 0.50 is not a drop-in: see *Breaking changes*.
   profiles are built for; `"m12_h24"` and `"topia_seasons"` are removed.
 
 ## Bug fixes
+
+* `draw()` keeps the `inp`, `ginp`, `use`, `act` and `out` headers just under the top edge of the box; in a small figure they ran over it.
+
+* `draw()` shows an auxiliary flow of a technology declared at a rate of 0; it left it out.
+
+* `draw()` writes the values of a technology without brackets, `cinp2use: 0.4`; they were in `()` or `[]` by the type of the flow. `[lo,up]` is the range of a share in a group.
 
 * A model saved before a slot existed gets it from the class default in `update()` of its configuration and in `interpolate_model()`; they stopped with "no slot of name `units`".
 

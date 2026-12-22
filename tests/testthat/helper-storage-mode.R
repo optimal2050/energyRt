@@ -48,7 +48,7 @@ sm_model <- function(name = "SM", demand = 5, land = 1000, per_gw = 2,
                 demand = data.frame(region = "R1", demand = demand)),
       newTechnology(
         "EGAS",
-        input = data.frame(comm = "GAS", unit = "PJ"),
+        input = data.frame(comm = "GAS", unit = "PJ", combustion = 1),
         output = data.frame(comm = "ELC", unit = "GWh"),
         aux = data.frame(acomm = "LAND", unit = "km2"),
         aeff = data.frame(acomm = "LAND", cap2ainp = per_gw),

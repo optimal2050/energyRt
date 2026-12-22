@@ -56,7 +56,7 @@ sv_model <- function(..., cal, name = "sv", fuel_cost = 1) {
 
 sv_tech <- function(name = "E1", input_comm = "GAS", ...) {
   newTechnology(
-    name, input = list(comm = input_comm), output = list(comm = "ELC"),
+    name, input = list(comm = input_comm, combustion = 1), output = list(comm = "ELC"),
     ceff = data.frame(comm = input_comm, cinp2use = 1),
     cap2act = 1, vintage = data.frame(olife = 100L), ...
   )
@@ -148,7 +148,7 @@ test_that("ANNUAL-timeframe processes are sampling-invariant", {
                 supply = data.frame(region = "R1", cost = 1)),
       newDemand("DEM_HEA", commodity = "HEA",
                 demand = data.frame(region = "R1", demand = 10)),
-      newTechnology("EANN", input = list(comm = "GAS"),
+      newTechnology("EANN", input = list(comm = "GAS", combustion = 1),
                     output = list(comm = "HEA"),
                     ceff = data.frame(comm = "GAS", cinp2use = 1),
                     cap2act = 1, vintage = data.frame(olife = 100L),

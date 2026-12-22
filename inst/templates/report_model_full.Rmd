@@ -54,6 +54,7 @@ params:
   operability_df: NULL
   operability_summary_df: NULL
   diagnostics_note: NULL
+  combustion_df: NULL
 header-includes:
   - \usepackage{booktabs}
   - \usepackage{longtable}
@@ -181,6 +182,12 @@ if (!is.null(params$operability_summary_df))
   tbl(params$operability_summary_df, caption = "Processes that cannot operate, by reason")
 if (!is.null(params$operability_df))
   tbl(params$operability_df, caption = "Where and when", max_rows = 60)
+```
+
+```{r en-combustion, results='asis', eval=!is.null(params$combustion_df)}
+cat("## Inputs with emission factors that are not burnt\n\n")
+cat("Their `combustion` is 0 or not declared, so they emit nothing.\n\n")
+tbl(params$combustion_df, caption = "Emitting inputs with combustion 0", max_rows = 60)
 ```
 
 ```{r en-levcost, results='asis', eval=!is.null(params$levcost_cmp_plot) || !is.null(params$levcost_df)}

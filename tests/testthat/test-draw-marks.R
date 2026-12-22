@@ -61,16 +61,46 @@ test_that("icons = FALSE fills the circle instead of drawing a flame", {
   expect_equal(sum(flat == "GRID.circle") - sum(none == "GRID.circle"), 2L)
 })
 
-test_that("commodities given to draw() tell which inputs emit", {
+test_that("an input is marked as burnt only where combustion is declared", {
   bare <- dm_tech(rep(NA_real_, 3))
   coa <- newCommodity("COA", emis = data.frame(comm = "CO2", emis = 94))
   wat <- newCommodity("WAT")
   none <- dm_grobs(draw(bare))
+  # combustion defaults to 0: an emitting commodity does not mark an input
   with <- dm_grobs(draw(bare, coa, wat))
-  expect_equal(sum(with == "GRID.circle") - sum(none == "GRID.circle"), 1L)
+  expect_equal(sum(with == "GRID.circle"), sum(none == "GRID.circle"))
+  burnt <- dm_grobs(draw(dm_tech(c(1, NA, NA)), coa, wat))
+  expect_equal(sum(burnt == "GRID.circle") - sum(none == "GRID.circle"), 1L)
   # a declared factor on a commodity without emission factors is not marked
   declared <- dm_grobs(draw(dm_tech(c(1, NA, 1)), wat))
   expect_equal(sum(declared == "GRID.circle") - sum(none == "GRID.circle"), 1L)
+})
+
+test_that("a technology writes a value without brackets, whatever the flow", {
+  coa <- newCommodity("COA", emis = data.frame(comm = "CO2", emis = 94))
+  tec <- newTechnology("ECOA",
+    input = data.frame(comm = "COA", combustion = 1),
+    output = data.frame(comm = "ELC"),
+    ceff = data.frame(comm = "COA", cinp2use = 0.4),
+    aux = data.frame(acomm = "WAT"),
+    aeff = data.frame(acomm = "WAT", act2ainp = 1.5))
+  txt <- dm_text(draw(tec, coa))
+  expect_true(all(c("cinp2use: 0.40", "act2ainp: 1.50") %in% txt))
+  expect_true(dm_has(txt, "emis: 94.00"))
+  expect_false(any(grepl("[][]", txt)))
+})
+
+test_that("an auxiliary flow declared at 0 is drawn, a filler 0 is not", {
+  tec <- newTechnology("ECOA",
+    input = data.frame(comm = "COA"), output = data.frame(comm = "ELC"),
+    aux = data.frame(acomm = c("WAT", "SOX", "NOX")),
+    aeff = data.frame(acomm = c("WAT", "SOX"), act2ainp = c(0, 0),
+                      act2aout = c(NA, 0.5)))
+  txt <- dm_text(draw(tec))
+  expect_true("act2ainp: 0" %in% txt)
+  expect_equal(sum(txt == "act2ainp: 0"), 1L)   # not for SOX
+  expect_true("act2aout: 0.50" %in% txt)
+  expect_false("NOX" %in% txt)                       # no rate declared
 })
 
 test_that("every bracket style draws, and flow lines drop the column headers", {
