@@ -207,7 +207,7 @@
 .open_slots <- list(
   technology = c("defVal", "interpolation", "weather"),
   storage = c("defVal", "interpolation", "weather"),
-  trade = c("defVal", "interpolation"),
+  trade = c("defVal", "interpolation", "weather"),
   supply = c("defVal", "interpolation", "weather"),
   demand = c("defVal", "interpolation"),
   import = c("defVal", "interpolation"),

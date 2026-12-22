@@ -1593,6 +1593,8 @@ interpolate_model <- function(object, name = NULL, ..., base = NULL,
   .step(verbose, "calendar-filter: restricting parameters to declared timeslices")
   scen <- .filter_params_by_declared_timeslices(scen, verbose)
   scen <- .filter_params_by_declared_regions(scen, verbose)
+  # `w` columns of a process's @weather scale their timeslice parameters
+  scen <- .apply_weather_scaling(scen)
 
   #============================================================================#
   # Equivalent annual cost (EAC) ####

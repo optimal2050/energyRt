@@ -358,7 +358,8 @@ materialize_weather <- function(weather, transform, ...) {
   if (is.null(wt) || !nrow(wt) || !"transform" %in% names(wt)) return(NULL)
   act <- which(!is.na(wt$transform) & wt$transform != "")
   if (!length(act)) return(NULL)
-  structural <- .weather_link_structural[[class(el)[1]]]
+  structural <- c(.weather_link_structural[[class(el)[1]]],
+                  .weather_scaling_cols(class(el)[1]))
   for (i in act) {
     wname <- wt$weather[i]
     tname <- wt$transform[i]
