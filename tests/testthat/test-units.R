@@ -16,7 +16,7 @@ test_that("aeff units resolve both comm and acomm from the row", {
   u <- as.data.frame(getUnits(.units_tech(), slots = "aeff"))
   r <- u[u$parameter == "cinp2ainp", ]
   expect_equal(nrow(r), 1L)
-  expect_equal(r$unit, "PJ/kt")
+  expect_equal(r$unit, "kt/PJ")   # aux per unit of the driver
   expect_equal(r$comm, "GAS/CO2")
 })
 

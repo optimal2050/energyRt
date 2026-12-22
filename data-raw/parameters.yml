@@ -882,7 +882,7 @@ pTechGinp2use:
   defVal: 1.0
   interpolation: back.inter.forth
   recast: {space: weighted_mean, time: weighted_mean}
-  unit: "{group}/{use}"
+  unit: "{use}/{group}"
   class: technology
   slot: geff
   colName: ginp2use
@@ -898,7 +898,7 @@ pTechCinp2ginp:
   defVal: 1.0
   interpolation: back.inter.forth
   recast: {space: weighted_mean, time: weighted_mean}
-  unit: "{comm}/{group}"
+  unit: "{group}/{comm}"
   class: technology
   slot: ceff
   colName: cinp2ginp
@@ -914,7 +914,7 @@ pTechUse2cact:
   defVal: 1.0
   interpolation: back.inter.forth
   recast: {space: weighted_mean, time: weighted_mean}
-  unit: "{use}/{activity}"
+  unit: "{activity}/{use}"
   class: technology
   slot: ceff
   colName: use2cact
@@ -930,7 +930,7 @@ pTechAct2AInp:
   defVal: 0.0
   interpolation: back.inter.forth
   recast: {space: weighted_mean, time: weighted_mean}
-  unit: "{activity}/{acomm}"
+  unit: "{acomm}/{activity}"
   class: technology
   slot: aeff
   colName: act2ainp
@@ -946,7 +946,7 @@ pTechCap2AInp:
   defVal: 0.0
   interpolation: back.inter.forth
   recast: {space: weighted_mean, time: weighted_mean}
-  unit: "{capacity}/{acomm}"
+  unit: "{acomm}/{capacity}"
   class: technology
   slot: aeff
   colName: cap2ainp
@@ -962,7 +962,7 @@ pTechAct2AOut:
   defVal: 0.0
   interpolation: back.inter.forth
   recast: {space: weighted_mean, time: weighted_mean}
-  unit: "{activity}/{acomm}"
+  unit: "{acomm}/{activity}"
   class: technology
   slot: aeff
   colName: act2aout
@@ -978,7 +978,7 @@ pTechCap2AOut:
   defVal: 0.0
   interpolation: back.inter.forth
   recast: {space: weighted_mean, time: weighted_mean}
-  unit: "{capacity}/{acomm}"
+  unit: "{acomm}/{capacity}"
   class: technology
   slot: aeff
   colName: cap2aout
@@ -994,7 +994,7 @@ pTechNCap2AInp:
   defVal: 0.0
   interpolation: back.inter.forth
   recast: {space: weighted_mean, time: weighted_mean}
-  unit: "{capacity}/{acomm}"
+  unit: "{acomm}/{capacity}"
   class: technology
   slot: aeff
   colName: ncap2ainp
@@ -1010,7 +1010,7 @@ pTechNCap2AOut:
   defVal: 0.0
   interpolation: back.inter.forth
   recast: {space: weighted_mean, time: weighted_mean}
-  unit: "{capacity}/{acomm}"
+  unit: "{acomm}/{capacity}"
   class: technology
   slot: aeff
   colName: ncap2aout
@@ -1029,7 +1029,7 @@ pTechPho2AInp:
   interpolation: back.inter.forth
   colName: pho2ainp
   recast: {space: weighted_mean, time: weighted_mean}
-  unit: "{capacity}/{acomm}"
+  unit: "{acomm}/{capacity}"
   class: technology
   slot: aeff
 pTechPho2AOut:
@@ -1045,7 +1045,7 @@ pTechPho2AOut:
   interpolation: back.inter.forth
   colName: pho2aout
   recast: {space: weighted_mean, time: weighted_mean}
-  unit: "{capacity}/{acomm}"
+  unit: "{acomm}/{capacity}"
   class: technology
   slot: aeff
 pTechRet2AInp:
@@ -1061,7 +1061,7 @@ pTechRet2AInp:
   interpolation: back.inter.forth
   colName: ret2ainp
   recast: {space: weighted_mean, time: weighted_mean}
-  unit: "{capacity}/{acomm}"
+  unit: "{acomm}/{capacity}"
   class: technology
   slot: aeff
 pTechRet2AOut:
@@ -1077,7 +1077,7 @@ pTechRet2AOut:
   interpolation: back.inter.forth
   colName: ret2aout
   recast: {space: weighted_mean, time: weighted_mean}
-  unit: "{capacity}/{acomm}"
+  unit: "{acomm}/{capacity}"
   class: technology
   slot: aeff
 pStoragePho2AInp:
@@ -1093,7 +1093,7 @@ pStoragePho2AInp:
   interpolation: back.inter.forth
   colName: pho2ainp
   recast: {space: weighted_mean, time: weighted_mean}
-  unit: "{capacity}/{acomm}"
+  unit: "{acomm}/{capacity}"
   class: storage
   slot: aeff
 pStoragePho2AOut:
@@ -1109,7 +1109,7 @@ pStoragePho2AOut:
   interpolation: back.inter.forth
   colName: pho2aout
   recast: {space: weighted_mean, time: weighted_mean}
-  unit: "{capacity}/{acomm}"
+  unit: "{acomm}/{capacity}"
   class: storage
   slot: aeff
 pStorageRet2AInp:
@@ -1125,7 +1125,7 @@ pStorageRet2AInp:
   interpolation: back.inter.forth
   colName: ret2ainp
   recast: {space: weighted_mean, time: weighted_mean}
-  unit: "{capacity}/{acomm}"
+  unit: "{acomm}/{capacity}"
   class: storage
   slot: aeff
 pStorageRet2AOut:
@@ -1141,7 +1141,7 @@ pStorageRet2AOut:
   interpolation: back.inter.forth
   colName: ret2aout
   recast: {space: weighted_mean, time: weighted_mean}
-  unit: "{capacity}/{acomm}"
+  unit: "{acomm}/{capacity}"
   class: storage
   slot: aeff
 pTechCinp2AInp:
@@ -1157,7 +1157,7 @@ pTechCinp2AInp:
   defVal: 0.0
   interpolation: back.inter.forth
   recast: {space: weighted_mean, time: weighted_mean}
-  unit: "{comm}/{acomm}"
+  unit: "{acomm}/{comm}"
   class: technology
   slot: aeff
   colName: cinp2ainp
@@ -1174,7 +1174,7 @@ pTechCout2AInp:
   defVal: 0.0
   interpolation: back.inter.forth
   recast: {space: weighted_mean, time: weighted_mean}
-  unit: "{comm}/{acomm}"
+  unit: "{acomm}/{comm}"
   class: technology
   slot: aeff
   colName: cout2ainp
@@ -1191,7 +1191,7 @@ pTechCinp2AOut:
   defVal: 0.0
   interpolation: back.inter.forth
   recast: {space: weighted_mean, time: weighted_mean}
-  unit: "{comm}/{acomm}"
+  unit: "{acomm}/{comm}"
   class: technology
   slot: aeff
   colName: cinp2aout
@@ -1208,7 +1208,7 @@ pTechCout2AOut:
   defVal: 0.0
   interpolation: back.inter.forth
   recast: {space: weighted_mean, time: weighted_mean}
-  unit: "{comm}/{acomm}"
+  unit: "{acomm}/{comm}"
   class: technology
   slot: aeff
   colName: cout2aout
@@ -1224,7 +1224,7 @@ pTechCact2cout:
   defVal: 1.0
   interpolation: back.inter.forth
   recast: {space: weighted_mean, time: weighted_mean}
-  unit: "{activity}/{comm}"
+  unit: "{comm}/{activity}"
   class: technology
   slot: ceff
   colName: cact2cout
@@ -1240,7 +1240,7 @@ pTechCinp2use:
   defVal: 1.0
   interpolation: back.inter.forth
   recast: {space: weighted_mean, time: weighted_mean}
-  unit: "{comm}/{use}"
+  unit: "{use}/{comm}"
   class: technology
   slot: ceff
   colName: cinp2use
@@ -2135,7 +2135,7 @@ pStorageStg2AInp:
   interpolation: back.inter.forth
   colName: stg2ainp
   recast: {space: weighted_mean, time: weighted_mean}
-  unit: "{comm}/{acomm}"
+  unit: "{acomm}/{comm}"
   class: storage
   slot: aeff
 pStorageStg2AOut:
@@ -2151,7 +2151,7 @@ pStorageStg2AOut:
   interpolation: back.inter.forth
   colName: stg2aout
   recast: {space: weighted_mean, time: weighted_mean}
-  unit: "{comm}/{acomm}"
+  unit: "{acomm}/{comm}"
   class: storage
   slot: aeff
 pStorageCinp2AInp:
@@ -2167,7 +2167,7 @@ pStorageCinp2AInp:
   interpolation: back.inter.forth
   colName: cinp2ainp
   recast: {space: weighted_mean, time: weighted_mean}
-  unit: "{comm}/{acomm}"
+  unit: "{acomm}/{comm}"
   class: storage
   slot: aeff
 pStorageCinp2AOut:
@@ -2183,7 +2183,7 @@ pStorageCinp2AOut:
   interpolation: back.inter.forth
   colName: cinp2aout
   recast: {space: weighted_mean, time: weighted_mean}
-  unit: "{comm}/{acomm}"
+  unit: "{acomm}/{comm}"
   class: storage
   slot: aeff
 pStorageCout2AInp:
@@ -2199,7 +2199,7 @@ pStorageCout2AInp:
   interpolation: back.inter.forth
   colName: cout2ainp
   recast: {space: weighted_mean, time: weighted_mean}
-  unit: "{comm}/{acomm}"
+  unit: "{acomm}/{comm}"
   class: storage
   slot: aeff
 pStorageCout2AOut:
@@ -2215,7 +2215,7 @@ pStorageCout2AOut:
   interpolation: back.inter.forth
   colName: cout2aout
   recast: {space: weighted_mean, time: weighted_mean}
-  unit: "{comm}/{acomm}"
+  unit: "{acomm}/{comm}"
   class: storage
   slot: aeff
 # Aux capacity couplings are PER PART: each parameter multiplies its own
@@ -2236,7 +2236,7 @@ pStorageInpCap2AInp:
   interpolation: back.inter.forth
   colName: inp.cap2ainp
   recast: {space: weighted_mean, time: weighted_mean}
-  unit: "{capacity}/{acomm}"
+  unit: "{acomm}/{capacity}"
   class: storage
   slot: aeff
 pStorageInpCap2AOut:
@@ -2252,7 +2252,7 @@ pStorageInpCap2AOut:
   interpolation: back.inter.forth
   colName: inp.cap2aout
   recast: {space: weighted_mean, time: weighted_mean}
-  unit: "{capacity}/{acomm}"
+  unit: "{acomm}/{capacity}"
   class: storage
   slot: aeff
 pStorageInpNCap2AInp:
@@ -2268,7 +2268,7 @@ pStorageInpNCap2AInp:
   interpolation: back.inter.forth
   colName: inp.ncap2ainp
   recast: {space: weighted_mean, time: weighted_mean}
-  unit: "{capacity}/{acomm}"
+  unit: "{acomm}/{capacity}"
   class: storage
   slot: aeff
 pStorageInpNCap2AOut:
@@ -2284,7 +2284,7 @@ pStorageInpNCap2AOut:
   interpolation: back.inter.forth
   colName: inp.ncap2aout
   recast: {space: weighted_mean, time: weighted_mean}
-  unit: "{capacity}/{acomm}"
+  unit: "{acomm}/{capacity}"
   class: storage
   slot: aeff
 pStorageStgCap2AInp:
@@ -2300,7 +2300,7 @@ pStorageStgCap2AInp:
   interpolation: back.inter.forth
   colName: stg.cap2ainp
   recast: {space: weighted_mean, time: weighted_mean}
-  unit: "{capacity}/{acomm}"
+  unit: "{acomm}/{capacity}"
   class: storage
   slot: aeff
 pStorageStgCap2AOut:
@@ -2316,7 +2316,7 @@ pStorageStgCap2AOut:
   interpolation: back.inter.forth
   colName: stg.cap2aout
   recast: {space: weighted_mean, time: weighted_mean}
-  unit: "{capacity}/{acomm}"
+  unit: "{acomm}/{capacity}"
   class: storage
   slot: aeff
 pStorageStgNCap2AInp:
@@ -2332,7 +2332,7 @@ pStorageStgNCap2AInp:
   interpolation: back.inter.forth
   colName: stg.ncap2ainp
   recast: {space: weighted_mean, time: weighted_mean}
-  unit: "{capacity}/{acomm}"
+  unit: "{acomm}/{capacity}"
   class: storage
   slot: aeff
 pStorageStgNCap2AOut:
@@ -2348,7 +2348,7 @@ pStorageStgNCap2AOut:
   interpolation: back.inter.forth
   colName: stg.ncap2aout
   recast: {space: weighted_mean, time: weighted_mean}
-  unit: "{capacity}/{acomm}"
+  unit: "{acomm}/{capacity}"
   class: storage
   slot: aeff
 pStorageOutCap2AInp:
@@ -2364,7 +2364,7 @@ pStorageOutCap2AInp:
   interpolation: back.inter.forth
   colName: out.cap2ainp
   recast: {space: weighted_mean, time: weighted_mean}
-  unit: "{capacity}/{acomm}"
+  unit: "{acomm}/{capacity}"
   class: storage
   slot: aeff
 pStorageOutCap2AOut:
@@ -2380,7 +2380,7 @@ pStorageOutCap2AOut:
   interpolation: back.inter.forth
   colName: out.cap2aout
   recast: {space: weighted_mean, time: weighted_mean}
-  unit: "{capacity}/{acomm}"
+  unit: "{acomm}/{capacity}"
   class: storage
   slot: aeff
 pStorageOutNCap2AInp:
@@ -2396,7 +2396,7 @@ pStorageOutNCap2AInp:
   interpolation: back.inter.forth
   colName: out.ncap2ainp
   recast: {space: weighted_mean, time: weighted_mean}
-  unit: "{capacity}/{acomm}"
+  unit: "{acomm}/{capacity}"
   class: storage
   slot: aeff
 pStorageOutNCap2AOut:
@@ -2412,7 +2412,7 @@ pStorageOutNCap2AOut:
   interpolation: back.inter.forth
   colName: out.ncap2aout
   recast: {space: weighted_mean, time: weighted_mean}
-  unit: "{capacity}/{acomm}"
+  unit: "{acomm}/{capacity}"
   class: storage
   slot: aeff
 # An EMPTY interpolation rule means no interpolation at all: a value declared
@@ -2655,7 +2655,7 @@ pTradeIrCsrc2Aout:
   interpolation: back.inter.forth
   colName: csrc2aout
   recast: {space: weighted_mean, time: weighted_mean}
-  unit: "{comm}/{acomm}"
+  unit: "{acomm}/{comm}"
   class: trade
   slot: aeff
 # Capacity links of a trade: the charge lands in the region the row names.
@@ -2672,7 +2672,7 @@ pTradeNCap2AInp:
   interpolation: back.inter.forth
   colName: ncap2ainp
   recast: {space: weighted_mean, time: weighted_mean}
-  unit: "{capacity}/{acomm}"
+  unit: "{acomm}/{capacity}"
   class: trade
   slot: aeff
 pTradeNCap2AOut:
@@ -2688,7 +2688,7 @@ pTradeNCap2AOut:
   interpolation: back.inter.forth
   colName: ncap2aout
   recast: {space: weighted_mean, time: weighted_mean}
-  unit: "{capacity}/{acomm}"
+  unit: "{acomm}/{capacity}"
   class: trade
   slot: aeff
 pTradePho2AInp:
@@ -2704,7 +2704,7 @@ pTradePho2AInp:
   interpolation: back.inter.forth
   colName: pho2ainp
   recast: {space: weighted_mean, time: weighted_mean}
-  unit: "{capacity}/{acomm}"
+  unit: "{acomm}/{capacity}"
   class: trade
   slot: aeff
 pTradePho2AOut:
@@ -2720,7 +2720,7 @@ pTradePho2AOut:
   interpolation: back.inter.forth
   colName: pho2aout
   recast: {space: weighted_mean, time: weighted_mean}
-  unit: "{capacity}/{acomm}"
+  unit: "{acomm}/{capacity}"
   class: trade
   slot: aeff
 pTradeRet2AInp:
@@ -2736,7 +2736,7 @@ pTradeRet2AInp:
   interpolation: back.inter.forth
   colName: ret2ainp
   recast: {space: weighted_mean, time: weighted_mean}
-  unit: "{capacity}/{acomm}"
+  unit: "{acomm}/{capacity}"
   class: trade
   slot: aeff
 pTradeRet2AOut:
@@ -2752,7 +2752,7 @@ pTradeRet2AOut:
   interpolation: back.inter.forth
   colName: ret2aout
   recast: {space: weighted_mean, time: weighted_mean}
-  unit: "{capacity}/{acomm}"
+  unit: "{acomm}/{capacity}"
   class: trade
   slot: aeff
 pTradeIrCsrc2Ainp:
@@ -2769,7 +2769,7 @@ pTradeIrCsrc2Ainp:
   interpolation: back.inter.forth
   colName: csrc2ainp
   recast: {space: weighted_mean, time: weighted_mean}
-  unit: "{comm}/{acomm}"
+  unit: "{acomm}/{comm}"
   class: trade
   slot: aeff
 pTradeIrCdst2Aout:
@@ -2786,7 +2786,7 @@ pTradeIrCdst2Aout:
   interpolation: back.inter.forth
   colName: cdst2aout
   recast: {space: weighted_mean, time: weighted_mean}
-  unit: "{comm}/{acomm}"
+  unit: "{acomm}/{comm}"
   class: trade
   slot: aeff
 pTradeIrCdst2Ainp:
@@ -2803,7 +2803,7 @@ pTradeIrCdst2Ainp:
   interpolation: back.inter.forth
   colName: cdst2ainp
   recast: {space: weighted_mean, time: weighted_mean}
-  unit: "{comm}/{acomm}"
+  unit: "{acomm}/{comm}"
   class: trade
   slot: aeff
 pTradeIrVarom:

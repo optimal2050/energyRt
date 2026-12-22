@@ -1183,6 +1183,8 @@ continue. Upgrading from 0.50 is not a drop-in: see *Breaking changes*.
 
 ## Bug fixes
 
+* `getUnits()` gives the unit of a conversion parameter as its result per its base: `cinp2use` in use per commodity, `cinp2aout` in `kt/PJ`; they were inverted.
+
 * `draw()` keeps the `inp`, `ginp`, `use`, `act` and `out` headers just under the top edge of the box; in a small figure they ran over it.
 
 * `draw()` shows an auxiliary flow of a technology declared at a rate of 0; it left it out.
