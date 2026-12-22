@@ -700,6 +700,81 @@ map_mCommReg <- function(scen, fmp) {
   invisible()
 }
 
+# Weather factors on efficiencies, one entry per link map: the parameter it is
+# built from, the process class and key it belongs to, and whether the
+# efficiency divides (`use2cact`, `cact2cout`, `out.eff`).
+.WEFF_MAPS <- list(
+  mTechWeatherCinp2use  = list(src = "pTechWeatherCinp2use",  cls = "technology", id = "tech",  col = "wcinp2use",  div = FALSE),
+  mTechWeatherUse2cact  = list(src = "pTechWeatherUse2cact",  cls = "technology", id = "tech",  col = "wuse2cact",  div = TRUE),
+  mTechWeatherCact2cout = list(src = "pTechWeatherCact2cout", cls = "technology", id = "tech",  col = "wcact2cout", div = TRUE),
+  mTechWeatherCinp2ginp = list(src = "pTechWeatherCinp2ginp", cls = "technology", id = "tech",  col = "wcinp2ginp", div = FALSE),
+  mTechWeatherGinp2use  = list(src = "pTechWeatherGinp2use",  cls = "technology", id = "tech",  col = "wginp2use",  div = FALSE),
+  mStorageWeatherInpEff = list(src = "pStorageWeatherInpEff", cls = "storage",    id = "stg",   col = "inp.weff",   div = FALSE),
+  mStorageWeatherOutEff = list(src = "pStorageWeatherOutEff", cls = "storage",    id = "stg",   col = "out.weff",   div = TRUE),
+  mStorageWeatherStgEff = list(src = "pStorageWeatherStgEff", cls = "storage",    id = "stg",   col = "stg.weff",   div = FALSE),
+  mTradeWeatherIrEff    = list(src = "pTradeWeatherIrEff",    cls = "trade",      id = "trade", col = "wteff",      div = FALSE)
+)
+
+# An efficiency is multiplied by coefficient x series at every timeslice its
+# process works at. A coefficient must be positive; the series must have a
+# value at each of those timeslices or an ancestor (a gap reads as 0 and zeroes
+# the efficiency); and where the efficiency divides, no value may be 0.
+.weff_check <- function(scen, nm) {
+  d <- .WEFF_MAPS[[nm]]
+  m <- .gds(scen, nm)
+  if (is.null(m) || !nrow(m)) return(invisible())
+  p <- .gds(scen, d$src)
+  if (!is.null(p) && nrow(p)) {
+    bad <- p[!is.na(p$value) & p$value <= 0, , drop = FALSE]
+    if (nrow(bad)) {
+      stop(d$col, ": the coefficient must be positive (", d$id, " ",
+           paste(utils::head(unique(as.character(bad[[d$id]])), 5), collapse = ", "), ").",
+           call. = FALSE)
+    }
+  }
+  wt <- dplyr::bind_rows(apply_to_scenario_data(
+    scen = scen, classes = "weather", as_list = TRUE,
+    func = function(x) {
+      w <- x@weather
+      sl <- if ("timeslice" %in% names(w)) as.character(w$timeslice) else rep(NA_character_, nrow(w))
+      o <- list()
+      o[[x@name]] <- data.frame(weather = x@name, timeslice = if (length(sl)) sl else NA_character_,
+                                zero = if (nrow(w)) w$wval %in% 0 else FALSE,
+                                stringsAsFactors = FALSE)
+      o
+    }))
+  if (is.null(wt) || !nrow(wt)) return(invisible())
+  links <- dplyr::distinct(data.frame(weather = as.character(m$weather),
+                                      id = as.character(m[[d$id]]), stringsAsFactors = FALSE))
+  if (isTRUE(d$div)) {
+    z <- unique(wt$weather[wt$zero])
+    z <- links[links$weather %in% z, , drop = FALSE]
+    if (nrow(z)) {
+      stop(d$col, ": the weather series has a 0 value, and the efficiency it ",
+           "multiplies divides (", paste(utils::head(paste(z$id, z$weather, sep = "/"), 5),
+                                         collapse = ", "), ").", call. = FALSE)
+    }
+  }
+  ts <- .proc_timeslice_rule(scen, d$cls, "id")
+  if (is.null(ts)) return(invisible())
+  chr <- function(x) { x <- as.data.frame(x); for (j in names(x)) x[[j]] <- as.character(x[[j]]); x }
+  pf <- chr(ts$tables$proc_frame[, c("id", "timeframe")])
+  fs <- chr(ts$tables$frame_slice[, c("timeframe", "timeslice")])
+  full <- unique(wt$weather[is.na(wt$timeslice)])
+  wtf <- dplyr::inner_join(links[!links$weather %in% full, , drop = FALSE], pf, by = "id")
+  if (!nrow(wtf)) return(invisible())
+  x <- dplyr::inner_join(dplyr::distinct(wtf[, c("weather", "timeframe")]), fs,
+                         by = "timeframe", relationship = "many-to-many")
+  miss <- dplyr::distinct(.weather_uncovered(scen, x, wt[, c("weather", "timeslice")])[, c("weather", "timeframe")])
+  if (nrow(miss)) {
+    bad <- dplyr::distinct(dplyr::inner_join(wtf, miss, by = c("weather", "timeframe"))[, c("id", "weather")])
+    stop(d$col, ": the weather series has no value at the timeslices of the ",
+         d$cls, " (", paste(utils::head(do.call(paste, c(bad, sep = "/")), 5), collapse = ", "),
+         "). Give the weather the ", d$cls, "'s timeframe or a coarser one.", call. = FALSE)
+  }
+  invisible()
+}
+
 # C1 commodity balance
 map_meqBalLo <- function(scen, fmp) .cjoin(scen, "meqBalLo", fmp)
 map_meqBalUp <- function(scen, fmp) .cjoin(scen, "meqBalUp", fmp)
@@ -2700,7 +2775,17 @@ Declare the weather at that region, or at a COARSER region of the ",
   mSupWeatherUp         = list(source = "pSupWeather",         types = c("up", "fx")),
   mSupWeatherLo         = list(source = "pSupWeather",         types = c("lo", "fx")),
   # a plain parameter, no bound sides: every row is a link
-  mDemWeather           = list(source = "pDemWeather",         types = character())
+  mDemWeather           = list(source = "pDemWeather",         types = character()),
+  # efficiency multipliers: plain parameters, every row is a link
+  mTechWeatherCinp2use  = list(source = "pTechWeatherCinp2use", types = character()),
+  mTechWeatherUse2cact = list(source = "pTechWeatherUse2cact", types = character()),
+  mTechWeatherCact2cout = list(source = "pTechWeatherCact2cout", types = character()),
+  mTechWeatherCinp2ginp = list(source = "pTechWeatherCinp2ginp", types = character()),
+  mTechWeatherGinp2use = list(source = "pTechWeatherGinp2use", types = character()),
+  mStorageWeatherInpEff = list(source = "pStorageWeatherInpEff", types = character()),
+  mStorageWeatherOutEff = list(source = "pStorageWeatherOutEff", types = character()),
+  mStorageWeatherStgEff = list(source = "pStorageWeatherStgEff", types = character()),
+  mTradeWeatherIrEff = list(source = "pTradeWeatherIrEff", types = character())
 )
 
 .value_std     <- function(scen, name, fmp) {
@@ -3173,6 +3258,51 @@ map_mStorageWeatherOutAfUp <- function(scen, fmp) .value_weather(scen, "mStorage
 map_mStorageWeatherOutAfLo <- function(scen, fmp) .value_weather(scen, "mStorageWeatherOutAfLo", fmp)
 map_mSupWeatherUp         <- function(scen, fmp) .value_weather(scen, "mSupWeatherUp", fmp)
 map_mSupWeatherLo         <- function(scen, fmp) .value_weather(scen, "mSupWeatherLo", fmp)
+map_mTechWeatherCinp2use <- function(scen, fmp) {
+  scen <- .value_weather(scen, "mTechWeatherCinp2use", fmp)
+  .weff_check(scen, "mTechWeatherCinp2use")
+  scen
+}
+map_mTechWeatherUse2cact <- function(scen, fmp) {
+  scen <- .value_weather(scen, "mTechWeatherUse2cact", fmp)
+  .weff_check(scen, "mTechWeatherUse2cact")
+  scen
+}
+map_mTechWeatherCact2cout <- function(scen, fmp) {
+  scen <- .value_weather(scen, "mTechWeatherCact2cout", fmp)
+  .weff_check(scen, "mTechWeatherCact2cout")
+  scen
+}
+map_mTechWeatherCinp2ginp <- function(scen, fmp) {
+  scen <- .value_weather(scen, "mTechWeatherCinp2ginp", fmp)
+  .weff_check(scen, "mTechWeatherCinp2ginp")
+  scen
+}
+map_mTechWeatherGinp2use <- function(scen, fmp) {
+  scen <- .value_weather(scen, "mTechWeatherGinp2use", fmp)
+  .weff_check(scen, "mTechWeatherGinp2use")
+  scen
+}
+map_mStorageWeatherInpEff <- function(scen, fmp) {
+  scen <- .value_weather(scen, "mStorageWeatherInpEff", fmp)
+  .weff_check(scen, "mStorageWeatherInpEff")
+  scen
+}
+map_mStorageWeatherOutEff <- function(scen, fmp) {
+  scen <- .value_weather(scen, "mStorageWeatherOutEff", fmp)
+  .weff_check(scen, "mStorageWeatherOutEff")
+  scen
+}
+map_mStorageWeatherStgEff <- function(scen, fmp) {
+  scen <- .value_weather(scen, "mStorageWeatherStgEff", fmp)
+  .weff_check(scen, "mStorageWeatherStgEff")
+  scen
+}
+map_mTradeWeatherIrEff <- function(scen, fmp) {
+  scen <- .value_weather(scen, "mTradeWeatherIrEff", fmp)
+  .weff_check(scen, "mTradeWeatherIrEff")
+  scen
+}
 map_mDemWeather           <- function(scen, fmp) {
   scen <- .value_weather(scen, "mDemWeather", fmp)
   .dem_weather_timeframe_check(scen)
@@ -3482,6 +3612,15 @@ map_mStorageVariant <- function(scen, fmp) {
   mSupWeatherUp         = map_mSupWeatherUp,
   mSupWeatherLo         = map_mSupWeatherLo,
   mDemWeather           = map_mDemWeather,
+  mTechWeatherCinp2use  = map_mTechWeatherCinp2use,
+  mTechWeatherUse2cact = map_mTechWeatherUse2cact,
+  mTechWeatherCact2cout = map_mTechWeatherCact2cout,
+  mTechWeatherCinp2ginp = map_mTechWeatherCinp2ginp,
+  mTechWeatherGinp2use = map_mTechWeatherGinp2use,
+  mStorageWeatherInpEff = map_mStorageWeatherInpEff,
+  mStorageWeatherOutEff = map_mStorageWeatherOutEff,
+  mStorageWeatherStgEff = map_mStorageWeatherStgEff,
+  mTradeWeatherIrEff = map_mTradeWeatherIrEff,
   mSupSpan        = map_mSupSpan,
   mTechRetirement = map_mTechRetirement,
   mTaxCost        = map_mTaxCost,

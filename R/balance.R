@@ -163,6 +163,10 @@
                                       sep = "\r"))
   v <- as.numeric(p$value)[match(key(d), key(p))]
   v[is.na(v)] <- default
+  # an efficiency carries the weather factor the model code multiplies it by
+  if (!is.null(.WEFF_BASE[[param]])) {
+    v <- v * .weff_factor(function(nm) .gds(object, nm), param, as.data.frame(d))
+  }
   v
 }
 

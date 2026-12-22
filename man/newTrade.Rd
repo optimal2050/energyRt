@@ -276,6 +276,7 @@ REQUIRED whenever any other slot carries a \code{cluster} label, and AUTHORITATI
 }
 \item{wafs.fx}{numeric. Weather factor of the fixed rating over a timeframe \code{afs.fx}.
 }
+\item{wteff}{numeric. Multiplying coefficient to the trade efficiency \code{trade$teff} of the route \code{src} to \code{dst}, applied with the weather series of the source region in each timeslice, ignored if NA.}
 }}
 
 \item{cap2act}{numeric. Capacity to activity ratio.}

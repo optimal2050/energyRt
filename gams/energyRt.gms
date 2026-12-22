@@ -437,6 +437,15 @@ mTechWeatherAfsLo(weather, tech)
 mTechWeatherAfsUp(weather, tech)
 mTechWeatherAfcLo(weather, tech, comm)
 mTechWeatherAfcUp(weather, tech, comm)
+mTechWeatherCinp2use(weather, tech, comm)
+mTradeWeatherIrEff(weather, trade, src, dst)
+mStorageWeatherStgEff(weather, stg)
+mStorageWeatherOutEff(weather, stg)
+mStorageWeatherInpEff(weather, stg)
+mTechWeatherGinp2use(weather, tech, group)
+mTechWeatherCinp2ginp(weather, tech, comm)
+mTechWeatherCact2cout(weather, tech, comm)
+mTechWeatherUse2cact(weather, tech, comm)
 mStorageWeatherAfLo(weather, stg)
 mStorageWeatherAfUp(weather, stg)
 mStorageWeatherInpAfUp(weather, stg)
@@ -456,6 +465,15 @@ pTechWeatherAfsLo(weather, tech)                weather factor for technology av
 pTechWeatherAfsUp(weather, tech)                weather factor for technology availability upper value (afs.lo)
 pTechWeatherAfcLo(weather, tech, comm)          weather factor for technology availability lower value (afs.lo)
 pTechWeatherAfcUp(weather, tech, comm)          weather factor for commodity availability upper value (afc.lo)
+pTechWeatherCinp2use(weather, tech, comm)       weather factor for the input-to-use efficiency (cinp2use)
+pTradeWeatherIrEff(weather, trade, src, dst)  weather factor for wteff
+pStorageWeatherStgEff(weather, stg)  weather factor for stg.weff
+pStorageWeatherOutEff(weather, stg)  weather factor for out.weff
+pStorageWeatherInpEff(weather, stg)  weather factor for inp.weff
+pTechWeatherGinp2use(weather, tech, group)  weather factor for wginp2use
+pTechWeatherCinp2ginp(weather, tech, comm)  weather factor for wcinp2ginp
+pTechWeatherCact2cout(weather, tech, comm)  weather factor for wcact2cout
+pTechWeatherUse2cact(weather, tech, comm)  weather factor for wuse2cact
 pStorageWeatherAfLo(weather, stg)               weather factor for storage availability lower value (af.lo)
 pStorageWeatherAfUp(weather, stg)               weather factor for storage availability upper value (af.up)
 pStorageWeatherInpAfUp(weather, stg)             weather factor for storage commodity input upper value (inp.af.up)
@@ -1032,80 +1050,146 @@ eqTechGrp2Grp(tech, region, group, groupp, year, timeslice, wyear)    Technology
 eqTechSng2Sng(tech, region, comm, commp, year, timeslice, wyear)$(meqTechSng2Sng(tech, region, comm, commp, year, timeslice) and mWyearYear(wyear, year))..
   vTechOut(tech, commp, region, year, timeslice, wyear)
    =e=
-   pTechUse2cact(tech, commp, region, year, timeslice)
-   * pTechCact2cout(tech, commp, region, year, timeslice)
+   (pTechUse2cact(tech, commp, region, year, timeslice)
+               * prod(weather$mTechWeatherUse2cact(weather, tech, commp), pTechWeatherUse2cact(weather, tech, commp)
+                  * sum(region2$mWeatherRegionAt(weather, region, region2),
+                        sum(timeslicepp$mTimesliceParentChildE(timeslicepp, timeslice), pWeather(weather, wyear, region2, year, timeslicepp)))))
+   * (pTechCact2cout(tech, commp, region, year, timeslice)
+               * prod(weather$mTechWeatherCact2cout(weather, tech, commp), pTechWeatherCact2cout(weather, tech, commp)
+                  * sum(region2$mWeatherRegionAt(weather, region, region2),
+                        sum(timeslicepp$mTimesliceParentChildE(timeslicepp, timeslice), pWeather(weather, wyear, region2, year, timeslicepp)))))
    * (
      pTechCinp2use(tech, comm, region, year, timeslice)
+             * prod(weather$mTechWeatherCinp2use(weather, tech, comm), pTechWeatherCinp2use(weather, tech, comm)
+                  * sum(region2$mWeatherRegionAt(weather, region, region2),
+                        sum(timeslicepp$mTimesliceParentChildE(timeslicepp, timeslice), pWeather(weather, wyear, region2, year, timeslicepp))))
      * vTechInp(tech, comm, region, year, timeslice, wyear)$mvTechInp(tech, comm, region, year, timeslice)
 * a technology COARSER than this input draws it at the regions beneath its own
      + sum(regionp$mTechProcAggRegion(tech, comm, region, regionp),
            pTechCinp2use(tech, comm, region, year, timeslice)
+             * prod(weather$mTechWeatherCinp2use(weather, tech, comm), pTechWeatherCinp2use(weather, tech, comm)
+                  * sum(region2$mWeatherRegionAt(weather, region, region2),
+                        sum(timeslicepp$mTimesliceParentChildE(timeslicepp, timeslice), pWeather(weather, wyear, region2, year, timeslicepp))))
            * vTechInp(tech, comm, regionp, year, timeslice, wyear))
 * ... and the TIME twin: pTimesliceAgg renormalises the intensive rate
      + sum(timeslicep$mTechProcAggTimeslice(tech, comm, timeslice, timeslicep),
            pTimesliceAgg(year, timeslice, timeslicep)
            * pTechCinp2use(tech, comm, region, year, timeslice)
+             * prod(weather$mTechWeatherCinp2use(weather, tech, comm), pTechWeatherCinp2use(weather, tech, comm)
+                  * sum(region2$mWeatherRegionAt(weather, region, region2),
+                        sum(timeslicepp$mTimesliceParentChildE(timeslicepp, timeslice), pWeather(weather, wyear, region2, year, timeslicepp))))
            * vTechInp(tech, comm, region, year, timeslicep, wyear))
    )
 ;
 
 eqTechGrp2Sng(tech, region, group, commp, year, timeslice, wyear)$(meqTechGrp2Sng(tech, region, group, commp, year, timeslice) and mWyearYear(wyear, year))..
-   pTechGinp2use(tech, group, region, year, timeslice) *
+   (pTechGinp2use(tech, group, region, year, timeslice)
+               * prod(weather$mTechWeatherGinp2use(weather, tech, group), pTechWeatherGinp2use(weather, tech, group)
+                  * sum(region2$mWeatherRegionAt(weather, region, region2),
+                        sum(timeslicepp$mTimesliceParentChildE(timeslicepp, timeslice), pWeather(weather, wyear, region2, year, timeslicepp))))) *
    sum(comm$mTechGroupComm(tech, group, comm),
            (vTechInp(tech, comm, region, year, timeslice, wyear) *
-           pTechCinp2ginp(tech, comm, region, year, timeslice))$mvTechInp(tech, comm, region, year, timeslice)
+           (pTechCinp2ginp(tech, comm, region, year, timeslice)
+               * prod(weather$mTechWeatherCinp2ginp(weather, tech, comm), pTechWeatherCinp2ginp(weather, tech, comm)
+                  * sum(region2$mWeatherRegionAt(weather, region, region2),
+                        sum(timeslicepp$mTimesliceParentChildE(timeslicepp, timeslice), pWeather(weather, wyear, region2, year, timeslicepp))))))$mvTechInp(tech, comm, region, year, timeslice)
 * a process COARSER than this input draws it at the finer cells beneath its own
          + sum(regionp$mTechProcAggRegion(tech, comm, region, regionp),
                vTechInp(tech, comm, regionp, year, timeslice, wyear)
-               * pTechCinp2ginp(tech, comm, region, year, timeslice))
+               * (pTechCinp2ginp(tech, comm, region, year, timeslice)
+               * prod(weather$mTechWeatherCinp2ginp(weather, tech, comm), pTechWeatherCinp2ginp(weather, tech, comm)
+                  * sum(region2$mWeatherRegionAt(weather, region, region2),
+                        sum(timeslicepp$mTimesliceParentChildE(timeslicepp, timeslice), pWeather(weather, wyear, region2, year, timeslicepp))))))
          + sum(timeslicep$mTechProcAggTimeslice(tech, comm, timeslice, timeslicep),
                pTimesliceAgg(year, timeslice, timeslicep)
                * vTechInp(tech, comm, region, year, timeslicep, wyear)
-               * pTechCinp2ginp(tech, comm, region, year, timeslice))
+               * (pTechCinp2ginp(tech, comm, region, year, timeslice)
+               * prod(weather$mTechWeatherCinp2ginp(weather, tech, comm), pTechWeatherCinp2ginp(weather, tech, comm)
+                  * sum(region2$mWeatherRegionAt(weather, region, region2),
+                        sum(timeslicepp$mTimesliceParentChildE(timeslicepp, timeslice), pWeather(weather, wyear, region2, year, timeslicepp))))))
    )
    =e=
    vTechOut(tech, commp, region, year, timeslice, wyear) /
-           pTechUse2cact(tech, commp, region, year, timeslice) /
-           pTechCact2cout(tech, commp, region, year, timeslice);
+           (pTechUse2cact(tech, commp, region, year, timeslice)
+               * prod(weather$mTechWeatherUse2cact(weather, tech, commp), pTechWeatherUse2cact(weather, tech, commp)
+                  * sum(region2$mWeatherRegionAt(weather, region, region2),
+                        sum(timeslicepp$mTimesliceParentChildE(timeslicepp, timeslice), pWeather(weather, wyear, region2, year, timeslicepp))))) /
+           (pTechCact2cout(tech, commp, region, year, timeslice)
+               * prod(weather$mTechWeatherCact2cout(weather, tech, commp), pTechWeatherCact2cout(weather, tech, commp)
+                  * sum(region2$mWeatherRegionAt(weather, region, region2),
+                        sum(timeslicepp$mTimesliceParentChildE(timeslicepp, timeslice), pWeather(weather, wyear, region2, year, timeslicepp)))));
 
 
 eqTechSng2Grp(tech, region, comm, groupp, year, timeslice, wyear)$(meqTechSng2Grp(tech, region, comm, groupp, year, timeslice) and mWyearYear(wyear, year))..
    (vTechInp(tech, comm, region, year, timeslice, wyear)
     * pTechCinp2use(tech, comm, region, year, timeslice)
+             * prod(weather$mTechWeatherCinp2use(weather, tech, comm), pTechWeatherCinp2use(weather, tech, comm)
+                  * sum(region2$mWeatherRegionAt(weather, region, region2),
+                        sum(timeslicepp$mTimesliceParentChildE(timeslicepp, timeslice), pWeather(weather, wyear, region2, year, timeslicepp))))
    )$mvTechInp(tech, comm, region, year, timeslice)
    + sum(regionp$mTechProcAggRegion(tech, comm, region, regionp),
          vTechInp(tech, comm, regionp, year, timeslice, wyear)
-         * pTechCinp2use(tech, comm, region, year, timeslice))
+         * pTechCinp2use(tech, comm, region, year, timeslice)
+             * prod(weather$mTechWeatherCinp2use(weather, tech, comm), pTechWeatherCinp2use(weather, tech, comm)
+                  * sum(region2$mWeatherRegionAt(weather, region, region2),
+                        sum(timeslicepp$mTimesliceParentChildE(timeslicepp, timeslice), pWeather(weather, wyear, region2, year, timeslicepp)))))
    + sum(timeslicep$mTechProcAggTimeslice(tech, comm, timeslice, timeslicep),
          pTimesliceAgg(year, timeslice, timeslicep)
          * vTechInp(tech, comm, region, year, timeslicep, wyear)
-         * pTechCinp2use(tech, comm, region, year, timeslice))
+         * pTechCinp2use(tech, comm, region, year, timeslice)
+             * prod(weather$mTechWeatherCinp2use(weather, tech, comm), pTechWeatherCinp2use(weather, tech, comm)
+                  * sum(region2$mWeatherRegionAt(weather, region, region2),
+                        sum(timeslicepp$mTimesliceParentChildE(timeslicepp, timeslice), pWeather(weather, wyear, region2, year, timeslicepp)))))
    =e=
     sum(commp$mTechGroupComm(tech, groupp, commp),
            (vTechOut(tech, commp, region, year, timeslice, wyear) /
-           pTechUse2cact(tech, commp, region, year, timeslice) /
-           pTechCact2cout(tech, commp, region, year, timeslice))$mvTechOut(tech, commp, region, year, timeslice)
+           (pTechUse2cact(tech, commp, region, year, timeslice)
+               * prod(weather$mTechWeatherUse2cact(weather, tech, commp), pTechWeatherUse2cact(weather, tech, commp)
+                  * sum(region2$mWeatherRegionAt(weather, region, region2),
+                        sum(timeslicepp$mTimesliceParentChildE(timeslicepp, timeslice), pWeather(weather, wyear, region2, year, timeslicepp))))) /
+           (pTechCact2cout(tech, commp, region, year, timeslice)
+               * prod(weather$mTechWeatherCact2cout(weather, tech, commp), pTechWeatherCact2cout(weather, tech, commp)
+                  * sum(region2$mWeatherRegionAt(weather, region, region2),
+                        sum(timeslicepp$mTimesliceParentChildE(timeslicepp, timeslice), pWeather(weather, wyear, region2, year, timeslicepp))))))$mvTechOut(tech, commp, region, year, timeslice)
    );
 
 eqTechGrp2Grp(tech, region, group, groupp, year, timeslice, wyear)$(meqTechGrp2Grp(tech, region, group, groupp, year, timeslice) and mWyearYear(wyear, year))..
-   pTechGinp2use(tech, group, region, year, timeslice) *
+   (pTechGinp2use(tech, group, region, year, timeslice)
+               * prod(weather$mTechWeatherGinp2use(weather, tech, group), pTechWeatherGinp2use(weather, tech, group)
+                  * sum(region2$mWeatherRegionAt(weather, region, region2),
+                        sum(timeslicepp$mTimesliceParentChildE(timeslicepp, timeslice), pWeather(weather, wyear, region2, year, timeslicepp))))) *
    sum(comm$mTechGroupComm(tech, group, comm),
            (vTechInp(tech, comm, region, year, timeslice, wyear) *
-           pTechCinp2ginp(tech, comm, region, year, timeslice))$mvTechInp(tech, comm, region, year, timeslice)
+           (pTechCinp2ginp(tech, comm, region, year, timeslice)
+               * prod(weather$mTechWeatherCinp2ginp(weather, tech, comm), pTechWeatherCinp2ginp(weather, tech, comm)
+                  * sum(region2$mWeatherRegionAt(weather, region, region2),
+                        sum(timeslicepp$mTimesliceParentChildE(timeslicepp, timeslice), pWeather(weather, wyear, region2, year, timeslicepp))))))$mvTechInp(tech, comm, region, year, timeslice)
 * a process COARSER than this input draws it at the finer cells beneath its own
          + sum(regionp$mTechProcAggRegion(tech, comm, region, regionp),
                vTechInp(tech, comm, regionp, year, timeslice, wyear)
-               * pTechCinp2ginp(tech, comm, region, year, timeslice))
+               * (pTechCinp2ginp(tech, comm, region, year, timeslice)
+               * prod(weather$mTechWeatherCinp2ginp(weather, tech, comm), pTechWeatherCinp2ginp(weather, tech, comm)
+                  * sum(region2$mWeatherRegionAt(weather, region, region2),
+                        sum(timeslicepp$mTimesliceParentChildE(timeslicepp, timeslice), pWeather(weather, wyear, region2, year, timeslicepp))))))
          + sum(timeslicep$mTechProcAggTimeslice(tech, comm, timeslice, timeslicep),
                pTimesliceAgg(year, timeslice, timeslicep)
                * vTechInp(tech, comm, region, year, timeslicep, wyear)
-               * pTechCinp2ginp(tech, comm, region, year, timeslice))
+               * (pTechCinp2ginp(tech, comm, region, year, timeslice)
+               * prod(weather$mTechWeatherCinp2ginp(weather, tech, comm), pTechWeatherCinp2ginp(weather, tech, comm)
+                  * sum(region2$mWeatherRegionAt(weather, region, region2),
+                        sum(timeslicepp$mTimesliceParentChildE(timeslicepp, timeslice), pWeather(weather, wyear, region2, year, timeslicepp))))))
    )
    =e=
    sum(commp$mTechGroupComm(tech, groupp, commp),
            (vTechOut(tech, commp, region, year, timeslice, wyear) /
-           pTechUse2cact(tech, commp, region, year, timeslice) /
-           pTechCact2cout(tech, commp, region, year, timeslice))$mvTechOut(tech, commp, region, year, timeslice)
+           (pTechUse2cact(tech, commp, region, year, timeslice)
+               * prod(weather$mTechWeatherUse2cact(weather, tech, commp), pTechWeatherUse2cact(weather, tech, commp)
+                  * sum(region2$mWeatherRegionAt(weather, region, region2),
+                        sum(timeslicepp$mTimesliceParentChildE(timeslicepp, timeslice), pWeather(weather, wyear, region2, year, timeslicepp))))) /
+           (pTechCact2cout(tech, commp, region, year, timeslice)
+               * prod(weather$mTechWeatherCact2cout(weather, tech, commp), pTechWeatherCact2cout(weather, tech, commp)
+                  * sum(region2$mWeatherRegionAt(weather, region, region2),
+                        sum(timeslicepp$mTimesliceParentChildE(timeslicepp, timeslice), pWeather(weather, wyear, region2, year, timeslicepp))))))$mvTechOut(tech, commp, region, year, timeslice)
    );
 
 ********************************************************************************
@@ -1442,13 +1526,19 @@ eqTechActGrp(tech, group, region, year, timeslice, wyear) Technology activity to
 eqTechActSng(tech, comm, region, year, timeslice, wyear)$(meqTechActSng(tech, comm, region, year, timeslice) and mWyearYear(wyear, year))..
   vTechAct(tech, region, year, timeslice, wyear) =e=
                  vTechOut(tech, comm, region, year, timeslice, wyear) /
-                 pTechCact2cout(tech, comm, region, year, timeslice);
+                 (pTechCact2cout(tech, comm, region, year, timeslice)
+               * prod(weather$mTechWeatherCact2cout(weather, tech, comm), pTechWeatherCact2cout(weather, tech, comm)
+                  * sum(region2$mWeatherRegionAt(weather, region, region2),
+                        sum(timeslicepp$mTimesliceParentChildE(timeslicepp, timeslice), pWeather(weather, wyear, region2, year, timeslicepp)))));
 
 eqTechActGrp(tech, group, region, year, timeslice, wyear)$(meqTechActGrp(tech, group, region, year, timeslice) and mWyearYear(wyear, year))..
     vTechAct(tech, region, year, timeslice, wyear) =e=
          sum(comm$mTechGroupComm(tech, group, comm),
                  (vTechOut(tech, comm, region, year, timeslice, wyear) /
-                 pTechCact2cout(tech, comm, region, year, timeslice))$mvTechOut(tech, comm, region, year, timeslice)
+                 (pTechCact2cout(tech, comm, region, year, timeslice)
+               * prod(weather$mTechWeatherCact2cout(weather, tech, comm), pTechWeatherCact2cout(weather, tech, comm)
+                  * sum(region2$mWeatherRegionAt(weather, region, region2),
+                        sum(timeslicepp$mTimesliceParentChildE(timeslicepp, timeslice), pWeather(weather, wyear, region2, year, timeslicepp))))))$mvTechOut(tech, comm, region, year, timeslice)
          );
 
 ********************************************************************************
@@ -1469,7 +1559,10 @@ eqTechAfcInpUp(tech, region, comm, year, timeslice, wyear) Technology commodity 
 
 * Availability commodity factor LO output equations
 eqTechAfcOutLo(tech, region, comm, year, timeslice, wyear)$(meqTechAfcOutLo(tech, region, comm, year, timeslice) and mWyearYear(wyear, year))..
-         pTechCact2cout(tech, comm, region, year, timeslice) *
+         (pTechCact2cout(tech, comm, region, year, timeslice)
+               * prod(weather$mTechWeatherCact2cout(weather, tech, comm), pTechWeatherCact2cout(weather, tech, comm)
+                  * sum(region2$mWeatherRegionAt(weather, region, region2),
+                        sum(timeslicepp$mTimesliceParentChildE(timeslicepp, timeslice), pWeather(weather, wyear, region2, year, timeslicepp))))) *
          pTechAfcLo(tech, comm, region, year, timeslice) *
 *         pYearFraction(year) *
          pTechCap2act(tech) *
@@ -1482,7 +1575,10 @@ eqTechAfcOutLo(tech, region, comm, year, timeslice, wyear)$(meqTechAfcOutLo(tech
 
 * TechAfcOut fixed (lo = up)
 eqTechAfcOutFx(tech, region, comm, year, timeslice, wyear)$(meqTechAfcOutFx(tech, region, comm, year, timeslice) and mWyearYear(wyear, year))..
-         pTechCact2cout(tech, comm, region, year, timeslice) *
+         (pTechCact2cout(tech, comm, region, year, timeslice)
+               * prod(weather$mTechWeatherCact2cout(weather, tech, comm), pTechWeatherCact2cout(weather, tech, comm)
+                  * sum(region2$mWeatherRegionAt(weather, region, region2),
+                        sum(timeslicepp$mTimesliceParentChildE(timeslicepp, timeslice), pWeather(weather, wyear, region2, year, timeslicepp))))) *
          pTechAfcLo(tech, comm, region, year, timeslice) *
 *         pYearFraction(year) *
          pTechCap2act(tech) *
@@ -1497,7 +1593,10 @@ eqTechAfcOutFx(tech, region, comm, year, timeslice, wyear)$(meqTechAfcOutFx(tech
 eqTechAfcOutUp(tech, region, comm, year, timeslice, wyear)$(meqTechAfcOutUp(tech, region, comm, year, timeslice) and mWyearYear(wyear, year))..
          vTechOut(tech, comm, region, year, timeslice, wyear)
          =l=
-         pTechCact2cout(tech, comm, region, year, timeslice) *
+         (pTechCact2cout(tech, comm, region, year, timeslice)
+               * prod(weather$mTechWeatherCact2cout(weather, tech, comm), pTechWeatherCact2cout(weather, tech, comm)
+                  * sum(region2$mWeatherRegionAt(weather, region, region2),
+                        sum(timeslicepp$mTimesliceParentChildE(timeslicepp, timeslice), pWeather(weather, wyear, region2, year, timeslicepp))))) *
          pTechAfcUp(tech, comm, region, year, timeslice) *
 *         pYearFraction(year) *
          pTechCap2act(tech) *
@@ -2299,18 +2398,30 @@ eqStorageLevel(stg, comm, region, year, timeslicep, timeslice, wyear)$(meqStorag
 * factors. With one commodity all three sets coincide, each sum has a single term
 * and this is the previous equation exactly.
   sum(commp$mvStorageInp(stg, commp, region, year, timeslicep),
-      pStorageInpEff(stg, commp, region, year, timeslicep)
+      (pStorageInpEff(stg, commp, region, year, timeslicep)
+               * prod(weather$mStorageWeatherInpEff(weather, stg), pStorageWeatherInpEff(weather, stg)
+                  * sum(region2$mWeatherRegionAt(weather, region, region2),
+                        sum(timeslicepp$mTimesliceParentChildE(timeslicepp, timeslicep), pWeather(weather, wyear, region2, year, timeslicepp)))))
       * vStorageInp(stg, commp, region, year, timeslicep, wyear))
 * a storage COARSER than its charging commodity draws it at the regions beneath
 * its own; the efficiency is read at the FINE region with its own variable
   + sum((commp, regionp)$mStorageProcAggRegion(stg, commp, region, regionp),
-        pStorageInpEff(stg, commp, region, year, timeslicep)
+        (pStorageInpEff(stg, commp, region, year, timeslicep)
+               * prod(weather$mStorageWeatherInpEff(weather, stg), pStorageWeatherInpEff(weather, stg)
+                  * sum(region2$mWeatherRegionAt(weather, region, region2),
+                        sum(timeslicepp$mTimesliceParentChildE(timeslicepp, timeslicep), pWeather(weather, wyear, region2, year, timeslicepp)))))
         * vStorageInp(stg, commp, regionp, year, timeslicep, wyear))
-  + (pStorageStgEff(stg, comm, region, year, timeslice) ** pTimesliceShare(timeslice))
+  + ((pStorageStgEff(stg, comm, region, year, timeslice)
+               * prod(weather$mStorageWeatherStgEff(weather, stg), pStorageWeatherStgEff(weather, stg)
+                  * sum(region2$mWeatherRegionAt(weather, region, region2),
+                        sum(timeslicepp$mTimesliceParentChildE(timeslicepp, timeslice), pWeather(weather, wyear, region2, year, timeslicepp))))) ** pTimesliceShare(timeslice))
     * vStorageLevel(stg, comm, region, year, timeslicep, wyear)
   - sum(commp$mvStorageOut(stg, commp, region, year, timeslicep),
         vStorageOut(stg, commp, region, year, timeslicep, wyear)
-        / pStorageOutEff(stg, commp, region, year, timeslicep))
+        / (pStorageOutEff(stg, commp, region, year, timeslicep)
+               * prod(weather$mStorageWeatherOutEff(weather, stg), pStorageWeatherOutEff(weather, stg)
+                  * sum(region2$mWeatherRegionAt(weather, region, region2),
+                        sum(timeslicepp$mTimesliceParentChildE(timeslicepp, timeslicep), pWeather(weather, wyear, region2, year, timeslicepp))))))
 *        )
 ;
 
@@ -2361,7 +2472,10 @@ eqStorageTarget(stg, tier, comm, region, year, timeslice, wyear)$(meqStorageTarg
 eqStorageOutLevel(stg, comm, region, year, timeslice, wyear)$(mvStorageLevel(stg, comm, region, year, timeslice) and mWyearYear(wyear, year))..
   sum(commp$mvStorageOut(stg, commp, region, year, timeslice),
       vStorageOut(stg, commp, region, year, timeslice, wyear)
-      / pStorageOutEff(stg, commp, region, year, timeslice))
+      / (pStorageOutEff(stg, commp, region, year, timeslice)
+               * prod(weather$mStorageWeatherOutEff(weather, stg), pStorageWeatherOutEff(weather, stg)
+                  * sum(region2$mWeatherRegionAt(weather, region, region2),
+                        sum(timeslicepp$mTimesliceParentChildE(timeslicepp, timeslice), pWeather(weather, wyear, region2, year, timeslicepp))))))
 *   * pStorageDuration(stg)
    =l=
    vStorageLevel(stg, comm, region, year, timeslice, wyear);
@@ -2818,7 +2932,10 @@ eqImportTot(comm, dst, year, timeslice, wyear)$(mImport(comm, dst, year, timesli
   vImportTot(comm, dst, year, timeslice, wyear) =e=
     sum(trade$mTradeComm(trade, comm),
       sum(src$mTradeRoutes(trade, src, dst),
-          (pTradeIrEff(trade, src, dst, year, timeslice)
+          ((pTradeIrEff(trade, src, dst, year, timeslice)
+               * prod(weather$mTradeWeatherIrEff(weather, trade, src, dst), pTradeWeatherIrEff(weather, trade, src, dst)
+                  * sum(region2$mWeatherRegionAt(weather, src, region2),
+                        sum(timeslicepp$mTimesliceParentChildE(timeslicepp, timeslice), pWeather(weather, wyear, region2, year, timeslicepp)))))
            * vTradeIr(trade, comm, src, dst, year, timeslice, wyear)
           )$mvTradeIr(trade, comm, src, dst, year, timeslice)
       )

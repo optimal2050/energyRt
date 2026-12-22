@@ -3305,6 +3305,139 @@ mDemWeather:
   join_keys: []
   filter_by: []
   depends_on: []
+mTechWeatherCinp2use:
+  name: mTechWeatherCinp2use
+  dims:
+  - weather
+  - tech
+  - comm
+  gates_var: []
+  gates_eq: []
+  unreferenced: yes
+  recipe: value
+  source: param
+  predicate: '!is.na(value)'
+  join_keys: []
+  filter_by: []
+  depends_on: []
+mTechWeatherUse2cact:
+  name: mTechWeatherUse2cact
+  dims:
+  - weather
+  - tech
+  - comm
+  gates_var: []
+  gates_eq: []
+  unreferenced: yes
+  recipe: value
+  source: param
+  predicate: '!is.na(value)'
+  join_keys: []
+  filter_by: []
+  depends_on: []
+mTechWeatherCact2cout:
+  name: mTechWeatherCact2cout
+  dims:
+  - weather
+  - tech
+  - comm
+  gates_var: []
+  gates_eq: []
+  unreferenced: yes
+  recipe: value
+  source: param
+  predicate: '!is.na(value)'
+  join_keys: []
+  filter_by: []
+  depends_on: []
+mTechWeatherCinp2ginp:
+  name: mTechWeatherCinp2ginp
+  dims:
+  - weather
+  - tech
+  - comm
+  gates_var: []
+  gates_eq: []
+  unreferenced: yes
+  recipe: value
+  source: param
+  predicate: '!is.na(value)'
+  join_keys: []
+  filter_by: []
+  depends_on: []
+mTechWeatherGinp2use:
+  name: mTechWeatherGinp2use
+  dims:
+  - weather
+  - tech
+  - group
+  gates_var: []
+  gates_eq: []
+  unreferenced: yes
+  recipe: value
+  source: param
+  predicate: '!is.na(value)'
+  join_keys: []
+  filter_by: []
+  depends_on: []
+mStorageWeatherInpEff:
+  name: mStorageWeatherInpEff
+  dims:
+  - weather
+  - stg
+  gates_var: []
+  gates_eq: []
+  unreferenced: yes
+  recipe: value
+  source: param
+  predicate: '!is.na(value)'
+  join_keys: []
+  filter_by: []
+  depends_on: []
+mStorageWeatherOutEff:
+  name: mStorageWeatherOutEff
+  dims:
+  - weather
+  - stg
+  gates_var: []
+  gates_eq: []
+  unreferenced: yes
+  recipe: value
+  source: param
+  predicate: '!is.na(value)'
+  join_keys: []
+  filter_by: []
+  depends_on: []
+mStorageWeatherStgEff:
+  name: mStorageWeatherStgEff
+  dims:
+  - weather
+  - stg
+  gates_var: []
+  gates_eq: []
+  unreferenced: yes
+  recipe: value
+  source: param
+  predicate: '!is.na(value)'
+  join_keys: []
+  filter_by: []
+  depends_on: []
+mTradeWeatherIrEff:
+  name: mTradeWeatherIrEff
+  dims:
+  - weather
+  - trade
+  - src
+  - dst
+  gates_var: []
+  gates_eq: []
+  unreferenced: yes
+  recipe: value
+  source: param
+  predicate: '!is.na(value)'
+  join_keys: []
+  filter_by: []
+  depends_on: []
 mSupWeatherLo:
   name: mSupWeatherLo
   dims:

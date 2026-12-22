@@ -487,6 +487,121 @@ pTechWeatherAfc:
   class: technology
   slot: weather
   colName: wafc
+pTechWeatherCinp2use:
+  name: pTechWeatherCinp2use
+  type: numpar
+  dimSets:
+  - weather
+  - tech
+  - comm
+  defVal: 1.0
+  interpolation: back.inter.forth
+  unit: "factor"
+  class: technology
+  slot: weather
+  colName: wcinp2use
+pTechWeatherUse2cact:
+  name: pTechWeatherUse2cact
+  type: numpar
+  dimSets:
+  - weather
+  - tech
+  - comm
+  defVal: 1.0
+  interpolation: back.inter.forth
+  unit: "factor"
+  class: technology
+  slot: weather
+  colName: wuse2cact
+pTechWeatherCact2cout:
+  name: pTechWeatherCact2cout
+  type: numpar
+  dimSets:
+  - weather
+  - tech
+  - comm
+  defVal: 1.0
+  interpolation: back.inter.forth
+  unit: "factor"
+  class: technology
+  slot: weather
+  colName: wcact2cout
+pTechWeatherCinp2ginp:
+  name: pTechWeatherCinp2ginp
+  type: numpar
+  dimSets:
+  - weather
+  - tech
+  - comm
+  defVal: 1.0
+  interpolation: back.inter.forth
+  unit: "factor"
+  class: technology
+  slot: weather
+  colName: wcinp2ginp
+pTechWeatherGinp2use:
+  name: pTechWeatherGinp2use
+  type: numpar
+  dimSets:
+  - weather
+  - tech
+  - group
+  defVal: 1.0
+  interpolation: back.inter.forth
+  unit: "factor"
+  class: technology
+  slot: weather
+  colName: wginp2use
+pStorageWeatherInpEff:
+  name: pStorageWeatherInpEff
+  type: numpar
+  dimSets:
+  - weather
+  - stg
+  defVal: 1.0
+  interpolation: back.inter.forth
+  unit: "factor"
+  class: storage
+  slot: weather
+  colName: inp.weff
+pStorageWeatherOutEff:
+  name: pStorageWeatherOutEff
+  type: numpar
+  dimSets:
+  - weather
+  - stg
+  defVal: 1.0
+  interpolation: back.inter.forth
+  unit: "factor"
+  class: storage
+  slot: weather
+  colName: out.weff
+pStorageWeatherStgEff:
+  name: pStorageWeatherStgEff
+  type: numpar
+  dimSets:
+  - weather
+  - stg
+  defVal: 1.0
+  interpolation: back.inter.forth
+  unit: "factor"
+  class: storage
+  slot: weather
+  colName: stg.weff
+pTradeWeatherIrEff:
+  name: pTradeWeatherIrEff
+  type: numpar
+  dimSets:
+  - weather
+  - trade
+  - src
+  - dst
+  defVal: 1.0
+  interpolation: back.inter.forth
+  unit: "factor"
+  class: trade
+  slot: weather
+  colName: wteff
 pTechCap2act:
   name: pTechCap2act
   type: numpar

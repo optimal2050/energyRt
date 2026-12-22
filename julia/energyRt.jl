@@ -348,6 +348,20 @@ function _weather_index(mapping)
     return ix
 end
 
+# The weather product of a coefficient linked through `ix` at `key`: each
+# linked series, times its coefficient, read at the region and the nearest
+# ancestor timeslice that hold it; 1 when nothing is linked.
+function _weather_prod(ix, key, coef, coefdef, wy, r, y, s)
+    k = key isa Tuple ? key : (key,)
+    prod(
+        (haskey(coef, (w, k...)) ? coef[(w, k...)] : coefdef) *
+        sum(
+            sum((haskey(pWeather, (w, wy, rw, y, sw)) ? pWeather[(w, wy, rw, y, sw)] : pWeatherDef)
+                for sw in get(mTimesliceAncestorE_ix, s, ()); init = 0)
+            for rw in get(mWeatherRegionAt_ix, (w, r), ()); init = 0)
+        for w in get(ix, key, ()); init = 1)
+end
+
 # (weather, region) -> the region whose pWeather series to read. `_group`
 # rather than `_weather_index`: that helper keys on everything AFTER the
 # weather name and emits the weather, which is the wrong way round here.
@@ -366,6 +380,15 @@ mTechWeatherAfcUp_ix = _weather_index(mTechWeatherAfcUp);
 mSupWeatherLo_ix = _weather_index(mSupWeatherLo);
 mSupWeatherUp_ix = _weather_index(mSupWeatherUp);
 mDemWeather_ix = _weather_index(mDemWeather);
+mTechWeatherCinp2use_ix = _weather_index(mTechWeatherCinp2use);
+mTradeWeatherIrEff_ix = _weather_index(mTradeWeatherIrEff);
+mStorageWeatherStgEff_ix = _weather_index(mStorageWeatherStgEff);
+mStorageWeatherOutEff_ix = _weather_index(mStorageWeatherOutEff);
+mStorageWeatherInpEff_ix = _weather_index(mStorageWeatherInpEff);
+mTechWeatherGinp2use_ix = _weather_index(mTechWeatherGinp2use);
+mTechWeatherCinp2ginp_ix = _weather_index(mTechWeatherCinp2ginp);
+mTechWeatherCact2cout_ix = _weather_index(mTechWeatherCact2cout);
+mTechWeatherUse2cact_ix = _weather_index(mTechWeatherUse2cact);
 mStorageWeatherAfLo_ix = _weather_index(mStorageWeatherAfLo);
 mStorageWeatherAfUp_ix = _weather_index(mStorageWeatherAfUp);
 mStorageWeatherInpAfLo_ix = _weather_index(mStorageWeatherInpAfLo);
@@ -580,7 +603,7 @@ en_begin("eqTechSng2Sng(tech, region, comm, commp, year, timeslice)")
                     pTechCinp2use[(t, c, r, y, s)]
                 else
                     pTechCinp2useDef
-                end
+                end * _weather_prod(mTechWeatherCinp2use_ix, (t, c), pTechWeatherCinp2use, pTechWeatherCinp2useDef, wy, r, y, s)
             )
         else
             0
@@ -592,7 +615,7 @@ en_begin("eqTechSng2Sng(tech, region, comm, commp, year, timeslice)")
                 pTechCinp2use[(t, c, r, y, s)]
             else
                 pTechCinp2useDef
-            end
+            end * _weather_prod(mTechWeatherCinp2use_ix, (t, c), pTechWeatherCinp2use, pTechWeatherCinp2useDef, wy, r, y, s)
         ) for rp in get(mTechProcAggRegion_ix, (t, c, r), ())
     ) +
     sum(
@@ -607,7 +630,7 @@ en_begin("eqTechSng2Sng(tech, region, comm, commp, year, timeslice)")
                 pTechCinp2use[(t, c, r, y, s)]
             else
                 pTechCinp2useDef
-            end
+            end * _weather_prod(mTechWeatherCinp2use_ix, (t, c), pTechWeatherCinp2use, pTechWeatherCinp2useDef, wy, r, y, s)
         ) for sp in get(mTechProcAggTimeslice_ix, (t, c, s), ())
     ) ==
     (vTechOut[(t, cp, r, y, s), wy]) / (
@@ -616,13 +639,13 @@ en_begin("eqTechSng2Sng(tech, region, comm, commp, year, timeslice)")
                 pTechUse2cact[(t, cp, r, y, s)]
             else
                 pTechUse2cactDef
-            end
+            end * _weather_prod(mTechWeatherUse2cact_ix, (t, cp), pTechWeatherUse2cact, pTechWeatherUse2cactDef, wy, r, y, s)
         ) * (
             if haskey(pTechCact2cout, (t, cp, r, y, s))
                 pTechCact2cout[(t, cp, r, y, s)]
             else
                 pTechCact2coutDef
-            end
+            end * _weather_prod(mTechWeatherCact2cout_ix, (t, cp), pTechWeatherCact2cout, pTechWeatherCact2coutDef, wy, r, y, s)
         )
     )
 );
@@ -637,7 +660,7 @@ en_begin("eqTechGrp2Sng(tech, region, group, commp, year, timeslice)")
             pTechGinp2use[(t, g, r, y, s)]
         else
             pTechGinp2useDef
-        end
+        end * _weather_prod(mTechWeatherGinp2use_ix, (t, g), pTechWeatherGinp2use, pTechWeatherGinp2useDef, wy, r, y, s)
     ) * sum(
         (
             if (t, c, r, y, s) in mvTechInp
@@ -647,7 +670,7 @@ en_begin("eqTechGrp2Sng(tech, region, group, commp, year, timeslice)")
                             pTechCinp2ginp[(t, c, r, y, s)]
                         else
                             pTechCinp2ginpDef
-                        end
+                        end * _weather_prod(mTechWeatherCinp2ginp_ix, (t, c), pTechWeatherCinp2ginp, pTechWeatherCinp2ginpDef, wy, r, y, s)
                     )
                 )
             else
@@ -660,7 +683,7 @@ en_begin("eqTechGrp2Sng(tech, region, group, commp, year, timeslice)")
                     pTechCinp2ginp[(t, c, r, y, s)]
                 else
                     pTechCinp2ginpDef
-                end
+                end * _weather_prod(mTechWeatherCinp2ginp_ix, (t, c), pTechWeatherCinp2ginp, pTechWeatherCinp2ginpDef, wy, r, y, s)
             ) for rp in get(mTechProcAggRegion_ix, (t, c, r), ())
         ) +
         sum(
@@ -675,7 +698,7 @@ en_begin("eqTechGrp2Sng(tech, region, group, commp, year, timeslice)")
                     pTechCinp2ginp[(t, c, r, y, s)]
                 else
                     pTechCinp2ginpDef
-                end
+                end * _weather_prod(mTechWeatherCinp2ginp_ix, (t, c), pTechWeatherCinp2ginp, pTechWeatherCinp2ginpDef, wy, r, y, s)
             ) for sp in get(mTechProcAggTimeslice_ix, (t, c, s), ())
         ) for c in get(mTechGroupComm_ix, (t, g), ())
     ) ==
@@ -685,13 +708,13 @@ en_begin("eqTechGrp2Sng(tech, region, group, commp, year, timeslice)")
                 pTechUse2cact[(t, cp, r, y, s)]
             else
                 pTechUse2cactDef
-            end
+            end * _weather_prod(mTechWeatherUse2cact_ix, (t, cp), pTechWeatherUse2cact, pTechWeatherUse2cactDef, wy, r, y, s)
         ) * (
             if haskey(pTechCact2cout, (t, cp, r, y, s))
                 pTechCact2cout[(t, cp, r, y, s)]
             else
                 pTechCact2coutDef
-            end
+            end * _weather_prod(mTechWeatherCact2cout_ix, (t, cp), pTechWeatherCact2cout, pTechWeatherCact2coutDef, wy, r, y, s)
         )
     )
 );
@@ -706,7 +729,7 @@ en_begin("eqTechSng2Grp(tech, region, comm, groupp, year, timeslice)")
             pTechCinp2use[(t, c, r, y, s)]
         else
             pTechCinp2useDef
-        end
+        end * _weather_prod(mTechWeatherCinp2use_ix, (t, c), pTechWeatherCinp2use, pTechWeatherCinp2useDef, wy, r, y, s)
     ) == sum(
         (
             if (t, cp, r, y, s) in mvTechOut
@@ -717,13 +740,13 @@ en_begin("eqTechSng2Grp(tech, region, comm, groupp, year, timeslice)")
                                 pTechUse2cact[(t, cp, r, y, s)]
                             else
                                 pTechUse2cactDef
-                            end
+                            end * _weather_prod(mTechWeatherUse2cact_ix, (t, cp), pTechWeatherUse2cact, pTechWeatherUse2cactDef, wy, r, y, s)
                         ) * (
                             if haskey(pTechCact2cout, (t, cp, r, y, s))
                                 pTechCact2cout[(t, cp, r, y, s)]
                             else
                                 pTechCact2coutDef
-                            end
+                            end * _weather_prod(mTechWeatherCact2cout_ix, (t, cp), pTechWeatherCact2cout, pTechWeatherCact2coutDef, wy, r, y, s)
                         )
                     )
                 )
@@ -744,7 +767,7 @@ en_begin("eqTechGrp2Grp(tech, region, group, groupp, year, timeslice)")
             pTechGinp2use[(t, g, r, y, s)]
         else
             pTechGinp2useDef
-        end
+        end * _weather_prod(mTechWeatherGinp2use_ix, (t, g), pTechWeatherGinp2use, pTechWeatherGinp2useDef, wy, r, y, s)
     ) * sum(
         (
             if (t, c, r, y, s) in mvTechInp
@@ -754,7 +777,7 @@ en_begin("eqTechGrp2Grp(tech, region, group, groupp, year, timeslice)")
                             pTechCinp2ginp[(t, c, r, y, s)]
                         else
                             pTechCinp2ginpDef
-                        end
+                        end * _weather_prod(mTechWeatherCinp2ginp_ix, (t, c), pTechWeatherCinp2ginp, pTechWeatherCinp2ginpDef, wy, r, y, s)
                     )
                 )
             else
@@ -767,7 +790,7 @@ en_begin("eqTechGrp2Grp(tech, region, group, groupp, year, timeslice)")
                     pTechCinp2ginp[(t, c, r, y, s)]
                 else
                     pTechCinp2ginpDef
-                end
+                end * _weather_prod(mTechWeatherCinp2ginp_ix, (t, c), pTechWeatherCinp2ginp, pTechWeatherCinp2ginpDef, wy, r, y, s)
             ) for rp in get(mTechProcAggRegion_ix, (t, c, r), ())
         ) +
         sum(
@@ -782,7 +805,7 @@ en_begin("eqTechGrp2Grp(tech, region, group, groupp, year, timeslice)")
                     pTechCinp2ginp[(t, c, r, y, s)]
                 else
                     pTechCinp2ginpDef
-                end
+                end * _weather_prod(mTechWeatherCinp2ginp_ix, (t, c), pTechWeatherCinp2ginp, pTechWeatherCinp2ginpDef, wy, r, y, s)
             ) for sp in get(mTechProcAggTimeslice_ix, (t, c, s), ())
         ) for c in get(mTechGroupComm_ix, (t, g), ())
     ) == sum(
@@ -795,13 +818,13 @@ en_begin("eqTechGrp2Grp(tech, region, group, groupp, year, timeslice)")
                                 pTechUse2cact[(t, cp, r, y, s)]
                             else
                                 pTechUse2cactDef
-                            end
+                            end * _weather_prod(mTechWeatherUse2cact_ix, (t, cp), pTechWeatherUse2cact, pTechWeatherUse2cactDef, wy, r, y, s)
                         ) * (
                             if haskey(pTechCact2cout, (t, cp, r, y, s))
                                 pTechCact2cout[(t, cp, r, y, s)]
                             else
                                 pTechCact2coutDef
-                            end
+                            end * _weather_prod(mTechWeatherCact2cout_ix, (t, cp), pTechWeatherCact2cout, pTechWeatherCact2coutDef, wy, r, y, s)
                         )
                     )
                 )
@@ -1492,7 +1515,7 @@ en_begin("eqTechActSng(tech, comm, region, year, timeslice)")
             pTechCact2cout[(t, c, r, y, s)]
         else
             pTechCact2coutDef
-        end
+        end * _weather_prod(mTechWeatherCact2cout_ix, (t, c), pTechWeatherCact2cout, pTechWeatherCact2coutDef, wy, r, y, s)
     ))
 );
 en_flush_item()
@@ -1510,7 +1533,7 @@ en_begin("eqTechActGrp(tech, group, region, year, timeslice)")
                             pTechCact2cout[(t, c, r, y, s)]
                         else
                             pTechCact2coutDef
-                        end
+                        end * _weather_prod(mTechWeatherCact2cout_ix, (t, c), pTechWeatherCact2cout, pTechWeatherCact2coutDef, wy, r, y, s)
                     ))
                 )
             else
@@ -1530,7 +1553,7 @@ en_begin("eqTechAfcOutLo(tech, region, comm, year, timeslice)")
             pTechCact2cout[(t, c, r, y, s)]
         else
             pTechCact2coutDef
-        end
+        end * _weather_prod(mTechWeatherCact2cout_ix, (t, c), pTechWeatherCact2cout, pTechWeatherCact2coutDef, wy, r, y, s)
     ) *
     (
         if haskey(pTechAfcLo, (t, c, r, y, s))
@@ -1577,7 +1600,7 @@ en_begin("eqTechAfcOutFx(tech, region, comm, year, timeslice)")
             pTechCact2cout[(t, c, r, y, s)]
         else
             pTechCact2coutDef
-        end
+        end * _weather_prod(mTechWeatherCact2cout_ix, (t, c), pTechWeatherCact2cout, pTechWeatherCact2coutDef, wy, r, y, s)
     ) *
     (
         if haskey(pTechAfcLo, (t, c, r, y, s))
@@ -1627,7 +1650,7 @@ en_begin("eqTechAfcOutUp(tech, region, comm, year, timeslice)")
             pTechCact2cout[(t, c, r, y, s)]
         else
             pTechCact2coutDef
-        end
+        end * _weather_prod(mTechWeatherCact2cout_ix, (t, c), pTechWeatherCact2cout, pTechWeatherCact2coutDef, wy, r, y, s)
     ) *
     (
         if haskey(pTechAfcUp, (t, c, r, y, s))
@@ -3260,7 +3283,7 @@ en_begin("eqStorageLevel(stg, comm, region, year, timeslicep, timeslice)")
                 pStorageInpEff[(st1, ci, r, y, sp)]
             else
                 pStorageInpEffDef
-            end
+            end * _weather_prod(mStorageWeatherInpEff_ix, st1, pStorageWeatherInpEff, pStorageWeatherInpEffDef, wy, r, y, sp)
         ) * vStorageInp[(st1, ci, r, y, sp), wy] for
         ci in comm if (st1, ci, r, y, sp) in mvStorageInp;
         init = 0
@@ -3274,7 +3297,7 @@ en_begin("eqStorageLevel(stg, comm, region, year, timeslicep, timeslice)")
                     pStorageInpEff[(st1, ci, r, y, sp)]
                 else
                     pStorageInpEffDef
-                end
+                end * _weather_prod(mStorageWeatherInpEff_ix, st1, pStorageWeatherInpEff, pStorageWeatherInpEffDef, wy, r, y, sp)
             ) * vStorageInp[(st1, ci, rp, y, sp), wy] for
             rp in get(mStorageProcAggRegion_ix, (st1, ci, r), ());
             init = 0
@@ -3287,7 +3310,7 @@ en_begin("eqStorageLevel(stg, comm, region, year, timeslicep, timeslice)")
                 pStorageStgEff[(st1, c, r, y, s)]
             else
                 pStorageStgEffDef
-            end
+            end * _weather_prod(mStorageWeatherStgEff_ix, st1, pStorageWeatherStgEff, pStorageWeatherStgEffDef, wy, r, y, s)
         ))^((
             if haskey(pTimesliceShare, (s))
                 pTimesliceShare[(s)]
@@ -3302,7 +3325,7 @@ en_begin("eqStorageLevel(stg, comm, region, year, timeslicep, timeslice)")
                 pStorageOutEff[(st1, co, r, y, sp)]
             else
                 pStorageOutEffDef
-            end
+            end * _weather_prod(mStorageWeatherOutEff_ix, st1, pStorageWeatherOutEff, pStorageWeatherOutEffDef, wy, r, y, sp)
         )) for co in get(mvStorageOut_ix, (st1, r, y, sp), ());
         init = 0
     )
@@ -3423,7 +3446,7 @@ en_begin("eqStorageOutLevel(stg, comm, region, year, timeslice)")
                 pStorageOutEff[(st1, co, r, y, s)]
             else
                 pStorageOutEffDef
-            end
+            end * _weather_prod(mStorageWeatherOutEff_ix, st1, pStorageWeatherOutEff, pStorageWeatherOutEffDef, wy, r, y, s)
         )) for co in get(mvStorageOut_ix, (st1, r, y, s), ());
         init = 0
     ) <= vStorageLevel[(st1, c, r, y, s), wy]
@@ -4518,7 +4541,7 @@ en_begin("eqImportTot(comm, dst, year, timeslice)")
                                 pTradeIrEff[(t1, src, dst, y, s)]
                             else
                                 pTradeIrEffDef
-                            end
+                            end * _weather_prod(mTradeWeatherIrEff_ix, (t1, src, dst), pTradeWeatherIrEff, pTradeWeatherIrEffDef, wy, src, y, s)
                         ) * vTradeIr[(t1, c, src, dst, y, s), wy]
                     )
                 else

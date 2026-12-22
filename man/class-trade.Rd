@@ -143,6 +143,7 @@ Create separate trade objects to optimize different parts of the trade network
 }
 \item{wafs.fx}{numeric. Weather factor of the fixed rating over a timeframe \code{afs.fx}.
 }
+\item{wteff}{numeric. Multiplying coefficient to the trade efficiency \code{trade$teff} of the route \code{src} to \code{dst}, applied with the weather series of the source region in each timeslice, ignored if NA.}
 }}
 
 \item{\code{invcost}}{data.frame. Investment cost of the trade capacity, as a RATE PER ENDPOINT REGION per unit of capacity. Trade capacity is region-free -- one number per corridor -- but its costs are region-indexed, and each region named in \code{region} pays its own rate on the whole capacity. A corridor whose two endpoints each pay 100 therefore costs 200 in total. Leaving \code{region} unset applies the rate at every endpoint of the route; energyRt reports that rather than correcting it, because the same rate is what a partial-region study would see -- solve a subset of the endpoints and it bears only their share, which is the intended behaviour. Name the regions to vary the rate between them. \code{fixom}, \code{retcost} and \code{eac} follow the same convention.

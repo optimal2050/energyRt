@@ -50,6 +50,67 @@ mDemWeather:
   dimSets:
   - weather
   - dem
+mTechWeatherCinp2use:
+  name: mTechWeatherCinp2use
+  type: map
+  dimSets:
+  - weather
+  - tech
+  - comm
+mTechWeatherUse2cact:
+  name: mTechWeatherUse2cact
+  type: map
+  dimSets:
+  - weather
+  - tech
+  - comm
+mTechWeatherCact2cout:
+  name: mTechWeatherCact2cout
+  type: map
+  dimSets:
+  - weather
+  - tech
+  - comm
+mTechWeatherCinp2ginp:
+  name: mTechWeatherCinp2ginp
+  type: map
+  dimSets:
+  - weather
+  - tech
+  - comm
+mTechWeatherGinp2use:
+  name: mTechWeatherGinp2use
+  type: map
+  dimSets:
+  - weather
+  - tech
+  - group
+mStorageWeatherInpEff:
+  name: mStorageWeatherInpEff
+  type: map
+  dimSets:
+  - weather
+  - stg
+mStorageWeatherOutEff:
+  name: mStorageWeatherOutEff
+  type: map
+  dimSets:
+  - weather
+  - stg
+mStorageWeatherStgEff:
+  name: mStorageWeatherStgEff
+  type: map
+  dimSets:
+  - weather
+  - stg
+mTradeWeatherIrEff:
+  name: mTradeWeatherIrEff
+  type: map
+  dimSets:
+  - weather
+  - trade
+  - src
+  - dst
 mTechWeatherAfLo:
   name: mTechWeatherAfLo
   type: map

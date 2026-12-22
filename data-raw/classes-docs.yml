@@ -1084,6 +1084,9 @@ class:
         comm:
           type: character
           description: Name of the commodity with specified `afc.*` to be affected by the weather factor, required if `afc.*` parameters are specified.
+        group:
+          type: character
+          description: Name of the input group whose `geff$ginp2use` is multiplied by `wginp2use`.
         wafc.lo:
           type: numeric
           description: Multiplying coefficient to the lower bound on the commodity availability parameter `afc.lo`, ignored if NA.
@@ -1111,6 +1114,21 @@ class:
         wafs.fx:
           type: numeric
           description: Multiplying coefficient to the fixed value on the availability factor parameter `afs.fx`, ignored if NA. This parameter overrides `wafs.lo` and `wafs.up`.
+        wcinp2use:
+          type: numeric
+          description: Multiplying coefficient to the input-to-use efficiency `ceff$cinp2use` of the commodity in `comm`, applied with the weather series in each timeslice, ignored if NA.
+        wuse2cact:
+          type: numeric
+          description: Multiplying coefficient to the use-to-activity efficiency `ceff$use2cact` of the commodity in `comm`, applied with the weather series in each timeslice, ignored if NA. Must be positive.
+        wcact2cout:
+          type: numeric
+          description: Multiplying coefficient to the activity-to-output efficiency `ceff$cact2cout` of the commodity in `comm`, applied with the weather series in each timeslice, ignored if NA. Must be positive.
+        wcinp2ginp:
+          type: numeric
+          description: Multiplying coefficient to the input-to-group-input efficiency `ceff$cinp2ginp` of the commodity in `comm`, applied with the weather series in each timeslice, ignored if NA.
+        wginp2use:
+          type: numeric
+          description: Multiplying coefficient to the group-input-to-use efficiency `geff$ginp2use` of the group in `group`, applied with the weather series in each timeslice, ignored if NA.
     fixom:
       type: data.frame
       description: Fixed operational and maintenance cost (per unit of capacity a year).
@@ -2297,6 +2315,15 @@ class:
           description: >
             Coefficient that links the weather factor with the fixed value of the output commodity availability factor.
             This parameter overrides `out.waf.lo` and `out.waf.up`.
+        inp.weff:
+          type: numeric
+          description: Multiplying coefficient to the charging efficiency `seff$inp.eff`, applied with the weather series in each timeslice, ignored if NA.
+        out.weff:
+          type: numeric
+          description: Multiplying coefficient to the discharging efficiency `seff$out.eff`, applied with the weather series in each timeslice, ignored if NA. Must be positive.
+        stg.weff:
+          type: numeric
+          description: Multiplying coefficient to the storing efficiency `seff$stg.eff`, applied with the weather series in each timeslice, ignored if NA.
     defVal:
       type: data.frame
       description: >
@@ -2775,6 +2802,9 @@ class:
           type: numeric
           description: >
             Weather factor of the fixed rating over a timeframe `afs.fx`.
+        wteff:
+          type: numeric
+          description: Multiplying coefficient to the trade efficiency `trade$teff` of the route `src` to `dst`, applied with the weather series of the source region in each timeslice, ignored if NA.
     invcost:
       type: data.frame
       description: >

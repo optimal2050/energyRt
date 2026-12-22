@@ -248,6 +248,7 @@ setClass("trade",
       wafs.lo = numeric(),
       wafs.up = numeric(),
       wafs.fx = numeric(),
+      wteff = numeric(),
       stringsAsFactors = FALSE
     ),
     cap2act = 1, #

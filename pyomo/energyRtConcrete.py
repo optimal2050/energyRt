@@ -155,6 +155,28 @@ mTechWeatherAfcUp_ix = _weather_index(mTechWeatherAfcUp)
 mSupWeatherLo_ix = _weather_index(mSupWeatherLo)
 mSupWeatherUp_ix = _weather_index(mSupWeatherUp)
 mDemWeather_ix = _weather_index(mDemWeather)
+mTechWeatherCinp2use_ix = _weather_index(mTechWeatherCinp2use)
+mTradeWeatherIrEff_ix = _weather_index(mTradeWeatherIrEff)
+mStorageWeatherStgEff_ix = _weather_index(mStorageWeatherStgEff)
+mStorageWeatherOutEff_ix = _weather_index(mStorageWeatherOutEff)
+mStorageWeatherInpEff_ix = _weather_index(mStorageWeatherInpEff)
+mTechWeatherGinp2use_ix = _weather_index(mTechWeatherGinp2use)
+mTechWeatherCinp2ginp_ix = _weather_index(mTechWeatherCinp2ginp)
+mTechWeatherCact2cout_ix = _weather_index(mTechWeatherCact2cout)
+mTechWeatherUse2cact_ix = _weather_index(mTechWeatherUse2cact)
+
+
+def _weather_prod(ix, key, coef, wy, r, y, s):
+    """The weather product of a coefficient linked through `ix` at `key`: each
+    linked series, times its coefficient, read at the region and the nearest
+    ancestor timeslice that hold it; 1 when nothing is linked."""
+    k = key if isinstance(key, tuple) else (key,)
+    p = 1
+    for w in ix.get(key, ()):
+        p *= coef.get((w,) + k) * sum(
+            sum(pWeather.get((w, wy, rw, y, sw)) for sw in mTimesliceAncestorE_ix.get(s, ()))
+            for rw in mWeatherRegionAt_ix.get((w, r), ()))
+    return p
 mStorageWeatherAfLo_ix = _weather_index(mStorageWeatherAfLo)
 mStorageWeatherAfUp_ix = _weather_index(mStorageWeatherAfUp)
 mStorageWeatherInpAfLo_ix = _weather_index(mStorageWeatherInpAfLo)
@@ -611,24 +633,24 @@ sys.stdout.flush()
 model.eqTechSng2Sng = Constraint(
     [(*k, wy) for k in meqTechSng2Sng for wy in wyear if (wy, k[4]) in mWyearYear],
     rule=lambda model, t, r, c, cp, y, s, wy: (
-        model.vTechInp[t, c, r, y, s, wy] * pTechCinp2use.get((t, c, r, y, s))
+        model.vTechInp[t, c, r, y, s, wy] * pTechCinp2use.get((t, c, r, y, s)) * _weather_prod(mTechWeatherCinp2use_ix, (t, c), pTechWeatherCinp2use, wy, r, y, s)
         if (t, c, r, y, s) in mvTechInp
         else 0
     )
     # a technology COARSER than this input draws it at the regions beneath its own
     + sum(
-        model.vTechInp[t, c, rp, y, s, wy] * pTechCinp2use.get((t, c, r, y, s))
+        model.vTechInp[t, c, rp, y, s, wy] * pTechCinp2use.get((t, c, r, y, s)) * _weather_prod(mTechWeatherCinp2use_ix, (t, c), pTechWeatherCinp2use, wy, r, y, s)
         for rp in mTechProcAggRegion_ix.get((t, c, r), ())
     )
     # ... and the TIME twin: pTimesliceAgg renormalises the intensive rate
     + sum(
         pTimesliceAgg.get((y, s, sp))
         * model.vTechInp[t, c, r, y, sp, wy]
-        * pTechCinp2use.get((t, c, r, y, s))
+        * pTechCinp2use.get((t, c, r, y, s)) * _weather_prod(mTechWeatherCinp2use_ix, (t, c), pTechWeatherCinp2use, wy, r, y, s)
         for sp in mTechProcAggTimeslice_ix.get((t, c, s), ())
     )
     == (model.vTechOut[t, cp, r, y, s, wy])
-    / (pTechUse2cact.get((t, cp, r, y, s)) * pTechCact2cout.get((t, cp, r, y, s))),
+    / ((pTechUse2cact.get((t, cp, r, y, s)) * _weather_prod(mTechWeatherUse2cact_ix, (t, cp), pTechWeatherUse2cact, wy, r, y, s)) * (pTechCact2cout.get((t, cp, r, y, s)) * _weather_prod(mTechWeatherCact2cout_ix, (t, cp), pTechWeatherCact2cout, wy, r, y, s))),
 )
 if verbose2:
     print(
@@ -644,28 +666,28 @@ if verbose2:
 sys.stdout.flush()
 model.eqTechGrp2Sng = Constraint(
     [(*k, wy) for k in meqTechGrp2Sng for wy in wyear if (wy, k[4]) in mWyearYear],
-    rule=lambda model, t, r, g, cp, y, s, wy: pTechGinp2use.get((t, g, r, y, s))
+    rule=lambda model, t, r, g, cp, y, s, wy: (pTechGinp2use.get((t, g, r, y, s)) * _weather_prod(mTechWeatherGinp2use_ix, (t, g), pTechWeatherGinp2use, wy, r, y, s))
     * sum(
         (
-            (model.vTechInp[t, c, r, y, s, wy] * pTechCinp2ginp.get((t, c, r, y, s)))
+            (model.vTechInp[t, c, r, y, s, wy] * (pTechCinp2ginp.get((t, c, r, y, s)) * _weather_prod(mTechWeatherCinp2ginp_ix, (t, c), pTechWeatherCinp2ginp, wy, r, y, s)))
             if (t, c, r, y, s) in mvTechInp
             else 0
         )
         # a process COARSER than this input draws it at the finer cells beneath
         + sum(
-            model.vTechInp[t, c, rp, y, s, wy] * pTechCinp2ginp.get((t, c, r, y, s))
+            model.vTechInp[t, c, rp, y, s, wy] * (pTechCinp2ginp.get((t, c, r, y, s)) * _weather_prod(mTechWeatherCinp2ginp_ix, (t, c), pTechWeatherCinp2ginp, wy, r, y, s))
             for rp in mTechProcAggRegion_ix.get((t, c, r), ())
         )
         + sum(
             pTimesliceAgg.get((y, s, sp))
             * model.vTechInp[t, c, r, y, sp, wy]
-            * pTechCinp2ginp.get((t, c, r, y, s))
+            * (pTechCinp2ginp.get((t, c, r, y, s)) * _weather_prod(mTechWeatherCinp2ginp_ix, (t, c), pTechWeatherCinp2ginp, wy, r, y, s))
             for sp in mTechProcAggTimeslice_ix.get((t, c, s), ())
         )
         for c in mTechGroupComm_ix.get((t, g), ())
     )
     == (model.vTechOut[t, cp, r, y, s, wy])
-    / (pTechUse2cact.get((t, cp, r, y, s)) * pTechCact2cout.get((t, cp, r, y, s))),
+    / ((pTechUse2cact.get((t, cp, r, y, s)) * _weather_prod(mTechWeatherUse2cact_ix, (t, cp), pTechWeatherUse2cact, wy, r, y, s)) * (pTechCact2cout.get((t, cp, r, y, s)) * _weather_prod(mTechWeatherCact2cout_ix, (t, cp), pTechWeatherCact2cout, wy, r, y, s))),
 )
 if verbose2:
     print(
@@ -682,18 +704,18 @@ sys.stdout.flush()
 model.eqTechSng2Grp = Constraint(
     [(*k, wy) for k in meqTechSng2Grp for wy in wyear if (wy, k[4]) in mWyearYear],
     rule=lambda model, t, r, c, gp, y, s, wy: (
-        model.vTechInp[t, c, r, y, s, wy] * pTechCinp2use.get((t, c, r, y, s))
+        model.vTechInp[t, c, r, y, s, wy] * pTechCinp2use.get((t, c, r, y, s)) * _weather_prod(mTechWeatherCinp2use_ix, (t, c), pTechWeatherCinp2use, wy, r, y, s)
         if (t, c, r, y, s) in mvTechInp
         else 0
     )
     + sum(
-        model.vTechInp[t, c, rp, y, s, wy] * pTechCinp2use.get((t, c, r, y, s))
+        model.vTechInp[t, c, rp, y, s, wy] * pTechCinp2use.get((t, c, r, y, s)) * _weather_prod(mTechWeatherCinp2use_ix, (t, c), pTechWeatherCinp2use, wy, r, y, s)
         for rp in mTechProcAggRegion_ix.get((t, c, r), ())
     )
     + sum(
         pTimesliceAgg.get((y, s, sp))
         * model.vTechInp[t, c, r, y, sp, wy]
-        * pTechCinp2use.get((t, c, r, y, s))
+        * pTechCinp2use.get((t, c, r, y, s)) * _weather_prod(mTechWeatherCinp2use_ix, (t, c), pTechWeatherCinp2use, wy, r, y, s)
         for sp in mTechProcAggTimeslice_ix.get((t, c, s), ())
     )
     == sum(
@@ -701,8 +723,8 @@ model.eqTechSng2Grp = Constraint(
             (
                 (model.vTechOut[t, cp, r, y, s, wy])
                 / (
-                    pTechUse2cact.get((t, cp, r, y, s))
-                    * pTechCact2cout.get((t, cp, r, y, s))
+                    (pTechUse2cact.get((t, cp, r, y, s)) * _weather_prod(mTechWeatherUse2cact_ix, (t, cp), pTechWeatherUse2cact, wy, r, y, s))
+                    * (pTechCact2cout.get((t, cp, r, y, s)) * _weather_prod(mTechWeatherCact2cout_ix, (t, cp), pTechWeatherCact2cout, wy, r, y, s))
                 )
             )
             if (t, cp, r, y, s) in mvTechOut
@@ -725,22 +747,22 @@ if verbose2:
 sys.stdout.flush()
 model.eqTechGrp2Grp = Constraint(
     [(*k, wy) for k in meqTechGrp2Grp for wy in wyear if (wy, k[4]) in mWyearYear],
-    rule=lambda model, t, r, g, gp, y, s, wy: pTechGinp2use.get((t, g, r, y, s))
+    rule=lambda model, t, r, g, gp, y, s, wy: (pTechGinp2use.get((t, g, r, y, s)) * _weather_prod(mTechWeatherGinp2use_ix, (t, g), pTechWeatherGinp2use, wy, r, y, s))
     * sum(
         (
-            (model.vTechInp[t, c, r, y, s, wy] * pTechCinp2ginp.get((t, c, r, y, s)))
+            (model.vTechInp[t, c, r, y, s, wy] * (pTechCinp2ginp.get((t, c, r, y, s)) * _weather_prod(mTechWeatherCinp2ginp_ix, (t, c), pTechWeatherCinp2ginp, wy, r, y, s)))
             if (t, c, r, y, s) in mvTechInp
             else 0
         )
         # a process COARSER than this input draws it at the finer cells beneath
         + sum(
-            model.vTechInp[t, c, rp, y, s, wy] * pTechCinp2ginp.get((t, c, r, y, s))
+            model.vTechInp[t, c, rp, y, s, wy] * (pTechCinp2ginp.get((t, c, r, y, s)) * _weather_prod(mTechWeatherCinp2ginp_ix, (t, c), pTechWeatherCinp2ginp, wy, r, y, s))
             for rp in mTechProcAggRegion_ix.get((t, c, r), ())
         )
         + sum(
             pTimesliceAgg.get((y, s, sp))
             * model.vTechInp[t, c, r, y, sp, wy]
-            * pTechCinp2ginp.get((t, c, r, y, s))
+            * (pTechCinp2ginp.get((t, c, r, y, s)) * _weather_prod(mTechWeatherCinp2ginp_ix, (t, c), pTechWeatherCinp2ginp, wy, r, y, s))
             for sp in mTechProcAggTimeslice_ix.get((t, c, s), ())
         )
         for c in mTechGroupComm_ix.get((t, g), ())
@@ -750,8 +772,8 @@ model.eqTechGrp2Grp = Constraint(
             (
                 (model.vTechOut[t, cp, r, y, s, wy])
                 / (
-                    pTechUse2cact.get((t, cp, r, y, s))
-                    * pTechCact2cout.get((t, cp, r, y, s))
+                    (pTechUse2cact.get((t, cp, r, y, s)) * _weather_prod(mTechWeatherUse2cact_ix, (t, cp), pTechWeatherUse2cact, wy, r, y, s))
+                    * (pTechCact2cout.get((t, cp, r, y, s)) * _weather_prod(mTechWeatherCact2cout_ix, (t, cp), pTechWeatherCact2cout, wy, r, y, s))
                 )
             )
             if (t, cp, r, y, s) in mvTechOut
@@ -1195,7 +1217,7 @@ sys.stdout.flush()
 model.eqTechActSng = Constraint(
     [(*k, wy) for k in meqTechActSng for wy in wyear if (wy, k[3]) in mWyearYear],
     rule=lambda model, t, c, r, y, s, wy: model.vTechAct[t, r, y, s, wy]
-    == (model.vTechOut[t, c, r, y, s, wy]) / (pTechCact2cout.get((t, c, r, y, s))),
+    == (model.vTechOut[t, c, r, y, s, wy]) / ((pTechCact2cout.get((t, c, r, y, s)) * _weather_prod(mTechWeatherCact2cout_ix, (t, c), pTechWeatherCact2cout, wy, r, y, s))),
 )
 if verbose2:
     print(
@@ -1214,7 +1236,7 @@ model.eqTechActGrp = Constraint(
     rule=lambda model, t, g, r, y, s, wy: model.vTechAct[t, r, y, s, wy]
     == sum(
         (
-            ((model.vTechOut[t, c, r, y, s, wy]) / (pTechCact2cout.get((t, c, r, y, s))))
+            ((model.vTechOut[t, c, r, y, s, wy]) / ((pTechCact2cout.get((t, c, r, y, s)) * _weather_prod(mTechWeatherCact2cout_ix, (t, c), pTechWeatherCact2cout, wy, r, y, s))))
             if (t, c, r, y, s) in mvTechOut
             else 0
         )
@@ -1235,7 +1257,7 @@ if verbose2:
 sys.stdout.flush()
 model.eqTechAfcOutLo = Constraint(
     [(*k, wy) for k in meqTechAfcOutLo for wy in wyear if (wy, k[3]) in mWyearYear],
-    rule=lambda model, t, r, c, y, s, wy: pTechCact2cout.get((t, c, r, y, s))
+    rule=lambda model, t, r, c, y, s, wy: (pTechCact2cout.get((t, c, r, y, s)) * _weather_prod(mTechWeatherCact2cout_ix, (t, c), pTechWeatherCact2cout, wy, r, y, s))
     * pTechAfcLo.get((t, c, r, y, s))
     * pTechCap2act.get((t))
     * model.vTechCap[t, r, y]
@@ -1248,7 +1270,7 @@ model.eqTechAfcOutLo = Constraint(
 )
 model.eqTechAfcOutFx = Constraint(
     [(*k, wy) for k in meqTechAfcOutFx for wy in wyear if (wy, k[3]) in mWyearYear],
-    rule=lambda model, t, r, c, y, s, wy: pTechCact2cout.get((t, c, r, y, s))
+    rule=lambda model, t, r, c, y, s, wy: (pTechCact2cout.get((t, c, r, y, s)) * _weather_prod(mTechWeatherCact2cout_ix, (t, c), pTechWeatherCact2cout, wy, r, y, s))
     * pTechAfcLo.get((t, c, r, y, s))
     * pTechCap2act.get((t))
     * model.vTechCap[t, r, y]
@@ -1274,7 +1296,7 @@ sys.stdout.flush()
 model.eqTechAfcOutUp = Constraint(
     [(*k, wy) for k in meqTechAfcOutUp for wy in wyear if (wy, k[3]) in mWyearYear],
     rule=lambda model, t, r, c, y, s, wy: model.vTechOut[t, c, r, y, s, wy]
-    <= pTechCact2cout.get((t, c, r, y, s))
+    <= (pTechCact2cout.get((t, c, r, y, s)) * _weather_prod(mTechWeatherCact2cout_ix, (t, c), pTechWeatherCact2cout, wy, r, y, s))
     * pTechAfcUp.get((t, c, r, y, s))
     * pTechCap2act.get((t))
     * model.vTechCap[t, r, y]
@@ -2487,24 +2509,24 @@ model.eqStorageLevel = Constraint(
     # OWN role's commodities. With one commodity all three sets coincide, each sum
     # has a single term and this is the previous equation exactly.
     + sum(
-        pStorageInpEff.get((st1, ci, r, y, sp)) * model.vStorageInp[st1, ci, r, y, sp, wy]
+        (pStorageInpEff.get((st1, ci, r, y, sp)) * _weather_prod(mStorageWeatherInpEff_ix, st1, pStorageWeatherInpEff, wy, r, y, sp)) * model.vStorageInp[st1, ci, r, y, sp, wy]
         for ci in mvStorageInp_ix.get((st1, r, y, sp), ())
     )
     # a storage COARSER than its charging commodity draws it at the regions
     # beneath its own; the efficiency is read at the FINE region
     + sum(
         sum(
-            pStorageInpEff.get((st1, ci, r, y, sp))
+            (pStorageInpEff.get((st1, ci, r, y, sp)) * _weather_prod(mStorageWeatherInpEff_ix, st1, pStorageWeatherInpEff, wy, r, y, sp))
             * model.vStorageInp[st1, ci, rp, y, sp, wy]
             for rp in mStorageProcAggRegion_ix.get((st1, ci, r), ())
         )
         for ci in mStorageInpComm_ix.get(st1, ())
     )
-    + ((pStorageStgEff.get((st1, c, r, y, s))) ** (pTimesliceShare.get((s))))
+    + (((pStorageStgEff.get((st1, c, r, y, s)) * _weather_prod(mStorageWeatherStgEff_ix, st1, pStorageWeatherStgEff, wy, r, y, s))) ** (pTimesliceShare.get((s))))
     * model.vStorageLevel[st1, c, r, y, sp, wy]
     - sum(
         (model.vStorageOut[st1, co, r, y, sp, wy])
-        / (pStorageOutEff.get((st1, co, r, y, sp)))
+        / ((pStorageOutEff.get((st1, co, r, y, sp)) * _weather_prod(mStorageWeatherOutEff_ix, st1, pStorageWeatherOutEff, wy, r, y, sp)))
         for co in mvStorageOut_ix.get((st1, r, y, sp), ())
     ),
 )
@@ -2600,7 +2622,7 @@ model.eqStorageOutLevel = Constraint(
     [(*k, wy) for k in mvStorageLevel for wy in wyear if (wy, k[3]) in mWyearYear],
     rule=lambda model, st1, c, r, y, s, wy: sum(
         (model.vStorageOut[st1, co, r, y, s, wy])
-        / (pStorageOutEff.get((st1, co, r, y, s)))
+        / ((pStorageOutEff.get((st1, co, r, y, s)) * _weather_prod(mStorageWeatherOutEff_ix, st1, pStorageWeatherOutEff, wy, r, y, s)))
         for co in mvStorageOut_ix.get((st1, r, y, s), ())
     )
     <= model.vStorageLevel[st1, c, r, y, s, wy],
@@ -3278,7 +3300,7 @@ model.eqImportTot = Constraint(
     == sum(
         (
             (
-                pTradeIrEff.get((t1, src, dst, y, s))
+                (pTradeIrEff.get((t1, src, dst, y, s)) * _weather_prod(mTradeWeatherIrEff_ix, (t1, src, dst), pTradeWeatherIrEff, wy, src, y, s))
                 * model.vTradeIr[t1, c, src, dst, y, s, wy]
             )
             if (t1, c, src, dst, y, s) in mvTradeIr

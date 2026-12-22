@@ -196,6 +196,7 @@ Collate:
     'vintage.R'
     'vre-data.R'
     'write.R'
+    'weather-efficiency.R'
     'write_gams.R'
     'write_glpk.R'
     'write_jump.R'

@@ -494,6 +494,10 @@ print.solution_verification <- function(x, detail = c("full", "issues"), ...) {
   m <- d[kk, on = on_cols]
   v <- m$value
   v[is.na(v)] <- dv
+  # an efficiency carries the weather factor the model code multiplies it by
+  if (!is.null(.WEFF_BASE[[name]])) {
+    v <- v * .weff_factor(function(nm) .vs_par(scen, nm), name, as.data.frame(kk))
+  }
   v
 }
 

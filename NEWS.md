@@ -27,6 +27,7 @@ continue. Upgrading from 0.50 is not a drop-in: see *Breaking changes*.
 
 ## New features
 
+* Efficiencies can follow a weather series: `wcinp2use`, `wuse2cact`, `wcact2cout`, `wcinp2ginp`, `wginp2use` in a technology's `@weather`, `inp.weff`, `out.weff`, `stg.weff` in a storage's and `wteff` in a trade's multiply the efficiency by coefficient Ã— series in each timeslice, with several weather years too.
 * A geoscale now supplies the region set: with `geoscale =` attached and no `region =`, `config@region` takes the members of the geoscale's finest geoframe, the way a calendar supplies the timeslices and a horizon the years. An explicit `region` wins, and clearing the geoscale does not clear the regions. A one-geoframe `geoscale_from_leaftable()` is therefore a flat region declaration, and neither constructor needs geometry.
 
 * `demand@growth` scales a demand by year and region: the base-year shape times a factor per milestone, interpolated `back.inter.forth` like the demand itself and 1 where nothing is declared. `@units` says which side carries the measure, and the factor reaches no solver.

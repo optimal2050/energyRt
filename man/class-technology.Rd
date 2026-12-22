@@ -162,6 +162,7 @@ shocks (weather factors).
 \item{transform}{character. Optional name of a function in the weather object's \verb{@misc$transform}: the factor reads the series that function derives from the raw one, materialised at interpolation. NA reads the raw series.
 }
 \item{comm}{character. Name of the commodity with specified \verb{afc.*} to be affected by the weather factor, required if \verb{afc.*} parameters are specified.}
+\item{group}{character. Name of the input group whose \code{geff$ginp2use} is multiplied by \code{wginp2use}.}
 \item{wafc.lo}{numeric. Multiplying coefficient to the lower bound on the commodity availability parameter \code{afc.lo}, ignored if NA.}
 \item{wafc.up}{numeric. Multiplying coefficient to the upper bound on the commodity availability parameter \code{afc.up}, ignored if NA.}
 \item{wafc.fx}{numeric. Multiplying coefficient to the fixed value of the commodity availability parameter \code{afc.fx}, ignored if NA. This parameter overrides \code{wafc.lo} and \code{wafc.up}.}
@@ -171,6 +172,11 @@ shocks (weather factors).
 \item{wafs.up}{numeric. Multiplying coefficient to the upper bound on the availability factor parameter \code{afs.up}, ignored if NA.}
 \item{wafs.lo}{numeric. Multiplying coefficient to the lower bound on the availability factor parameter \code{afs.lo}, ignored if NA.}
 \item{wafs.fx}{numeric. Multiplying coefficient to the fixed value on the availability factor parameter \code{afs.fx}, ignored if NA. This parameter overrides \code{wafs.lo} and \code{wafs.up}.}
+\item{wcinp2use}{numeric. Multiplying coefficient to the input-to-use efficiency \code{ceff$cinp2use} of the commodity in \code{comm}, applied with the weather series in each timeslice, ignored if NA.}
+\item{wuse2cact}{numeric. Multiplying coefficient to the use-to-activity efficiency \code{ceff$use2cact} of the commodity in \code{comm}, applied with the weather series in each timeslice, ignored if NA. Must be positive.}
+\item{wcact2cout}{numeric. Multiplying coefficient to the activity-to-output efficiency \code{ceff$cact2cout} of the commodity in \code{comm}, applied with the weather series in each timeslice, ignored if NA. Must be positive.}
+\item{wcinp2ginp}{numeric. Multiplying coefficient to the input-to-group-input efficiency \code{ceff$cinp2ginp} of the commodity in \code{comm}, applied with the weather series in each timeslice, ignored if NA.}
+\item{wginp2use}{numeric. Multiplying coefficient to the group-input-to-use efficiency \code{geff$ginp2use} of the group in \code{group}, applied with the weather series in each timeslice, ignored if NA.}
 }}
 
 \item{\code{fixom}}{data.frame. Fixed operational and maintenance cost (per unit of capacity a year).

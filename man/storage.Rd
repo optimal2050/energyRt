@@ -377,6 +377,9 @@ Coarsening is a MODEL CHANGE, not a re-representation. The object's own constrai
 }
 \item{out.waf.fx}{numeric. Coefficient that links the weather factor with the fixed value of the output commodity availability factor. This parameter overrides \code{out.waf.lo} and \code{out.waf.up}.
 }
+\item{inp.weff}{numeric. Multiplying coefficient to the charging efficiency \code{seff$inp.eff}, applied with the weather series in each timeslice, ignored if NA.}
+\item{out.weff}{numeric. Multiplying coefficient to the discharging efficiency \code{seff$out.eff}, applied with the weather series in each timeslice, ignored if NA. Must be positive.}
+\item{stg.weff}{numeric. Multiplying coefficient to the storing efficiency \code{seff$stg.eff}, applied with the weather series in each timeslice, ignored if NA.}
 }}
 
 \item{optimizeRetirement}{logical. Incidates if the retirement of the storage should be optimized. Also requires the same parameter in the \code{model} or \code{scenario} class to be set to TRUE to be effective.}
