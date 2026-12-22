@@ -42,7 +42,8 @@
 #' @param fold logical or character; whole-column "fold" of trimmable dimensions
 #'   to NA wildcards to shrink the data. `TRUE` folds `region` + `timeslice` +
 #'   `year`; `FALSE` (default) folds nothing; a character vector selects dims
-#'   among `region`, `timeslice`, `year`, `comm`, `tech`, `stg`, `trade`. The
+#'   among `region`, `timeslice`, `year`, `comm`, `tech`, `stg`, `trade`,
+#'   `wyear` (a weather series the same in every weather year). The
 #'   wildcards are substituted by an artificial set member in the written model
 #'   files only; the scenario object keeps them and `getData()` expands them.
 #'
@@ -467,7 +468,7 @@ interpolate_model <- function(object, name = NULL, ..., base = NULL,
   drop_default <- isTRUE(sparse)
   # `fold` selects which dimensions to whole-column fold: TRUE -> region +
   # timeslice + year, FALSE -> none (the default), or a character vector of
-  # foldable dims (region, timeslice, year, comm, tech, stg, trade).
+  # foldable dims (region, timeslice, year, comm, tech, stg, trade, wyear).
   #
   # `year` is in the TRUE set because it is where the saving actually is:
   # a weather series repeated across milestone years is the dominant parameter

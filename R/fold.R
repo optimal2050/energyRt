@@ -22,10 +22,11 @@
 .fold_trim_dims <- c("region", "timeslice", "vintage")
 
 # All dimensions that MAY be folded (whole-column), in stable order. region/timeslice
-# are the original trimmable dims; year/comm/tech/stg/trade are opt-in via the
-# `fold` argument. The artificial-member layer (fold_artificial.R `.fold_any`)
+# are the original trimmable dims; year/comm/tech/stg/trade/wyear are opt-in via
+# the `fold` argument. The artificial-member layer (fold_artificial.R `.fold_any`)
 # must define a wildcard for each.
-.foldable_dims <- c("region", "timeslice", "year", "comm", "tech", "stg", "trade")
+.foldable_dims <- c("region", "timeslice", "year", "comm", "tech", "stg", "trade",
+                    "wyear")
 
 #' How a scenario holds its interpolated parameters
 #'
@@ -72,15 +73,13 @@ is_sparse <- function(x) {
   # the instrument's identity: folding it would merge two levies into one
   "levy",
   # a storage level-target tier: its price stacks per tier, never shared
-  "tier",
-  # a weather year is a scenario of the operating year, never shared
-  "wyear"
+  "tier"
 )
 
 # Unfold order: entity dims first (their membership is the full set), then
 # region, then the dims whose membership is keyed on entity and region.
 .unfold_order <- c("comm", "tech", "stg", "trade", "region", "timeslice",
-                   "year", "vintage")
+                   "year", "vintage", "wyear")
 
 # -----------------------------------------------------------------------------#
 # .read_map: read a mapping/set parameter's data as a plain data.frame.
@@ -334,6 +333,13 @@ is_sparse <- function(x) {
         break
       }
     }
+  }
+
+  # A weather year: membership is the full set, so a series folds over it only
+  # where every weather year gives it the same value.
+  if ("wyear" %in% dims && "wyear" %in% cols) {
+    a <- .entity_allowed(scen, "wyear")
+    if (!is.null(a)) ms$wyear <- a
   }
 
   # Top-level entity dims (comm / tech / stg / trade): membership is the full set;
@@ -940,7 +946,8 @@ unfold_trade_routes <- function(scen, verbose = isVerbose(2)) {
   comm   = list(member = "ANYCOMM",   quote = TRUE),
   tech   = list(member = "ANYTECH",   quote = TRUE),
   stg    = list(member = "ANYSTG",    quote = TRUE),
-  trade  = list(member = "ANYTRADE",  quote = TRUE)
+  trade  = list(member = "ANYTRADE",  quote = TRUE),
+  wyear  = list(member = "ANYWYEAR",  quote = TRUE)
 )
 
 # Split a string on top-level commas, respecting () and [] nesting.

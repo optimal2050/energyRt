@@ -149,7 +149,8 @@ memory. Also passed to \code{\link[=add]{add()}} for the objects given in \code{
 \item{fold}{logical or character; whole-column "fold" of trimmable dimensions
 to NA wildcards to shrink the data. \code{TRUE} folds \code{region} + \code{timeslice} +
 \code{year}; \code{FALSE} (default) folds nothing; a character vector selects dims
-among \code{region}, \code{timeslice}, \code{year}, \code{comm}, \code{tech}, \code{stg}, \code{trade}. The
+among \code{region}, \code{timeslice}, \code{year}, \code{comm}, \code{tech}, \code{stg}, \code{trade},
+\code{wyear} (a weather series the same in every weather year). The
 wildcards are substituted by an artificial set member in the written model
 files only; the scenario object keeps them and \code{getData()} expands them.
 
