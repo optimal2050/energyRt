@@ -76,6 +76,22 @@ test_that("an input is marked as burnt only where combustion is declared", {
   expect_equal(sum(declared == "GRID.circle") - sum(none == "GRID.circle"), 1L)
 })
 
+test_that("a series that scales an efficiency is labelled on both ends", {
+  tec <- newTechnology("ECOF",
+    input = data.frame(comm = c("COA", "BIO", "GAS"), group = c("f", "f", NA)),
+    output = data.frame(comm = "ELC"), group = data.frame(group = "f"),
+    geff = data.frame(group = "f", ginp2use = 0.4),
+    ceff = data.frame(comm = c("COA", "BIO", "GAS"), cinp2ginp = c(1, 1, NA),
+                      cinp2use = c(NA, NA, 1), grp.share.up = c(NA, 0.3, NA)),
+    weather = data.frame(weather = c("WT", "WT"), comm = c("BIO", "GAS"),
+                         wcinp2ginp = c(0.5, NA), wcinp2use = c(NA, 1)))
+  txt <- dm_text(draw(tec))
+  expect_true(dm_has(txt, "wcinp2use: 1 (GAS)"))
+  expect_true(dm_has(txt, "wcinp2ginp: 0.50 (BIO)"))
+  expect_true("cinp2ginp: 1\n\u00d7 WT\n[0,0.30]" %in% txt)
+  expect_true("cinp2use: 1 \u00d7 WT" %in% txt)
+})
+
 test_that("a technology writes a value without brackets, whatever the flow", {
   coa <- newCommodity("COA", emis = data.frame(comm = "CO2", emis = 94))
   tec <- newTechnology("ECOA",

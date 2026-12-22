@@ -1312,7 +1312,7 @@ pTechAfc:
   - back.inter.forth
   - back.inter.forth
   recast: {space: weighted_mean, time: weighted_mean}
-  unit: "{comm}"
+  unit: "factor"
   class: technology
   slot: ceff
   colName: afc

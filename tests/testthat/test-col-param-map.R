@@ -235,7 +235,9 @@ test_that("fraction is bounded, factor is not, and rates are per year", {
       "supply@weather", "demand@weather", "demand@scale",
       "calendar@timeslice_share",
       "commodity@agg",
-      "storage@inp2out")
+      "storage@inp2out",
+      # `afc` of an input: the input over the activity at full capacity
+      "technology@ceff")
   )
   # a rate is per year, never money and never a bare fraction
   rates <- cp[!is.na(cp$unit) & cp$unit == "1/year", ]

@@ -453,6 +453,7 @@ utils::globalVariables(
   # an efficiency scaled by a weather series names the series on its label
   wl <- .draw_weff_links(object@weather)
   if (nrow(wl)) {
+    wea <- .draw_weff_series(wea, wl)
     gcom_par <- .draw_weff_label(gcom_par, wl)
     ccom_par <- .draw_weff_label(ccom_par, wl)
     geff <- .draw_weff_label(geff, wl)
@@ -740,7 +741,7 @@ utils::globalVariables(
 #' @noRd
 .draw_weff_links <- function(weather) {
   none <- data.frame(parameter = character(), key = character(), weather = character(),
-                     stringsAsFactors = FALSE)
+                     value = numeric(), stringsAsFactors = FALSE)
   cols <- intersect(c("wcinp2use", "wuse2cact", "wcact2cout", "wcinp2ginp", "wginp2use"),
                     names(weather))
   if (!length(cols) || !nrow(weather)) return(none)
@@ -749,13 +750,15 @@ utils::globalVariables(
     if (!nrow(w)) return(NULL)
     key <- if (cl == "wginp2use") w[["group"]] else w[["comm"]]
     data.frame(parameter = sub("^w", "", cl), key = as.character(key),
-               weather = as.character(w$weather), stringsAsFactors = FALSE)
+               weather = as.character(w$weather), value = as.numeric(w[[cl]]),
+               stringsAsFactors = FALSE)
   })
   rows <- do.call(rbind, rows)
   if (is.null(rows)) none else rows
 }
 
-# Append " x <series>" to the label of each efficiency a series scales.
+# Append " x <series>" to the label of each efficiency a series scales; where
+# the range of a share follows the value, on a line of its own between the two.
 #' @noRd
 .draw_weff_label <- function(tbl, links) {
   if (is.null(tbl) || !nrow(tbl) || !all(c("parameter", "lab_par") %in% names(tbl))) return(tbl)
@@ -765,9 +768,31 @@ utils::globalVariables(
     tbl$group[tbl$parameter %in% "ginp2use"]
   for (i in seq_len(nrow(tbl))) {
     w <- links$weather[links$parameter == tbl$parameter[i] & links$key %in% key[i]]
-    if (length(w)) tbl$lab_par[i] <- paste0(tbl$lab_par[i], " \u00d7 ", paste(unique(w), collapse = " \u00d7 "))
+    if (!length(w)) next
+    by <- paste0("\u00d7 ", paste(unique(w), collapse = " \u00d7 "))
+    lab <- strsplit(tbl$lab_par[i], "\n[", fixed = TRUE)[[1]]
+    tbl$lab_par[i] <- if (length(lab) == 2L) paste0(lab[1], "\n", by, "\n[", lab[2]) else
+      paste(tbl$lab_par[i], by)
   }
   tbl
+}
+
+# The label of a series' own arrow: a line per efficiency it scales, with the
+# coefficient and the commodity or group, `wcinp2use: 1 (COA)`.
+#' @noRd
+.draw_weff_series <- function(wea, links) {
+  for (i in seq_len(nrow(wea))) {
+    l <- links[links$weather == wea$weather[i], , drop = FALSE]
+    if (!nrow(l)) next
+    id <- paste0("w", l$parameter, "|", l$key)
+    lines <- vapply(unique(id), function(k) {
+      r <- l[id == k, , drop = FALSE]
+      paste0("w", r$parameter[1], ": ", format_value_range(r$value),
+             if (!is.na(r$key[1])) paste0(" (", r$key[1], ")"))
+    }, "")
+    wea$lab_par[i] <- paste(c(stats::na.omit(wea$lab_par[i]), lines), collapse = "\n")
+  }
+  wea
 }
 
 # The combustion mark: a circle of radius `size` inches (an absolute size, so
