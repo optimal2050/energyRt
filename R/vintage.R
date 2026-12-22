@@ -30,7 +30,7 @@
 .VARIANT_TOTAL <- "TOTAL"
 
 # Leading token of the constraint names generated for group-aggregate bounds.
-# Not part of `config@variant_prefix`: those are infixes inside a process name,
+# Not part of `config@variantPrefix`: those are infixes inside a process name,
 # whereas this starts a constraint name and so must satisfy check_name()'s
 # "begins with a letter" rule.
 .VARIANT_GROUP_PREFIX <- "VG"

@@ -565,7 +565,7 @@ fmt_def <- function(v) {
   if (is.infinite(v)) return(if (v > 0) "∞" else "-∞")
   format(v, trim = TRUE)
 }
-first_sentence <- function(x) sub("^(.*?[.;])\\s.*$", "\\1", gsub("\\s+", " ", x))
+first_sentence <- function(x) sub("^(.*?[.;])\\s.*$", "\\1", gsub("\\s+", " ", x), perl = TRUE)
 covered_slots <- new.env()
 item_slot <- function(it, where) {
   cls <- if (is.null(it$class)) current_class else it$class

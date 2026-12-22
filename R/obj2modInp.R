@@ -1489,7 +1489,7 @@ setMethod(
       )
     # `pObjWeight` -- the objective's weight on each `(region, year)` cost
     # cell: the product of `horizon@intervals$weight` (the year half) and
-    # `config@objweight` (the region half). Built here beside
+    # `config@objectiveWeights` (the region half). Built here beside
     # `pDiscountFactor` and deliberately NOT folded into it -- `cfg@discount`
     # feeds `levcost()`'s own discounting as well as the objective, so a
     # weight placed there would silently corrupt every levelised cost while

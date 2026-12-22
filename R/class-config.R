@@ -11,19 +11,19 @@
 #' @slot name `r get_slot_doc("config", "name")`
 #' @slot desc `r get_slot_doc("config", "desc")`
 #' @slot units `r get_slot_doc("config", "units")`
+#' @slot geoscale `r get_slot_doc("config", "geoscale")`
 #' @slot region `r get_slot_doc("config", "region")`
 #' @slot calendar `r get_slot_doc("config", "calendar")`
-#' @slot geoscale `r get_slot_doc("config", "geoscale")`
 #' @slot horizon `r get_slot_doc("config", "horizon")`
 #' @slot discount `r get_slot_doc("config", "discount")`
-#' @slot objweight `r get_slot_doc("config", "objweight")`
+#' @slot objectiveWeights `r get_slot_doc("config", "objectiveWeights")`
 #' @slot discountFirstYear `r get_slot_doc("config", "discountFirstYear")`
 #' @slot optimizeRetirement `r get_slot_doc("config", "optimizeRetirement")`
 #' @slot defVal `r get_slot_doc("config", "defVal")`
 #' @slot interpolation `r get_slot_doc("config", "interpolation")`
 #' @slot debug `r get_slot_doc("config", "debug")`
-#' @slot variant_prefix `r get_slot_doc("config", "variant_prefix")`
-#' @slot wyear `r get_slot_doc("config", "wyear")`
+#' @slot variantPrefix `r get_slot_doc("config", "variantPrefix")`
+#' @slot weatherYear `r get_slot_doc("config", "weatherYear")`
 #' @slot misc `r get_slot_doc("config", "misc")`
 #'
 #' @include class-calendar.R class-horizon.R
@@ -44,14 +44,14 @@ setClass("config",
     geoscale = "ANY",
     horizon = "horizon", # change to class
     discount = "data.frame",
-    objweight = "data.frame",
+    objectiveWeights = "data.frame",
     discountFirstYear = "logical",
     optimizeRetirement = "logical",
     defVal = "data.frame",
     interpolation = "data.frame",
     debug = "data.frame",
-    variant_prefix = "character",
-    wyear = "data.frame",
+    variantPrefix = "character",
+    weatherYear = "data.frame",
     misc = "list"
   ),
   prototype(
@@ -98,7 +98,7 @@ setClass("config",
     # column of `discount`: `cfg@discount` feeds `levcost()`'s own discounting
     # as well as the objective, so a weight placed there would corrupt every
     # levelised cost while the objective still looked right.
-    objweight = data.frame(
+    objectiveWeights = data.frame(
       region = character(),
       year = integer(),
       weight = numeric(),
@@ -108,7 +108,7 @@ setClass("config",
     # for every milestone; a row with one gives that milestone weather years
     # of its own. In a scenario's `settings` the table is resolved: one row
     # per milestone and weather year, the weights of a milestone summing to 1.
-    wyear = data.frame(
+    weatherYear = data.frame(
       year = integer(),
       wyear = integer(),
       weight = numeric(),
@@ -128,7 +128,7 @@ setClass("config",
     # WIND + vintage 2030 + cluster "best" -> "WIND_VIN2030_CLbest". Model-wide,
     # because these become solver set-member names. Kept in sync with
     # `.variant_prefix_default()` (R/variants.R) by a unit test.
-    variant_prefix = c(vintage = "_VIN", cluster = "_CL"),
+    variantPrefix = c(vintage = "_VIN", cluster = "_CL"),
     # One row, no columns: empty means "no override", and the single row keeps
     # `config@interpolation$pTechAf.up <- "inter"` working, which a 0-row frame
     # rejects. Keys are PARAMETER names, with `.lo` / `.up` for a bound.
@@ -318,7 +318,8 @@ setMethod("getHorizon", signature(obj = "config"), function(obj) obj@horizon)
 #' @method update config
 #' @export
 setMethod("update", "config", function(object, ..., warn_nodata = TRUE) {
-  derived <- intersect(names(list(...)), .config_derived_calendar_slots)
+  object <- .upgrade_missing_slots(object)
+  derived <-intersect(names(list(...)), .config_derived_calendar_slots)
   if (length(derived)) {
     stop("update(config): ", paste0("`", derived, "`", collapse = ", "), " ",
          if (length(derived) == 1L) "is" else "are",
@@ -340,23 +341,26 @@ setMethod("update", "config", function(object, ..., warn_nodata = TRUE) {
   # rows are rejected, so `.data2slots()` and everything downstream only ever
   # see the two rates the model actually uses.
   args <- .discount_args(list(...))
-  # `wyear` is given as years, named weights, a list by milestone or a table,
-  # and stored as a table
-  set_wyear <- "wyear" %in% names(args)
-  wyear <- if (set_wyear) .wyear_declare(args[["wyear"]])
+  # `weatherYear` (or its short name `wyear`) is given as years, named
+  # weights, a list by milestone or a table, and stored as a table
+  set_wyear <- any(c("weatherYear", "wyear") %in% names(args))
+  wyear <- if (set_wyear) .wyear_declare(.weather_year_arg(
+    args[["weatherYear"]], args[["wyear"]]))
+  args[["weatherYear"]] <- NULL
   args[["wyear"]] <- NULL
   cf <- do.call(.data2slots,
                 c(list("config", object), args, list(warn_nodata = FALSE)))
-  # Normalise `variant_prefix`: merge a partial override over the previous value
+  # Normalise `variantPrefix`: merge a partial override over the previous value
   # and validate. Doing it here (rather than relying on `.data2slots`) also
   # re-materialises the slot on a config serialised before it existed.
-  cf@variant_prefix <- .variant_prefix_merge(args[["variant_prefix"]],
+  cf@variantPrefix <- .variant_prefix_merge(args[["variantPrefix"]],
                                              .variant_prefix(object))
   if (set_wyear) {
-    cf@wyear <- wyear
-  } else if (!nrow(cf@wyear) && length(object@misc[["wyear"]])) {
-    # a configuration saved when the declaration was kept in `misc`
-    cf@wyear <- .wyear_tbl(object)
+    cf@weatherYear <- wyear
+  } else if (!methods::.hasSlot(cf, "weatherYear") || !nrow(cf@weatherYear)) {
+    # a configuration saved before the slot was renamed (`wyear`) or when the
+    # declaration was kept in `misc`
+    cf@weatherYear <- .wyear_tbl(object)
   }
   cf@misc[["wyear"]] <- NULL
   cf@misc[["wyear_weight"]] <- NULL

@@ -5,7 +5,7 @@
 # over the cells of `mvTotalCost`, so a per-year QUALITY weight and a
 # per-region PRIORITY weight are one more factor on the cell the objective
 # already sums over -- not two features. The two halves are declared apart and
-# multiply: `horizon@intervals$weight` and `config@objweight`.
+# multiply: `horizon@intervals$weight` and `config@objectiveWeights`.
 #
 # The property these tests lean on is within-cell neutrality: the weight scales
 # the WHOLE cost cell, so a UNIFORM weight rescales the objective exactly and
@@ -71,7 +71,7 @@ test_that("a year the horizon has no milestone for is refused", {
 
 test_that("the region half is written on the config", {
   m <- setObjectiveWeights(.ow_mod(), regions = c(R2 = 0.6))
-  ow <- m@config@objweight
+  ow <- m@config@objectiveWeights
   expect_equal(nrow(ow), 1L)
   expect_equal(ow$region, "R2")
   expect_true(is.na(ow$year))
@@ -79,8 +79,8 @@ test_that("the region half is written on the config", {
   # a data.frame carries the year axis too
   m <- setObjectiveWeights(.ow_mod(), regions = data.frame(
     region = "R1", year = .ow_mid(.ow_mod())[1], weight = 0.9))
-  expect_equal(m@config@objweight$weight, 0.9)
-  expect_false(is.na(m@config@objweight$year))
+  expect_equal(m@config@objectiveWeights$weight, 0.9)
+  expect_false(is.na(m@config@objectiveWeights$year))
 })
 
 test_that("a region the model does not declare is refused", {
@@ -109,11 +109,11 @@ test_that("reset clears a half, and both", {
   m <- setObjectiveWeights(.ow_mod(), years = 0.5, regions = c(R2 = 0.6))
   m0 <- setObjectiveWeights(m, reset = TRUE)
   expect_false("weight" %in% names(as.data.frame(getHorizon(m0)@intervals)))
-  expect_equal(nrow(m0@config@objweight), 0L)
+  expect_equal(nrow(m0@config@objectiveWeights), 0L)
   # one half only
   m1 <- setObjectiveWeights(m, years = 0.7, reset = TRUE)
   expect_equal(as.data.frame(getHorizon(m1)@intervals)$weight[1], 0.7)
-  expect_equal(nrow(m1@config@objweight), 0L)
+  expect_equal(nrow(m1@config@objectiveWeights), 0L)
 })
 
 
@@ -159,7 +159,7 @@ test_that("a more specific region row wins over a wildcard", {
 
 test_that("the same cell declared twice is refused, not ordered", {
   m <- .ow_mod()
-  m@config@objweight <- data.frame(region = c("R1", "R1"),
+  m@config@objectiveWeights <- data.frame(region = c("R1", "R1"),
                                    year = c(NA_integer_, NA_integer_),
                                    weight = c(0.5, 0.7))
   expect_error(.ow_scen(m, "ow3"), "declares the same cell twice")
@@ -167,7 +167,7 @@ test_that("the same cell declared twice is refused, not ordered", {
 
 test_that("a declaration reaching no cell of the model is reported", {
   m <- .ow_mod()
-  m@config@objweight <- data.frame(region = "R1", year = 1999L, weight = 0.5)
+  m@config@objectiveWeights <- data.frame(region = "R1", year = 1999L, weight = 0.5)
   expect_warning(
     suppressMessages(interpolate_model(m, name = "ow4", overwrite = TRUE,
                                        verbose = FALSE)),
@@ -338,4 +338,14 @@ test_that("children that disagree are named rather than averaged", {
 test_that("a coarse cost cell with nothing declared stays silent", {
   m <- .ow_coarse("owc3")
   expect_equal(nrow(.ow_par(.ow_scen(m, "owc3"))), 0L)
+})
+
+test_that("an object saved as `objweight` keeps its weights", {
+  cfg <- new("config")
+  attr(cfg, "objectiveWeights") <- NULL
+  attr(cfg, "objweight") <- data.frame(region = "R1", year = NA_integer_,
+                                       weight = 0.5)
+  expect_equal(energyRt:::.cfg_objweight(cfg)$weight, 0.5)
+  stt <- energyRt:::.config_to_settings(cfg)
+  expect_equal(stt@objectiveWeights$weight, 0.5)
 })

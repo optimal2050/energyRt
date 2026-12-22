@@ -1,5 +1,5 @@
 # =========================================================================== #
-# Helpers for the technology-variant tests (vintage / cluster / variant_prefix /
+# Helpers for the technology-variant tests (vintage / cluster / variantPrefix /
 # group-aggregate bounds).
 #
 # Structural assertions (slots, expansion, validation messages) need nothing but

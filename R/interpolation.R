@@ -77,7 +77,8 @@
 #'   timeframe boundary, and a timeframe name closes it within each member of
 #'   that timeframe. The objects themselves are not changed; the override is
 #'   recorded in `scen@misc$storage`.
-#' @param wyear `NULL`, or the weather years this build reads, such as `2019`
+#' @param weatherYear,wyear `NULL`, or the weather years this build reads
+#'   (`wyear` is the short name), such as `2019`
 #'   or `2019:2025`. A `weather` object may hold the series of several weather
 #'   years in the `wyear` column of its table; the rows of the years named here
 #'   are used, together with the rows that name none. With several, the system
@@ -86,9 +87,9 @@
 #'   `list(2019:2024, `2025` = 2025)` operates the milestone 2025 in its own
 #'   weather year and every other one in 2019 to 2024; without the unnamed
 #'   element the others take the years the model declares. `NULL` (default) takes the years
-#'   the model declares (`newModel(wyear = )`); with none declared it reads an
+#'   the model declares (`newModel(weatherYear = )`); with none declared it reads an
 #'   object holding one weather year as it is and stops on one holding
-#'   several. Recorded in `scen@settings@wyear`, by milestone and with the
+#'   several. Recorded in `scen@settings@weatherYear`, by milestone and with the
 #'   weights.
 #' @param bridge_storage_gaps logical; may a storage level be carried across a
 #'   gap a SAMPLED calendar leaves in the year? A sample's successor relation
@@ -267,7 +268,7 @@ interpolate_model <- function(object, name = NULL, ..., base = NULL,
                        desc = NULL, ondisk = NULL, overwrite = FALSE,
                        fold = FALSE, sparse = TRUE, prune = TRUE,
                        storage_cycle = NULL,
-                       wyear = NULL,
+                       weatherYear = NULL, wyear = NULL,
                        bridge_storage_gaps =
                          options::opt("bridge_storage_gaps"),
                        validate = TRUE, code = NULL, kvl = FALSE,
@@ -279,6 +280,9 @@ interpolate_model <- function(object, name = NULL, ..., base = NULL,
                        check = FALSE,
                        verbose = isVerbose(), .reuse = NULL) {
   base_year_capacity <- match.arg(base_year_capacity)
+  # `wyear` is the short name of `weatherYear`; the rest reads `wyear`
+  .wyear_given <- !missing(weatherYear) || !missing(wyear)
+  wyear <- .weather_year_arg(weatherYear, wyear)
   # a source the caller named, as opposed to the default (`base`) or the one a
   # derived build hands itself to split the horizon the same way
   .baseyear_named <- !missing(base_year_scenario) && is.null(.reuse)
@@ -306,7 +310,7 @@ interpolate_model <- function(object, name = NULL, ..., base = NULL,
   .given <- c(fold = !missing(fold), sparse = !missing(sparse),
               prune = !missing(prune), code = !missing(code), kvl = !missing(kvl),
               storage_cycle = !missing(storage_cycle),
-              wyear = !missing(wyear),
+              wyear = .wyear_given,
               bridge_storage_gaps = !missing(bridge_storage_gaps),
               boundary_prices = !missing(boundary_prices),
               .prefilter = !missing(.prefilter),
@@ -432,6 +436,8 @@ interpolate_model <- function(object, name = NULL, ..., base = NULL,
   # `sparse` is the single storage knob: TRUE drops `value==defVal` rows (and
   # folds); FALSE materialises defVal over each parameter's domain (and unfolds).
   # `drop_default` is the internal strip-component of `sparse`, not user-facing.
+  # Slots added or renamed since the model was saved, on every object.
+  object <- .upgrade_model_slots(object)
   # Upgrade any constraint summands serialized before the `timeframe` slot so
   # legacy models interpolate without a "no slot of name timeframe" error.
   object <- .upgrade_model_summands(object)
@@ -772,13 +778,13 @@ interpolate_model <- function(object, name = NULL, ..., base = NULL,
   .vp_cfg <- .variant_prefix(scen@model@config)
   .vp_set <- .variant_prefix(scen@settings)
   if (!identical(.vp_cfg, .vp_set)) {
-    stop("`variant_prefix` disagrees between the model configuration (",
+    stop("`variantPrefix` disagrees between the model configuration (",
          paste0(names(.vp_cfg), ' = "', .vp_cfg, '"', collapse = ", "),
          ") and the scenario settings (",
          paste0(names(.vp_set), ' = "', .vp_set, '"', collapse = ", "),
          "). Scenario settings are a copy of the model configuration, not an ",
          "override point for variant naming. Set it once on the model, e.g. ",
-         "`mod@config <- update(mod@config, variant_prefix = c(vintage = \"_V\"))`",
+         "`mod@config <- update(mod@config, variantPrefix = c(vintage = \"_V\"))`",
          ", and drop the config/settings object passed to `interpolate_model()`.")
   }
 
@@ -789,11 +795,13 @@ interpolate_model <- function(object, name = NULL, ..., base = NULL,
   # `.discount_args()` expanding `discount` into its wacc/sdr rows exactly as
   # `update(config)` does. Excluded: the slots the branches above own
   # (calendar / geoscale / horizon / solver), the scenario's own name and desc,
-  # `variant_prefix` (refused just above), and the retired `yearFraction`.
+  # `variantPrefix` (refused just above), `weatherYear` (built from the
+  # `wyear =` argument), and the retired `yearFraction`.
   .set_slots <- setdiff(
     names(getSlots("settings")),
     c("name", "desc", "calendar", "geoscale", "horizon", "solver",
-      "sourceCode", "subset", "misc", "variant_prefix", "yearFraction")
+      "sourceCode", "subset", "misc", "variantPrefix", "weatherYear",
+      "yearFraction")
   )
   ii <- names(args) %in% .set_slots
   if (any(ii)) {
@@ -1302,8 +1310,8 @@ interpolate_model <- function(object, name = NULL, ..., base = NULL,
                             .lp_years(scen@settings@horizon),
                             .wyear_weights(.wyear_tbl(object)))
   # the scenario's own record, in its settings: empty when it names none
-  scen@settings@wyear <- if (is.null(scen@misc$wyear_spec)) {
-    methods::new("config")@wyear
+  scen@settings@weatherYear <- if (is.null(scen@misc$wyear_spec)) {
+    methods::new("config")@weatherYear
   } else {
     data.frame(year = as.integer(.wy_pairs$year),
                wyear = as.integer(.wy_pairs$wyear),
@@ -3703,7 +3711,7 @@ validate_scenario_parameters <- function(object, fold = TRUE,
   # that a name is never parsed back into coordinates. That only holds if the
   # table and the names agree, which the expansion guarantees at mint time but
   # nothing re-checks on a scenario loaded from disk, assembled another way, or
-  # read back after `variant_prefix` changed. Re-derive every name from the
+  # read back after `variantPrefix` changed. Re-derive every name from the
   # scenario's OWN stored prefix.
   local({
     tv <- tryCatch(object@modInp@sets$variant, error = function(e) NULL)
@@ -3733,7 +3741,7 @@ validate_scenario_parameters <- function(object, fold = TRUE,
       det <- paste0('"', tv$name[off], '" should be "', minted[off], '"')
       add("variant", "variant_provenance",
           paste0(length(off), " variant name(s) do not match their (base, ",
-                 "vintage, cluster) under this scenario's variant_prefix (",
+                 "vintage, cluster) under this scenario's variantPrefix (",
                  paste0(names(prefix), " = ", prefix, collapse = ", "), "): ",
                  paste(utils::head(det, 5), collapse = ", ")),
           severity = "structural")

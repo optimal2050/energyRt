@@ -202,7 +202,7 @@
 # Variant name prefixes
 #
 # The prefixes inserted into an expanded variant's name become solver set-member
-# names, so they are a model-wide naming convention held in `config@variant_prefix`
+# names, so they are a model-wide naming convention held in `config@variantPrefix`
 # and inherited by `settings`. Everything below is merge-based, which makes it
 # idempotent, tolerant of partial overrides (`c(cluster = "_RC")`) and tolerant of
 # objects serialised before the slot existed.
@@ -214,12 +214,12 @@
 
 .variant_prefix_validate <- function(p) {
   if (!all(nzchar(p))) {
-    stop("`variant_prefix` entries must be non-empty; got ",
+    stop("`variantPrefix` entries must be non-empty; got ",
          paste0(names(p), ' = "', p, '"', collapse = ", "), ".")
   }
   bad <- names(p)[!grepl("^[[:alnum:]_]+$", p)]
   if (length(bad) > 0L) {
-    stop("`variant_prefix` must match ^[[:alnum:]_]+$ because it becomes part of ",
+    stop("`variantPrefix` must match ^[[:alnum:]_]+$ because it becomes part of ",
          "a solver set-member name; offending entr",
          if (length(bad) == 1L) "y: " else "ies: ",
          paste0(bad, ' = "', p[bad], '"', collapse = ", "), ".")
@@ -250,19 +250,19 @@
     if (length(x) == length(.variant_dims)) {
       names(x) <- .variant_dims           # positional: (vintage, cluster)
     } else {
-      stop("`variant_prefix` must be named, e.g. c(vintage = \"_VIN\", ",
+      stop("`variantPrefix` must be named, e.g. c(vintage = \"_VIN\", ",
            "cluster = \"_CL\"); an unnamed vector of length ", length(x),
            " is ambiguous (only a full unnamed pair is accepted positionally).")
     }
   }
   unknown <- setdiff(names(x), .variant_dims)
   if (length(unknown) > 0L) {
-    stop("Unknown variant dimension(s) in `variant_prefix`: ",
+    stop("Unknown variant dimension(s) in `variantPrefix`: ",
          paste0('"', unknown, '"', collapse = ", "),
          ". Valid: ", paste(.variant_dims, collapse = ", "), ".")
   }
   if (anyDuplicated(names(x)) > 0L) {
-    stop("Duplicated variant dimension(s) in `variant_prefix`: ",
+    stop("Duplicated variant dimension(s) in `variantPrefix`: ",
          paste(unique(names(x)[duplicated(names(x))]), collapse = ", "), ".")
   }
   out <- base
@@ -275,7 +275,9 @@
 .variant_prefix <- function(x) {
   if (methods::is(x, "scenario")) x <- x@settings
   else if (methods::is(x, "model")) x <- x@config
-  raw <- if (methods::.hasSlot(x, "variant_prefix")) slot(x, "variant_prefix") else NULL
+  raw <- if (methods::.hasSlot(x, "variantPrefix")) slot(x, "variantPrefix") else
+    # an object saved before the slot was renamed carries `variant_prefix`
+    attr(x, "variant_prefix", exact = TRUE)
   .variant_prefix_merge(raw)
 }
 
@@ -832,7 +834,7 @@ The roster is the authoritative set: a label that appears only in a data slot ',
 # losses than the flat-`teff` model it replaced.
 #
 # Emitted here rather than by the user-facing helper because the variant names
-# are minted inside `expand_variants()` from `config@variant_prefix`; a
+# are minted inside `expand_variants()` from `config@variantPrefix`; a
 # pre-computed name would be wrong for any model that overrides the prefix, and
 # would quietly reference a `trade` set member that does not exist.
 #
@@ -2186,7 +2188,7 @@ expand_variants <- function(mod, prefix = .variant_prefix(mod),
       }, character(1))
       stop("Variant expansion produces the same name from more than one ",
            "process: ", paste(det, collapse = "; "),
-           ". Rename a base object, rename a label, or change `variant_prefix`.")
+           ". Rename a base object, rename a label, or change `variantPrefix`.")
     }
     # 2c. variants colliding with an object that is NOT being replaced. All
     #     process classes share `sets$process`, so a clash with a storage or a
@@ -2201,7 +2203,7 @@ expand_variants <- function(mod, prefix = .variant_prefix(mod),
       }, character(1))
       stop("Variant name collision: ", paste(det, collapse = "; "),
            ". Rename the base object, rename the vintage/cluster label, or ",
-           "change `variant_prefix`.")
+           "change `variantPrefix`.")
     }
     # 2d. validity as a set member
     bad <- unique(minted$name[!vapply(minted$name, check_name, logical(1))])
@@ -2379,7 +2381,7 @@ expand_tech_variants <- function(mod, prefix = .variant_prefix(mod),
 getVariants <- function(object, class = NULL, base_process = FALSE) {
   tv <- if (methods::is(object, "model")) {
     # the same provenance the interpolation would record, from the model's own
-    # `variant_prefix`; the expanded copy is discarded
+    # `variantPrefix`; the expanded copy is discarded
     expand_variants(object, prefix = .variant_prefix(object),
                     verbose = FALSE)$provenance
   } else {

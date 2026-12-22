@@ -896,6 +896,10 @@ continue. Upgrading from 0.50 is not a drop-in: see *Breaking changes*.
 
 ## Breaking changes
 
+* Three `config` slots are renamed, with the `newModel()` and `update()` arguments of the same name: `variant_prefix` is `variantPrefix`, `objweight` is `objectiveWeights` and `wyear` is `weatherYear`. `wyear =` stays as the short name of `weatherYear =` in `newModel()`, `interpolate_model()` and `build_topia()`; the `wyear` column is unchanged. A model saved earlier keeps its values.
+
+* `check_geoscale_regions()` stops with an error on a model region the geoscale lacks; it warned.
+
 * A weather factor needs the bound it multiplies, declared on the same side: `waf`, `wafs`, `wafc` and `wava` without a matching `af`, `afs`, `afc` or `ava` are refused by `interpolate_model()` and warned about at construction (`.fx` covers both sides). A factor is a multiplier inside its family's bound equation, so on its own it constrained nothing: `wafs` was inert, a supply's `wava.up` left the supply uncapped, and `waf.fx` only looked like a fix because `pTechAf`'s upper default is 1. Declaring `af.fx = 1` (or `af.up = 1`) beside the factor reproduces the previous numbers exactly; the shipped `topia` model and the test goldens now do.
 
 * The shipped calendar and horizon catalogues are `en_calendars` and `en_horizons`; they were `calendars` and `horizons`. `timescales` ships its own catalogue, and both packages called it `calendars` and both carried `d365_h24`, so whichever was attached second decided what the bare name meant -- `newModel()` then refused a `timescales::Calendar` as not being a `calendar`. There is no alias: the old names are gone.
@@ -1173,6 +1177,8 @@ continue. Upgrading from 0.50 is not a drop-in: see *Breaking changes*.
   profiles are built for; `"m12_h24"` and `"topia_seasons"` are removed.
 
 ## Bug fixes
+
+* A model saved before a slot existed gets it from the class default in `update()` of its configuration and in `interpolate_model()`; they stopped with "no slot of name `units`".
 
 * `stats::update` is imported, so the package loads in a session that does not attach `stats`: `setMethod("update", ...)` found no generic and `load_all()` stopped on `R/class-horizon.R`.
 

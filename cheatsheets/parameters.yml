@@ -213,7 +213,7 @@ panels:
           pObjWeight: 'year × region weight'
           pDummyImportCost: 'price of vDummyImport'
           pDummyExportCost: 'price of vDummyExport'
-      - text: 'From the horizon (`pPeriodLen`, the year weight), the calendar (`pTimeslice…`, `pYearFraction`), `discount =` (`config@discount`: `pWacc`, `pSdr`), `config@objweight` (the region weight) and `debug =` (`pDummy…`, `∞`: no slack). `pWacc` and `pSdr` are spent in R, on `p…Eac` and `pDiscountFactor`; no equation reads them.'
+      - text: 'From the horizon (`pPeriodLen`, the year weight), the calendar (`pTimeslice…`, `pYearFraction`), `discount =` (`config@discount`: `pWacc`, `pSdr`), `config@objectiveWeights` (the region weight) and `debug =` (`pDummy…`, `∞`: no slack). `pWacc` and `pSdr` are spent in R, on `p…Eac` and `pDiscountFactor`; no equation reads them.'
       - text: 'Dimensions: y; t, y t, y t t for timeslices; r y for the rates, factors and weight; c r y t for `pDummy…`.'
 
   - title: Derived at interpolation

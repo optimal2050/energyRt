@@ -1418,7 +1418,8 @@
 #'   the shipped object holds, one carrying `demand` is taken as given.
 #'   The shape of a demand is the weather series it multiplies in (`WLOAD`),
 #'   so a `load` frame is written there and the demand table keeps the level.
-#' @param wyear the weather years of the model, of those [topia_profiles()]
+#' @param weatherYear,wyear the weather years of the model (`wyear` is the
+#'   short name), of those [topia_profiles()]
 #'   holds. `NULL` (the default) is the shipped model, on 2025. One year puts
 #'   that year's wind, sun, inflow and load shape in its place; several are
 #'   written into the weather objects side by side and declared on the model
@@ -1503,7 +1504,7 @@ build_topia <- function(regions = NULL,
                         thermal_limits = TRUE,
                         demand = NULL,
                         weather = NULL,
-                        wyear = NULL,
+                        weatherYear = NULL, wyear = NULL,
                         levers = TRUE,
                         as = c("kit", "model", "repository"),
                         boundary_prices = NULL,
@@ -1511,6 +1512,7 @@ build_topia <- function(regions = NULL,
                         verbose = isVerbose(),
                         name = "TOPIA") {
   as <- match.arg(as)
+  wyear <- .weather_year_arg(weatherYear, wyear)
   stopifnot(is.character(name), length(name) == 1L, nzchar(name))
   verbose <- .verbose_publish(if (isTRUE(quiet)) FALSE else verbose)
   ds <- .topia_ds()
@@ -1752,7 +1754,7 @@ build_topia <- function(regions = NULL,
         mod <- setGeoscale(mod, geo)
       }
       mod@name <- name
-      if (length(wyear) > 1L) mod@config@wyear <- .wyear_declare(wyear)
+      if (length(wyear) > 1L) mod@config@weatherYear <- .wyear_declare(wyear)
       mod
     })
 }

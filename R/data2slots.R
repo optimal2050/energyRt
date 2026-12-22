@@ -472,7 +472,7 @@
         }
         # `dat` is already character here (the branch above stops otherwise), so
         # `as.character()` would only strip attributes -- including NAMES, which
-        # some slots rely on (e.g. config@variant_prefix is keyed by variant
+        # some slots rely on (e.g. config@variantPrefix is keyed by variant
         # dimension). Assign directly to preserve them.
         slot(obj, s) <- dat
       } else if (slots[s] == "ANY") {

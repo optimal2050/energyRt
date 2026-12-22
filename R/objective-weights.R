@@ -12,7 +12,7 @@
 # halves are declared separately and MULTIPLY:
 #
 #   `horizon@intervals$weight`  per milestone  (the year half)
-#   `config@objweight`          per (region, year)  (the region half)
+#   `config@objectiveWeights`          per (region, year)  (the region half)
 #
 # One table could not express both: "2035 at 0.5 and R2 at 0.6" would force the
 # user to spell out 0.3 for the cell. Two tables multiply, and either may be
@@ -59,13 +59,15 @@
                       weight = numeric(), stringsAsFactors = FALSE)
   if (is.null(x)) return(empty)
   d <- if (methods::is(x, "config") || methods::is(x, "settings")) {
-    if (!methods::.hasSlot(x, "objweight")) return(empty)
-    tryCatch(methods::slot(x, "objweight"), error = function(e) NULL)
+    # an object saved before the slot was renamed carries `objweight`
+    if (!methods::.hasSlot(x, "objectiveWeights"))
+      return(.cfg_objweight(attr(x, "objweight", exact = TRUE)))
+    tryCatch(methods::slot(x, "objectiveWeights"), error = function(e) NULL)
   } else x
   if (is.null(d) || !NROW(d)) return(empty)
   d <- as.data.frame(d)
   if (is.null(d[["weight"]])) {
-    stop("`objweight` must have a `weight` column; got: ",
+    stop("`objectiveWeights` must have a `weight` column; got: ",
          paste(colnames(d), collapse = ", "), call. = FALSE)
   }
   out <- data.frame(
@@ -74,7 +76,7 @@
       suppressWarnings(as.integer(d$year)),
     weight = suppressWarnings(as.numeric(d$weight)),
     stringsAsFactors = FALSE)
-  .objweight_check(out$weight, "config@objweight$weight")
+  .objweight_check(out$weight, "config@objectiveWeights$weight")
   out
 }
 
@@ -146,7 +148,7 @@
                  ifelse(is.na(rw$year), "*", rw$year))
     if (anyDuplicated(key)) {
       dup <- unique(key[duplicated(key)])
-      stop("`config@objweight` declares the same cell twice: ",
+      stop("`config@objectiveWeights` declares the same cell twice: ",
            paste(dup, collapse = "; "),
            ".\n  One weight per (region, year) cell; `*` is the wildcard.",
            call. = FALSE)
@@ -167,7 +169,7 @@
             (is.na(rw$year[i]) | grid$year == rw$year[i]))
     }, logical(1))
     if (any(!reach)) {
-      warning("`config@objweight` has ", sum(!reach), " row(s) matching no ",
+      warning("`config@objectiveWeights` has ", sum(!reach), " row(s) matching no ",
               "(region, year) cell of the model: ",
               paste(utils::head(key[!reach], 5), collapse = "; "),
               call. = FALSE)
@@ -265,7 +267,7 @@
 #' @description
 #' Sets how much each `(region, year)` cell of total system cost counts in the
 #' objective. Two halves, declared separately and multiplied: `years` writes
-#' `horizon@intervals$weight`, `regions` writes `config@objweight`, and
+#' `horizon@intervals$weight`, `regions` writes `config@objectiveWeights`, and
 #' interpolation combines them into `pObjWeight[region, year]`.
 #'
 #' @details
@@ -323,7 +325,7 @@
 #' getHorizon(mod)@intervals[, c("mid", "weight")]
 #' # and R2's costs count for 60%
 #' mod <- setObjectiveWeights(mod, regions = c(R2 = 0.6))
-#' mod@config@objweight
+#' mod@config@objectiveWeights
 setGeneric("setObjectiveWeights",
            function(obj, ...) standardGeneric("setObjectiveWeights"))
 
@@ -405,10 +407,10 @@ setMethod("setObjectiveWeights", signature(obj = "scenario"),
     cfg@horizon <- h
   }
 
-  # --- the region half -> config@objweight
+  # --- the region half -> config@objectiveWeights
   if (!is.null(regions) || isTRUE(reset)) {
     if (is.null(regions)) {
-      cfg@objweight <- .cfg_objweight(NULL)
+      cfg@objectiveWeights <- .cfg_objweight(NULL)
     } else {
       d <- if (is.data.frame(regions)) {
         .cfg_objweight(regions)
@@ -431,7 +433,7 @@ setMethod("setObjectiveWeights", signature(obj = "scenario"),
                paste(known, collapse = ", "), call. = FALSE)
         }
       }
-      cfg@objweight <- d
+      cfg@objectiveWeights <- d
     }
   }
   cfg

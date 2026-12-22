@@ -74,8 +74,8 @@ test_that("a build reads the weather year it is given", {
   mod <- wy_model(two_years())
   s19 <- wy_interp(mod, wyear = 2019)
   expect_equal(wy_values(s19), c(0.6, 0.9))
-  expect_equal(s19@settings@wyear$wyear, 2019L)
-  expect_equal(s19@settings@wyear$weight, 1)
+  expect_equal(s19@settings@weatherYear$wyear, 2019L)
+  expect_equal(s19@settings@weatherYear$weight, 1)
   s20 <- wy_interp(mod, wyear = 2020)
   expect_equal(wy_values(s20), c(0.3, 0.45))
 })
@@ -88,7 +88,7 @@ test_that("one stored weather year reads as a table without the column", {
   expect_equal(
     as.data.frame(get_data_slot(with_col@modInp@parameters$pWeather)),
     as.data.frame(get_data_slot(without@modInp@parameters$pWeather)))
-  expect_equal(nrow(with_col@settings@wyear), 0L)
+  expect_equal(nrow(with_col@settings@weatherYear), 0L)
 })
 
 test_that("rows naming no weather year belong to every one", {
@@ -119,10 +119,10 @@ test_that("the model the build was given keeps every weather year", {
 
 test_that("a model declares its weather years", {
   mod <- wy_model(two_years())
-  expect_equal(nrow(mod@config@wyear), 0L)
+  expect_equal(nrow(mod@config@weatherYear), 0L)
   mod@config <- update(mod@config, wyear = 2019:2020)
-  expect_identical(mod@config@wyear$wyear, 2019:2020)
-  expect_true(all(is.na(mod@config@wyear$year)))
+  expect_identical(mod@config@weatherYear$wyear, 2019:2020)
+  expect_true(all(is.na(mod@config@weatherYear$year)))
   expect_null(mod@config@misc[["wyear"]])
   # kept by an update that does not name it
   mod@config <- update(mod@config, optimizeRetirement = FALSE)
@@ -265,7 +265,7 @@ test_that("the back-ends agree on both readings of a constraint", {
 test_that("a scenario reads several weather years", {
   scen <- wy_interp(wy_model(two_years()), wyear = 2019:2020)
   expect_identical(.wyear(scen), 2019:2020)
-  expect_equal(scen@settings@wyear$weight, c(0.5, 0.5))
+  expect_equal(scen@settings@weatherYear$weight, c(0.5, 0.5))
   expect_setequal(as.character(scen@modInp@sets$wyear), c("2019", "2020"))
   w <- as.data.frame(get_data_slot(scen@modInp@parameters$pWyearWeight))
   expect_equal(w$value[order(w$wyear)], c(0.5, 0.5))
@@ -290,7 +290,7 @@ test_that("declared weights reach the model, over the years read", {
   mod <- wy_model(two_years())
   mod@config <- update(mod@config, wyear = c(`2019` = 1, `2020` = 3))
   expect_identical(.wyear(mod), 2019:2020)
-  expect_equal(mod@config@wyear$weight, c(0.25, 0.75))
+  expect_equal(mod@config@weatherYear$weight, c(0.25, 0.75))
   w <- as.data.frame(get_data_slot(wy_interp(mod)@modInp@parameters$pWyearWeight))
   expect_equal(w$value[order(w$wyear)], c(0.25, 0.75))
   one <- as.data.frame(get_data_slot(
@@ -441,7 +441,7 @@ test_that("a milestone can be operated in weather years of its own", {
   mod <- wy_two_milestones("wypm")
   scen <- wy_interp(mod, wyear = list(2019:2020, `2025` = 2020))
   expect_identical(.wyear(scen), 2019:2020)
-  st <- scen@settings@wyear
+  st <- scen@settings@weatherYear
   expect_setequal(paste(st$year, st$wyear, st$weight),
                   c("2025 2020 1", "2030 2019 0.5", "2030 2020 0.5"))
   # the same assignment declared on the model, as a list or as the table
@@ -450,14 +450,14 @@ test_that("a milestone can be operated in weather years of its own", {
                                wyear = c(2019L, 2020L, 2020L)))) {
     m2 <- mod
     m2@config <- update(m2@config, wyear = decl)
-    expect_equal(wy_interp(m2)@settings@wyear, st)
+    expect_equal(wy_interp(m2)@settings@weatherYear, st)
   }
   # a configuration saved when the declaration was kept in `misc`
   old <- mod
   old@config@misc$wyear <- 2019:2020
   old@config@misc$wyear_weight <- c(`2019` = 0.25, `2020` = 0.75)
   expect_identical(.wyear(old), 2019:2020)
-  w <- wy_interp(old)@settings@wyear
+  w <- wy_interp(old)@settings@weatherYear
   expect_equal(w$weight[w$year == 2025], c(0.25, 0.75))
 
   pairs <- as.data.frame(get_data_slot(scen@modInp@parameters$mWyearYear))
@@ -522,4 +522,30 @@ test_that("the back-ends agree on milestones in different weather years", {
   expect_false(anyNA(got))
   expect_equal(unname(got), rep(got[[1]], length(engines)), tolerance = 1e-6,
                info = toString(engines))
+})
+
+test_that("an object saved as `wyear` keeps its weather years", {
+  cfg <- new("config")
+  attr(cfg, "weatherYear") <- NULL
+  attr(cfg, "wyear") <- data.frame(year = NA_integer_, wyear = 2019:2020,
+                                   weight = NA_real_)
+  expect_identical(energyRt:::.wyear_tbl(cfg)$wyear, 2019:2020)
+  stt <- energyRt:::.config_to_settings(cfg)
+  expect_identical(stt@weatherYear$wyear, 2019:2020)
+})
+
+test_that("`weatherYear =` and its short name `wyear =` are one argument", {
+  a <- newModel("wya", calendar = wy_cal(), region = "R1",
+                horizon = newHorizon(2025), weatherYear = 2020)
+  b <- newModel("wyb", calendar = wy_cal(), region = "R1",
+                horizon = newHorizon(2025), wyear = 2020)
+  expect_identical(a@config@weatherYear, b@config@weatherYear)
+  expect_identical(.wyear(update(a@config, weatherYear = 2019:2020)), 2019:2020)
+  expect_error(update(a@config, weatherYear = 2019, wyear = 2020), "disagree")
+  expect_error(energyRt:::.weather_year_arg(2019, 2020), "disagree")
+  expect_identical(energyRt:::.weather_year_arg(NULL, 2020), 2020)
+
+  mod <- wy_model(two_years())
+  expect_equal(wy_values(wy_interp(mod, weatherYear = 2020)),
+               wy_values(wy_interp(mod, wyear = 2020)))
 })

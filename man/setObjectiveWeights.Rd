@@ -38,7 +38,7 @@ the object, with the weights written.
 \description{
 Sets how much each \verb{(region, year)} cell of total system cost counts in the
 objective. Two halves, declared separately and multiplied: \code{years} writes
-\code{horizon@intervals$weight}, \code{regions} writes \code{config@objweight}, and
+\code{horizon@intervals$weight}, \code{regions} writes \code{config@objectiveWeights}, and
 interpolation combines them into \code{pObjWeight[region, year]}.
 }
 \details{
@@ -78,7 +78,7 @@ mod <- setObjectiveWeights(mod, years = w)
 getHorizon(mod)@intervals[, c("mid", "weight")]
 # and R2's costs count for 60\%
 mod <- setObjectiveWeights(mod, regions = c(R2 = 0.6))
-mod@config@objweight
+mod@config@objectiveWeights
 }
 \seealso{
 \code{\link[=objective_weights]{objective_weights()}} to read them back after a solve,

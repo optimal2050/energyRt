@@ -185,7 +185,7 @@ test_that("asSupplyCurve() builds a roster, so its output validates", {
 # the table and the minted names agree. Expansion guarantees it when it mints
 # them; these tests cover the cases where nothing has re-checked since -- a
 # scenario loaded from disk, a modInp assembled another way, or one read back
-# after `variant_prefix` changed.
+# after `variantPrefix` changed.
 # --------------------------------------------------------------------------- #
 
 vr_two_axis_model <- function(nm = "vr_prov",
@@ -195,7 +195,7 @@ vr_two_axis_model <- function(nm = "vr_prov",
     region = "R1",
     horizon = newHorizon(c(2025, 2030)),
     discount = 0,
-    variant_prefix = prefix,
+    variantPrefix = prefix,
     calendar = newCalendar(
       timetable = make_timetable(
         struct = list(ANNUAL = "ANNUAL", SEASON = c("WIN", "SUM"))),
@@ -282,14 +282,14 @@ test_that("a name that no longer matches its cell is structural", {
 })
 
 # @covers depth=I backends=none
-test_that("changing variant_prefix on a stored scenario is caught", {
+test_that("changing variantPrefix on a stored scenario is caught", {
   # the migration hazard: the names were minted under one prefix and the
   # settings now say another, so every row disagrees with its own name
   scen <- suppressMessages(suppressWarnings(
     interpolate_model(vr_two_axis_model(), name = "vr_pfx2", ondisk = FALSE)))
-  scen@settings@variant_prefix <- c(vintage = "_VN", cluster = "_CL")
+  scen@settings@variantPrefix <- c(vintage = "_VN", cluster = "_CL")
   msg <- vr_prov_error(scen)
-  expect_match(msg, "variant_prefix")
+  expect_match(msg, "variantPrefix")
   expect_match(msg, "_VN")
   expect_match(msg, "4 variant name")
 })

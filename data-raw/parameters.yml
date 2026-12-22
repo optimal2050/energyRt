@@ -3301,13 +3301,13 @@ columns:
   commodity/property/value:
     parameter: ~
     why: "commodity property table, read by the unit and factor machinery"
-  config/wyear/weight:
+  config/weatherYear/weight:
     parameter: ~
     why: >-
       the weight of a weather year as declared on the model. The LP reads
       `pWyearWeight[wyear, year]`, which a build writes from this table over
       the weather years each milestone is operated in, normalised to sum to 1
-  config/objweight/weight:
+  config/objectiveWeights/weight:
     parameter: ~
     recast: {space: weighted_mean}
     why: >-

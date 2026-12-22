@@ -165,6 +165,7 @@ NULL
   if (methods::isVirtualClass(cls)) return(x)
   defined <- tryCatch(names(methods::getSlots(cls)), error = function(e) NULL)
   if (!length(defined)) return(x)
+  x <- .upgrade_renamed_slots(x)
   absent <- setdiff(defined, names(attributes(x)))
   if (!length(absent)) {
     return(.upgrade_demand_scale(.upgrade_unit_slot(.upgrade_override_slots(x))))
@@ -173,6 +174,36 @@ NULL
   if (is.null(proto)) return(x)
   for (sl in absent) attr(x, sl) <- methods::slot(proto, sl)
   .upgrade_demand_scale(.upgrade_unit_slot(.upgrade_override_slots(x)))
+}
+
+# A renamed slot survives in an old object as a plain attribute under its old
+# name; it is copied to the new name before absent slots are filled from the
+# prototype, which would otherwise replace the stored value by the default.
+#' @noRd
+.upgrade_renamed_slots <- function(x) {
+  if (!methods::is(x, "config")) return(x)
+  for (nw in names(.config_renamed_slots)) {
+    old <- attr(x, .config_renamed_slots[[nw]], exact = TRUE)
+    if (is.null(attr(x, nw, exact = TRUE)) && !is.null(old)) attr(x, nw) <- old
+  }
+  x
+}
+
+# Every object of a model, and its config, through `.upgrade_missing_slots()`,
+# so a model saved before a slot existed builds. Objects entering a repository
+# are upgraded there; a loaded model's objects never enter one.
+#' @noRd
+.upgrade_model_slots <- function(mod) {
+  if (methods::.hasSlot(mod, "config")) mod@config <- .upgrade_missing_slots(mod@config)
+  for (i in seq_along(mod@data)) {
+    rp <- mod@data[[i]]
+    if (!methods::is(rp, "repository")) next
+    for (j in seq_along(rp@data)) {
+      rp@data[[j]] <- .upgrade_missing_slots(rp@data[[j]])
+    }
+    mod@data[[i]] <- rp
+  }
+  mod
 }
 # The scalar `@unit` slot was removed in 0.92: a commodity's or a flow's own
 # measure is `@units$comm`, a weather series' is `@units$wval`. A slot removed

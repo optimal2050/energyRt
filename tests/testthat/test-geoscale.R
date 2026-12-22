@@ -149,11 +149,11 @@ test_that("getCalendar has methods again", {
   expect_s4_class(getCalendar(mod@config), "calendar")
 })
 
-test_that("check_geoscale_regions warns only about uncovered regions", {
+test_that("check_geoscale_regions errors only on uncovered regions", {
   skip_if_no_geoscales()
   gs <- demo_gs()
   expect_silent(check_geoscale_regions(gs, c("R1", "R2")))
-  expect_warning(check_geoscale_regions(gs, c("R1", "GHOST")), "GHOST")
+  expect_error(check_geoscale_regions(gs, c("R1", "GHOST")), "GHOST")
   # a geoscale wider than the model is normal, not a problem
   expect_silent(check_geoscale_regions(gs, "R1"))
 })

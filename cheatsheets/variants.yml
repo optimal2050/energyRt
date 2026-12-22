@@ -84,7 +84,7 @@ bands:
               - ['`EGAS` + vintage 2035', '`EGAS_VIN2035`']
               - ['`EWIN` + cluster 01', '`EWIN_CL01`']
               - ['`ECOA` + 2035 + CCS', '`ECOA_VIN2035_CLCCS`']
-          - text: 'Expanded at interpolation into one ordinary process per member; the solver never sees the family. Prefixes: `newModel(variant_prefix = c(cluster = "_T"))`.'
+          - text: 'Expanded at interpolation into one ordinary process per member; the solver never sees the family. Prefixes: `newModel(variantPrefix = c(cluster = "_T"))`.'
 
 panels:
   - title: Rules
@@ -94,7 +94,7 @@ panels:
           - ['`NA` selector', 'the row applies to every member on that axis']
           - ['`"TOTAL"`', 'a selector of `"TOTAL"` bounds the *family*, across its members']
           - ['labels', '`"01"`, `"02"` for tiers (sort, and tie objects of one tier together); kinds may be words (`"CCS"`)']
-          - ['names', 'member names are data: pick `variant_prefix` once per model']
+          - ['names', 'member names are data: pick `variantPrefix` once per model']
       - has_slot: vintage
       - has_slot: cluster
 

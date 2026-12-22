@@ -144,24 +144,22 @@ setMethod("getCalendar", signature(obj = "scenario"), function(obj) {
 
 #' Check a geoscale against the model's declared regions
 #'
-#' Warns when the two disagree. This is deliberately a warning, not an error:
-#' `config@region` remains authoritative, and a geoscale covering more ground
-#' than the model uses (a world map for a two-country model) is normal and
-#' useful.
+#' Errors when a declared region is absent from the geoscale. A geoscale
+#' covering more ground than the model uses (a world map for a two-country
+#' model) is normal and passes.
 #'
 #' @param geoscale A `geoscales::GeoScale`.
 #' @param region Character vector of declared model regions.
 #' @param level Level of the geoscale to match against. Defaults to the finest.
 #'
-#' @return Invisibly, the regions that are declared but absent from `geoscale`.
+#' @return Invisibly, an empty character vector.
 #'
 #' @family geoscale
 #' @export
 #' @examples
-#' # returns the declared regions the geoscale cannot place, and warns about them
 #' gs <- topia$geoscales$squares
 #' check_geoscale_regions(gs, c("W1", "W2", "C1"))        # all placed: character(0)
-#' suppressWarnings(check_geoscale_regions(gs, c("W1", "NOWHERE")))
+#' try(check_geoscale_regions(gs, c("W1", "NOWHERE")))   # error
 check_geoscale_regions <- function(geoscale, region, level = NULL) {
   if (is.null(geoscale)) return(invisible(character()))
   check_package("geoscales")
@@ -172,12 +170,12 @@ check_geoscale_regions <- function(geoscale, region, level = NULL) {
   region <- region[!is.na(region) & nzchar(region)]
   missing <- setdiff(region, known)
   if (length(missing) > 0) {
-    warning(
+    stop(
       "The geoscale has no code at level '", level, "' for ",
       length(missing), " declared region(s): ",
       paste(utils::head(sort(missing), 5), collapse = ", "),
       if (length(missing) > 5) ", ..." else "",
-      ". Maps and region-level reporting will omit them.",
+      ". Add them to the geoscale or remove them from the model's regions.",
       call. = FALSE
     )
   }

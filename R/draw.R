@@ -107,7 +107,8 @@ utils::globalVariables(
   # commodities given after the technology tell which inputs emit when burnt
   dots <- list(...)
   is_comm <- vapply(dots, function(d) methods::is(d, "commodity"), logical(1))
-  combustion <- .draw_combustion(object, dots[is_comm])
+  comms <- dots[is_comm]
+  combustion <- .draw_combustion(object, comms)
   dots <- dots[!is_comm]
   com_inp <- object@input |>
     mutate(io = "cinp", .before = 1) |>
@@ -319,6 +320,10 @@ utils::globalVariables(
       ) |>
       ungroup()
   }
+
+  # emissions of the burnt inputs, from the commodities given to draw()
+  ems <- .draw_emissions(comms, combustion)
+  if (nrow(ems) > 0) aux <- bind_rows(aux, ems)
 
   aux
 
@@ -559,7 +564,8 @@ utils::globalVariables(
       arrow_labels = arrow_labels,
       center_label = if (gh) NULL else {
         paste(c(cap2act_label,
-                .draw_stock(object@capacity, retire = object@optimizeRetirement)),
+                .draw_stock(object@capacity, retire = object@optimizeRetirement),
+                .draw_units(object@units)),
               collapse = "\n")
       },
       show_iuao_labels = !gh,
@@ -657,15 +663,64 @@ utils::globalVariables(
   if (length(v)) v else NULL
 }
 
-# The combustion mark: a circle of radius `size` (snpc, so it stays round on
-# any device) centred on (x, y) in npc, with a flame fitted inside; `label` is
+# Emission arrows of the burnt inputs: one aux-output row per emitted commodity
+# and input, its factor the commodity's `emis` times the input's combustion
+# factor. Only commodities given to `draw()` are known; none gives no rows. A
+# factor unit `x/y` (e.g. "kt/PJ") gives the emission its flow unit `x`.
+#' @noRd
+.draw_emissions <- function(comms, combustion) {
+  none <- data.frame(io = character(), acomm = character(), comm = character(),
+                     unit = character(), parameter = character(),
+                     lab_par = character(), lab_txt = character())
+  if (is.null(combustion) || !length(comms)) return(none)
+  rows <- lapply(comms, function(cm) {
+    if (!cm@name %in% names(combustion) || nrow(cm@emis) == 0) return(NULL)
+    unit <- if (is.null(cm@emis$unit)) NA_character_ else as.character(cm@emis$unit)
+    data.frame(acomm = as.character(cm@emis$comm), comm = cm@name,
+               value = as.numeric(cm@emis$emis) * combustion[[cm@name]],
+               funit = unit)
+  })
+  rows <- do.call(rbind, rows)
+  if (is.null(rows) || !nrow(rows)) return(none)
+  rows |>
+    group_by(acomm, comm) |>
+    summarise(
+      lab_par = make_label("emis:", in_brackets = paste0(
+        format_value_range(value),
+        if (any(!is.na(funit) & nzchar(funit))) {
+          paste0(" ", paste(unique(funit[!is.na(funit)]), collapse = "/"))
+        } else ""),
+        two_lines = FALSE, bracket_type = "square"),
+      unit = {
+        fu <- unique(funit[!is.na(funit) & grepl("/", funit, fixed = TRUE)])
+        if (length(fu)) sub("/.*$", "", fu[1]) else NA_character_
+      },
+      .groups = "drop"
+    ) |>
+    rowwise() |>
+    mutate(
+      io = "aout", parameter = "emis",
+      lab_par = make_label(lab_par, in_brackets = comm, two_lines = TRUE),
+      lab_txt = make_label(acomm, in_brackets = unit,
+                           return_name_if_empty = TRUE, two_lines = FALSE)
+    ) |>
+    ungroup() |>
+    select(io, acomm, comm, unit, parameter, lab_par, lab_txt)
+}
+
+# The combustion mark: a circle of radius `size` inches (an absolute size, so
+# it keeps its proportion to the arrows and labels on any figure size) centred
+# on (x, y) in npc, with a flame fitted inside, filled in `flame`; `label` is
 # the combustion factor, printed under the arrow. With `icon = FALSE` the
 # circle carries no flame and its fill tells the factor `value`: white to red
 # over (0, 1], brown-red above 1, purple below 0.
 #' @noRd
-.draw_flame <- function(x, y, size = 0.016, label = NULL, icon = TRUE,
-                        value = 1, col = "red3") {
-  at <- function(v, d) grid::unit(v, "npc") + grid::unit(d * size, "snpc")
+.draw_flame_in <- 0.09
+
+#' @noRd
+.draw_flame <- function(x, y, size = .draw_flame_in, label = NULL, icon = TRUE,
+                        value = 1, col = "red3", flame = col) {
+  at <- function(v, d) grid::unit(v, "npc") + grid::unit(d * size, "inches")
   fill <- if (icon) {
     "white"
   } else if (value < 0) {
@@ -676,7 +731,7 @@ utils::globalVariables(
     grDevices::rgb(grDevices::colorRamp(c("white", col))(value),
                    maxColorValue = 255)
   }
-  grid::grid.circle(x, y, r = grid::unit(size, "snpc"),
+  grid::grid.circle(x, y, r = grid::unit(size, "inches"),
     gp = grid::gpar(fill = fill, col = col, lwd = 1.2))
   if (!icon) {
     if (!is.null(label)) {
@@ -688,7 +743,7 @@ utils::globalVariables(
   ox <- c(.05, .33, .52, .48, .25, 0, -.25, -.48, -.52, -.38, -.22, -.14)
   oy <- c(.74, .36, -.02, -.4, -.62, -.68, -.62, -.4, -.02, .3, .12, .48)
   grid::grid.xspline(at(x, ox), at(y, oy), shape = -0.5, open = FALSE,
-    gp = grid::gpar(fill = col, col = NA))
+    gp = grid::gpar(fill = flame, col = NA))
   ix <- c(0, .22, .2, 0, -.2, -.22)
   iy <- c(.12, -.2, -.46, -.58, -.46, -.2)
   grid::grid.xspline(at(x, ix), at(y, iy), shape = -0.5, open = FALSE,
@@ -802,6 +857,20 @@ utils::globalVariables(
   c(if (!is.null(stock)) paste0("stock: ", stock),
     if (length(ret)) paste(ret, collapse = ", "),
     paste0("retirement: ", if (isTRUE(retire)) "on" else "off"))
+}
+
+# The units declared in `@units`, one line: "capacity: GW, activity: PJ,
+# currency: MUSD"; nothing when none is declared.
+#' @noRd
+.draw_units <- function(units) {
+  if (!is.data.frame(units) || !nrow(units)) return(character(0))
+  u <- vapply(names(units), function(k) {
+    v <- unique(as.character(units[[k]]))
+    v <- v[!is.na(v) & nzchar(v)]
+    if (length(v)) paste0(k, ": ", paste(v, collapse = "/")) else NA_character_
+  }, character(1))
+  u <- u[!is.na(u)]
+  if (length(u)) paste(u, collapse = ", ") else character(0)
 }
 
 # "name: value" lines, one per column of `d` matching `pattern` that holds a
@@ -2760,6 +2829,9 @@ make_label <- function(
 #' @param process_desc_fontsize A numeric value with the font size of the process description
 #' @param arrow_comm_color A character string with the color of the commodity arrows
 #' @param arrow_aux_color A character string with the color of the auxiliary arrows
+#' @param arrow_emis_color A character string with the color of the combustion
+#'   mark (circle and flame) and of the emission arrows of burnt inputs (drawn
+#'   when an emitting commodity is passed to `draw()`)
 #'
 #' @noRd
 # Inner part boxes for multi-part processes (storage): up to three fixed
@@ -2946,6 +3018,7 @@ draw_process <- function(
     arrow_comm_color = "red3",
     arrow_aux_color = "royalblue4",
     arrow_weather_color = "forestgreen",
+    arrow_emis_color = "#FF4500",
     # Corner radius of the process box, in npc. 0 (the default) draws the plain
     # rectangle. Rounding preserves the bounding box, so no label inside moves;
     # keep it small, because `inp`/`out` sit only 0.02 npc in from the vertical
@@ -3020,7 +3093,7 @@ draw_process <- function(
           grid::textGrob(s, gp = gpar(fontsize = fontsize))), "npc",
           valueOnly = TRUE), numeric(1)))
       }
-      flame_r <- grid::convertWidth(grid::unit(0.016, "snpc"), "npc",
+      flame_r <- grid::convertWidth(grid::unit(.draw_flame_in, "inches"), "npc",
                                     valueOnly = TRUE)
       inp_lab_x <- function(lab, ioname = NULL) {
         burns <- !is.null(combustion) && !is.null(ioname) &&
@@ -3246,12 +3319,13 @@ draw_process <- function(
                 length = grid::unit(0.15, "inches"),
                 ends = "last"
               ),
-              gp = gpar(col = inputs$arrow_color[i], lwd = 2)
+              gp = gpar(col = inputs$arrow_color[i], fill = inputs$arrow_color[i],
+                        lwd = 2)
             )
             if (burns) {
               cf <- combustion[[inputs$ioname[i]]]
               .draw_flame(x_pos, y_pos, icon = isTRUE(icons), value = cf,
-                          col = arrow_comm_color,
+                          col = arrow_emis_color, flame = arrow_emis_color,
                           label = if (cf != 1) {
                             format(signif(cf, 3), scientific = FALSE,
                                    drop0trailing = TRUE)
@@ -3413,11 +3487,15 @@ draw_process <- function(
           filter(!is.na(ioname)) |>
           mutate(
             arrow_color = case_when(
+              parameter %in% "emis" ~ arrow_emis_color,
               grepl("cout", iotype) ~ arrow_comm_color,
               grepl("aout", iotype) ~ arrow_aux_color
             ),
-            order = ifelse(grepl("aout", iotype), 1,
-              if_else(is.na(group), 2, 3)
+            # emissions of burnt inputs come last, under the aux outputs
+            order = ifelse(parameter %in% "emis", 0,
+              ifelse(grepl("aout", iotype), 1,
+                if_else(is.na(group), 2, 3)
+              )
             )
           ) |>
           arrange(order, desc(group), desc(ioname))
@@ -3433,7 +3511,7 @@ draw_process <- function(
         # its value is already printed at the group bracket, so the arrow
         # label is left empty.
         out_pars <- outputs |>
-          filter(grepl("out|teff", parameter) |
+          filter(grepl("out|teff|^emis$", parameter) |
             (!is.na(group) & parameter == "use2cact") |
             (is.na(group) & grepl("cinp2use|use2cact|imp|sup|trade", parameter))) |>
           mutate(lab_par = if_else(!is.na(group) & parameter == "use2cact",
@@ -3485,16 +3563,27 @@ draw_process <- function(
             outputs$x[ii] <- x_pos
             outputs$y[ii] <- y_pos
 
-            # draw arrow o
+            # draw arrow o; an emission of a burnt input has a dashed shaft
+            # under a solid head
+            x_end <- 0.5 + 0.5 * box_width + arrow_length
+            is_emis <- out_pars$parameter[i] %in% "emis"
+            if (is_emis) {
+              grid::grid.lines(
+                x = c(x_pos, x_end), y = c(y_pos, y_pos),
+                gp = gpar(col = out_pars$arrow_color[i], lwd = 2, lty = "21",
+                          lineend = "butt")
+              )
+            }
             grid::grid.lines(
-              x = c(x_pos, 0.5 + 0.5 * box_width + arrow_length),
+              x = c(if (is_emis) x_end - 0.001 else x_pos, x_end),
               y = c(y_pos, y_pos),
               arrow = grid::arrow(
                 type = "closed", angle = 15,
                 length = grid::unit(0.15, "inches"),
                 ends = "last"
               ),
-              gp = gpar(col = out_pars$arrow_color[i], lwd = 2)
+              gp = gpar(col = out_pars$arrow_color[i], fill = out_pars$arrow_color[i],
+                        lwd = 2)
             )
 
             # Centred along the arrow, sitting just above the line

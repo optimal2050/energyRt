@@ -62,9 +62,21 @@ setMethod("initialize", "settings", function(.Object, ...) {
     # and `slot(cfg, s)` would raise "no slot of name" -- on the main
     # interpolation path, breaking every saved model. Skip it instead and leave
     # `stt`'s own (prototype default) value in place.
-    if (!methods::.hasSlot(cfg, s)) next
+    if (!methods::.hasSlot(cfg, s)) {
+      # a renamed slot is read from the old attribute the object still carries
+      old <- .config_renamed_slots[s]
+      v <- if (!is.na(old)) attr(cfg, old, exact = TRUE)
+      if (!is.null(v)) slot(stt, s) <- v
+      next
+    }
     slot(stt, s) <- slot(cfg, s)
   }
   return(stt)
 }
+
+# `config` slots renamed in 0.92: new name -> old name. An object serialized
+# before the rename carries the value under the old name as a plain attribute.
+.config_renamed_slots <- c(variantPrefix = "variant_prefix",
+                           objectiveWeights = "objweight",
+                           weatherYear = "wyear")
 

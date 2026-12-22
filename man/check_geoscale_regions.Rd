@@ -14,19 +14,17 @@ check_geoscale_regions(geoscale, region, level = NULL)
 \item{level}{Level of the geoscale to match against. Defaults to the finest.}
 }
 \value{
-Invisibly, the regions that are declared but absent from \code{geoscale}.
+Invisibly, an empty character vector.
 }
 \description{
-Warns when the two disagree. This is deliberately a warning, not an error:
-\code{config@region} remains authoritative, and a geoscale covering more ground
-than the model uses (a world map for a two-country model) is normal and
-useful.
+Errors when a declared region is absent from the geoscale. A geoscale
+covering more ground than the model uses (a world map for a two-country
+model) is normal and passes.
 }
 \examples{
-# returns the declared regions the geoscale cannot place, and warns about them
 gs <- topia$geoscales$squares
 check_geoscale_regions(gs, c("W1", "W2", "C1"))        # all placed: character(0)
-suppressWarnings(check_geoscale_regions(gs, c("W1", "NOWHERE")))
+try(check_geoscale_regions(gs, c("W1", "NOWHERE")))   # error
 }
 \seealso{
 Other geoscale:

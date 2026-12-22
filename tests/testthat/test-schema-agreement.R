@@ -162,7 +162,7 @@ sa_undocumented_columns <- c(
   # documented under `config`, which `settings` inherits from: the model's
   # generic units, the region half of the objective weight, and the weather
   # years
-  "settings@units", "settings@objweight", "settings@wyear",
+  "settings@units", "settings@objectiveWeights", "settings@weatherYear",
   # derived from the model
   "settings@yearFraction", "settings@discount",
   # the per-object override tables: their COLUMNS are the keys, one per

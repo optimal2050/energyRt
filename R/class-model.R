@@ -44,7 +44,7 @@ setMethod("initialize", "model", function(.Object, ...) {
 #' @param name name of the model
 #' @param desc free-text description of the model.
 #' @param obj a `model` object (the `setHorizon` / `getHorizon` methods).
-#' @param ... configuration parameters (see class config) and model elements (classes commodity, technology, etc.). `wyear = 2019:2025` declares the weather years of the model, whose series the `weather` objects hold in the `wyear` column of their tables; named, `c(`2019` = 1, `2020` = 3)`, the values are their weights. See `interpolate_model(wyear = )`.
+#' @param ... configuration parameters (see class config) and model elements (classes commodity, technology, etc.). `weatherYear = 2019:2025` (or `wyear =`) declares the weather years of the model, whose series the `weather` objects hold in the `wyear` column of their tables; named, `c(`2019` = 1, `2020` = 3)`, the values are their weights. See `interpolate_model(wyear = )`.
 #'
 #' @return model object containing model elements (`@data`) and configuration (`@config`)
 #' @rdname newModel
@@ -210,6 +210,8 @@ newModel <- function(name = "", desc = "", ...) {
   # `currency =` is an ARGUMENT, folded into `@units$currency` by
   # `.fold_unit_arg()`; routing by slot name alone would drop it here
   config_slots <- c(config_slots, names(.unit_arg_folds("config")))
+  # `wyear =` is the short name of `weatherYear =`; `update(config)` takes both
+  config_slots <- c(config_slots, "wyear")
   config_slots <- config_slots[!(config_slots %in% ex_slots)]
   ii <- names(arg) %in% config_slots
   if (any(ii)) {

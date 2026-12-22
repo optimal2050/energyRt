@@ -636,14 +636,29 @@ select_weather_years <- function(mod, wyear = NULL, verbose = isVerbose(2)) {
   mod
 }
 
+# `weatherYear =` and its short name `wyear =` are one argument: either may be
+# given, and both only when they agree.
+#' @noRd
+.weather_year_arg <- function(weatherYear = NULL, wyear = NULL) {
+  if (is.null(weatherYear)) return(wyear)
+  if (!is.null(wyear) && !identical(weatherYear, wyear)) {
+    stop("`weatherYear` and `wyear` disagree; `wyear` is the short name of ",
+         "the same argument, pass one.", call. = FALSE)
+  }
+  weatherYear
+}
+
 # The weather-year table of a model, a configuration or a scenario: `year`,
-# `wyear`, `weight`, as kept in the slot `wyear` of `config` and `settings`.
-# An object saved when the declaration was in `misc` is read from there.
+# `wyear`, `weight`, as kept in the slot `weatherYear` of `config` and
+# `settings`. An object saved before the slot was renamed carries `wyear`; one
+# saved when the declaration was in `misc` is read from there.
 #' @noRd
 .wyear_tbl <- function(x) {
   if (methods::is(x, "scenario")) x <- x@settings
   else if (methods::is(x, "model")) x <- x@config
-  d <- if (methods::.hasSlot(x, "wyear")) as.data.frame(x@wyear) else NULL
+  d <- if (methods::.hasSlot(x, "weatherYear")) as.data.frame(x@weatherYear) else
+    attr(x, "wyear", exact = TRUE)
+  if (!is.null(d)) d <- as.data.frame(d)
   if (NROW(d)) return(d)
   old <- x@misc[["wyear"]]
   if (length(old)) {

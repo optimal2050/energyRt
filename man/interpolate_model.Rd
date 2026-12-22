@@ -23,6 +23,7 @@ interpolate_model(
   sparse = TRUE,
   prune = TRUE,
   storage_cycle = NULL,
+  weatherYear = NULL,
   wyear = NULL,
   bridge_storage_gaps = options::opt("bridge_storage_gaps"),
   validate = TRUE,
@@ -187,7 +188,8 @@ timeframe boundary, and a timeframe name closes it within each member of
 that timeframe. The objects themselves are not changed; the override is
 recorded in \code{scen@misc$storage}.}
 
-\item{wyear}{\code{NULL}, or the weather years this build reads, such as \code{2019}
+\item{weatherYear, wyear}{\code{NULL}, or the weather years this build reads
+(\code{wyear} is the short name), such as \code{2019}
 or \code{2019:2025}. A \code{weather} object may hold the series of several weather
 years in the \code{wyear} column of its table; the rows of the years named here
 are used, together with the rows that name none. With several, the system
@@ -196,9 +198,9 @@ the objective as their weighted mean. A list assigns them by milestone:
 \verb{list(2019:2024, }2025\verb{ = 2025)} operates the milestone 2025 in its own
 weather year and every other one in 2019 to 2024; without the unnamed
 element the others take the years the model declares. \code{NULL} (default) takes the years
-the model declares (\code{newModel(wyear = )}); with none declared it reads an
+the model declares (\code{newModel(weatherYear = )}); with none declared it reads an
 object holding one weather year as it is and stops on one holding
-several. Recorded in \code{scen@settings@wyear}, by milestone and with the
+several. Recorded in \code{scen@settings@weatherYear}, by milestone and with the
 weights.}
 
 \item{bridge_storage_gaps}{logical; may a storage level be carried across a

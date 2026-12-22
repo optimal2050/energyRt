@@ -20,6 +20,7 @@ build_topia(
   thermal_limits = TRUE,
   demand = NULL,
   weather = NULL,
+  weatherYear = NULL,
   wyear = NULL,
   levers = TRUE,
   as = c("kit", "model", "repository"),
@@ -115,7 +116,8 @@ the shipped object holds, one carrying \code{demand} is taken as given.
 The shape of a demand is the weather series it multiplies in (\code{WLOAD}),
 so a \code{load} frame is written there and the demand table keeps the level.}
 
-\item{wyear}{the weather years of the model, of those \code{\link[=topia_profiles]{topia_profiles()}}
+\item{weatherYear, wyear}{the weather years of the model (\code{wyear} is the
+short name), of those \code{\link[=topia_profiles]{topia_profiles()}}
 holds. \code{NULL} (the default) is the shipped model, on 2025. One year puts
 that year's wind, sun, inflow and load shape in its place; several are
 written into the weather objects side by side and declared on the model
