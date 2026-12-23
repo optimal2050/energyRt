@@ -109,6 +109,14 @@ panels:
           olife: operational life, years
       - text: 'Every data slot of a vintaged object takes a `vintage` column. `newTechnology(olife =, start =, end =)` fill a one-row table.'
 
+  - title: '`year` or `vintage`'
+    items:
+      - table:
+          - ['`invcost` by `year`', 'year of **building**: a unit keeps its price']
+          - ['`fixom`, `varom`, `af`, `ceff` by `year`', 'year of **operation**: every unit, old and new']
+          - ['any of them by `vintage`', 'units of that vintage, for life']
+      - text: 'Only the price changes: `invcost` by `year`, one process. New units also perform better: `@vintage`.'
+
   - title: The cluster table
     items:
       - slot: cluster

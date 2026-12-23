@@ -54,7 +54,7 @@ newTrade(
 \item{cluster}{character. Cluster (loss tranche) label selecting the tranche this row applies to, NA for every tranche. See the \code{cluster} slot.}
 \item{src}{character. Source region of the flow, NA for every source region on the route.}
 \item{dst}{character. Destination region of the flow, NA for every destination region on the route.}
-\item{year}{integer. Year to apply the parameter, NA for every year.}
+\item{year}{integer. Year of operation, NA for every year. Applies to all capacity operating in that year, whenever it was built. For values that depend on the build year, use \code{vintage}.}
 \item{timeslice}{character. Time timeslice to apply the parameter, NA for every timeslice.}
 \item{ava.lo}{numeric. Lower bound on the traded flow from \code{src} to \code{dst}, in physical commodity units per timeslice.
 }
@@ -91,8 +91,7 @@ newTrade(
 }
 \item{region}{character. Endpoint region charged, NA for every endpoint; see \code{invcost}.
 }
-\item{year}{integer. Year to apply the parameter, NA for every year.
-}
+\item{year}{integer. Year of operation, NA for every year. All capacity standing in that year pays this rate, whenever it was built. For a rate that depends on the build year, use \code{vintage}.}
 \item{fixom}{numeric. Fixed operation and maintenance cost per unit of capacity per year.
 }
 }}
@@ -122,8 +121,7 @@ Before 0.85 both columns were summed into a single term that cancelled between \
 }
 \item{dst}{character. Destination region of the route, NA for every route.
 }
-\item{year}{integer. Year to apply the parameter, NA for every year.
-}
+\item{year}{integer. Year of operation, NA for every year. Applies to all capacity operating in that year, whenever it was built. For values that depend on the build year, use \code{vintage}.}
 \item{timeslice}{character. Timeslice to apply the parameter, NA for every timeslice.
 }
 \item{varom}{numeric. Variable cost per unit of flow, charged at \code{src} and added to system cost.
@@ -159,10 +157,10 @@ REQUIRED whenever any other slot carries a \code{cluster} label, and AUTHORITATI
 \item{cluster}{character. Cluster (loss tranche) label selecting the tranche this row applies to, NA for every tranche. See the \code{cluster} slot.}
 \item{region}{character. Endpoint region bearing this rate. NA applies the rate at every endpoint of the route; name the regions to vary it between them. A coarser geoscale level is accepted and charged ONCE at that cell, not once per child region.
 }
-\item{year}{integer. Year to apply the parameter, NA for every year.}
+\item{year}{integer. Year of building, NA for every year. A unit pays the annuity of the year it was built in (\code{invcost}, \code{wacc}, \code{payback}, \code{eac}) until the investment is recovered; a change in later years applies only to units built later. \code{retcost} applies in the year of retirement. For units that differ by build year in other parameters too, see the \code{vintage} slot.}
 \item{invcost}{numeric. Investment cost.}
 \item{wacc}{numeric. Weighted average cost of capital used to annuitise \code{invcost} for this corridor. Overrides the model-wide \code{wacc} (see the model \code{discount} argument). The social discount rate is never used here.}
-\item{payback}{numeric. Cost-recovery period in years. Where given it replaces \code{olife} in the annuity AND in the years over which the annuity is charged, so the investment is repaid over \code{payback} years while the capacity keeps operating for its full operational life. Must be positive and not exceed \code{olife}. Unset (or 0) means recover over \code{olife}. Implemented for the GLPK solver only.}
+\item{payback}{numeric. Cost-recovery period in years. Where given it replaces \code{olife} in the annuity AND in the years over which the annuity is charged, so the investment is repaid over \code{payback} years while the capacity keeps operating for its full operational life. Must be positive and not exceed \code{olife}. Unset (or 0) means recover over \code{olife}.}
 \item{eac}{numeric. Equivalent annual cost, supplied directly instead of being computed from \code{invcost}, \code{wacc} and the lifetime. Where given it wins; where absent the annuity is computed. Mutually exclusive with \code{invcost} per row.}
 \item{retcost}{numeric. Costs of early retirement of the trade capacity, default is 0.}
 }}
@@ -173,7 +171,7 @@ REQUIRED whenever any other slot carries a \code{cluster} label, and AUTHORITATI
 
 \item{end}{deprecated, use the \code{end} column of \code{vintage}.}
 
-\item{vintage}{data.frame. Investment window and operational life of the trade object, one row per vintage. Replaces the former \code{start}, \code{end} and \code{olife} slots. A vintage is a separately investable variant that keeps the characteristics of its build year for its whole life, so several vintages of one corridor mean several capacities on the same \verb{(src, dst)} route, with their flows summed in the commodity balance. \code{region} is present for a uniform shape across process classes but is unused for trade: its scope comes from the route endpoints. \code{cluster} selects a loss tranche declared in the \code{cluster} slot.
+\item{vintage}{data.frame. Investment window and operational life of the trade object, one row per vintage. Replaces the former \code{start}, \code{end} and \code{olife} slots. A vintage is a separately investable variant that keeps the characteristics of its build year for its whole life, so several vintages of one corridor mean several capacities on the same \verb{(src, dst)} route, with their flows summed in the commodity balance. \code{region} is present for a uniform shape across process classes but is unused for trade: its scope comes from the route endpoints. \code{cluster} selects a loss tranche declared in the \code{cluster} slot. Vintages are for units that differ by build year in more than the investment cost: a cost that only changes over time can be given in \code{invcost} by \code{year}, without adding processes.
 \describe{
 \item{vintage}{character. Vintage label, normally the build year as a string. NA for an un-vintaged trade.}
 \item{cluster}{character. Cluster (loss tranche) this row applies to, NA for every tranche. See the \code{cluster} slot.

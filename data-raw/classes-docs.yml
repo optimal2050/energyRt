@@ -812,7 +812,10 @@ class:
           description: Name of region to apply the parameter, NA for every region.
         year:
           type: integer
-          description: Year to apply the parameter, NA for every year.
+          description: >-
+            Year of operation, NA for every year. Applies to all capacity
+            operating in that year, whenever it was built. For values that
+            depend on the build year, use `vintage`.
         timeslice:
           type: character
           description: Name of timeslice to apply the parameter, NA for every timeslice.
@@ -837,7 +840,10 @@ class:
           description: Region name to apply the parameter, NA for every region.
         year:
           type: integer
-          description: Year to apply the parameter, NA for every year.
+          description: >-
+            Year of operation, NA for every year. Applies to all capacity
+            operating in that year, whenever it was built. For values that
+            depend on the build year, use `vintage`.
         timeslice:
           type: character
           description: Name of timeslice to apply the parameter, NA for every timeslice.
@@ -998,7 +1004,10 @@ class:
           description: Region name to apply the parameter, NA for every region.
         year:
           type: integer
-          description: Year to apply the parameter, NA for every year.
+          description: >-
+            Year of operation, NA for every year. Applies to all capacity
+            operating in that year, whenever it was built. For values that
+            depend on the build year, use `vintage`.
         timeslice:
           type: character
           description: Name of timeslice to apply the parameter, NA for every timeslice.
@@ -1039,7 +1048,10 @@ class:
           description: Region name to apply the parameter, NA for every region.
         year:
           type: integer
-          description: Year to apply the parameter, NA for every year.
+          description: >-
+            Year of operation, NA for every year. Applies to all capacity
+            operating in that year, whenever it was built. For values that
+            depend on the build year, use `vintage`.
         timeslice:
           type: character
           description: Name of timeslice to apply the parameter, required.
@@ -1149,7 +1161,10 @@ class:
           description: Region name to apply the parameter, NA for every region.
         year:
           type: integer
-          description: Year to apply the parameter, NA for every year.
+          description: >-
+            Year of operation, NA for every year. All capacity standing in
+            that year pays this rate, whenever it was built. For a rate that
+            depends on the build year, use `vintage`.
         fixom:
           type: numeric
           description: Fixed operational and maintenance cost, default is 0.
@@ -1168,7 +1183,10 @@ class:
           description: Region name to apply the parameter, NA for every region.
         year:
           type: integer
-          description: Year to apply the parameter, NA for every year.
+          description: >-
+            Year of operation, NA for every year. Applies to all capacity
+            operating in that year, whenever it was built. For values that
+            depend on the build year, use `vintage`.
         timeslice:
           type: character
           description: Name of the time-timeslice or (grand-)parent timeframe to apply the parameter, NA for every time-timeslice of the technology timeframe.
@@ -1202,7 +1220,13 @@ class:
           description: Region name to apply the parameter, NA for every region.
         year:
           type: integer
-          description: Year to apply the parameter, NA for every year.
+          description: >-
+            Year of building, NA for every year. A unit pays the annuity of
+            the year it was built in (`invcost`, `wacc`, `payback`, `eac`)
+            until the investment is recovered; a change in later years applies
+            only to units built later. `retcost` applies in the year of
+            retirement. For units that differ by build year in other
+            parameters too, see the `vintage` slot.
         invcost:
           type: numeric
           description: Total overnight investment costs of the project (per unit of capacity), default is 0.
@@ -1220,7 +1244,6 @@ class:
             the investment is repaid over `payback` years while the capacity
             keeps operating for its full operational life. Must be positive and
             not exceed `olife`. Unset (or 0) means recover over `olife`.
-            Implemented for the GLPK solver only.
         eac:
           type: numeric
           description: >-
@@ -1296,6 +1319,9 @@ class:
         technology that keeps the characteristics of its build year for its
         whole life; a cluster is a parallel sub-process (resource class,
         geography, fleet type) with its own capacity, availability and costs.
+        Vintages are for units that differ by build year in more than the
+        investment cost: a cost that only changes over time can be given in
+        `invcost` by `year`, without adding processes.
       columns:
         vintage:
           type: character
@@ -1640,6 +1666,9 @@ class:
         `olife` slots. A vintage is a separately investable variant that keeps
         the characteristics of its build year for its whole life -- for storage
         typically a falling capex and a rising round-trip efficiency.
+        Vintages are for units that differ by build year in more than the
+        investment cost: a cost that only changes over time can be given in
+        `invcost` by `year`, without adding processes.
       columns:
         vintage:
           type: character
@@ -1722,7 +1751,10 @@ class:
           description: Region name to apply the parameter, NA for every region.
         year:
           type: integer
-          description: Year to apply the parameter, NA for every year.
+          description: >-
+            Year of operation, NA for every year. Applies to all capacity
+            operating in that year, whenever it was built. For values that
+            depend on the build year, use `vintage`.
         timeslice:
           type: character
           description: Time timeslice to apply the parameter, NA for every timeslice.
@@ -1762,7 +1794,10 @@ class:
           description: Region name to apply the parameter, NA for every region.
         year:
           type: integer
-          description: Year to apply the parameter, NA for every year.
+          description: >-
+            Year of operation, NA for every year. Applies to all capacity
+            operating in that year, whenever it was built. For values that
+            depend on the build year, use `vintage`.
         timeslice:
           type: character
           description: Time timeslice to apply the parameter, NA for every timeslice.
@@ -1954,7 +1989,10 @@ class:
           description: "Region name to apply the parameter, NA for every region."
         year:
           type: integer
-          description: "Year to apply the parameter, NA for every year."
+          description: >-
+            Year of operation, NA for every year. All capacity standing in
+            that year pays this rate, whenever it was built. For a rate that
+            depends on the build year, use `vintage`.
         out.fixom:
           type: numeric
           description: "Fixed operation and maintenance cost per unit of installed capacity of the discharging part -- the power the store can deliver."
@@ -1979,7 +2017,10 @@ class:
           description: Region name to apply the parameter, NA for every region.
         year:
           type: integer
-          description: Year to apply the parameter, NA for every year.
+          description: >-
+            Year of operation, NA for every year. Applies to all capacity
+            operating in that year, whenever it was built. For values that
+            depend on the build year, use `vintage`.
         timeslice:
           type: character
           description: Time timeslice to apply the parameter, NA for every timeslice.
@@ -2039,7 +2080,13 @@ class:
           description: "Region name to apply the parameter, NA for every region."
         year:
           type: integer
-          description: "Year to apply the parameter, NA for every year."
+          description: >-
+            Year of building, NA for every year. A unit pays the annuity of
+            the year it was built in (the `invcost`, `wacc`, `payback` and
+            `eac` columns) until the investment is recovered; a change in
+            later years applies only to units built later. `*retcost` applies
+            in the year of retirement. For units that differ by build year in
+            other parameters too, see the `vintage` slot.
         out.invcost:
           type: numeric
           description: "Investment cost per unit of new capacity of the discharging part -- the power the store can deliver."
@@ -2572,7 +2619,10 @@ class:
           description: Destination region of the flow, NA for every destination region on the route.
         year:
           type: integer
-          description: Year to apply the parameter, NA for every year.
+          description: >-
+            Year of operation, NA for every year. Applies to all capacity
+            operating in that year, whenever it was built. For values that
+            depend on the build year, use `vintage`.
         timeslice:
           type: character
           description: Time timeslice to apply the parameter, NA for every timeslice.
@@ -2845,7 +2895,13 @@ class:
             not once per child region.
         year:
           type: integer
-          description: Year to apply the parameter, NA for every year.
+          description: >-
+            Year of building, NA for every year. A unit pays the annuity of
+            the year it was built in (`invcost`, `wacc`, `payback`, `eac`)
+            until the investment is recovered; a change in later years applies
+            only to units built later. `retcost` applies in the year of
+            retirement. For units that differ by build year in other
+            parameters too, see the `vintage` slot.
         invcost:
           type: numeric
           description: Investment cost.
@@ -2863,7 +2919,6 @@ class:
             the investment is repaid over `payback` years while the capacity
             keeps operating for its full operational life. Must be positive and
             not exceed `olife`. Unset (or 0) means recover over `olife`.
-            Implemented for the GLPK solver only.
         eac:
           type: numeric
           description: >-
@@ -2886,6 +2941,9 @@ class:
         across process classes but is unused for trade: its scope comes from the
         route endpoints. `cluster` selects a loss tranche declared in the
         `cluster` slot.
+        Vintages are for units that differ by build year in more than the
+        investment cost: a cost that only changes over time can be given in
+        `invcost` by `year`, without adding processes.
       columns:
         vintage:
           type: character
@@ -3019,8 +3077,10 @@ class:
             Endpoint region charged, NA for every endpoint; see `invcost`.
         year:
           type: integer
-          description: >
-            Year to apply the parameter, NA for every year.
+          description: >-
+            Year of operation, NA for every year. All capacity standing in
+            that year pays this rate, whenever it was built. For a rate that
+            depends on the build year, use `vintage`.
         fixom:
           type: numeric
           description: >
@@ -3072,8 +3132,10 @@ class:
             Destination region of the route, NA for every route.
         year:
           type: integer
-          description: >
-            Year to apply the parameter, NA for every year.
+          description: >-
+            Year of operation, NA for every year. Applies to all capacity
+            operating in that year, whenever it was built. For values that
+            depend on the build year, use `vintage`.
         timeslice:
           type: character
           description: >

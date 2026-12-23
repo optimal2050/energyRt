@@ -666,6 +666,12 @@ battery at the top of this article does. `@varom` takes the same prefixes, by
 what each part moves or holds: `inp.varom` per unit charged, `out.varom` per unit discharged, `stg.varom`
 per unit held.
 
+The `year` column of `@invcost` is the year of building: a unit pays the price of
+the year it was built in until the investment is recovered. In `@fixom` and
+`@varom` it is the year of operation, and all standing capacity pays the rate of
+that year. When a price by `year` is enough and when a vintage is needed is
+discussed in [Vintages and clusters](variants.html#a-price-by-year-or-a-vintage).
+
 ```{r}
 STG_PRICED <- newStorage(
   name      = "STG_PRICED",
@@ -807,7 +813,7 @@ STG_VINT@invcost[, c("vintage", "stg.invcost")]
 
 Every slot that carries a `vintage` (or `cluster`) column can be split this way,
 so the two vintages differ only where you say they do. See the
-[variants](model-bricks.html) material for how the two interact.
+[variants](variants.html) material for how the two interact.
 
 # Reading the result: `storage_duration()`
 

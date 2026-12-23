@@ -334,7 +334,7 @@ bands:
             small: true
       - title: '`@invcost`, `@fixom`, `@varom` - costs'
         items:
-          - text: 'Not in the figure.'
+          - text: 'Not in the figure. **year** of **invcost**: when built.'
           - table:
               - ['**invcost, retcost**', 'per unit built, retired early', '0']
               - ['**wacc, payback, eac**', 'how **invcost** is annualised', '0']
@@ -470,7 +470,7 @@ panels:
 
   - title: '6. `@invcost`, `@fixom` - costs'
     items:
-      - text: '**invcost** per new GW, **fixom** per GW a year.'
+      - text: '**invcost** by **year** built, **fixom** per GW a year.'
       - code: |
           ECOA <- update(ECOA,
             invcost = list(

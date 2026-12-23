@@ -38,7 +38,7 @@ eac_of <- function(invcost, wacc = EAC_WACC, olife = EAC_OLIFE) {
 # `olife` is always explicit: pXOlife defaults to 1, but an unset olife makes
 # `.eac_one()` use Inf (a perpetual annuity) while the solver charges over the
 # olife window, so the pair would diverge for a reason unrelated to eac.
-# `payback` is deliberately never set (unsupported outside GLPK).
+# `payback` is deliberately never set: `test-payback.R` covers it.
 eac_pair <- function(class = c("technology", "storage", "trade"),
                      invcost = 1000, cap = 5) {
   class <- match.arg(class)

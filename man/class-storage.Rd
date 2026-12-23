@@ -61,7 +61,7 @@ Coarsening is a MODEL CHANGE, not a re-representation. The object's own constrai
 \item{order}{integer. Optional display/ranking order; controls the order variants are created and reported in.}
 }}
 
-\item{\code{vintage}}{data.frame. Investment window and operational life of the storage, one row per (vintage, region, cluster). Replaces the former \code{start}, \code{end} and \code{olife} slots. A vintage is a separately investable variant that keeps the characteristics of its build year for its whole life -- for storage typically a falling capex and a rising round-trip efficiency.
+\item{\code{vintage}}{data.frame. Investment window and operational life of the storage, one row per (vintage, region, cluster). Replaces the former \code{start}, \code{end} and \code{olife} slots. A vintage is a separately investable variant that keeps the characteristics of its build year for its whole life -- for storage typically a falling capex and a rising round-trip efficiency. Vintages are for units that differ by build year in more than the investment cost: a cost that only changes over time can be given in \code{invcost} by \code{year}, without adding processes.
 \describe{
 \item{vintage}{character. Vintage label, normally the build year as a string. NA for an un-vintaged storage.}
 \item{region}{character. Region name to apply the parameter, NA for every region.}
@@ -152,7 +152,7 @@ Coarsening is a MODEL CHANGE, not a re-representation. The object's own constrai
 \item{vintage}{character. Vintage label selecting the variant this row applies to, NA for every vintage. See the \code{vintage} slot.}
 \item{cluster}{character. Cluster label selecting the variant this row applies to, NA for every cluster. See the \code{cluster} slot.}
 \item{region}{character. Region name to apply the parameter, NA for every region.}
-\item{year}{integer. Year to apply the parameter, NA for every year.}
+\item{year}{integer. Year of operation, NA for every year. Applies to all capacity operating in that year, whenever it was built. For values that depend on the build year, use \code{vintage}.}
 \item{timeslice}{character. Time timeslice to apply the parameter, NA for every timeslice.}
 \item{stg.eff}{numeric. Storage decay annual rate.}
 \item{inp.eff}{numeric. Input efficiency rate.}
@@ -165,7 +165,7 @@ Coarsening is a MODEL CHANGE, not a re-representation. The object's own constrai
 \item{vintage}{character. Vintage label selecting the variant this row applies to, NA for every vintage. See the \code{vintage} slot.}
 \item{cluster}{character. Cluster label selecting the variant this row applies to, NA for every cluster. See the \code{cluster} slot.}
 \item{region}{character. Region name to apply the parameter, NA for every region.}
-\item{year}{integer. Year to apply the parameter, NA for every year.}
+\item{year}{integer. Year of operation, NA for every year. Applies to all capacity operating in that year, whenever it was built. For values that depend on the build year, use \code{vintage}.}
 \item{timeslice}{character. Time timeslice to apply the parameter, NA for every timeslice.}
 \item{stg.af.lo}{numeric. Lower bound of the stored level as a fraction of storing capacity (minimum state of charge).
 }
@@ -231,7 +231,7 @@ Coarsening is a MODEL CHANGE, not a re-representation. The object's own constrai
 \item{vintage}{character. Vintage label selecting the variant this row applies to, NA for every vintage. See the \code{vintage} slot.}
 \item{cluster}{character. Cluster label selecting the variant this row applies to, NA for every cluster. See the \code{cluster} slot.}
 \item{region}{character. Region name to apply the parameter, NA for every region.}
-\item{year}{integer. Year to apply the parameter, NA for every year.}
+\item{year}{integer. Year of operation, NA for every year. All capacity standing in that year pays this rate, whenever it was built. For a rate that depends on the build year, use \code{vintage}.}
 \item{out.fixom}{numeric. Fixed operation and maintenance cost per unit of installed capacity of the discharging part -- the power the store can deliver.}
 \item{inp.fixom}{numeric. Fixed operation and maintenance cost per unit of installed capacity of the charging part -- the power the store can absorb.}
 \item{stg.fixom}{numeric. Fixed operation and maintenance cost per unit of installed capacity of the reservoir itself -- the energy the store can hold.}
@@ -242,7 +242,7 @@ Coarsening is a MODEL CHANGE, not a re-representation. The object's own constrai
 \item{vintage}{character. Vintage label selecting the variant this row applies to, NA for every vintage. See the \code{vintage} slot.}
 \item{cluster}{character. Cluster label selecting the variant this row applies to, NA for every cluster. See the \code{cluster} slot.}
 \item{region}{character. Region name to apply the parameter, NA for every region.}
-\item{year}{integer. Year to apply the parameter, NA for every year.}
+\item{year}{integer. Year of operation, NA for every year. Applies to all capacity operating in that year, whenever it was built. For values that depend on the build year, use \code{vintage}.}
 \item{timeslice}{character. Time timeslice to apply the parameter, NA for every timeslice.}
 \item{inp.varom}{numeric. Costs associated with the input commodity.}
 \item{out.varom}{numeric. Costs associated with the output commodity.}
@@ -267,7 +267,7 @@ Coarsening is a MODEL CHANGE, not a re-representation. The object's own constrai
 \item{vintage}{character. Vintage label selecting the variant this row applies to, NA for every vintage. See the \code{vintage} slot.}
 \item{cluster}{character. Cluster label selecting the variant this row applies to, NA for every cluster. See the \code{cluster} slot.}
 \item{region}{character. Region name to apply the parameter, NA for every region.}
-\item{year}{integer. Year to apply the parameter, NA for every year.}
+\item{year}{integer. Year of building, NA for every year. A unit pays the annuity of the year it was built in (the \code{invcost}, \code{wacc}, \code{payback} and \code{eac} columns) until the investment is recovered; a change in later years applies only to units built later. \verb{*retcost} applies in the year of retirement. For units that differ by build year in other parameters too, see the \code{vintage} slot.}
 \item{out.invcost}{numeric. Investment cost per unit of new capacity of the discharging part -- the power the store can deliver.}
 \item{out.wacc}{numeric. Cost of capital used to annuitise the discharging part -- the power the store can deliver investment (overrides \code{pWacc}).}
 \item{out.payback}{numeric. Cost-recovery period of the discharging part -- the power the store can deliver, in years (overrides the operational life in the EAC charge).}

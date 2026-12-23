@@ -286,7 +286,7 @@ bands:
             small: true
       - title: '`@invcost` - investment by part'
         items:
-          - text: 'With a prefix. Only **invcost** and **eac** are in the figure.'
+          - text: 'With a prefix. **year**: when built. In the figure: **invcost**, **eac**.'
           - table:
               - ['**invcost**', 'per unit built', '0']
               - ['**wacc, payback**', 'how **invcost** is annualised', '0']
@@ -296,7 +296,7 @@ bands:
             small: true
       - title: '`@fixom`, `@varom` - operation by part'
         items:
-          - text: 'With the prefix **inp.**, **stg.** or **out.**'
+          - text: 'With the prefix **inp.**, **stg.** or **out.** **year**: every unit in that year.'
           - table:
               - ['**fixom**', 'per unit of capacity a year', '0']
               - ['**inp.varom**', 'per unit charged', '0']
@@ -368,7 +368,7 @@ panels:
   - title: '4. `@invcost`, `@fixom` - costs'
     break: column
     items:
-      - text: '**out.** per new GW, **stg.** per new GWh.'
+      - text: '**out.** per GW, **stg.** per GWh, by **year** built.'
       - figure: |
           BTR <- update(BTR,
             invcost = list(

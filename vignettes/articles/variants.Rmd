@@ -230,6 +230,105 @@ It returns `n`, `total`, `mean`, `sd`, `min` and `max` per group rather than a
 bare `value`, because a family is a set and "the" value of a set is a choice you
 should make explicitly.
 
+## A price by `year`, or a vintage?
+
+A cost that changes over time can be declared in two ways, by `year` or by
+`vintage`, and `year` itself has two meanings. In `invcost` it is the year of
+**building**; in every other cost and performance slot it is the year of
+**operation**:
+
+| declared | read as | who gets the value of 2035 |
+|---|---|---|
+| `invcost` by `year` | year of building | units built in 2035, for as long as they pay the annuity |
+| `fixom`, `varom`, `af`, `ceff` by `year` | year of operation | every unit running in 2035, whenever it was built |
+| any of them by `vintage` | the build variant | units of that vintage, for their whole life |
+
+Take 1 GW built in 2025 and 1 GW built in 2035. With `invcost` of 200 in 2025
+and 100 in 2035, the first unit still pays the annuity of 200 in 2035, and the
+second pays the annuity of 100. With `fixom` of 5 in 2025 and 3 in 2035, both
+units pay 3 in 2035. The columns that describe the annuity (`wacc`, `payback`,
+`eac`) follow `invcost`; `retcost` is charged at the rate of the year of
+retirement.
+
+`invcost` by `year` therefore acts as one vintage per build year in which only
+the price differs. The two declarations below state the same plant, first with a
+price by `year`, then with two vintages of equal efficiency whose windows do not
+overlap:
+
+```{r price-by-year}
+PP_year <- newTechnology(
+  name = "PP",
+  input = data.frame(comm = "GAS", unit = "PJ"),
+  output = data.frame(comm = "ELC", unit = "GWh"),
+  vintage = data.frame(olife = 30L),
+  ceff = data.frame(comm = "ELC", cact2cout = 0.40),
+  invcost = data.frame(
+    year    = c(2025, 2034, 2035),  # interpolated between the years
+    invcost = c(1200, 1200, 900)    # MUSD/GW
+  ),
+  cap2act = 8.76
+)
+PP_step <- newTechnology(
+  name = "PP",
+  input = data.frame(comm = "GAS", unit = "PJ"),
+  output = data.frame(comm = "ELC", unit = "GWh"),
+  vintage = data.frame(
+    vintage = c("2025", "2035"),
+    start   = c(2025, 2035),
+    end     = c(2034, 2050),        # the windows do not overlap
+    olife   = 30L
+  ),
+  ceff = data.frame(comm = "ELC", cact2cout = 0.40),
+  invcost = data.frame(
+    vintage = c("2025", "2035"),
+    invcost = c(1200, 900)
+  ),
+  cap2act = 8.76
+)
+
+solve_pp <- function(tech, name) {
+  mod <- newModel(
+    name = name,
+    repo = newRepository("repo_pp", GAS, ELC, SUP_GAS, IMP_ELC, DEM_GROW, tech),
+    calendar = cal,
+    region = "R1",
+    horizon = newHorizon(seq(2025, 2050, by = 5)),
+    discount = 0.05
+  )
+  solve_model(object = mod, name = name, ondisk = FALSE, overwrite = TRUE)
+}
+scen_year <- solve_pp(PP_year, "art_price_year")
+scen_step <- solve_pp(PP_step, "art_price_step")
+
+c(
+  year    = getData(scen_year, name = "vObjective", merge = TRUE)$value,
+  vintage = getData(scen_step, name = "vObjective", merge = TRUE)$value
+)
+```
+
+The total cost is the same. The annuities show why: the capacity of 2025 keeps
+its price after 2035, in one process as in two.
+
+```{r price-by-year-eac}
+cols <- c("scenario", "tech", "year", "value")
+eac_year <- as.data.frame(getData(scen_year, name = "vTechEac", merge = TRUE))
+eac_step <- as.data.frame(getData(scen_step, name = "vTechEac", merge = TRUE))
+eac <- rbind(eac_year[, cols], eac_step[, cols])
+eac[eac$year %in% c(2034, 2035, 2045), ]   # MUSD
+```
+
+The choice follows from what changes with the build year:
+
+- **Only the investment cost.** `invcost` by `year` is enough. It keeps one
+  process, and a price that falls every year needs no vintage per year.
+- **Efficiency, availability or running costs of new units too.** `@vintage`.
+  The same values given by `year` would also improve the units already standing.
+- **Build years to be bounded, compared or taxed separately.** `@vintage`, since
+  each vintage is a process with its own capacity in the results.
+
+The two combine: a vintage with a window of several years may carry a price by
+`year` within it.
+
 # Clusters: parallel parts of one family
 
 A cluster member exists *alongside* its siblings. The canonical case is a

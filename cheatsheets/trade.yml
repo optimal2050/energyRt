@@ -245,7 +245,7 @@ bands:
             small: true
       - title: '`@invcost` - investment by end'
         items:
-          - text: 'Each **region** pays its rate for the whole capacity. Only **invcost** and **eac** are in the figure.'
+          - text: 'Each **region** pays its rate for the whole capacity. **year**: when built. Only **invcost** and **eac** are in the figure.'
           - table:
               - ['**invcost**', 'per unit built', '0']
               - ['**wacc, payback**', 'how **invcost** is annualised', '0']
@@ -255,7 +255,7 @@ bands:
             small: true
       - title: '`@fixom` - fixed cost by end'
         items:
-          - text: 'By **region**, as **@invcost**.'
+          - text: 'By **region**, as **@invcost**. **year**: every unit in that year.'
           - table:
               - ['**fixom**', 'per unit of capacity a year', '0']
             columns: '(auto, 1fr, auto)'

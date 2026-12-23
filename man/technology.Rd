@@ -90,7 +90,7 @@ newTechnology(
 \item{vintage}{character. Vintage label selecting the technology variant this row applies to, NA for every vintage. See the \code{vintage} slot.}
 \item{cluster}{character. Cluster label selecting the technology variant this row applies to, NA for every cluster. See the \code{cluster} slot.}
 \item{region}{character. Name of region to apply the parameter, NA for every region.}
-\item{year}{integer. Year to apply the parameter, NA for every year.}
+\item{year}{integer. Year of operation, NA for every year. Applies to all capacity operating in that year, whenever it was built. For values that depend on the build year, use \code{vintage}.}
 \item{timeslice}{character. Name of timeslice to apply the parameter, NA for every timeslice.}
 \item{group}{character. Name of group to apply the parameter. Required, must match the group names in the input and output slots.}
 \item{ginp2use}{numeric. Group-input-to-use coefficient, default is 1.}
@@ -101,7 +101,7 @@ newTechnology(
 \item{vintage}{character. Vintage label selecting the technology variant this row applies to, NA for every vintage. See the \code{vintage} slot.}
 \item{cluster}{character. Cluster label selecting the technology variant this row applies to, NA for every cluster. See the \code{cluster} slot.}
 \item{region}{character. Region name to apply the parameter, NA for every region.}
-\item{year}{integer. Year to apply the parameter, NA for every year.}
+\item{year}{integer. Year of operation, NA for every year. Applies to all capacity operating in that year, whenever it was built. For values that depend on the build year, use \code{vintage}.}
 \item{timeslice}{character. Name of timeslice to apply the parameter, NA for every timeslice.}
 \item{comm}{character. Name of commodity to apply the parameter, different parameters require specification either input or output commodity.}
 \item{cinp2use}{numeric. Commodity-input-to-use coefficient, default is 1.}
@@ -156,7 +156,7 @@ newTechnology(
 \item{vintage}{character. Vintage label selecting the technology variant this row applies to, NA for every vintage. See the \code{vintage} slot.}
 \item{cluster}{character. Cluster label selecting the technology variant this row applies to, NA for every cluster. See the \code{cluster} slot.}
 \item{region}{character. Region name to apply the parameter, NA for every region.}
-\item{year}{integer. Year to apply the parameter, NA for every year.}
+\item{year}{integer. Year of operation, NA for every year. Applies to all capacity operating in that year, whenever it was built. For values that depend on the build year, use \code{vintage}.}
 \item{timeslice}{character. Name of timeslice to apply the parameter, NA for every timeslice.}
 \item{af.lo}{numeric. Lower bound on the availability factor, default is 0.}
 \item{af.up}{numeric. Upper bound on the availability factor, default is 1.}
@@ -171,7 +171,7 @@ newTechnology(
 \item{vintage}{character. Vintage label selecting the technology variant this row applies to, NA for every vintage. See the \code{vintage} slot.}
 \item{cluster}{character. Cluster label selecting the technology variant this row applies to, NA for every cluster. See the \code{cluster} slot.}
 \item{region}{character. Region name to apply the parameter, NA for every region.}
-\item{year}{integer. Year to apply the parameter, NA for every year.}
+\item{year}{integer. Year of operation, NA for every year. Applies to all capacity operating in that year, whenever it was built. For values that depend on the build year, use \code{vintage}.}
 \item{timeslice}{character. Name of timeslice to apply the parameter, required.}
 \item{afs.lo}{numeric. Lower bound on the availability factor for the timeframe, default is 0.}
 \item{afs.up}{numeric. Upper bound on the availability factor for the timeframe, default is \code{Inf} (unbounded), in contrast to \code{af.up} which defaults to 1.
@@ -230,10 +230,10 @@ newTechnology(
 \item{vintage}{character. Vintage label selecting the technology variant this row applies to, NA for every vintage. See the \code{vintage} slot.}
 \item{cluster}{character. Cluster label selecting the technology variant this row applies to, NA for every cluster. See the \code{cluster} slot.}
 \item{region}{character. Region name to apply the parameter, NA for every region.}
-\item{year}{integer. Year to apply the parameter, NA for every year.}
+\item{year}{integer. Year of building, NA for every year. A unit pays the annuity of the year it was built in (\code{invcost}, \code{wacc}, \code{payback}, \code{eac}) until the investment is recovered; a change in later years applies only to units built later. \code{retcost} applies in the year of retirement. For units that differ by build year in other parameters too, see the \code{vintage} slot.}
 \item{invcost}{numeric. Total overnight investment costs of the project (per unit of capacity), default is 0.}
 \item{wacc}{numeric. Weighted average cost of capital used to annuitise \code{invcost} for this technology. Overrides the model-wide \code{wacc} (see the model \code{discount} argument). The social discount rate is never used here.}
-\item{payback}{numeric. Cost-recovery period in years. Where given it replaces \code{olife} in the annuity AND in the years over which the annuity is charged, so the investment is repaid over \code{payback} years while the capacity keeps operating for its full operational life. Must be positive and not exceed \code{olife}. Unset (or 0) means recover over \code{olife}. Implemented for the GLPK solver only.}
+\item{payback}{numeric. Cost-recovery period in years. Where given it replaces \code{olife} in the annuity AND in the years over which the annuity is charged, so the investment is repaid over \code{payback} years while the capacity keeps operating for its full operational life. Must be positive and not exceed \code{olife}. Unset (or 0) means recover over \code{olife}.}
 \item{eac}{numeric. Equivalent annual cost, supplied directly instead of being computed from \code{invcost}, \code{wacc} and the lifetime. Where given it wins; where absent the annuity is computed. Mutually exclusive with \code{invcost} per row.}
 \item{retcost}{numeric. Costs of early retirement of the technology, default is 0.}
 }}
@@ -243,7 +243,7 @@ newTechnology(
 \item{vintage}{character. Vintage label selecting the technology variant this row applies to, NA for every vintage. See the \code{vintage} slot.}
 \item{cluster}{character. Cluster label selecting the technology variant this row applies to, NA for every cluster. See the \code{cluster} slot.}
 \item{region}{character. Region name to apply the parameter, NA for every region.}
-\item{year}{integer. Year to apply the parameter, NA for every year.}
+\item{year}{integer. Year of operation, NA for every year. All capacity standing in that year pays this rate, whenever it was built. For a rate that depends on the build year, use \code{vintage}.}
 \item{fixom}{numeric. Fixed operational and maintenance cost, default is 0.}
 }}
 
@@ -252,7 +252,7 @@ newTechnology(
 \item{vintage}{character. Vintage label selecting the technology variant this row applies to, NA for every vintage. See the \code{vintage} slot.}
 \item{cluster}{character. Cluster label selecting the technology variant this row applies to, NA for every cluster. See the \code{cluster} slot.}
 \item{region}{character. Region name to apply the parameter, NA for every region.}
-\item{year}{integer. Year to apply the parameter, NA for every year.}
+\item{year}{integer. Year of operation, NA for every year. Applies to all capacity operating in that year, whenever it was built. For values that depend on the build year, use \code{vintage}.}
 \item{timeslice}{character. Name of the time-timeslice or (grand-)parent timeframe to apply the parameter, NA for every time-timeslice of the technology timeframe.}
 \item{varom}{numeric. Variable operational and maintenance cost per unit of activity, default is 0.}
 \item{comm}{character. Name of the commodity for which the parameter will be applied, required for \code{cvarom} parameter.}
@@ -277,7 +277,7 @@ newTechnology(
 \item{order}{integer. Optional display/ranking order (e.g. best to worst resource class); controls the order variants are created and reported in.}
 }}
 
-\item{vintage}{data.frame. Investment window and operational life of the technology, one row per (vintage, region, cluster). Replaces the former \code{start}, \code{end} and \code{olife} slots. A vintage is a separately investable variant of the technology that keeps the characteristics of its build year for its whole life; a cluster is a parallel sub-process (resource class, geography, fleet type) with its own capacity, availability and costs.
+\item{vintage}{data.frame. Investment window and operational life of the technology, one row per (vintage, region, cluster). Replaces the former \code{start}, \code{end} and \code{olife} slots. A vintage is a separately investable variant of the technology that keeps the characteristics of its build year for its whole life; a cluster is a parallel sub-process (resource class, geography, fleet type) with its own capacity, availability and costs. Vintages are for units that differ by build year in more than the investment cost: a cost that only changes over time can be given in \code{invcost} by \code{year}, without adding processes.
 \describe{
 \item{vintage}{character. Vintage label, normally the build year as a string. NA for an un-vintaged technology (a single variant).}
 \item{region}{character. Region name to apply the parameter, NA for every region.}
