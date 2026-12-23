@@ -14,7 +14,8 @@
 #' @param object as `mod`, for the method dispatched on a scenario.
 #' @param kvl logical or `NULL`; build the Kirchhoff voltage-law cycle
 #'   constraints for meshed trade networks. `NULL` (default) engages them when
-#'   the network has cycles and reactances to use.
+#'   the network has cycles and reactances to use. Experimental, as are
+#'   `reactance` and `resistance` of a trade.
 #' @param name character scenario name. If `NULL`, a default `scen_<model>` is
 #'   used (with a warning).
 #' @param ... additional energyRt objects folded into the model BEFORE the

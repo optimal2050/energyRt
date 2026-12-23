@@ -5,9 +5,6 @@
 #'
 #' @inherit newCosts description
 #'
-#' @description
-#' `r lifecycle::badge("experimental")`
-#'
 #' @md
 #' @slot name `r get_slot_doc("costs", "name")`
 #' @slot desc `r get_slot_doc("costs", "desc")`

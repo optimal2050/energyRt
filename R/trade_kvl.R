@@ -64,7 +64,8 @@
 #' @param commodity character, the transmitted commodity (normally electricity).
 #' @param from,to character, the two endpoint regions of the line.
 #' @param reactance numeric, series reactance `x`, strictly positive.
-#' @param resistance numeric, series resistance `r`. Recorded but not used for
+#'   Experimental.
+#' @param resistance numeric, series resistance `r`. Experimental. Recorded but not used for
 #'   losses -- losses are the fixed fraction `teff`.
 #' @param trade data.frame of further per-route parameters (`ava.*`, `af.*`,
 #'   `teff`), applied to both directions unless it names `src` / `dst`.

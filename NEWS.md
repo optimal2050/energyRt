@@ -33,6 +33,8 @@ continue. Upgrading from 0.50 is not a drop-in: see *Breaking changes*.
 
 * `check_combustion()` also lists a `combustion` beyond 1 or -1 and says why an input is listed, in the column `issue`.
 
+* `draw()` of a storage writes the values of its auxiliary and weather flows inside the box where there is room; it also shows `out.waf.*`, the `weff` factors, `ncap2stg` and `cap2act`.
+
 * `draw()` gains `label_size`, the size of the labels inside the box; the headers and the group letters follow it.
 
 * `autoplot(<levcost>, type = "npv")` leaves out a bar per activity that equals the bar of its output.

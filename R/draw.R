@@ -64,7 +64,8 @@ utils::globalVariables(
 .draw_arrow_label <- function(label, x0, x1, y_line, fontsize = 10,
                               pad_alpha = 0.75, col = "black",
                               gap = grid::unit(0.8, "mm"), lwd = 2,
-                              side = c("centre", "input", "output")) {
+                              side = c("centre", "input", "output"),
+                              far = FALSE) {
   side <- match.arg(side)
   if (length(label) == 0L || is.na(label) || !nzchar(label)) return(invisible(NULL))
   cx <- (x0 + x1) / 2
@@ -82,6 +83,10 @@ utils::globalVariables(
     # box edge is at x0 (arrow leaves the box to the right)
     inner <- cx - w_npc / 2
     if (inner < x0 + margin) cx <- x0 + margin + w_npc / 2
+  }
+  # `far`: at the end of the arrow away from the box
+  if (far && w_npc < x1 - x0) {
+    cx <- switch(side, input = x0 + w_npc / 2, output = x1 - w_npc / 2, cx)
   }
   # half the arrow's own stroke, so `gap` is measured from the line's EDGE
   half_lwd <- grid::unit(lwd / 96 / 2, "inches")
@@ -1709,7 +1714,7 @@ draw.storage <- function(object, ..., vintage = NULL, cluster = NULL,
   aux <- object@aux |>
     full_join(object@aeff, by = "acomm") |>
     pivot_longer(
-      cols = matches("2"), # non-grouped-comm-params have "2" in their names
+      cols = matches("2a(inp|out)$"),
       names_to = "parameter",
       values_to = "value"
     ) |>
@@ -1730,75 +1735,11 @@ draw.storage <- function(object, ..., vintage = NULL, cluster = NULL,
       lab_txt = if_else(is.na(unit) | unit == "", acomm,
                         paste0(acomm, " (", unit, ")"))
     )
-  aux
   aux_inputs <- aux |> filter(iotype == "ainp")
   aux_outputs <- aux |> filter(iotype == "aout")
 
 
-  if (nrow(object@weather) > 0) {
-    wea <- object@weather |>
-      rowwise() |>
-      mutate(
-        lab_waf = if_else(
-          !is.na(stg.waf.fx),
-          make_label("stg.waf.fx:", in_brackets = stg.waf.fx, two_lines = FALSE),
-          if_else(!is.na(stg.waf.lo) & !is.na(stg.waf.up),
-            paste0("stg.waf.lo: ", stg.waf.lo, "\n", "stg.waf.up: ", stg.waf.up),
-            if_else(!is.na(stg.waf.lo),
-              paste0("stg.waf.lo: ", stg.waf.lo),
-              if_else(!is.na(stg.waf.up),
-                paste0("stg.waf.up: ", stg.waf.up),
-                NA_character_
-              )
-            )
-          )
-        )
-      ) |>
-      select(-stg.waf.lo, -stg.waf.up, -stg.waf.fx) |>
-      mutate(
-        lab_wcinp = if_else(
-          !is.na(inp.waf.fx),
-          make_label("inp.waf.fx:", in_brackets = inp.waf.fx, two_lines = FALSE),
-          if_else(!is.na(inp.waf.lo) & !is.na(inp.waf.up),
-            paste0("inp.waf.lo: ", inp.waf.lo, "\n", "inp.waf.up: ", inp.waf.up),
-            if_else(!is.na(inp.waf.lo),
-              paste0("inp.waf.lo: ", inp.waf.lo),
-              if_else(!is.na(inp.waf.up),
-                paste0("inp.waf.up: ", inp.waf.up),
-                NA_character_
-              )
-            )
-          )
-        )
-      ) |>
-      select(-inp.waf.lo, -inp.waf.up, -inp.waf.fx) |>
-      rowwise() |>
-      mutate(
-        lab_txt = if_else(
-          is.na(NA),
-          weather,
-          make_label(weather, in_brackets = comm_stg, two_lines = FALSE)
-        ),
-        lab_par = if_else(
-          all(is.na(c(lab_waf, lab_wcinp))),
-          NA_character_,
-          paste(na.omit(c(lab_waf, lab_wcinp)), collapse = "\n")
-        )
-      ) |>
-      select(-lab_waf, -lab_wcinp) |>
-      rename(
-        ioname = weather
-      ) |>
-      mutate(
-        iotype = "winp"
-      )
-  } else {
-    wea <- list(
-      lab_par = NULL,
-      lab_txt = NULL
-    )
-  }
-  wea
+  wea <- .draw_weather_rows(object@weather, "^(inp|stg|out)[.]w(af|eff)")
 
   # part boxes ####
   #
@@ -1821,6 +1762,10 @@ draw.storage <- function(object, ..., vintage = NULL, cluster = NULL,
     add <- function(lbl, v) {
       if (!is.null(v)) out <<- c(out, paste0(lbl, ": ", v))
     }
+    if (part != "stg") {
+      add("cap2act", .vals(methods::slot(object, c(inp = "input", out = "output")[[part]]),
+                            "cap2act"))
+    }
     add(eff_col, .vals(object@seff, eff_col))
     add(paste0(part, ".invcost"), .vals(object@invcost, paste0(part, ".invcost")))
     add(paste0(part, ".eac"), .vals(object@invcost, paste0(part, ".eac")))
@@ -1831,6 +1776,7 @@ draw.storage <- function(object, ..., vintage = NULL, cluster = NULL,
       cn <- paste0(part, ".", b)
       add(cn, .vals(object@capacity, cn))
     }
+    if (part == "stg") add("ncap2stg", .vals(object@aeff, "ncap2stg"))
     # availability: a per-timeslice profile compresses to a slice count
     af_cols <- paste0(part, ".", c("af.lo", "af.up", "af.fx"))
     af <- object@af
@@ -2945,6 +2891,19 @@ make_label <- function(
 #'   when an emitting commodity is passed to `draw()`)
 #'
 #' @noRd
+# Gap between the inner part boxes, npc.
+.draw_part_gap <- 0.012
+
+# Width the widest of the part boxes needs for its lines, npc.
+#' @noRd
+.draw_part_width <- function(part_boxes, lab_w, cex = 1) {
+  max(vapply(part_boxes, function(b) max(
+    lab_w(b$title, 7.5 * cex),
+    lab_w(c(b$lines, b$stock, b$warn, b$level$label,
+            vapply(b$targets, function(t) t$label, character(1))), 5.5 * cex)),
+    numeric(1))) + 0.014
+}
+
 # Inner part boxes for multi-part processes (storage): up to three fixed
 # slots -- charger | reservoir | discharger -- inside the main box, each a
 # small rounded box with a bold title and its own parameter lines.
@@ -2953,7 +2912,8 @@ make_label <- function(
 # role even when a part is absent (its slot stays empty). Coordinates are
 # npc within the caller's viewport, matching draw_process()'s main box.
 .draw_part_boxes <- function(part_boxes, part_links, box_width, box_height,
-                             box_border, cex = 1) {
+                             box_border, cex = 1,
+                             span = 0.5 + c(-1, 1) * (box_width / 2 - 0.015)) {
   if (is.null(part_boxes) || length(part_boxes) == 0) return(invisible(NULL))
   ids <- vapply(part_boxes, function(b) b$id, character(1))
   slots <- vapply(part_boxes, function(b) as.integer(b$slot %||% NA_integer_),
@@ -2961,14 +2921,20 @@ make_label <- function(
   if (anyNA(slots)) slots <- seq_along(ids)
   slot_of <- stats::setNames(slots, ids)
   n_slots <- max(3L, slots)
-  pad <- 0.015
-  l <- 0.5 - box_width / 2 + pad
-  r <- 0.5 + box_width / 2 - pad
-  gap <- 0.012
+  l <- span[1]
+  r <- span[2]
+  gap <- .draw_part_gap
   w <- (r - l - (n_slots - 1) * gap) / n_slots
   y_mid <- 0.5 + 0.05          # leave room for the link brackets below
   h <- box_height * 0.5
   slot_x <- function(i) l + (i - 1) * (w + gap) + w / 2
+  # heights that follow the text: on a small figure a fixed share of its height
+  # is less than a line
+  pt <- function(p) grid::convertHeight(grid::unit(p, "pt"), "npc",
+                                        valueOnly = TRUE)
+  line_h <- pt(5.5 * cex * 1.1)
+  title_y <- max(0.02, pt(3.5 * cex + 2))
+  lines_y <- max(0.04, pt(8 * cex + 3))
 
   for (k in seq_along(part_boxes)) {
     b <- part_boxes[[k]]
@@ -2981,7 +2947,7 @@ make_label <- function(
                 col = if (undetermined) "red3" else box_border,
                 lty = if (undetermined) "dashed" else "solid",
                 lwd = 1))
-    grid::grid.text(b$title, x = cx, y = y_mid + h / 2 - 0.02,
+    grid::grid.text(b$title, x = cx, y = y_mid + h / 2 - title_y,
                     gp = gpar(fontsize = 7 * cex, fontface = "bold"))
     if (!is.null(b$level)) {
       share <- if (is.na(b$level$share)) 0.25 else b$level$share
@@ -3024,14 +2990,14 @@ make_label <- function(
         x = cx, y = y_mid - h / 2 + 0.012, just = c("centre", "bottom"),
         gp = gpar(fontsize = 5.5 * cex, lineheight = 1.1, col = "red3"))
     }
-    max_lines <- 8L
+    max_lines <- max(8L, as.integer((h * 0.75 - lines_y) / line_h))
     if (length(lines) > max_lines) {
       lines <- c(lines[seq_len(max_lines - 1L)], "...")
     }
     if (length(lines)) {
       grid::grid.text(
         paste(lines, collapse = "\n"),
-        x = cx - w / 2 + 0.006, y = y_mid + h / 2 - 0.04,
+        x = cx - w / 2 + 0.006, y = y_mid + h / 2 - lines_y,
         just = c("left", "top"),
         gp = gpar(fontsize = 5.5 * cex, lineheight = 1.1))
     }
@@ -3040,10 +3006,12 @@ make_label <- function(
   # Link brackets: down from the FROM slot, across, up to the TO slot; each
   # subsequent link one step deeper so the labels never overlap.
   # the links start below the stock lines written under the boxes
-  stock_lines <- max(0L, vapply(part_boxes, function(b) length(b$stock),
-                               integer(1)))
-  depth0 <- 0.022 + stock_lines * 0.017
-  step <- 0.026
+  stock_h <- stats::setNames(vapply(part_boxes, function(b) {
+    n <- sum(lengths(strsplit(as.character(b$stock), "\n", fixed = TRUE)))
+    if (n == 0) 0 else 0.012 + n * line_h
+  }, numeric(1)), ids)
+  depth0 <- max(0.022, pt(7 * cex)) + max(0, stock_h)
+  step <- max(0.026, pt(7.5 * cex))
   li <- 0L
   for (lk in part_links) {
     if (is.null(lk$label) || is.na(lk$label) || !nzchar(lk$label)) next
@@ -3055,10 +3023,10 @@ make_label <- function(
     y_lk <- y_top - depth0 - step * (li - 1L)
     xa <- slot_x(i); xb <- slot_x(j)
     grid::grid.segments(
-      x0 = c(xa, xa, xb), y0 = c(y_top, y_lk, y_lk),
-      x1 = c(xa, xb, xb), y1 = c(y_lk, y_lk, y_top),
+      x0 = c(xa, xa, xb), y0 = c(y_top - stock_h[[lk$from]], y_lk, y_lk),
+      x1 = c(xa, xb, xb), y1 = c(y_lk, y_lk, y_top - stock_h[[lk$to]]),
       gp = gpar(col = box_border, lwd = 0.8, lty = "solid"))
-    grid::grid.text(lk$label, x = (xa + xb) / 2, y = y_lk + 0.009,
+    grid::grid.text(lk$label, x = (xa + xb) / 2, y = y_lk + max(0.009, pt(3.2 * cex)),
                     gp = gpar(fontsize = 5.5 * cex), just = "center")
   }
   invisible(TRUE)
@@ -3268,9 +3236,28 @@ draw_process <- function(
         act_x <- mid + 0.02
       }
       if (identical(brackets, "flow")) show_iuao_labels <- FALSE
-      # with inner part boxes the inside of the box is taken: the values of
-      # the arrows go outside, under each arrow
-      lab_outside <- !is.null(part_boxes)
+      # inner part boxes leave room for the values of the arrows beside them
+      # where the box is wide enough; otherwise the values go outside, under
+      # each arrow
+      lab_outside <- FALSE
+      part_span <- 0.5 + c(-1, 1) * (box_width / 2 - 0.015)
+      if (!is.null(part_boxes)) {
+        w_inp <- max(single_w(aux_inputs), single_w(weather_factors), w_sin)
+        w_out <- max(single_w(aux_outputs), w_sout)
+        edge <- 0.5 + c(-1, 1) * box_width * 0.48
+        span <- c(if (w_inp > 0) edge[1] + w_inp + 0.01 else part_span[1],
+                  if (w_out > 0) edge[2] - w_out - 0.01 else part_span[2])
+        need <- 3 * .draw_part_width(part_boxes, lab_w, label_size / 6) +
+          2 * .draw_part_gap
+        lab_outside <- diff(span) < need
+        if (!lab_outside) part_span <- span
+      }
+      # the name of a flow and the value under the arrow above it share a row
+      # when the arrows are close: the name then keeps to the far end
+      side_by_side <- function(n) {
+        lab_outside && n > 1 && box_height / (n + 1) < grid::convertHeight(
+          grid::unit(1.2 * (10 + label_size) + 5, "pt"), "npc", valueOnly = TRUE)
+      }
 
       # NB this IGNORES `fontsize` and returns the constant `font_spacing`. It
       # is a layout nudge, not a font metric -- do not use it to clear something
@@ -3467,7 +3454,7 @@ draw_process <- function(
             .draw_arrow_label(
               arrow_labels[inputs$ioname[i]],
               x0 = 0.5 - 0.5 * box_width - arrow_length, x1 = x_pos,
-              y_line = y_pos, side = "input"
+              y_line = y_pos, side = "input", far = side_by_side(n_inputs)
             )
 
 
@@ -3721,7 +3708,7 @@ draw_process <- function(
             .draw_arrow_label(
               arrow_labels[out_pars$ioname[i]],
               x0 = x_pos, x1 = 0.5 + 0.5 * box_width + arrow_length,
-              y_line = y_pos, side = "output"
+              y_line = y_pos, side = "output", far = side_by_side(n_outputs)
             )
 
             # Add label near the dot, inside the box
@@ -3860,7 +3847,7 @@ draw_process <- function(
       # inner part boxes (storage) ####
       if (!is.null(part_boxes)) {
         .draw_part_boxes(part_boxes, part_links, box_width, box_height,
-                         box_border, cex = label_size / 6)
+                         box_border, cex = label_size / 6, span = part_span)
       }
 
       # cap2act ####

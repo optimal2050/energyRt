@@ -5,7 +5,9 @@
 \alias{class-costs}
 \title{An S4 class to add costs to objective function}
 \description{
-\ifelse{html}{\href{https://lifecycle.r-lib.org/articles/stages.html#experimental}{\figure{lifecycle-experimental.svg}{options: alt='[Experimental]'}}}{\strong{[Experimental]}}
+Costs object is used to define
+additional costs to add to the model's
+objective function.
 }
 \section{Slots}{
 

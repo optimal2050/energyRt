@@ -22,9 +22,10 @@ newACLine(
 
 \item{from, to}{character, the two endpoint regions of the line.}
 
-\item{reactance}{numeric, series reactance \code{x}, strictly positive.}
+\item{reactance}{numeric, series reactance \code{x}, strictly positive.
+Experimental.}
 
-\item{resistance}{numeric, series resistance \code{r}. Recorded but not used for
+\item{resistance}{numeric, series resistance \code{r}. Experimental. Recorded but not used for
 losses -- losses are the fixed fraction \code{teff}.}
 
 \item{trade}{data.frame of further per-route parameters (\verb{ava.*}, \verb{af.*},

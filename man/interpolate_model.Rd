@@ -225,7 +225,8 @@ at interpolation time without rebuilding \code{sysdata} (handy to A/B templates)
 
 \item{kvl}{logical or \code{NULL}; build the Kirchhoff voltage-law cycle
 constraints for meshed trade networks. \code{NULL} (default) engages them when
-the network has cycles and reactances to use.}
+the network has cycles and reactances to use. Experimental, as are
+\code{reactance} and \code{resistance} of a trade.}
 
 \item{boundary_prices}{optional \code{data.frame} pricing import/export stubs
 for trade routes dropped by a SPATIAL SAMPLE (a

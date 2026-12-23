@@ -254,6 +254,39 @@ test_that("the reservoir shows the start level, the targets and the stock", {
   expect_true("stock: 3\nret.up: 1\nretirement: off" %in% txt)
 })
 
+test_that("a storage labels every weather factor, its first fill and cap2act", {
+  stg <- newStorage("BAT", commodity = "ELC", duration = 4,
+    input = data.frame(comm = "ELC", cap2act = 24),
+    aux = data.frame(acomm = "LI"),
+    aeff = data.frame(acomm = "LI", stg.ncap2ainp = 0.5, ncap2stg = 0.25),
+    weather = data.frame(weather = c("W1", "W2"), out.waf.up = c(1, NA),
+                         inp.weff = c(NA, 1)))
+  txt <- dm_text(draw(stg))
+  for (s in c("out.waf.up: 1", "inp.weff: 1", "ncap2stg: 0.25", "cap2act: 24"))
+    expect_true(dm_has(txt, s), info = s)
+  # the first fill is no auxiliary flow
+  expect_equal(sum(txt == "LI"), 1L)
+})
+
+test_that("values of a storage's flows go inside the box where there is room", {
+  at <- function(object, ...) {
+    grDevices::pdf(NULL, width = 7, height = 6)
+    on.exit(grDevices::dev.off(), add = TRUE)
+    grid::grid.newpage()
+    draw(object, area = "fill", ...)
+    g <- grid::grid.grab()
+    walk <- function(x) if (inherits(x, "text")) list(x) else
+      unlist(lapply(x$children, walk), recursive = FALSE)
+    k <- Filter(function(x) any(grepl("ncap2ainp", x$label)), walk(g))[[1]]
+    as.numeric(k$x)
+  }
+  stg <- newStorage("BAT", commodity = "ELC", duration = 4,
+    aux = data.frame(acomm = "LI"),
+    aeff = data.frame(acomm = "LI", stg.ncap2ainp = 0.5))
+  expect_gt(at(stg, box_width = 0.7), 0.5 - 0.7 / 2)
+  expect_lt(at(stg, box_width = 0.25), 0.5 - 0.25 / 2)
+})
+
 test_that("a technology writes its stock and retirement at the bottom", {
   tec <- newTechnology("ECOA",
     input = data.frame(comm = "COA"), output = data.frame(comm = "ELC"),

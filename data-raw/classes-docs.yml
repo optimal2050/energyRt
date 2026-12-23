@@ -2634,7 +2634,7 @@ class:
         reactance:
           type: numeric
           description: >
-            Series reactance `x` of the line, in the model's own impedance
+            Experimental. Series reactance `x` of the line, in the model's own impedance
             units. Carried for AC lines and used by nothing unless the model is
             interpolated with `kvl = TRUE`, when it becomes the coefficient of
             Kirchhoff's voltage law. Presence of a finite `reactance` is what
@@ -2648,7 +2648,7 @@ class:
         resistance:
           type: numeric
           description: >
-            Series resistance `r` of the line, same units and same symmetry
+            Experimental. Series resistance `r` of the line, same units and same symmetry
             requirement as `reactance`. Recorded so a line keeps both
             parameters through a round trip. It does not drive
             losses by itself -- losses are the per-route `teff` -- but it is the
