@@ -27,7 +27,7 @@
 #'   content is already in the dataset store; `TRUE` always embeds; `FALSE`
 #'   requires a store hit.
 #' @param format the storage format: `"arrow"` (IPC; `"feather"` and `"ipc"`
-#'   mean the same), `"parquet"` or `"csv"`. Defaults to [get_storage_format()].
+#'   mean the same), `"parquet"` or `"csv"`. Defaults to [get_save_format()].
 #' @param overwrite logical. Overwrite existing scenario directory.
 #' @param clean_start logical. Clean scenario directory before saving.
 #' @param write_log logical. Write (update) logfile.
@@ -61,7 +61,7 @@ save_scenario <- function(
     embed_model = NULL,
     embed_datasets = NULL,
     mode = NULL,
-    format = get_storage_format(),
+    format = get_save_format(),
     overwrite = TRUE,
     clean_start = FALSE,
     write_log = TRUE,
@@ -524,9 +524,9 @@ save_scenario <- function(
 data2disk <- function(
     obj,
     path = NULL,
-    format = get_storage_format(),
-    compression = get_storage_compression(),
-    compression_level = get_storage_compression_level(),
+    format = get_save_format(),
+    compression = get_save_compression(),
+    compression_level = get_save_compression_level(),
     sets = NULL,
     verbose = FALSE) {
   # saves certain type of data to disk, returns TRUE if saved, FALSE if not
@@ -551,7 +551,7 @@ data2disk <- function(
     # The file boundary is the only place this happens -- obj2mem() converts
     # back -- so no in-memory object holds a factor and the content hashes,
     # which read a column's class, are untouched. See R/dictionary.R.
-    if (get_storage_dictionary() && !identical(format, "csv")) {
+    if (get_save_dictionary() && !identical(format, "csv")) {
       obj <- as.data.table(en_characters_to_factors(obj, sets, verbose = FALSE))
     }
     dir.create(path, recursive = TRUE, showWarnings = FALSE)
@@ -606,7 +606,7 @@ data2disk <- function(
 obj2disk <- function(
     obj,
     path = NULL,
-    format = get_storage_format(),
+    format = get_save_format(),
     save_not_S4 = FALSE,
     force_save = FALSE,
     verbose = FALSE,
@@ -867,7 +867,7 @@ anyDuplicatedSets <- function(x) {
       if (fmt %in% names(.en_format_ext)) return(fmt)
     }
   }
-  get_storage_format()
+  get_save_format()
 }
 
 en_open_dataset <- function(path, format = NULL, engine = "arrow") {

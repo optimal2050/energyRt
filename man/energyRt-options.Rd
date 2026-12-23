@@ -128,28 +128,28 @@ Named list of user functions overriding the built-in folder-name derivations (se
 \item{envvar: }{ENERGYRT_PATH_BUILDERS (evaluated if possible, raw string otherwise)}
 }}
 
-\item{storage_format}{\describe{
-On-disk table storage format: 'arrow' (IPC), 'parquet', or 'csv'; 'feather' and 'ipc' mean arrow. Both support lazy filtered reads. Size depends far more on DICTIONARY ENCODING than on the container: parquet dictionary-encodes repeated strings itself, arrow only if the caller passes factors. Measured on a 543k-row table with zstd-15: plain arrow 11.8 MB, parquet 1.10 MB either way, arrow with factor columns 1.03 MB and 4.5x faster to read.\item{default: }{\preformatted{"arrow"}}
-\item{option: }{energyRt.storage_format}
-\item{envvar: }{ENERGYRT_STORAGE_FORMAT (evaluated if possible, raw string otherwise)}
+\item{save_format}{\describe{
+Format of the saved tables: 'arrow' (IPC), 'parquet', or 'csv'; 'feather' and 'ipc' mean arrow. Both support lazy filtered reads. Size depends far more on DICTIONARY ENCODING than on the container: parquet dictionary-encodes repeated strings itself, arrow only if the caller passes factors. Measured on a 543k-row table with zstd-15: plain arrow 11.8 MB, parquet 1.10 MB either way, arrow with factor columns 1.03 MB and 4.5x faster to read.\item{default: }{\preformatted{"arrow"}}
+\item{option: }{energyRt.save_format}
+\item{envvar: }{ENERGYRT_SAVE_FORMAT (evaluated if possible, raw string otherwise)}
 }}
 
-\item{storage_dictionary}{\describe{
+\item{save_dictionary}{\describe{
 Dictionary-encode a stored table's SET columns (write them as factors, so Arrow stores integer codes plus one copy of each label). Only columns named by a declared set are encoded, with the set itself as the levels, so the codes mean the same thing in every table; a numeric set such as \code{year} is left as it is. Conversion happens at the file boundary only -- \code{obj2mem()} converts back -- so no in-memory object holds factors and the content hashes are unaffected. Measured on full-hourly TOPIA (9 tables, 22.8M rows): 21.5 MB against 200.5 MB, read 0.37 s against 2.79 s, and a merge of two 3.68M-row mappings 0.45 s against 0.69 s.\item{default: }{\preformatted{TRUE}}
-\item{option: }{energyRt.storage_dictionary}
-\item{envvar: }{ENERGYRT_STORAGE_DICTIONARY (evaluated if possible, raw string otherwise)}
+\item{option: }{energyRt.save_dictionary}
+\item{envvar: }{ENERGYRT_SAVE_DICTIONARY (evaluated if possible, raw string otherwise)}
 }}
 
-\item{storage_compression}{\describe{
-Storage compression codec: 'zstd', 'lz4', or 'uncompressed'.\item{default: }{\preformatted{"zstd"}}
-\item{option: }{energyRt.storage_compression}
-\item{envvar: }{ENERGYRT_STORAGE_COMPRESSION (evaluated if possible, raw string otherwise)}
+\item{save_compression}{\describe{
+Compression codec of saved tables: 'zstd', 'lz4', or 'uncompressed'.\item{default: }{\preformatted{"zstd"}}
+\item{option: }{energyRt.save_compression}
+\item{envvar: }{ENERGYRT_SAVE_COMPRESSION (evaluated if possible, raw string otherwise)}
 }}
 
-\item{storage_compression_level}{\describe{
-Storage compression level (codec-dependent; ZSTD supports 1-22).\item{default: }{\preformatted{15L}}
-\item{option: }{energyRt.storage_compression_level}
-\item{envvar: }{ENERGYRT_STORAGE_COMPRESSION_LEVEL (evaluated if possible, raw string otherwise)}
+\item{save_compression_level}{\describe{
+Compression level of saved tables (codec-dependent; ZSTD supports 1-22).\item{default: }{\preformatted{15L}}
+\item{option: }{energyRt.save_compression_level}
+\item{envvar: }{ENERGYRT_SAVE_COMPRESSION_LEVEL (evaluated if possible, raw string otherwise)}
 }}
 
 \item{exchange_format}{\describe{

@@ -130,7 +130,7 @@ panels:
             name = "BASE",
             solver = solver_options$glpk
           )
-        note: 'One call: interpolate, write, solve, read, save. The stages one by one, runs and scenarios: *Workflow & scenarios*.'
+        note: 'One call: interpolate, write, solve, read. `save_scenario()` keeps the result in the project. The stages one by one, runs and scenarios: *Workflow & scenarios*.'
 
   - title: '6 · Read'
     items:
@@ -170,6 +170,7 @@ panels:
   - title: Further sheets
     items:
       - table:
+          - ['**First steps**', '*Project space* · *TOPIA, the example model*']
           - ['**Building blocks**', '*Model bricks* · *Technology* · *Supply, demand, import & export* · *Weather factors* · *Storage* · *Trade* · *Vintages & clusters*']
           - ['**Model structure**', '*Time resolution* · *Spatial resolution* · *Custom constraints*']
           - ['**Solving**', '*Backends & solvers* · *Workflow & scenarios* · *Diagnostics*']

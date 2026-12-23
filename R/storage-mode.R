@@ -236,7 +236,7 @@ to_memory <- function(object, verbose = isVerbose()) {
   prev <- .scen_file_read(scen_file)
   if (!is(prev, "scenario")) return(full())
   format <- tryCatch(readLines(fp(path, "format"), warn = FALSE)[1],
-                     error = function(e) get_storage_format())
+                     error = function(e) get_save_format())
   # a solution still in memory goes to its run store
   if (!is.null(scen@modOut) && !isOnDisk(scen@modOut) &&
       length(scen@modOut@variables)) {

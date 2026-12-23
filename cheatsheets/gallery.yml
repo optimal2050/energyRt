@@ -6,7 +6,7 @@ title: Cheat sheets
 intro: 'One or two A4 pages per topic, built from the package itself: each sheet is a web page and a PDF.'
 groups:
   - title: First steps
-    sheets: [at-a-glance, get-started, topia]
+    sheets: [at-a-glance, get-started, projects, topia]
   - title: Building blocks
     sheets: [bricks, technology, supply-demand, weather, storage, trade, variants]
   - title: Model structure

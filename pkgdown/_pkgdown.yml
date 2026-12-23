@@ -255,7 +255,7 @@ reference:
   - set_solver_path
   - set_gams_path
   - get_exchange_format
-  - get_storage_format
+  - get_save_format
 
 - title: Remote and cloud solving
   desc: >

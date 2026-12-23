@@ -63,7 +63,7 @@ Other options:
 \code{\link[=get_default_solver]{get_default_solver()}},
 \code{\link[=get_exchange_format]{get_exchange_format()}},
 \code{\link[=get_project_root]{get_project_root()}},
-\code{\link[=get_storage_format]{get_storage_format()}},
+\code{\link[=get_save_format]{get_save_format()}},
 \code{\link[=isVerbose]{isVerbose()}},
 \code{\link[=set_option]{set_option()}},
 \code{\link[=set_path_builder]{set_path_builder()}},

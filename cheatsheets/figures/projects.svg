@@ -1,0 +1,99 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 404" width="960" height="404" font-family="Arial, Helvetica, sans-serif">
+<defs><marker id="ah" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="5.5" markerHeight="5.5" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#4A235A"/></marker><marker id="ag" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#5D6D7E"/></marker></defs>
+<rect width="960" height="404" fill="#FFFFFF"/>
+<rect x="274" y="12" width="676" height="382" rx="22" fill="none" stroke="#A93226" stroke-width="2.2" stroke-dasharray="11 7"/>
+<text x="296" y="34" font-size="14" fill="#A93226" text-anchor="start" font-family="Consolas, Menlo, monospace" font-weight="bold">my_project/</text>
+<text x="75" y="34" font-size="14" fill="#A93226" text-anchor="middle">R session</text>
+<rect x="14" y="48" width="122" height="32" rx="6" fill="#F4F6F7" stroke="#99A3A4" stroke-width="1.2"/>
+<text x="75" y="69" font-size="14" fill="#1C2833" text-anchor="middle">dataset</text>
+<rect x="292" y="48" width="150" height="32" rx="6" fill="#FFFFFF" stroke="#4A235A" stroke-width="1.6"/>
+<text x="367" y="69" font-size="13.5" fill="#4A235A" text-anchor="middle" font-family="Consolas, Menlo, monospace" font-weight="bold">datasets/</text>
+<line x1="143" y1="64" x2="285" y2="64" stroke="#4A235A" stroke-width="2.6" marker-end="url(#ah)" marker-start="url(#ah)"/>
+<text x="214" y="57" font-size="11.5" fill="#1C2833" text-anchor="middle" font-family="Consolas, Menlo, monospace">save_dataset()</text>
+<text x="214" y="80" font-size="11.5" fill="#1C2833" text-anchor="middle" font-family="Consolas, Menlo, monospace">load_dataset()</text>
+<rect x="14" y="104" width="122" height="32" rx="6" fill="#F4F6F7" stroke="#99A3A4" stroke-width="1.2"/>
+<text x="75" y="125" font-size="14" fill="#1C2833" text-anchor="middle">repository</text>
+<rect x="292" y="104" width="150" height="32" rx="6" fill="#FFFFFF" stroke="#4A235A" stroke-width="1.6"/>
+<text x="367" y="125" font-size="13.5" fill="#4A235A" text-anchor="middle" font-family="Consolas, Menlo, monospace" font-weight="bold">repositories/</text>
+<line x1="143" y1="120" x2="285" y2="120" stroke="#4A235A" stroke-width="2.6" marker-end="url(#ah)" marker-start="url(#ah)"/>
+<text x="214" y="113" font-size="11.5" fill="#1C2833" text-anchor="middle" font-family="Consolas, Menlo, monospace">save_repository()</text>
+<text x="214" y="136" font-size="11.5" fill="#1C2833" text-anchor="middle" font-family="Consolas, Menlo, monospace">load_repository()</text>
+<rect x="14" y="160" width="122" height="32" rx="6" fill="#F4F6F7" stroke="#99A3A4" stroke-width="1.2"/>
+<text x="75" y="181" font-size="14" fill="#1C2833" text-anchor="middle">model</text>
+<rect x="292" y="160" width="150" height="32" rx="6" fill="#FFFFFF" stroke="#4A235A" stroke-width="1.6"/>
+<text x="367" y="181" font-size="13.5" fill="#4A235A" text-anchor="middle" font-family="Consolas, Menlo, monospace" font-weight="bold">models/</text>
+<line x1="143" y1="176" x2="285" y2="176" stroke="#4A235A" stroke-width="2.6" marker-end="url(#ah)" marker-start="url(#ah)"/>
+<text x="214" y="169" font-size="11.5" fill="#1C2833" text-anchor="middle" font-family="Consolas, Menlo, monospace">save_model()</text>
+<text x="214" y="192" font-size="11.5" fill="#1C2833" text-anchor="middle" font-family="Consolas, Menlo, monospace">load_model()</text>
+<rect x="14" y="216" width="122" height="32" rx="6" fill="#F4F6F7" stroke="#99A3A4" stroke-width="1.2"/>
+<text x="75" y="237" font-size="14" fill="#1C2833" text-anchor="middle">scenario</text>
+<rect x="292" y="216" width="150" height="32" rx="6" fill="#FFFFFF" stroke="#4A235A" stroke-width="1.6"/>
+<text x="367" y="237" font-size="13.5" fill="#4A235A" text-anchor="middle" font-family="Consolas, Menlo, monospace" font-weight="bold">scenarios/</text>
+<line x1="143" y1="232" x2="285" y2="232" stroke="#4A235A" stroke-width="2.6" marker-end="url(#ah)" marker-start="url(#ah)"/>
+<text x="214" y="225" font-size="11.5" fill="#1C2833" text-anchor="middle" font-family="Consolas, Menlo, monospace">save_scenario()</text>
+<text x="214" y="248" font-size="11.5" fill="#1C2833" text-anchor="middle" font-family="Consolas, Menlo, monospace">load_scenario()</text>
+<rect x="14" y="272" width="122" height="32" rx="6" fill="#F4F6F7" stroke="#99A3A4" stroke-width="1.2"/>
+<text x="75" y="293" font-size="14" fill="#1C2833" text-anchor="middle">report</text>
+<rect x="292" y="272" width="150" height="32" rx="6" fill="#FFFFFF" stroke="#4A235A" stroke-width="1.6"/>
+<text x="367" y="293" font-size="13.5" fill="#4A235A" text-anchor="middle" font-family="Consolas, Menlo, monospace" font-weight="bold">reports/</text>
+<line x1="143" y1="288" x2="285" y2="288" stroke="#4A235A" stroke-width="2.6" marker-end="url(#ah)"/>
+<text x="214" y="281" font-size="11.5" fill="#1C2833" text-anchor="middle" font-family="Consolas, Menlo, monospace">report()</text>
+<rect x="14" y="312" width="122" height="32" rx="6" fill="#F4F6F7" stroke="#99A3A4" stroke-width="1.2"/>
+<text x="75" y="333" font-size="14" fill="#1C2833" text-anchor="middle">levelized cost</text>
+<rect x="292" y="312" width="150" height="32" rx="6" fill="#FFFFFF" stroke="#4A235A" stroke-width="1.6"/>
+<text x="367" y="333" font-size="13.5" fill="#4A235A" text-anchor="middle" font-family="Consolas, Menlo, monospace" font-weight="bold">levcosts/</text>
+<line x1="143" y1="328" x2="285" y2="328" stroke="#4A235A" stroke-width="2.6" marker-end="url(#ah)"/>
+<text x="214" y="321" font-size="11.5" fill="#1C2833" text-anchor="middle" font-family="Consolas, Menlo, monospace">levcost()</text>
+<line x1="318" y1="102" x2="318" y2="83" stroke="#5D6D7E" stroke-width="1.6" marker-end="url(#ag)"/>
+<text x="328" y="96" font-size="11" fill="#5D6D7E" text-anchor="start">refers to</text>
+<line x1="318" y1="158" x2="318" y2="139" stroke="#5D6D7E" stroke-width="1.6" marker-end="url(#ag)"/>
+<text x="328" y="152" font-size="11" fill="#5D6D7E" text-anchor="start">refers to</text>
+<line x1="318" y1="214" x2="318" y2="195" stroke="#5D6D7E" stroke-width="1.6" marker-end="url(#ag)"/>
+<text x="328" y="208" font-size="11" fill="#5D6D7E" text-anchor="start">refers to</text>
+<rect x="292" y="354" width="150" height="28" rx="6" fill="#FFFFFF" stroke="#99A3A4" stroke-width="1.2"/>
+<text x="367" y="372" font-size="11.5" fill="#1C2833" text-anchor="middle" font-family="Consolas, Menlo, monospace">energyRt_registry.csv</text>
+<line x1="143" y1="368" x2="285" y2="368" stroke="#4A235A" stroke-width="2.6" marker-end="url(#ah)" marker-start="url(#ah)"/>
+<text x="214" y="361" font-size="11.5" fill="#1C2833" text-anchor="middle" font-family="Consolas, Menlo, monospace">load_registry()</text>
+<rect x="14" y="354" width="122" height="28" rx="6" fill="#F4F6F7" stroke="#99A3A4" stroke-width="1.2"/>
+<text x="75" y="372" font-size="13" fill="#1C2833" text-anchor="middle">index of entries</text>
+<path d="M 442 216 L 480 50 L 480 376 L 442 248 z" fill="#4A235A" fill-opacity="0.07"/>
+<rect x="480" y="44" width="454" height="338" rx="6" fill="#FFFFFF" stroke="#4A235A" stroke-width="1.6"/>
+<text x="494" y="65" font-size="13" fill="#4A235A" text-anchor="start" font-family="Consolas, Menlo, monospace" font-weight="bold">scenarios/BASE-TOY-annual-TOY_HORIZON/</text>
+<rect x="494" y="80" width="96" height="25" rx="6" fill="#F4F6F7" stroke="#99A3A4" stroke-width="1.2"/>
+<text x="502" y="97" font-size="12.5" fill="#1C2833" text-anchor="start" font-family="Consolas, Menlo, monospace" font-weight="bold">scenario.yml</text>
+<text x="599" y="97" font-size="12" fill="#1C2833" text-anchor="start">manifest, with scen.rds: the object</text>
+<text x="922" y="97" font-size="11.5" fill="#4A235A" text-anchor="end" font-family="Consolas, Menlo, monospace">save_scenario()</text>
+<rect x="494" y="117" width="96" height="25" rx="6" fill="#F4F6F7" stroke="#99A3A4" stroke-width="1.2"/>
+<text x="502" y="134" font-size="12.5" fill="#1C2833" text-anchor="start" font-family="Consolas, Menlo, monospace" font-weight="bold">modInp/</text>
+<text x="599" y="134" font-size="12" fill="#1C2833" text-anchor="start">the problem: sets, maps, parameters</text>
+<text x="922" y="134" font-size="11.5" fill="#4A235A" text-anchor="end" font-family="Consolas, Menlo, monospace">interpolate_model()</text>
+<rect x="494" y="154" width="96" height="25" rx="6" fill="#F4F6F7" stroke="#99A3A4" stroke-width="1.2"/>
+<text x="502" y="171" font-size="12.5" fill="#1C2833" text-anchor="start" font-family="Consolas, Menlo, monospace" font-weight="bold">runs/</text>
+<text x="599" y="171" font-size="12" fill="#1C2833" text-anchor="start">one folder per solve</text>
+<rect x="514" y="191" width="96" height="25" rx="6" fill="#F4F6F7" stroke="#99A3A4" stroke-width="1.2"/>
+<text x="522" y="208" font-size="12.5" fill="#1C2833" text-anchor="start" font-family="Consolas, Menlo, monospace" font-weight="bold">glpk/</text>
+<text x="619" y="208" font-size="12" fill="#1C2833" text-anchor="start">model files and run.yml</text>
+<text x="922" y="208" font-size="11.5" fill="#4A235A" text-anchor="end" font-family="Consolas, Menlo, monospace">write_model()</text>
+<rect x="534" y="228" width="96" height="25" rx="6" fill="#F4F6F7" stroke="#99A3A4" stroke-width="1.2"/>
+<text x="542" y="245" font-size="12.5" fill="#1C2833" text-anchor="start" font-family="Consolas, Menlo, monospace" font-weight="bold">output/</text>
+<text x="639" y="245" font-size="12" fill="#1C2833" text-anchor="start">the solver's raw files</text>
+<text x="922" y="245" font-size="11.5" fill="#4A235A" text-anchor="end" font-family="Consolas, Menlo, monospace">solve_scenario()</text>
+<rect x="534" y="265" width="96" height="25" rx="6" fill="#F4F6F7" stroke="#99A3A4" stroke-width="1.2"/>
+<text x="542" y="282" font-size="12.5" fill="#1C2833" text-anchor="start" font-family="Consolas, Menlo, monospace" font-weight="bold">modOut/</text>
+<text x="639" y="282" font-size="12" fill="#1C2833" text-anchor="start">the solution</text>
+<text x="922" y="282" font-size="11.5" fill="#4A235A" text-anchor="end" font-family="Consolas, Menlo, monospace">read_solution()</text>
+<rect x="514" y="302" width="96" height="25" rx="6" fill="#F4F6F7" stroke="#99A3A4" stroke-width="1.2"/>
+<text x="522" y="319" font-size="12.5" fill="#1C2833" text-anchor="start" font-family="Consolas, Menlo, monospace" font-weight="bold">y2030/</text>
+<text x="619" y="319" font-size="12" fill="#1C2833" text-anchor="start">a scope variant</text>
+<text x="922" y="319" font-size="11.5" fill="#4A235A" text-anchor="end" font-family="Consolas, Menlo, monospace">solve_scenario(variant = )</text>
+<rect x="494" y="339" width="96" height="25" rx="6" fill="#F4F6F7" stroke="#99A3A4" stroke-width="1.2"/>
+<text x="502" y="356" font-size="12.5" fill="#1C2833" text-anchor="start" font-family="Consolas, Menlo, monospace" font-weight="bold">modOut/</text>
+<text x="599" y="356" font-size="12" fill="#1C2833" text-anchor="start">the solution of a chosen run</text>
+<text x="922" y="356" font-size="11.5" fill="#4A235A" text-anchor="end" font-family="Consolas, Menlo, monospace">promote_solution()</text>
+<path d="M 503 179 V 314.5" fill="none" stroke="#99A3A4" stroke-width="1.3"/>
+<path d="M 503 203.5 H 514" fill="none" stroke="#99A3A4" stroke-width="1.3"/>
+<path d="M 503 314.5 H 514" fill="none" stroke="#99A3A4" stroke-width="1.3"/>
+<path d="M 523 216 V 277.5" fill="none" stroke="#99A3A4" stroke-width="1.3"/>
+<path d="M 523 240.5 H 534" fill="none" stroke="#99A3A4" stroke-width="1.3"/>
+<path d="M 523 277.5 H 534" fill="none" stroke="#99A3A4" stroke-width="1.3"/>
+</svg>

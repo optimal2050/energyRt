@@ -1,4 +1,4 @@
-# @covers en_characters_to_factors en_factors_to_characters data2disk obj2mem get_storage_dictionary depth=I
+# @covers en_characters_to_factors en_factors_to_characters data2disk obj2mem get_save_dictionary depth=I
 
 # Set columns are stored as dictionaries (factors), with the DECLARED SET as the
 # levels so the codes mean the same thing in every table. The conversion lives
@@ -69,10 +69,10 @@ test_that("the option round-trips a store and leaves memory as characters", {
   unlink(dirname(d), recursive = TRUE)
   on.exit(unlink(dirname(d), recursive = TRUE), add = TRUE)
 
-  old <- get_storage_dictionary()
-  on.exit(set_storage_dictionary(old), add = TRUE)
+  old <- get_save_dictionary()
+  on.exit(set_save_dictionary(old), add = TRUE)
 
-  set_storage_dictionary(TRUE)
+  set_save_dictionary(TRUE)
   expect_true(data2disk(sd_tab(2000), path = d, sets = sd_sets))
   back <- en_open_dataset(d) |> dplyr::collect()
   expect_true(is.factor(back$region))          # a dictionary on disk
@@ -82,7 +82,7 @@ test_that("the option round-trips a store and leaves memory as characters", {
 
   # and smaller than the same table written without the encoding
   d2 <- file.path(dirname(d), "plain")
-  set_storage_dictionary(FALSE)
+  set_save_dictionary(FALSE)
   expect_true(data2disk(sd_tab(2000), path = d2, sets = sd_sets))
   plain <- en_open_dataset(d2) |> dplyr::collect()
   expect_true(is.character(plain$region))
@@ -95,9 +95,9 @@ test_that("csv is never dictionary-encoded", {
   d <- file.path(tempdir(), "sdictcsv", "tab")
   unlink(dirname(d), recursive = TRUE)
   on.exit(unlink(dirname(d), recursive = TRUE), add = TRUE)
-  old <- get_storage_dictionary()
-  on.exit(set_storage_dictionary(old), add = TRUE)
-  set_storage_dictionary(TRUE)
+  old <- get_save_dictionary()
+  on.exit(set_save_dictionary(old), add = TRUE)
+  set_save_dictionary(TRUE)
   expect_true(data2disk(sd_tab(10), path = d, format = "csv", sets = sd_sets))
   expect_true(is.character(
     (en_open_dataset(d) |> dplyr::collect())$region))
@@ -108,13 +108,13 @@ test_that("a saved scenario reloads as characters and keeps its hash", {
   root <- file.path(tempdir(), "sdict-scen")
   unlink(root, recursive = TRUE)
   on.exit(unlink(root, recursive = TRUE), add = TRUE)
-  old <- get_storage_dictionary()
-  on.exit(set_storage_dictionary(old), add = TRUE)
+  old <- get_save_dictionary()
+  on.exit(set_save_dictionary(old), add = TRUE)
 
   mod <- sp_tech(c(100, 100, 100), optret = FALSE, name = "SDICT")
   h0 <- model_hash(mod)
 
-  set_storage_dictionary(TRUE)
+  set_save_dictionary(TRUE)
   sc <- suppressMessages(interpolate_model(mod, name = "SDICT",
                                            path = file.path(root, "SDICT")))
   sc <- suppressMessages(save_scenario(sc, verbose = FALSE))

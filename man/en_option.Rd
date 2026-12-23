@@ -31,7 +31,7 @@ Each option can be set three ways, in decreasing priority: the R option
 (\verb{ENERGYRT_<NAME>}), or the configuration file (see \code{\link[=en_config_write]{en_config_write()}}).
 }
 \examples{
-get_option("storage_format")
+get_option("save_format")
 }
 \seealso{
 Other options:
@@ -40,7 +40,7 @@ Other options:
 \code{\link[=get_default_solver]{get_default_solver()}},
 \code{\link[=get_exchange_format]{get_exchange_format()}},
 \code{\link[=get_project_root]{get_project_root()}},
-\code{\link[=get_storage_format]{get_storage_format()}},
+\code{\link[=get_save_format]{get_save_format()}},
 \code{\link[=isVerbose]{isVerbose()}},
 \code{\link[=set_log_file]{set_log_file()}},
 \code{\link[=set_path_builder]{set_path_builder()}},

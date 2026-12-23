@@ -12,7 +12,7 @@ save_model(
   embed_datasets = NULL,
   mode = NULL,
   registry = TRUE,
-  format = get_storage_format(),
+  format = get_save_format(),
   overwrite = FALSE,
   rehash = TRUE,
   verbose = isVerbose()

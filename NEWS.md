@@ -764,7 +764,7 @@ continue. Upgrading from 0.50 is not a drop-in: see *Breaking changes*.
 * `delete_project()` names the processes holding the folder when it cannot be removed: process id, program, and the working directory or open file inside the project. Needs the `ps` package.
 * `create_project()` on a folder that already holds a project opens it with a warning instead of an error.
 * Scenario folders on a horizon with a base year are named by the segment they solve: `<name>-<model>-<calendar>-BY<year>` for the base year and `<name>-<model>-<calendar>-<horizon>-plan` for the projection. The horizon keeps its own name; the former `_by` / `_main` endings are gone. Folders saved earlier keep their names.
-* Stored tables carry their SET columns as Arrow dictionaries -- integer codes plus one copy of each label, with the declared set as the levels -- so the files are much smaller and faster to read. `set_storage_dictionary(FALSE)` turns it off.
+* Stored tables carry their SET columns as Arrow dictionaries -- integer codes plus one copy of each label, with the declared set as the levels -- so the files are much smaller and faster to read. `set_save_dictionary(FALSE)` turns it off.
 * The encoding is only at the file boundary: `obj2mem()` decodes, so nothing in memory holds a factor and the content hashes are unchanged.
 * `en_characters_to_factors()` / `en_factors_to_characters()` convert a table's set columns to and from dictionaries, for code that reads a store directly rather than through `getData()`.
 * `getData(stringsAsFactors = TRUE, process = TRUE)` gives the `process` column one level set covering every process of the problem, so results about different classes stack and join.
@@ -935,6 +935,8 @@ continue. Upgrading from 0.50 is not a drop-in: see *Breaking changes*.
 
 * Three `config` slots are renamed, with the `newModel()` and `update()` arguments of the same name: `variant_prefix` is `variantPrefix`, `objweight` is `objectiveWeights` and `wyear` is `weatherYear`. `wyear =` stays as the short name of `weatherYear =` in `newModel()`, `interpolate_model()` and `build_topia()`; the `wyear` column is unchanged. A model saved earlier keeps its values.
 
+* The settings of saved tables are renamed: `set_storage_format()`, `set_storage_compression()`, `set_storage_compression_level()`, `set_storage_dictionary()` and their `get_` forms are `set_save_format()` and so on, and the options `storage_*` are `save_*` (`energyRt.save_format`, `ENERGYRT_SAVE_FORMAT`). The old names are not read.
+
 * `check_geoscale_regions()` stops with an error on a model region the geoscale lacks; it warned.
 
 * `technology@input$combustion` defaults to 0: an input emits only where `combustion` is declared, `input = list(comm = "COA", combustion = 1)`. It was 1, so every input with emission factors emitted, fuel used as feedstock included. A model that left it unset loses those emissions: `interpolate_model()` lists the inputs with emission factors that are not burnt, and `check_combustion()` returns them, as do the model and scenario reports.
@@ -946,7 +948,7 @@ continue. Upgrading from 0.50 is not a drop-in: see *Breaking changes*.
 * Progress and notes are printed to standard output, not signalled as messages: `verbose = 0` (or `options(energyRt.verbose = 0)`) silences them, `suppressMessages()` does not.
 * `interpolate_model()` at `verbose = 1` prints its settings, a rewritten `(k/N)` stage line and the closing size; the stage list, the process and map lists and the base-year detail are at `verbose = 2`.
 * The rented-GPU presets are removed: `mm_cuopt_cloud`, `pyomo_cuopt_cloud`, `julia_cuopt_cloud`, their `_crossover` variants and `mmcloud_crossover`, `mmcloud_pyomo*`; `mmcloud` is now the queue preset. A stored solver spec with `where = "remote"` stops and names `mmcloud`.
-* The Arrow IPC format is called `"arrow"` in `storage_format`, `exchange_format` and a solver's `export_format`/`import_format`; it was `"feather"`. `"feather"` is still accepted, with a note, and stores and runs written under that name read as before.
+* The Arrow IPC format is called `"arrow"` in `save_format`, `exchange_format` and a solver's `export_format`/`import_format`; it was `"feather"`. `"feather"` is still accepted, with a note, and stores and runs written under that name read as before.
 
 * `ncap.*` and `ret.*` bounds of technologies, storage and trades are yearly rates; they carried the period length a second time (trade bounds were period totals).
 
@@ -1163,7 +1165,7 @@ continue. Upgrading from 0.50 is not a drop-in: see *Breaking changes*.
   verb-first (`save_scenario()`, `load_scenario()`, ...) with `en_registry`;
   46 helpers are no longer exported; the 0.5-era deprecations are removed.
 * The Julia and Python backends exchange Arrow files (`Arrow.jl`, `pyarrow`);
-  `arrow_format` is split into `storage_format` and `exchange_format`.
+  `arrow_format` is split into `save_format` and `exchange_format`.
 * UTOPIA is TOPIA (regions `W1`/`W2`, `C1`-`C6`, `E1`-`E3`); the test tier
   `nightly` is `full`.
 * `topia$modules$golden` is no longer shipped. The retiring per-layout kits are
@@ -1216,6 +1218,8 @@ continue. Upgrading from 0.50 is not a drop-in: see *Breaking changes*.
   profiles are built for; `"m12_h24"` and `"topia_seasons"` are removed.
 
 ## Bug fixes
+
+* `prepare_for_sharing()` warns about dropped custom costs only when the scenario has some, and the copy keeps its cost equation; it warned for every scenario and dropped the equation.
 
 * `levcost()` prices a technology that declares an availability under its weather factor (`af.up` with `waf.up`) on the annual timeframe: the factor scales the bound, as in the model. It stopped with a repeated key.
 

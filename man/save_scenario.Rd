@@ -10,7 +10,7 @@ save_scenario(
   embed_model = NULL,
   embed_datasets = NULL,
   mode = NULL,
-  format = get_storage_format(),
+  format = get_save_format(),
   overwrite = TRUE,
   clean_start = FALSE,
   write_log = TRUE,
@@ -47,7 +47,7 @@ and the datasets in (a self-contained folder). An explicit
 \code{embed_model} / \code{embed_datasets} overrides the mode for its level.}
 
 \item{format}{the storage format: \code{"arrow"} (IPC; \code{"feather"} and \code{"ipc"}
-mean the same), \code{"parquet"} or \code{"csv"}. Defaults to \code{\link[=get_storage_format]{get_storage_format()}}.}
+mean the same), \code{"parquet"} or \code{"csv"}. Defaults to \code{\link[=get_save_format]{get_save_format()}}.}
 
 \item{overwrite}{logical. Overwrite existing scenario directory.}
 

@@ -40,7 +40,7 @@ IPC only, so \code{"parquet"} is available on the Pyomo path and refused on the
 Julia one.
 
 These files live for the duration of one solve, which is why the compression
-default is cheaper here than for storage (\code{\link[=get_storage_compression]{get_storage_compression()}}).
+default is cheaper here than for saved tables (\code{\link[=get_save_compression]{get_save_compression()}}).
 
 A solver preset's \code{export_format} / \code{import_format} overrides these options
 for that solve, and the two directions stay independent -- Arrow input with
@@ -56,7 +56,7 @@ Other options:
 \code{\link[=en_config_show]{en_config_show()}},
 \code{\link[=get_default_solver]{get_default_solver()}},
 \code{\link[=get_project_root]{get_project_root()}},
-\code{\link[=get_storage_format]{get_storage_format()}},
+\code{\link[=get_save_format]{get_save_format()}},
 \code{\link[=isVerbose]{isVerbose()}},
 \code{\link[=set_log_file]{set_log_file()}},
 \code{\link[=set_option]{set_option()}},

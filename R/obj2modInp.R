@@ -194,7 +194,7 @@ setMethod(
           stop("Path to the parameter ", obj@name, " is not specified.")
         }
       }
-      # write data to disk in the store's own codec (or `storage_format` for a
+      # write data to disk in the store's own codec (or `save_format` for a
       # store that does not exist yet)
       obj <- .param_ref_clear(obj)
       obj@data <- data

@@ -31,10 +31,10 @@ af_local <- function(name, env = parent.frame()) {
   invisible(root)
 }
 
-af_solved <- function(name) {
+af_model <- function(name) {
   cal <- newCalendar(timetable = make_timetable(struct = list(ANNUAL = "ANNUAL")),
                      name = "af1")
-  mod <- newModel(name, region = "R1", discount = 0, calendar = cal,
+  newModel(name, region = "R1", discount = 0, calendar = cal,
     horizon = newHorizon(2020),
     repo = newRepository("afr",
       newCommodity("ELC", timeframe = "ANNUAL"),
@@ -43,8 +43,12 @@ af_solved <- function(name) {
       newDemand("DEM", commodity = "ELC", region = "R1",
                 demand = data.frame(region = "R1", year = 2020L,
                                     timeslice = "ANNUAL", demand = 2))))
+}
+
+af_solved <- function(name) {
   suppressMessages(suppressWarnings(
-    solve_scenario(interpolate_model(mod, name = name), verbose = FALSE)))
+    solve_scenario(interpolate_model(af_model(name), name = name),
+                   verbose = FALSE)))
 }
 
 af_save <- function(s) {
@@ -334,6 +338,23 @@ test_that("prepare_for_sharing leaves the ORIGINAL untouched", {
   # name back to the source and empties it instead
   expect_identical(length(list.files(s@path, recursive = TRUE)), n_before)
   expect_lt(length(list.files(out, recursive = TRUE)), n_before)
+})
+
+test_that("the shared copy drops custom costs with a warning, and only then", {
+  s <- interpolate_model(af_model("af_cst"), name = "af_cst")
+  none <- s@modInp@user_costs
+  expect_length(none, 1L)
+  expect_no_warning(p <- .sld_strip_object(s, "share", FALSE))
+  expect_identical(p@modInp@user_costs, none)
+
+  s <- interpolate_model(
+    af_model("af_cst"), name = "af_cst",
+    newCosts("FEE", variable = "vSupOut", mult = 2,
+             subset = list(sup = "SUP")))
+  expect_false(identical(s@modInp@user_costs, none))
+  expect_warning(p <- .sld_strip_object(s, "share", FALSE),
+                 "the custom cost terms")
+  expect_identical(p@modInp@user_costs, none)
 })
 
 test_that("prepare_for_sharing refuses to write in place", {

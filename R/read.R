@@ -519,7 +519,7 @@ read_solution <- function(object, run = NULL, dir = NULL, wait = FALSE,
     v <- d2v(v, dat)
     if (!is.null(.stream_path)) {
       v <- obj2disk(v, path = fp(.stream_path, "variables", nm),
-                    format = get_storage_format(), verbose = FALSE)
+                    format = get_save_format(), verbose = FALSE)
     }
     .mo@variables[[nm]] <<- v
     invisible(NULL)
@@ -863,7 +863,7 @@ read_solution <- function(object, run = NULL, dir = NULL, wait = FALSE,
       if (!is.null(.v) && !isOnDisk(.v) && nrow(get_data_slot(.v)) > 0) {
         scen@modOut@variables[[.nm]] <- obj2disk(
           .v, path = fp(.stream_path, "variables", .nm),
-          format = get_storage_format(), verbose = FALSE)
+          format = get_save_format(), verbose = FALSE)
       }
     }
     # The read finished, so the staged store is complete: swap it in. The

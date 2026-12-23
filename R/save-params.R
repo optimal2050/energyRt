@@ -93,7 +93,7 @@
 #'   row count of each large table kept in the scenario's own store.
 #' @keywords internal
 #' @noRd
-.thin_param_tables <- function(mi, scen, format = get_storage_format(),
+.thin_param_tables <- function(mi, scen, format = get_save_format(),
                                verbose = TRUE) {
   entries <- list()
   tables <- list()

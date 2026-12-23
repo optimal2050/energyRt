@@ -1,0 +1,251 @@
+# Sheet: the project space -- the project folder, what each function writes
+# into it, versions, the registry, copies. Page 1: one page-wide figure
+# (figures/projects.svg) over the project, the stores and the file formats.
+# A toy model (setup, hidden) is solved with GLPK in the build and every
+# evaluated block runs on it. Runs and scope variants are on the workflow
+# sheet: pointers only.
+# Code lines: <= 38 characters in a column.
+title: Project space
+subtitle: 'The project folder: where models, repositories, datasets, scenarios and reports are stored, and the functions that save, load, version, copy and share them'
+accent: '#4A235A'
+pages: 2
+base: 8.4
+names_only: true
+setup: |
+  create_project(file.path(getwd(), "cs_projects"))
+  ELC <- newCommodity(name = "ELC", timeframe = "ANNUAL")
+  SUP_ELC <- newSupply(name = "SUP_ELC", commodity = "ELC",
+    supply = data.frame(cost = 1))
+  DEM_ELC <- newDemand(name = "DEM_ELC", commodity = "ELC",
+    demand = data.frame(demand = 10))
+  TOY_REPOSITORY <- newRepository(name = "TOY_REPOSITORY",
+    ELC, SUP_ELC, DEM_ELC)
+  TOY <- newModel(name = "TOY", data = TOY_REPOSITORY, region = "R1",
+    calendar = en_calendars$annual,
+    horizon = newHorizon(name = "TOY_HORIZON", period = 2030:2040,
+      intervals = c(1, 10)), discount = 0.05)
+  BASE <- solve_model(TOY, name = "BASE", solver = solver_options$glpk)
+  EGAS <- newTechnology(name = "EGAS", desc = "Gas power plant",
+    input = list(comm = "GAS"), output = list(comm = "ELC"),
+    ceff = data.frame(comm = "GAS", cinp2use = 0.55),
+    invcost = data.frame(invcost = 900), cap2act = 31.536, olife = 25L)
+  WIND_CF <- data.frame(region = "R1", timeslice = "ANNUAL", wval = 0.35)
+
+bands:
+  - widths: [1fr]
+    panels:
+      - title: The project folder
+        items:
+          - image: figures/projects.svg
+            alt: 'Objects of the R session on the left, the stores of the project folder in the middle, one scenario folder opened up on the right, with the function that writes each part'
+  - widths: [1fr, 2fr, 1.2fr]
+    panels:
+      - title: Create and open
+        items:
+          - code: |
+              create_project("my_project")
+              open_project("my_project")  # later
+              close_project()
+            eval: false
+          - table:
+              - ['`list_projects()`', 'the projects of a parent folder']
+              - ['`list_project_users()`', 'sessions that have it open']
+              - ['`project_path()`', 'the folder of a project']
+              - ['`delete_project()`', 'the folder and all its stores']
+            columns: '(auto, 1fr)'
+      - title: Save and load
+        items:
+          - table:
+              - ['**store**', '**save**', '**load**', '**load, short form**', '**freeze a version**']
+              - ['datasets', '`save_dataset()`', '`load_dataset()`', '`getDataset()`', '`seal_dataset()`']
+              - ['repositories', '`save_repository()`', '`load_repository()`', '`getRepository()`', '`seal_repository()`']
+              - ['models', '`save_model()`', '`load_model()`', '`getModel()`', '`seal_model()`']
+              - ['scenarios', '`save_scenario()`', '`load_scenario()`', '`getScenario()`', '`seal_scenario()`']
+            columns: '(auto, 1.05fr, 1.05fr, 1fr, 1fr)'
+          - code: |
+              save_model(TOY)
+              TOY <- load_model("TOY")
+              BASE <- save_scenario(BASE)
+              BASE <- load_scenario("BASE")
+      - title: File formats
+        items:
+          - table:
+              - ['`set_save_format()`', '`"arrow"`, `"parquet"`, `"csv"`']
+              - ['`set_save_compression()`', '`"zstd"`, `"lz4"`, `"uncompressed"`']
+              - ['`set_save_compression_level()`', '1 to 22, for `"zstd"`']
+            columns: '(auto, 1fr)'
+          - code: |
+              set_save_format("parquet")
+              save_scenario(BASE, format = "csv")
+            eval: false
+            note: 'For the session, or for one save. Files for the solver: `set_exchange_format()`.'
+
+panels:
+  - title: Datasets
+    break: page
+    items:
+      - fn: save_dataset
+        args: [x, name, fun, args, materialize]
+        note: 'A table, or the call that makes it.'
+      - code: |
+          save_dataset(WIND_CF, "wind_cf")
+          load_dataset("wind_cf")
+        output: 4
+        output_width: 38
+      - code: |
+          save_dataset(
+            name = "profiles",
+            fun = "energyRt::topia_profiles",
+            args = list(regions = c("R01", "R02"))
+          )
+        eval: false
+        note: 'A generating call, its result stored with it; `materialize = FALSE` stores the call alone.'
+      - fn: load_dataset
+        args: [name, hash, evaluate]
+        note: '`evaluate = TRUE` runs the call again and compares the results.'
+
+  - title: Memory and disk
+    items:
+      - table:
+          - ['`to_disk()`', 'a scenario''s tables into its folder']
+          - ['`to_memory()`', 'the tables back into the object']
+          - ['`isInMemory()`, `isOnDisk()`', 'where they are']
+        columns: '(1.1fr, 1fr)'
+      - code: |
+          BASE <- to_memory(BASE)
+          isInMemory(BASE)
+        output: 2
+        output_width: 38
+      - text: 'The default for new scenarios is the project''s: `create_project(ondisk = )`, `TRUE`, `FALSE` or `"auto"` by size. One scenario: `interpolate_model(ondisk = )`.'
+
+  - title: Versions
+    break: column
+    items:
+      - code: |
+          seal_model(TOY)
+          list_versions()[,
+            c("name", "version", "status")]
+        output: 5
+        output_width: 38
+        note: 'A sealed version is kept under its content hash and is never rewritten. Models, repositories and scenarios refer to sealed versions; anything else is copied into the folder that uses it.'
+      - fn: list_dependents
+        args: [x, type, version, recursive]
+        note: 'What refers to an entry.'
+      - fn: unseal_model
+        args: [x]
+        note: 'Also `unseal_repository()`, `unseal_dataset()`, `unseal_scenario()`.'
+      - fn: load_model
+        args: [name, hash]
+        note: 'One version, by its short hash.'
+      - fn: relink_scenario
+        args: [scenario, model]
+        note: 'Point a saved scenario at another stored model.'
+      - fn: model_hash
+        args: [object]
+        note: 'The content hash; also `repository_hash()`, `dataset_hash()`, `object_hash()`.'
+
+  - title: Excel workbooks
+    items:
+      - code: |
+          write_technology_xlsx(EGAS,
+            "technologies.xlsx")
+          tech <- read_technology_xlsx(
+            "technologies.xlsx")
+          names(tech)
+        output: 2
+        output_width: 38
+        note: 'One sheet per technology; needs *openxlsx*.'
+      - fn: write_technology_xlsx
+        args: [x, path, include_empty, info]
+        note: 'One technology, or a list of them.'
+      - fn: read_technology_xlsx
+        args: [path, sheet, as_repository]
+        note: 'A list, or a repository.'
+
+  - title: The registry
+    break: column
+    items:
+      - code: |
+          reg <- load_registry()
+          reg[, c("type", "name", "parent")]
+        output: 9
+        output_width: 38
+        note: 'One row per saved entry and run.'
+      - fn: find_in_registry
+        args: [reg, type, name, parent, variant]
+        note: 'Rows by exact match.'
+      - fn: refresh_registry
+        args: [root, write]
+        note: 'Rebuild it from the folders on disk.'
+      - fn: get_status
+        args: [x, type]
+        note: 'Sealed, marked, runs, size on disk and lineage of an entry.'
+
+  - title: Clean up
+    items:
+      - fn: drop_solver_outputs
+        args: [object, runs, dry_run]
+        note: 'Solver files of runs whose solution has been read.'
+      - fn: mark_delete
+        args: [x, importance, type]
+        note: 'Queue an entry; `unmark_delete()` takes it back.'
+      - fn: delete_marked
+        args: [types, max_importance, dry_run]
+        note: 'Delete the queue; `dry_run = TRUE` is the default.'
+
+  - title: Process specs
+    items:
+      - code: |
+          process_to_spec(EGAS, "EGAS.yml")
+          EGAS <- process_from_spec("EGAS.yml")
+        note: 'A technology, storage or trade as a YAML or JSON file.'
+      - fn: read_process_spec
+        args: [spec]
+        note: 'The file as a list.'
+      - fn: process_spec_code
+        args: [spec]
+        note: 'The constructor call of a spec, as text.'
+      - fn: process_designer
+        args: [spec, dir]
+        note: 'A browser form that edits a spec; needs *shiny*.'
+
+  - title: Copy and move
+    break: column
+    items:
+      - table:
+          - ['**copy**', '**move**']
+          - ['`copy_project()`', '`move_project()`']
+          - ['`copy_dataset()`', '`move_dataset()`']
+          - ['`copy_repository()`', '`move_repository()`']
+          - ['`copy_model()`', '`move_model()`']
+          - ['`copy_scenario()`', '`move_scenario()`']
+        columns: '(1fr, 1fr)'
+      - code: |
+          copy_scenario("BASE",
+            to = "archive",
+            name = "BASE_2026")
+        eval: false
+        note: '`to`: the folder of another project.'
+
+  - title: Share
+    items:
+      - fn: prepare_for_sharing
+        args: [object, path, scope, keep_runs, keep_reports]
+        note: 'A copy without solver files, machine paths and user names.'
+      - fn: check_local_details
+        args: [object]
+        note: 'Files that still carry them.'
+
+  - title: Stores elsewhere
+    items:
+      - table:
+          - ['`set_datasets_path()`', 'datasets']
+          - ['`set_repositories_path()`', 'repositories']
+          - ['`set_models_path()`', 'models']
+          - ['`set_scenarios_path()`', 'scenarios']
+          - ['`set_reports_path()`', 'reports']
+          - ['`set_levcost_cache_path()`', 'levelized costs']
+        columns: '(1.5fr, 1fr)'
+      - text: 'One store on another disk, for the session; `open_project()` sets all of them. `set_path_builder()` changes how folders are named.'
+
+see_also: [workflow, solvers, reports, results]

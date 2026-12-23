@@ -81,9 +81,9 @@ test_that("declared defaults are what the getters return", {
     expect_identical(get_scenarios_path(),
                      file.path(get_project_root(), "scenarios"))
     expect_true(startsWith(get_project_root(), .fix_path(tempdir())))
-    expect_identical(get_storage_format(), "arrow")
-    expect_identical(get_storage_compression(), "zstd")
-    expect_identical(get_storage_compression_level(), 15L)
+    expect_identical(get_save_format(), "arrow")
+    expect_identical(get_save_compression(), "zstd")
+    expect_identical(get_save_compression_level(), 15L)
     # exchange files live for one solve: cheaper codec by default
     expect_identical(get_exchange_format(), "arrow")
     expect_identical(get_exchange_compression(), "lz4")
@@ -115,24 +115,24 @@ test_that("the default solver matches the solver_options preset it names", {
 
 test_that("an R option beats an environment variable beats the default", {
   with_clean_options({
-    options(energyRt.storage_format = NULL)
-    withr_env <- Sys.getenv("ENERGYRT_STORAGE_FORMAT", unset = NA)
+    options(energyRt.save_format = NULL)
+    withr_env <- Sys.getenv("ENERGYRT_SAVE_FORMAT", unset = NA)
     on.exit({
-      if (is.na(withr_env)) Sys.unsetenv("ENERGYRT_STORAGE_FORMAT")
-      else Sys.setenv(ENERGYRT_STORAGE_FORMAT = withr_env)
+      if (is.na(withr_env)) Sys.unsetenv("ENERGYRT_SAVE_FORMAT")
+      else Sys.setenv(ENERGYRT_SAVE_FORMAT = withr_env)
     }, add = TRUE)
 
-    Sys.unsetenv("ENERGYRT_STORAGE_FORMAT")
-    expect_identical(.en_opt_source("storage_format"), "default")
-    expect_identical(get_storage_format(), "arrow")
+    Sys.unsetenv("ENERGYRT_SAVE_FORMAT")
+    expect_identical(.en_opt_source("save_format"), "default")
+    expect_identical(get_save_format(), "arrow")
 
-    Sys.setenv(ENERGYRT_STORAGE_FORMAT = "csv")
-    expect_identical(.en_opt_source("storage_format"), "envvar")
-    expect_identical(get_storage_format(), "csv")
+    Sys.setenv(ENERGYRT_SAVE_FORMAT = "csv")
+    expect_identical(.en_opt_source("save_format"), "envvar")
+    expect_identical(get_save_format(), "csv")
 
-    options(energyRt.storage_format = "parquet")
-    expect_identical(.en_opt_source("storage_format"), "option")
-    expect_identical(get_storage_format(), "parquet")
+    options(energyRt.save_format = "parquet")
+    expect_identical(.en_opt_source("save_format"), "option")
+    expect_identical(get_save_format(), "parquet")
   })
 })
 
@@ -270,7 +270,7 @@ test_that("en_config_write()/en_config_read() round-trip", {
   }, add = TRUE)
 
   with_clean_options({
-    cfg <- list(storage_format = "parquet", scenarios_path = "scen/")
+    cfg <- list(save_format = "parquet", scenarios_path = "scen/")
     expect_silent(suppressMessages(en_config_write(cfg, global = FALSE)))
     expect_true(file.exists(en_config_path(global = FALSE)))
     expect_identical(en_config_read(global = FALSE), cfg)
@@ -289,24 +289,24 @@ test_that("the config file fills only options the user has not set", {
 
   with_clean_options({
     suppressMessages(en_config_write(
-      list(storage_format = "parquet", storage_compression = "lz4"),
+      list(save_format = "parquet", save_compression = "lz4"),
       global = FALSE
     ))
 
     # nothing set -> the config supplies both
-    options(energyRt.storage_format = NULL, energyRt.storage_compression = NULL)
-    Sys.unsetenv(c("ENERGYRT_STORAGE_FORMAT", "ENERGYRT_STORAGE_COMPRESSION"))
+    options(energyRt.save_format = NULL, energyRt.save_compression = NULL)
+    Sys.unsetenv(c("ENERGYRT_SAVE_FORMAT", "ENERGYRT_SAVE_COMPRESSION"))
     .en_apply_config()
-    expect_identical(get_storage_format(), "parquet")
-    expect_identical(get_storage_compression(), "lz4")
+    expect_identical(get_save_format(), "parquet")
+    expect_identical(get_save_compression(), "lz4")
 
     # an env var outranks the config file
-    options(energyRt.storage_format = NULL, energyRt.storage_compression = NULL)
-    Sys.setenv(ENERGYRT_STORAGE_FORMAT = "csv")
-    on.exit(Sys.unsetenv("ENERGYRT_STORAGE_FORMAT"), add = TRUE)
+    options(energyRt.save_format = NULL, energyRt.save_compression = NULL)
+    Sys.setenv(ENERGYRT_SAVE_FORMAT = "csv")
+    on.exit(Sys.unsetenv("ENERGYRT_SAVE_FORMAT"), add = TRUE)
     .en_apply_config()
-    expect_identical(get_storage_format(), "csv")
-    expect_identical(get_storage_compression(), "lz4")
+    expect_identical(get_save_format(), "csv")
+    expect_identical(get_save_compression(), "lz4")
   })
 })
 
@@ -345,7 +345,7 @@ test_that("en_config_show() reports the source of every option", {
     expect_true(is.data.frame(res))
     expect_setequal(res$option, .en_option_names())
     expect_identical(res$source[res$option == "scenarios_path"], "option")
-    expect_identical(res$source[res$option == "storage_compression_level"],
+    expect_identical(res$source[res$option == "save_compression_level"],
                      "default")
   })
 })

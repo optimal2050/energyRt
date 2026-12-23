@@ -937,7 +937,7 @@ en_characters_to_factors,rapi,rapi:exported,"","","","","","","","",I,glpk,"",te
 en_factors_to_characters,rapi,rapi:exported,"","","","","","","","",I,glpk,"",test-storage-dictionary.R,tagged
 data2disk,rapi,rapi:exported,"","","","","","","","",I,glpk,"",test-storage-dictionary.R,tagged
 obj2mem,rapi,rapi:exported,"","","","","","","","",I,glpk,"",test-storage-dictionary.R,tagged
-get_storage_dictionary,rapi,rapi:exported,"","","","","","","","",I,glpk,"",test-storage-dictionary.R,tagged
+get_save_dictionary,rapi,rapi:exported,"","","","","","","","",I,glpk,"",test-storage-dictionary.R,tagged
 .derive_storage_part_stock,rapi,rapi:internal,"","","","","","","","",S,glpk,"",test-storage-part-stock.R,tagged
 .stg_stock_from_ratios,rapi,rapi:internal,"","","","","","","","",S,glpk,"",test-storage-part-stock.R,tagged
 subset_model_regions,rapi,rapi:exported,"","","","","","","","",U,glpk,"",test-subset_regions.R;test-subset_regions_levels.R,tagged

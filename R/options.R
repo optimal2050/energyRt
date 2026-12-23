@@ -233,19 +233,19 @@ options::define_option(
   default = list()
 )
 
-# Storage and exchange formats ################################################
-# Two distinct roles, two distinct options. STORAGE is the codec of the on-disk
+# Save and exchange formats ###################################################
+# Two distinct roles, two distinct options. SAVE is the codec of the on-disk
 # tables that outlive the session (scenario parameter/variable stores, the
 # model/repository/dataset stores). EXCHANGE is the codec of the files handed to
 # the JuMP / Pyomo solvers in a run folder, written once and read once.
-# They pull in opposite directions -- storage trades CPU for lasting size,
+# They pull in opposite directions -- saving trades CPU for lasting size,
 # exchange wants the write and the read cheap -- so their compression defaults
 # differ.
 
 options::define_option(
-  "storage_format",
+  "save_format",
   desc = paste(
-    "On-disk table storage format: 'arrow' (IPC), 'parquet', or 'csv';",
+    "Format of the saved tables: 'arrow' (IPC), 'parquet', or 'csv';",
     "'feather' and 'ipc' mean arrow. Both support lazy filtered",
     "reads. Size depends far more on DICTIONARY ENCODING than on the",
     "container: parquet dictionary-encodes repeated strings itself, arrow",
@@ -257,7 +257,7 @@ options::define_option(
 )
 
 options::define_option(
-  "storage_dictionary",
+  "save_dictionary",
   desc = paste(
     "Dictionary-encode a stored table's SET columns (write them as factors,",
     "so Arrow stores integer codes plus one copy of each label). Only columns",
@@ -273,14 +273,14 @@ options::define_option(
 )
 
 options::define_option(
-  "storage_compression",
-  desc = "Storage compression codec: 'zstd', 'lz4', or 'uncompressed'.",
+  "save_compression",
+  desc = "Compression codec of saved tables: 'zstd', 'lz4', or 'uncompressed'.",
   default = "zstd"
 )
 
 options::define_option(
-  "storage_compression_level",
-  desc = "Storage compression level (codec-dependent; ZSTD supports 1-22).",
+  "save_compression_level",
+  desc = "Compression level of saved tables (codec-dependent; ZSTD supports 1-22).",
   default = 15L
 )
 
@@ -621,7 +621,7 @@ options::define_option(
 #' @rdname en_option
 #' @export
 #' @examples
-#' get_option("storage_format")
+#' get_option("save_format")
 set_option <- function(name, value) {
   options::opt_set(name, value, env = "energyRt")
 }
@@ -1092,14 +1092,16 @@ get_profile_dir <- function() {
   options::opt("profile_dir")
 }
 
-# Storage format ##############################################################
+# Save format #################################################################
 
-#' On-disk table storage options
+#' Format of saved tables
 #'
 #' @description
 #' Getters / setters for the codec of the tables energyRt writes to disk: a
 #' scenario's parameter and variable stores, and the model / repository /
-#' dataset stores. `"arrow"` (Arrow IPC) and `"parquet"` both compress and
+#' dataset stores. The format is the default of `format =` in [save_scenario()] and the
+#' other `save_*()` functions, and applies to the tables a scenario writes when
+#' it is kept on disk. `"arrow"` (Arrow IPC) and `"parquet"` both compress and
 #' both support lazy, filtered reads through `open_dataset()`; parquet is
 #' smaller, arrow reads faster. `"feather"`, the former name of the IPC
 #' format, is still accepted and means `"arrow"`. `"csv"` is uncompressed and loses column
@@ -1107,9 +1109,9 @@ get_profile_dir <- function() {
 #'
 #' The format is recorded in the store's manifest and is authoritative when an
 #' existing store is rewritten, so changing this option never mixes codecs
-#' inside one store. The content-addressed stores ([save_model()],
-#' [save_repository()], [save_dataset()]) pin parquet regardless, because their
-#' identity is a content hash that must be reproducible.
+#' inside one store. The stores of [save_model()], [save_repository()] and
+#' [save_dataset()] follow it too: their content hash does not depend on the
+#' format.
 #'
 #' For the files handed to a solver, see [get_exchange_format()].
 #'
@@ -1121,11 +1123,11 @@ get_profile_dir <- function() {
 #' @return the option value (getters) or the previous value, invisibly (setters).
 #'
 #' @family options
-#' @rdname storage_format
+#' @rdname save_format
 #' @export
 #' @examples
-#' get_storage_format()
-get_storage_format <- function() .arrow_format(options::opt("storage_format"))
+#' get_save_format()
+get_save_format <- function() .arrow_format(options::opt("save_format"))
 
 # A format argument of the setters: "arrow", "parquet" or "csv". "feather",
 # the former name of "arrow", is accepted with a note.
@@ -1140,54 +1142,54 @@ get_storage_format <- function() .arrow_format(options::opt("storage_format"))
 }
 
 #' @family options
-#' @rdname storage_format
+#' @rdname save_format
 #' @export
-set_storage_format <- function(format = c("arrow", "parquet", "csv")) {
+set_save_format <- function(format = c("arrow", "parquet", "csv")) {
   format <- .format_arg(format)
-  options::opt_set("storage_format", format)
+  options::opt_set("save_format", format)
 }
 
 #' @family options
-#' @rdname storage_format
+#' @rdname save_format
 #' @export
-get_storage_compression <- function() options::opt("storage_compression")
+get_save_compression <- function() options::opt("save_compression")
 
 #' @family options
-#' @rdname storage_format
+#' @rdname save_format
 #' @export
-set_storage_compression <- function(codec = c("zstd", "lz4", "uncompressed")) {
+set_save_compression <- function(codec = c("zstd", "lz4", "uncompressed")) {
   codec <- match.arg(codec)
-  options::opt_set("storage_compression", codec)
+  options::opt_set("save_compression", codec)
 }
 
 #' @family options
-#' @rdname storage_format
+#' @rdname save_format
 #' @export
-get_storage_compression_level <- function() {
-  options::opt("storage_compression_level")
+get_save_compression_level <- function() {
+  options::opt("save_compression_level")
 }
 
 #' @family options
-#' @rdname storage_format
+#' @rdname save_format
 #' @export
-set_storage_compression_level <- function(level = 15L) {
-  options::opt_set("storage_compression_level", as.integer(level))
+set_save_compression_level <- function(level = 15L) {
+  options::opt_set("save_compression_level", as.integer(level))
 }
 
 #' @family options
-#' @rdname storage_format
+#' @rdname save_format
 #' @export
-get_storage_dictionary <- function() {
-  isTRUE(options::opt("storage_dictionary"))
+get_save_dictionary <- function() {
+  isTRUE(options::opt("save_dictionary"))
 }
 
 #' @family options
-#' @rdname storage_format
+#' @rdname save_format
 #' @export
-set_storage_dictionary <- function(dictionary = TRUE) {
+set_save_dictionary <- function(dictionary = TRUE) {
   stopifnot(is.logical(dictionary), length(dictionary) == 1L,
             !is.na(dictionary))
-  options::opt_set("storage_dictionary", dictionary)
+  options::opt_set("save_dictionary", dictionary)
 }
 
 # Exchange format #############################################################
@@ -1202,14 +1204,14 @@ set_storage_dictionary <- function(dictionary = TRUE) {
 #' Julia one.
 #'
 #' These files live for the duration of one solve, which is why the compression
-#' default is cheaper here than for storage ([get_storage_compression()]).
+#' default is cheaper here than for saved tables ([get_save_compression()]).
 #'
 #' A solver preset's `export_format` / `import_format` overrides these options
 #' for that solve, and the two directions stay independent -- Arrow input with
 #' CSV output is a legal combination. Setting a preset's `export_format` to
 #' `"SQLite"` (Pyomo) or `"RData"` (Julia) selects the legacy exchange.
 #'
-#' @inheritParams set_storage_format
+#' @inheritParams set_save_format
 #'
 #' @return the option value (getters) or the previous value, invisibly (setters).
 #'

@@ -74,11 +74,11 @@ test_that("arrow exchange solves identically to the legacy format (Julia + Pyomo
 
 ax_local_opts <- function(env = parent.frame()) {
   old <- list(
-    sf = get_storage_format(), sc = get_storage_compression(),
+    sf = get_save_format(), sc = get_save_compression(),
     xf = get_exchange_format(), xc = get_exchange_compression())
   expr <- bquote({
     old <- .(old)
-    set_storage_format(old$sf); set_storage_compression(old$sc)
+    set_save_format(old$sf); set_save_compression(old$sc)
     set_exchange_format(old$xf); set_exchange_compression(old$xc)
   })
   do.call(on.exit, list(expr, add = TRUE), envir = env)
@@ -87,13 +87,13 @@ ax_local_opts <- function(env = parent.frame()) {
 
 test_that("storage and exchange codecs are independent options", {
   ax_local_opts()
-  set_storage_format("parquet"); set_exchange_format("arrow")
-  expect_identical(get_storage_format(), "parquet")
+  set_save_format("parquet"); set_exchange_format("arrow")
+  expect_identical(get_save_format(), "parquet")
   expect_identical(get_exchange_format(), "arrow")
 
   # each writer reads its own family
-  expect_identical(formals(save_scenario)$format, quote(get_storage_format()))
-  expect_identical(formals(data2disk)$format, quote(get_storage_format()))
+  expect_identical(formals(save_scenario)$format, quote(get_save_format()))
+  expect_identical(formals(data2disk)$format, quote(get_save_format()))
   expect_identical(formals(.write_exchange_table)$format,
                    quote(get_exchange_format()))
 
@@ -214,7 +214,7 @@ test_that("empty tables are not written", {
 
 test_that(".store_format prefers the files, then the manifest, then the option", {
   ax_local_opts()
-  set_storage_format("parquet")
+  set_save_format("parquet")
   d <- file.path(tempdir(), "ax_sf"); unlink(d, recursive = TRUE)
   dir.create(file.path(d, "data"), recursive = TRUE)
 
@@ -261,7 +261,7 @@ test_that("an interpolation write-back keeps the store's codec", {
   skip_if(is.null(tm), "fixtures/testing-models.R not available")
   source(tm, local = TRUE)
 
-  set_storage_format("arrow")
+  set_save_format("arrow")
   store <- file.path(tempdir(), "ax_wb"); unlink(store, recursive = TRUE)
   on.exit(unlink(store, recursive = TRUE), add = TRUE)
   sc <- suppressWarnings(suppressMessages(
@@ -273,7 +273,7 @@ test_that("an interpolation write-back keeps the store's codec", {
   expect_gt(length(pdirs), 0)
   exts <- unique(unlist(lapply(pdirs, function(p)
     tools::file_ext(list.files(file.path(p, "data"))))))
-  expect_identical(exts, "arrow")          # storage_format honoured, not csv
+  expect_identical(exts, "arrow")          # save_format honoured, not csv
 
   # every parameter still reads (a mixed directory would stop() here)
   md <- .materialize_modInp(sc)
@@ -283,8 +283,8 @@ test_that("an interpolation write-back keeps the store's codec", {
 
 test_that("'feather' is the deprecated name of the arrow format", {
   ax_local_opts()
-  expect_message(set_storage_format("feather"), "deprecated; use 'arrow'")
-  expect_identical(get_storage_format(), "arrow")
+  expect_message(set_save_format("feather"), "deprecated; use 'arrow'")
+  expect_identical(get_save_format(), "arrow")
   expect_message(set_exchange_format("feather"), "deprecated; use 'arrow'")
   expect_identical(get_exchange_format(), "arrow")
   expect_identical(.arrow_format(c("feather", "IPC", "arrow", "parquet", "SQLite")),

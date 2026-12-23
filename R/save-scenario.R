@@ -1470,7 +1470,7 @@ NULL
 # Written last, once the payload is in place.
 .modout_manifest_write <- function(store_dir, run_id = "", rec = NULL,
                                    stage = "solved", objective = NA_real_,
-                                   format = get_storage_format()) {
+                                   format = get_save_format()) {
   vdir <- fp(store_dir, "variables")
   nms <- if (dir.exists(vdir)) {
     sort(basename(list.dirs(vdir, recursive = FALSE)))

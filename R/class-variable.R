@@ -488,7 +488,7 @@ get_variable <- function(object, name, data = TRUE) {
 
 # Write the in-memory entries under `<store_dir>/duals/`; entries already on
 # disk are repointed there.
-.duals_to_disk <- function(duals, store_dir, format = get_storage_format()) {
+.duals_to_disk <- function(duals, store_dir, format = get_save_format()) {
   for (k in .DUAL_KINDS) {
     for (nm in names(duals[[k]])) {
       v <- duals[[k]][[nm]]

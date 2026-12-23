@@ -650,16 +650,21 @@ drop_solver_outputs <- function(object, runs = NULL, dry_run = TRUE,
   if (identical(scope, "share") && !keep_solver) {
     # user-authored solver templates and constraint code can carry anything
     n_cns <- length(scen@modInp@user_constraints)
-    n_cst <- length(scen@modInp@user_costs)
+    # `user_costs` holds the vTotalUserCosts equation, one string with every
+    # term, or the "= 0" form when there are none; the copy keeps the latter
+    has_cst <- length(.unwrap_user_costs(scen@modInp@user_costs)) > 0
     scen@modInp@user_constraints <- list()
-    scen@modInp@user_costs <- character()
+    if (has_cst) scen@modInp@user_costs <- .wrap_user_costs(character())
     # Dropping these changes the OPTIMUM: a shared scenario re-solves without
     # the custom constraints and without the custom cost terms, so silence here
     # reads as "the model got cheaper for no reason".
-    if (n_cns + n_cst > 0) {
+    if (n_cns > 0 || has_cst) {
+      dropped <- c(if (n_cns > 0) paste(n_cns, "custom constraint(s)"),
+                   if (has_cst) "the custom cost terms")
+      dropped <- paste(dropped, collapse = " and ")
       cli::cli_warn(c(
         "Shared scenario drops user-authored model code.",
-        "i" = "{n_cns} custom constraint(s) and {n_cst} custom cost term(s) removed; the shared copy will solve to a different objective.",
+        "i" = "Removed: {dropped}; the shared copy will solve to a different objective.",
         "i" = "Use {.code keep_solver = TRUE} to retain them."))
     }
   }

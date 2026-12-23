@@ -208,7 +208,7 @@ save_model <- function(
     embed_datasets = NULL,
     mode = NULL,
     registry = TRUE,
-    format = get_storage_format(),
+    format = get_save_format(),
     overwrite = FALSE,
     rehash = TRUE,
     verbose = isVerbose()) {
@@ -1323,7 +1323,7 @@ save_repository <- function(
     path = NULL,
     embed_datasets = NULL,
     registry = TRUE,
-    format = get_storage_format(),
+    format = get_save_format(),
     overwrite = FALSE,
     rehash = TRUE,
     verbose = isVerbose()) {
@@ -1826,7 +1826,7 @@ dataset_hash <- function(x) {
 #' # or store the CALL that makes it -- `fun` is a namespaced name, and the
 #' # payload is left out entirely -- and materialize it on demand
 #' save_dataset(name = "profiles", fun = "energyRt::topia_profiles",
-#'              args = list(regions = c("W1", "W2")), materialize = FALSE)
+#'              args = list(regions = c("R01", "R02")), materialize = FALSE)
 #' load_dataset("profiles", evaluate = TRUE)
 #' }
 save_dataset <- function(
@@ -1837,7 +1837,7 @@ save_dataset <- function(
     materialize = TRUE,
     path = NULL,
     registry = TRUE,
-    format = get_storage_format(),
+    format = get_save_format(),
     overwrite = FALSE,
     rehash = TRUE,
     memo = "",
