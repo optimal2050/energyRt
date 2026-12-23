@@ -92,6 +92,19 @@ test_that("a series that scales an efficiency is labelled on both ends", {
   expect_true("cinp2use: 1 \u00d7 WT" %in% txt)
 })
 
+test_that("a grouped output shows its share, with or without cact2cout", {
+  chp <- function(...) newTechnology("ECHP", input = data.frame(comm = "COA"),
+    output = data.frame(comm = c("ELC", "HEA"), group = "o"),
+    group = data.frame(group = "o"),
+    ceff = data.frame(comm = c("ELC", "HEA"), use2cact = c(0.35, 2.1),
+                      grp.share.up = c(NA, 0.7), ...))
+  txt <- dm_text(draw(chp()))
+  expect_true(all(c("[0,1]", "[0,0.70]") %in% txt))
+  txt <- dm_text(draw(chp(cact2cout = 1)))
+  expect_true("cact2cout: 1\n[0,0.70]" %in% txt)
+  expect_false("[0,0.70]" %in% txt)
+})
+
 test_that("label_size sets the labels inside the box and what follows them", {
   sizes <- function(...) {
     grDevices::pdf(NULL)

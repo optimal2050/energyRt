@@ -1191,6 +1191,8 @@ continue. Upgrading from 0.50 is not a drop-in: see *Breaking changes*.
 
 ## Bug fixes
 
+* `draw()` shows the share range of a grouped output also when it has no `cact2cout`.
+
 * `levcost()` with the solver holds each input at its end share in the `max_<output>_max_<input>` cases; they all repeated the cheapest mix.
 
 * `cvarom` and `avarom` of a technology count in the cost also when it has no `varom`; they were left out of the model, and of `levcost()`.

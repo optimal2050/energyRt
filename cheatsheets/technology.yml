@@ -551,8 +551,8 @@ panels:
               comm = c("COA", "BIO",
                        "ELC", "HEA"),
               cinp2ginp = c(1, 1, NA, NA),
-              use2cact = c(NA, NA, 0.35, 0.5),
-              grp.share.up = c(NA, 0.3, 1, 1)
+              use2cact = c(NA, NA, 0.35, 2.1),
+              grp.share.up = c(NA, 0.3, 1, 0.7)
             )
           )
           draw(ECHP, COA)
@@ -564,7 +564,7 @@ panels:
 
   - title: '`levcost()` - levelized cost'
     items:
-      - text: 'Cost of a GWh of activity, all of it **ELC** or **HEA**, with the most coal or the most biomass.'
+      - text: 'Cost of a GWh of activity and of each output, with the most coal or the most biomass.'
       - figure: |
           ECHP <- update(ECHP,
             varom = list(acomm = "SO2",
@@ -584,7 +584,7 @@ panels:
         h: 3.55
         height: 49mm
         show_code: true
-        note: '**max ELC + BIO**: all output is **ELC**, with the most **BIO**. **max ELC**: the cheapest fuel mix.'
+        note: '**max ELC**: only electricity. **max HEA**: 70% heat, 30% electricity; the **HEA** bars put all costs on heat.'
         alt: Levelized cost of ECHP per GWh of activity, electricity and heat, with the most coal and the most biomass
 
   - title: All steps in one call
@@ -617,8 +617,8 @@ panels:
               comm = c("COA", "BIO",
                        "ELC", "HEA"),
               cinp2ginp = c(1, 1, NA, NA),
-              use2cact = c(NA, NA, 0.35, 0.5),
-              grp.share.up = c(NA, 0.3, 1, 1)
+              use2cact = c(NA, NA, 0.35, 2.1),
+              grp.share.up = c(NA, 0.3, 1, 0.7)
             ),
             aeff = list(
               acomm = c("SO2", "NOx", "WAT"),

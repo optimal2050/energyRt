@@ -460,6 +460,25 @@ utils::globalVariables(
   }
 
 
+  # a grouped output shows the range of its share also without `cact2cout`
+  if (nrow(gcom_par) > 0) {
+    g_out <- filter(gcom_par, io == "cout")
+    bare <- g_out |>
+      filter(!comm %in% g_out$comm[grepl("cout", g_out$parameter)]) |>
+      filter(!duplicated(comm))
+    if (nrow(bare) > 0) {
+      bare$parameter <- "cact2cout"
+      bare$lab_par <- vapply(bare$comm, function(k) {
+        d <- object@ceff[object@ceff$comm %in% k, , drop = FALSE]
+        lo <- stats::na.omit(c(d$grp.share.lo, d$grp.share.fx))
+        up <- stats::na.omit(c(d$grp.share.up, d$grp.share.fx))
+        paste0("[", format_number(if (length(lo)) min(lo) else 0), ",",
+               format_number(if (length(up)) max(up) else 1), "]")
+      }, character(1))
+      gcom_par <- bind_rows(gcom_par, bare)
+    }
+  }
+
   # inputs to draw_process ####
   grouped_com_inputs <- gcom_par |>
     bind_rows(geff) |>
