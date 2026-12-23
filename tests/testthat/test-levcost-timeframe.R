@@ -176,3 +176,28 @@ test_that(".levcost_scale_af() keeps keys, years and unrelated rows", {
   expect_equal(o$af.up, 0.4)
   expect_equal(o$region, "R1_v1")
 })
+
+# Covers the R API: levcost()
+test_that("a weather factor on an efficiency is not taken for an availability", {
+  skip_if_no_solver()
+  W <- newWeather("W", timeframe = "ANNUAL", weather = data.frame(wval = 0.5))
+  mk <- function(...) newTechnology("PP", input = list(comm = "COA"),
+    output = list(comm = "ELC"), ceff = list(comm = "COA", cinp2use = 0.4),
+    invcost = list(invcost = 100), olife = 30, ...)
+  run <- function(tech, ...) suppressWarnings(suppressMessages(levcost(
+    tech, fuel_costs = c(COA = 3), weather = W, cache = FALSE, verbose = FALSE, ...)))
+  eff <- mk(weather = list(weather = "W", comm = "COA", wcinp2use = 1))
+  cost <- function(r) {
+    d <- r$cost_breakdown_npv
+    stats::setNames(d$value, d$component)[c("eac", "input")]
+  }
+  plain <- cost(run(mk()))
+  weath <- cost(run(eff, calendar = newCalendar()))
+  # half the efficiency: the same plant, twice the fuel
+  expect_equal(weath, plain * c(1, 2), tolerance = 5e-5)
+  expect_error(run(eff), "wcinp2use")
+  expect_error(run(eff, timeframe = "ANNUAL"), "wcinp2use")
+  f <- .levcost_annual_blockers
+  expect_match(f(mk(weather = list(weather = "W", wafs.up = 1), afs = list(timeslice = "ANNUAL", afs.up = 1))),
+               "wafs.up", all = FALSE)
+})

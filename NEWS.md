@@ -1193,6 +1193,8 @@ continue. Upgrading from 0.50 is not a drop-in: see *Breaking changes*.
 
 * `levcost()` prices a technology that declares an availability under its weather factor (`af.up` with `waf.up`) on the annual timeframe: the factor scales the bound, as in the model. It stopped with a repeated key.
 
+* `levcost()` uses the native timeframe for a technology whose weather series scales something else than its availability, as `wcinp2use`; it took the series for an annual availability.
+
 * `draw()` shows the share range of a grouped output also when it has no `cact2cout`.
 
 * `levcost()` with the solver holds each input at its end share in the `max_<output>_max_<input>` cases; they all repeated the cheapest mix.

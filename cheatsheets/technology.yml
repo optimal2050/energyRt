@@ -150,7 +150,7 @@ bands:
                   - ['**wcact2cout**', 'of **cact2cout**', '1']
                 columns: '(auto, 1fr, auto)'
                 small: true
-      - title: 'All parameters that `draw()` shows - not a real process'
+      - title: 'All parameters that `draw()` shows'
         items:
           - figure: |
               local({
@@ -202,6 +202,13 @@ bands:
                 energyRt::draw(TECH, inp2, area = "fill", box_width = 0.62,
                   box_height = 0.86, font_spacing = 0.028,
                   process_name_fontsize = 10, process_desc_fontsize = 7.5)
+                # the note in the center of the box
+                grid::grid.circle(0.5, 0.5, grid::unit(0.92, "inches"),
+                  gp = grid::gpar(fill = grDevices::adjustcolor("white", 0.9), col = NA))
+                grid::grid.text(
+                  "An overengineered\nprocess:\nevery parameter\nat once",
+                  0.5, 0.5, gp = grid::gpar(fontsize = 11.5, col = "grey30",
+                    fontface = "italic", lineheight = 1.1))
               })
             w: 6.15
             h: 5.95
@@ -585,10 +592,10 @@ panels:
             ggplot2::scale_y_continuous(
               labels = \(x) x * 1000)
         w: 3.9
-        h: 3.85
-        height: 53mm
+        h: 3.75
+        height: 51mm
         show_code: true
-        note: '**max ELC**: only electricity. **max HEA**: 70% heat, 30% electricity; the **HEA** bars put all costs on heat.'
+        note: '**max ELC**: only electricity; **max HEA**: 70% heat. No credit for the other output: **HEA** bears the cost of both. To add a credit, see the **Levelized cost** sheet.'
         alt: Levelized cost of ECHP per GWh of activity, electricity and heat, with the most coal and the most biomass
 
   - title: All steps in one call

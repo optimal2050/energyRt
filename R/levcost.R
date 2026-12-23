@@ -100,7 +100,8 @@
 #'       \code{"auto"} annualizes when that collapse is sound and prices natively
 #'       when it is not. It is unsound when a process carries more than one
 #'       \code{@weather} factor (the annual mean of a product is not the product of
-#'       the annual means, so the pair has no single annual equivalent) or has
+#'       the annual means, so the pair has no single annual equivalent), a weather
+#'       factor on something else than the availability (\code{wcinp2use}), or has
 #'       parameter rows pinned to a named sub-annual timeslice (the slice stops
 #'       existing). An explicit \code{"ANNUAL"} declines in those cases rather than
 #'       return a number built on an invalid collapse.}
@@ -494,7 +495,7 @@ setMethod("levcost", "trade", function(object, comm, name, ...) {
 # Can a process be priced on a collapsed ANNUAL timeframe?
 #
 # Annualization replaces the calendar with a single ANNUAL slice and rewrites
-# each weather profile as one annual capacity factor. Two things make that
+# each weather profile as one annual capacity factor. Three things make that
 # substitution invalid rather than merely approximate:
 #
 #   * MORE THAN ONE weather factor on one process. `.levcost_weatherize_annual()`
@@ -502,6 +503,8 @@ setMethod("levcost", "trade", function(object, comm, name, ...) {
 #     cannot be combined. Multiplying them does not help either: the
 #     annual mean of a product is not the product of the annual means unless the
 #     series are uncorrelated, so two factors have no single annual equivalent.
+#   * A FACTOR ON ANYTHING BUT `waf.*`. An efficiency, a cost or another bound
+#     (`wcinp2use`, `wvarom`, `wafs.up`) is not an annual availability.
 #   * SUB-ANNUAL parameter rows. A row pinned to a named timeslice refers to a
 #     slice the collapsed calendar no longer contains, so the model either fails
 #     its domain check or silently drops the row.
@@ -513,8 +516,15 @@ setMethod("levcost", "trade", function(object, comm, name, ...) {
   if (!is.list(techs)) techs <- list(techs)
   multi <- FALSE
   sub   <- character()
+  other <- character()
   for (t in techs) {
     if (methods::.hasSlot(t, "weather") && NROW(t@weather) > 1L) multi <- TRUE
+    if (methods::.hasSlot(t, "weather") && NROW(t@weather) > 0L) {
+      w <- t@weather
+      set <- vapply(w, function(v) is.numeric(v) && any(!is.na(v)), logical(1))
+      set <- grep("^w", names(w)[set], value = TRUE)
+      other <- c(other, setdiff(set, c("waf.lo", "waf.up", "waf.fx")))
+    }
     for (sl in methods::slotNames(t)) {
       if (sl == "weather") next
       d <- methods::slot(t, sl)
@@ -534,6 +544,10 @@ setMethod("levcost", "trade", function(object, comm, name, ...) {
       "more than one @weather factor on a single process -- each would become ",
       "its own annual availability row and they collide, and the annual mean of ",
       "a product is not the product of the annual means"))
+  if (length(other) > 0)
+    reasons <- c(reasons, paste0(
+      "a @weather factor on something else than the availability: ",
+      paste(unique(other), collapse = ", ")))
   if (length(sub) > 0)
     reasons <- c(reasons, paste0(
       "sub-annual parameter rows the collapsed calendar would not contain: ",
@@ -2604,8 +2618,12 @@ levcost_technology_ <- function(
   # something the collapse would misrepresent. The cells are scanned, not the
   # parent: a per-cluster weather row is one factor per cell, which is fine.
   annual_blockers <- .levcost_annual_blockers(tech_objects)
+  native_why <- ""
   if (identical(timeframe, "auto")) {
     timeframe <- if (length(annual_blockers) > 0) "native" else "ANNUAL"
+    if (length(annual_blockers) > 0)
+      native_why <- paste0(" It cannot be annualized: ",
+                           paste(annual_blockers, collapse = "; "), ".")
     if (identical(timeframe, "native") && verbose)
       .emit("levcost(): pricing '", tech_name, "' on its native timeframe; it ",
               "cannot be annualized -- ",
@@ -2631,7 +2649,7 @@ Price it with `timeframe = \"native\"` and a matching `calendar = `.",
            "timeslices of '", tech_name, "'",
            if (length(tf_need) > 0)
              paste0(" (timeframe ", paste(tf_need, collapse = "/"), ")") else "",
-           ". None was supplied, and levcost() does not pick one for you.",
+           ". None was supplied, and levcost() does not pick one for you.", native_why,
            call. = FALSE)
   }
 

@@ -73,7 +73,8 @@ for you.
 \code{"auto"} annualizes when that collapse is sound and prices natively
 when it is not. It is unsound when a process carries more than one
 \code{@weather} factor (the annual mean of a product is not the product of
-the annual means, so the pair has no single annual equivalent) or has
+the annual means, so the pair has no single annual equivalent), a weather
+factor on something else than the availability (\code{wcinp2use}), or has
 parameter rows pinned to a named sub-annual timeslice (the slice stops
 existing). An explicit \code{"ANNUAL"} declines in those cases rather than
 return a number built on an invalid collapse.}

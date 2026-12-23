@@ -159,4 +159,35 @@ panels:
           - 'A multi-region process is priced in its first region unless `by_region = TRUE`.'
           - 'The units are the model''s: cost unit per activity unit (`$units`).'
 
+  - title: Credit for a by-product
+    items:
+      - text: 'With two outputs, the cost of one bears the whole plant: the other earns nothing.'
+      - code: |
+          CHP <- newTechnology("CHP",
+            input = list(comm = "COA"),
+            output = data.frame(group = "o",
+              comm = c("ELC", "HEA")),
+            group = data.frame(group = "o"),
+            ceff = data.frame(
+              comm = c("ELC", "HEA"),
+              use2cact = c(0.35, 2.1),
+              grp.share.up = c(1, 0.7)),
+            invcost = list(invcost = 1800),
+            cap2act = 8760, olife = 30)
+          lcost <- function(x) {
+            lc <- levcost(x, fuel_costs = c(COA = 0.011))
+            with(lc$levcost_by_comm,
+                 tapply(value, scenario, sum))
+          }
+          lcost(CHP)
+        output: 2
+        output_width: 44
+      - text: 'A negative `cvarom` is a credit per unit of the by-product:'
+      - code: |
+          lcost(update(CHP, varom = list(
+            comm = "ELC", cvarom = -0.04)))["max_HEA"]
+        output: 2
+        output_width: 44
+        note: 'Heat, with its electricity sold at 0.04. Keep the credit below the cost of the by-product alone (`max_ELC`), or the mini-model has no finite optimum.'
+
 see_also: [technology, results, reports]
