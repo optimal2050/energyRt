@@ -1,14 +1,12 @@
 # Sheet: the technology class. Page 1 shows every parameter in one figure
-# (`bands`); page 2 builds a technology up, one feature per step; the rest is
-# the reference, every slot and column. Slot and column descriptions come from
-# the package help (`auto_gloss`).
+# (`bands`); page 2 builds a technology up, one feature per step.
 # Code lines: <= 42 characters in a column.
 title: Technology
 subtitle: '**technology**: the energyRt class of processes that convert input commodities into outputs, with their parameters, auxiliary flows, weather factors, and emissions from fuel combustion'
 class: technology
 full_class: true   # report and require every slot of the class
 accent: '#A93226'
-pages: 4
+pages: 2
 columns: 5   # page columns
 base: 7.0   # body text size, pt
 
@@ -285,8 +283,16 @@ bands:
                   - ['**@optimizeRetirement**', 'allow early retirement', 'FALSE']
                   - ['**@defVal**', 'own default values', '–']
                   - ['**@interpolation**', 'own interpolation rules', '–']
+                  - ['**@misc**', 'any other data', '–']
                 columns: '(auto, 1fr, auto)'
                 small: true
+              - covers: [technology@name, technology@desc, technology@input, technology@output, technology@aux,
+                         technology@units, technology@group, technology@cap2act, technology@geff, technology@ceff,
+                         technology@aeff, technology@af, technology@afs, technology@weather, technology@fixom,
+                         technology@varom, technology@invcost, technology@cluster, technology@vintage,
+                         technology@capacity, technology@optimizeRetirement, technology@fullYear,
+                         technology@timeframe, technology@geoframe, technology@region, technology@defVal,
+                         technology@interpolation, technology@misc]
   - panels:
       - title: '`@af`, `@afs` - availability'
         items:
@@ -572,17 +578,15 @@ panels:
           )
           lc <- levcost(ECHP,
             fuel_costs = c(COA = 3, BIO = 8),
-            weather = WTMP,
-            timeframe = "native",
-            calendar = newCalendar()
+            weather = WTMP
           )
           autoplot(lc, type = "npv",
             cost_unit = "USD/MWh") +
             ggplot2::scale_y_continuous(
               labels = \(x) x * 1000)
         w: 3.9
-        h: 3.55
-        height: 49mm
+        h: 3.85
+        height: 53mm
         show_code: true
         note: '**max ELC**: only electricity. **max HEA**: 70% heat, 30% electricity; the **HEA** bars put all costs on heat.'
         alt: Levelized cost of ECHP per GWh of activity, electricity and heat, with the most coal and the most biomass
@@ -659,168 +663,5 @@ panels:
         show_draw: true
         note: 'Vintages and clusters are not covered here, see the **Vintages & clusters** sheet.'
         alt: Schematic of the ECHP technology drawn by draw()
-
-  - title: Constructor & conventions
-    break: page
-    columns: 4   # the reference, in four columns
-    items:
-      - fn: newTechnology
-        names_only: true
-        note: ''
-      - fn: update
-        args: [object, '...']
-      - table:
-          - ['`v c r y t`', 'vintage, cluster, region, year, timeslice']
-          - ['`NA` key', 'every value of the key']
-          - ['`x.lo/up/fx`', 'lower, upper, fixed']
-          - ['default', '`–` not set, `∞` unbounded']
-          - ['units', '`cap` `act` `cur` `comm` `grp`: capacity, activity, currency, commodity, group']
-        columns: '(auto, 1fr)'
-
-  - title: Identities
-    items:
-      - table:
-          - ['`use = inp·cinp2use`', 'ungrouped input']
-          - ['`use = ginp2use·Σc∈g inp·cinp2ginp`', 'input group']
-          - ['`out = use·use2cact·cact2cout`', 'ungrouped output']
-          - ['`use = Σc∈g out/(use2cact·cact2cout)`', 'output group']
-          - ['`act = out/cact2cout`', 'ungrouped output']
-          - ['`act = Σc∈g out/cact2cout`', 'output group']
-          - ['`act ≤ af.up·cap2act·cap·share(t)`', '`af.lo`, `af.fx`; × `waf.*`']
-          - ['`Σt′⊂t act ≤ afs.up·cap2act·cap·share(t)`', 'parent timeslice']
-          - ['`out ≤ afc.up·cact2cout·cap2act·cap·share(t)`', 'per commodity']
-          - ['`aux = Σ coef·driver`', '`aeff`']
-        columns: '(2.6fr, 1fr)'
-
-  - title: Identity & scope
-    items:
-      - slot: name
-        auto_gloss: true
-      - slot: desc
-        auto_gloss: true
-      - slot: region
-        auto_gloss: true
-      - slot: geoframe
-        auto_gloss: true
-      - slot: timeframe
-        auto_gloss: true
-      - slot: fullYear
-        auto_gloss: true
-
-  - title: Overrides & extras
-    items:
-      - slot: defVal
-        auto_gloss: true
-      - slot: interpolation
-        auto_gloss: true
-      - slot: misc
-        auto_gloss: true
-
-  - title: Flows
-    items:
-      - slot: input
-        auto_gloss: true
-      - slot: output
-        auto_gloss: true
-      - slot: aux
-        auto_gloss: true
-      - slot: group
-        auto_gloss: true
-      - slot: units
-        auto_gloss: true
-
-  - title: Efficiencies
-    items:
-      - slot: ceff
-        auto_gloss: true
-      - slot: geff
-        auto_gloss: true
-
-  - title: Costs
-    items:
-      - slot: invcost
-        auto_gloss: true
-      - slot: fixom
-        auto_gloss: true
-      - slot: varom
-        auto_gloss: true
-
-  - title: Auxiliary flows
-    items:
-      - slot: aeff
-        auto_gloss: true
-        col_groups:
-          - title: per main flow
-            cols: [cinp2ainp, cinp2aout, cout2ainp, cout2aout]
-          - title: per activity
-            cols: [act2ainp, act2aout]
-          - title: per capacity, every year
-            cols: [cap2ainp, cap2aout]
-          - title: per new capacity, once
-            cols: [ncap2ainp, ncap2aout]
-          - title: at end of life / early retirement
-            cols: [pho2ainp, pho2aout, ret2ainp, ret2aout]
-
-  - title: Availability
-    items:
-      - slot: cap2act
-        auto_gloss: true
-      - slot: af
-        auto_gloss: true
-      - slot: afs
-        auto_gloss: true
-
-  - title: Specs, files and tools
-    items:
-      - fn: process_from_spec
-      - fn: process_to_spec
-      - fn: process_designer
-        args: [spec, dir]
-      - fn: read_technology_xlsx
-        args: [path, sheet]
-      - fn: write_technology_xlsx
-      - fn: levcost
-        args: [object, comm, name, '...']
-      - fn: process_operability
-
-  - title: In the solution
-    items:
-      - vars: '^vTech'
-        drop: 'RetiredNewCap|StockPhaseOut|Tot$'
-        desc:
-          vTechVarom: Variable O&M costs
-          vTechStockCap: Surviving pre-existing capacity
-          vTechOut: Output of a main commodity
-          vTechPhaseOut: Capacity reaching the end of its life
-      - code: |
-          getData(scen, name = "vTechOut",
-                  tech = "ECHP", merge = TRUE)
-        eval: false
-
-  - title: Weather factors
-    items:
-      - slot: weather
-        auto_gloss: true
-
-  - title: Stock & life
-    items:
-      - slot: capacity
-        auto_gloss: true
-      - slot: vintage
-        auto_gloss: true
-      - slot: cluster
-        auto_gloss: true
-      - slot: optimizeRetirement
-        auto_gloss: true
-
-  - title: Drawing & charts
-    items:
-      - fn: draw
-        sig: 'tech, vintage = NULL, cluster = NULL, cluster_style = "rail", ghost = ghost_options()'
-      - fn: ghost_options
-        names_only: true
-      - fn: object_image
-      - fn: autoplot.technology
-        args: [object, year, style, param, map, palette]
 
 see_also: [bricks, variants, levcost]

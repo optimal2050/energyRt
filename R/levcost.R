@@ -488,8 +488,8 @@ setMethod("levcost", "trade", function(object, comm, name, ...) {
 }
 
 # Collapse a technology's weather dependence to an annual availability factor.
-# Each @weather row (weather name + waf.lo/up/fx coefficient) is turned into the
-# matching af.lo/up/fx = coefficient x annual-CF row on @af; the @weather slot is
+# As in the model, the factor multiplies the declared availability: a side of
+# @af is scaled by waf.<side> x annual CF (`fx` is both sides). The @weather slot is
 # then cleared so the mini-model needs no weather object or sub-annual calendar.
 # Can a process be priced on a collapsed ANNUAL timeframe?
 #
@@ -498,8 +498,8 @@ setMethod("levcost", "trade", function(object, comm, name, ...) {
 # substitution invalid rather than merely approximate:
 #
 #   * MORE THAN ONE weather factor on one process. `.levcost_weatherize_annual()`
-#     emits one `@af` row per `@weather` row, all at `timeslice = NA`, so they
-#     collide on a single key. Pre-combining them does not help either: the
+#     scales `@af` by one annual factor per `@weather` row, and two of them
+#     cannot be combined. Multiplying them does not help either: the
 #     annual mean of a product is not the product of the annual means unless the
 #     series are uncorrelated, so two factors have no single annual equivalent.
 #   * SUB-ANNUAL parameter rows. A row pinned to a named timeslice refers to a
@@ -541,6 +541,112 @@ setMethod("levcost", "trade", function(object, comm, name, ...) {
   reasons
 }
 
+# Scale the availability `af` of a process by an annual weather factor.
+#
+# `cf`: region, year, cluster, cf (NA = any); `coef`: the waf coefficient of the
+# sides `lo` and `up`, NA where the weather leaves the side alone. A side the
+# process does not declare counts as 1; under a factor on both sides it takes
+# the value of the declared one. `regions`: the regions of the process, one for
+# an expanded cell, whose rows carry its own label.
+#' @noRd
+.levcost_scale_af <- function(af, cf, coef, regions = character()) {
+  sides <- names(coef)[!is.na(coef)]
+  both  <- length(sides) == 2L
+  num   <- c("af.lo", "af.up", "af.fx")
+  has   <- function(d, b) !is.na(d[[paste0("af.", b)]])
+  if (nrow(af) > 0) {
+    bound <- (("lo" %in% sides | has(af, "fx")) & (has(af, "lo") | has(af, "fx"))) |
+      (("up" %in% sides | has(af, "fx")) & (has(af, "up") | has(af, "fx"))) |
+      (both & (has(af, "lo") | has(af, "up")))
+  } else {
+    bound <- logical()
+  }
+  own  <- if (length(regions) == 1L) regions else character()
+  fits <- function(a, w, also = character()) is.na(a) | is.na(w) | a == w | a %in% also
+  first <- function(a, w) if (is.na(a)) w else a
+
+  # years on both sides: put the two on the same ones
+  yrs <- unique(stats::na.omit(cf$year))
+  yaf <- unique(stats::na.omit(af$year[bound]))
+  if (length(yrs) > 0 && length(yaf) > 0) {
+    all_y <- sort(unique(c(yrs, yaf)))
+    on_years <- function(d, cols) {
+      key <- do.call(paste, c(lapply(d[setdiff(names(d), c("year", cols))], as.character),
+                              lapply(d[cols], is.na), sep = "\r"))
+      do.call(rbind, lapply(split(d, key), function(g) {
+        if (anyNA(g$year)) return(g)
+        out <- g[rep(1L, length(all_y)), , drop = FALSE]
+        out$year <- all_y
+        for (k in cols) if (!is.na(g[[k]][1])) {
+          out[[k]] <- if (nrow(g) == 1L) g[[k]] else
+            stats::approx(g$year, g[[k]], xout = all_y, rule = 2)$y
+        }
+        out
+      }))
+    }
+    cf <- on_years(cf, "cf")
+    af <- rbind(on_years(af[bound, , drop = FALSE], num), af[!bound, , drop = FALSE])
+    bound <- seq_len(nrow(af)) <= nrow(af) - sum(!bound)
+  }
+
+  # with a factor on both sides, the only declared one stands for both
+  if (both && any(bound) && !any(has(af, "fx")[bound])) {
+    lo <- any(has(af, "lo")[bound])
+    up <- any(has(af, "up")[bound])
+    if (lo != up) {
+      k <- if (lo) "af.lo" else "af.up"
+      af$af.fx[bound] <- af[[k]][bound]
+      af[[k]][bound] <- NA_real_
+    }
+  }
+
+  out <- list()
+  met <- logical(nrow(cf))
+  for (i in seq_len(nrow(af))) {
+    r <- af[i, , drop = FALSE]
+    w <- if (bound[i]) which(fits(r$region, cf$region, own) & fits(r$year, cf$year) &
+                               fits(r$cluster, cf$cluster)) else integer()
+    if (length(w) == 0) {
+      out[[length(out) + 1L]] <- r
+      next
+    }
+    met[w] <- TRUE
+    for (j in w) {
+      n <- r
+      n$region  <- first(r$region, cf$region[j])
+      n$year    <- first(r$year, cf$year[j])
+      n$cluster <- first(r$cluster, cf$cluster[j])
+      k <- coef * cf$cf[j]
+      k[is.na(k)] <- 1
+      if (!is.na(r$af.fx) && !isTRUE(all.equal(k[["lo"]], k[["up"]]))) {
+        n$af.lo <- r$af.fx
+        n$af.up <- r$af.fx
+        n$af.fx <- NA_real_
+      }
+      n$af.lo <- n$af.lo * k[["lo"]]
+      n$af.up <- n$af.up * k[["up"]]
+      n$af.fx <- n$af.fx * k[["up"]]
+      out[[length(out) + 1L]] <- n
+    }
+  }
+  # nothing declared where the weather applies: the factor is the bound
+  for (j in which(!met)) {
+    n <- af[NA_integer_, , drop = FALSE]
+    n$region  <- cf$region[j]
+    n$year    <- cf$year[j]
+    n$cluster <- cf$cluster[j]
+    k <- coef * cf$cf[j]
+    if (both && isTRUE(all.equal(k[["lo"]], k[["up"]]))) n$af.fx <- k[["up"]] else {
+      n$af.lo <- k[["lo"]]
+      n$af.up <- k[["up"]]
+    }
+    out[[length(out) + 1L]] <- n
+  }
+  out <- do.call(rbind, out)
+  rownames(out) <- NULL
+  out
+}
+
 # `cluster`: the one grade this process IS, for an already-expanded cell. Such
 # a cell carries no `@cluster` roster -- expansion resolved it -- so the grade
 # cannot be read off the object, and without it every grade's CF would be
@@ -552,9 +658,6 @@ setMethod("levcost", "trade", function(object, comm, name, ...) {
   if (nrow(wdf) == 0) return(tech)
   wmap <- list()
   for (w in weather_objects) if (isS4(w) && .hasSlot(w, "name")) wmap[[w@name]] <- w
-  af_proto <- tech@af[0, , drop = FALSE]
-  af_cols  <- names(af_proto)
-  new_rows <- list()
   for (i in seq_len(nrow(wdf))) {
     wr    <- wdf[i, , drop = FALSE]
     wname <- as.character(wr$weather)
@@ -583,38 +686,18 @@ setMethod("levcost", "trade", function(object, comm, name, ...) {
       cf <- cf[is.na(cf$cluster) | cf$cluster %in% live, , drop = FALSE]
       if (nrow(cf) == 0) next
     }
-    bound <- NULL
-    for (b in c("fx", "up", "lo")) {
-      col <- paste0("waf.", b)
-      if (col %in% names(wr) && !is.na(wr[[col]])) {
-        bound <- b; coef <- as.numeric(wr[[col]]); break
-      }
+    waf <- function(b) {
+      v <- wr[[paste0("waf.", b)]]
+      if (is.null(v)) NA_real_ else as.numeric(v)
     }
-    if (is.null(bound)) { bound <- "up"; coef <- 1 }
-    r <- af_proto[rep(1L, nrow(cf)), , drop = FALSE]
-    if (nrow(r) == 0) {                       # empty @af: build a fresh frame
-      r <- data.frame(cluster = cf$cluster,
-                      region = cf$region, year = cf$year, timeslice = NA_character_,
-                      af.lo = NA_real_, af.up = NA_real_, af.fx = NA_real_,
-                      rampup = NA_real_, rampdown = NA_real_,
-                      stringsAsFactors = FALSE)
-      if (all(is.na(cf$cluster))) r$cluster <- NULL
-      af_cols <- names(r)
-    } else {
-      r$region <- cf$region; r$year <- cf$year
-      if ("timeslice" %in% af_cols) r$timeslice <- NA_character_
-      if ("cluster" %in% af_cols) r$cluster <- cf$cluster
-    }
-    afc <- paste0("af.", bound)
-    if (afc %in% af_cols) r[[afc]] <- coef * cf$cf
-    # An expanded cell has no roster to validate a label against, so its grade
-    # is carried by the object, not by a column.
-    if (!is.null(cluster) && "cluster" %in% names(r)) r$cluster <- NA_character_
-    new_rows[[length(new_rows) + 1L]] <- r
-  }
-  if (length(new_rows) > 0) {
-    add <- do.call(rbind, new_rows)
-    tech@af <- if (nrow(tech@af) > 0) rbind(tech@af, add[, names(tech@af)]) else add
+    # the factor of each side; a bare link scales the upper one
+    coef <- c(lo = waf("lo"), up = waf("up"))
+    if (!is.na(waf("fx"))) coef[] <- waf("fx")
+    if (all(is.na(coef))) coef[["up"]] <- 1
+    # an expanded cell has no roster to validate a label against, so its grade
+    # is carried by the object, not by a column
+    if (!is.null(cluster)) cf$cluster <- NA_character_
+    tech@af <- .levcost_scale_af(tech@af, cf, coef, regions = tech@region)
   }
   tech@weather <- tech@weather[0, , drop = FALSE]
   tech

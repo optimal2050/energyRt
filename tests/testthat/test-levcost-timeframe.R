@@ -125,3 +125,54 @@ test_that(".levcost_annual_blockers() reports each reason and nothing else", {
   ok@varom <- data.frame(timeslice = "ANNUAL", varom = 5)
   expect_length(f(ok), 0L)
 })
+
+# Covers the R API: levcost()
+test_that("a weather factor scales the declared availability, as in the model", {
+  skip_if_no_solver()
+  W <- newWeather("W", timeframe = "ANNUAL", weather = data.frame(wval = 0.5))
+  run <- function(af, waf, ...) suppressWarnings(suppressMessages(levcost(
+    newTechnology("PP", input = list(comm = "COA"), output = list(comm = "ELC"),
+                  ceff = list(comm = "COA", cinp2use = 0.4), af = af,
+                  weather = c(list(weather = "W"), waf),
+                  invcost = list(invcost = 100), olife = 30),
+    fuel_costs = c(COA = 3), weather = W, cache = FALSE, verbose = FALSE, ...)))$levcost_npv
+  cases <- list(list(list(af.up = 0.8), list(waf.up = 1)),
+                list(list(af.fx = 0.8), list(waf.fx = 1)),
+                list(list(af.lo = 0.2, af.up = 0.8), list(waf.fx = 1)),
+                list(list(af.fx = 0.8), list(waf.lo = 1)))
+  for (k in cases) {
+    native <- run(k[[1]], k[[2]], timeframe = "native", calendar = newCalendar())
+    expect_equal(run(k[[1]], k[[2]], method = "solve"), native, tolerance = 5e-5)
+  }
+  expect_equal(run(cases[[1]][[1]], cases[[1]][[2]], method = "analytic"),
+               run(cases[[1]][[1]], cases[[1]][[2]], method = "solve"), tolerance = 5e-5)
+})
+
+test_that(".levcost_scale_af() keeps keys, years and unrelated rows", {
+  af <- function(...) {
+    d <- list(...)
+    base <- new("technology")@af[rep(NA_integer_, length(d[[1]])), ]
+    base[names(d)] <- d
+    rownames(base) <- NULL
+    base
+  }
+  cf <- function(cf, region = "R1", year = NA_integer_, cluster = NA_character_)
+    data.frame(region = region, year = year, cluster = cluster, cf = cf)
+  up <- c(lo = NA, up = 1)
+  # a ramp row and another region stay as they are
+  o <- .levcost_scale_af(af(region = c("R1", "R2", NA), af.up = c(0.8, 0.9, NA),
+                            rampup = c(NA, NA, 3)), cf(0.5), up)
+  expect_equal(o$af.up, c(0.4, 0.9, NA))
+  expect_equal(o$rampup[3], 3)
+  # one row per grade; a grade with nothing declared takes the factor itself
+  o <- .levcost_scale_af(af(cluster = "a", af.up = 0.8), cf(c(0.5, 0.3), cluster = c("a", "b")), up)
+  expect_equal(o$af.up[match(c("a", "b"), o$cluster)], c(0.4, 0.3))
+  # years on both sides: the bound is read between its own years
+  o <- .levcost_scale_af(af(year = c(2020L, 2040L), af.up = c(0.6, 0.8)),
+                         cf(c(0.5, 1), year = c(2030L, 2040L)), up)
+  expect_equal(o$af.up[match(c(2020, 2030, 2040), o$year)], c(0.3, 0.35, 0.8))
+  # an expanded cell carries its own region label
+  o <- .levcost_scale_af(af(region = "R1_v1", af.up = 0.8), cf(0.5), up, regions = "R1_v1")
+  expect_equal(o$af.up, 0.4)
+  expect_equal(o$region, "R1_v1")
+})
