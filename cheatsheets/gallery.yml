@@ -5,18 +5,16 @@
 title: Cheat sheets
 intro: 'One or two A4 pages per topic, built from the package itself: each sheet is a web page and a PDF.'
 groups:
-  - title: Overview
+  - title: First steps
     sheets: [at-a-glance, get-started, topia]
-  - title: Declare
+  - title: Building blocks
     sheets: [bricks, technology, supply-demand, weather, storage, trade, variants]
-  - title: Assemble
+  - title: Model structure
     sheets: [time, space, constraints]
-  - title: Set up and run
-    sheets: [solvers, workflow]
-  - title: Diagnostics
-    sheets: [diagnostics, levcost]
-  - title: Read
-    sheets: [results, visualization, reports]
-  - title: Under the hood
+  - title: Solving
+    sheets: [solvers, workflow, diagnostics]
+  - title: Analysis
+    sheets: [results, visualization, reports, levcost]
+  - title: Reference
     sheets: [variables, parameters, equations]
 stack: The stack
