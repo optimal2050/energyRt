@@ -509,7 +509,7 @@ panels:
       - text: 'Cost of a GWh discharged, at 300 cycles a year.'
       - figure: |
           lc <- levcost(BTR, cycles = 300,
-            fuel_costs = c(ELC = 0.04)
+            fuel_costs = c(ELC = 0.04, LI = 20)
           )
           autoplot(lc, type = "npv",
             cost_unit = "USD/MWh")

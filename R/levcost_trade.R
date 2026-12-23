@@ -113,31 +113,6 @@
   df
 }
 
-#' Auxiliary commodities a trade takes in
-#' @noRd
-.lct_aux_inputs <- function(object) {
-  ae <- object@aeff
-  if (NROW(ae) == 0) return(character(0))
-  cols <- grep("2ainp$", names(ae), value = TRUE)
-  used <- rowSums(!is.na(ae[, cols, drop = FALSE])) > 0
-  unique(stats::na.omit(as.character(ae$acomm[used])))
-}
-
-#' Price of an auxiliary commodity in one region, by year: `fuel_costs`, then a
-#' supply in `repo`; NULL when neither has it
-#' @noRd
-.lct_aux_price <- function(cm, region, years, fuel_costs, supplies) {
-  if (!is.null(fuel_costs) && cm %in% names(fuel_costs))
-    return(rep(.fuel_cost_or(fuel_costs, cm), length(years)))
-  for (s in supplies) {
-    if (!cm %in% as.character(s@commodity)) next
-    if (length(s@region) && !region %in% s@region) next
-    return(.la_series(s@supply, "cost", years, region, default = 0,
-                      what = paste0("the supply price of '", cm, "'")))
-  }
-  NULL
-}
-
 #' Yearly cost of the auxiliary inputs of one unit of capacity
 #'
 #' The flow links are per unit SENT, at either end. `ncap2ainp` is paid when the
@@ -284,15 +259,7 @@
                         stringsAsFactors = FALSE))
   comms <- unique(c(cm, as.character(object@aux$acomm)))
   comms <- lapply(comms[!is.na(comms)], newCommodity, timeframe = "ANNUAL")
-  aux_sup <- lapply(seq_along(ctx$aux_inputs), function(i) {
-    a <- ctx$aux_inputs[i]
-    newSupply(name = paste0(".LCT_AUX", i), commodity = a,
-              region = ctx$endpoints,
-              supply = do.call(rbind, lapply(ctx$endpoints, function(r)
-                data.frame(region = r, year = years,
-                           cost = ctx$aux_price(a, r) %||% 0,
-                           stringsAsFactors = FALSE))))
-  })
+  aux_sup <- .levcost_aux_supplies(ctx, ctx$endpoints)
   repo <- do.call(newRepository, c(list(name = ".LCT_REPO"), comms, aux_sup,
                                    list(sup, dem, object)))
   mdl <- newModel(name = ".LCT", region = ctx$endpoints,
@@ -496,15 +463,10 @@ levcost_trade_ <- function(
     stop("`price` must be one number, or one per year of the horizon (",
          length(hor_years), ").", call. = FALSE)
 
-  aux_inputs <- .lct_aux_inputs(object)
-  supplies <- Filter(function(x) inherits(x, "supply"), repo %||% list())
-  aux_price <- function(a, r)
-    .lct_aux_price(a, r, hor_years, fuel_costs, supplies)
-  if (verbose)
-    for (a in aux_inputs)
-      if (all(vapply(ends, function(r) is.null(aux_price(a, r)), logical(1))))
-        .emit("levcost(): no price of '", a, "', an auxiliary input of trade ",
-              name, "; it counts as free. Give one in `fuel_costs`.")
+  aux_inputs <- .levcost_aux_inputs(object)
+  aux_price <- .levcost_aux_pricer(aux_inputs, hor_years, fuel_costs, repo,
+                                   what = paste("trade", name),
+                                   verbose = verbose)
 
   ctx <- list(object = object, hor_years = hor_years, discount = discount,
               endpoints = ends, src = rt$src, dst = rt$dst, comm_moved = cm,

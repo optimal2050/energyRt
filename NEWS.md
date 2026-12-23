@@ -29,7 +29,7 @@ continue. Upgrading from 0.50 is not a drop-in: see *Breaking changes*.
 
 * `levcost()` counts the taxes and subsidies in `repo`, in the model or in the solved scenario, as the components `tax` and `subsidy`; it left them out. `levies = FALSE` prices without them.
 
-* `levcost()` of a trade counts the commodity sent at `price` or `fuel_costs`, and the auxiliary inputs at `fuel_costs` or the price of their supply, as the component `input`; it left them out.
+* `levcost()` of a trade counts the commodity sent at `price` or `fuel_costs`, and the auxiliary inputs at `fuel_costs` or the price of their supply, as the component `input`; it left them out. The auxiliary inputs of a storage are counted in the same way.
 
 * `cost_unit` converts the levelized costs of figures and reports, as from MUSD/GWh to `"USD/MWh"`; it only renamed the axis.
 

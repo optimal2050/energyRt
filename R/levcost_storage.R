@@ -20,8 +20,10 @@
 #   LCOS = ( sum_part eac_part * cap_part
 #          + sum_part fixom_part * cap_part
 #          + cycles * (inp.varom*charged + out.varom*1 + stg.varom*stgCap)
-#          + cycles * price * charged )              <- the charging term
+#          + cycles * price * charged                <- the charging term
+#          + sum(aux price * aux input) )
 #          / (cycles * 1)
+# The charging term and the auxiliary inputs are the component `input`.
 #
 # Both engines are implemented and must agree: `.levcost_storage_analytic()`
 # evaluates the closed form above, `.levcost_storage_solve()` builds a
@@ -84,6 +86,39 @@
 .lcs_cap2act <- function(d) {
   v <- if (nrow(d) && "cap2act" %in% names(d)) suppressWarnings(as.numeric(d$cap2act[1])) else NA
   if (is.na(v)) 8760 else v
+}
+
+#' Yearly cost of the auxiliary inputs of a storage of the given size
+#'
+#' `flows` holds the yearly charged and discharged energy and the level, `caps`
+#' the capacity of each part. New capacity is paid when it is built, `pho2ainp`
+#' when it ends, per unit of the discharger; nothing retires early here.
+#' @noRd
+.lcs_aux_cost <- function(ctx, flows, caps) {
+  years <- ctx$hor_years
+  cost  <- rep(0, length(years))
+  if (!length(ctx$aux_inputs)) return(cost)
+  ae <- ctx$object@aeff
+  built <- .levcost_built(years, ctx$object, ctx$region)
+  base <- list(cinp2ainp = flows$charged, cout2ainp = flows$delivered,
+               stg2ainp = flows$level,
+               pho2ainp = caps$out * replace(built, 1L, 0))
+  for (p in names(caps)) {
+    base[[paste0(p, ".cap2ainp")]]  <- caps[[p]]
+    base[[paste0(p, ".ncap2ainp")]] <- caps[[p]] * built
+  }
+  base <- base[intersect(names(base), names(ae))]
+  for (a in ctx$aux_inputs) {
+    d <- ae[!is.na(ae$acomm) & as.character(ae$acomm) == a, , drop = FALSE]
+    set <- rowSums(!is.na(d[, names(base), drop = FALSE])) > 0
+    if ("timeslice" %in% names(d) && any(!is.na(d$timeslice[set])))
+      .la_unsupported("timeslice-keyed @aeff of '", a, "'")
+    use <- Reduce(`+`, lapply(names(base), function(k)
+      base[[k]] * .la_series(d, k, years, ctx$region, default = 0)))
+    if (any(use != 0))
+      cost <- cost + use * (ctx$aux_price(a, ctx$region) %||% 0)
+  }
+  cost
 }
 
 #' Closed-form levelized cost of a storage
@@ -188,7 +223,11 @@
   # the charging term: the commodity the store consumes, priced like a
   # technology's fuel. Round-trip loss shows up here AND in the denominator.
   price <- ctx$price %||% rep(0, ny)
-  supply <- ctx$cycles * price * charged
+  supply <- ctx$cycles * price * charged +
+    .lcs_aux_cost(ctx, caps = caps,
+                  flows = list(charged = ctx$cycles * charged,
+                               delivered = ctx$cycles * delivered,
+                               level = ctx$cycles * stgCap))
 
   annual_out <- ctx$cycles * delivered
   total <- eac + fixom + varom + supply
@@ -230,14 +269,15 @@
   object@region   <- region
 
   big <- 1e6
-  price <- ctx$price %||% 0
+  price <- rep_len(ctx$price %||% 0, length(years))
   sup <- newSupply(
     name = ".LCS_SUP", commodity = inp_comm,
     supply = data.frame(
       region = region,
-      timeslice = c("CHG", "DIS"),
-      ava.up = c(big, 0),
-      cost = c(price[1], price[1]),
+      year = rep(years, 2L),
+      timeslice = rep(c("CHG", "DIS"), each = length(years)),
+      ava.up = rep(c(big, 0), each = length(years)),
+      cost = rep(price, 2L),
       stringsAsFactors = FALSE))
 
   # one unit delivered per cycle, placed in the discharging slice
@@ -255,10 +295,13 @@
   if (length(stg_comm) != 1L || is.na(stg_comm) || !nzchar(stg_comm)) {
     stg_comm <- character(0)
   }
-  comms <- lapply(unique(c(inp_comm, out_comm, stg_comm)), function(cm)
+  aux_comm <- as.character(object@aux$acomm)
+  comms <- unique(c(inp_comm, out_comm, stg_comm, aux_comm[!is.na(aux_comm)]))
+  comms <- lapply(comms, function(cm)
     newCommodity(name = cm, timeframe = "CYCLE"))
+  aux_sup <- .levcost_aux_supplies(ctx, region)
 
-  repo <- do.call(newRepository, c(list(name = ".LCS_REPO"), comms,
+  repo <- do.call(newRepository, c(list(name = ".LCS_REPO"), comms, aux_sup,
                                    list(sup, dem, object)))
   mdl <- newModel(name = ".LCS", region = region, discount = ctx$discount,
                   calendar = cal, horizon = ctx$horizon, data = repo)
@@ -305,7 +348,7 @@
   fixom <- by_year(get("vStorageFixom"))
   varom <- by_year(get("vStorageVarom"))
   total <- by_year(get("vTotalCost"))
-  # everything the store did not pay for is the charging energy
+  # what is left is the charging energy and the auxiliary inputs
   supply <- total - eac - fixom - varom
   annual_out <- by_year(get("vStorageOut")) * ctx$cycles
 
@@ -344,6 +387,60 @@
   object@capacity <- cap
   if (verbose) .emit("Capacity constraints stripped for the ", what, ".")
   object
+}
+
+#' Auxiliary commodities a storage or a trade takes in
+#' @noRd
+.levcost_aux_inputs <- function(object) {
+  ae <- object@aeff
+  if (NROW(ae) == 0) return(character(0))
+  cols <- grep("2ainp$", names(ae), value = TRUE)
+  used <- rowSums(!is.na(ae[, cols, drop = FALSE])) > 0
+  unique(stats::na.omit(as.character(ae$acomm[used])))
+}
+
+#' Prices of the auxiliary inputs: a function of commodity and region
+#'
+#' The yearly price comes from `fuel_costs`, then from a supply in `repo`: one of
+#' the region, else the first of the commodity. NULL when neither has it, which
+#' is reported.
+#' @noRd
+.levcost_aux_pricer <- function(aux_inputs, years, fuel_costs, repo, what,
+                                verbose = FALSE) {
+  sups <- Filter(function(x) inherits(x, "supply"), repo %||% list())
+  of <- function(cm) Filter(function(s) cm %in% as.character(s@commodity), sups)
+  if (verbose)
+    for (a in aux_inputs)
+      if (!a %in% names(fuel_costs) && !length(of(a)))
+        .emit("levcost(): no price of '", a, "', an auxiliary input of ", what,
+              "; it counts as free. Give one in `fuel_costs`.")
+  function(cm, region) {
+    if (cm %in% names(fuel_costs))
+      return(rep(.fuel_cost_or(fuel_costs, cm), length(years)))
+    s <- of(cm)
+    if (!length(s)) return(NULL)
+    here <- vapply(s, function(x) {
+      if (length(x@region)) return(region %in% x@region)
+      r <- x@supply$region
+      !length(r) || anyNA(r) || region %in% r
+    }, logical(1))
+    if (!any(here)) return(.la_supply_price(s[[1]], years, cm))
+    .la_series(s[[which(here)[1]]]@supply, "cost", years, region, default = 0,
+               what = paste0("the supply price of '", cm, "'"))
+  }
+}
+
+#' Supplies of the auxiliary inputs for a mini-model, at their price by region
+#' @noRd
+.levcost_aux_supplies <- function(ctx, regions) {
+  lapply(seq_along(ctx$aux_inputs), function(i) {
+    a <- ctx$aux_inputs[i]
+    newSupply(name = paste0(".LC_AUX", i), commodity = a, region = regions,
+              supply = do.call(rbind, lapply(regions, function(r)
+                data.frame(region = r, year = ctx$hor_years,
+                           cost = ctx$aux_price(a, r) %||% 0,
+                           stringsAsFactors = FALSE))))
+  })
 }
 
 #' Turn per-year totals and an output series into a `levcost` object
@@ -433,8 +530,11 @@
 #'   that, so it is an argument. `365` is one cycle a day.
 #' @param price Price of the charging commodity, per unit. Taken from
 #'   `fuel_costs`, then from a matching `supply` in `repo`, then `0`.
-#' @param repo,fuel_costs,discount,base_year,horizon,region,solver,method,verbose
-#'   As in [levcost()] for a technology.
+#' @param repo,fuel_costs Prices of the charging commodity and of the auxiliary
+#'   inputs (`@aeff`, `*2ainp`), which add to the component `input`: named values
+#'   in `fuel_costs`, else the supplies in `repo`. Auxiliary outputs earn nothing.
+#' @param discount,base_year,horizon,region,solver,method,verbose As in
+#'   [levcost()] for a technology.
 #' @param ... Ignored, for signature compatibility with the technology method.
 #' @return A `levcost` object -- the same shape the technology method returns.
 #' @keywords internal
@@ -536,6 +636,11 @@ levcost_storage_ <- function(
   }
   if (length(price) == 1L) price <- rep(as.numeric(price), length(hor_years))
 
+  aux_inputs <- .levcost_aux_inputs(object)
+  aux_price <- .levcost_aux_pricer(aux_inputs, hor_years, fuel_costs, repo,
+                                   what = paste("storage", name),
+                                   verbose = verbose)
+
   # Both engines price ONE cycle and scale it by `cycles`, so a seasonal store
   # -- `cycle = "ANNUAL"`, cycling across the whole year rather than within its
   # parent timeframe -- is being asked a different question from the one it was
@@ -547,6 +652,7 @@ levcost_storage_ <- function(
 
   ctx <- list(object = object, hor_years = hor_years, region = region,
               discount = discount, cycles = cycles, price = price,
+              aux_inputs = aux_inputs, aux_price = aux_price,
               horizon = horizon, solver = solver)
 
   # ── engines ───────────────────────────────────────────────────────────────

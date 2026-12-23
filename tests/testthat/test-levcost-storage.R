@@ -53,6 +53,83 @@ test_that("analytic equals solve on a lossy battery, per year and NPV", {
   expect_equal(m$value.x, m$value.y, tolerance = .lcs_tol)
 })
 
+# an auxiliary input on every driver, each with its own commodity
+.lcs_aux_cols <- c("cinp2ainp", "cout2ainp", "stg2ainp", "inp.cap2ainp",
+                   "stg.cap2ainp", "out.cap2ainp", "inp.ncap2ainp",
+                   "stg.ncap2ainp", "out.ncap2ainp", "pho2ainp")
+.lcs_aux_battery <- function(cols = .lcs_aux_cols, ...) {
+  ac <- paste0("AUX", seq_along(cols))
+  ae <- data.frame(acomm = ac)
+  for (i in seq_along(cols))
+    ae[[cols[i]]] <- ifelse(ae$acomm == ac[i], i / 10, NA_real_)
+  .lcs_battery(aux = data.frame(acomm = ac), aeff = ae, ...)
+}
+.lcs_input <- function(x) {
+  d <- x$cost_breakdown_npv
+  d$value[d$component == "input"]
+}
+
+test_that("auxiliary inputs of a storage are priced", {
+  h <- newHorizon(period = 2020L)
+  f <- function(col, ...) .lcs_input(levcost(
+    .lcs_aux_battery(col), cycles = 100, discount = 0.05, horizon = h,
+    method = "analytic", verbose = FALSE, ...))
+  fc <- c(AUX1 = 20)
+  # 0.1 per unit charged, discharged, of new reservoir
+  expect_equal(f("cinp2ainp", fuel_costs = fc), 0.1 * 20 / (0.9 * 0.95),
+               tolerance = 1e-10)
+  expect_equal(f("cout2ainp", fuel_costs = fc), 0.1 * 20, tolerance = 1e-10)
+  expect_equal(f("stg.ncap2ainp", fuel_costs = fc), 0.1 * 20 / 0.95 / 100,
+               tolerance = 1e-10)
+  expect_equal(f("cout2ainp"), 0)
+  # the charging commodity adds to them
+  expect_equal(f("cout2ainp", fuel_costs = c(fc, ELC = 8)),
+               0.1 * 20 + 8 / (0.9 * 0.95), tolerance = 1e-10)
+  # a supply gives the price of the region, else its only price
+  sup <- function(r, p) newSupply("S_AUX", commodity = "AUX1",
+                                  supply = data.frame(region = r, cost = p))
+  expect_equal(f("cout2ainp", repo = list(sup(c("R1", "R2"), c(10, 30)))),
+               0.1 * 10, tolerance = 1e-10)
+  expect_equal(f("cout2ainp", repo = list(sup("R9", 30))), 0.1 * 30,
+               tolerance = 1e-10)
+})
+
+test_that("a storage pays for its end of life when it is rebuilt", {
+  f <- function(col) {
+    d <- levcost(.lcs_aux_battery(col, vintage = data.frame(olife = 2L)),
+                 cycles = 100, fuel_costs = c(AUX1 = 20), discount = 0.05,
+                 horizon = newHorizon(period = 2020:2023), method = "analytic",
+                 verbose = FALSE)$cost_breakdown
+    d$value[d$component == "input"]
+  }
+  cap <- 1 / 0.95 / 4
+  expect_equal(f("out.ncap2ainp"), 0.1 * 20 * cap / 100 * c(1, 0, 1, 0),
+               tolerance = 1e-10)
+  expect_equal(f("pho2ainp"), 0.1 * 20 * cap / 100 * c(0, 0, 1, 0),
+               tolerance = 1e-10)
+})
+
+test_that("an auxiliary input without a price is reported", {
+  h <- newHorizon(period = 2020L)
+  f <- function(...) utils::capture.output(
+    lc <- levcost(.lcs_aux_battery("cout2ainp"), horizon = h, method = "analytic",
+            cache = FALSE, verbose = TRUE, ...))
+  expect_true(any(grepl("no price of 'AUX1'", f())))
+  expect_false(any(grepl("no price", f(fuel_costs = c(AUX1 = 1)))))
+})
+
+test_that("analytic equals solve with every auxiliary input priced", {
+  skip_if_no_solver()
+  fc <- stats::setNames(10 * seq_along(.lcs_aux_cols),
+                        paste0("AUX", seq_along(.lcs_aux_cols)))
+  p <- .lcs_pair(.lcs_aux_battery(),
+                 cycles = 50, price = c(10, 12, 14, 16, 18), fuel_costs = fc,
+                 discount = 0.05, horizon = newHorizon(period = 2020:2024))
+  m <- merge(p$a$cost_breakdown, p$s$cost_breakdown, by = c("component", "year"))
+  expect_equal(nrow(m), 20L)
+  expect_equal(m$value.x, m$value.y, tolerance = .lcs_tol)
+})
+
 test_that("analytic equals solve when no ratio links the parts", {
   skip_if_no_solver()
   # no duration: the discharger, like the charger, is sized by its own flow

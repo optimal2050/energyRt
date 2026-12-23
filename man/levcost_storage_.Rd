@@ -35,7 +35,12 @@ that, so it is an argument. \code{365} is one cycle a day.}
 \item{price}{Price of the charging commodity, per unit. Taken from
 \code{fuel_costs}, then from a matching \code{supply} in \code{repo}, then \code{0}.}
 
-\item{repo, fuel_costs, discount, base_year, horizon, region, solver, method, verbose}{As in \code{\link[=levcost]{levcost()}} for a technology.}
+\item{repo, fuel_costs}{Prices of the charging commodity and of the auxiliary
+inputs (\verb{@aeff}, \verb{*2ainp}), which add to the component \code{input}: named values
+in \code{fuel_costs}, else the supplies in \code{repo}. Auxiliary outputs earn nothing.}
+
+\item{discount, base_year, horizon, region, solver, method, verbose}{As in
+\code{\link[=levcost]{levcost()}} for a technology.}
 
 \item{...}{Ignored, for signature compatibility with the technology method.}
 }
