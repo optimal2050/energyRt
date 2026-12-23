@@ -617,92 +617,6 @@ map_mCommReg <- function(scen, fmp) {
 .weather_lo_default <- function(scen, wmap, par, dom, key)
   .weather_bound_default(scen, wmap, par, dom, key, "lo")
 
-# The (weather, timeslice) pairs of `x` that no slice of the weather covers: the
-# bounds read a weather at their slice or the nearest ancestor that holds it
-# (mTimesliceParentChildE in the templates), so an ANNUAL factor covers every hour.
-# `have` lists the (weather, timeslice) pairs the series give.
-.weather_uncovered <- function(scen, x, have) {
-  pc <- .gds(scen, "mTimesliceParentChildE")
-  if (is.null(pc) || !nrow(pc)) {
-    return(dplyr::anti_join(x, have, by = c("weather", "timeslice")))
-  }
-  anc <- data.frame(timeslice = as.character(pc$timeslicep), parent = as.character(pc$timeslice),
-                    stringsAsFactors = FALSE)
-  have <- dplyr::distinct(data.frame(weather = as.character(have$weather),
-                                     parent = as.character(have$timeslice), stringsAsFactors = FALSE))
-  x$timeslice <- as.character(x$timeslice); x$weather <- as.character(x$weather)
-  ok <- dplyr::distinct(dplyr::semi_join(
-    dplyr::inner_join(x, anc, by = "timeslice", relationship = "many-to-many"),
-    have, by = c("weather", "parent"))[, names(x), drop = FALSE])
-  dplyr::anti_join(x, ok, by = names(x))
-}
-
-# A weather factor is read at the timeslices of the bound it multiplies: `wafs`
-# at those of `afs`, `wafc` at the commodity's. A weather series with no value
-# at one of them would read as 0 there and silently zero the bound, so it is an
-# error.
-#   meq   the bound's equation map (meqTechAfsLo, ...)
-#   wmap  the weather membership of that side
-#   key   the columns joining the two (tech; tech + comm for afc)
-.weather_timeframe_check <- function(scen, meq, wmap, key, what) {
-  m <- .gds(scen, meq); w <- .gds(scen, wmap); wt <- .gds(scen, "pWeather")
-  if (is.null(m) || is.null(w) || is.null(wt)) return(invisible())
-  x <- dplyr::inner_join(dplyr::distinct(m[, c(key, "timeslice")]),
-                         dplyr::distinct(w[, c("weather", key)]), by = key)
-  if (!nrow(x) || all(is.na(wt$timeslice))) return(invisible())
-  miss <- .weather_uncovered(scen, x, dplyr::distinct(wt[, c("weather", "timeslice")]))
-  if (nrow(miss)) {
-    miss <- dplyr::distinct(miss[, c(key, "weather")])
-    stop(what, ": the weather series has no value at the timeslices of the bound ",
-         "it multiplies (", paste(utils::head(do.call(paste, c(miss, sep = "/")), 5),
-                                  collapse = ", "), "). ",
-         "Give the weather the bound's timeframe or a coarser one.", call. = FALSE)
-  }
-  invisible()
-}
-
-# `waf` is read at the technology's own timeslices or their nearest ancestor
-# that holds the series (an ANNUAL factor covers every hour): a weather with no
-# value at a slice or above it (a DAY series in an ANNUAL bound) would read as
-# 0 there and silently zero the technology, so it is an error. Checked per
-# weather and timeframe, from the technology's timeslice rule, so the bound
-# maps are not enumerated. A series' timeslices are those its object gives
-# (pWeather drops zero values, so its rows cannot tell a gap from a zero); a
-# series with rows of no timeslice holds at all.
-.waf_timeframe_check <- function(scen) {
-  ws <- lapply(c("mTechWeatherAfLo", "mTechWeatherAfUp"), function(nm) .gds(scen, nm))
-  ws <- ws[!vapply(ws, is.null, logical(1))]
-  ts <- .proc_timeslice_rule(scen, "technology", "tech")
-  if (!length(ws) || is.null(ts)) return(invisible())
-  wt <- dplyr::bind_rows(apply_to_scenario_data(
-    scen = scen, classes = "weather", as_list = TRUE,
-    func = function(x) {
-      sl <- if ("timeslice" %in% names(x@weather)) unique(as.character(x@weather$timeslice)) else character()
-      o <- list()
-      o[[x@name]] <- data.frame(weather = x@name, timeslice = if (length(sl)) sl else NA_character_,
-                                stringsAsFactors = FALSE)
-      o
-    }))
-  if (is.null(wt) || !nrow(wt)) return(invisible())
-  chr <- function(d) { d <- as.data.frame(d); for (j in names(d)) d[[j]] <- as.character(d[[j]]); d }
-  w <- dplyr::distinct(do.call(rbind, lapply(ws, function(x) chr(x[, c("weather", "tech")]))))
-  pf <- chr(ts$tables$proc_frame[, c("tech", "timeframe")])
-  fs <- chr(ts$tables$frame_slice[, c("timeframe", "timeslice")])
-  full <- unique(wt$weather[is.na(wt$timeslice)])
-  wtf <- dplyr::inner_join(w[!w$weather %in% full, , drop = FALSE], pf, by = "tech")
-  if (!nrow(wtf)) return(invisible())
-  x <- dplyr::inner_join(dplyr::distinct(wtf[, c("weather", "timeframe")]), fs,
-                         by = "timeframe", relationship = "many-to-many")
-  miss <- dplyr::distinct(.weather_uncovered(scen, x, wt)[, c("weather", "timeframe")])
-  if (nrow(miss)) {
-    bad <- dplyr::distinct(dplyr::inner_join(wtf, miss, by = c("weather", "timeframe"))[, c("tech", "weather")])
-    stop("waf: the weather series has no value at the timeslices of the bound ",
-         "it multiplies (", paste(utils::head(do.call(paste, c(bad, sep = "/")), 5), collapse = ", "),
-         "). Give the weather the technology's timeframe or a coarser one.", call. = FALSE)
-  }
-  invisible()
-}
-
 # Weather factors on efficiencies, one entry per link map: the parameter it is
 # built from, the process class and key it belongs to, and whether the
 # efficiency divides (`use2cact`, `cact2cout`, `out.eff`).
@@ -719,9 +633,8 @@ map_mCommReg <- function(scen, fmp) {
 )
 
 # An efficiency is multiplied by coefficient x series at every timeslice its
-# process works at. A coefficient must be positive; the series must have a
-# value at each of those timeslices or an ancestor (a gap reads as 0 and zeroes
-# the efficiency); and where the efficiency divides, no value may be 0.
+# process works at. A coefficient must be positive, and where the efficiency
+# divides, no value of the series may be 0.
 .weff_check <- function(scen, nm) {
   d <- .WEFF_MAPS[[nm]]
   m <- .gds(scen, nm)
@@ -758,23 +671,6 @@ map_mCommReg <- function(scen, fmp) {
                                          collapse = ", "), ").", call. = FALSE)
     }
   }
-  ts <- .proc_timeslice_rule(scen, d$cls, "id")
-  if (is.null(ts)) return(invisible())
-  chr <- function(x) { x <- as.data.frame(x); for (j in names(x)) x[[j]] <- as.character(x[[j]]); x }
-  pf <- chr(ts$tables$proc_frame[, c("id", "timeframe")])
-  fs <- chr(ts$tables$frame_slice[, c("timeframe", "timeslice")])
-  full <- unique(wt$weather[is.na(wt$timeslice)])
-  wtf <- dplyr::inner_join(links[!links$weather %in% full, , drop = FALSE], pf, by = "id")
-  if (!nrow(wtf)) return(invisible())
-  x <- dplyr::inner_join(dplyr::distinct(wtf[, c("weather", "timeframe")]), fs,
-                         by = "timeframe", relationship = "many-to-many")
-  miss <- dplyr::distinct(.weather_uncovered(scen, x, wt[, c("weather", "timeslice")])[, c("weather", "timeframe")])
-  if (nrow(miss)) {
-    bad <- dplyr::distinct(dplyr::inner_join(wtf, miss, by = c("weather", "timeframe"))[, c("id", "weather")])
-    stop(d$col, ": the weather series has no value at the timeslices of the ",
-         d$cls, " (", paste(utils::head(do.call(paste, c(bad, sep = "/")), 5), collapse = ", "),
-         "). Give the weather the ", d$cls, "'s timeframe or a coarser one.", call. = FALSE)
-  }
   invisible()
 }
 
@@ -784,7 +680,6 @@ map_meqBalUp <- function(scen, fmp) .cjoin(scen, "meqBalUp", fmp)
 map_meqBalFx <- function(scen, fmp) .cjoin(scen, "meqBalFx", fmp)
 # C2 technology availability factors
 map_meqTechAfLo     <- function(scen, fmp) {
-  .waf_timeframe_check(scen)
   scen <- .weather_lo_default(scen, "mTechWeatherAfLo", "pTechAf", "mvTechAct", "tech")
   if (isTRUE(options::opt("fx_equ"))) return(.tech_af_fx_maps(scen, fmp))
   .set_cells_rules(.cjoin(scen, "meqTechAfLo", fmp), "meqTechAfLo")
@@ -1096,14 +991,10 @@ utils::globalVariables(c("vup", "vlo", "nL", "nUO", "nF", "k", "n", "type", "lo"
   techs[a == b]
 }
 map_meqTechAfsLo    <- function(scen, fmp) {
-  scen <- .cjoin(scen, "meqTechAfsLo", fmp)
-  .weather_timeframe_check(scen, "meqTechAfsLo", "mTechWeatherAfsLo", "tech", "wafs.lo")
-  scen
+  .cjoin(scen, "meqTechAfsLo", fmp)
 }
 map_meqTechAfsUp    <- function(scen, fmp) {
-  scen <- .cjoin(scen, "meqTechAfsUp", fmp)
-  .weather_timeframe_check(scen, "meqTechAfsUp", "mTechWeatherAfsUp", "tech", "wafs.up")
-  scen
+  .cjoin(scen, "meqTechAfsUp", fmp)
 }
 # `wafc` acts like `waf` at the commodity's timeframe: with no `afc` of its own
 # on a side, the commodity gets `afc = 1` there (both defaults are needed, since
@@ -1117,14 +1008,7 @@ map_meqTechAfcInpLo <- function(scen, fmp) {
 }
 map_meqTechAfcInpUp <- function(scen, fmp) .cjoin(scen, "meqTechAfcInpUp", fmp)
 map_meqTechAfcOutLo <- function(scen, fmp) .cjoin(scen, "meqTechAfcOutLo", fmp)
-map_meqTechAfcOutUp <- function(scen, fmp) {
-  scen <- .cjoin(scen, "meqTechAfcOutUp", fmp)
-  for (io in c("Inp", "Out")) for (sd in c("Lo", "Up")) {
-    .weather_timeframe_check(scen, paste0("meqTechAfc", io, sd), paste0("mTechWeatherAfc", sd),
-                             c("tech", "comm"), paste0("wafc.", tolower(sd)))
-  }
-  scen
-}
+map_meqTechAfcOutUp <- function(scen, fmp) .cjoin(scen, "meqTechAfcOutUp", fmp)
 .tc <- function(x) paste0(toupper(substr(x, 1, 1)), substr(x, 2, nchar(x)))
 # C4 technology capacity / retirement
 map_mTechCapLo    <- function(scen, fmp) .cjoin(scen, "mTechCapLo", fmp)
@@ -1392,8 +1276,10 @@ map_mTechAfcUp     <- function(scen, fmp) scen
   TradeCap = list(lo = "mTradeCapLo", up = "mTradeCapUp", fx = "mTradeCapFx", par = "pTradeCap"),
   TradeNewCap = list(lo = "mTradeNewCapLo", up = "mTradeNewCapUp", fx = "mTradeNewCapFx", par = "pTradeNewCap"),
   TradeRet = list(lo = "mTradeRetLo", up = "mTradeRetUp", fx = "mTradeRetFx", par = "pTradeRet"),
-  ImportRow = list(lo = "meqImportRowLo", up = "mImportRowUp", fx = "meqImportRowFx", par = "pImportRow"),
-  ExportRow = list(lo = "meqExportRowLo", up = "mExportRowUp", fx = "meqExportRowFx", par = "pExportRow")
+  ImportRow = list(lo = "meqImportRowLo", up = "mImportRowUp", fx = "meqImportRowFx", par = "pImportRow",
+                   wlo = "mImpWeatherLo", wup = "mImpWeatherUp", wcoef = "pImpWeather", went = "imp"),
+  ExportRow = list(lo = "meqExportRowLo", up = "mExportRowUp", fx = "meqExportRowFx", par = "pExportRow",
+                   wlo = "mExpWeatherLo", wup = "mExpWeatherUp", wcoef = "pExpWeather", went = "expp")
 )
 
 # lo == up of a bounds parameter at each row of `cells`
@@ -2085,14 +1971,32 @@ map_mStorageAOut <- function(scen, fmp) .build_aux_membership(scen, "storage",  
   r[r %in% regs]
 }
 
+# The scope, extended by the value the series declares for its gaps: a series
+# with a `defVal` and no `@region` also serves the regions it gives no rows
+# for, except those above or below a region it does (they read that one, or are
+# coarser than the series).
+#' @noRd
+.weather_served <- function(scen, obj, regs = .weather_region_span(scen),
+                            hier = .scen_geo_hierarchy(scen),
+                            anc = .region_ancestry(scen)) {
+  r <- .weather_scope(obj, regs, hier)
+  if (any(!is.na(obj@region)) || is.null(.weather_gap_value(obj, scen))) return(r)
+  more <- setdiff(regs, r)
+  if (!is.null(anc) && nrow(anc) && length(r)) {
+    more <- setdiff(more, c(anc$regionp[anc$region %in% r], anc$region[anc$regionp %in% r]))
+  }
+  c(r, more)
+}
+
 #' @noRd
 .weather_regions_served <- function(scen) {
   regs <- .weather_region_span(scen)
   hier <- .scen_geo_hierarchy(scen)
+  anc <- .region_ancestry(scen)
   res <- apply_to_scenario_data(
     scen = scen, classes = "weather", as_list = TRUE,
     func = function(x) {
-      r <- .weather_scope(x, regs, hier)
+      r <- .weather_served(scen, x, regs, hier, anc)
       if (length(r) == 0) return(NULL)
       o <- list(); o[[x@name]] <- data.frame(weather = x@name, region = r,
                                              stringsAsFactors = FALSE)
@@ -2483,22 +2387,25 @@ map_mCommRegion <- function(scen, fmp) {
                            col_names = c("process", "region"))
   if (is.null(preg) || nrow(preg) == 0) return(invisible(NULL))
 
-  # (process, weather) links, read off the objects so this does not depend on
-  # which weather maps have been built yet.
+  # (process, weather, region) links, read off the objects so this does not
+  # depend on which weather maps have been built yet.
+  known <- .known_regions(scen)
   res <- apply_to_scenario_data(
-    scen = scen, classes = c("technology", "storage", "supply", "demand"),
-    as_list = TRUE,
+    scen = scen, classes = .WEATHER_READERS, as_list = TRUE,
     func = function(x) {
       w <- get_weather(x)
       if (length(w) == 0) return(NULL)
-      o <- list(); o[[x@name]] <- data.frame(process = x@name, weather = w,
-                                             stringsAsFactors = FALSE)
-      o
+      src <- if ("src" %in% names(x@weather)) as.character(x@weather$src) else NULL
+      d <- lapply(w, function(k) {
+        s <- if (is.null(src)) NA_character_ else unique(src[x@weather$weather %in% k])
+        r <- unique(unlist(lapply(s, function(z)
+          .weather_read_regions(x, scen@modInp@sets$process_region, known, z))))
+        if (length(r)) data.frame(process = x@name, weather = k, region = r, stringsAsFactors = FALSE)
+      })
+      stats::setNames(list(dplyr::bind_rows(d)), x@name)
     })
-  links <- dplyr::distinct(dplyr::bind_rows(res))
-  if (is.null(links) || nrow(links) == 0) return(invisible(NULL))
-
-  need <- dplyr::distinct(merge(links, preg, by = "process"))
+  need <- dplyr::distinct(dplyr::bind_rows(res))
+  if (is.null(need)) return(invisible(NULL))
   if (nrow(need) == 0) return(invisible(NULL))
   have <- if (is.null(at) || nrow(at) == 0) {
     need[0, c("weather", "region"), drop = FALSE]
@@ -2529,8 +2436,8 @@ map_mCommRegion <- function(scen, fmp) {
    ..." else "",
        "
 Declare the weather at that region, or at a COARSER region of the ",
-       "geoscale that contains it. Left unresolved the factor would be 0 and ",
-       "the process would be shut down silently.", call. = FALSE)
+       "geoscale that contains it, or give the value for the regions without ",
+       "rows: `defVal = 0` in `newWeather()`, with no `region`.", call. = FALSE)
 }
 
 .assert_process_geoframe <- function(scen) {
@@ -2757,6 +2664,10 @@ Declare the weather at that region, or at a COARSER region of the ",
   mTradeWeatherAfsLo    = list(source = "pTradeWeatherAfs",    types = c("lo", "fx")),
   mSupWeatherUp         = list(source = "pSupWeather",         types = c("up", "fx")),
   mSupWeatherLo         = list(source = "pSupWeather",         types = c("lo", "fx")),
+  mImpWeatherUp         = list(source = "pImpWeather",         types = c("up", "fx")),
+  mImpWeatherLo         = list(source = "pImpWeather",         types = c("lo", "fx")),
+  mExpWeatherUp         = list(source = "pExpWeather",         types = c("up", "fx")),
+  mExpWeatherLo         = list(source = "pExpWeather",         types = c("lo", "fx")),
   # a plain parameter, no bound sides: every row is a link
   mDemWeather           = list(source = "pDemWeather",         types = character()),
   # efficiency multipliers: plain parameters, every row is a link
@@ -3286,51 +3197,11 @@ map_mTradeWeatherIrEff <- function(scen, fmp) {
   .weff_check(scen, "mTradeWeatherIrEff")
   scen
 }
-map_mDemWeather           <- function(scen, fmp) {
-  scen <- .value_weather(scen, "mDemWeather", fmp)
-  .dem_weather_timeframe_check(scen)
-  scen
-}
-
-# A demand's weather factor is read at every timeslice of the demand's
-# commodity, or at the nearest ancestor that holds the series. A series with
-# no value there would read as 0 and remove the demand at that slice, so it is
-# an error. The slices a series holds are those its object gives (`pWeather`
-# drops zero values, and a factor of zero is a legitimate value); a series
-# with rows of no timeslice holds at all of them.
-.dem_weather_timeframe_check <- function(scen) {
-  w <- .gds(scen, "mDemWeather"); d <- .gds(scen, "pDemand")
-  ct <- .gds(scen, "mCommTimeslice")
-  if (is.null(w) || !nrow(w) || is.null(d) || is.null(ct)) return(invisible())
-  wt <- dplyr::bind_rows(apply_to_scenario_data(
-    scen = scen, classes = "weather", as_list = TRUE,
-    func = function(x) {
-      sl <- if ("timeslice" %in% names(x@weather)) unique(as.character(x@weather$timeslice)) else character()
-      o <- list()
-      o[[x@name]] <- data.frame(weather = x@name, timeslice = if (length(sl)) sl else NA_character_,
-                                stringsAsFactors = FALSE)
-      o
-    }))
-  if (is.null(wt) || !nrow(wt)) return(invisible())
-  chr <- function(x) { x <- as.data.frame(x); for (j in names(x)) x[[j]] <- as.character(x[[j]]); x }
-  w <- dplyr::distinct(chr(w[, c("weather", "dem")]))
-  w <- w[!w$weather %in% unique(wt$weather[is.na(wt$timeslice)]), , drop = FALSE]
-  if (!nrow(w)) return(invisible())
-  x <- dplyr::inner_join(w, dplyr::distinct(chr(d[, c("dem", "comm")])), by = "dem")
-  x <- dplyr::inner_join(x, dplyr::distinct(chr(ct[, c("comm", "timeslice")])), by = "comm",
-                         relationship = "many-to-many")
-  x <- dplyr::distinct(x[, c("dem", "weather", "timeslice")])
-  if (!nrow(x)) return(invisible())
-  miss <- .weather_uncovered(scen, x, wt)
-  if (nrow(miss)) {
-    bad <- dplyr::distinct(miss[, c("dem", "weather")])
-    stop("wdem: the weather series has no value at the timeslices of the demand ",
-         "it multiplies (", paste(utils::head(do.call(paste, c(bad, sep = "/")), 5), collapse = ", "),
-         "). Give the weather the timeframe of the demand's commodity or a coarser one.",
-         call. = FALSE)
-  }
-  invisible()
-}
+map_mDemWeather           <- function(scen, fmp) .value_weather(scen, "mDemWeather", fmp)
+map_mImpWeatherUp         <- function(scen, fmp) .value_weather(scen, "mImpWeatherUp", fmp)
+map_mImpWeatherLo         <- function(scen, fmp) .value_weather(scen, "mImpWeatherLo", fmp)
+map_mExpWeatherUp         <- function(scen, fmp) .value_weather(scen, "mExpWeatherUp", fmp)
+map_mExpWeatherLo         <- function(scen, fmp) .value_weather(scen, "mExpWeatherLo", fmp)
 
 # Regions named in an object's own data slots. Empty when the object names
 # none, and empty when any row leaves `region` NA: an NA row is a wildcard
@@ -3594,6 +3465,10 @@ map_mStorageVariant <- function(scen, fmp) {
   mStorageWeatherOutAfLo = map_mStorageWeatherOutAfLo,
   mSupWeatherUp         = map_mSupWeatherUp,
   mSupWeatherLo         = map_mSupWeatherLo,
+  mImpWeatherUp         = map_mImpWeatherUp,
+  mImpWeatherLo         = map_mImpWeatherLo,
+  mExpWeatherUp         = map_mExpWeatherUp,
+  mExpWeatherLo         = map_mExpWeatherLo,
   mDemWeather           = map_mDemWeather,
   mTechWeatherCinp2use  = map_mTechWeatherCinp2use,
   mTechWeatherUse2cact = map_mTechWeatherUse2cact,

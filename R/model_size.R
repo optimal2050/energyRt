@@ -131,7 +131,7 @@
 # save time.
 #' @noRd
 .size_slot_rows <- function(object) {
-  sn <- methods::slotNames(object)
+  sn <- .instance_slots(object)
   od <- if ("misc" %in% sn) object@misc$onDisk else NULL
   rows <- integer()
   for (s in setdiff(sn, "misc")) {

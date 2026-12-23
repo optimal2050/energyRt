@@ -6,7 +6,7 @@
 # -- never declares a per-year calendar. Two things were suspected of it, and
 # measuring says only one is real:
 #
-#   * `.weather_timeframe_check()` reads year-blind maps, so it was expected to
+#   * `.assert_weather_complete()` reads year-blind slices, so it was expected to
 #     raise a false "no value at the timeslices of the bound". It does not, and
 #     cannot on this shape: dropping the year WIDENS the covered set, so the
 #     check errs toward permissive -- a missed error, never a false one.
@@ -44,6 +44,7 @@ test_that("weather interpolates on a per-year calendar, and the series is trimme
   expect_s4_class(per, "scenario")
 
   pw <- as.data.frame(energyRt:::.gds(per, "pWeather"))
+  pw <- pw[pw$weather == "WWIN", ]
   by_year <- tapply(as.character(pw$timeslice), pw$year,
                     function(x) sort(unique(x)))
   # the sampled milestone keeps only its own slices; the full one keeps all

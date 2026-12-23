@@ -27,7 +27,7 @@ and can be added or replaced for different scenarios.
 
 \item{\code{timeframe}}{character. Timeframe of the weather factor.}
 
-\item{\code{defVal}}{data.frame. Optional per-object override of a parameter's DEFAULT, keyed by the short column name the value is written under -- \code{defVal$af.up <- 1} on a technology, \code{defVal$wval <- 3} on a weather series. Empty by default, and one column per override. A parameter name also works and is resolved (\code{pTechAf.up}, or \code{pTechAf} for both bounds). A key that names no column or parameter of this class is an error, not a silent no-op. This is the last of three layers: the catalogue (\code{data-raw/parameters.yml}), then \code{config@defVal}, then this; a value equal to what the layer before it says records nothing.}
+\item{\code{defVal}}{data.frame. The value of the timeslices and regions the series gives no row for: \code{defVal = 0} in \code{newWeather()} for a solar profile without its night hours, stored as \code{defVal$wval}. Recommended whenever rows are left out: with no \code{defVal}, a missing timeslice or region that a process reads is an error. It fills the timeslices of the series' own \code{timeframe}, and the regions without rows when \code{region} is empty. \code{config@defVal$pWeather} sets it for every series of a model that has none of its own.}
 
 \item{\code{cluster}}{data.frame. Declaration of the object's parallel series. For weather a cluster is a RESOURCE TIER -- one profile per grade of the same resource, so a single object covers a whole tier set instead of one hand-named object per tier.
 This slot declares WHAT the tiers are; the per-tier values live in the \code{cluster} column of \code{weather}. It is REQUIRED whenever that column carries a label, and authoritative: labels are never harvested from the series, so a misspelled tier is an error rather than a series nobody asked for. At interpolation each tier referenced by a process is cloned into an ordinary weather object named with the model's cluster prefix (\code{WWIN} tier \code{T3} -> \code{WWIN_CLT3}), so the backends only ever see plain series.
@@ -43,7 +43,8 @@ LIMITATION -- there are deliberately no share columns. A share ties parallel par
 }
 }}
 
-\item{\code{weather}}{data.frame. Weather factor values.
+\item{\code{weather}}{data.frame. Weather factor values. Every timeslice and region a process reads needs a value, 0 included, in that timeslice or region or in a coarser one; \code{defVal} gives the value of the missing ones.
+
 \describe{
 \item{cluster}{character. Tier this row belongs to, NA for every tier. See the \code{cluster} slot.
 }

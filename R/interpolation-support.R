@@ -628,6 +628,7 @@
     "pDummyExportCost", "pTaxCostInp", "pSubCostInp", "pTaxCostOut",
     "pSubCostOut", "pTaxCostBal", "pSubCostBal",
     "pWeather", "pSupWeather", "pSupWeather", "pDemWeather", "pDemScale",
+    "pImpWeather", "pExpWeather",
     "pTechWeatherAf",
     "pTechWeatherAf", "pTechWeatherAfs", "pTechWeatherAfs",
     "pTechWeatherAfc", "pTechWeatherAfc", "pTechWeatherCinp2use",
@@ -954,7 +955,9 @@ interpolate_slot <- function(
     p <- pars[[nm]]
     touched <- FALSE
     for (j in seq_along(k)) {
-      if (have(tabs$defVal) && k[j] %in% colnames(tabs$defVal)) {
+      # the model code sums `pWeather` over a timeslice and its ancestors, so its
+      # default stays 0; the value given fills the gaps (`.weather_fill_rows()`)
+      if (nm != "pWeather" && have(tabs$defVal) && k[j] %in% colnames(tabs$defVal)) {
         p@defVal[j] <- as.numeric(tabs$defVal[[k[j]]][1])
         touched <- TRUE
       }

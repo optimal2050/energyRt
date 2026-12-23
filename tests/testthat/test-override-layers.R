@@ -170,8 +170,9 @@ test_that("the numeric defVal argument folds into the table", {
                    weather = data.frame(timeslice = "ANNUAL", wval = 1))
   w3 <- newWeather("WX", defVal = 3,
                    weather = data.frame(timeslice = "ANNUAL", wval = 1))
-  # 0 IS the catalogue default for pWeather, so it claims nothing
-  expect_equal(ncol(w0@defVal), 0L)
+  # a 0 is kept: it states the value of the gaps, which are an error without it
+  expect_equal(w0@defVal$wval, 0)
+  expect_equal(ncol(newWeather("WX", weather = w0@weather)@defVal), 0L)
   expect_equal(w3@defVal$wval, 3)
 
   # a levy's bare number covers its three cost columns

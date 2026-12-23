@@ -146,7 +146,7 @@
   export = list(
     key = "expp",
     dims = "cluster",
-    slots = c("export", "reserve"),
+    slots = c("export", "reserve", "weather"),
     bound_var = list(act = "vExportRow"),
     bound_dims = character()
   ),
@@ -170,7 +170,7 @@
   import = list(
     key = "imp",
     dims = "cluster",
-    slots = c("import", "reserve"),
+    slots = c("import", "reserve", "weather"),
     bound_var = list(act = "vImportRow"),
     bound_dims = character()
   )

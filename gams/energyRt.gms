@@ -430,6 +430,10 @@ mWeatherRegion(weather, region)
 mWeatherRegionAt(weather, region, region)
 mSupWeatherLo(weather, sup)
 mSupWeatherUp(weather, sup)
+mImpWeatherLo(weather, imp)
+mImpWeatherUp(weather, imp)
+mExpWeatherLo(weather, expp)
+mExpWeatherUp(weather, expp)
 mDemWeather(weather, dem)
 mTechWeatherAfLo(weather, tech)
 mTechWeatherAfUp(weather, tech)
@@ -458,6 +462,10 @@ parameters
 pWeather(weather, wyear, region, year, timeslice)          weather factors
 pSupWeatherUp(weather, sup)                     weather factor for supply upper value (ava.up)
 pSupWeatherLo(weather, sup)                     weather factor for supply lower value (ava.lo)
+pImpWeatherUp(weather, imp)                     weather factor for import upper value (imp.up)
+pImpWeatherLo(weather, imp)                     weather factor for import lower value (imp.lo)
+pExpWeatherUp(weather, expp)                    weather factor for export upper value (exp.up)
+pExpWeatherLo(weather, expp)                    weather factor for export lower value (exp.lo)
 pDemWeather(weather, dem)                       weather factor for demand
 pTechWeatherAfLo(weather, tech)                 weather factor for technology availability lower value (af.lo)
 pTechWeatherAfUp(weather, tech)                 weather factor for technology availability upper value (af.up)
@@ -3062,18 +3070,30 @@ eqExportIrCost(trade, region, year)$mExportIrCost(trade, region, year)..
 eqExportRowUp(expp, comm, region, year, timeslice, wyear)$(mExportRowUp(expp, comm, region, year, timeslice) and mWyearYear(wyear, year))..
   vExportRow(expp, comm, region, year, timeslice, wyear)
   =l=
-  pExportRowUp(expp, region, year, timeslice);
+  pExportRowUp(expp, region, year, timeslice)
+         * prod(weather$mExpWeatherUp(weather, expp),
+                pExpWeatherUp(weather, expp)
+                * sum(regionp$mWeatherRegionAt(weather, region, regionp),
+                  sum(timeslicepp$mTimesliceParentChildE(timeslicepp, timeslice), pWeather(weather, wyear, regionp, year, timeslicepp))));
 
 eqExportRowLo(expp, comm, region, year, timeslice, wyear)$(meqExportRowLo(expp, comm, region, year, timeslice) and mWyearYear(wyear, year))..
   vExportRow(expp, comm, region, year, timeslice, wyear)
   =g=
-  pExportRowLo(expp, region, year, timeslice);
+  pExportRowLo(expp, region, year, timeslice)
+         * prod(weather$mExpWeatherLo(weather, expp),
+                pExpWeatherLo(weather, expp)
+                * sum(regionp$mWeatherRegionAt(weather, region, regionp),
+                  sum(timeslicepp$mTimesliceParentChildE(timeslicepp, timeslice), pWeather(weather, wyear, regionp, year, timeslicepp))));
 
 * ExportRow fixed (lo = up)
 eqExportRowFx(expp, comm, region, year, timeslice, wyear)$(meqExportRowFx(expp, comm, region, year, timeslice) and mWyearYear(wyear, year))..
   vExportRow(expp, comm, region, year, timeslice, wyear)
   =e=
-  pExportRowLo(expp, region, year, timeslice);
+  pExportRowLo(expp, region, year, timeslice)
+         * prod(weather$mExpWeatherLo(weather, expp),
+                pExpWeatherLo(weather, expp)
+                * sum(regionp$mWeatherRegionAt(weather, region, regionp),
+                  sum(timeslicepp$mTimesliceParentChildE(timeslicepp, timeslice), pWeather(weather, wyear, regionp, year, timeslicepp))));
 
 eqExportRowCum(expp, comm)$mExpComm(expp, comm)..
   vExportRowCum(expp, comm)
@@ -3096,14 +3116,26 @@ eqExportRowCost(expp, region, year)$mExportRowCost(expp, region, year)..
   );
 
 eqImportRowUp(imp, comm, region, year, timeslice, wyear)$(mImportRowUp(imp, comm, region, year, timeslice) and mWyearYear(wyear, year))..
-  vImportRow(imp, comm, region, year, timeslice, wyear)  =l= pImportRowUp(imp, region, year, timeslice);
+  vImportRow(imp, comm, region, year, timeslice, wyear)  =l= pImportRowUp(imp, region, year, timeslice)
+         * prod(weather$mImpWeatherUp(weather, imp),
+                pImpWeatherUp(weather, imp)
+                * sum(regionp$mWeatherRegionAt(weather, region, regionp),
+                  sum(timeslicepp$mTimesliceParentChildE(timeslicepp, timeslice), pWeather(weather, wyear, regionp, year, timeslicepp))));
 
 eqImportRowLo(imp, comm, region, year, timeslice, wyear)$(meqImportRowLo(imp, comm, region, year, timeslice) and mWyearYear(wyear, year))..
-  vImportRow(imp, comm, region, year, timeslice, wyear)  =g= pImportRowLo(imp, region, year, timeslice);
+  vImportRow(imp, comm, region, year, timeslice, wyear)  =g= pImportRowLo(imp, region, year, timeslice)
+         * prod(weather$mImpWeatherLo(weather, imp),
+                pImpWeatherLo(weather, imp)
+                * sum(regionp$mWeatherRegionAt(weather, region, regionp),
+                  sum(timeslicepp$mTimesliceParentChildE(timeslicepp, timeslice), pWeather(weather, wyear, regionp, year, timeslicepp))));
 
 * ImportRow fixed (lo = up)
 eqImportRowFx(imp, comm, region, year, timeslice, wyear)$(meqImportRowFx(imp, comm, region, year, timeslice) and mWyearYear(wyear, year))..
-  vImportRow(imp, comm, region, year, timeslice, wyear)  =e= pImportRowLo(imp, region, year, timeslice);
+  vImportRow(imp, comm, region, year, timeslice, wyear)  =e= pImportRowLo(imp, region, year, timeslice)
+         * prod(weather$mImpWeatherLo(weather, imp),
+                pImpWeatherLo(weather, imp)
+                * sum(regionp$mWeatherRegionAt(weather, region, regionp),
+                  sum(timeslicepp$mTimesliceParentChildE(timeslicepp, timeslice), pWeather(weather, wyear, regionp, year, timeslicepp))));
 
 eqImportRowCum(imp, comm)$mImpComm(imp, comm)..
   vImportRowCum(imp, comm)

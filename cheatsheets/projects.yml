@@ -50,7 +50,7 @@ bands:
           - table:
               - ['`list_projects()`', 'the projects of a parent folder']
               - ['`list_project_users()`', 'sessions that have it open']
-              - ['`project_path()`', 'the folder of a project']
+              - ['`project_path()`, `scenario_path()`', 'the folder of one']
               - ['`delete_project()`', 'the folder and all its stores']
             columns: '(auto, 1fr)'
       - title: Save and load
@@ -134,6 +134,9 @@ panels:
       - fn: unseal_model
         args: [x]
         note: 'Also `unseal_repository()`, `unseal_dataset()`, `unseal_scenario()`.'
+      - fn: seal_scenario
+        args: [x, inputs, outputs]
+        note: 'Inputs frozen, new runs still allowed; `outputs = TRUE` freezes the runs too.'
       - fn: load_model
         args: [name, hash]
         note: 'One version, by its short hash.'
@@ -177,6 +180,9 @@ panels:
       - fn: refresh_registry
         args: [root, write]
         note: 'Rebuild it from the folders on disk.'
+      - fn: newRegistry
+        sig: ''
+        note: 'An empty one; `create_project()` writes it.'
       - fn: get_status
         args: [x, type]
         note: 'Sealed, marked, runs, size on disk and lineage of an entry.'
@@ -246,6 +252,6 @@ panels:
           - ['`set_reports_path()`', 'reports']
           - ['`set_levcost_cache_path()`', 'levelized costs']
         columns: '(1.5fr, 1fr)'
-      - text: 'One store on another disk, for the session; `open_project()` sets all of them. `set_path_builder()` changes how folders are named.'
+      - text: 'One store on another disk, for the session; `open_project()` sets all of them, `set_project_root()` the folder that relative paths start at. `set_path_builder()` changes how folders are named.'
 
 see_also: [workflow, solvers, reports, results]

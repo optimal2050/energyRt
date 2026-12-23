@@ -97,7 +97,7 @@ panels:
         short: 'calendar level of the series (`"HOUR"`, `"YDAY"`, `"ANNUAL"`)'
       - slot: defVal
         class: weather
-        short: value where the series has no row
+        short: 'value where the series has no row (`defVal = 0`: solar nights); a gap without it is an error'
       - slot: cluster
         class: weather
         short: 'tiers of one series: mountings, site grades'
@@ -137,6 +137,8 @@ panels:
           - ['', '`wafs.*`', 'on `afs.*`, availability over a parent timeslice']
           - ['', '`wafc.*`', 'on `afc.*`, availability of one commodity (`comm`)']
           - ['**supply**', '`wava.*`', 'on `ava.*`, the amount available']
+          - ['**import**', '`wimp.*`', 'on `imp.*`, amount imported']
+          - ['**export**', '`wexp.*`', 'on `exp.*`, amount exported']
           - ['**storage**', '`stg.waf.*`', 'on `stg.af.*`, the level']
           - ['', '`inp.waf.*`', 'on `inp.af.*`, charging']
           - ['', '`out.waf.*`', 'on `out.af.*`, discharging']
@@ -200,7 +202,7 @@ panels:
           - ['`out.weff`', 'storage `seff$out.eff`']
           - ['`stg.weff`', 'storage `seff$stg.eff`']
           - ['`wteff`', 'trade `trade$teff`, of `src`, `dst`']
-          - ['`w` + column', 'any other timeslice parameter: `wvarom`, `wcost`, `stg.wvarom`; one weather year']
+          - ['`w` + column', 'any other timeslice parameter: `wvarom`, `wcost`, `wprice`, `stg.wvarom`; one weather year']
         columns: '(auto, 1fr)'
 
 see_also: [technology, supply-demand, storage, variants, time]

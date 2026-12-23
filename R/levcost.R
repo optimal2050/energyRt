@@ -459,6 +459,30 @@ setMethod("levcost", "trade", function(object, comm, name, ...) {
   tech
 }
 
+# The series with the value of its `@defVal` in the timeslices of its timeframe
+# it gives no row for, so that they count in the annual mean.
+#' @noRd
+.levcost_fill_weather <- function(wobj, timeframes) {
+  if (!inherits(wobj, "weather")) return(wobj)
+  v <- .weather_gap_value(wobj)
+  own <- if (length(wobj@timeframe)) as.character(timeframes[[wobj@timeframe[1]]])
+  w <- as.data.frame(wobj@weather)
+  if (is.null(v) || !length(own) || !nrow(w) || anyNA(w$timeslice) ||
+      !all(w$timeslice %in% own)) return(wobj)
+  by <- intersect(c("cluster", "wyear", "region", "year"), names(w))
+  g <- split(seq_len(nrow(w)), do.call(paste, c(lapply(w[by], as.character), sep = "\r")))
+  add <- lapply(g, function(i) {
+    miss <- setdiff(own, w$timeslice[i])
+    if (!length(miss)) return(NULL)
+    d <- w[rep(i[1], length(miss)), , drop = FALSE]
+    d$timeslice <- miss
+    d$wval <- v
+    d
+  })
+  wobj@weather <- dplyr::bind_rows(c(list(w), add))
+  wobj
+}
+
 # Annual (share-weighted) capacity factor of a weather object, by region, year
 # and -- when the profile is clustered -- resource cluster.
 # `timeslice_share` (from the native calendar) supplies the per-timeslice weights; when
@@ -1411,7 +1435,13 @@ setMethod("levcost", "trade", function(object, comm, name, ...) {
     if (is.na(cm) || cm %in% names(fuel_costs)) next
     pr <- tryCatch(suppressWarnings(as.numeric(im@import$price)), error = function(e) NULL)
     pr <- pr[is.finite(pr)]
-    if (length(pr) > 0) fuel_costs[cm] <- mean(pr)
+    if (length(pr) > 0) {
+      fuel_costs[cm] <- mean(pr)
+      if (.hasSlot(im, "weather") && any(is.finite(im@weather[["wprice"]]))) {
+        .say("levcost(): the price of import '", im@name, "' is taken without its ",
+             "weather factor (`wprice`).")
+      }
+    }
   }
   covered  <- unique(c(.levcost_supplied_comms(container), names(fuel_costs)))
   missing  <- setdiff(in_comms, covered)
@@ -2884,6 +2914,8 @@ levcost_technology_ <- function(
   # calendar is overridden to annual below).
   native_timeslice_share <- if (!is.null(calendar) && .hasSlot(calendar, "timeslice_share"))
     calendar@timeslice_share else NULL
+  native_timeframes <- if (!is.null(calendar) && .hasSlot(calendar, "timeframes"))
+    calendar@timeframes else NULL
 
   # ── 1b. Strip capacity constraints (distort unit-demand mini-model) ─────────
   if (nrow(object@capacity) > 0) {
@@ -3216,6 +3248,7 @@ Price it with `timeframe = \"native\"` and a matching `calendar = `.",
     if (nrow(object@weather) > 0) {
       wobjs <- lapply(weather_objects, .levcost_subset_weather_region,
                       region = region)
+      wobjs <- lapply(wobjs, .levcost_fill_weather, timeframes = native_timeframes)
       object <- .levcost_weatherize_annual(object, wobjs,
                                            native_timeslice_share, verbose = verbose)
       # The model is built from `tech_objects`, not `object` -- weatherize

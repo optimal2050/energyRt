@@ -119,8 +119,8 @@
 # since 0.92. The argument keeps its old spelling: a bare number folds into the
 # table under the class's own column keys (`wval`; `inp`/`out`/`bal` for a
 # levy, which is what "default for not specified sets" means). A value equal to
-# the catalogue's own default records nothing, so `defVal = 0` leaves the table
-# empty as it always was. Measured before the fold: all three slots were inert
+# the catalogue's own default records nothing, except on a weather series: there
+# `defVal = 0` declares the value of the gaps, and a gap with none is an error. Measured before the fold: all three slots were inert
 # -- nothing in the package read a levy's, and a weather's reached no
 # parameter -- so this adds behaviour rather than changing it.
 #' @noRd
@@ -139,7 +139,8 @@
   for (cc in k$canon) {
     dv <- if (!is.null(mi)) mi[[k$param[[cc]]]]$defVal else NULL
     # the catalogue already says this; nothing to override
-    if (!is.null(dv) && length(dv) >= 1 && isTRUE(all.equal(as.numeric(dv[1]),
+    if (class_name[1] != "weather" &&
+          !is.null(dv) && length(dv) >= 1 && isTRUE(all.equal(as.numeric(dv[1]),
                                                             as.numeric(v)))) {
       next
     }
@@ -210,8 +211,8 @@
   trade = c("defVal", "interpolation", "weather"),
   supply = c("defVal", "interpolation", "weather"),
   demand = c("defVal", "interpolation"),
-  import = c("defVal", "interpolation"),
-  export = c("defVal", "interpolation"),
+  import = c("defVal", "interpolation", "weather"),
+  export = c("defVal", "interpolation", "weather"),
   weather = c("defVal", "interpolation"),
   tax = c("defVal", "interpolation"),
   subsidy = c("defVal", "interpolation")
@@ -236,7 +237,8 @@
         class_name
       )
     }
-    obj <- x
+    # an object saved before a slot was added takes the slot's empty value
+    obj <- .upgrade_missing_slots(x)
     class_name = class(obj)
     if ("name" %in% slotNames(class_name)) {
       x <- obj@name

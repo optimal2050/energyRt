@@ -241,6 +241,38 @@ pDemWeather:
   class: demand
   slot: weather
   colName: wdem
+pImpWeather:
+  name: pImpWeather
+  dimSets:
+  - weather
+  - imp
+  type: bounds
+  defVal:
+  - 1.0
+  - 1.0
+  interpolation:
+  - back.inter.forth
+  - back.inter.forth
+  unit: "factor"
+  class: import
+  slot: weather
+  colName: wimp
+pExpWeather:
+  name: pExpWeather
+  dimSets:
+  - weather
+  - expp
+  type: bounds
+  defVal:
+  - 1.0
+  - 1.0
+  interpolation:
+  - back.inter.forth
+  - back.inter.forth
+  unit: "factor"
+  class: export
+  slot: weather
+  colName: wexp
 pSupCost:
   name: pSupCost
   dimSets:

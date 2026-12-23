@@ -69,7 +69,7 @@ bands:
                     - ['**region**', 'where it applies']
                     - ['**year, timeslice**', 'when it applies']
                   small: true
-  - widths: [1.36fr, 1fr, 1fr, 1fr]
+  - widths: [1.2fr, 0.95fr, 1.2fr, 0.95fr]
     panels:
       - stack:
           - title: '**supply** - domestic source'
@@ -166,7 +166,9 @@ bands:
                     desc = "An import process with all parameters",
                     commodity = "comm", unit = "unit",
                     import = data.frame(imp.lo = 0, imp.up = Inf, price = 0),
-                    reserve = data.frame(res.lo = 0, res.up = Inf)))
+                    reserve = data.frame(res.lo = 0, res.up = Inf),
+                    weather = data.frame(weather = "wth",
+                      wimp.lo = 1, wimp.up = 1)))
                 w: 3.6
                 h: 2.75
                 height: 56mm
@@ -191,6 +193,15 @@ bands:
                   - ['**res.lo/up/fx**', 'cumulative amount', '0/∞/–']
                 columns: '(auto, 1fr, auto)'
                 small: true
+          - title: '`@weather` - weather factors'
+            items:
+              - table:
+                  - ['**weather**', 'name of the series', '–']
+                  - ['**wimp.lo/up/fx**', 'of **imp.lo/up/fx**', '1/1/–']
+                  - ['**wprice**', 'of **price**', '–']
+                  - ['**unit, transform**', 'as in **supply**', '–']
+                columns: '(auto, 1fr, auto)'
+                small: true
       - stack:
           - title: '**export** - to the rest of the world'
             items:
@@ -199,7 +210,9 @@ bands:
                     desc = "An export process with all parameters",
                     commodity = "comm", unit = "unit",
                     export = data.frame(exp.lo = 0, exp.up = Inf, price = 0),
-                    reserve = data.frame(res.lo = 0, res.up = Inf)))
+                    reserve = data.frame(res.lo = 0, res.up = Inf),
+                    weather = data.frame(weather = "wth",
+                      wexp.lo = 1, wexp.up = 1)))
                 w: 3.6
                 h: 2.75
                 height: 56mm
@@ -224,7 +237,16 @@ bands:
                   - ['**res.lo/up/fx**', 'cumulative amount', '0/∞/–']
                 columns: '(auto, 1fr, auto)'
                 small: true
-  - widths: [1.36fr, 1fr, 1fr, 1fr]
+          - title: '`@weather` - weather factors'
+            items:
+              - table:
+                  - ['**weather**', 'name of the series', '–']
+                  - ['**wexp.lo/up/fx**', 'of **exp.lo/up/fx**', '1/1/–']
+                  - ['**wprice**', 'of **price**', '–']
+                  - ['**unit, transform**', 'as in **supply**', '–']
+                columns: '(auto, 1fr, auto)'
+                small: true
+  - widths: [1.2fr, 0.95fr, 1.2fr, 0.95fr]
     panels:
       - title: '`@cluster` - price steps'
         items:
@@ -265,7 +287,7 @@ bands:
               - ['**@misc**', 'any other data', '–']
             columns: '(auto, 1fr, auto)'
             small: true
-          - covers: [supply@name, supply@desc, supply@units, supply@commodity, supply@weather, supply@reserve,
+          - covers: [supply@name, supply@desc, supply@units, supply@commodity, supply@weather, import@weather, export@weather, supply@reserve,
                      supply@supply, supply@cluster, supply@geoframe, supply@region, supply@defVal,
                      supply@interpolation, supply@misc,
                      demand@name, demand@desc, demand@commodity, demand@units, demand@demand, demand@scale,

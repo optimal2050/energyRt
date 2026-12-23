@@ -50,6 +50,30 @@ mDemWeather:
   dimSets:
   - weather
   - dem
+mImpWeatherLo:
+  name: mImpWeatherLo
+  type: map
+  dimSets:
+  - weather
+  - imp
+mImpWeatherUp:
+  name: mImpWeatherUp
+  type: map
+  dimSets:
+  - weather
+  - imp
+mExpWeatherLo:
+  name: mExpWeatherLo
+  type: map
+  dimSets:
+  - weather
+  - expp
+mExpWeatherUp:
+  name: mExpWeatherUp
+  type: map
+  dimSets:
+  - weather
+  - expp
 mTechWeatherCinp2use:
   name: mTechWeatherCinp2use
   type: map

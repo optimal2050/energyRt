@@ -121,6 +121,10 @@ set mWeatherRegion dimen 2;
 set mWeatherRegionAt dimen 3;
 set mSupWeatherLo dimen 2;
 set mSupWeatherUp dimen 2;
+set mImpWeatherLo dimen 2;
+set mImpWeatherUp dimen 2;
+set mExpWeatherLo dimen 2;
+set mExpWeatherUp dimen 2;
 set mDemWeather dimen 2;
 set mTechWeatherAfLo dimen 2;
 set mTechWeatherAfUp dimen 2;
@@ -165,6 +169,10 @@ set mTradeWeatherAfsLo_ix{t1 in trade, a in region, b in region} := setof{(w, k,
 set mTradeWeatherAfsUp_ix{t1 in trade, a in region, b in region} := setof{(w, k, i, j) in mTradeWeatherAfsUp: k == t1 and i == a and j == b} w;
 set mSupWeatherLo_ix{s1 in sup} := setof{(w, k) in mSupWeatherLo: k == s1} w;
 set mSupWeatherUp_ix{s1 in sup} := setof{(w, k) in mSupWeatherUp: k == s1} w;
+set mImpWeatherLo_ix{i1 in imp} := setof{(w, k) in mImpWeatherLo: k == i1} w;
+set mImpWeatherUp_ix{i1 in imp} := setof{(w, k) in mImpWeatherUp: k == i1} w;
+set mExpWeatherLo_ix{e1 in expp} := setof{(w, k) in mExpWeatherLo: k == e1} w;
+set mExpWeatherUp_ix{e1 in expp} := setof{(w, k) in mExpWeatherUp: k == e1} w;
 set mDemWeather_ix{d1 in dem} := setof{(w, k) in mDemWeather: k == d1} w;
 # the slice and its ancestors: a weather is read at the level it is given
 set mTimesliceAncestorE_ix{s in timeslice} := setof{(p, c) in mTimesliceParentChildE: c == s} p;
@@ -731,6 +739,10 @@ param pTradeCap2Act{trade};
 param pWeather{weather, wyear, region, year, timeslice};
 param pSupWeatherUp{weather, sup};
 param pSupWeatherLo{weather, sup};
+param pImpWeatherUp{weather, imp};
+param pImpWeatherLo{weather, imp};
+param pExpWeatherUp{weather, expp};
+param pExpWeatherLo{weather, expp};
 param pDemWeather{weather, dem};
 param pTechWeatherAfLo{weather, tech};
 param pTechWeatherAfUp{weather, tech};
@@ -1179,10 +1191,10 @@ s.t.  eqImportIrCost{(t1, r, y) in mImportIrCost}: vImportIrCost[t1,r,y]  =  sum
 
 s.t.  eqExportIrCost{(t1, r, y) in mExportIrCost}: vExportIrCost[t1,r,y]  =  sum{dst in region:((t1,r,dst) in mTradeRoutes)}(sum{c in comm:((t1,c) in mTradeComm)}(sum{s in timeslice:((t1,s) in mTradeTimeslice)}(sum{FORIF: (t1,c,r,dst,y,s) in mvTradeIr} (((pTradeIrVarom[t1,r,dst,y,s]-pTradeIrMarkup[t1,r,dst,y,s])*sum{wy in wyear: (wy,y) in mWyearYear}(pWyearWeight[wy,y]*vTradeIr[t1,c,r,dst,y,s,wy])*pTimesliceWeight[y,s])))));
 
-s.t.  eqExportRowUp{(e, c, r, y, s) in mExportRowUp, wy in wyear: (wy,y) in mWyearYear}: vExportRow[e,c,r,y,s,wy] <=  pExportRowUp[e,r,y,s];
+s.t.  eqExportRowUp{(e, c, r, y, s) in mExportRowUp, wy in wyear: (wy,y) in mWyearYear}: vExportRow[e,c,r,y,s,wy] <=  pExportRowUp[e,r,y,s]*prod{wth1 in mExpWeatherUp_ix[e]}(pExpWeatherUp[wth1,e]*sum{rw in region:((wth1,r,rw) in mWeatherRegionAt)}(sum{sw in mTimesliceAncestorE_ix[s]}(pWeather[wth1,wy,rw,y,sw])));
 
-s.t.  eqExportRowLo{(e, c, r, y, s) in meqExportRowLo, wy in wyear: (wy,y) in mWyearYear}: vExportRow[e,c,r,y,s,wy]  >=  pExportRowLo[e,r,y,s];
-s.t.  eqExportRowFx{(e, c, r, y, s) in meqExportRowFx, wy in wyear: (wy,y) in mWyearYear}: vExportRow[e,c,r,y,s,wy]  =  pExportRowLo[e,r,y,s];
+s.t.  eqExportRowLo{(e, c, r, y, s) in meqExportRowLo, wy in wyear: (wy,y) in mWyearYear}: vExportRow[e,c,r,y,s,wy]  >=  pExportRowLo[e,r,y,s]*prod{wth1 in mExpWeatherLo_ix[e]}(pExpWeatherLo[wth1,e]*sum{rw in region:((wth1,r,rw) in mWeatherRegionAt)}(sum{sw in mTimesliceAncestorE_ix[s]}(pWeather[wth1,wy,rw,y,sw])));
+s.t.  eqExportRowFx{(e, c, r, y, s) in meqExportRowFx, wy in wyear: (wy,y) in mWyearYear}: vExportRow[e,c,r,y,s,wy]  =  pExportRowLo[e,r,y,s]*prod{wth1 in mExpWeatherLo_ix[e]}(pExpWeatherLo[wth1,e]*sum{rw in region:((wth1,r,rw) in mWeatherRegionAt)}(sum{sw in mTimesliceAncestorE_ix[s]}(pWeather[wth1,wy,rw,y,sw])));
 
 s.t.  eqExportRowCum{(e, c) in mExpComm}: vExportRowCum[e,c]  =  sum{r in region,y in year,s in timeslice:((e,c,r,y,s) in mExportRow)}(pPeriodLen[y]*pTimesliceWeight[y,s]*sum{wy in wyear: (wy,y) in mWyearYear}(pWyearWeight[wy,y]*vExportRow[e,c,r,y,s,wy]));
 
@@ -1190,10 +1202,10 @@ s.t.  eqExportRowResUp{(e, c) in mExportRowCumUp}: vExportRowCum[e,c] <=  pExpor
 
 s.t.  eqExportRowCost{(e, r, y) in mExportRowCost}: vExportRowCost[e,r,y]  =  -sum{c in comm,s in timeslice:((e,c,r,y,s) in mExportRow)}(pExportRowPrice[e,r,y,s]*pTimesliceWeight[y,s]*sum{wy in wyear: (wy,y) in mWyearYear}(pWyearWeight[wy,y]*vExportRow[e,c,r,y,s,wy]));
 
-s.t.  eqImportRowUp{(i, c, r, y, s) in mImportRowUp, wy in wyear: (wy,y) in mWyearYear}: vImportRow[i,c,r,y,s,wy] <=  pImportRowUp[i,r,y,s];
+s.t.  eqImportRowUp{(i, c, r, y, s) in mImportRowUp, wy in wyear: (wy,y) in mWyearYear}: vImportRow[i,c,r,y,s,wy] <=  pImportRowUp[i,r,y,s]*prod{wth1 in mImpWeatherUp_ix[i]}(pImpWeatherUp[wth1,i]*sum{rw in region:((wth1,r,rw) in mWeatherRegionAt)}(sum{sw in mTimesliceAncestorE_ix[s]}(pWeather[wth1,wy,rw,y,sw])));
 
-s.t.  eqImportRowLo{(i, c, r, y, s) in meqImportRowLo, wy in wyear: (wy,y) in mWyearYear}: vImportRow[i,c,r,y,s,wy]  >=  pImportRowLo[i,r,y,s];
-s.t.  eqImportRowFx{(i, c, r, y, s) in meqImportRowFx, wy in wyear: (wy,y) in mWyearYear}: vImportRow[i,c,r,y,s,wy]  =  pImportRowLo[i,r,y,s];
+s.t.  eqImportRowLo{(i, c, r, y, s) in meqImportRowLo, wy in wyear: (wy,y) in mWyearYear}: vImportRow[i,c,r,y,s,wy]  >=  pImportRowLo[i,r,y,s]*prod{wth1 in mImpWeatherLo_ix[i]}(pImpWeatherLo[wth1,i]*sum{rw in region:((wth1,r,rw) in mWeatherRegionAt)}(sum{sw in mTimesliceAncestorE_ix[s]}(pWeather[wth1,wy,rw,y,sw])));
+s.t.  eqImportRowFx{(i, c, r, y, s) in meqImportRowFx, wy in wyear: (wy,y) in mWyearYear}: vImportRow[i,c,r,y,s,wy]  =  pImportRowLo[i,r,y,s]*prod{wth1 in mImpWeatherLo_ix[i]}(pImpWeatherLo[wth1,i]*sum{rw in region:((wth1,r,rw) in mWeatherRegionAt)}(sum{sw in mTimesliceAncestorE_ix[s]}(pWeather[wth1,wy,rw,y,sw])));
 
 s.t.  eqImportRowCum{(i, c) in mImpComm}: vImportRowCum[i,c]  =  sum{r in region,y in year,s in timeslice:((i,c,r,y,s) in mImportRow)}(pPeriodLen[y]*pTimesliceWeight[y,s]*sum{wy in wyear: (wy,y) in mWyearYear}(pWyearWeight[wy,y]*vImportRow[i,c,r,y,s,wy]));
 

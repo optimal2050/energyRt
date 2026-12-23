@@ -232,7 +232,8 @@ test_that("fraction is bounded, factor is not, and rates are per year", {
   expect_setequal(
     unique(paste(fac$class, fac$slot, sep = "@")),
     c("technology@weather", "storage@weather", "trade@weather",
-      "supply@weather", "demand@weather", "demand@scale",
+      "supply@weather", "import@weather", "export@weather",
+      "demand@weather", "demand@scale",
       "calendar@timeslice_share",
       "commodity@agg",
       "storage@inp2out",

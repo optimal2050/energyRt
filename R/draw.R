@@ -1006,6 +1006,13 @@ utils::globalVariables(
   }))
 }
 
+# The same, for a class whose objects may have been saved before the slot existed.
+#' @noRd
+.draw_link_rows <- function(object, pattern) {
+  if (!methods::.hasSlot(object, "weather")) return(NULL)
+  .draw_weather_rows(object@weather, pattern)
+}
+
 # A ghost: the bare box of a member, no title, flows or labels. Technologies
 # draw their own (same result through `.draw_technology_one(.ghost = TRUE)`);
 # every other class uses this.
@@ -2375,11 +2382,17 @@ draw.export <- function(object, ..., cluster = NULL,
   )
   names(arrow_labels) <- object@commodity
 
+  exp_wea <- .draw_link_rows(object, "^w(exp|price)")
+  if (!is.null(exp_wea)) {
+    arrow_labels <- c(arrow_labels, stats::setNames(exp_wea$lab_txt, exp_wea$ioname))
+  }
+
   draw_process(
     ...,
     process_name = object@name,
     process_desc = object@desc,
     single_com_inputs = exp_par,
+    weather_factors = exp_wea,
     center_label = .draw_par_lines(object@reserve, "^res[.]"),
     arrow_labels = arrow_labels,
     show_inputs = TRUE,
@@ -2484,20 +2497,27 @@ draw.import <- function(object, ..., cluster = NULL,
   )
   names(arrow_labels) <- object@commodity
 
-  draw_process(
-    ...,
+  imp_wea <- .draw_link_rows(object, "^w(imp|price)")
+  if (!is.null(imp_wea)) {
+    arrow_labels <- c(arrow_labels, stats::setNames(imp_wea$lab_txt, imp_wea$ioname))
+  }
+
+  dots <- list(...)
+  if (is.null(dots$box_open)) dots$box_open <- "left"
+  do.call(draw_process, c(dots, list(
     process_name = object@name,
     process_desc = object@desc,
     single_com_outputs = imp_par,
+    weather_factors = imp_wea,
     center_label = .draw_par_lines(object@reserve, "^res[.]"),
     arrow_labels = arrow_labels,
-    show_inputs = FALSE,
+    show_inputs = !is.null(imp_wea),
     show_outputs = TRUE,
     show_use_bar = FALSE,
     show_act_bar = FALSE,
     box_width = box_width,
     box_height = box_height
-  )
+  )))
 }
 #' @return
 #' A figure with a schematic representation of the import process.

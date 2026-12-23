@@ -15,6 +15,7 @@ newImport(
   cluster = data.frame(),
   geoframe = character(),
   region = character(),
+  weather = data.frame(),
   misc = list(),
   ...
 )
@@ -82,6 +83,22 @@ REQUIRED whenever any other slot carries a \code{cluster} label, and AUTHORITATI
 \item{geoframe}{character. Optional. The geoscale level this object's regions are expressed at; unset (the default) derives it from the region codes. See \code{technology@geoframe} for the full rule, including the consistency checks it turns on. An import DELIVERS into the model, so its level may not be coarser than the commodity's balance level.}
 
 \item{region}{character. Regions where the import process exists. Empty (or NA) means every region of the model. A region named in any other slot must be one of these; the other slots place VALUES and never change where the process exists.}
+
+\item{weather}{data.frame. Weather factors on the import volume. In each timeslice a bound of \verb{@import} is multiplied by its factor (\verb{wimp.*}) times the weather series, in each weather year of the scenario. The factor scales a bound, so \code{imp.lo}, \code{imp.up} or \code{imp.fx} must be set on the same side. A \code{wprice} column scales \code{price} the same way, at interpolation and with one weather year. The cumulative limit in \verb{@reserve} is not scaled.
+
+\describe{
+\item{cluster}{character. Price step this row applies to, NA for every step. See the \code{cluster} slot.}
+\item{weather}{character. Name of the weather factor to apply. Must match the name of a \code{weather} object in the model.
+}
+\item{unit}{character. Optional. The unit this import EXPECTS from the series named in \code{weather}. Where this and the weather object's own \verb{@units$wval} are both declared and differ, that is an error.
+}
+\item{transform}{character. Optional name of a function in the weather object's \verb{@misc$transform}: the factor reads the series that function derives from the raw one, materialised at interpolation. NA reads the raw series.
+}
+\item{wimp.lo}{numeric. Multiplier on the weather series that scales the lower bound \code{imp.lo}.}
+\item{wimp.up}{numeric. Multiplier on the weather series that scales the upper bound \code{imp.up}.}
+\item{wimp.fx}{numeric. Multiplier on the weather series that scales the fixed value \code{imp.fx}. This parameter overrides \code{wimp.lo} and \code{wimp.up}.
+}
+}}
 
 \item{misc}{list. Additional information.}
 

@@ -59,6 +59,11 @@ continue. Upgrading from 0.50 is not a drop-in: see *Breaking changes*.
 
 * `combustion` may be negative: the process removes the emission, as biomass with carbon capture does. `newCommodity(limtype = "FREE")` sets no limit on a balance, so the total of a region can go below zero. `interpolate_model()` names a removed emission that still has a limit.
 
+* Imports and exports can follow a weather series: `newImport(weather = )` and `newExport(weather = )` multiply `imp.*` by `wimp.*` and `exp.*` by `wexp.*` times the series in each timeslice and weather year; `wprice` scales the price. Models interpolated before need `interpolate_model()` again.
+
+* A gap in a weather series is an error in every class: `interpolate_model()` names the process, the region and the timeslices. It used to read as 0 in supplies, storages and trades, and in all classes when only some regions had the gap. Add the rows (0 is a valid value) or give `newWeather(defVal = 0)`.
+* `defVal` of a weather series now fills its missing timeslices and regions; it was stored and not used. `config@defVal$pWeather` does so for all series of a model.
+
 * Efficiencies can follow a weather series: `wcinp2use`, `wuse2cact`, `wcact2cout`, `wcinp2ginp`, `wginp2use` in a technology's `@weather`, `inp.weff`, `out.weff`, `stg.weff` in a storage's and `wteff` in a trade's multiply the efficiency by coefficient × series in each timeslice, with several weather years too.
 * Any other parameter with a timeslice dimension can follow a weather series too: a `w` + column in a process's `@weather` (`wvarom`, `wcost`, `stg.wvarom`, `wact2aout` with `acomm`) scales it at interpolation, by coefficient × series in each timeslice. It reads one weather year.
 * `interpolate_model(fold = )` takes `"wyear"`: `pWeather` keeps one row instead of one per weather year where every series is the same in each of them.
@@ -1070,7 +1075,8 @@ continue. Upgrading from 0.50 is not a drop-in: see *Breaking changes*.
 * `weather@defVal`, `tax@defVal` and `subsidy@defVal` are the override table
   above, not a number. The `defVal =` argument is unchanged -- a bare number
   folds into the column the class owns (`wval`; a levy's `inp`/`out`/`bal`),
-  and `defVal = 0` equals the catalogue default and so records nothing. The
+  and a value equal to the catalogue default records nothing, except on a
+  weather series, where `defVal = 0` states the value of its gaps. The
   three slots were **inert**: nothing read a levy's, and a weather's reached no
   parameter, so this gives them the effect they always described.
 

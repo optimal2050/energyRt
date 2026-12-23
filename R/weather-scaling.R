@@ -1,7 +1,7 @@
 # Weather scaling of timeslice parameters at interpolation.
 #
 # A `w` + column in a process's `@weather` (`wvarom`, `wcvarom`, `stg.wvarom`,
-# `wact2ainp`, `wcost`, ...) multiplies the parameter fed by that column by
+# `wact2ainp`, `wcost`, `wprice`, ...) multiplies the parameter fed by that column by
 # coefficient x weather series in each timeslice, after interpolation and
 # before the parameter is written. The series is read as the model code reads
 # it for `waf`: at the region given by `mWeatherRegionAt` (the source region for
@@ -10,17 +10,19 @@
 # several weather years the scaling stops with an error.
 #
 # Efficiencies (`wcinp2use` ... `wteff`) and the availability and demand
-# factors (`waf`, `wafs`, `wafc`, `*.waf`, `wava`, `wdem`) are applied in the
-# model code instead and are not handled here.
+# factors (`waf`, `wafs`, `wafc`, `*.waf`, `wava`, `wimp`, `wexp`, `wdem`) are
+# applied in the model code instead and are not handled here.
 
 #' @noRd
-.WS_ID <- c(technology = "tech", storage = "stg", supply = "sup", trade = "trade")
+.WS_ID <- c(technology = "tech", storage = "stg", supply = "sup", trade = "trade",
+            import = "imp", export = "expp")
 
 # Parameters scaled elsewhere, or not process data.
 #' @noRd
 .WS_EXCLUDE <- c(names(.WEFF_BASE),
                  "pTechAf", "pTechAfs", "pTechAfc", "pStorageAf", "pStorageInpAf",
                  "pStorageOutAf", "pTradeIrAf", "pTradeIrAfs", "pSupAva", "pDemand",
+                 "pImportRow", "pExportRow",
                  "pStorageStartLevel")
 
 # `w` before the column's last part: `varom` -> `wvarom`, `stg.varom` -> `stg.wvarom`.
@@ -228,7 +230,6 @@
     ms <- .fold_member_sets(scen, sub, dims = c("timeslice", "region", "year"), pname = pn)
     if (length(ms)) sub <- as.data.frame(unfold_parameter(tmp, ms))
     names(lk)[names(lk) == "id"] <- sp$id
-    .ws_cover_check(scen, sub, lk, sp)
     sub$value <- sub$value * .weather_series_factor(get, sub, lk, c(sp$id, by), sp$region)
     new <- data.table::rbindlist(list(data.table::as.data.table(rest),
                                       data.table::as.data.table(sub)),
@@ -238,40 +239,4 @@
     scen <- .interp_write_param(scen, pn, new)
   }
   scen
-}
-
-# A series must hold a value (0 included) at every timeslice a scaled row has,
-# or at an ancestor of it: a gap would read as 0 and remove the parameter there.
-# The timeslices a series holds are those its weather object gives; an object
-# with rows of no timeslice holds at all of them.
-#' @noRd
-.ws_cover_check <- function(scen, sub, lk, sp) {
-  if (!nrow(sub)) return(invisible())
-  wt <- dplyr::bind_rows(apply_to_scenario_data(
-    scen = scen, classes = "weather", as_list = TRUE,
-    func = function(x) {
-      sl <- if ("timeslice" %in% names(x@weather)) unique(as.character(x@weather$timeslice)) else character()
-      o <- list()
-      o[[x@name]] <- data.frame(weather = x@name, timeslice = if (length(sl)) sl else NA_character_,
-                                stringsAsFactors = FALSE)
-      o
-    }))
-  if (is.null(wt) || !nrow(wt)) return(invisible())
-  full <- unique(wt$weather[is.na(wt$timeslice)])
-  x <- dplyr::distinct(dplyr::inner_join(
-    data.frame(id = as.character(sub[[sp$id]]), timeslice = as.character(sub$timeslice),
-               stringsAsFactors = FALSE),
-    data.frame(id = as.character(lk[[sp$id]]), weather = as.character(lk$weather),
-               stringsAsFactors = FALSE),
-    by = "id", relationship = "many-to-many"))
-  x <- x[!x$weather %in% full, , drop = FALSE]
-  if (!nrow(x)) return(invisible())
-  miss <- .weather_uncovered(scen, x[, c("weather", "timeslice")], wt[!is.na(wt$timeslice), ])
-  if (nrow(miss)) {
-    miss <- dplyr::distinct(dplyr::inner_join(x, miss, by = c("weather", "timeslice"))[, c("id", "weather")])
-    stop(sp$wcol, ": the weather series has no value at the timeslices of ", sp$col, " (",
-         paste(utils::head(paste(miss$id, miss$weather, sep = "/"), 5), collapse = ", "),
-         "). Give the weather the timeframe of the parameter or a coarser one.", call. = FALSE)
-  }
-  invisible()
 }

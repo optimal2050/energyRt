@@ -2031,6 +2031,7 @@ aggregate_model_regions <- function(object, geoscale = NULL, level,
       if (is.null(own) || !nrow(own)) own <- all_pairs
       promoted[[nm]] <- .agg_wx_sync_roster(
         promoted[[nm]], used, tier_slots = .COMMODITY_TIER_SLOTS, own = own)
+      .agg_wx_reserve_check(promoted[[nm]])
     }
     if (isTRUE(verbose)) {
       .say("Weather preserved: ", length(grp), " object(s) carry ",
@@ -4060,6 +4061,22 @@ print.aggregation_plan <- function(x, ...) {
     grp <- c(grp, add)
   }
   grp
+}
+
+# The cumulative limit of an import or export holds for all its regions
+# together. Split into one variant per region, each variant would get the whole
+# limit, so such an object cannot be promoted.
+#' @noRd
+.agg_wx_reserve_check <- function(obj) {
+  if (!class(obj)[1] %in% c("import", "export") || nrow(obj@cluster) < 2L) return(invisible())
+  v <- obj@reserve[, intersect(c("res.lo", "res.up", "res.fx"), names(obj@reserve)), drop = FALSE]
+  if (nrow(v) && any(is.finite(as.matrix(v)))) {
+    stop(class(obj)[1], " '", obj@name, "' has a weather series or clusters that are kept by ",
+         "region, and a cumulative limit in `reserve` that holds for all its regions together; ",
+         "aggregating it would repeat the limit for each region. Remove `reserve`, or declare ",
+         "one ", class(obj)[1], " per region of the coarse level.", call. = FALSE)
+  }
+  invisible()
 }
 
 # A roster declares the authoritative variant set, so an object whose variants

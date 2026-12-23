@@ -154,6 +154,10 @@ mTechWeatherAfcLo_ix = _weather_index(mTechWeatherAfcLo)
 mTechWeatherAfcUp_ix = _weather_index(mTechWeatherAfcUp)
 mSupWeatherLo_ix = _weather_index(mSupWeatherLo)
 mSupWeatherUp_ix = _weather_index(mSupWeatherUp)
+mImpWeatherLo_ix = _weather_index(mImpWeatherLo)
+mImpWeatherUp_ix = _weather_index(mImpWeatherUp)
+mExpWeatherLo_ix = _weather_index(mExpWeatherLo)
+mExpWeatherUp_ix = _weather_index(mExpWeatherUp)
 mDemWeather_ix = _weather_index(mDemWeather)
 mTechWeatherCinp2use_ix = _weather_index(mTechWeatherCinp2use)
 mTradeWeatherIrEff_ix = _weather_index(mTradeWeatherIrEff)
@@ -3586,7 +3590,11 @@ sys.stdout.flush()
 model.eqExportRowUp = Constraint(
     [(*k, wy) for k in mExportRowUp for wy in wyear if (wy, k[3]) in mWyearYear],
     rule=lambda model, e, c, r, y, s, wy: model.vExportRow[e, c, r, y, s, wy]
-    <= pExportRowUp.get((e, r, y, s)),
+    <= pExportRowUp.get((e, r, y, s))
+    * prod(
+        pExpWeatherUp.get((wth1, e)) * sum(sum(pWeather.get((wth1, wy, rw, y, sw)) for sw in mTimesliceAncestorE_ix.get(s, ())) for rw in mWeatherRegionAt_ix.get((wth1, r), ()))
+        for wth1 in mExpWeatherUp_ix.get(e, ())
+    ),
 )
 if verbose2:
     print(
@@ -3603,12 +3611,20 @@ sys.stdout.flush()
 model.eqExportRowLo = Constraint(
     [(*k, wy) for k in meqExportRowLo for wy in wyear if (wy, k[3]) in mWyearYear],
     rule=lambda model, e, c, r, y, s, wy: model.vExportRow[e, c, r, y, s, wy]
-    >= pExportRowLo.get((e, r, y, s)),
+    >= pExportRowLo.get((e, r, y, s))
+    * prod(
+        pExpWeatherLo.get((wth1, e)) * sum(sum(pWeather.get((wth1, wy, rw, y, sw)) for sw in mTimesliceAncestorE_ix.get(s, ())) for rw in mWeatherRegionAt_ix.get((wth1, r), ()))
+        for wth1 in mExpWeatherLo_ix.get(e, ())
+    ),
 )
 model.eqExportRowFx = Constraint(
     [(*k, wy) for k in meqExportRowFx for wy in wyear if (wy, k[3]) in mWyearYear],
     rule=lambda model, e, c, r, y, s, wy: model.vExportRow[e, c, r, y, s, wy]
-    == pExportRowLo.get((e, r, y, s)),
+    == pExportRowLo.get((e, r, y, s))
+    * prod(
+        pExpWeatherLo.get((wth1, e)) * sum(sum(pWeather.get((wth1, wy, rw, y, sw)) for sw in mTimesliceAncestorE_ix.get(s, ())) for rw in mWeatherRegionAt_ix.get((wth1, r), ()))
+        for wth1 in mExpWeatherLo_ix.get(e, ())
+    ),
 )
 if verbose2:
     print(
@@ -3686,7 +3702,11 @@ sys.stdout.flush()
 model.eqImportRowUp = Constraint(
     [(*k, wy) for k in mImportRowUp for wy in wyear if (wy, k[3]) in mWyearYear],
     rule=lambda model, i, c, r, y, s, wy: model.vImportRow[i, c, r, y, s, wy]
-    <= pImportRowUp.get((i, r, y, s)),
+    <= pImportRowUp.get((i, r, y, s))
+    * prod(
+        pImpWeatherUp.get((wth1, i)) * sum(sum(pWeather.get((wth1, wy, rw, y, sw)) for sw in mTimesliceAncestorE_ix.get(s, ())) for rw in mWeatherRegionAt_ix.get((wth1, r), ()))
+        for wth1 in mImpWeatherUp_ix.get(i, ())
+    ),
 )
 if verbose2:
     print(
@@ -3703,12 +3723,20 @@ sys.stdout.flush()
 model.eqImportRowLo = Constraint(
     [(*k, wy) for k in meqImportRowLo for wy in wyear if (wy, k[3]) in mWyearYear],
     rule=lambda model, i, c, r, y, s, wy: model.vImportRow[i, c, r, y, s, wy]
-    >= pImportRowLo.get((i, r, y, s)),
+    >= pImportRowLo.get((i, r, y, s))
+    * prod(
+        pImpWeatherLo.get((wth1, i)) * sum(sum(pWeather.get((wth1, wy, rw, y, sw)) for sw in mTimesliceAncestorE_ix.get(s, ())) for rw in mWeatherRegionAt_ix.get((wth1, r), ()))
+        for wth1 in mImpWeatherLo_ix.get(i, ())
+    ),
 )
 model.eqImportRowFx = Constraint(
     [(*k, wy) for k in meqImportRowFx for wy in wyear if (wy, k[3]) in mWyearYear],
     rule=lambda model, i, c, r, y, s, wy: model.vImportRow[i, c, r, y, s, wy]
-    == pImportRowLo.get((i, r, y, s)),
+    == pImportRowLo.get((i, r, y, s))
+    * prod(
+        pImpWeatherLo.get((wth1, i)) * sum(sum(pWeather.get((wth1, wy, rw, y, sw)) for sw in mTimesliceAncestorE_ix.get(s, ())) for rw in mWeatherRegionAt_ix.get((wth1, r), ()))
+        for wth1 in mImpWeatherLo_ix.get(i, ())
+    ),
 )
 if verbose2:
     print(

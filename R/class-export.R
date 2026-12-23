@@ -10,6 +10,7 @@
 #' @slot desc `r get_slot_doc("export", "desc")`
 #' @slot commodity `r get_slot_doc("export", "commodity")`
 #' @slot units `r get_slot_doc("export", "units")`
+#' @slot weather `r get_slot_doc("export", "weather")`
 #' @slot reserve `r get_slot_doc("export", "reserve")`
 #' @slot cluster `r get_slot_doc("export", "cluster")`
 #' @slot export `r get_slot_doc("export", "export")`
@@ -31,6 +32,7 @@ setClass("export",
     desc = "character",
     commodity = "character",
     units = "data.frame",
+    weather = "data.frame",
     reserve = "data.frame",
     export = "data.frame",
     cluster = "data.frame",
@@ -48,6 +50,16 @@ setClass("export",
     units = data.frame(
       comm = character(),
       currency = character(),
+      stringsAsFactors = FALSE
+    ),
+    weather = data.frame(
+      cluster = character(),
+      weather = character(),
+      unit = character(),
+      transform = character(),
+      wexp.lo = numeric(),
+      wexp.up = numeric(),
+      wexp.fx = numeric(),
       stringsAsFactors = FALSE
     ),
     # Cumulative limit over the whole horizon, summed across ALL regions, years
@@ -153,6 +165,7 @@ setMethod("initialize", "export", function(.Object, ...) {
 #' @param units `r get_slot_doc("export", "units")`
 #' @param reserve `r get_slot_doc("export", "reserve")`
 #' @param cluster `r get_slot_doc("export", "cluster")`
+#' @param weather `r get_slot_doc("export", "weather")`
 #' @param export `r get_slot_doc("export", "export")`
 #' @param geoframe `r get_slot_doc("export", "geoframe")`
 #' @param region `r get_slot_doc("export", "region")`
@@ -189,6 +202,7 @@ newExport <- function(
     cluster = data.frame(),
     geoframe = character(),
     region = character(),
+    weather = data.frame(),
     misc = list(),
     ...
     ) {
@@ -210,6 +224,7 @@ newExport <- function(
     cluster = cluster,
     geoframe = geoframe,
     region = region,
+    weather = weather,
     misc = misc,
     ...
     )

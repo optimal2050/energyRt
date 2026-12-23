@@ -1617,6 +1617,7 @@ interpolate_model <- function(object, name = NULL, ..., base = NULL,
                                     "pStorageStartLevel"))
     scen <- .reuse_part_domain(scen, .reuse)
   }
+  .assert_weather_complete(scen)
 
   #============================================================================#
   # Value-derived mapping parameters ####

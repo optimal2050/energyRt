@@ -148,6 +148,6 @@ test_that("mSupWeatherUp carries the expected weather/supply key", {
   scen <- interp_tier("tm_weather")
   gds <- utils::getFromNamespace("get_data_slot", "energyRt")
   d <- as.data.frame(gds(scen@modInp@parameters[["mSupWeatherUp"]]))
-  expect_true("WWIN" %in% d$weather)
+  expect_true("WCOA" %in% d$weather)
   expect_true("SUP_COA" %in% d$sup)
 })

@@ -20,6 +20,7 @@ params:
   draw_file:  NULL
   flow_df:    NULL
   reserve_df: NULL
+  weather_df: NULL
 header-includes:
   - \usepackage{booktabs}
   - \usepackage{longtable}

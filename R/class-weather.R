@@ -122,7 +122,7 @@ setMethod("initialize", "weather", function(.Object, ...) {
 #'   name = "WSOL",
 #'   desc = "Horiontal solar PV capacity factor",
 #'   timeframe = "HOUR",
-#'   defVal = 0.,
+#'   defVal = 0, # the hours without a row
 #'   weather = data.frame(
 #'     region = "R1",
 #'     year = 2015, # 
@@ -139,7 +139,7 @@ newWeather <- function(
     geoframe = character(),
     region = character(),
     timeframe = character(),
-    defVal = 0.,
+    defVal = data.frame(),
     cluster = data.frame(),
     weather = data.frame(),
     misc = list(),
@@ -227,6 +227,10 @@ setMethod("update", "weather", function(object, ...) {
               "inp.weff", "out.weff", "stg.weff"),
   supply = c("cluster", "weather", "transform",
              "wava.lo", "wava.up", "wava.fx"),
+  import = c("cluster", "weather", "transform",
+             "wimp.lo", "wimp.up", "wimp.fx"),
+  export = c("cluster", "weather", "transform",
+             "wexp.lo", "wexp.up", "wexp.fx"),
   demand = c("cluster", "weather", "transform", "wdem")
 )
 
@@ -988,6 +992,8 @@ select_weather_years <- function(mod, wyear = NULL, verbose = isVerbose(2)) {
 #   pTechAfc       (0, Inf)  lo and up   -> fixed
 #   pStorageAf     (0, 1)    lo filled   -> same reliance on the up default
 #   pSupAva        (0, Inf)  lo filled   -> a floor with no cap
+#   pImportRow     (0, Inf)  none        -> no bound on either side
+#   pExportRow     (0, Inf)  none        -> no bound on either side
 #   pTradeIrAf     (0, 1)    lo and up   -> fixed
 #
 # The bound is required explicitly on every side the weather factor touches:
@@ -1010,6 +1016,12 @@ select_weather_years <- function(mod, wyear = NULL, verbose = isVerbose(2)) {
   ),
   supply = list(
     c(wcol = "wava",     slot = "supply",  bcol = "ava")
+  ),
+  import = list(
+    c(wcol = "wimp",     slot = "import",  bcol = "imp")
+  ),
+  export = list(
+    c(wcol = "wexp",     slot = "export",  bcol = "exp")
   ),
   trade = list(
     c(wcol = "waf",      slot = "trade",   bcol = "af")
@@ -1109,5 +1121,308 @@ select_weather_years <- function(mod, wyear = NULL, verbose = isVerbose(2)) {
        "alone constrains nothing: depending on the family it leaves the ",
        "process unbounded, bounded on one side only, or bounded by accident ",
        "of a default. Declare the matching bound; `.fx` covers both sides.",
+       call. = FALSE)
+}
+
+# ========================================================================== #
+# Gaps in a weather series.
+#
+# The model code reads `pWeather` at a process's region (or the ancestor
+# `mWeatherRegionAt` names) and at a timeslice or its ancestors; a cell with no
+# row reads as 0. The same rule holds for every class: each cell a process
+# reads must have a value, 0 included, unless the series declares the value of
+# its gaps in `@defVal`.
+# ========================================================================== #
+
+# The classes that read weather.
+#' @noRd
+.WEATHER_READERS <- c("technology", "storage", "trade", "supply", "demand",
+                      "import", "export")
+
+# The value a weather series declares for its gaps: its own `@defVal$wval`,
+# else `config@defVal$pWeather`; NULL when neither is given.
+#' @noRd
+.weather_gap_value <- function(obj, scen = NULL) {
+  ov <- .object_overrides(obj)
+  v <- ov$defVal[ov$key == "wval" & !is.na(ov$defVal)]
+  if (length(v)) return(as.numeric(v[length(v)]))
+  if (is.null(scen)) return(NULL)
+  tab <- tryCatch(scen@settings@defVal, error = function(e) NULL)
+  if (!is.data.frame(tab) || !nrow(tab) || !"pWeather" %in% names(tab)) return(NULL)
+  v <- as.numeric(tab$pWeather[1])
+  if (is.na(v)) NULL else v
+}
+
+# (timeslice, parent) pairs, each timeslice with itself and its ancestors.
+#' @noRd
+.weather_slice_ancestry <- function(scen) {
+  pc <- .gds(scen, "mTimesliceParentChildE")
+  if (is.null(pc) || !nrow(pc)) {
+    s <- unique(as.character(unlist(scen@settings@calendar@timeframes, use.names = FALSE)))
+    return(data.frame(timeslice = s, parent = s, stringsAsFactors = FALSE))
+  }
+  data.frame(timeslice = as.character(pc$timeslicep), parent = as.character(pc$timeslice),
+             stringsAsFactors = FALSE)
+}
+
+# The timeslices of `x` with no value in `have` at them or above them.
+#' @noRd
+.weather_slice_gaps <- function(x, have, anc) {
+  x <- x[!x %in% have]
+  if (!length(x) || !length(have)) return(x)
+  setdiff(x, anc$timeslice[anc$timeslice %in% x & anc$parent %in% have])
+}
+
+# The timeslices a declared `defVal` fills: those of the series' own timeframe
+# with no value at them, above them or below them.
+#' @noRd
+.weather_slice_fill <- function(own, have, anc) {
+  gap <- .weather_slice_gaps(own, have, anc)
+  if (!length(gap) || !length(have)) return(gap)
+  setdiff(gap, anc$parent[anc$parent %in% gap & anc$timeslice %in% have])
+}
+
+# The timeslices a series gives at one region and weather year, per
+# (region, wyear): list(region, wyear, have), `have` = NA for "all of them".
+#' @noRd
+.weather_series_cells <- function(obj, regions, wyears) {
+  w <- as.data.frame(obj@weather)
+  n <- nrow(w)
+  chr <- function(k) if (k %in% names(w)) as.character(w[[k]]) else rep(NA_character_, n)
+  rg <- chr("region"); wy <- chr("wyear"); ts <- chr("timeslice")
+  if (!length(wyears)) wyears <- NA_character_
+  by_rg <- split(seq_len(n), factor(rg, levels = regions))
+  any_rg <- which(is.na(rg))
+  one_wy <- all(is.na(wy))
+  out <- list()
+  for (r in regions) {
+    i <- c(by_rg[[r]], any_rg)
+    for (y in wyears) {
+      k <- if (one_wy || is.na(y)) i else i[is.na(wy[i]) | wy[i] == y]
+      s <- unique(ts[k])
+      out[[length(out) + 1L]] <- list(region = r, wyear = y,
+                                      have = if (anyNA(s)) NA_character_ else s)
+      if (one_wy) {
+        for (y2 in setdiff(wyears, y)) {
+          out[[length(out) + 1L]] <- list(region = r, wyear = y2, have = out[[length(out)]]$have)
+        }
+        break
+      }
+    }
+  }
+  out
+}
+
+# The rows `defVal` adds to a series: (wyear, region, timeslice), at the
+# regions the series serves. NULL when nothing is declared or nothing is missing.
+#' @noRd
+.weather_fill_rows <- function(scen, obj, regions) {
+  v <- .weather_gap_value(obj, scen)
+  if (is.null(v) || !length(regions)) return(NULL)
+  own <- as.character(scen@settings@calendar@timeframes[[obj@timeframe[1]]])
+  if (!length(own)) return(NULL)
+  anc <- .weather_slice_ancestry(scen)
+  rows <- lapply(.weather_series_cells(obj, regions, as.character(scen@modInp@sets$wyear)),
+                 function(g) {
+    if (length(g$have) == 1L && is.na(g$have)) return(NULL)
+    s <- .weather_slice_fill(own, g$have, anc)
+    if (!length(s)) return(NULL)
+    data.frame(wyear = g$wyear, region = g$region, timeslice = s, value = v,
+               stringsAsFactors = FALSE)
+  })
+  rows <- Filter(Negate(is.null), rows)
+  if (length(rows)) as.data.frame(data.table::rbindlist(rows)) else NULL
+}
+
+# Regions a process reads its weather at: its own, and for a trade the source
+# of each route (of the route the link names).
+#' @noRd
+.weather_read_regions <- function(x, process_region, known, src = NA_character_) {
+  if (!methods::is(x, "trade")) return(as.character(process_region[[x@name]]))
+  r <- if (!is.na(src)) src else unique(as.character(x@routes$src))
+  intersect(r, known)
+}
+
+# Every (process, link column, weather, region) read of the scenario and the
+# timeslices it is read at: `reads$frame` names an element of `slices`.
+#   waf, *.waf, wava, efficiencies    the process's timeframe
+#   wafc, wdem, wimp, wexp            the commodity's timeframe
+#   wafs, a scaled parameter          the timeslices of the parameter's rows
+#' @noRd
+.weather_reads <- function(scen) {
+  specs <- .weather_scaling_specs()
+  preg <- scen@modInp@sets$process_region
+  known <- .known_regions(scen)
+  pf <- .process_timeframe_df(scen)
+  pf <- if (is.null(pf)) character() else stats::setNames(as.character(pf$timeframe), pf$process)
+  cr <- .comm_timeslice_rule(scen)
+  cf <- if (is.null(cr)) character() else
+    stats::setNames(as.character(cr$tables$comm_frame$timeframe), cr$tables$comm_frame$comm)
+  slices <- list()
+  store <- new.env(parent = emptyenv())
+  # rows of parameter `pn` of one process
+  prows <- function(pn, id, name) {
+    if (is.null(store[[pn]])) {
+      d <- .gds(scen, pn)
+      d <- if (is.null(d) || !nrow(d)) list() else {
+        d <- as.data.frame(d)
+        split(d, as.character(d[[id]]))
+      }
+      store[[pn]] <- list(d)
+    }
+    store[[pn]][[1]][[name]]
+  }
+  keys <- c("weather", "transform", "vintage", "cluster", "comm", "acomm", "group",
+            "region", "src", "dst", "year", "timeslice")
+  res <- apply_to_scenario_data(
+    scen = scen, classes = .WEATHER_READERS, as_list = TRUE,
+    func = function(x) {
+      w <- as.data.frame(x@weather)
+      if (!nrow(w)) return(NULL)
+      cls <- class(x)[1]
+      sp <- specs[specs$class == cls, , drop = FALSE]
+      cols <- setdiff(union(names(methods::new(cls)@weather), sp$wcol), keys)
+      cols <- cols[cols %in% names(w)]
+      out <- list()
+      add <- function(col, weather, region, frame) {
+        if (!length(region) || is.na(frame)) return(invisible())
+        out[[length(out) + 1L]] <<- data.frame(
+          process = x@name, class = cls, col = col, weather = weather,
+          region = region, frame = frame, stringsAsFactors = FALSE)
+      }
+      for (col in cols) {
+        stem <- sub("\\.(lo|up|fx)$", "", col)
+        side <- if (identical(stem, col)) NA_character_ else sub("^.*\\.", "", col)
+        tab <- if (stem == "wafs") {
+          if (cls == "trade") list(param = "pTradeIrAfs", id = "trade", by = "src,dst", region = "src") else
+            list(param = "pTechAfs", id = "tech", by = "", region = "region")
+        } else if (col %in% sp$wcol) {
+          as.list(sp[match(col, sp$wcol), c("param", "id", "by", "region")])
+        }
+        for (i in which(!is.na(w[[col]]) & !is.na(w$weather))) {
+          wn <- as.character(w$weather[i])
+          rg <- .weather_read_regions(x, preg, known,
+                                      if ("src" %in% names(w)) as.character(w$src[i]) else NA_character_)
+          own <- unname(pf[x@name])
+          if (is.null(tab)) {
+            cm <- if (stem == "wafc") as.character(w$comm[i]) else
+              if (stem %in% c("wdem", "wimp", "wexp")) as.character(x@commodity)[1] else NA_character_
+            add(col, wn, rg, if (is.na(cm)) own else unname(cf[cm]))
+            next
+          }
+          d <- prows(tab$param, tab$id, x@name)
+          if (is.null(d) || !nrow(d)) next
+          for (b in strsplit(tab$by, ",")[[1]]) {
+            if (!nzchar(b) || !b %in% names(w) || is.na(w[[b]][i])) next
+            d <- d[is.na(d[[b]]) | as.character(d[[b]]) == as.character(w[[b]][i]), , drop = FALSE]
+          }
+          if (stem == "wafs") {
+            no_bound <- (d$type == "lo" & d$value %in% 0) | (d$type == "up" & d$value %in% Inf)
+            d <- d[!no_bound & (side == "fx" | as.character(d$type) == side), , drop = FALSE]
+          }
+          dr <- as.character(d[[tab$region]])
+          for (r in rg) {
+            s <- unique(as.character(d$timeslice[is.na(dr) | dr == r]))
+            if (!length(s)) next
+            if (anyNA(s)) { add(col, wn, r, own); s <- s[!is.na(s)] }
+            if (!length(s)) next
+            f <- paste(tab$param, x@name, col, i, r, sep = "\r")
+            slices[[f]] <<- s
+            add(col, wn, r, f)
+          }
+        }
+      }
+      if (!length(out)) return(NULL)
+      stats::setNames(list(do.call(rbind, out)), x@name)
+    })
+  reads <- dplyr::distinct(dplyr::bind_rows(res))
+  if (is.null(reads) || !nrow(reads)) return(NULL)
+  tf <- setdiff(unique(reads$frame), names(slices))
+  if (length(tf)) {
+    fs <- .timeframe_timeslice_df(scen, tf)
+    slices <- c(slices, lapply(split(as.character(fs$timeslice), fs$timeframe), unique))
+  }
+  list(reads = reads, slices = slices)
+}
+
+# Stop when a weather series has no value where a process reads it. Run in
+# interpolate_model() once the parameters are complete and before any map reads
+# them. The timeslices of a series are those of its object: `pWeather` drops
+# zero values, so its rows cannot tell a gap from a 0.
+#' @noRd
+.assert_weather_complete <- function(scen) {
+  rd <- .weather_reads(scen)
+  at <- .read_map(scen, "mWeatherRegionAt")
+  if (is.null(rd) || is.null(at) || !nrow(at)) return(invisible(NULL))
+  at <- dplyr::distinct(data.frame(weather = as.character(at$weather), region = as.character(at$region),
+                                   regionp = as.character(at$regionp), stringsAsFactors = FALSE))
+  reads <- dplyr::inner_join(rd$reads, at, by = c("weather", "region"))
+  if (!nrow(reads)) return(invisible(NULL))
+  anc <- .weather_slice_ancestry(scen)
+  wyears <- as.character(scen@modInp@sets$wyear)
+  divides <- vapply(.WEFF_MAPS, function(d) if (isTRUE(d$div)) d$col else NA_character_, character(1))
+  by_w <- split(reads, reads$weather)
+  bad <- dplyr::bind_rows(apply_to_scenario_data(
+    scen = scen, classes = "weather", as_list = TRUE,
+    func = function(x) {
+      nd <- by_w[[x@name]]
+      if (is.null(nd)) return(NULL)
+      v <- .weather_gap_value(x, scen)
+      own <- as.character(scen@settings@calendar@timeframes[[x@timeframe[1]]])
+      out <- list()
+      done <- character()
+      for (g in .weather_series_cells(x, unique(nd$regionp), wyears)) {
+        if (length(g$have) == 1L && is.na(g$have)) next
+        fill <- if (is.null(v)) character() else .weather_slice_fill(own, g$have, anc)
+        have <- c(g$have, fill)
+        here <- nd[nd$regionp == g$region, , drop = FALSE]
+        for (f in unique(here$frame)) {
+          key <- paste(g$region, f)
+          if (key %in% done) next
+          need <- rd$slices[[f]]
+          gap <- .weather_slice_gaps(need, have, anc)
+          k <- here[here$frame == f, , drop = FALSE]
+          why <- "gap"
+          if (!length(gap)) {
+            # a declared 0 under an efficiency that divides
+            k <- k[k$col %in% divides, , drop = FALSE]
+            if (!length(fill) || !v %in% 0 || !nrow(k)) next
+            gap <- .weather_slice_gaps(need, g$have, anc)
+            if (!length(gap)) next
+            why <- "zero"
+          } else if (any(anc$parent %in% gap & anc$timeslice %in% have & anc$timeslice != anc$parent)) {
+            why <- "finer"
+          }
+          done <- c(done, key)
+          out[[length(out) + 1L]] <- data.frame(
+            k[, c("process", "class", "col", "weather", "region")], why = why,
+            wyear = if (length(wyears) > 1L) g$wyear else NA_character_,
+            n = length(gap), of = length(need),
+            slices = paste(c(utils::head(gap, 3), if (length(gap) > 3) "..."), collapse = ", "),
+            stringsAsFactors = FALSE)
+        }
+      }
+      if (!length(out)) return(NULL)
+      stats::setNames(list(do.call(rbind, out)), x@name)
+    }))
+  if (is.null(bad) || !nrow(bad)) return(invisible(NULL))
+  why <- intersect(c("zero", "finer", "gap"), bad$why)[1]
+  bad <- bad[bad$why == why, , drop = FALSE]
+  det <- sprintf("%s '%s', %s in %s%s: weather '%s', %d of %d timeslices (%s)",
+                 bad$class, bad$process, bad$col, bad$region,
+                 ifelse(is.na(bad$wyear), "", paste0(", weather year ", bad$wyear)),
+                 bad$weather, bad$n, bad$of, bad$slices)
+  stop(switch(why,
+         zero = paste0("A weather series has a 0 value (its `defVal`) where the efficiency it ",
+                       "multiplies divides:"),
+         "A weather series has no value at the timeslices where a process reads it:"),
+       "\n   ", paste(utils::head(det, 5), collapse = "\n   "),
+       if (length(det) > 5) paste0("\n   ... and ", length(det) - 5, " more"), "\n",
+       switch(why,
+         zero = "Give the missing rows, or a positive `defVal`.",
+         finer = paste0("The series is finer than what it multiplies. Give the weather that ",
+                        "timeframe or a coarser one."),
+         gap = paste0("Add the missing rows (0 is a valid value), or declare the value of the ",
+                      "gaps: `defVal = 0` in `newWeather()`.")),
        call. = FALSE)
 }

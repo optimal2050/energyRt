@@ -12,6 +12,7 @@
 #' @slot desc `r get_slot_doc("import", "desc")`
 #' @slot commodity `r get_slot_doc("import", "commodity")`
 #' @slot units `r get_slot_doc("import", "units")`
+#' @slot weather `r get_slot_doc("import", "weather")`
 #' @slot reserve `r get_slot_doc("import", "reserve")`
 #' @slot cluster `r get_slot_doc("import", "cluster")`
 #' @slot import `r get_slot_doc("import", "import")`
@@ -33,6 +34,7 @@ setClass("import",
     desc = "character",
     commodity = "character",
     units = "data.frame",
+    weather = "data.frame",
     reserve = "data.frame",
     import = "data.frame",
     cluster = "data.frame",
@@ -50,6 +52,16 @@ setClass("import",
     units = data.frame(
       comm = character(),
       currency = character(),
+      stringsAsFactors = FALSE
+    ),
+    weather = data.frame(
+      cluster = character(),
+      weather = character(),
+      unit = character(),
+      transform = character(),
+      wimp.lo = numeric(),
+      wimp.up = numeric(),
+      wimp.fx = numeric(),
       stringsAsFactors = FALSE
     ),
     # Cumulative limit over the whole horizon, summed across ALL regions, years
@@ -150,6 +162,7 @@ setMethod("initialize", "import", function(.Object, ...) {
 #' @param units `r get_slot_doc("import", "units")`
 #' @param reserve `r get_slot_doc("import", "reserve")`
 #' @param cluster `r get_slot_doc("import", "cluster")`
+#' @param weather `r get_slot_doc("import", "weather")`
 #' @param import `r get_slot_doc("import", "import")`
 #' @param geoframe `r get_slot_doc("import", "geoframe")`
 #' @param region `r get_slot_doc("import", "region")`
@@ -186,6 +199,7 @@ newImport <- function(
     cluster = data.frame(),
     geoframe = character(),
     region = character(),
+    weather = data.frame(),
     misc = list(),
     ...
     ) {
@@ -207,6 +221,7 @@ newImport <- function(
     cluster = cluster,
     geoframe = geoframe,
     region = region,
+    weather = weather,
     misc = misc,
     ...
   )

@@ -221,7 +221,7 @@ panels:
       - slot: timeframe
         class: weather
         short: 'calendar level of the series'
-      - text: 'Not a flow: a process reads it in its own `weather` slot as a multiplier on a bound -- `waf.*` on a technology, `wava.*` on a supply. Examples: *Technology*, *Supply & demand*.'
+      - text: 'Not a flow: a process reads it in its own `weather` slot as a multiplier on a bound -- `waf.*` on a technology, `wava.*` on a supply, `wimp.*` on an import, `wexp.*` on an export. Examples: *Technology*, *Supply & demand*.'
 
   - title: Inspecting a brick
     items:

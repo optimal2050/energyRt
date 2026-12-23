@@ -775,7 +775,9 @@ test_that("thermal_limits = FALSE lifts the hourly limits of the steam plants", 
   expect_equal(k$repo[["EBIO"]]@afs$afs.up, 0.85)
   # nothing else is rewritten
   other <- setdiff(names(k0$repo@data), c("ENUC", "ECOA", "EBIO"))
-  expect_identical(k$repo@data[other], k0$repo@data[other])
+  # (the shipped objects may predate a slot)
+  now <- function(x) lapply(x, energyRt:::.upgrade_missing_slots)
+  expect_identical(now(k$repo@data[other]), now(k0$repo@data[other]))
   # a plant that is dropped is skipped, and the argument is a switch
   expect_no_error(build_topia(techs = "-ECOA", thermal_limits = FALSE, quiet = TRUE))
   expect_error(build_topia(thermal_limits = "free", quiet = TRUE), "TRUE or FALSE")

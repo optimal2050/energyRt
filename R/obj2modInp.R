@@ -689,6 +689,14 @@ setMethod(
       scen <- update_parameter(scen, "pExportRow", dat)
     }
 
+    ## pExpWeather ####
+    # an object saved before the slot existed has no link
+    dat <- if (methods::.hasSlot(exp, "weather")) .pack_bounds_long(exp@weather, "wexp", c("weather"))
+    if (!is.null(dat)) {
+      dat$expp <- exp@name
+      scen <- update_parameter(scen, "pExpWeather", force_cols_classes(dat))
+    }
+
 
     scen
   }
@@ -760,6 +768,14 @@ setMethod(
         .force_year_class_df()
       dat <- .expand_na_region(dat, c(get_region(imp), .model_regions(scen)))
       scen <- update_parameter(scen, "pImportRow", dat)
+    }
+
+    ## pImpWeather ####
+    # an object saved before the slot existed has no link
+    dat <- if (methods::.hasSlot(imp, "weather")) .pack_bounds_long(imp@weather, "wimp", c("weather"))
+    if (!is.null(dat)) {
+      dat$imp <- imp@name
+      scen <- update_parameter(scen, "pImpWeather", force_cols_classes(dat))
     }
 
 
@@ -903,6 +919,14 @@ setMethod(
   # parameter claimed the series where the maps said it did not live.
   dat <- .expand_na_region(dat, .weather_scope(
     wth, .weather_region_span(scen), .scen_geo_hierarchy(scen)))
+  # the gaps take the value the series declares; a 0 needs no row
+  if (!(.weather_gap_value(wth, scen) %||% 0) %in% 0) {
+    fill <- .weather_fill_rows(scen, wth, .weather_served(scen, wth))
+    if (!is.null(fill)) {
+      fill$weather <- wth@name
+      dat <- rbind(dat, force_cols_classes(data.table(fill)), fill = TRUE)
+    }
+  }
   scen <- update_parameter(scen, "pWeather", dat)
 
   scen

@@ -93,9 +93,11 @@ test_that("matrix rows assemble from package metadata with expected arithmetic",
   # its siblings)
   # (376 maps, 183 numpars = + the nine weather factors on efficiencies,
   # pTechWeatherCinp2use ... pTradeWeatherIrEff, and their maps)
-  expect_equal(unname(counts[["map"]]), 376)
+  # (380 maps, 43 bounds = + m{Imp,Exp}Weather{Lo,Up} and p{Imp,Exp}Weather, the
+  # weather factors on import and export)
+  expect_equal(unname(counts[["map"]]), 380)
   expect_equal(unname(counts[["numpar"]]), 183)
-  expect_equal(unname(counts[["bounds"]]), 41)
+  expect_equal(unname(counts[["bounds"]]), 43)
   expect_equal(unname(counts[["equation"]]), 184)
   expect_gte(unname(counts[["variable"]]), 93)
   expect_false(any(duplicated(rows$name[rows$kind != "variable"])))

@@ -122,7 +122,7 @@ tm_SUP_COA_weather <- newSupply(
   name = "SUP_COA",
   commodity = "COA",
   supply = data.frame(region = "R1", cost = 1, ava.up = Inf),
-  weather = data.frame(weather = "WWIN", wava.up = 1)  # -> mSupWeatherUp
+  weather = data.frame(weather = "WCOA", wava.up = 1)  # -> mSupWeatherUp
 )
 
 # --- Technologies ---------------------------------------------------------- #
@@ -362,6 +362,16 @@ tm_WWIN <- newWeather(
   )
 )
 
+# Coal availability at the commodity's timeframe: a supply reads its series
+# there, so the seasonal one above would be a gap.
+tm_WCOA <- newWeather(
+  name = "WCOA",
+  desc = "Coal availability factor",
+  timeframe = "ANNUAL",
+  weather = data.frame(region = .tm_regions, year = 2020L,
+                       timeslice = "ANNUAL", wval = 1)
+)
+
 # =========================================================================== #
 # B. REPOSITORY
 # =========================================================================== #
@@ -485,6 +495,6 @@ tm_weather <- function() {
     tm_STG_ELC_weather, tm_TRD_ELC_aux,
     tm_IMP_COA, tm_EXP_ELC,
     tm_TAX_CO2, tm_SUB_ELC,
-    tm_WWIN
+    tm_WWIN, tm_WCOA
   )
 }

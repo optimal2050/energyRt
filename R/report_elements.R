@@ -225,7 +225,8 @@ NULL
     .el_pair("price/cost", price_rng)))
   list(info_df = .report_drop_empty_cols(info),
        flow_df = if (want("flow_df")) .el_slot_df(object, slot_name),
-       reserve_df = if (want("reserve_df")) .el_slot_df(object, "reserve"))
+       reserve_df = if (want("reserve_df")) .el_slot_df(object, "reserve"),
+       weather_df = if (want("weather_df")) .el_slot_df(object, "weather"))
 }
 .el_params_commodity <- function(object, want) {
   lim <- tryCatch(as.character(object@limtype)[1], error = function(e) "")

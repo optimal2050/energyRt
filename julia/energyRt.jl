@@ -379,6 +379,10 @@ mTechWeatherAfcLo_ix = _weather_index(mTechWeatherAfcLo);
 mTechWeatherAfcUp_ix = _weather_index(mTechWeatherAfcUp);
 mSupWeatherLo_ix = _weather_index(mSupWeatherLo);
 mSupWeatherUp_ix = _weather_index(mSupWeatherUp);
+mImpWeatherLo_ix = _weather_index(mImpWeatherLo);
+mImpWeatherUp_ix = _weather_index(mImpWeatherUp);
+mExpWeatherLo_ix = _weather_index(mExpWeatherLo);
+mExpWeatherUp_ix = _weather_index(mExpWeatherUp);
 mDemWeather_ix = _weather_index(mDemWeather);
 mTechWeatherCinp2use_ix = _weather_index(mTechWeatherCinp2use);
 mTradeWeatherIrEff_ix = _weather_index(mTradeWeatherIrEff);
@@ -4998,7 +5002,19 @@ en_begin("eqExportRowUp(expp, comm, region, year, timeslice)")
         else
             pExportRowUpDef
         end
-    )
+    ) * prod(
+        (
+            if haskey(pExpWeatherUp, (wth1, e))
+                pExpWeatherUp[(wth1, e)]
+            else
+                pExpWeatherUpDef
+            end
+        ) * (
+            sum(
+                sum((haskey(pWeather, (wth1, wy, rw, y, sw)) ? pWeather[(wth1, wy, rw, y, sw)] : pWeatherDef) for sw in get(mTimesliceAncestorE_ix, s, ()); init = 0) for rw in get(mWeatherRegionAt_ix, (wth1, r), ())
+            ; init = 0)
+        ) for wth1 in get(mExpWeatherUp_ix, e, ())
+    ; init = 1)
 );
 en_flush_item()
 # eqExportRowLo(expp, comm, region, year, timeslice)$meqExportRowLo(expp, comm, region, year, timeslice)
@@ -5012,7 +5028,19 @@ en_begin("eqExportRowLo(expp, comm, region, year, timeslice)")
         else
             pExportRowLoDef
         end
-    )
+    ) * prod(
+        (
+            if haskey(pExpWeatherLo, (wth1, e))
+                pExpWeatherLo[(wth1, e)]
+            else
+                pExpWeatherLoDef
+            end
+        ) * (
+            sum(
+                sum((haskey(pWeather, (wth1, wy, rw, y, sw)) ? pWeather[(wth1, wy, rw, y, sw)] : pWeatherDef) for sw in get(mTimesliceAncestorE_ix, s, ()); init = 0) for rw in get(mWeatherRegionAt_ix, (wth1, r), ())
+            ; init = 0)
+        ) for wth1 in get(mExpWeatherLo_ix, e, ())
+    ; init = 1)
 );
 en_begin("eqExportRowFx(expp, comm, region, year, timeslice)")
 @constraint(
@@ -5024,7 +5052,19 @@ en_begin("eqExportRowFx(expp, comm, region, year, timeslice)")
         else
             pExportRowLoDef
         end
-    )
+    ) * prod(
+        (
+            if haskey(pExpWeatherLo, (wth1, e))
+                pExpWeatherLo[(wth1, e)]
+            else
+                pExpWeatherLoDef
+            end
+        ) * (
+            sum(
+                sum((haskey(pWeather, (wth1, wy, rw, y, sw)) ? pWeather[(wth1, wy, rw, y, sw)] : pWeatherDef) for sw in get(mTimesliceAncestorE_ix, s, ()); init = 0) for rw in get(mWeatherRegionAt_ix, (wth1, r), ())
+            ; init = 0)
+        ) for wth1 in get(mExpWeatherLo_ix, e, ())
+    ; init = 1)
 );
 en_flush_item()
 # eqExportRowCum(expp, comm)$mExpComm(expp, comm)
@@ -5103,7 +5143,19 @@ en_begin("eqImportRowUp(imp, comm, region, year, timeslice)")
         else
             pImportRowUpDef
         end
-    )
+    ) * prod(
+        (
+            if haskey(pImpWeatherUp, (wth1, i))
+                pImpWeatherUp[(wth1, i)]
+            else
+                pImpWeatherUpDef
+            end
+        ) * (
+            sum(
+                sum((haskey(pWeather, (wth1, wy, rw, y, sw)) ? pWeather[(wth1, wy, rw, y, sw)] : pWeatherDef) for sw in get(mTimesliceAncestorE_ix, s, ()); init = 0) for rw in get(mWeatherRegionAt_ix, (wth1, r), ())
+            ; init = 0)
+        ) for wth1 in get(mImpWeatherUp_ix, i, ())
+    ; init = 1)
 );
 en_flush_item()
 # eqImportRowLo(imp, comm, region, year, timeslice)$meqImportRowLo(imp, comm, region, year, timeslice)
@@ -5117,7 +5169,19 @@ en_begin("eqImportRowLo(imp, comm, region, year, timeslice)")
         else
             pImportRowLoDef
         end
-    )
+    ) * prod(
+        (
+            if haskey(pImpWeatherLo, (wth1, i))
+                pImpWeatherLo[(wth1, i)]
+            else
+                pImpWeatherLoDef
+            end
+        ) * (
+            sum(
+                sum((haskey(pWeather, (wth1, wy, rw, y, sw)) ? pWeather[(wth1, wy, rw, y, sw)] : pWeatherDef) for sw in get(mTimesliceAncestorE_ix, s, ()); init = 0) for rw in get(mWeatherRegionAt_ix, (wth1, r), ())
+            ; init = 0)
+        ) for wth1 in get(mImpWeatherLo_ix, i, ())
+    ; init = 1)
 );
 en_begin("eqImportRowFx(imp, comm, region, year, timeslice)")
 @constraint(
@@ -5129,7 +5193,19 @@ en_begin("eqImportRowFx(imp, comm, region, year, timeslice)")
         else
             pImportRowLoDef
         end
-    )
+    ) * prod(
+        (
+            if haskey(pImpWeatherLo, (wth1, i))
+                pImpWeatherLo[(wth1, i)]
+            else
+                pImpWeatherLoDef
+            end
+        ) * (
+            sum(
+                sum((haskey(pWeather, (wth1, wy, rw, y, sw)) ? pWeather[(wth1, wy, rw, y, sw)] : pWeatherDef) for sw in get(mTimesliceAncestorE_ix, s, ()); init = 0) for rw in get(mWeatherRegionAt_ix, (wth1, r), ())
+            ; init = 0)
+        ) for wth1 in get(mImpWeatherLo_ix, i, ())
+    ; init = 1)
 );
 en_flush_item()
 # eqImportRowCum(imp, comm)$mImpComm(imp, comm)

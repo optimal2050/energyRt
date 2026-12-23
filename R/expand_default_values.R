@@ -61,6 +61,8 @@
   pTechWeatherAfc     = "mTechWeatherAfcUp",
   pSupWeather         = "mSupWeatherUp",
   pDemWeather         = "mDemWeather",
+  pImpWeather         = "mImpWeatherUp",
+  pExpWeather         = "mExpWeatherUp",
   pTechWeatherCinp2use = "mTechWeatherCinp2use",
   pTechWeatherUse2cact = "mTechWeatherUse2cact",
   pTechWeatherCact2cout = "mTechWeatherCact2cout",
