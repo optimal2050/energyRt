@@ -14,10 +14,20 @@ base: 7.0   # body text size, pt
 
 # figures take the whole canvas: wide boxes, the call printed as `draw(X)`
 setup: |
-  draw <- function(...) energyRt::draw(
-    ..., area = "fill", box_width = 0.58, box_height = 0.7,
-    box_lwd = 2,
-    process_name_fontsize = 10.5, process_desc_fontsize = 7.2)
+  # the legend under the bars, which then take the width of the column
+  autoplot <- function(...) ggplot2::autoplot(...) +
+    ggplot2::guides(fill = ggplot2::guide_legend(nrow = 2, title = NULL)) +
+    ggplot2::theme(legend.position = "bottom", legend.location = "plot",
+                   legend.margin = ggplot2::margin(0, 0, 0, 0),
+                   legend.key.size = ggplot2::unit(9, "pt"))
+  # the weather series of the example, assumed to exist
+  WTMP <- newWeather("WTMP", timeframe = "ANNUAL",
+                     weather = data.frame(wval = 1))
+  # labels as large as the box holds; a grouped technology has more columns
+  draw <- function(object, ...) energyRt::draw(
+    object, ..., area = "fill", box_width = 0.58, box_height = 0.72, box_lwd = 2,
+    process_name_fontsize = 10.5, process_desc_fontsize = 7.5,
+    label_size = if (nrow(object@group)) 6.6 else 8)
 
 # Page 1: every parameter in one figure, explained around it.
 bands:
@@ -259,9 +269,9 @@ bands:
                 eval: false
               - code: |
                   aeff = list(
-                    acomm = c("WAT", "SOX"),
+                    acomm = c("WAT", "SO2"),
                     comm = c(NA, "COA"),
-                    act2ainp = c(1.5, NA),
+                    act2ainp = c(2, NA),
                     cinp2aout = c(NA, 0.5)
                   )
                 eval: false
@@ -346,7 +356,7 @@ panels:
           draw(ECOA)
         w: 4.4
         h: 2.3
-        height: 22mm
+        height: 23.4mm
         show_code: true
         show_draw: true
         note: 'With the default **cap2act** = 1, 1 GW of **ECOA** can make 1 GWh of **ELC** a year, from 1 PJ of **COA**.'
@@ -363,7 +373,7 @@ panels:
           draw(ECOA)
         w: 4.4
         h: 2.3
-        height: 22mm
+        height: 23.4mm
         show_code: true
         alt: ECOA with its capacity-to-activity factor, 8760 GWh per GW-year
 
@@ -381,7 +391,7 @@ panels:
           draw(ECOA)
         w: 4.4
         h: 2.3
-        height: 22mm
+        height: 23.4mm
         show_code: true
         alt: ECOA with the conversion efficiency from use to activity
       - text: 'Or both in one factor:'
@@ -403,7 +413,7 @@ panels:
             emis = list(
               comm = "CO2",
               unit = "kt/PJ",
-              emis = 0.0946
+              emis = 94.6
             )
           )
           ECOA <- update(ECOA,
@@ -415,7 +425,7 @@ panels:
           draw(ECOA, COA)
         w: 4.4
         h: 2.3
-        height: 22mm
+        height: 23.4mm
         show_code: true
         show_draw: true
         alt: ECOA burning coal, with CO2 from the commodity's emission factor
@@ -423,51 +433,32 @@ panels:
   - title: '5. `@aux`, `@aeff` - auxiliary flows'
     items:
       - text: '**@aux** lists the flows, **@aeff** their rates.'
-      - text: '**SOX** follows the coal, **NOX** and **WAT** the activity.'
+      - text: '**SO2** follows the coal, **NOx** and **WAT** the activity.'
       - figure: |
           ECOA <- update(ECOA,
             aux = list(
-              acomm = c("SOX", "NOX", "WAT"),
-              unit = c("kt", "kt", "Mm3")
+              acomm = c("SO2", "NOx", "WAT"),
+              unit = c("kt", "t", "kt")
             ),
             aeff = list(
-              acomm = c("SOX", "NOX", "WAT"),
+              acomm = c("SO2", "NOx", "WAT"),
               comm = c("COA", NA, NA),
               cinp2aout = c(0.5, NA, NA),
-              act2aout = c(NA, 0.2, NA),
-              act2ainp = c(NA, NA, 1.5)
+              act2aout = c(NA, 2, NA),
+              act2ainp = c(NA, NA, 2)
             )
           )
           draw(ECOA, COA)
         w: 4.4
         h: 2.3
-        height: 22mm
+        height: 23.4mm
         show_code: true
-        alt: ECOA emitting SOX per unit of coal and NOX per unit of activity, and using water per unit of activity
+        alt: ECOA emitting SO2 per unit of coal and NOx per unit of activity, and using water per unit of activity
 
-  - title: '6. `olife`, `@capacity` - life, stock'
-    break: column
-    items:
-      - text: '**stock** is interpolated between years, 0 outside.'
-      - figure: |
-          ECOA <- update(ECOA,
-            olife = 30,
-            capacity = list(
-              year = c(2025, 2055),
-              stock = c(2, 0) # phase-out
-            )
-          )
-          draw(ECOA, COA)
-        w: 4.4
-        h: 2.3
-        height: 22mm
-        show_code: true
-        alt: ECOA with an operational life of 30 years and 2 GW in stock in 2025, phased out by 2055
-
-  - title: '7. `@invcost`, `@fixom` - costs'
+  - title: '6. `@invcost`, `@fixom` - costs'
     items:
       - text: '**invcost** per new GW, **fixom** per GW a year.'
-      - figure: |
+      - code: |
           ECOA <- update(ECOA,
             invcost = list(
               year = c(2025, 2050),
@@ -475,33 +466,30 @@ panels:
             ),
             fixom = list(fixom = 40)
           )
-          draw(ECOA, COA)
-        w: 4.4
-        h: 2.3
-        height: 22mm
-        show_code: true
-        alt: ECOA with an investment cost falling from 1800 to 1500 and a fixed O&M cost
+      - text: "Not in the figure: **draw()** does not show costs."
 
-  - title: '8. `region`, `year` - where, when'
+  - title: '7. `olife`, `@capacity` - life, stock'
+    break: column
     items:
+      - text: '**stock** is interpolated between years, 0 outside.'
       - text: 'No **region** means every region, each in full.'
       - figure: |
           ECOA <- update(ECOA,
+            olife = 30,
             capacity = data.frame(
               region = rep(c("R1", "R2"), 2),
               year = c(2025, 2025, 2055, 2055),
-              stock = c(2, 1, 0, 0)
+              stock = c(2, 1, 0, 0) # phase-out
             )
           )
           draw(ECOA, COA)
         w: 4.4
         h: 2.3
-        height: 22mm
+        height: 23.4mm
         show_code: true
-        alt: ECOA with 2 GW in stock in R1 and 1 GW in R2 in 2025, phased out by 2055
+        alt: ECOA with a life of 30 years, 2 GW in stock in R1 and 1 GW in R2 in 2025, phased out by 2055
 
-  - title: '9. `@af`, `@weather` - availability'
-    break: column
+  - title: '8. `@af`, `@weather` - availability'
     items:
       - text: '**waf.up** × the weather series scales **af.up**.'
       - figure: |
@@ -513,11 +501,11 @@ panels:
           draw(ECOA, COA)
         w: 4.4
         h: 2.3
-        height: 22mm
+        height: 23.4mm
         show_code: true
         alt: ECOA with an availability cap scaled by an air-temperature weather factor
 
-  - title: '10. `@group`, `@geff` - input groups'
+  - title: '9. `@group`, `@geff` - input groups'
     items:
       - text: 'Fuels in group **f** substitute, **BIO** up to 30%.'
       - figure: |
@@ -539,44 +527,68 @@ panels:
             )
           )
           draw(ECOA, COA)
-        w: 4.9
-        h: 2.56
-        height: 22mm
+        w: 4.3
+        h: 2.6
+        height: 26mm
         show_code: true
         alt: ECOA burning coal and up to 30% biomass in one fuel group
 
-  - title: '11. `update(name = )` - a new name'
+  - title: '10. `update()` - convert to CHP'
     break: column
     items:
-      - text: 'The updated **ECOA** under a new name, as a CHP.'
+      - text: 'The updated **ECOA** under a new name, as a CHP by adding the second output with flexible share.'
       - figure: |
           ECHP <- update(ECOA,
             name = "ECHP",
             desc = "Coal-biomass CHP",
             output = list(
-              comm = c("ELC", "HEAT"),
+              comm = c("ELC", "HEA"),
               unit = c("GWh", "GWh"),
               group = c("o", "o")
             ),
             group = list(group = c("f", "o")),
             ceff = list(
               comm = c("COA", "BIO",
-                       "ELC", "HEAT"),
+                       "ELC", "HEA"),
               cinp2ginp = c(1, 1, NA, NA),
               use2cact = c(NA, NA, 0.35, 0.5),
-              grp.share.up = c(NA, 0.3, NA, NA)
+              grp.share.up = c(NA, 0.3, 1, 1)
             )
           )
           draw(ECHP, COA)
-        w: 4.9
-        h: 2.56
-        height: 22mm
+        w: 4.3
+        h: 2.6
+        height: 28mm
         show_code: true
         alt: ECHP, the same plant with electricity and heat in one output group
 
-  - title: 12. All steps in one call
-    break: page
-    columns: 4   # page 2 on, back to four columns
+  - title: '`levcost()` - levelized cost'
+    items:
+      - text: 'Cost of a GWh of activity, all of it **ELC** or **HEA**, with the most coal or the most biomass.'
+      - figure: |
+          ECHP <- update(ECHP,
+            varom = list(acomm = "SO2",
+              avarom = 2) # MUSD/kt
+          )
+          lc <- levcost(ECHP,
+            fuel_costs = c(COA = 3, BIO = 8),
+            weather = WTMP,
+            timeframe = "native",
+            calendar = newCalendar()
+          )
+          autoplot(lc, type = "npv",
+            cost_unit = "USD/MWh") +
+            ggplot2::scale_y_continuous(
+              labels = \(x) x * 1000)
+        w: 3.9
+        h: 3.55
+        height: 49mm
+        show_code: true
+        note: '**max ELC + BIO**: all output is **ELC**, with the most **BIO**. **max ELC**: the cheapest fuel mix.'
+        alt: Levelized cost of ECHP per GWh of activity, electricity and heat, with the most coal and the most biomass
+
+  - title: All steps in one call
+    break: column
     items:
       - text: 'The same **ECHP** from a single call.'
       - figure: |
@@ -590,35 +602,35 @@ panels:
               combustion = c(1, 1)
             ),
             output = list(
-              comm = c("ELC", "HEAT"),
+              comm = c("ELC", "HEA"),
               unit = c("GWh", "GWh"),
               group = c("o", "o")
             ),
             aux = list(
-              acomm = c("SOX", "NOX", "WAT"),
-              unit = c("kt", "kt", "Mm3")
+              acomm = c("SO2", "NOx", "WAT"),
+              unit = c("kt", "t", "kt")
             ),
             group = list(group = c("f", "o")),
             geff = list(group = "f",
                         ginp2use = 277.8),
             ceff = list(
               comm = c("COA", "BIO",
-                       "ELC", "HEAT"),
+                       "ELC", "HEA"),
               cinp2ginp = c(1, 1, NA, NA),
               use2cact = c(NA, NA, 0.35, 0.5),
-              grp.share.up = c(NA, 0.3, NA, NA)
+              grp.share.up = c(NA, 0.3, 1, 1)
             ),
             aeff = list(
-              acomm = c("SOX", "NOX", "WAT"),
+              acomm = c("SO2", "NOx", "WAT"),
               comm = c("COA", NA, NA),
               cinp2aout = c(0.5, NA, NA),
-              act2aout = c(NA, 0.2, NA),
-              act2ainp = c(NA, NA, 1.5)
+              act2aout = c(NA, 2, NA),
+              act2ainp = c(NA, NA, 2)
             ),
             af = list(af.up = 0.9),
             weather = list(weather = "WTMP",
                            waf.up = 1),
-            cap2act = 8760,
+            cap2act = 8760, olife = 30,
             units = list(
               capacity = "GW",
               activity = "GWh",
@@ -629,22 +641,28 @@ panels:
               invcost = c(1800, 1500)
             ),
             fixom = list(fixom = 40),
+            varom = list(
+              acomm = "SO2",
+              avarom = 2
+            ),
             capacity = data.frame(
               region = rep(c("R1", "R2"), 2),
               year = c(2025, 2025, 2055, 2055),
               stock = c(2, 1, 0, 0)
-            ),
-            olife = 30
+            )
           )
           draw(ECHP, COA)
-        w: 5
-        h: 2.75
+        w: 4.3
+        h: 2.6
         height: 26mm
         show_code: true
         show_draw: true
+        note: 'Vintages and clusters are not covered here, see the **Vintages & clusters** sheet.'
         alt: Schematic of the ECHP technology drawn by draw()
 
   - title: Constructor & conventions
+    break: page
+    columns: 4   # the reference, in four columns
     items:
       - fn: newTechnology
         names_only: true

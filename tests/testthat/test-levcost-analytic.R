@@ -148,6 +148,39 @@ test_that("grouped output with share caps matches the solver", {
                   unique(p$s$levcost_by_comm$scenario))
 })
 
+test_that("input corners of a grouped technology differ and match the solver", {
+  skip_if_no_solver()
+  T9 <- newTechnology(
+    "T9", input = data.frame(comm = c("COA", "BIO"), group = "FUEL"),
+    output = data.frame(comm = c("ELC", "HEAT"), group = "COGEN"),
+    group = data.frame(group = c("FUEL", "COGEN")),
+    geff = data.frame(group = "FUEL", ginp2use = 1),
+    ceff = data.frame(comm = c("COA", "BIO", "ELC", "HEAT"),
+                      use2cact = c(NA, NA, 0.4, 0.4),
+                      grp.share.up = c(NA, 0.3, 1, 1)),
+    invcost = data.frame(invcost = 900),
+    vintage = data.frame(olife = 30L), cap2act = 1)
+  p <- .lc_pair(T9, fuel_costs = c(COA = 3, BIO = 8), discount = 0.05,
+                base_year = 2025)
+  tot <- function(r) tapply(r$levcost_by_comm$value, r$levcost_by_comm$scenario, sum)
+  s <- tot(p$s); a <- tot(p$a)
+  expect_equal(s[names(a)], a, tolerance = .lc_tol)
+  # fuel per unit of output: 3 on coal, 0.7 * 3 + 0.3 * 8 at the most biomass
+  expect_equal(s[["max_ELC_max_BIO"]] - s[["max_ELC_max_COA"]], 1.5 / 0.4, tolerance = 1e-4)
+  expect_equal(s[["max_HEAT_max_BIO"]] - s[["max_HEAT_max_COA"]], 1.5 / 0.4, tolerance = 1e-4)
+  # activity bars that repeat their output are left out of the figure
+  lab <- function(r) unique(as.character(ggplot2::autoplot(r, type = "npv")$data$label))
+  expect_false(any(grepl("^Activity", lab(p$s))))
+  d <- p$s; d$levcost_by_act$npv_act <- d$levcost_by_act$npv_act / 2
+  expect_true(any(grepl("^Activity", lab(d))))
+  # investment stands on the axis
+  g <- ggplot2::autoplot(p$s, type = "npv")
+  b <- ggplot2::layer_data(g, 1)
+  eac <- ggplot2::autoplot(p$s, type = "npv")$data
+  eac <- eac$value[eac$component == "eac"]
+  expect_equal(sort(b$ymax[b$ymin == 0]), sort(eac))
+})
+
 test_that("vintaged technology: per-cell parity without artificial regions", {
   skip_if_no_solver()
   T8 <- newTechnology(

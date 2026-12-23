@@ -150,6 +150,10 @@ output.}
 to 1.5, so the box widens in a wide figure and its labels keep their
 room; \code{"square"} keeps the box the same shape on any device; \code{"fill"}
 takes the whole device; a number is that ratio.}
+
+\item{label_size}{size of the labels inside the box, in points, 6 by default.
+A larger one suits a figure printed small; the box may need a larger
+\code{box_width} to hold them.}
 }
 \value{
 displays a schematic representation of the process, returns \code{NULL}.

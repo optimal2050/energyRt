@@ -27,6 +27,12 @@ continue. Upgrading from 0.50 is not a drop-in: see *Breaking changes*.
 
 ## New features
 
+* `draw()` gains `label_size`, the size of the labels inside the box; the headers and the group letters follow it.
+
+* `autoplot(<levcost>, type = "npv")` leaves out a bar per activity that equals the bar of its output.
+
+* The figures of `levcost()` stack investment at the axis, then fixed, variable and input costs.
+
 * `combustion` may be negative: the process removes the emission, as biomass with carbon capture does. `newCommodity(limtype = "FREE")` sets no limit on a balance, so the total of a region can go below zero. `interpolate_model()` names a removed emission that still has a limit.
 
 * Efficiencies can follow a weather series: `wcinp2use`, `wuse2cact`, `wcact2cout`, `wcinp2ginp`, `wginp2use` in a technology's `@weather`, `inp.weff`, `out.weff`, `stg.weff` in a storage's and `wteff` in a trade's multiply the efficiency by coefficient × series in each timeslice, with several weather years too.
@@ -1184,6 +1190,10 @@ continue. Upgrading from 0.50 is not a drop-in: see *Breaking changes*.
   profiles are built for; `"m12_h24"` and `"topia_seasons"` are removed.
 
 ## Bug fixes
+
+* `levcost()` with the solver holds each input at its end share in the `max_<output>_max_<input>` cases; they all repeated the cheapest mix.
+
+* `cvarom` and `avarom` of a technology count in the cost also when it has no `varom`; they were left out of the model, and of `levcost()`.
 
 * `check_feasibility()` counts in an emission cap only the inputs that burn, at their `combustion`; it took every input with an emission factor in full.
 

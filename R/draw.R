@@ -1162,6 +1162,9 @@ ghost_options <- function(alpha = 0.45, alpha_min = 0.12, scale = 0.72,
 #'   to 1.5, so the box widens in a wide figure and its labels keep their
 #'   room; `"square"` keeps the box the same shape on any device; `"fill"`
 #'   takes the whole device; a number is that ratio.
+#' @param label_size size of the labels inside the box, in points, 6 by default.
+#'   A larger one suits a figure printed small; the box may need a larger
+#'   `box_width` to hold them.
 #' @param box_width,box_height width and height of the process box, as shares
 #'   of the width and the height of the drawing area. The defaults depend on
 #'   the class.
@@ -2914,6 +2917,8 @@ make_label <- function(
 #' @param box_lwd A numeric value with the line width of the process box
 #' @param process_name_fontsize A numeric value with the font size of the process name
 #' @param process_desc_fontsize A numeric value with the font size of the process description
+#' @param label_size size of the labels inside the box, in points. The column
+#'   headers and the letters of the groups follow it.
 #' @param arrow_comm_color A character string with the color of the commodity arrows
 #' @param arrow_aux_color A character string with the color of the auxiliary arrows
 #' @param arrow_emis_color A character string with the color of the combustion
@@ -2929,7 +2934,7 @@ make_label <- function(
 # role even when a part is absent (its slot stays empty). Coordinates are
 # npc within the caller's viewport, matching draw_process()'s main box.
 .draw_part_boxes <- function(part_boxes, part_links, box_width, box_height,
-                             box_border) {
+                             box_border, cex = 1) {
   if (is.null(part_boxes) || length(part_boxes) == 0) return(invisible(NULL))
   ids <- vapply(part_boxes, function(b) b$id, character(1))
   slots <- vapply(part_boxes, function(b) as.integer(b$slot %||% NA_integer_),
@@ -2958,7 +2963,7 @@ make_label <- function(
                 lty = if (undetermined) "dashed" else "solid",
                 lwd = 1))
     grid::grid.text(b$title, x = cx, y = y_mid + h / 2 - 0.02,
-                    gp = gpar(fontsize = 7, fontface = "bold"))
+                    gp = gpar(fontsize = 7 * cex, fontface = "bold"))
     if (!is.null(b$level)) {
       share <- if (is.na(b$level$share)) 0.25 else b$level$share
       inset <- 0.003
@@ -2976,7 +2981,7 @@ make_label <- function(
                   lty = if (is.na(b$level$share)) "dashed" else "solid"))
       grid::grid.text(b$level$label, x = cx, y = top + 0.004,
                       just = c("centre", "bottom"),
-                      gp = gpar(fontsize = 5.5, col = "#2B5F94"))
+                      gp = gpar(fontsize = 5.5 * cex, col = "#2B5F94"))
     }
     for (tg in b$targets) {
       inset <- 0.003
@@ -2986,19 +2991,19 @@ make_label <- function(
         gp = gpar(col = "darkorange3", lwd = 1, lty = "22"))
       grid::grid.text(tg$label, x = cx, y = y_tg + 0.004,
                       just = c("centre", "bottom"),
-                      gp = gpar(fontsize = 5.5, col = "darkorange4"))
+                      gp = gpar(fontsize = 5.5 * cex, col = "darkorange4"))
     }
     if (length(b$stock)) {
       grid::grid.text(paste(b$stock, collapse = "\n"), x = cx,
                       y = y_mid - h / 2 - 0.006, just = c("centre", "top"),
-                      gp = gpar(fontsize = 5.5, lineheight = 1.1))
+                      gp = gpar(fontsize = 5.5 * cex, lineheight = 1.1))
     }
     lines <- b$lines
     if (undetermined) {
       grid::grid.text(
         paste(b$warn, collapse = "\n"),
         x = cx, y = y_mid - h / 2 + 0.012, just = c("centre", "bottom"),
-        gp = gpar(fontsize = 5.5, lineheight = 1.1, col = "red3"))
+        gp = gpar(fontsize = 5.5 * cex, lineheight = 1.1, col = "red3"))
     }
     max_lines <- 8L
     if (length(lines) > max_lines) {
@@ -3009,7 +3014,7 @@ make_label <- function(
         paste(lines, collapse = "\n"),
         x = cx - w / 2 + 0.006, y = y_mid + h / 2 - 0.04,
         just = c("left", "top"),
-        gp = gpar(fontsize = 5.5, lineheight = 1.1))
+        gp = gpar(fontsize = 5.5 * cex, lineheight = 1.1))
     }
   }
 
@@ -3035,7 +3040,7 @@ make_label <- function(
       x1 = c(xa, xb, xb), y1 = c(y_lk, y_lk, y_top),
       gp = gpar(col = box_border, lwd = 0.8, lty = "solid"))
     grid::grid.text(lk$label, x = (xa + xb) / 2, y = y_lk + 0.009,
-                    gp = gpar(fontsize = 5.5), just = "center")
+                    gp = gpar(fontsize = 5.5 * cex), just = "center")
   }
   invisible(TRUE)
 }
@@ -3100,6 +3105,7 @@ draw_process <- function(
     box_lwd = 3,
     process_name_fontsize = 14,
     process_desc_fontsize = 10,
+    label_size = 6,
     font_spacing = .06,
     fig_background = "white",
     arrow_comm_color = "red3",
@@ -3173,13 +3179,18 @@ draw_process <- function(
       # they must clear: the input group bracket and `use` to the right of the
       # input labels, the output group bracket and `act` to the left of the
       # output labels.
-      lab_w <- function(lab, fontsize = 6) {
+      lab_w <- function(lab, fontsize = label_size) {
         lab <- lab[!is.na(lab) & nzchar(lab)]
         if (!length(lab)) return(0)
         max(vapply(lab, function(s) grid::convertWidth(grid::grobWidth(
           grid::textGrob(s, gp = gpar(fontsize = fontsize))), "npc",
           valueOnly = TRUE), numeric(1)))
       }
+      # headers and group letters follow the size of the labels
+      head_size <- label_size * 8 / 6
+      circle_r <- 0.07 * label_size / 6
+      circle_w <- grid::convertWidth(grid::unit(circle_r, "inches"), "npc",
+                                     valueOnly = TRUE)
       flame_r <- grid::convertWidth(grid::unit(.draw_flame_in, "inches"), "npc",
                                     valueOnly = TRUE)
       inp_lab_x <- function(lab, ioname = NULL) {
@@ -3219,8 +3230,19 @@ draw_process <- function(
         gin_x <- gin_x + 0.03
         gout_x <- gout_x - 0.03
       }
+      # `use` clears the `ginp2use` label, printed to the right of its circle
+      w_g2u <- if (is.null(g_in) || !"parameter" %in% names(g_in)) 0 else
+        lab_w(as.character(g_in$lab_par[g_in$parameter %in% "ginp2use"]))
       if (w_gin > 0) use_x <- max(use_x, gin_x + 0.04)
+      if (w_g2u > 0) use_x <- max(use_x, gin_x + circle_w + w_g2u + 0.02)
       if (w_gout > 0) act_x <- min(act_x, gout_x - 0.04)
+      # both brackets clear the labels of the ungrouped commodities too
+      single_w <- function(d) if (is.null(d) || !"lab_par" %in% names(d)) 0 else
+        lab_w(as.character(d$lab_par))
+      w_sin <- single_w(single_com_inputs)
+      w_sout <- single_w(single_com_outputs)
+      if (w_sin > 0) use_x <- max(use_x, 0.5 - box_width * 0.48 + shift_in + w_sin + 0.02)
+      if (w_sout > 0) act_x <- min(act_x, 0.5 + box_width * 0.48 - w_sout - 0.02)
       if (act_x - use_x < 0.04) {
         mid <- (use_x + act_x) / 2
         use_x <- mid - 0.02
@@ -3320,7 +3342,9 @@ draw_process <- function(
 
 
       # headers hang a fixed distance under the top edge, whatever the figure size
-      y_inp_use_act <- grid::unit(0.5 + box_height / 2, "npc") - grid::unit(10, "pt")
+      # (0.72 of the font size is the height of its tallest letters)
+      y_inp_use_act <- grid::unit(0.5 + box_height / 2, "npc") -
+        grid::unit(0.72 * head_size + 2, "pt")
 
       # Inputs ####
 
@@ -3366,7 +3390,7 @@ draw_process <- function(
 
         if (is.null(inputs[["label_hjust"]])) inputs$label_hjust <- 0
         if (is.null(inputs[["label_vjust"]])) inputs$label_vjust <- 0
-        if (is.null(inputs[["label_font"]])) inputs$label_font <- 6
+        if (is.null(inputs[["label_font"]])) inputs$label_font <- label_size
         if (is.null(inputs[["x"]])) inputs$x <- NA
         if (is.null(inputs[["y"]])) inputs$y <- NA
 
@@ -3381,7 +3405,7 @@ draw_process <- function(
               x = 0.5 - box_width / 2 + 0.008,
               y = y_inp_use_act,
               just = c("left", "bottom"),
-              gp = gpar(fontsize = 8)
+              gp = gpar(fontsize = head_size)
             )
           }
 
@@ -3486,7 +3510,7 @@ draw_process <- function(
               circle_y <- (y1 + y2) / 2
               circle_x <- bracket_x
               grid::grid.circle(
-                x = circle_x, y = circle_y, r = grid::unit(0.07, "inches"),
+                x = circle_x, y = circle_y, r = grid::unit(circle_r, "inches"),
                 gp = gpar(fill = "white", col = "red3", lwd = 1.0)
               )
               # group number ####
@@ -3494,7 +3518,7 @@ draw_process <- function(
                 label = g,
                 x = circle_x,
                 y = circle_y,
-                gp = gpar(fontsize = 8)
+                gp = gpar(fontsize = head_size)
               )
 
               # ginp2use ####
@@ -3503,10 +3527,10 @@ draw_process <- function(
               if (nrow(ginp2use) == 1) {
                 grid::grid.text(
                   label = ginp2use$lab_par,
-                  x = circle_x + 0.048,
+                  x = circle_x + circle_w + 0.006,
                   y = circle_y,
-                  just = "center",
-                  gp = gpar(fontsize = 6)
+                  just = "left",
+                  gp = gpar(fontsize = label_size)
                 )
               } else if (nrow(ginp2use) > 1) {
                 stop("More than one ginp2use labels for group", g)
@@ -3519,7 +3543,7 @@ draw_process <- function(
               x = bracket_x,
               y = y_inp_use_act,
               just = "bottom",
-              gp = gpar(fontsize = 8)
+              gp = gpar(fontsize = head_size)
             )
             }
           } # end of groups
@@ -3552,7 +3576,7 @@ draw_process <- function(
                 x = use_x,
                 y = y_inp_use_act,
                 just = "bottom",
-                gp = gpar(fontsize = 8)
+                gp = gpar(fontsize = head_size)
               )
             }
           }
@@ -3590,7 +3614,7 @@ draw_process <- function(
 
         if (is.null(outputs[["label_hjust"]])) outputs$label_hjust <- 0
         if (is.null(outputs[["label_vjust"]])) outputs$label_vjust <- 0
-        if (is.null(outputs[["label_font"]])) outputs$label_font <- 6
+        if (is.null(outputs[["label_font"]])) outputs$label_font <- label_size
         if (is.null(outputs[["x"]])) outputs$x <- NA
         if (is.null(outputs[["y"]])) outputs$y <- NA
 
@@ -3629,7 +3653,7 @@ draw_process <- function(
               x = 0.5 + box_width / 2 - 0.008,
               y = y_inp_use_act,
               just = c("right", "bottom"),
-              gp = gpar(fontsize = 8)
+              gp = gpar(fontsize = head_size)
             )
 
             # add 'act' label
@@ -3638,7 +3662,7 @@ draw_process <- function(
               x = act_x,
               y = y_inp_use_act,
               just = "bottom",
-              gp = gpar(fontsize = 8)
+              gp = gpar(fontsize = head_size)
             )
           }
 
@@ -3751,7 +3775,7 @@ draw_process <- function(
               circle_y <- (y1 + y2) / 2
               circle_x <- bracket_x
               grid::grid.circle(
-                x = circle_x, y = circle_y, r = grid::unit(0.07, "inches"),
+                x = circle_x, y = circle_y, r = grid::unit(circle_r, "inches"),
                 gp = gpar(fill = "white", col = "red3", lwd = 1.0)
               )
               # group number ####
@@ -3759,7 +3783,7 @@ draw_process <- function(
                 label = g,
                 x = circle_x,
                 y = circle_y,
-                gp = gpar(fontsize = 8)
+                gp = gpar(fontsize = head_size)
               )
             }
           } # end of groups
@@ -3806,7 +3830,7 @@ draw_process <- function(
                   x = use2cact_x,
                   y = use2cact$y[ii],
                   just = "center",
-                  gp = gpar(fontsize = 6)
+                  gp = gpar(fontsize = label_size)
                 )
               } # end of for loop
             } # end of (nrow(use2cact) > 0)
@@ -3817,7 +3841,7 @@ draw_process <- function(
       # inner part boxes (storage) ####
       if (!is.null(part_boxes)) {
         .draw_part_boxes(part_boxes, part_links, box_width, box_height,
-                         box_border)
+                         box_border, cex = label_size / 6)
       }
 
       # cap2act ####
@@ -3825,6 +3849,12 @@ draw_process <- function(
         # a block of more than two lines (stock, retirement) stands on the
         # bottom edge; a shorter one keeps its place above it
         tall <- lengths(strsplit(center_label, "\n", fixed = TRUE)) > 2
+        center_h <- grid::convertHeight(grid::grobHeight(grid::textGrob(
+          center_label, gp = gpar(fontsize = label_size, lineheight = 1.1))), "npc",
+          valueOnly = TRUE)
+        # the text height leaves out the tails below the last line
+        center_gap <- grid::convertHeight(
+          grid::unit(0.25 * label_size + 2.5, "pt"), "npc", valueOnly = TRUE)
         grid::grid.text(
           label = center_label,
           x = 0.5,
@@ -3833,12 +3863,12 @@ draw_process <- function(
           y = if (!is.null(part_boxes)) {
             0.5 + box_height / 2 - 0.03
           } else if (tall) {
-            0.5 - box_height / 2 + 0.012
+            0.5 - box_height / 2 + center_gap
           } else {
-            0.5 - box_height / 2 + 0.05
+            0.5 - box_height / 2 + max(0.05, center_h / 2 + center_gap)
           },
           just = if (is.null(part_boxes) && tall) c("centre", "bottom") else "center",
-          gp = gpar(fontsize = 6, lineheight = 1.1)
+          gp = gpar(fontsize = label_size, lineheight = 1.1)
         )
       } # end of cap2act
 

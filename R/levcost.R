@@ -3262,8 +3262,16 @@ Price it with `timeframe = \"native\"` and a matching `calendar = `.",
               if (length(rows) > 0)
                 object@ceff$grp.share.fx[rows] <- if (cm == prim_inp) fx_val else other_fx
             }
+            # the corner replaces the declared bounds of the group
+            for (bnd in intersect(c("grp.share.lo", "grp.share.up"), names(object@ceff)))
+              object@ceff[[bnd]][object@ceff$comm %in% grp_comms] <- NA_real_
             suffix   <- paste0("_fr_", prim_out, "_", prim_inp)
-            scen_ifr <- build_and_solve_(dobj_ifr, suffix = suffix)
+            # the model is built from `tech_objects`, not from `object`
+            tech_ifr <- lapply(tech_objects, function(t) {
+              t@ceff <- object@ceff
+              t
+            })
+            scen_ifr <- build_and_solve_(dobj_ifr, suffix = suffix, techs = tech_ifr)
             if (!isTRUE(scen_ifr@status$optimal))
               warning("Input frontier scenario max_", prim_out, "_max_", prim_inp,
                       " for '", tech_name, "' did not solve to optimality.")
@@ -3567,6 +3575,8 @@ print.share_frontier_plots <- function(x, ...) {
 # registration, no hard ggplot2 dependency). Users call it via library(ggplot2).
 
 .levcost_comp_order  <- c("eac", "fixom", "varom", "input", "import", "export")
+# the first component of the order stands on the axis
+.levcost_stack <- function() ggplot2::position_stack(reverse = TRUE)
 .levcost_comp_labels <- c(eac    = "EAC (Annualised Inv.)",
                            fixom  = "Fixed O&M",
                            varom  = "Variable O&M",
@@ -3741,6 +3751,10 @@ autoplot.levcost <- function(object,
           row_i    <- object$levcost_by_act[i, ]
           prim     <- row_i$primary_comm
           sc_nm    <- row_i$scenario
+          # with the whole output in one commodity, activity is that output
+          out_i <- object$levcost_by_comm
+          out_i <- sum(out_i$value[out_i$scenario == sc_nm], na.rm = TRUE)
+          if (isTRUE(all.equal(row_i$npv_act, out_i, tolerance = 1e-4))) next
           prim_inp <- if ("primary_input" %in% names(row_i) && !is.na(row_i$primary_input))
             row_i$primary_input else NA_character_
           lbl <- if (!is.na(prim_inp)) paste0("Activity\n(max ", prim, " + ", prim_inp, ")")
@@ -3788,14 +3802,15 @@ autoplot.levcost <- function(object,
       plot_df$label <- factor(plot_df$label, levels = unique(plot_df$label))
       p <- ggplot2::ggplot(plot_df[plot_df$value > 0, ],
                            ggplot2::aes(x = label, y = value, fill = component)) +
-        ggplot2::geom_col(position = "stack") +
+        ggplot2::geom_col(position = .levcost_stack()) +
         ggplot2::geom_col(data = plot_df[!is.na(plot_df$value) & plot_df$value < 0, ],
                           ggplot2::aes(x = label, y = value, fill = component),
-                          position = "stack") +
+                          position = .levcost_stack()) +
         ggplot2::scale_fill_brewer(palette = "Set2",
+                                   guide = ggplot2::guide_legend(reverse = TRUE),
                                    labels = .levcost_comp_labels[levels(plot_df$component)]) +
         ggplot2::labs(title = paste0("NPV LCOE breakdown: ", names(object$levcost_npv)),
-                      x = "Metric", y = y_lbl_both, fill = "Component") +
+                      x = NULL, y = y_lbl_both, fill = "Component") +
         theme_energyRt() +
         ggplot2::theme(axis.text.x = ggplot2::element_text(angle = 45, hjust = 1))
       return(p)
@@ -3810,8 +3825,9 @@ autoplot.levcost <- function(object,
     cbd_npv$component <- factor(cbd_npv$component,
                                 levels = c(comp_ord, setdiff(unique(cbd_npv$component), comp_ord)))
     p <- ggplot2::ggplot(cbd_npv, ggplot2::aes(x = "", y = value, fill = component)) +
-      ggplot2::geom_col(position = "stack") +
+      ggplot2::geom_col(position = .levcost_stack()) +
       ggplot2::scale_fill_brewer(palette = "Set2",
+                                 guide = ggplot2::guide_legend(reverse = TRUE),
                                  labels = .levcost_comp_labels[levels(cbd_npv$component)]) +
       ggplot2::labs(title = paste0("NPV LCOE: ", names(object$levcost_npv)),
                     x = NULL, y = y_lbl_act, fill = "Component") +
@@ -3837,7 +3853,7 @@ autoplot.levcost <- function(object,
                               c("total of the year", npv_key))
   p <- ggplot2::ggplot(cbd[which(cbd$value > 0 | cbd$component == "export"), ],
                        ggplot2::aes(x = factor(year), y = value, fill = component)) +
-    ggplot2::geom_col(position = "stack") +
+    ggplot2::geom_col(position = .levcost_stack()) +
     ggplot2::geom_line(data = data.frame(year = factor(total_yr$year), value = total_yr$value,
                                          key = "total of the year"),
                        ggplot2::aes(x = year, y = value, group = 1,
@@ -3850,8 +3866,9 @@ autoplot.levcost <- function(object,
     ggplot2::scale_colour_manual(values = line_col, name = NULL) +
     ggplot2::scale_linetype_manual(values = line_lty, name = NULL) +
     ggplot2::scale_fill_brewer(palette = "Set2",
+                               guide = ggplot2::guide_legend(reverse = TRUE),
                                labels = .levcost_comp_labels[levels(cbd$component)]) +
-    ggplot2::guides(fill = ggplot2::guide_legend(order = 1L)) +
+    ggplot2::guides(fill = ggplot2::guide_legend(order = 1L, reverse = TRUE)) +
     ggplot2::labs(title = title, x = "Year", y = y_lbl_act, fill = "Component") +
     theme_energyRt() +
     ggplot2::theme(axis.text.x = ggplot2::element_text(angle = 45, hjust = 1)) +
@@ -3977,8 +3994,9 @@ autoplot.levcost_list <- function(object,
 
   p <- ggplot2::ggplot(plot_df,
                        ggplot2::aes(x = tech, y = value, fill = component)) +
-    ggplot2::geom_col(position = "stack") +
+    ggplot2::geom_col(position = .levcost_stack()) +
     ggplot2::scale_fill_brewer(palette = "Set2",
+                               guide = ggplot2::guide_legend(reverse = TRUE),
                                labels = .levcost_comp_labels[levels(plot_df$component)]) +
     ggplot2::labs(title = "NPV LCOE comparison", x = "Technology",
                   y = y_lbl, fill = "Component", caption = caption) +
@@ -4130,11 +4148,12 @@ autoplot.levcost_list <- function(object,
     if (identical(x, "variant") || n_x > 6L) 45 else 0
 
   p <- ggplot2::ggplot(d, ggplot2::aes(x = .xv, y = value, fill = component)) +
-    ggplot2::geom_col(position = "stack") +
+    ggplot2::geom_col(position = .levcost_stack()) +
     ggplot2::scale_x_discrete(
       guide = ggplot2::guide_axis(angle = ang, check.overlap = n_x > 12L)) +
     ggplot2::scale_fill_brewer(
       palette = "Set2",
+      guide = ggplot2::guide_legend(reverse = TRUE),
       labels = .levcost_comp_labels[levels(d$component)]) +
     ggplot2::labs(title = title,
                   caption = if (length(cap)) paste(cap, collapse = "; ") else NULL,
@@ -4287,7 +4306,7 @@ plot.levcost_list <- function(x, y, ...) {
     }
     v
   }
-  rlang::hash(list(engine = paste0("levcost/", class), ver = 1L,
+  rlang::hash(list(engine = paste0("levcost/", class), ver = 2L,
                    object = object_hash(object), args = lapply(a, norm_one)))
 }
 

@@ -92,6 +92,27 @@ test_that("a series that scales an efficiency is labelled on both ends", {
   expect_true("cinp2use: 1 \u00d7 WT" %in% txt)
 })
 
+test_that("label_size sets the labels inside the box and what follows them", {
+  sizes <- function(...) {
+    grDevices::pdf(NULL)
+    on.exit(grDevices::dev.off(), add = TRUE)
+    grid::grid.newpage()
+    draw(dm_tech(), ...)
+    out <- list()
+    walk <- function(x) {
+      if (inherits(x, "text")) out[[as.character(x$label)[1]]] <<- x$gp$fontsize
+      if (!is.null(x$children)) for (ch in x$children) walk(ch)
+    }
+    walk(grid::grid.grab())
+    out
+  }
+  six <- sizes()
+  nine <- sizes(label_size = 9)
+  expect_equal(c(six[["inp"]], nine[["inp"]]), c(8, 12))
+  lab <- grep("cinp2", names(six), value = TRUE)[1]
+  expect_equal(c(six[[lab]], nine[[lab]]), c(6, 9))
+})
+
 test_that("a technology writes a value without brackets, whatever the flow", {
   coa <- newCommodity("COA", emis = data.frame(comm = "CO2", emis = 94))
   tec <- newTechnology("ECOA",

@@ -2679,7 +2679,10 @@ Declare the weather at that region, or at a COARSER region of the ",
   # technology
   mTechInv      = list(source = "pTechInvcost", window = "mTechNew"),
   mTechFixom    = list(source = "pTechFixom",   window = "mTechSpan"),
-  mTechVarom    = list(source = "pTechVarom",   window = "mTechSpan"),
+  # per activity, per commodity and per auxiliary flow: `eqTechVarom` sums the
+  # three, so a technology with any of them needs the equation
+  mTechVarom    = list(source = c("pTechVarom", "pTechCvarom", "pTechAvarom"),
+                       window = "mTechSpan"),
   mTechRetCost  = list(source = "pTechRetCost", window = NULL,
                        gate = "optimizeRetirement"),
   # One retirement-cost domain per storage, spanning the three parts -- the

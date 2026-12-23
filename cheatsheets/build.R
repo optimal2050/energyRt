@@ -441,7 +441,7 @@ item_code <- function(it, where) {
   } else {
     paste0(sprintf("#codeblk(%s, lang: %s)", typ_str(code), typ_str(lang)), "\n",
            sprintf("#outblk(%s)", typ_str(out)),
-           if (!is.null(it$note)) paste0("\n#block(above: 0.1em, below: 0.5em, text(size: 0.88em, fill: muted, style: \"italic\", ", note, "))") else "")
+           if (!is.null(it$note)) paste0("\n#block(above: 0.1em, below: 0.5em, comment(", note, "))") else "")
   }
   list(typ = typ,
        html = paste0("<pre><code class=\"r\">", html_esc(code), "</code></pre>",
