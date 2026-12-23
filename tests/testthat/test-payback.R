@@ -94,19 +94,6 @@ test_that("a payback off the milestone grid is reported, not silently rounded", 
     "does not land on a milestone boundary")
 })
 
-test_that("payback is refused only by the engine that does not implement it", {
-  skip_if_no_solver()
-  sc <- rt_interp(rt_model(invcost = data.frame(invcost = 1000, payback = 10),
-                           name = "p8", discount = 0.05), "p8")
-  guard <- utils::getFromNamespace(".assert_payback_supported", "energyRt")
-  # Pyomo-Abstract is still on the pre-vintaging `pXEac * vXCap` form, where a
-  # cost-recovery window has nothing to narrow, so it alone refuses.
-  expect_error(guard(sc, "Pyomo-Abstract"), "not implemented for Pyomo-Abstract")
-  # ... and accepted where there is none set.
-  ok <- rt_interp(rt_model(name = "p9", discount = 0.05), "p9")
-  expect_null(guard(ok, "Pyomo-Abstract"))
-})
-
 test_that("the cohort maps hold the life and the payback window of each build year", {
   # Milestones 2020, 2025, 2035, 2045, 2051; a life of 40 years, a payback of 10.
   sc <- rt_interp(rt_model(

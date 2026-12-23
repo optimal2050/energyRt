@@ -1073,7 +1073,7 @@ unfold_trade_routes <- function(scen, verbose = isVerbose(2)) {
 # double-quoted. `quote == FALSE` marks the numeric (`year`) wildcard.
 .fold_member_literal <- function(backend, dim) {
   a <- .fold_any[[dim]]
-  str_backend <- backend %in% c("JuMP", "PYOMOConcrete", "PYOMOAbstract")
+  str_backend <- backend %in% c("JuMP", "PYOMOConcrete")
   if (str_backend) {
     if (backend == "JuMP" && !isTRUE(a$quote)) return(as.character(a$member))
     return(paste0('"', a$member, '"'))

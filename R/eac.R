@@ -327,35 +327,6 @@
   invisible(NULL)
 }
 
-# `pXPayback` narrows the eqXEac charging window. GLPK, GAMS, JuMP/Julia and
-# Pyomo-Concrete all implement it.
-#
-# Pyomo-ABSTRACT does not, and cannot without a bigger change: its eqXEac is
-# still the pre-vintaging `pXEac * vXCap` form, which charges the annuity on
-# TOTAL capacity -- pre-existing stock included -- rather than summing over
-# still-alive vintages. Adding a payback window to that would be meaningless.
-# An engine left on the olife window would quietly annuitise over the payback
-# period while charging for the full operational life, over-recovering the
-# investment, so it is refused instead.
-.assert_payback_supported <- function(scen, engine) {
-  used <- character()
-  for (pn in c("pTechPayback", "pStorageOutPayback", "pTradePayback")) {
-    p <- scen@modInp@parameters[[pn]]
-    if (is.null(p)) next
-    d <- as.data.frame(get_data_slot(p))
-    if (!is.null(d) && nrow(d) > 0 && any(!is.na(d$value) & d$value > 0)) {
-      used <- c(used, pn)
-    }
-  }
-  if (length(used) == 0) return(invisible(NULL))
-  stop("`payback` is not implemented for ", engine, " (set in ",
-       paste(used, collapse = ", "), ").\n",
-       "  It is available on GLPK, GAMS, JuMP/Julia and Pyomo-Concrete. ",
-       "Pyomo-Abstract still uses the pre-vintaging `pXEac * vXCap` form.\n",
-       "  Use one of those engines, or drop `@invcost$payback` and use ",
-       "`@vintage$olife` for the cost-recovery period.")
-}
-
 compute_eac_parameters <- function(scen) {
   scen <- .eac_one(scen, "tech", "pTechInvcost", "pTechOlife", "mTechNew",
                    "pTechEac", "pTechWacc", "pTechPayback")
