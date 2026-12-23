@@ -2598,14 +2598,20 @@ draw.trade <- function(object, ..., vintage = NULL, cluster = NULL,
                lab_par = lab_par, lab_txt = lab_txt, parameter = parameter,
                stringsAsFactors = FALSE)
   }
-  trade_cols <- grep("ava|eff", names(object@trade), value = TRUE)
+  # `reactance` and `resistance` are not drawn
+  trade_cols <- c(paste0(rep(c("ava", "af", "afs"), each = 3),
+                         c(".lo", ".up", ".fx")), "teff")
   comm_row <- function(s, e, side) {
     nm <- make_label(object@commodity, in_brackets = if (side == "inp") s else e,
                      two_lines = FALSE)
     # in the route view the parameters sit on the delivery side only
     lab <- if (by_node || side == "out") {
-      par_lines(object@trade[on_route(object@trade, s, e), , drop = FALSE],
-                trade_cols)
+      l <- c(
+        par_lines(object@trade[on_route(object@trade, s, e), , drop = FALSE],
+                  trade_cols),
+        par_lines(object@varom[on_route(object@varom, s, e), , drop = FALSE],
+                  c("varom", "markup")))
+      paste(l[nzchar(l)], collapse = "\n")
     } else {
       ""
     }
@@ -2687,7 +2693,7 @@ draw.trade <- function(object, ..., vintage = NULL, cluster = NULL,
     wea <- wea[keep, , drop = FALSE]
   }
   if (nrow(wea) > 0) {
-    waf_cols <- grep("^wafs?[.]", names(wea), value = TRUE)
+    waf_cols <- grep("^wafs?[.]|^wteff$", names(wea), value = TRUE)
     wea <- do.call(rbind, lapply(unique(wea$weather), function(w) {
       io_row(w, "winp", par_lines(wea[wea$weather == w, , drop = FALSE], waf_cols),
              w, "weather")
@@ -2706,6 +2712,26 @@ draw.trade <- function(object, ..., vintage = NULL, cluster = NULL,
   } else if (nrow(routes) > 1) {
     center_label <- paste0(center_label, "\nroute ", route, " of ", nrow(routes))
   }
+  # costs of the ends in view: each end of a route pays its own
+  ends <- if (by_node) node else if (nrow(routes) > 0) c(r_src, r_dst) else NULL
+  end_cost <- function(d, col) {
+    v <- d[[col]]
+    if (is.null(v)) return(NULL)
+    k <- !is.na(v) & (is.na(d$region) | d$region %in% ends)
+    if (!any(k)) return(NULL)
+    r <- ifelse(is.na(d$region[k]), "", as.character(d$region[k]))
+    l <- vapply(unique(r), function(i) {
+      x <- signif(range(v[k][r == i]), 5)
+      paste0(paste(unique(x), collapse = "-"), if (nzchar(i)) paste0(" (", i, ")"))
+    }, character(1))
+    paste0(col, ": ", paste(l, collapse = ", "))
+  }
+  center_label <- c(
+    center_label,
+    end_cost(object@invcost, "invcost"),
+    end_cost(object@invcost, "eac"),
+    end_cost(object@fixom, "fixom"),
+    .draw_par_lines(object@capacity, "^n?cap[.](lo|up|fx)$"))
 
   rows <- list(inp_par, out_par, aux_inp, aux_out, wea)
   arrow_labels <- unlist(lapply(rows, function(d) d$lab_txt))

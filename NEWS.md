@@ -35,6 +35,8 @@ continue. Upgrading from 0.50 is not a drop-in: see *Breaking changes*.
 
 * `draw()` of a storage writes the values of its auxiliary and weather flows inside the box where there is room; it also shows `out.waf.*`, the `weff` factors, `ncap2stg` and `cap2act`.
 
+* `draw()` of a trade shows `af.*`, `afs.*`, `wteff`, the costs of the route and of its ends, and the capacity bounds.
+
 * `draw()` gains `label_size`, the size of the labels inside the box; the headers and the group letters follow it.
 
 * `autoplot(<levcost>, type = "npv")` leaves out a bar per activity that equals the bar of its output.

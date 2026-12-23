@@ -121,6 +121,33 @@ test_that("trade: one route with both ends by default, one node on request", {
   expect_false(has(n2, "STEEL"))
 })
 
+test_that("trade: availability, weather, costs and capacity bounds are drawn", {
+  tr <- newTrade("TRD", commodity = "GAS",
+    routes = data.frame(src = c("R1", "R2"), dst = c("R2", "R3")),
+    trade = data.frame(src = c("R1", "R2"), dst = c("R2", "R3"),
+                       af.up = c(0.7, 0.9), afs.up = c(0.5, 0.6),
+                       reactance = 0.1),
+    varom = data.frame(src = c("R1", "R2"), dst = c("R2", "R3"),
+                       varom = c(1, 4), markup = c(2, 3)),
+    invcost = data.frame(region = c("R1", "R2", "R3"),
+                         invcost = c(500, 600, 700)),
+    fixom = data.frame(fixom = 5),
+    capacity = data.frame(ncap.up = 8),
+    weather = data.frame(weather = "TEMP", wteff = 1))
+  r1 <- df_text(draw(tr))
+  for (k in c("af.up: 0.7", "afs.up: 0.5", "varom: 1", "markup: 2",
+              "wteff: 1", "invcost: 500 (R1), 600 (R2)", "fixom: 5",
+              "ncap.up: 8")) {
+    expect_true(has(r1, k), info = k)
+  }
+  expect_false(has(r1, "reactance"))
+  expect_false(has(r1, "700"))
+  n3 <- df_text(draw(tr, node = "R3"))
+  expect_true(has(n3, "invcost: 700 (R3)"))
+  expect_true(has(n3, "varom: 4"))
+  expect_false(has(n3, "varom: 1"))
+})
+
 test_that("supply, demand, import, export: one cluster, its own values", {
   sup <- df_text(draw(df_supply(), cluster = "02"))
   expect_true(has(sup, "RES_LAND_CL02"))

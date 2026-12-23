@@ -1,349 +1,549 @@
-# Sheet: trade between regions and with the rest of the world, every slot of
-# trade, import and export.
-# Code lines: <= 56 characters in the top band, <= 42 in a column.
+# Sheet: the trade class, exchange between regions. Page 1 shows every
+# parameter in one figure (`bands`); page 2 builds a trade up, one feature per
+# step. Import and export are on the supply and demand sheet.
+# Code lines: <= 42 characters in a column.
 title: Trade
-subtitle: 'Between regions (trade, AC lines, DC links) and with the rest of the world (import, export)'
-full_class: [trade, import, export]
+subtitle: '**trade**: the energyRt class of processes that move a commodity between regions along directed routes, with losses, one capacity for all routes, and costs paid at the ends'
+class: trade
+full_class: true   # report and require every slot of the class
 accent: '#2E4053'
-pages: 3
-base: 7.6
-names_only: true
+pages: 2
+columns: 5   # page columns
+base: 7.0   # body text size, pt
 
+setup: |
+  # figures take the whole canvas: wide boxes, the call printed as `draw(X)`
+  draw <- function(object, ...) energyRt::draw(
+    object, ..., area = "fill", box_width = 0.62, arrow_length = 0.18, box_lwd = 2,
+    # room below the box for the rail of a cluster
+    box_height = if (nrow(object@cluster)) 0.62 else 0.78,
+    process_name_fontsize = 10.5, process_desc_fontsize = 7.5, label_size = 7)
+  TR <- topia$modules$electricity$repo
+  HEX <- topia$geoscales$honeycomb
+
+# Page 1: every parameter in one figure, explained around it.
 bands:
-  - widths: [1.3fr, 1.4fr, 1.3fr]
+  - widths: [1.25fr, 1fr]
     panels:
-      - title: Build
+      - title: How to read the figure
         items:
-          - code: |
-              TRD_GAS <- newTrade("TRD_GAS", desc = "Gas pipeline",
-                commodity = "GAS",
-                routes = data.frame(src = c("R1", "R2"),
-                                    dst = c("R2", "R3")),
-                trade = data.frame(src = c("R1", "R2"),
-                  dst = c("R2", "R3"),
-                  teff = c(0.98, 0.97)),        # delivered share
-                capacity = data.frame(stock = 10),
-                invcost = data.frame(region = c("R1", "R2"),
-                  invcost = c(500, 600)),       # per endpoint
-                cap2act = 1, olife = 40)
-          - code: |
-              TBD_ELC_R1_R2 <- newACLine("TBD_ELC_R1_R2", commodity = "ELC",
-                from = "R1", to = "R2", reactance = 0.1,
-                trade = data.frame(teff = 0.98, af.up = 1))
-              TBD_ELC_R2_R3 <- newDCLink("TBD_ELC_R2_R3", commodity = "ELC",
-                from = "R2", to = "R3",
-                trade = data.frame(teff = 0.97))
-          - code: |
-              IMP_GAS <- newImport("IMP_GAS", commodity = "GAS",
-                import = data.frame(price = 8, imp.up = 200))
-              EXP_ELC <- newExport("EXP_ELC", commodity = "ELC",
-                export = data.frame(price = 40, exp.up = 50))
-      - title: Diagrams
+          - side:
+              - - text: ''
+                  head: Arrows
+                - table:
+                    - ['**red**', 'traded commodity']
+                    - ['**blue**', 'auxiliary commodities']
+                    - ['**green**', 'weather series']
+                    - ['**(R1), R1**', 'region of the flow']
+                  small: true
+              - - text: ''
+                  head: Places
+                - table:
+                    - ['**left**', 'sent from the source']
+                    - ['**right**', 'delivered to the destination']
+                    - ['**at the arrow**', 'parameters of the route']
+                    - ['**bottom**', 'capacity, costs of the ends']
+                  small: true
+              - - text: ''
+                  head: Numbers
+                - table:
+                    - ['**in the figure**', 'default values']
+                    - ['**in the tabs**', 'default values, last column']
+                    - ['**lo/up/fx**', 'lower, upper, fixed (both) bound']
+                    - ['**–**', 'not set']
+                  small: true
+      - title: 'Parameter names - `x2y`'
         items:
-          - gallery:
-              - figure: draw(TRD_GAS, node = "R2")
-                caption: '**trade**, seen from node R2: imports from R1, exports to R3'
-              - figure: draw(IMP_GAS)
-                caption: '**import** from the rest of the world'
-              - figure: draw(EXP_ELC)
-                caption: '**export** to the rest of the world'
-            ncol: 3
-            w: 4.6
-            h: 3.4
-            height: 46mm
-          - text: 'A trade is drawn from one `node =` (default the first source). Import and export have no capacity: a price and bounds per timeslice.'
-      - title: The identities
+          - side:
+              - - text: '- a multiplier from **x** to **y**'
+                  head: x2y
+                - table:
+                    - ['**csrc**', 'flow sent, at the source']
+                    - ['**cdst**', 'flow sent, at the destination']
+                    - ['**ncap**', 'new capacity']
+                    - ['**pho, ret**', 'phased out, retired early']
+                  small: true
+              - - text: ''
+                  head: Keys
+                - table:
+                    - ['**src, dst**', 'ends of a route']
+                    - ['**region**', 'one end, for costs']
+                    - ['**year, timeslice**', 'when it applies']
+                    - ['**w...**', 'weather factor']
+                  small: true
+  - widths: [1fr, 2.5fr, 1fr]
+    panels:
+      - stack:
+          - title: '`@commodity`, `@routes`'
+            items:
+              - text: 'One commodity, directed routes. Both directions are two rows.'
+              - table:
+                  - ['**src**', 'source region', '–']
+                  - ['**dst**', 'destination region', '–']
+                columns: '(auto, 1fr, auto)'
+                small: true
+          - title: '`@trade` - flow on a route'
+            items:
+              - text: 'By **src** and **dst**; empty = every route.'
+              - table:
+                  - ['**teff**', 'share of the flow delivered', '1']
+                  - ['**af.lo/up/fx**', 'share of capacity, each timeslice', '0/1/–']
+                  - ['**afs.lo/up/fx**', 'the same over a parent timeslice', '0/∞/–']
+                  - ['**ava.lo/up/fx**', 'amount in a timeslice', '0/∞/–']
+                columns: '(auto, 1fr, auto)'
+                small: true
+              - code: |
+                  delivered = sent * teff
+                  sent <= af.up * cap2act * cap * h
+                  sum(sent) <= cap2act * cap * h
+                  # sum: all routes of the object
+                  # h: timeslice, share of a year
+                eval: false
+              - text: 'Not in the figure, experimental:'
+              - table:
+                  - ['**reactance, resistance**', 'of an AC line', '–']
+                columns: '(auto, 1fr, auto)'
+                small: true
+          - title: '`@cap2act` - capacity to flow'
+            items:
+              - table:
+                  - ['**cap2act**', 'flow per unit of capacity a year', '1']
+                columns: '(auto, 1fr, auto)'
+                small: true
+          - title: '`@varom` - cost of the flow'
+            items:
+              - text: 'By route, per unit sent.'
+              - table:
+                  - ['**varom**', 'variable cost, at the source', '0']
+                  - ['**markup**', 'paid by importer to exporter', '0']
+                columns: '(auto, 1fr, auto)'
+                small: true
+          - title: '`@weather` - weather factors'
+            items:
+              - text: 'Scale the named parameter by a weather series of the source region.'
+              - table:
+                  - ['**waf.lo/up/fx**', 'of **af.lo/up/fx**', '1/1/–']
+                  - ['**wafs.lo/up/fx**', 'of **afs.lo/up/fx**', '1/1/–']
+                  - ['**wteff**', 'of **teff**', '1']
+                columns: '(auto, 1fr, auto)'
+                small: true
+      - title: 'All parameters that `draw()` shows'
+        items:
+          - figure: |
+              local({
+                N <- NA_real_
+                x <- c("csrc", "cdst", "ncap", "pho", "ret")
+                ai <- paste0("ainp", 1:5)
+                ao <- paste0("aout", 1:5)
+                ae <- data.frame(acomm = c(ai, ao), src = NA_character_,
+                                 dst = NA_character_, region = NA_character_)
+                flow <- ae$acomm %in% c(ai[1:2], ao[1:2])
+                ae$src[flow] <- "R1"
+                ae$dst[flow] <- "R2"
+                ae$region[!flow] <- c("R1", "R2", "R1", "R1", "R2", "R1")
+                for (k in 1:5) {
+                  ae[[paste0(x[k], "2ainp")]] <- ifelse(ae$acomm == ai[k], 0, N)
+                  ae[[paste0(x[k], "2aout")]] <- ifelse(ae$acomm == ao[k], 0, N)
+                }
+                TRD <- newTrade("TRD",
+                  desc = "An overengineered trade with all parameters that draw() shows",
+                  commodity = "comm",
+                  routes = data.frame(src = "R1", dst = "R2"),
+                  trade = data.frame(ava.lo = 0, ava.up = Inf, af.lo = 0,
+                    af.up = 1, afs.lo = 0, afs.up = Inf, teff = 1),
+                  varom = data.frame(varom = 0, markup = 0),
+                  aux = data.frame(acomm = c(ai, ao)), aeff = ae,
+                  weather = data.frame(weather = paste0("wth", 1:3),
+                    waf.lo = c(1, N, N), waf.up = c(1, N, N),
+                    wafs.lo = c(N, 1, N), wafs.up = c(N, 1, N),
+                    wteff = c(N, N, 1)),
+                  invcost = data.frame(region = c("R1", "R2"), invcost = 0, eac = 0),
+                  fixom = data.frame(region = c("R1", "R2"), fixom = 0),
+                  capacity = data.frame(year = 2025, stock = 0, cap.lo = 0,
+                    cap.up = Inf, ncap.lo = 0, ncap.up = Inf, ret.lo = 0,
+                    ret.up = Inf))
+                energyRt::draw(TRD, area = "fill", box_width = 0.62,
+                  box_height = 0.86, arrow_length = 0.18, font_spacing = 0.028,
+                  process_name_fontsize = 10, process_desc_fontsize = 7.5,
+                  label_size = 7)
+              })
+            w: 6.15
+            h: 5.95
+            height: 135mm
+            show_call: false
+            alt: A made-up trade with every parameter that draw() can label, at its default
+      - stack:
+          - title: '`@aux` - auxiliary flows'
+            items:
+              - text: 'Declares the auxiliary commodities, the blue arrows.'
+              - table:
+                  - ['**acomm**', 'auxiliary commodity', '–']
+                  - ['**unit**', 'its unit', '–']
+                columns: '(auto, 1fr, auto)'
+                small: true
+          - title: '`@aeff` - auxiliary efficiency'
+            items:
+              - text: 'Links each flow to a driver: **aux** = **driver** × **x2ainp** or **x2aout**. Several drivers of one flow add up.'
+              - text: '- by **src** and **dst**'
+                head: Flow
+              - table:
+                  - ['**csrc2ainp, csrc2aout**', 'at the source', '0']
+                  - ['**cdst2ainp, cdst2aout**', 'at the destination', '0']
+                columns: '(auto, 1fr, auto)'
+                small: true
+              - text: '- once, by **region**'
+                head: New capacity
+              - table:
+                  - ['**ncap2ainp, ncap2aout**', 'per unit built', '0']
+                columns: '(auto, 1fr, auto)'
+                small: true
+              - text: '- once, by **region**'
+                head: End of life, early retirement
+              - table:
+                  - ['**pho2ainp, pho2aout**', 'per unit phased out', '0']
+                  - ['**ret2ainp, ret2aout**', 'per unit retired early', '0']
+                columns: '(auto, 1fr, auto)'
+                small: true
+              - code: |
+                  aeff = list(
+                    acomm = c("ELC", "STEEL"),
+                    region = c(NA, "R1"),
+                    csrc2ainp = c(0.01, NA),
+                    ncap2ainp = c(NA, 0.5)
+                  )
+          - title: Settings
+            items:
+              - table:
+                  - ['**@geoframe**', 'level of its regions', 'derived']
+                  - ['**@units**', 'comm, capacity, activity, currency', '–']
+                  - ['**@optimizeRetirement**', 'allow early retirement', 'FALSE']
+                  - ['**@defVal**', 'own default values', '–']
+                  - ['**@interpolation**', 'own interpolation rules', '–']
+                  - ['**@misc**', 'any other data', '–']
+                columns: '(auto, 1fr, auto)'
+                small: true
+              - covers: [trade@name, trade@desc, trade@units, trade@commodity, trade@geoframe, trade@routes,
+                         trade@trade, trade@aux, trade@aeff, trade@weather, trade@invcost, trade@fixom,
+                         trade@varom, trade@cluster, trade@vintage, trade@capacity, trade@cap2act,
+                         trade@optimizeRetirement, trade@defVal, trade@interpolation, trade@misc]
+  - panels:
+      - title: '`@capacity` - one for all routes'
         items:
           - table:
-              - ['`Σroutes flow ≤ cap2act·cap·share(t)` -- one capacity for all the routes of an object']
-              - ['`flow ≤ af.up·cap2act·cap·share(t)` -- per route, a share of capacity; × weather `waf.*`']
-              - ['`flow ≤ ava.up` -- per route, an absolute amount per timeslice']
-              - ['`received(dst) = Σ teff·flow + import` -- losses on the way']
-              - ['`imp ≤ imp.up`, `Σ imp ≤ res.up` -- per timeslice, and over the horizon']
-              - ['`cost += price·imp − price·exp` -- the rest of the world at a price']
-            columns: '(1fr,)'
-          - text: '`flow`, `cap`, `imp`, `exp` = `vTradeIr`, `vTradeCap`, `vImportRow`, `vExportRow`. Inter-regional trade enters the balance as imports and exports, like the rest of the world.'
-
-  - widths: [1fr, 3fr]
-    panels:
-      - title: Charts
+              - ['**stock**', 'existing capacity, by year', '0']
+              - ['**cap.lo/up/fx**', 'total capacity', '0/∞/–']
+              - ['**ncap.lo/up/fx**', 'new capacity', '0/∞/–']
+              - ['**ret.lo/up/fx**', 'retirement', '0/∞/–']
+            columns: '(auto, 1fr, auto)'
+            small: true
+      - title: '`@invcost` - investment by end'
         items:
-          - code: |
-              TR <- topia$modules$electricity$repo
-              HEX <- topia$geoscales$honeycomb
-              PAL <- "carriers"
-            note: 'Trades of the TOPIA model: power lines between provinces, coal and gas corridors between zones. `palette =` names an *energypal* palette and draws the routes in the colour of the commodity.'
-          - bullets:
-              - '`gg_trade_map()`: the routes declared, on a map; `comm =` selects the commodity, `level =` the geoscale level.'
-              - '`gg_trade_network()`: link width is the capacity declared; on a solved scenario `value = "capacity"` or `"flow"` draws the result.'
-              - '`autoplot(trade)` is `gg_trade_map()` of one object.'
-      - title: Routes and capacities
+          - text: 'Each **region** pays its rate for the whole capacity. Only **invcost** and **eac** are in the figure.'
+          - table:
+              - ['**invcost**', 'per unit built', '0']
+              - ['**wacc, payback**', 'how **invcost** is annualised', '0']
+              - ['**eac**', 'annual cost, instead of **invcost**', '0']
+              - ['**retcost**', 'per unit retired early', '0']
+            columns: '(auto, 1fr, auto)'
+            small: true
+      - title: '`@fixom` - fixed cost by end'
         items:
-          - gallery:
-              - figure: gg_trade_map(TR, map = HEX, comm = "ELC", palette = PAL)
-                show_call: false
-                caption: '`gg_trade_map(TR, map = HEX, comm = "ELC", palette = PAL)`: power lines'
-              - figure: gg_trade_network(TR, map = HEX, comm = "ELC", palette = PAL)
-                show_call: false
-                caption: '`gg_trade_network(TR, map = HEX, comm = "ELC", palette = PAL)`: their capacity'
-              - figure: gg_trade_map(TR, map = HEX, comm = c("COA", "GAS"))
-                show_call: false
-                caption: '`gg_trade_map(TR, map = HEX, comm = c("COA", "GAS"))`: fuel corridors between zones'
-            ncol: 3
-            w: 5.4
-            h: 4.4
+          - text: 'By **region**, as **@invcost**.'
+          - table:
+              - ['**fixom**', 'per unit of capacity a year', '0']
+            columns: '(auto, 1fr, auto)'
+            small: true
+      - title: '`@vintage`, `@cluster` - life, tranches'
+        items:
+          - text: 'Not in the figure.'
+          - table:
+              - ['**start, end**', 'years when it can be built', '–']
+              - ['**olife**', 'years of operation, new capacity', '1']
+              - ['**cap.share.fx**', 'share of a tranche in capacity', '–']
+              - ['**act.share.lo/up/fx**', 'share of a tranche in the flow', '–']
+              - ['**order**', 'order of the tranches', '–']
+            columns: '(auto, 1fr, auto)'
+            small: true
 
 panels:
-  - title: Trade between regions
+  - title: '1. `newTrade()` - constructor'
     break: page
+    columns: 5
     items:
-      - fn: newTrade
-        note: 'One commodity on directed routes, with one shared capacity.'
-      - slot: routes
-        class: trade
-        short: the directed routes
-        cols:
-          src: source region
-          dst: destination region
-      - slot: trade
-        class: trade
-        short: flow per route
-        cols:
-          src: source region, `NA` = every route
-          dst: destination region, `NA` = every route
-          ava: absolute bounds, units per timeslice
-          af: bounds as a share of capacity
-          afs: bounds over a parent timeslice, share of capacity
-          teff: share delivered (1 = lossless)
-          reactance: line reactance (AC power flow)
-          resistance: line resistance
-      - slot: commodity
-        class: trade
-        short: the one commodity traded
-      - slot: cap2act
-        class: trade
-        short: capacity → annual flow
+      - text: 'Creates an object of class **trade**.'
+      - figure: |
+          PIPE <- newTrade(
+            name = "PIPE",
+            desc = "Gas pipeline",
+            commodity = "GAS",
+            routes = list(
+              src = c("R1", "R2"),
+              dst = c("R2", "R3")
+            ),
+            units = list(
+              capacity = "GW",
+              activity = "PJ",
+              currency = "MUSD"
+            ),
+            cap2act = 31.536 # PJ per GW-year
+          )
+          draw(PIPE)
+        w: 4.4
+        h: 2.4
+        height: 25mm
+        show_code: true
+        show_draw: true
+        note: 'One capacity serves both routes.'
+        alt: PIPE on its first route, from R1 to R2
 
-  - title: Lines
+  - title: '2. `@trade` - losses and bounds'
     items:
-      - fn: newACLine
-        args: [name, commodity, from, to, reactance, resistance]
-        note: 'An AC line: both directions, one route pair, its reactance (for `kvl = TRUE` power flow).'
-      - fn: newDCLink
-        args: [name, commodity, from, to, bidirectional]
-        note: 'A DC link, one or both directions.'
-      - fn: lossTranches
-        args: [shares, loss]
-        note: 'Quadratic losses as parallel tranches; pass `cluster =` and `trade =` to a line.'
+      - text: '2% and 3% lost; at most half of the capacity from **R2** to **R3**.'
+      - figure: |
+          PIPE <- update(PIPE,
+            trade = list(
+              src = c("R1", "R2"),
+              dst = c("R2", "R3"),
+              teff = c(0.98, 0.97),
+              af.up = c(1, 0.5)
+            )
+          )
+          draw(PIPE, route = c("R2", "R3"))
+        w: 4.4
+        h: 2.4
+        height: 25mm
+        show_code: true
+        alt: PIPE on its second route, with its efficiency and upper bound
 
-  - title: Costs
+  - title: '3. `@invcost`, `@fixom` - costs by end'
+    break: column
     items:
-      - slot: invcost
-        class: trade
-        short: investment, per endpoint region
-        cols:
-          invcost: overnight cost per unit of capacity
-          wacc: cost of capital
-          payback: annuity period
-          eac: annual cost, given directly
-          retcost: early-retirement cost
-      - slot: fixom
-        class: trade
-        short: fixed O&M per unit of capacity per year
-        cols:
-          fixom: cost per capacity per year
-      - slot: varom
-        class: trade
-        short: per unit of flow, per route
-        cols:
-          src: source region
-          dst: destination region
-          varom: variable cost, into the objective
-          markup: paid by importer to exporter; cost-neutral
+      - text: 'A new GW costs 400: the sum of the three regions.'
+      - figure: |
+          PIPE <- update(PIPE,
+            invcost = list(
+              region = c("R1", "R2", "R3"),
+              invcost = c(100, 200, 100)
+            ),
+            fixom = list(fixom = 2)
+          )
+          draw(PIPE)
+        w: 4.4
+        h: 2.4
+        height: 25mm
+        show_code: true
+        note: '**fixom** without a region: 2 in each of them.'
+        alt: PIPE with the investment costs of the two ends in view
 
-  - title: Capacity & life
+  - title: '4. `@varom` - cost of the flow'
     items:
-      - slot: capacity
-        class: trade
-        short: stock and bounds by year (no region)
-        cols:
-          stock: existing capacity
-          cap: bounds on total capacity
-          ncap: bounds on new capacity, per year
-          ret: bounds on retirement, per year
-      - slot: vintage
-        class: trade
-        short: investment windows and lifetimes
-        cols:
-          vintage: label, usually the build year
-          start: first year it can be built
-          end: last year it can be built
-          olife: operational life, years
-      - slot: cluster
-        class: trade
-        short: parallel parts, e.g. loss tranches
-        cols:
-          cluster: cluster label
-          desc: description
-          cap.share: fixed share of capacity (tranches)
-          act.share: bounds on the share of the flow
-          order: display order
-      - slot: optimizeRetirement
-        class: trade
-        short: let the model retire capacity early
+      - text: '**markup** moves money between regions, the total cost stays the same.'
+      - figure: |
+          PIPE <- update(PIPE,
+            varom = list(varom = 0.05,
+                         markup = 0.1)
+          )
+          draw(PIPE, node = "R2")
+        w: 4.4
+        h: 2.4
+        height: 25mm
+        show_code: true
+        note: '**node** shows every route of one region.'
+        alt: PIPE seen from R2, receiving from R1 and sending to R3
 
-  - title: Aux and weather
+  - title: '5. `@aux`, `@aeff` - auxiliary flows'
     items:
-      - slot: aux
-        class: trade
-        short: auxiliary commodities
-        cols:
-          acomm: auxiliary commodity
-          unit: its unit
-      - slot: aeff
-        class: trade
-        short: aux flow per unit of flow on a route, or of capacity in `region`
-        cols:
-          acomm: auxiliary commodity
-          src: source region
-          dst: destination region
-          csrc2ainp: aux input at the source
-          csrc2aout: aux output at the source
-          cdst2ainp: aux input at the destination
-          cdst2aout: aux output at the destination
-          ncap2ainp: aux input per new capacity
-          ncap2aout: aux output per new capacity
-          pho2ainp: aux input at the end of life
-          pho2aout: aux output at the end of life
-          ret2ainp: aux input at early retirement
-          ret2aout: aux output at early retirement
-      - slot: weather
-        class: trade
-        short: route rating from a `weather` series
-        cols:
-          weather: name of the `weather` object
-          unit: unit expected from the series
-          src: source region
-          dst: destination region
-          waf: multiplier on `af.*`
-          wafs: multiplier on `afs.*`
-          wteff: multiplier on `teff`
+      - text: 'Compressors use electricity where the gas is sent.'
+      - figure: |
+          PIPE <- update(PIPE,
+            aux = list(
+              acomm = "ELC", unit = "PJ"
+            ),
+            aeff = list(
+              acomm = "ELC",
+              csrc2ainp = 0.01
+            )
+          )
+          draw(PIPE)
+        w: 4.4
+        h: 2.4
+        height: 25mm
+        show_code: true
+        alt: PIPE using electricity per unit of gas sent
 
-  - title: The rest of the world
+  - title: '6. `olife`, `@capacity` - life, stock'
+    break: column
     items:
-      - fn: newImport
-        note: 'From outside the model, at a price.'
-      - slot: import
-        class: import
-        short: price and bounds per timeslice
-        cols:
-          imp: bounds on the import flow
-          price: price per unit
-      - fn: newExport
-        note: 'To outside the model; the price is revenue.'
-      - slot: export
-        class: export
-        short: price and bounds per timeslice
-        cols:
-          exp: bounds on the export flow
-          price: price per unit
-      - slot: reserve
-        class: import
-        short: cumulative import over the horizon
-        cols:
-          res: bounds on the total
-      - slot: reserve
-        class: export
-        short: cumulative export over the horizon
-        cols:
-          res: bounds on the total
-      - slot: cluster
-        class: import
-        short: price steps (`asSupplyCurve()`)
-        cols:
-          cluster: step label
-          desc: description
-          act.share: bounds on the step's share
-          order: display order
-      - slot: cluster
-        class: export
-        short: price steps
-        cols:
-          cluster: step label
-          desc: description
-          act.share: bounds on the step's share
-          order: display order
+      - text: '**stock** is interpolated between years, 0 outside. It has no region.'
+      - figure: |
+          PIPE <- update(PIPE,
+            olife = 40,
+            capacity = list(
+              year = c(2025, 2050),
+              stock = c(10, 0),
+              ncap.up = c(1, 1)
+            )
+          )
+          draw(PIPE)
+        w: 4.4
+        h: 2.4
+        height: 25mm
+        show_code: true
+        note: 'At most 1 GW of new capacity a year.'
+        alt: PIPE with a stock of 10 GW in 2025, phased out by 2050
 
-  - title: Identity, scope, extras
+  - title: '7. `@weather` - weather factors'
     items:
-      - table:
-          - ['`name`, `desc`', 'set name; description -- all three']
-          - ['`commodity`', 'import, export: the one commodity']
-          - ['`region`', 'import, export: where it applies, empty = all; a trade''s regions come from `routes`']
-          - ['`geoframe`', 'geoscale level its regions are given at -- all three']
-          - ['`units`', 'trade: comm, capacity, activity, currency; import, export: comm, currency']
-          - ['`defVal`, `interpolation`', 'per-object defaults and interpolation rules -- all three']
-          - ['`misc`', 'free list for user data -- all three']
-      - covers: [trade@name, trade@desc, trade@geoframe, trade@units, trade@defVal, trade@interpolation, trade@misc,
-                 import@name, import@desc, import@commodity, import@region, import@geoframe, import@units, import@defVal, import@interpolation, import@misc,
-                 export@name, export@desc, export@commodity, export@region, export@geoframe, export@units, export@defVal, export@interpolation, export@misc]
+      - text: 'The upper bound **af.up** follows **TEMP**.'
+      - figure: |
+          PIPE <- update(PIPE,
+            weather = list(weather = "TEMP",
+                           waf.up = 1)
+          )
+          draw(PIPE)
+        w: 4.4
+        h: 2.4
+        height: 25mm
+        show_code: true
+        alt: PIPE with an upper bound scaled by a weather series
 
-  - title: Results and maps
+  - title: '`levcost()` - levelized cost'
     items:
-      - vars: '^v(TradeIr|TradeCap|TradeNewCap|ImportRow|ExportRow|ImportTot|ExportTot|ImportIrCost|ExportIrCost)$'
-      - fn: gg_trade_network
-        args: [object, value, year]
-        note: 'Flows between regions, as a network.'
-      - fn: gg_trade_map
-        args: [object, map, level]
-        note: 'Routes on the regions'' map.'
-      - fn: levcost
-        args: [object, comm, name, '...']
-        note: 'Levelized cost of transport (LCOT) of a trade object.'
+      - text: 'Cost of a PJ delivered from **R1** to **R2**, without the auxiliary flows.'
+      - figure: |
+          lc <- levcost(PIPE,
+            route = c("R1", "R2"),
+            utilisation = 0.8
+          )
+          autoplot(lc, type = "npv")
+        w: 3.9
+        h: 2.6
+        height: 34mm
+        show_code: true
+        alt: Levelized cost of a PJ delivered by PIPE
 
-  - title: Recipes
+  - title: '8. `newDCLink()` - controlled link'
+    break: column
     items:
-      - code: |
-          # transmission expansion, up to 5 per year
-          TBD_ELC_R1_R2 <- update(TBD_ELC_R1_R2,
-            capacity = data.frame(ncap.up = 5),
-            invcost = data.frame(invcost = 800))
-      - code: |
-          # an import price rising over time
-          IMP_GAS <- update(IMP_GAS, import = data.frame(
-            year = c(2025, 2050),
-            price = c(8, 12), imp.up = 200))
-      - code: |
-          # dynamic line rating: a weather series on `af.up`
-          TBD_ELC_R1_R2 <- update(TBD_ELC_R1_R2, weather = data.frame(
-            weather = "WIND_CF", waf.up = 1.2))
-      - code: |
-          # AC power flow (Kirchhoff) on the lines
-          scen <- interpolate_model(mod,
-            name = "KVL", kvl = TRUE)
-        eval: false
-        note: '`kvl = TRUE` adds the voltage-law cycle constraints over AC lines with a `reactance`.'
+      - text: 'Both directions; one with **bidirectional = FALSE**.'
+      - figure: |
+          LINK <- newDCLink(
+            name = "LINK",
+            desc = "DC link",
+            commodity = "ELC",
+            from = "R1", to = "R2",
+            trade = data.frame(teff = 0.97),
+            cap2act = 8760
+          )
+          draw(LINK, node = "R1")
+        w: 4.4
+        h: 2.4
+        height: 25mm
+        show_code: true
+        alt: LINK seen from R1, with a route in each direction
 
-  - title: Line diagrams
+  - title: '9. `lossTranches()` - rising losses'
     items:
-      - gallery:
-          - figure: draw(TBD_ELC_R1_R2, node = "R1")
-            caption: '**AC line** R1 ↔ R2'
-          - figure: draw(TBD_ELC_R2_R3, node = "R2")
-            caption: '**DC link** R2 ↔ R3 (`bidirectional = TRUE` by default)'
-        ncol: 1
+      - text: '3% lost at full load, less at part load: three parts of the capacity, each a cluster.'
+      - figure: |
+          LT <- lossTranches(
+            shares = c(0.4, 0.35, 0.25),
+            loss = 0.03
+          )
+          LINE <- newACLine(
+            name = "LINE",
+            desc = "AC line",
+            commodity = "ELC",
+            from = "R1", to = "R2",
+            reactance = 0.1, # experimental
+            cluster = LT$cluster,
+            trade = LT$trade,
+            cap2act = 8760
+          )
+          draw(LINE, cluster = "T2")
+        w: 4.4
+        h: 2.6
+        height: 27mm
+        show_code: true
+        alt: The second loss tranche of LINE
+
+  - title: '`gg_trade_map()` - routes on a map'
+    items:
+      - figure: |
+          gg_trade_map(TR, map = HEX,
+                       comm = "ELC")
         w: 5
-        h: 3.4
-        height: 40mm
+        h: 3.6
+        height: 29mm
+        show_code: true
+        note: '**TR**, **HEX**: objects of the **topia** model.'
+        alt: Power lines between the regions of the TOPIA model
 
-  - title: Pitfalls
+  - title: After solving
+    break: column
     items:
-      - bullets:
-          - 'Routes are directed: `R1 → R2` does not open `R2 → R1`. List both, or use `newACLine()` / `newDCLink()`.'
-          - 'One capacity serves every route of an object: their flows add up against it.'
-          - '`ava.*` are absolute amounts per timeslice, `af.*` shares of capacity.'
-          - '`invcost` is given per endpoint region.'
-          - 'Import and export have no capacity: only `imp.*` / `exp.*` and the price limit them.'
-          - '`markup` moves money between regions, cost-neutral; `varom` is a cost.'
+      - code: |
+          getData(scen, name = "vTradeIr",
+                  trade = "PIPE", merge = TRUE)
+          # line width by flow
+          gg_trade_network(scen,
+                           value = "flow")
+        eval: false
 
-see_also: [bricks, space, geoscales]
+  - title: All steps in one call
+    items:
+      - text: 'The same **PIPE** from a single call.'
+      - figure: |
+          PIPE <- newTrade(
+            name = "PIPE",
+            desc = "Gas pipeline",
+            commodity = "GAS",
+            routes = list(
+              src = c("R1", "R2"),
+              dst = c("R2", "R3")
+            ),
+            trade = list(
+              src = c("R1", "R2"),
+              dst = c("R2", "R3"),
+              teff = c(0.98, 0.97),
+              af.up = c(1, 0.5)
+            ),
+            cap2act = 31.536,
+            invcost = list(
+              region = c("R1", "R2", "R3"),
+              invcost = c(100, 200, 100)
+            ),
+            fixom = list(fixom = 2),
+            varom = list(varom = 0.05,
+                         markup = 0.1),
+            aux = list(
+              acomm = "ELC", unit = "PJ"
+            ),
+            aeff = list(
+              acomm = "ELC",
+              csrc2ainp = 0.01
+            ),
+            olife = 40,
+            capacity = list(
+              year = c(2025, 2050),
+              stock = c(10, 0),
+              ncap.up = c(1, 1)
+            ),
+            weather = list(weather = "TEMP",
+                           waf.up = 1),
+            units = list(
+              capacity = "GW",
+              activity = "PJ",
+              currency = "MUSD"
+            )
+          )
+          draw(PIPE)
+        w: 4.4
+        h: 2.4
+        height: 25mm
+        show_code: true
+        show_draw: true
+        note: 'Vintages: see the **Vintages & clusters** sheet.'
+        alt: Schematic of the PIPE trade drawn by draw()
+
+see_also: [bricks, space, geoscales, variants, levcost]
