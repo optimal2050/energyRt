@@ -54,7 +54,9 @@
 #'   `capacity`, `new_capacity`), `comm`, `region`, `year`, `value`, and -- when
 #'   `timeslice` is given -- `timeslice` (+ `hour` when parsable), plus any column named
 #'   in `by`. Missing variables are skipped silently (e.g. a model without
-#'   storage or trade).
+#'   storage or trade). A storage that turns one commodity into another, such
+#'   as a reservoir plant with water in and electricity out, is reported as
+#'   `generation` of what it releases and `consumption` of what it takes in.
 #'
 #' @examples
 #' \dontrun{
@@ -179,6 +181,11 @@ getMix <- function(object,
     agg$value <- .mix_sign(p$var, type) * agg$value
     agg$flow  <- p$flow
     if (!"comm" %in% names(agg)) agg$comm <- NA_character_
+    if (p$var %in% c("vStorageOut", "vStorageInp")) {
+      conv <- .mix_converts(object, agg$process, agg$comm, p$var, tv)
+      agg$flow[conv] <- if (p$var == "vStorageOut") "generation" else
+        "consumption"
+    }
     rows[[length(rows) + 1L]] <- agg
   }
 
@@ -253,6 +260,27 @@ getMix <- function(object,
   out <- out[, c(front, setdiff(names(out), front)), drop = FALSE]
   rownames(out) <- NULL
   out
+}
+
+# Is the flow of a storage a conversion? A store that releases `comm` without
+# taking it in generates it (a reservoir plant: water in, electricity out), and
+# one that takes `comm` in and releases something else consumes it. A store
+# that returns what it was given is not converted, and neither is one whose
+# other side the scenario does not record.
+#' @noRd
+.mix_converts <- function(object, process, comm, var, tv = NULL) {
+  s <- object@modInp@sets
+  other <- if (var == "vStorageOut") s$process_inputs else s$process_outputs
+  if (!length(other)) return(rep(FALSE, length(process)))
+  base <- names(other)
+  if (!is.null(tv)) {
+    m <- match(base, tv$tech)
+    base[!is.na(m)] <- as.character(tv$base[m[!is.na(m)]])
+  }
+  mapply(function(p, cm) {
+    o <- as.character(unlist(other[base == p], use.names = FALSE))
+    length(o) > 0 && !is.na(cm) && !cm %in% o
+  }, as.character(process), as.character(comm), USE.NAMES = FALSE)
 }
 
 # Lump all but the top_n largest processes (by summed |value| over

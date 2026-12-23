@@ -374,6 +374,46 @@ test_that("getMix(top_n=) lumps without losing mass", {
   expect_equal(getMix(sol, "generation", top_n = 99), full)
 })
 
+# Covers the R API: getMix()
+test_that("getMix() reports a converting storage as generation", {
+  skip_if_no_solver()
+  sl <- paste0("s", 1:4)
+  # water for half of the demand arrives in s1; the battery, filled in s1,
+  # serves the rest
+  mod <- newModel("mx", repo = newRepository("mx_repo",
+    newCommodity("ELC", timeframe = "SL"), newCommodity("HYD", timeframe = "SL"),
+    newSupply("RIV", commodity = "HYD",
+              supply = data.frame(timeslice = sl, ava.up = c(10, 0, 0, 0))),
+    newSupply("SUP", commodity = "ELC",
+              supply = data.frame(timeslice = sl, cost = 1,
+                                  ava.up = c(100, 0, 0, 0))),
+    newStorage("RES", region = "R1", input = data.frame(comm = "HYD"),
+               output = data.frame(comm = "ELC"),
+               storage = data.frame(comm = "HYD"),
+               capacity = data.frame(out.ncap.up = 10 / (8760 * 0.25)),
+               vintage = data.frame(olife = 30),
+               invcost = data.frame(out.invcost = 1, stg.invcost = 0)),
+    newStorage("BAT", commodity = "ELC", vintage = data.frame(olife = 30),
+               invcost = data.frame(out.invcost = 50, stg.invcost = 0)),
+    newDemand("DEM", commodity = "ELC",
+              demand = data.frame(timeslice = c("s3", "s4"), demand = 10))),
+    calendar = newCalendar(timetable = make_timetable(
+      struct = list(ANNUAL = "ANNUAL", SL = sl)), name = "mx_cal"),
+    region = "R1", horizon = newHorizon(2025), discount = 0)
+  s <- suppressMessages(suppressWarnings(interpolate_model(mod, name = "mx_s",
+                                                           verbose = FALSE)))
+  s <- suppressMessages(solve_scenario(s, solver = "glpk"))
+  elc <- getMix(s, "generation")
+  flows <- function(m, p) sort(unique(m$flow[m$process == p & m$value != 0]))
+  expect_equal(flows(elc, "RES"), "generation")
+  expect_gt(sum(elc$value[elc$process == "RES"]), 0)
+  expect_equal(flows(elc, "BAT"), c("storage-in", "storage-out"))
+  # the water side of the same plant
+  hyd <- getMix(s, "generation", comm = "HYD")
+  expect_equal(flows(hyd, "RES"), "consumption")
+  expect_lt(sum(hyd$value[hyd$process == "RES"]), 0)
+})
+
 test_that("autoplot(scenario) builds with the default lumping", {
   skip_if_no_solver()
   skip_if_not_installed("ggplot2")

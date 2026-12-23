@@ -69,7 +69,9 @@ A tidy data.frame with columns \code{scenario}, \code{type}, \code{process}, \co
 \code{capacity}, \code{new_capacity}), \code{comm}, \code{region}, \code{year}, \code{value}, and -- when
 \code{timeslice} is given -- \code{timeslice} (+ \code{hour} when parsable), plus any column named
 in \code{by}. Missing variables are skipped silently (e.g. a model without
-storage or trade).
+storage or trade). A storage that turns one commodity into another, such
+as a reservoir plant with water in and electricity out, is reported as
+\code{generation} of what it releases and \code{consumption} of what it takes in.
 }
 \description{
 Collects the building blocks of a "mix" chart from a solved scenario into one

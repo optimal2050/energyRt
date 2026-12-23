@@ -282,14 +282,13 @@ panels:
           clean <- c("ESOL", "EWIN", "EHYD",
                      "STG_HYD")
           getMix(CO2CAP) |>
-            filter(flow == "generation" |
-                     process == "STG_HYD") |>
+            filter(flow == "generation") |>
             summarise(share = sum(value[process
               %in% clean]) / sum(value),
               .by = year)
         output: 6
         output_width: 46
-        note: 'Wind, solar and hydro in generation, by year. The reservoir plant `STG_HYD` is a storage, so it is named; batteries and imports are left out through `flow`.'
+        note: 'Wind, solar and hydro in generation, by year. The reservoir plant `STG_HYD` counts as generation; batteries and imports are left out through `flow`.'
 
   - title: Units
     items:
