@@ -34,20 +34,24 @@ corridor capex is charged to the direction being priced.}
 \item{utilisation}{Fraction of the corridor's capacity actually used, over
 the year. Defaults to \verb{@trade$af.up} for the priced direction, then \code{1}.}
 
-\item{price}{Price of the commodity in the sending region, per unit sent.
-Defaults to \code{0}, which makes the result the pure wheeling cost -- the
+\item{price}{Price of the commodity in the sending region, per unit sent: one
+number, or one per year of the horizon. It is counted in the component
+\code{input}. Defaults to \code{0}, which leaves the pure wheeling cost -- the
 conventional reading of a transmission tariff, and deliberately unlike
 \code{\link[=levcost_storage_]{levcost_storage_()}}, where the charging price is taken from the container
 because round-trip loss is intrinsic to what a store costs. Set it (or
 \code{fuel_costs}) to get the delivered cost instead.}
 
-\item{repo}{Accepted for signature compatibility with the container path and
-otherwise unused: a corridor moves its own commodity rather than consuming
-a different one, so there is nothing in a repository for it to be priced
-against. Pass \code{price} or \code{fuel_costs} to charge for the energy sent.}
+\item{repo}{Commodity, supply, tax and subsidy objects. A supply of an
+auxiliary commodity gives its price. The commodity moved is not priced from
+here: pass \code{price} or \code{fuel_costs} to charge for it.}
 
-\item{fuel_costs, discount, base_year, horizon, solver, method, verbose}{As in
-\code{\link[=levcost]{levcost()}} for a technology.}
+\item{fuel_costs}{Named prices of the commodity moved and of the auxiliary
+inputs (\verb{@aeff}, \verb{*2ainp}), which add to the component \code{input}. Auxiliary
+outputs earn nothing.}
+
+\item{discount, base_year, horizon, solver, method, verbose}{As in \code{\link[=levcost]{levcost()}} for
+a technology.}
 
 \item{...}{Ignored, for signature compatibility with the technology method.}
 }

@@ -174,6 +174,114 @@ test_that("a timeslice-keyed @varom is refused by the closed form", {
                "timeslice-keyed")
 })
 
+# the auxiliary flows of a line: electricity at both ends of the flow, steel
+# when it is built, scrap handling when it ends
+.lct_aux_line <- function(..., aeff = NULL) {
+  .lct_line(
+    routes = data.frame(src = "R1", dst = "R2"),
+    trade = data.frame(teff = 0.95, af.up = 0.6),
+    aux = data.frame(acomm = c("PUMP", "STEEL", "SCRAP")),
+    aeff = if (!is.null(aeff)) aeff else data.frame(acomm = c("PUMP", "STEEL", "SCRAP"),
+                      region = c(NA, "R1", "R2"),
+                      csrc2ainp = c(0.01, NA, NA), cdst2ainp = c(0.02, NA, NA),
+                      ncap2ainp = c(NA, 5, NA), pho2ainp = c(NA, NA, 3)),
+    ...)
+}
+.lct_input <- function(x) {
+  d <- x$cost_breakdown_npv
+  d$value[d$component == "input"]
+}
+
+test_that("the commodity sent is priced by `price` or `fuel_costs`", {
+  h <- newHorizon(period = 2020L)
+  f <- function(...) levcost(.lct_line(), discount = 0.05, horizon = h,
+                             method = "analytic", verbose = FALSE, ...)
+  plain <- f()
+  expect_false("input" %in% plain$cost_breakdown_npv$component)
+  a <- f(price = 8)
+  expect_equal(unname(a$levcost_npv - plain$levcost_npv), 8 / 0.95,
+               tolerance = 1e-10)
+  expect_equal(.lct_input(a), 8 / 0.95, tolerance = 1e-10)
+  expect_equal(f(fuel_costs = c(ELC = 8))$levcost_npv, a$levcost_npv)
+  # another commodity's price changes nothing
+  expect_equal(f(fuel_costs = c(GAS = 8))$levcost_npv, plain$levcost_npv)
+  expect_error(f(price = c(1, 2)), "one per year")
+})
+
+test_that("auxiliary inputs of a trade are priced", {
+  h <- newHorizon(period = 2020L)
+  f <- function(...) levcost(.lct_aux_line(), discount = 0.05, horizon = h,
+                             method = "analytic", verbose = FALSE, ...)
+  # flow links are per unit sent
+  expect_equal(.lct_input(f(fuel_costs = c(PUMP = 20))), 0.03 * 20 / 0.95,
+               tolerance = 1e-10)
+  # the capacity link is paid once, in the region of its row only
+  expect_equal(.lct_input(f(fuel_costs = c(STEEL = 7))),
+               5 * 7 / (8760 * 0.6 * 0.95), tolerance = 1e-10)
+  # as in the model, a capacity link without a region charges nothing
+  free <- .lct_aux_line(aeff = data.frame(acomm = "STEEL", ncap2ainp = 5))
+  expect_false("input" %in% levcost(free, fuel_costs = c(STEEL = 7), horizon = h,
+    method = "analytic", verbose = FALSE)$cost_breakdown_npv$component)
+  # a supply gives the price of its region; `fuel_costs` goes first
+  sup <- newSupply("S_PUMP", commodity = "PUMP",
+                   supply = data.frame(region = c("R1", "R2"), cost = c(10, 30)))
+  expect_equal(.lct_input(f(repo = list(sup))),
+               (0.01 * 10 + 0.02 * 30) / 0.95, tolerance = 1e-10)
+  expect_equal(.lct_input(f(repo = list(sup), fuel_costs = c(PUMP = 20))),
+               0.03 * 20 / 0.95, tolerance = 1e-10)
+})
+
+test_that("analytic equals solve with a price and auxiliary inputs", {
+  skip_if_no_solver()
+  h <- newHorizon(period = 2020:2024)
+  # a life of 2 years: rebuilt and phased out within the horizon
+  tr <- .lct_aux_line(vintage = data.frame(olife = 2L))
+  fc <- c(ELC = 8, PUMP = 20, STEEL = 700, SCRAP = 400)
+  a <- levcost(tr, fuel_costs = fc, discount = 0.05, horizon = h,
+               method = "analytic", verbose = FALSE)
+  s <- suppressMessages(suppressWarnings(
+    levcost(tr, fuel_costs = fc, discount = 0.05, horizon = h,
+            method = "solve", verbose = FALSE)))
+  expect_equal(a$levcost$levcost, s$levcost$levcost, tolerance = .lct_tol)
+  m <- merge(a$cost_breakdown, s$cost_breakdown, by = c("component", "year"))
+  expect_equal(nrow(m), 20L)
+  expect_equal(m$value.x, m$value.y, tolerance = .lct_tol)
+})
+
+test_that("analytic equals solve on one route of a trade with three regions", {
+  skip_if_no_solver()
+  h <- newHorizon(period = 2020:2021)
+  tr <- newTrade("PIPE", commodity = "GAS",
+    routes = data.frame(src = c("R1", "R2"), dst = c("R2", "R3")),
+    trade = data.frame(src = c("R1", "R2"), dst = c("R2", "R3"),
+                       teff = c(0.98, 0.97)),
+    invcost = data.frame(region = c("R1", "R2", "R3"),
+                         invcost = c(100, 200, 100)),
+    fixom = data.frame(fixom = 2),
+    varom = data.frame(src = c("R1", "R2"), dst = c("R2", "R3"),
+                       varom = c(0.1, 0.4)),
+    vintage = data.frame(olife = 40L), cap2act = 31.536)
+  f <- function(m) suppressMessages(suppressWarnings(
+    levcost(tr, route = c("R2", "R3"), price = 8, discount = 0.05, horizon = h,
+            method = m, verbose = FALSE)))
+  expect_equal(f("analytic")$levcost_npv, f("solve")$levcost_npv,
+               tolerance = .lct_tol)
+})
+
+test_that("each loss tranche carries the price of what it loses", {
+  h <- newHorizon(period = 2020L)
+  lt <- lossTranches(shares = c(0.5, 0.5), loss = 0.04)
+  tr <- newDCLink("LINK", commodity = "ELC", from = "R1", to = "R2",
+                  cluster = lt$cluster, trade = lt$trade,
+                  invcost = data.frame(invcost = 10),
+                  vintage = data.frame(olife = 40L))
+  f <- function(p) attr(levcost(tr, price = p, discount = 0.05, horizon = h,
+                                method = "analytic", verbose = FALSE),
+                        "by_variant")
+  d <- f(8)$levcost - f(0)$levcost
+  expect_equal(d, 8 / lt$trade$teff, tolerance = 1e-10)
+})
+
 test_that("the priced direction is selectable and validated", {
   h <- newHorizon(period = 2020L)
   fwd <- levcost(.lct_line(), route = c("R1", "R2"), discount = 0.05,

@@ -28,7 +28,11 @@
 #
 #   sent      = cap2act * utilisation      (utilisation is `@trade$af.up`)
 #   delivered = sent * teff
-#   LCOT      = sum_endpoints(eac + fixom) / delivered
+#   input     = price * sent + sum(aux price * aux input)
+#   LCOT      = (sum_endpoints(eac + fixom) + varom * sent + input) / delivered
+#
+# `input` is there only when something in it has a price: without one the
+# result is the cost of transport alone.
 #
 # Note `cap2act` on a trade is a SCALAR defaulting to 1, not the 8760 that a
 # storage part carries -- with the default, capacity and annual activity are
@@ -79,6 +83,97 @@
   rep(v, length(years))
 }
 
+#' The parts of the cost, `input` only when it is not zero
+#' @noRd
+.lct_result <- function(years, eac, fixom, varom, input, annual_out, ...) {
+  cmp <- list(eac = eac, fixom = fixom, varom = varom)
+  if (any(input != 0)) cmp$input <- input
+  list(years = years, total = Reduce(`+`, cmp), annual_out = annual_out,
+       components = cmp, ...)
+}
+
+#' Rows of a route-keyed table that belong to one route, or to every route
+#' @noRd
+.lct_on_route <- function(df, src, dst) {
+  if (NROW(df) == 0 || !all(c("src", "dst") %in% names(df))) return(df)
+  df[(is.na(df$src) | as.character(df$src) == src) &
+       (is.na(df$dst) | as.character(df$dst) == dst), , drop = FALSE]
+}
+
+#' A region-keyed cost table with its region-free rows repeated for the ends
+#' that are not on the priced route, which the model does not fill in itself
+#' @noRd
+.lct_fill_ends <- function(df, ends) {
+  free <- df[is.na(df$region), , drop = FALSE]
+  if (NROW(free) == 0) return(df)
+  for (r in setdiff(ends, as.character(df$region))) {
+    free$region <- r
+    df <- rbind(df, free)
+  }
+  df
+}
+
+#' Auxiliary commodities a trade takes in
+#' @noRd
+.lct_aux_inputs <- function(object) {
+  ae <- object@aeff
+  if (NROW(ae) == 0) return(character(0))
+  cols <- grep("2ainp$", names(ae), value = TRUE)
+  used <- rowSums(!is.na(ae[, cols, drop = FALSE])) > 0
+  unique(stats::na.omit(as.character(ae$acomm[used])))
+}
+
+#' Price of an auxiliary commodity in one region, by year: `fuel_costs`, then a
+#' supply in `repo`; NULL when neither has it
+#' @noRd
+.lct_aux_price <- function(cm, region, years, fuel_costs, supplies) {
+  if (!is.null(fuel_costs) && cm %in% names(fuel_costs))
+    return(rep(.fuel_cost_or(fuel_costs, cm), length(years)))
+  for (s in supplies) {
+    if (!cm %in% as.character(s@commodity)) next
+    if (length(s@region) && !region %in% s@region) next
+    return(.la_series(s@supply, "cost", years, region, default = 0,
+                      what = paste0("the supply price of '", cm, "'")))
+  }
+  NULL
+}
+
+#' Yearly cost of the auxiliary inputs of one unit of capacity
+#'
+#' The flow links are per unit SENT, at either end. `ncap2ainp` is paid when the
+#' capacity is built and `pho2ainp` when it reaches the end of its life, in the
+#' region of the row: as in the model, a capacity link without one charges
+#' nothing. Nothing retires early here.
+#' @noRd
+.lct_aux_cost <- function(ctx, sent) {
+  years <- ctx$hor_years
+  cost  <- rep(0, length(years))
+  ae <- ctx$object@aeff
+  if (!length(ctx$aux_inputs)) return(cost)
+  built <- .levcost_built(years, ctx$object, ctx$endpoints[1])
+  ended <- replace(built, 1L, 0)
+  cols  <- c("csrc2ainp", "cdst2ainp", "ncap2ainp", "pho2ainp")
+  for (a in ctx$aux_inputs) {
+    d <- ae[!is.na(ae$acomm) & as.character(ae$acomm) == a, , drop = FALSE]
+    set <- rowSums(!is.na(d[, intersect(cols, names(d)), drop = FALSE])) > 0
+    if ("timeslice" %in% names(d) && any(!is.na(d$timeslice[set])))
+      .la_unsupported("timeslice-keyed @aeff of '", a, "'")
+    add <- function(q, r) {
+      if (any(q != 0)) cost <<- cost + q * (ctx$aux_price(a, r) %||% 0)
+    }
+    add(sent * .lct_dir_series(d, "csrc2ainp", years, ctx$src, ctx$dst, 0),
+        ctx$src)
+    add(sent * .lct_dir_series(d, "cdst2ainp", years, ctx$src, ctx$dst, 0),
+        ctx$dst)
+    d <- d[!is.na(d$region), , drop = FALSE]
+    for (r in ctx$endpoints) {
+      add(built * .la_series(d, "ncap2ainp", years, r, 0), r)
+      add(ended * .la_series(d, "pho2ainp", years, r, 0), r)
+    }
+  }
+  cost
+}
+
 #' Closed-form levelized cost of a corridor
 #' @noRd
 .levcost_trade_analytic <- function(ctx) {
@@ -122,14 +217,17 @@
 
   delivered <- rep(ctx$cap2act * ctx$utilisation * ctx$teff, ny)
 
-  list(years = years, total = eac + fixom + varom, annual_out = delivered,
-       components = list(eac = eac, fixom = fixom, varom = varom))
+  .lct_result(years, eac, fixom, varom,
+              input = ctx$price * sent + .lct_aux_cost(ctx, sent),
+              annual_out = delivered)
 }
 
 #' Build and solve the corridor mini-model
 #'
-#' Two regions, a supply in the sending one and the demand in the receiving one,
-#' and the corridor as the only link between them.
+#' A supply in the sending region, the demand in the receiving one, and the
+#' corridor as the only link between them. Every end of the trade is a region of
+#' the model, as each pays for the capacity. Auxiliary inputs are supplied at
+#' their price at every end.
 #'
 #' The demand is what ONE unit of capacity delivers in a year, not one unit, so
 #' the model builds `vTradeCap == 1` and its reported `vTradeEac` / `vTradeFixom`
@@ -158,10 +256,18 @@
   tr$src <- src; tr$dst <- dst
   tr$af.up <- ctx$utilisation
   tr$teff  <- ctx$teff
-  for (cc in c("ava.up", "ava.lo", "ava.fx", "af.lo", "af.fx"))
+  for (cc in c("ava.up", "ava.lo", "ava.fx", "af.lo", "af.fx",
+               "afs.up", "afs.lo", "afs.fx"))
     if (cc %in% names(tr)) tr[[cc]] <- NA_real_
   object@trade  <- tr
   object@routes <- data.frame(src = src, dst = dst, stringsAsFactors = FALSE)
+  object@varom  <- .lct_on_route(object@varom, src, dst)
+  object@aeff   <- .lct_on_route(object@aeff, src, dst)
+  off_route <- setdiff(ctx$endpoints, c(src, dst))
+  object@invcost <- .lct_fill_ends(object@invcost, off_route)
+  object@fixom   <- .lct_fill_ends(object@fixom, off_route)
+  # the utilisation is given, so no weather series rates the route
+  object@weather <- object@weather[0, , drop = FALSE]
 
   # the supply must exist in the SENDING region only: pinned by the @region
   # slot, not just by the row's region column. Left unpinned it broadcasts to
@@ -169,16 +275,28 @@
   # thing being priced -- is never built at all (objective 0).
   sup <- newSupply(
     name = ".LCT_SUP", commodity = cm, region = src,
-    supply = data.frame(region = src, ava.up = 1e6, cost = ctx$price[1],
-                        stringsAsFactors = FALSE))
+    supply = data.frame(region = src, year = years, ava.up = 1e6,
+                        cost = ctx$price, stringsAsFactors = FALSE))
   unit_del <- ctx$cap2act * ctx$utilisation * ctx$teff
   dem <- newDemand(
     name = ".LCT_DEM", commodity = cm, region = dst,
     demand = data.frame(region = dst, year = years, demand = unit_del,
                         stringsAsFactors = FALSE))
-  repo <- newRepository(name = ".LCT_REPO", newCommodity(name = cm, timeframe = "ANNUAL"),
-                        sup, dem, object)
-  mdl <- newModel(name = ".LCT", region = c(src, dst), discount = ctx$discount,
+  comms <- unique(c(cm, as.character(object@aux$acomm)))
+  comms <- lapply(comms[!is.na(comms)], newCommodity, timeframe = "ANNUAL")
+  aux_sup <- lapply(seq_along(ctx$aux_inputs), function(i) {
+    a <- ctx$aux_inputs[i]
+    newSupply(name = paste0(".LCT_AUX", i), commodity = a,
+              region = ctx$endpoints,
+              supply = do.call(rbind, lapply(ctx$endpoints, function(r)
+                data.frame(region = r, year = years,
+                           cost = ctx$aux_price(a, r) %||% 0,
+                           stringsAsFactors = FALSE))))
+  })
+  repo <- do.call(newRepository, c(list(name = ".LCT_REPO"), comms, aux_sup,
+                                   list(sup, dem, object)))
+  mdl <- newModel(name = ".LCT", region = ctx$endpoints,
+                  discount = ctx$discount,
                   horizon = ctx$horizon, data = repo)
   sc <- solve(mdl, name = ".LCT_RUN", solver = ctx$solver, transient = TRUE,
               path = .levcost_scratch_path(".LCT_RUN"), verbose = FALSE)
@@ -227,11 +345,11 @@
   # `@varom` priced below what the mini-model actually paid.
   varom <- unname((by_year(get("vExportIrCost")) +
                    by_year(get("vImportIrCost"))) * norm)
+  input <- unname(by_year(get("vSupCost")) * norm)
 
-  list(years = years, total = eac + fixom + varom,
-       annual_out = rep(ctx$cap2act * ctx$utilisation * ctx$teff,
-                        length(years)),
-       components = list(eac = eac, fixom = fixom, varom = varom), scen = sc)
+  .lct_result(years, eac, fixom, varom, input,
+              annual_out = rep(ctx$cap2act * ctx$utilisation * ctx$teff,
+                               length(years)), scen = sc)
 }
 
 # =============================================================================
@@ -256,18 +374,21 @@
 #'   corridor capex is charged to the direction being priced.
 #' @param utilisation Fraction of the corridor's capacity actually used, over
 #'   the year. Defaults to `@trade$af.up` for the priced direction, then `1`.
-#' @param price Price of the commodity in the sending region, per unit sent.
-#'   Defaults to `0`, which makes the result the pure wheeling cost -- the
+#' @param price Price of the commodity in the sending region, per unit sent: one
+#'   number, or one per year of the horizon. It is counted in the component
+#'   `input`. Defaults to `0`, which leaves the pure wheeling cost -- the
 #'   conventional reading of a transmission tariff, and deliberately unlike
 #'   [levcost_storage_()], where the charging price is taken from the container
 #'   because round-trip loss is intrinsic to what a store costs. Set it (or
 #'   `fuel_costs`) to get the delivered cost instead.
-#' @param repo Accepted for signature compatibility with the container path and
-#'   otherwise unused: a corridor moves its own commodity rather than consuming
-#'   a different one, so there is nothing in a repository for it to be priced
-#'   against. Pass `price` or `fuel_costs` to charge for the energy sent.
-#' @param fuel_costs,discount,base_year,horizon,solver,method,verbose As in
-#'   [levcost()] for a technology.
+#' @param repo Commodity, supply, tax and subsidy objects. A supply of an
+#'   auxiliary commodity gives its price. The commodity moved is not priced from
+#'   here: pass `price` or `fuel_costs` to charge for it.
+#' @param fuel_costs Named prices of the commodity moved and of the auxiliary
+#'   inputs (`@aeff`, `*2ainp`), which add to the component `input`. Auxiliary
+#'   outputs earn nothing.
+#' @param discount,base_year,horizon,solver,method,verbose As in [levcost()] for
+#'   a technology.
 #' @param ... Ignored, for signature compatibility with the technology method.
 #' @return A `levcost` object -- the same shape the technology method returns.
 #' @keywords internal
@@ -369,11 +490,27 @@ levcost_trade_ <- function(
   if (is.null(price) || !length(price)) price <- 0
   if (!is.null(fuel_costs) && cm %in% names(fuel_costs) && identical(price, 0))
     price <- as.numeric(fuel_costs[[cm]])
+  price <- as.numeric(price)
+  if (length(price) == 1L) price <- rep(price, length(hor_years))
+  if (length(price) != length(hor_years) || any(!is.finite(price)))
+    stop("`price` must be one number, or one per year of the horizon (",
+         length(hor_years), ").", call. = FALSE)
+
+  aux_inputs <- .lct_aux_inputs(object)
+  supplies <- Filter(function(x) inherits(x, "supply"), repo %||% list())
+  aux_price <- function(a, r)
+    .lct_aux_price(a, r, hor_years, fuel_costs, supplies)
+  if (verbose)
+    for (a in aux_inputs)
+      if (all(vapply(ends, function(r) is.null(aux_price(a, r)), logical(1))))
+        .emit("levcost(): no price of '", a, "', an auxiliary input of trade ",
+              name, "; it counts as free. Give one in `fuel_costs`.")
 
   ctx <- list(object = object, hor_years = hor_years, discount = discount,
               endpoints = ends, src = rt$src, dst = rt$dst, comm_moved = cm,
               teff = teff, utilisation = utilisation, cap2act = cap2act,
-              price = price, horizon = horizon, solver = solver)
+              price = price, aux_inputs = aux_inputs, aux_price = aux_price,
+              horizon = horizon, solver = solver)
 
   run_solve <- function() .levcost_trade_extract(.levcost_trade_solve(ctx), ctx)
   res <- switch(
