@@ -54,9 +54,11 @@ refused, naming the slices that do not match.}
 \code{"BY2025"}, or a \code{horizon} object.}
 
 \item{techs}{which technologies to keep, or to drop with a leading \code{-}
-(\code{c("-EBIO", "-H2PEM")}). Two keywords are derived from the objects
-rather than listed: \code{"vre"} is a technology declaring a weather series,
-\code{"thermal"} one that burns its input. Keeps and drops cannot be mixed.}
+(\code{c("-EBIO", "-H2PEM")}). The reservoir hydropower plant \code{STG_HYD}, a
+storage that turns water into electricity, is selected here too. Two
+keywords are derived from the objects rather than listed: \code{"vre"} is a
+plant declaring a weather series, \code{"thermal"} one that burns its input.
+Keeps and drops cannot be mixed.}
 
 \item{modules}{which of the article's nine sub-repositories to keep, or to
 drop with a leading \code{-}: \code{commodities}, \code{supply}, \code{weather},
@@ -93,12 +95,15 @@ per unit of discharge power. \code{NULL} (the default) keeps what the
 model declares -- the shipped stores pin \code{duration} and run
 symmetric. A number pins the ratio (\code{.fx}), two numbers give it a
 range for the model to choose within, and \code{"free"} unpins it. Each
-takes a list keyed by storage with an optional \code{"all"} entry.
+takes a list keyed by storage with an optional \code{"all"} entry. A single
+value and \code{"all"} leave the reservoir of \code{STG_HYD} as it is; name it to
+change it.
 \code{"free"} writes an open range.}
 
 \item{thermal_limits}{\code{TRUE} (the default) keeps the hourly limits of the
 steam plants as shipped: nuclear at a fixed output, coal and the
-solid-fuel plant with a minimum load and ramp times. \code{FALSE} lifts them,
+solid-fuel plant with ramp times and a minimum load, which coal has in
+the base year only. \code{FALSE} lifts them,
 so coal and the solid-fuel plant dispatch freely between zero and full
 output and nuclear between 70\% and full output; the annual load-factor
 caps stay.}
@@ -144,7 +149,7 @@ more than one to a project, where a model is stored by name.}
 A kit (named list), a \code{model}, or a \code{repository}.
 }
 \description{
-The dataset ships ONE model: twelve provinces, hourly, 55 objects. This cuts
+The dataset ships ONE model: twelve provinces, hourly, 57 objects. This cuts
 smaller cases from it -- one province, one zone, a sample across zones --
 in a single call, resolving as it goes the things that are tedious and
 error-prone to do by hand.
@@ -168,7 +173,8 @@ coal burner and \code{COA}, \code{SUP_COA}, \code{IMP_COA} and both coal corrido
 because nothing is left to use them. A storage and a corridor are not
 counted as consumers or producers while deciding this -- one time-shifts
 and the other moves, so counting them lets a commodity keep itself alive
-after its last real user is gone. \code{CO2} is reachable only as an emission
+after its last real user is gone. The reservoir plant \code{STG_HYD} is counted:
+it turns water into electricity. \code{CO2} is reachable only as an emission
 declared on \code{COA} and \code{GAS}, and is kept on that basis. A lever naming a
 process that is gone goes with it, since it would otherwise reference what
 the model does not declare.

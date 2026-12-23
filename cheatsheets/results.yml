@@ -252,6 +252,7 @@ panels:
     items:
       - figure: |
           getData(CO2CAP, name = "vStorageLevel",
+            stg_ = "^STG_ELC",
             region = "R05", year = 2050,
             timeslice_ = "^d196_", merge = TRUE) |>
             mutate(hour = as.integer(
@@ -278,15 +279,17 @@ panels:
   - title: Shares
     items:
       - code: |
-          clean <- c("ESOL", "EWIN", "EHYD")
+          clean <- c("ESOL", "EWIN", "EHYD",
+                     "STG_HYD")
           getMix(CO2CAP) |>
-            filter(flow == "generation") |>
+            filter(flow == "generation" |
+                     process == "STG_HYD") |>
             summarise(share = sum(value[process
               %in% clean]) / sum(value),
               .by = year)
         output: 6
         output_width: 46
-        note: 'Wind, solar and hydro in generation, by year: storage and imports excluded through `flow`.'
+        note: 'Wind, solar and hydro in generation, by year. The reservoir plant `STG_HYD` is a storage, so it is named; batteries and imports are left out through `flow`.'
 
   - title: Units
     items:

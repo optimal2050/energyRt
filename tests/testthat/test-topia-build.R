@@ -730,6 +730,26 @@ test_that("the storage ratios are keyed per store, and bad input is refused", {
                "must be")
 })
 
+# Covers the R API: build_topia(techs=), build_topia(storage_duration=)
+test_that("the reservoir plant is selected as a plant, not as a store", {
+  skip_if_not_installed("geoscales")
+  hyd <- c("HYD", "RES_HYD", "WHYD", "EHYD", "STG_HYD")
+  # no hydropower kept: nothing of it is left
+  expect_false(any(hyd %in% tb_names(build_topia(techs = "thermal", quiet = TRUE))))
+  expect_true(all(hyd %in% tb_names(build_topia(techs = "vre", quiet = TRUE))))
+  # each of the two keeps the water without the other
+  k <- tb_names(build_topia(techs = "-EHYD", quiet = TRUE))
+  expect_equal(hyd %in% k, c(TRUE, TRUE, TRUE, FALSE, TRUE))
+  k <- tb_names(build_topia(techs = "-STG_HYD", quiet = TRUE))
+  expect_equal(hyd %in% k, c(TRUE, TRUE, TRUE, TRUE, FALSE))
+  # a blanket ratio is for the stores; the reservoir changes by name
+  k <- build_topia(storage_duration = 6, storage_inp2out = "free", quiet = TRUE)
+  expect_equal(k$repo[["STG_HYD"]]@duration$duration.fx, 100)
+  expect_equal(k$repo[["STG_HYD"]]@inp2out$inp2out.fx, 1)
+  k <- build_topia(storage_duration = list(STG_HYD = c(50, 100)), quiet = TRUE)
+  expect_equal(k$repo[["STG_HYD"]]@duration$duration.up, 100)
+})
+
 # ---- thermal_limits --------------------------------------------------------- #
 #
 # Covers the R API: build_topia(thermal_limits=)
@@ -737,8 +757,11 @@ test_that("thermal_limits = FALSE lifts the hourly limits of the steam plants", 
   k0 <- build_topia(quiet = TRUE)
   af0 <- lapply(c(ENUC = "ENUC", ECOA = "ECOA", EBIO = "EBIO"), function(n) k0$repo[[n]]@af)
   expect_equal(af0$ENUC$af.fx, 0.95)
-  expect_equal(af0$ECOA[, c("af.lo", "rampup", "rampdown")],
-               data.frame(af.lo = 0.4, rampup = 8, rampdown = 8))
+  # the minimum load of coal holds in the base year only, that of the
+  # solid-fuel plant and the ramps always
+  expect_equal(af0$ECOA[, c("year", "af.lo", "rampup", "rampdown")],
+               data.frame(year = c(2025, 2026, NA), af.lo = c(0.4, 0, NA),
+                          rampup = c(NA, NA, 8), rampdown = c(NA, NA, 8)))
   expect_equal(af0$EBIO[, c("af.lo", "rampup", "rampdown")],
                data.frame(af.lo = 0.3, rampup = 6, rampdown = 6))
   k <- build_topia(thermal_limits = FALSE, quiet = TRUE)

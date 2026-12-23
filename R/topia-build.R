@@ -270,11 +270,24 @@
 #' @noRd
 .tb_wrefs <- function(o) .tb_vals(o, "weather", "weather")
 
+# A storage that puts out something else than it takes in converts it, as a
+# technology does: a reservoir plant, water in and electricity out. A battery
+# or a hydrogen store returns what it was given.
+#' @noRd
+.tb_converts <- function(o) {
+  if (!methods::is(o, "storage")) return(FALSE)
+  !setequal(.tb_in(o), .tb_out(o))
+}
+
+# What `techs` selects among.
+#' @noRd
+.tb_is_plant <- function(o) methods::is(o, "technology") || .tb_converts(o)
+
 # Structural keywords: a VRE plant is one that declares a weather series, a
 # thermal one is one that burns its input. Neither is a list kept here.
 #' @noRd
 .tb_keyword <- function(ob, kw) {
-  tech <- Filter(function(o) methods::is(o, "technology"), ob)
+  tech <- Filter(.tb_is_plant, ob)
   hit <- switch(kw,
     vre = vapply(tech, function(o) length(.tb_wrefs(o)) > 0L, logical(1)),
     thermal = vapply(tech, function(o) {
@@ -329,9 +342,10 @@
     # moves. Counting them makes a commodity keep itself alive -- `STG_H2`
     # both consumes and produces `H2`, a coal corridor sits on both ends of
     # `COA` -- and that cycle props up a supply whose last real consumer is
-    # gone, which is how a kit ends up with a fuel nothing burns.
+    # gone, which is how a kit ends up with a fuel nothing burns. A storage
+    # that converts is a plant and counts as one.
     real <- Filter(function(o)
-      methods::is(o, "technology") || methods::is(o, "demand") ||
+      .tb_is_plant(o) || methods::is(o, "demand") ||
       methods::is(o, "supply") || methods::is(o, "import") ||
       methods::is(o, "export"), k)
     consumed <- unique(unlist(lapply(real, .tb_in), use.names = FALSE))
@@ -359,6 +373,8 @@
         !any(own %in% produced)          # a sink for something nothing makes
       } else if (methods::is(o, "trade")) {
         !any(own %in% consumed) || !any(own %in% produced)
+      } else if (.tb_converts(o)) {
+        FALSE                            # a plant, like a technology
       } else if (methods::is(o, "storage")) {
         c2 <- .tb_vals(o, "input", "comm")
         !any(c2 %in% consumed) || !any(c2 %in% produced)
@@ -405,7 +421,7 @@
 
 # A lever naming a process that is gone cannot be honoured.
 #
-# `GREEN_H2` sums over `H2PEM`, `ESOL`, `EWIN` and `EHYD` by name; with any of
+# `GREEN_H2` sums over `H2PEM` and the renewable plants by name; with any of
 # them dropped the constraint references a process the model does not declare
 # and the model is refused before it is ever interpolated. The lever goes
 # with them, and says so.
@@ -1230,8 +1246,11 @@
     }
     v
   }
+  # one value for every storage means the stores: the reservoir of a plant is
+  # its site, and changes only when it is named
+  every <- stg[!vapply(ob[stg], .tb_converts, logical(1))]
   if (!is.list(x)) {
-    return(stats::setNames(rep(list(ok(x)), length(stg)), stg))
+    return(stats::setNames(rep(list(ok(x)), length(every)), every))
   }
   nms <- names(x)
   if (!length(x) || is.null(nms) || any(!nzchar(nms))) {
@@ -1240,7 +1259,7 @@
   }
   out <- list()
   if ("all" %in% nms) {
-    out <- stats::setNames(rep(list(ok(x[["all"]])), length(stg)), stg)
+    out <- stats::setNames(rep(list(ok(x[["all"]])), length(every)), every)
   }
   for (g in setdiff(nms, "all")) {
     if (!g %in% stg) {
@@ -1298,7 +1317,8 @@
 
 # --- thermal limits ---------------------------------------------------------- #
 # The shipped steam plants are bounded in every hour: nuclear runs at a fixed
-# output, coal and the solid-fuel plant carry a minimum load and ramp times.
+# output, coal and the solid-fuel plant carry ramp times and a minimum load,
+# which coal has in the base year only.
 # `thermal_limits = FALSE` writes the hourly availability below in their
 # place, which leaves the plants free to follow the load; the bounds summed
 # over a parent timeslice (`afs`) are not touched. One entry per plant: the
@@ -1330,7 +1350,7 @@
 #' TOPIA instances, cut from the shipped model
 #'
 #' @description
-#' The dataset ships ONE model: twelve provinces, hourly, 55 objects. This cuts
+#' The dataset ships ONE model: twelve provinces, hourly, 57 objects. This cuts
 #' smaller cases from it -- one province, one zone, a sample across zones --
 #' in a single call, resolving as it goes the things that are tedious and
 #' error-prone to do by hand.
@@ -1354,7 +1374,8 @@
 #' because nothing is left to use them. A storage and a corridor are not
 #' counted as consumers or producers while deciding this -- one time-shifts
 #' and the other moves, so counting them lets a commodity keep itself alive
-#' after its last real user is gone. `CO2` is reachable only as an emission
+#' after its last real user is gone. The reservoir plant `STG_HYD` is counted:
+#' it turns water into electricity. `CO2` is reachable only as an emission
 #' declared on `COA` and `GAS`, and is kept on that basis. A lever naming a
 #' process that is gone goes with it, since it would otherwise reference what
 #' the model does not declare.
@@ -1390,9 +1411,11 @@
 #' @param level the geoframe the model's own regions are. Only `"province"` is
 #'   built so far.
 #' @param techs which technologies to keep, or to drop with a leading `-`
-#'   (`c("-EBIO", "-H2PEM")`). Two keywords are derived from the objects
-#'   rather than listed: `"vre"` is a technology declaring a weather series,
-#'   `"thermal"` one that burns its input. Keeps and drops cannot be mixed.
+#'   (`c("-EBIO", "-H2PEM")`). The reservoir hydropower plant `STG_HYD`, a
+#'   storage that turns water into electricity, is selected here too. Two
+#'   keywords are derived from the objects rather than listed: `"vre"` is a
+#'   plant declaring a weather series, `"thermal"` one that burns its input.
+#'   Keeps and drops cannot be mixed.
 #' @param modules which of the article's nine sub-repositories to keep, or to
 #'   drop with a leading `-`: `commodities`, `supply`, `weather`,
 #'   `generators`, `storage`, `hydrogen`, `transmission`, `fuel_trade`,
@@ -1448,11 +1471,14 @@
 #'   model declares -- the shipped stores pin `duration` and run
 #'   symmetric. A number pins the ratio (`.fx`), two numbers give it a
 #'   range for the model to choose within, and `"free"` unpins it. Each
-#'   takes a list keyed by storage with an optional `"all"` entry.
+#'   takes a list keyed by storage with an optional `"all"` entry. A single
+#'   value and `"all"` leave the reservoir of `STG_HYD` as it is; name it to
+#'   change it.
 #'   `"free"` writes an open range.
 #' @param thermal_limits `TRUE` (the default) keeps the hourly limits of the
 #'   steam plants as shipped: nuclear at a fixed output, coal and the
-#'   solid-fuel plant with a minimum load and ramp times. `FALSE` lifts them,
+#'   solid-fuel plant with ramp times and a minimum load, which coal has in
+#'   the base year only. `FALSE` lifts them,
 #'   so coal and the solid-fuel plant dispatch freely between zero and full
 #'   output and nuclear between 70% and full output; the annual load-factor
 #'   caps stay.
@@ -1573,7 +1599,7 @@ build_topia <- function(regions = NULL,
     }
     # then technologies, finely, within what survived
     if (!is.null(techs)) {
-      tech_n <- names(Filter(function(o) methods::is(o, "technology"), ob))
+      tech_n <- names(Filter(.tb_is_plant, ob))
       sel <- .tb_select(techs, tech_n, "techs",
                         expand = function(b)
                           if (b %in% tech_n) b else .tb_keyword(ob, b))

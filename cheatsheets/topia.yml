@@ -65,7 +65,7 @@ bands:
               - ['`COA`, `GAS`', 'supply in price tiers, import, routes between zones', '→ `ECOA`, `EGAS`']
               - ['`NUC`', 'supply', '→ `ENUC`']
               - ['`BIO`, `WST`', 'supply', '→ `EBIO`']
-              - ['`HYD`', 'resource `RES_HYD`, inflow `WHYD`', '→ `EHYD`']
+              - ['`HYD`', 'resource `RES_HYD`, inflow `WHYD`', '→ `EHYD`, reservoir `STG_HYD` (100 h)']
               - ['`LANDS`', 'land `RES_LANDS`, sun `WSOL`', '→ `ESOL`']
               - ['`LANDW`', 'land `RES_LANDW`, wind `WWIN`', '→ `EWIN`']
               - ['', 'no fuel', '→ `EGEO`']
@@ -73,7 +73,7 @@ bands:
               - ['`H2`', 'from `ELC` by `H2PEM`; `STG_H2` (200 h)', '→ `EXP_H2`']
               - ['`CO2`', 'emitted by the fuels burnt', 'capped or taxed by a lever']
             columns: '(auto, 1fr, auto)'
-          - text: 'Electricity only. 56 objects: 11 commodities, 8 supplies, 3 imports, 1 export, 4 weather series (wind, solar, inflow, load), 9 technologies, 2 storages, 17 trade objects, 1 demand. Wind sites come in grades `HI`, `MD`, `LO`, solar in `FL`, `TH`, as clusters of `EWIN` and `ESOL`. Base year 2025, milestones 2030, 2040, 2050; currency MUSD.'
+          - text: 'Electricity only. 57 objects: 11 commodities, 8 supplies, 3 imports, 1 export, 4 weather series (wind, solar, inflow, load), 9 technologies, 3 storages, 17 trade objects, 1 demand. Wind sites come in grades `HI`, `MD`, `LO`, solar in `FL`, `TH`, as clusters of `EWIN` and `ESOL`. Base year 2025, milestones 2030, 2040, 2050; currency MUSD.'
       - title: Build and solve
         items:
           - code: |
@@ -138,7 +138,7 @@ panels:
         output: 4
         output_width: 42
       - table:
-          - ['`repo`', 'the repository: 56 objects']
+          - ['`repo`', 'the repository: 57 objects']
           - ['`regions`', 'the provinces kept']
           - ['`calendar`', 'the calendar, by name']
           - ['`geoscale`', 'the hierarchy and its map']
