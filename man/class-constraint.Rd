@@ -8,7 +8,6 @@
 \title{An S4 class to represent a custom constraint.}
 \description{
 Class \code{constraint} is used to define custom constraints in the optimization problem.
-\ifelse{html}{\href{https://lifecycle.r-lib.org/articles/stages.html#experimental}{\figure{lifecycle-experimental.svg}{options: alt='[Experimental]'}}}{\strong{[Experimental]}}
 
 Class \code{summand} stores information about linear
 terms (a multiplier and a variable)

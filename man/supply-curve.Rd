@@ -58,7 +58,7 @@ An object of the same class, carrying a \code{cluster} axis.
 \description{
 Turn a single-price \code{supply}, \code{export} or \code{import} object into a stepped
 price curve: parallel steps, each with its own share of the quantity and its
-own price. \ifelse{html}{\href{https://lifecycle.r-lib.org/articles/stages.html#experimental}{\figure{lifecycle-experimental.svg}{options: alt='[Experimental]'}}}{\strong{[Experimental]}}
+own price.
 }
 \details{
 \code{range} describes a continuous linear marginal-price curve and each step is

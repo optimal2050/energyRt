@@ -249,7 +249,7 @@ REQUIRED whenever any other slot carries a \code{cluster} label, and AUTHORITATI
 \item{ret2aout}{numeric. Auxiliary output released in \code{region} per unit of trade capacity retired early.}
 }}
 
-\item{weather}{data.frame. Weather factors of a route's rating: \verb{waf.*} multiplies \verb{@trade$af.*}, \verb{wafs.*} multiplies \verb{@trade$afs.*} (e.g. a dynamic line rating). The series is read at the route's source region, or at the nearest ancestor region the weather serves. A route with a \code{waf} and no \code{af} of its own takes the bound 1, so the weather binds; \code{wafs} needs an \code{afs} on the same side.
+\item{weather}{data.frame. Weather factors of a route's rating: \verb{waf.*} multiplies \verb{@trade$af.*}, \verb{wafs.*} multiplies \verb{@trade$afs.*} (e.g. a dynamic line rating). The series is read at the route's source region, or at the nearest ancestor region the weather serves. A factor needs the bound it multiplies on the same side, \code{af} for \code{waf} and \code{afs} for \code{wafs} (\code{.fx} covers both sides); without it interpolation stops with an error. Declare \code{af.up = 1} for a rating set by the weather alone.
 
 \describe{
 \item{vintage}{character. Vintage label selecting the variant this row applies to, NA for every vintage.

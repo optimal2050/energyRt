@@ -426,7 +426,7 @@ setMethod('update', signature(object = 'supply'), function(object, ...) {
 #' @description
 #' Turn a single-price `supply`, `export` or `import` object into a stepped
 #' price curve: parallel steps, each with its own share of the quantity and its
-#' own price. `r lifecycle::badge("experimental")`
+#' own price.
 #'
 #' @details
 #' `range` describes a continuous linear marginal-price curve and each step is

@@ -530,7 +530,6 @@ setMethod("update", signature(object = "trade"), function(object, ...) {
 #' @description
 #' Derive a piecewise-linear approximation of a line's quadratic losses, as a set
 #' of parallel capacity tranches with rising loss rates.
-#' `r lifecycle::badge("experimental")`
 #'
 #' @details
 #' Returns the two (or three) data frames a `trade` object needs to describe the

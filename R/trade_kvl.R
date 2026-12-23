@@ -38,7 +38,7 @@
 #'
 #' @description
 #' A `trade` object for a passive AC branch: a line whose flow is set by
-#' impedance rather than chosen. `r lifecycle::badge("experimental")`
+#' impedance rather than chosen.
 #'
 #' @details
 #' The constructor differs from [newTrade()] in three ways, all of which follow
@@ -100,7 +100,7 @@ newACLine <- function(name, commodity, from, to, reactance,
 #'
 #' @description
 #' A `trade` object for a controllable DC link -- the behaviour energyRt's
-#' `trade` already had, named. `r lifecycle::badge("experimental")`
+#' `trade` already had, named.
 #'
 #' @details
 #' A DC link's flow is a control decision, which is what a transport model

@@ -9,7 +9,6 @@
 #'
 #' @description
 #' Class `constraint` is used to define custom constraints in the optimization problem.
-#' `r lifecycle::badge("experimental")`
 #' @inherit newConstraint details
 #'
 #' @md

@@ -43,7 +43,6 @@ An object of class \code{loss_tranches}: a list with \code{cluster}, \code{trade
 \description{
 Derive a piecewise-linear approximation of a line's quadratic losses, as a set
 of parallel capacity tranches with rising loss rates.
-\ifelse{html}{\href{https://lifecycle.r-lib.org/articles/stages.html#experimental}{\figure{lifecycle-experimental.svg}{options: alt='[Experimental]'}}}{\strong{[Experimental]}}
 }
 \details{
 Returns the two (or three) data frames a \code{trade} object needs to describe the

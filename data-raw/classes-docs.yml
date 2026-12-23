@@ -1901,7 +1901,8 @@ class:
           type: numeric
           description: >
             Aux commodity CONSUMED when capacity reaches the END OF ITS LIFE
-            (demolition energy, labour). Multiplies the per-year phase-out FLOW,
+            (demolition energy, labour), per unit of ENERGY (storing-part)
+            capacity, vStoragePhaseOut. Multiplies the per-year phase-out FLOW,
             so the charge lands ONCE -- in the milestone where the capacity
             disappears -- not every year it stood.
             The value is per YEAR: it is spread over the auxiliary commodity's
@@ -1910,14 +1911,17 @@ class:
           type: numeric
           description: >
             Aux commodity RELEASED when capacity reaches the END OF ITS LIFE
-            (demolition waste, recovered material). Fires even when
+            (demolition waste, recovered material), per unit of ENERGY
+            (storing-part) capacity, vStoragePhaseOut. Fires even when
             `optimizeRetirement` is FALSE, which is the usual case.
             The value is per YEAR: it is spread over the auxiliary commodity's
             timeslices by their share of the year, so the slices add up to it.
         ret2ainp:
           type: numeric
           description: >
-            Aux commodity CONSUMED when capacity is retired EARLY. Separate from
+            Aux commodity CONSUMED when capacity is retired EARLY, per unit of
+            DISCHARGING (output-part) capacity, vStorageOutRetiredStock and
+            vStorageOutRetiredNewCap. Separate from
             `pho2ainp` because the two differ physically: scrapping an intact
             plant is not the same job as demolishing a worn-out one.
             The value is per YEAR: it is spread over the auxiliary commodity's
@@ -1925,7 +1929,9 @@ class:
         ret2aout:
           type: numeric
           description: >
-            Aux commodity RELEASED when capacity is retired EARLY (scrap). Usually
+            Aux commodity RELEASED when capacity is retired EARLY (scrap), per
+            unit of DISCHARGING (output-part) capacity, vStorageOutRetiredStock
+            and vStorageOutRetiredNewCap. Usually
             LARGER than `pho2aout`: a plant retired before its time is still
             largely intact, so more material is recoverable.
             The value is per YEAR: it is spread over the auxiliary commodity's
@@ -2743,9 +2749,10 @@ class:
         Weather factors of a route's rating: `waf.*` multiplies `@trade$af.*`,
         `wafs.*` multiplies `@trade$afs.*` (e.g. a dynamic line rating). The
         series is read at the route's source region, or at the nearest
-        ancestor region the weather serves. A route with a `waf` and no `af`
-        of its own takes the bound 1, so the weather binds; `wafs` needs an
-        `afs` on the same side.
+        ancestor region the weather serves. A factor needs the bound it
+        multiplies on the same side, `af` for `waf` and `afs` for `wafs`
+        (`.fx` covers both sides); without it interpolation stops with an
+        error. Declare `af.up = 1` for a rating set by the weather alone.
       columns:
         vintage:
           type: character

@@ -38,7 +38,7 @@ Object of class \code{trade}.
 }
 \description{
 A \code{trade} object for a controllable DC link -- the behaviour energyRt's
-\code{trade} already had, named. \ifelse{html}{\href{https://lifecycle.r-lib.org/articles/stages.html#experimental}{\figure{lifecycle-experimental.svg}{options: alt='[Experimental]'}}}{\strong{[Experimental]}}
+\code{trade} already had, named.
 }
 \details{
 A DC link's flow is a control decision, which is what a transport model

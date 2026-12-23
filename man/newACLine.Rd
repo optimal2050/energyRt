@@ -38,7 +38,7 @@ Object of class \code{trade}.
 }
 \description{
 A \code{trade} object for a passive AC branch: a line whose flow is set by
-impedance rather than chosen. \ifelse{html}{\href{https://lifecycle.r-lib.org/articles/stages.html#experimental}{\figure{lifecycle-experimental.svg}{options: alt='[Experimental]'}}}{\strong{[Experimental]}}
+impedance rather than chosen.
 }
 \details{
 The constructor differs from \code{\link[=newTrade]{newTrade()}} in three ways, all of which follow
