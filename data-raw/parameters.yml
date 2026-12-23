@@ -1718,10 +1718,8 @@ pStorageAf:
 # `bounds` parameter on (stg, region, year): `.fx` ties the two capacities,
 # `.lo`/`.up` open the ratio.
 #
-# defVal [1, 1] is the legacy tie: a storage that says nothing about duration
-# keeps energy = 1 h x power, exactly as before. `newStorage()` opens the other
-# side when the user gives a one-sided range, so this default never leaks into
-# a deliberate `duration.up = 8`.
+# defVal [0, Inf] is open: a storage that says nothing about duration does not
+# link its reservoir to the discharger, and has to size it otherwise.
 # --- the STORING part's own capacity and economics -------------------------- #
 # Measured in ENERGY (e.g. MWh), unlike every other pStorage* capacity, which is
 # power. These exist so a battery's energy can be sized and priced separately
@@ -1972,8 +1970,7 @@ pStorageInpNewCap:
   class: storage
   slot: capacity
 # inp2out = input capacity / output capacity, dimensionless. Same shape as
-# pStorageDuration; [1, 1] keeps a storage that says nothing symmetric, which is
-# what a single bidirectional inverter has always been.
+# pStorageDuration; [0, Inf] is open.
 pStorageInp2out:
   name: pStorageInp2out
   dimSets:
@@ -1993,7 +1990,7 @@ pStorageInp2out:
   class: storage
   slot: inp2out
 # inp2stg = input capacity / storing capacity, 1/hours -- a charging C-rate.
-# NO binding default (unlike the [1, 1] identities above): [0, Inf] is open,
+# [0, Inf] is open,
 # and the maps are conditional joins, so the link exists only where a finite
 # bound is declared and both parts carry capacity variables.
 pStorageInp2stg:

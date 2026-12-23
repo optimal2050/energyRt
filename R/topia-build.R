@@ -1188,11 +1188,8 @@
 # let the model choose within a range, the bare column is shorthand for `.fx`
 # -- so one implementation serves both.
 #
-# The trap these arguments exist to avoid: an EMPTY slot is not a free ratio.
-# It falls back to the parameter default of `[1, 1]`, which ties energy to
-# power at one unit and keeps the charger symmetric with the discharger. So
-# "free" has to be written as an open RANGE, not as a cleared slot, and a
-# one-sided bound is what opens the other side.
+# "free" is written as an open range, so that the object says it; an empty slot
+# links nothing either.
 #
 # The unit of `duration` is ENERGY PER POWER in the model's own units, which
 # is hours only where energy is GWh and power GW -- TOPIA's `cap2act` of 8760
@@ -1268,7 +1265,7 @@
   } else if (identical(k, "year")) NA_integer_ else NA_real_
   row <- as.data.frame(row, stringsAsFactors = FALSE)
   if (identical(v, "free")) {
-    # An open range, not an empty slot: empty means the default [1, 1].
+    # an open range
     row[[paste0(col, ".lo")]] <- 0
   } else if (length(v) == 1L) {
     row[[paste0(col, ".fx")]] <- v
@@ -1452,9 +1449,7 @@
 #'   symmetric. A number pins the ratio (`.fx`), two numbers give it a
 #'   range for the model to choose within, and `"free"` unpins it. Each
 #'   takes a list keyed by storage with an optional `"all"` entry.
-#'   `"free"` writes an open range rather than clearing the slot: an
-#'   empty slot falls back to the parameter default of `[1, 1]`, which
-#'   pins the ratio instead of freeing it.
+#'   `"free"` writes an open range.
 #' @param thermal_limits `TRUE` (the default) keeps the hourly limits of the
 #'   steam plants as shipped: nuclear at a fixed output, coal and the
 #'   solid-fuel plant with a minimum load and ramp times. `FALSE` lifts them,

@@ -94,9 +94,7 @@ model declares -- the shipped stores pin \code{duration} and run
 symmetric. A number pins the ratio (\code{.fx}), two numbers give it a
 range for the model to choose within, and \code{"free"} unpins it. Each
 takes a list keyed by storage with an optional \code{"all"} entry.
-\code{"free"} writes an open range rather than clearing the slot: an
-empty slot falls back to the parameter default of \verb{[1, 1]}, which
-pins the ratio instead of freeing it.}
+\code{"free"} writes an open range.}
 
 \item{thermal_limits}{\code{TRUE} (the default) keeps the hourly limits of the
 steam plants as shipped: nuclear at a fixed output, coal and the

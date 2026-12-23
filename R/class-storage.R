@@ -414,8 +414,7 @@ setClass("storage",
     # inp2out = input capacity / output capacity, dimensionless. The charger
     # rating relative to the discharger. Same bound semantics as `duration`:
     # `.fx` ties them (one bidirectional inverter), `.lo`/`.up` let the model
-    # size them apart. Default [1, 1] -- symmetric, which is what a storage
-    # without a separate charger has always been.
+    # size them apart. Default [0, Inf]: the two are not linked.
     inp2out = data.frame(
       vintage = character(),
       cluster = character(),
@@ -793,10 +792,7 @@ setMethod("initialize", "storage", function(.Object, ...) {
       x[[nm]][move] <- NA_real_
       if (all(is.na(x[[nm]]))) x[[nm]] <- NULL
     }
-    # A ONE-SIDED range means the other side is open, not the default. The
-    # parameter defaults to [1, 1] so a storage saying nothing keeps the legacy
-    # tie; that must not leak into a deliberate `.up = 8`, which would otherwise
-    # also impose `.lo = 1`.
+    # A one-sided range means the other side is open.
     if (any(c(lo, up) %in% names(x))) {
       if (is.null(x[[lo]])) x[[lo]] <- NA_real_
       if (is.null(x[[up]])) x[[up]] <- NA_real_

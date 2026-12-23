@@ -309,7 +309,7 @@ Coarsening is a MODEL CHANGE, not a re-representation. The object's own constrai
 \item{olife}{integer. Operational life of the storage in years, applicable to new investment only.}
 }}
 
-\item{duration}{data.frame. How long the store can run at its rated output: the ratio of storing capacity to (dis)charging capacity, in ENERGY per POWER in the stored commodity's own units -- PJ per GW for an ELC store, NOT hours. The equations multiply it by the discharging capacity with no conversion, so an h-hour store is \code{h * 0.0036} when energy is PJ and power GW: a 4-hour battery is \code{0.0144}. Renamed from \code{cap2stg} in v0.80; the old spelling is refused since v0.90. It is a BOUND on (storage, region, year): \code{duration.fx} ties energy to power, \code{duration.lo}/\code{duration.up} let the model choose the ratio -- which only bites when the storing side is priced, via \verb{@storage$invcost}. The bare \code{duration} column is the scalar shorthand and is normalised to \code{duration.fx} at construction. A ONE-SIDED range opens the other side (an \code{up} alone does not inherit the default \code{lo} of 1). Saying nothing leaves the slot empty and the parameter default of \verb{[1, 1]} ties energy to power at one hour, which is the pre-v0.84 behaviour.
+\item{duration}{data.frame. How long the store can run at its rated output: the ratio of storing capacity to (dis)charging capacity, in ENERGY per POWER in the stored commodity's own units -- PJ per GW for an ELC store, NOT hours. The equations multiply it by the discharging capacity with no conversion, so an h-hour store is \code{h * 0.0036} when energy is PJ and power GW: a 4-hour battery is \code{0.0144}. Renamed from \code{cap2stg} in v0.80; the old spelling is refused since v0.90. It is a BOUND on (storage, region, year): \code{duration.fx} ties energy to power, \code{duration.lo}/\code{duration.up} let the model choose the ratio -- which only bites when the storing side is priced, via \verb{@storage$invcost}. The bare \code{duration} column is the scalar shorthand and is normalised to \code{duration.fx} at construction. A one-sided range leaves the other side open. An empty slot does not link the two capacities; the reservoir then needs a size of its own -- a stock, a capacity bound or a price (\verb{stg.*}), or \code{inp2stg} -- and interpolation refuses it without one.
 
 \describe{
 \item{vintage}{character. Vintage label selecting the variant this row applies to, NA for every vintage.}
@@ -319,12 +319,12 @@ Coarsening is a MODEL CHANGE, not a re-representation. The object's own constrai
 \item{duration}{numeric. Capacity-to-storage ratio (storage duration).}
 \item{duration.lo}{numeric. Lower bound on the energy-to-power ratio, in energy per power in the stored commodity's own units (PJ/GW for an ELC store), not hours. See the slot description.
 }
-\item{duration.up}{numeric. Upper bound on the energy-to-power ratio, in hours.}
-\item{duration.fx}{numeric. Fixed energy-to-power ratio, in hours. The scalar shorthand \code{duration = 6} normalises to this.
+\item{duration.up}{numeric. Upper bound on the energy-to-power ratio, in the units of \code{duration.lo}.}
+\item{duration.fx}{numeric. Fixed energy-to-power ratio, in the units of \code{duration.lo}. The scalar shorthand \code{duration = 6} normalises to this.
 }
 }}
 
-\item{inp2out}{data.frame. The charge-to-discharge capacity ratio, dimensionless: how big the charger is relative to the discharger. Same bound semantics as \code{duration} -- \code{inp2out.fx} ties the two (one bidirectional inverter), \code{inp2out.lo}/\code{.up} let the model size them apart, and the bare \code{inp2out} column is the scalar shorthand, normalised to \code{.fx} at construction. A one-sided range opens the other side. Saying nothing leaves the slot empty and the parameter default of \verb{[1, 1]} keeps the two sides symmetric, which is what a storage without a separate charger has always been. It bites only when the charging side is priced or bounded via \verb{@input}; otherwise there is no charging capacity variable to constrain.
+\item{inp2out}{data.frame. The charge-to-discharge capacity ratio, dimensionless: how big the charger is relative to the discharger. Same bound semantics as \code{duration} -- \code{inp2out.fx} ties the two (one bidirectional inverter), \code{inp2out.lo}/\code{.up} let the model size them apart, and the bare \code{inp2out} column is the scalar shorthand, normalised to \code{.fx} at construction. A one-sided range leaves the other side open. An empty slot does not link the two capacities: a charger that is priced or bounded (\verb{inp.*}) is sized on its own, and without either the charging is not limited by a capacity.
 
 \describe{
 \item{vintage}{character. Vintage label selecting the variant this row applies to, NA for all.}
