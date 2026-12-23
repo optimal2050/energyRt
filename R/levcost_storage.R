@@ -21,9 +21,10 @@
 #          + sum_part fixom_part * cap_part
 #          + cycles * (inp.varom*charged + out.varom*1 + stg.varom*stgCap)
 #          + cycles * price * charged                <- the charging term
-#          + sum(aux price * aux input) )
+#          + sum(aux price * aux input) - sum(aux price * aux output) )
 #          / (cycles * 1)
-# The charging term and the auxiliary inputs are the component `input`.
+# The charging term and the auxiliary inputs are the component `input`, the
+# auxiliary outputs with a price the component `export`.
 #
 # Both engines are implemented and must agree: `.levcost_storage_analytic()`
 # evaluates the closed form above, `.levcost_storage_solve()` builds a
@@ -88,28 +89,37 @@
   if (is.na(v)) 8760 else v
 }
 
-#' Yearly cost of the auxiliary inputs of a storage of the given size
+#' Yearly drivers of the auxiliary flows of a storage of the given size
 #'
 #' `flows` holds the yearly charged and discharged energy and the level, `caps`
-#' the capacity of each part. New capacity is paid when it is built, `pho2ainp`
-#' when it ends, per unit of the reservoir (`eqStoragePhaseOut`); nothing
-#' retires early here.
+#' the capacity of each part. New capacity counts when it is built, `pho` when
+#' it ends, per unit of the reservoir (`eqStoragePhaseOut`); nothing retires
+#' early here.
 #' @noRd
-.lcs_aux_cost <- function(ctx, flows, caps) {
+.lcs_aux_drivers <- function(ctx, flows, caps) {
+  built <- .levcost_built(ctx$hor_years, ctx$object, ctx$region)
+  out <- list(cinp = flows$charged, cout = flows$delivered, stg = flows$level,
+              pho = caps$stg * replace(built, 1L, 0))
+  for (p in names(caps)) {
+    out[[paste0(p, ".cap")]]  <- caps[[p]]
+    out[[paste0(p, ".ncap")]] <- caps[[p]] * built
+  }
+  out
+}
+
+#' Yearly value of the auxiliary inputs (`ainp`) or outputs (`aout`)
+#' @noRd
+.lcs_aux_cost <- function(ctx, drivers, side = c("ainp", "aout")) {
+  side  <- match.arg(side)
   years <- ctx$hor_years
   cost  <- rep(0, length(years))
-  if (!length(ctx$aux_inputs)) return(cost)
+  comms <- if (side == "ainp") ctx$aux_inputs else ctx$aux_outputs
+  if (!length(comms)) return(cost)
   ae <- ctx$object@aeff
-  built <- .levcost_built(years, ctx$object, ctx$region)
-  base <- list(cinp2ainp = flows$charged, cout2ainp = flows$delivered,
-               stg2ainp = flows$level,
-               pho2ainp = caps$stg * replace(built, 1L, 0))
-  for (p in names(caps)) {
-    base[[paste0(p, ".cap2ainp")]]  <- caps[[p]]
-    base[[paste0(p, ".ncap2ainp")]] <- caps[[p]] * built
-  }
+  base <- stats::setNames(drivers, paste0(names(drivers), "2", side))
   base <- base[intersect(names(base), names(ae))]
-  for (a in ctx$aux_inputs) {
+  if (!length(base)) return(cost)
+  for (a in comms) {
     d <- ae[!is.na(ae$acomm) & as.character(ae$acomm) == a, , drop = FALSE]
     set <- rowSums(!is.na(d[, names(base), drop = FALSE])) > 0
     if ("timeslice" %in% names(d) && any(!is.na(d$timeslice[set])))
@@ -120,6 +130,19 @@
       cost <- cost + use * (ctx$aux_price(a, ctx$region) %||% 0)
   }
   cost
+}
+
+#' What both engines leave out: the end of a life that ends with the horizon,
+#' and the credit for the auxiliary outputs
+#' @noRd
+.lcs_add_aux <- function(ctx, res) {
+  end <- list(pho = res$caps$stg * .levcost_end_after(ctx, ctx$region))
+  out <- .lcs_aux_drivers(ctx, caps = res$caps,
+    flows = list(charged = res$charged, delivered = res$annual_out,
+                 level = ctx$cycles * res$caps$stg))
+  out$pho <- out$pho + end$pho
+  .levcost_add_costs(res, list(input  = .lcs_aux_cost(ctx, end),
+                               export = -.lcs_aux_cost(ctx, out, "aout")))
 }
 
 #' Closed-form levelized cost of a storage
@@ -199,7 +222,10 @@
                       default = 0, what = paste0(p, ".invcost"))
     ue <- .la_series(object@invcost, paste0(p, ".eac"), years, region,
                      default = NA_real_, what = paste0(p, ".eac"))
-    unit <- ifelse(!is.na(ue), ue, inv * .crf(rate, rep(span, ny)))
+    # a unit keeps the annuity of the year it was built
+    unit <- .levcost_at_build(
+      ifelse(!is.na(ue), ue, inv * .crf(rate, rep(span, ny))),
+      years, object, region)
     eac_parts[[p]] <- unit * caps[[p]]
     eac <- eac + eac_parts[[p]]
   }
@@ -225,10 +251,11 @@
   # technology's fuel. Round-trip loss shows up here AND in the denominator.
   price <- ctx$price %||% rep(0, ny)
   supply <- ctx$cycles * price * charged +
-    .lcs_aux_cost(ctx, caps = caps,
-                  flows = list(charged = ctx$cycles * charged,
-                               delivered = ctx$cycles * delivered,
-                               level = ctx$cycles * stgCap))
+    .lcs_aux_cost(ctx, .lcs_aux_drivers(
+      ctx, caps = caps,
+      flows = list(charged = ctx$cycles * charged,
+                   delivered = ctx$cycles * delivered,
+                   level = ctx$cycles * stgCap)))
 
   annual_out <- ctx$cycles * delivered
   total <- eac + fixom + varom + supply
@@ -268,6 +295,7 @@
   # the object declared
   object@cycle <- "timeframe"
   object@region   <- region
+  object@aeff <- .levcost_drop_reused(ctx)
 
   big <- 1e6
   price <- rep_len(ctx$price %||% 0, length(years))
@@ -390,14 +418,33 @@
   object
 }
 
-#' Auxiliary commodities a storage or a trade takes in
+#' Auxiliary commodities a storage or a trade takes in (`ainp`) or releases
+#' (`aout`)
 #' @noRd
-.levcost_aux_inputs <- function(object) {
+.levcost_aux_comms <- function(object, side = "ainp") {
   ae <- object@aeff
   if (NROW(ae) == 0) return(character(0))
-  cols <- grep("2ainp$", names(ae), value = TRUE)
+  cols <- grep(paste0("2", side, "$"), names(ae), value = TRUE)
   used <- rowSums(!is.na(ae[, cols, drop = FALSE])) > 0
   unique(stats::na.omit(as.character(ae$acomm[used])))
+}
+
+#' Auxiliary outputs that earn a credit: those `fuel_costs` prices, and those
+#' that are inputs too
+#' @noRd
+.levcost_aux_credited <- function(object, fuel_costs) {
+  a <- .levcost_aux_comms(object, "aout")
+  a[a %in% c(names(fuel_costs), .levcost_aux_comms(object))]
+}
+
+#' `@aeff` for a mini-model, without the outputs of a commodity that is an input
+#' too: they would replace its supply and be credited twice
+#' @noRd
+.levcost_drop_reused <- function(ctx) {
+  ae <- ctx$object@aeff
+  k <- as.character(ae$acomm) %in% intersect(ctx$aux_inputs, ctx$aux_outputs)
+  if (any(k)) ae[k, grep("2aout$", names(ae))] <- NA_real_
+  ae
 }
 
 #' Prices of the auxiliary inputs: a function of commodity and region
@@ -533,7 +580,8 @@
 #'   `fuel_costs`, then from a matching `supply` in `repo`, then `0`.
 #' @param repo,fuel_costs Prices of the charging commodity and of the auxiliary
 #'   inputs (`@aeff`, `*2ainp`), which add to the component `input`: named values
-#'   in `fuel_costs`, else the supplies in `repo`. Auxiliary outputs earn nothing.
+#'   in `fuel_costs`, else the supplies in `repo`. An auxiliary output (`*2aout`)
+#'   named in `fuel_costs` earns its price, the component `export` (negative).
 #' @param discount,base_year,horizon,region,solver,method,verbose As in
 #'   [levcost()] for a technology.
 #' @param ... Ignored, for signature compatibility with the technology method.
@@ -637,7 +685,7 @@ levcost_storage_ <- function(
   }
   if (length(price) == 1L) price <- rep(as.numeric(price), length(hor_years))
 
-  aux_inputs <- .levcost_aux_inputs(object)
+  aux_inputs <- .levcost_aux_comms(object)
   aux_price <- .levcost_aux_pricer(aux_inputs, hor_years, fuel_costs, repo,
                                    what = paste("storage", name),
                                    verbose = verbose)
@@ -654,6 +702,7 @@ levcost_storage_ <- function(
   ctx <- list(object = object, hor_years = hor_years, region = region,
               discount = discount, cycles = cycles, price = price,
               aux_inputs = aux_inputs, aux_price = aux_price,
+              aux_outputs = .levcost_aux_credited(object, fuel_costs),
               horizon = horizon, solver = solver)
 
   # ── engines ───────────────────────────────────────────────────────────────
@@ -673,6 +722,8 @@ levcost_storage_ <- function(
                           run_solve()
                         }))
 
+  res <- .lcs_add_aux(ctx, res)
+
   # taxes and subsidies on what the store draws, delivers and is made of
   lev <- .levcost_levies(lev, list(object), NULL, region,
                          unique(c(inp_comm, out_comm)), list(),
@@ -687,7 +738,7 @@ levcost_storage_ <- function(
       f[[paste0(p, ".cap")]]  <- res$caps[[p]]
       f[[paste0(p, ".ncap")]] <- res$caps[[p]] * built
     }
-    res <- .levcost_add_levies(res, .levcost_levy_cost(lev, f, hor_years))
+    res <- .levcost_add_costs(res, .levcost_levy_cost(lev, f, hor_years))
   }
 
   # The unit of what is discharged: the output row's own, else the activity

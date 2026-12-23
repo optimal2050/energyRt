@@ -169,7 +169,7 @@ bands:
                 r <- function(v) { z <- rep(N, 8); z[c(1, 2, 5, 6)] <- v; z }
                 o3 <- function(v) { z <- rep(N, 8); z[7] <- v; z }
                 TECH <- newTechnology("TECH",
-                  desc = "An overengineered process with all parameters that draw() shows",
+                  desc = "An overengineered technology process with all parameters that draw() shows",
                   input = data.frame(comm = paste0("inp", 1:4),
                     group = c("i", "i", C, C), combustion = c(N, 1, N, N)),
                   output = data.frame(comm = paste0("out", 1:4),

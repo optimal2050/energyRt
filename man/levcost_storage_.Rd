@@ -37,7 +37,8 @@ that, so it is an argument. \code{365} is one cycle a day.}
 
 \item{repo, fuel_costs}{Prices of the charging commodity and of the auxiliary
 inputs (\verb{@aeff}, \verb{*2ainp}), which add to the component \code{input}: named values
-in \code{fuel_costs}, else the supplies in \code{repo}. Auxiliary outputs earn nothing.}
+in \code{fuel_costs}, else the supplies in \code{repo}. An auxiliary output (\verb{*2aout})
+named in \code{fuel_costs} earns its price, the component \code{export} (negative).}
 
 \item{discount, base_year, horizon, region, solver, method, verbose}{As in
 \code{\link[=levcost]{levcost()}} for a technology.}

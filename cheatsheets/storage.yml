@@ -46,14 +46,14 @@ bands:
                   head: Boxes
                 - table:
                     - ['**charger**', 'takes the commodity in']
-                    - ['**reservoir**', 'holds it, always there']
-                    - ['**discharger**', 'gives it back']
+                    - ['**reservoir**', 'stores the commodity']
+                    - ['**discharger**', 'delivers the commodity']
                     - ['**blue fill**', 'level added at the start']
                   small: true
               - - text: ''
                   head: Numbers
                 - table:
-                    - ['**in the figure**', 'default values, but ratios, target']
+                    - ['**in the figure**', 'defaults, except ratios, target']
                     - ['**in the tabs**', 'default values, last column']
                     - ['**lo/up/fx**', 'lower, upper, fixed (both) bound']
                     - ['**–**', 'not set']
@@ -159,7 +159,7 @@ bands:
                   stats::setNames(rep_len(v, 3 * length(col)),
                                   c(outer(p, col, paste, sep = ".")))))
                 STG <- newStorage("STG",
-                  desc = "An overengineered storage with all parameters that draw() shows",
+                  desc = "An overengineered storage process with all parameters that draw() shows",
                   input = data.frame(comm = "inp", cap2act = 8760),
                   storage = data.frame(comm = "stg"),
                   output = data.frame(comm = "out", cap2act = 8760),
@@ -183,6 +183,12 @@ bands:
                 energyRt::draw(STG, area = "fill", box_width = 0.68,
                   box_height = 0.86, arrow_length = 0.15, font_spacing = 0.028,
                   process_name_fontsize = 10, process_desc_fontsize = 7.5)
+                # the note above the parts
+                grid::grid.roundrect(0.5, 0.825, grid::unit(2.05, "inches"),
+                  grid::unit(0.32, "inches"), r = grid::unit(0.16, "inches"),
+                  gp = grid::gpar(fill = grDevices::adjustcolor("white", 0.9), col = NA))
+                grid::grid.text("Every parameter at once", 0.5, 0.825,
+                  gp = grid::gpar(fontsize = 11.5, col = "grey30", fontface = "italic"))
               })
             w: 6.15
             h: 5.95
@@ -229,13 +235,13 @@ bands:
               - text: '- once'
                 head: End of life, early retirement
               - table:
-                  - ['**pho2ainp, pho2aout**', 'per unit phased out', '0']
-                  - ['**ret2ainp, ret2aout**', 'per unit retired early', '0']
+                  - ['**pho2ainp, pho2aout**', 'per reservoir unit phased out', '0']
+                  - ['**ret2ainp, ret2aout**', 'per discharger unit retired early', '0']
                 columns: '(auto, 1fr, auto)'
                 small: true
               - code: |
                   aeff = list(
-                    acomm = c("LI", "WAT"),
+                    acomm = c("LIT", "WAT"),
                     stg.ncap2ainp = c(0.1, NA),
                     cinp2ainp = c(NA, 0.3)
                   )
@@ -382,15 +388,17 @@ panels:
 
   - title: '5. `@aux`, `@aeff` - auxiliary flows'
     items:
-      - text: 'Lithium for each new GWh of reservoir.'
+      - text: 'Lithium for each new GWh of reservoir, scrap when it is phased out.'
       - figure: |
           BTR <- update(BTR,
             aux = list(
-              acomm = "LI", unit = "kt"
+              acomm = c("LIT", "LIS"),
+              unit = c("kt", "kt")
             ),
             aeff = list(
-              acomm = "LI",
-              stg.ncap2ainp = 0.1
+              acomm = c("LIT", "LIS"),
+              stg.ncap2ainp = c(0.1, NA),
+              pho2aout = c(NA, 0.09)
             )
           )
           draw(BTR)
@@ -398,7 +406,7 @@ panels:
         h: 2.4
         height: 25mm
         show_code: true
-        alt: BTR using lithium per unit of new reservoir
+        alt: BTR using lithium per unit of new reservoir and releasing scrap at its end of life
 
   - title: '6. `olife`, `@capacity` - life, stock'
     items:
@@ -506,10 +514,11 @@ panels:
 
   - title: '`levcost()` - levelized cost'
     items:
-      - text: 'Cost of a GWh discharged, at 300 cycles a year.'
+      - text: 'Cost of a GWh discharged, at 300 cycles a year. The scrap **LIS** is a credit.'
       - figure: |
           lc <- levcost(BTR, cycles = 300,
-            fuel_costs = c(ELC = 0.04, LI = 20)
+            fuel_costs = c(ELC = 0.04,
+                           LIT = 20, LIS = 10)
           )
           autoplot(lc, type = "npv",
             cost_unit = "USD/MWh")
@@ -538,7 +547,8 @@ panels:
             desc = "Battery",
             commodity = "ELC",
             aux = list(
-              acomm = "LI", unit = "kt"
+              acomm = c("LIT", "LIS"),
+              unit = c("kt", "kt")
             ),
             seff = list(
               inp.eff = 0.95,
@@ -553,8 +563,9 @@ panels:
             ),
             fixom = list(out.fixom = 5),
             aeff = list(
-              acomm = "LI",
-              stg.ncap2ainp = 0.1
+              acomm = c("LIT", "LIS"),
+              stg.ncap2ainp = c(0.1, NA),
+              pho2aout = c(NA, 0.09)
             ),
             olife = 15,
             capacity = list(

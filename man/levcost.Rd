@@ -59,7 +59,9 @@ solved scenario.}
 \item{\code{fuel_costs}}{Named numeric vector \code{[commodity -> cost]}
 for input commodities not found in \code{repo}. Auxiliary
 commodities consumed by the process (aux inputs) can be priced the
-same way; unnamed ones are supplied at zero cost.}
+same way; unnamed ones are supplied at zero cost. The price of an
+auxiliary output of a \code{storage} or a \code{trade} is a credit,
+the component \code{export}; an unnamed one earns nothing.}
 \item{\code{autocomplete}}{Logical, default \code{FALSE}
 (\code{repository}/\code{model} methods). When \code{TRUE}, input
 commodities without a supply in the container are auto-supplied

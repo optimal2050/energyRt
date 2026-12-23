@@ -64,8 +64,7 @@ utils::globalVariables(
 .draw_arrow_label <- function(label, x0, x1, y_line, fontsize = 10,
                               pad_alpha = 0.75, col = "black",
                               gap = grid::unit(0.8, "mm"), lwd = 2,
-                              side = c("centre", "input", "output"),
-                              far = FALSE) {
+                              side = c("centre", "input", "output")) {
   side <- match.arg(side)
   if (length(label) == 0L || is.na(label) || !nzchar(label)) return(invisible(NULL))
   cx <- (x0 + x1) / 2
@@ -83,10 +82,6 @@ utils::globalVariables(
     # box edge is at x0 (arrow leaves the box to the right)
     inner <- cx - w_npc / 2
     if (inner < x0 + margin) cx <- x0 + margin + w_npc / 2
-  }
-  # `far`: at the end of the arrow away from the box
-  if (far && w_npc < x1 - x0) {
-    cx <- switch(side, input = x0 + w_npc / 2, output = x1 - w_npc / 2, cx)
   }
   # half the arrow's own stroke, so `gap` is measured from the line's EDGE
   half_lwd <- grid::unit(lwd / 96 / 2, "inches")
@@ -2930,6 +2925,35 @@ make_label <- function(
     numeric(1))) + 0.014
 }
 
+# Lines of parameters a part box has room for.
+#' @noRd
+.draw_part_max_lines <- function(box_height, cex = 1) {
+  pt <- function(p) grid::convertHeight(grid::unit(p, "pt"), "npc",
+                                        valueOnly = TRUE)
+  lines_y <- max(0.04, pt(8 * cex + 3))
+  max(8L, as.integer((box_height * 0.5 * 0.75 - lines_y) / pt(5.5 * cex * 1.1)))
+}
+
+# The values of the flows, each added to the box of the part that drives it:
+# the prefix of the parameter, or the capacity `pho2*` and `ret2*` count.
+#' @noRd
+.draw_part_flows <- function(part_boxes, flows, col) {
+  rows <- do.call(rbind, Map(function(d, k) {
+    if (is.null(d) || nrow(d) == 0) return(NULL)
+    txt <- strsplit(as.character(d$lab_par), "\n", fixed = TRUE)
+    data.frame(text = unlist(txt), name = rep(d$ioname, lengths(txt)), col = k)
+  }, flows, col))
+  rows <- rows[!is.na(rows$text) & nzchar(rows$text), , drop = FALSE]
+  if (is.null(rows) || nrow(rows) == 0) return(part_boxes)
+  part <- c(cinp = "inp", inp = "inp", stg = "stg", pho = "stg",
+            cout = "out", out = "out", ret = "out")[
+              sub("^([a-z]+).*$", "\\1", rows$text)]
+  lapply(part_boxes, function(b) {
+    b$flows <- rows[part %in% b$id, , drop = FALSE]
+    b
+  })
+}
+
 # Inner part boxes for multi-part processes (storage): up to three fixed
 # slots -- charger | reservoir | discharger -- inside the main box, each a
 # small rounded box with a bold title and its own parameter lines.
@@ -3016,16 +3040,31 @@ make_label <- function(
         x = cx, y = y_mid - h / 2 + 0.012, just = c("centre", "bottom"),
         gp = gpar(fontsize = 5.5 * cex, lineheight = 1.1, col = "red3"))
     }
-    max_lines <- max(8L, as.integer((h * 0.75 - lines_y) / line_h))
+    col <- rep("black", length(lines))
+    size <- rep(5.5 * cex, length(lines))
+    if (NROW(b$flows)) {
+      # with the name of the flow where it fits, in the color of its arrow
+      width <- function(s) max(vapply(s, function(k) grid::convertWidth(
+        grid::grobWidth(grid::textGrob(k, gp = gpar(fontsize = 5.5 * cex))),
+        "npc", valueOnly = TRUE), numeric(1)))
+      txt <- paste0(b$flows$text, " (", b$flows$name, ")")
+      if (width(txt) > w - 0.012) txt <- b$flows$text
+      lines <- c(lines, txt)
+      col <- c(col, b$flows$col)
+      size <- c(size, rep(5.5 * cex * min(1, (w - 0.012) / width(txt)),
+                          length(txt)))
+    }
+    max_lines <- .draw_part_max_lines(box_height, cex)
     if (length(lines) > max_lines) {
       lines <- c(lines[seq_len(max_lines - 1L)], "...")
     }
+    k <- seq_along(lines)
     if (length(lines)) {
       grid::grid.text(
-        paste(lines, collapse = "\n"),
-        x = cx - w / 2 + 0.006, y = y_mid + h / 2 - lines_y,
+        lines, x = cx - w / 2 + 0.006,
+        y = y_mid + h / 2 - lines_y - (k - 1) * line_h,
         just = c("left", "top"),
-        gp = gpar(fontsize = 5.5 * cex, lineheight = 1.1))
+        gp = gpar(fontsize = size[k], col = col[k]))
     }
   }
 
@@ -3262,27 +3301,49 @@ draw_process <- function(
         act_x <- mid + 0.02
       }
       if (identical(brackets, "flow")) show_iuao_labels <- FALSE
-      # inner part boxes leave room for the values of the arrows beside them
-      # where the box is wide enough; otherwise the values go outside, under
-      # each arrow
-      lab_outside <- FALSE
+      # The row of inner part boxes is centred, with equal margins for the
+      # values of the arrows whether or not there are any, so its place does
+      # not depend on the flows. Where the margins do not fit, the row takes
+      # the width of the box and each value goes into the box of its part,
+      # unless the lines are too many for it and the values fit beside.
       part_span <- 0.5 + c(-1, 1) * (box_width / 2 - 0.015)
       if (!is.null(part_boxes)) {
-        w_inp <- max(single_w(aux_inputs), single_w(weather_factors), w_sin)
-        w_out <- max(single_w(aux_outputs), w_sout)
-        edge <- 0.5 + c(-1, 1) * box_width * 0.48
-        span <- c(if (w_inp > 0) edge[1] + w_inp + 0.01 else part_span[1],
-                  if (w_out > 0) edge[2] - w_out - 0.01 else part_span[2])
-        need <- 3 * .draw_part_width(part_boxes, lab_w, label_size / 6) +
-          2 * .draw_part_gap
-        lab_outside <- diff(span) < need
-        if (!lab_outside) part_span <- span
-      }
-      # the name of a flow and the value under the arrow above it share a row
-      # when the arrows are close: the name then keeps to the far end
-      side_by_side <- function(n) {
-        lab_outside && n > 1 && box_height / (n + 1) < grid::convertHeight(
-          grid::unit(1.2 * (10 + label_size) + 5, "pt"), "npc", valueOnly = TRUE)
+        cex <- label_size / 6
+        room <- max(single_w(aux_inputs), single_w(aux_outputs),
+                    single_w(weather_factors), w_sin, w_sout)
+        part_w <- .draw_part_width(part_boxes, lab_w, cex)
+        # the row between margins of `room`, or NULL where parts of width `w`
+        # do not fit
+        row_between <- function(room, w) {
+          span <- 0.5 + c(-1, 1) * (box_width * 0.48 - room - 0.01)
+          if (diff(span) >= 3 * w + 2 * .draw_part_gap) span
+        }
+        span <- row_between(
+          max(room, lab_w("stg.ncap2ainp: 0.00")),
+          max(part_w, lab_w("stg.invcost: 000/000", 5.5 * cex) + 0.014))
+        if (is.null(span)) {
+          filled <- .draw_part_flows(
+            part_boxes,
+            list(aux_inputs, aux_outputs, weather_factors),
+            c(arrow_aux_color, arrow_aux_color, arrow_weather_color))
+          rows <- max(vapply(filled, function(b)
+            length(b$lines) + NROW(b$flows), numeric(1)))
+          if (rows > .draw_part_max_lines(box_height, cex)) {
+            span <- row_between(room, part_w)
+          }
+        }
+        if (!is.null(span)) {
+          part_span <- span
+        } else {
+          part_boxes <- filled
+          no_value <- function(d) {
+            if (!is.null(d) && nrow(d) > 0) d$lab_par <- NA_character_
+            d
+          }
+          aux_inputs <- no_value(aux_inputs)
+          aux_outputs <- no_value(aux_outputs)
+          weather_factors <- no_value(weather_factors)
+        }
       }
 
       # NB this IGNORES `fontsize` and returns the constant `font_spacing`. It
@@ -3480,28 +3541,19 @@ draw_process <- function(
             .draw_arrow_label(
               arrow_labels[inputs$ioname[i]],
               x0 = 0.5 - 0.5 * box_width - arrow_length, x1 = x_pos,
-              y_line = y_pos, side = "input", far = side_by_side(n_inputs)
+              y_line = y_pos, side = "input"
             )
 
 
             # Add label near the dot, inside the box
-            if (lab_outside) {
-              grid::grid.text(
-                inputs$lab_par[i],
-                x = x_pos - 0.008, y = y_pos - 0.01,
-                just = c("right", "top"),
-                gp = gpar(fontsize = inputs$label_font[i])
-              )
-            } else {
-              grid::grid.text(
-                inputs$lab_par[i],
-                x = 0.5 - box_width * 0.48 + inputs$label_hjust[i] +
-                  if (burns) flame_r * 0.8 else 0,
-                y = y_pos + inputs$label_vjust[i] + .00,
-                just = "left",
-                gp = gpar(fontsize = inputs$label_font[i])
-              )
-            }
+            grid::grid.text(
+              inputs$lab_par[i],
+              x = 0.5 - box_width * 0.48 + inputs$label_hjust[i] +
+                if (burns) flame_r * 0.8 else 0,
+              y = y_pos + inputs$label_vjust[i] + .00,
+              just = "left",
+              gp = gpar(fontsize = inputs$label_font[i])
+            )
           } # end for (i in seq_len(n_inputs))
 
           inp_arrow_spacing <- diff(inputs$y) |> mean(na.rm = TRUE)
@@ -3734,26 +3786,17 @@ draw_process <- function(
             .draw_arrow_label(
               arrow_labels[out_pars$ioname[i]],
               x0 = x_pos, x1 = 0.5 + 0.5 * box_width + arrow_length,
-              y_line = y_pos, side = "output", far = side_by_side(n_outputs)
+              y_line = y_pos, side = "output"
             )
 
             # Add label near the dot, inside the box
-            if (lab_outside) {
-              grid::grid.text(
-                out_pars$lab_par[i],
-                x = x_pos + 0.008, y = y_pos - 0.01,
-                just = c("left", "top"),
-                gp = gpar(fontsize = out_pars$label_font[i])
-              )
-            } else {
-              grid::grid.text(
-                out_pars$lab_par[i],
-                x = 0.5 + box_width * 0.48 + out_pars$label_hjust[i],
-                y = y_pos + out_pars$label_vjust[i] + .00,
-                just = "right",
-                gp = gpar(fontsize = out_pars$label_font[i])
-              )
-            }
+            grid::grid.text(
+              out_pars$lab_par[i],
+              x = 0.5 + box_width * 0.48 + out_pars$label_hjust[i],
+              y = y_pos + out_pars$label_vjust[i] + .00,
+              just = "right",
+              gp = gpar(fontsize = out_pars$label_font[i])
+            )
           } # end for (i in seq_len(n_outputs))
 
           # the arrows leave from under the border: the edge is stroked again

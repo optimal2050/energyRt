@@ -227,6 +227,54 @@ test_that("auxiliary inputs of a trade are priced", {
                0.03 * 20 / 0.95, tolerance = 1e-10)
 })
 
+test_that("a trade keeps the annuity of the year it was built", {
+  inv <- data.frame(region = rep(c("R1", "R2"), each = 2),
+                    year = rep(c(2020, 2024), 2), invcost = c(100, 60, 80, 20))
+  f <- function(m, life) suppressMessages(suppressWarnings(levcost(
+    .lct_line(invcost = inv, vintage = data.frame(olife = life)),
+    discount = 0.05, horizon = newHorizon(period = 2020:2024), method = m,
+    verbose = FALSE)))$cost_yearly$eac
+  # both ends pay, at their cost in 2020, 2022 and 2024
+  expect_equal(f("analytic", 2L),
+               c(180, 180, 130, 130, 80) * 0.05 / (1 - 1.05^-2),
+               tolerance = 1e-10)
+  skip_if_no_solver()
+  for (life in c(2L, 10L))
+    expect_equal(f("analytic", life), f("solve", life), tolerance = .lct_tol,
+                 info = as.character(life))
+})
+
+test_that("an auxiliary output of a trade with a price is a credit", {
+  line <- function(...) .lct_line(
+    routes = data.frame(src = "R1", dst = "R2"),
+    trade = data.frame(teff = 0.95, af.up = 0.6),
+    aux = data.frame(acomm = c("HEAT", "SCRAP")),
+    aeff = data.frame(acomm = c("HEAT", "SCRAP"), region = c(NA, "R2"),
+                      cdst2aout = c(0.02, NA), pho2aout = c(NA, 3)),
+    vintage = data.frame(olife = 2L))
+  f <- function(fc, m = "analytic", h = 2020:2023) suppressMessages(
+    suppressWarnings(levcost(line(), discount = 0.05, fuel_costs = fc,
+                             horizon = newHorizon(period = h), method = m,
+                             verbose = FALSE)))
+  cr <- function(x) {
+    d <- x$cost_breakdown
+    d$value[d$component == "export"]
+  }
+  expect_equal(cr(f(c(HEAT = 20))), rep(-0.02 * 20 / 0.95, 4),
+               tolerance = 1e-10)
+  expect_equal(cr(f(c(SCRAP = 400))),
+               -3 * 400 / (8760 * 0.6 * 0.95) * c(0, 0, 1, 1 / 1.05),
+               tolerance = 1e-10)
+  expect_length(cr(f(c(ELC = 8))), 0L)
+  skip_if_no_solver()
+  fc <- c(ELC = 8, HEAT = 20, SCRAP = 400)
+  a <- f(fc)
+  s <- f(fc, "solve")
+  m <- merge(a$cost_breakdown, s$cost_breakdown, by = c("component", "year"))
+  expect_equal(nrow(m), 20L)
+  expect_equal(m$value.x, m$value.y, tolerance = .lct_tol)
+})
+
 test_that("analytic equals solve with a price and auxiliary inputs", {
   skip_if_no_solver()
   h <- newHorizon(period = 2020:2024)

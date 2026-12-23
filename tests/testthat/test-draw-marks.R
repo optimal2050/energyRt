@@ -268,8 +268,8 @@ test_that("a storage labels every weather factor, its first fill and cap2act", {
   expect_equal(sum(txt == "LI"), 1L)
 })
 
-test_that("values of a storage's flows go inside the box where there is room", {
-  at <- function(object, ...) {
+test_that("the parts of a storage keep their place whatever its flows are", {
+  labels <- function(object, ...) {
     grDevices::pdf(NULL, width = 7, height = 6)
     on.exit(grDevices::dev.off(), add = TRUE)
     grid::grid.newpage()
@@ -277,14 +277,51 @@ test_that("values of a storage's flows go inside the box where there is room", {
     g <- grid::grid.grab()
     walk <- function(x) if (inherits(x, "text")) list(x) else
       unlist(lapply(x$children, walk), recursive = FALSE)
-    k <- Filter(function(x) any(grepl("ncap2ainp", x$label)), walk(g))[[1]]
-    as.numeric(k$x)
+    walk(g)
   }
-  stg <- newStorage("BAT", commodity = "ELC", duration = 4,
-    aux = data.frame(acomm = "LI"),
-    aeff = data.frame(acomm = "LI", stg.ncap2ainp = 0.5))
-  expect_gt(at(stg, box_width = 0.7), 0.5 - 0.7 / 2)
-  expect_lt(at(stg, box_width = 0.25), 0.5 - 0.25 / 2)
+  at <- function(txt, pattern) {
+    k <- Filter(function(x) any(grepl(pattern, x$label)), txt)[[1]]
+    list(x = as.numeric(k$x)[1], col = k$gp$col[grep(pattern, k$label)[1]],
+         label = grep(pattern, k$label, value = TRUE)[1])
+  }
+  bare <- newStorage("BAT", commodity = "ELC", duration = 4,
+                     seff = data.frame(inp.eff = 0.9),
+                     af = data.frame(out.af.lo = 0, out.af.up = 1))
+  full <- update(bare,
+    aux = data.frame(acomm = c("LIT", "LIS")),
+    aeff = data.frame(acomm = c("LIT", "LIS"), stg.ncap2ainp = c(0.5, NA),
+                      pho2aout = c(NA, 0.4)),
+    weather = data.frame(weather = "W1", out.waf.lo = 1, out.waf.up = 1))
+  parts <- c("charger", "reservoir", "discharger")
+  for (w in c(0.4, 0.85)) {
+    b <- labels(bare, box_width = w)
+    f <- labels(full, box_width = w)
+    x <- vapply(parts, function(p) at(f, paste0("^", p))$x, numeric(1))
+    expect_equal(vapply(parts, function(p) at(b, paste0("^", p))$x, numeric(1)), x)
+    expect_equal(unname(x[2]), 0.5)
+    inp <- at(f, "stg.ncap2ainp")
+    if (w == 0.85) {
+      # beside the arrow
+      expect_equal(inp$label, "stg.ncap2ainp: 0.50")
+      expect_lt(inp$x, x[["charger"]])
+    } else {
+      # in the box of its part, in the color of the arrow
+      expect_gt(inp$x, x[["charger"]])
+      expect_equal(inp$col, "royalblue4")
+      expect_gt(at(f, "pho2aout")$x, x[["charger"]])
+      expect_lt(at(f, "pho2aout")$x, x[["discharger"]])
+      expect_gt(at(f, "out.waf.up")$x, x[["reservoir"]])
+      expect_equal(at(f, "out.waf.up")$col, "forestgreen")
+    }
+  }
+  # too many lines for the boxes: the values stay beside the arrows
+  crowd <- update(full,
+    aux = data.frame(acomm = paste0("A", 1:25)),
+    aeff = data.frame(acomm = paste0("A", 1:25), stg.cap2ainp = 1))
+  f <- labels(crowd, box_width = 0.55)
+  expect_lt(at(f, "stg.cap2ainp")$x, at(f, "^charger")$x)
+  f <- labels(full, box_width = 0.55)
+  expect_gt(at(f, "stg.ncap2ainp")$x, at(f, "^charger")$x)
 })
 
 test_that("a technology writes its stock and retirement at the bottom", {

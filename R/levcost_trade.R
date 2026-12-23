@@ -29,10 +29,12 @@
 #   sent      = cap2act * utilisation      (utilisation is `@trade$af.up`)
 #   delivered = sent * teff
 #   input     = price * sent + sum(aux price * aux input)
-#   LCOT      = (sum_endpoints(eac + fixom) + varom * sent + input) / delivered
+#   export    = sum(aux price * aux output)
+#   LCOT      = (sum_endpoints(eac + fixom) + varom * sent + input - export)
+#               / delivered
 #
-# `input` is there only when something in it has a price: without one the
-# result is the cost of transport alone.
+# `input` and `export` are there only when something in them has a price:
+# without one the result is the cost of transport alone.
 #
 # Note `cap2act` on a trade is a SCALAR defaulting to 1, not the 8760 that a
 # storage part carries -- with the default, capacity and annual activity are
@@ -113,21 +115,23 @@
   df
 }
 
-#' Yearly cost of the auxiliary inputs of one unit of capacity
+#' Yearly value of the auxiliary inputs (`ainp`) or outputs (`aout`) of one unit
+#' of capacity
 #'
-#' The flow links are per unit SENT, at either end. `ncap2ainp` is paid when the
-#' capacity is built and `pho2ainp` when it reaches the end of its life, in the
+#' The flow links are per unit SENT, at either end. `ncap2*` counts when the
+#' capacity is built and `pho2*` when it reaches the end of its life, in the
 #' region of the row. Nothing retires early here.
 #' @noRd
-.lct_aux_cost <- function(ctx, sent) {
+.lct_aux_cost <- function(ctx, sent, built, ended, side = c("ainp", "aout")) {
+  side  <- match.arg(side)
   years <- ctx$hor_years
   cost  <- rep(0, length(years))
   ae <- ctx$object@aeff
-  if (!length(ctx$aux_inputs)) return(cost)
-  built <- .levcost_built(years, ctx$object, ctx$endpoints[1])
-  ended <- replace(built, 1L, 0)
-  cols  <- c("csrc2ainp", "cdst2ainp", "ncap2ainp", "pho2ainp")
-  for (a in ctx$aux_inputs) {
+  comms <- if (side == "ainp") ctx$aux_inputs else ctx$aux_outputs
+  if (!length(comms)) return(cost)
+  col  <- function(k) paste0(k, "2", side)
+  cols <- col(c("csrc", "cdst", "ncap", "pho"))
+  for (a in comms) {
     d <- ae[!is.na(ae$acomm) & as.character(ae$acomm) == a, , drop = FALSE]
     set <- rowSums(!is.na(d[, intersect(cols, names(d)), drop = FALSE])) > 0
     if ("timeslice" %in% names(d) && any(!is.na(d$timeslice[set])))
@@ -135,16 +139,29 @@
     add <- function(q, r) {
       if (any(q != 0)) cost <<- cost + q * (ctx$aux_price(a, r) %||% 0)
     }
-    add(sent * .lct_dir_series(d, "csrc2ainp", years, ctx$src, ctx$dst, 0),
+    add(sent * .lct_dir_series(d, col("csrc"), years, ctx$src, ctx$dst, 0),
         ctx$src)
-    add(sent * .lct_dir_series(d, "cdst2ainp", years, ctx$src, ctx$dst, 0),
+    add(sent * .lct_dir_series(d, col("cdst"), years, ctx$src, ctx$dst, 0),
         ctx$dst)
     for (r in ctx$endpoints) {
-      add(built * .la_series(d, "ncap2ainp", years, r, 0), r)
-      add(ended * .la_series(d, "pho2ainp", years, r, 0), r)
+      add(built * .la_series(d, col("ncap"), years, r, 0), r)
+      add(ended * .la_series(d, col("pho"), years, r, 0), r)
     }
   }
   cost
+}
+
+#' What both engines leave out: the end of a life that ends with the horizon,
+#' and the credit for the auxiliary outputs
+#' @noRd
+.lct_add_aux <- function(ctx, res) {
+  sent  <- ctx$cap2act * ctx$utilisation
+  built <- .levcost_built(ctx$hor_years, ctx$object, ctx$endpoints[1])
+  end   <- .levcost_end_after(ctx, ctx$endpoints[1])
+  .levcost_add_costs(res, list(
+    input  = .lct_aux_cost(ctx, 0 * sent, 0 * built, end),
+    export = -.lct_aux_cost(ctx, sent, built, replace(built, 1L, 0) + end,
+                            "aout")))
 }
 
 #' Closed-form levelized cost of a corridor
@@ -170,7 +187,10 @@
                       what = "invcost")
     ue  <- .la_series(object@invcost, "eac", years, rg, default = NA_real_,
                       what = "eac")
-    eac   <- eac + ifelse(!is.na(ue), ue, inv * .crf(rate, rep(span, ny)))
+    # a unit keeps the annuity of the year it was built
+    eac   <- eac + .levcost_at_build(
+      ifelse(!is.na(ue), ue, inv * .crf(rate, rep(span, ny))),
+      years, object, ends[1])
     fixom <- fixom + .la_series(object@fixom, "fixom", years, rg, default = 0,
                                 what = "fixom")
   }
@@ -189,9 +209,11 @@
                            default = 0) * sent
 
   delivered <- rep(ctx$cap2act * ctx$utilisation * ctx$teff, ny)
+  built <- .levcost_built(years, object, ends[1])
 
   .lct_result(years, eac, fixom, varom,
-              input = ctx$price * sent + .lct_aux_cost(ctx, sent),
+              input = ctx$price * sent +
+                .lct_aux_cost(ctx, sent, built, replace(built, 1L, 0)),
               annual_out = delivered)
 }
 
@@ -235,7 +257,7 @@
   object@trade  <- tr
   object@routes <- data.frame(src = src, dst = dst, stringsAsFactors = FALSE)
   object@varom  <- .lct_on_route(object@varom, src, dst)
-  object@aeff   <- .lct_on_route(object@aeff, src, dst)
+  object@aeff   <- .lct_on_route(.levcost_drop_reused(ctx), src, dst)
   off_route <- setdiff(ctx$endpoints, c(src, dst))
   object@invcost <- .lct_fill_ends(object@invcost, off_route)
   object@fixom   <- .lct_fill_ends(object@fixom, off_route)
@@ -350,8 +372,9 @@
 #'   auxiliary commodity gives its price. The commodity moved is not priced from
 #'   here: pass `price` or `fuel_costs` to charge for it.
 #' @param fuel_costs Named prices of the commodity moved and of the auxiliary
-#'   inputs (`@aeff`, `*2ainp`), which add to the component `input`. Auxiliary
-#'   outputs earn nothing.
+#'   inputs (`@aeff`, `*2ainp`), which add to the component `input`. An
+#'   auxiliary output (`*2aout`) named here earns its price, the component
+#'   `export` (negative).
 #' @param discount,base_year,horizon,solver,method,verbose As in [levcost()] for
 #'   a technology.
 #' @param ... Ignored, for signature compatibility with the technology method.
@@ -462,7 +485,7 @@ levcost_trade_ <- function(
     stop("`price` must be one number, or one per year of the horizon (",
          length(hor_years), ").", call. = FALSE)
 
-  aux_inputs <- .levcost_aux_inputs(object)
+  aux_inputs <- .levcost_aux_comms(object)
   aux_price <- .levcost_aux_pricer(aux_inputs, hor_years, fuel_costs, repo,
                                    what = paste("trade", name),
                                    verbose = verbose)
@@ -471,6 +494,7 @@ levcost_trade_ <- function(
               endpoints = ends, src = rt$src, dst = rt$dst, comm_moved = cm,
               teff = teff, utilisation = utilisation, cap2act = cap2act,
               price = price, aux_inputs = aux_inputs, aux_price = aux_price,
+              aux_outputs = .levcost_aux_credited(object, fuel_costs),
               horizon = horizon, solver = solver)
 
   run_solve <- function() .levcost_trade_extract(.levcost_trade_solve(ctx), ctx)
@@ -486,13 +510,15 @@ levcost_trade_ <- function(
                           run_solve()
                         }))
 
+  res <- .lct_add_aux(ctx, res)
+
   # taxes and subsidies by end of the corridor: the capacity pays in both, the
   # flow as consumption where it leaves and as production where it arrives
   if (length(lev)) {
     built <- .levcost_built(hor_years, object, ends[1])
     flow <- function(v) data.frame(comm = cm, year = hor_years, value = v)
     for (r in ends)
-      res <- .levcost_add_levies(res, .levcost_levy_cost(
+      res <- .levcost_add_costs(res, .levcost_levy_cost(
         .levcost_levies(lev, list(object), NULL, r, cm, list(),
                         class = "trade")$levies,
         list(targeted = FALSE,

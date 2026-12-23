@@ -47,8 +47,9 @@ auxiliary commodity gives its price. The commodity moved is not priced from
 here: pass \code{price} or \code{fuel_costs} to charge for it.}
 
 \item{fuel_costs}{Named prices of the commodity moved and of the auxiliary
-inputs (\verb{@aeff}, \verb{*2ainp}), which add to the component \code{input}. Auxiliary
-outputs earn nothing.}
+inputs (\verb{@aeff}, \verb{*2ainp}), which add to the component \code{input}. An
+auxiliary output (\verb{*2aout}) named here earns its price, the component
+\code{export} (negative).}
 
 \item{discount, base_year, horizon, solver, method, verbose}{As in \code{\link[=levcost]{levcost()}} for
 a technology.}

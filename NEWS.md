@@ -31,6 +31,12 @@ continue. Upgrading from 0.50 is not a drop-in: see *Breaking changes*.
 
 * `levcost()` of a trade counts the commodity sent at `price` or `fuel_costs`, and the auxiliary inputs at `fuel_costs` or the price of their supply, as the component `input`; it left them out. The auxiliary inputs of a storage are counted in the same way.
 
+* `levcost()` of a storage or a trade credits an auxiliary output that has a price in `fuel_costs`, as the component `export`; it earned nothing.
+
+* `levcost()` of a storage or a trade counts the auxiliary flows at the end of life (`pho2ainp`, `pho2aout`) also when the life ends with the horizon, as it does by default, discounted to the year after. They were left out.
+
+* `levcost()` of a storage or a trade whose investment cost changes over the years charges each unit at the cost of the year it was built, for its whole life; every year was charged at its own cost unless the solver was used.
+
 * Storage capacity leaves the model when its `olife` ends; it stayed to the end of the horizon. Results change in models with a storage and a horizon longer than its life.
 
 * `olife = Inf` in `newTechnology()`, `newStorage()`, `newTrade()` and `update()` means a process that never retires; it was dropped, and the process got the default life of one year.
@@ -41,7 +47,7 @@ continue. Upgrading from 0.50 is not a drop-in: see *Breaking changes*.
 
 * `check_combustion()` also lists a `combustion` beyond 1 or -1 and says why an input is listed, in the column `issue`.
 
-* `draw()` of a storage writes the values of its auxiliary and weather flows inside the box where there is room; it also shows `out.waf.*`, the `weff` factors, `ncap2stg` and `cap2act`.
+* `draw()` of a storage keeps the charger, reservoir and discharger in place whatever flows it has. The value of an auxiliary or weather flow stands beside its arrow where there is room, and in the box of its part otherwise. It also shows `out.waf.*`, the `weff` factors, `ncap2stg` and `cap2act`.
 
 * `draw()` of a trade shows `af.*`, `afs.*`, `wteff`, the costs of the route and of its ends, and the capacity bounds.
 

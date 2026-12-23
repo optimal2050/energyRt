@@ -86,7 +86,9 @@
 #'     \item{\code{fuel_costs}}{Named numeric vector \code{[commodity -> cost]}
 #'       for input commodities not found in \code{repo}. Auxiliary
 #'       commodities consumed by the process (aux inputs) can be priced the
-#'       same way; unnamed ones are supplied at zero cost.}
+#'       same way; unnamed ones are supplied at zero cost. The price of an
+#'       auxiliary output of a \code{storage} or a \code{trade} is a credit,
+#'       the component \code{export}; an unnamed one earns nothing.}
 #'     \item{\code{autocomplete}}{Logical, default \code{FALSE}
 #'       (\code{repository}/\code{model} methods). When \code{TRUE}, input
 #'       commodities without a supply in the container are auto-supplied
@@ -871,9 +873,9 @@ setMethod("levcost", "trade", function(object, comm, name, ...) {
   res
 }
 
-# Add the cost of levies to a result of the storage and trade engines.
+# Add costs by component to a result of the storage and trade engines.
 #' @noRd
-.levcost_add_levies <- function(res, cost) {
+.levcost_add_costs <- function(res, cost) {
   for (k in names(cost)) {
     if (all(cost[[k]] == 0)) next
     res$components[[k]] <- (res$components[[k]] %||% 0) + cost[[k]]
@@ -882,14 +884,42 @@ setMethod("levcost", "trade", function(object, comm, name, ...) {
   res
 }
 
+# Operational life, NA when none is declared.
+#' @noRd
+.levcost_olife <- function(object, region) {
+  tryCatch(.la_lifespan(object, region)$olife,
+           levcost_analytic_unsupported = function(e) NULL) %||% NA_real_
+}
+
+# 1 in the last year when the life of the last unit ends with the horizon,
+# discounted to the year after, in which its capacity is phased out.
+#' @noRd
+.levcost_end_after <- function(ctx, region) {
+  years <- ctx$hor_years
+  out   <- rep(0, length(years))
+  olife <- .levcost_olife(ctx$object, region)
+  if (!is.finite(olife) || olife <= 0) return(out)
+  built <- max(years[.levcost_built(years, ctx$object, region) == 1])
+  after <- max(ctx$horizon@intervals$end) + 1
+  if (built + olife <= after)
+    out[length(out)] <- 1 / (1 + ctx$discount)^(after - max(years))
+  out
+}
+
 # 1 in the years a unit is built when it is replaced at the end of its life.
 #' @noRd
 .levcost_built <- function(years, object, region) {
-  olife <- tryCatch(.la_lifespan(object, region)$olife,
-                    levcost_analytic_unsupported = function(e) NULL) %||% NA_real_
+  olife <- .levcost_olife(object, region)
   k <- if (is.finite(olife) && olife > 0) floor((years - years[1]) / olife) else
     rep(0, length(years))
   as.numeric(!duplicated(k))
+}
+
+# A yearly series at the year the unit in operation was built.
+#' @noRd
+.levcost_at_build <- function(x, years, object, region) {
+  b <- which(.levcost_built(years, object, region) == 1)
+  x[b[findInterval(seq_along(years), b)]]
 }
 
 # Taxes and subsidies of a process in a solved scenario: the levies of its model
@@ -5065,7 +5095,7 @@ plot.levcost_list <- function(x, y, ...) {
     }
     v
   }
-  rlang::hash(list(engine = paste0("levcost/", class), ver = 7L,
+  rlang::hash(list(engine = paste0("levcost/", class), ver = 9L,
                    object = object_hash(object), args = lapply(a, norm_one)))
 }
 

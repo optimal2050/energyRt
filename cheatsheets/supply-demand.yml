@@ -76,7 +76,7 @@ bands:
             items:
               - figure: |
                   draw_all(newSupply("SUP",
-                    desc = "A supply with all parameters",
+                    desc = "A supply process with all parameters",
                     commodity = "comm", unit = "unit",
                     supply = data.frame(ava.lo = 0, ava.up = Inf, cost = 0),
                     reserve = data.frame(res.lo = 0, res.up = Inf),
@@ -123,7 +123,7 @@ bands:
             items:
               - figure: |
                   draw_all(newDemand("DEM",
-                    desc = "A demand with all parameters",
+                    desc = "A demand process with all parameters",
                     commodity = "comm", unit = "unit",
                     demand = data.frame(demand = 0),
                     scale = data.frame(scale = 1),
@@ -163,7 +163,7 @@ bands:
             items:
               - figure: |
                   draw_all(newImport("IMP",
-                    desc = "An import with all parameters",
+                    desc = "An import process with all parameters",
                     commodity = "comm", unit = "unit",
                     import = data.frame(imp.lo = 0, imp.up = Inf, price = 0),
                     reserve = data.frame(res.lo = 0, res.up = Inf)))
@@ -196,7 +196,7 @@ bands:
             items:
               - figure: |
                   draw_all(newExport("EXP",
-                    desc = "An export with all parameters",
+                    desc = "An export process with all parameters",
                     commodity = "comm", unit = "unit",
                     export = data.frame(exp.lo = 0, exp.up = Inf, price = 0),
                     reserve = data.frame(res.lo = 0, res.up = Inf)))

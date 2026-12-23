@@ -105,9 +105,88 @@ test_that("a storage pays for its end of life when it is rebuilt", {
   stg <- 1 / 0.95
   expect_equal(f("out.ncap2ainp"), 0.1 * 20 * stg / 4 / 100 * c(1, 0, 1, 0),
                tolerance = 1e-10)
-  # the end of life is counted on the reservoir
-  expect_equal(f("pho2ainp"), 0.1 * 20 * stg / 100 * c(0, 0, 1, 0),
+  # the end of life is counted on the reservoir; the second unit ends with the
+  # horizon and is phased out in the year after
+  expect_equal(f("pho2ainp"), 0.1 * 20 * stg / 100 * c(0, 0, 1, 1 / 1.05),
                tolerance = 1e-10)
+})
+
+test_that("an auxiliary output with a price is a credit", {
+  stg <- 1 / 0.95
+  f <- function(col, fc = c(AUX1 = 20), h = 2020:2023, ...) levcost(
+    .lcs_aux_battery(col, vintage = data.frame(olife = 2L)), cycles = 100,
+    fuel_costs = fc, discount = 0.05, horizon = newHorizon(period = h),
+    method = "analytic", verbose = FALSE, ...)
+  cr <- function(x) {
+    d <- x$cost_breakdown
+    d$value[d$component == "export"]
+  }
+  expect_equal(cr(f("cout2aout")), -0.1 * 20 * rep(1, 4), tolerance = 1e-10)
+  expect_equal(cr(f("stg.ncap2aout")),
+               -0.1 * 20 * stg / 100 * c(1, 0, 1, 0), tolerance = 1e-10)
+  a <- f("pho2aout")
+  expect_equal(cr(a), -0.1 * 20 * stg / 100 * c(0, 0, 1, 1 / 1.05),
+               tolerance = 1e-10)
+  # the levelized cost falls by it
+  expect_equal(a$levcost$levcost, f("pho2aout", NULL)$levcost$levcost + cr(a),
+               tolerance = 1e-10)
+  # a unit that outlives the horizon is not scrapped; no price, no credit
+  expect_length(cr(f("pho2aout", h = 2020L)), 0L)
+  expect_length(cr(f("pho2aout", NULL)), 0L)
+})
+
+test_that("analytic equals solve with every auxiliary output priced", {
+  skip_if_no_solver()
+  cols <- sub("ainp$", "aout", .lcs_aux_cols)
+  fc <- stats::setNames(10 * seq_along(cols), paste0("AUX", seq_along(cols)))
+  h <- newHorizon(period = 2020:2024)
+  p <- .lcs_pair(.lcs_aux_battery(cols, vintage = data.frame(olife = 2L)),
+                 cycles = 50, price = 10, fuel_costs = fc, discount = 0.05,
+                 horizon = h)
+  m <- merge(p$a$cost_breakdown, p$s$cost_breakdown, by = c("component", "year"))
+  expect_equal(nrow(m), 25L)
+  expect_equal(m$value.x, m$value.y, tolerance = .lcs_tol)
+  # the flows of the solved model, at their prices
+  d <- as.data.frame(getData(p$s$scenario, name = "vStorageAOut", merge = TRUE,
+                             timeframe = "lowest"))
+  v <- tapply(d$value * fc[as.character(d$comm)], d$year, sum)
+  expect_equal(as.numeric(v), -p$s$cost_yearly$export, tolerance = 1e-4)
+
+  # a commodity taken in and released is paid for and credited in full
+  re <- .lcs_battery(vintage = data.frame(olife = 2L),
+    aux = data.frame(acomm = "LIT"),
+    aeff = data.frame(acomm = "LIT", stg.ncap2ainp = 0.1, pho2aout = 0.09))
+  p <- .lcs_pair(re, cycles = 50, fuel_costs = c(LIT = 2000), discount = 0.05,
+                 horizon = h)
+  m <- merge(p$a$cost_breakdown, p$s$cost_breakdown, by = c("component", "year"))
+  expect_equal(nrow(m), 25L)
+  expect_equal(m$value.x, m$value.y, tolerance = .lcs_tol)
+})
+
+test_that("a storage keeps the annuity of the year it was built", {
+  y <- c(2020, 2024)
+  f <- function(inv, m = "analytic", life = 2L) suppressMessages(
+    suppressWarnings(levcost(
+      .lcs_battery(invcost = inv, vintage = data.frame(olife = life)),
+      cycles = 100, discount = 0.05, horizon = newHorizon(period = 2020:2024),
+      method = m, verbose = FALSE)))
+  cases <- list(
+    falling = data.frame(year = y, stg.invcost = c(100, 60),
+                         out.invcost = c(50, 30), inp.invcost = c(20, 40)),
+    eac = data.frame(year = y, stg.eac = c(12, 4), out.eac = c(6, 2)),
+    wacc = data.frame(year = y, stg.invcost = 100, out.invcost = 50,
+                      stg.wacc = c(0.04, 0.12), out.wacc = c(0.06, 0.1)))
+  e <- f(cases$eac)$cost_yearly$eac
+  expect_equal(e, e[c(1, 1, 3, 3, 5)], tolerance = 1e-12)
+  # of the costs in 2020, 2022 and 2024
+  expect_equal(e[c(3, 5)] / e[1], c(8 + 4 / 4, 4 + 2 / 4) / (12 + 6 / 4),
+               tolerance = 1e-10)
+  expect_equal(stats::sd(f(cases$falling, life = 10L)$cost_yearly$eac), 0)
+  skip_if_no_solver()
+  for (k in names(cases)) for (life in c(2L, 10L))
+    expect_equal(f(cases[[k]], life = life)$cost_yearly$eac,
+                 f(cases[[k]], "solve", life)$cost_yearly$eac,
+                 tolerance = .lcs_tol, info = paste(k, life))
 })
 
 test_that("an auxiliary input without a price is reported", {

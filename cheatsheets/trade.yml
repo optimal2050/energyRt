@@ -146,7 +146,7 @@ bands:
                   ae[[paste0(x[k], "2aout")]] <- ifelse(ae$acomm == ao[k], 0, N)
                 }
                 TRD <- newTrade("TRD",
-                  desc = "An overengineered trade with all parameters that draw() shows",
+                  desc = "An overengineered trade process with all parameters that draw() shows",
                   commodity = "comm",
                   routes = data.frame(src = "R1", dst = "R2"),
                   trade = data.frame(ava.lo = 0, ava.up = Inf, af.lo = 0,
@@ -166,6 +166,13 @@ bands:
                   box_height = 0.86, arrow_length = 0.18, font_spacing = 0.028,
                   process_name_fontsize = 10, process_desc_fontsize = 7.5,
                   label_size = 7)
+                # the note in the center of the box
+                grid::grid.circle(0.5, 0.53, grid::unit(0.92, "inches"),
+                  gp = grid::gpar(fill = grDevices::adjustcolor("white", 0.9), col = NA))
+                grid::grid.text(
+                  "Every parameter\nat once",
+                  0.5, 0.53, gp = grid::gpar(fontsize = 11.5, col = "grey30",
+                    fontface = "italic", lineheight = 1.1))
               })
             w: 6.15
             h: 5.95
