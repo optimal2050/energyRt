@@ -1,312 +1,583 @@
-# Sheet: supply and demand, every slot of both classes.
-# Code lines: <= 56 characters in the top band, <= 42 in a column.
-title: Supply & demand
-subtitle: 'Where commodities enter and leave the model: domestic sources, resources, price steps and exogenous demand'
-full_class: [supply, demand]
+# Sheet: supply, demand, import and export, the classes where a commodity
+# enters or leaves the model. Page 1 shows every parameter of each class
+# (`bands`); page 2 builds the objects up, one feature per step.
+# Code lines: <= 42 characters in a column.
+title: Supply, demand, import & export
+subtitle: 'The energyRt classes at the edges of the model: **supply** and **import** bring a commodity in, **demand** and **export** take it out'
+full_class: [supply, demand, import, export]   # report and require every slot
 accent: '#9A7D0A'
 pages: 2
-base: 7.6
-names_only: true
+columns: 5   # page columns
+base: 7.0   # body text size, pt
 
+setup: |
+  # figures take the whole canvas, the call printed as `draw(X)`
+  draw <- function(object, ...) energyRt::draw(
+    object, ..., area = "fill", box_width = 0.42, arrow_length = 0.3, box_lwd = 2,
+    # room below the box for the rail of a cluster
+    box_height = if (nrow(object@cluster)) 0.6 else 0.72, font_spacing = 0.07,
+    process_name_fontsize = 10.5, process_desc_fontsize = 7.5, label_size = 8)
+  # one figure of page 1
+  draw_all <- function(object) energyRt::draw(
+    object, area = "fill", box_width = 0.46, box_height = 0.76, arrow_length = 0.27,
+    font_spacing = 0.06, process_name_fontsize = 10.5, process_desc_fontsize = 7, label_size = 8)
+
+# Page 1: every parameter of the four classes, explained under each figure.
 bands:
-  - widths: [1.3fr, 1.4fr, 1.3fr]
+  - widths: [1.25fr, 1fr]
     panels:
-      - title: Build
+      - title: How to read the figures
         items:
-          - code: |
-              SUP_COA <- newSupply("SUP_COA", desc = "Domestic coal",
-                commodity = "COA", unit = "PJ",
-                supply = data.frame(region = c("R1", "R2"),
-                  ava.up = c(400, 150),     # PJ per timeslice
-                  cost = c(2.5, 3.0)),      # per PJ
-                reserve = data.frame(region = c("R1", "R2"),
-                  res.up = c(8000, 2000)))  # over the horizon
-          - code: |
-              SUP_GAS <- newSupply("SUP_GAS", commodity = "GAS",
-                supply = data.frame(ava.up = 600))
-              SUP_GAS <- asSupplyCurve(SUP_GAS, range = c(4, 12),
-                nsteps = 4)                 # 4 price steps
-          - code: |
-              DEM_ELC <- newDemand("DEM_ELC", desc = "Power demand",
-                commodity = "ELC", unit = "GWh",
-                demand = data.frame(
-                  year = c(2025, 2050),       # interpolated
-                  demand = c(100, 180)))      # per timeslice
-      - title: Anatomy
+          - side:
+              - - text: ''
+                  head: Arrows
+                - table:
+                    - ['**red**', 'the commodity']
+                    - ['**green**', 'weather series']
+                    - ['**out of the box**', 'enters the model']
+                    - ['**into the box**', 'leaves the model']
+                  small: true
+              - - text: ''
+                  head: Places
+                - table:
+                    - ['**at the arrow**', 'bounds and price of the flow']
+                    - ['**center**', 'total over the horizon; demand scale']
+                    - ['**weather arrow**', 'weather factors']
+                  small: true
+              - - text: ''
+                  head: Numbers
+                - table:
+                    - ['**in the figures**', 'default values']
+                    - ['**in the tabs**', 'default values, last column']
+                    - ['**lo/up/fx**', 'lower, upper, fixed (both) bound']
+                    - ['**–**', 'not set']
+                  small: true
+      - title: Common to the four classes
         items:
-          - gallery:
-              - figure: draw(SUP_COA)
-                caption: '`draw(SUP_COA)` **supply**: availability, cost, reserve'
-              - figure: draw(SUP_GAS, cluster = "S4")
-                caption: '**price step** 4 of 4'
-              - figure: draw(DEM_ELC)
-                caption: '`draw(DEM_ELC)` **demand**: what must be delivered'
-            ncol: 3
-            w: 4.2
-            h: 3.4
-            height: 46mm
-          - text: 'A supply is open on the left (nothing flows in), a demand on the right. Each price step of a curve is a cluster with its own `ava` and `cost`.'
-      - title: Identities
+          - side:
+              - - text: ''
+                  head: Flow
+                - table:
+                    - ['**@commodity**', 'one commodity per object']
+                    - ['**amounts**', 'in a timeslice, not a year']
+                    - ['**capacity**', 'none']
+                  small: true
+              - - text: ''
+                  head: Keys, empty = all
+                - table:
+                    - ['**cluster**', 'price step or share']
+                    - ['**region**', 'where it applies']
+                    - ['**year, timeslice**', 'when it applies']
+                  small: true
+  - widths: [1.36fr, 1fr, 1fr, 1fr]
+    panels:
+      - stack:
+          - title: '**supply** - domestic source'
+            items:
+              - figure: |
+                  draw_all(newSupply("SUP",
+                    desc = "A supply with all parameters",
+                    commodity = "comm", unit = "unit",
+                    supply = data.frame(ava.lo = 0, ava.up = Inf, cost = 0),
+                    reserve = data.frame(res.lo = 0, res.up = Inf),
+                    weather = data.frame(weather = "wth",
+                      wava.lo = 1, wava.up = 1)))
+                w: 3.7
+                h: 2.75
+                height: 56mm
+                show_call: false
+                alt: A supply with every parameter that draw() can label, at its default
+          - title: '`@supply` - availability, cost'
+            items:
+              - table:
+                  - ['**ava.lo/up/fx**', 'amount in a timeslice', '0/∞/–']
+                  - ['**cost**', 'per unit supplied', '0']
+                columns: '(auto, 1fr, auto)'
+                small: true
+              - code: |
+                  supplied >= ava.lo
+                  supplied <= ava.up
+                  costs = cost * supplied
+                eval: false
+          - title: '`@reserve` - total resource'
+            items:
+              - text: 'Over the horizon, for each **region**.'
+              - table:
+                  - ['**res.lo/up/fx**', 'cumulative amount', '0/∞/–']
+                columns: '(auto, 1fr, auto)'
+                small: true
+          - title: '`@weather` - weather factors'
+            items:
+              - table:
+                  - ['**weather**', 'name of the series', '–']
+                  - ['**wava.lo/up/fx**', 'of **ava.lo/up/fx**', '1/1/–']
+                  - ['**unit**', 'unit expected from the series', '–']
+                  - ['**transform**', 'function of the series to use', '–']
+                columns: '(auto, 1fr, auto)'
+                small: true
+              - code: |
+                  supplied <= ava.up * wava.up * series
+                eval: false
+      - stack:
+          - title: '**demand** - what must be delivered'
+            items:
+              - figure: |
+                  draw_all(newDemand("DEM",
+                    desc = "A demand with all parameters",
+                    commodity = "comm", unit = "unit",
+                    demand = data.frame(demand = 0),
+                    scale = data.frame(scale = 1),
+                    weather = data.frame(weather = "wth", wdem = 1)))
+                w: 3.6
+                h: 2.75
+                height: 56mm
+                show_call: false
+                alt: A demand with every parameter that draw() can label, at its default
+          - title: '`@demand` - amount'
+            items:
+              - table:
+                  - ['**demand**', 'amount in a timeslice', '0']
+                columns: '(auto, 1fr, auto)'
+                small: true
+          - title: '`@scale` - factor by year'
+            items:
+              - text: 'By **region** and **year**, multiplies **@demand**.'
+              - table:
+                  - ['**scale**', 'factor, or level of a shape', '1']
+                columns: '(auto, 1fr, auto)'
+                small: true
+          - title: '`@weather` - weather factors'
+            items:
+              - table:
+                  - ['**weather**', 'name of the series', '–']
+                  - ['**wdem**', 'of **demand**', '1']
+                  - ['**unit, transform**', 'as in **supply**', '–']
+                columns: '(auto, 1fr, auto)'
+                small: true
+              - code: |
+                  delivered = demand * scale *
+                    wdem * series
+                eval: false
+      - stack:
+          - title: '**import** - from the rest of the world'
+            items:
+              - figure: |
+                  draw_all(newImport("IMP",
+                    desc = "An import with all parameters",
+                    commodity = "comm", unit = "unit",
+                    import = data.frame(imp.lo = 0, imp.up = Inf, price = 0),
+                    reserve = data.frame(res.lo = 0, res.up = Inf)))
+                w: 3.6
+                h: 2.75
+                height: 56mm
+                show_call: false
+                alt: An import with every parameter that draw() can label, at its default
+          - title: '`@import` - amount, price'
+            items:
+              - table:
+                  - ['**imp.lo/up/fx**', 'amount in a timeslice', '0/∞/–']
+                  - ['**price**', 'paid per unit', '0']
+                columns: '(auto, 1fr, auto)'
+                small: true
+              - code: |
+                  imported >= imp.lo
+                  imported <= imp.up
+                  costs = price * imported
+                eval: false
+          - title: '`@reserve` - total import'
+            items:
+              - text: 'Over the horizon, all regions together.'
+              - table:
+                  - ['**res.lo/up/fx**', 'cumulative amount', '0/∞/–']
+                columns: '(auto, 1fr, auto)'
+                small: true
+      - stack:
+          - title: '**export** - to the rest of the world'
+            items:
+              - figure: |
+                  draw_all(newExport("EXP",
+                    desc = "An export with all parameters",
+                    commodity = "comm", unit = "unit",
+                    export = data.frame(exp.lo = 0, exp.up = Inf, price = 0),
+                    reserve = data.frame(res.lo = 0, res.up = Inf)))
+                w: 3.6
+                h: 2.75
+                height: 56mm
+                show_call: false
+                alt: An export with every parameter that draw() can label, at its default
+          - title: '`@export` - amount, price'
+            items:
+              - table:
+                  - ['**exp.lo/up/fx**', 'amount in a timeslice', '0/∞/–']
+                  - ['**price**', 'received per unit', '0']
+                columns: '(auto, 1fr, auto)'
+                small: true
+              - code: |
+                  exported >= exp.lo
+                  exported <= exp.up
+                  costs = -price * exported
+                eval: false
+          - title: '`@reserve` - total export'
+            items:
+              - text: 'Over the horizon, all regions together.'
+              - table:
+                  - ['**res.lo/up/fx**', 'cumulative amount', '0/∞/–']
+                columns: '(auto, 1fr, auto)'
+                small: true
+  - widths: [1.36fr, 1fr, 1fr, 1fr]
+    panels:
+      - title: '`@cluster` - price steps'
+        items:
+          - text: 'Of **supply**, **import**, **export**; written by `asSupplyCurve()`, `asImportCurve()`, `asExportCurve()`.'
+          - table:
+              - ['**cluster, desc**', 'label, description', '–']
+              - ['**region**', 'where the step exists', 'all']
+              - ['**act.share.lo/up/fx**', 'share of the step in the flow', '–']
+              - ['**order**', 'order of the steps', '–']
+            columns: '(auto, 1fr, auto)'
+            small: true
+      - title: '`@cluster` - shares of a demand'
+        items:
+          - text: 'Splits one total between finer regions.'
+          - table:
+              - ['**cluster, desc**', 'label, description', '–']
+              - ['**region**', 'where the share lands, required', '–']
+              - ['**dem.share.fx**', 'share of the total; sum to 1', '–']
+              - ['**order**', 'order of the shares', '–']
+            columns: '(auto, 1fr, auto)'
+            small: true
+      - title: '`@units` - for reference'
         items:
           - table:
-              - ['`sup ≤ ava.up × Π(wava.up·weather)` -- per timeslice, an absolute amount, not a share of capacity']
-              - ['`Σ sup ≤ res.up` -- cumulative over the horizon, per region']
-              - ['`cost = Σ cost·weight·sup` -- into the objective']
-              - ['`dem = Σ demand` -- fixed: the balance must deliver it']
-            columns: '(1fr,)'
-          - text: 'Supply and demand enter the commodity balance as `out` and `inp`; `sup`, `dem` = `vSupOut`, `vDemInp`. Imports and exports to the rest of the world are on the *Trade* sheet.'
-
-  - widths: [1fr, 3fr]
-    panels:
-      - title: Charts
+              - ['**comm**', 'unit of the commodity', '–']
+              - ['**currency**', 'of the cost and price', '–']
+              - ['**activity**', '**supply**: unit of activity', '–']
+              - ['**scale**', '**demand**: unit of **@scale**', '–']
+            columns: '(auto, 1fr, auto)'
+            small: true
+      - title: Settings
         items:
-          - code: |
-              TR <- topia$modules$electricity$repo
-              T_COA <- getObject(TR, name = "SUP_COA",
-                drop = TRUE)
-              T_GAS <- getObject(TR, name = "SUP_GAS",
-                drop = TRUE)
-              T_LOAD <- getObject(TR, name = "WLOAD",
-                drop = TRUE)
-              D365 <- en_calendars$d365_h24
-            note: 'Objects of the TOPIA model. `palette =` takes a viridis option (`"D"` by default) or an *energypal* palette, which draws the chart in shades of the commodity''s colour.'
-          - bullets:
-              - '**supply** `style`: `"profile"` (default), `"bar"`, `"regions"`, `"map"`; `param = "cost"` for the price.'
-              - '**demand** `style`: `"area"` (default, totals by year), `"line"`, `"heatmap"`, `"map"`; `region =` picks regions.'
-      - title: Supply by year and price step, demand by timeslice
-        items:
-          - gallery:
-              - figure: |
-                  autoplot(T_COA, style = "bar") +
-                    ggplot2::labs(subtitle = NULL, caption = NULL)
-                show_call: false
-                caption: '`autoplot(T_COA, style = "bar")`: coal available by year, stacked by price step'
-              - figure: |
-                  autoplot(T_GAS, style = "bar") +
-                    ggplot2::labs(subtitle = NULL, caption = NULL)
-                show_call: false
-                caption: '`autoplot(T_GAS, style = "bar")`: gas'
-              - figure: |
-                  autoplot(T_COA, style = "bar", param = "cost") +
-                    ggplot2::labs(subtitle = NULL, caption = NULL)
-                show_call: false
-                caption: '`param = "cost"`: the price of each step over the years'
-              - figure: |
-                  autoplot(DEM_ELC) +
-                    ggplot2::labs(subtitle = NULL)
-                show_call: false
-                caption: '`autoplot(DEM_ELC)`: the demand built above, interpolated between its two given years (points)'
-              - figure: |
-                  autoplot(T_LOAD, style = "line", region = "R06",
-                    calendar = D365) +
-                    ggplot2::labs(subtitle = NULL)
-                show_call: false
-                caption: '`autoplot(T_LOAD, style = "line", region = "R06", calendar = D365)`: the load shape `DEM_ELC` multiplies in, a line per day'
-              - figure: |
-                  autoplot(T_LOAD, style = "heatmap", region = "R06",
-                    calendar = D365) +
-                    ggplot2::labs(subtitle = NULL)
-                show_call: false
-                caption: '`style = "heatmap"`: the same year, hour by day'
-            ncol: 3
-            w: 5
-            h: 2.9
+          - table:
+              - ['**@region**', 'regions where it exists', 'all']
+              - ['**@geoframe**', 'level of its regions', 'derived']
+              - ['**@defVal**', 'own default values', '–']
+              - ['**@interpolation**', 'own interpolation rules', '–']
+              - ['**@misc**', 'any other data', '–']
+            columns: '(auto, 1fr, auto)'
+            small: true
+          - covers: [supply@name, supply@desc, supply@units, supply@commodity, supply@weather, supply@reserve,
+                     supply@supply, supply@cluster, supply@geoframe, supply@region, supply@defVal,
+                     supply@interpolation, supply@misc,
+                     demand@name, demand@desc, demand@commodity, demand@units, demand@demand, demand@scale,
+                     demand@weather, demand@cluster, demand@geoframe, demand@region, demand@defVal,
+                     demand@interpolation, demand@misc,
+                     import@name, import@desc, import@commodity, import@units, import@reserve, import@import,
+                     import@cluster, import@geoframe, import@region, import@defVal, import@interpolation,
+                     import@misc,
+                     export@name, export@desc, export@commodity, export@units, export@reserve, export@export,
+                     export@cluster, export@geoframe, export@region, export@defVal, export@interpolation,
+                     export@misc]
 
 panels:
-  - title: Supply
+  - title: '1. `newSupply()` - a domestic source'
     break: page
+    columns: 5
     items:
-      - fn: newSupply
-        note: 'A domestic source: one commodity, an availability, a cost, an optional reserve.'
-      - slot: supply
-        class: supply
-        short: availability and cost
-        cols:
-          ava: bounds on the flow, per timeslice
-          cost: cost per unit
-      - slot: reserve
-        class: supply
-        short: cumulative resource
-        cols:
-          res: bounds on the total over the horizon
-      - slot: weather
-        class: supply
-        short: scales availability by a `weather` series
-        cols:
-          weather: name of the `weather` object
-          unit: unit expected from the series
-          transform: derived series from `weather@misc$transform`
-          wava: multiplier on `ava.*`
-      - slot: cluster
-        class: supply
-        short: price steps or tiers (see *Vintages & clusters*)
-        cols:
-          cluster: step label
-          desc: description
-          act.share: bounds on the step's share of the flow
-          order: display order
-      - slot: units
-        class: supply
-        short: units, for reference and reports
-        cols:
-          comm: unit of the commodity
-          activity: unit of activity
-          currency: currency of `cost`
+      - text: 'Creates an object of class **supply**.'
+      - figure: |
+          SUP_COA <- newSupply(
+            name = "SUP_COA",
+            desc = "Coal mine",
+            commodity = "COA",
+            supply = list(
+              ava.up = 400, # per timeslice
+              cost = 2.5    # per PJ
+            ),
+            units = list(
+              comm = "PJ",
+              currency = "MUSD"
+            )
+          )
+          draw(SUP_COA)
+        w: 4.4
+        h: 2.4
+        height: 25mm
+        show_code: true
+        show_draw: true
+        alt: SUP_COA with its availability and cost
 
-  - title: Demand
+  - title: '2. `@supply` - by region'
     items:
-      - fn: newDemand
-        note: 'Exogenous: the model has to deliver it.'
-      - slot: demand
-        class: demand
-        short: the amount, per region, year, timeslice
-        cols:
-          demand: amount per timeslice
-      - slot: scale
-        class: demand
-        short: factor by region and year, multiplied into `@demand`
-        cols:
-          scale: the factor; a level when `@demand` is a shape
-      - slot: weather
-        class: demand
-        short: a weather series multiplied in, by weather year
-        cols:
-          weather: name of the series
-          unit: unit of a measured series
-          transform: turns a measured series into a factor
-          wdem: multiplier on the series
-      - slot: cluster
-        class: demand
-        short: 'sub-regional shares of one total'
-        cols:
-          cluster: share label
-          desc: description
-          dem.share: fixed share of the total; shares sum to 1
-          order: display order
-      - slot: units
-        class: demand
-        short: units, for reference and reports
-        cols:
-          comm: unit of the commodity
-          currency: currency
-          scale: unit of `@scale` when `@demand` is a shape
-
-  - title: Identity & scope
-    items:
-      - slot: name
-        class: supply
-        short: set name (supply)
-      - slot: name
-        class: demand
-        short: set name (demand)
-      - slot: desc
-        class: supply
-        short: description
-      - slot: desc
-        class: demand
-        short: description
-      - slot: commodity
-        class: supply
-        short: the one commodity supplied
-      - slot: commodity
-        class: demand
-        short: the one commodity demanded
-      - slot: region
-        class: supply
-        short: regions where it exists; empty = all
-      - slot: region
-        class: demand
-        short: regions where it applies; empty = all
-      - slot: geoframe
-        class: supply
-        short: geoscale level its regions are given at
-      - slot: geoframe
-        class: demand
-        short: geoscale level its regions are given at
-
-  - title: Overrides & extras
-    items:
-      - slot: defVal
-        class: supply
-        short: 'per-object default, e.g. `defVal$cost <- 1`'
-      - slot: defVal
-        class: demand
-        short: per-object default
-      - slot: interpolation
-        class: supply
-        short: 'per-object rule, e.g. `interpolation$cost <- "inter"`'
-      - slot: interpolation
-        class: demand
-        short: per-object interpolation rule
-      - slot: misc
-        class: supply
-        short: free list for user data
-      - slot: misc
-        class: demand
-        short: free list for user data
-
-  - title: Price curves
-    items:
-      - fn: asSupplyCurve
-        args: [object, range, nsteps, shares, price]
-        note: 'A single-price supply, import or export → parallel price steps (clusters).'
-      - code: |
-          SUP_GAS <- newSupply("SUP_GAS",
-            commodity = "GAS",
-            supply = data.frame(ava.up = 600))
-          SUP_GAS <- asSupplyCurve(SUP_GAS,
-            shares = c(0.5, 0.3, 0.2),
-            price = c(4, 7, 12))
-          SUP_GAS@cluster
-      - text: 'Each step gets its share of `ava.up` and its own `cost`; the model takes the cheapest first.'
-
-  - title: Recipes
-    items:
-      - code: |
-          # a resource running out: a cumulative cap
+      - figure: |
           SUP_COA <- update(SUP_COA,
-            reserve = data.frame(res.up = 5000))
-      - code: |
-          # availability that changes over time
-          SUP_GAS <- newSupply("SUP_GAS",
-            commodity = "GAS",
-            supply = data.frame(
-              year = c(2025, 2050),
-              ava.up = c(600, 200), cost = 4))
-      - code: |
-          # a must-take: at least 100 per timeslice
-          SUP_BIO <- newSupply("SUP_BIO",
-            commodity = "BIO",
-            supply = data.frame(ava.lo = 100,
-              ava.up = 300, cost = 1))
-      - code: |
-          # one national total split into areas
-          DEM_ELC <- newDemand("DEM_ELC",
-            commodity = "ELC",
-            cluster = data.frame(
-              cluster = c("N", "S"),
-              dem.share.fx = c(0.6, 0.4)),
-            demand = data.frame(demand = 100))
-        note: 'Demand clusters are fixed shares of one total.'
+            supply = list(
+              region = c("R1", "R2"),
+              ava.up = c(400, 150),
+              cost = c(2.5, 3)
+            )
+          )
+          draw(SUP_COA)
+        w: 4.4
+        h: 2.4
+        height: 25mm
+        show_code: true
+        alt: SUP_COA with availability and cost by region
 
-  - title: In the solution
+  - title: '3. `@reserve` - total resource'
     items:
-      - vars: '^v(SupOut|SupReserve|SupCost|SupOutTot|DemInp)$'
+      - text: 'What can be mined over the whole horizon.'
+      - figure: |
+          SUP_COA <- update(SUP_COA,
+            reserve = list(
+              region = c("R1", "R2"),
+              res.up = c(8000, 2000)
+            )
+          )
+          draw(SUP_COA)
+        w: 4.4
+        h: 2.4
+        height: 25mm
+        show_code: true
+        alt: SUP_COA with its reserve in the center
+
+  - title: '4. `asSupplyCurve()` - price steps'
+    break: column
+    items:
+      - text: 'Splits **ava.up** and **res.up** into steps, each with its own cost.'
+      - figure: |
+          SUP_COA <- asSupplyCurve(SUP_COA,
+            shares = c(0.5, 0.3, 0.2),
+            price = c(2.5, 3.5, 5)
+          )
+          draw(SUP_COA, cluster = "S2")
+        w: 4.4
+        h: 2.6
+        height: 27mm
+        show_code: true
+        note: '**range = c(2, 5), nsteps = 3**: equal steps of a linear curve.'
+        alt: The second price step of SUP_COA
+
+  - title: '`autoplot()` - supply by year, step'
+    items:
+      - figure: |
+          TR <- topia$modules$electricity$repo
+          T_COA <- getObject(TR, drop = TRUE,
+                             name = "SUP_COA")
+          autoplot(T_COA, style = "bar")
+        w: 4.4
+        h: 2.5
+        height: 30mm
+        show_code: true
+        note: '**style**: "profile", "bar", "regions", "map"; **param = "cost"** for the price.'
+        alt: Coal available by year and price step
+
+  - title: '5. `newDemand()` - final demand'
+    items:
+      - text: 'Interpolated between the given years.'
+      - figure: |
+          DEM_ELC <- newDemand(
+            name = "DEM_ELC",
+            desc = "Electricity demand",
+            commodity = "ELC",
+            demand = list(
+              year = c(2025, 2050),
+              demand = c(100, 180)
+            ),
+            units = list(comm = "GWh")
+          )
+          draw(DEM_ELC)
+        w: 4.4
+        h: 2.4
+        height: 25mm
+        show_code: true
+        show_draw: true
+        alt: DEM_ELC with its demand in two years
+
+  - title: '`autoplot()` - demand by year'
+    break: column
+    items:
+      - figure: |
+          autoplot(DEM_ELC, style = "area")
+        w: 4.4
+        h: 2.3
+        height: 28mm
+        show_code: true
+        note: '**style**: "area", "line", "heatmap", "map".'
+        alt: Demand by year
+
+  - title: '6. `@scale`, `@weather` - load profile'
+    items:
+      - text: 'A load series times a level that grows.'
+      - figure: |
+          DEM_ELC <- update(DEM_ELC,
+            demand = list(demand = 100),
+            scale = list(
+              year = c(2025, 2050),
+              scale = c(1, 1.8)
+            ),
+            weather = list(weather = "WLOAD",
+                           wdem = 1)
+          )
+          draw(DEM_ELC)
+        w: 4.4
+        h: 2.4
+        height: 25mm
+        show_code: true
+        alt: DEM_ELC with its scale in the center and a load series
+
+  - title: '7. `@cluster` - split between regions'
+    items:
+      - text: 'One total of **R1**, shared by two finer regions.'
+      - figure: |
+          DEM_HEA <- newDemand(
+            name = "DEM_HEA",
+            desc = "Heat demand",
+            commodity = "HEA",
+            region = "R1",
+            demand = list(demand = 50),
+            cluster = list(
+              cluster = c("N", "S"),
+              region = c("R1N", "R1S"),
+              dem.share.fx = c(0.6, 0.4)
+            )
+          )
+          draw(DEM_HEA, cluster = "N")
+        w: 4.4
+        h: 2.6
+        height: 27mm
+        show_code: true
+        alt: The northern share of DEM_HEA
+
+  - title: '8. `newImport()` - from outside'
+    break: column
+    items:
+      - figure: |
+          IMP_GAS <- newImport(
+            name = "IMP_GAS",
+            desc = "LNG terminal",
+            commodity = "GAS",
+            import = list(
+              year = c(2025, 2050),
+              imp.up = c(200, 300),
+              price = c(8, 11)
+            ),
+            reserve = list(res.up = 5000),
+            units = list(
+              comm = "PJ",
+              currency = "MUSD"
+            )
+          )
+          draw(IMP_GAS)
+        w: 4.4
+        h: 2.4
+        height: 25mm
+        show_code: true
+        alt: IMP_GAS with its bound, price and total import
+
+  - title: '9. `asImportCurve()` - price steps'
+    items:
+      - text: 'A rising price, as for a supply.'
+      - figure: |
+          IMP_GAS <- asImportCurve(IMP_GAS,
+            range = c(8, 14), nsteps = 3
+          )
+          draw(IMP_GAS, cluster = "S3")
+        w: 4.4
+        h: 2.6
+        height: 27mm
+        show_code: true
+        alt: The third price step of IMP_GAS
+
+  - title: '10. `newExport()` - to outside'
+    items:
+      - figure: |
+          EXP_ELC <- newExport(
+            name = "EXP_ELC",
+            desc = "Power export",
+            commodity = "ELC",
+            export = list(
+              exp.up = 50,
+              price = 40
+            ),
+            units = list(comm = "GWh")
+          )
+          draw(EXP_ELC)
+        w: 4.4
+        h: 2.4
+        height: 25mm
+        show_code: true
+        alt: EXP_ELC with its bound and price
+
+  - title: '11. `asExportCurve()` - price steps'
+    break: column
+    items:
+      - text: 'A falling price: the best paid step first.'
+      - figure: |
+          EXP_ELC <- asExportCurve(EXP_ELC,
+            shares = c(0.6, 0.4),
+            price = c(40, 25)
+          )
+          draw(EXP_ELC, cluster = "S2")
+        w: 4.4
+        h: 2.6
+        height: 27mm
+        show_code: true
+        alt: The second price step of EXP_ELC
+
+  - title: '`autoplot()` - load series'
+    items:
+      - figure: |
+          T_LOAD <- getObject(TR, drop = TRUE,
+                              name = "WLOAD")
+          autoplot(T_LOAD, style = "heatmap", region = "R06",
+            calendar = en_calendars$d365_h24) +
+            ggplot2::labs(subtitle = NULL)
+        w: 4.4
+        h: 2.3
+        height: 28mm
+        show_call: false
+        alt: A load series by hour and day
+      - code: |
+          T_LOAD <- getObject(TR, drop = TRUE,
+                              name = "WLOAD")
+          autoplot(T_LOAD, style = "heatmap",
+            region = "R06",
+            calendar = en_calendars$d365_h24)
+        eval: false
+
+  - title: After solving
+    items:
       - code: |
           getData(scen, name = "vSupOut",
                   comm = "COA", merge = TRUE)
+          # vDemInp, vImportRow, vExportRow
         eval: false
-      - fn: levcost
-        args: [object, comm, name, '...']
-        note: 'With `autocomplete = TRUE`, a supply missing for an input is filled in for a levelized cost.'
 
-  - title: Pitfalls
+  - title: All steps in one call
     items:
-      - bullets:
-          - '`ava.*` and `demand` are amounts per timeslice, not per year: on an hourly commodity an annual figure in `ava.up` never binds.'
-          - 'Defaults are `ava.up = ∞` and `cost = 0`: a supply with an empty `supply` slot is free and unlimited.'
-          - 'A row without `region` applies to every region: each one gets the full `ava.up` or `demand`, not a share of it.'
-          - '`res.up` caps the whole horizon, per region: every year of a period counts, not only the milestone year.'
-          - 'Shares in `dem.share.fx` that do not sum to 1 are not checked by `newDemand()`.'
+      - text: 'The same **SUP_COA** from a single call.'
+      - code: |
+          SUP_COA <- newSupply(
+            name = "SUP_COA",
+            desc = "Coal mine",
+            commodity = "COA",
+            supply = list(
+              region = c("R1", "R2"),
+              ava.up = c(400, 150),
+              cost = c(2.5, 3)
+            ),
+            reserve = list(
+              region = c("R1", "R2"),
+              res.up = c(8000, 2000)
+            ),
+            units = list(
+              comm = "PJ",
+              currency = "MUSD"
+            )
+          ) |>
+            asSupplyCurve(
+              shares = c(0.5, 0.3, 0.2),
+              price = c(2.5, 3.5, 5)
+            )
 
-see_also: [bricks, weather, trade, time]
+see_also: [bricks, trade, weather, variants, time]
