@@ -4,12 +4,12 @@
 ll_coa <- function(emis = 0.1) newCommodity("COA", timeframe = "ANNUAL",
   emis = data.frame(comm = "CO2", emis = emis))
 ll_tech <- function(name = "ECOA", combustion = 1, region = character(),
-                    vintage = data.frame(olife = 10)) {
+                    vintage = data.frame(olife = 10), ...) {
   newTechnology(name, input = data.frame(comm = "COA", combustion = combustion),
                 output = list(comm = "ELC"),
                 ceff = data.frame(comm = "COA", cinp2use = 100),
                 cap2act = 8.76, invcost = data.frame(invcost = 1),
-                vintage = vintage, region = region)
+                vintage = vintage, region = region, ...)
 }
 ll_cost <- function(x, ...) suppressWarnings(suppressMessages(
   levcost(x, fuel_costs = c(COA = 3), cache = FALSE, verbose = FALSE, ...)))
@@ -96,10 +96,132 @@ test_that("a model's taxes are charged by region and by variant", {
   }
 })
 
-test_that("a storage says which levies its cost leaves out", {
-  expect_warning(
-    levcost(ll_model(), name = "STG", fuel_costs = c(ELC = 0.05), cache = FALSE,
-            verbose = FALSE), "leaves out T3")
+test_that("a storage pays the levies on its flows and its parts", {
+  stg <- newStorage("STG", commodity = "ELC", region = "R1", olife = 3,
+    invcost = data.frame(stg.invcost = 100, inp.invcost = 10, out.invcost = 10),
+    seff = data.frame(inp.eff = 0.9, out.eff = 0.9))
+  repo <- list(
+    newSupply("SUP", commodity = "ELC", supply = data.frame(cost = 0.05)),
+    newTax("A", comm = "ELC", tax = data.frame(inp = 0.1, out = 0.01)),
+    newSubsidy("B", process = "STG", comm = "ELC", subsidy = data.frame(out = 0.02)))
+  price <- function(..., extra = list()) levcost(
+    stg, repo = c(repo, extra), horizon = newHorizon(2025:2029), region = "R1",
+    cache = FALSE, verbose = FALSE, ...)
+  lc <- price(method = "analytic")
+  expect_equal(levcost(stg, repo = do.call(newRepository, c(list("r"), repo)),
+                       horizon = newHorizon(2025:2029), region = "R1",
+                       method = "analytic", cache = FALSE, verbose = FALSE)$levcost_npv,
+               lc$levcost_npv)
+  # charged per unit delivered, and the levy its supply passes on
+  expect_equal(ll_part(lc, "tax"), 0.11 / 0.81 + 0.01, tolerance = 1e-6)
+  expect_equal(ll_part(lc, "subsidy"), -0.02, tolerance = 1e-6)
+  off <- price(method = "analytic", levies = FALSE)
+  expect_equal(unname(lc$levcost_npv - off$levcost_npv), 0.11 / 0.81 - 0.01,
+               tolerance = 1e-6)
+  # a part pays every year for its capacity, and for a new one when it is replaced
+  cap <- list(newTax("C", process = "STG", tax = data.frame(stg.cap = 1, inp.ncap = 5)))
+  own <- price(method = "analytic", extra = cap)
+  yr <- own$cost_yearly$tax - lc$cost_yearly$tax
+  expect_equal(yr[1], yr[4])
+  expect_equal(yr[2], yr[3])
+  expect_gt(yr[1], yr[2])
+  skip_if_no_solver()
+  expect_equal(price(method = "solve", extra = cap)$cost_yearly$tax,
+               own$cost_yearly$tax, tolerance = 1e-5)
+})
+
+test_that("a trade pays where it leaves, where it arrives and for its capacity", {
+  tr <- newTrade("TR", commodity = "ELC", routes = data.frame(src = "R1", dst = "R2"),
+    trade = data.frame(teff = 0.9), invcost = data.frame(invcost = 50), olife = 3,
+    cap2act = 8.76)
+  repo <- list(
+    newTax("A", comm = "ELC", tax = data.frame(region = c("R1", "R2"), inp = c(0.1, 9))),
+    newTax("B", comm = "ELC", tax = data.frame(region = c("R1", "R2"), out = c(9, 0.01))),
+    newTax("C", process = "TR", tax = data.frame(region = c("R1", "R2"), cap = c(1, 2))),
+    newTax("D", classes = "trade", tax = data.frame(ncap = 4)))
+  lc <- levcost(tr, repo = repo, horizon = newHorizon(2025:2029), method = "analytic",
+                cache = FALSE, verbose = FALSE)
+  flow <- 8.76 * 0.1 + 8.76 * 0.9 * 0.01
+  expect_equal(lc$cost_yearly$tax, flow + 3 + 8 * c(1, 0, 0, 1, 0), tolerance = 1e-6)
+  expect_equal(lc$cost_yearly$total, lc$cost_yearly$eac + lc$cost_yearly$tax)
+})
+
+test_that("a variant of a storage or a trade pays its own levies", {
+  vin <- data.frame(vintage = c("a", "b"), start = c(2025, 2027), olife = 10)
+  stg <- newStorage("STG", commodity = "ELC", region = "R1", vintage = vin,
+                    invcost = data.frame(stg.invcost = 100))
+  tr <- newTrade("TR", commodity = "ELC", routes = data.frame(src = "R1", dst = "R2"),
+                 invcost = data.frame(invcost = 50), vintage = vin)
+  repo <- list(
+    newTax("A", process = "STG", vintage = "b", comm = "ELC", tax = data.frame(out = 1)),
+    newTax("B", process = "TR", vintage = "b", tax = data.frame(cap = 1)))
+  tax <- function(o) vapply(levcost(o, repo = repo, cache = FALSE, verbose = FALSE),
+                            ll_part, numeric(1), "tax", USE.NAMES = FALSE)
+  expect_equal(tax(stg), c(0, 1), tolerance = 1e-6)
+  # a rate without a region is due at both ends
+  expect_equal(tax(tr), c(0, 2), tolerance = 1e-6)
+})
+
+test_that("a rate by timeslice is left out of a storage with a warning", {
+  stg <- newStorage("STG", commodity = "ELC", region = "R1",
+                    invcost = data.frame(stg.invcost = 100), olife = 10)
+  expect_warning(lc <- levcost(
+    stg, repo = list(newTax("A", comm = "ELC",
+                            tax = data.frame(timeslice = "h1", inp = 1))),
+    region = "R1", cache = FALSE, verbose = FALSE), "by timeslice")
+  expect_equal(ll_part(lc, "tax"), 0)
+})
+
+test_that("a tax on consuming the output is the buyer's", {
+  price <- function(...) ll_part(suppressWarnings(levcost(
+    ll_tech(), repo = list(newTax("A", comm = "ELC", tax = data.frame(...))),
+    fuel_costs = c(COA = 3), cache = FALSE, verbose = FALSE)), "tax")
+  skip_if_no_solver()
+  expect_equal(price(inp = 1), 0)
+  expect_equal(price(inp = 1, out = 2), 2, tolerance = 1e-6)
+})
+
+test_that("the levies of a solved scenario's processes add up to the model's", {
+  skip_if_no_solver()
+  rr <- c("R1", "R2")
+  mod <- newModel("ls", region = c(rr, "R3"), calendar = en_calendars[["s4"]],
+    horizon = newHorizon(2025:2026), discount = 0.05,
+    repo = newRepository("r", ll_coa(), newCommodity("CO2", timeframe = "ANNUAL"),
+      newCommodity("GHG", timeframe = "ANNUAL", agg = data.frame(comm = "CO2", agg = 2)),
+      newCommodity("ELC", timeframe = "SEASON"),
+      newSupply("SUP", commodity = "COA", supply = data.frame(cost = 3)),
+      ll_tech(region = "R1"),
+      ll_tech("EVIN", region = "R1", capacity = data.frame(cap.up = 0.002),
+              vintage = data.frame(vintage = c("a", "b"), start = c(2025, 2026),
+                                   olife = 10)),
+      newTrade("TR", commodity = "ELC", routes = data.frame(src = "R1", dst = "R2"),
+               trade = data.frame(teff = 0.9), olife = 10, cap2act = 8.76,
+               invcost = data.frame(region = rr, invcost = 1)),
+      newDemand("D", commodity = "ELC", region = rr,
+                demand = data.frame(region = rr, demand = 0.02)),
+      newTax("T1", comm = "GHG", tax = data.frame(region = "R1", bal = 5)),
+      newTax("T2", process = c("ECOA", "EVIN"),
+             tax = data.frame(year = 2025:2026, act = c(0.001, 0.002), cap = 0.1)),
+      newTax("T3", process = "TR", tax = data.frame(cap = 0.2, ncap = 0.3)),
+      newTax("T4", comm = "COA", tax = data.frame(inp = 0.1)),
+      newSubsidy("S1", process = "EVIN", comm = "ELC", vintage = "a",
+                 subsidy = data.frame(out = 0.05))))
+  scen <- suppressWarnings(suppressMessages(solve_scenario(
+    interpolate_model(mod, name = "ls"), solver = solver_options$glpk,
+    solver.dir = withr::local_tempdir(), wait = TRUE)))
+  nms <- c("ECOA", "EVIN_VINa", "TR")
+  res <- lapply(nms, function(n) levcost(scen, name = n, cache = FALSE, verbose = FALSE))
+  expect_true(all(vapply(res, inherits, logical(1), "levcost")))
+  part <- function(k) sum(unlist(lapply(res, function(l) l$cost_yearly[[k]])))
+  model <- function(v) sum(getData(scen, v, merge = TRUE)$value)
+  expect_gt(part("tax"), 0)
+  expect_equal(part("tax"), model("vTaxCost"), tolerance = 1e-6)
+  expect_equal(part("subsidy"), model("vSubsCost"), tolerance = 1e-6)
+  tr <- res[[3]]
+  expect_equal(tr$cost_yearly$total, tr$cost_yearly$eac + tr$cost_yearly$tax)
+  expect_equal(sum(tr$cost_breakdown_npv$value), unname(tr$levcost_npv))
+  off <- levcost(scen, name = "TR", cache = FALSE, verbose = FALSE, levies = FALSE)
+  expect_false("tax" %in% off$cost_breakdown$component)
 })
 
 # ---- cost_unit ---------------------------------------------------------------

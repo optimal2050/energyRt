@@ -312,6 +312,10 @@
   list(years = years, total = unname(total), annual_out = unname(annual_out),
        components = list(eac = unname(eac), fixom = unname(fixom),
                          varom = unname(varom), input = unname(supply)),
+       caps = list(out = unname(by_year(get("vStorageOutCap"))),
+                   stg = unname(by_year(get("vStorageStgCap"))),
+                   inp = unname(by_year(get("vStorageInpCap")))),
+       charged = unname(by_year(get("vStorageInp")) * ctx$cycles),
        scen = sc)
 }
 
@@ -447,6 +451,7 @@ levcost_storage_ <- function(
     region     = NULL,
     solver     = solver_options$glpk,
     method     = c("auto", "analytic", "solve"),
+    levies     = TRUE,
     verbose    = isVerbose(),
     ...
 ) {
@@ -494,7 +499,8 @@ levcost_storage_ <- function(
   # spans every vintage window. Letting each cell auto-size its own would price
   # the vintages on different horizons and different discounting base years,
   # which is exactly the comparison a variant fan-out exists to make.
-  repo <- .levcost_levies_uncounted(object, repo, region, inp_comm, "storage")
+  lev <- if (isTRUE(levies)) .levcost_repo_levies(repo) else list()
+  repo <- .levcost_repo_rest(repo)
   vfan <- .tech_variants(object)
   if (!is.null(vfan)) {
     if (verbose)
@@ -505,7 +511,9 @@ levcost_storage_ <- function(
     names(cells) <- vapply(cells, function(o) o@name, character(1))
     per <- lapply(cells, function(o)
       levcost_storage_(o, comm = comm, cycles = cycles, price = price,
-                       repo = repo, fuel_costs = fuel_costs,
+                       repo = c(repo, .levcost_levies_named(lev, o, vfan$prov,
+                                                            "storage")),
+                       fuel_costs = fuel_costs,
                        discount = discount, base_year = base_year,
                        horizon = horizon, region = region, solver = solver,
                        method = method, verbose = FALSE))
@@ -557,6 +565,23 @@ levcost_storage_ <- function(
                                     " -- falling back to the solver.")
                           run_solve()
                         }))
+
+  # taxes and subsidies on what the store draws, delivers and is made of
+  lev <- .levcost_levies(lev, list(object), NULL, region,
+                         unique(c(inp_comm, out_comm)), list(),
+                         class = "storage")$levies
+  if (length(lev)) {
+    built <- .levcost_built(hor_years, object, region)
+    flow <- function(cm, v) data.frame(comm = cm, year = hor_years, value = v)
+    supplied <- inp_comm %in% .levcost_supplied_comms(repo)
+    f <- list(inp = flow(inp_comm, res$charged), out = flow(out_comm, res$annual_out),
+              buy = if (supplied) flow(inp_comm, res$charged))
+    for (p in names(res$caps)) {
+      f[[paste0(p, ".cap")]]  <- res$caps[[p]]
+      f[[paste0(p, ".ncap")]] <- res$caps[[p]] * built
+    }
+    res <- .levcost_add_levies(res, .levcost_levy_cost(lev, f, hor_years))
+  }
 
   # The unit of what is discharged: the output row's own, else the activity
   # unit the store declares in `@units`. `costs` and `activity` repeat the

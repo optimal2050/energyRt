@@ -572,12 +572,9 @@ setGeneric(
   mod_has <- !is.null(mod) && tryCatch(
     nm %in% names(getObjects(mod, class(object)[1])), error = function(e) FALSE)
   ante_from <- if (isTRUE(mod_has)) mod else object
-  # the realized cost holds no taxes or subsidies, so neither does this one
-  ante_dots <- lc_dots
-  if (isTRUE(mod_has) || methods::is(object, "technology")) ante_dots$levies <- FALSE
   ante_src <- tryCatch(.quiet(do.call(
     energyRt::levcost, c(list(object = ante_from, name = nm, verbose = FALSE),
-                         ante_dots))),
+                         lc_dots))),
     error = function(e) {
       .report_left_add(paste0("ex-ante levelized cost of ", nm), e)
     })

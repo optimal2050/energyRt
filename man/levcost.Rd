@@ -49,10 +49,13 @@ mini-model. A tax or subsidy that reaches the technology or one of its
 commodities enters the cost as the component \code{tax} or
 \code{subsidy}; a tax on an emission needs the fuel's commodity with
 its emission factors in \code{repo}. The mini-model is then solved,
-not computed analytically. A storage or a trade is priced without
-them, with a warning.}
+not computed analytically. A process pays what is levied on its inputs
+(\code{inp}, and \code{out} at their supply), its outputs and emissions
+(\code{out}, \code{bal}), its activity and its capacity; a levy on the
+consumption of its output is the buyer's.}
 \item{\code{levies}}{Logical, default \code{TRUE}. \code{FALSE} leaves
-out the taxes and subsidies of \code{repo} or of the container.}
+out the taxes and subsidies of \code{repo}, of the container or of the
+solved scenario.}
 \item{\code{fuel_costs}}{Named numeric vector \code{[commodity -> cost]}
 for input commodities not found in \code{repo}. Auxiliary
 commodities consumed by the process (aux inputs) can be priced the
@@ -158,8 +161,7 @@ For \code{technology} input: a list of class \code{"levcost"} with fields:
 \item{\code{$cost_breakdown}}{data.frame – tidy cost components by year.
 Components: \code{eac}, \code{fixom}, \code{varom}, \code{input},
 \code{import}, \code{export} (negative, a credit), \code{tax},
-\code{subsidy} (negative). The result of a solved \code{scenario}
-has no \code{tax} or \code{subsidy}.}
+\code{subsidy} (negative).}
 \item{\code{$cost_breakdown_npv}}{data.frame – NPV-weighted component
 breakdown.}
 \item{\code{$cost_yearly}}{data.frame – wide undiscounted cost table with

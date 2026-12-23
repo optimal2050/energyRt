@@ -17,6 +17,7 @@ levcost_storage_(
   region = NULL,
   solver = solver_options$glpk,
   method = c("auto", "analytic", "solve"),
+  levies = TRUE,
   verbose = isVerbose(),
   ...
 )

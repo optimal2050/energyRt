@@ -27,7 +27,7 @@ continue. Upgrading from 0.50 is not a drop-in: see *Breaking changes*.
 
 ## New features
 
-* `levcost()` counts the taxes and subsidies in `repo` or in the model, as the components `tax` and `subsidy`; it left them out. `levies = FALSE` prices without them. Storages, trades and solved scenarios are still priced without, and say so.
+* `levcost()` counts the taxes and subsidies in `repo`, in the model or in the solved scenario, as the components `tax` and `subsidy`; it left them out. `levies = FALSE` prices without them.
 
 * `cost_unit` converts the levelized costs of figures and reports, as from MUSD/GWh to `"USD/MWh"`; it only renamed the axis.
 

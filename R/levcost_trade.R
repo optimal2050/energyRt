@@ -284,6 +284,7 @@ levcost_trade_ <- function(
     horizon     = NULL,
     solver      = solver_options$glpk,
     method      = c("auto", "analytic", "solve"),
+    levies      = TRUE,
     verbose     = isVerbose(),
     ...
 ) {
@@ -325,7 +326,8 @@ levcost_trade_ <- function(
   # resolved from the BASE object above so every cell is discounted on the same
   # span and base year -- otherwise the fan-out compares vintages priced on
   # different horizons, which is not a comparison at all.
-  repo <- .levcost_levies_uncounted(object, repo, rt$src, cm, "trade")
+  lev <- if (isTRUE(levies)) .levcost_repo_levies(repo) else list()
+  repo <- .levcost_repo_rest(repo)
   vfan <- .tech_variants(object)
   if (!is.null(vfan)) {
     if (verbose)
@@ -336,7 +338,9 @@ levcost_trade_ <- function(
     names(cells) <- vapply(cells, function(o) o@name, character(1))
     per <- lapply(cells, function(o)
       levcost_trade_(o, comm = comm, route = c(rt$src, rt$dst),
-                     utilisation = utilisation, price = price, repo = repo,
+                     utilisation = utilisation, price = price,
+                     repo = c(repo, .levcost_levies_named(lev, o, vfan$prov,
+                                                          "trade")),
                      fuel_costs = fuel_costs, discount = discount,
                      base_year = base_year, horizon = horizon,
                      solver = solver, method = method, verbose = FALSE))
@@ -383,6 +387,21 @@ levcost_trade_ <- function(
                                     " -- falling back to the solver.")
                           run_solve()
                         }))
+
+  # taxes and subsidies by end of the corridor: the capacity pays in both, the
+  # flow as consumption where it leaves and as production where it arrives
+  if (length(lev)) {
+    built <- .levcost_built(hor_years, object, ends[1])
+    flow <- function(v) data.frame(comm = cm, year = hor_years, value = v)
+    for (r in ends)
+      res <- .levcost_add_levies(res, .levcost_levy_cost(
+        .levcost_levies(lev, list(object), NULL, r, cm, list(),
+                        class = "trade")$levies,
+        list(targeted = FALSE,
+             inp = if (r == rt$src) flow(cap2act * utilisation),
+             out = if (r == rt$dst) flow(cap2act * utilisation * teff),
+             cap = rep(1, length(hor_years)), ncap = built), hor_years))
+  }
 
   # The denominator's unit: the commodity's in `repo`, else the activity unit
   # the trade declares in `@units`, and NA when neither says. Without it a PJ-priced
