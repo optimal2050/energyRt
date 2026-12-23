@@ -53,7 +53,7 @@
 .empty_lifespan <- function() {
   data.frame(
     vintage = character(), region = character(), cluster = character(),
-    start = integer(), end = integer(), olife = integer(),
+    start = integer(), end = integer(), olife = numeric(),
     stringsAsFactors = FALSE
   )
 }
@@ -65,7 +65,8 @@
     # `rep(, nrow(x))`, not a scalar: a 0-row frame rejects a length-1
     # replacement. Reachable since `trade@vintage` stopped carrying `region`,
     # which made `miss` non-empty for an empty trade lifespan.
-    x[[cc]] <- rep(if (cc %in% .vintage_val_cols) NA_integer_ else
+    x[[cc]] <- rep(if (cc == "olife") NA_real_ else
+                   if (cc %in% .vintage_val_cols) NA_integer_ else
                    NA_character_, nrow(x))
   }
   x |> select(all_of(.vintage_cols))
@@ -150,14 +151,15 @@
 .tech_lifespan_args <- function(args, cls = NULL) {
   legacy <- c("start", "end", "olife")
   present <- intersect(legacy, names(args))
-  # An all-infinite bound carries no information -- `newTrade()` defaults to
-  # `start = -Inf` / `end = Inf` meaning "always" -- and `as.integer(Inf)` is NA
-  # with a warning. Treat those as absent; interp already normalises Inf -> NA.
-  .all_inf <- function(x) {
+  # An all-infinite `start` or `end` carries no information -- `newTrade()`
+  # defaults to `start = -Inf` / `end = Inf` meaning "always" -- and
+  # `as.integer(Inf)` is NA with a warning. Treat those as absent; interp already
+  # normalises Inf -> NA. An infinite `olife` is a value: never retires.
+  .no_value <- function(x, inf) {
     v <- if (is.data.frame(x)) unlist(x[vapply(x, is.numeric, logical(1))]) else
       if (is.list(x)) unlist(x) else x
     v <- suppressWarnings(as.numeric(v))
-    length(v) > 0L && all(is.infinite(v) | is.na(v))
+    length(v) > 0L && all(is.na(v) | (inf & is.infinite(v)))
   }
   # drop empty legacy args so the constructors' data.frame() defaults do not
   # count as "supplied"
@@ -167,7 +169,7 @@
     if (is.data.frame(x) && nrow(x) == 0L) return(FALSE)
     if (is.list(x) && !is.data.frame(x) && length(x) == 0L) return(FALSE)
     if (!is.list(x) && length(x) == 0L) return(FALSE)
-    !.all_inf(x)
+    !.no_value(x, inf = n != "olife")
   }, logical(1))]
 
   has_vintage <- "vintage" %in% names(args) &&
@@ -251,7 +253,7 @@
 .empty_lifespan_col <- function(col) {
   out <- data.frame(vintage = character(), region = character(),
                     cluster = character(), stringsAsFactors = FALSE)
-  out[[col]] <- integer()
+  out[[col]] <- if (col == "olife") numeric() else integer()
   out
 }
 

@@ -249,7 +249,7 @@ Before 0.85 both columns were summed into a single term that cancelled between \
 }
 \item{start}{integer. The first year the trade object is available for investment. NA means unbounded (up to \code{end}).}
 \item{end}{integer. The last year the trade object is available for investment. NA means unbounded (from \code{start} on).}
-\item{olife}{integer. Operational life of the trade object in years.}
+\item{olife}{numeric. Operational life of the trade object in whole years, default is 1. \code{Inf} means it never retires.}
 }}
 
 \item{\code{cluster}}{data.frame. Declaration of the object's parallel sub-lines. For trade a cluster is a LOSS TRANCHE: one segment of a piecewise-linear approximation of the quadratic loss curve, with its own share of the capacity and its own \code{teff}. Real losses go as \code{r * f^2}, so the loss FRACTION rises with loading -- which a single \code{teff} cannot express, since under it a half-loaded and a fully-loaded line lose the same proportion.

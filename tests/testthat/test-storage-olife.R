@@ -6,10 +6,8 @@ so_model <- function(vintage, region = "R1", years = 2020:2024, name = "so") {
   cal <- newCalendar(timetable = make_timetable(
     struct = list(HF = c(CHG = 0.5, DIS = 0.5))))
   BTR <- newStorage("BTR", commodity = "ELC", duration = 1,
-                    vintage = replace(vintage, "olife", 2L),
+                    vintage = vintage,
                     invcost = data.frame(stg.invcost = 60, out.invcost = 60))
-  # an infinite life is set in the slot: the constructor takes whole years
-  BTR@vintage$olife <- vintage$olife
   newModel(
     name = name, region = region, discount = 0.05, calendar = cal,
     horizon = newHorizon(years, intervals = rep(1, length(years))),
@@ -77,5 +75,7 @@ test_that("the life of a storage agrees across the backends", {
     s <- so_solve(so_model(data.frame(olife = 2L), name = "so_x"), engine)
     expect_equal(so_years(s, "vStorageOutNewCap"), c(2020, 2022, 2024),
                  info = engine)
+    s <- so_solve(so_model(data.frame(olife = Inf), name = "so_xi"), engine)
+    expect_equal(so_years(s, "vStorageOutNewCap"), 2020, info = engine)
   }
 })

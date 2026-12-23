@@ -238,7 +238,7 @@ shocks (weather factors).
 \item{cluster}{character. Cluster label, NA for every cluster.}
 \item{start}{integer. The first year the technology can be installed. NA means unbounded (all horizon years up to \code{end}); windows are user-defined and may overlap across vintages.}
 \item{end}{integer. The last year the technology can be installed. NA means unbounded (all horizon years from \code{start} on).}
-\item{olife}{integer. Operational life of the technology if installed during optimization, in years, default is 1.}
+\item{olife}{numeric. Operational life of the technology if installed during optimization, in whole years, default is 1. \code{Inf} means it never retires.}
 }}
 
 \item{\code{capacity}}{data.frame. Capacity of the installed technology (in units of capacity).

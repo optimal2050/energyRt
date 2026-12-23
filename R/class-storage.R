@@ -107,7 +107,7 @@ setClass("storage",
       cluster = character(),
       start = integer(),
       end = integer(),
-      olife = integer(),
+      olife = numeric(),  # `Inf`: never retires
       stringsAsFactors = FALSE
     ),
     # Energy added to the level ONCE PER CYCLE, at the first timeslice of the

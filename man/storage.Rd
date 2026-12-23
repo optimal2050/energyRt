@@ -306,7 +306,7 @@ Coarsening is a MODEL CHANGE, not a re-representation. The object's own constrai
 \item{cluster}{character. Cluster label, NA for every cluster.}
 \item{start}{integer. The first year the storage can be installed. NA means unbounded (up to \code{end}).}
 \item{end}{integer. The last year the storage can be installed. NA means unbounded (from \code{start} on).}
-\item{olife}{integer. Operational life of the storage in years, applicable to new investment only.}
+\item{olife}{numeric. Operational life of the storage in whole years, applicable to new investment only, default is 1. \code{Inf} means it never retires.}
 }}
 
 \item{duration}{data.frame. How long the store can run at its rated output: the ratio of storing capacity to (dis)charging capacity, in ENERGY per POWER in the stored commodity's own units -- PJ per GW for an ELC store, NOT hours. The equations multiply it by the discharging capacity with no conversion, so an h-hour store is \code{h * 0.0036} when energy is PJ and power GW: a 4-hour battery is \code{0.0144}. Renamed from \code{cap2stg} in v0.80; the old spelling is refused since v0.90. It is a BOUND on (storage, region, year): \code{duration.fx} ties energy to power, \code{duration.lo}/\code{duration.up} let the model choose the ratio -- which only bites when the storing side is priced, via \verb{@storage$invcost}. The bare \code{duration} column is the scalar shorthand and is normalised to \code{duration.fx} at construction. A one-sided range leaves the other side open. An empty slot does not link the two capacities; the reservoir then needs a size of its own -- a stock, a capacity bound or a price (\verb{stg.*}), or \code{inp2stg} -- and interpolation refuses it without one.

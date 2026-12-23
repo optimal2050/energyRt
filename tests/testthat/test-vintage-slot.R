@@ -18,7 +18,7 @@ test_that("@vintage replaces @start/@end/@olife", {
   expect_true(is.character(p@vintage$cluster))
   expect_true(is.integer(p@vintage$start))
   expect_true(is.integer(p@vintage$end))
-  expect_true(is.integer(p@vintage$olife))
+  expect_true(is.double(p@vintage$olife)) # holds `Inf`
 })
 
 test_that("variant-varying slots gained vintage/cluster; topology slots did not", {

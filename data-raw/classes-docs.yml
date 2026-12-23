@@ -1313,8 +1313,8 @@ class:
           type: integer
           description: The last year the technology can be installed. NA means unbounded (all horizon years from `start` on).
         olife:
-          type: integer
-          description: Operational life of the technology if installed during optimization, in years, default is 1.
+          type: numeric
+          description: Operational life of the technology if installed during optimization, in whole years, default is 1. `Inf` means it never retires.
     capacity:
       type: data.frame
       description: Capacity of the installed technology (in units of capacity).
@@ -1657,8 +1657,8 @@ class:
           type: integer
           description: The last year the storage can be installed. NA means unbounded (from `start` on).
         olife:
-          type: integer
-          description: Operational life of the storage in years, applicable to new investment only.
+          type: numeric
+          description: Operational life of the storage in whole years, applicable to new investment only, default is 1. `Inf` means it never retires.
     aux:
       type: data.frame
       description: Auxiliary commodities.
@@ -2895,8 +2895,8 @@ class:
           type: integer
           description: The last year the trade object is available for investment. NA means unbounded (from `start` on).
         olife:
-          type: integer
-          description: Operational life of the trade object in years.
+          type: numeric
+          description: Operational life of the trade object in whole years, default is 1. `Inf` means it never retires.
     cluster:
       type: data.frame
       description: >

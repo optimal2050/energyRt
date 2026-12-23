@@ -180,7 +180,7 @@ REQUIRED whenever any other slot carries a \code{cluster} label, and AUTHORITATI
 }
 \item{start}{integer. The first year the trade object is available for investment. NA means unbounded (up to \code{end}).}
 \item{end}{integer. The last year the trade object is available for investment. NA means unbounded (from \code{start} on).}
-\item{olife}{integer. Operational life of the trade object in years.}
+\item{olife}{numeric. Operational life of the trade object in whole years, default is 1. \code{Inf} means it never retires.}
 }}
 
 \item{capacity}{data.frame. Capacity parameters of the trade object: \code{stock} (the legacy corridor still standing at each milestone), the \verb{cap.*} bounds on total capacity, the \verb{ncap.*} bounds on the build RATE and the \verb{ret.*} bounds on the early retirement rate. Region-free: a route IS a pair of regions, so a per-region capacity would be ambiguous.

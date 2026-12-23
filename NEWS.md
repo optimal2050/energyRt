@@ -33,6 +33,8 @@ continue. Upgrading from 0.50 is not a drop-in: see *Breaking changes*.
 
 * Storage capacity leaves the model when its `olife` ends; it stayed to the end of the horizon. Results change in models with a storage and a horizon longer than its life.
 
+* `olife = Inf` in `newTechnology()`, `newStorage()`, `newTrade()` and `update()` means a process that never retires; it was dropped, and the process got the default life of one year.
+
 * A capacity link of a trade (`ncap2*`, `pho2*`, `ret2*` in `aeff`) without a `region` is an error; it was ignored, or charged at the source when the row also had a flow link.
 
 * `cost_unit` converts the levelized costs of figures and reports, as from MUSD/GWh to `"USD/MWh"`; it only renamed the axis.

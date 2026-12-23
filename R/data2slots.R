@@ -288,6 +288,12 @@
         slot(obj, s) <- dat
       } else if (slots[s] == "data.frame") {
         # slots in data.frame format
+        # `olife` holds whole years or `Inf`: a numeric column, also in an
+        # object saved when the column was integer
+        if (is.list(dat) && "olife" %in% colnames(slot(obj, s))) {
+          slot(obj, s)$olife <- as.double(slot(obj, s)$olife)
+          if (is.numeric(dat$olife)) dat$olife <- trunc(as.double(dat$olife))
+        }
         if (is.data.frame(dat)) {
           # data in the same (data.frame) format
           if (identical(s, "units")) {

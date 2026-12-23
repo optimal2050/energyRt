@@ -312,7 +312,7 @@ setClass("technology",
       cluster = character(),
       start = integer(),
       end = integer(),
-      olife = integer(),
+      olife = numeric(),  # `Inf`: never retires
       stringsAsFactors = FALSE
     ),
     capacity = data.frame(
