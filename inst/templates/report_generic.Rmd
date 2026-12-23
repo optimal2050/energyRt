@@ -17,6 +17,7 @@ params:
   units_cap:          ""
   units_act:          ""
   units_costs:        ""
+  levcost_unit:       ""
   olife:              !r NA_integer_
   stock:              !r NA_real_
   start:              !r NA_integer_
@@ -413,10 +414,12 @@ has_vint <- !is.null(params$levcost_variants_plot) ||
   (!is.null(params$levcost_by_vintage_df) &&
      nrow(params$levcost_by_vintage_df) > 0)
 
-# Cost per unit of output. When the cost unit ALREADY carries a denominator
-# (a user-supplied cost_unit like "EUR/MWh"), pass it through -- appending
-# the activity unit again produced "EUR/MWh/GWh".
-lcoe_unit <- if (grepl("/", params$units_costs, fixed = TRUE) ||
+# Cost per unit of output: the unit the report was asked for, or the cost unit
+# per activity unit. A cost unit that ALREADY carries a denominator ("EUR/MWh")
+# is passed through -- appending the activity unit again gives "EUR/MWh/GWh".
+lcoe_unit <- if (nzchar(params$levcost_unit)) {
+  params$levcost_unit
+} else if (grepl("/", params$units_costs, fixed = TRUE) ||
                  !nzchar(params$units_act) || !nzchar(params$units_costs)) {
   params$units_costs
 } else {

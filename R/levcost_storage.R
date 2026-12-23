@@ -494,6 +494,7 @@ levcost_storage_ <- function(
   # spans every vintage window. Letting each cell auto-size its own would price
   # the vintages on different horizons and different discounting base years,
   # which is exactly the comparison a variant fan-out exists to make.
+  repo <- .levcost_levies_uncounted(object, repo, region, inp_comm, "storage")
   vfan <- .tech_variants(object)
   if (!is.null(vfan)) {
     if (verbose)

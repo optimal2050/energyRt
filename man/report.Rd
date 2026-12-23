@@ -397,9 +397,10 @@ consumed by \code{report()} and deliberately not forwarded to
 \code{levcost()}, whose \code{by_variant = TRUE} returns an extracted
 data frame rather than the object the report is built from.}
 
-\item{cost_unit}{Character or \code{NULL}.  Cost unit label used on LCOE
-axis (e.g. \code{"USD/GJ"}).  \code{NULL} derives the label from
-\code{object@units}.}
+\item{cost_unit}{Character or \code{NULL}.  Unit of the levelized costs
+(e.g. \code{"USD/GJ"}); they are converted to it from the units of the
+process.  \code{NULL} keeps the units in \code{object@units}.  Where the
+process declares no currency, \code{cost_unit} only names the unit.}
 
 \item{open}{Logical.  Open the rendered report in the system browser/viewer
 when done.  Defaults to \code{interactive()} (opens in an interactive

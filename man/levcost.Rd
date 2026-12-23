@@ -44,7 +44,15 @@ For \code{technology} objects the most useful are:
 \describe{
 \item{\code{group}}{Character or \code{NULL}.  Output group name.}
 \item{\code{repo}}{A \code{repository} or list of energyRt objects
-(supplies, commodities, weather) to supplement the mini-model.}
+(supplies, commodities, weather, taxes, subsidies) to supplement the
+mini-model. A tax or subsidy that reaches the technology or one of its
+commodities enters the cost as the component \code{tax} or
+\code{subsidy}; a tax on an emission needs the fuel's commodity with
+its emission factors in \code{repo}. The mini-model is then solved,
+not computed analytically. A storage or a trade is priced without
+them, with a warning.}
+\item{\code{levies}}{Logical, default \code{TRUE}. \code{FALSE} leaves
+out the taxes and subsidies of \code{repo} or of the container.}
 \item{\code{fuel_costs}}{Named numeric vector \code{[commodity -> cost]}
 for input commodities not found in \code{repo}. Auxiliary
 commodities consumed by the process (aux inputs) can be priced the
@@ -109,7 +117,7 @@ per-activity NPV cost breakdown and an \code{optimal} flag);
 representable (solver required): technology chains,
 \code{timeframe = "native"}, \code{afc.*} bounds, availability lower
 bounds, \code{optimizeRetirement}, year-varying \code{invcost},
-reserve- or availability-constrained supplies, and group
+reserve- or availability-constrained supplies, taxes and subsidies, and group
 substitution combined with year-varying prices or efficiencies.}
 \item{\code{run}}{\code{"single"} (default) or \code{"sequential"} --
 only meaningful for a technology declaring vintages or clusters.
@@ -149,7 +157,9 @@ For \code{technology} input: a list of class \code{"levcost"} with fields:
 \item{\code{$levcost_npv}}{Named numeric – NPV-weighted average LCOE.}
 \item{\code{$cost_breakdown}}{data.frame – tidy cost components by year.
 Components: \code{eac}, \code{fixom}, \code{varom}, \code{input},
-\code{import}, \code{export} (negative, a credit).}
+\code{import}, \code{export} (negative, a credit), \code{tax},
+\code{subsidy} (negative). The result of a solved \code{scenario}
+has no \code{tax} or \code{subsidy}.}
 \item{\code{$cost_breakdown_npv}}{data.frame – NPV-weighted component
 breakdown.}
 \item{\code{$cost_yearly}}{data.frame – wide undiscounted cost table with

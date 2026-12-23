@@ -1,15 +1,18 @@
-#' Inputs with emission factors that are not burnt
+#' Check `combustion` of the inputs with emission factors
 #'
 #' Lists the technology inputs whose commodity has emission factors
-#' (`commodity@emis`) but whose `combustion` is 0 or not declared, so they emit
-#' nothing. `combustion` defaults to 0: an input emits only where it is
-#' declared, for example `input = list(comm = "COA", combustion = 1)`.
-#' A negative value removes the emission, as biomass with carbon capture does.
+#' (`commodity@emis`) and whose `combustion` is
+#'
+#' * 0 or not declared, so they emit nothing. `combustion` defaults to 0: an
+#'   input emits only where it is declared, for example
+#'   `input = list(comm = "COA", combustion = 1)`;
+#' * beyond 1 or -1, so they emit, or remove, more than the fuel contains.
+#'   A negative value removes the emission, as biomass with carbon capture does.
 #'
 #' @param x a `model` or a `scenario`.
-#' @return A data frame with columns `tech`, `comm` and `combustion` (`0`, or
-#'   `NA` where it is not declared), one row per input; no rows when every
-#'   emitting input is burnt.
+#' @return A data frame with columns `tech`, `comm`, `combustion` (`NA` where it
+#'   is not declared) and `issue` (`"not burnt"` or `"beyond 1"`), one row per
+#'   input; no rows when there is nothing to report.
 #' @family validation
 #' @export
 #' @examples
@@ -23,7 +26,8 @@ check_combustion <- function(x) {
     stop("check_combustion(): `x` must be a model or a scenario.", call. = FALSE)
   }
   none <- data.frame(tech = character(), comm = character(),
-                     combustion = numeric(), stringsAsFactors = FALSE)
+                     combustion = numeric(), issue = character(),
+                     stringsAsFactors = FALSE)
   objs <- .model_objects(x)
   emits <- unlist(lapply(objs, function(o) {
     if (!methods::is(o, "commodity") || !nrow(o@emis)) return(NULL)
@@ -36,10 +40,12 @@ check_combustion <- function(x) {
     inp <- o@input
     cb <- if ("combustion" %in% names(inp)) as.numeric(inp$combustion) else
       rep(NA_real_, nrow(inp))
-    hit <- inp$comm %in% emits & (is.na(cb) | cb == 0)
+    issue <- ifelse(is.na(cb) | cb == 0, "not burnt",
+                    ifelse(abs(cb) > 1 + 1e-9, "beyond 1", NA_character_))
+    hit <- inp$comm %in% emits & !is.na(issue)
     if (!any(hit)) return(NULL)
     data.frame(tech = o@name, comm = as.character(inp$comm[hit]),
-               combustion = cb[hit], stringsAsFactors = FALSE)
+               combustion = cb[hit], issue = issue[hit], stringsAsFactors = FALSE)
   })
   out <- do.call(rbind, rows)
   if (is.null(out)) return(none)
@@ -49,11 +55,20 @@ check_combustion <- function(x) {
   out
 }
 
-# The interpolation note: the inputs `check_combustion()` finds, printed.
+# The interpolation notes: the inputs `check_combustion()` finds, printed.
 #' @noRd
 .say_combustion <- function(model) {
   cb <- tryCatch(check_combustion(model), error = function(e) NULL)
   if (is.null(cb) || !nrow(cb)) return(invisible(NULL))
+  far <- cb[cb$issue == "beyond 1", , drop = FALSE]
+  if (nrow(far))
+    .say("Inputs with a combustion beyond 1 or -1:\n  ",
+         paste0(far$tech, ": ", far$comm, " (", far$combustion, ")",
+                collapse = "\n  "),
+         "\nThey emit, or remove, more than the fuel contains. `combustion` is ",
+         "a share, not a percentage.")
+  cb <- cb[cb$issue == "not burnt", , drop = FALSE]
+  if (!nrow(cb)) return(invisible(NULL))
   lab <- paste0(cb$tech, ": ", cb$comm,
                 ifelse(is.na(cb$combustion), " (not declared)", " (0)"))
   .say("Inputs with emission factors that are not burnt (combustion 0):\n  ",

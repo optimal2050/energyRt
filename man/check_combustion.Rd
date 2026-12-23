@@ -2,7 +2,7 @@
 % Please edit documentation in R/check-combustion.R
 \name{check_combustion}
 \alias{check_combustion}
-\title{Inputs with emission factors that are not burnt}
+\title{Check \code{combustion} of the inputs with emission factors}
 \usage{
 check_combustion(x)
 }
@@ -10,16 +10,22 @@ check_combustion(x)
 \item{x}{a \code{model} or a \code{scenario}.}
 }
 \value{
-A data frame with columns \code{tech}, \code{comm} and \code{combustion} (\code{0}, or
-\code{NA} where it is not declared), one row per input; no rows when every
-emitting input is burnt.
+A data frame with columns \code{tech}, \code{comm}, \code{combustion} (\code{NA} where it
+is not declared) and \code{issue} (\code{"not burnt"} or \code{"beyond 1"}), one row per
+input; no rows when there is nothing to report.
 }
 \description{
 Lists the technology inputs whose commodity has emission factors
-(\code{commodity@emis}) but whose \code{combustion} is 0 or not declared, so they emit
-nothing. \code{combustion} defaults to 0: an input emits only where it is
-declared, for example \code{input = list(comm = "COA", combustion = 1)}.
+(\code{commodity@emis}) and whose \code{combustion} is
+}
+\details{
+\itemize{
+\item 0 or not declared, so they emit nothing. \code{combustion} defaults to 0: an
+input emits only where it is declared, for example
+\code{input = list(comm = "COA", combustion = 1)};
+\item beyond 1 or -1, so they emit, or remove, more than the fuel contains.
 A negative value removes the emission, as biomass with carbon capture does.
+}
 }
 \examples{
 COA <- newCommodity("COA", emis = list(comm = "CO2", emis = 0.0946))

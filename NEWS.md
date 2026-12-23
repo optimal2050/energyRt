@@ -27,6 +27,12 @@ continue. Upgrading from 0.50 is not a drop-in: see *Breaking changes*.
 
 ## New features
 
+* `levcost()` counts the taxes and subsidies in `repo` or in the model, as the components `tax` and `subsidy`; it left them out. `levies = FALSE` prices without them. Storages, trades and solved scenarios are still priced without, and say so.
+
+* `cost_unit` converts the levelized costs of figures and reports, as from MUSD/GWh to `"USD/MWh"`; it only renamed the axis.
+
+* `check_combustion()` also lists a `combustion` beyond 1 or -1 and says why an input is listed, in the column `issue`.
+
 * `draw()` gains `label_size`, the size of the labels inside the box; the headers and the group letters follow it.
 
 * `autoplot(<levcost>, type = "npv")` leaves out a bar per activity that equals the bar of its output.

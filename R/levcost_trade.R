@@ -325,6 +325,7 @@ levcost_trade_ <- function(
   # resolved from the BASE object above so every cell is discounted on the same
   # span and base year -- otherwise the fan-out compares vintages priced on
   # different horizons, which is not a comparison at all.
+  repo <- .levcost_levies_uncounted(object, repo, rt$src, cm, "trade")
   vfan <- .tech_variants(object)
   if (!is.null(vfan)) {
     if (verbose)

@@ -180,9 +180,9 @@ if (!is.null(params$operability_df))
 ```
 
 ```{r en-combustion, results='asis', eval=!is.null(params$combustion_df)}
-cat("## Inputs with emission factors that are not burnt\n\n")
-cat("Their `combustion` is 0 or not declared, so they emit nothing.\n\n")
-tbl(params$combustion_df, caption = "Emitting inputs with combustion 0", max_rows = 60)
+cat("## Combustion to check\n\n")
+cat("With `combustion` 0 or not declared an input emits nothing; beyond 1 or -1 it emits, or removes, more than the fuel contains.\n\n")
+tbl(params$combustion_df, caption = "Combustion of inputs with emission factors", max_rows = 60)
 ```
 
 ```{r en-levcost, results='asis', eval=!is.null(params$levcost_cmp_plot) || !is.null(params$levcost_df)}

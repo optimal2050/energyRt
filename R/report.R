@@ -102,9 +102,10 @@
 #'   consumed by \code{report()} and deliberately not forwarded to
 #'   \code{levcost()}, whose \code{by_variant = TRUE} returns an extracted
 #'   data frame rather than the object the report is built from.
-#' @param cost_unit Character or \code{NULL}.  Cost unit label used on LCOE
-#'   axis (e.g. \code{"USD/GJ"}).  \code{NULL} derives the label from
-#'   \code{object@@units}.
+#' @param cost_unit Character or \code{NULL}.  Unit of the levelized costs
+#'   (e.g. \code{"USD/GJ"}); they are converted to it from the units of the
+#'   process.  \code{NULL} keeps the units in \code{object@@units}.  Where the
+#'   process declares no currency, \code{cost_unit} only names the unit.
 #' @param levcost_peers A \code{levcost_list} of the process's topology-group
 #'   peers, rendered as a comparison chart. Filled automatically when the
 #'   datasheet is requested from a container (\code{report(mod, name = )});
@@ -535,12 +536,14 @@ setGeneric(
 }
 
 #' @noRd
-.report_levcost_compare <- function(object, ctx, lc_dots = list()) {
+.report_levcost_compare <- function(object, ctx, lc_dots = list(),
+                                    cost_unit = NULL) {
   scen <- ctx$scenario
   if (is.null(scen)) return(NULL)
   nm <- object@name
   npv_of <- function(x) {
     if (is.null(x)) return(NULL)
+    x <- .levcost_in_unit(x, cost_unit)
     if (inherits(x, "levcost_variants"))
       return(tryCatch(.levcost_by_variant(x, "npv"), error = function(e) NULL))
     if (inherits(x, "levcost")) {
@@ -569,9 +572,12 @@ setGeneric(
   mod_has <- !is.null(mod) && tryCatch(
     nm %in% names(getObjects(mod, class(object)[1])), error = function(e) FALSE)
   ante_from <- if (isTRUE(mod_has)) mod else object
+  # the realized cost holds no taxes or subsidies, so neither does this one
+  ante_dots <- lc_dots
+  if (isTRUE(mod_has) || methods::is(object, "technology")) ante_dots$levies <- FALSE
   ante_src <- tryCatch(.quiet(do.call(
     energyRt::levcost, c(list(object = ante_from, name = nm, verbose = FALSE),
-                         lc_dots))),
+                         ante_dots))),
     error = function(e) {
       .report_left_add(paste0("ex-ante levelized cost of ", nm), e)
     })
@@ -794,6 +800,13 @@ setMethod(
       lc_obj <- levcost[[1]]
     }
 
+    levcost <- .levcost_in_unit(levcost, cost_unit)
+    lc_obj  <- .levcost_in_unit(lc_obj, cost_unit)
+    levcost_peers <- .levcost_in_unit(levcost_peers, cost_unit)
+    if (!is.null(levcost_by_vintage_df))
+      levcost_by_vintage_df <- .report_drop_empty_cols(
+        levcost(levcost, by_variant = "npv"))
+
     # -- levcost plots (compact, for inline figure) ------------------------
     levcost_plot  <- NULL
     frontier_plot <- NULL
@@ -896,9 +909,13 @@ setMethod(
     params$location_plot   <- tryCatch(.report_location_plot(object, ctx),
                                        error = function(e) NULL)
     params$levcost_compare_df <- tryCatch(
-      .report_levcost_compare(object, ctx, lc_dots), error = function(e) NULL)
-    params$units_costs         <- if (!is.null(cost_unit) && nzchar(cost_unit)) cost_unit else
-      .slot_val_report(object@units, "currency", "")
+      .report_levcost_compare(object, ctx, lc_dots, cost_unit),
+      error = function(e) NULL)
+    # `units_costs` names the currency of the cost tables; the levelized costs
+    # have their own unit once `cost_unit` is given
+    params$units_costs         <- .report_currency(object, cost_unit)
+    params$levcost_unit        <- .report_levcost_unit(
+      cost_unit, if (inherits(lc_obj, "levcost")) lc_obj$units, params$units_act)
     params$levcost_npv         <- NULL
     if (!is.null(lc_obj)) {
       npv <- lc_obj$levcost_npv
@@ -1103,17 +1120,21 @@ Levelized cost section will be omitted.")
     params$location_plot   <- tryCatch(.report_location_plot(object, ctx),
                                        error = function(e) NULL)
     params$levcost_compare_df <- tryCatch(
-      .report_levcost_compare(object, ctx, lc_dots), error = function(e) NULL)
-    if (!is.null(cost_unit) && nzchar(cost_unit)) {
-      params$units_costs <- cost_unit
-    }
+      .report_levcost_compare(object, ctx, lc_dots, cost_unit),
+      error = function(e) NULL)
+    params$units_costs <- .report_currency(object, cost_unit)
 
-    # LCOS section. Storage has no `@units` slot, so `levcost()` returns no
-    # cost unit: the label is composed here from the report's own units
-    # (`units_costs` per `units_act`), which is also what the template uses
-    # for the section header.
+    # LCOS section, in `cost_unit` or in the report's own units (`units_costs`
+    # per `units_act`), which is also what the template uses for the section
+    # header.
     if (!is.null(levcost)) {
-      lc_unit <- if (nzchar(params$units_costs) && nzchar(params$units_act)) {
+      levcost <- .levcost_in_unit(levcost, cost_unit)
+      params$levcost_unit <- .report_levcost_unit(
+        cost_unit, (if (inherits(levcost, "levcost_list")) levcost[[1]] else levcost)$units,
+        params$units_act)
+      lc_unit <- if (nzchar(params$levcost_unit)) {
+        cost_unit
+      } else if (nzchar(params$units_costs) && nzchar(params$units_act)) {
         paste0(params$units_costs, "/", params$units_act)
       } else if (nzchar(params$units_costs)) {
         params$units_costs
@@ -1954,6 +1975,7 @@ Levelized cost section will be omitted.")
     lc <- .levcost_name_list(container, nms, lc_args)
   }
   if (!inherits(lc, "levcost_list") || length(lc) == 0) return(none)
+  lc <- .levcost_in_unit(lc, cost_unit)
 
   # groups come from the report's resolved set (user-defined or topology);
   # none means no per-group charts
@@ -2469,12 +2491,34 @@ Levelized cost section will be omitted.")
        note = if (length(note)) paste(note, collapse = "\n\n"))
 }
 
-# Inputs with emission factors that are not burnt (`check_combustion()`);
+# The currency of the cost tables of a report: the one the process declares, else
+# `cost_unit` where that is a currency.
+#' @noRd
+.report_currency <- function(object, cost_unit = NULL) {
+  cur <- tryCatch(.slot_val_report(object@units, "currency", ""),
+                  error = function(e) "")
+  if (nzchar(cur) || is.null(cost_unit) || grepl("/", cost_unit, fixed = TRUE))
+    return(cur)
+  cost_unit
+}
+
+# The unit of the levelized costs of a report: `cost_unit` where the result is in
+# it, "" where the units of the process apply.
+#' @noRd
+.report_levcost_unit <- function(cost_unit, units, act = "") {
+  if (is.null(cost_unit) || !nzchar(cost_unit)) return("")
+  if (!is.null(units) && !identical(units$cost_unit, cost_unit)) return("")
+  if (grepl("/", cost_unit, fixed = TRUE) || !nzchar(act)) return(cost_unit)
+  paste0(cost_unit, "/", act)
+}
+
+# Inputs with emission factors and a doubtful combustion (`check_combustion()`);
 # NULL when there are none or the check fails.
 .report_combustion <- function(x) {
   cb <- tryCatch(check_combustion(x), error = function(e) NULL)
   if (is.null(cb) || !nrow(cb)) return(NULL)
-  cb$combustion <- ifelse(is.na(cb$combustion), "not declared", "0")
+  cb$combustion <- ifelse(is.na(cb$combustion), "not declared",
+                          as.character(cb$combustion))
   cb
 }
 

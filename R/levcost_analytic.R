@@ -751,6 +751,7 @@
   say <- function(...) blk <<- c(blk, paste0(...))
   if (isTRUE(ctx$as_scenario)) say("as_scenario = TRUE needs a solved scenario")
   if (!identical(ctx$timeframe, "ANNUAL")) say("timeframe = \"native\"")
+  if (length(ctx$levies)) say("a tax or subsidy")
   if (length(ctx$hor_years) > 1 && any(diff(ctx$hor_years) != 1L))
     say("non-yearly horizon grid")
   slice_ok <- function(x) all(is.na(x) | x == "ANNUAL")

@@ -73,7 +73,7 @@ panels:
     items:
       - table:
           - ['`fuel_costs`', 'prices of inputs (and aux inputs) with no supply']
-          - ['`repo`', 'supplies, commodities, weather to build with']
+          - ['`repo`', 'supplies, commodities, weather, taxes and subsidies']
           - ['`autocomplete`', 'supply missing inputs instead of returning `NULL`']
           - ['`weather`', 'required when the process has a `@weather` slot']
           - ['`discount`, `base_year`, `horizon`', '0.05; years from `olife` if none']
@@ -106,7 +106,7 @@ panels:
       - table:
           - ['`$levcost`', 'by year']
           - ['`$levcost_npv`', 'one number: the discounted average']
-          - ['`$cost_breakdown`', '`eac`, `fixom`, `varom`, `input`, `import`, `export` by year']
+          - ['`$cost_breakdown`', '`eac`, `fixom`, `varom`, `input`, `import`, `export`, `tax`, `subsidy` by year']
           - ['`$cost_breakdown_npv`', 'the same, discounted']
           - ['`$cost_yearly`', 'undiscounted costs, output, inputs']
           - ['`$frontier`', 'the share corners (`frontier = TRUE`)']

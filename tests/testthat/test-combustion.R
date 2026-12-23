@@ -41,6 +41,18 @@ test_that("a declared 0 is listed, a declared share is not", {
   expect_equal(nrow(check_combustion(cb_model(0.5))), 0L)
 })
 
+test_that("a combustion beyond 1 or -1 is listed and printed", {
+  cb <- check_combustion(cb_model(90))
+  expect_equal(cb$issue, "beyond 1")
+  expect_equal(check_combustion(cb_model(-1.2))$issue, "beyond 1")
+  expect_equal(nrow(check_combustion(cb_model(-0.9))), 0L)
+  expect_equal(check_combustion(cb_model(0))$issue, "not burnt")
+  out <- capture.output(suppressWarnings(interpolate_model(
+    cb_model(90), name = "cb_f", ondisk = FALSE, verbose = 1)))
+  expect_true(any(grepl("ECOA: COA (90)", out, fixed = TRUE)))
+  expect_false(any(grepl("not burnt", out)))
+})
+
 test_that("interpolation prints the inputs that are not burnt", {
   out <- capture.output(suppressWarnings(interpolate_model(
     cb_model(), name = "cb_i", ondisk = FALSE, verbose = 1)))

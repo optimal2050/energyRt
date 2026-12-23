@@ -63,10 +63,12 @@ test_that("an aggregate of the emission goes below zero with it", {
 test_that("the back-ends agree on a net removal", {
   skip_if_tier_below("cross")
   skip_if_no_solver()
-  have <- function(f) { p <- tryCatch(f(), error = function(e) NULL)
-                        !is.null(p) && nzchar(p) }
-  engines <- c("mm_highs", if (have(get_julia_path)) "julia_highs",
-               if (have(get_python_path)) "pyomo_glpk")
+  # GAMS where its licence was probed, or through NEOS
+  gams <- isTRUE(.probe_verdict()[["gams"]]$ok) ||
+    identical(Sys.getenv("ENERGYRT_TEST_GAMS"), "neos")
+  engines <- c("mm_highs", if (backend_usable("julia")) "julia_highs",
+               if (backend_usable("pyomo")) "pyomo_glpk",
+               if (gams && backend_usable("gams")) "gams_gdx_cplex")
   for (e in engines) {
     expect_equal(nc_sum(nc_solve(nc_model(coal = 0), e), "vObjective"), 32,
                  tolerance = 1e-6, info = e)

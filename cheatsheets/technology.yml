@@ -588,9 +588,7 @@ panels:
             weather = WTMP
           )
           autoplot(lc, type = "npv",
-            cost_unit = "USD/MWh") +
-            ggplot2::scale_y_continuous(
-              labels = \(x) x * 1000)
+            cost_unit = "USD/MWh")
         w: 3.9
         h: 3.75
         height: 51mm

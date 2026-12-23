@@ -26,8 +26,9 @@ is passed to the \code{levcost_list} method.}
 \item{facet}{Dimensions to facet by, or \code{NULL}. The panel count is capped and
 the caption reports the cap.}
 
-\item{cost_unit}{Cost unit for the y axis; defaults to the units carried by
-the result.}
+\item{cost_unit}{Cost unit of the figure, as \code{"USD/MWh"}: the numbers are
+converted from the units the result carries, which are the default. A result
+without a currency is only labelled.}
 
 \item{angle}{x-label angle. By default labels rotate once they would collide.}
 
