@@ -15,8 +15,8 @@ constructor below and carries its data in slots.
   [`class-summand`](https://energyRt.org/reference/class-constraint.md)
   [`summand-class`](https://energyRt.org/reference/class-constraint.md)
   **\[experimental\]** : An S4 class to represent a custom constraint.
-- [`class-costs`](https://energyRt.org/reference/class-costs.md)
-  **\[experimental\]** : An S4 class to add costs to objective function
+- [`class-costs`](https://energyRt.org/reference/class-costs.md) : An S4
+  class to add costs to objective function
 - [`class-demand`](https://energyRt.org/reference/class-demand.md) : An
   S4 class to declare a demand in the model
 - [`class-export`](https://energyRt.org/reference/class-export.md) : An
@@ -835,6 +835,11 @@ re-derives the model’s identities from the results.
 
 - [`check_feasibility()`](https://energyRt.org/reference/check_feasibility.md)
   : Check a model for contradictions that need no solver
+
+- [`check_combustion()`](https://energyRt.org/reference/check_combustion.md)
+  :
+
+  Check `combustion` of the inputs with emission factors
 
 - [`validate_scenario_parameters()`](https://energyRt.org/reference/validate_scenario_parameters.md)
   : Validate interpolated scenario parameters

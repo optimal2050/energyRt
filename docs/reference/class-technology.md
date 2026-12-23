@@ -37,9 +37,11 @@ costs, and exogenous shocks (weather factors).
 
   combustion
 
-  : numeric. combustion factor from 0 to 1 (default 1) to calculate
-    emissions from fuels combustion (commodities intermediate
-    consumption, more broadly)
+  : numeric. Share of the input burnt, from 0 to 1, for the emissions of
+    its commodity (`emis`). Default 0: an input emits only when
+    declared. Negative where the process removes the emission, as
+    biomass with carbon capture does; net removal in a region needs the
+    emission commodity to have `limtype = "FREE"`.
 
 - `output`:
 
@@ -514,6 +516,11 @@ costs, and exogenous shocks (weather factors).
     affected by the weather factor, required if `afc.*` parameters are
     specified.
 
+  group
+
+  : character. Name of the input group whose `geff$ginp2use` is
+    multiplied by `wginp2use`.
+
   wafc.lo
 
   : numeric. Multiplying coefficient to the lower bound on the commodity
@@ -561,6 +568,37 @@ costs, and exogenous shocks (weather factors).
   : numeric. Multiplying coefficient to the fixed value on the
     availability factor parameter `afs.fx`, ignored if NA. This
     parameter overrides `wafs.lo` and `wafs.up`.
+
+  wcinp2use
+
+  : numeric. Multiplying coefficient to the input-to-use efficiency
+    `ceff$cinp2use` of the commodity in `comm`, applied with the weather
+    series in each timeslice, ignored if NA.
+
+  wuse2cact
+
+  : numeric. Multiplying coefficient to the use-to-activity efficiency
+    `ceff$use2cact` of the commodity in `comm`, applied with the weather
+    series in each timeslice, ignored if NA. Must be positive.
+
+  wcact2cout
+
+  : numeric. Multiplying coefficient to the activity-to-output
+    efficiency `ceff$cact2cout` of the commodity in `comm`, applied with
+    the weather series in each timeslice, ignored if NA. Must be
+    positive.
+
+  wcinp2ginp
+
+  : numeric. Multiplying coefficient to the input-to-group-input
+    efficiency `ceff$cinp2ginp` of the commodity in `comm`, applied with
+    the weather series in each timeslice, ignored if NA.
+
+  wginp2use
+
+  : numeric. Multiplying coefficient to the group-input-to-use
+    efficiency `geff$ginp2use` of the group in `group`, applied with the
+    weather series in each timeslice, ignored if NA.
 
 - `fixom`:
 

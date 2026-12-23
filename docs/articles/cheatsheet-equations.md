@@ -5,7 +5,7 @@ equation of the model by the brick that generates it
 
 [PDF, A4, 2
 pages](https://energyRt.org/cheatsheets/energyRt-cheatsheet-equations.pdf)
-· energyRt 0.91.5.9029 (dev) · 2026-12-20
+· energyRt 0.91.5.9031 (dev) · 2026-12-22
 
 The objective
 
@@ -99,9 +99,13 @@ w1
 &\textbf{vTechAct}\_{\texttt{h},\texttt{r},\texttt{y},\texttt{t},\texttt{w1}}
 = \\ &\qquad\qquad
 \textbf{vTechOut}\_{\texttt{h},\texttt{c},\texttt{r},\texttt{y},\texttt{t},\texttt{w1}}
-\div
+\\ &\qquad\qquad \div \biggl\[
 \textsf{pTechCact2cout}\_{\texttt{h},\texttt{c},\texttt{r},\texttt{y},\texttt{t}}
-\\ \end{aligned}\\
+\cdot \prod\_{\text{weather}}
+\textsf{pTechWeatherCact2cout}\_{\texttt{w},\texttt{h},\texttt{c}} \cdot
+\sum\_{\texttt{region2}} \sum\_{\texttt{timeslicepp}}
+\textsf{pWeather}\_{\texttt{w},\texttt{w1},\texttt{r2},\texttt{y},\texttt{tpp}}
+\biggr\] \\ \end{aligned}\\
 
 `eqTechAfUp` *activity within the available capacity* for h, r, y, t, w1
 
@@ -174,32 +178,52 @@ r, y, tp, t, w1
 \\ &\qquad\qquad + \bigl\[
 \textsf{pStorageNCap2Stg}\_{\texttt{s},\texttt{c},\texttt{r},\texttt{y},\texttt{t}}
 \cdot \textbf{vStorageStgNewCap}\_{\texttt{s},\texttt{r},\texttt{y}}
-\bigr\] \\ &\qquad\qquad + \sum\_{\texttt{commp}}
+\bigr\] \\ &\qquad\qquad + \sum\_{\texttt{commp}} \biggl\[
 \textsf{pStorageInpEff}\_{\texttt{s},\texttt{cp},\texttt{r},\texttt{y},\texttt{tp}}
-\cdot
+\cdot \prod\_{\text{weather}}
+\textsf{pStorageWeatherInpEff}\_{\texttt{w},\texttt{s}} \cdot
+\sum\_{\texttt{region2}} \sum\_{\texttt{timeslicepp}}
+\textsf{pWeather}\_{\texttt{w},\texttt{w1},\texttt{r2},\texttt{y},\texttt{tpp}}
+\biggr\] \cdot
 \textbf{vStorageInp}\_{\texttt{s},\texttt{cp},\texttt{r},\texttt{y},\texttt{tp},\texttt{w1}}
-\\ &\qquad\qquad + \sum\_{\texttt{commp}, \texttt{regionp}}
+\\ &\qquad\qquad + \sum\_{\texttt{commp}, \texttt{regionp}} \biggl\[
 \textsf{pStorageInpEff}\_{\texttt{s},\texttt{cp},\texttt{r},\texttt{y},\texttt{tp}}
-\cdot
+\cdot \prod\_{\text{weather}}
+\textsf{pStorageWeatherInpEff}\_{\texttt{w},\texttt{s}} \cdot
+\sum\_{\texttt{region2}} \sum\_{\texttt{timeslicepp}}
+\textsf{pWeather}\_{\texttt{w},\texttt{w1},\texttt{r2},\texttt{y},\texttt{tpp}}
+\biggr\] \cdot
 \textbf{vStorageInp}\_{\texttt{s},\texttt{cp},\texttt{rp},\texttt{y},\texttt{tp},\texttt{w1}}
-\\ &\qquad\qquad + \bigl\[
+\\ &\qquad\qquad + \Biggl\[ \biggl\[
 \textsf{pStorageStgEff}\_{\texttt{s},\texttt{c},\texttt{r},\texttt{y},\texttt{t}}
-^ {\textsf{pTimesliceShare}\_{\texttt{t}}} \bigr\] \cdot
+\cdot \prod\_{\text{weather}}
+\textsf{pStorageWeatherStgEff}\_{\texttt{w},\texttt{s}} \cdot
+\sum\_{\texttt{region2}} \sum\_{\texttt{timeslicepp}}
+\textsf{pWeather}\_{\texttt{w},\texttt{w1},\texttt{r2},\texttt{y},\texttt{tpp}}
+\biggr\] ^ {\textsf{pTimesliceShare}\_{\texttt{t}}} \Biggr\] \cdot
 \textbf{vStorageLevel}\_{\texttt{s},\texttt{c},\texttt{r},\texttt{y},\texttt{tp},\texttt{w1}}
 \\ &\qquad\qquad - \sum\_{\texttt{commp}}
 \textbf{vStorageOut}\_{\texttt{s},\texttt{cp},\texttt{r},\texttt{y},\texttt{tp},\texttt{w1}}
-\\ &\qquad\qquad \div
+\\ &\qquad\qquad \div \biggl\[
 \textsf{pStorageOutEff}\_{\texttt{s},\texttt{cp},\texttt{r},\texttt{y},\texttt{tp}}
-\\ \end{aligned}\\
+\cdot \prod\_{\text{weather}}
+\textsf{pStorageWeatherOutEff}\_{\texttt{w},\texttt{s}} \cdot
+\sum\_{\texttt{region2}} \sum\_{\texttt{timeslicepp}}
+\textsf{pWeather}\_{\texttt{w},\texttt{w1},\texttt{r2},\texttt{y},\texttt{tpp}}
+\biggr\] \\ \end{aligned}\\
 
 `eqStorageOutLevel` *Storage output limited by the level* for s, c, r,
 y, t, w1
 
 \\\begin{aligned} &\sum\_{\texttt{commp}}
 \textbf{vStorageOut}\_{\texttt{s},\texttt{cp},\texttt{r},\texttt{y},\texttt{t},\texttt{w1}}
-\div
+\\ &\qquad\qquad \div \biggl\[
 \textsf{pStorageOutEff}\_{\texttt{s},\texttt{cp},\texttt{r},\texttt{y},\texttt{t}}
-\\ &\qquad\qquad \le
+\cdot \prod\_{\text{weather}}
+\textsf{pStorageWeatherOutEff}\_{\texttt{w},\texttt{s}} \cdot
+\sum\_{\texttt{region2}} \sum\_{\texttt{timeslicepp}}
+\textsf{pWeather}\_{\texttt{w},\texttt{w1},\texttt{r2},\texttt{y},\texttt{tpp}}
+\biggr\] \\ &\qquad\qquad \le
 \textbf{vStorageLevel}\_{\texttt{s},\texttt{c},\texttt{r},\texttt{y},\texttt{t},\texttt{w1}}
 \\ \end{aligned}\\
 

@@ -419,6 +419,7 @@ reference:
     one. `verify_solution()` re-derives the model's identities from the results.
   contents:
   - check_feasibility
+  - check_combustion
   - validate_scenario_parameters
   - verify_solution
   - verify_checks

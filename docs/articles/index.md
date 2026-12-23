@@ -80,8 +80,9 @@
 - [Cheat sheet:
   Storage](https://energyRt.org/articles/cheatsheet-storage.md):
 
-  Moving energy between timeslices: charger, reservoir, discharger –
-  every slot, every column
+  **storage**: the energyRt class of processes that move a commodity
+  between timeslices with a charger, a reservoir and a discharger, each
+  with its own capacity and cost
 
 - [Cheat sheet: Supply &
   demand](https://energyRt.org/articles/cheatsheet-supply-demand.md):
@@ -92,8 +93,9 @@
 - [Cheat sheet:
   Technology](https://energyRt.org/articles/cheatsheet-technology.md):
 
-  A conversion process: every slot, every column, and how draw() shows
-  them
+  **technology**: the energyRt class of processes that convert input
+  commodities into outputs, with their parameters, auxiliary flows,
+  weather factors, and emissions from fuel combustion
 
 - [Cheat sheet: Time
   resolution](https://energyRt.org/articles/cheatsheet-time.md):

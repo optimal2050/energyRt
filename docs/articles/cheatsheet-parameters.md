@@ -6,7 +6,7 @@ derived values work
 
 [PDF, A4, 2
 pages](https://energyRt.org/cheatsheets/energyRt-cheatsheet-parameters.pdf)
-· energyRt 0.91.5.9029 (dev) · 2026-12-20
+· energyRt 0.91.5.9031 (dev) · 2026-12-22
 
 From a slot to a parameter
 
@@ -119,7 +119,7 @@ Technology: conversion and auxiliary flows
 | `pTechCinp2use`  | `ceff$cinp2use`     | 1   | cryt  |
 | `pTechUse2cact`  | `ceff$use2cact`     | 1   | cryt  |
 | `pTechCact2cout` | `ceff$cact2cout`    | 1   | cryt  |
-| `pTechEmisComm`  | `input$combustion`  | 1   | c     |
+| `pTechEmisComm`  | `input$combustion`  | 0   | c     |
 | `pTechAct2AInp`  | `aeff$act2ainp`     | 0   | cryt  |
 | `pTechCap2AInp`  | `aeff$cap2ainp`     | 0   | cryt  |
 | `pTechNCap2AInp` | `aeff$ncap2ainp`    | 0   | cryt  |
@@ -182,6 +182,14 @@ Weather factors
 | `pSupWeatherUp`          | `weather$wava.up`    | 1   |             |
 | `pSupWeatherLo`          | `weather$wava.lo`    | 1   |             |
 | `pDemWeather`            | `weather$wdem`       | 1   |             |
+| `pTechWeatherCinp2use`   | `weather$wcinp2use`  | 1   | c           |
+| `pTechWeatherUse2cact`   | `weather$wuse2cact`  | 1   | c           |
+| `pTechWeatherCact2cout`  | `weather$wcact2cout` | 1   | c           |
+| `pTechWeatherCinp2ginp`  | `weather$wcinp2ginp` | 1   | c           |
+| `pTechWeatherGinp2use`   | `weather$wginp2use`  | 1   | g           |
+| `pStorageWeatherInpEff`  | `weather$inp.weff`   | 1   |             |
+| `pStorageWeatherOutEff`  | `weather$out.weff`   | 1   |             |
+| `pStorageWeatherStgEff`  | `weather$stg.weff`   | 1   |             |
 | `pTechWeatherAfLo`       | `weather$waf.lo`     | 1   |             |
 | `pTechWeatherAfUp`       | `weather$waf.up`     | 1   |             |
 | `pTechWeatherAfsLo`      | `weather$wafs.lo`    | 1   |             |
@@ -354,6 +362,7 @@ Trade
 | `pTradeRetCost`       | `invcost$retcost`  | 0   | ry    |
 | `pTradeFixom`         | `fixom$fixom`      | 0   | ry    |
 | `pTradeCap2Act`       | `cap2act`          | 1   |       |
+| `pTradeWeatherIrEff`  | `weather$wteff`    | 1   | sd    |
 
 Also in the model, not yet listed in `model_structure`:
 `pTradeIrAfLo`/`Up` (`trade$af.lo`/`.up`), `pTradeIrAfsLo`/`Up` (`afs`),
@@ -440,9 +449,9 @@ Time, discounting, settings
 
 From the horizon (`pPeriodLen`, the year weight), the calendar
 (`pTimeslice…`, `pYearFraction`), `discount =` (`config@discount`:
-`pWacc`, `pSdr`), `config@objweight` (the region weight) and `debug =`
-(`pDummy…`, `∞`: no slack). `pWacc` and `pSdr` are spent in R, on
-`p…Eac` and `pDiscountFactor`; no equation reads them.
+`pWacc`, `pSdr`), `config@objectiveWeights` (the region weight) and
+`debug =` (`pDummy…`, `∞`: no slack). `pWacc` and `pSdr` are spent in R,
+on `p…Eac` and `pDiscountFactor`; no equation reads them.
 
 Dimensions: y; t, y t, y t t for timeslices; r y for the rates, factors
 and weight; c r y t for `pDummy…`.

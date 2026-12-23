@@ -24,6 +24,7 @@ build_topia(
   thermal_limits = TRUE,
   demand = NULL,
   weather = NULL,
+  weatherYear = NULL,
   wyear = NULL,
   levers = TRUE,
   as = c("kit", "model", "repository"),
@@ -121,9 +122,7 @@ build_topia(
   `duration` and run symmetric. A number pins the ratio (`.fx`), two
   numbers give it a range for the model to choose within, and `"free"`
   unpins it. Each takes a list keyed by storage with an optional `"all"`
-  entry. `"free"` writes an open range rather than clearing the slot: an
-  empty slot falls back to the parameter default of `[1, 1]`, which pins
-  the ratio instead of freeing it.
+  entry. `"free"` writes an open range.
 
 - thermal_limits:
 
@@ -149,9 +148,9 @@ build_topia(
   is the weather series it multiplies in (`WLOAD`), so a `load` frame is
   written there and the demand table keeps the level.
 
-- wyear:
+- weatherYear, wyear:
 
-  the weather years of the model, of those
+  the weather years of the model (`wyear` is the short name), of those
   [`topia_profiles()`](https://energyRt.org/reference/topia_profiles.md)
   holds. `NULL` (the default) is the shipped model, on 2025. One year
   puts that year's wind, sun, inflow and load shape in its place;

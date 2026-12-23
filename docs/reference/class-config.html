@@ -11,7 +11,7 @@ scenario settings."><meta property="og:image" content="https://energyRt.org/logo
 
     <a class="navbar-brand me-2" href="../index.html">energyRt</a>
 
-    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Unreleased version">0.91.5.9029</small>
+    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Unreleased version">0.91.5.9031</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -92,7 +92,7 @@ scenario settings.</p>
 
 
 <dt><code>units</code></dt>
-<dd><p>data.frame. Optional. The model's generic units: what everything in it is expressed in, and the declared fallback for an object that states nothing of its own. The columns are the ones an object's <code>@units</code> uses, so the two levels can be compared directly. Every column is optional and an empty one claims nothing, which is how every model written before this slot behaves. Nothing here converts a value: a unit is declared, reported and cross-checked only.</p>
+<dd><p>data.frame. Optional. The model's units. Only <code>currency</code> is used: object costs in other currencies are converted to it at interpolation, or refused when no conversion exists. <code>comm</code>, <code>capacity</code>, <code>activity</code> and <code>use</code> are reserved for reporting and validation.</p>
 <dl><dt>comm</dt>
 <dd><p>character. The model's generic unit for a commodity flow, e.g. "GWh".</p></dd>
 
@@ -106,22 +106,22 @@ scenario settings.</p>
 <dd><p>character. The model's generic unit of use; falls back to <code>activity</code> when empty.</p></dd>
 
 <dt>currency</dt>
-<dd><p>character. The currency every cost in the model is stated in, and the unit of the objective. Declared, it is checked against each object's own <code>@units$currency</code>: an object naming a different currency is an error, not a conversion, because there is no exchange rate in the model to convert with. The point is objects moving between models – a technology priced in <code>MUSD</code> added to a model counting <code>bnEUR</code> is a mistake that no number in the output reveals. It was the <code>@currency</code> slot up to version 0.91; <code>currency =</code> is still the argument that sets it.</p></dd>
+<dd><p>character. The currency every cost in the model is stated in, and the unit of the objective.</p></dd>
 
 
 </dl></dd>
 
 
+<dt><code>geoscale</code></dt>
+<dd><p>ANY. Optional <code><a href="https://optimal2050.github.io/geoscales/r/reference/GeoScale.html" class="external-link">geoscales::GeoScale</a></code> declaring the model's nested regional structure. Must contain every region the model uses, at all levels (geoframes). <code>NULL</code> when unset.</p></dd>
+
+
 <dt><code>region</code></dt>
-<dd><p>character. The region labels the model is built on, always at the FINEST level – the atoms every other region code is a grouping of. A model object may be declared at a coarser code (<code>commodity@geoframe</code>), which is validated against the geoscale's widened set rather than against this slot, so the coarse codes must NOT be listed here. When a <code>geoscale</code> is attached and no region is given, this slot is filled from the geoscale's finest geoframe, the way the calendar supplies the timeslices and the horizon the years; a region set given explicitly always wins. Clearing the geoscale afterwards does not clear the regions.</p></dd>
+<dd><p>character. Region names at the finest level. Optional if <code>geoscale</code> is given, required if not. Subsets the geoscale to these regions and their ancestors; when not given, all regions of the geoscale's finest geoframe are used.</p></dd>
 
 
 <dt><code>calendar</code></dt>
 <dd><p>calendar. Calendar object with the model time parameters.</p></dd>
-
-
-<dt><code>geoscale</code></dt>
-<dd><p>ANY. Optional <code><a href="https://optimal2050.github.io/geoscales/r/reference/GeoScale.html" class="external-link">geoscales::GeoScale</a></code> object describing the model's regions – their nesting into coarser levels, weights, and (optionally) geometry. <code>region</code> remains authoritative: it is always the finest level, and the geoscale adds the structure above it – but it also SUPPLIES it when no region is declared, taking the members of its finest geoframe. Attaching one is otherwise inert on its own – it widens the model's region set with the coarser codes and enables level-aware plotting, reporting and subsetting – but it is also what makes <code>commodity@geoframe</code> possible, and a commodity balanced at a coarser level DOES change the optimisation model. <code>NULL</code> when unset. Typed <code>ANY</code> because <code>geoscales</code> is an optional (Suggests) dependency.</p></dd>
 
 
 <dt><code>horizon</code></dt>
@@ -129,8 +129,7 @@ scenario settings.</p>
 
 
 <dt><code>discount</code></dt>
-<dd><p>data.frame. The model's two rates, which can be assigned by region and year. <code>wacc</code> annuitises investment into the equivalent annual cost; <code>sdr</code> discounts the stream of system costs in the objective. They are independent – there is no fallback from one to the other.
-As an ARGUMENT (<code>newModel(discount = )</code>, <code>update(cfg, discount = )</code>) this slot also accepts the shorthand <code>discount</code>, a single rate that plays both roles: <code>discount = 0.05</code> is equivalent to <code>data.frame(wacc = 0.05, sdr = 0.05)</code>. Per row you supply either <code>discount</code>, or both <code>wacc</code> and <code>sdr</code> – a partial pair or a mix of the two forms is an error. There is no <code>discount</code> column: the shorthand is expanded on entry, so the stored table always has both rates.</p><dl><dt>region</dt>
+<dd><p>data.frame. The model's two rates, which can be assigned by region and year. <code>wacc</code> annuitises investment into the equivalent annual cost; <code>sdr</code> discounts the stream of system costs in the objective.</p><dl><dt>region</dt>
 <dd><p>character. Region name to apply the parameter, NA for every region.</p></dd>
 
 <dt>year</dt>
@@ -146,11 +145,8 @@ As an ARGUMENT (<code>newModel(discount = )</code>, <code>update(cfg, discount =
 </dl></dd>
 
 
-<dt><code>objweight</code></dt>
-<dd><p>data.frame. The REGION half of the objective weight: how much each region's costs count in the objective. It multiplies the year half (<code>horizon@intervals$weight</code>) into <code>pObjWeight[region, year]</code>, the factor <code>eqObjective</code> applies beside <code>pPeriodLen</code> and <code>pDiscountFactor</code>. A cell no row names reads 1, so an undeclared model is unweighted.
-The weight scales the WHOLE cost cell – capital, fuel, variable, levies and penalties alike. That is deliberate: when every cost term in a cell scales by one factor, no trade-off inside the cell changes, so the year's dispatch is what it would have been unweighted and only the cross-cell weighting moves. Weighting operating costs alone would shift the merit order inside the down-weighted cell toward fuel-burning plant.
-Uses: a region whose costs a study prioritises, differences in income level or purchasing power, or a region represented so coarsely that its cost estimate should carry less weight. Declared weights are NOT interpolated between the years they name – an unnamed cell reads 1 rather than something nobody declared.
-As an ARGUMENT (<code>newModel(objweight = )</code>, <code>update(cfg, objweight = )</code>, <code>setObjectiveWeights(mod, regions = )</code>) it also accepts a named numeric over regions, <code>c(R1 = 1, R2 = 0.6)</code>.</p><dl><dt>region</dt>
+<dt><code>objectiveWeights</code></dt>
+<dd><p>data.frame. The region weight in <code>pObjWeight[region, year]</code>. Unnamed cells read 1; weights are not interpolated. As an argument it also accepts a named numeric over regions, <code>c(R1 = 1, R2 = 0.6)</code>.</p><dl><dt>region</dt>
 <dd><p>character. Region name to apply the weight to, NA for every region.</p></dd>
 
 <dt>year</dt>
@@ -172,7 +168,7 @@ As an ARGUMENT (<code>newModel(objweight = )</code>, <code>update(cfg, objweight
 
 
 <dt><code>defVal</code></dt>
-<dd><p>data.frame. Model-wide OVERRIDES of parameter default values, applied at the interpolation step. Empty unless set: a parameter's own default is declared once, in the catalogue (<code>data-raw/parameters.yml</code>), and a column here replaces it for the whole model. One column per override, named after the PARAMETER – <code>pDemand</code> for a single value, <code>pTechAf.lo</code> / <code>pTechAf.up</code> for a bound. A column naming no parameter is an error, not a silent no-op. Up to version 0.91 this table was pre-filled with every column of the model and keyed by column name; a table saved then must be cleared or re-keyed.</p></dd>
+<dd><p>data.frame. Model-wide OVERRIDES of parameter default values, applied at the interpolation step. Empty unless set.</p></dd>
 
 
 <dt><code>interpolation</code></dt>
@@ -183,13 +179,12 @@ As an ARGUMENT (<code>newModel(objweight = )</code>, <code>update(cfg, objweight
 <dd><p>data.frame. Artificial (dummy or sluck) variables to debug model infeasibility. Can be specified by commodities, regions, years, and timeslices.</p></dd>
 
 
-<dt><code>variant_prefix</code></dt>
-<dd><p>character. Named character vector giving the prefixes inserted into the names of expanded technology variants, keyed by variant dimension: <code>c(vintage = "_VIN", cluster = "_CL")</code>. A technology <code>WIND</code> with vintage 2030 and cluster "01" then becomes the set member <code>WIND_VIN2030_CL01</code>. Number the clusters rather than labelling them ("01", not "best"): the prefix already says what the axis is, so a label that repeats it reads as <code>WIND_VIN2030_CLCL01</code>. Model-wide, because these become solver set-member names; the scenario settings inherit the value and must agree with it. Each prefix must be non-empty, match <code>^[[:alnum:]_]+$</code>, and the two must differ. A partial value such as <code>c(cluster = "_RC")</code> is merged over the defaults.</p></dd>
+<dt><code>variantPrefix</code></dt>
+<dd><p>character. Named character vector giving the prefixes inserted into the names of expanded technology variants, keyed by variant dimension: <code>c(vintage = "_VIN", cluster = "_CL")</code>.</p></dd>
 
 
-<dt><code>wyear</code></dt>
-<dd><p>data.frame. The weather years the model is operated in, on one set of capacities. Set by the <code>wyear =</code> argument: whole years (<code>2019:2025</code>), named weights (<code>c(</code>2019<code>= 1,</code>2020<code> = 3)</code>), a list that gives milestones weather years of their own (<code>list(2019:2024, </code>2025<code> = 2025)</code>), or this table. Empty when the model names none.
-In a scenario's <code>settings</code> the table is what that scenario reads, which may be other years than the model declares (<code>interpolate_model(wyear = )</code>): one row for each milestone and weather year, the weights of a milestone summing to 1.</p><dl><dt>year</dt>
+<dt><code>weatherYear</code></dt>
+<dd><p>data.frame. The weather years the model is operated in, on one set of capacities. Empty when the model names none.</p><dl><dt>year</dt>
 <dd><p>integer. Milestone the row applies to. NA for every milestone that has no rows of its own.</p></dd>
 
 <dt>wyear</dt>
@@ -203,7 +198,7 @@ In a scenario's <code>settings</code> the table is what that scenario reads, whi
 
 
 <dt><code>misc</code></dt>
-<dd><p>list. Any additional data or information to store in the object. One entry is read by the model: <code>misc$calendars</code>, a named list of <code>calendar</code> objects a milestone year may be solved on instead of the model calendar. The assignment itself is the <code>calendar</code> column of <code>horizon@intervals</code>, which holds a name from this list or <code>NA</code> for the model calendar; <code>setCalendar(mod, cal, years = ...)</code> writes both and checks that each is a sample of the model calendar - same timeframe levels, slices from its universe, the same share per slice.</p></dd>
+<dd><p>list. Any additional data or information to store in the object.</p></dd>
 
 
 </dl></div>

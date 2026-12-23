@@ -106,7 +106,7 @@ Create separate trade objects to optimize different parts of the trade network
 }
 \item{cdst2aout}{numeric. Auxiliary output released in the destination region per unit of flow on the route.
 }
-\item{region}{character. Region where a capacity link takes or releases the auxiliary commodity (\verb{ncap2*}, \verb{pho2*}, \verb{ret2*}). Trade capacity has no region of its own, so the row names one, as \code{invcost} does; \code{src} and \code{dst} stay NA on such a row.
+\item{region}{character. Region where a capacity link takes or releases the auxiliary commodity (\verb{ncap2*}, \verb{pho2*}, \verb{ret2*}). Trade capacity has no region of its own, so such a row must name one: a link with no region is an error. \code{src} and \code{dst} stay NA on such a row.
 }
 \item{ncap2ainp}{numeric. Auxiliary input taken in \code{region} per unit of NEW trade capacity, once, at construction.}
 \item{ncap2aout}{numeric. Auxiliary output released in \code{region} per unit of NEW trade capacity, once, at construction.}

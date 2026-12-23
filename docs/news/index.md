@@ -32,13 +32,83 @@ and debugging continue. Upgrading from 0.50 is not a drop-in: see
 
 ### New features
 
+- [`levcost()`](https://energyRt.org/reference/levcost.md) counts the
+  taxes and subsidies in `repo`, in the model or in the solved scenario,
+  as the components `tax` and `subsidy`; it left them out.
+  `levies = FALSE` prices without them.
+
+- [`levcost()`](https://energyRt.org/reference/levcost.md) of a trade
+  counts the commodity sent at `price` or `fuel_costs`, and the
+  auxiliary inputs at `fuel_costs` or the price of their supply, as the
+  component `input`; it left them out. The auxiliary inputs of a storage
+  are counted in the same way.
+
+- Storage capacity leaves the model when its `olife` ends; it stayed to
+  the end of the horizon. Results change in models with a storage and a
+  horizon longer than its life.
+
+- A capacity link of a trade (`ncap2*`, `pho2*`, `ret2*` in `aeff`)
+  without a `region` is an error; it was ignored, or charged at the
+  source when the row also had a flow link.
+
+- `cost_unit` converts the levelized costs of figures and reports, as
+  from MUSD/GWh to `"USD/MWh"`; it only renamed the axis.
+
+- [`check_combustion()`](https://energyRt.org/reference/check_combustion.md)
+  also lists a `combustion` beyond 1 or -1 and says why an input is
+  listed, in the column `issue`.
+
+- [`draw()`](https://energyRt.org/reference/draw.md) of a storage writes
+  the values of its auxiliary and weather flows inside the box where
+  there is room; it also shows `out.waf.*`, the `weff` factors,
+  `ncap2stg` and `cap2act`.
+
+- [`draw()`](https://energyRt.org/reference/draw.md) of a trade shows
+  `af.*`, `afs.*`, `wteff`, the costs of the route and of its ends, and
+  the capacity bounds.
+
+- [`draw()`](https://energyRt.org/reference/draw.md) gains `label_size`,
+  the size of the labels inside the box; the headers and the group
+  letters follow it.
+
+- `autoplot(<levcost>, type = "npv")` leaves out a bar per activity that
+  equals the bar of its output.
+
+- The figures of
+  [`levcost()`](https://energyRt.org/reference/levcost.md) stack
+  investment at the axis, then fixed, variable and input costs.
+
+- `combustion` may be negative: the process removes the emission, as
+  biomass with carbon capture does. `newCommodity(limtype = "FREE")`
+  sets no limit on a balance, so the total of a region can go below
+  zero.
+  [`interpolate_model()`](https://energyRt.org/reference/interpolate_model.md)
+  names a removed emission that still has a limit.
+
+- Efficiencies can follow a weather series: `wcinp2use`, `wuse2cact`,
+  `wcact2cout`, `wcinp2ginp`, `wginp2use` in a technology’s `@weather`,
+  `inp.weff`, `out.weff`, `stg.weff` in a storage’s and `wteff` in a
+  trade’s multiply the efficiency by coefficient × series in each
+  timeslice, with several weather years too.
+
+- Any other parameter with a timeslice dimension can follow a weather
+  series too: a `w` + column in a process’s `@weather` (`wvarom`,
+  `wcost`, `stg.wvarom`, `wact2aout` with `acomm`) scales it at
+  interpolation, by coefficient × series in each timeslice. It reads one
+  weather year.
+
+- `interpolate_model(fold = )` takes `"wyear"`: `pWeather` keeps one row
+  instead of one per weather year where every series is the same in each
+  of them.
+
 - A geoscale now supplies the region set: with `geoscale =` attached and
   no `region =`, `config@region` takes the members of the geoscale’s
   finest geoframe, the way a calendar supplies the timeslices and a
   horizon the years. An explicit `region` wins, and clearing the
   geoscale does not clear the regions. A one-geoframe
-  `geoscale_from_leaftable()` is therefore a flat region declaration,
-  and neither constructor needs geometry.
+  [`geoscale_from_leaftable()`](https://optimal2050.github.io/geoscales/r/reference/geoscale_from_leaftable.html)
+  is therefore a flat region declaration, and neither constructor needs
+  geometry.
 
 - `demand@growth` scales a demand by year and region: the base-year
   shape times a factor per milestone, interpolated `back.inter.forth`
@@ -1714,6 +1784,31 @@ and debugging continue. Upgrading from 0.50 is not a drop-in: see
 
 ### Breaking changes
 
+- Three `config` slots are renamed, with the
+  [`newModel()`](https://energyRt.org/reference/newModel.md) and
+  [`update()`](https://energyRt.org/reference/update.md) arguments of
+  the same name: `variant_prefix` is `variantPrefix`, `objweight` is
+  `objectiveWeights` and `wyear` is `weatherYear`. `wyear =` stays as
+  the short name of `weatherYear =` in
+  [`newModel()`](https://energyRt.org/reference/newModel.md),
+  [`interpolate_model()`](https://energyRt.org/reference/interpolate_model.md)
+  and [`build_topia()`](https://energyRt.org/reference/build_topia.md);
+  the `wyear` column is unchanged. A model saved earlier keeps its
+  values.
+
+- [`check_geoscale_regions()`](https://energyRt.org/reference/check_geoscale_regions.md)
+  stops with an error on a model region the geoscale lacks; it warned.
+
+- `technology@input$combustion` defaults to 0: an input emits only where
+  `combustion` is declared,
+  `input = list(comm = "COA", combustion = 1)`. It was 1, so every input
+  with emission factors emitted, fuel used as feedstock included. A
+  model that left it unset loses those emissions:
+  [`interpolate_model()`](https://energyRt.org/reference/interpolate_model.md)
+  lists the inputs with emission factors that are not burnt, and
+  [`check_combustion()`](https://energyRt.org/reference/check_combustion.md)
+  returns them, as do the model and scenario reports.
+
 - A weather factor needs the bound it multiplies, declared on the same
   side: `waf`, `wafs`, `wafc` and `wava` without a matching `af`, `afs`,
   `afc` or `ava` are refused by
@@ -2248,6 +2343,56 @@ and debugging continue. Upgrading from 0.50 is not a drop-in: see
   profiles are built for; `"m12_h24"` and `"topia_seasons"` are removed.
 
 ### Bug fixes
+
+- [`levcost()`](https://energyRt.org/reference/levcost.md) prices a
+  technology that declares an availability under its weather factor
+  (`af.up` with `waf.up`) on the annual timeframe: the factor scales the
+  bound, as in the model. It stopped with a repeated key.
+
+- [`levcost()`](https://energyRt.org/reference/levcost.md) uses the
+  native timeframe for a technology whose weather series scales
+  something else than its availability, as `wcinp2use`; it took the
+  series for an annual availability.
+
+- [`draw()`](https://energyRt.org/reference/draw.md) shows the share
+  range of a grouped output also when it has no `cact2cout`.
+
+- [`levcost()`](https://energyRt.org/reference/levcost.md) with the
+  solver holds each input at its end share in the
+  `max_<output>_max_<input>` cases; they all repeated the cheapest mix.
+
+- `cvarom` and `avarom` of a technology count in the cost also when it
+  has no `varom`; they were left out of the model, and of
+  [`levcost()`](https://energyRt.org/reference/levcost.md).
+
+- [`check_feasibility()`](https://energyRt.org/reference/check_feasibility.md)
+  counts in an emission cap only the inputs that burn, at their
+  `combustion`; it took every input with an emission factor in full.
+
+- [`getUnits()`](https://energyRt.org/reference/getUnits.md) gives the
+  unit of a conversion parameter as its result per its base: `cinp2use`
+  in use per commodity, `cinp2aout` in `kt/PJ`; they were inverted.
+
+- [`draw()`](https://energyRt.org/reference/draw.md) labels a weather
+  series with the efficiencies it scales, `wcinp2use: 1 (COA)`.
+
+- [`draw()`](https://energyRt.org/reference/draw.md) keeps the `inp`,
+  `ginp`, `use`, `act` and `out` headers just under the top edge of the
+  box; in a small figure they ran over it.
+
+- [`draw()`](https://energyRt.org/reference/draw.md) shows an auxiliary
+  flow of a technology declared at a rate of 0; it left it out.
+
+- [`draw()`](https://energyRt.org/reference/draw.md) writes the values
+  of a technology without brackets, `cinp2use: 0.4`; they were in `()`
+  or `[]` by the type of the flow. `[lo,up]` is the range of a share in
+  a group.
+
+- A model saved before a slot existed gets it from the class default in
+  [`update()`](https://energyRt.org/reference/update.md) of its
+  configuration and in
+  [`interpolate_model()`](https://energyRt.org/reference/interpolate_model.md);
+  they stopped with “no slot of name `units`”.
 
 - [`stats::update`](https://rdrr.io/r/stats/update.html) is imported, so
   the package loads in a session that does not attach `stats`:
@@ -2850,7 +2995,8 @@ and debugging continue. Upgrading from 0.50 is not a drop-in: see
   defined by a rule, and nothing of an object saved on disk – and
   reported “no contradiction” instead of checking, silently, on exactly
   the large models where it matters. Every query now goes through
-  `get_data_slot()` and `get_lazy_data()`.
+  `get_data_slot()` and
+  [`get_lazy_data()`](https://optimal2050.github.io/multimod/r/reference/get_lazy_data.html).
 
 - [`open_project()`](https://energyRt.org/reference/accessors.md)
   returns the option values it replaced, as documented. It collected

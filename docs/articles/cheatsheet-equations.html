@@ -29,7 +29,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">energyRt</a>
 
-    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Unreleased version">0.91.5.9029</small>
+    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Unreleased version">0.91.5.9031</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -171,13 +171,13 @@ body.cs-page { margin: 0; background: #F7F8FA; }
   font-size: 14px; font-weight: 700; }
 .cs .panel > .ph code { color: #fff; }
 .cs .panel > :not(.ph) { margin-left: 8px; margin-right: 8px; }
-.cs .panel p { margin-top: 4px; margin-bottom: 6px; }
+.cs .panel p { margin-top: 4px; margin-bottom: 6px; font-size: 12px; }
 .cs .panel ul { padding-left: 18px; margin: 4px 8px 6px; }
 .cs pre { background: var(--code-bg); color: var(--ink); padding: 6px 8px; border: 0; border-radius: 3px;
   overflow-x: auto; font-size: 12.5px; line-height: 1.35; margin-top: 6px; margin-bottom: 6px; white-space: pre; }
 .cs pre.out { background: transparent; color: var(--muted); border-left: 2px solid var(--muted);
   border-radius: 0; margin-top: 0; padding: 2px 8px; font-size: 12px; }
-.cs .cnote { color: var(--muted); font-style: italic; font-size: 12.5px; margin-bottom: 6px; }
+.cs .cnote { margin: 4px 0 6px; font-size: 12px; }   /* as a paragraph */
 .cs .fn { margin: 6px 8px; overflow-wrap: anywhere; }
 .cs .fn .fname { color: var(--accent-text); font-weight: 700; }
 .cs .fn .fargs { color: var(--muted); font-size: 12px; }
@@ -228,7 +228,7 @@ body.cs-page { margin: 0; background: #F7F8FA; }
 <div class="cs" style="--accent:#1B4F72">
 <div class="cs-sub">
 <p>The rows of the LP: the objective, the core equations in full, and every equation of the model by the brick that generates it</p>
-<span><a class="cs-pdf" href="../cheatsheets/energyRt-cheatsheet-equations.pdf">PDF, A4, 2 pages</a> · <span class="cs-ver">energyRt 0.91.5.9029 (dev)</span> · 2026-12-20</span>
+<span><a class="cs-pdf" href="../cheatsheets/energyRt-cheatsheet-equations.pdf">PDF, A4, 2 pages</a> · <span class="cs-ver">energyRt 0.91.5.9031 (dev)</span> · 2026-12-22</span>
 </div>
 <div class="cs-main">
 <div class="band" style="--bw:1.05fr 1.5fr 1.45fr">
@@ -353,7 +353,8 @@ body.cs-page { margin: 0; background: #F7F8FA; }
 </div>
 <div class="eqb">\[\begin{aligned}
 &amp;\textbf{vTechAct}_{\texttt{h},\texttt{r},\texttt{y},\texttt{t},\texttt{w1}} = \\
-&amp;\qquad\qquad  \textbf{vTechOut}_{\texttt{h},\texttt{c},\texttt{r},\texttt{y},\texttt{t},\texttt{w1}}  \div  \textsf{pTechCact2cout}_{\texttt{h},\texttt{c},\texttt{r},\texttt{y},\texttt{t}} \\
+&amp;\qquad\qquad  \textbf{vTechOut}_{\texttt{h},\texttt{c},\texttt{r},\texttt{y},\texttt{t},\texttt{w1}} \\
+&amp;\qquad\qquad  \div   \biggl[ \textsf{pTechCact2cout}_{\texttt{h},\texttt{c},\texttt{r},\texttt{y},\texttt{t}}  \cdot  \prod_{\text{weather}} \textsf{pTechWeatherCact2cout}_{\texttt{w},\texttt{h},\texttt{c}}  \cdot  \sum_{\texttt{region2}} \sum_{\texttt{timeslicepp}} \textsf{pWeather}_{\texttt{w},\texttt{w1},\texttt{r2},\texttt{y},\texttt{tpp}} \biggr] \\
 \end{aligned}\]</div>
 </div>
 <div class="eqn">
@@ -413,11 +414,11 @@ body.cs-page { margin: 0; background: #F7F8FA; }
 &amp;\textbf{vStorageLevel}_{\texttt{s},\texttt{c},\texttt{r},\texttt{y},\texttt{t},\texttt{w1}} = \\
 &amp;\qquad\qquad  \textsf{pStorageStartLevel}_{\texttt{s},\texttt{c},\texttt{r},\texttt{y},\texttt{t}} \\
 &amp;\qquad\qquad  + \bigl[ \textsf{pStorageNCap2Stg}_{\texttt{s},\texttt{c},\texttt{r},\texttt{y},\texttt{t}}  \cdot  \textbf{vStorageStgNewCap}_{\texttt{s},\texttt{r},\texttt{y}} \bigr] \\
-&amp;\qquad\qquad  + \sum_{\texttt{commp}} \textsf{pStorageInpEff}_{\texttt{s},\texttt{cp},\texttt{r},\texttt{y},\texttt{tp}}  \cdot  \textbf{vStorageInp}_{\texttt{s},\texttt{cp},\texttt{r},\texttt{y},\texttt{tp},\texttt{w1}} \\
-&amp;\qquad\qquad  + \sum_{\texttt{commp}, \texttt{regionp}} \textsf{pStorageInpEff}_{\texttt{s},\texttt{cp},\texttt{r},\texttt{y},\texttt{tp}}  \cdot  \textbf{vStorageInp}_{\texttt{s},\texttt{cp},\texttt{rp},\texttt{y},\texttt{tp},\texttt{w1}} \\
-&amp;\qquad\qquad  + \bigl[ \textsf{pStorageStgEff}_{\texttt{s},\texttt{c},\texttt{r},\texttt{y},\texttt{t}}  ^  {\textsf{pTimesliceShare}_{\texttt{t}}} \bigr]  \cdot  \textbf{vStorageLevel}_{\texttt{s},\texttt{c},\texttt{r},\texttt{y},\texttt{tp},\texttt{w1}} \\
+&amp;\qquad\qquad  + \sum_{\texttt{commp}} \biggl[ \textsf{pStorageInpEff}_{\texttt{s},\texttt{cp},\texttt{r},\texttt{y},\texttt{tp}}  \cdot  \prod_{\text{weather}} \textsf{pStorageWeatherInpEff}_{\texttt{w},\texttt{s}}  \cdot  \sum_{\texttt{region2}} \sum_{\texttt{timeslicepp}} \textsf{pWeather}_{\texttt{w},\texttt{w1},\texttt{r2},\texttt{y},\texttt{tpp}} \biggr]  \cdot  \textbf{vStorageInp}_{\texttt{s},\texttt{cp},\texttt{r},\texttt{y},\texttt{tp},\texttt{w1}} \\
+&amp;\qquad\qquad  + \sum_{\texttt{commp}, \texttt{regionp}} \biggl[ \textsf{pStorageInpEff}_{\texttt{s},\texttt{cp},\texttt{r},\texttt{y},\texttt{tp}}  \cdot  \prod_{\text{weather}} \textsf{pStorageWeatherInpEff}_{\texttt{w},\texttt{s}}  \cdot  \sum_{\texttt{region2}} \sum_{\texttt{timeslicepp}} \textsf{pWeather}_{\texttt{w},\texttt{w1},\texttt{r2},\texttt{y},\texttt{tpp}} \biggr]  \cdot  \textbf{vStorageInp}_{\texttt{s},\texttt{cp},\texttt{rp},\texttt{y},\texttt{tp},\texttt{w1}} \\
+&amp;\qquad\qquad  + \Biggl[ \biggl[ \textsf{pStorageStgEff}_{\texttt{s},\texttt{c},\texttt{r},\texttt{y},\texttt{t}}  \cdot  \prod_{\text{weather}} \textsf{pStorageWeatherStgEff}_{\texttt{w},\texttt{s}}  \cdot  \sum_{\texttt{region2}} \sum_{\texttt{timeslicepp}} \textsf{pWeather}_{\texttt{w},\texttt{w1},\texttt{r2},\texttt{y},\texttt{tpp}} \biggr]  ^  {\textsf{pTimesliceShare}_{\texttt{t}}} \Biggr]  \cdot  \textbf{vStorageLevel}_{\texttt{s},\texttt{c},\texttt{r},\texttt{y},\texttt{tp},\texttt{w1}} \\
 &amp;\qquad\qquad  - \sum_{\texttt{commp}} \textbf{vStorageOut}_{\texttt{s},\texttt{cp},\texttt{r},\texttt{y},\texttt{tp},\texttt{w1}} \\
-&amp;\qquad\qquad  \div   \textsf{pStorageOutEff}_{\texttt{s},\texttt{cp},\texttt{r},\texttt{y},\texttt{tp}} \\
+&amp;\qquad\qquad  \div   \biggl[ \textsf{pStorageOutEff}_{\texttt{s},\texttt{cp},\texttt{r},\texttt{y},\texttt{tp}}  \cdot  \prod_{\text{weather}} \textsf{pStorageWeatherOutEff}_{\texttt{w},\texttt{s}}  \cdot  \sum_{\texttt{region2}} \sum_{\texttt{timeslicepp}} \textsf{pWeather}_{\texttt{w},\texttt{w1},\texttt{r2},\texttt{y},\texttt{tpp}} \biggr] \\
 \end{aligned}\]</div>
 </div>
 <div class="eqn">
@@ -425,7 +426,8 @@ body.cs-page { margin: 0; background: #F7F8FA; }
 <code>eqStorageOutLevel</code> <em>Storage output limited by the level</em> <span class="eqd">for s, c, r, y, t, w1</span>
 </div>
 <div class="eqb">\[\begin{aligned}
-&amp;\sum_{\texttt{commp}} \textbf{vStorageOut}_{\texttt{s},\texttt{cp},\texttt{r},\texttt{y},\texttt{t},\texttt{w1}}  \div  \textsf{pStorageOutEff}_{\texttt{s},\texttt{cp},\texttt{r},\texttt{y},\texttt{t}} \\
+&amp;\sum_{\texttt{commp}} \textbf{vStorageOut}_{\texttt{s},\texttt{cp},\texttt{r},\texttt{y},\texttt{t},\texttt{w1}} \\
+&amp;\qquad\qquad  \div   \biggl[ \textsf{pStorageOutEff}_{\texttt{s},\texttt{cp},\texttt{r},\texttt{y},\texttt{t}}  \cdot  \prod_{\text{weather}} \textsf{pStorageWeatherOutEff}_{\texttt{w},\texttt{s}}  \cdot  \sum_{\texttt{region2}} \sum_{\texttt{timeslicepp}} \textsf{pWeather}_{\texttt{w},\texttt{w1},\texttt{r2},\texttt{y},\texttt{tpp}} \biggr] \\
 &amp;\qquad\qquad \le \textbf{vStorageLevel}_{\texttt{s},\texttt{c},\texttt{r},\texttt{y},\texttt{t},\texttt{w1}} \\
 \end{aligned}\]</div>
 </div>

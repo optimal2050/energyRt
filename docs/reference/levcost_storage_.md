@@ -20,6 +20,7 @@ levcost_storage_(
   region = NULL,
   solver = solver_options$glpk,
   method = c("auto", "analytic", "solve"),
+  levies = TRUE,
   verbose = isVerbose(),
   ...
 )
@@ -47,8 +48,14 @@ levcost_storage_(
   Price of the charging commodity, per unit. Taken from `fuel_costs`,
   then from a matching `supply` in `repo`, then `0`.
 
-- repo, fuel_costs, discount, base_year, horizon, region, solver,
-  method, verbose:
+- repo, fuel_costs:
+
+  Prices of the charging commodity and of the auxiliary inputs (`@aeff`,
+  `*2ainp`), which add to the component `input`: named values in
+  `fuel_costs`, else the supplies in `repo`. Auxiliary outputs earn
+  nothing.
+
+- discount, base_year, horizon, region, solver, method, verbose:
 
   As in [`levcost()`](https://energyRt.org/reference/levcost.md) for a
   technology.

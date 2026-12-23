@@ -58,7 +58,7 @@ since they become solver set-member names:
 
 ``` r
 
-mod <- newModel(name = "m", variant_prefix = c(cluster = "_T"))  # EWIN_T01
+mod <- newModel(name = "m", variantPrefix = c(cluster = "_T"))  # EWIN_T01
 ```
 
 **Cluster labels are zero-padded ordinals** (`"01"`, `"02"`, …) for
@@ -1276,8 +1276,8 @@ getVariants(mod_site)
 #> 6    EWIN_SITE_CL03 technology    EWIN_SITE    <NA>      03
 ```
 
-Those names are minted from the model’s own `variant_prefix` and
-recorded in the scenario, and
+Those names are minted from the model’s own `variantPrefix` and recorded
+in the scenario, and
 [`validate_scenario_parameters()`](https://energyRt.org/reference/validate_scenario_parameters.md)
 re-derives every one of them from its `(base, vintage, cluster)` cell: a
 provenance table that disagrees with the process names is refused rather
@@ -1310,5 +1310,5 @@ being merged – see the multi-level region article. The two never
 interact; the collision is only in the English word.
 
 **Names are data.** A member’s name is a solver set member, so renaming
-`variant_prefix` mid-project changes every result label, every levy
+`variantPrefix` mid-project changes every result label, every levy
 target and every golden. Pick it once per model.

@@ -1,9 +1,8 @@
 # Check a geoscale against the model's declared regions
 
-Warns when the two disagree. This is deliberately a warning, not an
-error: `config@region` remains authoritative, and a geoscale covering
-more ground than the model uses (a world map for a two-country model) is
-normal and useful.
+Errors when a declared region is absent from the geoscale. A geoscale
+covering more ground than the model uses (a world map for a two-country
+model) is normal and passes.
 
 ## Usage
 
@@ -28,7 +27,7 @@ check_geoscale_regions(geoscale, region, level = NULL)
 
 ## Value
 
-Invisibly, the regions that are declared but absent from `geoscale`.
+Invisibly, an empty character vector.
 
 ## See also
 
@@ -42,9 +41,9 @@ Other geoscale:
 ## Examples
 
 ``` r
-# returns the declared regions the geoscale cannot place, and warns about them
 gs <- topia$geoscales$squares
 check_geoscale_regions(gs, c("W1", "W2", "C1"))        # all placed: character(0)
-#> Warning: The geoscale has no code at level 'province' for 3 declared region(s): C1, W1, W2. Maps and region-level reporting will omit them.
-suppressWarnings(check_geoscale_regions(gs, c("W1", "NOWHERE")))
+#> Error: The geoscale has no code at level 'province' for 3 declared region(s): C1, W1, W2. Add them to the geoscale or remove them from the model's regions.
+try(check_geoscale_regions(gs, c("W1", "NOWHERE")))   # error
+#> Error : The geoscale has no code at level 'province' for 2 declared region(s): NOWHERE, W1. Add them to the geoscale or remove them from the model's regions.
 ```

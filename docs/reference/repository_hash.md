@@ -32,9 +32,9 @@ character, the full hash (the store uses its first 8 characters).
 ``` r
 repo <- newRepository("r", newCommodity("ELC", unit = "MWh"))
 repository_hash(repo)
-#> [1] "3427382a1e34f6efa1863716f8d93af5"
+#> [1] "f3de3e32353cbe7674d128f848e7e755"
 
 # the hash follows the content: adding an object changes it
 repository_hash(add(repo, newCommodity("COA", unit = "MMBtu")))
-#> [1] "965548fbd3dfb3f41be2532550171ce4"
+#> [1] "b1df641890efbce43a70843543046d62"
 ```

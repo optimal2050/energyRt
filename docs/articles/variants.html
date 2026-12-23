@@ -26,7 +26,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">energyRt</a>
 
-    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Unreleased version">0.91.5.9028</small>
+    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Unreleased version">0.91.5.9031</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -179,7 +179,7 @@ ECOA + vintage 2030 + cluster CCS    -&gt; ECOA_VIN2030_CLCCS</code></pre>
 <code>_CL</code> by default), since they become solver set-member
 names:</p>
 <div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">mod</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/newModel.html">newModel</a></span><span class="op">(</span>name <span class="op">=</span> <span class="st">"m"</span>, variant_prefix <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>cluster <span class="op">=</span> <span class="st">"_T"</span><span class="op">)</span><span class="op">)</span>  <span class="co"># EWIN_T01</span></span></code></pre></div>
+<code class="sourceCode R"><span><span class="va">mod</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/newModel.html">newModel</a></span><span class="op">(</span>name <span class="op">=</span> <span class="st">"m"</span>, variantPrefix <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>cluster <span class="op">=</span> <span class="st">"_T"</span><span class="op">)</span><span class="op">)</span>  <span class="co"># EWIN_T01</span></span></code></pre></div>
 <p><strong>Cluster labels are zero-padded ordinals</strong>
 (<code>"01"</code>, <code>"02"</code>, …) for resource tiers. Two
 reasons: the same token then ties every object of one tier together
@@ -1242,7 +1242,7 @@ will the members be called?</p>
 <span><span class="co">#&gt; 5    EWIN_SITE_CL02 technology    EWIN_SITE    &lt;NA&gt;      02</span></span>
 <span><span class="co">#&gt; 6    EWIN_SITE_CL03 technology    EWIN_SITE    &lt;NA&gt;      03</span></span></code></pre></div>
 <p>Those names are minted from the model’s own
-<code>variant_prefix</code> and recorded in the scenario, and
+<code>variantPrefix</code> and recorded in the scenario, and
 <code><a href="../reference/validate_scenario_parameters.html">validate_scenario_parameters()</a></code> re-derives every one of them
 from its <code>(base, vintage, cluster)</code> cell: a provenance table
 that disagrees with the process names is refused rather than read. The
@@ -1277,8 +1277,8 @@ aggregation.</strong> In
 article. The two never interact; the collision is only in the English
 word.</p>
 <p><strong>Names are data.</strong> A member’s name is a solver set
-member, so renaming <code>variant_prefix</code> mid-project changes
-every result label, every levy target and every golden. Pick it once per
+member, so renaming <code>variantPrefix</code> mid-project changes every
+result label, every levy target and every golden. Pick it once per
 model.</p>
 </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>

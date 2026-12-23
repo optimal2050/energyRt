@@ -64,7 +64,19 @@ levcost(object, comm, name, by_variant = FALSE, ...)
   `repo`
 
   : A `repository` or list of energyRt objects (supplies, commodities,
-    weather) to supplement the mini-model.
+    weather, taxes, subsidies) to supplement the mini-model. A tax or
+    subsidy that reaches the technology or one of its commodities enters
+    the cost as the component `tax` or `subsidy`; a tax on an emission
+    needs the fuel's commodity with its emission factors in `repo`. The
+    mini-model is then solved, not computed analytically. A process pays
+    what is levied on its inputs (`inp`, and `out` at their supply), its
+    outputs and emissions (`out`, `bal`), its activity and its capacity;
+    a levy on the consumption of its output is the buyer's.
+
+  `levies`
+
+  : Logical, default `TRUE`. `FALSE` leaves out the taxes and subsidies
+    of `repo`, of the container or of the solved scenario.
 
   `fuel_costs`
 
@@ -112,10 +124,11 @@ levcost(object, comm, name, by_variant = FALSE, ...)
     natively when it is not. It is unsound when a process carries more
     than one `@weather` factor (the annual mean of a product is not the
     product of the annual means, so the pair has no single annual
-    equivalent) or has parameter rows pinned to a named sub-annual
-    timeslice (the slice stops existing). An explicit `"ANNUAL"`
-    declines in those cases rather than return a number built on an
-    invalid collapse.
+    equivalent), a weather factor on something else than the
+    availability (`wcinp2use`), or has parameter rows pinned to a named
+    sub-annual timeslice (the slice stops existing). An explicit
+    `"ANNUAL"` declines in those cases rather than return a number built
+    on an invalid collapse.
 
   `backstop`
 
@@ -161,8 +174,8 @@ levcost(object, comm, name, by_variant = FALSE, ...)
     required): technology chains, `timeframe = "native"`, `afc.*`
     bounds, availability lower bounds, `optimizeRetirement`,
     year-varying `invcost`, reserve- or availability-constrained
-    supplies, and group substitution combined with year-varying prices
-    or efficiencies.
+    supplies, taxes and subsidies, and group substitution combined with
+    year-varying prices or efficiencies.
 
   `run`
 
@@ -225,7 +238,8 @@ For `technology` input: a list of class `"levcost"` with fields:
 - `$cost_breakdown`:
 
   data.frame – tidy cost components by year. Components: `eac`, `fixom`,
-  `varom`, `input`, `import`, `export` (negative, a credit).
+  `varom`, `input`, `import`, `export` (negative, a credit), `tax`,
+  `subsidy` (negative).
 
 - `$cost_breakdown_npv`:
 

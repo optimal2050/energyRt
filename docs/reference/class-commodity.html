@@ -15,7 +15,7 @@ The creation of a commodity object is done with the newCommodity function."><met
 
     <a class="navbar-brand me-2" href="../index.html">energyRt</a>
 
-    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Unreleased version">0.91.5.9029</small>
+    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Unreleased version">0.91.5.9031</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -98,7 +98,7 @@ The creation of a commodity object is done with the <code>newCommodity</code> fu
 
 
 <dt><code>limtype</code></dt>
-<dd><p>factor or character. The limit type of the commodity in balance equation, "LO", "UP", or "FX". "LO" by default, meaning that the level of commodity in the model is restricted with the lower bound, excess is allowed. "UP" means that the level of commodity cannot exceed the upper bound. "FX" means that total commudity supply and demand are equal, no excess or deficit is allowed.</p></dd>
+<dd><p>factor or character. The limit type of the commodity in balance equation, "LO", "UP", "FX" or "FREE". "LO" by default, meaning that the level of commodity in the model is restricted with the lower bound, excess is allowed. "UP" means that the level of commodity cannot exceed the upper bound. "FX" means that total commudity supply and demand are equal, no excess or deficit is allowed. "FREE" sets no limit: the balance is reported and may take either sign, as net emissions of CO2 do when a process removes it.</p></dd>
 
 
 <dt><code>timeframe</code></dt>

@@ -7,7 +7,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">energyRt</a>
 
-    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Unreleased version">0.91.5.9029</small>
+    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Unreleased version">0.91.5.9031</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -184,10 +184,10 @@ Create separate trade objects to optimize different parts of the trade network
 <dd><p>numeric. Trade efficiency: the fraction of the flow sent from <code>src</code> that is delivered to <code>dst</code> (1 = lossless).</p></dd>
 
 <dt>reactance</dt>
-<dd><p>numeric. Series reactance <code>x</code> of the line, in the model's own impedance units. Carried for AC lines and used by nothing unless the model is interpolated with <code>kvl = TRUE</code>, when it becomes the coefficient of Kirchhoff's voltage law. Presence of a finite <code>reactance</code> is what marks a route as a PASSIVE AC branch: a controllable DC link has none, because its flow is chosen rather than set by impedance. Must be SYMMETRIC across the two directed rows of a line – the voltage law constrains the net flow – and a line under KVL must be declared in both directions. Where several physical circuits have been merged into one route, the value is the EQUIVALENT reactance, <code>1/x_eq = sum(1/x_i)</code>, not any one circuit's.</p></dd>
+<dd><p>numeric. Experimental. Series reactance <code>x</code> of the line, in the model's own impedance units. Carried for AC lines and used by nothing unless the model is interpolated with <code>kvl = TRUE</code>, when it becomes the coefficient of Kirchhoff's voltage law. Presence of a finite <code>reactance</code> is what marks a route as a PASSIVE AC branch: a controllable DC link has none, because its flow is chosen rather than set by impedance. Must be SYMMETRIC across the two directed rows of a line – the voltage law constrains the net flow – and a line under KVL must be declared in both directions. Where several physical circuits have been merged into one route, the value is the EQUIVALENT reactance, <code>1/x_eq = sum(1/x_i)</code>, not any one circuit's.</p></dd>
 
 <dt>resistance</dt>
-<dd><p>numeric. Series resistance <code>r</code> of the line, same units and same symmetry requirement as <code>reactance</code>. Recorded so a line keeps both parameters through a round trip. It does not drive losses by itself – losses are the per-route <code>teff</code> – but it is the input <code><a href="lossTranches.html">lossTranches()</a></code> turns into a piecewise-linear loss curve: pass it with the rating it was measured against, since <code>loss_full = r * F</code> and a resistance alone does not determine a loss fraction.</p></dd>
+<dd><p>numeric. Experimental. Series resistance <code>r</code> of the line, same units and same symmetry requirement as <code>reactance</code>. Recorded so a line keeps both parameters through a round trip. It does not drive losses by itself – losses are the per-route <code>teff</code> – but it is the input <code><a href="lossTranches.html">lossTranches()</a></code> turns into a piecewise-linear loss curve: pass it with the rating it was measured against, since <code>loss_full = r * F</code> and a resistance alone does not determine a loss fraction.</p></dd>
 
 
 </dl></dd>
@@ -239,7 +239,7 @@ Create separate trade objects to optimize different parts of the trade network
 <dd><p>numeric. Auxiliary output released in the destination region per unit of flow on the route.</p></dd>
 
 <dt>region</dt>
-<dd><p>character. Region where a capacity link takes or releases the auxiliary commodity (<code>ncap2*</code>, <code>pho2*</code>, <code>ret2*</code>). Trade capacity has no region of its own, so the row names one, as <code>invcost</code> does; <code>src</code> and <code>dst</code> stay NA on such a row.</p></dd>
+<dd><p>character. Region where a capacity link takes or releases the auxiliary commodity (<code>ncap2*</code>, <code>pho2*</code>, <code>ret2*</code>). Trade capacity has no region of its own, so such a row must name one: a link with no region is an error. <code>src</code> and <code>dst</code> stay NA on such a row.</p></dd>
 
 <dt>ncap2ainp</dt>
 <dd><p>numeric. Auxiliary input taken in <code>region</code> per unit of NEW trade capacity, once, at construction.</p></dd>
@@ -300,6 +300,9 @@ Create separate trade objects to optimize different parts of the trade network
 
 <dt>wafs.fx</dt>
 <dd><p>numeric. Weather factor of the fixed rating over a timeframe <code>afs.fx</code>.</p></dd>
+
+<dt>wteff</dt>
+<dd><p>numeric. Multiplying coefficient to the trade efficiency <code>trade$teff</code> of the route <code>src</code> to <code>dst</code>, applied with the weather series of the source region in each timeslice, ignored if NA.</p></dd>
 
 
 </dl></dd>

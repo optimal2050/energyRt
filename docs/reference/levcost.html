@@ -13,7 +13,7 @@ without re-solving: levcost(lc, by_variant = "npv").'><meta property="og:image" 
 
     <a class="navbar-brand me-2" href="../index.html">energyRt</a>
 
-    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Unreleased version">0.91.5.9029</small>
+    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Unreleased version">0.91.5.9031</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -135,7 +135,20 @@ For <code>technology</code> objects the most useful are:</p><dl><dt><code>group<
 
 <dt><code>repo</code></dt>
 <dd><p>A <code>repository</code> or list of energyRt objects
-(supplies, commodities, weather) to supplement the mini-model.</p></dd>
+(supplies, commodities, weather, taxes, subsidies) to supplement the
+mini-model. A tax or subsidy that reaches the technology or one of its
+commodities enters the cost as the component <code>tax</code> or
+<code>subsidy</code>; a tax on an emission needs the fuel's commodity with
+its emission factors in <code>repo</code>. The mini-model is then solved,
+not computed analytically. A process pays what is levied on its inputs
+(<code>inp</code>, and <code>out</code> at their supply), its outputs and emissions
+(<code>out</code>, <code>bal</code>), its activity and its capacity; a levy on the
+consumption of its output is the buyer's.</p></dd>
+
+<dt><code>levies</code></dt>
+<dd><p>Logical, default <code>TRUE</code>. <code>FALSE</code> leaves
+out the taxes and subsidies of <code>repo</code>, of the container or of the
+solved scenario.</p></dd>
 
 <dt><code>fuel_costs</code></dt>
 <dd><p>Named numeric vector <code>[commodity -&gt; cost]</code>
@@ -178,7 +191,8 @@ for you.
 <code>"auto"</code> annualizes when that collapse is sound and prices natively
 when it is not. It is unsound when a process carries more than one
 <code>@weather</code> factor (the annual mean of a product is not the product of
-the annual means, so the pair has no single annual equivalent) or has
+the annual means, so the pair has no single annual equivalent), a weather
+factor on something else than the availability (<code>wcinp2use</code>), or has
 parameter rows pinned to a named sub-annual timeslice (the slice stops
 existing). An explicit <code>"ANNUAL"</code> declines in those cases rather than
 return a number built on an invalid collapse.</p></dd>
@@ -225,7 +239,7 @@ per-activity NPV cost breakdown and an <code>optimal</code> flag);
 representable (solver required): technology chains,
 <code>timeframe = "native"</code>, <code>afc.*</code> bounds, availability lower
 bounds, <code>optimizeRetirement</code>, year-varying <code>invcost</code>,
-reserve- or availability-constrained supplies, and group
+reserve- or availability-constrained supplies, taxes and subsidies, and group
 substitution combined with year-varying prices or efficiencies.</p></dd>
 
 <dt><code>run</code></dt>
@@ -284,7 +298,8 @@ priced across both at once.</p></dd>
 <dt><code>$cost_breakdown</code></dt>
 <dd><p>data.frame – tidy cost components by year.
 Components: <code>eac</code>, <code>fixom</code>, <code>varom</code>, <code>input</code>,
-<code>import</code>, <code>export</code> (negative, a credit).</p></dd>
+<code>import</code>, <code>export</code> (negative, a credit), <code>tax</code>,
+<code>subsidy</code> (negative).</p></dd>
 
 <dt><code>$cost_breakdown_npv</code></dt>
 <dd><p>data.frame – NPV-weighted component

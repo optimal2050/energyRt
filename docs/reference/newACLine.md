@@ -34,12 +34,12 @@ newACLine(
 
 - reactance:
 
-  numeric, series reactance `x`, strictly positive.
+  numeric, series reactance `x`, strictly positive. Experimental.
 
 - resistance:
 
-  numeric, series resistance `r`. Recorded but not used for losses –
-  losses are the fixed fraction `teff`.
+  numeric, series resistance `r`. Experimental. Recorded but not used
+  for losses – losses are the fixed fraction `teff`.
 
 - trade:
 

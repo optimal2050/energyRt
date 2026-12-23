@@ -5,7 +5,7 @@ infeasible solve, solved result
 
 [PDF, A4, one
 page](https://energyRt.org/cheatsheets/energyRt-cheatsheet-diagnostics.pdf)
-· energyRt 0.91.5.9029 (dev) · 2026-12-20
+· energyRt 0.91.5.9031 (dev) · 2026-12-22
 
 Checks by stage
 
@@ -13,6 +13,7 @@ Checks by stage
 |----|----|----|
 | **stage** | **check** | **finds** |
 | declared model | [`check_feasibility()`](https://energyRt.org/reference/check_feasibility.html) | forced requirements above ceilings no decision can raise |
+|  | [`check_combustion()`](https://energyRt.org/reference/check_combustion.html) | inputs with emission factors not burnt, or burnt beyond 1 |
 | interpolated | [`validate_scenario_parameters()`](https://energyRt.org/reference/validate_scenario_parameters.html) | missing, duplicated or out-of-domain rows; storages, lines without their equations |
 |  | [`process_operability()`](https://energyRt.org/reference/process_operability.html) | processes that cannot run, and why |
 |  | [`audit_coefficients()`](https://energyRt.org/reference/audit_coefficients.html) | coefficient range of each equation family |

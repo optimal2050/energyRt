@@ -29,7 +29,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">energyRt</a>
 
-    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Unreleased version">0.91.5.9029</small>
+    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Unreleased version">0.91.5.9031</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -171,13 +171,13 @@ body.cs-page { margin: 0; background: #F7F8FA; }
   font-size: 14px; font-weight: 700; }
 .cs .panel > .ph code { color: #fff; }
 .cs .panel > :not(.ph) { margin-left: 8px; margin-right: 8px; }
-.cs .panel p { margin-top: 4px; margin-bottom: 6px; }
+.cs .panel p { margin-top: 4px; margin-bottom: 6px; font-size: 12px; }
 .cs .panel ul { padding-left: 18px; margin: 4px 8px 6px; }
 .cs pre { background: var(--code-bg); color: var(--ink); padding: 6px 8px; border: 0; border-radius: 3px;
   overflow-x: auto; font-size: 12.5px; line-height: 1.35; margin-top: 6px; margin-bottom: 6px; white-space: pre; }
 .cs pre.out { background: transparent; color: var(--muted); border-left: 2px solid var(--muted);
   border-radius: 0; margin-top: 0; padding: 2px 8px; font-size: 12px; }
-.cs .cnote { color: var(--muted); font-style: italic; font-size: 12.5px; margin-bottom: 6px; }
+.cs .cnote { margin: 4px 0 6px; font-size: 12px; }   /* as a paragraph */
 .cs .fn { margin: 6px 8px; overflow-wrap: anywhere; }
 .cs .fn .fname { color: var(--accent-text); font-weight: 700; }
 .cs .fn .fargs { color: var(--muted); font-size: 12px; }
@@ -228,7 +228,7 @@ body.cs-page { margin: 0; background: #F7F8FA; }
 <div class="cs" style="--accent:#AD1457">
 <div class="cs-sub">
 <p>The solver's input: every value parameter, the slot column it is read from, its default and dimensions -- and how defaults, interpolation and derived values work</p>
-<span><a class="cs-pdf" href="../cheatsheets/energyRt-cheatsheet-parameters.pdf">PDF, A4, 2 pages</a> · <span class="cs-ver">energyRt 0.91.5.9029 (dev)</span> · 2026-12-20</span>
+<span><a class="cs-pdf" href="../cheatsheets/energyRt-cheatsheet-parameters.pdf">PDF, A4, 2 pages</a> · <span class="cs-ver">energyRt 0.91.5.9031 (dev)</span> · 2026-12-22</span>
 </div>
 <div class="cs-main">
 <div class="band" style="--bw:1.3fr 1.25fr 1.45fr">
@@ -395,7 +395,7 @@ body.cs-page { margin: 0; background: #F7F8FA; }
 <tr>
 <td><code>pTechEmisComm</code></td>
 <td><code>input$combustion</code></td>
-<td>1</td>
+<td>0</td>
 <td>c</td>
 </tr>
 <tr>
@@ -700,6 +700,54 @@ body.cs-page { margin: 0; background: #F7F8FA; }
 <tr>
 <td><code>pDemWeather</code></td>
 <td><code>weather$wdem</code></td>
+<td>1</td>
+<td></td>
+</tr>
+<tr>
+<td><code>pTechWeatherCinp2use</code></td>
+<td><code>weather$wcinp2use</code></td>
+<td>1</td>
+<td>c</td>
+</tr>
+<tr>
+<td><code>pTechWeatherUse2cact</code></td>
+<td><code>weather$wuse2cact</code></td>
+<td>1</td>
+<td>c</td>
+</tr>
+<tr>
+<td><code>pTechWeatherCact2cout</code></td>
+<td><code>weather$wcact2cout</code></td>
+<td>1</td>
+<td>c</td>
+</tr>
+<tr>
+<td><code>pTechWeatherCinp2ginp</code></td>
+<td><code>weather$wcinp2ginp</code></td>
+<td>1</td>
+<td>c</td>
+</tr>
+<tr>
+<td><code>pTechWeatherGinp2use</code></td>
+<td><code>weather$wginp2use</code></td>
+<td>1</td>
+<td>g</td>
+</tr>
+<tr>
+<td><code>pStorageWeatherInpEff</code></td>
+<td><code>weather$inp.weff</code></td>
+<td>1</td>
+<td></td>
+</tr>
+<tr>
+<td><code>pStorageWeatherOutEff</code></td>
+<td><code>weather$out.weff</code></td>
+<td>1</td>
+<td></td>
+</tr>
+<tr>
+<td><code>pStorageWeatherStgEff</code></td>
+<td><code>weather$stg.weff</code></td>
 <td>1</td>
 <td></td>
 </tr>
@@ -1527,6 +1575,12 @@ vObjective = Σ(r,y) vTotalCost[r,y]
 <td>1</td>
 <td></td>
 </tr>
+<tr>
+<td><code>pTradeWeatherIrEff</code></td>
+<td><code>weather$wteff</code></td>
+<td>1</td>
+<td>sd</td>
+</tr>
 </table>
 <p>Also in the model, not yet listed in <code>model_structure</code>: <code>pTradeIrAfLo</code>/<code>Up</code> (<code>trade$af.lo</code>/<code>.up</code>), <code>pTradeIrAfsLo</code>/<code>Up</code> (<code>afs</code>), <code>pTradeWeatherAfLo</code>/<code>Up</code>, <code>pTradeWeatherAfsLo</code>/<code>Up</code> (<code>weather$waf</code>, <code>wafs</code>).</p></section><section class="panel"><div class="ph">Supply, demand, rest of the world</div>
 <table class="table cols">
@@ -1808,7 +1862,7 @@ vObjective = Σ(r,y) vTotalCost[r,y]
 <td>child weight / parent</td>
 </tr>
 </table>
-<p>From the horizon (<code>pPeriodLen</code>, the year weight), the calendar (<code>pTimeslice…</code>, <code>pYearFraction</code>), <code>discount =</code> (<code>config@discount</code>: <code>pWacc</code>, <code>pSdr</code>), <code>config@objweight</code> (the region weight) and <code>debug =</code> (<code>pDummy…</code>, <code>∞</code>: no slack). <code>pWacc</code> and <code>pSdr</code> are spent in R, on <code>p…Eac</code> and <code>pDiscountFactor</code>; no equation reads them.</p>
+<p>From the horizon (<code>pPeriodLen</code>, the year weight), the calendar (<code>pTimeslice…</code>, <code>pYearFraction</code>), <code>discount =</code> (<code>config@discount</code>: <code>pWacc</code>, <code>pSdr</code>), <code>config@objectiveWeights</code> (the region weight) and <code>debug =</code> (<code>pDummy…</code>, <code>∞</code>: no slack). <code>pWacc</code> and <code>pSdr</code> are spent in R, on <code>p…Eac</code> and <code>pDiscountFactor</code>; no equation reads them.</p>
 <p>Dimensions: y; t, y t, y t t for timeslices; r y for the rates, factors and weight; c r y t for <code>pDummy…</code>.</p></section><section class="panel"><div class="ph">Derived at interpolation</div>
 <p>Existing capacity (<code>stock</code>) is turned into a commissioning stream and a survival share by <code><a href="../reference/compute_stock_parameters.html">compute_stock_parameters()</a></code>; nothing is declared on a slot.</p>
 <table class="table cols">

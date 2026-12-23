@@ -62,4 +62,5 @@ which is exactly why it is named rather than hidden.
 [`verify_solution()`](https://energyRt.org/reference/verify_solution.md)
 
 Other validation:
+[`check_combustion()`](https://energyRt.org/reference/check_combustion.md),
 [`check_model_levels()`](https://energyRt.org/reference/check_model_levels.md)

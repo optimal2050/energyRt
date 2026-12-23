@@ -27,9 +27,9 @@ getHorizon(obj)
 - ...:
 
   configuration parameters (see class config) and model elements
-  (classes commodity, technology, etc.). `wyear = 2019:2025` declares
-  the weather years of the model, whose series the `weather` objects
-  hold in the `wyear` column of their tables; named,
+  (classes commodity, technology, etc.). `weatherYear = 2019:2025` (or
+  `wyear =`) declares the weather years of the model, whose series the
+  `weather` objects hold in the `wyear` column of their tables; named,
   `c(`2019`= 1,`2020` = 3)`, the values are their weights. See
   `interpolate_model(wyear = )`.
 

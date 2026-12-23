@@ -20,11 +20,13 @@ commodities. The creation of a commodity object is done with the
 - `limtype`:
 
   factor or character. The limit type of the commodity in balance
-  equation, "LO", "UP", or "FX". "LO" by default, meaning that the level
-  of commodity in the model is restricted with the lower bound, excess
-  is allowed. "UP" means that the level of commodity cannot exceed the
-  upper bound. "FX" means that total commudity supply and demand are
-  equal, no excess or deficit is allowed.
+  equation, "LO", "UP", "FX" or "FREE". "LO" by default, meaning that
+  the level of commodity in the model is restricted with the lower
+  bound, excess is allowed. "UP" means that the level of commodity
+  cannot exceed the upper bound. "FX" means that total commudity supply
+  and demand are equal, no excess or deficit is allowed. "FREE" sets no
+  limit: the balance is reported and may take either sign, as net
+  emissions of CO2 do when a process removes it.
 
 - `timeframe`:
 

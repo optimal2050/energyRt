@@ -177,6 +177,12 @@ draw(
   keeps the box the same shape on any device; `"fill"` takes the whole
   device; a number is that ratio.
 
+- label_size:
+
+  size of the labels inside the box, in points, 6 by default. A larger
+  one suits a figure printed small; the box may need a larger
+  `box_width` to hold them.
+
 ## Value
 
 displays a schematic representation of the process, returns `NULL`.

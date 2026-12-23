@@ -17,7 +17,7 @@ solve_scenario()."><meta property="og:image" content="https://energyRt.org/logo.
 
     <a class="navbar-brand me-2" href="../index.html">energyRt</a>
 
-    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Unreleased version">0.91.5.9029</small>
+    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Unreleased version">0.91.5.9031</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -106,6 +106,7 @@ and validates the result. The returned scenario is ready for <code><a href="solv
 <span>  sparse <span class="op">=</span> <span class="cn">TRUE</span>,</span>
 <span>  prune <span class="op">=</span> <span class="cn">TRUE</span>,</span>
 <span>  storage_cycle <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  weatherYear <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  wyear <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  bridge_storage_gaps <span class="op">=</span> <span class="fu">options</span><span class="fu">::</span><span class="fu"><a href="https://dgkf.github.io/options/reference/opt.html" class="external-link">opt</a></span><span class="op">(</span><span class="st">"bridge_storage_gaps"</span><span class="op">)</span>,</span>
 <span>  validate <span class="op">=</span> <span class="cn">TRUE</span>,</span>
@@ -254,7 +255,8 @@ memory. Also passed to <code><a href="add.html">add()</a></code> for the objects
 <dd><p>logical or character; whole-column "fold" of trimmable dimensions
 to NA wildcards to shrink the data. <code>TRUE</code> folds <code>region</code> + <code>timeslice</code> +
 <code>year</code>; <code>FALSE</code> (default) folds nothing; a character vector selects dims
-among <code>region</code>, <code>timeslice</code>, <code>year</code>, <code>comm</code>, <code>tech</code>, <code>stg</code>, <code>trade</code>. The
+among <code>region</code>, <code>timeslice</code>, <code>year</code>, <code>comm</code>, <code>tech</code>, <code>stg</code>, <code>trade</code>,
+<code>wyear</code> (a weather series the same in every weather year). The
 wildcards are substituted by an artificial set member in the written model
 files only; the scenario object keeps them and <code><a href="getData.html">getData()</a></code> expands them.</p>
 <p>A dimension folds only where the value is uniform across its WHOLE set, so
@@ -299,8 +301,9 @@ that timeframe. The objects themselves are not changed; the override is
 recorded in <code>scen@misc$storage</code>.</p></dd>
 
 
-<dt id="arg-wyear">wyear<a class="anchor" aria-label="anchor" href="#arg-wyear"></a></dt>
-<dd><p><code>NULL</code>, or the weather years this build reads, such as <code>2019</code>
+<dt id="arg-weatheryear-wyear">weatherYear, wyear<a class="anchor" aria-label="anchor" href="#arg-weatheryear-wyear"></a></dt>
+<dd><p><code>NULL</code>, or the weather years this build reads
+(<code>wyear</code> is the short name), such as <code>2019</code>
 or <code>2019:2025</code>. A <code>weather</code> object may hold the series of several weather
 years in the <code>wyear</code> column of its table; the rows of the years named here
 are used, together with the rows that name none. With several, the system
@@ -309,9 +312,9 @@ the objective as their weighted mean. A list assigns them by milestone:
 <code>list(2019:2024, </code>2025<code> = 2025)</code> operates the milestone 2025 in its own
 weather year and every other one in 2019 to 2024; without the unnamed
 element the others take the years the model declares. <code>NULL</code> (default) takes the years
-the model declares (<code>newModel(wyear = )</code>); with none declared it reads an
+the model declares (<code>newModel(weatherYear = )</code>); with none declared it reads an
 object holding one weather year as it is and stops on one holding
-several. Recorded in <code>scen@settings@wyear</code>, by milestone and with the
+several. Recorded in <code>scen@settings@weatherYear</code>, by milestone and with the
 weights.</p></dd>
 
 
@@ -343,7 +346,8 @@ at interpolation time without rebuilding <code>sysdata</code> (handy to A/B temp
 <dt id="arg-kvl">kvl<a class="anchor" aria-label="anchor" href="#arg-kvl"></a></dt>
 <dd><p>logical or <code>NULL</code>; build the Kirchhoff voltage-law cycle
 constraints for meshed trade networks. <code>NULL</code> (default) engages them when
-the network has cycles and reactances to use.</p></dd>
+the network has cycles and reactances to use. Experimental, as are
+<code>reactance</code> and <code>resistance</code> of a trade.</p></dd>
 
 
 <dt id="arg-boundary-prices">boundary_prices<a class="anchor" aria-label="anchor" href="#arg-boundary-prices"></a></dt>
@@ -466,7 +470,7 @@ are reused for the objects it holds (set by <code>base</code>).</p></dd>
 <span class="r-out co"><span class="r-pr">#&gt;</span> == interpolate_model: REF ============================================</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> project:   energyRt</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> model:     TOPIA (in memory)</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> storage:   in memory, auto-switch to disk at 36.8 GB</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> storage:   in memory, auto-switch to disk at 25.3 GB</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> sparse:    TRUE</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> prune:     TRUE</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> fold:      none</span>
@@ -515,11 +519,11 @@ are reused for the objects it holds (set by <code>base</code>).</p></dd>
 <span class="r-out co"><span class="r-pr">#&gt;</span> ----------------------------------------------------------------------</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> dimensions: 18 regions, 13 commodities, 72 processes, 4 years, 101 timeslices</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> size: scenario 'REF'</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   dimensions : 215 parameters, 377 maps, 17 sets</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   dimensions : 224 parameters, 386 maps, 17 sets</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   param rows : 164,886</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   estimate   : ~238,645 variables, ~275,082 constraints (from gating maps)</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> ----------------------------------------------------------------------</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Scenario 'REF' interpolated  (in memory, 45.5 Mb, 6.0s)</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Scenario 'REF' interpolated  (in memory, 45.6 Mb, 9.3s)</span>
 <span class="r-in"><span><span class="va">scen</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Name:  REF </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Model:</span>
@@ -532,7 +536,7 @@ are reused for the objects it holds (set by <code>base</code>).</p></dd>
 <span class="r-out co"><span class="r-pr">#&gt;</span> == interpolate_model: FOLDED =========================================</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> project:   energyRt</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> model:     TOPIA (in memory)</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> storage:   in memory, auto-switch to disk at 36.8 GB</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> storage:   in memory, auto-switch to disk at 25.1 GB</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> sparse:    TRUE</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> prune:     TRUE</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> fold:      region, timeslice, year</span>
@@ -582,15 +586,15 @@ are reused for the objects it holds (set by <code>base</code>).</p></dd>
 <span class="r-out co"><span class="r-pr">#&gt;</span> ----------------------------------------------------------------------</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> dimensions: 18 regions, 13 commodities, 72 processes, 4 years, 101 timeslices</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> size: scenario 'FOLDED'</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   dimensions : 215 parameters, 377 maps, 17 sets</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   dimensions : 224 parameters, 386 maps, 17 sets</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   param rows : 7,048  (fold step: 23,807 -&gt; 7,048, saved 16,759 = 70%)</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   folded dims: region=30  timeslice=18  year=20</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   estimate   : ~238,645 variables, ~275,082 constraints (from gating maps)</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> ----------------------------------------------------------------------</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Scenario 'FOLDED' interpolated  (in memory, 39.1 Mb, 6.4s)</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Scenario 'FOLDED' interpolated  (in memory, 39.2 Mb, 9.9s)</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> size: scenario 'FOLDED'</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   memory     : 39.1 Mb</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   dimensions : 215 parameters, 377 maps, 17 sets</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   memory     : 39.2 Mb</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   dimensions : 224 parameters, 386 maps, 17 sets</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   param rows : 7,048  (fold step: 23,807 -&gt; 7,048, saved 16,759 = 70%)</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   folded dims: region=30  timeslice=18  year=20</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   estimate   : ~238,645 variables, ~275,082 constraints (from gating maps)</span>

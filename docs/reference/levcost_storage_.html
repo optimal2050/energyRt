@@ -9,7 +9,7 @@ vignette("levcost") for the metric; the header of this file for the algebra.'><m
 
     <a class="navbar-brand me-2" href="../index.html">energyRt</a>
 
-    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Unreleased version">0.91.5.9029</small>
+    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Unreleased version">0.91.5.9031</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -90,6 +90,7 @@ vignette("levcost") for the metric; the header of this file for the algebra.'><m
 <span>  region <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  solver <span class="op">=</span> <span class="va">solver_options</span><span class="op">$</span><span class="va">glpk</span>,</span>
 <span>  method <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"auto"</span>, <span class="st">"analytic"</span>, <span class="st">"solve"</span><span class="op">)</span>,</span>
+<span>  levies <span class="op">=</span> <span class="cn">TRUE</span>,</span>
 <span>  verbose <span class="op">=</span> <span class="fu"><a href="isVerbose.html">isVerbose</a></span><span class="op">(</span><span class="op">)</span>,</span>
 <span>  <span class="va">...</span></span>
 <span><span class="op">)</span></span></code></pre></div>
@@ -119,8 +120,15 @@ that, so it is an argument. <code>365</code> is one cycle a day.</p></dd>
 <code>fuel_costs</code>, then from a matching <code>supply</code> in <code>repo</code>, then <code>0</code>.</p></dd>
 
 
-<dt id="arg-repo-fuel-costs-discount-base-year-horizon-region-solver-method-verbose">repo, fuel_costs, discount, base_year, horizon, region, solver, method, verbose<a class="anchor" aria-label="anchor" href="#arg-repo-fuel-costs-discount-base-year-horizon-region-solver-method-verbose"></a></dt>
-<dd><p>As in <code><a href="levcost.html">levcost()</a></code> for a technology.</p></dd>
+<dt id="arg-repo-fuel-costs">repo, fuel_costs<a class="anchor" aria-label="anchor" href="#arg-repo-fuel-costs"></a></dt>
+<dd><p>Prices of the charging commodity and of the auxiliary
+inputs (<code>@aeff</code>, <code>*2ainp</code>), which add to the component <code>input</code>: named values
+in <code>fuel_costs</code>, else the supplies in <code>repo</code>. Auxiliary outputs earn nothing.</p></dd>
+
+
+<dt id="arg-discount-base-year-horizon-region-solver-method-verbose">discount, base_year, horizon, region, solver, method, verbose<a class="anchor" aria-label="anchor" href="#arg-discount-base-year-horizon-region-solver-method-verbose"></a></dt>
+<dd><p>As in
+<code><a href="levcost.html">levcost()</a></code> for a technology.</p></dd>
 
 
 <dt id="arg--">...<a class="anchor" aria-label="anchor" href="#arg--"></a></dt>

@@ -47,8 +47,9 @@ together
 [![Technology, first
 page](../cheatsheets/thumb/technology.webp)](https://energyRt.org/articles/cheatsheet-technology.md)[Technology](https://energyRt.org/articles/cheatsheet-technology.md)
 
-A conversion process: every slot, every column, and how
-[`draw()`](https://energyRt.org/reference/draw.html) shows them
+**technology**: the energyRt class of processes that convert input
+commodities into outputs, with their parameters, auxiliary flows,
+weather factors, and emissions from fuel combustion
 
 [PDF](https://energyRt.org/cheatsheets/energyRt-cheatsheet-technology.pdf)
 
@@ -73,8 +74,9 @@ can do: capacity factors, inflows, resource availability
 [![Storage, first
 page](../cheatsheets/thumb/storage.webp)](https://energyRt.org/articles/cheatsheet-storage.md)[Storage](https://energyRt.org/articles/cheatsheet-storage.md)
 
-Moving energy between timeslices: charger, reservoir, discharger --
-every slot, every column
+**storage**: the energyRt class of processes that move a commodity
+between timeslices with a charger, a reservoir and a discharger, each
+with its own capacity and cost
 
 [PDF](https://energyRt.org/cheatsheets/energyRt-cheatsheet-storage.pdf)
 

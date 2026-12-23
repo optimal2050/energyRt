@@ -46,6 +46,7 @@ the class has an aggregation path.
 [`aggregate_model_regions()`](https://energyRt.org/reference/aggregate_model_regions.md)
 
 Other validation:
+[`check_combustion()`](https://energyRt.org/reference/check_combustion.md),
 [`verify_aggregation()`](https://energyRt.org/reference/verify_aggregation.md)
 
 ## Examples

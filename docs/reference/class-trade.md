@@ -185,11 +185,11 @@ parts of the trade network (aka transmission lines).
 
   reactance
 
-  : numeric. Series reactance `x` of the line, in the model's own
-    impedance units. Carried for AC lines and used by nothing unless the
-    model is interpolated with `kvl = TRUE`, when it becomes the
-    coefficient of Kirchhoff's voltage law. Presence of a finite
-    `reactance` is what marks a route as a PASSIVE AC branch: a
+  : numeric. Experimental. Series reactance `x` of the line, in the
+    model's own impedance units. Carried for AC lines and used by
+    nothing unless the model is interpolated with `kvl = TRUE`, when it
+    becomes the coefficient of Kirchhoff's voltage law. Presence of a
+    finite `reactance` is what marks a route as a PASSIVE AC branch: a
     controllable DC link has none, because its flow is chosen rather
     than set by impedance. Must be SYMMETRIC across the two directed
     rows of a line – the voltage law constrains the net flow – and a
@@ -199,10 +199,10 @@ parts of the trade network (aka transmission lines).
 
   resistance
 
-  : numeric. Series resistance `r` of the line, same units and same
-    symmetry requirement as `reactance`. Recorded so a line keeps both
-    parameters through a round trip. It does not drive losses by itself
-    – losses are the per-route `teff` – but it is the input
+  : numeric. Experimental. Series resistance `r` of the line, same units
+    and same symmetry requirement as `reactance`. Recorded so a line
+    keeps both parameters through a round trip. It does not drive losses
+    by itself – losses are the per-route `teff` – but it is the input
     [`lossTranches()`](https://energyRt.org/reference/lossTranches.md)
     turns into a piecewise-linear loss curve: pass it with the rating it
     was measured against, since `loss_full = r * F` and a resistance
@@ -283,8 +283,8 @@ parts of the trade network (aka transmission lines).
 
   : character. Region where a capacity link takes or releases the
     auxiliary commodity (`ncap2*`, `pho2*`, `ret2*`). Trade capacity has
-    no region of its own, so the row names one, as `invcost` does; `src`
-    and `dst` stay NA on such a row.
+    no region of its own, so such a row must name one: a link with no
+    region is an error. `src` and `dst` stay NA on such a row.
 
   ncap2ainp
 
@@ -384,6 +384,12 @@ parts of the trade network (aka transmission lines).
 
   : numeric. Weather factor of the fixed rating over a timeframe
     `afs.fx`.
+
+  wteff
+
+  : numeric. Multiplying coefficient to the trade efficiency
+    `trade$teff` of the route `src` to `dst`, applied with the weather
+    series of the source region in each timeslice, ignored if NA.
 
 - `invcost`:
 

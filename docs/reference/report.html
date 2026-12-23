@@ -59,7 +59,7 @@ when the calendar has one, emissions and cost tables.
 
     <a class="navbar-brand me-2" href="../index.html">energyRt</a>
 
-    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Unreleased version">0.91.5.9029</small>
+    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Unreleased version">0.91.5.9031</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -557,9 +557,10 @@ data frame rather than the object the report is built from.</p></dd>
 
 
 <dt id="arg-cost-unit">cost_unit<a class="anchor" aria-label="anchor" href="#arg-cost-unit"></a></dt>
-<dd><p>Character or <code>NULL</code>.  Cost unit label used on LCOE
-axis (e.g. <code>"USD/GJ"</code>).  <code>NULL</code> derives the label from
-<code>object@units</code>.</p></dd>
+<dd><p>Character or <code>NULL</code>.  Unit of the levelized costs
+(e.g. <code>"USD/GJ"</code>); they are converted to it from the units of the
+process.  <code>NULL</code> keeps the units in <code>object@units</code>.  Where the
+process declares no currency, <code>cost_unit</code> only names the unit.</p></dd>
 
 
 <dt id="arg-open">open<a class="anchor" aria-label="anchor" href="#arg-open"></a></dt>

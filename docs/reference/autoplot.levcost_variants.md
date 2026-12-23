@@ -45,7 +45,9 @@ autoplot(
 
 - cost_unit:
 
-  Cost unit for the y axis; defaults to the units carried by the result.
+  Cost unit of the figure, as `"USD/MWh"`: the numbers are converted
+  from the units the result carries, which are the default. A result
+  without a currency is only labelled.
 
 - angle:
 

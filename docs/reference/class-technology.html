@@ -17,7 +17,7 @@ shocks (weather factors)."><meta property="og:image" content="https://energyRt.o
 
     <a class="navbar-brand me-2" href="../index.html">energyRt</a>
 
-    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Unreleased version">0.91.5.9029</small>
+    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Unreleased version">0.91.5.9031</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -111,7 +111,7 @@ shocks (weather factors).</p>
 <dd><p>character. Name of input-commodities-group.</p></dd>
 
 <dt>combustion</dt>
-<dd><p>numeric. combustion factor from 0 to 1 (default 1) to calculate emissions from fuels combustion (commodities intermediate consumption, more broadly)</p></dd>
+<dd><p>numeric. Share of the input burnt, from 0 to 1, for the emissions of its commodity (<code>emis</code>). Default 0: an input emits only when declared. Negative where the process removes the emission, as biomass with carbon capture does; net removal in a region needs the emission commodity to have <code>limtype = "FREE"</code>.</p></dd>
 
 
 </dl></dd>
@@ -409,6 +409,9 @@ shocks (weather factors).</p>
 <dt>comm</dt>
 <dd><p>character. Name of the commodity with specified <code>afc.*</code> to be affected by the weather factor, required if <code>afc.*</code> parameters are specified.</p></dd>
 
+<dt>group</dt>
+<dd><p>character. Name of the input group whose <code>geff$ginp2use</code> is multiplied by <code>wginp2use</code>.</p></dd>
+
 <dt>wafc.lo</dt>
 <dd><p>numeric. Multiplying coefficient to the lower bound on the commodity availability parameter <code>afc.lo</code>, ignored if NA.</p></dd>
 
@@ -435,6 +438,21 @@ shocks (weather factors).</p>
 
 <dt>wafs.fx</dt>
 <dd><p>numeric. Multiplying coefficient to the fixed value on the availability factor parameter <code>afs.fx</code>, ignored if NA. This parameter overrides <code>wafs.lo</code> and <code>wafs.up</code>.</p></dd>
+
+<dt>wcinp2use</dt>
+<dd><p>numeric. Multiplying coefficient to the input-to-use efficiency <code>ceff$cinp2use</code> of the commodity in <code>comm</code>, applied with the weather series in each timeslice, ignored if NA.</p></dd>
+
+<dt>wuse2cact</dt>
+<dd><p>numeric. Multiplying coefficient to the use-to-activity efficiency <code>ceff$use2cact</code> of the commodity in <code>comm</code>, applied with the weather series in each timeslice, ignored if NA. Must be positive.</p></dd>
+
+<dt>wcact2cout</dt>
+<dd><p>numeric. Multiplying coefficient to the activity-to-output efficiency <code>ceff$cact2cout</code> of the commodity in <code>comm</code>, applied with the weather series in each timeslice, ignored if NA. Must be positive.</p></dd>
+
+<dt>wcinp2ginp</dt>
+<dd><p>numeric. Multiplying coefficient to the input-to-group-input efficiency <code>ceff$cinp2ginp</code> of the commodity in <code>comm</code>, applied with the weather series in each timeslice, ignored if NA.</p></dd>
+
+<dt>wginp2use</dt>
+<dd><p>numeric. Multiplying coefficient to the group-input-to-use efficiency <code>geff$ginp2use</code> of the group in <code>group</code>, applied with the weather series in each timeslice, ignored if NA.</p></dd>
 
 
 </dl></dd>

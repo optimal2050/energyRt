@@ -1084,10 +1084,11 @@ newStorage(
   `duration.lo`/`duration.up` let the model choose the ratio – which
   only bites when the storing side is priced, via `@storage$invcost`.
   The bare `duration` column is the scalar shorthand and is normalised
-  to `duration.fx` at construction. A ONE-SIDED range opens the other
-  side (an `up` alone does not inherit the default `lo` of 1). Saying
-  nothing leaves the slot empty and the parameter default of `[1, 1]`
-  ties energy to power at one hour, which is the pre-v0.84 behaviour.
+  to `duration.fx` at construction. A one-sided range leaves the other
+  side open. An empty slot does not link the two capacities; the
+  reservoir then needs a size of its own – a stock, a capacity bound or
+  a price (`stg.*`), or `inp2stg` – and interpolation refuses it without
+  one.
 
   vintage
 
@@ -1119,12 +1120,13 @@ newStorage(
 
   duration.up
 
-  : numeric. Upper bound on the energy-to-power ratio, in hours.
+  : numeric. Upper bound on the energy-to-power ratio, in the units of
+    `duration.lo`.
 
   duration.fx
 
-  : numeric. Fixed energy-to-power ratio, in hours. The scalar shorthand
-    `duration = 6` normalises to this.
+  : numeric. Fixed energy-to-power ratio, in the units of `duration.lo`.
+    The scalar shorthand `duration = 6` normalises to this.
 
 - inp2out:
 
@@ -1133,12 +1135,10 @@ newStorage(
   `duration` – `inp2out.fx` ties the two (one bidirectional inverter),
   `inp2out.lo`/`.up` let the model size them apart, and the bare
   `inp2out` column is the scalar shorthand, normalised to `.fx` at
-  construction. A one-sided range opens the other side. Saying nothing
-  leaves the slot empty and the parameter default of `[1, 1]` keeps the
-  two sides symmetric, which is what a storage without a separate
-  charger has always been. It bites only when the charging side is
-  priced or bounded via `@input`; otherwise there is no charging
-  capacity variable to constrain.
+  construction. A one-sided range leaves the other side open. An empty
+  slot does not link the two capacities: a charger that is priced or
+  bounded (`inp.*`) is sized on its own, and without either the charging
+  is not limited by a capacity.
 
   vintage
 
@@ -1325,6 +1325,24 @@ newStorage(
   : numeric. Coefficient that links the weather factor with the fixed
     value of the output commodity availability factor. This parameter
     overrides `out.waf.lo` and `out.waf.up`.
+
+  inp.weff
+
+  : numeric. Multiplying coefficient to the charging efficiency
+    `seff$inp.eff`, applied with the weather series in each timeslice,
+    ignored if NA.
+
+  out.weff
+
+  : numeric. Multiplying coefficient to the discharging efficiency
+    `seff$out.eff`, applied with the weather series in each timeslice,
+    ignored if NA. Must be positive.
+
+  stg.weff
+
+  : numeric. Multiplying coefficient to the storing efficiency
+    `seff$stg.eff`, applied with the weather series in each timeslice,
+    ignored if NA.
 
 - optimizeRetirement:
 

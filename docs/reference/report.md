@@ -444,8 +444,10 @@ report(
 
 - cost_unit:
 
-  Character or `NULL`. Cost unit label used on LCOE axis (e.g.
-  `"USD/GJ"`). `NULL` derives the label from `object@units`.
+  Character or `NULL`. Unit of the levelized costs (e.g. `"USD/GJ"`);
+  they are converted to it from the units of the process. `NULL` keeps
+  the units in `object@units`. Where the process declares no currency,
+  `cost_unit` only names the unit.
 
 - open:
 

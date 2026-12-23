@@ -31,6 +31,7 @@ interpolate_model(
   sparse = TRUE,
   prune = TRUE,
   storage_cycle = NULL,
+  weatherYear = NULL,
   wyear = NULL,
   bridge_storage_gaps = options::opt("bridge_storage_gaps"),
   validate = TRUE,
@@ -208,8 +209,9 @@ interpolate(object, ...)
   NA wildcards to shrink the data. `TRUE` folds `region` + `timeslice` +
   `year`; `FALSE` (default) folds nothing; a character vector selects
   dims among `region`, `timeslice`, `year`, `comm`, `tech`, `stg`,
-  `trade`. The wildcards are substituted by an artificial set member in
-  the written model files only; the scenario object keeps them and
+  `trade`, `wyear` (a weather series the same in every weather year).
+  The wildcards are substituted by an artificial set member in the
+  written model files only; the scenario object keeps them and
   [`getData()`](https://energyRt.org/reference/getData.md) expands them.
 
   A dimension folds only where the value is uniform across its WHOLE
@@ -253,21 +255,23 @@ interpolate(object, ...)
   objects themselves are not changed; the override is recorded in
   `scen@misc$storage`.
 
-- wyear:
+- weatherYear, wyear:
 
-  `NULL`, or the weather years this build reads, such as `2019` or
-  `2019:2025`. A `weather` object may hold the series of several weather
-  years in the `wyear` column of its table; the rows of the years named
-  here are used, together with the rows that name none. With several,
-  the system is operated in each weather year on the same capacities,
-  and costs enter the objective as their weighted mean. A list assigns
-  them by milestone: `list(2019:2024, `2025` = 2025)` operates the
-  milestone 2025 in its own weather year and every other one in 2019 to
-  2024; without the unnamed element the others take the years the model
-  declares. `NULL` (default) takes the years the model declares
-  (`newModel(wyear = )`); with none declared it reads an object holding
-  one weather year as it is and stops on one holding several. Recorded
-  in `scen@settings@wyear`, by milestone and with the weights.
+  `NULL`, or the weather years this build reads (`wyear` is the short
+  name), such as `2019` or `2019:2025`. A `weather` object may hold the
+  series of several weather years in the `wyear` column of its table;
+  the rows of the years named here are used, together with the rows that
+  name none. With several, the system is operated in each weather year
+  on the same capacities, and costs enter the objective as their
+  weighted mean. A list assigns them by milestone:
+  `list(2019:2024, `2025` = 2025)` operates the milestone 2025 in its
+  own weather year and every other one in 2019 to 2024; without the
+  unnamed element the others take the years the model declares. `NULL`
+  (default) takes the years the model declares
+  (`newModel(weatherYear = )`); with none declared it reads an object
+  holding one weather year as it is and stops on one holding several.
+  Recorded in `scen@settings@weatherYear`, by milestone and with the
+  weights.
 
 - bridge_storage_gaps:
 
@@ -300,7 +304,8 @@ interpolate(object, ...)
 
   logical or `NULL`; build the Kirchhoff voltage-law cycle constraints
   for meshed trade networks. `NULL` (default) engages them when the
-  network has cycles and reactances to use.
+  network has cycles and reactances to use. Experimental, as are
+  `reactance` and `resistance` of a trade.
 
 - boundary_prices:
 
@@ -434,7 +439,7 @@ scen <- interpolate_model(mod, name = "REF")
 #> == interpolate_model: REF ============================================
 #> project:   energyRt
 #> model:     TOPIA (in memory)
-#> storage:   in memory, auto-switch to disk at 36.8 GB
+#> storage:   in memory, auto-switch to disk at 25.3 GB
 #> sparse:    TRUE
 #> prune:     TRUE
 #> fold:      none
@@ -483,11 +488,11 @@ scen <- interpolate_model(mod, name = "REF")
 #> ----------------------------------------------------------------------
 #> dimensions: 18 regions, 13 commodities, 72 processes, 4 years, 101 timeslices
 #> size: scenario 'REF'
-#>   dimensions : 215 parameters, 377 maps, 17 sets
+#>   dimensions : 224 parameters, 386 maps, 17 sets
 #>   param rows : 164,886
 #>   estimate   : ~238,645 variables, ~275,082 constraints (from gating maps)
 #> ----------------------------------------------------------------------
-#> Scenario 'REF' interpolated  (in memory, 45.5 Mb, 6.0s)
+#> Scenario 'REF' interpolated  (in memory, 45.6 Mb, 9.3s)
 scen
 #> Name:  REF 
 #> Model:
@@ -500,7 +505,7 @@ size(interpolate_model(mod, name = "FOLDED", fold = TRUE))
 #> == interpolate_model: FOLDED =========================================
 #> project:   energyRt
 #> model:     TOPIA (in memory)
-#> storage:   in memory, auto-switch to disk at 36.8 GB
+#> storage:   in memory, auto-switch to disk at 25.1 GB
 #> sparse:    TRUE
 #> prune:     TRUE
 #> fold:      region, timeslice, year
@@ -550,15 +555,15 @@ size(interpolate_model(mod, name = "FOLDED", fold = TRUE))
 #> ----------------------------------------------------------------------
 #> dimensions: 18 regions, 13 commodities, 72 processes, 4 years, 101 timeslices
 #> size: scenario 'FOLDED'
-#>   dimensions : 215 parameters, 377 maps, 17 sets
+#>   dimensions : 224 parameters, 386 maps, 17 sets
 #>   param rows : 7,048  (fold step: 23,807 -> 7,048, saved 16,759 = 70%)
 #>   folded dims: region=30  timeslice=18  year=20
 #>   estimate   : ~238,645 variables, ~275,082 constraints (from gating maps)
 #> ----------------------------------------------------------------------
-#> Scenario 'FOLDED' interpolated  (in memory, 39.1 Mb, 6.4s)
+#> Scenario 'FOLDED' interpolated  (in memory, 39.2 Mb, 9.9s)
 #> size: scenario 'FOLDED'
-#>   memory     : 39.1 Mb
-#>   dimensions : 215 parameters, 377 maps, 17 sets
+#>   memory     : 39.2 Mb
+#>   dimensions : 224 parameters, 386 maps, 17 sets
 #>   param rows : 7,048  (fold step: 23,807 -> 7,048, saved 16,759 = 70%)
 #>   folded dims: region=30  timeslice=18  year=20
 #>   estimate   : ~238,645 variables, ~275,082 constraints (from gating maps)

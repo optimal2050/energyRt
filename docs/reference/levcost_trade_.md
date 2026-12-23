@@ -21,6 +21,7 @@ levcost_trade_(
   horizon = NULL,
   solver = solver_options$glpk,
   method = c("auto", "analytic", "solve"),
+  levies = TRUE,
   verbose = isVerbose(),
   ...
 )
@@ -49,8 +50,9 @@ levcost_trade_(
 
 - price:
 
-  Price of the commodity in the sending region, per unit sent. Defaults
-  to `0`, which makes the result the pure wheeling cost – the
+  Price of the commodity in the sending region, per unit sent: one
+  number, or one per year of the horizon. It is counted in the component
+  `input`. Defaults to `0`, which leaves the pure wheeling cost – the
   conventional reading of a transmission tariff, and deliberately unlike
   [`levcost_storage_()`](https://energyRt.org/reference/levcost_storage_.md),
   where the charging price is taken from the container because
@@ -59,13 +61,17 @@ levcost_trade_(
 
 - repo:
 
-  Accepted for signature compatibility with the container path and
-  otherwise unused: a corridor moves its own commodity rather than
-  consuming a different one, so there is nothing in a repository for it
-  to be priced against. Pass `price` or `fuel_costs` to charge for the
-  energy sent.
+  Commodity, supply, tax and subsidy objects. A supply of an auxiliary
+  commodity gives its price. The commodity moved is not priced from
+  here: pass `price` or `fuel_costs` to charge for it.
 
-- fuel_costs, discount, base_year, horizon, solver, method, verbose:
+- fuel_costs:
+
+  Named prices of the commodity moved and of the auxiliary inputs
+  (`@aeff`, `*2ainp`), which add to the component `input`. Auxiliary
+  outputs earn nothing.
+
+- discount, base_year, horizon, solver, method, verbose:
 
   As in [`levcost()`](https://energyRt.org/reference/levcost.md) for a
   technology.

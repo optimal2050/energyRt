@@ -13,7 +13,7 @@ error-prone to do by hand."><meta property="og:image" content="https://energyRt.
 
     <a class="navbar-brand me-2" href="../index.html">energyRt</a>
 
-    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Unreleased version">0.91.5.9029</small>
+    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Unreleased version">0.91.5.9031</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -99,6 +99,7 @@ error-prone to do by hand.</p>
 <span>  thermal_limits <span class="op">=</span> <span class="cn">TRUE</span>,</span>
 <span>  demand <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  weather <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  weatherYear <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  wyear <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  levers <span class="op">=</span> <span class="cn">TRUE</span>,</span>
 <span>  as <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"kit"</span>, <span class="st">"model"</span>, <span class="st">"repository"</span><span class="op">)</span>,</span>
@@ -197,9 +198,7 @@ model declares – the shipped stores pin <code>duration</code> and run
 symmetric. A number pins the ratio (<code>.fx</code>), two numbers give it a
 range for the model to choose within, and <code>"free"</code> unpins it. Each
 takes a list keyed by storage with an optional <code>"all"</code> entry.
-<code>"free"</code> writes an open range rather than clearing the slot: an
-empty slot falls back to the parameter default of <code>[1, 1]</code>, which
-pins the ratio instead of freeing it.</p></dd>
+<code>"free"</code> writes an open range.</p></dd>
 
 
 <dt id="arg-thermal-limits">thermal_limits<a class="anchor" aria-label="anchor" href="#arg-thermal-limits"></a></dt>
@@ -224,8 +223,9 @@ The shape of a demand is the weather series it multiplies in (<code>WLOAD</code>
 so a <code>load</code> frame is written there and the demand table keeps the level.</p></dd>
 
 
-<dt id="arg-wyear">wyear<a class="anchor" aria-label="anchor" href="#arg-wyear"></a></dt>
-<dd><p>the weather years of the model, of those <code><a href="topia_profiles.html">topia_profiles()</a></code>
+<dt id="arg-weatheryear-wyear">weatherYear, wyear<a class="anchor" aria-label="anchor" href="#arg-weatheryear-wyear"></a></dt>
+<dd><p>the weather years of the model (<code>wyear</code> is the
+short name), of those <code><a href="topia_profiles.html">topia_profiles()</a></code>
 holds. <code>NULL</code> (the default) is the shipped model, on 2025. One year puts
 that year's wind, sun, inflow and load shape in its place; several are
 written into the weather objects side by side and declared on the model

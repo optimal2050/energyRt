@@ -87,7 +87,7 @@ scen <- interpolate_model(mod, name = "EX")
 #> == interpolate_model: EX =============================================
 #> project:   energyRt
 #> model:     TOPIA (in memory)
-#> storage:   in memory, auto-switch to disk at 36.8 GB
+#> storage:   in memory, auto-switch to disk at 25.7 GB
 #> sparse:    TRUE
 #> prune:     TRUE
 #> fold:      none
@@ -136,11 +136,11 @@ scen <- interpolate_model(mod, name = "EX")
 #> ----------------------------------------------------------------------
 #> dimensions: 18 regions, 13 commodities, 72 processes, 4 years, 101 timeslices
 #> size: scenario 'EX'
-#>   dimensions : 215 parameters, 377 maps, 17 sets
+#>   dimensions : 224 parameters, 386 maps, 17 sets
 #>   param rows : 164,886
 #>   estimate   : ~238,645 variables, ~275,082 constraints (from gating maps)
 #> ----------------------------------------------------------------------
-#> Scenario 'EX' interpolated  (in memory, 45.5 Mb, 6.5s)
+#> Scenario 'EX' interpolated  (in memory, 45.6 Mb, 9.5s)
 
 # no rows means every parameter's domain, bounds and defaults agree
 validate_scenario_parameters(scen, action = "silent")

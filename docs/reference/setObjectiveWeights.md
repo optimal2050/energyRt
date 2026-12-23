@@ -2,8 +2,9 @@
 
 Sets how much each `(region, year)` cell of total system cost counts in
 the objective. Two halves, declared separately and multiplied: `years`
-writes `horizon@intervals$weight`, `regions` writes `config@objweight`,
-and interpolation combines them into `pObjWeight[region, year]`.
+writes `horizon@intervals$weight`, `regions` writes
+`config@objectiveWeights`, and interpolation combines them into
+`pObjWeight[region, year]`.
 
 ## Usage
 
@@ -110,7 +111,7 @@ getHorizon(mod)@intervals[, c("mid", "weight")]
 #> Error in `[.data.table`(getHorizon(mod)@intervals, , c("mid", "weight")): column not found: [weight]
 # and R2's costs count for 60%
 mod <- setObjectiveWeights(mod, regions = c(R2 = 0.6))
-mod@config@objweight
+mod@config@objectiveWeights
 #>   region year weight
 #> 1     R2   NA    0.6
 ```

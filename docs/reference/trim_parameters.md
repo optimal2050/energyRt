@@ -58,7 +58,7 @@ scen <- interpolate_model(mod, name = "EX")
 #> == interpolate_model: EX =============================================
 #> project:   energyRt
 #> model:     TOPIA (in memory)
-#> storage:   in memory, auto-switch to disk at 36.7 GB
+#> storage:   in memory, auto-switch to disk at 25.2 GB
 #> sparse:    TRUE
 #> prune:     TRUE
 #> fold:      none
@@ -107,18 +107,18 @@ scen <- interpolate_model(mod, name = "EX")
 #> ----------------------------------------------------------------------
 #> dimensions: 18 regions, 13 commodities, 72 processes, 4 years, 101 timeslices
 #> size: scenario 'EX'
-#>   dimensions : 215 parameters, 377 maps, 17 sets
+#>   dimensions : 224 parameters, 386 maps, 17 sets
 #>   param rows : 164,886
 #>   estimate   : ~238,645 variables, ~275,082 constraints (from gating maps)
 #> ----------------------------------------------------------------------
-#> Scenario 'EX' interpolated  (in memory, 45.5 Mb, 6.2s)
+#> Scenario 'EX' interpolated  (in memory, 45.6 Mb, 8.9s)
 
 # drop the approximation context the scenario no longer needs; the
 # parameters themselves are untouched
 size(scen)
 #> size: scenario 'EX'
-#>   memory     : 45.5 Mb
-#>   dimensions : 215 parameters, 377 maps, 17 sets
+#>   memory     : 45.6 Mb
+#>   dimensions : 224 parameters, 386 maps, 17 sets
 #>   param rows : 164,886
 #>   estimate   : ~238,645 variables, ~275,082 constraints (from gating maps)
 #>   top parameters by rows:
@@ -139,8 +139,8 @@ size(scen)
 #>     pExportRowPrice   1,920
 size(trim_parameters(scen))
 #> size: scenario 'EX'
-#>   memory     : 45.5 Mb
-#>   dimensions : 215 parameters, 377 maps, 17 sets
+#>   memory     : 45.6 Mb
+#>   dimensions : 224 parameters, 386 maps, 17 sets
 #>   param rows : 164,029
 #>   estimate   : ~238,645 variables, ~275,082 constraints (from gating maps)
 #>   top parameters by rows:
