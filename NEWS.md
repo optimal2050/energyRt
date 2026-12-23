@@ -31,6 +31,10 @@ continue. Upgrading from 0.50 is not a drop-in: see *Breaking changes*.
 
 * `levcost()` of a trade counts the commodity sent at `price` or `fuel_costs`, and the auxiliary inputs at `fuel_costs` or the price of their supply, as the component `input`; it left them out. The auxiliary inputs of a storage are counted in the same way.
 
+* Storage capacity leaves the model when its `olife` ends; it stayed to the end of the horizon. Results change in models with a storage and a horizon longer than its life.
+
+* A capacity link of a trade (`ncap2*`, `pho2*`, `ret2*` in `aeff`) without a `region` is an error; it was ignored, or charged at the source when the row also had a flow link.
+
 * `cost_unit` converts the levelized costs of figures and reports, as from MUSD/GWh to `"USD/MWh"`; it only renamed the axis.
 
 * `check_combustion()` also lists a `combustion` beyond 1 or -1 and says why an input is listed, in the column `issue`.

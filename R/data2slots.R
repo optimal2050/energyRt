@@ -509,6 +509,7 @@
 
   # A weather factor needs a bound to multiply on every side it is set on.
   .warn_weather_unbounded(obj)
+  if (methods::is(obj, "trade")) .check_trade_cap_region(obj)
   if (methods::is(obj, "demand")) {
     .check_demand_units(obj)
     .warn_demand_units(obj)

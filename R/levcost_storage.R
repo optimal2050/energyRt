@@ -92,7 +92,8 @@
 #'
 #' `flows` holds the yearly charged and discharged energy and the level, `caps`
 #' the capacity of each part. New capacity is paid when it is built, `pho2ainp`
-#' when it ends, per unit of the discharger; nothing retires early here.
+#' when it ends, per unit of the reservoir (`eqStoragePhaseOut`); nothing
+#' retires early here.
 #' @noRd
 .lcs_aux_cost <- function(ctx, flows, caps) {
   years <- ctx$hor_years
@@ -102,7 +103,7 @@
   built <- .levcost_built(years, ctx$object, ctx$region)
   base <- list(cinp2ainp = flows$charged, cout2ainp = flows$delivered,
                stg2ainp = flows$level,
-               pho2ainp = caps$out * replace(built, 1L, 0))
+               pho2ainp = caps$stg * replace(built, 1L, 0))
   for (p in names(caps)) {
     base[[paste0(p, ".cap2ainp")]]  <- caps[[p]]
     base[[paste0(p, ".ncap2ainp")]] <- caps[[p]] * built

@@ -107,7 +107,7 @@
 
   # NOTE do not coerce the value here. `storage`/`trade` may carry `olife = Inf`,
   # which `is.infinite()` checks downstream rely on (`.lifespan_olife_inf()`,
-  # `map_mStorageOlifeInf()`); `as.integer(Inf)` would silently become NA.
+  # `.lifespan_by_region()`); `as.integer(Inf)` would silently become NA.
   # Typing is applied by `.data2slots()` from the slot prototype instead.
   x |>
     rename(.val = all_of(vcol[1])) |>

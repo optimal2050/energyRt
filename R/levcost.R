@@ -5065,7 +5065,7 @@ plot.levcost_list <- function(x, y, ...) {
     }
     v
   }
-  rlang::hash(list(engine = paste0("levcost/", class), ver = 6L,
+  rlang::hash(list(engine = paste0("levcost/", class), ver = 7L,
                    object = object_hash(object), args = lapply(a, norm_one)))
 }
 

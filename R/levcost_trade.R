@@ -117,8 +117,7 @@
 #'
 #' The flow links are per unit SENT, at either end. `ncap2ainp` is paid when the
 #' capacity is built and `pho2ainp` when it reaches the end of its life, in the
-#' region of the row: as in the model, a capacity link without one charges
-#' nothing. Nothing retires early here.
+#' region of the row. Nothing retires early here.
 #' @noRd
 .lct_aux_cost <- function(ctx, sent) {
   years <- ctx$hor_years
@@ -140,7 +139,6 @@
         ctx$src)
     add(sent * .lct_dir_series(d, "cdst2ainp", years, ctx$src, ctx$dst, 0),
         ctx$dst)
-    d <- d[!is.na(d$region), , drop = FALSE]
     for (r in ctx$endpoints) {
       add(built * .la_series(d, "ncap2ainp", years, r, 0), r)
       add(ended * .la_series(d, "pho2ainp", years, r, 0), r)
@@ -379,6 +377,7 @@ levcost_trade_ <- function(
   method <- match.arg(method)
   if (!inherits(object, "trade"))
     stop("`object` must be an energyRt 'trade' object.", call. = FALSE)
+  .check_trade_cap_region(object)
 
   name <- if (nzchar(object@name)) object@name else "TRADE"
   cm   <- as.character(object@commodity)[1]

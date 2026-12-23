@@ -135,13 +135,31 @@ test_that("trade capacity retired early is charged in the year it leaves", {
   expect_equal(tc_obj(s), 2)
 })
 
-test_that("a capacity link with no region charges nothing and is not built", {
-  scen <- suppressMessages(suppressWarnings(interpolate_model(
-    tc_model(data.frame(acomm = "WAT", ncap2ainp = 0.5), invcost = TC_BUILD,
-             name = "tc_na"),
-    name = "tc_na", ondisk = FALSE, verbose = FALSE)))
-  expect_equal(
-    nrow(as.data.frame(scen@modInp@parameters$mvTradeIrAInp@data)), 0L)
+test_that("a capacity link with no region is refused", {
+  tr <- function(aeff) newTrade("TRD", commodity = "ELC", routes = TR_ONE_WAY,
+                                aux = data.frame(acomm = "WAT"), aeff = aeff)
+  for (k in c("ncap2ainp", "ncap2aout", "pho2ainp", "pho2aout", "ret2ainp",
+              "ret2aout")) {
+    ae <- data.frame(acomm = "WAT", x = 0.5)
+    names(ae)[2] <- k
+    expect_error(tr(ae), paste0("aeff.", k, ".*needs a `region`"))
+    # a flow link on the same row does not stand in for the region
+    expect_error(tr(cbind(ae, csrc2ainp = 0.1)), "needs a `region`")
+    expect_s4_class(tr(cbind(ae, region = "R1")), "trade")
+  }
+  # flow links need no region
+  ok <- tr(data.frame(acomm = "WAT", csrc2ainp = 0.1))
+  expect_s4_class(ok, "trade")
+  expect_error(update(ok, aeff = data.frame(acomm = "WAT", pho2ainp = 1)),
+               "needs a `region`")
+
+  # an object changed through its slot is refused at interpolation
+  mod <- tc_model(data.frame(acomm = "WAT", region = "R1", ncap2ainp = 0.5),
+                  invcost = TC_BUILD, name = "tc_na")
+  mod@data[[1]]@data$TRD@aeff$region <- NA_character_
+  expect_error(suppressMessages(suppressWarnings(interpolate_model(
+    mod, name = "tc_na", ondisk = FALSE, verbose = FALSE))),
+    "needs a `region`")
 })
 
 # @covers pTradeNCap2AInp pTradePho2AInp pTradeRet2AInp depth=S backends=glpk,mm,julia,pyomo

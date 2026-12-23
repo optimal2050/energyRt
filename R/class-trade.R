@@ -420,6 +420,46 @@ newTrade <- function(
 
 
 
+# Capacity links with no region ###############################################
+
+# The capacity of a trade has no region, so a row of `@aeff` with a capacity
+# link names the one that takes or releases the auxiliary commodity. Returns the
+# columns set on rows that name none.
+.trade_cap_no_region <- function(object) {
+  ae <- object@aeff
+  if (NROW(ae) == 0) return(character())
+  cols <- grep("^(ncap|pho|ret)2a(inp|out)$", names(ae), value = TRUE)
+  open <- if ("region" %in% names(ae)) {
+    is.na(ae$region) | !nzchar(as.character(ae$region))
+  } else {
+    rep(TRUE, nrow(ae))
+  }
+  cols[vapply(cols, function(k) any(!is.na(ae[[k]][open])), logical(1))]
+}
+
+# Error when a trade is built or updated.
+.check_trade_cap_region <- function(object) {
+  bad <- .trade_cap_no_region(object)
+  if (length(bad)) {
+    stop("trade '", object@name, "': ", paste0("`aeff$", bad, "`", collapse = ", "),
+         " needs a `region`: the capacity of a trade has none, so name the ",
+         "region that takes or releases the auxiliary commodity, one row per ",
+         "region.", call. = FALSE)
+  }
+  invisible(object)
+}
+
+# The same at interpolation, for objects changed through their slots.
+.assert_trade_cap_region <- function(scen) {
+  apply_to_scenario_data(
+    scen = scen, classes = "trade", as_list = TRUE,
+    func = function(x) {
+      .check_trade_cap_region(x)
+      NULL
+    })
+  invisible(NULL)
+}
+
 ## Methods ####################################################################
 #' Update trade object
 #' @rdname update

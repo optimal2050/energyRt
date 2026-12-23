@@ -102,10 +102,11 @@ test_that("a storage pays for its end of life when it is rebuilt", {
                  verbose = FALSE)$cost_breakdown
     d$value[d$component == "input"]
   }
-  cap <- 1 / 0.95 / 4
-  expect_equal(f("out.ncap2ainp"), 0.1 * 20 * cap / 100 * c(1, 0, 1, 0),
+  stg <- 1 / 0.95
+  expect_equal(f("out.ncap2ainp"), 0.1 * 20 * stg / 4 / 100 * c(1, 0, 1, 0),
                tolerance = 1e-10)
-  expect_equal(f("pho2ainp"), 0.1 * 20 * cap / 100 * c(0, 0, 1, 0),
+  # the end of life is counted on the reservoir
+  expect_equal(f("pho2ainp"), 0.1 * 20 * stg / 100 * c(0, 0, 1, 0),
                tolerance = 1e-10)
 })
 
@@ -120,9 +121,10 @@ test_that("an auxiliary input without a price is reported", {
 
 test_that("analytic equals solve with every auxiliary input priced", {
   skip_if_no_solver()
+  # a life of 2 years: rebuilt and phased out within the horizon
   fc <- stats::setNames(10 * seq_along(.lcs_aux_cols),
                         paste0("AUX", seq_along(.lcs_aux_cols)))
-  p <- .lcs_pair(.lcs_aux_battery(),
+  p <- .lcs_pair(.lcs_aux_battery(vintage = data.frame(olife = 2L)),
                  cycles = 50, price = c(10, 12, 14, 16, 18), fuel_costs = fc,
                  discount = 0.05, horizon = newHorizon(period = 2020:2024))
   m <- merge(p$a$cost_breakdown, p$s$cost_breakdown, by = c("component", "year"))

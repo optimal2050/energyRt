@@ -176,12 +176,12 @@ test_that("a timeslice-keyed @varom is refused by the closed form", {
 
 # the auxiliary flows of a line: electricity at both ends of the flow, steel
 # when it is built, scrap handling when it ends
-.lct_aux_line <- function(..., aeff = NULL) {
+.lct_aux_line <- function(...) {
   .lct_line(
     routes = data.frame(src = "R1", dst = "R2"),
     trade = data.frame(teff = 0.95, af.up = 0.6),
     aux = data.frame(acomm = c("PUMP", "STEEL", "SCRAP")),
-    aeff = if (!is.null(aeff)) aeff else data.frame(acomm = c("PUMP", "STEEL", "SCRAP"),
+    aeff = data.frame(acomm = c("PUMP", "STEEL", "SCRAP"),
                       region = c(NA, "R1", "R2"),
                       csrc2ainp = c(0.01, NA, NA), cdst2ainp = c(0.02, NA, NA),
                       ncap2ainp = c(NA, 5, NA), pho2ainp = c(NA, NA, 3)),
@@ -218,10 +218,6 @@ test_that("auxiliary inputs of a trade are priced", {
   # the capacity link is paid once, in the region of its row only
   expect_equal(.lct_input(f(fuel_costs = c(STEEL = 7))),
                5 * 7 / (8760 * 0.6 * 0.95), tolerance = 1e-10)
-  # as in the model, a capacity link without a region charges nothing
-  free <- .lct_aux_line(aeff = data.frame(acomm = "STEEL", ncap2ainp = 5))
-  expect_false("input" %in% levcost(free, fuel_costs = c(STEEL = 7), horizon = h,
-    method = "analytic", verbose = FALSE)$cost_breakdown_npv$component)
   # a supply gives the price of its region; `fuel_costs` goes first
   sup <- newSupply("S_PUMP", commodity = "PUMP",
                    supply = data.frame(region = c("R1", "R2"), cost = c(10, 30)))

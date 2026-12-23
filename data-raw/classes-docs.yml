@@ -2717,8 +2717,8 @@ class:
           description: >
             Region where a capacity link takes or releases the auxiliary
             commodity (`ncap2*`, `pho2*`, `ret2*`). Trade capacity has no region
-            of its own, so the row names one, as `invcost` does; `src` and `dst`
-            stay NA on such a row.
+            of its own, so such a row must name one: a link with no region is an
+            error. `src` and `dst` stay NA on such a row.
         ncap2ainp:
           type: numeric
           description: Auxiliary input taken in `region` per unit of NEW trade capacity, once, at construction.
