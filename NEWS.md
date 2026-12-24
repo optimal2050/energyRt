@@ -123,7 +123,7 @@ continue. Upgrading from 0.50 is not a drop-in: see *Breaking changes*.
 * Ex-post `levcost()` returns the yearly cost breakdown per unit of output, as the levelized cost is; it held total costs. The chart lists the yearly total and the NPV in the legend.
 * Ex-post `levcost()` reports the units the model declares; they read MEUR and PJ whatever the model.
 * `gg_trade_map()` gains `view`: routes declared on several geoframes of a geoscale are drawn on a stack of planes, each geoframe with its own routes. `view = "flat"` gives the single map.
-* `gg_trade_map()` colours the routes by commodity where they carry more than one, with the commodity in the legend; it coloured them by geoframe. `palette = "carriers"` takes the colours from energypal.
+* `gg_trade_map()` colours the routes by commodity where they carry more than one, with the commodity in the legend; it coloured them by geoframe. The colours are those of energypal where it is installed; `palette = FALSE` turns them off. Region names are drawn on a half-transparent ground.
 * `gg_trade_map()` and `autoplot()` of a trade draw the network diagram where no map is available; they stopped with an error.
 * `gg_map()` names its legend by the quantity mapped and its unit (`ELC output, GWh`); it named the geoscale level.
 * At verbose level 1, stages print as plain lines in logs, `write_model()` reports its format and time, and a solve reports its log, verdict and time; a service solve reports the job.

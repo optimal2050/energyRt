@@ -157,19 +157,17 @@ setup: |
             panel.grid.minor = element_blank())
   }
 
-  # the full year and its sample
+  # the full year and two of its samples
   calendars_figure <- function() {
-    cal <- topia$modules$calendars
-    bare <- function(p, title) {
-      p + labs(title = title, subtitle = NULL, x = NULL) +
+    cal <- en_calendars
+    bare <- function(name, ...) {
+      autoplot(cal[[name]], ...) + labs(title = name, subtitle = NULL, x = NULL) +
         theme(legend.position = "none", plot.title = element_text(size = 11, face = "bold"))
     }
     patchwork::wrap_plots(
-      bare(autoplot(cal$d365_h24), "d365_h24: 8760 timeslices"),
-      bare(autoplot(cal$d365_h24_1dps, reference = cal$d365_h24),
-           "d365_h24_1dps: 4 real days in that year"),
-      bare(autoplot(cal$d365_h24_1dps),
-           "d365_h24_1dps: 96 timeslices, weighted to the year"),
+      bare("d365_h24"),
+      bare("d365_h24_1wps", reference = cal$d365_h24),
+      bare("d365_h24_1dpm", reference = cal$d365_h24),
       ncol = 1)
   }
 
@@ -230,11 +228,11 @@ bands:
             w: 5
             h: 5.21
             height: 193.7pt
-            alt: The hourly calendar of TOPIA, the four days its sample takes from it, and the sample itself
+            alt: The hourly calendar of TOPIA and two of its samples, one week per season and one day per month
           - code: |
-              cal <- topia$modules$calendars
-              autoplot(cal$d365_h24_1dps,
-                reference = cal$d365_h24)
+              cal <- en_calendars
+              autoplot(cal$d365_h24_1wps,
+                       reference = cal$d365_h24)
             eval: false
 
       - title: The network
@@ -247,7 +245,7 @@ bands:
             alt: Coal and gas routes between the zones and electricity lines between the provinces of TOPIA
           - code: |
               gg_trade_map(TOPIA_KIT$repo,
-                map = TOPIA_KIT$geoscale)
+                           map = TOPIA_KIT$geoscale)
             eval: false
           - table:
               - ['', '**routes**', '**stock**', '**loss**']

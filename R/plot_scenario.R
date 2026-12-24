@@ -601,16 +601,16 @@ autoplot.scenario <- function(object,
 }
 
 # The palette of a process-keyed scenario plot: the one named; without one,
-# "carriers" where energypal is installed and has it; NULL (the ggplot2
+# `default` where energypal is installed and has it; NULL (the ggplot2
 # hues) otherwise or on `FALSE`.
 #' @noRd
-.default_process_palette <- function(palette = NULL) {
+.default_process_palette <- function(palette = NULL, default = "carriers") {
   if (isFALSE(palette)) return(NULL)
   if (!is.null(palette)) return(palette)
   ok <- requireNamespace("energypal", quietly = TRUE) &&
-    tryCatch(is.data.frame(energypal::energypal_table("carriers")),
+    tryCatch(is.data.frame(energypal::energypal_table(default)),
              error = function(e) FALSE)
-  if (ok) "carriers" else NULL
+  if (ok) default else NULL
 }
 
 # The fill scale of a process-keyed scenario plot under an energypal palette;

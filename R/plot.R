@@ -2868,9 +2868,12 @@ autoplot.weather <- function(object, style = c("heatmap", "line", "area"),
 #' @param route_color Colour of the route arrows, where the routes carry one
 #'   commodity on one geoframe. Routes of several commodities are coloured by
 #'   commodity; those of one commodity on several geoframes, by geoframe.
-#' @param palette `NULL` (default), or the name of an energypal palette
-#'   (`"carriers"`): the routes are then drawn in the colours that
-#'   palette gives the traded commodities.
+#' @param palette the name of an energypal palette (`"carriers"`, `"pypsa"`),
+#'   which gives the routes the colour of the traded commodity. `NULL`
+#'   (default) is `"epa_generation"` for routes of several commodities, where
+#'   energypal is installed, and `route_color` for one; `FALSE` uses no
+#'   energypal palette. A commodity the palette does not have takes its colour
+#'   in `"carriers"`.
 #' @param comm draw only the trades carrying this commodity (or these). `NULL`
 #'   (default) draws every one. A repository usually mixes commodities that
 #'   share neither a geoscale level nor a capacity unit, so one at a time is
@@ -3012,12 +3015,18 @@ gg_trade_map <- function(object, map = NULL, labels = TRUE,
   comm <- comm[nzchar(comm)]
   seg$comm <- factor(seg$comm, levels = unique(seg$comm))
   by_comm <- nlevels(seg$comm) > 1L
+  if (by_comm) {
+    palette <- .default_process_palette(palette, default = "epa_generation")
+  }
   comm_colors <- NULL
   if (!is.null(palette) && .is_energy_palette(palette)) {
     check_package("energypal")
     cc <- .carrier_match(levels(seg$comm), palette,
                          accept = .carrier_methods_any)
     if (by_comm) {
+      cc <- ifelse(is.na(cc),
+                   .carrier_match(levels(seg$comm), "carriers",
+                                  accept = .carrier_methods_any), cc)
       comm_colors <- stats::setNames(ifelse(is.na(cc), "grey50", cc),
                                      levels(seg$comm))
     } else if (!is.na(cc[1])) {
@@ -3052,7 +3061,8 @@ gg_trade_map <- function(object, map = NULL, labels = TRUE,
   col_aes <- if (!is.null(col_by)) ggplot2::aes(colour = .data[[col_by]])
   col_arg <- if (is.null(col_by)) list(colour = route_color) else list()
   col_scale <- if (!is.null(comm_colors)) {
-    ggplot2::scale_colour_manual(values = comm_colors, name = "commodity")
+    ggplot2::scale_colour_manual(values = comm_colors, name = "commodity",
+                                 breaks = names(comm_colors))
   } else if (!is.null(col_by)) {
     ggplot2::scale_colour_viridis_d(
       option = "D", end = 0.8, drop = FALSE,
@@ -3061,12 +3071,14 @@ gg_trade_map <- function(object, map = NULL, labels = TRUE,
   seg_layer <- function(d, head) {
     if (as_sf_layers) {
       do.call(ggplot2::geom_sf, c(list(data = .routes_as_sf(d, crs),
-        mapping = col_aes, linewidth = 1.1, arrow = arr(head)), col_arg))
+        mapping = col_aes, linewidth = 1.1, arrow = arr(head),
+        key_glyph = .trade_key), col_arg))
     } else {
       m <- if (is.null(col_aes)) seg_aes else utils::modifyList(seg_aes, col_aes)
       do.call(ggplot2::geom_segment, c(list(data = d, mapping = m,
         inherit.aes = FALSE, linewidth = 1.1, arrow = arr(head),
-        lineend = "round", linejoin = "mitre"), col_arg))
+        lineend = "round", linejoin = "mitre",
+        key_glyph = .trade_key), col_arg))
     }
   }
 
@@ -3099,21 +3111,19 @@ gg_trade_map <- function(object, map = NULL, labels = TRUE,
   if (as_sf_layers) {
     pts <- sf::st_as_sf(centers, coords = c("x", "y"), crs = crs,
                         remove = FALSE)
-    p <- p + ggplot2::geom_sf(data = pts, colour = "grey30", size = 1.6)
+    p <- p + ggplot2::geom_sf(data = pts, colour = .trade_dot, size = 1.6)
     if (isTRUE(labels)) {
-      p <- p + ggplot2::geom_sf_text(data = pts,
-        ggplot2::aes(label = .data[["region"]]),
-        vjust = -0.8, size = 3, colour = "grey20")
+      p <- p + .trade_labels(pts, ggplot2::aes(label = .data[["region"]]),
+                             geom = ggplot2::geom_sf_label)
     }
   } else {
     p <- p + ggplot2::geom_point(data = centers,
       ggplot2::aes(x = .data[["x"]], y = .data[["y"]]),
-      inherit.aes = FALSE, colour = "grey30", size = 1.6)
+      inherit.aes = FALSE, colour = .trade_dot, size = 1.6)
     if (isTRUE(labels)) {
-      p <- p + ggplot2::geom_text(data = centers,
+      p <- p + .trade_labels(centers,
         ggplot2::aes(x = .data[["x"]], y = .data[["y"]],
-                     label = .data[["region"]]),
-        inherit.aes = FALSE, vjust = -0.8, size = 3, colour = "grey20")
+                     label = .data[["region"]]))
     }
   }
   p + col_scale +
@@ -3123,9 +3133,40 @@ gg_trade_map <- function(object, map = NULL, labels = TRUE,
                    legend.position = "right")
 }
 
-# The fill of the regions on a trade map.
+# The fill of the regions on a trade map, the colour of their centroids and
+# of their names.
 #' @noRd
 .trade_fill <- "wheat"
+#' @noRd
+.trade_dot <- "darkred"
+#' @noRd
+.trade_text <- "black"
+
+# The names of the regions, each on a half-transparent ground that keeps it
+# readable over a route.
+#' @noRd
+.trade_labels <- function(data, mapping, geom = ggplot2::geom_label,
+                          size = 3) {
+  args <- list(data = data, mapping = mapping, inherit.aes = FALSE,
+               vjust = -0.35, size = size, colour = .trade_text,
+               fill = grDevices::adjustcolor("white", 0.6),
+               label.padding = grid::unit(0.08, "lines"),
+               label.r = grid::unit(0.08, "lines"))
+  # the argument that removes the border was renamed in ggplot2 4.0
+  border <- if ("border.colour" %in% names(formals(ggplot2::geom_label))) {
+    list(border.colour = NA)
+  } else {
+    list(label.size = 0)
+  }
+  do.call(geom, c(args, border))
+}
+
+# The legend key of a route: its line, without the arrow heads.
+#' @noRd
+.trade_key <- function(data, params, size) {
+  params$arrow <- NULL
+  ggplot2::draw_key_path(data, params, size)
+}
 
 # The trade map of routes on several geoframes: the geoscale's stack of
 # planes, one per geoframe that carries a route, and on each plane the routes
@@ -3163,7 +3204,8 @@ gg_trade_map <- function(object, map = NULL, labels = TRUE,
                     colour = .data[[col_by]])
   routes <- function(d, head) ggplot2::geom_segment(
     data = d, mapping = m, inherit.aes = FALSE, linewidth = 1,
-    arrow = arr(head), lineend = "round", linejoin = "mitre")
+    arrow = arr(head), lineend = "round", linejoin = "mitre",
+    key_glyph = .trade_key)
   bi <- seg[seg$bidir %in% TRUE, , drop = FALSE]
   un <- seg[!(seg$bidir %in% TRUE), , drop = FALSE]
   p <- p + ggplot2::discrete_scale(
@@ -3172,12 +3214,11 @@ gg_trade_map <- function(object, map = NULL, labels = TRUE,
   if (nrow(bi)) p <- p + routes(bi, "both")
   p <- p + ggplot2::geom_point(
     data = anchors, ggplot2::aes(x = .data[["x"]], y = .data[["y"]]),
-    inherit.aes = FALSE, colour = "grey30", size = 1.2)
+    inherit.aes = FALSE, colour = .trade_dot, size = 1.2)
   if (isTRUE(labels)) {
-    p <- p + ggplot2::geom_text(
-      data = anchors, ggplot2::aes(x = .data[["x"]], y = .data[["y"]],
-                                   label = .data[["region"]]),
-      inherit.aes = FALSE, vjust = -0.7, size = 2.6, colour = "grey20")
+    p <- p + .trade_labels(anchors,
+      ggplot2::aes(x = .data[["x"]], y = .data[["y"]],
+                   label = .data[["region"]]), size = 2.6)
   }
   p + col_scale
 }

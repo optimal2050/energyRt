@@ -43,9 +43,12 @@ finest, i.e. the model's own regions, otherwise.}
 share neither a geoscale level nor a capacity unit, so one at a time is
 the readable case.}
 
-\item{palette}{\code{NULL} (default), or the name of an energypal palette
-(\code{"carriers"}): the routes are then drawn in the colours that
-palette gives the traded commodities.}
+\item{palette}{the name of an energypal palette (\code{"carriers"}, \code{"pypsa"}),
+which gives the routes the colour of the traded commodity. \code{NULL}
+(default) is \code{"epa_generation"} for routes of several commodities, where
+energypal is installed, and \code{route_color} for one; \code{FALSE} uses no
+energypal palette. A commodity the palette does not have takes its colour
+in \code{"carriers"}.}
 
 \item{view}{how to draw routes declared on several geoframes of a
 geoscale: \code{"stack"}, the planes of the geoscale one above another, each

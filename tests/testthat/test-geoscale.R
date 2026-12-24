@@ -502,6 +502,13 @@ test_that("routes of several commodities are coloured by commodity", {
   p <- gg_trade_map(two, map = HEX)
   expect_setequal(legend(p)$get_limits(), c("ELC, GAS", "COA"))
   skip_if_not_installed("energypal")
-  p <- gg_trade_map(TR, map = HEX, palette = "carriers")
-  expect_length(unique(legend(p)$map(c("ELC", "COA", "GAS"))), 3L)
+  colours <- function(...) {
+    legend(gg_trade_map(TR, map = HEX, ...))$map(c("ELC", "COA", "GAS"))
+  }
+  expect_length(unique(colours()), 3L)
+  expect_false(anyNA(colours()))
+  expect_identical(colours(), colours(palette = "epa_generation"))
+  # electricity, which that palette does not have, as in "carriers"
+  expect_identical(colours()[1], colours(palette = "carriers")[1])
+  expect_false(identical(colours(), colours(palette = FALSE)))
 })
