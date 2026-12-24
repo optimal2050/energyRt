@@ -427,15 +427,28 @@ panels:
           - ['**view**', '"long", "wide", "matrix"']
         small: true
 
-  - title: '`getMix()`, `autoplot()` - its mix'
+  - title: '`autoplot()` - mix of fuels'
     items:
+      - text: 'Fuels used by the technologies; the data: `getMix(CO2CAP, "fuel")`.'
       - figure: |
-          autoplot(CO2CAP, comm = "ELC")
+          library(ggplot2)
+          fuels <- c(
+            BIO = "forestgreen",
+            WST = "tan3", NUC = "orange",
+            GAS = "steelblue",
+            COA = "grey30")
+          autoplot(CO2CAP, "fuel",
+                   fill = "comm") +
+            scale_fill_manual(
+              values = fuels) +
+            labs(title = NULL, fill = NULL,
+                 y = "fuel input, PJ") +
+            theme(legend.position = "bottom")
         w: 4.4
-        h: 2.8
-        height: 33mm
+        h: 4.7
+        height: 60mm
         show_code: true
-        alt: Electricity by process and year
+        alt: Fuel input by commodity, year and region
 
   - title: 'Variables and price'
     items:
