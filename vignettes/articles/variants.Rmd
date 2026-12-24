@@ -209,7 +209,7 @@ built <- newcap[newcap$value > 1e-6, c("process", "year", "value")]
 head(built, 8)   # GW
 ```
 
-The 2025 vintage builds 90 GW up front and tops up as demand grows; from 2035
+The 2025 vintage builds 10.3 GW up front and tops up as demand grows; from 2035
 every addition is the newer vintage, because it is both cheaper and more
 efficient. Nothing retires mid-horizon and the backstop stays idle -- the whole
 story is "which vintage gets the next increment".

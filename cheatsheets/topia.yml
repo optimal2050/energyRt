@@ -27,10 +27,11 @@ setup: |
         labs(title = layout, fill = NULL) +
         theme_void(base_size = 9) +
         theme(plot.title = element_text(hjust = 0.5))
-      # the names at a size that fits a quarter-panel map
+      # the names at a size that fits a quarter-panel map, dark on the zone fills
       for (i in seq_along(p$layers)) {
         if (inherits(p$layers[[i]]$geom, c("GeomText", "GeomLabel"))) {
           p$layers[[i]]$aes_params$size <- 1.9
+          p$layers[[i]]$aes_params$colour <- "grey15"
         }
       }
       p
