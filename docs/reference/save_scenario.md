@@ -11,7 +11,7 @@ save_scenario(
   embed_model = NULL,
   embed_datasets = NULL,
   mode = NULL,
-  format = get_storage_format(),
+  format = get_save_format(),
   overwrite = TRUE,
   clean_start = FALSE,
   write_log = TRUE,
@@ -67,7 +67,7 @@ save_scenario(
 
   the storage format: `"arrow"` (IPC; `"feather"` and `"ipc"` mean the
   same), `"parquet"` or `"csv"`. Defaults to
-  [`get_storage_format()`](https://energyRt.org/reference/storage_format.md).
+  [`get_save_format()`](https://energyRt.org/reference/save_format.md).
 
 - overwrite:
 

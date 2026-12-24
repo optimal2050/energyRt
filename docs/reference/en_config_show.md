@@ -27,7 +27,7 @@ Other options:
 [`get_default_solver()`](https://energyRt.org/reference/default_solver.md),
 [`get_exchange_format()`](https://energyRt.org/reference/exchange_format.md),
 [`get_project_root()`](https://energyRt.org/reference/project_root.md),
-[`get_storage_format()`](https://energyRt.org/reference/storage_format.md),
+[`get_save_format()`](https://energyRt.org/reference/save_format.md),
 [`isVerbose()`](https://energyRt.org/reference/isVerbose.md),
 [`set_log_file()`](https://energyRt.org/reference/log.md),
 [`set_option()`](https://energyRt.org/reference/en_option.md),
@@ -82,14 +82,14 @@ en_config_show()
 #>   registry_file               "energyRt_registry.csv"     [default]
 #>   reports_path                "reports/"                  [default]
 #>   repositories_path           "repositories/"             [default]
+#>   save_compression            "zstd"                      [default]
+#>   save_compression_level      15                          [default]
+#>   save_dictionary             TRUE                        [default]
+#>   save_format                 "arrow"                     [default]
 #>   save_mode                   "ref"                       [default]
 #>   scen_file_mb_limit          256                         [default]
 #>   scenarios_path              "scenarios/"                [default]
 #>   solver                      list(name="glpk", lang="GLPK")  [config] C:\Users\admin\AppData\Roaming/R/config/R/energyRt/config.yml
-#>   storage_compression         "zstd"                      [default]
-#>   storage_compression_level   15                          [default]
-#>   storage_dictionary          TRUE                        [default]
-#>   storage_format              "arrow"                     [default]
 #>   threads                     0                           [default]
 #>   verbose                     1                           [option]
 #> 

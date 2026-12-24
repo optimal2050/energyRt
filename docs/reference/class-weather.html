@@ -9,7 +9,7 @@ used to influence operation of processes in the model."><meta property="og:image
 
     <a class="navbar-brand me-2" href="../index.html">energyRt</a>
 
-    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Unreleased version">0.91.5.9031</small>
+    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Unreleased version">0.91.5.9032</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -110,7 +110,7 @@ and can be added or replaced for different scenarios.</p>
 
 
 <dt><code>defVal</code></dt>
-<dd><p>data.frame. Optional per-object override of a parameter's DEFAULT, keyed by the short column name the value is written under – <code>defVal$af.up &lt;- 1</code> on a technology, <code>defVal$wval &lt;- 3</code> on a weather series. Empty by default, and one column per override. A parameter name also works and is resolved (<code>pTechAf.up</code>, or <code>pTechAf</code> for both bounds). A key that names no column or parameter of this class is an error, not a silent no-op. This is the last of three layers: the catalogue (<code>data-raw/parameters.yml</code>), then <code>config@defVal</code>, then this; a value equal to what the layer before it says records nothing.</p></dd>
+<dd><p>data.frame. The value of the timeslices and regions the series gives no row for: <code>defVal = 0</code> in <code><a href="newWeather.html">newWeather()</a></code> for a solar profile without its night hours, stored as <code>defVal$wval</code>. Recommended whenever rows are left out: with no <code>defVal</code>, a missing timeslice or region that a process reads is an error. It fills the timeslices of the series' own <code>timeframe</code>, and the regions without rows when <code>region</code> is empty. <code>config@defVal$pWeather</code> sets it for every series of a model that has none of its own.</p></dd>
 
 
 <dt><code>cluster</code></dt>
@@ -135,7 +135,8 @@ LIMITATION – there are deliberately no share columns. A share ties parallel pa
 
 
 <dt><code>weather</code></dt>
-<dd><p>data.frame. Weather factor values.</p><dl><dt>cluster</dt>
+<dd><p>data.frame. Weather factor values. Every timeslice and region a process reads needs a value, 0 included, in that timeslice or region or in a coarser one; <code>defVal</code> gives the value of the missing ones.</p>
+<dl><dt>cluster</dt>
 <dd><p>character. Tier this row belongs to, NA for every tier. See the <code>cluster</code> slot.</p></dd>
 
 <dt>wyear</dt>

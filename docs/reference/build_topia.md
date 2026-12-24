@@ -1,6 +1,6 @@
 # TOPIA instances, cut from the shipped model
 
-The dataset ships ONE model: twelve provinces, hourly, 55 objects. This
+The dataset ships ONE model: twelve provinces, hourly, 57 objects. This
 cuts smaller cases from it – one province, one zone, a sample across
 zones – in a single call, resolving as it goes the things that are
 tedious and error-prone to do by hand.
@@ -74,10 +74,11 @@ build_topia(
 - techs:
 
   which technologies to keep, or to drop with a leading `-`
-  (`c("-EBIO", "-H2PEM")`). Two keywords are derived from the objects
-  rather than listed: `"vre"` is a technology declaring a weather
-  series, `"thermal"` one that burns its input. Keeps and drops cannot
-  be mixed.
+  (`c("-EBIO", "-H2PEM")`). The reservoir hydropower plant `STG_HYD`, a
+  storage that turns water into electricity, is selected here too. Two
+  keywords are derived from the objects rather than listed: `"vre"` is a
+  plant declaring a weather series, `"thermal"` one that burns its
+  input. Keeps and drops cannot be mixed.
 
 - modules:
 
@@ -122,15 +123,17 @@ build_topia(
   `duration` and run symmetric. A number pins the ratio (`.fx`), two
   numbers give it a range for the model to choose within, and `"free"`
   unpins it. Each takes a list keyed by storage with an optional `"all"`
-  entry. `"free"` writes an open range.
+  entry. A single value and `"all"` leave the reservoir of `STG_HYD` as
+  it is; name it to change it. `"free"` writes an open range.
 
 - thermal_limits:
 
   `TRUE` (the default) keeps the hourly limits of the steam plants as
   shipped: nuclear at a fixed output, coal and the solid-fuel plant with
-  a minimum load and ramp times. `FALSE` lifts them, so coal and the
-  solid-fuel plant dispatch freely between zero and full output and
-  nuclear between 70% and full output; the annual load-factor caps stay.
+  ramp times and a minimum load, which coal has in the base year only.
+  `FALSE` lifts them, so coal and the solid-fuel plant dispatch freely
+  between zero and full output and nuclear between 70% and full output;
+  the annual load-factor caps stay.
 
 - weather, demand:
 
@@ -218,10 +221,11 @@ coal burner and `COA`, `SUP_COA`, `IMP_COA` and both coal corridors go
 too, because nothing is left to use them. A storage and a corridor are
 not counted as consumers or producers while deciding this – one
 time-shifts and the other moves, so counting them lets a commodity keep
-itself alive after its last real user is gone. `CO2` is reachable only
-as an emission declared on `COA` and `GAS`, and is kept on that basis. A
-lever naming a process that is gone goes with it, since it would
-otherwise reference what the model does not declare.
+itself alive after its last real user is gone. The reservoir plant
+`STG_HYD` is counted: it turns water into electricity. `CO2` is
+reachable only as an emission declared on `COA` and `GAS`, and is kept
+on that basis. A lever naming a process that is gone goes with it, since
+it would otherwise reference what the model does not declare.
 
 A cheaper `calendar` re-keys the series and the demand curve onto it,
 and the **annual energy is held fixed**: a sample is a cheaper view of

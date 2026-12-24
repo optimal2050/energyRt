@@ -315,7 +315,7 @@ constructor below and carries its data in slots.
 - [`class-constraint`](https://energyRt.org/reference/class-constraint.md)
   [`class-summand`](https://energyRt.org/reference/class-constraint.md)
   [`summand-class`](https://energyRt.org/reference/class-constraint.md)
-  **\[experimental\]** : An S4 class to represent a custom constraint.
+  : An S4 class to represent a custom constraint.
 - [`class-costs`](https://energyRt.org/reference/class-costs.md) : An S4
   class to add costs to objective function
 - [`class-demand`](https://energyRt.org/reference/class-demand.md) : An
@@ -387,10 +387,10 @@ the model that binds them to a calendar, regions and a horizon.
   : Create new demand object
 - [`newTrade()`](https://energyRt.org/reference/newTrade.md) : Create
   new trade object
-- [`newACLine()`](https://energyRt.org/reference/newACLine.md)
-  **\[experimental\]** : Create an AC transmission line
-- [`newDCLink()`](https://energyRt.org/reference/newDCLink.md)
-  **\[experimental\]** : Create a DC transmission link
+- [`newACLine()`](https://energyRt.org/reference/newACLine.md) : Create
+  an AC transmission line
+- [`newDCLink()`](https://energyRt.org/reference/newDCLink.md) : Create
+  a DC transmission link
 - [`newImport()`](https://energyRt.org/reference/newImport.md) : Create
   new export object
 - [`newExport()`](https://energyRt.org/reference/newExport.md)
@@ -430,10 +430,10 @@ the model that binds them to a calendar, regions and a horizon.
   : Update a model's elements and the frames they are declared at
 - [`asSupplyCurve()`](https://energyRt.org/reference/supply-curve.md)
   [`asImportCurve()`](https://energyRt.org/reference/supply-curve.md)
-  [`asExportCurve()`](https://energyRt.org/reference/supply-curve.md)
-  **\[experimental\]** : Stepped supply, export and import curves
-- [`lossTranches()`](https://energyRt.org/reference/lossTranches.md)
-  **\[experimental\]** : Loss tranches for a transmission line
+  [`asExportCurve()`](https://energyRt.org/reference/supply-curve.md) :
+  Stepped supply, export and import curves
+- [`lossTranches()`](https://energyRt.org/reference/lossTranches.md) :
+  Loss tranches for a transmission line
 - [`combine_vintages()`](https://energyRt.org/reference/combine_vintages.md)
   : Combine per-vintage technology objects into one vintaged technology
 
@@ -649,15 +649,15 @@ Choosing a backend and pointing energyRt at it.
   [`get_exchange_compression_level()`](https://energyRt.org/reference/exchange_format.md)
   [`set_exchange_compression_level()`](https://energyRt.org/reference/exchange_format.md)
   : Solver data-exchange options
-- [`get_storage_format()`](https://energyRt.org/reference/storage_format.md)
-  [`set_storage_format()`](https://energyRt.org/reference/storage_format.md)
-  [`get_storage_compression()`](https://energyRt.org/reference/storage_format.md)
-  [`set_storage_compression()`](https://energyRt.org/reference/storage_format.md)
-  [`get_storage_compression_level()`](https://energyRt.org/reference/storage_format.md)
-  [`set_storage_compression_level()`](https://energyRt.org/reference/storage_format.md)
-  [`get_storage_dictionary()`](https://energyRt.org/reference/storage_format.md)
-  [`set_storage_dictionary()`](https://energyRt.org/reference/storage_format.md)
-  : On-disk table storage options
+- [`get_save_format()`](https://energyRt.org/reference/save_format.md)
+  [`set_save_format()`](https://energyRt.org/reference/save_format.md)
+  [`get_save_compression()`](https://energyRt.org/reference/save_format.md)
+  [`set_save_compression()`](https://energyRt.org/reference/save_format.md)
+  [`get_save_compression_level()`](https://energyRt.org/reference/save_format.md)
+  [`set_save_compression_level()`](https://energyRt.org/reference/save_format.md)
+  [`get_save_dictionary()`](https://energyRt.org/reference/save_format.md)
+  [`set_save_dictionary()`](https://energyRt.org/reference/save_format.md)
+  : Format of saved tables
 
 ## Remote and cloud solving
 
@@ -1384,8 +1384,7 @@ Small helpers, conversions and accessors.
   glance](https://energyRt.org/articles/cheatsheet-at-a-glance.md):
 
   energyRt and the software around it: where data comes from, where the
-  problem is solved, where results go, and the functions on each
-  boundary
+  problem is solved, where results go, and how to install and check it
 
 - [Cheat sheet: Model
   bricks](https://energyRt.org/articles/cheatsheet-bricks.md):
@@ -1393,6 +1392,13 @@ Small helpers, conversions and accessors.
   Commodities, processes, policies and containers – what each brick is,
   how its data are written, and how the commodity balance ties them
   together
+
+- [Cheat sheet:
+  Commodity](https://energyRt.org/articles/cheatsheet-commodity.md):
+
+  What flows between the processes: a fuel, electricity, heat, land, an
+  emission. Every commodity has **one balance** per region, year and
+  timeslice
 
 - [Cheat sheet: Custom
   constraints](https://energyRt.org/articles/cheatsheet-constraints.md):
@@ -1431,6 +1437,13 @@ Small helpers, conversions and accessors.
   from, its default and dimensions – and how defaults, interpolation and
   derived values work
 
+- [Cheat sheet: Project
+  space](https://energyRt.org/articles/cheatsheet-projects.md):
+
+  The project folder: where models, repositories, datasets, scenarios
+  and reports are stored, and the functions that save, load, version,
+  copy and share them
+
 - [Cheat sheet:
   Reports](https://energyRt.org/articles/cheatsheet-reports.md):
 
@@ -1462,11 +1475,11 @@ Small helpers, conversions and accessors.
   between timeslices with a charger, a reservoir and a discharger, each
   with its own capacity and cost
 
-- [Cheat sheet: Supply &
-  demand](https://energyRt.org/articles/cheatsheet-supply-demand.md):
+- [Cheat sheet: Supply, demand, import &
+  export](https://energyRt.org/articles/cheatsheet-supply-demand.md):
 
-  Where commodities enter and leave the model: domestic sources,
-  resources, price steps and exogenous demand
+  The energyRt classes at the edges of the model: **supply** and
+  **import** bring a commodity in, **demand** and **export** take it out
 
 - [Cheat sheet:
   Technology](https://energyRt.org/articles/cheatsheet-technology.md):
@@ -1490,8 +1503,9 @@ Small helpers, conversions and accessors.
 - [Cheat sheet:
   Trade](https://energyRt.org/articles/cheatsheet-trade.md):
 
-  Between regions (trade, AC lines, DC links) and with the rest of the
-  world (import, export)
+  **trade**: the energyRt class of processes that move a commodity
+  between regions along directed routes, with losses, one capacity for
+  all routes, and costs paid at the ends
 
 - [Cheat sheet:
   Variables](https://energyRt.org/articles/cheatsheet-variables.md):
@@ -1520,9 +1534,8 @@ Small helpers, conversions and accessors.
 - [Cheat sheet: Workflow &
   scenarios](https://energyRt.org/articles/cheatsheet-workflow.md):
 
-  From a project folder to stored results: projects, the round trip,
-  runs and scope variants, the registry, and what changed between two
-  models
+  From a model to compared scenarios: the stages, runs and scope
+  variants, what changed between two models, and sequences of solves
 
 - [Cheat sheets](https://energyRt.org/articles/cheatsheets.md):
 

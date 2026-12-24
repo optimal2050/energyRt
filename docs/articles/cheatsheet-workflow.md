@@ -1,145 +1,24 @@
 # Cheat sheet: Workflow & scenarios
 
-From a project folder to stored results: projects, the round trip, runs
-and scope variants, the registry, and what changed between two models
+From a model to compared scenarios: the stages, runs and scope variants,
+what changed between two models, and sequences of solves
 
-[PDF, A4, 2
-pages](https://energyRt.org/cheatsheets/energyRt-cheatsheet-workflow.pdf)
-· energyRt 0.91.5.9031 (dev) · 2026-12-22
+[PDF, A4, one
+page](https://energyRt.org/cheatsheets/energyRt-cheatsheet-workflow.pdf)
+· energyRt 0.91.5.9032 (dev) · 2026-12-23
 
-The project
-
-``` r
-create_project("toy_project")
-list_projects()[, c("project", "scenarios", "open")]
-```
-
-``` out
-# A tibble: 1 × 3
-  project     scenarios open 
-  <chr>           <int> <lgl>
-1 toy_project         0 TRUE 
-```
-
-Once: the folder, its stores and an empty registry; the project is
-opened. Everything below is stored in it.
-
-``` r
-open_project("toy_project")    # a later session
-close_project()                # a temporary folder again
-delete_project("toy_project")
-```
+From a model to results
 
 |  |  |
 |----|----|
-| `create_project(path, ondisk)` | once; `ondisk`: tables in Arrow files, `TRUE`, `FALSE` or `"auto"` by size |
-| `open_project(path)` | every later session: everything is stored and found under it |
-| `list_projects(parent)` | the projects in one parent folder, the open one marked |
-| `delete_project(path, force)` | refused while another session uses it or it holds sealed entries |
-| [`list_project_users()`](https://energyRt.org/reference/project.html) | sessions that have it open, runs still being written |
-| [`project_path()`](https://energyRt.org/reference/sibling_projects.html), [`scenario_path()`](https://energyRt.org/reference/sibling_projects.html) | the folder of a project, of a scenario |
-
-Project → model → scenario → run
-
-|  |  |
-|----|----|
-| **project** | a folder: the registry and the stores |
 | **model** | bricks, regions, calendar, horizon |
 | ↓ [`interpolate_model()`](https://energyRt.org/reference/interpolate_model.html) | every parameter on the horizon |
 | **scenario** | `@modInp`: the problem |
 | ↓ [`write_model()`](https://energyRt.org/reference/write_model.html) | solver files in a run folder |
 | ↓ [`solve_scenario()`](https://energyRt.org/reference/solve_model.html) | the solver runs (or `wait = FALSE`) |
-| **run** | one solve of the problem, by one solver |
-| ↓ [`read_solution()`](https://energyRt.org/reference/read.html) | `@modOut`: the solution, in memory |
-| ↓ [`save_scenario()`](https://energyRt.org/reference/save_scenario.html) | to the project folder and the registry |
-
-- Projects side by side under one parent folder read each other's
-  scenarios by name: `getScenario("other::BASE")`, or
-  `project = "other"`.
-- [`set_scenarios_path()`](https://energyRt.org/reference/scenarios_path.html)
-  moves the scenario store alone, to a larger disk;
-  [`set_project_root()`](https://energyRt.org/reference/project_root.html)
-  moves the root that relative store paths start at.
-- [`to_disk()`](https://energyRt.org/reference/to_disk.html) and
-  [`to_memory()`](https://energyRt.org/reference/to_disk.html) move one
-  scenario between Arrow files and memory.
-
-The folders
-
-``` r
-toy_project/
-  energyRt_registry.csv  # the registry
-  models/  repositories/  datasets/
-  reports/  levcosts/
-  scenarios/
-    BASE-TOY-annual-TOY_HORIZON/
-      scenario.yml  # manifest
-      scen.rds      # thin S4 shell
-      modInp/       # the problem, on disk
-      modOut/       # a promoted solution
-      runs/
-        glpk/       # a run: run.yml,
-                    # solver files, modOut/
-        y2030/      # a scope variant:
-          modInp/   # its own problem
-          glpk/     # and its runs
-```
-
-- A scenario folder is named after the scenario, the model, and its
-  calendar and horizon when they have names.
-- A run owns its files: a second solver writes beside the first, never
-  over it.
-- One solution is active in memory; switching is
-  `read_solution(run = )`, not another solve.
-- In memory (`ondisk = FALSE`) the problem travels in `scen.rds`; there
-  is no `modInp/`.
-
-A model in the project
-
-``` r
-REGIONS <- "R1"
-CALENDAR <- en_calendars$annual
-TOY_HORIZON <- newHorizon(
-  name = "TOY_HORIZON",
-  period = 2030:2040,
-  intervals = c(1, 10)
-)
-```
-
-Two decisions first: the regions and the time resolution (*Spatial
-resolution*, *Time resolution*).
-
-``` r
-ELC <- newCommodity(
-  name = "ELC",
-  timeframe = "ANNUAL"
-)
-SUP_ELC <- newSupply(
-  name = "SUP_ELC",
-  commodity = "ELC",
-  supply = data.frame(cost = 1)
-)
-DEM_ELC <- newDemand(
-  name = "DEM_ELC",
-  commodity = "ELC",
-  demand = data.frame(demand = 10)
-)
-TOY_REPOSITORY <- newRepository(
-  name = "TOY_REPOSITORY",
-  ELC, SUP_ELC, DEM_ELC
-)
-TOY <- newModel(
-  name = "TOY",
-  data = TOY_REPOSITORY,
-  region = REGIONS,
-  calendar = CALENDAR,
-  horizon = TOY_HORIZON,
-  discount = 0.05
-)
-```
-
-Small enough for GLPK; every block of the sheet runs on it, in reading
-order.
+| **run** | one solve of the problem |
+| ↓ [`read_solution()`](https://energyRt.org/reference/read.html) | `@modOut`: the solution |
+| ↓ [`save_scenario()`](https://energyRt.org/reference/save_scenario.html) | to the project (*Project space*) |
 
 The round trip
 
@@ -149,7 +28,7 @@ BASE <- solve_model(TOY,
   name = "BASE", solver = glpk)
 ```
 
-One call.
+One call. `TOY` is a model of one commodity, a supply and a demand.
 
 ``` r
 BASE <- interpolate_model(TOY,
@@ -179,6 +58,35 @@ scenario_runs(BASE)[,
 
 A scenario holds any number of runs; one is active.
 
+Adjust horizon and parameters
+
+[`getHorizon`](https://energyRt.org/reference/newModel.html)`(obj)`
+
+[`setHorizon`](https://energyRt.org/reference/newModel.html)`(obj, period, intervals)`
+
+Read, or replace, the horizon of a model or scenario.
+
+``` r
+getHorizon(TOY)@intervals
+```
+
+``` out
+   start   mid   end  label
+   <num> <num> <num> <char>
+1:  2030  2030  2030   2030
+2:  2031  2035  2040   2035
+```
+
+[`update_parameter`](https://energyRt.org/reference/update_parameter.html)`(object, param, data, …)`
+
+Append rows to one interpolated parameter, without a rebuild; `data` has
+exactly the parameter's columns.
+
+[`round_scenario`](https://energyRt.org/reference/round-scenario.html)`(x, digits, tol, …)`
+
+Zero the values below `tol`, round the rest. It changes the problem, and
+records what it changed.
+
 Run, scope variant or scenario
 
 |  |  |
@@ -206,37 +114,6 @@ The last line switches back, problem and solution together.
 of one scenario. The vintage and cluster *variants* of a process
 ([`getVariants()`](https://energyRt.org/reference/getVariants.html),
 sheet *Vintages & clusters*) live inside one problem and are unrelated.
-
-Interpolate
-
-[`interpolate_model`](https://energyRt.org/reference/interpolate_model.html)`(object, name, ..., base, overwrite)`
-
-Bricks, a calendar or a horizon in `...` belong to this scenario only.
-
-``` r
-TAX_ELC <- newTax("TAX_ELC",
-  comm = "ELC",
-  tax = data.frame(out = 0.5))
-TAX <- interpolate_model(TOY, TAX_ELC,
-  name = "TAX", base = BASE)
-```
-
-`base =`: the tables of a reference scenario are reused, only what the
-new bricks add is built.
-
-``` r
-SHORT <- interpolate_model(TOY,
-  newHorizon(period = 2030),
-  name = "SHORT")
-```
-
-A horizon or a calendar in `...` replaces the model's own.
-
-- A horizon with a marked base year: `horizon_segment = "base_year"`
-  builds that year alone, `base_year_scenario =` projects from its
-  solution.
-- `check = TRUE` stops on a contradiction in the declarations.
-- `overwrite = TRUE` clears the scenario folder, runs included.
 
 Runs
 
@@ -286,6 +163,37 @@ BASE <- save_scenario(BASE)
 
 The run active at saving is the default at loading.
 
+Interpolate
+
+[`interpolate_model`](https://energyRt.org/reference/interpolate_model.html)`(object, name, ..., base, overwrite)`
+
+Bricks, a calendar or a horizon in `...` belong to this scenario only.
+
+``` r
+TAX_ELC <- newTax("TAX_ELC",
+  comm = "ELC",
+  tax = data.frame(out = 0.5))
+TAX <- interpolate_model(TOY, TAX_ELC,
+  name = "TAX", base = BASE)
+```
+
+`base =`: the tables of a reference scenario are reused, only what the
+new bricks add is built.
+
+``` r
+SHORT <- interpolate_model(TOY,
+  newHorizon(period = 2030),
+  name = "SHORT")
+```
+
+A horizon or a calendar in `...` replaces the model's own.
+
+- A horizon with a marked base year: `horizon_segment = "base_year"`
+  builds that year alone, `base_year_scenario =` projects from its
+  solution.
+- `check = TRUE` stops on a contradiction in the declarations.
+- `overwrite = TRUE` clears the scenario folder, runs included.
+
 Change and compare
 
 ``` r
@@ -329,130 +237,6 @@ inputs$summary |>
 
 Interpolated parameters, sets and constraints of two scenarios: why two
 solves differ.
-
-Adjust horizon and parameters
-
-[`getHorizon`](https://energyRt.org/reference/newModel.html)`(obj)`
-
-[`setHorizon`](https://energyRt.org/reference/newModel.html)`(obj, period, intervals)`
-
-Read, or replace, the horizon of a model or scenario.
-
-``` r
-getHorizon(TOY)@intervals
-```
-
-``` out
-   start   mid   end  label
-   <num> <num> <num> <char>
-1:  2030  2030  2030   2030
-2:  2031  2035  2040   2035
-```
-
-[`update_parameter`](https://energyRt.org/reference/update_parameter.html)`(object, param, data, …)`
-
-Append rows to one interpolated parameter, without a rebuild; `data` has
-exactly the parameter's columns.
-
-[`round_scenario`](https://energyRt.org/reference/round-scenario.html)`(x, digits, tol, …)`
-
-Zero the values below `tol`, round the rest. It changes the problem, and
-records what it changed.
-
-Save, load, share
-
-[`save_scenario`](https://energyRt.org/reference/save_scenario.html)`(object, path, …)`
-
-Identical content is a no-op; changed content updates in place.
-
-[`load_scenario`](https://energyRt.org/reference/load_scenario.html)`(path, name, …)`
-
-One scenario, from its folder or by registered name.
-
-[`save_model`](https://energyRt.org/reference/model_store.html)`(object, …)`
-
-Models and repositories are stored once and referenced by their
-scenarios.
-
-[`getModel`](https://energyRt.org/reference/accessors.html)`(name, hash, …)`
-
-A stored model by name;
-[`getRepository()`](https://energyRt.org/reference/accessors.html)
-alike.
-
-[`prepare_for_sharing`](https://energyRt.org/reference/prepare_for_sharing.html)`(object, path, …)`
-
-A self-contained copy for transfer.
-
-Sealing, tracking, clean-up
-
-[`seal_model`](https://energyRt.org/reference/seal.html)`(x, …)`
-
-Freeze a stored model: changed content is refused until
-[`unseal_model()`](https://energyRt.org/reference/seal.html).
-
-[`seal_scenario`](https://energyRt.org/reference/seal.html)`(x, inputs, outputs, …)`
-
-Inputs frozen, new runs still allowed; `outputs = TRUE` makes an
-archive.
-
-[`get_status`](https://energyRt.org/reference/get_status.html)`(x, type, …)`
-
-Sealed, marked, runs, size on disk and lineage of a saved object.
-
-[`list_versions`](https://energyRt.org/reference/list_versions.html)`(x, type, …)`
-
-[`list_dependents`](https://energyRt.org/reference/list_dependents.html)`(x, type, …)`
-
-What references a model or scenario.
-
-[`relink_scenario`](https://energyRt.org/reference/relink_scenario.html)`(scenario, model, …)`
-
-Point a saved scenario at another stored model.
-
-[`mark_delete`](https://energyRt.org/reference/seal.html)`(x, importance, type, …)`
-
-Queue an entry for deletion.
-
-[`delete_marked`](https://energyRt.org/reference/seal.html)`(types, max_importance, dry_run, …)`
-
-Remove the queued entries: a dry run by default; sealed and referenced
-entries stay.
-
-The registry
-
-``` r
-reg <- load_registry()
-runs <- find_in_registry(reg,
-  type = "run", parent = "BASE")
-runs[, c("name", "variant")]
-```
-
-``` out
-# A tibble: 3 × 2
-  name   variant
-  <chr>  <chr>  
-1 glpk   ""     
-2 glpk-2 ""     
-3 glpk   "y2030"
-```
-
-The registry: one row per saved model, repository, scenario and run of
-the project.
-
-[`find_in_registry`](https://energyRt.org/reference/registry.html)`(reg, type, name, parent, variant, …)`
-
-Rows by exact match.
-
-[`refresh_registry`](https://energyRt.org/reference/registry.html)`(root, write, …)`
-
-Rebuild the index from the folders on disk.
-
-[`newRegistry`](https://energyRt.org/reference/registry.html)`()`
-
-An empty one;
-[`create_project()`](https://energyRt.org/reference/accessors.html)
-writes it.
 
 Finding and loading
 
@@ -521,36 +305,10 @@ A coarse solve guides the fine one.
 
 Each keeps its steps in one scenario, as scope variants.
 
-Related sheets
-
-|  |  |
-|----|----|
-| *Backends & solvers* | presets, the default solver, toolchains, run status and logs |
-| *Results* | [`getData()`](https://energyRt.org/reference/getData.html) and its filters, mixes, variable names |
-| *Visualization* | [`autoplot()`](https://energyRt.org/reference/reexports.html), maps, heat maps, networks |
-| *Diagnostics* | checks before a solve, the balance slack, [`verify_solution()`](https://energyRt.org/reference/verify_solution.html) |
-| *Reports* | [`report()`](https://energyRt.org/reference/report.html) of a scenario, model or brick |
-
-Pitfalls
-
-- A project is created before the first brick. With none open, scenarios
-  are written to a temporary folder and are lost with the session.
-- Interpolating under an existing name keeps the folder: the next
-  [`save_scenario()`](https://energyRt.org/reference/save_scenario.html)
-  marks the earlier runs `stale`. `overwrite = TRUE` deletes them.
-- A new price or cap is a scenario, not a run and not a scope variant:
-  runs of one problem share every input.
-- A scope variant cannot be promoted: its problem stays in
-  `runs/<variant>/`.
-- The slots of a loaded scenario read empty: its tables stay in the
-  Arrow store.
-  [`getData()`](https://energyRt.org/reference/getData.html) reads them.
-- Folders moved or deleted by hand leave the registry out of date:
-  [`refresh_registry()`](https://energyRt.org/reference/registry.html).
-
-See also: [Get
-started](https://energyRt.org/articles/cheatsheet-get-started.html) ·
+See also: [Project
+space](https://energyRt.org/articles/cheatsheet-projects.html) ·
 [Backends &
 solvers](https://energyRt.org/articles/cheatsheet-solvers.html) ·
-[Results](https://energyRt.org/articles/cheatsheet-results.html) · [At a
-glance](https://energyRt.org/articles/cheatsheet-at-a-glance.html)
+[Results](https://energyRt.org/articles/cheatsheet-results.html) ·
+[Diagnostics](https://energyRt.org/articles/cheatsheet-diagnostics.html)
+· [Reports](https://energyRt.org/articles/cheatsheet-reports.html)

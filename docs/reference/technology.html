@@ -15,7 +15,7 @@ documentation."><meta property="og:image" content="https://energyRt.org/logo.png
 
     <a class="navbar-brand me-2" href="../index.html">energyRt</a>
 
-    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Unreleased version">0.91.5.9031</small>
+    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Unreleased version">0.91.5.9032</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -224,7 +224,7 @@ documentation.</p>
 <dd><p>character. Name of region to apply the parameter, NA for every region.</p></dd>
 
 <dt>year</dt>
-<dd><p>integer. Year to apply the parameter, NA for every year.</p></dd>
+<dd><p>integer. Year of operation, NA for every year. Applies to all capacity operating in that year, whenever it was built. For values that depend on the build year, use <code>vintage</code>.</p></dd>
 
 <dt>timeslice</dt>
 <dd><p>character. Name of timeslice to apply the parameter, NA for every timeslice.</p></dd>
@@ -250,7 +250,7 @@ documentation.</p>
 <dd><p>character. Region name to apply the parameter, NA for every region.</p></dd>
 
 <dt>year</dt>
-<dd><p>integer. Year to apply the parameter, NA for every year.</p></dd>
+<dd><p>integer. Year of operation, NA for every year. Applies to all capacity operating in that year, whenever it was built. For values that depend on the build year, use <code>vintage</code>.</p></dd>
 
 <dt>timeslice</dt>
 <dd><p>character. Name of timeslice to apply the parameter, NA for every timeslice.</p></dd>
@@ -372,7 +372,7 @@ documentation.</p>
 <dd><p>character. Region name to apply the parameter, NA for every region.</p></dd>
 
 <dt>year</dt>
-<dd><p>integer. Year to apply the parameter, NA for every year.</p></dd>
+<dd><p>integer. Year of operation, NA for every year. Applies to all capacity operating in that year, whenever it was built. For values that depend on the build year, use <code>vintage</code>.</p></dd>
 
 <dt>timeslice</dt>
 <dd><p>character. Name of timeslice to apply the parameter, NA for every timeslice.</p></dd>
@@ -408,7 +408,7 @@ documentation.</p>
 <dd><p>character. Region name to apply the parameter, NA for every region.</p></dd>
 
 <dt>year</dt>
-<dd><p>integer. Year to apply the parameter, NA for every year.</p></dd>
+<dd><p>integer. Year of operation, NA for every year. Applies to all capacity operating in that year, whenever it was built. For values that depend on the build year, use <code>vintage</code>.</p></dd>
 
 <dt>timeslice</dt>
 <dd><p>character. Name of timeslice to apply the parameter, required.</p></dd>
@@ -552,7 +552,7 @@ documentation.</p>
 <dd><p>character. Region name to apply the parameter, NA for every region.</p></dd>
 
 <dt>year</dt>
-<dd><p>integer. Year to apply the parameter, NA for every year.</p></dd>
+<dd><p>integer. Year of building, NA for every year. A unit pays the annuity of the year it was built in (<code>invcost</code>, <code>wacc</code>, <code>payback</code>, <code>eac</code>) until the investment is recovered; a change in later years applies only to units built later. <code>retcost</code> applies in the year of retirement. For units that differ by build year in other parameters too, see the <code>vintage</code> slot.</p></dd>
 
 <dt>invcost</dt>
 <dd><p>numeric. Total overnight investment costs of the project (per unit of capacity), default is 0.</p></dd>
@@ -561,7 +561,7 @@ documentation.</p>
 <dd><p>numeric. Weighted average cost of capital used to annuitise <code>invcost</code> for this technology. Overrides the model-wide <code>wacc</code> (see the model <code>discount</code> argument). The social discount rate is never used here.</p></dd>
 
 <dt>payback</dt>
-<dd><p>numeric. Cost-recovery period in years. Where given it replaces <code>olife</code> in the annuity AND in the years over which the annuity is charged, so the investment is repaid over <code>payback</code> years while the capacity keeps operating for its full operational life. Must be positive and not exceed <code>olife</code>. Unset (or 0) means recover over <code>olife</code>. Implemented for the GLPK solver only.</p></dd>
+<dd><p>numeric. Cost-recovery period in years. Where given it replaces <code>olife</code> in the annuity AND in the years over which the annuity is charged, so the investment is repaid over <code>payback</code> years while the capacity keeps operating for its full operational life. Must be positive and not exceed <code>olife</code>. Unset (or 0) means recover over <code>olife</code>.</p></dd>
 
 <dt>eac</dt>
 <dd><p>numeric. Equivalent annual cost, supplied directly instead of being computed from <code>invcost</code>, <code>wacc</code> and the lifetime. Where given it wins; where absent the annuity is computed. Mutually exclusive with <code>invcost</code> per row.</p></dd>
@@ -584,7 +584,7 @@ documentation.</p>
 <dd><p>character. Region name to apply the parameter, NA for every region.</p></dd>
 
 <dt>year</dt>
-<dd><p>integer. Year to apply the parameter, NA for every year.</p></dd>
+<dd><p>integer. Year of operation, NA for every year. All capacity standing in that year pays this rate, whenever it was built. For a rate that depends on the build year, use <code>vintage</code>.</p></dd>
 
 <dt>fixom</dt>
 <dd><p>numeric. Fixed operational and maintenance cost, default is 0.</p></dd>
@@ -604,7 +604,7 @@ documentation.</p>
 <dd><p>character. Region name to apply the parameter, NA for every region.</p></dd>
 
 <dt>year</dt>
-<dd><p>integer. Year to apply the parameter, NA for every year.</p></dd>
+<dd><p>integer. Year of operation, NA for every year. Applies to all capacity operating in that year, whenever it was built. For values that depend on the build year, use <code>vintage</code>.</p></dd>
 
 <dt>timeslice</dt>
 <dd><p>character. Name of the time-timeslice or (grand-)parent timeframe to apply the parameter, NA for every time-timeslice of the technology timeframe.</p></dd>
@@ -658,7 +658,7 @@ documentation.</p>
 
 
 <dt id="arg-vintage">vintage<a class="anchor" aria-label="anchor" href="#arg-vintage"></a></dt>
-<dd><p>data.frame. Investment window and operational life of the technology, one row per (vintage, region, cluster). Replaces the former <code>start</code>, <code>end</code> and <code>olife</code> slots. A vintage is a separately investable variant of the technology that keeps the characteristics of its build year for its whole life; a cluster is a parallel sub-process (resource class, geography, fleet type) with its own capacity, availability and costs.</p><dl><dt>vintage</dt>
+<dd><p>data.frame. Investment window and operational life of the technology, one row per (vintage, region, cluster). Replaces the former <code>start</code>, <code>end</code> and <code>olife</code> slots. A vintage is a separately investable variant of the technology that keeps the characteristics of its build year for its whole life; a cluster is a parallel sub-process (resource class, geography, fleet type) with its own capacity, availability and costs. Vintages are for units that differ by build year in more than the investment cost: a cost that only changes over time can be given in <code>invcost</code> by <code>year</code>, without adding processes.</p><dl><dt>vintage</dt>
 <dd><p>character. Vintage label, normally the build year as a string. NA for an un-vintaged technology (a single variant).</p></dd>
 
 <dt>region</dt>
@@ -674,7 +674,7 @@ documentation.</p>
 <dd><p>integer. The last year the technology can be installed. NA means unbounded (all horizon years from <code>start</code> on).</p></dd>
 
 <dt>olife</dt>
-<dd><p>integer. Operational life of the technology if installed during optimization, in years, default is 1.</p></dd>
+<dd><p>numeric. Operational life of the technology if installed during optimization, in whole years, default is 1. <code>Inf</code> means it never retires.</p></dd>
 
 
 </dl></dd>

@@ -6,8 +6,7 @@
   glance](https://energyRt.org/articles/cheatsheet-at-a-glance.md):
 
   energyRt and the software around it: where data comes from, where the
-  problem is solved, where results go, and the functions on each
-  boundary
+  problem is solved, where results go, and how to install and check it
 
 - [Cheat sheet: Model
   bricks](https://energyRt.org/articles/cheatsheet-bricks.md):
@@ -15,6 +14,13 @@
   Commodities, processes, policies and containers – what each brick is,
   how its data are written, and how the commodity balance ties them
   together
+
+- [Cheat sheet:
+  Commodity](https://energyRt.org/articles/cheatsheet-commodity.md):
+
+  What flows between the processes: a fuel, electricity, heat, land, an
+  emission. Every commodity has **one balance** per region, year and
+  timeslice
 
 - [Cheat sheet: Custom
   constraints](https://energyRt.org/articles/cheatsheet-constraints.md):
@@ -53,6 +59,13 @@
   from, its default and dimensions – and how defaults, interpolation and
   derived values work
 
+- [Cheat sheet: Project
+  space](https://energyRt.org/articles/cheatsheet-projects.md):
+
+  The project folder: where models, repositories, datasets, scenarios
+  and reports are stored, and the functions that save, load, version,
+  copy and share them
+
 - [Cheat sheet:
   Reports](https://energyRt.org/articles/cheatsheet-reports.md):
 
@@ -84,11 +97,11 @@
   between timeslices with a charger, a reservoir and a discharger, each
   with its own capacity and cost
 
-- [Cheat sheet: Supply &
-  demand](https://energyRt.org/articles/cheatsheet-supply-demand.md):
+- [Cheat sheet: Supply, demand, import &
+  export](https://energyRt.org/articles/cheatsheet-supply-demand.md):
 
-  Where commodities enter and leave the model: domestic sources,
-  resources, price steps and exogenous demand
+  The energyRt classes at the edges of the model: **supply** and
+  **import** bring a commodity in, **demand** and **export** take it out
 
 - [Cheat sheet:
   Technology](https://energyRt.org/articles/cheatsheet-technology.md):
@@ -112,8 +125,9 @@
 - [Cheat sheet:
   Trade](https://energyRt.org/articles/cheatsheet-trade.md):
 
-  Between regions (trade, AC lines, DC links) and with the rest of the
-  world (import, export)
+  **trade**: the energyRt class of processes that move a commodity
+  between regions along directed routes, with losses, one capacity for
+  all routes, and costs paid at the ends
 
 - [Cheat sheet:
   Variables](https://energyRt.org/articles/cheatsheet-variables.md):
@@ -142,9 +156,8 @@
 - [Cheat sheet: Workflow &
   scenarios](https://energyRt.org/articles/cheatsheet-workflow.md):
 
-  From a project folder to stored results: projects, the round trip,
-  runs and scope variants, the registry, and what changed between two
-  models
+  From a model to compared scenarios: the stages, runs and scope
+  variants, what changed between two models, and sequences of solves
 
 - [Cheat sheets](https://energyRt.org/articles/cheatsheets.md):
 

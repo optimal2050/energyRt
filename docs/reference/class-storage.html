@@ -7,7 +7,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">energyRt</a>
 
-    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Unreleased version">0.91.5.9031</small>
+    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Unreleased version">0.91.5.9032</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -163,7 +163,7 @@ Coarsening is a MODEL CHANGE, not a re-representation. The object's own constrai
 
 
 <dt><code>vintage</code></dt>
-<dd><p>data.frame. Investment window and operational life of the storage, one row per (vintage, region, cluster). Replaces the former <code>start</code>, <code>end</code> and <code>olife</code> slots. A vintage is a separately investable variant that keeps the characteristics of its build year for its whole life – for storage typically a falling capex and a rising round-trip efficiency.</p><dl><dt>vintage</dt>
+<dd><p>data.frame. Investment window and operational life of the storage, one row per (vintage, region, cluster). Replaces the former <code>start</code>, <code>end</code> and <code>olife</code> slots. A vintage is a separately investable variant that keeps the characteristics of its build year for its whole life – for storage typically a falling capex and a rising round-trip efficiency. Vintages are for units that differ by build year in more than the investment cost: a cost that only changes over time can be given in <code>invcost</code> by <code>year</code>, without adding processes.</p><dl><dt>vintage</dt>
 <dd><p>character. Vintage label, normally the build year as a string. NA for an un-vintaged storage.</p></dd>
 
 <dt>region</dt>
@@ -179,7 +179,7 @@ Coarsening is a MODEL CHANGE, not a re-representation. The object's own constrai
 <dd><p>integer. The last year the storage can be installed. NA means unbounded (from <code>start</code> on).</p></dd>
 
 <dt>olife</dt>
-<dd><p>integer. Operational life of the storage in years, applicable to new investment only.</p></dd>
+<dd><p>numeric. Operational life of the storage in whole years, applicable to new investment only, default is 1. <code>Inf</code> means it never retires.</p></dd>
 
 
 </dl></dd>
@@ -367,7 +367,7 @@ Coarsening is a MODEL CHANGE, not a re-representation. The object's own constrai
 <dd><p>character. Region name to apply the parameter, NA for every region.</p></dd>
 
 <dt>year</dt>
-<dd><p>integer. Year to apply the parameter, NA for every year.</p></dd>
+<dd><p>integer. Year of operation, NA for every year. Applies to all capacity operating in that year, whenever it was built. For values that depend on the build year, use <code>vintage</code>.</p></dd>
 
 <dt>timeslice</dt>
 <dd><p>character. Time timeslice to apply the parameter, NA for every timeslice.</p></dd>
@@ -397,7 +397,7 @@ Coarsening is a MODEL CHANGE, not a re-representation. The object's own constrai
 <dd><p>character. Region name to apply the parameter, NA for every region.</p></dd>
 
 <dt>year</dt>
-<dd><p>integer. Year to apply the parameter, NA for every year.</p></dd>
+<dd><p>integer. Year of operation, NA for every year. Applies to all capacity operating in that year, whenever it was built. For values that depend on the build year, use <code>vintage</code>.</p></dd>
 
 <dt>timeslice</dt>
 <dd><p>character. Time timeslice to apply the parameter, NA for every timeslice.</p></dd>
@@ -507,16 +507,16 @@ Coarsening is a MODEL CHANGE, not a re-representation. The object's own constrai
 <dd><p>numeric. NEW discharging capacity to auxiliary output, per unit of vStorageOutNewCap (lands once, at construction). Renamed from <code>ncap2aout</code>.</p></dd>
 
 <dt>pho2ainp</dt>
-<dd><p>numeric. Aux commodity CONSUMED when capacity reaches the END OF ITS LIFE (demolition energy, labour). Multiplies the per-year phase-out FLOW, so the charge lands ONCE – in the milestone where the capacity disappears – not every year it stood. The value is per YEAR: it is spread over the auxiliary commodity's timeslices by their share of the year, so the slices add up to it.</p></dd>
+<dd><p>numeric. Aux commodity CONSUMED when capacity reaches the END OF ITS LIFE (demolition energy, labour), per unit of ENERGY (storing-part) capacity, vStoragePhaseOut. Multiplies the per-year phase-out FLOW, so the charge lands ONCE – in the milestone where the capacity disappears – not every year it stood. The value is per YEAR: it is spread over the auxiliary commodity's timeslices by their share of the year, so the slices add up to it.</p></dd>
 
 <dt>pho2aout</dt>
-<dd><p>numeric. Aux commodity RELEASED when capacity reaches the END OF ITS LIFE (demolition waste, recovered material). Fires even when <code>optimizeRetirement</code> is FALSE, which is the usual case. The value is per YEAR: it is spread over the auxiliary commodity's timeslices by their share of the year, so the slices add up to it.</p></dd>
+<dd><p>numeric. Aux commodity RELEASED when capacity reaches the END OF ITS LIFE (demolition waste, recovered material), per unit of ENERGY (storing-part) capacity, vStoragePhaseOut. Fires even when <code>optimizeRetirement</code> is FALSE, which is the usual case. The value is per YEAR: it is spread over the auxiliary commodity's timeslices by their share of the year, so the slices add up to it.</p></dd>
 
 <dt>ret2ainp</dt>
-<dd><p>numeric. Aux commodity CONSUMED when capacity is retired EARLY. Separate from <code>pho2ainp</code> because the two differ physically: scrapping an intact plant is not the same job as demolishing a worn-out one. The value is per YEAR: it is spread over the auxiliary commodity's timeslices by their share of the year, so the slices add up to it.</p></dd>
+<dd><p>numeric. Aux commodity CONSUMED when capacity is retired EARLY, per unit of DISCHARGING (output-part) capacity, vStorageOutRetiredStock and vStorageOutRetiredNewCap. Separate from <code>pho2ainp</code> because the two differ physically: scrapping an intact plant is not the same job as demolishing a worn-out one. The value is per YEAR: it is spread over the auxiliary commodity's timeslices by their share of the year, so the slices add up to it.</p></dd>
 
 <dt>ret2aout</dt>
-<dd><p>numeric. Aux commodity RELEASED when capacity is retired EARLY (scrap). Usually LARGER than <code>pho2aout</code>: a plant retired before its time is still largely intact, so more material is recoverable. The value is per YEAR: it is spread over the auxiliary commodity's timeslices by their share of the year, so the slices add up to it.</p></dd>
+<dd><p>numeric. Aux commodity RELEASED when capacity is retired EARLY (scrap), per unit of DISCHARGING (output-part) capacity, vStorageOutRetiredStock and vStorageOutRetiredNewCap. Usually LARGER than <code>pho2aout</code>: a plant retired before its time is still largely intact, so more material is recoverable. The value is per YEAR: it is spread over the auxiliary commodity's timeslices by their share of the year, so the slices add up to it.</p></dd>
 
 <dt>ncap2stg</dt>
 <dd><p>numeric. New-capacity-to-storage-level coefficient (multiplier).</p></dd>
@@ -536,7 +536,7 @@ Coarsening is a MODEL CHANGE, not a re-representation. The object's own constrai
 <dd><p>character. Region name to apply the parameter, NA for every region.</p></dd>
 
 <dt>year</dt>
-<dd><p>integer. Year to apply the parameter, NA for every year.</p></dd>
+<dd><p>integer. Year of operation, NA for every year. All capacity standing in that year pays this rate, whenever it was built. For a rate that depends on the build year, use <code>vintage</code>.</p></dd>
 
 <dt>out.fixom</dt>
 <dd><p>numeric. Fixed operation and maintenance cost per unit of installed capacity of the discharging part – the power the store can deliver.</p></dd>
@@ -562,7 +562,7 @@ Coarsening is a MODEL CHANGE, not a re-representation. The object's own constrai
 <dd><p>character. Region name to apply the parameter, NA for every region.</p></dd>
 
 <dt>year</dt>
-<dd><p>integer. Year to apply the parameter, NA for every year.</p></dd>
+<dd><p>integer. Year of operation, NA for every year. Applies to all capacity operating in that year, whenever it was built. For values that depend on the build year, use <code>vintage</code>.</p></dd>
 
 <dt>timeslice</dt>
 <dd><p>character. Time timeslice to apply the parameter, NA for every timeslice.</p></dd>
@@ -621,7 +621,7 @@ Coarsening is a MODEL CHANGE, not a re-representation. The object's own constrai
 <dd><p>character. Region name to apply the parameter, NA for every region.</p></dd>
 
 <dt>year</dt>
-<dd><p>integer. Year to apply the parameter, NA for every year.</p></dd>
+<dd><p>integer. Year of building, NA for every year. A unit pays the annuity of the year it was built in (the <code>invcost</code>, <code>wacc</code>, <code>payback</code> and <code>eac</code> columns) until the investment is recovered; a change in later years applies only to units built later. <code>*retcost</code> applies in the year of retirement. For units that differ by build year in other parameters too, see the <code>vintage</code> slot.</p></dd>
 
 <dt>out.invcost</dt>
 <dd><p>numeric. Investment cost per unit of new capacity of the discharging part – the power the store can deliver.</p></dd>

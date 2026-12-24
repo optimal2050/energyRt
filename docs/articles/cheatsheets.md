@@ -3,14 +3,14 @@
 One or two A4 pages per topic, built from the package itself: each sheet
 is a web page and a PDF.
 
-## Overview
+## First steps
 
 [![At a glance, first
 page](../cheatsheets/thumb/at-a-glance.webp)](https://energyRt.org/articles/cheatsheet-at-a-glance.md)[At
 a glance](https://energyRt.org/articles/cheatsheet-at-a-glance.md)
 
 energyRt and the software around it: where data comes from, where the
-problem is solved, where results go, and the functions on each boundary
+problem is solved, where results go, and how to install and check it
 
 [PDF](https://energyRt.org/cheatsheets/energyRt-cheatsheet-at-a-glance.pdf)
 
@@ -32,7 +32,7 @@ in it, and how to build, cut, solve and vary it
 
 [PDF](https://energyRt.org/cheatsheets/energyRt-cheatsheet-topia.pdf)
 
-## Declare
+## Building blocks
 
 [![Model bricks, first
 page](../cheatsheets/thumb/bricks.webp)](https://energyRt.org/articles/cheatsheet-bricks.md)[Model
@@ -44,6 +44,25 @@ together
 
 [PDF](https://energyRt.org/cheatsheets/energyRt-cheatsheet-bricks.pdf)
 
+[![Commodity, first
+page](../cheatsheets/thumb/commodity.webp)](https://energyRt.org/articles/cheatsheet-commodity.md)[Commodity](https://energyRt.org/articles/cheatsheet-commodity.md)
+
+What flows between the processes: a fuel, electricity, heat, land, an
+emission. Every commodity has **one balance** per region, year and
+timeslice
+
+[PDF](https://energyRt.org/cheatsheets/energyRt-cheatsheet-commodity.pdf)
+
+[![Supply, demand, import & export, first
+page](../cheatsheets/thumb/supply-demand.webp)](https://energyRt.org/articles/cheatsheet-supply-demand.md)[Supply,
+demand, import &
+export](https://energyRt.org/articles/cheatsheet-supply-demand.md)
+
+The energyRt classes at the edges of the model: **supply** and
+**import** bring a commodity in, **demand** and **export** take it out
+
+[PDF](https://energyRt.org/cheatsheets/energyRt-cheatsheet-supply-demand.pdf)
+
 [![Technology, first
 page](../cheatsheets/thumb/technology.webp)](https://energyRt.org/articles/cheatsheet-technology.md)[Technology](https://energyRt.org/articles/cheatsheet-technology.md)
 
@@ -52,24 +71,6 @@ commodities into outputs, with their parameters, auxiliary flows,
 weather factors, and emissions from fuel combustion
 
 [PDF](https://energyRt.org/cheatsheets/energyRt-cheatsheet-technology.pdf)
-
-[![Supply & demand, first
-page](../cheatsheets/thumb/supply-demand.webp)](https://energyRt.org/articles/cheatsheet-supply-demand.md)[Supply
-& demand](https://energyRt.org/articles/cheatsheet-supply-demand.md)
-
-Where commodities enter and leave the model: domestic sources,
-resources, price steps and exogenous demand
-
-[PDF](https://energyRt.org/cheatsheets/energyRt-cheatsheet-supply-demand.pdf)
-
-[![Weather factors, first
-page](../cheatsheets/thumb/weather.webp)](https://energyRt.org/articles/cheatsheet-weather.md)[Weather
-factors](https://energyRt.org/articles/cheatsheet-weather.md)
-
-Exogenous series by region, year and timeslice that scale what a process
-can do: capacity factors, inflows, resource availability
-
-[PDF](https://energyRt.org/cheatsheets/energyRt-cheatsheet-weather.pdf)
 
 [![Storage, first
 page](../cheatsheets/thumb/storage.webp)](https://energyRt.org/articles/cheatsheet-storage.md)[Storage](https://energyRt.org/articles/cheatsheet-storage.md)
@@ -83,10 +84,20 @@ with its own capacity and cost
 [![Trade, first
 page](../cheatsheets/thumb/trade.webp)](https://energyRt.org/articles/cheatsheet-trade.md)[Trade](https://energyRt.org/articles/cheatsheet-trade.md)
 
-Between regions (trade, AC lines, DC links) and with the rest of the
-world (import, export)
+**trade**: the energyRt class of processes that move a commodity between
+regions along directed routes, with losses, one capacity for all routes,
+and costs paid at the ends
 
 [PDF](https://energyRt.org/cheatsheets/energyRt-cheatsheet-trade.pdf)
+
+[![Weather factors, first
+page](../cheatsheets/thumb/weather.webp)](https://energyRt.org/articles/cheatsheet-weather.md)[Weather
+factors](https://energyRt.org/articles/cheatsheet-weather.md)
+
+Exogenous series by region, year and timeslice that scale what a process
+can do: capacity factors, inflows, resource availability
+
+[PDF](https://energyRt.org/cheatsheets/energyRt-cheatsheet-weather.pdf)
 
 [![Vintages & clusters, first
 page](../cheatsheets/thumb/variants.webp)](https://energyRt.org/articles/cheatsheet-variants.md)[Vintages
@@ -97,7 +108,16 @@ grades (clusters)
 
 [PDF](https://energyRt.org/cheatsheets/energyRt-cheatsheet-variants.pdf)
 
-## Assemble
+[![Custom constraints, first
+page](../cheatsheets/thumb/constraints.webp)](https://energyRt.org/articles/cheatsheet-constraints.md)[Custom
+constraints](https://energyRt.org/articles/cheatsheet-constraints.md)
+
+Linear rules across the model's variables -- caps, shares, targets --
+and extra costs in the objective
+
+[PDF](https://energyRt.org/cheatsheets/energyRt-cheatsheet-constraints.pdf)
+
+## Model structure
 
 [![Time resolution, first
 page](../cheatsheets/thumb/time.webp)](https://energyRt.org/articles/cheatsheet-time.md)[Time
@@ -117,16 +137,17 @@ processes sit, and how to coarsen or cut a model
 
 [PDF](https://energyRt.org/cheatsheets/energyRt-cheatsheet-space.pdf)
 
-[![Custom constraints, first
-page](../cheatsheets/thumb/constraints.webp)](https://energyRt.org/articles/cheatsheet-constraints.md)[Custom
-constraints](https://energyRt.org/articles/cheatsheet-constraints.md)
+[![Project space, first
+page](../cheatsheets/thumb/projects.webp)](https://energyRt.org/articles/cheatsheet-projects.md)[Project
+space](https://energyRt.org/articles/cheatsheet-projects.md)
 
-Linear rules across the model's variables -- caps, shares, targets --
-and extra costs in the objective
+The project folder: where models, repositories, datasets, scenarios and
+reports are stored, and the functions that save, load, version, copy and
+share them
 
-[PDF](https://energyRt.org/cheatsheets/energyRt-cheatsheet-constraints.pdf)
+[PDF](https://energyRt.org/cheatsheets/energyRt-cheatsheet-projects.pdf)
 
-## Set up and run
+## Solving
 
 [![Backends & solvers, first
 page](../cheatsheets/thumb/solvers.webp)](https://energyRt.org/articles/cheatsheet-solvers.md)[Backends
@@ -141,12 +162,10 @@ paths, run folders and logs
 page](../cheatsheets/thumb/workflow.webp)](https://energyRt.org/articles/cheatsheet-workflow.md)[Workflow
 & scenarios](https://energyRt.org/articles/cheatsheet-workflow.md)
 
-From a project folder to stored results: projects, the round trip, runs
-and scope variants, the registry, and what changed between two models
+From a model to compared scenarios: the stages, runs and scope variants,
+what changed between two models, and sequences of solves
 
 [PDF](https://energyRt.org/cheatsheets/energyRt-cheatsheet-workflow.pdf)
-
-## Diagnostics
 
 [![Diagnostics, first
 page](../cheatsheets/thumb/diagnostics.webp)](https://energyRt.org/articles/cheatsheet-diagnostics.md)[Diagnostics](https://energyRt.org/articles/cheatsheet-diagnostics.md)
@@ -156,16 +175,7 @@ infeasible solve, solved result
 
 [PDF](https://energyRt.org/cheatsheets/energyRt-cheatsheet-diagnostics.pdf)
 
-[![Levelized cost, first
-page](../cheatsheets/thumb/levcost.webp)](https://energyRt.org/articles/cheatsheet-levcost.md)[Levelized
-cost](https://energyRt.org/articles/cheatsheet-levcost.md)
-
-The cost of a unit of output: before solving, from an object and the
-prices around it; after solving, from what the model built and ran
-
-[PDF](https://energyRt.org/cheatsheets/energyRt-cheatsheet-levcost.pdf)
-
-## Read
+## Analysis
 
 [![Results, first
 page](../cheatsheets/thumb/results.webp)](https://energyRt.org/articles/cheatsheet-results.md)[Results](https://energyRt.org/articles/cheatsheet-results.md)
@@ -193,7 +203,16 @@ into a document: HTML, PDF, Word or LaTeX
 
 [PDF](https://energyRt.org/cheatsheets/energyRt-cheatsheet-reports.pdf)
 
-## Under the hood
+[![Levelized cost, first
+page](../cheatsheets/thumb/levcost.webp)](https://energyRt.org/articles/cheatsheet-levcost.md)[Levelized
+cost](https://energyRt.org/articles/cheatsheet-levcost.md)
+
+The cost of a unit of output: before solving, from an object and the
+prices around it; after solving, from what the model built and ran
+
+[PDF](https://energyRt.org/cheatsheets/energyRt-cheatsheet-levcost.pdf)
+
+## Reference
 
 [![Variables, first
 page](../cheatsheets/thumb/variables.webp)](https://energyRt.org/articles/cheatsheet-variables.md)[Variables](https://energyRt.org/articles/cheatsheet-variables.md)

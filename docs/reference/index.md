@@ -14,7 +14,7 @@ constructor below and carries its data in slots.
 - [`class-constraint`](https://energyRt.org/reference/class-constraint.md)
   [`class-summand`](https://energyRt.org/reference/class-constraint.md)
   [`summand-class`](https://energyRt.org/reference/class-constraint.md)
-  **\[experimental\]** : An S4 class to represent a custom constraint.
+  : An S4 class to represent a custom constraint.
 - [`class-costs`](https://energyRt.org/reference/class-costs.md) : An S4
   class to add costs to objective function
 - [`class-demand`](https://energyRt.org/reference/class-demand.md) : An
@@ -86,10 +86,10 @@ the model that binds them to a calendar, regions and a horizon.
   : Create new demand object
 - [`newTrade()`](https://energyRt.org/reference/newTrade.md) : Create
   new trade object
-- [`newACLine()`](https://energyRt.org/reference/newACLine.md)
-  **\[experimental\]** : Create an AC transmission line
-- [`newDCLink()`](https://energyRt.org/reference/newDCLink.md)
-  **\[experimental\]** : Create a DC transmission link
+- [`newACLine()`](https://energyRt.org/reference/newACLine.md) : Create
+  an AC transmission line
+- [`newDCLink()`](https://energyRt.org/reference/newDCLink.md) : Create
+  a DC transmission link
 - [`newImport()`](https://energyRt.org/reference/newImport.md) : Create
   new export object
 - [`newExport()`](https://energyRt.org/reference/newExport.md)
@@ -129,10 +129,10 @@ the model that binds them to a calendar, regions and a horizon.
   : Update a model's elements and the frames they are declared at
 - [`asSupplyCurve()`](https://energyRt.org/reference/supply-curve.md)
   [`asImportCurve()`](https://energyRt.org/reference/supply-curve.md)
-  [`asExportCurve()`](https://energyRt.org/reference/supply-curve.md)
-  **\[experimental\]** : Stepped supply, export and import curves
-- [`lossTranches()`](https://energyRt.org/reference/lossTranches.md)
-  **\[experimental\]** : Loss tranches for a transmission line
+  [`asExportCurve()`](https://energyRt.org/reference/supply-curve.md) :
+  Stepped supply, export and import curves
+- [`lossTranches()`](https://energyRt.org/reference/lossTranches.md) :
+  Loss tranches for a transmission line
 - [`combine_vintages()`](https://energyRt.org/reference/combine_vintages.md)
   : Combine per-vintage technology objects into one vintaged technology
 
@@ -348,15 +348,15 @@ Choosing a backend and pointing energyRt at it.
   [`get_exchange_compression_level()`](https://energyRt.org/reference/exchange_format.md)
   [`set_exchange_compression_level()`](https://energyRt.org/reference/exchange_format.md)
   : Solver data-exchange options
-- [`get_storage_format()`](https://energyRt.org/reference/storage_format.md)
-  [`set_storage_format()`](https://energyRt.org/reference/storage_format.md)
-  [`get_storage_compression()`](https://energyRt.org/reference/storage_format.md)
-  [`set_storage_compression()`](https://energyRt.org/reference/storage_format.md)
-  [`get_storage_compression_level()`](https://energyRt.org/reference/storage_format.md)
-  [`set_storage_compression_level()`](https://energyRt.org/reference/storage_format.md)
-  [`get_storage_dictionary()`](https://energyRt.org/reference/storage_format.md)
-  [`set_storage_dictionary()`](https://energyRt.org/reference/storage_format.md)
-  : On-disk table storage options
+- [`get_save_format()`](https://energyRt.org/reference/save_format.md)
+  [`set_save_format()`](https://energyRt.org/reference/save_format.md)
+  [`get_save_compression()`](https://energyRt.org/reference/save_format.md)
+  [`set_save_compression()`](https://energyRt.org/reference/save_format.md)
+  [`get_save_compression_level()`](https://energyRt.org/reference/save_format.md)
+  [`set_save_compression_level()`](https://energyRt.org/reference/save_format.md)
+  [`get_save_dictionary()`](https://energyRt.org/reference/save_format.md)
+  [`set_save_dictionary()`](https://energyRt.org/reference/save_format.md)
+  : Format of saved tables
 
 ## Remote and cloud solving
 

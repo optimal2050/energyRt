@@ -271,7 +271,7 @@ package name to `env`.
 
   : ENERGYRT_PATH_BUILDERS (evaluated if possible, raw string otherwise)
 
-- storage_format:
+- save_format:
 
   default:
 
@@ -279,14 +279,13 @@ package name to `env`.
 
   option:
 
-  : energyRt.storage_format
+  : energyRt.save_format
 
   envvar:
 
-  : ENERGYRT_STORAGE_FORMAT (evaluated if possible, raw string
-    otherwise)
+  : ENERGYRT_SAVE_FORMAT (evaluated if possible, raw string otherwise)
 
-- storage_dictionary:
+- save_dictionary:
 
   default:
 
@@ -294,14 +293,14 @@ package name to `env`.
 
   option:
 
-  : energyRt.storage_dictionary
+  : energyRt.save_dictionary
 
   envvar:
 
-  : ENERGYRT_STORAGE_DICTIONARY (evaluated if possible, raw string
+  : ENERGYRT_SAVE_DICTIONARY (evaluated if possible, raw string
     otherwise)
 
-- storage_compression:
+- save_compression:
 
   default:
 
@@ -309,14 +308,14 @@ package name to `env`.
 
   option:
 
-  : energyRt.storage_compression
+  : energyRt.save_compression
 
   envvar:
 
-  : ENERGYRT_STORAGE_COMPRESSION (evaluated if possible, raw string
+  : ENERGYRT_SAVE_COMPRESSION (evaluated if possible, raw string
     otherwise)
 
-- storage_compression_level:
+- save_compression_level:
 
   default:
 
@@ -324,12 +323,12 @@ package name to `env`.
 
   option:
 
-  : energyRt.storage_compression_level
+  : energyRt.save_compression_level
 
   envvar:
 
-  : ENERGYRT_STORAGE_COMPRESSION_LEVEL (evaluated if possible, raw
-    string otherwise)
+  : ENERGYRT_SAVE_COMPRESSION_LEVEL (evaluated if possible, raw string
+    otherwise)
 
 - exchange_format:
 

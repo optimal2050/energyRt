@@ -2,7 +2,7 @@
 
 Turn a single-price `supply`, `export` or `import` object into a stepped
 price curve: parallel steps, each with its own share of the quantity and
-its own price. **\[experimental\]**
+its own price.
 
 ## Usage
 

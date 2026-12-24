@@ -26,7 +26,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">energyRt</a>
 
-    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Unreleased version">0.91.5.9031</small>
+    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Unreleased version">0.91.5.9032</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -343,6 +343,148 @@ ask for:</p>
 <code>sd</code>, <code>min</code> and <code>max</code> per group rather
 than a bare <code>value</code>, because a family is a set and “the”
 value of a set is a choice you should make explicitly.</p>
+<div class="section level3">
+<h3 id="a-price-by-year-or-a-vintage">A price by <code>year</code>, or a vintage?<a class="anchor" aria-label="anchor" href="#a-price-by-year-or-a-vintage"></a>
+</h3>
+<p>A cost that changes over time can be declared in two ways, by
+<code>year</code> or by <code>vintage</code>, and <code>year</code>
+itself has two meanings. In <code>invcost</code> it is the year of
+<strong>building</strong>; in every other cost and performance slot it
+is the year of <strong>operation</strong>:</p>
+<table class="table">
+<colgroup>
+<col width="33%">
+<col width="33%">
+<col width="33%">
+</colgroup>
+<thead><tr class="header">
+<th>declared</th>
+<th>read as</th>
+<th>who gets the value of 2035</th>
+</tr></thead>
+<tbody>
+<tr class="odd">
+<td>
+<code>invcost</code> by <code>year</code>
+</td>
+<td>year of building</td>
+<td>units built in 2035, for as long as they pay the annuity</td>
+</tr>
+<tr class="even">
+<td>
+<code>fixom</code>, <code>varom</code>, <code>af</code>,
+<code>ceff</code> by <code>year</code>
+</td>
+<td>year of operation</td>
+<td>every unit running in 2035, whenever it was built</td>
+</tr>
+<tr class="odd">
+<td>any of them by <code>vintage</code>
+</td>
+<td>the build variant</td>
+<td>units of that vintage, for their whole life</td>
+</tr>
+</tbody>
+</table>
+<p>Take 1 GW built in 2025 and 1 GW built in 2035. With
+<code>invcost</code> of 200 in 2025 and 100 in 2035, the first unit
+still pays the annuity of 200 in 2035, and the second pays the annuity
+of 100. With <code>fixom</code> of 5 in 2025 and 3 in 2035, both units
+pay 3 in 2035. The columns that describe the annuity (<code>wacc</code>,
+<code>payback</code>, <code>eac</code>) follow <code>invcost</code>;
+<code>retcost</code> is charged at the rate of the year of
+retirement.</p>
+<p><code>invcost</code> by <code>year</code> therefore acts as one
+vintage per build year in which only the price differs. The two
+declarations below state the same plant, first with a price by
+<code>year</code>, then with two vintages of equal efficiency whose
+windows do not overlap:</p>
+<div class="sourceCode" id="cb11"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">PP_year</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/technology.html">newTechnology</a></span><span class="op">(</span></span>
+<span>  name <span class="op">=</span> <span class="st">"PP"</span>,</span>
+<span>  input <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span>comm <span class="op">=</span> <span class="st">"GAS"</span>, unit <span class="op">=</span> <span class="st">"PJ"</span><span class="op">)</span>,</span>
+<span>  output <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span>comm <span class="op">=</span> <span class="st">"ELC"</span>, unit <span class="op">=</span> <span class="st">"GWh"</span><span class="op">)</span>,</span>
+<span>  vintage <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span>olife <span class="op">=</span> <span class="fl">30L</span><span class="op">)</span>,</span>
+<span>  ceff <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span>comm <span class="op">=</span> <span class="st">"ELC"</span>, cact2cout <span class="op">=</span> <span class="fl">0.40</span><span class="op">)</span>,</span>
+<span>  invcost <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span></span>
+<span>    year    <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">2025</span>, <span class="fl">2034</span>, <span class="fl">2035</span><span class="op">)</span>,  <span class="co"># interpolated between the years</span></span>
+<span>    invcost <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">1200</span>, <span class="fl">1200</span>, <span class="fl">900</span><span class="op">)</span>    <span class="co"># MUSD/GW</span></span>
+<span>  <span class="op">)</span>,</span>
+<span>  cap2act <span class="op">=</span> <span class="fl">8.76</span></span>
+<span><span class="op">)</span></span>
+<span><span class="va">PP_step</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/technology.html">newTechnology</a></span><span class="op">(</span></span>
+<span>  name <span class="op">=</span> <span class="st">"PP"</span>,</span>
+<span>  input <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span>comm <span class="op">=</span> <span class="st">"GAS"</span>, unit <span class="op">=</span> <span class="st">"PJ"</span><span class="op">)</span>,</span>
+<span>  output <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span>comm <span class="op">=</span> <span class="st">"ELC"</span>, unit <span class="op">=</span> <span class="st">"GWh"</span><span class="op">)</span>,</span>
+<span>  vintage <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span></span>
+<span>    vintage <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"2025"</span>, <span class="st">"2035"</span><span class="op">)</span>,</span>
+<span>    start   <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">2025</span>, <span class="fl">2035</span><span class="op">)</span>,</span>
+<span>    end     <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">2034</span>, <span class="fl">2050</span><span class="op">)</span>,        <span class="co"># the windows do not overlap</span></span>
+<span>    olife   <span class="op">=</span> <span class="fl">30L</span></span>
+<span>  <span class="op">)</span>,</span>
+<span>  ceff <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span>comm <span class="op">=</span> <span class="st">"ELC"</span>, cact2cout <span class="op">=</span> <span class="fl">0.40</span><span class="op">)</span>,</span>
+<span>  invcost <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span></span>
+<span>    vintage <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"2025"</span>, <span class="st">"2035"</span><span class="op">)</span>,</span>
+<span>    invcost <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">1200</span>, <span class="fl">900</span><span class="op">)</span></span>
+<span>  <span class="op">)</span>,</span>
+<span>  cap2act <span class="op">=</span> <span class="fl">8.76</span></span>
+<span><span class="op">)</span></span>
+<span></span>
+<span><span class="va">solve_pp</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">tech</span>, <span class="va">name</span><span class="op">)</span> <span class="op">{</span></span>
+<span>  <span class="va">mod</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/newModel.html">newModel</a></span><span class="op">(</span></span>
+<span>    name <span class="op">=</span> <span class="va">name</span>,</span>
+<span>    repo <span class="op">=</span> <span class="fu"><a href="../reference/newRepository.html">newRepository</a></span><span class="op">(</span><span class="st">"repo_pp"</span>, <span class="va">GAS</span>, <span class="va">ELC</span>, <span class="va">SUP_GAS</span>, <span class="va">IMP_ELC</span>, <span class="va">DEM_GROW</span>, <span class="va">tech</span><span class="op">)</span>,</span>
+<span>    calendar <span class="op">=</span> <span class="va">cal</span>,</span>
+<span>    region <span class="op">=</span> <span class="st">"R1"</span>,</span>
+<span>    horizon <span class="op">=</span> <span class="fu"><a href="../reference/newHorizon.html">newHorizon</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq</a></span><span class="op">(</span><span class="fl">2025</span>, <span class="fl">2050</span>, by <span class="op">=</span> <span class="fl">5</span><span class="op">)</span><span class="op">)</span>,</span>
+<span>    discount <span class="op">=</span> <span class="fl">0.05</span></span>
+<span>  <span class="op">)</span></span>
+<span>  <span class="fu"><a href="../reference/solve_model.html">solve_model</a></span><span class="op">(</span>object <span class="op">=</span> <span class="va">mod</span>, name <span class="op">=</span> <span class="va">name</span>, ondisk <span class="op">=</span> <span class="cn">FALSE</span>, overwrite <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span>
+<span><span class="op">}</span></span>
+<span><span class="va">scen_year</span> <span class="op">&lt;-</span> <span class="fu">solve_pp</span><span class="op">(</span><span class="va">PP_year</span>, <span class="st">"art_price_year"</span><span class="op">)</span></span>
+<span><span class="va">scen_step</span> <span class="op">&lt;-</span> <span class="fu">solve_pp</span><span class="op">(</span><span class="va">PP_step</span>, <span class="st">"art_price_step"</span><span class="op">)</span></span>
+<span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span></span>
+<span>  year    <span class="op">=</span> <span class="fu"><a href="../reference/getData.html">getData</a></span><span class="op">(</span><span class="va">scen_year</span>, name <span class="op">=</span> <span class="st">"vObjective"</span>, merge <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span><span class="op">$</span><span class="va">value</span>,</span>
+<span>  vintage <span class="op">=</span> <span class="fu"><a href="../reference/getData.html">getData</a></span><span class="op">(</span><span class="va">scen_step</span>, name <span class="op">=</span> <span class="st">"vObjective"</span>, merge <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span><span class="op">$</span><span class="va">value</span></span>
+<span><span class="op">)</span></span>
+<span><span class="co">#&gt;     year  vintage </span></span>
+<span><span class="co">#&gt; 21856.07 21856.07</span></span></code></pre></div>
+<p>The total cost is the same. The annuities show why: the capacity of
+2025 keeps its price after 2035, in one process as in two.</p>
+<div class="sourceCode" id="cb12"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">cols</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"scenario"</span>, <span class="st">"tech"</span>, <span class="st">"year"</span>, <span class="st">"value"</span><span class="op">)</span></span>
+<span><span class="va">eac_year</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/as.data.frame.html" class="external-link">as.data.frame</a></span><span class="op">(</span><span class="fu"><a href="../reference/getData.html">getData</a></span><span class="op">(</span><span class="va">scen_year</span>, name <span class="op">=</span> <span class="st">"vTechEac"</span>, merge <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="va">eac_step</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/as.data.frame.html" class="external-link">as.data.frame</a></span><span class="op">(</span><span class="fu"><a href="../reference/getData.html">getData</a></span><span class="op">(</span><span class="va">scen_step</span>, name <span class="op">=</span> <span class="st">"vTechEac"</span>, merge <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="va">eac</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/cbind.html" class="external-link">rbind</a></span><span class="op">(</span><span class="va">eac_year</span><span class="op">[</span>, <span class="va">cols</span><span class="op">]</span>, <span class="va">eac_step</span><span class="op">[</span>, <span class="va">cols</span><span class="op">]</span><span class="op">)</span></span>
+<span><span class="va">eac</span><span class="op">[</span><span class="va">eac</span><span class="op">$</span><span class="va">year</span> <span class="op"><a href="https://rdrr.io/r/base/match.html" class="external-link">%in%</a></span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">2034</span>, <span class="fl">2035</span>, <span class="fl">2045</span><span class="op">)</span>, <span class="op">]</span>   <span class="co"># MUSD</span></span>
+<span><span class="co">#&gt;          scenario       tech year      value</span></span>
+<span><span class="co">#&gt; 10 art_price_year         PP 2034  994.48495</span></span>
+<span><span class="co">#&gt; 11 art_price_year         PP 2035 1010.52503</span></span>
+<span><span class="co">#&gt; 21 art_price_year         PP 2045 1170.92583</span></span>
+<span><span class="co">#&gt; 36 art_price_step PP_VIN2025 2034  994.48495</span></span>
+<span><span class="co">#&gt; 37 art_price_step PP_VIN2025 2035  994.48495</span></span>
+<span><span class="co">#&gt; 47 art_price_step PP_VIN2025 2045  994.48495</span></span>
+<span><span class="co">#&gt; 53 art_price_step PP_VIN2035 2035   16.04008</span></span>
+<span><span class="co">#&gt; 63 art_price_step PP_VIN2035 2045  176.44088</span></span></code></pre></div>
+<p>The choice follows from what changes with the build year:</p>
+<ul>
+<li>
+<strong>Only the investment cost.</strong> <code>invcost</code> by
+<code>year</code> is enough. It keeps one process, and a price that
+falls every year needs no vintage per year.</li>
+<li>
+<strong>Efficiency, availability or running costs of new units
+too.</strong> <code>@vintage</code>. The same values given by
+<code>year</code> would also improve the units already standing.</li>
+<li>
+<strong>Build years to be bounded, compared or taxed
+separately.</strong> <code>@vintage</code>, since each vintage is a
+process with its own capacity in the results.</li>
+</ul>
+<p>The two combine: a vintage with a window of several years may carry a
+price by <code>year</code> within it.</p>
+</div>
 </div>
 <div class="section level2">
 <h2 id="clusters-parallel-parts-of-one-family">Clusters: parallel parts of one family<a class="anchor" aria-label="anchor" href="#clusters-parallel-parts-of-one-family"></a>
@@ -351,7 +493,7 @@ value of a set is a choice you should make explicitly.</p>
 canonical case is a resource in grades: the best wind sites are cheap
 and few, the poor ones are plentiful and expensive, and each grade has
 its own ceiling.</p>
-<div class="sourceCode" id="cb11"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb13"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">EWIN</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/technology.html">newTechnology</a></span><span class="op">(</span></span>
 <span>  name <span class="op">=</span> <span class="st">"EWIN"</span>,</span>
 <span>  desc <span class="op">=</span> <span class="st">"Wind, three site grades"</span>,</span>
@@ -384,7 +526,7 @@ its own ceiling.</p>
 <p>Each grade carries its own availability factor, its own potential
 (<code>cap.up</code>) and its own cost. Put it next to a gas plant and
 let the model choose:</p>
-<div class="sourceCode" id="cb12"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb14"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">PP_flat</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/technology.html">newTechnology</a></span><span class="op">(</span></span>
 <span>  name <span class="op">=</span> <span class="st">"PP_flat"</span>,</span>
 <span>  input <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span>comm <span class="op">=</span> <span class="st">"GAS"</span>, unit <span class="op">=</span> <span class="st">"PJ"</span><span class="op">)</span>,</span>
@@ -438,7 +580,7 @@ much or too little.</p>
 and it is intersected with the object’s own <code>region</code>. This is
 how a tier set of a <em>different size</em> in each region is expressed
 – the usual situation for land or wind resources:</p>
-<div class="sourceCode" id="cb13"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb15"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">EWIN_R</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/technology.html">newTechnology</a></span><span class="op">(</span></span>
 <span>  name <span class="op">=</span> <span class="st">"EWIN"</span>,</span>
 <span>  output <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span>comm <span class="op">=</span> <span class="st">"ELC"</span>, unit <span class="op">=</span> <span class="st">"GWh"</span><span class="op">)</span>,</span>
@@ -538,18 +680,18 @@ nothing.</p>
 </h2>
 <p><code><a href="../reference/draw.html">draw()</a></code> sketches one object’s flow structure, which for a
 clustered technology is the structure every member shares:</p>
-<div class="sourceCode" id="cb14"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb16"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/draw.html">draw</a></span><span class="op">(</span><span class="va">EWIN</span><span class="op">)</span></span></code></pre></div>
 <p><img src="variants_files/figure-html/draw-1.png" class="r-plt" alt="Flow diagram of the clustered wind technology EWIN: one box shared by every cluster member."></p>
 <p><code><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot()</a></code> on a process plots its declared data rather
 than its structure, so the per-grade differences show up directly:</p>
-<div class="sourceCode" id="cb15"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb17"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="va">EWIN</span><span class="op">)</span></span></code></pre></div>
 <p><img src="variants_files/figure-html/autoplot-tech-1.png"><!-- --></p>
 <p>On a solved scenario <code><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot()</a></code> takes
 <code>by = "cluster"</code> (or <code>"vintage"</code>), which is the
 reason members carry a provenance label at all:</p>
-<div class="sourceCode" id="cb16"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb18"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span></span>
 <span>  object <span class="op">=</span> <span class="va">scen_clu</span>,</span>
 <span>  type <span class="op">=</span> <span class="st">"capacity"</span>,</span>
@@ -565,7 +707,7 @@ reason members carry a provenance label at all:</p>
 is an outcome of the solve. <code><a href="../reference/levcost.html">levcost()</a></code> shows the
 <em>cause</em>, and it needs no model at all: a technology plus its own
 costs is enough for a closed-form LCOE.</p>
-<div class="sourceCode" id="cb17"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb19"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">lc</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/levcost.html">levcost</a></span><span class="op">(</span></span>
 <span>  object <span class="op">=</span> <span class="va">EWIN</span>,</span>
 <span>  by_variant <span class="op">=</span> <span class="cn">TRUE</span></span>
@@ -583,13 +725,13 @@ MUSD/GW gas plant. The cluster declaration and the solved result are two
 views of one ranking.</p>
 <p>Without <code>by_variant</code> the result keeps its class and plots
 directly, one series per member:</p>
-<div class="sourceCode" id="cb18"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb20"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">lc_obj</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/levcost.html">levcost</a></span><span class="op">(</span>object <span class="op">=</span> <span class="va">EWIN</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="va">lc_obj</span><span class="op">)</span></span></code></pre></div>
 <p><img src="variants_files/figure-html/levcost-plot-1.png"><!-- --></p>
 <p>A vintaged technology works the same way, which is how you see a
 learning curve before solving anything:</p>
-<div class="sourceCode" id="cb19"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb21"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">lc_pp</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/levcost.html">levcost</a></span><span class="op">(</span></span>
 <span>  object <span class="op">=</span> <span class="va">PP</span>,</span>
 <span>  by_variant <span class="op">=</span> <span class="cn">TRUE</span></span>
@@ -605,7 +747,7 @@ learning curve before solving anything:</p>
 </h2>
 <p>A technology may carry both, and expansion takes the grid: one
 process per <code>(vintage, cluster)</code> cell.</p>
-<div class="sourceCode" id="cb20"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb22"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">ECOA</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/technology.html">newTechnology</a></span><span class="op">(</span></span>
 <span>  name <span class="op">=</span> <span class="st">"ECOA"</span>,</span>
 <span>  input <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span>comm <span class="op">=</span> <span class="st">"COA"</span>, unit <span class="op">=</span> <span class="st">"PJ"</span><span class="op">)</span>,</span>
@@ -655,7 +797,7 @@ sit outside the process and need the same treatment.</p>
 <strong>profile</strong> per grade, not just a different ceiling.
 Declare the tiers on the <code>weather</code> object and keep one object
 for the whole set:</p>
-<div class="sourceCode" id="cb21"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb23"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">WWIN</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/newWeather.html">newWeather</a></span><span class="op">(</span></span>
 <span>  name <span class="op">=</span> <span class="st">"WWIN"</span>,</span>
 <span>  desc <span class="op">=</span> <span class="st">"Wind capacity factor by site grade"</span>,</span>
@@ -712,7 +854,7 @@ for the whole set:</p>
 <span><span class="co">#&gt; [1] "WWIN_CL01" "WWIN_CL02"</span></span></code></pre></div>
 <p>Each tier became an ordinary weather object, <code>WWIN_CL01</code>
 and <code>WWIN_CL02</code>, and the process variants read one each:</p>
-<div class="sourceCode" id="cb22"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb24"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">link</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/getData.html">getData</a></span><span class="op">(</span><span class="va">scen_w</span>, name <span class="op">=</span> <span class="st">"pTechWeatherAf"</span>, merge <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span>
 <span><span class="va">link</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/as.data.frame.html" class="external-link">as.data.frame</a></span><span class="op">(</span><span class="va">link</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/unique.html" class="external-link">unique</a></span><span class="op">(</span><span class="va">link</span><span class="op">[</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"tech"</span>, <span class="st">"weather"</span>, <span class="st">"cluster"</span><span class="op">)</span><span class="op">]</span><span class="op">)</span></span>
@@ -723,10 +865,10 @@ and <code>WWIN_CL02</code>, and the process variants read one each:</p>
 technology, and the tiers themselves plot straight from the object –
 pass the <code>calendar</code> so the timeslices are laid out rather
 than taken as labels:</p>
-<div class="sourceCode" id="cb23"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb25"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/draw.html">draw</a></span><span class="op">(</span><span class="va">EWIN_W</span><span class="op">)</span></span></code></pre></div>
 <p><img src="variants_files/figure-html/draw-weather-1.png"><!-- --></p>
-<div class="sourceCode" id="cb24"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb26"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span>object <span class="op">=</span> <span class="va">WWIN</span>, calendar <span class="op">=</span> <span class="va">cal</span><span class="op">)</span></span></code></pre></div>
 <p><img src="variants_files/figure-html/autoplot-weather-1.png"><!-- --></p>
 <p>A consumer finds its tier <strong>by cluster name</strong> – the
@@ -755,7 +897,7 @@ grade-03 land.</p>
 </blockquote>
 <p>The commodity name is the only tier-carrying key the balance has, so
 the tiers belong on the commodity:</p>
-<div class="sourceCode" id="cb25"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb27"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">LAND</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/newCommodity.html">newCommodity</a></span><span class="op">(</span></span>
 <span>  name <span class="op">=</span> <span class="st">"LAND"</span>,</span>
 <span>  timeframe <span class="op">=</span> <span class="st">"ANNUAL"</span>,</span>
@@ -827,20 +969,20 @@ the tiers belong on the commodity:</p>
 <p>One declaration became three commodities, each with its own balance.
 The supply object likewise became one process per tier, and every tier
 draws only its own:</p>
-<div class="sourceCode" id="cb26"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb28"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">inp</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/getData.html">getData</a></span><span class="op">(</span><span class="va">scen_land</span>, name <span class="op">=</span> <span class="st">"vTechInp"</span>, merge <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/stats/aggregate.html" class="external-link">aggregate</a></span><span class="op">(</span><span class="va">value</span> <span class="op">~</span> <span class="va">tech</span> <span class="op">+</span> <span class="va">comm</span>, <span class="va">inp</span>, <span class="va">sum</span><span class="op">)</span>   <span class="co"># kha</span></span>
 <span><span class="co">#&gt;        tech      comm value</span></span>
 <span><span class="co">#&gt; 1 EWIN_CL01 LAND_CL01    24</span></span>
 <span><span class="co">#&gt; 2 EWIN_CL02 LAND_CL02    15</span></span></code></pre></div>
-<div class="sourceCode" id="cb27"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb29"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/draw.html">draw</a></span><span class="op">(</span><span class="va">EWIN_L</span><span class="op">)</span></span></code></pre></div>
 <p><img src="variants_files/figure-html/draw-land-1.png"><!-- --></p>
 <p>The land input is one arrow on the box, and the tiers that feed it
 are a property of the resource, not of the process.
 <code><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot()</a></code> on the supply object shows what each tier has
 and what it costs:</p>
-<div class="sourceCode" id="cb28"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb30"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span>object <span class="op">=</span> <span class="va">RES_LAND</span>, style <span class="op">=</span> <span class="st">"bar"</span><span class="op">)</span></span></code></pre></div>
 <p><img src="variants_files/figure-html/autoplot-land-1.png"><!-- --></p>
 <p><code>EWIN_CL01</code> exhausts <code>LAND_CL01</code> and
@@ -864,7 +1006,7 @@ a model’s structure and not at all the same in carbon content. So
 <code>@emis</code>, <code>@agg</code> and <code>@property</code> carry a
 <code>cluster</code> column too, with the broadcast rule you have seen
 everywhere else – a row with no cluster is shared by every tier:</p>
-<div class="sourceCode" id="cb29"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb31"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">COA</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/newCommodity.html">newCommodity</a></span><span class="op">(</span></span>
 <span>  name <span class="op">=</span> <span class="st">"COA"</span>,</span>
 <span>  timeframe <span class="op">=</span> <span class="st">"ANNUAL"</span>,</span>
@@ -936,12 +1078,12 @@ everywhere else – a row with no cluster is shared by every tier:</p>
 <span><span class="co">#&gt; 2  SO2 COA_CL01 0.001</span></span>
 <span><span class="co">#&gt; 3  CO2 COA_CL02 0.110</span></span>
 <span><span class="co">#&gt; 4  SO2 COA_CL02 0.001</span></span></code></pre></div>
-<div class="sourceCode" id="cb30"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb32"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/draw.html">draw</a></span><span class="op">(</span><span class="va">PP_COA</span><span class="op">)</span></span></code></pre></div>
 <p><img src="variants_files/figure-html/draw-coal-1.png"><!-- --></p>
 <p>and the commodity itself plots its grades, which is where the
 difference between the two fuels actually lives:</p>
-<div class="sourceCode" id="cb31"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb33"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span>object <span class="op">=</span> <span class="va">COA</span><span class="op">)</span></span></code></pre></div>
 <p><img src="variants_files/figure-html/autoplot-coal-1.png"><!-- --></p>
 <p>Each grade carries its own CO2 factor and both inherit the one shared
@@ -965,8 +1107,8 @@ much larger area, and the two have nothing to do with each other – the
 best land in a country can sit in either regime.</p>
 <p>So: a two-level geoscale, land declared at the fine level, wind
 declared at the coarse one.</p>
-<div class="sourceCode" id="cb32"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">gs_two</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://optimal2050.github.io/geoscales/r/reference/geoscale_from_leaftable.html" class="external-link">geoscale_from_leaftable</a></span><span class="op">(</span></span>
+<div class="sourceCode" id="cb34"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">gs_two</span> <span class="op">&lt;-</span> <span class="fu">geoscale_from_leaftable</span><span class="op">(</span></span>
 <span>  <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span></span>
 <span>    country <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"CO"</span>, <span class="st">"CO"</span><span class="op">)</span>,</span>
 <span>    region <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"R1"</span>, <span class="st">"R2"</span><span class="op">)</span></span>
@@ -977,7 +1119,7 @@ declared at the coarse one.</p>
 <span><span class="op">)</span></span></code></pre></div>
 <p>The two regimes are declared <strong>once, at the country
 level</strong>, and each is an ordinary unclustered weather object:</p>
-<div class="sourceCode" id="cb33"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb35"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">WWIN_COAST</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/newWeather.html">newWeather</a></span><span class="op">(</span></span>
 <span>  name <span class="op">=</span> <span class="st">"WWIN_COAST"</span>,</span>
 <span>  desc <span class="op">=</span> <span class="st">"Coastal wind regime"</span>,</span>
@@ -1003,7 +1145,7 @@ level</strong>, and each is an ordinary unclustered weather object:</p>
 <p>Land is a tiered commodity at <code>geoframe = "region"</code>, and
 the potential of each grade differs by region – <code>R2</code> has
 almost no best-grade land:</p>
-<div class="sourceCode" id="cb34"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb36"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">LAND_WIN</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/newCommodity.html">newCommodity</a></span><span class="op">(</span></span>
 <span>  name <span class="op">=</span> <span class="st">"LAND_WIN"</span>,</span>
 <span>  desc <span class="op">=</span> <span class="st">"Developable wind land by site grade"</span>,</span>
@@ -1035,7 +1177,7 @@ almost no best-grade land:</p>
 grades, because that is the axis its own capacity is limited on. The
 regime comes in through the <code>weather</code> table, one row per
 cluster, each naming whichever country-level object applies:</p>
-<div class="sourceCode" id="cb35"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb37"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">EWIN_SITE</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/technology.html">newTechnology</a></span><span class="op">(</span></span>
 <span>  name <span class="op">=</span> <span class="st">"EWIN_SITE"</span>,</span>
 <span>  desc <span class="op">=</span> <span class="st">"Wind, one variant per site grade"</span>,</span>
@@ -1069,16 +1211,16 @@ cluster, each naming whichever country-level object applies:</p>
 <p>Two flows and one regime per member, which is what the drawing says:
 electricity out, land in as an auxiliary flow charged against new
 capacity.</p>
-<div class="sourceCode" id="cb36"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb38"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/draw.html">draw</a></span><span class="op">(</span><span class="va">EWIN_SITE</span><span class="op">)</span></span></code></pre></div>
 <p><img src="variants_files/figure-html/draw-sites-1.png"><!-- --></p>
 <p>The regimes are ordinary series, and plotting them side by side is
 the clearest statement that they are not orderable the way grades are –
 one peaks in winter, the other in summer:</p>
-<div class="sourceCode" id="cb37"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb39"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span>object <span class="op">=</span> <span class="va">WWIN_COAST</span>, calendar <span class="op">=</span> <span class="va">cal</span><span class="op">)</span></span></code></pre></div>
 <p><img src="variants_files/figure-html/autoplot-regimes-1.png"><!-- --></p>
-<div class="sourceCode" id="cb38"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb40"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span>object <span class="op">=</span> <span class="va">WWIN_INLAND</span>, calendar <span class="op">=</span> <span class="va">cal</span><span class="op">)</span></span></code></pre></div>
 <p><img src="variants_files/figure-html/autoplot-regimes-inland-1.png"><!-- --></p>
 <p>That <code>weather</code> table is the whole trick, and it works
@@ -1086,7 +1228,7 @@ because <strong>a link to an unclustered weather object is left
 alone</strong>: the cluster label picks the <em>row</em>, and the row
 names the object. The regimes therefore need no relationship to the land
 grades – two of the three grades share one regime here.</p>
-<div class="sourceCode" id="cb39"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb41"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">DEM_WIND</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/newDemand.html">newDemand</a></span><span class="op">(</span></span>
 <span>  name <span class="op">=</span> <span class="st">"DEM_WIND"</span>,</span>
 <span>  commodity <span class="op">=</span> <span class="st">"ELC"</span>,</span>
@@ -1127,14 +1269,14 @@ grades – two of the three grades share one regime here.</p>
 <span><span class="co">#&gt; 6    EWIN_SITE_CL03 technology    EWIN_SITE    &lt;NA&gt;      03</span></span></code></pre></div>
 <p>Each regime is stored once, at the country level, however many
 regions read it:</p>
-<div class="sourceCode" id="cb40"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb42"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">pw</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/getData.html">getData</a></span><span class="op">(</span><span class="va">scen_site</span>, name <span class="op">=</span> <span class="st">"pWeather"</span>, merge <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/unique.html" class="external-link">unique</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/as.data.frame.html" class="external-link">as.data.frame</a></span><span class="op">(</span><span class="va">pw</span><span class="op">)</span><span class="op">[</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"weather"</span>, <span class="st">"region"</span><span class="op">)</span><span class="op">]</span><span class="op">)</span></span>
 <span><span class="co">#&gt;       weather region</span></span>
 <span><span class="co">#&gt; 1  WWIN_COAST     CO</span></span>
 <span><span class="co">#&gt; 3 WWIN_INLAND     CO</span></span></code></pre></div>
 <p>and each grade reads the one its link row names:</p>
-<div class="sourceCode" id="cb41"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb43"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">link</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/getData.html">getData</a></span><span class="op">(</span><span class="va">scen_site</span>, name <span class="op">=</span> <span class="st">"pTechWeatherAf"</span>, merge <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span>
 <span><span class="va">link</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/as.data.frame.html" class="external-link">as.data.frame</a></span><span class="op">(</span><span class="va">link</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/unique.html" class="external-link">unique</a></span><span class="op">(</span><span class="va">link</span><span class="op">[</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"tech"</span>, <span class="st">"weather"</span>, <span class="st">"cluster"</span><span class="op">)</span><span class="op">]</span><span class="op">)</span></span>
@@ -1143,7 +1285,7 @@ regions read it:</p>
 <span><span class="co">#&gt; 3 EWIN_SITE_CL02 WWIN_INLAND      02</span></span>
 <span><span class="co">#&gt; 5 EWIN_SITE_CL03  WWIN_COAST      03</span></span></code></pre></div>
 <p>The solution shows both axes at work at once:</p>
-<div class="sourceCode" id="cb42"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb44"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">cap</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/getData.html">getData</a></span><span class="op">(</span><span class="va">scen_site</span>, name <span class="op">=</span> <span class="st">"vTechNewCap"</span>, merge <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/stats/aggregate.html" class="external-link">aggregate</a></span><span class="op">(</span><span class="va">value</span> <span class="op">~</span> <span class="va">tech</span> <span class="op">+</span> <span class="va">region</span>, <span class="fu"><a href="https://rdrr.io/r/base/as.data.frame.html" class="external-link">as.data.frame</a></span><span class="op">(</span><span class="va">cap</span><span class="op">)</span>, <span class="va">sum</span><span class="op">)</span>      <span class="co"># GW</span></span>
 <span><span class="co">#&gt;             tech region     value</span></span>
@@ -1175,11 +1317,11 @@ regions read it:</p>
 <code>style = "regions"</code> is the view that matters here, because
 the whole point is that a grade’s ceiling is a different number in each
 region:</p>
-<div class="sourceCode" id="cb43"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb45"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span>object <span class="op">=</span> <span class="va">RES_LAND_WIN</span>, style <span class="op">=</span> <span class="st">"regions"</span><span class="op">)</span></span></code></pre></div>
 <p><img src="variants_files/figure-html/autoplot-sites-land-1.png"><!-- --></p>
 <p>and then what was built, folded on the cluster axis:</p>
-<div class="sourceCode" id="cb44"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb46"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span></span>
 <span>  object <span class="op">=</span> <span class="va">scen_site</span>,</span>
 <span>  type <span class="op">=</span> <span class="st">"new_capacity"</span>,</span>
@@ -1187,7 +1329,7 @@ region:</p>
 <span>  by <span class="op">=</span> <span class="st">"cluster"</span></span>
 <span><span class="op">)</span></span></code></pre></div>
 <p><img src="variants_files/figure-html/autoplot-sites-cap-1.png"><!-- --></p>
-<div class="sourceCode" id="cb45"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb47"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span></span>
 <span>  object <span class="op">=</span> <span class="va">scen_site</span>,</span>
 <span>  type <span class="op">=</span> <span class="st">"generation"</span>,</span>
@@ -1224,7 +1366,7 @@ the regimes be plain objects and name them per row.</p>
 <h2 id="reading-a-family-back">Reading a family back<a class="anchor" aria-label="anchor" href="#reading-a-family-back"></a>
 </h2>
 <p>Four calls, in increasing order of aggregation:</p>
-<div class="sourceCode" id="cb47"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb49"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/getVariants.html">getVariants</a></span><span class="op">(</span><span class="va">scen</span><span class="op">)</span>                                  <span class="co"># the provenance table</span></span>
 <span><span class="fu"><a href="../reference/getVariants.html">getVariants</a></span><span class="op">(</span><span class="va">scen</span>, class <span class="op">=</span> <span class="st">"technology"</span><span class="op">)</span>             <span class="co"># one class</span></span>
 <span><span class="fu"><a href="../reference/getData.html">getData</a></span><span class="op">(</span><span class="va">scen</span>, name <span class="op">=</span> <span class="st">"vTechCap"</span>, variants <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span>   <span class="co"># results + provenance</span></span>
@@ -1232,7 +1374,7 @@ the regimes be plain objects and name them per row.</p>
 <p>The same call takes a <strong>model</strong>, which answers the
 question a constraint or a levy asks before anything is solved – what
 will the members be called?</p>
-<div class="sourceCode" id="cb48"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb50"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/getVariants.html">getVariants</a></span><span class="op">(</span><span class="va">mod_site</span><span class="op">)</span></span>
 <span><span class="co">#&gt;                name      class         base vintage cluster</span></span>
 <span><span class="co">#&gt; 1 RES_LAND_WIN_CL01     supply RES_LAND_WIN    &lt;NA&gt;      01</span></span>

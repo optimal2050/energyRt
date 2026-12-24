@@ -136,10 +136,11 @@ autoplot(
 
 - param:
 
-  For `supply` only, WHICH QUANTITY: `"availability"` (default, the
+  WHICH QUANTITY, by column name (`"cap.up"`) or by family (`"cap"` for
+  `cap.lo`, `cap.up` and `cap.fx`); several can be given. The default
+  draws every one the chart covers. For `supply`: `"availability"` (the
   bound that binds — `ava.fx` over `ava.up`), one of `"ava.up"`,
-  `"ava.lo"`, `"ava.fx"` by name, or `"cost"`. The names are the columns
-  of `@supply`, so the argument, the legend title and the slot agree.
+  `"ava.lo"`, `"ava.fx"`, or `"cost"`.
 
 - map:
 

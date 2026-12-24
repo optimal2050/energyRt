@@ -1,0 +1,197 @@
+<style>/* Cheat-sheet HTML. Every rule is scoped under .cs, so the same sheet can sit
+   inside a pkgdown article without touching the site's styles. Dark mode
+   follows pkgdown's switch (data-bs-theme) and, on a standalone page, the
+   system setting. */
+/* --accent comes from the sheet (inline style); --accent-text is the accent
+   for text, lightened on a dark background where the full accent is too dark. */
+.cs {
+  --ink: #2C3E50; --muted: #5D6D7E; --faint: #EEF1F4; --bg: #F7F8FA;
+  --panel-bg: #FFFFFF; --code-bg: #F3F5F8; --badge: #E1E6EC;
+  --accent-text: var(--accent);
+  color: var(--ink);
+  font: 14px/1.45 "Segoe UI", system-ui, -apple-system, Arial, sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  html:not([data-bs-theme]) .cs, html[data-bs-theme="auto"] .cs {
+    --ink: #E3E8ED; --muted: #A2AEBA; --faint: #1E262E; --bg: #11161B;
+    --panel-bg: #171D23; --code-bg: #1D252D; --badge: #26313B;
+    --accent-text: color-mix(in srgb, var(--accent) 45%, white);
+  }
+}
+[data-bs-theme="dark"] .cs {
+  --ink: #E3E8ED; --muted: #A2AEBA; --faint: #1E262E; --bg: #11161B;
+  --panel-bg: #171D23; --code-bg: #1D252D; --badge: #26313B;
+  --accent-text: color-mix(in srgb, var(--accent) 45%, white);
+}
+
+/* standalone page */
+body.cs-page { margin: 0; background: #F7F8FA; }
+@media (prefers-color-scheme: dark) { body.cs-page { background: #11161B; } }
+.cs-page .cs { background: var(--bg); min-height: 100vh; }
+.cs header { display: flex; align-items: center; gap: 14px; padding: 12px 16px;
+  border-bottom: 3px solid var(--accent); background: var(--panel-bg); }
+.cs header .logo { height: 54px; }
+.cs header h1 { margin: 0; font-size: 24px; color: var(--ink); }
+.cs header h1 span { color: var(--accent-text); font-weight: 400; }
+.cs header p { margin: 2px 0 0; color: var(--muted); }
+.cs header .meta { margin-left: auto; color: var(--muted); font-size: 12px; text-align: right; }
+.cs-page .cs-main { padding: 16px; max-width: 1680px; margin: 0 auto; }
+
+/* inside a pkgdown article */
+.cs .cs-sub { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 16px;
+  margin: 0 0 14px; color: var(--muted); }
+.cs .cs-sub p { margin: 0; }
+.cs .cs-pdf { font-weight: 600; }
+.cs .cs-ver { font-weight: 600; color: var(--accent); white-space: nowrap; }
+.cs .cs-foot { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px 24px;
+  margin-top: 14px; padding-top: 8px; border-top: 1px solid var(--accent);
+  color: var(--muted); font-size: 12.5px; }
+
+.cs a { color: var(--accent-text); }
+.cs code, .cs pre { font-family: "Cascadia Mono", Consolas, ui-monospace, monospace; }
+.cs code { font-size: .92em; color: inherit; background: none; padding: 0; }
+.cs .band { display: grid; grid-template-columns: var(--bw); gap: 14px; margin-bottom: 14px; align-items: start; }
+.cs .band > * { min-width: 0; }
+.cs .flow { columns: 4 300px; column-gap: 14px; }
+.cs .panel { --pc: var(--accent); break-inside: avoid; margin: 0 0 14px; background: var(--panel-bg);
+  border: 1px solid color-mix(in srgb, var(--pc) 40%, transparent); border-radius: 4px; overflow: hidden; }
+.cs .panel > .ph { margin: 0 0 4px; padding: 4px 8px; background: var(--pc); color: #fff;
+  font-size: 14px; font-weight: 700; }
+.cs .panel > .ph code { color: #fff; }
+.cs .panel > :not(.ph) { margin-left: 8px; margin-right: 8px; }
+.cs .panel p { margin-top: 4px; margin-bottom: 6px; font-size: 12px; }
+.cs .panel ul { padding-left: 18px; margin: 4px 8px 6px; }
+.cs pre { background: var(--code-bg); color: var(--ink); padding: 6px 8px; border: 0; border-radius: 3px;
+  overflow-x: auto; font-size: 12.5px; line-height: 1.35; margin-top: 6px; margin-bottom: 6px; white-space: pre; }
+.cs pre.out { background: transparent; color: var(--muted); border-left: 2px solid var(--muted);
+  border-radius: 0; margin-top: 0; padding: 2px 8px; font-size: 12px; }
+.cs .cnote { margin: 4px 0 6px; font-size: 12px; }   /* as a paragraph */
+.cs .fn { margin: 6px 8px; overflow-wrap: anywhere; }
+.cs .fn .fname { color: var(--accent-text); font-weight: 700; }
+.cs .fn .fargs { color: var(--muted); font-size: 12px; }
+.cs .fn .fdesc { padding-left: 10px; }
+.cs .py { display: inline-block; background: #306998; color: #fff; font: 700 10px/1.3 ui-monospace, Consolas, monospace;
+  padding: 0 3px; border-radius: 3px; margin-left: 4px; vertical-align: 1px; text-decoration: none; }
+.cs .fn .pyline { padding-left: 10px; color: var(--muted); font-size: 12px; }
+.cs .fn .pyline .py { margin-left: 0; margin-right: 4px; }
+.cs table { display: table; width: calc(100% - 16px); border-collapse: collapse; font-size: 12.5px;
+  margin-bottom: 6px; color: var(--ink); }
+.cs .slot table { width: 100%; margin: 2px 0 0; }
+/* pkgdown links functions inside code; keep those links quiet */
+.cs pre a, .cs code a { color: inherit; text-decoration: none; }
+.cs pre a:hover, .cs code a:hover { text-decoration: underline; }
+.cs tr:nth-child(odd) td { background: var(--faint); }
+.cs td { padding: 1px 4px; vertical-align: top; border: 0; }
+.cs tr.sub td { background: none; color: var(--accent-text); padding-top: 5px; }
+.cs td.def, .cs td.unit { color: var(--muted); white-space: nowrap; font-size: 11.5px; }
+.cs .slot { margin: 8px 8px; }
+.cs .sname { color: var(--accent-text); font-weight: 700; }
+.cs .stype { color: var(--muted); font-size: 11px; }
+.cs .keys { font-family: "Cascadia Mono", Consolas, monospace; font-size: 11px; color: var(--muted);
+  background: var(--badge); padding: 0 3px; border-radius: 2px; }
+.cs .shead .def { color: var(--muted); font-size: 11.5px; }
+.cs .gallery { display: grid; grid-template-columns: repeat(var(--gc), minmax(0, 1fr)); gap: 6px; }
+.cs .gallery figure { margin: 4px 0; }
+.cs .gallery img { width: 100%; height: 170px; object-fit: contain; }
+.cs figure { margin: 6px 8px; text-align: center; }
+.cs figure img { max-width: 100%; height: auto; background: #fff; border-radius: 3px; }
+.cs figure pre.call { text-align: left; margin: 2px 0 4px; padding: 2px 6px; font-size: 12px; }
+.cs figcaption { color: var(--muted); font-size: 12.5px; text-align: left; }
+.cs .eqn { margin: 8px 8px; }
+.cs .eqh code { color: var(--accent-text); font-weight: 700; }
+.cs .eqd { font-family: "Cascadia Mono", Consolas, monospace; font-size: 11px; color: var(--muted); }
+.cs .eqb { overflow-x: auto; overflow-y: hidden; font-size: 11px; padding-bottom: 2px; }
+.cs .eqb mjx-container { margin: 4px 0 !important; }
+.cs .eqw { overflow-x: auto; overflow-y: hidden; font-size: 10.5px; color: var(--muted); }
+@media (max-width: 900px) {
+  .cs .band { grid-template-columns: minmax(0, 1fr); }
+  .cs .gallery { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .cs header { flex-wrap: wrap; }
+  .cs header .meta { margin-left: 0; text-align: left; }
+  .cs-page .cs-main { padding: 16px 12px; }
+}
+.template-article:has(.cs) { max-width: 1680px; }
+.template-article:has(.cs) > .row > main { flex: 0 0 100%; max-width: 100%; }
+.template-article:has(.cs) > .row > aside { display: none; }</style>
+<div class="cs" style="--accent:#4A235A">
+<div class="cs-sub"><p>The project folder: where models, repositories, datasets, scenarios and reports are stored, and the functions that save, load, version, copy and share them</p><span><a class="cs-pdf" href="../cheatsheets/energyRt-cheatsheet-projects.pdf">PDF, A4, 2 pages</a> &middot; <span class="cs-ver">energyRt 0.91.5.9032 (dev)</span> &middot; 2026-12-23</span></div>
+<div class="cs-main">
+<div class="band" style="--bw:1fr"><section class="panel"><div class="ph">The project folder</div><figure><img alt="Objects of the R session on the left, the stores of the project folder in the middle, one scenario folder opened up on the right, with the function that writes each part" src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA5NjAgNDA0IiB3aWR0aD0iOTYwIiBoZWlnaHQ9IjQwNCIgZm9udC1mYW1pbHk9IkFyaWFsLCBIZWx2ZXRpY2EsIHNhbnMtc2VyaWYiPgo8ZGVmcz48bWFya2VyIGlkPSJhaCIgdmlld0JveD0iMCAwIDEwIDEwIiByZWZYPSI4LjUiIHJlZlk9IjUiIG1hcmtlcldpZHRoPSI1LjUiIG1hcmtlckhlaWdodD0iNS41IiBvcmllbnQ9ImF1dG8tc3RhcnQtcmV2ZXJzZSI+PHBhdGggZD0iTTAsMCBMMTAsNSBMMCwxMCB6IiBmaWxsPSIjNEEyMzVBIi8+PC9tYXJrZXI+PG1hcmtlciBpZD0iYWciIHZpZXdCb3g9IjAgMCAxMCAxMCIgcmVmWD0iOC41IiByZWZZPSI1IiBtYXJrZXJXaWR0aD0iNiIgbWFya2VySGVpZ2h0PSI2IiBvcmllbnQ9ImF1dG8iPjxwYXRoIGQ9Ik0wLDAgTDEwLDUgTDAsMTAgeiIgZmlsbD0iIzVENkQ3RSIvPjwvbWFya2VyPjwvZGVmcz4KPHJlY3Qgd2lkdGg9Ijk2MCIgaGVpZ2h0PSI0MDQiIGZpbGw9IiNGRkZGRkYiLz4KPHJlY3QgeD0iMjc0IiB5PSIxMiIgd2lkdGg9IjY3NiIgaGVpZ2h0PSIzODIiIHJ4PSIyMiIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjQTkzMjI2IiBzdHJva2Utd2lkdGg9IjIuMiIgc3Ryb2tlLWRhc2hhcnJheT0iMTEgNyIvPgo8dGV4dCB4PSIyOTYiIHk9IjM0IiBmb250LXNpemU9IjE0IiBmaWxsPSIjQTkzMjI2IiB0ZXh0LWFuY2hvcj0ic3RhcnQiIGZvbnQtZmFtaWx5PSJDb25zb2xhcywgTWVubG8sIG1vbm9zcGFjZSIgZm9udC13ZWlnaHQ9ImJvbGQiPm15X3Byb2plY3QvPC90ZXh0Pgo8dGV4dCB4PSI3NSIgeT0iMzQiIGZvbnQtc2l6ZT0iMTQiIGZpbGw9IiNBOTMyMjYiIHRleHQtYW5jaG9yPSJtaWRkbGUiPlIgc2Vzc2lvbjwvdGV4dD4KPHJlY3QgeD0iMTQiIHk9IjQ4IiB3aWR0aD0iMTIyIiBoZWlnaHQ9IjMyIiByeD0iNiIgZmlsbD0iI0Y0RjZGNyIgc3Ryb2tlPSIjOTlBM0E0IiBzdHJva2Utd2lkdGg9IjEuMiIvPgo8dGV4dCB4PSI3NSIgeT0iNjkiIGZvbnQtc2l6ZT0iMTQiIGZpbGw9IiMxQzI4MzMiIHRleHQtYW5jaG9yPSJtaWRkbGUiPmRhdGFzZXQ8L3RleHQ+CjxyZWN0IHg9IjI5MiIgeT0iNDgiIHdpZHRoPSIxNTAiIGhlaWdodD0iMzIiIHJ4PSI2IiBmaWxsPSIjRkZGRkZGIiBzdHJva2U9IiM0QTIzNUEiIHN0cm9rZS13aWR0aD0iMS42Ii8+Cjx0ZXh0IHg9IjM2NyIgeT0iNjkiIGZvbnQtc2l6ZT0iMTMuNSIgZmlsbD0iIzRBMjM1QSIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZm9udC1mYW1pbHk9IkNvbnNvbGFzLCBNZW5sbywgbW9ub3NwYWNlIiBmb250LXdlaWdodD0iYm9sZCI+ZGF0YXNldHMvPC90ZXh0Pgo8bGluZSB4MT0iMTQzIiB5MT0iNjQiIHgyPSIyODUiIHkyPSI2NCIgc3Ryb2tlPSIjNEEyMzVBIiBzdHJva2Utd2lkdGg9IjIuNiIgbWFya2VyLWVuZD0idXJsKCNhaCkiIG1hcmtlci1zdGFydD0idXJsKCNhaCkiLz4KPHRleHQgeD0iMjE0IiB5PSI1NyIgZm9udC1zaXplPSIxMS41IiBmaWxsPSIjMUMyODMzIiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmb250LWZhbWlseT0iQ29uc29sYXMsIE1lbmxvLCBtb25vc3BhY2UiPnNhdmVfZGF0YXNldCgpPC90ZXh0Pgo8dGV4dCB4PSIyMTQiIHk9IjgwIiBmb250LXNpemU9IjExLjUiIGZpbGw9IiMxQzI4MzMiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZvbnQtZmFtaWx5PSJDb25zb2xhcywgTWVubG8sIG1vbm9zcGFjZSI+bG9hZF9kYXRhc2V0KCk8L3RleHQ+CjxyZWN0IHg9IjE0IiB5PSIxMDQiIHdpZHRoPSIxMjIiIGhlaWdodD0iMzIiIHJ4PSI2IiBmaWxsPSIjRjRGNkY3IiBzdHJva2U9IiM5OUEzQTQiIHN0cm9rZS13aWR0aD0iMS4yIi8+Cjx0ZXh0IHg9Ijc1IiB5PSIxMjUiIGZvbnQtc2l6ZT0iMTQiIGZpbGw9IiMxQzI4MzMiIHRleHQtYW5jaG9yPSJtaWRkbGUiPnJlcG9zaXRvcnk8L3RleHQ+CjxyZWN0IHg9IjI5MiIgeT0iMTA0IiB3aWR0aD0iMTUwIiBoZWlnaHQ9IjMyIiByeD0iNiIgZmlsbD0iI0ZGRkZGRiIgc3Ryb2tlPSIjNEEyMzVBIiBzdHJva2Utd2lkdGg9IjEuNiIvPgo8dGV4dCB4PSIzNjciIHk9IjEyNSIgZm9udC1zaXplPSIxMy41IiBmaWxsPSIjNEEyMzVBIiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmb250LWZhbWlseT0iQ29uc29sYXMsIE1lbmxvLCBtb25vc3BhY2UiIGZvbnQtd2VpZ2h0PSJib2xkIj5yZXBvc2l0b3JpZXMvPC90ZXh0Pgo8bGluZSB4MT0iMTQzIiB5MT0iMTIwIiB4Mj0iMjg1IiB5Mj0iMTIwIiBzdHJva2U9IiM0QTIzNUEiIHN0cm9rZS13aWR0aD0iMi42IiBtYXJrZXItZW5kPSJ1cmwoI2FoKSIgbWFya2VyLXN0YXJ0PSJ1cmwoI2FoKSIvPgo8dGV4dCB4PSIyMTQiIHk9IjExMyIgZm9udC1zaXplPSIxMS41IiBmaWxsPSIjMUMyODMzIiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmb250LWZhbWlseT0iQ29uc29sYXMsIE1lbmxvLCBtb25vc3BhY2UiPnNhdmVfcmVwb3NpdG9yeSgpPC90ZXh0Pgo8dGV4dCB4PSIyMTQiIHk9IjEzNiIgZm9udC1zaXplPSIxMS41IiBmaWxsPSIjMUMyODMzIiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmb250LWZhbWlseT0iQ29uc29sYXMsIE1lbmxvLCBtb25vc3BhY2UiPmxvYWRfcmVwb3NpdG9yeSgpPC90ZXh0Pgo8cmVjdCB4PSIxNCIgeT0iMTYwIiB3aWR0aD0iMTIyIiBoZWlnaHQ9IjMyIiByeD0iNiIgZmlsbD0iI0Y0RjZGNyIgc3Ryb2tlPSIjOTlBM0E0IiBzdHJva2Utd2lkdGg9IjEuMiIvPgo8dGV4dCB4PSI3NSIgeT0iMTgxIiBmb250LXNpemU9IjE0IiBmaWxsPSIjMUMyODMzIiB0ZXh0LWFuY2hvcj0ibWlkZGxlIj5tb2RlbDwvdGV4dD4KPHJlY3QgeD0iMjkyIiB5PSIxNjAiIHdpZHRoPSIxNTAiIGhlaWdodD0iMzIiIHJ4PSI2IiBmaWxsPSIjRkZGRkZGIiBzdHJva2U9IiM0QTIzNUEiIHN0cm9rZS13aWR0aD0iMS42Ii8+Cjx0ZXh0IHg9IjM2NyIgeT0iMTgxIiBmb250LXNpemU9IjEzLjUiIGZpbGw9IiM0QTIzNUEiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZvbnQtZmFtaWx5PSJDb25zb2xhcywgTWVubG8sIG1vbm9zcGFjZSIgZm9udC13ZWlnaHQ9ImJvbGQiPm1vZGVscy88L3RleHQ+CjxsaW5lIHgxPSIxNDMiIHkxPSIxNzYiIHgyPSIyODUiIHkyPSIxNzYiIHN0cm9rZT0iIzRBMjM1QSIgc3Ryb2tlLXdpZHRoPSIyLjYiIG1hcmtlci1lbmQ9InVybCgjYWgpIiBtYXJrZXItc3RhcnQ9InVybCgjYWgpIi8+Cjx0ZXh0IHg9IjIxNCIgeT0iMTY5IiBmb250LXNpemU9IjExLjUiIGZpbGw9IiMxQzI4MzMiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZvbnQtZmFtaWx5PSJDb25zb2xhcywgTWVubG8sIG1vbm9zcGFjZSI+c2F2ZV9tb2RlbCgpPC90ZXh0Pgo8dGV4dCB4PSIyMTQiIHk9IjE5MiIgZm9udC1zaXplPSIxMS41IiBmaWxsPSIjMUMyODMzIiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmb250LWZhbWlseT0iQ29uc29sYXMsIE1lbmxvLCBtb25vc3BhY2UiPmxvYWRfbW9kZWwoKTwvdGV4dD4KPHJlY3QgeD0iMTQiIHk9IjIxNiIgd2lkdGg9IjEyMiIgaGVpZ2h0PSIzMiIgcng9IjYiIGZpbGw9IiNGNEY2RjciIHN0cm9rZT0iIzk5QTNBNCIgc3Ryb2tlLXdpZHRoPSIxLjIiLz4KPHRleHQgeD0iNzUiIHk9IjIzNyIgZm9udC1zaXplPSIxNCIgZmlsbD0iIzFDMjgzMyIgdGV4dC1hbmNob3I9Im1pZGRsZSI+c2NlbmFyaW88L3RleHQ+CjxyZWN0IHg9IjI5MiIgeT0iMjE2IiB3aWR0aD0iMTUwIiBoZWlnaHQ9IjMyIiByeD0iNiIgZmlsbD0iI0ZGRkZGRiIgc3Ryb2tlPSIjNEEyMzVBIiBzdHJva2Utd2lkdGg9IjEuNiIvPgo8dGV4dCB4PSIzNjciIHk9IjIzNyIgZm9udC1zaXplPSIxMy41IiBmaWxsPSIjNEEyMzVBIiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmb250LWZhbWlseT0iQ29uc29sYXMsIE1lbmxvLCBtb25vc3BhY2UiIGZvbnQtd2VpZ2h0PSJib2xkIj5zY2VuYXJpb3MvPC90ZXh0Pgo8bGluZSB4MT0iMTQzIiB5MT0iMjMyIiB4Mj0iMjg1IiB5Mj0iMjMyIiBzdHJva2U9IiM0QTIzNUEiIHN0cm9rZS13aWR0aD0iMi42IiBtYXJrZXItZW5kPSJ1cmwoI2FoKSIgbWFya2VyLXN0YXJ0PSJ1cmwoI2FoKSIvPgo8dGV4dCB4PSIyMTQiIHk9IjIyNSIgZm9udC1zaXplPSIxMS41IiBmaWxsPSIjMUMyODMzIiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmb250LWZhbWlseT0iQ29uc29sYXMsIE1lbmxvLCBtb25vc3BhY2UiPnNhdmVfc2NlbmFyaW8oKTwvdGV4dD4KPHRleHQgeD0iMjE0IiB5PSIyNDgiIGZvbnQtc2l6ZT0iMTEuNSIgZmlsbD0iIzFDMjgzMyIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZm9udC1mYW1pbHk9IkNvbnNvbGFzLCBNZW5sbywgbW9ub3NwYWNlIj5sb2FkX3NjZW5hcmlvKCk8L3RleHQ+CjxyZWN0IHg9IjE0IiB5PSIyNzIiIHdpZHRoPSIxMjIiIGhlaWdodD0iMzIiIHJ4PSI2IiBmaWxsPSIjRjRGNkY3IiBzdHJva2U9IiM5OUEzQTQiIHN0cm9rZS13aWR0aD0iMS4yIi8+Cjx0ZXh0IHg9Ijc1IiB5PSIyOTMiIGZvbnQtc2l6ZT0iMTQiIGZpbGw9IiMxQzI4MzMiIHRleHQtYW5jaG9yPSJtaWRkbGUiPnJlcG9ydDwvdGV4dD4KPHJlY3QgeD0iMjkyIiB5PSIyNzIiIHdpZHRoPSIxNTAiIGhlaWdodD0iMzIiIHJ4PSI2IiBmaWxsPSIjRkZGRkZGIiBzdHJva2U9IiM0QTIzNUEiIHN0cm9rZS13aWR0aD0iMS42Ii8+Cjx0ZXh0IHg9IjM2NyIgeT0iMjkzIiBmb250LXNpemU9IjEzLjUiIGZpbGw9IiM0QTIzNUEiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZvbnQtZmFtaWx5PSJDb25zb2xhcywgTWVubG8sIG1vbm9zcGFjZSIgZm9udC13ZWlnaHQ9ImJvbGQiPnJlcG9ydHMvPC90ZXh0Pgo8bGluZSB4MT0iMTQzIiB5MT0iMjg4IiB4Mj0iMjg1IiB5Mj0iMjg4IiBzdHJva2U9IiM0QTIzNUEiIHN0cm9rZS13aWR0aD0iMi42IiBtYXJrZXItZW5kPSJ1cmwoI2FoKSIvPgo8dGV4dCB4PSIyMTQiIHk9IjI4MSIgZm9udC1zaXplPSIxMS41IiBmaWxsPSIjMUMyODMzIiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmb250LWZhbWlseT0iQ29uc29sYXMsIE1lbmxvLCBtb25vc3BhY2UiPnJlcG9ydCgpPC90ZXh0Pgo8cmVjdCB4PSIxNCIgeT0iMzEyIiB3aWR0aD0iMTIyIiBoZWlnaHQ9IjMyIiByeD0iNiIgZmlsbD0iI0Y0RjZGNyIgc3Ryb2tlPSIjOTlBM0E0IiBzdHJva2Utd2lkdGg9IjEuMiIvPgo8dGV4dCB4PSI3NSIgeT0iMzMzIiBmb250LXNpemU9IjE0IiBmaWxsPSIjMUMyODMzIiB0ZXh0LWFuY2hvcj0ibWlkZGxlIj5sZXZlbGl6ZWQgY29zdDwvdGV4dD4KPHJlY3QgeD0iMjkyIiB5PSIzMTIiIHdpZHRoPSIxNTAiIGhlaWdodD0iMzIiIHJ4PSI2IiBmaWxsPSIjRkZGRkZGIiBzdHJva2U9IiM0QTIzNUEiIHN0cm9rZS13aWR0aD0iMS42Ii8+Cjx0ZXh0IHg9IjM2NyIgeT0iMzMzIiBmb250LXNpemU9IjEzLjUiIGZpbGw9IiM0QTIzNUEiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZvbnQtZmFtaWx5PSJDb25zb2xhcywgTWVubG8sIG1vbm9zcGFjZSIgZm9udC13ZWlnaHQ9ImJvbGQiPmxldmNvc3RzLzwvdGV4dD4KPGxpbmUgeDE9IjE0MyIgeTE9IjMyOCIgeDI9IjI4NSIgeTI9IjMyOCIgc3Ryb2tlPSIjNEEyMzVBIiBzdHJva2Utd2lkdGg9IjIuNiIgbWFya2VyLWVuZD0idXJsKCNhaCkiLz4KPHRleHQgeD0iMjE0IiB5PSIzMjEiIGZvbnQtc2l6ZT0iMTEuNSIgZmlsbD0iIzFDMjgzMyIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZm9udC1mYW1pbHk9IkNvbnNvbGFzLCBNZW5sbywgbW9ub3NwYWNlIj5sZXZjb3N0KCk8L3RleHQ+CjxsaW5lIHgxPSIzMTgiIHkxPSIxMDIiIHgyPSIzMTgiIHkyPSI4MyIgc3Ryb2tlPSIjNUQ2RDdFIiBzdHJva2Utd2lkdGg9IjEuNiIgbWFya2VyLWVuZD0idXJsKCNhZykiLz4KPHRleHQgeD0iMzI4IiB5PSI5NiIgZm9udC1zaXplPSIxMSIgZmlsbD0iIzVENkQ3RSIgdGV4dC1hbmNob3I9InN0YXJ0Ij5yZWZlcnMgdG88L3RleHQ+CjxsaW5lIHgxPSIzMTgiIHkxPSIxNTgiIHgyPSIzMTgiIHkyPSIxMzkiIHN0cm9rZT0iIzVENkQ3RSIgc3Ryb2tlLXdpZHRoPSIxLjYiIG1hcmtlci1lbmQ9InVybCgjYWcpIi8+Cjx0ZXh0IHg9IjMyOCIgeT0iMTUyIiBmb250LXNpemU9IjExIiBmaWxsPSIjNUQ2RDdFIiB0ZXh0LWFuY2hvcj0ic3RhcnQiPnJlZmVycyB0bzwvdGV4dD4KPGxpbmUgeDE9IjMxOCIgeTE9IjIxNCIgeDI9IjMxOCIgeTI9IjE5NSIgc3Ryb2tlPSIjNUQ2RDdFIiBzdHJva2Utd2lkdGg9IjEuNiIgbWFya2VyLWVuZD0idXJsKCNhZykiLz4KPHRleHQgeD0iMzI4IiB5PSIyMDgiIGZvbnQtc2l6ZT0iMTEiIGZpbGw9IiM1RDZEN0UiIHRleHQtYW5jaG9yPSJzdGFydCI+cmVmZXJzIHRvPC90ZXh0Pgo8cmVjdCB4PSIyOTIiIHk9IjM1NCIgd2lkdGg9IjE1MCIgaGVpZ2h0PSIyOCIgcng9IjYiIGZpbGw9IiNGRkZGRkYiIHN0cm9rZT0iIzk5QTNBNCIgc3Ryb2tlLXdpZHRoPSIxLjIiLz4KPHRleHQgeD0iMzY3IiB5PSIzNzIiIGZvbnQtc2l6ZT0iMTEuNSIgZmlsbD0iIzFDMjgzMyIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZm9udC1mYW1pbHk9IkNvbnNvbGFzLCBNZW5sbywgbW9ub3NwYWNlIj5lbmVyZ3lSdF9yZWdpc3RyeS5jc3Y8L3RleHQ+CjxsaW5lIHgxPSIxNDMiIHkxPSIzNjgiIHgyPSIyODUiIHkyPSIzNjgiIHN0cm9rZT0iIzRBMjM1QSIgc3Ryb2tlLXdpZHRoPSIyLjYiIG1hcmtlci1lbmQ9InVybCgjYWgpIiBtYXJrZXItc3RhcnQ9InVybCgjYWgpIi8+Cjx0ZXh0IHg9IjIxNCIgeT0iMzYxIiBmb250LXNpemU9IjExLjUiIGZpbGw9IiMxQzI4MzMiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZvbnQtZmFtaWx5PSJDb25zb2xhcywgTWVubG8sIG1vbm9zcGFjZSI+bG9hZF9yZWdpc3RyeSgpPC90ZXh0Pgo8cmVjdCB4PSIxNCIgeT0iMzU0IiB3aWR0aD0iMTIyIiBoZWlnaHQ9IjI4IiByeD0iNiIgZmlsbD0iI0Y0RjZGNyIgc3Ryb2tlPSIjOTlBM0E0IiBzdHJva2Utd2lkdGg9IjEuMiIvPgo8dGV4dCB4PSI3NSIgeT0iMzcyIiBmb250LXNpemU9IjEzIiBmaWxsPSIjMUMyODMzIiB0ZXh0LWFuY2hvcj0ibWlkZGxlIj5pbmRleCBvZiBlbnRyaWVzPC90ZXh0Pgo8cGF0aCBkPSJNIDQ0MiAyMTYgTCA0ODAgNTAgTCA0ODAgMzc2IEwgNDQyIDI0OCB6IiBmaWxsPSIjNEEyMzVBIiBmaWxsLW9wYWNpdHk9IjAuMDciLz4KPHJlY3QgeD0iNDgwIiB5PSI0NCIgd2lkdGg9IjQ1NCIgaGVpZ2h0PSIzMzgiIHJ4PSI2IiBmaWxsPSIjRkZGRkZGIiBzdHJva2U9IiM0QTIzNUEiIHN0cm9rZS13aWR0aD0iMS42Ii8+Cjx0ZXh0IHg9IjQ5NCIgeT0iNjUiIGZvbnQtc2l6ZT0iMTMiIGZpbGw9IiM0QTIzNUEiIHRleHQtYW5jaG9yPSJzdGFydCIgZm9udC1mYW1pbHk9IkNvbnNvbGFzLCBNZW5sbywgbW9ub3NwYWNlIiBmb250LXdlaWdodD0iYm9sZCI+c2NlbmFyaW9zL0JBU0UtVE9ZLWFubnVhbC1UT1lfSE9SSVpPTi88L3RleHQ+CjxyZWN0IHg9IjQ5NCIgeT0iODAiIHdpZHRoPSI5NiIgaGVpZ2h0PSIyNSIgcng9IjYiIGZpbGw9IiNGNEY2RjciIHN0cm9rZT0iIzk5QTNBNCIgc3Ryb2tlLXdpZHRoPSIxLjIiLz4KPHRleHQgeD0iNTAyIiB5PSI5NyIgZm9udC1zaXplPSIxMi41IiBmaWxsPSIjMUMyODMzIiB0ZXh0LWFuY2hvcj0ic3RhcnQiIGZvbnQtZmFtaWx5PSJDb25zb2xhcywgTWVubG8sIG1vbm9zcGFjZSIgZm9udC13ZWlnaHQ9ImJvbGQiPnNjZW5hcmlvLnltbDwvdGV4dD4KPHRleHQgeD0iNTk5IiB5PSI5NyIgZm9udC1zaXplPSIxMiIgZmlsbD0iIzFDMjgzMyIgdGV4dC1hbmNob3I9InN0YXJ0Ij5tYW5pZmVzdCwgd2l0aCBzY2VuLnJkczogdGhlIG9iamVjdDwvdGV4dD4KPHRleHQgeD0iOTIyIiB5PSI5NyIgZm9udC1zaXplPSIxMS41IiBmaWxsPSIjNEEyMzVBIiB0ZXh0LWFuY2hvcj0iZW5kIiBmb250LWZhbWlseT0iQ29uc29sYXMsIE1lbmxvLCBtb25vc3BhY2UiPnNhdmVfc2NlbmFyaW8oKTwvdGV4dD4KPHJlY3QgeD0iNDk0IiB5PSIxMTciIHdpZHRoPSI5NiIgaGVpZ2h0PSIyNSIgcng9IjYiIGZpbGw9IiNGNEY2RjciIHN0cm9rZT0iIzk5QTNBNCIgc3Ryb2tlLXdpZHRoPSIxLjIiLz4KPHRleHQgeD0iNTAyIiB5PSIxMzQiIGZvbnQtc2l6ZT0iMTIuNSIgZmlsbD0iIzFDMjgzMyIgdGV4dC1hbmNob3I9InN0YXJ0IiBmb250LWZhbWlseT0iQ29uc29sYXMsIE1lbmxvLCBtb25vc3BhY2UiIGZvbnQtd2VpZ2h0PSJib2xkIj5tb2RJbnAvPC90ZXh0Pgo8dGV4dCB4PSI1OTkiIHk9IjEzNCIgZm9udC1zaXplPSIxMiIgZmlsbD0iIzFDMjgzMyIgdGV4dC1hbmNob3I9InN0YXJ0Ij50aGUgcHJvYmxlbTogc2V0cywgbWFwcywgcGFyYW1ldGVyczwvdGV4dD4KPHRleHQgeD0iOTIyIiB5PSIxMzQiIGZvbnQtc2l6ZT0iMTEuNSIgZmlsbD0iIzRBMjM1QSIgdGV4dC1hbmNob3I9ImVuZCIgZm9udC1mYW1pbHk9IkNvbnNvbGFzLCBNZW5sbywgbW9ub3NwYWNlIj5pbnRlcnBvbGF0ZV9tb2RlbCgpPC90ZXh0Pgo8cmVjdCB4PSI0OTQiIHk9IjE1NCIgd2lkdGg9Ijk2IiBoZWlnaHQ9IjI1IiByeD0iNiIgZmlsbD0iI0Y0RjZGNyIgc3Ryb2tlPSIjOTlBM0E0IiBzdHJva2Utd2lkdGg9IjEuMiIvPgo8dGV4dCB4PSI1MDIiIHk9IjE3MSIgZm9udC1zaXplPSIxMi41IiBmaWxsPSIjMUMyODMzIiB0ZXh0LWFuY2hvcj0ic3RhcnQiIGZvbnQtZmFtaWx5PSJDb25zb2xhcywgTWVubG8sIG1vbm9zcGFjZSIgZm9udC13ZWlnaHQ9ImJvbGQiPnJ1bnMvPC90ZXh0Pgo8dGV4dCB4PSI1OTkiIHk9IjE3MSIgZm9udC1zaXplPSIxMiIgZmlsbD0iIzFDMjgzMyIgdGV4dC1hbmNob3I9InN0YXJ0Ij5vbmUgZm9sZGVyIHBlciBzb2x2ZTwvdGV4dD4KPHJlY3QgeD0iNTE0IiB5PSIxOTEiIHdpZHRoPSI5NiIgaGVpZ2h0PSIyNSIgcng9IjYiIGZpbGw9IiNGNEY2RjciIHN0cm9rZT0iIzk5QTNBNCIgc3Ryb2tlLXdpZHRoPSIxLjIiLz4KPHRleHQgeD0iNTIyIiB5PSIyMDgiIGZvbnQtc2l6ZT0iMTIuNSIgZmlsbD0iIzFDMjgzMyIgdGV4dC1hbmNob3I9InN0YXJ0IiBmb250LWZhbWlseT0iQ29uc29sYXMsIE1lbmxvLCBtb25vc3BhY2UiIGZvbnQtd2VpZ2h0PSJib2xkIj5nbHBrLzwvdGV4dD4KPHRleHQgeD0iNjE5IiB5PSIyMDgiIGZvbnQtc2l6ZT0iMTIiIGZpbGw9IiMxQzI4MzMiIHRleHQtYW5jaG9yPSJzdGFydCI+bW9kZWwgZmlsZXMgYW5kIHJ1bi55bWw8L3RleHQ+Cjx0ZXh0IHg9IjkyMiIgeT0iMjA4IiBmb250LXNpemU9IjExLjUiIGZpbGw9IiM0QTIzNUEiIHRleHQtYW5jaG9yPSJlbmQiIGZvbnQtZmFtaWx5PSJDb25zb2xhcywgTWVubG8sIG1vbm9zcGFjZSI+d3JpdGVfbW9kZWwoKTwvdGV4dD4KPHJlY3QgeD0iNTM0IiB5PSIyMjgiIHdpZHRoPSI5NiIgaGVpZ2h0PSIyNSIgcng9IjYiIGZpbGw9IiNGNEY2RjciIHN0cm9rZT0iIzk5QTNBNCIgc3Ryb2tlLXdpZHRoPSIxLjIiLz4KPHRleHQgeD0iNTQyIiB5PSIyNDUiIGZvbnQtc2l6ZT0iMTIuNSIgZmlsbD0iIzFDMjgzMyIgdGV4dC1hbmNob3I9InN0YXJ0IiBmb250LWZhbWlseT0iQ29uc29sYXMsIE1lbmxvLCBtb25vc3BhY2UiIGZvbnQtd2VpZ2h0PSJib2xkIj5vdXRwdXQvPC90ZXh0Pgo8dGV4dCB4PSI2MzkiIHk9IjI0NSIgZm9udC1zaXplPSIxMiIgZmlsbD0iIzFDMjgzMyIgdGV4dC1hbmNob3I9InN0YXJ0Ij50aGUgc29sdmVyJ3MgcmF3IGZpbGVzPC90ZXh0Pgo8dGV4dCB4PSI5MjIiIHk9IjI0NSIgZm9udC1zaXplPSIxMS41IiBmaWxsPSIjNEEyMzVBIiB0ZXh0LWFuY2hvcj0iZW5kIiBmb250LWZhbWlseT0iQ29uc29sYXMsIE1lbmxvLCBtb25vc3BhY2UiPnNvbHZlX3NjZW5hcmlvKCk8L3RleHQ+CjxyZWN0IHg9IjUzNCIgeT0iMjY1IiB3aWR0aD0iOTYiIGhlaWdodD0iMjUiIHJ4PSI2IiBmaWxsPSIjRjRGNkY3IiBzdHJva2U9IiM5OUEzQTQiIHN0cm9rZS13aWR0aD0iMS4yIi8+Cjx0ZXh0IHg9IjU0MiIgeT0iMjgyIiBmb250LXNpemU9IjEyLjUiIGZpbGw9IiMxQzI4MzMiIHRleHQtYW5jaG9yPSJzdGFydCIgZm9udC1mYW1pbHk9IkNvbnNvbGFzLCBNZW5sbywgbW9ub3NwYWNlIiBmb250LXdlaWdodD0iYm9sZCI+bW9kT3V0LzwvdGV4dD4KPHRleHQgeD0iNjM5IiB5PSIyODIiIGZvbnQtc2l6ZT0iMTIiIGZpbGw9IiMxQzI4MzMiIHRleHQtYW5jaG9yPSJzdGFydCI+dGhlIHNvbHV0aW9uPC90ZXh0Pgo8dGV4dCB4PSI5MjIiIHk9IjI4MiIgZm9udC1zaXplPSIxMS41IiBmaWxsPSIjNEEyMzVBIiB0ZXh0LWFuY2hvcj0iZW5kIiBmb250LWZhbWlseT0iQ29uc29sYXMsIE1lbmxvLCBtb25vc3BhY2UiPnJlYWRfc29sdXRpb24oKTwvdGV4dD4KPHJlY3QgeD0iNTE0IiB5PSIzMDIiIHdpZHRoPSI5NiIgaGVpZ2h0PSIyNSIgcng9IjYiIGZpbGw9IiNGNEY2RjciIHN0cm9rZT0iIzk5QTNBNCIgc3Ryb2tlLXdpZHRoPSIxLjIiLz4KPHRleHQgeD0iNTIyIiB5PSIzMTkiIGZvbnQtc2l6ZT0iMTIuNSIgZmlsbD0iIzFDMjgzMyIgdGV4dC1hbmNob3I9InN0YXJ0IiBmb250LWZhbWlseT0iQ29uc29sYXMsIE1lbmxvLCBtb25vc3BhY2UiIGZvbnQtd2VpZ2h0PSJib2xkIj55MjAzMC88L3RleHQ+Cjx0ZXh0IHg9IjYxOSIgeT0iMzE5IiBmb250LXNpemU9IjEyIiBmaWxsPSIjMUMyODMzIiB0ZXh0LWFuY2hvcj0ic3RhcnQiPmEgc2NvcGUgdmFyaWFudDwvdGV4dD4KPHRleHQgeD0iOTIyIiB5PSIzMTkiIGZvbnQtc2l6ZT0iMTEuNSIgZmlsbD0iIzRBMjM1QSIgdGV4dC1hbmNob3I9ImVuZCIgZm9udC1mYW1pbHk9IkNvbnNvbGFzLCBNZW5sbywgbW9ub3NwYWNlIj5zb2x2ZV9zY2VuYXJpbyh2YXJpYW50ID0gKTwvdGV4dD4KPHJlY3QgeD0iNDk0IiB5PSIzMzkiIHdpZHRoPSI5NiIgaGVpZ2h0PSIyNSIgcng9IjYiIGZpbGw9IiNGNEY2RjciIHN0cm9rZT0iIzk5QTNBNCIgc3Ryb2tlLXdpZHRoPSIxLjIiLz4KPHRleHQgeD0iNTAyIiB5PSIzNTYiIGZvbnQtc2l6ZT0iMTIuNSIgZmlsbD0iIzFDMjgzMyIgdGV4dC1hbmNob3I9InN0YXJ0IiBmb250LWZhbWlseT0iQ29uc29sYXMsIE1lbmxvLCBtb25vc3BhY2UiIGZvbnQtd2VpZ2h0PSJib2xkIj5tb2RPdXQvPC90ZXh0Pgo8dGV4dCB4PSI1OTkiIHk9IjM1NiIgZm9udC1zaXplPSIxMiIgZmlsbD0iIzFDMjgzMyIgdGV4dC1hbmNob3I9InN0YXJ0Ij50aGUgc29sdXRpb24gb2YgYSBjaG9zZW4gcnVuPC90ZXh0Pgo8dGV4dCB4PSI5MjIiIHk9IjM1NiIgZm9udC1zaXplPSIxMS41IiBmaWxsPSIjNEEyMzVBIiB0ZXh0LWFuY2hvcj0iZW5kIiBmb250LWZhbWlseT0iQ29uc29sYXMsIE1lbmxvLCBtb25vc3BhY2UiPnByb21vdGVfc29sdXRpb24oKTwvdGV4dD4KPHBhdGggZD0iTSA1MDMgMTc5IFYgMzE0LjUiIGZpbGw9Im5vbmUiIHN0cm9rZT0iIzk5QTNBNCIgc3Ryb2tlLXdpZHRoPSIxLjMiLz4KPHBhdGggZD0iTSA1MDMgMjAzLjUgSCA1MTQiIGZpbGw9Im5vbmUiIHN0cm9rZT0iIzk5QTNBNCIgc3Ryb2tlLXdpZHRoPSIxLjMiLz4KPHBhdGggZD0iTSA1MDMgMzE0LjUgSCA1MTQiIGZpbGw9Im5vbmUiIHN0cm9rZT0iIzk5QTNBNCIgc3Ryb2tlLXdpZHRoPSIxLjMiLz4KPHBhdGggZD0iTSA1MjMgMjE2IFYgMjc3LjUiIGZpbGw9Im5vbmUiIHN0cm9rZT0iIzk5QTNBNCIgc3Ryb2tlLXdpZHRoPSIxLjMiLz4KPHBhdGggZD0iTSA1MjMgMjQwLjUgSCA1MzQiIGZpbGw9Im5vbmUiIHN0cm9rZT0iIzk5QTNBNCIgc3Ryb2tlLXdpZHRoPSIxLjMiLz4KPHBhdGggZD0iTSA1MjMgMjc3LjUgSCA1MzQiIGZpbGw9Im5vbmUiIHN0cm9rZT0iIzk5QTNBNCIgc3Ryb2tlLXdpZHRoPSIxLjMiLz4KPC9zdmc+Cg=="></figure></section></div>
+<div class="band" style="--bw:1fr 2fr 1.2fr"><section class="panel"><div class="ph">Create and open</div><pre><code class="r">create_project("my_project")
+open_project("my_project")  # later
+close_project()</code></pre>
+<table class="kv"><tr><td><a href="https://energyRt.org/reference/sibling_projects.html"><code>list_projects()</code></a></td><td>the projects of a parent folder</td></tr><tr><td><a href="https://energyRt.org/reference/project.html"><code>list_project_users()</code></a></td><td>sessions that have it open</td></tr><tr><td><a href="https://energyRt.org/reference/sibling_projects.html"><code>project_path()</code></a>, <a href="https://energyRt.org/reference/sibling_projects.html"><code>scenario_path()</code></a></td><td>the folder of one</td></tr><tr><td><a href="https://energyRt.org/reference/project.html"><code>delete_project()</code></a></td><td>the folder and all its stores</td></tr></table></section><section class="panel"><div class="ph">Save and load</div><table class="kv"><tr><td><b>store</b></td><td><b>save</b></td><td><b>load</b></td><td><b>load, short form</b></td><td><b>freeze a version</b></td></tr><tr><td>datasets</td><td><a href="https://energyRt.org/reference/dataset_store.html"><code>save_dataset()</code></a></td><td><a href="https://energyRt.org/reference/dataset_store.html"><code>load_dataset()</code></a></td><td><a href="https://energyRt.org/reference/accessors.html"><code>getDataset()</code></a></td><td><a href="https://energyRt.org/reference/seal.html"><code>seal_dataset()</code></a></td></tr><tr><td>repositories</td><td><a href="https://energyRt.org/reference/repo_store.html"><code>save_repository()</code></a></td><td><a href="https://energyRt.org/reference/repo_store.html"><code>load_repository()</code></a></td><td><a href="https://energyRt.org/reference/accessors.html"><code>getRepository()</code></a></td><td><a href="https://energyRt.org/reference/seal.html"><code>seal_repository()</code></a></td></tr><tr><td>models</td><td><a href="https://energyRt.org/reference/model_store.html"><code>save_model()</code></a></td><td><a href="https://energyRt.org/reference/model_store.html"><code>load_model()</code></a></td><td><a href="https://energyRt.org/reference/accessors.html"><code>getModel()</code></a></td><td><a href="https://energyRt.org/reference/seal.html"><code>seal_model()</code></a></td></tr><tr><td>scenarios</td><td><a href="https://energyRt.org/reference/save_scenario.html"><code>save_scenario()</code></a></td><td><a href="https://energyRt.org/reference/load_scenario.html"><code>load_scenario()</code></a></td><td><a href="https://energyRt.org/reference/accessors.html"><code>getScenario()</code></a></td><td><a href="https://energyRt.org/reference/seal.html"><code>seal_scenario()</code></a></td></tr></table>
+<pre><code class="r">save_model(TOY)
+TOY &lt;- load_model("TOY")
+BASE &lt;- save_scenario(BASE)
+BASE &lt;- load_scenario("BASE")</code></pre></section><section class="panel"><div class="ph">File formats</div><table class="kv"><tr><td><a href="https://energyRt.org/reference/save_format.html"><code>set_save_format()</code></a></td><td><code>"arrow"</code>, <code>"parquet"</code>, <code>"csv"</code></td></tr><tr><td><a href="https://energyRt.org/reference/save_format.html"><code>set_save_compression()</code></a></td><td><code>"zstd"</code>, <code>"lz4"</code>, <code>"uncompressed"</code></td></tr><tr><td><a href="https://energyRt.org/reference/save_format.html"><code>set_save_compression_level()</code></a></td><td>1 to 22, for <code>"zstd"</code></td></tr></table>
+<pre><code class="r">set_save_format("parquet")
+save_scenario(BASE, format = "csv")</code></pre><div class="cnote">For the session, or for one save. Files for the solver: <a href="https://energyRt.org/reference/exchange_format.html"><code>set_exchange_format()</code></a>.</div></section></div>
+<div class="flow">
+<section class="panel"><div class="ph">Datasets</div><div class="fn"><a href="https://energyRt.org/reference/dataset_store.html"><code class="fname">save_dataset</code></a><code class="fargs">(x, name, fun, args, materialize, …)</code><div class="fdesc">A table, or the call that makes it.</div></div>
+<pre><code class="r">save_dataset(WIND_CF, "wind_cf")
+load_dataset("wind_cf")</code></pre><pre class="out">  region timeslice wval
+1     R1    ANNUAL 0.35</pre>
+<pre><code class="r">save_dataset(
+  name = "profiles",
+  fun = "energyRt::topia_profiles",
+  args = list(regions = c("R01", "R02"))
+)</code></pre><div class="cnote">A generating call, its result stored with it; <code>materialize = FALSE</code> stores the call alone.</div>
+<div class="fn"><a href="https://energyRt.org/reference/dataset_store.html"><code class="fname">load_dataset</code></a><code class="fargs">(name, hash, evaluate, …)</code><div class="fdesc"><code>evaluate = TRUE</code> runs the call again and compares the results.</div></div></section>
+<section class="panel"><div class="ph">Memory and disk</div><table class="kv"><tr><td><a href="https://energyRt.org/reference/to_disk.html"><code>to_disk()</code></a></td><td>a scenario's tables into its folder</td></tr><tr><td><a href="https://energyRt.org/reference/to_disk.html"><code>to_memory()</code></a></td><td>the tables back into the object</td></tr><tr><td><a href="https://energyRt.org/reference/isInMemory.html"><code>isInMemory()</code></a>, <a href="https://energyRt.org/reference/isOnDisk.html"><code>isOnDisk()</code></a></td><td>where they are</td></tr></table>
+<pre><code class="r">BASE &lt;- to_memory(BASE)
+isInMemory(BASE)</code></pre><pre class="out">[1] TRUE</pre>
+<p>The default for new scenarios is the project's: <code>create_project(ondisk = )</code>, <code>TRUE</code>, <code>FALSE</code> or <code>"auto"</code> by size. One scenario: <code>interpolate_model(ondisk = )</code>.</p></section>
+<section class="panel"><div class="ph">Versions</div><pre><code class="r">seal_model(TOY)
+list_versions()[,
+  c("name", "version", "status")]</code></pre><pre class="out"># A tibble: 2 × 3
+  name    version  status 
+  &lt;chr&gt;   &lt;chr&gt;    &lt;chr&gt;  
+1 TOY     91bba8e3 current
+2 wind_cf 431baaca current</pre><div class="cnote">A sealed version is kept under its content hash and is never rewritten. Models, repositories and scenarios refer to sealed versions; anything else is copied into the folder that uses it.</div>
+<div class="fn"><a href="https://energyRt.org/reference/list_dependents.html"><code class="fname">list_dependents</code></a><code class="fargs">(x, type, version, recursive, …)</code><div class="fdesc">What refers to an entry.</div></div>
+<div class="fn"><a href="https://energyRt.org/reference/seal.html"><code class="fname">unseal_model</code></a><code class="fargs">(x, …)</code><div class="fdesc">Also <a href="https://energyRt.org/reference/seal.html"><code>unseal_repository()</code></a>, <a href="https://energyRt.org/reference/seal.html"><code>unseal_dataset()</code></a>, <a href="https://energyRt.org/reference/seal.html"><code>unseal_scenario()</code></a>.</div></div>
+<div class="fn"><a href="https://energyRt.org/reference/seal.html"><code class="fname">seal_scenario</code></a><code class="fargs">(x, inputs, outputs, …)</code><div class="fdesc">Inputs frozen, new runs still allowed; <code>outputs = TRUE</code> freezes the runs too.</div></div>
+<div class="fn"><a href="https://energyRt.org/reference/model_store.html"><code class="fname">load_model</code></a><code class="fargs">(name, hash, …)</code><div class="fdesc">One version, by its short hash.</div></div>
+<div class="fn"><a href="https://energyRt.org/reference/relink_scenario.html"><code class="fname">relink_scenario</code></a><code class="fargs">(scenario, model, …)</code><div class="fdesc">Point a saved scenario at another stored model.</div></div>
+<div class="fn"><a href="https://energyRt.org/reference/model_hash.html"><code class="fname">model_hash</code></a><code class="fargs">(object)</code><div class="fdesc">The content hash; also <a href="https://energyRt.org/reference/repository_hash.html"><code>repository_hash()</code></a>, <a href="https://energyRt.org/reference/dataset_store.html"><code>dataset_hash()</code></a>, <a href="https://energyRt.org/reference/model_hash.html"><code>object_hash()</code></a>.</div></div></section>
+<section class="panel"><div class="ph">Excel workbooks</div><pre><code class="r">write_technology_xlsx(EGAS,
+  "technologies.xlsx")
+tech &lt;- read_technology_xlsx(
+  "technologies.xlsx")
+names(tech)</code></pre><pre class="out">[1] "EGAS"</pre><div class="cnote">One sheet per technology; needs <i>openxlsx</i>.</div>
+<div class="fn"><a href="https://energyRt.org/reference/write_technology_xlsx.html"><code class="fname">write_technology_xlsx</code></a><code class="fargs">(x, path, include_empty, info, …)</code><div class="fdesc">One technology, or a list of them.</div></div>
+<div class="fn"><a href="https://energyRt.org/reference/read_technology_xlsx.html"><code class="fname">read_technology_xlsx</code></a><code class="fargs">(path, sheet, as_repository)</code><div class="fdesc">A list, or a repository.</div></div></section>
+<section class="panel"><div class="ph">The registry</div><pre><code class="r">reg &lt;- load_registry()
+reg[, c("type", "name", "parent")]</code></pre><pre class="out"># A tibble: 4 × 3
+  type     name    parent
+  &lt;chr&gt;    &lt;chr&gt;   &lt;chr&gt; 
+1 scenario BASE    ""    
+2 run      glpk    "BASE"
+3 dataset  wind_cf ""    
+4 model    TOY     ""    </pre><div class="cnote">One row per saved entry and run.</div>
+<div class="fn"><a href="https://energyRt.org/reference/registry.html"><code class="fname">find_in_registry</code></a><code class="fargs">(reg, type, name, parent, variant, …)</code><div class="fdesc">Rows by exact match.</div></div>
+<div class="fn"><a href="https://energyRt.org/reference/registry.html"><code class="fname">refresh_registry</code></a><code class="fargs">(root, write, …)</code><div class="fdesc">Rebuild it from the folders on disk.</div></div>
+<div class="fn"><a href="https://energyRt.org/reference/registry.html"><code class="fname">newRegistry</code></a><code class="fargs">()</code><div class="fdesc">An empty one; <a href="https://energyRt.org/reference/accessors.html"><code>create_project()</code></a> writes it.</div></div>
+<div class="fn"><a href="https://energyRt.org/reference/get_status.html"><code class="fname">get_status</code></a><code class="fargs">(x, type, …)</code><div class="fdesc">Sealed, marked, runs, size on disk and lineage of an entry.</div></div></section>
+<section class="panel"><div class="ph">Clean up</div><div class="fn"><a href="https://energyRt.org/reference/drop_solver_outputs.html"><code class="fname">drop_solver_outputs</code></a><code class="fargs">(object, runs, dry_run, …)</code><div class="fdesc">Solver files of runs whose solution has been read.</div></div>
+<div class="fn"><a href="https://energyRt.org/reference/seal.html"><code class="fname">mark_delete</code></a><code class="fargs">(x, importance, type, …)</code><div class="fdesc">Queue an entry; <a href="https://energyRt.org/reference/seal.html"><code>unmark_delete()</code></a> takes it back.</div></div>
+<div class="fn"><a href="https://energyRt.org/reference/seal.html"><code class="fname">delete_marked</code></a><code class="fargs">(types, max_importance, dry_run, …)</code><div class="fdesc">Delete the queue; <code>dry_run = TRUE</code> is the default.</div></div></section>
+<section class="panel"><div class="ph">Process specs</div><pre><code class="r">process_to_spec(EGAS, "EGAS.yml")
+EGAS &lt;- process_from_spec("EGAS.yml")</code></pre><div class="cnote">A technology, storage or trade as a YAML or JSON file.</div>
+<div class="fn"><a href="https://energyRt.org/reference/read_process_spec.html"><code class="fname">read_process_spec</code></a><code class="fargs">(spec)</code><div class="fdesc">The file as a list.</div></div>
+<div class="fn"><a href="https://energyRt.org/reference/process_spec_code.html"><code class="fname">process_spec_code</code></a><code class="fargs">(spec)</code><div class="fdesc">The constructor call of a spec, as text.</div></div>
+<div class="fn"><a href="https://energyRt.org/reference/process_designer.html"><code class="fname">process_designer</code></a><code class="fargs">(spec, dir, …)</code><div class="fdesc">A browser form that edits a spec; needs <i>shiny</i>.</div></div></section>
+<section class="panel"><div class="ph">Copy and move</div><table class="kv"><tr><td><b>copy</b></td><td><b>move</b></td></tr><tr><td><a href="https://energyRt.org/reference/copy_project.html"><code>copy_project()</code></a></td><td><a href="https://energyRt.org/reference/copy_project.html"><code>move_project()</code></a></td></tr><tr><td><a href="https://energyRt.org/reference/copy_entry.html"><code>copy_dataset()</code></a></td><td><a href="https://energyRt.org/reference/copy_entry.html"><code>move_dataset()</code></a></td></tr><tr><td><a href="https://energyRt.org/reference/copy_entry.html"><code>copy_repository()</code></a></td><td><a href="https://energyRt.org/reference/copy_entry.html"><code>move_repository()</code></a></td></tr><tr><td><a href="https://energyRt.org/reference/copy_entry.html"><code>copy_model()</code></a></td><td><a href="https://energyRt.org/reference/copy_entry.html"><code>move_model()</code></a></td></tr><tr><td><a href="https://energyRt.org/reference/copy_entry.html"><code>copy_scenario()</code></a></td><td><a href="https://energyRt.org/reference/copy_entry.html"><code>move_scenario()</code></a></td></tr></table>
+<pre><code class="r">copy_scenario("BASE",
+  to = "archive",
+  name = "BASE_2026")</code></pre><div class="cnote"><code>to</code>: the folder of another project.</div></section>
+<section class="panel"><div class="ph">Share</div><div class="fn"><a href="https://energyRt.org/reference/prepare_for_sharing.html"><code class="fname">prepare_for_sharing</code></a><code class="fargs">(object, path, scope, keep_runs, keep_reports, …)</code><div class="fdesc">A copy without solver files, machine paths and user names.</div></div>
+<div class="fn"><a href="https://energyRt.org/reference/check_local_details.html"><code class="fname">check_local_details</code></a><code class="fargs">(object, …)</code><div class="fdesc">Files that still carry them.</div></div></section>
+<section class="panel"><div class="ph">Stores elsewhere</div><table class="kv"><tr><td><a href="https://energyRt.org/reference/registry_file.html"><code>set_datasets_path()</code></a></td><td>datasets</td></tr><tr><td><a href="https://energyRt.org/reference/registry_file.html"><code>set_repositories_path()</code></a></td><td>repositories</td></tr><tr><td><a href="https://energyRt.org/reference/registry_file.html"><code>set_models_path()</code></a></td><td>models</td></tr><tr><td><a href="https://energyRt.org/reference/scenarios_path.html"><code>set_scenarios_path()</code></a></td><td>scenarios</td></tr><tr><td><a href="https://energyRt.org/reference/reports_path.html"><code>set_reports_path()</code></a></td><td>reports</td></tr><tr><td><a href="https://energyRt.org/reference/reports_path.html"><code>set_levcost_cache_path()</code></a></td><td>levelized costs</td></tr></table>
+<p>One store on another disk, for the session; <a href="https://energyRt.org/reference/accessors.html"><code>open_project()</code></a> sets all of them, <a href="https://energyRt.org/reference/project_root.html"><code>set_project_root()</code></a> the folder that relative paths start at. <a href="https://energyRt.org/reference/path_builders.html"><code>set_path_builder()</code></a> changes how folders are named.</p></section>
+</div>
+<footer class="cs-foot">
+<span class="cs-see">See also: <a href="https://energyRt.org/articles/cheatsheet-workflow.html">Workflow &amp; scenarios</a> &middot; <a href="https://energyRt.org/articles/cheatsheet-solvers.html">Backends &amp; solvers</a> &middot; <a href="https://energyRt.org/articles/cheatsheet-reports.html">Reports</a> &middot; <a href="https://energyRt.org/articles/cheatsheet-results.html">Results</a></span>
+</footer>
+</div></div>

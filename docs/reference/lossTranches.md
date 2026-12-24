@@ -2,7 +2,6 @@
 
 Derive a piecewise-linear approximation of a line's quadratic losses, as
 a set of parallel capacity tranches with rising loss rates.
-**\[experimental\]**
 
 ## Usage
 

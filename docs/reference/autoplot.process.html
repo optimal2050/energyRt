@@ -25,7 +25,7 @@ interpolation direction."><meta property="og:image" content="https://energyRt.or
 
     <a class="navbar-brand me-2" href="../index.html">energyRt</a>
 
-    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Unreleased version">0.91.5.9031</small>
+    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Unreleased version">0.91.5.9032</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -219,10 +219,11 @@ object's own regions are declared at.</p></dd>
 
 
 <dt id="arg-param">param<a class="anchor" aria-label="anchor" href="#arg-param"></a></dt>
-<dd><p>For <code>supply</code> only, WHICH QUANTITY: <code>"availability"</code> (default,
-the bound that binds — <code>ava.fx</code> over <code>ava.up</code>), one of <code>"ava.up"</code>,
-<code>"ava.lo"</code>, <code>"ava.fx"</code> by name, or <code>"cost"</code>. The names are the columns
-of <code>@supply</code>, so the argument, the legend title and the slot agree.</p></dd>
+<dd><p>WHICH QUANTITY, by column name (<code>"cap.up"</code>) or by family
+(<code>"cap"</code> for <code>cap.lo</code>, <code>cap.up</code> and <code>cap.fx</code>); several can be given. The
+default draws every one the chart covers. For <code>supply</code>: <code>"availability"</code>
+(the bound that binds — <code>ava.fx</code> over <code>ava.up</code>), one of <code>"ava.up"</code>,
+<code>"ava.lo"</code>, <code>"ava.fx"</code>, or <code>"cost"</code>.</p></dd>
 
 
 <dt id="arg-map">map<a class="anchor" aria-label="anchor" href="#arg-map"></a></dt>

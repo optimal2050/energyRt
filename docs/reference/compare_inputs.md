@@ -98,7 +98,7 @@ a <- interpolate_model(mod,  name = "REF")
 #> == interpolate_model: REF ============================================
 #> project:   energyRt
 #> model:     TOPIA (in memory)
-#> storage:   in memory, auto-switch to disk at 31.0 GB
+#> storage:   in memory, auto-switch to disk at 38.2 GB
 #> sparse:    TRUE
 #> prune:     TRUE
 #> fold:      none
@@ -118,7 +118,7 @@ a <- interpolate_model(mod,  name = "REF")
 #>   SUP_GAS into SUP_GAS_CLS1, SUP_GAS_CLS2, SUP_GAS_CLS3
 #>   ... 6 more; verbose = 2 lists all
 #> (4/29) deriving storage part stock from fixed ratios
-#>   4 part stock value(s) derived from fixed ratios in 1 storage object(s): STG_ELC_VIN2025
+#>   6 part stock value(s) derived from fixed ratios in 2 storage object(s): STG_HYD, STG_ELC_VIN2025
 #> (5/29) materializing commodity clusters
 #> (6/29) materializing weather clusters
 #> (7/29) materializing weather transforms
@@ -132,32 +132,32 @@ a <- interpolate_model(mod,  name = "REF")
 #> (15/29) collecting sets: invest/stock windows
 #> (16/29) settings parameters (discount, period length, timeslice share)
 #> (17/29) building maps: calendar + lifespan
-#> (18/29) ob2mi: interpolating 92 model objects
+#> (18/29) ob2mi: interpolating 93 model objects
 #> (19/29) interpolating parameters over milestone years
 #> (20/29) calendar-filter: restricting parameters to declared timeslices
 #> (21/29) computing equivalent annual costs (EAC)
 #> (22/29) building maps: value
 #> (23/29) building maps: filter
 #> (24/29) building maps: constraint
-#> (25/29) base-year pin: 51 object(s) in 2025
+#> (25/29) base-year pin: 52 object(s) in 2025
 #> (26/29) prune: dropping flagged default-valued rows
 #> (27/29) building maps: cost aggregation
 #> (28/29) validating parameters
 #> (29/29) computing model-size summary
 #> ----------------------------------------------------------------------
-#> dimensions: 18 regions, 13 commodities, 72 processes, 4 years, 101 timeslices
+#> dimensions: 18 regions, 13 commodities, 73 processes, 4 years, 101 timeslices
 #> size: scenario 'REF'
-#>   dimensions : 224 parameters, 386 maps, 17 sets
-#>   param rows : 164,886
-#>   estimate   : ~238,645 variables, ~275,082 constraints (from gating maps)
+#>   dimensions : 226 parameters, 390 maps, 17 sets
+#>   param rows : 162,225
+#>   estimate   : ~238,661 variables, ~272,414 constraints (from gating maps)
 #> ----------------------------------------------------------------------
-#> Scenario 'REF' interpolated  (in memory, 45.6 Mb, 7.5s)
+#> Scenario 'REF' interpolated  (in memory, 45.7 Mb, 7.3s)
 b <- interpolate_model(mod2, name = "DEAR_GAS")
 #> 
 #> == interpolate_model: DEAR_GAS =======================================
 #> project:   energyRt
 #> model:     TOPIA (in memory)
-#> storage:   in memory, auto-switch to disk at 29.3 GB
+#> storage:   in memory, auto-switch to disk at 38.1 GB
 #> sparse:    TRUE
 #> prune:     TRUE
 #> fold:      none
@@ -177,7 +177,7 @@ b <- interpolate_model(mod2, name = "DEAR_GAS")
 #>   SUP_GAS into SUP_GAS_CLS1, SUP_GAS_CLS2, SUP_GAS_CLS3
 #>   ... 6 more; verbose = 2 lists all
 #> (4/29) deriving storage part stock from fixed ratios
-#>   4 part stock value(s) derived from fixed ratios in 1 storage object(s): STG_ELC_VIN2025
+#>   6 part stock value(s) derived from fixed ratios in 2 storage object(s): STG_HYD, STG_ELC_VIN2025
 #> (5/29) materializing commodity clusters
 #> (6/29) materializing weather clusters
 #> (7/29) materializing weather transforms
@@ -191,33 +191,33 @@ b <- interpolate_model(mod2, name = "DEAR_GAS")
 #> (15/29) collecting sets: invest/stock windows
 #> (16/29) settings parameters (discount, period length, timeslice share)
 #> (17/29) building maps: calendar + lifespan
-#> (18/29) ob2mi: interpolating 92 model objects
+#> (18/29) ob2mi: interpolating 93 model objects
 #> (19/29) interpolating parameters over milestone years
 #> (20/29) calendar-filter: restricting parameters to declared timeslices
 #> (21/29) computing equivalent annual costs (EAC)
 #> (22/29) building maps: value
 #> (23/29) building maps: filter
 #> (24/29) building maps: constraint
-#> (25/29) base-year pin: 51 object(s) in 2025
+#> (25/29) base-year pin: 52 object(s) in 2025
 #> (26/29) prune: dropping flagged default-valued rows
 #> (27/29) building maps: cost aggregation
 #> (28/29) validating parameters
 #> (29/29) computing model-size summary
 #> ----------------------------------------------------------------------
-#> dimensions: 18 regions, 13 commodities, 72 processes, 4 years, 101 timeslices
+#> dimensions: 18 regions, 13 commodities, 73 processes, 4 years, 101 timeslices
 #> size: scenario 'DEAR_GAS'
-#>   dimensions : 224 parameters, 386 maps, 17 sets
-#>   param rows : 164,886
-#>   estimate   : ~238,645 variables, ~275,082 constraints (from gating maps)
+#>   dimensions : 226 parameters, 390 maps, 17 sets
+#>   param rows : 162,225
+#>   estimate   : ~238,661 variables, ~272,414 constraints (from gating maps)
 #> ----------------------------------------------------------------------
-#> Scenario 'DEAR_GAS' interpolated  (in memory, 45.6 Mb, 6.3s)
+#> Scenario 'DEAR_GAS' interpolated  (in memory, 45.7 Mb, 6.4s)
 
 cmp <- compare_inputs(a, b, names = c("base", "dear gas"))
 cmp
 #> ===========================================================================
 #> compare_inputs:  A = base   vs   B = dear gas   (tol=1e-08, unfold=FALSE)
 #> ===========================================================================
-#> Parameters: 627 common  | identical: 626  differing: 1  | only-base: 0  only-dear gas: 0
+#> Parameters: 633 common  | identical: 632  differing: 1  | only-base: 0  only-dear gas: 0
 #> 
 #> --- Differing parameters ---
 #>  parameter     status n_A n_B n_diff max_abs_diff meta
@@ -269,7 +269,7 @@ print(cmp, max_diffs = 3)
 #> ===========================================================================
 #> compare_inputs:  A = base   vs   B = dear gas   (tol=1e-08, unfold=FALSE)
 #> ===========================================================================
-#> Parameters: 627 common  | identical: 626  differing: 1  | only-base: 0  only-dear gas: 0
+#> Parameters: 633 common  | identical: 632  differing: 1  | only-base: 0  only-dear gas: 0
 #> 
 #> --- Differing parameters ---
 #>  parameter     status n_A n_B n_diff max_abs_diff meta

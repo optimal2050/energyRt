@@ -3,9 +3,9 @@
 `en_characters_to_factors()` converts every column named by a declared
 set to a factor whose levels are that set; `en_factors_to_characters()`
 converts factor columns back to character. The pair is what the storage
-layer uses at the file boundary (see the `storage_dictionary` option),
-and it is exported because a caller reading a store directly – rather
-than through [`getData()`](https://energyRt.org/reference/getData.md) or
+layer uses at the file boundary (see the `save_dictionary` option), and
+it is exported because a caller reading a store directly – rather than
+through [`getData()`](https://energyRt.org/reference/getData.md) or
 [`obj2mem()`](https://energyRt.org/reference/obj2mem.md) – has to do the
 same.
 

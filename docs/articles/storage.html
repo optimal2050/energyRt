@@ -26,7 +26,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">energyRt</a>
 
-    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Unreleased version">0.91.5.9028</small>
+    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Unreleased version">0.91.5.9032</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -123,7 +123,7 @@ project.</p>
 <code class="sourceCode R"><span><span class="va">storage_project</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/file.path.html" class="external-link">file.path</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/tempfile.html" class="external-link">tempdir</a></span><span class="op">(</span><span class="op">)</span>, <span class="st">"storage"</span><span class="op">)</span></span>
 <span><span class="fu"><a href="../reference/project.html">delete_project</a></span><span class="op">(</span><span class="va">storage_project</span><span class="op">)</span></span>
 <span><span class="fu"><a href="../reference/accessors.html">create_project</a></span><span class="op">(</span><span class="va">storage_project</span><span class="op">)</span></span>
-<span><span class="co">#&gt; energyRt project created: C:/Users/admin/AppData/Local/Temp/RtmpWyrnND/storage</span></span>
+<span><span class="co">#&gt; energyRt project created: C:/Users/admin/AppData/Local/Temp/RtmpaK2KzH/storage</span></span>
 <span><span class="co">#&gt; energyRt project: storage (0 registered scenarios, ondisk = auto)</span></span></code></pre></div>
 <div class="section level2">
 <h2 id="what-a-storage-is">What a storage is<a class="anchor" aria-label="anchor" href="#what-a-storage-is"></a>
@@ -518,7 +518,7 @@ gets its own repository and model:</p>
 <span><span class="co">#&gt; == interpolate_model: fy_year ========================================</span></span>
 <span><span class="co">#&gt; project:   storage</span></span>
 <span><span class="co">#&gt; model:     fy_year (in memory)</span></span>
-<span><span class="co">#&gt; storage:   in memory, auto-switch to disk at 36.8 GB</span></span>
+<span><span class="co">#&gt; storage:   in memory, auto-switch to disk at 37.7 GB</span></span>
 <span><span class="co">#&gt; sparse:    TRUE</span></span>
 <span><span class="co">#&gt; prune:     TRUE</span></span>
 <span><span class="co">#&gt; fold:      none</span></span>
@@ -527,11 +527,11 @@ gets its own repository and model:</p>
 <span><span class="co">#&gt; (2/28) checking declarations                            (3/28) expanding vintage/cluster variants                                         (4/28) deriving storage part stock from fixed ratios                                                    (5/28) materializing commodity clusters                                       (6/28) materializing weather clusters                                     (7/28) materializing weather transforms                                       (8/28) collecting sets: object names                                    (9/28) collecting sets: process classes                                       (10/28) collecting sets: timeframes                                   (11/28) collecting sets: process inputs/outputs                                               (12/28) collecting sets: membership comm sets                                             (13/28) collecting sets: process regions                                        (14/28) building maps: membership + closure                                           (15/28) collecting sets: invest/stock windows                                             (16/28) settings parameters (discount, period length, timeslice share)                                                                      (17/28) building maps: calendar + lifespan                                          (18/28) ob2mi: interpolating 7 model objects                                            (19/28) interpolating parameters over milestone years                                                     (20/28) calendar-filter: restricting parameters to declared timeslices                                                                      (21/28) computing equivalent annual costs (EAC)                                               (22/28) building maps: value                            (23/28) building maps: filter                             (24/28) building maps: constraint                                 (25/28) prune: dropping flagged default-valued rows                                                   (26/28) building maps: cost aggregation                                       (27/28) validating parameters                             (28/28) computing model-size summary                                    ----------------------------------------------------------------------</span></span>
 <span><span class="co">#&gt; dimensions: 1 regions, 2 commodities, 5 processes, 1 years, 51 timeslices</span></span>
 <span><span class="co">#&gt; size: scenario 'fy_year'</span></span>
-<span><span class="co">#&gt;   dimensions : 215 parameters, 367 maps, 17 sets</span></span>
+<span><span class="co">#&gt;   dimensions : 226 parameters, 380 maps, 17 sets</span></span>
 <span><span class="co">#&gt;   param rows : 320</span></span>
 <span><span class="co">#&gt;   estimate   : ~801 variables, ~887 constraints (from gating maps)</span></span>
 <span><span class="co">#&gt; ----------------------------------------------------------------------</span></span>
-<span><span class="co">#&gt; Scenario 'fy_year' interpolated  (in memory, 5.4 Mb, 1.8s)</span></span>
+<span><span class="co">#&gt; Scenario 'fy_year' interpolated  (in memory, 5.5 Mb, 4.3s)</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; == write_model: fy_year ==============================================</span></span>
 <span><span class="co">#&gt; project:   storage</span></span>
@@ -542,7 +542,7 @@ gets its own repository and model:</p>
 <span><span class="co">#&gt; logs:      output/log.csv, solver.log</span></span>
 <span><span class="co">#&gt; ----------------------------------------------------------------------</span></span>
 <span><span class="co">#&gt; writing GLPK files</span></span>
-<span><span class="co">#&gt; Model files written to runs/glpk  (8 files, 319.3 Kb, 0.2s)</span></span>
+<span><span class="co">#&gt; Model files written to runs/glpk  (8 files, 329.6 Kb, 0.5s)</span></span>
 <span><span class="co">#&gt; solving with GLPK</span></span>
 <span><span class="co">#&gt; reading the solution</span></span>
 <span><span class="co">#&gt; Duals: 25 constraint(s) in 740 row(s), reduced costs of 2 variable(s).</span></span>
@@ -552,7 +552,7 @@ gets its own repository and model:</p>
 <span><span class="co">#&gt; == interpolate_model: fy_day =========================================</span></span>
 <span><span class="co">#&gt; project:   storage</span></span>
 <span><span class="co">#&gt; model:     fy_day (in memory)</span></span>
-<span><span class="co">#&gt; storage:   in memory, auto-switch to disk at 36.7 GB</span></span>
+<span><span class="co">#&gt; storage:   in memory, auto-switch to disk at 37.0 GB</span></span>
 <span><span class="co">#&gt; sparse:    TRUE</span></span>
 <span><span class="co">#&gt; prune:     TRUE</span></span>
 <span><span class="co">#&gt; fold:      none</span></span>
@@ -561,11 +561,11 @@ gets its own repository and model:</p>
 <span><span class="co">#&gt; (2/28) checking declarations                            (3/28) expanding vintage/cluster variants                                         (4/28) deriving storage part stock from fixed ratios                                                    (5/28) materializing commodity clusters                                       (6/28) materializing weather clusters                                     (7/28) materializing weather transforms                                       (8/28) collecting sets: object names                                    (9/28) collecting sets: process classes                                       (10/28) collecting sets: timeframes                                   (11/28) collecting sets: process inputs/outputs                                               (12/28) collecting sets: membership comm sets                                             (13/28) collecting sets: process regions                                        (14/28) building maps: membership + closure                                           (15/28) collecting sets: invest/stock windows                                             (16/28) settings parameters (discount, period length, timeslice share)                                                                      (17/28) building maps: calendar + lifespan                                          (18/28) ob2mi: interpolating 7 model objects                                            (19/28) interpolating parameters over milestone years                                                     (20/28) calendar-filter: restricting parameters to declared timeslices                                                                      (21/28) computing equivalent annual costs (EAC)                                               (22/28) building maps: value                            (23/28) building maps: filter                             (24/28) building maps: constraint                                 (25/28) prune: dropping flagged default-valued rows                                                   (26/28) building maps: cost aggregation                                       (27/28) validating parameters                             (28/28) computing model-size summary                                    ----------------------------------------------------------------------</span></span>
 <span><span class="co">#&gt; dimensions: 1 regions, 2 commodities, 5 processes, 1 years, 51 timeslices</span></span>
 <span><span class="co">#&gt; size: scenario 'fy_day'</span></span>
-<span><span class="co">#&gt;   dimensions : 215 parameters, 367 maps, 17 sets</span></span>
+<span><span class="co">#&gt;   dimensions : 226 parameters, 380 maps, 17 sets</span></span>
 <span><span class="co">#&gt;   param rows : 320</span></span>
 <span><span class="co">#&gt;   estimate   : ~801 variables, ~887 constraints (from gating maps)</span></span>
 <span><span class="co">#&gt; ----------------------------------------------------------------------</span></span>
-<span><span class="co">#&gt; Scenario 'fy_day' interpolated  (in memory, 5.4 Mb, 1.6s)</span></span>
+<span><span class="co">#&gt; Scenario 'fy_day' interpolated  (in memory, 5.5 Mb, 3.6s)</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; == write_model: fy_day ===============================================</span></span>
 <span><span class="co">#&gt; project:   storage</span></span>
@@ -576,7 +576,7 @@ gets its own repository and model:</p>
 <span><span class="co">#&gt; logs:      output/log.csv, solver.log</span></span>
 <span><span class="co">#&gt; ----------------------------------------------------------------------</span></span>
 <span><span class="co">#&gt; writing GLPK files</span></span>
-<span><span class="co">#&gt; Model files written to runs/glpk  (8 files, 319 Kb, 0.2s)</span></span>
+<span><span class="co">#&gt; Model files written to runs/glpk  (8 files, 329.2 Kb, 0.5s)</span></span>
 <span><span class="co">#&gt; solving with GLPK</span></span>
 <span><span class="co">#&gt; reading the solution</span></span>
 <span><span class="co">#&gt; Duals: 24 constraint(s) in 451 row(s), reduced costs of 3 variable(s).</span></span>
@@ -1138,6 +1138,13 @@ this article does. <code>@varom</code> takes the same prefixes, by what
 each part moves or holds: <code>inp.varom</code> per unit charged,
 <code>out.varom</code> per unit discharged, <code>stg.varom</code> per
 unit held.</p>
+<p>The <code>year</code> column of <code>@invcost</code> is the year of
+building: a unit pays the price of the year it was built in until the
+investment is recovered. In <code>@fixom</code> and <code>@varom</code>
+it is the year of operation, and all standing capacity pays the rate of
+that year. When a price by <code>year</code> is enough and when a
+vintage is needed is discussed in <a href="variants.html#a-price-by-year-or-a-vintage">Vintages and
+clusters</a>.</p>
 <div class="sourceCode" id="cb15"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">STG_PRICED</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/storage.html">newStorage</a></span><span class="op">(</span></span>
 <span>  name      <span class="op">=</span> <span class="st">"STG_PRICED"</span>,</span>
@@ -1327,8 +1334,7 @@ can differ in cost without becoming two objects.</p>
 <span><span class="co">#&gt; 2   v2050        3200</span></span></code></pre></div>
 <p>Every slot that carries a <code>vintage</code> (or
 <code>cluster</code>) column can be split this way, so the two vintages
-differ only where you say they do. See the <a href="model-bricks.html">variants</a> material for how the two
-interact.</p>
+differ only where you say they do. See the <a href="variants.html">variants</a> material for how the two interact.</p>
 </div>
 <div class="section level2">
 <h2 id="reading-the-result-storage_duration">Reading the result: <code>storage_duration()</code><a class="anchor" aria-label="anchor" href="#reading-the-result-storage_duration"></a>
@@ -1418,7 +1424,7 @@ in the evening.</p>
 <span><span class="co">#&gt; == interpolate_model: solar_battery ==================================</span></span>
 <span><span class="co">#&gt; project:   storage</span></span>
 <span><span class="co">#&gt; model:     solar_battery (in memory)</span></span>
-<span><span class="co">#&gt; storage:   in memory, auto-switch to disk at 36.6 GB</span></span>
+<span><span class="co">#&gt; storage:   in memory, auto-switch to disk at 36.9 GB</span></span>
 <span><span class="co">#&gt; sparse:    TRUE</span></span>
 <span><span class="co">#&gt; prune:     TRUE</span></span>
 <span><span class="co">#&gt; fold:      none</span></span>
@@ -1427,11 +1433,11 @@ in the evening.</p>
 <span><span class="co">#&gt; (2/28) checking declarations                            (3/28) expanding vintage/cluster variants                                         (4/28) deriving storage part stock from fixed ratios                                                    (5/28) materializing commodity clusters                                       (6/28) materializing weather clusters                                     (7/28) materializing weather transforms                                       (8/28) collecting sets: object names                                    (9/28) collecting sets: process classes                                       (10/28) collecting sets: timeframes                                   (11/28) collecting sets: process inputs/outputs                                               (12/28) collecting sets: membership comm sets                                             (13/28) collecting sets: process regions                                        (14/28) building maps: membership + closure                                           (15/28) collecting sets: invest/stock windows                                             (16/28) settings parameters (discount, period length, timeslice share)                                                                      (17/28) building maps: calendar + lifespan                                          (18/28) ob2mi: interpolating 9 model objects                                            (19/28) interpolating parameters over milestone years                                                     (20/28) calendar-filter: restricting parameters to declared timeslices                                                                      (21/28) computing equivalent annual costs (EAC)                                               (22/28) building maps: value                            (23/28) building maps: filter                             (24/28) building maps: constraint                                 (25/28) prune: dropping flagged default-valued rows                                                   (26/28) building maps: cost aggregation                                       (27/28) validating parameters                             (28/28) computing model-size summary                                    ----------------------------------------------------------------------</span></span>
 <span><span class="co">#&gt; dimensions: 1 regions, 3 commodities, 6 processes, 1 years, 301 timeslices</span></span>
 <span><span class="co">#&gt; size: scenario 'solar_battery'</span></span>
-<span><span class="co">#&gt;   dimensions : 215 parameters, 367 maps, 17 sets</span></span>
+<span><span class="co">#&gt;   dimensions : 226 parameters, 380 maps, 17 sets</span></span>
 <span><span class="co">#&gt;   param rows : 2,088</span></span>
 <span><span class="co">#&gt;   estimate   : ~6,415 variables, ~7,269 constraints (from gating maps)</span></span>
 <span><span class="co">#&gt; ----------------------------------------------------------------------</span></span>
-<span><span class="co">#&gt; Scenario 'solar_battery' interpolated  (in memory, 6.9 Mb, 1.9s)</span></span>
+<span><span class="co">#&gt; Scenario 'solar_battery' interpolated  (in memory, 7.1 Mb, 3.7s)</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; == write_model: solar_battery ========================================</span></span>
 <span><span class="co">#&gt; project:   storage</span></span>
@@ -1442,7 +1448,7 @@ in the evening.</p>
 <span><span class="co">#&gt; logs:      output/log.csv, solver.log</span></span>
 <span><span class="co">#&gt; ----------------------------------------------------------------------</span></span>
 <span><span class="co">#&gt; writing GLPK files</span></span>
-<span><span class="co">#&gt; Model files written to runs/glpk  (8 files, 706.2 Kb, 0.4s)</span></span>
+<span><span class="co">#&gt; Model files written to runs/glpk  (8 files, 716.5 Kb, 0.7s)</span></span>
 <span><span class="co">#&gt; solving with GLPK</span></span>
 <span><span class="co">#&gt; reading the solution</span></span>
 <span><span class="co">#&gt; Duals: 26 constraint(s) in 2,257 row(s), reduced costs of 3 variable(s).</span></span>

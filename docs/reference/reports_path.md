@@ -38,7 +38,7 @@ Other options:
 [`get_default_solver()`](https://energyRt.org/reference/default_solver.md),
 [`get_exchange_format()`](https://energyRt.org/reference/exchange_format.md),
 [`get_project_root()`](https://energyRt.org/reference/project_root.md),
-[`get_storage_format()`](https://energyRt.org/reference/storage_format.md),
+[`get_save_format()`](https://energyRt.org/reference/save_format.md),
 [`isVerbose()`](https://energyRt.org/reference/isVerbose.md),
 [`set_log_file()`](https://energyRt.org/reference/log.md),
 [`set_option()`](https://energyRt.org/reference/en_option.md),
@@ -51,7 +51,7 @@ Other options:
 
 ``` r
 get_reports_path()
-#> [1] "C:/Users/admin/AppData/Local/Temp/RtmpwzZCoP/energyRt/reports"
+#> [1] "C:/Users/admin/AppData/Local/Temp/RtmpUrer8H/energyRt/reports"
 get_levcost_cache_path()
-#> [1] "C:/Users/admin/AppData/Local/Temp/RtmpwzZCoP/energyRt/levcosts"
+#> [1] "C:/Users/admin/AppData/Local/Temp/RtmpUrer8H/energyRt/levcosts"
 ```

@@ -1,7 +1,7 @@
 # Create an AC transmission line
 
 A `trade` object for a passive AC branch: a line whose flow is set by
-impedance rather than chosen. **\[experimental\]**
+impedance rather than chosen.
 
 ## Usage
 

@@ -7,8 +7,8 @@ reads IPC only, so `"parquet"` is available on the Pyomo path and
 refused on the Julia one.
 
 These files live for the duration of one solve, which is why the
-compression default is cheaper here than for storage
-([`get_storage_compression()`](https://energyRt.org/reference/storage_format.md)).
+compression default is cheaper here than for saved tables
+([`get_save_compression()`](https://energyRt.org/reference/save_format.md)).
 
 A solver preset's `export_format` / `import_format` overrides these
 options for that solve, and the two directions stay independent – Arrow
@@ -58,7 +58,7 @@ Other options:
 [`en_config_show()`](https://energyRt.org/reference/en_config_show.md),
 [`get_default_solver()`](https://energyRt.org/reference/default_solver.md),
 [`get_project_root()`](https://energyRt.org/reference/project_root.md),
-[`get_storage_format()`](https://energyRt.org/reference/storage_format.md),
+[`get_save_format()`](https://energyRt.org/reference/save_format.md),
 [`isVerbose()`](https://energyRt.org/reference/isVerbose.md),
 [`set_log_file()`](https://energyRt.org/reference/log.md),
 [`set_option()`](https://energyRt.org/reference/en_option.md),

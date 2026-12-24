@@ -13,7 +13,7 @@ and exports plot below zero; demand is overlaid as a line."><meta property="og:i
 
     <a class="navbar-brand me-2" href="../index.html">energyRt</a>
 
-    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Unreleased version">0.91.5.9031</small>
+    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Unreleased version">0.91.5.9032</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -132,12 +132,14 @@ columns. Implied automatically by <code>fill</code>/<code>facet</code>.</p></dd>
 
 <dt id="arg-fill">fill<a class="anchor" aria-label="anchor" href="#arg-fill"></a></dt>
 <dd><p>name of the column to colour the bars by (default <code>"process"</code>);
-<code>"vintage"</code> or <code>"cluster"</code> shows the composition of a variant group.</p></dd>
+<code>"vintage"</code> or <code>"cluster"</code> shows the composition of a variant group,
+<code>"comm"</code> the fuels of <code>type = "fuel"</code>.</p></dd>
 
 
 <dt id="arg-facet">facet<a class="anchor" aria-label="anchor" href="#arg-facet"></a></dt>
 <dd><p>name of the column to facet by. Defaults to <code>"region"</code> when the
-scenario has more than one region (the historical behaviour).</p></dd>
+scenario has more than one region; <code>"none"</code> draws the total of the
+regions in one panel.</p></dd>
 
 
 <dt id="arg-top-n">top_n<a class="anchor" aria-label="anchor" href="#arg-top-n"></a></dt>
@@ -155,7 +157,8 @@ carrier named in its description, else its own name. Processes of one
 carrier are drawn in shades of its colour, processes the palette has no
 carrier for in grey. <code>NULL</code> (default) is <code>"carriers"</code> where
 energypal is installed and the ggplot2 hues where it is not; <code>FALSE</code>
-always gives the ggplot2 hues. Used when the bars are coloured by process.</p></dd>
+always gives the ggplot2 hues. Used when the bars are coloured by process
+or by commodity.</p></dd>
 
 
 <dt id="arg-order">order<a class="anchor" aria-label="anchor" href="#arg-order"></a></dt>
@@ -211,6 +214,8 @@ profile is the first weather year's, named in the caption.</p></dd>
 <span class="r-in"><span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="va">scen</span>, <span class="st">"capacity"</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="va">scen</span>, <span class="st">"capacity"</span>, palette <span class="op">=</span> <span class="st">"carriers"</span><span class="op">)</span>  <span class="co"># by carrier</span></span></span>
 <span class="r-in"><span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="va">scen</span>, <span class="st">"capacity"</span>, fill <span class="op">=</span> <span class="st">"cluster"</span><span class="op">)</span>      <span class="co"># capacity by cluster</span></span></span>
+<span class="r-in"><span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="va">scen</span>, <span class="st">"fuel"</span>, fill <span class="op">=</span> <span class="st">"comm"</span><span class="op">)</span>             <span class="co"># by fuel</span></span></span>
+<span class="r-in"><span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="va">scen</span>, facet <span class="op">=</span> <span class="st">"none"</span><span class="op">)</span>                    <span class="co"># all regions together</span></span></span>
 <span class="r-in"><span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="va">scen</span>, <span class="st">"capacity"</span>, fill <span class="op">=</span> <span class="st">"vintage"</span>, facet <span class="op">=</span> <span class="st">"process"</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="op">}</span> <span class="co"># }</span></span></span>
 </code></pre></div>

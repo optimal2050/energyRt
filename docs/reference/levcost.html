@@ -13,7 +13,7 @@ without re-solving: levcost(lc, by_variant = "npv").'><meta property="og:image" 
 
     <a class="navbar-brand me-2" href="../index.html">energyRt</a>
 
-    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Unreleased version">0.91.5.9031</small>
+    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Unreleased version">0.91.5.9032</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -154,7 +154,9 @@ solved scenario.</p></dd>
 <dd><p>Named numeric vector <code>[commodity -&gt; cost]</code>
 for input commodities not found in <code>repo</code>. Auxiliary
 commodities consumed by the process (aux inputs) can be priced the
-same way; unnamed ones are supplied at zero cost.</p></dd>
+same way; unnamed ones are supplied at zero cost. The price of an
+auxiliary output of a <code>storage</code> or a <code>trade</code> is a credit,
+the component <code>export</code>; an unnamed one earns nothing.</p></dd>
 
 <dt><code>autocomplete</code></dt>
 <dd><p>Logical, default <code>FALSE</code>

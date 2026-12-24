@@ -99,7 +99,10 @@ A tidy data.frame with columns `scenario`, `type`, `process`, `flow`
 `capacity`, `new_capacity`), `comm`, `region`, `year`, `value`, and –
 when `timeslice` is given – `timeslice` (+ `hour` when parsable), plus
 any column named in `by`. Missing variables are skipped silently (e.g. a
-model without storage or trade).
+model without storage or trade). A storage that turns one commodity into
+another, such as a reservoir plant with water in and electricity out, is
+reported as `generation` of what it releases and `consumption` of what
+it takes in.
 
 ## Examples
 

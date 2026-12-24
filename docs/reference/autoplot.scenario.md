@@ -61,12 +61,14 @@ autoplot(
 - fill:
 
   name of the column to colour the bars by (default `"process"`);
-  `"vintage"` or `"cluster"` shows the composition of a variant group.
+  `"vintage"` or `"cluster"` shows the composition of a variant group,
+  `"comm"` the fuels of `type = "fuel"`.
 
 - facet:
 
   name of the column to facet by. Defaults to `"region"` when the
-  scenario has more than one region (the historical behaviour).
+  scenario has more than one region; `"none"` draws the total of the
+  regions in one panel.
 
 - top_n:
 
@@ -86,7 +88,7 @@ autoplot(
   no carrier for in grey. `NULL` (default) is `"carriers"` where
   energypal is installed and the ggplot2 hues where it is not; `FALSE`
   always gives the ggplot2 hues. Used when the bars are coloured by
-  process.
+  process or by commodity.
 
 - order:
 
@@ -142,6 +144,8 @@ autoplot(scen, "generation", timeslice = "^SUM_")     # summer-day dispatch
 autoplot(scen, "capacity")
 autoplot(scen, "capacity", palette = "carriers")  # by carrier
 autoplot(scen, "capacity", fill = "cluster")      # capacity by cluster
+autoplot(scen, "fuel", fill = "comm")             # by fuel
+autoplot(scen, facet = "none")                    # all regions together
 autoplot(scen, "capacity", fill = "vintage", facet = "process")
 } # }
 ```

@@ -284,7 +284,9 @@ newStorage(
 
   year
 
-  : integer. Year to apply the parameter, NA for every year.
+  : integer. Year of operation, NA for every year. Applies to all
+    capacity operating in that year, whenever it was built. For values
+    that depend on the build year, use `vintage`.
 
   timeslice
 
@@ -435,8 +437,9 @@ newStorage(
   pho2ainp
 
   : numeric. Aux commodity CONSUMED when capacity reaches the END OF ITS
-    LIFE (demolition energy, labour). Multiplies the per-year phase-out
-    FLOW, so the charge lands ONCE – in the milestone where the capacity
+    LIFE (demolition energy, labour), per unit of ENERGY (storing-part)
+    capacity, vStoragePhaseOut. Multiplies the per-year phase-out FLOW,
+    so the charge lands ONCE – in the milestone where the capacity
     disappears – not every year it stood. The value is per YEAR: it is
     spread over the auxiliary commodity's timeslices by their share of
     the year, so the slices add up to it.
@@ -444,27 +447,31 @@ newStorage(
   pho2aout
 
   : numeric. Aux commodity RELEASED when capacity reaches the END OF ITS
-    LIFE (demolition waste, recovered material). Fires even when
+    LIFE (demolition waste, recovered material), per unit of ENERGY
+    (storing-part) capacity, vStoragePhaseOut. Fires even when
     `optimizeRetirement` is FALSE, which is the usual case. The value is
     per YEAR: it is spread over the auxiliary commodity's timeslices by
     their share of the year, so the slices add up to it.
 
   ret2ainp
 
-  : numeric. Aux commodity CONSUMED when capacity is retired EARLY.
-    Separate from `pho2ainp` because the two differ physically:
-    scrapping an intact plant is not the same job as demolishing a
-    worn-out one. The value is per YEAR: it is spread over the auxiliary
-    commodity's timeslices by their share of the year, so the slices add
-    up to it.
+  : numeric. Aux commodity CONSUMED when capacity is retired EARLY, per
+    unit of DISCHARGING (output-part) capacity, vStorageOutRetiredStock
+    and vStorageOutRetiredNewCap. Separate from `pho2ainp` because the
+    two differ physically: scrapping an intact plant is not the same job
+    as demolishing a worn-out one. The value is per YEAR: it is spread
+    over the auxiliary commodity's timeslices by their share of the
+    year, so the slices add up to it.
 
   ret2aout
 
   : numeric. Aux commodity RELEASED when capacity is retired EARLY
-    (scrap). Usually LARGER than `pho2aout`: a plant retired before its
-    time is still largely intact, so more material is recoverable. The
-    value is per YEAR: it is spread over the auxiliary commodity's
-    timeslices by their share of the year, so the slices add up to it.
+    (scrap), per unit of DISCHARGING (output-part) capacity,
+    vStorageOutRetiredStock and vStorageOutRetiredNewCap. Usually LARGER
+    than `pho2aout`: a plant retired before its time is still largely
+    intact, so more material is recoverable. The value is per YEAR: it
+    is spread over the auxiliary commodity's timeslices by their share
+    of the year, so the slices add up to it.
 
   ncap2stg
 
@@ -501,7 +508,9 @@ newStorage(
 
   year
 
-  : integer. Year to apply the parameter, NA for every year.
+  : integer. Year of operation, NA for every year. Applies to all
+    capacity operating in that year, whenever it was built. For values
+    that depend on the build year, use `vintage`.
 
   timeslice
 
@@ -575,7 +584,9 @@ newStorage(
 
   year
 
-  : integer. Year to apply the parameter, NA for every year.
+  : integer. Year of operation, NA for every year. All capacity standing
+    in that year pays this rate, whenever it was built. For a rate that
+    depends on the build year, use `vintage`.
 
   out.fixom
 
@@ -612,7 +623,9 @@ newStorage(
 
   year
 
-  : integer. Year to apply the parameter, NA for every year.
+  : integer. Year of operation, NA for every year. Applies to all
+    capacity operating in that year, whenever it was built. For values
+    that depend on the build year, use `vintage`.
 
   timeslice
 
@@ -699,7 +712,12 @@ newStorage(
 
   year
 
-  : integer. Year to apply the parameter, NA for every year.
+  : integer. Year of building, NA for every year. A unit pays the
+    annuity of the year it was built in (the `invcost`, `wacc`,
+    `payback` and `eac` columns) until the investment is recovered; a
+    change in later years applies only to units built later. `*retcost`
+    applies in the year of retirement. For units that differ by build
+    year in other parameters too, see the `vintage` slot.
 
   out.invcost
 
@@ -1042,6 +1060,9 @@ newStorage(
   and `olife` slots. A vintage is a separately investable variant that
   keeps the characteristics of its build year for its whole life – for
   storage typically a falling capex and a rising round-trip efficiency.
+  Vintages are for units that differ by build year in more than the
+  investment cost: a cost that only changes over time can be given in
+  `invcost` by `year`, without adding processes.
 
   vintage
 
@@ -1068,8 +1089,8 @@ newStorage(
 
   olife
 
-  : integer. Operational life of the storage in years, applicable to new
-    investment only.
+  : numeric. Operational life of the storage in whole years, applicable
+    to new investment only, default is 1. `Inf` means it never retires.
 
 - duration:
 

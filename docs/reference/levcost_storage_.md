@@ -52,8 +52,9 @@ levcost_storage_(
 
   Prices of the charging commodity and of the auxiliary inputs (`@aeff`,
   `*2ainp`), which add to the component `input`: named values in
-  `fuel_costs`, else the supplies in `repo`. Auxiliary outputs earn
-  nothing.
+  `fuel_costs`, else the supplies in `repo`. An auxiliary output
+  (`*2aout`) named in `fuel_costs` earns its price, the component
+  `export` (negative).
 
 - discount, base_year, horizon, region, solver, method, verbose:
 

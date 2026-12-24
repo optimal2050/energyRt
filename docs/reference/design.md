@@ -71,7 +71,7 @@ design(ECOAL)
 #>     cinp2use = 0.1
 #>   ),
 #>   vintage = data.frame(
-#>     olife = 30L
+#>     olife = 30
 #>   ),
 #>   cap2act = 8760,
 #>   region = c("R1", "R2")

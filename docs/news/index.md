@@ -43,9 +43,43 @@ and debugging continue. Upgrading from 0.50 is not a drop-in: see
   component `input`; it left them out. The auxiliary inputs of a storage
   are counted in the same way.
 
+- [`levcost()`](https://energyRt.org/reference/levcost.md) of a storage
+  or a trade credits an auxiliary output that has a price in
+  `fuel_costs`, as the component `export`; it earned nothing.
+
+- [`levcost()`](https://energyRt.org/reference/levcost.md) of a storage
+  or a trade counts the auxiliary flows at the end of life (`pho2ainp`,
+  `pho2aout`) also when the life ends with the horizon, as it does by
+  default, discounted to the year after. They were left out.
+
+- [`levcost()`](https://energyRt.org/reference/levcost.md) of a storage
+  or a trade whose investment cost changes over the years charges each
+  unit at the cost of the year it was built, for its whole life; every
+  year was charged at its own cost unless the solver was used.
+
 - Storage capacity leaves the model when its `olife` ends; it stayed to
   the end of the horizon. Results change in models with a storage and a
   horizon longer than its life.
+
+- `autoplot(scen, "fuel")` names the unit of the fuels on its axis, and
+  `fill = "comm"` colours the bars by fuel, in the colours of the
+  carriers; the axis said `ELC input, GWh`.
+
+- `autoplot(scen, facet = "none")` draws the total of all regions, with
+  the total demand; the demand was marked region by region.
+
+- The charger and the reservoir of a storage retire at the end of
+  `olife` in GAMS and multimod too; the life was compared with the
+  number of milestones, and they stayed. Total cost was too low in
+  models with such a storage and a horizon longer than its life.
+
+- `olife = Inf` in
+  [`newTechnology()`](https://energyRt.org/reference/technology.md),
+  [`newStorage()`](https://energyRt.org/reference/storage.md),
+  [`newTrade()`](https://energyRt.org/reference/newTrade.md) and
+  [`update()`](https://energyRt.org/reference/update.md) means a process
+  that never retires; it was dropped, and the process got the default
+  life of one year.
 
 - A capacity link of a trade (`ncap2*`, `pho2*`, `ret2*` in `aeff`)
   without a `region` is an error; it was ignored, or charged at the
@@ -58,10 +92,11 @@ and debugging continue. Upgrading from 0.50 is not a drop-in: see
   also lists a `combustion` beyond 1 or -1 and says why an input is
   listed, in the column `issue`.
 
-- [`draw()`](https://energyRt.org/reference/draw.md) of a storage writes
-  the values of its auxiliary and weather flows inside the box where
-  there is room; it also shows `out.waf.*`, the `weff` factors,
-  `ncap2stg` and `cap2act`.
+- [`draw()`](https://energyRt.org/reference/draw.md) of a storage keeps
+  the charger, reservoir and discharger in place whatever flows it has.
+  The value of an auxiliary or weather flow stands beside its arrow
+  where there is room, and in the box of its part otherwise. It also
+  shows `out.waf.*`, the `weff` factors, `ncap2stg` and `cap2act`.
 
 - [`draw()`](https://energyRt.org/reference/draw.md) of a trade shows
   `af.*`, `afs.*`, `wteff`, the costs of the route and of its ends, and
@@ -85,6 +120,34 @@ and debugging continue. Upgrading from 0.50 is not a drop-in: see
   [`interpolate_model()`](https://energyRt.org/reference/interpolate_model.md)
   names a removed emission that still has a limit.
 
+- Imports and exports can follow a weather series:
+  `newImport(weather = )` and `newExport(weather = )` multiply `imp.*`
+  by `wimp.*` and `exp.*` by `wexp.*` times the series in each timeslice
+  and weather year; `wprice` scales the price. Models interpolated
+  before need
+  [`interpolate_model()`](https://energyRt.org/reference/interpolate_model.md)
+  again.
+
+- A gap in a weather series is an error in every class:
+  [`interpolate_model()`](https://energyRt.org/reference/interpolate_model.md)
+  names the process, the region and the timeslices. It used to read as 0
+  in supplies, storages and trades, and in all classes when only some
+  regions had the gap. Add the rows (0 is a valid value) or give
+  `newWeather(defVal = 0)`.
+
+- `defVal` of a weather series now fills its missing timeslices and
+  regions; it was stored and not used. `config@defVal$pWeather` does so
+  for all series of a model.
+
+- A trade row that names only `src` or only `dst` holds for the routes
+  with that end; it was applied to every route of the trade. A weather
+  link of a trade without `src` and `dst` now holds for all its routes:
+  `waf` had no effect and `wafs` stopped with an error.
+
+- `autoplot(param = )` picks the parameters of the year chart of a
+  supply, technology, storage, import or export; it was read by the maps
+  only. The report of a demand shows its weather links.
+
 - Efficiencies can follow a weather series: `wcinp2use`, `wuse2cact`,
   `wcact2cout`, `wcinp2ginp`, `wginp2use` in a technology’s `@weather`,
   `inp.weff`, `out.weff`, `stg.weff` in a storage’s and `wteff` in a
@@ -106,9 +169,8 @@ and debugging continue. Upgrading from 0.50 is not a drop-in: see
   finest geoframe, the way a calendar supplies the timeslices and a
   horizon the years. An explicit `region` wins, and clearing the
   geoscale does not clear the regions. A one-geoframe
-  [`geoscale_from_leaftable()`](https://optimal2050.github.io/geoscales/r/reference/geoscale_from_leaftable.html)
-  is therefore a flat region declaration, and neither constructor needs
-  geometry.
+  `geoscale_from_leaftable()` is therefore a flat region declaration,
+  and neither constructor needs geometry.
 
 - `demand@growth` scales a demand by year and region: the base-year
   shape times a factor per milestone, interpolated `back.inter.forth`
@@ -125,9 +187,9 @@ and debugging continue. Upgrading from 0.50 is not a drop-in: see
   base year flat across the milestones. Every result of it moves.
 
 - The TOPIA steam plants no longer dispatch as peakers: nuclear runs at
-  a fixed 95% of capacity, and coal and the solid-fuel plant carry a
-  minimum load (0.40, 0.30), ramp times (8 h, 6 h) and an annual
-  load-factor cap of 0.85.
+  a fixed 95% of capacity, and coal and the solid-fuel plant carry ramp
+  times (8 h, 6 h), an annual load-factor cap of 0.85 and a minimum load
+  (0.40, 0.30), which coal has in the base year only.
   [`build_topia()`](https://energyRt.org/reference/build_topia.md) gains
   `thermal_limits`; `FALSE` lifts the hourly limits.
 
@@ -416,6 +478,19 @@ and debugging continue. Upgrading from 0.50 is not a drop-in: see
   2026-2027, then five-year periods to 2050. The model stays on
   `BY2025_50_by10`. Solar, wind and the first electrolyser vintage are
   on offer from 2026.
+
+- [`getMix()`](https://energyRt.org/reference/getMix.md) reports a
+  storage that turns one commodity into another, such as a reservoir
+  plant, as `generation` of what it releases and `consumption` of what
+  it takes in; the charts and reports built on it follow. Batteries and
+  other stores keep `storage-in` and `storage-out`.
+
+- TOPIA’s hydropower in `R05` is a reservoir plant, `STG_HYD`: a storage
+  that takes the river inflow and gives electricity, 12 GW with 100
+  hours of water. `EHYD` is the run-of-river plant of `R07`.
+  `build_topia(techs = )` selects `STG_HYD` with the technologies, and a
+  single `storage_duration` or `storage_inp2out` leaves its reservoir as
+  it is.
 
 - TOPIA’s hydrogen export market grows from 5% of the terminals’
   throughput in 2027 to all of it in 2050.
@@ -1500,7 +1575,7 @@ and debugging continue. Upgrading from 0.50 is not a drop-in: see
 - Stored tables carry their SET columns as Arrow dictionaries – integer
   codes plus one copy of each label, with the declared set as the levels
   – so the files are much smaller and faster to read.
-  `set_storage_dictionary(FALSE)` turns it off.
+  `set_save_dictionary(FALSE)` turns it off.
 
 - The encoding is only at the file boundary:
   [`obj2mem()`](https://energyRt.org/reference/obj2mem.md) decodes, so
@@ -1796,6 +1871,14 @@ and debugging continue. Upgrading from 0.50 is not a drop-in: see
   the `wyear` column is unchanged. A model saved earlier keeps its
   values.
 
+- The settings of saved tables are renamed: `set_storage_format()`,
+  `set_storage_compression()`, `set_storage_compression_level()`,
+  `set_storage_dictionary()` and their `get_` forms are
+  [`set_save_format()`](https://energyRt.org/reference/save_format.md)
+  and so on, and the options `storage_*` are `save_*`
+  (`energyRt.save_format`, `ENERGYRT_SAVE_FORMAT`). The old names are
+  not read.
+
 - [`check_geoscale_regions()`](https://energyRt.org/reference/check_geoscale_regions.md)
   stops with an error on a model region the geoscale lacks; it warned.
 
@@ -1847,7 +1930,7 @@ and debugging continue. Upgrading from 0.50 is not a drop-in: see
   preset. A stored solver spec with `where = "remote"` stops and names
   `mmcloud`.
 
-- The Arrow IPC format is called `"arrow"` in `storage_format`,
+- The Arrow IPC format is called `"arrow"` in `save_format`,
   `exchange_format` and a solver’s `export_format`/`import_format`; it
   was `"feather"`. `"feather"` is still accepted, with a note, and
   stores and runs written under that name read as before.
@@ -2154,8 +2237,9 @@ and debugging continue. Upgrading from 0.50 is not a drop-in: see
 - `weather@defVal`, `tax@defVal` and `subsidy@defVal` are the override
   table above, not a number. The `defVal =` argument is unchanged – a
   bare number folds into the column the class owns (`wval`; a levy’s
-  `inp`/`out`/`bal`), and `defVal = 0` equals the catalogue default and
-  so records nothing. The three slots were **inert**: nothing read a
+  `inp`/`out`/`bal`), and a value equal to the catalogue default records
+  nothing, except on a weather series, where `defVal = 0` states the
+  value of its gaps. The three slots were **inert**: nothing read a
   levy’s, and a weather’s reached no parameter, so this gives them the
   effect they always described.
 
@@ -2277,7 +2361,7 @@ and debugging continue. Upgrading from 0.50 is not a drop-in: see
   deprecations are removed.
 
 - The Julia and Python backends exchange Arrow files (`Arrow.jl`,
-  `pyarrow`); `arrow_format` is split into `storage_format` and
+  `pyarrow`); `arrow_format` is split into `save_format` and
   `exchange_format`.
 
 - UTOPIA is TOPIA (regions `W1`/`W2`, `C1`-`C6`, `E1`-`E3`); the test
@@ -2343,6 +2427,11 @@ and debugging continue. Upgrading from 0.50 is not a drop-in: see
   profiles are built for; `"m12_h24"` and `"topia_seasons"` are removed.
 
 ### Bug fixes
+
+- [`prepare_for_sharing()`](https://energyRt.org/reference/prepare_for_sharing.md)
+  warns about dropped custom costs only when the scenario has some, and
+  the copy keeps its cost equation; it warned for every scenario and
+  dropped the equation.
 
 - [`levcost()`](https://energyRt.org/reference/levcost.md) prices a
   technology that declares an availability under its weather factor
@@ -2995,8 +3084,7 @@ and debugging continue. Upgrading from 0.50 is not a drop-in: see
   defined by a rule, and nothing of an object saved on disk – and
   reported “no contradiction” instead of checking, silently, on exactly
   the large models where it matters. Every query now goes through
-  `get_data_slot()` and
-  [`get_lazy_data()`](https://optimal2050.github.io/multimod/r/reference/get_lazy_data.html).
+  `get_data_slot()` and `get_lazy_data()`.
 
 - [`open_project()`](https://energyRt.org/reference/accessors.md)
   returns the option values it replaced, as documented. It collected

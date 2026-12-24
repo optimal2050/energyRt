@@ -108,28 +108,28 @@ Other model size:
 topia_elc <- topia$modules$electricity
 size(topia_elc$repo)
 #> size: repository 'topia'
-#>   memory     : 23.3 Mb
-#>   dimensions : 56 objects, 526,459 rows
+#>   memory     : 23.4 Mb
+#>   dimensions : 57 objects, 526,475 rows
 #>                 objects     rows
 #>     commodity        11       16
 #>     demand            1       18
 #>     export            1       33
 #>     import            3       31
-#>     storage           2       30
+#>     storage           3       46
 #>     supply            8      190
 #>     technology        9      279
 #>     trade            17      218
 #>     weather           4  525,644
 size(topia_elc$repo@data$ECOA)
 #> size: technology 'ECOA'
-#>   memory     : 37.5 Kb
-#>   dimensions : 12 tables, 36 rows
+#>   memory     : 38.4 Kb
+#>   dimensions : 12 tables, 38 rows
 #>     capacity       24
+#>     af              3
 #>     ceff            2
 #>     input           1
 #>     output          1
 #>     units           1
-#>     af              1
 #>     afs             1
 #>     fixom           1
 #>     invcost         1
@@ -153,14 +153,14 @@ mod <- newModel("TOPIA", data = topia_elc$repo,
 mod <- setGeoscale(mod, topia_elc$geoscale)
 size(mod)
 #> size: model 'TOPIA'
-#>   memory     : 23.4 Mb
-#>   dimensions : 12 regions, 96 timeslices, 4 milestone years, 56 objects, 526,459 rows
+#>   memory     : 23.5 Mb
+#>   dimensions : 12 regions, 96 timeslices, 4 milestone years, 57 objects, 526,475 rows
 #>                 objects     rows
 #>     commodity        11       16
 #>     demand            1       18
 #>     export            1       33
 #>     import            3       31
-#>     storage           2       30
+#>     storage           3       46
 #>     supply            8      190
 #>     technology        9      279
 #>     trade            17      218
@@ -171,7 +171,7 @@ scen <- interpolate_model(mod, name = "EX")
 #> == interpolate_model: EX =============================================
 #> project:   energyRt
 #> model:     TOPIA (in memory)
-#> storage:   in memory, auto-switch to disk at 25.5 GB
+#> storage:   in memory, auto-switch to disk at 38.1 GB
 #> sparse:    TRUE
 #> prune:     TRUE
 #> fold:      none
@@ -191,7 +191,7 @@ scen <- interpolate_model(mod, name = "EX")
 #>   SUP_GAS into SUP_GAS_CLS1, SUP_GAS_CLS2, SUP_GAS_CLS3
 #>   ... 6 more; verbose = 2 lists all
 #> (4/29) deriving storage part stock from fixed ratios
-#>   4 part stock value(s) derived from fixed ratios in 1 storage object(s): STG_ELC_VIN2025
+#>   6 part stock value(s) derived from fixed ratios in 2 storage object(s): STG_HYD, STG_ELC_VIN2025
 #> (5/29) materializing commodity clusters
 #> (6/29) materializing weather clusters
 #> (7/29) materializing weather transforms
@@ -205,35 +205,35 @@ scen <- interpolate_model(mod, name = "EX")
 #> (15/29) collecting sets: invest/stock windows
 #> (16/29) settings parameters (discount, period length, timeslice share)
 #> (17/29) building maps: calendar + lifespan
-#> (18/29) ob2mi: interpolating 92 model objects
+#> (18/29) ob2mi: interpolating 93 model objects
 #> (19/29) interpolating parameters over milestone years
 #> (20/29) calendar-filter: restricting parameters to declared timeslices
 #> (21/29) computing equivalent annual costs (EAC)
 #> (22/29) building maps: value
 #> (23/29) building maps: filter
 #> (24/29) building maps: constraint
-#> (25/29) base-year pin: 51 object(s) in 2025
+#> (25/29) base-year pin: 52 object(s) in 2025
 #> (26/29) prune: dropping flagged default-valued rows
 #> (27/29) building maps: cost aggregation
 #> (28/29) validating parameters
 #> (29/29) computing model-size summary
 #> ----------------------------------------------------------------------
-#> dimensions: 18 regions, 13 commodities, 72 processes, 4 years, 101 timeslices
+#> dimensions: 18 regions, 13 commodities, 73 processes, 4 years, 101 timeslices
 #> size: scenario 'EX'
-#>   dimensions : 224 parameters, 386 maps, 17 sets
-#>   param rows : 164,886
-#>   estimate   : ~238,645 variables, ~275,082 constraints (from gating maps)
+#>   dimensions : 226 parameters, 390 maps, 17 sets
+#>   param rows : 162,225
+#>   estimate   : ~238,661 variables, ~272,414 constraints (from gating maps)
 #> ----------------------------------------------------------------------
-#> Scenario 'EX' interpolated  (in memory, 45.6 Mb, 8.9s)
+#> Scenario 'EX' interpolated  (in memory, 45.7 Mb, 6.4s)
 size(scen, top_n = 5)
 #> size: scenario 'EX'
-#>   memory     : 45.6 Mb
-#>   dimensions : 224 parameters, 386 maps, 17 sets
-#>   param rows : 164,886
-#>   estimate   : ~238,645 variables, ~275,082 constraints (from gating maps)
+#>   memory     : 45.7 Mb
+#>   dimensions : 226 parameters, 390 maps, 17 sets
+#>   param rows : 162,225
+#>   estimate   : ~238,661 variables, ~272,414 constraints (from gating maps)
 #>   top parameters by rows:
-#>     pTechAf        24,576
 #>     pTechCinp2use  23,424
+#>     pTechAf        21,120
 #>     pWeather       19,024
 #>     pTradeIrVarom  10,772
 #>     pTradeIrEff    10,772

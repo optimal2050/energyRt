@@ -29,7 +29,7 @@ Other options:
 [`en_config_show()`](https://energyRt.org/reference/en_config_show.md),
 [`get_exchange_format()`](https://energyRt.org/reference/exchange_format.md),
 [`get_project_root()`](https://energyRt.org/reference/project_root.md),
-[`get_storage_format()`](https://energyRt.org/reference/storage_format.md),
+[`get_save_format()`](https://energyRt.org/reference/save_format.md),
 [`isVerbose()`](https://energyRt.org/reference/isVerbose.md),
 [`set_log_file()`](https://energyRt.org/reference/log.md),
 [`set_option()`](https://energyRt.org/reference/en_option.md),

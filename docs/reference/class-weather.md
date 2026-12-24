@@ -55,15 +55,15 @@ or replaced for different scenarios.
 
 - `defVal`:
 
-  data.frame. Optional per-object override of a parameter's DEFAULT,
-  keyed by the short column name the value is written under –
-  `defVal$af.up <- 1` on a technology, `defVal$wval <- 3` on a weather
-  series. Empty by default, and one column per override. A parameter
-  name also works and is resolved (`pTechAf.up`, or `pTechAf` for both
-  bounds). A key that names no column or parameter of this class is an
-  error, not a silent no-op. This is the last of three layers: the
-  catalogue (`data-raw/parameters.yml`), then `config@defVal`, then
-  this; a value equal to what the layer before it says records nothing.
+  data.frame. The value of the timeslices and regions the series gives
+  no row for: `defVal = 0` in
+  [`newWeather()`](https://energyRt.org/reference/newWeather.md) for a
+  solar profile without its night hours, stored as `defVal$wval`.
+  Recommended whenever rows are left out: with no `defVal`, a missing
+  timeslice or region that a process reads is an error. It fills the
+  timeslices of the series' own `timeframe`, and the regions without
+  rows when `region` is empty. `config@defVal$pWeather` sets it for
+  every series of a model that has none of its own.
 
 - `cluster`:
 
@@ -109,7 +109,9 @@ or replaced for different scenarios.
 
 - `weather`:
 
-  data.frame. Weather factor values.
+  data.frame. Weather factor values. Every timeslice and region a
+  process reads needs a value, 0 included, in that timeslice or region
+  or in a coarser one; `defVal` gives the value of the missing ones.
 
   cluster
 

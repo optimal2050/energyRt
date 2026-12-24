@@ -83,7 +83,9 @@ levcost(object, comm, name, by_variant = FALSE, ...)
   : Named numeric vector `[commodity -> cost]` for input commodities not
     found in `repo`. Auxiliary commodities consumed by the process (aux
     inputs) can be priced the same way; unnamed ones are supplied at
-    zero cost.
+    zero cost. The price of an auxiliary output of a `storage` or a
+    `trade` is a credit, the component `export`; an unnamed one earns
+    nothing.
 
   `autocomplete`
 

@@ -55,9 +55,10 @@ cat(process_spec_code(spec))
 #>     use2cact = c(NA, 277.7778),
 #>     stringsAsFactors = FALSE),
 #>   af = data.frame(
-#>     `af.lo` = c(0.4),
-#>     rampup = c(8),
-#>     rampdown = c(8),
+#>     year = c(2025, 2026, NA),
+#>     `af.lo` = c(0.4, 0.0, NA),
+#>     rampup = c(NA, NA,  8),
+#>     rampdown = c(NA, NA,  8),
 #>     stringsAsFactors = FALSE),
 #>   afs = data.frame(
 #>     timeslice = c("ANNUAL"),

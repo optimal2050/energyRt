@@ -7,7 +7,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">energyRt</a>
 
-    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Unreleased version">0.91.5.9031</small>
+    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Unreleased version">0.91.5.9032</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -71,9 +71,11 @@
       <div class="section-desc"></div>
 
       <dl><dt><a href="cheatsheet-at-a-glance.html">Cheat sheet: At a glance</a></dt>
-        <dd><p>energyRt and the software around it: where data comes from, where the problem is solved, where results go, and the functions on each boundary</p>
+        <dd><p>energyRt and the software around it: where data comes from, where the problem is solved, where results go, and how to install and check it</p>
         </dd><dt><a href="cheatsheet-bricks.html">Cheat sheet: Model bricks</a></dt>
         <dd><p>Commodities, processes, policies and containers – what each brick is, how its data are written, and how the commodity balance ties them together</p>
+        </dd><dt><a href="cheatsheet-commodity.html">Cheat sheet: Commodity</a></dt>
+        <dd><p>What flows between the processes: a fuel, electricity, heat, land, an emission. Every commodity has <strong>one balance</strong> per region, year and timeslice</p>
         </dd><dt><a href="cheatsheet-constraints.html">Cheat sheet: Custom constraints</a></dt>
         <dd><p>Linear rules across the model’s variables – caps, shares, targets – and extra costs in the objective</p>
         </dd><dt><a href="cheatsheet-diagnostics.html">Cheat sheet: Diagnostics</a></dt>
@@ -86,6 +88,8 @@
         <dd><p>The cost of a unit of output: before solving, from an object and the prices around it; after solving, from what the model built and ran</p>
         </dd><dt><a href="cheatsheet-parameters.html">Cheat sheet: Parameters</a></dt>
         <dd><p>The solver’s input: every value parameter, the slot column it is read from, its default and dimensions – and how defaults, interpolation and derived values work</p>
+        </dd><dt><a href="cheatsheet-projects.html">Cheat sheet: Project space</a></dt>
+        <dd><p>The project folder: where models, repositories, datasets, scenarios and reports are stored, and the functions that save, load, version, copy and share them</p>
         </dd><dt><a href="cheatsheet-reports.html">Cheat sheet: Reports</a></dt>
         <dd><p>One call turns an object, a model, a solved scenario or a comparison into a document: HTML, PDF, Word or LaTeX</p>
         </dd><dt><a href="cheatsheet-results.html">Cheat sheet: Results</a></dt>
@@ -96,8 +100,8 @@
         <dd><p>Regions and their hierarchy (geoscale): where commodities balance, where processes sit, and how to coarsen or cut a model</p>
         </dd><dt><a href="cheatsheet-storage.html">Cheat sheet: Storage</a></dt>
         <dd><p><strong>storage</strong>: the energyRt class of processes that move a commodity between timeslices with a charger, a reservoir and a discharger, each with its own capacity and cost</p>
-        </dd><dt><a href="cheatsheet-supply-demand.html">Cheat sheet: Supply &amp; demand</a></dt>
-        <dd><p>Where commodities enter and leave the model: domestic sources, resources, price steps and exogenous demand</p>
+        </dd><dt><a href="cheatsheet-supply-demand.html">Cheat sheet: Supply, demand, import &amp; export</a></dt>
+        <dd><p>The energyRt classes at the edges of the model: <strong>supply</strong> and <strong>import</strong> bring a commodity in, <strong>demand</strong> and <strong>export</strong> take it out</p>
         </dd><dt><a href="cheatsheet-technology.html">Cheat sheet: Technology</a></dt>
         <dd><p><strong>technology</strong>: the energyRt class of processes that convert input commodities into outputs, with their parameters, auxiliary flows, weather factors, and emissions from fuel combustion</p>
         </dd><dt><a href="cheatsheet-time.html">Cheat sheet: Time resolution</a></dt>
@@ -105,7 +109,7 @@
         </dd><dt><a href="cheatsheet-topia.html">Cheat sheet: TOPIA, the example model</a></dt>
         <dd><p>A country of 12 provinces in 5 zones, shipped with the package: what is in it, and how to build, cut, solve and vary it</p>
         </dd><dt><a href="cheatsheet-trade.html">Cheat sheet: Trade</a></dt>
-        <dd><p>Between regions (trade, AC lines, DC links) and with the rest of the world (import, export)</p>
+        <dd><p><strong>trade</strong>: the energyRt class of processes that move a commodity between regions along directed routes, with losses, one capacity for all routes, and costs paid at the ends</p>
         </dd><dt><a href="cheatsheet-variables.html">Cheat sheet: Variables</a></dt>
         <dd><p>The solver’s unknowns: every model variable by what it belongs to, which are free, and how the costs add up to the objective</p>
         </dd><dt><a href="cheatsheet-variants.html">Cheat sheet: Vintages &amp; clusters</a></dt>
@@ -115,7 +119,7 @@
         </dd><dt><a href="cheatsheet-weather.html">Cheat sheet: Weather factors</a></dt>
         <dd><p>Exogenous series by region, year and timeslice that scale what a process can do: capacity factors, inflows, resource availability</p>
         </dd><dt><a href="cheatsheet-workflow.html">Cheat sheet: Workflow &amp; scenarios</a></dt>
-        <dd><p>From a project folder to stored results: projects, the round trip, runs and scope variants, the registry, and what changed between two models</p>
+        <dd><p>From a model to compared scenarios: the stages, runs and scope variants, what changed between two models, and sequences of solves</p>
         </dd><dt><a href="cheatsheets.html">Cheat sheets</a></dt>
         <dd>
         </dd><dt><a href="debugging.html">Validating and debugging a model</a></dt>

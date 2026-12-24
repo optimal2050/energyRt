@@ -1,7 +1,7 @@
 # An S4 class to represent a custom constraint.
 
 Class `constraint` is used to define custom constraints in the
-optimization problem. **\[experimental\]**
+optimization problem.
 
 Class `summand` stores information about linear terms (a multiplier and
 a variable) in the `lhs` of the constraint class. It is auto-created by

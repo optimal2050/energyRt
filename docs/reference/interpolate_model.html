@@ -17,7 +17,7 @@ solve_scenario()."><meta property="og:image" content="https://energyRt.org/logo.
 
     <a class="navbar-brand me-2" href="../index.html">energyRt</a>
 
-    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Unreleased version">0.91.5.9031</small>
+    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Unreleased version">0.91.5.9032</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -470,7 +470,7 @@ are reused for the objects it holds (set by <code>base</code>).</p></dd>
 <span class="r-out co"><span class="r-pr">#&gt;</span> == interpolate_model: REF ============================================</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> project:   energyRt</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> model:     TOPIA (in memory)</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> storage:   in memory, auto-switch to disk at 25.3 GB</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> storage:   in memory, auto-switch to disk at 38.1 GB</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> sparse:    TRUE</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> prune:     TRUE</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> fold:      none</span>
@@ -490,7 +490,7 @@ are reused for the objects it holds (set by <code>base</code>).</p></dd>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   SUP_GAS into SUP_GAS_CLS1, SUP_GAS_CLS2, SUP_GAS_CLS3</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   ... 6 more; verbose = 2 lists all</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> (4/29) deriving storage part stock from fixed ratios</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   4 part stock value(s) derived from fixed ratios in 1 storage object(s): STG_ELC_VIN2025</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   6 part stock value(s) derived from fixed ratios in 2 storage object(s): STG_HYD, STG_ELC_VIN2025</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> (5/29) materializing commodity clusters</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> (6/29) materializing weather clusters</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> (7/29) materializing weather transforms</span>
@@ -504,26 +504,26 @@ are reused for the objects it holds (set by <code>base</code>).</p></dd>
 <span class="r-out co"><span class="r-pr">#&gt;</span> (15/29) collecting sets: invest/stock windows</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> (16/29) settings parameters (discount, period length, timeslice share)</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> (17/29) building maps: calendar + lifespan</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> (18/29) ob2mi: interpolating 92 model objects</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> (18/29) ob2mi: interpolating 93 model objects</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> (19/29) interpolating parameters over milestone years</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> (20/29) calendar-filter: restricting parameters to declared timeslices</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> (21/29) computing equivalent annual costs (EAC)</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> (22/29) building maps: value</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> (23/29) building maps: filter</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> (24/29) building maps: constraint</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> (25/29) base-year pin: 51 object(s) in 2025</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> (25/29) base-year pin: 52 object(s) in 2025</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> (26/29) prune: dropping flagged default-valued rows</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> (27/29) building maps: cost aggregation</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> (28/29) validating parameters</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> (29/29) computing model-size summary</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> ----------------------------------------------------------------------</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> dimensions: 18 regions, 13 commodities, 72 processes, 4 years, 101 timeslices</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> dimensions: 18 regions, 13 commodities, 73 processes, 4 years, 101 timeslices</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> size: scenario 'REF'</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   dimensions : 224 parameters, 386 maps, 17 sets</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   param rows : 164,886</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   estimate   : ~238,645 variables, ~275,082 constraints (from gating maps)</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   dimensions : 226 parameters, 390 maps, 17 sets</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   param rows : 162,225</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   estimate   : ~238,661 variables, ~272,414 constraints (from gating maps)</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> ----------------------------------------------------------------------</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Scenario 'REF' interpolated  (in memory, 45.6 Mb, 9.3s)</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Scenario 'REF' interpolated  (in memory, 45.7 Mb, 6.4s)</span>
 <span class="r-in"><span><span class="va">scen</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Name:  REF </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Model:</span>
@@ -536,7 +536,7 @@ are reused for the objects it holds (set by <code>base</code>).</p></dd>
 <span class="r-out co"><span class="r-pr">#&gt;</span> == interpolate_model: FOLDED =========================================</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> project:   energyRt</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> model:     TOPIA (in memory)</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> storage:   in memory, auto-switch to disk at 25.1 GB</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> storage:   in memory, auto-switch to disk at 38.1 GB</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> sparse:    TRUE</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> prune:     TRUE</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> fold:      region, timeslice, year</span>
@@ -556,7 +556,7 @@ are reused for the objects it holds (set by <code>base</code>).</p></dd>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   SUP_GAS into SUP_GAS_CLS1, SUP_GAS_CLS2, SUP_GAS_CLS3</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   ... 6 more; verbose = 2 lists all</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> (4/30) deriving storage part stock from fixed ratios</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   4 part stock value(s) derived from fixed ratios in 1 storage object(s): STG_ELC_VIN2025</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   6 part stock value(s) derived from fixed ratios in 2 storage object(s): STG_HYD, STG_ELC_VIN2025</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> (5/30) materializing commodity clusters</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> (6/30) materializing weather clusters</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> (7/30) materializing weather transforms</span>
@@ -570,39 +570,39 @@ are reused for the objects it holds (set by <code>base</code>).</p></dd>
 <span class="r-out co"><span class="r-pr">#&gt;</span> (15/30) collecting sets: invest/stock windows</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> (16/30) settings parameters (discount, period length, timeslice share)</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> (17/30) building maps: calendar + lifespan</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> (18/30) ob2mi: interpolating 92 model objects</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> (18/30) ob2mi: interpolating 93 model objects</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> (19/30) interpolating parameters over milestone years</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> (20/30) calendar-filter: restricting parameters to declared timeslices</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> (21/30) computing equivalent annual costs (EAC)</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> (22/30) building maps: value</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> (23/30) building maps: filter</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> (24/30) building maps: constraint</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> (25/30) base-year pin: 51 object(s) in 2025</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> (25/30) base-year pin: 52 object(s) in 2025</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> (26/30) prune: dropping flagged default-valued rows</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> (27/30) fold: folding region, timeslice, year</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> (28/30) building maps: cost aggregation</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> (29/30) validating parameters</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> (30/30) computing model-size summary</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> ----------------------------------------------------------------------</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> dimensions: 18 regions, 13 commodities, 72 processes, 4 years, 101 timeslices</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> dimensions: 18 regions, 13 commodities, 73 processes, 4 years, 101 timeslices</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> size: scenario 'FOLDED'</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   dimensions : 224 parameters, 386 maps, 17 sets</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   param rows : 7,048  (fold step: 23,807 -&gt; 7,048, saved 16,759 = 70%)</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   folded dims: region=30  timeslice=18  year=20</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   estimate   : ~238,645 variables, ~275,082 constraints (from gating maps)</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   dimensions : 226 parameters, 390 maps, 17 sets</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   param rows : 7,080  (fold step: 23,848 -&gt; 7,080, saved 16,768 = 70%)</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   folded dims: region=33  timeslice=20  year=23</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   estimate   : ~238,661 variables, ~272,414 constraints (from gating maps)</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> ----------------------------------------------------------------------</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Scenario 'FOLDED' interpolated  (in memory, 39.2 Mb, 9.9s)</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Scenario 'FOLDED' interpolated  (in memory, 39.4 Mb, 7.0s)</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> size: scenario 'FOLDED'</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   memory     : 39.2 Mb</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   dimensions : 224 parameters, 386 maps, 17 sets</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   param rows : 7,048  (fold step: 23,807 -&gt; 7,048, saved 16,759 = 70%)</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   folded dims: region=30  timeslice=18  year=20</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   estimate   : ~238,645 variables, ~275,082 constraints (from gating maps)</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   memory     : 39.4 Mb</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   dimensions : 226 parameters, 390 maps, 17 sets</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   param rows : 7,080  (fold step: 23,848 -&gt; 7,080, saved 16,768 = 70%)</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   folded dims: region=33  timeslice=20  year=23</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   estimate   : ~238,661 variables, ~272,414 constraints (from gating maps)</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   top parameters by rows:</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>     pWeather          4,756</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>     pSupAva             332</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>     pTimesliceAgg       297</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>     pTechStock          179</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>     pTechStock          175</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>     pSupCost            172</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>     pTechStockSurv      147</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>     pTimesliceShare     101</span>
@@ -611,9 +611,9 @@ are reused for the objects it holds (set by <code>base</code>).</p></dd>
 <span class="r-out co"><span class="r-pr">#&gt;</span>     pTechInvcost         96</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>     pTechCap2AInp        60</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>     pDiscountFactor      51</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>     pTechAf              44</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>     pStorageInp2out      40</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>     pStorageDuration     40</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>     pStorageInp2out      48</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>     pStorageDuration     48</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>     pTechAf              41</span>
 <span class="r-in"><span><span class="co"># }</span></span></span>
 </code></pre></div>
     </div>

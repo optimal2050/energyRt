@@ -68,8 +68,9 @@ levcost_trade_(
 - fuel_costs:
 
   Named prices of the commodity moved and of the auxiliary inputs
-  (`@aeff`, `*2ainp`), which add to the component `input`. Auxiliary
-  outputs earn nothing.
+  (`@aeff`, `*2ainp`), which add to the component `input`. An auxiliary
+  output (`*2aout`) named here earns its price, the component `export`
+  (negative).
 
 - discount, base_year, horizon, solver, method, verbose:
 

@@ -138,8 +138,7 @@ The honeycomb layout.
 ### Zones: the province hierarchy
 
 The provinces nest into five zones of uneven size and one nation.
-[`geoscale_leaftable()`](https://optimal2050.github.io/geoscales/r/reference/geoscale_leaftable.html)
-returns this hierarchy.
+`geoscale_leaftable()` returns this hierarchy.
 
 ``` r
 
@@ -907,7 +906,7 @@ autoplot(RES_LANDW, style = "map", map = gs)
 
 RES_HYD <- newSupply(
   name = "RES_HYD",
-  desc = "River inflow to the reservoirs",
+  desc = "River inflow to the hydropower plants",
   units = data.frame(
     activity = "GWh",
     costs = "MUSD"
@@ -1345,13 +1344,14 @@ corridors a direction to carry. It declines to 30% of 2025 capacity by
 2050, may retire early, and cannot be built after 2030.
 
 A coal unit is not a peaking plant, and three bounds keep it from being
-dispatched as one. `af.lo = 0.4` is the minimum stable load: capacity
-that is kept runs at 40% or more in every hour. `rampup` and `rampdown`
-give the hours between zero and full output, eight each, so output moves
-by at most an eighth of capacity from one hour to the next.
-`afs.up = 0.85` caps the load factor of the year, for maintenance. The
-floor applies to the whole fleet, not to single units, so coal leaves
-the system by retiring capacity instead of by idling it.
+dispatched as one. `rampup` and `rampdown` give the hours between zero
+and full output, eight each, so output moves by at most an eighth of
+capacity from one hour to the next. `afs.up = 0.85` caps the load factor
+of the year, for maintenance. `af.lo = 0.4` is a minimum load, 40% of
+capacity in every hour, and it holds in the base year only. From 2026 it
+is zero: a floor on the whole fleet would keep coal running through
+hours that already spill wind and solar. After the base year coal runs
+in such an hour only where its ramp does not let it stop in time.
 
 ``` r
 
@@ -1403,9 +1403,10 @@ ECOA <- newTechnology(
     use2cact = c(NA, convert("PJ", "GWh", 1)) # the PJ -> GWh bridge
   ),
   af = data.frame(
-    af.lo = 0.40, # minimum stable load, every hour
-    rampup = 8, # hours from zero to full output
-    rampdown = 8 # hours from full output to zero
+    year = c(2025, 2026, NA),
+    af.lo = c(0.40, 0, NA), # minimum load, in the base year only
+    rampup = c(NA, NA, 8), # hours from zero to full output, every year
+    rampdown = c(NA, NA, 8) # hours from full output to zero, every year
   ),
   afs = data.frame(
     timeslice = "ANNUAL",
@@ -1776,21 +1777,35 @@ draw(EWIN)
 
 ### Hydro
 
-`EHYD` represents fixed reservoir hydropower capacity: 12 GW at the
-mountain reservoir in `R05` and 6 GW in the run-of-river valley `R07`.
-The inherited plants have a 60-year life and cannot be expanded.
+Hydropower stands in two regions, and the two plants differ in what they
+do with the water. Both are inherited, have a 60-year life and cannot be
+expanded.
+
+`EHYD` is the run-of-river plant of the valley `R07`, 6 GW. Its output
+in an hour is limited by the inflow of that hour, `WHYD`, and water that
+is not used is gone.
+
+`STG_HYD` is the reservoir plant of the mountain region `R05`: 12 GW of
+turbines behind a reservoir. It is a storage with water on one side and
+electricity on the other. Charging is the river: the intake is rated as
+the turbines and `inp.waf.up = 1` limits it to the inflow of the hour.
+The limit is an upper one, so a full reservoir lets the water pass.
+Discharging is the turbines, which can run at full output in any hour as
+long as there is water. `duration = 100` gives the reservoir 100 hours
+of full output, 1.2 TWh, about twelve days of average inflow. The size
+is an assumption.
 
 ``` r
 
 EHYD <- newTechnology(
   name = "EHYD",
-  desc = "Reservoir hydropower plant",
+  desc = "Run-of-river hydropower plant",
   units = data.frame(
     capacity = "GW",
     activity = "GWh",
     costs = "MUSD"
   ),
-  region = c("R05", "R07"),
+  region = "R07",
   input = list(
     comm = "HYD", 
     unit = "GWh"),
@@ -1816,15 +1831,64 @@ EHYD <- newTechnology(
     olife = 60L
   ),
   capacity = data.frame(
-    region = rep(c("R05", "R07"), times = 2),
-    year = rep(c(2025, 2050), each = 2),
-    stock = rep(c(12, 6), times = 2)
+    region = "R07",
+    year = c(2025, 2050),
+    stock = 6
   )
 )
 autoplot(EHYD, map = gs, style = "map")
 ```
 
 ![](topia-build_files/figure-html/tech-hydro-1.png)
+
+``` r
+
+
+STG_HYD <- newStorage(
+  name = "STG_HYD",
+  desc = "Reservoir hydropower plant",
+  units = data.frame(
+    capacity = "GW",
+    activity = "GWh",
+    costs = "MUSD"
+  ),
+  region = "R05",
+  input = data.frame(
+    comm = "HYD",
+    unit = "GWh",
+    cap2act = convert("GW*year", "GWh", 1)
+  ),
+  output = data.frame(
+    comm = "ELC",
+    unit = "GWh",
+    cap2act = convert("GW*year", "GWh", 1)
+  ),
+  storage = data.frame(comm = "HYD", unit = "GWh"),
+  seff = data.frame(inp.eff = 1, out.eff = 1),
+  # the weather factor scales the intake's availability, so that bound has to
+  # be declared for the inflow to act on it
+  af = data.frame(inp.af.up = 1, out.af.up = 1),
+  weather = data.frame(weather = "WHYD", inp.waf.up = 1),
+  duration = 100, # GWh of water per GW of turbines = hours
+  inp2out = 1, # the intake takes what the turbines can pass
+  invcost = data.frame(out.invcost = convert("USD/kW", "MUSD/GW", 3000)),
+  fixom = data.frame(out.fixom = 45),
+  vintage = data.frame(
+    start = 2010L,
+    end = 2010L,
+    olife = 60L
+  ),
+  capacity = data.frame(
+    region = "R05",
+    year = c(2025, 2050),
+    out.stock = 12, # turbines, GW
+    stg.stock = 12 * 100 # reservoir, GWh
+  )
+)
+draw(STG_HYD)
+```
+
+![](topia-build_files/figure-html/tech-hydro-2.png)
 
 ### Geothermal
 
@@ -1883,6 +1947,8 @@ and nothing obliges it to burn one rather than the other. Flexible in
 fuel, not in output: like coal it is a steam plant, with a minimum load
 of 30% (`af.lo`), six hours between zero and full output (`rampup`,
 `rampdown`) and a load factor of at most 85% over the year (`afs.up`).
+Unlike coal it keeps the minimum load in every year. The fleet is a few
+hundred megawatts, so the output this forces is small.
 
 An input group is converted to *use* once, through `ginp2use` in `geff`,
 while each member commodity is converted into the group’s own unit by
@@ -1967,7 +2033,7 @@ EBIO <- newTechnology(
     cinp2ginp = c(1, 0.74)
   ),
   af = data.frame(
-    af.lo = 0.30, # minimum stable load, every hour
+    af.lo = 0.30, # minimum load, every hour
     rampup = 6, # hours from zero to full output
     rampdown = 6 # hours from full output to zero
   ),
@@ -1994,11 +2060,11 @@ draw(EBIO)
 
 repo_generators <- newRepository(
   name = "topia_generators",
-  ECOA, EGAS, ENUC, ESOL, EWIN, EHYD, EBIO, EGEO
+  ECOA, EGAS, ENUC, ESOL, EWIN, EHYD, STG_HYD, EBIO, EGEO
 )
 summary(repo_generators)
-#> technology 
-#>          8
+#>    storage technology 
+#>          1          8
 ```
 
 ### Hydrogen
@@ -2477,7 +2543,7 @@ repo <- newRepository(
   repo_demand
 )
 repo
-#> repository 'topia': 56 objects.
+#> repository 'topia': 57 objects.
 ```
 
 ## The model
@@ -2597,6 +2663,11 @@ GREEN_H2 <- newConstraint(
     for.sum = list(tech = c("ESOL", "EWIN", "EHYD", "EGEO"), comm = "ELC"),
     mult = -1
   ),
+  term3 = list(
+    variable = "vStorageOut",
+    for.sum = list(stg = "STG_HYD", comm = "ELC"),
+    mult = -1
+  ),
   rhs = 0,
   defVal = 0
 )
@@ -2604,15 +2675,16 @@ GREEN_H2 <- newConstraint(
 
 `GREEN_H2` requires the electrolyser’s electricity draw to stay within
 renewable generation in the same region and the same timeslice. The
-renewable set is `ESOL`, `EWIN`, `EHYD` and `EGEO`: geothermal counts,
-and being must-run it contributes the same amount in every hour, so on
-the island it raises the floor under which electrolysis is allowed
-rather than the peak. It is an *hourly matching* rule, of the kind used
-to certify renewable hydrogen, rather than a physical separation: the
-same renewable MWh may back both grid demand and electrolysis, because
-the model balances one pooled electricity commodity and cannot trace
-individual flows. Hydro counts as renewable here; biomass does not,
-matching the attribution used in *TOPIA II*.
+renewable set is `ESOL`, `EWIN`, `EGEO` and the two hydropower plants,
+`EHYD` and `STG_HYD`: geothermal counts, and being must-run it
+contributes the same amount in every hour, so on the island it raises
+the floor under which electrolysis is allowed rather than the peak. It
+is an *hourly matching* rule, of the kind used to certify renewable
+hydrogen, rather than a physical separation: the same renewable MWh may
+back both grid demand and electrolysis, because the model balances one
+pooled electricity commodity and cannot trace individual flows. Hydro
+counts as renewable here; biomass does not, matching the attribution
+used in *TOPIA II*.
 
 Two consequences are worth anticipating. The rule is binding, so
 hydrogen output falls and system cost rises. And the hydrogen it

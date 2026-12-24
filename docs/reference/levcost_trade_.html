@@ -11,7 +11,7 @@ fixed charges – see the header of this file for why both endpoints pay."><meta
 
     <a class="navbar-brand me-2" href="../index.html">energyRt</a>
 
-    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Unreleased version">0.91.5.9031</small>
+    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Unreleased version">0.91.5.9032</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -140,8 +140,9 @@ here: pass <code>price</code> or <code>fuel_costs</code> to charge for it.</p></
 
 <dt id="arg-fuel-costs">fuel_costs<a class="anchor" aria-label="anchor" href="#arg-fuel-costs"></a></dt>
 <dd><p>Named prices of the commodity moved and of the auxiliary
-inputs (<code>@aeff</code>, <code>*2ainp</code>), which add to the component <code>input</code>. Auxiliary
-outputs earn nothing.</p></dd>
+inputs (<code>@aeff</code>, <code>*2ainp</code>), which add to the component <code>input</code>. An
+auxiliary output (<code>*2aout</code>) named here earns its price, the component
+<code>export</code> (negative).</p></dd>
 
 
 <dt id="arg-discount-base-year-horizon-solver-method-verbose">discount, base_year, horizon, solver, method, verbose<a class="anchor" aria-label="anchor" href="#arg-discount-base-year-horizon-solver-method-verbose"></a></dt>

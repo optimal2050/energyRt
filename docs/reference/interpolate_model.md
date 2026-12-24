@@ -439,7 +439,7 @@ scen <- interpolate_model(mod, name = "REF")
 #> == interpolate_model: REF ============================================
 #> project:   energyRt
 #> model:     TOPIA (in memory)
-#> storage:   in memory, auto-switch to disk at 25.3 GB
+#> storage:   in memory, auto-switch to disk at 38.1 GB
 #> sparse:    TRUE
 #> prune:     TRUE
 #> fold:      none
@@ -459,7 +459,7 @@ scen <- interpolate_model(mod, name = "REF")
 #>   SUP_GAS into SUP_GAS_CLS1, SUP_GAS_CLS2, SUP_GAS_CLS3
 #>   ... 6 more; verbose = 2 lists all
 #> (4/29) deriving storage part stock from fixed ratios
-#>   4 part stock value(s) derived from fixed ratios in 1 storage object(s): STG_ELC_VIN2025
+#>   6 part stock value(s) derived from fixed ratios in 2 storage object(s): STG_HYD, STG_ELC_VIN2025
 #> (5/29) materializing commodity clusters
 #> (6/29) materializing weather clusters
 #> (7/29) materializing weather transforms
@@ -473,26 +473,26 @@ scen <- interpolate_model(mod, name = "REF")
 #> (15/29) collecting sets: invest/stock windows
 #> (16/29) settings parameters (discount, period length, timeslice share)
 #> (17/29) building maps: calendar + lifespan
-#> (18/29) ob2mi: interpolating 92 model objects
+#> (18/29) ob2mi: interpolating 93 model objects
 #> (19/29) interpolating parameters over milestone years
 #> (20/29) calendar-filter: restricting parameters to declared timeslices
 #> (21/29) computing equivalent annual costs (EAC)
 #> (22/29) building maps: value
 #> (23/29) building maps: filter
 #> (24/29) building maps: constraint
-#> (25/29) base-year pin: 51 object(s) in 2025
+#> (25/29) base-year pin: 52 object(s) in 2025
 #> (26/29) prune: dropping flagged default-valued rows
 #> (27/29) building maps: cost aggregation
 #> (28/29) validating parameters
 #> (29/29) computing model-size summary
 #> ----------------------------------------------------------------------
-#> dimensions: 18 regions, 13 commodities, 72 processes, 4 years, 101 timeslices
+#> dimensions: 18 regions, 13 commodities, 73 processes, 4 years, 101 timeslices
 #> size: scenario 'REF'
-#>   dimensions : 224 parameters, 386 maps, 17 sets
-#>   param rows : 164,886
-#>   estimate   : ~238,645 variables, ~275,082 constraints (from gating maps)
+#>   dimensions : 226 parameters, 390 maps, 17 sets
+#>   param rows : 162,225
+#>   estimate   : ~238,661 variables, ~272,414 constraints (from gating maps)
 #> ----------------------------------------------------------------------
-#> Scenario 'REF' interpolated  (in memory, 45.6 Mb, 9.3s)
+#> Scenario 'REF' interpolated  (in memory, 45.7 Mb, 6.4s)
 scen
 #> Name:  REF 
 #> Model:
@@ -505,7 +505,7 @@ size(interpolate_model(mod, name = "FOLDED", fold = TRUE))
 #> == interpolate_model: FOLDED =========================================
 #> project:   energyRt
 #> model:     TOPIA (in memory)
-#> storage:   in memory, auto-switch to disk at 25.1 GB
+#> storage:   in memory, auto-switch to disk at 38.1 GB
 #> sparse:    TRUE
 #> prune:     TRUE
 #> fold:      region, timeslice, year
@@ -525,7 +525,7 @@ size(interpolate_model(mod, name = "FOLDED", fold = TRUE))
 #>   SUP_GAS into SUP_GAS_CLS1, SUP_GAS_CLS2, SUP_GAS_CLS3
 #>   ... 6 more; verbose = 2 lists all
 #> (4/30) deriving storage part stock from fixed ratios
-#>   4 part stock value(s) derived from fixed ratios in 1 storage object(s): STG_ELC_VIN2025
+#>   6 part stock value(s) derived from fixed ratios in 2 storage object(s): STG_HYD, STG_ELC_VIN2025
 #> (5/30) materializing commodity clusters
 #> (6/30) materializing weather clusters
 #> (7/30) materializing weather transforms
@@ -539,39 +539,39 @@ size(interpolate_model(mod, name = "FOLDED", fold = TRUE))
 #> (15/30) collecting sets: invest/stock windows
 #> (16/30) settings parameters (discount, period length, timeslice share)
 #> (17/30) building maps: calendar + lifespan
-#> (18/30) ob2mi: interpolating 92 model objects
+#> (18/30) ob2mi: interpolating 93 model objects
 #> (19/30) interpolating parameters over milestone years
 #> (20/30) calendar-filter: restricting parameters to declared timeslices
 #> (21/30) computing equivalent annual costs (EAC)
 #> (22/30) building maps: value
 #> (23/30) building maps: filter
 #> (24/30) building maps: constraint
-#> (25/30) base-year pin: 51 object(s) in 2025
+#> (25/30) base-year pin: 52 object(s) in 2025
 #> (26/30) prune: dropping flagged default-valued rows
 #> (27/30) fold: folding region, timeslice, year
 #> (28/30) building maps: cost aggregation
 #> (29/30) validating parameters
 #> (30/30) computing model-size summary
 #> ----------------------------------------------------------------------
-#> dimensions: 18 regions, 13 commodities, 72 processes, 4 years, 101 timeslices
+#> dimensions: 18 regions, 13 commodities, 73 processes, 4 years, 101 timeslices
 #> size: scenario 'FOLDED'
-#>   dimensions : 224 parameters, 386 maps, 17 sets
-#>   param rows : 7,048  (fold step: 23,807 -> 7,048, saved 16,759 = 70%)
-#>   folded dims: region=30  timeslice=18  year=20
-#>   estimate   : ~238,645 variables, ~275,082 constraints (from gating maps)
+#>   dimensions : 226 parameters, 390 maps, 17 sets
+#>   param rows : 7,080  (fold step: 23,848 -> 7,080, saved 16,768 = 70%)
+#>   folded dims: region=33  timeslice=20  year=23
+#>   estimate   : ~238,661 variables, ~272,414 constraints (from gating maps)
 #> ----------------------------------------------------------------------
-#> Scenario 'FOLDED' interpolated  (in memory, 39.2 Mb, 9.9s)
+#> Scenario 'FOLDED' interpolated  (in memory, 39.4 Mb, 7.0s)
 #> size: scenario 'FOLDED'
-#>   memory     : 39.2 Mb
-#>   dimensions : 224 parameters, 386 maps, 17 sets
-#>   param rows : 7,048  (fold step: 23,807 -> 7,048, saved 16,759 = 70%)
-#>   folded dims: region=30  timeslice=18  year=20
-#>   estimate   : ~238,645 variables, ~275,082 constraints (from gating maps)
+#>   memory     : 39.4 Mb
+#>   dimensions : 226 parameters, 390 maps, 17 sets
+#>   param rows : 7,080  (fold step: 23,848 -> 7,080, saved 16,768 = 70%)
+#>   folded dims: region=33  timeslice=20  year=23
+#>   estimate   : ~238,661 variables, ~272,414 constraints (from gating maps)
 #>   top parameters by rows:
 #>     pWeather          4,756
 #>     pSupAva             332
 #>     pTimesliceAgg       297
-#>     pTechStock          179
+#>     pTechStock          175
 #>     pSupCost            172
 #>     pTechStockSurv      147
 #>     pTimesliceShare     101
@@ -580,8 +580,8 @@ size(interpolate_model(mod, name = "FOLDED", fold = TRUE))
 #>     pTechInvcost         96
 #>     pTechCap2AInp        60
 #>     pDiscountFactor      51
-#>     pTechAf              44
-#>     pStorageInp2out      40
-#>     pStorageDuration     40
+#>     pStorageInp2out      48
+#>     pStorageDuration     48
+#>     pTechAf              41
 # }
 ```

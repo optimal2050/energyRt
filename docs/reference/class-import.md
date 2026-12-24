@@ -52,6 +52,54 @@ over the model horizon.
     at interpolation and reported, or refused where no conversion
     exists.
 
+- `weather`:
+
+  data.frame. Weather factors on the import volume. In each timeslice a
+  bound of `@import` is multiplied by its factor (`wimp.*`) times the
+  weather series, in each weather year of the scenario. The factor
+  scales a bound, so `imp.lo`, `imp.up` or `imp.fx` must be set on the
+  same side. A `wprice` column scales `price` the same way, at
+  interpolation and with one weather year. The cumulative limit in
+  `@reserve` is not scaled.
+
+  cluster
+
+  : character. Price step this row applies to, NA for every step. See
+    the `cluster` slot.
+
+  weather
+
+  : character. Name of the weather factor to apply. Must match the name
+    of a `weather` object in the model.
+
+  unit
+
+  : character. Optional. The unit this import EXPECTS from the series
+    named in `weather`. Where this and the weather object's own
+    `@units$wval` are both declared and differ, that is an error.
+
+  transform
+
+  : character. Optional name of a function in the weather object's
+    `@misc$transform`: the factor reads the series that function derives
+    from the raw one, materialised at interpolation. NA reads the raw
+    series.
+
+  wimp.lo
+
+  : numeric. Multiplier on the weather series that scales the lower
+    bound `imp.lo`.
+
+  wimp.up
+
+  : numeric. Multiplier on the weather series that scales the upper
+    bound `imp.up`.
+
+  wimp.fx
+
+  : numeric. Multiplier on the weather series that scales the fixed
+    value `imp.fx`. This parameter overrides `wimp.lo` and `wimp.up`.
+
 - `reserve`:
 
   data.frame. Cumulative limit over the whole model horizon, summed

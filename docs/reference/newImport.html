@@ -7,7 +7,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">energyRt</a>
 
-    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Unreleased version">0.91.5.9031</small>
+    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Unreleased version">0.91.5.9032</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -85,6 +85,7 @@
 <span>  cluster <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span><span class="op">)</span>,</span>
 <span>  geoframe <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/character.html" class="external-link">character</a></span><span class="op">(</span><span class="op">)</span>,</span>
 <span>  region <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/character.html" class="external-link">character</a></span><span class="op">(</span><span class="op">)</span>,</span>
+<span>  weather <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span><span class="op">)</span>,</span>
 <span>  misc <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span><span class="op">)</span>,</span>
 <span>  <span class="va">...</span></span>
 <span><span class="op">)</span></span></code></pre></div>
@@ -206,6 +207,33 @@ REQUIRED whenever any other slot carries a <code>cluster</code> label, and AUTHO
 
 <dt id="arg-region">region<a class="anchor" aria-label="anchor" href="#arg-region"></a></dt>
 <dd><p>character. Regions where the import process exists. Empty (or NA) means every region of the model. A region named in any other slot must be one of these; the other slots place VALUES and never change where the process exists.</p></dd>
+
+
+<dt id="arg-weather">weather<a class="anchor" aria-label="anchor" href="#arg-weather"></a></dt>
+<dd><p>data.frame. Weather factors on the import volume. In each timeslice a bound of <code>@import</code> is multiplied by its factor (<code>wimp.*</code>) times the weather series, in each weather year of the scenario. The factor scales a bound, so <code>imp.lo</code>, <code>imp.up</code> or <code>imp.fx</code> must be set on the same side. A <code>wprice</code> column scales <code>price</code> the same way, at interpolation and with one weather year. The cumulative limit in <code>@reserve</code> is not scaled.</p>
+<dl><dt>cluster</dt>
+<dd><p>character. Price step this row applies to, NA for every step. See the <code>cluster</code> slot.</p></dd>
+
+<dt>weather</dt>
+<dd><p>character. Name of the weather factor to apply. Must match the name of a <code>weather</code> object in the model.</p></dd>
+
+<dt>unit</dt>
+<dd><p>character. Optional. The unit this import EXPECTS from the series named in <code>weather</code>. Where this and the weather object's own <code>@units$wval</code> are both declared and differ, that is an error.</p></dd>
+
+<dt>transform</dt>
+<dd><p>character. Optional name of a function in the weather object's <code>@misc$transform</code>: the factor reads the series that function derives from the raw one, materialised at interpolation. NA reads the raw series.</p></dd>
+
+<dt>wimp.lo</dt>
+<dd><p>numeric. Multiplier on the weather series that scales the lower bound <code>imp.lo</code>.</p></dd>
+
+<dt>wimp.up</dt>
+<dd><p>numeric. Multiplier on the weather series that scales the upper bound <code>imp.up</code>.</p></dd>
+
+<dt>wimp.fx</dt>
+<dd><p>numeric. Multiplier on the weather series that scales the fixed value <code>imp.fx</code>. This parameter overrides <code>wimp.lo</code> and <code>wimp.up</code>.</p></dd>
+
+
+</dl></dd>
 
 
 <dt id="arg-misc">misc<a class="anchor" aria-label="anchor" href="#arg-misc"></a></dt>

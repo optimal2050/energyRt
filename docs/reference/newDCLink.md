@@ -1,7 +1,7 @@
 # Create a DC transmission link
 
 A `trade` object for a controllable DC link – the behaviour energyRt's
-`trade` already had, named. **\[experimental\]**
+`trade` already had, named.
 
 ## Usage
 

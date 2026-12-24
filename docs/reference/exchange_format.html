@@ -5,7 +5,7 @@ the solution written back into solver/output/. Julia's Arrow.jl reads
 IPC only, so &quot;parquet&quot; is available on the Pyomo path and refused on the
 Julia one.
 These files live for the duration of one solve, which is why the compression
-default is cheaper here than for storage (get_storage_compression()).
+default is cheaper here than for saved tables (get_save_compression()).
 A solver preset's export_format / import_format overrides these options
 for that solve, and the two directions stay independent – Arrow input with
 CSV output is a legal combination. Setting a preset's export_format to
@@ -15,7 +15,7 @@ the solution written back into solver/output/. Julia's Arrow.jl reads
 IPC only, so &quot;parquet&quot; is available on the Pyomo path and refused on the
 Julia one.
 These files live for the duration of one solve, which is why the compression
-default is cheaper here than for storage (get_storage_compression()).
+default is cheaper here than for saved tables (get_save_compression()).
 A solver preset's export_format / import_format overrides these options
 for that solve, and the two directions stay independent – Arrow input with
 CSV output is a legal combination. Setting a preset's export_format to
@@ -27,7 +27,7 @@ CSV output is a legal combination. Setting a preset's export_format to
 
     <a class="navbar-brand me-2" href="../index.html">energyRt</a>
 
-    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Unreleased version">0.91.5.9031</small>
+    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Unreleased version">0.91.5.9032</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -95,7 +95,7 @@ the solution written back into <code>solver/output/</code>. Julia's <code>Arrow.
 IPC only, so <code>"parquet"</code> is available on the Pyomo path and refused on the
 Julia one.</p>
 <p>These files live for the duration of one solve, which is why the compression
-default is cheaper here than for storage (<code><a href="storage_format.html">get_storage_compression()</a></code>).</p>
+default is cheaper here than for saved tables (<code><a href="save_format.html">get_save_compression()</a></code>).</p>
 <p>A solver preset's <code>export_format</code> / <code>import_format</code> overrides these options
 for that solve, and the two directions stay independent – Arrow input with
 CSV output is a legal combination. Setting a preset's <code>export_format</code> to
@@ -145,7 +145,7 @@ deprecated and means <code>"arrow"</code>).</p></dd>
 <code><a href="en_config_show.html">en_config_show()</a></code>,
 <code><a href="default_solver.html">get_default_solver()</a></code>,
 <code><a href="project_root.html">get_project_root()</a></code>,
-<code><a href="storage_format.html">get_storage_format()</a></code>,
+<code><a href="save_format.html">get_save_format()</a></code>,
 <code><a href="isVerbose.html">isVerbose()</a></code>,
 <code><a href="log.html">set_log_file()</a></code>,
 <code><a href="en_option.html">set_option()</a></code>,

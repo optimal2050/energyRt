@@ -45,7 +45,7 @@ duration_sec or updated, which is how the two are told apart."><meta property="o
 
     <a class="navbar-brand me-2" href="../index.html">energyRt</a>
 
-    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Unreleased version">0.91.5.9031</small>
+    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Unreleased version">0.91.5.9032</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -179,7 +179,7 @@ directory, invisibly.</p>
 <span class="r-out co"><span class="r-pr">#&gt;</span> == interpolate_model: EX =============================================</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> project:   energyRt</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> model:     TOPIA (in memory)</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> storage:   in memory, auto-switch to disk at 25.4 GB</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> storage:   in memory, auto-switch to disk at 38.1 GB</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> sparse:    TRUE</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> prune:     TRUE</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> fold:      none</span>
@@ -199,7 +199,7 @@ directory, invisibly.</p>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   SUP_GAS into SUP_GAS_CLS1, SUP_GAS_CLS2, SUP_GAS_CLS3</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   ... 6 more; verbose = 2 lists all</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> (4/29) deriving storage part stock from fixed ratios</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   4 part stock value(s) derived from fixed ratios in 1 storage object(s): STG_ELC_VIN2025</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   6 part stock value(s) derived from fixed ratios in 2 storage object(s): STG_HYD, STG_ELC_VIN2025</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> (5/29) materializing commodity clusters</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> (6/29) materializing weather clusters</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> (7/29) materializing weather transforms</span>
@@ -213,26 +213,26 @@ directory, invisibly.</p>
 <span class="r-out co"><span class="r-pr">#&gt;</span> (15/29) collecting sets: invest/stock windows</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> (16/29) settings parameters (discount, period length, timeslice share)</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> (17/29) building maps: calendar + lifespan</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> (18/29) ob2mi: interpolating 92 model objects</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> (18/29) ob2mi: interpolating 93 model objects</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> (19/29) interpolating parameters over milestone years</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> (20/29) calendar-filter: restricting parameters to declared timeslices</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> (21/29) computing equivalent annual costs (EAC)</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> (22/29) building maps: value</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> (23/29) building maps: filter</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> (24/29) building maps: constraint</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> (25/29) base-year pin: 51 object(s) in 2025</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> (25/29) base-year pin: 52 object(s) in 2025</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> (26/29) prune: dropping flagged default-valued rows</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> (27/29) building maps: cost aggregation</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> (28/29) validating parameters</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> (29/29) computing model-size summary</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> ----------------------------------------------------------------------</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> dimensions: 18 regions, 13 commodities, 72 processes, 4 years, 101 timeslices</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> dimensions: 18 regions, 13 commodities, 73 processes, 4 years, 101 timeslices</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> size: scenario 'EX'</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   dimensions : 224 parameters, 386 maps, 17 sets</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   param rows : 164,886</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   estimate   : ~238,645 variables, ~275,082 constraints (from gating maps)</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   dimensions : 226 parameters, 390 maps, 17 sets</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   param rows : 162,225</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   estimate   : ~238,661 variables, ~272,414 constraints (from gating maps)</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> ----------------------------------------------------------------------</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Scenario 'EX' interpolated  (in memory, 45.6 Mb, 8.6s)</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Scenario 'EX' interpolated  (in memory, 45.7 Mb, 6.4s)</span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="co"># a freshly interpolated scenario has no runs yet; each solve adds one</span></span></span>
 <span class="r-in"><span><span class="fu">scenario_runs</span><span class="op">(</span><span class="va">scen</span><span class="op">)</span></span></span>

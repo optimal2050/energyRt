@@ -18,6 +18,7 @@ newExport(
   cluster = data.frame(),
   geoframe = character(),
   region = character(),
+  weather = data.frame(),
   misc = list(),
   ...
 )
@@ -216,6 +217,54 @@ update(object, ...)
   means every region of the model. A region named in any other slot must
   be one of these; the other slots place VALUES and never change where
   the process exists.
+
+- weather:
+
+  data.frame. Weather factors on the export volume. In each timeslice a
+  bound of `@export` is multiplied by its factor (`wexp.*`) times the
+  weather series, in each weather year of the scenario. The factor
+  scales a bound, so `exp.lo`, `exp.up` or `exp.fx` must be set on the
+  same side. A `wprice` column scales `price` the same way, at
+  interpolation and with one weather year. The cumulative limit in
+  `@reserve` is not scaled.
+
+  cluster
+
+  : character. Price step this row applies to, NA for every step. See
+    the `cluster` slot.
+
+  weather
+
+  : character. Name of the weather factor to apply. Must match the name
+    of a `weather` object in the model.
+
+  unit
+
+  : character. Optional. The unit this export EXPECTS from the series
+    named in `weather`. Where this and the weather object's own
+    `@units$wval` are both declared and differ, that is an error.
+
+  transform
+
+  : character. Optional name of a function in the weather object's
+    `@misc$transform`: the factor reads the series that function derives
+    from the raw one, materialised at interpolation. NA reads the raw
+    series.
+
+  wexp.lo
+
+  : numeric. Multiplier on the weather series that scales the lower
+    bound `exp.lo`.
+
+  wexp.up
+
+  : numeric. Multiplier on the weather series that scales the upper
+    bound `exp.up`.
+
+  wexp.fx
+
+  : numeric. Multiplier on the weather series that scales the fixed
+    value `exp.fx`. This parameter overrides `wexp.lo` and `wexp.up`.
 
 - misc:
 

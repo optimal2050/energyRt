@@ -140,7 +140,9 @@ costs, and exogenous shocks (weather factors).
 
   year
 
-  : integer. Year to apply the parameter, NA for every year.
+  : integer. Year of operation, NA for every year. Applies to all
+    capacity operating in that year, whenever it was built. For values
+    that depend on the build year, use `vintage`.
 
   timeslice
 
@@ -176,7 +178,9 @@ costs, and exogenous shocks (weather factors).
 
   year
 
-  : integer. Year to apply the parameter, NA for every year.
+  : integer. Year of operation, NA for every year. Applies to all
+    capacity operating in that year, whenever it was built. For values
+    that depend on the build year, use `vintage`.
 
   timeslice
 
@@ -391,7 +395,9 @@ costs, and exogenous shocks (weather factors).
 
   year
 
-  : integer. Year to apply the parameter, NA for every year.
+  : integer. Year of operation, NA for every year. Applies to all
+    capacity operating in that year, whenever it was built. For values
+    that depend on the build year, use `vintage`.
 
   timeslice
 
@@ -449,7 +455,9 @@ costs, and exogenous shocks (weather factors).
 
   year
 
-  : integer. Year to apply the parameter, NA for every year.
+  : integer. Year of operation, NA for every year. Applies to all
+    capacity operating in that year, whenever it was built. For values
+    that depend on the build year, use `vintage`.
 
   timeslice
 
@@ -621,7 +629,9 @@ costs, and exogenous shocks (weather factors).
 
   year
 
-  : integer. Year to apply the parameter, NA for every year.
+  : integer. Year of operation, NA for every year. All capacity standing
+    in that year pays this rate, whenever it was built. For a rate that
+    depends on the build year, use `vintage`.
 
   fixom
 
@@ -648,7 +658,9 @@ costs, and exogenous shocks (weather factors).
 
   year
 
-  : integer. Year to apply the parameter, NA for every year.
+  : integer. Year of operation, NA for every year. Applies to all
+    capacity operating in that year, whenever it was built. For values
+    that depend on the build year, use `vintage`.
 
   timeslice
 
@@ -702,7 +714,12 @@ costs, and exogenous shocks (weather factors).
 
   year
 
-  : integer. Year to apply the parameter, NA for every year.
+  : integer. Year of building, NA for every year. A unit pays the
+    annuity of the year it was built in (`invcost`, `wacc`, `payback`,
+    `eac`) until the investment is recovered; a change in later years
+    applies only to units built later. `retcost` applies in the year of
+    retirement. For units that differ by build year in other parameters
+    too, see the `vintage` slot.
 
   invcost
 
@@ -723,7 +740,7 @@ costs, and exogenous shocks (weather factors).
     charged, so the investment is repaid over `payback` years while the
     capacity keeps operating for its full operational life. Must be
     positive and not exceed `olife`. Unset (or 0) means recover over
-    `olife`. Implemented for the GLPK solver only.
+    `olife`.
 
   eac
 
@@ -807,6 +824,9 @@ costs, and exogenous shocks (weather factors).
   of the technology that keeps the characteristics of its build year for
   its whole life; a cluster is a parallel sub-process (resource class,
   geography, fleet type) with its own capacity, availability and costs.
+  Vintages are for units that differ by build year in more than the
+  investment cost: a cost that only changes over time can be given in
+  `invcost` by `year`, without adding processes.
 
   vintage
 
@@ -834,8 +854,9 @@ costs, and exogenous shocks (weather factors).
 
   olife
 
-  : integer. Operational life of the technology if installed during
-    optimization, in years, default is 1.
+  : numeric. Operational life of the technology if installed during
+    optimization, in whole years, default is 1. `Inf` means it never
+    retires.
 
 - `capacity`:
 

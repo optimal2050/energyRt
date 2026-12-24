@@ -15,7 +15,7 @@ autoplot(scenario, ...), the scenario report, and any custom analysis
 
     <a class="navbar-brand me-2" href="../index.html">energyRt</a>
 
-    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Unreleased version">0.91.5.9031</small>
+    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Unreleased version">0.91.5.9032</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -176,7 +176,9 @@ weather year's. See <code><a href="getData.html">getData()</a></code>.</p></dd>
 <code>capacity</code>, <code>new_capacity</code>), <code>comm</code>, <code>region</code>, <code>year</code>, <code>value</code>, and – when
 <code>timeslice</code> is given – <code>timeslice</code> (+ <code>hour</code> when parsable), plus any column named
 in <code>by</code>. Missing variables are skipped silently (e.g. a model without
-storage or trade).</p>
+storage or trade). A storage that turns one commodity into another, such
+as a reservoir plant with water in and electricity out, is reported as
+<code>generation</code> of what it releases and <code>consumption</code> of what it takes in.</p>
     </div>
 
     <div class="section level2">

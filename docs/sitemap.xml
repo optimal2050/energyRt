@@ -3,12 +3,14 @@
 <url><loc>https://energyRt.org/AGENTS.html</loc></url>
 <url><loc>https://energyRt.org/articles/cheatsheet-at-a-glance.html</loc></url>
 <url><loc>https://energyRt.org/articles/cheatsheet-bricks.html</loc></url>
+<url><loc>https://energyRt.org/articles/cheatsheet-commodity.html</loc></url>
 <url><loc>https://energyRt.org/articles/cheatsheet-constraints.html</loc></url>
 <url><loc>https://energyRt.org/articles/cheatsheet-diagnostics.html</loc></url>
 <url><loc>https://energyRt.org/articles/cheatsheet-equations.html</loc></url>
 <url><loc>https://energyRt.org/articles/cheatsheet-get-started.html</loc></url>
 <url><loc>https://energyRt.org/articles/cheatsheet-levcost.html</loc></url>
 <url><loc>https://energyRt.org/articles/cheatsheet-parameters.html</loc></url>
+<url><loc>https://energyRt.org/articles/cheatsheet-projects.html</loc></url>
 <url><loc>https://energyRt.org/articles/cheatsheet-reports.html</loc></url>
 <url><loc>https://energyRt.org/articles/cheatsheet-results.html</loc></url>
 <url><loc>https://energyRt.org/articles/cheatsheet-solvers.html</loc></url>
@@ -189,6 +191,9 @@
 <url><loc>https://energyRt.org/reference/get_region.html</loc></url>
 <url><loc>https://energyRt.org/reference/get_slot_doc.html</loc></url>
 <url><loc>https://energyRt.org/reference/get_status.html</loc></url>
+<url><loc>https://energyRt.org/reference/get_storage_compression.html</loc></url>
+<url><loc>https://energyRt.org/reference/get_storage_compression_level.html</loc></url>
+<url><loc>https://energyRt.org/reference/get_storage_dictionary.html</loc></url>
 <url><loc>https://energyRt.org/reference/get_variable.html</loc></url>
 <url><loc>https://energyRt.org/reference/get_weather.html</loc></url>
 <url><loc>https://energyRt.org/reference/gg_heatmap.html</loc></url>
@@ -322,6 +327,7 @@
 <url><loc>https://energyRt.org/reference/round-scenario.html</loc></url>
 <url><loc>https://energyRt.org/reference/sample_calendar.html</loc></url>
 <url><loc>https://energyRt.org/reference/sample_summary.html</loc></url>
+<url><loc>https://energyRt.org/reference/save_format.html</loc></url>
 <url><loc>https://energyRt.org/reference/save_scenario.html</loc></url>
 <url><loc>https://energyRt.org/reference/scenarios_path.html</loc></url>
 <url><loc>https://energyRt.org/reference/scenario_artifacts.html</loc></url>
@@ -332,6 +338,10 @@
 <url><loc>https://energyRt.org/reference/setCalendar.html</loc></url>
 <url><loc>https://energyRt.org/reference/setGeoscale.html</loc></url>
 <url><loc>https://energyRt.org/reference/setObjectiveWeights.html</loc></url>
+<url><loc>https://energyRt.org/reference/set_storage_compression.html</loc></url>
+<url><loc>https://energyRt.org/reference/set_storage_compression_level.html</loc></url>
+<url><loc>https://energyRt.org/reference/set_storage_dictionary.html</loc></url>
+<url><loc>https://energyRt.org/reference/set_storage_format.html</loc></url>
 <url><loc>https://energyRt.org/reference/sibling_projects.html</loc></url>
 <url><loc>https://energyRt.org/reference/size.html</loc></url>
 <url><loc>https://energyRt.org/reference/solution_ledger.html</loc></url>

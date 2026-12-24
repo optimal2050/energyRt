@@ -7,7 +7,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">energyRt</a>
 
-    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Unreleased version">0.91.5.9031</small>
+    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Unreleased version">0.91.5.9032</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -80,7 +80,7 @@
 <span>  embed_model <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  embed_datasets <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  mode <span class="op">=</span> <span class="cn">NULL</span>,</span>
-<span>  format <span class="op">=</span> <span class="fu"><a href="storage_format.html">get_storage_format</a></span><span class="op">(</span><span class="op">)</span>,</span>
+<span>  format <span class="op">=</span> <span class="fu"><a href="save_format.html">get_save_format</a></span><span class="op">(</span><span class="op">)</span>,</span>
 <span>  overwrite <span class="op">=</span> <span class="cn">TRUE</span>,</span>
 <span>  clean_start <span class="op">=</span> <span class="cn">FALSE</span>,</span>
 <span>  write_log <span class="op">=</span> <span class="cn">TRUE</span>,</span>
@@ -132,7 +132,7 @@ and the datasets in (a self-contained folder). An explicit
 
 <dt id="arg-format">format<a class="anchor" aria-label="anchor" href="#arg-format"></a></dt>
 <dd><p>the storage format: <code>"arrow"</code> (IPC; <code>"feather"</code> and <code>"ipc"</code>
-mean the same), <code>"parquet"</code> or <code>"csv"</code>. Defaults to <code><a href="storage_format.html">get_storage_format()</a></code>.</p></dd>
+mean the same), <code>"parquet"</code> or <code>"csv"</code>. Defaults to <code><a href="save_format.html">get_save_format()</a></code>.</p></dd>
 
 
 <dt id="arg-overwrite">overwrite<a class="anchor" aria-label="anchor" href="#arg-overwrite"></a></dt>

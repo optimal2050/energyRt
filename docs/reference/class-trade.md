@@ -117,7 +117,9 @@ parts of the trade network (aka transmission lines).
 
   year
 
-  : integer. Year to apply the parameter, NA for every year.
+  : integer. Year of operation, NA for every year. Applies to all
+    capacity operating in that year, whenever it was built. For values
+    that depend on the build year, use `vintage`.
 
   timeslice
 
@@ -321,9 +323,10 @@ parts of the trade network (aka transmission lines).
   data.frame. Weather factors of a route's rating: `waf.*` multiplies
   `@trade$af.*`, `wafs.*` multiplies `@trade$afs.*` (e.g. a dynamic line
   rating). The series is read at the route's source region, or at the
-  nearest ancestor region the weather serves. A route with a `waf` and
-  no `af` of its own takes the bound 1, so the weather binds; `wafs`
-  needs an `afs` on the same side.
+  nearest ancestor region the weather serves. A factor needs the bound
+  it multiplies on the same side, `af` for `waf` and `afs` for `wafs`
+  (`.fx` covers both sides); without it interpolation stops with an
+  error. Declare `af.up = 1` for a rating set by the weather alone.
 
   vintage
 
@@ -424,7 +427,12 @@ parts of the trade network (aka transmission lines).
 
   year
 
-  : integer. Year to apply the parameter, NA for every year.
+  : integer. Year of building, NA for every year. A unit pays the
+    annuity of the year it was built in (`invcost`, `wacc`, `payback`,
+    `eac`) until the investment is recovered; a change in later years
+    applies only to units built later. `retcost` applies in the year of
+    retirement. For units that differ by build year in other parameters
+    too, see the `vintage` slot.
 
   invcost
 
@@ -444,7 +452,7 @@ parts of the trade network (aka transmission lines).
     charged, so the investment is repaid over `payback` years while the
     capacity keeps operating for its full operational life. Must be
     positive and not exceed `olife`. Unset (or 0) means recover over
-    `olife`. Implemented for the GLPK solver only.
+    `olife`.
 
   eac
 
@@ -482,7 +490,9 @@ parts of the trade network (aka transmission lines).
 
   year
 
-  : integer. Year to apply the parameter, NA for every year.
+  : integer. Year of operation, NA for every year. All capacity standing
+    in that year pays this rate, whenever it was built. For a rate that
+    depends on the build year, use `vintage`.
 
   fixom
 
@@ -534,7 +544,9 @@ parts of the trade network (aka transmission lines).
 
   year
 
-  : integer. Year to apply the parameter, NA for every year.
+  : integer. Year of operation, NA for every year. Applies to all
+    capacity operating in that year, whenever it was built. For values
+    that depend on the build year, use `vintage`.
 
   timeslice
 
@@ -623,7 +635,10 @@ parts of the trade network (aka transmission lines).
   `(src, dst)` route, with their flows summed in the commodity balance.
   `region` is present for a uniform shape across process classes but is
   unused for trade: its scope comes from the route endpoints. `cluster`
-  selects a loss tranche declared in the `cluster` slot.
+  selects a loss tranche declared in the `cluster` slot. Vintages are
+  for units that differ by build year in more than the investment cost:
+  a cost that only changes over time can be given in `invcost` by
+  `year`, without adding processes.
 
   vintage
 
@@ -647,7 +662,8 @@ parts of the trade network (aka transmission lines).
 
   olife
 
-  : integer. Operational life of the trade object in years.
+  : numeric. Operational life of the trade object in whole years,
+    default is 1. `Inf` means it never retires.
 
 - `cluster`:
 
