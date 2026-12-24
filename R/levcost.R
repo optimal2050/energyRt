@@ -7,6 +7,10 @@
 # solver), and returns a per-year LCOE table plus an NPV-weighted scalar,
 # together with a structured cost-component breakdown.s
 #
+# Sections, each under a `#### ... ####` heading: technology, containers and
+# solved scenarios; analytic path; storage; trade; several products; policy
+# costs; system.
+#
 # Ported and adapted from IDEEA project (ideea_levcost.R).
 
 # ── S4 generic ─────────────────────────────────────────────────────────────────
@@ -521,12 +525,6 @@ setMethod("levcost", "list", function(object, comm, name, ...) {
   if (.hasSlot(tech, "input") && nrow(tech@input) > 0)
     ic <- unique(as.character(tech@input$comm))
   unique(ic[!is.na(ic) & nzchar(ic)])
-}
-
-# Commodities that have a supply object in the container.
-.levcost_supplied_comms <- function(container) {
-  sups <- tryCatch(getObjects(container, "supply"), error = function(e) list())
-  unique(unlist(lapply(sups, function(s) as.character(s@commodity))))
 }
 
 # Regions a technology spans (from its region-bearing data slots), so the caller
@@ -2745,7 +2743,7 @@ levcost_chain_ <- function(
 #' Left in, a vintage whose window falls outside the priced horizon cannot be
 #' built at all: the mini-model goes infeasible, and the closed form prices it
 #' to ZERO via the backstop -- which reads as a free technology. Both engines
-#' read the window (`levcost_analytic.R` resolves it in `.la_eval()`), so
+#' read the window (the analytic path resolves it in `.la_eval()`), so
 #' neither is safe without this. `olife` is untouched; it is what drives the
 #' annuity.
 #'
@@ -3609,7 +3607,7 @@ Price it with `timeframe = \"native\"` and a matching `calendar = `.",
 
   # ── 9.7. Analytic (no-solve) path ──────────────────────────────────────────
   # The mini-model built below is a unit-demand annual LP with a closed-form
-  # optimum; R/levcost_analytic.R mirrors it equation by equation. Anything it
+  # optimum; `.la_eval()` mirrors it equation by equation. Anything it
   # cannot represent is refused (never approximated): `method = "auto"` then
   # falls back to the solver, `method = "analytic"` errors.
   if (method != "solve") {
@@ -5544,4 +5542,3676 @@ list_levcost <- function(x = NULL) {
   }
   if (!length(rows)) return(empty)
   bind_rows(rows)
+}
+
+#### Analytic path ####
+
+# Analytic (no-solve) levelized-cost path for levcost(method = "analytic"/"auto").
+#
+# The mini-model of `levcost_technology_()` is a unit-demand, single-technology,
+# annual-calendar LP with capacity bounds stripped and every year a milestone.
+# That LP has a closed-form optimum, mirrored here equation by equation from
+# the GLPK template: eqTechActSng/Grp (activity <-> output), eqTechSng2Sng /
+# eqTechGrp2Sng (input <-> use, per pair -- ungrouped inputs are COMPLEMENTS,
+# each carries the full use; only inputs inside a @group substitute),
+# eqTechAf/Afs (annual availability sizes capacity), eqTechCap (capacity =
+# surviving builds; greedy build-when-needed is LP-optimal because deferral
+# is weakly cheaper at a constant invcost), eqTechEac (invcost x CRF charged
+# over payback|olife years from each build), eqTechFixom/Varom, eqSupCost,
+# free disposal (commodity limtype defaults to "LO"), and the backstop
+# (unserved years produce and cost nothing).
+#
+# Group shares make the LP choose a mix; the optimum is a VERTEX of the share
+# polytope {sum(s) = 1, lo <= s <= up}, every vertex of which has at most one
+# fractional coordinate. `.levcost_share_vertices()` enumerates them all, the
+# base result takes the cost-minimal vertex, and `$frontier_vertices` reports
+# every corner, not only the minimum.
+#
+# Anything the closed form cannot represent is REFUSED -- never approximated
+# (no-auto-invention policy): cheap static checks live in
+# `.levcost_analytic_blockers()`; conditions discovered mid-run raise a
+# `levcost_analytic_unsupported` condition, which method = "auto" catches to
+# fall back to the solver.
+#
+# Parity note: solved quantities are exact-zero-dropped like the GLPK csv
+# writers (`<> 0` filters), because the extraction arithmetic keys its
+# normaliser and NPV sums off row PRESENCE, not values.
+
+.la_unsupported <- function(...) {
+  stop(errorCondition(paste0(...),
+                      class = c("levcost_analytic_unsupported", "error",
+                                "condition")))
+}
+
+# ── year / region series readers ───────────────────────────────────────────────
+
+# One value column of a slot data.frame as a per-year series, mirroring the
+# model's back.inter.forth interpolation (linear inside, constant beyond) and
+# region precedence (a region-specific row beats a region-NA broadcast).
+.la_series <- function(df, val, years, region, default = NA_real_, what = val) {
+  if (is.null(df) || nrow(df) == 0 || !val %in% names(df))
+    return(rep(as.numeric(default), length(years)))
+  d <- df[!is.na(df[[val]]), , drop = FALSE]
+  if (nrow(d) == 0) return(rep(as.numeric(default), length(years)))
+  if ("region" %in% names(d)) {
+    reg <- as.character(d$region)
+    d <- d[is.na(reg) | reg == region, , drop = FALSE]
+    if (nrow(d) == 0) return(rep(as.numeric(default), length(years)))
+    reg <- as.character(d$region)
+    if (any(!is.na(reg))) d <- d[!is.na(reg), , drop = FALSE]
+  }
+  has_year <- "year" %in% names(d) && any(!is.na(d$year))
+  if (!has_year) {
+    v <- unique(as.numeric(d[[val]]))
+    if (length(v) > 1)
+      .la_unsupported("conflicting values of ", what)
+    return(rep(v, length(years)))
+  }
+  if (any(is.na(d$year)))
+    .la_unsupported("mixed year-specific and year-free rows for ", what)
+  agg <- unique(data.frame(year = as.integer(d$year),
+                           v = as.numeric(d[[val]])))
+  if (anyDuplicated(agg$year) > 0)
+    .la_unsupported("conflicting year rows for ", what)
+  if (nrow(agg) == 1) return(rep(agg$v, length(years)))
+  as.numeric(stats::approx(agg$year, agg$v, xout = years, rule = 2)$y)
+}
+
+# `.la_series` over the rows of `df` selected by one key column (comm / acomm /
+# group); rows with an NA key broadcast when no keyed row exists.
+.la_series_key <- function(df, key_col, key, val, years, region,
+                           default = NA_real_, what = val) {
+  if (is.null(df) || nrow(df) == 0 || !val %in% names(df) ||
+      !key_col %in% names(df))
+    return(rep(as.numeric(default), length(years)))
+  d <- df[!is.na(df[[val]]), , drop = FALSE]
+  k <- as.character(d[[key_col]])
+  keyed <- d[!is.na(k) & k == key, , drop = FALSE]
+  if (nrow(keyed) == 0) keyed <- d[is.na(k), , drop = FALSE]
+  .la_series(keyed, val, years, region, default = default,
+             what = paste0(what, "[", key, "]"))
+}
+
+# Per-year price of a supply object's commodity. Levcost supplies are spread
+# verbatim across the (possibly artificial per-variant) regions, so the price
+# is read region-agnostically; regionally differing prices are refused.
+.la_supply_price <- function(sup, years, cm) {
+  if (!isS4(sup) || !.hasSlot(sup, "supply") || nrow(sup@supply) == 0 ||
+      !"cost" %in% names(sup@supply))
+    return(rep(0, length(years)))
+  d <- sup@supply[!is.na(sup@supply$cost), , drop = FALSE]
+  if (nrow(d) == 0) return(rep(0, length(years)))
+  has_year <- "year" %in% names(d) && any(!is.na(d$year))
+  if (has_year && any(is.na(d$year)))
+    .la_unsupported("mixed year rows in the supply price of '", cm, "'")
+  if (!has_year) {
+    v <- unique(as.numeric(d$cost))
+    if (length(v) > 1)
+      .la_unsupported("regionally differing supply price for '", cm, "'")
+    return(rep(v, length(years)))
+  }
+  agg <- unique(data.frame(year = as.integer(d$year),
+                           v = as.numeric(d$cost)))
+  if (anyDuplicated(agg$year) > 0)
+    .la_unsupported("regionally differing supply price for '", cm, "'")
+  if (nrow(agg) == 1) return(rep(agg$v, length(years)))
+  as.numeric(stats::approx(agg$year, agg$v, xout = years, rule = 2)$y)
+}
+
+# ── lifespan / availability ────────────────────────────────────────────────────
+
+# start / end / olife of one (possibly devintaged) process as scalars for the
+# pinned region. Post-expansion cells resolve to at most one value per region;
+# anything else is not representable in a single mini-model process.
+.la_lifespan <- function(cell, region) {
+  out <- list()
+  for (cc in .vintage_val_cols) {
+    d <- .lifespan_resolve(cell, cc)
+    if (nrow(d) > 0) {
+      reg <- as.character(d$region)
+      d <- d[is.na(reg) | reg == region, , drop = FALSE]
+      reg <- as.character(d$region)
+      if (any(!is.na(reg))) d <- d[!is.na(reg), , drop = FALSE]
+    }
+    v <- unique(d[[cc]])
+    if (length(v) > 1)
+      .la_unsupported("ambiguous @vintage ", cc, " for '", cell@name, "'")
+    out[[cc]] <- if (length(v) == 0) NA_real_ else as.numeric(v)
+  }
+  out
+}
+
+# Effective annual availability: af.fx wins over the min of the upper bounds
+# (af.up, afs.fx/up on the ANNUAL slice); default 1. Lower bounds and
+# sub-annual rows are blocked upstream.
+.la_af <- function(cell, years, region) {
+  ub <- rep(1, length(years))
+  fx <- rep(NA_real_, length(years))
+  for (src in list(list(cell@af, "af.fx", TRUE),  list(cell@af, "af.up", FALSE),
+                   list(cell@afs, "afs.fx", TRUE), list(cell@afs, "afs.up", FALSE))) {
+    v <- .la_series(src[[1]], src[[2]], years, region, default = NA_real_,
+                    what = paste0("@af ", src[[2]]))
+    if (all(is.na(v))) next
+    if (src[[3]]) fx <- ifelse(is.na(fx), v, pmin(fx, v))
+    else          ub <- pmin(ub, ifelse(is.na(v), Inf, v))
+  }
+  has_fx <- any(!is.na(fx))
+  if (has_fx) {
+    if (length(unique(round(fx[!is.na(fx)], 12))) > 1)
+      .la_unsupported("year-varying af.fx")
+    if (any(fx > ub + 1e-9))
+      .la_unsupported("af.fx above an upper availability bound")
+    return(ifelse(is.na(fx), ub, fx))
+  }
+  ub
+}
+
+# ── share polytope vertices ────────────────────────────────────────────────────
+
+# All vertices of {s: sum(s) = 1, lo <= s <= up}. Each vertex has at most one
+# coordinate strictly between its bounds; the rest sit at lo or up.
+.levcost_share_vertices <- function(lo, up) {
+  nm <- names(lo)
+  lo <- pmax(ifelse(is.na(lo), 0, lo), 0)
+  up <- pmin(ifelse(is.na(up), 1, up), 1)
+  if (any(lo > up + 1e-9))
+    stop("grp.share.lo above grp.share.up for: ",
+         paste(nm[lo > up + 1e-9], collapse = ", "), call. = FALSE)
+  if (sum(lo) > 1 + 1e-9 || sum(up) < 1 - 1e-9)
+    stop("infeasible share bounds: sum(lo) = ", round(sum(lo), 4),
+         ", sum(up) = ", round(sum(up), 4), call. = FALSE)
+  n <- length(lo)
+  if (n > 12)
+    .la_unsupported("share group with more than 12 commodities")
+  seen <- new.env(parent = emptyenv())
+  out <- list()
+  add <- function(v) {
+    key <- paste(round(v, 10), collapse = "|")
+    if (is.null(seen[[key]])) {
+      seen[[key]] <- TRUE
+      out[[length(out) + 1L]] <<- v
+    }
+  }
+  for (free in c(NA_integer_, seq_len(n))) {
+    fixed <- if (is.na(free)) seq_len(n) else setdiff(seq_len(n), free)
+    combos <- if (length(fixed) == 0) list(integer(0)) else {
+      g <- rep(list(c(FALSE, TRUE)), length(fixed))
+      as.list(as.data.frame(t(as.matrix(expand.grid(g)))))
+    }
+    for (hi in combos) {
+      v <- numeric(n)
+      v[fixed] <- ifelse(unlist(hi), up[fixed], lo[fixed])
+      if (is.na(free)) {
+        if (abs(sum(v) - 1) > 1e-9) next
+      } else {
+        sf <- 1 - sum(v[fixed])
+        if (sf < lo[free] - 1e-9 || sf > up[free] + 1e-9) next
+        v[free] <- sf
+      }
+      add(pmin(pmax(v, 0), 1))
+    }
+  }
+  m <- do.call(rbind, out)
+  colnames(m) <- nm
+  m
+}
+
+# ── one-cell evaluation ────────────────────────────────────────────────────────
+
+# Evaluate one process cell against a demand vector, optionally at forced
+# output / input-group share vertices (NULL = pick the LP optimum). Returns
+# the per-year solved series; all quantities per the template equations.
+.la_eval <- function(cell, ctx, dem_vals, out_v = NULL, in_v = NULL) {
+  years  <- ctx$hor_years
+  ny     <- length(years)
+  region <- if (length(cell@region) > 0) cell@region[1] else ctx$region
+
+  lf <- .la_lifespan(cell, region)
+  ws <- if (is.finite(lf$start)) lf$start else -Inf
+  we <- if (is.finite(lf$end))   lf$end   else  Inf
+  olife <- if (is.finite(lf$olife) && lf$olife > 0) lf$olife else Inf
+
+  cap2act <- if (length(cell@cap2act) == 1 && is.finite(cell@cap2act))
+    cell@cap2act else 1
+  af <- .la_af(cell, years, region)
+
+  outs_all <- unique(as.character(cell@output$comm))
+  outs     <- ctx$all_out_comms
+  byprod   <- setdiff(outs_all, outs)
+
+  cc <- sapply(outs_all, function(cm)
+    .la_series_key(cell@ceff, "comm", cm, "cact2cout", years, region,
+                   default = 1, what = "cact2cout"))
+  cc <- matrix(cc, nrow = ny, dimnames = list(NULL, outs_all))
+
+  # `use` is eliminated against each output with the same use2cact factor;
+  # differing factors would make the pair equations inconsistent.
+  u2c_m <- sapply(outs, function(cm)
+    .la_series_key(cell@ceff, "comm", cm, "use2cact", years, region,
+                   default = 1, what = "use2cact"))
+  u2c_m <- matrix(u2c_m, nrow = ny, dimnames = list(NULL, outs))
+  if (length(ctx$in_comms) > 0 && ncol(u2c_m) > 1 &&
+      any(abs(u2c_m - u2c_m[, 1]) > 1e-12))
+    .la_unsupported("use2cact differs across output commodities")
+  u2c <- u2c_m[, 1]
+
+  dv <- pmax(unlist(dem_vals[outs]), 1e-9)          # mirror make_demands_()
+
+  # ── output allocation ──
+  # grouped >= 2: served total T* maximises backstop displacement
+  # (lexicographic 1e6 >> own cost), then the mix is a cost-minimal vertex.
+  if (ctx$has_grouped_output && length(outs) >= 2) {
+    if (!setequal(ctx$out_comms, ctx$all_out_comms))
+      .la_unsupported("comm subset of a grouped output")
+    lo <- pmax(ifelse(is.na(ctx$share_lo[outs]), 0, ctx$share_lo[outs]), 0)
+    up <- pmin(ifelse(is.na(ctx$share_up[outs]), 1, ctx$share_up[outs]), 1)
+    # T* : largest T with sum(min(dv, up*T)) >= T and lo*T <= dv
+    t_hi <- min(sum(dv), min(ifelse(lo > 0, dv / lo, Inf)))
+    f <- function(T) sum(pmin(dv, up * T)) - T
+    if (f(t_hi) < -1e-12) {
+      bps <- sort(unique(c(dv / pmax(up, 1e-12), t_hi)))
+      bps <- bps[bps <= t_hi + 1e-12]
+      t_star <- 0
+      prev <- 0
+      for (b in bps) {
+        if (f(b) >= -1e-12) { prev <- b; next }
+        # root in (prev, b]: f is linear on the segment
+        slope <- (f(b) - f(prev)) / (b - prev)
+        t_star <- prev - f(prev) / slope
+        break
+      }
+      if (t_star == 0 && f(prev) >= -1e-12) t_star <- prev
+    } else t_star <- t_hi
+    # feasible out range at T*: [max(lo*T), min(dv, up*T)], sum == T*
+    o_lo <- lo * t_star
+    o_up <- pmin(dv, up * t_star)
+    # vertices of the out polytope, expressed as share vertices of s = out/T*
+    verts <- .levcost_share_vertices(
+      setNames(o_lo / t_star, outs), setNames(o_up / t_star, outs))
+    if (!is.null(out_v)) {
+      verts <- matrix(out_v[outs], nrow = 1, dimnames = list(NULL, outs))
+    }
+    out_choices <- lapply(seq_len(nrow(verts)), function(i) verts[i, ] * t_star)
+  } else {
+    out_choices <- list(setNames(dv, outs))
+    verts <- matrix(rep(1, length(outs)) / length(outs), nrow = 1,
+                    dimnames = list(NULL, outs))
+  }
+
+  # ── input-group vertex choice (independent of the output mix) ──
+  prices <- ctx$prices
+  in_alloc <- list()      # per group: list(sigma, totinp_per_G)
+  for (g in ctx$in_groups) {
+    gc <- ctx$in_group_comms[[g]]
+    vlo <- ctx$in_share_lo[[g]][gc]
+    vup <- ctx$in_share_up[[g]][gc]
+    gverts <- .levcost_share_vertices(setNames(ifelse(is.na(vlo), 0, vlo), gc),
+                                      setNames(ifelse(is.na(vup), 1, vup), gc))
+    if (!is.null(in_v) && !is.null(in_v[[g]]))
+      gverts <- matrix(in_v[[g]][gc], nrow = 1, dimnames = list(NULL, gc))
+    c2g <- sapply(gc, function(cm)
+      .la_series_key(cell@ceff, "comm", cm, "cinp2ginp", years, region,
+                     default = 1, what = "cinp2ginp"))
+    c2g <- matrix(c2g, nrow = ny, dimnames = list(NULL, gc))
+    unit_cost <- sapply(gc, function(cm) {
+      pr <- prices[[cm]]
+      cv <- .la_series_key(cell@varom, "comm", cm, "cvarom", years, region,
+                           default = 0, what = "cvarom")
+      ax <- rep(0, ny)
+      ae <- cell@aeff
+      if (nrow(ae) > 0 && "cinp2ainp" %in% names(ae)) {
+        rows <- ae[!is.na(ae$cinp2ainp) & !is.na(ae$comm) &
+                     as.character(ae$comm) == cm, , drop = FALSE]
+        for (a in unique(as.character(rows$acomm))) {
+          co <- .la_series(rows[as.character(rows$acomm) == a, , drop = FALSE],
+                           "cinp2ainp", years, region, default = 0)
+          av <- .la_series_key(cell@varom, "acomm", a, "avarom", years, region,
+                               default = 0, what = "avarom")
+          pa <- if (!is.null(prices[[a]])) prices[[a]] else rep(0, ny)
+          ax <- ax + co * (pa + av)
+        }
+      }
+      (if (is.null(pr)) rep(0, ny) else pr) + cv + ax
+    })
+    unit_cost <- matrix(unit_cost, nrow = ny, dimnames = list(NULL, gc))
+    # cost of delivering one unit of group input G at vertex sigma:
+    # totinp = 1 / sum(sigma * cinp2ginp); cost = totinp * sum(sigma * unit)
+    best <- NULL
+    for (i in seq_len(nrow(gverts))) {
+      sg   <- gverts[i, ]
+      conv <- as.numeric(c2g %*% sg)
+      if (any(conv <= 1e-12)) next
+      cpg  <- as.numeric(unit_cost %*% sg) / conv
+      tot  <- sum(cpg)          # constant-year enforced by blocker with groups
+      if (is.null(best) || tot < best$tot - 1e-12)
+        best <- list(sigma = sg, conv = conv, tot = tot)
+    }
+    if (is.null(best))
+      .la_unsupported("no feasible share vertex in input group '", g, "'")
+    in_alloc[[g]] <- best
+  }
+
+  g2u <- lapply(ctx$in_groups, function(g)
+    .la_series_key(cell@geff, "group", g, "ginp2use", years, region,
+                   default = 1, what = "ginp2use"))
+  names(g2u) <- ctx$in_groups
+
+  grouped_in <- unlist(ctx$in_group_comms, use.names = FALSE)
+  free_in <- setdiff(ctx$in_comms, grouped_in)
+  c2u <- lapply(free_in, function(cm)
+    .la_series_key(cell@ceff, "comm", cm, "cinp2use", years, region,
+                   default = 1, what = "cinp2use"))
+  names(c2u) <- free_in
+
+  # ── evaluate each output choice over the horizon, keep the cheapest ──
+  eval_out <- function(out_vec) {
+    outm <- matrix(0, ny, length(outs_all), dimnames = list(NULL, outs_all))
+    grouped <- ctx$has_grouped_output && length(outs) >= 2
+    if (grouped) {
+      for (cm in outs) outm[, cm] <- out_vec[[cm]]
+      act_dem <- rowSums(outm[, outs, drop = FALSE] / cc[, outs, drop = FALSE])
+    } else {
+      # ungrouped outputs are joint (eqTechActSng per commodity: out_c =
+      # act * cact2cout_c): activity is driven by the largest per-commodity
+      # requirement, the joint surplus is freely disposed
+      act_dem <- do.call(pmax, lapply(outs, function(cm)
+        out_vec[[cm]] / cc[, cm]))
+    }
+
+    # capacity requirement and greedy build schedule
+    denom <- cap2act * af
+    if (any(act_dem > 1e-12 & denom <= 1e-12))
+      .la_unsupported("zero availability with positive demand")
+    r_des <- ifelse(denom > 0, act_dem / denom, 0)
+    cap <- numeric(ny); newcap <- numeric(ny)
+    builds <- data.frame(yb = integer(), amt = numeric())
+    for (i in seq_len(ny)) {
+      y <- years[i]
+      alive <- builds$amt[y < builds$yb + olife]
+      inst <- sum(alive)
+      if (r_des[i] > inst + 1e-12 && y >= ws && y <= we) {
+        amt <- r_des[i] - inst
+        builds <- rbind(builds, data.frame(yb = y, amt = amt))
+        newcap[i] <- newcap[i] + amt
+        inst <- r_des[i]
+      }
+      cap[i] <- inst
+    }
+    cap_ok <- cap * denom
+    act <- pmin(act_dem, cap_ok)
+    partial <- act < act_dem - 1e-9 & act > 1e-12
+    if (any(partial) && grouped)
+      .la_unsupported("partially served year with a grouped output")
+    if (grouped) {
+      scale <- ifelse(act_dem > 1e-12, act / act_dem, 0)
+      for (cm in outs) outm[, cm] <- outm[, cm] * scale
+    } else {
+      # production, not demand: the joint surplus stays in vTechOut
+      for (cm in outs) outm[, cm] <- act * cc[, cm]
+    }
+    for (cm in byprod) outm[, cm] <- act * cc[, cm]     # disposed surplus
+
+    use_req <- act / u2c
+
+    inpm <- matrix(0, ny, length(ctx$in_comms),
+                   dimnames = list(NULL, ctx$in_comms))
+    for (cm in free_in) inpm[, cm] <- use_req / c2u[[cm]]
+    for (g in ctx$in_groups) {
+      G <- use_req / g2u[[g]]
+      al <- in_alloc[[g]]
+      tot <- G / al$conv
+      for (cm in names(al$sigma)) inpm[, cm] <- inpm[, cm] + tot * al$sigma[cm]
+    }
+
+    # auxiliary flows (eqTechAInp / eqTechAOut)
+    ax_in  <- matrix(0, ny, length(ctx$aux_comms),
+                     dimnames = list(NULL, ctx$aux_comms))
+    ax_out <- ax_in
+    ae <- cell@aeff
+    if (nrow(ae) > 0 && length(ctx$aux_comms) > 0) {
+      for (a in ctx$aux_comms) {
+        for (spec in list(c("act2ainp", "act"), c("cap2ainp", "cap"),
+                          c("ncap2ainp", "ncap"), c("act2aout", "act"),
+                          c("cap2aout", "cap"), c("ncap2aout", "ncap"))) {
+          col <- spec[1]
+          if (!col %in% names(ae)) next
+          co <- .la_series_key(ae, "acomm", a, col, years, region,
+                               default = 0, what = col)
+          if (all(co == 0)) next
+          # capacity-type couplings are per-year coefficients (the aux
+          # equation books them as each aux slice's share of the year)
+          base <- switch(spec[2], act = act, ncap = newcap, cap = cap)
+          tgt <- if (grepl("ainp$", col)) "in" else "out"
+          if (tgt == "in") ax_in[, a] <- ax_in[, a] + co * base
+          else             ax_out[, a] <- ax_out[, a] + co * base
+        }
+        for (spec in list(c("cinp2ainp", "in"), c("cinp2aout", "out_from_in"),
+                          c("cout2ainp", "in_from_out"), c("cout2aout", "out"))) {
+          col <- spec[1]
+          if (!col %in% names(ae)) next
+          rows <- ae[!is.na(ae[[col]]) & !is.na(ae$acomm) &
+                       as.character(ae$acomm) == a, , drop = FALSE]
+          for (cm in unique(as.character(rows$comm))) {
+            co <- .la_series(rows[as.character(rows$comm) == cm, , drop = FALSE],
+                             col, years, region, default = 0)
+            flow <- if (grepl("^cinp", col)) {
+              if (cm %in% colnames(inpm)) inpm[, cm] else rep(0, ny)
+            } else {
+              if (cm %in% colnames(outm)) outm[, cm] else rep(0, ny)
+            }
+            if (grepl("ainp$", col)) ax_in[, a] <- ax_in[, a] + co * flow
+            else                     ax_out[, a] <- ax_out[, a] + co * flow
+          }
+        }
+      }
+    }
+
+    # ── costs (eqCost terms the mini-model can generate) ──
+    eac <- numeric(ny)
+    if (nrow(builds) > 0) {
+      for (b in seq_len(nrow(builds))) {
+        yb <- builds$yb[b]; amt <- builds$amt[b]
+        inv <- .la_series(cell@invcost, "invcost", yb, region, default = 0,
+                          what = "invcost")
+        if (inv == 0) next
+        rate <- .la_series(cell@invcost, "wacc", yb, region,
+                           default = NA_real_, what = "wacc")
+        if (is.na(rate)) rate <- ctx$discount
+        pb <- .la_series(cell@invcost, "payback", yb, region,
+                         default = NA_real_, what = "payback")
+        if (!is.na(pb) && pb == 0) pb <- NA_real_
+        life <- if (!is.na(pb)) pb else olife
+        ueac <- .la_series(cell@invcost, "eac", yb, region,
+                           default = NA_real_, what = "eac")
+        unit <- if (!is.na(ueac)) ueac else inv * .crf(rate, life)
+        win  <- years >= yb & (is.infinite(life) | years < yb + life)
+        eac[win] <- eac[win] + unit * amt
+      }
+    }
+    fixom <- .la_series(cell@fixom, "fixom", years, region, default = 0,
+                        what = "fixom") * cap
+    varom <- .la_series(cell@varom, "varom", years, region, default = 0,
+                        what = "varom") * act
+    for (cm in ctx$in_comms)
+      varom <- varom + .la_series_key(cell@varom, "comm", cm, "cvarom", years,
+                                      region, default = 0) * inpm[, cm]
+    for (cm in outs_all)
+      varom <- varom + .la_series_key(cell@varom, "comm", cm, "cvarom", years,
+                                      region, default = 0) * outm[, cm]
+    for (a in ctx$aux_comms)
+      varom <- varom + .la_series_key(cell@varom, "acomm", a, "avarom", years,
+                                      region, default = 0) *
+        (ax_in[, a] + ax_out[, a])
+
+    supply <- rep(0, ny)
+    for (cm in ctx$in_comms)
+      if (!is.null(prices[[cm]])) supply <- supply + prices[[cm]] * inpm[, cm]
+    for (a in ctx$aux_inp_comms)
+      if (!is.null(prices[[a]])) supply <- supply + prices[[a]] * ax_in[, a]
+
+    total <- eac + fixom + varom + supply
+    # a year is backstop-assisted when any demanded commodity is under-served
+    unserved <- rep(FALSE, ny)
+    for (cm in outs)
+      unserved <- unserved | (outm[, cm] < dv[[cm]] - 1e-9)
+
+    list(years = years, act = act, cap = cap, newcap = newcap,
+         out = outm, inp = inpm, ax_in = ax_in, ax_out = ax_out,
+         eac = eac, fixom = fixom, varom = varom, supply = supply,
+         total = total, unserved = unserved, out_vec = out_vec,
+         in_alloc = in_alloc)
+  }
+
+  dsc <- (1 + ctx$discount)^(years - as.integer(ctx$base_year))
+  best <- NULL
+  for (ov in out_choices) {
+    s <- eval_out(ov)
+    npv <- sum(s$total / dsc)
+    if (is.null(best) || npv < best$npv - 1e-12) best <- list(npv = npv, s = s)
+  }
+  best$s
+}
+
+# ── extraction (mirror of levcost_extract_ arithmetic) ─────────────────────────
+
+# Drop exact zeros the way the GLPK csv writers do; return NULL when nothing
+# remains, so component presence matches the solve path row for row.
+.la_nz <- function(years, values) {
+  keep <- abs(values) > 0
+  if (!any(keep)) return(NULL)
+  data.frame(year = as.integer(years[keep]), value = values[keep])
+}
+
+.la_extract <- function(s, ctx, dem_vals, primary_comm = NULL,
+                        tech_label = ctx$tech_name,
+                        region_label = ctx$region) {
+  years <- s$years
+  use_act_norm <- is.null(primary_comm) && ctx$has_grouped_output
+  comm_lbl <- if (!is.null(primary_comm)) primary_comm else
+    if (use_act_norm) "activity" else ctx$comm_label
+  group_val <- if (!is.null(ctx$group)) ctx$group else NA_character_
+  base_year <- as.integer(ctx$base_year)
+  discount  <- ctx$discount
+
+  # own total; a year appears when the model's vTotalCost row would be
+  # nonzero -- i.e. own cost nonzero OR backstop active that year
+  raw_present <- abs(s$total) > 0 | s$unserved
+  if (!any(raw_present)) {
+    lc_tbl <- data.frame(tech = tech_label, group = group_val, comm = comm_lbl,
+                         region = region_label, year = NA_integer_,
+                         levcost = NA_real_, stringsAsFactors = FALSE)
+    return(list(levcost = lc_tbl, levcost_npv = NA_real_,
+                cost_breakdown = NULL, cost_breakdown_npv = NULL,
+                cost_yearly = NULL, levcost_per_act = NULL, scen = NULL))
+  }
+  tc_df <- data.frame(year = as.integer(years[raw_present]),
+                      value = s$total[raw_present])
+
+  out_sum <- rowSums(s$out[, ctx$out_comms, drop = FALSE])
+  norm_yr <- NULL
+  prim_dem <- 1
+  if (use_act_norm) {
+    act_ag <- .la_nz(years, s$act)
+    if (!is.null(act_ag)) norm_yr <- setNames(act_ag$value,
+                                              as.character(act_ag$year))
+  } else if (!is.null(primary_comm)) {
+    prim_dem <- max(dem_vals[[primary_comm]], 1e-9)
+  } else {
+    out_ag <- .la_nz(years, out_sum)
+    if (!is.null(out_ag) && all(is.finite(out_ag$value)) &&
+        all(out_ag$value > 0))
+      norm_yr <- setNames(out_ag$value, as.character(out_ag$year))
+    else
+      prim_dem <- max(sum(unlist(dem_vals)), 1e-9)
+  }
+  normalise_ <- function(yr_int, val) {
+    if (!is.null(norm_yr)) {
+      nrm <- norm_yr[as.character(yr_int)]
+      ifelse(is.finite(nrm) & nrm > 0, val / nrm, NA_real_)
+    } else val / prim_dem
+  }
+
+  lc_tbl <- data.frame(tech = tech_label, group = group_val, comm = comm_lbl,
+                       region = region_label, year = tc_df$year,
+                       levcost = normalise_(tc_df$year, tc_df$value),
+                       stringsAsFactors = FALSE)
+
+  yr_int <- tc_df$year
+  dsc_tc <- (1 + discount)^(yr_int - base_year)
+  npv_num <- sum(ifelse(is.finite(dsc_tc) & dsc_tc > 0,
+                        tc_df$value / dsc_tc, 0))
+  npv_act_for_act <- NULL
+  if (!is.null(norm_yr)) {
+    qty_yr <- norm_yr[as.character(yr_int)]
+    npv_den <- sum(ifelse(is.finite(dsc_tc) & dsc_tc > 0 & is.finite(qty_yr),
+                          qty_yr / dsc_tc, 0))
+    npv_act_for_act <- npv_den
+  } else if (!is.null(primary_comm)) {
+    cact2cout_val <- NA_real_
+    ce <- ctx$object@ceff
+    if (nrow(ce) > 0 && "cact2cout" %in% names(ce)) {
+      r <- ce$cact2cout[ce$comm == primary_comm & !is.na(ce$cact2cout)]
+      if (length(r) > 0) cact2cout_val <- as.numeric(r[1])
+    }
+    act_fr <- .la_nz(years, s$act)
+    if (!is.null(act_fr) && is.finite(cact2cout_val) && cact2cout_val > 0) {
+      dsc_fr <- (1 + discount)^(act_fr$year - base_year)
+      npv_act <- sum(ifelse(is.finite(dsc_fr) & dsc_fr > 0 &
+                              is.finite(act_fr$value),
+                            act_fr$value / dsc_fr, 0))
+      npv_den <- npv_act * cact2cout_val
+      npv_act_for_act <- npv_act
+    } else {
+      npv_den <- prim_dem * sum(ifelse(is.finite(dsc_tc) & dsc_tc > 0,
+                                       1 / dsc_tc, 0))
+    }
+  } else {
+    npv_den <- prim_dem * sum(ifelse(is.finite(dsc_tc) & dsc_tc > 0,
+                                     1 / dsc_tc, 0))
+  }
+  lc_npv <- if (is.finite(npv_den) && npv_den > 0) npv_num / npv_den else NA_real_
+
+  cmp_raw <- list(eac    = .la_nz(years, s$eac),
+                  fixom  = .la_nz(years, s$fixom),
+                  varom  = .la_nz(years, s$varom),
+                  input  = .la_nz(years, s$supply))
+  # A process that consumes anything reports an input cost, zero included: a
+  # free input is priced at zero, and `.la_nz()` drops an all-zero component,
+  # which would leave the LCOE looking complete without one.
+  if (is.null(cmp_raw$input) && length(c(ctx$in_comms, ctx$aux_inp_comms)) > 0)
+    cmp_raw$input <- data.frame(year = as.integer(years), value = 0)
+
+  cbd <- do.call(rbind, Filter(Negate(is.null), lapply(names(cmp_raw), function(nm) {
+    d <- cmp_raw[[nm]]; if (is.null(d)) return(NULL)
+    data.frame(tech = tech_label, group = group_val, comm = comm_lbl,
+               region = region_label, year = d$year, component = nm,
+               value = normalise_(d$year, d$value), stringsAsFactors = FALSE)
+  })))
+  if (!is.null(cbd)) rownames(cbd) <- NULL
+
+  cost_yearly <- data.frame(tech = tech_label, group = group_val,
+                            region = region_label, year = tc_df$year,
+                            total = tc_df$value, stringsAsFactors = FALSE)
+  for (cnm in names(cmp_raw)) {
+    d <- cmp_raw[[cnm]]
+    if (!is.null(d) && nrow(d) > 0) {
+      dd <- data.frame(year = d$year, v__ = d$value)
+      names(dd)[2] <- cnm
+      cost_yearly <- merge(cost_yearly, dd, by = "year", all.x = TRUE)
+    }
+  }
+  act_raw <- .la_nz(years, s$act)
+  if (!is.null(act_raw))
+    cost_yearly <- merge(cost_yearly,
+                         data.frame(year = act_raw$year, activity = act_raw$value),
+                         by = "year", all.x = TRUE)
+  cap_raw <- .la_nz(years, s$cap)
+  if (!is.null(cap_raw))
+    cost_yearly <- merge(cost_yearly,
+                         data.frame(year = cap_raw$year, capacity = cap_raw$value),
+                         by = "year", all.x = TRUE)
+  for (cm in colnames(s$out)) {
+    oa <- .la_nz(years, s$out[, cm])
+    if (is.null(oa)) next
+    names(oa)[2] <- paste0("out_", cm)
+    cost_yearly <- merge(cost_yearly, oa, by = "year", all.x = TRUE)
+  }
+  for (cm in colnames(s$inp)) {
+    ia <- .la_nz(years, s$inp[, cm])
+    if (is.null(ia)) next
+    names(ia)[2] <- paste0("inp_", cm)
+    cost_yearly <- merge(cost_yearly, ia, by = "year", all.x = TRUE)
+  }
+  cy_front <- c("tech", "group", "region", "year")
+  cost_yearly <- cost_yearly[, c(cy_front, setdiff(names(cost_yearly), cy_front)),
+                             drop = FALSE]
+  rownames(cost_yearly) <- NULL
+
+  cbd_npv <- NULL
+  if (is.finite(lc_npv) && is.finite(npv_den) && npv_den > 0) {
+    npv_parts <- Filter(Negate(is.null), lapply(names(cmp_raw), function(nm) {
+      d <- cmp_raw[[nm]]; if (is.null(d) || nrow(d) == 0) return(NULL)
+      dsc_c <- (1 + discount)^(d$year - base_year)
+      vld <- is.finite(d$value) & is.finite(dsc_c) & dsc_c > 0
+      pv <- if (any(vld)) sum(d$value[vld] / dsc_c[vld]) else NA_real_
+      data.frame(tech = tech_label, group = group_val, comm = comm_lbl,
+                 component = nm, value = pv / npv_den, stringsAsFactors = FALSE)
+    }))
+    if (length(npv_parts) > 0) {
+      cbd_npv <- do.call(rbind, npv_parts)
+      rownames(cbd_npv) <- NULL
+    }
+  }
+
+  cbd_npv_per_act <- NULL
+  if (!is.null(npv_act_for_act) && is.finite(npv_act_for_act) &&
+      npv_act_for_act > 0) {
+    if (isTRUE(all.equal(npv_act_for_act, npv_den, tolerance = 1e-9))) {
+      cbd_npv_per_act <- cbd_npv
+    } else {
+      pa <- Filter(Negate(is.null), lapply(names(cmp_raw), function(nm) {
+        d <- cmp_raw[[nm]]; if (is.null(d) || nrow(d) == 0) return(NULL)
+        dsc_c <- (1 + discount)^(d$year - base_year)
+        vld <- is.finite(d$value) & is.finite(dsc_c) & dsc_c > 0
+        pv <- if (any(vld)) sum(d$value[vld] / dsc_c[vld]) else NA_real_
+        data.frame(tech = tech_label, group = group_val, comm = comm_lbl,
+                   component = nm, value = pv / npv_act_for_act,
+                   stringsAsFactors = FALSE)
+      }))
+      if (length(pa) > 0) {
+        cbd_npv_per_act <- do.call(rbind, pa)
+        rownames(cbd_npv_per_act) <- NULL
+      }
+    }
+  }
+
+  lc_act <- NULL
+  if (ctx$has_grouped_output) {
+    act_ag2 <- if (!is.null(norm_yr))
+      data.frame(year = as.integer(names(norm_yr)), value = unname(norm_yr))
+    else .la_nz(years, s$act)
+    if (!is.null(act_ag2) && nrow(act_ag2) > 0) {
+      mrg <- merge(tc_df, act_ag2, by = "year", suffixes = c("_cost", "_act"))
+      mrg$lca <- ifelse(is.finite(mrg$value_act) & mrg$value_act != 0,
+                        mrg$value_cost / mrg$value_act, NA_real_)
+      lc_act <- data.frame(
+        tech = tech_label, group = group_val, comm = comm_lbl,
+        region = region_label, year = mrg$year, activity = mrg$value_act,
+        cost = mrg$value_cost, levcost_per_act = mrg$lca,
+        stringsAsFactors = FALSE)
+    }
+  }
+
+  list(levcost = lc_tbl, levcost_npv = lc_npv,
+       cost_breakdown = cbd, cost_breakdown_npv = cbd_npv,
+       cost_breakdown_npv_per_act = cbd_npv_per_act,
+       cost_yearly = cost_yearly, levcost_per_act = lc_act,
+       scen = NULL, series = s)
+}
+
+# ── applicability ──────────────────────────────────────────────────────────────
+
+# Cheap static checks; empty result = the analytic path may be attempted.
+# Conditions found mid-run raise `levcost_analytic_unsupported` instead.
+.levcost_analytic_blockers <- function(ctx) {
+  blk <- character(0)
+  say <- function(...) blk <<- c(blk, paste0(...))
+  if (isTRUE(ctx$as_scenario)) say("as_scenario = TRUE needs a solved scenario")
+  if (!identical(ctx$timeframe, "ANNUAL")) say("timeframe = \"native\"")
+  emis <- vapply(ctx$levies, function(x) .levcost_is_emis(x@name), logical(1))
+  if (any(!emis)) say("a tax or subsidy")
+  if (any(emis)) say("the price of an emission")
+  if (length(ctx$user_costs)) say("a user cost")
+  if (length(ctx$hor_years) > 1 && any(diff(ctx$hor_years) != 1L))
+    say("non-yearly horizon grid")
+  slice_ok <- function(x) all(is.na(x) | x == "ANNUAL")
+  for (nm in names(ctx$tech_objects)) {
+    t <- ctx$tech_objects[[nm]]
+    if (isTRUE(t@optimizeRetirement)) say("optimizeRetirement")
+    if (nrow(t@weather) > 0) say("unresolved @weather rows")
+    ce <- t@ceff
+    if (nrow(ce) > 0) {
+      for (cc in c("afc.lo", "afc.up", "afc.fx"))
+        if (cc %in% names(ce) && any(!is.na(ce[[cc]]))) say("@ceff ", cc)
+    }
+    for (sl in c("ceff", "aeff", "af", "afs", "varom", "invcost", "fixom")) {
+      d <- methods::slot(t, sl)
+      if (nrow(d) > 0 && "timeslice" %in% names(d) &&
+          !slice_ok(as.character(d$timeslice)))
+        say("sub-annual timeslice rows in @", sl)
+      if (!ctx$has_variants && nrow(d) > 0) {
+        for (k in c("vintage", "cluster"))
+          if (k %in% names(d) && any(!is.na(d[[k]])))
+            say(k, "-keyed rows in @", sl, " of an unexpanded process")
+      }
+    }
+    for (cc in c("af.lo", "afs.lo")) {
+      d <- if (cc == "af.lo") t@af else t@afs
+      if (nrow(d) > 0 && cc %in% names(d) && any(!is.na(d[[cc]])))
+        say("@af lower bound (", cc, ")")
+    }
+    inv <- t@invcost
+    if (nrow(inv) > 0 && "year" %in% names(inv) &&
+        length(unique(inv$year[!is.na(inv$invcost)])) > 1)
+      say("year-varying invcost (build-timing choice)")
+  }
+  # supplies must be pure constant-or-interpolated prices
+  for (cm in names(ctx$supply_objects)) {
+    sup <- ctx$supply_objects[[cm]]
+    if (!isS4(sup)) next
+    if (.hasSlot(sup, "weather") && nrow(sup@weather) > 0)
+      say("weather-dependent supply '", cm, "'")
+    if (.hasSlot(sup, "reserve") && nrow(sup@reserve) > 0)
+      say("reserve-constrained supply '", cm, "'")
+    if (.hasSlot(sup, "supply") && nrow(sup@supply) > 0) {
+      av <- sup@supply
+      for (cc in intersect(c("ava.lo", "ava.up", "ava.fx"), names(av)))
+        if (any(is.finite(av[[cc]]))) say("availability-bounded supply '", cm, "'")
+      if ("timeslice" %in% names(av) &&
+          !slice_ok(as.character(av$timeslice)))
+        say("sub-annual supply price for '", cm, "'")
+    }
+  }
+  # group substitution: the vertex choice is made once for the whole horizon,
+  # which equals the LP only when the ranking cannot flip between years
+  has_groups <- length(ctx$in_groups) > 0 ||
+    (ctx$has_grouped_output && length(ctx$all_out_comms) >= 2)
+  if (has_groups) {
+    varies <- function(x) length(unique(round(x, 12))) > 1
+    for (cm in names(ctx$prices)) if (varies(ctx$prices[[cm]]))
+      say("year-varying price with group substitution ('", cm, "')")
+    for (nm in names(ctx$tech_objects)) {
+      t <- ctx$tech_objects[[nm]]
+      for (sl in c("ceff", "geff", "varom")) {
+        d <- methods::slot(t, sl)
+        if (nrow(d) > 0 && "year" %in% names(d) && any(!is.na(d$year)))
+          say("year-keyed @", sl, " rows with group substitution")
+      }
+    }
+  }
+  unique(blk)
+}
+
+# ── driver ─────────────────────────────────────────────────────────────────────
+
+.levcost_analytic_run <- function(ctx) {
+  base_dvals <- ctx$base_dvals
+
+  if (ctx$has_variants) {
+    per_variant <- list()
+    for (nm in names(ctx$tech_objects)) {
+      cell <- ctx$tech_objects[[nm]]
+      s <- .la_eval(cell, ctx, base_dvals)
+      res <- .la_extract(s, ctx, base_dvals[ctx$out_comms], tech_label = nm)
+      per_variant[[nm]] <- .levcost_variant_result(
+        res, name = nm, object = cell, out_comms = ctx$out_comms,
+        discount = ctx$discount, base_year = ctx$base_year, scen = NULL)
+      per_variant[[nm]]$method <- "analytic"
+      per_variant[[nm]] <- .levcost_as_set(per_variant[[nm]], ctx$set)
+    }
+    if (length(per_variant) == 0)
+      stop("No variant of '", ctx$tech_name, "' produced a levelized cost.",
+           call. = FALSE)
+    out <- .levcost_variants_object(per_variant, ctx$vprov, ctx$tech_name)
+    attr(out, "method") <- "analytic"
+    return(out)
+  }
+
+  cell <- ctx$tech_objects[[1]]
+  s_base <- .la_eval(cell, ctx, base_dvals)
+  base_res <- .la_extract(s_base, ctx, base_dvals[ctx$out_comms])
+
+  out_comms <- ctx$out_comms
+  frontier_raw <- list()
+  if (ctx$do_frontier) {
+    for (prim in out_comms) {
+      si <- if (is.finite(ctx$share_up[[prim]])) ctx$share_up[[prim]] else
+        1 / length(out_comms)
+      n_other <- length(out_comms) - 1
+      dv_oth <- if (n_other > 0) (1 - si) / n_other else 0
+      dem_fr <- setNames(rep(max(dv_oth, 1e-6), length(out_comms)), out_comms)
+      dem_fr[[prim]] <- si
+      s_fr <- .la_eval(cell, ctx, dem_fr)
+      fr_res <- .la_extract(s_fr, ctx, dem_fr, primary_comm = prim)
+      frontier_raw[[paste0("max_", prim)]] <- c(fr_res,
+        list(primary_comm = prim, primary_input = NA_character_,
+             dem_vals = dem_fr))
+    }
+    if (length(ctx$in_groups) > 0) {
+      inp_groups <- Filter(function(g) length(ctx$in_group_comms[[g]]) >= 2,
+                           ctx$in_groups)
+      ce0 <- ctx$object@ceff
+      for (prim_out in out_comms) {
+        si_out <- if (is.finite(ctx$share_up[[prim_out]]))
+          ctx$share_up[[prim_out]] else 1 / length(out_comms)
+        n_oth <- length(out_comms) - 1
+        dv_oth <- if (n_oth > 0) (1 - si_out) / n_oth else 0
+        dem_ifr <- setNames(rep(max(dv_oth, 1e-6), length(out_comms)), out_comms)
+        dem_ifr[[prim_out]] <- si_out
+        for (grp in inp_groups) {
+          grp_comms <- ctx$in_group_comms[[grp]]
+          already_fixed <- character(0)
+          if ("grp.share.fx" %in% names(ce0)) {
+            for (cm in grp_comms)
+              if (any(ce0$comm == cm & !is.na(ce0$grp.share.fx)))
+                already_fixed <- c(already_fixed, cm)
+          }
+          vary_comms <- setdiff(grp_comms, already_fixed)
+          if (length(vary_comms) < 2) next
+          for (prim_inp in vary_comms) {
+            inp_su <- ctx$in_share_up[[grp]][[prim_inp]]
+            fx_val <- if (is.finite(inp_su)) inp_su else 1.0
+            other_comms <- setdiff(grp_comms, prim_inp)
+            other_fx <- if (length(other_comms) > 0)
+              (1 - fx_val) / length(other_comms) else 0
+            iv <- setNames(rep(other_fx, length(grp_comms)), grp_comms)
+            iv[[prim_inp]] <- fx_val
+            s_ifr <- .la_eval(cell, ctx, dem_ifr,
+                              in_v = setNames(list(iv), grp))
+            ifr_res <- .la_extract(s_ifr, ctx, dem_ifr,
+                                   primary_comm = prim_out)
+            frontier_raw[[paste0("max_", prim_out, "_max_", prim_inp)]] <-
+              c(ifr_res, list(primary_comm = prim_out,
+                              primary_input = prim_inp, dem_vals = dem_ifr))
+            if (ctx$verbose)
+              .say("Input frontier: max_", prim_out, "_max_", prim_inp)
+          }
+        }
+      }
+    }
+  }
+
+  # frontier assembly (mirror of `levcost_technology_()`, section 13)
+  frontier_df <- NULL
+  levcost_by_comm <- NULL
+  levcost_by_act <- NULL
+  levcost_by_act_cbd <- NULL
+  if (length(frontier_raw) > 0) {
+    bc <- lapply(names(frontier_raw), function(nm) {
+      fr <- frontier_raw[[nm]]
+      d <- fr$cost_breakdown_npv
+      if (is.null(d)) return(NULL)
+      d$scenario <- nm
+      d$comm <- fr$primary_comm
+      d$primary_input <- fr$primary_input
+      d
+    })
+    levcost_by_comm <- do.call(rbind, Filter(Negate(is.null), bc))
+    if (!is.null(levcost_by_comm)) rownames(levcost_by_comm) <- NULL
+
+    act_rows <- lapply(names(frontier_raw), function(nm) {
+      fr <- frontier_raw[[nm]]
+      lca <- fr$levcost_per_act
+      if (is.null(lca) || nrow(lca) == 0) return(NULL)
+      dsc <- (1 + ctx$discount)^(lca$year - as.integer(ctx$base_year))
+      vc <- is.finite(lca$cost) & is.finite(dsc) & dsc > 0
+      va <- is.finite(lca$activity) & is.finite(dsc) & dsc > 0
+      npv_cost <- if (any(vc)) sum(lca$cost[vc] / dsc[vc]) else NA_real_
+      npv_act <- if (any(va)) sum(lca$activity[va] / dsc[va]) else NA_real_
+      data.frame(tech = lca$tech[1], group = lca$group[1], scenario = nm,
+                 primary_comm = fr$primary_comm,
+                 primary_input = fr$primary_input,
+                 npv_act = if (is.finite(npv_act) && npv_act > 0)
+                   npv_cost / npv_act else NA_real_,
+                 stringsAsFactors = FALSE)
+    })
+    levcost_by_act <- do.call(rbind, Filter(Negate(is.null), act_rows))
+    if (!is.null(levcost_by_act)) rownames(levcost_by_act) <- NULL
+
+    acbd <- lapply(names(frontier_raw), function(nm) {
+      fr <- frontier_raw[[nm]]
+      d <- fr$cost_breakdown_npv_per_act
+      if (is.null(d) || nrow(d) == 0) return(NULL)
+      d$scenario <- nm
+      d$primary_comm <- fr$primary_comm
+      d$primary_input <- fr$primary_input
+      d
+    })
+    levcost_by_act_cbd <- do.call(rbind, Filter(Negate(is.null), acbd))
+    if (!is.null(levcost_by_act_cbd)) rownames(levcost_by_act_cbd) <- NULL
+
+    if (length(out_comms) == 2) {
+      c1 <- out_comms[1]; c2 <- out_comms[2]
+      out_only <- names(frontier_raw)[vapply(frontier_raw, function(fr)
+        is.na(fr$primary_input), logical(1))]
+      fr_pts <- do.call(rbind, lapply(out_only, function(nm) {
+        fr <- frontier_raw[[nm]]
+        s <- fr$series
+        keep <- abs(s$total) > 0 | s$unserved
+        yrs <- s$years[keep]
+        if (length(yrs) == 0) return(NULL)
+        p1 <- s$out[keep, c1]; p2 <- s$out[keep, c2]
+        data.frame(scenario = nm, year = as.integer(yrs),
+                   prod_comm1 = ifelse(abs(p1) > 0, p1, NA_real_),
+                   prod_comm2 = ifelse(abs(p2) > 0, p2, NA_real_),
+                   total_cost = ifelse(abs(s$total[keep]) > 0,
+                                       s$total[keep], NA_real_),
+                   stringsAsFactors = FALSE)
+      }))
+      if (!is.null(fr_pts) && nrow(fr_pts) > 0) {
+        fr_pts$tech <- ctx$tech_name
+        fr_pts$comm1 <- c1
+        fr_pts$comm2 <- c2
+        fr_pts$share_up_comm1 <- ctx$share_up[[c1]]
+        fr_pts$share_up_comm2 <- ctx$share_up[[c2]]
+        frontier_df <- fr_pts
+        rownames(frontier_df) <- NULL
+      }
+    }
+  }
+
+  # all corner solutions of every share polytope (user request: not just the
+  # cost-minimal one); per-activity NPV metrics per vertex
+  frontier_vertices <- NULL
+  if (isTRUE(ctx$frontier)) {
+    vx <- list()
+    dsc <- (1 + ctx$discount)^(ctx$hor_years - as.integer(ctx$base_year))
+    eval_vertex <- function(direction, shares, out_v = NULL, in_v = NULL) {
+      sv <- tryCatch(.la_eval(cell, ctx, base_dvals, out_v = out_v, in_v = in_v),
+                     levcost_analytic_unsupported = function(e) NULL)
+      if (is.null(sv)) return(NULL)
+      npv_act <- sum(sv$act / dsc)
+      if (npv_act <= 0) return(NULL)
+      comp <- vapply(list(sv$eac, sv$fixom, sv$varom, sv$supply),
+                     function(v) sum(v / dsc) / npv_act, numeric(1))
+      data.frame(direction = direction, comm = names(shares),
+                 share = unname(shares),
+                 levcost_npv_act = sum(sv$total / dsc) / npv_act,
+                 eac = comp[1], fixom = comp[2], varom = comp[3],
+                 input = comp[4], stringsAsFactors = FALSE)
+    }
+    if (ctx$has_grouped_output && length(ctx$all_out_comms) >= 2) {
+      ov <- .levcost_share_vertices(ctx$share_lo[ctx$all_out_comms],
+                                    ctx$share_up[ctx$all_out_comms])
+      for (i in seq_len(nrow(ov))) {
+        r <- eval_vertex("output", ov[i, ], out_v = ov[i, ])
+        if (!is.null(r)) { r$vertex <- paste0("out_v", i); vx[[length(vx) + 1L]] <- r }
+      }
+    }
+    for (g in ctx$in_groups) {
+      gc <- ctx$in_group_comms[[g]]
+      if (length(gc) < 2) next
+      gv <- .levcost_share_vertices(ctx$in_share_lo[[g]][gc],
+                                    ctx$in_share_up[[g]][gc])
+      for (i in seq_len(nrow(gv))) {
+        r <- eval_vertex(paste0("input:", g), gv[i, ],
+                         in_v = setNames(list(gv[i, ]), g))
+        if (!is.null(r)) {
+          r$vertex <- paste0(g, "_v", i)
+          vx[[length(vx) + 1L]] <- r
+        }
+      }
+    }
+    if (length(vx) > 0) {
+      frontier_vertices <- do.call(rbind, vx)
+      best <- tapply(frontier_vertices$levcost_npv_act,
+                     frontier_vertices$direction, min, na.rm = TRUE)
+      frontier_vertices$optimal <-
+        abs(frontier_vertices$levcost_npv_act -
+              best[frontier_vertices$direction]) < 1e-9
+      cf <- c("vertex", "direction", "comm", "share")
+      frontier_vertices <- frontier_vertices[
+        , c(cf, setdiff(names(frontier_vertices), cf)), drop = FALSE]
+      rownames(frontier_vertices) <- NULL
+    }
+  }
+
+  result <- list(
+    levcost            = base_res$levcost,
+    levcost_npv        = setNames(base_res$levcost_npv, ctx$tech_name),
+    cost_breakdown     = base_res$cost_breakdown,
+    cost_breakdown_npv = base_res$cost_breakdown_npv,
+    levcost_per_act    = base_res$levcost_per_act,
+    cost_yearly        = base_res$cost_yearly,
+    frontier           = frontier_df,
+    levcost_by_comm    = levcost_by_comm,
+    levcost_by_act     = levcost_by_act,
+    levcost_by_act_cbd = levcost_by_act_cbd,
+    input_frontier     = tech_share_frontier(ctx$object),
+    frontier_vertices  = frontier_vertices,
+    discount           = ctx$discount,
+    base_year          = as.integer(ctx$base_year),
+    units              = .levcost_tech_units(ctx$object, ctx$out_comms),
+    scenario           = NULL,
+    method             = "analytic"
+  )
+  class(result) <- c("levcost", "list")
+  .levcost_as_set(result, ctx$set)
+}
+
+#### Storage ####
+
+# =============================================================================
+# levcost() for `storage` -- levelized cost of storage (LCOS)
+# =============================================================================
+# A store creates no energy: it buys at one time, sells at another, and loses
+# `inp.eff * out.eff` on the way. So its levelized cost is per unit DISCHARGED,
+# which makes it directly comparable with a technology's LCOE, and it depends on
+# something no slot carries -- how often the store cycles. `cycles` supplies it.
+#
+# The unit basis is one unit delivered per cycle. Everything else follows:
+#
+#   level drawn per cycle = 1 / out.eff       (vStorageOut is already post-out.eff)
+#   stgCap                = 1 / out.eff       (the peak level)
+#   charged per cycle     = 1 / (out.eff * inp.eff)
+#   outCap                = stgCap / duration (energy-to-power ratio)
+#   inpCap                = outCap * inp2out, or stgCap * inp2stg
+# A part with no ratio linking it is sized by its own flow: the representative
+# cycle charges in one half and discharges in the other (`.lcs_half`), so
+#   inpCap = charged * cycles / (cap2act * .lcs_half)   (outCap likewise).
+#
+#   LCOS = ( sum_part eac_part * cap_part
+#          + sum_part fixom_part * cap_part
+#          + cycles * (inp.varom*charged + out.varom*1 + stg.varom*stgCap)
+#          + cycles * price * charged                <- the charging term
+#          + sum(aux price * aux input) - sum(aux price * aux output) )
+#          / (cycles * 1)
+# The charging term and the auxiliary inputs are the component `input`, the
+# auxiliary outputs with a price the component `export`.
+#
+# Both engines are implemented and must agree: `.levcost_storage_analytic()`
+# evaluates the closed form above, `.levcost_storage_solve()` builds a
+# representative-CYCLE mini-model (see below) and reads the solution back. The
+# parity test in test-levcost-storage.R is the guard that keeps them honest.
+#
+# The mini-model is one cycle, weighted up to a year, rather than 8760
+# timeslices: a calendar of two timeslices (CHG, DIS) with
+# `year_fraction = 1/cycles` gives the CHG/DIS slices `weight = cycles` and
+# `share * weight == 1`, so one modelled cycle IS a year (the top slice is
+# full-year magnitude, weight 1, and carries no flows here). `cycle = "timeframe"`
+# closes the cycle inside the representative period. Note `year_fraction` must be passed to BOTH
+# `make_timetable()` and `newCalendar()` -- the latter validates the shares
+# against its own default of 1 and errors otherwise.
+#
+# Flows in the solution are per-timeslice while costs are annualised by the
+# timeslice weight, so annual delivered energy is `vStorageOut * weight`.
+# =============================================================================
+
+#' Scalar value of a storage ratio slot (`duration`, `inp2out`, `inp2stg`)
+#'
+#' A levelized cost needs a definite sizing, so a genuine range is refused: the
+#' model would pick a point on it, and which point depends on the rest of the
+#' system, which is exactly what a single-process metric cannot see.
+#' @noRd
+.lcs_ratio <- function(df, base, years, region, default = 1) {
+  fx <- .la_series(df, paste0(base, ".fx"), years, region, default = NA_real_,
+                   what = paste0(base, ".fx"))
+  if (all(!is.na(fx))) return(fx)
+  bare <- .la_series(df, base, years, region, default = NA_real_, what = base)
+  if (all(!is.na(bare))) return(bare)
+  lo <- .la_series(df, paste0(base, ".lo"), years, region, default = NA_real_)
+  up <- .la_series(df, paste0(base, ".up"), years, region, default = NA_real_)
+  if (all(!is.na(lo)) && all(!is.na(up))) {
+    if (isTRUE(all.equal(lo, up))) return(lo)
+    .la_unsupported(base, " is a range (", base, ".lo != ", base,
+                    ".up); levcost needs a fixed ratio")
+  }
+  if (all(!is.na(lo)) || all(!is.na(up))) {
+    .la_unsupported("one-sided ", base, " bound; levcost needs a fixed ratio")
+  }
+  rep(as.numeric(default), length(years))
+}
+
+#' Does this storage have a capacity variable for the given part?
+#'
+#' Structure follows data: a part carrying nothing but a commodity gets no
+#' capacity variable, so its `invcost`/`fixom` never enter the objective. The
+#' analytic path must mirror that or it would price capacity the solver never
+#' builds. One predicate, shared with the mapping layer, so the two agree.
+#' @noRd
+.lcs_has_part <- function(object, part) {
+  nzchar(.storage_part_decl(object, part))
+}
+
+# Share of the year the representative cycle charges (and discharges) in.
+.lcs_half <- 0.5
+
+# A part's cap2act (capacity -> annual flow), 8760 when not given.
+.lcs_cap2act <- function(d) {
+  v <- if (nrow(d) && "cap2act" %in% names(d)) suppressWarnings(as.numeric(d$cap2act[1])) else NA
+  if (is.na(v)) 8760 else v
+}
+
+#' Yearly drivers of the auxiliary flows of a storage of the given size
+#'
+#' `flows` holds the yearly charged and discharged energy and the level, `caps`
+#' the capacity of each part. New capacity counts when it is built, `pho` when
+#' it ends, per unit of the reservoir (`eqStoragePhaseOut`); nothing retires
+#' early here.
+#' @noRd
+.lcs_aux_drivers <- function(ctx, flows, caps) {
+  built <- .levcost_built(ctx$hor_years, ctx$object, ctx$region)
+  out <- list(cinp = flows$charged, cout = flows$delivered, stg = flows$level,
+              pho = caps$stg * replace(built, 1L, 0))
+  for (p in names(caps)) {
+    out[[paste0(p, ".cap")]]  <- caps[[p]]
+    out[[paste0(p, ".ncap")]] <- caps[[p]] * built
+  }
+  out
+}
+
+#' Yearly value of the auxiliary inputs (`ainp`) or outputs (`aout`)
+#' @noRd
+.lcs_aux_cost <- function(ctx, drivers, side = c("ainp", "aout")) {
+  side  <- match.arg(side)
+  years <- ctx$hor_years
+  cost  <- rep(0, length(years))
+  comms <- if (side == "ainp") ctx$aux_inputs else ctx$aux_outputs
+  if (!length(comms)) return(cost)
+  ae <- ctx$object@aeff
+  base <- stats::setNames(drivers, paste0(names(drivers), "2", side))
+  base <- base[intersect(names(base), names(ae))]
+  if (!length(base)) return(cost)
+  for (a in comms) {
+    d <- ae[!is.na(ae$acomm) & as.character(ae$acomm) == a, , drop = FALSE]
+    set <- rowSums(!is.na(d[, names(base), drop = FALSE])) > 0
+    if ("timeslice" %in% names(d) && any(!is.na(d$timeslice[set])))
+      .la_unsupported("timeslice-keyed @aeff of '", a, "'")
+    use <- Reduce(`+`, lapply(names(base), function(k)
+      base[[k]] * .la_series(d, k, years, ctx$region, default = 0)))
+    if (any(use != 0))
+      cost <- cost + use * (ctx$aux_price(a, ctx$region) %||% 0)
+  }
+  cost
+}
+
+#' What both engines leave out: the end of a life that ends with the horizon,
+#' and the credit for the auxiliary outputs
+#' @noRd
+.lcs_add_aux <- function(ctx, res) {
+  end <- list(pho = res$caps$stg * .levcost_end_after(ctx, ctx$region))
+  .levcost_add_costs(res, list(
+    input  = .lcs_aux_cost(ctx, end),
+    export = -.lcs_aux_cost(ctx, .lcs_aux_flows(ctx, res), "aout")))
+}
+
+#' The drivers of the auxiliary flows of a priced storage, its end of life
+#' included
+#' @noRd
+.lcs_aux_flows <- function(ctx, res) {
+  out <- .lcs_aux_drivers(ctx, caps = res$caps,
+    flows = list(charged = res$charged, delivered = res$annual_out,
+                 level = ctx$cycles * res$caps$stg))
+  out$pho <- out$pho + res$caps$stg * .levcost_end_after(ctx, ctx$region)
+  out
+}
+
+#' Closed-form levelized cost of a storage
+#' @noRd
+.levcost_storage_analytic <- function(ctx) {
+  object <- ctx$object
+  years  <- ctx$hor_years
+  region <- ctx$region
+  ny     <- length(years)
+
+  eff <- function(k) {
+    v <- .la_series(object@seff, k, years, region, default = 1, what = k)
+    if (any(!is.finite(v)) || any(v <= 0 | v > 1))
+      .la_unsupported("@seff$", k, " outside (0, 1]")
+    v
+  }
+  inpeff <- eff("inp.eff")
+  outeff <- eff("out.eff")
+
+  duration <- .lcs_ratio(object@duration, "duration", years, region, NA_real_)
+  inp2out  <- .lcs_ratio(object@inp2out,  "inp2out",  years, region, 1)
+  # legacy objects predate the slot; treat an absent slot as undeclared
+  i2s_df <- tryCatch(object@inp2stg, error = function(e) data.frame())
+  inp2stg <- .lcs_ratio(i2s_df, "inp2stg", years, region, NA_real_)
+  if (any(duration <= 0, na.rm = TRUE)) .la_unsupported("duration must be positive")
+
+  # unit basis: one unit delivered per cycle
+  delivered <- rep(1, ny)
+  stgCap    <- delivered / outeff
+  charged   <- delivered / (outeff * inpeff)
+  # a part no ratio links is sized by its own flow over its half of the cycle
+  flow_cap <- function(e, d) e * ctx$cycles / (.lcs_cap2act(d) * .lcs_half)
+  outCap    <- if (all(!is.na(duration))) stgCap / duration
+               else flow_cap(delivered, object@output)
+  # the ratio triangle: prefer the declared inp2out route; a storage sized by
+  # its C-rate alone (inp2stg declared, inp2out not) uses inp = stg * inp2stg
+  has_i2o <- nrow(object@inp2out) > 0
+  inpCap  <- if (has_i2o) outCap * inp2out
+             else if (!all(is.na(inp2stg))) stgCap * inp2stg
+             else flow_cap(charged, object@input)
+  if (has_i2o && !all(is.na(inp2stg)) &&
+      any(abs(stgCap * inp2stg - outCap * inp2out) >
+            1e-6 * pmax(abs(outCap * inp2out), 1e-12))) {
+    warning("levcost(): storage '", object@name, "' declares both inp2out ",
+            "and inp2stg and they disagree; sizing the charger by inp2out.",
+            call. = FALSE)
+  }
+
+  caps <- list(out = outCap, stg = stgCap, inp = inpCap)
+  for (p in c("stg", "inp"))
+    if (!.lcs_has_part(object, p)) caps[[p]] <- rep(0, ny)
+
+  life <- .la_lifespan(object, region)
+  olife <- if (is.na(life$olife)) Inf else life$olife
+
+  # annuity, per part, on that part's own capacity, at that part's own wacc
+  # and payback; a part without them takes the discharger's (`out.*`), then
+  # the discount rate and the operational life -- the order R/eac.R's
+  # `.eac_one()` resolves the solver's pStorage{Stg,Inp}Eac in.
+  part_series <- function(p, what) {
+    v <- .la_series(object@invcost, paste0(p, ".", what), years, region,
+                    default = NA_real_, what = paste0(p, ".", what))
+    if (all(is.na(v)) && p != "out")
+      v <- .la_series(object@invcost, paste0("out.", what), years, region,
+                      default = NA_real_, what = paste0("out.", what))
+    v
+  }
+
+  eac <- rep(0, ny)
+  eac_parts <- list()
+  for (p in c("out", "stg", "inp")) {
+    rate <- part_series(p, "wacc")
+    if (all(is.na(rate))) rate <- rep(ctx$discount, ny)
+    pb <- part_series(p, "payback")
+    span <- if (all(!is.na(pb)) && all(pb > 0)) pb[1] else olife
+    inv <- .la_series(object@invcost, paste0(p, ".invcost"), years, region,
+                      default = 0, what = paste0(p, ".invcost"))
+    ue <- .la_series(object@invcost, paste0(p, ".eac"), years, region,
+                     default = NA_real_, what = paste0(p, ".eac"))
+    # a unit keeps the annuity of the year it was built
+    unit <- .levcost_at_build(
+      ifelse(!is.na(ue), ue, inv * .crf(rate, rep(span, ny))),
+      years, object, region)
+    eac_parts[[p]] <- unit * caps[[p]]
+    eac <- eac + eac_parts[[p]]
+  }
+
+  fixom <- rep(0, ny)
+  for (p in c("out", "stg", "inp")) {
+    fx <- .la_series(object@fixom, paste0(p, ".fixom"), years, region,
+                     default = 0, what = paste0(p, ".fixom"))
+    fixom <- fixom + fx * caps[[p]]
+  }
+
+  # varom is charged per unit flowed / held, once per cycle
+  inpcost <- .la_series(object@varom, "inp.varom", years, region, default = 0,
+                        what = "inp.varom")
+  outcost <- .la_series(object@varom, "out.varom", years, region, default = 0,
+                        what = "out.varom")
+  stgcost <- .la_series(object@varom, "stg.varom", years, region, default = 0,
+                        what = "stg.varom")
+  varom <- ctx$cycles * (inpcost * charged + outcost * delivered +
+                           stgcost * stgCap)
+
+  # the charging term: the commodity the store consumes, priced like a
+  # technology's fuel. Round-trip loss shows up here AND in the denominator.
+  price <- ctx$price %||% rep(0, ny)
+  supply <- ctx$cycles * price * charged +
+    .lcs_aux_cost(ctx, .lcs_aux_drivers(
+      ctx, caps = caps,
+      flows = list(charged = ctx$cycles * charged,
+                   delivered = ctx$cycles * delivered,
+                   level = ctx$cycles * stgCap)))
+
+  annual_out <- ctx$cycles * delivered
+  total <- eac + fixom + varom + supply
+
+  list(years = years, total = total, annual_out = annual_out,
+       components = list(eac = eac, fixom = fixom, varom = varom,
+                         input = supply),
+       eac_parts = eac_parts, caps = caps,
+       charged = ctx$cycles * charged)
+}
+
+#' Build and solve the representative-cycle mini-model for a storage
+#'
+#' The store is the only path from the charging slice to the discharging one:
+#' the supply is available in `CHG` only (`ava.up = 0` in `DIS`), so a unit of
+#' demand placed in `DIS` can be met by nothing else. Without that restriction
+#' the model would serve the demand straight from the supply and the store would
+#' never be built -- a zero-cost answer that looks plausible and is wrong.
+#' @noRd
+.levcost_storage_solve <- function(ctx) {
+  object <- ctx$object
+  years  <- ctx$hor_years
+  region <- ctx$region
+  cycles <- ctx$cycles
+
+  out_comm <- as.character(object@output$comm)[1]
+  inp_comm <- if (nrow(object@input) > 0 && !is.na(object@input$comm[1]))
+    as.character(object@input$comm)[1] else out_comm
+
+  tt  <- make_timetable(struct = list(CYCLE = c(CHG = .lcs_half, DIS = 1 - .lcs_half)),
+                        year_fraction = 1 / cycles)
+  cal <- newCalendar(timetable = tt, year_fraction = 1 / cycles,
+                     name = "levcost_cycle")
+
+  # a store cannot close its cycle across a representative period that is not
+  # the whole year, so the cycle is pinned to the parent timeframe whatever
+  # the object declared
+  object@cycle <- "timeframe"
+  object@region   <- region
+  object@aeff <- .levcost_drop_reused(ctx)
+
+  big <- 1e6
+  price <- rep_len(ctx$price %||% 0, length(years))
+  sup <- newSupply(
+    name = ".LCS_SUP", commodity = inp_comm,
+    supply = data.frame(
+      region = region,
+      year = rep(years, 2L),
+      timeslice = rep(c("CHG", "DIS"), each = length(years)),
+      ava.up = rep(c(big, 0), each = length(years)),
+      cost = rep(price, 2L),
+      stringsAsFactors = FALSE))
+
+  # one unit delivered per cycle, placed in the discharging slice
+  dem <- newDemand(
+    name = ".LCS_DEM", commodity = out_comm, region = region,
+    demand = data.frame(region = region, year = rep(years, each = 1L),
+                        timeslice = "DIS", demand = 1,
+                        stringsAsFactors = FALSE))
+
+  # the STORED commodity is declared too: a store whose reservoir medium is
+  # neither its input nor its output (electricity into a battery stock out as
+  # vehicle-km) would otherwise reference a name the mini-model never declares
+  stg_comm <- tryCatch(as.character(object@storage$comm)[1],
+                       error = function(e) NA_character_)
+  if (length(stg_comm) != 1L || is.na(stg_comm) || !nzchar(stg_comm)) {
+    stg_comm <- character(0)
+  }
+  aux_comm <- as.character(object@aux$acomm)
+  comms <- unique(c(inp_comm, out_comm, stg_comm, aux_comm[!is.na(aux_comm)]))
+  comms <- lapply(comms, function(cm)
+    newCommodity(name = cm, timeframe = "CYCLE"))
+  aux_sup <- .levcost_aux_supplies(ctx, region)
+
+  repo <- do.call(newRepository, c(list(name = ".LCS_REPO"), comms, aux_sup,
+                                   list(sup, dem, object)))
+  mdl <- newModel(name = ".LCS", region = region, discount = ctx$discount,
+                  calendar = cal, horizon = ctx$horizon, data = repo)
+  # The mini-model's calendar IS one representative cycle (`year_fraction =
+  # 1 / cycles`), not a sample of a larger calendar, so it has no gaps for the
+  # storage chain to cross and nothing to reference: keep the gap machinery,
+  # and its no-reference warning, out of an internal two-slice solve.
+  .bg_prev <- options::opt("bridge_storage_gaps")
+  options(energyRt.bridge_storage_gaps = TRUE)
+  on.exit(options(energyRt.bridge_storage_gaps = .bg_prev), add = TRUE)
+  sc <- solve(mdl, name = ".LCS_RUN", solver = ctx$solver, transient = TRUE,
+              path = .levcost_scratch_path(".LCS_RUN"), verbose = FALSE)
+  if (!isTRUE(sc@status$optimal))
+    stop("levcost(): the storage mini-model did not solve to optimality.",
+         call. = FALSE)
+  sc
+}
+
+#' Pull the solved mini-model apart into the same shape the analytic path returns
+#'
+#' Flows are per-timeslice, costs are already annual: the cost equations carry
+#' the timeslice weight, the flow variables do not. So annual delivered energy is
+#' `sum(vStorageOut) * cycles`, and multiplying the costs by anything would
+#' double-count. Flows are read at `timeframe = "highest"` (raw slices): the
+#' timeframe roll-up annualizes with the child/top weight ratio, which is the
+#' same `cycles` factor — reading "lowest" AND multiplying would double-count.
+#' @noRd
+.levcost_storage_extract <- function(sc, ctx) {
+  years <- ctx$hor_years
+  get <- function(v) tryCatch({
+    d <- getData(sc, name = v, merge = TRUE, process = FALSE, drop.zeros = FALSE,
+                 timeframe = "highest", wyear = "mean")
+    if (is.null(d) || nrow(d) == 0) return(NULL)
+    as.data.frame(d)
+  }, error = function(e) NULL)
+  by_year <- function(d) {
+    if (is.null(d) || !"year" %in% names(d)) return(setNames(rep(0, length(years)), years))
+    a <- tapply(d$value, as.integer(d$year), sum, na.rm = TRUE)
+    v <- as.numeric(a[as.character(years)]); v[is.na(v)] <- 0
+    setNames(v, years)
+  }
+
+  eac   <- by_year(get("vStorageEac"))
+  fixom <- by_year(get("vStorageFixom"))
+  varom <- by_year(get("vStorageVarom"))
+  total <- by_year(get("vTotalCost"))
+  # what is left is the charging energy and the auxiliary inputs
+  supply <- total - eac - fixom - varom
+  annual_out <- by_year(get("vStorageOut")) * ctx$cycles
+
+  list(years = years, total = unname(total), annual_out = unname(annual_out),
+       components = list(eac = unname(eac), fixom = unname(fixom),
+                         varom = unname(varom), input = unname(supply)),
+       caps = list(out = unname(by_year(get("vStorageOutCap"))),
+                   stg = unname(by_year(get("vStorageStgCap"))),
+                   inp = unname(by_year(get("vStorageInpCap")))),
+       charged = unname(by_year(get("vStorageInp")) * ctx$cycles),
+       scen = sc)
+}
+
+# =============================================================================
+# Shared plumbing -- used by `levcost_storage_()` and `levcost_trade_()` alike
+# =============================================================================
+
+#' Blank the capacity bounds that would distort a unit-demand mini-model
+#'
+#' The technology path matched these names literally, which silently did nothing
+#' for a storage: its columns are `out.cap.up` / `stg.stock` / `inp.ncap.fx`, so
+#' `intersect()` came back empty and the bounds leaked into the mini-model. Match
+#' on the suffix after an optional `part.` prefix instead.
+#' @noRd
+.levcost_strip_capacity <- function(object, verbose = TRUE, what = "mini-model") {
+  cap <- object@capacity
+  if (NROW(cap) == 0) return(object)
+  bounds <- c("stock", "cap.lo", "cap.up", "cap.fx",
+              "ncap.lo", "ncap.up", "ncap.fx",
+              "ret.lo", "ret.up", "ret.fx")
+  hit <- names(cap)[vapply(names(cap), function(nm) {
+    nm %in% bounds || sub("^[a-z]+[.]", "", nm) %in% bounds
+  }, logical(1))]
+  if (!length(hit)) return(object)
+  for (col in hit) cap[[col]] <- NA_real_
+  object@capacity <- cap
+  if (verbose) .emit("Capacity constraints stripped for the ", what, ".")
+  object
+}
+
+#' Auxiliary commodities a storage or a trade takes in (`ainp`) or releases
+#' (`aout`)
+#' @noRd
+.levcost_aux_comms <- function(object, side = "ainp") {
+  ae <- object@aeff
+  if (NROW(ae) == 0) return(character(0))
+  cols <- grep(paste0("2", side, "$"), names(ae), value = TRUE)
+  used <- rowSums(!is.na(ae[, cols, drop = FALSE])) > 0
+  unique(stats::na.omit(as.character(ae$acomm[used])))
+}
+
+#' Auxiliary outputs that earn a credit: those `fuel_costs` prices, and those
+#' that are inputs too
+#' @noRd
+.levcost_aux_credited <- function(object, fuel_costs) {
+  a <- .levcost_aux_comms(object, "aout")
+  a[a %in% c(names(fuel_costs), .levcost_aux_comms(object))]
+}
+
+#' `@aeff` for a mini-model, without the outputs of a commodity that is an input
+#' too: they would replace its supply and be credited twice
+#' @noRd
+.levcost_drop_reused <- function(ctx) {
+  ae <- ctx$object@aeff
+  k <- as.character(ae$acomm) %in% intersect(ctx$aux_inputs, ctx$aux_outputs)
+  if (any(k)) ae[k, grep("2aout$", names(ae))] <- NA_real_
+  ae
+}
+
+#' Prices of the auxiliary inputs: a function of commodity and region
+#'
+#' The yearly price comes from `fuel_costs`, then from a supply in `repo`: one of
+#' the region, else the first of the commodity. NULL when neither has it, which
+#' is reported.
+#' @noRd
+.levcost_aux_pricer <- function(aux_inputs, years, fuel_costs, repo, what,
+                                verbose = FALSE) {
+  sups <- Filter(function(x) inherits(x, "supply"), repo %||% list())
+  of <- function(cm) Filter(function(s) cm %in% as.character(s@commodity), sups)
+  if (verbose)
+    for (a in aux_inputs)
+      if (!a %in% names(fuel_costs) && !length(of(a)))
+        .emit("levcost(): no price of '", a, "', an auxiliary input of ", what,
+              "; it counts as free. Give one in `fuel_costs`.")
+  function(cm, region) {
+    if (cm %in% names(fuel_costs))
+      return(rep(.fuel_cost_or(fuel_costs, cm), length(years)))
+    s <- of(cm)
+    if (!length(s)) return(NULL)
+    here <- vapply(s, function(x) {
+      if (length(x@region)) return(region %in% x@region)
+      r <- x@supply$region
+      !length(r) || anyNA(r) || region %in% r
+    }, logical(1))
+    if (!any(here)) return(.la_supply_price(s[[1]], years, cm))
+    .la_series(s[[which(here)[1]]]@supply, "cost", years, region, default = 0,
+               what = paste0("the supply price of '", cm, "'"))
+  }
+}
+
+#' Supplies of the auxiliary inputs for a mini-model, at their price by region
+#' @noRd
+.levcost_aux_supplies <- function(ctx, regions) {
+  lapply(seq_along(ctx$aux_inputs), function(i) {
+    a <- ctx$aux_inputs[i]
+    newSupply(name = paste0(".LC_AUX", i), commodity = a, region = regions,
+              supply = do.call(rbind, lapply(regions, function(r)
+                data.frame(region = r, year = ctx$hor_years,
+                           cost = ctx$aux_price(a, r) %||% 0,
+                           stringsAsFactors = FALSE))))
+  })
+}
+
+#' Turn per-year totals and an output series into a `levcost` object
+#'
+#' One assembler for both classes, and deliberately the same list shape as
+#' `levcost_technology_()` returns -- every existing accessor, `autoplot()`
+#' method and `report()` template reads that shape and none of them should need
+#' to know which class produced it.
+#' @noRd
+.levcost_assemble <- function(res, name, comm, region, discount, base_year,
+                              units = NULL, scen = NULL) {
+  years <- as.integer(res$years)
+  lc <- ifelse(is.finite(res$annual_out) & res$annual_out != 0,
+               res$total / res$annual_out, NA_real_)
+
+  levcost_tbl <- data.frame(
+    tech = name, group = NA_character_, comm = comm, region = region,
+    year = years, levcost = lc, stringsAsFactors = FALSE)
+
+  te  <- years - as.integer(base_year)
+  dsc <- (1 + discount)^te
+  pv  <- function(x) {
+    ok <- is.finite(x) & is.finite(dsc) & dsc > 0
+    if (any(ok)) sum(x[ok] / dsc[ok]) else NA_real_
+  }
+  npv_den <- pv(res$annual_out)
+  levcost_npv <- if (is.finite(npv_den) && npv_den > 0) pv(res$total) / npv_den
+                 else NA_real_
+
+  cmp <- res$components
+  cost_breakdown <- do.call(rbind, lapply(names(cmp), function(nm)
+    data.frame(tech = name, group = NA_character_, comm = comm, region = region,
+               year = years, component = nm,
+               value = ifelse(is.finite(res$annual_out) & res$annual_out != 0,
+                              cmp[[nm]] / res$annual_out, NA_real_),
+               stringsAsFactors = FALSE)))
+  rownames(cost_breakdown) <- NULL
+
+  cost_breakdown_npv <- if (is.finite(npv_den) && npv_den > 0)
+    do.call(rbind, lapply(names(cmp), function(nm)
+      data.frame(tech = name, group = NA_character_, comm = comm,
+                 component = nm, value = pv(cmp[[nm]]) / npv_den,
+                 stringsAsFactors = FALSE))) else NULL
+  if (!is.null(cost_breakdown_npv)) rownames(cost_breakdown_npv) <- NULL
+
+  cost_yearly <- data.frame(tech = name, group = NA_character_, region = region,
+                            year = years, total = res$total,
+                            stringsAsFactors = FALSE)
+  for (nm in names(cmp)) cost_yearly[[nm]] <- cmp[[nm]]
+  cost_yearly$activity <- res$annual_out
+
+  result <- list(
+    levcost            = levcost_tbl,
+    levcost_npv        = setNames(levcost_npv, name),
+    cost_breakdown     = cost_breakdown,
+    cost_breakdown_npv = cost_breakdown_npv,
+    levcost_per_act    = NULL,
+    cost_yearly        = cost_yearly,
+    frontier           = NULL,
+    levcost_by_comm    = NULL,
+    levcost_by_act     = NULL,
+    levcost_by_act_cbd = NULL,
+    input_frontier     = NULL,
+    discount           = discount,
+    base_year          = as.integer(base_year),
+    units              = units,
+    scenario           = scen
+  )
+  class(result) <- c("levcost", "list")
+  result
+}
+
+# =============================================================================
+# Driver
+# =============================================================================
+
+#' Levelized cost of storage
+#'
+#' Called through [levcost()] on a `storage` object. See
+#' `vignette("levcost")` for the metric; the header of its section in `R/levcost.R` for
+#' the algebra.
+#'
+#' @param object A `storage` object.
+#' @param comm Commodity to price the output in. Defaults to the discharged
+#'   commodity.
+#' @param cycles Full charge/discharge cycles per year. A store's levelized cost
+#'   is inversely proportional to how hard it is worked, and no slot carries
+#'   that, so it is an argument. `365` is one cycle a day.
+#' @param price Price of the charging commodity, per unit. Taken from
+#'   `fuel_costs`, then from a matching `supply` in `repo`, then `0`.
+#' @param repo,fuel_costs Prices of the charging commodity and of the auxiliary
+#'   inputs (`@aeff`, `*2ainp`), which add to the component `input`: named values
+#'   in `fuel_costs`, else the supplies in `repo`. An auxiliary output (`*2aout`)
+#'   named in `fuel_costs` earns its price, the component `export` (negative).
+#' @param discount,base_year,horizon,region,solver,method,levies,emis_costs,verbose
+#'   As in [levcost()] for a technology.
+#' @param ... Ignored, for signature compatibility with the technology method.
+#' @return A `levcost` object -- the same shape the technology method returns.
+#' @keywords internal
+levcost_storage_ <- function(
+    object,
+    comm       = NULL,
+    cycles     = 365,
+    price      = NULL,
+    repo       = NULL,
+    fuel_costs = NULL,
+    discount   = 0.05,
+    base_year  = NULL,
+    horizon    = NULL,
+    region     = NULL,
+    solver     = solver_options$glpk,
+    method     = c("auto", "analytic", "solve"),
+    levies     = TRUE,
+    emis_costs = NULL,
+    verbose    = isVerbose(),
+    ...
+) {
+  method <- match.arg(method)
+  if (!inherits(object, "storage"))
+    stop("`object` must be an energyRt 'storage' object.", call. = FALSE)
+  object <- .upgrade_storage_inp2stg(object)
+  if (!is.numeric(cycles) || length(cycles) != 1 || !is.finite(cycles) ||
+      cycles <= 0)
+    stop("`cycles` must be one positive number (cycles per year).", call. = FALSE)
+
+  name <- if (nzchar(object@name)) object@name else "STORAGE"
+  out_comm <- as.character(object@output$comm)[1]
+  if (is.na(out_comm) || !nzchar(out_comm))
+    stop("storage '", name, "' declares no output commodity.", call. = FALSE)
+  inp_comm <- if (NROW(object@input) > 0 && !is.na(object@input$comm[1]))
+    as.character(object@input$comm)[1] else out_comm
+  if (!is.null(comm) && !out_comm %in% comm)
+    stop("storage '", name, "' delivers ", out_comm, ", not ",
+         paste(comm, collapse = " or "), ".", call. = FALSE)
+  comm <- out_comm
+
+  # ── region ────────────────────────────────────────────────────────────────
+  if (is.null(region)) {
+    cand <- .levcost_tech_regions(object)
+    region <- if (length(cand)) cand[1] else "REGION"
+    if (length(cand) > 1 && verbose)
+      .emit("Multiple regions in storage; using first: '", region, "'.")
+  } else region <- region[1]
+  if (length(.levcost_tech_regions(object)) > 1)
+    object <- .levcost_subset_tech_region(object, region)
+
+  # ── horizon ───────────────────────────────────────────────────────────────
+  if (is.null(horizon))
+    horizon <- .levcost_auto_horizon(object, base_year = base_year,
+                                     verbose = verbose)
+  hor_years <- as.integer(horizon@period)
+  if (is.null(base_year)) base_year <- min(hor_years)
+
+  # ── vintage / cluster variants ────────────────────────────────────────────
+  # One cell per (vintage, cluster), each priced by a fresh call. The technology
+  # path instead rides every cell in ONE model pinned to artificial regions --
+  # worth it there because a technology mini-model is expensive, pointless here
+  # because a storage mini-model is two timeslices. `price` is deliberately
+  # still NULL at this point, so each cell resolves its own charging price.
+  #
+  # The horizon is resolved from the BASE object ABOVE and passed down, so it
+  # spans every vintage window. Letting each cell auto-size its own would price
+  # the vintages on different horizons and different discounting base years,
+  # which is exactly the comparison a variant fan-out exists to make.
+  lev <- if (isTRUE(levies)) .levcost_repo_levies(repo) else list()
+  uc <- .levcost_repo_costs(repo)
+  if (verbose) .levcost_say_costs(uc)
+  costs_of <- function(o, prov) .levcost_user_costs(
+    uc, o@name, prov, region, unique(c(inp_comm, out_comm)), hor_years, "storage")
+  repo_comms <- .levcost_comm_objects(repo)
+  .levcost_emis_known(emis_costs, list(object), repo_comms, name)
+  repo <- .levcost_repo_rest(repo)
+  vfan <- .tech_variants(object)
+  if (!is.null(vfan)) {
+    if (verbose)
+      .emit("levcost(): '", name, "' has ", length(vfan$objects),
+              " vintage/cluster cells; pricing each.")
+    cells <- lapply(lapply(vfan$objects, .levcost_devintage, region = region),
+                    .levcost_unwindow)
+    names(cells) <- vapply(cells, function(o) o@name, character(1))
+    per <- lapply(cells, function(o)
+      levcost_storage_(o, comm = comm, cycles = cycles, price = price,
+                       repo = c(repo, .levcost_levies_named(lev, o, vfan$prov,
+                                                            "storage"),
+                                costs_of(o, vfan$prov)),
+                       emis_costs = emis_costs,
+                       fuel_costs = fuel_costs,
+                       discount = discount, base_year = base_year,
+                       horizon = horizon, region = region, solver = solver,
+                       method = method, verbose = FALSE))
+    return(.levcost_variants_object(per, vfan$prov, name))
+  }
+
+  object <- .levcost_strip_capacity(object, verbose = verbose,
+                                    what = "LCOS mini-model")
+
+  # ── price of the charging commodity ───────────────────────────────────────
+  if (is.null(price)) {
+    price <- if (!is.null(fuel_costs) && inp_comm %in% names(fuel_costs))
+      rep(as.numeric(fuel_costs[[inp_comm]]), length(hor_years))
+    else {
+      sups <- Filter(function(o) inherits(o, "supply") &&
+                       inp_comm %in% as.character(o@commodity), repo %||% list())
+      if (length(sups)) .la_supply_price(sups[[1]], hor_years, inp_comm)
+      else rep(0, length(hor_years))
+    }
+  }
+  if (length(price) == 1L) price <- rep(as.numeric(price), length(hor_years))
+
+  aux_inputs <- .levcost_aux_comms(object)
+  aux_price <- .levcost_aux_pricer(aux_inputs, hor_years, fuel_costs, repo,
+                                   what = paste("storage", name),
+                                   verbose = verbose)
+
+  # Both engines price ONE cycle and scale it by `cycles`, so a seasonal store
+  # -- `cycle = "ANNUAL"`, cycling across the whole year rather than within its
+  # parent timeframe -- is being asked a different question from the one it was
+  # built to answer. `cycles` is then the user's declaration of how often it
+  # actually cycles, which is the only sizing a single-process metric can have.
+  if (.cycle_is_year(.storage_cycle(object)) && verbose)
+    .emit("levcost(): '", name, "' cycles over the year; LCOS prices one ",
+            "cycle scaled by cycles = ", cycles, ", not the annual cycle.")
+
+  ctx <- list(object = object, hor_years = hor_years, region = region,
+              discount = discount, cycles = cycles, price = price,
+              aux_inputs = aux_inputs, aux_price = aux_price,
+              aux_outputs = .levcost_aux_credited(object, fuel_costs),
+              horizon = horizon, solver = solver)
+
+  # ── engines ───────────────────────────────────────────────────────────────
+  run_solve <- function() {
+    sc <- .levcost_storage_solve(ctx)
+    .levcost_storage_extract(sc, ctx)
+  }
+  res <- switch(
+    method,
+    analytic = .levcost_storage_analytic(ctx),
+    solve    = run_solve(),
+    auto     = tryCatch(.levcost_storage_analytic(ctx),
+                        levcost_analytic_unsupported = function(e) {
+                          if (verbose)
+                            .emit("levcost(): ", conditionMessage(e),
+                                    " -- falling back to the solver.")
+                          run_solve()
+                        }))
+
+  res <- .lcs_add_aux(ctx, res)
+
+  # taxes and subsidies on what the store draws, delivers and is made of
+  lev <- .levcost_levies(lev, list(object), NULL, region,
+                         unique(c(inp_comm, out_comm)), list(),
+                         class = "storage")$levies
+  if (length(lev)) {
+    built <- .levcost_built(hor_years, object, region)
+    flow <- function(cm, v) data.frame(comm = cm, year = hor_years, value = v)
+    supplied <- inp_comm %in% .levcost_supplied_comms(repo)
+    f <- list(inp = flow(inp_comm, res$charged), out = flow(out_comm, res$annual_out),
+              buy = if (supplied) flow(inp_comm, res$charged))
+    for (p in names(res$caps)) {
+      f[[paste0(p, ".cap")]]  <- res$caps[[p]]
+      f[[paste0(p, ".ncap")]] <- res$caps[[p]] * built
+    }
+    res <- .levcost_add_costs(res, .levcost_levy_cost(lev, f, hor_years))
+  }
+  if (length(emis_costs))
+    res <- .levcost_add_costs(res, list(emission = .levcost_aux_emission(
+      ctx, emis_costs, repo_comms, function(ctx, side) .lcs_aux_cost(
+        ctx, .lcs_aux_flows(ctx, res), side))))
+  uc <- costs_of(object, NULL)
+  if (length(uc)) {
+    flows <- list(vStorageInp = list(comm = inp_comm, value = res$charged),
+                  vStorageOut = list(comm = out_comm, value = res$annual_out))
+    built <- .levcost_built(hor_years, object, region)
+    for (p in names(res$caps)) {
+      v <- paste0("vStorage", toupper(substr(p, 1, 1)), substr(p, 2, 3))
+      flows[[paste0(v, "Cap")]]    <- list(comm = NA, value = res$caps[[p]])
+      flows[[paste0(v, "NewCap")]] <- list(comm = NA, value = res$caps[[p]] * built)
+    }
+    res <- .levcost_add_costs(res, list(user = .levcost_flow_costs(
+      uc, flows, hor_years, paste0("storage '", name, "'"), verbose)))
+  }
+
+  # The unit of what is discharged: the output row's own, else the activity
+  # unit the store declares in `@units`. `costs` and `activity` repeat the
+  # fields a technology result carries, which is what the axis labels read.
+  slot_unit <- function(col) {
+    u <- tryCatch(object@units[[col]], error = function(e) NULL)
+    if (length(u) && !is.na(u[1]) && nzchar(as.character(u[1])))
+      as.character(u[1]) else NA_character_
+  }
+  out_unit <- {
+    u <- object@output$unit
+    if (length(u) && !is.na(u[1])) as.character(u[1]) else slot_unit("activity")
+  }
+  units <- data.frame(comm = comm, unit = out_unit,
+                      costs = slot_unit("currency"), activity = out_unit,
+                      stringsAsFactors = FALSE)
+
+  .levcost_assemble(res, name = name, comm = comm, region = region,
+                    discount = discount, base_year = base_year,
+                    units = units, scen = res$scen)
+}
+
+#### Trade ####
+
+# =============================================================================
+# levcost() for `trade` -- levelized cost of transmission (LCOT)
+# =============================================================================
+# A corridor moves a commodity between two regions and loses `teff` on the way.
+# Its levelized cost is per unit ARRIVING, so it is comparable with a
+# technology's LCOE and with LCOS.
+#
+# Two things about `trade` shape the arithmetic, and both are easy to get wrong:
+#
+# 1. Capacity is corridor-wide, costs are region-indexed. `vTradeNewCap` has no
+#    region index while `eqTradeEac` / `eqTradeFixom` do
+#    (`eqTradeEac` / `eqTradeFixom` in glpk/energyRt.mod), so BOTH endpoints pay
+#    their own rate on the WHOLE capacity -- "a corridor whose two endpoints
+#    each pay 100 therefore costs 200" (the `invcost` entry under `trade:` in
+#    data-raw/classes-docs.yml). The numerator sums over
+#    endpoints; picking one would halve the answer.
+#
+# 2. `@varom$varom` is a real cost and IS priced, on what is SENT. It becomes
+#    `pTradeIrVarom`, which `eqExportIrCost` charges at `src`; `pTradeIrEff` is
+#    applied only on arrival (`eqImportTot`), so the charge is on `sent`, not on
+#    `delivered`. `@varom$markup` is NOT priced: it is a transfer the importer
+#    pays and the exporter receives, so it cancels between `eqImportIrCost` and
+#    `eqExportIrCost` and leaves the objective unchanged. (The dead parameter
+#    `pTradeVarom`, declared in the old templates and read by no equation, was
+#    never this slot -- see the `varom` entry in data-raw/classes-docs.yml.)
+#
+# On a unit-capacity basis:
+#
+#   sent      = cap2act * utilisation      (utilisation is `@trade$af.up`)
+#   delivered = sent * teff
+#   input     = price * sent + sum(aux price * aux input)
+#   export    = sum(aux price * aux output)
+#   LCOT      = (sum_endpoints(eac + fixom) + varom * sent + input - export)
+#               / delivered
+#
+# `input` and `export` are there only when something in them has a price:
+# without one the result is the cost of transport alone.
+#
+# Note `cap2act` on a trade is a SCALAR defaulting to 1, not the 8760 that a
+# storage part carries -- with the default, capacity and annual activity are
+# the same number and `utilisation` is the whole of the denominator.
+# =============================================================================
+
+#' The two regions a corridor's costs are charged in
+#' @noRd
+.lct_endpoints <- function(object) {
+  r <- object@routes
+  if (NROW(r) == 0) return(character(0))
+  unique(c(as.character(r$src), as.character(r$dst)))
+}
+
+#' One direction of the corridor: the route being priced
+#' @noRd
+.lct_route <- function(object, route = NULL) {
+  r <- object@routes
+  if (NROW(r) == 0)
+    stop("trade ", object@name, " declares no routes.", call. = FALSE)
+  if (is.null(route))
+    return(list(src = as.character(r$src)[1], dst = as.character(r$dst)[1]))
+  if (length(route) != 2)
+    stop("`route` must be c(src, dst).", call. = FALSE)
+  hit <- as.character(r$src) == route[1] & as.character(r$dst) == route[2]
+  if (!any(hit))
+    stop("route ", route[1], " -> ", route[2],
+         " is not among the trade's routes.", call. = FALSE)
+  list(src = route[1], dst = route[2])
+}
+
+#' A src/dst-indexed series for one direction (`teff`, `af.up`)
+#' @noRd
+.lct_dir_series <- function(df, val, years, src, dst, default) {
+  if (NROW(df) == 0 || !val %in% names(df)) return(rep(default, length(years)))
+  d <- df[!is.na(df[[val]]), , drop = FALSE]
+  if (NROW(d) == 0) return(rep(default, length(years)))
+  if (all(c("src", "dst") %in% names(d))) {
+    keep <- (is.na(d$src) | as.character(d$src) == src) &
+            (is.na(d$dst) | as.character(d$dst) == dst)
+    d <- d[keep, , drop = FALSE]
+  }
+  if (NROW(d) == 0) return(rep(default, length(years)))
+  v <- unique(as.numeric(d[[val]]))
+  if (length(v) > 1)
+    .la_unsupported(val, " varies within the priced direction; ",
+                    "levcost needs one value")
+  rep(v, length(years))
+}
+
+#' The parts of the cost, `input` only when it is not zero
+#' @noRd
+.lct_result <- function(years, eac, fixom, varom, input, annual_out, ...) {
+  cmp <- list(eac = eac, fixom = fixom, varom = varom)
+  if (any(input != 0)) cmp$input <- input
+  list(years = years, total = Reduce(`+`, cmp), annual_out = annual_out,
+       components = cmp, ...)
+}
+
+#' Rows of a route-keyed table that belong to one route, or to every route
+#' @noRd
+.lct_on_route <- function(df, src, dst) {
+  if (NROW(df) == 0 || !all(c("src", "dst") %in% names(df))) return(df)
+  df[(is.na(df$src) | as.character(df$src) == src) &
+       (is.na(df$dst) | as.character(df$dst) == dst), , drop = FALSE]
+}
+
+#' A region-keyed cost table with its region-free rows repeated for the ends
+#' that are not on the priced route, which the model does not fill in itself
+#' @noRd
+.lct_fill_ends <- function(df, ends) {
+  free <- df[is.na(df$region), , drop = FALSE]
+  if (NROW(free) == 0) return(df)
+  for (r in setdiff(ends, as.character(df$region))) {
+    free$region <- r
+    df <- rbind(df, free)
+  }
+  df
+}
+
+#' Yearly value of the auxiliary inputs (`ainp`) or outputs (`aout`) of one unit
+#' of capacity
+#'
+#' The flow links are per unit SENT, at either end. `ncap2*` counts when the
+#' capacity is built and `pho2*` when it reaches the end of its life, in the
+#' region of the row. Nothing retires early here.
+#' @noRd
+.lct_aux_cost <- function(ctx, sent, built, ended, side = c("ainp", "aout")) {
+  side  <- match.arg(side)
+  years <- ctx$hor_years
+  cost  <- rep(0, length(years))
+  ae <- ctx$object@aeff
+  comms <- if (side == "ainp") ctx$aux_inputs else ctx$aux_outputs
+  if (!length(comms)) return(cost)
+  col  <- function(k) paste0(k, "2", side)
+  cols <- col(c("csrc", "cdst", "ncap", "pho"))
+  for (a in comms) {
+    d <- ae[!is.na(ae$acomm) & as.character(ae$acomm) == a, , drop = FALSE]
+    set <- rowSums(!is.na(d[, intersect(cols, names(d)), drop = FALSE])) > 0
+    if ("timeslice" %in% names(d) && any(!is.na(d$timeslice[set])))
+      .la_unsupported("timeslice-keyed @aeff of '", a, "'")
+    add <- function(q, r) {
+      if (any(q != 0)) cost <<- cost + q * (ctx$aux_price(a, r) %||% 0)
+    }
+    add(sent * .lct_dir_series(d, col("csrc"), years, ctx$src, ctx$dst, 0),
+        ctx$src)
+    add(sent * .lct_dir_series(d, col("cdst"), years, ctx$src, ctx$dst, 0),
+        ctx$dst)
+    for (r in ctx$endpoints) {
+      add(built * .la_series(d, col("ncap"), years, r, 0), r)
+      add(ended * .la_series(d, col("pho"), years, r, 0), r)
+    }
+  }
+  cost
+}
+
+#' What both engines leave out: the end of a life that ends with the horizon,
+#' and the credit for the auxiliary outputs
+#' @noRd
+.lct_add_aux <- function(ctx, res) {
+  end <- .levcost_end_after(ctx, ctx$endpoints[1])
+  .levcost_add_costs(res, list(
+    input  = .lct_aux_cost(ctx, 0, 0 * end, end),
+    export = -.lct_aux_flows(ctx, "aout")))
+}
+
+#' Yearly value of all auxiliary inputs or outputs, the end of life included
+#' @noRd
+.lct_aux_flows <- function(ctx, side) {
+  built <- .levcost_built(ctx$hor_years, ctx$object, ctx$endpoints[1])
+  end   <- .levcost_end_after(ctx, ctx$endpoints[1])
+  .lct_aux_cost(ctx, ctx$cap2act * ctx$utilisation, built,
+                replace(built, 1L, 0) + end, side)
+}
+
+#' Closed-form levelized cost of a corridor
+#' @noRd
+.levcost_trade_analytic <- function(ctx) {
+  object <- ctx$object
+  years  <- ctx$hor_years
+  ny     <- length(years)
+  ends   <- ctx$endpoints
+
+  life  <- .la_lifespan(object, ends[1])
+  olife <- if (is.na(life$olife)) Inf else life$olife
+
+  eac <- rep(0, ny); fixom <- rep(0, ny)
+  for (rg in ends) {
+    rate <- .la_series(object@invcost, "wacc", years, rg, default = NA_real_,
+                       what = "wacc")
+    if (all(is.na(rate))) rate <- rep(ctx$discount, ny)
+    pb <- .la_series(object@invcost, "payback", years, rg, default = NA_real_,
+                     what = "payback")
+    span <- if (all(!is.na(pb)) && all(pb > 0)) pb[1] else olife
+    inv <- .la_series(object@invcost, "invcost", years, rg, default = 0,
+                      what = "invcost")
+    ue  <- .la_series(object@invcost, "eac", years, rg, default = NA_real_,
+                      what = "eac")
+    # a unit keeps the annuity of the year it was built
+    eac   <- eac + .levcost_at_build(
+      ifelse(!is.na(ue), ue, inv * .crf(rate, rep(span, ny))),
+      years, object, ends[1])
+    fixom <- fixom + .la_series(object@fixom, "fixom", years, rg, default = 0,
+                                what = "fixom")
+  }
+
+  # `@varom` is charged on what is SENT, not on what arrives: `eqExportIrCost`
+  # multiplies `pTradeIrVarom` by `vTradeIr`, and `pTradeIrEff` is applied later,
+  # on arrival (`eqImportTot`). `@markup` is deliberately not here -- it is a
+  # transfer the importer pays and the exporter receives, so it nets to zero
+  # over the corridor and is not part of a levelized COST.
+  if (NROW(object@varom) > 0 && "timeslice" %in% names(object@varom) &&
+      any(!is.na(object@varom$timeslice)))
+    .la_unsupported("timeslice-keyed @varom: the closed form prices one rate ",
+                    "per year")
+  sent  <- ctx$cap2act * ctx$utilisation
+  varom <- .lct_dir_series(object@varom, "varom", years, ctx$src, ctx$dst,
+                           default = 0) * sent
+
+  delivered <- rep(ctx$cap2act * ctx$utilisation * ctx$teff, ny)
+  built <- .levcost_built(years, object, ends[1])
+
+  .lct_result(years, eac, fixom, varom,
+              input = ctx$price * sent +
+                .lct_aux_cost(ctx, sent, built, replace(built, 1L, 0)),
+              annual_out = delivered)
+}
+
+#' Build and solve the corridor mini-model
+#'
+#' A supply in the sending region, the demand in the receiving one, and the
+#' corridor as the only link between them. Every end of the trade is a region of
+#' the model, as each pays for the capacity. Auxiliary inputs are supplied at
+#' their price at every end.
+#'
+#' The demand is what ONE unit of capacity delivers in a year, not one unit, so
+#' the model builds `vTradeCap == 1` and its reported `vTradeEac` / `vTradeFixom`
+#' ARE the per-capacity rates. A unit demand would size the corridor at
+#' `1 / (cap2act * utilisation * teff)` -- for a `cap2act` of 8760 that is 2e-4,
+#' which GLPK writes with about three significant digits, and dividing the costs
+#' by it turned a 1e-6 write error into a 1e-3 error in the answer.
+#' @noRd
+.levcost_trade_solve <- function(ctx) {
+  object <- ctx$object
+  years  <- ctx$hor_years
+  src <- ctx$src; dst <- ctx$dst
+  cm  <- ctx$comm_moved
+
+  # pin the priced direction and its utilisation, so the solver is answering
+  # the same question the closed form is
+  tr <- object@trade
+  if (NROW(tr) > 0) {
+    keep <- (is.na(tr$src) | as.character(tr$src) == src) &
+            (is.na(tr$dst) | as.character(tr$dst) == dst)
+    tr <- tr[keep, , drop = FALSE]
+  }
+  if (NROW(tr) == 0)
+    tr <- object@trade[NA_integer_, , drop = FALSE]
+  tr <- tr[1, , drop = FALSE]
+  tr$src <- src; tr$dst <- dst
+  tr$af.up <- ctx$utilisation
+  tr$teff  <- ctx$teff
+  for (cc in c("ava.up", "ava.lo", "ava.fx", "af.lo", "af.fx",
+               "afs.up", "afs.lo", "afs.fx"))
+    if (cc %in% names(tr)) tr[[cc]] <- NA_real_
+  object@trade  <- tr
+  object@routes <- data.frame(src = src, dst = dst, stringsAsFactors = FALSE)
+  object@varom  <- .lct_on_route(object@varom, src, dst)
+  object@aeff   <- .lct_on_route(.levcost_drop_reused(ctx), src, dst)
+  off_route <- setdiff(ctx$endpoints, c(src, dst))
+  object@invcost <- .lct_fill_ends(object@invcost, off_route)
+  object@fixom   <- .lct_fill_ends(object@fixom, off_route)
+  # the utilisation is given, so no weather series rates the route
+  object@weather <- object@weather[0, , drop = FALSE]
+
+  # the supply must exist in the SENDING region only: pinned by the @region
+  # slot, not just by the row's region column. Left unpinned it broadcasts to
+  # every model region, the demand is met locally, and the corridor -- the
+  # thing being priced -- is never built at all (objective 0).
+  sup <- newSupply(
+    name = ".LCT_SUP", commodity = cm, region = src,
+    supply = data.frame(region = src, year = years, ava.up = 1e6,
+                        cost = ctx$price, stringsAsFactors = FALSE))
+  unit_del <- ctx$cap2act * ctx$utilisation * ctx$teff
+  dem <- newDemand(
+    name = ".LCT_DEM", commodity = cm, region = dst,
+    demand = data.frame(region = dst, year = years, demand = unit_del,
+                        stringsAsFactors = FALSE))
+  comms <- unique(c(cm, as.character(object@aux$acomm)))
+  comms <- lapply(comms[!is.na(comms)], newCommodity, timeframe = "ANNUAL")
+  aux_sup <- .levcost_aux_supplies(ctx, ctx$endpoints)
+  repo <- do.call(newRepository, c(list(name = ".LCT_REPO"), comms, aux_sup,
+                                   list(sup, dem, object)))
+  mdl <- newModel(name = ".LCT", region = ctx$endpoints,
+                  discount = ctx$discount,
+                  horizon = ctx$horizon, data = repo)
+  sc <- solve(mdl, name = ".LCT_RUN", solver = ctx$solver, transient = TRUE,
+              path = .levcost_scratch_path(".LCT_RUN"), verbose = FALSE)
+  if (!isTRUE(sc@status$optimal))
+    stop("levcost(): the trade mini-model did not solve to optimality.",
+         call. = FALSE)
+  sc
+}
+
+#' Read the corridor mini-model back on the analytic engine's unit basis
+#'
+#' The mini-model sized itself to deliver one unit; the closed form works per
+#' unit of CAPACITY. Dividing the solved costs by `vTradeCap` puts the two on
+#' the same basis, so the comparison is of rates and not of sizes.
+#' @noRd
+.levcost_trade_extract <- function(sc, ctx) {
+  years <- ctx$hor_years
+  get <- function(v) tryCatch({
+    d <- getData(sc, name = v, merge = TRUE, process = FALSE, drop.zeros = FALSE,
+                 timeframe = "lowest", wyear = "mean")
+    if (is.null(d) || nrow(d) == 0) return(NULL)
+    as.data.frame(d)
+  }, error = function(e) NULL)
+  by_year <- function(d) {
+    if (is.null(d) || !"year" %in% names(d))
+      return(setNames(rep(0, length(years)), years))
+    a <- tapply(d$value, as.integer(d$year), sum, na.rm = TRUE)
+    v <- as.numeric(a[as.character(years)]); v[is.na(v)] <- 0
+    setNames(v, years)
+  }
+  # the mini-model was sized so that vTradeCap == 1; costs are already rates
+  cap <- by_year(get("vTradeCap"))
+  if (any(abs(cap - 1) > 1e-3))
+    warning("levcost(): the corridor mini-model built ",
+            paste(signif(unname(cap), 4), collapse = ", "),
+            " units of capacity where 1 was expected; the LCOT is scaled by ",
+            "it, but something else is binding.", call. = FALSE)
+  norm <- ifelse(cap > 0, 1 / cap, NA_real_)
+  eac   <- unname(by_year(get("vTradeEac"))   * norm)
+  fixom <- unname(by_year(get("vTradeFixom")) * norm)
+  # `vExportIrCost` carries `(pTradeIrVarom - pTradeIrMarkup)` at `src` and
+  # `vImportIrCost` carries `pTradeIrMarkup` at `dst`, so their SUM is
+  # `pTradeIrVarom` alone: the markup cancels and only the real resource cost
+  # survives -- the same quantity the closed form charges on `sent`. Reading
+  # only the capacity costs used to drop this term, so a corridor with a
+  # `@varom` priced below what the mini-model actually paid.
+  varom <- unname((by_year(get("vExportIrCost")) +
+                   by_year(get("vImportIrCost"))) * norm)
+  input <- unname(by_year(get("vSupCost")) * norm)
+
+  .lct_result(years, eac, fixom, varom, input,
+              annual_out = rep(ctx$cap2act * ctx$utilisation * ctx$teff,
+                               length(years)), scen = sc)
+}
+
+# =============================================================================
+# Driver
+# =============================================================================
+
+#' Levelized cost of transmission
+#'
+#' Called through [levcost()] on a `trade` object. The metric is cost per unit
+#' ARRIVING in the receiving region, summed over both endpoints' capital and
+#' fixed charges -- see the header of its section in `R/levcost.R` for why both
+#' endpoints pay.
+#'
+#' `@varom$varom` is priced, on the quantity SENT -- it becomes `pTradeIrVarom`,
+#' which `eqExportIrCost` charges at `src`. `@varom$markup` is not priced: it is
+#' a transfer the importer pays and the exporter receives, so it cancels
+#' system-wide and leaves the objective unchanged.
+#'
+#' @param object A `trade` object.
+#' @param comm Label for the priced commodity. Defaults to `@commodity`.
+#' @param route The direction to price, as `c(src, dst)`. Defaults to the first
+#'   row of `@routes`. Capacity is shared by both directions, so the full
+#'   corridor capex is charged to the direction being priced.
+#' @param utilisation Fraction of the corridor's capacity actually used, over
+#'   the year. Defaults to `@trade$af.up` for the priced direction, then `1`.
+#' @param price Price of the commodity in the sending region, per unit sent: one
+#'   number, or one per year of the horizon. It is counted in the component
+#'   `input`. Defaults to `0`, which leaves the pure wheeling cost -- the
+#'   conventional reading of a transmission tariff, and deliberately unlike
+#'   [levcost_storage_()], where the charging price is taken from the container
+#'   because round-trip loss is intrinsic to what a store costs. Set it (or
+#'   `fuel_costs`) to get the delivered cost instead.
+#' @param repo Commodity, supply, tax and subsidy objects. A supply of an
+#'   auxiliary commodity gives its price. The commodity moved is not priced from
+#'   here: pass `price` or `fuel_costs` to charge for it.
+#' @param fuel_costs Named prices of the commodity moved and of the auxiliary
+#'   inputs (`@aeff`, `*2ainp`), which add to the component `input`. An
+#'   auxiliary output (`*2aout`) named here earns its price, the component
+#'   `export` (negative).
+#' @param discount,base_year,horizon,solver,method,levies,emis_costs,verbose As in
+#'   [levcost()] for a technology.
+#' @param ... Ignored, for signature compatibility with the technology method.
+#' @return A `levcost` object -- the same shape the technology method returns.
+#' @keywords internal
+levcost_trade_ <- function(
+    object,
+    comm        = NULL,
+    route       = NULL,
+    utilisation = NULL,
+    price       = 0,
+    repo        = NULL,
+    fuel_costs  = NULL,
+    discount    = 0.05,
+    base_year   = NULL,
+    horizon     = NULL,
+    solver      = solver_options$glpk,
+    method      = c("auto", "analytic", "solve"),
+    levies      = TRUE,
+    emis_costs  = NULL,
+    verbose     = isVerbose(),
+    ...
+) {
+  method <- match.arg(method)
+  if (!inherits(object, "trade"))
+    stop("`object` must be an energyRt 'trade' object.", call. = FALSE)
+  .check_trade_cap_region(object)
+
+  name <- if (nzchar(object@name)) object@name else "TRADE"
+  cm   <- as.character(object@commodity)[1]
+  if (is.na(cm) || !nzchar(cm))
+    stop("trade ", name, " declares no commodity.", call. = FALSE)
+  if (!is.null(comm) && !cm %in% comm)
+    stop("trade '", name, "' moves ", cm, ", not ", paste(comm, collapse = " or "),
+         ".", call. = FALSE)
+  comm <- cm
+
+  # `@varom$varom` is priced (see the header of the section). `@varom$markup` is a
+  # transfer, so it is outside a levelized cost by construction rather than by
+  # omission -- say so once instead of warning about a cost that IS charged.
+  vo <- object@varom
+  if (verbose && NROW(vo) > 0 && "markup" %in% names(vo) &&
+      any(!is.na(vo$markup)))
+    .emit("levcost(): trade ", name, " sets @varom$markup; a markup is a ",
+            "transfer between the two regions and cancels system-wide, so it ",
+            "is not part of the levelized cost. @varom$varom is priced.")
+
+  rt   <- .lct_route(object, route)
+  ends <- .lct_endpoints(object)
+
+  if (is.null(horizon))
+    horizon <- .levcost_auto_horizon(object, base_year = base_year,
+                                     verbose = verbose)
+  hor_years <- as.integer(horizon@period)
+  if (is.null(base_year)) base_year <- min(hor_years)
+
+  # ── vintage / cluster variants ────────────────────────────────────────────
+  # A trade cluster is a LOSS TRANCHE (see R/variants.R:35), so a fan-out here
+  # prices each tranche separately -- which is the whole point of declaring
+  # them. `.levcost_devintage()` blanks only `vintage`/`cluster`, never the
+  # `src`/`dst` of `@routes`. The route is passed on explicitly because a cell
+  # must be priced in the same direction as its parent, and the horizon is
+  # resolved from the BASE object above so every cell is discounted on the same
+  # span and base year -- otherwise the fan-out compares vintages priced on
+  # different horizons, which is not a comparison at all.
+  lev <- if (isTRUE(levies)) .levcost_repo_levies(repo) else list()
+  if (verbose) for (x in .levcost_repo_costs(repo))
+    .say("levcost(): the user cost '", x@name, "' on ", x@variable,
+         " is not counted for trade '", name, "'.")
+  repo_comms <- .levcost_comm_objects(repo)
+  .levcost_emis_known(emis_costs, list(object), repo_comms, name)
+  repo <- .levcost_repo_rest(repo)
+  vfan <- .tech_variants(object)
+  if (!is.null(vfan)) {
+    if (verbose)
+      .emit("levcost(): '", name, "' has ", length(vfan$objects),
+              " vintage/cluster cells; pricing each.")
+    cells <- lapply(lapply(vfan$objects, .levcost_devintage, region = ends[1]),
+                    .levcost_unwindow)
+    names(cells) <- vapply(cells, function(o) o@name, character(1))
+    per <- lapply(cells, function(o)
+      levcost_trade_(o, comm = comm, route = c(rt$src, rt$dst),
+                     utilisation = utilisation, price = price,
+                     repo = c(repo, .levcost_levies_named(lev, o, vfan$prov,
+                                                          "trade")),
+                     fuel_costs = fuel_costs, emis_costs = emis_costs,
+                     discount = discount, base_year = base_year, horizon = horizon,
+                     solver = solver, method = method, verbose = FALSE))
+    return(.levcost_variants_object(per, vfan$prov, name))
+  }
+
+  object <- .levcost_strip_capacity(object, verbose = verbose,
+                                    what = "LCOT mini-model")
+
+
+  teff <- .lct_dir_series(object@trade, "teff", hor_years, rt$src, rt$dst,
+                          default = 1)[1]
+  if (!is.finite(teff) || teff <= 0 || teff > 1)
+    stop("`teff` for ", rt$src, " -> ", rt$dst, " must be in (0, 1].",
+         call. = FALSE)
+
+  if (is.null(utilisation))
+    utilisation <- .lct_dir_series(object@trade, "af.up", hor_years,
+                                   rt$src, rt$dst, default = 1)[1]
+  if (!is.finite(utilisation) || utilisation <= 0 || utilisation > 1)
+    stop("`utilisation` must be in (0, 1].", call. = FALSE)
+
+  cap2act <- if (length(object@cap2act) && is.finite(object@cap2act[1]))
+    object@cap2act[1] else 1
+
+  if (is.null(price) || !length(price)) price <- 0
+  if (!is.null(fuel_costs) && cm %in% names(fuel_costs) && identical(price, 0))
+    price <- as.numeric(fuel_costs[[cm]])
+  price <- as.numeric(price)
+  if (length(price) == 1L) price <- rep(price, length(hor_years))
+  if (length(price) != length(hor_years) || any(!is.finite(price)))
+    stop("`price` must be one number, or one per year of the horizon (",
+         length(hor_years), ").", call. = FALSE)
+
+  aux_inputs <- .levcost_aux_comms(object)
+  aux_price <- .levcost_aux_pricer(aux_inputs, hor_years, fuel_costs, repo,
+                                   what = paste("trade", name),
+                                   verbose = verbose)
+
+  ctx <- list(object = object, hor_years = hor_years, discount = discount,
+              endpoints = ends, src = rt$src, dst = rt$dst, comm_moved = cm,
+              teff = teff, utilisation = utilisation, cap2act = cap2act,
+              price = price, aux_inputs = aux_inputs, aux_price = aux_price,
+              aux_outputs = .levcost_aux_credited(object, fuel_costs),
+              horizon = horizon, solver = solver)
+
+  run_solve <- function() .levcost_trade_extract(.levcost_trade_solve(ctx), ctx)
+  res <- switch(
+    method,
+    analytic = .levcost_trade_analytic(ctx),
+    solve    = run_solve(),
+    auto     = tryCatch(.levcost_trade_analytic(ctx),
+                        levcost_analytic_unsupported = function(e) {
+                          if (verbose)
+                            .emit("levcost(): ", conditionMessage(e),
+                                    " -- falling back to the solver.")
+                          run_solve()
+                        }))
+
+  res <- .lct_add_aux(ctx, res)
+
+  # taxes and subsidies by end of the corridor: the capacity pays in both, the
+  # flow as consumption where it leaves and as production where it arrives
+  if (length(lev)) {
+    built <- .levcost_built(hor_years, object, ends[1])
+    flow <- function(v) data.frame(comm = cm, year = hor_years, value = v)
+    for (r in ends)
+      res <- .levcost_add_costs(res, .levcost_levy_cost(
+        .levcost_levies(lev, list(object), NULL, r, cm, list(),
+                        class = "trade")$levies,
+        list(targeted = FALSE,
+             inp = if (r == rt$src) flow(cap2act * utilisation),
+             out = if (r == rt$dst) flow(cap2act * utilisation * teff),
+             cap = rep(1, length(hor_years)), ncap = built), hor_years))
+  }
+
+  if (length(emis_costs))
+    res <- .levcost_add_costs(res, list(emission = .levcost_aux_emission(
+      ctx, emis_costs, repo_comms, function(ctx, side) .lct_aux_flows(ctx, side))))
+
+  # The denominator's unit: the commodity's in `repo`, else the activity unit
+  # the trade declares in `@units`, and NA when neither says. Without it a PJ-priced
+  # fuel corridor sat in one table beside GWh-priced ones with nothing to tell
+  # them apart.
+  # `repo` arrives as a plain LIST of the container's commodity and supply
+  # objects, the way the storage engine reads it, not as a repository.
+  tr_unit <- NA_character_
+  if (!is.null(repo)) {
+    cs <- if (is.list(repo) && !isS4(repo)) repo else
+      tryCatch(getObjects(repo, "commodity"), error = function(e) list())
+    for (co in cs) {
+      if (!inherits(co, "commodity")) next
+      if (!identical(as.character(co@name)[1], cm)) next
+      u <- tryCatch(as.character(co@units$comm)[1], error = function(e) NA_character_)
+      if (length(u) == 1L && !is.na(u) && nzchar(u)) tr_unit <- u
+      break
+    }
+  }
+  own_unit <- function(col) {
+    u <- tryCatch(object@units[[col]], error = function(e) NULL)
+    if (length(u) && !is.na(u[1]) && nzchar(as.character(u[1])))
+      as.character(u[1]) else NA_character_
+  }
+  if (is.na(tr_unit)) tr_unit <- own_unit("activity")
+  .levcost_assemble(res, name = name, comm = comm,
+                    region = paste(rt$src, rt$dst, sep = "->"),
+                    discount = discount, base_year = base_year,
+                    units = data.frame(comm = comm, unit = tr_unit,
+                                       costs = own_unit("currency"),
+                                       activity = tr_unit,
+                                       stringsAsFactors = FALSE),
+                    scen = res$scen)
+}
+
+#### Several products ####
+
+# levcost() of several products together: one cost per unit of their sum, counted
+# in the unit of the first one.
+
+# The unit a commodity object declares, NA if none.
+#' @noRd
+.levcost_unit_of <- function(obj) {
+  u <- if (is.null(obj)) NA_character_ else
+    tryCatch(as.character(getUnit(obj)), error = function(e) NA_character_)
+  if (length(u) != 1L || is.na(u) || !nzchar(u)) NA_character_ else u
+}
+
+# The commodity objects of a list or a container, by name.
+#' @noRd
+.levcost_comm_objects <- function(x) {
+  objs <- if (is.null(x)) list() else if (is.list(x) && !isS4(x)) x else
+    tryCatch(getObjects(x, "commodity"), error = function(e) list())
+  objs <- Filter(function(o) inherits(o, "commodity"), objs)
+  stats::setNames(objs, vapply(objs, function(o) as.character(o@name), character(1)))
+}
+
+# The products `comms` of a technology as one: their units, from the commodities
+# in `repo_comms`, else from its output table, and `f`, what one unit of each is
+# in the unit of the first.
+#' @noRd
+.levcost_set <- function(comms, object, repo_comms = list()) {
+  unit <- vapply(comms, function(cm) {
+    u <- .levcost_unit_of(repo_comms[[cm]])
+    if (!is.na(u) || !"unit" %in% names(object@output)) return(u)
+    u <- as.character(object@output$unit[match(cm, object@output$comm)])
+    if (is.na(u) || !nzchar(u)) NA_character_ else u
+  }, character(1))
+  list(comms = comms, unit = unit, f = .syscost_set_factor(comms, unit))
+}
+
+# The point of the share band closest to the mix `t`: k * t cut at the bounds,
+# with the k that makes the shares add up to one. Commodities with t = 0 stay at
+# their lower bound unless the others cannot fill the output.
+#' @noRd
+.levcost_share_fit <- function(t, lo, up) {
+  at <- function(k) pmin(pmax(k * t, lo), up)
+  pos <- t > 0
+  k <- sort(unique(c(0, lo[pos] / t[pos], up[pos] / t[pos])))
+  s <- vapply(k, function(z) sum(at(z)), numeric(1))
+  if (s[1] >= 1) return(at(0))
+  i <- which(s >= 1 - 1e-12)[1]
+  if (is.na(i)) {
+    x <- at(max(k))
+    room <- up - x
+    return(if (sum(room) > 0) x + room * (1 - sum(x)) / sum(room) else x)
+  }
+  at(k[i - 1] + (1 - s[i - 1]) / (s[i] - s[i - 1]) * (k[i] - k[i - 1]))
+}
+
+# The mix at which the products of the group are made, as shares of its output:
+# `mix` (shares of the set, in its unit), equal shares by default, moved into the
+# band `lo`, `up` of the group. A given mix outside the band is refused.
+#' @noRd
+.levcost_set_mix <- function(set, mix, lo, up, tech_name) {
+  lo[is.na(lo)] <- 0
+  up[is.na(up)] <- 1
+  up <- pmin(up, 1)
+  if (any(lo > up + 1e-9) || sum(lo) > 1 + 1e-9 || sum(up) < 1 - 1e-9) {
+    stop("levcost(): the output shares of '", tech_name, "' cannot add up to one.",
+         call. = FALSE)
+  }
+  want <- stats::setNames(rep(1, length(set$comms)), set$comms)
+  if (!is.null(mix)) want <- .levcost_check_mix(mix, set$comms)
+  raw <- want / set$f[set$comms]
+  raw <- raw / sum(raw)
+  t <- stats::setNames(rep(0, length(lo)), names(lo))
+  t[set$comms] <- raw
+  x <- .levcost_share_fit(t, lo, up)
+  if (!is.null(mix)) {
+    got <- x[set$comms] / sum(x[set$comms])
+    if (max(abs(got - raw)) > 1e-6) {
+      stop("levcost(): '", tech_name, "' cannot make the `mix`; as shares of its ",
+           "output, ", paste0(set$comms, " would be ", signif(raw, 3), " (",
+                              signif(lo[set$comms], 3), " to ",
+                              signif(up[set$comms], 3), ")", collapse = ", "),
+           ".", call. = FALSE)
+    }
+  }
+  x
+}
+
+#' @noRd
+.levcost_check_mix <- function(mix, comms) {
+  v <- unlist(mix)
+  if (!is.numeric(v) || is.null(names(v)) || anyDuplicated(names(v)) ||
+      !setequal(names(v), comms) || any(!is.finite(v)) || any(v < 0) || sum(v) <= 0) {
+    stop("levcost(): `mix` gives a share for each of ",
+         paste(comms, collapse = ", "), ", e.g. c(",
+         paste0(comms, " = ", round(1 / length(comms), 2), collapse = ", "), ").",
+         call. = FALSE)
+  }
+  v[comms] / sum(v)
+}
+
+# A result per unit of the set: every cost of the year over the sum of the
+# products, from the yearly table. `$mix` is the discounted share of each.
+#' @noRd
+.levcost_as_set <- function(res, set) {
+  y <- res$cost_yearly
+  if (is.null(set) || is.null(y)) return(res)
+  num <- function(v) {
+    if (is.null(v)) return(rep(0, nrow(y)))
+    v[is.na(v)] <- 0
+    v
+  }
+  out <- vapply(set$comms, function(cm)
+    num(y[[paste0("out_", cm)]]) * set$f[[cm]], numeric(nrow(y)))
+  out <- matrix(out, nrow = nrow(y), dimnames = list(NULL, set$comms))
+  amount <- rowSums(out)
+  pv <- 1 / (1 + res$discount)^(y$year - res$base_year)
+  den <- sum(amount * pv)
+  per_year <- function(v) ifelse(amount > 0, v / amount, NA_real_)
+  per_npv <- function(v) if (den > 0) sum(v * pv) / den else NA_real_
+  id <- data.frame(tech = y$tech, group = y$group,
+                   comm = paste(set$comms, collapse = "+"), region = y$region,
+                   year = y$year, stringsAsFactors = FALSE)
+  res$levcost <- data.frame(id, levcost = per_year(num(y$total)),
+                            stringsAsFactors = FALSE)
+  res$levcost_npv[] <- per_npv(num(y$total))
+  cmp <- intersect(.levcost_comp_order, names(y))
+  res$cost_breakdown <- do.call(rbind, lapply(cmp, function(k)
+    data.frame(id, component = k, value = per_year(num(y[[k]])),
+               stringsAsFactors = FALSE)))
+  res$cost_breakdown_npv <- do.call(rbind, lapply(cmp, function(k)
+    data.frame(id[1, c("tech", "group", "comm")], component = k,
+               value = per_npv(num(y[[k]])), stringsAsFactors = FALSE)))
+  rownames(res$cost_breakdown_npv) <- NULL
+  y$output <- amount
+  res$cost_yearly <- y
+  res$mix <- if (den > 0) colSums(out * pv) / den
+  unit <- if (is.na(set$unit[[1]])) "" else set$unit[[1]]
+  res$units$activity <- unit
+  res$units$output <- stats::setNames(ifelse(is.na(set$unit), "", set$unit),
+                                      set$comms)
+  res
+}
+
+# `fun` applied to each result of a list, a variant bundle rebuilt around them.
+#' @noRd
+.levcost_map <- function(lc, fun, ...) {
+  at <- attributes(lc)
+  out <- lapply(lc, fun, ...)
+  attributes(out) <- at
+  if (inherits(lc, "levcost_variants") && !is.null(at$variants))
+    out <- .levcost_variants_object(
+      out, data.frame(name = at$variants$variant, vintage = at$variants$vintage,
+                      cluster = at$variants$cluster), at$base_tech)
+  if (!is.null(at$method)) attr(out, "method") <- at$method
+  out
+}
+
+# A result counted in another unit of output, `k` of which make its own.
+#' @noRd
+.levcost_count_in <- function(lc, k, unit) {
+  if (inherits(lc, "levcost_list"))
+    return(.levcost_map(lc, .levcost_count_in, k, unit))
+  if (!inherits(lc, "levcost") || isTRUE(all.equal(k, 1))) return(lc)
+  lc$levcost$levcost <- lc$levcost$levcost / k
+  lc$levcost_npv <- lc$levcost_npv / k
+  for (d in c("cost_breakdown", "cost_breakdown_npv"))
+    if (!is.null(lc[[d]])) lc[[d]]$value <- lc[[d]]$value / k
+  lc$units$activity <- unit
+  if (is.data.frame(lc$units)) lc$units$unit <- unit else
+    if (length(lc$units$output)) lc$units$output[] <- unit
+  lc
+}
+
+# The main products of a process.
+#' @noRd
+.levcost_products <- function(object) {
+  v <- if (inherits(object, "trade")) object@commodity else object@output$comm
+  v <- unique(as.character(v))
+  v[!is.na(v) & nzchar(v)]
+}
+
+#### Policy costs ####
+
+# User costs (newCosts()) and emission prices in levcost().
+
+# ---- emission prices -----------------------------------------------------
+
+.LEVCOST_EMIS <- "EMISCOST_"
+
+# The taxes that charge the prices `emis_costs` on the balance of an emission.
+#' @noRd
+.levcost_emis_taxes <- function(emis_costs) {
+  v <- .levcost_check_emis(emis_costs)
+  lapply(names(v), function(cm)
+    newTax(paste0(.LEVCOST_EMIS, cm), comm = cm, tax = data.frame(bal = v[[cm]])))
+}
+
+#' @noRd
+.levcost_check_emis <- function(emis_costs) {
+  if (!length(emis_costs)) return(numeric())
+  v <- unlist(emis_costs)
+  if (!is.numeric(v) || is.null(names(v)) || any(!nzchar(names(v))) ||
+      anyDuplicated(names(v)) || any(!is.finite(v))) {
+    stop("levcost(): `emis_costs` gives a price per emission, e.g. c(CO2 = 50).",
+         call. = FALSE)
+  }
+  v
+}
+
+.levcost_is_emis <- function(x) startsWith(x, .LEVCOST_EMIS)
+
+# A price that would count as zero only because the data is not there is
+# refused: a name that nothing in `comms` or on the process has, and a burnt
+# fuel without its commodity object.
+#' @noRd
+.levcost_emis_known <- function(emis_costs, techs, comms, name) {
+  v <- .levcost_check_emis(emis_costs)
+  if (!length(v)) return(invisible())
+  burnt <- unique(unlist(lapply(techs, function(t) {
+    if (!inherits(t, "technology") || !"combustion" %in% names(t@input)) return(NULL)
+    as.character(t@input$comm[!is.na(t@input$combustion) & t@input$combustion != 0])
+  })))
+  bare <- setdiff(burnt, names(comms))
+  if (length(bare)) {
+    stop("levcost(): '", name, "' burns ", paste(bare, collapse = ", "),
+         ", whose emission factors are not known. Give the commodity with its ",
+         "`emis` table in `repo`.", call. = FALSE)
+  }
+  own <- unlist(lapply(techs, function(t) c(
+    if (.hasSlot(t, "input")) as.character(t@input$comm),
+    if (.hasSlot(t, "output")) as.character(t@output$comm),
+    if (.hasSlot(t, "aux")) as.character(t@aux$acomm))))
+  known <- c(names(comms), own,
+             unlist(lapply(comms, function(o) as.character(o@emis$comm))))
+  miss <- setdiff(names(v), known)
+  if (length(miss)) {
+    stop("levcost(): ", paste(miss, collapse = ", "), " in `emis_costs` is not an ",
+         "emission of '", name, "' nor of a commodity in `repo`.", call. = FALSE)
+  }
+  invisible()
+}
+
+# The price of each emission with that of the aggregates it belongs to.
+#' @noRd
+.levcost_emis_prices <- function(emis_costs, comms) {
+  v <- .levcost_check_emis(emis_costs)
+  res <- list()
+  add <- function(cm, p, seen) {
+    res[[cm]] <<- (res[[cm]] %||% 0) + p
+    a <- if (is.null(comms[[cm]])) NULL else comms[[cm]]@agg
+    for (i in seq_len(NROW(a))) {
+      k <- as.character(a$comm[i])
+      if (!k %in% seen && !is.na(a$agg[i])) add(k, p * a$agg[i], c(seen, k))
+    }
+  }
+  for (cm in names(v)) add(cm, v[[cm]], cm)
+  unlist(res)
+}
+
+# Yearly cost of the emissions of a storage or a trade, its auxiliary flows:
+# what it releases less what it takes in. `value(ctx, side)` values one side.
+#' @noRd
+.levcost_aux_emission <- function(ctx, emis_costs, comms, value) {
+  p <- .levcost_emis_prices(emis_costs, comms)
+  ctx$aux_price <- function(cm, region) rep(p[[cm]], length(ctx$hor_years))
+  ctx$aux_outputs <- intersect(.levcost_aux_comms(ctx$object, "aout"), names(p))
+  ctx$aux_inputs <- intersect(.levcost_aux_comms(ctx$object, "ainp"), names(p))
+  value(ctx, "aout") - value(ctx, "ainp")
+}
+
+# ---- user costs ----------------------------------------------------------
+
+.LEVCOST_PROC_DIM <- c(technology = "tech", storage = "stg", trade = "trade")
+
+#' @noRd
+.levcost_repo_costs <- function(repo) {
+  objs <- if (inherits(repo, "repository")) repo@data else
+    if (is.list(repo)) repo else list()
+  Filter(function(o) inherits(o, "costs"), objs)
+}
+
+# Reports the user costs on a variable without a process, which are of no
+# process in particular.
+#' @noRd
+.levcost_say_costs <- function(costs) {
+  for (x in costs) {
+    if (any(.process_dims %in% .variable_set[[x@variable]])) next
+    .say("levcost(): the user cost '", x@name, "' is on ", x@variable,
+         ", which names no process; it is left out.")
+  }
+}
+
+# The user costs that reach the processes `procs`, reduced to them, to one region
+# and to the commodities `comms`: the regions of a mini-model are stand-ins, so
+# the kept rows carry none, and its years are not those of the rates, which are
+# interpolated here. A row naming a base stands for its variants in `prov`.
+#' @noRd
+.levcost_user_costs <- function(costs, procs, prov, region, comms, years,
+                                class = "technology") {
+  key <- .LEVCOST_PROC_DIM[[class]]
+  one <- function(x) {
+    if (!key %in% .variable_set[[x@variable]]) return(NULL)
+    rows <- function(d, na_all) {
+      if (key %in% names(d)) {
+        v <- as.character(d[[key]])
+        d <- do.call(rbind, lapply(procs, function(p) {
+          base <- if (is.null(prov)) character() else
+            as.character(prov$base[match(p, prov$name)])
+          e <- d[v %in% c(p, base) | (na_all & is.na(v)), , drop = FALSE]
+          if (nrow(e)) e[[key]] <- p
+          e
+        }))
+      }
+      if ("region" %in% names(d)) {
+        d <- d[as.character(d$region) %in% region | (na_all & is.na(d$region)), ,
+               drop = FALSE]
+        d$region <- NULL
+      }
+      if ("comm" %in% names(d))
+        d <- d[as.character(d$comm) %in% comms | (na_all & is.na(d$comm)), ,
+               drop = FALSE]
+      d
+    }
+    if (nrow(x@subset)) {
+      d <- rows(as.data.frame(x@subset), TRUE)
+      if ("year" %in% names(d))
+        d <- d[is.na(d$year) | d$year %in% years, , drop = FALSE]
+      if (!nrow(d)) return(NULL)
+      d <- unique(d[, !vapply(d, function(v) all(is.na(v)), logical(1)), drop = FALSE])
+      x@subset <- if (ncol(d)) d else data.frame()
+    }
+    if (nrow(x@mult)) {
+      d <- rows(as.data.frame(x@mult), FALSE)
+      if (!nrow(d)) return(NULL)
+      if ("year" %in% names(d)) {
+        by <- setdiff(names(d), c("year", "value"))
+        g <- if (length(by)) interaction(d[by], drop = TRUE) else
+          factor(rep(1, nrow(d)))
+        d <- do.call(rbind, lapply(split(d, g), function(e) {
+          r <- data.frame(year = years, value = .la_series(
+            e, "value", years, region, what = paste0("the user cost '", x@name, "'")))
+          for (b in by) r[[b]] <- e[[b]][1]
+          r[c(by, "year", "value")]
+        }))
+        rownames(d) <- NULL
+      }
+      if (ncol(d) > 1) x@mult <- d else {
+        x@mult <- data.frame()
+        x@defVal <- d$value[1]
+      }
+    }
+    x
+  }
+  Filter(Negate(is.null), lapply(costs, one))
+}
+
+# The user costs of the processes `procs` alone, for a model that holds only
+# them.
+#' @noRd
+.levcost_costs_of <- function(costs, procs, class = "technology") {
+  key <- .LEVCOST_PROC_DIM[[class]]
+  Filter(Negate(is.null), lapply(costs, function(x) {
+    for (s in c("subset", "mult")) {
+      d <- methods::slot(x, s)
+      if (!key %in% names(d)) next
+      d <- d[d[[key]] %in% procs, , drop = FALSE]
+      if (!nrow(d)) return(NULL)
+      methods::slot(x, s) <- d
+    }
+    x
+  }))
+}
+
+# Yearly user cost of a storage: the rate times the flow or the capacity it is
+# on. `flows` holds, by variable, the commodity (NA for a capacity) and the
+# yearly values. A cost on another variable is reported.
+#' @noRd
+.levcost_flow_costs <- function(costs, flows, years, what, verbose = TRUE) {
+  total <- rep(0, length(years))
+  for (x in costs) {
+    f <- flows[[x@variable]]
+    by_slice <- "timeslice" %in% c(names(x@subset), names(x@mult))
+    if (is.null(f) || by_slice) {
+      if (verbose)
+        .say("levcost(): the user cost '", x@name, "' on ", x@variable,
+             if (by_slice) " by timeslice", " is not counted for ", what, ".")
+      next
+    }
+    pick <- function(d) {
+      if ("comm" %in% names(d) && !is.na(f$comm))
+        d <- d[is.na(d$comm) | d$comm == f$comm, , drop = FALSE]
+      d
+    }
+    s <- pick(x@subset)
+    on <- if (!nrow(x@subset)) rep(TRUE, length(years)) else
+      if (!nrow(s)) rep(FALSE, length(years)) else
+        if (!"year" %in% names(s) || anyNA(s$year)) rep(TRUE, length(years)) else
+          years %in% s$year
+    rate <- if (nrow(x@mult))
+      .la_series(pick(x@mult), "value", years, NA_character_, default = 0) else
+        rep(x@defVal, length(years))
+    total <- total + on * rate * f$value
+  }
+  total
+}
+
+#### System ####
+
+# The cost of a solved system, in total or per unit of the commodities it
+# delivers. Reached from `levcost(<scenario>)` when no process is named.
+
+# Variables of role `cost` that are no term of the total cost: the totals
+# themselves, the breakdown of the user costs (`vTotalUserCosts` is the term),
+# and the overnight investment, which the total carries as an annuity.
+.COST_NOT_A_TERM <- c("vObjective", "vTotalCost", "vUserCosts",
+                      "vTechInv", "vStorageInv", "vTradeInv")
+
+# The solved variables that add up to `vTotalCost`.
+#' @noRd
+.system_cost_vars <- function(scen) {
+  vs <- tryCatch(scen@modOut@variables, error = function(e) list())
+  if (!length(vs)) return(character())
+  is_cost <- vapply(vs, function(v) identical(
+    tryCatch(v@role, error = function(e) NA_character_), "cost"), logical(1))
+  setdiff(names(vs)[is_cost], .COST_NOT_A_TERM)
+}
+
+# The component of each term. A term not listed is a component of its own name.
+.SYSTEM_COST_COMPONENTS <- c(
+  vTechEac = "eac", vStorageEac = "eac", vTradeEac = "eac",
+  vTechFixom = "fixom", vStorageFixom = "fixom", vTradeFixom = "fixom",
+  vTechVarom = "varom", vStorageVarom = "varom",
+  vTechRetCost = "retirement", vStorageRetCost = "retirement",
+  vTradeRetCost = "retirement", vStorageShortCost = "shortfall",
+  vSupCost = "input", vImportRowCost = "import", vExportRowCost = "export",
+  vImportIrCost = "trade", vExportIrCost = "trade",
+  vTaxCost = "tax", vSubsCost = "subsidy", vTotalUserCosts = "user",
+  vDummyImportCost = "unserved", vDummyExportCost = "unserved")
+
+.SYSTEM_COMPONENT_ORDER <- c("eac", "fixom", "varom", "retirement", "input",
+                             "import", "export", "trade", "tax", "subsidy",
+                             "emission", "user", "shortfall", "unserved")
+
+.syscost_schema <- function() data.frame(
+  region = character(), year = integer(), component = character(),
+  process = character(), comm = character(), value = numeric(),
+  stringsAsFactors = FALSE)
+
+# One row per term, region, year and process. `comm` is filled where the cost is
+# of a commodity and not of a process.
+#' @noRd
+.syscost_terms <- function(scen, vars = .system_cost_vars(scen)) {
+  out <- lapply(vars, function(v) {
+    d <- tryCatch(as.data.frame(getData(scen, v, merge = TRUE, process = TRUE)),
+                  error = function(e) NULL)
+    if (is.null(d) || !nrow(d)) return(NULL)
+    pick <- function(k) if (k %in% names(d)) as.character(d[[k]]) else
+      rep(NA_character_, nrow(d))
+    cp <- unname(.SYSTEM_COST_COMPONENTS[v])
+    data.frame(region = pick("region"), year = as.integer(as.character(d$year)),
+               component = if (is.na(cp)) v else cp,
+               process = pick("process"), comm = pick("comm"),
+               value = as.numeric(d$value), stringsAsFactors = FALSE)
+  })
+  out <- do.call(rbind, c(list(.syscost_schema()), out))
+  out[out$value != 0, , drop = FALSE]
+}
+
+# Sum of `value` over the columns not in `by`.
+#' @noRd
+.syscost_sum <- function(d, by) {
+  d |>
+    dplyr::group_by(dplyr::across(dplyr::all_of(by))) |>
+    dplyr::summarise(value = sum(value), .groups = "drop") |>
+    as.data.frame()
+}
+
+# ---- taxes, subsidies and user costs by process ---------------------------
+
+# The balance of a commodity by process at its own timeslices, signed. Fuel
+# emissions are of the technologies that burn; an aggregate is of the processes
+# that make its members.
+#' @noRd
+.syscost_flows <- function(scen, comm, seen = character()) {
+  d <- tryCatch(commodity_balance(scen, comm, detail = "process"),
+                error = function(e) NULL)
+  cols <- c("name", "process", "region", "year", "timeslice", "role", "value")
+  if (is.null(d) || !nrow(d)) return(NULL)
+  slices <- unique(as.character(d$timeslice))
+  split_of <- function(total, rows) {
+    d <<- rbind(d[d$name != total, cols, drop = FALSE], rows[, cols, drop = FALSE])
+  }
+  d <- d[, cols, drop = FALSE]
+  if (any(d$name == "vEmsFuelTot")) {
+    e <- .balance_get(scen, "vTechEmsFuel", comm, list(wyear = "mean"), "highest")
+    if (!is.null(e) && nrow(e)) {
+      e <- .balance_to_slices(scen, e, slices)
+      e$process <- as.character(e$tech)
+      e$role <- "source"
+      split_of("vEmsFuelTot", e)
+    }
+  }
+  if (any(d$name == "vAggOutTot")) {
+    ag <- as.data.frame(.vs_par(scen, "pAggregateFactor"))
+    ag <- ag[as.character(ag$comm) == comm & ag$value != 0 &
+               !as.character(ag$commp) %in% c(seen, comm), , drop = FALSE]
+    rows <- lapply(seq_len(nrow(ag)), function(i) {
+      m <- .syscost_flows(scen, as.character(ag$commp[i]), c(seen, comm))
+      m <- if (!is.null(m)) m[m$role == "source", , drop = FALSE]
+      if (is.null(m) || !nrow(m)) return(NULL)
+      m$comm <- comm
+      m <- .balance_to_slices(scen, m, slices)
+      m$value <- m$value * ag$value[i]
+      m
+    })
+    rows <- do.call(rbind, lapply(rows, function(r) r[, cols, drop = FALSE]))
+    if (!is.null(rows)) split_of("vAggOutTot", rows)
+  }
+  d$year <- as.integer(as.character(d$year))
+  rownames(d) <- NULL
+  d
+}
+
+# Capacities and activity a levy on a process is charged on.
+.SYSCOST_LEVY_BASES <- list(
+  Act = c("vTechAct"), Inp = c("vTechInp", "vStorageInp"),
+  Out = c("vTechOut", "vStorageOut"),
+  Cap = c("vTechCap", "vTradeCap", "vStorageStgCap"),
+  Ncap = c("vTechNewCap", "vTradeNewCap", "vStorageStgNewCap"),
+  InpCap = "vStorageInpCap", InpNcap = "vStorageInpNewCap",
+  OutCap = "vStorageOutCap", OutNcap = "vStorageOutNewCap")
+
+# `vTaxCost` (`side = "Tax"`) or `vSubsCost` (`"Sub"`) by process: each rate of
+# the cost equation on the flow or capacity it is charged on. What the rates do
+# not reproduce stays without a process.
+#' @noRd
+.syscost_levies <- function(scen, total, side = c("Tax", "Sub")) {
+  side <- match.arg(side)
+  if (!nrow(total)) return(total)
+  sgn <- if (side == "Tax") 1 else -1
+  rate <- function(p) {
+    r <- .vs_par(scen, p)
+    if (is.null(r) || !nrow(r)) return(NULL)
+    r <- as.data.frame(r)
+    r <- r[!is.na(r$value) & r$value != 0, , drop = FALSE]
+    if (!nrow(r)) return(NULL)
+    names(r)[names(r) == "value"] <- "rate"
+    r$year <- as.integer(as.character(r$year))
+    r
+  }
+  wgt <- as.data.frame(.vs_par(scen, "pTimesliceWeight"))
+  names(wgt)[names(wgt) == "value"] <- "wgt"
+  wgt$year <- as.integer(as.character(wgt$year))
+  charge <- function(r, d, comm = NA_character_) {
+    if (is.null(d) || !nrow(d)) return(NULL)
+    m <- merge(r, d, by = intersect(setdiff(names(r), "rate"), names(d)))
+    if (!nrow(m)) return(NULL)
+    if ("timeslice" %in% names(m)) {
+      m <- merge(m, wgt, by = intersect(c("year", "timeslice"), names(wgt)))
+      m$value <- m$value * m$wgt
+    }
+    data.frame(region = as.character(m$region), year = m$year,
+               process = as.character(m$process),
+               comm = ifelse(is.na(m$process), comm, NA_character_),
+               value = sgn * m$rate * m$value, stringsAsFactors = FALSE)
+  }
+  out <- list()
+  # on a commodity: its production, its consumption or its balance
+  by_comm <- Filter(Negate(is.null), lapply(
+    stats::setNames(nm = c("Out", "Inp", "Bal")),
+    function(k) rate(paste0("p", side, "Cost", k))))
+  for (cm in unique(unlist(lapply(by_comm, function(r) as.character(r$comm))))) {
+    f <- .syscost_flows(scen, cm)
+    if (is.null(f)) next
+    for (k in names(by_comm)) {
+      r <- by_comm[[k]]
+      r <- r[as.character(r$comm) == cm, setdiff(names(r), "comm"), drop = FALSE]
+      d <- switch(k, Out = f[f$role == "source", , drop = FALSE],
+                  Inp = transform(f[f$role == "sink", , drop = FALSE],
+                                  value = -value), Bal = f)
+      if (nrow(r)) out[[length(out) + 1L]] <- charge(r, d, cm)
+    }
+  }
+  # on a process: its activity, its main flows, its capacities
+  for (k in names(.SYSCOST_LEVY_BASES)) {
+    r <- rate(paste0("p", side, "Proc", k))
+    if (is.null(r)) next
+    for (v in .SYSCOST_LEVY_BASES[[k]]) {
+      d <- tryCatch(as.data.frame(getData(scen, v, merge = TRUE, process = TRUE,
+                                          wyear = "mean")),
+                    error = function(e) NULL)
+      if (is.null(d) || !nrow(d)) next
+      d <- d[intersect(names(d), c("process", "comm", "region", "year",
+                                   "timeslice", "value"))]
+      d$year <- as.integer(as.character(d$year))
+      out[[length(out) + 1L]] <- charge(r, d)
+    }
+  }
+  .syscost_reconcile(do.call(rbind, out), total)
+}
+
+# Rows by process beside the solver's `total`, whose remainder by region and
+# year is a row without a process.
+#' @noRd
+.syscost_reconcile <- function(rows, total) {
+  cp <- total$component[1]
+  key <- c("region", "year")
+  tot <- .syscost_sum(total, key)
+  if (is.null(rows) || !nrow(rows)) return(total)
+  rows <- .syscost_sum(rows, c(key, "process", "comm"))
+  got <- .syscost_sum(rows, key)
+  m <- merge(tot, got, by = key, all = TRUE, suffixes = c("", ".got"))
+  m$value[is.na(m$value)] <- 0
+  m$value.got[is.na(m$value.got)] <- 0
+  gap <- m$value - m$value.got
+  left <- abs(gap) > 1e-6 * pmax(1, abs(m$value))
+  if (any(left)) {
+    rows <- rbind(rows, data.frame(region = m$region[left], year = m$year[left],
+                                   process = NA_character_, comm = NA_character_,
+                                   value = gap[left], stringsAsFactors = FALSE))
+  }
+  rows$component <- cp
+  rows <- rows[rows$value != 0, names(.syscost_schema()), drop = FALSE]
+  rownames(rows) <- NULL
+  rows
+}
+
+# `vTotalUserCosts` by process, from the variable each cost is defined on.
+#' @noRd
+.syscost_user <- function(scen, total) {
+  if (!nrow(total)) return(total)
+  d <- tryCatch(.user_cost_rows(scen), error = function(e) NULL)
+  if (is.null(d) || !nrow(d)) return(total)
+  .syscost_reconcile(d[c("region", "year", "process", "comm", "value")], total)
+}
+
+# ---- units ----------------------------------------------------------------
+
+# Declared units of the commodities `comms`, NA where none.
+#' @noRd
+.syscost_comm_units <- function(scen, comms) {
+  objs <- .levcost_comm_objects(.scen_build_model(scen))
+  vapply(comms, function(cm) .levcost_unit_of(objs[[cm]]), character(1))
+}
+
+# How much of `to` one unit of each of `from` is; NA where they do not convert.
+#' @noRd
+.syscost_factor <- function(from, to) {
+  vapply(from, function(u) {
+    if (is.na(u) || is.na(to)) return(NA_real_)
+    if (identical(u, to)) return(1)
+    tryCatch(as.numeric(convert(1, u, to)), error = function(e) NA_real_)
+  }, numeric(1), USE.NAMES = FALSE)
+}
+
+# Factors that bring the members of a set to the unit of the first one.
+#' @noRd
+.syscost_set_factor <- function(comms, units) {
+  if (length(comms) == 1L) return(stats::setNames(1, comms))
+  if (all(is.na(units))) {
+    .say("levcost(): ", paste(comms, collapse = ", "),
+         " declare no units and are added as they are.")
+    return(stats::setNames(rep(1, length(comms)), comms))
+  }
+  if (anyNA(units)) {
+    stop("levcost(): ", paste(comms[is.na(units)], collapse = ", "),
+         " declares no unit, so it cannot be added to ",
+         paste(comms[!is.na(units)], collapse = ", "), ".", call. = FALSE)
+  }
+  f <- .syscost_factor(units, units[[1]])
+  if (anyNA(f)) {
+    stop("levcost(): ", comms[1], " [", units[[1]], "] and ",
+         paste0(comms[is.na(f)], " [", units[is.na(f)], "]", collapse = ", "),
+         " are of different kinds and cannot be added.", call. = FALSE)
+  }
+  stats::setNames(f, comms)
+}
+
+# ---- flows of a year ------------------------------------------------------
+
+# Annual flows by process, regions added (`by_region = FALSE`) or kept: what
+# each process takes and makes, and the final use. A flow between regions is
+# internal.
+#' @noRd
+.syscost_balance <- function(scen, comms, by_region = FALSE) {
+  out <- lapply(comms, function(cm) {
+    d <- tryCatch(suppressWarnings(commodity_balance(
+      scen, cm, detail = "process",
+      by = if (by_region) c("region", "year") else "year")),
+      error = function(e) NULL)
+    if (is.null(d) || !nrow(d)) return(NULL)
+    d$region <- if (by_region) as.character(d$region) else NA_character_
+    d$year <- as.integer(as.character(d$year))
+    d[c("name", "process", "comm", "region", "year", "role", "value")]
+  })
+  d <- do.call(rbind, out)
+  if (is.null(d)) return(NULL)
+  d[d$value != 0, , drop = FALSE]
+}
+
+.SYSCOST_FINAL <- c("vDemInp", "vExportRow")
+.SYSCOST_MAIN  <- c("vTechOut", "vStorageOut", "vSupOut", "vImportRow")
+.SYSCOST_USE   <- c("vTechInp", "vTechAInp", "vStorageInp", "vStorageAInp",
+                    "vTradeIrAInp")
+
+# The commodities a process that made nothing in a year is meant to make.
+#' @noRd
+.syscost_products <- function(scen) {
+  maps <- list(c("mTechOutComm", "tech"), c("mStorageOutComm", "stg"),
+               c("mSupComm", "sup"), c("mTradeComm", "trade"),
+               c("mImpComm", "imp"))
+  d <- do.call(rbind, lapply(maps, function(m) {
+    x <- .vs_par(scen, m[1])
+    if (is.null(x) || !nrow(x) || !m[2] %in% names(x)) return(NULL)
+    x <- as.data.frame(x)
+    data.frame(process = as.character(x[[m[2]]]), comm = as.character(x$comm),
+               stringsAsFactors = FALSE)
+  }))
+  if (is.null(d)) data.frame(process = character(), comm = character()) else
+    unique(d)
+}
+
+# The process whose flows a capacity variant shares, itself otherwise.
+#' @noRd
+.syscost_carrier <- function(scen, process) {
+  pv <- tryCatch(scen@modInp@sets$variant, error = function(e) NULL)
+  if (is.null(pv) || !"carrier" %in% names(pv)) return(process)
+  k <- as.character(pv$carrier[match(process, pv$name)])
+  ifelse(is.na(k), process, k)
+}
+
+# ---- the average cost of a set of commodities ----------------------------
+#
+# The average cost a[g] of the commodities g of one year solves
+#
+#   a[g] * U[g] = sum over p of s[p, g] * (K[p] + sum over h of a[h] * I[p, h])
+#
+# U: all uses, I: what a process takes, K: its own cost, s: the share of g in
+# its products. The set of commodities priced together is one node.
+
+# U, s and I of one year. `flow`: one year of `.syscost_balance()`; `node`: the
+# node of each commodity; `fac`: the factor of each to the unit of its node;
+# `ener`: to a common energy unit, NA if none. `delivered` is what leaves a node:
+# its uses without what its own makers take.
+#' @noRd
+.syscost_matrix <- function(flow, node, fac, ener, units, products) {
+  nodes <- unique(unname(node))
+  n <- length(nodes)
+  flow$node <- unname(node[flow$comm])
+  flow$qty <- abs(flow$value) * unname(fac[flow$comm])
+  sum_by <- function(d) {
+    v <- tapply(d$qty, factor(d$node, nodes), sum)
+    v[is.na(v)] <- 0
+    as.numeric(v)
+  }
+  use <- flow[flow$name %in% .SYSCOST_USE & flow$role == "sink", , drop = FALSE]
+  fin <- sum_by(flow[flow$name %in% .SYSCOST_FINAL, , drop = FALSE])
+  U <- sum_by(use) + fin
+
+  # the shares of its products in what a process makes
+  main <- flow[flow$name %in% .SYSCOST_MAIN & flow$role == "source" &
+                 !is.na(flow$process), , drop = FALSE]
+  made <- main[c("process", "comm", "value")]
+  idle <- products[!products$process %in% made$process, , drop = FALSE]
+  if (nrow(idle)) made <- rbind(made, data.frame(idle, value = 1))
+  mixed <- character()
+  S <- matrix(0, 0, n)
+  if (nrow(made)) {
+    made <- stats::aggregate(made["value"], made[c("process", "comm")], sum)
+    made$w <- made$value
+    many <- made$process %in% made$process[duplicated(made$process)]
+    for (p in unique(made$process[many])) {
+      i <- which(made$process == p)
+      e <- ener[made$comm[i]]
+      if (any(!is.na(e))) {
+        made$w[i] <- ifelse(is.na(e), 0, made$value[i] * e)
+      } else if (length(unique(units[made$comm[i]])) > 1L) mixed <- c(mixed, p)
+    }
+    S <- tapply(made$w, list(factor(made$process),
+                             factor(unname(node[made$comm]), nodes)), sum)
+    S[is.na(S)] <- 0
+    tot <- rowSums(S)
+    S <- S / ifelse(tot > 0, tot, 1)
+  }
+
+  # what the makers of g take of h
+  M <- matrix(0, n, n)
+  use <- use[!is.na(use$process) & use$process %in% rownames(S), , drop = FALSE]
+  if (nrow(use)) {
+    I <- tapply(use$qty, list(factor(use$process, rownames(S)),
+                              factor(use$node, nodes)), sum)
+    I[is.na(I)] <- 0
+    M <- t(S) %*% I
+  }
+  own <- U - diag(M)
+  own[own <= 1e-9 * pmax(U, 1e-12)] <- 0
+  # the commodity of a process that only takes one
+  snk <- flow[flow$role == "sink" & !is.na(flow$process), , drop = FALSE]
+  list(nodes = nodes, S = S, M = M, U = U, final = fin, delivered = own,
+       sink = stats::setNames(snk$node, snk$process), mixed = mixed)
+}
+
+# The cost of each row of `cost` (process, comm) embodied in a unit of the
+# node `target` (`mult`) and in all final uses (`spread`), per unit of its value.
+#' @noRd
+.syscost_solve <- function(b, cost, node, carrier, target) {
+  n <- length(b$nodes)
+  dead <- b$delivered <= 0
+  k <- match(target, b$nodes)
+  none <- rep(0, nrow(cost))
+  A <- diag(b$U, n) - b$M
+  A[dead, ] <- 0
+  diag(A)[dead] <- 1
+  scale <- ifelse(dead, 1, b$U)
+  inv <- tryCatch(solve(A / scale), error = function(e) {
+    stop("levcost(): the average costs of the commodities do not solve: some ",
+         "of them are only made from one another.", call. = FALSE)
+  })
+  lam <- sweep(inv, 2, scale, "/")
+  # where the cost of a process enters: its products; a cost of a commodity,
+  # or of a process that only takes one, enters at that commodity
+  act <- carrier(cost$process)
+  row <- match(act, rownames(b$S))
+  W <- matrix(0, nrow(cost), n)
+  has <- !is.na(row)
+  W[has, ] <- b$S[row[has], , drop = FALSE]
+  nd <- unname(node[cost$comm])
+  lone <- !has & is.na(nd) & !is.na(act)
+  nd[lone] <- unname(b$sink[act[lone]])
+  j <- match(nd, b$nodes)
+  put <- which(!has & !is.na(j))
+  W[cbind(put, j[put])] <- 1
+  W[, dead] <- 0
+  list(mult = if (dead[k]) none else as.numeric(W %*% lam[k, ]),
+       spread = as.numeric(W %*% crossprod(lam, b$final)))
+}
+
+# ---- the result -----------------------------------------------------------
+
+# Weight of a year's cost in the objective, by region and year.
+#' @noRd
+.syscost_weights <- function(scen, discount = NULL, base_year = NULL) {
+  dom <- .vs_par(scen, "mvTotalCost")
+  if (is.null(dom) || !nrow(dom)) return(NULL)
+  dom <- unique(dom[, c("region", "year")])
+  w <- .vs_par_at(scen, "pPeriodLen", dom)
+  y <- as.integer(as.character(dom$year))
+  if (is.null(discount)) {
+    w <- w * .vs_par_at(scen, "pDiscountFactor", dom) *
+      .vs_par_at(scen, "pObjWeight", dom)
+  } else {
+    w <- w / (1 + discount)^(y - (base_year %||% min(y)))
+  }
+  data.frame(region = as.character(dom$region), year = y, w = w,
+             stringsAsFactors = FALSE)
+}
+
+#' @noRd
+.levcost_system <- function(scen, comm = NULL, scope = c("supply", "system"),
+                            by_region = FALSE, discount = NULL, base_year = NULL,
+                            levies = TRUE, verbose = TRUE, ...) {
+  scope <- match.arg(scope)
+  if (!isTRUE(scen@status$interpolated) ||
+      !identical(tryCatch(scen@modOut@stage, error = function(e) NULL), "solved")) {
+    .say("levcost(): the scenario is not solved -- solve it first.")
+    return(invisible(NULL))
+  }
+  if (is.list(comm)) {
+    lab <- vapply(comm, paste, character(1), collapse = "+")
+    res <- lapply(comm, function(cm) .levcost_system(
+      scen, comm = as.character(cm), scope = scope, by_region = by_region,
+      discount = discount, base_year = base_year, levies = levies,
+      verbose = verbose, ...))
+    names(res) <- if (is.null(names(comm))) lab else
+      ifelse(nzchar(names(comm)), names(comm), lab)
+    class(res) <- c("levcost_list", "list")
+    return(res)
+  }
+  if (!is.null(comm)) {
+    comm <- unique(as.character(comm))
+    all_comms <- as.character(scen@modInp@sets$comm)
+    if (length(bad <- setdiff(comm, all_comms))) {
+      stop("levcost(): not a commodity of the scenario: ",
+           paste(bad, collapse = ", "), ".", call. = FALSE)
+    }
+    if (by_region && scope == "supply") {
+      stop("levcost(): a region buys from the others, so `scope = \"supply\"` ",
+           "has no cost by region; use `scope = \"system\"`.", call. = FALSE)
+    }
+  }
+  cost <- .syscost_terms(scen)
+  if (!isTRUE(levies)) {
+    cost <- cost[!cost$component %in% c("tax", "subsidy"), , drop = FALSE]
+  }
+  is_part <- function(k) cost[cost$component == k, , drop = FALSE]
+  cost <- rbind(cost[!cost$component %in% c("tax", "subsidy", "user"), ,
+                     drop = FALSE],
+                .syscost_levies(scen, is_part("tax"), "Tax"),
+                .syscost_levies(scen, is_part("subsidy"), "Sub"),
+                .syscost_user(scen, is_part("user")))
+  # the discount weights are by region: a year's weight is that of its cost
+  wt <- .syscost_weights(scen, discount, base_year)
+  cost <- merge(cost, wt, by = c("region", "year"), all.x = TRUE)
+  cost$w[is.na(cost$w)] <- 0
+  units <- .syscost_units(scen, comm)
+  what <- if (is.null(comm)) scen@name else paste(comm, collapse = "+")
+
+  one <- function(cost, reg = NULL) {
+    if (is.null(comm)) return(.syscost_result(cost, NULL, wt, what, units, scope, reg))
+    years <- sort(unique(wt$year))
+    del <- vapply(years, function(y) {
+      b <- .syscost_year(cx, y, reg)
+      b$delivered[match(cx$target, b$nodes)]
+    }, numeric(1))
+    names(del) <- years
+    .syscost_result(cost, del, wt, what, units, scope, reg)
+  }
+  cx <- if (!is.null(comm)) .syscost_context(scen, comm, units$member, by_region)
+  if (!is.null(comm) && is.null(cx)) {
+    .say("levcost(): the scenario has no flows.")
+    return(invisible(NULL))
+  }
+  if (is.null(comm) || scope == "system") {
+    if (by_region) {
+      regs <- sort(unique(cost$region))
+      res <- lapply(stats::setNames(nm = regs), function(r)
+        one(cost[cost$region %in% r, , drop = FALSE], r))
+      class(res) <- c("levcost_list", "list")
+      return(res)
+    }
+    return(one(cost))
+  }
+  .syscost_supply(scen, cost, cx, wt, what, units)
+}
+
+# Currency and units; `member`: the factor of each commodity to the set's unit.
+#' @noRd
+.syscost_units <- function(scen, comm) {
+  cur <- tryCatch({
+    u <- unlist(lapply(c("technology", "supply", "storage"), function(cl)
+      lapply(getObjects(.scen_build_model(scen), cl), function(o) {
+        u <- tryCatch(as.data.frame(o@units), error = function(e) NULL)
+        k <- intersect(c("currency", "costs"), names(u))
+        if (NROW(u) && length(k)) as.character(u[[k[1]]][1])
+      })))
+    u <- unique(u[!is.na(u) & nzchar(u)])
+    if (length(u) == 1L) u else ""
+  }, error = function(e) "")
+  if (is.null(comm)) return(list(costs = cur, activity = ""))
+  u <- .syscost_comm_units(scen, comm)
+  list(costs = cur, activity = if (is.na(u[[1]])) "" else u[[1]],
+       member = .syscost_set_factor(comm, u))
+}
+
+# What the balances of the years are built from. `comm` is one node, in the unit
+# of its first member.
+#' @noRd
+.syscost_context <- function(scen, comm, member, by_region = FALSE) {
+  comms <- as.character(scen@modInp@sets$comm)
+  flow <- .syscost_balance(scen, comms, by_region = by_region)
+  if (is.null(flow)) return(NULL)
+  target <- paste(comm, collapse = "+")
+  node <- stats::setNames(comms, comms)
+  node[comm] <- target
+  fac <- stats::setNames(rep(1, length(comms)), comms)
+  fac[comm] <- member[comm]
+  u <- .syscost_comm_units(scen, comms)
+  list(flow = flow, node = node, fac = fac, units = u, target = target,
+       ener = stats::setNames(.syscost_factor(u, "PJ"), comms),
+       products = .syscost_products(scen))
+}
+
+.syscost_year <- function(cx, year, region = NULL) {
+  f <- cx$flow[cx$flow$year == year, , drop = FALSE]
+  if (!is.null(region)) f <- f[f$region == region, , drop = FALSE]
+  .syscost_matrix(f, cx$node, cx$fac, cx$ener, cx$units, cx$products)
+}
+
+# Assemble the tables of a result. `cost`: region, year, component, process,
+# value, w (total cost, or the part of it that is of the set); `del`: the
+# delivered amount by year, NULL for a total.
+#' @noRd
+.syscost_result <- function(cost, del, wt, what, units, scope, region = NULL,
+                            extra = list()) {
+  years <- sort(unique(wt$year))
+  cps <- unique(cost$component)
+  cps <- c(intersect(.SYSTEM_COMPONENT_ORDER, cps),
+           setdiff(cps, .SYSTEM_COMPONENT_ORDER))
+  tab <- function(v) {
+    m <- tapply(v, list(factor(cost$year, years), factor(cost$component, cps)), sum)
+    m[is.na(m)] <- 0
+    m
+  }
+  m <- tab(cost$value)
+  mw <- tab(cost$value * cost$w)
+  total <- rowSums(m)
+  # a year's weight: the mean over the regions, by their cost
+  if (!is.null(region)) wt <- wt[wt$region == region, , drop = FALSE]
+  wy <- as.numeric(tapply(wt$w, factor(wt$year, years), mean))
+  same <- as.numeric(tapply(wt$w, factor(wt$year, years),
+                            function(x) diff(range(x)))) <= 1e-12 * wy
+  k <- rowSums(mw) / total
+  wy <- ifelse(same | !is.finite(k) | k <= 0, wy, k)
+  q <- if (is.null(del)) rep(1, length(years)) else {
+    v <- as.numeric(del[as.character(years)])
+    ifelse(is.na(v), 0, v)
+  }
+  div <- ifelse(q > 0, q, NA_real_)
+  npv_q <- if (is.null(del)) 1 else sum(wy * q)
+  if (!is.finite(npv_q) || npv_q <= 0) npv_q <- NA_real_
+  bd <- data.frame(year = rep(years, length(cps)),
+                   component = rep(cps, each = length(years)),
+                   value = as.numeric(m / div), stringsAsFactors = FALSE)
+  yearly <- data.frame(year = years, m, total = total, check.names = FALSE)
+  if (!is.null(del)) yearly$output <- q
+  yearly$weight <- wy
+  rownames(yearly) <- NULL
+  by_p <- .syscost_sum(cost, c("year", "process", "component"))
+  npv <- colSums(mw) / npv_q
+  structure(c(list(
+    levcost = data.frame(comm = what, year = years, levcost = as.numeric(total / div),
+                         stringsAsFactors = FALSE),
+    levcost_npv = stats::setNames(sum(mw) / npv_q, what),
+    cost_breakdown = bd,
+    cost_breakdown_npv = data.frame(component = cps, value = as.numeric(npv),
+                                    stringsAsFactors = FALSE),
+    cost_yearly = yearly, by_process = by_p,
+    units = units[c("costs", "activity")],
+    scope = if (is.null(del)) "total" else scope, region = region), extra),
+    class = c("levcost_system", "levcost"))
+}
+
+#' @noRd
+.syscost_supply <- function(scen, cost, cx, wt, what, units) {
+  carrier <- function(p) .syscost_carrier(scen, p)
+  sold <- cost$component == "export"
+  parts <- list()
+  del <- numeric()
+  left <- list()
+  mixed <- character()
+  for (y in sort(unique(wt$year))) {
+    cy <- cost[cost$year == y & !sold, , drop = FALSE]
+    b <- .syscost_year(cx, y)
+    q <- b$delivered[match(cx$target, b$nodes)]
+    del[as.character(y)] <- q
+    mixed <- union(mixed, b$mixed)
+    if (!nrow(cy)) next
+    r <- .syscost_solve(b, cy, cx$node, carrier, cx$target)
+    of_set <- cy
+    of_set$value <- cy$value * r$mult * q
+    parts[[length(parts) + 1L]] <- of_set[of_set$value != 0, , drop = FALSE]
+    rest <- cy
+    rest$value <- cy$value * (1 - r$spread)
+    left[[length(left) + 1L]] <-
+      rest[abs(rest$value) > 1e-6 * pmax(1, abs(cy$value)), , drop = FALSE]
+  }
+  if (all(del <= 0)) {
+    .say("levcost(): ", what, " is not delivered to a demand, an export or ",
+         "another process in the solved scenario.")
+    return(invisible(NULL))
+  }
+  if (length(mixed)) {
+    .say("levcost(): the products of ", paste(mixed, collapse = ", "),
+         " do not convert to one unit; its cost is divided by their numbers.")
+  }
+  left <- do.call(rbind, left)
+  left <- if (is.null(left) || !nrow(left)) NULL else
+    .syscost_sum(left, c("year", "process", "component"))
+  if (!is.null(left)) {
+    .say("levcost(): a cost of ", signif(sum(left$value), 4), " over the ",
+         "milestone years is of no delivered commodity; see `$unallocated`.")
+  }
+  cost <- do.call(rbind, parts)
+  .syscost_result(cost, del, wt, what, units, "supply",
+                  extra = list(unallocated = left))
+}
+
+# The cached entry of a result: one per set of arguments and run of the scenario.
+#' @noRd
+.levcost_system_cached <- function(scen, comm = NULL, ...) {
+  dots <- list(...)
+  args <- dots[setdiff(names(dots), .levcost_cache_args)]
+  known <- c("scope", "by_region", "discount", "base_year", "levies", "verbose")
+  if (length(bad <- setdiff(names(args), known))) {
+    warning("levcost(): not used for the cost of a system: ",
+            paste(bad, collapse = ", "), ".", call. = FALSE)
+    args <- args[intersect(names(args), known)]
+  }
+  compute <- function() do.call(.levcost_system, c(list(scen, comm = comm), args))
+  run_id <- if (isFALSE(dots[["cache"]]) || is.null(.object_store_dir(scen))) NULL else
+    .levcost_scen_run_id(scen)
+  if (is.null(run_id)) return(compute())
+  dir <- .levcost_cache_dir(scen, dots[["cache_dir"]])
+  keyed <- args[setdiff(names(args), "verbose")]
+  key <- rlang::hash(list(engine = "levcost/system", ver = 1L, run = run_id,
+                          comm = comm, args = keyed[order(names(keyed))]))
+  if (!isTRUE(dots[["force"]])) {
+    hit <- .levcost_cache_read(dir, "system", key, verbose = FALSE)
+    if (!is.null(hit)) return(hit)
+  }
+  res <- compute()
+  if (!is.null(res)) {
+    .levcost_cache_write(dir, "system", key, res, class = "scenario",
+                         method = "ex-post")
+  }
+  res
+}
+
+#' @method print levcost_system
+#' @export
+print.levcost_system <- function(x, ...) {
+  num <- function(v) vapply(v, function(k) format(
+    signif(k, 5), big.mark = ",", scientific = FALSE, trim = TRUE), character(1))
+  unit <- x$units$costs
+  if (nzchar(x$units$activity)) unit <- paste0(unit, "/", x$units$activity)
+  if (nzchar(unit)) unit <- paste0(" ", unit)
+  cat("levcost: ", switch(x$scope, total = "total cost of the system",
+    system = "cost of the system per unit delivered",
+    supply = "average cost of supply"), "\n", sep = "")
+  cat("  ", if (x$scope == "total") "Scenario:    " else "Commodity:   ",
+      names(x$levcost_npv), "\n", sep = "")
+  if (!is.null(x$region)) cat("  Region:      ", x$region, "\n", sep = "")
+  cat("  Discounted:  ", num(x$levcost_npv), unit, "\n", sep = "")
+  b <- x$cost_breakdown_npv
+  cat("  Components:  ", paste(b$component, num(b$value), collapse = ", "),
+      "\n", sep = "")
+  y <- x$levcost
+  cat("  Years:       ", paste0(y$year, ": ", num(y$levcost), collapse = ", "),
+      "\n", sep = "")
+  invisible(x)
+}
+
+# Fill of the cost components, in the colours of the energypal `costs` palette
+# where it is installed.
+#' @noRd
+.system_fill_scale <- function(components) {
+  pal <- c(eac = "Annualised", fixom = "FixedOM", varom = "VariableOM",
+           retirement = "Decommissioning", input = "Fuel", import = "Imports",
+           export = "Exports", trade = "Network", tax = "Taxes",
+           subsidy = "Subsidies", emission = "Carbon", user = "Other",
+           unserved = "Penalty")
+  col <- c(eac = "#2E6399", fixom = "#5B9BD5", varom = "#A9CCEB",
+           retirement = "#6F5A8A", input = "#C55A11", import = "#BF9000",
+           export = "#F2CC5C", trade = "#00897B", tax = "#7030A0",
+           subsidy = "#70AD47", emission = "#3A3A3A", user = "#A6A6A6",
+           shortfall = "#E377C2", unserved = "#D7191C")
+  if (requireNamespace("energypal", quietly = TRUE)) {
+    k <- tryCatch(.carrier_match(unname(pal), "costs"),
+                  error = function(e) rep(NA_character_, length(pal)))
+    col[names(pal)[!is.na(k)]] <- k[!is.na(k)]
+  }
+  col <- col[components]
+  col[is.na(col)] <- "#8C8C8C"
+  lab <- .levcost_comp_labels[components]
+  lab[is.na(lab)] <- components[is.na(lab)]
+  ggplot2::scale_fill_manual(values = stats::setNames(col, components),
+                             labels = stats::setNames(lab, components),
+                             name = "Component",
+                             guide = ggplot2::guide_legend(reverse = TRUE))
+}
+
+.system_title <- function(x) switch(x$scope, total = "Total cost",
+  system = "Cost of the system per unit", supply = "Average cost of supply")
+
+# What the axis of a result measures, with its unit.
+#' @noRd
+.system_axis_label <- function(x) {
+  what <- if (x$scope == "total") "Cost" else "Cost per unit"
+  u <- x$units$costs
+  if (nzchar(u) && nzchar(x$units$activity)) u <- paste0(u, "/", x$units$activity)
+  if (nzchar(u)) paste0(what, " [", u, "]") else what
+}
+
+#' @exportS3Method ggplot2::autoplot
+autoplot.levcost_system <- function(object, type = c("components", "npv", "totals"),
+                                    cost_unit = NULL, ...) {
+  check_package("ggplot2")
+  type <- match.arg(type)
+  object <- .levcost_in_unit(object, cost_unit)
+  d <- if (type == "npv") transform(object$cost_breakdown_npv, x = "discounted") else
+    transform(object$cost_breakdown, x = as.character(year))
+  if (type == "totals") {
+    d <- .syscost_sum(d[!is.na(d$value), , drop = FALSE], "x")
+  } else {
+    d <- d[!is.na(d$value) & d$value != 0, , drop = FALSE]
+    cps <- unique(as.character(d$component))
+    cps <- c(intersect(.SYSTEM_COMPONENT_ORDER, cps),
+             setdiff(cps, .SYSTEM_COMPONENT_ORDER))
+    d$component <- factor(d$component, levels = cps)
+  }
+  if (!nrow(d)) {
+    .emit("No cost breakdown data available.")
+    return(invisible(NULL))
+  }
+  title <- paste0(.system_title(object), ": ", names(object$levcost_npv),
+                  if (!is.null(object$region)) paste0(", ", object$region))
+  p <- if (type == "totals") {
+    ggplot2::ggplot(d, ggplot2::aes(.data$x, .data$value)) +
+      ggplot2::geom_col(fill = "#4E79A7")
+  } else {
+    ggplot2::ggplot(d, ggplot2::aes(.data$x, .data$value, fill = .data$component)) +
+      ggplot2::geom_col(position = .levcost_stack()) +
+      .system_fill_scale(cps)
+  }
+  p + ggplot2::labs(title = title, x = NULL, y = .system_axis_label(object)) +
+    theme_energyRt()
 }
