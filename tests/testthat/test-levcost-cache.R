@@ -159,6 +159,15 @@ test_that("a solved scenario caches ex-post results in its own folder", {
   suppressMessages(levcost(s, name = nm, discount = 0.1))
   expect_identical(nrow(list_levcost(s)), 2L)
 
+  # the cost of the system, with and without arguments
+  for (a in list(list(), list(scope = "system", comm = "ELC"))) {
+    sys <- lapply(1:2, function(i)
+      suppressMessages(do.call(levcost, c(list(s), a))))
+    expect_s3_class(sys[[1]], "levcost_system")
+    expect_equal(sys[[2]]$levcost_npv, sys[[1]]$levcost_npv)
+  }
+  expect_identical(sum(list_levcost(s)$process == "system"), 2L)
+
   expect_true(nm %in% list_levcost()$process)
   clear_levcost_cache(s)
   expect_identical(nrow(list_levcost(s)), 0L)

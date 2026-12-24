@@ -174,6 +174,7 @@ test_that("a model prices every process with both", {
   r <- .quiet(suppressWarnings(levcost(mod, emis_costs = c(CO2 = 50), cache = FALSE)))
   expect_setequal(names(r), c("ECOA", "EVIN", "EWIN", "TR"))
   expect_equal(ue_part(r$ECOA, "emission"), 0.05, tolerance = 1e-6)
+  expect_output(print(r), "EVIN_VINa: 0")
   expect_equal(ue_part(r$EWIN, "emission"), 0)
   expect_equal(ue_part(r$TR, "emission"), 0.1 / 0.9, tolerance = 1e-6)
   expect_equal(ue_part(r$EWIN, "user"), 0.02, tolerance = 1e-6)

@@ -4643,10 +4643,16 @@ print.levcost <- function(x, ...) {
 #' @export
 print.levcost_list <- function(x, ...) {
   cat("levcost_list (", length(x), " processes)\n", sep = "")
-  for (nm in names(x)) {
-    npv <- tryCatch(x[[nm]]$levcost_npv, error = function(e) NA_real_)
+  # a process with variants is a list of its own
+  one <- function(v, nm) {
+    if (inherits(v, "levcost_list")) {
+      for (k in names(v)) one(v[[k]], k)
+      return(invisible())
+    }
+    npv <- tryCatch(as.numeric(v$levcost_npv)[1], error = function(e) NA_real_)
     cat("  ", nm, ": ", round(npv, 4), "\n", sep = "")
   }
+  for (nm in names(x)) one(x[[nm]], nm)
   invisible(x)
 }
 
@@ -9103,7 +9109,7 @@ levcost_trade_ <- function(
   dir <- .levcost_cache_dir(scen, dots[["cache_dir"]])
   keyed <- args[setdiff(names(args), "verbose")]
   key <- rlang::hash(list(engine = "levcost/system", ver = 1L, run = run_id,
-                          comm = comm, args = keyed[order(names(keyed))]))
+                          comm = comm, args = if (length(keyed)) keyed[order(names(keyed))]))
   if (!isTRUE(dots[["force"]])) {
     hit <- .levcost_cache_read(dir, "system", key, verbose = FALSE)
     if (!is.null(hit)) return(hit)
