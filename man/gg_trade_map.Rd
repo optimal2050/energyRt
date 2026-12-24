@@ -30,8 +30,7 @@ it, only centroids and routes are drawn.}
 
 \item{labels}{Logical; label region centroids with their names (default \code{TRUE}).}
 
-\item{route_color}{Colour of the route arrows. The regions a route reaches
-are filled in wheat, the others in grey.}
+\item{route_color}{Colour of the route arrows.}
 
 \item{level}{When \code{map} is a \code{Geoscale}, which level to draw. Defaults to the
 geoframe the routes are declared on where they share one, and to the

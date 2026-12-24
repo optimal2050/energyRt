@@ -2865,8 +2865,7 @@ autoplot.weather <- function(object, style = c("heatmap", "line", "area"),
 #'   geoscale attached to `object` is used. Region polygons need `sf`; without
 #'   it, only centroids and routes are drawn.
 #' @param labels Logical; label region centroids with their names (default `TRUE`).
-#' @param route_color Colour of the route arrows. The regions a route reaches
-#'   are filled in wheat, the others in grey.
+#' @param route_color Colour of the route arrows.
 #' @param palette `NULL` (default), or the name of an energypal palette
 #'   (`"carriers"`): the routes are then drawn in the colour that
 #'   palette gives the traded commodity, where the trades carry one.
@@ -3066,18 +3065,7 @@ gg_trade_map <- function(object, map = NULL, labels = TRUE,
 
   p <- ggplot2::ggplot()
   if (have_sf) {
-    linked <- as.character(map$region) %in% c(seg$src, seg$dst)
-    # on a map finer than a route, the regions under its ends are linked
-    if (!is.null(route_gs)) {
-      finest <- .geo_default_level(route_gs)
-      for (lv in setdiff(lvls, finest)) {
-        up <- tryCatch(unname(.geo_level_map(route_gs, from = finest,
-                                             to = lv)[as.character(map$region)]),
-                       error = function(e) NULL)
-        if (!is.null(up)) linked <- linked | up %in% c(seg$src, seg$dst)
-      }
-    }
-    p <- p + ggplot2::geom_sf(data = map, fill = .trade_fill(linked),
+    p <- p + ggplot2::geom_sf(data = map, fill = .trade_fill,
                               colour = "white", linewidth = 0.4)
   } else {
     .say("Package 'sf' not available: drawing centroids and routes only, ",
@@ -3115,10 +3103,9 @@ gg_trade_map <- function(object, map = NULL, labels = TRUE,
                    legend.position = "right")
 }
 
-# The fill of a region on a trade map: wheat where a route reaches it, grey
-# where none does.
+# The fill of the regions on a trade map.
 #' @noRd
-.trade_fill <- function(linked) ifelse(linked %in% TRUE, "wheat", "grey90")
+.trade_fill <- "wheat"
 
 # The trade map of routes on several geoframes: the geoscale's stack of
 # planes, one per geoframe that carries a route, and on each plane the routes
@@ -3158,21 +3145,8 @@ gg_trade_map <- function(object, map = NULL, labels = TRUE,
     arrow = arr(head), lineend = "round", linejoin = "mitre")
   bi <- seg[seg$bidir %in% TRUE, , drop = FALSE]
   un <- seg[!(seg$bidir %in% TRUE), , drop = FALSE]
-  ends <- unique(c(paste(seg$level, seg$src), paste(seg$level, seg$dst)))
-  fills <- do.call(rbind, lapply(p$layers, function(l) {
-    d <- l$data
-    if (!inherits(d, "sf") || !all(c("code", "gf", ".grp") %in% names(d))) return(NULL)
-    data.frame(grp = as.character(d$.grp),
-               linked = paste(d$gf, d$code) %in% ends, stringsAsFactors = FALSE)
-  }))
-  p <- p + if (is.null(fills)) {
-    ggplot2::discrete_scale("fill", palette = function(n) rep(.trade_fill(TRUE), n),
-                            guide = "none")
-  } else {
-    fills <- fills[!duplicated(fills$grp), , drop = FALSE]
-    ggplot2::scale_fill_manual(values = stats::setNames(.trade_fill(fills$linked), fills$grp),
-                               guide = "none")
-  }
+  p <- p + ggplot2::discrete_scale(
+    "fill", palette = function(n) rep(.trade_fill, n), guide = "none")
   if (nrow(un)) p <- p + routes(un, "last")
   if (nrow(bi)) p <- p + routes(bi, "both")
   p <- p + ggplot2::geom_point(

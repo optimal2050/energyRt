@@ -361,9 +361,7 @@ gg_trade_network <- function(object, map = NULL,
   }
   p <- ggplot2::ggplot()
   if (have_sf) {
-    key <- intersect(c("region", "code"), names(shapes))
-    linked <- if (length(key)) as.character(shapes[[key[1]]]) %in% c(links$a, links$b) else TRUE
-    p <- p + ggplot2::geom_sf(data = shapes, fill = .trade_fill(linked), colour = "grey75", linewidth = 0.25)
+    p <- p + ggplot2::geom_sf(data = shapes, fill = .trade_fill, colour = "grey75", linewidth = 0.25)
   }
   # headroom bands behind existing links (inputs)
   band <- paths[paths$id %in% links$id[!is.na(links$band %||% NA)], , drop = FALSE]
