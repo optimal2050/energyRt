@@ -2,15 +2,17 @@
 # ends, and stays when the life is infinite. One battery of a fixed size, five
 # yearly milestones, demand 1 in the discharging slice only.
 
-so_model <- function(vintage, region = "R1", years = 2020:2024, name = "so") {
+so_model <- function(vintage, region = "R1", years = 2020:2024, name = "so",
+                     intervals = rep(1, length(years)),
+                     invcost = data.frame(stg.invcost = 60, out.invcost = 60)) {
   cal <- newCalendar(timetable = make_timetable(
     struct = list(HF = c(CHG = 0.5, DIS = 0.5))))
   BTR <- newStorage("BTR", commodity = "ELC", duration = 1,
                     vintage = vintage,
-                    invcost = data.frame(stg.invcost = 60, out.invcost = 60))
+                    invcost = invcost)
   newModel(
     name = name, region = region, discount = 0.05, calendar = cal,
-    horizon = newHorizon(years, intervals = rep(1, length(years))),
+    horizon = newHorizon(years, intervals = intervals),
     repo = newRepository("so_repo",
       newCommodity("ELC", timeframe = "HF"),
       newSupply("SUP", commodity = "ELC", supply = data.frame(
@@ -77,5 +79,24 @@ test_that("the life of a storage agrees across the backends", {
                  info = engine)
     s <- so_solve(so_model(data.frame(olife = Inf), name = "so_xi"), engine)
     expect_equal(so_years(s, "vStorageOutNewCap"), 2020, info = engine)
+  }
+})
+
+# The life is in years, not in milestones (2020, 2025, 2034, 2044, 2050): every
+# part with a capacity of its own, built in 2020 for 20 years, is gone by 2044.
+# @covers mStorageOlifeInf pStorageOlife depth=S backends=glpk,mm,julia,pyomo
+test_that("every part of a storage retires in years when milestones are apart", {
+  skip_if_tier_below("cross")
+  skip_if_no_solver()
+  mod <- so_model(data.frame(olife = 20L), name = "so_w",
+                  years = c(2020, 2030, 2040, 2050), intervals = rep(10, 4),
+                  invcost = data.frame(stg.invcost = 60, out.invcost = 60,
+                                       inp.invcost = 60))
+  for (engine in c("glpk", "mm_highs", "julia_highs", "pyomo_highs")) {
+    s <- so_solve(mod, engine)
+    for (v in c("vStorageOutNewCap", "vStorageInpNewCap",
+                "vStorageStgNewCap")) {
+      expect_equal(so_years(s, v), c(2020, 2044), info = paste(engine, v))
+    }
   }
 })

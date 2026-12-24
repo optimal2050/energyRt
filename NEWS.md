@@ -39,6 +39,8 @@ continue. Upgrading from 0.50 is not a drop-in: see *Breaking changes*.
 
 * Storage capacity leaves the model when its `olife` ends; it stayed to the end of the horizon. Results change in models with a storage and a horizon longer than its life.
 
+* The charger and the reservoir of a storage retire at the end of `olife` in GAMS and multimod too; the life was compared with the number of milestones, and they stayed. Total cost was too low in models with such a storage and a horizon longer than its life.
+
 * `olife = Inf` in `newTechnology()`, `newStorage()`, `newTrade()` and `update()` means a process that never retires; it was dropped, and the process got the default life of one year.
 
 * A capacity link of a trade (`ncap2*`, `pho2*`, `ret2*` in `aeff`) without a `region` is an error; it was ignored, or charged at the source when the row also had a flow link.

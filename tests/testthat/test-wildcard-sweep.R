@@ -289,6 +289,7 @@ test_that("the sweep's cases are real catalogue entries, and the gap is stated",
   # (254, 204 wildcardable: + the six capacity links of `trade@aeff`)
   # (263: + the nine weather factors on efficiencies, not wildcardable)
   expect_equal(nrow(wildcardable), 204L)
-  expect_equal(nrow(cat_tbl), 263L)
+  # (269: + the weather factors of `import` and `export`, not wildcardable)
+  expect_equal(nrow(cat_tbl), 269L)
   expect_gte(length(driven), 6L)
 })

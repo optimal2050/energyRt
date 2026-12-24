@@ -2649,13 +2649,13 @@ eqStorageOutCap(stg, region, year)$mStorageOutCap(stg, region, year)..
 eqStorageInpCap(stg, region, year)$mStorageInpCap(stg, region, year)..
   vStorageInpCap(stg, region, year)
   =e=
-  vStorageInpStockCap(stg, region, year) + sum(yearp$(ord(year) >= ord(yearp)
+  vStorageInpStockCap(stg, region, year) + sum(yearp$(ordYear(year) >= ordYear(yearp)
         and (mStorageOlifeInf(stg, region)
-             or ord(year) < pStorageOlife(stg, region) + ord(yearp))
+             or ordYear(year) < pStorageOlife(stg, region) + ordYear(yearp))
         and mStorageInpNew(stg, region, yearp)),
       pPeriodLen(yearp) * vStorageInpNewCap(stg, region, yearp)
         - sum(yeare$(mvStorageRetiredNewCap(stg, region, yearp, yeare)
-                    and ord(year) >= ord(yeare)),
+                    and ordYear(year) >= ordYear(yeare)),
               vStorageInpRetiredNewCap(stg, region, yearp, yeare)
               * pPeriodLen(yeare)))
 * a base storage: the weighted capacity of its variants
@@ -2711,13 +2711,13 @@ eqStorageInp2stgUp(stg, region, year)$mStorageInp2stgUp(stg, region, year)..
 eqStorageStgCap(stg, region, year)$mStorageStgCap(stg, region, year)..
   vStorageStgCap(stg, region, year)
   =e=
-  vStorageStgStockCap(stg, region, year) + sum(yearp$(ord(year) >= ord(yearp)
+  vStorageStgStockCap(stg, region, year) + sum(yearp$(ordYear(year) >= ordYear(yearp)
         and (mStorageOlifeInf(stg, region)
-             or ord(year) < pStorageOlife(stg, region) + ord(yearp))
+             or ordYear(year) < pStorageOlife(stg, region) + ordYear(yearp))
         and mStorageStgNew(stg, region, yearp)),
       pPeriodLen(yearp) * vStorageStgNewCap(stg, region, yearp)
         - sum(yeare$(mvStorageRetiredNewCap(stg, region, yearp, yeare)
-                    and ord(year) >= ord(yeare)),
+                    and ordYear(year) >= ordYear(yeare)),
               vStorageStgRetiredNewCap(stg, region, yearp, yeare)
               * pPeriodLen(yeare)))
 * a base storage: the weighted capacity of its variants
