@@ -43,8 +43,8 @@ the commodity to price, several to price together, or a list to price each;
 see \emph{The cost of a system}.}
 
 \item{name}{Character. For \code{technology}, a name tag; for
-\code{repository}/\code{model}/\code{scenario}, the name of the technology /
-process to price. A \code{scenario} without \code{name} gives the cost of
+\code{repository}/\code{model}/\code{scenario}, the name of the
+process to price, or several names. A \code{scenario} without \code{name} gives the cost of
 the whole system.}
 
 \item{...}{Additional arguments passed to the underlying implementation.

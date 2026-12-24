@@ -687,3 +687,33 @@ test_that("levcost: the region is taken from every slot that names one", {
   expect_setequal(names(grid), c("R1", "R2"))
   expect_equal(one$levcost, grid$R1$levcost, tolerance = 1e-8)
 })
+
+test_that("levcost: a container prices several named processes", {
+  skip_if_no_solver()
+  repo <- add(lv_repo(), lv_tech(name = "PA"), lv_tech(name = "PB", invcost = 600),
+              lv_tech(vintages = c(2020, 2030), name = "PC"))
+  run <- function(...) suppressMessages(suppressWarnings(
+    levcost(repo, region = "R1", horizon = lv_hor(), calendar = newCalendar(),
+            verbose = FALSE, ...)))
+  two <- run(name = c("PB", "PA"))
+  expect_s3_class(two, "levcost_list")
+  expect_named(two, c("PB", "PA"))
+  expect_equal(two$PA$levcost_npv, run(name = "PA")$levcost_npv)
+  expect_named(run(name = c("PA", "PC"))$PC, c("PC_VIN2020", "PC_VIN2030"))
+  # a name the repository does not have is reported, the others are priced
+  expect_output(x <- levcost(repo, name = c("PA", "NOPE"), region = "R1",
+                              horizon = lv_hor(), calendar = newCalendar(),
+                              verbose = FALSE), "NOPE")
+  expect_named(x, "PA")
+  expect_null(run(name = c("NO1", "NO2")))
+})
+
+test_that("a printed list names the region of each variant", {
+  one <- function(v) structure(list(levcost_npv = v), class = c("levcost", "list"))
+  bundle <- function(...) structure(list(...), class = c("levcost_list", "list"))
+  vars <- bundle(P_VIN2020 = one(1), P_VIN2030 = one(2))
+  expect_output(print(bundle(R1 = vars, R2 = vars)), "P_VIN2030@R2: 2")
+  expect_output(print(bundle(`P@R1` = vars)), "P_VIN2020@R1: 1")
+  expect_output(print(bundle(P = vars)), "  P_VIN2020: 1")
+  expect_output(print(bundle(R1 = one(1))), "  R1: 1")
+})

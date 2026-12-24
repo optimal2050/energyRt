@@ -43,6 +43,8 @@ continue. Upgrading from 0.50 is not a drop-in: see *Breaking changes*.
 
 * `levcost()` of a process in a solved scenario prices its fuel at what the scenario paid for it, imports included. An imported fuel cost nothing, and one supplied in several cost tiers was priced at one of them.
 
+* `levcost(name = )` of a repository or a model takes several names, as it does of a solved scenario.
+
 * The cost tables and charts of `report()` and `compare_scenarios()` add up to the total cost: they counted the overnight investment beside its annuity, and the user costs twice.
 
 * `getData(process = )` takes process names, and a base name selects all its variants; `process_ = ` takes regular expressions. Several of either can be given, and both together. A name the scenario does not have is reported.

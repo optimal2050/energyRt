@@ -135,8 +135,8 @@
 #'   the commodity to price, several to price together, or a list to price each;
 #'   see \emph{The cost of a system}.
 #' @param name    Character. For \code{technology}, a name tag; for
-#'   \code{repository}/\code{model}/\code{scenario}, the name of the technology /
-#'   process to price. A \code{scenario} without \code{name} gives the cost of
+#'   \code{repository}/\code{model}/\code{scenario}, the name of the
+#'   process to price, or several names. A \code{scenario} without \code{name} gives the cost of
 #'   the whole system.
 #' @param ...     Additional arguments passed to the underlying implementation.
 #'   For \code{technology} objects the most useful are:
@@ -1481,9 +1481,21 @@ setMethod("levcost", "list", function(object, comm, name, ...) {
                                classes = NULL, by_region = FALSE, ...) {
   # No name: price every process the container holds that levcost() can price.
   # `classes` narrows it -- classes = "technology" is exactly the historical
-  # single-class behaviour, one process at a time.
-  if (is.null(name) || !nzchar(name)) {
+  # single-class behaviour, one process at a time. Several names narrow it too.
+  name <- unique(as.character(name))
+  name <- name[!is.na(name) & nzchar(name)]
+  if (length(name) != 1L) {
     procs <- .levcost_processes(container, classes)
+    if (length(name)) {
+      has <- vapply(procs, `[[`, character(1), "name")
+      unknown <- setdiff(name, has)
+      if (length(unknown)) {
+        .say("levcost(): process(es) not found in the ", class(container)[1],
+             ": ", paste(unknown, collapse = ", "), ".")
+      }
+      procs <- procs[order(match(has, name), na.last = NA)]
+      if (!length(procs)) return(invisible(NULL))
+    }
     if (!length(procs)) {
       .say("levcost(): the ", class(container)[1], " holds no ",
               "technology, storage or trade to price.")
@@ -4667,10 +4679,13 @@ print.levcost <- function(x, ...) {
 #' @export
 print.levcost_list <- function(x, ...) {
   cat("levcost_list (", length(x), " processes)\n", sep = "")
-  # a process with variants is a list of its own
+  # a process with variants is a list of its own; one of a region, named by it
+  # or `<process>@<region>`, passes the region on to the names of its variants
   one <- function(v, nm) {
     if (inherits(v, "levcost_list")) {
-      for (k in names(v)) one(v[[k]], k)
+      region <- sub("^.*@", "", nm)
+      for (k in names(v))
+        one(v[[k]], if (startsWith(k, region)) k else paste0(k, "@", region))
       return(invisible())
     }
     npv <- tryCatch(as.numeric(v$levcost_npv)[1], error = function(e) NA_real_)
