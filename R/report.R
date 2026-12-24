@@ -2859,16 +2859,11 @@ Levelized cost section will be omitted.")
 
   # -- costs, role-driven --------------------------------------------------
   # The variable catalogue (data-raw/variables.yml) declares what each
-  # variable IS; every solved variable with role "cost" enters the breakdown
-  # by name, so new cost variables appear without touching the report.
+  # variable IS; every solved variable that is a term of the total cost enters
+  # the breakdown by name, so new cost variables appear without touching the
+  # report.
   cost_vars <- if (want("cost_df") || want("costs_plot") ||
-                   want("cost_total_df")) tryCatch({
-    vs <- scen@modOut@variables
-    keep <- vapply(vs, function(v)
-      identical(tryCatch(v@role, error = function(e) NA_character_), "cost"),
-      logical(1))
-    setdiff(names(vs)[keep], c("vObjective", "vTotalCost"))
-  }, error = function(e) character()) else character()
+                   want("cost_total_df")) .system_cost_vars(scen) else character()
   cost_df <- NULL
   if (length(cost_vars) > 0) {
     parts <- lapply(cost_vars, function(v) {

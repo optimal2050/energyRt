@@ -768,76 +768,11 @@ read_solution <- function(object, run = NULL, dir = NULL, wait = FALSE,
 
     # Estimate Costs
     if (length(getNames(scen, "costs")) != 0) {
-      cst <- getObjects(scen, "costs")
-      costs_tot <- data.frame(
-        costs = character(), region = character(), year = integer(),
-        value = numeric(), stringsAsFactors = FALSE
-      )
-      for (tmp in cst) {
-        in_dat <- get_variable(scen, tmp@variable)
-        if (anyDuplicated(.variable_set[[tmp@variable]])) {
-          # The `mCosts<name>` map this is merged against was built with the
-          # "2"-suffix convention, so keep using it here rather than the
-          # variable's own `@colNames` (src/dst), or the merge becomes a cross
-          # join. `.dedup2()` is the shared spelling of that convention.
-          colnames(in_dat) <- c(.dedup2(.variable_set[[tmp@variable]]), "value")
-        }
-        if (nrow(in_dat) != 0 &&
-          !is.null(scen@modInp@parameters[[paste0("mCosts", tmp@name)]])) {
-          in_dat <- merge0(
-            in_dat,
-            .get_data_slot(
-              scen@modInp@parameters[[paste0("mCosts", tmp@name)]]
-            )
-          )
-        }
-        if (nrow(in_dat) != 0 &&
-          !is.null(scen@modInp@parameters[[paste0("pCosts", tmp@name)]])) {
-          prm <- .get_data_slot(
-            scen@modInp@parameters[[paste0("pCosts", tmp@name)]]
-          )
-          if (ncol(prm) == 1) {
-            in_dat$value <- in_dat$value * prm$value
-          } else {
-            colnames(prm)[ncol(prm)] <- "par"
-            in_dat <- merge0(in_dat, prm)
-            in_dat$value <- in_dat$value * in_dat$par
-            in_dat$par <- NULL
-          }
-        } else if (nrow(in_dat) != 0 && length(tmp@defVal) == 1 &&
-                   is.finite(tmp@defVal)) {
-          # scalar multiplier: no pCosts* parameter is written, the constant
-          # lives in the cost object's @defVal (same as the model equation)
-          in_dat$value <- in_dat$value * tmp@defVal
-        }
-        # Mirror of the generated equation: a per-timeslice variable is a rate,
-        # so it is weighted to the year before the annual aggregation. The
-        # equation carries the same factor (R/class-costs.R).
-        if (nrow(in_dat) != 0 && "timeslice" %in% colnames(in_dat)) {
-          wp <- scen@modInp@parameters[["pTimesliceWeight"]]
-          if (!is.null(wp)) {
-            wd <- .get_data_slot(wp)
-            if (!is.null(wd) && nrow(wd) > 0) {
-              colnames(wd)[ncol(wd)] <- "wgt"
-              in_dat <- merge0(in_dat, wd)
-              in_dat$value <- in_dat$value * in_dat$wgt
-              in_dat$wgt <- NULL
-            }
-          }
-        }
-        if (nrow(in_dat) != 0) {
-          in_dat <- aggregate(
-            in_dat[, "value", drop = FALSE],
-            in_dat[, c("region", "year"), drop = FALSE], sum
-          )
-          in_dat$costs <- tmp@name
-          costs_tot <- rbind(
-            costs_tot,
-            in_dat[, c("costs", "region", "year", "value"),
-              drop = FALSE
-            ]
-          )
-        }
+      user <- .user_cost_rows(scen)
+      costs_tot <- if (nrow(user)) {
+        aggregate(user["value"], user[c("costs", "region", "year")], sum)
+      } else {
+        user[c("costs", "region", "year", "value")]
       }
       scen@modOut@variables$vUserCosts <-
         d2v(scen@modOut@variables$vUserCosts, costs_tot)
@@ -1070,3 +1005,63 @@ setMethod("read", "scenario", read_solution)
 # package, so its call site never fired.
 
 #
+
+# The rows of the user costs (`newCosts()`): the variable of each cost times its
+# multiplier, on the part of the variable the cost covers, weighted to the year.
+# One row per region, year and, where the variable has one, process and commodity.
+#' @noRd
+.user_cost_rows <- function(scen) {
+  none <- data.frame(costs = character(), region = character(),
+                     year = integer(), process = character(),
+                     comm = character(), value = numeric(),
+                     stringsAsFactors = FALSE)
+  out <- lapply(getObjects(scen, "costs"), function(cst) {
+    d <- get_variable(scen, cst@variable)
+    if (is.null(d) || !nrow(d)) return(NULL)
+    if (anyDuplicated(.variable_set[[cst@variable]])) {
+      # The `mCosts<name>` map this is merged against was built with the
+      # "2"-suffix convention, so keep using it here rather than the
+      # variable's own `@colNames` (src/dst), or the merge becomes a cross
+      # join. `.dedup2()` is the shared spelling of that convention.
+      colnames(d) <- c(.dedup2(.variable_set[[cst@variable]]), "value")
+    }
+    map <- scen@modInp@parameters[[paste0("mCosts", cst@name)]]
+    if (!is.null(map)) d <- merge0(d, .get_data_slot(map))
+    par <- scen@modInp@parameters[[paste0("pCosts", cst@name)]]
+    if (!is.null(par) && nrow(d)) {
+      prm <- .get_data_slot(par)
+      if (ncol(prm) == 1) {
+        d$value <- d$value * prm$value
+      } else {
+        colnames(prm)[ncol(prm)] <- "par"
+        d <- merge0(d, prm)
+        d$value <- d$value * d$par
+        d$par <- NULL
+      }
+    } else if (nrow(d) && length(cst@defVal) == 1 && is.finite(cst@defVal)) {
+      # scalar multiplier: no pCosts* parameter is written, the constant
+      # lives in the cost object's @defVal (same as the model equation)
+      d$value <- d$value * cst@defVal
+    }
+    # Mirror of the generated equation: a per-timeslice variable is a rate,
+    # so it is weighted to the year before the annual aggregation. The
+    # equation carries the same factor (R/class-costs.R).
+    if (nrow(d) && "timeslice" %in% colnames(d)) {
+      wp <- scen@modInp@parameters[["pTimesliceWeight"]]
+      wd <- if (!is.null(wp)) .get_data_slot(wp)
+      if (!is.null(wd) && nrow(wd)) {
+        colnames(wd)[ncol(wd)] <- "wgt"
+        d <- merge0(d, wd)
+        d$value <- d$value * d$wgt
+      }
+    }
+    if (!nrow(d)) return(NULL)
+    pc <- intersect(unname(.process_dims), names(d))
+    data.frame(costs = cst@name, region = as.character(d$region),
+               year = as.integer(as.character(d$year)),
+               process = if (length(pc)) as.character(d[[pc[1]]]) else NA_character_,
+               comm = if ("comm" %in% names(d)) as.character(d$comm) else NA_character_,
+               value = as.numeric(d$value), stringsAsFactors = FALSE)
+  })
+  do.call(rbind, c(list(none), out))
+}

@@ -4,6 +4,7 @@
 \alias{levcost}
 \alias{levcost,storage-method}
 \alias{levcost,trade-method}
+\alias{levcost,list-method}
 \alias{levcost,repository-method}
 \alias{levcost,model-method}
 \alias{levcost,scenario-method}
@@ -17,6 +18,8 @@ levcost(object, comm, name, ...)
 
 \S4method{levcost}{trade}(object, comm, name, ...)
 
+\S4method{levcost}{list}(object, comm, name, ...)
+
 \S4method{levcost}{repository}(object, comm, name, by_variant = FALSE, by_region = FALSE, ...)
 
 \S4method{levcost}{model}(object, comm, name, by_variant = FALSE, by_region = FALSE, ...)
@@ -28,16 +31,20 @@ levcost(object, comm, name, ...)
 \S4method{levcost}{levcost}(object, comm, name, by_variant = FALSE, ...)
 }
 \arguments{
-\item{object}{A \code{technology} (or list thereof), \code{repository},
-\code{model}, or solved \code{scenario} object.}
+\item{object}{A \code{technology}, \code{storage}, \code{trade},
+\code{repository}, \code{model} or solved \code{scenario} object, or a list
+of them.}
 
 \item{comm}{Character vector or \code{NULL}.  Output commodity(ies) to
 use for LCOE normalisation.  \code{NULL} uses all commodities in the
-resolved output group.}
+resolved output group. For a solved \code{scenario} without \code{name},
+the commodity to price, several to price together, or a list to price each;
+see \emph{The cost of a system}.}
 
 \item{name}{Character. For \code{technology}, a name tag; for
 \code{repository}/\code{model}/\code{scenario}, the name of the technology /
-process to price.}
+process to price. A \code{scenario} without \code{name} gives the cost of
+the whole system.}
 
 \item{...}{Additional arguments passed to the underlying implementation.
 For \code{technology} objects the most useful are:
@@ -176,6 +183,14 @@ activity, capacity, per-commodity outputs and inputs.}
 For a list of technology objects: a named list of class
 \code{"levcost_list"}.
 
+For a solved \code{scenario} without \code{name}: a list of class
+\code{"levcost_system"} with \code{$levcost}, \code{$levcost_npv},
+\code{$cost_breakdown}, \code{$cost_breakdown_npv} as above (costs, not costs
+per unit, when \code{comm} is not given), \code{$cost_yearly} (undiscounted
+costs, the amount delivered as \code{output}, and the \code{weight} of the
+year in the discounted sum), \code{$by_process}, \code{$units},
+\code{$scope} and \code{$unallocated}.
+
 For a technology declaring \strong{vintages} and/or \strong{clusters}: a
 named list of class \code{"levcost_variants"} (which inherits
 \code{"levcost_list"}), holding one full \code{"levcost"} result per
@@ -237,6 +252,37 @@ What a group does not get is a share \emph{frontier} --
 explicit \code{grp.share.up} or a positive \code{grp.share.lo}, since an
 unconstrained group has no band to report.
 }
+\section{The cost of a system}{
+
+\code{levcost(scen)} of a solved scenario, without \code{name}, returns the
+total cost by component, region and process as the model counts it: the
+discounted total is \code{vObjective}. With \code{comm} the cost is per unit of
+the commodity delivered to demand, to exports and to other processes; several
+commodities are added in the unit of the first one and have one cost.
+\describe{
+\item{\code{scope = "supply"} (default)}{the average cost of supplying the
+commodity. A process's cost is of what it makes, divided between several
+products by their energy, and what it buys is charged at its own average
+cost, fuels and intermediate products alike. The capacity of a process
+that does not run, storage and trade losses are part of it. The
+auxiliary outputs of a process carry no cost, and export revenue does not
+lower the average cost. A cost that is of no delivered commodity is
+returned as \code{$unallocated}.}
+\item{\code{scope = "system"}}{the total cost of the system, export
+revenue included, divided by the same amount.}
+}
+The components beside those of a process are \code{retirement} (early
+retirement), \code{trade} (flows between regions), \code{user}
+(\code{\link[=newCosts]{newCosts()}}), \code{shortfall} (storage below its target) and
+\code{unserved} (the slack of a debug run).
+
+The arguments are \code{scope}, \code{by_region} (\code{TRUE} for a result per
+region, of the total or with \code{scope = "system"}), \code{levies},
+\code{discount} and \code{base_year} (the model's own discounting when not
+given), \code{cache}, \code{force} and \code{verbose}. A list of scenarios
+gives a list of results, which \code{autoplot()} draws side by side.
+}
+
 \examples{
 \dontrun{
 lc <- levcost(my_tech, discount = 0.07, base_year = 2025)
@@ -248,5 +294,13 @@ autoplot(lc, type = "npv")
 # List of technologies (each solved independently):
 lc_list <- levcost(list(tech1, tech2), discount = 0.07)
 autoplot(lc_list, type = "npv")
+
+# The cost of a solved system
+levcost(scen)                                  # total, by component
+levcost(scen, comm = "ELC")                    # average cost of electricity
+levcost(scen, comm = c("ELC", "HEA"))          # of the two together
+levcost(scen, comm = list("ELC", "HEA"))       # of each
+levcost(scen, comm = "ELC", scope = "system")  # all costs per unit of ELC
+autoplot(levcost(list(scen1, scen2), comm = "ELC"))
 }
 }

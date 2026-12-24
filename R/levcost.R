@@ -58,14 +58,47 @@
 #' explicit \code{grp.share.up} or a positive \code{grp.share.lo}, since an
 #' unconstrained group has no band to report.
 #'
-#' @param object  A \code{technology} (or list thereof), \code{repository},
-#'   \code{model}, or solved \code{scenario} object.
+#' @section The cost of a system:
+#' \code{levcost(scen)} of a solved scenario, without \code{name}, returns the
+#' total cost by component, region and process as the model counts it: the
+#' discounted total is \code{vObjective}. With \code{comm} the cost is per unit of
+#' the commodity delivered to demand, to exports and to other processes; several
+#' commodities are added in the unit of the first one and have one cost.
+#' \describe{
+#'   \item{\code{scope = "supply"} (default)}{the average cost of supplying the
+#'     commodity. A process's cost is of what it makes, divided between several
+#'     products by their energy, and what it buys is charged at its own average
+#'     cost, fuels and intermediate products alike. The capacity of a process
+#'     that does not run, storage and trade losses are part of it. The
+#'     auxiliary outputs of a process carry no cost, and export revenue does not
+#'     lower the average cost. A cost that is of no delivered commodity is
+#'     returned as \code{$unallocated}.}
+#'   \item{\code{scope = "system"}}{the total cost of the system, export
+#'     revenue included, divided by the same amount.}
+#' }
+#' The components beside those of a process are \code{retirement} (early
+#' retirement), \code{trade} (flows between regions), \code{user}
+#' ([newCosts()]), \code{shortfall} (storage below its target) and
+#' \code{unserved} (the slack of a debug run).
+#'
+#' The arguments are \code{scope}, \code{by_region} (\code{TRUE} for a result per
+#' region, of the total or with \code{scope = "system"}), \code{levies},
+#' \code{discount} and \code{base_year} (the model's own discounting when not
+#' given), \code{cache}, \code{force} and \code{verbose}. A list of scenarios
+#' gives a list of results, which \code{autoplot()} draws side by side.
+#'
+#' @param object  A \code{technology}, \code{storage}, \code{trade},
+#'   \code{repository}, \code{model} or solved \code{scenario} object, or a list
+#'   of them.
 #' @param comm    Character vector or \code{NULL}.  Output commodity(ies) to
 #'   use for LCOE normalisation.  \code{NULL} uses all commodities in the
-#'   resolved output group.
+#'   resolved output group. For a solved \code{scenario} without \code{name},
+#'   the commodity to price, several to price together, or a list to price each;
+#'   see \emph{The cost of a system}.
 #' @param name    Character. For \code{technology}, a name tag; for
 #'   \code{repository}/\code{model}/\code{scenario}, the name of the technology /
-#'   process to price.
+#'   process to price. A \code{scenario} without \code{name} gives the cost of
+#'   the whole system.
 #' @param ...     Additional arguments passed to the underlying implementation.
 #'   For \code{technology} objects the most useful are:
 #'   \describe{
@@ -189,6 +222,14 @@
 #'   For a list of technology objects: a named list of class
 #'   \code{"levcost_list"}.
 #'
+#'   For a solved \code{scenario} without \code{name}: a list of class
+#'   \code{"levcost_system"} with \code{$levcost}, \code{$levcost_npv},
+#'   \code{$cost_breakdown}, \code{$cost_breakdown_npv} as above (costs, not costs
+#'   per unit, when \code{comm} is not given), \code{$cost_yearly} (undiscounted
+#'   costs, the amount delivered as \code{output}, and the \code{weight} of the
+#'   year in the discounted sum), \code{$by_process}, \code{$units},
+#'   \code{$scope} and \code{$unallocated}.
+#'
 #'   For a technology declaring \strong{vintages} and/or \strong{clusters}: a
 #'   named list of class \code{"levcost_variants"} (which inherits
 #'   \code{"levcost_list"}), holding one full \code{"levcost"} result per
@@ -229,6 +270,14 @@
 #' # List of technologies (each solved independently):
 #' lc_list <- levcost(list(tech1, tech2), discount = 0.07)
 #' autoplot(lc_list, type = "npv")
+#'
+#' # The cost of a solved system
+#' levcost(scen)                                  # total, by component
+#' levcost(scen, comm = "ELC")                    # average cost of electricity
+#' levcost(scen, comm = c("ELC", "HEA"))          # of the two together
+#' levcost(scen, comm = list("ELC", "HEA"))       # of each
+#' levcost(scen, comm = "ELC", scope = "system")  # all costs per unit of ELC
+#' autoplot(levcost(list(scen1, scen2), comm = "ELC"))
 #' }
 setGeneric("levcost", function(object, comm, name, ...) {
   standardGeneric("levcost")
@@ -327,6 +376,27 @@ setMethod("levcost", "trade", function(object, comm, name, ...) {
   comm_arg <- if (missing(comm)) NULL else comm
   .levcost_with_cache("trade", object, c(list(comm = comm_arg), list(...)),
                       levcost_trade_)
+})
+
+#' @rdname levcost
+setMethod("levcost", "list", function(object, comm, name, ...) {
+  if (!length(object)) stop("levcost(): the list is empty.", call. = FALSE)
+  ok <- vapply(object, function(o) isS4(o) && methods::.hasSlot(o, "name"), logical(1))
+  if (!all(ok)) {
+    stop("levcost(): a list holds processes, repositories, models or scenarios.",
+         call. = FALSE)
+  }
+  args <- list(...)
+  if (!missing(comm)) args$comm <- comm
+  if (!missing(name)) args$name <- name
+  nms <- vapply(object, function(o) o@name, character(1))
+  if (!is.null(names(object)))
+    nms <- ifelse(nzchar(names(object)), names(object), nms)
+  res <- lapply(object, function(o) do.call(levcost, c(list(o), args)))
+  names(res) <- make.unique(unname(nms))
+  res <- Filter(Negate(is.null), res)
+  class(res) <- c("levcost_list", "list")
+  res
 })
 
 # ── levcost() for containers: repository & model ─────────────────────────────
@@ -1602,10 +1672,15 @@ setMethod("levcost", "model",
 #' @rdname levcost
 setMethod("levcost", "scenario", function(object, comm, name, ...) {
   dots <- list(...)
+  if (missing(name) || !length(name) || !any(nzchar(as.character(name)))) {
+    dots$by_variant <- NULL
+    return(do.call(.levcost_system_cached,
+                   c(list(object, comm = if (missing(comm)) NULL else comm), dots)))
+  }
   by_variant <- if (is.null(dots$by_variant)) FALSE else dots$by_variant
   dots$by_variant <- NULL
   res <- do.call(.levcost_scenario,
-                 c(list(object, name = if (missing(name)) NULL else name,
+                 c(list(object, name = name,
                         comm = if (missing(comm)) NULL else comm), dots))
   # same contract as the object path: TRUE / "npv" / "components" reduce a
   # multi-variant result to its tidy table, anything else returns the object
@@ -4283,8 +4358,9 @@ print.share_frontier_plots <- function(x, ...) {
 # with the fully-qualified S3method(ggplot2::autoplot, <class>) form (delayed
 # registration, no hard ggplot2 dependency). Users call it via library(ggplot2).
 
-.levcost_comp_order  <- c("eac", "fixom", "varom", "input", "import", "export",
-                          "tax", "subsidy")
+.levcost_comp_order  <- c("eac", "fixom", "varom", "retirement", "input",
+                          "import", "export", "trade", "tax", "subsidy",
+                          "emission", "user", "shortfall", "unserved")
 # the first component of the order stands on the axis
 .levcost_stack <- function() ggplot2::position_stack(reverse = TRUE)
 .levcost_comp_labels <- c(eac    = "EAC (Annualised Inv.)",
@@ -4294,7 +4370,13 @@ print.share_frontier_plots <- function(x, ...) {
                            import = "Import",
                            export = "Export (credit)",
                            tax    = "Tax",
-                           subsidy = "Subsidy (credit)")
+                           subsidy = "Subsidy (credit)",
+                           emission = "Emission price",
+                           user = "User costs",
+                           retirement = "Early retirement",
+                           trade = "Trade between regions",
+                           shortfall = "Storage shortfall",
+                           unserved = "Unserved (slack)")
 
 # A cost unit split at its first slash: `USD/MWh`, `USD/(MWh)`, or `USD` alone.
 #' @noRd
@@ -4784,7 +4866,10 @@ autoplot.levcost_list <- function(object,
   # units the levcost results carry (same contract as autoplot.levcost) --
   # every element shares the source object's units, so the first one speaks
   # for the list
-  y_lbl <- .levcost_cost_axis_label(cost_unit, first_units)
+  is_system <- length(flat) > 0L &&
+    all(vapply(flat, inherits, logical(1), "levcost_system"))
+  y_lbl <- if (is_system) .system_axis_label(flat[[1]]) else
+    .levcost_cost_axis_label(cost_unit, first_units)
 
   # A container prices electricity in GWh beside fuel corridors in PJ. One
   # axis cannot carry both: a cost per PJ is a few hundred times a cost per
@@ -4813,10 +4898,13 @@ autoplot.levcost_list <- function(object,
   p <- ggplot2::ggplot(plot_df,
                        ggplot2::aes(x = tech, y = value, fill = component)) +
     ggplot2::geom_col(position = .levcost_stack()) +
-    ggplot2::scale_fill_brewer(palette = "Set2",
-                               guide = ggplot2::guide_legend(reverse = TRUE),
-                               labels = .levcost_comp_labels[levels(plot_df$component)]) +
-    ggplot2::labs(title = "NPV LCOE comparison", x = "Technology",
+    (if (is_system) .system_fill_scale(levels(plot_df$component)) else
+      ggplot2::scale_fill_brewer(palette = "Set2",
+                                 guide = ggplot2::guide_legend(reverse = TRUE),
+                                 labels = .levcost_comp_labels[levels(plot_df$component)])) +
+    ggplot2::labs(title = if (is_system) paste0(.system_title(flat[[1]]), ", discounted") else
+                    "NPV LCOE comparison",
+                  x = if (is_system) NULL else "Technology",
                   y = y_lbl, fill = "Component", caption = caption) +
     theme_energyRt() +
     ggplot2::theme(axis.text.x = ggplot2::element_text(angle = 45, hjust = 1))

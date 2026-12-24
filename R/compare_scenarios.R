@@ -469,11 +469,7 @@ autoplot.scenarios_cmp <- function(object,
   if (type == "cost") {
     parts <- lapply(names(object$scen), function(nm) {
       s <- object$scen[[nm]]
-      vs <- tryCatch(s@modOut@variables, error = function(e) list())
-      cv <- names(vs)[vapply(vs, function(v)
-        identical(tryCatch(v@role, error = function(e) NA_character_),
-                  "cost"), logical(1))]
-      cv <- setdiff(cv, c("vObjective", "vTotalCost"))
+      cv <- .system_cost_vars(s)
       rows <- lapply(cv, function(v) {
         d <- tryCatch(as.data.frame(
           getData(s, name = v, merge = TRUE, drop.zeros = FALSE)),
@@ -688,11 +684,7 @@ setMethod("report", "scenarios_cmp",
     cost_df <- tryCatch({
       parts <- lapply(nms, function(nm) {
         s <- cmp$scen[[nm]]
-        vs <- tryCatch(s@modOut@variables, error = function(e) list())
-        cv <- names(vs)[vapply(vs, function(v)
-          identical(tryCatch(v@role, error = function(e) NA_character_),
-                    "cost"), logical(1))]
-        cv <- setdiff(cv, c("vObjective", "vTotalCost"))
+        cv <- .system_cost_vars(s)
         rows <- lapply(cv, function(v) {
           d <- tryCatch(as.data.frame(
             getData(s, name = v, merge = TRUE, drop.zeros = FALSE)),

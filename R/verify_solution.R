@@ -697,11 +697,8 @@ print.solution_verification <- function(x, detail = c("full", "issues"), ...) {
   .vs_result(dom, lhs, rhs, ctx, paste0(side, "_tot"))
 }
 
-# eqCost: vTotalCost[r, y] equals the sum of every cost-role variable at
-# (., r, y). Excluded: vObjective (global), vTotalCost itself, vUserCosts
-# (already aggregated into vTotalUserCosts), and the overnight-investment
-# reporting variables vTechInv / vStorageInv / vTradeInv -- the objective
-# carries the ANNUALIZED vTechEac / vStorageEac / vTradeEac instead.
+# eqCost: vTotalCost[r, y] equals the sum of its terms at (., r, y), the
+# variables `.system_cost_vars()` lists.
 .vs_check_cost <- function(ctx) {
   scen <- ctx$scen
   dom <- .vs_par(scen, "mvTotalCost")
@@ -711,11 +708,7 @@ print.solution_verification <- function(x, detail = c("full", "issues"), ...) {
   }
   lhs <- .vs_value_at(scen, "vTotalCost", dom)
   rhs <- rep(0, nrow(dom))
-  excluded <- c("vObjective", "vTotalCost", "vUserCosts",
-                "vTechInv", "vStorageInv", "vTradeInv")
-  for (nm in names(scen@modOut@variables)) {
-    v <- scen@modOut@variables[[nm]]
-    if (!identical(v@role, "cost") || nm %in% excluded) next
+  for (nm in .system_cost_vars(scen)) {
     d <- .vs_var(scen, nm)
     if (is.null(d) || nrow(d) == 0) next
     if (!all(c("region", "year") %in% colnames(d))) next

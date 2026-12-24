@@ -27,6 +27,12 @@ continue. Upgrading from 0.50 is not a drop-in: see *Breaking changes*.
 
 ## New features
 
+* `levcost()` of a solved scenario without a process name returns the cost of the system by component, region and process; its discounted total is `vObjective`. With `comm`, it is the average cost of supplying a commodity, or several together, or (`scope = "system"`) the whole cost per unit of it.
+
+* `levcost()` takes a list of processes or of scenarios.
+
+* The cost tables and charts of `report()` and `compare_scenarios()` add up to the total cost: they counted the overnight investment beside its annuity, and the user costs twice.
+
 * `getData(process = )` takes process names, and a base name selects all its variants; `process_ = ` takes regular expressions. Several of either can be given, and both together. A name the scenario does not have is reported.
 
 * `getData()` applies a filter on a class column, such as `tech_ = "^EWIN"`, also when the column is returned as `process`; it returned every row.
