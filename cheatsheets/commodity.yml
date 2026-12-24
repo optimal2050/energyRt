@@ -1,0 +1,454 @@
+# Sheet: the commodity class. Page 1 shows the balance and every slot
+# (`bands`); page 2 builds commodities up, one feature per step.
+# Code lines: <= 42 characters in a column.
+title: Commodity
+subtitle: 'What flows between the processes: a fuel, electricity, heat, land, an emission. Every commodity has **one balance** per region, year and timeslice'
+full_class: [commodity]   # report and require every slot
+accent: '#117A65'
+pages: 2
+columns: 5
+base: 7.5   # body text size, pt
+fixture: topia
+
+setup: |
+  # figures take the whole canvas, the call printed as `draw(X)`
+  draw <- function(object, ...) energyRt::draw(
+    object, ..., area = "fill", box_width = 0.42, arrow_length = 0.3, box_lwd = 2,
+    box_height = 0.72, font_spacing = 0.07,
+    process_name_fontsize = 10.5, process_desc_fontsize = 7.5, label_size = 8)
+  open_project(file.path(fixture_dir, "project"))
+  # the repository saved on the sheet goes to a temporary store
+  set_repositories_path(file.path(tempdir(), "repositories"))
+  set_registry_file(file.path(tempdir(), "registry.csv"))
+  # the balance of one commodity: a circle, its sources and its sinks
+  plot_balance <- function() {
+    src <- c("supply", "import", "technology: output, aux output",
+             "storage: discharge, aux output", "trade: inflow, aux output",
+             "emissions of fuels (@emis)", "aggregates (@agg)")
+    snk <- c("demand", "export", "technology: input, aux input",
+             "storage: charge, aux input", "trade: outflow, aux input")
+    th <- seq(0, 2 * pi, length.out = 200)
+    lst <- function(l, x, col) data.frame(l = l, x = x, y = 5.1 - 0.72 * (seq_along(l) - 1), col = col)
+    d <- rbind(lst(src, 2.6, "#C0392B"), lst(snk, 9.4, "#1F618D"))
+    d$h <- ifelse(d$x < 6, 1, 0)
+    # a bent line from each entry to its point on the circle
+    bend <- do.call(rbind, lapply(seq_len(nrow(d)), function(i) {
+      side <- sign(d$x[i] - 6)
+      ye <- 3.3 + (d$y[i] - 3.3) * 0.55
+      x0 <- d$x[i] - side * 0.12
+      x3 <- 6 + side * sqrt(2.2^2 - (ye - 3.3)^2)
+      xm <- (x0 + x3) / 2
+      u <- seq(0, 1, length.out = 40)
+      data.frame(id = i, col = d$col[i],
+        x = (1 - u)^3 * x0 + 3 * (1 - u)^2 * u * xm + 3 * (1 - u) * u^2 * xm + u^3 * x3,
+        y = (1 - u)^3 * d$y[i] + 3 * (1 - u)^2 * u * d$y[i] + 3 * (1 - u) * u^2 * ye + u^3 * ye)
+    }))
+    ggplot2::ggplot() +
+      ggplot2::geom_path(data = bend, ggplot2::aes(x = x, y = y, group = id, colour = I(col)),
+        linewidth = 0.4, alpha = 0.45) +
+      ggplot2::annotate("polygon", x = 6 + 2.2 * cos(th), y = 3.3 + 2.2 * sin(th),
+        fill = "#E8F6F3", colour = "#117A65", linewidth = 1.1) +
+      ggplot2::annotate("text", x = 6, y = 4.5, label = "comm", fontface = "bold", size = 5) +
+      ggplot2::annotate("text", x = 6, y = 3.35, label = "balance =\nsources - sinks", size = 3.5, lineheight = 1) +
+      ggplot2::annotate("text", x = 6, y = 2.05, label = "timeframe\ngeoframe", size = 2.9,
+        lineheight = 1, colour = "grey35") +
+      ggplot2::annotate("text", x = 2.6, y = 6, label = "Sources (output)", hjust = 1,
+        fontface = "bold", size = 3.9, colour = "#C0392B") +
+      ggplot2::annotate("text", x = 9.4, y = 6, label = "Sinks (input)", hjust = 0,
+        fontface = "bold", size = 3.9, colour = "#1F618D") +
+      ggplot2::geom_text(data = d, ggplot2::aes(x = x, y = y, label = l, hjust = h), size = 3.1) +
+      ggplot2::coord_equal(xlim = c(-1.6, 13.6), ylim = c(0.5, 6.4), expand = FALSE) +
+      ggplot2::theme_void()
+  }
+  # the range of the balance each type allows
+  plot_limtype <- function() {
+    lv <- c("FREE", "UP", "FX", "LO")
+    d <- data.frame(t = c("LO", "UP", "FREE", "FREE"), v = c(1, -1, 1, -1),
+      s = c("surplus", "shortage", "surplus", "shortage"))
+    ggplot2::ggplot(d, ggplot2::aes(v, t)) +
+      ggplot2::geom_col(ggplot2::aes(fill = s), width = 0.62, alpha = 0.85) +
+      ggplot2::geom_text(ggplot2::aes(x = v / 2, label = s), colour = "white", size = 3.1) +
+      ggplot2::geom_vline(xintercept = 0, colour = "grey30", linewidth = 0.5) +
+      ggplot2::annotate("tile", x = 0, y = "FX", width = 0.025, height = 0.62, fill = "#117A65") +
+      ggplot2::annotate("text", x = 0.04, y = "FX", label = "exact", hjust = 0, size = 3.1, colour = "#117A65") +
+      ggplot2::scale_fill_manual(values = c(surplus = "#C0392B", shortage = "#1F618D"), guide = "none") +
+      ggplot2::scale_x_continuous(breaks = c(-0.5, 0, 0.5), labels = c("< 0", "0", "> 0"),
+        name = "balance = sources - sinks", limits = c(-1.02, 1.02)) +
+      ggplot2::scale_y_discrete(name = NULL, limits = lv) +
+      ggplot2::theme_minimal(base_size = 9) +
+      ggplot2::theme(panel.grid = ggplot2::element_blank(),
+        axis.text.y = ggplot2::element_text(face = "bold", size = 9, colour = "black"))
+  }
+
+bands:
+  - widths: [1.5fr, 1fr]
+    panels:
+      - title: The balance
+        items:
+          - figure: plot_balance()
+            w: 7.2
+            h: 2.8
+            height: 68mm
+            show_call: false
+            alt: A commodity as a circle, its sources listed on the left and its sinks on the right
+      - title: '`newCommodity()` - all arguments'
+        items:
+          - code: |
+              newCommodity(
+                name = "COA", desc = "Steam coal",
+                unit = "PJ",
+                limtype = "LO",
+                timeframe = "ANNUAL",
+                geoframe = "nation",
+                emis = list(comm = "CO2",
+                  unit = "kt/PJ", emis = 94.6),
+                agg = data.frame(),
+                cluster = data.frame(),
+                property = list(property = "lhv",
+                  value = 25.8, unit = "GJ/t"),
+                misc = list(), image = NULL, icon = NULL)
+            eval: false
+          - table:
+              - ['**name**', 'used by every process that refers to it']
+              - ['**limtype**', '"LO", "UP", "FX" or "FREE"']
+              - ['**emis, agg, cluster, property**', 'tables below']
+            small: true
+  - widths: [1.35fr, 1fr]
+    panels:
+      - title: '`@limtype` - type of the balance'
+        items:
+          - figure: plot_limtype()
+            w: 6.0
+            h: 1.9
+            height: 45mm
+            show_call: false
+            alt: The range of the balance allowed by LO, FX, UP and FREE
+          - table:
+              - ['**LO**', 'sources cover sinks, a surplus is allowed', 'default']
+              - ['**FX**', 'sources equal sinks', '']
+              - ['**UP**', 'sources do not exceed sinks', '']
+              - ['**FREE**', 'no limit; net emissions of either sign', '']
+            columns: '(auto, 1fr, auto)'
+            small: true
+      - title: '`@timeframe`, `@geoframe` - level of the balance'
+        items:
+          - table:
+              - ['**timeframe**', 'level of the calendar', 'finest']
+              - ['**geoframe**', 'level of the geoscale', 'finest']
+            columns: '(auto, 1fr, auto)'
+            small: true
+          - table:
+              - ['', '**one balance per**', '**inside it**']
+              - ['**HOUR**', 'timeslice', '–']
+              - ['**ANNUAL**', 'year', 'free storage']
+              - ['**province**', 'region', '–']
+              - ['**nation**', 'nation', 'free transport']
+            columns: '(auto, 1fr, 1fr)'
+            small: true
+          - text: 'Flows of finer processes are summed up to the balance. Amounts of **supply** and **demand** are per timeslice of this timeframe.'
+  - widths: [1fr, 1fr, 1fr, 1fr]
+    panels:
+      - title: '`@emis` - emission factors'
+        items:
+          - table:
+              - ['**comm**', 'emitted commodity', '–']
+              - ['**emis**', 'per unit consumed', '–']
+              - ['**unit**', 'emitted / this, "kt/PJ"', '–']
+              - ['**cluster**', 'tier of the row', 'all']
+            columns: '(auto, 1fr, auto)'
+            small: true
+          - code: |
+              emitted = input * emis * combustion
+            eval: false
+      - title: '`@agg` - sum of other commodities'
+        items:
+          - table:
+              - ['**comm**', 'commodity to add', '–']
+              - ['**agg**', 'weight of its output', '–']
+              - ['**unit**', 'this / member, "kt/t"', '–']
+              - ['**cluster**', 'tier of the row', 'all']
+            columns: '(auto, 1fr, auto)'
+            small: true
+          - code: |
+              output = sum(agg * output[comm])
+            eval: false
+      - title: '`@cluster` - tiers'
+        items:
+          - text: 'Grades that must not mix, each with its own balance.'
+          - table:
+              - ['**cluster**', 'label of the tier', '–']
+              - ['**desc**', 'description', '–']
+              - ['**order**', 'order in reports, 1 = best', '–']
+            columns: '(auto, 1fr, auto)'
+            small: true
+      - title: '`@property`, `@units`, `@misc`'
+        items:
+          - text: 'For reference, not used by the solver.'
+          - table:
+              - ['**property**', '"lhv", "density", ...', '–']
+              - ['**value, unit**', 'value and its unit', '–']
+              - ['**min, max, sd, dist**', 'uncertainty', '–']
+              - ['**comment**', 'source, remarks', '–']
+              - ['**@units**', '**comm**, set by `unit =`', '–']
+              - ['**@misc**', 'any data; image, icon', '–']
+            columns: '(auto, 1fr, auto)'
+            small: true
+          - covers: [commodity@name, commodity@desc, commodity@limtype, commodity@timeframe, commodity@geoframe,
+                     commodity@units, commodity@cluster, commodity@emis, commodity@agg, commodity@property,
+                     commodity@misc]
+
+panels:
+  - title: '1. `newCommodity()` - name and unit'
+    break: page
+    columns: 5
+    items:
+      - text: 'Creates an object of class **commodity**.'
+      - code: |
+          ELC <- newCommodity(
+            name = "ELC",
+            desc = "Electricity",
+            unit = "GWh"
+          )
+          getUnit(ELC)
+        output: 2
+
+  - title: '2. `timeframe` - when it balances'
+    items:
+      - text: 'Gas is stored within the year, electricity balances in every timeslice.'
+      - code: |
+          GAS <- newCommodity(
+            name = "GAS",
+            desc = "Natural gas",
+            unit = "PJ",
+            timeframe = "ANNUAL"
+          )
+
+  - title: '3. `geoframe` - where it balances'
+    items:
+      - text: 'Steel moves freely within a nation; needs a geoscale in the model.'
+      - code: |
+          STL <- newCommodity(
+            name = "STL",
+            desc = "Steel",
+            unit = "kt",
+            timeframe = "ANNUAL",
+            geoframe = "nation"
+          )
+
+  - title: '4. `limtype` - balance type'
+    items:
+      - text: 'Heat must be used, CO2 may be emitted or removed.'
+      - code: |
+          HEA <- newCommodity("HEA",
+            desc = "Heat", unit = "GWh",
+            limtype = "FX"
+          )
+          CO2 <- newCommodity("CO2",
+            desc = "Carbon dioxide",
+            unit = "kt",
+            timeframe = "ANNUAL",
+            limtype = "FREE"
+          )
+
+  - title: '5. `@emis` - emissions of a fuel'
+    break: column
+    items:
+      - code: |
+          COA <- newCommodity(
+            name = "COA",
+            desc = "Steam coal",
+            unit = "PJ",
+            timeframe = "ANNUAL",
+            emis = list(
+              comm = "CO2",
+              unit = "kt/PJ",
+              emis = 94.6
+            )
+          )
+          GAS <- update(GAS,
+            emis = list(
+              comm = "CO2",
+              unit = "kt/PJ",
+              emis = 56.1
+            )
+          )
+
+  - title: '`autoplot()` - compare fuels'
+    items:
+      - figure: |
+          autoplot(COA, GAS)
+        w: 4.4
+        h: 2.6
+        height: 31mm
+        show_code: true
+        alt: CO2 emission factors of coal and gas
+
+  - title: 'Emissions of a technology'
+    items:
+      - text: 'Emitted when the fuel is burnt: **combustion**, 1 by default; 0 for a feedstock.'
+      - figure: |
+          ECOA <- newTechnology("ECOA",
+            desc = "Coal power plant",
+            input = list(comm = "COA",
+              unit = "PJ", combustion = 1),
+            output = list(comm = "ELC",
+              unit = "GWh"),
+            ceff = list(comm = "ELC",
+              use2cact = 0.4 * 277.8),
+            cap2act = 8760
+          )
+          draw(ECOA, COA)
+        w: 4.4
+        h: 2.3
+        height: 25mm
+        show_code: true
+        alt: A coal plant with CO2 from the emission factor of coal
+
+  - title: '6. `@agg` - greenhouse gases'
+    break: column
+    items:
+      - text: 'One total to report, tax or limit.'
+      - code: |
+          GHG <- newCommodity(
+            name = "GHG",
+            desc = "Greenhouse gases, CO2e",
+            unit = "kt",
+            timeframe = "ANNUAL",
+            agg = data.frame(
+              comm = c("CO2", "CH4", "N2O"),
+              agg = c(1, 28, 265),
+              unit = "kt/kt"
+            )
+          )
+          GHG@agg[, c("comm", "agg")]
+        output: 5
+
+  - title: '7. `@cluster` - tiers of a resource'
+    items:
+      - text: 'Becomes **LAND_CL01**, **LAND_CL02**. A process with the same **cluster** labels uses its own tier.'
+      - code: |
+          LAND <- newCommodity(
+            name = "LAND",
+            desc = "Land for wind farms",
+            unit = "kha",
+            timeframe = "ANNUAL",
+            cluster = list(
+              cluster = c("01", "02"),
+              desc = c("windy", "calm"),
+              order = 1:2
+            )
+          )
+
+  - title: '8. Tiers with own data'
+    items:
+      - text: 'A **cluster** column in **emis**, **agg** or **property**.'
+      - code: |
+          COAL <- newCommodity(
+            name = "COAL", unit = "PJ",
+            cluster = list(
+              cluster = c("HRD", "LIG"),
+              desc = c("hard", "lignite")
+            ),
+            emis = data.frame(
+              cluster = c("HRD", "LIG"),
+              comm = "CO2",
+              unit = "kt/PJ",
+              emis = c(94.6, 101)
+            )
+          )
+
+  - title: '9. `@property` - physical data'
+    break: column
+    items:
+      - code: |
+          COA <- update(COA,
+            property = data.frame(
+              property = c("lhv", "density"),
+              value = c(25.8, 0.85),
+              min = c(24.1, 0.75),
+              max = c(27.2, 0.95),
+              dist = "uniform",
+              unit = c("GJ/t", "t/m3")
+            )
+          )
+          commodity_property(COA, "lhv")
+        output: 2
+      - code: |
+          commodity_property(COA, "lhv",
+                             stat = "range")
+        output: 2
+        note: '`commodity_properties()` lists the known names.'
+
+  - title: '10. `image`, `icon` - for reports'
+    items:
+      - code: |
+          COA <- update(COA,
+            image = "coal.jpg",
+            icon = "coal.svg"
+          )
+          report(COA)
+        eval: false
+
+  - title: '11. `add()` - put in a repository'
+    items:
+      - code: |
+          REPO <- newRepository("REPO",
+            ELC, GAS, COA)
+          REPO <- add(REPO, CO2, GHG, ECOA)
+          names(REPO)
+        output: 3
+      - code: |
+          # replace, take out again
+          REPO <- add(REPO, COA,
+                      overwrite = TRUE)
+          COA <- getObject(REPO, drop = TRUE,
+                           name = "COA")
+
+  - title: '12. `save_repository()` - on disk'
+    items:
+      - text: 'Objects are saved with their repository, in the open project.'
+      - code: |
+          save_repository(REPO)
+          REPO <- load_repository("REPO")
+        note: '`open_project("path")` first: *Project space*.'
+
+  - title: '`commodity_balance()` - after solving'
+    break: column
+    items:
+      - code: |
+          commodity_balance(CO2CAP, "ELC",
+            region = "R05", year = 2040,
+            by = "year", detail = "totals"
+          )[, c("name", "role", "value")]
+        output: 8
+        output_width: 42
+      - table:
+          - ['**detail**', '"components", "totals", "variables", "process"']
+          - ['**view**', '"long", "wide", "matrix"']
+        small: true
+
+  - title: '`getMix()`, `autoplot()` - its mix'
+    items:
+      - figure: |
+          autoplot(CO2CAP, comm = "ELC")
+        w: 4.4
+        h: 2.8
+        height: 33mm
+        show_code: true
+        alt: Electricity by process and year
+
+  - title: 'Variables and price'
+    items:
+      - vars: '^(vBalance|vOutTot|vInpTot|vEmsFuelTot|vAggOutTot)$'
+        desc:
+          vBalance: 'output − input'
+          vOutTot: 'all output'
+          vInpTot: 'all input'
+          vEmsFuelTot: 'emissions from fuels'
+          vAggOutTot: 'aggregates'
+      - code: |
+          # solved with duals = "eqBal"
+          dual_price(scen, commodity = "ELC")
+        eval: false
+
+see_also: [bricks, technology, supply-demand, variants, time, space, projects, results]

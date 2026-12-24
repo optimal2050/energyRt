@@ -8,9 +8,9 @@ groups:
   - title: First steps
     sheets: [at-a-glance, get-started, projects, topia]
   - title: Building blocks
-    sheets: [bricks, technology, supply-demand, weather, storage, trade, variants]
+    sheets: [bricks, commodity, supply-demand, technology, storage, trade, weather, variants, constraints]
   - title: Model structure
-    sheets: [time, space, constraints]
+    sheets: [time, space]
   - title: Solving
     sheets: [solvers, workflow, diagnostics]
   - title: Analysis

@@ -417,7 +417,7 @@ panels:
     items:
       - text: 'Two ways to model emissions:'
       - bullets:
-          - '**fuel combustion** - depend on the burnt fuel and its **emis** factor'
+          - '**fuel combustion** - input × **emis** of the fuel (*Commodity*) × **combustion**'
           - '**process related** - **@aux** flows, linked to process activity stages, input, or output (see 5)'
       - figure: |
           COA <- newCommodity(
@@ -669,4 +669,4 @@ panels:
         note: 'Vintages and clusters are not covered here, see the **Vintages & clusters** sheet.'
         alt: Schematic of the ECHP technology drawn by draw()
 
-see_also: [bricks, variants, levcost]
+see_also: [bricks, commodity, variants, levcost]

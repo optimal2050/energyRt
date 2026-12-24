@@ -602,4 +602,4 @@ panels:
               price = c(2.5, 3.5, 5)
             )
 
-see_also: [bricks, trade, weather, variants, time]
+see_also: [bricks, commodity, trade, weather, variants]

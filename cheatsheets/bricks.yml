@@ -95,12 +95,12 @@ panels:
         short: 'region level of its balance; the finest by default'
       - slot: limtype
         class: commodity
-        short: 'balance type: `LO` (default), `UP` or `FX`'
+        short: 'balance type: `LO` (default), `UP`, `FX` or `FREE`'
       - slot: emis
         class: commodity
         only: true
         short: 'emitted when it is burnt: commodity `comm`, factor `emis` per unit consumed'
-      - text: 'Levels: *Time resolution*, *Spatial resolution*; tiers of one commodity: *Vintages & clusters*.'
+      - text: 'Every slot, aggregates, tiers: *Commodity*.'
 
   - title: Supply
     items:
@@ -246,6 +246,7 @@ panels:
           - ['`LO`', '**bal** ≥ 0 (default): every use is covered; a surplus is allowed (curtailment, venting)']
           - ['`FX`', '**bal** = 0: no surplus, no deficit']
           - ['`UP`', '**bal** ≤ 0: output may not exceed use']
+          - ['`FREE`', 'no limit: net emissions of either sign']
       - text: '**Emissions** are an output: fuel input × the fuel''s `emis` factor × the technology''s `combustion` (1 by default) enters the balance of the emitted commodity. Under `LO` it is free to accumulate; a constraint caps it, a tax prices it.'
       - text: 'A commodity with no producer and a demand is infeasible; one with no consumer is only a surplus. In the solution (*Variables*):'
       - vars: '^(vBalance|vOutTot|vInpTot|vEmsFuelTot)$'
@@ -352,4 +353,4 @@ panels:
           - 'A name in `commodity =` or `comm` must be a commodity of the model: an undeclared one stops interpolation.'
           - '`LO` allows a surplus at no cost: emissions and by-products are limited only by a constraint or a tax.'
 
-see_also: [get-started, technology, workflow]
+see_also: [get-started, commodity, technology, workflow]
