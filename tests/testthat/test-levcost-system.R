@@ -126,6 +126,19 @@ test_that("a set of commodities is one product", {
   expect_error(sys_cost(comm = "XXX"), "not a commodity")
 })
 
+test_that("the products of one process are added in the unit of the first", {
+  skip_if_no_solver()
+  a <- sys_cost(name = "ECHP", comm = c("ELC", "HEA"))
+  d <- as.data.frame(getData(sys_scen(), "vTechOut", process = "ECHP", merge = TRUE))
+  f <- ifelse(d$comm == "HEA", convert(1, "PJ", "GWh"), 1)
+  expect_equal(a$cost_yearly$output, as.numeric(tapply(d$value * f, d$year, sum)),
+               tolerance = 1e-6)
+  expect_identical(a$units$activity, "GWh")
+  expect_identical(unique(a$levcost$comm), "ELC+HEA")
+  expect_true("user" %in% a$cost_breakdown_npv$component)
+  expect_null(sys_cost(name = "ECHP", comm = "COA"))
+})
+
 test_that("scope = \"system\" divides the whole cost by the same amount", {
   skip_if_no_solver()
   a <- sys_cost(comm = "ELC")

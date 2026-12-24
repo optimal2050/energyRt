@@ -155,13 +155,19 @@
 #' and the credit for the auxiliary outputs
 #' @noRd
 .lct_add_aux <- function(ctx, res) {
-  sent  <- ctx$cap2act * ctx$utilisation
+  end <- .levcost_end_after(ctx, ctx$endpoints[1])
+  .levcost_add_costs(res, list(
+    input  = .lct_aux_cost(ctx, 0, 0 * end, end),
+    export = -.lct_aux_flows(ctx, "aout")))
+}
+
+#' Yearly value of all auxiliary inputs or outputs, the end of life included
+#' @noRd
+.lct_aux_flows <- function(ctx, side) {
   built <- .levcost_built(ctx$hor_years, ctx$object, ctx$endpoints[1])
   end   <- .levcost_end_after(ctx, ctx$endpoints[1])
-  .levcost_add_costs(res, list(
-    input  = .lct_aux_cost(ctx, 0 * sent, 0 * built, end),
-    export = -.lct_aux_cost(ctx, sent, built, replace(built, 1L, 0) + end,
-                            "aout")))
+  .lct_aux_cost(ctx, ctx$cap2act * ctx$utilisation, built,
+                replace(built, 1L, 0) + end, side)
 }
 
 #' Closed-form levelized cost of a corridor
@@ -375,8 +381,8 @@
 #'   inputs (`@aeff`, `*2ainp`), which add to the component `input`. An
 #'   auxiliary output (`*2aout`) named here earns its price, the component
 #'   `export` (negative).
-#' @param discount,base_year,horizon,solver,method,verbose As in [levcost()] for
-#'   a technology.
+#' @param discount,base_year,horizon,solver,method,levies,emis_costs,verbose As in
+#'   [levcost()] for a technology.
 #' @param ... Ignored, for signature compatibility with the technology method.
 #' @return A `levcost` object -- the same shape the technology method returns.
 #' @keywords internal
@@ -394,6 +400,7 @@ levcost_trade_ <- function(
     solver      = solver_options$glpk,
     method      = c("auto", "analytic", "solve"),
     levies      = TRUE,
+    emis_costs  = NULL,
     verbose     = isVerbose(),
     ...
 ) {
@@ -406,7 +413,10 @@ levcost_trade_ <- function(
   cm   <- as.character(object@commodity)[1]
   if (is.na(cm) || !nzchar(cm))
     stop("trade ", name, " declares no commodity.", call. = FALSE)
-  if (is.null(comm)) comm <- cm
+  if (!is.null(comm) && !cm %in% comm)
+    stop("trade '", name, "' moves ", cm, ", not ", paste(comm, collapse = " or "),
+         ".", call. = FALSE)
+  comm <- cm
 
   # `@varom$varom` is priced (see the file header). `@varom$markup` is a
   # transfer, so it is outside a levelized cost by construction rather than by
@@ -437,6 +447,11 @@ levcost_trade_ <- function(
   # span and base year -- otherwise the fan-out compares vintages priced on
   # different horizons, which is not a comparison at all.
   lev <- if (isTRUE(levies)) .levcost_repo_levies(repo) else list()
+  if (verbose) for (x in .levcost_repo_costs(repo))
+    .say("levcost(): the user cost '", x@name, "' on ", x@variable,
+         " is not counted for trade '", name, "'.")
+  repo_comms <- .levcost_comm_objects(repo)
+  .levcost_emis_known(emis_costs, list(object), repo_comms, name)
   repo <- .levcost_repo_rest(repo)
   vfan <- .tech_variants(object)
   if (!is.null(vfan)) {
@@ -451,8 +466,8 @@ levcost_trade_ <- function(
                      utilisation = utilisation, price = price,
                      repo = c(repo, .levcost_levies_named(lev, o, vfan$prov,
                                                           "trade")),
-                     fuel_costs = fuel_costs, discount = discount,
-                     base_year = base_year, horizon = horizon,
+                     fuel_costs = fuel_costs, emis_costs = emis_costs,
+                     discount = discount, base_year = base_year, horizon = horizon,
                      solver = solver, method = method, verbose = FALSE))
     return(.levcost_variants_object(per, vfan$prov, name))
   }
@@ -526,6 +541,10 @@ levcost_trade_ <- function(
              out = if (r == rt$dst) flow(cap2act * utilisation * teff),
              cap = rep(1, length(hor_years)), ncap = built), hor_years))
   }
+
+  if (length(emis_costs))
+    res <- .levcost_add_costs(res, list(emission = .levcost_aux_emission(
+      ctx, emis_costs, repo_comms, function(ctx, side) .lct_aux_flows(ctx, side))))
 
   # The denominator's unit: the commodity's in `repo`, else the activity unit
   # the trade declares in `@units`, and NA when neither says. Without it a PJ-priced

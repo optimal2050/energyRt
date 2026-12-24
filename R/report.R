@@ -362,6 +362,7 @@ setGeneric(
                             "horizon", "calendar", "region", "weather",
                             "frontier", "solver", "method", "full_output",
                             "verbose", "cache", "cache_dir",
+                            "levies", "mix", "emis_costs",
                             # instance selectors, forwarded to levcost()
                             "vintage", "cluster")
 
@@ -1250,6 +1251,7 @@ Levelized cost section will be omitted.")
 # the levelized cost computed for that container / solved scenario. Give the
 # technology via `name = ` (in `...`).
 .report_lc_params <- c("comm", "group", "repo", "autocomplete", "fuel_costs",
+                       "levies", "mix", "emis_costs",
                        "discount", "base_year", "horizon", "calendar",
                        "region", "weather", "frontier", "solver", "method",
                        "full_output", "verbose", "cache", "cache_dir")

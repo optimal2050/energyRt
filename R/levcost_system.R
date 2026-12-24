@@ -231,14 +231,8 @@
 # Declared units of the commodities `comms`, NA where none.
 #' @noRd
 .syscost_comm_units <- function(scen, comms) {
-  objs <- tryCatch(getObjects(.scen_build_model(scen), "commodity"),
-                   error = function(e) list())
-  names(objs) <- vapply(objs, function(o) as.character(o@name), character(1))
-  vapply(comms, function(cm) {
-    u <- if (is.null(objs[[cm]])) NA_character_ else
-      tryCatch(as.character(getUnit(objs[[cm]])), error = function(e) NA_character_)
-    if (length(u) != 1L || is.na(u) || !nzchar(u)) NA_character_ else u
-  }, character(1))
+  objs <- .levcost_comm_objects(.scen_build_model(scen))
+  vapply(comms, function(cm) .levcost_unit_of(objs[[cm]]), character(1))
 }
 
 # How much of `to` one unit of each of `from` is; NA where they do not convert.

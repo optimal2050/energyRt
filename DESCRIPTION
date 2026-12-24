@@ -127,6 +127,8 @@ Collate:
     'solve.R'
     'levcost.R'
     'levcost_analytic.R'
+    'levcost_group.R'
+    'levcost_policy.R'
     'levcost_storage.R'
     'levcost_system.R'
     'levcost_trade.R'

@@ -18,6 +18,7 @@ levcost_storage_(
   solver = solver_options$glpk,
   method = c("auto", "analytic", "solve"),
   levies = TRUE,
+  emis_costs = NULL,
   verbose = isVerbose(),
   ...
 )
@@ -40,8 +41,7 @@ inputs (\verb{@aeff}, \verb{*2ainp}), which add to the component \code{input}: n
 in \code{fuel_costs}, else the supplies in \code{repo}. An auxiliary output (\verb{*2aout})
 named in \code{fuel_costs} earns its price, the component \code{export} (negative).}
 
-\item{discount, base_year, horizon, region, solver, method, verbose}{As in
-\code{\link[=levcost]{levcost()}} for a technology.}
+\item{discount, base_year, horizon, region, solver, method, levies, emis_costs, verbose}{As in \code{\link[=levcost]{levcost()}} for a technology.}
 
 \item{...}{Ignored, for signature compatibility with the technology method.}
 }

@@ -36,7 +36,8 @@ levcost(object, comm, name, ...)
 of them.}
 
 \item{comm}{Character vector or \code{NULL}.  Output commodity(ies) to
-use for LCOE normalisation.  \code{NULL} uses all commodities in the
+use for LCOE normalisation; several are priced as one product, see
+\emph{Several products}.  \code{NULL} uses all commodities in the
 resolved output group. For a solved \code{scenario} without \code{name},
 the commodity to price, several to price together, or a list to price each;
 see \emph{The cost of a system}.}
@@ -51,7 +52,7 @@ For \code{technology} objects the most useful are:
 \describe{
 \item{\code{group}}{Character or \code{NULL}.  Output group name.}
 \item{\code{repo}}{A \code{repository} or list of energyRt objects
-(supplies, commodities, weather, taxes, subsidies) to supplement the
+(supplies, commodities, weather, taxes, subsidies, user costs) to supplement the
 mini-model. A tax or subsidy that reaches the technology or one of its
 commodities enters the cost as the component \code{tax} or
 \code{subsidy}; a tax on an emission needs the fuel's commodity with
@@ -62,7 +63,11 @@ not computed analytically. A process pays what is levied on its inputs
 consumption of its output is the buyer's.}
 \item{\code{levies}}{Logical, default \code{TRUE}. \code{FALSE} leaves
 out the taxes and subsidies of \code{repo}, of the container or of the
-solved scenario.}
+solved scenario. User costs and \code{emis_costs} stay.}
+\item{\code{mix}}{Named shares of the products in \code{comm}, in one unit,
+e.g. \code{c(ELC = 0.6, HEA = 0.4)}; see \emph{Several products}.}
+\item{\code{emis_costs}}{Named prices of emissions per unit of the
+emission, e.g. \code{c(CO2 = 50)}; see \emph{Policy costs}.}
 \item{\code{fuel_costs}}{Named numeric vector \code{[commodity -> cost]}
 for input commodities not found in \code{repo}. Auxiliary
 commodities consumed by the process (aux inputs) can be priced the
@@ -111,7 +116,8 @@ technologies with multi-commodity grouped output and share constraints
 (one solve per output / input corner solution).  Has no effect for
 single-output or unconstrained technologies (the frontier is not
 meaningful, so only the base solve runs).  Set \code{FALSE} to skip the
-extra solves.}
+extra solves. \code{FALSE} by default when \code{comm} names several
+products.}
 \item{\code{solver}}{Solver spec list, default
 \code{solver_options$glpk}.}
 \item{\code{method}}{\code{"auto"} (default), \code{"analytic"}, or
@@ -129,7 +135,8 @@ per-activity NPV cost breakdown and an \code{optimal} flag);
 representable (solver required): technology chains,
 \code{timeframe = "native"}, \code{afc.*} bounds, availability lower
 bounds, \code{optimizeRetirement}, year-varying \code{invcost},
-reserve- or availability-constrained supplies, taxes and subsidies, and group
+reserve- or availability-constrained supplies, taxes, subsidies, user
+costs and emission prices, and group
 substitution combined with year-varying prices or efficiencies.}
 \item{\code{run}}{\code{"single"} (default) or \code{"sequential"} --
 only meaningful for a technology declaring vintages or clusters.
@@ -170,7 +177,7 @@ For \code{technology} input: a list of class \code{"levcost"} with fields:
 \item{\code{$cost_breakdown}}{data.frame – tidy cost components by year.
 Components: \code{eac}, \code{fixom}, \code{varom}, \code{input},
 \code{import}, \code{export} (negative, a credit), \code{tax},
-\code{subsidy} (negative).}
+\code{subsidy} (negative), \code{emission}, \code{user}.}
 \item{\code{$cost_breakdown_npv}}{data.frame – NPV-weighted component
 breakdown.}
 \item{\code{$cost_yearly}}{data.frame – wide undiscounted cost table with
@@ -178,6 +185,8 @@ activity, capacity, per-commodity outputs and inputs.}
 \item{\code{$levcost_per_act}}{data.frame or \code{NULL}.}
 \item{\code{$frontier}}{data.frame or \code{NULL} (requires
 \code{frontier = TRUE} and multi-commodity grouped output).}
+\item{\code{$mix}}{Shares of the products, when \code{comm} names
+several.}
 \item{\code{$scenario}}{The solved \code{scenario} object.}
 }
 For a list of technology objects: a named list of class
@@ -243,6 +252,42 @@ at ZERO here, because what it is worth is the commodity balance's dual and
 not a slot. The scenario path therefore reports a store's OWN cost per
 unit discharged, not its delivered cost; use \code{levcost()} on the
 \code{storage} object with \code{price =} for the latter.
+}
+\section{Several products}{
+
+\code{comm = c("ELC", "HEA")} gives one cost per unit of the two together,
+with no split of the cost between them. The products are added in the unit of
+the first one, taken from the commodities in \code{repo} or from the output
+table of the technology; units of different kinds are an error.
+
+The products of an output group are made in equal shares, moved into the share
+band of the group where it does not allow them; \code{mix} sets other shares.
+Products outside a group are made in the ratio the technology fixes. The mix
+priced is returned as \code{$mix}. Without \code{comm}, or with one commodity,
+the cost of a technology with an output group is per unit of its activity.
+
+A repository or a model without \code{name} prices each process on those of the
+commodities it makes, in one unit; the others are listed in
+\code{attr(x, "unpriced")}.
+}
+
+\section{Policy costs}{
+
+\describe{
+\item{taxes and subsidies}{of \code{repo}, of the container or of the solved
+scenario are the components \code{tax} and \code{subsidy};
+\code{levies = FALSE} leaves them out.}
+\item{user costs}{(\code{\link[=newCosts]{newCosts()}}), from the same places, are the component
+\code{user}. A cost on a variable that names no process is left out, with
+a message. A storage counts those on its input, its output and its
+capacities; a trade counts them in a solved scenario only.}
+\item{the price of an emission}{\code{emis_costs = c(CO2 = 50)} is the
+component \code{emission}, the price times the net emissions of the
+process: of the fuels it burns, by the emission factors of their
+commodities, and of its auxiliary flows. It is added to any tax the model
+has on the same emission. A burnt fuel whose commodity is not in
+\code{repo}, or an emission that nothing there has, is an error.}
+}
 
 A \emph{grouped} input is priced like any other: \code{vTechInp} carries the
 consumption of each member commodity separately, so a multi-fuel technology
@@ -252,6 +297,7 @@ What a group does not get is a share \emph{frontier} --
 explicit \code{grp.share.up} or a positive \code{grp.share.lo}, since an
 unconstrained group has no band to report.
 }
+
 \section{The cost of a system}{
 
 \code{levcost(scen)} of a solved scenario, without \code{name}, returns the
@@ -290,6 +336,10 @@ lc$levcost_npv
 lc$cost_breakdown
 autoplot(lc)
 autoplot(lc, type = "npv")
+
+# Electricity and heat as one product, at a price of CO2
+levcost(my_chp, comm = c("ELC", "HEA"), mix = c(ELC = 0.4, HEA = 0.6),
+        repo = list(coal), emis_costs = c(CO2 = 50))
 
 # List of technologies (each solved independently):
 lc_list <- levcost(list(tech1, tech2), discount = 0.07)

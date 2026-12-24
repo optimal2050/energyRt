@@ -31,6 +31,16 @@ continue. Upgrading from 0.50 is not a drop-in: see *Breaking changes*.
 
 * `levcost()` takes a list of processes or of scenarios.
 
+* `levcost(comm = c("ELC", "HEA"))` gives one cost per unit of several products together, added in the unit of the first; `mix` sets their shares. The outputs of a process in a solved scenario are added in one unit too.
+
+* `levcost()` counts the user costs (`newCosts()`) of `repo`, of the model or of the solved scenario as the component `user`; it left them out.
+
+* `levcost(emis_costs = c(CO2 = 50))` adds the cost of emissions at a given price, the component `emission`.
+
+* `levcost(comm = )` of a repository or a model prices only the processes that make the commodity; a storage or a trade of another one was priced under its name.
+
+* `levcost()` of a solved scenario counts a tax on emissions for a vintage or a cluster that shares the activity of its base; it was left out.
+
 * The cost tables and charts of `report()` and `compare_scenarios()` add up to the total cost: they counted the overnight investment beside its annuity, and the user costs twice.
 
 * `getData(process = )` takes process names, and a base name selects all its variants; `process_ = ` takes regular expressions. Several of either can be given, and both together. A name the scenario does not have is reported.

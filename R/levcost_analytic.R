@@ -751,7 +751,10 @@
   say <- function(...) blk <<- c(blk, paste0(...))
   if (isTRUE(ctx$as_scenario)) say("as_scenario = TRUE needs a solved scenario")
   if (!identical(ctx$timeframe, "ANNUAL")) say("timeframe = \"native\"")
-  if (length(ctx$levies)) say("a tax or subsidy")
+  emis <- vapply(ctx$levies, function(x) .levcost_is_emis(x@name), logical(1))
+  if (any(!emis)) say("a tax or subsidy")
+  if (any(emis)) say("the price of an emission")
+  if (length(ctx$user_costs)) say("a user cost")
   if (length(ctx$hor_years) > 1 && any(diff(ctx$hor_years) != 1L))
     say("non-yearly horizon grid")
   slice_ok <- function(x) all(is.na(x) | x == "ANNUAL")
@@ -825,7 +828,7 @@
 # ── driver ─────────────────────────────────────────────────────────────────────
 
 .levcost_analytic_run <- function(ctx) {
-  base_dvals <- setNames(rep(1, length(ctx$all_out_comms)), ctx$all_out_comms)
+  base_dvals <- ctx$base_dvals
 
   if (ctx$has_variants) {
     per_variant <- list()
@@ -837,6 +840,7 @@
         res, name = nm, object = cell, out_comms = ctx$out_comms,
         discount = ctx$discount, base_year = ctx$base_year, scen = NULL)
       per_variant[[nm]]$method <- "analytic"
+      per_variant[[nm]] <- .levcost_as_set(per_variant[[nm]], ctx$set)
     }
     if (length(per_variant) == 0)
       stop("No variant of '", ctx$tech_name, "' produced a levelized cost.",
@@ -1065,5 +1069,5 @@
     method             = "analytic"
   )
   class(result) <- c("levcost", "list")
-  result
+  .levcost_as_set(result, ctx$set)
 }

@@ -137,12 +137,20 @@
 #' @noRd
 .lcs_add_aux <- function(ctx, res) {
   end <- list(pho = res$caps$stg * .levcost_end_after(ctx, ctx$region))
+  .levcost_add_costs(res, list(
+    input  = .lcs_aux_cost(ctx, end),
+    export = -.lcs_aux_cost(ctx, .lcs_aux_flows(ctx, res), "aout")))
+}
+
+#' The drivers of the auxiliary flows of a priced storage, its end of life
+#' included
+#' @noRd
+.lcs_aux_flows <- function(ctx, res) {
   out <- .lcs_aux_drivers(ctx, caps = res$caps,
     flows = list(charged = res$charged, delivered = res$annual_out,
                  level = ctx$cycles * res$caps$stg))
-  out$pho <- out$pho + end$pho
-  .levcost_add_costs(res, list(input  = .lcs_aux_cost(ctx, end),
-                               export = -.lcs_aux_cost(ctx, out, "aout")))
+  out$pho <- out$pho + res$caps$stg * .levcost_end_after(ctx, ctx$region)
+  out
 }
 
 #' Closed-form levelized cost of a storage
@@ -582,8 +590,8 @@
 #'   inputs (`@aeff`, `*2ainp`), which add to the component `input`: named values
 #'   in `fuel_costs`, else the supplies in `repo`. An auxiliary output (`*2aout`)
 #'   named in `fuel_costs` earns its price, the component `export` (negative).
-#' @param discount,base_year,horizon,region,solver,method,verbose As in
-#'   [levcost()] for a technology.
+#' @param discount,base_year,horizon,region,solver,method,levies,emis_costs,verbose
+#'   As in [levcost()] for a technology.
 #' @param ... Ignored, for signature compatibility with the technology method.
 #' @return A `levcost` object -- the same shape the technology method returns.
 #' @keywords internal
@@ -601,6 +609,7 @@ levcost_storage_ <- function(
     solver     = solver_options$glpk,
     method     = c("auto", "analytic", "solve"),
     levies     = TRUE,
+    emis_costs = NULL,
     verbose    = isVerbose(),
     ...
 ) {
@@ -618,7 +627,10 @@ levcost_storage_ <- function(
     stop("storage '", name, "' declares no output commodity.", call. = FALSE)
   inp_comm <- if (NROW(object@input) > 0 && !is.na(object@input$comm[1]))
     as.character(object@input$comm)[1] else out_comm
-  if (is.null(comm)) comm <- out_comm
+  if (!is.null(comm) && !out_comm %in% comm)
+    stop("storage '", name, "' delivers ", out_comm, ", not ",
+         paste(comm, collapse = " or "), ".", call. = FALSE)
+  comm <- out_comm
 
   # ── region ────────────────────────────────────────────────────────────────
   if (is.null(region)) {
@@ -649,6 +661,12 @@ levcost_storage_ <- function(
   # the vintages on different horizons and different discounting base years,
   # which is exactly the comparison a variant fan-out exists to make.
   lev <- if (isTRUE(levies)) .levcost_repo_levies(repo) else list()
+  uc <- .levcost_repo_costs(repo)
+  if (verbose) .levcost_say_costs(uc)
+  costs_of <- function(o, prov) .levcost_user_costs(
+    uc, o@name, prov, region, unique(c(inp_comm, out_comm)), hor_years, "storage")
+  repo_comms <- .levcost_comm_objects(repo)
+  .levcost_emis_known(emis_costs, list(object), repo_comms, name)
   repo <- .levcost_repo_rest(repo)
   vfan <- .tech_variants(object)
   if (!is.null(vfan)) {
@@ -661,7 +679,9 @@ levcost_storage_ <- function(
     per <- lapply(cells, function(o)
       levcost_storage_(o, comm = comm, cycles = cycles, price = price,
                        repo = c(repo, .levcost_levies_named(lev, o, vfan$prov,
-                                                            "storage")),
+                                                            "storage"),
+                                costs_of(o, vfan$prov)),
+                       emis_costs = emis_costs,
                        fuel_costs = fuel_costs,
                        discount = discount, base_year = base_year,
                        horizon = horizon, region = region, solver = solver,
@@ -739,6 +759,23 @@ levcost_storage_ <- function(
       f[[paste0(p, ".ncap")]] <- res$caps[[p]] * built
     }
     res <- .levcost_add_costs(res, .levcost_levy_cost(lev, f, hor_years))
+  }
+  if (length(emis_costs))
+    res <- .levcost_add_costs(res, list(emission = .levcost_aux_emission(
+      ctx, emis_costs, repo_comms, function(ctx, side) .lcs_aux_cost(
+        ctx, .lcs_aux_flows(ctx, res), side))))
+  uc <- costs_of(object, NULL)
+  if (length(uc)) {
+    flows <- list(vStorageInp = list(comm = inp_comm, value = res$charged),
+                  vStorageOut = list(comm = out_comm, value = res$annual_out))
+    built <- .levcost_built(hor_years, object, region)
+    for (p in names(res$caps)) {
+      v <- paste0("vStorage", toupper(substr(p, 1, 1)), substr(p, 2, 3))
+      flows[[paste0(v, "Cap")]]    <- list(comm = NA, value = res$caps[[p]])
+      flows[[paste0(v, "NewCap")]] <- list(comm = NA, value = res$caps[[p]] * built)
+    }
+    res <- .levcost_add_costs(res, list(user = .levcost_flow_costs(
+      uc, flows, hor_years, paste0("storage '", name, "'"), verbose)))
   }
 
   # The unit of what is discharged: the output row's own, else the activity
