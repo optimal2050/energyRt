@@ -46,11 +46,12 @@
 #' }
 #'
 #' On the \code{scenario} path, fuel is attributed from the process's own
-#' input variable and priced from the \code{supply} objects in the model. A
-#' commodity with no \code{supply} -- anything the model produces itself,
-#' which is the usual case for a store's charging electricity -- is charged
-#' at ZERO here, because what it is worth is the commodity balance's dual and
-#' not a slot. The scenario path therefore reports a store's OWN cost per
+#' input variable and priced at what the scenario paid for the commodity in
+#' that year: the cost of its supplies and imports over the quantity supplied,
+#' imported and made, in all regions together. A commodity the model produces
+#' itself, which is the usual case for a store's charging electricity, is
+#' charged at ZERO, because what it is worth is the commodity balance's dual;
+#' one made in part is charged for the part bought. The scenario path therefore reports a store's OWN cost per
 #' unit discharged, not its delivered cost; use \code{levcost()} on the
 #' \code{storage} object with \code{price =} for the latter.
 #'
@@ -1789,7 +1790,7 @@ setMethod("levcost", "scenario", function(object, comm, name, ...) {
 })
 
 # Fuel cost of a process in a solved scenario: sum over inputs of
-# vTechInp[tech, comm] x mean supply price of that commodity, by year.
+# vTechInp[tech, comm] x what the scenario paid for the commodity, by year.
 # Which solved variables carry a class's output and costs, and which index
 # column names the process. Everything class-specific about pricing a SOLVED
 # scenario lives here; `.levcost_scenario()` below is otherwise class-agnostic.
@@ -1873,28 +1874,51 @@ setMethod("levcost", "scenario", function(object, comm, name, ...) {
 }
 
 .levcost_scenario_fuel_ <- function(inp, scen) {
-  # `timeframe = "lowest"` is pinned by the caller, not inherited: levcost wants
-  # ANNUAL totals, and the getData() default is now "highest" (native).
   if (is.null(inp) || !nrow(inp)) return(setNames(numeric(0), character(0)))
-  sups <- tryCatch(getObjects(.scen_build_model(scen), "supply"), error = function(e) list())
-  price <- list()
-  for (s in sups) {
-    cm <- as.character(s@commodity)
-    av <- tryCatch(as.data.frame(s@supply), error = function(e) NULL)
-    if (!is.null(av) && "cost" %in% names(av) && nrow(av) > 0)
-      price[[cm]] <- mean(suppressWarnings(as.numeric(av$cost)), na.rm = TRUE)
-  }
-  # A commodity with no `supply` object has no price here -- it is produced
-  # inside the model, and what it is worth is the balance dual, not a slot.
-  # `unlist()` on all-NULL lookups returns NULL, which silently collapsed
-  # `inp$value * pr` to length zero and made aggregate() fail; charge 0 and let
-  # the caller's documentation say so.
-  pr <- vapply(as.character(inp$comm), function(cm) {
-    v <- price[[cm]]
-    if (is.null(v) || !isTRUE(is.finite(v))) 0 else as.numeric(v)
-  }, numeric(1), USE.NAMES = FALSE)
-  a <- aggregate(inp$value * pr, list(year = as.integer(inp$year)), sum, na.rm = TRUE)
+  price <- .levcost_paid_prices(scen, unique(as.character(inp$comm)))
+  key <- paste(inp$comm, as.integer(as.character(inp$year)))
+  pr <- unname(price[key])
+  pr[is.na(pr)] <- 0
+  a <- aggregate(inp$value * pr, list(year = as.integer(as.character(inp$year))),
+                 sum, na.rm = TRUE)
   setNames(a$x, as.character(a$year))
+}
+
+# What a unit of each commodity cost the solved scenario, named "<comm> <year>":
+# the cost of its supplies and imports over all that was supplied, imported and
+# made, in all regions. A commodity nobody was paid for is left out.
+#' @noRd
+.levcost_paid_prices <- function(scen, comms) {
+  annual <- function(var, comm = NULL) {
+    args <- list(scen, var, merge = TRUE, process = TRUE, timeframe = "lowest",
+                 wyear = "mean")
+    if (!is.null(comm)) args$comm <- comm
+    d <- tryCatch(as.data.frame(do.call(getData, args)), error = function(e) NULL)
+    if (is.null(d) || !nrow(d)) NULL else d
+  }
+  total <- function(d) {
+    if (is.null(d)) return(numeric(0))
+    v <- tapply(d$value, paste(d$comm, as.integer(as.character(d$year))), sum)
+    setNames(as.numeric(v), names(v))
+  }
+  products <- .syscost_products(scen)
+  paid <- do.call(rbind, lapply(c("vSupCost", "vImportRowCost"), function(v) {
+    d <- annual(v)
+    if (is.null(d)) return(NULL)
+    d$comm <- products$comm[match(as.character(d$process), products$process)]
+    d[d$comm %in% comms & d$value != 0, c("comm", "year", "value"), drop = FALSE]
+  }))
+  if (is.null(paid) || !nrow(paid)) return(numeric(0))
+  paid <- total(paid)
+  bought <- unique(sub(" [^ ]*$", "", names(paid)))
+  qty <- do.call(rbind, lapply(
+    c("vSupOut", "vImportRow", "vTechOut", "vTechAOut"), function(v) {
+      d <- annual(v, bought)
+      if (is.null(d)) NULL else d[c("comm", "year", "value")]
+    }))
+  qty <- total(qty)[names(paid)]
+  ok <- is.finite(qty) & qty > 0
+  setNames(paid[ok] / qty[ok], names(paid)[ok])
 }
 
 # A scenario holds EXPANDED processes (`EWIN_VIN2035_CL01`), while the name a
@@ -1959,7 +1983,7 @@ setMethod("levcost", "scenario", function(object, comm, name, ...) {
   if (is.null(run_id)) return(compute(nms))
 
   dir <- .levcost_cache_dir(scen, list(...)[["cache_dir"]])
-  key <- rlang::hash(list(engine = "levcost/scenario", ver = 4L, run = run_id,
+  key <- rlang::hash(list(engine = "levcost/scenario", ver = 5L, run = run_id,
                           process = nms, comm = comm, discount = discount,
                           base_year = base_year,
                           args = if (length(dots)) dots[order(names(dots))]

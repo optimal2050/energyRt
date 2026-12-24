@@ -1,17 +1,17 @@
 # Sheet: levelized cost -- ex-ante (an object, or an object in its model) and
-# ex-post (a process in a solved scenario). Snippets run on the `topia`
+# ex-post (a process in a solved scenario, or the whole of it). Snippets run on the `topia`
 # fixture; the ex-ante calls build and solve their own mini-models (GLPK) or
 # use the closed form. Code lines: <= 54 in the band, <= 42 in a column.
 title: Levelized cost
 subtitle: 'The cost of a unit of output: before solving, from an object and the prices around it; after solving, from what the model built and ran'
 accent: '#117864'
-pages: 1
+pages: 2
 base: 7.2
 names_only: true
 fixture: topia
 setup: |
   open_project(file.path(fixture_dir, "project"))
-  for (n in c("ECOA", "EGAS", "EWIN", "STG_ELC"))
+  for (n in c("ECOA", "EGAS", "EWIN", "STG_ELC", "TBD_ELC_R04_R05"))
     assign(n, getObject(kit$repo, name = n, drop = TRUE))
 
 bands:
@@ -29,7 +29,7 @@ bands:
           - table:
               - ['**ex-ante**', '`technology`, `storage`, `trade`', 'a mini-model around the object: unit demand, the given prices']
               - ['', '`model`, `repository`', 'the same, with the container''s supplies, calendar, region, horizon and discount']
-              - ['**ex-post**', 'solved `scenario`', 'what the process cost and produced in the solution']
+              - ['**ex-post**', 'solved `scenario`', 'what the process cost and produced in the solution; without `name`, the cost of the system']
             columns: '(auto, auto, 1fr)'
       - title: In its model, before solving
         items:
@@ -49,7 +49,7 @@ bands:
               lv <- levcost(mod, name = "EWIN",
                             by_variant = TRUE)
             note: 'Each vintage or cluster priced in its own region, so they cannot compete.'
-          - figure: autoplot(lv)
+          - figure: autoplot(lv) + ggplot2::labs(y = "MUSD / GWh")
             w: 5.6
             h: 2.6
             alt: Levelized cost of each wind vintage, split into investment and fixed O&M
@@ -60,7 +60,7 @@ panels:
     items:
       - fn: levcost
         args: [object, comm, name, '...']
-        note: '`comm`: the output to divide by (default: all of the output group); `name`: the process in a container.'
+        note: '`comm`: the output to divide by (default: all of the output group), or several priced together; `name`: the process in a container.'
       - code: |
           lg <- levcost(EGAS, fuel_costs = c(GAS = 8),
                         discount = 0.07)
@@ -73,7 +73,10 @@ panels:
     items:
       - table:
           - ['`fuel_costs`', 'prices of inputs (and aux inputs) with no supply']
-          - ['`repo`', 'supplies, commodities, weather, taxes and subsidies']
+          - ['`repo`', 'supplies, commodities, weather, taxes, subsidies, user costs']
+          - ['`emis_costs`', 'prices of emissions: `c(CO2 = 0.05)`']
+          - ['`levies`', '`FALSE`: without taxes and subsidies']
+          - ['`mix`', 'shares of the products in `comm`']
           - ['`autocomplete`', 'supply missing inputs instead of returning `NULL`']
           - ['`weather`', 'required when the process has a `@weather` slot']
           - ['`discount`, `base_year`, `horizon`', '0.05; years from `olife` if none']
@@ -87,7 +90,7 @@ panels:
   - title: After solving
     items:
       - code: |
-          sapply(c("ENUC", "EBIO", "EHYD"),
+          sapply(c("ENUC", "EBIO", "EGAS"),
             function(p) unname(levcost(CO2CAP,
               name = p)$levcost_npv))
         output: 2
@@ -98,7 +101,7 @@ panels:
           sapply(ls, \(x) unname(x$levcost_npv))
         output: 2
         output_width: 44
-        note: 'A storage: one result per vintage, its charging electricity priced in.'
+        note: 'A storage: one result per vintage, without the cost of its charging electricity.'
       - text: 'Ex-post: idle capacity raises it, a high load factor lowers it; ex-ante assumes the plant runs as its availability allows.'
 
   - title: The result
@@ -106,14 +109,69 @@ panels:
       - table:
           - ['`$levcost`', 'by year']
           - ['`$levcost_npv`', 'one number: the discounted average']
-          - ['`$cost_breakdown`', '`eac`, `fixom`, `varom`, `input`, `import`, `export`, `tax`, `subsidy` by year']
+          - ['`$cost_breakdown`', '`eac`, `fixom`, `varom`, `input`, `import`, `export`, `tax`, `subsidy`, `emission`, `user` by year']
           - ['`$cost_breakdown_npv`', 'the same, discounted']
           - ['`$cost_yearly`', 'undiscounted costs, output, inputs']
+          - ['`$mix`', 'shares of the products, for several in `comm`']
           - ['`$frontier`', 'the share corners (`frontier = TRUE`)']
           - ['`$scenario`', 'the solved mini-model (solver path)']
           - ['`$units`', 'the cost and activity units']
         columns: '(auto, 1fr)'
       - text: '`autoplot(lc)`: by year; `autoplot(lc, type = "npv")`: one bar. A list of results plots side by side.'
+
+  - title: The cost of a system
+    items:
+      - code: |
+          sy <- levcost(CO2CAP)
+          sy$cost_breakdown_npv
+        output: 6
+        output_width: 44
+        note: 'By component; the sum is `vObjective`.'
+      - code: |
+          levcost(CO2CAP, comm = "ELC")$levcost_npv
+        output: 2
+        output_width: 44
+        note: 'The average cost of supplying a commodity.'
+      - table:
+          - ['`comm = c("ELC", "HEA")`', 'several together, one cost']
+          - ['`comm = list("ELC", "HEA")`', 'one result each']
+          - ['`scope = "system"`', 'the whole cost per unit of `comm`']
+          - ['`by_region = TRUE`', 'by region: the total, or with `scope = "system"`']
+        columns: '(auto, 1fr)'
+      - figure: |
+          autoplot(levcost(list(BASE, CO2CAP),
+                           comm = "ELC"), type = "npv")
+        show_code: true
+        w: 5
+        h: 2.6
+        alt: Average cost of electricity in the two scenarios, split into components
+      - text: '`$by_process`: the same costs by process; `$cost_yearly`: with the amount delivered as `output`.'
+
+  - title: Every process of a model
+    items:
+      - code: |
+          la <- levcost(mod, comm = "ELC",
+                        classes = "technology")
+          la
+        output: 14
+        output_width: 44
+        note: 'The processes that make `comm`; the others: `attr(la, "unpriced")`.'
+
+  - title: Policy costs
+    items:
+      - table:
+          - ['`tax`, `subsidy`', '`newTax()`, `newSubsidy()`', 'in `repo`, the model or the solved scenario']
+          - ['`user`', '`newCosts()`', 'the same']
+          - ['`emission`', '`emis_costs =`', 'price × net emissions, on top of any tax']
+        columns: '(auto, auto, 1fr)'
+      - code: |
+          le <- levcost(mod, name = "ECOA",
+                        emis_costs = c(CO2 = 0.05))
+          le$cost_breakdown_npv[c("component",
+                                  "value")]
+        output: 5
+        output_width: 44
+        note: 'MUSD per kt of CO2.'
 
   - title: Grouped inputs and outputs
     items:
@@ -189,5 +247,105 @@ panels:
         output: 2
         output_width: 44
         note: 'Heat, with its electricity sold at 0.04. Keep the credit below the cost of the by-product alone (`max_ELC`), or the mini-model has no finite optimum.'
+
+  - title: Several products
+    items:
+      - code: |
+          eh <- levcost(CHP, comm = c("ELC", "HEA"),
+                        mix = c(ELC = 0.4, HEA = 0.6),
+                        fuel_costs = c(COA = 0.011))
+          eh$levcost_npv
+        output: 2
+        output_width: 44
+        note: 'One cost per unit of both, in the unit of the first. Without `mix`: equal shares, within the bounds of the group.'
+
+  - title: Different processes side by side
+    items:
+      - figure: |
+          lx <- levcost(
+            list(EGAS, STG_ELC, TBD_ELC_R04_R05),
+            fuel_costs = c(GAS = 9, ELC = 0.03))
+          autoplot(lx, type = "npv")
+        show_code: true
+        w: 5
+        h: 3.2
+        alt: Levelized cost of a gas plant, three battery vintages and a line, split into components
+        note: 'A plant, a storage and a line, before solving.'
+
+  - title: Vintages, clusters, regions
+    items:
+      - figure: |
+          sv <- levcost(mod, name = "ESOL",
+                        by_variant = TRUE)
+          autoplot(sv)
+        show_code: true
+        w: 5
+        h: 3.2
+        alt: Levelized cost of solar plants by vintage and cluster
+      - code: |
+          levcost(sv, by_variant = "npv")[
+            c("vintage", "cluster", "levcost_npv")]
+        output: 7
+        output_width: 44
+      - code: |
+          sr <- levcost(mod, name = "ESOL",
+                        by_region = TRUE)
+          sapply(sr, function(x) min(
+            levcost(x, by_variant = "npv")$levcost_npv))
+        output: 2
+        output_width: 44
+        note: 'The cheapest variant in each region.'
+
+  - title: The price of an input
+    items:
+      - code: |
+          sapply(c(low = 4, mid = 8, high = 12),
+            function(g) unname(levcost(EGAS,
+              fuel_costs = c(GAS = g))$levcost_npv))
+        output: 2
+        output_width: 44
+
+  - title: Several plants after solving
+    items:
+      - figure: |
+          lp <- levcost(CO2CAP, name = c("ENUC",
+                          "ECOA", "EGAS", "EBIO"))
+          autoplot(lp, type = "npv")
+        show_code: true
+        w: 5
+        h: 2.8
+        alt: Levelized cost of four plants in the solved scenario, split into components
+
+  - title: Storage
+    items:
+      - code: |
+          st <- levcost(STG_ELC, cycles = 300,
+                        price = 0.03)
+          levcost(st, by_variant = "npv")[
+            c("vintage", "levcost_npv")]
+        output: 4
+        output_width: 44
+        note: '`cycles`: full cycles per year (365); `price`: of the charging electricity.'
+      - figure: autoplot(st)
+        w: 5
+        h: 3
+        alt: Levelized cost of a battery by vintage, split into investment and charging cost
+
+  - title: Trade
+    items:
+      - code: |
+          tr <- TBD_ELC_R04_R05
+          levcost(tr, utilisation = 0.5)$levcost_npv
+        output: 2
+        output_width: 44
+        note: 'Transmission alone. `utilisation`: the used part of the capacity (`af.up`, or 1).'
+      - code: |
+          lt <- levcost(tr, utilisation = 0.5,
+                        price = 0.03)
+          lt$cost_breakdown_npv[c("component",
+                                  "value")]
+        output: 5
+        output_width: 44
+        note: 'Delivered: with the electricity sent at `price`. `route = c("R05", "R04")` prices the other direction.'
 
 see_also: [technology, results, reports]

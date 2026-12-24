@@ -245,11 +245,12 @@ efficiency.}
 }
 
 On the \code{scenario} path, fuel is attributed from the process's own
-input variable and priced from the \code{supply} objects in the model. A
-commodity with no \code{supply} -- anything the model produces itself,
-which is the usual case for a store's charging electricity -- is charged
-at ZERO here, because what it is worth is the commodity balance's dual and
-not a slot. The scenario path therefore reports a store's OWN cost per
+input variable and priced at what the scenario paid for the commodity in
+that year: the cost of its supplies and imports over the quantity supplied,
+imported and made, in all regions together. A commodity the model produces
+itself, which is the usual case for a store's charging electricity, is
+charged at ZERO, because what it is worth is the commodity balance's dual;
+one made in part is charged for the part bought. The scenario path therefore reports a store's OWN cost per
 unit discharged, not its delivered cost; use \code{levcost()} on the
 \code{storage} object with \code{price =} for the latter.
 }

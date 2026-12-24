@@ -82,6 +82,17 @@ panels:
         output_width: 46
         note: 'Totals and spread over the variants of each base.'
 
+  - title: Emissions by process
+    items:
+      - code: |
+          getData(CO2CAP, name = "vTechEmsFuel",
+                  comm = "CO2", timeframe = "lowest",
+                  merge = TRUE) |>
+            summarise(kt = sum(value),
+                      .by = c(process, year))
+        output: 7
+        output_width: 46
+
   - title: Several scenarios
     items:
       - code: |
@@ -142,6 +153,19 @@ panels:
         output: 4
         output_width: 46
         note: 'Parameters come out the same way: what the solver was given. `sets = TRUE`, `maps = TRUE` add the rest.'
+
+  - title: Prices
+    items:
+      - fn: dual_price
+        args: [scen, commodity, region, year]
+      - code: |
+          dual_price(CO2CAP, commodity = "ELC") |>
+            summarise(price = weighted.mean(price,
+                        timeslice_weight),
+                      .by = c(region, year))
+        output: 6
+        output_width: 46
+        note: 'The average marginal cost of electricity, MUSD/GWh.'
 
   - title: The variables
     break: column
@@ -250,6 +274,11 @@ panels:
         output: 10
         output_width: 46
         note: 'Annualised investment, fixed and variable O&M per milestone year, undiscounted; `vObjective` is the discounted total.'
+      - code: |
+          levcost(CO2CAP)$cost_breakdown_npv
+        output: 6
+        output_width: 46
+        note: 'The discounted total by component; per unit of a commodity: `levcost(CO2CAP, comm = "ELC")` (*Levelized cost*).'
 
   - title: A storage through the day
     items:

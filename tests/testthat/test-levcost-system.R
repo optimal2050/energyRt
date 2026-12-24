@@ -181,3 +181,57 @@ test_that("the cost tables of a report add up to the total cost", {
   expect_equal(sum(p$data$value[p$data$scenario == "A"]),
                sum(sys_var("vTotalCost")), tolerance = 1e-6)
 })
+
+test_that("a solved process pays what the scenario paid for its fuel", {
+  skip_if_no_solver()
+  plant <- function(name, fuel) {
+    newTechnology(name, input = data.frame(comm = fuel),
+      output = data.frame(comm = "ELC"),
+      ceff = data.frame(comm = fuel, cinp2use = 0.5),
+      invcost = list(invcost = 1), olife = 10, cap2act = 1)
+  }
+  tier <- function(name, cost, up) {
+    newSupply(name, commodity = "BIO",
+              supply = data.frame(cost = cost, ava.up = up))
+  }
+  mod <- newModel("lp", region = "R1", calendar = en_calendars[["s4"]],
+    horizon = newHorizon(2025:2026), discount = 0.05,
+    repo = newRepository("r",
+      newCommodity("GAS", timeframe = "ANNUAL"),
+      newCommodity("BIO", timeframe = "ANNUAL"),
+      newCommodity("ELC", timeframe = "SEASON"),
+      newCommodity("HEA", timeframe = "SEASON"),
+      newImport("IG", commodity = "GAS", import = data.frame(price = 9)),
+      tier("SB1", 3, 6), tier("SB2", 5, 100),
+      plant("EGAS", "GAS"),
+      plant("EBIO", "BIO") |>
+        update(capacity = data.frame(stock = 1.25)),
+      newTechnology("EPUMP", input = data.frame(comm = "ELC"),
+        output = data.frame(comm = "HEA"),
+        ceff = data.frame(comm = "ELC", cinp2use = 3),
+        invcost = list(invcost = 1), olife = 10, cap2act = 1),
+      newConstraint("GSHARE", eq = ">=",
+        for.each = list(year = 2025:2026),
+        variable = list(variable = "vTechOut", for.sum = list(tech = "EGAS")),
+        rhs = 4),
+      newDemand("DE", commodity = "ELC", demand = data.frame(demand = 2)),
+      newDemand("DH", commodity = "HEA", demand = data.frame(demand = 0.3))))
+  scen <- suppressWarnings(suppressMessages(solve_scenario(
+    interpolate_model(mod, name = "lp"), solver = solver_options$glpk,
+    solver.dir = tempfile("lp"), wait = TRUE)))
+  fuel <- function(p) {
+    .quiet(levcost(scen, name = p, cache = FALSE))$cost_yearly$fuel
+  }
+  spent <- function(v) {
+    d <- as.data.frame(getData(scen, v, merge = TRUE))
+    as.numeric(tapply(d$value, d$year, sum))
+  }
+  # an imported fuel, and one supplied in tiers of different cost
+  expect_gt(min(spent("vImportRowCost")), 0)
+  expect_equal(fuel("EGAS"), spent("vImportRowCost"), tolerance = 1e-6)
+  tiers <- as.data.frame(getData(scen, "vSupCost", merge = TRUE))
+  expect_setequal(tiers$process[tiers$value > 0], c("SB1", "SB2"))
+  expect_equal(fuel("EBIO"), spent("vSupCost"), tolerance = 1e-6)
+  # electricity made in the model has no price
+  expect_equal(fuel("EPUMP"), c(0, 0))
+})
