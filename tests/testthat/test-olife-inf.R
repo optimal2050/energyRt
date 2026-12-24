@@ -36,7 +36,7 @@ oi_built <- function(cls, olife, engine = "glpk") {
                       verbose = FALSE),
     solver = solver_options[[engine]], force = TRUE)))
   v <- c(technology = "vTechNewCap", trade = "vTradeNewCap")[[cls]]
-  d <- as.data.frame(getData(s, v, merge = TRUE))
+  d <- as.data.frame(getData(s, v, merge = TRUE, process = FALSE))
   sort(d$year[d$value > 1e-9])
 }
 

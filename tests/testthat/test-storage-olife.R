@@ -31,7 +31,7 @@ so_solve <- function(mod, engine = "glpk") {
 
 # years with a value, by region
 so_years <- function(s, var, region = "R1") {
-  d <- as.data.frame(getData(s, var, merge = TRUE))
+  d <- as.data.frame(getData(s, var, merge = TRUE, process = FALSE))
   sort(d$year[d$region == region & d$value > 1e-9])
 }
 

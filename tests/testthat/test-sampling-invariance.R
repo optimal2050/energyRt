@@ -90,7 +90,7 @@ test_that("per-slice operation is raw; annual emission totals annualise", {
   ems <- function(sol)
     sum(suppressMessages(getData(sol, "vEmsFuelTot", merge = TRUE))$value)
   inp_win <- function(sol) {
-    d <- suppressMessages(getData(sol, "vTechInp", merge = TRUE))
+    d <- suppressMessages(getData(sol, "vTechInp", merge = TRUE, process = FALSE))
     sum(d$value[d$tech == "E1" & d$timeslice == "WIN"])
   }
   s_full <- sv_solve(mk(sv_cal(), "svef"), "svef")
@@ -156,7 +156,7 @@ test_that("ANNUAL-timeframe processes are sampling-invariant", {
     )
   )
   cap_of <- function(sol) {
-    d <- suppressMessages(getData(sol, "vTechCap", merge = TRUE))
+    d <- suppressMessages(getData(sol, "vTechCap", merge = TRUE, process = FALSE))
     max(d$value[d$tech == "EANN"])
   }
   s_full <- sv_solve(mk(sv_cal(), "svaf"), "svaf")

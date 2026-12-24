@@ -35,7 +35,9 @@ bands:
               - ['`name_ = "^vEms"`', 'parameters and variables by pattern']
               - ['`parameters = FALSE`', 'variables only (and `variables = FALSE`)']
               - ['`merge = TRUE`', 'one table; `FALSE` (default) gives a named list, one per name']
-              - ['`process = TRUE`', '`tech`, `stg`, `trade`, `sup` ... renamed `process`, so classes stack']
+              - ['`process = "ESOL"`', 'a process, or a base name with all its variants; several names: `c(...)`']
+              - ['`process_ = "^E"`', 'processes by pattern']
+              - ['`process = FALSE`', 'columns `tech`, `stg`, `trade`, `sup` ... instead of `process`']
             columns: '(auto, 1fr)'
           - code: |
               names(getData(CO2CAP, comm = "CO2",
@@ -174,9 +176,10 @@ panels:
           getData(CO2CAP, name = "vTechOut",
             comm = "ELC", apply_weights = TRUE,
             merge = TRUE) |>
-            mutate(tech = coalesce(base, tech)) |>
+            mutate(process =
+              coalesce(base, process)) |>
             summarise(GWh = sum(value),
-                      .by = c(tech, year)) |>
+                      .by = c(process, year)) |>
             arrange(year, desc(GWh))
         output: 6
         output_width: 46
@@ -201,7 +204,7 @@ panels:
                   interpolate = TRUE,
                   years = c(2030, 2050),
                   merge = TRUE) |>
-            select(tech, vintage, year, value)
+            select(process, vintage, year, value)
         output: 7
         output_width: 46
         note: 'The same call on a model, repository or single object reads the declared data; `interpolate = TRUE` fills the years as the model will.'

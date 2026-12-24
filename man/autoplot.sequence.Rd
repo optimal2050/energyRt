@@ -91,7 +91,7 @@ bs <- solve_by_sample(mod, samples = 12)
 autoplot(bs)                        # which timeslices each sample drew
 autoplot(bs, "wall", year = 2020)   # the same, as a wall calendar
 autoplot(bs, "histogram")           # the objective's spread
-autoplot(bs, "histogram", var = "vTechCap", by = "tech", year = 2050)
+autoplot(bs, "histogram", var = "vTechCap", by = "process", year = 2050)
 autoplot(solve_by_region(mod, group = list(c("R1", "R2"), "R3")))
 autoplot(solve_recursive(mod, overlap = 1))
 }

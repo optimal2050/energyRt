@@ -70,8 +70,8 @@ test_that("the pre-interpolation demand estimate is what the solver sees", {
 
   scen <- suppressMessages(suppressWarnings(
     interpolate_model(mod, name = "rw_dem", overwrite = TRUE)))
-  pd <- as.data.frame(getData(scen, "pDemand", merge = TRUE))
-  tw <- as.data.frame(getData(scen, "pTimesliceWeight", merge = TRUE))
+  pd <- as.data.frame(getData(scen, "pDemand", merge = TRUE, process = FALSE))
+  tw <- as.data.frame(getData(scen, "pTimesliceWeight", merge = TRUE, process = FALSE))
   m <- merge(pd, tw[, c("year", "timeslice", "value")],
              by = c("year", "timeslice"), suffixes = c("", ".w"))
   act <- stats::aggregate(list(demand = m$value * m$value.w),
@@ -236,7 +236,7 @@ test_that("runs are stored as variants and tagged", {
   expect_identical(vy$trade, "none")
 
   # getData stacks the regions
-  d <- getData(br, "vSupOut", merge = TRUE)
+  d <- getData(br, "vSupOut", merge = TRUE, process = FALSE)
   expect_setequal(unique(as.character(d$region)), c("R1", "R2"))
 })
 

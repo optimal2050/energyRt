@@ -611,7 +611,7 @@ test_that("a base name prices every built variant of a solved scenario", {
   skip_if_no_solver()
   scen <- lv_solved()
   built <- unique(as.character(as.data.frame(
-    getData(scen, "vTechNewCap", merge = TRUE))$tech))
+    getData(scen, "vTechNewCap", merge = TRUE, process = FALSE))$tech))
   expect_gte(length(built), 1L)
 
   lc <- suppressMessages(levcost(scen, name = "EWIN"))
@@ -642,7 +642,7 @@ test_that("a vector of variant names is priced, not refused", {
   skip_if_no_solver()
   scen <- lv_solved()
   built <- unique(as.character(as.data.frame(
-    getData(scen, "vTechNewCap", merge = TRUE))$tech))
+    getData(scen, "vTechNewCap", merge = TRUE, process = FALSE))$tech))
   skip_if(length(built) < 2, "needs two built variants")
   lc <- suppressMessages(levcost(scen, name = built))
   expect_s3_class(lc, "levcost_variants")
@@ -654,7 +654,7 @@ test_that("one expanded name still returns a single levcost, unknown names repor
   skip_if_no_solver()
   scen <- lv_solved()
   built <- unique(as.character(as.data.frame(
-    getData(scen, "vTechNewCap", merge = TRUE))$tech))[1]
+    getData(scen, "vTechNewCap", merge = TRUE, process = FALSE))$tech))[1]
   one <- suppressMessages(levcost(scen, name = built))
   expect_s3_class(one, "levcost")
   expect_false(inherits(one, "levcost_variants"))

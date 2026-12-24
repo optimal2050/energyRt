@@ -41,7 +41,7 @@ test_that("supplied and computed values coexist, the supplied one winning", {
     invcost = data.frame(invcost = 2000),
     vintage = data.frame(olife = 40L), cap2act = 1))
   d <- suppressMessages(suppressWarnings(
-    getData(rt_interp(mod, "e2"), "pTechEac", merge = TRUE)))
+    getData(rt_interp(mod, "e2"), "pTechEac", merge = TRUE, process = FALSE)))
   expect_equal(d$value[d$tech == "ECOA"][1], 42)
   expect_equal(d$value[d$tech == "EGAS"][1], 2000 * rt_crf(0.05, 40))
 })
@@ -59,7 +59,7 @@ test_that("an object whose @invcost predates the new columns still builds", {
 
   mod <- add(rt_model(name = "e3", discount = 0.05), tech)
   sc <- rt_interp(mod, "e3")
-  d <- suppressMessages(suppressWarnings(getData(sc, "pTechEac", merge = TRUE)))
+  d <- suppressMessages(suppressWarnings(getData(sc, "pTechEac", merge = TRUE, process = FALSE)))
   expect_equal(d$value[d$tech == "EOLD"][1], 1000 * rt_crf(0.05, 40))
   expect_length(rt_val(sc, "pTechPayback"), 0L)
 })

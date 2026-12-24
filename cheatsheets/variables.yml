@@ -44,7 +44,7 @@ bands:
           - code: |
               getData(scen, name = "vTechCap",
                       merge = TRUE) |>
-                select(name, tech, region, year, value)
+                select(name, process, region, year, value)
             output: 9
             output_width: 60
             note: 'A one-region model with gas (`EGAS`) and wind (`EWIN`), milestones 2030, 2035, 2045, solved with GLPK. Results are read as on the *Results* sheet: `getData()`, `get_variable()`, `timeframe`, `apply_weights`.'
@@ -272,7 +272,7 @@ panels:
       - code: |
           getData(scen, name = "vTechEmsFuel",
             year = 2030, merge = TRUE) |>
-            select(tech, comm, timeslice, value)
+            select(process, comm, timeslice, value)
         output: 4
         output_width: 46
 

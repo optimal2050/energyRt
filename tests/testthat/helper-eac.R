@@ -95,7 +95,7 @@ eac_obj <- function(sol) {
 # when the variable is absent or empty, so a DROPPED annuity reads as 0 rather
 # than erroring -- which is precisely the failure this suite must detect.
 eac_var <- function(sol, v) {
-  d <- tryCatch(suppressMessages(getData(sol, v, merge = TRUE)),
+  d <- tryCatch(suppressMessages(getData(sol, v, merge = TRUE, process = FALSE)),
                 error = function(e) NULL)
   if (is.null(d) || !NROW(d)) return(0)
   sum(d$value)

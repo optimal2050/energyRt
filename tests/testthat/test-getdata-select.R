@@ -35,14 +35,14 @@ gs_repo <- function() {
 
 test_that("class = selects object classes on a container", {
   repo <- gs_repo()
-  all <- getData(repo, merge = TRUE)
+  all <- getData(repo, merge = TRUE, process = FALSE)
   expect_gt(length(unique(all$class)), 1L)
 
-  dem <- getData(repo, class = "demand", merge = TRUE)
+  dem <- getData(repo, class = "demand", merge = TRUE, process = FALSE)
   expect_identical(unique(dem$class), "demand")
   expect_setequal(unique(as.character(dem$dem)), c("DEM_A", "DEM_B"))
 
-  two <- getData(repo, class = c("demand", "supply"), merge = TRUE)
+  two <- getData(repo, class = c("demand", "supply"), merge = TRUE, process = FALSE)
   expect_setequal(unique(two$class), c("demand", "supply"))
 })
 
@@ -72,7 +72,7 @@ test_that("class = guards a single object too", {
 
 test_that("comm = selects OBJECTS on a container, then filters rows", {
   repo <- gs_repo()
-  elc <- getData(repo, comm = "ELC", merge = TRUE)
+  elc <- getData(repo, comm = "ELC", merge = TRUE, process = FALSE)
   # the coal supply does not touch ELC and must be gone entirely, including its
   # `ava.up` rows, which carry no `comm` column to filter on -- before this,
   # those rows passed the row filter untouched

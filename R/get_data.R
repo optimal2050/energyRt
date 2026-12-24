@@ -151,12 +151,17 @@ findData <- function(object,
 #' @param timeframe controls sub-annual time aggregation of results that carry a `timeslice` column. One of `"highest"` (default, native/finest resolution, as stored), `"lowest"` (aggregate/sum flows up to the coarsest level, normally `ANNUAL`), `"all"` (return every timeframe level stacked), or an explicit calendar level name (e.g. `"SEASON"`, `"YDAY"`) to aggregate to that level. Non-timeslice data is returned unchanged. How a variable combines is declared per variable (`recast` in `data-raw/variables.yml`): a quantity is summed at the child/target weight ratio, while a state/level variable (e.g. `vStorageLevel`) takes its CLOSING value, with the swing inside each target slice recorded in `attr(x, "absorbed")`.
 #'
 #'   The default was `"lowest"` up to v0.80 and is now `"highest"`, matching the spatial twin `geoframe`, whose default `"finest"` has always meant "as stored". Returning data at native resolution unless asked otherwise is the safer default: the old one silently summed an 8760-slice hourly series into a single annual number, which reads as a plausible value rather than as an error, and is indistinguishable from a genuine annual result. Aggregation is easy to ask for and hard to notice when it is not wanted. Code that relied on annual totals must now pass `timeframe = "lowest"` explicitly.
-#' @param process `TRUE` renames the process-class id dimension ("tech", "stg",
-#'   "trade", "sup", "dem", "imp", "impp", "expp") to "process", so results from
-#'   different classes stack into one frame. A character value instead SELECTS
-#'   the named process(es) and renames -- `process = "COAL"`. Use `process_` for
-#'   a regex, e.g. `process_ = "^E"`. A character value is always a selection,
-#'   so "T"/"TRUE" are read as process names, not logicals.
+#' @param process `TRUE` (default) names the column of the process `process`
+#'   whatever its class, so results of different classes stack into one table;
+#'   `FALSE` keeps the model's own names: `tech`, `stg`, `trade`, `sup`, `dem`,
+#'   `imp`, `expp`. A character vector selects processes by name,
+#'   `process = c("ECOA", "EGAS")`; the name of a process declared with vintages
+#'   or clusters selects all its variants. `process_` selects by regular
+#'   expressions, `process_ = "^E"`; several are alternatives, and both
+#'   arguments together select what satisfies both. A selection always names the
+#'   column `process`. A filter by the model's own
+#'   name (`tech = "ECOA"`, `stg_ = "BTR"`) works either way.
+#'   `options(energyRt.process_column = FALSE)` changes the default.
 #' @param parameters if TRUE, parameters will be included in the search and returned if found.
 #' @param variables if TRUE, variables will be included in the search and returned if found.
 #' @param maps if TRUE, map-type parameters (membership mappings, no `value` column) are also returned.
@@ -269,7 +274,7 @@ getData.scenario <- function(
     merge = FALSE,
     timeframe = c("highest", "lowest", "all"),
     geoframe = c("finest", "coarsest", "all"),
-    process = FALSE,
+    process = options::opt("process_column"),
     parameters = TRUE,
     variables = TRUE,
     sets = FALSE,
@@ -304,18 +309,14 @@ getData.scenario <- function(
   if (!is.null(wyear) && !wyear_mean) arg$wyear <- as.character(wyear)
   argnam <- names(arg)
   stopifnot(!any(duplicated(argnam)))
-  # `process` takes either a logical -- rename the class id column to `process`
-  # -- or process name(s), which select AND rename. A character value is always
-  # a selection, so "T"/"TRUE"/"F"/"FALSE" are read as process names, not
-  # logicals. The regex form is `process_ =`, which reaches `...` untouched.
-  process_flt <- NULL
-  if (is.character(process)) {
-    process_flt <- process
-    process <- TRUE
-  }
-  process_rx <- any(grepl("^process_$", names(arg)))
-  if (process_rx) process <- TRUE
-  if (isTRUE(process)) {
+  # `process` is a logical, naming the id column, or process names; the regex
+  # form `process_` arrives in `...`. The selection is applied to the stored id
+  # column of each table, which is renamed at the end.
+  sel <- .process_selection(process, arg[["process_"]])
+  process <- sel$rename
+  arg[["process_"]] <- NULL
+  argnam <- names(arg)
+  if (process) {
     stopifnot(length(newNames) == length(unique(newNames)))
     newNamesDefault <- stats::setNames(
       rep("process", length(.process_dims)), .process_dims
@@ -463,12 +464,6 @@ getData.scenario <- function(
   } else {
     name_ <- NULL
   }
-  # A `process = "<name>"` selection becomes an ordinary exact filter on the
-  # `process` column, which the per-parameter loop below creates by renaming.
-  if (!is.null(process_flt)) {
-    if ("process" %in% names(arg)) stop("Duplicated parameters process")
-    arg$process <- process_flt
-  }
   ii <- grepl("_$", names(arg), ignore.case = ignore.case)
   flt_ <- arg[ii]
   flt <- arg[!ii]
@@ -492,8 +487,8 @@ getData.scenario <- function(
            "with `duals = TRUE`.", call. = FALSE)
     }
     return(.getdata_duals(object, name, duals = duals,
-                          flt = c(flt, flt_), merge = merge,
-                          asTibble = asTibble))
+                          flt = c(flt, flt_), sel = sel, newNames = newNames,
+                          merge = merge, asTibble = asTibble))
   }
 
   # a requested name that no scenario declares, as a parameter or a variable,
@@ -511,11 +506,14 @@ getData.scenario <- function(
     }
   }
 
+  if (length(sel$names)) .process_warn_unknown(sel$names, object)
+
   # Fishing for the data in scenarios
   ll <- list()
   parvar <- c(parameters = parameters, variables = variables)
   for (s in 1:length(object)) { # loop over scenarios
     sc <- names(object)[s]
+    sel_s <- .process_expand(sel, .scen_variants(object[[s]]))
     # Data availability: an un-interpolated scenario has no modInp parameters.
     # Solvedness is read off `@stage` OR off actual DATA rows -- `modOut`
     # pre-populates one empty `variable` per declared variable (so COUNTING
@@ -563,10 +561,7 @@ getData.scenario <- function(
         next
       }
       if (verbose) cat("Extracting data from", datype, "\n")
-      # `process` is not a dimension of any parameter or variable -- it is the
-      # class id column, renamed per frame below -- so pre-selecting on it would
-      # match nothing and silently empty the result.
-      nflt_find <- setdiff(nflt1, "process")
+      nflt_find <- nflt1
       if (length(nflt_find) > 0) {
         sets_names <- paste0("^", nflt_find, "$")
       } else {
@@ -680,27 +675,24 @@ getData.scenario <- function(
                 dat <- tryCatch(dplyr::filter(dat, .data[[k]] %in% .vals),
                                 error = function(e) dat)
               }
+              pc <- .process_col(names(dat))
+              if (length(sel_s$names) && length(pc)) {
+                .vals <- sel_s$names
+                dat <- tryCatch(dplyr::filter(dat, .data[[pc]] %in% .vals),
+                                error = function(e) dat)
+              }
               dat <- collect(dat)
             }
           }
           dim1 <- dim(dat)[1]
           if (is.null(dim1)) dim1 <- 0
           kk <- rep(TRUE, dim1)
-          # A `process` filter -- and `process = TRUE` -- needs the class id
-          # column to BE `process` while filtering; the generic rename at the end
-          # of the scenario loop runs too late. At most one process-class column
-          # can occur in one frame, which is what makes the union unambiguous.
-          if (isTRUE(process) && !is.null(dat)) {
-            pc <- intersect(names(dat), .process_dims)
-            if (length(pc) == 1L) {
-              names(dat)[names(dat) == pc] <- "process"
-            }
-            if ((!is.null(process_flt) || process_rx) &&
-                !("process" %in% names(dat))) {
-              # a selection cannot be honoured on a frame with no process
-              # dimension: drop it rather than return it unfiltered
-              kk <- rep(FALSE, dim1)
-            }
+          # a table without a process has nothing a selection can keep
+          if (sel_s$any && dim1 > 0) {
+            pc <- .process_col(names(dat))
+            kk <- if (length(pc)) {
+              .process_match(dat[[pc]], sel_s, ignore.case)
+            } else rep(FALSE, dim1)
           }
           if (length(nflt1) > 0) { # the data should be filtered
             if (dim1 > 0) { # data exists
@@ -709,7 +701,7 @@ getData.scenario <- function(
               for (st in prcl) { # selected sets (columns)
                 cl_ <- nflt0[grepl(st, nflt_, ignore.case = ignore.case)] # regex match of sets names (find all comm* etc.) for regex match selection
                 for (k in cl_) { # loop over sets for regex filtration
-                  kk <- kk & grepl(flt_[[paste0(k, "_")]], dat[[k]],
+                  kk <- kk & .grepl_any(flt_[[paste0(k, "_")]], dat[[k]],
                     ignore.case = ignore.case
                   )
                 }
@@ -852,11 +844,6 @@ getData.scenario <- function(
     ll <- ll[!ii]
   }
 
-  # Renaming sets
-  if (!is.null(newNames)) {
-    ll <- lapply(ll, function(x) renameSets(x, newNames))
-  }
-
   # Technology variant provenance: attach `base` / `vintage` / `cluster` from
   # `modInp@sets$tech_variant` so results can be analysed (or rolled up) by
   # vintage and cluster without ever parsing the mangled variant names.
@@ -901,6 +888,11 @@ getData.scenario <- function(
   # The weighted mean over the weather years, see `wyear`. After the
   # roll-ups: they are linear, and each weather year is rolled up on its own.
   if (wyear_mean && length(ll) > 0) ll <- .apply_wyear_mean(ll, object)
+
+  # Renaming sets, after the steps above, which read the model's own names
+  if (!is.null(newNames)) {
+    ll <- lapply(ll, function(x) renameSets(x, newNames))
+  }
 
   if (merge) {
     if (length(ll) == 1) {
@@ -1749,6 +1741,76 @@ getData.default <- function(object, ...) {
 # clusterable, which is correct for that job and wrong here.
 .process_dims <- c("tech", "stg", "trade", "sup", "dem", "imp", "impp", "expp")
 
+# Selection by process ########################################################
+
+# `by` with a class id column a table does not carry, as `tech`, read as the
+# `process` column it does.
+.process_by <- function(by, cols) {
+  if ("process" %in% cols) {
+    by[by %in% .process_dims & !by %in% cols] <- "process"
+  }
+  unique(by)
+}
+
+# The column of a table that names its process: the class id column, or
+# `process` where the parameter is indexed on it. character(0) without one.
+.process_col <- function(cols) {
+  pc <- intersect(c(.process_dims, "process"), cols)
+  if (length(pc)) pc[1] else character(0)
+}
+
+# TRUE where `x` matches any of the patterns.
+.grepl_any <- function(patterns, x, ignore.case = TRUE) {
+  x <- as.character(x)
+  Reduce(`|`, lapply(as.character(patterns), function(p)
+    grepl(p, x, ignore.case = ignore.case)), rep(FALSE, length(x)))
+}
+
+# The arguments `process` and `process_` as one selection: `rename` the id
+# column or not, the `names` and the `patterns` asked for. A character `process`
+# is always names, so "T" and "TRUE" are names too.
+.process_selection <- function(process, process_ = NULL) {
+  nms <- NULL
+  if (is.null(process)) process <- TRUE
+  if (is.factor(process)) process <- as.character(process)
+  if (is.character(process)) {
+    nms <- process
+    process <- TRUE
+  }
+  if (!is.logical(process) || length(process) != 1L || is.na(process)) {
+    stop("getData(): `process` is TRUE, FALSE or the names of processes.",
+         call. = FALSE)
+  }
+  list(rename = process || !is.null(process_), names = nms,
+       patterns = process_, any = !is.null(nms) || !is.null(process_))
+}
+
+# The selection with each name of a process declared with variants joined by the
+# names of its variants.
+.process_expand <- function(sel, prov) {
+  if (length(sel$names)) sel$names <- .variant_names(sel$names, prov)
+  sel
+}
+
+.process_match <- function(ids, sel, ignore.case = TRUE) {
+  ids <- as.character(ids)
+  ok <- rep(TRUE, length(ids))
+  if (!is.null(sel$names)) ok <- ids %in% sel$names
+  if (!is.null(sel$patterns)) ok <- ok & .grepl_any(sel$patterns, ids, ignore.case)
+  ok
+}
+
+# Names no scenario holds, as a process or as the base of variants.
+.process_warn_unknown <- function(nms, object) {
+  known <- unlist(lapply(object, function(s)
+    c(.process_levels(s), as.character(.scen_variants(s)$base))))
+  bad <- setdiff(nms, known)
+  if (!length(known) || !length(bad)) return(invisible())
+  warning("getData(): no process '", paste(bad, collapse = "', '"),
+          "' in scenario(s) '", paste(unique(names(object)), collapse = "', '"),
+          "'. Use `process_ =` to select by a pattern.", call. = FALSE)
+}
+
 .crs2int <- function(x) {
   # coerce to integer from factor or character
   if (is(x, "factor")) x <- as.character(x)
@@ -2549,7 +2611,7 @@ getObject.en_registry <- function(x, type = NULL, name = NULL, hash = NULL,
     col <- sub("_$", "", k)
     if (!(col %in% names(d))) next
     if (rgx) {
-      keep <- keep & grepl(flt[[k]], as.character(d[[col]]), ignore.case = ignore.case)
+      keep <- keep & .grepl_any(flt[[k]], d[[col]], ignore.case = ignore.case)
     } else {
       keep <- keep & (as.character(d[[col]]) %in% as.character(flt[[k]]))
     }
@@ -2608,7 +2670,8 @@ getObject.en_registry <- function(x, type = NULL, name = NULL, hash = NULL,
 }
 
 .getData_object <- function(obj, name = NULL, ..., merge = FALSE,
-                            interpolate = FALSE, years = NULL, process = FALSE,
+                            interpolate = FALSE, years = NULL,
+                            process = options::opt("process_column"),
                             class = NULL,
                             asTibble = TRUE, ignore.case = TRUE, verbose = FALSE) {
   cls <- class(obj)[1]
@@ -2628,22 +2691,14 @@ getObject.en_registry <- function(x, type = NULL, name = NULL, hash = NULL,
   df_slots <- names(sl_types)[sl_types == "data.frame"]
   if (!is.null(name)) df_slots <- df_slots[df_slots %in% name]
   flt <- list(...)
-  # Same contract as the scenario method: a character `process` selects and
-  # renames; TRUE only renames. Translated onto the object's own id column,
-  # since that is what `.filter_object_df()` sees.
-  if (is.character(process)) {
-    if (!is.na(dim_nm)) flt[[dim_nm]] <- process
-    process <- TRUE
-  }
-  if (!is.null(flt$process) && !is.na(dim_nm)) {
-    flt[[dim_nm]] <- flt$process
-    flt$process <- NULL
-    process <- TRUE
-  }
-  if (!is.null(flt$process_) && !is.na(dim_nm)) {
-    flt[[paste0(dim_nm, "_")]] <- flt$process_
-    flt$process_ <- NULL
-    process <- TRUE
+  # Same contract as the scenario method. An object that is not a process, a
+  # commodity or a weather, has none to select and no column to rename.
+  sel <- .process_selection(process, flt[["process_"]])
+  flt[["process_"]] <- NULL
+  is_proc <- dim_nm %in% .process_dims
+  process <- sel$rename && is_proc
+  if (sel$any && !(is_proc && .process_match(obj_name, sel, ignore.case))) {
+    return(if (merge) .getdata_empty(TRUE, asTibble) else list())
   }
 
   out <- list()
@@ -2662,7 +2717,7 @@ getObject.en_registry <- function(x, type = NULL, name = NULL, hash = NULL,
     out[[s]] <- d
   }
 
-  if (isTRUE(process) && !is.na(dim_nm)) {
+  if (process) {
     out <- lapply(out, function(d) {
       if (dim_nm %in% names(d)) names(d)[names(d) == dim_nm] <- "process"
       d
@@ -2683,7 +2738,8 @@ getObject.en_registry <- function(x, type = NULL, name = NULL, hash = NULL,
 
 # Container extractor: stack the requested slot(s) across all contained objects.
 .getData_container <- function(obj, name = NULL, ..., merge = FALSE,
-                               interpolate = FALSE, years = NULL, process = FALSE,
+                               interpolate = FALSE, years = NULL,
+                               process = options::opt("process_column"),
                                class = NULL,
                                asTibble = TRUE, ignore.case = TRUE, verbose = FALSE) {
   # Resolved before the guard below, so a refused `class =` is not swallowed.
@@ -2705,6 +2761,15 @@ getObject.en_registry <- function(x, type = NULL, name = NULL, hash = NULL,
   comm_sel <- list(...)[["comm"]]
   if (length(objs) && !is.null(comm_sel)) {
     objs <- objs[.gd_comm_keep(objs, as.character(comm_sel), obj)]
+  }
+  if (is.character(process)) {
+    known <- vapply(getObjects(obj, class = c()), function(o) o@name, "")
+    bad <- setdiff(process, known)
+    if (length(bad)) {
+      warning("getData(): no process '", paste(bad, collapse = "', '"),
+              "' in '", obj@name, "'. Use `process_ =` to select by a pattern.",
+              call. = FALSE)
+    }
   }
   if (length(objs) == 0) {
     return(if (merge) {

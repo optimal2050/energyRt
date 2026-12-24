@@ -84,7 +84,7 @@ test_that("a cumulative supply reserve is debited across steps", {
   res <- solve_recursive(mod, name = "bd", verbose = FALSE)
   expect_true(all(res$steps$status == "solved"))
   sup <- my_by_year(res, "vSupOut", yrs) # CHEAP + BACK, but BACK is costly
-  d <- getData(res, "vSupOut", merge = TRUE)
+  d <- getData(res, "vSupOut", merge = TRUE, process = FALSE)
   cheap <- d[d$sup == "CHEAP", , drop = FALSE]
   cheap_by_year <- stats::setNames(rep(0, 3), as.character(yrs))
   agg <- tapply(cheap$value, as.character(cheap$year), sum)
@@ -159,7 +159,7 @@ test_that("stitching: each year exactly once, incl. with overlap", {
 
   res <- solve_recursive(my_mod(years = yrs, name = "st"),
                       name = "st", overlap = 1L, verbose = FALSE)
-  d <- getData(res, "vTechCap", merge = TRUE)
+  d <- getData(res, "vTechCap", merge = TRUE, process = FALSE)
   expect_identical(sort(unique(d$year)), yrs)
   expect_false(any(duplicated(d[, c("tech", "region", "year")])))
   # a decided year comes from the step that decided it, not from look-ahead

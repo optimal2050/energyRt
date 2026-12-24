@@ -42,7 +42,7 @@ sc_obj <- function(m, nm) getData(sc_solve(m, nm), "vObjective",
 
 # Non-zero rows of a variable, keyed by the object name.
 sc_by <- function(s, v, key) {
-  d <- as.data.frame(getData(s, v, merge = TRUE))
+  d <- as.data.frame(getData(s, v, merge = TRUE, process = FALSE))
   d <- d[abs(d$value) > 1e-9, ]
   setNames(round(d$value, 6), as.character(d[[key]]))
 }
@@ -220,7 +220,7 @@ test_that("a split reserve does NOT multiply the resource", {
   }
   tot <- function(nm, nst) {
     d <- as.data.frame(getData(sc_solve(mk(nm, nst), nm), "vSupReserve",
-                               merge = TRUE))
+                               merge = TRUE, process = FALSE))
     sum(d$value[grepl("^SUPR", d$sup)])
   }
   expect_equal(tot("sc7", 1), 100)

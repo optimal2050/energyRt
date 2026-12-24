@@ -92,7 +92,7 @@ vt_solve <- function(scen) {
 
 # Peak total capacity of the variants of `base` in one region.
 vt_cap <- function(sol, base, region) {
-  d <- suppressMessages(getData(sol, "vTechCap", merge = TRUE))
+  d <- suppressMessages(getData(sol, "vTechCap", merge = TRUE, process = FALSE))
   d <- d[grepl(paste0("^", base), d$tech) & d$region == region, , drop = FALSE]
   if (nrow(d) == 0) return(0)
   max(stats::aggregate(list(v = d$value), by = list(y = d$year), FUN = sum)$v)

@@ -73,7 +73,7 @@ cc_interp <- function(mod, name = "cc_i") {
 cc_solve <- function(mod, name) {
   s <- suppressMessages(suppressWarnings(solve_model(
     mod, name = name, ondisk = FALSE, overwrite = TRUE, verbose = FALSE)))
-  inp <- suppressWarnings(getData(s, "vTechInp", merge = TRUE))
+  inp <- suppressWarnings(getData(s, "vTechInp", merge = TRUE, process = FALSE))
   list(obj = getData(s, "vObjective", merge = TRUE)$value[1],
        draw = stats::aggregate(value ~ tech + comm, inp, sum))
 }
@@ -344,7 +344,7 @@ test_that("a region-scoped tier set resolves its commodity end to end", {
   scen <- expect_no_error(suppressMessages(suppressWarnings(
     interpolate_model(mod, name = "cc_rs", ondisk = FALSE))))
   # each supply variant emits its OWN tier, in both regions
-  ava <- as.data.frame(getData(scen, "pSupAva", merge = TRUE))
+  ava <- as.data.frame(getData(scen, "pSupAva", merge = TRUE, process = FALSE))
   pairs <- unique(ava[, c("sup", "comm", "region")])
   expect_equal(pairs$comm[pairs$sup == "RES_LAND_CL01"][1], "LAND_CL01")
   expect_setequal(pairs$region[pairs$sup == "RES_LAND_CL01"], regs)

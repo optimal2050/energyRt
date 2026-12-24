@@ -307,7 +307,7 @@ panels:
             name = "BY_PAIR", samples = PAIRS,
             solver = solver_options$glpk)
           sample_summary(BY_PAIR,
-            name = "vTechCap", by = "tech")
+            name = "vTechCap", by = "process")
         eval: false
 
 see_also: [space, storage, timescales]

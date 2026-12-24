@@ -365,6 +365,16 @@ options::define_option(
 )
 
 options::define_option(
+  "process_column",
+  desc = paste(
+    "The default of `getData(process = )`: TRUE names the column of a process",
+    "`process` whatever its class, FALSE keeps `tech`, `stg`, `trade`, `sup`,",
+    "`dem`, `imp` and `expp`. For scripts written for the latter."
+  ),
+  default = TRUE
+)
+
+options::define_option(
   "map_rules",
   desc = paste(
     "Build mapping parameters from the declared rules rather than the",

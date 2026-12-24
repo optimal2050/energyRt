@@ -200,6 +200,12 @@ Threads for the data.table operations interpolation runs. \code{0} means data.ta
 \item{envvar: }{ENERGYRT_THREADS (evaluated if possible, raw string otherwise)}
 }}
 
+\item{process_column}{\describe{
+The default of \code{getData(process = )}: TRUE names the column of a process \code{process} whatever its class, FALSE keeps \code{tech}, \code{stg}, \code{trade}, \code{sup}, \code{dem}, \code{imp} and \code{expp}. For scripts written for the latter.\item{default: }{\preformatted{TRUE}}
+\item{option: }{energyRt.process_column}
+\item{envvar: }{ENERGYRT_PROCESS_COLUMN (evaluated if possible, raw string otherwise)}
+}}
+
 \item{map_rules}{\describe{
 Build mapping parameters from the declared rules rather than the hand-written builders.\item{default: }{\preformatted{TRUE}}
 \item{option: }{energyRt.map_rules}

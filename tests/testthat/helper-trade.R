@@ -67,7 +67,7 @@ tr_obj <- function(mod) getData(tr_solve(mod), "vObjective", merge = TRUE)$value
 # Non-zero flows as a named vector keyed "src->dst", so an assertion reads as
 # the physical statement it is.
 tr_flows <- function(sol) {
-  d <- as.data.frame(getData(sol, "vTradeIr", merge = TRUE))
+  d <- as.data.frame(getData(sol, "vTradeIr", merge = TRUE, process = FALSE))
   d <- d[d$value != 0, ]
   if (!nrow(d)) return(setNames(numeric(0), character(0)))
   setNames(round(d$value, 6), paste0(d$src, "->", d$dst))
@@ -161,7 +161,7 @@ tr_mesh_many <- function(cap = 10, trade = NULL, name = "mesh3") {
 # Total flow on every leg, keyed "src->dst", summed across objects so the two
 # packagings are directly comparable.
 tr_mesh_flows <- function(sol) {
-  d <- as.data.frame(getData(sol, "vTradeIr", merge = TRUE))
+  d <- as.data.frame(getData(sol, "vTradeIr", merge = TRUE, process = FALSE))
   d <- d[d$value > 1e-9, ]
   if (!nrow(d)) return(setNames(numeric(0), character(0)))
   k <- paste0(d$src, "->", d$dst)

@@ -1010,9 +1010,9 @@ print.solution_verification <- function(x, detail = c("full", "issues"), ...) {
   cls <- class(obj)[1]
   mp <- .param_interp_map()
   sl <- tryCatch(
-    getData(obj, interpolate = TRUE, years = years, merge = FALSE),
+    getData(obj, interpolate = TRUE, years = years, merge = FALSE, process = FALSE),
     error = function(e) NULL)
-  raw <- tryCatch(getData(obj, merge = FALSE), error = function(e) NULL)
+  raw <- tryCatch(getData(obj, merge = FALSE, process = FALSE), error = function(e) NULL)
   if (is.null(sl) || !is.list(sl) || is.data.frame(sl)) return(list())
   out <- list()
   for (snm in names(sl)) {

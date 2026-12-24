@@ -77,7 +77,7 @@ paths. For solved scenarios, query a focused table with `getData()` and build a
 custom `ggplot` when the reporting question is specific.
 
 ```{r plot-result, eval = FALSE}
-ggplot(gen, aes(year, value, fill = tech)) +
+ggplot(gen, aes(year, value, fill = process)) +
   geom_col() +
   facet_wrap(vars(region)) +
   labs(x = NULL, y = "Electricity generation")

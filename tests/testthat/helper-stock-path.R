@@ -26,7 +26,7 @@ SP_YEARS <- c(2020L, 2021L, 2022L)
 # Value by milestone, as a named vector; absent (default-valued) years are
 # reported as 0 so a schedule that reaches nothing reads as nothing.
 sp_by_year <- function(sol, name) {
-  d <- getData(sol, name, merge = TRUE)
+  d <- getData(sol, name, merge = TRUE, process = FALSE)
   out <- stats::setNames(rep(0, length(SP_YEARS)), as.character(SP_YEARS))
   if (is.null(d) || nrow(d) == 0) return(out)
   out[as.character(d$year)] <- round(d$value, 6)

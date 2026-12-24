@@ -302,7 +302,7 @@
 .levcost_trade_extract <- function(sc, ctx) {
   years <- ctx$hor_years
   get <- function(v) tryCatch({
-    d <- getData(sc, name = v, merge = TRUE, drop.zeros = FALSE,
+    d <- getData(sc, name = v, merge = TRUE, process = FALSE, drop.zeros = FALSE,
                  timeframe = "lowest", wyear = "mean")
     if (is.null(d) || nrow(d) == 0) return(NULL)
     as.data.frame(d)

@@ -27,6 +27,12 @@ continue. Upgrading from 0.50 is not a drop-in: see *Breaking changes*.
 
 ## New features
 
+* `getData(process = )` takes process names, and a base name selects all its variants; `process_ = ` takes regular expressions. Several of either can be given, and both together. A name the scenario does not have is reported.
+
+* `getData()` applies a filter on a class column, such as `tech_ = "^EWIN"`, also when the column is returned as `process`; it returned every row.
+
+* `getData(process = )` selects among the duals of a variable (`duals = TRUE`).
+
 * `levcost()` counts the taxes and subsidies in `repo`, in the model or in the solved scenario, as the components `tax` and `subsidy`; it left them out. `levies = FALSE` prices without them.
 
 * `levcost()` of a trade counts the commodity sent at `price` or `fuel_costs`, and the auxiliary inputs at `fuel_costs` or the price of their supply, as the component `input`; it left them out. The auxiliary inputs of a storage are counted in the same way.
@@ -946,6 +952,8 @@ continue. Upgrading from 0.50 is not a drop-in: see *Breaking changes*.
   the same region and timeslice (hourly matching, not unbundling).
 
 ## Breaking changes
+
+* `getData()` returns the process in one column, `process`, for every class of process. `process = FALSE` gives the columns `tech`, `stg`, `trade`, `sup`, `dem`, `imp` and `expp` of before; `options(energyRt.process_column = FALSE)` does so for a session.
 
 * Three `config` slots are renamed, with the `newModel()` and `update()` arguments of the same name: `variant_prefix` is `variantPrefix`, `objweight` is `objectiveWeights` and `wyear` is `weatherYear`. `wyear =` stays as the short name of `weatherYear =` in `newModel()`, `interpolate_model()` and `build_topia()`; the `wyear` column is unchanged. A model saved earlier keeps its values.
 

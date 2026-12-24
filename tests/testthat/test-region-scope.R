@@ -43,7 +43,7 @@ test_that("a region-restricted supply does not serve the region it excludes", {
   skip_if_no_solver()
   sol <- solve_scenario(interpolate_model(rs_model("R1"), name = "rs_glpk"))
 
-  out <- as.data.frame(getData(sol, "vSupOut", merge = TRUE))
+  out <- as.data.frame(getData(sol, "vSupOut", merge = TRUE, process = FALSE))
   out <- out[out$value != 0, ]
   # SUP appears only in R1; R2's demand is met by the expensive fallback.
   expect_setequal(unique(out$region[out$sup == "SUP"]), "R1")

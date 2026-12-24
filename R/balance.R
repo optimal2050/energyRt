@@ -118,7 +118,8 @@
 # One getData() read, NULL when it holds nothing. The filters travel as set
 # arguments, and only when given: a NULL `region` must mean "every region".
 .balance_get <- function(object, vars, commodity, flt, timeframe) {
-  arg <- c(list(object, vars, merge = TRUE, timeframe = timeframe), flt)
+  arg <- c(list(object, vars, merge = TRUE, process = FALSE,
+                timeframe = timeframe), flt)
   if (!is.null(commodity)) arg$comm <- commodity
   d <- tryCatch(do.call(getData, arg), error = function(e) NULL)
   if (is.null(d) || !NROW(d) || !all(c("name", "value") %in% names(d))) {
@@ -152,7 +153,7 @@
 # A parameter's value at each row of `d`, `default` where it declares none.
 # A key the parameter leaves entirely unset is not joined on.
 .balance_param <- function(object, param, d, keys, default = 1) {
-  p <- tryCatch(getData(object, param, merge = TRUE), error = function(e) NULL)
+  p <- tryCatch(getData(object, param, merge = TRUE, process = FALSE), error = function(e) NULL)
   out <- rep(default, nrow(d))
   if (is.null(p) || !NROW(p) || !("value" %in% names(p))) return(out)
   p <- as.data.frame(p, stringsAsFactors = FALSE)
@@ -587,7 +588,7 @@
   ent$level <- NA_real_
   # a column is one weather year's, so the levels are read with the weather
   # years apart, whatever `wyear` selects among the rows
-  arg0 <- list(object, merge = TRUE, wyear = NULL)
+  arg0 <- list(object, merge = TRUE, process = FALSE, wyear = NULL)
   for (sym in unique(stats::na.omit(ent$variable))) {
     w <- which(ent$variable == sym)
     d <- dn$dim[dn$symbol == sym][order(dn$position[dn$symbol == sym])]

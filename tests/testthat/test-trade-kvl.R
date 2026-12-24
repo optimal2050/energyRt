@@ -55,7 +55,7 @@ kvl_obj <- function(s, ...) getData(
 
 kvl_flows <- function(s) {
   d <- as.data.frame(getData(suppressMessages(solve_scenario(s)), "vTradeIr",
-                             merge = TRUE))
+                             merge = TRUE, process = FALSE))
   d <- d[d$value > 1e-9, ]
   setNames(round(d$value, 4), paste0(d$src, "->", d$dst))
 }
@@ -300,7 +300,7 @@ test_that("a tranched network solves to the same LINE-level flows", {
                                                  name = "kvt3", kvl = TRUE))
   line_flows <- function(s) {
     d <- as.data.frame(getData(suppressMessages(solve_scenario(s)), "vTradeIr",
-                               merge = TRUE))
+                               merge = TRUE, process = FALSE))
     d <- d[d$value > 1e-9, ]
     # Sum the tranches back up to their line.
     k <- paste0(sub("_CL.*$", "", d$trade), ":", d$src, "->", d$dst)

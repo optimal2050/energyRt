@@ -120,7 +120,7 @@ en_factors_to_characters <- function(x, scenario = NULL) {
 
 # Every process name of a problem, across the process-class id dimensions.
 # `getData(process = TRUE)` renames whichever of those a table carries to
-# `process` (R/get_data.R:643), so two results about different classes line up
+# `process`, so two results about different classes line up
 # only if their `process` factor shares one level set -- which is the whole
 # point of asking for factors there.
 .process_levels <- function(x) {

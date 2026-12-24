@@ -69,7 +69,7 @@ test_that("fx_equ does not change the solution (GLPK)", {
   on <- .fork_solve(fx_interp("fx_glpk_on", TRUE), solver_options$glpk)
   off <- .fork_solve(fx_interp("fx_glpk_off", FALSE), solver_options$glpk)
   expect_equal(.fork_objective(on), .fork_objective(off), tolerance = 1e-8)
-  o <- as.data.frame(getData(on, "vTechOut", merge = TRUE))
+  o <- as.data.frame(getData(on, "vTechOut", merge = TRUE, process = FALSE))
   w <- o[o$tech == "WIND", ]
   expect_equal(sum(w$value), sum(100 * c(0.2, 0.9, 0.5, 0.1) * 0.25), tolerance = 1e-6)
 })

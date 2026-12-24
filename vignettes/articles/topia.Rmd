@@ -267,7 +267,7 @@ open_project(tempdir())
 BY_SAMPLE <- solve_by_sample(TOPIA_Z4, name = "BY_SAMPLE",
                              samples = DAY_SAMPLES,
                              solver = solver_options$mm_highs)
-sample_summary(BY_SAMPLE, "vTechCap", by = "tech")
+sample_summary(BY_SAMPLE, "vTechCap", by = "process")
 ```
 
 # Reports

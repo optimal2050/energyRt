@@ -215,7 +215,7 @@ test_that("a group afs.up caps the fleet's annual utilisation", {
                                         afs.up = 0.3))
   expect_length(sc@modInp@user_constraints, 1L)
   sol <- vt_solve(sc)
-  a <- suppressMessages(getData(sol, "vTechAct", merge = TRUE))
+  a <- suppressMessages(getData(sol, "vTechAct", merge = TRUE, process = FALSE))
   a <- a[grepl("^EWIN", a$tech) & a$region == "R1", ]
   act <- sum(a$value[a$year == min(a$year)])
   cap <- vt_cap(sol, "EWIN", "R1")
@@ -231,7 +231,7 @@ test_that("a group af.up caps every timeslice against summed capacity", {
     # one constraint per timeslice of the calendar (ANNUAL + four seasons)
     expect_gt(length(sc@modInp@user_constraints), 1L)
     sol <- vt_solve(sc)
-    a <- suppressMessages(getData(sol, "vTechAct", merge = TRUE))
+    a <- suppressMessages(getData(sol, "vTechAct", merge = TRUE, process = FALSE))
     a <- a[grepl("^EWIN", a$tech) & a$region == "R1", ]
     a <- a[a$year == min(a$year), ]
     p <- stats::aggregate(list(v = a$value), by = list(s = a$timeslice), FUN = sum)

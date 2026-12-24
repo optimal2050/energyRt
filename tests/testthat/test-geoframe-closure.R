@@ -71,14 +71,14 @@ test_that("the sub-regional coal plants run on the national fuel", {
   scen <- gc_interp(gc_model("gc_s"), "gc_s")
   scen <- .fork_solve(scen, solver_options$glpk)
   expect_true(verify_solution(scen)$ok)
-  act <- as.data.frame(getData(scen, "vTechAct", merge = TRUE))
+  act <- as.data.frame(getData(scen, "vTechAct", merge = TRUE, process = FALSE))
   # R2 has no gas, so its demand can only be met by the coal plant there
   expect_gt(sum(act$value[act$tech == "ECOA" & act$region == "R2"]), 0)
   expect_equal(sum(act$value[act$tech == "EGAS" & act$region == "R2"]), 0)
   # the coal they burn is SUPPLIED -- drawn through the national balance and
   # paid for, not free: supply out equals the plants' input
-  inp <- as.data.frame(getData(scen, "vTechInp", merge = TRUE))
-  sup <- as.data.frame(getData(scen, "vSupOut", merge = TRUE))
+  inp <- as.data.frame(getData(scen, "vTechInp", merge = TRUE, process = FALSE))
+  sup <- as.data.frame(getData(scen, "vSupOut", merge = TRUE, process = FALSE))
   expect_gt(sum(sup$value[sup$comm == "COA"]), 0)
   expect_equal(sum(sup$value[sup$comm == "COA"]),
                sum(inp$value[inp$comm == "COA"]), tolerance = 1e-6)
@@ -128,9 +128,9 @@ test_that("demand is met by the sub-regional plants, not by unpriced imports", {
   skip_if_no_solver()
   scen <- .fork_solve(gc_interp(gc_import_model("gci_s"), "gci_s"), solver_options$glpk)
   expect_true(verify_solution(scen)$ok)
-  imp <- getData(scen, "vImportRow", merge = TRUE)
+  imp <- getData(scen, "vImportRow", merge = TRUE, process = FALSE)
   expect_true(is.null(imp) || nrow(imp) == 0 || sum(imp$value) < 1e-6)
-  out <- as.data.frame(getData(scen, "vTechOut", merge = TRUE))
+  out <- as.data.frame(getData(scen, "vTechOut", merge = TRUE, process = FALSE))
   expect_gt(sum(out$value[out$tech == "ECOA"]), 0)
 })
 

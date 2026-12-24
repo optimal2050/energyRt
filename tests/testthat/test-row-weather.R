@@ -58,7 +58,7 @@ rw_solve <- function(scen, engine = "glpk") {
 }
 
 rw_flow <- function(s, var, key, name, wyear = NULL) {
-  d <- as.data.frame(getData(s, var, merge = TRUE))
+  d <- as.data.frame(getData(s, var, merge = TRUE, process = FALSE))
   d <- d[as.character(d[[key]]) == name, , drop = FALSE]
   if (!is.null(wyear)) d <- d[as.character(d$wyear) == wyear, , drop = FALSE]
   v <- d$value[match(c("WIN", "SUM"), as.character(d$timeslice))]
@@ -177,7 +177,7 @@ test_that("each price step takes its own factor", {
                             demand = data.frame(timeslice = c("WIN", "SUM"), demand = 10)),
                   imp, newImport("BACKUP", commodity = "ELC", import = data.frame(price = 100)),
                   rw_wth())
-  d <- as.data.frame(getData(rw_solve(rw_interp(mod)), "vImportRow", merge = TRUE))
+  d <- as.data.frame(getData(rw_solve(rw_interp(mod)), "vImportRow", merge = TRUE, process = FALSE))
   d <- d[grepl("^BORDER", d$imp), ]
   v <- tapply(d$value, paste(sub(".*(.)$", "\\1", d$imp), d$timeslice), sum)
   expect_equal(as.numeric(v[c("A WIN", "A SUM", "B WIN", "B SUM")]), c(2, 4, 2, 2))
@@ -236,7 +236,7 @@ test_that("aggregating regions keeps the series and refuses a common limit", {
   agg <- function(m) suppressMessages(aggregate_model_regions(m, level = "ZONE"))
   expect_error(agg(build(reserve = 9)), "cumulative limit")
   skip_if_no_solver()
-  d <- as.data.frame(getData(rw_solve(rw_interp(agg(build()))), "vImportRow", merge = TRUE))
+  d <- as.data.frame(getData(rw_solve(rw_interp(agg(build()))), "vImportRow", merge = TRUE, process = FALSE))
   d <- d[grepl("^BORDER", d$imp), ]
   expect_equal(sum(d$value[d$timeslice == "WIN"]), 3)
   expect_equal(sum(d$value[d$timeslice == "SUM"]), 4.5)

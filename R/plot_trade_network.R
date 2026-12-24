@@ -228,7 +228,7 @@ gg_trade_network <- function(object, map = NULL,
 # value = "capacity": solved vTradeCap per trade, spread over its pairs
 #' @noRd
 .tn_capacity <- function(scen, routes, year) {
-  d <- as.data.frame(getData(scen, "vTradeCap", merge = TRUE))
+  d <- as.data.frame(getData(scen, "vTradeCap", merge = TRUE, process = FALSE))
   if (!nrow(d)) stop("gg_trade_network: no vTradeCap in the scenario.", call. = FALSE)
   y <- .tn_year(d$year, year)
   d <- d[d$year %in% y, , drop = FALSE]
@@ -250,7 +250,7 @@ gg_trade_network <- function(object, map = NULL,
   annual <- identical(toupper(timeslice), "ANNUAL")
   # an annual flow is the mean over the weather years, an hourly one is the
   # first weather year's
-  d <- as.data.frame(getData(scen, "vTradeIr", merge = TRUE,
+  d <- as.data.frame(getData(scen, "vTradeIr", merge = TRUE, process = FALSE,
                              wyear = .mix_wyear(scen, native = !annual),
                              timeframe = if (annual) "lowest" else "all"))
   if (!nrow(d)) stop("gg_trade_network: no vTradeIr in the scenario.", call. = FALSE)

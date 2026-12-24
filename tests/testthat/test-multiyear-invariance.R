@@ -108,7 +108,7 @@ test_that("ncap.up bounds the ANNUAL build rate at every granularity", {
               varom = data.frame(varom = 100),
               capacity = data.frame(cap.fx = IV_DEMAND)),
       g = g, name = "ivnc"), paste0("ivnc_g", g))
-    d <- suppressMessages(getData(sol, "vTechCap", merge = TRUE))
+    d <- suppressMessages(getData(sol, "vTechCap", merge = TRUE, process = FALSE))
     d <- d[d$tech == "E1", , drop = FALSE]
     cap_final <- sum(d$value[d$year == max(d$year)])
     expect_equal(cap_final, 10, tolerance = 1e-9,
@@ -117,7 +117,7 @@ test_that("ncap.up bounds the ANNUAL build rate at every granularity", {
     expect_equal(sum(d$value[d$year == min(d$year)]), g, tolerance = 1e-9,
                  info = sprintf("standing at the first milestone, g=%d", g))
     # total capacity built = sum(rate x periodLen) must also be 10
-    nc <- suppressMessages(getData(sol, "vTechNewCap", merge = TRUE))
+    nc <- suppressMessages(getData(sol, "vTechNewCap", merge = TRUE, process = FALSE))
     nc <- nc[nc$tech == "E1", , drop = FALSE]
     expect_equal(sum(nc$value) * g, 10, tolerance = 1e-9,
                  info = sprintf("built total = sum(rate) x len, g=%d", g))

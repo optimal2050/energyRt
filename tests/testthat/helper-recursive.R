@@ -154,9 +154,9 @@ my_vin_mod <- function(years = 2020:2022, name = "myv") {
 # value of a variable by year, 0-filled over the given years
 my_by_year <- function(res_or_scen, name, years) {
   d <- if (inherits(res_or_scen, "recursive")) {
-    getData(res_or_scen, name, merge = TRUE)
+    getData(res_or_scen, name, merge = TRUE, process = FALSE)
   } else {
-    suppressMessages(getData(res_or_scen, name, merge = TRUE))
+    suppressMessages(getData(res_or_scen, name, merge = TRUE, process = FALSE))
   }
   out <- stats::setNames(rep(0, length(years)), as.character(years))
   if (!is.null(d) && nrow(d)) {

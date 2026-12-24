@@ -23,8 +23,8 @@ test_that("a folded solve returns a scenario without the artificial members", {
 
   # every folded parameter reads back as the unfolded build has it
   for (nm in names(fold_folded(s))) {
-    a <- fold_norm(getData(s, nm, merge = TRUE)[, -(1:2)])
-    b <- fold_norm(getData(uf, nm, merge = TRUE)[, -(1:2)])
+    a <- fold_norm(getData(s, nm, merge = TRUE, process = FALSE)[, -(1:2)])
+    b <- fold_norm(getData(uf, nm, merge = TRUE, process = FALSE)[, -(1:2)])
     expect_equal(a, b, label = nm, ignore_attr = TRUE)
   }
 

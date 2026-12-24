@@ -42,7 +42,7 @@ lt_solve <- function(m, nm) suppressMessages(
   solve_scenario(suppressMessages(interpolate_model(m, name = nm))))
 
 lt_flows <- function(s) {
-  d <- as.data.frame(getData(s, "vTradeIr", merge = TRUE))
+  d <- as.data.frame(getData(s, "vTradeIr", merge = TRUE, process = FALSE))
   d <- d[d$value > 1e-9, ]
   setNames(round(d$value, 6), as.character(d$trade))
 }
@@ -201,7 +201,7 @@ test_that("investable tranche capacities are tied to the declared shares", {
   expect_true(any(grepl("^VS", names(scen@modInp@user_constraints))))
 
   cp <- as.data.frame(getData(suppressMessages(solve_scenario(scen)), "vTradeCap",
-                              merge = TRUE))
+                              merge = TRUE, process = FALSE))
   caps <- setNames(round(cp$value, 6), as.character(cp$trade))
   expect_equal(unname(caps["L_CLT1"]), unname(caps["L_CLT2"]))
   expect_gt(unname(caps["L_CLT1"]), 0)
@@ -282,7 +282,7 @@ test_that("`ava.*` on a tranched line needs TOTAL, and splitting is wrong", {
   flows <- function(nm, avarows) {
     s <- suppressMessages(solve_scenario(suppressMessages(
       interpolate_model(mk(nm, avarows), name = nm))))
-    d <- as.data.frame(getData(s, "vTradeIr", merge = TRUE))
+    d <- as.data.frame(getData(s, "vTradeIr", merge = TRUE, process = FALSE))
     d <- d[d$value > 1e-9, ]
     setNames(round(d$value, 6), as.character(d$trade))
   }
@@ -352,7 +352,7 @@ test_that("`af.*` on a tranched line has the same problem, and the same fix", {
   flows <- function(nm, afrows) {
     s <- suppressMessages(solve_scenario(suppressMessages(
       interpolate_model(mk(nm, afrows), name = nm))))
-    d <- as.data.frame(getData(s, "vTradeIr", merge = TRUE))
+    d <- as.data.frame(getData(s, "vTradeIr", merge = TRUE, process = FALSE))
     d <- d[d$value > 1e-9, ]
     setNames(round(d$value, 6), as.character(d$trade))
   }

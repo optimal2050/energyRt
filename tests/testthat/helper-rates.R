@@ -55,13 +55,13 @@ rt_solve <- function(scen) {
 
 # A parameter's values as a plain vector, or by year.
 rt_val <- function(scen, par) {
-  d <- suppressMessages(suppressWarnings(getData(scen, par, merge = TRUE)))
+  d <- suppressMessages(suppressWarnings(getData(scen, par, merge = TRUE, process = FALSE)))
   if (is.null(d) || nrow(d) == 0) return(numeric())
   unique(round(d$value, 6))
 }
 
 rt_by_year <- function(scen, par) {
-  d <- suppressMessages(suppressWarnings(getData(scen, par, merge = TRUE)))
+  d <- suppressMessages(suppressWarnings(getData(scen, par, merge = TRUE, process = FALSE)))
   if (is.null(d) || nrow(d) == 0) return(numeric())
   stats::setNames(round(d$value, 4), as.character(d$year))
 }

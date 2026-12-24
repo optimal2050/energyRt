@@ -1666,7 +1666,7 @@ setMethod("levcost", "scenario", function(object, comm, name, ...) {
   grp <- pv[pv$carrier %in% pv$carrier[i], , drop = FALSE]
   key <- c(technology = "tech", storage = "stg", trade = "trade")[[cls]]
   var <- c(technology = "vTechCap", storage = "vStorageOutCap", trade = "vTradeCap")[[cls]]
-  args <- list(scen, var, merge = TRUE)
+  args <- list(scen, var, merge = TRUE, process = FALSE)
   args[[key]] <- as.character(grp$name)
   cap <- tryCatch(do.call(getData, args), error = function(e) NULL)
   if (is.null(cap) || !nrow(cap)) return(NULL)
@@ -1692,7 +1692,7 @@ setMethod("levcost", "scenario", function(object, comm, name, ...) {
 
 .levcost_scen_get <- function(scen, var, index, name) {
   if (is.null(var)) return(NULL)
-  args <- list(scen, var, merge = TRUE, timeframe = "lowest")
+  args <- list(scen, var, merge = TRUE, process = FALSE, timeframe = "lowest")
   args[[index]] <- name
   tryCatch(do.call(getData, args), error = function(e) NULL)
 }
@@ -2319,7 +2319,7 @@ levcost_chain_ <- function(
 
   # ── 12. Extract results ───────────────────────────────────────────────────
   sfget <- function(v) tryCatch({
-    d <- getData(scen, name = v, merge = TRUE, drop.zeros = FALSE,
+    d <- getData(scen, name = v, merge = TRUE, process = FALSE, drop.zeros = FALSE,
                  timeframe = "lowest", wyear = "mean")   # annual totals; see .levcost_scenario_fuel
     if (is.null(d) || nrow(d) == 0) return(NULL)
     as.data.frame(d)
@@ -3522,7 +3522,7 @@ Price it with `timeframe = \"native\"` and a matching `calendar = `.",
                                reg_filter = NULL, tech_label = tech_name,
                                region_label = region) {
     sfget <- function(v) tryCatch({
-      d <- getData(sc, name = v, merge = TRUE, drop.zeros = FALSE,
+      d <- getData(sc, name = v, merge = TRUE, process = FALSE, drop.zeros = FALSE,
                    timeframe = "lowest", wyear = "mean")   # annual totals; see .levcost_scenario_fuel
       if (is.null(d) || nrow(d) == 0) return(NULL)
       d <- as.data.frame(d)
@@ -4053,7 +4053,7 @@ Price it with `timeframe = \"native\"` and a matching `calendar = `.",
     if (length(out_comms) == 2) {
       c1 <- out_comms[1]; c2 <- out_comms[2]
       sfget_fr <- function(sc, v) tryCatch({
-        d <- getData(sc, name = v, merge = TRUE, drop.zeros = FALSE,
+        d <- getData(sc, name = v, merge = TRUE, process = FALSE, drop.zeros = FALSE,
                    timeframe = "lowest", wyear = "mean")   # annual totals; see .levcost_scenario_fuel
         if (is.null(d) || nrow(d) == 0) return(NULL); as.data.frame(d)
       }, error = function(e) NULL)

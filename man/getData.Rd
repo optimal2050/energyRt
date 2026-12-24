@@ -30,7 +30,7 @@ getData(object, ...)
   merge = FALSE,
   timeframe = c("highest", "lowest", "all"),
   geoframe = c("finest", "coarsest", "all"),
-  process = FALSE,
+  process = options::opt("process_column"),
   parameters = TRUE,
   variables = TRUE,
   sets = FALSE,
@@ -67,7 +67,7 @@ getData(object, ...)
   merge = FALSE,
   timeframe = c("highest", "lowest", "all"),
   geoframe = c("finest", "coarsest", "all"),
-  process = FALSE,
+  process = options::opt("process_column"),
   parameters = TRUE,
   variables = TRUE,
   sets = FALSE,
@@ -110,7 +110,7 @@ getData(object, ...)
   merge = FALSE,
   interpolate = FALSE,
   years = NULL,
-  process = FALSE,
+  process = options::opt("process_column"),
   class = NULL,
   asTibble = TRUE,
   ignore.case = TRUE,
@@ -124,7 +124,7 @@ getData(object, ...)
   merge = FALSE,
   interpolate = FALSE,
   years = NULL,
-  process = FALSE,
+  process = options::opt("process_column"),
   class = NULL,
   asTibble = TRUE,
   ignore.case = TRUE,
@@ -138,7 +138,7 @@ getData(object, ...)
   merge = FALSE,
   interpolate = FALSE,
   years = NULL,
-  process = FALSE,
+  process = options::opt("process_column"),
   class = NULL,
   asTibble = TRUE,
   ignore.case = TRUE,
@@ -152,7 +152,7 @@ getData(object, ...)
   merge = FALSE,
   interpolate = FALSE,
   years = NULL,
-  process = FALSE,
+  process = options::opt("process_column"),
   class = NULL,
   asTibble = TRUE,
   ignore.case = TRUE,
@@ -166,7 +166,7 @@ getData(object, ...)
   merge = FALSE,
   interpolate = FALSE,
   years = NULL,
-  process = FALSE,
+  process = options::opt("process_column"),
   class = NULL,
   asTibble = TRUE,
   ignore.case = TRUE,
@@ -180,7 +180,7 @@ getData(object, ...)
   merge = FALSE,
   interpolate = FALSE,
   years = NULL,
-  process = FALSE,
+  process = options::opt("process_column"),
   class = NULL,
   asTibble = TRUE,
   ignore.case = TRUE,
@@ -194,7 +194,7 @@ getData(object, ...)
   merge = FALSE,
   interpolate = FALSE,
   years = NULL,
-  process = FALSE,
+  process = options::opt("process_column"),
   class = NULL,
   asTibble = TRUE,
   ignore.case = TRUE,
@@ -208,7 +208,7 @@ getData(object, ...)
   merge = FALSE,
   interpolate = FALSE,
   years = NULL,
-  process = FALSE,
+  process = options::opt("process_column"),
   class = NULL,
   asTibble = TRUE,
   ignore.case = TRUE,
@@ -222,7 +222,7 @@ getData(object, ...)
   merge = FALSE,
   interpolate = FALSE,
   years = NULL,
-  process = FALSE,
+  process = options::opt("process_column"),
   class = NULL,
   asTibble = TRUE,
   ignore.case = TRUE,
@@ -236,7 +236,7 @@ getData(object, ...)
   merge = FALSE,
   interpolate = FALSE,
   years = NULL,
-  process = FALSE,
+  process = options::opt("process_column"),
   class = NULL,
   asTibble = TRUE,
   ignore.case = TRUE,
@@ -250,7 +250,7 @@ getData(object, ...)
   merge = FALSE,
   interpolate = FALSE,
   years = NULL,
-  process = FALSE,
+  process = options::opt("process_column"),
   class = NULL,
   asTibble = TRUE,
   ignore.case = TRUE,
@@ -273,12 +273,17 @@ The default was \code{"lowest"} up to v0.80 and is now \code{"highest"}, matchin
 
 \item{geoframe}{controls spatial aggregation of results that carry a \code{region} column, the spatial twin of \code{timeframe}. One of \code{"finest"} (default, native resolution as stored), \code{"coarsest"} (aggregate up to the top geoscale level), \code{"all"} (return every level stacked), or an explicit geoscale level name (e.g. \code{"zone"}, \code{"nation"}). Requires a geoscale on the model; without one this is inert. How a variable combines is declared per variable (\code{recast} in \code{data-raw/variables.yml}): a quantity is summed, while an inter-regional flow (e.g. \code{vTradeIr}) is summed only where it CROSSES the new border. Rows whose endpoints land in the same target region are no longer a transfer, so they leave the total and are recorded as in-region flow in \code{attr(x, "absorbed")} rather than double-counted.}
 
-\item{process}{\code{TRUE} renames the process-class id dimension ("tech", "stg",
-"trade", "sup", "dem", "imp", "impp", "expp") to "process", so results from
-different classes stack into one frame. A character value instead SELECTS
-the named process(es) and renames -- \code{process = "COAL"}. Use \code{process_} for
-a regex, e.g. \code{process_ = "^E"}. A character value is always a selection,
-so "T"/"TRUE" are read as process names, not logicals.}
+\item{process}{\code{TRUE} (default) names the column of the process \code{process}
+whatever its class, so results of different classes stack into one table;
+\code{FALSE} keeps the model's own names: \code{tech}, \code{stg}, \code{trade}, \code{sup}, \code{dem},
+\code{imp}, \code{expp}. A character vector selects processes by name,
+\code{process = c("ECOA", "EGAS")}; the name of a process declared with vintages
+or clusters selects all its variants. \code{process_} selects by regular
+expressions, \code{process_ = "^E"}; several are alternatives, and both
+arguments together select what satisfies both. A selection always names the
+column \code{process}. A filter by the model's own
+name (\code{tech = "ECOA"}, \code{stg_ = "BTR"}) works either way.
+\code{options(energyRt.process_column = FALSE)} changes the default.}
 
 \item{parameters}{if TRUE, parameters will be included in the search and returned if found.}
 

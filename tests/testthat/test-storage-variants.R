@@ -110,10 +110,10 @@ test_that("storage vintages expand with per-vintage capex and windows", {
   w20 <- win[win$process == "BATT_VIN2020", ]
   expect_true(all(w20$start == 2020) && all(w20$end == 2020))
 
-  inv <- suppressMessages(getData(sc, "pStorageOutInvcost", merge = TRUE))
+  inv <- suppressMessages(getData(sc, "pStorageOutInvcost", merge = TRUE, process = FALSE))
   expect_setequal(round(unique(inv$value)), c(180, 300))
   # per-vintage olife reaches the solver through pStorageOlife (stg, region)
-  ol <- suppressMessages(getData(sc, "pStorageOlife", merge = TRUE))
+  ol <- suppressMessages(getData(sc, "pStorageOlife", merge = TRUE, process = FALSE))
   expect_true(all(ol$value == 15))
 })
 
@@ -155,7 +155,7 @@ test_that("storage group bounds cap the sum across clusters", {
   expect_length(sc@modInp@user_constraints, 1L)
 
   sol <- vt_solve(sc)
-  d <- suppressMessages(getData(sol, "vStorageOutCap", merge = TRUE))
+  d <- suppressMessages(getData(sol, "vStorageOutCap", merge = TRUE, process = FALSE))
   d <- d[grepl("^PHS", d$stg), ]
   if (nrow(d) > 0) {
     tot <- stats::aggregate(list(v = d$value),
@@ -182,7 +182,7 @@ test_that("storage results carry provenance keyed on `stg`", {
 
   # `.attach_variants()` used to look only for a `tech`/`process` column, so a
   # storage-keyed frame silently got no provenance.
-  d <- suppressMessages(getData(sc, "pStorageOutInvcost", merge = TRUE))
+  d <- suppressMessages(getData(sc, "pStorageOutInvcost", merge = TRUE, process = FALSE))
   expect_true("stg" %in% names(d))
   expect_true(all(c("base", "class", "vintage", "cluster") %in% names(d)))
   expect_true(all(d$base == "BATT"))

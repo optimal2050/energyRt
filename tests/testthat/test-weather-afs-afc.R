@@ -53,7 +53,7 @@ ws_interp <- function(name, tech, weather) {
 }
 
 ws_out <- function(scen) {
-  o <- as.data.frame(getData(scen, "vTechOut", merge = TRUE))
+  o <- as.data.frame(getData(scen, "vTechOut", merge = TRUE, process = FALSE))
   o <- o[o$tech == "WS", ]
   v <- setNames(o$value, o$timeslice)[c("d1_h00", "d1_h01", "d2_h00", "d2_h01")]
   v[is.na(v)] <- 0

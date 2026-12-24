@@ -550,6 +550,7 @@ get_variable <- function(object, name, data = TRUE) {
 # `duals = TRUE`. `flt` holds the caller's `...`: a name that is a column
 # keeps the listed members; `<column>_` is a regular expression on it.
 .getdata_duals <- function(object, name, duals = FALSE, flt = list(),
+                           sel = list(any = FALSE), newNames = NULL,
                            merge = FALSE, asTibble = TRUE) {
   out <- list()
   for (nm in as.character(name)) {
@@ -568,6 +569,14 @@ get_variable <- function(object, name, data = TRUE) {
           d[d[[col]] %in% flt[[k]], , drop = FALSE]
         }
       }
+      pc <- .process_col(names(d))
+      if (sel$any) {
+        d <- if (length(pc)) {
+          d[.process_match(d[[pc]], .process_expand(sel, .scen_variants(sc))), ,
+            drop = FALSE]
+        } else d[0, , drop = FALSE]
+      }
+      if (!is.null(newNames)) d <- renameSets(d, newNames)
       if (length(object) > 1L) d <- cbind(scenario = sn, d)
       d
     })

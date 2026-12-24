@@ -205,7 +205,7 @@ Now the investment decision itself:
 ```{r vintage-build}
 newcap <- getData(scen_vin, name = "vTechNewCap", merge = TRUE)
 newcap <- as.data.frame(newcap)
-built <- newcap[newcap$value > 1e-6, c("tech", "year", "value")]
+built <- newcap[newcap$value > 1e-6, c("process", "year", "value")]
 head(built, 8)   # GW
 ```
 
@@ -310,7 +310,7 @@ The total cost is the same. The annuities show why: the capacity of 2025 keeps
 its price after 2035, in one process as in two.
 
 ```{r price-by-year-eac}
-cols <- c("scenario", "tech", "year", "value")
+cols <- c("scenario", "process", "year", "value")
 eac_year <- as.data.frame(getData(scen_year, name = "vTechEac", merge = TRUE))
 eac_step <- as.data.frame(getData(scen_step, name = "vTechEac", merge = TRUE))
 eac <- rbind(eac_year[, cols], eac_step[, cols])
@@ -408,7 +408,7 @@ scen_clu <- solve_model(
 
 cap <- getData(scen_clu, name = "vTechCap", merge = TRUE)
 cap <- as.data.frame(cap)
-cap[cap$year == 2025 & grepl("EWIN", cap$tech), c("tech", "value")]   # GW
+cap[cap$year == 2025 & grepl("EWIN", cap$process), c("process", "value")]   # GW
 ```
 
 The best grade is built to its ceiling (8 GW), the average one likewise (16 GW),
@@ -460,7 +460,7 @@ scen_rr <- interpolate_model(mod_rr, name = "art_region", ondisk = FALSE)
 # `getData()` adds the provenance columns
 inv <- getData(scen_rr, name = "pTechInvcost", merge = TRUE)
 inv <- as.data.frame(inv)
-unique(inv[, c("tech", "region", "cluster")])
+unique(inv[, c("process", "region", "cluster")])
 ```
 
 `EWIN_CL01` exists in both regions and `EWIN_CL02` only in R1 -- three
@@ -670,7 +670,7 @@ the process variants read one each:
 ```{r weather-link}
 link <- getData(scen_w, name = "pTechWeatherAf", merge = TRUE)
 link <- as.data.frame(link)
-unique(link[, c("tech", "weather", "cluster")])
+unique(link[, c("process", "weather", "cluster")])
 ```
 
 The link shows up on the drawing as a weather box against the technology, and
@@ -771,7 +771,7 @@ scen_land <- solve_model(
 # one declaration, three commodities -- and one supply object, three processes
 ava <- getData(scen_land, name = "pSupAva", merge = TRUE)
 ava <- as.data.frame(ava)
-unique(ava[, c("sup", "comm", "cluster")])
+unique(ava[, c("process", "comm", "cluster")])
 ```
 
 One declaration became three commodities, each with its own balance. The supply
@@ -779,7 +779,7 @@ object likewise became one process per tier, and every tier draws only its own:
 
 ```{r commodity-draw}
 inp <- getData(scen_land, name = "vTechInp", merge = TRUE)
-aggregate(value ~ tech + comm, inp, sum)   # kha
+aggregate(value ~ process + comm, inp, sum)   # kha
 ```
 
 ```{r draw-land, fig.height = 3}
@@ -1093,20 +1093,20 @@ and each grade reads the one its link row names:
 ```{r sites-weather-link}
 link <- getData(scen_site, name = "pTechWeatherAf", merge = TRUE)
 link <- as.data.frame(link)
-unique(link[, c("tech", "weather", "cluster")])
+unique(link[, c("process", "weather", "cluster")])
 ```
 
 The solution shows both axes at work at once:
 
 ```{r sites-results}
 cap <- getData(scen_site, name = "vTechNewCap", merge = TRUE)
-aggregate(value ~ tech + region, as.data.frame(cap), sum)      # GW
+aggregate(value ~ process + region, as.data.frame(cap), sum)      # GW
 
 land <- getData(scen_site, name = "vTechAInp", merge = TRUE)
-aggregate(value ~ tech + comm + region, as.data.frame(land), sum)   # kha
+aggregate(value ~ process + comm + region, as.data.frame(land), sum)   # kha
 
 out <- getData(scen_site, name = "vTechOut", merge = TRUE)
-aggregate(value ~ tech + timeslice, as.data.frame(out), sum)   # GWh
+aggregate(value ~ process + timeslice, as.data.frame(out), sum)   # GWh
 ```
 
 The same two tables as figures. The resource first -- `style = "regions"` is the

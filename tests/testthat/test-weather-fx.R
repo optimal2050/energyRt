@@ -33,7 +33,7 @@ wx_model <- function(name, af_lo = NULL) {
 WX_POT <- 100 * c(0.2, 0.9, 0.5, 0.1) * 0.25
 
 wx_out <- function(scen) {
-  o <- as.data.frame(getData(scen, "vTechOut", merge = TRUE))
+  o <- as.data.frame(getData(scen, "vTechOut", merge = TRUE, process = FALSE))
   o <- o[o$tech == "WIND", ]
   v <- setNames(o$value, o$timeslice)[sprintf("h%02d", 0:3)]
   v[is.na(v)] <- 0

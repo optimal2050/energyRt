@@ -83,7 +83,7 @@ iv_obj <- function(sol) {
 # Sum of a solution variable; `plen` (the uniform milestone length g)
 # converts annual quantities to horizon totals.
 iv_total <- function(sol, v, plen = 1) {
-  d <- tryCatch(suppressMessages(getData(sol, v, merge = TRUE)),
+  d <- tryCatch(suppressMessages(getData(sol, v, merge = TRUE, process = FALSE)),
                 error = function(e) NULL)
   if (is.null(d) || !NROW(d)) return(0)
   sum(d$value) * plen

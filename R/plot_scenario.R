@@ -363,7 +363,8 @@ getMix <- function(object,
 
 .mix_fetch <- function(scen, vname, native = FALSE, wyear = NULL) {
   d <- tryCatch(
-    getData(scen, name = vname, merge = TRUE, drop.zeros = FALSE,
+    getData(scen, name = vname, merge = TRUE, process = FALSE,
+            drop.zeros = FALSE,
             wyear = .mix_wyear(scen, wyear, native),
             timeframe = if (native) "highest" else "lowest"),
     error = function(e) NULL)
@@ -1126,7 +1127,7 @@ autoplot.repository <- function(object, type = c("windows", "objects"),
 # solution does not hold it; the caller then falls back on the parameter.
 #' @noRd
 .mix_annual_demand <- function(scen, comm, like, wyear = NULL) {
-  d <- tryCatch(as.data.frame(getData(scen, "vDemInp", comm = comm, merge = TRUE,
+  d <- tryCatch(as.data.frame(getData(scen, "vDemInp", comm = comm, merge = TRUE, process = FALSE,
                                       timeframe = "ANNUAL",
                                       wyear = .mix_wyear(scen, wyear))),
                 error = function(e) NULL)

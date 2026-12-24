@@ -24,7 +24,7 @@ test_that("clusters expand into one technology each, keeping per-cluster data", 
   expect_true(all(prov$base == "EWIN"))
   expect_true(all(is.na(prov$vintage)))
 
-  inv <- suppressMessages(getData(sc, "pTechInvcost", merge = TRUE))
+  inv <- suppressMessages(getData(sc, "pTechInvcost", merge = TRUE, process = FALSE))
   inv <- inv[grepl("^EWIN", inv$tech), ]
   expect_setequal(round(unique(inv$value)), c(1100, 1300, 1500))
   expect_equal(nrow(unique(inv[, c("tech", "value")])), 3L)
@@ -53,7 +53,7 @@ test_that("vintages are investable only in their own period and keep their data"
   w30 <- win[win$process == "EGAS_VIN2030", ]
   expect_true(all(w30$start == 2030) && all(w30$end == 2030))
 
-  eff <- suppressMessages(getData(sv, "pTechCinp2use", merge = TRUE))
+  eff <- suppressMessages(getData(sv, "pTechCinp2use", merge = TRUE, process = FALSE))
   expect_setequal(round(unique(eff$value), 2), c(0.35, 0.45))
 })
 
@@ -104,7 +104,7 @@ test_that("vintage x cluster produces the full grid", {
   expect_equal(nrow(pb), 4L)
   expect_true("ESOL_VIN2030_CLb" %in% pb$tech)
 
-  ib <- suppressMessages(getData(sb, "pTechInvcost", merge = TRUE))
+  ib <- suppressMessages(getData(sb, "pTechInvcost", merge = TRUE, process = FALSE))
   ib <- ib[grepl("^ESOL", ib$tech), ]
   expect_setequal(round(unique(ib$value)), c(1500, 1700, 2000, 2200))
 })
@@ -131,7 +131,7 @@ test_that("results carry base/vintage/cluster and roll up by default", {
     vintage  = data.frame(olife = 25L), cap2act = 1)
   sol <- vt_solve(vt_interp(vt_model(WIN, name = "rep"), "rep"))
 
-  d <- suppressMessages(getData(sol, "vTechCap", merge = TRUE))
+  d <- suppressMessages(getData(sol, "vTechCap", merge = TRUE, process = FALSE))
   expect_true(all(c("base", "vintage", "cluster") %in% names(d)))
   expect_true(all(d$base[grepl("^EWIN", d$tech)] == "EWIN"))
   expect_true(all(is.na(d$base[d$tech == "ECOA"])))  # non-variant -> NA
@@ -220,7 +220,7 @@ as_model <- function(nm, floor = NA_real_) {
 }
 
 as_shares <- function(scen) {
-  d <- getData(scen, "vTechOut", merge = TRUE)
+  d <- getData(scen, "vTechOut", merge = TRUE, process = FALSE)
   d <- stats::aggregate(list(out = d$value), by = list(tech = d$tech), sum)
   stats::setNames(d$out / sum(d$out), d$tech)
 }

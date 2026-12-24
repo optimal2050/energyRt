@@ -107,7 +107,7 @@
 # does not hold is absent; a name it holds and cannot read is an error, or a
 # failed read would pass for "nothing was built".
 .ledger_var <- function(scen, name) {
-  d <- tryCatch(.quiet(getData(scen, name, merge = TRUE)),
+  d <- tryCatch(.quiet(getData(scen, name, merge = TRUE, process = FALSE)),
                 error = function(e) e)
   if (inherits(d, "error")) {
     held <- tryCatch(c(names(scen@modOut@variables),

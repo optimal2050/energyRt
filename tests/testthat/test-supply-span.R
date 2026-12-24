@@ -122,13 +122,13 @@ test_that("region-partitioned supply is charged, not free", {
   expect_equal(obj, 4 * 15 + 4 * 20)
 
   # the cost variable must exist at all: a zero-cost solve writes no rows
-  cost <- getData(s, "vSupCost", merge = TRUE)
+  cost <- getData(s, "vSupCost", merge = TRUE, process = FALSE)
   expect_gt(nrow(cost), 0)
 
   # and every unit must come from a (sup, region) pair that HAS a cost row
-  out <- as.data.frame(getData(s, "vSupOut", merge = TRUE))
+  out <- as.data.frame(getData(s, "vSupOut", merge = TRUE, process = FALSE))
   priced <- unique(as.data.frame(
-    getData(s, "pSupCost", merge = TRUE))[, c("sup", "region")])
+    getData(s, "pSupCost", merge = TRUE, process = FALSE))[, c("sup", "region")])
   drawn <- unique(data.frame(sup = as.character(out$sup),
                              region = as.character(out$region)))
   expect_true(all(paste(drawn$sup, drawn$region) %in%

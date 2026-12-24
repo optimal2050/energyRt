@@ -348,7 +348,7 @@ TOPIA_SAMPLES <- solve_by_sample(
 sample_summary(
   x = TOPIA_SAMPLES,
   name = "vTechCap",
-  by = "tech"
+  by = "process"
 )
 ```
 

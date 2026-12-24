@@ -547,7 +547,7 @@ sample_calendar <- function(cal, slices, counts = NULL, name = "sample") {
 #'                        solver = solver_options$glpk)
 #'
 #' # the spread across samples is the estimate's uncertainty, not a partition
-#' sample_summary(res, "vTechCap", by = "tech")
+#' sample_summary(res, "vTechCap", by = "process")
 #' }
 #' @family solving
 solve_by_sample <- function(object, name = NULL, ...,
@@ -846,11 +846,11 @@ solve_by_sample <- function(object, name = NULL, ...,
 #'                        sample_size = 2, n = 2, method = "random", seed = 1,
 #'                        solver = solver_options$glpk)
 #'
-#' sample_summary(res, "vTechCap", by = "tech")
+#' sample_summary(res, "vTechCap", by = "process")
 #'
 #' # a wider band, by region as well
 #' sample_summary(res, "vTechNewCap", probs = c(0.1, 0.5, 0.9),
-#'                by = c("tech", "region"))
+#'                by = c("process", "region"))
 #' }
 sample_summary <- function(x, name, probs = c(0.05, 0.5, 0.95), by = NULL,
                            ...) {
@@ -859,7 +859,7 @@ sample_summary <- function(x, name, probs = c(0.05, 0.5, 0.95), by = NULL,
   if (is.null(d) || !nrow(d)) return(NULL)
   d <- as.data.frame(d)
   keys <- by %||% setdiff(names(d), c("sample", "value", "scenario", "name"))
-  keys <- intersect(keys, names(d))
+  keys <- intersect(.process_by(keys, names(d)), names(d))
   grp <- if (length(keys)) d[, keys, drop = FALSE] else
     data.frame(.all = "all", stringsAsFactors = FALSE)
   # Samples are not equal-sized: `method = "sequential"` folds a trailing

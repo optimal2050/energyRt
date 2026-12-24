@@ -50,11 +50,11 @@ res <- solve_by_sample(mod, name = "BY_SAMPLE", level = "YDAY",
                        sample_size = 2, n = 2, method = "random", seed = 1,
                        solver = solver_options$glpk)
 
-sample_summary(res, "vTechCap", by = "tech")
+sample_summary(res, "vTechCap", by = "process")
 
 # a wider band, by region as well
 sample_summary(res, "vTechNewCap", probs = c(0.1, 0.5, 0.9),
-               by = c("tech", "region"))
+               by = c("process", "region"))
 }
 }
 \seealso{

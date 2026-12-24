@@ -2410,6 +2410,20 @@ getVariants <- function(object, class = NULL, base_process = FALSE) {
   tv
 }
 
+# The variant table of a scenario, or NULL: `getVariants()` with the processes
+# that carry a shared activity.
+.scen_variants <- function(scen) {
+  tv <- tryCatch(scen@modInp@sets$variant, error = function(e) NULL)
+  if (is.null(tv) || NROW(tv) == 0) NULL else as.data.frame(tv)
+}
+
+# `names` with the variants of each that is the base of some.
+.variant_names <- function(names, prov) {
+  if (is.null(prov)) return(names)
+  unique(unlist(lapply(as.character(names), function(nm)
+    c(nm, as.character(prov$name[prov$base %in% nm]))), use.names = FALSE))
+}
+
 #' Summarise a result variable across technology variants
 #'
 #' @description

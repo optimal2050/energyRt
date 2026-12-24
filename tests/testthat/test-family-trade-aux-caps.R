@@ -60,7 +60,7 @@ tc_solve <- function(mod, engine = "glpk") {
 tc_obj <- function(s) getData(s, "vObjective", merge = TRUE)$value[1]
 
 tc_aux <- function(s, name = "vTradeIrAInp") {
-  d <- as.data.frame(suppressWarnings(getData(s, name, merge = TRUE)))
+  d <- as.data.frame(suppressWarnings(getData(s, name, merge = TRUE, process = FALSE)))
   if (!nrow(d)) return(d)
   d[d$value != 0, c("region", "year", "value"), drop = FALSE]
 }

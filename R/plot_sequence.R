@@ -264,7 +264,7 @@ sequence_coverage.guided <- function(x, ...) {
 #' autoplot(bs)                        # which timeslices each sample drew
 #' autoplot(bs, "wall", year = 2020)   # the same, as a wall calendar
 #' autoplot(bs, "histogram")           # the objective's spread
-#' autoplot(bs, "histogram", var = "vTechCap", by = "tech", year = 2050)
+#' autoplot(bs, "histogram", var = "vTechCap", by = "process", year = 2050)
 #' autoplot(solve_by_region(mod, group = list(c("R1", "R2"), "R3")))
 #' autoplot(solve_recursive(mod, overlap = 1))
 #' }
@@ -600,7 +600,7 @@ autoplot.guided <- function(object, type = c("coverage"), ...) {
     if (is.null(d) || !nrow(d)) return(NULL)
     d <- as.data.frame(d)
     keys <- by %||% setdiff(names(d), c("sample", "value", "scenario", "name"))
-    keys <- intersect(keys, names(d))
+    keys <- intersect(.process_by(keys, names(d)), names(d))
     grp <- if (length(keys)) {
       do.call(paste, c(lapply(d[, keys, drop = FALSE], as.character),
                        sep = " / "))

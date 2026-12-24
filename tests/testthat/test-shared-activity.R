@@ -110,7 +110,7 @@ test_that("sharing the activity leaves the optimum and the capacities unchanged"
     solve_scenario(sc, solver = solver_options$glpk, wait = TRUE)))
   a <- slv(sa_scen(FALSE, "sa_a"))
   b <- slv(sa_scen(TRUE, "sa_b"))
-  val <- function(s, v) suppressMessages(getData(s, v, merge = TRUE))
+  val <- function(s, v) suppressMessages(getData(s, v, merge = TRUE, process = FALSE))
   expect_equal(val(b, "vObjective")$value, val(a, "vObjective")$value, tolerance = 1e-8)
   cap <- function(s) {
     d <- val(s, "vTechCap")
@@ -151,7 +151,7 @@ test_that("sharing the activity leaves the optimum and the capacities unchanged"
     unname(v)
   }))
   # annual totals, as levcost() reads them
-  o <- suppressMessages(getData(b, "vTechOut", merge = TRUE, timeframe = "lowest"))
+  o <- suppressMessages(getData(b, "vTechOut", merge = TRUE, timeframe = "lowest", process = FALSE))
   o <- o[o$tech == "ESOL_CLFL", ]
   expect_equal(shared_out, as.numeric(tapply(o$value, o$year, sum)[yrs]),
                tolerance = 1e-6)
@@ -247,7 +247,7 @@ test_that("clusters that differ on the capacity side only share one activity", {
   }
   a <- run(FALSE, "sacl_a")
   b <- run(TRUE, "sacl_b")
-  val <- function(s, v) suppressMessages(getData(s, v, merge = TRUE))
+  val <- function(s, v) suppressMessages(getData(s, v, merge = TRUE, process = FALSE))
   expect_equal(val(b, "vObjective")$value, val(a, "vObjective")$value, tolerance = 1e-8)
   cap <- function(s) {
     d <- val(s, "vTechCap")
@@ -310,7 +310,7 @@ test_that("the vintages of a trade share its flows", {
   }
   a <- run(FALSE, "satr_a")
   b <- run(TRUE, "satr_b")
-  val <- function(s, v) suppressMessages(getData(s, v, merge = TRUE))
+  val <- function(s, v) suppressMessages(getData(s, v, merge = TRUE, process = FALSE))
   expect_equal(val(b, "vObjective")$value, val(a, "vObjective")$value, tolerance = 1e-8)
   cap <- function(s) {
     d <- val(s, "vTradeCap")
@@ -322,7 +322,7 @@ test_that("the vintages of a trade share its flows", {
   lc <- suppressMessages(levcost(b, name = "LINE"))
   expect_true(all(grepl("^LINE_VIN", names(lc))))
   tot <- sum(vapply(lc, function(x) sum(x$cost_yearly$output), numeric(1)))
-  o <- suppressMessages(getData(b, "vTradeIr", merge = TRUE, timeframe = "lowest"))
+  o <- suppressMessages(getData(b, "vTradeIr", merge = TRUE, timeframe = "lowest", process = FALSE))
   expect_equal(tot, 0.95 * sum(o$value), tolerance = 1e-6)
 })
 
@@ -367,7 +367,7 @@ sa_stg_same <- function(stg = list(), tag = "p") {
   }
   a <- run(FALSE, paste0("sast_a", tag))
   b <- run(TRUE, paste0("sast_b", tag))
-  val <- function(s, v) suppressMessages(getData(s, v, merge = TRUE))
+  val <- function(s, v) suppressMessages(getData(s, v, merge = TRUE, process = FALSE))
   expect_equal(val(b, "vObjective")$value, val(a, "vObjective")$value, tolerance = 1e-8)
   for (v in c("vStorageOutCap", "vStorageStgCap")) {
     cap <- function(s) {
@@ -410,7 +410,7 @@ test_that("the vintages of a storage share its level and flows", {
   lc <- suppressMessages(levcost(b, name = "BAT"))
   if (inherits(lc, "levcost")) lc <- list(lc)
   tot <- sum(vapply(lc, function(x) sum(x$cost_yearly$output), numeric(1)))
-  o <- suppressMessages(getData(b, "vStorageOut", merge = TRUE, timeframe = "lowest"))
+  o <- suppressMessages(getData(b, "vStorageOut", merge = TRUE, timeframe = "lowest", process = FALSE))
   expect_equal(tot, sum(o$value), tolerance = 1e-6)
 })
 

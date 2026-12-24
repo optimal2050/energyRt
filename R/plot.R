@@ -533,10 +533,11 @@ autoplot.commodity <- function(object, ...) {
 # getData filter rows against the grid (and against NULL, dropping
 # everything), which is why every process autoplot said "No year-indexed
 # data".
-.obj_long_get <- function(object, nm_arg, interpolate, years, ...) {
+.obj_long_get <- function(object, nm_arg, interpolate, years, ...,
+                          process = FALSE) {
   slots <- if (is.null(nm_arg)) list(NULL) else as.list(nm_arg)  # one or many slots
   out <- dplyr::bind_rows(lapply(slots, function(s) {
-    ll <- tryCatch(getData(object, name = s, merge = FALSE,
+    ll <- tryCatch(getData(object, name = s, merge = FALSE, process = process,
                            interpolate = interpolate, years = years, ...),
                    error = function(e) NULL)
     if (is.null(ll) || length(ll) == 0) return(NULL)

@@ -110,7 +110,7 @@ panels:
     breakable: true
     break: ~
     items:
-      - params: '^p(Weather$|WyearWeight$|TechWeather|SupWeather|StorageWeather|DemWeather)'
+      - params: '^p(Weather$|WyearWeight$|TechWeather|SupWeather|StorageWeather|DemWeather|ImpWeather|ExpWeather)'
       - text: 'A bound with a weather factor is multiplied by `factor × pWeather` of the weather series (in its region and timeslice).'
 
   - title: Where parameters meet
@@ -267,14 +267,14 @@ panels:
             name = "P3", ondisk = FALSE)
           getData(s3, name = "pTechAf", year = 2035,
                   timeslice = "WIN", merge = TRUE) |>
-            select(tech, year, type, value)
+            select(process, year, type, value)
         output: 5
         output_width: 46
         note: '`af.fx` is stored as a `lo` and an `up` row.'
       - code: |
           getData(s3, name_ = "^pTechStock",
                   merge = TRUE) |>
-            select(name, tech, year, value)
+            select(name, process, year, value)
         output: 5
         output_width: 46
         note: '`stock` interpolates by `inter` alone: given for 2030 only, it is absent in 2035 (survival 0). Give every year it stands, or `year = NA`.'
@@ -301,7 +301,7 @@ panels:
       - code: |
           getData(scen, name = "pTechEac",
                   merge = TRUE) |>
-            select(tech, year, value)
+            select(process, year, value)
         output: 4
         output_width: 46
         note: '1300 annuitised at 5% over 25 years.'

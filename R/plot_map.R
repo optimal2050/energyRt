@@ -228,7 +228,8 @@ gg_map <- function(object,
     label <- name
     legend <- name
     d <- tryCatch(as.data.frame(
-      getData(object, name = name, merge = TRUE, drop.zeros = TRUE,
+      getData(object, name = name, merge = TRUE, process = TRUE,
+              drop.zeros = TRUE,
               wyear = "mean")),
       error = function(e) NULL)
     if (is.null(d) || nrow(d) == 0L || !"value" %in% names(d)) {

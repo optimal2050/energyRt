@@ -414,7 +414,7 @@ test_that("family process-levels: a coarse process is sized on its own slice", {
   solve_it <- function(tf, tag) {
     s <- suppressMessages(suppressWarnings(solve_model(
       pl_sampled_model(tf), name = tag, ondisk = FALSE, overwrite = TRUE)))
-    cap <- suppressWarnings(getData(s, "vTechCap", merge = TRUE))
+    cap <- suppressWarnings(getData(s, "vTechCap", merge = TRUE, process = FALSE))
     list(obj = suppressWarnings(getData(s, "vObjective", merge = TRUE)$value),
          cap = unique(cap$value[cap$tech == "MILL"]))
   }
@@ -580,8 +580,8 @@ test_that("family process-levels: afc.up on an output scales with the slice", {
     region = "R1", horizon = newHorizon(2025), discount = 0)
   s <- suppressMessages(suppressWarnings(solve_model(
     mod, name = "pl_afc", ondisk = FALSE, overwrite = TRUE)))
-  out <- suppressWarnings(getData(s, "vTechOut", merge = TRUE))
-  cap <- suppressWarnings(getData(s, "vTechCap", merge = TRUE))
+  out <- suppressWarnings(getData(s, "vTechOut", merge = TRUE, process = FALSE))
+  cap <- suppressWarnings(getData(s, "vTechCap", merge = TRUE, process = FALSE))
   shares <- as.data.frame(s@settings@calendar@timeslice_share)
 
   pp_cap <- max(cap$value[cap$tech == "PP"])
@@ -632,8 +632,8 @@ test_that("family process-levels: a mixed-level group sums correctly", {
   solved <- function(tf, tag) {
     s <- suppressMessages(suppressWarnings(solve_model(
       pl_mixed_group_model(tf), name = tag, ondisk = FALSE, overwrite = TRUE)))
-    i <- suppressWarnings(getData(s, "vTechInp", merge = TRUE))
-    o <- suppressWarnings(getData(s, "vTechOut", merge = TRUE))
+    i <- suppressWarnings(getData(s, "vTechInp", merge = TRUE, process = FALSE))
+    o <- suppressWarnings(getData(s, "vTechOut", merge = TRUE, process = FALSE))
     i <- i[i$tech == "MILL", ]
     f <- function(cm) sum(i$value[i$comm == cm])
     list(obj = suppressWarnings(getData(s, "vObjective", merge = TRUE))$value,

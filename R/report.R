@@ -436,7 +436,8 @@ setGeneric(
   if (!is.null(scen) && !is.null(vars)) {
     v <- NULL
     for (vn in vars$v) {
-      v <- tryCatch(as.data.frame(getData(scen, name = vn, merge = TRUE)),
+      v <- tryCatch(as.data.frame(getData(scen, name = vn, merge = TRUE,
+                                            process = FALSE)),
                     error = function(e) NULL)
       if (!is.null(v) && nrow(v)) break
     }
@@ -2727,7 +2728,7 @@ Levelized cost section will be omitted.")
   geo_ok <- requireNamespace("geoscales", quietly = TRUE) &&
     requireNamespace("sf", quietly = TRUE)
   gd <- function(v) tryCatch(
-    as.data.frame(getData(scen, name = v, merge = TRUE, drop.zeros = FALSE,
+    as.data.frame(getData(scen, name = v, merge = TRUE, process = FALSE, drop.zeros = FALSE,
                           wyear = "mean")),
     error = function(e) NULL)
 

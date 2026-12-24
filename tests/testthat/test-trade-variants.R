@@ -80,11 +80,11 @@ test_that("a vintaged corridor expands, keeping routes and per-vintage capex", {
   w20 <- win[win$process == "TBD_ELC_VIN2020", ]
   expect_true(all(w20$start == 2020) && all(w20$end == 2020))
 
-  inv <- suppressMessages(getData(sc, "pTradeInvcost", merge = TRUE))
+  inv <- suppressMessages(getData(sc, "pTradeInvcost", merge = TRUE, process = FALSE))
   expect_setequal(round(unique(inv$value)), c(140, 200))
   # per-vintage olife reaches the solver through pTradeOlife (trade), because
   # each variant is its own `trade` set member -- no new dimension needed
-  ol <- suppressMessages(getData(sc, "pTradeOlife", merge = TRUE))
+  ol <- suppressMessages(getData(sc, "pTradeOlife", merge = TRUE, process = FALSE))
   expect_true(all(ol$value == 40))
   expect_equal(nrow(ol), 2L)
 })
@@ -98,7 +98,7 @@ test_that("trade results carry provenance keyed on `trade`", {
     cap2act = 1)
   sc <- vt_interp(vt_trade_model(TBD, "tp"), "tp")
 
-  d <- suppressMessages(getData(sc, "pTradeInvcost", merge = TRUE))
+  d <- suppressMessages(getData(sc, "pTradeInvcost", merge = TRUE, process = FALSE))
   expect_true("trade" %in% names(d))
   expect_true(all(c("base", "class", "vintage") %in% names(d)))
   expect_true(all(d$base == "TBD_ELC"))

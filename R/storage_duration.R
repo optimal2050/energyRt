@@ -174,7 +174,7 @@ storage_duration <- function(object,
          "), one per band.", call. = FALSE)
   }
 
-  lev <- try(as.data.frame(getData(object, "vStorageLevel", merge = TRUE,
+  lev <- try(as.data.frame(getData(object, "vStorageLevel", merge = TRUE, process = FALSE,
                                    drop.zeros = FALSE)), silent = TRUE)
   empty <- data.frame(stg = character(), comm = character(), region = character(),
                       year = integer(), timeslice = character(),

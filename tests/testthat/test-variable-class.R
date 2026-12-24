@@ -166,7 +166,7 @@ test_that("a solved scenario fills its variables and getData reads them", {
   expect_equal(sol@modOut@stage, "solved")
 
   # THE trap: NULL column names would empty this without any error.
-  d <- suppressMessages(getData(sol, "vTechCap", merge = TRUE))
+  d <- suppressMessages(getData(sol, "vTechCap", merge = TRUE, process = FALSE))
   expect_true(!is.null(d) && nrow(d) > 0)
   expect_gt(length(suppressMessages(findData(sol, dataType = "variables"))), 10L)
 

@@ -86,7 +86,7 @@
     return(NULL)
   }
   d <- tryCatch(
-    as.data.frame(getData(scen, name = name, merge = TRUE,
+    as.data.frame(getData(scen, name = name, merge = TRUE, process = FALSE,
                           drop.zeros = FALSE)),
     error = function(e) NULL)
   if (is.null(d) || nrow(d) == 0 || !"value" %in% names(d)) return(NULL)

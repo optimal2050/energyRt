@@ -441,7 +441,7 @@ test_that("the matrix view reads the balance rows as they were written", {
   scen <- tr_solve(tr_model(TR_ONE_WAY,
                             trade = data.frame(src = "R1", dst = "R2",
                                                teff = 0.9)))
-  yr <- as.character(getData(scen, "vTradeIr", merge = TRUE)$year[1])
+  yr <- as.character(getData(scen, "vTradeIr", merge = TRUE, process = FALSE)$year[1])
   d <- withr::local_tempdir()
   # R2's balance with the demand moved to the right-hand side, the >= 0 of
   # eqBalLo written as a bound on vBalance, and one row substituted away

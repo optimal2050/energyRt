@@ -147,6 +147,13 @@ test_that("levels read the same with and without duals", {
   expect_true(verify_solution(b)$ok)
   m <- as.data.frame(getData(b, "vSupOut", duals = TRUE, merge = TRUE))
   expect_true(all(c("value", "dual") %in% names(m)))
+  # the process column and its selection are those of any other result
+  one <- as.character(m$process[1])
+  o <- as.data.frame(getData(b, "vSupOut", duals = TRUE, merge = TRUE,
+                             process = one))
+  expect_true(nrow(o) > 0 && nrow(o) < nrow(m) && all(o$process == one))
+  expect_true("sup" %in% names(getData(b, "vSupOut", duals = TRUE, merge = TRUE,
+                                       process = FALSE)))
   # complementary slackness: a variable off its bound has no reduced cost
   expect_true(all(m$dual[m$value > 0] == 0))
 })
