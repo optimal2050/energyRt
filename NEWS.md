@@ -39,6 +39,10 @@ continue. Upgrading from 0.50 is not a drop-in: see *Breaking changes*.
 
 * Storage capacity leaves the model when its `olife` ends; it stayed to the end of the horizon. Results change in models with a storage and a horizon longer than its life.
 
+* `autoplot(scen, "fuel")` names the unit of the fuels on its axis, and `fill = "comm"` colours the bars by fuel, in the colours of the carriers; the axis said `ELC input, GWh`.
+
+* `autoplot(scen, facet = "none")` draws the total of all regions, with the total demand; the demand was marked region by region.
+
 * The charger and the reservoir of a storage retire at the end of `olife` in GAMS and multimod too; the life was compared with the number of milestones, and they stayed. Total cost was too low in models with such a storage and a horizon longer than its life.
 
 * `olife = Inf` in `newTechnology()`, `newStorage()`, `newTrade()` and `update()` means a process that never retires; it was dropped, and the process got the default life of one year.

@@ -8,7 +8,7 @@ accent: '#117A65'
 pages: 2
 columns: 5
 base: 7.5   # body text size, pt
-fixture: topia
+fixture: topia_all
 
 setup: |
   # figures take the whole canvas, the call printed as `draw(X)`
@@ -212,7 +212,7 @@ panels:
           getUnit(ELC)
         output: 2
 
-  - title: '2. `timeframe` - when it balances'
+  - title: '2. `timeframe` - timestep of balancing'
     items:
       - text: 'Gas is stored within the year, electricity balances in every timeslice.'
       - code: |
@@ -223,7 +223,7 @@ panels:
             timeframe = "ANNUAL"
           )
 
-  - title: '3. `geoframe` - where it balances'
+  - title: '3. `geoframe` - area of balancing'
     items:
       - text: 'Steel moves freely within a nation; needs a geoscale in the model.'
       - code: |
@@ -250,7 +250,7 @@ panels:
             limtype = "FREE"
           )
 
-  - title: '5. `@emis` - emissions of a fuel'
+  - title: '5. `@emis` - combustion emissions'
     break: column
     items:
       - code: |
@@ -304,7 +304,7 @@ panels:
         show_code: true
         alt: A coal plant with CO2 from the emission factor of coal
 
-  - title: '6. `@agg` - greenhouse gases'
+  - title: '6. `@agg` - aggregating commodity'
     break: column
     items:
       - text: 'One total to report, tax or limit.'
@@ -416,9 +416,9 @@ panels:
     break: column
     items:
       - code: |
-          commodity_balance(CO2CAP, "ELC",
-            region = "R05", year = 2040,
-            by = "year", detail = "totals"
+          commodity_balance(TOPIA, "ELC",
+            year = 2050, by = "year",
+            detail = "totals"
           )[, c("name", "role", "value")]
         output: 8
         output_width: 42
@@ -427,28 +427,22 @@ panels:
           - ['**view**', '"long", "wide", "matrix"']
         small: true
 
-  - title: '`autoplot()` - mix of fuels'
+  - title: '`autoplot()` - mix of sources'
     items:
-      - text: 'Fuels used by the technologies; the data: `getMix(CO2CAP, "fuel")`.'
+      - text: 'What supplies **ELC** in all of TOPIA; the data: `getMix(TOPIA)`.'
       - figure: |
           library(ggplot2)
-          fuels <- c(
-            BIO = "forestgreen",
-            WST = "tan3", NUC = "orange",
-            GAS = "steelblue",
-            COA = "grey30")
-          autoplot(CO2CAP, "fuel",
-                   fill = "comm") +
-            scale_fill_manual(
-              values = fuels) +
-            labs(title = NULL, fill = NULL,
-                 y = "fuel input, PJ") +
-            theme(legend.position = "bottom")
+          autoplot(TOPIA, comm = "ELC",
+                   facet = "none") +
+            guides(fill = guide_legend(
+              title = NULL, ncol = 4)) +
+            theme(legend.position = "bottom",
+                  legend.box = "vertical")
         w: 4.4
-        h: 4.7
-        height: 60mm
+        h: 4.6
+        height: 61mm
         show_code: true
-        alt: Fuel input by commodity, year and region
+        alt: Electricity of all TOPIA regions by process and year, with demand
 
   - title: 'Variables and price'
     items:

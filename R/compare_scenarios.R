@@ -420,8 +420,8 @@ autoplot.scenarios_cmp <- function(object,
                             fill = .data$scenario)) +
         ggplot2::geom_col(position = "dodge") +
         .scenario_fill_scale(object) +
-        ggplot2::labs(x = NULL, y = .mix_axis_label(scen1, type, comm),
-                      fill = NULL) +
+        ggplot2::labs(x = NULL, fill = NULL,
+                      y = .mix_axis_label(scen1, type, comm, fuels = mx$comm)) +
         theme_energyRt())
     }
     palette <- .default_process_palette(palette)
@@ -434,8 +434,8 @@ autoplot.scenarios_cmp <- function(object,
            ggplot2::aes(factor(.data$year), .data$value,
                         fill = .data$process)) +
       ggplot2::geom_col() +
-      ggplot2::labs(x = NULL, y = .mix_axis_label(scen1, type, comm),
-                    fill = "process") +
+      ggplot2::labs(x = NULL, fill = "process",
+                    y = .mix_axis_label(scen1, type, comm, fuels = mx$comm)) +
       theme_energyRt()
     for (comp in .legend_compact(length(unique(mx$process)))) p <- p + comp
     p <- p + .process_fill_scale(scen1, mx$process, palette)

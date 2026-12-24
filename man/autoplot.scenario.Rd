@@ -39,10 +39,12 @@ profile (\code{timeslice} given) with \code{year = NULL}, the last milestone yea
 columns. Implied automatically by \code{fill}/\code{facet}.}
 
 \item{fill}{name of the column to colour the bars by (default \code{"process"});
-\code{"vintage"} or \code{"cluster"} shows the composition of a variant group.}
+\code{"vintage"} or \code{"cluster"} shows the composition of a variant group,
+\code{"comm"} the fuels of \code{type = "fuel"}.}
 
 \item{facet}{name of the column to facet by. Defaults to \code{"region"} when the
-scenario has more than one region (the historical behaviour).}
+scenario has more than one region; \code{"none"} draws the total of the
+regions in one panel.}
 
 \item{top_n}{integer, passed to \code{\link[=getMix]{getMix()}}: keep the \code{top_n} largest
 processes and lump the rest into \code{"Other"} (mass-preserving). Default
@@ -56,7 +58,8 @@ carrier named in its description, else its own name. Processes of one
 carrier are drawn in shades of its colour, processes the palette has no
 carrier for in grey. \code{NULL} (default) is \code{"carriers"} where
 energypal is installed and the ggplot2 hues where it is not; \code{FALSE}
-always gives the ggplot2 hues. Used when the bars are coloured by process.}
+always gives the ggplot2 hues. Used when the bars are coloured by process
+or by commodity.}
 
 \item{order}{the order of the processes in the stack and the legend, by
 the carrier each runs on: the name of an ordering of the energypal
@@ -102,6 +105,8 @@ autoplot(scen, "generation", timeslice = "^SUM_")     # summer-day dispatch
 autoplot(scen, "capacity")
 autoplot(scen, "capacity", palette = "carriers")  # by carrier
 autoplot(scen, "capacity", fill = "cluster")      # capacity by cluster
+autoplot(scen, "fuel", fill = "comm")             # by fuel
+autoplot(scen, facet = "none")                    # all regions together
 autoplot(scen, "capacity", fill = "vintage", facet = "process")
 }
 }

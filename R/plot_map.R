@@ -219,8 +219,8 @@ gg_map <- function(object,
   if (is.null(name)) {
     type <- match.arg(type)
     label <- type
-    legend <- .mix_axis_label(object, type, comm)
     d <- getMix(object, type = type, comm = comm, year = year)
+    legend <- .mix_axis_label(object, type, comm, fuels = d$comm)
     if (is.null(d) || nrow(d) == 0L) {
       stop("No results for type '", type, "'.", call. = FALSE)
     }

@@ -390,7 +390,8 @@ getMix <- function(object,
 #'   `"cluster"`, to keep those technology-variant dimensions as grouping
 #'   columns. Implied automatically by `fill`/`facet`.
 #' @param fill name of the column to colour the bars by (default `"process"`);
-#'   `"vintage"` or `"cluster"` shows the composition of a variant group.
+#'   `"vintage"` or `"cluster"` shows the composition of a variant group,
+#'   `"comm"` the fuels of `type = "fuel"`.
 #' @param wyear passed to [getMix()]: the weather year to draw. By default the
 #'   annual bars are the weighted mean over the weather years and a dispatch
 #'   profile is the first weather year's, named in the caption.
@@ -400,14 +401,16 @@ getMix <- function(object,
 #'   process. Legends with more than 8 keys move to a compact bottom
 #'   multi-column layout automatically.
 #' @param facet name of the column to facet by. Defaults to `"region"` when the
-#'   scenario has more than one region (the historical behaviour).
+#'   scenario has more than one region; `"none"` draws the total of the
+#'   regions in one panel.
 #' @param palette the name of an energypal palette, to colour each process by
 #'   the carrier it runs on: the commodity it consumes or supplies, else a
 #'   carrier named in its description, else its own name. Processes of one
 #'   carrier are drawn in shades of its colour, processes the palette has no
 #'   carrier for in grey. `NULL` (default) is `"carriers"` where
 #'   energypal is installed and the ggplot2 hues where it is not; `FALSE`
-#'   always gives the ggplot2 hues. Used when the bars are coloured by process.
+#'   always gives the ggplot2 hues. Used when the bars are coloured by process
+#'   or by commodity.
 #' @param order the order of the processes in the stack and the legend, by
 #'   the carrier each runs on: the name of an ordering of the energypal
 #'   palette (see `energypal::energypal_orders()`), its first carrier at the
@@ -436,6 +439,8 @@ getMix <- function(object,
 #' autoplot(scen, "capacity")
 #' autoplot(scen, "capacity", palette = "carriers")  # by carrier
 #' autoplot(scen, "capacity", fill = "cluster")      # capacity by cluster
+#' autoplot(scen, "fuel", fill = "comm")             # by fuel
+#' autoplot(scen, facet = "none")                    # all regions together
 #' autoplot(scen, "capacity", fill = "vintage", facet = "process")
 #' }
 #' @rdname autoplot.scenario
@@ -506,13 +511,17 @@ autoplot.scenario <- function(object,
   # annual stacked bars by milestone year
   auto_facet <- is.null(facet_var) && n_reg > 1
   if (is.null(facet_var) && auto_facet) facet_var <- "region"
-  bycols <- unique(c("process", "year", if (n_reg > 1) "region",
-                     fill_var, facet_var))
+  # regions are kept apart only where they are shown; else they are summed
+  by_region <- "region" %in% c(facet_var, fill_var)
+  bycols <- unique(c("process", "year", fill_var, facet_var))
   bycols <- intersect(bycols, names(bars))
   agg <- stats::aggregate(bars[["value"]], by = bars[bycols], FUN = sum)
   names(agg)[ncol(agg)] <- "value"
-  if (identical(fill_var, "process")) {
-    agg$process <- .process_factor(object, agg$process, palette, order)
+  # processes, and the commodities of a fuel mix, take the carrier's colour
+  # and place in the stack
+  by_carrier <- fill_var %in% c("process", "comm")
+  if (by_carrier) {
+    agg[[fill_var]] <- .process_factor(object, agg[[fill_var]], palette, order)
   }
   if (!is.null(facet_var) && facet_var %in% names(agg))
     agg <- .facet_cap(agg, facet_var, page = page)
@@ -520,18 +529,20 @@ autoplot.scenario <- function(object,
       ggplot2::aes(factor(.data$year), .data$value,
                    fill = .data[[fill_var]])) +
     ggplot2::geom_col() +
-    ggplot2::labs(x = "year", y = .mix_axis_label(object, gtype, comm),
+    ggplot2::labs(x = "year",
+                  y = .mix_axis_label(object, gtype, comm, fuels = bars$comm),
                   fill = fill_var, title = ttl) +
     theme_energyRt()
   for (comp in .legend_compact(length(unique(agg[[fill_var]])))) p <- p + comp
-  if (identical(fill_var, "process"))
-    p <- p + .process_fill_scale(object, agg$process, palette)
+  if (by_carrier)
+    p <- p + .process_fill_scale(object, agg[[fill_var]], palette,
+                                 name = fill_var)
   if (identical(fill_var, "vintage"))
     p <- p + .vintage_fill_scale(agg$vintage)
   if (identical(fill_var, "cluster"))
     p <- p + ggplot2::scale_fill_viridis_d(option = "D", name = "cluster")
   if (nrow(dem) > 0 && gtype == "generation") {
-    dby <- c("year", if (n_reg > 1) "region")
+    dby <- c("year", if (by_region) "region")
     # the year's demand: the parameter holds one value per timeslice, which
     # on a sampled calendar is not the year's total, so the demand served is
     # read at the annual level where the solution has it
@@ -1068,11 +1079,22 @@ autoplot.repository <- function(object, type = c("windows", "objects"),
 }
 
 # The value axis of a scenario chart: the quantity and its unit, from the
-# commodity for flows and from the processes for capacities. "value" when the
-# model declares no unit.
+# commodity for flows and from the processes for capacities. A fuel mix is in
+# the units of its `fuels`, whatever `comm` is. No unit when the model declares
+# none.
 #' @noRd
-.mix_axis_label <- function(scen, type, comm = NULL) {
-  what <- switch(type, generation = "output", fuel = "input",
+.mix_axis_label <- function(scen, type, comm = NULL, fuels = NULL) {
+  if (type == "fuel") {
+    mod <- tryCatch(scen@model, error = function(e) NULL)
+    cm <- tryCatch(getObjects(mod, "commodity"), error = function(e) list())
+    cm <- Filter(function(z) z@name %in% fuels, cm)
+    u <- unique(unlist(lapply(cm, function(z)
+      tryCatch(as.character(getUnit(z)), error = function(e) NULL))))
+    u <- sort(u[!is.na(u) & nzchar(u)])
+    return(paste(c("fuel input", if (length(u)) paste(u, collapse = " and ")),
+                 collapse = ", "))
+  }
+  what <- switch(type, generation = "output",
                  capacity = "capacity", new_capacity = "new capacity", "value")
   mod <- tryCatch(scen@model, error = function(e) NULL)
   u <- NA_character_
@@ -1091,7 +1113,7 @@ autoplot.repository <- function(object, type = c("windows", "objects"),
     k <- which(vapply(cm, function(z) identical(z@name, comm), logical(1)))
     if (length(k)) u <- tryCatch(getUnit(cm[[k[1]]]), error = function(e) NA_character_)
   }
-  lab <- if (type %in% c("generation", "fuel") && length(comm) == 1L) {
+  lab <- if (type == "generation" && length(comm) == 1L) {
     paste(comm, what)
   } else what
   if (length(u) == 1L && !is.na(u) && nzchar(u)) paste0(lab, ", ", u) else lab
