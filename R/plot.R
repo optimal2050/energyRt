@@ -2865,18 +2865,20 @@ autoplot.weather <- function(object, style = c("heatmap", "line", "area"),
 #'   geoscale attached to `object` is used. Region polygons need `sf`; without
 #'   it, only centroids and routes are drawn.
 #' @param labels Logical; label region centroids with their names (default `TRUE`).
-#' @param route_color Colour of the route arrows.
+#' @param route_color Colour of the route arrows, where the routes carry one
+#'   commodity on one geoframe. Routes of several commodities are coloured by
+#'   commodity; those of one commodity on several geoframes, by geoframe.
 #' @param palette `NULL` (default), or the name of an energypal palette
-#'   (`"carriers"`): the routes are then drawn in the colour that
-#'   palette gives the traded commodity, where the trades carry one.
+#'   (`"carriers"`): the routes are then drawn in the colours that
+#'   palette gives the traded commodities.
 #' @param comm draw only the trades carrying this commodity (or these). `NULL`
 #'   (default) draws every one. A repository usually mixes commodities that
 #'   share neither a geoscale level nor a capacity unit, so one at a time is
 #'   the readable case.
 #' @param view how to draw routes declared on several geoframes of a
 #'   geoscale: `"stack"`, the planes of the geoscale one above another, each
-#'   with the routes between its own regions; `"flat"`, one map with the
-#'   routes coloured by geoframe; `"auto"` (default), the stack where the
+#'   with the routes between its own regions; `"flat"`, one map with all
+#'   the routes; `"auto"` (default), the stack where the
 #'   routes are on more than one geoframe and it can be drawn.
 #' @param level When `map` is a `Geoscale`, which level to draw. Defaults to the
 #'   geoframe the routes are declared on where they share one, and to the
@@ -2948,6 +2950,7 @@ gg_trade_map <- function(object, map = NULL, labels = TRUE,
     r <- as.data.frame(t@routes)
     if (is.null(r) || nrow(r) == 0 || !all(c("src", "dst") %in% names(r))) return(NULL)
     data.frame(src = as.character(r$src), dst = as.character(r$dst),
+               comm = paste(as.character(t@commodity), collapse = ", "),
                stringsAsFactors = FALSE)
   }))
   if (is.null(routes) || nrow(routes) == 0) {
@@ -2966,6 +2969,10 @@ gg_trade_map <- function(object, map = NULL, labels = TRUE,
                   function(v) length(unique(v)) > 1L)
   seg <- routes[!duplicated(key), , drop = FALSE]
   seg$bidir <- as.logical(bidir[key[!duplicated(key)]])
+  # a pair that carries several commodities is one arrow named by all of them
+  carried <- tapply(routes$comm, key,
+                    function(v) paste(unique(v), collapse = ", "))
+  seg$comm <- as.character(carried[key[!duplicated(key)]])
 
   seg <- dplyr::rename(dplyr::left_join(seg, centers, by = c("src" = "region")),
                        xsrc = "x", ysrc = "y", level = "level")
@@ -3003,11 +3010,19 @@ gg_trade_map <- function(object, map = NULL, labels = TRUE,
   comm <- unique(unlist(lapply(trades, function(t)
     tryCatch(t@commodity, error = function(e) character()))))
   comm <- comm[nzchar(comm)]
+  seg$comm <- factor(seg$comm, levels = unique(seg$comm))
+  by_comm <- nlevels(seg$comm) > 1L
+  comm_colors <- NULL
   if (!is.null(palette) && .is_energy_palette(palette)) {
     check_package("energypal")
-    cc <- .carrier_match(comm, palette, accept = .carrier_methods_any)
-    cc <- unique(cc[!is.na(cc)])
-    if (length(cc) == 1L) route_color <- cc
+    cc <- .carrier_match(levels(seg$comm), palette,
+                         accept = .carrier_methods_any)
+    if (by_comm) {
+      comm_colors <- stats::setNames(ifelse(is.na(cc), "grey50", cc),
+                                     levels(seg$comm))
+    } else if (!is.na(cc[1])) {
+      route_color <- cc[[1]]
+    }
   }
   .t <- .trade_plot_title(object)
   ttl <- .t$title
@@ -3029,13 +3044,20 @@ gg_trade_map <- function(object, map = NULL, labels = TRUE,
   # layouts have none) or no sf.
   crs <- if (have_sf) sf::st_crs(map) else NA
   as_sf_layers <- have_sf && !is.na(crs)
-  # Routes from more than one level are different things -- a region
-  # interconnector and a zone pipeline -- so they are coloured apart rather
-  # than drawn as one network. A single level keeps `route_color`.
+  # Routes of several commodities are coloured by commodity, routes of one
+  # commodity on several levels by level; otherwise all take `route_color`.
   lvls <- unique(stats::na.omit(seg$level))
   by_level <- length(lvls) > 1L
-  col_aes <- if (by_level) ggplot2::aes(colour = .data[["level"]]) else NULL
-  col_arg <- if (by_level) list() else list(colour = route_color)
+  col_by <- if (by_comm) "comm" else if (by_level) "level"
+  col_aes <- if (!is.null(col_by)) ggplot2::aes(colour = .data[[col_by]])
+  col_arg <- if (is.null(col_by)) list(colour = route_color) else list()
+  col_scale <- if (!is.null(comm_colors)) {
+    ggplot2::scale_colour_manual(values = comm_colors, name = "commodity")
+  } else if (!is.null(col_by)) {
+    ggplot2::scale_colour_viridis_d(
+      option = "D", end = 0.8, drop = FALSE,
+      name = if (by_comm) "commodity" else "geoframe")
+  }
   seg_layer <- function(d, head) {
     if (as_sf_layers) {
       do.call(ggplot2::geom_sf, c(list(data = .routes_as_sf(d, crs),
@@ -3051,7 +3073,8 @@ gg_trade_map <- function(object, map = NULL, labels = TRUE,
   # Routes of several geoframes each on the plane of their own geoframe
   if (by_level && view != "flat" && !is.null(route_gs)) {
     ps <- tryCatch(
-      .trade_map_stack(route_gs, seg, lvls, labels = labels, arr = arr),
+      .trade_map_stack(route_gs, seg, lvls, labels = labels, arr = arr,
+                       col_by = col_by, col_scale = col_scale),
       error = function(e) {
         if (view == "stack") stop(e)
         NULL
@@ -3093,11 +3116,8 @@ gg_trade_map <- function(object, map = NULL, labels = TRUE,
         inherit.aes = FALSE, vjust = -0.8, size = 3, colour = "grey20")
     }
   }
-  if (by_level) {
-    p <- p + ggplot2::scale_colour_viridis_d(option = "D", end = 0.8,
-                                             name = "geoframe")
-  }
-  p + ggplot2::labs(title = ttl, subtitle = sub, caption = cap) +
+  p + col_scale +
+    ggplot2::labs(title = ttl, subtitle = sub, caption = cap) +
     ggplot2::theme_void() +
     ggplot2::theme(plot.title = ggplot2::element_text(face = "bold"),
                    legend.position = "right")
@@ -3112,7 +3132,8 @@ gg_trade_map <- function(object, map = NULL, labels = TRUE,
 # between its own regions. The region anchors are read from the planes the
 # stack has drawn, so they follow its view.
 #' @noRd
-.trade_map_stack <- function(gs, seg, lvls, labels = TRUE, arr) {
+.trade_map_stack <- function(gs, seg, lvls, labels = TRUE, arr, col_by,
+                             col_scale) {
   check_package("geoscales")
   check_package("sf")
   frames <- as.character(geoscales::geoscale_geoframes(gs))
@@ -3139,7 +3160,7 @@ gg_trade_map <- function(object, map = NULL, labels = TRUE,
   seg$level <- factor(seg$level, levels = frames)
   m <- ggplot2::aes(x = .data[["xsrc"]], y = .data[["ysrc"]],
                     xend = .data[["xdst"]], yend = .data[["ydst"]],
-                    colour = .data[["level"]])
+                    colour = .data[[col_by]])
   routes <- function(d, head) ggplot2::geom_segment(
     data = d, mapping = m, inherit.aes = FALSE, linewidth = 1,
     arrow = arr(head), lineend = "round", linejoin = "mitre")
@@ -3158,8 +3179,7 @@ gg_trade_map <- function(object, map = NULL, labels = TRUE,
                                    label = .data[["region"]]),
       inherit.aes = FALSE, vjust = -0.7, size = 2.6, colour = "grey20")
   }
-  p + ggplot2::scale_colour_viridis_d(option = "D", end = 0.8,
-                                      name = "geoframe", drop = FALSE)
+  p + col_scale
 }
 
 #' @rdname gg_trade_map

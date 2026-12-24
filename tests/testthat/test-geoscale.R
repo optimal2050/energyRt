@@ -478,3 +478,30 @@ test_that("routes on several geoframes are drawn on a stack of planes", {
   flat <- gg_trade_map(TR, map = HEX, view = "flat")
   expect_false(identical(length(flat$layers), length(p$layers)))
 })
+
+test_that("routes of several commodities are coloured by commodity", {
+  skip_if_not_installed("sf")
+  skip_if_not_installed("geoscales")
+  TR <- topia$modules$electricity$repo
+  HEX <- topia$geoscales$honeycomb
+  legend <- function(p) {
+    ggplot2::ggplot_build(p)$plot$scales$get_scales("colour")
+  }
+  for (view in c("stack", "flat")) {
+    p <- gg_trade_map(TR, map = HEX, view = view)
+    expect_identical(legend(p)$name, "commodity")
+    expect_setequal(legend(p)$get_limits(), c("ELC", "COA", "GAS"))
+  }
+  # one commodity on one geoframe has one colour and no legend
+  expect_null(legend(gg_trade_map(TR, map = HEX, comm = "ELC")))
+  # a pair of regions with two commodities is one arrow named by both
+  two <- lapply(c("ELC", "GAS"), function(k) newTrade(paste0("T_", k),
+    commodity = k, routes = data.frame(src = "R02", dst = "R03")))
+  two <- c(two, newTrade("T_COA", commodity = "COA",
+    routes = data.frame(src = "R04", dst = "R05")))
+  p <- gg_trade_map(two, map = HEX)
+  expect_setequal(legend(p)$get_limits(), c("ELC, GAS", "COA"))
+  skip_if_not_installed("energypal")
+  p <- gg_trade_map(TR, map = HEX, palette = "carriers")
+  expect_length(unique(legend(p)$map(c("ELC", "COA", "GAS"))), 3L)
+})

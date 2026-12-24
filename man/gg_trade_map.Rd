@@ -30,7 +30,9 @@ it, only centroids and routes are drawn.}
 
 \item{labels}{Logical; label region centroids with their names (default \code{TRUE}).}
 
-\item{route_color}{Colour of the route arrows.}
+\item{route_color}{Colour of the route arrows, where the routes carry one
+commodity on one geoframe. Routes of several commodities are coloured by
+commodity; those of one commodity on several geoframes, by geoframe.}
 
 \item{level}{When \code{map} is a \code{Geoscale}, which level to draw. Defaults to the
 geoframe the routes are declared on where they share one, and to the
@@ -42,13 +44,13 @@ share neither a geoscale level nor a capacity unit, so one at a time is
 the readable case.}
 
 \item{palette}{\code{NULL} (default), or the name of an energypal palette
-(\code{"carriers"}): the routes are then drawn in the colour that
-palette gives the traded commodity, where the trades carry one.}
+(\code{"carriers"}): the routes are then drawn in the colours that
+palette gives the traded commodities.}
 
 \item{view}{how to draw routes declared on several geoframes of a
 geoscale: \code{"stack"}, the planes of the geoscale one above another, each
-with the routes between its own regions; \code{"flat"}, one map with the
-routes coloured by geoframe; \code{"auto"} (default), the stack where the
+with the routes between its own regions; \code{"flat"}, one map with all
+the routes; \code{"auto"} (default), the stack where the
 routes are on more than one geoframe and it can be drawn.}
 
 \item{...}{Unused.}
