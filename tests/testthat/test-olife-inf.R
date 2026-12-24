@@ -96,7 +96,7 @@ test_that("an infinite life agrees across the backends", {
 test_that("levcost() of an infinite life charges the perpetual annuity", {
   lc <- function(olife) {
     suppressMessages(suppressWarnings(levcost(
-      oi_make$technology(olife = olife), fuel_costs = c(GAS = 0),
+      oi_make$technology(olife = olife), price = c(GAS = 0),
       discount = 0.05, verbose = FALSE)))$levcost$levcost
   }
   expect_equal(as.numeric(lc(Inf))[1], 60 * 0.05, tolerance = 1e-6)

@@ -24,7 +24,7 @@ test_that("levcost(method = 'solve') leaves the scenarios store untouched", {
 
   before <- list.files(scen_root, recursive = TRUE, all.files = TRUE)
   lc <- suppressMessages(suppressWarnings(
-    levcost(.lcx_tech(), fuel_costs = c(GAS = 15), discount = 0.06,
+    levcost(.lcx_tech(), price = c(GAS = 15), discount = 0.06,
             base_year = 2025, method = "solve", verbose = FALSE)))
   after <- list.files(scen_root, recursive = TRUE, all.files = TRUE)
 

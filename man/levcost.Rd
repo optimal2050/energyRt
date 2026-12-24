@@ -68,17 +68,19 @@ solved scenario. User costs and \code{emis_costs} stay.}
 e.g. \code{c(ELC = 0.6, HEA = 0.4)}; see \emph{Several products}.}
 \item{\code{emis_costs}}{Named prices of emissions per unit of the
 emission, e.g. \code{c(CO2 = 50)}; see \emph{Policy costs}.}
-\item{\code{fuel_costs}}{Named numeric vector \code{[commodity -> cost]}
-for input commodities not found in \code{repo}. Auxiliary
-commodities consumed by the process (aux inputs) can be priced the
-same way; unnamed ones are supplied at zero cost. The price of an
-auxiliary output of a \code{storage} or a \code{trade} is a credit,
-the component \code{export}; an unnamed one earns nothing.}
+\item{\code{price}}{Prices of inputs, named by commodity; see
+\emph{Prices of inputs}. Auxiliary commodities consumed by the process
+(aux inputs) are priced the same way; unnamed ones are supplied at zero
+cost. The price of an auxiliary output of a \code{storage} or a
+\code{trade} is a credit, the component \code{export}; an unnamed one
+earns nothing.}
+\item{\code{exclude}}{Names of supplies, imports and processes of a
+\code{repository} or a \code{model} that do not count as sources of the
+inputs.}
 \item{\code{autocomplete}}{Logical, default \code{FALSE}
 (\code{repository}/\code{model} methods). When \code{TRUE}, input
-commodities without a supply in the container are auto-supplied
-(zero-cost, or priced via \code{fuel_costs}) instead of returning
-\code{NULL}.}
+commodities without a source in the container are supplied at zero cost
+instead of returning \code{NULL}.}
 \item{\code{discount}}{Numeric (0–1), default \code{0.05}.}
 \item{\code{base_year}}{Integer or \code{NULL}.}
 \item{\code{horizon}}{A \code{horizon} object, numeric year vector, or
@@ -228,9 +230,9 @@ around the technology, solved, and the LCOE derived from the resulting
 cost and production variables.}
 \item{\code{repository} / \code{model}}{give the technology \code{name}; the
 method selects the related commodity and supply objects from the container
-and prices the named technology as above. If an input commodity has no
-supply in the container, it returns \code{NULL} with a message unless
-\code{autocomplete = TRUE} (which adds a zero-cost / \code{fuel_costs}
+and prices the named technology as above; see \emph{Prices of inputs}. If
+an input commodity has no source in the container, it returns \code{NULL}
+with a message unless \code{autocomplete = TRUE} (which adds a zero-cost
 supply). The \code{model} method also takes the calendar, region, horizon
 and discount rate from the model's configuration (each overridable).}
 \item{\code{scenario}}{an \emph{ex-post} cost of the named process in the
@@ -254,6 +256,30 @@ one made in part is charged for the part bought. The scenario path therefore rep
 unit discharged, not its delivered cost; use \code{levcost()} on the
 \code{storage} object with \code{price =} for the latter.
 }
+\section{Prices of inputs}{
+
+\code{price} sets the price of an input, for any process:
+\code{price = c(GAS = 8, ELC = 0.05)}, or a list with one value per year of
+the horizon. It goes before every other source. Without names it is the price
+of the only input of a technology, of what a storage is charged with, or of
+what a trade moves.
+
+In a repository or a model, an input without a \code{price}
+\itemize{
+\item that another process there makes counts as free, with a message: its
+cost is not known before the model is solved. This is the usual case of
+the electricity that charges a storage;
+\item that is only bought costs what its cheapest \code{supply} or
+\code{import} does, by the mean of its rows. An import that stands for
+unserved demand is dearer than any real source and is not used;
+\item that has no source leaves a technology or a storage unpriced, unless
+\code{autocomplete = TRUE}. A trade is then priced without it.
+}
+\code{exclude} names supplies, imports and processes that are not to count as
+sources: \code{exclude = "BIOGAS"} prices gas at its import although the
+technology \code{BIOGAS} makes some.
+}
+
 \section{Several products}{
 
 \code{comm = c("ELC", "HEA")} gives one cost per unit of the two together,

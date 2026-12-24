@@ -53,7 +53,7 @@ test_that("an in-memory object caches in the temporary tier and hits", {
   lcc_local()
   unlink(lcc_root("levcosts"), recursive = TRUE)
 
-  a1 <- levcost(lcc_tech(), fuel_costs = c(GAS = 15), discount = 0.06,
+  a1 <- levcost(lcc_tech(), price = c(GAS = 15), discount = 0.06,
                 base_year = 2025, method = "analytic", verbose = FALSE)
   rds <- list.files(lcc_root("levcosts"), pattern = "\\.rds$", full.names = TRUE)
   expect_length(rds, 1L)
@@ -62,7 +62,7 @@ test_that("an in-memory object caches in the temporary tier and hits", {
 
   # a rebuilt-identical object hits the cache
   expect_output(
-    a2 <- levcost(lcc_tech(), fuel_costs = c(GAS = 15), discount = 0.06,
+    a2 <- levcost(lcc_tech(), price = c(GAS = 15), discount = 0.06,
                   base_year = 2025, method = "analytic"),
     "cached result is current")
   expect_s3_class(a2, "levcost")
@@ -70,19 +70,19 @@ test_that("an in-memory object caches in the temporary tier and hits", {
 
   # force recomputes (no hit message), same single entry remains
   expect_silent(
-    levcost(lcc_tech(), fuel_costs = c(GAS = 15), discount = 0.06,
+    levcost(lcc_tech(), price = c(GAS = 15), discount = 0.06,
             base_year = 2025, method = "analytic", force = TRUE,
             verbose = FALSE))
   expect_length(list.files(lcc_root("levcosts"), pattern = "\\.rds$"), 1L)
 
   # a changed assumption is a second entry
-  levcost(lcc_tech(), fuel_costs = c(GAS = 15), discount = 0.07,
+  levcost(lcc_tech(), price = c(GAS = 15), discount = 0.07,
           base_year = 2025, method = "analytic", verbose = FALSE)
   expect_length(list.files(lcc_root("levcosts"), pattern = "\\.rds$"), 2L)
 
   # cache = FALSE writes nothing
   unlink(lcc_root("levcosts"), recursive = TRUE)
-  levcost(lcc_tech(), fuel_costs = c(GAS = 15), discount = 0.06,
+  levcost(lcc_tech(), price = c(GAS = 15), discount = 0.06,
           base_year = 2025, method = "analytic", cache = FALSE,
           verbose = FALSE)
   expect_false(dir.exists(lcc_root("levcosts")))
@@ -94,7 +94,7 @@ test_that("solve-path results cache without $scenario; hits skip the solver", {
   unlink(lcc_root("levcosts"), recursive = TRUE)
 
   s1 <- suppressMessages(suppressWarnings(
-    levcost(lcc_tech(), fuel_costs = c(GAS = 15), discount = 0.06,
+    levcost(lcc_tech(), price = c(GAS = 15), discount = 0.06,
             base_year = 2025, method = "solve", verbose = FALSE)))
   expect_s4_class(s1$scenario, "scenario")   # fresh compute keeps the scenario
   rds <- list.files(lcc_root("levcosts"), pattern = "\\.rds$", full.names = TRUE)
@@ -103,7 +103,7 @@ test_that("solve-path results cache without $scenario; hits skip the solver", {
   expect_null(cached$scenario)               # the artifact does not
 
   expect_output(
-    s2 <- levcost(lcc_tech(), fuel_costs = c(GAS = 15), discount = 0.06,
+    s2 <- levcost(lcc_tech(), price = c(GAS = 15), discount = 0.06,
                   base_year = 2025, method = "solve"),
     "cached result is current")
   expect_equal(as.numeric(s2$levcost_npv), as.numeric(s1$levcost_npv))

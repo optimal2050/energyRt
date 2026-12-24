@@ -421,14 +421,14 @@ panels:
           lc <- levcost(PIPE,
             route = c("R1", "R2"),
             utilisation = 0.8,
-            fuel_costs = c(ELC = 20)
+            price = c(ELC = 20)
           )
           autoplot(lc, type = "npv")
         w: 3.9
         h: 2.6
         height: 34mm
         show_code: true
-        note: 'A price of **GAS** in **fuel_costs** adds the gas itself.'
+        note: 'A price of **GAS** in **price** adds the gas itself.'
         alt: Levelized cost of a PJ delivered by PIPE
 
   - title: '8. `newDCLink()` - controlled link'

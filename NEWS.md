@@ -43,6 +43,8 @@ continue. Upgrading from 0.50 is not a drop-in: see *Breaking changes*.
 
 * `levcost()` of a process in a solved scenario prices its fuel at what the scenario paid for it, imports included. An imported fuel cost nothing, and one supplied in several cost tiers was priced at one of them.
 
+* `levcost()` of a repository or a model prices an input at its cheapest supply or import, not at the mean of the imports, and says which. An input that a process there makes counts as free, with a message, since its cost is not known before the solve. `exclude = ` leaves sources out.
+
 * `levcost(name = )` of a repository or a model takes several names, as it does of a solved scenario.
 
 * The cost tables and charts of `report()` and `compare_scenarios()` add up to the total cost: they counted the overnight investment beside its annuity, and the user costs twice.
@@ -55,9 +57,9 @@ continue. Upgrading from 0.50 is not a drop-in: see *Breaking changes*.
 
 * `levcost()` counts the taxes and subsidies in `repo`, in the model or in the solved scenario, as the components `tax` and `subsidy`; it left them out. `levies = FALSE` prices without them.
 
-* `levcost()` of a trade counts the commodity sent at `price` or `fuel_costs`, and the auxiliary inputs at `fuel_costs` or the price of their supply, as the component `input`; it left them out. The auxiliary inputs of a storage are counted in the same way.
+* `levcost()` of a trade counts the commodity sent and the auxiliary inputs at `price` or the price of their supply, as the component `input`; it left them out. The auxiliary inputs of a storage are counted in the same way.
 
-* `levcost()` of a storage or a trade credits an auxiliary output that has a price in `fuel_costs`, as the component `export`; it earned nothing.
+* `levcost()` of a storage or a trade credits an auxiliary output that is named in `price`, as the component `export`; it earned nothing.
 
 * `levcost()` of a storage or a trade counts the auxiliary flows at the end of life (`pho2ainp`, `pho2aout`) also when the life ends with the horizon, as it does by default, discounted to the year after. They were left out.
 
@@ -972,6 +974,8 @@ continue. Upgrading from 0.50 is not a drop-in: see *Breaking changes*.
   the same region and timeslice (hourly matching, not unbundling).
 
 ## Breaking changes
+
+* `levcost(fuel_costs = )` is now `price`, for any input of any process, and goes before the supplies of `repo` or the model. The old name is an error.
 
 * `getData()` returns the process in one column, `process`, for every class of process. `process = FALSE` gives the columns `tech`, `stg`, `trade`, `sup`, `dem`, `imp` and `expp` of before; `options(energyRt.process_column = FALSE)` does so for a session.
 

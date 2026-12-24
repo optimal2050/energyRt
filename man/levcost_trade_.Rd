@@ -9,9 +9,8 @@ levcost_trade_(
   comm = NULL,
   route = NULL,
   utilisation = NULL,
-  price = 0,
+  price = NULL,
   repo = NULL,
-  fuel_costs = NULL,
   discount = 0.05,
   base_year = NULL,
   horizon = NULL,
@@ -37,20 +36,13 @@ the year. Defaults to \verb{@trade$af.up} for the priced direction, then \code{1
 
 \item{price}{Price of the commodity in the sending region, per unit sent: one
 number, or one per year of the horizon. It is counted in the component
-\code{input}. Defaults to \code{0}, which leaves the pure wheeling cost -- the
-conventional reading of a transmission tariff, and deliberately unlike
-\code{\link[=levcost_storage_]{levcost_storage_()}}, where the charging price is taken from the container
-because round-trip loss is intrinsic to what a store costs. Set it (or
-\code{fuel_costs}) to get the delivered cost instead.}
+\code{input}; without it, and without a supply in \code{repo}, the cost is that of the
+transmission alone. Named values price the auxiliary inputs too (\verb{@aeff},
+\verb{*2ainp}); an auxiliary output (\verb{*2aout}) named here earns its price, the
+component \code{export} (negative).}
 
-\item{repo}{Commodity, supply, tax and subsidy objects. A supply of an
-auxiliary commodity gives its price. The commodity moved is not priced from
-here: pass \code{price} or \code{fuel_costs} to charge for it.}
-
-\item{fuel_costs}{Named prices of the commodity moved and of the auxiliary
-inputs (\verb{@aeff}, \verb{*2ainp}), which add to the component \code{input}. An
-auxiliary output (\verb{*2aout}) named here earns its price, the component
-\code{export} (negative).}
+\item{repo}{Commodity, supply, tax and subsidy objects. A supply gives the
+price of an input that is not in \code{price}.}
 
 \item{discount, base_year, horizon, solver, method, levies, emis_costs, verbose}{As in
 \code{\link[=levcost]{levcost()}} for a technology.}

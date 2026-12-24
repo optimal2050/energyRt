@@ -76,14 +76,14 @@ test_that("auxiliary inputs of a storage are priced", {
     method = "analytic", verbose = FALSE, ...))
   fc <- c(AUX1 = 20)
   # 0.1 per unit charged, discharged, of new reservoir
-  expect_equal(f("cinp2ainp", fuel_costs = fc), 0.1 * 20 / (0.9 * 0.95),
+  expect_equal(f("cinp2ainp", price = fc), 0.1 * 20 / (0.9 * 0.95),
                tolerance = 1e-10)
-  expect_equal(f("cout2ainp", fuel_costs = fc), 0.1 * 20, tolerance = 1e-10)
-  expect_equal(f("stg.ncap2ainp", fuel_costs = fc), 0.1 * 20 / 0.95 / 100,
+  expect_equal(f("cout2ainp", price = fc), 0.1 * 20, tolerance = 1e-10)
+  expect_equal(f("stg.ncap2ainp", price = fc), 0.1 * 20 / 0.95 / 100,
                tolerance = 1e-10)
   expect_equal(f("cout2ainp"), 0)
   # the charging commodity adds to them
-  expect_equal(f("cout2ainp", fuel_costs = c(fc, ELC = 8)),
+  expect_equal(f("cout2ainp", price = c(fc, ELC = 8)),
                0.1 * 20 + 8 / (0.9 * 0.95), tolerance = 1e-10)
   # a supply gives the price of the region, else its only price
   sup <- function(r, p) newSupply("S_AUX", commodity = "AUX1",
@@ -97,7 +97,7 @@ test_that("auxiliary inputs of a storage are priced", {
 test_that("a storage pays for its end of life when it is rebuilt", {
   f <- function(col) {
     d <- levcost(.lcs_aux_battery(col, vintage = data.frame(olife = 2L)),
-                 cycles = 100, fuel_costs = c(AUX1 = 20), discount = 0.05,
+                 cycles = 100, price = c(AUX1 = 20), discount = 0.05,
                  horizon = newHorizon(period = 2020:2023), method = "analytic",
                  verbose = FALSE)$cost_breakdown
     d$value[d$component == "input"]
@@ -115,7 +115,7 @@ test_that("an auxiliary output with a price is a credit", {
   stg <- 1 / 0.95
   f <- function(col, fc = c(AUX1 = 20), h = 2020:2023, ...) levcost(
     .lcs_aux_battery(col, vintage = data.frame(olife = 2L)), cycles = 100,
-    fuel_costs = fc, discount = 0.05, horizon = newHorizon(period = h),
+    price = fc, discount = 0.05, horizon = newHorizon(period = h),
     method = "analytic", verbose = FALSE, ...)
   cr <- function(x) {
     d <- x$cost_breakdown
@@ -141,7 +141,7 @@ test_that("analytic equals solve with every auxiliary output priced", {
   fc <- stats::setNames(10 * seq_along(cols), paste0("AUX", seq_along(cols)))
   h <- newHorizon(period = 2020:2024)
   p <- .lcs_pair(.lcs_aux_battery(cols, vintage = data.frame(olife = 2L)),
-                 cycles = 50, price = 10, fuel_costs = fc, discount = 0.05,
+                 cycles = 50, price = c(ELC = 10, fc), discount = 0.05,
                  horizon = h)
   m <- merge(p$a$cost_breakdown, p$s$cost_breakdown, by = c("component", "year"))
   expect_equal(nrow(m), 25L)
@@ -156,7 +156,7 @@ test_that("analytic equals solve with every auxiliary output priced", {
   re <- .lcs_battery(vintage = data.frame(olife = 2L),
     aux = data.frame(acomm = "LIT"),
     aeff = data.frame(acomm = "LIT", stg.ncap2ainp = 0.1, pho2aout = 0.09))
-  p <- .lcs_pair(re, cycles = 50, fuel_costs = c(LIT = 2000), discount = 0.05,
+  p <- .lcs_pair(re, cycles = 50, price = c(LIT = 2000), discount = 0.05,
                  horizon = h)
   m <- merge(p$a$cost_breakdown, p$s$cost_breakdown, by = c("component", "year"))
   expect_equal(nrow(m), 25L)
@@ -195,7 +195,7 @@ test_that("an auxiliary input without a price is reported", {
     lc <- levcost(.lcs_aux_battery("cout2ainp"), horizon = h, method = "analytic",
             cache = FALSE, verbose = TRUE, ...))
   expect_true(any(grepl("no price of 'AUX1'", f())))
-  expect_false(any(grepl("no price", f(fuel_costs = c(AUX1 = 1)))))
+  expect_false(any(grepl("no price", f(price = c(AUX1 = 1)))))
 })
 
 test_that("analytic equals solve with every auxiliary input priced", {
@@ -204,7 +204,8 @@ test_that("analytic equals solve with every auxiliary input priced", {
   fc <- stats::setNames(10 * seq_along(.lcs_aux_cols),
                         paste0("AUX", seq_along(.lcs_aux_cols)))
   p <- .lcs_pair(.lcs_aux_battery(vintage = data.frame(olife = 2L)),
-                 cycles = 50, price = c(10, 12, 14, 16, 18), fuel_costs = fc,
+                 cycles = 50,
+                 price = c(list(ELC = c(10, 12, 14, 16, 18)), fc),
                  discount = 0.05, horizon = newHorizon(period = 2020:2024))
   m <- merge(p$a$cost_breakdown, p$s$cost_breakdown, by = c("component", "year"))
   expect_equal(nrow(m), 20L)

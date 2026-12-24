@@ -16,7 +16,7 @@ chp <- function(power = 1, share_up = NULL, unit = c("GWh", "GWh"), life = 10,
     vintage = if (is.data.frame(life)) life else data.frame(olife = life))
 }
 price <- function(x, ..., method = "auto") .quiet(suppressWarnings(levcost(
-  x, fuel_costs = c(COA = 3), base_year = 2025, method = method, cache = FALSE, ...)))
+  x, price = c(COA = 3), base_year = 2025, method = method, cache = FALSE, ...)))
 unit_cost <- 3 / 0.8 + 10 * 0.05 / (1 - 1.05^-10) + 1
 
 test_that("a set of products in one unit costs the total over their sum", {
@@ -103,7 +103,7 @@ test_that("joint products keep the ratio the technology makes them in", {
   expect_equal(unname(a$levcost_npv), unit_cost / 1.5, tolerance = 1e-5)
   expect_equal(a$mix, c(ELC = 2, HEA = 1) / 3, tolerance = 1e-5)
   expect_warning(.quiet(levcost(tech, comm = c("ELC", "HEA"), mix = c(ELC = 1, HEA = 1),
-    fuel_costs = c(COA = 3), method = "solve", cache = FALSE)), "without it")
+    price = c(COA = 3), method = "solve", cache = FALSE)), "without it")
 })
 
 test_that("each variant is priced on the set", {
@@ -138,7 +138,7 @@ test_that("a repository prices each process on the products it makes", {
   skip_if_no_solver()
   k <- convert(1, "PJ", "GWh")
   r <- .quiet(levcost(group_repo(), comm = c("ELC", "HEA"), base_year = 2025,
-                      fuel_costs = c(ELC = 0), cache = FALSE))
+                      price = c(ELC = 0), cache = FALSE))
   expect_setequal(names(r), c("ECHP", "EBOI", "STG"))
   expect_equal(unname(r$ECHP$levcost_npv), unit_cost / k, tolerance = 1e-5)
   # the heat of the boiler is counted in the unit of the set too

@@ -40,7 +40,7 @@ skip_if_no_pandoc <- function() {
   f <- suppressMessages(suppressWarnings(
     report(tech, template = template, format = format, file = fb,
            open = FALSE, levcost = TRUE,
-           fuel_costs = c(COA = 8, BIO = 20, GAS = 15),
+           price = c(COA = 8, BIO = 20, GAS = 15),
            discount = 0.06, base_year = 2025, verbose = FALSE, ...)))
   f
 }
@@ -194,7 +194,7 @@ test_that("report params are filtered to the template's declared set", {
 test_that("levcost report params carry the vintage tables", {
   # no rendering: check the param assembly directly (fast, pandoc-free)
   tech <- .rep_vint_tech()
-  lc <- levcost(tech, fuel_costs = c(COA = 8, BIO = 20), discount = 0.06,
+  lc <- levcost(tech, price = c(COA = 8, BIO = 20), discount = 0.06,
                 base_year = 2025, verbose = FALSE)
   expect_s3_class(lc, "levcost_variants")
   df <- energyRt:::.report_drop_empty_cols(levcost(lc, by_variant = "npv"))

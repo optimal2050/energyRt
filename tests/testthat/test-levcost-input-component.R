@@ -46,7 +46,7 @@ test_that("levcost: a free input is reported at zero, not omitted", {
 test_that("levcost: a priced input lands in the same component", {
   skip_if_no_solver()
   x <- suppressMessages(suppressWarnings(
-    levcost(lci_tech(), method = "solve", fuel_costs = c(GAS = 15),
+    levcost(lci_tech(), method = "solve", price = c(GAS = 15),
             discount = 0.06, base_year = 2025, verbose = FALSE)))
   cmp <- lci_npv(x)
   expect_gt(unname(cmp[["input"]]), 0)
@@ -94,4 +94,94 @@ test_that("levcost: a storage result carries the units the store declares", {
     levcost(mod, name = "STG_H2", autocomplete = TRUE, verbose = FALSE)))
   expect_identical(lc$units$unit, "GWh")
   expect_identical(lc$units$costs, "MUSD")
+})
+
+# ---- prices of inputs -----------------------------------------------------
+
+# Gas is only bought, electricity is made here and imported at a penalty price.
+lp_repo <- function(...) {
+  h <- 2025:2026
+  plant <- function(name, inp, out, ...) newTechnology(
+    name, input = data.frame(comm = inp), output = data.frame(comm = out),
+    ceff = data.frame(comm = inp, cinp2use = 0.5), invcost = list(invcost = 10),
+    olife = 10, cap2act = 1, ...)
+  add(newRepository("lp",
+    newCommodity("GAS", timeframe = "ANNUAL"),
+    newCommodity("ELC", timeframe = "ANNUAL"),
+    newCommodity("H2", timeframe = "ANNUAL"),
+    newImport("IMP_GAS", commodity = "GAS",
+              import = data.frame(year = h, price = c(8, 10))),
+    newImport("DUMMY", commodity = "GAS", import = data.frame(price = 1000)),
+    newImport("VOLL", commodity = "ELC", import = data.frame(price = 500)),
+    plant("EGAS", "GAS", "ELC"), plant("ELYZ", "ELC", "H2"),
+    newStorage("BAT", commodity = "ELC", olife = 10, cap2act = 1,
+               seff = data.frame(inp.eff = 1, out.eff = 0.8),
+               invcost = data.frame(stg.invcost = 10)),
+    newTrade("PIPE", commodity = "GAS",
+             routes = data.frame(src = "R1", dst = "R2"),
+             trade = data.frame(teff = 0.5), olife = 10, cap2act = 1,
+             invcost = data.frame(region = c("R1", "R2"), invcost = 1))), ...)
+}
+lp_cost <- function(name, ..., repo = lp_repo(), verbose = FALSE) {
+  x <- suppressWarnings(suppressMessages(levcost(
+    repo, name = name, horizon = newHorizon(2025:2034), method = "analytic",
+    cache = FALSE, verbose = verbose, ...)))
+  if (is.null(x)) return(NULL)
+  d <- x$cost_breakdown_npv
+  sum(d$value[d$component == "input"])
+}
+
+test_that("an input that is only bought costs what its cheapest source does", {
+  expect_equal(lp_cost("EGAS"), 9 / 0.5, tolerance = 1e-8)
+  # half of what a line sends arrives
+  expect_equal(lp_cost("PIPE"), 9 / 0.5, tolerance = 1e-8)
+  sup <- function(cost) newSupply("SUP_GAS", commodity = "GAS",
+                                  supply = data.frame(cost = cost))
+  expect_equal(lp_cost("EGAS", repo = lp_repo(sup(5))), 5 / 0.5, tolerance = 1e-8)
+  expect_equal(lp_cost("EGAS", repo = lp_repo(sup(50))), 9 / 0.5, tolerance = 1e-8)
+  # sources left out
+  expect_equal(lp_cost("EGAS", exclude = "IMP_GAS"), 1000 / 0.5, tolerance = 1e-8)
+  expect_null(suppressWarnings(lp_cost("EGAS", exclude = c("IMP_GAS", "DUMMY"))))
+  expect_output(lp_cost("EGAS", exclude = "NOPE", verbose = TRUE), "NOPE")
+  expect_output(lp_cost("EGAS", verbose = TRUE), "GAS ~9 (IMP_GAS)", fixed = TRUE)
+})
+
+test_that("an input made in the model counts as free, whatever is imported", {
+  expect_equal(lp_cost("ELYZ"), 0)
+  expect_equal(lp_cost("BAT"), 0)
+  expect_output(lp_cost("BAT", verbose = TRUE), "made in the .*VOLL")
+  expect_equal(lp_cost("BAT", price = 4), 4 / 0.8, tolerance = 1e-8)
+  expect_equal(lp_cost("ELYZ", price = c(ELC = 4)), 4 / 0.5, tolerance = 1e-8)
+  # without its maker electricity is only bought
+  expect_equal(lp_cost("BAT", exclude = "EGAS"), 500 / 0.8, tolerance = 1e-8)
+  # a sweep says it once
+  out <- utils::capture.output(x <- suppressWarnings(suppressMessages(levcost(
+    lp_repo(), horizon = newHorizon(2025:2034), cache = FALSE))))
+  expect_length(grep("counted as free", out), 1L)
+  expect_named(x, c("EGAS", "ELYZ", "BAT", "PIPE"))
+})
+
+test_that("`price` goes before every source", {
+  sup <- newSupply("SUP_GAS", commodity = "GAS", supply = data.frame(cost = 5))
+  gas <- getObject(lp_repo(), name = "EGAS", drop = TRUE)
+  run <- function(...) {
+    x <- suppressMessages(levcost(gas, horizon = newHorizon(2025:2034), cache = FALSE,
+                                  verbose = FALSE, method = "analytic", ...))
+    d <- x$cost_breakdown
+    d$value[d$component == "input"]
+  }
+  expect_equal(run(repo = list(sup)), rep(5 / 0.5, 10), tolerance = 1e-8)
+  expect_equal(run(repo = list(sup), price = c(GAS = 7)), rep(7 / 0.5, 10),
+               tolerance = 1e-8)
+  # the only input needs no name; one price for each year
+  expect_equal(run(price = 7), rep(7 / 0.5, 10), tolerance = 1e-8)
+  expect_equal(run(price = 1:10), 1:10 / 0.5, tolerance = 1e-8)
+  expect_error(run(price = 1:3), "one per year")
+  expect_error(run(price = c(GAS = NA)), "not a number")
+  expect_error(run(fuel_costs = c(GAS = 7)), "is now `price`")
+  expect_error(levcost(lp_repo(), fuel_costs = c(GAS = 7)), "is now `price`")
+  expect_error(levcost(lp_repo(), price = 7, verbose = FALSE), "needs names")
+  two <- newTechnology("ETWO", input = data.frame(comm = c("GAS", "COA")),
+                       output = data.frame(comm = "ELC"), olife = 10)
+  expect_error(levcost(two, price = 7, verbose = FALSE), "GAS, COA")
 })

@@ -192,7 +192,7 @@ test_that("a timeslice-keyed @varom is refused by the closed form", {
   d$value[d$component == "input"]
 }
 
-test_that("the commodity sent is priced by `price` or `fuel_costs`", {
+test_that("the commodity sent is priced by `price`", {
   h <- newHorizon(period = 2020L)
   f <- function(...) levcost(.lct_line(), discount = 0.05, horizon = h,
                              method = "analytic", verbose = FALSE, ...)
@@ -202,9 +202,9 @@ test_that("the commodity sent is priced by `price` or `fuel_costs`", {
   expect_equal(unname(a$levcost_npv - plain$levcost_npv), 8 / 0.95,
                tolerance = 1e-10)
   expect_equal(.lct_input(a), 8 / 0.95, tolerance = 1e-10)
-  expect_equal(f(fuel_costs = c(ELC = 8))$levcost_npv, a$levcost_npv)
+  expect_equal(f(price = c(ELC = 8))$levcost_npv, a$levcost_npv)
   # another commodity's price changes nothing
-  expect_equal(f(fuel_costs = c(GAS = 8))$levcost_npv, plain$levcost_npv)
+  expect_equal(f(price = c(GAS = 8))$levcost_npv, plain$levcost_npv)
   expect_error(f(price = c(1, 2)), "one per year")
 })
 
@@ -213,17 +213,17 @@ test_that("auxiliary inputs of a trade are priced", {
   f <- function(...) levcost(.lct_aux_line(), discount = 0.05, horizon = h,
                              method = "analytic", verbose = FALSE, ...)
   # flow links are per unit sent
-  expect_equal(.lct_input(f(fuel_costs = c(PUMP = 20))), 0.03 * 20 / 0.95,
+  expect_equal(.lct_input(f(price = c(PUMP = 20))), 0.03 * 20 / 0.95,
                tolerance = 1e-10)
   # the capacity link is paid once, in the region of its row only
-  expect_equal(.lct_input(f(fuel_costs = c(STEEL = 7))),
+  expect_equal(.lct_input(f(price = c(STEEL = 7))),
                5 * 7 / (8760 * 0.6 * 0.95), tolerance = 1e-10)
-  # a supply gives the price of its region; `fuel_costs` goes first
+  # a supply gives the price of its region; `price` goes first
   sup <- newSupply("S_PUMP", commodity = "PUMP",
                    supply = data.frame(region = c("R1", "R2"), cost = c(10, 30)))
   expect_equal(.lct_input(f(repo = list(sup))),
                (0.01 * 10 + 0.02 * 30) / 0.95, tolerance = 1e-10)
-  expect_equal(.lct_input(f(repo = list(sup), fuel_costs = c(PUMP = 20))),
+  expect_equal(.lct_input(f(repo = list(sup), price = c(PUMP = 20))),
                0.03 * 20 / 0.95, tolerance = 1e-10)
 })
 
@@ -253,7 +253,7 @@ test_that("an auxiliary output of a trade with a price is a credit", {
                       cdst2aout = c(0.02, NA), pho2aout = c(NA, 3)),
     vintage = data.frame(olife = 2L))
   f <- function(fc, m = "analytic", h = 2020:2023) suppressMessages(
-    suppressWarnings(levcost(line(), discount = 0.05, fuel_costs = fc,
+    suppressWarnings(levcost(line(), discount = 0.05, price = fc,
                              horizon = newHorizon(period = h), method = m,
                              verbose = FALSE)))
   cr <- function(x) {
@@ -281,10 +281,10 @@ test_that("analytic equals solve with a price and auxiliary inputs", {
   # a life of 2 years: rebuilt and phased out within the horizon
   tr <- .lct_aux_line(vintage = data.frame(olife = 2L))
   fc <- c(ELC = 8, PUMP = 20, STEEL = 700, SCRAP = 400)
-  a <- levcost(tr, fuel_costs = fc, discount = 0.05, horizon = h,
+  a <- levcost(tr, price = fc, discount = 0.05, horizon = h,
                method = "analytic", verbose = FALSE)
   s <- suppressMessages(suppressWarnings(
-    levcost(tr, fuel_costs = fc, discount = 0.05, horizon = h,
+    levcost(tr, price = fc, discount = 0.05, horizon = h,
             method = "solve", verbose = FALSE)))
   expect_equal(a$levcost$levcost, s$levcost$levcost, tolerance = .lct_tol)
   m <- merge(a$cost_breakdown, s$cost_breakdown, by = c("component", "year"))

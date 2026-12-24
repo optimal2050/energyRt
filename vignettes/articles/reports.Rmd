@@ -124,7 +124,7 @@ PP <- newTechnology(
 qualifies and falls back to a small solver run otherwise:
 
 ```{r levcost, message = FALSE}
-lc <- levcost(PP, fuel_costs = c(GAS = 25), discount = 0.06,
+lc <- levcost(PP, price = c(GAS = 25), discount = 0.06,
               base_year = 2025)
 round(as.numeric(lc$levcost_npv), 2)
 ```
@@ -134,7 +134,7 @@ technology's *content hash* plus the assumptions. Re-pricing the identical
 question returns instantly from disk:
 
 ```{r levcost-cache}
-lc2 <- levcost(PP, fuel_costs = c(GAS = 25), discount = 0.06,
+lc2 <- levcost(PP, price = c(GAS = 25), discount = 0.06,
                base_year = 2025)
 list.files(get_levcost_cache_path())
 ```

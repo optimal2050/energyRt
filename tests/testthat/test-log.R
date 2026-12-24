@@ -67,7 +67,7 @@ test_that("levcost mini-solves (dot-prefixed scratch) stay out of the log", {
     invcost = data.frame(invcost = 800), fixom = data.frame(fixom = 20),
     vintage = data.frame(olife = 25L), cap2act = 1)
   suppressMessages(suppressWarnings(
-    levcost(tech, fuel_costs = c(GAS = 15), discount = 0.06,
+    levcost(tech, price = c(GAS = 15), discount = 0.06,
             base_year = 2025, method = "solve", cache = FALSE,
             verbose = FALSE)))
   expect_false(file.exists(lg_root("oplog.csv")))

@@ -357,7 +357,8 @@ setGeneric(
 }
 
 # The `...` names report() claims for levcost() instead of the renderer.
-.report_levcost_params <- c("comm", "group", "repo", "fuel_costs",
+# `fuel_costs` is forwarded for levcost() to say that it is now `price`.
+.report_levcost_params <- c("comm", "group", "repo", "price", "exclude", "fuel_costs",
                             "autocomplete", "discount", "base_year",
                             "horizon", "calendar", "region", "weather",
                             "frontier", "solver", "method", "full_output",
@@ -1027,7 +1028,8 @@ setMethod(
     # Levelized cost of storage (LCOS): energyRt >= 0.89 computes levcost()
     # for `storage`, so the section is built exactly as for technology --
     # `levcost = TRUE` runs it here using the levcost arguments passed in `...`.
-    .levcost_params <- c("comm", "group", "repo", "fuel_costs", "discount",
+    .levcost_params <- c("comm", "group", "repo", "price", "exclude",
+                         "fuel_costs", "discount",
                          "base_year", "horizon", "calendar", "region",
                          "weather", "solver", "method", "full_output",
                          "verbose", "vintage", "cluster")
@@ -1250,7 +1252,8 @@ Levelized cost section will be omitted.")
 # Report a technology from a container: reuse the technology datasheet, injecting
 # the levelized cost computed for that container / solved scenario. Give the
 # technology via `name = ` (in `...`).
-.report_lc_params <- c("comm", "group", "repo", "autocomplete", "fuel_costs",
+.report_lc_params <- c("comm", "group", "repo", "autocomplete", "price",
+                       "exclude", "fuel_costs",
                        "levies", "mix", "emis_costs",
                        "discount", "base_year", "horizon", "calendar",
                        "region", "weather", "frontier", "solver", "method",

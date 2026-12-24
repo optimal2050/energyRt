@@ -517,8 +517,8 @@ panels:
       - text: 'Cost of a GWh discharged, at 300 cycles a year. The scrap **LIS** is a credit.'
       - figure: |
           lc <- levcost(BTR, cycles = 300,
-            fuel_costs = c(ELC = 0.04,
-                           LIT = 20, LIS = 10)
+            price = c(ELC = 0.04,
+                      LIT = 20, LIS = 10)
           )
           autoplot(lc, type = "npv",
             cost_unit = "USD/MWh")

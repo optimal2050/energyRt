@@ -12,7 +12,7 @@ ll_tech <- function(name = "ECOA", combustion = 1, region = character(),
                 vintage = vintage, region = region, ...)
 }
 ll_cost <- function(x, ...) suppressWarnings(suppressMessages(
-  levcost(x, fuel_costs = c(COA = 3), cache = FALSE, verbose = FALSE, ...)))
+  levcost(x, price = c(COA = 3), cache = FALSE, verbose = FALSE, ...)))
 ll_part <- function(lc, k) {
   d <- lc$cost_breakdown_npv
   v <- d$value[d$component == k]
@@ -175,7 +175,7 @@ test_that("a rate by timeslice is left out of a storage with a warning", {
 test_that("a tax on consuming the output is the buyer's", {
   price <- function(...) ll_part(suppressWarnings(levcost(
     ll_tech(), repo = list(newTax("A", comm = "ELC", tax = data.frame(...))),
-    fuel_costs = c(COA = 3), cache = FALSE, verbose = FALSE)), "tax")
+    price = c(COA = 3), cache = FALSE, verbose = FALSE)), "tax")
   skip_if_no_solver()
   expect_equal(price(inp = 1), 0)
   expect_equal(price(inp = 1, out = 2), 2, tolerance = 1e-6)

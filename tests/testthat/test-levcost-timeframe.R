@@ -135,7 +135,7 @@ test_that("a weather factor scales the declared availability, as in the model", 
                   ceff = list(comm = "COA", cinp2use = 0.4), af = af,
                   weather = c(list(weather = "W"), waf),
                   invcost = list(invcost = 100), olife = 30),
-    fuel_costs = c(COA = 3), weather = W, cache = FALSE, verbose = FALSE, ...)))$levcost_npv
+    price = c(COA = 3), weather = W, cache = FALSE, verbose = FALSE, ...)))$levcost_npv
   cases <- list(list(list(af.up = 0.8), list(waf.up = 1)),
                 list(list(af.fx = 0.8), list(waf.fx = 1)),
                 list(list(af.lo = 0.2, af.up = 0.8), list(waf.fx = 1)),
@@ -185,7 +185,7 @@ test_that("a weather factor on an efficiency is not taken for an availability", 
     output = list(comm = "ELC"), ceff = list(comm = "COA", cinp2use = 0.4),
     invcost = list(invcost = 100), olife = 30, ...)
   run <- function(tech, ...) suppressWarnings(suppressMessages(levcost(
-    tech, fuel_costs = c(COA = 3), weather = W, cache = FALSE, verbose = FALSE, ...)))
+    tech, price = c(COA = 3), weather = W, cache = FALSE, verbose = FALSE, ...)))
   eff <- mk(weather = list(weather = "W", comm = "COA", wcinp2use = 1))
   cost <- function(r) {
     d <- r$cost_breakdown_npv

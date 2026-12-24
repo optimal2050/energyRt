@@ -1433,13 +1433,13 @@ server <- function(input, output, session) {
     dsc <- input$lc_discount %||% 0.05
     inst <- energyRt:::.levcost_instance(b)
     single <- tryCatch(suppressMessages(suppressWarnings(
-      energyRt::levcost(inst, fuel_costs = fc, discount = dsc,
+      energyRt::levcost(inst, price = fc, discount = dsc,
                         frontier = TRUE, method = "auto", verbose = FALSE))),
       error = function(e) e)
     is_var <- !is.null(energyRt:::.tech_variants(b))
     variants <- if (!is_var) single else tryCatch(
       suppressMessages(suppressWarnings(
-        energyRt::levcost(b, fuel_costs = fc, discount = dsc,
+        energyRt::levcost(b, price = fc, discount = dsc,
                           frontier = FALSE, method = "auto",
                           verbose = FALSE))),
       error = function(e) e)
@@ -1587,7 +1587,7 @@ server <- function(input, output, session) {
       fc <- c(gv("repcost_in_", pp$inputs), gv("repcost_aux_", pp$aux))
       dsc <- input$rep_discount %||% 0.05
       lc_args <- list(levcost = TRUE, discount = dsc, verbose = FALSE)
-      if (length(fc) > 0) lc_args$fuel_costs <- fc
+      if (length(fc) > 0) lc_args$price <- fc
       s2 <- spec()
       s2$levcost <- list(discount = dsc, costs = as.list(fc))
       spec(s2)

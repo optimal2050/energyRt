@@ -21,7 +21,7 @@ test_that("analytic equals solve on a plain technology, per year and NPV", {
     fixom = data.frame(fixom = 20), varom = data.frame(varom = 2),
     af = data.frame(af.up = 0.85),
     vintage = data.frame(olife = 25L), cap2act = 1)
-  p <- .lc_pair(PP, fuel_costs = c(GAS = 15), discount = 0.06,
+  p <- .lc_pair(PP, price = c(GAS = 15), discount = 0.06,
                 base_year = 2025)
   expect_identical(p$a$method, "analytic")
   expect_null(p$a$scenario)
@@ -47,7 +47,7 @@ test_that("wacc and payback drive the analytic annuity like the solver's", {
     invcost = data.frame(invcost = 1000, wacc = 0.09, payback = 15),
     fixom = data.frame(fixom = 10), af = data.frame(af.up = 0.9),
     vintage = data.frame(olife = 30L), cap2act = 1)
-  p <- .lc_pair(T2, fuel_costs = c(GAS = 10), discount = 0.05,
+  p <- .lc_pair(T2, price = c(GAS = 10), discount = 0.05,
                 base_year = 2025)
   expect_equal(as.numeric(p$a$levcost_npv), as.numeric(p$s$levcost_npv),
                tolerance = .lc_tol)
@@ -82,7 +82,7 @@ test_that("auxiliary commodity costs are priced identically", {
     ceff = data.frame(comm = "GAS", cinp2use = 0.6),
     invcost = data.frame(invcost = 700),
     vintage = data.frame(olife = 20L), cap2act = 1)
-  p <- .lc_pair(T4, fuel_costs = c(GAS = 12, WATER = 4), discount = 0.05,
+  p <- .lc_pair(T4, price = c(GAS = 12, WATER = 4), discount = 0.05,
                 base_year = 2025)
   expect_equal(as.numeric(p$a$levcost_npv), as.numeric(p$s$levcost_npv),
                tolerance = .lc_tol)
@@ -97,7 +97,7 @@ test_that("grouped input with grp.share.fx matches the solver", {
     ceff = data.frame(comm = c("COA", "BIO"), grp.share.fx = c(0.7, 0.3)),
     invcost = data.frame(invcost = 900),
     vintage = data.frame(olife = 30L), cap2act = 1)
-  p <- .lc_pair(T5, fuel_costs = c(COA = 8, BIO = 20), discount = 0.05,
+  p <- .lc_pair(T5, price = c(COA = 8, BIO = 20), discount = 0.05,
                 base_year = 2025)
   expect_equal(as.numeric(p$a$levcost_npv), as.numeric(p$s$levcost_npv),
                tolerance = .lc_tol)
@@ -113,7 +113,7 @@ test_that("free shares resolve to the solver's merit-order corner", {
                       grp.share.lo = c(0.2, 0.1), grp.share.up = c(0.9, 0.8)),
     invcost = data.frame(invcost = 900),
     vintage = data.frame(olife = 30L), cap2act = 1)
-  p <- .lc_pair(T6, fuel_costs = c(COA = 8, BIO = 20), discount = 0.05,
+  p <- .lc_pair(T6, price = c(COA = 8, BIO = 20), discount = 0.05,
                 base_year = 2025)
   expect_equal(as.numeric(p$a$levcost_npv), as.numeric(p$s$levcost_npv),
                tolerance = .lc_tol)
@@ -138,7 +138,7 @@ test_that("grouped output with share caps matches the solver", {
                       grp.share.up = c(NA, 0.6, 0.7)),
     invcost = data.frame(invcost = 1100),
     vintage = data.frame(olife = 25L), cap2act = 1)
-  p <- .lc_pair(T7, fuel_costs = c(GAS = 9), discount = 0.05,
+  p <- .lc_pair(T7, price = c(GAS = 9), discount = 0.05,
                 base_year = 2025)
   expect_equal(as.numeric(p$a$levcost_npv), as.numeric(p$s$levcost_npv),
                tolerance = .lc_tol)
@@ -160,7 +160,7 @@ test_that("input corners of a grouped technology differ and match the solver", {
                       grp.share.up = c(NA, 0.3, 1, 1)),
     invcost = data.frame(invcost = 900),
     vintage = data.frame(olife = 30L), cap2act = 1)
-  p <- .lc_pair(T9, fuel_costs = c(COA = 3, BIO = 8), discount = 0.05,
+  p <- .lc_pair(T9, price = c(COA = 3, BIO = 8), discount = 0.05,
                 base_year = 2025)
   tot <- function(r) tapply(r$levcost_by_comm$value, r$levcost_by_comm$scenario, sum)
   s <- tot(p$s); a <- tot(p$a)
@@ -192,7 +192,7 @@ test_that("vintaged technology: per-cell parity without artificial regions", {
     invcost = data.frame(vintage = c("2025", "2035"), invcost = c(1000, 700)),
     fixom = data.frame(fixom = 15), af = data.frame(af.up = 0.8),
     cap2act = 1)
-  p <- .lc_pair(T8, fuel_costs = c(GAS = 10), discount = 0.05,
+  p <- .lc_pair(T8, price = c(GAS = 10), discount = 0.05,
                 base_year = 2025)
   expect_s3_class(p$a, "levcost_variants")
   a <- levcost(p$a, by_variant = "npv")
@@ -239,24 +239,24 @@ test_that("non-representable features are refused, not approximated", {
 
   t_afc <- do.call(newTechnology, c(list("TA"), base_args,
     list(ceff = data.frame(comm = "ELC", afc.up = 0.5))))
-  expect_error(levcost(t_afc, fuel_costs = c(GAS = 10), method = "analytic",
+  expect_error(levcost(t_afc, price = c(GAS = 10), method = "analytic",
                        verbose = FALSE), "afc")
 
   t_ret <- do.call(newTechnology, c(list("TR"), base_args,
     list(optimizeRetirement = TRUE)))
-  expect_error(levcost(t_ret, fuel_costs = c(GAS = 10), method = "analytic",
+  expect_error(levcost(t_ret, price = c(GAS = 10), method = "analytic",
                        verbose = FALSE), "optimizeRetirement")
 
   t_inv <- do.call(newTechnology, c(list("TI"),
     base_args[names(base_args) != "invcost"],
     list(invcost = data.frame(year = c(2025L, 2035L),
                               invcost = c(1000, 600)))))
-  expect_error(levcost(t_inv, fuel_costs = c(GAS = 10), method = "analytic",
+  expect_error(levcost(t_inv, price = c(GAS = 10), method = "analytic",
                        verbose = FALSE), "year-varying invcost")
 
   t_lo <- do.call(newTechnology, c(list("TL"), base_args,
     list(af = data.frame(af.lo = 0.3))))
-  expect_error(levcost(t_lo, fuel_costs = c(GAS = 10), method = "analytic",
+  expect_error(levcost(t_lo, price = c(GAS = 10), method = "analytic",
                        verbose = FALSE), "lower bound")
 
   # chains need the solver (the list path is reached via levcost_technology_)
@@ -275,7 +275,7 @@ test_that("method = \"auto\" falls back to the solver with a message", {
     vintage = data.frame(olife = 20L), cap2act = 1,
     optimizeRetirement = TRUE)
   expect_output(
-    lc <- suppressWarnings(levcost(t_ret, fuel_costs = c(GAS = 10),
+    lc <- suppressWarnings(levcost(t_ret, price = c(GAS = 10),
                                    discount = 0.05, base_year = 2025)),
     "analytic path unavailable")
   expect_s3_class(lc, "levcost")
@@ -290,7 +290,7 @@ test_that("the analytic path needs no solver at all", {
     ceff = data.frame(comm = "GAS", cinp2use = 0.55),
     invcost = data.frame(invcost = 800),
     vintage = data.frame(olife = 25L), cap2act = 1)
-  lc <- levcost(PP, fuel_costs = c(GAS = 15), discount = 0.06,
+  lc <- levcost(PP, price = c(GAS = 15), discount = 0.06,
                 base_year = 2025, method = "analytic",
                 solver = list(name = "no_such_solver"), verbose = FALSE)
   expect_s3_class(lc, "levcost")

@@ -584,7 +584,7 @@ panels:
               avarom = 2) # MUSD/kt
           )
           lc <- levcost(ECHP,
-            fuel_costs = c(COA = 3, BIO = 8),
+            price = c(COA = 3, BIO = 8),
             weather = WTMP
           )
           autoplot(lc, type = "npv",

@@ -62,22 +62,23 @@ panels:
         args: [object, comm, name, '...']
         note: '`comm`: the output to divide by (default: all of the output group), or several priced together; `name`: the process in a container.'
       - code: |
-          lg <- levcost(EGAS, fuel_costs = c(GAS = 8),
+          lg <- levcost(EGAS, price = c(GAS = 8),
                         discount = 0.07)
           lg$levcost_npv
         output: 2
         output_width: 44
-        note: 'One object, no container: inputs priced by `fuel_costs`.'
+        note: 'One object, no container: inputs priced by `price`.'
 
   - title: Options (ex-ante)
     items:
       - table:
-          - ['`fuel_costs`', 'prices of inputs (and aux inputs) with no supply']
+          - ['`price`', 'of inputs: `c(GAS = 8)`; else free if made in the model, or the cheapest source']
+          - ['`exclude`', 'sources to leave out']
           - ['`repo`', 'supplies, commodities, weather, taxes, subsidies, user costs']
-          - ['`emis_costs`', 'prices of emissions: `c(CO2 = 0.05)`']
-          - ['`levies`', '`FALSE`: without taxes and subsidies']
+          - ['`emis_costs`', '`c(CO2 = 0.05)`']
+          - ['`levies`', '`FALSE`: no taxes, subsidies']
           - ['`mix`', 'shares of the products in `comm`']
-          - ['`autocomplete`', 'supply missing inputs instead of returning `NULL`']
+          - ['`autocomplete`', 'missing inputs are free']
           - ['`weather`', 'required when the process has a `@weather` slot']
           - ['`discount`, `base_year`, `horizon`', '0.05; years from `olife` if none']
           - ['`timeframe`', '`"ANNUAL"`: one timeslice, the weather as an annual factor; `"native"`: the calendar''s timeslices']
@@ -233,7 +234,7 @@ panels:
             invcost = list(invcost = 1800),
             cap2act = 8760, olife = 30)
           lcost <- function(x) {
-            lc <- levcost(x, fuel_costs = c(COA = 0.011))
+            lc <- levcost(x, price = c(COA = 0.011))
             with(lc$levcost_by_comm,
                  tapply(value, scenario, sum))
           }
@@ -253,7 +254,7 @@ panels:
       - code: |
           eh <- levcost(CHP, comm = c("ELC", "HEA"),
                         mix = c(ELC = 0.4, HEA = 0.6),
-                        fuel_costs = c(COA = 0.011))
+                        price = c(COA = 0.011))
           eh$levcost_npv
         output: 2
         output_width: 44
@@ -264,7 +265,7 @@ panels:
       - figure: |
           lx <- levcost(
             list(EGAS, STG_ELC, TBD_ELC_R04_R05),
-            fuel_costs = c(GAS = 9, ELC = 0.03))
+            price = c(GAS = 9, ELC = 0.03))
           autoplot(lx, type = "npv")
         show_code: true
         w: 5
@@ -301,7 +302,7 @@ panels:
       - code: |
           sapply(c(low = 4, mid = 8, high = 12),
             function(g) unname(levcost(EGAS,
-              fuel_costs = c(GAS = g))$levcost_npv))
+              price = c(GAS = g))$levcost_npv))
         output: 2
         output_width: 44
 

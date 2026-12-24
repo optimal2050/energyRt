@@ -10,7 +10,6 @@ levcost_storage_(
   cycles = 365,
   price = NULL,
   repo = NULL,
-  fuel_costs = NULL,
   discount = 0.05,
   base_year = NULL,
   horizon = NULL,
@@ -33,13 +32,13 @@ commodity.}
 is inversely proportional to how hard it is worked, and no slot carries
 that, so it is an argument. \code{365} is one cycle a day.}
 
-\item{price}{Price of the charging commodity, per unit. Taken from
-\code{fuel_costs}, then from a matching \code{supply} in \code{repo}, then \code{0}.}
+\item{price}{Price of the charging commodity, per unit: one number, or one per
+year of the horizon. Named values price the auxiliary inputs too (\verb{@aeff},
+\verb{*2ainp}), which add to the component \code{input}; an auxiliary output
+(\verb{*2aout}) named here earns its price, the component \code{export} (negative).}
 
-\item{repo, fuel_costs}{Prices of the charging commodity and of the auxiliary
-inputs (\verb{@aeff}, \verb{*2ainp}), which add to the component \code{input}: named values
-in \code{fuel_costs}, else the supplies in \code{repo}. An auxiliary output (\verb{*2aout})
-named in \code{fuel_costs} earns its price, the component \code{export} (negative).}
+\item{repo}{Commodity, supply, tax and subsidy objects. A supply gives the
+price of an input that is not in \code{price}; without either it is \code{0}.}
 
 \item{discount, base_year, horizon, region, solver, method, levies, emis_costs, verbose}{As in \code{\link[=levcost]{levcost()}} for a technology.}
 

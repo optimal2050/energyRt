@@ -240,7 +240,7 @@ test_that("autoplot.levcost_list sorts, caps and facets for comparisons", {
   expect_s3_class(p3$facet, "FacetWrap")
 })
 
-test_that("fuel_costs prices auxiliary input commodities", {
+test_that("price prices auxiliary input commodities", {
   tech <- newTechnology(
     name    = "PWRA",
     input   = data.frame(comm = "COA", unit = "PJ"),
@@ -256,7 +256,7 @@ test_that("fuel_costs prices auxiliary input commodities", {
   )
   free   <- lv_run(tech, frontier = FALSE)
   priced <- lv_run(tech, frontier = FALSE,
-                   fuel_costs = c(COA = 1, LUB = 5))
+                   price = c(COA = 1, LUB = 5))
   npv <- function(x) as.numeric(x$levcost_npv[1])
   expect_gt(npv(priced), npv(free))
   # 0.1 kt LUB per unit activity at 5 -> +0.5 per unit output-activity
@@ -288,7 +288,7 @@ test_that("levcost(by_variant=) matches the result's own tables", {
     invcost = data.frame(vintage = c("v1", "v2"), invcost = c(1000, 800)),
     cap2act = 1)
   lc <- suppressMessages(suppressWarnings(
-    levcost(tech, comm = "ELC", fuel_costs = c(COA = 2), verbose = FALSE)))
+    levcost(tech, comm = "ELC", price = c(COA = 2), verbose = FALSE)))
   skip_if_not(inherits(lc, "levcost_variants"),
               "technology did not fan out into variants")
 
@@ -302,7 +302,7 @@ test_that("levcost(by_variant=) matches the result's own tables", {
 
   # computing with by_variant returns the table, not the object
   direct <- suppressMessages(suppressWarnings(
-    levcost(tech, comm = "ELC", fuel_costs = c(COA = 2), verbose = FALSE,
+    levcost(tech, comm = "ELC", price = c(COA = 2), verbose = FALSE,
             by_variant = "npv")))
   expect_s3_class(direct, "data.frame")
   expect_identical(nrow(direct), nrow(attr(lc, "by_variant_npv")))
@@ -314,7 +314,7 @@ test_that("levcost(by_variant=) matches the result's own tables", {
                         invcost = data.frame(invcost = 1000), cap2act = 1)
   expect_error(
     suppressMessages(suppressWarnings(
-      levcost(flat, comm = "ELC", fuel_costs = c(COA = 2), verbose = FALSE,
+      levcost(flat, comm = "ELC", price = c(COA = 2), verbose = FALSE,
               by_variant = TRUE))),
     "vintages or clusters")
 })
@@ -676,13 +676,13 @@ test_that("levcost: the region is taken from every slot that names one", {
     af = data.frame(af.up = 0.3),
     olife = data.frame(olife = 25), cap2act = 1)
   one <- suppressMessages(suppressWarnings(
-    levcost(TT, by_variant = TRUE, fuel_costs = c(SUN = 0), discount = 0.06,
+    levcost(TT, by_variant = TRUE, price = c(SUN = 0), discount = 0.06,
             base_year = 2025, verbose = FALSE)))
   expect_true(all(one$region == "R1"))
   expect_true(all(is.finite(one$levcost)))
   # and it equals the R1 leg of the per-region sweep, which was always right
   grid <- suppressMessages(suppressWarnings(
-    levcost(TT, by_variant = TRUE, by_region = TRUE, fuel_costs = c(SUN = 0),
+    levcost(TT, by_variant = TRUE, by_region = TRUE, price = c(SUN = 0),
             discount = 0.06, base_year = 2025, verbose = FALSE)))
   expect_setequal(names(grid), c("R1", "R2"))
   expect_equal(one$levcost, grid$R1$levcost, tolerance = 1e-8)

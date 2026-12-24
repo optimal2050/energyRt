@@ -9,7 +9,7 @@ ue_tech <- function(name = "ECOA", vintage = data.frame(olife = 10), ...)
                 ceff = data.frame(comm = "COA", cinp2use = 100), cap2act = 8.76,
                 invcost = data.frame(invcost = 1), vintage = vintage, ...)
 ue_cost <- function(x, ...) .quiet(suppressWarnings(
-  levcost(x, fuel_costs = c(COA = 3), cache = FALSE, verbose = FALSE, ...)))
+  levcost(x, price = c(COA = 3), cache = FALSE, verbose = FALSE, ...)))
 ue_part <- function(lc, k) {
   d <- lc$cost_breakdown_npv
   v <- d$value[d$component == k]
@@ -71,7 +71,7 @@ test_that("a user cost is a component of the cost", {
   expect_equal(ue_part(lc, "user"), 0)
   # on nothing that names a process
   expect_output(suppressMessages(levcost(
-    ue_tech(), repo = uc(variable = "vOutTot", mult = 1), fuel_costs = c(COA = 3),
+    ue_tech(), repo = uc(variable = "vOutTot", mult = 1), price = c(COA = 3),
     cache = FALSE)), "names no process")
 })
 

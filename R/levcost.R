@@ -29,9 +29,9 @@
 #'     cost and production variables.}
 #'   \item{\code{repository} / \code{model}}{give the technology \code{name}; the
 #'     method selects the related commodity and supply objects from the container
-#'     and prices the named technology as above. If an input commodity has no
-#'     supply in the container, it returns \code{NULL} with a message unless
-#'     \code{autocomplete = TRUE} (which adds a zero-cost / \code{fuel_costs}
+#'     and prices the named technology as above; see \emph{Prices of inputs}. If
+#'     an input commodity has no source in the container, it returns \code{NULL}
+#'     with a message unless \code{autocomplete = TRUE} (which adds a zero-cost
 #'     supply). The \code{model} method also takes the calendar, region, horizon
 #'     and discount rate from the model's configuration (each overridable).}
 #'   \item{\code{scenario}}{an \emph{ex-post} cost of the named process in the
@@ -54,6 +54,28 @@
 #' one made in part is charged for the part bought. The scenario path therefore reports a store's OWN cost per
 #' unit discharged, not its delivered cost; use \code{levcost()} on the
 #' \code{storage} object with \code{price =} for the latter.
+#'
+#' @section Prices of inputs:
+#' \code{price} sets the price of an input, for any process:
+#' \code{price = c(GAS = 8, ELC = 0.05)}, or a list with one value per year of
+#' the horizon. It goes before every other source. Without names it is the price
+#' of the only input of a technology, of what a storage is charged with, or of
+#' what a trade moves.
+#'
+#' In a repository or a model, an input without a \code{price}
+#' \itemize{
+#'   \item that another process there makes counts as free, with a message: its
+#'     cost is not known before the model is solved. This is the usual case of
+#'     the electricity that charges a storage;
+#'   \item that is only bought costs what its cheapest \code{supply} or
+#'     \code{import} does, by the mean of its rows. An import that stands for
+#'     unserved demand is dearer than any real source and is not used;
+#'   \item that has no source leaves a technology or a storage unpriced, unless
+#'     \code{autocomplete = TRUE}. A trade is then priced without it.
+#' }
+#' \code{exclude} names supplies, imports and processes that are not to count as
+#' sources: \code{exclude = "BIOGAS"} prices gas at its import although the
+#' technology \code{BIOGAS} makes some.
 #'
 #' @section Several products:
 #' \code{comm = c("ELC", "HEA")} gives one cost per unit of the two together,
@@ -159,17 +181,19 @@
 #'       e.g. \code{c(ELC = 0.6, HEA = 0.4)}; see \emph{Several products}.}
 #'     \item{\code{emis_costs}}{Named prices of emissions per unit of the
 #'       emission, e.g. \code{c(CO2 = 50)}; see \emph{Policy costs}.}
-#'     \item{\code{fuel_costs}}{Named numeric vector \code{[commodity -> cost]}
-#'       for input commodities not found in \code{repo}. Auxiliary
-#'       commodities consumed by the process (aux inputs) can be priced the
-#'       same way; unnamed ones are supplied at zero cost. The price of an
-#'       auxiliary output of a \code{storage} or a \code{trade} is a credit,
-#'       the component \code{export}; an unnamed one earns nothing.}
+#'     \item{\code{price}}{Prices of inputs, named by commodity; see
+#'       \emph{Prices of inputs}. Auxiliary commodities consumed by the process
+#'       (aux inputs) are priced the same way; unnamed ones are supplied at zero
+#'       cost. The price of an auxiliary output of a \code{storage} or a
+#'       \code{trade} is a credit, the component \code{export}; an unnamed one
+#'       earns nothing.}
+#'     \item{\code{exclude}}{Names of supplies, imports and processes of a
+#'       \code{repository} or a \code{model} that do not count as sources of the
+#'       inputs.}
 #'     \item{\code{autocomplete}}{Logical, default \code{FALSE}
 #'       (\code{repository}/\code{model} methods). When \code{TRUE}, input
-#'       commodities without a supply in the container are auto-supplied
-#'       (zero-cost, or priced via \code{fuel_costs}) instead of returning
-#'       \code{NULL}.}
+#'       commodities without a source in the container are supplied at zero cost
+#'       instead of returning \code{NULL}.}
 #'     \item{\code{discount}}{Numeric (0–1), default \code{0.05}.}
 #'     \item{\code{base_year}}{Integer or \code{NULL}.}
 #'     \item{\code{horizon}}{A \code{horizon} object, numeric year vector, or
@@ -385,7 +409,7 @@ setOldClass(c("levcost", "list"))
 setMethod("levcost", "technology",
   function(object, comm, name, by_variant = FALSE, by_region = FALSE, ...) {
     comm_arg <- if (missing(comm)) NULL else comm
-    dots <- list(...)
+    dots <- .levcost_retired(list(...))
     if (isTRUE(by_region)) {
       return(.levcost_each_region(
         function(r) {
@@ -408,7 +432,7 @@ setMethod("levcost", "technology",
 setMethod("levcost", "storage",
   function(object, comm, name, by_variant = FALSE, by_region = FALSE, ...) {
     comm_arg <- if (missing(comm)) NULL else comm
-    dots <- list(...)
+    dots <- .levcost_retired(list(...))
     price_in <- function(d) {
       res <- .levcost_with_cache("storage", object, c(list(comm = comm_arg), d),
                                  levcost_storage_)
@@ -425,7 +449,8 @@ setMethod("levcost", "storage",
 #' @rdname levcost
 setMethod("levcost", "trade", function(object, comm, name, ...) {
   comm_arg <- if (missing(comm)) NULL else comm
-  .levcost_with_cache("trade", object, c(list(comm = comm_arg), list(...)),
+  .levcost_with_cache("trade", object,
+                      c(list(comm = comm_arg), .levcost_retired(list(...))),
                       levcost_trade_)
 })
 
@@ -1408,17 +1433,150 @@ setMethod("levcost", "list", function(object, comm, name, ...) {
 # Shared LCOE for a technology named `name` inside a repository/model. Selects
 # the related commodity, supply and weather objects from the container; if an
 # input commodity has no supply, returns NULL with a message unless
-# `autocomplete = TRUE` (which lets the mini-model add a zero-cost /
-# `fuel_costs` supply).
+# `autocomplete = TRUE` (which lets the mini-model add a zero-cost supply).
 
-# The price `fuel_costs` gives a commodity, else `default`. `fuel_costs` may
-# be a named vector or list; `[[` on a named VECTOR errors for a missing
-# name (unlike a list), so lookup must go through names().
+# `fuel_costs` was renamed; a call that still names it would lose its prices.
 #' @noRd
-.fuel_cost_or <- function(fuel_costs, cm, default = 0) {
-  if (is.null(fuel_costs) || !cm %in% names(fuel_costs)) return(default)
-  v <- suppressWarnings(as.numeric(fuel_costs[[cm]]))
-  if (length(v) == 1 && is.finite(v)) v else default
+.levcost_retired <- function(args) {
+  if ("fuel_costs" %in% names(args)) {
+    stop("levcost(): `fuel_costs` is now `price`, e.g. price = c(GAS = 8).",
+         call. = FALSE)
+  }
+  invisible(args)
+}
+
+# `price` as a list named by commodity, one number or one per year each. Without
+# names it is the price of `main`, the only input of the process `who`.
+#' @noRd
+.levcost_price_list <- function(price, main, who) {
+  if (is.null(price) || !length(price)) return(list())
+  nm <- names(price)
+  if (is.null(nm) || !any(nzchar(nm))) {
+    if (length(main) != 1L) {
+      stop("levcost(): `price` needs names for '", who, "', which ",
+           if (length(main)) paste0("takes ", paste(main, collapse = ", ")) else
+             "has no input", ", e.g. price = c(", c(main, "GAS")[1], " = 8).",
+           call. = FALSE)
+    }
+    price <- stats::setNames(list(unlist(price, use.names = FALSE)), main)
+  }
+  if (!all(nzchar(names(price))) || anyDuplicated(names(price))) {
+    stop("levcost(): `price` needs one name for each commodity.", call. = FALSE)
+  }
+  price <- lapply(as.list(price), function(v) suppressWarnings(as.numeric(v)))
+  bad <- !vapply(price, function(v) length(v) > 0L && all(is.finite(v)), logical(1))
+  if (any(bad)) {
+    stop("levcost(): `price` of ", paste(names(price)[bad], collapse = ", "),
+         " is not a number.", call. = FALSE)
+  }
+  price
+}
+
+# The yearly price of a commodity in such a list, NULL if it is not there.
+#' @noRd
+.levcost_price_series <- function(price, cm, years) {
+  v <- price[[cm]]
+  if (is.null(v)) return(NULL)
+  if (!length(v) %in% c(1L, length(years))) {
+    stop("`price` must be one number, or one per year of the horizon (",
+         length(years), ").", call. = FALSE)
+  }
+  rep_len(v, length(years))
+}
+
+# A supply of a commodity at a yearly price.
+#' @noRd
+.levcost_priced_supply <- function(cm, v, regions, years, base_year) {
+  d <- if (length(unique(v)) == 1L) {
+    data.frame(region = regions, year = as.integer(base_year), cost = v[[1]],
+               stringsAsFactors = FALSE)
+  } else {
+    data.frame(region = rep(regions, each = length(years)),
+               year = rep(as.integer(years), length(regions)),
+               cost = rep(v, length(regions)), stringsAsFactors = FALSE)
+  }
+  newSupply(name = paste0("SUP_", cm), commodity = cm, region = regions, supply = d)
+}
+
+# Where the inputs `comms` of the process `name` come from in a repository or a
+# model, without the objects named in `exclude`. A commodity another process
+# makes has no price before the model is solved: it counts as free (`made`). One
+# that is only bought costs what its cheapest supply or import does. An import
+# is priced at the mean of its rows; a supply is kept as declared, unless its
+# cost differs by cluster and `tiers` is FALSE. A source with clusters is as
+# cheap as its cheapest one.
+#' @noRd
+.levcost_sources <- function(container, comms, name, exclude = NULL, tiers = TRUE) {
+  objects <- function(cl) {
+    x <- tryCatch(getObjects(container, cl), error = function(e) list())
+    Filter(function(o) !o@name %in% exclude, x)
+  }
+  makers <- Filter(function(o) !identical(o@name, name),
+                   c(objects("technology"), objects("storage")))
+  made <- unlist(lapply(makers, function(o)
+    setdiff(.levcost_products(o), .levcost_input_comms(o))))
+  cost_of <- function(o) {
+    supply <- inherits(o, "supply")
+    d <- as.data.frame(if (supply) o@supply else o@import)
+    d$value <- suppressWarnings(as.numeric(
+      (if (supply) d$cost else d$price) %||% rep(NA_real_, nrow(d))))
+    d <- d[is.finite(d$value), , drop = FALSE]
+    # an import without a price is no offer, a supply without a cost is free
+    if (!nrow(d)) return(if (supply) list(value = 0, one = TRUE, clusters = 1L))
+    cl <- if ("cluster" %in% names(d)) as.character(d$cluster) else
+      rep(NA_character_, nrow(d))
+    v <- tapply(d$value, ifelse(is.na(cl), "", cl), mean)
+    list(value = min(v), one = length(unique(d$value)) == 1L, clusters = length(v))
+  }
+  sources <- c(objects("supply"), objects("import"))
+  out <- list(price = list(), supplies = list(), made = character(),
+              used = character())
+  for (cm in comms) {
+    offers <- Filter(function(o) cm %in% as.character(o@commodity), sources)
+    cost <- lapply(offers, cost_of)
+    ok <- !vapply(cost, is.null, logical(1))
+    offers <- offers[ok]
+    cost <- cost[ok]
+    k <- if (length(cost)) which.min(vapply(cost, `[[`, numeric(1), "value"))
+    text <- if (length(k)) paste0(
+      if (cost[[k]]$one) "" else "~", signif(cost[[k]]$value, 4),
+      " (", offers[[k]]@name, ")")
+    if (cm %in% made) {
+      out$price[[cm]] <- 0
+      out$made[cm] <- text %||% ""
+    } else if (length(k)) {
+      o <- offers[[k]]
+      out$used[cm] <- text
+      if (inherits(o, "supply") && (tiers || cost[[k]]$clusters == 1L)) {
+        out$supplies[[cm]] <- o
+      } else {
+        out$price[[cm]] <- cost[[k]]$value
+        if (inherits(o, "import") && .hasSlot(o, "weather") &&
+            any(is.finite(o@weather[["wprice"]]))) {
+          .say("levcost(): the price of import '", o@name, "' is taken without its ",
+               "weather factor (`wprice`).")
+        }
+      }
+    }
+  }
+  out
+}
+
+# What `.levcost_sources()` took from the container, and what it left out.
+#' @noRd
+.levcost_say_prices <- function(made, used, what) {
+  if (length(used)) {
+    .say("levcost(): input prices of the ", what, ": ",
+         paste(names(used), used, collapse = ", "), ".")
+  }
+  if (length(made)) {
+    offer <- made[nzchar(made)]
+    .say("levcost(): ", paste(names(made), collapse = ", "), if (length(made) > 1L)
+      " are" else " is", " made in the ", what, " and counted as free; ",
+      "price = c(", names(made)[1], " = ...) adds the cost.",
+      if (length(offer)) paste0(" Also offered: ",
+                                paste(names(offer), offer, collapse = ", "), "."))
+  }
 }
 
 # One un-vintaged instance of a technology: the selected cell (default the
@@ -1477,8 +1635,20 @@ setMethod("levcost", "list", function(object, comm, name, ...) {
   newHorizon(period = hor_years)
 }
 .levcost_container <- function(container, name, comm = NULL, autocomplete = FALSE,
-                               fuel_costs = NULL, verbose = TRUE,
-                               classes = NULL, by_region = FALSE, ...) {
+                               price = NULL, exclude = NULL, verbose = TRUE,
+                               classes = NULL, by_region = FALSE,
+                               say_prices = isTRUE(verbose), ...) {
+  what <- class(container)[1]
+  if (say_prices && length(exclude)) {
+    known <- unlist(lapply(c("supply", "import", "technology", "storage"),
+      function(cl) names(tryCatch(getObjects(container, cl),
+                                  error = function(e) list()))))
+    unknown <- setdiff(exclude, known)
+    if (length(unknown)) {
+      .say("levcost(): nothing to exclude under ", paste(unknown, collapse = ", "),
+           " in the ", what, ".")
+    }
+  }
   # No name: price every process the container holds that levcost() can price.
   # `classes` narrows it -- classes = "technology" is exactly the historical
   # single-class behaviour, one process at a time. Several names narrow it too.
@@ -1501,8 +1671,13 @@ setMethod("levcost", "list", function(object, comm, name, ...) {
               "technology, storage or trade to price.")
       return(invisible(NULL))
     }
+    if (length(price) && length(procs) > 1L && is.null(names(price))) {
+      stop("levcost(): `price` of several processes needs names, ",
+           "e.g. price = c(GAS = 8).", call. = FALSE)
+    }
     skipped <- list()
     others  <- character()
+    made <- used <- character()
     # A process is priced on those of `comm` it makes. Several are one product,
     # and every result is then counted in the unit of the first.
     if (length(comm) && !any(comm %in% unlist(lapply(procs, function(p)
@@ -1533,8 +1708,8 @@ setMethod("levcost", "list", function(object, comm, name, ...) {
       }
       res <- do.call(.levcost_container, c(
         list(container, name = p$name, comm = make, autocomplete = autocomplete,
-             fuel_costs = fuel_costs, verbose = verbose, classes = p$class,
-             by_region = by_region), args))
+             price = price, exclude = exclude, verbose = verbose,
+             classes = p$class, by_region = by_region, say_prices = FALSE), args))
       if (is.null(unit_f) || is.null(res) || is.na(unit[[1]])) return(res)
       .levcost_count_in(res, unit_f[[make[1]]], unit[[1]])
     }
@@ -1546,12 +1721,17 @@ setMethod("levcost", "list", function(object, comm, name, ...) {
                            "be priced: ", conditionMessage(e), call. = FALSE)
                    NULL
                  }),
+        levcost_prices = function(cnd) {
+          made[names(cnd$made)] <<- cnd$made
+          used[names(cnd$used)] <<- cnd$used
+        },
         levcost_unpriceable = function(cnd) {
           skipped[[p$name]] <<- data.frame(
             process = p$name, class = p$class,
             reason = conditionMessage(cnd), stringsAsFactors = FALSE)
         }))
     names(out) <- vapply(procs, `[[`, character(1), "name")
+    if (say_prices) .levcost_say_prices(made, used, what)
     # Every process that produced nothing, with its reason where one was
     # signalled. The list is shorter than the container, and a caller that
     # cannot see the messages has to be told so.
@@ -1605,30 +1785,26 @@ setMethod("levcost", "list", function(object, comm, name, ...) {
   tech <- proc$object
   cls  <- proc$class
   in_comms <- .levcost_input_comms(tech)
-  # a commodity is "covered" if the container supplies it, an IMPORT prices it
-  # (rest-of-world fuel at its import price), or `fuel_costs` prices it
-  imps <- tryCatch(getObjects(container, "import"), error = function(e) list())
-  for (im in imps) {
-    cm <- tryCatch(as.character(im@commodity)[1], error = function(e) NA_character_)
-    if (is.na(cm) || cm %in% names(fuel_costs)) next
-    pr <- tryCatch(suppressWarnings(as.numeric(im@import$price)), error = function(e) NULL)
-    pr <- pr[is.finite(pr)]
-    if (length(pr) > 0) {
-      fuel_costs[cm] <- mean(pr)
-      if (.hasSlot(im, "weather") && any(is.finite(im@weather[["wprice"]]))) {
-        .say("levcost(): the price of import '", im@name, "' is taken without its ",
-             "weather factor (`wprice`).")
-      }
-    }
-  }
-  covered  <- unique(c(.levcost_supplied_comms(container), names(fuel_costs)))
-  missing  <- setdiff(in_comms, covered)
+  moved <- if (identical(cls, "trade")) .levcost_products(tech)
+  main <- moved %||% if (identical(cls, "storage"))
+    c(in_comms, .levcost_products(tech))[1] else in_comms
+  price <- .levcost_price_list(price, main, name)
+  given <- names(price)
+  inputs <- setdiff(unique(c(main, in_comms, .levcost_aux_comms(tech))), given)
+  src <- .levcost_sources(container, inputs, name, exclude,
+                          tiers = identical(cls, "technology"))
+  price <- c(price, src$price)
+  signalCondition(structure(
+    list(message = "input prices", call = NULL, made = src$made, used = src$used),
+    class = c("levcost_prices", "condition")))
+  if (say_prices) .levcost_say_prices(src$made, src$used, what)
+  missing  <- setdiff(in_comms, c(names(price), names(src$supplies)))
   if (length(missing) > 0 && !isTRUE(autocomplete)) {
     .say("levcost(): technology '", name, "' consumes commodity(ies) with no ",
             "supply in the ", class(container)[1], ": ",
             paste(missing, collapse = ", "), ".\n",
             "  Set autocomplete = TRUE to add zero-cost supplies, or pass e.g. ",
-            "fuel_costs = c(", missing[1], " = <price>).")
+            "price = c(", missing[1], " = <price>).")
     .levcost_unpriceable(name, cls, paste0(
       "consumes with no supply: ", paste(missing, collapse = ", ")))
     return(invisible(NULL))
@@ -1651,9 +1827,9 @@ setMethod("levcost", "list", function(object, comm, name, ...) {
           d$region <- r
           do.call(.levcost_container,
                   c(list(container = container, name = name, comm = comm,
-                         autocomplete = autocomplete, fuel_costs = fuel_costs,
-                         verbose = verbose, classes = classes,
-                         by_region = FALSE), d))
+                         autocomplete = autocomplete, price = price,
+                         exclude = exclude, verbose = verbose, classes = classes,
+                         by_region = FALSE, say_prices = FALSE), d))
         },
         rr, what = class(container)[1]))
     }
@@ -1699,9 +1875,13 @@ setMethod("levcost", "list", function(object, comm, name, ...) {
       }
     }
   }
-  # the container's commodities + supplies become the levcost `repo`
+  # the container's commodities + supplies become the levcost `repo`; of the
+  # supplies of an input, the one it is priced at
   repo <- c(tryCatch(getObjects(container, "commodity"), error = function(e) list()),
-            tryCatch(getObjects(container, "supply"),     error = function(e) list()))
+            Filter(function(o) !any(as.character(o@commodity) %in% inputs),
+                   tryCatch(getObjects(container, "supply"),
+                            error = function(e) list())),
+            unname(src$supplies))
   if (!isFALSE(dots$levies)) {
     lev <- c(tryCatch(getObjects(container, "tax"),     error = function(e) list()),
              tryCatch(getObjects(container, "subsidy"), error = function(e) list()))
@@ -1718,7 +1898,7 @@ setMethod("levcost", "list", function(object, comm, name, ...) {
     own <- .object_store_dir(container)
     if (!is.null(own)) dots$cache_dir <- fp(own, "levcost")
   }
-  args <- c(list(comm = comm, repo = repo, fuel_costs = fuel_costs,
+  args <- c(list(comm = comm, repo = repo, price = if (length(price)) price,
                  verbose = verbose), dots)
   # a trade is priced across BOTH endpoints, so the single-region arguments the
   # technology path resolves above are meaningless to it
@@ -1731,6 +1911,7 @@ setMethod("levcost", "repository",
   function(object, comm, name, by_variant = FALSE, by_region = FALSE, ...) {
     comm_arg <- if (missing(comm)) NULL else comm
     name_arg <- if (missing(name)) NULL else name
+    .levcost_retired(list(...))
     if (!isFALSE(list(...)$verbose)) .levcost_say_costs(getObjects(object, "costs"))
     res <- .levcost_container(object, name = name_arg, comm = comm_arg,
                               by_region = by_region, ...)
@@ -1757,7 +1938,7 @@ setMethod("levcost", "model",
   comm_arg <- if (missing(comm)) NULL else comm
   name_arg <- if (missing(name)) NULL else name
   cfg  <- object@config
-  dots <- list(...)
+  dots <- .levcost_retired(list(...))
   if (!isFALSE(dots$verbose)) .levcost_say_costs(getObjects(object, "costs"))
   # take calendar / region / horizon / discount from the model unless overridden
   cal <- if (!is.null(dots$calendar)) dots$calendar else {
@@ -1784,7 +1965,15 @@ setMethod("levcost", "model",
 
 #' @rdname levcost
 setMethod("levcost", "scenario", function(object, comm, name, ...) {
-  dots <- list(...)
+  dots <- .levcost_retired(list(...))
+  ante <- intersect(c("price", "exclude"), names(dots))
+  if (length(ante)) {
+    if (!isFALSE(dots$verbose)) {
+      .say("levcost(): `", paste(ante, collapse = "`, `"), "` is not used for a ",
+           "solved scenario, which pays its own prices.")
+    }
+    dots[ante] <- NULL
+  }
   if (missing(name) || !length(name) || !any(nzchar(as.character(name)))) {
     dots$by_variant <- NULL
     return(do.call(.levcost_system_cached,
@@ -2327,7 +2516,7 @@ levcost_chain_ <- function(
     object,
     comm        = NULL,
     repo        = NULL,
-    fuel_costs  = NULL,
+    price       = NULL,
     discount    = 0.05,
     base_year   = NULL,
     horizon     = NULL,
@@ -2460,9 +2649,10 @@ levcost_chain_ <- function(
                                            annual = FALSE)
 
   # ── 8. Build supply objects for external inputs ───────────────────────────
+  price <- .levcost_price_list(price, external_inps, chain_name)
   supply_objects <- list()
   for (cm in external_inps) {
-    if (!is.null(repo_supplies[[cm]])) {
+    if (is.null(price[[cm]]) && !is.null(repo_supplies[[cm]])) {
       sup <- repo_supplies[[cm]]
       if (isS4(sup)) {
         if (.hasSlot(sup, "region") && length(sup@region) > 0) sup@region <- region
@@ -2472,15 +2662,10 @@ levcost_chain_ <- function(
       }
       supply_objects[[cm]] <- sup
     } else {
-      fc_val <- .fuel_cost_or(fuel_costs, cm)
-      supply_objects[[cm]] <- newSupply(
-        name         = paste0("SUP_", cm),
-        commodity    = cm,
-        region       = region,
-        supply = data.frame(region = region, year = as.integer(base_year),
-                                  cost = fc_val, stringsAsFactors = FALSE)
-      )
-      if (verbose) .emit("Created supply for '", cm, "' (cost = ", fc_val, ").")
+      v <- .levcost_price_series(price, cm, hor_years) %||% 0
+      supply_objects[[cm]] <- .levcost_priced_supply(cm, v, region, hor_years,
+                                                     base_year)
+      if (verbose) .emit("Created supply for '", cm, "' (cost = ", v[[1]], ").")
     }
   }
 
@@ -3089,7 +3274,7 @@ levcost_technology_ <- function(
     comm           = NULL,
     group          = NULL,
     repo           = NULL,
-    fuel_costs     = NULL,
+    price          = NULL,
     discount       = 0.05,
     base_year      = NULL,
     horizon        = NULL,
@@ -3131,7 +3316,7 @@ levcost_technology_ <- function(
       object,
       comm       = comm,
       repo       = repo,
-      fuel_costs = fuel_costs,
+      price      = price,
       discount   = discount,
       base_year  = base_year,
       horizon    = horizon,
@@ -3594,25 +3779,19 @@ Price it with `timeframe = \"native\"` and a matching `calendar = `.",
       newCommodity(all_out_comms, limtype = "FX")@limtype
 
   # ── 9. Auto-create supply objects ────────────────────────────────────────────
+  price <- .levcost_price_list(price, in_comms, tech_name)
   supply_objects <- list()
   for (cm in in_comms) {
-    if (!is.null(repo_supplies[[cm]])) {
+    if (is.null(price[[cm]]) && !is.null(repo_supplies[[cm]])) {
       # Every region-bearing slot, not just @supply: an availability-bounded
       # or clustered resource also names regions in @availability / @cluster,
       # and a leftover name fails the mini-model's declaration check.
       supply_objects[[cm]] <- .lc_reregion(repo_supplies[[cm]], reg_all)
     } else {
-      fc_val <- .fuel_cost_or(fuel_costs, cm)
-      supply_objects[[cm]] <- newSupply(
-        name         = paste0("SUP_", cm),
-        commodity    = cm,
-        region       = reg_all,
-        supply = data.frame(
-          region = reg_all, year = as.integer(base_year),
-          cost   = fc_val, stringsAsFactors = FALSE
-        )
-      )
-      if (verbose) .emit("Created supply for '", cm, "' (cost = ", fc_val, ").")
+      v <- .levcost_price_series(price, cm, hor_years) %||% 0
+      supply_objects[[cm]] <- .levcost_priced_supply(cm, v, reg_all, hor_years,
+                                                     base_year)
+      if (verbose) .emit("Created supply for '", cm, "' (cost = ", v[[1]], ").")
     }
   }
 
@@ -3621,23 +3800,16 @@ Price it with `timeframe = \"native\"` and a matching `calendar = `.",
   # supply object so the mini-model balances; reuse from repo when possible.
   for (.cm in aux_inp_comms) {
     if (!is.null(supply_objects[[.cm]])) next   # already handled in step 9
-    if (!is.null(repo_supplies[[.cm]])) {
+    if (is.null(price[[.cm]]) && !is.null(repo_supplies[[.cm]])) {
       supply_objects[[.cm]] <- .lc_reregion(repo_supplies[[.cm]], reg_all)
     } else {
-      # priced like fuels when `fuel_costs` names the aux commodity
+      # priced like the inputs when `price` names the aux commodity
       # (e.g. a charging-infrastructure cost per GWh); zero otherwise
-      fc_val <- .fuel_cost_or(fuel_costs, .cm)
-      supply_objects[[.cm]] <- newSupply(
-        name         = paste0("SUP_", .cm),
-        commodity    = .cm,
-        region       = reg_all,
-        supply = data.frame(
-          region = reg_all, year = as.integer(base_year),
-          cost   = fc_val, stringsAsFactors = FALSE
-        )
-      )
+      v <- .levcost_price_series(price, .cm, hor_years) %||% 0
+      supply_objects[[.cm]] <- .levcost_priced_supply(.cm, v, reg_all, hor_years,
+                                                      base_year)
       if (verbose) .emit("Created aux supply for '", .cm, "' (cost = ",
-                           fc_val, ").")
+                           v[[1]], ").")
     }
   }
 
@@ -5404,7 +5576,7 @@ plot.levcost_list <- function(x, y, ...) {
     }
     v
   }
-  rlang::hash(list(engine = paste0("levcost/", class), ver = 10L,
+  rlang::hash(list(engine = paste0("levcost/", class), ver = 11L,
                    object = object_hash(object), args = lapply(a, norm_one)))
 }
 
@@ -7105,12 +7277,12 @@ list_levcost <- function(x = NULL) {
   unique(stats::na.omit(as.character(ae$acomm[used])))
 }
 
-#' Auxiliary outputs that earn a credit: those `fuel_costs` prices, and those
+#' Auxiliary outputs that earn a credit: those named in `price`, and those
 #' that are inputs too
 #' @noRd
-.levcost_aux_credited <- function(object, fuel_costs) {
+.levcost_aux_credited <- function(object, price) {
   a <- .levcost_aux_comms(object, "aout")
-  a[a %in% c(names(fuel_costs), .levcost_aux_comms(object))]
+  a[a %in% c(names(price), .levcost_aux_comms(object))]
 }
 
 #' `@aeff` for a mini-model, without the outputs of a commodity that is an input
@@ -7123,24 +7295,23 @@ list_levcost <- function(x = NULL) {
   ae
 }
 
-#' Prices of the auxiliary inputs: a function of commodity and region
+#' Prices of the inputs: a function of commodity and region
 #'
-#' The yearly price comes from `fuel_costs`, then from a supply in `repo`: one of
+#' The yearly price comes from `price`, then from a supply in `repo`: one of
 #' the region, else the first of the commodity. NULL when neither has it, which
 #' is reported.
 #' @noRd
-.levcost_aux_pricer <- function(aux_inputs, years, fuel_costs, repo, what,
+.levcost_aux_pricer <- function(aux_inputs, years, price, repo, what,
                                 verbose = FALSE) {
   sups <- Filter(function(x) inherits(x, "supply"), repo %||% list())
   of <- function(cm) Filter(function(s) cm %in% as.character(s@commodity), sups)
   if (verbose)
     for (a in aux_inputs)
-      if (!a %in% names(fuel_costs) && !length(of(a)))
+      if (!a %in% names(price) && !length(of(a)))
         .emit("levcost(): no price of '", a, "', an auxiliary input of ", what,
-              "; it counts as free. Give one in `fuel_costs`.")
+              "; it counts as free. Give one in `price`.")
   function(cm, region) {
-    if (cm %in% names(fuel_costs))
-      return(rep(.fuel_cost_or(fuel_costs, cm), length(years)))
+    if (cm %in% names(price)) return(.levcost_price_series(price, cm, years))
     s <- of(cm)
     if (!length(s)) return(NULL)
     here <- vapply(s, function(x) {
@@ -7253,12 +7424,12 @@ list_levcost <- function(x = NULL) {
 #' @param cycles Full charge/discharge cycles per year. A store's levelized cost
 #'   is inversely proportional to how hard it is worked, and no slot carries
 #'   that, so it is an argument. `365` is one cycle a day.
-#' @param price Price of the charging commodity, per unit. Taken from
-#'   `fuel_costs`, then from a matching `supply` in `repo`, then `0`.
-#' @param repo,fuel_costs Prices of the charging commodity and of the auxiliary
-#'   inputs (`@aeff`, `*2ainp`), which add to the component `input`: named values
-#'   in `fuel_costs`, else the supplies in `repo`. An auxiliary output (`*2aout`)
-#'   named in `fuel_costs` earns its price, the component `export` (negative).
+#' @param price Price of the charging commodity, per unit: one number, or one per
+#'   year of the horizon. Named values price the auxiliary inputs too (`@aeff`,
+#'   `*2ainp`), which add to the component `input`; an auxiliary output
+#'   (`*2aout`) named here earns its price, the component `export` (negative).
+#' @param repo Commodity, supply, tax and subsidy objects. A supply gives the
+#'   price of an input that is not in `price`; without either it is `0`.
 #' @param discount,base_year,horizon,region,solver,method,levies,emis_costs,verbose
 #'   As in [levcost()] for a technology.
 #' @param ... Ignored, for signature compatibility with the technology method.
@@ -7270,7 +7441,6 @@ levcost_storage_ <- function(
     cycles     = 365,
     price      = NULL,
     repo       = NULL,
-    fuel_costs = NULL,
     discount   = 0.05,
     base_year  = NULL,
     horizon    = NULL,
@@ -7322,13 +7492,13 @@ levcost_storage_ <- function(
   # One cell per (vintage, cluster), each priced by a fresh call. The technology
   # path instead rides every cell in ONE model pinned to artificial regions --
   # worth it there because a technology mini-model is expensive, pointless here
-  # because a storage mini-model is two timeslices. `price` is deliberately
-  # still NULL at this point, so each cell resolves its own charging price.
+  # because a storage mini-model is two timeslices.
   #
   # The horizon is resolved from the BASE object ABOVE and passed down, so it
   # spans every vintage window. Letting each cell auto-size its own would price
   # the vintages on different horizons and different discounting base years,
   # which is exactly the comparison a variant fan-out exists to make.
+  price <- .levcost_price_list(price, inp_comm, name)
   lev <- if (isTRUE(levies)) .levcost_repo_levies(repo) else list()
   uc <- .levcost_repo_costs(repo)
   if (verbose) .levcost_say_costs(uc)
@@ -7351,7 +7521,6 @@ levcost_storage_ <- function(
                                                             "storage"),
                                 costs_of(o, vfan$prov)),
                        emis_costs = emis_costs,
-                       fuel_costs = fuel_costs,
                        discount = discount, base_year = base_year,
                        horizon = horizon, region = region, solver = solver,
                        method = method, verbose = FALSE))
@@ -7361,23 +7530,13 @@ levcost_storage_ <- function(
   object <- .levcost_strip_capacity(object, verbose = verbose,
                                     what = "LCOS mini-model")
 
-  # ── price of the charging commodity ───────────────────────────────────────
-  if (is.null(price)) {
-    price <- if (!is.null(fuel_costs) && inp_comm %in% names(fuel_costs))
-      rep(as.numeric(fuel_costs[[inp_comm]]), length(hor_years))
-    else {
-      sups <- Filter(function(o) inherits(o, "supply") &&
-                       inp_comm %in% as.character(o@commodity), repo %||% list())
-      if (length(sups)) .la_supply_price(sups[[1]], hor_years, inp_comm)
-      else rep(0, length(hor_years))
-    }
-  }
-  if (length(price) == 1L) price <- rep(as.numeric(price), length(hor_years))
-
   aux_inputs <- .levcost_aux_comms(object)
-  aux_price <- .levcost_aux_pricer(aux_inputs, hor_years, fuel_costs, repo,
+  aux_price <- .levcost_aux_pricer(aux_inputs, hor_years, price, repo,
                                    what = paste("storage", name),
                                    verbose = verbose)
+  aux_outputs <- .levcost_aux_credited(object, price)
+  # the charging commodity is priced in the same way
+  price <- aux_price(inp_comm, region) %||% rep(0, length(hor_years))
 
   # Both engines price ONE cycle and scale it by `cycles`, so a seasonal store
   # -- `cycle = "ANNUAL"`, cycling across the whole year rather than within its
@@ -7391,7 +7550,7 @@ levcost_storage_ <- function(
   ctx <- list(object = object, hor_years = hor_years, region = region,
               discount = discount, cycles = cycles, price = price,
               aux_inputs = aux_inputs, aux_price = aux_price,
-              aux_outputs = .levcost_aux_credited(object, fuel_costs),
+              aux_outputs = aux_outputs,
               horizon = horizon, solver = solver)
 
   # ── engines ───────────────────────────────────────────────────────────────
@@ -7842,18 +8001,12 @@ levcost_storage_ <- function(
 #'   the year. Defaults to `@trade$af.up` for the priced direction, then `1`.
 #' @param price Price of the commodity in the sending region, per unit sent: one
 #'   number, or one per year of the horizon. It is counted in the component
-#'   `input`. Defaults to `0`, which leaves the pure wheeling cost -- the
-#'   conventional reading of a transmission tariff, and deliberately unlike
-#'   [levcost_storage_()], where the charging price is taken from the container
-#'   because round-trip loss is intrinsic to what a store costs. Set it (or
-#'   `fuel_costs`) to get the delivered cost instead.
-#' @param repo Commodity, supply, tax and subsidy objects. A supply of an
-#'   auxiliary commodity gives its price. The commodity moved is not priced from
-#'   here: pass `price` or `fuel_costs` to charge for it.
-#' @param fuel_costs Named prices of the commodity moved and of the auxiliary
-#'   inputs (`@aeff`, `*2ainp`), which add to the component `input`. An
-#'   auxiliary output (`*2aout`) named here earns its price, the component
-#'   `export` (negative).
+#'   `input`; without it, and without a supply in `repo`, the cost is that of the
+#'   transmission alone. Named values price the auxiliary inputs too (`@aeff`,
+#'   `*2ainp`); an auxiliary output (`*2aout`) named here earns its price, the
+#'   component `export` (negative).
+#' @param repo Commodity, supply, tax and subsidy objects. A supply gives the
+#'   price of an input that is not in `price`.
 #' @param discount,base_year,horizon,solver,method,levies,emis_costs,verbose As in
 #'   [levcost()] for a technology.
 #' @param ... Ignored, for signature compatibility with the technology method.
@@ -7864,9 +8017,8 @@ levcost_trade_ <- function(
     comm        = NULL,
     route       = NULL,
     utilisation = NULL,
-    price       = 0,
+    price       = NULL,
     repo        = NULL,
-    fuel_costs  = NULL,
     discount    = 0.05,
     base_year   = NULL,
     horizon     = NULL,
@@ -7926,6 +8078,7 @@ levcost_trade_ <- function(
   repo_comms <- .levcost_comm_objects(repo)
   .levcost_emis_known(emis_costs, list(object), repo_comms, name)
   repo <- .levcost_repo_rest(repo)
+  price <- .levcost_price_list(price, cm, name)
   vfan <- .tech_variants(object)
   if (!is.null(vfan)) {
     if (verbose)
@@ -7939,7 +8092,7 @@ levcost_trade_ <- function(
                      utilisation = utilisation, price = price,
                      repo = c(repo, .levcost_levies_named(lev, o, vfan$prov,
                                                           "trade")),
-                     fuel_costs = fuel_costs, emis_costs = emis_costs,
+                     emis_costs = emis_costs,
                      discount = discount, base_year = base_year, horizon = horizon,
                      solver = solver, method = method, verbose = FALSE))
     return(.levcost_variants_object(per, vfan$prov, name))
@@ -7964,25 +8117,19 @@ levcost_trade_ <- function(
   cap2act <- if (length(object@cap2act) && is.finite(object@cap2act[1]))
     object@cap2act[1] else 1
 
-  if (is.null(price) || !length(price)) price <- 0
-  if (!is.null(fuel_costs) && cm %in% names(fuel_costs) && identical(price, 0))
-    price <- as.numeric(fuel_costs[[cm]])
-  price <- as.numeric(price)
-  if (length(price) == 1L) price <- rep(price, length(hor_years))
-  if (length(price) != length(hor_years) || any(!is.finite(price)))
-    stop("`price` must be one number, or one per year of the horizon (",
-         length(hor_years), ").", call. = FALSE)
-
   aux_inputs <- .levcost_aux_comms(object)
-  aux_price <- .levcost_aux_pricer(aux_inputs, hor_years, fuel_costs, repo,
+  aux_price <- .levcost_aux_pricer(aux_inputs, hor_years, price, repo,
                                    what = paste("trade", name),
                                    verbose = verbose)
+  aux_outputs <- .levcost_aux_credited(object, price)
+  # the commodity moved is priced in the same way, where it is sent
+  price <- aux_price(cm, rt$src) %||% rep(0, length(hor_years))
 
   ctx <- list(object = object, hor_years = hor_years, discount = discount,
               endpoints = ends, src = rt$src, dst = rt$dst, comm_moved = cm,
               teff = teff, utilisation = utilisation, cap2act = cap2act,
               price = price, aux_inputs = aux_inputs, aux_price = aux_price,
-              aux_outputs = .levcost_aux_credited(object, fuel_costs),
+              aux_outputs = aux_outputs,
               horizon = horizon, solver = solver)
 
   run_solve <- function() .levcost_trade_extract(.levcost_trade_solve(ctx), ctx)
