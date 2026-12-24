@@ -176,3 +176,12 @@ test_that("element reports are skip-if-current cached", {
                             open = FALSE)),
     "up to date")
 })
+
+test_that("the demand report carries the weather links", {
+  d <- newDemand("D", commodity = "ELC", demand = data.frame(demand = 1),
+                 weather = data.frame(weather = "WLOAD", wdem = 1))
+  w <- energyRt:::.el_params_demand(d, function(x) TRUE)$weather_df
+  expect_equal(as.character(w$weather), "WLOAD")
+  tpl <- readLines(system.file("templates", "report_demand.Rmd", package = "energyRt"))
+  expect_true(any(grepl("^  weather_df:", tpl)))
+})

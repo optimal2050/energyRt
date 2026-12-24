@@ -1243,6 +1243,40 @@ select_weather_years <- function(mod, wyear = NULL, verbose = isVerbose(2)) {
   intersect(r, known)
 }
 
+# A trade's weather links with explicit routes: an empty `src` or `dst` holds
+# for every route that matches the other. Of two links that give a column of
+# `cols` for one weather and route, the more specific one is kept.
+#' @noRd
+.weather_link_routes <- function(w, routes, cols) {
+  if (!nrow(w)) return(w)
+  for (k in c("src", "dst")) if (!k %in% names(w)) w[[k]] <- NA_character_
+  if (!anyNA(w$src) && !anyNA(w$dst)) return(w)
+  rt <- unique(as.data.frame(routes)[, c("src", "dst")])
+  rt <- rt[!is.na(rt$src) & !is.na(rt$dst), , drop = FALSE]
+  if (!nrow(rt)) return(w)
+  cols <- intersect(c(cols, paste0(cols, c(".lo", ".up", ".fx"))), names(w))
+  open <- is.na(w$src) + is.na(w$dst)
+  out <- lapply(order(open), function(i) {
+    r <- if (open[i] == 0) w[i, c("src", "dst")] else
+      rt[(is.na(w$src[i]) | rt$src == w$src[i]) & (is.na(w$dst[i]) | rt$dst == w$dst[i]), ]
+    d <- w[rep(i, nrow(r)), , drop = FALSE]
+    d$src <- as.character(r$src)
+    d$dst <- as.character(r$dst)
+    d$.open <- rep(open[i], nrow(r))
+    d
+  })
+  out <- do.call(rbind, out)
+  key <- paste(out$weather, out$src, out$dst, sep = "\r")
+  for (k in cols) {
+    set <- which(!is.na(out[[k]]))
+    best <- tapply(out$.open[set], key[set], min)
+    out[[k]][set[out$.open[set] > best[key[set]]]] <- NA
+  }
+  out$.open <- NULL
+  rownames(out) <- NULL
+  out
+}
+
 # Every (process, link column, weather, region) read of the scenario and the
 # timeslices it is read at: `reads$frame` names an element of `slices`.
 #   waf, *.waf, wava, efficiencies    the process's timeframe

@@ -203,7 +203,8 @@ NULL
     .el_pair("annual demand", tot)))
   list(info_df = .report_drop_empty_cols(info),
        scale_df = if (want("scale_df")) .el_slot_df(object, "scale"),
-       demand_df = if (want("demand_df")) .el_slot_df(object, "demand"))
+       demand_df = if (want("demand_df")) .el_slot_df(object, "demand"),
+       weather_df = if (want("weather_df")) .el_slot_df(object, "weather"))
 }
 
 # import / export share one shape: a commodity flow priced in a data slot

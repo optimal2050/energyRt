@@ -105,10 +105,11 @@ an unlimited (\code{Inf}) availability shown as a translucent full-height
 bar; \code{"map"} draws it on a \verb{map =} geoscale, at whatever level the
 object's own regions are declared at.}
 
-\item{param}{For \code{supply} only, WHICH QUANTITY: \code{"availability"} (default,
-the bound that binds — \code{ava.fx} over \code{ava.up}), one of \code{"ava.up"},
-\code{"ava.lo"}, \code{"ava.fx"} by name, or \code{"cost"}. The names are the columns
-of \verb{@supply}, so the argument, the legend title and the slot agree.}
+\item{param}{WHICH QUANTITY, by column name (\code{"cap.up"}) or by family
+(\code{"cap"} for \code{cap.lo}, \code{cap.up} and \code{cap.fx}); several can be given. The
+default draws every one the chart covers. For \code{supply}: \code{"availability"}
+(the bound that binds — \code{ava.fx} over \code{ava.up}), one of \code{"ava.up"},
+\code{"ava.lo"}, \code{"ava.fx"}, or \code{"cost"}.}
 
 \item{map}{For \code{style = "map"}: a \code{geoscales::GeoScale}.}
 

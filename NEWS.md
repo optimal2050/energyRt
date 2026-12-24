@@ -64,6 +64,9 @@ continue. Upgrading from 0.50 is not a drop-in: see *Breaking changes*.
 * A gap in a weather series is an error in every class: `interpolate_model()` names the process, the region and the timeslices. It used to read as 0 in supplies, storages and trades, and in all classes when only some regions had the gap. Add the rows (0 is a valid value) or give `newWeather(defVal = 0)`.
 * `defVal` of a weather series now fills its missing timeslices and regions; it was stored and not used. `config@defVal$pWeather` does so for all series of a model.
 
+* A trade row that names only `src` or only `dst` holds for the routes with that end; it was applied to every route of the trade. A weather link of a trade without `src` and `dst` now holds for all its routes: `waf` had no effect and `wafs` stopped with an error.
+* `autoplot(param = )` picks the parameters of the year chart of a supply, technology, storage, import or export; it was read by the maps only. The report of a demand shows its weather links.
+
 * Efficiencies can follow a weather series: `wcinp2use`, `wuse2cact`, `wcact2cout`, `wcinp2ginp`, `wginp2use` in a technology's `@weather`, `inp.weff`, `out.weff`, `stg.weff` in a storage's and `wteff` in a trade's multiply the efficiency by coefficient × series in each timeslice, with several weather years too.
 * Any other parameter with a timeslice dimension can follow a weather series too: a `w` + column in a process's `@weather` (`wvarom`, `wcost`, `stg.wvarom`, `wact2aout` with `acomm`) scales it at interpolation, by coefficient × series in each timeslice. It reads one weather year.
 * `interpolate_model(fold = )` takes `"wyear"`: `pWeather` keeps one row instead of one per weather year where every series is the same in each of them.

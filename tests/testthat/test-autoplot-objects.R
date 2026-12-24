@@ -520,3 +520,21 @@ test_that("a report figure of several pages is emitted page by page", {
   expect_equal(sum(grepl("Mix \\(1 of 2\\)", out)), 1L)
   expect_equal(sum(grepl("Mix \\(2 of 2\\)", out)), 1L)
 })
+
+test_that("`param =` picks the parameters of the year chart", {
+  drawn <- function(p) sort(unique(as.character(p$layers[[length(p$layers)]]$data$param)))
+  yr <- c(2025, 2030)
+  st <- newStorage("S", commodity = "ELC",
+                   capacity = data.frame(year = yr, out.cap.up = c(5, 9), out.stock = c(1, 0)),
+                   invcost = data.frame(year = yr, out.invcost = c(10, 8)))
+  expect_equal(drawn(autoplot(st)), c("out.cap.up", "out.invcost", "out.stock"))
+  expect_equal(drawn(autoplot(st, param = "out.invcost")), "out.invcost")
+  expect_equal(drawn(autoplot(st, param = "out.cap")), "out.cap.up")
+  expect_error(autoplot(st, param = "nope"), "Available: ")
+  sup <- newSupply("U", commodity = "GAS",
+                   supply = data.frame(year = yr, ava.up = c(1, 2), cost = c(3, 4)))
+  expect_equal(drawn(autoplot(sup, param = "cost")), "cost")
+  imp <- newImport("I", commodity = "GAS",
+                   import = data.frame(year = yr, imp.up = c(1, 2), price = c(3, 4)))
+  expect_equal(drawn(autoplot(imp, param = "price")), "price")
+})

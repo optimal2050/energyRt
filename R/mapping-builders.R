@@ -1097,7 +1097,9 @@ map_meqTradeIrAfUp <- function(scen, fmp) {
   w <- .gds(scen, paste0("mTradeWeatherAfs", if (type == "lo") "Lo" else "Up"))
   if (!is.null(w) && nrow(w)) {
     id <- function(x) do.call(paste, c(lapply(x[.trade_route], as.character), sep = "/"))
-    miss <- setdiff(id(w), id(src))
+    # an `afs` row that leaves an end empty covers every route matching the other
+    w <- dplyr::distinct(as.data.frame(w)[.trade_route])
+    miss <- setdiff(id(w), id(.wild_join(w, dplyr::distinct(src[.trade_route]))))
     if (length(miss)) {
       stop("wafs.", type, " on route(s) ", paste(utils::head(miss, 5), collapse = ", "),
            " without afs.", type, ": the weather factor multiplies the afs bound. ",

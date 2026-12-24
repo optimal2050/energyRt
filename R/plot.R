@@ -547,7 +547,7 @@ autoplot.commodity <- function(object, ...) {
 
 plot_process_year <- function(object, year = NULL, interpolate = TRUE,
                               show_defaults = FALSE, units = NULL,
-                              palette = NULL, ...) {
+                              palette = NULL, param = NULL, ...) {
   check_package("ggplot2")
   cls      <- class(object)[1]
   obj_name <- tryCatch(object@name, error = function(e) "")
@@ -555,8 +555,27 @@ plot_process_year <- function(object, year = NULL, interpolate = TRUE,
   nm_arg   <- if (is.null(yslot)) NULL else yslot
   base_of  <- function(p) sub("\\.(lo|up|fx)$", "", p)
 
+  # `param` picks columns by name (`cap.up`) or by family (`cap`), of any slot
+  picked <- function(p) is.null(param) | p %in% param | base_of(p) %in% param
+  if (!is.null(param)) {
+    has <- function(s) {
+      d <- methods::slot(object, s)
+      if (!is.data.frame(d) || !nrow(d)) return(character())
+      setdiff(names(d)[vapply(d, function(v) is.numeric(v) && any(!is.na(v)), logical(1))], "year")
+    }
+    cols <- lapply(stats::setNames(nm = setdiff(.instance_slots(object), "misc")), has)
+    hit <- vapply(cols, function(v) any(picked(v)), logical(1))
+    if (!any(hit)) {
+      own <- unlist(cols[intersect(names(cols), yslot)], use.names = FALSE)
+      stop("'", obj_name, "' has no data for `param = ", paste(param, collapse = ", "),
+           "`. Available: ", paste(unique(own), collapse = ", "), ".", call. = FALSE)
+    }
+    nm_arg <- names(cols)[hit]
+  }
+
   # getData() call #1: raw given data -> points.
   raw <- .obj_long_get(object, nm_arg, FALSE, NULL, ...)
+  if (!is.null(raw)) raw <- raw[picked(raw$param), , drop = FALSE]
   if (is.null(raw) || nrow(raw) == 0 || !("year" %in% names(raw))) {
     .say("No year-indexed data to plot for '", obj_name, "'.")
     return(invisible(NULL))
@@ -574,6 +593,7 @@ plot_process_year <- function(object, year = NULL, interpolate = TRUE,
   itp <- NULL
   if (isTRUE(interpolate)) {
     itp <- .obj_long_get(object, nm_arg, TRUE, year_target, ...)
+    if (!is.null(itp)) itp <- itp[picked(itp$param), , drop = FALSE]
     if (!is.null(itp) && nrow(itp) > 0) {
       itp <- dplyr::distinct(itp[!is.na(itp$value) & !is.na(itp$year), , drop = FALSE])
     }
@@ -587,7 +607,7 @@ plot_process_year <- function(object, year = NULL, interpolate = TRUE,
     for (s in (if (is.null(nm_arg)) character(0) else nm_arg)) {
       pm <- .slot_param_cols(cls, s)
       for (cn in names(pm)) {
-        if (cn %in% unique(raw$param)) next
+        if (cn %in% unique(raw$param) || !picked(cn)) next
         dv <- suppressWarnings(as.numeric(pm[[cn]]$defVal[1]))
         if (is.na(dv)) next                       # no default declared (fx)
         if (!is.finite(dv)) {
@@ -891,10 +911,11 @@ plot_object_collection <- function(object, class = NULL, comm = NULL,
 #'   an unlimited (`Inf`) availability shown as a translucent full-height
 #'   bar; `"map"` draws it on a `map =` geoscale, at whatever level the
 #'   object's own regions are declared at.
-#' @param param For `supply` only, WHICH QUANTITY: `"availability"` (default,
-#'   the bound that binds — `ava.fx` over `ava.up`), one of `"ava.up"`,
-#'   `"ava.lo"`, `"ava.fx"` by name, or `"cost"`. The names are the columns
-#'   of `@supply`, so the argument, the legend title and the slot agree.
+#' @param param WHICH QUANTITY, by column name (`"cap.up"`) or by family
+#'   (`"cap"` for `cap.lo`, `cap.up` and `cap.fx`); several can be given. The
+#'   default draws every one the chart covers. For `supply`: `"availability"`
+#'   (the bound that binds — `ava.fx` over `ava.up`), one of `"ava.up"`,
+#'   `"ava.lo"`, `"ava.fx"`, or `"cost"`.
 #' @param map For `style = "map"`: a `geoscales::GeoScale`.
 #' @param type deprecated, use `param`.
 #' @exportS3Method ggplot2::autoplot
@@ -923,7 +944,9 @@ autoplot.supply <- function(object, year = NULL, interpolate = TRUE,
     profile = plot_process_year(object, year = year,
                                 interpolate = interpolate,
                                 show_defaults = show_defaults,
-                                units = units, palette = palette, ...),
+                                units = units, palette = palette,
+                                param = if (is.null(param)) NULL else
+                                  sub("^availability$", "ava", param), ...),
     bar = plot_supply_bar(object, param = param %||% "availability",
                           year = year, palette = palette %||% "D",
                           interpolate = interpolate, ...),
@@ -1975,7 +1998,7 @@ autoplot.import <- function(object, year = NULL, interpolate = TRUE,
   }
   plot_process_year(object, year = year, interpolate = interpolate,
                     show_defaults = show_defaults, units = units,
-                    palette = palette, ...)
+                    palette = palette, param = param, ...)
 }
 
 #' @rdname autoplot.process
@@ -1995,7 +2018,7 @@ autoplot.export <- function(object, year = NULL, interpolate = TRUE,
   }
   plot_process_year(object, year = year, interpolate = interpolate,
                     show_defaults = show_defaults, units = units,
-                    palette = palette, ...)
+                    palette = palette, param = param, ...)
 }
 
 #' @rdname autoplot.process
@@ -2015,7 +2038,7 @@ autoplot.technology <- function(object, year = NULL, interpolate = TRUE,
   }
   plot_process_year(object, year = year, interpolate = interpolate,
                     show_defaults = show_defaults, units = units,
-                    palette = palette, ...)
+                    palette = palette, param = param, ...)
 }
 
 #' @rdname autoplot.process
@@ -2035,7 +2058,7 @@ autoplot.storage <- function(object, year = NULL, interpolate = TRUE,
   }
   plot_process_year(object, year = year, interpolate = interpolate,
                     show_defaults = show_defaults, units = units,
-                    palette = palette, ...)
+                    palette = palette, param = param, ...)
 }
 
 

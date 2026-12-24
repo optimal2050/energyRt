@@ -20,6 +20,7 @@ params:
   draw_file:  NULL
   scale_df:  NULL
   demand_df:  NULL
+  weather_df: NULL
   
 header-includes:
   - \usepackage{booktabs}

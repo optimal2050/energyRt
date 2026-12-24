@@ -808,9 +808,11 @@ unfold_parameters <- function(scen, dims = .foldable_dims,
 #
 # Unlike `region` / `timeslice`, the route endpoints are not foldable dimensions:
 # a parameter row with `src = NA` / `dst = NA` is a wildcard meaning "applies to
-# every route of this trade". Such a row is expanded to one row per (src, dst)
-# pair of the trade (from `mTradeRoutes`, keyed on `trade`). Rows that already
-# carry explicit endpoints are kept unchanged and win over the expansion. This
+# every route of this trade", or to every route from (to) the endpoint it does
+# name. Such a row is expanded to one row per matching (src, dst) pair of the
+# trade (from `mTradeRoutes`, keyed on `trade`). Rows that already carry
+# explicit endpoints are kept unchanged and win over the expansion, and a row
+# naming one endpoint wins over a row naming none. This
 # must run for both folded and unfolded scenarios, since the equations look the
 # parameters up over maps that carry the explicit route endpoints; an
 # unmaterialised wildcard would silently resolve to the solver default.
@@ -839,6 +841,11 @@ unfold_trade_routes <- function(scen, verbose = isVerbose(2)) {
     explicit <- data[!wild, , drop = FALSE]
     other_cols <- setdiff(names(data), c("src", "dst"))
     wild_rows <- data[wild, other_cols, drop = FALSE]
+    # the endpoint a row does name
+    end <- function(x) { x <- as.character(x); x[is_any(x)] <- NA_character_; x }
+    wild_rows$.src <- end(data$src[wild])
+    wild_rows$.dst <- end(data$dst[wild])
+    other_cols <- c(other_cols, ".src", ".dst")
     # Expand wildcard rows to one row per route pair of their trade. A row whose
     # `trade` is itself a wildcard (folded across every trade) stands for all
     # trades, so it takes every route; joined on the NA key it would vanish.
@@ -857,11 +864,16 @@ unfold_trade_routes <- function(scen, verbose = isVerbose(2)) {
       exp_all[[".xk"]] <- NULL
       expanded <- dplyr::bind_rows(expanded, exp_all)
     }
+    expanded <- expanded[(is.na(expanded$.src) | expanded$.src == expanded$src) &
+                           (is.na(expanded$.dst) | expanded$.dst == expanded$dst), , drop = FALSE]
+    key <- names(data)[names(data) != .fold_value_col_of(data)]
+    # one endpoint wins over none at the same full key
+    expanded <- expanded[order(is.na(expanded$.src) + is.na(expanded$.dst)), , drop = FALSE]
+    expanded <- expanded[!duplicated(expanded[, key, drop = FALSE]), , drop = FALSE]
     # Re-order columns to the original layout.
     expanded <- expanded[, names(data), drop = FALSE]
     # Explicit endpoints win over the expansion at the same full key.
     if (nrow(explicit) > 0) {
-      key <- names(data)[names(data) != .fold_value_col_of(data)]
       expanded <- dplyr::anti_join(expanded, explicit, by = key)
     }
     out <- dplyr::bind_rows(explicit, expanded)

@@ -1081,6 +1081,8 @@ setMethod(
                  call. = FALSE)
           }
           rs
+        } else if (identical(s, "weather")) {
+          .weather_link_routes(as.data.frame(slot_data), obj@routes, p$colName)
         } else slot_data
         dat <- make_data_param(
           scen = scen,
