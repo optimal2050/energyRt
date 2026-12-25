@@ -7,7 +7,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">energyRt</a>
 
-    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Unreleased version">0.91.5.9032</small>
+    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Unreleased version">0.91.5.9033</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -119,7 +119,7 @@ parameters in <code>scen@modInp@parameters</code> and the name of the parameter.
 <span class="r-out co"><span class="r-pr">#&gt;</span> == interpolate_model: EX =============================================</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> project:   energyRt</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> model:     TOPIA (in memory)</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> storage:   in memory, auto-switch to disk at 38.0 GB</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> storage:   in memory, auto-switch to disk at 41.1 GB</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> sparse:    TRUE</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> prune:     TRUE</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> fold:      none</span>
@@ -172,16 +172,23 @@ parameters in <code>scen@modInp@parameters</code> and the name of the parameter.
 <span class="r-out co"><span class="r-pr">#&gt;</span>   param rows : 162,225</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   estimate   : ~238,661 variables, ~272,414 constraints (from gating maps)</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> ----------------------------------------------------------------------</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Scenario 'EX' interpolated  (in memory, 45.7 Mb, 6.3s)</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Scenario 'EX' interpolated  (in memory, 45.7 Mb, 6.1s)</span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="co"># write one parameter back after editing it outside the model. The data</span></span></span>
 <span class="r-in"><span><span class="co"># must carry exactly the parameter's own columns -- `getData()` adds the</span></span></span>
 <span class="r-in"><span><span class="co"># scenario name and the variant provenance, which are not part of it.</span></span></span>
 <span class="r-in"><span><span class="va">af</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/as.data.frame.html" class="external-link">as.data.frame</a></span><span class="op">(</span><span class="fu"><a href="getData.html">getData</a></span><span class="op">(</span><span class="va">scen</span>, <span class="st">"pTechAf"</span>, merge <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="va">af</span> <span class="op">&lt;-</span> <span class="va">af</span><span class="op">[</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"tech"</span>, <span class="st">"region"</span>, <span class="st">"year"</span>, <span class="st">"timeslice"</span>, <span class="st">"type"</span>, <span class="st">"value"</span><span class="op">)</span><span class="op">]</span></span></span>
+<span class="r-err co"><span class="r-pr">#&gt;</span> <span class="error">Error in `[.data.frame`(af, , c("tech", "region", "year", "timeslice",     "type", "value")):</span> undefined columns selected</span>
 <span class="r-in"><span><span class="va">af</span><span class="op">$</span><span class="va">value</span> <span class="op">&lt;-</span> <span class="va">af</span><span class="op">$</span><span class="va">value</span> <span class="op">*</span> <span class="fl">0.98</span></span></span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="va">scen</span> <span class="op">&lt;-</span> <span class="fu">update_parameter</span><span class="op">(</span><span class="va">scen</span>, <span class="st">"pTechAf"</span>, <span class="va">af</span><span class="op">)</span></span></span>
+<span class="r-err co"><span class="r-pr">#&gt;</span> <span class="error">Error in getMethod("d2p", c("parameter", "data.frame", "character"))(obj,     data, NULL):</span> Parameter dimensions mismatch: pTechAf</span>
+<span class="r-err co"><span class="r-pr">#&gt;</span> Expected: tech, region, year, timeslice, type, value</span>
+<span class="r-err co"><span class="r-pr">#&gt;</span> Got: scenario, name, process, region, year, timeslice, type, value, class, base, vintage, cluster</span>
+<span class="r-err co"><span class="r-pr">#&gt;</span> Parameter: pTechAf</span>
+<span class="r-err co"><span class="r-pr">#&gt;</span> Data:</span>
+<span class="r-err co"><span class="r-pr">#&gt;</span> c("EX", "EX", "EX", "EX", "EX", "EX")c("pTechAf", "pTechAf", "pTechAf", "pTechAf", "pTechAf", "pTechAf")c("EBIO", "EBIO", "EBIO", "EBIO", "EBIO", "EBIO")c("R01", "R01", "R01", "R01", "R01", "R01")c(2025, 2025, 2025, 2025, 2025, 2025)c("d015_h00", "d015_h01", "d015_h02", "d015_h03", "d015_h04", "d015_h05")c("lo", "lo", "lo", "lo", "lo", "lo")c(0.294, 0.294, 0.294, 0.294, 0.294, 0.294)c(NA, NA, NA, NA, NA, NA)c(NA, NA, NA, NA, NA, NA)c(NA, NA, NA, NA, NA, NA)c(NA, NA, NA, NA, NA, NA)</span>
 <span class="r-in"><span><span class="co"># }</span></span></span>
 </code></pre></div>
     </div>

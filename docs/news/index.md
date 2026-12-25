@@ -32,20 +32,83 @@ and debugging continue. Upgrading from 0.50 is not a drop-in: see
 
 ### New features
 
+- [`levcost()`](https://energyRt.org/reference/levcost.md) of a solved
+  scenario without a process name returns the cost of the system by
+  component, region and process; its discounted total is `vObjective`.
+  With `comm`, it is the average cost of supplying a commodity, or
+  several together, or (`scope = "system"`) the whole cost per unit of
+  it.
+
+- [`levcost()`](https://energyRt.org/reference/levcost.md) takes a list
+  of processes or of scenarios.
+
+- `levcost(comm = c("ELC", "HEA"))` gives one cost per unit of several
+  products together, added in the unit of the first; `mix` sets their
+  shares. The outputs of a process in a solved scenario are added in one
+  unit too.
+
+- [`levcost()`](https://energyRt.org/reference/levcost.md) counts the
+  user costs
+  ([`newCosts()`](https://energyRt.org/reference/newCosts.md)) of
+  `repo`, of the model or of the solved scenario as the component
+  `user`; it left them out.
+
+- `levcost(emis_costs = c(CO2 = 50))` adds the cost of emissions at a
+  given price, the component `emission`.
+
+- `levcost(comm = )` of a repository or a model prices only the
+  processes that make the commodity; a storage or a trade of another one
+  was priced under its name.
+
+- [`levcost()`](https://energyRt.org/reference/levcost.md) of a solved
+  scenario counts a tax on emissions for a vintage or a cluster that
+  shares the activity of its base; it was left out.
+
+- [`levcost()`](https://energyRt.org/reference/levcost.md) of a process
+  in a solved scenario prices its fuel at what the scenario paid for it,
+  imports included. An imported fuel cost nothing, and one supplied in
+  several cost tiers was priced at one of them.
+
+- [`levcost()`](https://energyRt.org/reference/levcost.md) of a
+  repository or a model prices an input at its cheapest supply or
+  import, not at the mean of the imports, and says which. An input that
+  a process there makes counts as free, with a message, since its cost
+  is not known before the solve. `exclude =` leaves sources out.
+
+- `levcost(name = )` of a repository or a model takes several names, as
+  it does of a solved scenario.
+
+- The cost tables and charts of
+  [`report()`](https://energyRt.org/reference/report.md) and
+  [`compare_scenarios()`](https://energyRt.org/reference/compare_scenarios.md)
+  add up to the total cost: they counted the overnight investment beside
+  its annuity, and the user costs twice.
+
+- `getData(process = )` takes process names, and a base name selects all
+  its variants; `process_ =` takes regular expressions. Several of
+  either can be given, and both together. A name the scenario does not
+  have is reported.
+
+- [`getData()`](https://energyRt.org/reference/getData.md) applies a
+  filter on a class column, such as `tech_ = "^EWIN"`, also when the
+  column is returned as `process`; it returned every row.
+
+- `getData(process = )` selects among the duals of a variable
+  (`duals = TRUE`).
+
 - [`levcost()`](https://energyRt.org/reference/levcost.md) counts the
   taxes and subsidies in `repo`, in the model or in the solved scenario,
   as the components `tax` and `subsidy`; it left them out.
   `levies = FALSE` prices without them.
 
 - [`levcost()`](https://energyRt.org/reference/levcost.md) of a trade
-  counts the commodity sent at `price` or `fuel_costs`, and the
-  auxiliary inputs at `fuel_costs` or the price of their supply, as the
-  component `input`; it left them out. The auxiliary inputs of a storage
-  are counted in the same way.
+  counts the commodity sent and the auxiliary inputs at `price` or the
+  price of their supply, as the component `input`; it left them out. The
+  auxiliary inputs of a storage are counted in the same way.
 
 - [`levcost()`](https://energyRt.org/reference/levcost.md) of a storage
-  or a trade credits an auxiliary output that has a price in
-  `fuel_costs`, as the component `export`; it earned nothing.
+  or a trade credits an auxiliary output that is named in `price`, as
+  the component `export`; it earned nothing.
 
 - [`levcost()`](https://energyRt.org/reference/levcost.md) of a storage
   or a trade counts the auxiliary flows at the end of life (`pho2ainp`,
@@ -238,6 +301,12 @@ and debugging continue. Upgrading from 0.50 is not a drop-in: see
   gains `view`: routes declared on several geoframes of a geoscale are
   drawn on a stack of planes, each geoframe with its own routes.
   `view = "flat"` gives the single map.
+
+- [`gg_trade_map()`](https://energyRt.org/reference/gg_trade_map.md)
+  colours the routes by commodity where they carry more than one, with
+  the commodity in the legend; it coloured them by geoframe. The colours
+  are those of energypal where it is installed; `palette = FALSE` turns
+  them off. Region names are drawn on a half-transparent ground.
 
 - [`gg_trade_map()`](https://energyRt.org/reference/gg_trade_map.md) and
   [`autoplot()`](https://ggplot2.tidyverse.org/reference/autoplot.html)
@@ -1858,6 +1927,16 @@ and debugging continue. Upgrading from 0.50 is not a drop-in: see
   unbundling).
 
 ### Breaking changes
+
+- `levcost(fuel_costs = )` is now `price`, for any input of any process,
+  and goes before the supplies of `repo` or the model. The old name is
+  an error.
+
+- [`getData()`](https://energyRt.org/reference/getData.md) returns the
+  process in one column, `process`, for every class of process.
+  `process = FALSE` gives the columns `tech`, `stg`, `trade`, `sup`,
+  `dem`, `imp` and `expp` of before;
+  `options(energyRt.process_column = FALSE)` does so for a session.
 
 - Three `config` slots are renamed, with the
   [`newModel()`](https://energyRt.org/reference/newModel.md) and

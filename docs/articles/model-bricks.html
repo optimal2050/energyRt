@@ -26,7 +26,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">energyRt</a>
 
-    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Unreleased version">0.91.5.9028</small>
+    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Unreleased version">0.91.5.9033</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -790,11 +790,12 @@ solution.</p>
 <strong>annual</strong> timeframe (a weather profile collapses to its
 annual capacity factor, sizing capacity to serve demand at that factor);
 pass <code>timeframe = "native"</code> to keep the model’s sub-annual
-calendar and normalise by total generation. If an input commodity has no
-supply in the container it returns <code>NULL</code> with a message
-unless <code>autocomplete = TRUE</code> (or a <code>fuel_costs =</code>
-price) supplies it. See <em>TOPIA I</em> (a-priori screening across
-technologies) and <em>TOPIA II</em> (ex-post cost with
+calendar and normalise by total generation. An input is priced at its
+cheapest supply or import; one the model makes itself counts as free,
+with a message; and with no source at all the result is
+<code>NULL</code>, unless <code>autocomplete = TRUE</code>.
+<code>price =</code> sets any of them. See <em>TOPIA I</em> (a-priori
+screening across technologies) and <em>TOPIA II</em> (ex-post cost with
 <code>autoplot</code>) for worked numbers.</p>
 </div>
 </div>

@@ -44,7 +44,7 @@ scen <- interpolate_model(mod, name = "EX")
 #> == interpolate_model: EX =============================================
 #> project:   energyRt
 #> model:     TOPIA (in memory)
-#> storage:   in memory, auto-switch to disk at 38.0 GB
+#> storage:   in memory, auto-switch to disk at 41.1 GB
 #> sparse:    TRUE
 #> prune:     TRUE
 #> fold:      none
@@ -97,7 +97,7 @@ scen <- interpolate_model(mod, name = "EX")
 #>   param rows : 162,225
 #>   estimate   : ~238,661 variables, ~272,414 constraints (from gating maps)
 #> ----------------------------------------------------------------------
-#> Scenario 'EX' interpolated  (in memory, 45.7 Mb, 6.1s)
+#> Scenario 'EX' interpolated  (in memory, 45.7 Mb, 5.8s)
 
 # the timeframe a process is resolved at: the finest of its commodities
 get_process_timeframe(scen, process = c("ECOA", "SUP_COA"))

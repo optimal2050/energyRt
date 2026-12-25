@@ -53,8 +53,9 @@ autoplot(object, map = NULL, ...)
 
 - route_color:
 
-  Colour of the route arrows. The regions a route reaches are filled in
-  wheat, the others in grey.
+  Colour of the route arrows, where the routes carry one commodity on
+  one geoframe. Routes of several commodities are coloured by commodity;
+  those of one commodity on several geoframes, by geoframe.
 
 - level:
 
@@ -71,17 +72,20 @@ autoplot(object, map = NULL, ...)
 
 - palette:
 
-  `NULL` (default), or the name of an energypal palette (`"carriers"`):
-  the routes are then drawn in the colour that palette gives the traded
-  commodity, where the trades carry one.
+  the name of an energypal palette (`"carriers"`, `"pypsa"`), which
+  gives the routes the colour of the traded commodity. `NULL` (default)
+  is `"epa_generation"` for routes of several commodities, where
+  energypal is installed, and `route_color` for one; `FALSE` uses no
+  energypal palette. A commodity the palette does not have takes its
+  colour in `"carriers"`.
 
 - view:
 
   how to draw routes declared on several geoframes of a geoscale:
   `"stack"`, the planes of the geoscale one above another, each with the
-  routes between its own regions; `"flat"`, one map with the routes
-  coloured by geoframe; `"auto"` (default), the stack where the routes
-  are on more than one geoframe and it can be drawn.
+  routes between its own regions; `"flat"`, one map with all the routes;
+  `"auto"` (default), the stack where the routes are on more than one
+  geoframe and it can be drawn.
 
 - ...:
 

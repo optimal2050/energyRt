@@ -191,9 +191,6 @@
 <url><loc>https://energyRt.org/reference/get_region.html</loc></url>
 <url><loc>https://energyRt.org/reference/get_slot_doc.html</loc></url>
 <url><loc>https://energyRt.org/reference/get_status.html</loc></url>
-<url><loc>https://energyRt.org/reference/get_storage_compression.html</loc></url>
-<url><loc>https://energyRt.org/reference/get_storage_compression_level.html</loc></url>
-<url><loc>https://energyRt.org/reference/get_storage_dictionary.html</loc></url>
 <url><loc>https://energyRt.org/reference/get_variable.html</loc></url>
 <url><loc>https://energyRt.org/reference/get_weather.html</loc></url>
 <url><loc>https://energyRt.org/reference/gg_heatmap.html</loc></url>
@@ -338,10 +335,6 @@
 <url><loc>https://energyRt.org/reference/setCalendar.html</loc></url>
 <url><loc>https://energyRt.org/reference/setGeoscale.html</loc></url>
 <url><loc>https://energyRt.org/reference/setObjectiveWeights.html</loc></url>
-<url><loc>https://energyRt.org/reference/set_storage_compression.html</loc></url>
-<url><loc>https://energyRt.org/reference/set_storage_compression_level.html</loc></url>
-<url><loc>https://energyRt.org/reference/set_storage_dictionary.html</loc></url>
-<url><loc>https://energyRt.org/reference/set_storage_format.html</loc></url>
 <url><loc>https://energyRt.org/reference/sibling_projects.html</loc></url>
 <url><loc>https://energyRt.org/reference/size.html</loc></url>
 <url><loc>https://energyRt.org/reference/solution_ledger.html</loc></url>
@@ -357,7 +350,6 @@
 <url><loc>https://energyRt.org/reference/split_bounds_parameter_data.html</loc></url>
 <url><loc>https://energyRt.org/reference/storage.html</loc></url>
 <url><loc>https://energyRt.org/reference/storage_duration.html</loc></url>
-<url><loc>https://energyRt.org/reference/storage_format.html</loc></url>
 <url><loc>https://energyRt.org/reference/strip_local_details.html</loc></url>
 <url><loc>https://energyRt.org/reference/subset_model_regions.html</loc></url>
 <url><loc>https://energyRt.org/reference/summary.html</loc></url>

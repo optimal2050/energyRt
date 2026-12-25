@@ -253,7 +253,7 @@ TOPIA <- build_topia(calendar = "d365_h24_1dps", as = "model")
 #> build_topia: selection
 #>   regions    12 of 12
 #>   calendar   d365_h24_1dps, 96 of 8760 timeslices, annual energy held fixed
-#>   objects    56: trade 17, commodity 11, technology 9, supply 8, weather 4, import 3, storage 2, demand 1, export 1
+#>   objects    57: trade 17, commodity 11, technology 9, supply 8, weather 4, import 3, storage 3, demand 1, export 1
 autoplot(TOPIA)
 ```
 
@@ -424,7 +424,7 @@ TOPIA_Z4 <- build_topia(regions = "Z4", calendar = "d365_h24_1dps",
 #>   regions    4 of 12 (R07, R08, R09, R10)
 #>   calendar   d365_h24_1dps, 96 of 8760 timeslices, annual energy held fixed
 #>   objects    37: commodity 10, technology 7, supply 6, weather 4, import 3, trade 3, storage 2, demand 1, export 1
-#>   dropped    19 objects and 27 trade routes outside the regions (1 left with nothing to do)
+#>   dropped    20 objects and 27 trade routes outside the regions (1 left with nothing to do)
 get_region(TOPIA_Z4)
 #> [1] "R07" "R08" "R09" "R10"
 ```
@@ -438,7 +438,7 @@ TOPIA_TINY <- build_topia(preset = "tiny", as = "model", name = "TOPIA_TINY")
 #>   calendar   d365_h24_1dps, 96 of 8760 timeslices, annual energy held fixed
 #>   techs      EGAS, ESOL
 #>   objects    13: commodity 4, import 2, technology 2, weather 2, demand 1, storage 1, supply 1
-#>   dropped    27 by selection: COA, BIO, WST, NUC, LANDW, HYD, H2, SUP_COA, ...
+#>   dropped    28 by selection: COA, BIO, WST, NUC, LANDW, HYD, H2, SUP_COA, ...
 #>              16 objects and 29 trade routes outside the regions
 #>              levers EARLY_RET, GREEN_H2 (name a process that is gone)
 get_region(TOPIA_TINY)
@@ -492,7 +492,7 @@ TOPIA_Z2 <- subset_model_regions(TOPIA, region = "Z2", name = "TOPIA_Z2")
 #> spatial sample: dropping trade route TBD_COA_Z4_Z5: Z4 -> Z5 (no boundary price; no stub)
 #> spatial sample: dropping trade route TBD_COA_Z4_Z5: Z5 -> Z4 (no boundary price; no stub)
 #> spatial sample: dropping trade route TBD_GAS_Z2_Z3: Z2 -> Z3 (no boundary price; no stub)
-#> spatial sample: kept 2 region(s) (whole: Z2); dropped 27 object(s) and 31 trade route(s) outside the sample (4 left with nothing to do)
+#> spatial sample: kept 2 region(s) (whole: Z2); dropped 28 object(s) and 31 trade route(s) outside the sample (4 left with nothing to do)
 get_region(TOPIA_Z2)
 #> [1] "R02" "R03"
 ```
@@ -525,7 +525,7 @@ open_project(tempdir())
 BY_SAMPLE <- solve_by_sample(TOPIA_Z4, name = "BY_SAMPLE",
                              samples = DAY_SAMPLES,
                              solver = solver_options$mm_highs)
-sample_summary(BY_SAMPLE, "vTechCap", by = "tech")
+sample_summary(BY_SAMPLE, "vTechCap", by = "process")
 ```
 
 ## Reports
@@ -539,7 +539,7 @@ windows, then every process.
 ``` r
 
 create_project(file.path(tempdir(), "topia-reports"))
-#> energyRt project created: C:/Users/admin/AppData/Local/Temp/Rtmp6dLJeG/topia-reports
+#> energyRt project created: C:/Users/admin/AppData/Local/Temp/RtmpyaNWfP/topia-reports
 #> energyRt project: topia-reports (0 registered scenarios, ondisk = auto)
 
 report(ECOA, format = "html", open = FALSE)
@@ -551,7 +551,7 @@ list_reports()
 #>   owner_type owner report    object class template formats size_mb created file 
 #>   <chr>      <chr> <chr>     <chr>  <chr> <chr>    <chr>     <dbl> <chr>   <chr>
 #> 1 project    NA    report_E… ECOA   tech… generic  html      0.631 2026-1… C:/U…
-#> 2 project    NA    report_T… TOPIA… model model    html      0.978 2026-1… C:/U…
+#> 2 project    NA    report_T… TOPIA… model model    html      0.987 2026-1… C:/U…
 ```
 
 ![Two report pages side by side: the datasheet of ECOA and the report of

@@ -1498,7 +1498,7 @@ Small helpers, conversions and accessors.
   model](https://energyRt.org/articles/cheatsheet-topia.md):
 
   A country of 12 provinces in 5 zones, shipped with the package: what
-  is in it, and how to build, cut, solve and vary it
+  is in it, and how to build, cut, solve and compare it
 
 - [Cheat sheet:
   Trade](https://energyRt.org/articles/cheatsheet-trade.md):

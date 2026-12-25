@@ -26,7 +26,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">energyRt</a>
 
-    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Unreleased version">0.91.5.9031</small>
+    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Unreleased version">0.91.5.9033</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -99,7 +99,7 @@
   <main id="main" class="col-md-9"><div class="page-header">
       <img src="../logo.png" class="logo" alt=""><h1>TOPIA I: building the model</h1>
             
-            <h4 data-toc-skip class="date">2026-12-23</h4>
+            <h4 data-toc-skip class="date">2026-12-24</h4>
       
       <small class="dont-index">Source: <a href="https://github.com/optimal2050/energyRt/blob/HEAD/vignettes/topia-build.Rmd" class="external-link"><code>vignettes/topia-build.Rmd</code></a></small>
       <div class="d-none name"><code>topia-build.Rmd</code></div>
@@ -298,13 +298,13 @@ four layouts and carries no transmission at all, so it has to meet its
 own demand in every hour from what it holds locally.</p>
 <div class="sourceCode" id="cb2"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">gs</span> <span class="op">&lt;-</span> <span class="va">topia</span><span class="op">$</span><span class="va">geoscales</span><span class="op">$</span><span class="va">honeycomb</span></span>
-<span><span class="va">regions</span> <span class="op">&lt;-</span> <span class="fu">geoscale_regions</span><span class="op">(</span><span class="va">gs</span>, geoframe <span class="op">=</span> <span class="st">"province"</span><span class="op">)</span></span>
+<span><span class="va">regions</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://optimal2050.github.io/geoscales/r/reference/geoscale_regions.html" class="external-link">geoscale_regions</a></span><span class="op">(</span><span class="va">gs</span>, geoframe <span class="op">=</span> <span class="st">"province"</span><span class="op">)</span></span>
 <span><span class="va">regions</span></span>
 <span><span class="co">#&gt;  [1] "R01" "R02" "R03" "R04" "R05" "R06" "R07" "R08" "R09" "R10" "R11" "R12"</span></span>
 <span></span>
 <span><span class="co"># the zones the fossil fuels balance on, and where the rest of the world</span></span>
 <span><span class="co"># reaches the model</span></span>
-<span><span class="va">zones</span> <span class="op">&lt;-</span> <span class="fu">geoscale_regions</span><span class="op">(</span><span class="va">gs</span>, geoframe <span class="op">=</span> <span class="st">"zone"</span><span class="op">)</span></span>
+<span><span class="va">zones</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://optimal2050.github.io/geoscales/r/reference/geoscale_regions.html" class="external-link">geoscale_regions</a></span><span class="op">(</span><span class="va">gs</span>, geoframe <span class="op">=</span> <span class="st">"zone"</span><span class="op">)</span></span>
 <span><span class="va">zones</span></span>
 <span><span class="co">#&gt; [1] "Z1" "Z2" "Z3" "Z4" "Z5"</span></span></code></pre></div>
 <div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
@@ -316,9 +316,9 @@ own demand in every hour from what it holds locally.</p>
 <h3 id="zones-the-province-hierarchy">Zones: the province hierarchy<a class="anchor" aria-label="anchor" href="#zones-the-province-hierarchy"></a>
 </h3>
 <p>The provinces nest into five zones of uneven size and one nation.
-<code>geoscale_leaftable()</code> returns this hierarchy.</p>
+<code><a href="https://optimal2050.github.io/geoscales/r/reference/geoscale_leaftable.html" class="external-link">geoscale_leaftable()</a></code> returns this hierarchy.</p>
 <div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">geo</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/as.data.frame.html" class="external-link">as.data.frame</a></span><span class="op">(</span><span class="fu">geoscale_leaftable</span><span class="op">(</span><span class="va">gs</span><span class="op">)</span><span class="op">)</span></span>
+<code class="sourceCode R"><span><span class="va">geo</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/as.data.frame.html" class="external-link">as.data.frame</a></span><span class="op">(</span><span class="fu"><a href="https://optimal2050.github.io/geoscales/r/reference/geoscale_leaftable.html" class="external-link">geoscale_leaftable</a></span><span class="op">(</span><span class="va">gs</span><span class="op">)</span><span class="op">)</span></span>
 <span></span>
 <span><span class="co"># `region` is the ATOM KEY the constructor adds -- a copy of the finest</span></span>
 <span><span class="co"># geoframe, so a downstream model can always join on one name. It is dropped</span></span>
@@ -485,10 +485,10 @@ the wind coast.</p>
 own weather delivers. The grades are measured rather than assigned: see
 “Input profiles” below.</p>
 <div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu">gg_geoscale</span><span class="op">(</span><span class="va">gs</span>,</span>
+<code class="sourceCode R"><span><span class="fu"><a href="https://optimal2050.github.io/geoscales/r/reference/gg_geoscale.html" class="external-link">gg_geoscale</a></span><span class="op">(</span><span class="va">gs</span>,</span>
 <span>  type <span class="op">=</span> <span class="st">"stack"</span>, view <span class="op">=</span> <span class="st">"pyramid"</span>, direction <span class="op">=</span> <span class="st">"up"</span>,</span>
 <span>  outline <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"zone"</span><span class="op">)</span>, outline_colour <span class="op">=</span> <span class="st">"black"</span>,</span>
-<span>  frame <span class="op">=</span> <span class="cn">TRUE</span>, frame_fill <span class="op">=</span> <span class="fu">alpha</span><span class="op">(</span><span class="st">"grey60"</span>, <span class="fl">0.10</span><span class="op">)</span></span>
+<span>  frame <span class="op">=</span> <span class="cn">TRUE</span>, frame_fill <span class="op">=</span> <span class="fu"><a href="https://scales.r-lib.org/reference/alpha.html" class="external-link">alpha</a></span><span class="op">(</span><span class="st">"grey60"</span>, <span class="fl">0.10</span><span class="op">)</span></span>
 <span><span class="op">)</span></span></code></pre></div>
 <div class="float">
 <img src="topia-build_files/figure-html/geoscale-stack-1.png" alt="The spatial hierarchy in a 3D stack."><div class="figcaption">The spatial hierarchy in a 3D stack.</div>

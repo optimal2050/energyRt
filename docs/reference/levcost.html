@@ -13,7 +13,7 @@ without re-solving: levcost(lc, by_variant = "npv").'><meta property="og:image" 
 
     <a class="navbar-brand me-2" href="../index.html">energyRt</a>
 
-    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Unreleased version">0.91.5.9032</small>
+    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Unreleased version">0.91.5.9033</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -91,6 +91,9 @@ without re-solving: <code>levcost(lc, by_variant = "npv")</code>.</p>
 <span><span class="co"># S4 method for class 'trade'</span></span>
 <span><span class="fu">levcost</span><span class="op">(</span><span class="va">object</span>, <span class="va">comm</span>, <span class="va">name</span>, <span class="va">...</span><span class="op">)</span></span>
 <span></span>
+<span><span class="co"># S4 method for class 'list'</span></span>
+<span><span class="fu">levcost</span><span class="op">(</span><span class="va">object</span>, <span class="va">comm</span>, <span class="va">name</span>, <span class="va">...</span><span class="op">)</span></span>
+<span></span>
 <span><span class="co"># S4 method for class 'repository'</span></span>
 <span><span class="fu">levcost</span><span class="op">(</span><span class="va">object</span>, <span class="va">comm</span>, <span class="va">name</span>, by_variant <span class="op">=</span> <span class="cn">FALSE</span>, by_region <span class="op">=</span> <span class="cn">FALSE</span>, <span class="va">...</span><span class="op">)</span></span>
 <span></span>
@@ -112,20 +115,25 @@ without re-solving: <code>levcost(lc, by_variant = "npv")</code>.</p>
 
 
 <dl><dt id="arg-object">object<a class="anchor" aria-label="anchor" href="#arg-object"></a></dt>
-<dd><p>A <code>technology</code> (or list thereof), <code>repository</code>,
-<code>model</code>, or solved <code>scenario</code> object.</p></dd>
+<dd><p>A <code>technology</code>, <code>storage</code>, <code>trade</code>,
+<code>repository</code>, <code>model</code> or solved <code>scenario</code> object, or a list
+of them.</p></dd>
 
 
 <dt id="arg-comm">comm<a class="anchor" aria-label="anchor" href="#arg-comm"></a></dt>
 <dd><p>Character vector or <code>NULL</code>.  Output commodity(ies) to
-use for LCOE normalisation.  <code>NULL</code> uses all commodities in the
-resolved output group.</p></dd>
+use for LCOE normalisation; several are priced as one product, see
+<em>Several products</em>.  <code>NULL</code> uses all commodities in the
+resolved output group. For a solved <code>scenario</code> without <code>name</code>,
+the commodity to price, several to price together, or a list to price each;
+see <em>The cost of a system</em>.</p></dd>
 
 
 <dt id="arg-name">name<a class="anchor" aria-label="anchor" href="#arg-name"></a></dt>
 <dd><p>Character. For <code>technology</code>, a name tag; for
-<code>repository</code>/<code>model</code>/<code>scenario</code>, the name of the technology /
-process to price.</p></dd>
+<code>repository</code>/<code>model</code>/<code>scenario</code>, the name of the
+process to price, or several names. A <code>scenario</code> without <code>name</code> gives the cost of
+the whole system.</p></dd>
 
 
 <dt id="arg--">...<a class="anchor" aria-label="anchor" href="#arg--"></a></dt>
@@ -135,7 +143,7 @@ For <code>technology</code> objects the most useful are:</p><dl><dt><code>group<
 
 <dt><code>repo</code></dt>
 <dd><p>A <code>repository</code> or list of energyRt objects
-(supplies, commodities, weather, taxes, subsidies) to supplement the
+(supplies, commodities, weather, taxes, subsidies, user costs) to supplement the
 mini-model. A tax or subsidy that reaches the technology or one of its
 commodities enters the cost as the component <code>tax</code> or
 <code>subsidy</code>; a tax on an emission needs the fuel's commodity with
@@ -148,22 +156,34 @@ consumption of its output is the buyer's.</p></dd>
 <dt><code>levies</code></dt>
 <dd><p>Logical, default <code>TRUE</code>. <code>FALSE</code> leaves
 out the taxes and subsidies of <code>repo</code>, of the container or of the
-solved scenario.</p></dd>
+solved scenario. User costs and <code>emis_costs</code> stay.</p></dd>
 
-<dt><code>fuel_costs</code></dt>
-<dd><p>Named numeric vector <code>[commodity -&gt; cost]</code>
-for input commodities not found in <code>repo</code>. Auxiliary
-commodities consumed by the process (aux inputs) can be priced the
-same way; unnamed ones are supplied at zero cost. The price of an
-auxiliary output of a <code>storage</code> or a <code>trade</code> is a credit,
-the component <code>export</code>; an unnamed one earns nothing.</p></dd>
+<dt><code>mix</code></dt>
+<dd><p>Named shares of the products in <code>comm</code>, in one unit,
+e.g. <code>c(ELC = 0.6, HEA = 0.4)</code>; see <em>Several products</em>.</p></dd>
+
+<dt><code>emis_costs</code></dt>
+<dd><p>Named prices of emissions per unit of the
+emission, e.g. <code>c(CO2 = 50)</code>; see <em>Policy costs</em>.</p></dd>
+
+<dt><code>price</code></dt>
+<dd><p>Prices of inputs, named by commodity; see
+<em>Prices of inputs</em>. Auxiliary commodities consumed by the process
+(aux inputs) are priced the same way; unnamed ones are supplied at zero
+cost. The price of an auxiliary output of a <code>storage</code> or a
+<code>trade</code> is a credit, the component <code>export</code>; an unnamed one
+earns nothing.</p></dd>
+
+<dt><code>exclude</code></dt>
+<dd><p>Names of supplies, imports and processes of a
+<code>repository</code> or a <code>model</code> that do not count as sources of the
+inputs.</p></dd>
 
 <dt><code>autocomplete</code></dt>
 <dd><p>Logical, default <code>FALSE</code>
 (<code>repository</code>/<code>model</code> methods). When <code>TRUE</code>, input
-commodities without a supply in the container are auto-supplied
-(zero-cost, or priced via <code>fuel_costs</code>) instead of returning
-<code>NULL</code>.</p></dd>
+commodities without a source in the container are supplied at zero cost
+instead of returning <code>NULL</code>.</p></dd>
 
 <dt><code>discount</code></dt>
 <dd><p>Numeric (0–1), default <code>0.05</code>.</p></dd>
@@ -219,7 +239,8 @@ technologies with multi-commodity grouped output and share constraints
 (one solve per output / input corner solution).  Has no effect for
 single-output or unconstrained technologies (the frontier is not
 meaningful, so only the base solve runs).  Set <code>FALSE</code> to skip the
-extra solves.</p></dd>
+extra solves. <code>FALSE</code> by default when <code>comm</code> names several
+products.</p></dd>
 
 <dt><code>solver</code></dt>
 <dd><p>Solver spec list, default
@@ -241,7 +262,8 @@ per-activity NPV cost breakdown and an <code>optimal</code> flag);
 representable (solver required): technology chains,
 <code>timeframe = "native"</code>, <code>afc.*</code> bounds, availability lower
 bounds, <code>optimizeRetirement</code>, year-varying <code>invcost</code>,
-reserve- or availability-constrained supplies, taxes and subsidies, and group
+reserve- or availability-constrained supplies, taxes, subsidies, user
+costs and emission prices, and group
 substitution combined with year-varying prices or efficiencies.</p></dd>
 
 <dt><code>run</code></dt>
@@ -301,7 +323,7 @@ priced across both at once.</p></dd>
 <dd><p>data.frame – tidy cost components by year.
 Components: <code>eac</code>, <code>fixom</code>, <code>varom</code>, <code>input</code>,
 <code>import</code>, <code>export</code> (negative, a credit), <code>tax</code>,
-<code>subsidy</code> (negative).</p></dd>
+<code>subsidy</code> (negative), <code>emission</code>, <code>user</code>.</p></dd>
 
 <dt><code>$cost_breakdown_npv</code></dt>
 <dd><p>data.frame – NPV-weighted component
@@ -318,12 +340,23 @@ activity, capacity, per-commodity outputs and inputs.</p></dd>
 <dd><p>data.frame or <code>NULL</code> (requires
 <code>frontier = TRUE</code> and multi-commodity grouped output).</p></dd>
 
+<dt><code>$mix</code></dt>
+<dd><p>Shares of the products, when <code>comm</code> names
+several.</p></dd>
+
 <dt><code>$scenario</code></dt>
 <dd><p>The solved <code>scenario</code> object.</p></dd>
 
 
 </dl><p>For a list of technology objects: a named list of class
 <code>"levcost_list"</code>.</p>
+<p>For a solved <code>scenario</code> without <code>name</code>: a list of class
+<code>"levcost_system"</code> with <code>$levcost</code>, <code>$levcost_npv</code>,
+<code>$cost_breakdown</code>, <code>$cost_breakdown_npv</code> as above (costs, not costs
+per unit, when <code>comm</code> is not given), <code>$cost_yearly</code> (undiscounted
+costs, the amount delivered as <code>output</code>, and the <code>weight</code> of the
+year in the discounted sum), <code>$by_process</code>, <code>$units</code>,
+<code>$scope</code> and <code>$unallocated</code>.</p>
 <p>For a technology declaring <strong>vintages</strong> and/or <strong>clusters</strong>: a
 named list of class <code>"levcost_variants"</code> (which inherits
 <code>"levcost_list"</code>), holding one full <code>"levcost"</code> result per
@@ -349,9 +382,9 @@ cost and production variables.</p></dd>
 <dt><code>repository</code> / <code>model</code></dt>
 <dd><p>give the technology <code>name</code>; the
 method selects the related commodity and supply objects from the container
-and prices the named technology as above. If an input commodity has no
-supply in the container, it returns <code>NULL</code> with a message unless
-<code>autocomplete = TRUE</code> (which adds a zero-cost / <code>fuel_costs</code>
+and prices the named technology as above; see <em>Prices of inputs</em>. If
+an input commodity has no source in the container, it returns <code>NULL</code>
+with a message unless <code>autocomplete = TRUE</code> (which adds a zero-cost
 supply). The <code>model</code> method also takes the calendar, region, horizon
 and discount rate from the model's configuration (each overridable).</p></dd>
 
@@ -368,20 +401,117 @@ efficiency.</p></dd>
 
 
 </dl><p>On the <code>scenario</code> path, fuel is attributed from the process's own
-input variable and priced from the <code>supply</code> objects in the model. A
-commodity with no <code>supply</code> – anything the model produces itself,
-which is the usual case for a store's charging electricity – is charged
-at ZERO here, because what it is worth is the commodity balance's dual and
-not a slot. The scenario path therefore reports a store's OWN cost per
+input variable and priced at what the scenario paid for the commodity in
+that year: the cost of its supplies and imports over the quantity supplied,
+imported and made, in all regions together. A commodity the model produces
+itself, which is the usual case for a store's charging electricity, is
+charged at ZERO, because what it is worth is the commodity balance's dual;
+one made in part is charged for the part bought. The scenario path therefore reports a store's OWN cost per
 unit discharged, not its delivered cost; use <code>levcost()</code> on the
 <code>storage</code> object with <code>price =</code> for the latter.</p>
-<p>A <em>grouped</em> input is priced like any other: <code>vTechInp</code> carries the
+    </div>
+    <div class="section level2">
+    <h2 id="prices-of-inputs">Prices of inputs<a class="anchor" aria-label="anchor" href="#prices-of-inputs"></a></h2>
+
+
+<p><code>price</code> sets the price of an input, for any process:
+<code>price = c(GAS = 8, ELC = 0.05)</code>, or a list with one value per year of
+the horizon. It goes before every other source. Without names it is the price
+of the only input of a technology, of what a storage is charged with, or of
+what a trade moves.</p>
+<p>In a repository or a model, an input without a <code>price</code></p><ul><li><p>that another process there makes counts as free, with a message: its
+cost is not known before the model is solved. This is the usual case of
+the electricity that charges a storage;</p></li>
+<li><p>that is only bought costs what its cheapest <code>supply</code> or
+<code>import</code> does, by the mean of its rows. An import that stands for
+unserved demand is dearer than any real source and is not used;</p></li>
+<li><p>that has no source leaves a technology or a storage unpriced, unless
+<code>autocomplete = TRUE</code>. A trade is then priced without it.</p></li>
+</ul><p><code>exclude</code> names supplies, imports and processes that are not to count as
+sources: <code>exclude = "BIOGAS"</code> prices gas at its import although the
+technology <code>BIOGAS</code> makes some.</p>
+    </div>
+    <div class="section level2">
+    <h2 id="several-products">Several products<a class="anchor" aria-label="anchor" href="#several-products"></a></h2>
+
+
+<p><code>comm = c("ELC", "HEA")</code> gives one cost per unit of the two together,
+with no split of the cost between them. The products are added in the unit of
+the first one, taken from the commodities in <code>repo</code> or from the output
+table of the technology; units of different kinds are an error.</p>
+<p>The products of an output group are made in equal shares, moved into the share
+band of the group where it does not allow them; <code>mix</code> sets other shares.
+Products outside a group are made in the ratio the technology fixes. The mix
+priced is returned as <code>$mix</code>. Without <code>comm</code>, or with one commodity,
+the cost of a technology with an output group is per unit of its activity.</p>
+<p>A repository or a model without <code>name</code> prices each process on those of the
+commodities it makes, in one unit; the others are listed in
+<code>attr(x, "unpriced")</code>.</p>
+    </div>
+    <div class="section level2">
+    <h2 id="policy-costs">Policy costs<a class="anchor" aria-label="anchor" href="#policy-costs"></a></h2>
+
+
+<dl><dt>taxes and subsidies</dt>
+<dd><p>of <code>repo</code>, of the container or of the solved
+scenario are the components <code>tax</code> and <code>subsidy</code>;
+<code>levies = FALSE</code> leaves them out.</p></dd>
+
+<dt>user costs</dt>
+<dd><p>(<code><a href="newCosts.html">newCosts()</a></code>), from the same places, are the component
+<code>user</code>. A cost on a variable that names no process is left out, with
+a message. A storage counts those on its input, its output and its
+capacities; a trade counts them in a solved scenario only.</p></dd>
+
+<dt>the price of an emission</dt>
+<dd><p><code>emis_costs = c(CO2 = 50)</code> is the
+component <code>emission</code>, the price times the net emissions of the
+process: of the fuels it burns, by the emission factors of their
+commodities, and of its auxiliary flows. It is added to any tax the model
+has on the same emission. A burnt fuel whose commodity is not in
+<code>repo</code>, or an emission that nothing there has, is an error.</p></dd>
+
+
+</dl><p>A <em>grouped</em> input is priced like any other: <code>vTechInp</code> carries the
 consumption of each member commodity separately, so a multi-fuel technology
 reports one <code>input</code> component covering the blend the solver chose.
 What a group does not get is a share <em>frontier</em> –
 <code><a href="tech_share_frontier.html">tech_share_frontier()</a></code> skips a group in which no commodity declares an
 explicit <code>grp.share.up</code> or a positive <code>grp.share.lo</code>, since an
 unconstrained group has no band to report.</p>
+    </div>
+    <div class="section level2">
+    <h2 id="the-cost-of-a-system">The cost of a system<a class="anchor" aria-label="anchor" href="#the-cost-of-a-system"></a></h2>
+
+
+<p><code>levcost(scen)</code> of a solved scenario, without <code>name</code>, returns the
+total cost by component, region and process as the model counts it: the
+discounted total is <code>vObjective</code>. With <code>comm</code> the cost is per unit of
+the commodity delivered to demand, to exports and to other processes; several
+commodities are added in the unit of the first one and have one cost.</p><dl><dt><code>scope = "supply"</code> (default)</dt>
+<dd><p>the average cost of supplying the
+commodity. A process's cost is of what it makes, divided between several
+products by their energy, and what it buys is charged at its own average
+cost, fuels and intermediate products alike. The capacity of a process
+that does not run, storage and trade losses are part of it. The
+auxiliary outputs of a process carry no cost, and export revenue does not
+lower the average cost. A cost that is of no delivered commodity is
+returned as <code>$unallocated</code>.</p></dd>
+
+<dt><code>scope = "system"</code></dt>
+<dd><p>the total cost of the system, export
+revenue included, divided by the same amount.</p></dd>
+
+
+</dl><p>The components beside those of a process are <code>retirement</code> (early
+retirement), <code>trade</code> (flows between regions), <code>user</code>
+(<code><a href="newCosts.html">newCosts()</a></code>), <code>shortfall</code> (storage below its target) and
+<code>unserved</code> (the slack of a debug run).</p>
+<p>The arguments are <code>scope</code>, <code>by_region</code> (<code>TRUE</code> for a result per
+region, of the total or with <code>scope = "system"</code>), <code>levies</code>,
+<code>discount</code> and <code>base_year</code> (the model's own discounting when not
+given), <code>cache</code>, <code>force</code> and <code>verbose</code>. A list of scenarios
+gives a list of results, which <code><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot()</a></code> draws side by side.</p>
     </div>
 
     <div class="section level2">
@@ -393,9 +523,21 @@ unconstrained group has no band to report.</p>
 <span class="r-in"><span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="va">lc</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="va">lc</span>, type <span class="op">=</span> <span class="st">"npv"</span><span class="op">)</span></span></span>
 <span class="r-in"><span></span></span>
+<span class="r-in"><span><span class="co"># Electricity and heat as one product, at a price of CO2</span></span></span>
+<span class="r-in"><span><span class="fu">levcost</span><span class="op">(</span><span class="va">my_chp</span>, comm <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"ELC"</span>, <span class="st">"HEA"</span><span class="op">)</span>, mix <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>ELC <span class="op">=</span> <span class="fl">0.4</span>, HEA <span class="op">=</span> <span class="fl">0.6</span><span class="op">)</span>,</span></span>
+<span class="r-in"><span>        repo <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span><span class="va">coal</span><span class="op">)</span>, emis_costs <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>CO2 <span class="op">=</span> <span class="fl">50</span><span class="op">)</span><span class="op">)</span></span></span>
+<span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="co"># List of technologies (each solved independently):</span></span></span>
 <span class="r-in"><span><span class="va">lc_list</span> <span class="op">&lt;-</span> <span class="fu">levcost</span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span><span class="va">tech1</span>, <span class="va">tech2</span><span class="op">)</span>, discount <span class="op">=</span> <span class="fl">0.07</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="va">lc_list</span>, type <span class="op">=</span> <span class="st">"npv"</span><span class="op">)</span></span></span>
+<span class="r-in"><span></span></span>
+<span class="r-in"><span><span class="co"># The cost of a solved system</span></span></span>
+<span class="r-in"><span><span class="fu">levcost</span><span class="op">(</span><span class="va">scen</span><span class="op">)</span>                                  <span class="co"># total, by component</span></span></span>
+<span class="r-in"><span><span class="fu">levcost</span><span class="op">(</span><span class="va">scen</span>, comm <span class="op">=</span> <span class="st">"ELC"</span><span class="op">)</span>                    <span class="co"># average cost of electricity</span></span></span>
+<span class="r-in"><span><span class="fu">levcost</span><span class="op">(</span><span class="va">scen</span>, comm <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"ELC"</span>, <span class="st">"HEA"</span><span class="op">)</span><span class="op">)</span>          <span class="co"># of the two together</span></span></span>
+<span class="r-in"><span><span class="fu">levcost</span><span class="op">(</span><span class="va">scen</span>, comm <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span><span class="st">"ELC"</span>, <span class="st">"HEA"</span><span class="op">)</span><span class="op">)</span>       <span class="co"># of each</span></span></span>
+<span class="r-in"><span><span class="fu">levcost</span><span class="op">(</span><span class="va">scen</span>, comm <span class="op">=</span> <span class="st">"ELC"</span>, scope <span class="op">=</span> <span class="st">"system"</span><span class="op">)</span>  <span class="co"># all costs per unit of ELC</span></span></span>
+<span class="r-in"><span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="fu">levcost</span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span><span class="va">scen1</span>, <span class="va">scen2</span><span class="op">)</span>, comm <span class="op">=</span> <span class="st">"ELC"</span><span class="op">)</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="op">}</span> <span class="co"># }</span></span></span>
 </code></pre></div>
     </div>

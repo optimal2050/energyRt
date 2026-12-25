@@ -42,7 +42,7 @@ scen <- interpolate_model(mod, name = "EX")
 #> == interpolate_model: EX =============================================
 #> project:   energyRt
 #> model:     TOPIA (in memory)
-#> storage:   in memory, auto-switch to disk at 38.2 GB
+#> storage:   in memory, auto-switch to disk at 41.3 GB
 #> sparse:    TRUE
 #> prune:     TRUE
 #> fold:      none
@@ -95,7 +95,7 @@ scen <- interpolate_model(mod, name = "EX")
 #>   param rows : 162,225
 #>   estimate   : ~238,661 variables, ~272,414 constraints (from gating maps)
 #> ----------------------------------------------------------------------
-#> Scenario 'EX' interpolated  (in memory, 45.7 Mb, 6.2s)
+#> Scenario 'EX' interpolated  (in memory, 45.7 Mb, 6.3s)
 
 # the years a process may be invested in, by region
 get_process_invest_window(scen, process = c("ECOA", "EWIN"))

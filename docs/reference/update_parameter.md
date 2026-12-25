@@ -48,7 +48,7 @@ scen <- interpolate_model(mod, name = "EX")
 #> == interpolate_model: EX =============================================
 #> project:   energyRt
 #> model:     TOPIA (in memory)
-#> storage:   in memory, auto-switch to disk at 38.0 GB
+#> storage:   in memory, auto-switch to disk at 41.1 GB
 #> sparse:    TRUE
 #> prune:     TRUE
 #> fold:      none
@@ -101,15 +101,22 @@ scen <- interpolate_model(mod, name = "EX")
 #>   param rows : 162,225
 #>   estimate   : ~238,661 variables, ~272,414 constraints (from gating maps)
 #> ----------------------------------------------------------------------
-#> Scenario 'EX' interpolated  (in memory, 45.7 Mb, 6.3s)
+#> Scenario 'EX' interpolated  (in memory, 45.7 Mb, 6.1s)
 
 # write one parameter back after editing it outside the model. The data
 # must carry exactly the parameter's own columns -- `getData()` adds the
 # scenario name and the variant provenance, which are not part of it.
 af <- as.data.frame(getData(scen, "pTechAf", merge = TRUE))
 af <- af[, c("tech", "region", "year", "timeslice", "type", "value")]
+#> Error in `[.data.frame`(af, , c("tech", "region", "year", "timeslice",     "type", "value")): undefined columns selected
 af$value <- af$value * 0.98
 
 scen <- update_parameter(scen, "pTechAf", af)
+#> Error in getMethod("d2p", c("parameter", "data.frame", "character"))(obj,     data, NULL): Parameter dimensions mismatch: pTechAf
+#> Expected: tech, region, year, timeslice, type, value
+#> Got: scenario, name, process, region, year, timeslice, type, value, class, base, vintage, cluster
+#> Parameter: pTechAf
+#> Data:
+#> c("EX", "EX", "EX", "EX", "EX", "EX")c("pTechAf", "pTechAf", "pTechAf", "pTechAf", "pTechAf", "pTechAf")c("EBIO", "EBIO", "EBIO", "EBIO", "EBIO", "EBIO")c("R01", "R01", "R01", "R01", "R01", "R01")c(2025, 2025, 2025, 2025, 2025, 2025)c("d015_h00", "d015_h01", "d015_h02", "d015_h03", "d015_h04", "d015_h05")c("lo", "lo", "lo", "lo", "lo", "lo")c(0.294, 0.294, 0.294, 0.294, 0.294, 0.294)c(NA, NA, NA, NA, NA, NA)c(NA, NA, NA, NA, NA, NA)c(NA, NA, NA, NA, NA, NA)c(NA, NA, NA, NA, NA, NA)
 # }
 ```

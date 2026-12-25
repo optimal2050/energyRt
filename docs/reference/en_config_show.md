@@ -75,6 +75,7 @@ en_config_show()
 #>   param_ref_min_rows          1e+06                       [default]
 #>   parent_levels               FALSE                       [option]
 #>   path_builders               list()                      [default]
+#>   process_column              TRUE                        [default]
 #>   profile_dir                 ""                          [default]
 #>   progress_bar                TRUE                        [default]
 #>   project_root                file.path(tempdir(), "energyRt")  [default]

@@ -204,11 +204,11 @@ base_objective
 #> 1 REF      vObjective 6677.
 base_capacity
 #> # A tibble: 3 × 6
-#>   scenario name     tech  region  year value
-#>   <chr>    <chr>    <chr> <chr>  <int> <dbl>
-#> 1 REF      vTechCap EGAS  R1      2025  1.59
-#> 2 REF      vTechCap EGAS  R1      2030  1.59
-#> 3 REF      vTechCap EGAS  R1      2040  1.59
+#>   scenario name     process region  year value
+#>   <chr>    <chr>    <chr>   <chr>  <int> <dbl>
+#> 1 REF      vTechCap EGAS    R1      2025  1.59
+#> 2 REF      vTechCap EGAS    R1      2030  1.59
+#> 3 REF      vTechCap EGAS    R1      2040  1.59
 ```
 
 The model built 1.59 GW of gas capacity—enough to supply 50 PJ per year
@@ -367,7 +367,7 @@ TOPIA_SAMPLES <- solve_by_sample(
 sample_summary(
   x = TOPIA_SAMPLES,
   name = "vTechCap",
-  by = "tech"
+  by = "process"
 )
 ```
 

@@ -7,7 +7,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">energyRt</a>
 
-    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Unreleased version">0.91.5.9032</small>
+    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Unreleased version">0.91.5.9033</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -532,6 +532,21 @@ Threads for the data.table operations interpolation runs. 0 means data.table's o
 
 <dt>envvar: </dt>
 <dd><p>ENERGYRT_THREADS (evaluated if possible, raw string otherwise)</p></dd>
+
+
+</dl></dd>
+
+
+<dt>process_column</dt>
+<dd><dl>
+The default of getData(process = ): TRUE names the column of a process process whatever its class, FALSE keeps tech, stg, trade, sup, dem, imp and expp. For scripts written for the latter.<dt>default: </dt>
+<dd><div class="sourceCode"><pre><code><span><span class="cn">TRUE</span></span></code></pre></div></dd>
+
+<dt>option: </dt>
+<dd><p>energyRt.process_column</p></dd>
+
+<dt>envvar: </dt>
+<dd><p>ENERGYRT_PROCESS_COLUMN (evaluated if possible, raw string otherwise)</p></dd>
 
 
 </dl></dd>

@@ -43,7 +43,7 @@ scen <- interpolate_model(mod, name = "EX")
 #> == interpolate_model: EX =============================================
 #> project:   energyRt
 #> model:     TOPIA (in memory)
-#> storage:   in memory, auto-switch to disk at 38.1 GB
+#> storage:   in memory, auto-switch to disk at 41.2 GB
 #> sparse:    TRUE
 #> prune:     TRUE
 #> fold:      none

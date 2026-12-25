@@ -447,6 +447,21 @@ package name to `env`.
 
   : ENERGYRT_THREADS (evaluated if possible, raw string otherwise)
 
+- process_column:
+
+  default:
+
+  :     TRUE
+
+  option:
+
+  : energyRt.process_column
+
+  envvar:
+
+  : ENERGYRT_PROCESS_COLUMN (evaluated if possible, raw string
+    otherwise)
+
 - map_rules:
 
   default:

@@ -28,7 +28,7 @@ page](../cheatsheets/thumb/topia.webp)](https://energyRt.org/articles/cheatsheet
 the example model](https://energyRt.org/articles/cheatsheet-topia.md)
 
 A country of 12 provinces in 5 zones, shipped with the package: what is
-in it, and how to build, cut, solve and vary it
+in it, and how to build, cut, solve and compare it
 
 [PDF](https://energyRt.org/cheatsheets/energyRt-cheatsheet-topia.pdf)
 

@@ -702,11 +702,12 @@ By default [`levcost()`](https://energyRt.org/reference/levcost.md)
 prices on an **annual** timeframe (a weather profile collapses to its
 annual capacity factor, sizing capacity to serve demand at that factor);
 pass `timeframe = "native"` to keep the model’s sub-annual calendar and
-normalise by total generation. If an input commodity has no supply in
-the container it returns `NULL` with a message unless
-`autocomplete = TRUE` (or a `fuel_costs =` price) supplies it. See
-*TOPIA I* (a-priori screening across technologies) and *TOPIA II*
-(ex-post cost with `autoplot`) for worked numbers.
+normalise by total generation. An input is priced at its cheapest supply
+or import; one the model makes itself counts as free, with a message;
+and with no source at all the result is `NULL`, unless
+`autocomplete = TRUE`. `price =` sets any of them. See *TOPIA I*
+(a-priori screening across technologies) and *TOPIA II* (ex-post cost
+with `autoplot`) for worked numbers.
 
 ## See also
 

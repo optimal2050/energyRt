@@ -41,7 +41,7 @@ getData(
   merge = FALSE,
   timeframe = c("highest", "lowest", "all"),
   geoframe = c("finest", "coarsest", "all"),
-  process = FALSE,
+  process = options::opt("process_column"),
   parameters = TRUE,
   variables = TRUE,
   sets = FALSE,
@@ -79,7 +79,7 @@ getData(
   merge = FALSE,
   timeframe = c("highest", "lowest", "all"),
   geoframe = c("finest", "coarsest", "all"),
-  process = FALSE,
+  process = options::opt("process_column"),
   parameters = TRUE,
   variables = TRUE,
   sets = FALSE,
@@ -126,7 +126,7 @@ getData(
   merge = FALSE,
   interpolate = FALSE,
   years = NULL,
-  process = FALSE,
+  process = options::opt("process_column"),
   class = NULL,
   asTibble = TRUE,
   ignore.case = TRUE,
@@ -141,7 +141,7 @@ getData(
   merge = FALSE,
   interpolate = FALSE,
   years = NULL,
-  process = FALSE,
+  process = options::opt("process_column"),
   class = NULL,
   asTibble = TRUE,
   ignore.case = TRUE,
@@ -156,7 +156,7 @@ getData(
   merge = FALSE,
   interpolate = FALSE,
   years = NULL,
-  process = FALSE,
+  process = options::opt("process_column"),
   class = NULL,
   asTibble = TRUE,
   ignore.case = TRUE,
@@ -171,7 +171,7 @@ getData(
   merge = FALSE,
   interpolate = FALSE,
   years = NULL,
-  process = FALSE,
+  process = options::opt("process_column"),
   class = NULL,
   asTibble = TRUE,
   ignore.case = TRUE,
@@ -186,7 +186,7 @@ getData(
   merge = FALSE,
   interpolate = FALSE,
   years = NULL,
-  process = FALSE,
+  process = options::opt("process_column"),
   class = NULL,
   asTibble = TRUE,
   ignore.case = TRUE,
@@ -201,7 +201,7 @@ getData(
   merge = FALSE,
   interpolate = FALSE,
   years = NULL,
-  process = FALSE,
+  process = options::opt("process_column"),
   class = NULL,
   asTibble = TRUE,
   ignore.case = TRUE,
@@ -216,7 +216,7 @@ getData(
   merge = FALSE,
   interpolate = FALSE,
   years = NULL,
-  process = FALSE,
+  process = options::opt("process_column"),
   class = NULL,
   asTibble = TRUE,
   ignore.case = TRUE,
@@ -231,7 +231,7 @@ getData(
   merge = FALSE,
   interpolate = FALSE,
   years = NULL,
-  process = FALSE,
+  process = options::opt("process_column"),
   class = NULL,
   asTibble = TRUE,
   ignore.case = TRUE,
@@ -246,7 +246,7 @@ getData(
   merge = FALSE,
   interpolate = FALSE,
   years = NULL,
-  process = FALSE,
+  process = options::opt("process_column"),
   class = NULL,
   asTibble = TRUE,
   ignore.case = TRUE,
@@ -261,7 +261,7 @@ getData(
   merge = FALSE,
   interpolate = FALSE,
   years = NULL,
-  process = FALSE,
+  process = options::opt("process_column"),
   class = NULL,
   asTibble = TRUE,
   ignore.case = TRUE,
@@ -276,7 +276,7 @@ getData(
   merge = FALSE,
   interpolate = FALSE,
   years = NULL,
-  process = FALSE,
+  process = options::opt("process_column"),
   class = NULL,
   asTibble = TRUE,
   ignore.case = TRUE,
@@ -347,13 +347,17 @@ getData(
 
 - process:
 
-  `TRUE` renames the process-class id dimension ("tech", "stg", "trade",
-  "sup", "dem", "imp", "impp", "expp") to "process", so results from
-  different classes stack into one frame. A character value instead
-  SELECTS the named process(es) and renames – `process = "COAL"`. Use
-  `process_` for a regex, e.g. `process_ = "^E"`. A character value is
-  always a selection, so "T"/"TRUE" are read as process names, not
-  logicals.
+  `TRUE` (default) names the column of the process `process` whatever
+  its class, so results of different classes stack into one table;
+  `FALSE` keeps the model's own names: `tech`, `stg`, `trade`, `sup`,
+  `dem`, `imp`, `expp`. A character vector selects processes by name,
+  `process = c("ECOA", "EGAS")`; the name of a process declared with
+  vintages or clusters selects all its variants. `process_` selects by
+  regular expressions, `process_ = "^E"`; several are alternatives, and
+  both arguments together select what satisfies both. A selection always
+  names the column `process`. A filter by the model's own name
+  (`tech = "ECOA"`, `stg_ = "BTR"`) works either way.
+  `options(energyRt.process_column = FALSE)` changes the default.
 
 - parameters:
 

@@ -83,7 +83,7 @@ custom `ggplot` when the reporting question is specific.
 
 ``` r
 
-ggplot(gen, aes(year, value, fill = tech)) +
+ggplot(gen, aes(year, value, fill = process)) +
   geom_col() +
   facet_wrap(vars(region)) +
   labs(x = NULL, y = "Electricity generation")
@@ -138,7 +138,7 @@ and falls back to a small solver run otherwise:
 
 ``` r
 
-lc <- levcost(PP, fuel_costs = c(GAS = 25), discount = 0.06,
+lc <- levcost(PP, price = c(GAS = 25), discount = 0.06,
               base_year = 2025)
 #> No region found in technology; using 'REGION'.
 #> Auto-created horizon: 2025–2049 (25 years) from technology olife.
@@ -156,11 +156,11 @@ identical question returns instantly from disk:
 
 ``` r
 
-lc2 <- levcost(PP, fuel_costs = c(GAS = 25), discount = 0.06,
+lc2 <- levcost(PP, price = c(GAS = 25), discount = 0.06,
                base_year = 2025)
-#> levcost: cached result is current: C:/Users/admin/AppData/Local/Temp/RtmpCOSSTt/rep-demo/levcosts/PP@8099a340.rds (force = TRUE to recompute)
+#> levcost: cached result is current: C:/Users/admin/AppData/Local/Temp/RtmpawLUW5/rep-demo/levcosts/PP@0e5fa636.rds (force = TRUE to recompute)
 list.files(get_levcost_cache_path())
-#> [1] "PP@8099a340.rds" "PP@8099a340.yml"
+#> [1] "PP@0e5fa636.rds" "PP@0e5fa636.yml"
 ```
 
 Anything that changes the answer — the technology’s data, `discount`,
@@ -196,7 +196,7 @@ nothing:
 ``` r
 
 f <- report(PP, levcost = lc, format = "html", open = FALSE)
-#> Report up to date: C:\Users\admin\AppData\Local\Temp\RtmpCOSSTt\rep-demo\reports\report_PP.html (force = TRUE to re-render)
+#> Report up to date: C:\Users\admin\AppData\Local\Temp\RtmpawLUW5\rep-demo\reports\report_PP.html (force = TRUE to re-render)
 ```
 
 Editing the technology, the template, or any argument invalidates the

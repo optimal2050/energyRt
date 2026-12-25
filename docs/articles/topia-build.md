@@ -138,7 +138,8 @@ The honeycomb layout.
 ### Zones: the province hierarchy
 
 The provinces nest into five zones of uneven size and one nation.
-`geoscale_leaftable()` returns this hierarchy.
+[`geoscale_leaftable()`](https://optimal2050.github.io/geoscales/r/reference/geoscale_leaftable.html)
+returns this hierarchy.
 
 ``` r
 

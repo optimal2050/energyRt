@@ -167,6 +167,6 @@ res <- solve_by_sample(mod, name = "BY_SAMPLE", level = "YDAY",
                        solver = solver_options$glpk)
 
 # the spread across samples is the estimate's uncertainty, not a partition
-sample_summary(res, "vTechCap", by = "tech")
+sample_summary(res, "vTechCap", by = "process")
 } # }
 ```

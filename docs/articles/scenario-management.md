@@ -345,7 +345,7 @@ list_versions("SM", type = "model")
 #> # A tibble: 1 × 7
 #>   status  name  type  version  sealed_at            refs size_mb
 #>   <chr>   <chr> <chr> <chr>    <dttm>              <int>   <dbl>
-#> 1 current SM    model 41ae540f 2026-12-20 04:16:06     0       0
+#> 1 current SM    model 2f092d25 2026-12-24 20:37:05     0       0
 ```
 
 **Only sealed versions are referenced.** A scenario records the model it
@@ -367,7 +367,7 @@ list_dependents("SM", type = "model")[, c("type", "name", "version")]
 #> # A tibble: 1 × 3
 #>   type     name  version 
 #>   <chr>    <chr> <chr>   
-#> 1 scenario REF   41ae540f
+#> 1 scenario REF   2f092d25
 ```
 
 A model that is not sealed is copied into the scenario folder

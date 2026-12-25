@@ -2,7 +2,7 @@
 
 Called through [`levcost()`](https://energyRt.org/reference/levcost.md)
 on a `storage` object. See `vignette("levcost")` for the metric; the
-header of this file for the algebra.
+header of its section in `R/levcost.R` for the algebra.
 
 ## Usage
 
@@ -13,7 +13,6 @@ levcost_storage_(
   cycles = 365,
   price = NULL,
   repo = NULL,
-  fuel_costs = NULL,
   discount = 0.05,
   base_year = NULL,
   horizon = NULL,
@@ -21,6 +20,7 @@ levcost_storage_(
   solver = solver_options$glpk,
   method = c("auto", "analytic", "solve"),
   levies = TRUE,
+  emis_costs = NULL,
   verbose = isVerbose(),
   ...
 )
@@ -45,18 +45,19 @@ levcost_storage_(
 
 - price:
 
-  Price of the charging commodity, per unit. Taken from `fuel_costs`,
-  then from a matching `supply` in `repo`, then `0`.
+  Price of the charging commodity, per unit: one number, or one per year
+  of the horizon. Named values price the auxiliary inputs too (`@aeff`,
+  `*2ainp`), which add to the component `input`; an auxiliary output
+  (`*2aout`) named here earns its price, the component `export`
+  (negative).
 
-- repo, fuel_costs:
+- repo:
 
-  Prices of the charging commodity and of the auxiliary inputs (`@aeff`,
-  `*2ainp`), which add to the component `input`: named values in
-  `fuel_costs`, else the supplies in `repo`. An auxiliary output
-  (`*2aout`) named in `fuel_costs` earns its price, the component
-  `export` (negative).
+  Commodity, supply, tax and subsidy objects. A supply gives the price
+  of an input that is not in `price`; without either it is `0`.
 
-- discount, base_year, horizon, region, solver, method, verbose:
+- discount, base_year, horizon, region, solver, method, levies,
+  emis_costs, verbose:
 
   As in [`levcost()`](https://energyRt.org/reference/levcost.md) for a
   technology.

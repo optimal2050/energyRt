@@ -26,7 +26,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">energyRt</a>
 
-    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Unreleased version">0.91.5.9028</small>
+    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Unreleased version">0.91.5.9033</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -356,7 +356,7 @@ still operates.</p>
 <span><span class="co">#&gt; build_topia: selection</span></span>
 <span><span class="co">#&gt;   regions    12 of 12</span></span>
 <span><span class="co">#&gt;   calendar   d365_h24_1dps, 96 of 8760 timeslices, annual energy held fixed</span></span>
-<span><span class="co">#&gt;   objects    56: trade 17, commodity 11, technology 9, supply 8, weather 4, import 3, storage 2, demand 1, export 1</span></span>
+<span><span class="co">#&gt;   objects    57: trade 17, commodity 11, technology 9, supply 8, weather 4, import 3, storage 3, demand 1, export 1</span></span>
 <span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="va">TOPIA</span><span class="op">)</span></span></code></pre></div>
 <div class="figure">
 <img src="topia_files/figure-html/windows-1.png" class="r-plt" alt="A horizontal bar per process over the years 2010 to 2100, showing existing stock, the investment window and the operating life." width="1050"><p class="caption">
@@ -492,7 +492,7 @@ shipped, and every argument asks for less of it.</p>
 <span><span class="co">#&gt;   regions    4 of 12 (R07, R08, R09, R10)</span></span>
 <span><span class="co">#&gt;   calendar   d365_h24_1dps, 96 of 8760 timeslices, annual energy held fixed</span></span>
 <span><span class="co">#&gt;   objects    37: commodity 10, technology 7, supply 6, weather 4, import 3, trade 3, storage 2, demand 1, export 1</span></span>
-<span><span class="co">#&gt;   dropped    19 objects and 27 trade routes outside the regions (1 left with nothing to do)</span></span>
+<span><span class="co">#&gt;   dropped    20 objects and 27 trade routes outside the regions (1 left with nothing to do)</span></span>
 <span><span class="fu"><a href="../reference/get_region.html">get_region</a></span><span class="op">(</span><span class="va">TOPIA_Z4</span><span class="op">)</span></span>
 <span><span class="co">#&gt; [1] "R07" "R08" "R09" "R10"</span></span></code></pre></div>
 <div class="sourceCode" id="cb19"><pre class="downlit sourceCode r">
@@ -503,7 +503,7 @@ shipped, and every argument asks for less of it.</p>
 <span><span class="co">#&gt;   calendar   d365_h24_1dps, 96 of 8760 timeslices, annual energy held fixed</span></span>
 <span><span class="co">#&gt;   techs      EGAS, ESOL</span></span>
 <span><span class="co">#&gt;   objects    13: commodity 4, import 2, technology 2, weather 2, demand 1, storage 1, supply 1</span></span>
-<span><span class="co">#&gt;   dropped    27 by selection: COA, BIO, WST, NUC, LANDW, HYD, H2, SUP_COA, ...</span></span>
+<span><span class="co">#&gt;   dropped    28 by selection: COA, BIO, WST, NUC, LANDW, HYD, H2, SUP_COA, ...</span></span>
 <span><span class="co">#&gt;              16 objects and 29 trade routes outside the regions</span></span>
 <span><span class="co">#&gt;              levers EARLY_RET, GREEN_H2 (name a process that is gone)</span></span>
 <span><span class="fu"><a href="../reference/get_region.html">get_region</a></span><span class="op">(</span><span class="va">TOPIA_TINY</span><span class="op">)</span></span>
@@ -612,7 +612,7 @@ in one or several of the weather years 2019, 2022 and 2025</td>
 <span><span class="co">#&gt; spatial sample: dropping trade route TBD_COA_Z4_Z5: Z4 -&gt; Z5 (no boundary price; no stub)</span></span>
 <span><span class="co">#&gt; spatial sample: dropping trade route TBD_COA_Z4_Z5: Z5 -&gt; Z4 (no boundary price; no stub)</span></span>
 <span><span class="co">#&gt; spatial sample: dropping trade route TBD_GAS_Z2_Z3: Z2 -&gt; Z3 (no boundary price; no stub)</span></span>
-<span><span class="co">#&gt; spatial sample: kept 2 region(s) (whole: Z2); dropped 27 object(s) and 31 trade route(s) outside the sample (4 left with nothing to do)</span></span>
+<span><span class="co">#&gt; spatial sample: kept 2 region(s) (whole: Z2); dropped 28 object(s) and 31 trade route(s) outside the sample (4 left with nothing to do)</span></span>
 <span><span class="fu"><a href="../reference/get_region.html">get_region</a></span><span class="op">(</span><span class="va">TOPIA_Z2</span><span class="op">)</span></span>
 <span><span class="co">#&gt; [1] "R02" "R03"</span></span></code></pre></div>
 <p>A sample in time. Two random draws of two days each from the four
@@ -636,7 +636,7 @@ them.</p>
 <span><span class="va">BY_SAMPLE</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/solve_by_sample.html">solve_by_sample</a></span><span class="op">(</span><span class="va">TOPIA_Z4</span>, name <span class="op">=</span> <span class="st">"BY_SAMPLE"</span>,</span>
 <span>                             samples <span class="op">=</span> <span class="va">DAY_SAMPLES</span>,</span>
 <span>                             solver <span class="op">=</span> <span class="va">solver_options</span><span class="op">$</span><span class="va">mm_highs</span><span class="op">)</span></span>
-<span><span class="fu"><a href="../reference/sample_summary.html">sample_summary</a></span><span class="op">(</span><span class="va">BY_SAMPLE</span>, <span class="st">"vTechCap"</span>, by <span class="op">=</span> <span class="st">"tech"</span><span class="op">)</span></span></code></pre></div>
+<span><span class="fu"><a href="../reference/sample_summary.html">sample_summary</a></span><span class="op">(</span><span class="va">BY_SAMPLE</span>, <span class="st">"vTechCap"</span>, by <span class="op">=</span> <span class="st">"process"</span><span class="op">)</span></span></code></pre></div>
 </div>
 <div class="section level2">
 <h2 id="reports">Reports<a class="anchor" aria-label="anchor" href="#reports"></a>
@@ -648,7 +648,7 @@ configuration, the inventory and the investment windows, then every
 process.</p>
 <div class="sourceCode" id="cb23"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/accessors.html">create_project</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/file.path.html" class="external-link">file.path</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/tempfile.html" class="external-link">tempdir</a></span><span class="op">(</span><span class="op">)</span>, <span class="st">"topia-reports"</span><span class="op">)</span><span class="op">)</span></span>
-<span><span class="co">#&gt; energyRt project created: C:/Users/admin/AppData/Local/Temp/Rtmp6dLJeG/topia-reports</span></span>
+<span><span class="co">#&gt; energyRt project created: C:/Users/admin/AppData/Local/Temp/RtmpyaNWfP/topia-reports</span></span>
 <span><span class="co">#&gt; energyRt project: topia-reports (0 registered scenarios, ondisk = auto)</span></span>
 <span></span>
 <span><span class="fu"><a href="../reference/report.html">report</a></span><span class="op">(</span><span class="va">ECOA</span>, format <span class="op">=</span> <span class="st">"html"</span>, open <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span>
@@ -660,7 +660,7 @@ process.</p>
 <span><span class="co">#&gt;   owner_type owner report    object class template formats size_mb created file </span></span>
 <span><span class="co">#&gt;   <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>      <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span> <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>     <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>  <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span> <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>    <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>     <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span> <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>   <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span></span></span>
 <span><span class="co">#&gt; <span style="color: #BCBCBC;">1</span> project    <span style="color: #BB0000;">NA</span>    report_E… ECOA   tech… generic  html      0.631 2026-1… C:/U…</span></span>
-<span><span class="co">#&gt; <span style="color: #BCBCBC;">2</span> project    <span style="color: #BB0000;">NA</span>    report_T… TOPIA… model model    html      0.978 2026-1… C:/U…</span></span></code></pre></div>
+<span><span class="co">#&gt; <span style="color: #BCBCBC;">2</span> project    <span style="color: #BB0000;">NA</span>    report_T… TOPIA… model model    html      0.987 2026-1… C:/U…</span></span></code></pre></div>
 <div class="figure">
 <img src="topia_files/figure-html/report-pages-1.png" class="r-plt" alt="Two report pages side by side: the datasheet of ECOA and the report of the model of zone Z4." width="2400"><p class="caption">
 First pages of the report of the coal plant and of the model of one

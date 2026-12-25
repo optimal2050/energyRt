@@ -25,7 +25,7 @@ continent)."><meta property="og:image" content="https://energyRt.org/logo.png"><
 
     <a class="navbar-brand me-2" href="../index.html">energyRt</a>
 
-    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Unreleased version">0.91.5.9032</small>
+    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Unreleased version">0.91.5.9033</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -138,8 +138,9 @@ it, only centroids and routes are drawn.</p></dd>
 
 
 <dt id="arg-route-color">route_color<a class="anchor" aria-label="anchor" href="#arg-route-color"></a></dt>
-<dd><p>Colour of the route arrows. The regions a route reaches
-are filled in wheat, the others in grey.</p></dd>
+<dd><p>Colour of the route arrows, where the routes carry one
+commodity on one geoframe. Routes of several commodities are coloured by
+commodity; those of one commodity on several geoframes, by geoframe.</p></dd>
 
 
 <dt id="arg-level">level<a class="anchor" aria-label="anchor" href="#arg-level"></a></dt>
@@ -156,16 +157,19 @@ the readable case.</p></dd>
 
 
 <dt id="arg-palette">palette<a class="anchor" aria-label="anchor" href="#arg-palette"></a></dt>
-<dd><p><code>NULL</code> (default), or the name of an energypal palette
-(<code>"carriers"</code>): the routes are then drawn in the colour that
-palette gives the traded commodity, where the trades carry one.</p></dd>
+<dd><p>the name of an energypal palette (<code>"carriers"</code>, <code>"pypsa"</code>),
+which gives the routes the colour of the traded commodity. <code>NULL</code>
+(default) is <code>"epa_generation"</code> for routes of several commodities, where
+energypal is installed, and <code>route_color</code> for one; <code>FALSE</code> uses no
+energypal palette. A commodity the palette does not have takes its colour
+in <code>"carriers"</code>.</p></dd>
 
 
 <dt id="arg-view">view<a class="anchor" aria-label="anchor" href="#arg-view"></a></dt>
 <dd><p>how to draw routes declared on several geoframes of a
 geoscale: <code>"stack"</code>, the planes of the geoscale one above another, each
-with the routes between its own regions; <code>"flat"</code>, one map with the
-routes coloured by geoframe; <code>"auto"</code> (default), the stack where the
+with the routes between its own regions; <code>"flat"</code>, one map with all
+the routes; <code>"auto"</code> (default), the stack where the
 routes are on more than one geoframe and it can be drawn.</p></dd>
 
 

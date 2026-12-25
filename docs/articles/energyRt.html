@@ -26,7 +26,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">energyRt</a>
 
-    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Unreleased version">0.91.5.9028</small>
+    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Unreleased version">0.91.5.9033</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -353,11 +353,11 @@ model:</p>
 <span><span class="co">#&gt; <span style="color: #BCBCBC;">1</span> REF      vObjective <span style="text-decoration: underline;">6</span>677.</span></span>
 <span><span class="va">base_capacity</span></span>
 <span><span class="co">#&gt; <span style="color: #949494;"># A tibble: 3 × 6</span></span></span>
-<span><span class="co">#&gt;   scenario name     tech  region  year value</span></span>
-<span><span class="co">#&gt;   <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>    <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>    <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span> <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>  <span style="color: #949494; font-style: italic;">&lt;int&gt;</span> <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span></span></span>
-<span><span class="co">#&gt; <span style="color: #BCBCBC;">1</span> REF      vTechCap EGAS  R1      <span style="text-decoration: underline;">2</span>025  1.59</span></span>
-<span><span class="co">#&gt; <span style="color: #BCBCBC;">2</span> REF      vTechCap EGAS  R1      <span style="text-decoration: underline;">2</span>030  1.59</span></span>
-<span><span class="co">#&gt; <span style="color: #BCBCBC;">3</span> REF      vTechCap EGAS  R1      <span style="text-decoration: underline;">2</span>040  1.59</span></span></code></pre></div>
+<span><span class="co">#&gt;   scenario name     process region  year value</span></span>
+<span><span class="co">#&gt;   <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>    <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>    <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>   <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>  <span style="color: #949494; font-style: italic;">&lt;int&gt;</span> <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span></span></span>
+<span><span class="co">#&gt; <span style="color: #BCBCBC;">1</span> REF      vTechCap EGAS    R1      <span style="text-decoration: underline;">2</span>025  1.59</span></span>
+<span><span class="co">#&gt; <span style="color: #BCBCBC;">2</span> REF      vTechCap EGAS    R1      <span style="text-decoration: underline;">2</span>030  1.59</span></span>
+<span><span class="co">#&gt; <span style="color: #BCBCBC;">3</span> REF      vTechCap EGAS    R1      <span style="text-decoration: underline;">2</span>040  1.59</span></span></code></pre></div>
 <p>The model built 1.59 GW of gas capacity—enough to supply 50 PJ per
 year under the declared conversion efficiency. The solved scenario also
 contains every underlying flow, cost, and balance.</p>
@@ -488,7 +488,7 @@ is not executed while the introductory vignette builds:</p>
 <span><span class="fu"><a href="../reference/sample_summary.html">sample_summary</a></span><span class="op">(</span></span>
 <span>  x <span class="op">=</span> <span class="va">TOPIA_SAMPLES</span>,</span>
 <span>  name <span class="op">=</span> <span class="st">"vTechCap"</span>,</span>
-<span>  by <span class="op">=</span> <span class="st">"tech"</span></span>
+<span>  by <span class="op">=</span> <span class="st">"process"</span></span>
 <span><span class="op">)</span></span></code></pre></div>
 <p>See <a href="https://energyrt.org/articles/resolution.html" class="external-link">Model
 dimensions</a> and <a href="https://energyrt.org/articles/workflow.html" class="external-link">Workflow</a> for

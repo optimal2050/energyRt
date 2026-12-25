@@ -101,7 +101,7 @@ smp <- solve_by_sample(mod, name = "BY_SAMPLE", samples = sam,
                        solver = solver_options$glpk)
 
 # the spread of installed capacity across the replicates
-sample_summary(smp, "vTechCap", by = "tech")
+sample_summary(smp, "vTechCap", by = "process")
 ```
 
 Three traversals are offered. `"sequential"` tiles the year in

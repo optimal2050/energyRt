@@ -215,9 +215,9 @@ Now the investment decision itself:
 
 newcap <- getData(scen_vin, name = "vTechNewCap", merge = TRUE)
 newcap <- as.data.frame(newcap)
-built <- newcap[newcap$value > 1e-6, c("tech", "year", "value")]
+built <- newcap[newcap$value > 1e-6, c("process", "year", "value")]
 head(built, 8)   # GW
-#>         tech year      value
+#>      process year      value
 #> 1 PP_VIN2025 2025 10.2739726
 #> 2 PP_VIN2025 2026  0.2739726
 #> 3 PP_VIN2025 2027  0.2739726
@@ -228,10 +228,10 @@ head(built, 8)   # GW
 #> 8 PP_VIN2025 2032  0.2739726
 ```
 
-The 2025 vintage builds 90 GW up front and tops up as demand grows; from
-2035 every addition is the newer vintage, because it is both cheaper and
-more efficient. Nothing retires mid-horizon and the backstop stays idle
-– the whole story is “which vintage gets the next increment”.
+The 2025 vintage builds 10.3 GW up front and tops up as demand grows;
+from 2035 every addition is the newer vintage, because it is both
+cheaper and more efficient. Nothing retires mid-horizon and the backstop
+stays idle – the whole story is “which vintage gets the next increment”.
 
 To report per axis rather than per process,
 [`variantSummary()`](https://energyRt.org/reference/variantSummary.md)
@@ -340,12 +340,12 @@ keeps its price after 2035, in one process as in two.
 
 ``` r
 
-cols <- c("scenario", "tech", "year", "value")
+cols <- c("scenario", "process", "year", "value")
 eac_year <- as.data.frame(getData(scen_year, name = "vTechEac", merge = TRUE))
 eac_step <- as.data.frame(getData(scen_step, name = "vTechEac", merge = TRUE))
 eac <- rbind(eac_year[, cols], eac_step[, cols])
 eac[eac$year %in% c(2034, 2035, 2045), ]   # MUSD
-#>          scenario       tech year      value
+#>          scenario    process year      value
 #> 10 art_price_year         PP 2034  994.48495
 #> 11 art_price_year         PP 2035 1010.52503
 #> 21 art_price_year         PP 2045 1170.92583
@@ -453,8 +453,8 @@ scen_clu <- solve_model(
 
 cap <- getData(scen_clu, name = "vTechCap", merge = TRUE)
 cap <- as.data.frame(cap)
-cap[cap$year == 2025 & grepl("EWIN", cap$tech), c("tech", "value")]   # GW
-#>         tech    value
+cap[cap$year == 2025 & grepl("EWIN", cap$process), c("process", "value")]   # GW
+#>      process    value
 #> 1  EWIN_CL01 8.000000
 #> 17 EWIN_CL02 1.544209
 ```
@@ -511,8 +511,8 @@ scen_rr <- interpolate_model(mod_rr, name = "art_region", ondisk = FALSE)
 # `getData()` adds the provenance columns
 inv <- getData(scen_rr, name = "pTechInvcost", merge = TRUE)
 inv <- as.data.frame(inv)
-unique(inv[, c("tech", "region", "cluster")])
-#>         tech region cluster
+unique(inv[, c("process", "region", "cluster")])
+#>      process region cluster
 #> 1    PP_flat     R1    <NA>
 #> 2    PP_flat     R2    <NA>
 #> 13 EWIN_CL01     R1      01
@@ -764,8 +764,8 @@ Each tier became an ordinary weather object, `WWIN_CL01` and
 
 link <- getData(scen_w, name = "pTechWeatherAf", merge = TRUE)
 link <- as.data.frame(link)
-unique(link[, c("tech", "weather", "cluster")])
-#>        tech   weather cluster
+unique(link[, c("process", "weather", "cluster")])
+#>     process   weather cluster
 #> 1 EWIN_CL01 WWIN_CL01      01
 #> 3 EWIN_CL02 WWIN_CL02      02
 ```
@@ -877,8 +877,8 @@ scen_land <- solve_model(
 # one declaration, three commodities -- and one supply object, three processes
 ava <- getData(scen_land, name = "pSupAva", merge = TRUE)
 ava <- as.data.frame(ava)
-unique(ava[, c("sup", "comm", "cluster")])
-#>              sup      comm cluster
+unique(ava[, c("process", "comm", "cluster")])
+#>          process      comm cluster
 #> 1  RES_LAND_CL01 LAND_CL01      01
 #> 7  RES_LAND_CL02 LAND_CL02      02
 #> 13 RES_LAND_CL03 LAND_CL03      03
@@ -891,8 +891,8 @@ only its own:
 ``` r
 
 inp <- getData(scen_land, name = "vTechInp", merge = TRUE)
-aggregate(value ~ tech + comm, inp, sum)   # kha
-#>        tech      comm value
+aggregate(value ~ process + comm, inp, sum)   # kha
+#>     process      comm value
 #> 1 EWIN_CL01 LAND_CL01    24
 #> 2 EWIN_CL02 LAND_CL02    15
 ```
@@ -1261,8 +1261,8 @@ and each grade reads the one its link row names:
 
 link <- getData(scen_site, name = "pTechWeatherAf", merge = TRUE)
 link <- as.data.frame(link)
-unique(link[, c("tech", "weather", "cluster")])
-#>             tech     weather cluster
+unique(link[, c("process", "weather", "cluster")])
+#>          process     weather cluster
 #> 1 EWIN_SITE_CL01  WWIN_COAST      01
 #> 3 EWIN_SITE_CL02 WWIN_INLAND      02
 #> 5 EWIN_SITE_CL03  WWIN_COAST      03
@@ -1273,8 +1273,8 @@ The solution shows both axes at work at once:
 ``` r
 
 cap <- getData(scen_site, name = "vTechNewCap", merge = TRUE)
-aggregate(value ~ tech + region, as.data.frame(cap), sum)      # GW
-#>             tech region     value
+aggregate(value ~ process + region, as.data.frame(cap), sum)      # GW
+#>          process region     value
 #> 1 EWIN_SITE_CL01     R1 2.3120051
 #> 2 EWIN_SITE_CL02     R1 2.7744061
 #> 3 EWIN_SITE_CL01     R2 1.5000000
@@ -1282,8 +1282,8 @@ aggregate(value ~ tech + region, as.data.frame(cap), sum)      # GW
 #> 5 EWIN_SITE_CL03     R2 0.8120051
 
 land <- getData(scen_site, name = "vTechAInp", merge = TRUE)
-aggregate(value ~ tech + comm + region, as.data.frame(land), sum)   # kha
-#>             tech          comm region    value
+aggregate(value ~ process + comm + region, as.data.frame(land), sum)   # kha
+#>          process          comm region    value
 #> 1 EWIN_SITE_CL01 LAND_WIN_CL01     R1 4.624010
 #> 2 EWIN_SITE_CL02 LAND_WIN_CL02     R1 8.323218
 #> 3 EWIN_SITE_CL01 LAND_WIN_CL01     R2 3.000000
@@ -1291,8 +1291,8 @@ aggregate(value ~ tech + comm + region, as.data.frame(land), sum)   # kha
 #> 5 EWIN_SITE_CL03 LAND_WIN_CL03     R2 4.060025
 
 out <- getData(scen_site, name = "vTechOut", merge = TRUE)
-aggregate(value ~ tech + timeslice, as.data.frame(out), sum)   # GWh
-#>             tech timeslice      value
+aggregate(value ~ process + timeslice, as.data.frame(out), sum)   # GWh
+#>          process timeslice      value
 #> 1 EWIN_SITE_CL01       SUM  4.1741456
 #> 2 EWIN_SITE_CL02       SUM 10.9367089
 #> 3 EWIN_SITE_CL03       SUM  0.8891456
