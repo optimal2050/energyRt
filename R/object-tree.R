@@ -2,11 +2,12 @@
 #
 # `object_tree(x)` answers "what can this object carry, and what does it carry
 # now" -- every slot, INCLUDING the empty ones, which is what makes it a map
-# of the class rather than a view of the data. It completes the trio:
+# of the class rather than a view of the data. It completes the set:
 #
-#   show(x)          a one-screen summary; slots that carry data, no rows
-#   print(x)         the tables, head and tail
-#   object_tree(x)   the structure, every slot, no rows
+#   show(x), print(x)       the tables that carry data, head and tail
+#   print(x, full = TRUE)   every slot, the tables with every column
+#   print(x, format = "tree")  the slots and columns that carry data, as a tree
+#   object_tree(x)          the structure as an object, every slot, no rows
 #
 # The shape follows the sibling packages -- `timescales::calendar_tree()` and
 # `geoscales::geoscale_tree()` -- so the three read alike: a header, then one
@@ -79,13 +80,11 @@
 #' instance does. No rows are printed, whatever the object's size.
 #'
 #' @details
-#' One of three views, each with its own job:
-#'
-#' * `show(x)`, which is what the console prints: a one-screen summary of the
-#'   slots that carry data.
-#' * [print()], which prints the tables, head and tail, with `n = Inf` to dump
-#'   them in full.
-#' * `object_tree(x)`, the structure, which is this.
+#' [print()] is the view for reading: `print(x)` shows the tables that carry
+#' data, `print(x, full = TRUE)` every slot and column and
+#' `print(x, format = "tree")` a tree of what the object holds.
+#' `object_tree(x)` returns the structure as a character vector, with the
+#' columns nested under their slot.
 #'
 #' The layout follows `timescales::calendar_tree()` and
 #' `geoscales::geoscale_tree()`, so the three packages read alike.
@@ -179,4 +178,176 @@ print.en_tree <- function(x, ...) {
   # one line more than the tree has entries
   writeLines(y)
   invisible(x)
+}
+
+# The tree format of `print()` -----------------------------------------------
+#
+# Laid out as `lobstr::tree()`, which shows an S4 object by its class alone:
+# `name<type>: values`, types grey and values blue. A node is a list of
+# `label`, `type`, `value` (a vector of items) and `children`.
+
+#' @noRd
+.tree_paint <- function(x, colour) {
+  if (!.brief_cli() || !nzchar(x)) return(x)
+  as.character(switch(colour, value = cli::col_blue(x),
+                      muted = cli::col_grey(x), title = cli::style_bold(x)))
+}
+
+# The distinct values where they are few; past that a range for numbers, and
+# the first ones with their number for text.
+#' @noRd
+.tree_values <- function(v, max_n = 5L) {
+  if (is.list(v)) return(character(0))
+  if (is.factor(v)) v <- as.character(v)
+  u <- unique(v[!is.na(v)])
+  k <- length(u)
+  if (!k) return(character(0))
+  if (is.numeric(u)) {
+    if (k > max_n) return(.brief_range(u))
+    return(vapply(u, format, character(1), digits = 6))
+  }
+  s <- utils::head(as.character(u), if (k > max_n) 3L else k)
+  if (is.character(u)) s <- paste0('"', s, '"')
+  if (k > max_n) {
+    s <- c(s, sprintf("... (%s distinct)", format(k, big.mark = ",")))
+  }
+  s
+}
+
+#' @noRd
+.tree_table <- function(d, label, full = FALSE, defaults = NULL) {
+  d <- as.data.frame(d)
+  used <- .table_used(d)
+  show <- used | full | names(d) %in% names(defaults)
+  list(label = label,
+       type = sprintf("table [%s x %d]",
+                      format(if (ncol(d)) nrow(d) else 0L, big.mark = ","),
+                      ncol(d)),
+       children = lapply(which(show), function(j) {
+         k <- names(d)[j]
+         note <- if (used[j]) NULL else if (k %in% names(defaults)) {
+           paste("default", defaults[[k]])
+         } else "unused"
+         list(label = k, type = .view_type(d[[j]]),
+              value = .tree_values(d[[j]]), note = note)
+       }))
+}
+
+# Anything inside a list slot: a term of a constraint, an entry of `misc`.
+#' @noRd
+.tree_element <- function(v, label, full = FALSE, depth = 1L) {
+  if (isS4(v)) {
+    return(list(label = label, type = class(v)[1],
+                children = if (depth < 6L)
+                  .tree_nodes(v, full = full, depth = depth + 1L)))
+  }
+  if (is.data.frame(v)) return(.tree_table(v, label, full = full))
+  if (is.list(v)) {
+    nm <- names(v)
+    if (is.null(nm)) nm <- rep("", length(v))
+    nm[!nzchar(nm)] <- as.character(seq_along(v))[!nzchar(nm)]
+    return(list(label = label, type = sprintf("list [%d]", length(v)),
+                children = if (depth < 6L) lapply(seq_along(v), function(i) {
+                  .tree_element(v[[i]], nm[i], full, depth + 1L)
+                })))
+  }
+  if (is.null(v) || !is.atomic(v)) {
+    return(list(label = label, type = class(v)[1]))
+  }
+  val <- .tree_values(v)
+  list(label = label, type = .view_type(v), value = val,
+       note = if (!length(val)) if (length(v)) "all" else "empty")
+}
+
+# The slots of an object as nodes. `hide` names what the root line states.
+#' @noRd
+.tree_nodes <- function(x, full = FALSE, show_defaults = FALSE,
+                        hide = character(0), depth = 0L) {
+  overrides <- if (show_defaults) {
+    tryCatch(.object_overrides(x), error = function(e) NULL)
+  }
+  out <- list()
+  for (sl in methods::slotNames(x)) {
+    if (!full && sl %in% hide) next
+    v <- tryCatch(methods::slot(x, sl), error = function(e) NULL)
+    if (is.null(v)) next
+    if (is.data.frame(v)) {
+      def <- if (show_defaults) {
+        .view_default_values(x, sl, names(v)[!.table_used(v)], overrides)
+      }
+      if (!full && !any(.table_used(v))) next
+      node <- .tree_table(v, sl, full = full, defaults = def)
+    } else if (is.list(v)) {
+      if (!full && (sl == "misc" || !length(v))) next
+      if (sl == "lhs") names(v) <- paste("term", seq_along(v))
+      node <- .tree_element(v, sl, full = full, depth = depth)
+    } else {
+      std <- .view_scalar(.view_prototype(x, sl))
+      now <- .view_scalar(v)
+      if (!full && (identical(now, std) || identical(now, "(empty)"))) next
+      node <- .tree_element(v, sl)
+      if (identical(now, "(empty)")) {
+        node$value <- NULL
+        node$note <- "empty"
+      } else if (show_defaults && !identical(now, std) &&
+                   !identical(std, "(empty)")) {
+        node$note <- paste0("(default ", std, ")")
+      }
+    }
+    out <- c(out, list(node))
+  }
+  out
+}
+
+#' @noRd
+.tree_lines <- function(nodes, prefix = "", width = getOption("width", 80L)) {
+  utf <- isTRUE(l10n_info()[["UTF-8"]])
+  mid <- if (utf) "\u251c\u2500" else "|-"
+  end <- if (utf) "\u2514\u2500" else "\\-"
+  bar <- if (utf) "\u2502 " else "| "
+  out <- character(0)
+  for (i in seq_along(nodes)) {
+    nd <- nodes[[i]]
+    last <- i == length(nodes)
+    below <- paste0(prefix, if (last) "  " else bar)
+    type <- paste0("<", nd$type, ">")
+    val <- nd$value
+    if (length(val) > 1L) {
+      val[-length(val)] <- paste0(val[-length(val)], ",")
+    }
+    used <- .view_nchar(paste0(prefix, "  ", nd$label, type, ": "))
+    val <- .view_wrap(val, max(20L, width - used), sep = " ")
+    val <- vapply(val, .tree_paint, character(1), colour = "value",
+                  USE.NAMES = FALSE)
+    if (length(nd$note)) {
+      note <- .tree_paint(nd$note, "muted")
+      if (length(val)) val[length(val)] <- paste(val[length(val)], note) else
+        val <- note
+    }
+    out <- c(out, paste0(prefix, if (last) end else mid, nd$label,
+                         .tree_paint(type, "muted"),
+                         if (length(val)) ": ", val[1][length(val) > 0L]))
+    if (length(val) > 1L) {
+      pad <- strrep(" ", used - .view_nchar(below))
+      out <- c(out, paste0(below, pad, val[-1]))
+    }
+    if (length(nd$children)) {
+      out <- c(out, .tree_lines(nd$children, below, width))
+    }
+  }
+  out
+}
+
+#' @noRd
+.print_tree <- function(x, full = FALSE, show_defaults = FALSE) {
+  id <- if (methods::is(x, "summand")) "variable" else "name"
+  nm <- tryCatch(methods::slot(x, id), error = function(e) character(0))
+  nm <- nm[!is.na(nm) & nzchar(nm)]
+  root <- sprintf("<%s> %s", class(x)[1],
+                  if (length(nm)) nm[1] else "(unnamed)")
+  cat(.tree_paint(root, "title"), "\n", sep = "")
+  nodes <- .tree_nodes(x, full = full, show_defaults = show_defaults,
+                       hide = id)
+  if (length(nodes)) writeLines(.tree_lines(nodes)) else cat("(no data)\n")
+  invisible(NULL)
 }

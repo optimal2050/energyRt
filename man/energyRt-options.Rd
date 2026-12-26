@@ -266,6 +266,12 @@ Show paths in full in printed output and in reports? \code{FALSE} (default) name
 \item{envvar: }{ENERGYRT_FULL_PATHS (evaluated if possible, raw string otherwise)}
 }}
 
+\item{print_format}{\describe{
+How commodities, processes, constraints and other declared objects are printed: "table", the tables that carry data; "tree", the slots and columns as a tree; "summary", one entry per slot. The \code{format} argument of \code{print()} overrides it for that call.\item{default: }{\preformatted{"table"}}
+\item{option: }{energyRt.print_format}
+\item{envvar: }{ENERGYRT_PRINT_FORMAT (evaluated if possible, raw string otherwise)}
+}}
+
 \item{ondisk_min_rows}{\describe{
 Smallest table written to its own file; a shorter one stays in scen.RData.\item{default: }{\preformatted{1e+05}}
 \item{option: }{energyRt.ondisk_min_rows}

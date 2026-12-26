@@ -23,14 +23,11 @@ extent and what it holds -- a map of what the class can carry and what this
 instance does. No rows are printed, whatever the object's size.
 }
 \details{
-One of three views, each with its own job:
-\itemize{
-\item \code{show(x)}, which is what the console prints: a one-screen summary of the
-slots that carry data.
-\item \code{\link[=print]{print()}}, which prints the tables, head and tail, with \code{n = Inf} to dump
-them in full.
-\item \code{object_tree(x)}, the structure, which is this.
-}
+\code{\link[=print]{print()}} is the view for reading: \code{print(x)} shows the tables that carry
+data, \code{print(x, full = TRUE)} every slot and column and
+\code{print(x, format = "tree")} a tree of what the object holds.
+\code{object_tree(x)} returns the structure as a character vector, with the
+columns nested under their slot.
 
 The layout follows \code{timescales::calendar_tree()} and
 \code{geoscales::geoscale_tree()}, so the three packages read alike.

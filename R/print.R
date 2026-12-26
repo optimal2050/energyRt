@@ -3,11 +3,52 @@
 
 #' Print methods for the energyRt classes
 #'
+#' @description
+#' Typing an object, or `print(x)`, prints a header and the table of each slot
+#' that carries data: the columns in use, the first and last rows, and below it
+#' the names of the unused columns. The numbers beside the name of a slot are
+#' its rows and all its columns. The arguments show the whole structure of the
+#' class and the default values, or print a tree or a summary in place of the
+#' tables.
+#'
+#' @details
+#' `format`, `full`, `show_defaults`, `n` and `topn` are for the declaration
+#' classes: commodity, technology, storage, supply, demand, import, export,
+#' trade, weather, tax, subsidy, costs, constraint and horizon. The output uses
+#' the width of the console, `getOption("width")`.
+#'
+#' The defaults are those of the package, or the object's own where its
+#' `defVal` slot sets one, marked `(set here)`. The `config` of a model can
+#' replace a package default, which the object alone does not show.
+#'
 #' @param x the object to print.
+#' @param format how the slots are shown:
+#'   * `"table"`: the table of each slot;
+#'   * `"tree"`: the slots, their columns and the values, or the range, of each
+#'     column, as a tree in the manner of `lobstr::tree()`, in colour where the
+#'     console has it;
+#'   * `"summary"`: one entry per slot, with its rows, the sets its values apply
+#'     to, and the values as a number or a range.
+#'
+#'   The default is the option `print_format`, `"table"` unless set, which also
+#'   decides what typing an object prints: `set_option("print_format", "tree")`,
+#'   or `options(energyRt.print_format = "tree")` in `.Rprofile`.
+#' @param full logical, show every slot, those without data included, and every
+#'   column.
+#' @param show_defaults logical, show the default values of the unused columns,
+#'   in the slots shown.
+#' @param n in the `"table"` format, a table with more rows than `n` is cut to its first and last rows;
+#'   `Inf` prints every row. The default is `getOption("energyRt.print_rows")`,
+#'   or 10, and at least 100 with `full = TRUE`.
+#' @param topn number of rows at each end of a table that is cut. The default
+#'   is `getOption("energyRt.print_topn")`, or 5.
 #' @param ... passed to the dispatched print method.
 #'
+#' @seealso [object_tree()] for the structure as an object.
+#' @md
+#'
 #' @examples
-#' # every class prints a summary of what it carries, not its slots
+#' # the tables that carry data
 #' tech <- newTechnology(
 #'   "ECOAL",
 #'   desc    = "Coal power plant",
@@ -19,6 +60,18 @@
 #'   cap2act = 8760
 #' )
 #' print(tech)
+#'
+#' # as a tree, and as a summary
+#' print(tech, format = "tree")
+#' print(tech, format = "summary")
+#'
+#' # the format of every object printed from here on
+#' old <- set_option("print_format", "tree")
+#' tech
+#' set_option("print_format", "table")
+#'
+#' # every slot and column of the class, with the default values
+#' print(tech, full = TRUE, show_defaults = TRUE)
 #'
 #' # a model lists its data, calendar, regions and horizon
 #' topia_elc <- topia$modules$electricity
@@ -47,91 +100,6 @@ setMethod("print", "modInp", function(x, ...) {
     }
   }
 })
-
-# Print commodity ####
-#' @exportS3Method print commodity
-print.commodity <- function(x, ...) {
-  # print commodity
-  if_print_data_frame <- function(x, sl) {
-    df <- slot(x, sl)
-    if (nrow(df) != 0) {
-      cat("\n", sl, "\n")
-      # all-NA columns are noise: the property table is deliberately sparse
-      # (uncertainty is optional), so drop what carries nothing.
-      keep <- vapply(df, \(z) !all(is.na(z)), logical(1))
-      print(df[, keep, drop = FALSE])
-      cat("\n")
-    }
-  }
-  cat("Name: ", x@name, "\n")
-  if (length(x@desc) != 0 && x@desc != "") cat("desc: ", x@desc, "\n")
-  .u <- tryCatch(getUnit(x), error = function(e) NA_character_)
-  if (!is.na(.u)) cat("unit: ", .u, "\n")
-  if (!is.null(x@misc$color)) cat("color: ", x@misc$color, "\n")
-  img <- object_image(x)
-  if (!identical(img$status, "none")) {
-    cat("image: ", img$path, " (", img$status, ")\n", sep = "")
-  }
-
-  g <- getClass("commodity")
-  yy <- names(g@slots)[sapply(names(g@slots), function(y) {
-    g@slots[[y]] ==
-      "data.frame"
-  })]
-  for (i in yy) if_print_data_frame(x, i)
-  invisible(x)
-}
-
-
-
-#------------------------------------------------------------------------------
-#' @exportS3Method print constraint
-print.constraint <- function(x) {
-  # print constraint
-  if_print_data_frame <- function(x, sl) {
-    if (nrow(slot(x, sl)) != 0) {
-      cat("\n", sl, "\n")
-      print(slot(x, sl))
-      cat("\n")
-    }
-  }
-  cat("Name: ", x@name, ", eq: ", as.character(x@eq), ", defVal: ", x@defVal, "\n", sep = "")
-  if (length(x@desc) != 0 && x@desc != "") cat("desc: ", x@desc, "\n")
-  g <- getClass("constraint")
-  yy <- names(g@slots)[sapply(names(g@slots), function(y) {
-    g@slots[[y]] ==
-      "data.frame"
-  })]
-  for (i in yy) if_print_data_frame(x, i)
-  for (i in seq_along(x@lhs)) {
-    cat("Term ", i, ":\n", sep = "")
-    print(x@lhs[[i]])
-  }
-}
-
-#------------------------------------------------------------------------------
-#' @exportS3Method print summand
-print.summand <- function(x) {
-  # print summand
-  if_print_data_frame <- function(x, sl) {
-    if (nrow(slot(x, sl)) != 0) {
-      cat("\n", sl, "\n")
-      print(slot(x, sl))
-      cat("\n")
-    }
-  }
-  cat("variable: ", x@variable, ", defVal: ", x@defVal, "\n", sep = "")
-  g <- getClass("summand")
-  yy <- names(g@slots)[sapply(names(g@slots), function(y) {
-    g@slots[[y]] ==
-      "data.frame"
-  })]
-  for (i in yy) if_print_data_frame(x, i)
-  if (length(x@for.sum) != 0) {
-    cat("for.sum set:\n")
-    print(x@for.sum)
-  }
-}
 
 #------------------------------------------------------------------------------
 #' @method print model

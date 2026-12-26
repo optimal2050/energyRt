@@ -478,6 +478,17 @@ options::define_option(
 )
 
 options::define_option(
+  "print_format",
+  desc = paste(
+    "How commodities, processes, constraints and other declared objects are",
+    "printed: \"table\", the tables that carry data; \"tree\", the slots and",
+    "columns as a tree; \"summary\", one entry per slot. The `format` argument",
+    "of `print()` overrides it for that call."
+  ),
+  default = "table"
+)
+
+options::define_option(
   "ondisk_min_rows",
   desc = paste(
     "Smallest table written to its own file; a shorter one stays in",

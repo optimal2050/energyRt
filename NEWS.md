@@ -27,6 +27,7 @@ continue. Upgrading from 0.50 is not a drop-in: see *Breaking changes*.
 
 ## New features
 
+* Commodities, processes, constraints and other declared objects print, at the prompt too, as the tables that carry data: the columns in use, five first and five last rows, and the names of the unused columns below. `print(x, full = TRUE)` shows every slot and column, `show_defaults = TRUE` the default values of the unused ones. `format = "tree"` prints the slots, columns and values as a coloured tree, `format = "summary"` one line per slot; the option `print_format` sets the format, at the prompt too. A table is cut above `n` rows; `n` had no effect before.
 * `levcost()` of a solved scenario without a process name returns the cost of the system by component, region and process; its discounted total is `vObjective`. With `comm`, it is the average cost of supplying a commodity, or several together, or (`scope = "system"`) the whole cost per unit of it.
 
 * `levcost()` takes a list of processes or of scenarios.

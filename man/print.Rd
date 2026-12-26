@@ -18,6 +18,9 @@
 \alias{print.subsidy}
 \alias{print.costs}
 \alias{print.horizon}
+\alias{print.commodity}
+\alias{print.constraint}
+\alias{print.summand}
 \title{Print methods for the energyRt classes}
 \usage{
 \S4method{print}{modelData}(x, ...)
@@ -30,40 +33,208 @@ print(x, ...)
 
 \method{print}{config}(x, ...)
 
-\method{print}{technology}(x, n = .print_rows_default(), topn = .print_topn_default(), ...)
+\method{print}{technology}(
+  x,
+  format = get_option("print_format"),
+  full = FALSE,
+  show_defaults = FALSE,
+  n = .print_rows_default(full),
+  topn = .print_topn_default(),
+  ...
+)
 
-\method{print}{storage}(x, n = .print_rows_default(), topn = .print_topn_default(), ...)
+\method{print}{storage}(
+  x,
+  format = get_option("print_format"),
+  full = FALSE,
+  show_defaults = FALSE,
+  n = .print_rows_default(full),
+  topn = .print_topn_default(),
+  ...
+)
 
-\method{print}{supply}(x, n = .print_rows_default(), topn = .print_topn_default(), ...)
+\method{print}{supply}(
+  x,
+  format = get_option("print_format"),
+  full = FALSE,
+  show_defaults = FALSE,
+  n = .print_rows_default(full),
+  topn = .print_topn_default(),
+  ...
+)
 
-\method{print}{demand}(x, n = .print_rows_default(), topn = .print_topn_default(), ...)
+\method{print}{demand}(
+  x,
+  format = get_option("print_format"),
+  full = FALSE,
+  show_defaults = FALSE,
+  n = .print_rows_default(full),
+  topn = .print_topn_default(),
+  ...
+)
 
-\method{print}{import}(x, n = .print_rows_default(), topn = .print_topn_default(), ...)
+\method{print}{import}(
+  x,
+  format = get_option("print_format"),
+  full = FALSE,
+  show_defaults = FALSE,
+  n = .print_rows_default(full),
+  topn = .print_topn_default(),
+  ...
+)
 
-\method{print}{export}(x, n = .print_rows_default(), topn = .print_topn_default(), ...)
+\method{print}{export}(
+  x,
+  format = get_option("print_format"),
+  full = FALSE,
+  show_defaults = FALSE,
+  n = .print_rows_default(full),
+  topn = .print_topn_default(),
+  ...
+)
 
-\method{print}{trade}(x, n = .print_rows_default(), topn = .print_topn_default(), ...)
+\method{print}{trade}(
+  x,
+  format = get_option("print_format"),
+  full = FALSE,
+  show_defaults = FALSE,
+  n = .print_rows_default(full),
+  topn = .print_topn_default(),
+  ...
+)
 
-\method{print}{weather}(x, n = .print_rows_default(), topn = .print_topn_default(), ...)
+\method{print}{weather}(
+  x,
+  format = get_option("print_format"),
+  full = FALSE,
+  show_defaults = FALSE,
+  n = .print_rows_default(full),
+  topn = .print_topn_default(),
+  ...
+)
 
-\method{print}{tax}(x, n = .print_rows_default(), topn = .print_topn_default(), ...)
+\method{print}{tax}(
+  x,
+  format = get_option("print_format"),
+  full = FALSE,
+  show_defaults = FALSE,
+  n = .print_rows_default(full),
+  topn = .print_topn_default(),
+  ...
+)
 
-\method{print}{subsidy}(x, n = .print_rows_default(), topn = .print_topn_default(), ...)
+\method{print}{subsidy}(
+  x,
+  format = get_option("print_format"),
+  full = FALSE,
+  show_defaults = FALSE,
+  n = .print_rows_default(full),
+  topn = .print_topn_default(),
+  ...
+)
 
-\method{print}{costs}(x, n = .print_rows_default(), topn = .print_topn_default(), ...)
+\method{print}{costs}(
+  x,
+  format = get_option("print_format"),
+  full = FALSE,
+  show_defaults = FALSE,
+  n = .print_rows_default(full),
+  topn = .print_topn_default(),
+  ...
+)
 
-\method{print}{horizon}(x, n = .print_rows_default(), topn = .print_topn_default(), ...)
+\method{print}{horizon}(
+  x,
+  format = get_option("print_format"),
+  full = FALSE,
+  show_defaults = FALSE,
+  n = .print_rows_default(full),
+  topn = .print_topn_default(),
+  ...
+)
+
+\method{print}{commodity}(
+  x,
+  format = get_option("print_format"),
+  full = FALSE,
+  show_defaults = FALSE,
+  n = .print_rows_default(full),
+  topn = .print_topn_default(),
+  ...
+)
+
+\method{print}{constraint}(
+  x,
+  format = get_option("print_format"),
+  full = FALSE,
+  show_defaults = FALSE,
+  n = .print_rows_default(full),
+  topn = .print_topn_default(),
+  ...
+)
+
+\method{print}{summand}(
+  x,
+  format = get_option("print_format"),
+  full = FALSE,
+  show_defaults = FALSE,
+  n = .print_rows_default(full),
+  topn = .print_topn_default(),
+  ...
+)
 }
 \arguments{
 \item{x}{the object to print.}
 
 \item{...}{passed to the dispatched print method.}
+
+\item{format}{how the slots are shown:
+\itemize{
+\item \code{"table"}: the table of each slot;
+\item \code{"tree"}: the slots, their columns and the values, or the range, of each
+column, as a tree in the manner of \code{lobstr::tree()}, in colour where the
+console has it;
+\item \code{"summary"}: one entry per slot, with its rows, the sets its values apply
+to, and the values as a number or a range.
+}
+
+The default is the option \code{print_format}, \code{"table"} unless set, which also
+decides what typing an object prints: \code{set_option("print_format", "tree")},
+or \code{options(energyRt.print_format = "tree")} in \code{.Rprofile}.}
+
+\item{full}{logical, show every slot, those without data included, and every
+column.}
+
+\item{show_defaults}{logical, show the default values of the unused columns,
+in the slots shown.}
+
+\item{n}{in the \code{"table"} format, a table with more rows than \code{n} is cut to its first and last rows;
+\code{Inf} prints every row. The default is \code{getOption("energyRt.print_rows")},
+or 10, and at least 100 with \code{full = TRUE}.}
+
+\item{topn}{number of rows at each end of a table that is cut. The default
+is \code{getOption("energyRt.print_topn")}, or 5.}
 }
 \description{
-Print methods for the energyRt classes
+Typing an object, or \code{print(x)}, prints a header and the table of each slot
+that carries data: the columns in use, the first and last rows, and below it
+the names of the unused columns. The numbers beside the name of a slot are
+its rows and all its columns. The arguments show the whole structure of the
+class and the default values, or print a tree or a summary in place of the
+tables.
+}
+\details{
+\code{format}, \code{full}, \code{show_defaults}, \code{n} and \code{topn} are for the declaration
+classes: commodity, technology, storage, supply, demand, import, export,
+trade, weather, tax, subsidy, costs, constraint and horizon. The output uses
+the width of the console, \code{getOption("width")}.
+
+The defaults are those of the package, or the object's own where its
+\code{defVal} slot sets one, marked \verb{(set here)}. The \code{config} of a model can
+replace a package default, which the object alone does not show.
 }
 \examples{
-# every class prints a summary of what it carries, not its slots
+# the tables that carry data
 tech <- newTechnology(
   "ECOAL",
   desc    = "Coal power plant",
@@ -76,6 +247,18 @@ tech <- newTechnology(
 )
 print(tech)
 
+# as a tree, and as a summary
+print(tech, format = "tree")
+print(tech, format = "summary")
+
+# the format of every object printed from here on
+old <- set_option("print_format", "tree")
+tech
+set_option("print_format", "table")
+
+# every slot and column of the class, with the default values
+print(tech, full = TRUE, show_defaults = TRUE)
+
 # a model lists its data, calendar, regions and horizon
 topia_elc <- topia$modules$electricity
 mod <- newModel("TOPIA", data = topia_elc$repo,
@@ -87,4 +270,7 @@ print(mod)
 
 # the configuration object behind it
 print(mod@config)
+}
+\seealso{
+\code{\link[=object_tree]{object_tree()}} for the structure as an object.
 }

@@ -251,11 +251,12 @@ test_that("print.commodity is registered and shows the new slot", {
   expect_true(!is.null(utils::getS3method("print", "commodity", optional = TRUE)))
   out <- utils::capture.output(print(new_coa(image = "https://example.org/c.png")))
   expect_true(any(grepl("unit:\\s+PJ", out)))
-  expect_true(any(grepl("^ property", out)))
+  expect_true(any(grepl("^property", out)))
   expect_true(any(grepl("lhv", out)))
   expect_true(any(grepl("image:.*\\(url\\)", out)))
-  # all-NA columns are suppressed, so an empty `sd` does not show
-  expect_false(any(grepl("\\bsd\\b", out)))
+  # an all-NA column is not in the table, only named below it
+  expect_match(paste(out, collapse = " "), "unused: [^:]*\\bsd\\b")
+  expect_equal(sum(grepl("\\bsd\\b", out)), 1L)
 })
 
 # -- backward compatibility --------------------------------------------------
